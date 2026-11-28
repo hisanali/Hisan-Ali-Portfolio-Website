@@ -10,7 +10,8 @@ const LEVELS = {
   casual: { label: 'Casual', depth: 1, timeMs: 300, randomness: 140 },
   club: { label: 'Club', depth: 3, timeMs: 700, randomness: 30 },
   expert: { label: 'Expert', depth: 5, timeMs: 1600, randomness: 0 },
-  master: { label: 'Master', depth: 9, timeMs: 3200, randomness: 0 }
+  // Master answers almost instantly: 0.8s reaches nearly the same depth as 3.2s did, and it skips the minimum pause.
+  master: { label: 'Master', depth: 9, timeMs: 800, randomness: 0, minWait: 0 }
 };
 const CLOCKS = { none: null, '3+2': [180000, 2000], '5+0': [300000, 0], '10+0': [600000, 0] };
 const colorName = c => c === WHITE ? 'White' : 'Black';
@@ -144,7 +145,7 @@ async function aiMove() {
   const job = ++aiJob; aiThinking = true; render();
   const startedAt = performance.now(), level = LEVELS[settings.difficulty] || LEVELS.club;
   const res = await think(game.fen(), { ...level, history: game.stack.map(s => `${s.h1},${s.h2}`) });
-  const wait = Math.max(0, 550 - (performance.now() - startedAt));
+  const wait = Math.max(0, (level.minWait ?? 550) - (performance.now() - startedAt));
   await new Promise(r => setTimeout(r, wait));
   if (job !== aiJob || mode !== 'ai' || result) return;
   aiThinking = false;
