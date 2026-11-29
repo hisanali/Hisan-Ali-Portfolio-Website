@@ -153,7 +153,7 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') setMenu(false, true);
     if (event.key !== 'Tab' || menuButton.getAttribute('aria-expanded') !== 'true') return;
-    const focusable = [...mobileNav.querySelectorAll('a'), menuButton];
+    const focusable = [...mobileNav.querySelectorAll('a, button')].filter((node) => node.offsetParent && getComputedStyle(node).visibility !== 'hidden').concat(menuButton);
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
