@@ -122,12 +122,18 @@
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   header.addEventListener('focusin', () => header.classList.remove('is-hidden'));
 
-  /* Mobile accordions */
-  header.querySelectorAll('[data-hd-acc]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const willOpen = button.getAttribute('aria-expanded') !== 'true';
-      header.querySelectorAll('[data-hd-acc]').forEach((other) => other.setAttribute('aria-expanded', 'false'));
-      button.setAttribute('aria-expanded', String(willOpen));
-    });
-  });
+  /* Mobile menu: Services and Lab expand in place; one open at a time. */
+  const rowToggles = [...header.querySelectorAll('[data-hd-row-toggle]')];
+  const setRow = (button, open) => {
+    button.setAttribute('aria-expanded', String(open));
+    button.closest('.hd-row')?.classList.toggle('is-expanded', open);
+  };
+  rowToggles.forEach((button) => button.addEventListener('click', () => {
+    const willOpen = button.getAttribute('aria-expanded') !== 'true';
+    rowToggles.forEach((other) => setRow(other, false));
+    setRow(button, willOpen);
+  }));
+  // Start collapsed every time the menu closes.
+  const menuButton = header.querySelector('[data-ua-menu-button]');
+  menuButton?.addEventListener('click', () => { if (menuButton.getAttribute('aria-expanded') !== 'true') rowToggles.forEach((button) => setRow(button, false)); });
 })();
