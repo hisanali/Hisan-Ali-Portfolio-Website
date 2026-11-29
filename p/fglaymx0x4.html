@@ -74,6 +74,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lime); outl
 .btn.go { flex: 2; background: var(--lime); color: #15120c; border-color: transparent; }
 .btn.go:hover:not(:disabled) { background: #eaff8f; }
 .btn.small { flex: none; height: 38px; padding: 0 14px; }
+.auto { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255,255,255,.04); font-size: 14px; font-weight: 700; text-align: left; }
+.auto small { display: block; font-size: 12px; font-weight: 500; color: var(--faint); margin-top: 2px; }
+.auto .knob { position: relative; width: 42px; height: 24px; border-radius: 99px; background: rgba(255,255,255,.14); flex: none; transition: background .2s; }
+.auto .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); transition: transform .2s; }
+.auto[aria-checked="true"] { border-color: rgba(223,255,99,.4); }
+.auto[aria-checked="true"] .knob { background: var(--lime); }
+.auto[aria-checked="true"] .knob::after { transform: translateX(18px); background: #15120c; }
 
 .moves { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; max-height: 66px; overflow: auto; }
 .moves b { color: var(--faint); font-weight: 600; }
@@ -127,6 +134,7 @@ body.ready .loading { opacity: 0; pointer-events: none; }
   <div id="alert"></div>
   <div class="hero" id="hero"></div>
   <div class="meter"><div class="row"><span>Opponent</span><b id="evalText">0.0</b><span>You</span></div><div class="bar"><i id="evalFill"></i></div></div>
+  <button class="auto" id="autoBtn" role="switch" aria-checked="false"><span>Auto-play my moves<small id="autoNote">Plays the best move for you as soon as it's found.</small></span><i class="knob"></i></button>
   <div class="actions">
     <button class="btn go" id="playBtn">Play this move</button>
     <button class="btn" id="undoBtn" title="Undo">↶ Undo</button>
@@ -248,6 +256,14 @@ function finishAnalysis(lines) {
   engine.busy = false; if (!lines.length) return;
   analysis = lines.slice(0, 3); partialLines = null;
   evalAt.set(game.fen(), myCp(analysis[0])); render();
+  maybeAutoPlay();
+}
+let autoOn = store.get('auto') === true;
+function maybeAutoPlay() {
+  if (!autoOn || !analysis || game.turn !== myColor || game.status().over || live.result) return;
+  if (live.channel && !canPlayLive()) return;
+  const fen = game.fen();
+  setTimeout(() => { if (autoOn && game.fen() === fen && analysis) { const m = uciToMove(game, analysis[0].uci); if (m) apply(m); } }, 350);
 }
 function stopAnalysis() {
   engine.job++;
@@ -332,7 +348,11 @@ function render() {
     $('evalText').textContent = scoreText(lines[0]);
   }
 
-  document.querySelector('.actions').hidden = !!live.channel;
+  $('undoBtn').hidden = $('newBtn').hidden = !!live.channel;
+  document.querySelector('.actions').hidden = !!live.channel && !canPlayLive();
+  $('autoBtn').hidden = !!live.channel && !canPlayLive();
+  $('autoBtn').setAttribute('aria-checked', String(autoOn));
+  $('autoNote').textContent = live.channel ? 'Plays the best move into the live game for you.' : "Plays the best move for you as soon as it's found.";
   $('playBtn').disabled = !best || !analysis;
   $('undoBtn').disabled = !game.played.length;
 
@@ -350,15 +370,17 @@ function prevMyFen() { const p = new Chess(); for (const m of game.played.slice(
 /* ---------- Moves ---------- */
 function save() { store.set('game', { moves: game.played.map(m => game.uci(m)), myColor }); }
 function afterMove() { clearSelection(false); analysis = null; partialLines = null; analysisFor = ''; stopAnalysis(); save(); render(); analyze(); }
-function apply(m, animate = true) {
+function apply(m, animate = true, fromRoom = false) {
+  const ply = game.played.length, uci = game.uci(m);
   (game.sans ||= []).push(game.san(m)); game.make(m);
+  if (!fromRoom && canPlayLive()) sendRoomMove(ply, uci);
   afterMove();
   if (animate) anim = anim.then(() => view.animateMove(m)).catch(() => rebuildScene());
 }
 function loadMoves(moves) {
   const local = game.played.map(m => game.uci(m));
   if (moves.length === local.length && moves.every((u, i) => u === local[i])) { render(); analyze(); return; }
-  if (moves.length === local.length + 1 && local.every((u, i) => u === moves[i])) { const m = uciToMove(game, moves.at(-1)); if (m) { apply(m); return; } }
+  if (moves.length === local.length + 1 && local.every((u, i) => u === moves[i])) { const m = uciToMove(game, moves.at(-1)); if (m) { apply(m, true, true); return; } }
   game = new Chess(); game.sans = []; evalAt.clear();
   for (const u of moves) { const m = uciToMove(game, u); if (!m) break; game.sans.push(game.san(m)); game.make(m); }
   anim = anim.then(() => rebuildScene()); afterMove();
@@ -366,7 +388,7 @@ function loadMoves(moves) {
 
 /* ---------- Pointer input (same feel as /chess/: tap or drag) ---------- */
 const canvas = $('scene');
-const canMove = () => !live.channel && !game.status().over;
+const canMove = () => !game.status().over && !live.result && (!live.channel || (canPlayLive() && game.turn === myColor));
 function select(sq) { selected = sq; legal = game.legalMoves(sq); view.placeMark(view.selected, sq); view.showLegal(legal); view.lift(sq, .22); render(); }
 function clearSelection(redraw = true) { if (selected >= 0) view.lift(selected, 0); selected = -1; legal = []; view.placeMark(view.selected, -1); view.showLegal([]); if (redraw) render(); }
 async function tryMove(from, to) {
@@ -406,7 +428,7 @@ canvas.addEventListener('pointerup', async e => {
       const opts = legal.filter(o => o.to === target);
       let chosen = m;
       if (opts.length > 1) { const t = await choosePromotion(); chosen = opts.find(o => typeOf(o.promo) === t); if (!chosen) { rebuildScene(); clearSelection(); return; } }
-      (game.sans ||= []).push(game.san(chosen)); game.make(chosen); afterMove();
+      apply(chosen, false);
       anim = anim.then(() => view.animateMove(chosen, false, at)).catch(() => rebuildScene());
     } else { const sq = info.piece, from = mesh.position.clone(), to = squareToWorld(sq); view.tween(220, t => mesh.position.lerpVectors(from, to, t), () => mesh.position.copy(to)); }
     return;
@@ -433,11 +455,12 @@ function choosePromotion() {
 }
 
 /* ---------- Buttons ---------- */
+$('autoBtn').onclick = () => { autoOn = !autoOn; store.set('auto', autoOn); render(); maybeAutoPlay(); };
 $('playBtn').onclick = () => { const l = analysis?.[0]; const m = l && uciToMove(game, l.uci); if (m) apply(m); };
 $('undoBtn').onclick = () => { if (!game.played.length || live.channel) return; game.unmake(); game.sans.pop(); rebuildScene(); afterMove(); };
 $('newBtn').onclick = () => { if (live.channel) return; game = new Chess(); game.sans = []; evalAt.clear(); rebuildScene(); afterMove(); };
 function setColor(c) { myColor = c; view.moveCamera(view.viewFor(myColor), 900); }
-$('sideBtn').onclick = () => { setColor(myColor ^ 1); if (live.channel && live.state) { live.side = sideName(myColor); store.set('liveSide', live.side); paintRoom(); } afterMove(); };
+$('sideBtn').onclick = () => { setColor(myColor ^ 1); if (live.channel && live.state) { live.side = sideName(myColor); store.set('liveSide', live.side); announce(); paintRoom(); } afterMove(); };
 $('themeBtn').onclick = () => { theme = themeNames[(themeNames.indexOf(theme) + 1) % themeNames.length]; view.setTheme(theme); store.set('theme', theme); render(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') clearSelection(); });
 
@@ -463,7 +486,7 @@ async function connectRoom(raw) {
   store.set('room', code); paintRoom();
   try {
     const client = await realtimeClient();
-    const ch = client.channel(`chess:v1:${code}`, { config: { broadcast: { self: false, ack: false } } });
+    const ch = client.channel(`chess:v1:${code}`, { config: { broadcast: { self: false, ack: false }, presence: { key: live.id } } });
     live.channel = ch;
     ch.on('broadcast', { event: 'msg' }, ({ payload }) => { if (live.channel === ch && payload) onRoomMessage(payload); });
     ch.subscribe(status => {
@@ -476,7 +499,7 @@ async function connectRoom(raw) {
   } catch (error) { live.channel = null; live.status = 'error'; live.error = error.message || 'Could not connect.'; paintRoom(); render(); }
 }
 async function disconnectRoom() {
-  clearInterval(live.syncTimer);
+  clearInterval(live.syncTimer); clearInterval(live.joinTimer);
   const ch = live.channel; Object.assign(live, { channel: null, status: 'off', state: null, result: null });
   if (ch && live.client) { try { await live.client.removeChannel(ch); } catch {} }
   paintRoom(); render(); analyze();
@@ -494,7 +517,7 @@ function onRoomMessage(msg) {
       const fresh = !live.state || live.state.gameId !== s.gameId;
       live.state = s; clearInterval(live.syncTimer);
       if (fresh) live.result = null;
-      pickSideFromName();
+      pickSideFromName(); announce();
       if (s.result?.winner) setLiveResult(s.result.winner, s.result.reason);
       loadMoves(s.moves); paintRoom(); break;
     }
@@ -503,8 +526,10 @@ function onRoomMessage(msg) {
       if (msg.ply < game.played.length) return;
       if (msg.ply !== game.played.length) { requestSync(); return; }
       const m = uciToMove(game, String(msg.uci || '')); if (!m) { requestSync(); return; }
-      live.state.moves = [...live.state.moves, game.uci(m)]; apply(m); break;
+      live.state.moves = [...live.state.moves, game.uci(m)]; apply(m, true, true); break;
     }
+    // With your game page closed, the guide answers for you if you are the host, so the other player stays in sync.
+    case 'sync': case 'hello': if (canPlayLive() && amHost()) sendRoomState(); break;
     case 'resign': if (msg.gameId === live.state?.gameId) setLiveResult(msg.color === WHITE ? 'black' : 'white', 'resignation'); break;
     case 'flag': if (msg.gameId === live.state?.gameId) setLiveResult(msg.color === WHITE ? 'black' : 'white', 'time'); break;
     case 'draw-accept': if (msg.gameId === live.state?.gameId) setLiveResult('draw', 'agreement'); break;
@@ -515,9 +540,33 @@ function setLiveResult(winner, reason) {
   live.result = winner === 'draw' ? { text: `Draw by ${reason}.`, win: false } : winner === mine ? { text: `🏆 You won by ${reason}!`, win: true } : { text: `You lost by ${reason}.`, win: false };
   stopAnalysis(); render();
 }
-const sideName = c => live.state?.names?.[c === WHITE ? live.state.white : live.state.black] || (c === WHITE ? 'White' : 'Black');
-function pickSideFromName() { for (const c of [WHITE, BLACK]) if (live.side && sideName(c) === live.side && myColor !== c) { setColor(c); analysisFor = ''; } }
-function chooseSide(c) { live.side = sideName(c); store.set('liveSide', live.side); if (myColor !== c) setColor(c); afterMove(); paintRoom(); }
+const seatId = c => c === WHITE ? live.state?.white : live.state?.black;
+const seatOpen = c => !!live.state && !seatId(c);
+const sideName = c => seatOpen(c) ? 'join here' : live.state?.names?.[seatId(c)] || (c === WHITE ? 'White' : 'Black');
+// The name typed into the game at /chess/ (same site, so its saved settings are readable here).
+function gameName() { try { return String(JSON.parse(localStorage.getItem('chess-settings') || '{}').name || '').trim().slice(0, 24) || 'Player'; } catch { return 'Player'; } }
+function pickSideFromName() {
+  for (const c of [WHITE, BLACK]) if (seatId(c) === live.id) { live.side = sideName(c); if (myColor !== c) { setColor(c); analysisFor = ''; } return; }
+  for (const c of [WHITE, BLACK]) if (live.side && sideName(c) === live.side && myColor !== c) { setColor(c); analysisFor = ''; }
+}
+function chooseSide(c) {
+  // An empty seat: join the room from the guide the same way the game does, with a hello the host answers.
+  if (seatOpen(c)) {
+    live.side = gameName(); store.set('liveSide', live.side); if (myColor !== c) setColor(c);
+    const hello = () => { if (seatOpen(c)) roomSend({ type: 'hello', name: live.side }); else clearInterval(live.joinTimer); };
+    clearInterval(live.joinTimer); hello(); live.joinTimer = setInterval(hello, 3000);
+    paintRoom(); return;
+  }
+  live.side = sideName(c); store.set('liveSide', live.side); if (myColor !== c) setColor(c); announce(); afterMove(); paintRoom(); }
+// Playing from the guide: it shows up in the room as you (your player id and name), never as a third member,
+// and sends moves the same way the game does. The room only checks that a move is legal and in order.
+const canPlayLive = () => !!(live.channel && live.status === 'connected' && live.state && live.side && sideName(myColor) === live.side);
+const myPlayerId = () => myColor === WHITE ? live.state.white : live.state.black;
+const amHost = () => !!live.state && myPlayerId() !== live.state.guest;
+function announce() { if (canPlayLive()) live.channel.track({ id: myPlayerId(), name: live.side, host: amHost() }).catch(() => {}); }
+function roomSend(payload) { live.channel?.send({ type: 'broadcast', event: 'msg', payload: { ...payload, from: live.id } }).catch(() => {}); }
+function sendRoomMove(ply, uci) { live.state.moves = [...live.state.moves, uci]; roomSend({ type: 'move', gameId: live.state.gameId, ply, uci }); }
+function sendRoomState() { roomSend({ type: 'state', state: { ...live.state, moves: game.played.map(m => game.uci(m)) } }); }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function paintRoom() {
   const on = !!live.channel;
@@ -526,7 +575,7 @@ function paintRoom() {
   if (live.status === 'connecting') html = `<span class="dot"></span>Connecting to ${live.code}…`;
   else if (live.status === 'error') html = `<span class="dot err"></span>${esc(live.error)}`;
   else if (live.status === 'connected' && !live.state) html = `<span class="dot on"></span>In room ${live.code}. Waiting for the host's game… (their page must be open)`;
-  else if (live.status === 'connected') html = `<span class="dot on"></span>Live in ${live.code}. Which one is you?
+  else if (live.status === 'connected') html = `<span class="dot on"></span>${live.side ? `Live in ${live.code}. Move here or in the game, both stay in sync.` : `Live in ${live.code}. Which one is you?`}
     <div class="sides" style="width:100%"><button data-side="0" class="${live.side && myColor === WHITE ? 'on' : ''}">White · ${esc(sideName(WHITE))}</button><button data-side="1" class="${live.side && myColor === BLACK ? 'on' : ''}">Black · ${esc(sideName(BLACK))}</button></div>`;
   else html = `<span class="foot">Following a game on hisanali.com/chess? Enter its room code and moves appear by themselves.</span>`;
   $('roomInfo').innerHTML = html;
