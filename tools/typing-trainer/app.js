@@ -239,6 +239,22 @@
     store = { best: {}, keys: {}, hist: [], opt: store.opt }; save(); armed = false; btn.textContent = 'Erase my progress'; renderProgress(); renderLessons();
   });
 
+  $('ttNew').addEventListener('click', () => { start(cur); focusStage(); });
+  const studio = document.querySelector('.tt .tk-studio'), fullBtn = $('ttFull');
+  if (fullBtn && studio && document.fullscreenEnabled && studio.requestFullscreen) {
+    fullBtn.hidden = false;
+    fullBtn.addEventListener('click', () => {
+      const p = document.fullscreenElement ? document.exitFullscreen() : studio.requestFullscreen();
+      if (p && p.catch) p.catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const on = document.fullscreenElement === studio;
+      fullBtn.setAttribute('aria-pressed', on);
+      fullBtn.querySelector('span').textContent = on ? 'Exit full screen' : 'Full screen';
+      if (!$('ttPractice').hidden) focusStage();
+    });
+  }
+
   applyOpt();
   let first = LESSONS.findIndex((l) => l.num && !(store.best[l.id] && store.best[l.id].acc >= 95));
   if (first < 0) first = 0;
