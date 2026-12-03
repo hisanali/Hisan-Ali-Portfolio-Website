@@ -27,6 +27,7 @@ export function installBot(game: Game) {
     (window as any).__botState = key;
     path = site.nav.findPath(game.player.x, game.player.z, x, z);
     idx = 0;
+    stuck = 0; // time spent standing idle must not count against the new target
     return true;
   };
 
@@ -44,7 +45,10 @@ export function installBot(game: Game) {
       const remaining = p.def.cost - (s.save.paid[p.id] ?? 0);
       if (remaining <= save.cash && (!pad || remaining < pad.remaining)) pad = { site: s, id: p.id, x: p.x, z: p.z, remaining };
     }
-    if (pad && carry === 0) {
+    // Hands full is no reason to wait when there is nowhere to put the goods down anyway.
+    const carried = new Set(pl.stack.items.map((i) => i.product));
+    const canDrop = t.sinks.some((s) => carried.has(s.product) && s.space > 0);
+    if (pad && (carry === 0 || !canDrop)) {
       if (pad.site !== site && Math.abs(pl.x - pad.x) > 12) { game.travel(pad.site.def.id); path = []; goalKey = ''; return; }
       if (go(pad.site, pad.x, pad.z, 'pad:' + pad.id)) return;
     }

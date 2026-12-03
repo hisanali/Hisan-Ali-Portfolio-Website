@@ -13,7 +13,7 @@ export const PIZZA: BusinessDef = {
   icon: 'pizza',
   lotX: 46,
   rent: 220,
-  buy: { cost: 90_000, label: 'Buy Pizzeria', pad: [6.4, 1.5], requires: 'coffee:barista' },
+  buy: { cost: 60_000, label: 'Buy Pizzeria', pad: [6.4, 1.5], requires: 'coffee:barista' },
   theme: {
     wall: 0xfdf3e3, wallTrim: 0x2b5d8a, floorA: 0xe9cdb0, floorB: 0xdcb793,
     accent: 0x2b5d8a, accent2: 0xf2b134, counter: 0x2b5d8a, counterTop: 0xfdf6ec,
@@ -71,7 +71,7 @@ export const PIZZA: BusinessDef = {
       unlock: { cost: 30_000, label: 'Hire Dispatcher', after: ['hatch'], pad: [4.2, -2.9] } },
     { id: 'manager', title: 'Manager', role: 'manager', home: [1.3, -5.4], wage: 700,
       outfit: { shirt: 0x34495e, pants: 0x22262e, hat: 'tie', hatColor: 0xf2b134 },
-      unlock: { cost: 220_000, label: 'Hire Manager', after: ['dispatcher', 'oven2'], pad: [3.0, -5.2] } },
+      unlock: { cost: 150_000, label: 'Hire Manager', after: ['dispatcher', 'oven2'], pad: [3.0, -5.2] } },
   ],
   upgrades: [
     { id: 'price', name: 'Wood-Fired Flavour', desc: '+12% pizza price', icon: 'tag', effect: 'price', base: 6000, growth: 1.5 },

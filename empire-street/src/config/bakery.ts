@@ -12,7 +12,7 @@ export const BAKERY: BusinessDef = {
   icon: 'bread',
   lotX: 62,
   rent: 600,
-  buy: { cost: 600_000, label: 'Buy Bakery', pad: [6.4, 1.5], requires: 'pizza:runner' },
+  buy: { cost: 240_000, label: 'Buy Bakery', pad: [6.4, 1.5], requires: 'pizza:runner' },
   theme: {
     wall: 0xfff3e6, wallTrim: 0xd9668a, floorA: 0xf3e3d3, floorB: 0xe9d2bd,
     accent: 0xd9668a, accent2: 0xffd08a, counter: 0xb5704a, counterTop: 0xfff6ea,
@@ -69,7 +69,7 @@ export const BAKERY: BusinessDef = {
       unlock: { cost: 140_000, label: 'Hire Pastry Chef', after: ['donutShelf'], pad: [7.6, -3.4] } },
     { id: 'manager', title: 'Manager', role: 'manager', home: [1.3, -5.6], wage: 1500,
       outfit: { shirt: 0x34495e, pants: 0x22262e, hat: 'tie', hatColor: 0xd9668a },
-      unlock: { cost: 500_000, label: 'Hire Manager', after: ['breadBaker', 'pastryChef', 'croShelf'], pad: [3.2, -5.6] } },
+      unlock: { cost: 400_000, label: 'Hire Manager', after: ['breadBaker', 'pastryChef', 'croShelf'], pad: [3.2, -5.6] } },
   ],
   upgrades: [
     { id: 'price', name: 'Heritage Recipes', desc: '+12% prices', icon: 'tag', effect: 'price', base: 30_000, growth: 1.5 },

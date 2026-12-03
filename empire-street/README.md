@@ -126,13 +126,24 @@ AI player from a fresh save:
 
 | Milestone | Game time |
 | --- | --- |
-| First grill, table, cashier, second table | 0:15 to 2:00 |
-| Chef, third table, cleaner, second grill | 3:00 to 6:30 |
-| Takeaway window and clerk | about 10 to 11 min |
-| Drive-through and clerk | about 19 to 21 min |
-| Restaurant expansion and five more tables | about 29 to 35 min |
-| Third grill, line cook, manager | about 35 to 44 min |
-| Coffee shop bought, first coffee staff | about 54 to 61 min |
+| First grill, table, cashier, second table | 0:11 to 1:30 |
+| Chef, third table, cleaner, second grill | 2:00 to 5:15 |
+| Takeaway window and clerk | about 8 min |
+| Drive-through and clerk | about 15 to 17 min |
+| Restaurant expansion and five more tables | about 24 to 31 min |
+| Third grill, line cook, manager | about 29 to 38 min |
+| Coffee shop bought, first coffee staff | about 47 to 56 min |
+| Coffee shop manager | about 66 min |
+| Pizzeria bought, kitchen staff, three tables | about 86 to 95 min |
+| Delivery hatch, dispatcher, second oven | about 102 to 111 min |
+| Pizzeria manager | about 2 h 03 min |
+| Bakery bought, donut fryer and rack | about 2 h 35 to 2 h 41 min |
+| Croissant oven and rack, bakers | about 2 h 46 to 2 h 54 min |
+| Bakery manager (all four businesses run themselves) | about 3 h 10 min |
+
+The AI player spends freely on upgrades between purchases; a player who saves instead reaches
+the pizzeria and bakery sooner. In that run the bakery threw away roughly one stale item for
+every nine baskets sold, so freshness is a real but manageable cost.
 
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
