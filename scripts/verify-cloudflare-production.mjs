@@ -14,7 +14,7 @@ assert(current, 'Production route is missing');
 await api(`${base}/${current.id}`, {method: 'PUT', body: JSON.stringify({pattern: current.pattern, script: config.name, request_limit_fail_open: true})});
 assert((await api(`${base}/${current.id}`)).request_limit_fail_open, 'Vercel fallback is not enabled');
 // Compare deployed content with this build; retry while edge caches converge.
-for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/home.js', 'tools/shared/tool-kit.css', 'tools/shared/hub.css', 'tools/shared/hub.js']) {
+for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/home.js', 'tools/shared/tool-kit.css', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js']) {
   const expected = await readFile(`.vercel/site-static/${path}`, 'utf8');
   let matched = false;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -30,4 +30,8 @@ assert((await home.text()).includes('/desk/desk.js'), 'Homepage is missing the O
 const toolsHub = await fetch('https://hisanali.com/tools/');
 assert(toolsHub.ok, `Tools hub returned ${toolsHub.status}`);
 assert((await toolsHub.text()).includes('hub-studios'), 'Tools hub is missing the studio tier');
+const playHub = await fetch('https://hisanali.com/games/');
+assert(playHub.ok, `Play hub returned ${playHub.status}`);
+const playHtml = await playHub.text();
+assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play hub is missing the quick games or Night Drift');
 console.log('Production assets verified; Vercel fallback enabled.');

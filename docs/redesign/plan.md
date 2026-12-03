@@ -13,7 +13,8 @@ Not measured in this audit: Search Console rankings and analytics.
 | 2. Shell and design system | Done for redesigned pages: menu bar with drop-down menus, dock, phone menu, footer, light and night themes, cookie button placement. Page transitions are left for Phase 9. |
 | 3. Home | Built (`home-desk.html`). Waiting for review. |
 | 4. Tools | Built. Waiting for review. New hub (`tools/index.html`) and 21 tool pages on one template. Four full-screen studios are not restyled inside; see the Tools notes below. |
-| 5 to 9 | Not started. Every other page still uses the earlier design. |
+| 5. Play | Built. Waiting for review. New hub (`games/index.html`), Night Drift linked, Tideworn and Eight Worlds fixed for search and added to the sitemap. See the Play notes below. |
+| 6 to 9 | Not started. Every other page still uses the earlier design. |
 
 ### How a page moves to the new design
 
@@ -31,6 +32,16 @@ Not measured in this audit: Search Console rankings and analytics.
 - **Not restyled inside.** PDF Editor, Packaging Studio and Cube Studio are full-screen apps with their own interface and no site shell. Canvas Studio is also a full-screen app but still carries the earlier site header; it needs its own pass because its styles reuse the name `--desk`. Page Speed Test and Growth Check-up are listed on the hub and move to the new design in Phase 8.
 - **Moving a page.** `scripts/redesign-to-desk.mjs <folder>` removes the earlier shell from a rendered page and leaves the desk markers.
 - **Measured locally, same conditions as the home page.** Tools hub: speed 98 (was 84), largest paint 2.1 s (was 3.7 s), 245 KB (was 375 KB). Typing Trainer: speed 97 (was 87), accessibility 100 (was 98), 278 KB (was 393 KB). Titles, descriptions, canonical links and structured data are unchanged on all 22 pages.
+
+### Play (Phase 5)
+
+- **One list.** `app/play-catalog.ts` holds the 3D games, the 3D worlds and the quick games. The Play hub cards, the filter counts, the hero launchers and the game counts on the home page and in the footer are generated from it through `<!--play:*-->` comment pairs (`count`, `worlds`, `quickcount`, `lead`, `drive`, `match`, `places`, `launch`, `filters`, `quick`).
+- **Count.** 22 games and 4 worlds. Cube Studio no longer counts as a game (it is a tool); Night Drift, which was in the sitemap but linked from nowhere, takes its place.
+- **Order.** 3D games first (Afterdark leads, then Evermile, Night Drift, Dune Glider, Reef Dive), then matches (Football, Penalty, Chess, Ludo), then the 3D worlds (Tideworn, Eight Worlds, Noctiluca, Foundry), then the 13 quick games, then how online play works.
+- **No URLs moved.** Every game keeps its address, and Noctiluca and Foundry keep their `/work/` addresses, so no redirects were needed. Links such as `/games/#snake`, `/games/?tic=` and `/games/?play=` still open the right game.
+- **The player.** The full-screen player and its 13 game boards are unchanged in markup and behaviour. Their styles moved out of the 100 KB `games/games.css` into `games/player.css`, recoloured from green and lime to navy and sun, and loaded without blocking the page. `games/games.css` is no longer used by any page and can be deleted in Phase 9. Selected game state is now `aria-current` (was `aria-selected`, which is not allowed on buttons).
+- **3D worlds.** Tideworn gained a canonical link, sharing tags and a plain heading that shows while the world loads. Eight Worlds gained a title, description, canonical link and sharing tags, and now has one main heading. Both are in the sitemap.
+- **Measured locally, same conditions as the home page.** Play hub on a phone: speed 76 (was 60), accessibility 100 (was 95), largest paint 6.6 s (was 13.1 s), 1,125 KB (was 2,420 KB). On desktop: speed 97, largest paint 1.3 s. The phone figure is held back by the two online-play scripts (460 KB uncompressed, about a third of that served compressed); loading them later would risk friend-invite links, so they stay.
 
 ### Home page, measured locally (3 December 2026)
 
