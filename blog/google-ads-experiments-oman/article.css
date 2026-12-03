@@ -1,0 +1,5 @@
+.gx-guide .gx-wrap { display:flex; justify-content:center; align-items:flex-end; gap:30px; height:180px; }
+.gx-guide .gx-col { display:grid; justify-items:center; align-content:end; gap:8px; height:100%; font-size:12px; font-weight:800; }
+.gx-guide .gx-col i { width:70px; height:var(--h); min-height:20px; border-radius:10px 10px 0 0; background:var(--fe-accent); opacity:.55; transform-origin:bottom; animation:gx-g 7s ease infinite; }
+.gx-guide .gx-col:nth-child(2) i { opacity:1; animation-delay:.4s; }
+@keyframes gx-g { 0%,60% { transform:none; } 72% { transform:scaleY(.15); } 90%,100% { transform:none; } }

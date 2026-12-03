@@ -1,0 +1,5 @@
+.im-guide .im-wrap { display:grid; gap:12px; max-width:380px; margin:0 auto; }
+.im-guide .im-bar { display:grid; grid-template-columns:56px 1fr; align-items:center; gap:12px; font-weight:800; font-size:13px; }
+.im-guide .im-bar i { height:14px; border-radius:999px; background:var(--fe-accent); transform-origin:left; animation:im-g 7s ease infinite; }
+.im-guide .im-bar:nth-child(2) i { animation-delay:.5s; } .im-guide .im-bar:nth-child(3) i { animation-delay:1s; }
+@keyframes im-g { 0%,60% { transform:none; } 70% { transform:scaleX(.1); } 90%,100% { transform:none; } }
