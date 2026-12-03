@@ -1,0 +1,101 @@
+# hisanali.com redesign: audit and phases
+
+Audit date: 3 December 2026. Based on the repository at `c3c3d0f` and full-page captures of the live site at 1440px and 390px (17 pages desktop, 8 mobile).
+
+Not measured in this audit: Core Web Vitals, Search Console rankings, and analytics. Phase 0 takes those baselines.
+
+## 1. Audit
+
+### 1.1 There is no single design system
+
+- Three generations of CSS are live at once. `style.css` (118 KB) is overridden by `interior-redesign.css` (448 KB, about 2,500 `!important` rules), which is then patched by `experience-upgrades.css` and `quality-repairs.css`, plus a separate stylesheet per page (`lab-redesign`, `work-studio`, `services-studio`, `contact-studio`, `about-redesign`, `home-redesign`). Pages load 9 to 17 stylesheets each.
+- Every main page invents its own hero, card, section heading and closing call-to-action. Home is a cream editorial page with a portrait; Lab is dark with a grid and a marquee; Tools is centred with pastel cards; Games is left-aligned with a line-art controller; Services opens on an interactive sentence; About uses a giant name; the blog ends on a plain orange band that appears nowhere else.
+- Home follows the device's light or dark setting. Every other page defaults to dark. A visitor on a light-mode laptop moves from a cream home page to dark pages on the first click.
+- Published counts disagree: games are "13" in the menu, "15" in the games filter and "22" in the games hero; tools are "28" on Tools and "29" on Lab.
+
+### 1.2 The strongest builds are buried or misfiled
+
+- **Typing Trainer** is not on the home page and not in the menu. On Tools it is card 27 of 28, under "Create & play". On Lab it is one small card in the second row.
+- **PDF Editor** and **Packaging Studio** are full applications but sit in the same-size card as the WhatsApp link generator.
+- **Evermile, Football, Penalty, Chess, Ludo, Dune Glider, Reef Dive** are linked only from `/games/`. Home's Lab section shows Afterdark, the cube, a generic "Game Center" tile and the canvas.
+- **Tideworn** and **Eight Worlds** are filed under Work only. They are missing from Lab, from Games and from `sitemap.xml`.
+- **Noctiluca** and **Foundry** appear in both Work and Lab.
+- **Night Drift** is live and in the sitemap but nothing links to it.
+- Lab, Tools and Games are three hubs with overlapping content. Lab repeats both of the other lists.
+- Work mixes client websites, research studies and personal 3D pieces on one page, so the client evidence is diluted.
+
+### 1.3 Home page
+
+- The hero is a portrait, a headline and a button. It is tidy, but it is a common layout and shows nothing of what makes this site unusual: a marketer who also builds 3D games and 28 working tools.
+- Nine sections: 10,200px tall on desktop, 17,200px on a phone. Client work starts at section five.
+- No testimonials, client logos or outcome numbers anywhere on Home, Work, About or Services. "500+ projects, 100+ campaigns" has nothing next to it to support it.
+- On first visit the cookie banner covers the hero statistics.
+- The ghost mascot sits on top of content: the hero headline on mobile, the filter chips on Tools, the "click here, then type" prompt on Typing Trainer, the chat on Contact.
+
+### 1.4 Insights
+
+- About 220 articles. The hub shows eight per page.
+- Article pages are the most consistent part of the site and carry the search traffic. They need the new look applied carefully, not a rebuild.
+
+### 1.5 What must survive the redesign
+
+- Every URL. Any page that moves gets a permanent redirect.
+- Titles, descriptions, structured data, `hreflang`, the sitemap and the content of all articles.
+- The games and tool applications themselves (Afterdark, Evermile, Cube Studio, PDF Editor and the others run as standalone full-screen apps). The redesign changes how they are presented and entered, not how they work.
+- Production secrets, backend data, the admin area, the redirect Worker and the Vercel fallback.
+
+## 2. Proposed structure
+
+| Now | Proposed |
+| --- | --- |
+| Work: clients, research, personal 3D | **Work**: client projects and research only, each with a result |
+| Lab + Tools + Games (overlapping) | **Tools** and **Play** as two clear top-level areas. `/lab/` becomes a short showcase that points to both, or redirects |
+| 28 equal tool cards | **Tools**: flagship tier first (Typing Trainer, PDF Editor, Packaging Studio, Canvas Studio, Cube Studio), then utilities by job |
+| Signature games + quick games; 3D pieces under Work | **Play**: 3D worlds first (Afterdark, Evermile, Football, Tideworn, Eight Worlds, Noctiluca, Foundry), then board and arcade games |
+| Home: 9 sections, work at #5 | **Home**: hero, flagship builds, client proof, services, insights, contact |
+| Insights | Unchanged structure, new hub and article design |
+
+## 3. Phases
+
+Each phase ends with captures from a local build for review. Nothing goes to hisanali.com until publishing is requested.
+
+**Phase 0. Baseline and safety net.** Record Core Web Vitals for the main pages, freeze the URL and metadata list, and set up before/after captures so every later phase can be checked against it.
+
+**Phase 1. Visual direction.** A new identity with no carry-over from the current one: colour, typography, motion language, layout grid, iconography. Delivered as two or three working home hero concepts to choose from, because this is a decision to make by looking, not by reading. The chosen one becomes the design system: tokens plus a component reference page.
+
+**Phase 2. Shell and design system.** One stylesheet replacing the layered ones. New header, menu, mobile menu, footer, theme handling (one rule for the whole site), page transitions, scroll and hover motion, cookie banner and mascot behaviour that never cover content.
+
+**Phase 3. Home.** The new hero, a flagship section that puts Typing Trainer and the 3D worlds in front, client proof, services, insights and contact.
+
+**Phase 4. Tools.** New hub with the flagship tier, one template for all 28 tool pages, correct categories and counts generated from one list.
+
+**Phase 5. Play.** New games hub, 3D worlds moved in from Work, Night Drift, Tideworn and Eight Worlds linked and added to the sitemap, redirects for anything that moved.
+
+**Phase 6. Work, Services, About, Contact.** Case study template with results, services page, about and contact on the new system.
+
+**Phase 7. Insights.** Hub with better browsing across 220 articles, and the new look on the article template with search metadata untouched.
+
+**Phase 8. Remaining pages.** GCC country pages, Arabic pages with right-to-left parity, landing pages, resources, legal, speed test, growth diagnostic, error page.
+
+**Phase 9. Features, polish and launch checks.** The new features below, accessibility pass, performance pass against the Phase 0 baseline, full link and redirect check, then awards submissions.
+
+## 4. New features proposed
+
+- Site-wide search and command palette (Ctrl/⌘ K) across tools, games, articles and services.
+- A hero that is interactive, not a picture.
+- Live previews: flagship tools and games play in their card before opening.
+- "Continue" row: recently used tools and games, remembered on the device.
+- Leaderboards for Typing Trainer and the games (Supabase is already in the project).
+- Case studies with before and after results.
+- Optional sound design with a mute control.
+- Full Arabic parity beyond the current nine pages.
+
+## 5. Needed from Hisan
+
+- Real client testimonials, permission to show client logos, and any outcome numbers that can be published. These cannot be invented.
+- A choice between going live phase by phase or in one launch once Phases 1 to 5 are done.
+- Whether the "Hisan." wordmark changes too.
+
+## 6. A note on "ranked"
+
+A redesign improves how long people stay, how many get in touch, and how the site does in design awards (Awwwards, CSS Design Awards), which are judged on design and creativity. Search ranking is driven mainly by content, technical health and links from other sites. The redesign protects what already ranks and improves speed and structure, but a new look alone will not move search positions.
