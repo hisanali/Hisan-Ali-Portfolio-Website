@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { STYLES } from '../config/businesses';
 import { ECON } from '../config/economy';
 import type {
-  BusinessDef, ItemKind, ProducerDef, ProductDef, ServiceDef, ShelfDef, StaffDef, TableDef, UnlockDef,
+  BusinessDef, ItemKind, ProducerDef, ProductDef, ServiceDef, ShelfDef, StaffDef, TableDef, ThemeDef, UnlockDef,
 } from '../config/types';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
@@ -33,6 +34,10 @@ export interface Ctx {
   track(type: string, n: number, site: string): void;
   setFlag(key: string): void;
   isRush(): boolean;
+  /** Multipliers from the street event that is running, if any. */
+  eventTraffic(): number;
+  eventPrice(): number;
+  onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
 }
 
@@ -48,6 +53,8 @@ function inZone(a: { x: number; z: number }, zn: Zone): boolean {
 }
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
+/** Services whose customers arrive in vehicles and wait in fixed slots. */
+function vehicular(d: ServiceDef): boolean { return d.kind === 'drive' || d.kind === 'delivery'; }
 function randInt(a: number, b: number) { return Math.floor(rand(a, b + 1)); }
 
 /** Physical money waiting to be picked up. */
@@ -98,7 +105,11 @@ interface ServiceRT {
   zone: Zone; mesh: THREE.Object3D | null;
 }
 
-interface ShelfRT { def: ShelfDef; pile: Pile; zone: Zone; mesh: THREE.Object3D | null }
+interface ShelfRT {
+  def: ShelfDef; pile: Pile; zone: Zone; mesh: THREE.Object3D | null;
+  /** Seconds each item has been on display, oldest first. */
+  ages: number[]; warn: boolean;
+}
 
 interface Seat { x: number; z: number; rot: number; who: Customer | null }
 interface TableRT {
@@ -123,6 +134,9 @@ class Customer extends Actor {
   mood: '' | 'angry' | 'happy' = '';
   moodT = 0;
   browse: { shelf: ShelfRT; want: number; wait: number; t: number } | null = null;
+  /** Shelves still to visit after the current one. */
+  plan: { shelf: ShelfRT; want: number }[] = [];
+  critic = false;
   table: TableRT | null = null;
   seat: Seat | null = null;
   eatT = 0;
@@ -162,7 +176,6 @@ class Employee extends Actor {
 type CarState = 'drive' | 'wait' | 'exit';
 
 class Car {
-  mesh: THREE.Mesh;
   x = 0;
   z = 0;
   rot = Math.PI / 2;
@@ -176,7 +189,7 @@ class Car {
   dead = false;
   vip = false;
 
-  constructor(color: number) { this.mesh = M.carMesh(color); }
+  constructor(public service: ServiceRT, public mesh: THREE.Mesh) {}
 
   get remaining() {
     let n = 0;
@@ -185,7 +198,7 @@ class Car {
   }
 }
 
-const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12 };
+const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12 };
 
 export class Site {
   group = new THREE.Group();
@@ -221,6 +234,7 @@ export class Site {
   checkoutMult = 1;
   staffMult = 1;
   tipsMult = 1;
+  freshMult = 1;
 
   constructor(public def: BusinessDef, private ctx: Ctx) {
     this.save = ctx.save.sites[def.id];
@@ -242,6 +256,23 @@ export class Site {
   get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
+
+  /** The shop's colours with the player's chosen style applied. */
+  get theme(): ThemeDef {
+    const style = STYLES[this.save.style];
+    return style && this.save.style > 0 ? { ...this.def.theme, ...style.theme } : this.def.theme;
+  }
+
+  setStyle(index: number) {
+    if (!STYLES[index] || this.save.style === index) return;
+    this.save.style = index;
+    this.rebuildShell();
+    for (const s of this.services) if (this.stationOpen(s.def)) this.buildServiceMesh(s);
+    for (const s of this.shelves) if (this.stationOpen(s.def)) this.buildShelfMesh(s);
+    for (const t of this.tables) if (this.stationOpen(t.def)) this.buildTableMesh(t);
+    this.pop(this.shell!.group, 0.4);
+    for (let i = 0; i < 4; i++) this.confetti(this.wx(rand(1, this.width - 1)), 2.4, rand(-2, 0.5));
+  }
 
   isUnlocked(id: string): boolean {
     return !!this.save.unlocked[id];
@@ -268,6 +299,7 @@ export class Site {
     this.checkoutMult = u.checkout(lv('checkout'));
     this.staffMult = u.staff(lv('staff'));
     this.tipsMult = u.tips(lv('tips'));
+    this.freshMult = u.fresh(lv('fresh'));
     const tier = Math.min(2, Math.floor(lv('prodSpeed') / 3));
     for (const p of this.producers) {
       if (p.tier !== tier) {
@@ -339,7 +371,7 @@ export class Site {
         const pile = new Pile(pool, kind, this.wx(d.x), 0.88, d.z, 5, 1, 0.4, 0.3, ry);
         pile.setCount(this.save.stock[d.id + ':' + d.product] ?? 0);
         const zone: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.25 };
-        const sh: ShelfRT = { def: d, pile, zone, mesh: null };
+        const sh: ShelfRT = { def: d, pile, zone, mesh: null, ages: [], warn: false };
         this.shelves.push(sh);
         this.sinks.push({
           station: d.id, product: d.product, kind, pile, cap: () => d.cap, stand: [zone.x, zone.z], zones: [zone, { x: this.wx(d.browse[0]), z: d.browse[1], r: 1.0 }],
@@ -388,10 +420,11 @@ export class Site {
     const g = new THREE.Group();
     if (p.def.model === 'grill') M.grill(b, p.tier);
     else if (p.def.model === 'espresso') M.espresso(b, p.tier);
-    else if (p.def.model === 'oven') {
-      M.oven(b, p.tier);
+    else if (p.def.model === 'mixer') M.mixer(b, p.tier);
+    else if (p.def.model === 'fryer') M.fryer(b, p.tier);
+    else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
       const glow = new Builder();
-      M.ovenGlow(glow);
+      if (p.def.model === 'oven') { M.oven(b, p.tier); M.ovenGlow(glow); } else { M.pizzaOven(b, p.tier); M.pizzaOvenGlow(glow); }
       g.add(glow.mesh(MAT.glow, false));
     } else M.crates(b);
     g.add(b.mesh());
@@ -401,9 +434,9 @@ export class Site {
   private buildServiceMesh(s: ServiceRT) {
     const b = new Builder();
     const d = s.def;
-    if (d.kind === 'counter') M.counter(b, 4, this.def.theme);
-    else if (d.kind === 'window') M.windowCounter(b, this.def.theme);
-    else M.driveWindow(b, this.def.theme);
+    if (d.kind === 'counter') M.counter(b, 4, this.theme);
+    else if (d.kind === 'drive') M.driveWindow(b, this.theme);
+    else M.windowCounter(b, this.theme);
     // cash mat
     const mat = new Builder();
     mat.box(1.15, 0.03, 1.0, 0x2f7d67, d.cash[0] - d.x, 0, d.cash[1] - d.z, { r: 0.012 });
@@ -415,19 +448,19 @@ export class Site {
 
   private buildShelfMesh(s: ShelfRT) {
     const b = new Builder();
-    M.pastryCase(b, this.def.theme);
+    if (s.def.model === 'rack') M.displayRack(b, this.theme); else M.pastryCase(b, this.theme);
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
 
   private buildTableMesh(t: TableRT) {
     const b = new Builder();
-    M.table(b, this.def.theme);
+    M.table(b, this.theme);
     this.setMesh(t, b.mesh(), t.def.x, t.def.z);
   }
 
   private rebuildShell() {
     if (this.shell) disposeObject(this.shell.group);
-    this.shell = buildShell(this.def, this.expanded, this.owned);
+    this.shell = buildShell(this.def, this.expanded, this.owned, this.theme);
     this.group.add(this.shell.group);
     this.x1 = this.x0 + this.shell.width;
     // manager desk appears with the manager
@@ -436,7 +469,7 @@ export class Site {
     if (old) { disposeObject(old); this.extras.delete('desk'); }
     if (mgr && this.isUnlocked(mgr.id)) {
       const b = new Builder();
-      M.managerDesk(b, this.def.theme);
+      M.managerDesk(b, this.theme);
       const m = b.mesh();
       m.position.set(mgr.home[0], 0, mgr.home[1] + 0.75);
       this.group.add(m);
@@ -458,8 +491,8 @@ export class Site {
       if (!this.stationOpen(s.def)) continue;
       const d = s.def;
       if (d.kind === 'counter') add(d.x - 2.05, d.z - 0.5, d.x + 2.05, d.z + 0.5);
-      else if (d.kind === 'window') add(d.x - 1.0, d.z - 1.2, d.x + 1.0, d.z - 0.42);
-      else add(d.x + 0.45, d.z - 1.0, d.x + 1.25, d.z + 1.0);
+      else if (d.kind === 'drive') add(d.x + 0.45, d.z - 1.0, d.x + 1.25, d.z + 1.0);
+      else add(d.x - 1.0, d.z - 1.2, d.x + 1.0, d.z - 0.42);
     }
     for (const s of this.shelves) {
       if (!this.stationOpen(s.def)) continue;
@@ -588,6 +621,8 @@ export class Site {
       this.rebuildShell();
       for (const s of this.services) if (this.stationOpen(s.def)) this.buildServiceMesh(s);
       for (const p of this.producers) if (this.stationOpen(p.def)) this.buildProducerMesh(p);
+      for (const sh of this.shelves) if (this.stationOpen(sh.def)) this.buildShelfMesh(sh);
+      for (const t of this.tables) if (this.stationOpen(t.def)) this.buildTableMesh(t);
       this.syncPileVisibility();
       this.rebuildCollision();
       fx = this.wx(this.def.shell.w / 2);
@@ -680,7 +715,7 @@ export class Site {
     if (def.role === 'server') {
       const s = this.services.find((x) => x.def.id === def.station)!;
       s.server = e;
-      const q = s.def.kind === 'drive' ? s.def.carSlots![0] : s.def.queue.start;
+      const q = vehicular(s.def) ? s.def.carSlots![0] : s.def.queue.start;
       e.faceAfter = Math.atan2(q[0] - def.home[0], q[1] - def.home[1]);
     } else if (def.role === 'manager') {
       e.faceAfter = 0;
@@ -945,9 +980,41 @@ export class Site {
       }
       if (p.timer >= time) {
         p.timer -= time;
-        p.out.add(1);
+        const n = Math.min(p.def.batch ?? 1, cap - p.out.count);
+        p.out.add(n);
+        if (n > 1 && this.active) {
+          // A whole tray comes out at once.
+          p.out.topPos(v1);
+          this.ctx.particles.burst(v1.x, v1.y + 0.2, v1.z, [0xffffff, 0xffe2a8], 8, 1.6, 0.08);
+          this.ctx.audio.pop(n);
+        }
         if (p.def.input) p.buffer--;
       }
+    }
+  }
+
+  /** Display stock ages; anything past its shelf life is thrown away at cost. */
+  private updateShelves(dt: number) {
+    for (const sh of this.shelves) {
+      const life = sh.def.staleAfter;
+      if (!life || !this.stationOpen(sh.def)) continue;
+      const ages = sh.ages;
+      while (ages.length < sh.pile.count) ages.push(0);
+      while (ages.length > sh.pile.count) ages.shift(); // customers take the oldest first
+      for (let i = 0; i < ages.length; i++) ages[i] += dt;
+      const max = life * this.freshMult;
+      sh.warn = ages.length > 0 && ages[0] > max * 0.8;
+      if (ages.length === 0 || ages[0] < max) continue;
+      ages.shift();
+      sh.pile.topPos(v1);
+      sh.pile.take();
+      const cost = this.products.get(sh.def.product)!.cost;
+      this.save.accrued += cost;
+      this.save.stats.costs += cost;
+      this.save.stats.dayCosts += cost;
+      this.save.stats.wasted++;
+      this.ctx.particles.puff(v1.x, v1.y + 0.15, v1.z, 0x9aa4b0);
+      this.ctx.floats.show(v1.x, v1.y + 0.7, v1.z, 'Stale', 'bad');
     }
   }
 
@@ -962,10 +1029,12 @@ export class Site {
     const d = s.def;
     let n = randInt(d.orderMin, d.orderMax);
     let vip = false;
+    const checkoutOnly = d.menu.length === 0;
     if (this.ctx.save.level >= 3 && Math.random() < c.bulkChance) n = randInt(c.bulkSize[0], c.bulkSize[1]);
     if (this.ctx.save.level >= 5 && Math.random() < c.vipChance) { vip = true; n = randInt(c.vipSize[0], c.vipSize[1]); }
     // Spread the order over the menu by weight.
     const order: OrderLine[] = [];
+    if (checkoutOnly) return { order, vip };
     const total = d.menu.reduce((a, m) => a + m.weight, 0);
     for (let i = 0; i < n; i++) {
       let r = Math.random() * total;
@@ -984,12 +1053,17 @@ export class Site {
   }
 
   private canProduce(s: ServiceRT): boolean {
-    return s.def.menu.some((m) => this.producers.some((p) => p.def.product === m.product && this.stationOpen(p.def)));
+    const made = (product: string) => this.producers.some((p) => p.def.product === product && this.stationOpen(p.def));
+    if (s.def.menu.some((m) => made(m.product))) return true;
+    return (s.def.browse ?? []).some((br) => {
+      const shelf = this.shelves.find((x) => x.def.id === br.shelf);
+      return !!shelf && this.stationOpen(shelf.def) && made(shelf.def.product);
+    });
   }
 
   private trafficRate(): number {
     const r = ECON.rating;
-    return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1);
+    return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1) * this.ctx.eventTraffic();
   }
 
   private spawnCustomers(dt: number) {
@@ -999,10 +1073,11 @@ export class Site {
       s.spawnTimer -= dt * rate;
       if (s.spawnTimer > 0) continue;
       s.spawnTimer = s.def.interval * rand(0.65, 1.35);
-      const { order, vip } = this.makeOrder(s);
-      if (s.def.kind === 'drive') {
+      if (vehicular(s.def)) {
         if (s.cars.length >= s.def.carSlots!.length) continue;
-        const car = new Car(M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)]);
+        const { order, vip } = this.makeOrder(s);
+        const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
+        const car = new Car(s, s.def.kind === 'delivery' ? M.scooterMesh(color) : M.carMesh(color));
         car.x = this.x0 - 38;
         car.z = 7.3;
         car.order = order;
@@ -1014,34 +1089,84 @@ export class Site {
         continue;
       }
       if (s.queue.length + s.expected >= s.def.queue.max) continue;
-      const c = new Customer(this.ctx.items, s);
-      c.order = order;
-      c.vip = vip;
-      if (vip) c.look = vipLook();
-      c.speed = ECON.customers.walkSpeed * rand(0.9, 1.15);
-      const fromWest = Math.random() < 0.5;
-      c.x = fromWest ? this.x0 - 10.5 : this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 10.5;
-      c.z = rand(1.1, 2.7);
-      c.rot = fromWest ? Math.PI / 2 : -Math.PI / 2;
-      // Some customers browse a self-service shelf first.
-      for (const br of s.def.browse ?? []) {
-        const shelf = this.shelves.find((x) => x.def.id === br.shelf);
-        if (shelf && this.stationOpen(shelf.def) && Math.random() < br.chance) {
-          c.browse = { shelf, want: randInt(1, br.max), wait: 0, t: 0 };
-          break;
-        }
-      }
-      this.customers.push(c);
-      if (c.browse) {
-        s.expected++;
-        c.counted = true;
-        const bp = c.browse.shelf.def.browse;
-        c.goTo(this.nav, this.wx(bp[0]) + rand(-0.3, 0.3), bp[1] + rand(-0.5, 0.5));
-        c.state = 'walk';
-      } else {
-        this.joinQueue(c);
-      }
+      this.spawnWalker(s, false);
     }
+  }
+
+  /** A customer on foot: may visit self-service shelves first, then queues at the service. */
+  private spawnWalker(s: ServiceRT, critic: boolean) {
+    const { order, vip } = this.makeOrder(s);
+    const plan: { shelf: ShelfRT; want: number }[] = [];
+    const openShelves: { shelf: ShelfRT; max: number }[] = [];
+    for (const br of s.def.browse ?? []) {
+      const shelf = this.shelves.find((x) => x.def.id === br.shelf);
+      if (!shelf || !this.stationOpen(shelf.def)) continue;
+      openShelves.push({ shelf, max: br.max });
+      if (Math.random() < br.chance) plan.push({ shelf, want: randInt(1, br.max) });
+    }
+    if (order.length === 0 && plan.length === 0) {
+      // Nobody walks into a self-service shop for nothing.
+      if (openShelves.length === 0) return;
+      const pick = openShelves[randInt(0, openShelves.length - 1)];
+      plan.push({ shelf: pick.shelf, want: randInt(1, pick.max) });
+    }
+    const c = new Customer(this.ctx.items, s);
+    c.order = order;
+    c.vip = vip || critic;
+    c.critic = critic;
+    if (critic) {
+      // Critics order a proper tasting and want a bit of everything on display.
+      for (const o of c.order) o.need = Math.max(o.need, 2);
+      for (const p of plan) p.want = Math.max(p.want, 2);
+    }
+    c.plan = plan;
+    if (c.vip) c.look = vipLook();
+    c.speed = ECON.customers.walkSpeed * rand(0.9, 1.15);
+    const fromWest = Math.random() < 0.5;
+    c.x = fromWest ? this.x0 - 10.5 : this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 10.5;
+    c.z = rand(1.1, 2.7);
+    c.rot = fromWest ? Math.PI / 2 : -Math.PI / 2;
+    this.customers.push(c);
+    if (c.plan.length > 0) {
+      s.expected++;
+      c.counted = true;
+      this.nextBrowse(c);
+    } else {
+      this.joinQueue(c);
+    }
+  }
+
+  private nextBrowse(c: Customer): boolean {
+    const next = c.plan.shift();
+    if (!next) return false;
+    c.browse = { shelf: next.shelf, want: next.want, wait: 0, t: 0 };
+    const bp = next.shelf.def.browse;
+    c.faceAfter = null;
+    c.goTo(this.nav, this.wx(bp[0]) + rand(-0.3, 0.3), bp[1] + rand(-0.5, 0.5));
+    c.state = 'walk';
+    return true;
+  }
+
+  /** Called when a customer has visited every shelf on their list. */
+  private doneBrowsing(c: Customer) {
+    c.browse = null;
+    if (c.order.length > 0 || c.extras.length > 0) { this.joinQueue(c); return; }
+    // Every shelf was empty: they leave with nothing.
+    if (c.counted) { c.service.expected--; c.counted = false; }
+    c.mood = 'angry';
+    c.moodT = 2;
+    this.save.rating = Math.max(1, this.save.rating - ECON.rating.noSeatLoss);
+    if (c.critic) this.ctx.onCritic(this, false);
+    this.leave(c);
+  }
+
+  /** A food critic walks in (street event). Returns false if there is nowhere for them to queue. */
+  spawnCritic(): boolean {
+    if (!this.active) return false;
+    const s = this.services.find((x) => this.stationOpen(x.def) && !vehicular(x.def) && this.canProduce(x));
+    if (!s || s.queue.length + s.expected >= s.def.queue.max) return false;
+    this.spawnWalker(s, true);
+    return true;
   }
 
   private joinQueue(c: Customer) {
@@ -1097,7 +1222,7 @@ export class Site {
           } else if (br.want > 0) {
             br.wait += dt;
           }
-          if (br.want <= 0 || br.wait > cfg.shelfWait) { c.browse = null; this.joinQueue(c); }
+          if (br.want <= 0 || br.wait > cfg.shelfWait) { if (!this.nextBrowse(c)) this.doneBrowsing(c); }
           break;
         }
         case 'queue': {
@@ -1163,6 +1288,7 @@ export class Site {
     this.save.rating = Math.max(1, this.save.rating - ECON.rating.angryLoss);
     this.save.stats.angry++;
     if (this.active) this.ctx.audio.angry();
+    if (c.critic) this.ctx.onCritic(this, false);
     this.leave(c);
   }
 
@@ -1179,7 +1305,7 @@ export class Site {
     const grace = !this.ctx.save.flags['@serve'];
     for (const s of this.services) {
       if (!this.stationOpen(s.def)) continue;
-      const drive = s.def.kind === 'drive';
+      const drive = vehicular(s.def);
       const front: Customer | Car | undefined = drive
         ? (s.cars[0]?.atSlot && s.cars[0].slot === 0 ? s.cars[0] : undefined)
         : (s.queue[0]?.arrived && s.queue[0].slot === 0 ? s.queue[0] : undefined);
@@ -1233,7 +1359,7 @@ export class Site {
             s.cars.shift();
             front.state = 'exit';
             front.atSlot = false;
-            this.setCarRoute(front, this.exitRoute());
+            this.setCarRoute(front, this.exitRoute(front));
             this.save.rating = Math.max(1, this.save.rating - ECON.rating.angryLoss);
             if (this.active) this.ctx.audio.honk();
           }
@@ -1262,6 +1388,7 @@ export class Site {
       }
     }
     if (who.vip) gross *= ECON.customers.vipPayMult;
+    gross *= ctx.eventPrice();
     gross *= 1 + (ctx.save.level - 1) * ECON.xp.levelCashBonus;
     let net = gross - cogs;
     const settle = Math.min(this.save.accrued, net * ECON.costs.settleShare);
@@ -1290,12 +1417,14 @@ export class Site {
     const mood = who.patience / (who instanceof Customer ? ECON.customers.patience : ECON.customers.patience * 1.3);
     if (mood > 0.45) this.save.rating = Math.min(5, this.save.rating + ECON.rating.happyGain * (5 - this.save.rating) * (who.vip ? 3 : 1));
     else this.save.rating = Math.max(1, this.save.rating - ECON.rating.slowLoss);
+    if (who instanceof Customer && who.critic) ctx.onCritic(this, mood > 0.45);
     ctx.save.stats.served++;
     ctx.addXp(units * ECON.xp.perItem);
     ctx.track('serve', 1, this.def.id);
     ctx.track('sell', units, this.def.id);
     if (s.def.kind === 'window') ctx.track('takeaway', 1, this.def.id);
     if (s.def.kind === 'drive') ctx.track('drive', 1, this.def.id);
+    if (s.def.kind === 'delivery') ctx.track('delivery', 1, this.def.id);
     if (who.vip) { ctx.save.stats.vip++; ctx.track('vip', 1, this.def.id); }
     ctx.setFlag('@serve');
 
@@ -1323,13 +1452,15 @@ export class Site {
       s.cars.shift();
       who.state = 'exit';
       who.atSlot = false;
-      this.setCarRoute(who, this.exitRoute());
+      this.setCarRoute(who, this.exitRoute(who));
     }
   }
 
   // ---- drive-through cars -------------------------------------------------
 
-  private exitRoute(): number[] {
+  private exitRoute(car: Car): number[] {
+    // Scooters pull out of the kerb bay and carry on east along the road.
+    if (car.service.def.kind === 'delivery') return [car.x + 2.5, 5.7, car.x + 6, 7.2, this.x0 + 46, 7.3];
     const lx = this.x0 - 2.8;
     return [lx, -this.depth - 1.5, lx - 2.5, -this.depth - 3.6, this.x0 - 44, -this.depth - 3.6];
   }
@@ -1339,6 +1470,7 @@ export class Site {
   private routeToSlot(car: Car, slot: number, s: ServiceRT): number[] {
     const [sx, sz] = s.def.carSlots![slot];
     const tx = this.wx(sx);
+    if (s.def.kind === 'delivery') return car.z > 5.6 ? [tx - 4.5, 6.9, tx - 1.6, 5.1, tx, sz] : [tx, sz];
     if (car.z > 3.2) {
       if (slot === 2) return [tx - 5, 6.6, tx, sz];
       const lane = this.x0 - 2.8;
@@ -1351,7 +1483,7 @@ export class Site {
     const pl = this.ctx.player;
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const car = this.cars[i];
-      const s = this.services.find((x) => x.def.kind === 'drive')!;
+      const s = car.service;
       if (car.state !== 'exit') {
         const idx = s.cars.indexOf(car);
         if (idx !== car.slot) {
@@ -1490,9 +1622,9 @@ export class Site {
     const production = new Map<string, number>();
     for (const p of this.producers) {
       if (!this.stationOpen(p.def) || p.def.model === 'crates') continue;
-      const hauled = this.staff.some((e) => e.def.role === 'hauler' && e.def.routes!.some((rt) => rt.product === p.def.product));
-      if (!hauled) continue;
-      production.set(p.def.product, (production.get(p.def.product) ?? 0) + 1 / (p.def.time * this.prodTimeMult));
+      const hauledBy = (product: string) => this.staff.some((e) => e.def.role === 'hauler' && e.def.routes!.some((rt) => rt.product === product));
+      if (!hauledBy(p.def.product) || (p.def.input && !hauledBy(p.def.input.product))) continue;
+      production.set(p.def.product, (production.get(p.def.product) ?? 0) + (p.def.batch ?? 1) / (p.def.time * this.prodTimeMult));
     }
     const demand = new Map<string, { units: number; value: number }>();
     for (const s of this.services) {
@@ -1604,6 +1736,7 @@ export class Site {
     const daily = this.dailyCosts();
     this.save.accrued = Math.min(daily * ECON.costs.accrualCapDays, this.save.accrued + (daily / ECON.day.length) * dt);
     this.updateProducers(dt);
+    this.updateShelves(dt);
     this.spawnCustomers(dt);
     this.updateCustomers(dt);
     this.updateServices(dt);
@@ -1638,6 +1771,7 @@ export class Site {
         bubbles.draw(c.x, 2.5, c.z, this.products.get(line.product)!.item, line.need - line.got, c.vip, urgent);
       } else if (c.mood === 'happy' && c.state !== 'queue') bubbles.draw(c.x, 2.4, c.z, 'happy', 0, false, 0.75);
     }
+    for (const sh of this.shelves) if (sh.warn) bubbles.draw(this.wx(sh.def.x), 2.35, sh.def.z, 'stale', 0, false, 0.7);
     for (const car of this.cars) {
       if (car.atSlot && car.slot === 0 && car.remaining > 0) {
         const line = car.order.find((o) => o.got < o.need)!;
@@ -1666,6 +1800,16 @@ export class Site {
     if (key === '@carry') { const p = this.producers.find((x) => this.stationOpen(x.def) && x.def.model !== 'crates'); return p ? { x: p.zone.x, z: p.zone.z } : null; }
     if (key === '@beans') { const p = this.producers.find((x) => x.def.model === 'crates'); return p ? { x: p.zone.x, z: p.zone.z } : null; }
     if (key === '@stock' || key === '@serve') { const s = this.services[0]; return { x: s.zone.x, z: s.zone.z }; }
+    if (key.startsWith('@') && this.products.has(key.slice(1))) {
+      // "Carry <product> to where it is needed": point at the drop-off once the player holds some.
+      const product = key.slice(1);
+      if (this.ctx.player.stack.countOf(product) > 0) {
+        const sink = this.sinks.find((s) => s.product === product && this.isOpenId(s.station));
+        if (sink) return { x: sink.zones[0].x, z: sink.zones[0].z };
+      }
+      const src = this.sources.find((s) => s.product === product && this.isOpenId(s.station));
+      return src ? { x: src.zone.x, z: src.zone.z } : null;
+    }
     if (key === '@cash') { const s = this.services[0]; return { x: s.cash.x, z: s.cash.z }; }
     const pad = this.padFor(key);
     return pad ? { x: pad.x, z: pad.z } : null;
@@ -1702,7 +1846,8 @@ export class Site {
       })),
       services: this.services.filter((s) => this.stationOpen(s.def)).map((s) => ({
         x: s.zone.x, z: s.zone.z, waiting: s.queue.length + s.cars.length, staffed: !!s.server,
-        stock: [...s.stock.values()].reduce((a, pile) => a + pile.count, 0),
+        // A checkout-only till needs no stock of its own.
+        stock: s.def.menu.length === 0 ? 1 : [...s.stock.values()].reduce((a, pile) => a + pile.count, 0),
       })),
       dirty: this.tables.filter((t) => this.stationOpen(t.def) && t.trash.count > 0).map((t) => ({ x: t.x, z: t.z + 1.1 })),
       haulers: this.staff.filter((e) => e.def.role === 'hauler').flatMap((e) => e.def.routes!.map((r) => r.product)),

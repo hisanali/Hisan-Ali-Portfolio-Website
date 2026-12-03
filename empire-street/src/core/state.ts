@@ -20,7 +20,7 @@ export const bus = {
 
 // ---- save data ------------------------------------------------------------
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'empire-street-save';
 
 export interface MissionState {
@@ -41,10 +41,21 @@ export interface SiteSave {
   upgrades: Record<string, number>;
   staff: Record<string, { lvl: number; xp: number }>;
   rating: number;
+  /** Index into STYLES. */
+  style: number;
   cashPiles: Record<string, number>;
   stock: Record<string, number>;
   accrued: number;
-  stats: { revenue: number; costs: number; served: number; angry: number; dayRevenue: number; dayCosts: number; lastDayProfit: number };
+  stats: { revenue: number; costs: number; served: number; angry: number; wasted: number; dayRevenue: number; dayCosts: number; lastDayProfit: number };
+}
+
+export interface DailyTask {
+  type: string;
+  target: number;
+  progress: number;
+  reward: number;
+  claimed: boolean;
+  text: string;
 }
 
 export interface SaveData {
@@ -57,7 +68,14 @@ export interface SaveData {
   sites: Record<string, SiteSave>;
   missions: { active: MissionState[]; done: number; nextId: number };
   flags: Record<string, boolean>;
-  stats: { served: number; collected: number; carried: number; cleaned: number; vip: number; playTime: number; upgrades: number };
+  /** Achievement id -> earned. */
+  achievements: Record<string, boolean>;
+  /** Real-calendar challenges: `date` is the local day they were rolled for. */
+  daily: { date: string; tasks: DailyTask[]; streak: number; lastFull: string };
+  stats: {
+    served: number; collected: number; carried: number; cleaned: number; vip: number; playTime: number; upgrades: number;
+    deliveries: number; events: number; critics: number; dailies: number;
+  };
   settings: { music: boolean; sfx: boolean; haptics: boolean };
   day: number;
   clock: number;
@@ -67,9 +85,9 @@ export interface SaveData {
 
 function freshSite(owned: boolean): SiteSave {
   return {
-    owned, unlocked: {}, paid: {}, upgrades: {}, staff: {}, rating: ECON.rating.start,
+    owned, unlocked: {}, paid: {}, upgrades: {}, staff: {}, rating: ECON.rating.start, style: 0,
     cashPiles: {}, stock: {}, accrued: 0,
-    stats: { revenue: 0, costs: 0, served: 0, angry: 0, dayRevenue: 0, dayCosts: 0, lastDayProfit: 0 },
+    stats: { revenue: 0, costs: 0, served: 0, angry: 0, wasted: 0, dayRevenue: 0, dayCosts: 0, lastDayProfit: 0 },
   };
 }
 
@@ -86,7 +104,9 @@ export function freshSave(): SaveData {
     sites,
     missions: { active: [], done: 0, nextId: 1 },
     flags: {},
-    stats: { served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0 },
+    achievements: {},
+    daily: { date: '', tasks: [], streak: 0, lastFull: '' },
+    stats: { served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0 },
     settings: { music: true, sfx: true, haptics: true },
     day: 1,
     clock: ECON.day.startAt,
@@ -97,7 +117,9 @@ export function freshSave(): SaveData {
 
 /** Migrations run in order: MIGRATIONS[n] upgrades a save from version n to n + 1. */
 const MIGRATIONS: Record<number, (data: any) => any> = {
-  // 1: (d) => { d.newField = defaultValue; return d; },
+  // v2 added two businesses, achievements, daily challenges and shop styles. Every new
+  // field has a default, so the save only needs passing through.
+  1: (d) => d,
 };
 
 function fillDefaults(target: any, defaults: any): any {

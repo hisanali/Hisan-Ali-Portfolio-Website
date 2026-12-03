@@ -98,6 +98,28 @@ export const ECON = {
     checkout: (l: number) => 1 / (1 + 0.18 * l),
     staff: (l: number) => 1 + 0.07 * l,
     tips: (l: number) => 1 + 0.2 * l,
+    fresh: (l: number) => 1 + 0.2 * l,
+  },
+
+  events: {
+    /** Player level at which street events start. */
+    minLevel: 4,
+    /** Seconds of play between events. */
+    gap: [150, 240] as [number, number],
+    festival: { seconds: 45, traffic: 1.8 },
+    payday: { seconds: 35, price: 1.5 },
+    critic: { seconds: 60, ratingGain: 0.4, ratingLoss: 0.3, rewardSeconds: 45 },
+  },
+
+  daily: {
+    tasks: 3,
+    /** Reward per task: the largest of these three. */
+    minReward: 150,
+    lifetimeShare: 0.015,
+    profitSeconds: 150,
+    /** Extra reward per day of streak, up to maxStreak days. */
+    streakBonus: 0.1,
+    maxStreak: 10,
   },
 
   missions: {

@@ -19,6 +19,9 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   espresso: { out: [0.8, 0.96, 0.05], in: [-0.88, 0.96, 0.05], w: 2.4, d: 1.0 },
   oven: { out: [0.72, 0.96, 0.05], w: 2.3, d: 1.0 },
   crates: { out: [0.35, 0.62, 0.25], w: 2.0, d: 1.5 },
+  mixer: { out: [0.52, 0.98, 0.05], w: 2.0, d: 1.0 },
+  pizzaoven: { out: [1.0, 0.98, 0.05], in: [-1.08, 0.98, 0.05], w: 2.8, d: 1.1 },
+  fryer: { out: [0.6, 0.96, 0.05], w: 2.1, d: 1.0 },
 };
 
 export function grill(b: Builder, tier: number) {
@@ -107,6 +110,71 @@ export function crates(b: Builder) {
   for (let i = 0; i < 3; i++) b.box(0.7, 0.26, 0.5, i % 2 ? 0xc9a26b : 0xbd9560, -0.5, 0.14 + i * 0.25, -0.2 + (i % 2) * 0.08, { r: 0.09, ry: i * 0.2 });
   b.box(0.7, 0.26, 0.5, 0xc9a26b, 0.4, 0.14, -0.42, { r: 0.09, ry: 0.1 });
   b.box(0.3, 0.14, 0.02, 0x7a4a2a, -0.5, 0.2, 0.06);
+}
+
+/** Dough bench with a stand mixer. */
+export function mixer(b: Builder, tier: number) {
+  const body = tier >= 2 ? GOLD : 0xe4572e;
+  b.box(2.0, 0.86, 1.0, 0xe9e2d4, 0, 0, 0, { r: 0.06 });
+  b.box(2.06, 0.08, 1.06, WOOD, 0, 0.86, 0, { r: 0.03 });
+  b.box(0.5, 0.1, 0.62, body, -0.58, 0.94, 0, { r: 0.04 });
+  b.box(0.22, 0.56, 0.26, body, -0.58, 1.02, -0.22, { r: 0.05 });
+  b.box(0.3, 0.2, 0.62, body, -0.58, 1.5, -0.02, { r: 0.08 });
+  b.cyl(0.25, 0.17, 0.26, STEEL, -0.58, 1.04, 0.1, { seg: 12 });
+  b.cyl(0.04, 0.04, 0.26, STEEL_D, -0.58, 1.26, 0.1, { seg: 6 });
+  // flour sack and floured board
+  b.box(0.34, 0.44, 0.3, 0xf3ead8, -0.05, 0.94, -0.28, { r: 0.09 });
+  b.box(0.2, 0.1, 0.02, 0xc8402f, -0.05, 1.1, -0.125);
+  b.box(0.86, 0.03, 0.82, 0xf6efe0, 0.52, 0.94, 0.05, { r: 0.01 });
+  if (tier >= 1) b.box(1.9, 0.05, 0.9, WOOD_D, 0, 0.36, 0);
+}
+
+/** Brick dome oven with a dough shelf on the left and a serving board on the right. */
+export function pizzaOven(b: Builder, tier: number) {
+  const brick = 0xc9694a;
+  const brickD = 0xa9523a;
+  b.box(1.36, 0.9, 1.1, brickD, -0.05, 0, 0, { r: 0.05 });
+  b.box(1.46, 0.1, 1.16, 0xe6dccb, -0.05, 0.9, 0, { r: 0.03 });
+  b.dome(0.66, brick, -0.05, 1.0, -0.06, Math.PI / 2, { sy: 0.95, seg: 12 });
+  b.box(0.64, 0.4, 0.2, 0x2a2420, -0.05, 1.0, 0.44, { r: 0.12 });
+  b.box(0.3, 0.75, 0.3, brickD, -0.05, 1.5, -0.32);
+  b.box(0.38, 0.08, 0.38, tier >= 2 ? GOLD : STEEL_D, -0.05, 2.25, -0.32);
+  if (tier >= 1) b.box(0.8, 0.07, 0.06, tier >= 2 ? GOLD : STEEL, -0.05, 1.45, 0.52);
+  for (const x of [-1.08, 1.0]) {
+    const w = x < 0 ? 0.56 : 0.82;
+    b.box(w, 0.9, 0.92, WOOD_D, x, 0, 0, { r: 0.04 });
+    b.box(w + 0.06, 0.06, 0.98, WOOD, x, 0.9, 0, { r: 0.02 });
+  }
+}
+
+export function pizzaOvenGlow(b: Builder) {
+  b.box(0.54, 0.3, 0.02, 0xff8a2b, -0.05, 1.03, 0.545, { r: 0.1 });
+}
+
+/** Twin-basket fryer with a glazing rack. */
+export function fryer(b: Builder, tier: number) {
+  b.box(1.2, 0.9, 1.0, STEEL_D, -0.45, 0, 0, { r: 0.05 });
+  b.box(1.26, 0.06, 1.06, STEEL, -0.45, 0.9, 0, { r: 0.02 });
+  for (const x of [-0.74, -0.16]) {
+    b.box(0.46, 0.04, 0.7, 0xe2a23a, x, 0.95, 0);
+    b.box(0.05, 0.3, 0.05, DARK, x, 0.96, 0.42);
+  }
+  b.box(1.2, 0.5, 0.08, STEEL_D, -0.45, 0.96, -0.46);
+  b.box(0.3, 0.1, 0.04, tier >= 2 ? GOLD : 0xf28ab2, -0.45, 0.6, 0.51);
+  b.box(0.84, 0.06, 0.9, WOOD, 0.6, 0.88, 0, { r: 0.02 });
+  for (const [x, z] of [[0.24, -0.38], [0.96, -0.38], [0.24, 0.38], [0.96, 0.38]]) b.box(0.07, 0.88, 0.07, WOOD_D, x, 0, z);
+  b.box(0.72, 0.03, 0.74, STEEL_D, 0.6, 0.94, 0.05);
+  if (tier >= 1) b.box(0.8, 0.04, 0.8, WOOD_D, 0.6, 0.4, 0);
+}
+
+/** Open wooden display rack for baked goods. */
+export function displayRack(b: Builder, theme: ThemeDef) {
+  b.box(2.2, 0.1, 0.8, WOOD, 0, 0.76, 0, { r: 0.03 });
+  for (const [x, z] of [[-1.02, -0.32], [1.02, -0.32], [-1.02, 0.32], [1.02, 0.32]]) b.box(0.08, 0.76, 0.08, WOOD_D, x, 0, z);
+  b.box(2.08, 0.05, 0.68, WOOD_D, 0, 0.3, 0);
+  b.box(2.2, 0.95, 0.06, WOOD_D, 0, 0.86, -0.37);
+  b.box(2.24, 0.2, 0.1, theme.accent, 0, 1.78, -0.37, { r: 0.04 });
+  b.box(2.2, 0.08, 0.04, theme.accent2, 0, 0.86, 0.39);
 }
 
 /** Straight service counter of the given length with a till. */
@@ -297,6 +365,43 @@ export function carGeometry(color: number): THREE.BufferGeometry {
 }
 
 export const CAR_COLORS = [0xf2706a, 0x4c8df6, 0xffc23d, 0x57c785, 0xfbf8f2, 0xa97bf0, 0x38bdc8, 0x6d7b8d];
+
+const scooterCache = new Map<number, THREE.BufferGeometry>();
+
+/** Delivery scooter with its rider and a pizza box on the back. Faces +z. */
+export function scooterMesh(color: number): THREE.Mesh {
+  let g = scooterCache.get(color);
+  if (!g) {
+    const b = new Builder();
+    for (const z of [-0.62, 0.66]) {
+      b.cyl(0.24, 0.24, 0.14, 0x24262e, 0, 0.24, z, { rz: Math.PI / 2, seg: 12 });
+      b.cyl(0.1, 0.1, 0.16, 0xc9ced6, 0, 0.24, z, { rz: Math.PI / 2, seg: 8 });
+    }
+    b.box(0.36, 0.12, 1.1, color, 0, 0.28, 0, { r: 0.05 });
+    b.box(0.36, 0.34, 0.5, color, 0, 0.3, -0.38, { r: 0.08 });
+    b.box(0.4, 0.6, 0.12, color, 0, 0.34, 0.52, { r: 0.05, rx: -0.2 });
+    b.box(0.07, 0.42, 0.07, 0x30333d, 0, 0.9, 0.5);
+    b.box(0.62, 0.06, 0.07, 0x30333d, 0, 1.3, 0.5);
+    b.box(0.2, 0.12, 0.06, 0xfff4c2, 0, 0.96, 0.62, { r: 0.03 });
+    b.box(0.4, 0.1, 0.56, 0x30333d, 0, 0.64, -0.3, { r: 0.04 });
+    // insulated box
+    b.box(0.54, 0.46, 0.5, 0xfdf6ec, 0, 0.76, -0.82, { r: 0.05 });
+    b.box(0.56, 0.1, 0.52, color, 0, 1.0, -0.82);
+    // rider
+    b.box(0.42, 0.52, 0.28, 0x3a4a5e, 0, 0.74, -0.2, { r: 0.09 });
+    b.sphere(0.19, 0xf1c9a5, 0, 1.44, -0.16, { seg: 10 });
+    b.dome(0.215, color, 0, 1.45, -0.16, Math.PI / 2, { seg: 10 });
+    for (const x of [-0.23, 0.23]) {
+      b.box(0.1, 0.1, 0.58, 0x3a4a5e, x, 1.08, 0.12, { rx: 0.3 });
+      b.box(0.14, 0.14, 0.44, 0x2f3542, x * 0.65, 0.62, 0.02);
+    }
+    g = b.geometry();
+    scooterCache.set(color, g);
+  }
+  const m = new THREE.Mesh(g, MAT.solid);
+  m.castShadow = true;
+  return m;
+}
 
 export function carMesh(color: number): THREE.Mesh {
   const m = new THREE.Mesh(carGeometry(color), MAT.solid);

@@ -1,7 +1,9 @@
-import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES } from '../config/businesses';
+import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { ECON, formatCash, playerCarry, playerSpeed, xpForLevel } from '../config/economy';
-import type { UpgradeDef } from '../config/types';
+import { ACHIEVEMENTS } from '../config/meta';
+import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
+import { streakMult } from '../core/daily';
 import { bus } from '../core/state';
 import { ICON } from './icons';
 
@@ -12,6 +14,19 @@ const el = (html: string): HTMLElement => {
   t.innerHTML = html.trim();
   return t.content.firstElementChild as HTMLElement;
 };
+
+const EVENT_ICON: Record<string, string> = { festival: 'spark', payday: 'coin', critic: 'medal' };
+
+/** "Hire Barista at Bean There" style hint for a business that cannot be bought yet. */
+function requirementText(def: BusinessDef): string {
+  const [siteId, id] = (def.buy?.requires ?? '').split(':');
+  const other = BUSINESSES.find((b) => b.id === siteId);
+  if (!other) return 'Not for sale yet';
+  const label = other.staff.find((s) => s.id === id)?.unlock.label
+    ?? other.stations.find((s) => s.id === id)?.unlock?.label
+    ?? (other.shell.expand?.id === id ? other.shell.expand.unlock.label : 'Grow');
+  return `Locked · ${label} at ${other.name} first`;
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -28,6 +43,8 @@ export class Hud {
   private goalText!: HTMLElement;
   private goalCost!: HTMLElement;
   private awayEl!: HTMLElement;
+  private eventEl!: HTMLElement;
+  private lastEvent = '';
   private toasts!: HTMLElement;
   private sheet!: HTMLElement;
   private sheetBody!: HTMLElement;
@@ -58,9 +75,12 @@ export class Hud {
     const hud = el(`
       <div class="hud">
         <div class="hud-top">
-          <div class="pill lvl">
-            <div class="lvl-badge"><span></span></div>
-            <div class="lvl-info"><div class="rank"></div><div class="xpbar"><i></i></div></div>
+          <div class="top-left">
+            <div class="pill lvl">
+              <div class="lvl-badge"><span></span></div>
+              <div class="lvl-info"><div class="rank"></div><div class="xpbar"><i></i></div></div>
+            </div>
+            <div class="chip event" hidden></div>
           </div>
           <div class="top-right">
             <div class="pill cash">${ICON.coin}<span class="cash-val">$0</span></div>
@@ -93,6 +113,7 @@ export class Hud {
     this.goalText = hud.querySelector('.goal-text')!;
     this.goalCost = hud.querySelector('.goal-cost')!;
     this.awayEl = hud.querySelector('.away')!;
+    this.eventEl = hud.querySelector('.event')!;
     this.toasts = hud.querySelector('.toasts')!;
     hud.querySelectorAll<HTMLElement>('.side-btn').forEach((b) => {
       this.badge[b.dataset.open!] = b.querySelector('.dot') as HTMLElement;
@@ -156,6 +177,18 @@ export class Hud {
     this.awayEl.hidden = away <= 0;
     if (away > 0) this.awayEl.textContent = `Managers +${formatCash(away * 60)}/min`;
 
+    const ev = g.event;
+    this.eventEl.hidden = !ev;
+    if (ev) {
+      if (ev.kind !== this.lastEvent) {
+        this.eventEl.className = `chip event ${ev.kind}`;
+        this.eventEl.innerHTML = `${ICON[EVENT_ICON[ev.kind]]}<b></b><i></i>`;
+      }
+      this.eventEl.querySelector('b')!.textContent = ev.label;
+      this.eventEl.querySelector('i')!.textContent = `${Math.max(0, Math.ceil(ev.t))}s`;
+    }
+    this.lastEvent = ev ? ev.kind : '';
+
     const goal = g.goal;
     const key = goal ? goal.key + goal.cost : '';
     if (key !== this.lastGoal) {
@@ -177,7 +210,8 @@ export class Hud {
     const save = g.save;
     const canUpgrade = this.upgradeRows().some((r) => r.cost <= save.cash);
     this.badge.upgrades.hidden = !canUpgrade;
-    this.badge.missions.hidden = !save.missions.active.some((m) => m.progress >= m.target);
+    this.badge.missions.hidden = !save.missions.active.some((m) => m.progress >= m.target)
+      && !save.daily.tasks.some((t) => !t.claimed && t.progress >= t.target);
     const site = g.activeSite;
     this.badge.staff.hidden = !site.staff.some((e) => (site.staffInfo(e.def.id)?.trainCost ?? Infinity) <= save.cash * 0.5);
     this.badge.map.hidden = true;
@@ -204,6 +238,7 @@ export class Hud {
     this.backdrop.hidden = false;
     requestAnimationFrame(() => { this.sheet.classList.add('on'); this.backdrop.classList.add('on'); });
     this.render();
+    this.sheetBody.scrollTop = 0;
   }
 
   closeSheet() {
@@ -240,6 +275,7 @@ export class Hud {
       case 'checkout': return `Checkout ${pct(1 / u.checkout(level))} → ${pct(1 / u.checkout(level + 1))}`;
       case 'staff': return `Staff speed ${pct(u.staff(level))} → ${pct(u.staff(level + 1))}`;
       case 'tips': return `Tips ${pct(u.tips(level))} → ${pct(u.tips(level + 1))}`;
+      case 'fresh': return `Shelf life ${pct(u.fresh(level))} → ${pct(u.fresh(level + 1))}`;
     }
   }
 
@@ -269,6 +305,14 @@ export class Hud {
         html += `<div class="section">${esc(owned[0].def.name)}</div>`;
       }
       html += rows.filter((r) => r.scope !== 'player').map(row).join('');
+      const styled = owned.find((s) => s.def.id === this.upgradeScope) ?? owned[0];
+      html += `<div class="section">Shop style · ${esc(styled.def.name)}</div><div class="swatches">${STYLES.map((st, i) => {
+        const locked = st.level > save.level;
+        const on = styled.save.style === i;
+        return `<button class="swatch ${on ? 'on' : ''}" data-act="style" data-scope="${styled.def.id}" data-id="${i}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
+          <i style="background:${st.swatch || styled.def.theme.signBg}">${locked ? ICON.lock : on ? ICON.check : ''}</i>
+          <span>${esc(st.name)}</span><em>${locked ? `Level ${st.level}` : on ? 'In use' : 'Free'}</em></button>`;
+      }).join('')}</div>`;
     } else if (this.open === 'staff') {
       const site = g.activeSite;
       title = `Staff · ${site.def.name}`;
@@ -298,6 +342,24 @@ export class Hud {
       html += `<div class="note">Wages and rent (${formatCash(site.dailyCosts())}/day) are paid out of sales before profit reaches the cash tray.</div>`;
     } else if (this.open === 'missions') {
       title = 'Missions';
+      const mult = streakMult(save);
+      const streak = save.daily.streak;
+      html += `<div class="section split"><span>Daily challenges</span><span class="streak ${streak > 0 ? 'hot' : ''}">${ICON.fire}${streak}-day streak${mult > 1 ? ` · +${Math.round((mult - 1) * 100)}%` : ''}</span></div>`;
+      save.daily.tasks.forEach((t, i) => {
+        const done = t.progress >= t.target;
+        const money = t.type === 'earn';
+        html += `
+          <div class="row tall ${t.claimed ? 'muted' : done ? 'done' : ''}">
+            <div class="row-ico">${t.claimed || done ? ICON.check : ICON.calendar}</div>
+            <div class="row-main"><div class="row-title">${esc(t.text)}</div>
+              <div class="bar"><i style="width:${Math.min(100, (t.progress / t.target) * 100)}%"></i></div>
+              <div class="row-sub">${money ? formatCash(t.progress) : Math.floor(t.progress)} / ${money ? formatCash(t.target) : t.target}</div>
+            </div>
+            <button class="buy claim" data-act="daily" data-id="${i}" ${done && !t.claimed ? '' : 'disabled'}><small>${t.claimed ? 'Claimed' : done ? 'Claim' : 'Reward'}</small>${formatCash(Math.round(t.reward * mult))}</button>
+          </div>`;
+      });
+      html += `<div class="note">New challenges every day. Finish all three to grow your streak: each day adds +${Math.round(ECON.daily.streakBonus * 100)}% to challenge rewards (up to +${Math.round(ECON.daily.streakBonus * ECON.daily.maxStreak * 100)}%).</div>
+        <div class="section">Missions</div>`;
       for (const m of save.missions.active) {
         const done = m.progress >= m.target;
         html += `
@@ -327,6 +389,19 @@ export class Hud {
             <div><b>Day ${save.day}</b><span>${Math.floor(save.stats.playTime / 60)} min played</span></div>
           </div>
         </div>`;
+      const earned = ACHIEVEMENTS.filter((a) => save.achievements[a.id]).length;
+      html += `<div class="section split"><span>Achievements</span><span>${earned} / ${ACHIEVEMENTS.length}</span></div><div class="achievements">`;
+      // Closest to completion first, earned ones at the end.
+      const list = ACHIEVEMENTS.map((a) => ({ a, got: !!save.achievements[a.id], frac: Math.min(1, a.value(save) / a.target) }))
+        .sort((x, y) => Number(x.got) - Number(y.got) || y.frac - x.frac);
+      for (const { a, got, frac } of list) {
+        const now = a.value(save);
+        const progress = a.money ? `${formatCash(Math.min(now, a.target))} / ${formatCash(a.target)}` : `${a.target % 1 ? Math.min(now, a.target).toFixed(1) : Math.floor(Math.min(now, a.target))} / ${a.target}`;
+        html += `<div class="ach ${got ? 'got' : ''}"><div class="ach-ico">${got ? ICON.medal : ICON[a.icon] ?? ICON.medal}</div>
+          <div class="ach-main"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${got ? '' : `<div class="bar thin"><i style="width:${frac * 100}%"></i></div>`}</div>
+          <div class="ach-reward">${got ? 'Earned' : `${progress}<em>+${formatCash(a.reward)}</em>`}</div></div>`;
+      }
+      html += `</div>`;
     } else if (this.open === 'map') {
       title = 'World Map';
       for (const d of DISTRICTS) {
@@ -337,7 +412,7 @@ export class Hud {
         if (d.id === 'neighborhood') {
           for (const site of g.sites) {
             const def = site.def;
-            const icon = def.id === 'burger' ? ICON.burger : ICON.coffee;
+            const icon = ICON[def.icon] ?? ICON.shop;
             if (site.owned) {
               const est = site.estimateProfit();
               const status = site.active ? `<span class="status live">You are here</span>`
@@ -354,7 +429,7 @@ export class Hud {
               const ready = site.buyAvailable();
               html += `<div class="row tall muted"><div class="row-ico">${icon}</div>
                 <div class="row-main"><div class="row-title">${esc(def.name)}</div><div class="row-sub">${esc(def.kind)} · ${esc(def.blurb)}</div>
-                <span class="status idle">${ready ? `For sale · ${formatCash(def.buy!.cost)}` : 'Expand your first restaurant to unlock'}</span></div>
+                <span class="status idle">${ready ? `For sale · ${formatCash(def.buy!.cost)}` : esc(requirementText(def))}</span></div>
                 <button class="buy go" data-act="travel" data-id="${def.id}">${ICON.go}</button></div>`;
             }
           }
@@ -373,7 +448,7 @@ export class Hud {
       html += `<div class="note">Progress saves automatically on this device. Add the game to your home screen from the browser menu to play full screen and offline.</div>
         <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">Erases all progress on this device.</div></div>
           <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v0.1 · Move with the joystick, WASD or arrow keys</div>`;
+        <div class="note center">Empire Street v0.3 · Move with the joystick, WASD or arrow keys</div>`;
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -399,6 +474,8 @@ export class Hud {
       case 'scope': this.upgradeScope = id; g.audio.tap(); this.render(); break;
       case 'train': g.trainStaff(g.activeSite.def.id, id); break;
       case 'claim': g.claimMission(Number(id)); break;
+      case 'daily': g.claimDaily(Number(id)); break;
+      case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'reset':

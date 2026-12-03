@@ -6,7 +6,8 @@ import { Builder, MAT } from './builder';
 // stacks carried by characters, flying items and cash bundles.
 
 export const ITEM_HEIGHT: Record<ItemKind, number> = {
-  burger: 0.2, coffee: 0.3, beans: 0.25, croissant: 0.17, cash: 0.085, trash: 0.14,
+  burger: 0.2, coffee: 0.3, beans: 0.25, croissant: 0.17, dough: 0.15, pizza: 0.075, bread: 0.19, donut: 0.13,
+  cash: 0.085, trash: 0.14,
 };
 
 function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
@@ -37,6 +38,23 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.sphere(0.05, 0xc67f2e, -0.24, 0.06, 0.09, { seg: 6 });
       b.sphere(0.05, 0xc67f2e, 0.24, 0.06, 0.09, { seg: 6 });
       break;
+    case 'dough':
+      b.sphere(0.16, 0xf3e2c0, 0, 0.075, 0, { sy: 0.5, seg: 10 });
+      b.sphere(0.07, 0xfaf0da, 0.03, 0.12, -0.02, { sy: 0.4, seg: 6 });
+      break;
+    case 'pizza':
+      b.cyl(0.25, 0.25, 0.04, 0xd9a05b, 0, 0, 0, { seg: 14 });
+      b.cyl(0.21, 0.21, 0.02, 0xf4c95d, 0, 0.04, 0, { seg: 14 });
+      for (const [x, z] of [[0.09, 0.05], [-0.08, 0.08], [-0.05, -0.1], [0.1, -0.08]]) b.cyl(0.045, 0.045, 0.012, 0xc8402f, x, 0.058, z, { seg: 6 });
+      break;
+    case 'bread':
+      b.box(0.42, 0.17, 0.2, 0xc98a45, 0, 0, 0, { r: 0.085 });
+      for (const x of [-0.11, 0, 0.11]) b.box(0.03, 0.03, 0.16, 0xf0d39a, x, 0.155, 0, { ry: 0.5 });
+      break;
+    case 'donut':
+      b.torus(0.115, 0.06, 0xd9a05b, 0, 0.055, 0, { rx: Math.PI / 2, seg: 12 });
+      b.torus(0.115, 0.05, 0xf28ab2, 0, 0.078, 0, { rx: Math.PI / 2, seg: 12 });
+      break;
     case 'cash':
       b.box(0.36, 0.08, 0.2, 0x4fbf6b, 0, 0, 0);
       b.box(0.09, 0.084, 0.204, 0xf4f1d8, 0, -0.002, 0);
@@ -51,7 +69,9 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
   return b.geometry();
 }
 
-const CAPACITY: Record<ItemKind, number> = { burger: 360, coffee: 200, beans: 120, croissant: 160, cash: 420, trash: 60 };
+const CAPACITY: Record<ItemKind, number> = {
+  burger: 360, coffee: 200, beans: 120, croissant: 200, dough: 140, pizza: 220, bread: 140, donut: 160, cash: 420, trash: 60,
+};
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 

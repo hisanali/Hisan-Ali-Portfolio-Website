@@ -153,7 +153,12 @@ export class Street {
       M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
     }
     // parked cars
-    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [49, 6], [55.5, 3], [68, 1], [-22, 4]];
+    // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
+    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [68, 1], [-22, 4]];
+    if (x0 <= 46 && x1 > 46) {
+      for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.12, z);
+      for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
+    }
     for (const [x, c] of parked) {
       if (x < x0 || x >= x1) continue;
       const car = M.carMesh(M.CAR_COLORS[c]);
@@ -193,7 +198,9 @@ export class Street {
       this.stage.scene.add(sign);
     }
     M.tree(b.push(60, 0, -4), 1.2, 3); b.pop();
-    M.tree(b.push(76, 0, -5), 1.3, 1); b.pop();
+    M.bush(b.push(60.2, 0, -1.4), 1.1); b.pop();
+    M.fence(b.push(60, 0, -0.1), 3.6, 0xf2efe6); b.pop();
+    M.tree(b.push(76.4, 0, -5), 1.3, 1); b.pop();
     M.backdropBuilding(b.push(84, 0, -6.5), 11, 7, 11, 0xe8c6ee, 2); b.pop();
     this.add(b);
     this.buildBackdrop(60, 110, 9);
@@ -208,11 +215,12 @@ export class Street {
     o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
     o.push({ x0: WORLD_X1, x1: WORLD_X1 + 3, z0: -3, z1: 6 });
     // frontage that is not a shop: neighbour, driveway mouth, plaza, gaps and future lots
-    const burger = BUSINESSES[0];
-    const coffee = BUSINESSES[1];
-    o.push({ x0: -80, x1: burger.lotX - 0.3, z0: -1, z1: 0.02 });
-    o.push({ x0: burger.lotX + burger.shell.w + (burger.shell.expand?.w ?? 0) + 0.3, x1: coffee.lotX - 0.3, z0: -1, z1: 0.02 });
-    o.push({ x0: coffee.lotX + coffee.shell.w + 0.3, x1: 160, z0: -1, z1: 0.02 });
+    let x = -80;
+    for (const lot of [...BUSINESSES].sort((a, b) => a.lotX - b.lotX)) {
+      o.push({ x0: x, x1: lot.lotX - 0.3, z0: -1, z1: 0.02 });
+      x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
+    }
+    o.push({ x0: x, x1: 160, z0: -1, z1: 0.02 });
   }
 
   /** The fenced yard east of the burger shop, replaced by the wing when it is built. */

@@ -20,10 +20,11 @@ const TEMPLATES: Template[] = [
   { type: 'sell', base: 14, text: (n) => `Sell ${n} products` },
   { type: 'earn', base: 120, text: (n) => `Collect $${n.toLocaleString('en-US')}`, money: true },
   { type: 'carry', base: 12, text: (n) => `Deliver ${n} items yourself` },
-  { type: 'tips', base: 4, text: (n) => `Collect tips from ${n} tables`, when: has('table1') },
-  { type: 'clean', base: 4, text: (n) => `Get ${n} tables cleaned`, when: has('table1') },
+  { type: 'tips', base: 4, text: (n) => `Collect tips from ${n} tables`, when: (s) => has('table1')(s) || has('ptable1')(s) },
+  { type: 'clean', base: 4, text: (n) => `Get ${n} tables cleaned`, when: (s) => has('table1')(s) || has('ptable1')(s) },
   { type: 'takeaway', base: 5, text: (n) => `Serve ${n} takeaway orders`, when: has('takeaway') },
   { type: 'drive', base: 4, text: (n) => `Serve ${n} drive-through cars`, when: has('drive') },
+  { type: 'delivery', base: 4, text: (n) => `Hand over ${n} delivery orders`, when: has('hatch') },
   { type: 'vip', base: 2, text: (n) => `Serve ${n} VIP customers`, when: (s) => s.level >= 6 },
   { type: 'upgrade', base: 2, text: (n) => `Buy ${n} upgrades`, when: (s) => s.lifetime > 150 },
 ];

@@ -1,4 +1,6 @@
-import type { BusinessDef, DistrictDef, PlannedBusiness, UpgradeDef } from './types';
+import { BAKERY } from './bakery';
+import { PIZZA } from './pizza';
+import type { BusinessDef, DistrictDef, PlannedBusiness, StyleDef, UpgradeDef } from './types';
 
 // Coordinates are site-local: x grows east from the lot's west edge, z is 0 at the
 // front wall and negative going into the shop. The street is at positive z.
@@ -8,6 +10,7 @@ const BURGER: BusinessDef = {
   name: 'Patty Palace',
   kind: 'Burger Restaurant',
   blurb: 'Grill, stack, serve. Where every empire starts.',
+  icon: 'burger',
   lotX: 0,
   rent: 12,
   driveway: { x0: -5, x1: -0.6 },
@@ -122,6 +125,7 @@ const COFFEE: BusinessDef = {
   name: 'Bean Scene',
   kind: 'Coffee Shop',
   blurb: 'Feed beans to the machines, keep the pastry case full.',
+  icon: 'coffee',
   lotX: 30,
   rent: 60,
   buy: { cost: 24000, label: 'Buy Coffee Shop', pad: [6.5, 1.5], requires: 'burger:expand' },
@@ -201,10 +205,12 @@ const COFFEE: BusinessDef = {
     ['ctable1', 'Add a cafe table'],
     ['espresso2', 'Install a second machine'],
     ['manager', 'Hire a manager'],
+    ['@buy:pizza', 'Buy the pizzeria next door'],
   ],
 };
 
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE];
+/** In street order, west to east. */
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -212,14 +218,24 @@ export const PLAYER_UPGRADES: UpgradeDef[] = [
 ];
 
 /** Lots that are visibly reserved on the street for upcoming industries. */
-export const FUTURE_LOTS: { lotX: number; w: number; name: string }[] = [
-  { lotX: 46, w: 12, name: 'PIZZERIA' },
-  { lotX: 62, w: 12, name: 'BAKERY' },
+export const FUTURE_LOTS: { lotX: number; w: number; name: string }[] = [];
+
+/** Colour schemes for owned businesses. The first entry keeps each shop's own colours. */
+export const STYLES: StyleDef[] = [
+  { id: 'classic', name: 'Classic', level: 1, swatch: '', theme: {} },
+  { id: 'midnight', name: 'Midnight', level: 4, swatch: '#2c3e66',
+    theme: { wallTrim: 0x2c3e66, accent: 0x2c3e66, accent2: 0xffc23d, counter: 0x34497a, signBg: '#2c3e66', signFg: '#fff6e0' } },
+  { id: 'forest', name: 'Forest', level: 7, swatch: '#2f7d4f',
+    theme: { wallTrim: 0x2f7d4f, accent: 0x2f7d4f, accent2: 0xf4d58d, counter: 0x4a6b3c, signBg: '#2f7d4f', signFg: '#fdf3e1' } },
+  { id: 'bubblegum', name: 'Bubblegum', level: 10, swatch: '#e86fa0',
+    theme: { wallTrim: 0xe86fa0, accent: 0xe86fa0, accent2: 0x8fe0d0, counter: 0xc9577f, signBg: '#e86fa0', signFg: '#ffffff' } },
+  { id: 'sunshine', name: 'Sunshine', level: 13, swatch: '#f2a51e',
+    theme: { wallTrim: 0xf2a51e, accent: 0xf2a51e, accent2: 0x4c8df6, counter: 0xd98c12, signBg: '#f2a51e', signFg: '#3a2a05' } },
+  { id: 'onyx', name: 'Onyx & Gold', level: 16, swatch: '#2b2d33',
+    theme: { wallTrim: 0x2b2d33, accent: 0x2b2d33, accent2: 0xd9b24a, counter: 0x3a3d45, signBg: '#2b2d33', signFg: '#f1d27a' } },
 ];
 
 export const PLANNED: PlannedBusiness[] = [
-  { id: 'pizza', name: 'Pizza Restaurant', district: 'neighborhood', icon: 'pizza' },
-  { id: 'bakery', name: 'Bakery', district: 'neighborhood', icon: 'bread' },
   { id: 'supermarket', name: 'Supermarket', district: 'commercial', icon: 'cart' },
   { id: 'icecream', name: 'Ice Cream Shop', district: 'commercial', icon: 'cone' },
   { id: 'carwash', name: 'Car Wash', district: 'commercial', icon: 'drop' },

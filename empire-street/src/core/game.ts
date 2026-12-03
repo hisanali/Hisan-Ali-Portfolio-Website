@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { BUSINESSES, PLAYER_UPGRADES } from '../config/businesses';
+import { BUSINESSES, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { ECON, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
+import { ACHIEVEMENTS } from '../config/meta';
 import type { UnlockDef, UpgradeDef } from '../config/types';
 import { MAT } from '../gfx/builder';
 import { CharacterRenderer } from '../gfx/characters';
@@ -13,11 +14,18 @@ import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
 import { Street, WORLD_X0, WORLD_X1 } from '../world/street';
 import { AudioSystem } from './audio';
+import { claimDaily, localDate, rollDaily, trackDaily } from './daily';
 import { Input } from './input';
 import { fillMissions, rollMission, trackMission } from './missions';
 import { bus, clearSave, loadSave, type SaveData, writeSave } from './state';
 
 export interface Goal { key: string; text: string; cost: number; x: number; z: number; site: Site }
+
+export type EventKind = 'festival' | 'payday' | 'critic';
+/** A timed street event. `t` counts down in game seconds. */
+export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
+
+function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
 export class Game {
   stage: Stage;
@@ -35,6 +43,12 @@ export class Game {
   /** Debug hook: an AI that plays the game (used by automated playtests). */
   bot: ((dt: number) => void) | null = null;
   offline: { amount: number; seconds: number } | null = null;
+  /** The street event that is running, if any. */
+  event: StreetEvent | null = null;
+  /** Seconds until the next street event starts. */
+  eventTimer = rand(ECON.events.gap[0], ECON.events.gap[1]) * 0.6;
+  /** Tests can pin the calendar day used for daily challenges. */
+  dateOverride: string | null = null;
 
   private items: ItemPool;
   private flights: Flights;
@@ -56,6 +70,8 @@ export class Game {
   private incomeTimer = 0;
   private wasRush = false;
   private goalTimer = 0;
+  private metaTimer = 0;
+  private dateTimer = 0;
   private pointer: HTMLElement;
   private proj = new THREE.Vector3();
 
@@ -89,6 +105,9 @@ export class Game {
       track: (type, n) => this.track(type, n),
       setFlag: (key) => { if (!this.save.flags[key]) { this.save.flags[key] = true; this.goalTimer = 0; } },
       isRush: () => this.isRush(),
+      eventTraffic: () => (this.event?.kind === 'festival' ? ECON.events.festival.traffic : 1),
+      eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
+      onCritic: (site, happy) => this.onCritic(site, happy),
       onUnlock: (site, id, def) => this.onUnlock(site, id, def),
     };
     this.street.setYard(!!this.save.sites.burger.unlocked.expand);
@@ -97,6 +116,9 @@ export class Game {
     this.pickActiveSite(true);
     this.stage.snapTo(this.player.x, this.player.z);
     fillMissions(this.save, this.incomeRate);
+    rollDaily(this.save, this.incomeRate, this.today());
+    // Anything already earned before achievements existed is granted quietly on first load.
+    this.checkAchievements(true);
 
     // tutorial marker: a bouncing arrow over the next objective
     const geo = new THREE.ConeGeometry(0.34, 0.7, 4);
@@ -161,11 +183,128 @@ export class Game {
   }
 
   track(type: string, n: number) {
+    if (type === 'delivery') this.save.stats.deliveries += n;
     if (trackMission(this.save, type, n)) {
       this.audio.chime();
       bus.emit('toast', { text: 'Mission complete! Claim your reward', kind: 'green' });
       bus.emit('change');
     }
+    if (trackDaily(this.save, type, n)) {
+      this.audio.chime();
+      bus.emit('toast', { text: 'Daily challenge complete! Claim your reward', kind: 'green' });
+      bus.emit('change');
+    }
+  }
+
+  // ---- daily challenges, achievements, events, styles ------------------------
+
+  today(): string { return this.dateOverride ?? localDate(); }
+
+  /** Rolls a fresh set of challenges if the calendar day has changed. */
+  refreshDaily() {
+    if (!rollDaily(this.save, this.incomeRate, this.today())) return;
+    bus.emit('toast', { text: 'New daily challenges are in', kind: 'blue' });
+    bus.emit('change');
+  }
+
+  claimDaily(index: number) {
+    const { amount, fullHouse } = claimDaily(this.save, index);
+    if (amount <= 0) return;
+    this.addCash(amount, this.player.x, this.player.z, false, true);
+    this.addXp(6);
+    this.audio.upgrade();
+    if (fullHouse) {
+      this.particles.burst(this.player.x, 2, this.player.z, [0xffc93c, 0xff7a59, 0xffffff], 30, 3.8, 0.13);
+      bus.emit('toast', { text: `All of today's challenges done! Streak: ${this.save.daily.streak} day${this.save.daily.streak === 1 ? '' : 's'}`, kind: 'gold' });
+    }
+    bus.emit('change');
+    this.persist();
+  }
+
+  /** Grants at most one newly earned achievement per call so the toasts do not pile up. */
+  private checkAchievements(quiet = false) {
+    const save = this.save;
+    for (const a of ACHIEVEMENTS) {
+      if (save.achievements[a.id] || a.value(save) < a.target) continue;
+      save.achievements[a.id] = true;
+      if (quiet) continue;
+      this.addCash(a.reward, this.player.x, this.player.z, false, true);
+      this.audio.levelUp();
+      this.particles.burst(this.player.x, 2, this.player.z, [0xffc93c, 0xffffff, 0xa36bf2], 22, 3.4, 0.12);
+      bus.emit('toast', { text: `Achievement: ${a.name} · +${formatCash(a.reward)}`, kind: 'gold' });
+      bus.emit('change');
+      return;
+    }
+  }
+
+  setStyle(siteId: string, index: number) {
+    const site = this.sites.find((s) => s.def.id === siteId);
+    const style = STYLES[index];
+    if (!site || !site.owned || !style || style.level > this.save.level || site.save.style === index) return;
+    site.setStyle(index);
+    this.audio.upgrade();
+    bus.emit('toast', { text: `${site.def.name} repainted: ${style.name}`, kind: 'blue' });
+    bus.emit('change');
+    this.persist();
+  }
+
+  /** Debug and test hook: start a specific event right now. */
+  startEvent(kind: EventKind): boolean {
+    const cfg = ECON.events;
+    const site = this.activeSite;
+    if (this.event || !site.owned) return false;
+    if (kind === 'critic') {
+      if (!site.spawnCritic()) return false;
+      this.event = { kind, t: cfg.critic.seconds, total: cfg.critic.seconds, label: 'Food critic visiting' };
+      bus.emit('toast', { text: `A food critic is visiting ${site.def.name}. Serve them fast!`, kind: 'gold' });
+    } else if (kind === 'festival') {
+      this.event = { kind, t: cfg.festival.seconds, total: cfg.festival.seconds, label: 'Street festival' };
+      bus.emit('toast', { text: 'Street festival! The whole town is out', kind: 'red' });
+    } else {
+      this.event = { kind, t: cfg.payday.seconds, total: cfg.payday.seconds, label: `Payday ×${cfg.payday.price}` };
+      bus.emit('toast', { text: `Payday! Customers pay ×${cfg.payday.price} for a while`, kind: 'green' });
+    }
+    this.save.stats.events++;
+    this.audio.chime();
+    bus.emit('change');
+    return true;
+  }
+
+  private onCritic(site: Site, happy: boolean) {
+    if (this.event?.kind !== 'critic') return;
+    this.event = null;
+    const cfg = ECON.events.critic;
+    if (happy) {
+      site.save.rating = Math.min(5, site.save.rating + cfg.ratingGain);
+      this.save.stats.critics++;
+      const bonus = Math.max(100, Math.round(this.incomeRate * cfg.rewardSeconds));
+      this.addCash(bonus, this.player.x, this.player.z, false, true);
+      this.audio.levelUp();
+      this.particles.burst(this.player.x, 2, this.player.z, [0xffc93c, 0xffffff], 20, 3.2, 0.12);
+      bus.emit('toast', { text: `Rave review! Rating up, +${formatCash(bonus)}`, kind: 'gold' });
+    } else {
+      site.save.rating = Math.max(1, site.save.rating - cfg.ratingLoss);
+      bus.emit('toast', { text: 'The critic left unimpressed. Rating down', kind: 'red' });
+    }
+    bus.emit('change');
+  }
+
+  private updateEvents(dt: number) {
+    if (this.event) {
+      this.event.t -= dt;
+      if (this.event.t <= 0) {
+        if (this.event.kind !== 'critic') bus.emit('toast', { text: `${this.event.label} is over`, kind: 'blue' });
+        this.event = null;
+      }
+      return;
+    }
+    if (this.save.level < ECON.events.minLevel) return;
+    this.eventTimer -= dt;
+    if (this.eventTimer > 0) return;
+    const kinds: EventKind[] = ['festival', 'payday', 'critic'];
+    const started = this.startEvent(kinds[Math.floor(Math.random() * kinds.length)]);
+    // Nowhere to hold it right now (e.g. the critic found a full queue): try again shortly.
+    this.eventTimer = started ? rand(ECON.events.gap[0], ECON.events.gap[1]) : 20;
   }
 
   claimMission(id: number) {
@@ -323,7 +462,8 @@ export class Game {
           done = other.owned;
           if (!done) { target = other.goalTarget('@buy'); targetSite = other; cost = (other.def.buy?.cost ?? 0) - (other.save.paid['@buy'] ?? 0); }
         } else if (key.startsWith('@')) {
-          done = !!this.save.flags[key];
+          // Hands-on tutorial steps stop mattering once a manager runs the place.
+          done = !!this.save.flags[key] || site.hasManager;
           if (!done) {
             // The counter ran dry before the first sale: send the player back for more stock.
             let k = key;
@@ -431,6 +571,14 @@ export class Game {
     }
     this.goalTimer -= dt;
     if (this.goalTimer <= 0) { this.goalTimer = 0.4; this.updateGoal(); }
+    this.updateEvents(dt);
+    this.metaTimer -= dt;
+    if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); }
+    this.dateTimer -= dt / this.timeScale;
+    if (this.dateTimer <= 0) {
+      this.dateTimer = 20;
+      this.refreshDaily();
+    }
     this.saveTimer += dt / this.timeScale;
     if (this.saveTimer > 5) { this.saveTimer = 0; this.persist(); }
   }

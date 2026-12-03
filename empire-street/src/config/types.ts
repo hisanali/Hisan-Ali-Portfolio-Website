@@ -1,7 +1,7 @@
 // Shared configuration types. A business is pure data: the engine reads these
 // definitions and builds stations, staff, customers and unlock pads from them.
 
-export type ItemKind = 'burger' | 'coffee' | 'beans' | 'croissant' | 'cash' | 'trash';
+export type ItemKind = 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut' | 'cash' | 'trash';
 
 export type Vec2 = [number, number];
 
@@ -36,20 +36,23 @@ interface StationBase {
 
 export interface ProducerDef extends StationBase {
   type: 'producer';
-  model: 'grill' | 'espresso' | 'oven' | 'crates';
+  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer';
   product: string;
   /** Seconds per unit before upgrades. */
   time: number;
   /** Output tray capacity before upgrades. */
   cap: number;
+  /** Units finished together at the end of each cycle (`time` is then per batch). */
+  batch?: number;
   /** Optional ingredient that must be carried in. One unit yields `yield` outputs. */
   input?: { product: string; yield: number; cap: number };
 }
 
 export interface ServiceDef extends StationBase {
   type: 'service';
-  kind: 'counter' | 'window' | 'drive';
-  /** Products that can be ordered here, with relative weights. */
+  /** counter and window serve people on foot; drive and delivery serve vehicles. */
+  kind: 'counter' | 'window' | 'drive' | 'delivery';
+  /** Products that can be ordered here, with relative weights. Empty = checkout only. */
   menu: { product: string; weight: number }[];
   /** Where staff (or the player) stands to serve. */
   server: Vec2;
@@ -60,7 +63,7 @@ export interface ServiceDef extends StationBase {
   cash: Vec2;
   /** First queue slot and the direction the queue grows. */
   queue: { start: Vec2; step: Vec2; max: number };
-  /** For drive-through: explicit car slots [x, z, heading]. */
+  /** For drive-through and delivery: explicit vehicle slots [x, z, heading]. */
   carSlots?: [number, number, number][];
   /** Seconds between arrivals before modifiers. */
   interval: number;
@@ -81,6 +84,9 @@ export interface ShelfDef extends StationBase {
   browse: Vec2;
   /** Where staff stand to restock. */
   restock: Vec2;
+  /** Seconds an item stays fresh on display; older stock is thrown away. */
+  staleAfter?: number;
+  model?: 'case' | 'rack';
 }
 
 export interface TableDef extends StationBase {
@@ -108,7 +114,7 @@ export interface StaffDef {
 }
 
 export type UpgradeEffect =
-  | 'price' | 'prodSpeed' | 'prodCap' | 'traffic' | 'checkout' | 'staff' | 'tips'
+  | 'price' | 'prodSpeed' | 'prodCap' | 'traffic' | 'checkout' | 'staff' | 'tips' | 'fresh'
   | 'playerSpeed' | 'playerCarry';
 
 export interface UpgradeDef {
@@ -155,6 +161,8 @@ export interface BusinessDef {
   name: string;
   kind: string;
   blurb: string;
+  /** Icon key used on the world map. */
+  icon: string;
   /** World X of the lot's west edge. */
   lotX: number;
   /** Cost to buy the business (0 = starter). */
@@ -171,6 +179,16 @@ export interface BusinessDef {
   driveway?: { x0: number; x1: number };
   /** Ordered tutorial goals: [unlock id or special key, hint text]. */
   goals: [string, string][];
+}
+
+/** A colour scheme the player can apply to a business they own. */
+export interface StyleDef {
+  id: string;
+  name: string;
+  /** Player level needed. */
+  level: number;
+  swatch: string;
+  theme: Partial<ThemeDef>;
 }
 
 export interface PlannedBusiness {

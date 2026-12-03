@@ -43,7 +43,7 @@ for (;;) {
     lastShot = s.t;
     await page.screenshot({ path: `${shotDir}/${process.env.ES_TAG ?? 'play'}-${String(Math.floor(s.t / 60)).padStart(2, '0')}.png` });
   }
-  if (s.t > +maxMin * 60 || (!process.env.ES_FULL && seen.has('coffee:manager'))) {
+  if (s.t > +maxMin * 60 || (!process.env.ES_FULL && seen.has(process.env.ES_UNTIL ?? 'coffee:manager'))) {
     console.log(`END ${fmt(s.t)} cash $${s.cash} lifetime $${s.life} rate $${(s.rate * 60).toFixed(0)}/min pos ${s.x.toFixed(1)},${s.z.toFixed(1)} carry ${s.carry} goal ${s.goal} sites ${JSON.stringify(s.sites)}`);
     break;
   }

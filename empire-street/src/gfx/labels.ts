@@ -16,7 +16,9 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.closePath();
 }
 
-export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: ItemKind | 'angry' | 'happy' | 'vip', cx: number, cy: number, s: number) {
+export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale';
+
+export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | 'vip', cx: number, cy: number, s: number) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(s / 100, s / 100);
@@ -49,6 +51,31 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: ItemKind | 'an
       ctx.strokeStyle = '#3d2413'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(-10, -30); ctx.quadraticCurveTo(14, 0, 6, 34); ctx.stroke();
       break;
+    case 'dough':
+      ctx.fillStyle = '#f3e2c0'; ctx.beginPath(); ctx.ellipse(0, 6, 44, 30, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbf3df'; ctx.beginPath(); ctx.ellipse(-10, -4, 20, 11, -0.3, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'pizza':
+      ctx.fillStyle = '#d9a05b'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f4c95d'; ctx.beginPath(); ctx.arc(0, 0, 35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c8402f';
+      for (const [x, y] of [[14, -12], [-16, -8], [-6, 18], [18, 14]]) { ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); }
+      break;
+    case 'bread':
+      ctx.fillStyle = '#c98a45'; rounded(ctx, -46, -24, 92, 52, 26); ctx.fill();
+      ctx.strokeStyle = '#f0d39a'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      for (const x of [-22, 0, 22]) { ctx.beginPath(); ctx.moveTo(x - 6, -12); ctx.lineTo(x + 6, 8); ctx.stroke(); }
+      break;
+    case 'donut':
+      ctx.strokeStyle = '#d9a05b'; ctx.lineWidth = 30; ctx.beginPath(); ctx.arc(0, 2, 27, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#f28ab2'; ctx.lineWidth = 20; ctx.beginPath(); ctx.arc(0, -1, 27, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 'stale':
+      ctx.fillStyle = '#f2a51e'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 33, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2b2d42'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 0); ctx.lineTo(15, 9); ctx.stroke();
+      break;
     case 'angry':
       ctx.fillStyle = '#ef5350'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
@@ -74,7 +101,7 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: ItemKind | 'an
 const bubbleCache = new Map<string, THREE.Texture>();
 
 /** Speech bubble with a product icon and a count ("burger x2"). */
-export function bubbleTexture(kind: ItemKind | 'angry' | 'happy', count: number, vip = false): THREE.Texture {
+export function bubbleTexture(kind: BubbleKind, count: number, vip = false): THREE.Texture {
   const key = `${kind}:${count}:${vip}`;
   const hit = bubbleCache.get(key);
   if (hit) return hit;
@@ -89,7 +116,7 @@ export function bubbleTexture(kind: ItemKind | 'angry' | 'happy', count: number,
   ctx.fill();
   ctx.stroke();
   ctx.beginPath(); ctx.moveTo(82, 98); ctx.lineTo(96, 122); ctx.lineTo(110, 98); ctx.closePath(); ctx.fill();
-  if (kind === 'angry' || kind === 'happy') {
+  if (kind === 'angry' || kind === 'happy' || kind === 'stale') {
     drawItemIcon(ctx, kind, 96, 53, 74);
   } else {
     drawItemIcon(ctx, kind, 62, 53, 66);
@@ -215,7 +242,7 @@ export class Bubbles {
 
   begin() { this.used = 0; }
 
-  draw(x: number, y: number, z: number, kind: ItemKind | 'angry' | 'happy', count: number, vip = false, scale = 1) {
+  draw(x: number, y: number, z: number, kind: BubbleKind, count: number, vip = false, scale = 1) {
     let sp = this.sprites[this.used];
     if (!sp) {
       sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));

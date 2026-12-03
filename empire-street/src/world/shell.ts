@@ -26,8 +26,8 @@ function ranges(total: [number, number], cuts: [number, number][]): [number, num
   return out;
 }
 
-export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean): Shell {
-  const t = def.theme;
+export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
+  const t = theme;
   const sh = def.shell;
   const W = sh.w + (expanded && sh.expand ? sh.expand.w : 0);
   const D = sh.d;
