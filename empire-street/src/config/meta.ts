@@ -9,7 +9,10 @@ export interface AchievementDef {
   desc: string;
   icon: string;
   target: number;
-  /** Cash paid once when earned. */
+  /**
+   * Cash paid once when earned. Sized at roughly one to two minutes of income at the point a
+   * typical player gets there, so it is a pat on the back and never a shortcut.
+   */
   reward: number;
   value: (save: SaveData) => number;
   /** Progress is shown as money. */
@@ -23,33 +26,33 @@ const staff = (save: SaveData) => sites(save).reduce((n, s) => n + Object.keys(s
 const bestRating = (save: SaveData) => Math.max(0, ...sites(save).filter((s) => s.owned && s.stats.served >= 30).map((s) => s.rating));
 
 export const ACHIEVEMENTS: AchievementDef[] = [
-  { id: 'served1', name: 'Open for Business', desc: 'Serve your first customer', icon: 'burger', target: 1, reward: 40, value: (s) => s.stats.served },
-  { id: 'served100', name: 'Regulars', desc: 'Serve 100 customers', icon: 'staff', target: 100, reward: 400, value: (s) => s.stats.served },
-  { id: 'served1000', name: 'Talk of the Town', desc: 'Serve 1,000 customers', icon: 'staff', target: 1000, reward: 12_000, value: (s) => s.stats.served },
-  { id: 'served5000', name: 'Household Name', desc: 'Serve 5,000 customers', icon: 'staff', target: 5000, reward: 150_000, value: (s) => s.stats.served },
-  { id: 'earn10k', name: 'Five Figures', desc: 'Earn $10,000 in total', icon: 'coin', target: 10_000, reward: 800, value: (s) => s.lifetime, money: true },
-  { id: 'earn1m', name: 'Millionaire', desc: 'Earn $1,000,000 in total', icon: 'coin', target: 1_000_000, reward: 60_000, value: (s) => s.lifetime, money: true },
-  { id: 'earn10m', name: 'Tycoon', desc: 'Earn $10,000,000 in total', icon: 'coin', target: 10_000_000, reward: 500_000, value: (s) => s.lifetime, money: true },
-  { id: 'own2', name: 'Side Hustle', desc: 'Own 2 businesses', icon: 'shop', target: 2, reward: 4000, value: owned },
-  { id: 'own3', name: 'Chain Reaction', desc: 'Own 3 businesses', icon: 'shop', target: 3, reward: 25_000, value: owned },
-  { id: 'own4', name: 'Street Owner', desc: 'Own every business on Maple Street', icon: 'shop', target: 4, reward: 200_000, value: owned },
-  { id: 'manager1', name: 'Hands Off', desc: 'Hire your first manager', icon: 'whistle', target: 1, reward: 15_000, value: managers },
-  { id: 'manager4', name: 'Chairman', desc: 'Put a manager in 4 businesses', icon: 'whistle', target: 4, reward: 600_000, value: managers },
-  { id: 'staff10', name: 'Big Team', desc: 'Employ 10 people', icon: 'staff', target: 10, reward: 10_000, value: staff },
-  { id: 'staff20', name: 'Payroll Day', desc: 'Employ 20 people', icon: 'staff', target: 20, reward: 120_000, value: staff },
-  { id: 'level10', name: 'Seasoned', desc: 'Reach level 10', icon: 'spark', target: 10, reward: 8000, value: (s) => s.level },
-  { id: 'level20', name: 'Veteran', desc: 'Reach level 20', icon: 'spark', target: 20, reward: 150_000, value: (s) => s.level },
-  { id: 'rating', name: 'Five Stars', desc: 'Reach a 4.8 rating in any business', icon: 'star', target: 4.8, reward: 3000, value: bestRating },
-  { id: 'missions10', name: 'Go-Getter', desc: 'Complete 10 missions', icon: 'missions', target: 10, reward: 2000, value: (s) => s.missions.done },
-  { id: 'missions50', name: 'Overachiever', desc: 'Complete 50 missions', icon: 'missions', target: 50, reward: 70_000, value: (s) => s.missions.done },
-  { id: 'upgrades25', name: 'Tinkerer', desc: 'Buy 25 upgrades', icon: 'upgrades', target: 25, reward: 5000, value: (s) => s.stats.upgrades },
-  { id: 'upgrades100', name: 'Perfectionist', desc: 'Buy 100 upgrades', icon: 'upgrades', target: 100, reward: 250_000, value: (s) => s.stats.upgrades },
-  { id: 'vip25', name: 'Red Carpet', desc: 'Serve 25 VIP customers', icon: 'star', target: 25, reward: 9000, value: (s) => s.stats.vip },
+  { id: 'served1', name: 'Open for Business', desc: 'Serve your first customer', icon: 'burger', target: 1, reward: 25, value: (s) => s.stats.served },
+  { id: 'served100', name: 'Regulars', desc: 'Serve 100 customers', icon: 'staff', target: 100, reward: 150, value: (s) => s.stats.served },
+  { id: 'served1000', name: 'Talk of the Town', desc: 'Serve 1,000 customers', icon: 'staff', target: 1000, reward: 2000, value: (s) => s.stats.served },
+  { id: 'served5000', name: 'Household Name', desc: 'Serve 5,000 customers', icon: 'staff', target: 5000, reward: 100_000, value: (s) => s.stats.served },
+  { id: 'earn10k', name: 'Five Figures', desc: 'Earn $10,000 in total', icon: 'coin', target: 10_000, reward: 300, value: (s) => s.lifetime, money: true },
+  { id: 'earn1m', name: 'Millionaire', desc: 'Earn $1,000,000 in total', icon: 'coin', target: 1_000_000, reward: 40_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn10m', name: 'Tycoon', desc: 'Earn $10,000,000 in total', icon: 'coin', target: 10_000_000, reward: 300_000, value: (s) => s.lifetime, money: true },
+  { id: 'own2', name: 'Side Hustle', desc: 'Own 2 businesses', icon: 'shop', target: 2, reward: 3000, value: owned },
+  { id: 'own3', name: 'Chain Reaction', desc: 'Own 3 businesses', icon: 'shop', target: 3, reward: 15_000, value: owned },
+  { id: 'own4', name: 'Street Owner', desc: 'Own every business on Maple Street', icon: 'shop', target: 4, reward: 60_000, value: owned },
+  { id: 'manager1', name: 'Hands Off', desc: 'Hire your first manager', icon: 'whistle', target: 1, reward: 3000, value: managers },
+  { id: 'manager4', name: 'Chairman', desc: 'Put a manager in 4 businesses', icon: 'whistle', target: 4, reward: 300_000, value: managers },
+  { id: 'staff10', name: 'Big Team', desc: 'Employ 10 people', icon: 'staff', target: 10, reward: 8000, value: staff },
+  { id: 'staff20', name: 'Payroll Day', desc: 'Employ 20 people', icon: 'staff', target: 20, reward: 80_000, value: staff },
+  { id: 'level10', name: 'Seasoned', desc: 'Reach level 10', icon: 'spark', target: 10, reward: 500, value: (s) => s.level },
+  { id: 'level20', name: 'Veteran', desc: 'Reach level 20', icon: 'spark', target: 20, reward: 15_000, value: (s) => s.level },
+  { id: 'rating', name: 'Five Stars', desc: 'Reach a 4.8 rating in any business', icon: 'star', target: 4.8, reward: 150, value: bestRating },
+  { id: 'missions10', name: 'Go-Getter', desc: 'Complete 10 missions', icon: 'missions', target: 10, reward: 120, value: (s) => s.missions.done },
+  { id: 'missions50', name: 'Overachiever', desc: 'Complete 50 missions', icon: 'missions', target: 50, reward: 2000, value: (s) => s.missions.done },
+  { id: 'upgrades25', name: 'Tinkerer', desc: 'Buy 25 upgrades', icon: 'upgrades', target: 25, reward: 300, value: (s) => s.stats.upgrades },
+  { id: 'upgrades100', name: 'Perfectionist', desc: 'Buy 100 upgrades', icon: 'upgrades', target: 100, reward: 60_000, value: (s) => s.stats.upgrades },
+  { id: 'vip25', name: 'Red Carpet', desc: 'Serve 25 VIP customers', icon: 'star', target: 25, reward: 1500, value: (s) => s.stats.vip },
   { id: 'delivery50', name: 'Hot Wheels', desc: 'Hand over 50 delivery orders', icon: 'pizza', target: 50, reward: 30_000, value: (s) => s.stats.deliveries },
-  { id: 'critic3', name: 'Rave Reviews', desc: 'Impress 3 food critics', icon: 'medal', target: 3, reward: 40_000, value: (s) => s.stats.critics },
-  { id: 'daily10', name: 'Daily Grind', desc: 'Finish 10 daily challenges', icon: 'calendar', target: 10, reward: 20_000, value: (s) => s.stats.dailies },
-  { id: 'streak3', name: 'Creature of Habit', desc: 'Keep a 3-day challenge streak', icon: 'fire', target: 3, reward: 25_000, value: (s) => s.daily.streak },
-  { id: 'streak7', name: 'Never Miss a Day', desc: 'Keep a 7-day challenge streak', icon: 'fire', target: 7, reward: 150_000, value: (s) => s.daily.streak },
+  { id: 'critic3', name: 'Rave Reviews', desc: 'Impress 3 food critics', icon: 'medal', target: 3, reward: 2500, value: (s) => s.stats.critics },
+  { id: 'daily10', name: 'Daily Grind', desc: 'Finish 10 daily challenges', icon: 'calendar', target: 10, reward: 10_000, value: (s) => s.stats.dailies },
+  { id: 'streak3', name: 'Creature of Habit', desc: 'Keep a 3-day challenge streak', icon: 'fire', target: 3, reward: 15_000, value: (s) => s.daily.streak },
+  { id: 'streak7', name: 'Never Miss a Day', desc: 'Keep a 7-day challenge streak', icon: 'fire', target: 7, reward: 100_000, value: (s) => s.daily.streak },
 ];
 
 export interface DailyTemplate {

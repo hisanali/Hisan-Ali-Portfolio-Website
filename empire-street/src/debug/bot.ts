@@ -54,6 +54,7 @@ export function installBot(game: Game) {
       log.push({ t: save.stats.playTime, event: `upgrade ${ups[0].d.id}` });
     }
     for (const m of save.missions.active) if (m.progress >= m.target) game.claimMission(m.id);
+    save.daily.tasks.forEach((task, i) => { if (!task.claimed && task.progress >= task.target) game.claimDaily(i); });
 
     // 3. deliver what we are carrying
     if (carry > 0) {

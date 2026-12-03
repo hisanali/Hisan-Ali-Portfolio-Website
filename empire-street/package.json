@@ -11,7 +11,8 @@
     "build:single": "npm run build && node scripts/build-single.mjs",
     "icons": "node scripts/make-icons.mjs",
     "test:play": "node scripts/playtest.mjs",
-    "test:ui": "node scripts/uitest.mjs"
+    "test:ui": "node scripts/uitest.mjs",
+    "test:phase3": "node scripts/phase3test.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

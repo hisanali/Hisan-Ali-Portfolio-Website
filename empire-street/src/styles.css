@@ -74,18 +74,18 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
   display: flex; align-items: center; gap: 8px; background: rgba(255, 250, 240, 0.94); border-radius: 999px;
   box-shadow: var(--shadow); padding: 5px 14px 5px 5px; min-height: 44px;
 }
-.lvl { max-width: 56vw; }
+.lvl { max-width: min(56vw, 100%); min-width: 0; }
 .lvl-badge {
   width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(160deg, #5a9bff, #3a6fe0); color: #fff;
   display: grid; place-items: center; font-size: 17px; font-weight: 900; flex: none; border: 2.5px solid #fff;
   box-shadow: 0 2px 0 #2a55b5;
 }
-.lvl-info { min-width: 86px; }
+.lvl-info { min-width: 60px; flex: 1 1 auto; overflow: hidden; }
 .rank { font-size: 11.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; }
 .xpbar { height: 7px; border-radius: 4px; background: #e6dcc8; margin-top: 4px; overflow: hidden; }
 .xpbar i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 4px; transition: width 0.3s; }
-.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.top-left { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.top-left { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; flex: 0 1 auto; }
 .cash { padding: 5px 14px 5px 8px; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cash svg { font-size: 26px; }
 .cash.bump { animation: bump 0.22s ease-out; }
@@ -93,7 +93,7 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 .sub-row { display: flex; gap: 6px; }
 .chip {
   display: inline-flex; align-items: center; gap: 4px; background: rgba(43, 45, 66, 0.62); color: #fff;
-  font-size: 11.5px; padding: 3px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; backdrop-filter: blur(4px);
+  font-size: 11.5px; padding: 3px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; backdrop-filter: blur(4px); white-space: nowrap;
 }
 .chip svg { font-size: 13px; }
 .chip.stars svg { color: var(--gold); }
@@ -101,6 +101,8 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 .chip.clock.rush { background: var(--coral); }
 .chip.away { background: rgba(35, 146, 79, 0.9); }
 .chip.event { background: var(--gold); color: #4a3200; font-weight: 800; padding: 4px 10px; animation: bump 1.4s infinite; }
+.chip.event { max-width: 100%; }
+.chip.event b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .chip.event i { font-style: normal; background: rgba(74, 50, 0, 0.16); border-radius: 999px; padding: 0 6px; min-width: 30px; text-align: center; }
 .chip.event.festival { background: var(--coral); color: #fff; }
 .chip.event.festival i { background: rgba(255, 255, 255, 0.22); }

@@ -33,12 +33,12 @@ export const BAKERY: BusinessDef = {
       unlock: { cost: 120_000, label: 'Croissant Oven', after: ['donutShelf'], pad: [9.0, -7.0] } },
 
     { type: 'shelf', id: 'breadShelf', name: 'Bread Rack', model: 'rack', x: 0.75, z: -2.6, rot: 1, product: 'bread', cap: 10,
-      browse: [2.0, -2.6], restock: [2.1, -3.7], staleAfter: 70 },
+      browse: [2.0, -2.6], restock: [2.1, -3.7], staleAfter: 45 },
     { type: 'shelf', id: 'donutShelf', name: 'Donut Rack', model: 'rack', x: 11.25, z: -2.6, rot: 3, product: 'donut', cap: 12,
-      browse: [10.0, -2.6], restock: [9.9, -3.7], staleAfter: 55,
+      browse: [10.0, -2.6], restock: [9.9, -3.7], staleAfter: 38,
       unlock: { cost: 40_000, label: 'Donut Rack', after: ['fryer'], pad: [9.8, -2.6] } },
     { type: 'shelf', id: 'croShelf', name: 'Croissant Rack', model: 'rack', x: 11.25, z: -5.8, rot: 3, product: 'croissant', cap: 10,
-      browse: [10.0, -5.8], restock: [9.9, -6.7], staleAfter: 60,
+      browse: [10.0, -5.8], restock: [9.9, -6.7], staleAfter: 42,
       unlock: { cost: 80_000, label: 'Croissant Rack', after: ['croOven'], pad: [9.8, -5.6] } },
 
     { type: 'service', id: 'till', name: 'Checkout', kind: 'counter', x: 6, z: -6.2,

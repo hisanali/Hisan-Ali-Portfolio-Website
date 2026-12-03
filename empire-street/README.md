@@ -2,7 +2,9 @@
 
 A mobile-first 3D arcade idle tycoon. You walk around a real 3D street, cook, carry, serve,
 collect cash and reinvest it: first into one burger grill, then staff, a drive-through, a bigger
-restaurant, a manager who runs it without you, and a second business with a different workflow.
+restaurant, a manager who runs it without you, and then three more businesses along the street,
+each with its own workflow: a coffee shop, a pizzeria with scooter deliveries and a bakery whose
+stock goes stale.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -25,6 +27,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run preview` | Serve the production build |
 | `npm run build:single` | Also write `dist/empire-street.html`, one self-contained file that runs from disk |
 | `npm run test:ui` | Drive touch, keyboard, HUD, save and offline earnings in headless Chromium (dev server must be running) |
+| `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
 | `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
 
@@ -46,19 +49,38 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
    game entirely (offline earnings are capped at 3 hours).
 6. Buy **Bean Scene**, the coffee shop. It works differently: beans go from crates into espresso
    machines, coffee goes to the bar, and a pastry case is self-service.
+7. Buy **Crust & Co.**, the pizzeria. The mixer makes dough, dough goes into the ovens, pizzas
+   come out. Its delivery hatch faces the street: scooter riders pull into the kerbside bay and
+   collect large orders at a premium.
+8. Buy **Golden Crumb**, the bakery. Ovens finish whole trays at once, customers fill a basket
+   from several racks and only pay at the till, and anything left on a rack too long goes stale
+   and is thrown away at cost. Overstocking is a real mistake here.
+
+Around the shops:
+
+- **Street events** (from level 4): a festival brings a crowd, payday makes customers pay more,
+  and a food critic's visit moves your rating up or down depending on how fast you serve them.
+- **Daily challenges** follow the real calendar. Finish all three to build a streak that raises
+  challenge rewards by 10% a day, up to double.
+- **Achievements** pay a one-off bonus for milestones.
+- **Shop styles** repaint any business you own. New colour schemes unlock as you level up.
 
 The Upgrade, Staff, Missions and Map buttons on the right cover levelled upgrades with no cap,
-per-employee training, rotating missions, lifetime stats, the rank ladder and travel between
-businesses.
+shop styles, per-employee training, daily challenges, rotating missions, achievements, lifetime
+stats, the rank ladder and travel between businesses.
 
 ## Project layout
 
 ```
 src/
   config/      economy.ts    every balancing number and cost curve
-               businesses.ts the two playable businesses, upgrades, planned industries, districts
+               businesses.ts burger and coffee shops, the business list, styles, districts
+               pizza.ts      the pizzeria
+               bakery.ts     the bakery
+               meta.ts       achievements and the daily challenge pool
                types.ts      the schema a business definition must follow
-  core/        game.ts       main loop, wallet, XP, missions, travel, offline earnings
+  core/        game.ts       main loop, wallet, XP, missions, events, travel, offline earnings
+               daily.ts      real-calendar daily challenges and streaks
                state.ts      save format, versioning and migrations
                input.ts      floating joystick + keyboard
                audio.ts      synthesized sound effects, music, haptics
@@ -80,13 +102,16 @@ src/
 
 ### Adding a business
 
-A business is data. Add a `BusinessDef` to `src/config/businesses.ts` and list it in
-`BUSINESSES`. It is assembled from four station types, which is what makes each industry play
+A business is data. Write a `BusinessDef` (see `src/config/pizza.ts` for a compact example) and
+list it in `BUSINESSES` in `src/config/businesses.ts`. It is assembled from four station types, which is what makes each industry play
 differently rather than being a recolour:
 
-- `producer`: makes a product on a timer, optionally consuming an input product (supply chain).
-- `service`: a counter, walk-up window or drive-through lane where queued customers are served.
-- `shelf`: self-service stock that customers take from and pay for at a service.
+- `producer`: makes a product on a timer, optionally consuming an input product (supply chain)
+  and optionally finishing a whole `batch` at once.
+- `service`: a counter, walk-up window, drive-through lane or kerbside delivery hatch where
+  queued customers (or vehicles) are served. An empty `menu` makes it a checkout-only till.
+- `shelf`: self-service stock that customers take from and pay for at a service. A customer
+  can visit several shelves. `staleAfter` gives the stock a shelf life.
 - `table`: seating that earns tips and needs cleaning.
 
 Staff are declared with a role (`server`, `hauler` with product routes, `cleaner`, `manager`),
@@ -115,8 +140,8 @@ business can never be driven into a state the player cannot recover from.
 ### Saves
 
 Progress is stored in `localStorage` under `empire-street-save`, written every 5 seconds and
-when the tab is hidden. `SAVE_VERSION` and the `MIGRATIONS` table in `src/core/state.ts`
-upgrade old saves; new fields get defaults automatically. Reset lives in Settings and needs
+when the tab is hidden. `SAVE_VERSION` (currently 2) and the `MIGRATIONS` table in
+`src/core/state.ts` upgrade old saves; new fields and new businesses get defaults automatically. Reset lives in Settings and needs
 two taps.
 
 ### Performance notes

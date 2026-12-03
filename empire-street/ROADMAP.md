@@ -27,20 +27,33 @@ deliberately small. **Planned** is designed for in the data model but has no gam
 - World map with eight districts, business status, and travel between owned businesses
 - Renewable missions, lifetime statistics, seven-step rank ladder
 - **Partial:** districts beyond Maple Neighborhood are listed with unlock thresholds but have no
-  street to walk yet. Two empty lots on the first street are fenced and marked.
+  street to walk yet.
 
-## Phase 3: a wider street (planned)
+## Phase 3: a full first street (done, except where noted)
 
-- Pizza Restaurant and Bakery on the two reserved lots. Pizza adds a two-step recipe (dough,
-  then oven) and delivery scooters; the bakery adds timed batches that go stale.
+- Crust & Co., the pizzeria: a two-step kitchen (mixer makes dough, ovens turn it into pizza),
+  dine-in tables, and a delivery hatch where scooter riders queue in a kerbside bay
+- Golden Crumb, the bakery: batch ovens and a fryer, three self-service racks that customers
+  shop from in one visit, a checkout-only till, and stock that goes stale and is charged as
+  waste (with a "Glass Domes" upgrade that extends shelf life)
+- Street events from level 4: festival (more customers), payday (higher prices), food critic
+  (a rating swing and a cash bonus that depend on how they are served)
+- Daily challenges on the real calendar, with a streak that raises rewards
+- 27 achievements built on the recorded statistics, each with a one-off cash bonus
+- Shop styles: six colour schemes per business, unlocked by player level
+- Save format v2 with a migration from v1; `npm run test:phase3` covers all of the above
+- **Partial:** styles recolour trim, awning, counters and sign as one scheme; choosing floor,
+  wall and uniform colours separately is not built.
+- **Planned, moved to Phase 3b:** everything below.
+
+## Phase 3b: Commercial Street (planned)
+
 - Commercial Street as a second walkable district, loaded on demand like the east end of the
   first street: Supermarket (many shelves, restocking from a stock room, checkout lanes),
   Ice Cream Shop (weather-driven demand), Car Wash (customers are cars moving through bays).
-- Supply contracts: a business can buy inputs from one you own instead of from crates.
-- Daily and weekly challenges on a real-world calendar, with streaks.
-- Achievements built on the statistics already being recorded.
-- Timed street events: festival crowds, food critics, power cuts.
-- Shop customization: floor, wall, awning and uniform colours (the theme is already data).
+- Supply contracts: a business can buy inputs from one you own instead of making them, for
+  example the coffee shop buying croissants from the bakery.
+- Weekly challenges, and a power-cut street event.
 
 ## Phase 4: empire (planned)
 
@@ -74,7 +87,8 @@ to the business theme. There will be no forced ads and no paywalled progression.
 ## Engineering rules for future phases
 
 - A new industry should be a new `BusinessDef` plus models. If it needs a mechanic the four
-  station types cannot express, add a station type rather than special-casing a business.
+  station types cannot express, add an option or a station type rather than special-casing a
+  business (delivery hatches, batches and shelf life were all added this way).
 - Balance changes go in `src/config/economy.ts` and are checked with `npm run test:play`.
 - Any change to the save shape bumps `SAVE_VERSION` and adds a migration.
 - Keep a frame at a few dozen draw calls: merge static geometry, instance anything repeated.

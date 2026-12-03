@@ -114,7 +114,7 @@ export const ECON = {
   daily: {
     tasks: 3,
     /** Reward per task: the largest of these three. */
-    minReward: 150,
+    minReward: 60,
     lifetimeShare: 0.015,
     profitSeconds: 150,
     /** Extra reward per day of streak, up to maxStreak days. */

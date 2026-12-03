@@ -7,7 +7,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [speed = '8', maxMin = '45', shotDir = ''] = process.argv.slice(2);
 const url = process.env.ES_URL ?? 'http://localhost:5183/';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+// ES_VIEW=180x320 renders small, which lets software GL keep up with high speeds.
+const [vw, vh] = (process.env.ES_VIEW ?? '390x844').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + (e.stack ?? '').split('\n').slice(0, 4).join('\n')));
@@ -25,7 +27,7 @@ for (;;) {
     const out = {
       t: g.save.stats.playTime, cash: Math.floor(g.save.cash), life: Math.floor(g.save.lifetime), level: g.save.level,
       rate: g.incomeRate, unlocked: [], served: g.save.stats.served, rating: {}, x: g.player.x, z: g.player.z,
-      carry: g.player.stack.count, goal: g.goal ? g.goal.text : '', sites: g.sites.map((x) => ({ id: x.def.id, served: x.save.stats.served, est: Math.round(x.estimateProfit() * 60), active: x.active, rev: Math.round(x.save.stats.revenue) })),
+      carry: g.player.stack.count, goal: g.goal ? g.goal.text : '', sites: g.sites.map((x) => ({ id: x.def.id, served: x.save.stats.served, wasted: x.save.stats.wasted, angry: x.save.stats.angry, est: Math.round(x.estimateProfit() * 60), active: x.active, rev: Math.round(x.save.stats.revenue) })),
     };
     for (const site of g.sites) {
       if (site.owned && site.def.buy) out.unlocked.push(site.def.id + ':@owned');
