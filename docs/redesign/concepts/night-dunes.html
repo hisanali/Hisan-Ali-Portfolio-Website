@@ -1,0 +1,546 @@
+<title>Night Dunes Concept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one night scene. Type sits bottom-left on a live dune field; a single
+   showcase card floats right; everything below the hero is a quiet dark gallery. */
+:root {
+  color-scheme: dark;
+  --night: #060914;
+  --deep: #0b1022;
+  --panel: #10172e;
+  --dune: #2a3a78;
+  --bone: #f1ede4;
+  --mist: #a9b1cc;
+  --dim: #6b7496;
+  --amber: #ffb454;
+  --ember: #ff7d3c;
+  --line: rgba(190, 205, 255, .14);
+  --f-display: "Unbounded", "Arial Black", "Segoe UI", sans-serif;
+  --f-body: "Onest", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --gutter-l: max(20px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(20px, env(safe-area-inset-right, 0px));
+  --wrap: 1280px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--night); color: var(--bone); font: 400 16px/1.6 var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+.mono { font: 500 11px/1.4 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; }
+
+/* ---------- hero ---------- */
+.hero { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: min(100svh, 940px); overflow: hidden;
+  background:
+    radial-gradient(60% 34% at 72% 41%, rgba(255, 150, 70, .26), transparent 70%),
+    radial-gradient(120% 60% at 50% 40%, rgba(60, 84, 190, .30), transparent 72%),
+    linear-gradient(180deg, #04060f 0%, #0a1130 40%, #060914 100%); }
+#dunes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; mix-blend-mode: screen; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(6, 9, 20, .6) 0%, rgba(6, 9, 20, .22) 40%, transparent 62%), linear-gradient(0deg, var(--night) 0%, transparent 22%); }
+
+.top { display: flex; align-items: center; gap: 28px; padding-block: 22px; }
+.mark { display: inline-flex; align-items: center; gap: 10px; font: 600 15px/1 var(--f-display); letter-spacing: .02em; }
+.mark i { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px rgba(255, 180, 84, .18), 0 0 18px var(--amber); }
+.nav { display: flex; gap: 4px; margin-inline: auto; padding: 5px; border: 1px solid var(--line); border-radius: 999px; background: rgba(8, 12, 28, .55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.nav a { padding: 8px 15px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--mist); transition: color .2s, background .2s; }
+.nav a:hover { color: var(--bone); background: rgba(190, 205, 255, .1); }
+.top-end { display: flex; align-items: center; gap: 10px; }
+.lang { padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--mist); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; font-weight: 600; font-size: 15px; line-height: 1; transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, background .25s; }
+.btn svg { width: 15px; height: 15px; transition: transform .25s; }
+.btn:hover svg { transform: translate(3px, -3px); }
+.btn-amber { background: var(--amber); color: #1a1004; box-shadow: 0 10px 40px -10px rgba(255, 180, 84, .7); }
+.btn-amber:hover { transform: translateY(-2px); box-shadow: 0 16px 50px -10px rgba(255, 180, 84, .9); }
+.btn-ghost { border: 1px solid var(--line); background: rgba(8, 12, 28, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.btn-ghost:hover { background: rgba(190, 205, 255, .12); }
+.btn-sm { padding: 11px 17px; font-size: 14px; }
+.menu-btn { display: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; place-items: center; }
+.menu-btn span { display: block; width: 16px; height: 2px; background: var(--bone); box-shadow: 0 6px 0 var(--bone); transform: translateY(-3px); }
+
+.stage { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 48px; align-items: end; padding-block: 40px 34px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; color: var(--amber); }
+.eyebrow::before { content: ""; width: 34px; height: 1px; background: currentColor; }
+h1 { margin: 18px 0 0; font: 800 clamp(2.5rem, 7.6vw, 6.9rem)/.95 var(--f-display); letter-spacing: -.045em; text-wrap: balance; }
+h1 .ln { display: block; overflow: hidden; padding-bottom: .08em; }
+h1 .ln > span { display: block; animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; }
+h1 .ln:nth-child(2) > span { animation-delay: .12s; }
+h1 em { font-style: normal; color: transparent; background: linear-gradient(100deg, var(--amber) 10%, #ffe2a8 45%, var(--ember) 80%); -webkit-background-clip: text; background-clip: text; background-size: 200% 100%; animation: sheen 6s ease-in-out infinite alternate; }
+@keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes sheen { to { background-position: 100% 0; } }
+.lede { max-width: 33em; margin: 26px 0 0; font-size: clamp(1rem, 1.35vw, 1.2rem); line-height: 1.55; color: var(--mist); }
+.lede b { color: var(--bone); font-weight: 600; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+
+/* showcase card */
+.show { position: relative; border: 1px solid var(--line); border-radius: 22px; background: rgba(10, 15, 34, .62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 12px; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s ease-out; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8); }
+.show-media { position: relative; aspect-ratio: 16 / 10; border-radius: 13px; overflow: hidden; background: var(--deep); }
+.show-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity .8s, transform 5s linear; }
+.show-media img.on { opacity: 1; transform: none; }
+.show-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6, 9, 20, .7), transparent 55%); }
+.show-kind { position: absolute; left: 12px; bottom: 11px; z-index: 1; padding: 5px 9px; border-radius: 999px; background: rgba(6, 9, 20, .7); border: 1px solid var(--line); color: var(--amber); }
+.show-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 15px 8px 8px; }
+.show-count { color: var(--dim); grid-column: 1 / -1; }
+.show-title { margin: 0; font: 600 19px/1.2 var(--f-display); letter-spacing: -.02em; }
+.show-text { grid-column: 1; margin: 0; font-size: 14px; line-height: 1.5; color: var(--mist); min-height: 3em; }
+.show-go { grid-row: 2 / 4; grid-column: 2; align-self: center; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--bone); color: var(--night); transition: transform .25s, background .25s; }
+.show-go:hover { transform: rotate(45deg); background: var(--amber); }
+.show-go svg { width: 16px; height: 16px; }
+.show-bar { display: flex; gap: 6px; padding: 10px 8px 4px; }
+.show-bar button { flex: 1; height: 16px; position: relative; }
+.show-bar button::before { content: ""; position: absolute; inset: 7px 0; border-radius: 2px; background: rgba(190, 205, 255, .2); }
+.show-bar button i { position: absolute; inset: 7px 0; border-radius: 2px; background: var(--amber); transform-origin: left; transform: scaleX(0); }
+.show-bar button.done i { transform: none; }
+.show-bar button.on i { animation: fill var(--dur, 5s) linear forwards; }
+@keyframes fill { to { transform: none; } }
+
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding-block: 16px 22px; border-top: 1px solid var(--line); color: var(--mist); }
+.meta b { color: var(--bone); font-weight: 500; }
+.meta .live { display: inline-flex; align-items: center; gap: 8px; }
+.meta .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #62e6a0; box-shadow: 0 0 10px #62e6a0; }
+.meta .counts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-left: auto; }
+.hint { position: absolute; right: var(--gutter-r); top: 96px; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+.hint::before { content: ""; width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; animation: ping 2.4s ease-out infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255, 180, 84, .5); } 100% { box-shadow: 0 0 0 14px rgba(255, 180, 84, 0); } }
+
+/* ---------- builds ---------- */
+.builds { padding-block: clamp(64px, 9vw, 120px) clamp(56px, 7vw, 96px); background: radial-gradient(70% 40% at 80% 0%, rgba(42, 58, 120, .35), transparent 70%), var(--night); }
+.head { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px 48px; align-items: end; }
+h2 { margin: 14px 0 0; font: 800 clamp(1.9rem, 4.6vw, 3.8rem)/1 var(--f-display); letter-spacing: -.04em; text-wrap: balance; }
+h2 em { font-style: normal; color: var(--amber); }
+.head p { margin: 0; color: var(--mist); max-width: 36em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 34px; }
+.chip { padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--mist); transition: all .2s; }
+.chip:hover { color: var(--bone); border-color: rgba(190, 205, 255, .4); }
+.chip[aria-pressed="true"] { background: var(--bone); border-color: var(--bone); color: var(--night); }
+.chip sup { font: 500 10px/1 var(--f-mono); margin-left: 5px; opacity: .7; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
+.card { --mx: 50%; --my: 0%; position: relative; grid-column: span 4; display: flex; flex-direction: column; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; transition: transform .35s cubic-bezier(.2, .8, .2, 1), border-color .3s; }
+.card::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; background: radial-gradient(340px circle at var(--mx) var(--my), rgba(255, 180, 84, .16), transparent 60%); opacity: 0; transition: opacity .3s; }
+.card:hover { transform: translateY(-5px); border-color: rgba(255, 180, 84, .45); }
+.card:hover::before { opacity: 1; }
+.card[hidden] { display: none; }
+.card-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--deep); }
+.card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.card:hover .card-media img { transform: scale(1.06); }
+.card-body { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; flex: 1; }
+.card-kind { color: var(--amber); }
+.card h3 { margin: 0; font: 600 19px/1.2 var(--f-display); letter-spacing: -.02em; }
+.card p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--mist); }
+.card-go { margin-top: auto; padding-top: 10px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.card-go svg { width: 13px; height: 13px; transition: transform .25s; }
+.card:hover .card-go svg { transform: translate(3px, -3px); }
+.card-wide { grid-column: span 12; flex-direction: row; }
+.card-wide .card-body { flex: 0 0 34%; padding: 30px; gap: 12px; justify-content: center; }
+.card-wide h3 { font-size: clamp(1.4rem, 2.6vw, 2.1rem); font-weight: 800; letter-spacing: -.035em; }
+
+/* live typing panel */
+.type { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 30px; background: linear-gradient(135deg, #0a1028, #131c40); border-left: 1px solid var(--line); cursor: text; }
+.type-line { font: 500 clamp(1.05rem, 2.1vw, 1.7rem)/1.5 var(--f-mono); letter-spacing: -.01em; color: var(--dim); overflow-wrap: anywhere; }
+.type-line span.ok { color: var(--bone); }
+.type-line span.at { color: var(--night); background: var(--amber); border-radius: 4px; box-shadow: 0 0 22px rgba(255, 180, 84, .7); }
+.type-line span.bad { background: #ff5a5a; color: #fff; }
+.type-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; color: var(--mist); }
+.type-stats b { font: 600 26px/1 var(--f-display); color: var(--bone); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.type-note { color: var(--dim); }
+.type input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; font-size: 16px; }
+.type:focus-within { box-shadow: inset 0 0 0 2px rgba(255, 180, 84, .55); }
+
+/* phone mock-ups for the private apps */
+.mock { display: grid; place-items: center; background: radial-gradient(80% 80% at 50% 110%, rgba(255, 180, 84, .22), transparent 60%), linear-gradient(160deg, #141c44, #0a0f24); }
+.phone { width: 44%; aspect-ratio: 9 / 17; margin-top: 9%; padding: 7% 6% 0; border-radius: 16px 16px 0 0; background: #f4f1ea; color: #14182b; display: flex; flex-direction: column; gap: 6%; box-shadow: 0 0 0 4px #1d2548, 0 30px 60px -20px #000; font: 600 8px/1.2 var(--f-body); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.card:hover .phone { transform: translateY(-6%); }
+.phone u { text-decoration: none; display: block; height: 7px; border-radius: 4px; background: #d9d4c7; }
+.phone .row { display: flex; gap: 6%; }
+.phone .tile { flex: 1; aspect-ratio: 1; border-radius: 6px; background: #14182b; display: grid; place-items: end start; padding: 12%; }
+.phone .tile i { display: block; width: 60%; height: 4px; border-radius: 2px; background: var(--amber); }
+.phone .tile:nth-child(2) { background: #2f48c7; }
+.phone .tile:nth-child(3) { background: #e3ded0; }
+.phone .tile:nth-child(3) i { background: #14182b; }
+.phone .bar { display: flex; align-items: center; gap: 6%; }
+.phone .bar s { flex: none; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #2f48c7; }
+.phone .bar u { flex: 1; }
+.phone .ring { align-self: center; width: 62%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#1f9d6b 0 64%, #d9d4c7 0); display: grid; place-items: center; }
+.phone .ring::after { content: ""; width: 68%; aspect-ratio: 1; border-radius: 50%; background: #f4f1ea; }
+
+.more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line); color: var(--mist); }
+.services { padding-block: 26px; border-block: 1px solid var(--line); overflow: hidden; background: var(--deep); }
+.track { display: flex; gap: 46px; width: max-content; animation: slide 46s linear infinite; font: 600 clamp(1.1rem, 2vw, 1.5rem)/1 var(--f-display); letter-spacing: -.02em; color: var(--mist); white-space: nowrap; }
+.track span::after { content: "✦"; margin-left: 46px; color: var(--amber); font-size: .6em; vertical-align: middle; }
+@keyframes slide { to { transform: translateX(-50%); } }
+.foot { padding-block: 26px 40px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+
+/* mobile sheet */
+.sheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 84px) var(--gutter-r) 32px var(--gutter-l); background: rgba(6, 9, 20, .96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.sheet a { padding: 12px 0; font: 600 28px/1.1 var(--f-display); letter-spacing: -.03em; border-bottom: 1px solid var(--line); }
+.sheet-close { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); right: var(--gutter-r); width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; font-size: 20px; }
+
+@media (max-width: 980px) {
+  .nav, .lang, .top .btn { display: none; }
+  .menu-btn { display: grid; }
+  .top-end { margin-left: auto; }
+  .hero { min-height: 0; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-block: 56px 28px; }
+  .show { max-width: 460px; }
+  .hint { display: none; }
+  .meta .counts { margin-left: 0; }
+  .head { grid-template-columns: minmax(0, 1fr); }
+  .card { grid-column: span 6; }
+  .card-wide { flex-direction: column; }
+  .card-wide .card-body { flex: none; padding: 22px 20px; }
+  .type { border-left: 0; border-top: 1px solid var(--line); padding: 22px 20px; }
+}
+@media (max-width: 620px) {
+  .card { grid-column: span 12; }
+  .btn { padding: 14px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<section class="hero" id="top">
+  <canvas id="dunes" aria-hidden="true"></canvas>
+
+  <header class="wrap top">
+    <a class="mark" href="#top" aria-label="Hisan Ali, home"><i></i>Hisan Ali</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#builds">Work</a><a href="#builds">Services</a><a href="#builds">Tools</a><a href="#builds">Play</a><a href="#builds">Insights</a><a href="#builds">About</a>
+    </nav>
+    <div class="top-end">
+      <a class="lang" href="#top" lang="ar">العربية</a>
+      <a class="btn btn-amber btn-sm" href="#builds">Start a project</a>
+      <button class="menu-btn" type="button" aria-label="Open menu" id="menuOpen"><span></span></button>
+    </div>
+  </header>
+
+  <div class="hint mono" id="hint">Move the cursor. The dunes answer.</div>
+
+  <div class="wrap stage">
+    <div>
+      <div class="eyebrow mono">Muscat, Oman · working across the GCC</div>
+      <h1><span class="ln"><span>Marketer</span></span><span class="ln"><span>who <em>builds.</em></span></span></h1>
+      <p class="lede"><b>SEO, paid media and strategy</b> for businesses in Oman and the GCC. I also build the tools, apps and games you can try on this site.</p>
+      <div class="cta">
+        <a class="btn btn-amber" href="#builds">See what I’ve built <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></a>
+        <a class="btn btn-ghost" href="https://hisanali.com/growth-diagnostic/">Free 3-minute check-up</a>
+      </div>
+    </div>
+
+    <aside class="show" id="show" aria-label="Featured builds">
+      <div class="show-media" id="showMedia"><span class="show-kind mono" id="showKind"></span></div>
+      <div class="show-bar" id="showBar" role="tablist" aria-label="Choose a build"></div>
+      <div class="show-body">
+        <span class="show-count mono" id="showCount"></span>
+        <h2 class="show-title" id="showTitle"></h2>
+        <a class="show-go" id="showGo" href="#builds" aria-label="Open this build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></a>
+        <p class="show-text" id="showText"></p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="wrap">
+    <div class="meta mono">
+      <span>23.5880° N · 58.3829° E</span>
+      <span class="live">Muscat <b id="clock">--:--</b> GST</span>
+      <span class="counts"><span><b>28</b> tools</span><span><b>22</b> games</span><span><b>220</b> guides</span><span><b>10</b> services</span></span>
+    </div>
+  </div>
+</section>
+
+<section class="builds" id="builds">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow mono">Built by me</div>
+        <h2>Open any of them. <em>They all work.</em></h2>
+      </div>
+      <p>Every piece here is live: staff apps that run daily operations, free tools people use at work, and 3D worlds made for the fun of it.</p>
+    </div>
+
+    <div class="chips" id="chips" role="group" aria-label="Filter builds">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" type="button" data-f="app" aria-pressed="false">Apps<sup>2</sup></button>
+      <button class="chip" type="button" data-f="tool" aria-pressed="false">Tools<sup>28</sup></button>
+      <button class="chip" type="button" data-f="game" aria-pressed="false">Games<sup>22</sup></button>
+      <button class="chip" type="button" data-f="world" aria-pressed="false">3D worlds<sup>4</sup></button>
+    </div>
+
+    <div class="grid" id="grid">
+      <article class="card card-wide" data-k="tool">
+        <div class="card-body">
+          <span class="card-kind mono">Tool · try it here</span>
+          <h3>Typing Trainer</h3>
+          <p>21 short lessons from F and J to full sentences, with a keyboard that shows which finger goes where.</p>
+          <a class="card-go" href="https://hisanali.com/tools/typing-trainer/">Open the full trainer <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></a>
+        </div>
+        <div class="type" id="type" data-text="clear beats clever. type this line to see your speed.">
+          <div class="type-line" id="typeLine" aria-hidden="true"></div>
+          <div class="type-stats mono"><span><b id="wpm">0</b>words a minute</span><span><b id="acc">100%</b>accuracy</span><span class="type-note" id="typeNote">Click here, then type</span></div>
+          <input id="typeInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the line shown to measure your speed">
+        </div>
+      </article>
+
+      <a class="card" data-k="app" href="#builds">
+        <div class="card-media mock"><div class="phone"><u style="width:52%"></u><div class="row"><span class="tile"><i></i></span><span class="tile"><i></i></span><span class="tile"><i></i></span></div><div class="bar"><s></s><u></u></div><div class="bar"><s></s><u style="flex:.7"></u></div><div class="bar"><s></s><u style="flex:.5"></u></div></div></div>
+        <div class="card-body"><span class="card-kind mono">App · private client build</span><h3>Staff operations app</h3><p>Daily branch reports, staff training with certificates and a Google review leaderboard for a multi-branch retailer. 650+ releases, 1,400+ automated tests.</p><span class="card-go">Read the build story <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="game" href="https://hisanali.com/afterdark/">
+        <div class="card-media"><img src="img/afterdark.webp" alt="A black SUV on a wet coastal road at night" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">Game · open world</span><h3>Afterdark</h3><p>Drive a coastal city, a coast road and a mountain pass by day or on a rainy neon night.</p><span class="card-go">Start driving <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="tool" href="https://hisanali.com/tools/rubiks-cube/">
+        <div class="card-media"><img src="img/cube.webp" alt="A Rubik's Cube" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">Tool · 3D solver</span><h3>Cube Studio</h3><p>Scan a real Rubik’s Cube with a phone, then follow the solution one turn at a time.</p><span class="card-go">Solve a cube <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="world" href="https://hisanali.com/tideworn/">
+        <div class="card-media"><img src="img/tideworn.webp" alt="A sailing ship in a storm at night" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">3D world</span><h3>Tideworn</h3><p>Eight places from open water to a rain-soaked forest. Change the weather and listen.</p><span class="card-go">Set sail <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="game" href="https://hisanali.com/evermile/">
+        <div class="card-media"><img src="img/evermile.webp" alt="A red sports car on a moonlit street" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">Game · endless drive</span><h3>Evermile</h3><p>The scenic route through open hills, with seasons and times of day that keep changing.</p><span class="card-go">Take the drive <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="app" href="#builds">
+        <div class="card-media mock"><div class="phone"><u style="width:40%"></u><span class="ring"></span><div class="bar"><s style="background:#1f9d6b"></s><u></u></div><div class="bar"><s style="background:#e0a52b"></s><u style="flex:.6"></u></div></div></div>
+        <div class="card-body"><span class="card-kind mono">App · personal product</span><h3>Household expense tracker</h3><p>Budgets, savings goals and bills in OMR and INR, shared between partners. Installs on a phone.</p><span class="card-go">Read the build story <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="game" href="https://hisanali.com/football/">
+        <div class="card-media"><img src="img/football.webp" alt="A 3D football match seen from above" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">Game · 3D match</span><h3>Football</h3><p>Dribble, pass, shoot and tackle in a 5, 7 or 11-a-side match in a packed stadium.</p><span class="card-go">Kick off <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="world" href="https://hisanali.com/work/noctiluca/">
+        <div class="card-media"><img src="img/noctiluca.webp" alt="Large letters standing in a calm sea at sunset" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">3D world</span><h3>Noctiluca</h3><p>A sea that runs from golden hour to night. Touch the water and it ripples, then glows.</p><span class="card-go">Touch the water <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+      <a class="card" data-k="game" href="https://hisanali.com/chess/">
+        <div class="card-media"><img src="img/chess.webp" alt="A white knight facing a black king on a chessboard" loading="lazy"></div>
+        <div class="card-body"><span class="card-kind mono">Game · strategy</span><h3>Chess</h3><p>A 3D board with smooth animations. Play the computer, pass and play, or a friend online.</p><span class="card-go">Make a move <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></div>
+      </a>
+    </div>
+
+    <div class="more"><span>Plus 27 more tools and 18 more games.</span><a class="btn btn-ghost btn-sm" href="https://hisanali.com/lab/">See everything</a></div>
+  </div>
+</section>
+
+<div class="services" aria-label="Services">
+  <div class="track"><span>SEO &amp; local search</span><span>Google Ads</span><span>Meta, TikTok &amp; LinkedIn ads</span><span>Social media</span><span>Websites</span><span>Creative &amp; design</span><span>Video &amp; reels</span><span>AI &amp; automation</span><span>Strategy</span><span>Analytics &amp; CRO</span><span aria-hidden="true">SEO &amp; local search</span><span aria-hidden="true">Google Ads</span><span aria-hidden="true">Meta, TikTok &amp; LinkedIn ads</span><span aria-hidden="true">Social media</span><span aria-hidden="true">Websites</span><span aria-hidden="true">Creative &amp; design</span><span aria-hidden="true">Video &amp; reels</span><span aria-hidden="true">AI &amp; automation</span><span aria-hidden="true">Strategy</span><span aria-hidden="true">Analytics &amp; CRO</span></div>
+</div>
+<footer class="wrap foot mono"><span>Concept A · Night Dunes</span><span>Hero and one section only. The rest of the site follows the chosen direction.</span></footer>
+
+<div class="sheet" id="sheet" hidden>
+  <button class="sheet-close" type="button" id="menuClose" aria-label="Close menu">×</button>
+  <a href="#builds">Work</a><a href="#builds">Services</a><a href="#builds">Tools</a><a href="#builds">Play</a><a href="#builds">Insights</a><a href="#builds">About</a><a href="#builds">Start a project</a>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- Muscat clock (UTC+4, no daylight saving) ---------- */
+  const clock = $('clock');
+  const tick = () => { clock.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Muscat' }).format(new Date()); };
+  tick(); setInterval(tick, 20000);
+
+  /* ---------- menu ---------- */
+  const sheet = $('sheet');
+  $('menuOpen').addEventListener('click', () => { sheet.hidden = false; });
+  $('menuClose').addEventListener('click', () => { sheet.hidden = true; });
+  sheet.addEventListener('click', (e) => { if (e.target.tagName === 'A') sheet.hidden = true; });
+
+  /* ---------- showcase ---------- */
+  const builds = [
+    { kind: 'Game', title: 'Afterdark', text: 'An open world to drive, by day or on a rainy neon night.', img: 'img/afterdark.webp', href: 'https://hisanali.com/afterdark/' },
+    { kind: '3D world', title: 'Tideworn', text: 'Eight places to explore. Change the weather and listen.', img: 'img/tideworn.webp', href: 'https://hisanali.com/tideworn/' },
+    { kind: 'Game', title: 'Football', text: 'A full 3D match in a packed stadium.', img: 'img/football.webp', href: 'https://hisanali.com/football/' },
+    { kind: 'Game', title: 'Chess', text: 'A 3D board. Play the computer or a friend online.', img: 'img/chess.webp', href: 'https://hisanali.com/chess/' },
+    { kind: 'Game', title: 'Evermile', text: 'An endless scenic drive with changing seasons.', img: 'img/evermile.webp', href: 'https://hisanali.com/evermile/' }
+  ];
+  const media = $('showMedia'), bar = $('showBar');
+  const DUR = 5200; let cur = -1, timer = 0;
+  const imgs = builds.map((b) => { const i = new Image(); i.src = b.img; i.alt = ''; media.prepend(i); return i; });
+  const dots = builds.map((b, n) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', b.title); d.style.setProperty('--dur', DUR + 'ms'); d.innerHTML = '<i></i>'; d.addEventListener('click', () => go(n)); bar.append(d); return d; });
+  function go(n) {
+    cur = (n + builds.length) % builds.length; const b = builds[cur];
+    imgs.forEach((im, k) => im.classList.toggle('on', k === cur));
+    dots.forEach((d, k) => { d.classList.toggle('done', k < cur); d.classList.remove('on'); void d.offsetWidth; if (k === cur && !reduce) d.classList.add('on'); if (k === cur && reduce) d.classList.add('done'); d.setAttribute('aria-selected', k === cur); });
+    $('showKind').textContent = b.kind; $('showTitle').textContent = b.title; $('showText').textContent = b.text; $('showGo').href = b.href;
+    $('showCount').textContent = 'Now showing ' + String(cur + 1).padStart(2, '0') + ' / ' + String(builds.length).padStart(2, '0');
+    clearTimeout(timer); if (!reduce) timer = setTimeout(() => go(cur + 1), DUR);
+  }
+  go(0);
+  const show = $('show');
+  if (!reduce && matchMedia('(hover: hover)').matches) {
+    show.addEventListener('pointermove', (e) => { const r = show.getBoundingClientRect(); show.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 9 + 'deg'); show.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 9 + 'deg'); });
+    show.addEventListener('pointerleave', () => { show.style.setProperty('--ry', '0deg'); show.style.setProperty('--rx', '0deg'); });
+  }
+
+  /* ---------- filter + card glow ---------- */
+  const cards = [...document.querySelectorAll('#grid .card')];
+  $('chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip'); if (!chip) return;
+    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === chip));
+    cards.forEach((c) => { c.hidden = chip.dataset.f !== 'all' && c.dataset.k !== chip.dataset.f; });
+  });
+  cards.forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }));
+
+  /* ---------- typing demo: a wrong key does not advance, like the real trainer ---------- */
+  (() => {
+    const box = $('type'), line = $('typeLine'), input = $('typeInput'), text = box.dataset.text;
+    let pos = 0, errors = 0, start = 0, done = false;
+    const spans = [...text].map((ch) => { const s = document.createElement('span'); s.textContent = ch; line.append(s); return s; });
+    const paint = () => spans.forEach((s, i) => { s.className = i < pos ? 'ok' : i === pos && !done ? 'at' : ''; });
+    const stats = () => {
+      const mins = start ? (performance.now() - start) / 60000 : 0;
+      $('wpm').textContent = mins > 0 ? Math.round(pos / 5 / mins) : 0;
+      $('acc').textContent = Math.round(pos / Math.max(1, pos + errors) * 100) + '%';
+    };
+    const key = (ch) => {
+      if (done) { pos = 0; errors = 0; start = 0; done = false; $('typeNote').textContent = 'Keep going'; paint(); stats(); return; }
+      if (!start) { start = performance.now(); $('typeNote').textContent = 'Keep going'; }
+      if (ch.toLowerCase() === text[pos]) { pos++; if (pos === text.length) { done = true; $('typeNote').textContent = 'Done. Press any key to go again'; } }
+      else { errors++; spans[pos].classList.add('bad'); setTimeout(() => paint(), 160); stats(); return; }
+      paint(); stats();
+    };
+    input.addEventListener('input', () => { const v = input.value; input.value = ''; if (v) key(v[v.length - 1]); });
+    input.addEventListener('focus', () => { if (!start) $('typeNote').textContent = 'Start typing'; });
+    paint();
+  })();
+
+  /* ---------- dunes: a lattice of points over drifting terrain, lit by pulses ---------- */
+  const canvas = $('dunes'), hero = canvas.parentElement;
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) { canvas.remove(); return; }
+  const small = matchMedia('(max-width: 760px)').matches;
+  const COLS = small ? 200 : 420, ROWS = small ? 220 : 300, DX = small ? .4 : .34, DZ = small ? .4 : .34, STARS = 260;
+  const data = new Float32Array((COLS * ROWS + STARS) * 2); let o = 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { data[o++] = (c - COLS / 2) * DX; data[o++] = r; }
+  for (let s = 0; s < STARS; s++) { data[o++] = Math.random() * 2 - 1; data[o++] = -1 - Math.random(); }
+
+  const vs = `
+    precision highp float;
+    attribute vec2 aGrid;
+    uniform float uTime, uTravel, uAspect, uDpr, uCam, uDz, uHalf;
+    uniform vec3 uPtr;
+    uniform vec4 uPulse[4];
+    varying float vShade, vAmber, vFog;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }
+    float dune(vec2 p){
+      float w = noise(p*0.06)*6.0;
+      float a = 1.0 - abs(sin(p.x*0.15 + p.y*0.045 + w));
+      float b = 1.0 - abs(sin(p.x*0.065 - p.y*0.10 + w*0.6 + 1.7));
+      return pow(a, 1.8)*3.3 + pow(b, 2.2)*5.2 + noise(p*0.55)*0.22;
+    }
+    void main(){
+      if (aGrid.y < 0.0) {
+        float k = hash(aGrid*91.7);
+        gl_Position = vec4(aGrid.x, mix(0.30, 1.0, -aGrid.y - 1.0), 0.0, 1.0);
+        gl_PointSize = uDpr * (0.9 + k*1.5);
+        vShade = 0.35 + 0.65*abs(sin(uTime*(0.3 + k) + k*40.0)); vAmber = 0.0; vFog = 0.55;
+        return;
+      }
+      float zr = 2.5 + (aGrid.y + 1.0 - fract(uTravel/uDz)) * uDz;
+      vec2 p = vec2(aGrid.x, zr + uTravel);
+      float amber = 0.0, lift = 0.0;
+      for (int i = 0; i < 4; i++) {
+        float age = uTime - uPulse[i].z;
+        if (uPulse[i].w > 0.0 && age > 0.0 && age < 7.0) {
+          float d = distance(p, uPulse[i].xy);
+          float ring = exp(-pow((d - age*10.0)/1.6, 2.0)) * exp(-age*0.45) * uPulse[i].w;
+          amber += ring; lift += ring;
+        }
+      }
+      float dp = distance(p, uPtr.xy);
+      amber += exp(-dp*dp/26.0) * uPtr.z;
+      float h = dune(p) + lift*0.7;
+      float e = 0.35;
+      vec3 n = normalize(vec3(h - dune(p + vec2(e, 0.0)) - lift*0.7, e, h - dune(p + vec2(0.0, e)) - lift*0.7));
+      vShade = pow(clamp(dot(n, normalize(vec3(-0.62, 0.42, -0.34))), 0.0, 1.0), 1.4);
+      vec3 v = vec3(p.x, h - uCam, zr);
+      float cp = 0.9848, sp = 0.1736;
+      float vy = v.y*cp + v.z*sp, vz = -v.y*sp + v.z*cp;
+      if (vz < 0.6) { gl_Position = vec4(3.0, 3.0, 0.0, 1.0); return; }
+      gl_Position = vec4(1.55*v.x/(vz*uAspect), 1.55*vy/vz - 0.02, 0.0, 1.0);
+      gl_PointSize = uDpr * clamp(54.0/vz, 1.3, 8.0) * (1.0 + min(amber, 1.0)*0.7);
+      vFog = exp(-vz*0.016) * smoothstep(4.0, 13.0, vz) * smoothstep(1.0, 0.82, abs(aGrid.x)/uHalf);
+      vAmber = amber;
+    }`;
+  const fs = `
+    precision mediump float;
+    varying float vShade, vAmber, vFog;
+    void main(){
+      vec2 c = gl_PointCoord - 0.5;
+      float a = smoothstep(0.25, 0.02, dot(c, c));
+      vec3 col = mix(vec3(0.15, 0.21, 0.50), vec3(0.80, 0.86, 1.0), vShade);
+      col = mix(col, vec3(1.0, 0.70, 0.33), clamp(vAmber, 0.0, 1.0));
+      gl_FragColor = vec4(col * a * vFog * (0.13 + 1.25*vShade + vAmber*2.0), 1.0);
+    }`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); return; }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'aGrid'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(prog, n);
+  const uTime = U('uTime'), uTravel = U('uTravel'), uAspect = U('uAspect'), uDpr = U('uDpr'), uCam = U('uCam'), uPtr = U('uPtr'), uPulse = U('uPulse[0]');
+  gl.uniform1f(U('uDz'), DZ); gl.uniform1f(U('uHalf'), COLS * DX / 2);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 1);
+
+  const CAM = 8.4, F = 1.55, CP = .9848, SP = .1736, SPEED = 1.5;
+  let w = 0, h = 0, dpr = 1, aspect = 1, travel = 0, scroll = 0;
+  const resize = () => {
+    dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+    w = hero.clientWidth; h = hero.clientHeight; aspect = w / h;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  new ResizeObserver(resize).observe(hero); resize();
+
+  // screen point -> point on the sand (the same camera as the shader, run backwards)
+  const ground = (cx, cy) => {
+    const r = hero.getBoundingClientRect();
+    const nx = (cx - r.left) / r.width * 2 - 1, ny = 1 - (cy - r.top) / r.height * 2 + .02;
+    const vx = nx * aspect / F, vy = ny / F;
+    const dy = vy * CP - SP, dz = vy * SP + CP;
+    if (dy > -.02) return null;
+    const t = (CAM - 3) / -dy;
+    return [vx * t, dz * t + travel];
+  };
+  const ptr = [0, 30, 0], want = [0, 30, 0];
+  const pulses = new Float32Array(16); let pi = 0, now = 0, lastUser = -99;
+  const pulse = (x, z, s) => { pulses.set([x, z, now, s], pi * 4); pi = (pi + 1) % 4; };
+  hero.addEventListener('pointermove', (e) => { const g = ground(e.clientX, e.clientY); if (g) { want[0] = g[0]; want[1] = g[1]; want[2] = 1; lastUser = now; } });
+  hero.addEventListener('pointerdown', (e) => { if (e.target.closest('a,button,input')) return; const g = ground(e.clientX, e.clientY); if (g) { pulse(g[0], g[1], 1.2); lastUser = now; $('hint').style.opacity = 0; } });
+  hero.addEventListener('pointerleave', () => { want[2] = 0; });
+  if (matchMedia('(hover: none)').matches) $('hint').textContent = 'Tap the dunes.';
+  addEventListener('scroll', () => { scroll = Math.min(1, scrollY / Math.max(1, h)); }, { passive: true });
+
+  let visible = true, raf = 0, last = 0, nextAuto = 1.2;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf && !reduce) raf = requestAnimationFrame(frame); }).observe(hero);
+  function draw() {
+    for (let i = 0; i < 2; i++) ptr[i] += (want[i] - ptr[i]) * .12;
+    ptr[2] += (want[2] - ptr[2]) * .06;
+    gl.uniform1f(uTime, now); gl.uniform1f(uTravel, travel); gl.uniform1f(uAspect, aspect); gl.uniform1f(uDpr, dpr);
+    gl.uniform1f(uCam, CAM + scroll * 5); gl.uniform3f(uPtr, ptr[0], ptr[1], ptr[2] * .9); gl.uniform4fv(uPulse, pulses);
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, data.length / 2);
+  }
+  function frame(t) {
+    raf = 0; if (!visible || document.hidden) return;
+    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; now += dt; travel += dt * SPEED;
+    if (now > nextAuto && now - lastUser > 3) { pulse((Math.random() - .5) * 26, travel + 12 + Math.random() * 26, .85); nextAuto = now + 3.4 + Math.random() * 2; }
+    draw(); raf = requestAnimationFrame(frame);
+  }
+  if (reduce) { now = 2.4; travel = 9; pulse(6, travel + 20, 1); now = 3.6; draw(); hero.addEventListener('pointermove', draw); }
+  else raf = requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); } });
+})();
+</script>

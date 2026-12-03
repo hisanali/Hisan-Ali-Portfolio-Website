@@ -2,7 +2,15 @@
 
 Audit date: 3 December 2026. Based on the repository at `c3c3d0f` and full-page captures of the live site at 1440px and 390px (17 pages desktop, 8 mobile).
 
-Not measured in this audit: Core Web Vitals, Search Console rankings, and analytics. Phase 0 takes those baselines.
+Not measured in this audit: Search Console rankings and analytics.
+
+## Status
+
+| Phase | State |
+| --- | --- |
+| 0. Baseline | Done. See `baseline.md`. |
+| 1. Visual direction | Three hero concepts built (`concepts/`). Waiting for a choice. |
+| 2 to 9 | Not started. |
 
 ## 1. Audit
 
@@ -54,6 +62,7 @@ Not measured in this audit: Core Web Vitals, Search Console rankings, and analyt
 | Signature games + quick games; 3D pieces under Work | **Play**: 3D worlds first (Afterdark, Evermile, Football, Tideworn, Eight Worlds, Noctiluca, Foundry), then board and arcade games |
 | Home: 9 sections, work at #5 | **Home**: hero, flagship builds, client proof, services, insights, contact |
 | Insights | Unchanged structure, new hub and article design |
+| Private apps not shown anywhere | **Apps**: full applications built for clients and for personal use, shown without client names or private data (a staff operations app for a multi-branch retailer, a household expense tracker) |
 
 ## 3. Phases
 
@@ -61,7 +70,7 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 
 **Phase 0. Baseline and safety net.** Record Core Web Vitals for the main pages, freeze the URL and metadata list, and set up before/after captures so every later phase can be checked against it.
 
-**Phase 1. Visual direction.** A new identity with no carry-over from the current one: colour, typography, motion language, layout grid, iconography. Delivered as two or three working home hero concepts to choose from, because this is a decision to make by looking, not by reading. The chosen one becomes the design system: tokens plus a component reference page.
+**Phase 1. Visual direction.** Three concepts are in `concepts/` (`night-dunes.html`, `open-desk.html`, `blue-hour.html`); each is a hero plus one section. A new identity with no carry-over from the current one: colour, typography, motion language, layout grid, iconography. Delivered as two or three working home hero concepts to choose from, because this is a decision to make by looking, not by reading. The chosen one becomes the design system: tokens plus a component reference page.
 
 **Phase 2. Shell and design system.** One stylesheet replacing the layered ones. New header, menu, mobile menu, footer, theme handling (one rule for the whole site), page transitions, scroll and hover motion, cookie banner and mascot behaviour that never cover content.
 
@@ -92,6 +101,8 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 
 ## 5. Needed from Hisan
 
+- Which of the three concepts to build on.
+- Approval of the wording used for the private apps, and anonymised screenshots of them if they should be shown as more than an illustration.
 - Real client testimonials, permission to show client logos, and any outcome numbers that can be published. These cannot be invented.
 - A choice between going live phase by phase or in one launch once Phases 1 to 5 are done.
 - Whether the "Hisan." wordmark changes too.
