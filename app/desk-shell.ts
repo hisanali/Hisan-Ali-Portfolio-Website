@@ -2,6 +2,7 @@
 // A page opts in with <html data-shell="desk">. Pages without it keep the earlier shell
 // until their phase of the redesign (see docs/redesign/plan.md).
 import { ensureTracking } from './site-shell.ts';
+import { fillTools } from './tools-catalog.ts';
 
 const version = '20261203-1';
 
@@ -66,7 +67,7 @@ const sections: Section[] = [
     { label: 'Cube Studio', href: '/tools/rubiks-cube/', hint: 'Cube solver' },
     'rule',
     { label: 'Page Speed Test', href: '/speed-test/' },
-    { label: 'Growth Diagnostic', href: '/growth-diagnostic/' },
+    { label: 'Growth Check-up', href: '/growth-diagnostic/' },
     'rule',
     { label: 'All tools', href: '/tools/' }
   ] },
@@ -207,5 +208,5 @@ export function applyDeskShell(html: string, pathname: string) {
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
-  return ensureTracking(page);
+  return ensureTracking(fillTools(page, pathname));
 }

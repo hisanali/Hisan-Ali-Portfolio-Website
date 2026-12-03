@@ -403,7 +403,7 @@
   }
 
   /* ---------- Sample files so anyone can try a tool instantly ---------- */
-  const PALETTES = [['#ffb48c', '#d9522d'], ['#9dd4ff', '#2b6cb0'], ['#a8e6c2', '#1d7f52'], ['#f5b9e2', '#b83280'], ['#dfff63', '#17382d'], ['#ffe27a', '#b7791f']];
+  const PALETTES = [['#ffb48c', '#2343ee'], ['#9dd4ff', '#2b6cb0'], ['#a8e6c2', '#1d7f52'], ['#f5b9e2', '#b83280'], ['#dfff63', '#0d1122'], ['#ffe27a', '#b7791f']];
 
   function drawScene(ctx, w, h, seed, label) {
     const [light, deep] = PALETTES[seed % PALETTES.length];
@@ -416,7 +416,7 @@
     ctx.beginPath();
     ctx.arc(w * (0.25 + (seed % 3) * 0.22), h * 0.3, Math.min(w, h) * 0.11, 0, Math.PI * 2);
     ctx.fill();
-    const hills = [[0.62, deep, 0.55], [0.72, '#17382d', 0.85]];
+    const hills = [[0.62, deep, 0.55], [0.72, '#0d1122', 0.85]];
     hills.forEach(([y, col, a], k) => {
       ctx.globalAlpha = a;
       ctx.fillStyle = col;
@@ -452,7 +452,7 @@
     const c = document.createElement('canvas');
     c.width = c.height = s;
     const x = c.getContext('2d');
-    x.fillStyle = '#d9522d';
+    x.fillStyle = '#2343ee';
     x.beginPath();
     x.arc(s / 2, s / 2, s * 0.46, 0, Math.PI * 2);
     x.fill();
@@ -463,7 +463,7 @@
     x.lineTo(s * 0.7, s * 0.68);
     x.closePath();
     x.fill();
-    x.fillStyle = '#17382d';
+    x.fillStyle = '#0d1122';
     x.beginPath();
     x.arc(s * 0.5, s * 0.6, s * 0.08, 0, Math.PI * 2);
     x.fill();
@@ -502,7 +502,7 @@
       const [light, deep] = PALETTES[(seed + p) % PALETTES.length];
       const page = doc.addPage([595.28, 841.89]);
       page.drawRectangle({ x: 0, y: 741.89, width: 595.28, height: 100, color: hex(light) });
-      page.drawText(title, { x: 48, y: 790, size: 24, font: bold, color: hex('#14251f') });
+      page.drawText(title, { x: 48, y: 790, size: 24, font: bold, color: hex('#0d1122') });
       page.drawText(`Page ${p + 1} of ${pages}`, { x: 48, y: 764, size: 11, font: reg, color: hex(deep) });
       let y = 700;
       if (photo) {

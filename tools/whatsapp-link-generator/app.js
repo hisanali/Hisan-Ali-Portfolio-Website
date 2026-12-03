@@ -68,7 +68,7 @@
     if (!url) { el.qr.innerHTML = ''; el.qr.classList.add('is-empty'); return; }
     try {
       await loadScript('qrstyling');
-      const opts = { width: 220, height: 220, type: 'canvas', data: url, margin: 6, qrOptions: { errorCorrectionLevel: 'M' }, dotsOptions: { type: 'rounded', color: '#14251f' }, cornersSquareOptions: { type: 'extra-rounded', color: '#128c4b' }, backgroundOptions: { color: '#ffffff' } };
+      const opts = { width: 220, height: 220, type: 'canvas', data: url, margin: 6, qrOptions: { errorCorrectionLevel: 'M' }, dotsOptions: { type: 'rounded', color: '#0d1122' }, cornersSquareOptions: { type: 'extra-rounded', color: '#128c4b' }, backgroundOptions: { color: '#ffffff' } };
       if (!qr) { qr = new window.QRCodeStyling(opts); el.qr.innerHTML = ''; qr.append(el.qr); } else qr.update(opts);
       el.qr.classList.remove('is-empty');
     } catch (e) { el.qr.innerHTML = `<p class="tk-help">${esc(e.message)}</p>`; }
@@ -83,7 +83,7 @@
     if (!u) return;
     try {
       await loadScript('qrstyling');
-      const big = new window.QRCodeStyling({ width: 1024, height: 1024, type: 'canvas', data: u, margin: 30, dotsOptions: { type: 'rounded', color: '#14251f' }, cornersSquareOptions: { type: 'extra-rounded', color: '#128c4b' }, backgroundOptions: { color: '#ffffff' } });
+      const big = new window.QRCodeStyling({ width: 1024, height: 1024, type: 'canvas', data: u, margin: 30, dotsOptions: { type: 'rounded', color: '#0d1122' }, cornersSquareOptions: { type: 'extra-rounded', color: '#128c4b' }, backgroundOptions: { color: '#ffffff' } });
       download(await big.getRawData('png'), 'whatsapp-qr.png');
       toast('QR code downloaded');
     } catch (e) { toast(e.message, 'err'); }

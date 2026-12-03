@@ -90,7 +90,7 @@
     el.swatches.innerHTML = state.colors.map((c, i) => {
       const h = hex(c.rgb); const [hh, s, l] = hsl(c.rgb);
       const onWhite = contrast(c.rgb, white); const onDark = contrast(c.rgb, black);
-      const textOn = onWhite > onDark ? '#fff' : '#14251f';
+      const textOn = onWhite > onDark ? '#fff' : '#0d1122';
       return `<li class="cp-sw"><button type="button" class="cp-chip" data-copy="${h}" style="background:${h};color:${textOn}" aria-label="Copy ${h}"><b>${h}</b><span>${Math.round(c.share * 100)}%</span></button>
         <div class="cp-info"><button type="button" data-copy="rgb(${c.rgb.join(', ')})">rgb(${c.rgb.join(', ')})</button><button type="button" data-copy="hsl(${hh} ${s}% ${l}%)">hsl(${hh} ${s}% ${l}%)</button>
         <span class="cp-aa ${onWhite >= 4.5 ? 'ok' : ''}" title="Contrast as text on white">${onWhite.toFixed(1)}:1 on white</span><span class="cp-aa ${onDark >= 4.5 ? 'ok' : ''}" title="Contrast as text on dark">${onDark.toFixed(1)}:1 on dark</span></div><small>${NAMES[i] || `color-${i + 1}`}</small></li>`;
@@ -131,7 +131,7 @@
       const left = 40 + i * (sw + gap);
       x.fillStyle = hex(col.rgb);
       x.beginPath(); if (x.roundRect) x.roundRect(left, 40, sw, 340, 24); else x.rect(left, 40, sw, 340); x.fill();
-      x.fillStyle = '#14251f'; x.font = '700 22px Manrope, system-ui, sans-serif'; x.fillText(hex(col.rgb), left, 420);
+      x.fillStyle = '#0d1122'; x.font = '700 22px Manrope, system-ui, sans-serif'; x.fillText(hex(col.rgb), left, 420);
       x.fillStyle = '#56645d'; x.font = '500 16px Manrope, system-ui, sans-serif'; x.fillText(`rgb(${col.rgb.join(', ')})`, left, 448);
     });
     x.fillStyle = '#9aa39e'; x.font = '500 14px Manrope, system-ui, sans-serif'; x.fillText('hisanali.com/tools/color-palette-generator/', 40, 496);

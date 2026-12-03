@@ -1,47 +1,56 @@
-/* Tools hub: search and category filters. */
+/* Tools hub: search and job filters. */
 (function () {
   'use strict';
   const input = document.getElementById('hubSearch');
   const chips = document.getElementById('hubChips');
   const empty = document.getElementById('hubEmpty');
   const status = document.getElementById('hubStatus');
+  const count = document.getElementById('hubCount');
   if (!input || !chips) return;
-  const cards = Array.from(document.querySelectorAll('.hub-card'));
-  const groups = Array.from(document.querySelectorAll('.hub-group'));
-  let cat = 'all';
+  const cards = Array.from(document.querySelectorAll('[data-k]'));
+  const sections = Array.from(document.querySelectorAll('[data-group]'));
+  const library = document.querySelector('.hub-lib');
+  const total = cards.length;
+  let group = 'all';
+
+  const plural = (n) => `${n} tool${n === 1 ? '' : 's'}`;
 
   function apply() {
     const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let shown = 0;
+    let shown = 0, utilities = 0;
     cards.forEach((card) => {
-      const text = card.dataset.k;
-      const match = (cat === 'all' || card.dataset.cat === cat) && words.every((w) => text.includes(w));
+      const match = (group === 'all' || card.dataset.g === group) && words.every((word) => card.dataset.k.includes(word));
       card.hidden = !match;
-      if (match) shown++;
+      if (match) { shown += 1; if (card.dataset.g !== 'studio') utilities += 1; }
     });
-    groups.forEach((g) => { g.hidden = !g.querySelector('.hub-card:not([hidden])'); });
+    sections.forEach((section) => { section.hidden = !section.querySelector('[data-k]:not([hidden])'); });
+    if (library) library.hidden = utilities === 0;
+    if (count) count.textContent = plural(utilities);
     empty.hidden = shown > 0;
-    status.textContent = `${shown} tool${shown === 1 ? '' : 's'} shown`;
+    status.textContent = shown === total ? '' : `${plural(shown)} shown`;
   }
 
   input.addEventListener('input', apply);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      const first = cards.find((c) => !c.hidden);
-      if (first) location.href = first.href;
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      const first = cards.find((card) => !card.hidden);
+      if (first && input.value.trim()) location.href = first.href;
     }
-    if (e.key === 'Escape') { input.value = ''; apply(); }
+    if (event.key === 'Escape') { input.value = ''; apply(); }
   });
-  chips.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-cat]');
-    if (!b) return;
-    cat = b.dataset.cat;
-    chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  chips.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-g]');
+    if (!button) return;
+    group = button.dataset.g;
+    chips.querySelectorAll('button').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
     apply();
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) {
-      e.preventDefault();
+  document.querySelectorAll('[data-q]').forEach((button) => {
+    button.addEventListener('click', () => { input.value = button.dataset.q; apply(); input.focus(); });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
+      event.preventDefault();
       input.focus();
     }
   });

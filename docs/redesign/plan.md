@@ -12,7 +12,8 @@ Not measured in this audit: Search Console rankings and analytics.
 | 1. Visual direction | Done. Concept B, Open Desk, was chosen. The system is `desk/desk.css`; the reference page is `docs/redesign/design-system.html`. |
 | 2. Shell and design system | Done for redesigned pages: menu bar with drop-down menus, dock, phone menu, footer, light and night themes, cookie button placement. Page transitions are left for Phase 9. |
 | 3. Home | Built (`home-desk.html`). Waiting for review. |
-| 4 to 9 | Not started. Every other page still uses the earlier design. |
+| 4. Tools | Built. Waiting for review. New hub (`tools/index.html`) and 21 tool pages on one template. Four full-screen studios are not restyled inside; see the Tools notes below. |
+| 5 to 9 | Not started. Every other page still uses the earlier design. |
 
 ### How a page moves to the new design
 
@@ -20,6 +21,16 @@ Not measured in this audit: Search Console rankings and analytics.
 - The page marks where those go with `<!--desk:head-->`, `<!--desk:header-->` and `<!--desk:footer-->` comment pairs.
 - Pages without the attribute are rendered exactly as before, so the site works at every step, but it mixes two designs until Phases 4 to 8 are finished. Publish after those, not before.
 - The mascot and the old header are not loaded on redesigned pages.
+
+### Tools (Phase 4)
+
+- **One list.** `app/tools-catalog.ts` holds every tool: name, two lengths of description, job group, icon and search words. The hub cards, the filter counts, the "more tools" row on each tool page and the tool counts on the home page are all generated from it through `<!--tools:count-->`, `<!--tools:chips-->`, `<!--tools:hub-->` and `<!--tools:more-->` comment pairs. To add a tool, add it to the list and run `node scripts/generate-static-site.mjs`.
+- **Count.** 27 tools. The earlier hub said 28 because it counted the Game Center card, which now lives under Play only.
+- **Groups.** Studios (5): Typing Trainer, PDF Editor, Packaging Studio, Canvas Studio, Cube Studio. Then by job: PDF files (6), Images (4), Links and sharing (4), Plan and measure (4), SEO and content (4). Typing Trainer moved from "Create & play" to the first card on the page.
+- **One template.** The 21 tool pages share `tools/shared/tool-kit.css`, rewritten on the desk tokens. Class names stayed `tk-`, so no tool's own script changed its behaviour. A tool page is a title block with its promises on a note, the tool in a window, how it works, privacy, questions and related tools.
+- **Not restyled inside.** PDF Editor, Packaging Studio and Cube Studio are full-screen apps with their own interface and no site shell. Canvas Studio is also a full-screen app but still carries the earlier site header; it needs its own pass because its styles reuse the name `--desk`. Page Speed Test and Growth Check-up are listed on the hub and move to the new design in Phase 8.
+- **Moving a page.** `scripts/redesign-to-desk.mjs <folder>` removes the earlier shell from a rendered page and leaves the desk markers.
+- **Measured locally, same conditions as the home page.** Tools hub: speed 98 (was 84), largest paint 2.1 s (was 3.7 s), 245 KB (was 375 KB). Typing Trainer: speed 97 (was 87), accessibility 100 (was 98), 278 KB (was 393 KB). Titles, descriptions, canonical links and structured data are unchanged on all 22 pages.
 
 ### Home page, measured locally (3 December 2026)
 
@@ -90,7 +101,7 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 
 **Phase 3. Home.** The new hero, a flagship section that puts Typing Trainer and the 3D worlds in front, client proof, services, insights and contact.
 
-**Phase 4. Tools.** New hub with the flagship tier, one template for all 28 tool pages, correct categories and counts generated from one list.
+**Phase 4. Tools.** New hub with the flagship tier, one template for the tool pages, correct categories and counts generated from one list.
 
 **Phase 5. Play.** New games hub, 3D worlds moved in from Work, Night Drift, Tideworn and Eight Worlds linked and added to the sitemap, redirects for anything that moved.
 
