@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
-const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules']);
+const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street']);
 const textExtensions = new Set(['.html', '.css', '.js', '.ts']);
 const lightThemeInit = `<script id="theme-init">(()=>{try{const saved=localStorage.getItem('preferred-theme');const dark=saved==='dark';document.documentElement.classList.toggle('theme-dark',dark);document.documentElement.style.colorScheme=dark?'dark':'light'}catch(e){document.documentElement.classList.remove('theme-dark');document.documentElement.style.colorScheme='light'}})();</script>`;
 

@@ -1,0 +1,346 @@
+import * as THREE from 'three';
+import type { ItemKind } from '../config/types';
+import { Builder, MAT } from './builder';
+
+// Instanced, pooled rendering for every small physical object: products on trays,
+// stacks carried by characters, flying items and cash bundles.
+
+export const ITEM_HEIGHT: Record<ItemKind, number> = {
+  burger: 0.2, coffee: 0.3, beans: 0.25, croissant: 0.17, cash: 0.085, trash: 0.14,
+};
+
+function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
+  const b = new Builder();
+  switch (kind) {
+    case 'burger':
+      b.cyl(0.2, 0.18, 0.07, 0xd98b3a, 0, 0, 0, { seg: 10 });
+      b.cyl(0.215, 0.215, 0.05, 0x6b3a1e, 0, 0.07, 0, { seg: 10 });
+      b.box(0.36, 0.018, 0.36, 0xffc93c, 0, 0.118, 0, { ry: Math.PI / 4 });
+      b.cyl(0.225, 0.225, 0.02, 0x6cc04a, 0, 0.134, 0, { seg: 8 });
+      b.dome(0.2, 0xe09a45, 0, 0.15, 0, Math.PI / 2, { sy: 0.5, seg: 10 });
+      return b.geometry().scale(0.9, 0.9, 0.9);
+    case 'coffee':
+      b.cyl(0.12, 0.09, 0.25, 0xfdfaf3, 0, 0, 0, { seg: 12 });
+      b.cyl(0.118, 0.103, 0.1, 0x2f7d67, 0, 0.08, 0, { seg: 12 });
+      b.cyl(0.128, 0.128, 0.035, 0x4a3628, 0, 0.25, 0, { seg: 12 });
+      b.cyl(0.07, 0.09, 0.02, 0x4a3628, 0, 0.283, 0, { seg: 10 });
+      break;
+    case 'beans':
+      b.box(0.36, 0.22, 0.26, 0xc9a26b, 0, 0, 0, { r: 0.07 });
+      b.box(0.2, 0.12, 0.27, 0x7a4a2a, 0, 0.05, 0, { r: 0.02 });
+      b.box(0.3, 0.05, 0.1, 0xb58d58, 0, 0.2, 0, { r: 0.02 });
+      break;
+    case 'croissant':
+      b.sphere(0.11, 0xe2a04a, 0, 0.09, 0, { sx: 1.25, sy: 0.75, seg: 10 });
+      b.sphere(0.085, 0xd68f38, -0.14, 0.075, 0.035, { sx: 1.1, sy: 0.7, seg: 8 });
+      b.sphere(0.085, 0xd68f38, 0.14, 0.075, 0.035, { sx: 1.1, sy: 0.7, seg: 8 });
+      b.sphere(0.05, 0xc67f2e, -0.24, 0.06, 0.09, { seg: 6 });
+      b.sphere(0.05, 0xc67f2e, 0.24, 0.06, 0.09, { seg: 6 });
+      break;
+    case 'cash':
+      b.box(0.36, 0.08, 0.2, 0x4fbf6b, 0, 0, 0);
+      b.box(0.09, 0.084, 0.204, 0xf4f1d8, 0, -0.002, 0);
+      break;
+    case 'trash':
+      b.cyl(0.19, 0.19, 0.015, 0xf2efe6, 0, 0, 0, { seg: 10 });
+      b.sphere(0.07, 0xdcd6c6, 0.03, 0.07, 0.02, { seg: 6 });
+      b.sphere(0.055, 0xc9c2b0, -0.07, 0.06, -0.03, { seg: 6 });
+      b.box(0.12, 0.05, 0.08, 0xb9895a, -0.02, 0.012, 0.08, { ry: 0.5 });
+      break;
+  }
+  return b.geometry();
+}
+
+const CAPACITY: Record<ItemKind, number> = { burger: 360, coffee: 200, beans: 120, croissant: 160, cash: 420, trash: 60 };
+const dummy = new THREE.Object3D();
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+
+export class ItemPool {
+  private meshes = {} as Record<ItemKind, THREE.InstancedMesh>;
+  private free = {} as Record<ItemKind, number[]>;
+  private used = {} as Record<ItemKind, Uint8Array>;
+  private dirty = {} as Record<ItemKind, boolean>;
+
+  constructor(scene: THREE.Scene) {
+    for (const kind of Object.keys(CAPACITY) as ItemKind[]) {
+      const mesh = new THREE.InstancedMesh(itemGeometry(kind), MAT.instancedVC, CAPACITY[kind]);
+      mesh.castShadow = true;
+      mesh.receiveShadow = false;
+      mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      for (let i = 0; i < CAPACITY[kind]; i++) mesh.setMatrixAt(i, ZERO);
+      mesh.count = 0;
+      this.meshes[kind] = mesh;
+      this.used[kind] = new Uint8Array(CAPACITY[kind]);
+      this.free[kind] = Array.from({ length: CAPACITY[kind] }, (_, i) => CAPACITY[kind] - 1 - i);
+      this.dirty[kind] = true;
+      scene.add(mesh);
+    }
+  }
+
+  /** Returns a slot index, or -1 when the pool is exhausted (the item is simply not drawn). */
+  alloc(kind: ItemKind): number {
+    const slot = this.free[kind].pop();
+    if (slot === undefined) return -1;
+    this.used[kind][slot] = 1;
+    // Only draw up to the highest slot in use.
+    const mesh = this.meshes[kind];
+    if (slot >= mesh.count) mesh.count = slot + 1;
+    return slot;
+  }
+
+  release(kind: ItemKind, slot: number) {
+    if (slot < 0) return;
+    const mesh = this.meshes[kind];
+    const used = this.used[kind];
+    mesh.setMatrixAt(slot, ZERO);
+    used[slot] = 0;
+    const free = this.free[kind];
+    free.push(slot);
+    let n = mesh.count;
+    while (n > 0 && !used[n - 1]) n--;
+    if (n !== mesh.count) {
+      mesh.count = n;
+      // Hand out low slots first so the drawn range stays tight.
+      free.sort((a, b) => b - a);
+    }
+    this.dirty[kind] = true;
+  }
+
+  set(kind: ItemKind, slot: number, x: number, y: number, z: number, ry = 0, s = 1, tilt = 0) {
+    if (slot < 0) return;
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(tilt, ry, 0);
+    dummy.scale.setScalar(s);
+    dummy.updateMatrix();
+    this.meshes[kind].setMatrixAt(slot, dummy.matrix);
+    this.dirty[kind] = true;
+  }
+
+  flush() {
+    for (const kind of Object.keys(this.meshes) as ItemKind[]) {
+      if (!this.dirty[kind]) continue;
+      this.meshes[kind].instanceMatrix.needsUpdate = true;
+      this.dirty[kind] = false;
+    }
+  }
+}
+
+/** A tidy grid of identical items resting on a surface (tray, counter, cash mat). */
+export class Pile {
+  count = 0;
+  /** Items in flight toward this pile; reserved so capacity checks stay honest. */
+  incoming = 0;
+  private slots: number[] = [];
+  visible = true;
+
+  constructor(
+    private pool: ItemPool,
+    public kind: ItemKind,
+    public x: number,
+    public y: number,
+    public z: number,
+    private cols: number,
+    private rows: number,
+    private gapX: number,
+    private gapZ: number,
+    public ry = 0,
+    private maxVisible = 60,
+  ) {}
+
+  slotPos(i: number, out: THREE.Vector3): THREE.Vector3 {
+    const per = this.cols * this.rows;
+    const layer = Math.floor(i / per);
+    const j = i % per;
+    const cx = (j % this.cols) - (this.cols - 1) / 2;
+    const cz = Math.floor(j / this.cols) - (this.rows - 1) / 2;
+    const lx = cx * this.gapX;
+    const lz = cz * this.gapZ;
+    const c = Math.cos(this.ry);
+    const s = Math.sin(this.ry);
+    return out.set(this.x + lx * c + lz * s, this.y + layer * ITEM_HEIGHT[this.kind], this.z - lx * s + lz * c);
+  }
+
+  /** Position where the next item will land. */
+  nextPos(out: THREE.Vector3): THREE.Vector3 {
+    return this.slotPos(Math.min(this.count + this.incoming, this.maxVisible - 1), out);
+  }
+
+  topPos(out: THREE.Vector3): THREE.Vector3 {
+    return this.slotPos(Math.max(0, Math.min(this.count, this.maxVisible) - 1), out);
+  }
+
+  setCount(n: number) {
+    this.count = Math.max(0, n);
+    this.sync();
+  }
+
+  add(n = 1) { this.setCount(this.count + n); }
+
+  take(): boolean {
+    if (this.count <= 0) return false;
+    this.setCount(this.count - 1);
+    return true;
+  }
+
+  setVisible(v: boolean) {
+    if (this.visible === v) return;
+    this.visible = v;
+    this.sync();
+  }
+
+  private sync() {
+    const want = this.visible ? Math.min(this.count, this.maxVisible) : 0;
+    const p = tmp;
+    while (this.slots.length > want) this.pool.release(this.kind, this.slots.pop()!);
+    while (this.slots.length < want) {
+      const i = this.slots.length;
+      const slot = this.pool.alloc(this.kind);
+      this.slots.push(slot);
+      this.slotPos(i, p);
+      const jitter = ((i * 37) % 7 - 3) * 0.03;
+      this.pool.set(this.kind, slot, p.x, p.y, p.z, this.ry + jitter);
+    }
+  }
+
+  dispose() {
+    for (const s of this.slots) this.pool.release(this.kind, s);
+    this.slots = [];
+  }
+}
+
+const tmp = new THREE.Vector3();
+
+interface Flight {
+  kind: ItemKind;
+  slot: number;
+  from: THREE.Vector3;
+  to: THREE.Vector3;
+  target: (() => THREE.Vector3) | null;
+  t: number;
+  dur: number;
+  arc: number;
+  done: (() => void) | null;
+  active: boolean;
+  delay: number;
+}
+
+/** Items hopping from one place to another along an arc. Flights are pooled. */
+export class Flights {
+  private list: Flight[] = [];
+
+  constructor(private pool: ItemPool) {}
+
+  launch(
+    kind: ItemKind,
+    from: THREE.Vector3,
+    to: THREE.Vector3 | (() => THREE.Vector3),
+    done: (() => void) | null,
+    dur = 0.26,
+    arc = 0.9,
+    delay = 0,
+  ) {
+    let f = this.list.find((x) => !x.active);
+    if (!f) {
+      f = { kind, slot: -1, from: new THREE.Vector3(), to: new THREE.Vector3(), target: null, t: 0, dur, arc, done: null, active: false, delay: 0 };
+      this.list.push(f);
+    }
+    f.kind = kind;
+    f.slot = -1;
+    f.from.copy(from);
+    if (typeof to === 'function') { f.target = to; f.to.copy(to()); } else { f.target = null; f.to.copy(to); }
+    f.t = 0;
+    f.dur = dur;
+    f.arc = arc;
+    f.done = done;
+    f.delay = delay;
+    f.active = true;
+  }
+
+  update(dt: number) {
+    for (const f of this.list) {
+      if (!f.active) continue;
+      if (f.delay > 0) { f.delay -= dt; continue; }
+      if (f.slot < 0) f.slot = this.pool.alloc(f.kind);
+      f.t += dt / f.dur;
+      if (f.target) f.to.copy(f.target());
+      if (f.t >= 1) {
+        this.pool.release(f.kind, f.slot);
+        f.active = false;
+        const done = f.done;
+        f.done = null;
+        f.target = null;
+        if (done) done();
+        continue;
+      }
+      const t = f.t;
+      const e = t * t * (3 - 2 * t);
+      const x = f.from.x + (f.to.x - f.from.x) * e;
+      const z = f.from.z + (f.to.z - f.from.z) * e;
+      const y = f.from.y + (f.to.y - f.from.y) * e + Math.sin(t * Math.PI) * f.arc;
+      this.pool.set(f.kind, f.slot, x, y, z, t * 5, 1, 0);
+    }
+  }
+}
+
+/** The wobbly tower of goods a character carries in front of them. */
+export class CarryStack {
+  items: { product: string; kind: ItemKind; slot: number; x: number; y: number; z: number }[] = [];
+
+  constructor(private pool: ItemPool) {}
+
+  get count() { return this.items.length; }
+
+  countOf(product: string): number {
+    let n = 0;
+    for (const it of this.items) if (it.product === product) n++;
+    return n;
+  }
+
+  push(product: string, kind: ItemKind, x: number, y: number, z: number) {
+    this.items.push({ product, kind, slot: this.pool.alloc(kind), x, y, z });
+  }
+
+  /** Remove the top-most item of a product. Returns its last drawn position. */
+  remove(product: string, out: THREE.Vector3): ItemKind | null {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i];
+      if (it.product !== product) continue;
+      this.pool.release(it.kind, it.slot);
+      out.set(it.x, it.y, it.z);
+      this.items.splice(i, 1);
+      return it.kind;
+    }
+    return null;
+  }
+
+  /** Top of the stack in world space (where the next item lands). */
+  top(baseX: number, baseY: number, baseZ: number, out: THREE.Vector3): THREE.Vector3 {
+    let y = baseY;
+    for (const it of this.items) y += ITEM_HEIGHT[it.kind];
+    return out.set(baseX, y, baseZ);
+  }
+
+  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean) {
+    let y = baseY;
+    let px = baseX;
+    let pz = baseZ;
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i];
+      // Each item chases the one below it, which makes tall stacks sway when turning.
+      const k = Math.min(1, dt * (30 - Math.min(i, 14) * 1.2));
+      it.x += (px - it.x) * k;
+      it.z += (pz - it.z) * k;
+      it.y += (y - it.y) * Math.min(1, dt * 22);
+      px = it.x;
+      pz = it.z;
+      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, visible ? 1 : 0);
+      y += ITEM_HEIGHT[it.kind];
+    }
+  }
+
+  clear() {
+    for (const it of this.items) this.pool.release(it.kind, it.slot);
+    this.items = [];
+  }
+}

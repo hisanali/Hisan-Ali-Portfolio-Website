@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 export const siteOrigin = 'https://hisanali.com';
 export const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const excluded = new Set(['node_modules', 'public', 'server', 'admin']);
+const excluded = new Set(['node_modules', 'public', 'server', 'admin', 'empire-street']);
 export const decode = (value = '') => value.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 export const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 export function attributes(tag) {

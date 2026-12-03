@@ -1,0 +1,190 @@
+// Shared configuration types. A business is pure data: the engine reads these
+// definitions and builds stations, staff, customers and unlock pads from them.
+
+export type ItemKind = 'burger' | 'coffee' | 'beans' | 'croissant' | 'cash' | 'trash';
+
+export type Vec2 = [number, number];
+
+export interface ProductDef {
+  id: string;
+  name: string;
+  item: ItemKind;
+  /** Base selling price. */
+  price: number;
+  /** Ingredient cost per unit (cost of goods sold). */
+  cost: number;
+}
+
+export interface UnlockDef {
+  cost: number;
+  label: string;
+  /** Ids (stations, staff, 'expand') that must be unlocked first. */
+  after?: string[];
+  /** Where the pay pad sits, in site-local coordinates. */
+  pad: Vec2;
+}
+
+interface StationBase {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  /** Y rotation in quarter turns (0 = faces the street). */
+  rot?: number;
+  unlock?: UnlockDef;
+}
+
+export interface ProducerDef extends StationBase {
+  type: 'producer';
+  model: 'grill' | 'espresso' | 'oven' | 'crates';
+  product: string;
+  /** Seconds per unit before upgrades. */
+  time: number;
+  /** Output tray capacity before upgrades. */
+  cap: number;
+  /** Optional ingredient that must be carried in. One unit yields `yield` outputs. */
+  input?: { product: string; yield: number; cap: number };
+}
+
+export interface ServiceDef extends StationBase {
+  type: 'service';
+  kind: 'counter' | 'window' | 'drive';
+  /** Products that can be ordered here, with relative weights. */
+  menu: { product: string; weight: number }[];
+  /** Where staff (or the player) stands to serve. */
+  server: Vec2;
+  /** Stock pile position (on the counter surface). */
+  stock: Vec2;
+  /** Where staff stand to restock the pile. */
+  restock: Vec2;
+  cash: Vec2;
+  /** First queue slot and the direction the queue grows. */
+  queue: { start: Vec2; step: Vec2; max: number };
+  /** For drive-through: explicit car slots [x, z, heading]. */
+  carSlots?: [number, number, number][];
+  /** Seconds between arrivals before modifiers. */
+  interval: number;
+  orderMin: number;
+  orderMax: number;
+  priceMult: number;
+  /** Customers may sit at a table afterwards. */
+  dineIn?: boolean;
+  /** Shelves customers may browse before queueing (self-service). */
+  browse?: { shelf: string; chance: number; max: number }[];
+}
+
+export interface ShelfDef extends StationBase {
+  type: 'shelf';
+  product: string;
+  cap: number;
+  /** Where customers stand to pick items. */
+  browse: Vec2;
+  /** Where staff stand to restock. */
+  restock: Vec2;
+}
+
+export interface TableDef extends StationBase {
+  type: 'table';
+}
+
+export type StationDef = ProducerDef | ServiceDef | ShelfDef | TableDef;
+
+export type StaffRole = 'server' | 'hauler' | 'cleaner' | 'manager';
+
+export interface StaffDef {
+  id: string;
+  title: string;
+  role: StaffRole;
+  /** Idle post, site-local. */
+  home: Vec2;
+  /** server: the service station they run. */
+  station?: string;
+  /** hauler: what they move and between which stations. */
+  routes?: { product: string; from: string[]; to: string[] }[];
+  wage: number;
+  baseCarry?: number;
+  outfit: { shirt: number; pants: number; hat: 'cap' | 'chef' | 'none' | 'tie'; hatColor?: number };
+  unlock: UnlockDef;
+}
+
+export type UpgradeEffect =
+  | 'price' | 'prodSpeed' | 'prodCap' | 'traffic' | 'checkout' | 'staff' | 'tips'
+  | 'playerSpeed' | 'playerCarry';
+
+export interface UpgradeDef {
+  id: string;
+  name: string;
+  desc: string;
+  icon: string;
+  effect: UpgradeEffect;
+  base: number;
+  growth: number;
+  /** Only offered once this id is unlocked. */
+  after?: string;
+}
+
+export interface ShellDef {
+  w: number;
+  d: number;
+  door: Vec2; // x range of the doorway on the front wall
+  /** Optional wing that extends the building east. */
+  expand?: { id: string; w: number; unlock: UnlockDef };
+  /** Openings in the front wall for service windows: x ranges. */
+  frontWindows?: Vec2[];
+  /** Openings in the west wall: z ranges. */
+  westWindows?: Vec2[];
+}
+
+export interface ThemeDef {
+  wall: number;
+  wallTrim: number;
+  floorA: number;
+  floorB: number;
+  accent: number;
+  accent2: number;
+  counter: number;
+  counterTop: number;
+  sign: string;
+  signBg: string;
+  signFg: string;
+  uniform: number;
+}
+
+export interface BusinessDef {
+  id: string;
+  name: string;
+  kind: string;
+  blurb: string;
+  /** World X of the lot's west edge. */
+  lotX: number;
+  /** Cost to buy the business (0 = starter). */
+  buy?: UnlockDef & { requires?: string };
+  theme: ThemeDef;
+  shell: ShellDef;
+  products: ProductDef[];
+  stations: StationDef[];
+  staff: StaffDef[];
+  upgrades: UpgradeDef[];
+  /** Daily rent & utilities. */
+  rent: number;
+  /** Driveway for cars on the west side (drive-through). */
+  driveway?: { x0: number; x1: number };
+  /** Ordered tutorial goals: [unlock id or special key, hint text]. */
+  goals: [string, string][];
+}
+
+export interface PlannedBusiness {
+  id: string;
+  name: string;
+  district: string;
+  icon: string;
+}
+
+export interface DistrictDef {
+  id: string;
+  name: string;
+  blurb: string;
+  /** Lifetime earnings needed to open the district. */
+  requires: number;
+  color: string;
+}

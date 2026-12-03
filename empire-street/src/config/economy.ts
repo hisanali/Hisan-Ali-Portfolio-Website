@@ -1,0 +1,152 @@
+// Every balancing number lives here. Tune the game by editing this file only.
+
+export const ECON = {
+  startCash: 50,
+
+  player: {
+    baseSpeed: 4.3,
+    /** Extra speed approached asymptotically by upgrades. */
+    speedBonusMax: 2.6,
+    speedFalloff: 0.84,
+    baseCarry: 4,
+    transferInterval: 0.085,
+  },
+
+  /** Seconds a pad takes to drain its full price when the player can afford it. */
+  padFillSeconds: 1.1,
+
+  day: {
+    length: 240, // seconds per in-game day
+    startAt: 0.3,
+    rush: [[0.45, 0.56], [0.72, 0.83]] as [number, number][],
+    rushTraffic: 1.6,
+  },
+
+  customers: {
+    walkSpeed: 2.5,
+    /** Seconds a customer at the front of a queue waits with no progress. */
+    patience: 55,
+    eatSeconds: [6, 10] as [number, number],
+    dineInChance: 0.75,
+    tipShare: [0.25, 0.5] as [number, number],
+    bulkChance: 0.07,
+    bulkSize: [4, 6] as [number, number],
+    vipChance: 0.05,
+    vipSize: [5, 8] as [number, number],
+    vipPayMult: 2.5,
+    /** Seconds to hand over one item / to take payment. */
+    handTime: 0.38,
+    payTime: 0.55,
+    shelfTakeTime: 0.45,
+    shelfWait: 7,
+  },
+
+  rating: {
+    start: 3.6,
+    happyGain: 0.022,
+    slowLoss: 0.03,
+    noSeatLoss: 0.02,
+    angryLoss: 0.14,
+    /** traffic multiplier = base + perStar * rating */
+    trafficBase: 0.55,
+    trafficPerStar: 0.11,
+  },
+
+  staff: {
+    baseSpeed: 2.9,
+    baseCarry: 3,
+    /** Train cost = wage * trainCostMult * growth^level */
+    trainCostMult: 14,
+    trainGrowth: 1.7,
+    speedPerLevel: 0.07,
+    workPerLevel: 0.1,
+    wagePerLevel: 0.22,
+    /** XP per completed task, and XP needed per experience rank. */
+    xpPerTask: 1,
+    xpRank: 40,
+    efficiencyPerRank: 0.03,
+    maxRank: 10,
+  },
+
+  costs: {
+    /** Share of each sale that may be withheld to settle accrued wages and rent. */
+    settleShare: 0.5,
+    /** Accrued costs never exceed this many days of wages + rent. */
+    accrualCapDays: 0.5,
+  },
+
+  automation: {
+    /** Managed businesses earn this share of their estimated live profit while you are away. */
+    awayEfficiency: 0.6,
+    offlineEfficiency: 0.45,
+    offlineCapHours: 3,
+    offlineMinSeconds: 60,
+  },
+
+  xp: {
+    perItem: 1,
+    base: 24,
+    growth: 1.36,
+    levelCashBonus: 0.01, // +1% income per player level
+  },
+
+  upgrades: {
+    price: (l: number) => 1 + 0.12 * l,
+    prodTime: (l: number) => 1 / (1 + 0.16 * l),
+    prodCap: (l: number) => 2 * l,
+    traffic: (l: number) => 1 + 0.12 * l,
+    checkout: (l: number) => 1 / (1 + 0.18 * l),
+    staff: (l: number) => 1 + 0.07 * l,
+    tips: (l: number) => 1 + 0.2 * l,
+  },
+
+  missions: {
+    slots: 3,
+    /** Reward is roughly this many seconds of current income. */
+    rewardSeconds: 35,
+    minReward: 30,
+  },
+
+  ranks: [
+    { title: 'Street Vendor', at: 0 },
+    { title: 'Small Shop Owner', at: 1_500 },
+    { title: 'Restaurant Owner', at: 20_000 },
+    { title: 'Multi-Business Entrepreneur', at: 120_000 },
+    { title: 'Franchise Owner', at: 1_000_000 },
+    { title: 'City Business Tycoon', at: 15_000_000 },
+    { title: 'Global Business Empire', at: 400_000_000 },
+  ],
+};
+
+export function upgradeCost(base: number, growth: number, level: number): number {
+  return Math.round(base * Math.pow(growth, level));
+}
+
+export function xpForLevel(level: number): number {
+  return Math.round(ECON.xp.base * Math.pow(ECON.xp.growth, level - 1));
+}
+
+export function playerSpeed(level: number): number {
+  const p = ECON.player;
+  return p.baseSpeed + p.speedBonusMax * (1 - Math.pow(p.speedFalloff, level));
+}
+
+export function playerCarry(level: number): number {
+  return ECON.player.baseCarry + level;
+}
+
+export function rankFor(lifetime: number): { title: string; index: number; next?: { title: string; at: number } } {
+  let index = 0;
+  for (let i = 0; i < ECON.ranks.length; i++) if (lifetime >= ECON.ranks[i].at) index = i;
+  return { title: ECON.ranks[index].title, index, next: ECON.ranks[index + 1] };
+}
+
+export function formatCash(n: number): string {
+  const v = Math.floor(n);
+  if (v < 10_000) return '$' + v.toLocaleString('en-US');
+  const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  let x = v;
+  let u = -1;
+  while (x >= 1000 && u < units.length - 1) { x /= 1000; u++; }
+  return '$' + (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + units[u];
+}

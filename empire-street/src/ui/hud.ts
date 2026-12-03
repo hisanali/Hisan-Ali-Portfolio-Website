@@ -1,0 +1,443 @@
+import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES } from '../config/businesses';
+import { ECON, formatCash, playerCarry, playerSpeed, xpForLevel } from '../config/economy';
+import type { UpgradeDef } from '../config/types';
+import type { Game } from '../core/game';
+import { bus } from '../core/state';
+import { ICON } from './icons';
+
+type SheetKind = 'upgrades' | 'staff' | 'missions' | 'map' | 'settings';
+
+const el = (html: string): HTMLElement => {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild as HTMLElement;
+};
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+export class Hud {
+  private root: HTMLElement;
+  private cashEl!: HTMLElement;
+  private cashWrap!: HTMLElement;
+  private lvlEl!: HTMLElement;
+  private rankEl!: HTMLElement;
+  private xpEl!: HTMLElement;
+  private starsEl!: HTMLElement;
+  private clockEl!: HTMLElement;
+  private goalEl!: HTMLElement;
+  private goalText!: HTMLElement;
+  private goalCost!: HTMLElement;
+  private awayEl!: HTMLElement;
+  private toasts!: HTMLElement;
+  private sheet!: HTMLElement;
+  private sheetBody!: HTMLElement;
+  private sheetTitle!: HTMLElement;
+  private backdrop!: HTMLElement;
+  private modal!: HTMLElement;
+  private badge: Record<string, HTMLElement> = {};
+  private open: SheetKind | null = null;
+  private shownCash = -1;
+  private lastCash = 0;
+  private slow = 0;
+  private lastGoal = '';
+  private confirmReset = false;
+  private upgradeScope = '';
+
+  constructor(private game: Game, parent: HTMLElement) {
+    this.root = parent;
+    this.build();
+    bus.on('frame', (dt: number) => this.frame(dt));
+    bus.on('toast', (t: { text: string; kind?: string }) => this.toast(t.text, t.kind));
+    bus.on('change', () => { if (this.open) this.render(); this.updateBadges(); });
+    bus.on('offline', () => this.showOffline());
+    this.updateBadges();
+    if (game.offline) this.showOffline();
+  }
+
+  private build() {
+    const hud = el(`
+      <div class="hud">
+        <div class="hud-top">
+          <div class="pill lvl">
+            <div class="lvl-badge"><span></span></div>
+            <div class="lvl-info"><div class="rank"></div><div class="xpbar"><i></i></div></div>
+          </div>
+          <div class="top-right">
+            <div class="pill cash">${ICON.coin}<span class="cash-val">$0</span></div>
+            <div class="sub-row">
+              <span class="chip stars">${ICON.star}<b></b></span>
+              <span class="chip clock"></span>
+            </div>
+            <div class="chip away" hidden></div>
+          </div>
+        </div>
+        <div class="goal" hidden><span class="goal-dot"></span><span class="goal-text"></span><b class="goal-cost"></b></div>
+        <div class="side">
+          <button class="side-btn" data-open="upgrades" aria-label="Upgrades">${ICON.upgrades}<em>Upgrade</em><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="staff" aria-label="Staff">${ICON.staff}<em>Staff</em><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="missions" aria-label="Missions">${ICON.missions}<em>Missions</em><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="map" aria-label="World map">${ICON.map}<em>Map</em><i class="dot" hidden></i></button>
+          <button class="side-btn small" data-open="settings" aria-label="Settings">${ICON.settings}</button>
+        </div>
+        <div class="toasts"></div>
+      </div>`);
+    this.root.appendChild(hud);
+    this.cashWrap = hud.querySelector('.cash')!;
+    this.cashEl = hud.querySelector('.cash-val')!;
+    this.lvlEl = hud.querySelector('.lvl-badge span')!;
+    this.rankEl = hud.querySelector('.rank')!;
+    this.xpEl = hud.querySelector('.xpbar i')!;
+    this.starsEl = hud.querySelector('.stars b')!;
+    this.clockEl = hud.querySelector('.clock')!;
+    this.goalEl = hud.querySelector('.goal')!;
+    this.goalText = hud.querySelector('.goal-text')!;
+    this.goalCost = hud.querySelector('.goal-cost')!;
+    this.awayEl = hud.querySelector('.away')!;
+    this.toasts = hud.querySelector('.toasts')!;
+    hud.querySelectorAll<HTMLElement>('.side-btn').forEach((b) => {
+      this.badge[b.dataset.open!] = b.querySelector('.dot') as HTMLElement;
+      b.addEventListener('click', () => { this.game.audio.unlock(); this.game.audio.tap(); this.openSheet(b.dataset.open as SheetKind); });
+    });
+
+    this.backdrop = el('<div class="backdrop" hidden></div>');
+    this.sheet = el(`
+      <div class="sheet" hidden role="dialog" aria-modal="true">
+        <div class="sheet-head"><h2></h2><button class="sheet-close" aria-label="Close">${ICON.close}</button></div>
+        <div class="sheet-body"></div>
+      </div>`);
+    this.sheetTitle = this.sheet.querySelector('h2')!;
+    this.sheetBody = this.sheet.querySelector('.sheet-body')!;
+    this.root.append(this.backdrop, this.sheet);
+    this.backdrop.addEventListener('pointerdown', () => this.closeSheet());
+    this.sheet.querySelector('.sheet-close')!.addEventListener('click', () => this.closeSheet());
+    this.sheetBody.addEventListener('click', (e) => this.onAction(e));
+    this.modal = el('<div class="modal" hidden></div>');
+    this.root.appendChild(this.modal);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closeSheet(); });
+  }
+
+  // ---- per-frame HUD ------------------------------------------------------
+
+  private frame(dt: number) {
+    const g = this.game;
+    const save = g.save;
+    const cash = save.cash;
+    if (this.shownCash < 0) this.shownCash = cash;
+    if (Math.abs(cash - this.shownCash) > 0.5) {
+      this.shownCash += (cash - this.shownCash) * Math.min(1, dt * 12);
+      if (Math.abs(cash - this.shownCash) < 1) this.shownCash = cash;
+      this.cashEl.textContent = formatCash(this.shownCash);
+    } else if (this.cashEl.textContent === '$0' && cash !== 0) {
+      this.cashEl.textContent = formatCash(cash);
+    }
+    if (cash > this.lastCash + 0.5) {
+      this.cashWrap.classList.remove('bump');
+      void this.cashWrap.offsetWidth;
+      this.cashWrap.classList.add('bump');
+    }
+    this.lastCash = cash;
+
+    this.slow -= dt;
+    if (this.slow > 0) return;
+    this.slow = 0.25;
+    this.cashEl.textContent = formatCash(this.shownCash);
+    this.lvlEl.textContent = String(save.level);
+    this.rankEl.textContent = g.rank.title;
+    this.xpEl.style.width = Math.min(100, (save.xp / xpForLevel(save.level)) * 100).toFixed(1) + '%';
+    this.starsEl.textContent = g.activeSite.save.rating.toFixed(1);
+    const hour = (save.clock * 24 + 0) % 24;
+    const hh = Math.floor(hour);
+    const mm = Math.floor((hour - hh) * 6) * 10;
+    const night = save.clock < 0.26 || save.clock > 0.86;
+    this.clockEl.innerHTML = `${night ? ICON.moon : ICON.sun}<b>Day ${save.day}</b> ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    this.clockEl.classList.toggle('rush', g.isRush());
+
+    const away = g.awayIncome();
+    this.awayEl.hidden = away <= 0;
+    if (away > 0) this.awayEl.textContent = `Managers +${formatCash(away * 60)}/min`;
+
+    const goal = g.goal;
+    const key = goal ? goal.key + goal.cost : '';
+    if (key !== this.lastGoal) {
+      this.lastGoal = key;
+      this.goalEl.hidden = !goal;
+      if (goal) {
+        this.goalText.textContent = goal.text;
+        this.goalCost.textContent = goal.cost > 0 ? formatCash(goal.cost) : '';
+        this.goalCost.hidden = goal.cost <= 0;
+      }
+    }
+    if (goal && goal.cost > 0) this.goalEl.classList.toggle('ready', cash >= goal.cost);
+    this.updateBadges();
+    if (this.open && this.open !== 'settings') this.refreshAffordable();
+  }
+
+  private updateBadges() {
+    const g = this.game;
+    const save = g.save;
+    const canUpgrade = this.upgradeRows().some((r) => r.cost <= save.cash);
+    this.badge.upgrades.hidden = !canUpgrade;
+    this.badge.missions.hidden = !save.missions.active.some((m) => m.progress >= m.target);
+    const site = g.activeSite;
+    this.badge.staff.hidden = !site.staff.some((e) => (site.staffInfo(e.def.id)?.trainCost ?? Infinity) <= save.cash * 0.5);
+    this.badge.map.hidden = true;
+  }
+
+  toast(text: string, kind = '') {
+    const t = el(`<div class="toast ${kind}">${esc(text)}</div>`);
+    this.toasts.appendChild(t);
+    while (this.toasts.children.length > 3) this.toasts.firstElementChild!.remove();
+    setTimeout(() => t.classList.add('out'), 2600);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  // ---- sheets -------------------------------------------------------------
+
+  openSheet(kind: SheetKind) {
+    if (this.open === kind) { this.closeSheet(); return; }
+    this.open = kind;
+    this.confirmReset = false;
+    this.upgradeScope = this.game.activeSite.def.id;
+    this.game.input.enabled = false;
+    this.game.input.release();
+    this.sheet.hidden = false;
+    this.backdrop.hidden = false;
+    requestAnimationFrame(() => { this.sheet.classList.add('on'); this.backdrop.classList.add('on'); });
+    this.render();
+  }
+
+  closeSheet() {
+    if (!this.open) return;
+    this.open = null;
+    this.game.input.enabled = true;
+    this.sheet.classList.remove('on');
+    this.backdrop.classList.remove('on');
+    setTimeout(() => { if (!this.open) { this.sheet.hidden = true; this.backdrop.hidden = true; } }, 220);
+  }
+
+  private upgradeRows(): { scope: string; def: UpgradeDef; level: number; cost: number }[] {
+    const g = this.game;
+    const rows: { scope: string; def: UpgradeDef; level: number; cost: number }[] = [];
+    for (const def of PLAYER_UPGRADES) rows.push({ scope: 'player', def, ...g.upgradeInfo('player', def) });
+    const site = g.sites.find((s) => s.def.id === (this.upgradeScope || g.activeSite.def.id)) ?? g.activeSite;
+    for (const def of site.def.upgrades) {
+      if (def.after && !site.isUnlocked(def.after)) continue;
+      rows.push({ scope: site.def.id, def, ...g.upgradeInfo(site.def.id, def) });
+    }
+    return rows;
+  }
+
+  private effectText(def: UpgradeDef, level: number): string {
+    const u = ECON.upgrades;
+    const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
+    switch (def.effect) {
+      case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
+      case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
+      case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
+      case 'prodSpeed': return `Speed ${pct(1 / u.prodTime(level))} → ${pct(1 / u.prodTime(level + 1))}`;
+      case 'prodCap': return `Trays +${u.prodCap(level)} → +${u.prodCap(level + 1)}`;
+      case 'traffic': return `Traffic ${pct(u.traffic(level))} → ${pct(u.traffic(level + 1))}`;
+      case 'checkout': return `Checkout ${pct(1 / u.checkout(level))} → ${pct(1 / u.checkout(level + 1))}`;
+      case 'staff': return `Staff speed ${pct(u.staff(level))} → ${pct(u.staff(level + 1))}`;
+      case 'tips': return `Tips ${pct(u.tips(level))} → ${pct(u.tips(level + 1))}`;
+    }
+  }
+
+  private render() {
+    if (!this.open) return;
+    const scroll = this.sheetBody.scrollTop;
+    const g = this.game;
+    const save = g.save;
+    let title = '';
+    let html = '';
+
+    if (this.open === 'upgrades') {
+      title = 'Upgrades';
+      const owned = g.sites.filter((s) => s.owned);
+      const rows = this.upgradeRows();
+      const row = (r: (typeof rows)[number]) => `
+        <div class="row">
+          <div class="row-ico">${ICON[r.def.icon] ?? ICON.upgrades}</div>
+          <div class="row-main"><div class="row-title">${esc(r.def.name)} <span class="lv">Lv ${r.level}</span></div>
+            <div class="row-sub">${esc(this.effectText(r.def, r.level))}</div></div>
+          <button class="buy" data-act="upgrade" data-scope="${r.scope}" data-id="${r.def.id}" data-cost="${r.cost}">${formatCash(r.cost)}</button>
+        </div>`;
+      html += `<div class="section">You</div>${rows.filter((r) => r.scope === 'player').map(row).join('')}`;
+      if (owned.length > 1) {
+        html += `<div class="tabs">${owned.map((s) => `<button class="tab ${s.def.id === this.upgradeScope ? 'on' : ''}" data-act="scope" data-id="${s.def.id}">${esc(s.def.name)}</button>`).join('')}</div>`;
+      } else {
+        html += `<div class="section">${esc(owned[0].def.name)}</div>`;
+      }
+      html += rows.filter((r) => r.scope !== 'player').map(row).join('');
+    } else if (this.open === 'staff') {
+      const site = g.activeSite;
+      title = `Staff · ${site.def.name}`;
+      const hired = site.def.staff.filter((s) => site.isUnlocked(s.id));
+      if (hired.length === 0) html += `<div class="empty">No staff yet. Hire your first employee from the glowing pads on the shop floor.</div>`;
+      for (const s of hired) {
+        const info = site.staffInfo(s.id)!;
+        html += `
+          <div class="row tall">
+            <div class="row-ico avatar" style="--c:#${s.outfit.shirt.toString(16).padStart(6, '0')}">${ICON.staff}</div>
+            <div class="row-main"><div class="row-title">${esc(s.title)} <span class="lv">Lv ${info.level + 1}</span></div>
+              <div class="stats">
+                <span>Speed <b>${info.speed.toFixed(1)}</b></span>
+                ${s.role === 'hauler' ? `<span>Carry <b>${info.carry}</b></span>` : ''}
+                <span>Work <b>×${info.work.toFixed(2)}</b></span>
+                <span>Wage <b>${formatCash(info.wage)}</b>/day</span>
+              </div>
+              <div class="xp-mini"><i style="width:${((info.xp % ECON.staff.xpRank) / ECON.staff.xpRank) * 100}%"></i><em>Experience rank ${info.rank}/${ECON.staff.maxRank} · +${Math.round(info.rank * ECON.staff.efficiencyPerRank * 100)}% efficiency</em></div>
+            </div>
+            <button class="buy" data-act="train" data-id="${s.id}" data-cost="${info.trainCost}"><small>Train</small>${formatCash(info.trainCost)}</button>
+          </div>`;
+      }
+      const next = site.def.staff.filter((s) => !site.isUnlocked(s.id) && site.padFor(s.id));
+      for (const s of next) {
+        html += `<div class="row muted"><div class="row-ico">${ICON.lock}</div><div class="row-main"><div class="row-title">${esc(s.title)}</div><div class="row-sub">Hire on the shop floor</div></div><div class="price">${formatCash(s.unlock.cost)}</div></div>`;
+      }
+      html += `<div class="note">Wages and rent (${formatCash(site.dailyCosts())}/day) are paid out of sales before profit reaches the cash tray.</div>`;
+    } else if (this.open === 'missions') {
+      title = 'Missions';
+      for (const m of save.missions.active) {
+        const done = m.progress >= m.target;
+        html += `
+          <div class="row tall ${done ? 'done' : ''}">
+            <div class="row-ico">${done ? ICON.check : ICON.missions}</div>
+            <div class="row-main"><div class="row-title">${esc(m.text)}</div>
+              <div class="bar"><i style="width:${Math.min(100, (m.progress / m.target) * 100)}%"></i></div>
+              <div class="row-sub">${m.type === 'earn' ? formatCash(m.progress) : Math.floor(m.progress)} / ${m.type === 'earn' ? formatCash(m.target) : m.target}</div>
+            </div>
+            <button class="buy claim" data-act="claim" data-id="${m.id}" ${done ? '' : 'disabled'}><small>${done ? 'Claim' : 'Reward'}</small>${formatCash(m.reward)}</button>
+          </div>`;
+      }
+      const rank = g.rank;
+      const prev = ECON.ranks[rank.index].at;
+      const frac = rank.next ? (save.lifetime - prev) / (rank.next.at - prev) : 1;
+      html += `<div class="section">Your empire</div>
+        <div class="card">
+          <div class="card-title">${ICON.trophy}<span>${esc(rank.title)}</span></div>
+          <div class="bar gold"><i style="width:${Math.min(100, frac * 100)}%"></i></div>
+          <div class="row-sub">${rank.next ? `${formatCash(save.lifetime)} / ${formatCash(rank.next.at)} lifetime earnings → ${esc(rank.next.title)}` : 'Top of the world.'}</div>
+          <div class="grid">
+            <div><b>${save.stats.served.toLocaleString('en-US')}</b><span>customers served</span></div>
+            <div><b>${formatCash(save.lifetime)}</b><span>earned in total</span></div>
+            <div><b>${g.sites.filter((s) => s.owned).length}</b><span>businesses owned</span></div>
+            <div><b>${save.missions.done}</b><span>missions done</span></div>
+            <div><b>${save.stats.vip}</b><span>VIPs served</span></div>
+            <div><b>Day ${save.day}</b><span>${Math.floor(save.stats.playTime / 60)} min played</span></div>
+          </div>
+        </div>`;
+    } else if (this.open === 'map') {
+      title = 'World Map';
+      for (const d of DISTRICTS) {
+        const open = save.lifetime >= d.requires;
+        const planned = PLANNED.filter((p) => p.district === d.id);
+        html += `<div class="district ${open ? '' : 'locked'}" style="--c:${d.color}">
+          <div class="district-head"><span class="district-dot"></span><div><b>${esc(d.name)}</b><em>${esc(d.blurb)}</em></div>${open ? '' : `<span class="lockchip">${ICON.lock}${formatCash(d.requires)}</span>`}</div>`;
+        if (d.id === 'neighborhood') {
+          for (const site of g.sites) {
+            const def = site.def;
+            const icon = def.id === 'burger' ? ICON.burger : ICON.coffee;
+            if (site.owned) {
+              const est = site.estimateProfit();
+              const status = site.active ? `<span class="status live">You are here</span>`
+                : site.hasManager ? `<span class="status auto">Automated · ${formatCash(est * ECON.automation.awayEfficiency * 60)}/min</span>`
+                : `<span class="status idle">Closed while you are away · needs a manager</span>`;
+              html += `<div class="row tall"><div class="row-ico">${icon}</div>
+                <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
+                  <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served</div>
+                  ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
+                  <div class="row-sub">Yesterday's profit ${formatCash(Math.max(0, site.save.stats.lastDayProfit))} · lifetime revenue ${formatCash(site.save.stats.revenue)}</div>
+                </div>
+                <button class="buy go" data-act="travel" data-id="${def.id}" ${site.active ? 'disabled' : ''}>${ICON.go}</button></div>`;
+            } else {
+              const ready = site.buyAvailable();
+              html += `<div class="row tall muted"><div class="row-ico">${icon}</div>
+                <div class="row-main"><div class="row-title">${esc(def.name)}</div><div class="row-sub">${esc(def.kind)} · ${esc(def.blurb)}</div>
+                <span class="status idle">${ready ? `For sale · ${formatCash(def.buy!.cost)}` : 'Expand your first restaurant to unlock'}</span></div>
+                <button class="buy go" data-act="travel" data-id="${def.id}">${ICON.go}</button></div>`;
+            }
+          }
+        } else if (!open) {
+          html += `<div class="bar thin"><i style="width:${Math.min(100, (save.lifetime / d.requires) * 100)}%"></i></div>`;
+        }
+        if (planned.length) html += `<div class="chips">${planned.map((p) => `<span>${esc(p.name)}</span>`).join('')}<span class="soon">coming soon</span></div>`;
+        html += `</div>`;
+      }
+    } else {
+      title = 'Settings';
+      const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
+        <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
+          <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
+      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
+      html += `<div class="note">Progress saves automatically on this device. Add the game to your home screen from the browser menu to play full screen and offline.</div>
+        <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">Erases all progress on this device.</div></div>
+          <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
+        <div class="note center">Empire Street v0.1 · Move with the joystick, WASD or arrow keys</div>`;
+    }
+    this.sheetTitle.textContent = title;
+    this.sheetBody.innerHTML = html;
+    this.sheetBody.scrollTop = scroll;
+    this.refreshAffordable();
+  }
+
+  private refreshAffordable() {
+    const cash = this.game.save.cash;
+    this.sheetBody.querySelectorAll<HTMLButtonElement>('button[data-cost]').forEach((b) => {
+      b.classList.toggle('poor', Number(b.dataset.cost) > cash);
+    });
+  }
+
+  private onAction(e: Event) {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!btn) return;
+    const g = this.game;
+    const id = btn.dataset.id ?? '';
+    g.audio.unlock();
+    switch (btn.dataset.act) {
+      case 'upgrade': g.buyUpgrade(btn.dataset.scope!, id); break;
+      case 'scope': this.upgradeScope = id; g.audio.tap(); this.render(); break;
+      case 'train': g.trainStaff(g.activeSite.def.id, id); break;
+      case 'claim': g.claimMission(Number(id)); break;
+      case 'travel': this.closeSheet(); this.fadeTravel(id); break;
+      case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
+      case 'reset':
+        if (this.confirmReset) g.resetProgress();
+        else { this.confirmReset = true; this.render(); }
+        break;
+    }
+  }
+
+  private fadeTravel(id: string) {
+    const fade = document.getElementById('fade')!;
+    fade.classList.add('on');
+    setTimeout(() => { this.game.travel(id); fade.classList.remove('on'); }, 220);
+  }
+
+  private showOffline() {
+    const off = this.game.offline;
+    if (!off) return;
+    const h = Math.floor(off.seconds / 3600);
+    const m = Math.floor((off.seconds % 3600) / 60);
+    this.modal.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-ico">${ICON.coin}</div>
+        <h3>Welcome back!</h3>
+        <p>Your managers kept the doors open for ${h > 0 ? `${h}h ` : ''}${m}m.</p>
+        <div class="modal-amount">+${formatCash(off.amount)}</div>
+        <button class="buy big" data-act="collect">Collect</button>
+        <small>Offline earnings are capped at ${ECON.automation.offlineCapHours} hours.</small>
+      </div>`;
+    this.modal.hidden = false;
+    this.game.input.enabled = false;
+    this.modal.querySelector('button')!.addEventListener('click', () => {
+      this.game.audio.unlock();
+      this.game.collectOffline();
+      this.modal.hidden = true;
+      this.game.input.enabled = !this.open;
+    }, { once: true });
+  }
+
+  /** Businesses list for the planned roster (used by the map). */
+  static get businessCount() { return BUSINESSES.length + PLANNED.length; }
+}

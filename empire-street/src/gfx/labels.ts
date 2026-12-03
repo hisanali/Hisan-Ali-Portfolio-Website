@@ -1,0 +1,238 @@
+import * as THREE from 'three';
+import type { ItemKind } from '../config/types';
+import { formatCash } from '../config/economy';
+
+// Canvas-drawn textures: pay pads, order bubbles and shop signs.
+
+const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
+
+function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: ItemKind | 'angry' | 'happy' | 'vip', cx: number, cy: number, s: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s / 100, s / 100);
+  ctx.lineJoin = 'round';
+  switch (kind) {
+    case 'burger':
+      ctx.fillStyle = '#e09a45';
+      ctx.beginPath(); ctx.arc(0, -8, 42, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6cc04a'; rounded(ctx, -46, -8, 92, 10, 5); ctx.fill();
+      ctx.fillStyle = '#ffc93c'; rounded(ctx, -44, 1, 88, 8, 3); ctx.fill();
+      ctx.fillStyle = '#6b3a1e'; rounded(ctx, -44, 9, 88, 16, 7); ctx.fill();
+      ctx.fillStyle = '#d98b3a'; rounded(ctx, -42, 26, 84, 18, 9); ctx.fill();
+      break;
+    case 'coffee':
+      ctx.fillStyle = '#fdfaf3';
+      ctx.beginPath(); ctx.moveTo(-32, -30); ctx.lineTo(32, -30); ctx.lineTo(24, 44); ctx.lineTo(-24, 44); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2f7d67';
+      ctx.beginPath(); ctx.moveTo(-30, -8); ctx.lineTo(30, -8); ctx.lineTo(27, 22); ctx.lineTo(-27, 22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#4a3628'; rounded(ctx, -37, -44, 74, 16, 6); ctx.fill();
+      break;
+    case 'croissant':
+      ctx.strokeStyle = '#d68f38'; ctx.lineWidth = 30; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 26, 40, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+      ctx.strokeStyle = '#e9b25c'; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.arc(0, 26, 44, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+      break;
+    case 'beans':
+      ctx.fillStyle = '#7a4a2a';
+      ctx.beginPath(); ctx.ellipse(0, 0, 28, 40, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3d2413'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-10, -30); ctx.quadraticCurveTo(14, 0, 6, 34); ctx.stroke();
+      break;
+    case 'angry':
+      ctx.fillStyle = '#ef5350'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-26, -18); ctx.lineTo(-8, -8); ctx.moveTo(26, -18); ctx.lineTo(8, -8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 30, 18, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      break;
+    case 'happy':
+      ctx.fillStyle = '#ff6b8b';
+      ctx.beginPath();
+      ctx.moveTo(0, 38); ctx.bezierCurveTo(-60, -4, -30, -52, 0, -20); ctx.bezierCurveTo(30, -52, 60, -4, 0, 38);
+      ctx.fill();
+      break;
+    case 'vip':
+      ctx.fillStyle = '#ffc933';
+      ctx.beginPath(); ctx.moveTo(-40, 26); ctx.lineTo(-44, -24); ctx.lineTo(-18, 0); ctx.lineTo(0, -34); ctx.lineTo(18, 0); ctx.lineTo(44, -24); ctx.lineTo(40, 26); ctx.closePath(); ctx.fill();
+      break;
+    default:
+      ctx.fillStyle = '#4fbf6b'; rounded(ctx, -40, -22, 80, 44, 8); ctx.fill();
+  }
+  ctx.restore();
+}
+
+const bubbleCache = new Map<string, THREE.Texture>();
+
+/** Speech bubble with a product icon and a count ("burger x2"). */
+export function bubbleTexture(kind: ItemKind | 'angry' | 'happy', count: number, vip = false): THREE.Texture {
+  const key = `${kind}:${count}:${vip}`;
+  const hit = bubbleCache.get(key);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = 192;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = vip ? '#fff4c9' : '#ffffff';
+  ctx.strokeStyle = vip ? '#f0b400' : 'rgba(40,40,60,0.18)';
+  ctx.lineWidth = 5;
+  rounded(ctx, 6, 6, 180, 94, 34);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(82, 98); ctx.lineTo(96, 122); ctx.lineTo(110, 98); ctx.closePath(); ctx.fill();
+  if (kind === 'angry' || kind === 'happy') {
+    drawItemIcon(ctx, kind, 96, 53, 74);
+  } else {
+    drawItemIcon(ctx, kind, 62, 53, 66);
+    ctx.fillStyle = '#2b2d42';
+    ctx.font = `800 50px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(count), 136, 57);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  bubbleCache.set(key, tex);
+  return tex;
+}
+
+export class PadLabel {
+  canvas = document.createElement('canvas');
+  texture: THREE.CanvasTexture;
+  private last = '';
+
+  constructor(private label: string, private cost: number) {
+    this.canvas.width = 256;
+    this.canvas.height = 256;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 4;
+    this.draw(0);
+  }
+
+  draw(paid: number) {
+    const remaining = Math.max(0, this.cost - paid);
+    const frac = this.cost > 0 ? Math.min(1, paid / this.cost) : 1;
+    const key = `${formatCash(remaining)}|${Math.round(frac * 40)}`;
+    if (key === this.last) return;
+    this.last = key;
+    const ctx = this.canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, 256, 256);
+    rounded(ctx, 10, 10, 236, 236, 40);
+    ctx.fillStyle = 'rgba(38, 44, 66, 0.5)';
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(84, 214, 124, 0.85)';
+    ctx.fillRect(0, 256 - 256 * frac, 256, 256 * frac);
+    ctx.restore();
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#ffffff';
+    ctx.setLineDash([34, 16]);
+    rounded(ctx, 10, 10, 236, 236, 40);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 6;
+    const words = this.label.toUpperCase().split(' ');
+    const lines: string[] = [];
+    let line = '';
+    for (const w of words) {
+      if ((line + ' ' + w).trim().length > 11 && line) { lines.push(line); line = w; } else line = (line + ' ' + w).trim();
+    }
+    if (line) lines.push(line);
+    ctx.font = `800 ${lines.length > 2 ? 27 : 31}px ${FONT}`;
+    const top = lines.length > 2 ? 52 : 66;
+    lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, 128, top + i * 32));
+    ctx.font = `800 52px ${FONT}`;
+    const text = formatCash(remaining);
+    ctx.fillStyle = '#fffbe0';
+    ctx.fillText(text, 128, 178);
+    ctx.shadowBlur = 0;
+    this.texture.needsUpdate = true;
+  }
+
+  dispose() { this.texture.dispose(); }
+}
+
+export function signTexture(text: string, bg: string, fg: string, sub?: string): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = bg;
+  rounded(ctx, 0, 0, 512, 128, 26);
+  ctx.fill();
+  ctx.strokeStyle = fg;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 5;
+  rounded(ctx, 10, 10, 492, 108, 18);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let size = sub ? 58 : 70;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(text).width > 450 && size > 24) { size -= 4; ctx.font = `800 ${size}px ${FONT}`; }
+  ctx.fillText(text, 256, sub ? 52 : 68);
+  if (sub) {
+    ctx.font = `700 26px ${FONT}`;
+    ctx.globalAlpha = 0.9;
+    ctx.fillText(sub, 256, 98);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function signMesh(text: string, bg: string, fg: string, w: number, h: number, sub?: string): THREE.Mesh {
+  const mat = new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg, sub), transparent: true });
+  mat.userData.ownTexture = true;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+}
+
+/** Immediate-mode speech bubbles: call begin(), draw() for each visible bubble, then end(). */
+export class Bubbles {
+  private sprites: THREE.Sprite[] = [];
+  private used = 0;
+
+  constructor(private scene: THREE.Scene) {}
+
+  begin() { this.used = 0; }
+
+  draw(x: number, y: number, z: number, kind: ItemKind | 'angry' | 'happy', count: number, vip = false, scale = 1) {
+    let sp = this.sprites[this.used];
+    if (!sp) {
+      sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));
+      sp.renderOrder = 20;
+      this.sprites.push(sp);
+      this.scene.add(sp);
+    }
+    this.used++;
+    const mat = sp.material;
+    const tex = bubbleTexture(kind, count, vip);
+    if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true; }
+    sp.position.set(x, y, z);
+    sp.scale.set(1.35 * scale, 0.9 * scale, 1);
+    sp.visible = true;
+  }
+
+  end() {
+    for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
+  }
+}

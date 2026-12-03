@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+
+// Renderer, camera rig, lighting and the day/night cycle. Also owns adaptive
+// resolution: the pixel ratio is lowered when frames run long and raised again
+// when there is headroom.
+
+const DAY_KEYS: { t: number; sky: number; sun: number; sunI: number; hemi: number; hemiI: number; ground: number }[] = [
+  { t: 0.0, sky: 0x1d2a4d, sun: 0x8fa8ff, sunI: 0.55, hemi: 0x7f95d8, hemiI: 0.95, ground: 0x4a5578 },
+  { t: 0.22, sky: 0x2a3760, sun: 0x9db2ff, sunI: 0.6, hemi: 0x8c9fdc, hemiI: 1.0, ground: 0x4f5a7c },
+  { t: 0.3, sky: 0xffc9a3, sun: 0xffd2a1, sunI: 1.5, hemi: 0xffe6d0, hemiI: 1.25, ground: 0xb9a08a },
+  { t: 0.4, sky: 0xa9defa, sun: 0xfff3dd, sunI: 2.0, hemi: 0xe9f6ff, hemiI: 1.45, ground: 0xc8bfa6 },
+  { t: 0.68, sky: 0xa3d9f8, sun: 0xfff1d6, sunI: 2.0, hemi: 0xe9f6ff, hemiI: 1.45, ground: 0xc8bfa6 },
+  { t: 0.8, sky: 0xffb38a, sun: 0xffb37a, sunI: 1.5, hemi: 0xffd9c2, hemiI: 1.2, ground: 0xb5957f },
+  { t: 0.9, sky: 0x2f3a68, sun: 0x9db2ff, sunI: 0.65, hemi: 0x8c9fdc, hemiI: 1.0, ground: 0x4f5a7c },
+  { t: 1.0, sky: 0x1d2a4d, sun: 0x8fa8ff, sunI: 0.55, hemi: 0x7f95d8, hemiI: 0.95, ground: 0x4a5578 },
+];
+
+const cA = new THREE.Color();
+const cB = new THREE.Color();
+
+export class Stage {
+  renderer: THREE.WebGLRenderer;
+  scene = new THREE.Scene();
+  camera: THREE.PerspectiveCamera;
+  sun: THREE.DirectionalLight;
+  hemi: THREE.HemisphereLight;
+  /** 0 at noon, 1 in the middle of the night. Used for lamp and window glow. */
+  night = 0;
+  width = 1;
+  height = 1;
+
+  private focus = new THREE.Vector3(8, 0, 0);
+  private camOffset = new THREE.Vector3(0, 15, 12);
+  private maxRatio: number;
+  private ratio: number;
+  private frameAvg = 16;
+  private ratioTimer = 0;
+  private shake = 0;
+
+  constructor(private container: HTMLElement) {
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || window.devicePixelRatio < 2.5, powerPreference: 'high-performance' });
+    this.maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 2 : 2);
+    this.ratio = this.maxRatio;
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(this.renderer.domElement);
+
+    this.camera = new THREE.PerspectiveCamera(36, 1, 1, 140);
+    this.scene.background = new THREE.Color(0xa9defa);
+    this.scene.fog = new THREE.Fog(0xa9defa, 46, 110);
+
+    this.hemi = new THREE.HemisphereLight(0xe9f6ff, 0xc8bfa6, 1.4);
+    this.scene.add(this.hemi);
+
+    this.sun = new THREE.DirectionalLight(0xfff3dd, 2);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
+    const sc = this.sun.shadow.camera;
+    sc.left = -17; sc.right = 17; sc.top = 17; sc.bottom = -17; sc.near = 1; sc.far = 70;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 3;
+    this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+  }
+
+  resize() {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.width = w;
+    this.height = h;
+    this.renderer.setSize(w, h, false);
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    // Keep roughly the same playable width in view on narrow portrait screens.
+    const dist = aspect < 1 ? 20 + (1 - aspect) * 13 : 25;
+    const pitch = 0.92; // radians above the horizon
+    this.camOffset.set(0, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+    this.camera.fov = aspect < 1 ? 46 : 34;
+    this.camera.updateProjectionMatrix();
+  }
+
+  snapTo(x: number, z: number) {
+    this.focus.set(x, 0, z - 1.2);
+  }
+
+  addShake(a: number) { this.shake = Math.min(0.5, this.shake + a); }
+
+  follow(x: number, z: number, dt: number) {
+    const k = 1 - Math.exp(-dt * 5.5);
+    this.focus.x += (x - this.focus.x) * k;
+    this.focus.z += (z - 1.2 - this.focus.z) * k;
+    this.shake = Math.max(0, this.shake - dt * 1.6);
+    const sx = (Math.random() - 0.5) * this.shake * 0.35;
+    const sy = (Math.random() - 0.5) * this.shake * 0.35;
+    this.camera.position.set(this.focus.x + this.camOffset.x + sx, this.camOffset.y + sy, this.focus.z + this.camOffset.z);
+    this.camera.lookAt(this.focus.x, 0.6, this.focus.z);
+    this.sun.target.position.set(this.focus.x, 0, this.focus.z - 2);
+    this.sun.position.set(this.focus.x - 12, 26, this.focus.z + 9);
+  }
+
+  /** clock: 0..1 through the day. */
+  setTime(clock: number) {
+    let a = DAY_KEYS[0];
+    let b = DAY_KEYS[DAY_KEYS.length - 1];
+    for (let i = 0; i < DAY_KEYS.length - 1; i++) {
+      if (clock >= DAY_KEYS[i].t && clock <= DAY_KEYS[i + 1].t) { a = DAY_KEYS[i]; b = DAY_KEYS[i + 1]; break; }
+    }
+    const k = b.t === a.t ? 0 : (clock - a.t) / (b.t - a.t);
+    const sky = cA.set(a.sky).lerp(cB.set(b.sky), k);
+    (this.scene.background as THREE.Color).copy(sky);
+    (this.scene.fog as THREE.Fog).color.copy(sky);
+    this.sun.color.copy(cA.set(a.sun).lerp(cB.set(b.sun), k));
+    this.sun.intensity = a.sunI + (b.sunI - a.sunI) * k;
+    this.hemi.color.copy(cA.set(a.hemi).lerp(cB.set(b.hemi), k));
+    this.hemi.groundColor.copy(cA.set(a.ground).lerp(cB.set(b.ground), k));
+    this.hemi.intensity = a.hemiI + (b.hemiI - a.hemiI) * k;
+    const sunI = this.sun.intensity;
+    this.night = Math.max(0, Math.min(1, (1.5 - sunI) / 0.9));
+  }
+
+  render(frameMs: number, dt: number) {
+    this.frameAvg += (frameMs - this.frameAvg) * 0.05;
+    this.ratioTimer += dt;
+    if (this.ratioTimer > 1.5) {
+      this.ratioTimer = 0;
+      let next = this.ratio;
+      if (this.frameAvg > 24 && this.ratio > 0.7) next = Math.max(0.7, this.ratio - 0.2);
+      else if (this.frameAvg < 17.5 && this.ratio < this.maxRatio) next = Math.min(this.maxRatio, this.ratio + 0.1);
+      if (next !== this.ratio) {
+        this.ratio = next;
+        this.renderer.setPixelRatio(next);
+        this.renderer.setSize(this.width, this.height, false);
+      }
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  get pixelRatio() { return this.ratio; }
+}

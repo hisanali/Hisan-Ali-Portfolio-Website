@@ -1,0 +1,1713 @@
+import * as THREE from 'three';
+import { ECON } from '../config/economy';
+import type {
+  BusinessDef, ItemKind, ProducerDef, ProductDef, ServiceDef, ShelfDef, StaffDef, TableDef, UnlockDef,
+} from '../config/types';
+import type { AudioSystem } from '../core/audio';
+import type { SaveData, SiteSave } from '../core/state';
+import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { type CharacterRenderer, randomLook, staffLook, vipLook } from '../gfx/characters';
+import type { FloatText, Particles } from '../gfx/fx';
+import { type Flights, type ItemPool, Pile } from '../gfx/items';
+import { type Bubbles, PadLabel } from '../gfx/labels';
+import * as M from '../gfx/models';
+import type { Stage } from '../gfx/stage';
+import { Actor, type Player, TRANSFER } from './actors';
+import { type AABB, NavGrid } from './nav';
+import { buildShell, type Shell } from './shell';
+
+export interface Ctx {
+  stage: Stage;
+  items: ItemPool;
+  flights: Flights;
+  particles: Particles;
+  floats: FloatText;
+  chars: CharacterRenderer;
+  bubbles: Bubbles;
+  audio: AudioSystem;
+  save: SaveData;
+  player: Player;
+  streetObstacles: AABB[];
+  addCash(amount: number, x: number, z: number, quiet?: boolean): void;
+  addXp(n: number): void;
+  track(type: string, n: number, site: string): void;
+  setFlag(key: string): void;
+  isRush(): boolean;
+  onUnlock(site: Site, id: string, def: UnlockDef): void;
+}
+
+interface Zone { x: number; z: number; r: number }
+
+const v1 = new THREE.Vector3();
+const v2 = new THREE.Vector3();
+
+function inZone(a: { x: number; z: number }, zn: Zone): boolean {
+  const dx = a.x - zn.x;
+  const dz = a.z - zn.z;
+  return dx * dx + dz * dz < zn.r * zn.r;
+}
+
+function rand(a: number, b: number) { return a + Math.random() * (b - a); }
+function randInt(a: number, b: number) { return Math.floor(rand(a, b + 1)); }
+
+/** Physical money waiting to be picked up. */
+class CashPile {
+  amount = 0;
+  pile: Pile;
+
+  constructor(pool: ItemPool, public x: number, y: number, public z: number, private unit: number, small = false) {
+    this.pile = small ? new Pile(pool, 'cash', x, y, z, 1, 2, 0.4, 0.23, 0, 12) : new Pile(pool, 'cash', x, y, z, 2, 3, 0.4, 0.23, 0, 54);
+  }
+
+  add(v: number) { this.amount += v; this.sync(); }
+
+  set(v: number) { this.amount = v; this.sync(); }
+
+  private sync() {
+    const n = this.amount <= 0 ? 0 : Math.min(54, Math.max(1, Math.ceil(this.amount / this.unit)));
+    this.pile.setCount(n);
+  }
+
+  /** Remove one visible bundle and return its value. */
+  takeChunk(): number {
+    if (this.amount <= 0) return 0;
+    const n = Math.max(1, this.pile.count);
+    const chunk = Math.min(this.amount, Math.ceil(this.amount / n));
+    this.amount -= chunk;
+    this.pile.setCount(this.amount <= 0 ? 0 : Math.max(1, this.pile.count - 1));
+    return chunk;
+  }
+}
+
+interface Source { station: string; product: string; kind: ItemKind; pile: Pile; stand: [number, number]; zone: Zone }
+interface Sink {
+  station: string; product: string; kind: ItemKind; pile: Pile; cap: () => number;
+  stand: [number, number]; zones: Zone[]; urgency: () => number; isService: boolean;
+}
+
+interface ProducerRT {
+  def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean;
+}
+
+interface OrderLine { product: string; need: number; got: number; sent: number }
+
+interface ServiceRT {
+  def: ServiceDef; stock: Map<string, Pile>; cap: number; cash: CashPile; queue: Customer[]; cars: Car[];
+  expected: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
+  zone: Zone; mesh: THREE.Object3D | null;
+}
+
+interface ShelfRT { def: ShelfDef; pile: Pile; zone: Zone; mesh: THREE.Object3D | null }
+
+interface Seat { x: number; z: number; rot: number; who: Customer | null }
+interface TableRT {
+  def: TableDef; seats: Seat[]; trash: Pile; tip: CashPile; cleanT: number; claimed: Employee | null;
+  zone: Zone; mesh: THREE.Object3D | null; x: number; z: number;
+}
+
+interface Pad {
+  id: string; def: UnlockDef; x: number; z: number; mesh: THREE.Mesh; label: PadLabel;
+  dwell: number; flyT: number; frac: number;
+}
+
+type CustomerState = 'walk' | 'browse' | 'queue' | 'seat' | 'eat' | 'leave';
+
+class Customer extends Actor {
+  state: CustomerState = 'walk';
+  order: OrderLine[] = [];
+  extras: { product: string; count: number }[] = [];
+  slot = -1;
+  patience = ECON.customers.patience;
+  vip = false;
+  mood: '' | 'angry' | 'happy' = '';
+  moodT = 0;
+  browse: { shelf: ShelfRT; want: number; wait: number; t: number } | null = null;
+  table: TableRT | null = null;
+  seat: Seat | null = null;
+  eatT = 0;
+  eatStep = 0;
+  bill = 0;
+  dead = false;
+  counted = false;
+
+  constructor(pool: ItemPool, public service: ServiceRT) {
+    super(pool, randomLook());
+  }
+
+  get remaining() {
+    let n = 0;
+    for (const o of this.order) n += o.need - o.got;
+    return n;
+  }
+}
+
+type EmployeeState = 'arrive' | 'idle' | 'toSrc' | 'load' | 'toDst' | 'unload' | 'toTable' | 'clean' | 'toCash' | 'home';
+
+class Employee extends Actor {
+  state: EmployeeState = 'arrive';
+  atPost = false;
+  timer = 0;
+  wait = 0;
+  src: Source | null = null;
+  sink: Sink | null = null;
+  table: TableRT | null = null;
+  cash: CashPile | null = null;
+
+  constructor(pool: ItemPool, public def: StaffDef, seed: number) {
+    super(pool, staffLook(def.outfit, seed));
+  }
+}
+
+type CarState = 'drive' | 'wait' | 'exit';
+
+class Car {
+  mesh: THREE.Mesh;
+  x = 0;
+  z = 0;
+  rot = Math.PI / 2;
+  v = 0;
+  route: number[] = [];
+  state: CarState = 'drive';
+  slot = -1;
+  order: OrderLine[] = [];
+  patience = ECON.customers.patience * 1.3;
+  atSlot = false;
+  dead = false;
+  vip = false;
+
+  constructor(color: number) { this.mesh = M.carMesh(color); }
+
+  get remaining() {
+    let n = 0;
+    for (const o of this.order) n += o.need - o.got;
+    return n;
+  }
+}
+
+const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12 };
+
+export class Site {
+  group = new THREE.Group();
+  save: SiteSave;
+  active = false;
+  x0: number;
+  x1 = 0;
+  depth: number;
+  obstacles: AABB[] = [];
+  nav!: NavGrid;
+  products = new Map<string, ProductDef>();
+
+  private shell: Shell | null = null;
+  producers: ProducerRT[] = [];
+  services: ServiceRT[] = [];
+  private shelves: ShelfRT[] = [];
+  private tables: TableRT[] = [];
+  private sources: Source[] = [];
+  private sinks: Sink[] = [];
+  staff: Employee[] = [];
+  private customers: Customer[] = [];
+  private cars: Car[] = [];
+  pads: Pad[] = [];
+  private pops: { obj: THREE.Object3D; t: number }[] = [];
+  private extras = new Map<string, THREE.Object3D>();
+  private passiveAcc = 0;
+
+  // upgrade multipliers
+  priceMult = 1;
+  prodTimeMult = 1;
+  capBonus = 0;
+  trafficMult = 1;
+  checkoutMult = 1;
+  staffMult = 1;
+  tipsMult = 1;
+
+  constructor(public def: BusinessDef, private ctx: Ctx) {
+    this.save = ctx.save.sites[def.id];
+    this.x0 = def.lotX;
+    this.depth = def.shell.d;
+    this.group.position.set(def.lotX, 0, 0);
+    ctx.stage.scene.add(this.group);
+    for (const p of def.products) this.products.set(p.id, p);
+    this.applyUpgrades();
+    this.createStations();
+    this.rebuildShell();
+    this.refreshPads();
+    for (const s of def.staff) if (this.isUnlocked(s.id)) this.spawnStaff(s, true);
+  }
+
+  // ---- queries ------------------------------------------------------------
+
+  get owned() { return this.save.owned; }
+  get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
+  get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
+  get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
+
+  isUnlocked(id: string): boolean {
+    return !!this.save.unlocked[id];
+  }
+
+  private stationOpen(def: { id: string; unlock?: UnlockDef }): boolean {
+    return this.owned && (!def.unlock || this.isUnlocked(def.id));
+  }
+
+  private wx(x: number) { return this.x0 + x; }
+
+  upgradeLevel(id: string) { return this.save.upgrades[id] ?? 0; }
+
+  applyUpgrades() {
+    const u = ECON.upgrades;
+    const lv = (effect: string) => {
+      const def = this.def.upgrades.find((d) => d.effect === effect);
+      return def ? this.upgradeLevel(def.id) : 0;
+    };
+    this.priceMult = u.price(lv('price'));
+    this.prodTimeMult = u.prodTime(lv('prodSpeed'));
+    this.capBonus = u.prodCap(lv('prodCap'));
+    this.trafficMult = u.traffic(lv('traffic'));
+    this.checkoutMult = u.checkout(lv('checkout'));
+    this.staffMult = u.staff(lv('staff'));
+    this.tipsMult = u.tips(lv('tips'));
+    const tier = Math.min(2, Math.floor(lv('prodSpeed') / 3));
+    for (const p of this.producers) {
+      if (p.tier !== tier) {
+        p.tier = tier;
+        if (p.mesh) { this.buildProducerMesh(p); this.pop(p.mesh!); this.confetti(this.wx(p.def.x), 1.6, p.def.z); }
+      }
+    }
+  }
+
+  // ---- construction -------------------------------------------------------
+
+  private createStations() {
+    const pool = this.ctx.items;
+    const baseUnit = Math.max(1, ...this.def.products.map((p) => p.price)) * 0.9;
+    for (const d of this.def.stations) {
+      if (d.type === 'producer') {
+        const lay = M.PRODUCER_LAYOUT[d.model];
+        const kind = this.products.get(d.product)!.item;
+        const out = new Pile(pool, kind, this.wx(d.x + lay.out[0]), lay.out[1], d.z + lay.out[2], 2, 2, 0.38, 0.38);
+        let inp: Pile | null = null;
+        if (d.input && lay.in) {
+          inp = new Pile(pool, this.products.get(d.input.product)!.item, this.wx(d.x + lay.in[0]), lay.in[1], d.z + lay.in[2], 1, 2, 0.4, 0.32);
+        }
+        const p: ProducerRT = {
+          def: d, timer: 0, buffer: 0, out, inp, zone: { x: this.wx(d.x), z: d.z + lay.d / 2 + 0.85, r: 1.2 },
+          mesh: null, tier: Math.min(2, Math.floor(this.upgradeLevel('prodSpeed') / 3)), smoke: 0, working: false,
+        };
+        out.setCount(this.save.stock[d.id + ':out'] ?? 0);
+        inp?.setCount(this.save.stock[d.id + ':in'] ?? 0);
+        this.producers.push(p);
+        this.sources.push({ station: d.id, product: d.product, kind, pile: out, stand: [p.zone.x, p.zone.z - 0.1], zone: p.zone });
+        if (inp && d.input) {
+          const inputDef = d.input;
+          this.sinks.push({
+            station: d.id, product: inputDef.product, kind: inp.kind, pile: inp, cap: () => inputDef.cap,
+            stand: [p.zone.x - 0.5, p.zone.z - 0.1], zones: [p.zone], isService: false,
+            urgency: () => (inp!.count === 0 && p.buffer <= 0 ? 2 : 0),
+          });
+        }
+      } else if (d.type === 'service') {
+        const stock = new Map<string, Pile>();
+        const cap = SERVICE_STOCK_CAP[d.kind];
+        const zone: Zone = { x: this.wx(d.server[0]), z: d.server[1], r: 1.3 };
+        const restock: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.0 };
+        const s: ServiceRT = {
+          def: d, stock, cap, cash: new CashPile(pool, this.wx(d.cash[0]), 0.03, d.cash[1], baseUnit),
+          queue: [], cars: [], expected: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null,
+        };
+        d.menu.forEach((m, i) => {
+          const kind = this.products.get(m.product)!.item;
+          const along = d.kind === 'drive';
+          const off = (i - (d.menu.length - 1) / 2) * 0.9;
+          const pile = new Pile(pool, kind, this.wx(d.stock[0] + (along ? 0 : off)), d.kind === 'counter' ? 1.01 : 0.95, d.stock[1] + (along ? off : 0), 2, 2, 0.4, 0.36, along ? Math.PI / 2 : 0);
+          pile.setCount(this.save.stock[d.id + ':' + m.product] ?? 0);
+          stock.set(m.product, pile);
+          this.sinks.push({
+            station: d.id, product: m.product, kind, pile, cap: () => cap, stand: [restock.x, restock.z], zones: [zone, restock], isService: true,
+            urgency: () => {
+              const waiting = s.queue.length + s.cars.length;
+              return waiting > 0 ? (pile.count === 0 ? 2.5 : 1) : 0;
+            },
+          });
+        });
+        s.cash.set(this.save.cashPiles[d.id] ?? 0);
+        this.services.push(s);
+      } else if (d.type === 'shelf') {
+        const kind = this.products.get(d.product)!.item;
+        const ry = (d.rot ?? 0) * Math.PI / 2;
+        const pile = new Pile(pool, kind, this.wx(d.x), 0.88, d.z, 5, 1, 0.4, 0.3, ry);
+        pile.setCount(this.save.stock[d.id + ':' + d.product] ?? 0);
+        const zone: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.25 };
+        const sh: ShelfRT = { def: d, pile, zone, mesh: null };
+        this.shelves.push(sh);
+        this.sinks.push({
+          station: d.id, product: d.product, kind, pile, cap: () => d.cap, stand: [zone.x, zone.z], zones: [zone, { x: this.wx(d.browse[0]), z: d.browse[1], r: 1.0 }],
+          isService: false, urgency: () => (pile.count === 0 ? 1 : 0.3),
+        });
+      } else {
+        const x = this.wx(d.x);
+        const t: TableRT = {
+          def: d, x, z: d.z,
+          seats: [
+            { x: x - 1.02, z: d.z, rot: Math.PI / 2, who: null },
+            { x: x + 1.02, z: d.z, rot: -Math.PI / 2, who: null },
+          ],
+          trash: new Pile(pool, 'trash', x, 0.78, d.z + 0.12, 2, 1, 0.4, 0.3, 0.3, 2),
+          tip: new CashPile(pool, x, 0.78, d.z - 0.22, baseUnit * 0.6, true),
+          cleanT: 0, claimed: null, zone: { x, z: d.z, r: 1.75 }, mesh: null,
+        };
+        t.tip.set(this.save.cashPiles[d.id] ?? 0);
+        this.tables.push(t);
+      }
+    }
+    for (const p of this.producers) if (this.stationOpen(p.def)) this.buildProducerMesh(p);
+    for (const s of this.services) if (this.stationOpen(s.def)) this.buildServiceMesh(s);
+    for (const s of this.shelves) if (this.stationOpen(s.def)) this.buildShelfMesh(s);
+    for (const t of this.tables) if (this.stationOpen(t.def)) this.buildTableMesh(t);
+    this.syncPileVisibility();
+  }
+
+  private syncPileVisibility() {
+    for (const p of this.producers) { const on = this.stationOpen(p.def); p.out.setVisible(on); p.inp?.setVisible(on); }
+    for (const s of this.services) { const on = this.stationOpen(s.def); for (const pile of s.stock.values()) pile.setVisible(on); s.cash.pile.setVisible(on); }
+    for (const s of this.shelves) s.pile.setVisible(this.stationOpen(s.def));
+    for (const t of this.tables) { const on = this.stationOpen(t.def); t.trash.setVisible(on); t.tip.pile.setVisible(on); }
+  }
+
+  private setMesh(holder: { mesh: THREE.Object3D | null }, obj: THREE.Object3D, x: number, z: number, ry = 0) {
+    if (holder.mesh) disposeObject(holder.mesh);
+    obj.position.set(x, 0, z);
+    obj.rotation.y = ry;
+    this.group.add(obj);
+    holder.mesh = obj;
+  }
+
+  private buildProducerMesh(p: ProducerRT) {
+    const b = new Builder();
+    const g = new THREE.Group();
+    if (p.def.model === 'grill') M.grill(b, p.tier);
+    else if (p.def.model === 'espresso') M.espresso(b, p.tier);
+    else if (p.def.model === 'oven') {
+      M.oven(b, p.tier);
+      const glow = new Builder();
+      M.ovenGlow(glow);
+      g.add(glow.mesh(MAT.glow, false));
+    } else M.crates(b);
+    g.add(b.mesh());
+    this.setMesh(p, g, p.def.x, p.def.z);
+  }
+
+  private buildServiceMesh(s: ServiceRT) {
+    const b = new Builder();
+    const d = s.def;
+    if (d.kind === 'counter') M.counter(b, 4, this.def.theme);
+    else if (d.kind === 'window') M.windowCounter(b, this.def.theme);
+    else M.driveWindow(b, this.def.theme);
+    // cash mat
+    const mat = new Builder();
+    mat.box(1.15, 0.03, 1.0, 0x2f7d67, d.cash[0] - d.x, 0, d.cash[1] - d.z, { r: 0.012 });
+    mat.box(0.95, 0.032, 0.8, 0x3c9a7f, d.cash[0] - d.x, 0, d.cash[1] - d.z, { r: 0.012 });
+    const g = new THREE.Group();
+    g.add(b.mesh(), mat.mesh(MAT.solid, false));
+    this.setMesh(s, g, d.x, d.z);
+  }
+
+  private buildShelfMesh(s: ShelfRT) {
+    const b = new Builder();
+    M.pastryCase(b, this.def.theme);
+    this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
+  }
+
+  private buildTableMesh(t: TableRT) {
+    const b = new Builder();
+    M.table(b, this.def.theme);
+    this.setMesh(t, b.mesh(), t.def.x, t.def.z);
+  }
+
+  private rebuildShell() {
+    if (this.shell) disposeObject(this.shell.group);
+    this.shell = buildShell(this.def, this.expanded, this.owned);
+    this.group.add(this.shell.group);
+    this.x1 = this.x0 + this.shell.width;
+    // manager desk appears with the manager
+    const mgr = this.def.staff.find((s) => s.role === 'manager');
+    const old = this.extras.get('desk');
+    if (old) { disposeObject(old); this.extras.delete('desk'); }
+    if (mgr && this.isUnlocked(mgr.id)) {
+      const b = new Builder();
+      M.managerDesk(b, this.def.theme);
+      const m = b.mesh();
+      m.position.set(mgr.home[0], 0, mgr.home[1] + 0.75);
+      this.group.add(m);
+      this.extras.set('desk', m);
+    }
+    this.rebuildCollision();
+  }
+
+  private rebuildCollision() {
+    const obs: AABB[] = [];
+    const add = (x0: number, z0: number, x1: number, z1: number) => obs.push({ x0: this.wx(x0), z0, x1: this.wx(x1), z1 });
+    for (const o of this.shell!.obstacles) add(o.x0, o.z0, o.x1, o.z1);
+    for (const p of this.producers) {
+      if (!this.stationOpen(p.def)) continue;
+      const lay = M.PRODUCER_LAYOUT[p.def.model];
+      add(p.def.x - lay.w / 2, p.def.z - lay.d / 2, p.def.x + lay.w / 2, p.def.z + lay.d / 2);
+    }
+    for (const s of this.services) {
+      if (!this.stationOpen(s.def)) continue;
+      const d = s.def;
+      if (d.kind === 'counter') add(d.x - 2.05, d.z - 0.5, d.x + 2.05, d.z + 0.5);
+      else if (d.kind === 'window') add(d.x - 1.0, d.z - 1.2, d.x + 1.0, d.z - 0.42);
+      else add(d.x + 0.45, d.z - 1.0, d.x + 1.25, d.z + 1.0);
+    }
+    for (const s of this.shelves) {
+      if (!this.stationOpen(s.def)) continue;
+      const turned = (s.def.rot ?? 0) % 2 !== 0;
+      const hw = turned ? 0.42 : 1.12;
+      const hd = turned ? 1.12 : 0.42;
+      add(s.def.x - hw, s.def.z - hd, s.def.x + hw, s.def.z + hd);
+    }
+    for (const t of this.tables) {
+      if (!this.stationOpen(t.def)) continue;
+      add(t.def.x - 0.58, t.def.z - 0.58, t.def.x + 0.58, t.def.z + 0.58);
+      add(t.def.x - 1.3, t.def.z - 0.27, t.def.x - 0.76, t.def.z + 0.27);
+      add(t.def.x + 0.76, t.def.z - 0.27, t.def.x + 1.3, t.def.z + 0.27);
+    }
+    const mgr = this.def.staff.find((s) => s.role === 'manager');
+    if (mgr && this.isUnlocked(mgr.id)) add(mgr.home[0] - 0.8, mgr.home[1] + 0.35, mgr.home[0] + 0.8, mgr.home[1] + 1.15);
+    this.obstacles = obs;
+    const maxW = this.def.shell.w + (this.def.shell.expand?.w ?? 0);
+    if (!this.nav) this.nav = new NavGrid(this.x0 - 12, -this.depth - 1, this.x0 + maxW + 12, 3.3);
+    this.nav.rebuild([...obs, ...this.ctx.streetObstacles.filter((o) => o.z1 <= 0.2)], 0.32);
+  }
+
+  // ---- unlock pads --------------------------------------------------------
+
+  private unlockables(): { id: string; def: UnlockDef }[] {
+    const list: { id: string; def: UnlockDef }[] = [];
+    if (!this.owned) {
+      if (this.def.buy) list.push({ id: '@buy', def: this.def.buy });
+      return list;
+    }
+    for (const s of this.def.stations) if (s.unlock) list.push({ id: s.id, def: s.unlock });
+    for (const s of this.def.staff) list.push({ id: s.id, def: s.unlock });
+    if (this.def.shell.expand) list.push({ id: this.def.shell.expand.id, def: this.def.shell.expand.unlock });
+    return list;
+  }
+
+  /** Is the purchase requirement for an unowned business met? */
+  buyAvailable(): boolean {
+    const req = this.def.buy?.requires;
+    if (!req) return true;
+    const [siteId, id] = req.split(':');
+    return !!this.ctx.save.sites[siteId]?.unlocked[id];
+  }
+
+  refreshPads() {
+    const wanted = new Map<string, UnlockDef>();
+    for (const u of this.unlockables()) {
+      if (u.id === '@buy') { if (this.buyAvailable()) wanted.set(u.id, u.def); continue; }
+      if (this.isUnlocked(u.id)) continue;
+      if ((u.def.after ?? []).every((a) => this.isUnlocked(a))) wanted.set(u.id, u.def);
+    }
+    for (let i = this.pads.length - 1; i >= 0; i--) {
+      const p = this.pads[i];
+      if (wanted.has(p.id)) { wanted.delete(p.id); continue; }
+      p.label.dispose();
+      (p.mesh.material as THREE.Material).dispose();
+      p.mesh.geometry.dispose();
+      p.mesh.removeFromParent();
+      this.pads.splice(i, 1);
+    }
+    for (const [id, def] of wanted) {
+      const label = new PadLabel(def.label, def.cost);
+      const mat = new THREE.MeshBasicMaterial({ map: label.texture, transparent: true, depthWrite: false });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(def.pad[0], 0.035, def.pad[1]);
+      mesh.renderOrder = 2;
+      this.group.add(mesh);
+      const paid = this.save.paid[id] ?? 0;
+      label.draw(paid);
+      this.pads.push({ id, def, x: this.wx(def.pad[0]), z: def.pad[1], mesh, label, dwell: 0, flyT: 0, frac: 0 });
+    }
+  }
+
+  padFor(id: string): Pad | undefined { return this.pads.find((p) => p.id === id); }
+
+  private updatePads(dt: number, time: number) {
+    const pl = this.ctx.player;
+    const save = this.ctx.save;
+    for (const pad of this.pads) {
+      const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
+      pad.mesh.scale.set(s, s, 1);
+      const on = Math.abs(pl.x - pad.x) < 0.95 && Math.abs(pl.z - pad.z) < 0.95;
+      if (!on) { pad.dwell = 0; continue; }
+      pad.dwell += dt;
+      if (pad.dwell < 0.3) continue;
+      const paid = this.save.paid[pad.id] ?? 0;
+      const remaining = pad.def.cost - paid;
+      if (remaining > 0 && save.cash >= 1) {
+        pad.frac += Math.max(25, pad.def.cost / ECON.padFillSeconds) * dt;
+        const pay = Math.min(Math.floor(pad.frac), Math.floor(save.cash), remaining);
+        if (pay > 0) {
+          pad.frac -= pay;
+          save.cash -= pay;
+          this.save.paid[pad.id] = paid + pay;
+          pad.label.draw(paid + pay);
+          pad.flyT -= dt;
+          if (pad.flyT <= 0) {
+            pad.flyT = 0.07;
+            pl.stackBase(v1);
+            v1.y += 0.4;
+            v2.set(pad.x + rand(-0.4, 0.4), 0.1, pad.z + rand(-0.4, 0.4));
+            this.ctx.flights.launch('cash', v1, v2.clone(), null, 0.22, 0.7);
+            this.ctx.audio.payTick();
+          }
+        }
+      } else if (remaining > 0 && pad.dwell > 0.3 && pad.dwell - dt <= 0.3) {
+        this.ctx.audio.deny();
+      }
+      if ((this.save.paid[pad.id] ?? 0) >= pad.def.cost) {
+        delete this.save.paid[pad.id];
+        this.unlock(pad.id);
+        return;
+      }
+    }
+  }
+
+  unlock(id: string) {
+    const ctx = this.ctx;
+    let def: UnlockDef | undefined;
+    let fx = 0;
+    let fz = 0;
+    if (id === '@buy') {
+      def = this.def.buy!;
+      this.save.owned = true;
+      this.rebuildShell();
+      for (const s of this.services) if (this.stationOpen(s.def)) this.buildServiceMesh(s);
+      for (const p of this.producers) if (this.stationOpen(p.def)) this.buildProducerMesh(p);
+      this.syncPileVisibility();
+      this.rebuildCollision();
+      fx = this.wx(this.def.shell.w / 2);
+      fz = -this.depth / 2;
+      for (let i = 0; i < 5; i++) this.confetti(this.wx(rand(1, this.def.shell.w - 1)), 2, rand(-this.depth + 1, -1));
+      this.pop(this.shell!.group, 0.5);
+    } else {
+      this.save.unlocked[id] = true;
+      const station = this.def.stations.find((s) => s.id === id);
+      const staff = this.def.staff.find((s) => s.id === id);
+      if (station) {
+        def = station.unlock;
+        fx = this.wx(station.x);
+        fz = station.z;
+        const holder = this.holderOf(id)!;
+        if (station.type === 'producer') this.buildProducerMesh(holder as ProducerRT);
+        else if (station.type === 'service') this.buildServiceMesh(holder as ServiceRT);
+        else if (station.type === 'shelf') this.buildShelfMesh(holder as ShelfRT);
+        else this.buildTableMesh(holder as TableRT);
+        this.pop(holder.mesh!);
+        this.syncPileVisibility();
+        this.rebuildCollision();
+      } else if (staff) {
+        def = staff.unlock;
+        const e = this.spawnStaff(staff, false);
+        fx = e.x;
+        fz = e.z;
+        if (staff.role === 'manager') this.rebuildShell();
+      } else if (this.def.shell.expand?.id === id) {
+        def = this.def.shell.expand.unlock;
+        this.rebuildShell();
+        fx = this.wx(this.def.shell.w + this.def.shell.expand.w / 2);
+        fz = -this.depth / 2;
+        for (let i = 0; i < 6; i++) this.confetti(this.wx(this.def.shell.w + rand(0.5, this.def.shell.expand.w - 0.5)), 1.5, rand(-this.depth + 1, -1));
+        this.pop(this.shell!.group, 0.35);
+        ctx.stage.addShake(0.35);
+      }
+    }
+    // Nudge the player out of anything that just appeared on top of them.
+    this.refreshPads();
+    this.confetti(fx, 1.4, fz);
+    ctx.audio.build();
+    ctx.stage.addShake(0.12);
+    ctx.addXp(5);
+    if (def) ctx.onUnlock(this, id, def);
+  }
+
+  private holderOf(id: string): { mesh: THREE.Object3D | null } | undefined {
+    return this.producers.find((p) => p.def.id === id) ?? this.services.find((s) => s.def.id === id)
+      ?? this.shelves.find((s) => s.def.id === id) ?? this.tables.find((t) => t.def.id === id);
+  }
+
+  private pop(obj: THREE.Object3D, strength = 1) {
+    obj.userData.popStrength = strength;
+    this.pops.push({ obj, t: 0 });
+  }
+
+  private confetti(x: number, y: number, z: number) {
+    this.ctx.particles.burst(x, y, z, [0xffc93c, 0xff6b6b, 0x57c785, 0x4c8df6, 0xffffff, 0xa97bf0], 22, 3.4, 0.13);
+  }
+
+  // ---- staff --------------------------------------------------------------
+
+  private staffStats(e: Employee) {
+    const st = this.save.staff[e.def.id] ?? { lvl: 0, xp: 0 };
+    const rank = Math.min(ECON.staff.maxRank, Math.floor(st.xp / ECON.staff.xpRank));
+    const eff = 1 + rank * ECON.staff.efficiencyPerRank;
+    return {
+      speed: ECON.staff.baseSpeed * (1 + st.lvl * ECON.staff.speedPerLevel) * this.staffMult,
+      carry: (e.def.baseCarry ?? ECON.staff.baseCarry) + Math.floor((st.lvl + 1) / 2),
+      work: (1 + st.lvl * ECON.staff.workPerLevel) * eff,
+    };
+  }
+
+  private spawnStaff(def: StaffDef, atHome: boolean): Employee {
+    if (!this.save.staff[def.id]) this.save.staff[def.id] = { lvl: 0, xp: 0 };
+    const e = new Employee(this.ctx.items, def, this.staff.length + def.id.length);
+    const door = this.def.shell.door;
+    if (atHome) {
+      e.x = this.wx(def.home[0]);
+      e.z = def.home[1];
+      e.state = 'idle';
+      e.atPost = true;
+    } else {
+      e.x = this.wx((door[0] + door[1]) / 2);
+      e.z = 0.9;
+      e.goTo(this.nav, this.wx(def.home[0]), def.home[1]);
+      e.hop = 1;
+    }
+    if (def.role === 'server') {
+      const s = this.services.find((x) => x.def.id === def.station)!;
+      s.server = e;
+      const q = s.def.kind === 'drive' ? s.def.carSlots![0] : s.def.queue.start;
+      e.faceAfter = Math.atan2(q[0] - def.home[0], q[1] - def.home[1]);
+    } else if (def.role === 'manager') {
+      e.faceAfter = 0;
+    }
+    this.staff.push(e);
+    return e;
+  }
+
+  private gainXp(e: Employee) {
+    const st = this.save.staff[e.def.id];
+    if (st) st.xp += ECON.staff.xpPerTask;
+  }
+
+  private updateStaff(dt: number) {
+    for (const e of this.staff) {
+      const stats = this.staffStats(e);
+      e.speed = stats.speed;
+      e.step(dt);
+      if (e.state === 'arrive') {
+        if (e.arrived) { e.state = 'idle'; e.atPost = true; }
+        continue;
+      }
+      if (e.wait > 0) { e.wait -= dt; continue; }
+      switch (e.def.role) {
+        case 'server': break;
+        case 'hauler': this.updateHauler(e, dt, stats); break;
+        case 'cleaner': this.updateCleaner(e, dt, stats.work); break;
+        case 'manager': this.updateManager(e); break;
+      }
+    }
+  }
+
+  private freeSpace(s: Sink) { return s.cap() - s.pile.count - s.pile.incoming; }
+
+  private bestSink(e: Employee, product: string): Sink | null {
+    let best: Sink | null = null;
+    let score = -Infinity;
+    for (const route of e.def.routes ?? []) {
+      if (route.product !== product) continue;
+      for (const id of route.to) {
+        const sink = this.sinks.find((s) => s.station === id && s.product === product);
+        if (!sink || !this.isOpenId(id)) continue;
+        const space = this.freeSpace(sink);
+        if (space <= 0) continue;
+        const sc = Math.min(space, e.stack.count) + sink.urgency() * 5 - Math.hypot(sink.stand[0] - e.x, sink.stand[1] - e.z) * 0.05;
+        if (sc > score) { score = sc; best = sink; }
+      }
+    }
+    return best;
+  }
+
+  private isOpenId(id: string): boolean {
+    const st = this.def.stations.find((s) => s.id === id);
+    return !!st && this.stationOpen(st);
+  }
+
+  private updateHauler(e: Employee, dt: number, stats: { carry: number; work: number }) {
+    const xfer = 0.22 / stats.work;
+    switch (e.state) {
+      case 'idle':
+      case 'home': {
+        if (e.stack.count > 0) {
+          const sink = this.bestSink(e, e.stack.items[0].product);
+          if (sink) { e.sink = sink; e.goTo(this.nav, sink.stand[0], sink.stand[1]); e.state = 'toDst'; }
+          else e.wait = 0.5;
+          return;
+        }
+        let best: { src: Source; sink: Sink } | null = null;
+        let bestScore = 0.9;
+        for (const route of e.def.routes ?? []) {
+          for (const from of route.from) {
+            const src = this.sources.find((s) => s.station === from && s.product === route.product);
+            if (!src || !this.isOpenId(from) || src.pile.count <= 0) continue;
+            for (const to of route.to) {
+              const sink = this.sinks.find((s) => s.station === to && s.product === route.product);
+              if (!sink || !this.isOpenId(to)) continue;
+              const space = this.freeSpace(sink);
+              if (space <= 0) continue;
+              const amount = Math.min(src.pile.count, space, stats.carry);
+              const urgent = sink.urgency();
+              // Do not run across the shop for a single item unless someone is waiting on it.
+              if (amount < Math.min(2, stats.carry) && urgent < 2 && src.pile.count < 2) continue;
+              const sc = amount + urgent * 5;
+              if (sc > bestScore) { bestScore = sc; best = { src, sink }; }
+            }
+          }
+        }
+        if (best) {
+          e.src = best.src;
+          e.sink = best.sink;
+          e.goTo(this.nav, best.src.stand[0], best.src.stand[1]);
+          e.state = 'toSrc';
+          e.atPost = false;
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+          e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
+          e.state = 'home';
+        } else {
+          if (e.arrived) e.state = 'idle';
+          e.wait = 0.25;
+        }
+        return;
+      }
+      case 'toSrc':
+        if (e.arrived) { e.state = 'load'; e.timer = 0; }
+        return;
+      case 'load': {
+        const src = e.src!;
+        const want = Math.min(stats.carry, e.sink ? Math.max(1, this.freeSpace(e.sink)) : stats.carry);
+        if (e.stack.count >= want || src.pile.count <= 0) {
+          if (e.stack.count === 0) { e.state = 'idle'; e.wait = 0.3; return; }
+          const sink = this.bestSink(e, src.product) ?? e.sink!;
+          e.sink = sink;
+          e.goTo(this.nav, sink.stand[0], sink.stand[1]);
+          e.state = 'toDst';
+          return;
+        }
+        e.timer += dt;
+        if (e.timer >= xfer) {
+          e.timer = 0;
+          src.pile.topPos(v1);
+          if (src.pile.take()) e.give(src.product, src.kind, v1);
+        }
+        return;
+      }
+      case 'toDst':
+        if (e.arrived) { e.state = 'unload'; e.timer = 0; }
+        return;
+      case 'unload': {
+        const sink = e.sink!;
+        if (e.stack.count === 0) { this.gainXp(e); e.state = 'idle'; return; }
+        if (this.freeSpace(sink) <= 0 || e.stack.countOf(sink.product) === 0) { e.state = 'idle'; e.wait = 0.2; return; }
+        e.timer += dt;
+        if (e.timer >= xfer) {
+          e.timer = 0;
+          this.dropInto(e, sink);
+        }
+        return;
+      }
+    }
+  }
+
+  private dropInto(a: Actor, sink: Sink): boolean {
+    const kind = a.stack.remove(sink.product, v1);
+    if (!kind) return false;
+    sink.pile.incoming++;
+    sink.pile.nextPos(v2);
+    this.ctx.flights.launch(kind, v1, v2.clone(), () => { sink.pile.incoming--; sink.pile.add(1); }, 0.22, 0.6);
+    return true;
+  }
+
+  private updateCleaner(e: Employee, dt: number, work: number) {
+    switch (e.state) {
+      case 'idle':
+      case 'home': {
+        const t = this.tables.find((x) => this.stationOpen(x.def) && x.trash.count > 0 && !x.claimed && x.seats.every((s) => !s.who || s.who.state !== 'eat'));
+        if (t) {
+          t.claimed = e;
+          e.table = t;
+          e.goTo(this.nav, t.x, t.z + 1.0);
+          e.state = 'toTable';
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+          e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
+          e.state = 'home';
+        } else {
+          if (e.arrived) e.state = 'idle';
+          e.wait = 0.3;
+        }
+        return;
+      }
+      case 'toTable':
+        if (e.arrived) { e.state = 'clean'; e.timer = 0; e.faceAfter = Math.PI; }
+        return;
+      case 'clean': {
+        const t = e.table!;
+        e.timer += dt * work;
+        if (e.timer >= 1.1 || t.trash.count === 0) {
+          this.cleanTable(t, false);
+          t.claimed = null;
+          e.table = null;
+          e.faceAfter = null;
+          this.gainXp(e);
+          e.state = 'idle';
+        }
+        return;
+      }
+    }
+  }
+
+  private cleanTable(t: TableRT, byPlayer: boolean) {
+    if (t.trash.count === 0) return;
+    t.trash.setCount(0);
+    t.cleanT = 0;
+    this.ctx.particles.burst(t.x, 0.95, t.z, [0xffffff, 0xbfe6f5, 0xfff2b8], 8, 1.6, 0.08);
+    if (this.active) this.ctx.audio.clean();
+    this.ctx.save.stats.cleaned++;
+    this.ctx.track('clean', 1, this.def.id);
+    if (byPlayer) this.ctx.addXp(1);
+  }
+
+  /** The manager walks the floor banking any cash that has piled up. */
+  private updateManager(e: Employee) {
+    switch (e.state) {
+      case 'idle':
+      case 'home': {
+        let best: CashPile | null = null;
+        for (const s of this.services) if (this.stationOpen(s.def) && s.cash.amount > 0 && (!best || s.cash.amount > best.amount)) best = s.cash;
+        for (const t of this.tables) if (t.tip.amount > 0 && (!best || t.tip.amount > best.amount)) best = t.tip;
+        if (best) {
+          e.cash = best;
+          e.goTo(this.nav, best.x + 0.2, best.z + 0.75);
+          e.state = 'toCash';
+          e.atPost = false;
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+          e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
+          e.state = 'home';
+        } else {
+          if (e.arrived) e.state = 'idle';
+          e.wait = 1.2;
+        }
+        return;
+      }
+      case 'toCash':
+        if (e.arrived) {
+          const c = e.cash!;
+          if (c.amount > 0) {
+            const amount = c.amount;
+            c.set(0);
+            this.ctx.addCash(amount, c.x, c.z, !this.active);
+            this.ctx.particles.burst(c.x, 0.4, c.z, [0x4fbf6b, 0xffc93c], 8, 2, 0.1);
+            this.gainXp(e);
+          }
+          e.cash = null;
+          e.state = 'idle';
+          e.wait = 0.4;
+        }
+        return;
+    }
+  }
+
+  // ---- production ---------------------------------------------------------
+
+  private updateProducers(dt: number) {
+    for (const p of this.producers) {
+      p.working = false;
+      if (!this.stationOpen(p.def)) continue;
+      const cap = p.def.cap + this.capBonus;
+      if (p.out.count >= cap) { p.timer = 0; continue; }
+      if (p.def.input) {
+        if (p.buffer <= 0) {
+          if (!p.inp!.take()) continue;
+          p.buffer = p.def.input.yield;
+        }
+      }
+      p.working = true;
+      p.timer += dt;
+      const time = p.def.time * this.prodTimeMult;
+      p.smoke -= dt;
+      if (p.smoke <= 0 && p.def.model !== 'crates') {
+        p.smoke = 0.35;
+        const lay = M.PRODUCER_LAYOUT[p.def.model];
+        this.ctx.particles.puff(this.wx(p.def.x) - lay.w * 0.2, 1.25, p.def.z, p.def.model === 'grill' ? 0xe9e9ee : 0xffffff);
+      }
+      if (p.timer >= time) {
+        p.timer -= time;
+        p.out.add(1);
+        if (p.def.input) p.buffer--;
+      }
+    }
+  }
+
+  // ---- customers ----------------------------------------------------------
+
+  private priceOf(product: string, service: ServiceDef): number {
+    return this.products.get(product)!.price * service.priceMult * this.priceMult;
+  }
+
+  private makeOrder(s: ServiceRT): { order: OrderLine[]; vip: boolean } {
+    const c = ECON.customers;
+    const d = s.def;
+    let n = randInt(d.orderMin, d.orderMax);
+    let vip = false;
+    if (this.ctx.save.level >= 3 && Math.random() < c.bulkChance) n = randInt(c.bulkSize[0], c.bulkSize[1]);
+    if (this.ctx.save.level >= 5 && Math.random() < c.vipChance) { vip = true; n = randInt(c.vipSize[0], c.vipSize[1]); }
+    // Spread the order over the menu by weight.
+    const order: OrderLine[] = [];
+    const total = d.menu.reduce((a, m) => a + m.weight, 0);
+    for (let i = 0; i < n; i++) {
+      let r = Math.random() * total;
+      let pick = d.menu[0].product;
+      for (const m of d.menu) { r -= m.weight; if (r <= 0) { pick = m.product; break; } }
+      const line = order.find((o) => o.product === pick);
+      if (line) line.need++;
+      else order.push({ product: pick, need: 1, got: 0, sent: 0 });
+    }
+    return { order, vip };
+  }
+
+  private slotPos(s: ServiceRT, i: number): [number, number] {
+    const q = s.def.queue;
+    return [this.wx(q.start[0] + q.step[0] * i), q.start[1] + q.step[1] * i];
+  }
+
+  private canProduce(s: ServiceRT): boolean {
+    return s.def.menu.some((m) => this.producers.some((p) => p.def.product === m.product && this.stationOpen(p.def)));
+  }
+
+  private trafficRate(): number {
+    const r = ECON.rating;
+    return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1);
+  }
+
+  private spawnCustomers(dt: number) {
+    const rate = this.trafficRate();
+    for (const s of this.services) {
+      if (!this.stationOpen(s.def) || !this.canProduce(s)) continue;
+      s.spawnTimer -= dt * rate;
+      if (s.spawnTimer > 0) continue;
+      s.spawnTimer = s.def.interval * rand(0.65, 1.35);
+      const { order, vip } = this.makeOrder(s);
+      if (s.def.kind === 'drive') {
+        if (s.cars.length >= s.def.carSlots!.length) continue;
+        const car = new Car(M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)]);
+        car.x = this.x0 - 38;
+        car.z = 7.3;
+        car.order = order;
+        car.vip = vip;
+        car.mesh.position.set(car.x, -0.1, car.z);
+        this.ctx.stage.scene.add(car.mesh);
+        s.cars.push(car);
+        this.cars.push(car);
+        continue;
+      }
+      if (s.queue.length + s.expected >= s.def.queue.max) continue;
+      const c = new Customer(this.ctx.items, s);
+      c.order = order;
+      c.vip = vip;
+      if (vip) c.look = vipLook();
+      c.speed = ECON.customers.walkSpeed * rand(0.9, 1.15);
+      const fromWest = Math.random() < 0.5;
+      c.x = fromWest ? this.x0 - 10.5 : this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 10.5;
+      c.z = rand(1.1, 2.7);
+      c.rot = fromWest ? Math.PI / 2 : -Math.PI / 2;
+      // Some customers browse a self-service shelf first.
+      for (const br of s.def.browse ?? []) {
+        const shelf = this.shelves.find((x) => x.def.id === br.shelf);
+        if (shelf && this.stationOpen(shelf.def) && Math.random() < br.chance) {
+          c.browse = { shelf, want: randInt(1, br.max), wait: 0, t: 0 };
+          break;
+        }
+      }
+      this.customers.push(c);
+      if (c.browse) {
+        s.expected++;
+        c.counted = true;
+        const bp = c.browse.shelf.def.browse;
+        c.goTo(this.nav, this.wx(bp[0]) + rand(-0.3, 0.3), bp[1] + rand(-0.5, 0.5));
+        c.state = 'walk';
+      } else {
+        this.joinQueue(c);
+      }
+    }
+  }
+
+  private joinQueue(c: Customer) {
+    const s = c.service;
+    if (c.counted) { s.expected--; c.counted = false; }
+    s.queue.push(c);
+    c.slot = s.queue.length - 1;
+    const [x, z] = this.slotPos(s, c.slot);
+    c.goTo(this.nav, x, z);
+    c.state = 'queue';
+    const face = s.def.kind === 'window' ? Math.PI : Math.atan2(this.wx(s.def.server[0]) - x, s.def.server[1] - z);
+    c.faceAfter = face;
+  }
+
+  private exitPoint(c: Customer): [number, number] {
+    const west = Math.random() < 0.5;
+    return [west ? this.x0 - 11 : this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 11, rand(1.2, 2.8)];
+  }
+
+  private leave(c: Customer) {
+    const [x, z] = this.exitPoint(c);
+    c.faceAfter = null;
+    c.sitting = false;
+    c.y = 0;
+    c.goTo(this.nav, x, z);
+    c.state = 'leave';
+  }
+
+  private updateCustomers(dt: number) {
+    const cfg = ECON.customers;
+    for (let i = this.customers.length - 1; i >= 0; i--) {
+      const c = this.customers[i];
+      c.step(dt);
+      if (c.moodT > 0) { c.moodT -= dt; if (c.moodT <= 0) c.mood = ''; }
+      switch (c.state) {
+        case 'walk':
+          if (c.arrived && c.browse) { c.state = 'browse'; c.faceAfter = Math.atan2(this.wx(c.browse.shelf.def.x) - c.x, c.browse.shelf.def.z - c.z); }
+          break;
+        case 'browse': {
+          const br = c.browse!;
+          br.t += dt;
+          if (br.want > 0 && br.shelf.pile.count > 0) {
+            if (br.t >= cfg.shelfTakeTime) {
+              br.t = 0;
+              br.shelf.pile.topPos(v1);
+              br.shelf.pile.take();
+              const product = br.shelf.def.product;
+              c.give(product, br.shelf.pile.kind, v1);
+              const ex = c.extras.find((e) => e.product === product);
+              if (ex) ex.count++; else c.extras.push({ product, count: 1 });
+              br.want--;
+            }
+          } else if (br.want > 0) {
+            br.wait += dt;
+          }
+          if (br.want <= 0 || br.wait > cfg.shelfWait) { c.browse = null; this.joinQueue(c); }
+          break;
+        }
+        case 'queue': {
+          const idx = c.service.queue.indexOf(c);
+          if (idx !== c.slot && idx >= 0) {
+            c.slot = idx;
+            const [x, z] = this.slotPos(c.service, idx);
+            c.goStraight(x, z);
+          }
+          break;
+        }
+        case 'seat':
+          if (c.arrived) {
+            c.state = 'eat';
+            c.sitting = true;
+            c.y = 0.1;
+            c.rot = c.seat!.rot;
+            c.eatT = rand(cfg.eatSeconds[0], cfg.eatSeconds[1]);
+            c.eatStep = c.eatT / Math.max(1, c.stack.count);
+          }
+          break;
+        case 'eat':
+          c.eatT -= dt;
+          if (c.stack.count > 0 && c.eatT < c.eatStep * (c.stack.count - 1)) c.stack.remove(c.stack.items[c.stack.count - 1].product, v1);
+          if (c.eatT <= 0) {
+            c.stack.clear();
+            const t = c.table!;
+            const tip = Math.max(1, Math.round(c.bill * rand(cfg.tipShare[0], cfg.tipShare[1]) * this.tipsMult));
+            t.tip.add(tip);
+            t.trash.add(1);
+            c.seat!.who = null;
+            c.table = null;
+            c.seat = null;
+            this.leave(c);
+          }
+          break;
+        case 'leave':
+          if (c.arrived) c.dead = true;
+          break;
+      }
+      if (c.dead) {
+        c.stack.clear();
+        this.customers.splice(i, 1);
+      }
+    }
+  }
+
+  private freeSeat(): { table: TableRT; seat: Seat } | null {
+    const options: { table: TableRT; seat: Seat }[] = [];
+    for (const t of this.tables) {
+      if (!this.stationOpen(t.def) || t.trash.count > 0) continue;
+      for (const seat of t.seats) if (!seat.who) options.push({ table: t, seat });
+    }
+    return options.length ? options[randInt(0, options.length - 1)] : null;
+  }
+
+  private angryLeave(c: Customer) {
+    const s = c.service;
+    const i = s.queue.indexOf(c);
+    if (i >= 0) s.queue.splice(i, 1);
+    c.mood = 'angry';
+    c.moodT = 2.5;
+    this.save.rating = Math.max(1, this.save.rating - ECON.rating.angryLoss);
+    this.save.stats.angry++;
+    if (this.active) this.ctx.audio.angry();
+    this.leave(c);
+  }
+
+  // ---- service ------------------------------------------------------------
+
+  private attended(s: ServiceRT): number {
+    if (s.server && s.server.atPost) return this.staffStats(s.server).work;
+    if (this.active && inZone(this.ctx.player, s.zone)) return 1.25;
+    return 0;
+  }
+
+  private updateServices(dt: number) {
+    const cfg = ECON.customers;
+    const grace = !this.ctx.save.flags['@serve'];
+    for (const s of this.services) {
+      if (!this.stationOpen(s.def)) continue;
+      const drive = s.def.kind === 'drive';
+      const front: Customer | Car | undefined = drive
+        ? (s.cars[0]?.atSlot && s.cars[0].slot === 0 ? s.cars[0] : undefined)
+        : (s.queue[0]?.arrived && s.queue[0].slot === 0 ? s.queue[0] : undefined);
+      if (!front) continue;
+      const work = this.attended(s);
+      let progressed = false;
+      if (work > 0) {
+        // Hand over the next item that is in stock.
+        let line: OrderLine | undefined;
+        for (const o of front.order) {
+          if (o.sent < o.need && (s.stock.get(o.product)?.count ?? 0) > 0) { line = o; break; }
+        }
+        const pending = front.order.some((o) => o.sent < o.need);
+        if (line) {
+          progressed = true;
+          s.handTimer += dt * work;
+          if (s.handTimer >= cfg.handTime * this.checkoutMult) {
+            s.handTimer = 0;
+            const pile = s.stock.get(line.product)!;
+            pile.topPos(v1);
+            pile.take();
+            line.sent++;
+            const kind = pile.kind;
+            const product = line.product;
+            const ln = line;
+            const target = front;
+            if (target instanceof Customer) {
+              this.ctx.flights.launch(kind, v1, () => target.stackTop(v2), () => { ln.got++; target.stackTop(v2); target.give(product, kind, v2); target.hop = 0.5; }, 0.24, 0.7);
+            } else {
+              this.ctx.flights.launch(kind, v1, () => v2.set(target.x, 1.0, target.z), () => { ln.got++; }, 0.3, 0.9);
+            }
+            if (this.active) this.ctx.audio.drop(line.sent);
+            if (s.server) this.gainXp(s.server);
+          }
+        } else if (!pending && front.remaining === 0) {
+          progressed = true;
+          s.payTimer += dt * work;
+          if (s.payTimer >= cfg.payTime * this.checkoutMult) {
+            s.payTimer = 0;
+            this.completeSale(s, front);
+          }
+        } else if (!pending) {
+          progressed = true; // items are still in the air
+        }
+      }
+      if (!progressed && !grace) {
+        front.patience -= dt;
+        if (front.patience <= 0) {
+          if (front instanceof Customer) this.angryLeave(front);
+          else {
+            s.cars.shift();
+            front.state = 'exit';
+            front.atSlot = false;
+            this.setCarRoute(front, this.exitRoute());
+            this.save.rating = Math.max(1, this.save.rating - ECON.rating.angryLoss);
+            if (this.active) this.ctx.audio.honk();
+          }
+        }
+      } else if (progressed) {
+        front.patience = Math.min(cfg.patience * 1.3, front.patience + dt * 0.5);
+      }
+    }
+  }
+
+  private completeSale(s: ServiceRT, who: Customer | Car) {
+    const ctx = this.ctx;
+    let gross = 0;
+    let cogs = 0;
+    let units = 0;
+    for (const o of who.order) {
+      gross += this.priceOf(o.product, s.def) * o.need;
+      cogs += this.products.get(o.product)!.cost * o.need;
+      units += o.need;
+    }
+    if (who instanceof Customer) {
+      for (const ex of who.extras) {
+        gross += this.priceOf(ex.product, s.def) * ex.count;
+        cogs += this.products.get(ex.product)!.cost * ex.count;
+        units += ex.count;
+      }
+    }
+    if (who.vip) gross *= ECON.customers.vipPayMult;
+    gross *= 1 + (ctx.save.level - 1) * ECON.xp.levelCashBonus;
+    let net = gross - cogs;
+    const settle = Math.min(this.save.accrued, net * ECON.costs.settleShare);
+    this.save.accrued -= settle;
+    net = Math.max(1, Math.round(net - settle));
+    const st = this.save.stats;
+    st.revenue += gross;
+    st.costs += cogs + settle;
+    st.dayRevenue += gross;
+    st.dayCosts += cogs + settle;
+    st.served++;
+    s.cash.add(net);
+
+    const fromX = who.x;
+    const fromZ = who.z;
+    for (let i = 0; i < Math.min(4, 1 + Math.floor(units / 2)); i++) {
+      v1.set(fromX, 1.1, fromZ);
+      s.cash.pile.topPos(v2);
+      ctx.flights.launch('cash', v1, v2.clone(), null, 0.34, 1.2, i * 0.05);
+    }
+    if (this.active) {
+      ctx.audio.sale();
+      ctx.particles.burst(s.cash.x, 0.5, s.cash.z, [0x4fbf6b, 0xffc93c, 0xffffff], 6, 1.8, 0.09);
+    }
+    // Fast service earns stars; customers who nearly ran out of patience take some away.
+    const mood = who.patience / (who instanceof Customer ? ECON.customers.patience : ECON.customers.patience * 1.3);
+    if (mood > 0.45) this.save.rating = Math.min(5, this.save.rating + ECON.rating.happyGain * (5 - this.save.rating) * (who.vip ? 3 : 1));
+    else this.save.rating = Math.max(1, this.save.rating - ECON.rating.slowLoss);
+    ctx.save.stats.served++;
+    ctx.addXp(units * ECON.xp.perItem);
+    ctx.track('serve', 1, this.def.id);
+    ctx.track('sell', units, this.def.id);
+    if (s.def.kind === 'window') ctx.track('takeaway', 1, this.def.id);
+    if (s.def.kind === 'drive') ctx.track('drive', 1, this.def.id);
+    if (who.vip) { ctx.save.stats.vip++; ctx.track('vip', 1, this.def.id); }
+    ctx.setFlag('@serve');
+
+    if (who instanceof Customer) {
+      s.queue.shift();
+      who.bill = gross;
+      who.mood = 'happy';
+      who.moodT = 1.2;
+      const seat = s.def.dineIn && Math.random() < ECON.customers.dineInChance ? this.freeSeat() : null;
+      if (seat) {
+        seat.seat.who = who;
+        who.table = seat.table;
+        who.seat = seat.seat;
+        who.faceAfter = seat.seat.rot;
+        who.goTo(this.nav, seat.seat.x, seat.seat.z);
+        who.state = 'seat';
+      } else {
+        // Wanted to eat in but every free table was dirty or taken.
+        if (s.def.dineIn && this.tables.some((t) => this.stationOpen(t.def) && t.trash.count > 0)) {
+          this.save.rating = Math.max(1, this.save.rating - ECON.rating.noSeatLoss);
+        }
+        this.leave(who);
+      }
+    } else {
+      s.cars.shift();
+      who.state = 'exit';
+      who.atSlot = false;
+      this.setCarRoute(who, this.exitRoute());
+    }
+  }
+
+  // ---- drive-through cars -------------------------------------------------
+
+  private exitRoute(): number[] {
+    const lx = this.x0 - 2.8;
+    return [lx, -this.depth - 1.5, lx - 2.5, -this.depth - 3.6, this.x0 - 44, -this.depth - 3.6];
+  }
+
+  private setCarRoute(car: Car, pts: number[]) { car.route = pts; }
+
+  private routeToSlot(car: Car, slot: number, s: ServiceRT): number[] {
+    const [sx, sz] = s.def.carSlots![slot];
+    const tx = this.wx(sx);
+    if (car.z > 3.2) {
+      if (slot === 2) return [tx - 5, 6.6, tx, sz];
+      const lane = this.x0 - 2.8;
+      return [lane - 5, 6.9, lane - 1.2, 5.4, lane, 2.6, tx, sz];
+    }
+    return [tx, sz];
+  }
+
+  private updateCars(dt: number) {
+    const pl = this.ctx.player;
+    for (let i = this.cars.length - 1; i >= 0; i--) {
+      const car = this.cars[i];
+      const s = this.services.find((x) => x.def.kind === 'drive')!;
+      if (car.state !== 'exit') {
+        const idx = s.cars.indexOf(car);
+        if (idx !== car.slot) {
+          car.slot = idx;
+          car.atSlot = false;
+          car.state = 'drive';
+          this.setCarRoute(car, this.routeToSlot(car, idx, s));
+        }
+      }
+      // follow route
+      let target = 0;
+      if (car.route.length >= 2) {
+        const tx = car.route[0];
+        const tz = car.route[1];
+        const dx = tx - car.x;
+        const dz = tz - car.z;
+        const d = Math.hypot(dx, dz);
+        const last = car.route.length === 2;
+        target = last && car.state !== 'exit' ? Math.min(6.5, 1 + d * 2.2) : 6.5;
+        // Brake for the player crossing in front.
+        const ax = car.x + Math.sin(car.rot) * 2.4;
+        const az = car.z + Math.cos(car.rot) * 2.4;
+        if (Math.hypot(pl.x - ax, pl.z - az) < 1.7) target = 0;
+        car.v += (target - car.v) * Math.min(1, dt * 4);
+        const stepLen = car.v * dt;
+        if (d <= Math.max(0.12, stepLen)) {
+          car.x = tx;
+          car.z = tz;
+          car.route.splice(0, 2);
+          if (car.route.length === 0) {
+            if (car.state === 'exit') car.dead = true;
+            else { car.atSlot = true; car.state = 'wait'; car.v = 0; }
+          }
+        } else {
+          car.x += (dx / d) * stepLen;
+          car.z += (dz / d) * stepLen;
+          let diff = Math.atan2(dx, dz) - car.rot;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          car.rot += diff * Math.min(1, dt * 5);
+        }
+      }
+      car.mesh.position.set(car.x, car.z > 3.3 ? -0.11 : 0, car.z);
+      car.mesh.rotation.y = car.rot;
+      if (car.dead) {
+        car.mesh.removeFromParent();
+        this.cars.splice(i, 1);
+      }
+    }
+  }
+
+  // ---- player interaction -------------------------------------------------
+
+  private playerInteract(dt: number) {
+    const ctx = this.ctx;
+    const pl = ctx.player;
+    const save = ctx.save;
+    pl.transferTimer -= dt;
+
+    // cash collection
+    const collect = (c: CashPile, tip: boolean) => {
+      if (c.amount <= 0 || pl.transferTimer > 0) return false;
+      pl.transferTimer = 0.035;
+      c.pile.topPos(v1);
+      const chunk = c.takeChunk();
+      const from = v1.clone();
+      ctx.flights.launch('cash', from, () => v2.set(pl.x, 1.1, pl.z), () => ctx.addCash(chunk, pl.x, pl.z), 0.2, 0.9);
+      ctx.setFlag('@cash');
+      if (tip && c.amount <= 0) ctx.track('tips', 1, this.def.id);
+      return true;
+    };
+    for (const s of this.services) {
+      if (!this.stationOpen(s.def)) continue;
+      if (Math.hypot(pl.x - s.cash.x, pl.z - s.cash.z) < 1.15 && collect(s.cash, false)) return;
+    }
+    for (const t of this.tables) {
+      if (!this.stationOpen(t.def) || !inZone(pl, t.zone)) continue;
+      if (collect(t.tip, true)) return;
+      if (t.trash.count > 0 && t.seats.every((s) => !s.who || s.who.state !== 'eat')) {
+        t.cleanT += dt;
+        if (t.cleanT > 0.45) this.cleanTable(t, true);
+      }
+    }
+    if (pl.transferTimer > 0) return;
+
+    const cap = pl.capacity(save.playerUp.playerCarry ?? 0);
+    // drop goods where they are accepted
+    for (const sink of this.sinks) {
+      if (!this.isOpenId(sink.station)) continue;
+      if (pl.stack.countOf(sink.product) === 0 || this.freeSpace(sink) <= 0) continue;
+      if (!sink.zones.some((zn) => inZone(pl, zn))) continue;
+      if (this.dropInto(pl, sink)) {
+        pl.transferTimer = TRANSFER;
+        ctx.audio.drop(pl.stack.count);
+        ctx.audio.haptic(6);
+        save.stats.carried++;
+        ctx.track('carry', 1, this.def.id);
+        if (sink.isService) ctx.setFlag('@stock');
+        else ctx.setFlag('@' + sink.product);
+        return;
+      }
+    }
+    // pick goods up
+    if (pl.stack.count >= cap) return;
+    for (const src of this.sources) {
+      if (!this.isOpenId(src.station) || src.pile.count <= 0 || !inZone(pl, src.zone)) continue;
+      // Skip ingredients nothing can accept yet.
+      if (!this.sinks.some((s) => s.product === src.product && this.isOpenId(s.station))) continue;
+      src.pile.topPos(v1);
+      src.pile.take();
+      pl.give(src.product, src.kind, v1);
+      pl.transferTimer = TRANSFER;
+      ctx.audio.pop(pl.stack.count);
+      ctx.audio.haptic(8);
+      ctx.setFlag('@carry');
+      return;
+    }
+  }
+
+  // ---- economy ------------------------------------------------------------
+
+  dailyCosts(): number {
+    let wages = this.def.rent;
+    for (const e of this.staff) {
+      const st = this.save.staff[e.def.id];
+      wages += e.def.wage * (1 + (st?.lvl ?? 0) * ECON.staff.wagePerLevel);
+    }
+    return wages;
+  }
+
+  /** Estimated profit per second if the business ran itself (used for away and offline income). */
+  estimateProfit(): number {
+    if (!this.owned) return 0;
+    const r = ECON.rating;
+    const traffic = this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating);
+    const production = new Map<string, number>();
+    for (const p of this.producers) {
+      if (!this.stationOpen(p.def) || p.def.model === 'crates') continue;
+      const hauled = this.staff.some((e) => e.def.role === 'hauler' && e.def.routes!.some((rt) => rt.product === p.def.product));
+      if (!hauled) continue;
+      production.set(p.def.product, (production.get(p.def.product) ?? 0) + 1 / (p.def.time * this.prodTimeMult));
+    }
+    const demand = new Map<string, { units: number; value: number }>();
+    for (const s of this.services) {
+      if (!this.stationOpen(s.def) || !s.server) continue;
+      const perSec = (1 / s.def.interval) * traffic;
+      const avg = (s.def.orderMin + s.def.orderMax) / 2;
+      const total = s.def.menu.reduce((a, m) => a + m.weight, 0);
+      for (const m of s.def.menu) {
+        const units = perSec * avg * (m.weight / total);
+        const d = demand.get(m.product) ?? { units: 0, value: 0 };
+        d.units += units;
+        d.value += units * (this.priceOf(m.product, s.def) - this.products.get(m.product)!.cost);
+        demand.set(m.product, d);
+      }
+      for (const br of s.def.browse ?? []) {
+        const shelf = this.shelves.find((x) => x.def.id === br.shelf);
+        if (!shelf || !this.stationOpen(shelf.def)) continue;
+        const product = shelf.def.product;
+        const units = perSec * br.chance * (1 + br.max) / 2;
+        const d = demand.get(product) ?? { units: 0, value: 0 };
+        d.units += units;
+        d.value += units * (this.priceOf(product, s.def) - this.products.get(product)!.cost);
+        demand.set(product, d);
+      }
+    }
+    let profit = 0;
+    for (const [product, d] of demand) {
+      const made = production.get(product) ?? 0;
+      if (d.units <= 0) continue;
+      profit += d.value * Math.min(1, made / d.units);
+    }
+    profit -= this.dailyCosts() / ECON.day.length;
+    return Math.max(0, profit);
+  }
+
+  staffInfo(id: string) {
+    const e = this.staff.find((x) => x.def.id === id);
+    if (!e) return null;
+    const st = this.save.staff[id];
+    const stats = this.staffStats(e);
+    const rank = Math.min(ECON.staff.maxRank, Math.floor(st.xp / ECON.staff.xpRank));
+    return {
+      level: st.lvl, xp: st.xp, rank, speed: stats.speed, carry: stats.carry, work: stats.work,
+      wage: e.def.wage * (1 + st.lvl * ECON.staff.wagePerLevel),
+      trainCost: Math.round(e.def.wage * ECON.staff.trainCostMult * Math.pow(ECON.staff.trainGrowth, st.lvl)),
+    };
+  }
+
+  trainStaff(id: string) {
+    const st = this.save.staff[id];
+    if (!st) return;
+    st.lvl++;
+    const e = this.staff.find((x) => x.def.id === id);
+    if (e) { e.hop = 1; this.confetti(e.x, 1.6, e.z); }
+  }
+
+  // ---- lifecycle ----------------------------------------------------------
+
+  setActive(on: boolean) {
+    if (this.active === on) return;
+    this.active = on;
+    if (!on) {
+      for (const c of this.customers) { c.stack.clear(); if (c.seat) c.seat.who = null; }
+      this.customers = [];
+      for (const car of this.cars) car.mesh.removeFromParent();
+      this.cars = [];
+      for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; s.spawnTimer = 1.5; }
+      for (const t of this.tables) { t.claimed = null; for (const seat of t.seats) seat.who = null; }
+      for (const e of this.staff) {
+        e.stack.clear();
+        e.stop();
+        e.x = this.wx(e.def.home[0]);
+        e.z = e.def.home[1];
+        e.state = 'idle';
+        e.atPost = true;
+        e.table = null;
+        e.cash = null;
+      }
+    }
+  }
+
+  update(dt: number, time: number) {
+    for (let i = this.pops.length - 1; i >= 0; i--) {
+      const p = this.pops[i];
+      p.t += dt * 2.6;
+      const k = Math.min(1, p.t);
+      const strength = (p.obj.userData.popStrength as number) ?? 1;
+      // Small props spring up from nothing (ease-out-back); whole buildings just pulse.
+      const back = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+      const e = strength >= 1 ? Math.max(0.05, back) : 1 + Math.sin(k * Math.PI) * 0.06 * strength;
+      p.obj.scale.setScalar(k >= 1 ? 1 : e);
+      if (k >= 1) this.pops.splice(i, 1);
+    }
+    this.updatePads(dt, time);
+    if (!this.owned) return;
+    if (!this.active) {
+      if (this.hasManager) {
+        this.passiveAcc += this.estimateProfit() * ECON.automation.awayEfficiency * dt;
+        if (this.passiveAcc >= 1) {
+          const whole = Math.floor(this.passiveAcc);
+          this.passiveAcc -= whole;
+          this.save.stats.revenue += whole;
+          this.save.stats.dayRevenue += whole;
+          this.ctx.addCash(whole, 0, 0, true);
+        }
+      }
+      return;
+    }
+    const daily = this.dailyCosts();
+    this.save.accrued = Math.min(daily * ECON.costs.accrualCapDays, this.save.accrued + (daily / ECON.day.length) * dt);
+    this.updateProducers(dt);
+    this.spawnCustomers(dt);
+    this.updateCustomers(dt);
+    this.updateServices(dt);
+    this.updateCars(dt);
+    this.updateStaff(dt);
+    this.playerInteract(dt);
+  }
+
+  /** How busy nearby equipment is (drives the sizzle sound). */
+  equipmentNoise(): number {
+    const pl = this.ctx.player;
+    let level = 0;
+    for (const p of this.producers) {
+      if (!p.working || p.def.model === 'crates') continue;
+      const d = Math.hypot(pl.x - this.wx(p.def.x), pl.z - p.def.z);
+      level = Math.max(level, Math.max(0, 1 - d / 9));
+    }
+    return level;
+  }
+
+  draw(dt: number) {
+    const { chars, bubbles } = this.ctx;
+    for (const e of this.staff) e.draw(chars, dt, this.owned);
+    if (!this.active) return;
+    for (const c of this.customers) {
+      c.draw(chars, dt);
+      const front = c.state === 'queue' && c.slot === 0 && c.arrived;
+      if (c.mood === 'angry') bubbles.draw(c.x, 2.45, c.z, 'angry', 0);
+      else if (front && c.remaining > 0) {
+        const line = c.order.find((o) => o.got < o.need)!;
+        const urgent = c.patience < 12 ? 1 + Math.sin(c.phase * 3) * 0.06 : 1;
+        bubbles.draw(c.x, 2.5, c.z, this.products.get(line.product)!.item, line.need - line.got, c.vip, urgent);
+      } else if (c.mood === 'happy' && c.state !== 'queue') bubbles.draw(c.x, 2.4, c.z, 'happy', 0, false, 0.75);
+    }
+    for (const car of this.cars) {
+      if (car.atSlot && car.slot === 0 && car.remaining > 0) {
+        const line = car.order.find((o) => o.got < o.need)!;
+        bubbles.draw(car.x, 2.5, car.z, this.products.get(line.product)!.item, line.need - line.got, car.vip);
+      }
+    }
+  }
+
+  /** Copy transient pile state into the save object. */
+  persist() {
+    const st: Record<string, number> = {};
+    const cash: Record<string, number> = {};
+    for (const p of this.producers) { st[p.def.id + ':out'] = p.out.count; if (p.inp) st[p.def.id + ':in'] = p.inp.count; }
+    for (const s of this.services) {
+      for (const [product, pile] of s.stock) st[s.def.id + ':' + product] = pile.count + pile.incoming;
+      if (s.cash.amount > 0) cash[s.def.id] = s.cash.amount;
+    }
+    for (const s of this.shelves) st[s.def.id + ':' + s.def.product] = s.pile.count + s.pile.incoming;
+    for (const t of this.tables) if (t.tip.amount > 0) cash[t.def.id] = t.tip.amount;
+    this.save.stock = st;
+    this.save.cashPiles = cash;
+  }
+
+  /** World position the tutorial arrow should point at for a goal key. */
+  goalTarget(key: string): { x: number; z: number } | null {
+    if (key === '@carry') { const p = this.producers.find((x) => this.stationOpen(x.def) && x.def.model !== 'crates'); return p ? { x: p.zone.x, z: p.zone.z } : null; }
+    if (key === '@beans') { const p = this.producers.find((x) => x.def.model === 'crates'); return p ? { x: p.zone.x, z: p.zone.z } : null; }
+    if (key === '@stock' || key === '@serve') { const s = this.services[0]; return { x: s.zone.x, z: s.zone.z }; }
+    if (key === '@cash') { const s = this.services[0]; return { x: s.cash.x, z: s.cash.z }; }
+    const pad = this.padFor(key);
+    return pad ? { x: pad.x, z: pad.z } : null;
+  }
+
+  /** True while the main counter has nothing left to hand over. */
+  counterEmpty(): boolean {
+    const s = this.services[0];
+    if (!s) return false;
+    for (const pile of s.stock.values()) if (pile.count > 0) return false;
+    return true;
+  }
+
+  /** Total cash sitting uncollected in the shop. */
+  uncollected(): number {
+    let n = 0;
+    for (const s of this.services) n += s.cash.amount;
+    for (const t of this.tables) n += t.tip.amount;
+    return n;
+  }
+
+  /** Snapshot of everything interactive, for the automated playtest bot. */
+  debugTargets() {
+    const open = (id: string) => this.isOpenId(id);
+    return {
+      pads: this.pads.map((p) => ({ id: p.id, x: p.x, z: p.z, remaining: p.def.cost - (this.save.paid[p.id] ?? 0) })),
+      cash: [
+        ...this.services.filter((s) => this.stationOpen(s.def) && s.cash.amount > 0).map((s) => ({ x: s.cash.x, z: s.cash.z + 0.3, amount: s.cash.amount })),
+        ...this.tables.filter((t) => t.tip.amount > 0).map((t) => ({ x: t.x, z: t.z + 1.1, amount: t.tip.amount })),
+      ],
+      sources: this.sources.filter((s) => open(s.station)).map((s) => ({ x: s.zone.x, z: s.zone.z, count: s.pile.count, product: s.product })),
+      sinks: this.sinks.filter((s) => open(s.station)).map((s) => ({
+        x: s.stand[0], z: s.stand[1], space: this.freeSpace(s), product: s.product, urgency: s.urgency(), service: s.isService, count: s.pile.count,
+      })),
+      services: this.services.filter((s) => this.stationOpen(s.def)).map((s) => ({
+        x: s.zone.x, z: s.zone.z, waiting: s.queue.length + s.cars.length, staffed: !!s.server,
+        stock: [...s.stock.values()].reduce((a, pile) => a + pile.count, 0),
+      })),
+      dirty: this.tables.filter((t) => this.stationOpen(t.def) && t.trash.count > 0).map((t) => ({ x: t.x, z: t.z + 1.1 })),
+      haulers: this.staff.filter((e) => e.def.role === 'hauler').flatMap((e) => e.def.routes!.map((r) => r.product)),
+      hasCleaner: this.staff.some((e) => e.def.role === 'cleaner'),
+      customers: this.customers.length,
+    };
+  }
+}

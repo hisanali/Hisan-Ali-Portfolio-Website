@@ -1,0 +1,261 @@
+import * as THREE from 'three';
+import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
+import { Builder, MAT } from '../gfx/builder';
+import { signMesh } from '../gfx/labels';
+import * as M from '../gfx/models';
+import type { Stage } from '../gfx/stage';
+import type { AABB } from './nav';
+
+// The neighbourhood around the shops: road, sidewalks, trees, parked cars, backdrop
+// buildings and ambient traffic. Static geometry is merged into a few meshes; the far
+// east end of the street is built lazily when the player first walks toward it.
+
+export const SIDEWALK_Z = 3.3;
+export const WORLD_X0 = -9.6;
+export const WORLD_X1 = 77;
+
+const ASPHALT = 0x5b6170;
+const PAVING = 0xd9d4c8;
+const PAVING_D = 0xc7c1b3;
+const GRASS = 0x8fd17a;
+const GRASS_D = 0x7cc46a;
+
+interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
+
+export class Street {
+  obstacles: AABB[] = [];
+  private traffic: Traffic[] = [];
+  private glow: THREE.Mesh[] = [];
+  private eastBuilt = false;
+  private yard: THREE.Object3D | null = null;
+  private lit = false;
+
+  constructor(private stage: Stage) {
+    this.buildGround();
+    this.buildWest();
+    this.buildBackdrop(-40, 60, 1);
+    this.buildProps(-10, 46);
+    this.buildCollision();
+    for (let i = 0; i < 4; i++) {
+      const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
+      mesh.rotation.y = -Math.PI / 2;
+      const t = { mesh, x: -30 + i * 42, speed: 5.5 + i * 0.7 };
+      this.traffic.push(t);
+      stage.scene.add(mesh);
+    }
+  }
+
+  private add(b: Builder, shadows = true): THREE.Mesh {
+    const m = b.mesh(MAT.solid, shadows);
+    this.stage.scene.add(m);
+    return m;
+  }
+
+  private buildGround() {
+    const b = new Builder();
+    // grass, road, sidewalks, alley
+    b.box(260, 0.2, 120, GRASS, 40, -0.36, -10);
+    b.box(240, 0.1, 9.2, ASPHALT, 40, -0.22, 8.0);
+    b.box(240, 0.16, 3.4, PAVING, 40, -0.16, SIDEWALK_Z / 2);
+    b.box(240, 0.2, 0.3, 0xb9b3a6, 40, -0.2, SIDEWALK_Z + 0.15);
+    b.box(240, 0.16, 3.0, PAVING, 40, -0.16, 14.1);
+    b.box(240, 0.1, 5.4, 0x6a7080, 40, -0.22, -16.2);
+    for (let x = -60; x <= 140; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
+    b.box(240, 0.004, 0.05, PAVING_D, 40, 0, 1.65);
+    // lane markings
+    for (let x = -60; x <= 140; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+    b.box(240, 0.005, 0.12, 0xf4f1e6, 40, -0.12, 5.75);
+    for (let x = -60; x <= 140; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
+    // park across the street
+    for (let x = -50; x <= 130; x += 7) {
+      M.tree(b.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); b.pop();
+    }
+    for (let x = -46; x <= 130; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
+    b.box(240, 0.02, 14, GRASS_D, 40, -0.17, 23);
+    const m = this.add(b, false);
+    m.receiveShadow = true;
+  }
+
+  /** Burger shop driveway and the neighbour to the west. */
+  private buildWest() {
+    const b = new Builder();
+    const burger = BUSINESSES[0];
+    const dw = burger.driveway!;
+    const cx = (dw.x0 + dw.x1) / 2;
+    b.box(dw.x1 - dw.x0, 0.012, 16.6, ASPHALT, cx, 0, -5.0);
+    b.box(dw.x1 - dw.x0, 0.2, 13.5, ASPHALT, cx, -0.2, -6.9);
+    for (let z = -11; z < 2; z += 2.6) b.box(0.14, 0.006, 1.2, 0xf4d35e, cx, 0.012, z);
+    b.box(0.2, 0.16, 12.6, 0xe8e2d2, dw.x0 - 0.1, 0, -6.3);
+    // neighbour: closed laundromat with a striped front
+    b.box(11, 4.4, 11.5, 0x9ec9e8, -11.2, 0, -6.2);
+    b.box(11.3, 0.3, 11.8, 0x6f9fc4, -11.2, 4.4, -6.2);
+    b.box(7, 2.2, 0.1, 0xdff1fb, -11.2, 0.5, -0.42);
+    b.box(2, 2.6, 0.12, 0x4f7ea3, -8.0, 0, -0.44);
+    for (let i = 0; i < 8; i++) b.box(1.3, 0.09, 1.3, i % 2 ? 0xffffff : 0x4c8df6, -15.8 + i * 1.3, 3.0, 0.1, { rx: 0.45 });
+    // far west filler
+    M.backdropBuilding(b.push(-27, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
+    this.add(b);
+    const sign = signMesh('SUDS & SPIN', '#4c8df6', '#ffffff', 5, 1.0);
+    sign.position.set(-11.2, 3.7, -0.4);
+    this.stage.scene.add(sign);
+  }
+
+  private buildBackdrop(x0: number, x1: number, seed: number) {
+    const b = new Builder();
+    const glow = new Builder();
+    const colors = [0xf6c8a8, 0xbfd9f2, 0xf7e3a1, 0xc9e4c5, 0xe8c6ee, 0xf2b8b0, 0xcfd8e6];
+    let x = x0;
+    let i = seed;
+    while (x < x1) {
+      const w = 7 + ((i * 5) % 4) * 1.5;
+      const h = 6.5 + ((i * 7) % 5) * 1.9;
+      M.backdropBuilding(b.push(x + w / 2, -0.16, -24.5), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
+      // a few always-lit windows that only read at night
+      for (let k = 0; k < 3; k++) glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + 1.2 + ((i + k * 2) % 4) * 1.4, 1.5 + ((i * 3 + k) % 3) * 1.6, -20.42);
+      x += w;
+      i++;
+    }
+    this.add(b);
+    const g = glow.mesh(MAT.glow, false);
+    g.visible = false;
+    this.glow.push(g);
+    this.stage.scene.add(g);
+  }
+
+  private buildProps(x0: number, x1: number) {
+    const b = new Builder();
+    const glow = new Builder();
+    // lamps and street trees along the kerb
+    for (let x = Math.ceil(x0 / 8) * 8; x < x1; x += 8) {
+      if (x > -6 && x < 0) continue;
+      M.lampPost(b.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); b.pop();
+      M.lampGlow(glow.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); glow.pop();
+      this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
+    }
+    // plaza between the burger wing and the coffee shop
+    if (x0 < 26 && x1 > 26) {
+      b.box(7.6, 0.02, 9, 0xe6dccb, 26, 0, -4.8);
+      M.tree(b.push(24.4, 0, -6.5), 1.15, 1); b.pop();
+      M.tree(b.push(27.8, 0, -3.2), 1.0, 4); b.pop();
+      M.bench(b.push(26, 0, -1.2, Math.PI)); b.pop();
+      M.bush(b.push(23.2, 0, -1.6), 1.1); b.pop();
+      M.bush(b.push(28.9, 0, -8.2), 1.3); b.pop();
+      b.cyl(1.3, 1.4, 0.4, 0xcfd6dd, 26, 0, -5.6, { seg: 16 });
+      b.cyl(1.1, 1.1, 0.06, 0x7cc7ea, 26, 0.36, -5.6, { seg: 16 });
+      b.cyl(0.18, 0.24, 0.9, 0xcfd6dd, 26, 0.4, -5.6, { seg: 8 });
+      b.sphere(0.26, 0x7cc7ea, 26, 1.4, -5.6, { seg: 8 });
+      M.fence(b.push(26, 0, -0.1), 7.6, 0xf2efe6); b.pop();
+    }
+    if (x0 < 44 && x1 > 44) {
+      M.tree(b.push(44, 0, -3), 1.2, 0); b.pop();
+      M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
+      M.fence(b.push(44, 0, -0.1), 3.6, 0xf2efe6); b.pop();
+      M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
+    }
+    // parked cars
+    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [49, 6], [55.5, 3], [68, 1], [-22, 4]];
+    for (const [x, c] of parked) {
+      if (x < x0 || x >= x1) continue;
+      const car = M.carMesh(M.CAR_COLORS[c]);
+      car.position.set(x, -0.11, 4.6);
+      car.rotation.y = Math.PI / 2;
+      this.stage.scene.add(car);
+    }
+    M.hydrant(b.push(20.5, 0, 2.7)); b.pop();
+    if (!b.empty) this.add(b);
+    if (!glow.empty) {
+      const g = glow.mesh(MAT.glow, false);
+      g.visible = this.lit;
+      this.glow.push(g);
+      this.stage.scene.add(g);
+    }
+  }
+
+  /** Future lots and the east end of the street. Built on first approach (lazy district loading). */
+  private buildEast() {
+    this.eastBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      b.box(0.18, 2.4, 0.18, 0x6b7280, cx - 2, 0, -1.2);
+      b.box(0.18, 2.4, 0.18, 0x6b7280, cx + 2, 0, -1.2);
+      b.box(4.8, 1.5, 0.14, 0x39404d, cx, 1.3, -1.2, { r: 0.05 });
+      // construction clutter
+      b.box(1.6, 0.5, 1.0, 0xb9824f, cx - 3.5, 0, -5, { ry: 0.3 });
+      b.box(1.2, 0.5, 0.9, 0xb9824f, cx - 3.2, 0.5, -5.1, { ry: -0.2 });
+      b.cone(0.22, 0.6, 0xff8c42, cx + 3.2, 0, -3.5, { seg: 8 });
+      b.cone(0.22, 0.6, 0xff8c42, cx + 4.1, 0, -4.4, { seg: 8 });
+      b.cyl(0.5, 0.5, 1.2, 0x9aa4b0, cx + 2.5, 0, -7, { rz: Math.PI / 2, seg: 10 });
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    M.tree(b.push(60, 0, -4), 1.2, 3); b.pop();
+    M.tree(b.push(76, 0, -5), 1.3, 1); b.pop();
+    M.backdropBuilding(b.push(84, 0, -6.5), 11, 7, 11, 0xe8c6ee, 2); b.pop();
+    this.add(b);
+    this.buildBackdrop(60, 110, 9);
+    this.buildProps(46, 80);
+    for (const g of this.glow) g.visible = this.lit;
+  }
+
+  /** Static collision for everything that is not a shop. */
+  private buildCollision() {
+    const o = this.obstacles;
+    o.push({ x0: -80, x1: 160, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
+    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
+    o.push({ x0: WORLD_X1, x1: WORLD_X1 + 3, z0: -3, z1: 6 });
+    // frontage that is not a shop: neighbour, driveway mouth, plaza, gaps and future lots
+    const burger = BUSINESSES[0];
+    const coffee = BUSINESSES[1];
+    o.push({ x0: -80, x1: burger.lotX - 0.3, z0: -1, z1: 0.02 });
+    o.push({ x0: burger.lotX + burger.shell.w + (burger.shell.expand?.w ?? 0) + 0.3, x1: coffee.lotX - 0.3, z0: -1, z1: 0.02 });
+    o.push({ x0: coffee.lotX + coffee.shell.w + 0.3, x1: 160, z0: -1, z1: 0.02 });
+  }
+
+  /** The fenced yard east of the burger shop, replaced by the wing when it is built. */
+  setYard(expanded: boolean) {
+    const burger = BUSINESSES[0];
+    const ex = burger.shell.expand!;
+    const x0 = burger.lotX + burger.shell.w + 0.3;
+    // Mutate in place: sites hold a reference to this array.
+    for (let i = this.obstacles.length - 1; i >= 0; i--) if ((this.obstacles[i] as any).yard) this.obstacles.splice(i, 1);
+    if (this.yard) { this.yard.traverse((n) => (n as THREE.Mesh).geometry?.dispose()); this.yard.removeFromParent(); this.yard = null; }
+    if (expanded) return;
+    const b = new Builder();
+    const cx = x0 + ex.w / 2;
+    b.box(ex.w - 0.3, 0.02, 11, GRASS_D, cx, 0, -6);
+    M.fence(b.push(cx, 0, -0.1), ex.w - 0.4, 0xf2efe6); b.pop();
+    M.tree(b.push(cx + 1.5, 0, -8), 1.25, 2); b.pop();
+    M.bush(b.push(cx - 2.2, 0, -3), 1.2); b.pop();
+    M.bush(b.push(cx + 2.4, 0, -4.4), 1.0); b.pop();
+    b.box(0.14, 1.5, 0.14, 0x6b7280, cx - 1.5, 0, -1.3);
+    b.box(2.6, 0.9, 0.1, 0x39404d, cx - 1.5, 1.1, -1.3, { r: 0.04 });
+    const g = new THREE.Group();
+    g.add(b.mesh());
+    const sign = signMesh('EXPANSION', '#39404d', '#ffc23d', 2.4, 0.6, 'YOUR NEXT WING');
+    sign.position.set(cx - 1.5, 1.55, -1.24);
+    g.add(sign);
+    this.stage.scene.add(g);
+    this.yard = g;
+    const box: AABB & { yard?: boolean } = { x0: x0 - 0.3, x1: x0 + ex.w, z0: -1, z1: 0.02 };
+    box.yard = true;
+    this.obstacles.push(box);
+  }
+
+  update(dt: number, playerX: number, night: number) {
+    if (!this.eastBuilt && playerX > 30) this.buildEast();
+    const lit = night > 0.35;
+    if (lit !== this.lit) {
+      this.lit = lit;
+      for (const g of this.glow) g.visible = lit;
+    }
+    for (const t of this.traffic) {
+      t.x -= t.speed * dt;
+      if (t.x < playerX - 70) { t.x = playerX + 70 + Math.random() * 30; t.speed = 5 + Math.random() * 3; }
+      t.mesh.position.set(t.x, -0.11, 10.8);
+    }
+  }
+}

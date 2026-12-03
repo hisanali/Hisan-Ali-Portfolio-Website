@@ -1,0 +1,305 @@
+import * as THREE from 'three';
+import type { ThemeDef } from '../config/types';
+import { Builder, MAT, shade } from './builder';
+
+// Procedural low-poly props. Every function draws into a Builder at the local origin;
+// models face +z (toward the street and the camera).
+
+const STEEL = 0xd5dbe2;
+const STEEL_D = 0x9aa4b0;
+const DARK = 0x3a3e4a;
+const WOOD = 0xb9824f;
+const WOOD_D = 0x8a5c36;
+const WHITE = 0xfbf8f2;
+const GOLD = 0xffc93c;
+
+/** Local offset of a producer's output pile and optional input pile. */
+export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in?: [number, number, number]; w: number; d: number }> = {
+  grill: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
+  espresso: { out: [0.8, 0.96, 0.05], in: [-0.88, 0.96, 0.05], w: 2.4, d: 1.0 },
+  oven: { out: [0.72, 0.96, 0.05], w: 2.3, d: 1.0 },
+  crates: { out: [0.35, 0.62, 0.25], w: 2.0, d: 1.5 },
+};
+
+export function grill(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0xe8503a;
+  b.box(2.1, 0.86, 1.0, DARK, 0, 0, 0, { r: 0.06 });
+  b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
+  b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
+  // griddle plate with patties
+  b.box(1.15, 0.05, 0.8, 0x26282f, -0.42, 0.94, 0, { r: 0.02 });
+  for (let i = 0; i < 4; i++) {
+    b.cyl(0.14, 0.14, 0.05, 0x7a4424, -0.72 + (i % 2) * 0.55, 0.99, -0.18 + Math.floor(i / 2) * 0.36, { seg: 10 });
+  }
+  for (let i = 0; i < 3; i++) b.cyl(0.05, 0.05, 0.05, tier >= 1 ? trim : STEEL_D, -0.8 + i * 0.3, 0.7, 0.52, { rx: Math.PI / 2, seg: 8 });
+  // output tray
+  b.box(0.72, 0.035, 0.74, STEEL_D, 0.62, 0.94, 0.05, { r: 0.015 });
+  // back splash
+  b.box(2.1, 0.5, 0.08, STEEL, 0, 0.94, -0.46);
+  if (tier >= 1) {
+    b.box(1.5, 0.3, 0.9, STEEL, -0.3, 2.1, -0.05, { r: 0.08 });
+    b.box(1.3, 0.12, 0.8, STEEL_D, -0.3, 2.0, -0.05);
+    b.box(0.34, 0.9, 0.34, STEEL_D, -0.3, 2.4, -0.25);
+    b.box(0.08, 0.7, 0.08, STEEL_D, -1.0, 1.44, -0.44);
+    b.box(0.08, 0.7, 0.08, STEEL_D, 0.4, 1.44, -0.44);
+  }
+  if (tier >= 2) {
+    b.box(1.54, 0.07, 0.94, GOLD, -0.3, 2.38, -0.05, { r: 0.03 });
+    b.box(0.42, 0.08, 0.42, GOLD, -0.3, 3.28, -0.25, { r: 0.03 });
+    b.box(0.2, 0.06, 0.2, 0xff6b3d, 0.62, 0.9, 0.52);
+  }
+}
+
+export function espresso(b: Builder, tier: number) {
+  const body = tier >= 2 ? 0x1f2430 : 0xc9463a;
+  b.box(2.4, 0.86, 1.0, 0x6b4a36, 0, 0, 0, { r: 0.06 });
+  b.box(2.46, 0.08, 1.06, 0xf4ead9, 0, 0.86, 0, { r: 0.03 });
+  b.box(2.42, 0.08, 0.04, 0x2f7d67, 0, 0.66, 0.5);
+  // machine
+  b.box(1.0, 0.62, 0.62, body, -0.08, 0.94, -0.1, { r: 0.08 });
+  b.box(1.04, 0.07, 0.66, STEEL, -0.08, 1.56, -0.1, { r: 0.03 });
+  b.box(0.9, 0.06, 0.3, STEEL_D, -0.08, 0.95, 0.27);
+  for (const x of [-0.33, 0.17]) {
+    b.cyl(0.07, 0.07, 0.12, STEEL, x, 1.22, 0.27, { seg: 8 });
+    b.cyl(0.075, 0.06, 0.14, WHITE, x, 1.0, 0.3, { seg: 8 });
+  }
+  // bean hopper
+  b.cyl(0.2, 0.14, 0.34, 0x8d5a3a, -0.08, 1.63, -0.14, { seg: 10 });
+  b.cyl(0.21, 0.21, 0.04, DARK, -0.08, 1.97, -0.14, { seg: 10 });
+  // input shelf and output tray
+  b.box(0.52, 0.035, 0.7, WOOD_D, -0.88, 0.94, 0.05, { r: 0.015 });
+  b.box(0.7, 0.035, 0.74, STEEL_D, 0.8, 0.94, 0.05, { r: 0.015 });
+  if (tier >= 1) {
+    b.cyl(0.05, 0.05, 0.5, STEEL, 0.36, 1.2, -0.3, { seg: 6 });
+    b.sphere(0.07, GOLD, 0.36, 1.74, -0.3, { seg: 8 });
+    b.box(1.04, 0.05, 0.04, GOLD, -0.08, 1.4, 0.22);
+  }
+  if (tier >= 2) {
+    b.cyl(0.2, 0.14, 0.34, 0x8d5a3a, -0.42, 1.63, -0.14, { seg: 10 });
+    b.cyl(0.21, 0.21, 0.04, GOLD, -0.42, 1.97, -0.14, { seg: 10 });
+  }
+}
+
+export function oven(b: Builder, tier: number) {
+  b.box(1.4, 1.9, 0.95, 0x4a4f5c, -0.42, 0, 0, { r: 0.07 });
+  b.box(1.1, 0.55, 0.06, 0x23252c, -0.42, 1.12, 0.46, { r: 0.04 });
+  b.box(1.1, 0.55, 0.06, 0x23252c, -0.42, 0.4, 0.46, { r: 0.04 });
+  b.box(0.9, 0.05, 0.08, STEEL, -0.42, 1.72, 0.5);
+  b.box(0.9, 0.05, 0.08, STEEL, -0.42, 1.0, 0.5);
+  b.box(0.36, 0.1, 0.04, tier >= 2 ? GOLD : 0xf2a65a, -0.42, 1.78, 0.48);
+  b.box(0.3, 0.5, 0.3, 0x5b606e, -0.42, 1.9, -0.2);
+  // cooling rack table
+  b.box(0.84, 0.06, 0.9, WOOD, 0.72, 0.88, 0, { r: 0.02 });
+  for (const [x, z] of [[0.36, -0.38], [1.08, -0.38], [0.36, 0.38], [1.08, 0.38]]) b.box(0.07, 0.88, 0.07, WOOD_D, x, 0, z);
+  b.box(0.72, 0.03, 0.74, STEEL_D, 0.72, 0.94, 0.05);
+  if (tier >= 1) b.box(0.8, 0.04, 0.8, WOOD_D, 0.72, 0.4, 0);
+}
+
+export function ovenGlow(b: Builder) {
+  b.box(0.96, 0.4, 0.02, 0xffa53d, -0.42, 1.2, 0.495);
+  b.box(0.96, 0.4, 0.02, 0xff8a2b, -0.42, 0.48, 0.495);
+}
+
+export function crates(b: Builder) {
+  b.box(1.9, 0.14, 1.4, WOOD_D, 0, 0, 0);
+  b.box(0.9, 0.46, 0.8, WOOD, 0.35, 0.14, 0.25, { r: 0.03 });
+  b.box(0.94, 0.05, 0.84, WOOD_D, 0.35, 0.57, 0.25);
+  for (let i = 0; i < 3; i++) b.box(0.7, 0.26, 0.5, i % 2 ? 0xc9a26b : 0xbd9560, -0.5, 0.14 + i * 0.25, -0.2 + (i % 2) * 0.08, { r: 0.09, ry: i * 0.2 });
+  b.box(0.7, 0.26, 0.5, 0xc9a26b, 0.4, 0.14, -0.42, { r: 0.09, ry: 0.1 });
+  b.box(0.3, 0.14, 0.02, 0x7a4a2a, -0.5, 0.2, 0.06);
+}
+
+/** Straight service counter of the given length with a till. */
+export function counter(b: Builder, len: number, theme: ThemeDef) {
+  b.box(len, 0.9, 0.9, theme.counter, 0, 0, 0, { r: 0.07 });
+  b.box(len + 0.12, 0.09, 1.02, theme.counterTop, 0, 0.9, 0, { r: 0.035 });
+  b.box(len - 0.3, 0.1, 0.04, theme.accent2, 0, 0.55, 0.455);
+  // till
+  const tx = len / 2 - 0.75;
+  b.box(0.5, 0.24, 0.42, DARK, tx, 0.99, -0.05, { r: 0.04 });
+  b.box(0.42, 0.3, 0.05, 0x55c2f0, tx, 1.2, -0.2, { rx: -0.35, r: 0.02 });
+  b.box(0.1, 0.12, 0.1, STEEL, tx, 1.0, 0.22);
+  // stock mat
+  b.box(1.05, 0.02, 0.72, shade(theme.counterTop, -0.12), -len / 2 + 1.0, 0.99, 0, { r: 0.01 });
+}
+
+export function windowCounter(b: Builder, theme: ThemeDef) {
+  // shelf inside, awning outside
+  b.box(1.9, 0.86, 0.7, theme.counter, 0, 0, -0.8, { r: 0.06 });
+  b.box(2.0, 0.08, 0.8, theme.counterTop, 0, 0.86, -0.8, { r: 0.03 });
+  b.box(1.9, 0.08, 0.5, theme.counterTop, 0, 0.9, 0.1, { r: 0.03 });
+  b.box(0.12, 2.5, 0.16, WHITE, -0.96, 0, 0);
+  b.box(0.12, 2.5, 0.16, WHITE, 0.96, 0, 0);
+  b.box(2.04, 0.14, 0.16, WHITE, 0, 2.4, 0);
+  for (let i = 0; i < 6; i++) {
+    b.box(0.34, 0.07, 1.0, i % 2 ? WHITE : theme.accent, -0.85 + i * 0.34, 2.36, 0.48, { rx: 0.42 });
+  }
+}
+
+export function driveWindow(b: Builder, theme: ThemeDef) {
+  // Sits on the west wall: +x is inside the shop.
+  b.box(0.7, 0.86, 1.9, theme.counter, 0.85, 0, 0, { r: 0.06 });
+  b.box(0.8, 0.08, 2.0, theme.counterTop, 0.85, 0.86, 0, { r: 0.03 });
+  b.box(0.5, 0.08, 1.8, theme.counterTop, -0.1, 0.92, 0, { r: 0.03 });
+  b.box(0.16, 2.5, 0.12, WHITE, 0, 0, -0.96);
+  b.box(0.16, 2.5, 0.12, WHITE, 0, 0, 0.96);
+  b.box(0.16, 0.14, 2.04, WHITE, 0, 2.4, 0);
+  for (let i = 0; i < 6; i++) {
+    b.box(1.0, 0.07, 0.34, i % 2 ? WHITE : theme.accent2, -0.5, 2.36, -0.85 + i * 0.34, { rz: 0.42 });
+  }
+  // menu board and order post beside the lane
+  b.box(0.14, 1.5, 0.14, DARK, -0.45, 0, 2.6);
+  b.box(0.16, 1.1, 1.3, theme.accent, -0.45, 1.3, 2.6, { r: 0.05 });
+  b.box(0.04, 0.8, 1.0, 0xfff6e0, -0.54, 1.45, 2.6);
+}
+
+export function table(b: Builder, theme: ThemeDef) {
+  b.cyl(0.62, 0.62, 0.07, theme.counterTop, 0, 0.7, 0, { seg: 18 });
+  b.cyl(0.6, 0.6, 0.03, theme.accent2, 0, 0.67, 0, { seg: 18 });
+  b.cyl(0.07, 0.09, 0.66, STEEL_D, 0, 0.02, 0, { seg: 8 });
+  b.cyl(0.3, 0.34, 0.04, STEEL_D, 0, 0, 0, { seg: 12 });
+  for (const side of [-1, 1]) {
+    const x = side * 1.02;
+    b.box(0.5, 0.09, 0.5, theme.accent, x, 0.4, 0, { r: 0.04 });
+    b.box(0.09, 0.56, 0.5, theme.accent, x + side * 0.22, 0.44, 0, { r: 0.04 });
+    b.cyl(0.05, 0.07, 0.4, STEEL_D, x, 0, 0, { seg: 6 });
+    b.cyl(0.2, 0.22, 0.03, STEEL_D, x, 0, 0, { seg: 10 });
+  }
+}
+
+export function pastryCase(b: Builder, theme: ThemeDef) {
+  b.box(2.2, 0.8, 0.8, theme.counter, 0, 0, 0, { r: 0.06 });
+  b.box(2.26, 0.06, 0.86, theme.counterTop, 0, 0.8, 0, { r: 0.02 });
+  b.box(2.2, 0.05, 0.8, WOOD_D, 0, 1.5, 0, { r: 0.02 });
+  for (const x of [-1.07, 1.07]) b.box(0.06, 0.66, 0.78, WOOD_D, x, 0.86, 0);
+  b.box(2.2, 0.66, 0.05, WOOD_D, 0, 0.86, -0.38);
+  b.box(0.8, 0.26, 0.04, theme.accent2, 0, 1.56, 0.3, { r: 0.03 });
+}
+
+export function managerDesk(b: Builder, theme: ThemeDef) {
+  b.box(1.5, 0.08, 0.8, WOOD, 0, 0.72, 0, { r: 0.03 });
+  for (const [x, z] of [[-0.66, -0.3], [0.66, -0.3], [-0.66, 0.3], [0.66, 0.3]]) b.box(0.08, 0.72, 0.08, WOOD_D, x, 0, z);
+  b.box(0.5, 0.03, 0.34, STEEL_D, -0.2, 0.8, 0.05);
+  b.box(0.5, 0.32, 0.03, DARK, -0.2, 0.82, -0.12, { rx: -0.25 });
+  b.cyl(0.07, 0.06, 0.12, theme.accent, 0.45, 0.8, 0.1, { seg: 8 });
+  b.box(0.3, 0.02, 0.4, WHITE, 0.3, 0.8, -0.15, { ry: 0.2 });
+}
+
+export function plant(b: Builder, s = 1) {
+  b.push(0, 0, 0, 0, s);
+  b.cyl(0.26, 0.2, 0.42, 0xe9e1d3, 0, 0, 0, { seg: 10 });
+  b.cyl(0.27, 0.27, 0.05, 0xd6ccba, 0, 0.4, 0, { seg: 10 });
+  b.sphere(0.34, 0x4fae5c, 0, 0.82, 0, { seg: 8 });
+  b.sphere(0.26, 0x66c26e, 0.2, 1.06, 0.05, { seg: 8 });
+  b.sphere(0.24, 0x3f9a50, -0.18, 1.02, -0.08, { seg: 8 });
+  b.pop();
+}
+
+export function bin(b: Builder, color: number) {
+  b.cyl(0.26, 0.22, 0.7, color, 0, 0, 0, { seg: 10 });
+  b.cyl(0.28, 0.28, 0.06, DARK, 0, 0.7, 0, { seg: 10 });
+}
+
+export function menuBoard(b: Builder, theme: ThemeDef, w = 2.2) {
+  b.box(w, 0.9, 0.08, DARK, 0, 0, 0, { r: 0.03 });
+  b.box(w - 0.2, 0.7, 0.03, 0x2b2e38, 0, 0.1, 0.045);
+  for (let i = 0; i < 3; i++) {
+    b.box(w * 0.22, 0.24, 0.02, i === 1 ? theme.accent2 : theme.accent, -w * 0.3 + i * w * 0.3, 0.48, 0.07, { r: 0.02 });
+    b.box(w * 0.2, 0.05, 0.02, WHITE, -w * 0.3 + i * w * 0.3, 0.32, 0.07);
+    b.box(w * 0.14, 0.05, 0.02, 0xbfc5cf, -w * 0.3 + i * w * 0.3, 0.2, 0.07);
+  }
+}
+
+export function tree(b: Builder, s = 1, hue = 0) {
+  const leaf = [0x58b368, 0x6cc47a, 0x4aa35c, 0x7fcf7a, 0xf3a65a][hue % 5];
+  b.push(0, 0, 0, hue, s);
+  b.cyl(0.16, 0.22, 1.5, 0x8a5c36, 0, 0, 0, { seg: 7 });
+  b.sphere(1.0, leaf, 0, 2.3, 0, { seg: 9 });
+  b.sphere(0.72, shade(leaf, 0.12), 0.55, 2.9, 0.2, { seg: 8 });
+  b.sphere(0.68, shade(leaf, -0.1), -0.55, 2.7, -0.2, { seg: 8 });
+  b.pop();
+}
+
+export function bush(b: Builder, s = 1) {
+  b.sphere(0.5 * s, 0x58b368, 0, 0.35 * s, 0, { seg: 8 });
+  b.sphere(0.38 * s, 0x6cc47a, 0.4 * s, 0.3 * s, 0.1, { seg: 7 });
+  b.sphere(0.36 * s, 0x4aa35c, -0.38 * s, 0.28 * s, -0.05, { seg: 7 });
+}
+
+export function lampPost(b: Builder) {
+  b.cyl(0.14, 0.18, 0.3, 0x39404d, 0, 0, 0, { seg: 8 });
+  b.cyl(0.06, 0.07, 3.6, 0x39404d, 0, 0.3, 0, { seg: 8 });
+  b.box(0.9, 0.08, 0.1, 0x39404d, 0.4, 3.82, 0);
+  b.box(0.5, 0.1, 0.24, 0x39404d, 0.75, 3.74, 0, { r: 0.04 });
+}
+
+export function lampGlow(b: Builder) {
+  b.box(0.42, 0.05, 0.18, 0xfff2b8, 0.75, 3.7, 0);
+}
+
+export function bench(b: Builder) {
+  b.box(1.6, 0.08, 0.5, WOOD, 0, 0.42, 0, { r: 0.03 });
+  b.box(1.6, 0.4, 0.07, WOOD, 0, 0.56, -0.24, { r: 0.03, rx: -0.12 });
+  for (const x of [-0.65, 0.65]) b.box(0.08, 0.42, 0.46, 0x39404d, x, 0, 0);
+}
+
+export function hydrant(b: Builder) {
+  b.cyl(0.13, 0.15, 0.5, 0xe8503a, 0, 0, 0, { seg: 8 });
+  b.sphere(0.14, 0xe8503a, 0, 0.52, 0, { seg: 8 });
+  b.cyl(0.06, 0.06, 0.34, 0xc23b2a, 0, 0.3, 0, { rz: Math.PI / 2, seg: 6 });
+}
+
+export function fence(b: Builder, len: number, color = WHITE) {
+  const n = Math.max(2, Math.round(len / 0.5));
+  for (let i = 0; i <= n; i++) b.box(0.1, 0.8, 0.06, color, -len / 2 + (len * i) / n, 0, 0, { r: 0.02 });
+  b.box(len, 0.07, 0.04, color, 0, 0.56, -0.03);
+  b.box(len, 0.07, 0.04, color, 0, 0.24, -0.03);
+}
+
+export function backdropBuilding(b: Builder, w: number, h: number, d: number, color: number, seed: number) {
+  b.box(w, h, d, color, 0, 0, 0);
+  b.box(w + 0.3, 0.3, d + 0.3, shade(color, -0.18), 0, h, 0);
+  const cols = Math.max(2, Math.floor(w / 1.7));
+  const rows = Math.max(1, Math.floor((h - 1.2) / 1.6));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const lit = ((seed * 7 + r * 13 + c * 5) % 5) < 2;
+      b.box(0.8, 0.9, 0.06, lit ? 0xffe9a8 : 0x9fc7e6, -w / 2 + (w / cols) * (c + 0.5), 1.1 + r * 1.6, d / 2 + 0.01);
+    }
+  }
+  if (seed % 3 === 0) b.box(w * 0.3, 0.7, d * 0.3, shade(color, -0.25), w * 0.2, h + 0.3, 0);
+}
+
+const carCache = new Map<number, THREE.BufferGeometry>();
+
+/** Car body facing +z. Geometry is cached per colour and shared between cars. */
+export function carGeometry(color: number): THREE.BufferGeometry {
+  const hit = carCache.get(color);
+  if (hit) return hit;
+  const b = new Builder();
+  b.box(1.76, 0.52, 3.7, color, 0, 0.3, 0, { r: 0.2 });
+  b.box(1.56, 0.5, 1.9, shade(color, 0.12), 0, 0.78, -0.25, { r: 0.2 });
+  b.box(1.6, 0.3, 1.5, 0x2a3a4c, 0, 0.86, -0.25, { r: 0.08 });
+  b.box(1.3, 0.3, 1.94, 0x2a3a4c, 0, 0.86, -0.25, { r: 0.08 });
+  for (const x of [-0.82, 0.82]) for (const z of [-1.15, 1.15]) {
+    b.cyl(0.34, 0.34, 0.24, 0x24262e, x, 0.34, z, { rz: Math.PI / 2, seg: 12 });
+    b.cyl(0.16, 0.16, 0.26, 0xc9ced6, x, 0.34, z, { rz: Math.PI / 2, seg: 8 });
+  }
+  for (const x of [-0.58, 0.58]) {
+    b.box(0.34, 0.14, 0.06, 0xfff4c2, x, 0.56, 1.84, { r: 0.03 });
+    b.box(0.34, 0.12, 0.06, 0xe5484d, x, 0.58, -1.84, { r: 0.03 });
+  }
+  b.box(1.5, 0.14, 0.1, 0x30333d, 0, 0.3, 1.86, { r: 0.04 });
+  b.box(1.5, 0.14, 0.1, 0x30333d, 0, 0.3, -1.86, { r: 0.04 });
+  const g = b.geometry();
+  carCache.set(color, g);
+  return g;
+}
+
+export const CAR_COLORS = [0xf2706a, 0x4c8df6, 0xffc23d, 0x57c785, 0xfbf8f2, 0xa97bf0, 0x38bdc8, 0x6d7b8d];
+
+export function carMesh(color: number): THREE.Mesh {
+  const m = new THREE.Mesh(carGeometry(color), MAT.solid);
+  m.castShadow = true;
+  return m;
+}

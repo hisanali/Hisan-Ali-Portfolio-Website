@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ef5b45"/>
+  <rect y="372" width="512" height="140" fill="#3a3f55"/>
+  <rect x="60" y="430" width="70" height="14" rx="7" fill="#ffd34d"/>
+  <rect x="221" y="430" width="70" height="14" rx="7" fill="#ffd34d"/>
+  <rect x="382" y="430" width="70" height="14" rx="7" fill="#ffd34d"/>
+  <rect x="116" y="196" width="280" height="176" fill="#fff4dc"/>
+  <rect x="222" y="268" width="68" height="104" rx="8" fill="#3a3f55"/>
+  <rect x="138" y="268" width="60" height="56" rx="8" fill="#8fd3f4"/>
+  <rect x="314" y="268" width="60" height="56" rx="8" fill="#8fd3f4"/>
+  <path d="M96 196h320l-20-70H116z" fill="#fff4dc"/>
+  <path d="M116 126h56l-8 70H96zM228 126h56l8 70h-72zM340 126h56l20 70h-68z" fill="#c93a2b"/>
+  <path d="M96 196h64a32 32 0 0 1-64 0zM160 196h64a32 32 0 0 1-64 0zM224 196h64a32 32 0 0 1-64 0zM288 196h64a32 32 0 0 1-64 0zM352 196h64a32 32 0 0 1-64 0z" fill="#fff4dc"/>
+  <path d="M96 196h64a32 32 0 0 1-64 0zM224 196h64a32 32 0 0 1-64 0zM352 196h64a32 32 0 0 1-64 0z" fill="#c93a2b"/>
+  <circle cx="256" cy="84" r="46" fill="#ffd34d"/>
+  <text x="256" y="104" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="58" fill="#b8791a">$</text>
+</svg>

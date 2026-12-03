@@ -1,0 +1,105 @@
+import { PLAYER_UPGRADES } from '../config/businesses';
+import type { Game } from '../core/game';
+import type { Site } from '../world/site';
+
+// A simple AI player used by automated playtests (?bot=1). It plays the way a person
+// would: pays for whatever it can afford, hauls goods, serves, collects cash and cleans.
+
+export function installBot(game: Game) {
+  let path: number[] = [];
+  let idx = 0;
+  let think = 0;
+  let goalKey = '';
+  let stuck = 0;
+  let lastX = 0;
+  let lastZ = 0;
+  const log: { t: number; event: string }[] = [];
+  (window as any).__botLog = log;
+
+  const go = (site: Site, x: number, z: number, key: string) => {
+    if (key === goalKey && path.length) return;
+    goalKey = key;
+    path = site.nav.findPath(game.player.x, game.player.z, x, z);
+    idx = 0;
+  };
+
+  const decide = () => {
+    const save = game.save;
+    const pl = game.player;
+    const site = game.activeSite;
+    const t = site.debugTargets();
+    const carry = pl.stack.count;
+    const cap = 4 + (save.playerUp.playerCarry ?? 0);
+
+    // 1. cheapest pad we can pay for, across every business
+    let pad: { site: Site; id: string; x: number; z: number; remaining: number } | null = null;
+    for (const s of game.sites) for (const p of s.pads) {
+      const remaining = p.def.cost - (s.save.paid[p.id] ?? 0);
+      if (remaining <= save.cash && (!pad || remaining < pad.remaining)) pad = { site: s, id: p.id, x: p.x, z: p.z, remaining };
+    }
+    if (pad && carry === 0) {
+      if (pad.site !== site && Math.abs(pl.x - pad.x) > 12) { game.travel(pad.site.def.id); path = []; goalKey = ''; return; }
+      go(pad.site, pad.x, pad.z, 'pad:' + pad.id);
+      return;
+    }
+
+    // 2. spend spare money on upgrades once nothing on the floor is close to affordable
+    const nextPad = Math.min(...game.sites.flatMap((s) => s.pads.map((p) => p.def.cost - (s.save.paid[p.id] ?? 0))), Infinity);
+    const ups = [
+      ...PLAYER_UPGRADES.map((d) => ({ scope: 'player', d })),
+      ...site.def.upgrades.filter((d) => !d.after || site.isUnlocked(d.after)).map((d) => ({ scope: site.def.id, d })),
+    ].map((u) => ({ ...u, cost: game.upgradeInfo(u.scope, u.d).cost })).sort((a, b) => a.cost - b.cost);
+    if (ups[0] && ups[0].cost <= save.cash && ups[0].cost < nextPad * 0.12) {
+      game.buyUpgrade(ups[0].scope, ups[0].d.id);
+      log.push({ t: save.stats.playTime, event: `upgrade ${ups[0].d.id}` });
+    }
+    for (const m of save.missions.active) if (m.progress >= m.target) game.claimMission(m.id);
+
+    // 3. deliver what we are carrying
+    if (carry > 0) {
+      const product = pl.stack.items[0].product;
+      const sinks = t.sinks.filter((s) => s.product === product && s.space > 0).sort((a, b) => b.urgency - a.urgency || b.space - a.space);
+      if (sinks[0]) { go(site, sinks[0].x, sinks[0].z, `sink:${sinks[0].x},${sinks[0].z}`); return; }
+    }
+    // 4. collect cash
+    const cash = t.cash.sort((a, b) => b.amount - a.amount)[0];
+    if (cash && (cash.amount >= 20 || carry === 0)) { go(site, cash.x, cash.z, `cash:${cash.x},${cash.z}`); return; }
+    // 5. haul goods nobody else moves
+    if (carry < cap) {
+      for (const src of t.sources.sort((a, b) => b.count - a.count)) {
+        if (src.count <= 0 || t.haulers.includes(src.product)) continue;
+        if (!t.sinks.some((s) => s.product === src.product && s.space > 1)) continue;
+        go(site, src.x, src.z, `src:${src.x},${src.z}`);
+        return;
+      }
+    }
+    // 6. serve where nobody is behind the counter
+    const svc = t.services.filter((s) => !s.staffed && s.waiting > 0 && s.stock > 0).sort((a, b) => b.waiting - a.waiting)[0];
+    if (svc) { go(site, svc.x, svc.z, `svc:${svc.x},${svc.z}`); return; }
+    // 7. clean
+    if (!t.hasCleaner && t.dirty[0]) { go(site, t.dirty[0].x, t.dirty[0].z, `dirty:${t.dirty[0].x},${t.dirty[0].z}`); return; }
+    // 8. wait by an unstaffed counter, or by the first source
+    const idle = t.services.find((s) => !s.staffed) ?? t.services[0];
+    if (idle) go(site, idle.x, idle.z, 'idle');
+  };
+
+  game.bot = (dt) => {
+    const pl = game.player;
+    think -= dt;
+    if (think <= 0) { think = 0.3; decide(); }
+    stuck += dt;
+    if (Math.hypot(pl.x - lastX, pl.z - lastZ) > 0.4) { stuck = 0; lastX = pl.x; lastZ = pl.z; }
+    if (stuck > 4 && idx < path.length) { stuck = 0; goalKey = ''; path = []; }
+    game.input.x = 0;
+    game.input.y = 0;
+    while (idx < path.length && Math.hypot(path[idx] - pl.x, path[idx + 1] - pl.z) < 0.28) idx += 2;
+    if (idx >= path.length) return;
+    const dx = path[idx] - pl.x;
+    const dz = path[idx + 1] - pl.z;
+    const d = Math.hypot(dx, dz);
+    const last = idx >= path.length - 2;
+    const mag = last ? Math.min(1, d * 1.6) : 1;
+    game.input.x = (dx / d) * mag;
+    game.input.y = (-dz / d) * mag;
+  };
+}

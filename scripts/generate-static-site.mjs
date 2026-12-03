@@ -6,7 +6,7 @@ import { prepareInteriorPage } from '../app/page-renderer.ts';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
-const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules']);
+const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street']);
 
 const sourceHome = await readFile(path.join(projectRoot, 'home-redesign.html'), 'utf8');
 await writeFile(path.join(projectRoot, 'index.html'), applySharedShell(sourceHome, '/', true), 'utf8');
