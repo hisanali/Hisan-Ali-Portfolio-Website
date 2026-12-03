@@ -15,6 +15,7 @@ export class NavGrid {
   private from: Int32Array;
   private state: Uint8Array; // 0 = unseen, 1 = open, 2 = closed
   private heap: number[] = [];
+  private boxes: AABB[] = [];
 
   constructor(private x0: number, private z0: number, x1: number, z1: number) {
     this.cols = Math.ceil((x1 - x0) / CELL);
@@ -28,6 +29,7 @@ export class NavGrid {
   }
 
   rebuild(obstacles: AABB[], pad = 0.3) {
+    this.boxes = obstacles;
     this.blocked.fill(0);
     for (const o of obstacles) {
       const c0 = Math.max(0, Math.floor((o.x0 - pad - this.x0) / CELL));
@@ -72,6 +74,53 @@ export class NavGrid {
       if (best >= 0) return best;
     }
     return cell;
+  }
+
+  /**
+   * Walkable cell to start a path from. Someone standing right against furniture is inside
+   * its padded (blocked) cells; the nearest free cell by distance alone can be on the far
+   * side of a thin obstacle, which would send them walking into it forever. Prefer the
+   * nearest free cell that can be reached in a straight line without crossing anything solid.
+   */
+  private startCell(x: number, z: number): number {
+    const cell = this.cellOf(x, z);
+    if (!this.blocked[cell]) return cell;
+    const c0 = cell % this.cols;
+    const r0 = Math.floor(cell / this.cols);
+    let best = -1;
+    let bestDist = Infinity;
+    for (let r = Math.max(0, r0 - 4); r <= Math.min(this.rows - 1, r0 + 4); r++) {
+      for (let c = Math.max(0, c0 - 4); c <= Math.min(this.cols - 1, c0 + 4); c++) {
+        const i = r * this.cols + c;
+        if (this.blocked[i]) continue;
+        const cx = this.x0 + (c + 0.5) * CELL;
+        const cz = this.z0 + (r + 0.5) * CELL;
+        const dist = (cx - x) * (cx - x) + (cz - z) * (cz - z);
+        if (dist >= bestDist || this.crossesSolid(x, z, cx, cz)) continue;
+        bestDist = dist;
+        best = i;
+      }
+    }
+    return best >= 0 ? best : this.nearestFree(cell);
+  }
+
+  /** Does the segment pass through any real (unpadded) obstacle? */
+  private crossesSolid(ax: number, az: number, bx: number, bz: number): boolean {
+    const dx = bx - ax;
+    const dz = bz - az;
+    for (const o of this.boxes) {
+      let t0 = 0;
+      let t1 = 1;
+      let hit = true;
+      for (const [p, q] of [[-dx, ax - o.x0], [dx, o.x1 - ax], [-dz, az - o.z0], [dz, o.z1 - az]]) {
+        if (p === 0) { if (q < 0) { hit = false; break; } continue; }
+        const t = q / p;
+        if (p < 0) { if (t > t1) { hit = false; break; } if (t > t0) t0 = t; }
+        else { if (t < t0) { hit = false; break; } if (t < t1) t1 = t; }
+      }
+      if (hit && t0 < t1) return true;
+    }
+    return false;
   }
 
   private walkable(x: number, z: number): boolean {
@@ -127,7 +176,7 @@ export class NavGrid {
 
   /** Returns waypoints from (ax, az) to (bx, bz), ending exactly at the goal. */
   findPath(ax: number, az: number, bx: number, bz: number): number[] {
-    const start = this.nearestFree(this.cellOf(ax, az));
+    const start = this.startCell(ax, az);
     const goal = this.nearestFree(this.cellOf(bx, bz));
     if (start === goal) return [bx, bz];
     const cols = this.cols;
@@ -141,6 +190,10 @@ export class NavGrid {
     this.state[start] = 1;
     this.push(start);
     let found = false;
+    // Closest cell reached so far that has a clear straight line to the target, in case the
+    // goal sits in a pocket the grid cannot enter (e.g. between a table and the wall).
+    let near = start;
+    let nearDist = Infinity;
     while (this.heap.length > 0) {
       const cur = this.pop();
       if (cur === goal) { found = true; break; }
@@ -148,6 +201,8 @@ export class NavGrid {
       this.state[cur] = 2;
       const c = cur % cols;
       const r = Math.floor(cur / cols);
+      const toGoal = (c - gc) * (c - gc) + (r - gr) * (r - gr);
+      if (toGoal < nearDist && !this.crossesSolid(this.x0 + (c + 0.5) * CELL, this.z0 + (r + 0.5) * CELL, bx, bz)) { nearDist = toGoal; near = cur; }
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           if (dr === 0 && dc === 0) continue;
@@ -170,13 +225,15 @@ export class NavGrid {
         }
       }
     }
-    if (!found) return [bx, bz];
+    // Unreachable goal: walk to the closest reachable cell, then straight at the target.
+    if (!found && near === start) return [bx, bz];
 
     const cells: number[] = [];
-    for (let i = goal; i !== -1; i = this.from[i]) cells.push(i);
+    for (let i = found ? goal : near; i !== -1; i = this.from[i]) cells.push(i);
     cells.reverse();
     const pts: number[] = [ax, az];
-    for (let i = 1; i < cells.length - 1; i++) {
+    const last = found ? cells.length - 1 : cells.length;
+    for (let i = 1; i < last; i++) {
       pts.push(this.x0 + ((cells[i] % cols) + 0.5) * CELL, this.z0 + (Math.floor(cells[i] / cols) + 0.5) * CELL);
     }
     pts.push(bx, bz);

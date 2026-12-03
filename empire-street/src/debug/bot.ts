@@ -16,11 +16,18 @@ export function installBot(game: Game) {
   const log: { t: number; event: string }[] = [];
   (window as any).__botLog = log;
 
-  const go = (site: Site, x: number, z: number, key: string) => {
-    if (key === goalKey && path.length) return;
+  /** Targets the bot failed to reach, mapped to the play time when it may try them again. */
+  const avoid = new Map<string, number>();
+
+  /** Heads for a target. Returns false if that target was recently found unreachable. */
+  const go = (site: Site, x: number, z: number, key: string): boolean => {
+    if ((avoid.get(key) ?? 0) > game.save.stats.playTime) return false;
+    if (key === goalKey && path.length) return true;
     goalKey = key;
+    (window as any).__botState = key;
     path = site.nav.findPath(game.player.x, game.player.z, x, z);
     idx = 0;
+    return true;
   };
 
   const decide = () => {
@@ -39,8 +46,7 @@ export function installBot(game: Game) {
     }
     if (pad && carry === 0) {
       if (pad.site !== site && Math.abs(pl.x - pad.x) > 12) { game.travel(pad.site.def.id); path = []; goalKey = ''; return; }
-      go(pad.site, pad.x, pad.z, 'pad:' + pad.id);
-      return;
+      if (go(pad.site, pad.x, pad.z, 'pad:' + pad.id)) return;
     }
 
     // 2. spend spare money on upgrades once nothing on the floor is close to affordable
@@ -58,27 +64,28 @@ export function installBot(game: Game) {
 
     // 3. deliver what we are carrying
     if (carry > 0) {
-      const product = pl.stack.items[0].product;
-      const sinks = t.sinks.filter((s) => s.product === product && s.space > 0).sort((a, b) => b.urgency - a.urgency || b.space - a.space);
-      if (sinks[0]) { go(site, sinks[0].x, sinks[0].z, `sink:${sinks[0].x},${sinks[0].z}`); return; }
+      // Anything in the stack counts: holding beans must not stop the coffee underneath being delivered.
+      const held = new Set(pl.stack.items.map((i) => i.product));
+      const sinks = t.sinks.filter((s) => held.has(s.product) && s.space > 0).sort((a, b) => b.urgency - a.urgency || b.space - a.space);
+      for (const s of sinks) if (go(site, s.x, s.z, `sink:${s.x},${s.z}`)) return;
     }
     // 4. collect cash
-    const cash = t.cash.sort((a, b) => b.amount - a.amount)[0];
-    if (cash && (cash.amount >= 20 || carry === 0)) { go(site, cash.x, cash.z, `cash:${cash.x},${cash.z}`); return; }
+    for (const cash of t.cash.sort((a, b) => b.amount - a.amount)) {
+      if ((cash.amount >= 20 || carry === 0) && go(site, cash.x, cash.z, `cash:${cash.x},${cash.z}`)) return;
+    }
     // 5. haul goods nobody else moves
     if (carry < cap) {
       for (const src of t.sources.sort((a, b) => b.count - a.count)) {
         if (src.count <= 0 || t.haulers.includes(src.product)) continue;
         if (!t.sinks.some((s) => s.product === src.product && s.space > 1)) continue;
-        go(site, src.x, src.z, `src:${src.x},${src.z}`);
-        return;
+        if (go(site, src.x, src.z, `src:${src.x},${src.z}`)) return;
       }
     }
     // 6. serve where nobody is behind the counter
     const svc = t.services.filter((s) => !s.staffed && s.waiting > 0 && s.stock > 0).sort((a, b) => b.waiting - a.waiting)[0];
-    if (svc) { go(site, svc.x, svc.z, `svc:${svc.x},${svc.z}`); return; }
+    if (svc && go(site, svc.x, svc.z, `svc:${svc.x},${svc.z}`)) return;
     // 7. clean
-    if (!t.hasCleaner && t.dirty[0]) { go(site, t.dirty[0].x, t.dirty[0].z, `dirty:${t.dirty[0].x},${t.dirty[0].z}`); return; }
+    if (!t.hasCleaner && t.dirty[0] && go(site, t.dirty[0].x, t.dirty[0].z, `dirty:${t.dirty[0].x},${t.dirty[0].z}`)) return;
     // 8. wait by an unstaffed counter, or by the first source
     const idle = t.services.find((s) => !s.staffed) ?? t.services[0];
     if (idle) go(site, idle.x, idle.z, 'idle');
@@ -90,7 +97,14 @@ export function installBot(game: Game) {
     if (think <= 0) { think = 0.3; decide(); }
     stuck += dt;
     if (Math.hypot(pl.x - lastX, pl.z - lastZ) > 0.4) { stuck = 0; lastX = pl.x; lastZ = pl.z; }
-    if (stuck > 4 && idx < path.length) { stuck = 0; goalKey = ''; path = []; }
+    if (stuck > 4 && idx < path.length) {
+      // Could not get there: leave that target alone for a while and do something else.
+      if (goalKey !== 'idle') avoid.set(goalKey, game.save.stats.playTime + 25);
+      stuck = 0;
+      goalKey = '';
+      path = [];
+      think = 0;
+    }
     game.input.x = 0;
     game.input.y = 0;
     while (idx < path.length && Math.hypot(path[idx] - pl.x, path[idx + 1] - pl.z) < 0.28) idx += 2;
