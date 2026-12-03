@@ -9,8 +9,21 @@ Not measured in this audit: Search Console rankings and analytics.
 | Phase | State |
 | --- | --- |
 | 0. Baseline | Done. See `baseline.md`. |
-| 1. Visual direction | Three hero concepts built (`concepts/`). Waiting for a choice. |
-| 2 to 9 | Not started. |
+| 1. Visual direction | Done. Concept B, Open Desk, was chosen. The system is `desk/desk.css`; the reference page is `docs/redesign/design-system.html`. |
+| 2. Shell and design system | Done for redesigned pages: menu bar with drop-down menus, dock, phone menu, footer, light and night themes, cookie button placement. Page transitions are left for Phase 9. |
+| 3. Home | Built (`home-desk.html`). Waiting for review. |
+| 4 to 9 | Not started. Every other page still uses the earlier design. |
+
+### How a page moves to the new design
+
+- A page opts in with `<html data-shell="desk">`. The build (`app/desk-shell.ts`) then adds the menu bar, dock, phone menu, footer, fonts and `desk/desk.css`, and none of the earlier stylesheets.
+- The page marks where those go with `<!--desk:head-->`, `<!--desk:header-->` and `<!--desk:footer-->` comment pairs.
+- Pages without the attribute are rendered exactly as before, so the site works at every step, but it mixes two designs until Phases 4 to 8 are finished. Publish after those, not before.
+- The mascot and the old header are not loaded on redesigned pages.
+
+### Home page, measured locally (3 December 2026)
+
+One Lighthouse mobile run against a local server without compression and with Google Tag Manager blocked, so the live figure will be lower: speed 97 (was 71), accessibility 100, SEO 100, largest paint 2.6 s (was 4.6 s), layout shift 0, 384 KB (was 515 KB), 2 stylesheets (was 9). Page length: 6,900px on desktop (was 10,200px) and 11,200px on a phone (was 17,200px). Title, description, canonical link, languages and structured data are unchanged; the main heading is now "Digital marketer in Muscat, Oman / Marketer who builds."
 
 ## 1. Audit
 
@@ -62,6 +75,7 @@ Not measured in this audit: Search Console rankings and analytics.
 | Signature games + quick games; 3D pieces under Work | **Play**: 3D worlds first (Afterdark, Evermile, Football, Tideworn, Eight Worlds, Noctiluca, Foundry), then board and arcade games |
 | Home: 9 sections, work at #5 | **Home**: hero, flagship builds, client proof, services, insights, contact |
 | Insights | Unchanged structure, new hub and article design |
+| Client websites listed only on Work | **Websites**: a folder in the home page builds window and a section of browser frames on Home (Bella Bathwares, SOAL Oman, Craftory, Scoot Vacations, Wayanad Metals, Zorell Bathware). More are added as they are supplied |
 | Private apps not shown anywhere | **Apps**: full applications built for clients and for personal use, shown without client names or private data (a staff operations app for a multi-branch retailer, a household expense tracker) |
 
 ## 3. Phases
@@ -101,11 +115,11 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 
 ## 5. Needed from Hisan
 
-- Which of the three concepts to build on.
+- The list of other websites to show (address, and whether the client may be named). Six are shown now, taken from the Work page. Three of them (Scoot Vacations, Wayanad Metals, Zorell Bathware) have no screenshot yet.
 - Approval of the wording used for the private apps, and anonymised screenshots of them if they should be shown as more than an illustration.
 - Real client testimonials, permission to show client logos, and any outcome numbers that can be published. These cannot be invented.
-- A choice between going live phase by phase or in one launch once Phases 1 to 5 are done.
-- Whether the "Hisan." wordmark changes too.
+- Confirmation that "Two project slots open" and "500+ projects, 100+ campaigns" are still accurate; both were carried over from the earlier site.
+- A choice between going live phase by phase or in one launch once Phases 4 to 8 are done.
 
 ## 6. A note on "ranked"
 

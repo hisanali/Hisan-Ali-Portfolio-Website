@@ -28,7 +28,24 @@ for (const pagePath of pages) {
   const source = await readFile(pagePath, 'utf8');
   const isHome = relative === 'index.html';
   const isBlogArticle = relative.startsWith(`blog${path.sep}`) && relative !== path.join('blog', 'index.html');
-  const checks = [
+  // Redesigned pages use the Open Desk shell (app/desk-shell.ts); the rest keep the earlier one.
+  const isDesk = /<html\b[^>]*\bdata-shell="desk"/.test(source);
+  const checks = isDesk ? [
+    ['desk header', count(source, /class="d-bar"/g) === 1],
+    ['desk footer', count(source, /class="d-foot"/g) === 1],
+    ['desk dock', count(source, /data-d-dock/g) === 1],
+    ['desk mobile menu', count(source, /data-d-sheet(?=[ >])/g) === 1 && count(source, /data-d-burger/g) === 1],
+    ['desk initializer', count(source, /id="desk-init"/g) === 1],
+    ['desk stylesheet', count(source, /href="\/desk\/desk\.css/g) === 1],
+    ['desk script', count(source, /src="\/desk\/desk\.js/g) === 1],
+    ['no earlier shell', !/site-shell\.(?:css|js)|site-header\.(?:css|js)|interior-redesign\.css/.test(source)],
+    ['main landmark', count(source, /<main\b[^>]*id="main"/g) === 1],
+    ['Work navigation', source.includes('href="/work/"')],
+    ['Tools navigation', source.includes('href="/tools/"')],
+    ['Play navigation', source.includes('href="/games/"')],
+    ['Growth diagnostic path', source.includes('href="/growth-diagnostic/"')],
+    ['Contact navigation', source.includes('href="/contact/"')]
+  ] : [
     ['shared header', count(source, /class="ua-header hd"/g) === 1],
     ['shared footer', count(source, /class="ua-footer"/g) === 1],
     ['theme initializer', count(source, /id="theme-init"/g) === 1],
@@ -49,7 +66,7 @@ for (const pagePath of pages) {
     ['no emoji theme glyphs', !/<button[^>]*theme-toggle[^>]*>[^<]*[☀☾]/u.test(source)]
   ];
 
-  if (!isHome) {
+  if (!isHome && !isDesk) {
     checks.push(
       ['interior stylesheet', count(source, /href="\/interior-redesign\.css/g) === 1],
       ['quality repair stylesheet', count(source, /href="\/quality-repairs\.css/g) === 1],

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Open Desk: design system reference</title>
+  <!-- Internal reference. Serve the repository root (python3 -m http.server) and open /docs/redesign/design-system.html -->
+  <script>try { if (localStorage.getItem('desk-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+  <link rel="stylesheet" href="/desk/desk.css">
+  <style>
+    .r-top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; background: var(--desk); border-bottom: 1px solid var(--line); }
+    .r-block { padding-block: 34px; border-bottom: 1px solid var(--line); }
+    .r-block > h2 { margin-bottom: 6px; }
+    .r-block > p { color: var(--soft); max-width: 46em; margin-bottom: 18px; }
+    .r-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .r-sw { border-radius: var(--r-md); border: 1px solid var(--line); overflow: hidden; background: var(--sheet); }
+    .r-sw i { display: block; height: 64px; background: var(--c); border-bottom: 1px solid var(--line); }
+    .r-sw span { display: block; padding: 8px 10px; font: 500 12px/1.4 var(--f-mono); }
+    .r-sw small { display: block; color: var(--soft); font: 400 12px/1.4 var(--f-body); }
+    .r-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .r-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; align-items: start; }
+    .r-rules li { padding: 6px 0 6px 18px; position: relative; color: var(--soft); max-width: 52em; }
+    .r-rules li::before { content: ""; position: absolute; left: 0; top: 15px; width: 7px; height: 7px; border-radius: 2px; background: var(--cobalt); }
+    .r-rules b { color: var(--ink); font-weight: 600; }
+    code { font: 500 .9em var(--f-mono); background: var(--well); padding: 1px 5px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+<div class="d-wrap">
+  <div class="r-top"><span class="d-mark"><i>H</i>Open Desk · design system</span><button class="d-btn d-btn-line d-btn-sm" type="button" data-d-theme>Light / night</button></div>
+
+  <section class="r-block">
+    <span class="d-tag d-mono"><i></i>The idea</span>
+    <h1 class="d-h1" style="margin-top:16px;font-size:clamp(2.6rem,7vw,4.6rem)">A working desk.</h1>
+    <p class="d-lede" style="margin-top:16px">The site is a desk with things on it that work. Content sits in windows, navigation is a menu bar and a dock, and anything that can be tried on the page is tried on the page instead of described.</p>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Colour</h2>
+    <p>All colour comes from tokens in <code>desk/desk.css</code>. The night desk redefines the same tokens under <code>html[data-theme="dark"]</code>, so components never set raw colours for surfaces or text.</p>
+    <div class="r-swatches">
+      <div class="r-sw" style="--c:var(--desk)"><i></i><span>--desk<small>Page background</small></span></div>
+      <div class="r-sw" style="--c:var(--desk-2)"><i></i><span>--desk-2<small>Alternate section</small></span></div>
+      <div class="r-sw" style="--c:var(--sheet)"><i></i><span>--sheet<small>Windows and cards</small></span></div>
+      <div class="r-sw" style="--c:var(--sheet-2)"><i></i><span>--sheet-2<small>Window bars, sidebars</small></span></div>
+      <div class="r-sw" style="--c:var(--well)"><i></i><span>--well<small>Inset areas</small></span></div>
+      <div class="r-sw" style="--c:var(--ink)"><i></i><span>--ink<small>Main text</small></span></div>
+      <div class="r-sw" style="--c:var(--soft)"><i></i><span>--soft<small>Secondary text</small></span></div>
+      <div class="r-sw" style="--c:var(--faint)"><i></i><span>--faint<small>Hints, on sheets only</small></span></div>
+      <div class="r-sw" style="--c:var(--cobalt)"><i></i><span>--cobalt<small>Accent fill, white text on it</small></span></div>
+      <div class="r-sw" style="--c:var(--cobalt-ink)"><i></i><span>--cobalt-ink<small>Accent as text or outline</small></span></div>
+      <div class="r-sw" style="--c:var(--tomato)"><i></i><span>--tomato<small>Play, errors. Fill only</small></span></div>
+      <div class="r-sw" style="--c:var(--sun)"><i></i><span>--sun<small>Notes, highlights. Dark text on it</small></span></div>
+      <div class="r-sw" style="--c:var(--mint)"><i></i><span>--mint<small>Tools, live status. Fill only</small></span></div>
+    </div>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Type</h2>
+    <p>Funnel Display for headlines, Geist for reading, Geist Mono for labels and anything that looks like a file name or a number readout. The three fonts are served from <code>/desk/fonts/</code>.</p>
+    <p class="d-h1" style="color:var(--ink)">Marketer who builds.</p>
+    <p class="d-h2" style="margin-top:18px;color:var(--ink)">Section heading with <em>one blue phrase.</em></p>
+    <p class="d-h3" style="margin-top:18px;color:var(--ink)">Card and window heading</p>
+    <p class="d-lede" style="margin-top:14px"><b>Lede text</b> opens a section in one or two sentences.</p>
+    <p style="margin-top:10px;color:var(--ink)">Body text is 16px Geist at 1.55 line height. Links inside text use the <a class="d-link" href="#">accent link style</a>.</p>
+    <p class="d-mono" style="margin-top:10px">Mono label · 11px · uppercase</p>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Buttons, tags and chips</h2>
+    <p>Buttons have a hard bottom edge and press down on click. One primary button per view. Blue is for the single most important action on a page.</p>
+    <div class="r-row">
+      <a class="d-btn d-btn-ink" href="#">Primary</a>
+      <a class="d-btn d-btn-line" href="#">Secondary</a>
+      <a class="d-btn d-btn-blue" href="#">Start a project</a>
+      <a class="d-btn d-btn-sun" href="#">Highlight</a>
+      <a class="d-btn d-btn-ink d-btn-sm" href="#">Small</a>
+      <span class="d-tag d-mono"><i></i>Section tag</span>
+      <span class="d-chip">Chip</span>
+    </div>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Window, file card and browser frame</h2>
+    <p>The window is the main container. A file card is one build in a grid. The browser frame shows a website with its address.</p>
+    <div class="r-grid">
+      <div class="d-win"><div class="d-win-bar"><i></i><i></i><i></i><span>Window title</span><a href="#">Action</a></div><div class="d-win-body">Window body. Use for tools, lists and anything interactive.</div></div>
+      <a class="d-file" href="#"><div class="d-file-img is-glyph c">Aa</div><div class="d-file-txt"><small class="d-mono">Kind · detail</small><b>File card</b><p>One line on what it is.</p></div></a>
+      <div class="d-win d-site"><div class="d-win-bar"><i></i><i></i><i></i><em>example.com</em></div><div class="d-site-shot"><img src="/desk/img/site-soal.webp" alt="" loading="lazy"></div><div class="d-win-body"><b>Browser frame</b></div></div>
+    </div>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Rules</h2>
+    <ul class="r-rules">
+      <li><b>Show it working.</b> If a build can be tried in place (typing, a calculator, a 3D object), put a small live version on the page and link to the full one.</li>
+      <li><b>Windows hold content, the desk holds windows.</b> Text never sits loose on the dot grid except section headings and ledes.</li>
+      <li><b>Colour means something.</b> Cobalt is action and links, mint is tools and live status, tomato is play, sun is notes and highlights, ink is work.</li>
+      <li><b>Motion is short and physical.</b> Things land, lift, press and slide: 150 to 700ms with <code>--ease</code>. Nothing loops except the status dot and the slow cube. Everything stops under reduced motion.</li>
+      <li><b>One theme rule.</b> Light is the default look. The night desk is the visitor’s choice and is remembered in <code>desk-theme</code>.</li>
+      <li><b>Nothing covers content.</b> The dock steps aside while scrolling down. The cookie button sits bottom-left, above the dock on phones.</li>
+      <li><b>Accessible by default.</b> Text meets 4.5:1 on its surface, every control is reachable by keyboard, and decorative marks are hidden from screen readers.</li>
+      <li><b>Class names.</b> <code>d-</code> for shared pieces in <code>desk.css</code>, a page prefix (<code>h-</code> for home) for page files.</li>
+    </ul>
+  </section>
+</div>
+<script src="/desk/desk.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+// Open Desk shell: the header, dock, mobile menu and footer for redesigned pages.
+// A page opts in with <html data-shell="desk">. Pages without it keep the earlier shell
+// until their phase of the redesign (see docs/redesign/plan.md).
+import { ensureTracking } from './site-shell.ts';
+
+const version = '20261203-1';
+
+export function isDeskPage(html: string) {
+  return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
+}
+
+type Item = { label: string; href: string; hint?: string } | 'rule' | { heading: string };
+type Section = { key: string; label: string; href: string; note: string; icon: string; color: string; ink?: string; menu?: Item[] };
+
+const icon = (name: string) => `<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-${name}"/></svg>`;
+
+const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="d-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="d-services" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l4-5 3 3 5-7"/></symbol>
+<symbol id="d-tools" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-2-2z"/></symbol>
+<symbol id="d-play" viewBox="0 0 24 24"><rect x="2.500" y="7" width="19" height="11" rx="5.500"/><path d="M7 12.500h3M8.500 11v3M15.500 11.500h.01M17.500 13.500h.01"/></symbol>
+<symbol id="d-insights" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4"/></symbol>
+<symbol id="d-about" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="d-chat" viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></symbol>
+<symbol id="d-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+<symbol id="d-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="d-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="d-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
+<symbol id="d-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
+<symbol id="d-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.300-4A8 8 0 1 1 8 18.700z"/><path d="M9 9.500c0 3 2.500 5.500 5.500 5.500l1-1.500-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/></symbol>
+<symbol id="d-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+<symbol id="d-linkedin" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.500V16M8 7.800v.01M12 16v-3.200a2.300 2.300 0 0 1 4.600 0V16M12 10.500V16"/></symbol>
+<symbol id="d-instagram" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+</svg>`;
+
+const sections: Section[] = [
+  { key: 'work', label: 'Work', href: '/work/', note: 'Client websites and research', icon: 'work', color: '#0d1122', menu: [
+    { label: 'Client websites', href: '/work/#client-sites', hint: 'Live sites' },
+    { label: 'Bella Bathwares', href: '/work/#bella-bathwares', hint: 'Case study' },
+    { label: 'Research and studies', href: '/work/#studies', hint: 'Oman market' },
+    'rule',
+    { label: 'All work', href: '/work/' }
+  ] },
+  { key: 'services', label: 'Services', href: '/services/', note: 'Ten ways I help', icon: 'services', color: '#2343ee', menu: [
+    { heading: 'Get found' },
+    { label: 'SEO and local search', href: '/services/#seo' },
+    { label: 'Google Ads', href: '/services/#google-ads' },
+    { label: 'Meta, TikTok and LinkedIn ads', href: '/services/#meta-ads' },
+    { label: 'Social media management', href: '/services/#social-media' },
+    { heading: 'Build' },
+    { label: 'Websites and landing pages', href: '/services/#websites' },
+    { label: 'Creative and design', href: '/services/#creative' },
+    { label: 'Video and reels', href: '/services/#video' },
+    { label: 'AI and automation', href: '/services/#ai' },
+    { heading: 'Plan and measure' },
+    { label: 'Strategy and growth', href: '/services/#strategy' },
+    { label: 'Analytics and CRO', href: '/services/#analytics' },
+    'rule',
+    { label: 'Free 3-minute check-up', href: '/growth-diagnostic/', hint: 'Start here' }
+  ] },
+  { key: 'tools', label: 'Tools', href: '/tools/', note: 'Free, private, in your browser', icon: 'tools', color: '#14b886', ink: '#0d1122', menu: [
+    { label: 'Typing Trainer', href: '/tools/typing-trainer/', hint: 'Touch typing' },
+    { label: 'PDF Editor', href: '/tools/pdf-editor/', hint: 'Edit and sign' },
+    { label: 'Packaging Studio', href: '/tools/packaging-studio/', hint: '3D mock-ups' },
+    { label: 'Canvas Studio', href: '/tools/painting-drawing/', hint: 'Draw and paint' },
+    { label: 'Cube Studio', href: '/tools/rubiks-cube/', hint: 'Cube solver' },
+    'rule',
+    { label: 'Page Speed Test', href: '/speed-test/' },
+    { label: 'Growth Diagnostic', href: '/growth-diagnostic/' },
+    'rule',
+    { label: 'All tools', href: '/tools/' }
+  ] },
+  { key: 'play', label: 'Play', href: '/games/', note: 'Games and 3D worlds', icon: 'play', color: '#ff4a26', menu: [
+    { heading: 'Games' },
+    { label: 'Afterdark', href: '/afterdark/', hint: 'Open-world drive' },
+    { label: 'Evermile', href: '/evermile/', hint: 'Endless drive' },
+    { label: 'Football', href: '/football/', hint: '3D match' },
+    { label: 'Chess', href: '/chess/', hint: 'Solo or online' },
+    { heading: '3D worlds' },
+    { label: 'Tideworn', href: '/tideworn/', hint: 'Eight places' },
+    { label: 'Eight Worlds', href: '/eight-worlds/' },
+    { label: 'Noctiluca', href: '/work/noctiluca/', hint: 'Night sea' },
+    { label: 'Foundry', href: '/work/foundry/', hint: 'Molten type' },
+    'rule',
+    { label: 'All games', href: '/games/' }
+  ] },
+  { key: 'insights', label: 'Insights', href: '/blog/', note: 'Guides for Oman and the GCC', icon: 'insights', color: '#ffc531', ink: '#0d1122', menu: [
+    { label: 'SEO strategy hub', href: '/blog/seo-strategy-hub/' },
+    { label: 'Google Ads guides', href: '/blog/google-ads-topic-map/' },
+    { label: 'Meta and social', href: '/blog/meta-social-topic-map/' },
+    { label: 'Start a business in Oman', href: '/blog/start-business-oman-2026-guide/' },
+    'rule',
+    { label: 'Oman in Numbers 2026', href: '/blog/oman-digital-fact-file-2026/', hint: 'Data' },
+    { label: 'The Oman Marketing Year 2027', href: '/blog/oman-marketing-calendar-2027/', hint: 'Planning' },
+    'rule',
+    { label: 'All insights', href: '/blog/' }
+  ] },
+  { key: 'about', label: 'About', href: '/about/', note: 'Who I am', icon: 'about', color: '#59607a' }
+];
+
+function activeKey(pathname: string) {
+  const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  if (/^\/work\/(noctiluca|foundry)\//.test(path)) return 'play';
+  if (/^\/(games|tideworn|eight-worlds|afterdark|evermile|football|chess|ludo|penalty)\//.test(path)) return 'play';
+  if (/^\/(tools|lab|speed-test|growth-diagnostic)\//.test(path)) return 'tools';
+  if (path.startsWith('/blog/')) return 'insights';
+  for (const key of ['work', 'services', 'about', 'contact']) if (path.startsWith(`/${key}/`)) return key;
+  return '';
+}
+
+function menuMarkup(items: Item[]) {
+  return items.map((item) => {
+    if (item === 'rule') return '<hr>';
+    if ('heading' in item) return `<p class="d-mono">${item.heading}</p>`;
+    return `<a href="${item.href}">${item.label}${item.hint ? `<small>${item.hint}</small>` : ''}</a>`;
+  }).join('');
+}
+
+export function deskHeader(pathname: string) {
+  const here = activeKey(pathname);
+  const current = (section: Section) => {
+    if (section.key !== here) return '';
+    return pathname === section.href ? ' aria-current="page"' : ' class="is-here"';
+  };
+
+  const nav = sections.map((section) => `<div class="d-nav-item"><a href="${section.href}"${current(section)}>${section.label}</a>${section.menu ? `<div class="d-menu">${menuMarkup(section.menu)}</div>` : ''}</div>`).join('');
+
+  const sheetRows = sections.map((section) => {
+    const links = (section.menu || []).filter((item): item is { label: string; href: string } => typeof item === 'object' && 'href' in item && item.href !== section.href);
+    const id = `d-sub-${section.key}`;
+    return `<li><div class="d-sheet-row"><a href="${section.href}"${section.key === here ? ' aria-current="page"' : ''}><s style="--c:${section.color};--k:${section.ink || '#fff'}">${icon(section.icon)}</s><span>${section.label}<br><small>${section.note}</small></span></a>${links.length ? `<button type="button" aria-expanded="false" aria-controls="${id}" aria-label="Show ${section.label} links" data-d-sub>${icon('down')}</button>` : ''}</div>${links.length ? `<div class="d-sheet-sub" id="${id}" hidden>${links.map((link) => `<a href="${link.href}">${link.label}</a>`).join('')}</div>` : ''}</li>`;
+  }).join('');
+
+  const dock = sections.filter((section) => section.key !== 'about').map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
+
+  return `${sprite}
+<a class="d-skip" href="#main">Skip to content</a>
+<header class="d-bar">
+  <div class="d-wrap d-bar-in">
+    <a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a>
+    <nav class="d-nav" aria-label="Primary" data-d-nav>${nav}</nav>
+    <div class="d-bar-end">
+      <span class="d-status">Two project slots open</span>
+      <span class="d-clock">Muscat <b data-d-clock>--:--</b></span>
+      <button class="d-theme" type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
+      <a class="d-ar" href="/ar/" lang="ar" hreflang="ar">العربية</a>
+      <a class="d-btn d-btn-ink d-btn-sm" href="/contact/">Start a project</a>
+      <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-sheet" data-d-burger><i aria-hidden="true"></i>Menu</button>
+    </div>
+  </div>
+</header>
+<div class="d-sheet" id="d-sheet" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" data-d-sheet>
+  <div class="d-sheet-top"><a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a><button class="d-sheet-close" type="button" data-d-sheet-close>Close</button></div>
+  <ul class="d-sheet-list">${sheetRows}</ul>
+  <div class="d-sheet-foot">
+    <a class="d-btn d-btn-blue" href="/contact/">Start a project ${icon('right')}</a>
+    <a class="d-btn d-btn-line" href="/growth-diagnostic/">Free 3-minute check-up</a>
+    <div class="d-sheet-meta"><span>Muscat <b data-d-clock>--:--</b> · <a href="/ar/" lang="ar" hreflang="ar">العربية</a></span><div>
+      <button type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme>${icon('moon')}</button>
+      <a href="https://wa.me/96896110846" target="_blank" rel="noopener" aria-label="WhatsApp">${icon('whatsapp')}</a>
+      <a href="mailto:workhisan@gmail.com" aria-label="Email">${icon('mail')}</a>
+      <a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener" aria-label="LinkedIn">${icon('linkedin')}</a>
+      <a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener" aria-label="Instagram">${icon('instagram')}</a>
+    </div></div>
+  </div>
+</div>
+<nav class="d-dock" aria-label="Quick links" data-d-dock>${dock}<hr><a href="/contact/" style="--c:#fff;--k:#0d1122;box-shadow:inset 0 0 0 1px rgba(13,17,34,.16)"${here === 'contact' ? ' aria-current="true"' : ''}>${icon('chat')}<span>Start a project</span></a></nav>`;
+}
+
+export const deskFooter = `<footer class="d-foot">
+  <div class="d-wrap">
+    <div class="d-foot-top">
+      <div class="d-foot-brand">
+        <a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a>
+        <p>Digital marketer in Muscat. SEO, paid media and strategy for businesses in Oman and the GCC, plus the tools, apps and games on this site.</p>
+        <a class="d-foot-mail" href="mailto:workhisan@gmail.com">workhisan@gmail.com</a>
+      </div>
+      <nav aria-label="Explore"><h2>Explore</h2><a href="/">Home</a><a href="/work/">Work</a><a href="/services/">Services</a><a href="/blog/">Insights</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/gcc/">GCC markets</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a></nav>
+      <nav aria-label="Services"><h2>Services</h2><a href="/services/#seo">SEO and local search</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#meta-ads">Paid social</a><a href="/services/#social-media">Social media</a><a href="/services/#websites">Websites</a><a href="/services/#analytics">Analytics and CRO</a><a href="/growth-diagnostic/">Free check-up</a></nav>
+      <nav aria-label="Tools"><h2>Tools</h2><a href="/tools/typing-trainer/">Typing Trainer</a><a href="/tools/pdf-editor/">PDF Editor</a><a href="/tools/packaging-studio/">Packaging Studio</a><a href="/tools/painting-drawing/">Canvas Studio</a><a href="/tools/rubiks-cube/">Cube Studio</a><a href="/speed-test/">Page Speed Test</a><a href="/tools/">All tools</a></nav>
+      <nav aria-label="Play and connect"><h2>Play</h2><a href="/afterdark/">Afterdark</a><a href="/evermile/">Evermile</a><a href="/football/">Football</a><a href="/tideworn/">Tideworn</a><a href="/games/">All games</a><a href="/lab/">The Lab</a></nav>
+    </div>
+    <div class="d-foot-low">
+      <span>© 2026 Hisan Ali · Muscat, Oman</span>
+      <div><a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/96896110846" target="_blank" rel="noopener">WhatsApp</a></div>
+      <div><a href="/legal/privacy-policy/">Privacy</a><a href="/legal/terms/">Terms</a><a href="/legal/cookie-policy/">Cookies</a></div>
+    </div>
+  </div>
+</footer>`;
+
+// Runs before first paint: applies the saved theme and arms scroll reveals.
+// If desk.js never arrives, the reveal class is removed so nothing stays hidden.
+const deskInit = `<script id="desk-init">(()=>{const r=document.documentElement;try{if(localStorage.getItem('desk-theme')==='dark')r.dataset.theme='dark'}catch(e){}if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('d-js');setTimeout(()=>{if(!window.deskReady)r.classList.remove('d-js')},3000)}})();</script>`;
+
+const deskHead = `${deskInit}<link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/desk/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/desk/desk.css?v=${version}">`;
+const deskScript = `<script src="/desk/desk.js?v=${version}" defer></script>`;
+
+function fill(html: string, name: string, content: string, fallback: (page: string, block: string) => string) {
+  const block = `<!--desk:${name}-->${content}<!--/desk:${name}-->`;
+  const pattern = new RegExp(`<!--desk:${name}-->[\\s\\S]*?<!--/desk:${name}-->`);
+  return pattern.test(html) ? html.replace(pattern, () => block) : fallback(html, block);
+}
+
+// The markers make this safe to run again on an already rendered page,
+// which the static build does because it writes pages back in place.
+export function applyDeskShell(html: string, pathname: string) {
+  let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
+  page = fill(page, 'header', deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
+  page = fill(page, 'footer', `${deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
+  return ensureTracking(page);
+}
