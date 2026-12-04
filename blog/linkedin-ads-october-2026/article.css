@@ -4,7 +4,7 @@
 .li-guide .li-tag { position:absolute; left:14px; top:12px; padding:4px 10px; border-radius:6px; background:rgba(0,0,0,.55); font-size:.74rem; font-weight:800; }
 .li-guide .li-count { display:inline-block; min-width:1.2em; } .li-guide .li-count::after { content:"5"; animation:li-count 8s steps(1,end) infinite; }
 @keyframes li-count { 0% { content:"5"; } 10% { content:"4"; } 20% { content:"3"; } 30% { content:"2"; } 40% { content:"1"; } 50%,100% { content:"0"; } }
-.li-guide .li-adcopy { font-family:'DM Serif Display',serif; font-size:1.5rem; text-align:center; padding:0 20px; }
+.li-guide .li-adcopy { font-family:var(--f-display);font-weight:700; font-size:1.5rem; text-align:center; padding:0 20px; }
 @keyframes li-ad { 0%,48% { opacity:1; } 55%,92% { opacity:0; } 100% { opacity:1; } }
 .li-guide .li-creator { position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 40%,#3a4a5c,#161c24); }
 .li-guide .li-face { width:70px; height:70px; border-radius:50%; background:linear-gradient(135deg,#f3bd62,#c7851f); } .li-guide .li-name { position:absolute; left:14px; bottom:14px; font-size:.8rem; font-weight:700; }
@@ -28,7 +28,7 @@
 html.theme-dark .li-guide .li-rec.maybe em { color:var(--fe-mid); }
 .li-guide .li-steps { display:grid; gap:10px; margin:22px 0; }
 .li-guide .li-steps > div { display:grid; grid-template-columns:48px 1fr; column-gap:16px; padding:18px 20px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
-.li-guide .li-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:'DM Serif Display',serif; font-size:1.4rem; font-weight:400; }
+.li-guide .li-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:var(--f-display);font-weight:700; font-size:1.4rem; font-weight:400; }
 html.theme-dark .li-guide .li-steps > div > b { color:#111; }
 html body.fe-page.page-blog-article .blog-post-content .li-steps h3 { margin:2px 0 4px !important; padding:0 !important; font-size:1.05rem !important; color:var(--fe-ink) !important; }
 html body.fe-page.page-blog-article .blog-post-content .li-steps p { margin:0 !important; font-size:.9rem !important; line-height:1.55 !important; color:var(--fe-muted) !important; max-width:none; }

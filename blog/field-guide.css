@@ -28,7 +28,7 @@
 
 .field-guide-page .field-intro > p {
   margin: 0;
-  font-family: "DM Serif Display", serif;
+  font-family:var(--f-display);font-weight:700;
   font-size: clamp(25px, 3vw, 36px);
   line-height: 1.18;
   color: var(--ink);
@@ -259,7 +259,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content > p
   padding: 0 !important;
   color: #4e5e57 !important;
   border: 0 !important;
-  font: 500 15px/1.9 "Manrope", sans-serif !important;
+  font: 500 15px/1.9 var(--f-body)!important;
   letter-spacing: 0 !important;
 }
 
@@ -285,7 +285,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .fi
   max-width: none;
   margin: 0 !important;
   color: #17392f !important;
-  font: 400 clamp(26px, 3vw, 38px)/1.16 "DM Serif Display", serif !important;
+  font:700 clamp(26px, 3vw, 38px)/1.16 var(--f-display);
   letter-spacing: -.018em !important;
 }
 
@@ -305,7 +305,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .po
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .pocket-note p {
   max-width: none;
   margin: 0 !important;
-  font: 700 14px/1.62 "Manrope", sans-serif !important;
+  font: 700 14px/1.62 var(--f-body)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content :is(.journey-strip, .response-strip) {
@@ -337,7 +337,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content :is
   max-width: none;
   margin: 0 !important;
   color: #52645c !important;
-  font: 600 12.5px/1.58 "Manrope", sans-serif !important;
+  font: 600 12.5px/1.58 var(--f-body)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mini-story {
@@ -355,14 +355,14 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mi
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mini-story h3 {
   margin: 5px 0 9px !important;
   color: white !important;
-  font: 400 28px/1.08 "DM Serif Display", serif !important;
+  font:700 28px/1.08 var(--f-display);
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mini-story p {
   max-width: none;
   margin: 0 !important;
   color: rgba(255,255,255,.82) !important;
-  font: 600 14px/1.72 "Manrope", sans-serif !important;
+  font: 600 14px/1.72 var(--f-body)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .field-cards {
@@ -390,7 +390,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .fi
   max-width: none;
   margin: 0 !important;
   color: #53655d !important;
-  font: 600 13.5px/1.68 "Manrope", sans-serif !important;
+  font: 600 13.5px/1.68 var(--f-body)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .script-card {
@@ -413,7 +413,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .sc
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .script-card p {
   margin: 0 0 10px !important;
-  font: 650 14px/1.72 "Manrope", sans-serif !important;
+  font: 650 14px/1.72 var(--f-body)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do-dont {
@@ -431,7 +431,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do-dont h3 {
   margin: 0 0 14px !important;
   color: #17392f !important;
-  font: 400 24px/1.12 "DM Serif Display", serif !important;
+  font:700 24px/1.12 var(--f-display);
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do-dont ul {
@@ -443,7 +443,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do-dont li {
   color: #354f44 !important;
-  font: 650 13px/1.62 "Manrope", sans-serif !important;
+  font: 650 13px/1.62 var(--f-body)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .scoreboard {
@@ -477,7 +477,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .ch
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .checklist-board h3 {
   margin: 0 0 15px !important;
   color: #17392f !important;
-  font: 400 28px/1.12 "DM Serif Display", serif !important;
+  font:700 28px/1.12 var(--f-display);
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .checklist-board label {
@@ -499,7 +499,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .so
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .source-note p {
   margin: 0 !important;
-  font: 600 13.5px/1.72 "Manrope", sans-serif !important;
+  font: 600 13.5px/1.72 var(--f-body)!important;
 }
 
 html.theme-dark body.field-guide-page.redesign-interior.page-blog-article .blog-post-content > p:first-of-type {

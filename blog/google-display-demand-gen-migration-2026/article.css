@@ -5,7 +5,7 @@
 .dg-guide .dg-arrow { height:3px; background:linear-gradient(90deg,var(--fe-accent) 50%,transparent 50%) 0 0/14px 3px repeat-x; animation:dg-flow 7s linear infinite; }
 [dir="rtl"] .dg-guide .dg-arrow { animation-direction:reverse; }
 .dg-guide .dg-new { display:grid; gap:6px; padding:18px; border:2px solid var(--fe-accent); border-radius:16px; background:color-mix(in srgb,var(--fe-accent) 8%,transparent); animation:dg-fill 7s ease infinite; }
-.dg-guide .dg-new b { color:var(--fe-ink); font-family:'DM Serif Display',serif; font-size:1.5rem; font-weight:400; }
+.dg-guide .dg-new b { color:var(--fe-ink); font-family:var(--f-display);font-weight:700; font-size:1.5rem; font-weight:400; }
 .dg-guide .dg-new small { color:var(--fe-muted); font-size:.85rem; font-weight:700; }
 @keyframes dg-move { 0%,20% { opacity:1; transform:none; } 40%,80% { opacity:.25; transform:translateX(16px); } 100% { opacity:1; transform:none; } }
 @keyframes dg-flow { to { background-position:56px 0; } }

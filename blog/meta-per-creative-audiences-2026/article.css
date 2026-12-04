@@ -7,4 +7,4 @@
 @keyframes cx-on { 0%,8% { opacity:.35; } 20%,90% { opacity:1; } 100% { opacity:.35; } }
 .cx-guide .cx-rows { margin-top:18px; }
 .cx-guide .cx-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; padding:12px 0; border-bottom:1px solid var(--fe-border); color:var(--fe-ink); }
-.cx-guide .cx-row strong { font-family:'DM Serif Display',serif; font-weight:400; font-size:1.3rem; color:var(--fe-accent); white-space:nowrap; }
+.cx-guide .cx-row strong { font-family:var(--f-display);font-weight:700; font-weight:400; font-size:1.3rem; color:var(--fe-accent); white-space:nowrap; }

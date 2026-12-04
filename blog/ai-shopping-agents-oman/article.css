@@ -47,7 +47,7 @@ html body.ag-guide.page-blog-article .blog-post-content pre.ag-code { background
 .ag-guide .ag-items input { flex:0 0 auto; width:18px; height:18px; margin-top:2px; accent-color:var(--ag-accent); }
 .ag-guide .ag-meter { position:relative; height:16px; margin:18px 0 8px; border-radius:999px; background:color-mix(in srgb,var(--ag-ink) 10%,transparent); overflow:hidden; }
 .ag-guide .ag-meter i { position:absolute; inset:0 auto 0 0; border-radius:999px; background:linear-gradient(90deg,var(--ag-low),var(--ag-mid) 50%,var(--ag-high)); background-size:var(--full,100%) 100%; transition:width .4s ease; }
-html body.ag-guide.page-blog-article .blog-post-content .ag-result strong { font-family:'DM Serif Display',serif; font-size:2rem; font-weight:400; color:var(--ag-accent) !important; }
+html body.ag-guide.page-blog-article .blog-post-content .ag-result strong { font-family:var(--f-display);font-weight:700; font-size:2rem; font-weight:400; color:var(--ag-accent) !important; }
 html body.ag-guide.page-blog-article .blog-post-content .ag-result ol { margin:10px 0 0 !important; padding-left:22px !important; border:0 !important; background:none !important; box-shadow:none !important; max-width:none !important; }
 html body.ag-guide.page-blog-article .blog-post-content .ag-result li { color:var(--ag-ink) !important; }
 html body.ag-guide.page-blog-article .blog-post-content .ag-small { font-size:.85rem !important; opacity:.85; }

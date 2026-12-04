@@ -14,7 +14,7 @@ assert(current, 'Production route is missing');
 await api(`${base}/${current.id}`, {method: 'PUT', body: JSON.stringify({pattern: current.pattern, script: config.name, request_limit_fail_open: true})});
 assert((await api(`${base}/${current.id}`)).request_limit_fail_open, 'Vercel fallback is not enabled');
 // Compare deployed content with this build; retry while edge caches converge.
-for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/home.js', 'tools/shared/tool-kit.css', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css']) {
+for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/home.js', 'tools/shared/tool-kit.css', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js']) {
   const expected = await readFile(`.vercel/site-static/${path}`, 'utf8');
   let matched = false;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -40,4 +40,12 @@ for (const [path, marker] of [['work/', 'w-case'], ['services/', 'data-sv-add'],
   const html = await page.text();
   assert(html.includes('/desk/pages.css') && html.includes(marker), `/${path} is not on the Open Desk page system`);
 }
+const insights = await fetch('https://hisanali.com/blog/');
+assert(insights.ok, `Insights hub returned ${insights.status}`);
+const insightsHtml = await insights.text();
+assert(insightsHtml.includes('/desk/insights.js') && insightsHtml.includes('data-in-grid'), 'Insights hub is not on the Open Desk page system');
+const article = await fetch('https://hisanali.com/blog/ads-incrementality-test-oman/');
+assert(article.ok, `Sample article returned ${article.status}`);
+const articleHtml = await article.text();
+assert(articleHtml.includes('/desk/article.css') && !articleHtml.includes('class="ua-header'), 'Articles are not on the Open Desk article template');
 console.log('Production assets verified; Vercel fallback enabled.');

@@ -4,8 +4,9 @@
 import { ensureTracking } from './site-shell.ts';
 import { fillTools } from './tools-catalog.ts';
 import { fillPlay } from './play-catalog.ts';
+import { fillInsights } from './insights-catalog.ts';
 
-const version = '20261203-1';
+const version = '20261205-1';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
@@ -194,7 +195,7 @@ export const deskFooter = `<footer class="d-foot">
 
 // Runs before first paint: applies the saved theme and arms scroll reveals.
 // If desk.js never arrives, the reveal class is removed so nothing stays hidden.
-const deskInit = `<script id="desk-init">(()=>{const r=document.documentElement;try{if(localStorage.getItem('desk-theme')==='dark')r.dataset.theme='dark'}catch(e){}if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('d-js');setTimeout(()=>{if(!window.deskReady)r.classList.remove('d-js')},3000)}})();</script>`;
+const deskInit = `<script id="desk-init">(()=>{const r=document.documentElement;try{if(localStorage.getItem('desk-theme')==='dark'){r.dataset.theme='dark';if(r.hasAttribute('data-legacy-dark'))r.classList.add('theme-dark')}}catch(e){}if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('d-js');setTimeout(()=>{if(!window.deskReady)r.classList.remove('d-js')},3000)}})();</script>`;
 
 const deskHead = `${deskInit}<link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/desk/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/desk/desk.css?v=${version}">`;
 const deskScript = `<script src="/desk/desk.js?v=${version}" defer></script>`;
@@ -211,5 +212,5 @@ export function applyDeskShell(html: string, pathname: string) {
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
-  return ensureTracking(fillPlay(fillTools(page, pathname)));
+  return ensureTracking(fillInsights(fillPlay(fillTools(page, pathname))));
 }

@@ -17,6 +17,8 @@
   /* theme: light unless the visitor chose dark */
   const paintTheme = () => {
     const dark = root.dataset.theme === 'dark';
+    // articles moved from the earlier frame still key their night colours on .theme-dark
+    if (root.hasAttribute('data-legacy-dark')) root.classList.toggle('theme-dark', dark);
     $$('[data-d-theme]').forEach((button) => {
       button.setAttribute('aria-pressed', String(dark));
       button.setAttribute('aria-label', dark ? 'Switch to the light desk' : 'Switch to the night desk');

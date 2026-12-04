@@ -1,6 +1,6 @@
 .mb-guide .mb-bands { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:24px 0; }
 .mb-guide .mb-band { padding:22px 20px; border-radius:18px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
-.mb-guide .mb-band b { display:block; font-family:'DM Serif Display',serif; font-size:2.3rem; font-weight:400; line-height:1; color:var(--fe-accent); }
+.mb-guide .mb-band b { display:block; font-family:var(--f-display);font-weight:700; font-size:2.3rem; font-weight:400; line-height:1; color:var(--fe-accent); }
 .mb-guide .mb-band:nth-child(2) b { color:var(--fe-accent-2); }
 .mb-guide .mb-band span { display:block; margin:6px 0 8px; font-weight:800; font-size:.8rem; letter-spacing:.07em; text-transform:uppercase; }
 html body.fe-page.page-blog-article .blog-post-content .mb-band p { margin:0 !important; color:var(--fe-muted) !important; font-size:.9rem !important; line-height:1.55 !important; max-width:none; }

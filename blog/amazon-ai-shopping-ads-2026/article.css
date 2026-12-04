@@ -17,7 +17,7 @@ html.theme-dark .am-guide .am-card { background:#2b2412; }
 .am-guide .am-card i { width:48px; height:48px; border-radius:10px; background:linear-gradient(135deg,#3c4a5c,#8a9bb0); } .am-guide .am-card b { display:block; font-size:.86rem; } .am-guide .am-card small { font-size:.74rem; opacity:.75; }
 .am-guide .am-steps { display:grid; gap:10px; margin:22px 0; }
 .am-guide .am-steps > div { display:grid; grid-template-columns:48px 1fr; column-gap:16px; padding:18px 20px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
-.am-guide .am-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:'DM Serif Display',serif; font-size:1.4rem; font-weight:400; }
+.am-guide .am-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:var(--f-display);font-weight:700; font-size:1.4rem; font-weight:400; }
 html.theme-dark .am-guide .am-steps > div > b { color:#111; }
 html body.fe-page.page-blog-article .blog-post-content .am-steps h3 { margin:2px 0 4px !important; padding:0 !important; font-size:1.05rem !important; color:var(--fe-ink) !important; }
 html body.fe-page.page-blog-article .blog-post-content .am-steps p { margin:0 !important; font-size:.9rem !important; line-height:1.55 !important; color:var(--fe-muted) !important; max-width:none; }

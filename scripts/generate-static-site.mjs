@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyDeskShell } from '../app/desk-shell.ts';
 import { prepareInteriorPage } from '../app/page-renderer.ts';
+import { articles, insightMaps } from '../app/insights-catalog.ts';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
@@ -36,3 +37,12 @@ async function renderDirectory(directory) {
 
 await renderDirectory(projectRoot);
 console.log(`Generated shared static shell for ${renderedPages} pages`);
+
+// Every article folder should be listed in app/insights-catalog.ts, or the hub will not show it.
+const listed = new Set([...articles.map((article) => article.slug), ...insightMaps.map((map) => map.href.split('/')[2])]);
+const unlisted = [];
+for (const entry of await readdir(path.join(projectRoot, 'blog'), { withFileTypes: true })) {
+  if (!entry.isDirectory() || listed.has(entry.name)) continue;
+  try { await readFile(path.join(projectRoot, 'blog', entry.name, 'index.html')); unlisted.push(entry.name); } catch {}
+}
+if (unlisted.length) console.warn(`Insights hub: add these articles to app/insights-catalog.ts: ${unlisted.join(', ')}`);
