@@ -1,5 +1,6 @@
 import { BUSINESSES } from '../config/businesses';
 import { ECON } from '../config/economy';
+import type { WeatherKind } from '../config/types';
 
 // ---- tiny event bus -------------------------------------------------------
 
@@ -85,6 +86,8 @@ export interface SaveData {
   settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number };
   day: number;
   clock: number;
+  /** What the sky is doing, and how many seconds of it are left. Stays sunny until Commercial Street opens. */
+  weather: { kind: WeatherKind; t: number };
   pos: { x: number; z: number };
   lastSeen: number;
 }
@@ -123,6 +126,7 @@ export function freshSave(): SaveData {
     settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28 },
     day: 1,
     clock: ECON.day.startAt,
+    weather: { kind: 'sunny', t: 0 },
     pos: { x: 8, z: 1.6 },
     lastSeen: Date.now(),
   };

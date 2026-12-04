@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { BUSINESSES, PLAYER_UPGRADES, STYLES } from '../config/businesses';
+import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { ECON, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS } from '../config/meta';
-import type { UnlockDef, UpgradeDef } from '../config/types';
+import type { UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import { MAT } from '../gfx/builder';
 import { CharacterRenderer } from '../gfx/characters';
 import { FloatText, Particles } from '../gfx/fx';
@@ -12,8 +12,9 @@ import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
 import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
-import { Street, WORLD_X0, WORLD_X1 } from '../world/street';
+import { Street, WORLD_X0, WORLD_X1, WORLD_X2 } from '../world/street';
 import { Walkers } from '../world/walkers';
+import { nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
 import { AudioSystem } from './audio';
 import { claimDaily, localDate, rollDaily, trackDaily } from './daily';
 import { Input } from './input';
@@ -89,6 +90,7 @@ export class Game {
   private goalTimer = 0;
   private metaTimer = 0;
   private dateTimer = 0;
+  private gateOpen = false;
   private pointer: HTMLElement;
   private proj = new THREE.Vector3();
 
@@ -113,10 +115,13 @@ export class Game {
     this.audio.hapticsOn = this.save.settings.haptics;
 
     this.player = new Player(this.items);
-    this.player.x = Math.min(WORLD_X1 - 1, Math.max(WORLD_X0 + 1, this.save.pos.x));
+    this.gateOpen = this.districtOpen('commercial');
+    this.player.x = Math.min((this.gateOpen ? WORLD_X2 : WORLD_X1) - 1, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage);
+    this.street.setGate(this.gateOpen, `OPENS AT ${formatCash(DISTRICTS.find((d) => d.id === 'commercial')!.requires)} EARNED`);
+    this.stage.setWeather(this.weather, 0, true);
     this.walkers = new Walkers();
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
     this.ring = new THREE.Mesh(
@@ -137,6 +142,8 @@ export class Game {
       isRush: () => this.isRush(),
       eventTraffic: () => (this.event?.kind === 'festival' ? ECON.events.festival.traffic : 1),
       eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
+      weatherTraffic: (def) => def.weather?.[this.weather] ?? 1,
+      districtOpen: (id) => this.districtOpen(id),
       onCritic: (site, happy) => this.onCritic(site, happy),
       onUnlock: (site, id, def) => this.onUnlock(site, id, def),
     };
@@ -341,6 +348,45 @@ export class Game {
     this.eventTimer = started ? rand(ECON.events.gap[0], ECON.events.gap[1]) : 20;
   }
 
+  // ---- districts and weather ----------------------------------------------
+
+  /** A district opens for good once enough has been earned over the whole game. */
+  districtOpen(id: string | undefined): boolean {
+    if (!id) return true;
+    const d = DISTRICTS.find((x) => x.id === id);
+    return !!d && this.save.lifetime >= d.requires;
+  }
+
+  /** What the sky is doing. There is no weather to speak of until Commercial Street opens. */
+  get weather(): WeatherKind {
+    return this.gateOpen ? this.save.weather.kind : 'sunny';
+  }
+
+  /** Changes the weather now. Normally it changes by itself; tests and events call this. */
+  setWeather(kind: WeatherKind, seconds = rand(WEATHER_SECONDS[0], WEATHER_SECONDS[1])) {
+    this.save.weather = { kind, t: seconds };
+    if (!this.gateOpen) return;
+    bus.emit('toast', { text: WEATHER[kind].toast, kind: WEATHER[kind].kind });
+    bus.emit('change');
+  }
+
+  private updateWorld(dt: number) {
+    if (!this.gateOpen) {
+      if (!this.districtOpen('commercial')) return;
+      this.gateOpen = true;
+      this.street.setGate(true, '');
+      this.rebuildCollision();
+      for (const s of this.sites) s.refreshPads();
+      this.save.weather = { kind: 'sunny', t: rand(WEATHER_SECONDS[0], WEATHER_SECONDS[1]) };
+      this.audio.levelUp();
+      bus.emit('toast', { text: 'Commercial Street is open! Walk east past the bakery', kind: 'gold' });
+      bus.emit('change');
+      return;
+    }
+    this.save.weather.t -= dt;
+    if (this.save.weather.t <= 0) this.setWeather(nextWeather(this.save.weather.kind));
+  }
+
   claimMission(id: number) {
     const i = this.save.missions.active.findIndex((m) => m.id === id);
     const m = this.save.missions.active[i];
@@ -385,7 +431,7 @@ export class Game {
 
   travel(siteId: string) {
     const site = this.sites.find((s) => s.def.id === siteId);
-    if (!site) return;
+    if (!site || !this.districtOpen(site.def.district)) return;
     const door = site.def.shell.door;
     this.player.x = site.x0 + (door[0] + door[1]) / 2;
     this.player.z = 1.7;
@@ -713,6 +759,7 @@ export class Game {
     this.goalTimer -= dt;
     if (this.goalTimer <= 0) { this.goalTimer = 0.4; this.updateGoal(); }
     this.updateEvents(dt);
+    this.updateWorld(dt);
     this.metaTimer -= dt;
     if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); }
     this.dateTimer -= dt / this.timeScale;
@@ -726,6 +773,7 @@ export class Game {
 
   private render(dt: number, frameMs: number) {
     const stage = this.stage;
+    stage.setWeather(this.weather, dt);
     stage.setTime(this.save.clock);
     stage.follow(this.player.x, this.player.z, dt);
     this.chars.begin(this.player.x, 24 + 16 * this.stage.zoom);

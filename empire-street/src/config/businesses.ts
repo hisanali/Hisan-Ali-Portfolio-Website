@@ -1,5 +1,7 @@
 import { BAKERY } from './bakery';
+import { ICECREAM } from './icecream';
 import { PIZZA } from './pizza';
+import { SUPERMARKET } from './supermarket';
 import type { BusinessDef, DistrictDef, PlannedBusiness, StyleDef, UpgradeDef } from './types';
 
 // Coordinates are site-local: x grows east from the lot's west edge, z is 0 at the
@@ -128,6 +130,7 @@ const COFFEE: BusinessDef = {
   icon: 'coffee',
   lotX: 30,
   rent: 60,
+  weather: { rain: 1.3, heat: 0.85 },
   buy: { cost: 24000, label: 'Buy Coffee Shop', pad: [6.5, 1.5], requires: 'burger:expand' },
   theme: {
     wall: 0xe9f3ec, wallTrim: 0x2f7d67, floorA: 0xd9c3a3, floorB: 0xcdb48f,
@@ -210,7 +213,7 @@ const COFFEE: BusinessDef = {
 };
 
 /** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY];
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -218,7 +221,7 @@ export const PLAYER_UPGRADES: UpgradeDef[] = [
 ];
 
 /** Lots that are visibly reserved on the street for upcoming industries. */
-export const FUTURE_LOTS: { lotX: number; w: number; name: string }[] = [];
+export const FUTURE_LOTS: { lotX: number; w: number; name: string }[] = [{ lotX: 129, w: 14, name: 'CAR WASH' }];
 
 /** Colour schemes for owned businesses. The first entry keeps each shop's own colours. */
 export const STYLES: StyleDef[] = [
@@ -236,8 +239,6 @@ export const STYLES: StyleDef[] = [
 ];
 
 export const PLANNED: PlannedBusiness[] = [
-  { id: 'supermarket', name: 'Supermarket', district: 'commercial', icon: 'cart' },
-  { id: 'icecream', name: 'Ice Cream Shop', district: 'commercial', icon: 'cone' },
   { id: 'carwash', name: 'Car Wash', district: 'commercial', icon: 'drop' },
   { id: 'petrol', name: 'Petrol Station', district: 'downtown', icon: 'pump' },
   { id: 'fashion', name: 'Fashion Store', district: 'downtown', icon: 'shirt' },

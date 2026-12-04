@@ -1,7 +1,12 @@
 // Shared configuration types. A business is pure data: the engine reads these
 // definitions and builds stations, staff, customers and unlock pads from them.
 
-export type ItemKind = 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut' | 'cash' | 'trash';
+export type ItemKind =
+  | 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut'
+  | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake'
+  | 'cash' | 'trash';
+
+export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
 
 export type Vec2 = [number, number];
 
@@ -36,7 +41,9 @@ interface StationBase {
 
 export interface ProducerDef extends StationBase {
   type: 'producer';
-  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer';
+  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender';
+  /** pallet: the colour of the boxes on it. */
+  tint?: number;
   product: string;
   /** Seconds per unit before upgrades. */
   time: number;
@@ -74,6 +81,10 @@ export interface ServiceDef extends StationBase {
   dineIn?: boolean;
   /** Shelves customers may browse before queueing (self-service). */
   browse?: { shelf: string; chance: number; max: number }[];
+  /** counter only: 'till' is a narrow checkout lane with a conveyor instead of a wide counter. */
+  model?: 'till';
+  /** Services sharing a lane name are one bank of checkouts: a customer joins whichever queue is shortest. */
+  lane?: string;
 }
 
 export interface ShelfDef extends StationBase {
@@ -86,7 +97,7 @@ export interface ShelfDef extends StationBase {
   restock: Vec2;
   /** Seconds an item stays fresh on display; older stock is thrown away. */
   staleAfter?: number;
-  model?: 'case' | 'rack';
+  model?: 'case' | 'rack' | 'gondola' | 'fridge';
 }
 
 export interface TableDef extends StationBase {
@@ -165,6 +176,10 @@ export interface BusinessDef {
   icon: string;
   /** World X of the lot's west edge. */
   lotX: number;
+  /** The district the lot is in. Left out for the first street. */
+  district?: string;
+  /** How each kind of weather multiplies the number of customers. Left out = weather makes no difference. */
+  weather?: Partial<Record<WeatherKind, number>>;
   /** Cost to buy the business (0 = starter). */
   buy?: UnlockDef & { requires?: string };
   theme: ThemeDef;

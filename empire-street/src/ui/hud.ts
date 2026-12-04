@@ -4,6 +4,7 @@ import { ACHIEVEMENTS } from '../config/meta';
 import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
 import { streakMult } from '../core/daily';
+import { WEATHER } from '../core/weather';
 import { bus, type SaveData } from '../core/state';
 import { type CameraView, VIEWS, ZOOMS } from '../gfx/stage';
 import { ICON } from './icons';
@@ -197,7 +198,9 @@ export class Hud {
     const hh = Math.floor(hour);
     const mm = Math.floor((hour - hh) * 6) * 10;
     const night = save.clock < 0.26 || save.clock > 0.86;
-    this.clockEl.innerHTML = `${night ? ICON.moon : ICON.sun}<b>Day ${save.day}</b> ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    const sky = WEATHER[g.weather];
+    this.clockEl.title = sky.name;
+    this.clockEl.innerHTML = `${g.weather === 'sunny' ? (night ? ICON.moon : ICON.sun) : ICON[sky.icon]}<b>Day ${save.day}</b> ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     this.clockEl.classList.toggle('rush', g.isRush());
 
     const away = g.awayIncome();
@@ -437,8 +440,10 @@ export class Hud {
         const planned = PLANNED.filter((p) => p.district === d.id);
         html += `<div class="district ${open ? '' : 'locked'}" style="--c:${d.color}">
           <div class="district-head"><span class="district-dot"></span><div><b>${esc(d.name)}</b><em>${esc(d.blurb)}</em></div>${open ? '' : `<span class="lockchip">${ICON.lock}${formatCash(d.requires)}</span>`}</div>`;
-        if (d.id === 'neighborhood') {
-          for (const site of g.sites) {
+        const here = g.sites.filter((x) => (x.def.district ?? 'neighborhood') === d.id);
+        if (!open) html += `<div class="bar thin"><i style="width:${Math.min(100, (save.lifetime / d.requires) * 100)}%"></i></div>`;
+        {
+          for (const site of here) {
             const def = site.def;
             const icon = ICON[def.icon] ?? ICON.shop;
             if (site.owned) {
@@ -457,12 +462,10 @@ export class Hud {
               const ready = site.buyAvailable();
               html += `<div class="row tall muted"><div class="row-ico">${icon}</div>
                 <div class="row-main"><div class="row-title">${esc(def.name)}</div><div class="row-sub">${esc(def.kind)} · ${esc(def.blurb)}</div>
-                <span class="status idle">${ready ? `For sale · ${formatCash(def.buy!.cost)}` : esc(requirementText(def))}</span></div>
-                <button class="buy go" data-act="travel" data-id="${def.id}">${ICON.go}</button></div>`;
+                <span class="status idle">${ready ? `For sale · ${formatCash(def.buy!.cost)}` : esc(open ? requirementText(def) : `Locked · opens with ${d.name}`)}</span></div>
+                <button class="buy go" data-act="travel" data-id="${def.id}" ${open ? '' : 'disabled'}>${ICON.go}</button></div>`;
             }
           }
-        } else if (!open) {
-          html += `<div class="bar thin"><i style="width:${Math.min(100, (save.lifetime / d.requires) * 100)}%"></i></div>`;
         }
         if (planned.length) html += `<div class="chips">${planned.map((p) => `<span>${esc(p.name)}</span>`).join('')}<span class="soon">coming soon</span></div>`;
         html += `</div>`;

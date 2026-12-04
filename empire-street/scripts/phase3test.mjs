@@ -71,13 +71,14 @@ await page.evaluate(() => {
   g.refreshDaily();
   for (const k of ['@carry', '@stock', '@serve', '@cash', '@beans', '@dough', '@bread']) g.save.flags[k] = true;
   for (const site of g.sites) {
+    if (site.def.district) continue; // Commercial Street has its own test (commercialtest.mjs)
     if (!site.owned) site.unlock('@buy');
     for (let pass = 0; pass < 60 && site.pads.length > 0; pass++) for (const p of [...site.pads]) site.unlock(p.id);
   }
   g.timeScale = 6;
   g.eventTimer = 1e9; // events are started by hand below
 });
-const built = await page.evaluate(() => window.__es.sites.map((s) => ({ id: s.def.id, owned: s.owned, pads: s.pads.length, manager: s.hasManager })));
+const built = await page.evaluate(() => window.__es.sites.filter((s) => !s.def.district).map((s) => ({ id: s.def.id, owned: s.owned, pads: s.pads.length, manager: s.hasManager })));
 check('all four businesses can be bought and fully built', built.length === 4 && built.every((s) => s.owned && s.pads === 0 && s.manager), JSON.stringify(built));
 
 // ---- 3. pizzeria: dough -> oven chain and scooter deliveries ---------------
@@ -221,7 +222,7 @@ await page.waitForTimeout(350);
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => [...document.querySelectorAll('.district .row .row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')));
-check('world map lists all four businesses', ['Crust & Co.', 'Golden Crumb'].every((n) => map.some((m) => m.startsWith(n))) && map.length === 4, JSON.stringify(map));
+check('world map lists the four businesses of the first street', ['Patty Palace', 'Bean Scene', 'Crust & Co.', 'Golden Crumb'].every((n, i) => map[i]?.startsWith(n)) && map.length === 6, JSON.stringify(map));
 await shot('p3-map');
 await page.click('.sheet-close');
 await page.evaluate(() => window.__es.persist());

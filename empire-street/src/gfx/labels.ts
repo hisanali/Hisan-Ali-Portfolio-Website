@@ -70,6 +70,39 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.strokeStyle = '#d9a05b'; ctx.lineWidth = 30; ctx.beginPath(); ctx.arc(0, 2, 27, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#f28ab2'; ctx.lineWidth = 20; ctx.beginPath(); ctx.arc(0, -1, 27, 0, Math.PI * 2); ctx.stroke();
       break;
+    case 'produce':
+      ctx.fillStyle = '#e24a3b'; ctx.beginPath(); ctx.arc(0, 6, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f7826f'; ctx.beginPath(); ctx.ellipse(-14, -8, 10, 14, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4fa63a';
+      ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-22, -44); ctx.lineTo(-6, -26); ctx.lineTo(0, -48); ctx.lineTo(6, -26); ctx.lineTo(22, -44); ctx.closePath(); ctx.fill();
+      break;
+    case 'milk':
+      ctx.fillStyle = '#fdfdf8';
+      ctx.beginPath(); ctx.moveTo(-26, 44); ctx.lineTo(-26, -18); ctx.lineTo(-12, -40); ctx.lineTo(12, -40); ctx.lineTo(26, -18); ctx.lineTo(26, 44); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#c9d2e0'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = '#4c8df6'; ctx.fillRect(-26, 0, 52, 22);
+      ctx.fillStyle = '#c9d2e0'; rounded(ctx, -14, -48, 28, 10, 3); ctx.fill();
+      break;
+    case 'snack':
+      ctx.fillStyle = '#f28a2e'; rounded(ctx, -34, -42, 68, 84, 10); ctx.fill();
+      ctx.fillStyle = '#d96a1a'; ctx.fillRect(-34, -42, 68, 10); ctx.fillRect(-34, 32, 68, 10);
+      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 15, -0.3, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'icecream':
+      ctx.fillStyle = '#d9a05b';
+      ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(0, 48); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f7a8c4'; ctx.beginPath(); ctx.arc(0, -8, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fdf3dc'; ctx.beginPath(); ctx.arc(2, -32, 18, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'shake':
+      ctx.fillStyle = '#f9d7e3';
+      ctx.beginPath(); ctx.moveTo(-28, -18); ctx.lineTo(28, -18); ctx.lineTo(20, 46); ctx.lineTo(-20, 46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f28ab2';
+      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(26, 0); ctx.lineTo(23, 24); ctx.lineTo(-23, 24); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fdfdf8'; ctx.beginPath(); ctx.arc(0, -18, 28, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#4c8df6'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(6, -30); ctx.lineTo(18, -50); ctx.stroke();
+      break;
     case 'stale':
       ctx.fillStyle = '#f2a51e'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 33, 0, Math.PI * 2); ctx.fill();

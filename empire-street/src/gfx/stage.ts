@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { WeatherKind } from '../config/types';
 
 // Renderer, camera rig, lighting and the day/night cycle. Also owns adaptive
 // resolution: the pixel ratio is lowered when frames run long and raised again
@@ -17,6 +18,9 @@ const DAY_KEYS: { t: number; sky: number; sun: number; sunI: number; hemi: numbe
 
 const cA = new THREE.Color();
 const cB = new THREE.Color();
+const OVERCAST = new THREE.Color(0x93a1b0);
+const HAZE = new THREE.Color(0xffdfa6);
+const RAIN_DROPS = 260;
 
 /** Where the camera stands: to the right of the player, to the left, or straight in front. */
 export type CameraView = 'right' | 'left' | 'straight';
@@ -68,6 +72,14 @@ export class Stage {
   private ratioTimer = 0;
   private shake = 0;
 
+  /** Weather, each eased between 0 and 1: cloud cover, rainfall and heat haze. */
+  private cloud = 0;
+  private wet = 0;
+  private hot = 0;
+  private rain: THREE.LineSegments;
+  private rainSeed = new Float32Array(RAIN_DROPS * 3);
+  private rainT = 0;
+
   constructor(private container: HTMLElement) {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || window.devicePixelRatio < 2.5, powerPreference: 'high-performance' });
@@ -96,6 +108,15 @@ export class Stage {
     this.sun.shadow.radius = 3;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
+
+    for (let i = 0; i < this.rainSeed.length; i++) this.rainSeed[i] = Math.random();
+    const drops = new THREE.BufferGeometry();
+    drops.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RAIN_DROPS * 6), 3));
+    this.rain = new THREE.LineSegments(drops, new THREE.LineBasicMaterial({ color: 0xe4f0fa, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    this.rain.frustumCulled = false;
+    this.rain.visible = false;
+    this.rain.renderOrder = 3;
+    this.scene.add(this.rain);
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -177,6 +198,36 @@ export class Stage {
     this.camera.lookAt(this.focus.x, 0.6, this.focus.z);
     this.sun.target.position.set(this.focus.x, 0, this.focus.z - 2);
     this.sun.position.set(this.focus.x - 12, 26, this.focus.z + 9);
+    this.fall(dt);
+  }
+
+  /** Eases the sky toward a kind of weather; `now` jumps there. */
+  setWeather(kind: WeatherKind, dt: number, now = false) {
+    const k = now ? 1 : 1 - Math.exp(-dt * 0.9);
+    this.cloud += ((kind === 'rain' ? 1 : kind === 'cloudy' ? 0.7 : 0) - this.cloud) * k;
+    this.wet += ((kind === 'rain' ? 1 : 0) - this.wet) * k;
+    this.hot += ((kind === 'heat' ? 1 : 0) - this.hot) * k;
+  }
+
+  /** Rain streaks in a box that follows the camera's focus. */
+  private fall(dt: number) {
+    const on = this.wet > 0.02;
+    this.rain.visible = on;
+    if (!on) return;
+    (this.rain.material as THREE.LineBasicMaterial).opacity = 0.5 * this.wet;
+    this.rainT += dt;
+    const pos = this.rain.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const a = pos.array as Float32Array;
+    const span = 24 * Math.max(1, this.zoomNow);
+    for (let i = 0; i < RAIN_DROPS; i++) {
+      const x = this.focus.x + (this.rainSeed[i * 3] * 2 - 1) * span;
+      const z = this.focus.z + (this.rainSeed[i * 3 + 1] * 2 - 1) * span * 0.8 - 3;
+      const y = 16 - ((this.rainT * 21 + this.rainSeed[i * 3 + 2] * 16) % 16);
+      const j = i * 6;
+      a[j] = x; a[j + 1] = y; a[j + 2] = z;
+      a[j + 3] = x - 0.14; a[j + 4] = y - 0.8; a[j + 5] = z;
+    }
+    pos.needsUpdate = true;
   }
 
   /** clock: 0..1 through the day. */
@@ -197,6 +248,23 @@ export class Stage {
     this.hemi.intensity = a.hemiI + (b.hemiI - a.hemiI) * k;
     const sunI = this.sun.intensity;
     this.night = Math.max(0, Math.min(1, (1.5 - sunI) / 0.9));
+    // Weather on top of the time of day. Clouds only matter while there is daylight to block.
+    const day = 1 - this.night;
+    const bg = this.scene.background as THREE.Color;
+    if (this.cloud > 0.001) {
+      bg.lerp(OVERCAST, this.cloud * (0.35 + 0.3 * day));
+      (this.scene.fog as THREE.Fog).color.copy(bg);
+      this.sun.intensity *= 1 - 0.5 * this.cloud;
+      this.sun.color.lerp(OVERCAST, 0.5 * this.cloud);
+      this.hemi.color.lerp(OVERCAST, 0.35 * this.cloud);
+    }
+    if (this.hot > 0.001 && day > 0) {
+      const h = this.hot * day;
+      bg.lerp(HAZE, 0.22 * h);
+      (this.scene.fog as THREE.Fog).color.copy(bg);
+      this.sun.color.lerp(HAZE, 0.4 * h);
+      this.sun.intensity *= 1 + 0.12 * h;
+    }
   }
 
   render(frameMs: number, dt: number) {

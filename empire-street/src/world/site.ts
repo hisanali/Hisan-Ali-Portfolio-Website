@@ -37,6 +37,10 @@ export interface Ctx {
   /** Multipliers from the street event that is running, if any. */
   eventTraffic(): number;
   eventPrice(): number;
+  /** How the current weather multiplies this business's customers. */
+  weatherTraffic(def: BusinessDef): number;
+  /** Has the player opened this district yet? */
+  districtOpen(id: string | undefined): boolean;
   onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
 }
@@ -56,6 +60,8 @@ function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 /** Services whose customers arrive in vehicles and wait in fixed slots. */
 function vehicular(d: ServiceDef): boolean { return d.kind === 'drive' || d.kind === 'delivery'; }
 function randInt(a: number, b: number) { return Math.floor(rand(a, b + 1)); }
+/** Deliveries just sit there: no steam, no noise. */
+function quiet(d: ProducerDef): boolean { return d.model === 'crates' || d.model === 'pallet'; }
 
 /** Physical money waiting to be picked up. */
 class CashPile {
@@ -103,6 +109,8 @@ interface ServiceRT {
   def: ServiceDef; stock: Map<string, Pile>; cap: number; cash: CashPile; queue: Customer[]; cars: Car[];
   expected: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
   zone: Zone; mesh: THREE.Object3D | null;
+  /** Sales rung up here since the game was loaded. */
+  sales: number;
 }
 
 interface ShelfRT {
@@ -350,7 +358,7 @@ export class Site {
         const restock: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.0 };
         const s: ServiceRT = {
           def: d, stock, cap, cash: new CashPile(pool, this.wx(d.cash[0]), 0.03, d.cash[1], baseUnit),
-          queue: [], cars: [], expected: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null,
+          queue: [], cars: [], expected: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null, sales: 0,
         };
         d.menu.forEach((m, i) => {
           const kind = this.products.get(m.product)!.item;
@@ -372,7 +380,8 @@ export class Site {
       } else if (d.type === 'shelf') {
         const kind = this.products.get(d.product)!.item;
         const ry = (d.rot ?? 0) * Math.PI / 2;
-        const pile = new Pile(pool, kind, this.wx(d.x), 0.88, d.z, 5, 1, 0.4, 0.3, ry);
+        const deep = d.model === 'gondola' || d.model === 'fridge';
+        const pile = new Pile(pool, kind, this.wx(d.x), deep ? 0.84 : 0.88, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
         pile.setCount(this.save.stock[d.id + ':' + d.product] ?? 0);
         const zone: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.25 };
         const sh: ShelfRT = { def: d, pile, zone, mesh: null, ages: [], warn: false };
@@ -426,6 +435,9 @@ export class Site {
     else if (p.def.model === 'espresso') M.espresso(b, p.tier);
     else if (p.def.model === 'mixer') M.mixer(b, p.tier);
     else if (p.def.model === 'fryer') M.fryer(b, p.tier);
+    else if (p.def.model === 'softserve') M.softServe(b, p.tier);
+    else if (p.def.model === 'blender') M.blender(b, p.tier);
+    else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
       const glow = new Builder();
       if (p.def.model === 'oven') { M.oven(b, p.tier); M.ovenGlow(glow); } else { M.pizzaOven(b, p.tier); M.pizzaOvenGlow(glow); }
@@ -438,7 +450,8 @@ export class Site {
   private buildServiceMesh(s: ServiceRT) {
     const b = new Builder();
     const d = s.def;
-    if (d.kind === 'counter') M.counter(b, 4, this.theme);
+    if (d.model === 'till') M.tillLane(b, this.theme);
+    else if (d.kind === 'counter') M.counter(b, 4, this.theme);
     else if (d.kind === 'drive') M.driveWindow(b, this.theme);
     else M.windowCounter(b, this.theme);
     // cash mat
@@ -452,7 +465,10 @@ export class Site {
 
   private buildShelfMesh(s: ShelfRT) {
     const b = new Builder();
-    if (s.def.model === 'rack') M.displayRack(b, this.theme); else M.pastryCase(b, this.theme);
+    if (s.def.model === 'rack') M.displayRack(b, this.theme);
+    else if (s.def.model === 'gondola') M.gondola(b, this.theme);
+    else if (s.def.model === 'fridge') M.fridge(b, this.theme);
+    else M.pastryCase(b, this.theme);
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
 
@@ -494,7 +510,8 @@ export class Site {
     for (const s of this.services) {
       if (!this.stationOpen(s.def)) continue;
       const d = s.def;
-      if (d.kind === 'counter') add(d.x - 2.05, d.z - 0.5, d.x + 2.05, d.z + 0.5);
+      if (d.model === 'till') add(d.x - 0.5, d.z - 1.2, d.x + 0.5, d.z + 1.2);
+      else if (d.kind === 'counter') add(d.x - 2.05, d.z - 0.5, d.x + 2.05, d.z + 0.5);
       else if (d.kind === 'drive') add(d.x + 0.45, d.z - 1.0, d.x + 1.25, d.z + 1.0);
       else add(d.x - 1.0, d.z - 1.2, d.x + 1.0, d.z - 0.42);
     }
@@ -535,6 +552,7 @@ export class Site {
 
   /** Is the purchase requirement for an unowned business met? */
   buyAvailable(): boolean {
+    if (!this.ctx.districtOpen(this.def.district)) return false;
     const req = this.def.buy?.requires;
     if (!req) return true;
     const [siteId, id] = req.split(':');
@@ -977,7 +995,7 @@ export class Site {
       p.timer += dt;
       const time = p.def.time * this.prodTimeMult;
       p.smoke -= dt;
-      if (p.smoke <= 0 && p.def.model !== 'crates') {
+      if (p.smoke <= 0 && !quiet(p.def)) {
         p.smoke = 0.35;
         const lay = M.PRODUCER_LAYOUT[p.def.model];
         this.ctx.particles.puff(this.wx(p.def.x) - lay.w * 0.2, 1.25, p.def.z, p.def.model === 'grill' ? 0xe9e9ee : 0xffffff);
@@ -1039,11 +1057,14 @@ export class Site {
     // Spread the order over the menu by weight.
     const order: OrderLine[] = [];
     if (checkoutOnly) return { order, vip };
-    const total = d.menu.reduce((a, m) => a + m.weight, 0);
+    // Nobody orders something the shop has no machine for yet.
+    const makeable = d.menu.filter((m) => this.made(m.product));
+    const menu = makeable.length ? makeable : d.menu;
+    const total = menu.reduce((a, m) => a + m.weight, 0);
     for (let i = 0; i < n; i++) {
       let r = Math.random() * total;
-      let pick = d.menu[0].product;
-      for (const m of d.menu) { r -= m.weight; if (r <= 0) { pick = m.product; break; } }
+      let pick = menu[0].product;
+      for (const m of menu) { r -= m.weight; if (r <= 0) { pick = m.product; break; } }
       const line = order.find((o) => o.product === pick);
       if (line) line.need++;
       else order.push({ product: pick, need: 1, got: 0, sent: 0 });
@@ -1056,18 +1077,42 @@ export class Site {
     return [this.wx(q.start[0] + q.step[0] * i), q.start[1] + q.step[1] * i];
   }
 
+  private made(product: string): boolean {
+    return this.producers.some((p) => p.def.product === product && this.stationOpen(p.def));
+  }
+
   private canProduce(s: ServiceRT): boolean {
-    const made = (product: string) => this.producers.some((p) => p.def.product === product && this.stationOpen(p.def));
-    if (s.def.menu.some((m) => made(m.product))) return true;
+    if (s.def.menu.some((m) => this.made(m.product))) return true;
     return (s.def.browse ?? []).some((br) => {
       const shelf = this.shelves.find((x) => x.def.id === br.shelf);
-      return !!shelf && this.stationOpen(shelf.def) && made(shelf.def.product);
+      return !!shelf && this.stationOpen(shelf.def) && this.made(shelf.def.product);
     });
   }
 
   private trafficRate(): number {
     const r = ECON.rating;
-    return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1) * this.ctx.eventTraffic();
+    return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1)
+      * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def);
+  }
+
+  /** Is somebody there to serve at this checkout: its cashier, or the player standing in? */
+  private staffed(s: ServiceRT): boolean {
+    return !!s.server || (this.active && inZone(this.ctx.player, s.zone));
+  }
+
+  /** The open checkouts that share a bank of lanes with this one (just itself when it stands alone). */
+  private lanes(s: ServiceRT): ServiceRT[] {
+    if (!s.def.lane) return [s];
+    return this.services.filter((x) => x.def.lane === s.def.lane && this.stationOpen(x.def));
+  }
+
+  /** No room for another shopper: the queues this one could join are full. */
+  private queueFull(s: ServiceRT): boolean {
+    if (!s.def.lane) return s.queue.length + s.expected >= s.def.queue.max;
+    const all = this.lanes(s);
+    const open = all.filter((x) => this.staffed(x));
+    const room = (open.length ? open : [all[0]]).reduce((a, x) => a + x.def.queue.max, 0);
+    return all.reduce((a, x) => a + x.queue.length + x.expected, 0) >= room;
   }
 
   private spawnCustomers(dt: number) {
@@ -1093,7 +1138,7 @@ export class Site {
         this.cars.push(car);
         continue;
       }
-      if (s.queue.length + s.expected >= s.def.queue.max) continue;
+      if (this.queueFull(s)) continue;
       this.spawnWalker(s, false);
     }
   }
@@ -1107,7 +1152,11 @@ export class Site {
       const shelf = this.shelves.find((x) => x.def.id === br.shelf);
       if (!shelf || !this.stationOpen(shelf.def)) continue;
       openShelves.push({ shelf, max: br.max });
-      if (Math.random() < br.chance) plan.push({ shelf, want: randInt(1, br.max) });
+      if (Math.random() >= br.chance) continue;
+      // Two shelves of the same thing: go to the fuller one, not both.
+      const same = plan.findIndex((x) => x.shelf.def.product === shelf.def.product);
+      if (same < 0) plan.push({ shelf, want: randInt(1, br.max) });
+      else if (shelf.pile.count > plan[same].shelf.pile.count) plan[same].shelf = shelf;
     }
     if (order.length === 0 && plan.length === 0) {
       // Nobody walks into a self-service shop for nothing.
@@ -1169,14 +1218,23 @@ export class Site {
   spawnCritic(): boolean {
     if (!this.active) return false;
     const s = this.services.find((x) => this.stationOpen(x.def) && !vehicular(x.def) && this.canProduce(x));
-    if (!s || s.queue.length + s.expected >= s.def.queue.max) return false;
+    if (!s || this.queueFull(s)) return false;
     this.spawnWalker(s, true);
     return true;
   }
 
   private joinQueue(c: Customer) {
+    if (c.counted) { c.service.expected--; c.counted = false; }
+    if (c.service.def.lane) {
+      const all = this.lanes(c.service);
+      const open = all.filter((x) => this.staffed(x));
+      // Shortest queue wins; equally short ones are picked between at random so every lane gets used.
+      const pool = open.length ? open : all;
+      const load = Math.min(...pool.map((x) => x.queue.length));
+      const best = pool.filter((x) => x.queue.length === load);
+      c.service = best[randInt(0, best.length - 1)];
+    }
     const s = c.service;
-    if (c.counted) { s.expected--; c.counted = false; }
     s.queue.push(c);
     c.slot = s.queue.length - 1;
     const [x, z] = this.slotPos(s, c.slot);
@@ -1405,6 +1463,7 @@ export class Site {
     st.dayRevenue += gross;
     st.dayCosts += cogs + settle;
     st.served++;
+    s.sales++;
     s.cash.add(net);
 
     const fromX = who.x;
@@ -1644,11 +1703,17 @@ export class Site {
         d.value += units * (this.priceOf(m.product, s.def) - this.products.get(m.product)!.cost);
         demand.set(m.product, d);
       }
+      // A shopper visits one shelf per product, however many shelves carry it.
+      const pass = new Map<string, { miss: number; max: number }>();
       for (const br of s.def.browse ?? []) {
         const shelf = this.shelves.find((x) => x.def.id === br.shelf);
         if (!shelf || !this.stationOpen(shelf.def)) continue;
-        const product = shelf.def.product;
-        const units = perSec * br.chance * (1 + br.max) / 2;
+        const seen = pass.get(shelf.def.product) ?? { miss: 1, max: br.max };
+        seen.miss *= 1 - br.chance;
+        pass.set(shelf.def.product, seen);
+      }
+      for (const [product, seen] of pass) {
+        const units = perSec * (1 - seen.miss) * (1 + seen.max) / 2;
         const d = demand.get(product) ?? { units: 0, value: 0 };
         d.units += units;
         d.value += units * (this.priceOf(product, s.def) - this.products.get(product)!.cost);
@@ -1755,7 +1820,7 @@ export class Site {
     const pl = this.ctx.player;
     let level = 0;
     for (const p of this.producers) {
-      if (!p.working || p.def.model === 'crates') continue;
+      if (!p.working || quiet(p.def)) continue;
       const d = Math.hypot(pl.x - this.wx(p.def.x), pl.z - p.def.z);
       level = Math.max(level, Math.max(0, 1 - d / 9));
     }

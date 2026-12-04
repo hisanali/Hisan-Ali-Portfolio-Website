@@ -13,6 +13,7 @@
     "test:play": "node scripts/playtest.mjs",
     "test:ui": "node scripts/uitest.mjs",
     "test:phase3": "node scripts/phase3test.mjs",
+    "test:commercial": "node scripts/commercialtest.mjs",
     "test:recovery": "node scripts/recoverytest.mjs",
     "test:save": "node scripts/savetest.mjs"
   },

@@ -22,6 +22,9 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   mixer: { out: [0.52, 0.98, 0.05], w: 2.0, d: 1.0 },
   pizzaoven: { out: [1.0, 0.98, 0.05], in: [-1.08, 0.98, 0.05], w: 2.8, d: 1.1 },
   fryer: { out: [0.6, 0.96, 0.05], w: 2.1, d: 1.0 },
+  pallet: { out: [0.4, 0.32, 0.2], w: 2.0, d: 1.5 },
+  softserve: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
+  blender: { out: [0.72, 0.96, 0.05], in: [-0.78, 0.96, 0.05], w: 2.3, d: 1.0 },
 };
 
 export function grill(b: Builder, tier: number) {
@@ -175,6 +178,94 @@ export function displayRack(b: Builder, theme: ThemeDef) {
   b.box(2.2, 0.95, 0.06, WOOD_D, 0, 0.86, -0.37);
   b.box(2.24, 0.2, 0.1, theme.accent, 0, 1.78, -0.37, { r: 0.04 });
   b.box(2.2, 0.08, 0.04, theme.accent2, 0, 0.86, 0.39);
+}
+
+/** Stock-room pallet: wrapped cartons at the back, an open box at the front where goods are picked up. */
+export function pallet(b: Builder, tint: number) {
+  for (const z of [-0.5, 0, 0.5]) b.box(1.9, 0.07, 0.16, WOOD_D, 0, 0, z);
+  for (const x of [-0.8, 0, 0.8]) b.box(0.16, 0.07, 1.4, WOOD, x, 0.07, 0);
+  b.box(1.9, 0.05, 1.4, WOOD, 0, 0.14, 0);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    b.box(0.86, 0.42, 0.5, i + j === 1 ? 0xc9a26b : 0xbd9560, -0.48 + j * 0.92, 0.19 + i * 0.43, -0.42, { r: 0.02 });
+    b.box(0.3, 0.14, 0.01, tint, -0.48 + j * 0.92, 0.32 + i * 0.43, -0.165);
+  }
+  b.box(0.8, 0.4, 0.5, 0xbd9560, -0.5, 0.19, 0.22, { r: 0.02 });
+  b.box(0.3, 0.14, 0.01, tint, -0.5, 0.32, 0.475);
+  b.box(0.92, 0.12, 0.84, 0xc9a26b, 0.4, 0.19, 0.2, { r: 0.02 });
+  b.box(0.94, 0.03, 0.86, tint, 0.4, 0.2, 0.2);
+}
+
+/** Soft-serve machine on a cabinet, with two taps and a cone rack. */
+export function softServe(b: Builder, tier: number) {
+  const body = tier >= 2 ? GOLD : 0xf7a8c4;
+  b.box(2.1, 0.86, 1.0, 0xfdf6ee, 0, 0, 0, { r: 0.06 });
+  b.box(2.16, 0.08, 1.06, 0xdfe6ee, 0, 0.86, 0, { r: 0.03 });
+  b.box(0.95, 0.78, 0.7, body, -0.48, 0.94, -0.08, { r: 0.08 });
+  b.box(0.8, 0.22, 0.04, 0xfdfdf8, -0.48, 1.38, 0.275, { r: 0.02 });
+  for (const x of [-0.7, -0.26]) {
+    b.cyl(0.05, 0.05, 0.14, 0xcfd6dd, x, 1.08, 0.32, { seg: 8 });
+    b.box(0.05, 0.12, 0.05, DARK, x, 1.22, 0.36);
+  }
+  b.box(0.8, 0.03, 0.26, 0xcfd6dd, -0.48, 0.95, 0.38);
+  if (tier >= 1) b.sphere(0.2, 0xfdf3dc, -0.48, 1.86, -0.08, { seg: 9, rings: 6 });
+  if (tier >= 1) b.cyl(0.16, 0.03, 0.26, 0xd9a05b, -0.48, 1.62, -0.08, { seg: 8, rx: Math.PI });
+}
+
+/** Milkshake bench: a row of blenders, with a bay on the left for milk. */
+export function blender(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x4c8df6;
+  b.box(2.3, 0.86, 1.0, 0xfdf6ee, 0, 0, 0, { r: 0.06 });
+  b.box(2.36, 0.08, 1.06, 0xdfe6ee, 0, 0.86, 0, { r: 0.03 });
+  for (const x of [-0.18, 0.2]) {
+    b.box(0.3, 0.16, 0.3, trim, x, 0.94, -0.1, { r: 0.04 });
+    b.cyl(0.12, 0.09, 0.34, 0xe9f4fb, x, 1.1, -0.1, { seg: 8 });
+    b.cyl(0.125, 0.125, 0.04, DARK, x, 1.44, -0.1, { seg: 8 });
+  }
+  b.box(0.62, 0.03, 0.5, 0xcfd6dd, -0.78, 0.945, 0.05);
+  b.box(2.3, 0.5, 0.06, trim, 0, 0.94, -0.47, { r: 0.03 });
+}
+
+/** Supermarket gondola: a tall back panel with one working shelf at hand height and stock below. */
+export function gondola(b: Builder, theme: ThemeDef) {
+  b.box(2.24, 0.16, 0.84, 0x9aa4b0, 0, 0, 0, { r: 0.02 });
+  b.box(2.2, 1.84, 0.07, 0xe6ebf0, 0, 0.16, -0.37);
+  b.box(2.2, 0.05, 0.74, 0xf5f7f9, 0, 0.78, 0);
+  b.box(2.2, 0.06, 0.03, theme.accent2, 0, 0.78, 0.375);
+  b.box(2.2, 0.04, 0.5, 0xf5f7f9, 0, 1.52, -0.1);
+  b.box(2.2, 0.05, 0.03, theme.accent2, 0, 1.52, 0.15);
+  for (let i = 0; i < 5; i++) {
+    b.box(0.34, 0.3, 0.3, [0xf28a2e, 0x4c8df6, 0x57c785, 0xe24a3b, 0xffc23d][i], -0.84 + i * 0.42, 0.16, 0.05, { r: 0.03 });
+    b.box(0.3, 0.26, 0.24, [0x57c785, 0xffc23d, 0xf28a2e, 0x4c8df6, 0xe24a3b][i], -0.84 + i * 0.42, 1.56, -0.14, { r: 0.03 });
+  }
+  b.box(2.28, 0.24, 0.12, theme.accent, 0, 1.98, -0.36, { r: 0.04 });
+  for (const x of [-1.1, 1.1]) b.box(0.05, 2.0, 0.8, 0xc3ccd6, x, 0, 0);
+}
+
+/** Open chiller cabinet for dairy. */
+export function fridge(b: Builder, theme: ThemeDef) {
+  b.box(2.24, 0.7, 0.84, 0xfdfdf8, 0, 0, 0, { r: 0.04 });
+  b.box(2.2, 0.06, 0.76, 0xcfe8f7, 0, 0.76, 0);
+  b.box(2.2, 1.3, 0.08, 0xdff1fb, 0, 0.7, -0.38);
+  b.box(2.2, 0.04, 0.42, 0xcfe8f7, 0, 1.54, -0.16);
+  for (let i = 0; i < 6; i++) b.box(0.16, 0.24, 0.16, i % 2 ? 0xfdfdf8 : 0xe9f4fb, -0.9 + i * 0.36, 1.58, -0.18);
+  b.box(2.3, 0.26, 0.6, theme.accent, 0, 2.0, -0.14, { r: 0.05 });
+  b.box(2.2, 0.05, 0.05, 0x9fd4f2, 0, 1.94, 0.12);
+  for (const x of [-1.1, 1.1]) b.box(0.06, 2.0, 0.84, 0xfdfdf8, x, 0, 0);
+  b.box(2.2, 0.1, 0.04, theme.accent2, 0, 0.3, 0.425);
+}
+
+/** Checkout lane: a conveyor running front to back, with the register on the cashier's side (east). */
+export function tillLane(b: Builder, theme: ThemeDef) {
+  b.box(0.9, 0.84, 2.3, theme.counter, 0, 0, 0, { r: 0.06 });
+  b.box(0.98, 0.07, 2.38, theme.counterTop, 0, 0.84, 0, { r: 0.03 });
+  b.box(0.6, 0.02, 1.2, DARK, -0.08, 0.915, -0.45);
+  b.box(0.7, 0.03, 0.06, 0xcfd6dd, -0.08, 0.915, 0.19);
+  b.box(0.66, 0.14, 0.6, 0xdfe6ee, -0.06, 0.91, 0.72, { r: 0.03 });
+  b.box(0.4, 0.2, 0.34, DARK, 0.2, 0.91, 0.1, { r: 0.03 });
+  b.box(0.34, 0.26, 0.04, 0x7cc7ea, 0.26, 1.14, 0.1, { ry: -Math.PI / 2 });
+  b.box(0.06, 0.9, 0.06, 0x9aa4b0, -0.4, 0.91, -1.08);
+  b.box(0.3, 0.3, 0.06, theme.accent, -0.4, 1.7, -1.08, { r: 0.04 });
+  b.box(0.04, 0.1, 2.3, theme.accent2, -0.47, 0.5, 0);
 }
 
 /** Straight service counter of the given length with a till. */

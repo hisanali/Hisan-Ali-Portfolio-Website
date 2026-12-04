@@ -91,5 +91,6 @@ export const BAKERY: BusinessDef = {
     ['croOven', 'Install the croissant oven'],
     ['croShelf', 'Add a croissant rack'],
     ['manager', 'Hire a manager'],
+    ['@buy:supermarket', 'Buy the supermarket on Commercial Street'],
   ],
 };
