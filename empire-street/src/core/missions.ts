@@ -25,6 +25,7 @@ const TEMPLATES: Template[] = [
   { type: 'takeaway', base: 5, text: (n) => `Serve ${n} takeaway orders`, when: has('takeaway') },
   { type: 'drive', base: 4, text: (n) => `Serve ${n} drive-through cars`, when: has('drive') },
   { type: 'delivery', base: 4, text: (n) => `Hand over ${n} delivery orders`, when: has('hatch') },
+  { type: 'wash', base: 4, text: (n) => `Wash ${n} cars`, when: (s) => !!s.sites.carwash?.owned },
   { type: 'vip', base: 2, text: (n) => `Serve ${n} VIP customers`, when: (s) => s.level >= 6 },
   { type: 'upgrade', base: 2, text: (n) => `Buy ${n} upgrades`, when: (s) => s.lifetime > 150 },
 ];

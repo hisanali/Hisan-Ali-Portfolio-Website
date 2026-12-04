@@ -58,10 +58,10 @@ function inZone(a: { x: number; z: number }, zn: Zone): boolean {
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 /** Services whose customers arrive in vehicles and wait in fixed slots. */
-function vehicular(d: ServiceDef): boolean { return d.kind === 'drive' || d.kind === 'delivery'; }
+function vehicular(d: ServiceDef): boolean { return d.kind === 'drive' || d.kind === 'delivery' || d.kind === 'bay'; }
 function randInt(a: number, b: number) { return Math.floor(rand(a, b + 1)); }
 /** Deliveries just sit there: no steam, no noise. */
-function quiet(d: ProducerDef): boolean { return d.model === 'crates' || d.model === 'pallet'; }
+function quiet(d: ProducerDef): boolean { return d.model === 'crates' || d.model === 'pallet' || d.model === 'tank'; }
 
 /** Physical money waiting to be picked up. */
 class CashPile {
@@ -210,7 +210,7 @@ class Car {
   }
 }
 
-const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12 };
+const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12, bay: 8 };
 
 export class Site {
   group = new THREE.Group();
@@ -266,6 +266,8 @@ export class Site {
 
   get owned() { return this.save.owned; }
   get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
+  /** West edge of everything the business uses, forecourt included. */
+  get left() { return this.x0 - (this.def.shell.forecourt ?? 0); }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
 
@@ -363,8 +365,11 @@ export class Site {
         d.menu.forEach((m, i) => {
           const kind = this.products.get(m.product)!.item;
           const along = d.kind === 'drive';
-          const off = (i - (d.menu.length - 1) / 2) * 0.9;
-          const pile = new Pile(pool, kind, this.wx(d.stock[0] + (along ? 0 : off)), d.kind === 'counter' ? 1.01 : 0.95, d.stock[1] + (along ? off : 0), 2, 2, 0.4, 0.36, along ? Math.PI / 2 : 0);
+          const cart = d.kind === 'bay';
+          const off = (i - (d.menu.length - 1) / 2) * (cart ? 0.44 : 0.9);
+          const pile = cart
+            ? new Pile(pool, kind, this.wx(d.stock[0] + off), 0.79, d.stock[1], 1, 2, 0.4, 0.32)
+            : new Pile(pool, kind, this.wx(d.stock[0] + (along ? 0 : off)), d.kind === 'counter' ? 1.01 : 0.95, d.stock[1] + (along ? off : 0), 2, 2, 0.4, 0.36, along ? Math.PI / 2 : 0);
           pile.setCount(this.save.stock[d.id + ':' + m.product] ?? 0);
           stock.set(m.product, pile);
           this.sinks.push({
@@ -438,6 +443,7 @@ export class Site {
     else if (p.def.model === 'softserve') M.softServe(b, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
+    else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
       const glow = new Builder();
       if (p.def.model === 'oven') { M.oven(b, p.tier); M.ovenGlow(glow); } else { M.pizzaOven(b, p.tier); M.pizzaOvenGlow(glow); }
@@ -451,6 +457,7 @@ export class Site {
     const b = new Builder();
     const d = s.def;
     if (d.model === 'till') M.tillLane(b, this.theme);
+    else if (d.kind === 'bay') M.washBay(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
     else if (d.kind === 'counter') M.counter(b, 4, this.theme);
     else if (d.kind === 'drive') M.driveWindow(b, this.theme);
     else M.windowCounter(b, this.theme);
@@ -511,6 +518,16 @@ export class Site {
       if (!this.stationOpen(s.def)) continue;
       const d = s.def;
       if (d.model === 'till') add(d.x - 0.5, d.z - 1.2, d.x + 0.5, d.z + 1.2);
+      else if (d.kind === 'bay') {
+        // arch legs, the rollers behind them and the supply cart; the lane itself stays clear
+        for (const side of [-1, 1]) {
+          const x = d.x + side * 1.45;
+          add(x - 0.16, d.z - 1.66, x + 0.16, d.z - 1.34);
+          add(x - 0.16, d.z + 1.34, x + 0.16, d.z + 1.66);
+          add(x - side * 0.24 - 0.22, d.z - 1.12, x - side * 0.24 + 0.22, d.z - 0.68);
+        }
+        add(d.stock[0] - 0.47, d.stock[1] - 0.37, d.stock[0] + 0.47, d.stock[1] + 0.37);
+      }
       else if (d.kind === 'counter') add(d.x - 2.05, d.z - 0.5, d.x + 2.05, d.z + 0.5);
       else if (d.kind === 'drive') add(d.x + 0.45, d.z - 1.0, d.x + 1.25, d.z + 1.0);
       else add(d.x - 1.0, d.z - 1.2, d.x + 1.0, d.z - 0.42);
@@ -1398,7 +1415,12 @@ export class Site {
             if (target instanceof Customer) {
               this.ctx.flights.launch(kind, v1, () => target.stackTop(v2), () => { ln.got++; target.stackTop(v2); target.give(product, kind, v2); target.hop = 0.5; }, 0.24, 0.7);
             } else {
-              this.ctx.flights.launch(kind, v1, () => v2.set(target.x, 1.0, target.z), () => { ln.got++; }, 0.3, 0.9);
+              const bay = s.def.kind === 'bay';
+              this.ctx.flights.launch(kind, v1, () => v2.set(target.x, 1.0, target.z), () => {
+                ln.got++;
+                // Suds over the car as each bucket lands.
+                if (bay && this.active) for (let k = 0; k < 3; k++) this.ctx.particles.burst(target.x + rand(-0.6, 0.6), 0.9 + k * 0.3, target.z + rand(-1.2, 1.2), [0xffffff, 0xdff1fb, 0x9fd4f2], 6, 1.4, 0.13);
+              }, 0.3, 0.9);
             }
             if (this.active) this.ctx.audio.drop(line.sent);
             if (s.server) this.gainXp(s.server);
@@ -1489,6 +1511,10 @@ export class Site {
     if (s.def.kind === 'window') ctx.track('takeaway', 1, this.def.id);
     if (s.def.kind === 'drive') ctx.track('drive', 1, this.def.id);
     if (s.def.kind === 'delivery') ctx.track('delivery', 1, this.def.id);
+    if (s.def.kind === 'bay') {
+      ctx.track('wash', 1, this.def.id);
+      if (this.active) ctx.particles.burst(who.x, 1.5, who.z, [0xffffff, 0xfff2b8, 0x9fd4f2], 14, 2.6, 0.1);
+    }
     if (who.vip) { ctx.save.stats.vip++; ctx.track('vip', 1, this.def.id); }
     ctx.setFlag('@serve');
 
@@ -1525,6 +1551,8 @@ export class Site {
   private exitRoute(car: Car): number[] {
     // Scooters pull out of the kerb bay and carry on east along the road.
     if (car.service.def.kind === 'delivery') return [car.x + 2.5, 5.7, car.x + 6, 7.2, this.x0 + 46, 7.3];
+    // Washed cars leave by the back of the bay and turn east down the service road.
+    if (car.service.def.kind === 'bay') return [car.x, -this.depth - 1.4, car.x + 2.6, -this.depth - 3.6, this.x0 + 50, -this.depth - 3.6];
     const lx = this.x0 - 2.8;
     return [lx, -this.depth - 1.5, lx - 2.5, -this.depth - 3.6, this.x0 - 44, -this.depth - 3.6];
   }
@@ -1535,6 +1563,7 @@ export class Site {
     const [sx, sz] = s.def.carSlots![slot];
     const tx = this.wx(sx);
     if (s.def.kind === 'delivery') return car.z > 5.6 ? [tx - 4.5, 6.9, tx - 1.6, 5.1, tx, sz] : [tx, sz];
+    if (s.def.kind === 'bay') return car.z > 3.2 ? [tx - 5, 6.9, tx - 1.2, 5.4, tx, 2.6, tx, sz] : [tx, sz];
     if (car.z > 3.2) {
       if (slot === 2) return [tx - 5, 6.6, tx, sz];
       const lane = this.x0 - 2.8;
@@ -1646,7 +1675,7 @@ export class Site {
         save.stats.carried++;
         ctx.track('carry', 1, this.def.id);
         if (sink.isService) ctx.setFlag('@stock');
-        else ctx.setFlag('@' + sink.product);
+        ctx.setFlag('@' + sink.product);
         return;
       }
     }

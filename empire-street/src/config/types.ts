@@ -3,7 +3,7 @@
 
 export type ItemKind =
   | 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut'
-  | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake'
+  | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -41,8 +41,8 @@ interface StationBase {
 
 export interface ProducerDef extends StationBase {
   type: 'producer';
-  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender';
-  /** pallet: the colour of the boxes on it. */
+  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank';
+  /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
   /** Seconds per unit before upgrades. */
@@ -58,7 +58,7 @@ export interface ProducerDef extends StationBase {
 export interface ServiceDef extends StationBase {
   type: 'service';
   /** counter and window serve people on foot; drive and delivery serve vehicles. */
-  kind: 'counter' | 'window' | 'drive' | 'delivery';
+  kind: 'counter' | 'window' | 'drive' | 'delivery' | 'bay';
   /** Products that can be ordered here, with relative weights. Empty = checkout only. */
   menu: { product: string; weight: number }[];
   /** Where staff (or the player) stands to serve. */
@@ -150,6 +150,12 @@ export interface ShellDef {
   frontWindows?: Vec2[];
   /** Openings in the west wall: z ranges. */
   westWindows?: Vec2[];
+  /** A walk-through doorway in the west wall: z range. */
+  westDoor?: Vec2;
+  /** Width of an open, fenced yard on the west side of the building (cars are served there). */
+  forecourt?: number;
+  /** Where the car lanes run across the forecourt: x positions. */
+  lanes?: number[];
 }
 
 export interface ThemeDef {

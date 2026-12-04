@@ -620,7 +620,7 @@ export class Game {
     let bestDist = Infinity;
     for (const s of this.sites) {
       if (!s.owned) continue;
-      const d = this.player.x < s.x0 ? s.x0 - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0;
+      const d = this.player.x < s.left ? s.left - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0;
       // Hysteresis: stay with the current site until clearly closer to another.
       const bias = s === this.activeSite ? -3 : 0;
       if (d + bias < bestDist) { bestDist = d + bias; best = s; }

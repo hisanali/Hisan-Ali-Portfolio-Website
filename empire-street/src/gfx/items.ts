@@ -7,7 +7,7 @@ import { Builder, MAT } from './builder';
 
 export const ITEM_HEIGHT: Record<ItemKind, number> = {
   burger: 0.2, coffee: 0.3, beans: 0.25, croissant: 0.17, dough: 0.15, pizza: 0.075, bread: 0.19, donut: 0.13,
-  produce: 0.22, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31,
+  produce: 0.22, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31, soap: 0.26, wax: 0.16,
   cash: 0.085, trash: 0.14,
 };
 
@@ -88,6 +88,18 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.dome(0.1, 0xfdfdf8, 0, 0.24, 0, Math.PI / 2, { sy: 0.6, seg: 10 });
       b.box(0.025, 0.2, 0.025, 0x4c8df6, 0.03, 0.22, 0, { rz: -0.2 });
       break;
+    case 'soap':
+      b.cyl(0.15, 0.12, 0.2, 0x4c8df6, 0, 0, 0, { seg: 10 });
+      b.cyl(0.155, 0.155, 0.03, 0x2f6fd0, 0, 0.18, 0, { seg: 10 });
+      b.sphere(0.09, 0xfdfdff, -0.04, 0.2, 0.02, { seg: 7, rings: 5 });
+      b.sphere(0.075, 0xeaf4ff, 0.06, 0.2, -0.03, { seg: 7, rings: 5 });
+      b.sphere(0.06, 0xfdfdff, 0.02, 0.24, 0.06, { seg: 6, rings: 4 });
+      break;
+    case 'wax':
+      b.cyl(0.15, 0.15, 0.12, 0xffb52e, 0, 0, 0, { seg: 10 });
+      b.cyl(0.155, 0.155, 0.04, 0xd98c12, 0, 0.12, 0, { seg: 10 });
+      b.cyl(0.07, 0.07, 0.012, 0xfff3c4, 0, 0.16, 0, { seg: 8 });
+      break;
     case 'cash':
       b.box(0.36, 0.08, 0.2, 0x4fbf6b, 0, 0, 0);
       b.box(0.09, 0.084, 0.204, 0xf4f1d8, 0, -0.002, 0);
@@ -104,7 +116,7 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
 
 const CAPACITY: Record<ItemKind, number> = {
   burger: 360, coffee: 200, beans: 120, croissant: 200, dough: 140, pizza: 220, bread: 140, donut: 160,
-  produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, cash: 520, trash: 60,
+  produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);

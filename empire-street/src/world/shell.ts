@@ -26,6 +26,43 @@ function ranges(total: [number, number], cuts: [number, number][]): [number, num
   return out;
 }
 
+/** The open yard west of the building where cars are served: paving, lanes, fences and a roadside sign. */
+function buildForecourt(b: Builder, sh: BusinessDef['shell'], D: number, owned: boolean, t: BusinessDef['theme'], obstacles: AABB[]) {
+  const F = sh.forecourt!;
+  const lanes = sh.lanes ?? [];
+  b.box(F + 0.3, 0.12, D + 0.6, 0x6f7886, -F / 2 - 0.15, -0.13, -D / 2);
+  b.box(F, 0.1, D, 0x99a2af, -F / 2, -0.1, -D / 2);
+  for (const lx of lanes) {
+    // The lane carries on out the back to the service road.
+    b.box(2.5, 0.012, D + 1.8, 0x7b8492, lx, 0, -D / 2 - 0.9);
+    for (const z of [-1.2, -3.4]) {
+      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx - 0.22, 0.014, z, { ry: 0.5 });
+      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx + 0.22, 0.014, z, { ry: -0.5 });
+    }
+    for (const x of [lx - 1.25, lx + 1.25]) b.box(0.08, 0.006, D - 0.4, 0xf4f1e6, x, 0.014, -D / 2);
+  }
+  // fences: all down the west side, and along the back except where the lanes leave
+  fence(b.push(-F, 0, -D / 2, Math.PI / 2), D, 0xf2efe6); b.pop();
+  for (const [a, c] of ranges([-F, 0], lanes.map((lx) => [lx - 1.4, lx + 1.4] as [number, number]))) {
+    if (c - a < 0.4) continue;
+    fence(b.push((a + c) / 2, 0, -D), c - a, 0xf2efe6); b.pop();
+  }
+  obstacles.push({ x0: -F - 0.3, x1: -F, z0: -D, z1: 0 }, { x0: -F, x1: 0, z0: -D - 0.3, z1: -D });
+  if (!owned) {
+    fence(b.push(-F / 2, 0, 0.12), F, 0xf2efe6); b.pop();
+    obstacles.push({ x0: -F, x1: 0, z0: -0.3, z1: 0 });
+    return;
+  }
+  // roadside price totem between the lanes
+  const tx = lanes.length > 1 ? (lanes[0] + lanes[1]) / 2 : -F + 0.8;
+  b.box(0.5, 0.2, 0.5, 0x4f5d6b, tx, 0, -0.6);
+  b.box(0.2, 3.0, 0.2, 0x9aa4b0, tx, 0.2, -0.6);
+  b.box(1.5, 1.1, 0.18, t.accent, tx, 2.5, -0.6, { r: 0.08 });
+  b.box(1.2, 0.3, 0.2, t.accent2, tx, 2.62, -0.6, { r: 0.05 });
+  for (let i = 0; i < 3; i++) b.box(1.0, 0.1, 0.2, 0xfdfdff, tx, 3.02 + i * 0.16, -0.6, { r: 0.03 });
+  obstacles.push({ x0: tx - 0.3, x1: tx + 0.3, z0: -0.9, z1: -0.3 });
+}
+
 export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
   const t = theme;
   const sh = def.shell;
@@ -63,13 +100,20 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   // side walls
-  const westCuts = owned ? (sh.westWindows ?? []) : [];
-  for (const [a, c] of ranges([-D, 0], westCuts)) {
+  const westWindows = owned ? (sh.westWindows ?? []) : [];
+  const westDoor: [number, number][] = owned && sh.westDoor ? [sh.westDoor] : [];
+  for (const [a, c] of ranges([-D, 0], [...westWindows, ...westDoor])) {
     b.box(WALL_T, SIDE_H, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
     b.box(WALL_T + 0.08, 0.12, c - a, t.wallTrim, -WALL_T / 2, SIDE_H, (a + c) / 2);
   }
-  for (const [a, c] of westCuts) b.box(WALL_T, 0.9, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
-  obstacles.push({ x0: -WALL_T, x1: 0, z0: -D, z1: 0 });
+  for (const [a, c] of westWindows) b.box(WALL_T, 0.9, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
+  for (const [a, c] of ranges([-D, 0], westDoor)) obstacles.push({ x0: -WALL_T, x1: 0, z0: a, z1: c });
+  for (const [a, c] of westDoor) {
+    for (const z of [a - 0.1, c + 0.1]) b.box(0.34, 2.5, 0.2, t.wallTrim, -WALL_T / 2, 0, z, { r: 0.05 });
+    b.box(0.36, 0.24, c - a + 0.5, t.wallTrim, -WALL_T / 2, 2.4, (a + c) / 2, { r: 0.06 });
+    b.box(0.9, 0.02, c - a - 0.3, t.accent, -0.2, 0.005, (a + c) / 2, { r: 0.008 });
+  }
+  if (sh.forecourt) buildForecourt(b, sh, D, owned, t, obstacles);
   b.box(WALL_T, SIDE_H, D, t.wall, W + WALL_T / 2, 0, -D / 2);
   b.box(WALL_T + 0.08, 0.12, D, t.wallTrim, W + WALL_T / 2, SIDE_H, -D / 2);
   obstacles.push({ x0: W, x1: W + WALL_T, z0: -D, z1: 0 });

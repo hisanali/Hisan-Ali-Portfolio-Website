@@ -103,6 +103,21 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.strokeStyle = '#4c8df6'; ctx.lineWidth = 7; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(6, -30); ctx.lineTo(18, -50); ctx.stroke();
       break;
+    case 'soap':
+      ctx.fillStyle = '#4c8df6';
+      ctx.beginPath(); ctx.moveTo(-30, -6); ctx.lineTo(30, -6); ctx.lineTo(23, 44); ctx.lineTo(-23, 44); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#2f6fd0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, -8, 30, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      for (const [x, y, r] of [[-14, -12, 14], [8, -16, 16], [22, -4, 10], [-2, -28, 10]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      break;
+    case 'wax':
+      ctx.fillStyle = '#d98c12'; ctx.beginPath(); ctx.ellipse(0, 18, 40, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffb52e'; ctx.fillRect(-40, -8, 80, 26);
+      ctx.beginPath(); ctx.ellipse(0, -8, 40, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.ellipse(0, -8, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(26, -40); ctx.lineTo(26, -24); ctx.moveTo(18, -32); ctx.lineTo(34, -32); ctx.stroke();
+      break;
     case 'stale':
       ctx.fillStyle = '#f2a51e'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 33, 0, Math.PI * 2); ctx.fill();

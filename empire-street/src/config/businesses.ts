@@ -1,4 +1,5 @@
 import { BAKERY } from './bakery';
+import { CARWASH } from './carwash';
 import { ICECREAM } from './icecream';
 import { PIZZA } from './pizza';
 import { SUPERMARKET } from './supermarket';
@@ -213,7 +214,7 @@ const COFFEE: BusinessDef = {
 };
 
 /** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM];
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -221,7 +222,7 @@ export const PLAYER_UPGRADES: UpgradeDef[] = [
 ];
 
 /** Lots that are visibly reserved on the street for upcoming industries. */
-export const FUTURE_LOTS: { lotX: number; w: number; name: string }[] = [{ lotX: 129, w: 14, name: 'CAR WASH' }];
+export const FUTURE_LOTS: { lotX: number; w: number; name: string }[] = [];
 
 /** Colour schemes for owned businesses. The first entry keeps each shop's own colours. */
 export const STYLES: StyleDef[] = [
@@ -239,7 +240,6 @@ export const STYLES: StyleDef[] = [
 ];
 
 export const PLANNED: PlannedBusiness[] = [
-  { id: 'carwash', name: 'Car Wash', district: 'commercial', icon: 'drop' },
   { id: 'petrol', name: 'Petrol Station', district: 'downtown', icon: 'pump' },
   { id: 'fashion', name: 'Fashion Store', district: 'downtown', icon: 'shirt' },
   { id: 'electronics', name: 'Electronics Store', district: 'downtown', icon: 'chip' },

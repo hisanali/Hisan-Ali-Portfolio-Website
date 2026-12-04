@@ -165,7 +165,7 @@ export class Street {
     }
     // parked cars
     // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
-    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [68, 1], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [146.5, 2]];
+    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [68, 1], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
     if (x0 <= 46 && x1 > 46) {
       for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.12, z);
       for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
@@ -280,8 +280,8 @@ export class Street {
       this.stage.scene.add(sign);
     }
     // green gaps between the shops
-    for (const x of [110.5, 126.5]) {
-      b.box(4.4, 0.02, 10, GRASS_D, x, 0, -5.2);
+    for (const x of [110.5, 126.4]) {
+      b.box(4.2, 0.02, 10, GRASS_D, x, 0, -5.2);
       M.tree(b.push(x, 0, -3.4), 1.2, x > 120 ? 3 : 0); b.pop();
       M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
       M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
@@ -289,9 +289,9 @@ export class Street {
     }
     M.hydrant(b.push(109.4, 0, 2.7)); b.pop();
     // the far end
-    M.tree(b.push(145.4, 0, -4), 1.25, 1); b.pop();
-    M.bush(b.push(145.6, 0, -1.4), 1.1); b.pop();
-    M.fence(b.push(146, 0, -0.1), 5.4, 0xf2efe6); b.pop();
+    M.tree(b.push(147.6, 0, -4), 1.25, 1); b.pop();
+    M.bush(b.push(147.4, 0, -1.4), 1.1); b.pop();
+    M.fence(b.push(147.7, 0, -0.1), 4.6, 0xf2efe6); b.pop();
     M.backdropBuilding(b.push(157, 0, -6.5), 12, 7.5, 11, 0xbfd9f2, 5); b.pop();
     this.add(b);
     this.buildBackdrop(124, 196, 23);
@@ -308,7 +308,7 @@ export class Street {
     // frontage that is not a shop: neighbour, driveway mouth, plaza, gaps and future lots
     let x = -80;
     for (const lot of [...BUSINESSES].sort((a, b) => a.lotX - b.lotX)) {
-      o.push({ x0: x, x1: lot.lotX - 0.3, z0: -1, z1: 0.02 });
+      o.push({ x0: x, x1: lot.lotX - (lot.shell.forecourt ?? 0) - 0.3, z0: -1, z1: 0.02 });
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
     }
     o.push({ x0: x, x1: 240, z0: -1, z1: 0.02 });
