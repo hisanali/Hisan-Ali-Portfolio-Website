@@ -228,9 +228,9 @@ export function table(b: Builder, theme: ThemeDef) {
   b.cyl(0.3, 0.34, 0.04, STEEL_D, 0, 0, 0, { seg: 12 });
   for (const side of [-1, 1]) {
     const x = side * 1.02;
-    b.box(0.5, 0.09, 0.5, theme.accent, x, 0.4, 0, { r: 0.04 });
-    b.box(0.09, 0.56, 0.5, theme.accent, x + side * 0.22, 0.44, 0, { r: 0.04 });
-    b.cyl(0.05, 0.07, 0.4, STEEL_D, x, 0, 0, { seg: 6 });
+    b.box(0.5, 0.09, 0.5, theme.accent, x, 0.27, 0, { r: 0.04 });
+    b.box(0.09, 0.62, 0.5, theme.accent, x + side * 0.22, 0.31, 0, { r: 0.04 });
+    b.cyl(0.05, 0.07, 0.28, STEEL_D, x, 0, 0, { seg: 6 });
     b.cyl(0.2, 0.22, 0.03, STEEL_D, x, 0, 0, { seg: 10 });
   }
 }
@@ -368,7 +368,7 @@ export const CAR_COLORS = [0xf2706a, 0x4c8df6, 0xffc23d, 0x57c785, 0xfbf8f2, 0xa
 
 const scooterCache = new Map<number, THREE.BufferGeometry>();
 
-/** Delivery scooter with its rider and a pizza box on the back. Faces +z. */
+/** Delivery scooter with a pizza box on the back; the rider is a character drawn on top. Faces +z. */
 export function scooterMesh(color: number): THREE.Mesh {
   let g = scooterCache.get(color);
   if (!g) {
@@ -380,21 +380,14 @@ export function scooterMesh(color: number): THREE.Mesh {
     b.box(0.36, 0.12, 1.1, color, 0, 0.28, 0, { r: 0.05 });
     b.box(0.36, 0.34, 0.5, color, 0, 0.3, -0.38, { r: 0.08 });
     b.box(0.4, 0.6, 0.12, color, 0, 0.34, 0.52, { r: 0.05, rx: -0.2 });
-    b.box(0.07, 0.42, 0.07, 0x30333d, 0, 0.9, 0.5);
-    b.box(0.62, 0.06, 0.07, 0x30333d, 0, 1.3, 0.5);
+    b.box(0.07, 0.34, 0.07, 0x30333d, 0, 0.86, 0.43, { rx: -0.42 });
+    b.box(0.62, 0.06, 0.07, 0x30333d, 0, 1.13, 0.36);
+    for (const x of [-0.3, 0.3]) b.box(0.12, 0.075, 0.085, 0x16171c, x, 1.122, 0.36, { r: 0.03 });
     b.box(0.2, 0.12, 0.06, 0xfff4c2, 0, 0.96, 0.62, { r: 0.03 });
     b.box(0.4, 0.1, 0.56, 0x30333d, 0, 0.64, -0.3, { r: 0.04 });
     // insulated box
     b.box(0.54, 0.46, 0.5, 0xfdf6ec, 0, 0.76, -0.82, { r: 0.05 });
     b.box(0.56, 0.1, 0.52, color, 0, 1.0, -0.82);
-    // rider
-    b.box(0.42, 0.52, 0.28, 0x3a4a5e, 0, 0.74, -0.2, { r: 0.09 });
-    b.sphere(0.19, 0xf1c9a5, 0, 1.44, -0.16, { seg: 10 });
-    b.dome(0.215, color, 0, 1.45, -0.16, Math.PI / 2, { seg: 10 });
-    for (const x of [-0.23, 0.23]) {
-      b.box(0.1, 0.1, 0.58, 0x3a4a5e, x, 1.08, 0.12, { rx: 0.3 });
-      b.box(0.14, 0.14, 0.44, 0x2f3542, x * 0.65, 0.62, 0.02);
-    }
     g = b.geometry();
     scooterCache.set(color, g);
   }

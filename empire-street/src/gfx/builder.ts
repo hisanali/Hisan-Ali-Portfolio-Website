@@ -31,6 +31,8 @@ export interface PartOpts {
   sy?: number;
   sz?: number;
   seg?: number;
+  /** Rings from pole to pole on a sphere, or along each round end of a capsule. Fewer is cheaper. */
+  rings?: number;
 }
 
 export class Builder {
@@ -92,7 +94,7 @@ export class Builder {
 
   /** Sphere centred at (x, y, z). */
   sphere(r: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.SphereGeometry(r, o?.seg ?? 12, Math.max(6, Math.round((o?.seg ?? 12) * 0.7))), color, x, y, z, o);
+    return this.add(new THREE.SphereGeometry(r, o?.seg ?? 12, o?.rings ?? Math.max(6, Math.round((o?.seg ?? 12) * 0.7))), color, x, y, z, o);
   }
 
   /** Top cap of a sphere, open at the bottom (hair, awnings, domes). */
@@ -106,7 +108,22 @@ export class Builder {
   }
 
   torus(r: number, tube: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.TorusGeometry(r, tube, 6, o?.seg ?? 16), color, x, y, z, o);
+    return this.add(new THREE.TorusGeometry(r, tube, o?.rings ?? 6, o?.seg ?? 16), color, x, y, z, o);
+  }
+
+  /** Pill centred at (x, y, z), standing upright; `len` is the straight part between the round ends. */
+  capsule(r: number, len: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+    return this.add(new THREE.CapsuleGeometry(r, len, o?.rings ?? 3, o?.seg ?? 8), color, x, y, z, o);
+  }
+
+  /** A profile of [radius, height] points, bottom to top, spun around the vertical axis. */
+  lathe(profile: [number, number][], color: number, x: number, y: number, z: number, o?: PartOpts): this {
+    return this.add(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), o?.seg ?? 14), color, x, y, z, o);
+  }
+
+  /** A curved panel: part of a cylinder wall facing +z, `arc` radians wide, base at y. */
+  panel(r: number, h: number, arc: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+    return this.add(new THREE.CylinderGeometry(r, r, h, o?.seg ?? 8, 1, true, -arc / 2, arc), color, x, y + h / 2, z, o);
   }
 
   get empty(): boolean { return this.parts.length === 0; }

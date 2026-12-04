@@ -5,7 +5,7 @@ import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
 import { streakMult } from '../core/daily';
 import { bus } from '../core/state';
-import { type CameraView, VIEWS } from '../gfx/stage';
+import { type CameraView, VIEWS, ZOOMS } from '../gfx/stage';
 import { ICON } from './icons';
 
 type SheetKind = 'upgrades' | 'staff' | 'missions' | 'map' | 'settings';
@@ -471,6 +471,10 @@ export class Hud {
       html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
       html += `<div class="section">Camera angle</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
+      const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
+      html += `<div class="section">Zoom</div>
+        <div class="tabs views">${ZOOMS.map((v) => `<button class="tab ${near === v ? 'on' : ''}" data-act="zoom" data-id="${v.id}" aria-pressed="${near === v}">${v.name}</button>`).join('')}</div>
+        <div class="note">You can also pinch with two fingers, or use the mouse wheel, to zoom while you play.</div>`;
       const rec = this.recovery;
       html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
         <div class="section">Saving</div>
@@ -496,7 +500,7 @@ export class Hud {
         </div>
         <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">Erases all progress on this device.</div></div>
           <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v0.5 · Move with the joystick, WASD or arrow keys</div>`;
+        <div class="note center">Empire Street v0.6 · Move with the joystick, WASD or arrow keys</div>`;
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -527,6 +531,7 @@ export class Hud {
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
+      case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
       case 'cloudload': g.loadCloudSave(); break;
       case 'code': this.makeCode(); break;
       case 'copycode': this.copyCode(); break;

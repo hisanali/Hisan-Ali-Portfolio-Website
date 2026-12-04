@@ -1,4 +1,5 @@
 // Floating virtual joystick (touch / mouse drag) plus WASD and arrow keys.
+// Two fingers pinch to zoom, and so does the mouse wheel.
 
 const RADIUS = 58;
 
@@ -17,6 +18,10 @@ export class Input {
   private base: HTMLElement;
   private knob: HTMLElement;
   onFirstGesture: (() => void) | null = null;
+  /** Called with a factor for the camera distance: below 1 moves in, above 1 moves out. */
+  onZoom: ((factor: number) => void) | null = null;
+  private fingers = new Map<number, { x: number; y: number }>();
+  private pinch = 0;
 
   constructor(private area: HTMLElement) {
     this.base = document.createElement('div');
@@ -38,17 +43,36 @@ export class Input {
       this.gesture();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => { this.keys.clear(); this.release(); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.fingers.clear(); this.pinch = 0; this.release(); });
     area.addEventListener('contextmenu', (e) => e.preventDefault());
+    area.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.enabled && e.deltaY) this.onZoom?.(e.deltaY > 0 ? 1.08 : 1 / 1.08);
+    }, { passive: false });
   }
 
   private gesture() {
     if (this.onFirstGesture) { const fn = this.onFirstGesture; this.onFirstGesture = null; fn(); }
   }
 
+  private spread(): number {
+    const [a, b] = [...this.fingers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
   private down(e: PointerEvent) {
     this.gesture();
-    if (!this.enabled || this.pointerId !== null) return;
+    if (this.enabled && e.pointerType === 'touch') {
+      this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.fingers.size === 2) {
+        // A second finger turns the gesture into a pinch; the stick lets go.
+        this.release();
+        this.pinch = this.spread();
+        e.preventDefault();
+        return;
+      }
+    }
+    if (!this.enabled || this.pointerId !== null || this.pinch) return;
     this.pointerId = e.pointerId;
     this.originX = e.clientX;
     this.originY = e.clientY;
@@ -61,6 +85,16 @@ export class Input {
   }
 
   private move(e: PointerEvent) {
+    const finger = this.fingers.get(e.pointerId);
+    if (finger) {
+      finger.x = e.clientX;
+      finger.y = e.clientY;
+      if (this.pinch && this.fingers.size === 2) {
+        const d = this.spread();
+        if (d > 24) { this.onZoom?.(this.pinch / d); this.pinch = d; }
+        return;
+      }
+    }
     if (e.pointerId !== this.pointerId) return;
     let dx = e.clientX - this.originX;
     let dy = e.clientY - this.originY;
@@ -84,6 +118,7 @@ export class Input {
   }
 
   private up(e: PointerEvent) {
+    if (this.fingers.delete(e.pointerId) && this.fingers.size < 2) this.pinch = 0;
     if (e.pointerId !== this.pointerId) return;
     this.release();
   }

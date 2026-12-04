@@ -13,6 +13,7 @@ import { Player } from '../world/actors';
 import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
 import { Street, WORLD_X0, WORLD_X1 } from '../world/street';
+import { Walkers } from '../world/walkers';
 import { AudioSystem } from './audio';
 import { claimDaily, localDate, rollDaily, trackDaily } from './daily';
 import { Input } from './input';
@@ -29,8 +30,17 @@ export interface StreetEvent { kind: EventKind; t: number; total: number; label:
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
-/** Free cash for testers. See Game.redeemTestCode. */
-const TEST_CODES: Record<string, number> = { ES5K: 5_000, ES1M: 1_000_000 };
+/**
+ * Free cash for testers: ES, an amount, then K for thousands or M for millions.
+ * ES5K pays $5,000, ES250K pays $250,000, ES2.5M pays $2,500,000. See Game.redeemTestCode.
+ */
+const TEST_CODE = /^ES(\d{1,6}(?:\.\d{1,3})?)([KM])$/;
+
+export function testCodeAmount(text: string): number {
+  const m = TEST_CODE.exec(text.replace(/[\s,$]/g, '').toUpperCase());
+  if (!m) return 0;
+  return Math.round(Number(m[1]) * (m[2] === 'M' ? 1_000_000 : 1_000));
+}
 
 export class Game {
   stage: Stage;
@@ -41,6 +51,8 @@ export class Game {
   sites: Site[] = [];
   activeSite!: Site;
   street: Street;
+  walkers: Walkers;
+  private ring: THREE.Mesh;
   goal: Goal | null = null;
   timeScale = 1;
   /** Rolling income in $/s, used to size mission rewards. */
@@ -91,6 +103,7 @@ export class Game {
     this.bubbles = new Bubbles(this.stage.scene);
     this.input = new Input(container);
     this.input.onFirstGesture = () => { this.audio.unlock(); keepStorage(); };
+    this.input.onZoom = (factor) => this.setZoom(this.save.settings.zoom * factor, false);
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
     this.audio.hapticsOn = this.save.settings.haptics;
@@ -100,6 +113,14 @@ export class Game {
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage);
+    this.walkers = new Walkers();
+    // A soft ring on the ground keeps the player easy to find when the camera is far out.
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.44, 0.54, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    this.ring.renderOrder = 2;
+    this.stage.scene.add(this.ring);
 
     const ctx: Ctx = {
       stage: this.stage, items: this.items, flights: this.flights, particles: this.particles, floats: this.floats,
@@ -120,6 +141,7 @@ export class Game {
     this.rebuildCollision();
     this.pickActiveSite(true);
     this.stage.setView(this.save.settings.view);
+    this.stage.setZoom(this.save.settings.zoom, true);
     this.stage.snapTo(this.player.x, this.player.z);
     fillMissions(this.save, this.incomeRate);
     rollDaily(this.save, this.incomeRate, this.today());
@@ -378,6 +400,13 @@ export class Game {
     this.persist();
   }
 
+  /** Moves the camera in or out. Pinching calls this many times a second, so it is saved with the next routine save. */
+  setZoom(zoom: number, save = true) {
+    this.stage.setZoom(zoom);
+    this.save.settings.zoom = this.stage.zoom;
+    if (save) this.persist();
+  }
+
   setSetting(key: 'music' | 'sfx' | 'haptics', on: boolean) {
     this.save.settings[key] = on;
     this.audio.sfxOn = this.save.settings.sfx;
@@ -411,7 +440,7 @@ export class Game {
    * so later businesses can be tried without playing up to them. Returns 0 for any other text.
    */
   redeemTestCode(text: string): number {
-    const amount = TEST_CODES[text.trim().toUpperCase()] ?? 0;
+    const amount = testCodeAmount(text);
     if (!amount) return 0;
     this.addCash(amount, this.player.x, this.player.z, false, true);
     this.persist();
@@ -650,10 +679,13 @@ export class Game {
     const stage = this.stage;
     stage.setTime(this.save.clock);
     stage.follow(this.player.x, this.player.z, dt);
-    this.chars.begin();
+    this.chars.begin(this.player.x, 24 + 16 * this.stage.zoom);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);
     for (const s of this.sites) s.draw(dt);
+    this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    this.ring.position.set(this.player.x, 0.035, this.player.z);
+    this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();
     this.bubbles.end();
     this.items.flush();

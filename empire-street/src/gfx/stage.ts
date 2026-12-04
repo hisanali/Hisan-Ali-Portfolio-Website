@@ -30,6 +30,16 @@ const VIEW_YAW = 0.42;
 const VIEW_PITCH = 0.86;
 const STRAIGHT_PITCH = 0.92;
 
+/** How far back the camera stands, as a multiple of the closest distance. */
+export const ZOOM_MIN = 0.85;
+export const ZOOM_MAX = 1.8;
+export const ZOOM_DEFAULT = 1.28;
+export const ZOOMS: { id: number; name: string }[] = [
+  { id: 1, name: 'Close' },
+  { id: ZOOM_DEFAULT, name: 'Medium' },
+  { id: 1.6, name: 'Far' },
+];
+
 export class Stage {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -45,6 +55,9 @@ export class Stage {
   yaw = VIEW_YAW;
   /** Camera height above the horizon, in radians. */
   pitch = VIEW_PITCH;
+  /** Camera distance multiplier the view is easing toward, and where it is right now. */
+  zoom = ZOOM_DEFAULT;
+  private zoomNow = ZOOM_DEFAULT;
 
   private focus = new THREE.Vector3(8, 0, 0);
   private aim = new THREE.Vector3();
@@ -97,15 +110,36 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
-    const aspect = w / h;
-    this.camera.aspect = aspect;
+    this.camera.aspect = w / h;
+    this.place();
+  }
+
+  /** Works out where the camera stands from the view angle, the zoom and the screen shape. */
+  private place() {
+    const aspect = this.camera.aspect;
+    const z = this.zoomNow;
     // Keep roughly the same playable width in view on narrow portrait screens.
     // The angled view sees the shops on the diagonal, so it stands a little further back.
-    const dist = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * (this.yaw ? 1.07 : 1);
+    const dist = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * (this.yaw ? 1.07 : 1) * z;
     const flat = Math.cos(this.pitch) * dist;
     this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(this.pitch) * dist, Math.cos(this.yaw) * flat);
     this.camera.fov = aspect < 1 ? 46 : 34;
+    this.camera.far = 120 + dist;
     this.camera.updateProjectionMatrix();
+    // The haze starts behind what is in view, and shadows cover everything on screen.
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = dist + 20;
+    fog.far = dist + 84;
+    const half = 17 * Math.max(1, z);
+    const sc = this.sun.shadow.camera;
+    sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half;
+    sc.updateProjectionMatrix();
+  }
+
+  /** Eases to a new camera distance; `now` jumps there. */
+  setZoom(zoom: number, now = false) {
+    this.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom));
+    if (now) { this.zoomNow = this.zoom; this.place(); }
   }
 
   setView(view: CameraView) {
@@ -114,9 +148,10 @@ export class Stage {
     this.resize();
   }
 
-  /** The point the camera looks at sits a little ahead of the player, into the screen. */
+  /** The point the camera looks at sits ahead of the player, into the screen, and further ahead when zoomed out. */
   private lead(out: THREE.Vector3, x: number, z: number) {
-    return out.set(x - Math.sin(this.yaw) * 1.2, 0, z - Math.cos(this.yaw) * 1.2);
+    const ahead = 1.2 + 4.2 * (this.zoomNow - ZOOM_MIN);
+    return out.set(x - Math.sin(this.yaw) * ahead, 0, z - Math.cos(this.yaw) * ahead);
   }
 
   snapTo(x: number, z: number) {
@@ -127,6 +162,11 @@ export class Stage {
 
   follow(x: number, z: number, dt: number) {
     const k = 1 - Math.exp(-dt * 5.5);
+    if (this.zoomNow !== this.zoom) {
+      this.zoomNow += (this.zoom - this.zoomNow) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(this.zoom - this.zoomNow) < 0.002) this.zoomNow = this.zoom;
+      this.place();
+    }
     this.lead(this.aim, x, z);
     this.focus.x += (this.aim.x - this.focus.x) * k;
     this.focus.z += (this.aim.z - this.focus.z) * k;

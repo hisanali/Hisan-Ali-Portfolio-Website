@@ -68,13 +68,22 @@ deliberately small. **Planned** is designed for in the data model but has no gam
   permanent income multiplier. Progress is never reset any other way.
 - Reputation tiers per district that unlock premium customers and prices.
 
+## Look and feel pass (done)
+
+- Characters rebuilt as jointed figures: shaped bodies, faces, elbows and knees, hands, shoes,
+  six haircuts, skirts, shorts, backpacks, aprons for staff, a shirt front and tie for managers.
+- Walk, idle, carry, sit-and-eat, ride and cheer poses.
+- Passers-by on both pavements; delivery scooters have a real rider.
+- Camera zoom: three levels in Settings, pinch and mouse wheel, saved with the game. The default
+  view stands further back than before, with a ring on the ground under the player.
+- Chairs lowered to fit seated customers.
+
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling
 - Cloud save export/import (a copyable code first, accounts only if there is demand)
 - Localization: all player-facing text already lives in config and `ui/hud.ts`
 - Quality toggle in Settings (shadow resolution, crowd density)
-- Richer character animation (sitting, eating, waving) and more customer variety
 - More music: one generative theme per district
 
 ## Monetization

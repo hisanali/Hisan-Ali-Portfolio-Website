@@ -28,7 +28,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run build:single` | Also write `dist/empire-street.html`, one self-contained file that runs from disk |
 | `npm run test:ui` | Drive touch, keyboard, HUD, save and offline earnings in headless Chromium (dev server must be running) |
 | `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
-| `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes and the camera switch (dev server must be running) |
+| `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, and through the cloud save (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
 | `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
@@ -37,7 +37,8 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 
 The camera looks at the street from an angle (a three-quarter view from the right). "Up" on the
 stick always walks into the screen. **Camera angle** in Settings switches between the view from
-the right, from the left, and straight on.
+the right, from the left, and straight on. **Zoom** in Settings picks Close, Medium or Far; pinching
+with two fingers or turning the mouse wheel zooms while playing. Both choices are saved.
 
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb.
 - **Desktop:** WASD or arrow keys (click-and-drag also works).
@@ -96,11 +97,12 @@ src/
                shell.ts      building exterior and interior
                nav.ts        grid A* pathfinding and player collision
                actors.ts     shared walking/carrying behaviour
+               walkers.ts    passers-by on the pavements
   gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
                builder.ts    merged vertex-colour geometry helper
                models.ts     procedural props (grills, counters, cars, trees ...)
                items.ts      instanced item pool, stacks and flying items
-               characters.ts instanced character renderer
+               characters.ts jointed, instanced people: looks, haircuts, outfits, poses
                fx.ts, labels.ts
   ui/          hud.ts        HUD, sheets and modals
   debug/bot.ts               AI player used by the automated playtest (loaded only with ?bot=1)
@@ -177,9 +179,10 @@ the JSON, deflated, in URL-safe base64, with a checksum (`ES1.<data>.<check>`, r
 2,400 characters). Pasting it on any device shows what it holds and, after a confirmation,
 replaces that device's game. A code is a snapshot of the moment it was made.
 
-**Tester codes.** Typing `ES5K` into the same box adds $5,000 on every tap of the button, and
-`ES1M` adds $1,000,000, to reach later businesses without playing up to them. They are defined
-in `TEST_CODES` in `src/core/game.ts`; remove them before a public release.
+**Tester codes.** Typing `ES`, an amount and `K` into the same box adds that many thousand
+dollars on every tap of the button: `ES5K` adds $5,000, `ES250K` adds $250,000. `M` means
+millions (`ES2M`, `ES1.5M`). They let a tester reach later businesses without playing up to
+them. The pattern is `TEST_CODE` in `src/core/game.ts`; remove it before a public release.
 
 ### Performance notes
 
@@ -187,7 +190,18 @@ All static scenery is merged into a handful of meshes sharing one material; item
 characters are instanced; particles, flying items and floating text are pooled. One shadowed
 light is used. Only the business you are standing in is fully simulated; the others are
 estimated. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
-hidden. A typical frame is about 25 draw calls.
+hidden. A late-game frame is about 60 draw calls.
+
+### Characters
+
+People are built in `src/gfx/characters.ts` from about twenty kinds of part (body, head with a
+face, upper and lower arms, hands, thighs, shins, shoes, a shared cap of hair plus six haircuts,
+cap, chef's hat, apron, tie, skirt, backpack). Each kind is one instanced mesh, and a part's
+vertex colours shade the colour its owner gives it, so one geometry serves every skin tone and
+outfit. A `Look` says what a person wears; a `Pose` says what they are doing. `draw()` places
+the parts from a small skeleton: knees bend through each stride, shoulders turn against the
+legs, idle people breathe and look around, seated customers eat, scooter riders hold the bars,
+and a happy hop throws both arms up. People too far along the street to be on screen are skipped.
 
 ### Packaging
 

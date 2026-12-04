@@ -1,4 +1,4 @@
-// Checks the recovery code (back up on one device, restore on another) and the angled camera.
+// Checks the recovery code (back up on one device, restore on another), tester codes, and the camera angle and zoom.
 // Usage: node scripts/recoverytest.mjs [shotDir]   (dev or preview server must be running)
 // ES_LOAD=<save.json> plants a real save first, to see how long its code comes out.
 import { readFileSync } from 'node:fs';
@@ -115,6 +115,22 @@ await b.waitForTimeout(150);
 const cash3 = (await state(b)).cash;
 check('the ES1M tester code adds $1,000,000', cash3 - cash2 >= 1_000_000 && cash3 - cash2 < 1_100_000, `${cash2} → ${cash3}`);
 if (shotDir) { await b.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 400)); await b.screenshot({ path: `${shotDir}/settings-gift.png` }); }
+// Any amount can go between ES and K.
+const pay = async (text) => {
+  const from = (await state(b)).cash;
+  await b.fill('textarea[data-paste]', text);
+  await b.click('[data-act="checkcode"]', { force: true });
+  await b.waitForTimeout(150);
+  return (await state(b)).cash - from;
+};
+const p250 = await pay('ES250K');
+check('ES250K adds $250,000', p250 >= 250_000 && p250 < 300_000, `+${p250}`);
+const p75 = await pay('es 7.5 k');
+check('ES7.5K adds $7,500', p75 >= 7_500 && p75 < 9_000, `+${p75}`);
+const p3m = await pay('ES3M');
+check('ES3M adds $3,000,000', p3m >= 3_000_000 && p3m < 3_300_000, `+${p3m}`);
+const none = await pay('ESK');
+check('ES and K with no amount between them pays nothing', none === 0, `+${none}`);
 await b.evaluate(() => { const g = window.__es; g.save.cash = 50; g.persist(); });
 
 // ---- 3. typing in the box does not walk the player --------------------------
@@ -182,6 +198,48 @@ await a.evaluate(() => window.__es.persist());
 await boot(a);
 const kept = await state(a);
 check('the camera choice survives a reload', kept.view === 'straight' && kept.yaw === 0);
+
+// ---- 6. zoom -------------------------------------------------------------------
+const zoom = () => a.evaluate(() => ({ saved: window.__es.save.settings.zoom, target: window.__es.stage.zoom, height: window.__es.stage.camera.position.y }));
+const z0 = await zoom();
+check('the camera starts further out than the closest view', z0.saved > 1.2 && z0.saved === z0.target, `zoom ${z0.saved}`);
+await a.mouse.move(195, 520);
+await a.mouse.wheel(0, 240);
+await a.waitForTimeout(700);
+const z1 = await zoom();
+check('the mouse wheel zooms out and the camera eases there', z1.saved > z0.saved && z1.height > z0.height * 1.03, `zoom ${z0.saved} → ${z1.saved.toFixed(3)}, camera height ${z0.height.toFixed(1)} → ${z1.height.toFixed(1)}`);
+// Two fingers moving apart: the pinch zooms in and must not steer the player.
+const spot = await state(a);
+await a.evaluate(async () => {
+  const area = document.querySelector('#game');
+  const fire = (target, type, id, x, y) => target.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  fire(area, 'pointerdown', 21, 150, 500);
+  fire(area, 'pointerdown', 22, 240, 500);
+  for (let i = 1; i <= 10; i++) {
+    fire(window, 'pointermove', 21, 150 - i * 6, 500);
+    fire(window, 'pointermove', 22, 240 + i * 6, 500);
+    await new Promise((r) => setTimeout(r, 16));
+  }
+  fire(window, 'pointerup', 21, 90, 500);
+  fire(window, 'pointerup', 22, 300, 500);
+});
+await a.waitForTimeout(700);
+const z2 = await zoom();
+const after2 = await state(a);
+check('pinching with two fingers zooms in', z2.saved < z1.saved * 0.75 && z2.height < z1.height, `zoom ${z1.saved.toFixed(3)} → ${z2.saved.toFixed(3)}`);
+check('a pinch does not walk the player', Math.hypot(after2.x - spot.x, after2.z - spot.z) < 0.05, `moved ${Math.hypot(after2.x - spot.x, after2.z - spot.z).toFixed(2)} m`);
+await a.click('[data-open="settings"]');
+await a.waitForSelector('.sheet.on [data-act="zoom"]');
+await a.click('.sheet.on [data-act="zoom"]:last-child', { force: true });
+await a.waitForTimeout(200);
+const z3 = await zoom();
+check('Settings can set the zoom to Far', z3.saved === 1.6 && (await a.getAttribute('.sheet.on [data-act="zoom"]:last-child', 'aria-pressed')) === 'true', `zoom ${z3.saved}`);
+if (shotDir) { await a.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 120)); await a.screenshot({ path: `${shotDir}/settings-zoom.png` }); }
+await a.evaluate(() => document.querySelector('.sheet-close').click());
+await a.waitForTimeout(600);
+if (shotDir) await a.screenshot({ path: `${shotDir}/far.png` });
+await boot(a);
+check('the zoom survives a reload', (await zoom()).saved === 1.6);
 
 console.log(errors.length ? `\nConsole errors:\n${errors.join('\n')}` : '\nNo console errors.');
 if (errors.length) failed++;

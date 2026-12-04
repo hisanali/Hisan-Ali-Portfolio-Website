@@ -7,7 +7,7 @@ import type {
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
-import { type CharacterRenderer, randomLook, staffLook, vipLook } from '../gfx/characters';
+import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
 import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
 import { type Bubbles, PadLabel } from '../gfx/labels';
@@ -175,6 +175,8 @@ class Employee extends Actor {
 
 type CarState = 'drive' | 'wait' | 'exit';
 
+const RIDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: true, hop: 0, riding: true };
+
 class Car {
   x = 0;
   z = 0;
@@ -188,6 +190,8 @@ class Car {
   atSlot = false;
   dead = false;
   vip = false;
+  /** Scooters carry a visible rider; cars do not. */
+  rider: Look | null = null;
 
   constructor(public service: ServiceRT, public mesh: THREE.Mesh) {}
 
@@ -1082,6 +1086,7 @@ export class Site {
         car.z = 7.3;
         car.order = order;
         car.vip = vip;
+        if (s.def.kind === 'delivery') car.rider = riderLook(color);
         car.mesh.position.set(car.x, -0.1, car.z);
         this.ctx.stage.scene.add(car.mesh);
         s.cars.push(car);
@@ -1773,6 +1778,9 @@ export class Site {
     }
     for (const sh of this.shelves) if (sh.warn) bubbles.draw(this.wx(sh.def.x), 2.35, sh.def.z, 'stale', 0, false, 0.7);
     for (const car of this.cars) {
+      if (car.rider) {
+        chars.draw(car.x - Math.sin(car.rot) * 0.2, car.mesh.position.y + 0.48, car.z - Math.cos(car.rot) * 0.2, car.rot, car.rider, RIDING);
+      }
       if (car.atSlot && car.slot === 0 && car.remaining > 0) {
         const line = car.order.find((o) => o.got < o.need)!;
         bubbles.draw(car.x, 2.5, car.z, this.products.get(line.product)!.item, line.need - line.got, car.vip);

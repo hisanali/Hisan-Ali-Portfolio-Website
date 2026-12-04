@@ -92,7 +92,9 @@ export class Actor {
 
   stackBase(out: THREE.Vector3): THREE.Vector3 {
     const s = this.look.scale;
-    return out.set(this.x + Math.sin(this.rot) * 0.46 * s, this.y + 0.6 * s, this.z + Math.cos(this.rot) * 0.46 * s);
+    // Level with the hands; a seated customer's food sits on the table instead.
+    const h = this.sitting ? 0.68 : 0.74;
+    return out.set(this.x + Math.sin(this.rot) * 0.46 * s, this.y + h * s, this.z + Math.cos(this.rot) * 0.46 * s);
   }
 
   /** Where a newly received item should land (top of the carried stack). */
