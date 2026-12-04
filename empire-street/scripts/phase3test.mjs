@@ -62,7 +62,7 @@ check('migrated save gains the new businesses and fields', mig.pizza && mig.bake
 check('achievements already earned are granted quietly on load', mig.ach >= 1, `${mig.ach} earned`);
 
 // ---- 2. build everything on a fresh save -----------------------------------
-await page.evaluate(() => { window.__es.persist = () => {}; localStorage.removeItem('empire-street-save'); });
+await page.evaluate(() => { window.__es.persist = () => {}; localStorage.clear(); });
 await start();
 await page.evaluate(() => {
   const g = window.__es;

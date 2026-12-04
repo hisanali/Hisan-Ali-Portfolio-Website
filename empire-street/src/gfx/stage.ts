@@ -18,6 +18,11 @@ const DAY_KEYS: { t: number; sky: number; sun: number; sunI: number; hemi: numbe
 const cA = new THREE.Color();
 const cB = new THREE.Color();
 
+/** The angled three-quarter view, and the flat head-on view it replaced. */
+export const VIEW_YAW = -0.42;
+export const VIEW_PITCH = 0.86;
+export const CLASSIC_PITCH = 0.92;
+
 export class Stage {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -29,7 +34,13 @@ export class Stage {
   width = 1;
   height = 1;
 
+  /** Camera rotation around the vertical axis, in radians. 0 looks straight down the street's depth. */
+  yaw = VIEW_YAW;
+  /** Camera height above the horizon, in radians. */
+  pitch = VIEW_PITCH;
+
   private focus = new THREE.Vector3(8, 0, 0);
+  private aim = new THREE.Vector3();
   private camOffset = new THREE.Vector3(0, 15, 12);
   private maxRatio: number;
   private ratio: number;
@@ -82,23 +93,37 @@ export class Stage {
     const aspect = w / h;
     this.camera.aspect = aspect;
     // Keep roughly the same playable width in view on narrow portrait screens.
-    const dist = aspect < 1 ? 20 + (1 - aspect) * 13 : 25;
-    const pitch = 0.92; // radians above the horizon
-    this.camOffset.set(0, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+    // The angled view sees the shops on the diagonal, so it stands a little further back.
+    const dist = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * (this.yaw ? 1.07 : 1);
+    const flat = Math.cos(this.pitch) * dist;
+    this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(this.pitch) * dist, Math.cos(this.yaw) * flat);
     this.camera.fov = aspect < 1 ? 46 : 34;
     this.camera.updateProjectionMatrix();
   }
 
+  /** Switches between the angled view and the classic head-on one. */
+  setAngled(on: boolean) {
+    this.yaw = on ? VIEW_YAW : 0;
+    this.pitch = on ? VIEW_PITCH : CLASSIC_PITCH;
+    this.resize();
+  }
+
+  /** The point the camera looks at sits a little ahead of the player, into the screen. */
+  private lead(out: THREE.Vector3, x: number, z: number) {
+    return out.set(x - Math.sin(this.yaw) * 1.2, 0, z - Math.cos(this.yaw) * 1.2);
+  }
+
   snapTo(x: number, z: number) {
-    this.focus.set(x, 0, z - 1.2);
+    this.lead(this.focus, x, z);
   }
 
   addShake(a: number) { this.shake = Math.min(0.5, this.shake + a); }
 
   follow(x: number, z: number, dt: number) {
     const k = 1 - Math.exp(-dt * 5.5);
-    this.focus.x += (x - this.focus.x) * k;
-    this.focus.z += (z - 1.2 - this.focus.z) * k;
+    this.lead(this.aim, x, z);
+    this.focus.x += (this.aim.x - this.focus.x) * k;
+    this.focus.z += (this.aim.z - this.focus.z) * k;
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const sx = (Math.random() - 0.5) * this.shake * 0.35;
     const sy = (Math.random() - 0.5) * this.shake * 0.35;

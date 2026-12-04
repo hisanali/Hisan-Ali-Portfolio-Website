@@ -10,6 +10,8 @@ export const ICON: Record<string, string> = {
   map: svg('<path d="M9 4l6 2.5 5-2v13l-5 2-6-2.5-5 2V6z"/><path d="M9 4v13M15 6.5v13"/>'),
   settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  camera: svg('<path d="M4 8h3.2l1.4-2h6.8l1.4 2H20v11H4z"/><circle cx="12" cy="13.2" r="3.2"/>'),
+  key: svg('<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5L19.5 4"/><path d="M15.5 8l2.8 2.8"/>'),
   coin: solid('<circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7.2" fill="#ffdd75"/><path d="M12 6.6v10.8M14.6 9.3c-.5-.9-1.5-1.4-2.7-1.4-1.5 0-2.6.8-2.6 2 0 2.9 5.5 1.3 5.5 4.2 0 1.2-1.2 2-2.8 2-1.3 0-2.4-.6-2.9-1.5" fill="none" stroke="#b7791f" stroke-width="1.7" stroke-linecap="round"/>'),
   star: solid('<path d="M12 2.6l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.8 3.2 1.3-6.5L2.6 9.4l6.6-.8z"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.2 11V8a3.8 3.8 0 017.6 0v3"/>'),

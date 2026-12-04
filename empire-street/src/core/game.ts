@@ -17,7 +17,9 @@ import { AudioSystem } from './audio';
 import { claimDaily, localDate, rollDaily, trackDaily } from './daily';
 import { Input } from './input';
 import { fillMissions, rollMission, trackMission } from './missions';
-import { bus, clearSave, loadSave, type SaveData, writeSave } from './state';
+import { decodeRecovery, encodeRecovery, RecoveryError } from './recovery';
+import type { CloudSave } from './cloud';
+import { bus, clearSave, keepStorage, loadSave, type SaveData, writeSave } from './state';
 
 export interface Goal { key: string; text: string; cost: number; x: number; z: number; site: Site }
 
@@ -26,6 +28,9 @@ export type EventKind = 'festival' | 'payday' | 'critic';
 export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
+
+/** Free cash for testers. See Game.redeemTestCode. */
+const TEST_CODES: Record<string, number> = { ES5K: 5_000, ES1M: 1_000_000 };
 
 export class Game {
   stage: Stage;
@@ -75,7 +80,7 @@ export class Game {
   private pointer: HTMLElement;
   private proj = new THREE.Vector3();
 
-  constructor(container: HTMLElement, floatLayer: HTMLElement) {
+  constructor(container: HTMLElement, floatLayer: HTMLElement, public cloud: CloudSave | null = null) {
     this.save = loadSave();
     this.stage = new Stage(container);
     this.items = new ItemPool(this.stage.scene);
@@ -85,7 +90,7 @@ export class Game {
     this.chars = new CharacterRenderer(this.stage.scene);
     this.bubbles = new Bubbles(this.stage.scene);
     this.input = new Input(container);
-    this.input.onFirstGesture = () => this.audio.unlock();
+    this.input.onFirstGesture = () => { this.audio.unlock(); keepStorage(); };
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
     this.audio.hapticsOn = this.save.settings.haptics;
@@ -114,6 +119,7 @@ export class Game {
     for (const def of BUSINESSES) this.sites.push(new Site(def, ctx));
     this.rebuildCollision();
     this.pickActiveSite(true);
+    this.stage.setAngled(this.save.settings.angled);
     this.stage.snapTo(this.player.x, this.player.z);
     fillMissions(this.save, this.incomeRate);
     rollDaily(this.save, this.incomeRate, this.today());
@@ -136,10 +142,12 @@ export class Game {
 
     this.computeOffline();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { this.persist(); this.audio.suspend(); this.running = false; }
+      if (document.hidden) { this.persist(true); this.audio.suspend(); this.running = false; }
       else { this.computeOffline(); if (this.offline) bus.emit('offline'); this.audio.resume(); this.start(); }
     });
-    window.addEventListener('pagehide', () => this.persist());
+    // Every way a page can go away: closed, swiped off, put to sleep by the system.
+    window.addEventListener('pagehide', () => this.persist(true));
+    document.addEventListener('freeze', () => this.persist(true));
   }
 
   // ---- economy ------------------------------------------------------------
@@ -363,8 +371,9 @@ export class Game {
     this.goalTimer = 0;
   }
 
-  setSetting(key: 'music' | 'sfx' | 'haptics', on: boolean) {
+  setSetting(key: 'music' | 'sfx' | 'haptics' | 'angled', on: boolean) {
     this.save.settings[key] = on;
+    if (key === 'angled') { this.stage.setAngled(on); this.stage.snapTo(this.player.x, this.player.z); }
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
     this.audio.hapticsOn = this.save.settings.haptics;
@@ -376,6 +385,52 @@ export class Game {
     this.running = false;
     this.persist = () => {};
     clearSave();
+    // The account's copy goes too, or the old game would come straight back.
+    const restart = () => window.location.reload();
+    if (this.cloud) void this.cloud.clear().then(restart, restart);
+    else restart();
+  }
+
+  /** Swaps this device's game for the further-along one in the player's account. */
+  loadCloudSave() {
+    const remote = this.cloud?.remote;
+    if (!remote || !writeSave(remote, false)) return;
+    this.running = false;
+    this.persist = () => {};
+    window.location.reload();
+  }
+
+  /**
+   * Tester codes, typed into the recovery box in Settings. Each use banks the amount again,
+   * so later businesses can be tried without playing up to them. Returns 0 for any other text.
+   */
+  redeemTestCode(text: string): number {
+    const amount = TEST_CODES[text.trim().toUpperCase()] ?? 0;
+    if (!amount) return 0;
+    this.addCash(amount, this.player.x, this.player.z, false, true);
+    this.persist();
+    bus.emit('change');
+    return amount;
+  }
+
+  /** A code holding the whole save as it is right now, for the player to keep somewhere safe. */
+  recoveryCode(): Promise<string> {
+    this.persist();
+    return encodeRecovery(this.save);
+  }
+
+  /** Reads a recovery code without applying it. Rejects with a RecoveryError the player can be shown. */
+  readRecoveryCode(code: string): Promise<SaveData> {
+    return decodeRecovery(code);
+  }
+
+  /** Replaces this device's progress with the save inside a recovery code, then restarts. */
+  async restoreFromCode(code: string): Promise<void> {
+    const data = await decodeRecovery(code);
+    if (!writeSave(data)) throw new RecoveryError('This browser is blocking saved data, so the code cannot be restored here.');
+    this.running = false;
+    this.persist = () => {};
+    await this.cloud?.replace(data);
     window.location.reload();
   }
 
@@ -422,7 +477,7 @@ export class Game {
     bus.emit('toast', { text: id === '@buy' ? `${site.def.name} is yours!` : `${def.label} unlocked`, kind: 'gold' });
     this.goalTimer = 0;
     bus.emit('change');
-    this.persist();
+    this.persist(true);
   }
 
   private rebuildCollision() {
@@ -505,11 +560,13 @@ export class Game {
     bus.emit('toast', { text: `Day ${this.save.day - 1} closed · Profit ${formatCash(Math.max(0, profit))}`, kind: 'blue' });
   }
 
-  persist() {
+  /** `urgent`: a moment worth not losing (a purchase, leaving the page), so the cloud copy is not left waiting. */
+  persist(urgent = false) {
     for (const s of this.sites) s.persist();
     this.save.pos.x = this.player.x;
     this.save.pos.z = this.player.z;
     writeSave(this.save);
+    this.cloud?.offer(this.save, urgent);
   }
 
   // ---- loop ---------------------------------------------------------------
@@ -549,7 +606,7 @@ export class Game {
 
     this.input.update();
     if (this.bot) this.bot(dt);
-    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.collision);
+    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.collision, this.stage.yaw);
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
     this.flights.update(dt);

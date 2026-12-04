@@ -58,6 +58,8 @@ export class Hud {
   private slow = 0;
   private lastGoal = '';
   private confirmReset = false;
+  /** Recovery code section of the settings sheet. */
+  private recovery = { code: '', note: '', paste: '', error: '', found: '', gift: '', busy: false };
   private upgradeScope = '';
 
   constructor(private game: Game, parent: HTMLElement) {
@@ -65,8 +67,18 @@ export class Hud {
     this.build();
     bus.on('frame', (dt: number) => this.frame(dt));
     bus.on('toast', (t: { text: string; kind?: string }) => this.toast(t.text, t.kind));
-    bus.on('change', () => { if (this.open) this.render(); this.updateBadges(); });
+    // Settings holds text boxes, and nothing on it depends on play, so it is left alone.
+    bus.on('change', () => { if (this.open && this.open !== 'settings') this.render(); this.updateBadges(); });
     bus.on('offline', () => this.showOffline());
+    if (game.cloud) {
+      let told = false;
+      game.cloud.onChange = () => {
+        // Only the cloud line is redrawn, so a code being typed below it is left alone.
+        const line = this.sheetBody.querySelector('[data-cloud]');
+        if (line && this.open === 'settings') line.outerHTML = this.cloudRow();
+        if (game.cloud!.state === 'ahead' && !told) { told = true; this.toast('A further-along game is saved to your account. Open Settings to load it.', 'blue'); }
+      };
+    }
     this.updateBadges();
     if (game.offline) this.showOffline();
   }
@@ -132,6 +144,16 @@ export class Hud {
     this.backdrop.addEventListener('pointerdown', () => this.closeSheet());
     this.sheet.querySelector('.sheet-close')!.addEventListener('click', () => this.closeSheet());
     this.sheetBody.addEventListener('click', (e) => this.onAction(e));
+    this.sheetBody.addEventListener('input', (e) => {
+      const box = e.target as HTMLTextAreaElement;
+      if (!box.matches?.('textarea[data-paste]')) return;
+      const stale = this.recovery.found || this.recovery.error || this.recovery.gift;
+      this.recovery.paste = box.value;
+      this.recovery.found = '';
+      this.recovery.error = '';
+      this.recovery.gift = '';
+      if (stale) { this.render(); this.sheetBody.querySelector<HTMLTextAreaElement>('textarea[data-paste]')?.focus(); }
+    });
     this.modal = el('<div class="modal" hidden></div>');
     this.root.appendChild(this.modal);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closeSheet(); });
@@ -231,6 +253,7 @@ export class Hud {
     if (this.open === kind) { this.closeSheet(); return; }
     this.open = kind;
     this.confirmReset = false;
+    this.recovery = { code: '', note: '', paste: '', error: '', found: '', gift: '', busy: false };
     this.upgradeScope = this.game.activeSite.def.id;
     this.game.input.enabled = false;
     this.game.input.release();
@@ -441,14 +464,37 @@ export class Hud {
       }
     } else {
       title = 'Settings';
-      const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
+      const toggle = (key: 'music' | 'sfx' | 'haptics' | 'angled', label: string, icon: string) => `
         <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
           <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
-      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
-      html += `<div class="note">Progress saves automatically on this device. Add the game to your home screen from the browser menu to play full screen and offline.</div>
+      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate)
+        + toggle('angled', 'Angled camera', ICON.camera);
+      const rec = this.recovery;
+      html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
+        <div class="section">Saving</div>
+        ${this.cloudRow()}
+        <div class="section">Recovery code</div>
+        <div class="card recovery">
+          <div class="card-title">${ICON.key} Back up your progress</div>
+          <p class="row-sub">A recovery code holds everything you have built up to the moment you make it. Keep it somewhere safe, such as your notes or an email to yourself, and make a new one now and then.</p>
+          ${rec.code ? `<textarea class="code" data-code readonly rows="4" aria-label="Your recovery code">${esc(rec.code)}</textarea>
+            <p class="row-sub good" data-code-note>${esc(rec.note)}</p>
+            <button class="buy big" data-act="copycode">Copy code</button>`
+          : `<button class="buy big" data-act="code" ${rec.busy ? 'disabled' : ''}>Get my recovery code</button>`}
+        </div>
+        <div class="card recovery">
+          <div class="card-title">${ICON.go} Restore progress</div>
+          <p class="row-sub">Lost your progress, or moving to a new phone? Paste a recovery code to bring your empire back.</p>
+          <textarea class="code" data-paste rows="3" placeholder="Paste your recovery code here" aria-label="Recovery code to restore" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">${esc(rec.paste)}</textarea>
+          ${rec.error ? `<p class="row-sub bad">${esc(rec.error)}</p>` : ''}
+          ${rec.gift ? `<p class="row-sub good" data-gift>${esc(rec.gift)}</p>` : ''}
+          ${rec.found ? `<p class="row-sub good">${esc(rec.found)}</p>
+            <button class="buy big danger" data-act="restore" ${rec.busy ? 'disabled' : ''}>Replace progress on this device</button>`
+          : `<button class="buy big" data-act="checkcode" ${rec.busy ? 'disabled' : ''}>Restore from code</button>`}
+        </div>
         <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">Erases all progress on this device.</div></div>
           <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v0.3 · Move with the joystick, WASD or arrow keys</div>`;
+        <div class="note center">Empire Street v0.4 · Move with the joystick, WASD or arrow keys</div>`;
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -477,12 +523,123 @@ export class Hud {
       case 'daily': g.claimDaily(Number(id)); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
-      case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
+      case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics' | 'angled', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
+      case 'cloudload': g.loadCloudSave(); break;
+      case 'code': this.makeCode(); break;
+      case 'copycode': this.copyCode(); break;
+      case 'checkcode': this.checkCode(); break;
+      case 'restore': this.restoreCode(); break;
       case 'reset':
         if (this.confirmReset) g.resetProgress();
         else { this.confirmReset = true; this.render(); }
         break;
     }
+  }
+
+  /** Where the game is being saved, in the settings sheet. */
+  private cloudRow(): string {
+    const cloud = this.game.cloud;
+    const state = cloud?.state ?? 'off';
+    let title = 'Saved on this device';
+    let sub = 'Progress saves by itself every few seconds and whenever you leave, so closing and reopening the game picks up where you left off.';
+    let button = '';
+    if (state === 'connecting') {
+      sub += ' Checking for a cloud save…';
+    } else if (state === 'on') {
+      title = 'Saved on this device and to your account';
+      const at = cloud!.savedAt ? ` Last cloud save ${new Date(cloud!.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
+      sub = `Progress saves by itself, here and to your Claude account, so it comes back even if this device forgets it.${at}`;
+    } else if (state === 'ahead' && cloud!.remote) {
+      const r = cloud!.remote;
+      title = 'A further-along game is in your account';
+      sub = `Level ${r.level}, ${formatCash(r.lifetime)} earned. Loading it replaces the game on this device.`;
+      button = `<button class="buy" data-act="cloudload">Load</button>`;
+    } else {
+      sub += ' Keep a recovery code as well, in case this device or browser clears its data.';
+    }
+    return `<div class="row" data-cloud><div class="row-ico">${ICON.check}</div><div class="row-main"><div class="row-title">${title}</div><div class="row-sub">${sub}</div></div>${button}</div>`;
+  }
+
+  // ---- recovery code -----------------------------------------------------
+
+  private makeCode() {
+    const rec = this.recovery;
+    rec.busy = true;
+    this.game.audio.tap();
+    this.game.recoveryCode().then((code) => {
+      if (this.recovery !== rec) return; // the sheet was closed meanwhile
+      rec.busy = false;
+      rec.code = code;
+      rec.note = 'This is your code. Tap Copy code, then paste it somewhere safe.';
+      this.render();
+    });
+  }
+
+  /** Copies the shown code. Runs straight from the tap so browsers allow the clipboard write. */
+  private copyCode() {
+    const rec = this.recovery;
+    const box = this.sheetBody.querySelector<HTMLTextAreaElement>('textarea[data-code]');
+    const say = (text: string) => {
+      rec.note = text;
+      const note = this.sheetBody.querySelector('[data-code-note]');
+      if (note) note.textContent = text;
+    };
+    const selectAll = () => { box?.focus(); box?.select(); box?.setSelectionRange(0, rec.code.length); };
+    const byHand = () => {
+      selectAll();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      if (ok) { say('Copied. Paste it somewhere safe.'); this.toast('Recovery code copied', 'green'); }
+      else say('Could not copy for you. The code is selected: copy it from the menu.');
+    };
+    this.game.audio.tap();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(rec.code).then(() => {
+        say('Copied. Paste it somewhere safe.');
+        this.toast('Recovery code copied', 'green');
+      }, byHand);
+    } else byHand();
+  }
+
+  private checkCode() {
+    const rec = this.recovery;
+    rec.error = '';
+    rec.found = '';
+    // Tester codes pay out on every tap and stay in the box, ready for the next one.
+    const gift = this.game.redeemTestCode(rec.paste);
+    if (gift) {
+      rec.gift = `Tester code: ${formatCash(gift)} added. Tap again for more.`;
+      this.toast(`+${formatCash(gift)} tester cash`, 'gold');
+      this.render();
+      return;
+    }
+    rec.gift = '';
+    rec.busy = true;
+    this.game.audio.tap();
+    this.game.readRecoveryCode(rec.paste).then((data) => {
+      if (this.recovery !== rec) return;
+      rec.busy = false;
+      const owned = BUSINESSES.filter((b) => data.sites[b.id]?.owned).length;
+      rec.found = `Code found: level ${data.level}, ${formatCash(data.lifetime)} earned, ${owned} ${owned === 1 ? 'business' : 'businesses'}. Restoring replaces the progress on this device.`;
+      this.render();
+    }, (err: Error) => {
+      if (this.recovery !== rec) return;
+      rec.busy = false;
+      rec.error = err.message;
+      this.render();
+    });
+  }
+
+  private restoreCode() {
+    const rec = this.recovery;
+    rec.busy = true;
+    this.game.restoreFromCode(rec.paste).catch((err: Error) => {
+      if (this.recovery !== rec) return;
+      rec.busy = false;
+      rec.found = '';
+      rec.error = err.message;
+      this.render();
+    });
   }
 
   private fadeTravel(id: string) {

@@ -76,7 +76,7 @@ export interface SaveData {
     served: number; collected: number; carried: number; cleaned: number; vip: number; playTime: number; upgrades: number;
     deliveries: number; events: number; critics: number; dailies: number;
   };
-  settings: { music: boolean; sfx: boolean; haptics: boolean };
+  settings: { music: boolean; sfx: boolean; haptics: boolean; angled: boolean };
   day: number;
   clock: number;
   pos: { x: number; z: number };
@@ -107,7 +107,7 @@ export function freshSave(): SaveData {
     achievements: {},
     daily: { date: '', tasks: [], streak: 0, lastFull: '' },
     stats: { served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0 },
-    settings: { music: true, sfx: true, haptics: true },
+    settings: { music: true, sfx: true, haptics: true, angled: true },
     day: 1,
     clock: ECON.day.startAt,
     pos: { x: 8, z: 1.6 },
@@ -148,21 +148,54 @@ function storage(): Storage | null {
   try { return window.localStorage; } catch { return null; }
 }
 
-export function loadSave(): SaveData {
+/** A second copy, refreshed about once a minute, in case the main one is lost or damaged. */
+const BACKUP_KEY = SAVE_KEY + '-backup';
+const BACKUP_EVERY = 60_000;
+let backupAt = 0;
+
+function readKey(key: string): SaveData | null {
   try {
-    const text = storage()?.getItem(SAVE_KEY);
-    if (!text) return freshSave();
-    return migrate(JSON.parse(text));
+    const text = storage()?.getItem(key);
+    if (!text) return null;
+    const data = JSON.parse(text);
+    if (typeof data?.v !== 'number' || data.v < 1 || data.v > SAVE_VERSION) return null;
+    return migrate(data);
   } catch {
-    return freshSave();
+    return null;
   }
 }
 
-export function writeSave(data: SaveData): void {
-  data.lastSeen = Date.now();
-  try { storage()?.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
+export function loadSave(): SaveData {
+  return readKey(SAVE_KEY) ?? readKey(BACKUP_KEY) ?? freshSave();
+}
+
+/**
+ * Returns false when the browser has no storage to write to, or refuses the write.
+ * `touch: false` keeps the save's own "last seen" time, for a save brought in from elsewhere.
+ */
+export function writeSave(data: SaveData, touch = true): boolean {
+  if (touch) data.lastSeen = Date.now();
+  try {
+    const store = storage();
+    if (!store) return false;
+    const text = JSON.stringify(data);
+    store.setItem(SAVE_KEY, text);
+    const now = Date.now();
+    if (now - backupAt > BACKUP_EVERY) {
+      backupAt = now;
+      try { store.setItem(BACKUP_KEY, text); } catch { /* the main copy is what matters */ }
+    }
+    return true;
+  } catch {
+    return false; // storage full or blocked
+  }
 }
 
 export function clearSave(): void {
-  try { storage()?.removeItem(SAVE_KEY); } catch { /* ignore */ }
+  try { storage()?.removeItem(SAVE_KEY); storage()?.removeItem(BACKUP_KEY); } catch { /* ignore */ }
+}
+
+/** Asks the browser not to evict this site's data when the device runs short of space. */
+export function keepStorage(): void {
+  try { void navigator.storage?.persist?.().catch(() => { /* a refusal changes nothing */ }); } catch { /* not supported */ }
 }

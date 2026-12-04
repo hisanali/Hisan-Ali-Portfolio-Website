@@ -59,7 +59,12 @@ const steer = async (pred, maxMs = 20000) => {
       const g = window.__es;
       const goal = g.goal;
       if (!goal) return null;
-      return { dx: goal.x - g.player.x, dz: goal.z - g.player.z };
+      // turn the world direction into a screen direction for the stick
+      const wx = goal.x - g.player.x;
+      const wz = goal.z - g.player.z;
+      const cos = Math.cos(g.stage.yaw);
+      const sin = Math.sin(g.stage.yaw);
+      return { dx: wx * cos - wz * sin, dz: wx * sin + wz * cos };
     });
     if (await page.evaluate(pred)) break;
     if (d) {
@@ -174,23 +179,36 @@ await dp.goto(url);
 await dp.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 await dp.click('.boot-play');
 await dp.waitForTimeout(800);
-a = await state(dp);
-await dp.keyboard.down('w'); await dp.waitForTimeout(1300); await dp.keyboard.up('w');
+// Directions are judged the way the player sees them: "up" walks into the screen, whichever
+// way the camera is turned. The walk starts on the open pavement so nothing is in the way.
+const yaw = await dp.evaluate(() => { const g = window.__es; g.player.x = 8; g.player.z = 3; return g.stage.yaw; });
+await dp.waitForTimeout(300);
+const into = [-Math.sin(yaw), -Math.cos(yaw)];
+const across = [Math.cos(yaw), -Math.sin(yaw)];
+const moved = (from, to, dir) => (to.x - from.x) * dir[0] + (to.z - from.z) * dir[1];
+const fmt = (from, to) => `moved ${(to.x - from.x).toFixed(2)}, ${(to.z - from.z).toFixed(2)}`;
+/** Back to the middle of the pavement before each short walk: it is only two metres deep, between the shop front and the kerb. */
+const home = async () => { await dp.evaluate(() => { const g = window.__es; g.player.x = 6; g.player.z = 1.4; }); await dp.waitForTimeout(250); return state(dp); };
+a = await home();
+await dp.keyboard.down('w'); await dp.waitForTimeout(300); await dp.keyboard.up('w');
 await dp.waitForTimeout(250);
 b = await state(dp);
-check('W moves north on desktop', b.z < a.z - 1.2, `z ${a.z.toFixed(2)} → ${b.z.toFixed(2)}`);
-await dp.keyboard.down('ArrowRight'); await dp.waitForTimeout(600); await dp.keyboard.up('ArrowRight');
+check('W walks into the screen on desktop', moved(a, b, into) > 0.4 && Math.abs(moved(a, b, across)) < 0.25, fmt(a, b));
+b = await home();
+await dp.keyboard.down('ArrowRight'); await dp.waitForTimeout(300); await dp.keyboard.up('ArrowRight');
 await dp.waitForTimeout(250);
 c = await state(dp);
-check('arrow keys move east on desktop', c.x > b.x + 1, `x ${b.x.toFixed(2)} → ${c.x.toFixed(2)}`);
-await dp.keyboard.down('s'); await dp.keyboard.down('a'); await dp.waitForTimeout(500); await dp.keyboard.up('s'); await dp.keyboard.up('a');
+check('arrow keys walk to the right on desktop', moved(b, c, across) > 0.4 && Math.abs(moved(b, c, into)) < 0.25, fmt(b, c));
+c = await home();
+await dp.keyboard.down('s'); await dp.keyboard.down('a'); await dp.waitForTimeout(300); await dp.keyboard.up('s'); await dp.keyboard.up('a');
 await dp.waitForTimeout(250);
-const d = await state(dp);
-check('diagonal S+A works', d.x < c.x - 0.5 && d.z > c.z + 0.5);
-await dp.mouse.move(600, 500); await dp.mouse.down(); await dp.mouse.move(600, 420, { steps: 5 }); await dp.waitForTimeout(500); await dp.mouse.up();
+let d = await state(dp);
+check('diagonal S+A works', moved(c, d, across) < -0.25 && moved(c, d, into) < -0.25, fmt(c, d));
+d = await home();
+await dp.mouse.move(600, 500); await dp.mouse.down(); await dp.mouse.move(600, 420, { steps: 5 }); await dp.waitForTimeout(250); await dp.mouse.up();
 await dp.waitForTimeout(250);
 const e = await state(dp);
-check('mouse drag also steers', e.z < d.z - 0.8);
+check('mouse drag also steers', moved(d, e, into) > 0.4, fmt(d, e));
 await shot(dp, 'desktop');
 await dp.click('.side-btn[data-open="map"]');
 await dp.waitForTimeout(450);

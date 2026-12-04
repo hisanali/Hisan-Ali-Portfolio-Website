@@ -299,3 +299,21 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 @media (prefers-reduced-motion: reduce) {
   .goal-dot, .side-btn .dot, .buy.claim:not(:disabled), .chip.event { animation: none; }
 }
+
+/* Recovery code (settings) */
+.recovery { display: flex; flex-direction: column; gap: 9px; margin-bottom: 8px; }
+.recovery p { margin: 0; }
+.recovery .card-title svg { color: var(--blue); }
+.row-sub.good { color: var(--green-d); }
+.row-sub.bad { color: #b93c2a; }
+textarea.code {
+  display: block; width: 100%; resize: none; border: 1.5px solid var(--line); border-radius: 11px;
+  background: var(--paper-2); color: var(--ink); padding: 9px 10px; word-break: break-all;
+  /* The code is only ever copied or pasted whole, so the box shows its start and never scrolls. */
+  overflow: hidden;
+  /* 16px stops iOS zooming the page when the box is focused */
+  font: 600 16px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+textarea.code::placeholder { color: var(--ink-soft); font-family: var(--font); opacity: .8; }
+textarea.code:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 1px; }

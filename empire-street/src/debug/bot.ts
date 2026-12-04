@@ -118,7 +118,9 @@ export function installBot(game: Game) {
     const d = Math.hypot(dx, dz);
     const last = idx >= path.length - 2;
     const mag = last ? Math.min(1, d * 1.6) : 1;
-    game.input.x = (dx / d) * mag;
-    game.input.y = (-dz / d) * mag;
+    const cos = Math.cos(game.stage.yaw);
+    const sin = Math.sin(game.stage.yaw);
+    game.input.x = ((dx * cos - dz * sin) / d) * mag;
+    game.input.y = ((-dx * sin - dz * cos) / d) * mag;
   };
 }

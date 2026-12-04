@@ -132,10 +132,13 @@ export class Player extends Actor {
 
   capacity(level: number) { return playerCarry(level); }
 
-  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[]) {
+  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0) {
     const max = playerSpeed(speedLevel);
-    const tx = input.x * max;
-    const tz = -input.y * max;
+    // "Up" on the stick walks into the screen whichever way the camera is turned.
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    const tx = (input.x * cos - input.y * sin) * max;
+    const tz = (-input.x * sin - input.y * cos) * max;
     // Snappy acceleration, slightly softer stop: feels responsive under a thumb.
     const accel = (tx !== 0 || tz !== 0) ? 16 : 13;
     const k = Math.min(1, dt * accel);
