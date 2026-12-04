@@ -182,11 +182,18 @@ AI player from a fresh save:
 | Bakery bought, donut fryer and rack | about 2 h 35 to 2 h 41 min |
 | Croissant oven and rack, bakers | about 2 h 46 to 2 h 54 min |
 | Bakery manager (all four businesses run themselves) | about 3 h 10 min |
-COMMERCIAL_ROWS
+| Supermarket bought (Commercial Street opens well before, at $250,000 earned) | about 4 h 02 min |
+| Aisles, chillers, second and third checkout lanes | about 4 h 10 to 4 h 40 min |
+| Supermarket manager | about 5 h 00 min |
+| Ice cream shop bought, shakes, walk-up window | about 5 h 22 to 5 h 41 min |
+| Ice cream shop manager | about 5 h 50 min |
+| Car wash bought, second bay, wax | about 6 h 25 to 6 h 53 min |
+| Car wash manager (all seven businesses run themselves) | about 7 h 32 min |
 
-The AI player spends freely on upgrades between purchases; a player who saves instead reaches
-the pizzeria and bakery sooner. In that run the bakery threw away roughly one stale item for
-every nine baskets sold, so freshness is a real but manageable cost.
+The AI player spends freely on upgrades between purchases and signs supply contracts as soon as
+they are comfortably affordable; a player who saves instead reaches each new business sooner. In
+that run the bakery threw away roughly one stale item for every nine baskets sold, so freshness
+is a real but manageable cost.
 
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
