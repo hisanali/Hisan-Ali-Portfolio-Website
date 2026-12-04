@@ -248,7 +248,7 @@ const sub = { root: new THREE.Group(), body: new THREE.Group(), pos: new THREE.V
     c.strokeStyle = 'rgba(70,70,70,.55)'; c.lineWidth = 2; for (const y of [0.22, 0.45, 0.68]) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(s, y * s); c.stroke(); } for (let x = 0; x < 8; x++) { c.beginPath(); c.moveTo(x * s / 8, 0.22 * s); c.lineTo(x * s / 8, 0.68 * s); c.stroke(); }
     c.fillStyle = 'rgba(60,60,60,.5)'; for (const y of [0.235, 0.665]) for (let x = 0; x < s; x += 14) { c.beginPath(); c.arc(x, y * s, 1.6, 0, 7); c.fill(); }
     c.fillStyle = '#d4521c'; c.fillRect(0, s * 0.47, s, s * 0.035);
-    c.fillStyle = '#2b2f36'; c.font = '700 44px Manrope, Arial'; c.textAlign = 'center'; c.save(); c.translate(s * 0.25, s * 0.4); c.scale(1, 1.6); c.fillText('RV-07', 0, 0); c.restore(); c.save(); c.translate(s * 0.75, s * 0.4); c.scale(1, 1.6); c.fillText('RV-07', 0, 0); c.restore();
+    c.fillStyle = '#2b2f36'; c.font = '700 44px Geist, Arial'; c.textAlign = 'center'; c.save(); c.translate(s * 0.25, s * 0.4); c.scale(1, 1.6); c.fillText('RV-07', 0, 0); c.restore(); c.save(); c.translate(s * 0.75, s * 0.4); c.scale(1, 1.6); c.fillText('RV-07', 0, 0); c.restore();
     c.fillStyle = 'rgba(120,95,60,.18)'; for (let k = 0; k < 40; k++) c.fillRect(Math.random() * s, s * (0.7 + Math.random() * 0.3), 2 + Math.random() * 3, 20 + Math.random() * 60);
   }, { repeat: 1 });
   const paint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: skin, roughness: 0.42, metalness: 0.05, clearcoat: 0.5, clearcoatRoughness: 0.25 });

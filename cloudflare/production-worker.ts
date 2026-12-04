@@ -5,7 +5,7 @@ import { collectEnquiry } from '../app/insights/enquiries';
 
 // Production uses the existing backend, preserving data continuity and rollback.
 export default {
- async fetch(request:Request) {
+ async fetch(request:Request, env:{ASSETS?:{fetch(request:Request):Promise<Response>}}) {
   const url=new URL(request.url);
   if(url.hostname==='www.hisanali.com'){
    url.hostname='hisanali.com';return Response.redirect(url.toString(),308);
@@ -18,9 +18,22 @@ export default {
   else if(/^\/api\/site-activity\/?$/.test(url.pathname))response=request.method==='POST'?await collectActivity(request):new Response('Method not allowed',{status:405});
   else if(/^\/api\/contact-enquiry\/?$/.test(url.pathname))response=request.method==='POST'?await collectEnquiry(request):new Response('Method not allowed',{status:405});
   else if(/^\/admin(?:\/|$)/.test(url.pathname))response=request.method==='GET'?await GET(request):request.method==='POST'?await POST(request):new Response('Method not allowed',{status:405});
-  else response=new Response('Not found',{status:404});
+  else response=await notFound(request,env);
   const result=new Response(response.body,response);
   result.headers.set('X-Robots-Tag','noindex, nofollow');
   return result;
  }
 };
+
+// Addresses with no page get the site's error page (404.html, built from 404-desk.html), still with a 404 status.
+async function notFound(request:Request, env:{ASSETS?:{fetch(request:Request):Promise<Response>}}) {
+ try{
+  if(env?.ASSETS&&request.method==='GET'){
+   for(const path of ['/404','/404.html']){
+    const page=await env.ASSETS.fetch(new Request(new URL(path,request.url)));
+    if(page.ok&&(page.headers.get('content-type')||'').includes('text/html'))return new Response(page.body,{status:404,headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=300'}});
+   }
+  }
+ }catch{}
+ return new Response('Not found',{status:404});
+}

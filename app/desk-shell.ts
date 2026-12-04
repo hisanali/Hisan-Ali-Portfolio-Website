@@ -24,6 +24,7 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="d-play" viewBox="0 0 24 24"><rect x="2.500" y="7" width="19" height="11" rx="5.500"/><path d="M7 12.500h3M8.500 11v3M15.500 11.500h.01M17.500 13.500h.01"/></symbol>
 <symbol id="d-insights" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4"/></symbol>
 <symbol id="d-about" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="d-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.500 3.800 5.500 3.800 9s-1.300 6.500-3.800 9c-2.500-2.500-3.800-5.500-3.800-9S9.500 5.500 12 3z"/></symbol>
 <symbol id="d-chat" viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></symbol>
 <symbol id="d-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
 <symbol id="d-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -103,6 +104,45 @@ const sections: Section[] = [
   { key: 'about', label: 'About', href: '/about/', note: 'Who I am', icon: 'about', color: '#59607a' }
 ];
 
+// Arabic pages: the same desk in Arabic. Services and the Gulf menu lead to Arabic pages;
+// the rest of the site is in English, so those links say so.
+const arSections: Section[] = [
+  { key: 'services', label: 'الخدمات', href: '/ar/', note: 'سيو وإعلانات ووسائل تواصل', icon: 'services', color: '#2343ee', menu: [
+    { label: 'تحسين محركات البحث في عُمان', href: '/ar/seo-oman/' },
+    { label: 'إعلانات جوجل في عُمان', href: '/ar/google-ads-oman/' },
+    { label: 'إدارة وسائل التواصل في عُمان', href: '/ar/social-media-oman/' },
+    'rule',
+    { label: 'كل الخدمات', href: '/services/', hint: 'English' }
+  ] },
+  { key: 'gcc', label: 'الخليج', href: '/ar/uae/', note: 'التسويق في دول الخليج', icon: 'globe', color: '#14b886', ink: '#0d1122', menu: [
+    { label: 'الإمارات', href: '/ar/uae/' },
+    { label: 'السعودية', href: '/ar/ksa/' },
+    { label: 'قطر', href: '/ar/qatar/' },
+    { label: 'البحرين', href: '/ar/bahrain/' },
+    { label: 'الكويت', href: '/ar/kuwait/' },
+    'rule',
+    { label: 'أسواق الخليج', href: '/gcc/', hint: 'English' }
+  ] },
+  { key: 'work', label: 'الأعمال', href: '/work/', note: 'مواقع العملاء والدراسات', icon: 'work', color: '#0d1122', menu: [
+    { label: 'مواقع العملاء', href: '/work/#client-sites', hint: 'English' },
+    { label: 'الدراسات والأبحاث', href: '/work/#studies', hint: 'English' }
+  ] },
+  { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
+    { label: 'فحص النمو في 3 دقائق', href: '/growth-diagnostic/', hint: 'English' },
+    { label: 'اختبار سرعة الصفحة', href: '/speed-test/', hint: 'English' },
+    { label: 'كل الأدوات', href: '/tools/', hint: 'English' }
+  ] },
+  { key: 'insights', label: 'المقالات', href: '/blog/', note: 'أدلة لعُمان والخليج', icon: 'insights', color: '#ff4a26' },
+  { key: 'about', label: 'نبذة عني', href: '/about/', note: 'من أنا', icon: 'about', color: '#59607a' }
+];
+
+function activeKeyAr(pathname: string) {
+  const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  if (/^\/ar\/(uae|ksa|qatar|bahrain|kuwait)\//.test(path)) return 'gcc';
+  if (/^\/ar\/(seo|google-ads|social-media)-oman\//.test(path)) return 'services';
+  return '';
+}
+
 function activeKey(pathname: string) {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   if (/^\/work\/(noctiluca|foundry)\//.test(path)) return 'play';
@@ -172,6 +212,77 @@ export function deskHeader(pathname: string) {
 <nav class="d-dock" aria-label="Quick links" data-d-dock>${dock}<hr><a href="/contact/" style="--c:#fff;--k:#0d1122;box-shadow:inset 0 0 0 1px rgba(13,17,34,.16)"${here === 'contact' ? ' aria-current="true"' : ''}>${icon('chat')}<span>Start a project</span></a></nav>`;
 }
 
+export function deskHeaderAr(pathname: string, english: string) {
+  const here = activeKeyAr(pathname);
+  const current = (section: Section) => {
+    if (section.key !== here) return '';
+    return pathname === section.href ? ' aria-current="page"' : ' class="is-here"';
+  };
+  const label = (item: { label: string; hint?: string }) => `${item.label}${item.hint ? `<small lang="en">${item.hint}</small>` : ''}`;
+  const menu = (items: Item[]) => items.map((item) => item === 'rule' ? '<hr>' : 'heading' in item ? `<p class="d-mono">${item.heading}</p>` : `<a href="${item.href}"${item.href === pathname ? ' aria-current="page"' : ''}>${label(item)}</a>`).join('');
+  const nav = arSections.map((section) => `<div class="d-nav-item"><a href="${section.href}"${current(section)}>${section.label}</a>${section.menu ? `<div class="d-menu">${menu(section.menu)}</div>` : ''}</div>`).join('');
+  const sheetRows = arSections.map((section) => {
+    const links = (section.menu || []).filter((item): item is { label: string; href: string; hint?: string } => typeof item === 'object' && 'href' in item && item.href !== section.href);
+    const id = `d-sub-${section.key}`;
+    return `<li><div class="d-sheet-row"><a href="${section.href}"${section.key === here ? ' aria-current="page"' : ''}><s style="--c:${section.color};--k:${section.ink || '#fff'}">${icon(section.icon)}</s><span>${section.label}<br><small>${section.note}</small></span></a>${links.length ? `<button type="button" aria-expanded="false" aria-controls="${id}" aria-label="روابط ${section.label}" data-d-sub>${icon('down')}</button>` : ''}</div>${links.length ? `<div class="d-sheet-sub" id="${id}" hidden>${links.map((link) => `<a href="${link.href}">${label(link)}</a>`).join('')}</div>` : ''}</li>`;
+  }).join('');
+  const dock = arSections.filter((section) => section.key !== 'about' && section.key !== 'work').map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
+  const chat = 'https://wa.me/96896110846?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%20%D8%AD%D8%B3%D8%A7%D9%86%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A8%D8%AF%D8%A1%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9.';
+
+  return `${sprite}
+<a class="d-skip" href="#main">انتقل إلى المحتوى</a>
+<header class="d-bar">
+  <div class="d-wrap d-bar-in">
+    <a class="d-mark" href="/ar/" translate="no" lang="en"><i aria-hidden="true">H</i>Hisan Ali</a>
+    <nav class="d-nav" aria-label="القائمة الرئيسية" data-d-nav>${nav}</nav>
+    <div class="d-bar-end">
+      <span class="d-status">متاح لمشروعين جديدين</span>
+      <span class="d-clock">مسقط <b data-d-clock>--:--</b></span>
+      <button class="d-theme" type="button" aria-pressed="false" aria-label="الوضع الليلي" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
+      <a class="d-ar" href="${english}" lang="en" hreflang="en">English</a>
+      <a class="d-btn d-btn-ink d-btn-sm" href="${chat}" target="_blank" rel="noopener">ابدأ مشروعك</a>
+      <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-sheet" data-d-burger><i aria-hidden="true"></i>القائمة</button>
+    </div>
+  </div>
+</header>
+<div class="d-sheet" id="d-sheet" role="dialog" aria-modal="true" aria-label="القائمة" aria-hidden="true" data-d-sheet>
+  <div class="d-sheet-top"><a class="d-mark" href="/ar/" translate="no" lang="en"><i aria-hidden="true">H</i>Hisan Ali</a><button class="d-sheet-close" type="button" data-d-sheet-close>إغلاق</button></div>
+  <ul class="d-sheet-list">${sheetRows}</ul>
+  <div class="d-sheet-foot">
+    <a class="d-btn d-btn-blue" href="${chat}" target="_blank" rel="noopener">ابدأ مشروعك عبر واتساب ${icon('right')}</a>
+    <a class="d-btn d-btn-line" href="${english}" lang="en" hreflang="en">English</a>
+    <div class="d-sheet-meta"><span>مسقط <b data-d-clock>--:--</b></span><div>
+      <button type="button" aria-pressed="false" aria-label="الوضع الليلي" data-d-theme>${icon('moon')}</button>
+      <a href="https://wa.me/96896110846" target="_blank" rel="noopener" aria-label="واتساب">${icon('whatsapp')}</a>
+      <a href="mailto:workhisan@gmail.com" aria-label="البريد الإلكتروني">${icon('mail')}</a>
+      <a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener" aria-label="لينكدإن">${icon('linkedin')}</a>
+      <a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener" aria-label="إنستغرام">${icon('instagram')}</a>
+    </div></div>
+  </div>
+</div>
+<nav class="d-dock" aria-label="روابط سريعة" data-d-dock>${dock}<hr><a href="${chat}" target="_blank" rel="noopener" style="--c:#1fa855;--k:#fff">${icon('whatsapp')}<span>واتساب</span></a></nav>`;
+}
+
+export const deskFooterAr = `<footer class="d-foot">
+  <div class="d-wrap">
+    <div class="d-foot-top">
+      <div class="d-foot-brand">
+        <a class="d-mark" href="/ar/" translate="no" lang="en"><i aria-hidden="true">H</i>Hisan Ali</a>
+        <p>مسوّق رقمي في مسقط. سيو وإعلانات مدفوعة واستراتيجية للشركات في عُمان ودول الخليج، إلى جانب الأدوات والتطبيقات والألعاب على هذا الموقع.</p>
+        <a class="d-foot-mail" href="mailto:workhisan@gmail.com" lang="en">workhisan@gmail.com</a>
+      </div>
+      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a></nav>
+      <nav aria-label="دول الخليج"><h2>دول الخليج</h2><a href="/ar/uae/">الإمارات</a><a href="/ar/ksa/">السعودية</a><a href="/ar/qatar/">قطر</a><a href="/ar/bahrain/">البحرين</a><a href="/ar/kuwait/">الكويت</a></nav>
+      <nav aria-label="English" lang="en"><h2>English</h2><a href="/" hreflang="en">Home</a><a href="/work/" hreflang="en">Work</a><a href="/services/" hreflang="en">Services</a><a href="/blog/" hreflang="en">Insights</a><a href="/tools/" hreflang="en">Tools</a><a href="/games/" hreflang="en">Play</a><a href="/about/" hreflang="en">About</a></nav>
+    </div>
+    <div class="d-foot-low">
+      <span>© 2026 حسان علي · مسقط، عُمان</span>
+      <div><a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener">لينكدإن</a><a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener">إنستغرام</a><a href="https://wa.me/96896110846" target="_blank" rel="noopener">واتساب</a></div>
+      <div lang="en"><a href="/legal/privacy-policy/">Privacy</a><a href="/legal/terms/">Terms</a><a href="/legal/cookie-policy/">Cookies</a></div>
+    </div>
+  </div>
+</footer>`;
+
 export const deskFooter = `<footer class="d-foot">
   <div class="d-wrap">
     <div class="d-foot-top">
@@ -209,8 +320,11 @@ function fill(html: string, name: string, content: string, fallback: (page: stri
 // The markers make this safe to run again on an already rendered page,
 // which the static build does because it writes pages back in place.
 export function applyDeskShell(html: string, pathname: string) {
+  // Arabic pages get the Arabic desk; its language switch goes to the page's English twin
+  const arabic = /<html\b[^>]*\blang=["']ar\b/i.test(html);
+  const english = arabic ? (html.match(/<link rel="alternate" hreflang="en" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || '/') : '';
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
-  page = fill(page, 'header', deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
-  page = fill(page, 'footer', `${deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
+  page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
+  page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
   return ensureTracking(fillInsights(fillPlay(fillTools(page, pathname))));
 }

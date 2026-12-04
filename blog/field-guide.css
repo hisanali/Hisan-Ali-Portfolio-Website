@@ -285,7 +285,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .fi
   max-width: none;
   margin: 0 !important;
   color: #17392f !important;
-  font:700 clamp(26px, 3vw, 38px)/1.16 var(--f-display);
+  font:700 clamp(26px, 3vw, 38px)/1.16 var(--f-display)!important;
   letter-spacing: -.018em !important;
 }
 
@@ -355,7 +355,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mi
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mini-story h3 {
   margin: 5px 0 9px !important;
   color: white !important;
-  font:700 28px/1.08 var(--f-display);
+  font:700 28px/1.08 var(--f-display)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .mini-story p {
@@ -431,7 +431,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do-dont h3 {
   margin: 0 0 14px !important;
   color: #17392f !important;
-  font:700 24px/1.12 var(--f-display);
+  font:700 24px/1.12 var(--f-display)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .do-dont ul {
@@ -477,7 +477,7 @@ body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .ch
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .checklist-board h3 {
   margin: 0 0 15px !important;
   color: #17392f !important;
-  font:700 28px/1.12 var(--f-display);
+  font:700 28px/1.12 var(--f-display)!important;
 }
 
 body.field-guide-page.redesign-interior.page-blog-article .blog-post-content .checklist-board label {

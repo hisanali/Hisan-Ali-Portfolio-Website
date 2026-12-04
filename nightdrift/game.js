@@ -71,7 +71,7 @@ for (let i = 0; i < 48; i++) {
 }
 // A pool of real point lights that jumps to the lamps nearest the player.
 const lightPool = Array.from({ length: Q.detail >= 1 ? 12 : 8 }, () => { const l = new THREE.PointLight(0xffd9a0, 40, 34, 1.8); scene.add(l); return l; });
-const signTex = (text, bg, fg) => canvasTexture(512, (c, s) => { c.fillStyle = bg; c.fillRect(0, 0, s, s / 4); c.fillStyle = fg; c.font = '600 64px Manrope, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, s / 2, s / 8); });
+const signTex = (text, bg, fg) => canvasTexture(512, (c, s) => { c.fillStyle = bg; c.fillRect(0, 0, s, s / 4); c.fillStyle = fg; c.font = '600 64px Geist, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, s / 2, s / 8); });
 const signs = [['PHARMACY', '#1f7a3a', '#f4f4f4'], ['CAFÉ', '#3a2a20', '#f2d7a6'], ['HOTEL', '#14203a', '#f0e6c8'], ['BANK', '#0f3d6e', '#ffffff'], ['BAKERY', '#7a2e1f', '#fbe9d0'], ['SUPERMARKET', '#c8102e', '#ffffff']];
 let buildings = [];
 async function placeCity() {

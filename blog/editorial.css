@@ -22,7 +22,7 @@ html:is(.theme-dark,:not(.theme-dark)) body.ed-page.redesign-interior.page-blog-
 /* Pull quote: type, not a box. */
 html:is(.theme-dark,:not(.theme-dark)) body.ed-page.redesign-interior.page-blog-article .blog-post-content blockquote.ed-pull { margin:44px 0 !important; padding:22px 0 !important; border:0 !important; border-top:1px solid var(--ed-rule) !important; border-bottom:1px solid var(--ed-rule) !important; background:none !important; box-shadow:none !important; color:var(--fe-ink) !important; overflow:visible; }
 html:is(.theme-dark,:not(.theme-dark)) body.ed-page.redesign-interior.page-blog-article .blog-post-content blockquote.ed-pull::before { content:none !important; display:none !important; }
-html:is(.theme-dark,:not(.theme-dark)) body.ed-page.redesign-interior.page-blog-article .blog-post-content blockquote.ed-pull p { max-width:30ch; margin:0 !important; color:var(--fe-ink) !important; font:700 clamp(26px,3vw,36px)/1.2 var(--f-display); letter-spacing:-.015em; }
+html:is(.theme-dark,:not(.theme-dark)) body.ed-page.redesign-interior.page-blog-article .blog-post-content blockquote.ed-pull p { max-width:30ch; margin:0 !important; color:var(--fe-ink) !important; font:700 clamp(26px,3vw,36px)/1.2 var(--f-display)!important; letter-spacing:-.015em; }
 html:is(.theme-dark,:not(.theme-dark)) body.ed-page.redesign-interior.page-blog-article .blog-post-content blockquote.ed-pull p em { color:var(--fe-accent); font-style:italic; }
 
 /* Figures in a row, divided by hairlines. */

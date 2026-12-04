@@ -47,7 +47,8 @@
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.href = `#${h.id}`;
-      a.textContent = h.textContent.trim().replace(/\s+/g, ' ');
+      // the list numbers itself, so a number the heading already carries is dropped
+      a.textContent = h.textContent.trim().replace(/\s+/g, ' ').replace(/^\d{1,2}[.):]?\s*(?=\D)/, '');
       li.append(a);
       list.append(li);
       links.set(h, a);

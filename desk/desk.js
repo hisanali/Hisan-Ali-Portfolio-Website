@@ -21,7 +21,7 @@
     if (root.hasAttribute('data-legacy-dark')) root.classList.toggle('theme-dark', dark);
     $$('[data-d-theme]').forEach((button) => {
       button.setAttribute('aria-pressed', String(dark));
-      button.setAttribute('aria-label', dark ? 'Switch to the light desk' : 'Switch to the night desk');
+      button.setAttribute('aria-label', root.lang === 'ar' ? (dark ? 'الوضع النهاري' : 'الوضع الليلي') : dark ? 'Switch to the light desk' : 'Switch to the night desk');
     });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = dark ? '#0a0d18' : '#e8ecf4';

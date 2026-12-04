@@ -84,7 +84,7 @@ html body.fe-page.page-blog-article .blog-post-content .fe-card p { margin:0 !im
 .fe-page .fe-note { margin:24px 0; padding:18px 22px; border-radius:14px; border:1px dashed var(--fe-border); background:var(--fe-surface); color:var(--fe-ink); }
 html body.fe-page.page-blog-article .blog-post-content .fe-note p { margin:0 !important; color:var(--fe-ink) !important; font-size:.95rem !important; max-width:none; }
 .fe-page .fe-quote { margin:34px 0; padding:0 0 0 24px; border-left:6px solid var(--fe-accent); }
-html body.fe-page.page-blog-article .blog-post-content .fe-quote p { font-family:var(--f-display);font-weight:700; font-weight:400 !important; font-size:clamp(1.35rem,3vw,1.75rem) !important; line-height:1.35 !important; color:var(--fe-ink) !important; max-width:none; }
+html body.fe-page.page-blog-article .blog-post-content .fe-quote p { font-family:var(--f-display)!important;font-weight:700!important; font-weight:400 !important; font-size:clamp(1.35rem,3vw,1.75rem) !important; line-height:1.35 !important; color:var(--fe-ink) !important; max-width:none; }
 
 /* Interactive tool shell */
 .fe-page .fe-tool { margin:36px 0; padding:28px; border-radius:24px; border:1px solid var(--fe-border); background:linear-gradient(135deg,var(--fe-surface),color-mix(in srgb,var(--fe-accent) 11%,var(--fe-surface))); color:var(--fe-ink); box-shadow:0 30px 60px -45px color-mix(in srgb,var(--fe-accent) 60%,transparent); }

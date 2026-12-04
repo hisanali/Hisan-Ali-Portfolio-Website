@@ -14,7 +14,7 @@ assert(current, 'Production route is missing');
 await api(`${base}/${current.id}`, {method: 'PUT', body: JSON.stringify({pattern: current.pattern, script: config.name, request_limit_fail_open: true})});
 assert((await api(`${base}/${current.id}`)).request_limit_fail_open, 'Vercel fallback is not enabled');
 // Compare deployed content with this build; retry while edge caches converge.
-for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/home.js', 'tools/shared/tool-kit.css', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js']) {
+for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/home.js', 'tools/shared/tool-kit.css', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js', 'ar/ar.css', 'desk/legal.css', 'desk/legal.js', 'desk/market.css', 'desk/speed.css', 'desk/lab.css', 'desk/diagnostic.css', 'desk/error.css', 'resources/resource.css', 'games/neon.css']) {
   const expected = await readFile(`.vercel/site-static/${path}`, 'utf8');
   let matched = false;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -48,4 +48,13 @@ const article = await fetch('https://hisanali.com/blog/ads-incrementality-test-o
 assert(article.ok, `Sample article returned ${article.status}`);
 const articleHtml = await article.text();
 assert(articleHtml.includes('/desk/article.css') && !articleHtml.includes('class="ua-header'), 'Articles are not on the Open Desk article template');
+// Phase 8: Arabic pages right to left on the desk, the remaining pages on the desk, and the error page
+for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/ar.css']], ['legal/terms/', ['/desk/legal.css']], ['gcc/oman/', ['/desk/market.css']], ['speed-test/', ['/desk/speed.css']], ['lab/', ['/desk/lab.css']], ['growth-diagnostic/', ['/desk/diagnostic.css']], ['resources/oman-marketing-calendar-2027/', ['data-shell="desk"']]]) {
+  const page = await fetch(`https://hisanali.com/${path}`);
+  assert(page.ok, `/${path} returned ${page.status}`);
+  const html = await page.text();
+  assert(markers.every((marker) => html.includes(marker)) && !html.includes('class="ua-header'), `/${path} is not on the Open Desk page system`);
+}
+const missing = await fetch(`https://hisanali.com/no-such-page-${Date.now()}/`);
+assert(missing.status === 404 && (await missing.text()).includes('/desk/error.css'), `Missing pages return ${missing.status} without the error page`);
 console.log('Production assets verified; Vercel fallback enabled.');

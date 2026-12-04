@@ -24,7 +24,7 @@ html[data-shell="desk"] body.field-guide-page { --ink: #0d1122; --paper: var(--s
 html[data-shell="desk"][data-theme="dark"] body.field-guide-page { --ink: #eef0f8; }
 
 html[data-shell="desk"] body.page-blog-article { color: var(--ink); background: var(--desk); font-family: var(--f-body); }
-.page-blog-article .container { width: 100%; max-width: 1320px; margin-inline: auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+html[data-shell="desk"] :is(.blog-post-hero, .cta-section) > .container, .page-blog-article .container { width: 100%; max-width: 1320px; margin-inline: auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
 
 /* ---------- hero ---------- */
 html[data-shell="desk"] .blog-post-hero { position: relative; margin: 0; padding: clamp(22px, 3.4vw, 44px) 0 clamp(24px, 3.6vw, 40px); overflow: visible; color: var(--ink); background: none; border: 0; box-shadow: none; text-align: left; }
@@ -185,3 +185,10 @@ html.theme-dark[data-shell="desk"] body.field-guide-page.page-blog-article .blog
 html.theme-dark[data-shell="desk"] body.field-guide-page.page-blog-article .blog-post-content > p:first-of-type { color: var(--soft) !important; }
 /* the pause control sits on the video, clear of its caption */
 html[data-shell="desk"] .blog-featured-image.mo-video .mo-toggle { top: 12px; bottom: auto; right: 12px; font: 600 13px/1 var(--f-body); }
+
+/* pages built without the inner .container keep the desk width */
+html[data-shell="desk"] :is(.blog-post-hero, .cta-section):not(:has(> .container)) { padding-left: max(var(--gutter-l), calc((100% - 1320px) / 2 + var(--gutter-l))); padding-right: max(var(--gutter-r), calc((100% - 1320px) / 2 + var(--gutter-r))); }
+/* plain lists keep their markers (desk.css resets lists) */
+html[data-shell="desk"] .blog-post-content ul:not([class]) { list-style: disc; }
+html[data-shell="desk"] .blog-post-content ol:not([class]) { list-style: decimal; }
+html[data-shell="desk"] .blog-post-content > :first-child:is(h2, h3, p) { margin-top: 0; }

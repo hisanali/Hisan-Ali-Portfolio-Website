@@ -12,21 +12,25 @@ const socialLabels: Record<string, string> = {
   envelope: 'Email', whatsapp: 'WhatsApp', 'x-twitter': 'X', twitter: 'X', youtube: 'YouTube',
 };
 
+/* Any page still on the earlier shell that uses the article frame: Insights articles, and the
+   GCC guides, GCC calendars and landing pages that were built from an article. Arabic pages
+   have their own conversion. */
 export function isLegacyArticle(html: string, pathname: string) {
   const parts = pathname.replace(/^\/+|\/+$/g, '').split('/');
-  return parts[0] === 'blog' && parts.length === 2 && !/data-shell="desk"/.test(html) && /<header class="ua-header/.test(html);
+  if (parts[0] === 'ar' || /data-shell="desk"/.test(html) || !/<header class="ua-header/.test(html)) return false;
+  return (parts[0] === 'blog' && parts.length === 2) || /<section class="blog-post-hero\b/.test(html);
 }
 
 export function toDeskArticle(html: string) {
   let page = html
     .replace(/<html\b([^>]*)>/i, (_match, attributes: string) => `<html${attributes} data-shell="desk" data-legacy-dark>`)
     // earlier stylesheets, fonts and scripts
-    .replace(/<link\b[^>]*href=["'](?:\.\.\/\.\.\/|\/)(?:style|blog)\.css[^"']*["'][^>]*>\s*/gi, '')
+    .replace(/<link\b[^>]*href=["'](?:(?:\.\.\/)+|\/)(?:style|blog)\.css[^"']*["'][^>]*>\s*/gi, '')
     .replace(/<link\b[^>]*rel=["']preconnect["'][^>]*href=["']https:\/\/fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '')
     .replace(/<link\b[^>]*href=["']https:\/\/fonts\.googleapis\.com\/css2[^>]*>\s*/gi, '')
     .replace(/<link\b[^>]*href=["']\/(?:interior-redesign|experience-upgrades|quality-repairs|site-shell|site-header|site-i18n|blog-listen)\.css[^>]*>\s*/gi, '')
     .replace(/<script id="(?:theme|lang)-init">[\s\S]*?<\/script>\s*/gi, '')
-    .replace(/<script\b[^>]*src=["'](?:\.\.\/\.\.\/|\/)script\.js[^>]*><\/script>\s*/gi, '')
+    .replace(/<script\b[^>]*src=["'](?:(?:\.\.\/)+|\/)script\.js[^>]*><\/script>\s*/gi, '')
     .replace(/<script\b[^>]*src=["']\/(?:interior-redesign|site-shell|site-header|site-i18n|blog-listen)\.js[^>]*><\/script>\s*/gi, '')
     // header and footer become desk markers
     .replace(/<header class="ua-header[\s\S]*?<\/header>\s*/i, '<!--desk:header--><!--/desk:header-->\n')

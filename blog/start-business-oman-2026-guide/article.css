@@ -144,7 +144,7 @@ html body.sb-guide [lang=ml], html body.sb-guide [lang=ml] * { font-family:'Noto
 html body.sb-guide [lang=hi], html body.sb-guide [lang=hi] * { font-family:'Noto Sans Devanagari',system-ui,sans-serif !important; letter-spacing:0 !important; }
 html body.sb-guide :is([lang=ar],[lang=ml],[lang=hi]) :is(h1,h2,h3,b,.sb-cast-title,.sb-myths-title,.sb-case-item b,.sb-year b,.sb-cols b,.fe-quote blockquote) { line-height:1.45 !important; }
 html body.sb-guide :is([lang=ar],[lang=ml],[lang=hi]) :is(.fe-kicker,.sb-case-k,.sb-year-m,.sb-myth small,small) { text-transform:none !important; }
-html body.sb-guide .blog-post-header .sb-lang, html body.sb-guide .blog-post-header .sb-lang * { font-family:var(--f-body); }
+html body.sb-guide .blog-post-header .sb-lang, html body.sb-guide .blog-post-header .sb-lang * { font-family:var(--f-body)!important; }
 /* Right-to-left adjustments for Arabic */
 .sb-guide [dir=rtl] .sb-case-item { border-left:0; border-right:6px solid var(--sb-c); border-radius:20px 6px 6px 20px; padding:20px 26px 20px 22px; }
 .sb-guide [dir=rtl] .sb-script > div { border-left:1px solid var(--fe-border); border-right:4px solid var(--fe-accent); border-radius:18px 6px 6px 18px; }

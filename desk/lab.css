@@ -1,0 +1,39 @@
+/* The Lab on the Open Desk: maps the page's own lx- tokens to the desk tokens,
+   so the page follows the desk palette, type and night mode. Loads after /lab-redesign.css. */
+html[data-shell="desk"] .lx-page {
+  --lx-bg: var(--desk);
+  --lx-ink: var(--ink);
+  --lx-muted: var(--soft);
+  --lx-line: var(--line);
+  --lx-surface: var(--sheet);
+  --lx-surface-2: var(--well);
+  --lx-accent: var(--cobalt-ink);
+  --lx-green: #0d1122;
+  --lx-green-2: #1b2140;
+  --lx-orange: var(--tomato);
+  --lx-terracotta: var(--tomato);
+  --lx-lime: var(--sun);
+  --lx-on-lime: #0d1122;
+  --lx-cream: var(--sheet);
+  --lx-grid: var(--line);
+  --lx-shadow: var(--shadow-2);
+  --lx-shadow-soft: var(--shadow-1);
+  --lx-glow-lime: color-mix(in srgb, var(--sun) 30%, transparent);
+  --lx-glow-orange: color-mix(in srgb, var(--cobalt) 14%, transparent);
+  --lx-display: var(--f-display);
+  --lx-sans: var(--f-body);
+}
+/* the serif display face becomes the desk display face, set heavy */
+html[data-shell="desk"] .lx-page,
+html[data-shell="desk"] .lx-hero h1,
+html[data-shell="desk"] .lx-surprise-card b,
+html[data-shell="desk"] .lx-stats dd,
+html[data-shell="desk"] .lx-marquee span,
+html[data-shell="desk"] .lx-head h2,
+html[data-shell="desk"] .lx-tile h3,
+html[data-shell="desk"] .lx-paper-prompt,
+html[data-shell="desk"] .lx-react-big,
+html[data-shell="desk"] .lx-ring b,
+html[data-shell="desk"] .lx-card-body b,
+html[data-shell="desk"] .lx-promises b,
+html[data-shell="desk"] .lx-cta h2 { font-weight: 800; font-style: normal; letter-spacing: -.04em; }

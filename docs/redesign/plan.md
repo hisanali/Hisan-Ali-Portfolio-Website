@@ -16,7 +16,8 @@ Not measured in this audit: Search Console rankings and analytics.
 | 5. Play | Built. Waiting for review. New hub (`games/index.html`), Night Drift linked, Tideworn and Eight Worlds fixed for search and added to the sitemap. See the Play notes below. |
 | 6. Work, Services, About, Contact | Built. Waiting for review. All four on one shared page stylesheet (`desk/pages.css`). The case study has no results yet; see the notes below. |
 | 7. Insights | Built. Waiting for review. New hub (`blog/index.html`) generated from one list, and all 224 article pages on the desk article template. See the Insights notes below. |
-| 8 to 9 | Not started. Every other page still uses the earlier design. |
+| 8 | Built. Waiting for review. Arabic pages right to left on the desk, GCC and landing pages, resources, legal, speed test, Lab, growth diagnostic, error page, and the games and Canvas Studio frames. |
+| 9 | Not started. |
 
 ### How a page moves to the new design
 
@@ -64,6 +65,17 @@ Not measured in this audit: Search Console rankings and analytics.
 - **Night desk.** Article styles written for the earlier dark mode use `html.theme-dark`. Articles carry `data-legacy-dark`, and the desk theme switch sets that class alongside `data-theme="dark"`, so those rules still apply; the green surfaces they painted are put back on desk colours. New articles should use `html[data-theme="dark"]`.
 - **Unchanged for search.** Titles, descriptions, canonical links, sharing tags, structured data and headings are the same on the hub and every article; the metadata check against the Phase 0 list shows no change on these pages. The sitemap is unchanged.
 - **Checked locally.** Every article loaded at 1440px and 390px with no script errors, no failed requests, one main heading, no sideways scrolling and the desk menu bar present. Phone Lighthouse, same conditions as the home page: Insights hub speed 87 (was 57), largest paint 3.5 s (was 8.8 s), 419 KB (was 2,019 KB), accessibility 100; a field-guide article speed 93 (was 60), largest paint 2.9 s (was 8.0 s), 326 KB (was 1,422 KB), accessibility 99 (was 97). `blog/hub.css` and `blog/hub.js` are no longer used and can be deleted in Phase 9.
+
+### Remaining pages (Phase 8)
+
+- **Arabic, right to left.** The nine Arabic pages (`/ar/…`) now use the desk with an Arabic menu bar, phone menu, dock and footer, built by `deskHeaderAr` and `deskFooterAr` in `app/desk-shell.ts`. The page is marked `dir="rtl"` as a whole; the desk stylesheet uses start and end instead of left and right, and arrow icons turn round. Arabic text is set in Noto Kufi Arabic with English words in Geist. The English switch goes to each page's own English alternate. `app/arabic-desk.ts` moves a page from the earlier frame while the site is generated, so pages written again by `scripts/build-arabic-pages.py` or `scripts/gcc/gen.py` are moved the next time it runs. `ar/ar.css` was rewritten on the desk colours.
+- **GCC and landing pages.** The country pages and landing pages are on the desk. On the Oman page the case-study figures (follower and lead ranges) were taken out because they are not confirmed; the case links to the Bella Bathwares work instead. Two broken characters in its questions ("6?12", "3?6") are fixed in the page and its structured data.
+- **Legal.** Privacy, terms and cookies share one layout: a contents list that marks the section being read, links between the three policies, and the email as a link. The wording is unchanged.
+- **Resources, speed test, Lab, growth diagnostic.** The 2027 Oman marketing calendar, the Page Speed Test (icons drawn inline, Font Awesome removed, the PageSpeed key and form unchanged), Lab and the growth diagnostic are on the desk. Lab and the diagnostic keep their own markup; their colour names are mapped to desk colours in `desk/lab.css` and `desk/diagnostic.css`.
+- **Error page.** `404-desk.html` is built into `404.html`: a search over the guides, the address that was asked for, six places to go, and a way to report the broken link. In production the Worker now returns this page with a 404 status for any address that has no file (it returned plain text before); this takes effect on the next deploy.
+- **Full-screen pages.** Dune Glider, Night Drift, Reef Dive and Canvas Studio lose the earlier frame. The games keep their own top bar and use the desk fonts; Canvas Studio has a slim dark bar with the name, its place in Tools and a link back. These pages, and the other full-screen games and editors, do not get the desk menu bar by design.
+- **Unchanged for search.** Titles, descriptions, canonical links and structured data are the same. The metadata check shows four pages (three games and Canvas Studio) no longer list an Arabic alternate; that came from the old header's link to `/ar/`, not a real Arabic version. The sitemap is unchanged (296 pages).
+- **Checked locally.** 83 pages at 1440px and 390px with no script errors, no sideways scrolling and one main heading; the Arabic menus, phone sheet and night mode checked by hand; the diagnostic taken to its report, the speed test with PageSpeed stubbed, and drawing in Canvas Studio. Phone Lighthouse against production today: Arabic UAE page speed 87 (was 68), accessibility 100 (was 95), 339 KB (was 698 KB); privacy policy 99 (was 85); speed test 98 (was 79); Oman page 99 (was 76), 197 KB (was 8,120 KB).
 
 ### Home page, measured locally (3 December 2026)
 

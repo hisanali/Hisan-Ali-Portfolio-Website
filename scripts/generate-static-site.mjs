@@ -11,6 +11,9 @@ const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules'])
 
 const sourceHome = await readFile(path.join(projectRoot, 'home-desk.html'), 'utf8');
 await writeFile(path.join(projectRoot, 'index.html'), applyDeskShell(sourceHome, '/'), 'utf8');
+// the error page: served for any address with no page, by the Cloudflare Worker and by Vercel
+const sourceMissing = await readFile(path.join(projectRoot, '404-desk.html'), 'utf8');
+await writeFile(path.join(projectRoot, '404.html'), applyDeskShell(sourceMissing, '/404'), 'utf8');
 
 let renderedPages = 1;
 

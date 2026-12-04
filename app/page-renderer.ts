@@ -1,6 +1,7 @@
 import { applySharedShell, ensureTracking } from './site-shell.ts';
 import { applyDeskShell, isDeskPage } from './desk-shell.ts';
 import { isLegacyArticle, refreshArticleAssets, toDeskArticle } from './article-desk.ts';
+import { isLegacyArabic, refreshArabicAssets, toDeskArabic } from './arabic-desk.ts';
 
 const interiorFonts = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
 const interiorStyles = '<link rel="stylesheet" href="/interior-redesign.css?v=87">';
@@ -15,6 +16,7 @@ export function prepareInteriorPage(html: string, pathname: string) {
   if (/^\/tideworn(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/eight-worlds(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/afterdark(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
+  if (/^\/(?:duneglider|nightdrift|reefdive)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/evermile(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/chess(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/ludo(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
@@ -22,11 +24,13 @@ export function prepareInteriorPage(html: string, pathname: string) {
   if (/^\/football(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/tools\/rubiks-cube\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/work\/(?:noctiluca|foundry)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
-  if (/^\/tools\/(?:pdf-editor|packaging-studio)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
+  if (/^\/tools\/(?:pdf-editor|packaging-studio|painting-drawing)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
+  // Arabic pages move to the Arabic, right-to-left Open Desk shell.
+  if (isLegacyArabic(html, pathname)) return applyDeskShell(toDeskArabic(html), pathname);
   // Insights articles still on the earlier frame move to the Open Desk shell here.
   if (isLegacyArticle(html, pathname)) return applyDeskShell(toDeskArticle(html), pathname);
   // Redesigned pages carry their own stylesheet and the Open Desk shell.
-  if (isDeskPage(html)) return applyDeskShell(/^\/blog\/[^/]+\/$/.test(pathname) ? refreshArticleAssets(html) : html, pathname);
+  if (isDeskPage(html)) return applyDeskShell(html.includes('/desk/article.css') ? refreshArticleAssets(html) : html.includes('/ar/ar.css') ? refreshArabicAssets(html) : html, pathname);
   const isFieldGuide = /\bfield-guide-page\b/i.test(html);
   const pageStyles = `${interiorStyles}${isFieldGuide ? fieldGuideStyles : ''}${experienceStyles}${qualityRepairStyles}`;
   const path = pathname.replace(/^\/+|\/+$/g, '');

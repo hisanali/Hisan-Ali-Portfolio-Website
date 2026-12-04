@@ -92,7 +92,7 @@ ul, ol { padding: 0; list-style: none; }
 [hidden] { display: none !important; }
 
 .d-wrap { width: 100%; max-width: 1320px; margin-inline: auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
-.d-skip { position: absolute; left: 12px; top: -60px; z-index: 200; padding: 10px 14px; border-radius: var(--r-sm); background: var(--btn-bg); color: var(--btn-fg); font-weight: 600; }
+.d-skip { position: absolute; inset-inline-start: 12px; top: -60px; z-index: 200; padding: 10px 14px; border-radius: var(--r-sm); background: var(--btn-bg); color: var(--btn-fg); font-weight: 600; }
 .d-skip:focus { top: 8px; }
 .d-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -132,8 +132,8 @@ ul, ol { padding: 0; list-style: none; }
 .d-win-bar > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tomato); }
 .d-win-bar > i:nth-child(2) { background: var(--sun); }
 .d-win-bar > i:nth-child(3) { background: var(--mint); }
-.d-win-bar > span { margin-left: 6px; color: var(--soft); font: 500 12px/1.2 var(--f-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.d-win-bar > a { margin-left: auto; flex: none; color: var(--cobalt-ink); font: 600 12px/1 var(--f-body); display: inline-flex; gap: 4px; align-items: center; }
+.d-win-bar > span { margin-inline-start: 6px; color: var(--soft); font: 500 12px/1.2 var(--f-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-win-bar > a { margin-inline-start: auto; flex: none; color: var(--cobalt-ink); font: 600 12px/1 var(--f-body); display: inline-flex; gap: 4px; align-items: center; }
 .d-win-bar > a .d-i { width: 11px; height: 11px; }
 .d-win-body { padding: 18px; }
 
@@ -148,7 +148,7 @@ ul, ol { padding: 0; list-style: none; }
 .d-nav-item > a { display: block; padding: 6px 10px; border-radius: 7px; color: var(--soft); font-weight: 500; }
 .d-nav-item > a[aria-current], .d-nav-item > a.is-here { color: var(--ink); background: var(--line); }
 .d-nav-item:hover > a, .d-nav-item:focus-within > a { background: var(--btn-bg); color: var(--btn-fg); }
-.d-menu { position: absolute; left: -6px; top: 100%; z-index: 5; min-width: 268px; padding: 6px; margin-top: 9px; border-radius: var(--r-md); background: var(--sheet); border: 1px solid var(--line); box-shadow: var(--shadow-2); opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .16s, transform .16s var(--ease), visibility 0s .16s; }
+.d-menu { position: absolute; inset-inline-start: -6px; top: 100%; z-index: 5; min-width: 268px; padding: 6px; margin-top: 9px; border-radius: var(--r-md); background: var(--sheet); border: 1px solid var(--line); box-shadow: var(--shadow-2); opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .16s, transform .16s var(--ease), visibility 0s .16s; }
 .d-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
 .d-nav-item:hover > .d-menu, .d-nav-item:focus-within > .d-menu { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .d-nav.is-shut .d-menu { opacity: 0 !important; visibility: hidden !important; }
@@ -158,7 +158,7 @@ ul, ol { padding: 0; list-style: none; }
 .d-menu a:hover small, .d-menu a:focus-visible small { color: rgba(255, 255, 255, .8); }
 .d-menu hr { height: 1px; margin: 6px 4px; border: 0; background: var(--line); }
 .d-menu p { padding: 7px 10px 4px; color: var(--faint); }
-.d-bar-end { margin-left: auto; display: flex; align-items: center; gap: 16px; color: var(--soft); white-space: nowrap; }
+.d-bar-end { margin-inline-start: auto; display: flex; align-items: center; gap: 16px; color: var(--soft); white-space: nowrap; }
 .d-status { display: inline-flex; align-items: center; gap: 8px; }
 .d-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(20, 184, 134, .2); animation: d-pulse 2.6s ease-out infinite; }
 @keyframes d-pulse { 0% { box-shadow: 0 0 0 0 rgba(20, 184, 134, .45); } 100% { box-shadow: 0 0 0 9px rgba(20, 184, 134, 0); } }
@@ -185,7 +185,7 @@ html[data-theme="dark"] .d-theme .d-moon { display: block; }
 .d-sheet-row > a small { font: 500 10.5px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
 .d-sheet-row > a s { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--c, var(--ink)); color: var(--k, #fff); display: grid; place-items: center; text-decoration: none; }
 .d-sheet-row > a s svg { width: 17px; height: 17px; }
-.d-sheet-row > button { flex: none; width: 54px; display: grid; place-items: center; border-left: 1px solid var(--line); color: var(--soft); }
+.d-sheet-row > button { flex: none; width: 54px; display: grid; place-items: center; border-inline-start: 1px solid var(--line); color: var(--soft); }
 .d-sheet-row > button svg { width: 16px; height: 16px; transition: transform .25s var(--ease); }
 .d-sheet-row > button[aria-expanded="true"] svg { transform: rotate(180deg); }
 .d-sheet-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 4px 12px 14px; border-top: 1px dashed var(--line); }
@@ -258,6 +258,14 @@ a.d-file:hover { transform: translateY(-4px) rotate(-.6deg); border-color: var(-
 .d-foot nav a { display: block; padding: 4px 0; color: var(--foot-ink); font-size: 14.5px; }
 .d-foot-low { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: clamp(34px, 5vw, 56px); padding-top: 18px; border-top: 1px solid rgba(238, 240, 248, .14); color: var(--foot-soft); font-size: 13px; }
 .d-foot-low div { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+/* ---------- right to left (Arabic pages) ---------- */
+html[dir="rtl"] .d-i:is(:has(use[href="#d-right"]), :has(use[href="#d-out"])) { transform: scaleX(-1); }
+html[lang="ar"] { --f-body: "Geist", "Noto Kufi Arabic", "Segoe UI", system-ui, sans-serif; --f-display: "Funnel Display", "Noto Kufi Arabic", "Segoe UI", sans-serif; }
+/* spacing between letters breaks joined Arabic script; small mono labels move to the body face */
+html[lang="ar"] *:not(:lang(en)) { letter-spacing: 0; }
+.d-sheet-sub a small { margin-inline-start: 8px; color: var(--faint); font: 400 11px/1 var(--f-mono); }
+html[lang="ar"] :is(.d-mono, .d-foot h2, .d-sheet-row > a small, .d-menu a small):not(:lang(en)) { font-family: var(--f-body); font-size: 12.5px; text-transform: none; }
 
 /* ---------- cookie preferences (injected by site-activity.js) ---------- */
 html[data-shell="desk"] .journey-privacy { left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font: 12px/1.5 var(--f-body); color: var(--ink); }

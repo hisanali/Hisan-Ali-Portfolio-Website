@@ -1,4 +1,6 @@
-:root { --ink:#eef3ff; --muted:rgba(238,243,255,.62); --glass:rgba(8,12,24,.62); --glass-strong:rgba(8,12,24,.88); --line:rgba(255,255,255,.1); --accent:#5ff2ff; --accent2:#ff5ad8; --gold:#ffd166; --radius:18px; --serif:"DM Serif Display",Georgia,serif; --sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark; }
+@font-face { font-family:"Funnel Display"; src:url("/desk/fonts/funnel-display.woff2") format("woff2"); font-weight:300 800; font-display:swap; }
+@font-face { font-family:"Geist"; src:url("/desk/fonts/geist.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
+:root { --ink:#eef3ff; --muted:rgba(238,243,255,.62); --glass:rgba(8,12,24,.62); --glass-strong:rgba(8,12,24,.88); --line:rgba(255,255,255,.1); --accent:#5ff2ff; --accent2:#ff5ad8; --gold:#ffd166; --radius:18px; --serif:"Funnel Display","Arial Black","Segoe UI",sans-serif; --sans:Geist,system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark; }
 * { box-sizing:border-box; } [hidden] { display:none !important; }
 html, body { margin:0; height:100%; overflow:hidden; background:#05070f; color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
 button { font:inherit; color:inherit; cursor:pointer; }
@@ -62,3 +64,6 @@ body:not(.is-sound) .wave { display:none; } body.is-sound .mute { display:none; 
 .credit { position:fixed; z-index:14; right:14px; bottom:max(14px, env(safe-area-inset-bottom)); font-size:10px; color:var(--faint, rgba(255,255,255,.35)); pointer-events:none; }
 /* Full-screen games: keep any site-wide header, footer or cookie panel injected by tag scripts off the canvas */
 body > .ua-header, body > .ua-footer, body > [data-ua-header], body > [data-ua-footer], body > .journey-privacy, body > header.hd { display:none !important; }
+/* display type: the site display face, set heavy */
+.mark, .hud b, .banner, .card h1, .card h2, .result-stats b, .loading p { font-weight:800; letter-spacing:-.03em; }
+.card h1 em { font-style:normal; }
