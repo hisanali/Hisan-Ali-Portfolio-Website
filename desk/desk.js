@@ -153,7 +153,7 @@
     const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([data-d-scroll])';
     const markScrollers = () => {
       $$('table, pre, [class*="table"], [class*="scroll"], [class*="timeline"]', main).forEach((box) => {
-        const wide = box.scrollWidth > box.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(box).overflowX);
+        const wide = box.scrollWidth > box.clientWidth && /auto|scroll/.test(getComputedStyle(box).overflowX);
         if (wide && !box.hasAttribute('tabindex') && !box.querySelector(focusable)) {
           box.tabIndex = 0;
           box.setAttribute('data-d-scroll', '');
