@@ -104,7 +104,8 @@
       <li><b>Tools take their look from here.</b> <code>tools/shared/tool-kit.css</code> maps its <code>--tk-</code> names onto these tokens, so a tool never sets its own surface or text colours. Each tool keeps one tint, <code>--tk-c</code>, for its icon tile and highlights.</li>
       <li><b>Lists are generated.</b> Tool cards and counts come from <code>app/tools-catalog.ts</code>; game cards and counts come from <code>app/play-catalog.ts</code>. Do not type a tool or game count into a page.</li>
       <li><b>The game player stays dark.</b> The quick-game player is a navy stage with sun accents in both themes, so boards read the same by day and night. Its styles live in <code>games/player.css</code>.</li>
-      <li><b>Class names.</b> <code>d-</code> for shared pieces in <code>desk.css</code>, a page prefix for page files (<code>h-</code> home, <code>hub-</code> Tools hub, <code>tk-</code> tool pages).</li>
+      <li><b>Content pages share one sheet.</b> Work, Services, About and Contact use <code>desk/pages.css</code>: <code>pg-</code> pieces for heroes, cards, lists, steps, questions and the closing call to action. Build a new content page from these before adding page-only rules.</li>
+      <li><b>Class names.</b> <code>d-</code> for shared pieces in <code>desk.css</code>, <code>pg-</code> for content pages, and a page prefix for page files (<code>h-</code> home, <code>hub-</code> Tools hub, <code>tk-</code> tool pages, <code>p-</code> Play, <code>w-</code> Work, <code>s-</code> Services, <code>a-</code> About, <code>c-</code> Contact).</li>
     </ul>
   </section>
 </div>

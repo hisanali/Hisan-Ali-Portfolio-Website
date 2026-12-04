@@ -14,7 +14,8 @@ Not measured in this audit: Search Console rankings and analytics.
 | 3. Home | Built (`home-desk.html`). Waiting for review. |
 | 4. Tools | Built. Waiting for review. New hub (`tools/index.html`) and 21 tool pages on one template. Four full-screen studios are not restyled inside; see the Tools notes below. |
 | 5. Play | Built. Waiting for review. New hub (`games/index.html`), Night Drift linked, Tideworn and Eight Worlds fixed for search and added to the sitemap. See the Play notes below. |
-| 6 to 9 | Not started. Every other page still uses the earlier design. |
+| 6. Work, Services, About, Contact | Built. Waiting for review. All four on one shared page stylesheet (`desk/pages.css`). The case study has no results yet; see the notes below. |
+| 7 to 9 | Not started. Every other page still uses the earlier design. |
 
 ### How a page moves to the new design
 
@@ -42,6 +43,16 @@ Not measured in this audit: Search Console rankings and analytics.
 - **The player.** The full-screen player and its 13 game boards are unchanged in markup and behaviour. Their styles moved out of the 100 KB `games/games.css` into `games/player.css`, recoloured from green and lime to navy and sun, and loaded without blocking the page. `games/games.css` is no longer used by any page and can be deleted in Phase 9. Selected game state is now `aria-current` (was `aria-selected`, which is not allowed on buttons).
 - **3D worlds.** Tideworn gained a canonical link, sharing tags and a plain heading that shows while the world loads. Eight Worlds gained a title, description, canonical link and sharing tags, and now has one main heading. Both are in the sitemap.
 - **Measured locally, same conditions as the home page.** Play hub on a phone: speed 76 (was 60), accessibility 100 (was 95), largest paint 6.6 s (was 13.1 s), 1,125 KB (was 2,420 KB). On desktop: speed 97, largest paint 1.3 s. The phone figure is held back by the two online-play scripts (460 KB uncompressed, about a third of that served compressed); loading them later would risk friend-invite links, so they stay.
+
+### Work, Services, About and Contact (Phase 6)
+
+- **One page system.** The four pages share `desk/pages.css`: hero, section heads, cards, checked lists, numbered steps, questions and the closing call to action (`pg-` classes). Page-only pieces use `w-`, `s-`, `a-` and `c-`. Each page dropped its own stylesheet and the extra web fonts.
+- **Unchanged for search.** Titles, descriptions, canonical links, sharing tags and structured data are the same as before, and question answers that appear in structured data keep their exact wording. The metadata check against the Phase 0 list shows no change on these pages.
+- **Work.** Client work and research only: the Bella Bathwares case study (screenshot, what to inspect, brief, work delivered, approach), six client websites in browser frames, the two private apps without client names, four research studies and a pointer to the 3D pieces, which now live under Play. The case study has no results section, because no outcome figures have been supplied; it is ready to take them.
+- **Services.** The ten services, four starting mixes, the team, the four-step process and eight questions. The brief builder still works the same way: pick an outcome and a timeline in the sentence, add services or a mix, and "Send brief" opens Contact with the service, goal and a written brief filled in. Picks are remembered on the device (`sv-brief-v1`). Its script is now `desk/services.js` (12 KB, was 18 KB); the scroll effects that did not change what a visitor could do were dropped.
+- **About.** The short and long story, six disciplines with their tools and reading, the year of Bella campaigns, six beliefs, the Lab, four "what brings you here" paths, quick answers and a closing call to action.
+- **Contact.** The chat brief and `contact-studio.js` are unchanged, so enquiries still post to `/api/contact-enquiry/` and the WhatsApp, email and call links are the same. Its styles moved to `desk/contact.css` with the colours mapped to the desk. Opening hours mark today, and the status line shows whether it is open now in Muscat.
+- **Checked locally.** One phone Lighthouse run each, same conditions as the home page: Work speed 99, Services 96, About 97, Contact 96; accessibility, best practice (apart from the local analytics script) and SEO all 100; largest paint 2.1 to 2.6 s; no layout shift above 0.03. The chat was taken from first message to "sent" on desktop and phone with the enquiry service stubbed, and a brief built on Services arrived in the chat.
 
 ### Home page, measured locally (3 December 2026)
 
@@ -139,7 +150,7 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 
 - The list of other websites to show (address, and whether the client may be named). Six are shown now, taken from the Work page. Three of them (Scoot Vacations, Wayanad Metals, Zorell Bathware) have no screenshot yet.
 - Approval of the wording used for the private apps, and anonymised screenshots of them if they should be shown as more than an illustration.
-- Real client testimonials, permission to show client logos, and any outcome numbers that can be published. These cannot be invented.
+- Real client testimonials, permission to show client logos, and any outcome numbers that can be published. These cannot be invented. The Bella Bathwares case study on Work is the first place they would go.
 - Confirmation that "Two project slots open" and "500+ projects, 100+ campaigns" are still accurate; both were carried over from the earlier site.
 - A choice between going live phase by phase or in one launch once Phases 4 to 8 are done.
 
