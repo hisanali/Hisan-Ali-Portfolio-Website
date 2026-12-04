@@ -2814,10 +2814,10 @@
         .cs-site a:focus-visible { outline: 2px solid #7d92ff; outline-offset: 2px; border-radius: 6px; }
         @media (max-width: 420px) { .cs-crumbs > a, .cs-crumbs > span[aria-hidden] { display: none; } }
     </style>
-</head>
+<script id="desk-recent">try{var k='desk-recent',e={"u":"/tools/painting-drawing/","t":"Canvas Studio","k":"Tool"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
 <body class="cs-page"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><svg width="0" height="0" aria-hidden="true" style="position:absolute">
         <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></symbol>
-        <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol><symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></symbol><symbol id="i-artboard" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M6 2v3M18 19v3M2 6h3M19 18h3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
         <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
         <symbol id="i-brush" viewBox="0 0 24 24"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.07"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.01 0 1.1-.9 1.99-2 1.99.92 1.22 2.49 2 4 2 2.76 0 5-2.23 5-5a2 2 0 0 0-2-2Z"/></symbol>
         <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4-4 11.3-11.3a2.4 2.4 0 0 1 3.4 0l.6.6a2.4 2.4 0 0 1 0 3.4Z"/><path d="m12 8 5 5"/><path d="M5 19h14"/></symbol>
@@ -2979,7 +2979,7 @@
                     <div class="grid-overlay" id="gridOverlay"></div>
                     <canvas class="interaction-canvas" id="interactionCanvas"></canvas>
                 </div>
-                <div class="reference-board-layer" id="referenceBoardLayer" aria-label="Additional artboards"></div>
+                <div class="reference-board-layer" id="referenceBoardLayer" role="group" aria-label="Additional artboards"></div>
                 <div class="brush-cursor" id="brushCursor"><canvas class="brush-cursor-preview" id="brushCursorPreview"></canvas><div class="brush-cursor-label" id="brushCursorLabel"></div></div>
                 <div class="size-hud" id="sizeHud" aria-hidden="true"><span class="size-hud-ring"></span><strong></strong></div>
                 <button class="touch-shortcut" id="touchShortcut" aria-label="Hold while drawing to erase, or tap to lock eraser"><svg class="icon"><use href="#i-eraser"></use></svg><span class="visually-hidden" id="touchShortcutLabel">Hold erase</span><span class="tooltip">Hold to erase · tap to lock</span></button>

@@ -1,6 +1,6 @@
 .rq-guide .rq-line { position:relative; height:150px; margin:10px 0 0; border-top:2px solid var(--fe-ink); }
-.rq-guide .rq-d { position:absolute; left:var(--x); top:-8px; width:120px; margin-left:-60px; text-align:center; opacity:.25; animation:rq-on 9s ease infinite; }
-.rq-guide .rq-d::before { content:""; display:block; width:14px; height:14px; margin:0 auto 10px; border-radius:50%; background:var(--fe-accent); }
+.rq-guide .rq-d { position:absolute; left:var(--x); top:-8px; width:120px; margin-left:-60px; text-align:center; }
+.rq-guide .rq-d::before { content:""; display:block; width:14px; height:14px; margin:0 auto 10px; border-radius:50%; background:var(--fe-accent);  opacity:.25; animation:rq-on 9s ease infinite; animation-delay:inherit; }
 .rq-guide .rq-d:nth-child(2) { animation-delay:.6s; } .rq-guide .rq-d:nth-child(3) { animation-delay:1.2s; } .rq-guide .rq-d:nth-child(4) { animation-delay:1.8s; } .rq-guide .rq-d:nth-child(5) { animation-delay:2.4s; }
 @keyframes rq-on { 0%,10% { opacity:.25; transform:none; } 18%,92% { opacity:1; transform:translateY(-4px); } 100% { opacity:.25; } }
 .rq-guide .rq-d b { display:block; font-family:var(--f-display);font-weight:700; font-weight:400; font-size:1.2rem; color:var(--fe-ink); }

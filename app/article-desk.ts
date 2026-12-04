@@ -5,7 +5,7 @@
    It runs inside scripts/generate-static-site.mjs, so a new post written in the old format is
    moved the next time the site is generated. Once moved, a page is left alone. */
 
-const version = '20261205-1';
+const version = '20261206-1';
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
 const socialLabels: Record<string, string> = {
   'linkedin-in': 'LinkedIn', linkedin: 'LinkedIn', instagram: 'Instagram', globe: 'Website',
@@ -67,12 +67,24 @@ export function toDeskArticle(html: string) {
   if (firstSheet > -1 && firstSheet < headEnd) page = page.slice(0, firstSheet) + deskHead + page.slice(firstSheet);
   else page = page.replace('</head>', `${deskHead}</head>`);
 
-  return page
+  return ensureMain(page
     .replace('</head>', `<link rel="stylesheet" href="/blog-listen.css?v=20261104-2"><link rel="stylesheet" href="/desk/article.css?v=${version}"></head>`)
-    .replace('</body>', `<script src="/blog-listen.js?v=20261112-1" defer></script><script src="/desk/article.js?v=${version}" defer></script></body>`);
+    .replace('</body>', `<script src="/blog-listen.js?v=20261112-1" defer></script><script src="/desk/article.js?v=${version}" defer></script></body>`));
+}
+
+/* The article and its sidebar sit in one main landmark between the menu bar and the footer,
+   which is also where the skip link lands. Pages that already have a main are left alone. */
+function ensureMain(html: string) {
+  if (/<main\b/i.test(html)) return html;
+  const open = html.indexOf('<!--/desk:header-->');
+  const close = html.indexOf('<!--desk:footer-->');
+  if (open < 0 || close < open) return html;
+  const start = open + '<!--/desk:header-->'.length;
+  const content = html.slice(start, close).replace('<section id="main" class="blog-post-hero', '<section class="blog-post-hero');
+  return `${html.slice(0, start)}\n<main id="main">${content}</main>\n${html.slice(close)}`;
 }
 
 /* keeps moved articles on the current article stylesheet and script */
 export function refreshArticleAssets(html: string) {
-  return html.replace(/(\/desk\/article\.(?:css|js))\?v=[\w-]+/g, `$1?v=${version}`);
+  return ensureMain(html.replace(/(\/desk\/article\.(?:css|js))\?v=[\w-]+/g, `$1?v=${version}`));
 }

@@ -31,3 +31,6 @@ html[data-shell="desk"] .gx-first h3,
 html[data-shell="desk"] .gx-progress b,
 html[data-shell="desk"] .gx-week h4,
 html[data-shell="desk"] .gx-end-card h3 { font-weight: 800; font-style: normal; letter-spacing: -.04em; }
+
+/* the colour blobs sit behind small text in the hero; night mode keeps them softer */
+html[data-shell="desk"][data-theme="dark"] .gx-blobs i { opacity: .24; }

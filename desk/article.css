@@ -10,14 +10,16 @@ html[data-shell="desk"] {
   --ua-sans: var(--f-body); --ua-display: var(--f-display); --ua-ink: var(--ink); --ua-muted: var(--soft);
   --ua-line: var(--line); --ua-paper: var(--sheet); --ua-lime: var(--sun); --ua-orange: var(--cobalt); --ua-green: var(--ink);
 }
+/* the earlier orange is used for small text on the desk, so light mode takes a deeper tomato */
+html[data-shell="desk"]:not([data-theme="dark"]) { --ix-orange: #c2341b; }
 html[data-shell="desk"] body.page-blog-article,
 html[data-shell="desk"] body.fe-page[class] {
-  --fe-accent: var(--cobalt-ink); --fe-accent-2: #b4441a; --fe-low: #c8372d; --fe-mid: #b07a00; --fe-high: #0d8a5f;
+  --fe-accent: var(--cobalt-ink); --fe-accent-2: #b4441a; --fe-on-accent-2: #fff; --fe-low: #b3261e; --fe-mid: #7a5200; --fe-high: #0a6b4a;
   --fe-surface: var(--well); --fe-raised: var(--sheet); --fe-border: var(--line-2); --fe-ink: var(--ink); --fe-muted: var(--soft); --fe-bg: var(--desk);
 }
 html[data-shell="desk"][data-theme="dark"] body.page-blog-article,
 html[data-shell="desk"][data-theme="dark"] body.fe-page[class] {
-  --fe-accent-2: #ff9a6b; --fe-low: #ff8a7a; --fe-mid: #f5c85b; --fe-high: #5fd3a0;
+  --fe-accent-2: #ff9a6b; --fe-on-accent-2: #1d1406; --fe-low: #ff8a7a; --fe-mid: #f5c85b; --fe-high: #5fd3a0;
 }
 /* field-guide.css sets these on the page; --ink must stay the desk ink */
 html[data-shell="desk"] body.field-guide-page { --ink: #0d1122; --paper: var(--sheet); --lime: var(--sun); --orange: var(--tomato); --violet: var(--cobalt); --soft-green: var(--well); }

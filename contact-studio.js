@@ -183,6 +183,7 @@
   const typing = async (ms = 700) => {
     const dots = document.createElement('div');
     dots.className = 'ct-bubble ct-bubble-them ct-typing';
+    dots.setAttribute('role', 'img');
     dots.setAttribute('aria-label', 'Hisan is typing');
     dots.innerHTML = '<span></span><span></span><span></span>';
     log.append(dots);

@@ -2,6 +2,7 @@ import { applySharedShell, ensureTracking } from './site-shell.ts';
 import { applyDeskShell, isDeskPage } from './desk-shell.ts';
 import { isLegacyArticle, refreshArticleAssets, toDeskArticle } from './article-desk.ts';
 import { isLegacyArabic, refreshArabicAssets, toDeskArabic } from './arabic-desk.ts';
+import { markRecent } from './recent.ts';
 
 const interiorFonts = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
 const interiorStyles = '<link rel="stylesheet" href="/interior-redesign.css?v=87">';
@@ -12,7 +13,12 @@ const interiorScript = '<script src="/interior-redesign.js?v=34"></script>';
 const listenStyles = '<link rel="stylesheet" href="/blog-listen.css?v=20261104-2">';
 const listenScript = '<script src="/blog-listen.js?v=20261112-1" defer></script>';
 
+// tool, game and world pages also record themselves for the "pick up where you left off" list
 export function prepareInteriorPage(html: string, pathname: string) {
+  return markRecent(renderPage(html, pathname), pathname);
+}
+
+function renderPage(html: string, pathname: string) {
   if (/^\/tideworn(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/eight-worlds(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/afterdark(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);

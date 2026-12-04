@@ -1,4 +1,4 @@
-/* Open Desk shell: clock, theme, mobile menu, dock and scroll reveals. */
+/* Open Desk shell: clock, theme, site search, mobile menu, dock and scroll reveals. */
 (() => {
   window.deskReady = true;
   const root = document.documentElement;
@@ -34,6 +34,37 @@
     paintTheme();
   });
   paintTheme();
+
+  /* site search: Ctrl/⌘ K or the search button. desk/find.js and find.css load on first use. */
+  const version = (document.currentScript?.src.match(/\?v=([\w-]+)/) || [])[1] || '';
+  const mac = /Mac|iP(?:hone|ad|od)/.test(navigator.platform || navigator.userAgent);
+  if (mac) $$('[data-d-find] kbd').forEach((key) => { key.textContent = '⌘K'; });
+  let finder = null;
+  const loadFinder = () => finder || (finder = new Promise((resolve, reject) => {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = `/desk/find.css?v=${version}`;
+    const script = document.createElement('script');
+    script.src = `/desk/find.js?v=${version}`;
+    let pending = 2;
+    const done = () => { if (--pending === 0) resolve(); };
+    sheet.onload = done;
+    script.onload = done;
+    sheet.onerror = script.onerror = () => { finder = null; sheet.remove(); script.remove(); reject(); };
+    document.head.append(sheet, script);
+  }));
+  const openFinder = (from) => loadFinder().then(() => window.deskFind.open(from)).catch(() => {});
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-d-find]');
+    if (button) openFinder(button);
+  });
+  $$('[data-d-find]').forEach((button) => ['pointerenter', 'focus'].forEach((type) => button.addEventListener(type, () => loadFinder().catch(() => {}), { once: true })));
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openFinder(document.activeElement);
+    }
+  });
 
   /* desktop menus are CSS-only; Escape closes the open one */
   const nav = document.querySelector('[data-d-nav]');
@@ -114,5 +145,29 @@
       seen.unobserve(entry.target);
     }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
     rising.forEach((element) => seen.observe(element));
+  }
+
+  /* wide tables, code and timelines that scroll sideways can be reached and scrolled by keyboard */
+  const main = document.querySelector('main');
+  if (main) {
+    const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([data-d-scroll])';
+    const markScrollers = () => {
+      $$('table, pre, [class*="table"], [class*="scroll"], [class*="timeline"]', main).forEach((box) => {
+        const wide = box.scrollWidth > box.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(box).overflowX);
+        if (wide && !box.hasAttribute('tabindex') && !box.querySelector(focusable)) {
+          box.tabIndex = 0;
+          box.setAttribute('data-d-scroll', '');
+        } else if (!wide && box.hasAttribute('data-d-scroll')) {
+          box.removeAttribute('tabindex');
+          box.removeAttribute('data-d-scroll');
+        }
+      });
+    };
+    let resizing = 0;
+    if (document.readyState === 'complete') markScrollers();
+    else addEventListener('load', markScrollers);
+    // web fonts can widen a table after load
+    document.fonts?.ready.then(() => setTimeout(markScrollers, 100));
+    addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(markScrollers, 250); }, { passive: true });
   }
 })();

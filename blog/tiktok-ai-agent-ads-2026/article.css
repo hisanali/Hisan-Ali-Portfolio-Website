@@ -10,7 +10,7 @@ html.theme-dark .tk-guide .tk-m.ai { background:#2b2822; border-color:#3a362c; }
 .tk-guide .tk-m.warn { border-color:#d9a21b; background:#fff8e6; }
 html.theme-dark .tk-guide .tk-m.warn { background:#3a2f12; }
 .tk-guide .tk-tool { display:inline-block; margin:6px 6px 0 0; padding:2px 8px; border-radius:6px; background:#111; color:#25f4ee; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.72rem; }
-.tk-guide .tk-btns { display:flex; gap:8px; margin-top:8px; } .tk-guide .tk-btns i { padding:6px 14px; border-radius:999px; background:#fe2c55; color:#fff; font-style:normal; font-size:.8rem; font-weight:800; } .tk-guide .tk-btns i + i { background:transparent; color:inherit; border:1px solid currentColor; }
+.tk-guide .tk-btns { display:flex; gap:8px; margin-top:8px; } .tk-guide .tk-btns i { padding:6px 14px; border-radius:999px; background:#d81f45; color:#fff; font-style:normal; font-size:.8rem; font-weight:800; } .tk-guide .tk-btns i + i { background:transparent; color:inherit; border:1px solid currentColor; }
 .tk-guide .tk-rules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:14px 0; }
 .tk-guide .tk-rules label { display:flex; flex-direction:column; gap:6px; font-size:.84rem; font-weight:700; color:var(--fe-ink); }
 .tk-guide .tk-rules select, .tk-guide .tk-rules input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); font:inherit; font-weight:400; font-size:.9rem; }

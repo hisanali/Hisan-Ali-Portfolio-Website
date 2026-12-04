@@ -10,14 +10,14 @@ Not measured in this audit: Search Console rankings and analytics.
 | --- | --- |
 | 0. Baseline | Done. See `baseline.md`. |
 | 1. Visual direction | Done. Concept B, Open Desk, was chosen. The system is `desk/desk.css`; the reference page is `docs/redesign/design-system.html`. |
-| 2. Shell and design system | Done for redesigned pages: menu bar with drop-down menus, dock, phone menu, footer, light and night themes, cookie button placement. Page transitions are left for Phase 9. |
+| 2. Shell and design system | Done for redesigned pages: menu bar with drop-down menus, dock, phone menu, footer, light and night themes, cookie button placement, page transitions (added in Phase 9). |
 | 3. Home | Built (`home-desk.html`). Waiting for review. |
 | 4. Tools | Built. Waiting for review. New hub (`tools/index.html`) and 21 tool pages on one template. Four full-screen studios are not restyled inside; see the Tools notes below. |
 | 5. Play | Built. Waiting for review. New hub (`games/index.html`), Night Drift linked, Tideworn and Eight Worlds fixed for search and added to the sitemap. See the Play notes below. |
 | 6. Work, Services, About, Contact | Built. Waiting for review. All four on one shared page stylesheet (`desk/pages.css`). The case study has no results yet; see the notes below. |
 | 7. Insights | Built. Waiting for review. New hub (`blog/index.html`) generated from one list, and all 224 article pages on the desk article template. See the Insights notes below. |
 | 8 | Built. Waiting for review. Arabic pages right to left on the desk, GCC and landing pages, resources, legal, speed test, Lab, growth diagnostic, error page, and the games and Canvas Studio frames. |
-| 9 | Not started. |
+| 9 | Built. Waiting for review. Site search (Ctrl/⌘ K), the "pick up where you left off" row, page transitions, an accessibility pass over every page, a link and redirect check, the old stylesheets and scripts removed, and a speed check against Phase 0. See the launch notes below. Awards submissions need Hisan's accounts. |
 
 ### How a page moves to the new design
 
@@ -76,6 +76,36 @@ Not measured in this audit: Search Console rankings and analytics.
 - **Full-screen pages.** Dune Glider, Night Drift, Reef Dive and Canvas Studio lose the earlier frame. The games keep their own top bar and use the desk fonts; Canvas Studio has a slim dark bar with the name, its place in Tools and a link back. These pages, and the other full-screen games and editors, do not get the desk menu bar by design.
 - **Unchanged for search.** Titles, descriptions, canonical links and structured data are the same. The metadata check shows four pages (three games and Canvas Studio) no longer list an Arabic alternate; that came from the old header's link to `/ar/`, not a real Arabic version. The sitemap is unchanged (296 pages).
 - **Checked locally.** 83 pages at 1440px and 390px with no script errors, no sideways scrolling and one main heading; the Arabic menus, phone sheet and night mode checked by hand; the diagnostic taken to its report, the speed test with PageSpeed stubbed, and drawing in Canvas Studio. Phone Lighthouse against production today: Arabic UAE page speed 87 (was 68), accessibility 100 (was 95), 339 KB (was 698 KB); privacy policy 99 (was 85); speed test 98 (was 79); Oman page 99 (was 76), 197 KB (was 8,120 KB).
+
+### Launch checks (Phase 9)
+
+- **Site search.** The search button in the menu bar, or Ctrl K (⌘K on a Mac), opens a search over every page, service, tool, game, 3D world, roadmap, GCC and Arabic page and all the Insights guides (324 entries). The list is built while the site is generated (`app/find-index.ts` writes `desk/find.json`, 72 KB) and `desk/find.js` and `desk/find.css` load only the first time someone opens it. With an empty box it shows recently opened tools and games, eight places to go, and two actions (night desk, copy the page link). Arrow keys move, Enter opens, Ctrl/⌘ Enter opens in a new tab, Escape closes and returns focus. Arabic pages get Arabic wording and Arabic letters are matched loosely (أ إ آ ا, ة ه, ى ي).
+- **Pick up where you left off.** Tool, game and 3D world pages remember the visit on the device (`desk-recent`, the last eight, nothing sent anywhere). Home, Tools and Play show a row of them when there are any, and the search shows them first. `app/recent.ts` adds the recorder while the site is generated; Play's quick games record themselves when opened.
+- **Page transitions.** Moving between pages cross-fades while the menu bar and dock stay put (cross-document view transitions in Chrome, Edge and Safari 18; other browsers change page as before). Off when the visitor asks for reduced motion.
+- **Accessibility.** axe checked all 280 desk pages in light mode, a sample of 20 in night mode and the heavy pages on a phone. Fixed: text colours below contrast on about 40 articles and three studio apps, dark text on accent panels in night mode, icon-only links with no name (38 links in 19 articles), drop zones that were buttons inside buttons on 10 tools, missing labels on Eight Worlds and Canvas Studio, chart and canvas roles, and Insights articles now have one main landmark. Wide tables, code and timelines that scroll sideways are reachable by keyboard (`desk.js` marks them). Left as they are on purpose: the After Dark game and Canvas Studio turn off pinch zoom because the gesture is part of playing or drawing.
+- **Links and redirects.** 45,210 internal links across the built site: none broken, no redirect that leads nowhere, every Phase 0 address still answers, and all 296 sitemap pages exist.
+- **Removed.** Stylesheets and scripts no longer loaded by any page: `about-redesign.*`, `services-studio.*`, `work-studio.css`, `site-cat.js`, `games/games.css`, `blog/hub.css`, `blog/hub.js`. Files the production check or older pages still use (`site-shell.js`, `tactile.*`, `site-robot.*`, `tools/shared/hub.*`) stay.
+- **Every page loaded.** 282 pages at 1440px and 390px: no script errors, no failed requests.
+- **Search metadata.** Titles, descriptions, canonical links and alternates on all 296 sitemap pages compared with the Phase 0 list: the only differences are the nine already noted (Eight Worlds and Tideworn gained a title, description or canonical; Play's description names Night Drift and the 3D worlds; four full-screen pages no longer list an Arabic alternate they never had).
+- **Speed against Phase 0.** Phone Lighthouse on the twelve Phase 0 pages, built locally (4 December 2026). Every page is faster, and accessibility, best practices and SEO are 100 on all twelve.
+
+| Page | Speed (was → now) | Largest paint | Page weight |
+| --- | --- | --- | --- |
+| Home | 71 → 94 | 4.6 s → 2.6 s | 515 → 372 KB |
+| About | 79 → 97 | 4.1 s → 2.5 s | 508 → 324 KB |
+| Services | 75 → 96 | 3.7 s → 2.6 s | 396 → 277 KB |
+| Work | 72 → 98 | 4.8 s → 2.3 s | 540 → 343 KB |
+| Lab | 82 → 93 | 3.2 s → 2.8 s | 392 → 316 KB |
+| Tools | 84 → 96 | 3.7 s → 2.4 s | 375 → 253 KB |
+| Play | 72 → 79 | 5.8 s → 5.3 s | 1,389 → 1,133 KB |
+| Insights | 80 → 87 | 4.1 s → 3.5 s | 1,105 → 425 KB |
+| Contact | 79 → 95 | 3.9 s → 2.8 s | 392 → 277 KB |
+| Typing Trainer | 87 → 95 | 3.3 s → 2.4 s | 393 → 285 KB |
+| Article (Oman digital fact file) | 82 → 92 | 3.8 s → 3.0 s | 625 → 340 KB |
+| Arabic home | 68 → 87 | 5.6 s → 3.2 s | 718 → 367 KB |
+
+  Play is the one page still slow on a phone: the two online-play scripts (`games/multiplayer.bundle.js` and `games/tic-online.bundle.js`, 460 KB together) load with the page. Loading them only when someone chooses to play online would bring it in line with the rest; it changes how invite links open a room, so it is left for a separate, tested change.
+- **Not built.** Leaderboards (need a database table and a decision on names and moderation), live previews in cards, sound design, case-study results (need real figures), Arabic beyond the nine pages (needs translated text), and the awards submissions (need Hisan's accounts).
 
 ### Home page, measured locally (3 December 2026)
 

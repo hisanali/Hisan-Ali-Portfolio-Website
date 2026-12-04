@@ -38,6 +38,16 @@
     stage.classList.add('is-open');
     document.documentElement.classList.add('is-playing');
     try { history.replaceState(null, '', `#${pick.dataset.game}`); } catch (_) {}
+    // remembered for "pick up where you left off" (see app/recent.ts)
+    try {
+      const name = $(`[data-game-panel="${pick.dataset.game}"] h3`)?.textContent.trim();
+      if (name) {
+        const entry = { u: `/games/#${pick.dataset.game}`, t: name, k: 'Game' };
+        const list = JSON.parse(localStorage.getItem('desk-recent') || '[]').filter((item) => item && item.u !== entry.u);
+        list.unshift(entry);
+        localStorage.setItem('desk-recent', JSON.stringify(list.slice(0, 8)));
+      }
+    } catch (_) {}
     requestAnimationFrame(() => {
       stage.scrollTop = 0;
       const heading = $(`[data-game-panel="${pick.dataset.game}"] h3`);

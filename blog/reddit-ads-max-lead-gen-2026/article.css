@@ -1,16 +1,16 @@
 .rd-guide .rd-scene { display:grid; grid-template-columns:1fr auto; gap:20px; align-items:start; max-width:680px; margin:26px auto 8px; }
 .rd-guide .rd-thread { border-radius:16px; overflow:hidden; background:#fff; color:#1c1c1c; border:1px solid #e3e3e3; box-shadow:0 24px 48px -30px rgba(0,0,0,.35); }
 html.theme-dark .rd-guide .rd-thread { background:#1a1a1b; color:#d7dadc; border-color:#343536; }
-.rd-guide .rd-post { padding:14px 16px; font-size:.8rem; color:#7c7c7c; } .rd-guide .rd-post b { color:#ff4500; }
+.rd-guide .rd-post { padding:14px 16px; font-size:.8rem; color:#6e6e6e; } .rd-guide .rd-post b { color:#c03600; }
 html body.fe-page.page-blog-article .blog-post-content .rd-post p { margin:6px 0 0 !important; font-size:.95rem !important; font-weight:700; line-height:1.4 !important; color:inherit !important; max-width:none; }
-.rd-guide .rd-c { padding:10px 16px 10px 28px; border-top:1px solid rgba(128,128,128,.2); font-size:.86rem; line-height:1.45; } .rd-guide .rd-c span { display:block; font-size:.74rem; font-weight:800; color:#0079d3; }
+.rd-guide .rd-c { padding:10px 16px 10px 28px; border-top:1px solid rgba(128,128,128,.2); font-size:.86rem; line-height:1.45; } .rd-guide .rd-c span { display:block; font-size:.74rem; font-weight:800; color:#0070c4; }
 .rd-guide .rd-ad { position:relative; margin:8px 12px; padding:12px 14px; border-radius:12px; border:1px solid #ff4500; background:#fff7f2; transform:translateX(-110%); animation:rd-in 7s cubic-bezier(.2,.8,.2,1) infinite; }
 html.theme-dark .rd-guide .rd-ad { background:#2a1d14; }
 @keyframes rd-in { 0%,14% { transform:translateX(-110%); opacity:0; } 24%,92% { transform:none; opacity:1; } 100% { transform:translateX(-110%); opacity:0; } }
 .rd-guide .rd-promo { position:absolute; right:12px; top:10px; padding:2px 8px; border-radius:999px; background:#ff4500; color:#fff; font-size:.66rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
 .rd-guide .rd-ad b { font-size:.86rem; }
 html body.fe-page.page-blog-article .blog-post-content .rd-ad p { margin:4px 0 6px !important; font-size:.88rem !important; line-height:1.45 !important; color:inherit !important; max-width:none; }
-.rd-guide .rd-ad em { font-style:normal; font-size:.8rem; font-weight:800; color:#0079d3; }
+.rd-guide .rd-ad em { font-style:normal; font-size:.8rem; font-weight:800; color:#0070c4; }
 .rd-guide .rd-lead { position:absolute; right:12px; bottom:10px; padding:3px 9px; border-radius:999px; background:#2e9a62; color:#fff; font-size:.72rem; font-weight:800; opacity:0; animation:rd-lead 7s ease infinite; }
 @keyframes rd-lead { 0%,48% { opacity:0; transform:translateY(6px); } 54%,90% { opacity:1; transform:none; } 100% { opacity:0; } }
 .rd-guide .rd-counter { padding:16px 18px; border-radius:16px; background:var(--fe-ink); color:var(--fe-raised); min-width:140px; }

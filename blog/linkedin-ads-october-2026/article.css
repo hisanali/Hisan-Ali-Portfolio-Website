@@ -24,7 +24,7 @@
 .li-guide .li-rec { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:12px 14px; border-radius:12px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); font-size:.88rem; }
 .li-guide .li-rec b { display:block; } .li-guide .li-rec small { display:block; margin-top:2px; font-size:.78rem; color:var(--fe-muted); line-height:1.4; }
 .li-guide .li-rec em { padding:3px 10px; border-radius:999px; font-style:normal; font-size:.72rem; font-weight:800; white-space:nowrap; }
-.li-guide .li-rec.ok em { background:rgba(46,154,98,.16); color:var(--fe-high); } .li-guide .li-rec.no em { background:rgba(201,74,58,.14); color:var(--fe-low); } .li-guide .li-rec.maybe em { background:rgba(217,162,27,.18); color:#9a6a00; }
+.li-guide .li-rec.ok em { background:rgba(46,154,98,.16); color:var(--fe-high); } .li-guide .li-rec.no em { background:rgba(201,74,58,.14); color:var(--fe-low); } .li-guide .li-rec.maybe em { background:rgba(217,162,27,.18); color:#8a5e00; }
 html.theme-dark .li-guide .li-rec.maybe em { color:var(--fe-mid); }
 .li-guide .li-steps { display:grid; gap:10px; margin:22px 0; }
 .li-guide .li-steps > div { display:grid; grid-template-columns:48px 1fr; column-gap:16px; padding:18px 20px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }

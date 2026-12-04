@@ -6,12 +6,12 @@
 /* Feed is always light, like the app */
 .cx-guide .cx-feed { overflow:hidden; border-radius:22px; background:#fff; color:#111; box-shadow:0 24px 50px -28px rgba(0,0,0,.55); font-family:system-ui,-apple-system,'Segoe UI',sans-serif; }
 .cx-guide .cx-post-top { display:flex; align-items:center; gap:8px; padding:10px 12px; font-size:.82rem; }
-.cx-guide .cx-post-top small { margin-left:auto; color:#888; font-size:.7rem; }
+.cx-guide .cx-post-top small { margin-left:auto; color:#6e6e6e; font-size:.7rem; }
 .cx-guide .cx-post-img { display:grid; place-items:center; height:120px; background:linear-gradient(135deg,#f6d9b8,#e7b98a); color:#5b3a1c; font-weight:700; }
 .cx-guide .cx-thread { display:grid; gap:12px; max-height:420px; overflow-y:auto; padding:14px 12px 18px; }
 .cx-guide .cx-c { display:flex; gap:9px; font-size:.84rem; line-height:1.45; }
 .cx-guide .cx-c > div { display:grid; gap:2px; }
-.cx-guide .cx-c small { color:#8e8e8e; font-size:.7rem; }
+.cx-guide .cx-c small { color:#737373; font-size:.7rem; }
 .cx-guide .cx-mine { margin-left:22px; padding:8px 10px; border-radius:12px; background:#f3f7ff; }
 .cx-guide .cx-c.is-new { animation:cx-in .45s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes cx-in { from { opacity:0; transform:translateY(10px); } }

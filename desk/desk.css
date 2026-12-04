@@ -170,6 +170,12 @@ ul, ol { padding: 0; list-style: none; }
 .d-theme svg { width: 17px; height: 17px; }
 .d-theme .d-moon, html[data-theme="dark"] .d-theme .d-sun { display: none; }
 html[data-theme="dark"] .d-theme .d-moon { display: block; }
+.d-find { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 9px; color: var(--soft); }
+.d-find:hover { background: var(--line); color: var(--ink); }
+.d-find svg { width: 17px; height: 17px; }
+.d-bar .d-find kbd { display: inline-block; margin: 0; padding: 3px 6px; color: var(--soft); border: 0; border-radius: 6px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font: 500 11px/1 var(--f-mono); letter-spacing: 0; }
+html.d-finding { overflow: hidden; }
+[data-d-scroll]:focus-visible { outline: 2px solid var(--cobalt-ink); outline-offset: 2px; }
 .d-burger { display: none; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); color: var(--btn-fg); font-weight: 600; font-size: 13.5px; }
 .d-burger i { position: relative; width: 14px; height: 8px; border-block: 2px solid currentColor; }
 
@@ -279,8 +285,28 @@ html[data-shell="desk"] .jp-actions button { flex: 1; }
 html[data-shell="desk"] .jp-actions [data-choice="allow"] { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
 html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="desk"] .journey-privacy a:focus-visible { outline: 2px solid var(--cobalt-ink); }
 
+/* ---------- pick up where you left off (app/recent.ts) ---------- */
+.d-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-block: 18px 6px; }
+.d-recent p { margin: 0 6px 0 0; color: var(--soft); }
+.d-recent ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.d-recent a { display: inline-flex; align-items: baseline; gap: 8px; min-height: 36px; padding: 8px 14px; border-radius: 999px; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); color: var(--ink); font-weight: 600; font-size: 14px; transition: box-shadow .2s, transform .2s var(--ease); }
+.d-recent a:hover { box-shadow: inset 0 0 0 1.5px var(--cobalt), var(--shadow-2); transform: translateY(-1px); }
+.d-recent a:focus-visible { outline: 2px solid var(--cobalt-ink); outline-offset: 2px; }
+.d-recent small { color: var(--faint); font: 400 10.5px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- page transitions: the menu bar and dock stay put while the page changes ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .d-bar { view-transition-name: d-bar; }
+  .d-dock { view-transition-name: d-dock; }
+  ::view-transition-old(root) { animation: d-page-out .16s ease-in both; }
+  ::view-transition-new(root) { animation: d-page-in .34s var(--ease) both; }
+  @keyframes d-page-out { to { opacity: 0; } }
+  @keyframes d-page-in { from { opacity: 0; transform: translateY(10px); } }
+}
+
 /* ---------- responsive ---------- */
-@media (max-width: 1180px) { .d-status { display: none; } }
+@media (max-width: 1180px) { .d-status, .d-bar .d-find kbd { display: none; } .d-find { padding: 0 7px; } }
 @media (max-width: 980px) {
   :root { --gutter-l: max(16px, env(safe-area-inset-left, 0px)); --gutter-r: max(16px, env(safe-area-inset-right, 0px)); }
   .d-nav, .d-bar-end .d-ar, .d-bar-end .d-theme, .d-bar-end .d-btn { display: none; }

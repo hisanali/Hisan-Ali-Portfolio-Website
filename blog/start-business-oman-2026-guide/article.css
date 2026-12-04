@@ -1,5 +1,5 @@
 /* Main guide: The Founder's Road. Road-map nav, founder field notes, rings, year timeline, myth cards. */
-.sb-guide { --sb-a:#d9822b; --sb-s:#2f8f83; --sb-r:#6b62d6; --sb-road:color-mix(in srgb,var(--fe-ink) 14%,transparent); }
+.sb-guide { --sb-a:#9a5210; --sb-s:#2f8f83; --sb-r:#6b62d6; --sb-road:color-mix(in srgb,var(--fe-ink) 14%,transparent); }
 .sb-guide .sb-hero h1 { max-width:15ch; }
 
 /* Road map nav */

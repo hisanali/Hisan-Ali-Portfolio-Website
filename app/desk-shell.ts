@@ -5,8 +5,9 @@ import { ensureTracking } from './site-shell.ts';
 import { fillTools } from './tools-catalog.ts';
 import { fillPlay } from './play-catalog.ts';
 import { fillInsights } from './insights-catalog.ts';
+import { fillRecent } from './recent.ts';
 
-const version = '20261205-1';
+const version = '20261206-1';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
@@ -28,6 +29,7 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="d-chat" viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></symbol>
 <symbol id="d-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
 <symbol id="d-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="d-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></symbol>
 <symbol id="d-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="d-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
 <symbol id="d-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
@@ -37,7 +39,7 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="d-instagram" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
 </svg>`;
 
-const sections: Section[] = [
+export const sections: Section[] = [
   { key: 'work', label: 'Work', href: '/work/', note: 'Client websites and research', icon: 'work', color: '#0d1122', menu: [
     { label: 'Client websites', href: '/work/#client-sites', hint: 'Live sites' },
     { label: 'Bella Bathwares', href: '/work/#bella-bathwares', hint: 'Case study' },
@@ -187,6 +189,7 @@ export function deskHeader(pathname: string) {
     <div class="d-bar-end">
       <span class="d-status">Two project slots open</span>
       <span class="d-clock">Muscat <b data-d-clock>--:--</b></span>
+      <button class="d-find" type="button" aria-haspopup="dialog" aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button class="d-theme" type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
       <a class="d-ar" href="/ar/" lang="ar" hreflang="ar">العربية</a>
       <a class="d-btn d-btn-ink d-btn-sm" href="/contact/">Start a project</a>
@@ -238,6 +241,7 @@ export function deskHeaderAr(pathname: string, english: string) {
     <div class="d-bar-end">
       <span class="d-status">متاح لمشروعين جديدين</span>
       <span class="d-clock">مسقط <b data-d-clock>--:--</b></span>
+      <button class="d-find" type="button" aria-haspopup="dialog" aria-label="البحث في الموقع" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true" lang="en">Ctrl K</kbd></button>
       <button class="d-theme" type="button" aria-pressed="false" aria-label="الوضع الليلي" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
       <a class="d-ar" href="${english}" lang="en" hreflang="en">English</a>
       <a class="d-btn d-btn-ink d-btn-sm" href="${chat}" target="_blank" rel="noopener">ابدأ مشروعك</a>
@@ -326,5 +330,5 @@ export function applyDeskShell(html: string, pathname: string) {
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
-  return ensureTracking(fillInsights(fillPlay(fillTools(page, pathname))));
+  return ensureTracking(fillRecent(fillInsights(fillPlay(fillTools(page, pathname)))));
 }

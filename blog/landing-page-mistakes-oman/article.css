@@ -27,11 +27,11 @@
 .lp-guide .lp-form { display:grid; gap:5px; }
 .lp-guide .lp-form i { display:block; padding:7px 9px; border:1px solid #ddd; border-radius:6px; color:#999; font-style:normal; font-size:.7rem; }
 .lp-guide .lp-form b { padding:8px; border-radius:6px; background:#999; color:#fff; text-align:center; font-size:.72rem; letter-spacing:.1em; }
-.lp-guide .lp-empty-proof { padding:10px; color:#aaa; text-align:center; font-size:.66rem; }
+.lp-guide .lp-empty-proof { padding:10px; color:#767676; text-align:center; font-size:.66rem; }
 .lp-guide .lp-pop-veil { position:absolute; inset:0; z-index:3; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.55); }
 .lp-guide .lp-pop { position:relative; display:grid; gap:8px; padding:22px 16px 16px; border-radius:12px; background:#fff; text-align:center; font-size:.78rem; color:#555; }
 .lp-guide .lp-pop b { color:#d12; font-size:1rem; }
-.lp-guide .lp-pop i { padding:8px; border:1px solid #ddd; border-radius:6px; font-style:normal; color:#aaa; }
+.lp-guide .lp-pop i { padding:8px; border:1px solid #ddd; border-radius:6px; font-style:normal; color:#767676; }
 .lp-guide .lp-pop em { position:absolute; top:4px; right:9px; color:#bbb; font-style:normal; font-size:.9rem; }
 .lp-guide .lp-pop-veil .lp-hot { width:auto; }
 .lp-guide .lp-good .lp-h { font-family:system-ui,sans-serif; }

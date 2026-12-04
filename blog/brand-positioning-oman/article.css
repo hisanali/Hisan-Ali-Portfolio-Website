@@ -13,7 +13,7 @@
 .bp-guide .bp-sign { position:relative; display:grid; gap:10px; margin:18px 0; padding:30px 24px; border-radius:14px; background:#1d2622; border:6px solid #2e3a35; box-shadow:inset 0 0 0 2px rgba(255,255,255,.05),0 20px 40px -24px rgba(0,0,0,.6); text-align:center; }
 .bp-guide .bp-sign::before, .bp-guide .bp-sign::after { content:""; position:absolute; top:-20px; width:3px; height:16px; background:#56635d; }
 .bp-guide .bp-sign::before { left:22%; } .bp-guide .bp-sign::after { right:22%; }
-.bp-guide .bp-sign-label { color:rgba(255,255,255,.45); font:800 .68rem var(--f-body); letter-spacing:.14em; text-transform:uppercase; }
+.bp-guide .bp-sign-label { color:rgba(255,255,255,.64); font:800 .68rem var(--f-body); letter-spacing:.14em; text-transform:uppercase; }
 .bp-guide .bp-sign-line { color:#ffd98a; font:700 clamp(1.4rem,3.2vw,2rem)/1.25 var(--f-display); text-shadow:0 0 18px rgba(255,190,90,.35); }
 .bp-guide .bp-q { font:800 1rem var(--f-body); }
 .bp-guide .bp-opts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }

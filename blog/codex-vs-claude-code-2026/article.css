@@ -1,4 +1,4 @@
-.cx-guide { --cx-accent:#1f6f5c; --cx-claude:#c1592e; --cx-codex:#2f5fb3; --cx-surface:#eef3f1; --cx-border:#c9d8d2; --cx-ink:#16241f; --cx-code-bg:#0f1715; --cx-code-ink:#d7f5e8; }
+.cx-guide { --cx-accent:#1f6f5c; --cx-claude:#a8471f; --cx-codex:#2f5fb3; --cx-surface:#eef3f1; --cx-border:#c9d8d2; --cx-ink:#16241f; --cx-code-bg:#0f1715; --cx-code-ink:#d7f5e8; }
 html.theme-dark .cx-guide { --cx-accent:#6fe0bd; --cx-claude:#ff9a6b; --cx-codex:#8fb4ff; --cx-surface:#15211e; --cx-border:#2d433c; --cx-ink:#e8f4ef; --cx-code-bg:#08100e; --cx-code-ink:#b9f3d9; }
 html.reading-mode:not(.theme-dark) .cx-guide { --cx-accent:#6b4a14; --cx-claude:#8a3d17; --cx-codex:#2d4f86; --cx-surface:#ece3d1; --cx-border:#bcb09a; --cx-ink:#332d24; --cx-code-bg:#2a241a; --cx-code-ink:#f3e7cc; }
 html.reading-mode.theme-dark .cx-guide { --cx-accent:#f5c85b; --cx-claude:#ffae7d; --cx-codex:#a9c3ff; --cx-surface:#2a1a13; --cx-border:#493127; --cx-ink:#f7ead3; --cx-code-bg:#1a110c; --cx-code-ink:#f7ead3; }

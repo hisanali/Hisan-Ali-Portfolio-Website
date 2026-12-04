@@ -7,7 +7,7 @@ html body.fe-page.page-blog-article .blog-post-content .mb-band p { margin:0 !im
 .mb-guide .mb-split { display:flex; height:44px; margin:18px 0 8px; border-radius:12px; overflow:hidden; font-size:.78rem; font-weight:800; }
 .mb-guide .mb-split div { display:flex; align-items:center; justify-content:center; min-width:0; overflow:hidden; white-space:nowrap; color:#fff; }
 .mb-guide .mb-split div:nth-child(1) { background:var(--fe-accent); }
-.mb-guide .mb-split div:nth-child(2) { background:var(--fe-accent-2); color:#1f1606; }
+.mb-guide .mb-split div:nth-child(2) { background:var(--fe-accent-2); color:var(--fe-on-accent-2); }
 .mb-guide .mb-split div:nth-child(3) { background:color-mix(in srgb,var(--fe-accent) 55%,var(--fe-ink)); }
 .mb-guide .mb-split div:nth-child(4) { background:color-mix(in srgb,var(--fe-ink) 70%,var(--fe-surface)); }
 .mb-guide .mb-legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:.82rem; color:var(--fe-muted); }
