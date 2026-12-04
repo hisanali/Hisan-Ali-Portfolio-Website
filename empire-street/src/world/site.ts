@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STYLES } from '../config/businesses';
+import { CONTRACTS } from '../config/contracts';
 import { ECON } from '../config/economy';
 import type {
   BusinessDef, ItemKind, ProducerDef, ProductDef, ServiceDef, ShelfDef, StaffDef, TableDef, ThemeDef, UnlockDef,
@@ -41,6 +42,8 @@ export interface Ctx {
   weatherTraffic(def: BusinessDef): number;
   /** Has the player opened this district yet? */
   districtOpen(id: string | undefined): boolean;
+  /** Is the street without power right now? Machines stop and tills slow down. */
+  powerOut(): boolean;
   onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
 }
@@ -240,6 +243,8 @@ export class Site {
 
   // upgrade multipliers
   priceMult = 1;
+  /** What goods cost to make after supply contracts (1 = list cost). */
+  costMult = 1;
   prodTimeMult = 1;
   capBonus = 0;
   trafficMult = 1;
@@ -267,6 +272,11 @@ export class Site {
   get owned() { return this.save.owned; }
   get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
   /** West edge of everything the business uses, forecourt included. */
+  /** Where the breaker cabinet stands, on the pavement against the front wall. */
+  get meter(): { x: number; z: number } {
+    return { x: this.wx(this.def.shell.meter ?? this.def.shell.door[1] + 1.0), z: 0.36 };
+  }
+
   get left() { return this.x0 - (this.def.shell.forecourt ?? 0); }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
@@ -314,6 +324,14 @@ export class Site {
     this.staffMult = u.staff(lv('staff'));
     this.tipsMult = u.tips(lv('tips'));
     this.freshMult = u.fresh(lv('fresh'));
+    // Supply contracts signed in favour of this business.
+    this.costMult = 1;
+    for (const c of CONTRACTS) {
+      if (c.to !== this.def.id || !this.ctx.save.contracts[c.id]) continue;
+      this.costMult *= 1 - (c.costCut ?? 0);
+      this.priceMult *= c.price ?? 1;
+      this.trafficMult *= c.traffic ?? 1;
+    }
     const tier = Math.min(2, Math.floor(lv('prodSpeed') / 3));
     for (const p of this.producers) {
       if (p.tier !== tier) {
@@ -502,6 +520,16 @@ export class Site {
       this.group.add(m);
       this.extras.set('desk', m);
     }
+    const box = this.extras.get('meter');
+    if (box) { disposeObject(box); this.extras.delete('meter'); }
+    if (this.owned) {
+      const b = new Builder();
+      M.breakerBox(b);
+      const m = b.mesh();
+      m.position.set(this.meter.x - this.x0, 0, this.meter.z);
+      this.group.add(m);
+      this.extras.set('meter', m);
+    }
     this.rebuildCollision();
   }
 
@@ -547,6 +575,7 @@ export class Site {
     }
     const mgr = this.def.staff.find((s) => s.role === 'manager');
     if (mgr && this.isUnlocked(mgr.id)) add(mgr.home[0] - 0.8, mgr.home[1] + 0.35, mgr.home[0] + 0.8, mgr.home[1] + 1.15);
+    if (this.owned) { const mx = this.meter.x - this.x0; add(mx - 0.34, 0.08, mx + 0.34, 0.6); }
     this.obstacles = obs;
     const maxW = this.def.shell.w + (this.def.shell.expand?.w ?? 0);
     if (!this.nav) this.nav = new NavGrid(this.x0 - 12, -this.depth - 1, this.x0 + maxW + 12, 3.3);
@@ -997,9 +1026,11 @@ export class Site {
   // ---- production ---------------------------------------------------------
 
   private updateProducers(dt: number) {
+    const dark = this.ctx.powerOut();
     for (const p of this.producers) {
       p.working = false;
       if (!this.stationOpen(p.def)) continue;
+      if (dark && !quiet(p.def)) continue; // nothing electric runs in a power cut
       const cap = p.def.cap + this.capBonus;
       if (p.out.count >= cap) { p.timer = 0; continue; }
       if (p.def.input) {
@@ -1047,7 +1078,7 @@ export class Site {
       ages.shift();
       sh.pile.topPos(v1);
       sh.pile.take();
-      const cost = this.products.get(sh.def.product)!.cost;
+      const cost = this.costOf(sh.def.product);
       this.save.accrued += cost;
       this.save.stats.costs += cost;
       this.save.stats.dayCosts += cost;
@@ -1058,6 +1089,11 @@ export class Site {
   }
 
   // ---- customers ----------------------------------------------------------
+
+  /** What one unit costs to make, after supply contracts. */
+  private costOf(product: string): number {
+    return this.products.get(product)!.cost * this.costMult;
+  }
 
   private priceOf(product: string, service: ServiceDef): number {
     return this.products.get(product)!.price * service.priceMult * this.priceMult;
@@ -1401,7 +1437,7 @@ export class Site {
         const pending = front.order.some((o) => o.sent < o.need);
         if (line) {
           progressed = true;
-          s.handTimer += dt * work;
+          s.handTimer += dt * work * (this.ctx.powerOut() ? ECON.events.powercut.checkout : 1);
           if (s.handTimer >= cfg.handTime * this.checkoutMult) {
             s.handTimer = 0;
             const pile = s.stock.get(line.product)!;
@@ -1462,13 +1498,13 @@ export class Site {
     let units = 0;
     for (const o of who.order) {
       gross += this.priceOf(o.product, s.def) * o.need;
-      cogs += this.products.get(o.product)!.cost * o.need;
+      cogs += this.costOf(o.product) * o.need;
       units += o.need;
     }
     if (who instanceof Customer) {
       for (const ex of who.extras) {
         gross += this.priceOf(ex.product, s.def) * ex.count;
-        cogs += this.products.get(ex.product)!.cost * ex.count;
+        cogs += this.costOf(ex.product) * ex.count;
         units += ex.count;
       }
     }
@@ -1513,6 +1549,7 @@ export class Site {
     if (s.def.kind === 'delivery') ctx.track('delivery', 1, this.def.id);
     if (s.def.kind === 'bay') {
       ctx.track('wash', 1, this.def.id);
+      ctx.save.stats.washes++;
       if (this.active) ctx.particles.burst(who.x, 1.5, who.z, [0xffffff, 0xfff2b8, 0x9fd4f2], 14, 2.6, 0.1);
     }
     if (who.vip) { ctx.save.stats.vip++; ctx.track('vip', 1, this.def.id); }
@@ -1729,7 +1766,7 @@ export class Site {
         const units = perSec * avg * (m.weight / total);
         const d = demand.get(m.product) ?? { units: 0, value: 0 };
         d.units += units;
-        d.value += units * (this.priceOf(m.product, s.def) - this.products.get(m.product)!.cost);
+        d.value += units * (this.priceOf(m.product, s.def) - this.costOf(m.product));
         demand.set(m.product, d);
       }
       // A shopper visits one shelf per product, however many shelves carry it.
@@ -1745,7 +1782,7 @@ export class Site {
         const units = perSec * (1 - seen.miss) * (1 + seen.max) / 2;
         const d = demand.get(product) ?? { units: 0, value: 0 };
         d.units += units;
-        d.value += units * (this.priceOf(product, s.def) - this.products.get(product)!.cost);
+        d.value += units * (this.priceOf(product, s.def) - this.costOf(product));
         demand.set(product, d);
       }
     }

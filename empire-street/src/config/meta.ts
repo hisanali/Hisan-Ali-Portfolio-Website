@@ -53,6 +53,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'daily10', name: 'Daily Grind', desc: 'Finish 10 daily challenges', icon: 'calendar', target: 10, reward: 10_000, value: (s) => s.stats.dailies },
   { id: 'streak3', name: 'Creature of Habit', desc: 'Keep a 3-day challenge streak', icon: 'fire', target: 3, reward: 15_000, value: (s) => s.daily.streak },
   { id: 'streak7', name: 'Never Miss a Day', desc: 'Keep a 7-day challenge streak', icon: 'fire', target: 7, reward: 100_000, value: (s) => s.daily.streak },
+  { id: 'own7', name: 'Empire Street', desc: 'Own 7 businesses', icon: 'shop', target: 7, reward: 2_000_000, value: owned },
+  { id: 'earn100m', name: 'Mogul', desc: 'Earn $100,000,000 in total', icon: 'coin', target: 100_000_000, reward: 3_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },
+  { id: 'wash100', name: 'Squeaky Clean', desc: 'Wash 100 cars', icon: 'drop', target: 100, reward: 1_000_000, value: (s) => s.stats.washes },
+  { id: 'power5', name: 'Sparky', desc: 'Reset the breaker yourself in 5 power cuts', icon: 'bolt', target: 5, reward: 50_000, value: (s) => s.stats.breakers },
+  { id: 'weekly3', name: 'Week In, Week Out', desc: 'Finish every weekly challenge in 3 different weeks', icon: 'calendar', target: 3, reward: 500_000, value: (s) => s.stats.weeks },
 ];
 
 export interface DailyTemplate {
@@ -80,3 +86,22 @@ export const DAILY_TEMPLATES: DailyTemplate[] = [
   { type: 'delivery', base: 6, text: (n) => `Hand over ${n} delivery orders`, when: has('hatch') },
   { type: 'vip', base: 2, text: (n) => `Serve ${n} VIP customers`, when: (s) => s.level >= 6 },
 ];
+
+/** Bigger jobs that run from Monday to Sunday. Targets grow with the player's level like the daily ones. */
+export const WEEKLY_TEMPLATES: DailyTemplate[] = [
+  { type: 'serve', base: 220, text: (n) => `Serve ${n.toLocaleString('en-US')} customers this week` },
+  { type: 'sell', base: 400, text: (n) => `Sell ${n.toLocaleString('en-US')} products this week` },
+  { type: 'earn', base: 4000, text: (n) => `Collect $${n.toLocaleString('en-US')} this week`, money: true },
+  { type: 'carry', base: 160, text: (n) => `Deliver ${n} items by hand this week` },
+  { type: 'upgrade', base: 8, text: (n) => `Buy ${n} upgrades this week`, when: (s) => s.lifetime > 300 },
+  { type: 'daily', base: 6, text: (n) => `Finish ${n} daily challenges this week` },
+  { type: 'mission', base: 10, text: (n) => `Complete ${n} missions this week` },
+  { type: 'event', base: 4, text: (n) => `Be there for ${n} street events`, when: (s) => s.level >= 4 },
+  { type: 'vip', base: 10, text: (n) => `Serve ${n} VIP customers this week`, when: (s) => s.level >= 6 },
+  { type: 'tips', base: 40, text: (n) => `Collect tips from ${n} tables this week`, when: hasAny('table1', 'ptable1') },
+  { type: 'delivery', base: 40, text: (n) => `Hand over ${n} delivery orders this week`, when: has('hatch') },
+  { type: 'wash', base: 40, text: (n) => `Wash ${n} cars this week`, when: (s) => !!s.sites.carwash?.owned },
+];
+
+/** Weekly targets that count sittings, not customers: they do not grow with level. */
+export const WEEKLY_FLAT = new Set(['daily', 'event', 'mission']);

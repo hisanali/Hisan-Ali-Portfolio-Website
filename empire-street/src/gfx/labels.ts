@@ -16,7 +16,7 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.closePath();
 }
 
-export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale';
+export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt';
 
 export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | 'vip', cx: number, cy: number, s: number) {
   ctx.save();
@@ -124,6 +124,11 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.strokeStyle = '#2b2d42'; ctx.lineWidth = 8; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 0); ctx.lineTo(15, 9); ctx.stroke();
       break;
+    case 'bolt':
+      ctx.fillStyle = '#ffc933'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2b2d42';
+      ctx.beginPath(); ctx.moveTo(8, -32); ctx.lineTo(-20, 6); ctx.lineTo(-2, 6); ctx.lineTo(-8, 32); ctx.lineTo(20, -6); ctx.lineTo(2, -6); ctx.closePath(); ctx.fill();
+      break;
     case 'angry':
       ctx.fillStyle = '#ef5350'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
@@ -164,7 +169,7 @@ export function bubbleTexture(kind: BubbleKind, count: number, vip = false): THR
   ctx.fill();
   ctx.stroke();
   ctx.beginPath(); ctx.moveTo(82, 98); ctx.lineTo(96, 122); ctx.lineTo(110, 98); ctx.closePath(); ctx.fill();
-  if (kind === 'angry' || kind === 'happy' || kind === 'stale') {
+  if (kind === 'angry' || kind === 'happy' || kind === 'stale' || kind === 'bolt') {
     drawItemIcon(ctx, kind, 96, 53, 74);
   } else {
     drawItemIcon(ctx, kind, 62, 53, 66);

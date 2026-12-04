@@ -109,6 +109,11 @@ export const ECON = {
     festival: { seconds: 45, traffic: 1.8 },
     payday: { seconds: 35, price: 1.5 },
     critic: { seconds: 60, ratingGain: 0.4, ratingLoss: 0.3, rewardSeconds: 45 },
+    /**
+     * Machines stop and tills crawl until the breaker is reset. A manager gets to it after
+     * `managed` seconds; resetting it yourself takes `fixSeconds` at the box and pays a bonus.
+     */
+    powercut: { seconds: 40, managed: 18, checkout: 0.4, fixSeconds: 1.1, rewardSeconds: 25 },
   },
 
   daily: {
@@ -120,6 +125,16 @@ export const ECON = {
     /** Extra reward per day of streak, up to maxStreak days. */
     streakBonus: 0.1,
     maxStreak: 10,
+  },
+
+  weekly: {
+    tasks: 3,
+    /** Reward per task: the largest of these three. */
+    minReward: 500,
+    lifetimeShare: 0.03,
+    profitSeconds: 480,
+    /** Extra paid on top when the whole week is finished, as a share of the three rewards together. */
+    chest: 0.5,
   },
 
   missions: {

@@ -4,7 +4,9 @@ A mobile-first 3D arcade idle tycoon. You walk around a real 3D street, cook, ca
 collect cash and reinvest it: first into one burger grill, then staff, a drive-through, a bigger
 restaurant, a manager who runs it without you, and then three more businesses along the street,
 each with its own workflow: a coffee shop, a pizzeria with scooter deliveries and a bakery whose
-stock goes stale.
+stock goes stale. Past the gate at the end of the street is Commercial Street: a supermarket with
+checkout lanes, an ice cream shop that lives and dies by the weather, and a car wash where the
+customers are cars.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -28,6 +30,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run build:single` | Also write `dist/empire-street.html`, one self-contained file that runs from disk |
 | `npm run test:ui` | Drive touch, keyboard, HUD, save and offline earnings in headless Chromium (dev server must be running) |
 | `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
+| `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
@@ -62,8 +65,29 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
 8. Buy **Golden Crumb**, the bakery. Ovens finish whole trays at once, customers fill a basket
    from several racks and only pay at the till, and anything left on a rack too long goes stale
    and is thrown away at cost. Overstocking is a real mistake here.
+9. Earn $250,000 in total and the gate past the bakery opens onto **Commercial Street**. Buy
+   **Fresh Basket**, the supermarket: pallets in the stock room, aisles and chillers on the
+   floor, and up to three checkout lanes. Shoppers join the shortest lane that has a cashier.
+10. Buy **Polar Scoop**, the ice cream shop. Soft-serve machines, blenders that turn milk into
+    shakes, a counter and a walk-up window on the pavement. A heat wave nearly doubles its
+    customers and rain halves them.
+11. Buy **Sparkle Bay**, the car wash. Cars pull onto the forecourt, queue for a bay, are washed
+    with soap and wax carried from the tanks, and drive out by the lane behind the building.
 
 Around the shops:
+
+- **Weather** (once Commercial Street is open): sun, cloud, rain and heat waves come and go, and
+  each business reacts in its own way. Rain is good for coffee and bad for ice cream and car
+  washes.
+- **Supply contracts** (on the map): one of your businesses supplies another, and the one being
+  supplied gets cheaper goods, better prices or more customers for good. The bakery can bake the
+  burger buns and the ice cream cones; the supermarket can supply the pizzeria and the ice cream
+  shop and hand out car wash vouchers. The supplier needs a manager.
+- **Power cuts**: machines stop and the tills crawl. Run to the breaker cabinet by the shop door
+  to bring the power back and earn a bonus. A manager gets to it eventually; without one the
+  wait is longer.
+- **Weekly challenges** run Monday to Sunday: three bigger jobs whose rewards grow with your
+  business, and a bonus chest for finishing all three.
 
 - **Street events** (from level 4): a festival brings a crowd, payday makes customers pay more,
   and a food critic's visit moves your rating up or down depending on how fast you serve them.
@@ -73,8 +97,8 @@ Around the shops:
 - **Shop styles** repaint any business you own. New colour schemes unlock as you level up.
 
 The Upgrade, Staff, Missions and Map buttons on the right cover levelled upgrades with no cap,
-shop styles, per-employee training, daily challenges, rotating missions, achievements, lifetime
-stats, the rank ladder and travel between businesses.
+shop styles, per-employee training, daily and weekly challenges, rotating missions,
+achievements, lifetime stats, the rank ladder, supply contracts and travel between businesses.
 
 ## Project layout
 
@@ -84,10 +108,13 @@ src/
                businesses.ts burger and coffee shops, the business list, styles, districts
                pizza.ts      the pizzeria
                bakery.ts     the bakery
-               meta.ts       achievements and the daily challenge pool
+               supermarket.ts, icecream.ts, carwash.ts   Commercial Street
+               contracts.ts  supply contracts between businesses
+               meta.ts       achievements and the daily and weekly challenge pools
                types.ts      the schema a business definition must follow
   core/        game.ts       main loop, wallet, XP, missions, events, travel, offline earnings
-               daily.ts      real-calendar daily challenges and streaks
+               daily.ts      real-calendar daily and weekly challenges, streaks
+               weather.ts    kinds of weather and how one follows another
                state.ts      save format, versioning and migrations
                input.ts      floating joystick + keyboard
                audio.ts      synthesized sound effects, music, haptics
@@ -116,8 +143,10 @@ differently rather than being a recolour:
 
 - `producer`: makes a product on a timer, optionally consuming an input product (supply chain)
   and optionally finishing a whole `batch` at once.
-- `service`: a counter, walk-up window, drive-through lane or kerbside delivery hatch where
-  queued customers (or vehicles) are served. An empty `menu` makes it a checkout-only till.
+- `service`: a counter, walk-up window, drive-through lane, kerbside delivery hatch or wash bay
+  where queued customers (or vehicles) are served. An empty `menu` makes it a checkout-only
+  till, and services that share a `lane` name are parallel checkouts that shoppers choose
+  between.
 - `shelf`: self-service stock that customers take from and pay for at a service. A customer
   can visit several shelves. `staleAfter` gives the stock a shelf life.
 - `table`: seating that earns tips and needs cleaning.
@@ -125,6 +154,11 @@ differently rather than being a recolour:
 Staff are declared with a role (`server`, `hauler` with product routes, `cleaner`, `manager`),
 and every station, hire and expansion carries an `unlock` with a cost and its prerequisites.
 New station models go in `src/gfx/models.ts`.
+
+A business can also name the `district` it stands in (it cannot be bought or travelled to until
+that district opens), give a `weather` table that multiplies its customers by kind of weather,
+and ask the shell for a `forecourt` with a side door and vehicle lanes. A supply contract is one
+line in `src/config/contracts.ts`: who supplies whom, what it costs, and what the buyer gains.
 
 ### Tuning the economy
 
@@ -148,6 +182,7 @@ AI player from a fresh save:
 | Bakery bought, donut fryer and rack | about 2 h 35 to 2 h 41 min |
 | Croissant oven and rack, bakers | about 2 h 46 to 2 h 54 min |
 | Bakery manager (all four businesses run themselves) | about 3 h 10 min |
+COMMERCIAL_ROWS
 
 The AI player spends freely on upgrades between purchases; a player who saves instead reaches
 the pizzeria and bakery sooner. In that run the bakery threw away roughly one stale item for

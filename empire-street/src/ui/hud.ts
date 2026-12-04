@@ -1,9 +1,10 @@
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
+import { contractEffect, CONTRACTS } from '../config/contracts';
 import { ECON, formatCash, playerCarry, playerSpeed, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS } from '../config/meta';
 import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
-import { streakMult } from '../core/daily';
+import { streakMult, weekDaysLeft } from '../core/daily';
 import { WEATHER } from '../core/weather';
 import { bus, type SaveData } from '../core/state';
 import { type CameraView, VIEWS, ZOOMS } from '../gfx/stage';
@@ -17,7 +18,7 @@ const el = (html: string): HTMLElement => {
   return t.content.firstElementChild as HTMLElement;
 };
 
-const EVENT_ICON: Record<string, string> = { festival: 'spark', payday: 'coin', critic: 'medal' };
+const EVENT_ICON: Record<string, string> = { festival: 'spark', payday: 'coin', critic: 'medal', powercut: 'bolt' };
 
 /** "Hire Barista at Bean There" style hint for a business that cannot be bought yet. */
 function requirementText(def: BusinessDef): string {
@@ -241,10 +242,12 @@ export class Hud {
     const canUpgrade = this.upgradeRows().some((r) => r.cost <= save.cash);
     this.badge.upgrades.hidden = !canUpgrade;
     this.badge.missions.hidden = !save.missions.active.some((m) => m.progress >= m.target)
-      && !save.daily.tasks.some((t) => !t.claimed && t.progress >= t.target);
+      && !save.daily.tasks.some((t) => !t.claimed && t.progress >= t.target)
+      && !save.weekly.tasks.some((t) => !t.claimed && t.progress >= t.target);
     const site = g.activeSite;
     this.badge.staff.hidden = !site.staff.some((e) => (site.staffInfo(e.def.id)?.trainCost ?? Infinity) <= save.cash * 0.5);
-    this.badge.map.hidden = true;
+    // A supply contract that can be signed and paid for right now.
+    this.badge.map.hidden = !CONTRACTS.some((c) => c.cost <= save.cash && g.contractState(c).ready);
   }
 
   toast(text: string, kind = '') {
@@ -390,6 +393,25 @@ export class Hud {
           </div>`;
       });
       html += `<div class="note">New challenges every day. Finish all three to grow your streak: each day adds +${Math.round(ECON.daily.streakBonus * 100)}% to challenge rewards (up to +${Math.round(ECON.daily.streakBonus * ECON.daily.maxStreak * 100)}%).</div>
+`;
+      const left = weekDaysLeft(g.today());
+      const weekDone = save.weekly.tasks.length > 0 && save.weekly.tasks.every((t) => t.claimed);
+      html += `<div class="section split"><span>Weekly challenges</span><span class="streak">${ICON.clock}${left === 1 ? 'Ends tonight' : `${left} days left`}</span></div>`;
+      save.weekly.tasks.forEach((t, i) => {
+        const done = t.progress >= t.target;
+        const money = t.type === 'earn';
+        html += `
+          <div class="row tall ${t.claimed ? 'muted' : done ? 'done' : ''}">
+            <div class="row-ico">${t.claimed || done ? ICON.check : ICON.trophy}</div>
+            <div class="row-main"><div class="row-title">${esc(t.text)}</div>
+              <div class="bar"><i style="width:${Math.min(100, (t.progress / t.target) * 100)}%"></i></div>
+              <div class="row-sub">${money ? formatCash(t.progress) : Math.floor(t.progress).toLocaleString('en-US')} / ${money ? formatCash(t.target) : t.target.toLocaleString('en-US')}</div>
+            </div>
+            <button class="buy claim" data-act="weekly" data-id="${i}" ${done && !t.claimed ? '' : 'disabled'}><small>${t.claimed ? 'Claimed' : done ? 'Claim' : 'Reward'}</small>${formatCash(g.weeklyReward(i))}</button>
+          </div>`;
+      });
+      html += `<div class="note">${weekDone ? `Week complete. The bonus chest of ${formatCash(g.weeklyChest())} is in the bank. New challenges on Monday.`
+        : `A new set every Monday. Rewards grow with your business, and finishing all three adds a bonus chest of ${formatCash(g.weeklyChest())}.`}</div>
         <div class="section">Missions</div>`;
       for (const m of save.missions.active) {
         const done = m.progress >= m.target;
@@ -470,6 +492,23 @@ export class Hud {
         if (planned.length) html += `<div class="chips">${planned.map((p) => `<span>${esc(p.name)}</span>`).join('')}<span class="soon">coming soon</span></div>`;
         html += `</div>`;
       }
+      // Supply contracts appear once the player owns either end of one.
+      const deals = CONTRACTS.filter((c) => save.contracts[c.id] || g.sites.some((s) => s.owned && (s.def.id === c.from || s.def.id === c.to)));
+      if (g.sites.filter((s) => s.owned).length > 1 && deals.length) {
+        const signed = deals.filter((c) => save.contracts[c.id]).length;
+        html += `<div class="section split"><span>Supply contracts</span><span>${signed} / ${CONTRACTS.length}</span></div>`;
+        const name = (id: string) => esc(BUSINESSES.find((b) => b.id === id)?.name ?? id);
+        for (const c of deals) {
+          const st = g.contractState(c);
+          html += `<div class="row tall ${st.signed ? 'done' : st.ready ? '' : 'muted'}"><div class="row-ico">${st.signed ? ICON.check : ICON[c.icon] ?? ICON.tag}</div>
+            <div class="row-main"><div class="row-title">${esc(c.name)}</div>
+              <div class="row-sub">${name(c.from)} → ${name(c.to)}</div>
+              <div class="row-sub">${esc(c.desc)} · <b>${esc(contractEffect(c))}</b></div>
+              ${st.signed || st.ready ? '' : `<span class="status idle">${esc(st.reason)}</span>`}</div>
+            <button class="buy" data-act="contract" data-id="${c.id}" ${st.signed ? '' : `data-cost="${c.cost}"`} ${st.ready ? '' : 'disabled'}>${st.signed ? '<small>Signed</small>For good' : `<small>Sign</small>${formatCash(c.cost)}`}</button></div>`;
+        }
+        html += `<div class="note">One of your businesses supplies another, and the one supplied does better for good. The supplier needs a manager.</div>`;
+      }
     } else {
       title = 'Settings';
       const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
@@ -534,6 +573,8 @@ export class Hud {
       case 'train': g.trainStaff(g.activeSite.def.id, id); break;
       case 'claim': g.claimMission(Number(id)); break;
       case 'daily': g.claimDaily(Number(id)); break;
+      case 'weekly': g.claimWeekly(Number(id)); break;
+      case 'contract': g.signContract(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;

@@ -44,16 +44,28 @@ deliberately small. **Planned** is designed for in the data model but has no gam
 - Save format v2 with a migration from v1; `npm run test:phase3` covers all of the above
 - **Partial:** styles recolour trim, awning, counters and sign as one scheme; choosing floor,
   wall and uniform colours separately is not built.
-- **Planned, moved to Phase 3b:** everything below.
 
-## Phase 3b: Commercial Street (planned)
+## Phase 3b: Commercial Street (done, except where noted)
 
-- Commercial Street as a second walkable district, loaded on demand like the east end of the
-  first street: Supermarket (many shelves, restocking from a stock room, checkout lanes),
-  Ice Cream Shop (weather-driven demand), Car Wash (customers are cars moving through bays).
-- Supply contracts: a business can buy inputs from one you own instead of making them, for
-  example the coffee shop buying croissants from the bakery.
-- Weekly challenges, and a power-cut street event.
+- Commercial Street, a second walkable district behind a gate at the east end of the first
+  street. It opens at $250,000 earned and is built on demand as the player walks towards it.
+- Fresh Basket, the supermarket: stock-room pallets, aisles and chillers, and three checkout
+  lanes that shoppers choose between by queue length.
+- Polar Scoop, the ice cream shop: soft serve, shakes blended from milk, a counter and a
+  walk-up window on the pavement.
+- Sparkle Bay, the car wash: a forecourt, two wash bays that cars queue for and drive through,
+  soap and wax tanks, and an exit lane behind the building.
+- Weather: sun, cloud, rain and heat waves, shown in the sky and on the clock, with a different
+  effect on each business.
+- Supply contracts: six one-off deals in which one owned business supplies another (cheaper
+  goods, better prices or more customers for the one supplied). The supplier needs a manager.
+- Weekly challenges, Monday to Sunday, with rewards that follow the size of the business and a
+  bonus chest for finishing all three.
+- Power cut street event: machines stop and tills slow until the breaker by the shop door is
+  reset, by the player for a bonus or by the manager after a wait.
+- Six more achievements (33 in all); `npm run test:commercial` covers all of the above.
+- **Partial:** a contract is a permanent bonus paid for once. Goods are not physically carried
+  from the supplier to the buyer, and there is no running price to renegotiate.
 
 ## Phase 4: empire (planned)
 

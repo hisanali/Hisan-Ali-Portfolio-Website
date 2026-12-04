@@ -1,0 +1,44 @@
+// Supply contracts tie two businesses the player owns together: one supplies the other,
+// and the one being supplied does better for good. Each is paid for once.
+
+export interface ContractDef {
+  id: string;
+  name: string;
+  /** Key into the HUD icon set. */
+  icon: string;
+  /** The business that supplies. It needs a manager, so somebody is there to send the goods. */
+  from: string;
+  /** The business that benefits. */
+  to: string;
+  cost: number;
+  desc: string;
+  /** Share taken off what the buyer's goods cost to make (0.4 = 40% cheaper). */
+  costCut?: number;
+  /** Multiplies the buyer's prices. */
+  price?: number;
+  /** Multiplies the buyer's customers. */
+  traffic?: number;
+}
+
+export const CONTRACTS: ContractDef[] = [
+  { id: 'buns', name: 'Fresh Buns Daily', icon: 'bread', from: 'bakery', to: 'burger', cost: 4_000, costCut: 0.5,
+    desc: 'The bakery bakes the burger buns' },
+  { id: 'pastry', name: 'Pastry Counter', icon: 'coffee', from: 'bakery', to: 'coffee', cost: 9_000, price: 1.15,
+    desc: 'Fresh pastries beside the till at the café' },
+  { id: 'toppings', name: 'Wholesale Toppings', icon: 'cart', from: 'supermarket', to: 'pizza', cost: 30_000, costCut: 0.5,
+    desc: 'The supermarket supplies the pizzeria at trade prices' },
+  { id: 'dairy', name: 'Dairy Run', icon: 'drop', from: 'supermarket', to: 'icecream', cost: 500_000, costCut: 0.4,
+    desc: 'Milk and cream straight from the supermarket chillers' },
+  { id: 'cones', name: 'Waffle Cones', icon: 'cone', from: 'bakery', to: 'icecream', cost: 700_000, price: 1.12,
+    desc: 'Cones baked fresh every morning' },
+  { id: 'voucher', name: 'Shop & Shine', icon: 'tag', from: 'supermarket', to: 'carwash', cost: 1_800_000, traffic: 1.2,
+    desc: 'Every supermarket receipt carries a car wash voucher' },
+];
+
+export function contractEffect(c: ContractDef): string {
+  const parts: string[] = [];
+  if (c.costCut) parts.push(`costs −${Math.round(c.costCut * 100)}%`);
+  if (c.price) parts.push(`prices +${Math.round((c.price - 1) * 100)}%`);
+  if (c.traffic) parts.push(`customers +${Math.round((c.traffic - 1) * 100)}%`);
+  return parts.join(' · ');
+}

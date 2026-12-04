@@ -1,4 +1,5 @@
 import { PLAYER_UPGRADES } from '../config/businesses';
+import { CONTRACTS } from '../config/contracts';
 import type { Game } from '../core/game';
 import type { Site } from '../world/site';
 
@@ -38,6 +39,14 @@ export function installBot(game: Game) {
     const t = site.debugTargets();
     const carry = pl.stack.count;
     const cap = 4 + (save.playerUp.playerCarry ?? 0);
+
+    // 0. a power cut stops the kitchen, so the breaker comes before anything else
+    const g = game.goal;
+    if (game.event?.kind === 'powercut' && g?.key === '@power' && g.site === site && go(site, g.x, g.z, 'power')) return;
+    // supply contracts are signed from the map as soon as they are comfortably affordable
+    for (const c of CONTRACTS) {
+      if (c.cost <= save.cash * 0.5 && game.contractState(c).ready) { game.signContract(c.id); log.push({ t: save.stats.playTime, event: 'contract:' + c.id }); }
+    }
 
     // 1. cheapest pad we can pay for, across every business
     let pad: { site: Site; id: string; x: number; z: number; remaining: number } | null = null;

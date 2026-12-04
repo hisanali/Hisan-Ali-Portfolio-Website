@@ -57,6 +57,8 @@ export interface DailyTask {
   reward: number;
   claimed: boolean;
   text: string;
+  /** Weekly tasks only: this task's share of the going weekly reward (see weeklyReward). */
+  mult?: number;
 }
 
 export interface SaveData {
@@ -79,9 +81,16 @@ export interface SaveData {
   achievements: Record<string, boolean>;
   /** Real-calendar challenges: `date` is the local day they were rolled for. */
   daily: { date: string; tasks: DailyTask[]; streak: number; lastFull: string };
+  /** Challenges that run Monday to Sunday: `week` is the local date of the Monday they were rolled for. */
+  /** `chest` is the bonus that was paid for finishing the week, once it has been. */
+  weekly: { week: string; tasks: DailyTask[]; chest: number; lastFull: string };
+  /** Supply contract id -> signed. */
+  contracts: Record<string, boolean>;
   stats: {
     served: number; collected: number; carried: number; cleaned: number; vip: number; playTime: number; upgrades: number;
     deliveries: number; events: number; critics: number; dailies: number;
+    /** Cars washed, breakers reset by hand, and weeks in which every weekly challenge was finished. */
+    washes: number; breakers: number; weeks: number;
   };
   settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number };
   day: number;
@@ -122,7 +131,12 @@ export function freshSave(): SaveData {
     flags: {},
     achievements: {},
     daily: { date: '', tasks: [], streak: 0, lastFull: '' },
-    stats: { served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0 },
+    weekly: { week: '', tasks: [], chest: 0, lastFull: '' },
+    contracts: {},
+    stats: {
+      served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0,
+      washes: 0, breakers: 0, weeks: 0,
+    },
     settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28 },
     day: 1,
     clock: ECON.day.startAt,

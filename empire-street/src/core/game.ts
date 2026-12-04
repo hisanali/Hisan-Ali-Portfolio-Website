@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
+import { type ContractDef, CONTRACTS } from '../config/contracts';
 import { ECON, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS } from '../config/meta';
 import type { UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
@@ -16,7 +17,7 @@ import { Street, WORLD_X0, WORLD_X1, WORLD_X2 } from '../world/street';
 import { Walkers } from '../world/walkers';
 import { nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
 import { AudioSystem } from './audio';
-import { claimDaily, localDate, rollDaily, trackDaily } from './daily';
+import { claimDaily, claimWeekly, localDate, rollDaily, rollWeekly, trackDaily, trackWeekly, weeklyChest, weeklyReward } from './daily';
 import { Input } from './input';
 import { fillMissions, rollMission, trackMission } from './missions';
 import { decodeRecovery, encodeRecovery, RecoveryError } from './recovery';
@@ -25,7 +26,7 @@ import { bus, clearSave, keepStorage, loadSave, newGameId, type SaveData, writeS
 
 export interface Goal { key: string; text: string; cost: number; x: number; z: number; site: Site }
 
-export type EventKind = 'festival' | 'payday' | 'critic';
+export type EventKind = 'festival' | 'payday' | 'critic' | 'powercut';
 /** A timed street event. `t` counts down in game seconds. */
 export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
 
@@ -67,6 +68,10 @@ export class Game {
   eventTimer = rand(ECON.events.gap[0], ECON.events.gap[1]) * 0.6;
   /** Tests can pin the calendar day used for daily challenges. */
   dateOverride: string | null = null;
+  /** The shop whose breaker cabinet ends the power cut that is running. */
+  powerSite: Site | null = null;
+  private fixT = 0;
+  private sparkT = 0;
 
   private items: ItemPool;
   private flights: Flights;
@@ -144,6 +149,7 @@ export class Game {
       eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
       weatherTraffic: (def) => def.weather?.[this.weather] ?? 1,
       districtOpen: (id) => this.districtOpen(id),
+      powerOut: () => this.event?.kind === 'powercut',
       onCritic: (site, happy) => this.onCritic(site, happy),
       onUnlock: (site, id, def) => this.onUnlock(site, id, def),
     };
@@ -156,6 +162,7 @@ export class Game {
     this.stage.snapTo(this.player.x, this.player.z);
     fillMissions(this.save, this.incomeRate);
     rollDaily(this.save, this.incomeRate, this.today());
+    rollWeekly(this.save, this.incomeRate, this.today());
     // Anything already earned before achievements existed is granted quietly on first load.
     this.checkAchievements(true);
 
@@ -235,17 +242,73 @@ export class Game {
       bus.emit('toast', { text: 'Daily challenge complete! Claim your reward', kind: 'green' });
       bus.emit('change');
     }
+    if (trackWeekly(this.save, type, n)) {
+      this.audio.chime();
+      bus.emit('toast', { text: 'Weekly challenge complete! Claim your reward', kind: 'green' });
+      bus.emit('change');
+    }
   }
 
   // ---- daily challenges, achievements, events, styles ------------------------
 
   today(): string { return this.dateOverride ?? localDate(); }
 
-  /** Rolls a fresh set of challenges if the calendar day has changed. */
+  /** Rolls a fresh set of challenges if the calendar day has changed, and a fresh week on a Monday. */
   refreshDaily() {
+    if (rollWeekly(this.save, this.incomeRate, this.today())) {
+      bus.emit('toast', { text: 'A new week of challenges has started', kind: 'blue' });
+      bus.emit('change');
+    }
     if (!rollDaily(this.save, this.incomeRate, this.today())) return;
     bus.emit('toast', { text: 'New daily challenges are in', kind: 'blue' });
     bus.emit('change');
+  }
+
+  /** What weekly task `index` pays if claimed now. */
+  weeklyReward(index: number): number { return weeklyReward(this.save, this.incomeRate, this.save.weekly.tasks[index]); }
+  weeklyChest(): number { return weeklyChest(this.save, this.incomeRate); }
+
+  claimWeekly(index: number) {
+    const { amount, chest } = claimWeekly(this.save, this.incomeRate, index);
+    if (amount <= 0) return;
+    this.addCash(amount + chest, this.player.x, this.player.z, false, true);
+    this.addXp(15);
+    this.audio.upgrade();
+    if (chest > 0) {
+      this.audio.levelUp();
+      this.particles.burst(this.player.x, 2, this.player.z, [0xffc93c, 0xa36bf2, 0xffffff], 36, 4, 0.14);
+      bus.emit('toast', { text: `Week complete! Bonus chest: +${formatCash(chest)}`, kind: 'gold' });
+    }
+    bus.emit('change');
+    this.persist(true);
+  }
+
+  // ---- supply contracts ------------------------------------------------------
+
+  /** Where a contract stands: signed, ready to sign, or what is still missing. */
+  contractState(c: ContractDef): { signed: boolean; ready: boolean; reason: string } {
+    const from = this.sites.find((s) => s.def.id === c.from);
+    const to = this.sites.find((s) => s.def.id === c.to);
+    if (this.save.contracts[c.id]) return { signed: true, ready: false, reason: '' };
+    if (!from || !to) return { signed: false, ready: false, reason: 'Not available' };
+    if (!from.owned) return { signed: false, ready: false, reason: `Buy ${from.def.name} first` };
+    if (!to.owned) return { signed: false, ready: false, reason: `Buy ${to.def.name} first` };
+    if (!from.hasManager) return { signed: false, ready: false, reason: `${from.def.name} needs a manager to send the goods` };
+    return { signed: false, ready: true, reason: '' };
+  }
+
+  signContract(id: string) {
+    const c = CONTRACTS.find((x) => x.id === id);
+    if (!c || !this.contractState(c).ready || !this.spend(c.cost)) return;
+    this.save.contracts[id] = true;
+    this.sites.find((s) => s.def.id === c.to)!.applyUpgrades();
+    this.audio.upgrade();
+    this.audio.levelUp();
+    this.particles.burst(this.player.x, 2, this.player.z, [0x4c8df6, 0xffc93c, 0xffffff], 24, 3.4, 0.12);
+    this.player.hop = 1;
+    bus.emit('toast', { text: `Contract signed: ${c.name}`, kind: 'gold' });
+    bus.emit('change');
+    this.persist(true);
   }
 
   claimDaily(index: number) {
@@ -254,6 +317,7 @@ export class Game {
     this.addCash(amount, this.player.x, this.player.z, false, true);
     this.addXp(6);
     this.audio.upgrade();
+    this.track('daily', 1);
     if (fullHouse) {
       this.particles.burst(this.player.x, 2, this.player.z, [0xffc93c, 0xff7a59, 0xffffff], 30, 3.8, 0.13);
       bus.emit('toast', { text: `All of today's challenges done! Streak: ${this.save.daily.streak} day${this.save.daily.streak === 1 ? '' : 's'}`, kind: 'gold' });
@@ -301,14 +365,43 @@ export class Game {
     } else if (kind === 'festival') {
       this.event = { kind, t: cfg.festival.seconds, total: cfg.festival.seconds, label: 'Street festival' };
       bus.emit('toast', { text: 'Street festival! The whole town is out', kind: 'red' });
+    } else if (kind === 'powercut') {
+      // A manager gets round to the breaker after a while; without one the wait is longer.
+      const seconds = site.hasManager ? cfg.powercut.managed : cfg.powercut.seconds;
+      this.event = { kind, t: seconds, total: seconds, label: 'Power cut' };
+      this.powerSite = site;
+      this.fixT = 0;
+      this.goalTimer = 0;
+      bus.emit('toast', { text: `Power cut! Reset the breaker outside ${site.def.name}`, kind: 'red' });
     } else {
       this.event = { kind, t: cfg.payday.seconds, total: cfg.payday.seconds, label: `Payday ×${cfg.payday.price}` };
       bus.emit('toast', { text: `Payday! Customers pay ×${cfg.payday.price} for a while`, kind: 'green' });
     }
     this.save.stats.events++;
+    this.track('event', 1);
     this.audio.chime();
     bus.emit('change');
     return true;
+  }
+
+  /** Ends a power cut. `byHand`: the player reset the breaker, which pays a bonus. */
+  private restorePower(byHand: boolean) {
+    const site = this.powerSite;
+    this.event = null;
+    this.powerSite = null;
+    this.goalTimer = 0;
+    if (byHand && site) {
+      const bonus = Math.max(100, Math.round(this.incomeRate * ECON.events.powercut.rewardSeconds));
+      this.save.stats.breakers++;
+      this.addCash(bonus, this.player.x, this.player.z, false, true);
+      this.addXp(4);
+      this.audio.levelUp();
+      this.particles.burst(site.meter.x, 1.5, site.meter.z, [0xffc93c, 0xffffff, 0x57c785], 24, 3.4, 0.12);
+      bus.emit('toast', { text: `Power restored! +${formatCash(bonus)}`, kind: 'gold' });
+    } else {
+      bus.emit('toast', { text: site?.hasManager ? 'Your manager reset the breaker. The power is back' : 'The power is back on', kind: 'blue' });
+    }
+    bus.emit('change');
   }
 
   private onCritic(site: Site, happy: boolean) {
@@ -333,6 +426,20 @@ export class Game {
   private updateEvents(dt: number) {
     if (this.event) {
       this.event.t -= dt;
+      if (this.event.kind === 'powercut') {
+        const box = this.powerSite!.meter;
+        this.sparkT -= dt;
+        if (this.sparkT <= 0) {
+          this.sparkT = rand(0.25, 0.6);
+          this.particles.burst(box.x + rand(-0.2, 0.2), 1.35, box.z, [0xffe066, 0xffffff, 0x8fd3ff], 4, 2.4, 0.07);
+        }
+        // Standing at the cabinet for a moment resets the breaker.
+        const near = Math.hypot(this.player.x - box.x, this.player.z - (box.z + 0.7)) < 1.25;
+        this.fixT = near ? this.fixT + dt : 0;
+        if (this.fixT >= ECON.events.powercut.fixSeconds) { this.restorePower(true); return; }
+        if (this.event.t <= 0) this.restorePower(false);
+        return;
+      }
       if (this.event.t <= 0) {
         if (this.event.kind !== 'critic') bus.emit('toast', { text: `${this.event.label} is over`, kind: 'blue' });
         this.event = null;
@@ -342,7 +449,7 @@ export class Game {
     if (this.save.level < ECON.events.minLevel) return;
     this.eventTimer -= dt;
     if (this.eventTimer > 0) return;
-    const kinds: EventKind[] = ['festival', 'payday', 'critic'];
+    const kinds: EventKind[] = ['festival', 'payday', 'critic', 'powercut'];
     const started = this.startEvent(kinds[Math.floor(Math.random() * kinds.length)]);
     // Nowhere to hold it right now (e.g. the critic found a full queue): try again shortly.
     this.eventTimer = started ? rand(ECON.events.gap[0], ECON.events.gap[1]) : 20;
@@ -392,6 +499,7 @@ export class Game {
     const m = this.save.missions.active[i];
     if (!m || m.progress < m.target) return;
     this.save.missions.done++;
+    this.track('mission', 1);
     this.save.missions.active.splice(i, 1, rollMission(this.save, this.incomeRate));
     this.addCash(m.reward, this.player.x, this.player.z, false, true);
     this.addXp(m.xp);
@@ -635,6 +743,12 @@ export class Game {
 
   private updateGoal() {
     this.goal = null;
+    // A power cut outranks everything: the arrow goes to the breaker.
+    if (this.event?.kind === 'powercut' && this.powerSite) {
+      const box = this.powerSite.meter;
+      this.goal = { key: '@power', text: 'Reset the breaker', cost: 0, x: box.x, z: box.z + 0.7, site: this.powerSite };
+      return;
+    }
     for (const site of this.sites) {
       if (!site.owned) continue;
       for (const [key, text] of site.def.goals) {
@@ -774,12 +888,17 @@ export class Game {
   private render(dt: number, frameMs: number) {
     const stage = this.stage;
     stage.setWeather(this.weather, dt);
+    stage.setPower(this.event?.kind !== 'powercut', dt);
     stage.setTime(this.save.clock);
     stage.follow(this.player.x, this.player.z, dt);
     this.chars.begin(this.player.x, 24 + 16 * this.stage.zoom);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);
     for (const s of this.sites) s.draw(dt);
+    if (this.event?.kind === 'powercut' && this.powerSite) {
+      const box = this.powerSite.meter;
+      this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
+    }
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.ring.position.set(this.player.x, 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);

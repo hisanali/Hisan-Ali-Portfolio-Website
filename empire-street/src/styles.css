@@ -108,6 +108,8 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 .chip.event.festival i { background: rgba(255, 255, 255, 0.22); }
 .chip.event.payday { background: var(--green); color: #fff; }
 .chip.event.payday i { background: rgba(255, 255, 255, 0.22); }
+.chip.event.powercut { background: #2b2d42; color: #ffd75e; }
+.chip.event.powercut i { background: rgba(255, 255, 255, 0.16); }
 
 .goal {
   margin: 8px auto 0; width: fit-content; max-width: min(78vw, 360px); display: flex; align-items: center; gap: 8px;

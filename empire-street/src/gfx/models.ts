@@ -387,6 +387,18 @@ export function pastryCase(b: Builder, theme: ThemeDef) {
   b.box(0.8, 0.26, 0.04, theme.accent2, 0, 1.56, 0.3, { r: 0.03 });
 }
 
+/** Street cabinet holding a shop's breaker: where the player resets the power after a cut. */
+export function breakerBox(b: Builder) {
+  b.box(0.7, 0.08, 0.36, 0x4f5d6b, 0, 0, 0);
+  b.box(0.62, 1.22, 0.3, 0x7d8a96, 0, 0.08, 0, { r: 0.04 });
+  b.box(0.66, 0.06, 0.34, 0x5d6a76, 0, 1.3, 0, { r: 0.02 });
+  // door seam, handle and the warning plate
+  b.box(0.02, 1.04, 0.02, 0x4f5d6b, 0, 0.17, 0.155);
+  b.box(0.04, 0.16, 0.04, 0x2b2d42, 0.08, 0.66, 0.165);
+  b.box(0.2, 0.2, 0.02, 0xffc93c, -0.16, 0.9, 0.16, { r: 0.02 });
+  b.box(0.05, 0.12, 0.02, 0x2b2d42, -0.16, 0.94, 0.172);
+}
+
 export function managerDesk(b: Builder, theme: ThemeDef) {
   b.box(1.5, 0.08, 0.8, WOOD, 0, 0.72, 0, { r: 0.03 });
   for (const [x, z] of [[-0.66, -0.3], [0.66, -0.3], [-0.66, 0.3], [0.66, 0.3]]) b.box(0.08, 0.72, 0.08, WOOD_D, x, 0, z);

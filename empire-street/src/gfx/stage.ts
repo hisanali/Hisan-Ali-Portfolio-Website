@@ -76,6 +76,8 @@ export class Stage {
   private cloud = 0;
   private wet = 0;
   private hot = 0;
+  /** 0..1: how far the street has dimmed for a power cut. */
+  private dim = 0;
   private rain: THREE.LineSegments;
   private rainSeed = new Float32Array(RAIN_DROPS * 3);
   private rainT = 0;
@@ -209,6 +211,11 @@ export class Stage {
     this.hot += ((kind === 'heat' ? 1 : 0) - this.hot) * k;
   }
 
+  /** The street dims a little while the power is out, and comes back with a quick fade. */
+  setPower(on: boolean, dt: number) {
+    this.dim += ((on ? 0 : 1) - this.dim) * (1 - Math.exp(-dt * 6));
+  }
+
   /** Rain streaks in a box that follows the camera's focus. */
   private fall(dt: number) {
     const on = this.wet > 0.02;
@@ -264,6 +271,10 @@ export class Stage {
       (this.scene.fog as THREE.Fog).color.copy(bg);
       this.sun.color.lerp(HAZE, 0.4 * h);
       this.sun.intensity *= 1 + 0.12 * h;
+    }
+    if (this.dim > 0.001) {
+      this.hemi.intensity *= 1 - 0.2 * this.dim;
+      this.sun.intensity *= 1 - 0.1 * this.dim;
     }
   }
 

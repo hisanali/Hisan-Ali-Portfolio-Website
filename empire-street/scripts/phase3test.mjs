@@ -222,7 +222,7 @@ await page.waitForTimeout(350);
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => [...document.querySelectorAll('.district .row .row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')));
-check('world map lists the four businesses of the first street', ['Patty Palace', 'Bean Scene', 'Crust & Co.', 'Golden Crumb'].every((n, i) => map[i]?.startsWith(n)) && map.length === 6, JSON.stringify(map));
+check('world map lists the four businesses of the first street', ['Patty Palace', 'Bean Scene', 'Crust & Co.', 'Golden Crumb'].every((n, i) => map[i]?.startsWith(n)) && map.length === 7, JSON.stringify(map));
 await shot('p3-map');
 await page.click('.sheet-close');
 await page.evaluate(() => window.__es.persist());

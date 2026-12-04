@@ -1,5 +1,5 @@
 // Checks for Commercial Street: the district gate, the supermarket's checkout lanes, the
-// ice cream shop, and weather.
+// ice cream shop, the car wash, weather, supply contracts, weekly challenges and power cuts.
 // Usage: node scripts/commercialtest.mjs [shotDir]   (dev or preview server must be running)
 import { createRequire } from 'node:module';
 
@@ -49,7 +49,7 @@ await watchToasts();
 await page.evaluate(() => {
   const g = window.__es;
   g.eventTimer = 1e9;
-  for (const k of ['@carry', '@stock', '@serve', '@cash', '@beans', '@dough', '@bread', '@produce']) g.save.flags[k] = true;
+  for (const k of ['@carry', '@stock', '@serve', '@cash', '@beans', '@dough', '@bread', '@produce', '@soap']) g.save.flags[k] = true;
   // Own and finish the first street, so only the district itself is in the way.
   for (const site of g.sites) {
     if (site.def.district) continue;
@@ -85,7 +85,7 @@ const lockedMap = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Commercial Street/.test(e.textContent));
   return { locked: d.classList.contains('locked'), text: d.textContent.replace(/\s+/g, ' '), go: [...d.querySelectorAll('[data-act="travel"]')].map((b) => b.disabled) };
 });
-check('the map shows the district and its shops as locked', lockedMap.locked && /Fresh Basket/.test(lockedMap.text) && /opens with Commercial Street/.test(lockedMap.text) && lockedMap.go.length === 2 && lockedMap.go.every(Boolean), JSON.stringify(lockedMap.go));
+check('the map shows the district and its shops as locked', lockedMap.locked && /Fresh Basket/.test(lockedMap.text) && /opens with Commercial Street/.test(lockedMap.text) && lockedMap.go.length === 3 && lockedMap.go.every(Boolean), JSON.stringify(lockedMap.go));
 await shot('c-map-locked');
 await page.click('.sheet-close');
 await page.waitForTimeout(300);
@@ -203,7 +203,47 @@ check('shakes are made from milk carried to the blenders', ice.menu === 'icecrea
 check('the walk-up window sells to people on the pavement', ice.hatch > 0, `${ice.hatch} sales`);
 check('the ice cream shop has a positive automation estimate', ice.est > 20_000, `$${ice.est}/min`);
 
-// ---- 6. weather ---------------------------------------------------------------
+// ---- 6. car wash: cars through the bays ------------------------------------------
+const forSale = await page.evaluate(() => {
+  const w = window.__es.sites.find((s) => s.def.id === 'carwash');
+  return { buy: w.buyAvailable(), pads: w.pads.map((p) => p.id) };
+});
+check('the car wash goes up for sale once the ice cream window is open', forSale.buy && forSale.pads.join() === '@buy', JSON.stringify(forSale));
+await page.evaluate(() => {
+  const g = window.__es;
+  const w = g.sites.find((s) => s.def.id === 'carwash');
+  g.setWeather('sunny', 5000);
+  w.unlock('@buy');
+  for (let pass = 0; pass < 60 && w.pads.length > 0; pass++) for (const p of [...w.pads]) w.unlock(p.id);
+  g.travel('carwash');
+  window.__washed = g.save.stats.washes;
+  window.__lane = { min: 0, east: 0 };
+  // Watch where the cars go: in over the forecourt, out by the lane behind the building.
+  const seen = setInterval(() => {
+    for (const c of w.cars) { window.__lane.min = Math.min(window.__lane.min, c.z); if (c.z < -12) window.__lane.east = Math.max(window.__lane.east, c.x - w.x0); }
+  }, 100);
+  window.__stopLane = () => clearInterval(seen);
+});
+await gameWait(170);
+await page.evaluate(() => { const g = window.__es; g.player.x = 134; g.player.z = -5; g.stage.snapTo(134, -5); });
+await page.waitForTimeout(600);
+await shot('c-carwash');
+const wash = await page.evaluate(() => {
+  const g = window.__es;
+  const w = g.sites.find((s) => s.def.id === 'carwash');
+  window.__stopLane();
+  return { pads: w.pads.length, manager: w.hasManager, served: w.save.stats.served, washes: g.save.stats.washes - window.__washed, bays: w.services.map((s) => s.sales),
+    est: Math.round(w.estimateProfit() * 60), angry: w.save.stats.angry, rating: +w.save.rating.toFixed(2), lane: window.__lane, depth: w.def.shell.d,
+    active: g.activeSite.def.id, wide: w.left < w.x0 - 8 };
+});
+check('the car wash can be fully built and washes cars', wash.pads === 0 && wash.manager && wash.served >= 8 && wash.washes === wash.served, JSON.stringify(wash));
+check('both wash bays take cars', wash.bays.length === 2 && wash.bays.every((n) => n >= 3), JSON.stringify(wash.bays));
+check('washed cars leave by the lane behind the building', wash.lane.min < -wash.depth - 1 && wash.lane.east > 8, JSON.stringify(wash.lane));
+check('the forecourt counts as part of the car wash', wash.wide && wash.active === 'carwash', wash.active);
+check('the car wash has a positive automation estimate', wash.est > 50_000, `$${wash.est}/min`);
+check('drivers are not left waiting until they give up', wash.angry <= 1 && wash.rating >= 4, JSON.stringify({ angry: wash.angry, rating: wash.rating }));
+
+// ---- 7. weather ---------------------------------------------------------------
 const rates = await page.evaluate(() => {
   const g = window.__es;
   const site = (id) => g.sites.find((x) => x.def.id === id);
@@ -235,7 +275,129 @@ await page.evaluate(() => window.__es.setWeather('heat', 5000));
 await page.waitForTimeout(3000);
 await shot('c-heat');
 
-// ---- 7. map and persistence -------------------------------------------------
+// ---- 8. supply contracts -------------------------------------------------------
+const locked = await page.evaluate(() => {
+  const g = window.__es;
+  const sm = g.sites.find((s) => s.def.id === 'supermarket');
+  const mgr = sm.def.staff.find((s) => s.role === 'manager').id;
+  sm.save.unlocked[mgr] = false;
+  const without = g.contractState({ id: 'dairy', from: 'supermarket', to: 'icecream', cost: 1 });
+  sm.save.unlocked[mgr] = true;
+  g.save.cash = 100;
+  g.signContract('dairy');
+  return { without, poor: !!g.save.contracts.dairy };
+});
+check('a contract needs a manager at the supplier', !locked.without.ready && /manager/.test(locked.without.reason), locked.without.reason);
+check('a contract cannot be signed without the money', !locked.poor);
+await page.evaluate(() => { window.__toasts.length = 0; window.__es.save.cash = 5_000_000; });
+await page.click('[data-open="map"]');
+await page.waitForTimeout(450);
+const before = await page.evaluate(() => {
+  const g = window.__es;
+  const est = (id) => g.sites.find((s) => s.def.id === id).estimateProfit();
+  const btn = document.querySelector('button[data-act="contract"][data-id="dairy"]');
+  const out = { rows: document.querySelectorAll('button[data-act="contract"]').length, cost: Number(btn.dataset.cost), ice: est('icecream'), wash: est('carwash'), cash: g.save.cash, dot: !document.querySelector('[data-open="map"] .dot').hidden };
+  btn.click();
+  return out;
+});
+await page.waitForTimeout(300);
+const after = await page.evaluate(() => {
+  const g = window.__es;
+  const est = (id) => g.sites.find((s) => s.def.id === id).estimateProfit();
+  const row = document.querySelector('button[data-act="contract"][data-id="dairy"]').closest('.row');
+  const ice = est('icecream');
+  g.signContract('voucher');
+  return { signed: !!g.save.contracts.dairy, done: row.classList.contains('done'), ice, wash: est('carwash'), cash: g.save.cash, voucher: !!g.save.contracts.voucher };
+});
+check('the map lists the supply contracts and flags one that can be signed', before.rows === 6 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
+check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_300_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
+check('cheaper supplies lift what the ice cream shop earns', after.ice > before.ice * 1.05, `$${Math.round(before.ice * 60)} -> $${Math.round(after.ice * 60)}/min`);
+check('a voucher deal brings the car wash more customers', after.voucher && after.wash > before.wash * 1.1, `$${Math.round(before.wash * 60)} -> $${Math.round(after.wash * 60)}/min`);
+await page.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 9999));
+await page.waitForTimeout(200);
+await shot('c-contracts');
+await page.click('.sheet-close');
+await page.waitForTimeout(300);
+
+// ---- 9. weekly challenges ------------------------------------------------------
+const week = await page.evaluate(() => {
+  const g = window.__es;
+  g.dateOverride = '2026-12-02'; // a Wednesday
+  g.save.weekly = { week: '', tasks: [], chest: 0, lastFull: '' };
+  g.refreshDaily();
+  const w = g.save.weekly;
+  const rolled = { week: w.week, types: w.tasks.map((t) => t.type) };
+  g.dateOverride = '2026-12-06'; // the Sunday of the same week
+  g.refreshDaily();
+  const sunday = { week: g.save.weekly.week, types: g.save.weekly.tasks.map((t) => t.type) };
+  for (const t of w.tasks) g.track(t.type, t.target);
+  const expect = w.tasks.reduce((a, t, i) => a + g.weeklyReward(i), 0) + g.weeklyChest();
+  const cash = g.save.cash;
+  return { rolled, sunday, ready: w.tasks.every((t) => t.progress >= t.target), expect, cash, min: Math.min(...w.tasks.map((t, i) => g.weeklyReward(i))), lifetime: g.save.lifetime };
+});
+check('three weekly challenges are rolled for the week starting on Monday', week.rolled.week === '2026-11-30' && week.rolled.types.length === 3 && new Set(week.rolled.types).size === 3, JSON.stringify(week.rolled));
+check('they stay put until the week is over', week.sunday.week === '2026-11-30' && week.sunday.types.join() === week.rolled.types.join());
+check('weekly rewards are sized to the business', week.min >= week.lifetime * 0.02, `smallest $${week.min}`);
+await page.evaluate(() => { window.__toasts.length = 0; });
+await page.click('[data-open="missions"]');
+await page.waitForTimeout(450);
+const claimable = await page.evaluate(() => ({ n: document.querySelectorAll('button[data-act="weekly"]:not(:disabled)').length, left: /Ends tonight/.test(document.querySelector('.sheet-body').textContent) }));
+for (let i = 0; i < 3; i++) { await page.evaluate((n) => document.querySelector(`button[data-act="weekly"][data-id="${n}"]`).click(), i); await page.waitForTimeout(200); }
+await shot('c-weekly');
+const claimed = await page.evaluate(() => {
+  const g = window.__es;
+  const out = { paid: g.save.cash, weeks: g.save.stats.weeks, all: g.save.weekly.tasks.every((t) => t.claimed), chest: g.save.weekly.chest };
+  g.dateOverride = '2026-12-07'; // the next Monday
+  g.refreshDaily();
+  return { ...out, next: g.save.weekly.week, fresh: g.save.weekly.tasks.every((t) => !t.claimed && t.progress === 0) };
+});
+check('finished weekly challenges can be claimed from the missions sheet', week.ready && claimable.n === 3 && claimable.left && claimed.all, JSON.stringify(claimable));
+check('claiming all three pays the rewards and a bonus chest', claimed.paid - week.cash >= week.expect && claimed.paid - week.cash < week.expect * 1.3 && claimed.chest > 0 && claimed.weeks === 1 && await seenToast(/Week complete/), `paid $${Math.round(claimed.paid - week.cash)}, expected about $${week.expect}`);
+check('a new week brings new challenges', claimed.next === '2026-12-07' && claimed.fresh, claimed.next);
+await page.click('.sheet-close');
+await page.waitForTimeout(300);
+
+// ---- 10. power cut ---------------------------------------------------------------
+await page.evaluate(() => { const g = window.__es; g.travel('icecream'); g.timeScale = 4; window.__toasts.length = 0; });
+await gameWait(6);
+const cut = await page.evaluate(() => {
+  const g = window.__es;
+  const ok = g.startEvent('powercut');
+  return { ok, t: g.event?.t, site: g.powerSite?.def.id };
+});
+await gameWait(5);
+const dark = await page.evaluate(() => {
+  const g = window.__es;
+  const s = g.activeSite;
+  return { machines: s.producers.filter((p) => p.def.model === 'softserve' || p.def.model === 'blender').map((p) => p.working), goal: g.goal?.key, chip: document.querySelector('.chip.event')?.textContent ?? '',
+    dim: g.stage.dim, box: g.powerSite.meter };
+});
+check('a power cut can strike the shop the player is in', cut.ok && cut.site === 'icecream' && cut.t === 18 && await seenToast(/Power cut! Reset the breaker/), JSON.stringify(cut));
+check('machines stop and the street dims while the power is out', dark.machines.length >= 3 && dark.machines.every((x) => !x) && dark.dim > 0.5, JSON.stringify(dark.machines));
+check('the arrow and the event chip point at the breaker', dark.goal === '@power' && /Power cut/.test(dark.chip), dark.chip);
+await page.evaluate(() => { const g = window.__es; const b = g.powerSite.meter; g.stage.snapTo(b.x, 1); });
+await page.waitForTimeout(400);
+await shot('c-powercut');
+await gameWait(15);
+const managed = await page.evaluate(() => ({ event: window.__es.event?.kind ?? '', breakers: window.__es.save.stats.breakers }));
+check('a manager resets the breaker after a while', managed.event === '' && managed.breakers === 0 && await seenToast(/manager reset the breaker/), JSON.stringify(managed));
+const byHand = await page.evaluate(() => {
+  const g = window.__es;
+  window.__toasts.length = 0;
+  g.startEvent('powercut');
+  const b = g.powerSite.meter;
+  g.player.x = b.x; g.player.z = b.z + 0.8;
+  return { cash: g.save.cash };
+});
+await gameWait(4);
+const fixed = await page.evaluate(() => {
+  const g = window.__es;
+  return { event: g.event?.kind ?? '', breakers: g.save.stats.breakers, cash: g.save.cash, machines: g.activeSite.producers.some((p) => p.working), goal: g.goal?.key ?? '' };
+});
+check('standing at the breaker restores the power and pays a bonus', fixed.event === '' && fixed.breakers === 1 && fixed.cash > byHand.cash && fixed.goal !== '@power' && await seenToast(/Power restored/), JSON.stringify(fixed));
+await page.evaluate(() => { const g = window.__es; g.timeScale = 1; g.dateOverride = null; });
+
+// ---- 11. map and persistence -------------------------------------------------
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
@@ -243,7 +405,7 @@ const map = await page.evaluate(() => {
   return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
     locked: d.classList.contains('locked'), chips: [...d.querySelectorAll('.chips span')].map((e) => e.textContent) };
 });
-check('the map lists both new shops under Commercial Street', map.all === 6 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop' && map.chips.includes('Car Wash'), JSON.stringify(map));
+check('the map lists the three shops of Commercial Street', map.all === 7 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));
 await page.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 9999));
 await page.waitForTimeout(200);
 await shot('c-map');
@@ -252,10 +414,13 @@ await page.evaluate(() => { const g = window.__es; delete g.persist; g.persist()
 await start();
 const re = await page.evaluate(() => {
   const g = window.__es;
+  const ice = g.sites.find((s) => s.def.id === 'icecream');
   return { owned: g.sites.filter((s) => s.owned).length, weather: g.weather, open: g.districtOpen('commercial'), x: Math.round(g.player.x),
-    wall: g.street.obstacles.some((o) => o.x0 === 150 && o.z1 === 6) };
+    wall: g.street.obstacles.some((o) => o.x0 === 150 && o.z1 === 6), contracts: Object.keys(g.save.contracts).sort().join(), cut: ice.costMult,
+    weekly: g.save.weekly.tasks.length, weeks: g.save.stats.weeks, breakers: g.save.stats.breakers };
 });
-check('the district, both shops and the weather survive a reload', re.owned === 6 && re.weather === 'heat' && re.open && re.wall && re.x > 100, JSON.stringify(re));
+check('the district, its shops and the weather survive a reload', re.owned === 7 && re.weather === 'heat' && re.open && re.wall && re.x > 100, JSON.stringify(re));
+check('contracts, weekly challenges and their records survive a reload', re.contracts === 'dairy,voucher' && Math.abs(re.cut - 0.6) < 1e-9 && re.weekly === 3 && re.weeks === 1 && re.breakers === 1, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);
