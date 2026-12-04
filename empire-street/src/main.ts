@@ -1,24 +1,47 @@
 import './styles.css';
 import { CloudSave } from './core/cloud';
 import { Game } from './core/game';
-import { loadSave, writeSave } from './core/state';
+import { freshSave, loadStored, writeSave } from './core/state';
 import { Hud } from './ui/hud';
 
 const boot = document.getElementById('boot')!;
 const play = boot.querySelector<HTMLButtonElement>('.boot-play')!;
+const hint = boot.querySelector<HTMLElement>('.boot-hint')!;
+
+/** How long to wait for the player's account before starting with what this device has. */
+const WAIT_WITH_SAVE = 5_000;
+/** With nothing on this device there is nothing to play meanwhile, and a lot to lose by not waiting. */
+const WAIT_WITHOUT_SAVE = 20_000;
+/** Longer still when the page has just restarted to load the account's game and still has none. */
+const WAIT_AFTER_SWITCH = 60_000;
+/** Set on the window by Game.switchTo, so it survives the restart even where storage does not. */
+const SWITCHED = 'empire-street-switch';
 
 async function main() {
   const params = new URLSearchParams(window.location.search);
-  // If the player's account holds a further-along game than this device (the browser forgot
-  // its data, or they last played elsewhere), that one is put in place before anything is built.
+  // The player's account may hold their game when this device does not (the browser or app
+  // forgot its data, or they last played elsewhere), so it is asked before anything is built.
   const cloud = new CloudSave();
+  const stored = loadStored();
+  let save = stored ?? freshSave();
+  let fromAccount = false;
+  let late = false;
   if (!params.has('bot')) {
-    const newer = await cloud.newerThan(loadSave(), 3500);
-    if (newer) writeSave(newer, false);
+    const slow = setTimeout(() => { play.textContent = 'Finding your saved game…'; }, 700);
+    const switched = window.name === SWITCHED;
+    if (switched) window.name = '';
+    late = !(await cloud.answered(stored ? WAIT_WITH_SAVE : switched ? WAIT_AFTER_SWITCH : WAIT_WITHOUT_SAVE));
+    clearTimeout(slow);
+    const mine = late ? null : cloud.settle(save);
+    if (mine) {
+      save = mine;
+      fromAccount = true;
+      writeSave(save, false);
+    }
   }
   let game: Game;
   try {
-    game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, cloud);
+    game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, cloud, save);
   } catch (err) {
     console.error(err);
     play.textContent = 'Unavailable';
@@ -27,6 +50,10 @@ async function main() {
   }
   new Hud(game, document.getElementById('ui')!);
   (window as any).__es = game;
+  // An answer that comes after play has begun is still acted on: an untouched game gives way
+  // to the account's one, and two real games are put to the player.
+  if (late) cloud.whenAnswered(() => game.syncWithAccount());
+  if (fromAccount) hint.textContent = 'Welcome back. Your saved game was loaded from your account.';
 
   const begin = () => {
     game.audio.unlock();

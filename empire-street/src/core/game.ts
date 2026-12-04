@@ -20,7 +20,7 @@ import { Input } from './input';
 import { fillMissions, rollMission, trackMission } from './missions';
 import { decodeRecovery, encodeRecovery, RecoveryError } from './recovery';
 import type { CloudSave } from './cloud';
-import { bus, clearSave, keepStorage, loadSave, type SaveData, writeSave } from './state';
+import { bus, clearSave, keepStorage, loadSave, newGameId, type SaveData, writeSave } from './state';
 
 export interface Goal { key: string; text: string; cost: number; x: number; z: number; site: Site }
 
@@ -92,8 +92,12 @@ export class Game {
   private pointer: HTMLElement;
   private proj = new THREE.Vector3();
 
-  constructor(container: HTMLElement, floatLayer: HTMLElement, public cloud: CloudSave | null = null) {
-    this.save = loadSave();
+  /** False when this browser would not store the last save (blocked or full). */
+  localOk = true;
+
+  /** `save`: the game to play, when the caller has already worked that out (see main.ts). */
+  constructor(container: HTMLElement, floatLayer: HTMLElement, public cloud: CloudSave | null = null, save: SaveData | null = null) {
+    this.save = save ?? loadSave();
     this.stage = new Stage(container);
     this.items = new ItemPool(this.stage.scene);
     this.flights = new Flights(this.items);
@@ -164,12 +168,12 @@ export class Game {
 
     this.computeOffline();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { this.persist(true); this.audio.suspend(); this.running = false; }
+      if (document.hidden) { this.persist(true, true); this.audio.suspend(); this.running = false; }
       else { this.computeOffline(); if (this.offline) bus.emit('offline'); this.audio.resume(); this.start(); }
     });
     // Every way a page can go away: closed, swiped off, put to sleep by the system.
-    window.addEventListener('pagehide', () => this.persist(true));
-    document.addEventListener('freeze', () => this.persist(true));
+    window.addEventListener('pagehide', () => this.persist(true, true));
+    document.addEventListener('freeze', () => this.persist(true, true));
   }
 
   // ---- economy ------------------------------------------------------------
@@ -417,22 +421,65 @@ export class Game {
   }
 
   resetProgress() {
-    this.running = false;
-    this.persist = () => {};
+    this.halt();
     clearSave();
-    // The account's copy goes too, or the old game would come straight back.
+    // The account's copy is put aside too, or the old game would come straight back.
     const restart = () => window.location.reload();
     if (this.cloud) void this.cloud.clear().then(restart, restart);
     else restart();
   }
 
-  /** Swaps this device's game for the further-along one in the player's account. */
-  loadCloudSave() {
-    const remote = this.cloud?.remote;
-    if (!remote || !writeSave(remote, false)) return;
+  /** Stops play and saving, ahead of the page restarting with another game. */
+  private halt() {
     this.running = false;
     this.persist = () => {};
+  }
+
+  /** Restarts the page with `save` as this device's game. */
+  private switchTo(save: SaveData) {
+    this.halt();
+    if (!save.id) save.id = newGameId();
+    // If this browser stores nothing, the restarted page finds the game in the account instead.
+    writeSave(save, false);
+    try { window.name = 'empire-street-switch'; } catch { /* only a hint for the restarted page */ }
     window.location.reload();
+  }
+
+  /**
+   * The account answered after play had begun, or another device has saved since. Returns
+   * true when the page is restarting with the account's game.
+   */
+  syncWithAccount(): boolean {
+    const mine = this.cloud?.settle(this.save, true);
+    if (!mine) return false;
+    this.switchTo(mine);
+    return true;
+  }
+
+  /** The account and this device hold different games: play the account's one. */
+  async playAccountGame(): Promise<void> {
+    const remote = this.cloud?.remote;
+    if (!remote) return;
+    const mine = this.save;
+    this.halt();
+    await this.cloud!.setAside(mine); // the game left behind stays available as the previous game
+    this.switchTo(remote);
+  }
+
+  /** The account and this device hold different games: keep this device's one. False if the upload failed. */
+  keepThisGame(): Promise<boolean> {
+    for (const s of this.sites) s.persist();
+    return this.cloud?.replace(this.save) ?? Promise.resolve(false);
+  }
+
+  /** Swaps in the game that was last replaced in the account. False if it could not be done. */
+  async bringBackPrevious(): Promise<boolean> {
+    if (!this.cloud?.previous) return false;
+    for (const s of this.sites) s.persist();
+    const back = await this.cloud.bringBack(this.save);
+    if (!back) return false;
+    this.switchTo(back);
+    return true;
   }
 
   /**
@@ -462,10 +509,12 @@ export class Game {
   /** Replaces this device's progress with the save inside a recovery code, then restarts. */
   async restoreFromCode(code: string): Promise<void> {
     const data = await decodeRecovery(code);
-    if (!writeSave(data)) throw new RecoveryError('This browser is blocking saved data, so the code cannot be restored here.');
-    this.running = false;
-    this.persist = () => {};
-    await this.cloud?.replace(data);
+    const here = writeSave(data);
+    // Whatever the account held is kept as the previous game. With the account in step, the
+    // restart finds the restored game there even if this browser stores nothing.
+    const there = (await this.cloud?.replace(data)) ?? false;
+    if (!here && !there) throw new RecoveryError('This browser is blocking saved data, so the code cannot be restored here.');
+    this.halt();
     window.location.reload();
   }
 
@@ -596,12 +645,12 @@ export class Game {
   }
 
   /** `urgent`: a moment worth not losing (a purchase, leaving the page), so the cloud copy is not left waiting. */
-  persist(urgent = false) {
+  persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
     this.save.pos.x = this.player.x;
     this.save.pos.z = this.player.z;
-    writeSave(this.save);
-    this.cloud?.offer(this.save, urgent);
+    this.localOk = writeSave(this.save);
+    this.cloud?.offer(this.save, urgent, leaving);
   }
 
   // ---- loop ---------------------------------------------------------------

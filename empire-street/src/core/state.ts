@@ -60,6 +60,12 @@ export interface DailyTask {
 
 export interface SaveData {
   v: number;
+  /**
+   * Names this particular game. A new game gets a new one, and it never changes after that.
+   * It is how two saves are told apart as the same game at different moments, or two
+   * different games. Empty only on a save read from a build that did not have it yet.
+   */
+  id: string;
   cash: number;
   lifetime: number;
   xp: number;
@@ -91,11 +97,18 @@ function freshSite(owned: boolean): SiteSave {
   };
 }
 
+export function newGameId(): string {
+  let id = '';
+  for (let i = 0; i < 12; i++) id += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)];
+  return id;
+}
+
 export function freshSave(): SaveData {
   const sites: Record<string, SiteSave> = {};
   for (const b of BUSINESSES) sites[b.id] = freshSite(!b.buy);
   return {
     v: SAVE_VERSION,
+    id: newGameId(),
     cash: ECON.startCash,
     lifetime: 0,
     xp: 0,
@@ -168,8 +181,22 @@ function readKey(key: string): SaveData | null {
   }
 }
 
+/** The game kept on this device, or null when it holds none (first visit, or its data was cleared). */
+export function loadStored(): SaveData | null {
+  return readKey(SAVE_KEY) ?? readKey(BACKUP_KEY);
+}
+
 export function loadSave(): SaveData {
-  return readKey(SAVE_KEY) ?? readKey(BACKUP_KEY) ?? freshSave();
+  return loadStored() ?? freshSave();
+}
+
+/** True for a game in which nothing has been done yet, so nothing is lost by replacing it. */
+export function isBlank(save: SaveData): boolean {
+  if (save.lifetime > 0 || save.level > 1 || save.cash !== ECON.startCash || save.stats.upgrades > 0) return false;
+  for (const site of Object.values(save.sites)) {
+    if (Object.values(site.unlocked).some(Boolean)) return false;
+  }
+  return true;
 }
 
 /**

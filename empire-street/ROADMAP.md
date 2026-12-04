@@ -78,6 +78,18 @@ deliberately small. **Planned** is designed for in the data model but has no gam
   view stands further back than before, with a ring on the ground under the player.
 - Chairs lowered to fit seated customers.
 
+## Save safety (done)
+
+A player lost their game: their app kept no local data between visits, the account was slow to
+answer, a new game started, and once it had been open as long as the saved one it was uploaded
+over it. Saves are now tied to a game id instead of compared by play time.
+
+- The account's game is only replaced by a later moment of the same game.
+- The start screen waits for the account when the device has no save.
+- Two different games with progress are put to the player; the one not chosen is kept as the
+  previous game and can be brought back from Settings.
+- Settings shows when the account was last saved and has a Save now button.
+
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling

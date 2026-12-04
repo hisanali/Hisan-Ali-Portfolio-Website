@@ -4,7 +4,7 @@ import { ACHIEVEMENTS } from '../config/meta';
 import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
 import { streakMult } from '../core/daily';
-import { bus } from '../core/state';
+import { bus, type SaveData } from '../core/state';
 import { type CameraView, VIEWS, ZOOMS } from '../gfx/stage';
 import { ICON } from './icons';
 
@@ -72,16 +72,20 @@ export class Hud {
     bus.on('change', () => { if (this.open && this.open !== 'settings') this.render(); this.updateBadges(); });
     bus.on('offline', () => this.showOffline());
     if (game.cloud) {
-      let told = false;
+      let failing = false;
       game.cloud.onChange = () => {
-        // Only the cloud line is redrawn, so a code being typed below it is left alone.
+        const cloud = game.cloud!;
+        // Only the saving lines are redrawn, so a code being typed below them is left alone.
         const line = this.sheetBody.querySelector('[data-cloud]');
         if (line && this.open === 'settings') line.outerHTML = this.cloudRow();
-        if (game.cloud!.state === 'ahead' && !told) { told = true; this.toast('A further-along game is saved to your account. Open Settings to load it.', 'blue'); }
+        if (cloud.state === 'conflict') this.showChoice();
+        if (cloud.failing && !failing) this.toast('Could not save to your account just now. The game will keep trying.', 'red');
+        failing = cloud.failing;
       };
     }
     this.updateBadges();
-    if (game.offline) this.showOffline();
+    if (game.cloud?.state === 'conflict') this.showChoice();
+    else if (game.offline) this.showOffline();
   }
 
   private build() {
@@ -498,9 +502,9 @@ export class Hud {
             <button class="buy big danger" data-act="restore" ${rec.busy ? 'disabled' : ''}>Replace progress on this device</button>`
           : `<button class="buy big" data-act="checkcode" ${rec.busy ? 'disabled' : ''}>Restore from code</button>`}
         </div>
-        <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">Erases all progress on this device.</div></div>
+        <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">${this.game.cloud?.state === 'on' ? 'Begins a new game. The one you have now is kept in your account as the previous game, in case you change your mind.' : 'Erases all progress on this device.'}</div></div>
           <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v0.6 · Move with the joystick, WASD or arrow keys</div>`;
+        <div class="note center">Empire Street v0.7 · Move with the joystick, WASD or arrow keys</div>`;
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -532,7 +536,9 @@ export class Hud {
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
       case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
-      case 'cloudload': g.loadCloudSave(); break;
+      case 'savenow': g.persist(true, true); g.audio.tap(); break;
+      case 'choose': this.closeSheet(); this.showChoice(); break;
+      case 'bringback': this.bringBack(btn as HTMLButtonElement); break;
       case 'code': this.makeCode(); break;
       case 'copycode': this.copyCode(); break;
       case 'checkcode': this.checkCode(); break;
@@ -544,6 +550,17 @@ export class Hud {
     }
   }
 
+  /** One line describing a saved game, for the player to tell two of them apart. */
+  private describe(save: SaveData): string {
+    const mins = Math.floor(save.stats.playTime / 60);
+    const played = mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
+    return `Level ${save.level} · ${formatCash(save.lifetime)} earned · ${played} played`;
+  }
+
+  private when(ms: number): string {
+    return new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
   /** Where the game is being saved, in the settings sheet. */
   private cloudRow(): string {
     const cloud = this.game.cloud;
@@ -551,21 +568,81 @@ export class Hud {
     let title = 'Saved on this device';
     let sub = 'Progress saves by itself every few seconds and whenever you leave, so closing and reopening the game picks up where you left off.';
     let button = '';
+    let extra = '';
     if (state === 'connecting') {
-      sub += ' Checking for a cloud save…';
+      sub += ' Checking your account for a saved game…';
     } else if (state === 'on') {
-      title = 'Saved on this device and to your account';
-      const at = cloud!.savedAt ? ` Last cloud save ${new Date(cloud!.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
-      sub = `Progress saves by itself, here and to your Claude account, so it comes back even if this device forgets it.${at}`;
-    } else if (state === 'ahead' && cloud!.remote) {
-      const r = cloud!.remote;
-      title = 'A further-along game is in your account';
-      sub = `Level ${r.level}, ${formatCash(r.lifetime)} earned. Loading it replaces the game on this device.`;
-      button = `<button class="buy" data-act="cloudload">Load</button>`;
+      title = 'Saved to your account';
+      const at = cloud!.savedAt ? ` Last saved there at ${new Date(cloud!.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : '';
+      sub = cloud!.failing
+        ? 'The last save to your account did not go through (no connection?). The game keeps trying.'
+        : `Your game is saved to your Claude account as you play, so it comes back when you reopen the game, even if this device forgets it.${at}`;
+      button = `<button class="buy" data-act="savenow">Save now</button>`;
+    } else if (state === 'conflict') {
+      title = 'Two saved games';
+      sub = 'Your account holds a different game from the one you are playing. Saving to your account is paused until you choose one.';
+      button = `<button class="buy" data-act="choose">Choose</button>`;
     } else {
-      sub += ' Keep a recovery code as well, in case this device or browser clears its data.';
+      sub += this.game.localOk
+        ? ' Keep a recovery code as well, in case this device or browser clears its data.'
+        : ' This browser is not keeping saved data right now, so make a recovery code before you leave.';
     }
-    return `<div class="row" data-cloud><div class="row-ico">${ICON.check}</div><div class="row-main"><div class="row-title">${title}</div><div class="row-sub">${sub}</div></div>${button}</div>`;
+    const prev = state === 'off' || state === 'connecting' ? null : cloud!.previous;
+    if (prev) {
+      extra = `<div class="row"><div class="row-ico">${ICON.go}</div><div class="row-main"><div class="row-title">Previous game</div>
+        <div class="row-sub">${esc(this.describe(prev))}. Bringing it back swaps it with the game you have now, which is kept here in its place.</div></div>
+        <button class="buy" data-act="bringback">Bring back</button></div>`;
+    }
+    return `<div data-cloud><div class="row"><div class="row-ico">${ICON.check}</div><div class="row-main"><div class="row-title">${title}</div><div class="row-sub">${sub}</div></div>${button}</div>${extra}</div>`;
+  }
+
+  private async bringBack(btn: HTMLButtonElement) {
+    btn.disabled = true;
+    if (!(await this.game.bringBackPrevious())) {
+      btn.disabled = false;
+      this.toast('Could not reach your account. Try again in a moment.', 'red');
+    }
+  }
+
+  /**
+   * The account and this device hold different games that both have progress in them. Only
+   * the player can say which one they mean to play, so nothing is saved over until they do.
+   */
+  private showChoice() {
+    const cloud = this.game.cloud;
+    const remote = cloud?.remote;
+    if (!cloud || !remote) return;
+    if (!this.modal.hidden && this.modal.querySelector('[data-pick]')) return;
+    this.modal.innerHTML = `
+      <div class="modal-card choice">
+        <h3>Two saved games</h3>
+        <p>Your account holds a different game from the one on this device. Which one do you want to play?</p>
+        <button class="pick" data-pick="account"><b>Game in your account</b><span>${esc(this.describe(remote))}</span><small>Last played ${esc(this.when(remote.lastSeen))}</small></button>
+        <button class="pick" data-pick="device"><b>Game on this device</b><span>${esc(this.describe(this.game.save))}</span><small>The one open right now</small></button>
+        <small>The other one is kept under Settings as the previous game, so nothing is lost.</small>
+      </div>`;
+    this.modal.hidden = false;
+    this.game.input.enabled = false;
+    const buttons = [...this.modal.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const close = () => {
+      this.modal.hidden = true;
+      this.game.input.enabled = !this.open;
+      if (this.game.offline) this.showOffline();
+    };
+    for (const b of buttons) {
+      b.addEventListener('click', async () => {
+        this.game.audio.unlock();
+        for (const other of buttons) other.disabled = true;
+        if (b.dataset.pick === 'account') { await this.game.playAccountGame(); return; } // the page restarts
+        if (await this.game.keepThisGame()) {
+          close();
+          this.toast('Saved to your account. The other game is under Settings as the previous game.', 'blue');
+        } else {
+          for (const other of buttons) other.disabled = false;
+          this.toast('Could not reach your account. Try again in a moment.', 'red');
+        }
+      });
+    }
   }
 
   // ---- recovery code -----------------------------------------------------
