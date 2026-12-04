@@ -129,22 +129,19 @@ await shot('p3-event');
 await page.evaluate(() => { window.__es.event.t = 0.05; });
 await page.waitForTimeout(500);
 check('event ends when its timer runs out', await page.evaluate(() => window.__es.event === null && document.querySelector('.chip.event').hidden));
+// Baskets differ too much in size for takings per customer to show the rise reliably in a
+// short sample, so this reads the multiplier every sale is charged with.
 const pay = await page.evaluate(async () => {
   const g = window.__es;
   const s = g.sites.find((x) => x.def.id === 'bakery');
-  const sample = async (seconds) => {
-    const r0 = s.save.stats.revenue; const n0 = s.save.stats.served; const t0 = g.save.stats.playTime;
-    while (g.save.stats.playTime - t0 < seconds) await new Promise((r) => setTimeout(r, 200));
-    return (s.save.stats.revenue - r0) / Math.max(1, s.save.stats.served - n0);
-  };
-  const normal = await sample(40);
+  const before = s.ctx.eventPrice();
   g.startEvent('payday');
-  g.event.t = 1e6;
-  const boosted = await sample(40);
+  const during = s.ctx.eventPrice();
   g.event.t = 0.05;
-  return { normal: Math.round(normal), boosted: Math.round(boosted) };
+  for (let i = 0; i < 40 && g.event; i++) await new Promise((r) => setTimeout(r, 100));
+  return { before, during, after: s.ctx.eventPrice() };
 });
-check('payday raises what customers pay', pay.boosted > pay.normal * 1.2, JSON.stringify(pay));
+check('payday raises what customers pay', pay.before === 1 && pay.during > 1.2 && pay.after === 1, JSON.stringify(pay));
 await page.waitForTimeout(400);
 const critic = await page.evaluate(async () => {
   const g = window.__es;

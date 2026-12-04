@@ -43,7 +43,7 @@ const state = (page) => page.evaluate(() => {
   return {
     x: g.player.x, z: g.player.z, level: g.save.level, cash: Math.round(g.save.cash), lifetime: Math.round(g.save.lifetime),
     owned: Object.keys(g.save.sites).filter((id) => g.save.sites[id].owned), unlocked: Object.keys(g.save.sites.burger.unlocked).length,
-    angled: g.save.settings.angled, yaw: g.stage.yaw,
+    view: g.save.settings.view, yaw: g.stage.yaw,
   };
 });
 
@@ -144,7 +144,7 @@ const offline = await b.evaluate(() => !!document.querySelector('.modal .modal-a
 check('an old code does not pay out offline earnings', !offline);
 
 // ---- 5. angled camera --------------------------------------------------------
-check('the angled camera is on by default', before.angled === true && Math.abs(before.yaw) > 0.2, `yaw ${before.yaw}`);
+check('the camera looks from the right by default', before.view === 'right' && before.yaw > 0.2, `yaw ${before.yaw}`);
 await a.evaluate(() => document.querySelector('.sheet-close').click());
 await a.waitForTimeout(350);
 const walk = async (page, key, ms) => {
@@ -161,22 +161,27 @@ check('W walks into the screen in the angled view', up.dz < -0.8 && Math.abs(Mat
 const right = await walk(a, 'd', 500);
 check('D walks to the right of the screen', right.dx > 0.5 && Math.abs(right.dx * up.dx + right.dz * up.dz) < 0.25 * Math.hypot(right.dx, right.dz) * Math.hypot(up.dx, up.dz), `moved ${right.dx.toFixed(2)}, ${right.dz.toFixed(2)}`);
 await a.click('[data-open="settings"]');
-await a.waitForSelector('.sheet.on [data-id="angled"]');
-await a.click('[data-id="angled"]', { force: true });
+await a.waitForSelector('.sheet.on [data-act="view"]');
+await a.click('[data-act="view"][data-id="left"]', { force: true });
+await a.waitForTimeout(200);
+const mirrored = await state(a);
+check('Settings can move the camera to the left', mirrored.view === 'left' && Math.abs(mirrored.yaw + before.yaw) < 1e-6, `yaw ${mirrored.yaw}`);
+if (shotDir) await a.screenshot({ path: `${shotDir}/settings-camera.png` });
+await a.click('[data-act="view"][data-id="straight"]', { force: true });
 await a.waitForTimeout(200);
 const classic = await state(a);
-check('the Angled camera switch turns it off', classic.angled === false && classic.yaw === 0);
+check('Settings can set the camera straight', classic.view === 'straight' && classic.yaw === 0);
 await a.evaluate(() => document.querySelector('.sheet-close').click());
 await a.waitForTimeout(350);
 if (shotDir) await a.screenshot({ path: `${shotDir}/classic.png` });
 await a.evaluate(() => { const g = window.__es; g.player.x = 7; g.player.z = 2.6; });
 await a.waitForTimeout(300);
 const north = await walk(a, 'w', 600);
-check('W walks straight north in the classic view', north.dz < -0.8 && Math.abs(north.dx) < 0.1, `moved ${north.dx.toFixed(2)}, ${north.dz.toFixed(2)}`);
+check('W walks straight north in the straight view', north.dz < -0.8 && Math.abs(north.dx) < 0.1, `moved ${north.dx.toFixed(2)}, ${north.dz.toFixed(2)}`);
 await a.evaluate(() => window.__es.persist());
 await boot(a);
 const kept = await state(a);
-check('the camera choice survives a reload', kept.angled === false && kept.yaw === 0);
+check('the camera choice survives a reload', kept.view === 'straight' && kept.yaw === 0);
 
 console.log(errors.length ? `\nConsole errors:\n${errors.join('\n')}` : '\nNo console errors.');
 if (errors.length) failed++;

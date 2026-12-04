@@ -5,6 +5,7 @@ import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
 import { streakMult } from '../core/daily';
 import { bus } from '../core/state';
+import { type CameraView, VIEWS } from '../gfx/stage';
 import { ICON } from './icons';
 
 type SheetKind = 'upgrades' | 'staff' | 'missions' | 'map' | 'settings';
@@ -464,11 +465,12 @@ export class Hud {
       }
     } else {
       title = 'Settings';
-      const toggle = (key: 'music' | 'sfx' | 'haptics' | 'angled', label: string, icon: string) => `
+      const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
         <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
           <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
-      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate)
-        + toggle('angled', 'Angled camera', ICON.camera);
+      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
+      html += `<div class="section">Camera angle</div>
+        <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
       const rec = this.recovery;
       html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
         <div class="section">Saving</div>
@@ -494,7 +496,7 @@ export class Hud {
         </div>
         <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">Erases all progress on this device.</div></div>
           <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v0.4 · Move with the joystick, WASD or arrow keys</div>`;
+        <div class="note center">Empire Street v0.5 · Move with the joystick, WASD or arrow keys</div>`;
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -523,7 +525,8 @@ export class Hud {
       case 'daily': g.claimDaily(Number(id)); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
-      case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics' | 'angled', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
+      case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
+      case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
       case 'cloudload': g.loadCloudSave(); break;
       case 'code': this.makeCode(); break;
       case 'copycode': this.copyCode(); break;

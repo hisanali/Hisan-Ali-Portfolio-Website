@@ -18,10 +18,17 @@ const DAY_KEYS: { t: number; sky: number; sun: number; sunI: number; hemi: numbe
 const cA = new THREE.Color();
 const cB = new THREE.Color();
 
-/** The angled three-quarter view, and the flat head-on view it replaced. */
-export const VIEW_YAW = -0.42;
-export const VIEW_PITCH = 0.86;
-export const CLASSIC_PITCH = 0.92;
+/** Where the camera stands: to the right of the player, to the left, or straight in front. */
+export type CameraView = 'right' | 'left' | 'straight';
+export const VIEWS: { id: CameraView; name: string }[] = [
+  { id: 'left', name: 'From the left' },
+  { id: 'straight', name: 'Straight' },
+  { id: 'right', name: 'From the right' },
+];
+/** How far the angled views are turned, and how high they and the head-on view look from. */
+const VIEW_YAW = 0.42;
+const VIEW_PITCH = 0.86;
+const STRAIGHT_PITCH = 0.92;
 
 export class Stage {
   renderer: THREE.WebGLRenderer;
@@ -101,10 +108,9 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Switches between the angled view and the classic head-on one. */
-  setAngled(on: boolean) {
-    this.yaw = on ? VIEW_YAW : 0;
-    this.pitch = on ? VIEW_PITCH : CLASSIC_PITCH;
+  setView(view: CameraView) {
+    this.yaw = view === 'right' ? VIEW_YAW : view === 'left' ? -VIEW_YAW : 0;
+    this.pitch = view === 'straight' ? STRAIGHT_PITCH : VIEW_PITCH;
     this.resize();
   }
 

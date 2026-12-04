@@ -35,8 +35,9 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 
 ## Controls
 
-The camera looks at the street from an angle (a three-quarter view). "Up" on the stick always
-walks into the screen. Settings has an **Angled camera** switch to go back to the head-on view.
+The camera looks at the street from an angle (a three-quarter view from the right). "Up" on the
+stick always walks into the screen. **Camera angle** in Settings switches between the view from
+the right, from the left, and straight on.
 
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb.
 - **Desktop:** WASD or arrow keys (click-and-drag also works).

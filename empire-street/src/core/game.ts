@@ -8,7 +8,7 @@ import { CharacterRenderer } from '../gfx/characters';
 import { FloatText, Particles } from '../gfx/fx';
 import { Flights, ItemPool } from '../gfx/items';
 import { Bubbles } from '../gfx/labels';
-import { Stage } from '../gfx/stage';
+import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
 import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
@@ -119,7 +119,7 @@ export class Game {
     for (const def of BUSINESSES) this.sites.push(new Site(def, ctx));
     this.rebuildCollision();
     this.pickActiveSite(true);
-    this.stage.setAngled(this.save.settings.angled);
+    this.stage.setView(this.save.settings.view);
     this.stage.snapTo(this.player.x, this.player.z);
     fillMissions(this.save, this.incomeRate);
     rollDaily(this.save, this.incomeRate, this.today());
@@ -371,9 +371,15 @@ export class Game {
     this.goalTimer = 0;
   }
 
-  setSetting(key: 'music' | 'sfx' | 'haptics' | 'angled', on: boolean) {
+  setView(view: CameraView) {
+    this.save.settings.view = view;
+    this.stage.setView(view);
+    this.stage.snapTo(this.player.x, this.player.z);
+    this.persist();
+  }
+
+  setSetting(key: 'music' | 'sfx' | 'haptics', on: boolean) {
     this.save.settings[key] = on;
-    if (key === 'angled') { this.stage.setAngled(on); this.stage.snapTo(this.player.x, this.player.z); }
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
     this.audio.hapticsOn = this.save.settings.haptics;
