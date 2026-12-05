@@ -210,16 +210,25 @@ AI player from a fresh save:
 | Bakery bought, donut fryer and rack | about 2 h 35 to 2 h 41 min |
 | Croissant oven and rack, bakers | about 2 h 46 to 2 h 54 min |
 | Bakery manager (all four businesses run themselves) | about 3 h 10 min |
-| Supermarket bought (Commercial Street opens well before, at $250,000 earned) | about 4 h 02 min |
-| Aisles, chillers, second and third checkout lanes | about 4 h 10 to 4 h 40 min |
-| Supermarket manager | about 5 h 00 min |
-| Ice cream shop bought, shakes, walk-up window | about 5 h 22 to 5 h 41 min |
-| Ice cream shop manager | about 5 h 50 min |
-| Car wash bought, second bay, wax | about 6 h 25 to 6 h 53 min |
-| Car wash manager (all seven businesses run themselves) | about 7 h 32 min |
+| Supermarket bought (Commercial Street opens well before, at $250,000 earned) | about 3 h 50 min |
+| Aisles, chillers, second and third checkout lanes | about 3 h 51 to 3 h 58 min |
+| Supermarket manager | about 4 h 15 min |
+| Ice cream shop bought, shakes, walk-up window | about 4 h 32 to 4 h 43 min |
+| Ice cream shop manager | about 4 h 53 min |
+| Car wash bought, second bay, wax | about 5 h 27 to 5 h 41 min |
+| Car wash manager (all seven businesses run themselves) | about 6 h 19 min |
+| Petrol station bought (Downtown opens shortly before, at $100,000,000 earned) | about 6 h 39 min |
+| Second pump, kiosk, third pump | about 6 h 43 to 6 h 52 min |
+| Petrol station manager | about 7 h 02 min |
+| Fashion store bought | about 7 h 54 min |
+| Fashion store manager | about 8 h 30 min |
+| Electronics store bought | about 9 h 03 min |
+| Electronics store manager (all ten businesses run themselves) | about 9 h 38 min |
 
-The AI player spends freely on upgrades between purchases and signs supply contracts as soon as
-they are comfortably affordable; a player who saves instead reaches each new business sooner. In
+The AI player spends freely on upgrades between purchases, signs supply contracts and opens
+branches as soon as they are comfortably affordable; a player who saves instead reaches each new
+business sooner. By the end of that run it had earned about $1.4 billion in total, just short of
+the $1.5 billion that opens the next district. In
 that run the bakery threw away roughly one stale item for every nine baskets sold, so freshness
 is a real but manageable cost.
 
