@@ -1,4 +1,6 @@
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
+import { BUILD, RELEASED, VERSION } from '../config/version';
+import { ReleaseCheck } from '../core/release';
 import { contractEffect, CONTRACTS } from '../config/contracts';
 import { ECON, formatCash, playerCarry, playerSpeed, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS } from '../config/meta';
@@ -64,10 +66,22 @@ export class Hud {
   /** Recovery code section of the settings sheet. */
   private recovery = { code: '', note: '', paste: '', error: '', found: '', gift: '', busy: false };
   private upgradeScope = '';
+  /** Whether a newer release than this build has been published. */
+  private release = new ReleaseCheck();
+  private toldBehind = false;
 
   constructor(private game: Game, parent: HTMLElement) {
     this.root = parent;
     this.build();
+    this.release.onChange = () => {
+      const line = this.sheetBody.querySelector('[data-release]');
+      if (line && this.open === 'settings') line.outerHTML = this.releaseRow();
+      if (this.release.state === 'behind' && !this.toldBehind) {
+        this.toldBehind = true;
+        this.toast(`Version ${this.release.latest} is out. Close the game and open it again to update.`, 'gold');
+      }
+    };
+    void this.release.check();
     bus.on('frame', (dt: number) => this.frame(dt));
     bus.on('toast', (t: { text: string; kind?: string }) => this.toast(t.text, t.kind));
     // Settings holds text boxes, and nothing on it depends on play, so it is left alone.
@@ -511,6 +525,8 @@ export class Hud {
       }
     } else {
       title = 'Settings';
+      void this.release.check();
+      html += this.releaseRow();
       const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
         <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
           <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
@@ -546,7 +562,7 @@ export class Hud {
         </div>
         <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">${this.game.cloud?.state === 'on' ? 'Begins a new game. The one you have now is kept in your account as the previous game, in case you change your mind.' : 'Erases all progress on this device.'}</div></div>
           <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v0.8 · Move with the joystick, WASD or arrow keys</div>`;
+        <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrow keys</div>`;
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -583,6 +599,7 @@ export class Hud {
       case 'savenow': g.persist(true, true); g.audio.tap(); break;
       case 'choose': this.closeSheet(); this.showChoice(); break;
       case 'bringback': this.bringBack(btn as HTMLButtonElement); break;
+      case 'checkupdate': g.audio.tap(); void this.release.check(true); break;
       case 'code': this.makeCode(); break;
       case 'copycode': this.copyCode(); break;
       case 'checkcode': this.checkCode(); break;
@@ -606,6 +623,21 @@ export class Hud {
   }
 
   /** Where the game is being saved, in the settings sheet. */
+  /** The version line at the top of Settings, and whether a newer release is waiting. */
+  private releaseRow(): string {
+    const r = this.release;
+    const status = r.state === 'behind' ? `<span class="status cashy">Version ${esc(r.latest)} is out</span>`
+      : r.state === 'current' ? `<span class="status auto">Up to date</span>`
+      : r.state === 'checking' ? `<span class="status live">Checking…</span>` : '';
+    const sub = r.state === 'behind' ? 'Close the game completely and open it again to get the new version. Your progress is kept.'
+      : r.state === 'unknown' ? 'Close the game and open it again to pick up new versions.' : '';
+    return `<div class="row tall" data-release><div class="row-ico">${ICON.spark}</div>
+      <div class="row-main"><div class="row-title">Version ${VERSION}</div>
+        <div class="row-sub">Build ${BUILD} · released ${RELEASED}</div>
+        ${status}${sub ? `<div class="row-sub">${sub}</div>` : ''}</div>
+      <button class="buy" data-act="checkupdate" ${r.state === 'checking' ? 'disabled' : ''}><small>Check for</small>Update</button></div>`;
+  }
+
   private cloudRow(): string {
     const cloud = this.game.cloud;
     const state = cloud?.state ?? 'off';

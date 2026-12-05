@@ -1,4 +1,5 @@
 import './styles.css';
+import { BUILD, VERSION } from './config/version';
 import { CloudSave } from './core/cloud';
 import { Game } from './core/game';
 import { freshSave, loadStored, writeSave } from './core/state';
@@ -7,6 +8,7 @@ import { Hud } from './ui/hud';
 const boot = document.getElementById('boot')!;
 const play = boot.querySelector<HTMLButtonElement>('.boot-play')!;
 const hint = boot.querySelector<HTMLElement>('.boot-hint')!;
+boot.querySelector<HTMLElement>('.boot-version')!.textContent = `Version ${VERSION} · build ${BUILD}`;
 
 /** How long to wait for the player's account before starting with what this device has. */
 const WAIT_WITH_SAVE = 5_000;

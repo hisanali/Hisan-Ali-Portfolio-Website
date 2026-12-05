@@ -32,6 +32,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
 | `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
+| `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
 | `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
@@ -230,6 +231,19 @@ are strict:
 `judge()` in `cloud.ts` is the whole decision, and `npm run test:save` covers each case,
 including a browser that stores nothing. Everywhere outside claude.ai there is no such store and
 the feature stays off.
+
+### Which version am I playing?
+
+The top of **Settings** shows the version, the build number and the release date, and the
+loading screen shows the version too. They come from `src/config/version.ts`; bump `VERSION`,
+`BUILD` and `RELEASED` there with every release.
+
+When the game runs as a claude.ai artifact, the artifact's database holds one shared document,
+`meta/release` (`{ build, version }`), written after each publish. The game compares its own
+build number with it on start, whenever Settings is opened and when **Check for update** is
+pressed, and says either "Up to date" or that a newer version is out and the game should be
+closed and opened again. Anywhere else there is nothing to compare with and only the version is
+shown.
 
 **Recovery codes** (`src/core/recovery.ts`). Settings can turn the whole save into a code:
 the JSON, deflated, in URL-safe base64, with a checksum (`ES1.<data>.<check>`, roughly 1,100 to
