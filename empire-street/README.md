@@ -217,7 +217,6 @@ AI player from a fresh save:
 | Ice cream shop manager | about 5 h 50 min |
 | Car wash bought, second bay, wax | about 6 h 25 to 6 h 53 min |
 | Car wash manager (all seven businesses run themselves) | about 7 h 32 min |
-DOWNTOWN_ROWS
 
 The AI player spends freely on upgrades between purchases and signs supply contracts as soon as
 they are comfortably affordable; a player who saves instead reaches each new business sooner. In
