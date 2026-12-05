@@ -33,6 +33,12 @@ export const CONTRACTS: ContractDef[] = [
     desc: 'Cones baked fresh every morning' },
   { id: 'voucher', name: 'Shop & Shine', icon: 'tag', from: 'supermarket', to: 'carwash', cost: 1_800_000, traffic: 1.2,
     desc: 'Every supermarket receipt carries a car wash voucher' },
+  { id: 'fillshine', name: 'Fill & Shine', icon: 'pump', from: 'petrol', to: 'carwash', cost: 6_000_000, traffic: 1.25,
+    desc: 'A wash coupon with every full tank' },
+  { id: 'fleet', name: 'Company Vans', icon: 'pump', from: 'petrol', to: 'fashion', cost: 30_000_000, costCut: 0.3,
+    desc: 'Deliveries run on fuel from your own pumps' },
+  { id: 'paypump', name: 'Pay at the Pump', icon: 'chip', from: 'electronics', to: 'petrol', cost: 70_000_000, traffic: 1.25,
+    desc: 'Card terminals built in your own workshop' },
 ];
 
 export function contractEffect(c: ContractDef): string {

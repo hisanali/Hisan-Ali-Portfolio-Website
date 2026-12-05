@@ -26,6 +26,7 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   softserve: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
   blender: { out: [0.72, 0.96, 0.05], in: [-0.78, 0.96, 0.05], w: 2.3, d: 1.0 },
   tank: { out: [0.5, 0.74, 0.1], w: 2.1, d: 1.1 },
+  bench: { out: [0.74, 0.95, 0.08], in: [-0.8, 0.95, 0.08], w: 2.3, d: 1.0 },
 };
 
 export function grill(b: Builder, tier: number) {
@@ -275,6 +276,51 @@ export function washBay(b: Builder, theme: ThemeDef, cartX: number, cartZ: numbe
     b.sphere(0.06, DARK, cartX + x, 0.06, cartZ + z, { seg: 6, rings: 4 });
   }
   b.box(0.06, 0.4, 0.7, theme.accent, cartX + 0.45, 0.72, cartZ);
+}
+
+/** Clothes rail: folded stock on a table, with a rail of hanging garments behind it. */
+export function clothesRail(b: Builder, theme: ThemeDef, tint: number) {
+  b.box(2.2, 0.1, 0.8, 0xfdfdf8, 0, 0.76, 0, { r: 0.03 });
+  for (const [x, z] of [[-1.02, -0.32], [1.02, -0.32], [-1.02, 0.32], [1.02, 0.32]]) b.box(0.07, 0.76, 0.07, 0xc3ccd6, x, 0, z);
+  b.box(2.08, 0.04, 0.68, 0xe6ebf0, 0, 0.3, 0);
+  b.box(2.2, 0.08, 0.04, theme.accent2, 0, 0.86, 0.39);
+  for (const x of [-1.06, 1.06]) b.box(0.06, 2.02, 0.06, 0xc3ccd6, x, 0, -0.36);
+  b.box(2.2, 0.05, 0.05, 0xc3ccd6, 0, 1.97, -0.36);
+  const cols = [tint, 0xfdfdf8, theme.accent, tint, 0x3a3e4a, tint, 0xfdfdf8];
+  for (let i = 0; i < 7; i++) {
+    const x = -0.84 + i * 0.28;
+    b.box(0.22, 0.03, 0.03, DARK, x, 1.9, -0.36);
+    b.box(0.22, 0.62, 0.08, cols[i], x, 1.27, -0.36, { r: 0.03 });
+  }
+}
+
+/** Display table for gadgets: a white plinth with a dark top and a demo screen behind it. */
+export function displayTable(b: Builder, theme: ThemeDef) {
+  b.box(2.2, 0.8, 0.8, 0xfdfdf8, 0, 0, 0, { r: 0.05 });
+  b.box(2.24, 0.06, 0.84, 0x22262e, 0, 0.8, 0, { r: 0.02 });
+  b.box(2.24, 0.05, 0.03, theme.accent2, 0, 0.36, 0.41);
+  b.box(2.2, 1.0, 0.06, 0x22262e, 0, 0.86, -0.38);
+  b.box(1.5, 0.62, 0.02, theme.accent2, 0, 1.06, -0.34);
+  b.box(0.9, 0.3, 0.025, 0xfdfdf8, -0.2, 1.2, -0.335);
+  b.box(2.24, 0.16, 0.1, theme.accent, 0, 1.86, -0.38, { r: 0.04 });
+}
+
+/** Workbench where parts are put together: parts tray on the left, finished goods on the right. */
+export function workbench(b: Builder, tier: number) {
+  b.box(2.2, 0.82, 0.9, 0x4f5d6b, 0, 0, 0, { r: 0.04 });
+  b.box(2.3, 0.08, 1.0, WOOD, 0, 0.82, 0, { r: 0.03 });
+  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x3a4250, x, 0.36, 0.455);
+  for (const x of [-0.55, 0.55]) b.box(0.3, 0.04, 0.04, 0xcfd6dd, x, 0.58, 0.47);
+  // pegboard with tools
+  b.box(2.3, 0.95, 0.06, 0xe6ebf0, 0, 0.9, -0.47);
+  for (let i = 0; i < 6; i++) b.box(0.07, 0.3 + (i % 3) * 0.08, 0.03, [0xe24a3b, 0x4c8df6, 0xffc23d, 0x57c785][i % 4], -0.9 + i * 0.36, 1.3, -0.43);
+  b.box(2.34, 0.08, 0.1, tier >= 2 ? GOLD : 0x3457d5, 0, 1.85, -0.47, { r: 0.03 });
+  // anti-static mat, a board under repair and a magnifier lamp
+  b.box(0.62, 0.012, 0.5, 0x2f9e5b, 0, 0.9, 0.05);
+  b.box(0.3, 0.02, 0.2, 0x22262e, 0, 0.912, 0.05);
+  b.box(0.05, 0.42, 0.05, 0x9aa4b0, 0.34, 0.9, -0.3);
+  b.box(0.3, 0.04, 0.05, 0x9aa4b0, 0.22, 1.3, -0.3, { rz: 0.3 });
+  b.cyl(0.11, 0.11, 0.04, tier >= 2 ? GOLD : 0xfdfdf8, 0.08, 1.24, -0.3, { seg: 10 });
 }
 
 /** Fuel pump beside a lane that runs front to back, under a slim canopy, with a rack of cans beside it. */

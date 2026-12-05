@@ -16,7 +16,7 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.closePath();
 }
 
-export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt';
+export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt' | 'trend';
 
 export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | 'vip', cx: number, cy: number, s: number) {
   ctx.save();
@@ -123,6 +123,47 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.fillStyle = '#d9412f'; ctx.fillRect(0, -46, 24, 12);
       ctx.fillStyle = '#ffc23d'; ctx.fillRect(-30, 2, 60, 26);
       ctx.fillStyle = '#3a4250'; ctx.beginPath(); ctx.moveTo(0, 5); ctx.quadraticCurveTo(12, 18, 0, 25); ctx.quadraticCurveTo(-12, 18, 0, 5); ctx.fill();
+      break;
+    case 'tee':
+      ctx.fillStyle = '#2bb3a3';
+      ctx.beginPath(); ctx.moveTo(-18, -40); ctx.lineTo(-46, -22); ctx.lineTo(-34, -2); ctx.lineTo(-24, -8); ctx.lineTo(-24, 42); ctx.lineTo(24, 42);
+      ctx.lineTo(24, -8); ctx.lineTo(34, -2); ctx.lineTo(46, -22); ctx.lineTo(18, -40); ctx.quadraticCurveTo(0, -24, -18, -40); ctx.fill();
+      break;
+    case 'jeans':
+      ctx.fillStyle = '#3b5ba5';
+      ctx.beginPath(); ctx.moveTo(-28, -44); ctx.lineTo(28, -44); ctx.lineTo(32, 44); ctx.lineTo(8, 44); ctx.lineTo(0, -10); ctx.lineTo(-8, 44); ctx.lineTo(-32, 44); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2c4580'; ctx.fillRect(-28, -44, 56, 10);
+      ctx.fillStyle = '#c9a26b'; ctx.fillRect(12, -30, 12, 9);
+      break;
+    case 'sneakers':
+      ctx.fillStyle = '#f28a2e';
+      ctx.beginPath(); ctx.moveTo(-44, 18); ctx.lineTo(-44, -18); ctx.quadraticCurveTo(-30, -26, -22, -10); ctx.lineTo(8, -6); ctx.quadraticCurveTo(44, 0, 46, 18); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; rounded(ctx, -46, 16, 94, 14, 6); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(-10, 8); ctx.moveTo(-4, -5); ctx.lineTo(2, 8); ctx.stroke();
+      break;
+    case 'parts':
+      ctx.fillStyle = '#2f9e5b'; rounded(ctx, -36, -36, 72, 72, 8); ctx.fill();
+      ctx.fillStyle = '#22262e'; rounded(ctx, -18, -18, 36, 36, 4); ctx.fill();
+      ctx.strokeStyle = '#ffc23d'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      for (const v of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(v, -44); ctx.lineTo(v, -34); ctx.moveTo(v, 34); ctx.lineTo(v, 44); ctx.moveTo(-44, v); ctx.lineTo(-34, v); ctx.moveTo(34, v); ctx.lineTo(44, v); ctx.stroke(); }
+      break;
+    case 'phone':
+      ctx.fillStyle = '#22262e'; rounded(ctx, -26, -46, 52, 92, 10); ctx.fill();
+      ctx.fillStyle = '#7ee0ff'; rounded(ctx, -20, -38, 40, 68, 5); ctx.fill();
+      ctx.fillStyle = '#fdfdf8'; ctx.beginPath(); ctx.arc(0, 38, 4, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'laptop':
+      ctx.fillStyle = '#22262e'; rounded(ctx, -36, -36, 72, 50, 6); ctx.fill();
+      ctx.fillStyle = '#7ee0ff'; ctx.fillRect(-30, -30, 60, 38);
+      ctx.fillStyle = '#cfd6dd'; ctx.beginPath(); ctx.moveTo(-36, 16); ctx.lineTo(36, 16); ctx.lineTo(48, 36); ctx.lineTo(-48, 36); ctx.closePath(); ctx.fill();
+      break;
+    case 'trend':
+      ctx.fillStyle = '#c2457a'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe08a';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 13 : 31; const a = -Math.PI / 2 + (i * Math.PI) / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill();
       break;
     case 'wax':
       ctx.fillStyle = '#d98c12'; ctx.beginPath(); ctx.ellipse(0, 18, 40, 22, 0, 0, Math.PI * 2); ctx.fill();

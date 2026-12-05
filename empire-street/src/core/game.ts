@@ -821,6 +821,10 @@ export class Game {
       st.dayCosts = 0;
     }
     bus.emit('toast', { text: `Day ${this.save.day - 1} closed · Profit ${formatCash(Math.max(0, profit))}`, kind: 'blue' });
+    for (const s of this.sites) {
+      const line = s.owned ? s.trending : null;
+      if (line) bus.emit('toast', { text: `${s.def.products.find((x) => x.id === line)!.name} are in fashion today at ${s.def.name}`, kind: 'gold' });
+    }
   }
 
   /** `urgent`: a moment worth not losing (a purchase, leaving the page), so the cloud copy is not left waiting. */

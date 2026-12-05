@@ -4,7 +4,7 @@
 export type ItemKind =
   | 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut'
   | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
-  | 'fuel' | 'oil'
+  | 'fuel' | 'oil' | 'tee' | 'jeans' | 'sneakers' | 'parts' | 'phone' | 'laptop'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -42,7 +42,7 @@ interface StationBase {
 
 export interface ProducerDef extends StationBase {
   type: 'producer';
-  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank';
+  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -98,7 +98,9 @@ export interface ShelfDef extends StationBase {
   restock: Vec2;
   /** Seconds an item stays fresh on display; older stock is thrown away. */
   staleAfter?: number;
-  model?: 'case' | 'rack' | 'gondola' | 'fridge';
+  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display';
+  /** rail: the colour of the garments hanging on it. */
+  tint?: number;
 }
 
 export interface TableDef extends StationBase {
@@ -189,6 +191,11 @@ export interface BusinessDef {
   district?: string;
   /** How each kind of weather multiplies the number of customers. Left out = weather makes no difference. */
   weather?: Partial<Record<WeatherKind, number>>;
+  /**
+   * A shop whose customers follow fashion. Each game day one of its shelf products is in
+   * fashion: nearly every shopper picks it up, and it sells for `price` times as much.
+   */
+  trend?: { price: number };
   /** Cost to buy the business (0 = starter). */
   buy?: UnlockDef & { requires?: string };
   theme: ThemeDef;

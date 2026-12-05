@@ -32,7 +32,7 @@ export const GATES: GateDef[] = [
     opened: 'Downtown is open! Walk east past the car wash' },
 ];
 /** East end of the street once every gate has opened. */
-export const WORLD_END = 226;
+export const WORLD_END = 233;
 
 /** How far east the player can walk when the first `open` gates are open. */
 export function eastLimit(open: number): number {
@@ -367,10 +367,19 @@ export class Street {
     b.box(1.9, 0.02, 12, GRASS_D, 161.4, 0, -6);
     M.bush(b.push(161.4, 0, -1.4), 1.0); b.pop();
     M.bush(b.push(161.4, 0, -6.2), 1.2); b.pop();
+    // green gaps between the shops
+    for (const x of [187.5, 209.5]) {
+      b.box(4.2, 0.02, 10, GRASS_D, x, 0, -5.2);
+      M.tree(b.push(x, 0, -3.4), 1.2, x > 200 ? 3 : 0); b.pop();
+      M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
+      M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
+      M.fence(b.push(x, 0, -0.1), 4.4, 0xf2efe6); b.pop();
+    }
     // the far end
     const end = WORLD_END;
     M.tree(b.push(end - 1.6, 0, -4), 1.25, 1); b.pop();
     M.bush(b.push(end - 1.8, 0, -1.4), 1.1); b.pop();
+    M.fence(b.push(end - 2.4, 0, -0.1), 4.6, 0xf2efe6); b.pop();
     M.backdropBuilding(b.push(end + 8, 0, -6.5), 12, 11, 11, 0xcfd8e6, 5); b.pop();
     this.add(b);
     this.buildBackdrop(196, 268, 31, 1.7);

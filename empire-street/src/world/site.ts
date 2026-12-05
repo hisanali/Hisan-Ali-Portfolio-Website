@@ -241,6 +241,10 @@ export class Site {
   private extras = new Map<string, THREE.Object3D>();
   private passiveAcc = 0;
 
+  private trendDay = -1;
+  private trendOpen = -1;
+  private trendId: string | null = null;
+
   // upgrade multipliers
   priceMult = 1;
   /** What goods cost to make after supply contracts (1 = list cost). */
@@ -460,6 +464,7 @@ export class Site {
     else if (p.def.model === 'fryer') M.fryer(b, p.tier);
     else if (p.def.model === 'softserve') M.softServe(b, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
+    else if (p.def.model === 'bench') M.workbench(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
@@ -493,6 +498,8 @@ export class Site {
     if (s.def.model === 'rack') M.displayRack(b, this.theme);
     else if (s.def.model === 'gondola') M.gondola(b, this.theme);
     else if (s.def.model === 'fridge') M.fridge(b, this.theme);
+    else if (s.def.model === 'rail') M.clothesRail(b, this.theme, s.def.tint ?? this.theme.accent);
+    else if (s.def.model === 'display') M.displayTable(b, this.theme);
     else M.pastryCase(b, this.theme);
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
@@ -1100,8 +1107,31 @@ export class Site {
     return this.products.get(product)!.cost * this.costMult;
   }
 
+  /**
+   * The product in fashion today, in a shop whose customers follow fashion. It changes with the
+   * game day and is picked from the lines that have a shelf open; with one line there is nothing to pick.
+   */
+  get trending(): string | null {
+    if (!this.def.trend) return null;
+    const day = this.ctx.save.day;
+    const open = this.shelves.filter((s) => this.stationOpen(s.def));
+    if (day !== this.trendDay || open.length !== this.trendOpen) {
+      this.trendDay = day;
+      this.trendOpen = open.length;
+      const lines = [...new Set(open.map((s) => s.def.product))];
+      this.trendId = lines.length > 1 ? lines[(day * 7 + 3) % lines.length] : null;
+    }
+    return this.trendId;
+  }
+
+  /** How likely a shopper is to stop at a shelf: what is in fashion is hard to walk past. */
+  private browseChance(br: { chance: number }, product: string): number {
+    return product === this.trending ? Math.max(br.chance, 0.95) : br.chance;
+  }
+
   private priceOf(product: string, service: ServiceDef): number {
-    return this.products.get(product)!.price * service.priceMult * this.priceMult;
+    const trend = this.def.trend && product === this.trending ? this.def.trend.price : 1;
+    return this.products.get(product)!.price * service.priceMult * this.priceMult * trend;
   }
 
   private makeOrder(s: ServiceRT): { order: OrderLine[]; vip: boolean } {
@@ -1210,7 +1240,7 @@ export class Site {
       const shelf = this.shelves.find((x) => x.def.id === br.shelf);
       if (!shelf || !this.stationOpen(shelf.def)) continue;
       openShelves.push({ shelf, max: br.max });
-      if (Math.random() >= br.chance) continue;
+      if (Math.random() >= this.browseChance(br, shelf.def.product)) continue;
       // Two shelves of the same thing: go to the fuller one, not both.
       const same = plan.findIndex((x) => x.shelf.def.product === shelf.def.product);
       if (same < 0) plan.push({ shelf, want: randInt(1, br.max) });
@@ -1783,7 +1813,7 @@ export class Site {
         const shelf = this.shelves.find((x) => x.def.id === br.shelf);
         if (!shelf || !this.stationOpen(shelf.def)) continue;
         const seen = pass.get(shelf.def.product) ?? { miss: 1, max: br.max };
-        seen.miss *= 1 - br.chance;
+        seen.miss *= 1 - this.browseChance(br, shelf.def.product);
         pass.set(shelf.def.product, seen);
       }
       for (const [product, seen] of pass) {
@@ -1915,7 +1945,11 @@ export class Site {
         bubbles.draw(c.x, 2.5, c.z, this.products.get(line.product)!.item, line.need - line.got, c.vip, urgent);
       } else if (c.mood === 'happy' && c.state !== 'queue') bubbles.draw(c.x, 2.4, c.z, 'happy', 0, false, 0.75);
     }
-    for (const sh of this.shelves) if (sh.warn) bubbles.draw(this.wx(sh.def.x), 2.35, sh.def.z, 'stale', 0, false, 0.7);
+    const trend = this.trending;
+    for (const sh of this.shelves) {
+      if (sh.warn) bubbles.draw(this.wx(sh.def.x), 2.35, sh.def.z, 'stale', 0, false, 0.7);
+      else if (trend && sh.def.product === trend && this.stationOpen(sh.def)) bubbles.draw(this.wx(sh.def.x), 2.7, sh.def.z, 'trend', 0, false, 0.7);
+    }
     for (const car of this.cars) {
       if (car.rider) {
         chars.draw(car.x - Math.sin(car.rot) * 0.2, car.mesh.position.y + 0.48, car.z - Math.cos(car.rot) * 0.2, car.rot, car.rider, RIDING);
