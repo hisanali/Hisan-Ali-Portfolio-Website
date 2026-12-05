@@ -309,7 +309,7 @@ const after = await page.evaluate(() => {
   g.signContract('voucher');
   return { signed: !!g.save.contracts.dairy, done: row.classList.contains('done'), ice, wash: est('carwash'), cash: g.save.cash, voucher: !!g.save.contracts.voucher };
 });
-check('the map lists the supply contracts and flags one that can be signed', before.rows === 6 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
+check('the map lists the supply contracts and flags one that can be signed', before.rows === 7 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
 check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_300_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
 check('cheaper supplies lift what the ice cream shop earns', after.ice > before.ice * 1.05, `$${Math.round(before.ice * 60)} -> $${Math.round(after.ice * 60)}/min`);
 check('a voucher deal brings the car wash more customers', after.voucher && after.wash > before.wash * 1.1, `$${Math.round(before.wash * 60)} -> $${Math.round(after.wash * 60)}/min`);
@@ -405,7 +405,7 @@ const map = await page.evaluate(() => {
   return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
     locked: d.classList.contains('locked'), chips: [...d.querySelectorAll('.chips span')].map((e) => e.textContent) };
 });
-check('the map lists the three shops of Commercial Street', map.all === 7 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));
+check('the map lists the three shops of Commercial Street', map.all === 10 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));
 await page.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 9999));
 await page.waitForTimeout(200);
 await shot('c-map');
