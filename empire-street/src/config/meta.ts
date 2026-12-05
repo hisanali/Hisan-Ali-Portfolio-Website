@@ -58,6 +58,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'own10', name: 'Downtown Player', desc: 'Own 10 businesses', icon: 'shop', target: 10, reward: 60_000_000, value: owned },
   { id: 'earn1b', name: 'Billionaire', desc: 'Earn $1,000,000,000 in total', icon: 'coin', target: 1_000_000_000, reward: 40_000_000, value: (s) => s.lifetime, money: true },
   { id: 'fuel200', name: 'Full Tank', desc: 'Fill up 200 cars', icon: 'pump', target: 200, reward: 8_000_000, value: (s) => s.stats.fills },
+  { id: 'branch5', name: 'Franchise Owner', desc: 'Open 5 branches', icon: 'branch', target: 5, reward: 5_000_000, value: (s) => Object.values(s.branches).reduce((a, b) => a + b, 0) },
   { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },
   { id: 'wash100', name: 'Squeaky Clean', desc: 'Wash 100 cars', icon: 'drop', target: 100, reward: 1_000_000, value: (s) => s.stats.washes },
   { id: 'power5', name: 'Sparky', desc: 'Reset the breaker yourself in 5 power cuts', icon: 'bolt', target: 5, reward: 50_000, value: (s) => s.stats.breakers },

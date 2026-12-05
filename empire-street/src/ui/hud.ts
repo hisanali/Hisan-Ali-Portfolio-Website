@@ -261,7 +261,8 @@ export class Hud {
     const site = g.activeSite;
     this.badge.staff.hidden = !site.staff.some((e) => (site.staffInfo(e.def.id)?.trainCost ?? Infinity) <= save.cash * 0.5);
     // A supply contract that can be signed and paid for right now.
-    this.badge.map.hidden = !CONTRACTS.some((c) => c.cost <= save.cash && g.contractState(c).ready);
+    this.badge.map.hidden = !CONTRACTS.some((c) => c.cost <= save.cash && g.contractState(c).ready)
+      && !g.sites.some((s) => { const b = g.branchState(s); return b.ready && b.cost <= save.cash * 0.5; });
   }
 
   toast(text: string, kind = '') {
@@ -506,6 +507,21 @@ export class Hud {
         if (planned.length) html += `<div class="chips">${planned.map((p) => `<span>${esc(p.name)}</span>`).join('')}<span class="soon">coming soon</span></div>`;
         html += `</div>`;
       }
+      // Branches: any business that already runs itself can be opened again somewhere else.
+      const managed = g.sites.filter((s) => s.owned && s.hasManager);
+      if (managed.length) {
+        const total = managed.reduce((n, s) => n + (save.branches[s.def.id] ?? 0), 0);
+        html += `<div class="section split"><span>Branches</span><span>${total} open</span></div>`;
+        for (const s of managed) {
+          const b = g.branchState(s);
+          const full = b.count >= b.max;
+          html += `<div class="row tall ${full ? 'done' : ''}"><div class="row-ico">${full ? ICON.check : ICON.branch}</div>
+            <div class="row-main"><div class="row-title">${esc(s.def.name)}</div>
+              <div class="row-sub">${b.count} of ${b.max} branches · each pays <b>+${formatCash(b.each * 60)}/min</b></div></div>
+            <button class="buy" data-act="branch" data-id="${s.def.id}" ${full ? 'disabled' : `data-cost="${b.cost}"`}>${full ? '<small>All</small>Open' : `<small>Open branch</small>${formatCash(b.cost)}`}</button></div>`;
+        }
+        html += `<div class="note">A branch is a copy of a business in another town, run by its own staff. It pays half of what the original earns, all day, wherever you are.</div>`;
+      }
       // Supply contracts appear once the player owns either end of one.
       const deals = CONTRACTS.filter((c) => save.contracts[c.id] || g.sites.some((s) => s.owned && (s.def.id === c.from || s.def.id === c.to)));
       if (g.sites.filter((s) => s.owned).length > 1 && deals.length) {
@@ -591,6 +607,7 @@ export class Hud {
       case 'daily': g.claimDaily(Number(id)); break;
       case 'weekly': g.claimWeekly(Number(id)); break;
       case 'contract': g.signContract(id); break;
+      case 'branch': g.openBranch(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;

@@ -75,6 +75,12 @@ export const ECON = {
     accrualCapDays: 0.5,
   },
 
+  /**
+   * Branches: copies of a managed business opened in other towns. Each pays `share` of what the
+   * original is estimated to earn, all the time. The first costs `ofManager` times the price of
+   * that business's manager, and each one after costs `growth` times the last.
+   */
+  franchise: { max: 5, share: 0.5, ofManager: 0.5, growth: 2 },
   automation: {
     /** Managed businesses earn this share of their estimated live profit while you are away. */
     awayEfficiency: 0.6,

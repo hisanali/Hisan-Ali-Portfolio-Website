@@ -67,14 +67,31 @@ deliberately small. **Planned** is designed for in the data model but has no gam
 - **Partial:** a contract is a permanent bonus paid for once. Goods are not physically carried
   from the supplier to the buyer, and there is no running price to renegotiate.
 
-## Phase 4: empire (planned)
+## Phase 4a: Downtown (done)
 
-- Remaining industries: Petrol Station, Fashion Store, Electronics Store, Cinema, Gym,
-  Furniture Store, Hotel, Manufacturing Factory, Logistics Warehouse, Shopping Mall, Airport.
-- Remaining districts: Downtown, Beachfront, Luxury District, Industrial Zone, Financial
-  District, International Hub.
-- Franchising: open further locations of a business you have completed, run entirely by
-  managers and shown on the map as passive income.
+- District gates are a list, so the street keeps growing east. Downtown opens at $100,000,000
+  earned, behind a second gate and a square past the car wash. Later districts were re-priced to
+  follow the real pace of the game (Beachfront $1.5B, Luxury $20B, Industrial $250B, Financial
+  $3T, International $40T).
+- Turbo Fuel, the petrol station: three pumps on a forecourt, fuel and oil carried from the
+  store room, and a snack kiosk with its own till and staff.
+- Thread & Co., the fashion store: three clothing lines, two tills, and a line that is in fashion
+  each game day (sells for 60% more and nearly every shopper wants it).
+- Volt House, the electronics store: parts are assembled into phones and laptops on workbenches
+  before they reach the display tables.
+- Branches: a managed business can be opened again in another town up to five times; each branch
+  pays half of what the original earns.
+- Three more supply contracts (nine in all) and four more achievements (37 in all).
+- The version, build number and release date are shown in Settings and on the loading screen,
+  with a check for a newer release.
+- `npm run test:downtown` covers all of the above.
+
+## Phase 4b: the wider empire (planned)
+
+- Remaining industries: Cinema, Gym, Furniture Store, Hotel, Manufacturing Factory, Logistics
+  Warehouse, Shopping Mall, Airport.
+- Remaining districts: Beachfront, Luxury District, Industrial Zone, Financial District,
+  International Hub.
 - Regional managers who raise the away and offline efficiency of every business in a district.
 - Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
   permanent income multiplier. Progress is never reset any other way.

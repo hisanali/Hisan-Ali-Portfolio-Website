@@ -312,6 +312,30 @@ export class Game {
     this.persist(true);
   }
 
+  /** Where a business stands on branches: how many it has, what the next costs, and what each pays per second. */
+  branchState(site: Site): { count: number; max: number; cost: number; each: number; ready: boolean } {
+    const f = ECON.franchise;
+    const count = this.save.branches[site.def.id] ?? 0;
+    const manager = site.def.staff.find((s) => s.role === 'manager');
+    const cost = manager && count < f.max ? Math.round(manager.unlock.cost * f.ofManager * f.growth ** count) : 0;
+    return { count, max: f.max, cost, each: site.estimateProfit() * f.share, ready: site.owned && site.hasManager && cost > 0 };
+  }
+
+  openBranch(siteId: string) {
+    const site = this.sites.find((s) => s.def.id === siteId);
+    if (!site) return;
+    const st = this.branchState(site);
+    if (!st.ready || !this.spend(st.cost)) return;
+    this.save.branches[siteId] = st.count + 1;
+    this.audio.upgrade();
+    this.audio.levelUp();
+    this.particles.burst(this.player.x, 2, this.player.z, [0x57c785, 0xffc93c, 0xffffff], 24, 3.4, 0.12);
+    this.player.hop = 1;
+    bus.emit('toast', { text: `${site.def.name} opened branch ${st.count + 1}: +${formatCash(st.each * 60)}/min`, kind: 'gold' });
+    bus.emit('change');
+    this.persist(true);
+  }
+
   claimDaily(index: number) {
     const { amount, fullHouse } = claimDaily(this.save, index);
     if (amount <= 0) return;
@@ -701,7 +725,12 @@ export class Game {
   /** Total automated income per second from businesses the player is not standing in. */
   awayIncome(): number {
     let total = 0;
-    for (const s of this.sites) if (s.owned && s.hasManager && !s.active) total += s.estimateProfit() * ECON.automation.awayEfficiency;
+    for (const s of this.sites) {
+      if (!s.owned || !s.hasManager) continue;
+      const est = s.estimateProfit();
+      if (!s.active) total += est * ECON.automation.awayEfficiency;
+      total += est * ECON.franchise.share * (this.save.branches[s.def.id] ?? 0);
+    }
     return total;
   }
 
@@ -711,7 +740,7 @@ export class Game {
     if (elapsed < ECON.automation.offlineMinSeconds) return;
     const seconds = Math.min(elapsed, ECON.automation.offlineCapHours * 3600);
     let perSec = 0;
-    for (const s of this.sites) if (s.owned && s.hasManager) perSec += s.estimateProfit();
+    for (const s of this.sites) if (s.owned && s.hasManager) perSec += s.estimateProfit() * (1 + ECON.franchise.share * (this.save.branches[s.def.id] ?? 0));
     const amount = Math.floor(perSec * ECON.automation.offlineEfficiency * seconds);
     if (amount > 0) this.offline = { amount: amount + (this.offline?.amount ?? 0), seconds };
   }

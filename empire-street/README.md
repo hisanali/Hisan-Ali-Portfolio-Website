@@ -6,7 +6,9 @@ restaurant, a manager who runs it without you, and then three more businesses al
 each with its own workflow: a coffee shop, a pizzeria with scooter deliveries and a bakery whose
 stock goes stale. Past the gate at the end of the street is Commercial Street: a supermarket with
 checkout lanes, an ice cream shop that lives and dies by the weather, and a car wash where the
-customers are cars.
+customers are cars. Past a second gate is Downtown: a petrol station with a kiosk, a fashion
+store whose customers follow the trend of the day, and an electronics store that builds what it
+sells.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -31,6 +33,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:ui` | Drive touch, keyboard, HUD, save and offline earnings in headless Chromium (dev server must be running) |
 | `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
 | `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
+| `npm run test:downtown` | Check Downtown: the second gate, the petrol station's pumps and kiosk, fashion trends, the electronics workbenches, the Downtown contracts and branches (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -74,6 +77,15 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
     customers and rain halves them.
 11. Buy **Sparkle Bay**, the car wash. Cars pull onto the forecourt, queue for a bay, are washed
     with soap and wax carried from the tanks, and drive out by the lane behind the building.
+12. Earn $100,000,000 in total and the gate past the car wash opens onto **Downtown**. Buy
+    **Turbo Fuel**, the petrol station: three pumps on the forecourt, filled from cans of fuel and
+    oil carried out of the store room, and a snack kiosk inside for people on foot.
+13. Buy **Thread & Co.**, the fashion store. T-shirts, jeans and sneakers go from the stock room
+    to the rails. Each game day one line is **in fashion** (a star floats over its rail): nearly
+    every shopper picks it up and pays 60% more for it, so that is the rail to keep full.
+14. Buy **Volt House**, the electronics store. Nothing arrives ready to sell: crates of parts
+    are carried to the workbenches, which turn them into phones and laptops for the display
+    tables. Few sales, big tickets.
 
 Around the shops:
 
@@ -83,7 +95,13 @@ Around the shops:
 - **Supply contracts** (on the map): one of your businesses supplies another, and the one being
   supplied gets cheaper goods, better prices or more customers for good. The bakery can bake the
   burger buns and the ice cream cones; the supermarket can supply the pizzeria and the ice cream
-  shop and hand out car wash vouchers. The supplier needs a manager.
+  shop and hand out car wash vouchers. Downtown adds three more: wash coupons with every full
+  tank, company vans for the fashion store, and pay-at-the-pump terminals from the electronics
+  store. The supplier needs a manager.
+- **Branches** (on the map): any business that has a manager can be opened again in another
+  town, up to five times. A branch is never visited; it simply pays half of what the original
+  earns, all day, wherever you are. The first costs half the price of that business's manager
+  and each one after costs twice the last.
 - **Power cuts**: machines stop and the tills crawl. Run to the breaker cabinet by the shop door
   to bring the power back and earn a bonus. A manager gets to it eventually; without one the
   wait is longer.
@@ -110,6 +128,8 @@ src/
                pizza.ts      the pizzeria
                bakery.ts     the bakery
                supermarket.ts, icecream.ts, carwash.ts   Commercial Street
+               petrol.ts, fashion.ts, electronics.ts     Downtown
+               version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
                meta.ts       achievements and the daily and weekly challenge pools
                types.ts      the schema a business definition must follow
@@ -117,11 +137,12 @@ src/
                daily.ts      real-calendar daily and weekly challenges, streaks
                weather.ts    kinds of weather and how one follows another
                state.ts      save format, versioning and migrations
+               release.ts    asks whether a newer release has been published
                input.ts      floating joystick + keyboard
                audio.ts      synthesized sound effects, music, haptics
                missions.ts   renewable mission templates
   world/       site.ts       one running business: stations, customers, staff AI, sales
-               street.ts     road, sidewalks, traffic, scenery (east end built lazily)
+               street.ts     road, sidewalks, traffic, scenery, district gates (built lazily going east)
                shell.ts      building exterior and interior
                nav.ts        grid A* pathfinding and player collision
                actors.ts     shared walking/carrying behaviour
@@ -161,6 +182,12 @@ that district opens), give a `weather` table that multiplies its customers by ki
 and ask the shell for a `forecourt` with a side door and vehicle lanes. A supply contract is one
 line in `src/config/contracts.ts`: who supplies whom, what it costs, and what the buyer gains.
 
+Districts are separated by gates. `GATES` in `src/world/street.ts` lists them from west to east:
+where the arch stands, where the pavement is closed until the district opens, and what the
+billboard says. A district opens when the total earned reaches its `requires` in `DISTRICTS`.
+A business with a `trend` has one shelf product "in fashion" each game day, and a service with
+`model: 'pump'` is a bay that looks and counts as a fuel pump instead of a wash arch.
+
 ### Tuning the economy
 
 Change numbers in `src/config/economy.ts` and prices in `src/config/businesses.ts`, then run
@@ -190,6 +217,7 @@ AI player from a fresh save:
 | Ice cream shop manager | about 5 h 50 min |
 | Car wash bought, second bay, wax | about 6 h 25 to 6 h 53 min |
 | Car wash manager (all seven businesses run themselves) | about 7 h 32 min |
+DOWNTOWN_ROWS
 
 The AI player spends freely on upgrades between purchases and signs supply contracts as soon as
 they are comfortably affordable; a player who saves instead reaches each new business sooner. In

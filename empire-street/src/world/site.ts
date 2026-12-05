@@ -241,6 +241,7 @@ export class Site {
   private extras = new Map<string, THREE.Object3D>();
   private passiveAcc = 0;
 
+  private branchAcc = 0;
   private trendDay = -1;
   private trendOpen = -1;
   private trendId: string | null = null;
@@ -1894,6 +1895,18 @@ export class Site {
     }
     this.updatePads(dt, time);
     if (!this.owned) return;
+    // Branches in other towns pay in whether or not the player is standing in this shop.
+    const branches = this.ctx.save.branches[this.def.id] ?? 0;
+    if (branches > 0 && this.hasManager) {
+      this.branchAcc += this.estimateProfit() * ECON.franchise.share * branches * dt;
+      if (this.branchAcc >= 1) {
+        const whole = Math.floor(this.branchAcc);
+        this.branchAcc -= whole;
+        this.save.stats.revenue += whole;
+        this.save.stats.dayRevenue += whole;
+        this.ctx.addCash(whole, 0, 0, true);
+      }
+    }
     if (!this.active) {
       if (this.hasManager) {
         this.passiveAcc += this.estimateProfit() * ECON.automation.awayEfficiency * dt;

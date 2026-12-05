@@ -43,6 +43,11 @@ export function installBot(game: Game) {
     // 0. a power cut stops the kitchen, so the breaker comes before anything else
     const g = game.goal;
     if (game.event?.kind === 'powercut' && g?.key === '@power' && g.site === site && go(site, g.x, g.z, 'power')) return;
+    // branches are opened once they are cheap next to what is in the bank
+    for (const s of game.sites) {
+      const b = game.branchState(s);
+      if (b.ready && b.cost <= save.cash * 0.25) { game.openBranch(s.def.id); log.push({ t: save.stats.playTime, event: 'branch:' + s.def.id }); }
+    }
     // supply contracts are signed from the map as soon as they are comfortably affordable
     for (const c of CONTRACTS) {
       if (c.cost <= save.cash * 0.5 && game.contractState(c).ready) { game.signContract(c.id); log.push({ t: save.stats.playTime, event: 'contract:' + c.id }); }

@@ -86,6 +86,8 @@ export interface SaveData {
   weekly: { week: string; tasks: DailyTask[]; chest: number; lastFull: string };
   /** Supply contract id -> signed. */
   contracts: Record<string, boolean>;
+  /** Branches opened per business id. */
+  branches: Record<string, number>;
   stats: {
     served: number; collected: number; carried: number; cleaned: number; vip: number; playTime: number; upgrades: number;
     deliveries: number; events: number; critics: number; dailies: number;
@@ -135,6 +137,7 @@ export function freshSave(): SaveData {
     daily: { date: '', tasks: [], streak: 0, lastFull: '' },
     weekly: { week: '', tasks: [], chest: 0, lastFull: '' },
     contracts: {},
+    branches: {},
     stats: {
       served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0,
       washes: 0, breakers: 0, weeks: 0, fills: 0,

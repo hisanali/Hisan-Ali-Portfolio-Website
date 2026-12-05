@@ -27,7 +27,7 @@ export const ICON: Record<string, string> = {
   pump: svg('<path d="M5 20V6a2 2 0 012-2h5a2 2 0 012 2v14M4 20h11M7.5 7.5h4v3.5h-4zM14 10.5h1.6a1.6 1.6 0 011.6 1.6v4.2a1.5 1.5 0 003 0V8.6L17.6 6"/>'),
   shirt: svg('<path d="M8.5 4L3.5 7l2 3.5 2-1V20h9V9.500l2 1 2-3.500L15.500 4a3.500 3.500 0 01-7 0z"/>'),
   chip: svg('<rect x="7" y="7" width="10" height="10" rx="1.500"/><path d="M10 3.500V7M14 3.500V7M10 17v3.500M14 17v3.500M3.500 10H7M3.500 14H7M17 10h3.500M17 14h3.500"/>'),
-  branch: svg('<path d="M12 21v-7M12 14L6.500 9.500M12 14l5.500-4.500"/><circle cx="12" cy="4.500" r="0"/><rect x="3.500" y="5" width="6" height="4.500" rx="1"/><rect x="14.500" y="5" width="6" height="4.500" rx="1"/><rect x="9" y="17" width="6" height="0" rx="0"/>'),
+  branch: svg('<path d="M12 13.500V10M12 10H6v3.500M12 10h6v3.500"/><rect x="9" y="3.500" width="6" height="6.500" rx="1.200"/><rect x="3" y="13.500" width="6" height="6.500" rx="1.200"/><rect x="15" y="13.500" width="6" height="6.500" rx="1.200"/>'),
   drop: svg('<path d="M12 3.5c3.4 4 5.6 6.9 5.6 9.9a5.6 5.6 0 11-11.2 0c0-3 2.2-5.9 5.6-9.9z"/>'),
   bolt: svg('<path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/>'),
   tag: svg('<path d="M3.5 12.2V5a1.5 1.5 0 011.5-1.5h7.2L20.5 12l-8.3 8.5z"/><circle cx="8" cy="8" r="1.4"/>'),
