@@ -475,7 +475,7 @@ export class Site {
     const b = new Builder();
     const d = s.def;
     if (d.model === 'till') M.tillLane(b, this.theme);
-    else if (d.kind === 'bay') M.washBay(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
+    else if (d.kind === 'bay') (d.model === 'pump' ? M.fuelBay : M.washBay)(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
     else if (d.kind === 'counter') M.counter(b, 4, this.theme);
     else if (d.kind === 'drive') M.driveWindow(b, this.theme);
     else M.windowCounter(b, this.theme);
@@ -546,6 +546,11 @@ export class Site {
       if (!this.stationOpen(s.def)) continue;
       const d = s.def;
       if (d.model === 'till') add(d.x - 0.5, d.z - 1.2, d.x + 0.5, d.z + 1.2);
+      else if (d.model === 'pump') {
+        // the pump and the can rack; the lane itself stays clear
+        add(d.x + 1.27, d.z - 1.58, d.x + 1.93, d.z - 1.02);
+        add(d.stock[0] - 0.47, d.stock[1] - 0.37, d.stock[0] + 0.47, d.stock[1] + 0.37);
+      }
       else if (d.kind === 'bay') {
         // arch legs, the rollers behind them and the supply cart; the lane itself stays clear
         for (const side of [-1, 1]) {
@@ -1451,7 +1456,7 @@ export class Site {
             if (target instanceof Customer) {
               this.ctx.flights.launch(kind, v1, () => target.stackTop(v2), () => { ln.got++; target.stackTop(v2); target.give(product, kind, v2); target.hop = 0.5; }, 0.24, 0.7);
             } else {
-              const bay = s.def.kind === 'bay';
+              const bay = s.def.kind === 'bay' && s.def.model !== 'pump';
               this.ctx.flights.launch(kind, v1, () => v2.set(target.x, 1.0, target.z), () => {
                 ln.got++;
                 // Suds over the car as each bucket lands.
@@ -1547,7 +1552,10 @@ export class Site {
     if (s.def.kind === 'window') ctx.track('takeaway', 1, this.def.id);
     if (s.def.kind === 'drive') ctx.track('drive', 1, this.def.id);
     if (s.def.kind === 'delivery') ctx.track('delivery', 1, this.def.id);
-    if (s.def.kind === 'bay') {
+    if (s.def.model === 'pump') {
+      ctx.track('fuel', 1, this.def.id);
+      ctx.save.stats.fills++;
+    } else if (s.def.kind === 'bay') {
       ctx.track('wash', 1, this.def.id);
       ctx.save.stats.washes++;
       if (this.active) ctx.particles.burst(who.x, 1.5, who.z, [0xffffff, 0xfff2b8, 0x9fd4f2], 14, 2.6, 0.1);

@@ -1,6 +1,7 @@
 import { BAKERY } from './bakery';
 import { CARWASH } from './carwash';
 import { ICECREAM } from './icecream';
+import { PETROL } from './petrol';
 import { PIZZA } from './pizza';
 import { SUPERMARKET } from './supermarket';
 import type { BusinessDef, DistrictDef, PlannedBusiness, StyleDef, UpgradeDef } from './types';
@@ -214,7 +215,7 @@ const COFFEE: BusinessDef = {
 };
 
 /** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH];
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -240,7 +241,6 @@ export const STYLES: StyleDef[] = [
 ];
 
 export const PLANNED: PlannedBusiness[] = [
-  { id: 'petrol', name: 'Petrol Station', district: 'downtown', icon: 'pump' },
   { id: 'fashion', name: 'Fashion Store', district: 'downtown', icon: 'shirt' },
   { id: 'electronics', name: 'Electronics Store', district: 'downtown', icon: 'chip' },
   { id: 'cinema', name: 'Cinema', district: 'beach', icon: 'film' },
@@ -256,10 +256,10 @@ export const PLANNED: PlannedBusiness[] = [
 export const DISTRICTS: DistrictDef[] = [
   { id: 'neighborhood', name: 'Maple Neighborhood', blurb: 'Your first street.', requires: 0, color: '#ef6b4a' },
   { id: 'commercial', name: 'Commercial Street', blurb: 'Busy retail strip.', requires: 250_000, color: '#f2a65a' },
-  { id: 'downtown', name: 'Downtown', blurb: 'Offices and big crowds.', requires: 2_000_000, color: '#4c8df6' },
-  { id: 'beach', name: 'Beachfront', blurb: 'Tourists and sunshine.', requires: 12_000_000, color: '#29b6c9' },
-  { id: 'luxury', name: 'Luxury District', blurb: 'High prices, high standards.', requires: 60_000_000, color: '#a36bf2' },
-  { id: 'industrial', name: 'Industrial Zone', blurb: 'Factories that supply your shops.', requires: 250_000_000, color: '#7b8794' },
-  { id: 'financial', name: 'Financial District', blurb: 'Where money multiplies.', requires: 1_000_000_000, color: '#2fa66a' },
-  { id: 'international', name: 'International Hub', blurb: 'Go global.', requires: 10_000_000_000, color: '#e2507a' },
+  { id: 'downtown', name: 'Downtown', blurb: 'Offices and big crowds.', requires: 100_000_000, color: '#4c8df6' },
+  { id: 'beach', name: 'Beachfront', blurb: 'Tourists and sunshine.', requires: 1_500_000_000, color: '#29b6c9' },
+  { id: 'luxury', name: 'Luxury District', blurb: 'High prices, high standards.', requires: 20_000_000_000, color: '#a36bf2' },
+  { id: 'industrial', name: 'Industrial Zone', blurb: 'Factories that supply your shops.', requires: 250_000_000_000, color: '#7b8794' },
+  { id: 'financial', name: 'Financial District', blurb: 'Where money multiplies.', requires: 3_000_000_000_000, color: '#2fa66a' },
+  { id: 'international', name: 'International Hub', blurb: 'Go global.', requires: 40_000_000_000_000, color: '#e2507a' },
 ];

@@ -24,6 +24,7 @@ export const ICON: Record<string, string> = {
   heat: svg('<path d="M12 3.5v9.2"/><path d="M9.2 5.6a2.8 2.8 0 015.6 0v6.9a4.6 4.6 0 11-5.6 0z"/><circle cx="12" cy="16.2" r="1.6"/>'),
   cart: svg('<path d="M3 4h2.6l2.2 10.2h9.6L19.6 7H7"/><circle cx="9.2" cy="18.6" r="1.5"/><circle cx="16.4" cy="18.6" r="1.5"/>'),
   cone: svg('<path d="M7.2 11.5L12 21l4.8-9.5"/><path d="M6.6 11.5a5.4 5.4 0 1110.8 0z"/>'),
+  pump: svg('<path d="M5 20V6a2 2 0 012-2h5a2 2 0 012 2v14M4 20h11M7.5 7.5h4v3.5h-4zM14 10.5h1.6a1.6 1.6 0 011.6 1.6v4.2a1.5 1.5 0 003 0V8.6L17.6 6"/>'),
   drop: svg('<path d="M12 3.5c3.4 4 5.6 6.9 5.6 9.9a5.6 5.6 0 11-11.2 0c0-3 2.2-5.9 5.6-9.9z"/>'),
   bolt: svg('<path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/>'),
   tag: svg('<path d="M3.5 12.2V5a1.5 1.5 0 011.5-1.5h7.2L20.5 12l-8.3 8.5z"/><circle cx="8" cy="8" r="1.4"/>'),

@@ -4,6 +4,7 @@
 export type ItemKind =
   | 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut'
   | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
+  | 'fuel' | 'oil'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -81,8 +82,8 @@ export interface ServiceDef extends StationBase {
   dineIn?: boolean;
   /** Shelves customers may browse before queueing (self-service). */
   browse?: { shelf: string; chance: number; max: number }[];
-  /** counter only: 'till' is a narrow checkout lane with a conveyor instead of a wide counter. */
-  model?: 'till';
+  /** 'till' (counter only) is a narrow checkout lane with a conveyor; 'pump' (bay only) is a fuel pump instead of a wash arch. */
+  model?: 'till' | 'pump';
   /** Services sharing a lane name are one bank of checkouts: a customer joins whichever queue is shortest. */
   lane?: string;
 }

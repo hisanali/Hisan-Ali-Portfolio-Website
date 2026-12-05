@@ -13,7 +13,7 @@ import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
 import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
-import { Street, WORLD_X0, WORLD_X1, WORLD_X2 } from '../world/street';
+import { eastLimit, GATES, Street, WORLD_X0 } from '../world/street';
 import { Walkers } from '../world/walkers';
 import { nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
 import { AudioSystem } from './audio';
@@ -95,7 +95,8 @@ export class Game {
   private goalTimer = 0;
   private metaTimer = 0;
   private dateTimer = 0;
-  private gateOpen = false;
+  /** How many district gates along the street are open, counting from the west. */
+  private openGates = 0;
   private pointer: HTMLElement;
   private proj = new THREE.Vector3();
 
@@ -120,12 +121,12 @@ export class Game {
     this.audio.hapticsOn = this.save.settings.haptics;
 
     this.player = new Player(this.items);
-    this.gateOpen = this.districtOpen('commercial');
-    this.player.x = Math.min((this.gateOpen ? WORLD_X2 : WORLD_X1) - 1, Math.max(WORLD_X0 + 1, this.save.pos.x));
+    this.openGates = this.countGates();
+    this.player.x = Math.min(eastLimit(this.openGates) - 1, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage);
-    this.street.setGate(this.gateOpen, `OPENS AT ${formatCash(DISTRICTS.find((d) => d.id === 'commercial')!.requires)} EARNED`);
+    this.street.setGates(this.openGates, this.gateLabels());
     this.stage.setWeather(this.weather, 0, true);
     this.walkers = new Walkers();
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
@@ -464,6 +465,22 @@ export class Game {
     return !!d && this.save.lifetime >= d.requires;
   }
 
+  /** Gates open one after another from the west; a gate stays shut while the one before it is. */
+  private countGates(): number {
+    let n = 0;
+    while (n < GATES.length && this.districtOpen(GATES[n].district)) n++;
+    return n;
+  }
+
+  private gateLabels(): string[] {
+    return GATES.map((g) => `OPENS AT ${formatCash(DISTRICTS.find((d) => d.id === g.district)!.requires)} EARNED`);
+  }
+
+  /** True once Commercial Street, the first district past the first gate, is open. */
+  private get gateOpen(): boolean {
+    return this.openGates > 0;
+  }
+
   /** What the sky is doing. There is no weather to speak of until Commercial Street opens. */
   get weather(): WeatherKind {
     return this.gateOpen ? this.save.weather.kind : 'sunny';
@@ -478,18 +495,20 @@ export class Game {
   }
 
   private updateWorld(dt: number) {
-    if (!this.gateOpen) {
-      if (!this.districtOpen('commercial')) return;
-      this.gateOpen = true;
-      this.street.setGate(true, '');
+    const n = this.countGates();
+    if (n > this.openGates) {
+      const first = this.openGates === 0;
+      this.openGates = n;
+      this.street.setGates(n, this.gateLabels());
       this.rebuildCollision();
       for (const s of this.sites) s.refreshPads();
-      this.save.weather = { kind: 'sunny', t: rand(WEATHER_SECONDS[0], WEATHER_SECONDS[1]) };
+      if (first) this.save.weather = { kind: 'sunny', t: rand(WEATHER_SECONDS[0], WEATHER_SECONDS[1]) };
       this.audio.levelUp();
-      bus.emit('toast', { text: 'Commercial Street is open! Walk east past the bakery', kind: 'gold' });
+      bus.emit('toast', { text: GATES[n - 1].opened, kind: 'gold' });
       bus.emit('change');
       return;
     }
+    if (!this.gateOpen) return;
     this.save.weather.t -= dt;
     if (this.save.weather.t <= 0) this.setWeather(nextWeather(this.save.weather.kind));
   }

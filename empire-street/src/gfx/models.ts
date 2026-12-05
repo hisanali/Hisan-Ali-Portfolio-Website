@@ -277,6 +277,36 @@ export function washBay(b: Builder, theme: ThemeDef, cartX: number, cartZ: numbe
   b.box(0.06, 0.4, 0.7, theme.accent, cartX + 0.45, 0.72, cartZ);
 }
 
+/** Fuel pump beside a lane that runs front to back, under a slim canopy, with a rack of cans beside it. */
+export function fuelBay(b: Builder, theme: ThemeDef, cartX: number, cartZ: number) {
+  const ix = 1.6;
+  // painted island and the worn concrete of the lane
+  b.box(2.5, 0.012, 4.4, 0x8a93a1, 0, 0.012, 0);
+  b.box(0.95, 0.03, 3.9, 0xdfe3ea, ix, 0.012, -0.2, { r: 0.01 });
+  for (const z of [-2.05, 1.65]) b.box(0.95, 0.034, 0.16, theme.accent2, ix, 0.012, z);
+  // the pump
+  b.box(0.7, 0.14, 0.6, 0x4f5d6b, ix, 0, -1.3, { r: 0.03 });
+  b.box(0.6, 1.36, 0.5, 0xfdfdf8, ix, 0.14, -1.3, { r: 0.05 });
+  b.box(0.62, 0.36, 0.52, theme.accent, ix, 1.16, -1.3, { r: 0.05 });
+  b.box(0.03, 0.26, 0.34, 0x22262e, ix - 0.31, 0.82, -1.3);
+  b.box(0.035, 0.07, 0.26, 0x7ee0a1, ix - 0.31, 0.96, -1.3);
+  b.box(0.035, 0.1, 0.34, theme.accent2, ix - 0.31, 0.62, -1.3);
+  // nozzle holster and hose
+  b.box(0.1, 0.26, 0.1, 0x22262e, ix - 0.36, 0.5, -1.08, { r: 0.02 });
+  b.box(0.05, 0.62, 0.05, 0x22262e, ix - 0.37, 0.16, -1.5, { rx: 0.25 });
+  b.box(0.05, 0.05, 0.36, 0x22262e, ix - 0.37, 0.2, -1.3);
+  // canopy: one post through the pump and a narrow roof, so the car stays in view
+  b.box(0.18, 1.9, 0.18, 0xe9eef3, ix, 1.5, -1.3);
+  b.box(3.0, 0.14, 1.5, theme.accent, ix - 0.95, 3.36, -1.3, { r: 0.05 });
+  b.box(2.9, 0.16, 1.4, 0xfdfdf8, ix - 0.95, 3.48, -1.3, { r: 0.05 });
+  for (const x of [-0.9, 0.2]) b.box(0.5, 0.03, 0.5, 0xfff3c4, ix - 0.95 + x, 3.34, -1.3);
+  // can rack
+  b.box(0.9, 0.06, 0.7, 0xcfd6dd, cartX, 0.72, cartZ, { r: 0.02 });
+  b.box(0.9, 0.05, 0.7, 0xcfd6dd, cartX, 0.3, cartZ, { r: 0.02 });
+  for (const x of [-0.4, 0.4]) for (const z of [-0.3, 0.3]) b.box(0.05, 0.72, 0.05, 0x9aa4b0, cartX + x, 0, cartZ + z);
+  b.box(0.06, 0.4, 0.7, theme.accent, cartX + 0.45, 0.72, cartZ);
+}
+
 /** Supermarket gondola: a tall back panel with one working shelf at hand height and stock below. */
 export function gondola(b: Builder, theme: ThemeDef) {
   b.box(2.24, 0.16, 0.84, 0x9aa4b0, 0, 0, 0, { r: 0.02 });

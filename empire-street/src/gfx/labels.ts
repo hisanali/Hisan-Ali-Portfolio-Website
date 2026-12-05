@@ -110,6 +110,20 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.fillStyle = '#ffffff';
       for (const [x, y, r] of [[-14, -12, 14], [8, -16, 16], [22, -4, 10], [-2, -28, 10]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
       break;
+    case 'fuel':
+      ctx.fillStyle = '#d9412f'; rounded(ctx, -36, -26, 72, 70, 10); ctx.fill();
+      ctx.fillStyle = '#b8301f'; ctx.fillRect(-22, -44, 34, 12); ctx.fillRect(-28, -44, 10, 22);
+      ctx.fillStyle = '#ffd23f'; ctx.fillRect(18, -40, 14, 16);
+      ctx.strokeStyle = '#b8301f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-20, -8); ctx.lineTo(20, 28); ctx.moveTo(20, -8); ctx.lineTo(-20, 28); ctx.stroke();
+      break;
+    case 'oil':
+      ctx.fillStyle = '#3a4250'; rounded(ctx, -30, -18, 60, 62, 10); ctx.fill();
+      ctx.fillRect(2, -36, 20, 20);
+      ctx.fillStyle = '#d9412f'; ctx.fillRect(0, -46, 24, 12);
+      ctx.fillStyle = '#ffc23d'; ctx.fillRect(-30, 2, 60, 26);
+      ctx.fillStyle = '#3a4250'; ctx.beginPath(); ctx.moveTo(0, 5); ctx.quadraticCurveTo(12, 18, 0, 25); ctx.quadraticCurveTo(-12, 18, 0, 5); ctx.fill();
+      break;
     case 'wax':
       ctx.fillStyle = '#d98c12'; ctx.beginPath(); ctx.ellipse(0, 18, 40, 22, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffb52e'; ctx.fillRect(-40, -8, 80, 26);
