@@ -18,7 +18,7 @@ export const FACTORY: BusinessDef = {
   district: 'industrial',
   lotX: 365,
   rent: 20_000_000,
-  buy: { cost: 30_000_000_000, label: 'Buy Factory', pad: [11, 1.5], requires: 'hotel:room6' },
+  buy: { cost: 25_000_000_000, label: 'Buy Factory', pad: [11, 1.5], requires: 'hotel:room6' },
   theme: {
     wall: 0xe4e7eb, wallTrim: 0x2f3a48, floorA: 0x9aa3ad, floorB: 0x8e97a2,
     accent: 0xf2a51e, accent2: 0x2f3a48, counter: 0x2f3a48, counterTop: 0xf4f1e6,
@@ -28,9 +28,9 @@ export const FACTORY: BusinessDef = {
   products: [
     { id: 'coil', name: 'Steel Coils', item: 'coil', price: 0, cost: 0 },
     { id: 'panel', name: 'Steel Panels', item: 'panel', price: 0, cost: 0 },
-    { id: 'appliance', name: 'Washing Machines', item: 'appliance', price: 26_000_000, cost: 7_000_000 },
-    { id: 'gearbox', name: 'Gearboxes', item: 'gearbox', price: 18_000_000, cost: 5_000_000 },
-    { id: 'robot', name: 'Robot Arms', item: 'robot', price: 60_000_000, cost: 16_000_000 },
+    { id: 'appliance', name: 'Washing Machines', item: 'appliance', price: 60_000_000, cost: 16_000_000 },
+    { id: 'gearbox', name: 'Gearboxes', item: 'gearbox', price: 42_000_000, cost: 12_000_000 },
+    { id: 'robot', name: 'Robot Arms', item: 'robot', price: 140_000_000, cost: 38_000_000 },
   ],
   stations: [
     { type: 'producer', id: 'coilRack', name: 'Steel Delivery', model: 'pallet', tint: 0x8d99a6, x: 1.6, z: -11.1, product: 'coil', time: 1.1, cap: 8,
@@ -101,7 +101,7 @@ export const FACTORY: BusinessDef = {
       unlock: { cost: 6_000_000_000, label: 'Hire Second Loader', after: ['robotCell'], pad: [11.5, -6.0] } },
     { id: 'manager', title: 'Plant Manager', role: 'manager', home: [20.4, -10.6], wage: 45_000_000,
       outfit: { shirt: 0x34495e, pants: 0x22262e, hat: 'tie', hatColor: 0xf2a51e },
-      unlock: { cost: 35_000_000_000, label: 'Hire Plant Manager', after: ['beltCnc', 'loader2'], pad: [19.8, -9.0] } },
+      unlock: { cost: 30_000_000_000, label: 'Hire Plant Manager', after: ['beltCnc', 'loader2'], pad: [19.8, -9.0] } },
   ],
   upgrades: [
     { id: 'price', name: 'Quality Control', desc: '+12% prices', icon: 'tag', effect: 'price', base: 3_000_000_000, growth: 1.5 },

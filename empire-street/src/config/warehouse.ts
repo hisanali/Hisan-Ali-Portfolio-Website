@@ -26,8 +26,8 @@ export const WAREHOUSE: BusinessDef = {
   },
   shell: { w: 22, d: 12, door: [9.6, 11.6], frontWindows: [[1.7, 3.5], [17.7, 19.5]] },
   products: [
-    { id: 'freight', name: 'Pallets', item: 'freight', price: 55_000_000, cost: 15_000_000 },
-    { id: 'parcel', name: 'Parcels', item: 'parcel', price: 12_000_000, cost: 3_000_000 },
+    { id: 'freight', name: 'Pallets', item: 'freight', price: 190_000_000, cost: 52_000_000 },
+    { id: 'parcel', name: 'Parcels', item: 'parcel', price: 42_000_000, cost: 11_000_000 },
   ],
   stations: [
     { type: 'producer', id: 'inbound1', name: 'Inbound Door', model: 'inbound', x: 1.9, z: -11.05, product: 'freight', time: 16, cap: 8, batch: 4 },

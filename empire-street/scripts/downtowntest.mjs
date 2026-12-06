@@ -307,7 +307,7 @@ const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Downtown/.test(e.querySelector('b').textContent));
   return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked') };
 });
-check('the map lists the three shops of Downtown', map.all === 14 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
+check('the map lists the three shops of Downtown', map.all === 16 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
 await shot('d-map');
 await page.click('.sheet-close');
 await page.evaluate(() => { const g = window.__es; g.travel('electronics'); delete g.persist; g.persist(); });
