@@ -1,0 +1,31 @@
+/* Right to left for the Arabic tool pages (/ar/tools/), loaded after tool-kit.css.
+   tool-kit.css was written for English with left and right; these rules mirror the parts that
+   point a direction. Fonts come from desk.css (Noto Kufi Arabic for html[lang="ar"]). */
+
+/* small mono labels move to the body face: capitals and letter spacing break Arabic script */
+html[lang="ar"] .tk :is(.tk-crumbs, .tk-studio-id small, .tk-how-n, .tk-label output, .tk-label .tk-val, .tk-label .tk-req, .tk-kicker, .tk-count):not(:lang(en)) { font-family: var(--f-body); font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+html[lang="ar"] .tk :is(h1, h2, h3, .tk-panel-title, .tk-studio-id b) { letter-spacing: 0; line-height: 1.25; }
+html[lang="ar"] .tk-hero h1 { line-height: 1.2; }
+
+html[dir="rtl"] .tk-badge { padding: 5px 6px 5px 12px; }
+html[dir="rtl"] .tk-crumbs li + li::before { margin-right: 0; margin-left: 6px; }
+html[dir="rtl"] .tk-studio-bar::before { margin-right: 0; margin-left: 34px; box-shadow: -17px 0 0 var(--sun), -34px 0 0 var(--mint); }
+html[dir="rtl"] .tk-studio-id { margin-right: 0; margin-left: auto; }
+html[dir="rtl"] .tk-steps li + li::before { margin-right: -6px; margin-left: 4px; }
+html[dir="rtl"] .tk-select { padding-right: 14px; padding-left: 40px; background-position: left 13px center; }
+html[dir="rtl"] .tk-suffix .tk-input { padding-right: 14px; padding-left: 58px; }
+html[dir="rtl"] .tk-suffix > span { right: auto; left: 14px; }
+html[dir="rtl"] .tk-more .tk-go { margin-left: 0; margin-right: auto; transform: scaleX(-1); }
+html[dir="rtl"] .tk-more a:hover .tk-go { transform: scaleX(-1) translate(2px, -2px); }
+/* arrows that point forward */
+html[dir="rtl"] .tk .tk-i:is(:has(use[href="#tk-i-arrow"]), :has(use[href="#tk-i-out"])):not(.tk-go) { transform: scaleX(-1); }
+/* sliders fill from the left, as their tracks are drawn */
+html[dir="rtl"] .tk-range { direction: ltr; }
+/* addresses, numbers, colour codes and code read left to right */
+html[dir="rtl"] .tk :is(.tk-code, .tk-color input[type=text], input[type=tel], input[type=url], input[type=email]) { direction: ltr; text-align: right; }
+html[dir="rtl"] .tk .tk-code { text-align: left; }
+
+@media (max-width: 720px) {
+  html[dir="rtl"] .tk-studio-bar::before { margin-right: 0; margin-left: 30px; }
+  html[dir="rtl"] .tk-steps li { padding-right: 0; padding-left: 10px; }
+}

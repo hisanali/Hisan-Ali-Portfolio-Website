@@ -130,6 +130,9 @@ const arSections: Section[] = [
     { label: 'الدراسات والأبحاث', href: '/work/#studies', hint: 'English' }
   ] },
   { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
+    { label: 'مولّد روابط واتساب', href: '/ar/tools/whatsapp-link-generator/' },
+    { label: 'مولّد رموز QR', href: '/ar/tools/qr-code-generator/' },
+    'rule',
     { label: 'فحص النمو في 3 دقائق', href: '/growth-diagnostic/', hint: 'English' },
     { label: 'اختبار سرعة الصفحة', href: '/speed-test/', hint: 'English' },
     { label: 'كل الأدوات', href: '/tools/', hint: 'English' }
@@ -142,6 +145,7 @@ function activeKeyAr(pathname: string) {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   if (/^\/ar\/(uae|ksa|qatar|bahrain|kuwait)\//.test(path)) return 'gcc';
   if (/^\/ar\/(seo|google-ads|social-media)-oman\//.test(path)) return 'services';
+  if (path.startsWith('/ar/tools/')) return 'tools';
   return '';
 }
 
@@ -163,7 +167,7 @@ function menuMarkup(items: Item[]) {
   }).join('');
 }
 
-export function deskHeader(pathname: string) {
+export function deskHeader(pathname: string, arabic = '/ar/') {
   const here = activeKey(pathname);
   const current = (section: Section) => {
     if (section.key !== here) return '';
@@ -191,7 +195,7 @@ export function deskHeader(pathname: string) {
       <span class="d-clock">Muscat <b data-d-clock>--:--</b></span>
       <button class="d-find" type="button" aria-haspopup="dialog" aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button class="d-theme" type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
-      <a class="d-ar" href="/ar/" lang="ar" hreflang="ar">العربية</a>
+      <a class="d-ar" href="${arabic}" lang="ar" hreflang="ar">العربية</a>
       <a class="d-btn d-btn-ink d-btn-sm" href="/contact/">Start a project</a>
       <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-sheet" data-d-burger><i aria-hidden="true"></i>Menu</button>
     </div>
@@ -203,7 +207,7 @@ export function deskHeader(pathname: string) {
   <div class="d-sheet-foot">
     <a class="d-btn d-btn-blue" href="/contact/">Start a project ${icon('right')}</a>
     <a class="d-btn d-btn-line" href="/growth-diagnostic/">Free 3-minute check-up</a>
-    <div class="d-sheet-meta"><span>Muscat <b data-d-clock>--:--</b> · <a href="/ar/" lang="ar" hreflang="ar">العربية</a></span><div>
+    <div class="d-sheet-meta"><span>Muscat <b data-d-clock>--:--</b> · <a href="${arabic}" lang="ar" hreflang="ar">العربية</a></span><div>
       <button type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme>${icon('moon')}</button>
       <a href="https://wa.me/96896110846" target="_blank" rel="noopener" aria-label="WhatsApp">${icon('whatsapp')}</a>
       <a href="mailto:workhisan@gmail.com" aria-label="Email">${icon('mail')}</a>
@@ -275,7 +279,7 @@ export const deskFooterAr = `<footer class="d-foot">
         <p>مسوّق رقمي في مسقط. سيو وإعلانات مدفوعة واستراتيجية للشركات في عُمان ودول الخليج، إلى جانب الأدوات والتطبيقات والألعاب على هذا الموقع.</p>
         <a class="d-foot-mail" href="mailto:workhisan@gmail.com" lang="en">workhisan@gmail.com</a>
       </div>
-      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a></nav>
+      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a></nav>
       <nav aria-label="دول الخليج"><h2>دول الخليج</h2><a href="/ar/uae/">الإمارات</a><a href="/ar/ksa/">السعودية</a><a href="/ar/qatar/">قطر</a><a href="/ar/bahrain/">البحرين</a><a href="/ar/kuwait/">الكويت</a></nav>
       <nav aria-label="English" lang="en"><h2>English</h2><a href="/" hreflang="en">Home</a><a href="/work/" hreflang="en">Work</a><a href="/services/" hreflang="en">Services</a><a href="/blog/" hreflang="en">Insights</a><a href="/tools/" hreflang="en">Tools</a><a href="/games/" hreflang="en">Play</a><a href="/about/" hreflang="en">About</a></nav>
     </div>
@@ -327,8 +331,10 @@ export function applyDeskShell(html: string, pathname: string) {
   // Arabic pages get the Arabic desk; its language switch goes to the page's English twin
   const arabic = /<html\b[^>]*\blang=["']ar\b/i.test(html);
   const english = arabic ? (html.match(/<link rel="alternate" hreflang="en" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || '/') : '';
+  // an English page with an Arabic twin sends its العربية button there
+  const arabicTwin = arabic ? '' : (html.match(/<link rel="alternate" hreflang="ar" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || '/ar/');
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
-  page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
+  page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname, arabicTwin), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
   return ensureTracking(fillRecent(fillInsights(fillPlay(fillTools(page, pathname)))));
 }

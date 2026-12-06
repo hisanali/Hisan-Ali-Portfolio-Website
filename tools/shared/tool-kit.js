@@ -10,6 +10,10 @@
     qrstyling: 'https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js'
   };
 
+  /* Arabic tool pages (/ar/tools/) share these scripts; t() picks the wording for the page language */
+  const ar = document.documentElement.lang === 'ar';
+  const t = (en, arabic) => (ar ? arabic : en);
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const icon = (name, cls = '') => `<svg class="tk-i${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#tk-i-${name}"/></svg>`;
@@ -42,7 +46,7 @@
         s.src = url;
         s.async = true;
         s.onload = () => resolve();
-        s.onerror = () => { scriptCache.delete(url); s.remove(); reject(new Error('A required component couldn’t load. Check your connection and try again.')); };
+        s.onerror = () => { scriptCache.delete(url); s.remove(); reject(new Error(t('A required component couldn’t load. Check your connection and try again.', 'تعذّر تحميل جزء مطلوب من الأداة. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.'))); };
         document.head.appendChild(s);
       }));
     }
@@ -85,7 +89,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  async function copy(text, message = 'Copied to clipboard') {
+  async function copy(text, message = t('Copied to clipboard', 'تم النسخ')) {
     try {
       await navigator.clipboard.writeText(text);
     } catch (e) {
@@ -298,7 +302,7 @@
     const bar = document.createElement('div');
     bar.className = 'tk-dock';
     bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', 'Quick action');
+    bar.setAttribute('aria-label', t('Quick action', 'إجراء سريع'));
     bar.innerHTML = '<span></span><button type="button"></button>';
     document.body.appendChild(bar);
     const text = bar.querySelector('span');
@@ -527,7 +531,7 @@
     if (r.top < 80 || r.bottom > innerHeight) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   }
 
-  window.TK = { $, $$, icon, esc, fmtBytes, plural, baseName, safeFileName, loadScript, pdfjs, pdflib, jszip, toast, download, copy, dropzone, sortable, moveItem, segmented, progress, steps, dock, parseRanges, decodeImage, canvasToBlob, canEncode, sampleImage, sampleLogo, samplePdf, nextFrame, reveal, LIBS };
+  window.TK = { ar, t, $, $$, icon, esc, fmtBytes, plural, baseName, safeFileName, loadScript, pdfjs, pdflib, jszip, toast, download, copy, dropzone, sortable, moveItem, segmented, progress, steps, dock, parseRanges, decodeImage, canvasToBlob, canEncode, sampleImage, sampleLogo, samplePdf, nextFrame, reveal, LIBS };
 })();
 
 /* Page-thumbnail helper shared by the PDF page tools. */

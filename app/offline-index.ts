@@ -9,6 +9,8 @@
    needs Google's PageSpeed service, and Cube Studio needs the network for its phone link (and
    production serves it uncached on purpose).
 
+   Tools that also have an Arabic page (/ar/tools/) save it with the English one.
+
    sw.js also reads each page it saves and adds any file the page loads that is not listed here,
    such as scripts added to the HTML at deploy time. */
 
@@ -117,6 +119,9 @@ export function buildOfflineIndex(read: Read, size: Size, list: List) {
   const entries = tools.filter((tool) => !skip.has(tool.href)).map((tool) => {
     const html = read(`${tool.href.slice(1)}index.html`) || '';
     const start = new Set([tool.href, ...htmlRefs(html, tool.href)]);
+    // a tool with an Arabic page (/ar/tools/…) saves both languages
+    const arabic = read(`ar${tool.href}index.html`);
+    if (arabic) for (const url of [`/ar${tool.href}`, ...htmlRefs(arabic, `/ar${tool.href}`)]) start.add(url);
     if (studios.has(tool.href)) {
       for (const dir of studioDirs) for (const name of list(dir.slice(1))) start.add(dir + name);
       studioFiles.forEach((url) => start.add(url));

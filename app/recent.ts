@@ -11,6 +11,9 @@ type Entry = { u: string; t: string; k: string };
 
 const known = new Map<string, Entry>();
 for (const tool of tools) known.set(tool.href, { u: tool.href, t: tool.name, k: 'Tool' });
+// the Arabic tool pages (scripts/build-arabic-tools.py)
+known.set('/ar/tools/whatsapp-link-generator/', { u: '/ar/tools/whatsapp-link-generator/', t: 'مولّد روابط واتساب', k: 'Tool' });
+known.set('/ar/tools/qr-code-generator/', { u: '/ar/tools/qr-code-generator/', t: 'مولّد رموز QR', k: 'Tool' });
 for (const game of bigGames) known.set(game.href, { u: game.href, t: game.name, k: 'Game' });
 for (const world of worlds) known.set(world.href, { u: world.href, t: world.name, k: 'World' });
 
