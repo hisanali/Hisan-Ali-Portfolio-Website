@@ -23,6 +23,8 @@ export const ECON = {
   },
 
   customers: {
+    /** Seconds a hotel room stands empty between guests: the walk from reception and the clean. */
+    roomTurnaround: 14,
     walkSpeed: 2.5,
     /** Seconds a customer at the front of a queue waits with no progress. */
     patience: 55,
@@ -95,6 +97,30 @@ export const ECON = {
     memberRating: 3,
     offlineCapHours: 3,
     offlineMinSeconds: 60,
+  },
+
+  /**
+   * Reputation is earned per district: a point for every customer served there, more for a VIP,
+   * and a trickle from managed businesses the player is not standing in. Each tier reached
+   * raises prices across the district and brings more VIPs. A tier, once reached, is kept.
+   */
+  reputation: {
+    tiers: [
+      { name: 'Local', points: 0, price: 1, vip: 1 },
+      { name: 'Well Known', points: 150, price: 1.03, vip: 1.25 },
+      { name: 'Popular', points: 600, price: 1.06, vip: 1.5 },
+      { name: 'Famous', points: 2000, price: 1.1, vip: 2 },
+      { name: 'Legendary', points: 6000, price: 1.15, vip: 2.5 },
+    ],
+    perSale: 1,
+    perVip: 3,
+    /** Lost when a customer storms out. It never costs a tier. */
+    perAngry: 2,
+    /** Earned each game day by a managed business nobody is watching; more with a regional manager. */
+    managedPerDay: 8,
+    regionalPerDay: 12,
+    /** While the game is closed, managed businesses earn this share of that. */
+    offlineShare: 0.5,
   },
 
   xp: {
@@ -200,4 +226,12 @@ export function formatCash(n: number): string {
   let u = -1;
   while (x >= 1000 && u < units.length - 1) { x /= 1000; u++; }
   return '$' + (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + units[u];
+}
+
+/** Which reputation tier a number of points has reached: 0 = Local ... 4 = Legendary. */
+export function tierIndex(points: number): number {
+  const tiers = ECON.reputation.tiers;
+  let i = 0;
+  while (i + 1 < tiers.length && points >= tiers[i + 1].points) i++;
+  return i;
 }

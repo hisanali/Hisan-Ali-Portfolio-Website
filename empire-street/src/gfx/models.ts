@@ -31,6 +31,10 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   popper: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
   fountain: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
   washer: { out: [0.58, 0.98, 0.05], w: 2.1, d: 1.0 },
+  saw: { out: [0.8, 0.95, 0.08], in: [-0.84, 0.95, 0.08], w: 2.4, d: 1.0 },
+  joinery: { out: [0.74, 0.95, 0.08], in: [-0.8, 0.95, 0.08], w: 2.3, d: 1.0 },
+  upholstery: { out: [0.74, 0.95, 0.08], in: [-0.8, 0.95, 0.08], w: 2.3, d: 1.0 },
+  keys: { out: [0.46, 0.99, 0.08], w: 1.9, d: 1.0 },
 };
 
 export function grill(b: Builder, tier: number) {
@@ -793,4 +797,197 @@ export function parasol(b: Builder, color: number) {
   b.box(0.6, 0.1, 1.5, 0xfdfdf8, 0.9, 0.2, 0.1, { r: 0.03 });
   b.box(0.6, 0.1, 0.6, color, 0.9, 0.34, -0.72, { r: 0.03, rx: 0.7 });
   for (const z of [-0.5, 0.7]) b.box(0.5, 0.2, 0.06, 0xb9895a, 0.9, 0, z);
+}
+
+// ---- luxury district ------------------------------------------------------------------------
+
+/** Table saw: timber goes in on the left, planks come off on the right. */
+export function sawmill(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0xe8503a;
+  b.box(2.3, 0.82, 0.9, 0x5a6472, 0, 0, 0, { r: 0.04 });
+  b.box(2.4, 0.08, 1.0, STEEL, 0, 0.82, 0, { r: 0.03 });
+  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x3a4250, x, 0.36, 0.455);
+  // fence along the back, the blade and its guard
+  b.box(2.4, 0.42, 0.06, 0x3a4250, 0, 0.9, -0.47);
+  b.box(2.44, 0.08, 0.1, trim, 0, 1.32, -0.47, { r: 0.03 });
+  b.cyl(0.3, 0.3, 0.03, 0xe6ebf0, 0, 0.92, -0.05, { rx: Math.PI / 2, seg: 18 });
+  b.cyl(0.07, 0.07, 0.05, DARK, 0, 0.91, -0.05, { rx: Math.PI / 2, seg: 8 });
+  b.box(0.74, 0.1, 0.16, trim, 0, 1.2, -0.05, { r: 0.04 });
+  b.box(0.08, 0.34, 0.08, STEEL_D, -0.33, 0.9, -0.3);
+  b.box(0.08, 0.08, 0.3, STEEL_D, -0.33, 1.2, -0.18);
+  // a plank half way through, and sawdust
+  b.box(0.5, 0.05, 0.2, 0xe2c08d, 0.02, 0.9, 0.24);
+  b.sphere(0.1, 0xe2c08d, 0.34, 0.92, -0.26, { sy: 0.4, seg: 8 });
+}
+
+/** Joiner's bench: planks on the left, finished pieces on the right, a frame in the vice. */
+export function joineryBench(b: Builder, tier: number) {
+  b.box(2.2, 0.82, 0.9, WOOD_D, 0, 0, 0, { r: 0.04 });
+  b.box(2.3, 0.08, 1.0, 0xe2c08d, 0, 0.82, 0, { r: 0.03 });
+  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x6b4a2e, x, 0.36, 0.455);
+  b.box(2.3, 0.95, 0.06, 0x6b4a2e, 0, 0.9, -0.47);
+  // saws, a square and chisels on the board
+  b.box(0.5, 0.16, 0.03, STEEL, -0.72, 1.44, -0.43, { rz: 0.12 });
+  b.box(0.14, 0.1, 0.04, 0xb3563a, -0.99, 1.4, -0.43);
+  b.box(0.3, 0.05, 0.03, STEEL_D, -0.12, 1.5, -0.43);
+  b.box(0.05, 0.3, 0.03, STEEL_D, -0.25, 1.25, -0.43);
+  for (let i = 0; i < 4; i++) b.box(0.05, 0.26 + (i % 2) * 0.06, 0.03, [0xe24a3b, 0xffc23d, 0x4c8df6, 0x57c785][i], 0.3 + i * 0.2, 1.3, -0.43);
+  b.box(2.34, 0.08, 0.1, tier >= 2 ? GOLD : 0xd9a441, 0, 1.85, -0.47, { r: 0.03 });
+  // vice and a chair frame being glued up
+  b.box(0.22, 0.14, 0.26, STEEL_D, 0, 0.9, 0.32);
+  for (const x of [-0.11, 0.11]) for (const z of [-0.22, -0.02]) b.box(0.035, 0.26, 0.035, 0xb9824f, x, 0.9, z);
+  b.box(0.26, 0.03, 0.24, 0xb9824f, 0, 1.16, -0.12);
+}
+
+/** Upholstery bench: rolls of fabric on the wall and a sewing machine. */
+export function upholsteryBench(b: Builder, tier: number) {
+  b.box(2.2, 0.82, 0.9, 0x5b4636, 0, 0, 0, { r: 0.04 });
+  b.box(2.3, 0.08, 1.0, 0xf1e6d2, 0, 0.82, 0, { r: 0.03 });
+  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x46362a, x, 0.36, 0.455);
+  b.box(2.3, 0.95, 0.06, 0x6b4a2e, 0, 0.9, -0.47);
+  [0x4f7396, 0xb3563a, 0xd9a441].forEach((c, i) => {
+    b.cyl(0.11, 0.11, 0.62, c, -0.72 + i * 0.72, 1.14, -0.36, { rz: Math.PI / 2, seg: 10 });
+    b.cyl(0.03, 0.03, 0.66, 0xf1e6d2, -0.72 + i * 0.72, 1.12, -0.36, { rz: Math.PI / 2, seg: 6 });
+  });
+  b.box(2.34, 0.08, 0.1, tier >= 2 ? GOLD : 0x4f7396, 0, 1.85, -0.47, { r: 0.03 });
+  // sewing machine with a length of cloth under the needle
+  b.box(0.5, 0.07, 0.24, WHITE, 0, 0.9, 0, { r: 0.02 });
+  b.box(0.12, 0.3, 0.2, WHITE, 0.19, 0.97, 0, { r: 0.03 });
+  b.box(0.46, 0.12, 0.2, WHITE, 0.02, 1.2, 0, { r: 0.04 });
+  b.box(0.03, 0.15, 0.03, STEEL_D, -0.16, 1.05, 0);
+  b.box(0.5, 0.012, 0.34, 0x4f7396, -0.2, 0.972, 0.02, { ry: 0.15 });
+}
+
+/** Concierge cabinet: pigeonholes with a key in each, and the card encoder on the top. */
+export function keyDesk(b: Builder, tier: number) {
+  const gold = tier >= 2 ? GOLD : 0xe2b857;
+  b.box(1.8, 0.86, 0.9, 0x2c2238, 0, 0, 0, { r: 0.05 });
+  b.box(1.86, 0.08, 0.96, 0xfaf3e3, 0, 0.86, 0, { r: 0.03 });
+  b.box(1.7, 0.06, 0.03, gold, 0, 0.5, 0.455);
+  b.box(1.8, 1.0, 0.08, 0x3b2c22, 0, 0.94, -0.42);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) {
+    const x = -0.68 + i * 0.34;
+    const y = 1.1 + r * 0.4;
+    b.box(0.26, 0.3, 0.03, 0x241c2e, x, y, -0.375);
+    b.box(0.045, 0.13, 0.02, gold, x, y + 0.08, -0.355);
+  }
+  b.box(1.86, 0.1, 0.14, gold, 0, 1.94, -0.42, { r: 0.03 });
+  b.box(0.3, 0.1, 0.22, DARK, -0.5, 0.94, 0.06, { r: 0.02 });
+  b.box(0.2, 0.012, 0.03, 0x57c785, -0.5, 1.04, 0.1);
+  // the bell
+  b.cyl(0.09, 0.09, 0.02, 0x3b2c22, -0.08, 0.94, 0.24, { seg: 10 });
+  b.dome(0.07, gold, -0.08, 0.96, 0.24, Math.PI / 2, { seg: 10 });
+}
+
+/** A low showroom stage with a room-set wall behind it: the furniture stands on the rug. */
+export function showroomStage(b: Builder, theme: ThemeDef) {
+  b.box(2.24, 0.44, 0.84, WOOD_D, 0, 0, 0, { r: 0.03 });
+  b.box(2.12, 0.05, 0.72, theme.counterTop, 0, 0.44, 0, { r: 0.02 });
+  b.box(2.2, 0.05, 0.03, theme.accent2, 0, 0.2, 0.425);
+  b.box(2.24, 1.3, 0.07, shade(theme.wall, -0.08), 0, 0.44, -0.385);
+  b.box(2.24, 0.1, 0.1, theme.accent, 0, 1.74, -0.385, { r: 0.03 });
+  // a framed picture and a standing lamp
+  b.box(0.62, 0.46, 0.03, theme.accent, -0.5, 1.02, -0.345);
+  b.box(0.52, 0.36, 0.035, 0xbfd9f2, -0.5, 1.07, -0.345);
+  b.box(0.52, 0.12, 0.04, 0x8fd17a, -0.5, 1.07, -0.345);
+  b.cyl(0.018, 0.018, 0.86, 0x3b2c22, 0.96, 0.49, -0.27, { seg: 6 });
+  b.cyl(0.09, 0.15, 0.2, 0xf4e3b0, 0.96, 1.33, -0.27, { seg: 10 });
+}
+
+/** Lobby bar: a dark cabinet with bottles on a glass shelf behind. */
+export function lobbyBar(b: Builder, theme: ThemeDef) {
+  b.box(2.24, 0.82, 0.84, theme.counter, 0, 0, 0, { r: 0.04 });
+  b.box(2.28, 0.06, 0.88, theme.counterTop, 0, 0.82, 0, { r: 0.02 });
+  b.box(2.2, 0.06, 0.03, theme.accent2, 0, 0.4, 0.425);
+  b.box(2.2, 1.14, 0.08, 0x3b2c22, 0, 0.88, -0.38);
+  b.box(2.1, 0.04, 0.3, 0xcfe8f7, 0, 1.5, -0.2);
+  for (let i = 0; i < 6; i++) {
+    const x = -0.9 + i * 0.36;
+    b.cyl(0.05, 0.05, 0.2, [0x1f5a3c, 0x7b2f45, 0x2c2238][i % 3], x, 1.54, -0.2, { seg: 8 });
+    b.cyl(0.02, 0.02, 0.1, theme.accent2, x, 1.74, -0.2, { seg: 6 });
+  }
+  b.box(2.28, 0.12, 0.16, theme.accent2, 0, 2.02, -0.36, { r: 0.04 });
+}
+
+/** A hotel bedroom: bed against a back wall, a bedside table with a lamp, low walls either side. */
+export function hotelRoom(b: Builder, theme: ThemeDef) {
+  // carpet, back wall and the stub walls that divide the rooms
+  b.box(2.5, 0.02, 2.3, shade(theme.accent, 0.72), 0, 0, -0.08);
+  b.box(2.6, 1.55, 0.12, shade(theme.wall, -0.05), 0, 0, -1.2);
+  b.box(2.6, 0.08, 0.14, theme.accent2, 0, 1.55, -1.2);
+  for (const x of [-1.3, 1.3]) {
+    b.box(0.08, 1.0, 1.05, shade(theme.wall, -0.05), x, 0, -0.68);
+    b.box(0.1, 0.05, 1.07, theme.accent2, x, 1.0, -0.68);
+  }
+  // bed
+  b.box(1.22, 0.3, 2.0, theme.counter, 0, 0, -0.05, { r: 0.04 });
+  b.box(1.14, 0.2, 1.92, WHITE, 0, 0.3, -0.05, { r: 0.06 });
+  b.box(1.18, 0.07, 1.05, theme.accent, 0, 0.45, 0.42, { r: 0.03 });
+  b.box(1.18, 0.075, 0.16, theme.accent2, 0, 0.45, -0.12, { r: 0.03 });
+  b.box(0.72, 0.12, 0.36, 0xf3ecf7, 0, 0.5, -0.78, { r: 0.05 });
+  b.box(1.32, 0.95, 0.1, theme.counter, 0, 0.3, -1.08, { r: 0.04 });
+  b.box(1.1, 0.5, 0.03, shade(theme.accent, 0.2), 0, 0.62, -1.02, { r: 0.02 });
+  // bedside table and lamp
+  b.box(0.4, 0.45, 0.4, theme.counter, -0.94, 0, -0.86, { r: 0.03 });
+  b.box(0.34, 0.03, 0.02, theme.accent2, -0.94, 0.3, -0.655);
+  b.cyl(0.025, 0.05, 0.2, theme.accent2, -0.94, 0.45, -0.96, { seg: 8 });
+  b.cyl(0.07, 0.12, 0.16, 0xfff0c2, -0.94, 0.63, -0.96, { seg: 10 });
+}
+
+const vanCache = new Map<number, THREE.BufferGeometry>();
+
+/** Box van for furniture deliveries. Faces +z. */
+export function vanMesh(color: number): THREE.Mesh {
+  let g = vanCache.get(color);
+  if (!g) {
+    const b = new Builder();
+    // cargo box and cab
+    b.box(1.84, 1.56, 2.9, 0xfbf8f2, 0, 0.42, -0.7, { r: 0.07 });
+    b.box(1.86, 0.3, 2.92, color, 0, 0.5, -0.7);
+    for (const x of [-0.925, 0.925]) {
+      b.box(0.02, 0.44, 1.5, 0x3b2c22, x, 1.16, -0.7);
+      b.box(0.022, 0.1, 1.3, 0xf1d27a, x, 1.33, -0.7);
+    }
+    b.box(1.76, 1.02, 1.36, color, 0, 0.34, 1.42, { r: 0.18 });
+    b.box(1.6, 0.42, 0.08, 0x2a3a4c, 0, 0.86, 2.08, { r: 0.03 });
+    b.box(1.8, 0.4, 0.7, 0x2a3a4c, 0, 0.86, 1.5, { r: 0.04 });
+    for (const x of [-0.84, 0.84]) for (const z of [-1.5, 1.4]) {
+      b.cyl(0.36, 0.36, 0.24, 0x24262e, x, 0.24, z, { rz: Math.PI / 2, seg: 12 });
+      b.cyl(0.17, 0.17, 0.26, 0xc9ced6, x, 0.23, z, { rz: Math.PI / 2, seg: 8 });
+    }
+    for (const x of [-0.6, 0.6]) {
+      b.box(0.34, 0.14, 0.06, 0xfff4c2, x, 0.56, 2.1, { r: 0.03 });
+      b.box(0.3, 0.14, 0.06, 0xe5484d, x, 0.6, -2.16, { r: 0.03 });
+    }
+    b.box(1.6, 0.14, 0.1, 0x30333d, 0, 0.3, 2.12, { r: 0.04 });
+    b.box(1.7, 0.14, 0.1, 0x30333d, 0, 0.3, -2.16, { r: 0.04 });
+    g = b.geometry();
+    vanCache.set(color, g);
+  }
+  const m = new THREE.Mesh(g, MAT.solid);
+  m.castShadow = true;
+  return m;
+}
+
+/** A clipped tree in a planter. */
+export function topiary(b: Builder, s = 1) {
+  b.push(0, 0, 0, 0, s);
+  b.box(0.6, 0.5, 0.6, 0xf4efe6, 0, 0, 0, { r: 0.04 });
+  b.box(0.64, 0.06, 0.64, 0xd9b24a, 0, 0.44, 0);
+  b.cyl(0.05, 0.06, 0.5, 0x8a5c36, 0, 0.5, 0, { seg: 6 });
+  b.sphere(0.36, 0x3f8f52, 0, 1.2, 0, { seg: 10 });
+  b.sphere(0.24, 0x4aa35c, 0, 1.72, 0, { seg: 10 });
+  b.pop();
+}
+
+/** A three-tier marble fountain. */
+export function fountain(b: Builder) {
+  b.cyl(1.7, 1.8, 0.4, 0xf4efe6, 0, 0, 0, { seg: 20 });
+  b.cyl(1.5, 1.5, 0.06, 0x7cc7ea, 0, 0.36, 0, { seg: 20 });
+  b.cyl(0.24, 0.3, 1.0, 0xf4efe6, 0, 0.4, 0, { seg: 10 });
+  b.cyl(0.9, 0.5, 0.16, 0xf4efe6, 0, 1.3, 0, { seg: 16 });
+  b.cyl(0.8, 0.8, 0.04, 0x7cc7ea, 0, 1.44, 0, { seg: 16 });
+  b.cyl(0.14, 0.18, 0.7, 0xf4efe6, 0, 1.46, 0, { seg: 8 });
+  b.cyl(0.46, 0.24, 0.12, 0xf4efe6, 0, 2.1, 0, { seg: 12 });
+  b.sphere(0.16, 0xd9b24a, 0, 2.36, 0, { seg: 10 });
 }

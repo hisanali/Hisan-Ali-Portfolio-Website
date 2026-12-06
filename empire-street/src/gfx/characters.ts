@@ -293,6 +293,8 @@ export interface Pose {
   hop: number;
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   riding?: boolean;
+  /** Flat on the back with the head toward -z (asleep in a bed); `ry` is ignored. */
+  lying?: boolean;
 }
 
 export class CharacterRenderer {
@@ -348,7 +350,8 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     const drop = sitting ? SIT_DROP : -0.06 * st * sw * sw + 0.007 * breathe * still;
-    root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
+    if (pose.lying) root.compose(p.set(x, y, z), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
+    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const lean = riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11);

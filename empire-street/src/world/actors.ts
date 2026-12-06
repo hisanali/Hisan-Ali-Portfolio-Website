@@ -30,6 +30,8 @@ export class Actor {
   sitting = false;
   /** Running on the spot (a treadmill). */
   jog = false;
+  /** Asleep on a bed: drawn flat on the back. */
+  lying = false;
   stack: CarryStack;
   private path: number[] = [];
   private pathIdx = 0;
@@ -110,7 +112,8 @@ export class Actor {
       pose.phase = this.phase;
       pose.stride = this.stride;
       pose.carrying = this.stack.count > 0;
-      pose.sitting = this.sitting;
+      pose.sitting = this.sitting && !this.lying;
+      pose.lying = this.lying;
       pose.hop = this.hop;
       chars.draw(this.x, this.y, this.z, this.rot, this.look, pose);
     }

@@ -6,6 +6,7 @@ export type ItemKind =
   | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
   | 'fuel' | 'oil' | 'tee' | 'jeans' | 'sneakers' | 'parts' | 'phone' | 'laptop'
   | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
+  | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -44,7 +45,7 @@ interface StationBase {
 export interface ProducerDef extends StationBase {
   type: 'producer';
   model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench'
-    | 'printer' | 'popper' | 'fountain' | 'washer';
+    | 'printer' | 'popper' | 'fountain' | 'washer' | 'saw' | 'joinery' | 'upholstery' | 'keys';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -91,6 +92,13 @@ export interface ServiceDef extends StationBase {
   model?: 'till' | 'pump';
   /** Services sharing a lane name are one bank of checkouts: a customer joins whichever queue is shortest. */
   lane?: string;
+  /** delivery only: a van pulls up instead of a scooter. */
+  vehicle?: 'van';
+  /**
+   * Every customer here needs a seat afterwards (a hotel room), so nobody is sent this way
+   * unless a clean one is free. The seats, not the queue, are then what limits the business.
+   */
+  needsSeat?: boolean;
 }
 
 export interface ShelfDef extends StationBase {
@@ -103,15 +111,15 @@ export interface ShelfDef extends StationBase {
   restock: Vec2;
   /** Seconds an item stays fresh on display; older stock is thrown away. */
   staleAfter?: number;
-  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display';
+  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display' | 'plinth' | 'bar';
   /** rail: the colour of the garments hanging on it. */
   tint?: number;
 }
 
 export interface TableDef extends StationBase {
   type: 'table';
-  /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; the other two are gym machines. */
-  model?: 'seats' | 'treadmill' | 'weights';
+  /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom. */
+  model?: 'seats' | 'treadmill' | 'weights' | 'room';
   /** Seconds a customer stays. Left out = the usual time it takes to eat. */
   stay?: [number, number];
 }

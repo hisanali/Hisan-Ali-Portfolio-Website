@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { type ContractDef, CONTRACTS } from '../config/contracts';
-import { ECON, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
+import { ECON, tierIndex, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS, REGIONAL, type RegionalDef } from '../config/meta';
 import type { BusinessDef, UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import { MAT } from '../gfx/builder';
@@ -152,6 +152,9 @@ export class Game {
       districtOpen: (id) => this.districtOpen(id),
       powerOut: () => this.event?.kind === 'powercut',
       awayEfficiency: (def) => this.awayEfficiency(def),
+      reputationPrice: (def) => this.reputationState(def.district ?? 'neighborhood').price,
+      reputationVip: (def) => this.reputationState(def.district ?? 'neighborhood').vip,
+      addReputation: (def, points) => this.addReputation(def.district ?? 'neighborhood', points),
       toast: (text, kind) => bus.emit('toast', { text, kind }),
       onCritic: (site, happy) => this.onCritic(site, happy),
       onUnlock: (site, id, def) => this.onUnlock(site, id, def),
@@ -336,6 +339,45 @@ export class Game {
     bus.emit('toast', { text: `${site.def.name} opened branch ${st.count + 1}: +${formatCash(st.each * 60)}/min`, kind: 'gold' });
     bus.emit('change');
     this.persist(true);
+  }
+
+  // ---- reputation -----------------------------------------------------------
+
+  /** Where a district stands: its tier, what the tier is worth, and how far it is to the next one. */
+  reputationState(district: string): { points: number; tier: number; name: string; price: number; vip: number; next: { name: string; points: number } | null; progress: number } {
+    const tiers = ECON.reputation.tiers;
+    const points = this.save.reputation[district] ?? 0;
+    const tier = tierIndex(points);
+    const t = tiers[tier];
+    const next = tiers[tier + 1] ?? null;
+    const progress = next ? (points - t.points) / (next.points - t.points) : 1;
+    return { points, tier, name: t.name, price: t.price, vip: t.vip, next: next ? { name: next.name, points: next.points } : null, progress };
+  }
+
+  /** Adds reputation to a district (or takes some away: a tier, once reached, is kept). */
+  addReputation(district: string, points: number) {
+    const tiers = ECON.reputation.tiers;
+    const before = this.save.reputation[district] ?? 0;
+    const tier = tierIndex(before);
+    const after = Math.max(tiers[tier].points, before + points);
+    this.save.reputation[district] = after;
+    const now = tierIndex(after);
+    if (now <= tier) return;
+    // Prices across the district go up with the new tier.
+    for (const s of this.sites) if ((s.def.district ?? 'neighborhood') === district) s.applyUpgrades();
+    const name = DISTRICTS.find((d) => d.id === district)?.name ?? 'The district';
+    this.audio.levelUp();
+    bus.emit('toast', { text: `${name} is now ${tiers[now].name}: +${Math.round((tiers[now].price - 1) * 100)}% prices there`, kind: 'gold' });
+    bus.emit('change');
+  }
+
+  /** What managed businesses nobody is watching add to their districts over `days` game days. */
+  private passiveReputation(days: number, share = 1) {
+    const r = ECON.reputation;
+    for (const s of this.sites) {
+      if (!s.owned || !s.hasManager || s.active) continue;
+      this.addReputation(s.def.district ?? 'neighborhood', (this.hasRegional(s.def) ? r.regionalPerDay : r.managedPerDay) * days * share);
+    }
   }
 
   // ---- regional managers ---------------------------------------------------
@@ -792,6 +834,7 @@ export class Game {
       perSec += s.estimateProfit() * (this.offlineEfficiency(s.def) + branches);
     }
     const amount = Math.floor(perSec * seconds);
+    this.passiveReputation(seconds / ECON.day.length, ECON.reputation.offlineShare);
     if (amount > 0) this.offline = { amount: amount + (this.offline?.amount ?? 0), seconds };
   }
 
@@ -900,6 +943,7 @@ export class Game {
       st.dayCosts = 0;
     }
     bus.emit('toast', { text: `Day ${this.save.day - 1} closed · Profit ${formatCash(Math.max(0, profit))}`, kind: 'blue' });
+    this.passiveReputation(1);
     for (const s of this.sites) {
       const fees = s.collectFees();
       if (fees > 0) bus.emit('toast', { text: `${s.def.name}: ${s.members} members paid ${formatCash(fees)}`, kind: 'gold' });

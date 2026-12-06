@@ -46,6 +46,11 @@ export interface Ctx {
   powerOut(): boolean;
   /** The share of its estimated profit a managed business earns while the player is elsewhere. */
   awayEfficiency(def: BusinessDef): number;
+  /** What the district's reputation does to this business's prices and to how often a VIP turns up. */
+  reputationPrice(def: BusinessDef): number;
+  reputationVip(def: BusinessDef): number;
+  /** Adds to (or, below zero, takes from) the reputation of the district this business is in. */
+  addReputation(def: BusinessDef, points: number): void;
   toast(text: string, kind?: string): void;
   onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
@@ -326,7 +331,7 @@ export class Site {
       const def = this.def.upgrades.find((d) => d.effect === effect);
       return def ? this.upgradeLevel(def.id) : 0;
     };
-    this.priceMult = u.price(lv('price'));
+    this.priceMult = u.price(lv('price')) * this.ctx.reputationPrice(this.def);
     this.prodTimeMult = u.prodTime(lv('prodSpeed'));
     this.capBonus = u.prodCap(lv('prodCap'));
     this.trafficMult = u.traffic(lv('traffic'));
@@ -414,7 +419,7 @@ export class Site {
         const kind = this.products.get(d.product)!.item;
         const ry = (d.rot ?? 0) * Math.PI / 2;
         const deep = d.model === 'gondola' || d.model === 'fridge';
-        const pile = new Pile(pool, kind, this.wx(d.x), deep ? 0.84 : 0.88, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
+        const pile = new Pile(pool, kind, this.wx(d.x), deep ? 0.84 : d.model === 'plinth' ? 0.5 : 0.88, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
         pile.setCount(this.save.stock[d.id + ':' + d.product] ?? 0);
         const zone: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.25 };
         const sh: ShelfRT = { def: d, pile, zone, mesh: null, ages: [], warn: false };
@@ -442,6 +447,11 @@ export class Site {
           seats = [{ x, z: z + 0.05, rot: 0, who: null }];
           left = [0.66, 0.03, 0.3];
           tipAt = [-0.66, 0.03, 0.3];
+        } else if (d.model === 'room') {
+          // The guest's feet: they lie on the bed with their head on the pillow.
+          seats = [{ x, z: z + 0.84, rot: 0, who: null }];
+          left = [0.93, 0.03, 0.35];
+          tipAt = [-0.94, 0.46, -0.76];
         } else {
           seats = [
             { x: x - 1.02, z, rot: Math.PI / 2, who: null },
@@ -450,10 +460,10 @@ export class Site {
           left = [0, 0.78, 0.12];
           tipAt = [0, 0.78, -0.22];
         }
-        const gym = d.model === 'treadmill' || d.model === 'weights';
+        const linen = d.model === 'treadmill' || d.model === 'weights' || d.model === 'room';
         const t: TableRT = {
           def: d, x, z, seats,
-          trash: new Pile(pool, gym ? 'towel' : 'trash', x + left[0], left[1], z + left[2], 2, 1, 0.4, 0.3, 0.3, 2),
+          trash: new Pile(pool, linen ? 'towel' : 'trash', x + left[0], left[1], z + left[2], 2, 1, 0.4, 0.3, 0.3, 2),
           tip: new CashPile(pool, x + tipAt[0], tipAt[1], z + tipAt[2], baseUnit * 0.6, true),
           cleanT: 0, claimed: null, zone: { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
         };
@@ -497,6 +507,10 @@ export class Site {
     else if (p.def.model === 'popper') M.popcornMachine(b, p.tier);
     else if (p.def.model === 'fountain') M.sodaFountain(b, p.tier);
     else if (p.def.model === 'washer') M.towelWasher(b, p.tier);
+    else if (p.def.model === 'saw') M.sawmill(b, p.tier);
+    else if (p.def.model === 'joinery') M.joineryBench(b, p.tier);
+    else if (p.def.model === 'upholstery') M.upholsteryBench(b, p.tier);
+    else if (p.def.model === 'keys') M.keyDesk(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
@@ -532,6 +546,8 @@ export class Site {
     else if (s.def.model === 'fridge') M.fridge(b, this.theme);
     else if (s.def.model === 'rail') M.clothesRail(b, this.theme, s.def.tint ?? this.theme.accent);
     else if (s.def.model === 'display') M.displayTable(b, this.theme);
+    else if (s.def.model === 'plinth') M.showroomStage(b, this.theme);
+    else if (s.def.model === 'bar') M.lobbyBar(b, this.theme);
     else M.pastryCase(b, this.theme);
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
@@ -541,6 +557,7 @@ export class Site {
     if (t.def.model === 'seats') M.seatRow(b, this.theme);
     else if (t.def.model === 'treadmill') M.treadmill(b, this.theme);
     else if (t.def.model === 'weights') M.weightsBench(b, this.theme);
+    else if (t.def.model === 'room') M.hotelRoom(b, this.theme);
     else M.table(b, this.theme);
     this.setMesh(t, b.mesh(), t.def.x, t.def.z);
   }
@@ -635,6 +652,15 @@ export class Site {
       // Only the console end of a treadmill blocks the way: the belt is walked on.
       if (t.def.model === 'treadmill') { add(x - 0.45, z - 0.95, x + 0.45, z - 0.55); continue; }
       if (t.def.model === 'weights') { add(x - 0.8, z - 0.72, x + 0.8, z - 0.42); add(x - 0.25, z - 0.42, x + 0.25, z + 0.62); continue; }
+      if (t.def.model === 'room') {
+        // bed, bedside table, the wall behind and the stub walls either side
+        add(x - 0.61, z - 1.05, x + 0.61, z + 0.95);
+        add(x - 1.14, z - 1.06, x - 0.74, z - 0.66);
+        add(x - 1.3, z - 1.26, x + 1.3, z - 1.14);
+        add(x - 1.34, z - 1.2, x - 1.26, z - 0.16);
+        add(x + 1.26, z - 1.2, x + 1.34, z - 0.16);
+        continue;
+      }
       add(x - 0.58, z - 0.58, x + 0.58, z + 0.58);
       add(x - 1.3, z - 0.27, x - 0.76, z + 0.27);
       add(x + 0.76, z - 0.27, x + 1.3, z + 0.27);
@@ -1008,7 +1034,7 @@ export class Site {
         if (t) {
           t.claimed = e;
           e.table = t;
-          e.goTo(this.nav, t.x, t.z + 1.0);
+          e.goTo(this.nav, t.x, t.z + (t.def.model === 'room' ? 1.5 : 1.0));
           e.state = 'toTable';
         } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
@@ -1195,7 +1221,7 @@ export class Site {
     let vip = false;
     const checkoutOnly = d.menu.length === 0;
     if (this.ctx.save.level >= 3 && Math.random() < c.bulkChance) n = randInt(c.bulkSize[0], c.bulkSize[1]);
-    if (this.ctx.save.level >= 5 && Math.random() < c.vipChance) { vip = true; n = randInt(c.vipSize[0], c.vipSize[1]); }
+    if (this.ctx.save.level >= 5 && Math.random() < c.vipChance * this.ctx.reputationVip(this.def)) { vip = true; n = randInt(c.vipSize[0], c.vipSize[1]); }
     // Spread the order over the menu by weight.
     const order: OrderLine[] = [];
     if (checkoutOnly) return { order, vip };
@@ -1272,12 +1298,13 @@ export class Site {
         if (s.cars.length >= s.def.carSlots!.length) continue;
         const { order, vip } = this.makeOrder(s);
         const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
-        const car = new Car(s, s.def.kind === 'delivery' ? M.scooterMesh(color) : M.carMesh(color));
+        const van = s.def.vehicle === 'van';
+        const car = new Car(s, van ? M.vanMesh(color) : s.def.kind === 'delivery' ? M.scooterMesh(color) : M.carMesh(color));
         car.x = this.x0 - 38;
         car.z = 7.3;
         car.order = order;
         car.vip = vip;
-        if (s.def.kind === 'delivery') car.rider = riderLook(color);
+        if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
         car.mesh.position.set(car.x, -0.1, car.z);
         this.ctx.stage.scene.add(car.mesh);
         s.cars.push(car);
@@ -1285,8 +1312,29 @@ export class Site {
         continue;
       }
       if (this.queueFull(s)) continue;
+      // Nobody is sent to a full hotel: every guest on the way has a clean room waiting.
+      if (s.def.needsSeat && this.seatsReady() <= this.seatsPromised()) continue;
       this.spawnWalker(s, false);
     }
+  }
+
+  /** Clean, empty seats (rooms) that a new arrival could be given. */
+  private seatsReady(): number {
+    let n = 0;
+    for (const t of this.tables) {
+      if (!this.stationOpen(t.def) || t.trash.count > 0) continue;
+      for (const seat of t.seats) if (!seat.who) n++;
+    }
+    return n;
+  }
+
+  /** Customers on their way to a service that owes each of them a seat. */
+  private seatsPromised(): number {
+    let n = 0;
+    for (const c of this.customers) {
+      if (c.service.def.needsSeat && (c.state === 'walk' || c.state === 'browse' || c.state === 'queue')) n++;
+    }
+    return n;
   }
 
   /** A customer on foot: may visit self-service shelves first, then queues at the service. */
@@ -1450,6 +1498,7 @@ export class Site {
             c.rot = c.seat!.rot;
             if (td.model === 'treadmill') { c.jog = true; c.y = 0.14; c.stack.clear(); }
             else if (td.model === 'weights') { c.sitting = true; c.y = 0.13; c.stack.clear(); }
+            else if (td.model === 'room') { c.lying = true; c.y = 0.64; c.rot = 0; c.stack.clear(); }
             else { c.sitting = true; c.y = 0.1; }
             const stay = td.stay ?? cfg.eatSeconds;
             c.eatT = rand(stay[0], stay[1]);
@@ -1466,6 +1515,8 @@ export class Site {
             t.tip.add(tip);
             t.trash.add(1);
             c.jog = false;
+            c.lying = false;
+            if (t.def.model === 'room') this.ctx.save.stats.guests++;
             if (this.def.shows) this.ctx.save.stats.films++;
             if (this.def.membership) this.tryJoin(c);
             c.seat!.who = null;
@@ -1561,6 +1612,7 @@ export class Site {
     c.moodT = 2.5;
     this.save.rating = Math.max(1, this.save.rating - ECON.rating.angryLoss);
     this.save.stats.angry++;
+    this.ctx.addReputation(this.def, -ECON.reputation.perAngry);
     if (this.active) this.ctx.audio.angry();
     if (c.critic) this.ctx.onCritic(this, false);
     this.leave(c);
@@ -1699,6 +1751,7 @@ export class Site {
     else this.save.rating = Math.max(1, this.save.rating - ECON.rating.slowLoss);
     if (who instanceof Customer && who.critic) ctx.onCritic(this, mood > 0.45);
     ctx.save.stats.served++;
+    ctx.addReputation(this.def, who.vip ? ECON.reputation.perVip : ECON.reputation.perSale);
     ctx.addXp(units * ECON.xp.perItem);
     ctx.track('serve', 1, this.def.id);
     ctx.track('sell', units, this.def.id);
@@ -1721,7 +1774,7 @@ export class Site {
       who.bill = gross;
       who.mood = 'happy';
       who.moodT = 1.2;
-      const seat = s.def.dineIn && Math.random() < ECON.customers.dineInChance ? this.freeSeat() : null;
+      const seat = s.def.dineIn && (s.def.needsSeat || Math.random() < ECON.customers.dineInChance) ? this.freeSeat() : null;
       if (seat) {
         seat.seat.who = who;
         who.table = seat.table;
@@ -1923,7 +1976,8 @@ export class Site {
     const demand = new Map<string, { units: number; value: number }>();
     for (const s of this.services) {
       if (!this.stationOpen(s.def) || !s.server) continue;
-      const perSec = (1 / s.def.interval) * traffic;
+      let perSec = (1 / s.def.interval) * traffic;
+      if (s.def.needsSeat) perSec = Math.min(perSec, this.seatTurnover());
       const avg = (s.def.orderMin + s.def.orderMax) / 2;
       const total = s.def.menu.reduce((a, m) => a + (m.every ? 0 : m.weight), 0);
       for (const m of s.def.menu) {
@@ -1959,6 +2013,19 @@ export class Site {
     profit += (this.members * this.memberFee()) / ECON.day.length;
     profit -= this.dailyCosts() / ECON.day.length;
     return Math.max(0, profit);
+  }
+
+  /** Guests per second the open rooms can take: each is slept in, then cleaned, then walked to. */
+  private seatTurnover(): number {
+    const cleaners = this.staff.filter((e) => e.def.role === 'cleaner').length;
+    if (cleaners === 0) return 0;
+    let perSec = 0;
+    for (const t of this.tables) {
+      if (!this.stationOpen(t.def)) continue;
+      const stay = t.def.stay ?? ECON.customers.eatSeconds;
+      perSec += t.seats.length / ((stay[0] + stay[1]) / 2 + ECON.customers.roomTurnaround);
+    }
+    return perSec;
   }
 
   staffInfo(id: string) {
@@ -2082,6 +2149,7 @@ export class Site {
     for (const c of this.customers) {
       c.draw(chars, dt);
       const front = c.state === 'queue' && c.slot === 0 && c.arrived;
+      if (c.lying) { bubbles.draw(c.x + 0.5, 1.75, c.z - 1.3, 'zzz', 0, false, 0.62 + Math.sin(c.phase * 0.5) * 0.04); continue; }
       if (c.mood === 'angry') bubbles.draw(c.x, 2.45, c.z, 'angry', 0);
       else if (front && c.remaining > 0) {
         const line = c.order.find((o) => o.got < o.need)!;

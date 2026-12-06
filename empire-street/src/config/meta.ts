@@ -1,4 +1,5 @@
 import type { SaveData } from '../core/state';
+import { tierIndex } from './economy';
 
 // Long-term goals that sit on top of the shop loop: one-off achievements and the pool of
 // daily challenges. Both read plain numbers out of the save, so adding one is a single line.
@@ -23,6 +24,7 @@ const sites = (save: SaveData) => Object.values(save.sites);
 const owned = (save: SaveData) => sites(save).filter((s) => s.owned).length;
 const managers = (save: SaveData) => sites(save).filter((s) => s.owned && s.unlocked.manager).length;
 const staff = (save: SaveData) => sites(save).reduce((n, s) => n + Object.keys(s.staff).length, 0);
+const bestTier = (save: SaveData) => Math.max(0, ...Object.values(save.reputation).map((p) => tierIndex(p)));
 const bestRating = (save: SaveData) => Math.max(0, ...sites(save).filter((s) => s.owned && s.stats.served >= 30).map((s) => s.rating));
 
 export const ACHIEVEMENTS: AchievementDef[] = [
@@ -62,6 +64,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'films300', name: 'Full House', desc: 'Seat 300 filmgoers', icon: 'film', target: 300, reward: 120_000_000, value: (s) => s.stats.films },
   { id: 'members50', name: 'Members Club', desc: 'Have 50 gym members at once', icon: 'dumbbell', target: 50, reward: 300_000_000, value: (s) => Object.values(s.sites).reduce((a, x) => Math.max(a, x.members ?? 0), 0) },
   { id: 'regional3', name: 'Org Chart', desc: 'Hire 3 regional managers', icon: 'staff', target: 3, reward: 150_000_000, value: (s) => Object.values(s.regional).filter(Boolean).length },
+  { id: 'own14', name: 'High Society', desc: 'Own 14 businesses', icon: 'shop', target: 14, reward: 6_000_000_000, value: owned },
+  { id: 'earn100b', name: 'Twelve Figures', desc: 'Earn $100,000,000,000 in total', icon: 'coin', target: 100_000_000_000, reward: 4_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'guests200', name: 'Fully Booked', desc: 'Put up 200 hotel guests', icon: 'bed', target: 200, reward: 2_500_000_000, value: (s) => s.stats.guests },
+  { id: 'famous', name: 'Talk of the District', desc: 'Become Famous in any district', icon: 'star', target: 3, reward: 50_000_000, value: bestTier },
+  { id: 'legend', name: 'Living Legend', desc: 'Become Legendary in any district', icon: 'trophy', target: 4, reward: 1_000_000_000, value: bestTier },
   { id: 'fuel200', name: 'Full Tank', desc: 'Fill up 200 cars', icon: 'pump', target: 200, reward: 8_000_000, value: (s) => s.stats.fills },
   { id: 'branch5', name: 'Franchise Owner', desc: 'Open 5 branches', icon: 'branch', target: 5, reward: 5_000_000, value: (s) => Object.values(s.branches).reduce((a, b) => a + b, 0) },
   { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },
@@ -126,4 +133,5 @@ export const REGIONAL: RegionalDef[] = [
   { district: 'commercial', title: 'Commercial Director', cost: 8_000_000 },
   { district: 'downtown', title: 'Downtown Director', cost: 90_000_000 },
   { district: 'beach', title: 'Beachfront Director', cost: 900_000_000 },
+  { district: 'luxury', title: 'Luxury Director', cost: 9_000_000_000 },
 ];

@@ -32,9 +32,13 @@ export const GATES: GateDef[] = [
     opened: 'Downtown is open! Walk east past the car wash' },
   { district: 'beach', x: 236.6, wall: 233, sign: 'BEACHFRONT', bg: '#29b6c9', fg: '#ffffff', post: 0x29b6c9,
     opened: 'The Beachfront is open! Walk east past the electronics store' },
+  { district: 'luxury', x: 293.6, wall: 290, sign: 'LUXURY DISTRICT', bg: '#a36bf2', fg: '#ffffff', post: 0xa36bf2,
+    opened: 'The Luxury District is open! Walk east past the gym' },
 ];
 /** East end of the street once every gate has opened. */
-export const WORLD_END = 290;
+export const WORLD_END = 351;
+/** Where the beach behind the shops gives way to the Luxury District's avenue. */
+const BEACH_END = 300.4;
 
 /** How far east the player can walk when the first `open` gates are open. */
 export function eastLimit(open: number): number {
@@ -49,6 +53,9 @@ const GRASS_D = 0x7cc46a;
 const SAND = 0xf0e2bd;
 const SAND_D = 0xe4d3a6;
 const SEA = 0x3fb6d8;
+const MARBLE = 0xf4efe6;
+const MARBLE_D = 0xe3dccf;
+const GILT = 0xd9b24a;
 
 interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
 
@@ -60,6 +67,7 @@ export class Street {
   private commercialBuilt = false;
   private downtownBuilt = false;
   private beachBuilt = false;
+  private luxuryBuilt = false;
   /** How many gates are open, counting from the west. */
   private open = 0;
   private requires: string[] = [];
@@ -92,25 +100,25 @@ export class Street {
   private buildGround() {
     const b = new Builder();
     // grass, road, sidewalks, alley
-    const L = 470;
-    const cx = 155;
+    const L = 540;
+    const cx = 190;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
     b.box(L, 0.1, 9.2, ASPHALT, cx, -0.22, 8.0);
     b.box(L, 0.16, 3.4, PAVING, cx, -0.16, SIDEWALK_Z / 2);
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, SIDEWALK_Z + 0.15);
     b.box(L, 0.16, 3.0, PAVING, cx, -0.16, 14.1);
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
-    for (let x = -60; x <= 370; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
+    for (let x = -60; x <= 440; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
     b.box(L, 0.004, 0.05, PAVING_D, cx, 0, 1.65);
     // lane markings
-    for (let x = -60; x <= 370; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+    for (let x = -60; x <= 440; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
     b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
-    for (let x = -60; x <= 370; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
+    for (let x = -60; x <= 440; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
     // park across the street
-    for (let x = -50; x <= 362; x += 7) {
+    for (let x = -50; x <= 432; x += 7) {
       M.tree(b.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); b.pop();
     }
-    for (let x = -46; x <= 362; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
+    for (let x = -46; x <= 432; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     const m = this.add(b, false);
     m.receiveShadow = true;
@@ -140,10 +148,9 @@ export class Street {
     this.stage.scene.add(sign);
   }
 
-  private buildBackdrop(x0: number, x1: number, seed: number, tall = 1) {
+  private buildBackdrop(x0: number, x1: number, seed: number, tall = 1, colors = [0xf6c8a8, 0xbfd9f2, 0xf7e3a1, 0xc9e4c5, 0xe8c6ee, 0xf2b8b0, 0xcfd8e6]) {
     const b = new Builder();
     const glow = new Builder();
-    const colors = [0xf6c8a8, 0xbfd9f2, 0xf7e3a1, 0xc9e4c5, 0xe8c6ee, 0xf2b8b0, 0xcfd8e6];
     let x = x0;
     let i = seed;
     while (x < x1) {
@@ -294,6 +301,7 @@ export class Street {
     if (this.eastBuilt) this.buildGate(0);
     if (this.commercialBuilt) this.buildGate(1);
     if (this.downtownBuilt) this.buildGate(2);
+    if (this.beachBuilt) this.buildGate(3);
   }
 
   /** Commercial Street itself: the gaps between its shops, the lot under construction and the far end. */
@@ -420,7 +428,7 @@ export class Street {
     }
     // the beach itself, behind everything
     const x0 = 244;
-    const x1 = 372;
+    const x1 = BEACH_END;
     const w = x1 - x0;
     const cx = (x0 + x1) / 2;
     b.box(w, 0.1, 12, SAND, cx, -0.2, -18.8);
@@ -433,30 +441,78 @@ export class Street {
       if (k % 2 === 0) { M.parasol(b.push(x + 2.6, -0.1, -19.6 - k * 0.4, k), [0xe8503a, 0xffc23d, 0x29b6c9, 0xf2a65a, 0xc2457a][k]); b.pop(); }
     }
     // a couple of sails out on the water
-    for (const [x, z, c] of [[258, -40, 0xfdfdf8], [279, -52, 0xffc23d], [301, -44, 0xe8503a]] as [number, number, number][]) {
+    for (const [x, z, c] of [[258, -40, 0xfdfdf8], [279, -52, 0xffc23d], [291, -44, 0xe8503a]] as [number, number, number][]) {
       b.box(2.2, 0.3, 0.7, 0xfdfdf8, x, -0.15, z, { r: 0.1 });
       b.box(0.08, 3.0, 0.08, 0x8a5c36, x, 0.1, z);
       b.box(1.5, 2.2, 0.04, c, x + 0.8, 0.6, z, { rz: -0.12 });
     }
     // sandy gaps between the shops
-    for (const x of [245.2, 267, 287.6]) {
-      const gw = x < 250 ? 3.2 : x < 280 ? 3.6 : 4.4;
+    for (const x of [245.2, 267]) {
+      const gw = x < 250 ? 3.2 : 3.6;
       b.box(gw, 0.02, 10, SAND, x, 0, -5.2);
       M.palm(b.push(x, 0, -3.6), 1.05, x > 260 ? 0.4 : -0.4); b.pop();
       M.bush(b.push(x + 0.6, 0, -1.5), 1.0); b.pop();
       M.fence(b.push(x, 0, -0.1), gw + 0.2, 0xf2efe6); b.pop();
     }
-    // the far end
-    M.backdropBuilding(b.push(WORLD_END + 8.5, 0, -6.5), 12, 8, 11, 0xf6c8a8, 3); b.pop();
+    b.box(1.9, 0.02, 12, SAND, 285.95, 0, -6);
+    M.bush(b.push(285.95, 0, -1.4), 1.0); b.pop();
+    // the marble square at the far end, and the gate to the Luxury District
+    const px = GATES[3].x;
+    b.box(13.4, 0.02, 12, MARBLE, px, 0, -6);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, MARBLE_D, px, 0.02, -1 - i * 2);
+    for (let i = 0; i < 5; i++) b.box(0.08, 0.006, 12, MARBLE_D, px - 5.2 + i * 2.6, 0.02, -6);
+    b.box(13.4, 0.008, 0.16, GILT, px, 0.02, -0.2);
+    M.fountain(b.push(px, 0, -7.0)); b.pop();
+    for (const [x, z, s] of [[-5.4, -10.4, 1.15], [5.4, -10.4, 1.15], [-5.6, -4.2, 1.0], [5.6, -4.2, 1.0]] as [number, number, number][]) {
+      M.topiary(b.push(px + x, 0, z), s); b.pop();
+    }
+    M.bench(b.push(px - 3.6, 0, -3.0, Math.PI)); b.pop();
+    M.bench(b.push(px + 3.6, 0, -3.0, Math.PI)); b.pop();
+    // a red carpet under the arch
+    b.box(2.4, 0.012, 3.4, 0x8f2f45, px, 0.004, SIDEWALK_Z / 2);
+    for (const z of [0.12, SIDEWALK_Z - 0.12]) b.box(2.4, 0.014, 0.1, GILT, px, 0.004, z);
+    this.arch(b, GATES[3]);
     this.add(b);
-    this.buildProps(232, WORLD_END + 4);
+    this.buildProps(232, 290);
+    this.buildGate(3);
+    for (const g of this.glow) g.visible = this.lit;
+  }
+
+  /** The Luxury District: a marble avenue, clipped trees between the shops, pale towers behind. */
+  private buildLuxury() {
+    this.luxuryBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX < GATES[3].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // marble gaps between the shops, each with clipped trees and a gilded rail
+    for (const [x, gw] of [[302.2, 3.2], [324, 3.6], [348.7, 4.6]] as [number, number][]) {
+      b.box(gw, 0.02, 10, MARBLE, x, 0, -5.2);
+      M.topiary(b.push(x, 0, -3.4), 1.1); b.pop();
+      M.topiary(b.push(x, 0, -7.6), 0.95); b.pop();
+      M.fence(b.push(x, 0, -0.1), gw + 0.2, GILT); b.pop();
+    }
+    // a long lawn with hedges behind the shops, in front of the towers
+    b.box(72, 0.06, 5, 0x6fbf73, 336.4, -0.16, -19);
+    for (let x = 303; x < 372; x += 5.5) { M.topiary(b.push(x, -0.12, -18.2 - (Math.round(x) % 2) * 1.4), 1.25); b.pop(); }
+    // the far end
+    M.backdropBuilding(b.push(WORLD_END + 8.5, 0, -6.5), 12, 11, 11, 0xe9dff2, 5); b.pop();
+    this.add(b);
+    this.buildBackdrop(BEACH_END, 378, 47, 2.1, [0xf3ead8, 0xe6d7f2, 0xfaf3e3, 0xd9cfe8, 0xf0e0c0, 0xdfe3ea]);
+    this.buildProps(290, WORLD_END + 4);
     for (const g of this.glow) g.visible = this.lit;
   }
 
   /** Static collision for everything that is not a shop. */
   private buildCollision() {
     const o = this.obstacles;
-    o.push({ x0: -80, x1: 340, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
+    o.push({ x0: -80, x1: 430, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
     o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
     o.push(this.eastWall);
     // frontage that is not a shop: neighbour, driveway mouth, plaza, gaps and future lots
@@ -465,7 +521,7 @@ export class Street {
       o.push({ x0: x, x1: lot.lotX - (lot.shell.forecourt ?? 0) - 0.3, z0: -1, z1: 0.02 });
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
     }
-    o.push({ x0: x, x1: 340, z0: -1, z1: 0.02 });
+    o.push({ x0: x, x1: 430, z0: -1, z1: 0.02 });
   }
 
   /** The fenced yard east of the burger shop, replaced by the wing when it is built. */
@@ -503,6 +559,7 @@ export class Street {
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
     if (!this.downtownBuilt && playerX > 132) this.buildDowntown();
     if (!this.beachBuilt && playerX > 212) this.buildBeach();
+    if (!this.luxuryBuilt && playerX > 268) this.buildLuxury();
     const lit = night > 0.35;
     if (lit !== this.lit) {
       this.lit = lit;

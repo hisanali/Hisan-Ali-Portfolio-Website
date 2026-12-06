@@ -480,6 +480,13 @@ export class Hud {
           <div class="district-head"><span class="district-dot"></span><div><b>${esc(d.name)}</b><em>${esc(d.blurb)}</em></div>${open ? '' : `<span class="lockchip">${ICON.lock}${formatCash(d.requires)}</span>`}</div>`;
         const here = g.sites.filter((x) => (x.def.district ?? 'neighborhood') === d.id);
         if (!open) html += `<div class="bar thin"><i style="width:${Math.min(100, (save.lifetime / d.requires) * 100)}%"></i></div>`;
+        if (open && here.some((x) => x.owned)) {
+          const rep = g.reputationState(d.id);
+          const bonus = rep.tier > 0 ? `+${Math.round((rep.price - 1) * 100)}% prices · ${rep.vip}x VIPs` : 'No bonus yet';
+          const to = rep.next ? `${Math.floor(rep.points).toLocaleString('en-US')} / ${rep.next.points.toLocaleString('en-US')} to ${esc(rep.next.name)}` : 'Top tier reached';
+          html += `<div class="rep" data-tier="${rep.tier}"><div class="rep-line"><span class="rep-tier">${ICON.star}${esc(rep.name)}</span><span class="rep-bonus">${bonus}</span><em>${to}</em></div>
+            <div class="bar thin"><i style="width:${Math.min(100, rep.progress * 100)}%"></i></div></div>`;
+        }
         {
           for (const site of here) {
             const def = site.def;
@@ -525,6 +532,7 @@ export class Hud {
               <div class="row-sub">${sub}</div></div>
             <button class="buy" data-act="regional" data-id="${r.district}" ${st.hired ? '' : `data-cost="${r.cost}"`} ${st.ready ? '' : 'disabled'}>${st.hired ? '<small>Hired</small>For good' : `<small>Hire</small>${formatCash(r.cost)}`}</button></div>`;
         }
+        html += `<div class="note">Every customer served adds to a district's reputation, and so do managed businesses while you are away. Each tier raises prices across the district for good.</div>`;
         html += `<div class="note">A regional manager looks after a whole district. Its businesses then earn ${Math.round(ECON.automation.regionalAway * 100)}% instead of ${Math.round(ECON.automation.awayEfficiency * 100)}% while you are somewhere else, and ${Math.round(ECON.automation.regionalOffline * 100)}% instead of ${Math.round(ECON.automation.offlineEfficiency * 100)}% while the game is closed.</div>`;
       }
       // Branches: any business that already runs itself can be opened again somewhere else.

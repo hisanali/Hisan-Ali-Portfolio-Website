@@ -47,6 +47,14 @@ export const CONTRACTS: ContractDef[] = [
     desc: 'Smoothie fruit straight from the produce aisle' },
   { id: 'clubkit', name: 'Club Kit', icon: 'shirt', from: 'fashion', to: 'gym', cost: 800_000_000, traffic: 1.2,
     desc: 'Gym kit from your own fashion store' },
+  { id: 'smarthome', name: 'Smart Home Showroom', icon: 'chip', from: 'electronics', to: 'furniture', cost: 2_000_000_000, price: 1.12,
+    desc: 'Volt House wires up the display rooms' },
+  { id: 'fabrics', name: 'Designer Fabrics', icon: 'shirt', from: 'fashion', to: 'furniture', cost: 2_500_000_000, traffic: 1.18,
+    desc: 'Thread & Co. dresses the sofas in this season\'s colours' },
+  { id: 'breakfast', name: 'Bakery Breakfast', icon: 'bread', from: 'bakery', to: 'hotel', cost: 4_000_000_000, costCut: 0.3,
+    desc: 'The bakery sends the breakfast trays every morning' },
+  { id: 'suites', name: 'Furnished Suites', icon: 'sofa', from: 'furniture', to: 'hotel', cost: 6_000_000_000, price: 1.15,
+    desc: 'Oak & Ember furnishes every room' },
 ];
 
 export function contractEffect(c: ContractDef): string {

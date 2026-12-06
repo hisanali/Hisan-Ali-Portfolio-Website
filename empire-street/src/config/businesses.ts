@@ -4,6 +4,8 @@ import { CINEMA } from './cinema';
 import { ELECTRONICS } from './electronics';
 import { FASHION } from './fashion';
 import { GYM } from './gym';
+import { FURNITURE } from './furniture';
+import { HOTEL } from './hotel';
 import { ICECREAM } from './icecream';
 import { PETROL } from './petrol';
 import { PIZZA } from './pizza';
@@ -219,7 +221,7 @@ const COFFEE: BusinessDef = {
 };
 
 /** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM];
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -245,8 +247,6 @@ export const STYLES: StyleDef[] = [
 ];
 
 export const PLANNED: PlannedBusiness[] = [
-  { id: 'furniture', name: 'Furniture Store', district: 'luxury', icon: 'sofa' },
-  { id: 'hotel', name: 'Hotel', district: 'luxury', icon: 'bed' },
   { id: 'factory', name: 'Manufacturing Factory', district: 'industrial', icon: 'gear' },
   { id: 'warehouse', name: 'Logistics Warehouse', district: 'industrial', icon: 'box' },
   { id: 'mall', name: 'Shopping Mall', district: 'financial', icon: 'bag' },

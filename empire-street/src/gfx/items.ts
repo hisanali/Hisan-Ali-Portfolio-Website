@@ -10,6 +10,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   produce: 0.22, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31, soap: 0.26, wax: 0.16,
   fuel: 0.36, oil: 0.31, tee: 0.085, jeans: 0.11, sneakers: 0.16, parts: 0.15, phone: 0.075, laptop: 0.06,
   ticket: 0.04, popcorn: 0.3, soda: 0.32, towel: 0.1, smoothie: 0.33, water: 0.3,
+  timber: 0.17, plank: 0.11, chair: 0.3, sidetable: 0.25, sofa: 0.25, keycard: 0.04, tray: 0.17, bottle: 0.36,
   cash: 0.085, trash: 0.14,
 };
 
@@ -178,6 +179,53 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.cyl(0.035, 0.07, 0.06, 0x9fd4f2, 0, 0.2, 0, { seg: 10 });
       b.cyl(0.04, 0.04, 0.035, 0x4c8df6, 0, 0.26, 0, { seg: 8 });
       break;
+    case 'timber':
+      for (const [z, c] of [[-0.085, 0x8a5c36], [0.085, 0x9a6b3f]] as [number, number][]) {
+        b.cyl(0.082, 0.082, 0.36, c, 0, -0.098, z, { rz: Math.PI / 2, seg: 8 });
+        b.cyl(0.058, 0.058, 0.364, 0xe2c08d, 0, -0.1, z, { rz: Math.PI / 2, seg: 8 });
+      }
+      break;
+    case 'plank':
+      b.box(0.36, 0.05, 0.2, 0xe2c08d, 0, 0, 0);
+      b.box(0.36, 0.05, 0.2, 0xd9b27a, 0.01, 0.052, 0.015, { ry: 0.08 });
+      break;
+    case 'chair':
+      for (const x of [-0.1, 0.1]) for (const z of [-0.09, 0.11]) b.box(0.035, 0.15, 0.035, 0x6b4a2e, x, 0, z);
+      b.box(0.25, 0.04, 0.25, 0x8a5c36, 0, 0.15, 0.01, { r: 0.012 });
+      b.box(0.21, 0.035, 0.2, 0xb3563a, 0, 0.185, 0.025, { r: 0.012 });
+      b.box(0.25, 0.2, 0.035, 0x8a5c36, 0, 0.19, -0.1, { r: 0.012 });
+      break;
+    case 'sidetable':
+      for (const x of [-0.14, 0.14]) for (const z of [-0.1, 0.1]) b.box(0.035, 0.2, 0.035, 0x6b4a2e, x, 0, z);
+      b.box(0.36, 0.045, 0.28, 0xb9824f, 0, 0.2, 0, { r: 0.015 });
+      b.box(0.26, 0.012, 0.18, 0xd9b27a, 0, 0.245, 0);
+      break;
+    case 'sofa':
+      b.box(0.36, 0.1, 0.24, 0x4f7396, 0, 0.02, 0, { r: 0.03 });
+      b.box(0.36, 0.16, 0.07, 0x4f7396, 0, 0.09, -0.09, { r: 0.03 });
+      for (const x of [-0.155, 0.155]) b.box(0.06, 0.1, 0.24, 0x456685, x, 0.09, 0, { r: 0.025 });
+      for (const x of [-0.065, 0.065]) b.box(0.115, 0.04, 0.15, 0x7fa3c4, x, 0.115, 0.03, { r: 0.015 });
+      for (const x of [-0.15, 0.15]) for (const z of [-0.09, 0.09]) b.box(0.03, 0.02, 0.03, 0x3b2c22, x, 0, z);
+      break;
+    case 'keycard':
+      b.box(0.3, 0.03, 0.19, 0x2c2238, 0, 0, 0);
+      b.box(0.3, 0.032, 0.04, 0xe2b857, 0, 0, -0.045);
+      b.box(0.07, 0.033, 0.06, 0xf1d27a, -0.08, 0, 0.04);
+      break;
+    case 'tray':
+      b.box(0.36, 0.025, 0.26, 0xcfd6dd, 0, 0, 0, { r: 0.01 });
+      b.cyl(0.1, 0.1, 0.012, 0xfdfdf8, -0.06, 0.025, 0, { seg: 12 });
+      b.dome(0.085, 0xe6ebf0, -0.06, 0.035, 0, Math.PI / 2, { seg: 10 });
+      b.sphere(0.018, 0xe2b857, -0.06, 0.125, 0, { seg: 6 });
+      b.cyl(0.04, 0.032, 0.07, 0xfdfdf8, 0.11, 0.025, 0.04, { seg: 8 });
+      b.cyl(0.03, 0.03, 0.01, 0x6b3a1e, 0.11, 0.088, 0.04, { seg: 8 });
+      break;
+    case 'bottle':
+      b.cyl(0.06, 0.06, 0.2, 0x1f5a3c, 0, 0, 0, { seg: 10 });
+      b.cyl(0.025, 0.058, 0.08, 0x1f5a3c, 0, 0.2, 0, { seg: 10 });
+      b.cyl(0.03, 0.03, 0.08, 0xe2b857, 0, 0.27, 0, { seg: 8 });
+      b.cyl(0.062, 0.062, 0.07, 0xfaf3e3, 0, 0.06, 0, { seg: 10 });
+      break;
     case 'cash':
       b.box(0.36, 0.08, 0.2, 0x4fbf6b, 0, 0, 0);
       b.box(0.09, 0.084, 0.204, 0xf4f1d8, 0, -0.002, 0);
@@ -194,7 +242,8 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
 
 const CAPACITY: Record<ItemKind, number> = {
   burger: 360, coffee: 200, beans: 120, croissant: 200, dough: 140, pizza: 220, bread: 140, donut: 160,
-  produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220, cash: 640, trash: 60,
+  produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
+  timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
