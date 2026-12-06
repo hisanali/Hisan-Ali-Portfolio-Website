@@ -482,6 +482,8 @@ dialog[open]>*{animation:dlgIn .45s var(--ease)}
 .promo input:focus{outline:none;border-color:var(--gold)}
 .promo .btn{min-height:46px;border-radius:12px;padding:0 18px}
 .p-msg{font-size:13.5px;color:var(--soft)}
+.form-note{margin:0;font-size:13px;line-height:1.4;color:var(--soft)}
+.q-form-note{margin-top:14px}
 .p-msg.ok{color:#9fe0b0}.p-msg.bad{color:#ffb3a6}
 .totals{display:grid;gap:4px;font-size:15px}
 .totals div{display:flex;justify-content:space-between;gap:12px;color:var(--soft)}
@@ -752,6 +754,7 @@ dialog[open]>*{animation:dlgIn .45s var(--ease)}
           <span class="q-hint" data-qhint aria-live="polite">Choose one to continue</span>
           <button class="btn btn-amber btn-sm" type="submit" data-qnext>Next</button>
         </div>
+        <p class="form-note q-form-note">Demo: nothing is sent. Your answers stay in this page.</p>
       </form>
       <div class="q-result" id="q-result" tabindex="-1" hidden></div>
     </div>
@@ -799,6 +802,7 @@ dialog[open]>*{animation:dlgIn .45s var(--ease)}
         </div>
         <div class="gift-sum" data-g-sum></div>
         <button class="btn btn-amber" type="submit">Add the gift to my bag</button>
+        <p class="form-note">Demo: nothing is sent.</p>
       </form>
     </div>
   </div>
@@ -889,6 +893,7 @@ dialog[open]>*{animation:dlgIn .45s var(--ease)}
         <select id="c-for"><option>Finding my own signature</option><option>A wedding perfume</option><option>A gift for someone</option><option>Bakhoor for my home</option></select>
       </div>
       <button class="btn btn-amber" type="submit">Request my consultation</button>
+      <p class="form-note">Demo: nothing is sent.</p>
       <div data-consult-done aria-live="polite"></div>
     </form>
   </div>
@@ -915,6 +920,7 @@ dialog[open]>*{animation:dlgIn .45s var(--ease)}
         <p>New batches, wedding season edits and boutique evenings, a few times a year.</p>
         <form class="news" id="news" novalidate><label class="sr" for="n-email">Email address</label><input id="n-email" type="email" autocomplete="email" placeholder="Your email"><button class="btn btn-amber btn-sm" type="submit">Subscribe</button></form>
         <p class="p-msg" data-news-msg aria-live="polite" style="margin-top:10px"></p>
+        <p class="form-note" style="margin-top:6px">Demo: nothing is sent.</p>
       </div>
     </div>
     <div class="foot-small"><p>Oud &amp; Amber is a fictional perfume shop, made to show a website style. © 2026</p><a href="/templates/">More templates</a></div>

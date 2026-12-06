@@ -573,7 +573,7 @@
     setSteps();
     const T = totals(CO.m);
     if (coDone) return;
-    const nav = (back, next) => `<div class="co-nav">${back ? '<button class="btn btn-ghost btn-sm" type="button" data-co-back>Back</button>' : '<span></span>'}<button class="btn btn-amber" type="submit">${next}</button></div>`;
+    const nav = (back, next, note = 'Demo: nothing is sent.') => `<p class="form-note">${note}</p><div class="co-nav">${back ? '<button class="btn btn-ghost btn-sm" type="button" data-co-back>Back</button>' : '<span></span>'}<button class="btn btn-amber" type="submit">${next}</button></div>`;
     if (CO.step === 0) {
       coBody.innerHTML = `<form data-co-form novalidate><fieldset><legend tabindex="-1" data-co-focus>Your details</legend>
         ${field('co-name', 'Full name', CO.name, 'autocomplete="name"')}
@@ -602,7 +602,7 @@
         <section><button class="link-btn edit" type="button" data-co-go="1">Edit<span class="sr"> delivery</span></button><h3>Delivery</h3><p>${METHODS[CO.m][0]}${CO.m === 'pick' ? ', Shatti Al Qurum boutique' : `<br>${esc(CO.addr)}, ${esc(CO.area)}<br>${esc(CO.slot)}`}</p></section>
         <section><button class="link-btn edit" type="button" data-co-go="2">Edit<span class="sr"> payment</span></button><h3>Payment</h3><p>${PAYS[CO.pay][0]}</p></section>
         <section class="totals"><div><span>Subtotal</span><span>${omr(T.sub)}</span></div>${T.wrap ? `<div><span>Gift wrapping</span><span>${omr(T.wrap)}</span></div>` : ''}${T.disc ? `<div class="disc"><span>${esc(S.promo)}</span><span>− ${omr(T.disc)}</span></div>` : ''}<div><span>Delivery</span><span>${T.del ? omr(T.del) : 'Free'}</span></div><div class="grand"><span>Total to pay</span><span>${omr(T.total)}</span></div></section>
-        ${nav(true, `Place order · ${omr(T.total)}`)}</form>`;
+        ${nav(true, `Place order · ${omr(T.total)}`, 'Demo: nothing is sent and no payment is taken.')}</form>`;
     }
   }
   function err(id, msg) { const el = $('#' + id); el.setAttribute('aria-invalid', msg ? 'true' : 'false'); $('#' + id + '-e').textContent = msg || ''; return !msg; }
