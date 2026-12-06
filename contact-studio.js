@@ -432,6 +432,7 @@
       return;
     }
     document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
+    if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form: 'contact_chat', service: state.service || 'unspecified' });
     store.clear();
     clearComposer();
     restart.hidden = true;
@@ -452,7 +453,6 @@
     read.href = '/blog/';
     read.textContent = 'Read while you wait';
     composer.append(wa, read);
-    if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form: 'contact_chat', service: state.service || 'unspecified' });
   };
 
   /* ---------- Start, resume, or arrive with a brief ---------- */
