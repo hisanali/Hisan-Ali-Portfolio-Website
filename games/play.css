@@ -157,3 +157,13 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 @media (prefers-reduced-motion: reduce) {
   .p-big-img img, .p-q-img img { transition: none; }
 }
+
+/* the 3D worlds show a laptop and phone preview: on phones the card stacks so the preview is not cropped */
+@media (max-width: 560px) {
+  .p-grid.p-worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .p-worlds .p-big { flex-direction: column; }
+  .p-worlds .p-big-txt > b { font-size: 16px; }
+  .p-worlds .p-big-txt > span:not(.p-tags) { display: none; }
+  .p-worlds .p-big-img { flex: none; aspect-ratio: 16 / 10; min-height: 0; }
+  .p-worlds .p-big-txt { padding: 10px 12px 12px; align-content: start; }
+}

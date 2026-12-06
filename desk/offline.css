@@ -2,7 +2,7 @@
    Loaded only by those two pages; the offline notice that every page can show lives in desk.css. */
 
 /* Tools hub panel */
-.off-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 460px); gap: clamp(24px, 4vw, 56px); align-items: center; margin-top: clamp(40px, 6vw, 72px); padding: clamp(24px, 4vw, 44px); border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--sheet-2); }
+.off-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(min(300px, 100%), 460px); gap: clamp(24px, 4vw, 56px); align-items: center; margin-top: clamp(40px, 6vw, 72px); padding: clamp(24px, 4vw, 44px); border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--sheet-2); }
 .off-panel[hidden] { display: none; }
 .off-panel .d-h2 { margin-top: 16px; font-size: clamp(1.9rem, 4vw, 3rem); }
 .off-panel > div > p { margin-top: 14px; max-width: 32em; color: var(--soft); }

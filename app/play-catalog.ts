@@ -41,10 +41,10 @@ export const bigGames: Big[] = [
 
 /* places to wander, not games to win */
 export const worlds: Big[] = [
-  { href: '/tideworn/', name: 'Tideworn', kind: '3D world · 8 places', text: 'Oceans, storms, forests and forgotten places, with weather you control and a guided tour.', group: 'world', img: '/desk/img/tideworn-site.webp', w: 880, h: 550, tags: ['Weather', 'Tour'], tone: '#5fb3c9' },
-  { href: '/eight-worlds/', name: 'Eight Worlds', kind: '3D world · by sea', text: 'A ship at sea, and seven places to make landfall.', group: 'world', img: '/desk/img/eight-worlds.webp', w: 832, h: 555, tags: ['Sailing'], tone: '#e9d8b4' },
-  { href: '/work/noctiluca/', name: 'Noctiluca', kind: '3D site · night sea', text: 'A real-time sea that turns from golden hour to night as you scroll. Touch the water to make it ripple and glow.', group: 'world', img: '/desk/img/noctiluca.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#3f7cff' },
-  { href: '/work/foundry/', name: 'Foundry', kind: '3D site · molten type', text: 'Letters cast in steel that cool as you scroll. Touch them to reheat the metal, tap to strike sparks.', group: 'world', img: '/desk/img/foundry.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#ff7a2f' },
+  { href: '/tideworn/', name: 'Tideworn', kind: '3D world · 8 places', text: 'Oceans, storms, forests and forgotten places, with weather you control and a guided tour.', group: 'world', img: '/desk/img/device-tideworn.webp', w: 880, h: 550, tags: ['Weather', 'Tour'], tone: '#5fb3c9' },
+  { href: '/eight-worlds/', name: 'Eight Worlds', kind: '3D world · by sea', text: 'A ship at sea, and seven places to make landfall.', group: 'world', img: '/desk/img/device-eight-worlds.webp', w: 880, h: 550, tags: ['Sailing'], tone: '#e9d8b4' },
+  { href: '/work/noctiluca/', name: 'Noctiluca', kind: '3D site · night sea', text: 'A real-time sea that turns from golden hour to night as you scroll. Touch the water to make it ripple and glow.', group: 'world', img: '/desk/img/device-noctiluca.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#3f7cff' },
+  { href: '/work/foundry/', name: 'Foundry', kind: '3D site · molten type', text: 'Letters cast in steel that cool as you scroll. Touch them to reheat the metal, tap to strike sparks.', group: 'world', img: '/desk/img/device-foundry.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#ff7a2f' },
 ];
 
 /* quick games that open in the player on the Play page */
@@ -73,7 +73,7 @@ const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href
 
 function bigCard(game: Big, lead = false) {
   return `<a class="p-big${lead ? ' is-lead' : ''}" href="${game.href}" style="--tone:${game.tone}">`
-    + `<span class="p-big-img"><img src="${lead ? game.img : game.img}" alt="" width="${game.w}" height="${game.h}"${lead ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></span>`
+    + `<span class="p-big-img"><img src="${game.img}"${game.img.startsWith('/desk/img/device-') ? ` srcset="${game.img.replace('.webp', '-480.webp')} 480w, ${game.img} 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 300px"` : ''} alt="" width="${game.w}" height="${game.h}"${lead ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></span>`
     + `<span class="p-big-txt"><small class="d-mono">${esc(game.kind)}</small><b>${esc(game.name)}</b><span>${esc(game.text)}</span>`
     + `<span class="p-tags">${game.tags.map((tag) => `<i${tag === 'Online' ? ' class="is-live"' : ''}>${esc(tag)}</i>`).join('')}</span></span>`
     + `<span class="p-go">${game.group === 'world' ? 'Enter' : 'Play'}${arrow}</span></a>`;

@@ -374,3 +374,19 @@ html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="
 .d-win-reopen { margin-inline-start: auto; flex: none; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--sheet); color: var(--cobalt-ink); font: 600 12px/1.3 var(--f-body); cursor: pointer; }
 .d-win-reopen:hover { border-color: var(--cobalt-ink); }
 .d-win-bar > a ~ .d-win-reopen, .d-win-bar > em ~ .d-win-reopen { margin-inline-start: 8px; }
+
+/* phones: the privacy choice is a compact bar, so it covers less of the page on a first visit */
+@media (max-width: 600px) {
+  html[data-shell="desk"] .journey-privacy { left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); max-width: none; }
+  html[data-shell="desk"] .journey-privacy .jp-open[aria-expanded="true"] { display: none; }
+  html[data-shell="desk"] .jp-panel { width: auto; max-width: none; margin-top: 0; padding: 11px 12px; border-radius: 16px; }
+  html[data-shell="desk"] .jp-panel strong { font-size: 14px; }
+  html[data-shell="desk"] .jp-panel p { margin-top: 2px; font-size: 11.5px; line-height: 1.4; }
+  html[data-shell="desk"] .jp-actions { margin-top: 9px; gap: 6px; }
+  html[data-shell="desk"] .jp-actions button { padding: 8px 10px; min-height: 38px; }
+}
+
+/* large monitors (1800px and up): the page uses more of the screen instead of a narrow centre column */
+@media (min-width: 1800px) {
+  .d-wrap { max-width: 1520px; }
+}

@@ -155,7 +155,7 @@ html[data-theme="dark"] .pg-end .d-mono { color: #9a6c00; }
 .s-cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
 .s-cat-head h3 { font: 800 clamp(22px, 2.4vw, 28px)/1.1 var(--f-display); letter-spacing: -.035em; }
 .s-cat-head p { color: var(--soft); }
-.s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 16px; }
 .s-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
 .s-card-top { display: flex; align-items: center; gap: 12px; }
 .s-card-top > i { display: grid; flex: none; width: 40px; height: 40px; place-items: center; color: #0d1122; border-radius: 10px; background: var(--c, var(--sun)); font: 600 12px/1 var(--f-mono); font-style: normal; }
@@ -388,3 +388,8 @@ html[data-theme="dark"] .s-platforms .s-logo { background: #f3f5fb; }
 @media (max-width: 1100px) { .w-sites.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .w-sites.is-4 { grid-template-columns: 1fr; } }
 .w-site-note { margin: 4px 0 0; color: var(--soft); font-size: 11px; letter-spacing: .06em; }
+
+/* arriving from a card on Home: the linked entry glows briefly */
+.w-site:target { outline: 3px solid transparent; outline-offset: 3px; animation: w-arrive 2.4s ease-out; }
+@keyframes w-arrive { 0%, 40% { outline-color: var(--cobalt); } 100% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .w-site:target { animation: none; outline: 3px solid var(--cobalt); outline-offset: 2px; } }

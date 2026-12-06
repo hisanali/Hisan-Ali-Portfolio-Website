@@ -25,7 +25,8 @@
     const size = () => {
       const style = getComputedStyle(fit);
       const inner = fit.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      scale = wide.matches ? Math.min(1, inner / 1280) : 1;
+      /* large monitors get a slightly larger desk, up to 1.2x */
+      scale = wide.matches ? Math.min(innerWidth >= 1800 ? 1.2 : 1, inner / 1280) : 1;
       fit.style.setProperty('--s', scale.toFixed(4));
     };
     new ResizeObserver(size).observe(fit);
@@ -144,12 +145,29 @@
   /* builds folder filter */
   const side = one('[data-h-side]');
   if (side) {
+    const box = one('[data-h-files]');
     const files = all('[data-h-files] [data-k]');
     const more = all('[data-h-files] [data-more]');
+    /* phones: Everything shows eight cards first, the rest one tap away (the button is only shown by CSS on phones) */
+    const shown = files.filter((file) => !file.hasAttribute('data-extra')).length;
+    box.dataset.view = 'all';
+    if (shown > 8) {
+      box.classList.add('is-short');
+      const rest = document.createElement('button');
+      rest.type = 'button';
+      rest.className = 'h-files-rest';
+      rest.textContent = `Show ${shown - 8} more`;
+      box.after(rest);
+      rest.addEventListener('click', () => {
+        box.classList.remove('is-short');
+        files.filter((file) => !file.hidden)[8]?.focus();
+      });
+    }
     side.addEventListener('click', (event) => {
       const button = event.target.closest('button');
       if (!button) return;
       const kind = button.dataset.f;
+      box.dataset.view = kind;
       all('button', side).forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
       files.forEach((file) => { file.hidden = kind === 'all' ? file.hasAttribute('data-extra') : file.dataset.k !== kind; });
       more.forEach((link) => { link.hidden = link.dataset.more !== kind; });
