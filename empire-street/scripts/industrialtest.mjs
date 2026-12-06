@@ -116,7 +116,7 @@ await page.evaluate(() => { window.__es.save.lifetime = 150_000_000_000; });
 await gameWait(1);
 const opened = await page.evaluate(() => {
   const g = window.__es;
-  return { open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 418 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'factory').buyAvailable() };
+  return { open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 417 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'factory').buyAvailable() };
 });
 check('earning $150B opens the Industrial Zone', opened.open && opened.wall && await seenToast(/Industrial Zone is open/), JSON.stringify(opened));
 check('the factory is not for sale until the hotel has six rooms', !opened.buy);
@@ -439,7 +439,7 @@ const map = await page.evaluate(() => {
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows: rows.map((r) => r.id),
   };
 });
-check('the map lists the factory and the warehouse, and nothing in the Industrial Zone is "coming soon"', map.all === 16 && !map.locked && !map.soon && map.here.join() === 'Cogwell Works,Northgate Logistics', JSON.stringify(map));
+check('the map lists the factory and the warehouse, and nothing in the Industrial Zone is "coming soon"', map.all === 17 && !map.locked && !map.soon && map.here.join() === 'Cogwell Works,Northgate Logistics', JSON.stringify(map));
 check('there are six regional managers, one for the Industrial Zone', map.rows.length === 6 && map.rows.includes('industrial'), JSON.stringify(map.rows));
 await page.click('.sheet-close');
 const deals = await page.evaluate(() => {
@@ -473,7 +473,7 @@ await start();
 const re = await page.evaluate(() => {
   const g = window.__es;
   const s = g.sites.find((x) => x.def.id === 'factory');
-  return { owned: g.sites.filter((v) => v.owned).length, open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 418 && o.z1 === 6),
+  return { owned: g.sites.filter((v) => v.owned).length, open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 417 && o.z1 === 6),
     active: g.activeSite.def.id, cnc: s.producers.find((p) => p.def.id === 'cnc').jammed, belts: s.beltMeshes.size, repairs: g.save.stats.repairs };
 });
 check('the Industrial Zone, its conveyors and a jammed machine survive a reload', re.owned === 16 && re.open && re.wall && re.active === 'factory' && re.cnc && re.belts === 3 && re.repairs >= 100, JSON.stringify(re));

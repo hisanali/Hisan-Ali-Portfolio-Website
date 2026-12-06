@@ -140,10 +140,28 @@ deliberately small. **Planned** is designed for in the data model but has no gam
 - Tester codes take `B` and `T` as well as `K` and `M`.
 - `npm run test:industrial` covers all of the above.
 
+## Phase 4b, part four: the Financial District (done)
+
+- The Financial District opens at $3,000,000,000,000 earned, behind a sixth gate past the
+  warehouse: a granite square with a bronze bull and flags, glass towers behind, and a bank at
+  the end of the street.
+- Grand Arcade, the shopping mall: a department store with handbag displays, perfume counters
+  and two checkout lanes; five shop units along the back wall, leased to a florist, a games
+  shop, a watchmaker, a sweet shop and a bookshop, each with its tenant behind the counter; and
+  a food court with a noodle wok, a bubble tea bar and four tables.
+- Shoppers who have paid drop in at a unit, and each visit leaves the mall rent on that unit's
+  counter. Every open unit draws more shoppers to the mall. Away income counts the rent, as far
+  as the displays are stocked.
+- A seventh regional manager, three more supply contracts (25 in all) and three more
+  achievements (54 in all).
+- New engine pieces: leased units, tables kept for the customers of one service, and a chance
+  per service of going on to a table.
+- `npm run test:financial` covers all of the above.
+
 ## Phase 4b, the rest: the wider empire (planned)
 
-- Remaining industries: Shopping Mall, Airport.
-- Remaining districts: Financial District, International Hub.
+- Remaining industry: Airport.
+- Remaining district: International Hub.
 - Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
   permanent income multiplier. Progress is never reset any other way.
 

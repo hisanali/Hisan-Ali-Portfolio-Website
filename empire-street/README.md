@@ -13,7 +13,9 @@ gym whose members pay every morning. Past a fourth is the Luxury District: a fur
 saws its own timber and sends delivery vans out, and a hotel that can only take a guest when a
 clean room is waiting. Past a fifth is the Industrial Zone: a factory whose machines are linked
 by conveyors and jam when nobody looks after them, and a logistics warehouse with forklifts,
-lorries and express couriers who pay double if they leave on time.
+lorries and express couriers who pay double if they leave on time. Past a sixth is the Financial
+District: a shopping mall with a department store, a row of shop units it leases out (every
+shopper who drops in leaves the mall its rent) and a food court.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -42,6 +44,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:beach` | Check the Beachfront: the third gate, cinema tickets, showtimes and seats, gym machines and members, regional managers (dev server must be running) |
 | `npm run test:luxury` | Check the Luxury District: the fourth gate, the furniture store's sawmill, workshops and delivery vans, hotel rooms and housekeeping, reputation tiers (dev server must be running) |
 | `npm run test:industrial` | Check the Industrial Zone: the fifth gate, the factory's press, assembly line, conveyors, jams and mechanic, lorries, the warehouse's sorters, forklifts and express couriers (dev server must be running) |
+| `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -128,6 +131,15 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
     parcels. Parcels go to the collection point and to couriers on scooters. Some couriers are
     on an **express** run with a timer over their head: loaded before it runs out, they pay
     double. Outbound lorries buy whole pallets.
+21. Earn $3,000,000,000,000 in total and the gate past the warehouse opens onto the **Financial
+    District**, a granite square with a bronze bull and glass towers behind. Once the warehouse
+    has its second forklift, buy **Grand Arcade**, the shopping mall. Carry handbags and perfume
+    from the stock room to the displays; shoppers help themselves and pay at the checkouts. Along
+    the back wall are five **shop units** to lease: a florist, a games shop, a watchmaker, a
+    sweet shop and a bookshop. Shoppers who have paid wander into one, and each visit leaves the
+    mall its **rent** on the unit's counter, to collect by hand or by the manager. Every unit
+    that opens also brings more people into the mall. The **food court** cooks noodles and
+    bubble tea for diners at its tables.
 
 Around the shops:
 
@@ -146,7 +158,9 @@ Around the shops:
   furniture store for the hotel. The Industrial Zone adds five: components for the electronics
   store and steel frames for the furniture store from the factory, and overnight restocking for
   the supermarket, next-day delivery for the fashion store and just-in-time steel for the
-  factory from the warehouse. The supplier needs a manager.
+  factory from the warehouse. The Financial District adds three, all for the mall: a flagship
+  store from the fashion store, a gadget kiosk from the electronics store and deliveries straight
+  from the warehouse. The supplier needs a manager.
 - **Reputation** (on the map): every district has its own reputation with its customers. Each
   customer served adds a point, a VIP adds three, and one who walks out angry takes two away.
   At 150, 600, 2,000 and 6,000 points the district becomes Well Known, Popular, Famous and
@@ -191,6 +205,7 @@ src/
                cinema.ts, gym.ts                         Beachfront
                furniture.ts, hotel.ts                    Luxury District
                factory.ts, warehouse.ts                  Industrial Zone
+               mall.ts                                   Financial District
                version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
                meta.ts       achievements, regional managers, the daily and weekly challenge pools
@@ -266,6 +281,11 @@ that many units and stands idle until the player or a staff member with the role
 fixes it; how long it is expected to wait is in `ECON.jam`. A delivery service with
 `vehicle: 'truck'` is visited by lorries, and one with `express` sends some couriers on a timer
 who pay a bonus if they are loaded in time. A hauler with `vehicle: 'forklift'` drives one.
+A table with the model `unit` is a shop unit leased to a tenant: `unit` gives its sign, colour
+and kind of shop, the `rent` each visiting shopper leaves on its counter, and how much it `draw`s
+more customers to the whole business. A table's `for` limits it to the customers of one service
+or bank of checkout lanes, and a service's `dineChance` sets how many of its customers go on to
+a table or a unit.
 Reputation tiers and what they are worth are in `ECON.reputation` in `src/config/economy.ts`.
 
 ### Tuning the economy
