@@ -588,6 +588,7 @@
     $('#cfName').textContent = c.name;
     $('#cfNote').textContent = S.send.note.trim() || '—';
     $('#thumbLbl').textContent = `Send ${money(v)} to ${c.name}`;
+    $('#cfH').textContent = 'Confirm payment';
     $('#cfView').hidden = false;
     $('#doneView').hidden = true;
     resetSlide();
@@ -669,6 +670,7 @@
     $('#burst').innerHTML = `<svg viewBox="0 0 120 120"><circle class="bglow" cx="60" cy="60" r="46"/><circle class="bring" cx="60" cy="60" r="50"/><path class="btick" d="M38 62l15 15 30-32"/></svg>` + burst($('#burst'));
     $('#doneH').textContent = 'Sent';
     $('#doneTxt').textContent = `${money(v)} to ${c.name}${t.note ? ` for “${t.note}”` : ''}. Your new balance is ${money(S.balance)}.`;
+    $('#cfH').textContent = 'Payment sent';
     $('#cfView').hidden = true;
     $('#doneView').hidden = false;
     $('#doneH').focus();
