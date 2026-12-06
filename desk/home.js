@@ -5,6 +5,19 @@
   const one = (selector, scope = document) => scope.querySelector(selector);
   const all = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 
+  /* phones and tablets: services and websites come before the tools-and-games folder. The sections are moved
+     in the page itself, so reading and keyboard order match what is on screen. */
+  const phone = matchMedia('(max-width: 980px)');
+  const builds = one('#builds');
+  const lead = [one('#services'), one('#websites')];
+  const order = () => {
+    if (!builds || lead.some((section) => !section)) return;
+    if (phone.matches) lead.forEach((section) => builds.before(section));
+    else lead.forEach((section) => builds.after(section));
+  };
+  order();
+  phone.addEventListener('change', order);
+
   /* fit the 1280px composition to the space available */
   const fit = one('[data-h-fit]');
   let scale = 1;
