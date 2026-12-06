@@ -8,7 +8,8 @@ stock goes stale. Past the gate at the end of the street is Commercial Street: a
 checkout lanes, an ice cream shop that lives and dies by the weather, and a car wash where the
 customers are cars. Past a second gate is Downtown: a petrol station with a kiosk, a fashion
 store whose customers follow the trend of the day, and an electronics store that builds what it
-sells.
+sells. Past a third is the Beachfront: a cinema that fills up every time the doors open, and a
+gym whose members pay every morning.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -34,6 +35,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
 | `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
 | `npm run test:downtown` | Check Downtown: the second gate, the petrol station's pumps and kiosk, fashion trends, the electronics workbenches, the Downtown contracts and branches (dev server must be running) |
+| `npm run test:beach` | Check the Beachfront: the third gate, cinema tickets, showtimes and seats, gym machines and members, regional managers (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -86,6 +88,17 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
 14. Buy **Volt House**, the electronics store. Nothing arrives ready to sell: crates of parts
     are carried to the workbenches, which turn them into phones and laptops for the display
     tables. Few sales, big tickets.
+15. Earn $1,500,000,000 in total and the gate past the electronics store opens onto the
+    **Beachfront**. Buy **Starlight Cinema**. Everybody buys a ticket, most add popcorn or a
+    soda, and then they sit through the film in rows facing the screen and leave their rubbish
+    for the usher. The crowd comes in waves: a show starts three times a day, and while the
+    doors are open customers arrive more than four times as fast as between shows. Stock the
+    counter during the lull.
+16. Buy **Iron Tide Gym**. A day pass comes with a fresh towel from the laundry. Visitors run
+    on the treadmills or lift on the benches and leave the towel behind, and some of them enjoy
+    it enough to **join**. Members pay a fee every morning whether they turn up or not, every
+    machine on the floor makes room for ten more of them, and a rating below three stars
+    drives a tenth of them away each day. A juice window sells smoothies to the pavement.
 
 Around the shops:
 
@@ -97,7 +110,13 @@ Around the shops:
   burger buns and the ice cream cones; the supermarket can supply the pizzeria and the ice cream
   shop and hand out car wash vouchers. Downtown adds three more: wash coupons with every full
   tank, company vans for the fashion store, and pay-at-the-pump terminals from the electronics
-  store. The supplier needs a manager.
+  store. The Beachfront adds four: movie snacks and smoothie fruit from the supermarket, lobby
+  screens from the electronics store and club kit from the fashion store. The supplier needs a
+  manager.
+- **Regional managers** (on the map): once every business in a district has a manager of its
+  own, a director can be hired for the whole district. Its businesses then earn 90% instead of
+  60% of their estimated profit while you are somewhere else, and 70% instead of 45% while the
+  game is closed.
 - **Branches** (on the map): any business that has a manager can be opened again in another
   town, up to five times. A branch is never visited; it simply pays half of what the original
   earns, all day, wherever you are. The first costs half the price of that business's manager
@@ -129,9 +148,10 @@ src/
                bakery.ts     the bakery
                supermarket.ts, icecream.ts, carwash.ts   Commercial Street
                petrol.ts, fashion.ts, electronics.ts     Downtown
+               cinema.ts, gym.ts                         Beachfront
                version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
-               meta.ts       achievements and the daily and weekly challenge pools
+               meta.ts       achievements, regional managers, the daily and weekly challenge pools
                types.ts      the schema a business definition must follow
   core/        game.ts       main loop, wallet, XP, missions, events, travel, offline earnings
                daily.ts      real-calendar daily and weekly challenges, streaks
@@ -171,7 +191,8 @@ differently rather than being a recolour:
   between.
 - `shelf`: self-service stock that customers take from and pay for at a service. A customer
   can visit several shelves. `staleAfter` gives the stock a shelf life.
-- `table`: seating that earns tips and needs cleaning.
+- `table`: seating that earns tips and needs cleaning. Its `model` can also be a row of
+  cinema `seats`, a `treadmill` or a `weights` bench, and `stay` sets how long a customer uses it.
 
 Staff are declared with a role (`server`, `hauler` with product routes, `cleaner`, `manager`),
 and every station, hire and expansion carries an `unlock` with a cost and its prerequisites.
@@ -187,6 +208,11 @@ where the arch stands, where the pavement is closed until the district opens, an
 billboard says. A district opens when the total earned reaches its `requires` in `DISTRICTS`.
 A business with a `trend` has one shelf product "in fashion" each game day, and a service with
 `model: 'pump'` is a bay that looks and counts as a fuel pump instead of a wash arch.
+A menu entry marked `every` is bought once by every customer (a ticket, a day pass) on top of
+whatever they choose by weight. `shows` gives a business showtimes: a cycle length, how long the
+doors stay open, and how much faster or slower customers arrive in each part of it. `membership`
+lets customers who have used a machine join: the fee, the chance, and how many members each
+machine makes room for. Regional managers are listed in `REGIONAL` in `src/config/meta.ts`.
 
 ### Tuning the economy
 

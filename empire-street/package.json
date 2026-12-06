@@ -15,6 +15,7 @@
     "test:phase3": "node scripts/phase3test.mjs",
     "test:commercial": "node scripts/commercialtest.mjs",
     "test:downtown": "node scripts/downtowntest.mjs",
+    "test:beach": "node scripts/beachtest.mjs",
     "test:recovery": "node scripts/recoverytest.mjs",
     "test:save": "node scripts/savetest.mjs",
     "test:version": "node scripts/versiontest.mjs"

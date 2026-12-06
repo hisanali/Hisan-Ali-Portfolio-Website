@@ -86,13 +86,27 @@ deliberately small. **Planned** is designed for in the data model but has no gam
   with a check for a newer release.
 - `npm run test:downtown` covers all of the above.
 
-## Phase 4b: the wider empire (planned)
+## Phase 4b, part one: the Beachfront (done)
 
-- Remaining industries: Cinema, Gym, Furniture Store, Hotel, Manufacturing Factory, Logistics
-  Warehouse, Shopping Mall, Airport.
-- Remaining districts: Beachfront, Luxury District, Industrial Zone, Financial District,
-  International Hub.
-- Regional managers who raise the away and offline efficiency of every business in a district.
+- The Beachfront opens at $1,500,000,000 earned, behind a third gate and a promenade past the
+  electronics store. Sand, palms and the sea replace the towers behind the shops.
+- Starlight Cinema: a ticket for every customer plus popcorn and soda, six rows of seats facing
+  a screen, an usher, a ticket window on the street, and showtimes: three shows a game day, with
+  a rush while the doors are open and a lull in between.
+- Iron Tide Gym: day passes with towels from the laundry, three treadmills and four weights
+  benches, a smoothie bar with a juice window, and members who pay a fee every morning.
+- Regional managers: one per district, hired from the map once every business there has its
+  own manager. The district then earns 90% instead of 60% while the player is away and 70%
+  instead of 45% while the game is closed.
+- Four more supply contracts (13 in all) and five more achievements (42 in all).
+- New engine pieces any later business can use: menu items every customer buys, seating with
+  its own model and length of stay, showtime traffic cycles, and memberships.
+
+## Phase 4b, the rest: the wider empire (planned)
+
+- Remaining industries: Furniture Store, Hotel, Manufacturing Factory, Logistics Warehouse,
+  Shopping Mall, Airport.
+- Remaining districts: Luxury District, Industrial Zone, Financial District, International Hub.
 - Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
   permanent income multiplier. Progress is never reset any other way.
 - Reputation tiers per district that unlock premium customers and prices.
