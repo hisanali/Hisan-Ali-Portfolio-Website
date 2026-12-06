@@ -373,8 +373,20 @@ The Industrial Zone was measured from that same point, the moment the hotel hire
 | Warehouse manager (all sixteen businesses run themselves) | about 4 h 17 min |
 
 Most of the wait for the warehouse went on factory branches and upgrades. The AI player
-finished with about $2.2 trillion earned in total and an income of about $20 billion a minute,
-so the Financial District, at $3 trillion, is under an hour away.
+finished with about $2.2 trillion earned in total and an income of about $20 billion a minute.
+
+The Financial District was measured on from there:
+
+| Milestone | Time after the warehouse manager |
+| --- | --- |
+| Financial District opens (at $3 trillion earned) | about 20 min |
+| Shopping mall bought | about 57 min |
+| Mall fully fitted out (five shop units, food court, all staff) | about 1 h 36 min |
+| Mall manager (all seventeen businesses run themselves) | about 2 h 32 min |
+
+The AI player finished with about $12.5 trillion earned in total and an income of about $140
+billion a minute; the fitted mall alone was estimated at about $78 billion a minute, rent from
+the shop units included.
 
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
