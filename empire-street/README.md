@@ -11,7 +11,9 @@ store whose customers follow the trend of the day, and an electronics store that
 sells. Past a third is the Beachfront: a cinema that fills up every time the doors open, and a
 gym whose members pay every morning. Past a fourth is the Luxury District: a furniture store that
 saws its own timber and sends delivery vans out, and a hotel that can only take a guest when a
-clean room is waiting.
+clean room is waiting. Past a fifth is the Industrial Zone: a factory whose machines are linked
+by conveyors and jam when nobody looks after them, and a logistics warehouse with forklifts,
+lorries and express couriers who pay double if they leave on time.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -39,6 +41,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:downtown` | Check Downtown: the second gate, the petrol station's pumps and kiosk, fashion trends, the electronics workbenches, the Downtown contracts and branches (dev server must be running) |
 | `npm run test:beach` | Check the Beachfront: the third gate, cinema tickets, showtimes and seats, gym machines and members, regional managers (dev server must be running) |
 | `npm run test:luxury` | Check the Luxury District: the fourth gate, the furniture store's sawmill, workshops and delivery vans, hotel rooms and housekeeping, reputation tiers (dev server must be running) |
+| `npm run test:industrial` | Check the Industrial Zone: the fifth gate, the factory's press, assembly line, conveyors, jams and mechanic, lorries, the warehouse's sorters, forklifts and express couriers (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -112,6 +115,19 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
     a room and sleeps, then leaves a tip on the bedside table and towels on the floor. A guest is
     only sent when a clean room is free, so the rooms and the housekeepers set the pace, not the
     queue. Breakfast trays are sold at reception and champagne at the lobby bar.
+19. Earn $150,000,000,000 in total and the gate past the hotel opens onto the **Industrial
+    Zone**, across a works yard with a water tower. Buy **Cogwell Works**, the factory. Steel
+    coils go to the press, which stamps three panels out of each; panels become washing machines
+    on the assembly line and robot arms in the robot cell, and coils become gearboxes in the CNC
+    mill. Machines **jam** after a run of work: stand next to a jammed machine for a moment to
+    fix it, or hire a **mechanic** to do it. Overhead **conveyors** move goods from one machine
+    to the next by themselves. Trade customers buy at the counter, and **lorries** back up to
+    the loading bay for big orders.
+20. Buy **Northgate Logistics**, the warehouse. Lorries drop whole pallets at the inbound doors,
+    **forklift** drivers carry them eight at a time, and the sorters break each pallet into six
+    parcels. Parcels go to the collection point and to couriers on scooters. Some couriers are
+    on an **express** run with a timer over their head: loaded before it runs out, they pay
+    double. Outbound lorries buy whole pallets.
 
 Around the shops:
 
@@ -127,7 +143,10 @@ Around the shops:
   screens from the electronics store and club kit from the fashion store. The Luxury District
   adds four more: smart home sets from the electronics store and fabrics from the fashion store
   for the furniture store, breakfast pastries from the bakery and furnished suites from the
-  furniture store for the hotel. The supplier needs a manager.
+  furniture store for the hotel. The Industrial Zone adds five: components for the electronics
+  store and steel frames for the furniture store from the factory, and overnight restocking for
+  the supermarket, next-day delivery for the fashion store and just-in-time steel for the
+  factory from the warehouse. The supplier needs a manager.
 - **Reputation** (on the map): every district has its own reputation with its customers. Each
   customer served adds a point, a VIP adds three, and one who walks out angry takes two away.
   At 150, 600, 2,000 and 6,000 points the district becomes Well Known, Popular, Famous and
@@ -171,6 +190,7 @@ src/
                petrol.ts, fashion.ts, electronics.ts     Downtown
                cinema.ts, gym.ts                         Beachfront
                furniture.ts, hotel.ts                    Luxury District
+               factory.ts, warehouse.ts                  Industrial Zone
                version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
                meta.ts       achievements, regional managers, the daily and weekly challenge pools
@@ -240,6 +260,12 @@ A producer's input can `yield` several outputs (one log, three planks). A delive
 a customer when a clean table is free for them, and its estimated income is capped by how fast
 the tables turn over; with the table model `room` the customer lies down to sleep and leaves
 laundry instead of rubbish. Shelf models `plinth` and `bar` are a showroom stage and a lobby bar.
+A producer's `belts` are conveyors, each bought like a pad, that move its output to another
+machine's input on a timer with nobody carrying it. A producer with `jamEvery` jams after about
+that many units and stands idle until the player or a staff member with the role `mechanic`
+fixes it; how long it is expected to wait is in `ECON.jam`. A delivery service with
+`vehicle: 'truck'` is visited by lorries, and one with `express` sends some couriers on a timer
+who pay a bonus if they are loaded in time. A hauler with `vehicle: 'forklift'` drives one.
 Reputation tiers and what they are worth are in `ECON.reputation` in `src/config/economy.ts`.
 
 ### Tuning the economy

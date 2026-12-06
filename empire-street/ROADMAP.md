@@ -120,10 +120,30 @@ deliberately small. **Planned** is designed for in the data model but has no gam
   table, and tables where the customer lies down.
 - `npm run test:luxury` covers all of the above.
 
+## Phase 4b, part three: the Industrial Zone (done)
+
+- The Industrial Zone opens at $150,000,000,000 earned, behind a fifth gate and a works yard
+  with a water tower past the hotel. Containers and chimneys stand behind the works.
+- Cogwell Works, the factory: a steel delivery, a press that stamps three panels from a coil,
+  an assembly line for washing machines, a CNC mill for gearboxes and a robot cell for robot
+  arms. Three overhead conveyors move goods between machines by themselves. Machines jam after a
+  run of work and stand idle until the player or a mechanic fixes them. Trade customers buy at
+  the counter and lorries load at the bay.
+- Northgate Logistics, the warehouse: two inbound doors where lorries drop pallets, two sorters
+  that break each pallet into six parcels, forklift drivers, a collection point, a courier hatch
+  where some couriers are on an express run and pay double if loaded in time, and an outbound
+  bay for lorries.
+- A sixth regional manager, five more supply contracts (22 in all) and four more achievements
+  (51 in all).
+- New engine pieces any later business can use: conveyors, machines that jam, mechanics,
+  lorries, express orders with a deadline and forklift drivers.
+- Tester codes take `B` and `T` as well as `K` and `M`.
+- `npm run test:industrial` covers all of the above.
+
 ## Phase 4b, the rest: the wider empire (planned)
 
-- Remaining industries: Manufacturing Factory, Logistics Warehouse, Shopping Mall, Airport.
-- Remaining districts: Industrial Zone, Financial District, International Hub.
+- Remaining industries: Shopping Mall, Airport.
+- Remaining districts: Financial District, International Hub.
 - Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
   permanent income multiplier. Progress is never reset any other way.
 
