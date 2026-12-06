@@ -313,6 +313,7 @@ html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="
   .d-burger { display: inline-flex; }
   .d-dock { gap: 6px; padding: 7px 8px; border-radius: 20px; }
   .d-dock a { width: 44px; height: 44px; }
+  .d-dock:not(.is-shown) { transform: translate(-50%, calc(100% + 40px)); opacity: 0; }
   .d-foot-top { grid-template-columns: 1fr 1fr; }
   .d-foot-brand { grid-column: 1 / -1; }
   /* the cookie button sits above the dock so neither covers the other */

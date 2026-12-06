@@ -355,3 +355,13 @@ html[data-theme="dark"] .s-platforms .s-logo { background: #f3f5fb; }
 @media (prefers-reduced-motion: reduce) {
   .w-study, .a-path { transition: none; }
 }
+
+/* ---------- phones ----------
+   Opening buttons share the row at equal widths (or stack full width when the words are long), and the
+   Services platform logos become one sideways-scrolling strip of three rows instead of a screen-tall wall. */
+@media (max-width: 560px) {
+  .pg-cta > .d-btn { flex: 1 1 auto; justify-content: center; }
+  .s-platforms ul { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-auto-columns: max-content; gap: 8px; margin-inline: calc(-1 * var(--gutter-l, 16px)) calc(-1 * var(--gutter-r, 16px)); padding: 2px var(--gutter-r, 16px) 6px var(--gutter-l, 16px); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent); }
+  .s-platforms ul::-webkit-scrollbar { display: none; }
+  .s-platforms ul:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+}

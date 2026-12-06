@@ -7,7 +7,7 @@ import { fillPlay } from './play-catalog.ts';
 import { fillInsights } from './insights-catalog.ts';
 import { fillRecent } from './recent.ts';
 
-const version = '20261208-1';
+const version = '20261210-1';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);

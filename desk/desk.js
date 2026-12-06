@@ -121,6 +121,16 @@
     }
     let last = scrollY;
     let queued = false;
+    /* phones: the dock waits until the visitor is past the first screen, so it never covers the
+       opening buttons; the Menu button covers navigation up there */
+    const phone = matchMedia('(max-width: 980px)');
+    const reveal = () => {
+      const y = scrollY;
+      const atEnd = innerHeight + y >= document.documentElement.scrollHeight - 180;
+      dock.classList.toggle('is-shown', !phone.matches || y > innerHeight * 0.6 || atEnd || dock.contains(document.activeElement));
+    };
+    reveal();
+    phone.addEventListener('change', reveal);
     addEventListener('scroll', () => {
       if (queued) return;
       queued = true;
@@ -128,12 +138,13 @@
         queued = false;
         const y = scrollY;
         const atEnd = innerHeight + y >= document.documentElement.scrollHeight - 180;
+        reveal();
         if (Math.abs(y - last) < 8) return;
         dock.classList.toggle('is-away', y > last && y > 500 && !atEnd && !dock.contains(document.activeElement));
         last = y;
       });
     }, { passive: true });
-    dock.addEventListener('focusin', () => dock.classList.remove('is-away'));
+    dock.addEventListener('focusin', () => { dock.classList.remove('is-away'); dock.classList.add('is-shown'); });
   }
 
   /* scroll reveals */
