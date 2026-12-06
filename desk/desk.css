@@ -321,6 +321,13 @@ html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="
 }
 @media (max-width: 380px) { .d-clock { display: none; } .d-dock a { width: 40px; height: 40px; } }
 
+/* connection notice (desk.js) */
+.d-net { position: fixed; z-index: 95; top: calc(var(--bar-h) + 12px); left: 50%; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: var(--btn-bg); color: var(--btn-fg); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-2); opacity: 0; pointer-events: none; transform: translate(-50%, -8px); transition: opacity .2s, transform .25s var(--ease); }
+.d-net:empty { display: none; }
+.d-net.is-on { opacity: 1; transform: translate(-50%, 0); }
+.d-net::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tomato); }
+.d-net[data-state="on"]::before { background: var(--mint); }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }

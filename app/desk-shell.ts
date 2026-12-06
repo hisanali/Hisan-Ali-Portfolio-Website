@@ -7,7 +7,7 @@ import { fillPlay } from './play-catalog.ts';
 import { fillInsights } from './insights-catalog.ts';
 import { fillRecent } from './recent.ts';
 
-const version = '20261206-1';
+const version = '20261208-1';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
@@ -312,7 +312,7 @@ export const deskFooter = `<footer class="d-foot">
 // If desk.js never arrives, the reveal class is removed so nothing stays hidden.
 const deskInit = `<script id="desk-init">(()=>{const r=document.documentElement;try{if(localStorage.getItem('desk-theme')==='dark'){r.dataset.theme='dark';if(r.hasAttribute('data-legacy-dark'))r.classList.add('theme-dark')}}catch(e){}if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('d-js');setTimeout(()=>{if(!window.deskReady)r.classList.remove('d-js')},3000)}})();</script>`;
 
-const deskHead = `${deskInit}<link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/desk/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/desk/desk.css?v=${version}">`;
+const deskHead = `${deskInit}<link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/desk/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/desk/desk.css?v=${version}"><link rel="manifest" href="/manifest.webmanifest">`;
 const deskScript = `<script src="/desk/desk.js?v=${version}" defer></script>`;
 
 function fill(html: string, name: string, content: string, fallback: (page: string, block: string) => string) {

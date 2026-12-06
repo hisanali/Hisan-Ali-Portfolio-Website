@@ -170,4 +170,39 @@
     document.fonts?.ready.then(() => setTimeout(markScrollers, 100));
     addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(markScrollers, 250); }, { passive: true });
   }
+  /* offline app: sw.js keeps the pages you read and, from the Tools page, every tool (desk/offline.js) */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+  }
+  // the install button on the Tools page uses this; browsers that offer it fire it once per page
+  addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    window.deskInstall = event;
+    dispatchEvent(new Event('desk-install'));
+  });
+
+  /* a short notice when the connection drops or comes back */
+  let notice;
+  let hideNotice = 0;
+  const tellConnection = (online) => {
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'd-net';
+      notice.setAttribute('role', 'status');
+      document.body.append(notice);
+    }
+    clearTimeout(hideNotice);
+    const arabic = root.lang === 'ar';
+    // set a moment after the region exists, so screen readers announce it
+    setTimeout(() => {
+      notice.dataset.state = online ? 'on' : 'off';
+      notice.textContent = online
+        ? (arabic ? 'عاد الاتصال بالإنترنت.' : 'Back online.')
+        : (arabic ? 'لا يوجد اتصال بالإنترنت. الأدوات المحفوظة على جهازك تعمل كالمعتاد.' : 'You’re offline. Saved tools keep working.');
+      notice.classList.add('is-on');
+      hideNotice = setTimeout(() => { notice.classList.remove('is-on'); setTimeout(() => { if (!notice.classList.contains('is-on')) notice.textContent = ''; }, 400); }, online ? 3000 : 6000);
+    }, 60);
+  };
+  addEventListener('offline', () => tellConnection(false));
+  addEventListener('online', () => tellConnection(true));
 })();

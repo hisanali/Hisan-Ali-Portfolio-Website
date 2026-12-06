@@ -59,3 +59,15 @@ const findIndex = buildFindIndex(sitemapPaths, (pathname) => {
 });
 await writeFile(path.join(projectRoot, 'desk', 'find.json'), findIndex, 'utf8');
 console.log(`Site search: ${JSON.parse(findIndex).length} entries, ${(findIndex.length / 1024).toFixed(0)} KB`);
+
+// The offline app (sw.js) saves the files listed in desk/offline.json; see app/offline-index.ts.
+const { buildOfflineIndex } = await import('../app/offline-index.ts');
+const { statSync, readdirSync } = await import('node:fs');
+const offlineIndex = buildOfflineIndex(
+  (file) => { try { return readFileSync(path.join(projectRoot, file), 'utf8'); } catch { return null; } },
+  (file) => { try { return statSync(path.join(projectRoot, file)).size; } catch { return 0; } },
+  (dir) => { try { return readdirSync(path.join(projectRoot, dir), { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name); } catch { return []; } },
+);
+await writeFile(path.join(projectRoot, 'desk', 'offline.json'), offlineIndex, 'utf8');
+const offlineSummary = JSON.parse(offlineIndex);
+console.log(`Offline app: ${offlineSummary.tools.length} tools, about ${(offlineSummary.bytes / 1048576).toFixed(1)} MB`);
