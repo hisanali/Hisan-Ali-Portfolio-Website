@@ -65,6 +65,8 @@ export function enhanceArabic(html: string, pathname: string) {
   if (end < 0) return html;
   let main = html.slice(start, end).replace('class="ar-nav" aria-label="صفحات عربية"', 'class="ar-nav" aria-label="التنقل بين الصفحات العربية"');
 
+  if (pathname.replace(/\/?$/, '/') === '/ar/') main = arabicHome(main);
+
   // section headings get ids for the panel's list; lists of things to avoid get a cross and
   // lists of dates a calendar mark instead of a tick
   const sections: [string, string][] = [];
@@ -100,4 +102,42 @@ export function enhanceArabic(html: string, pathname: string) {
     return text.replace(/(?<![&\w])[A-Za-z][A-Za-z0-9]*(?:[ .+-][A-Za-z0-9]+)*/g, (word, at: number) => `<span lang="en"${/[\u0600-\u06ff]/.test(text[at - 1] || '') ? ' class="ar-j"' : ''}>${word}</span>`);
   });
   return html.slice(0, start) + main + html.slice(end);
+}
+
+/* The Arabic home on phones says who Hisan is before anything else: a photo, name, role and
+   reply time at the top of the hero (the side panel that carries them is hidden on phones).
+   The service cards get colour-coded icons, and a section links to the four Arabic tools.
+   Each part is added once, so generating the site again leaves the page as it is. */
+const icon = (paths: string) => `<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const homeCardIcons: [string, string][] = [
+  ['var(--cobalt)', icon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>')],
+  ['var(--tomato)', icon('<path d="M4 20h16M7 16v-4M12 16V7M17 16v-7"/>')],
+  ['var(--mint)', icon('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>')],
+  ['var(--sun);--on:#0d1122', icon('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>')],
+];
+const arabicTools: [string, string, string, string][] = [
+  ['/ar/tools/whatsapp-link-generator/', 'مولّد روابط واتساب', 'رابط ورسالة جاهزة وزر لموقعك.', '<use href="#d-whatsapp"/>'],
+  ['/ar/tools/qr-code-generator/', 'مولّد رموز QR', 'لموقعك أو واتساب أو الواي فاي، بألوانك.', '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h.01M18 14h2"/>'],
+  ['/ar/tools/keyword-hashtag-builder/', 'الكلمات المفتاحية والوسوم', 'نظّف القوائم وحوّلها إلى وسوم.', '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>'],
+  ['/ar/tools/image-to-pdf/', 'تحويل الصور إلى PDF', 'رتّب الصور واحفظها ملفًا واحدًا.', '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
+];
+
+function arabicHome(main: string) {
+  if (!/class="ar-who"/.test(main)) {
+    main = main.replace('<section class="ar-hero">', '<section class="ar-hero ar-hero-home">').replace(/(<span class="ar-k">)/, `<div class="ar-who"><img src="/desk/img/portrait-face.webp" width="288" height="288" alt="حسان علي" decoding="async"><p><b>حسان علي</b><span>خبير تسويق رقمي · مسقط، عُمان</span><small>يرد خلال يوم إلى يومين عمل</small></p></div>$1`);
+  }
+  if (!/class="ar-ic"/.test(main)) {
+    let n = 0;
+    main = main.replace(/(<(?:a href="[^"]*" |div )class="ar-card">)/g, (card) => {
+      const tint = homeCardIcons[n++];
+      return tint ? `${card}<span class="ar-ic" style="--c:${tint[0]}">${tint[1]}</span>` : card;
+    });
+  }
+  if (!/ar-sec-tools/.test(main)) {
+    const tools = `<section class="ar-sec ar-sec-tools"><h2 id="ar-free-tools">أدوات مجانية بالعربية</h2><p class="ar-sub">أدوات صغيرة صنعتها بنفسي، تعمل في المتصفح مجانًا ودون تسجيل.</p><div class="ar-tools">${arabicTools.map(([href, name, line, paths]) => `<a href="${href}"><span class="ar-ic">${icon(paths)}</span><b>${name}</b><small>${line}</small></a>`).join('')}</div></section>`;
+    main = main.replace(/(<section class="ar-sec"><h2[^>]*>ماذا أقدّم<\/h2>[\s\S]*?<\/section>)/, `$1${tools}`);
+    // a page that already has its side panel gets the new section in the panel's list too
+    main = main.replace(/(<li><a href="#[^"]+">ماذا أقدّم<\/a><\/li>)/, '$1<li><a href="#ar-free-tools">أدوات مجانية بالعربية</a></li>');
+  }
+  return main;
 }
