@@ -351,7 +351,7 @@
     const now = muscat();
     const out = [];
     const st = statusOf(b, now);
-    if (st.open) out.push({ v: 'asap', t: 'As soon as possible (about 10 min)' });
+    if (st.open) out.push({ v: 'asap', t: 'ASAP, about 10 minutes' });
     let a = Math.ceil((now.mins + 15) / 10) * 10;
     for (; a < now.mins + 1440 * 2 && out.length < 18; a += 10) {
       const off = Math.floor(a / 1440), day = (now.day + off) % 7, m = a % 1440;
@@ -398,7 +398,7 @@
     let earned = karakCount() * (promo === 'SPIN-DOUBLE' ? 2 : 1);
     $('[data-code]').textContent = code;
     $('[data-t-branch]').textContent = `${b.name}, Muscat`;
-    $('[data-t-time]').textContent = timeLabel.replace(' (about 10 min)', '');
+    $('[data-t-time]').textContent = timeLabel.replace('ASAP, about 10 minutes', 'In about 10 minutes');
     $('[data-t-name]').textContent = nm;
     $('[data-t-total]').textContent = `${omr(total)} OMR`;
     if (earned) {

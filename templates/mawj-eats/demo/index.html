@@ -54,6 +54,16 @@ input,select,textarea{border:0;outline:0;background:none}
 .tap{transition:transform .45s var(--spring),background-color .2s,color .2s,box-shadow .2s}
 .tap:active{transform:scale(.95);transition-duration:.08s}
 noscript p{padding:24px;font-weight:700}
+[hidden]{display:none!important}
+.tile,.mi-art,.it-hero{--tint:color-mix(in srgb,var(--c,#FF5A3C) 24%,var(--surface))}
+.mic{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.m-land{fill:var(--m-land)}.m-sea{fill:var(--m-sea)}.m-sand{fill:var(--m-sand)}.m-block{fill:var(--m-block)}.m-park{fill:var(--m-park)}.m-tree{fill:#6DBE6A;opacity:.85}
+.m-wave{fill:none;stroke:var(--m-wave);stroke-width:3;stroke-linecap:round}
+.m-edge{fill:none;stroke:var(--m-edge);stroke-linecap:round;stroke-linejoin:round}
+.m-road{fill:none;stroke:var(--m-road);stroke-linecap:round;stroke-linejoin:round}
+.m-path{fill:none;stroke:var(--m-route);stroke-width:6;stroke-dasharray:1 13;stroke-linecap:round;stroke-linejoin:round}
+.m-done{fill:none;stroke:#FF5A3C;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.m-lbl{font:800 15px var(--fb);fill:var(--m-label);paint-order:stroke;stroke:var(--m-land);stroke-width:5px;stroke-linejoin:round}
 
 /* ---------- app shell (phone first) ---------- */
 .app{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
@@ -136,7 +146,8 @@ noscript p{padding:24px;font-weight:700}
 /* cuisines */
 .row-scroll{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px 18px 8px;scroll-padding:0 18px}
 .row-scroll::-webkit-scrollbar{display:none}
-.cz{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:74px;scroll-snap-align:start;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ctile span{position:relative;z-index:1}
+.cz{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:74px;text-align:center;scroll-snap-align:start;font-size:12.5px;font-weight:700;color:var(--muted)}
 .cz-ic{display:grid;place-items:center;width:66px;height:66px;border-radius:22px;background:var(--cz,#FFE3D6);transition:transform .5s var(--spring),box-shadow .2s}
 .cz-ic .art{width:50px;height:50px}
 .cz[aria-pressed=true]{color:var(--ink)}

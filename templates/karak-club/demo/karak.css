@@ -31,6 +31,10 @@ em{font-style:normal}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;color:var(--brew);border:3px solid var(--brew);border-radius:999px;box-shadow:4px 4px 0 var(--brew);font:800 16px/1.1 var(--f);text-decoration:none;text-align:center;transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .2s}
 .btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--brew)}
 .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--brew)}
+/* keep the hover hit area under the pointer while the button lifts, so edges never jitter */
+.btn::after,.add::after,.ev-btn::after,.tray-fab::after{content:"";position:absolute;inset:-3px}
+.btn:hover::after,.add:hover::after,.tray-fab:hover::after{inset:-3px -6px -6px -3px}
+.ev-btn:hover::after{inset:-3px -5px -5px -3px}
 .btn-saffron{background:var(--saffron)}
 .btn-saffron:hover{background:var(--saffron-2)}
 .btn-cream{background:var(--cream)}
@@ -195,8 +199,6 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
   .hero-facts{gap:8px}
   .hero-facts li{padding:7px 12px;font-size:13px}
   .hero-facts b{font-size:20px}
-  .tabs{display:grid;grid-template-columns:repeat(4,auto);width:100%}
-  .tabs [role=tab]{padding:0 8px;font-size:16.5px}
   .st-free{bottom:30%}
   .odometer{font-size:34px}
   .st-free{width:92px;height:92px;font-size:12.5px}
@@ -255,13 +257,15 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
 .item-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:2.5px dashed rgba(53,23,7,.35)}
 .item .price{margin:0;font:400 26px/1 var(--disp)}
 .item .price small{margin-left:4px;font:700 12px/1 var(--f);letter-spacing:.06em}
-.add{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;background:var(--saffron);border:3px solid var(--brew);border-radius:999px;box-shadow:3px 3px 0 var(--brew);font-weight:800;font-size:14.5px;transition:transform .15s,box-shadow .15s,background-color .2s}
+.add{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;background:var(--saffron);border:3px solid var(--brew);border-radius:999px;box-shadow:3px 3px 0 var(--brew);font-weight:800;font-size:14.5px;transition:transform .15s,box-shadow .15s,background-color .2s}
 .add:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--brew)}
 .add:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--brew)}
 .add.is-done{background:var(--cardamom)}
 .badge-pop{position:absolute;right:14px;top:-14px;padding:4px 10px;background:var(--pink);border:2.5px solid var(--brew);border-radius:999px;font:400 13px/1.2 var(--disp);transform:rotate(6deg)}
 .menu-empty{grid-column:1/-1;padding:40px 20px;text-align:center;background:var(--cream);border:3px dashed var(--brew);border-radius:22px;font-weight:600}
 .menu-key{margin-top:22px;color:var(--muted);font-size:13.5px}
+@media (max-width:560px){.tabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;width:100%}.tabs [role=tab]{padding:0 9px;font-size:16px}}
+@media (max-width:350px){.tabs [role=tab]{padding:0 6px;font-size:14.5px}}
 
 /* mixer */
 .mixer{color:var(--cream);background:var(--green);--focus:var(--saffron)}
@@ -445,7 +449,7 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
 .promo-row .field{flex:1;min-width:0;text-transform:uppercase}
 .promo-row .field::placeholder{text-transform:none}
 .receipt-wrap{position:relative}
-.receipt{position:relative;padding:26px clamp(18px,2.4vw,28px) 40px;background:var(--white);border:3px solid var(--brew);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:7px 0 0 var(--brew);filter:drop-shadow(0 7px 0 var(--brew))}
+.receipt{position:relative;padding:26px clamp(18px,2.4vw,28px) 40px;background:var(--white);border:3px solid var(--brew);border-bottom:0;border-radius:18px 18px 0 0;filter:drop-shadow(6px 6px 0 var(--brew))}
 .receipt::after{content:"";position:absolute;left:-3px;right:-3px;bottom:-16px;height:18px;background:linear-gradient(135deg,var(--white) 8px,transparent 0) 0 0/18px 18px repeat-x,linear-gradient(-135deg,var(--white) 8px,transparent 0) 0 0/18px 18px repeat-x;border-left:3px solid var(--brew);border-right:3px solid var(--brew);border-left:0;border-right:0}
 .receipt h3{font:400 30px/1 var(--disp);padding-bottom:14px;border-bottom:3px dashed var(--brew)}
 .tray{display:flex;flex-direction:column}
@@ -464,7 +468,8 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
 .totals{display:flex;flex-direction:column;gap:6px;margin-top:16px}
 .totals div{display:flex;justify-content:space-between;gap:12px;font-weight:600}
 .totals .disc{color:var(--green);font-weight:800}
-.totals .grand{margin-top:6px;padding-top:10px;border-top:3px solid var(--brew);font:400 24px/1.1 var(--disp)}
+.totals .grand{margin-top:6px;padding-top:10px;border-top:3px solid var(--brew);font:400 clamp(19px,2vw,24px)/1.1 var(--disp)}
+.totals dd{white-space:nowrap}
 .pay-note{margin:10px 0 16px;color:var(--muted);font-size:13.5px}
 .ticket{position:relative;padding:26px clamp(18px,2.4vw,28px) 28px;color:var(--cream);background:var(--green);border:3px solid var(--brew);border-radius:22px;box-shadow:7px 7px 0 var(--brew);--focus:var(--saffron);animation:pop .4s var(--spring)}
 .ticket:focus{outline:none}
@@ -499,7 +504,7 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
 .ev-bot::before,.ev-bot::after{content:"";position:absolute;top:-14px;width:24px;height:24px;background:var(--brew);border-radius:50%}
 .ev-bot::before{left:-15px}.ev-bot::after{right:-15px}
 .ev-where{font-weight:800;font-size:13.5px}
-.ev-btn{min-height:44px;padding:0 14px;background:var(--cream);border:2.5px solid var(--brew);border-radius:999px;box-shadow:3px 3px 0 var(--brew);font-weight:800;font-size:13.5px;white-space:nowrap;transition:transform .15s,background-color .2s}
+.ev-btn{position:relative;min-height:44px;padding:0 14px;background:var(--cream);border:2.5px solid var(--brew);border-radius:999px;box-shadow:3px 3px 0 var(--brew);font-weight:800;font-size:13.5px;white-space:nowrap;transition:transform .15s,background-color .2s}
 .ev-btn:hover{transform:translate(-1px,-1px)}
 .ev-btn[aria-pressed=true]{color:var(--cream);background:var(--brew)}
 .mic-form{margin-top:44px;--focus:var(--brew)}

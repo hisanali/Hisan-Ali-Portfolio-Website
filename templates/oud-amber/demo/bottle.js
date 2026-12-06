@@ -39,9 +39,9 @@ function init() {
   scene.environment = pmrem.fromScene(studio, 0.03).texture;
   pmrem.dispose();
 
-  scene.add(new THREE.AmbientLight(0xffe2c8, 0.25));
-  const key = new THREE.DirectionalLight(0xffd9b0, 1.7); key.position.set(-3, 4, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xff8a6a, 1.3); rim.position.set(4, 2, -4); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffe2c8, 0.1));
+  const key = new THREE.DirectionalLight(0xffd9b0, 0.85); key.position.set(-3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xff8a6a, 1.0); rim.position.set(4, 2, -4); scene.add(rim);
 
   /* backdrop: an opaque amber glow the glass can refract */
   const bgU = {
@@ -102,7 +102,7 @@ function init() {
   const goldSmooth = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.25, envMapIntensity: 1.3 });
   const liqCol = new THREE.Color(window.oudAmber?.scents?.[window.oudAmber.current]?.col || '#c0621e');
   const deep = (c) => c.clone().lerp(new THREE.Color('#1a0306'), 0.42);
-  const liquidMat = new THREE.MeshPhysicalMaterial({ color: deep(liqCol), roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, emissive: deep(liqCol), emissiveIntensity: 0.5, envMapIntensity: 0.12 });
+  const liquidMat = new THREE.MeshPhysicalMaterial({ color: deep(liqCol), roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, emissive: deep(liqCol), emissiveIntensity: 0.22, envMapIntensity: 0.25 });
   const stone = new THREE.MeshPhysicalMaterial({ color: 0x3a0f18, roughness: 0.3, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.8 });
 
   /* scene graph: rig (placed & scaled to the stage) > content > turn (dragged) */
@@ -120,7 +120,7 @@ function init() {
   const liqGeo = new THREE.ExtrudeGeometry(ls, { depth: 0.58, bevelEnabled: false, curveSegments: 1 });
   liqGeo.translate(0, 0, -0.29);
   const liquid = new THREE.Mesh(liqGeo, liquidMat);
-  const LIQ_BASE = -0.84, LIQ_MAX = 1.46, FULL = 0.7;
+  const LIQ_BASE = -0.84, LIQ_MAX = 1.46, FULL = 0.86;
   liquid.position.y = LIQ_BASE; turn.add(liquid);
   // meniscus sheen on top of the liquid
   const surf = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.56), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }));
