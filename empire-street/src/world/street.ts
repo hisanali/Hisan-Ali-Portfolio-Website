@@ -266,7 +266,14 @@ export class Street {
       const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
       M.backdropBuilding(b.push(x + w / 2, -0.16, -24.5), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
       // a few always-lit windows that only read at night
-      for (let k = 0; k < 3; k++) glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + 1.2 + ((i + k * 2) % 4) * 1.4, 1.5 + ((i * 3 + k) % 3) * 1.6, -20.42);
+      // (in the building's own window grid, see backdropBuilding)
+      const bw = w - 0.6;
+      const cols = Math.max(2, Math.floor(bw / 1.7));
+      const rows = Math.max(1, Math.floor(((h > 12 && i % 4 !== 3 ? h * 0.78 : h) - 2.4) / 1.6));
+      for (let k = 0; k < 3; k++) {
+        const c = (i + k * 2) % cols, r = (i * 3 + k) % rows;
+        glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + w / 2 - bw / 2 + (bw / cols) * (c + 0.5), -0.16 + 2.3 + r * 1.6 + 0.05, -20.42);
+      }
       x += w;
       i++;
     }
@@ -433,6 +440,25 @@ export class Street {
     b.box(7.54, 0.14, 0.4, gate.post, gx, 3.62, -2.25, { r: 0.04 });
     // a row of pennants along the top of the frame, above the sign
     for (let i = 0; i < 9; i++) b.cone(0.16, 0.3, [0xe8503a, 0xffc23d, 0x4c8df6, 0x57c785][i % 4], gx - 3.4 + i * 0.85, 3.76, -2.25, { seg: 3 });
+    // festoon lights over the square behind, from the billboard's pylons to two poles at the back
+    // (not in the Financial District, whose square is the Stock Exchange's)
+    if (gate.district !== 'financial') {
+      const bulb = (x: number, y: number, z: number) => night.halo(x, y, z, 0.32, 0xffd08a, 0.7);
+      const back = -11.4;
+      for (const s of [-1, 1]) {
+        const x = gx + s * 5.2;
+        b.box(0.4, 0.2, 0.4, 0x4f5d6b, x, 0, back, { r: 0.03 });
+        b.cyl(0.07, 0.08, 4.5, 0x39404d, x, 0.2, back, { seg: 8 });
+        b.sphere(0.1, gate.post, x, 4.72, back, { seg: 6 });
+        this.obstacles.push({ x0: x - 0.25, x1: x + 0.25, z0: back - 0.25, z1: back + 0.25 });
+        D.festoon(b, gx + s * 3.98, 4.3, -2.3, x, 4.5, back, 0.45, bulb);
+      }
+      for (let i = 0; i < 4; i++) {
+        const t0 = (i + 0.5) / 4, t1 = (i + 1) / 4;
+        const z0 = -2.3 + (back + 2.3) * t0, z1 = -2.3 + (back + 2.3) * t1;
+        D.festoon(b, gx - 3.98 - 1.22 * t0, 4.3, z0, gx + 3.98 + 1.22 * t1, 4.3, z1, 0.6, bulb);
+      }
+    }
     this.stage.scene.add(night.build());
   }
 

@@ -289,3 +289,202 @@ export function canopy(b: Builder, w: number, d: number, a: number, c2 = 0xfffaf
   for (let i = 0; i < n; i++) b.box(w / n, 0.2, 0.03, i % 2 ? c2 : a, -w / 2 + (w / n) * (i + 0.5), -0.5, d * 0.96);
   for (const s of [-1, 1]) b.box(0.03, 0.03, d, DARK, s * (w / 2), -0.36, d / 2, { rx: 0.62 });
 }
+
+// ---- interiors ---------------------------------------------------------------------------------
+
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet';
+export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes';
+
+/**
+ * A shop floor over x 0..W and z 0..-D, on top of a base slab already laid at y = 0: checks, long
+ * boards, square tiles with grout, poured concrete with joints, speckled terrazzo or carpet with a
+ * patterned border.
+ */
+export function floorFinish(b: Builder, style: FloorStyle, W: number, D: number, a: number, c: number, seed: number) {
+  const r = rng(seed);
+  const y = 0;
+  if (style === 'checker') {
+    for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) if ((x + z) % 2 === 0) b.box(0.96, 0.012, 0.96, c, x + 0.5, y, -z - 0.5);
+  } else if (style === 'plank') {
+    // boards a fifth of a metre wide, in runs of different lengths, three shades
+    const shades = [a, c, shade(a, -0.05)];
+    for (let z = 0; z < D - 0.01; z += 0.2) {
+      let x = -r() * 1.5;
+      let k = 0;
+      while (x < W) {
+        const len = 1.2 + r() * 1.4;
+        const x0 = Math.max(0, x), x1 = Math.min(W, x + len);
+        if (x1 - x0 > 0.05) b.box(x1 - x0 - 0.02, 0.012, 0.18, shades[(k + Math.floor(z * 5)) % 3], (x0 + x1) / 2, y, -z - 0.1);
+        x += len;
+        k++;
+      }
+    }
+  } else if (style === 'tile') {
+    for (let x = 0.5; x < W; x += 0.5) b.box(0.02, 0.012, D, c, x, y, -D / 2);
+    for (let z = 0.5; z < D; z += 0.5) b.box(W, 0.012, 0.02, c, W / 2, y, -z);
+  } else if (style === 'concrete') {
+    for (let x = 3; x < W; x += 3) b.box(0.03, 0.012, D, shade(a, -0.12), x, y, -D / 2);
+    for (let z = 3; z < D; z += 3) b.box(W, 0.012, 0.03, shade(a, -0.12), W / 2, y, -z);
+    for (let i = 0; i < W * D * 0.05; i++) b.box(0.3 + r() * 0.8, 0.011, 0.2 + r() * 0.6, r() < 0.5 ? c : shade(a, 0.04), r() * W, y, -r() * D, { ry: r() * 3 });
+  } else if (style === 'terrazzo') {
+    // big polished slabs with fine joints and a faint fleck
+    const chips = [shade(a, -0.06), shade(a, -0.1), shade(c, -0.04)];
+    for (let i = 0; i < W * D * 0.3; i++) {
+      const s = 0.04 + r() * 0.05;
+      b.box(s, 0.012, s, chips[Math.floor(r() * chips.length)], 0.1 + r() * (W - 0.2), y, -0.1 - r() * (D - 0.2), { ry: r() * 3 });
+    }
+    for (let x = 1.5; x < W; x += 1.5) b.box(0.025, 0.013, D, shade(a, -0.08), x, y, -D / 2);
+    for (let z = 1.5; z < D; z += 1.5) b.box(W, 0.013, 0.025, shade(a, -0.08), W / 2, y, -z);
+    for (let x = 1.5; x < W; x += 3) for (let z = 1.5; z < D; z += 3) b.box(0.3, 0.014, 0.3, c, x, y, -z, { ry: Math.PI / 4 });
+  } else {
+    // carpet: a border of a darker band with a pale line inside it
+    b.box(W - 0.9, 0.012, 0.12, shade(a, 0.25), W / 2, y, -0.75);
+    b.box(W - 0.9, 0.012, 0.12, shade(a, 0.25), W / 2, y, -D + 0.75);
+    b.box(0.12, 0.012, D - 1.5, shade(a, 0.25), 0.45 + 0.06, y, -D / 2);
+    b.box(0.12, 0.012, D - 1.5, shade(a, 0.25), W - 0.51, y, -D / 2);
+    for (let x = 1.6; x < W - 1; x += 2.4) for (let z = 1.6; z < D - 1; z += 2.4) b.box(0.24, 0.012, 0.24, c, x, y, -z, { ry: Math.PI / 4 });
+  }
+}
+
+/** A wall finish on a wall that faces +z at depth `z`, over x0..x1 and heights y0..y1. */
+export function wallFinish(b: Builder, style: WallStyle, x0: number, x1: number, y0: number, y1: number, z: number, wall: number, seed: number) {
+  const w = x1 - x0, cx = (x0 + x1) / 2, h = y1 - y0;
+  if (style === 'brick') {
+    const brick = 0xc0735a;
+    b.box(w, h, 0.02, brick, cx, y0, z);
+    const rows = Math.floor(h / 0.17);
+    for (let i = 1; i < rows; i++) b.box(w, 0.025, 0.025, 0xe9dccd, cx, y0 + i * 0.17, z + 0.005);
+    for (let i = 0; i < rows; i++) {
+      for (let x = x0 + (i % 2 ? 0.25 : 0.5); x < x1 - 0.05; x += 0.5) b.box(0.025, 0.17, 0.025, 0xe9dccd, x, y0 + i * 0.17, z + 0.005);
+    }
+    const r = rng(seed);
+    for (let i = 0; i < w * 1.2; i++) b.box(0.46, 0.14, 0.022, shade(brick, (r() - 0.5) * 0.2), x0 + 0.25 + r() * (w - 0.5), y0 + 0.015 + Math.floor(r() * rows) * 0.17, z + 0.002);
+  } else if (style === 'tiles') {
+    b.box(w, h, 0.02, 0xfbfbf8, cx, y0, z);
+    for (let y = y0 + 0.15; y < y1 - 0.02; y += 0.15) b.box(w, 0.015, 0.025, 0xdfe3e6, cx, y, z + 0.005);
+    for (let x = x0 + 0.3; x < x1 - 0.02; x += 0.3) b.box(0.015, h, 0.025, 0xdfe3e6, x, y0, z + 0.005);
+  } else if (style === 'wood') {
+    const wood = 0xb98a5e;
+    b.box(w, h, 0.02, wood, cx, y0, z);
+    for (let x = x0 + 0.22; x < x1 - 0.02; x += 0.22) b.box(0.02, h, 0.025, shade(wood, -0.18), x, y0, z + 0.005);
+  } else if (style === 'stripes') {
+    for (let x = x0, i = 0; x < x1 - 0.01; x += 0.4, i++) b.box(Math.min(0.4, x1 - x), h, 0.02, i % 2 ? wall : shade(wall, -0.06), x + Math.min(0.4, x1 - x) / 2, y0, z);
+  }
+}
+
+/** A wall shelf facing +z, `w` long, with jars, bottles, tins or plants on it. */
+export function wallShelf(b: Builder, w: number, wood: number, seed: number, kind: 'jars' | 'bottles' | 'plants' | 'books') {
+  const r = rng(seed);
+  b.box(w, 0.05, 0.26, wood, 0, 0, 0.13);
+  for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) b.box(0.04, 0.16, 0.2, DARK, x, -0.16, 0.08);
+  let x = -w / 2 + 0.12;
+  while (x < w / 2 - 0.12) {
+    if (kind === 'plants') {
+      b.cyl(0.07, 0.06, 0.12, 0xe9e1d3, x + 0.08, 0.05, 0.13, { seg: 8 });
+      b.box(0.16, 0.14, 0.12, LEAF[Math.floor(r() * 4)], x + 0.08, 0.17, 0.13, { ry: r() });
+      x += 0.32;
+    } else if (kind === 'books') {
+      const t = 0.04 + r() * 0.04, h = 0.18 + r() * 0.1;
+      b.box(t, h, 0.18, BLOOM[Math.floor(r() * BLOOM.length)], x + t / 2, 0.05, 0.13);
+      x += t + 0.005;
+    } else if (kind === 'bottles') {
+      const h = 0.18 + r() * 0.12;
+      b.cyl(0.035, 0.04, h, [0x3f8f52, 0x8a5c36, 0xd9b24a, 0xe8503a][Math.floor(r() * 4)], x + 0.04, 0.05, 0.13, { seg: 6 });
+      x += 0.1;
+    } else {
+      const h = 0.14 + r() * 0.08;
+      b.cyl(0.06, 0.06, h, 0xf4efe6, x + 0.06, 0.05, 0.13, { seg: 8 });
+      b.cyl(0.062, 0.062, 0.03, [0x8a5c36, 0xe8503a, 0x3f8f52, 0xd9b24a][Math.floor(r() * 4)], x + 0.06, 0.05 + h, 0.13, { seg: 8 });
+      x += 0.16;
+    }
+  }
+}
+
+/** A potted plant for a corner indoors: a tall pot with a leafy palm-like plant in it. */
+export function cornerPlant(b: Builder, pot: number, seed: number) {
+  const r = rng(seed);
+  b.cyl(0.24, 0.18, 0.5, pot, 0, 0, 0, { seg: 10 });
+  b.cyl(0.25, 0.25, 0.05, shade(pot, -0.15), 0, 0.48, 0, { seg: 10 });
+  b.cyl(0.03, 0.04, 0.6, 0x6b4a33, 0, 0.5, 0, { seg: 5 });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + r();
+    b.box(0.5, 0.03, 0.14, LEAF[i % 4], Math.cos(a) * 0.24, 1.0 + r() * 0.25, Math.sin(a) * 0.24, { ry: -a, rz: -0.5 });
+  }
+  b.sphere(0.16, LEAF[seed % 4], 0, 1.1, 0, { seg: 7 });
+}
+
+/**
+ * A roof terrace for a beach-front building, standing on top of its back wall: decking, a white
+ * rail, sun loungers under parasols, potted palms and a line of flags. `w` wide, `d` deep, the front
+ * edge at z = 0.
+ */
+export function roofTerrace(b: Builder, w: number, d: number, accent: number, seed: number) {
+  const r = rng(seed);
+  b.box(w, 0.16, d, 0xd8c7a6, 0, 0, -d / 2);
+  for (let x = -w / 2 + 0.25; x < w / 2; x += 0.25) b.box(0.02, 0.01, d, 0xc2ae8a, x, 0.16, -d / 2);
+  // the rail: posts and two bars along the front and down the sides
+  for (let x = -w / 2 + 0.1; x <= w / 2; x += 1.0) b.box(0.06, 0.8, 0.06, WHITE, x, 0.16, -0.06);
+  b.box(w, 0.06, 0.08, WHITE, 0, 0.92, -0.06);
+  b.box(w, 0.04, 0.05, WHITE, 0, 0.55, -0.06);
+  for (const s of [-1, 1]) {
+    b.box(0.08, 0.06, d, WHITE, s * (w / 2 - 0.04), 0.92, -d / 2);
+    for (let z = -0.06; z > -d; z -= 1.0) b.box(0.06, 0.8, 0.06, WHITE, s * (w / 2 - 0.04), 0.16, z);
+  }
+  const cols = [accent, 0xffc23d, 0x29b6c9, 0xe8503a, 0xfbf8f2];
+  for (let x = -w / 2 + 2; x < w / 2 - 1.5; x += 3.4) {
+    const c = cols[Math.floor(r() * cols.length)];
+    // two loungers under a parasol
+    for (const s of [-0.45, 0.45]) {
+      b.box(0.55, 0.1, 1.5, WHITE, x + s, 0.36, -d * 0.55, { r: 0.03 });
+      b.box(0.55, 0.06, 1.3, c, x + s, 0.46, -d * 0.55);
+      b.box(0.55, 0.45, 0.08, c, x + s, 0.46, -d * 0.55 - 0.68, { rx: -0.5 });
+      for (const z of [-0.6, 0.6]) b.box(0.05, 0.22, 0.05, DARK, x + s, 0.16, -d * 0.55 + z);
+    }
+    b.cyl(0.03, 0.03, 1.9, 0xe9e1d3, x, 0.16, -d * 0.55, { seg: 5 });
+    b.cone(1.0, 0.38, c, x, 2.0, -d * 0.55, { seg: 8 });
+    b.cone(1.02, 0.06, WHITE, x, 1.98, -d * 0.55, { seg: 8 });
+  }
+  // potted palms at the corners
+  for (const s of [-1, 1]) {
+    const x = s * (w / 2 - 0.5);
+    b.cyl(0.24, 0.2, 0.42, 0xd9b24a, x, 0.16, -d + 0.5, { seg: 8 });
+    b.cyl(0.06, 0.08, 1.3, 0x8a5c36, x, 0.56, -d + 0.5, { seg: 6 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      b.box(0.8, 0.03, 0.2, LEAF[i % 4], x + Math.cos(a) * 0.36, 1.82, -d + 0.5 + Math.sin(a) * 0.36, { ry: -a, rz: -0.45 });
+    }
+  }
+  // a line of little flags across the terrace
+  const n = Math.floor(w / 0.6);
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + 0.3 + i * (w - 0.6) / (n - 1);
+    const sag = Math.sin((i / (n - 1)) * Math.PI) * 0.35;
+    b.cone(0.12, 0.22, cols[i % cols.length], x, 2.2 - sag - 0.22, -d + 0.3, { rx: Math.PI, seg: 3 });
+  }
+  b.box(w - 0.6, 0.015, 0.015, DARK, 0, 2.2 - 0.17, -d + 0.3);
+}
+
+/**
+ * A string of festoon bulbs hung between two points, sagging in the middle. Bulbs go into `b`;
+ * every few bulbs a glow is handed to `glow(x, y, z)` for the night.
+ */
+export function festoon(b: Builder, ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, glow: (x: number, y: number, z: number) => void) {
+  const len = Math.hypot(bx - ax, bz - az);
+  const n = Math.max(3, Math.round(len / 0.55));
+  let px = ax, py = ay, pz = az;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+    const y = ay + (by - ay) * t - Math.sin(t * Math.PI) * sag;
+    // the wire from the last point to this one
+    const dx = x - px, dy = y - py, dz = z - pz;
+    const l = Math.hypot(dx, dy, dz);
+    b.box(0.015, 0.015, l, DARK, (x + px) / 2, (y + py) / 2 - 0.0075, (z + pz) / 2, { ry: Math.atan2(dx, dz), rx: -Math.atan2(dy, Math.hypot(dx, dz)) });
+    if (i < n) {
+      b.box(0.02, 0.06, 0.02, DARK, x, y - 0.06, z);
+      b.sphere(0.055, 0xfff0c2, x, y - 0.1, z, { seg: 5, rings: 3 });
+      if (i % 3 === 1) glow(x, y - 0.1, z);
+    }
+    px = x; py = y; pz = z;
+  }
+}

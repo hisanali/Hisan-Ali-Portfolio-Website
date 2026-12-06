@@ -4,7 +4,7 @@ import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
-import { aBoard, bistroSet, canopy, facade, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
+import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, floorFinish, type FloorStyle, framedArt, wallFinish, wallShelf, type WallStyle, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
 import type { AABB } from './nav';
 
 // The building itself: floor, cut-away walls, doorway, sign and fixed decor. Built in
@@ -25,6 +25,28 @@ const FACADES: Record<string, { style: FacadeStyle[]; colors: number[]; trim: nu
   luxury: { style: ['classic'], colors: [0xf4efe6, 0xefe6d6, 0xf1e8ea], trim: 0xfffcf5 },
   industrial: { style: ['industrial'], colors: [0xb9c0c8, 0xa9b3bd, 0xc4b8a8], trim: 0xe2e6ea },
   financial: { style: ['modern', 'classic'], colors: [0xdde3ea, 0xece6da], trim: 0xf8f8f6 },
+};
+
+/** Each business's floor, the finish on its back wall above the panelling, and what hangs there. */
+const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jars' | 'bottles' | 'plants' | 'books' | 'art')[] }> = {
+  burger: { floor: 'checker', wall: 'tiles', deco: ['art', 'bottles'] },
+  coffee: { floor: 'plank', wall: 'brick', deco: ['jars', 'plants'] },
+  pizza: { floor: 'tile', wall: 'brick', deco: ['bottles', 'plants'] },
+  bakery: { floor: 'plank', wall: 'tiles', deco: ['jars', 'art'] },
+  supermarket: { floor: 'tile', wall: 'plain', deco: ['art', 'plants'] },
+  icecream: { floor: 'checker', wall: 'stripes', deco: ['art', 'jars'] },
+  carwash: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
+  petrol: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
+  fashion: { floor: 'terrazzo', wall: 'stripes', deco: ['art', 'plants'] },
+  electronics: { floor: 'tile', wall: 'plain', deco: ['art', 'books'] },
+  cinema: { floor: 'carpet', wall: 'plain', deco: ['art', 'art'] },
+  gym: { floor: 'concrete', wall: 'wood', deco: ['plants', 'bottles'] },
+  furniture: { floor: 'plank', wall: 'brick', deco: ['books', 'plants'] },
+  hotel: { floor: 'carpet', wall: 'wood', deco: ['art', 'books'] },
+  factory: { floor: 'concrete', wall: 'brick', deco: ['art', 'bottles'] },
+  warehouse: { floor: 'concrete', wall: 'plain', deco: ['art', 'books'] },
+  mall: { floor: 'terrazzo', wall: 'plain', deco: ['plants', 'art'] },
+  airport: { floor: 'terrazzo', wall: 'plain', deco: ['art', 'plants'] },
 };
 
 /** Businesses with café tables out on the pavement. */
@@ -101,11 +123,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   // floor: base colour with a checker of inset tiles
   b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.13, -D / 2);
   b.box(W, 0.1, D, t.floorA, W / 2, -0.1, -D / 2);
-  for (let x = 0; x < W; x++) {
-    for (let z = 0; z < D; z++) {
-      if ((x + z) % 2 === 0) b.box(0.96, 0.012, 0.96, t.floorB, x + 0.5, 0, -z - 0.5);
-    }
-  }
+  const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
+  floorFinish(b, inside.floor, W, D, t.floorA, t.floorB, hash(def.id));
   // a border of darker tiles round the edge of the floor
   const edge = shade(t.floorA, -0.14);
   b.box(W, 0.014, 0.28, edge, W / 2, 0, -0.14 - 0.02);
@@ -120,6 +139,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   b.box(W + WALL_T * 2 + 0.1, 0.22, WALL_T + 0.1, t.wallTrim, W / 2, BACK_H, -D - WALL_T / 2);
   b.box(W, 0.5, 0.06, t.wallTrim, W / 2, 0, -D + 0.03);
   b.box(W, 0.1, 0.05, shade(t.wall, -0.1), W / 2, 1.6, -D + 0.03);
+  wallFinish(b, inside.wall, 0, W, 1.66, BACK_H, -D + 0.02, t.wall, hash(def.id));
   // panelling below the dado rail
   b.box(W, 0.06, 0.07, shade(t.wallTrim, -0.08), W / 2, 1.1, -D + 0.04);
   for (let x = 0.55; x < W - 0.3; x += 1.1) b.box(0.05, 0.6, 0.06, shade(t.wall, -0.09), x, 0.5, -D + 0.035);
@@ -130,6 +150,10 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     const tall = 2 + (k % 3) * 1.1 + (W > 24 ? 1.2 : 0);
     facade(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2 + 0.2, tall + 1.4, 3.2,
       fac.colors[k % fac.colors.length], fac.trim, k, fac.style[k % fac.style.length]);
+    b.pop();
+  } else if (def.district === 'beach' && owned) {
+    // at the beach, a roof terrace instead, low enough to keep the sea in view
+    roofTerrace(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2, 3.0, t.accent, hash(def.id));
     b.pop();
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
@@ -202,6 +226,29 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     // decor
     menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
     menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
+    // shelves and pictures in the back corners, above the machines; plants on the floor there
+    const spots: [number, number][] = [[0.45, sh.w * 0.32 - 1.35], [sh.w * 0.68 + 1.35, sh.w - 0.45]];
+    spots.forEach(([a, c], i) => {
+      const kind = inside.deco[i];
+      if (!kind || c - a < 0.9) return;
+      const w = Math.min(2.2, c - a);
+      const x = i === 0 ? a + w / 2 : c - w / 2;
+      if (kind === 'art') {
+        const n = w > 1.7 ? 2 : 1;
+        for (let k = 0; k < n; k++) { framedArt(b.push(x - w / 2 + (w / n) * (k + 0.5), 1.95, -D + 0.05), Math.min(0.9, w / n - 0.2), 0.75, t.wallTrim, hash(def.id) + i * 3 + k); b.pop(); }
+      } else {
+        wallShelf(b.push(x, 2.1, -D + 0.02), w, 0x8a5c36, hash(def.id) + i, kind); b.pop();
+        wallShelf(b.push(x, 2.55, -D + 0.02), w * 0.8, 0x8a5c36, hash(def.id) + i + 9, kind === 'plants' ? 'jars' : 'plants'); b.pop();
+      }
+    });
+    const pads = def.stations.flatMap((st) => [[st.x, st.z], ...(st.unlock ? [st.unlock.pad] : [])] as [number, number][]);
+    for (const [px, pz] of [[0.6, -D + 0.6], [sh.w - 0.6, -D + 0.6], [0.6, -0.9]] as [number, number][]) {
+      if (pads.some(([x, z]) => Math.hypot(x - px, z - pz) < 1.9)) continue;
+      if (px < 1 && (sh.westDoor || sh.forecourt || def.driveway)) continue;
+      cornerPlant(b.push(px, 0, pz), shade(t.wallTrim, 0.15), hash(def.id) + Math.round(pz));
+      b.pop();
+      obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
+    }
     if (sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches

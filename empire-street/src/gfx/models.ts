@@ -818,17 +818,56 @@ export function fence(b: Builder, len: number, color = WHITE) {
 }
 
 export function backdropBuilding(b: Builder, w: number, h: number, d: number, color: number, seed: number) {
-  b.box(w, h, d, color, 0, 0, 0);
-  b.box(w + 0.3, 0.3, d + 0.3, shade(color, -0.18), 0, h, 0);
+  const kind = seed % 4;
+  const trim = shade(color, 0.18);
+  const dark = shade(color, -0.18);
+  // the main block; tall ones step back near the top
+  const setback = h > 12 && kind !== 3;
+  const h0 = setback ? h * 0.78 : h;
+  b.box(w, h0, d, color, 0, 0, 0);
+  if (setback) {
+    b.box(w * 0.72, h - h0, d * 0.8, shade(color, 0.05), 0, h0, -d * 0.05);
+    b.box(w * 0.72 + 0.2, 0.2, d * 0.8 + 0.2, dark, 0, h, -d * 0.05);
+  }
+  b.box(w + 0.3, 0.3, d + 0.3, dark, 0, h0, 0);
+  // a ground floor of shops with a band of awning colour
+  b.box(w, 1.4, 0.06, shade(color, -0.3), 0, 0, d / 2 + 0.01);
+  b.box(w, 0.26, 0.4, [0xe8503a, 0x2f7d67, 0x4c8df6, 0xf2a65a][seed % 4], 0, 1.4, d / 2 + 0.2, { rx: 0.25 });
+  b.box(w + 0.1, 0.12, 0.12, trim, 0, 1.68, d / 2 + 0.06);
+  // windows, with pilasters between the bays on some, balconies on others
   const cols = Math.max(2, Math.floor(w / 1.7));
-  const rows = Math.max(1, Math.floor((h - 1.2) / 1.6));
+  const rows = Math.max(1, Math.floor((h0 - 2.4) / 1.6));
+  for (let c = 1; c < cols && kind === 1; c++) b.box(0.16, h0 - 1.8, 0.1, trim, -w / 2 + (w / cols) * c, 1.8, d / 2 + 0.04);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const lit = ((seed * 7 + r * 13 + c * 5) % 5) < 2;
-      b.box(0.8, 0.9, 0.06, lit ? 0xffe9a8 : 0x9fc7e6, -w / 2 + (w / cols) * (c + 0.5), 1.1 + r * 1.6, d / 2 + 0.01);
+      const x = -w / 2 + (w / cols) * (c + 0.5);
+      const y = 2.3 + r * 1.6;
+      if (kind === 3) {
+        b.box(w / cols - 0.2, 1.1, 0.06, lit ? 0xffe9a8 : 0x8db8d8, x, y - 0.1, d / 2 + 0.01);
+        continue;
+      }
+      b.box(0.9, 1.0, 0.06, trim, x, y - 0.05, d / 2 + 0.01);
+      b.box(0.74, 0.86, 0.06, lit ? 0xffe9a8 : 0x9fc7e6, x, y + 0.02, d / 2 + 0.03);
+      if (kind === 2 && r % 2 === 0) {
+        b.box(1.2, 0.08, 0.5, trim, x, y - 0.12, d / 2 + 0.25);
+        b.box(1.2, 0.4, 0.04, dark, x, y - 0.04, d / 2 + 0.49);
+      }
     }
   }
-  if (seed % 3 === 0) b.box(w * 0.3, 0.7, d * 0.3, shade(color, -0.25), w * 0.2, h + 0.3, 0);
+  // on the roof: a water tower, an aerial or a couple of units
+  if (kind === 0 || seed % 5 === 0) {
+    const x = w * 0.25;
+    for (const sx of [-0.35, 0.35]) b.box(0.08, 0.8, 0.08, 0x6b4a33, x + sx, h, 0);
+    b.cyl(0.55, 0.55, 0.9, 0x8a5c36, x, h + 0.8, 0, { seg: 10 });
+    b.cone(0.6, 0.35, 0x5a3e2a, x, h + 1.7, 0, { seg: 10 });
+  } else if (kind === 1) {
+    b.cyl(0.04, 0.04, 2.4, 0x8b919c, -w * 0.3, h, 0, { seg: 4 });
+    b.box(0.6, 0.04, 0.04, 0x8b919c, -w * 0.3, h + 1.8, 0);
+  } else {
+    b.box(1.0, 0.6, 0.8, 0xd6dbe1, -w * 0.2, h, 0, { r: 0.04 });
+    b.box(0.8, 0.5, 0.7, 0xd6dbe1, w * 0.15, h, -0.4, { r: 0.04 });
+  }
 }
 
 const carCache = new Map<number, THREE.BufferGeometry>();
