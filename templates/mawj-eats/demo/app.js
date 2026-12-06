@@ -351,9 +351,9 @@ function hl(text, q) {
   if (!q || i < 0) return esc(text);
   return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
 }
-function cover(r) {
-  const w = 'q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0';
-  return `<svg class="cover" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="--c:${r.bg}"><rect class="cv-bg" width="320" height="170"/><circle cx="264" cy="14" r="100" fill="#fff" opacity=".14"/><circle cx="30" cy="170" r="74" fill="#000" opacity=".07"/><path d="M-20 128${w}" fill="none" stroke="#fff" stroke-width="3" opacity=".25"/><path d="M-20 148${w}" fill="none" stroke="#fff" stroke-width="3" opacity=".18"/><use href="#a-${r.side[0]}" x="10" y="74" width="88" height="88"/><use href="#a-${r.side[1]}" x="222" y="72" width="88" height="88"/><use href="#a-${r.art}" x="78" y="2" width="164" height="164"/></svg>`;
+function cover(r, wide = false) {
+  const w = 'q20-12 40 0t40 0' + ' 40 0'.repeat(wide ? 17 : 7), x = wide ? -160 : 0, W = wide ? 640 : 320;
+  return `<svg class="cover" viewBox="${x} 0 ${W} 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="--c:${r.bg}"><rect class="cv-bg" x="${x}" width="${W}" height="170"/>${wide ? '<circle cx="-100" cy="30" r="70" fill="#fff" opacity=".1"/><circle cx="430" cy="150" r="60" fill="#000" opacity=".06"/>' : ''}<circle cx="264" cy="14" r="100" fill="#fff" opacity=".14"/><circle cx="30" cy="170" r="74" fill="#000" opacity=".07"/><path d="M${x - 20} 128${w}" fill="none" stroke="#fff" stroke-width="3" opacity=".25"/><path d="M${x - 20} 148${w}" fill="none" stroke="#fff" stroke-width="3" opacity=".18"/><use href="#a-${r.side[0]}" x="10" y="74" width="88" height="88"/><use href="#a-${r.side[1]}" x="222" y="72" width="88" height="88"/><use href="#a-${r.art}" x="78" y="2" width="164" height="164"/></svg>`;
 }
 
 /* ---------------- layers (pushed screens, sheets, drawer) ---------------- */
@@ -530,7 +530,7 @@ function renderRest(keepScroll = false) {
   const h = $('#rbHeart');
   h.dataset.id = r.id; h.setAttribute('aria-pressed', S.favR.has(r.id)); h.setAttribute('aria-label', 'Favourite ' + r.n);
   const offer = r.off ? (r.off.free ? 'Free delivery on every order today' : `${r.off.pct}% off your order, taken off automatically at checkout`) : '';
-  $('#restBody').innerHTML = `<div class="r-cover">${cover(r)}</div>
+  $('#restBody').innerHTML = `<div class="r-cover">${cover(r, true)}</div>
 <div class="ri"><span class="ri-logo">${art(r.art)}</span>
 <h2 id="rest-h" tabindex="-1">${esc(r.n)}</h2>
 <p class="ri-meta">${esc(r.cl)} · ${esc(r.area)}, Muscat</p>
@@ -723,7 +723,7 @@ function renderBasket() {
   }).join('');
   const w = $('#bkWarn');
   w.hidden = !t.short;
-  if (t.short) w.innerHTML = `${ic('bag')}<span>Add ${omr(t.short)} more to reach the ${omr(t.min)} minimum for ${esc(r.n)}.</span>`;
+  if (t.short) w.innerHTML = `${ic('bag')}<span>Add ${omr(t.short)} more to reach the ${omr(t.min)} minimum for ${esc(r.n.replace(/\.$/, ''))}.</span>`;
   $('#asapTxt').textContent = `ASAP · ${a}–${b} min`;
   const row = (k, v, cls = '') => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
   $('#sum').innerHTML = row('Subtotal', omr(t.sub))
@@ -943,30 +943,30 @@ $('#adNew').addEventListener('submit', e => {
 /* ---------------- tracking ---------------- */
 const MAP = { route: 'M160 470V400H290V300H420V200H486', rest: [160, 470], home: [486, 200] };
 function buildMap() {
-  const vx = [70, 160, 290, 420, 540], hy = [200, 300, 400, 500, 600];
+  const vx = [-320, -190, -60, 70, 160, 290, 420, 540, 670, 800, 930], hy = [200, 300, 400, 500, 600, 700, 800, 900];
   let blocks = '';
-  const xs = [-60, ...vx, 680], ys = [150, ...hy, 700];
+  const xs = [-450, ...vx, 1060], ys = [150, ...hy, 1000];
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
     const x0 = xs[i] + 14, x1 = xs[i + 1] - 14, y0 = ys[j] + (j === 0 ? 22 : 14), y1 = ys[j + 1] - 14;
     if (x1 - x0 < 20 || y1 - y0 < 20) continue;
-    if (i === 4 && j === 1) { blocks += `<rect class="m-park" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="16"/>`; for (let k = 0; k < 7; k++) blocks += `<circle class="m-tree" cx="${x0 + 14 + (k * 37) % (x1 - x0 - 24)}" cy="${y0 + 14 + (k * 23) % (y1 - y0 - 24)}" r="${7 + (k % 3) * 2}"/>`; continue; }
+    if (vx[i - 1] === 420 && j === 1) { blocks += `<rect class="m-park" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="16"/>`; for (let k = 0; k < 7; k++) blocks += `<circle class="m-tree" cx="${x0 + 14 + (k * 37) % (x1 - x0 - 24)}" cy="${y0 + 14 + (k * 23) % (y1 - y0 - 24)}" r="${7 + (k % 3) * 2}"/>`; continue; }
     if ((i + j) % 3 === 0 && x1 - x0 > 70) { const m = (x0 + x1) / 2; blocks += `<rect class="m-block" x="${x0}" y="${y0}" width="${m - x0 - 6}" height="${y1 - y0}" rx="10"/><rect class="m-block" x="${m + 6}" y="${y0}" width="${x1 - m - 6}" height="${y1 - y0}" rx="10"/>`; }
     else blocks += `<rect class="m-block" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="10"/>`;
   }
-  const grid = vx.map(x => `M${x} 150V700`).join('') + hy.map(y => `M-60 ${y}H680`).join('');
-  const beach = 'M-60 150C60 166 150 126 280 140S500 118 680 108';
-  const waves = [40, 70, 100].map((y, i) => `<path class="m-wave mw" d="M-60 ${y}${'q15-8 30 0t30 0'.repeat(26)}" style="animation-delay:-${i * 2}s"/>`).join('');
-  return `<svg viewBox="20 40 600 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of your order's route from the restaurant to your address, with the rider's position">
-<rect class="m-land" x="-60" y="-60" width="760" height="780"/>
-<path class="m-sea" d="M-60 -60H700V100C600 118 540 92 460 108S300 132 220 120 60 140 -60 128Z"/>${waves}
-<path class="m-sand" d="M-60 128C60 140 140 120 220 120S400 112 460 108 600 116 700 100V118C600 132 520 118 440 126S260 140 200 138 40 150 -60 146Z"/>
+  const grid = vx.map(x => `M${x} 150V1000`).join('') + hy.map(y => `M-450 ${y}H1060`).join('');
+  const beach = 'M-450 156C-200 150 -120 166 -60 150C60 166 150 126 280 140S500 118 680 108S900 130 1060 116';
+  const waves = [-80, -50, -20, 10, 40, 70, 100].map((y, i) => `<path class="m-wave mw" d="M-450 ${y}${'q15-8 30 0t30 0'.repeat(42)}" style="animation-delay:-${i * 2}s"/>`).join('');
+  return `<svg viewBox="40 110 560 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of your order's route from the restaurant to your address, with the rider's position">
+<rect class="m-land" x="-450" y="-600" width="1510" height="1600"/>
+<path class="m-sea" d="M-450 -600H1060V100C900 120 760 90 700 100C600 118 540 92 460 108S300 132 220 120 60 140 -60 128C-200 140 -300 120 -450 130Z"/>${waves}
+<path class="m-sand" d="M-450 130C-300 120 -200 140 -60 128C60 140 140 120 220 120S400 112 460 108 600 116 700 100C760 90 900 120 1060 100V118C900 136 780 110 700 118C600 132 520 118 440 126S260 140 200 138 40 150 -60 146C-200 158 -300 136 -450 148Z"/>
 ${blocks}
 <path class="m-edge" d="${grid}" stroke-width="16"/><path class="m-road" d="${grid}" stroke-width="11"/>
-<path class="m-edge" d="M-60 400H680M290 150V700" stroke-width="24"/><path class="m-road" d="M-60 400H680M290 150V700" stroke-width="18"/>
+<path class="m-edge" d="M-450 400H1060M290 150V1000" stroke-width="24"/><path class="m-road" d="M-450 400H1060M290 150V1000" stroke-width="18"/>
 <path class="m-edge" d="${beach}" stroke-width="24"/><path class="m-road" d="${beach}" stroke-width="18"/>
 <path id="mBeach" d="M30 168C130 168 190 138 300 146" fill="none"/>
 <text class="m-lbl"><textPath href="#mBeach" startOffset="22%">Beach Road</textPath></text>
-<text class="m-lbl" x="330" y="74" style="font-size:14px;opacity:.85">Sea of Oman</text>
+<text class="m-lbl" x="360" y="88" style="font-size:14px;opacity:.85">Sea of Oman</text>
 <path class="m-path" d="${MAP.route}"/>
 <path class="m-done" id="mDone" d="${MAP.route}"/>
 <g transform="translate(${MAP.rest.join(' ')})"><circle class="pin-pulse" r="22" fill="#FF5A3C" opacity=".45"/><circle r="19" fill="#FF5A3C" stroke="#fff" stroke-width="4"/><svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" class="mic" style="color:#2A0E31"><use href="#i-store"/></svg><text class="m-lbl" y="44" text-anchor="middle" id="mRestLbl"></text></g>
@@ -975,9 +975,19 @@ ${blocks}
 </svg>`;
 }
 let trRaf = 0, routeLen = 0, routePath = null;
+function fitMap() {
+  const box = $('#trMap'), svg = $('svg', box);
+  if (!svg || !box.clientWidth) return;
+  const w = box.clientWidth, h = box.clientHeight, X0 = 60, Y0 = 70, W = 520, H = 470, a = w / h;
+  let vw = W, vh = H;
+  if (a > W / H) vw = H * a; else vh = W / a;
+  vw = Math.min(vw, 1400); vh = Math.min(vh, 1400);
+  svg.setAttribute('viewBox', `${(X0 + W / 2 - vw / 2).toFixed(1)} ${(Y0 - (vh - H) * .22).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+}
+if (window.ResizeObserver) new ResizeObserver(fitMap).observe($('#trMap'));
 function frac(o) { return clamp((Date.now() - o.start) / DUR, 0, 1); }
 function stepOf(f) { let s = 0; for (let i = 1; i < TH.length; i++) if (f >= TH[i]) s = i; return s; }
-const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const ease = t => -(Math.cos(Math.PI * t) - 1) / 2;
 function moveRider() {
   const o = S.active;
   if (!o || !routePath) return;
@@ -1000,6 +1010,7 @@ function openTrack(opener) {
     routePath = $('#mDone'); routeLen = routePath.getTotalLength();
     routePath.style.strokeDasharray = routeLen.toFixed(1);
   }
+  fitMap();
   $('#mRestLbl').textContent = r.n;
   $('#mHomeLbl').textContent = `${o.addr.label} · ${o.addr.area}`;
   $('#trKick').textContent = `Order #${o.id} · ${r.n}`;

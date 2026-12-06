@@ -177,6 +177,9 @@
   /* ---------- toasts & live ---------- */
   const toasts = $('#toasts');
   function toast(msg, act) {
+    // a modal dialog makes the rest of the page inert, so the stack moves into it
+    const host = document.querySelector('dialog[open]') || document.body;
+    if (toasts.parentElement !== host) host.append(toasts);
     const t = document.createElement('div');
     t.className = 'toast';
     t.innerHTML = `<span>${esc(msg)}</span>`;
@@ -226,12 +229,11 @@
   }
 
   /* ---------- header & menu ---------- */
-  const burger = $('.burger'), nav = $('#nav'), hd = $('#hd');
+  const burger = $('.burger'), nav = $('#nav');
   burger.addEventListener('click', () => {
     const open = burger.getAttribute('aria-expanded') !== 'true';
     burger.setAttribute('aria-expanded', open); nav.classList.toggle('is-open', open);
     $('.sr', burger).textContent = open ? 'Close menu' : 'Open menu';
-    hd.classList.toggle('is-stuck', hd.getBoundingClientRect().top <= 0);
   });
   nav.addEventListener('click', (e) => { if (e.target.closest('a') && nav.classList.contains('is-open')) burger.click(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { burger.click(); burger.focus(); } });
@@ -257,6 +259,9 @@
     $('[data-sig-name]').textContent = p.n;
     $('[data-sig-sub]').textContent = `${SIG[id]} · 100ml`;
     $('[data-sig-price]').textContent = omr0(p.sz[2][1]);
+    // keep the static SVG bottle in step too (shown when WebGL is unavailable)
+    const hfName = $('[data-hf-name]'); if (hfName) hfName.textContent = p.n;
+    $$('#hf-liq stop').forEach((st, i) => st.setAttribute('stop-color', [mix(p.col, '#fff4e0', 0.35), p.col, mix(p.col, '#1a0508', 0.5)][i]));
     dispatchEvent(new CustomEvent('oa:scent', { detail: { id, ...window.oudAmber.scents[id] } }));
   }));
   $('[data-sig-add]').addEventListener('click', () => {
@@ -417,7 +422,7 @@
     };
     qvD._cleanup = () => { qvBox.removeEventListener('change', onChange); qvBox.removeEventListener('input', onInput); };
     upd();
-    qvD.showModal();
+    qvD.showModal(); qvD.append(toasts);
     qvD.scrollTop = 0;
     $('[data-close]', qvBox).focus();
   }
@@ -429,6 +434,7 @@
   [qvD, $('#drawer'), $('#co')].forEach((d) => {
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     d.addEventListener('close', () => {
+      if (toasts.parentElement === d) document.body.append(toasts);
       if (d._cleanup) { d._cleanup(); d._cleanup = null; }
       if (d === $('#co') && coDone) { coDone = false; }
       const back = d === qvD ? lastFocus : d._from;
@@ -457,6 +463,7 @@
     if (nav.classList.contains('is-open')) burger.click();
     setTab(t);
     if (!drawer.open) drawer.showModal();
+    drawer.append(toasts);
     (t === 'bag' ? tabBag : tabSaved).focus();
   }
   function lineHTML(l, i) {
@@ -555,7 +562,7 @@
     if (!S.cart.length) { toast('Your bag is empty.'); return; }
     co._from = $('[data-open="bag"]');
     CO.step = 0; coDone = false; renderCO();
-    co.showModal();
+    co.showModal(); co.append(toasts);
     focusCO();
   }
   const focusCO = () => { const h = $('[data-co-focus]', coBody); if (h) h.focus(); };
@@ -673,7 +680,7 @@
     const moodTxt = { warm: 'warm and enveloping', fresh: 'fresh and bright', romantic: 'soft and romantic', mysterious: 'dark and mysterious' }[mood];
     const timeTxt = { morning: 'mornings', day: 'the daytime', evening: 'evenings', night: 'late nights' }[time];
     qRes.innerHTML = `<p class="eyebrow" style="margin-bottom:10px">Your matches</p><h3>Made for ${timeTxt}</h3><p>Something ${moodTxt}, ${['', 'kept close to the skin', 'noticed across the table', 'that leaves a trail'][int]}.</p>
-      <ol class="matches">${scored.map(({ p, s }) => { const si = defSize(p); return `<li class="match" style="--c:${p.col}"><div class="m-art">${art(p)}</div><div><b>${esc(p.n)}</b><small>${esc(p.s)} · ${p.sz[si][0]} · ${omr0(p.sz[si][1])}</small><span class="pct">${Math.round(Math.max(0, s) / 10 * 100)}% match</span></div><div class="acts"><button class="add" type="button" data-qadd="${p.id}">${plusSvg}Add to bag</button><button class="link-btn" type="button" data-qview="${p.id}">Notes &amp; sizes</button></div></li>`; }).join('')}</ol>
+      <ol class="matches">${scored.map(({ p, s }) => { const si = defSize(p); return `<li class="match" style="--c:${p.col}"><div class="m-art">${art(p)}</div><div><b>${esc(p.n)}</b><small>${esc(p.s)} · ${p.sz[si][0]} · ${omr0(p.sz[si][1])}</small><span class="pct">${s >= 10 ? 'Perfect match' : `${Math.round(Math.max(0, s) / 10 * 100)}% match`}</span></div><div class="acts"><button class="add" type="button" data-qadd="${p.id}">${plusSvg}Add to bag</button><button class="link-btn" type="button" data-qview="${p.id}">Notes &amp; sizes</button></div></li>`; }).join('')}</ol>
       <div class="q-end"><button class="btn btn-amber btn-sm" type="button" data-qall>Add all three</button><button class="btn btn-ghost btn-sm" type="button" data-qdisc>Try them in Discovery Six</button><button class="link-btn" type="button" data-qagain>Start again</button></div>`;
     qForm.hidden = true; qProg.forEach((li) => { li.setAttribute('data-done', ''); li.removeAttribute('aria-current'); });
     qRes.hidden = false; qRes.focus();

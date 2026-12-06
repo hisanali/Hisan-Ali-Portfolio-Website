@@ -325,7 +325,7 @@ fieldset{border:0;min-width:0}
 .addr-row b{display:block;font-size:14.5px}
 .addr-row small{display:block;color:var(--muted);font-size:13px}
 .seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--surface-2)}
-.seg>*{flex:1;display:grid;place-items:center;min-height:40px;padding:0 6px;border-radius:12px;font-weight:800;font-size:13.5px;text-align:center;color:var(--muted)}
+.seg>*{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 6px;white-space:nowrap;border-radius:12px;font-weight:800;font-size:13.5px;text-align:center;color:var(--muted)}
 .seg [aria-pressed=true],.seg [aria-selected=true],.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:var(--sh)}
 .radio-chips{display:flex;flex-wrap:wrap;gap:8px}
 .rchip{position:relative}
@@ -470,6 +470,7 @@ fieldset{border:0;min-width:0}
 .sbox:focus-within{box-shadow:var(--sh),inset 0 0 0 2.5px var(--focus)}
 .sbox input{flex:1;min-width:0;height:54px;font-weight:600;font-size:16px}
 .sbox input::-webkit-search-cancel-button{display:none}
+.sbox input:focus-visible{outline:0}
 .sbox .x{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--muted)}
 .sbox .x[hidden]{display:none}
 .chips-wrap{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px}
@@ -625,6 +626,7 @@ fieldset{border:0;min-width:0}
 .rider-bob{animation:bob 1s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-3px)}}
 
+@media (max-width:380px){.promo{grid-template-columns:1fr 78px;padding-left:16px;min-height:150px}.pr-h{font-size:19px}.pr-txt p{font-size:12px}.pr-art{width:100px;height:100px;margin-left:-22px}.h-top{padding-left:12px}.addr-chip{padding-right:6px}}
 /* ---------- wide phones ---------- */
 @media (min-width:560px) and (max-width:767px){
   .r-list,.fav-grid{grid-template-columns:repeat(2,1fr)}
@@ -710,8 +712,8 @@ fieldset{border:0;min-width:0}
   .tab .foot{margin-inline:28px}
   #s-home .foot{margin-inline:16px}
   .pf-wrap{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));align-items:start;padding:0 28px}
-  .pf-wrap>*{margin-inline:0!important}
-  .pf-wrap .sec{margin-top:0}
+  .pf-wrap .pf-card,.pf-wrap .list,.pf-wrap .hq{margin-inline:0}
+  .pf-wrap>div>.sec:first-child{margin-top:0}
   .pf-wrap .sec-h{padding-inline:4px}
   .sheet{align-items:center;padding:28px}
   .sheet-panel{width:min(540px,100%);max-height:min(100%,820px);border-radius:30px;transform:translateY(40px) scale(.95);opacity:0;transition:transform .5s var(--spring-soft),opacity .2s}
@@ -957,6 +959,7 @@ fieldset{border:0;min-width:0}
               <div class="hq"><b>Mawj Eats HQ</b>Al Khuwair, Muscat<small>Fictional address for this demo. Mawj means "wave" in Arabic.</small></div>
             </div>
           </div>
+          <div>
           <div class="sec"><div class="sec-h"><h3 class="h3">Settings</h3></div>
             <div class="list">
               <button class="li" role="switch" aria-checked="false" data-act="sw" data-k="dark"><span class="ic-wrap"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></span><span><b>Dark mode</b><small>Easy on the eyes after maghrib</small></span><span class="sw-track" aria-hidden="true"></span></button>
@@ -973,6 +976,7 @@ fieldset{border:0;min-width:0}
               <button class="li" data-act="toast" data-msg="On a live app this opens live chat with support. Demo: nothing is sent."><span class="ic-wrap"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></span><span><b>Help</b><small>Chat with support</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
               <button class="li" data-act="signout"><span class="ic-wrap"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></span><span><b>Sign out</b><small>You can sign back in with one tap</small></span></button>
             </div>
+          </div>
           </div>
         </div>
       </div>
@@ -1013,7 +1017,7 @@ fieldset{border:0;min-width:0}
         <div class="tr-done" id="trDone" hidden><b>Delivered. Enjoy!</b><p class="hint">How was your order?</p><div class="stars" role="group" aria-label="Rate your order" id="stars"></div></div>
         <ol class="steps" id="trSteps"></ol>
         <details class="tr-sum"><summary>Order details</summary><ul id="trLines"></ul><p id="trPay"></p></details>
-        <div class="tr-actions"><button class="btn btn-soft tap" data-act="skip" id="skipBtn"><svg class="ic" aria-hidden="true"><use href="#i-fast"/></svg>Skip ahead (demo)</button><button class="btn btn-soft tap" data-act="toast" data-msg="On a live app this opens help for this order. Demo: nothing is sent."><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help</button></div>
+        <div class="tr-actions"><button class="btn btn-soft tap" data-act="skip" id="skipBtn"><svg class="ic" aria-hidden="true"><use href="#i-fast"/></svg>Skip ahead</button><button class="btn btn-soft tap" data-act="toast" data-msg="On a live app this opens help for this order. Demo: nothing is sent."><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help</button></div>
       </div>
     </section>
   </main>

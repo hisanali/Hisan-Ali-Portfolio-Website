@@ -105,7 +105,7 @@ function init() {
   // plus a faint additive glow, so the lattice behind still shows through in colour.
   const tintOf = (c) => c.clone().lerp(new THREE.Color('#ffffff'), 0.08);
   const glowOf = (c) => c.clone().multiplyScalar(0.16);
-  const liquidMat = new THREE.MeshBasicMaterial({ color: tintOf(liqCol), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation });
+  const liquidMat = new THREE.MeshBasicMaterial({ color: tintOf(liqCol), vertexColors: true, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation });
   const glowMat = new THREE.MeshBasicMaterial({ color: glowOf(liqCol), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, blending: THREE.AdditiveBlending });
   const stone = new THREE.MeshPhysicalMaterial({ color: 0x3a0f18, roughness: 0.3, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.8 });
 
@@ -123,6 +123,11 @@ function init() {
   const ls = new THREE.Shape(); { const x = 0.64, c = 0.16; ls.moveTo(-x + c, 0); ls.lineTo(x - c, 0); ls.lineTo(x, c * 0.6); ls.lineTo(x, 1); ls.lineTo(-x, 1); ls.lineTo(-x, c * 0.6); ls.closePath(); }
   const liqGeo = new THREE.ExtrudeGeometry(ls, { depth: 0.58, bevelEnabled: false, curveSegments: 1 });
   liqGeo.translate(0, 0, -0.29);
+  { // deeper colour at the bottom of the liquid, brighter near the surface
+    const pos = liqGeo.attributes.position, cols = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) { const v = 0.5 + 0.5 * Math.min(1, Math.max(0, pos.getY(i))); cols[i * 3] = v; cols[i * 3 + 1] = v * v; cols[i * 3 + 2] = v * v; }
+    liqGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  }
   const liquid = new THREE.Mesh(liqGeo, liquidMat); liquid.renderOrder = 3;
   const glow = new THREE.Mesh(liqGeo, glowMat); glow.renderOrder = 4; liquid.add(glow);
   const LIQ_BASE = -0.84, LIQ_MAX = 1.46, FULL = 0.86;
@@ -204,7 +209,7 @@ function init() {
     o.y0 = -VH * k - 1.2; o.vy = (2 * VH * k + 3) / o.dur;
     o.sway = 0.3 + Math.random() * 0.8; o.ph = Math.random() * 6.28;
     o.s0 = (1.4 + Math.random() * 1.6) * Math.max(0.7, SCALE); o.s1 = o.s0 * (2 + Math.random() * 1.6);
-    o.a = 0.09 + Math.random() * 0.12 * (z > 0.5 ? 0.7 : 1);
+    o.a = (0.16 + Math.random() * 0.18) * (z > 0.5 ? 0.75 : 1);
     o.vr = (Math.random() - 0.5) * 0.12; o.m.rotation = Math.random() * 6.28;
   }
 
@@ -340,7 +345,7 @@ function init() {
   new ResizeObserver(layout).observe(hero);
   addEventListener('load', layout);
 
-  window.__oa = { scene, liquid, glass, label, render, turn, liquidMat, renderer };
+
   layout();
   update(0.016);
   renderer.compile(scene, camera);
