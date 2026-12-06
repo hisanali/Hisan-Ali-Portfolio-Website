@@ -8,7 +8,7 @@ export type ItemKind =
   | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
-  | 'handbag' | 'perfume' | 'noodles' | 'boba'
+  | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -48,7 +48,7 @@ export interface ProducerDef extends StationBase {
   type: 'producer';
   model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench'
     | 'printer' | 'popper' | 'fountain' | 'washer' | 'saw' | 'joinery' | 'upholstery' | 'keys'
-    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter' | 'wok' | 'teabar';
+    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter' | 'wok' | 'teabar' | 'carousel';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -70,6 +70,8 @@ export interface ProducerDef extends StationBase {
    * the player standing at it for a moment, or a mechanic.
    */
   jamEvery?: number;
+  /** Makes nothing by itself: customers leave things here (suitcases at a bag drop). */
+  fed?: boolean;
 }
 
 export interface ServiceDef extends StationBase {
@@ -119,6 +121,8 @@ export interface ServiceDef extends StationBase {
    * unless a clean one is free. The seats, not the queue, are then what limits the business.
    */
   needsSeat?: boolean;
+  /** Every customer served here leaves one of `product` on the output of the producer `at` (a suitcase on the bag belt). */
+  drops?: { product: string; at: string };
 }
 
 export interface ShelfDef extends StationBase {
@@ -131,7 +135,7 @@ export interface ShelfDef extends StationBase {
   restock: Vec2;
   /** Seconds an item stays fresh on display; older stock is thrown away. */
   staleAfter?: number;
-  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display' | 'plinth' | 'bar' | 'vitrine';
+  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display' | 'plinth' | 'bar' | 'vitrine' | 'hold';
   /** rail: the colour of the garments hanging on it. */
   tint?: number;
 }
@@ -149,6 +153,8 @@ export interface TableDef extends StationBase {
    * `rent` on the unit's counter, and every open unit draws `draw` more customers to the business.
    */
   unit?: { shop: 'florist' | 'games' | 'watches' | 'sweets' | 'books'; sign: string; color: number; rent: number; draw: number };
+  /** 'flight': the customer stays seated until the next departure and then boards (an airport gate). */
+  waitFor?: 'flight';
 }
 
 export type StationDef = ProducerDef | ServiceDef | ShelfDef | TableDef;
@@ -255,6 +261,12 @@ export interface BusinessDef {
    * every member pays `fee` each morning.
    */
   membership?: { fee: number; chance: number; perStation: number };
+  /**
+   * A place with departures. A plane leaves every `every` seconds with everybody seated at a gate
+   * (tables with `waitFor: 'flight'`). Each passenger pays `fee`, or half of it if no suitcase of
+   * theirs is in the shelf `hold`. Passengers walk out through `door`; the plane parks at `stand`.
+   */
+  departures?: { every: number; fee: number; hold: string; door: Vec2; stand: Vec2 };
   /** Cost to buy the business (0 = starter). */
   buy?: UnlockDef & { requires?: string };
   theme: ThemeDef;

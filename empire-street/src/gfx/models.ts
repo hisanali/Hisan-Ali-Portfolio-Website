@@ -43,6 +43,7 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   sorter: { out: [1.0, 0.81, 0.1], in: [-0.95, 0.04, 0.3], w: 2.8, d: 1.0 },
   wok: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
   teabar: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
+  carousel: { out: [0.55, 0.6, 0.05], w: 2.6, d: 1.0 },
 };
 
 const HAZARD = 0xf2c230;
@@ -1344,4 +1345,119 @@ export function fountain(b: Builder) {
   b.cyl(0.14, 0.18, 0.7, 0xf4efe6, 0, 1.46, 0, { seg: 8 });
   b.cyl(0.46, 0.24, 0.12, 0xf4efe6, 0, 2.1, 0, { seg: 12 });
   b.sphere(0.16, 0xd9b24a, 0, 2.36, 0, { seg: 10 });
+}
+
+// ---- international hub ------------------------------------------------------------------------
+
+/** Bag drop belt: a low rubber-slatted conveyor running into a flap in the back wall. */
+export function bagCarousel(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x2f6fb5;
+  b.box(2.6, 0.5, 1.0, STEEL_D, 0, 0, 0, { r: 0.05 });
+  b.box(2.64, 0.06, 1.04, STEEL, 0, 0.5, 0, { r: 0.02 });
+  b.box(2.5, 0.03, 0.84, 0x26282f, 0, 0.56, 0);
+  for (let i = 0; i < 10; i++) b.box(0.02, 0.031, 0.82, 0x3a3e4a, -1.15 + i * 0.255, 0.565, 0);
+  for (const z of [-0.47, 0.47]) b.box(2.6, 0.14, 0.05, trim, 0, 0.56, z);
+  // the flap where the belt disappears behind the wall
+  b.box(1.0, 1.4, 0.5, 0x5a6472, -1.05, 0.5, -0.2, { r: 0.04 });
+  b.box(0.8, 0.9, 0.02, 0x22262e, -1.05, 0.56, 0.06);
+  for (let i = 0; i < 6; i++) b.box(0.12, 0.86, 0.025, 0x3a3e4a, -1.36 + i * 0.125, 0.58, 0.075);
+  b.box(1.04, 0.1, 0.54, trim, -1.05, 1.9, -0.2, { r: 0.03 });
+  if (tier >= 1) b.box(0.3, 0.3, 0.06, 0x7ee0a1, 0.9, 0.62, 0.5, { r: 0.03 });
+}
+
+/** Baggage cart for the plane's hold: a low flatbed with rails, the tow bar to the left. */
+export function bagCart(b: Builder, theme: ThemeDef) {
+  b.box(2.2, 0.2, 0.84, 0x5a6472, 0, 0.1, 0, { r: 0.03 });
+  b.box(2.24, 0.04, 0.88, STEEL, 0, 0.3, 0);
+  for (const x of [-0.85, 0.85]) for (const z of [-0.36, 0.36]) {
+    b.cyl(0.13, 0.13, 0.1, 0x22262e, x, 0.13, z, { rx: Math.PI / 2, seg: 10 });
+  }
+  for (const z of [-0.42, 0.42]) b.box(2.2, 0.05, 0.04, theme.accent, 0, 0.62, z);
+  for (const x of [-1.08, 1.08]) for (const z of [-0.42, 0.42]) b.box(0.05, 0.36, 0.05, STEEL_D, x, 0.3, z);
+  b.box(1.1, 0.8, 0.05, theme.accent, 0, 0.3, -0.44);
+  b.box(0.7, 0.18, 0.06, 0xfdfdf8, 0, 0.82, -0.42);
+  b.box(0.4, 0.05, 0.05, DARK, -1.3, 0.2, 0);
+}
+
+/** The gate: a window wall onto the apron, and a boarding door with a frame for its sign. */
+export function gateFixtures(b: Builder, theme: ThemeDef, x0: number, x1: number, doorX: number, D: number) {
+  const z = -D + 0.06;
+  const glassW = x1 - x0;
+  b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 0.9, z);
+  b.box(glassW, 1.7, 0.03, 0x9fcde8, (x0 + x1) / 2, 1.0, z);
+  b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 2.7, z);
+  for (let x = x0; x <= x1 + 0.01; x += glassW / 6) b.box(0.08, 1.8, 0.1, theme.counter, x, 0.9, z);
+  // boarding door
+  b.box(1.7, 2.5, 0.14, theme.counter, doorX, 0, z + 0.02);
+  b.box(1.3, 2.2, 0.15, 0x22262e, doorX, 0, z + 0.03);
+  b.box(1.36, 0.1, 0.16, theme.accent2, doorX, 2.2, z + 0.03);
+}
+
+/** One unit length of jet bridge tunnel, running from the origin to z = -1; stretched to fit. */
+export function jetBridgeTunnel(b: Builder, accent: number) {
+  b.box(1.9, 2.3, 1, 0xd5dbe2, 0, 1.2, -0.5);
+  b.box(1.94, 0.16, 1.01, accent, 0, 2.8, -0.5);
+  b.box(0.02, 0.5, 0.6, 0x9fcde8, 0.96, 2.0, -0.5);
+}
+
+/** The cab at the end of a jet bridge, on its wheeled leg; it meets the plane's door at z = 0. */
+export function jetBridgeCab(b: Builder) {
+  b.box(2.3, 2.6, 1.1, 0xb9c1cc, 0, 1.05, 0.55, { r: 0.1 });
+  b.box(1.2, 1.9, 0.04, 0x22262e, 0, 1.25, 0.0);
+  b.cyl(0.16, 0.2, 1.1, 0x5a6472, 0, 0, 1.6, { seg: 8 });
+  for (const s of [-0.5, 0.5]) b.cyl(0.24, 0.24, 0.2, 0x22262e, s, 0.12, 1.6, { rz: Math.PI / 2, seg: 10 });
+}
+
+const planeCache = new Map<number, THREE.BufferGeometry>();
+
+/**
+ * A twin-engined airliner, nose to +x, its left side (with the passenger door at x 6.5) facing
+ * +z. About 23 long, 17 wide and 7 high to the top of the fin.
+ */
+export function planeMesh(livery: number): THREE.Mesh {
+  let g = planeCache.get(livery);
+  if (!g) {
+    const b = new Builder();
+    const Y = 2.4;
+    const R = 1.5;
+    b.cyl(R, R, 16, 0xfbfbf9, 0, Y - 8, 0, { rz: Math.PI / 2, seg: 18 });
+    b.sphere(R, 0xfbfbf9, 8, Y, 0, { sx: 1.9, seg: 18 });
+    b.cyl(0.45, R, 4.2, 0xfbfbf9, -10.1, Y - 2.1 + 0.25, 0, { rz: Math.PI / 2, seg: 16 });
+    // livery: a belly band and a cheat line under the windows
+    b.box(16.2, 0.32, 3.04, livery, 0, Y - 0.9, 0);
+    b.box(16.2, 0.08, 3.05, 0xf2b134, 0, Y - 0.5, 0);
+    for (let i = 0; i < 18; i++) {
+      const x = -7.2 + i * 0.78;
+      if (Math.abs(x - 6.5) < 0.6) continue;
+      for (const s of [-1, 1]) b.box(0.26, 0.3, 0.04, 0x2a3a4c, x, Y + 0.25, s * (R - 0.02), { r: 0.04 });
+    }
+    // cockpit
+    b.box(0.9, 0.36, 2.0, 0x2a3a4c, 9.9, Y + 0.45, 0, { rz: -0.5, r: 0.06 });
+    // passenger doors
+    for (const s of [-1, 1]) b.box(0.9, 1.6, 0.05, 0xd5dbe2, 6.5, Y - 0.9, s * (R + 0.005), { r: 0.04 });
+    // wings, swept back, and their engines
+    for (const s of [-1, 1]) {
+      b.box(3.6, 0.24, 7.4, 0xd5dbe2, -0.2, Y - 1.05, s * 4.9, { ry: s * 0.42, r: 0.06 });
+      b.box(0.8, 0.5, 0.2, livery, -1.75, Y - 1.1, s * 8.2, { ry: s * 0.42 });
+      b.cyl(0.62, 0.62, 2.6, 0xe6ebf0, 1.0, Y - 1.55 - 1.3, s * 3.6, { rz: Math.PI / 2, seg: 14 });
+      b.cyl(0.5, 0.5, 0.06, 0x3a3e4a, 2.31, Y - 1.55 - 0.03, s * 3.6, { rz: Math.PI / 2, seg: 14 });
+      b.cyl(0.64, 0.64, 0.5, livery, 1.6, Y - 1.55 - 0.25, s * 3.6, { rz: Math.PI / 2, seg: 14 });
+    }
+    // tail
+    b.box(3.0, 3.6, 0.28, livery, -10.2, Y + 0.6, 0, { rz: 0.5, r: 0.06 });
+    b.box(1.4, 0.5, 0.3, 0xf2b134, -11.0, Y + 3.0, 0, { rz: 0.5 });
+    for (const s of [-1, 1]) b.box(2.0, 0.18, 3.2, 0xd5dbe2, -10.6, Y + 0.3, s * 1.8, { ry: s * 0.4, r: 0.04 });
+    // landing gear
+    for (const [x, zs] of [[7.4, [0]], [-0.6, [-1.3, 1.3]]] as [number, number[]][]) {
+      for (const z of zs) {
+        b.box(0.14, Y - R, 0.14, 0x9aa4b0, x, 0.35, z);
+        b.cyl(0.36, 0.36, 0.3, 0x22262e, x, 0.36 - 0.15, z, { rx: Math.PI / 2, seg: 12 });
+      }
+    }
+    g = b.geometry();
+    planeCache.set(livery, g);
+  }
+  const m = new THREE.Mesh(g, MAT.solid);
+  m.castShadow = true;
+  return m;
 }

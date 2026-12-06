@@ -71,6 +71,12 @@ export const CONTRACTS: ContractDef[] = [
     desc: 'Volt House runs a gadget kiosk by the checkouts' },
   { id: 'storefront', name: 'Store Deliveries', icon: 'box', from: 'warehouse', to: 'mall', cost: 300_000_000_000, costCut: 0.3,
     desc: 'Northgate stocks the arcade straight from the depot' },
+  { id: 'shuttle', name: 'Hotel Shuttle', icon: 'bed', from: 'hotel', to: 'airport', cost: 1_500_000_000_000, traffic: 1.15,
+    desc: 'The Grand Royale runs a shuttle bus to the terminal' },
+  { id: 'dutyfree', name: 'Duty-Free Range', icon: 'bag', from: 'mall', to: 'airport', cost: 2_000_000_000_000, price: 1.1,
+    desc: 'Grand Arcade brands on the duty-free shelves' },
+  { id: 'airfreight', name: 'Air Freight', icon: 'box', from: 'warehouse', to: 'airport', cost: 2_500_000_000_000, costCut: 0.3,
+    desc: 'Northgate fills the hold with paying cargo' },
 ];
 
 export function contractEffect(c: ContractDef): string {

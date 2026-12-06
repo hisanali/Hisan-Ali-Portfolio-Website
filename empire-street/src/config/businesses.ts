@@ -8,6 +8,7 @@ import { GYM } from './gym';
 import { FURNITURE } from './furniture';
 import { HOTEL } from './hotel';
 import { MALL } from './mall';
+import { AIRPORT } from './airport';
 import { ICECREAM } from './icecream';
 import { PETROL } from './petrol';
 import { WAREHOUSE } from './warehouse';
@@ -224,7 +225,7 @@ const COFFEE: BusinessDef = {
 };
 
 /** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL, FACTORY, WAREHOUSE, MALL];
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL, FACTORY, WAREHOUSE, MALL, AIRPORT];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -249,9 +250,8 @@ export const STYLES: StyleDef[] = [
     theme: { wallTrim: 0x2b2d33, accent: 0x2b2d33, accent2: 0xd9b24a, counter: 0x3a3d45, signBg: '#2b2d33', signFg: '#f1d27a' } },
 ];
 
-export const PLANNED: PlannedBusiness[] = [
-  { id: 'airport', name: 'Airport', district: 'international', icon: 'plane' },
-];
+/** Businesses announced on the map but not built yet. */
+export const PLANNED: PlannedBusiness[] = [];
 
 export const DISTRICTS: DistrictDef[] = [
   { id: 'neighborhood', name: 'Maple Neighborhood', blurb: 'Your first street.', requires: 0, color: '#ef6b4a' },

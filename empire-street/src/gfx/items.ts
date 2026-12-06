@@ -12,7 +12,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   ticket: 0.04, popcorn: 0.3, soda: 0.32, towel: 0.1, smoothie: 0.33, water: 0.3,
   timber: 0.17, plank: 0.11, chair: 0.3, sidetable: 0.25, sofa: 0.25, keycard: 0.04, tray: 0.17, bottle: 0.36,
   coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
-  handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33,
+  handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
   cash: 0.085, trash: 0.14,
 };
 
@@ -298,6 +298,32 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.cyl(0.11, 0.11, 0.02, 0xfdfdf8, 0, 0.25, 0, { seg: 10 });
       b.box(0.025, 0.14, 0.025, 0x1f7a5a, 0.02, 0.24, 0);
       break;
+    case 'boardingpass':
+      b.box(0.34, 0.025, 0.16, 0xfdfdf8, 0, 0, 0);
+      b.box(0.1, 0.027, 0.162, 0x2f6fb5, -0.12, 0, 0);
+      b.box(0.14, 0.028, 0.03, 0x2b2d42, 0.04, 0, 0.03);
+      b.box(0.08, 0.028, 0.02, 0xf2b134, 0.04, 0, -0.035);
+      break;
+    case 'suitcase':
+      b.box(0.36, 0.17, 0.24, 0x2f4a6b, 0, 0, 0, { r: 0.03 });
+      b.box(0.362, 0.03, 0.242, 0xf2b134, 0, 0.07, 0);
+      for (const x of [-0.11, 0.11]) b.box(0.03, 0.172, 0.244, 0x22344d, x, 0, 0);
+      b.box(0.12, 0.03, 0.03, 0x22262e, 0, 0.17, 0);
+      for (const x of [-0.05, 0.05]) b.box(0.02, 0.04, 0.02, 0x22262e, x, 0.15, 0);
+      break;
+    case 'souvenir':
+      // a snow globe of the city on a wooden base
+      b.cyl(0.11, 0.12, 0.07, 0x8a5c36, 0, 0, 0, { seg: 10 });
+      b.sphere(0.11, 0xcfe8f7, 0, 0.17, 0, { seg: 10 });
+      b.box(0.04, 0.12, 0.04, 0x2f6fb5, -0.03, 0.08, 0);
+      b.box(0.03, 0.08, 0.03, 0xe2507a, 0.035, 0.08, 0.01);
+      break;
+    case 'chocolate':
+      b.box(0.34, 0.07, 0.22, 0x5a3420, 0, 0, 0, { r: 0.02 });
+      b.box(0.342, 0.072, 0.04, 0xd9a93c, 0, 0, 0);
+      b.box(0.04, 0.073, 0.222, 0xd9a93c, 0, 0, 0);
+      b.sphere(0.035, 0xd9a93c, 0, 0.08, 0, { seg: 6 });
+      break;
     case 'cash':
       b.box(0.36, 0.08, 0.2, 0x4fbf6b, 0, 0, 0);
       b.box(0.09, 0.084, 0.204, 0xf4f1d8, 0, -0.002, 0);
@@ -317,7 +343,7 @@ const CAPACITY: Record<ItemKind, number> = {
   produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
   timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160,
   coil: 140, panel: 200, gearbox: 160, appliance: 160, robot: 120, freight: 140, parcel: 260,
-  handbag: 200, perfume: 200, noodles: 200, boba: 200, cash: 640, trash: 60,
+  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);

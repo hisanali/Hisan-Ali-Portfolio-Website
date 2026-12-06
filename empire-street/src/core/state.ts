@@ -108,6 +108,8 @@ export interface SaveData {
     repairs: number; express: number;
     /** Shoppers who have dropped in at a leased shop unit. */
     visits: number;
+    /** Planes that have left with passengers on board, and the passengers they carried. */
+    flights: number; passengers: number;
   };
   settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number };
   day: number;
@@ -155,7 +157,7 @@ export function freshSave(): SaveData {
     reputation: {},
     stats: {
       served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0,
-      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0,
+      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0, flights: 0, passengers: 0,
     },
     settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28 },
     day: 1,

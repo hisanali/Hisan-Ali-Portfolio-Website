@@ -299,6 +299,10 @@ export class Site {
   tipsMult = 1;
   /** A place with showtimes: were the doors open on the last frame? */
   private doorsOpen = true;
+  /** Seconds into the current departure cycle at the last update, to see when a plane leaves. */
+  private flightT = -1;
+  private plane: THREE.Mesh | null = null;
+  private bridge: { tunnel: THREE.Mesh; cab: THREE.Mesh } | null = null;
   freshMult = 1;
 
   constructor(public def: BusinessDef, private ctx: Ctx) {
@@ -453,8 +457,9 @@ export class Site {
       } else if (d.type === 'shelf') {
         const kind = this.products.get(d.product)!.item;
         const ry = (d.rot ?? 0) * Math.PI / 2;
-        const deep = d.model === 'gondola' || d.model === 'fridge';
-        const pile = new Pile(pool, kind, this.wx(d.x), deep ? 0.84 : d.model === 'plinth' ? 0.5 : 0.88, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
+        const deep = d.model === 'gondola' || d.model === 'fridge' || d.model === 'hold';
+        const y = d.model === 'hold' ? 0.34 : deep ? 0.84 : d.model === 'plinth' ? 0.5 : 0.88;
+        const pile = new Pile(pool, kind, this.wx(d.x), y, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
         pile.setCount(this.save.stock[d.id + ':' + d.product] ?? 0);
         const zone: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.25 };
         const sh: ShelfRT = { def: d, pile, zone, mesh: null, ages: [], warn: false };
@@ -597,6 +602,7 @@ export class Site {
     else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
     else if (p.def.model === 'wok') M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
+    else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
@@ -635,6 +641,7 @@ export class Site {
     else if (s.def.model === 'plinth') M.showroomStage(b, this.theme);
     else if (s.def.model === 'bar') M.lobbyBar(b, this.theme);
     else if (s.def.model === 'vitrine') M.vitrine(b, this.theme);
+    else if (s.def.model === 'hold') M.bagCart(b, this.theme);
     else M.pastryCase(b, this.theme);
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
@@ -689,6 +696,37 @@ export class Site {
       g.position.set((screen[0] + screen[1]) / 2, 0, -this.def.shell.d + 0.5);
       this.group.add(g);
       this.extras.set('screen', g);
+    }
+    const gateOld = this.extras.get('gate');
+    if (gateOld) { disposeObject(gateOld); this.extras.delete('gate'); }
+    const dep = this.def.departures;
+    if (dep) {
+      // The gate lounge looks out onto the apron, where the plane is parked by the jet bridge.
+      const rows = this.def.stations.filter((s) => s.type === 'table' && s.waitFor);
+      const x0 = Math.min(...rows.map((s) => s.x)) - 2.2;
+      const b = new Builder();
+      M.gateFixtures(b, this.theme, x0, this.def.shell.w - 0.6, dep.door[0], this.def.shell.d);
+      const g = new THREE.Group();
+      g.add(b.mesh());
+      const sign = signMesh('GATE 1', this.theme.signBg, this.theme.signFg, 1.5, 0.42);
+      sign.position.set(dep.door[0], 2.78, -this.def.shell.d + 0.17);
+      const board = signMesh('DEPARTURES', '#22262e', '#f2b134', 3.2, 0.55);
+      board.position.set(x0 - 3.4, 2.35, -this.def.shell.d + 0.08);
+      g.add(sign, board);
+      this.group.add(g);
+      this.extras.set('gate', g);
+      if (!this.plane) {
+        this.plane = M.planeMesh(this.def.theme.accent);
+        this.plane.position.set(dep.stand[0], 0, dep.stand[1]);
+        this.group.add(this.plane);
+        const tb = new Builder();
+        M.jetBridgeTunnel(tb, this.def.theme.accent);
+        const cb = new Builder();
+        M.jetBridgeCab(cb);
+        this.bridge = { tunnel: tb.mesh(), cab: cb.mesh() };
+        this.bridge.tunnel.position.set(dep.door[0], 0, -this.def.shell.d - 0.25);
+        this.group.add(this.bridge.tunnel, this.bridge.cab);
+      }
     }
     const box = this.extras.get('meter');
     if (box) { disposeObject(box); this.extras.delete('meter'); }
@@ -1288,7 +1326,7 @@ export class Site {
     const dark = this.ctx.powerOut();
     for (const p of this.producers) {
       p.working = false;
-      if (!this.stationOpen(p.def)) continue;
+      if (!this.stationOpen(p.def) || p.def.fed) continue;
       if (dark && !quiet(p.def)) continue; // nothing electric runs in a power cut
       if (p.jammed) {
         p.smoke -= dt;
@@ -1743,12 +1781,13 @@ export class Site {
             else if (td.model === 'room') { c.lying = true; c.y = 0.64; c.rot = 0; c.stack.clear(); }
             else if (td.model !== 'unit') { c.sitting = true; c.y = 0.1; }
             const stay = td.stay ?? cfg.eatSeconds;
-            c.eatT = rand(stay[0], stay[1]);
+            c.eatT = td.waitFor ? Infinity : rand(stay[0], stay[1]);
             c.eatStep = c.eatT / Math.max(1, c.stack.count);
           }
           break;
         case 'eat':
           c.eatT -= dt;
+          if (c.table!.def.waitFor) break; // boards when the plane leaves
           if (c.table!.def.unit) {
             if (c.eatT <= 0) this.leaveUnit(c);
             break;
@@ -1854,6 +1893,129 @@ export class Site {
     if (!sh) return 0;
     const t = (this.ctx.save.clock * ECON.day.length) % sh.every;
     return t < sh.doors ? 0 : sh.every - t;
+  }
+
+  /** Seconds into the current departure cycle. */
+  private flightPhase(): number {
+    const dep = this.def.departures!;
+    return (this.ctx.save.clock * ECON.day.length) % dep.every;
+  }
+
+  /** Seconds until the next plane leaves (0 when the business has no departures). */
+  departureCountdown(): number {
+    const dep = this.def.departures;
+    return dep ? dep.every - this.flightPhase() : 0;
+  }
+
+  /** What one passenger pays the business for a seat on the plane, with a suitcase in the hold. */
+  fareOf(): number {
+    const dep = this.def.departures;
+    return dep ? dep.fee * this.priceMult * (1 + (this.ctx.save.level - 1) * ECON.xp.levelCashBonus) : 0;
+  }
+
+  /** A passenger who has checked in leaves a suitcase on the bag belt, if there is room on it. */
+  private dropBag(s: ServiceRT, c: Customer) {
+    const drop = s.def.drops!;
+    const belt = this.producers.find((p) => p.def.id === drop.at);
+    if (!belt || !this.stationOpen(belt.def) || belt.out.count + belt.out.incoming >= belt.def.cap + this.capBonus) return;
+    if (this.active) {
+      v1.set(c.x, 1.0, c.z);
+      belt.out.incoming++;
+      belt.out.nextPos(v2);
+      this.ctx.flights.launch(belt.out.kind, v1, v2.clone(), () => { belt.out.incoming--; belt.out.add(1); }, 0.5, 1.1);
+    } else belt.out.add(1);
+  }
+
+  /**
+   * The plane leaves with everybody seated at the gate. Each pays the fare, or half of it if
+   * there was no suitcase of theirs in the hold, and walks out through the boarding door.
+   */
+  private depart() {
+    const dep = this.def.departures!;
+    const ctx = this.ctx;
+    const pax = this.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor);
+    const hold = this.shelves.find((x) => x.def.id === dep.hold);
+    const bags = Math.min(pax.length, hold?.pile.count ?? 0);
+    if (hold && bags > 0) {
+      hold.pile.setCount(hold.pile.count - bags);
+      if (this.active) this.ctx.particles.burst(this.wx(hold.def.x), 0.9, hold.def.z, [0xffffff, 0x2f6fb5, 0xf2b134], 10, 2.2, 0.1);
+    }
+    if (pax.length === 0) return;
+    const fare = this.fareOf() * ctx.eventPrice();
+    let total = 0;
+    pax.forEach((c, i) => {
+      const t = c.table!;
+      const paid = Math.max(1, Math.round(fare * (i < bags ? 1 : 0.5) * (c.vip ? ECON.customers.vipPayMult : 1)));
+      t.tip.add(paid);
+      total += paid;
+      c.stack.clear();
+      c.seat!.who = null;
+      c.table = null;
+      c.seat = null;
+      c.sitting = false;
+      c.y = 0;
+      c.faceAfter = null;
+      c.goTo(this.nav, this.wx(dep.door[0]), dep.door[1]);
+      c.state = 'leave';
+    });
+    const missing = pax.length - bags;
+    this.save.stats.revenue += total;
+    this.save.stats.dayRevenue += total;
+    if (missing > 0) this.save.rating = Math.max(1, this.save.rating - ECON.rating.slowLoss * missing);
+    else this.save.rating = Math.min(5, this.save.rating + ECON.rating.happyGain * (5 - this.save.rating) * pax.length);
+    ctx.save.stats.flights++;
+    ctx.save.stats.passengers += pax.length;
+    ctx.addReputation(this.def, ECON.reputation.perSale * pax.length);
+    ctx.addXp(pax.length * ECON.xp.perItem * 2);
+    ctx.track('flight', 1, this.def.id);
+    ctx.track('passenger', pax.length, this.def.id);
+    ctx.setFlag('@flight');
+    if (this.active) {
+      const x = this.wx(dep.door[0]);
+      ctx.floats.show(x, 3.4, dep.door[1], `${pax.length} on board`, 'good');
+      if (missing > 0) ctx.floats.show(x, 2.7, dep.door[1], `${missing} ${missing === 1 ? 'bag' : 'bags'} left behind`, 'bad');
+      ctx.audio.sale();
+    }
+  }
+
+  /**
+   * After a departure the jet bridge pulls back, the plane taxis east and takes off, and the next
+   * one glides in from the west over the rooftops, lands at the stand and the bridge goes out.
+   */
+  private placePlane() {
+    const dep = this.def.departures;
+    if (!dep || !this.plane || !this.bridge) return;
+    const t = this.flightPhase();
+    let dx = 0;
+    let y = 0;
+    let pitch = 0;
+    let shown = true;
+    // How far the jet bridge reaches towards the plane: 1 = docked, 0 = pulled back to the wall.
+    let reach = 1;
+    if (t < 2) reach = 1 - t / 2;
+    else if (t < 14) {
+      const u = t - 2;
+      reach = 0;
+      dx = 0.55 * u * u;
+      y = u > 6 ? (u - 6) * (u - 6) * 0.25 : 0;
+      pitch = u > 6 ? Math.min(0.22, (u - 6) * 0.05) : 0;
+      shown = u < 11.5;
+    } else if (t < 26) {
+      const s = (26 - t) / 12;
+      reach = 0;
+      dx = -s * 76;
+      y = s > 0.2 ? (44 * (s - 0.2)) / 0.8 : 0;
+      pitch = s > 0.2 ? 0.08 : 0;
+    } else if (t < 29) reach = (t - 26) / 3;
+    this.plane.visible = shown;
+    this.plane.position.set(dep.stand[0] + dx, y, dep.stand[1]);
+    this.plane.rotation.z = pitch;
+    // The cab meets the plane's door, at the fuselage's side.
+    const wall = -this.def.shell.d - 0.25;
+    const docked = dep.stand[1] + 1.55;
+    const len = 2.2 + (wall - docked - 3.3) * reach;
+    this.bridge.tunnel.scale.z = len;
+    this.bridge.cab.position.set(dep.door[0], 0, wall - len - 1.1);
   }
 
   /** How showtimes multiply the customers arriving right now. */
@@ -2045,6 +2207,7 @@ export class Site {
     }
     ctx.setFlag('@serve');
 
+    if (who instanceof Customer && s.def.drops) this.dropBag(s, who);
     if (who instanceof Customer) {
       s.queue.shift();
       who.bill = gross;
@@ -2263,10 +2426,14 @@ export class Site {
       production.set(p.def.product, (production.get(p.def.product) ?? 0) + (p.def.batch ?? 1) / (p.def.time * this.prodTimeMult + down));
     }
     const demand = new Map<string, { units: number; value: number }>();
+    // Seats are shared by every desk that needs them.
+    let seatRoom = this.seatTurnover();
+    const flyers: { rate: number; products: string[] }[] = [];
     for (const s of this.services) {
       if (!this.stationOpen(s.def) || !s.server) continue;
       let perSec = (1 / s.def.interval) * traffic;
-      if (s.def.needsSeat) perSec = Math.min(perSec, this.seatTurnover());
+      if (s.def.needsSeat) { perSec = Math.min(perSec, seatRoom); seatRoom -= perSec; }
+      if (this.def.departures && s.def.needsSeat) flyers.push({ rate: perSec, products: s.def.menu.filter((m) => m.every).map((m) => m.product) });
       if (s.def.dineIn && this.tables.some((t) => t.def.unit && this.stationOpen(t.def) && this.serves(t, s))) {
         const products = [...s.def.menu.map((m) => m.product), ...(s.def.browse ?? []).map((br) => this.shelves.find((x) => x.def.id === br.shelf)?.def.product ?? '')];
         visitors.push({ rate: perSec * (s.def.dineChance ?? ECON.customers.dineInChance), products });
@@ -2328,6 +2495,20 @@ export class Site {
       }
       profit += Math.min(visits, room) * (rent / units.length);
     }
+    // Passengers who got a boarding pass fly, and pay the fare: half of it without their suitcase.
+    if (flyers.length > 0) {
+      const loaded = this.staff.some((e) => e.def.role === 'hauler' && e.def.routes!.some((rt) => rt.product === this.def.departures!.hold || rt.to.includes(this.def.departures!.hold)));
+      let pax = 0;
+      for (const f of flyers) {
+        let fill = 1;
+        for (const product of f.products) {
+          const d = demand.get(product);
+          if (d && d.units > 0) fill = Math.min(fill, (production.get(product) ?? 0) / d.units);
+        }
+        pax += f.rate * Math.min(1, fill);
+      }
+      profit += pax * this.fareOf() * (loaded ? 1 : 0.5);
+    }
     profit += (this.members * this.memberFee()) / ECON.day.length;
     profit -= this.dailyCosts() / ECON.day.length;
     return Math.max(0, profit);
@@ -2335,6 +2516,13 @@ export class Site {
 
   /** Guests per second the open rooms can take: each is slept in, then cleaned, then walked to. */
   private seatTurnover(): number {
+    const dep = this.def.departures;
+    if (dep) {
+      // Every seat at the gate takes one passenger per flight.
+      let seats = 0;
+      for (const t of this.tables) if (t.def.waitFor && this.stationOpen(t.def)) seats += t.seats.length;
+      return seats / dep.every;
+    }
     const cleaners = this.staff.filter((e) => e.def.role === 'cleaner').length;
     if (cleaners === 0) return 0;
     let perSec = 0;
@@ -2372,6 +2560,7 @@ export class Site {
   setActive(on: boolean) {
     if (this.active === on) return;
     this.active = on;
+    this.flightT = -1;
     if (!on) {
       for (const c of this.customers) { c.stack.clear(); if (c.seat) c.seat.who = null; }
       this.customers = [];
@@ -2439,6 +2628,11 @@ export class Site {
       if (open && !this.doorsOpen) this.ctx.toast(`Doors are open at ${this.def.name}: here comes the crowd`, 'gold');
       this.doorsOpen = open;
     }
+    if (this.def.departures && this.owned) {
+      const t = this.flightPhase();
+      if (this.flightT >= 0 && t < this.flightT) this.depart();
+      this.flightT = t;
+    }
     const daily = this.dailyCosts();
     this.save.accrued = Math.min(daily * ECON.costs.accrualCapDays, this.save.accrued + (daily / ECON.day.length) * dt);
     this.updateProducers(dt);
@@ -2465,6 +2659,7 @@ export class Site {
 
   draw(dt: number) {
     const { chars, bubbles } = this.ctx;
+    this.placePlane();
     for (const e of this.staff) e.draw(chars, dt, this.owned);
     for (const t of this.tables) {
       if (!t.def.unit || !this.stationOpen(t.def)) continue;
@@ -2496,6 +2691,12 @@ export class Site {
     for (const p of this.producers) {
       if (!p.jammed || !this.stationOpen(p.def)) continue;
       bubbles.draw(this.wx(p.def.x), 2.75, p.def.z + 0.3, 'wrench', 0, false, 0.78 + Math.sin(performance.now() / 160) * 0.05);
+    }
+    const dep = this.def.departures;
+    if (dep && this.owned) {
+      const left = Math.ceil(this.departureCountdown());
+      const soon = left <= 10 ? 1 + Math.sin(performance.now() / 120) * 0.06 : 1;
+      bubbles.draw(this.wx(dep.door[0]), 3.45, dep.door[1] + 0.5, 'plane', left, false, 0.8 * soon);
     }
     for (const car of this.cars) {
       if (car.rider) {
@@ -2552,6 +2753,10 @@ export class Site {
     if (key === '@rent') {
       const open = this.tables.filter((x) => x.def.unit && this.stationOpen(x.def));
       const t = open.find((x) => x.tip.amount > 0) ?? open[0];
+      return t ? { x: t.zone.x, z: t.zone.z } : null;
+    }
+    if (key === '@flight' && this.def.departures) {
+      const t = this.tables.find((x) => x.def.waitFor && this.stationOpen(x.def));
       return t ? { x: t.zone.x, z: t.zone.z } : null;
     }
     if (key === '@express') {

@@ -16,7 +16,7 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.closePath();
 }
 
-export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt' | 'trend' | 'zzz' | 'wrench' | 'express';
+export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt' | 'trend' | 'zzz' | 'wrench' | 'express' | 'plane';
 
 export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | 'vip', cx: number, cy: number, s: number) {
   ctx.save();
@@ -310,6 +310,42 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.fillStyle = '#2b1d16';
       for (const [x, y] of [[-10, 34], [2, 36], [13, 33], [-4, 26], [8, 25]]) { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }
       break;
+    case 'boardingpass':
+      ctx.fillStyle = '#fdfdf8'; rounded(ctx, -44, -26, 88, 52, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,40,60,0.25)'; ctx.lineWidth = 3; rounded(ctx, -44, -26, 88, 52, 7); ctx.stroke();
+      ctx.fillStyle = '#2f6fb5'; ctx.fillRect(-44, -26, 24, 52);
+      ctx.fillStyle = '#2b2d42'; ctx.fillRect(-12, -12, 44, 8); ctx.fillRect(-12, 4, 30, 6);
+      ctx.fillStyle = '#f2b134'; ctx.fillRect(22, 4, 14, 6);
+      break;
+    case 'suitcase':
+      ctx.strokeStyle = '#22262e'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-12, -24); ctx.lineTo(-12, -36); ctx.lineTo(12, -36); ctx.lineTo(12, -24); ctx.stroke();
+      ctx.fillStyle = '#2f4a6b'; rounded(ctx, -40, -26, 80, 64, 9); ctx.fill();
+      ctx.fillStyle = '#22344d'; ctx.fillRect(-24, -26, 8, 64); ctx.fillRect(16, -26, 8, 64);
+      ctx.fillStyle = '#f2b134'; ctx.fillRect(-40, 2, 80, 8);
+      break;
+    case 'souvenir':
+      ctx.fillStyle = '#8a5c36'; rounded(ctx, -30, 22, 60, 20, 6); ctx.fill();
+      ctx.fillStyle = '#cfe8f7'; ctx.beginPath(); ctx.arc(0, -8, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2f6fb5'; ctx.fillRect(-14, -24, 10, 36);
+      ctx.fillStyle = '#e2507a'; ctx.fillRect(2, -12, 10, 24);
+      ctx.fillStyle = '#ffffff'; for (const [x, y] of [[-20, -22], [16, -26], [20, 0], [-22, 4]]) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+      break;
+    case 'chocolate':
+      ctx.fillStyle = '#5a3420'; rounded(ctx, -42, -26, 84, 54, 8); ctx.fill();
+      ctx.fillStyle = '#d9a93c'; ctx.fillRect(-42, -4, 84, 10); ctx.fillRect(-5, -26, 10, 54);
+      ctx.beginPath(); ctx.ellipse(-10, -30, 12, 7, -0.5, 0, Math.PI * 2); ctx.ellipse(10, -30, 12, 7, 0.5, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'plane':
+      ctx.fillStyle = '#2f6fb5'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.save(); ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, -34); ctx.quadraticCurveTo(6, -30, 6, -20); ctx.lineTo(6, -6); ctx.lineTo(30, 8); ctx.lineTo(30, 14); ctx.lineTo(6, 6);
+      ctx.lineTo(6, 22); ctx.lineTo(14, 29); ctx.lineTo(14, 33); ctx.lineTo(0, 29); ctx.lineTo(-14, 33); ctx.lineTo(-14, 29); ctx.lineTo(-6, 22);
+      ctx.lineTo(-6, 6); ctx.lineTo(-30, 14); ctx.lineTo(-30, 8); ctx.lineTo(-6, -6); ctx.lineTo(-6, -20); ctx.quadraticCurveTo(-6, -30, 0, -34);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      break;
     case 'wrench':
       ctx.fillStyle = '#e8503a'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.save(); ctx.rotate(-Math.PI / 4);
@@ -385,8 +421,8 @@ export function bubbleTexture(kind: BubbleKind, count: number, vip = false): THR
   c.width = 192;
   c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = vip || kind === 'express' ? '#fff4c9' : '#ffffff';
-  ctx.strokeStyle = vip || kind === 'express' ? '#f0b400' : 'rgba(40,40,60,0.18)';
+  ctx.fillStyle = vip || kind === 'express' ? '#fff4c9' : kind === 'plane' ? '#e8f1fb' : '#ffffff';
+  ctx.strokeStyle = vip || kind === 'express' ? '#f0b400' : kind === 'plane' ? '#2f6fb5' : 'rgba(40,40,60,0.18)';
   ctx.lineWidth = 5;
   rounded(ctx, 6, 6, 180, 94, 34);
   ctx.fill();
@@ -400,7 +436,8 @@ export function bubbleTexture(kind: BubbleKind, count: number, vip = false): THR
     ctx.font = `800 50px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(kind === 'express' ? `${count}s` : String(count), kind === 'express' ? 132 : 136, 57);
+    const timer = kind === 'express' || kind === 'plane';
+    ctx.fillText(timer ? `${count}s` : String(count), timer ? 132 : 136, 57);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

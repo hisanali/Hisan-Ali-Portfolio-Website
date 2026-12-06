@@ -76,6 +76,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'own17', name: 'Mall Magnate', desc: 'Own 17 businesses', icon: 'shop', target: 17, reward: 300_000_000_000, value: owned },
   { id: 'visits500', name: 'Landlord', desc: 'Have shoppers visit your leased shop units 500 times', icon: 'bag', target: 500, reward: 120_000_000_000, value: (s) => s.stats.visits },
   { id: 'earn10t', name: 'Ten Trillion', desc: 'Earn $10,000,000,000,000 in total', icon: 'coin', target: 10_000_000_000_000, reward: 400_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'own18', name: 'Global Empire', desc: 'Own 18 businesses', icon: 'shop', target: 18, reward: 3_000_000_000_000, value: owned },
+  { id: 'flyers1000', name: 'Frequent Flyer', desc: 'Fly 1,000 passengers', icon: 'plane', target: 1000, reward: 1_500_000_000_000, value: (s) => s.stats.passengers },
+  { id: 'earn100t', name: 'Fifteen Figures', desc: 'Earn $100,000,000,000,000 in total', icon: 'coin', target: 100_000_000_000_000, reward: 4_000_000_000_000, value: (s) => s.lifetime, money: true },
   { id: 'fuel200', name: 'Full Tank', desc: 'Fill up 200 cars', icon: 'pump', target: 200, reward: 8_000_000, value: (s) => s.stats.fills },
   { id: 'branch5', name: 'Franchise Owner', desc: 'Open 5 branches', icon: 'branch', target: 5, reward: 5_000_000, value: (s) => Object.values(s.branches).reduce((a, b) => a + b, 0) },
   { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },
@@ -143,4 +146,5 @@ export const REGIONAL: RegionalDef[] = [
   { district: 'luxury', title: 'Luxury Director', cost: 9_000_000_000 },
   { district: 'industrial', title: 'Industrial Director', cost: 80_000_000_000 },
   { district: 'financial', title: 'Financial Director', cost: 1_200_000_000_000 },
+  { district: 'international', title: 'International Director', cost: 16_000_000_000_000 },
 ];
