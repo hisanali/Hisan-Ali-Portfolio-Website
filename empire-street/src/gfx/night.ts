@@ -80,11 +80,12 @@ const NEON_DELAY: Partial<Record<Kind, number>> = { neon0: 0.2, neon1: 0.85, neo
 /** A neon tube coming on: a couple of stutters, then steady with the faintest hum. */
 function neonOn(u: number, time: number): number {
   if (u < 0) return 0;
-  if (u < 0.12) return 1;
-  if (u < 0.3) return 0.08;
-  if (u < 0.38) return 0.9;
-  if (u < 0.62) return 0.12;
-  if (u < 0.7) return 0.75;
+  // Each step lasts long enough to be seen even at a low frame rate on a slow phone.
+  if (u < 0.2) return 1;
+  if (u < 0.5) return 0.08;
+  if (u < 0.65) return 0.9;
+  if (u < 0.95) return 0.12;
+  if (u < 1.1) return 0.75;
   return 0.97 + 0.03 * Math.sin(time * 31);
 }
 
