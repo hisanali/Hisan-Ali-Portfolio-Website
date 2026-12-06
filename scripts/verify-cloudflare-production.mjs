@@ -28,7 +28,7 @@ const home = await fetch('https://hisanali.com/');
 assert(home.ok, `Homepage returned ${home.status}`);
 const homeHtml = await home.text();
 assert(homeHtml.includes('/desk/desk.js'), 'Homepage is missing the Open Desk shell');
-assert(homeHtml.includes('class="h-who"'), 'Homepage is missing the phone introduction');
+assert(homeHtml.includes('class="h-who-pitch"'), 'Homepage is missing the phone introduction');
 const toolsHub = await fetch('https://hisanali.com/tools/');
 assert(toolsHub.ok, `Tools hub returned ${toolsHub.status}`);
 assert((await toolsHub.text()).includes('hub-studios'), 'Tools hub is missing the studio tier');
