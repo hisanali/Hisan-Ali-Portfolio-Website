@@ -242,7 +242,7 @@ for k in ORDER:
 <body class="page-ar">
 <header class="ua-header hd" data-ua-header data-hd></header>
 <main class="ar" lang="ar" dir="rtl">
-  <nav class="ar-nav" aria-label="صفحات عربية"><a href="/ar/">الرئيسية</a>{arnav}<a class="ar-en" href="/gcc/{k}/" hreflang="en" lang="en">English</a></nav>
+  <nav class="ar-nav" aria-label="التنقل بين الصفحات العربية"><a href="/ar/">الرئيسية</a>{arnav}<a class="ar-en" href="/gcc/{k}/" hreflang="en" lang="en">English</a></nav>
   <section class="ar-hero"><span class="ar-k">{c["flag"]} الخليج · {e(c["ar_name"])}</span><h1>{e(t)}<br><em>خطة واضحة لسوق مختلف</em></h1><p class="ar-lead">{e(lead)}</p>
   <div class="ar-actions"><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a><a class="ar-btn ar-btn-2" href="/gcc/{k}/" hreflang="en">الدليل الكامل بالإنجليزية</a></div></section>
   <section class="ar-sec"><h2>المنصات الأهم</h2><div class="ar-list">{lst(plats)}</div></section>

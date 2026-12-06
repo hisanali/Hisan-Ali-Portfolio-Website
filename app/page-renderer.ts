@@ -1,7 +1,7 @@
 import { applySharedShell, ensureTracking } from './site-shell.ts';
 import { applyDeskShell, isDeskPage } from './desk-shell.ts';
 import { isLegacyArticle, refreshArticleAssets, toDeskArticle } from './article-desk.ts';
-import { isLegacyArabic, refreshArabicAssets, toDeskArabic } from './arabic-desk.ts';
+import { enhanceArabic, isLegacyArabic, refreshArabicAssets, toDeskArabic } from './arabic-desk.ts';
 import { markRecent } from './recent.ts';
 
 const interiorFonts = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
@@ -32,11 +32,11 @@ function renderPage(html: string, pathname: string) {
   if (/^\/work\/(?:noctiluca|foundry)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/tools\/(?:pdf-editor|packaging-studio|painting-drawing)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   // Arabic pages move to the Arabic, right-to-left Open Desk shell.
-  if (isLegacyArabic(html, pathname)) return applyDeskShell(toDeskArabic(html), pathname);
+  if (isLegacyArabic(html, pathname)) return applyDeskShell(enhanceArabic(toDeskArabic(html), pathname), pathname);
   // Insights articles still on the earlier frame move to the Open Desk shell here.
   if (isLegacyArticle(html, pathname)) return applyDeskShell(toDeskArticle(html), pathname);
   // Redesigned pages carry their own stylesheet and the Open Desk shell.
-  if (isDeskPage(html)) return applyDeskShell(html.includes('/desk/article.css') ? refreshArticleAssets(html) : html.includes('/ar/ar.css') ? refreshArabicAssets(html) : html, pathname);
+  if (isDeskPage(html)) return applyDeskShell(html.includes('/desk/article.css') ? refreshArticleAssets(html) : html.includes('/ar/ar.css') ? enhanceArabic(refreshArabicAssets(html), pathname) : html, pathname);
   const isFieldGuide = /\bfield-guide-page\b/i.test(html);
   const pageStyles = `${interiorStyles}${isFieldGuide ? fieldGuideStyles : ''}${experienceStyles}${qualityRepairStyles}`;
   const path = pathname.replace(/^\/+|\/+$/g, '');

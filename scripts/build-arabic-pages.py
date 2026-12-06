@@ -156,7 +156,7 @@ for p in PAGES:
 <body class="page-ar">
 <header class="ua-header hd" data-ua-header data-hd></header>
 <main class="ar" lang="ar" dir="rtl">
-  <nav class="ar-nav" aria-label="صفحات عربية">{nav_links(p['slug'])}<a class="ar-en" href="{p['en']}" hreflang="en" lang="en">English</a></nav>
+  <nav class="ar-nav" aria-label="التنقل بين الصفحات العربية">{nav_links(p['slug'])}<a class="ar-en" href="{p['en']}" hreflang="en" lang="en">English</a></nav>
   <section class="ar-hero">
     <span class="ar-k">{esc(p['kicker'])}</span>
     <h1>{p['h1']}</h1>
