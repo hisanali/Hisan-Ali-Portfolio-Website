@@ -129,12 +129,13 @@ const p75 = await pay('es 7.5 k');
 check('ES7.5K adds $7,500', p75 >= 7_500 && p75 < 9_000, `+${p75}`);
 const p3m = await pay('ES3M');
 check('ES3M adds $3,000,000', p3m >= 3_000_000 && p3m < 3_300_000, `+${p3m}`);
+const none = await pay('ESK');
+check('ES and K with no amount between them pays nothing', none === 0, `+${none}`);
+// Last, because money on this scale sets off achievement payouts of its own.
 const p2b = await pay('ES2B');
 check('ES2B adds $2,000,000,000', p2b >= 2e9 && p2b < 2.2e9, `+${p2b}`);
 const p1t = await pay('es1.5t');
 check('ES1.5T adds $1,500,000,000,000', p1t >= 1.5e12 && p1t < 1.65e12, `+${p1t}`);
-const none = await pay('ESK');
-check('ES and K with no amount between them pays nothing', none === 0, `+${none}`);
 await b.evaluate(() => { const g = window.__es; g.save.cash = 50; g.persist(); });
 
 // ---- 3. typing in the box does not walk the player --------------------------

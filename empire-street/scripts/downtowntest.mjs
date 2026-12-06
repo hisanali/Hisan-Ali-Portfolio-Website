@@ -80,7 +80,7 @@ await page.evaluate(() => {
   // Own and finish everything before Downtown, so only the district itself is in the way.
   for (const site of g.sites) {
     // (The Luxury District is left alone: its income would open the Beachfront during the test.)
-    if (site.def.district === 'downtown' || site.def.district === 'luxury') continue;
+    if (site.def.district === 'downtown' || site.def.district === 'luxury' || site.def.district === 'industrial') continue;
     if (!site.owned) site.unlock('@buy');
     for (let pass = 0; pass < 60 && site.pads.length > 0; pass++) for (const p of [...site.pads]) site.unlock(p.id);
   }
