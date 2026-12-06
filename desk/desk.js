@@ -147,6 +147,44 @@
     dock.addEventListener('focusin', () => { dock.classList.remove('is-away'); dock.classList.add('is-shown'); });
   }
 
+  /* on phones the footer's link groups fold into rows that open on tap; wider screens and
+     pages without this script show every link */
+  const footGroups = $$('.d-foot nav').filter((group) => group.querySelector(':scope > h2'));
+  if (footGroups.length) {
+    const narrow = matchMedia('(max-width: 600px)');
+    const fold = () => footGroups.forEach((group, i) => {
+      const heading = group.querySelector(':scope > h2');
+      const toggle = heading.querySelector('.d-foot-tog');
+      if (narrow.matches && !toggle) {
+        const list = document.createElement('div');
+        list.className = 'd-foot-list';
+        list.id = `d-foot-list-${i}`;
+        list.append(...[...group.children].filter((child) => child !== heading));
+        group.append(list);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'd-foot-tog';
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', list.id);
+        button.innerHTML = `<span>${heading.innerHTML}</span><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+        button.addEventListener('click', () => {
+          const open = button.getAttribute('aria-expanded') !== 'true';
+          button.setAttribute('aria-expanded', String(open));
+          group.classList.toggle('is-open', open);
+        });
+        heading.replaceChildren(button);
+      } else if (!narrow.matches && toggle) {
+        heading.innerHTML = toggle.querySelector('span').innerHTML;
+        const list = group.querySelector(':scope > .d-foot-list');
+        group.append(...list.childNodes);
+        list.remove();
+        group.classList.remove('is-open');
+      }
+    });
+    fold();
+    narrow.addEventListener('change', fold);
+  }
+
   /* scroll reveals */
   const rising = $$('[data-rise]');
   if (rising.length && !reduce && 'IntersectionObserver' in window) {

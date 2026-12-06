@@ -325,6 +325,22 @@ html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="
   html[data-shell="desk"] .journey-privacy { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   html[data-shell="desk"] .jp-panel { width: min(400px, calc(100vw - 28px)); }
 }
+/* phone footer: link groups fold into rows (desk.js adds the buttons) */
+@media (max-width: 600px) {
+  .d-foot { padding-top: 40px; }
+  .d-foot-top { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .d-foot-brand { padding-bottom: 22px; }
+  .d-foot nav { border-top: 1px solid rgba(238, 240, 248, .14); }
+  .d-foot nav h2 { margin: 0; }
+  .d-foot-tog { display: flex; width: 100%; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 0; color: var(--foot-ink); font: 600 15px/1.3 var(--f-body); letter-spacing: 0; text-transform: none; background: none; border: 0; cursor: pointer; }
+  .d-foot-tog .d-i { width: 18px; height: 18px; color: var(--foot-soft); transition: transform .25s var(--ease); }
+  .d-foot-tog[aria-expanded="true"] .d-i { transform: rotate(180deg); }
+  .d-foot-tog:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+  .d-foot-list { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; padding: 0 0 16px; }
+  .d-foot nav.is-open .d-foot-list { display: grid; }
+  .d-foot-list a { padding: 8px 0; }
+  .d-foot-low { margin-top: 0; padding-top: 20px; }
+}
 @media (max-width: 380px) { .d-clock { display: none; } .d-dock a { width: 40px; height: 40px; } }
 
 /* connection notice (desk.js) */

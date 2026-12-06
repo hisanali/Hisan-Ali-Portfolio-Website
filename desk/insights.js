@@ -18,6 +18,8 @@
   const order = new Map(cards.map((card, index) => [card, index]));
   const names = new Map(chips.map((chip) => [chip.dataset.inTopic, chip.firstChild.textContent.trim()]));
   const state = {q: '', topic: '', local: false, sort: 'new', shown: page};
+  // the newest guides already have their own section above, so the unfiltered, newest-first list starts after them
+  const latest = new Set([...document.querySelectorAll('.in-latest-grid a.in-card')].map((card) => card.getAttribute('href')));
 
   const params = new URLSearchParams(location.search);
   state.q = (params.get('q') || '').slice(0, 80);
@@ -46,12 +48,14 @@
 
   const render = () => {
     const terms = words(state.q);
-    const match = cards.filter((card) => {
+    let match = cards.filter((card) => {
       if (state.topic && !card.dataset.t.split(' ').includes(state.topic)) return false;
       if (state.local && !card.hasAttribute('data-l')) return false;
       const text = index.get(card);
       return terms.every((term) => text.includes(term));
     });
+    const skipLatest = !state.q && !state.topic && !state.local && state.sort === 'new' && latest.size > 0;
+    if (skipLatest) match = match.filter((card) => !latest.has(card.getAttribute('href')));
     const by = {
       new: (a, b) => b.dataset.d.localeCompare(a.dataset.d) || order.get(a) - order.get(b),
       old: (a, b) => a.dataset.d.localeCompare(b.dataset.d) || order.get(a) - order.get(b),
@@ -68,7 +72,9 @@
     chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.inTopic === state.topic)));
     const filters = [state.topic && names.get(state.topic), state.local && 'Oman and GCC', state.q && `“${state.q}”`].filter(Boolean);
     status.textContent = match.length
-      ? `Showing ${visible.size} of ${match.length} ${match.length === 1 ? 'guide' : 'guides'}${filters.length ? ` · ${filters.join(' · ')}` : ''}`
+      ? skipLatest
+        ? `Showing ${visible.size} of the other ${match.length} guides · the newest ${latest.size} are above`
+        : `Showing ${visible.size} of ${match.length} ${match.length === 1 ? 'guide' : 'guides'}${filters.length ? ` · ${filters.join(' · ')}` : ''}`
       : '';
     empty.hidden = match.length > 0;
     more.hidden = match.length <= state.shown;
