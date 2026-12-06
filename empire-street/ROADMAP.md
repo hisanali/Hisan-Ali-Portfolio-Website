@@ -179,10 +179,47 @@ deliberately small. **Planned** is designed for in the data model but has no gam
   customers.
 - `npm run test:international` covers all of the above.
 
-## Phase 5: the wider empire (planned)
+## Phase 5, part one: going public (done)
 
-- Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
-  permanent income multiplier. Progress is never reset any other way.
+- The Stock Exchange stands in the Financial District's square, behind the bronze bull: steps,
+  six columns, a stepped pediment, two flags and a green ticker board. Standing on the gilt bell
+  in front of it opens the offer; walking across it does not.
+- The exchange lists a company that has earned $3 trillion since its last listing, for
+  floor(√(earnings in billions)) shares. Each share adds 1% to every sale, fee, fare, rent and
+  estimate, for good. The offer shows the shares held, the shares on offer, the multiplier
+  before and after, and exactly what is sold and what is kept. Listing needs a second tap.
+- A listing sells every business with its upgrades, staff, cash, contracts, branches and
+  regional managers, and closes every gate again. Level, XP, reputation, achievements, stats,
+  daily and weekly challenges, shop styles, settings and the game's id are kept, so the account
+  save treats it as the same game moving on. The new company opens with a "The bell rings!"
+  welcome, shown once.
+- Ranks and achievements count everything ever earned, across listings. Three new achievements
+  (60 in all): Opening Bell, Serial Founder (three listings) and Blue Chip (1,000 shares). The
+  map has a Stock market section, and the empire card shows the shares held.
+- Measured with the AI player: the second company reaches the coffee shop manager in about 15
+  minutes, against 66 the first time.
+- `npm run test:public` covers all of the above.
+
+Alongside it, from player reports:
+
+- Shops no longer stop when the player walks away. Managed businesses within 16 m keep running
+  in full on screen. A business with staff at the till but no manager stays open: 30% of its
+  estimate waits in the till, up to fifteen minutes of takings. Managed ones still pay 60% (90%
+  with a regional manager) straight to the wallet.
+- Every owned business has a waste bin just inside the door. Walking past it with full hands
+  tips everything in, so the player never waits for a counter to free up.
+- Flicker: the shadow camera now moves in whole shadow-map texels, so shadow edges no longer
+  shimmer while walking, and the adaptive resolution waits longer before rising again after each
+  drop instead of see-sawing.
+- Every station was checked against the walls of its building from all three camera angles.
+  The only things that reach outside are the service windows built to: the drive-through, the
+  takeaway, delivery, walk-up and juice windows, docks and truck bays.
+
+## Phase 5, part two: the wider empire (planned)
+
+- A second city: a new street reached from the International Hub, with its own districts.
+- Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
+- Progress is never reset except by a listing the player confirms.
 
 ## Look and feel pass (done)
 
@@ -227,5 +264,6 @@ to the business theme. There will be no forced ads and no paywalled progression.
   station types cannot express, add an option or a station type rather than special-casing a
   business (delivery hatches, batches and shelf life were all added this way).
 - Balance changes go in `src/config/economy.ts` and are checked with `npm run test:play`.
-- Any change to the save shape bumps `SAVE_VERSION` and adds a migration.
+- A change to the save shape that is not just a new field with a default bumps `SAVE_VERSION`
+  and adds a migration (new fields are filled in by `migrate()`).
 - Keep a frame at a few dozen draw calls: merge static geometry, instance anything repeated.

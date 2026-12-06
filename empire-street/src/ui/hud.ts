@@ -8,7 +8,7 @@ import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
 import { streakMult, weekDaysLeft } from '../core/daily';
 import { WEATHER } from '../core/weather';
-import { bus, type SaveData } from '../core/state';
+import { bus, type SaveData, totalEarned } from '../core/state';
 import { type CameraView, VIEWS, ZOOMS } from '../gfx/stage';
 import { ICON } from './icons';
 
@@ -34,6 +34,11 @@ function requirementText(def: BusinessDef): string {
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+/** An income multiplier as the bonus it gives: 3.58 -> "+258%". */
+function sharePct(mult: number): string {
+  return `+${Math.round((mult - 1) * 100).toLocaleString('en-US')}%`;
+}
 
 export class Hud {
   private root: HTMLElement;
@@ -87,6 +92,7 @@ export class Hud {
     // Settings holds text boxes, and nothing on it depends on play, so it is left alone.
     bus.on('change', () => { if (this.open && this.open !== 'settings') this.render(); this.updateBadges(); });
     bus.on('offline', () => this.showOffline());
+    bus.on('exchange', () => this.showExchange());
     if (game.cloud) {
       let failing = false;
       game.cloud.onChange = () => {
@@ -101,6 +107,7 @@ export class Hud {
     }
     this.updateBadges();
     if (game.cloud?.state === 'conflict') this.showChoice();
+    else if (game.save.prestige.fresh) this.showListed();
     else if (game.offline) this.showOffline();
   }
 
@@ -443,19 +450,22 @@ export class Hud {
       }
       const rank = g.rank;
       const prev = ECON.ranks[rank.index].at;
-      const frac = rank.next ? (save.lifetime - prev) / (rank.next.at - prev) : 1;
+      const total = totalEarned(save);
+      const frac = rank.next ? (total - prev) / (rank.next.at - prev) : 1;
       html += `<div class="section">Your empire</div>
         <div class="card">
           <div class="card-title">${ICON.trophy}<span>${esc(rank.title)}</span></div>
           <div class="bar gold"><i style="width:${Math.min(100, frac * 100)}%"></i></div>
-          <div class="row-sub">${rank.next ? `${formatCash(save.lifetime)} / ${formatCash(rank.next.at)} lifetime earnings → ${esc(rank.next.title)}` : 'Top of the world.'}</div>
+          <div class="row-sub">${rank.next ? `${formatCash(total)} / ${formatCash(rank.next.at)} lifetime earnings → ${esc(rank.next.title)}` : 'Top of the world.'}</div>
           <div class="grid">
             <div><b>${save.stats.served.toLocaleString('en-US')}</b><span>customers served</span></div>
-            <div><b>${formatCash(save.lifetime)}</b><span>earned in total</span></div>
+            <div><b>${formatCash(total)}</b><span>earned in total</span></div>
             <div><b>${g.sites.filter((s) => s.owned).length}</b><span>businesses owned</span></div>
             <div><b>${save.missions.done}</b><span>missions done</span></div>
             <div><b>${save.stats.vip}</b><span>VIPs served</span></div>
             <div><b>Day ${save.day}</b><span>${Math.floor(save.stats.playTime / 60)} min played</span></div>
+            ${save.prestige.listings ? `<div><b>${save.prestige.shares.toLocaleString('en-US')}</b><span>shares held</span></div>
+            <div><b>${sharePct(g.ipoState().mult)}</b><span>on all income</span></div>` : ''}
           </div>
         </div>`;
       const earned = ACHIEVEMENTS.filter((a) => save.achievements[a.id]).length;
@@ -495,7 +505,8 @@ export class Hud {
               const est = site.estimateProfit();
               const status = site.active ? `<span class="status live">You are here</span>`
                 : site.hasManager ? `<span class="status auto">Automated · ${formatCash(est * g.awayEfficiency(def) * 60)}/min</span>`
-                : `<span class="status idle">Closed while you are away · needs a manager</span>`;
+                : site.unattendedRate() > 0 ? `<span class="status idle">Staff keep it open while you are away · ${formatCash(site.unattendedRate() * 60)}/min waits in the till · a manager sends more, straight to you</span>`
+                : `<span class="status idle">Closed while you are away · needs staff at the till, or a manager</span>`;
               html += `<div class="row tall"><div class="row-ico">${icon}</div>
                 <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
                   <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served</div>
@@ -517,6 +528,16 @@ export class Hud {
         }
         if (planned.length) html += `<div class="chips">${planned.map((p) => `<span>${esc(p.name)}</span>`).join('')}<span class="soon">coming soon</span></div>`;
         html += `</div>`;
+      }
+      // The Stock Exchange, once the Financial District is open (or the company has listed before).
+      const ipo = g.ipoState();
+      if (ipo.open || ipo.listings) {
+        html += `<div class="section split"><span>Stock market</span><span>${ipo.listings} ${ipo.listings === 1 ? 'listing' : 'listings'}</span></div>
+          <div class="row tall ${ipo.ready ? '' : 'muted'}"><div class="row-ico">${ICON.chart}</div>
+            <div class="row-main"><div class="row-title">Empire Street Holdings</div>
+              <div class="row-sub">${ipo.listings ? `${ipo.shares.toLocaleString('en-US')} shares held · all income ${sharePct(ipo.mult)}` : 'Not listed yet'}</div>
+              <div class="row-sub">${ipo.ready ? `Go public now: <b>+${ipo.gain.toLocaleString('en-US')} shares</b>, all income ${sharePct(ipo.after)}` : `${formatCash(ipo.earned)} / ${formatCash(ipo.need)} earned to list`}</div></div>
+            <button class="buy" data-act="exchange"><small>Stock</small>Exchange</button></div>`;
       }
       // Regional managers: one per district, once every business there has a manager of its own.
       const regions = REGIONAL.map((r) => ({ r, st: g.regionalState(r) })).filter((x) => x.st.owned > 0);
@@ -640,6 +661,7 @@ export class Hud {
       case 'regional': g.hireRegional(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
+      case 'exchange': g.audio.tap(); this.showExchange(); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
       case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
@@ -854,6 +876,88 @@ export class Hud {
     const fade = document.getElementById('fade')!;
     fade.classList.add('on');
     setTimeout(() => { this.game.travel(id); fade.classList.remove('on'); }, 220);
+  }
+
+  /**
+   * The Stock Exchange: the shares held, what a listing would issue now, and the listing itself,
+   * which takes a second, explicit tap because it sells every business.
+   */
+  showExchange() {
+    const g = this.game;
+    if (!this.modal.hidden) return;
+    this.closeSheet();
+    const render = (confirm: boolean) => {
+      const st = g.ipoState();
+      const since = st.listings ? 'since your last listing' : 'in total';
+      let body = st.listings
+        ? `<div class="ipo-held"><b>${st.shares.toLocaleString('en-US')} shares</b><span>All income ${sharePct(st.mult)}, for good</span></div>`
+        : `<p>Take Empire Street public: sell every business to a listed company, start again on Maple Street, and keep shares in it. Every share adds 1% to all income, for good.</p>`;
+      if (st.ready) {
+        body += `<p class="ipo-offer">Listing now issues <b>${st.gain.toLocaleString('en-US')} new shares</b>. All income goes ${st.listings ? `from ${sharePct(st.mult)} ` : ''}to <b>${sharePct(st.after)}</b>.</p>
+          <div class="ipo-split">
+            <div><em>You sell</em>${st.owned} ${st.owned === 1 ? 'business' : 'businesses'}, ${formatCash(g.save.cash)} in cash, upgrades, staff, contracts, branches and regional managers</div>
+            <div><em>You keep</em>Your level, reputation, achievements, challenges, shop styles and stats</div>
+          </div>
+          ${confirm ? `<button class="buy big danger" data-ipo="list">Sell everything and list</button><small>This starts your empire again. It cannot be undone.</small>`
+            : `<button class="buy big" data-ipo="go">Go public</button>`}`;
+      } else {
+        const frac = Math.min(1, st.earned / st.need);
+        body += `<p class="ipo-offer">The exchange lists a company that has earned ${formatCash(st.need)} ${since}. ${formatCash(st.earned)} so far.</p>
+          <div class="bar gold"><i style="width:${(frac * 100).toFixed(1)}%"></i></div>`;
+      }
+      this.modal.innerHTML = `
+        <div class="modal-card exchange">
+          <div class="modal-ico">${ICON.chart}</div>
+          <h3>Stock Exchange</h3>
+          ${body}
+          <button class="link" data-ipo="close">${st.ready && !confirm ? 'Not now' : confirm ? 'Cancel' : 'Close'}</button>
+          <small>A listing issues shares worth the square root of what was earned ${since}, in billions.</small>
+        </div>`;
+    };
+    render(false);
+    this.modal.hidden = false;
+    g.input.enabled = false;
+    g.input.release();
+    const close = () => {
+      this.modal.hidden = true;
+      this.modal.onclick = null;
+      g.input.enabled = !this.open;
+    };
+    this.modal.onclick = (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-ipo]')?.dataset.ipo;
+      if (!act) { if (e.target === this.modal) close(); return; }
+      g.audio.unlock();
+      g.audio.tap();
+      if (act === 'close') close();
+      else if (act === 'go') render(true);
+      else if (act === 'list') { this.modal.querySelectorAll('button').forEach((b) => { b.disabled = true; }); if (!g.goPublic()) close(); }
+    };
+  }
+
+  /** The first moment of a game that has just gone public. */
+  private showListed() {
+    const g = this.game;
+    const p = g.save.prestige;
+    this.modal.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-ico">${ICON.chart}</div>
+        <h3>The bell rings!</h3>
+        <p>Empire Street Holdings is listed. You hold <b>${p.shares.toLocaleString('en-US')} shares</b>, and all your income is ${sharePct(1 + p.shares * ECON.ipo.perShare)} for good.</p>
+        <div class="modal-amount">x${(1 + p.shares * ECON.ipo.perShare).toFixed(2)}</div>
+        <button class="buy big" data-act="collect">Start the new company</button>
+        <small>Your level, reputation and achievements came with you. The burger shop is waiting.</small>
+      </div>`;
+    this.modal.hidden = false;
+    g.input.enabled = false;
+    this.modal.querySelector('button')!.addEventListener('click', () => {
+      g.audio.unlock();
+      g.audio.levelUp();
+      p.fresh = false;
+      g.persist(true);
+      this.modal.hidden = true;
+      g.input.enabled = !this.open;
+      if (g.offline) this.showOffline();
+    }, { once: true });
   }
 
   private showOffline() {

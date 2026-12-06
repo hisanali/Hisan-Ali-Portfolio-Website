@@ -97,6 +97,13 @@ export const ECON = {
     /** Members who leave each morning while the rating is below `memberRating`. */
     memberChurn: 0.1,
     memberRating: 3,
+    /**
+     * A shop without a manager, but with staff at its tills, keeps serving while the player is
+     * elsewhere at this share of its estimated profit. The takings wait in the till, up to
+     * `unattendedCap` seconds of them, for the player to come back and collect.
+     */
+    unattended: 0.3,
+    unattendedCap: 900,
     offlineCapHours: 3,
     offlineMinSeconds: 60,
   },
@@ -191,6 +198,15 @@ export const ECON = {
     chest: 0.5,
   },
 
+  /**
+   * Going public, at the Stock Exchange in the Financial District. The player sells every
+   * business to a listed company and starts again on Maple Street, holding shares in it. Each
+   * share adds `perShare` to all income, for good. A listing issues
+   * floor(sqrt(earned since the last listing / shareUnit)) shares, and needs at least
+   * `minEarned` earned since the last one (what opens the Financial District).
+   */
+  ipo: { minEarned: 3_000_000_000_000, shareUnit: 1_000_000_000, perShare: 0.01 },
+
   missions: {
     slots: 3,
     /** Reward is roughly this many seconds of current income. */
@@ -240,6 +256,16 @@ export function formatCash(n: number): string {
   let u = -1;
   while (x >= 1000 && u < units.length - 1) { x /= 1000; u++; }
   return '$' + (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + units[u];
+}
+
+/** Shares a listing would issue for money earned since the last one. */
+export function ipoShares(earned: number): number {
+  return Math.floor(Math.sqrt(Math.max(0, earned) / ECON.ipo.shareUnit));
+}
+
+/** The income multiplier that a number of shares held is worth. */
+export function shareMult(shares: number): number {
+  return 1 + shares * ECON.ipo.perShare;
 }
 
 /** Which reputation tier a number of points has reached: 0 = Local ... 4 = Legendary. */

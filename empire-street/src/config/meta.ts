@@ -18,7 +18,15 @@ export interface AchievementDef {
   value: (save: SaveData) => number;
   /** Progress is shown as money. */
   money?: boolean;
+  /**
+   * Paid and announced even when it is found earned on loading a save. For achievements that
+   * can only be earned by something that restarts the game (going public).
+   */
+  live?: boolean;
 }
+
+/** Everything earned in the game, before and since the last listing. */
+const earned = (save: SaveData) => save.lifetime + (save.prestige?.earned ?? 0);
 
 const sites = (save: SaveData) => Object.values(save.sites);
 const owned = (save: SaveData) => sites(save).filter((s) => s.owned).length;
@@ -32,9 +40,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'served100', name: 'Regulars', desc: 'Serve 100 customers', icon: 'staff', target: 100, reward: 150, value: (s) => s.stats.served },
   { id: 'served1000', name: 'Talk of the Town', desc: 'Serve 1,000 customers', icon: 'staff', target: 1000, reward: 2000, value: (s) => s.stats.served },
   { id: 'served5000', name: 'Household Name', desc: 'Serve 5,000 customers', icon: 'staff', target: 5000, reward: 100_000, value: (s) => s.stats.served },
-  { id: 'earn10k', name: 'Five Figures', desc: 'Earn $10,000 in total', icon: 'coin', target: 10_000, reward: 300, value: (s) => s.lifetime, money: true },
-  { id: 'earn1m', name: 'Millionaire', desc: 'Earn $1,000,000 in total', icon: 'coin', target: 1_000_000, reward: 40_000, value: (s) => s.lifetime, money: true },
-  { id: 'earn10m', name: 'Tycoon', desc: 'Earn $10,000,000 in total', icon: 'coin', target: 10_000_000, reward: 300_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn10k', name: 'Five Figures', desc: 'Earn $10,000 in total', icon: 'coin', target: 10_000, reward: 300, value: earned, money: true },
+  { id: 'earn1m', name: 'Millionaire', desc: 'Earn $1,000,000 in total', icon: 'coin', target: 1_000_000, reward: 40_000, value: earned, money: true },
+  { id: 'earn10m', name: 'Tycoon', desc: 'Earn $10,000,000 in total', icon: 'coin', target: 10_000_000, reward: 300_000, value: earned, money: true },
   { id: 'own2', name: 'Side Hustle', desc: 'Own 2 businesses', icon: 'shop', target: 2, reward: 3000, value: owned },
   { id: 'own3', name: 'Chain Reaction', desc: 'Own 3 businesses', icon: 'shop', target: 3, reward: 15_000, value: owned },
   { id: 'own4', name: 'Street Owner', desc: 'Own every business on Maple Street', icon: 'shop', target: 4, reward: 60_000, value: owned },
@@ -56,29 +64,32 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'streak3', name: 'Creature of Habit', desc: 'Keep a 3-day challenge streak', icon: 'fire', target: 3, reward: 15_000, value: (s) => s.daily.streak },
   { id: 'streak7', name: 'Never Miss a Day', desc: 'Keep a 7-day challenge streak', icon: 'fire', target: 7, reward: 100_000, value: (s) => s.daily.streak },
   { id: 'own7', name: 'Empire Street', desc: 'Own 7 businesses', icon: 'shop', target: 7, reward: 2_000_000, value: owned },
-  { id: 'earn100m', name: 'Mogul', desc: 'Earn $100,000,000 in total', icon: 'coin', target: 100_000_000, reward: 3_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn100m', name: 'Mogul', desc: 'Earn $100,000,000 in total', icon: 'coin', target: 100_000_000, reward: 3_000_000, value: earned, money: true },
   { id: 'own10', name: 'Downtown Player', desc: 'Own 10 businesses', icon: 'shop', target: 10, reward: 60_000_000, value: owned },
-  { id: 'earn1b', name: 'Billionaire', desc: 'Earn $1,000,000,000 in total', icon: 'coin', target: 1_000_000_000, reward: 40_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn1b', name: 'Billionaire', desc: 'Earn $1,000,000,000 in total', icon: 'coin', target: 1_000_000_000, reward: 40_000_000, value: earned, money: true },
   { id: 'own12', name: 'Beach Mogul', desc: 'Own 12 businesses', icon: 'shop', target: 12, reward: 600_000_000, value: owned },
-  { id: 'earn10b', name: 'Ten Figures', desc: 'Earn $10,000,000,000 in total', icon: 'coin', target: 10_000_000_000, reward: 400_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn10b', name: 'Ten Figures', desc: 'Earn $10,000,000,000 in total', icon: 'coin', target: 10_000_000_000, reward: 400_000_000, value: earned, money: true },
   { id: 'films300', name: 'Full House', desc: 'Seat 300 filmgoers', icon: 'film', target: 300, reward: 120_000_000, value: (s) => s.stats.films },
   { id: 'members50', name: 'Members Club', desc: 'Have 50 gym members at once', icon: 'dumbbell', target: 50, reward: 300_000_000, value: (s) => Object.values(s.sites).reduce((a, x) => Math.max(a, x.members ?? 0), 0) },
   { id: 'regional3', name: 'Org Chart', desc: 'Hire 3 regional managers', icon: 'staff', target: 3, reward: 150_000_000, value: (s) => Object.values(s.regional).filter(Boolean).length },
   { id: 'own14', name: 'High Society', desc: 'Own 14 businesses', icon: 'shop', target: 14, reward: 6_000_000_000, value: owned },
-  { id: 'earn100b', name: 'Twelve Figures', desc: 'Earn $100,000,000,000 in total', icon: 'coin', target: 100_000_000_000, reward: 4_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn100b', name: 'Twelve Figures', desc: 'Earn $100,000,000,000 in total', icon: 'coin', target: 100_000_000_000, reward: 4_000_000_000, value: earned, money: true },
   { id: 'guests200', name: 'Fully Booked', desc: 'Put up 200 hotel guests', icon: 'bed', target: 200, reward: 2_500_000_000, value: (s) => s.stats.guests },
   { id: 'famous', name: 'Talk of the District', desc: 'Become Famous in any district', icon: 'star', target: 3, reward: 50_000_000, value: bestTier },
   { id: 'legend', name: 'Living Legend', desc: 'Become Legendary in any district', icon: 'trophy', target: 4, reward: 1_000_000_000, value: bestTier },
   { id: 'own16', name: 'Industrialist', desc: 'Own 16 businesses', icon: 'shop', target: 16, reward: 60_000_000_000, value: owned },
-  { id: 'earn1t', name: 'Trillionaire', desc: 'Earn $1,000,000,000,000 in total', icon: 'coin', target: 1_000_000_000_000, reward: 40_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn1t', name: 'Trillionaire', desc: 'Earn $1,000,000,000,000 in total', icon: 'coin', target: 1_000_000_000_000, reward: 40_000_000_000, value: earned, money: true },
   { id: 'repair100', name: 'Grease Monkey', desc: 'Fix 100 jammed machines', icon: 'wrench', target: 100, reward: 15_000_000_000, value: (s) => s.stats.repairs },
   { id: 'express100', name: 'Against the Clock', desc: 'Send off 100 express couriers in time', icon: 'bolt', target: 100, reward: 20_000_000_000, value: (s) => s.stats.express },
   { id: 'own17', name: 'Mall Magnate', desc: 'Own 17 businesses', icon: 'shop', target: 17, reward: 300_000_000_000, value: owned },
   { id: 'visits500', name: 'Landlord', desc: 'Have shoppers visit your leased shop units 500 times', icon: 'bag', target: 500, reward: 120_000_000_000, value: (s) => s.stats.visits },
-  { id: 'earn10t', name: 'Ten Trillion', desc: 'Earn $10,000,000,000,000 in total', icon: 'coin', target: 10_000_000_000_000, reward: 400_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'earn10t', name: 'Ten Trillion', desc: 'Earn $10,000,000,000,000 in total', icon: 'coin', target: 10_000_000_000_000, reward: 400_000_000_000, value: earned, money: true },
   { id: 'own18', name: 'Global Empire', desc: 'Own 18 businesses', icon: 'shop', target: 18, reward: 3_000_000_000_000, value: owned },
   { id: 'flyers1000', name: 'Frequent Flyer', desc: 'Fly 1,000 passengers', icon: 'plane', target: 1000, reward: 1_500_000_000_000, value: (s) => s.stats.passengers },
-  { id: 'earn100t', name: 'Fifteen Figures', desc: 'Earn $100,000,000,000,000 in total', icon: 'coin', target: 100_000_000_000_000, reward: 4_000_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'public1', name: 'Opening Bell', desc: 'Take your company public at the Stock Exchange', icon: 'chart', target: 1, reward: 5_000, value: (s) => s.prestige.listings, live: true },
+  { id: 'public3', name: 'Serial Founder', desc: 'Go public 3 times', icon: 'chart', target: 3, reward: 50_000, value: (s) => s.prestige.listings, live: true },
+  { id: 'shares1000', name: 'Blue Chip', desc: 'Hold 1,000 shares', icon: 'chart', target: 1000, reward: 1_000_000, value: (s) => s.prestige.shares, live: true },
+  { id: 'earn100t', name: 'Fifteen Figures', desc: 'Earn $100,000,000,000,000 in total', icon: 'coin', target: 100_000_000_000_000, reward: 4_000_000_000_000, value: earned, money: true },
   { id: 'fuel200', name: 'Full Tank', desc: 'Fill up 200 cars', icon: 'pump', target: 200, reward: 8_000_000, value: (s) => s.stats.fills },
   { id: 'branch5', name: 'Franchise Owner', desc: 'Open 5 branches', icon: 'branch', target: 5, reward: 5_000_000, value: (s) => Object.values(s.branches).reduce((a, b) => a + b, 0) },
   { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },

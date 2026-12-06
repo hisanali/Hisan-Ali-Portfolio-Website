@@ -94,6 +94,12 @@ export interface SaveData {
   regional: Record<string, boolean>;
   /** Reputation points per district. A district missing here has not been counted yet. */
   reputation: Record<string, number>;
+  /**
+   * Going public. `listings` made so far, `shares` held (each adds to all income), and `earned`:
+   * money made before the last listing (`lifetime` counts only since then). `fresh` is set by a
+   * listing so the restarted game can celebrate it once.
+   */
+  prestige: { listings: number; shares: number; earned: number; fresh: boolean };
   stats: {
     served: number; collected: number; carried: number; cleaned: number; vip: number; playTime: number; upgrades: number;
     deliveries: number; events: number; critics: number; dailies: number;
@@ -110,6 +116,8 @@ export interface SaveData {
     visits: number;
     /** Planes that have left with passengers on board, and the passengers they carried. */
     flights: number; passengers: number;
+    /** Items the player has tipped into a waste bin. */
+    binned: number;
   };
   settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number };
   day: number;
@@ -134,6 +142,11 @@ export function newGameId(): string {
   return id;
 }
 
+/** Everything earned in this game, before and since the last listing. */
+export function totalEarned(save: SaveData): number {
+  return save.lifetime + (save.prestige?.earned ?? 0);
+}
+
 export function freshSave(): SaveData {
   const sites: Record<string, SiteSave> = {};
   for (const b of BUSINESSES) sites[b.id] = freshSite(!b.buy);
@@ -155,9 +168,10 @@ export function freshSave(): SaveData {
     branches: {},
     regional: {},
     reputation: {},
+    prestige: { listings: 0, shares: 0, earned: 0, fresh: false },
     stats: {
       served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0,
-      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0, flights: 0, passengers: 0,
+      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0, flights: 0, passengers: 0, binned: 0,
     },
     settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28 },
     day: 1,
@@ -241,7 +255,7 @@ export function loadSave(): SaveData {
 
 /** True for a game in which nothing has been done yet, so nothing is lost by replacing it. */
 export function isBlank(save: SaveData): boolean {
-  if (save.lifetime > 0 || save.level > 1 || save.cash !== ECON.startCash || save.stats.upgrades > 0) return false;
+  if (save.lifetime > 0 || save.prestige.listings > 0 || save.level > 1 || save.cash !== ECON.startCash || save.stats.upgrades > 0) return false;
   for (const site of Object.values(save.sites)) {
     if (Object.values(site.unlocked).some(Boolean)) return false;
   }

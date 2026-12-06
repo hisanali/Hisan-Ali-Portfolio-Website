@@ -54,6 +54,12 @@ const LUXURY_END = 347.9;
 /** Where the beach behind the shops gives way to the Luxury District's avenue. */
 const BEACH_END = 300.4;
 
+/**
+ * The Stock Exchange's pad on the pavement at the Financial District's gate: standing on it opens
+ * the exchange, where the player can take the company public.
+ */
+export const EXCHANGE = { x: GATES[5].x + 3.4, z: 1.3, r: 0.85 };
+
 /** How far east the player can walk when the first `open` gates are open. */
 export function eastLimit(open: number): number {
   return open < GATES.length ? GATES[open].wall : WORLD_END;
@@ -93,6 +99,7 @@ export class Street {
   private industrialBuilt = false;
   private financialBuilt = false;
   private internationalBuilt = false;
+  private exchangeBuilt = false;
   /** How many gates are open, counting from the west. */
   private open = 0;
   private requires: string[] = [];
@@ -100,6 +107,9 @@ export class Street {
   private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -3, z1: 6 };
   private yard: THREE.Object3D | null = null;
   private lit = false;
+  /** The Stock Exchange's ticker board, and the line it shows. */
+  private ticker: THREE.Mesh | null = null;
+  private tickerLine = '';
 
   constructor(private stage: Stage) {
     this.buildGround();
@@ -610,11 +620,7 @@ export class Street {
     for (const [x, z] of [[-0.6, -0.22], [-0.6, 0.22], [0.55, -0.22], [0.55, 0.22]] as [number, number][]) b.box(0.16, 0.42, 0.16, 0x7a4f26, px + x, 0.78, -7.2 + z);
     for (const s of [-1, 1]) b.cone(0.07, 0.42, 0xf4f1e6, px + 1.25, 1.62, -7.2 + s * 0.2, { rz: -1.0, seg: 6 });
     b.box(0.1, 0.36, 0.1, 0x7a4f26, px - 0.86, 1.2, -7.2, { rz: 0.7 });
-    for (let i = 0; i < 5; i++) {
-      const x = px - 4 + i * 2;
-      b.cyl(0.07, 0.07, 6.2, 0xdfe3ea, x, 0, -11.2, { seg: 6 });
-      b.box(1.1, 0.68, 0.03, [0x2fa66a, 0xffc23d, 0x4c8df6, 0xe8503a, 0xf4f1e6][i], x + 0.58, 5.2, -11.2);
-    }
+    this.buildExchange(b, px);
     M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
     M.topiary(b.push(px + 5.6, 0, -3.0), 1.1); b.pop();
     M.bench(b.push(px - 4.0, 0, -6.0, Math.PI / 2)); b.pop();
@@ -625,6 +631,69 @@ export class Street {
     this.buildProps(LUXURY_END, INDUSTRIAL_END);
     this.buildGate(5);
     for (const g of this.glow) g.visible = this.lit;
+  }
+
+  /**
+   * The Stock Exchange at the back of the square behind the bull: steps, a portico of columns
+   * under a pediment, a ticker board in front, and the pad on the pavement where a company lists.
+   */
+  private buildExchange(b: Builder, px: number) {
+    // steps up to the podium
+    b.box(12.6, 0.16, 1.5, MARBLE_D, px, 0, -11.35);
+    b.box(12.0, 0.16, 1.1, MARBLE, px, 0.16, -11.55);
+    b.box(11.4, 0.16, 0.7, MARBLE_D, px, 0.32, -11.75);
+    b.box(11.4, 0.48, 8.4, MARBLE_D, px, 0, -16.2);
+    // the hall, its doors and tall windows
+    b.box(10.2, 6.4, 6.6, MARBLE, px, 0.48, -16.8);
+    b.box(1.7, 3.3, 0.06, 0x39404d, px, 0.48, -13.5, { r: 0.04 });
+    b.box(1.9, 0.18, 0.08, GILT, px, 3.78, -13.48);
+    for (const s of [-1, 1]) {
+      b.box(1.1, 2.6, 0.05, 0x9fcde8, px + s * 3.1, 1.6, -13.5);
+      b.box(1.2, 0.12, 0.08, MARBLE_D, px + s * 3.1, 1.5, -13.46);
+    }
+    // the portico
+    for (let i = 0; i < 6; i++) {
+      const x = px - 4.5 + i * 1.8;
+      b.box(0.8, 0.2, 0.8, MARBLE_D, x, 0.48, -12.6);
+      b.cyl(0.29, 0.33, 5.2, MARBLE, x, 0.68, -12.6, { seg: 12 });
+      b.box(0.82, 0.22, 0.82, MARBLE_D, x, 5.88, -12.6);
+    }
+    b.box(11.4, 0.9, 2.0, MARBLE, px, 6.1, -12.95);
+    b.box(11.6, 0.16, 2.1, MARBLE_D, px, 6.96, -12.95);
+    // the pediment: stepped infill under two sloping cornices
+    for (const [y, w] of [[7.12, 8.6], [7.6, 5.6], [8.08, 2.6]] as [number, number][]) b.box(w, 0.48, 0.5, MARBLE, px, y, -12.3);
+    for (const s of [-1, 1]) b.box(6.1, 0.24, 0.8, MARBLE_D, px + s * 2.85, 7.95, -12.3, { rz: -s * 0.322 });
+    b.sphere(0.32, GILT, px, 7.62, -12.0, { seg: 10 });
+    // a flag either side of the steps
+    for (const s of [-1, 1]) {
+      b.cyl(0.07, 0.07, 6.6, 0xdfe3ea, px + s * 6.0, 0, -10.9, { seg: 6 });
+      b.box(1.2, 0.72, 0.03, s < 0 ? 0x2fa66a : 0xffc23d, px + s * 6.0 + 0.62, 5.6, -10.9);
+    }
+    // the ticker board's posts and frame (the line itself is setTicker's)
+    for (const s of [-1, 1]) b.box(0.14, 2.3, 0.14, 0x39404d, px + s * 3.4, 0, -9.7);
+    b.box(7.2, 0.9, 0.14, 0x22262e, px, 2.05, -9.72, { r: 0.04 });
+    // the pad on the pavement, and its sign
+    const ex = EXCHANGE;
+    b.cyl(ex.r, ex.r, 0.03, 0x2fa66a, ex.x, 0.0, ex.z, { seg: 24 });
+    b.torus(ex.r, 0.06, GILT, ex.x, 0.04, ex.z, { rx: Math.PI / 2, seg: 24 });
+    b.cyl(0.16, 0.26, 0.3, GILT, ex.x, 0.03, ex.z, { seg: 10 });
+    b.sphere(0.06, GILT, ex.x, 0.36, ex.z, { seg: 6 });
+    b.box(0.12, 1.6, 0.12, 0x39404d, ex.x + 1.4, 0, -0.55);
+    const sign = signMesh('STOCK EXCHANGE', '#2fa66a', '#ffffff', 2.2, 0.6, 'STAND ON THE BELL');
+    sign.position.set(ex.x + 1.4, 1.95, -0.48);
+    this.stage.scene.add(sign);
+    this.exchangeBuilt = true;
+    this.setTicker(this.tickerLine);
+  }
+
+  /** What the Stock Exchange's ticker board shows. */
+  setTicker(line: string) {
+    this.tickerLine = line;
+    if (!this.exchangeBuilt) return;
+    if (this.ticker) disposeObject(this.ticker);
+    this.ticker = signMesh(line, '#0f1a14', '#3df58a', 6.9, 0.66);
+    this.ticker.position.set(GATES[5].x, 2.5, -9.63);
+    this.stage.scene.add(this.ticker);
   }
 
   /** The Financial District: granite plazas, glass towers behind the shops, and the gate to the International Hub. */

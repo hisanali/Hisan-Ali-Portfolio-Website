@@ -48,6 +48,8 @@ export interface Ctx {
   awayEfficiency(def: BusinessDef): number;
   /** What the district's reputation does to this business's prices and to how often a VIP turns up. */
   reputationPrice(def: BusinessDef): number;
+  /** What the player's shares in their listed companies add to every price (1 = none held). */
+  shareMult(): number;
   reputationVip(def: BusinessDef): number;
   /** Adds to (or, below zero, takes from) the reputation of the district this business is in. */
   addReputation(def: BusinessDef, points: number): void;
@@ -256,7 +258,13 @@ const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12, ba
 export class Site {
   group = new THREE.Group();
   save: SiteSave;
+  /** The shop the player is in: their hands and the HUD work on this one. */
   active = false;
+  /**
+   * Simulated in full, with customers and staff at work: the player's shop, and any managed
+   * shop close enough to be on screen. Any other runs on its estimates.
+   */
+  live = false;
   x0: number;
   x1 = 0;
   depth: number;
@@ -279,6 +287,11 @@ export class Site {
   private extras = new Map<string, THREE.Object3D>();
   private beltMeshes = new Map<string, THREE.Object3D>();
   private passiveAcc = 0;
+  /** Takings of an unmanaged shop's staff while the player is away, not yet in the till. */
+  private tillAcc = 0;
+  /** estimateProfit() for a shop that is not live, refreshed once a second. */
+  private estCache = 0;
+  private estT = 0;
   /** The tenant behind each shop unit's counter. */
   private keepers = new Map<string, Look>();
 
@@ -329,6 +342,11 @@ export class Site {
     return { x: this.wx(this.def.shell.meter ?? this.def.shell.door[1] + 1.0), z: 0.36 };
   }
 
+  /** Where the waste bin stands, on the pavement just west of the door. */
+  get bin(): { x: number; z: number } {
+    return { x: this.wx(this.def.shell.door[0] - 0.75), z: 0.4 };
+  }
+
   get left() { return this.x0 - (this.def.shell.forecourt ?? 0); }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
@@ -368,7 +386,7 @@ export class Site {
       const def = this.def.upgrades.find((d) => d.effect === effect);
       return def ? this.upgradeLevel(def.id) : 0;
     };
-    this.priceMult = u.price(lv('price')) * this.ctx.reputationPrice(this.def);
+    this.priceMult = u.price(lv('price')) * this.ctx.reputationPrice(this.def) * this.ctx.shareMult();
     this.prodTimeMult = u.prodTime(lv('prodSpeed'));
     this.capBonus = u.prodCap(lv('prodCap'));
     this.trafficMult = u.traffic(lv('traffic'));
@@ -737,6 +755,16 @@ export class Site {
       m.position.set(this.meter.x - this.x0, 0, this.meter.z);
       this.group.add(m);
       this.extras.set('meter', m);
+    }
+    const oldBin = this.extras.get('bin');
+    if (oldBin) { disposeObject(oldBin); this.extras.delete('bin'); }
+    if (this.owned) {
+      const b = new Builder();
+      M.wasteBin(b, this.theme.accent);
+      const m = b.mesh();
+      m.position.set(this.bin.x - this.x0, 0, this.bin.z);
+      this.group.add(m);
+      this.extras.set('bin', m);
     }
     this.rebuildCollision();
   }
@@ -2558,8 +2586,13 @@ export class Site {
   // ---- lifecycle ----------------------------------------------------------
 
   setActive(on: boolean) {
-    if (this.active === on) return;
     this.active = on;
+  }
+
+  /** A shop that stops being live is emptied, and its staff go back to their posts. */
+  setLive(on: boolean) {
+    if (this.live === on) return;
+    this.live = on;
     this.flightT = -1;
     if (!on) {
       for (const c of this.customers) { c.stack.clear(); if (c.seat) c.seat.who = null; }
@@ -2610,9 +2643,11 @@ export class Site {
         this.ctx.addCash(whole, 0, 0, true);
       }
     }
-    if (!this.active) {
+    if (!this.live) {
+      this.estT -= dt;
+      if (this.estT <= 0) { this.estT = 1; this.estCache = this.estimateProfit(); }
       if (this.hasManager) {
-        this.passiveAcc += this.estimateProfit() * this.ctx.awayEfficiency(this.def) * dt;
+        this.passiveAcc += this.estCache * this.ctx.awayEfficiency(this.def) * dt;
         if (this.passiveAcc >= 1) {
           const whole = Math.floor(this.passiveAcc);
           this.passiveAcc -= whole;
@@ -2620,9 +2655,10 @@ export class Site {
           this.save.stats.dayRevenue += whole;
           this.ctx.addCash(whole, 0, 0, true);
         }
-      }
+      } else this.fillTill(this.estCache, dt);
       return;
     }
+    this.estT = 0;
     if (this.def.shows && this.owned) {
       const open = this.showCountdown() === 0;
       if (open && !this.doorsOpen) this.ctx.toast(`Doors are open at ${this.def.name}: here comes the crowd`, 'gold');
@@ -2643,6 +2679,29 @@ export class Site {
     this.updateCars(dt);
     this.updateStaff(dt);
     this.playerInteract(dt);
+  }
+
+  /**
+   * A shop without a manager keeps going on its staff while the player is elsewhere, more
+   * slowly, and the takings wait in the till until the player comes back to collect them.
+   */
+  private fillTill(est: number, dt: number) {
+    const a = ECON.automation;
+    if (est <= 0) return;
+    this.tillAcc += est * a.unattended * dt;
+    if (this.tillAcc < 1) return;
+    const whole = Math.floor(this.tillAcc);
+    this.tillAcc -= whole;
+    const till = this.services.find((s) => this.stationOpen(s.def) && s.server);
+    if (!till || this.uncollected() >= est * a.unattended * a.unattendedCap) return;
+    till.cash.add(whole);
+    this.save.stats.revenue += whole;
+    this.save.stats.dayRevenue += whole;
+  }
+
+  /** What an unmanaged shop's staff take while the player is elsewhere, in $/s (0 with a manager). */
+  unattendedRate(): number {
+    return this.owned && !this.hasManager ? this.estimateProfit() * ECON.automation.unattended : 0;
   }
 
   /** How busy nearby equipment is (drives the sizzle sound). */
@@ -2671,7 +2730,7 @@ export class Site {
       STANDING.phase = performance.now() / 400 + t.x;
       chars.draw(t.x - 0.3, 0, t.z - 1.0, 0, look, STANDING);
     }
-    if (!this.active) return;
+    if (!this.live) return;
     for (const c of this.customers) {
       c.draw(chars, dt);
       const front = c.state === 'queue' && c.slot === 0 && c.arrived;

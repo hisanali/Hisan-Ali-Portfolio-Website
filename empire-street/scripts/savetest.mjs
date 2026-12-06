@@ -219,10 +219,10 @@ check('Bring back swaps the previous game in', swapped.id === owned.id && swappe
 await g.context().close();
 
 // ---- 6. the account answers after play has begun ------------------------------
-const h = await device(7000, { seed: stranger }); // a game on the device, so the start screen waits only five seconds
+const h = await device(10_000, { seed: stranger }); // a game on the device, so the start screen waits only five seconds
 await boot(h);
 check('a slow account does not hold up a device that has a game', (await state(h)).id === 'strangergame1' && (await state(h)).cloud === 'connecting');
-await h.waitForSelector('.modal [data-pick]', { timeout: 15_000 });
+await h.waitForSelector('.modal [data-pick]', { timeout: 20_000 });
 check('a late answer still asks rather than overwrites', (await state(h)).cloud === 'conflict' && cloudDoc().id === owned.id);
 await Promise.all([h.waitForNavigation(), h.click('[data-pick="account"]')]);
 await ready(h);

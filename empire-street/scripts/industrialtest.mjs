@@ -420,13 +420,20 @@ const wRun = await page.evaluate(() => {
 });
 check('left to itself the warehouse sends out parcels and pallets', wRun.revenue > 2_000_000_000, JSON.stringify(wRun));
 await shot('i-warehouse');
-// Leaving a business hides its forklifts.
-const hidden = await page.evaluate(() => {
-  const g = window.__es;
-  g.travel('factory');
-  return window.__es.sites.find((x) => x.def.id === 'warehouse').staff.filter((e) => e.rig).every((e) => !e.rig.visible);
+// A managed warehouse next door keeps working on screen; once the player is far off, its forklifts are put away.
+await page.evaluate(() => window.__es.travel('factory'));
+await gameWait(0.5);
+const nextDoor = await page.evaluate(() => {
+  const s = window.__es.sites.find((x) => x.def.id === 'warehouse');
+  return { live: s.live, shown: s.staff.filter((e) => e.rig).every((e) => e.rig.visible) };
 });
-check('forklifts are hidden while the player is in another business', hidden);
+await page.evaluate(() => window.__es.travel('burger'));
+await gameWait(0.5);
+const farOff = await page.evaluate(() => {
+  const s = window.__es.sites.find((x) => x.def.id === 'warehouse');
+  return { live: s.live, parked: s.staff.filter((e) => e.rig).every((e) => e.state === 'idle' && Math.abs(e.x - s.wx(e.def.home[0])) < 0.01 && Math.abs(e.z - e.def.home[1]) < 0.01 && e.stack.count === 0) };
+});
+check('forklifts keep working next door, and are parked at their posts while the player is far off', nextDoor.live && nextDoor.shown && !farOff.live && farOff.parked, JSON.stringify({ nextDoor, farOff }));
 
 // ---- 11. map, contracts, achievements and persistence -----------------------------------
 await page.click('[data-open="map"]');

@@ -18,6 +18,9 @@ District: a shopping mall with a department store, a row of shop units it leases
 shopper who drops in leaves the mall its rent) and a food court. Past the seventh and last is the
 International Hub: an airport where passengers check in and drop a suitcase, wait at the gate,
 and pay their fare when the plane leaves on time, less if their bag was not loaded into the hold.
+Once the whole street is yours, ring the bell at the **Stock Exchange** and take the company
+public: you sell every business and start again from one burger grill, but keep shares that make
+everything you earn from then on worth more, for good.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -48,6 +51,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:industrial` | Check the Industrial Zone: the fifth gate, the factory's press, assembly line, conveyors, jams and mechanic, lorries, the warehouse's sorters, forklifts and express couriers (dev server must be running) |
 | `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
 | `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
+| `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, and the steady shadows (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -64,6 +68,9 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb.
 - **Desktop:** WASD or arrow keys (click-and-drag also works).
 - Everything else is automatic: stand in a zone to pick up, drop off, serve, collect or pay.
+- Every business you own has a **waste bin** just inside the door. Walk past it with your hands
+  full and everything you carry goes in, so you never have to wait for a counter to free up
+  before going on to the next shop.
 
 ## How the game plays
 
@@ -74,7 +81,10 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
    hauls burgers, a cleaner, a takeaway window, a drive-through with real cars, a bigger dining
    room, and finally a manager who banks the cash for you.
 5. With a manager the restaurant keeps earning while you are down the street, or away from the
-   game entirely (offline earnings are capped at 3 hours).
+   game entirely (offline earnings are capped at 3 hours). A managed business next to the one
+   you are in carries on in full on screen; further off it earns 60% of its estimate straight to
+   you. A business with no manager but staff at the till stays open too: it takes 30% of its
+   estimate, which waits in the till (up to fifteen minutes of takings) until you come back.
 6. Buy **Bean Scene**, the coffee shop. It works differently: beans go from crates into espresso
    machines, coffee goes to the bar, and a pastry case is self-service.
 7. Buy **Crust & Co.**, the pizzeria. The mixer makes dough, dough goes into the ovens, pizzas
@@ -154,6 +164,15 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
     handlers. The plane taxis off and takes off, and the next one lands at the stand. More rows
     of seats fill more of each flight, and a **duty-free** shop sells souvenirs and chocolates
     on the way to the desks.
+23. Once the Financial District is open, the square at its gate holds the **Stock Exchange**.
+    Stand on the gilt bell in front of it to see the offer: the exchange lists a company that has
+    earned $3 trillion since its last listing, and pays for it in **shares**, the square root of
+    those earnings in billions ($9T earns 94 shares, $100T earns 316). Each share adds 1% to
+    every sale, fee, fare and rent for good. **Going public** sells every business with its
+    upgrades, staff, cash, contracts, branches and regional managers, and you start again in the
+    burger shop with $50. You keep your level, reputation, achievements, stats, shop styles and
+    shares, and every gate closes again until the new company earns its way through. A second
+    listing adds to the shares you already hold. The ticker over the exchange shows them.
 
 Around the shops:
 
@@ -423,6 +442,25 @@ The AI player finished with about $67 trillion earned in total and an income of 
 billion a minute; the fitted airport alone was estimated at about $800 billion a minute, fares
 included. No passenger left angry during the run.
 
+Going public was measured from that end point: the AI player listed the company with about
+$67.5 trillion earned (259 shares, so every price ×3.59) and started again in the burger shop.
+
+| Milestone | Second company | First company |
+| --- | --- | --- |
+| Takeaway window and clerk | about 30 s | about 8 min |
+| Drive-through and clerk | about 2 min 30 s | about 15 to 17 min |
+| Burger restaurant manager | about 8 min | about 29 to 38 min |
+| Coffee shop bought | about 10 min | about 47 to 56 min |
+| Coffee shop manager | about 15 min | about 66 min |
+
+The second climb runs four to five times faster, which is what a listing should buy: the same
+street, played again with a head start, and a third listing (from $3 trillion more) worth
+another hundred or so shares.
+
+Shares and the listing threshold are `ECON.ipo` in `src/config/economy.ts`; `ipoShares()` and
+`shareMult()` beside it turn earnings into shares and shares into the price multiplier, which
+every business applies through `Site.priceMult`.
+
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
 
@@ -486,8 +524,14 @@ them. The pattern is `TEST_CODE` in `src/core/game.ts`; remove it before a publi
 
 All static scenery is merged into a handful of meshes sharing one material; items and
 characters are instanced; particles, flying items and floating text are pooled. One shadowed
-light is used. Only the business you are standing in is fully simulated; the others are
-estimated. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
+light is used. The business you are standing in is fully simulated, and so is any managed
+business within 16 m of you (it stays live until you are 22 m away, so walking along the
+pavement never makes a neighbour flicker on and off). The rest are estimated: a managed one
+pays `ECON.automation` of its estimate straight to the wallet, and one with staff but no
+manager fills its till at `ECON.automation.unattended` of its estimate, up to `unattendedCap`
+seconds of takings. The shadow camera moves in whole texels of its shadow map, so shadow edges
+do not shimmer as the player walks, and the pixel ratio waits longer before rising again each
+time it has had to drop, so it does not see-saw. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
 hidden. A late-game frame is about 60 draw calls.
 
 ### Characters

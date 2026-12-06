@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { type ContractDef, CONTRACTS } from '../config/contracts';
-import { ECON, tierIndex, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
+import { ECON, ipoShares, shareMult, tierIndex, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS, REGIONAL, type RegionalDef } from '../config/meta';
 import type { BusinessDef, UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import { MAT } from '../gfx/builder';
@@ -13,7 +13,7 @@ import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
 import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
-import { eastLimit, GATES, Street, WORLD_X0 } from '../world/street';
+import { eastLimit, EXCHANGE, GATES, Street, WORLD_X0 } from '../world/street';
 import { Walkers } from '../world/walkers';
 import { nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
 import { AudioSystem } from './audio';
@@ -22,7 +22,7 @@ import { Input } from './input';
 import { fillMissions, rollMission, trackMission } from './missions';
 import { decodeRecovery, encodeRecovery, RecoveryError } from './recovery';
 import type { CloudSave } from './cloud';
-import { bus, clearSave, keepStorage, loadSave, newGameId, type SaveData, writeSave } from './state';
+import { bus, clearSave, freshSave, keepStorage, loadSave, newGameId, type SaveData, totalEarned, writeSave } from './state';
 
 export interface Goal { key: string; text: string; cost: number; x: number; z: number; site: Site }
 
@@ -31,6 +31,15 @@ export type EventKind = 'festival' | 'payday' | 'critic' | 'powercut';
 export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
+
+/** A managed shop comes alive within this many metres of the player, and stops beyond the second. */
+const LIVE_NEAR = 16;
+const LIVE_LEAVE = 22;
+/** How close the player has to come to a shop's waste bin to tip everything they carry into it. */
+const BIN_REACH = 0.65;
+/** Seconds the player stands on the Stock Exchange pad before it opens. */
+const EXCHANGE_DWELL = 0.45;
+const vBin = new THREE.Vector3();
 
 /**
  * Free cash for testers: ES, an amount, then K for thousands, M for millions, B for billions
@@ -74,6 +83,9 @@ export class Game {
   powerSite: Site | null = null;
   private fixT = 0;
   private sparkT = 0;
+  /** Seconds on the Stock Exchange pad, and whether it has opened since the player stepped on. */
+  private exchangeT = 0;
+  private exchangeShown = false;
 
   private items: ItemPool;
   private flights: Flights;
@@ -129,6 +141,7 @@ export class Game {
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage);
     this.street.setGates(this.openGates, this.gateLabels());
+    this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
     this.walkers = new Walkers();
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
@@ -155,6 +168,7 @@ export class Game {
       powerOut: () => this.event?.kind === 'powercut',
       awayEfficiency: (def) => this.awayEfficiency(def),
       reputationPrice: (def) => this.reputationState(def.district ?? 'neighborhood').price,
+      shareMult: () => shareMult(this.save.prestige.shares),
       reputationVip: (def) => this.reputationState(def.district ?? 'neighborhood').vip,
       addReputation: (def, points) => this.addReputation(def.district ?? 'neighborhood', points),
       toast: (text, kind) => bus.emit('toast', { text, kind }),
@@ -377,7 +391,7 @@ export class Game {
   private passiveReputation(days: number, share = 1) {
     const r = ECON.reputation;
     for (const s of this.sites) {
-      if (!s.owned || !s.hasManager || s.active) continue;
+      if (!s.owned || !s.hasManager || s.live) continue;
       this.addReputation(s.def.district ?? 'neighborhood', (this.hasRegional(s.def) ? r.regionalPerDay : r.managedPerDay) * days * share);
     }
   }
@@ -446,6 +460,7 @@ export class Game {
     const save = this.save;
     for (const a of ACHIEVEMENTS) {
       if (save.achievements[a.id] || a.value(save) < a.target) continue;
+      if (quiet && a.live) continue; // paid and announced once play starts
       save.achievements[a.id] = true;
       if (quiet) continue;
       this.addCash(a.reward, this.player.x, this.player.z, false, true);
@@ -627,6 +642,100 @@ export class Game {
     if (this.save.weather.t <= 0) this.setWeather(nextWeather(this.save.weather.kind));
   }
 
+  /** The waste bins outside every shop, and the Stock Exchange's pad. */
+  private updateStreetSpots(dt: number) {
+    const pl = this.player;
+    if (pl.stack.count > 0) {
+      for (const s of this.sites) {
+        if (!s.owned) continue;
+        const b = s.bin;
+        if (Math.hypot(pl.x - b.x, pl.z - b.z) < BIN_REACH) { this.binAll(b); break; }
+      }
+    }
+    const on = !this.bot && this.districtOpen('financial') && Math.hypot(pl.x - EXCHANGE.x, pl.z - EXCHANGE.z) < EXCHANGE.r;
+    if (!on) { this.exchangeT = 0; this.exchangeShown = false; return; }
+    if (this.exchangeShown) return;
+    this.exchangeT += dt / this.timeScale;
+    if (this.exchangeT >= EXCHANGE_DWELL) {
+      this.exchangeShown = true;
+      this.audio.chime();
+      bus.emit('exchange');
+    }
+  }
+
+  /** Everything the player is carrying goes in the bin, so their hands are free for the next shop. */
+  binAll(at: { x: number; z: number }) {
+    const pl = this.player;
+    const n = pl.stack.count;
+    if (!n) return;
+    const top = new THREE.Vector3(at.x, 0.8, at.z);
+    for (let i = 0; pl.stack.count > 0; i++) {
+      const it = pl.stack.items[pl.stack.count - 1];
+      const kind = pl.stack.remove(it.product, vBin)!;
+      this.flights.launch(kind, vBin.clone(), top, null, 0.24, 0.8, Math.min(i, 12) * 0.03);
+    }
+    this.audio.clean();
+    this.audio.haptic(10);
+    this.floats.show(at.x, 1.7, at.z, n === 1 ? 'Binned' : `Binned ${n}`, 'bad');
+    this.save.stats.binned += n;
+    this.save.flags['@bin'] = true;
+  }
+
+  // ---- going public -------------------------------------------------------------
+
+  /** What a listing at the Stock Exchange would issue right now, and whether one can be made. */
+  ipoState() {
+    const p = this.save.prestige;
+    const earned = this.save.lifetime;
+    const gain = ipoShares(earned);
+    return {
+      listings: p.listings, shares: p.shares, mult: shareMult(p.shares),
+      earned, need: ECON.ipo.minEarned, gain, after: shareMult(p.shares + gain),
+      ready: earned >= ECON.ipo.minEarned && gain > 0,
+      owned: this.sites.filter((s) => s.owned).length,
+      open: this.districtOpen('financial'),
+    };
+  }
+
+  /** The line running along the Stock Exchange's ticker board. */
+  tickerText(): string {
+    const p = this.save.prestige;
+    if (!p.listings) return 'EMPIRE STREET HOLDINGS · NOT LISTED YET';
+    const mult = shareMult(p.shares);
+    return `EMPIRE STREET HOLDINGS · ${p.shares.toLocaleString('en-US')} SHARES · INCOME x${mult >= 100 ? mult.toFixed(0) : mult.toFixed(2)}`;
+  }
+
+  /**
+   * Sells every business to a newly listed company and starts the player again on Maple Street,
+   * holding the shares it issued. Kept: level, reputation, achievements, challenges, styles,
+   * stats and settings. The page restarts with the new game. False if a listing cannot be made.
+   */
+  goPublic(): boolean {
+    const st = this.ipoState();
+    if (!st.ready) return false;
+    for (const s of this.sites) s.persist();
+    const old = this.save;
+    const next = freshSave();
+    next.id = old.id;
+    next.xp = old.xp;
+    next.level = old.level;
+    next.flags = old.flags;
+    next.achievements = old.achievements;
+    next.daily = old.daily;
+    next.weekly = old.weekly;
+    next.reputation = old.reputation;
+    next.stats = old.stats;
+    next.settings = old.settings;
+    next.day = old.day;
+    next.clock = old.clock;
+    next.weather = { kind: 'sunny', t: 0 };
+    next.missions = { active: [], done: old.missions.done, nextId: old.missions.nextId };
+    for (const id of Object.keys(next.sites)) next.sites[id].style = old.sites[id]?.style ?? 0;
+    next.prestige = { listings: old.prestige.listings + 1, shares: old.prestige.shares + st.gain, earned: totalEarned(old), fresh: true };
+    this.switchTo(next);
+    return true;
+  }
+
   claimMission(id: number) {
     const i = this.save.missions.active.findIndex((m) => m.id === id);
     const m = this.save.missions.active[i];
@@ -805,7 +914,7 @@ export class Game {
     window.location.reload();
   }
 
-  get rank() { return rankFor(this.save.lifetime); }
+  get rank() { return rankFor(totalEarned(this.save)); }
 
   isRush(): boolean {
     const c = this.save.clock;
@@ -818,7 +927,7 @@ export class Game {
     for (const s of this.sites) {
       if (!s.owned || !s.hasManager) continue;
       const est = s.estimateProfit();
-      if (!s.active) total += est * this.awayEfficiency(s.def);
+      if (!s.live) total += est * this.awayEfficiency(s.def);
       total += est * ECON.franchise.share * (this.save.branches[s.def.id] ?? 0);
     }
     return total;
@@ -881,6 +990,11 @@ export class Game {
       this.activeSite = best;
       for (const s of this.sites) s.setActive(s === best);
       bus.emit('change');
+    }
+    // Managed shops on screen keep running in full, so walking out of one never freezes it.
+    for (const s of this.sites) {
+      const d = this.player.x < s.left ? s.left - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0;
+      s.setLive(s === best || (s.owned && s.hasManager && d < (s.live ? LIVE_LEAVE : LIVE_NEAR)));
     }
   }
 
@@ -1026,6 +1140,7 @@ export class Game {
     if (this.goalTimer <= 0) { this.goalTimer = 0.4; this.updateGoal(); }
     this.updateEvents(dt);
     this.updateWorld(dt);
+    this.updateStreetSpots(dt);
     this.metaTimer -= dt;
     if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); }
     this.dateTimer -= dt / this.timeScale;

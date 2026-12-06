@@ -743,6 +743,16 @@ export function bin(b: Builder, color: number) {
   b.cyl(0.28, 0.28, 0.06, DARK, 0, 0.7, 0, { seg: 10 });
 }
 
+/** A street litter bin with a swing lid, in the shop's colour. Anything the player carries goes in it. */
+export function wasteBin(b: Builder, color: number) {
+  b.cyl(0.27, 0.23, 0.72, 0x4f5d6b, 0, 0, 0, { seg: 12 });
+  b.cyl(0.28, 0.28, 0.16, color, 0, 0.5, 0, { seg: 12 });
+  b.cyl(0.3, 0.3, 0.06, DARK, 0, 0.72, 0, { seg: 12 });
+  b.dome(0.29, 0x5d6b79, 0, 0.78, 0, Math.PI / 2, { seg: 12 });
+  b.box(0.3, 0.1, 0.06, 0x22262e, 0, 0.9, 0.2, { r: 0.02 });
+  b.box(0.1, 0.1, 0.02, WHITE, 0, 0.3, 0.255);
+}
+
 export function menuBoard(b: Builder, theme: ThemeDef, w = 2.2) {
   b.box(w, 0.9, 0.08, DARK, 0, 0, 0, { r: 0.03 });
   b.box(w - 0.2, 0.7, 0.03, 0x2b2e38, 0, 0.1, 0.045);

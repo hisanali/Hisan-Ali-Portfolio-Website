@@ -44,6 +44,15 @@ export const ZOOMS: { id: number; name: string }[] = [
   { id: 1.6, name: 'Far' },
 ];
 
+/** Where the sunlight comes from: down and away from the camera's side of the street. */
+const SUN_DIR = new THREE.Vector3(12, -26, -11).normalize();
+const SUN_DIST = Math.hypot(12, 26, 11);
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const SUN_X = new THREE.Vector3();
+const SUN_Y = new THREE.Vector3();
+const SUN_Z = new THREE.Vector3();
+const SUN_P = new THREE.Vector3();
+
 export class Stage {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -70,6 +79,13 @@ export class Stage {
   private ratio: number;
   private frameAvg = 16;
   private ratioTimer = 0;
+  /**
+   * Seconds before the resolution may go back up. Every drop makes the next wait longer, so a
+   * device that sits near the limit settles on one resolution instead of see-sawing (each
+   * change resizes the canvas, which shows as a flicker).
+   */
+  private raiseHold = 0;
+  private drops = 0;
   private shake = 0;
 
   /** Weather, each eased between 0 and 1: cloud cover, rainfall and heat haze. */
@@ -198,9 +214,29 @@ export class Stage {
     const sy = (Math.random() - 0.5) * this.shake * 0.35;
     this.camera.position.set(this.focus.x + this.camOffset.x + sx, this.camOffset.y + sy, this.focus.z + this.camOffset.z);
     this.camera.lookAt(this.focus.x, 0.6, this.focus.z);
-    this.sun.target.position.set(this.focus.x, 0, this.focus.z - 2);
-    this.sun.position.set(this.focus.x - 12, 26, this.focus.z + 9);
+    this.placeSun();
     this.fall(dt);
+  }
+
+  /**
+   * The sun's shadow box follows the camera, moved only in whole shadow-map texels as seen from
+   * the sun. Sliding it smoothly made every shadow edge crawl and shimmer as the player walked.
+   */
+  private placeSun() {
+    const sc = this.sun.shadow.camera;
+    const texel = (sc.right - sc.left) / this.sun.shadow.mapSize.x;
+    // the sun's own axes: it looks along SUN_DIR, with up as near world-up as it can be
+    SUN_Z.copy(SUN_DIR).negate();
+    SUN_X.crossVectors(WORLD_UP, SUN_Z).normalize();
+    SUN_Y.crossVectors(SUN_Z, SUN_X);
+    SUN_P.set(this.focus.x, 0, this.focus.z - 2);
+    const u = Math.round(SUN_P.dot(SUN_X) / texel) * texel;
+    const v = Math.round(SUN_P.dot(SUN_Y) / texel) * texel;
+    const w = SUN_P.dot(SUN_Z);
+    SUN_P.copy(SUN_X).multiplyScalar(u).addScaledVector(SUN_Y, v).addScaledVector(SUN_Z, w);
+    this.sun.target.position.copy(SUN_P);
+    this.sun.position.copy(SUN_P).addScaledVector(SUN_DIR, -SUN_DIST);
+    this.sun.target.updateMatrixWorld();
   }
 
   /** Eases the sky toward a kind of weather; `now` jumps there. */
@@ -281,11 +317,18 @@ export class Stage {
   render(frameMs: number, dt: number) {
     this.frameAvg += (frameMs - this.frameAvg) * 0.05;
     this.ratioTimer += dt;
+    this.raiseHold -= dt;
     if (this.ratioTimer > 1.5) {
       this.ratioTimer = 0;
       let next = this.ratio;
-      if (this.frameAvg > 24 && this.ratio > 0.7) next = Math.max(0.7, this.ratio - 0.2);
-      else if (this.frameAvg < 17.5 && this.ratio < this.maxRatio) next = Math.min(this.maxRatio, this.ratio + 0.1);
+      if (this.frameAvg > 25 && this.ratio > 0.7) {
+        next = Math.max(0.7, Math.round((this.ratio - 0.2) * 10) / 10);
+        this.drops++;
+        this.raiseHold = Math.min(120, 8 * 2 ** this.drops);
+      } else if (this.frameAvg < 15 && this.raiseHold <= 0 && this.ratio < this.maxRatio) {
+        next = Math.min(this.maxRatio, Math.round((this.ratio + 0.1) * 10) / 10);
+        this.raiseHold = 6;
+      }
       if (next !== this.ratio) {
         this.ratio = next;
         this.renderer.setPixelRatio(next);
