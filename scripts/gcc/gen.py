@@ -75,6 +75,18 @@ QATAR_ENQUIRIES_AR = """<section class="ar-sec" id="doha-enquiries"><h2>كم ا�
 <p>مثلًا، إذا أنفقت ١٬٢٠٠ ريال قطري على الإعلان وسجّل فريقك ثمانية حجوزات مؤكدة، فتكون تكلفة الإعلان لكل حجز ١٥٠ ريالًا. الضغطة على زر الاتصال وحدها لا تؤكّد أن العميل حجز موعدًا.</p>
 <p>أعمل عن بُعد من مسقط. أرسل الخدمة والمنطقة والميزانية الشهرية، مع نموذج فارغ يوضّح كيف تسجّلون الحجوزات. <a href="/contact/#brief" hreflang="en">أرسل تفاصيل الحملة عبر النموذج الإنجليزي</a>.</p></section>"""
 
+KUWAIT_EN = """<h3 id="instagram-orders">Which Instagram ads bring paid orders to your Kuwait shop?</h3>
+<p>If your shop sells perfume through Instagram messages, compare spend in KWD with enquiries, paid orders and cancellations for the same offer and week. Keep orders with an unknown source in a separate count. I can review the figures remotely from Muscat. Send your offer, delivery areas and weekly totals without customer details.</p>
+<p><a href="/contact/#brief">Ask me to review your Instagram sales</a>.</p>"""
+
+KUWAIT_AR = """<section class="ar-sec" id="instagram-orders"><h2>أي إعلانات إنستغرام تجلب طلبات مدفوعة لمتجرك في الكويت؟</h2><p>إذا كنت تبيع العطور عبر رسائل إنستغرام، فقارن الإنفاق بالدينار الكويتي بالاستفسارات والطلبات المدفوعة والإلغاءات للعرض نفسه خلال أسبوع واحد. سجّل الطلبات مجهولة المصدر بشكل منفصل. أراجع معك النتائج عن بُعد من مسقط. أرسل العرض ومناطق التوصيل والأرقام الأسبوعية من دون بيانات العملاء.</p><p><a href="/contact/#brief" hreflang="en">اطلب مراجعة المبيعات عبر النموذج الإنجليزي</a>.</p></section>"""
+
+BAHRAIN_EN = """<h3 id="quote-requests">Are Bahrain businesses requesting quotes after a Google search?</h3>
+<p>For a supplier selling to businesses in Bahrain, a useful quote request names the product, quantity and delivery deadline. I can review the search terms and check whether your landing page asks for those details. Send one product page, your delivery areas and weekly counts of enquiries, quotes issued and orders won. This lets us see where potential orders drop out.</p>
+<p><a href="/contact/#brief">Discuss your quote requests with me</a>.</p>"""
+
+BAHRAIN_AR = """<section class="ar-sec" id="quote-requests"><h2>هل تصلك طلبات تسعير من شركات في البحرين عبر بحث Google؟</h2><p>إذا كنت تورّد منتجات للشركات، فطلب التسعير المفيد يحدّد المنتج والكمية وموعد التسليم. أراجع معك عبارات البحث وصفحة المنتج لأتأكد من أنها تطلب هذه التفاصيل. أرسل رابط منتج ومناطق التسليم وعدد الاستفسارات وعروض الأسعار والطلبات المؤكدة أسبوعيًا، لنرى أين يتوقف العملاء قبل الشراء.</p><p><a href="/contact/#brief" hreflang="en">ناقش معي طلبات التسعير عبر النموذج الإنجليزي</a>.</p></section>"""
+
 def cta(h2, p, btn):
     return f'<section class="cta-section"><div class="container"><div class="cta-content"><h2>{h2}</h2><p>{p}</p><a href="/contact/" class="btn-primary btn-large">{btn} <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div></div></section>'
 
@@ -129,7 +141,7 @@ for k in ORDER:
 <p class="fe-small">General guidance, not legal advice. Check current rules with the regulator or a qualified adviser before collecting customer data.</p>
 <h2 class="fe-h2" id="work"><small>09</small>Working together from Muscat</h2>
 <p>I work with businesses in {e(c['the'])} remotely from Muscat: strategy, SEO, Google Ads, social media and tracking, with regular calls, WhatsApp updates and a short monthly report. For on-the-ground needs such as photo shoots or events, I coordinate trusted local partners.</p>
-{ {"uae": UAE_SHOWROOM_OFFER, "qatar": QATAR_ENQUIRIES_EN}.get(k, "") }
+{ {"uae": UAE_SHOWROOM_OFFER, "kuwait": KUWAIT_EN, "bahrain": BAHRAIN_EN, "qatar": QATAR_ENQUIRIES_EN}.get(k, "") }
 <div class="gc-links"><a href="/gcc/">All GCC markets</a><a href="/blog/gcc-digital-marketing-comparison/">Compare GCC markets</a><a href="/gcc/{k}/marketing-calendar-2027/">{e(c['name'])} calendar 2027</a><a href="/ar/{k}/" lang="ar">التسويق الرقمي في {e(c['ar_name'])}</a></div>
 {faq_html(c['faq'], k)}
 <section class="fe-sources" id="method"><h2>Method &amp; sources</h2><p>Updated October 2026. Platform and audience notes are qualitative and based on campaign experience across the GCC. Islamic dates for 2027 are projections confirmed by moon sighting; check official announcements before booking media.</p><ol>{''.join(f'<li>{e(t)}. <a href="{u}" target="_blank" rel="noopener">{e(u.split("/")[2])}</a></li>' for t, u in SOURCES)}</ol></section>
@@ -270,7 +282,7 @@ for k in ORDER:
   <section class="ar-sec"><h2>مواسم مهمة في 2027</h2><div class="ar-list">{lst(dates + ["رمضان متوقع من نحو 8 فبراير، وعيد الفطر نحو 10 مارس", "عيد الأضحى متوقع نحو 16 مايو"])}</div></section>
   <section class="ar-sec"><h2>حماية البيانات</h2><div class="ar-card"><b>{e(law)}</b><span>احصل على موافقة واضحة للتسويق، وانشر سياسة خصوصية بالعربية، واحترم طلبات إلغاء الاشتراك. هذا ليس استشارة قانونية.</span></div></section>
   <section class="ar-sec"><h2>كيف أعمل</h2><div class="ar-steps"><div class="ar-step"><span>1</span><b>أفهم السوق</b><small>العملاء والمنافسون والمواسم في {e(c["ar_name"])}.</small></div><div class="ar-step"><span>2</span><b>أخطط</b><small>خطة لثلاثين إلى تسعين يومًا بأهداف قابلة للقياس.</small></div><div class="ar-step"><span>3</span><b>أنفّذ وأقيس</b><small>سيو وإعلانات ووسائل تواصل مع تتبع الاستفسارات.</small></div><div class="ar-step"><span>4</span><b>أقدّم تقريرًا</b><small>تقرير شهري قصير وصادق.</small></div></div></section>
-{ {"ksa": SAUDI_SEARCH_OFFER, "qatar": QATAR_ENQUIRIES_AR}.get(k, "") }
+{ {"ksa": SAUDI_SEARCH_OFFER, "kuwait": KUWAIT_AR, "bahrain": BAHRAIN_AR, "qatar": QATAR_ENQUIRIES_AR}.get(k, "") }
   <section class="ar-sec ar-faq"><h2>أسئلة شائعة</h2>{''.join(f'<details><summary>{e(q)}</summary><div>{e(a)}</div></details>' for q, a in faq)}</section>
   <section class="ar-cta"><div><b>لنبدأ بمحادثة قصيرة</b><span>أخبرني عن نشاطك وهدفك في {e(c["ar_name"])}.</span></div><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">راسلني على واتساب</a></section>
 </main>
