@@ -25,6 +25,8 @@ export const ECON = {
   customers: {
     /** Seconds a hotel room stands empty between guests: the walk from reception and the clean. */
     roomTurnaround: 14,
+    /** Seconds a shop unit stands empty between shoppers: the walk over from the checkout. */
+    unitWalk: 4,
     walkSpeed: 2.5,
     /** Seconds a customer at the front of a queue waits with no progress. */
     patience: 55,

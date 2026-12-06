@@ -284,6 +284,32 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.fillStyle = '#e7d3a8'; ctx.fillRect(-8, -28, 16, 58);
       ctx.fillStyle = '#fdfdf8'; ctx.fillRect(14, 4, 20, 14);
       break;
+    case 'handbag':
+      ctx.strokeStyle = '#3b2c22'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, -14, 20, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#1f7a5a'; rounded(ctx, -40, -16, 80, 58, 10); ctx.fill();
+      ctx.fillStyle = '#17604a'; ctx.fillRect(-40, -16, 80, 16);
+      ctx.fillStyle = '#d9a93c'; rounded(ctx, -9, -6, 18, 12, 3); ctx.fill();
+      break;
+    case 'perfume':
+      ctx.fillStyle = '#d9a93c'; rounded(ctx, -8, -44, 16, 14, 3); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -46, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f0b8dc'; rounded(ctx, -30, -28, 60, 72, 14); ctx.fill();
+      ctx.fillStyle = '#d77fbb'; rounded(ctx, -20, -10, 40, 40, 8); ctx.fill();
+      break;
+    case 'noodles':
+      ctx.strokeStyle = '#b9824f'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-4, -20); ctx.lineTo(18, -50); ctx.moveTo(6, -20); ctx.lineTo(28, -46); ctx.stroke();
+      ctx.fillStyle = '#f2c46b'; ctx.beginPath(); ctx.ellipse(0, -20, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fdfaf3'; ctx.beginPath(); ctx.moveTo(-36, -18); ctx.lineTo(36, -18); ctx.lineTo(26, 44); ctx.lineTo(-26, 44); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d9412f'; ctx.fillRect(-32, 4, 64, 14);
+      break;
+    case 'boba':
+      ctx.fillStyle = '#1f7a5a'; ctx.fillRect(4, -50, 9, 32);
+      ctx.fillStyle = '#fdfdf8'; rounded(ctx, -30, -24, 60, 10, 4); ctx.fill();
+      ctx.fillStyle = '#e3c29a'; ctx.beginPath(); ctx.moveTo(-27, -14); ctx.lineTo(27, -14); ctx.lineTo(19, 44); ctx.lineTo(-19, 44); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2b1d16';
+      for (const [x, y] of [[-10, 34], [2, 36], [13, 33], [-4, 26], [8, 25]]) { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }
+      break;
     case 'wrench':
       ctx.fillStyle = '#e8503a'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.save(); ctx.rotate(-Math.PI / 4);

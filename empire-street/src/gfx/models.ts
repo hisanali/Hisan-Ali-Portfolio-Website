@@ -41,6 +41,8 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   robotcell: { out: [0.85, 0.95, 0.12], in: [-0.9, 0.95, 0.12], w: 2.6, d: 1.1 },
   inbound: { out: [0, 0.06, 0.3], w: 2.6, d: 1.0 },
   sorter: { out: [1.0, 0.81, 0.1], in: [-0.95, 0.04, 0.3], w: 2.8, d: 1.0 },
+  wok: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
+  teabar: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
 };
 
 const HAZARD = 0xf2c230;
@@ -1165,6 +1167,125 @@ export function hotelRoom(b: Builder, theme: ThemeDef) {
   b.box(0.34, 0.03, 0.02, theme.accent2, -0.94, 0.3, -0.655);
   b.cyl(0.025, 0.05, 0.2, theme.accent2, -0.94, 0.45, -0.96, { seg: 8 });
   b.cyl(0.07, 0.12, 0.16, 0xfff0c2, -0.94, 0.63, -0.96, { seg: 10 });
+}
+
+// ---- financial district -----------------------------------------------------------------
+
+/** Noodle station: two flaming woks on a steel range, takeaway boxes stack up on the right. */
+export function wokStation(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0xd9412f;
+  b.box(2.1, 0.86, 1.0, DARK, 0, 0, 0, { r: 0.06 });
+  b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
+  b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
+  for (const x of [-0.72, -0.18]) {
+    b.cyl(0.2, 0.2, 0.05, 0x26282f, x, 0.94, -0.05, { seg: 10 });
+    b.cyl(0.16, 0.13, 0.04, 0xff6b3d, x, 0.96, -0.05, { seg: 10 });
+    b.dome(0.24, 0x2f3542, x, 1.15, -0.05, Math.PI / 2, { sy: 0.45, rx: Math.PI, seg: 12 });
+    b.box(0.32, 0.03, 0.04, 0x3b2c22, x + 0.3, 1.1, -0.05);
+  }
+  b.box(0.72, 0.035, 0.74, STEEL_D, 0.62, 0.94, 0.05, { r: 0.015 });
+  b.box(2.1, 0.5, 0.08, STEEL, 0, 0.94, -0.46);
+  if (tier >= 1) {
+    b.box(1.5, 0.3, 0.9, STEEL, -0.3, 2.1, -0.05, { r: 0.08 });
+    b.box(0.34, 0.9, 0.34, STEEL_D, -0.3, 2.4, -0.25);
+    for (let i = 0; i < 3; i++) b.box(0.3, 0.06, 0.02, 0xd9412f, -0.7 + i * 0.4, 1.7, -0.42);
+  }
+  if (tier >= 2) {
+    b.box(1.54, 0.07, 0.94, GOLD, -0.3, 2.38, -0.05, { r: 0.03 });
+    b.box(0.42, 0.08, 0.42, GOLD, -0.3, 3.28, -0.25, { r: 0.03 });
+  }
+}
+
+/** Bubble tea bar: tea urns and a shaker, with a tray of cups to the right. */
+export function teaBar(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x1f7a5a;
+  b.box(2.1, 0.86, 1.0, 0xf4ead9, 0, 0, 0, { r: 0.06 });
+  b.box(2.16, 0.08, 1.06, 0x1f5c46, 0, 0.86, 0, { r: 0.03 });
+  b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
+  for (const [x, c] of [[-0.78, 0xb7794a], [-0.38, 0x8fd16a], [0.02, 0xf0b8dc]] as [number, number][]) {
+    b.cyl(0.15, 0.15, 0.48, STEEL, x, 0.94, -0.22, { seg: 10 });
+    b.cyl(0.152, 0.152, 0.2, c, x, 1.08, -0.22, { seg: 10 });
+    b.cyl(0.03, 0.03, 0.08, DARK, x, 1.0, -0.05, { rx: Math.PI / 2, seg: 6 });
+  }
+  b.cyl(0.07, 0.06, 0.22, STEEL, -0.38, 0.94, 0.2, { seg: 8 });
+  b.box(0.72, 0.035, 0.74, 0xfdfdf8, 0.66, 0.94, 0.05, { r: 0.015 });
+  b.box(2.1, 0.62, 0.08, 0x1f5c46, 0, 0.94, -0.46);
+  b.box(0.9, 0.3, 0.03, 0xfdfdf8, 0, 1.24, -0.41);
+  if (tier >= 1) {
+    b.cyl(0.15, 0.15, 0.48, STEEL, 0.42, 0.94, -0.22, { seg: 10 });
+    b.cyl(0.152, 0.152, 0.2, 0xe3c29a, 0.42, 1.08, -0.22, { seg: 10 });
+  }
+  if (tier >= 2) b.box(2.12, 0.07, 0.1, GOLD, 0, 1.56, -0.46, { r: 0.03 });
+}
+
+/** Perfume counter: a low glass-edged cabinet with tester bottles on a mirrored back. */
+export function vitrine(b: Builder, theme: ThemeDef) {
+  b.box(2.2, 0.8, 0.8, theme.counter, 0, 0, 0, { r: 0.05 });
+  b.box(2.26, 0.06, 0.86, theme.counterTop, 0, 0.8, 0, { r: 0.02 });
+  b.box(2.24, 0.05, 0.03, theme.accent2, 0, 0.4, 0.41);
+  for (const x of [-1.1, 1.1]) b.box(0.03, 0.16, 0.8, 0xcfe8f7, x, 0.86, 0);
+  b.box(2.2, 0.16, 0.03, 0xcfe8f7, 0, 0.86, 0.4);
+  b.box(2.2, 1.0, 0.06, theme.counter, 0, 0.86, -0.38);
+  b.box(1.8, 0.62, 0.02, 0xe6eef4, 0, 1.0, -0.345);
+  for (let i = 0; i < 5; i++) {
+    const x = -0.72 + i * 0.36;
+    b.box(0.12, 0.16, 0.08, [0xf0b8dc, 0xc77dba, 0xf4d27a][i % 3], x, 1.18, -0.31, { r: 0.02 });
+    b.sphere(0.035, theme.accent2, x, 1.38, -0.31, { seg: 6 });
+  }
+  b.box(2.24, 0.14, 0.1, theme.accent, 0, 1.86, -0.38, { r: 0.04 });
+}
+
+/**
+ * A leased shop unit, 3.2 wide, its counter at the origin and the shop running back 2.6 to the
+ * mall's rear wall. The shelves behind the counter show what this tenant sells.
+ */
+export function tenantUnit(b: Builder, theme: ThemeDef, shop: string, color: number) {
+  const wall = shade(theme.wall, -0.04);
+  b.box(3.2, 0.02, 2.6, shade(color, 0.78), 0, 0, -1.3);
+  for (const x of [-1.55, 1.55]) {
+    b.box(0.1, 2.7, 2.6, wall, x, 0, -1.3);
+    b.box(0.14, 0.1, 2.62, theme.accent2, x, 2.7, -1.3);
+  }
+  // fascia for the sign
+  b.box(3.2, 0.62, 0.14, color, 0, 2.62, -0.07, { r: 0.04 });
+  b.box(3.2, 0.06, 0.16, theme.accent2, 0, 2.58, -0.07);
+  // counter
+  b.box(2.1, 0.92, 0.56, shade(color, -0.2), -0.25, 0, -0.32, { r: 0.04 });
+  b.box(2.16, 0.06, 0.62, theme.counterTop, -0.25, 0.92, -0.32, { r: 0.02 });
+  b.box(2.1, 0.05, 0.02, theme.accent2, -0.25, 0.5, -0.03);
+  // shelving on the back wall
+  b.box(2.9, 1.9, 0.3, shade(color, 0.55), 0, 0, -2.42);
+  for (const y of [0.62, 1.18, 1.74]) b.box(2.9, 0.04, 0.34, WHITE, 0, y, -2.38);
+  const goods = (y: number) => {
+    for (let i = 0; i < 6; i++) {
+      const x = -1.15 + i * 0.46;
+      const z = -2.33;
+      if (shop === 'florist') {
+        b.cyl(0.11, 0.08, 0.2, 0x8a93a0, x, y, z, { seg: 8 });
+        b.sphere(0.12, [0xf28ab2, 0xffd23f, 0xe8503a, 0xffffff][(i + y * 10) % 4 | 0], x, y + 0.3, z, { seg: 7 });
+        b.box(0.02, 0.12, 0.02, 0x3f9a4a, x, y + 0.18, z);
+      } else if (shop === 'games') {
+        b.box(0.32, 0.38, 0.1, [0x4c6ef5, 0xe8503a, 0x2bb3a3, 0xffc23d][i % 4], x, y, z, { r: 0.02 });
+        b.box(0.26, 0.12, 0.105, 0xfdfdf8, x, y + 0.2, z);
+      } else if (shop === 'watches') {
+        b.box(0.34, 0.1, 0.24, 0x22262e, x, y, z, { r: 0.02 });
+        b.cyl(0.07, 0.07, 0.03, i % 2 ? 0xd9a93c : 0xd5dbe2, x, y + 0.1, z, { seg: 10 });
+      } else if (shop === 'sweets') {
+        b.cyl(0.12, 0.12, 0.3, 0xe9f4fb, x, y, z, { seg: 10 });
+        b.cyl(0.1, 0.1, 0.2, [0xf28ab2, 0xffd23f, 0x8fd16a, 0xf28a2e][i % 4], x, y + 0.02, z, { seg: 10 });
+        b.cyl(0.125, 0.125, 0.04, 0xd9412f, x, y + 0.3, z, { seg: 10 });
+      } else {
+        for (let k = 0; k < 4; k++) b.box(0.08, 0.34 + (k % 2) * 0.06, 0.24, [0x8a5a3c, 0x1f7a5a, 0xd9412f, 0x2b5d8a][(i + k) % 4], x - 0.15 + k * 0.1, y, z);
+      }
+    }
+  };
+  for (const y of [0.66, 1.22]) goods(y);
+  // a display on the counter
+  if (shop === 'florist') { b.cyl(0.12, 0.1, 0.24, 0xfdfdf8, -0.9, 0.98, -0.32, { seg: 8 }); b.sphere(0.18, 0xf28ab2, -0.9, 1.32, -0.32, { seg: 8 }); }
+  else if (shop === 'games') { b.box(0.5, 0.34, 0.06, 0x22262e, -0.9, 0.98, -0.42); b.box(0.44, 0.28, 0.065, 0x7ee0ff, -0.9, 1.01, -0.42); }
+  else if (shop === 'watches') { b.box(0.7, 0.22, 0.4, 0xcfe8f7, -0.9, 0.98, -0.32); b.cyl(0.06, 0.06, 0.03, 0xd9a93c, -0.9, 1.0, -0.32, { seg: 10 }); }
+  else if (shop === 'sweets') { for (const x of [-1.1, -0.75]) { b.cyl(0.14, 0.14, 0.32, 0xe9f4fb, x, 0.98, -0.32, { seg: 10 }); b.cyl(0.12, 0.12, 0.22, x < -1 ? 0xf28ab2 : 0x8fd16a, x, 1.0, -0.32, { seg: 10 }); } }
+  else { b.box(0.5, 0.06, 0.36, 0x8a5a3c, -0.9, 0.98, -0.32); b.box(0.46, 0.05, 0.32, 0xfaf3e3, -0.9, 1.04, -0.32); }
 }
 
 const vanCache = new Map<number, THREE.BufferGeometry>();

@@ -11,7 +11,7 @@ import { Builder, disposeObject, MAT } from '../gfx/builder';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
 import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
-import { type Bubbles, PadLabel } from '../gfx/labels';
+import { type Bubbles, PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
@@ -221,6 +221,7 @@ class Employee extends Actor {
 type CarState = 'drive' | 'wait' | 'exit';
 
 const RIDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: true, hop: 0, riding: true };
+const STANDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: false, hop: 0 };
 
 class Car {
   x = 0;
@@ -278,6 +279,8 @@ export class Site {
   private extras = new Map<string, THREE.Object3D>();
   private beltMeshes = new Map<string, THREE.Object3D>();
   private passiveAcc = 0;
+  /** The tenant behind each shop unit's counter. */
+  private keepers = new Map<string, Look>();
 
   private branchAcc = 0;
   private trendDay = -1;
@@ -484,6 +487,11 @@ export class Site {
           seats = [{ x, z: z + 0.84, rot: 0, who: null }];
           left = [0.93, 0.03, 0.35];
           tipAt = [-0.94, 0.46, -0.76];
+        } else if (d.model === 'unit') {
+          // Shoppers stand at the counter; the rent is left on the counter top.
+          seats = [{ x: x - 0.75, z: z + 0.95, rot: Math.PI, who: null }, { x: x + 0.45, z: z + 0.95, rot: Math.PI, who: null }];
+          left = [0, 0.03, 0.6];
+          tipAt = [0.42, 0.98, -0.32];
         } else {
           seats = [
             { x: x - 1.02, z, rot: Math.PI / 2, who: null },
@@ -497,7 +505,7 @@ export class Site {
           def: d, x, z, seats,
           trash: new Pile(pool, linen ? 'towel' : 'trash', x + left[0], left[1], z + left[2], 2, 1, 0.4, 0.3, 0.3, 2),
           tip: new CashPile(pool, x + tipAt[0], tipAt[1], z + tipAt[2], baseUnit * 0.6, true),
-          cleanT: 0, claimed: null, zone: { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
+          cleanT: 0, claimed: null, zone: d.model === 'unit' ? { x, z: z + 1.0, r: 1.6 } : { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
         };
         t.tip.set(this.save.cashPiles[d.id] ?? 0);
         this.tables.push(t);
@@ -587,6 +595,8 @@ export class Site {
     else if (p.def.model === 'robotcell') M.robotCell(b, p.tier);
     else if (p.def.model === 'inbound') M.inboundDoor(b);
     else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
+    else if (p.def.model === 'wok') M.wokStation(b, p.tier);
+    else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
@@ -624,6 +634,7 @@ export class Site {
     else if (s.def.model === 'display') M.displayTable(b, this.theme);
     else if (s.def.model === 'plinth') M.showroomStage(b, this.theme);
     else if (s.def.model === 'bar') M.lobbyBar(b, this.theme);
+    else if (s.def.model === 'vitrine') M.vitrine(b, this.theme);
     else M.pastryCase(b, this.theme);
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
@@ -634,6 +645,16 @@ export class Site {
     else if (t.def.model === 'treadmill') M.treadmill(b, this.theme);
     else if (t.def.model === 'weights') M.weightsBench(b, this.theme);
     else if (t.def.model === 'room') M.hotelRoom(b, this.theme);
+    else if (t.def.model === 'unit') {
+      const u = t.def.unit!;
+      M.tenantUnit(b, this.theme, u.shop, u.color);
+      const g = new THREE.Group();
+      const sign = signMesh(u.sign, '#' + u.color.toString(16).padStart(6, '0'), '#ffffff', 2.9, 0.5);
+      sign.position.set(0, 2.93, 0.005);
+      g.add(b.mesh(), sign);
+      this.setMesh(t, g, t.def.x, t.def.z);
+      return;
+    }
     else M.table(b, this.theme);
     this.setMesh(t, b.mesh(), t.def.x, t.def.z);
   }
@@ -725,6 +746,8 @@ export class Site {
       if (!this.stationOpen(t.def)) continue;
       const { x, z } = t.def;
       if (t.def.model === 'seats') { add(x - 1.25, z - 0.3, x + 1.25, z + 0.4); continue; }
+      // A shop unit: its walls, counter and shelves; shoppers stand in front of the counter.
+      if (t.def.model === 'unit') { add(x - 1.6, z - 2.6, x + 1.6, z + 0.02); continue; }
       // Only the console end of a treadmill blocks the way: the belt is walked on.
       if (t.def.model === 'treadmill') { add(x - 0.45, z - 0.95, x + 0.45, z - 0.55); continue; }
       if (t.def.model === 'weights') { add(x - 0.8, z - 0.72, x + 0.8, z - 0.42); add(x - 0.25, z - 0.42, x + 0.25, z + 0.62); continue; }
@@ -1463,7 +1486,24 @@ export class Site {
   private trafficRate(): number {
     const r = ECON.rating;
     return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1)
-      * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def) * this.showTraffic();
+      * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def) * this.showTraffic() * this.unitDraw();
+  }
+
+  /** Every open shop unit brings more people in. */
+  unitDraw(): number {
+    let k = 1;
+    for (const t of this.tables) if (t.def.unit && this.stationOpen(t.def)) k += t.def.unit.draw;
+    return k;
+  }
+
+  /** What one shopper's visit to this unit pays the business. */
+  private rentOf(t: TableRT): number {
+    return t.def.unit!.rent * this.priceMult * this.tipsMult * (1 + (this.ctx.save.level - 1) * ECON.xp.levelCashBonus);
+  }
+
+  /** Does this table (or shop unit) take customers from this service? */
+  private serves(t: TableRT, s: ServiceRT): boolean {
+    return !t.def.for || t.def.for === (s.def.lane ?? s.def.id) || t.def.for === s.def.id;
   }
 
   /** Is somebody there to serve at this checkout: its cashier, or the player standing in? */
@@ -1701,7 +1741,7 @@ export class Site {
             if (td.model === 'treadmill') { c.jog = true; c.y = 0.14; c.stack.clear(); }
             else if (td.model === 'weights') { c.sitting = true; c.y = 0.13; c.stack.clear(); }
             else if (td.model === 'room') { c.lying = true; c.y = 0.64; c.rot = 0; c.stack.clear(); }
-            else { c.sitting = true; c.y = 0.1; }
+            else if (td.model !== 'unit') { c.sitting = true; c.y = 0.1; }
             const stay = td.stay ?? cfg.eatSeconds;
             c.eatT = rand(stay[0], stay[1]);
             c.eatStep = c.eatT / Math.max(1, c.stack.count);
@@ -1709,6 +1749,10 @@ export class Site {
           break;
         case 'eat':
           c.eatT -= dt;
+          if (c.table!.def.unit) {
+            if (c.eatT <= 0) this.leaveUnit(c);
+            break;
+          }
           if (c.stack.count > 0 && c.eatT < c.eatStep * (c.stack.count - 1)) c.stack.remove(c.stack.items[c.stack.count - 1].product, v1);
           if (c.eatT <= 0) {
             c.stack.clear();
@@ -1736,6 +1780,28 @@ export class Site {
         this.customers.splice(i, 1);
       }
     }
+  }
+
+  /** A shopper is done at a shop unit: the tenant's takings pay the business its rent. */
+  private leaveUnit(c: Customer) {
+    const t = c.table!;
+    const rent = Math.max(1, Math.round(this.rentOf(t) * (c.vip ? ECON.customers.vipPayMult : 1) * this.ctx.eventPrice()));
+    t.tip.add(rent);
+    this.save.stats.revenue += rent;
+    this.save.stats.dayRevenue += rent;
+    this.ctx.save.stats.visits++;
+    this.ctx.track('visit', 1, this.def.id);
+    if (this.active) {
+      v1.set(c.x, 1.2, c.z);
+      t.tip.pile.topPos(v2);
+      this.ctx.flights.launch('cash', v1, v2.clone(), null, 0.3, 1.1);
+    }
+    c.mood = 'happy';
+    c.moodT = 1.4;
+    c.seat!.who = null;
+    c.table = null;
+    c.seat = null;
+    this.leave(c);
   }
 
   /** Somebody who has just finished a workout may sign up, if there is room for another member. */
@@ -1797,10 +1863,10 @@ export class Site {
     return this.showCountdown() === 0 ? sh.boost : sh.lull;
   }
 
-  private freeSeat(): { table: TableRT; seat: Seat } | null {
+  private freeSeat(s: ServiceRT): { table: TableRT; seat: Seat } | null {
     const options: { table: TableRT; seat: Seat }[] = [];
     for (const t of this.tables) {
-      if (!this.stationOpen(t.def) || t.trash.count > 0) continue;
+      if (!this.stationOpen(t.def) || t.trash.count > 0 || !this.serves(t, s)) continue;
       for (const seat of t.seats) if (!seat.who) options.push({ table: t, seat });
     }
     return options.length ? options[randInt(0, options.length - 1)] : null;
@@ -1984,7 +2050,7 @@ export class Site {
       who.bill = gross;
       who.mood = 'happy';
       who.moodT = 1.2;
-      const seat = s.def.dineIn && (s.def.needsSeat || Math.random() < ECON.customers.dineInChance) ? this.freeSeat() : null;
+      const seat = s.def.dineIn && (s.def.needsSeat || Math.random() < (s.def.dineChance ?? ECON.customers.dineInChance)) ? this.freeSeat(s) : null;
       if (seat) {
         seat.seat.who = who;
         who.table = seat.table;
@@ -1994,7 +2060,7 @@ export class Site {
         who.state = 'seat';
       } else {
         // Wanted to eat in but every free table was dirty or taken.
-        if (s.def.dineIn && this.tables.some((t) => this.stationOpen(t.def) && t.trash.count > 0)) {
+        if (s.def.dineIn && this.tables.some((t) => this.stationOpen(t.def) && t.trash.count > 0 && this.serves(t, s))) {
           this.save.rating = Math.max(1, this.save.rating - ECON.rating.noSeatLoss);
         }
         this.leave(who);
@@ -2123,7 +2189,7 @@ export class Site {
     }
     for (const t of this.tables) {
       if (!this.stationOpen(t.def) || !inZone(pl, t.zone)) continue;
-      if (collect(t.tip, true)) return;
+      if (collect(t.tip, true)) { if (t.def.unit) ctx.setFlag('@rent'); return; }
       if (t.trash.count > 0 && t.seats.every((s) => !s.who || s.who.state !== 'eat')) {
         t.cleanT += dt;
         if (t.cleanT > 0.45) this.cleanTable(t, true);
@@ -2183,7 +2249,9 @@ export class Site {
     const sh = this.def.shows;
     // Showtimes average out over a cycle.
     const shows = sh ? (sh.doors * sh.boost + (sh.every - sh.doors) * sh.lull) / sh.every : 1;
-    const traffic = this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * shows;
+    const traffic = this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * shows * this.unitDraw();
+    // Shoppers sent on to a shop unit each pay its rent, as many as the units have room for.
+    const visitors: { rate: number; products: string[] }[] = [];
     const production = new Map<string, number>();
     const mechanics = this.staff.some((e) => e.def.role === 'mechanic');
     for (const p of this.producers) {
@@ -2199,6 +2267,10 @@ export class Site {
       if (!this.stationOpen(s.def) || !s.server) continue;
       let perSec = (1 / s.def.interval) * traffic;
       if (s.def.needsSeat) perSec = Math.min(perSec, this.seatTurnover());
+      if (s.def.dineIn && this.tables.some((t) => t.def.unit && this.stationOpen(t.def) && this.serves(t, s))) {
+        const products = [...s.def.menu.map((m) => m.product), ...(s.def.browse ?? []).map((br) => this.shelves.find((x) => x.def.id === br.shelf)?.def.product ?? '')];
+        visitors.push({ rate: perSec * (s.def.dineChance ?? ECON.customers.dineInChance), products });
+      }
       const avg = (s.def.orderMin + s.def.orderMax) / 2;
       const total = s.def.menu.reduce((a, m) => a + (m.every ? 0 : m.weight), 0);
       const ex = s.def.express;
@@ -2232,6 +2304,29 @@ export class Site {
       const made = production.get(product) ?? 0;
       if (d.units <= 0) continue;
       profit += d.value * Math.min(1, made / d.units);
+    }
+    // Only shoppers who found something to buy get as far as a unit.
+    let visits = 0;
+    for (const v of visitors) {
+      let want = 0;
+      let got = 0;
+      for (const [product, d] of demand) {
+        if (!v.products.includes(product)) continue;
+        want += d.units;
+        got += Math.min(d.units, production.get(product) ?? 0);
+      }
+      if (want > 0) visits += v.rate * (got / want);
+    }
+    const units = this.tables.filter((t) => t.def.unit && this.stationOpen(t.def));
+    if (units.length > 0 && visits > 0) {
+      let room = 0;
+      let rent = 0;
+      for (const t of units) {
+        const stay = t.def.stay ?? ECON.customers.eatSeconds;
+        room += t.seats.length / ((stay[0] + stay[1]) / 2 + ECON.customers.unitWalk);
+        rent += this.rentOf(t);
+      }
+      profit += Math.min(visits, room) * (rent / units.length);
     }
     profit += (this.members * this.memberFee()) / ECON.day.length;
     profit -= this.dailyCosts() / ECON.day.length;
@@ -2371,6 +2466,16 @@ export class Site {
   draw(dt: number) {
     const { chars, bubbles } = this.ctx;
     for (const e of this.staff) e.draw(chars, dt, this.owned);
+    for (const t of this.tables) {
+      if (!t.def.unit || !this.stationOpen(t.def)) continue;
+      let look = this.keepers.get(t.def.id);
+      if (!look) {
+        look = staffLook({ shirt: t.def.unit.color, pants: 0x22262e, hat: 'none' }, t.def.id.length * 7 + t.def.unit.rent % 13);
+        this.keepers.set(t.def.id, look);
+      }
+      STANDING.phase = performance.now() / 400 + t.x;
+      chars.draw(t.x - 0.3, 0, t.z - 1.0, 0, look, STANDING);
+    }
     if (!this.active) return;
     for (const c of this.customers) {
       c.draw(chars, dt);
@@ -2443,6 +2548,11 @@ export class Site {
     if (key === '@repair') {
       const p = this.producers.find((x) => x.jammed && this.stationOpen(x.def)) ?? this.producers.find((x) => x.def.jamEvery && this.stationOpen(x.def));
       return p ? { x: p.zone.x, z: p.zone.z } : null;
+    }
+    if (key === '@rent') {
+      const open = this.tables.filter((x) => x.def.unit && this.stationOpen(x.def));
+      const t = open.find((x) => x.tip.amount > 0) ?? open[0];
+      return t ? { x: t.zone.x, z: t.zone.z } : null;
     }
     if (key === '@express') {
       const s = this.services.find((x) => x.def.express && this.stationOpen(x.def));

@@ -7,6 +7,7 @@ import { FASHION } from './fashion';
 import { GYM } from './gym';
 import { FURNITURE } from './furniture';
 import { HOTEL } from './hotel';
+import { MALL } from './mall';
 import { ICECREAM } from './icecream';
 import { PETROL } from './petrol';
 import { WAREHOUSE } from './warehouse';
@@ -223,7 +224,7 @@ const COFFEE: BusinessDef = {
 };
 
 /** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL, FACTORY, WAREHOUSE];
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL, FACTORY, WAREHOUSE, MALL];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },
@@ -249,7 +250,6 @@ export const STYLES: StyleDef[] = [
 ];
 
 export const PLANNED: PlannedBusiness[] = [
-  { id: 'mall', name: 'Shopping Mall', district: 'financial', icon: 'bag' },
   { id: 'airport', name: 'Airport', district: 'international', icon: 'plane' },
 ];
 

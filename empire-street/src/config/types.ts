@@ -8,6 +8,7 @@ export type ItemKind =
   | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
+  | 'handbag' | 'perfume' | 'noodles' | 'boba'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -47,7 +48,7 @@ export interface ProducerDef extends StationBase {
   type: 'producer';
   model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench'
     | 'printer' | 'popper' | 'fountain' | 'washer' | 'saw' | 'joinery' | 'upholstery' | 'keys'
-    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter';
+    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter' | 'wok' | 'teabar';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -98,6 +99,8 @@ export interface ServiceDef extends StationBase {
   priceMult: number;
   /** Customers may sit at a table afterwards. */
   dineIn?: boolean;
+  /** How likely a customer is to go on to a table (or a shop unit). Left out = the usual dine-in chance. */
+  dineChance?: number;
   /** Shelves customers may browse before queueing (self-service). */
   browse?: { shelf: string; chance: number; max: number }[];
   /** 'till' (counter only) is a narrow checkout lane with a conveyor; 'pump' (bay only) is a fuel pump instead of a wash arch. */
@@ -128,7 +131,7 @@ export interface ShelfDef extends StationBase {
   restock: Vec2;
   /** Seconds an item stays fresh on display; older stock is thrown away. */
   staleAfter?: number;
-  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display' | 'plinth' | 'bar';
+  model?: 'case' | 'rack' | 'gondola' | 'fridge' | 'rail' | 'display' | 'plinth' | 'bar' | 'vitrine';
   /** rail: the colour of the garments hanging on it. */
   tint?: number;
 }
@@ -136,9 +139,16 @@ export interface ShelfDef extends StationBase {
 export interface TableDef extends StationBase {
   type: 'table';
   /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom. */
-  model?: 'seats' | 'treadmill' | 'weights' | 'room';
+  model?: 'seats' | 'treadmill' | 'weights' | 'room' | 'unit';
   /** Seconds a customer stays. Left out = the usual time it takes to eat. */
   stay?: [number, number];
+  /** Only customers of this service (or this bank of checkout lanes) come here. Left out = anyone who dines in. */
+  for?: string;
+  /**
+   * unit: a shop the business leases to a tenant. A shopper who drops in leaves the business
+   * `rent` on the unit's counter, and every open unit draws `draw` more customers to the business.
+   */
+  unit?: { shop: 'florist' | 'games' | 'watches' | 'sweets' | 'books'; sign: string; color: number; rent: number; draw: number };
 }
 
 export type StationDef = ProducerDef | ServiceDef | ShelfDef | TableDef;

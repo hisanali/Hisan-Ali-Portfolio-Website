@@ -65,6 +65,12 @@ export const CONTRACTS: ContractDef[] = [
     desc: 'Online orders shipped from your own warehouse' },
   { id: 'justintime', name: 'Just-in-Time Steel', icon: 'box', from: 'warehouse', to: 'factory', cost: 60_000_000_000, costCut: 0.3,
     desc: 'Steel arrives exactly when the press needs it' },
+  { id: 'flagship', name: 'Flagship Store', icon: 'shirt', from: 'fashion', to: 'mall', cost: 160_000_000_000, traffic: 1.15,
+    desc: 'Thread & Co. opens its flagship store in the arcade' },
+  { id: 'gadgets', name: 'Gadget Kiosk', icon: 'chip', from: 'electronics', to: 'mall', cost: 220_000_000_000, price: 1.1,
+    desc: 'Volt House runs a gadget kiosk by the checkouts' },
+  { id: 'storefront', name: 'Store Deliveries', icon: 'box', from: 'warehouse', to: 'mall', cost: 300_000_000_000, costCut: 0.3,
+    desc: 'Northgate stocks the arcade straight from the depot' },
 ];
 
 export function contractEffect(c: ContractDef): string {

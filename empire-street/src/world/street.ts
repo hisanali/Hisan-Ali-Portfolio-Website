@@ -36,9 +36,15 @@ export const GATES: GateDef[] = [
     opened: 'The Luxury District is open! Walk east past the gym' },
   { district: 'industrial', x: 354.6, wall: 351, sign: 'INDUSTRIAL ZONE', bg: '#7b8794', fg: '#ffffff', post: 0x7b8794,
     opened: 'The Industrial Zone is open! Walk east past the hotel' },
+  { district: 'financial', x: 420.6, wall: 417, sign: 'FINANCIAL DISTRICT', bg: '#2fa66a', fg: '#ffffff', post: 0x2fa66a,
+    opened: 'The Financial District is open! Walk east past the warehouse' },
 ];
 /** East end of the street once every gate has opened. */
-export const WORLD_END = 418;
+export const WORLD_END = 472;
+/** Where the Industrial Zone ends and the Financial District's square begins. */
+const INDUSTRIAL_END = 413.9;
+/** How far the ground, the road and the park run east. */
+const GROUND_END = 540;
 /** Where the Luxury District's avenue ends and the Industrial Zone's square begins. */
 const LUXURY_END = 347.9;
 /** Where the beach behind the shops gives way to the Luxury District's avenue. */
@@ -63,6 +69,8 @@ const GILT = 0xd9b24a;
 const CONCRETE = 0xc9ccd1;
 const CONCRETE_D = 0xb5b9bf;
 const HAZARD = 0xf2c230;
+const GRANITE = 0xd8dde2;
+const GRANITE_D = 0xc3cad1;
 
 interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
 
@@ -76,6 +84,7 @@ export class Street {
   private beachBuilt = false;
   private luxuryBuilt = false;
   private industrialBuilt = false;
+  private financialBuilt = false;
   /** How many gates are open, counting from the west. */
   private open = 0;
   private requires: string[] = [];
@@ -108,25 +117,25 @@ export class Street {
   private buildGround() {
     const b = new Builder();
     // grass, road, sidewalks, alley
-    const L = 540;
-    const cx = 190;
+    const L = GROUND_END + 80;
+    const cx = (GROUND_END - 80) / 2;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
     b.box(L, 0.1, 9.2, ASPHALT, cx, -0.22, 8.0);
     b.box(L, 0.16, 3.4, PAVING, cx, -0.16, SIDEWALK_Z / 2);
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, SIDEWALK_Z + 0.15);
     b.box(L, 0.16, 3.0, PAVING, cx, -0.16, 14.1);
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
-    for (let x = -60; x <= 440; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
+    for (let x = -60; x <= GROUND_END - 20; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
     b.box(L, 0.004, 0.05, PAVING_D, cx, 0, 1.65);
     // lane markings
-    for (let x = -60; x <= 440; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+    for (let x = -60; x <= GROUND_END - 20; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
     b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
-    for (let x = -60; x <= 440; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
+    for (let x = -60; x <= GROUND_END - 20; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
     // park across the street
-    for (let x = -50; x <= 432; x += 7) {
+    for (let x = -50; x <= GROUND_END - 28; x += 7) {
       M.tree(b.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); b.pop();
     }
-    for (let x = -46; x <= 432; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
+    for (let x = -46; x <= GROUND_END - 28; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     const m = this.add(b, false);
     m.receiveShadow = true;
@@ -311,6 +320,7 @@ export class Street {
     if (this.downtownBuilt) this.buildGate(2);
     if (this.beachBuilt) this.buildGate(3);
     if (this.luxuryBuilt) this.buildGate(4);
+    if (this.industrialBuilt) this.buildGate(5);
   }
 
   /** Commercial Street itself: the gaps between its shops, the lot under construction and the far end. */
@@ -554,7 +564,7 @@ export class Street {
     const wx0 = warehouse ? warehouse.lotX : 391;
     const wx1 = warehouse ? warehouse.lotX + warehouse.shell.w : 413;
     // concrete strips between the square, the works and the end of the street
-    for (const [x0, x1] of [[square, fx0], [fx1, wx0], [wx1, WORLD_END]] as [number, number][]) {
+    for (const [x0, x1] of [[square, fx0], [fx1, wx0]] as [number, number][]) {
       const w = x1 - x0;
       const cx = (x0 + x1) / 2;
       b.box(w, 0.02, 12, CONCRETE, cx, 0, -6);
@@ -565,7 +575,7 @@ export class Street {
     }
     // a yard of containers behind the works
     const x0 = LUXURY_END;
-    const x1 = WORLD_END + 14;
+    const x1 = Math.max(wx1, INDUSTRIAL_END);
     b.box(x1 - x0, 0.06, 5, 0x9aa0a8, (x0 + x1) / 2, -0.16, -19);
     const colors = [0x1f6f78, 0xe8503a, 0xf2a51e, 0x3c5a78, 0x57a773];
     for (let x = x0 + 3, i = 0; x < x1 - 3; x += 6.6, i++) {
@@ -573,23 +583,96 @@ export class Street {
       if (i % 2 === 0) b.box(6.0, 2.4, 2.3, colors[(i + 2) % colors.length], x + 0.3, 2.27, -19.4, { r: 0.04 });
     }
     // chimneys
-    for (const [x, h] of [[372, 15], [386, 18], [402, 14], [424, 16]] as [number, number][]) {
+    for (const [x, h] of [[372, 15], [386, 18], [398, 14], [409, 16]] as [number, number][]) {
       b.cyl(0.9, 1.2, h, 0xb07a63, x, -0.1, -27, { seg: 12 });
       b.cyl(0.95, 0.95, 0.5, 0xf4f1e6, x, h - 2.1, -27, { seg: 12 });
       b.cyl(0.95, 0.95, 0.5, 0xe8503a, x, h - 1.4, -27, { seg: 12 });
     }
-    // the far end
-    M.backdropBuilding(b.push(WORLD_END + 8.5, 0, -6.5), 12, 9, 11, 0xbfc5cc, 5); b.pop();
+    // the square at the far end, and the gate to the Financial District
+    const px = GATES[5].x;
+    b.box(13.4, 0.02, 12, GRANITE, px, 0, -6);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, GRANITE_D, px, 0.02, -1 - i * 2);
+    for (let i = 0; i < 7; i++) b.box(0.08, 0.006, 12, GRANITE_D, px - 6 + i * 2, 0.02, -6);
+    // a bronze bull on a plinth, and a row of flagpoles behind it
+    b.box(2.6, 0.7, 1.6, 0x39404d, px, 0, -7.2, { r: 0.05 });
+    b.box(2.7, 0.08, 1.7, GILT, px, 0.7, -7.2);
+    b.box(1.6, 0.62, 0.66, 0x8a5a2c, px, 1.12, -7.2, { r: 0.18 });
+    b.box(0.6, 0.5, 0.5, 0x8a5a2c, px + 0.95, 1.36, -7.2, { r: 0.14, rz: -0.25 });
+    for (const [x, z] of [[-0.6, -0.22], [-0.6, 0.22], [0.55, -0.22], [0.55, 0.22]] as [number, number][]) b.box(0.16, 0.42, 0.16, 0x7a4f26, px + x, 0.78, -7.2 + z);
+    for (const s of [-1, 1]) b.cone(0.07, 0.42, 0xf4f1e6, px + 1.25, 1.62, -7.2 + s * 0.2, { rz: -1.0, seg: 6 });
+    b.box(0.1, 0.36, 0.1, 0x7a4f26, px - 0.86, 1.2, -7.2, { rz: 0.7 });
+    for (let i = 0; i < 5; i++) {
+      const x = px - 4 + i * 2;
+      b.cyl(0.07, 0.07, 6.2, 0xdfe3ea, x, 0, -11.2, { seg: 6 });
+      b.box(1.1, 0.68, 0.03, [0x2fa66a, 0xffc23d, 0x4c8df6, 0xe8503a, 0xf4f1e6][i], x + 0.58, 5.2, -11.2);
+    }
+    M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
+    M.topiary(b.push(px + 5.6, 0, -3.0), 1.1); b.pop();
+    M.bench(b.push(px - 4.0, 0, -6.0, Math.PI / 2)); b.pop();
+    M.bench(b.push(px + 4.0, 0, -6.0, -Math.PI / 2)); b.pop();
+    this.arch(b, GATES[5]);
     this.add(b);
-    this.buildBackdrop(LUXURY_END, 452, 61, 1.3, [0xbfc5cc, 0xd5d9de, 0xa9b3bd, 0xcfc6b8, 0xb8c4cf, 0xd9d2c4]);
-    this.buildProps(LUXURY_END, WORLD_END + 4);
+    this.buildBackdrop(LUXURY_END, INDUSTRIAL_END, 61, 1.3, [0xbfc5cc, 0xd5d9de, 0xa9b3bd, 0xcfc6b8, 0xb8c4cf, 0xd9d2c4]);
+    this.buildProps(LUXURY_END, INDUSTRIAL_END);
+    this.buildGate(5);
     for (const g of this.glow) g.visible = this.lit;
+  }
+
+  /** The Financial District: granite plazas, glass towers behind the shops, and the far end. */
+  private buildFinancial() {
+    this.financialBuilt = true;
+    const b = new Builder();
+    const glow = new Builder();
+    const mall = BUSINESSES.find((x) => x.id === 'mall');
+    const mx0 = mall ? mall.lotX : 431;
+    const mx1 = mall ? mall.lotX + mall.shell.w : 467;
+    // granite between the square and the mall, and from the mall to the end of the street
+    for (const [x0, x1] of [[GATES[5].x + 6.7, mx0], [mx1, WORLD_END]] as [number, number][]) {
+      const w = x1 - x0;
+      const cx = (x0 + x1) / 2;
+      b.box(w, 0.02, 12, GRANITE, cx, 0, -6);
+      for (let i = 0; i < 6; i++) b.box(w, 0.006, 0.08, GRANITE_D, cx, 0.02, -1 - i * 2);
+      M.topiary(b.push(cx, 0, -3.2), 1.0); b.pop();
+      M.topiary(b.push(cx, 0, -8.6), 1.15); b.pop();
+    }
+    // glass towers behind the shops
+    const towers: [number, number, number, number][] = [
+      [418, 9, 30, 0x7fb4d2], [429, 8, 38, 0x9cc8e0], [440, 10, 26, 0x6aa3c4], [452, 9, 44, 0x8fc3df],
+      [464, 11, 34, 0x7aaecb], [477, 9, 40, 0x9ac4dc], [489, 10, 28, 0x6f9fbf], [501, 9, 36, 0x88bcd8],
+    ];
+    for (const [x, w, h, c] of towers) {
+      b.box(w, h, 9, c, x, -0.16, -34);
+      // mullions and floor bands
+      for (let k = 1; k < 4; k++) b.box(0.18, h, 0.06, 0xe9f2f8, x - w / 2 + (w * k) / 4, -0.16, -29.47);
+      for (let y = 3; y < h - 1; y += 3) b.box(w + 0.04, 0.16, 0.06, 0xdfe9f0, x, y, -29.46);
+      b.box(w - 1.2, 1.2, 7.6, 0x5a6472, x, h - 0.16, -34);
+      b.box(w + 0.2, 0.3, 9.2, 0xe9f2f8, x, h - 0.3, -34);
+      for (let k = 0; k < 4; k++) glow.box(1.1, 0.8, 0.05, 0xffe9a8, x - w / 2 + 1.4 + ((k * 3 + Math.round(x)) % 5) * 1.5, 2 + ((k * 7 + Math.round(h)) % 6) * 3, -29.4);
+    }
+    // the far end: a bank with columns
+    const ex = WORLD_END + 8.5;
+    b.box(12, 0.5, 12, GRANITE_D, ex, 0, -6.5);
+    b.box(11, 7.2, 10, 0xf1ece0, ex, 0.5, -7.2);
+    for (let i = 0; i < 6; i++) b.cyl(0.32, 0.36, 6.0, 0xfaf6ec, ex - 4.5 + i * 1.8, 0.5, -1.6, { seg: 10 });
+    b.box(12, 0.9, 1.6, 0xfaf6ec, ex, 6.5, -1.6);
+    b.box(12.4, 0.3, 11, GILT, ex, 7.7, -6.7);
+    this.add(b);
+    const g = glow.mesh(MAT.glow, false);
+    g.visible = this.lit;
+    this.glow.push(g);
+    this.stage.scene.add(g);
+    this.buildBackdrop(INDUSTRIAL_END, GROUND_END - 20, 83, 1.6, [0xdfe3ea, 0xc9d6e3, 0xf1ece0, 0xb8c4cf, 0xe6e9ee]);
+    this.buildProps(INDUSTRIAL_END, WORLD_END + 4);
+    const sign = signMesh('CITY BANK', '#1f5c46', '#f4d27a', 6, 1.0);
+    sign.position.set(ex, 7.0, -0.75);
+    this.stage.scene.add(sign);
+    for (const gl of this.glow) gl.visible = this.lit;
   }
 
   /** Static collision for everything that is not a shop. */
   private buildCollision() {
     const o = this.obstacles;
-    o.push({ x0: -80, x1: 430, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
+    o.push({ x0: -80, x1: GROUND_END - 10, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
     o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
     o.push(this.eastWall);
     // frontage that is not a shop: neighbour, driveway mouth, plaza, gaps and future lots
@@ -598,7 +681,7 @@ export class Street {
       o.push({ x0: x, x1: lot.lotX - (lot.shell.forecourt ?? 0) - 0.3, z0: -1, z1: 0.02 });
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
     }
-    o.push({ x0: x, x1: 430, z0: -1, z1: 0.02 });
+    o.push({ x0: x, x1: GROUND_END - 10, z0: -1, z1: 0.02 });
   }
 
   /** The fenced yard east of the burger shop, replaced by the wing when it is built. */
@@ -638,6 +721,7 @@ export class Street {
     if (!this.beachBuilt && playerX > 212) this.buildBeach();
     if (!this.luxuryBuilt && playerX > 268) this.buildLuxury();
     if (!this.industrialBuilt && playerX > 330) this.buildIndustrial();
+    if (!this.financialBuilt && playerX > 392) this.buildFinancial();
     const lit = night > 0.35;
     if (lit !== this.lit) {
       this.lit = lit;
