@@ -44,6 +44,9 @@ export interface Ctx {
   districtOpen(id: string | undefined): boolean;
   /** Is the street without power right now? Machines stop and tills slow down. */
   powerOut(): boolean;
+  /** The share of its estimated profit a managed business earns while the player is elsewhere. */
+  awayEfficiency(def: BusinessDef): number;
+  toast(text: string, kind?: string): void;
   onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
 }
@@ -256,6 +259,8 @@ export class Site {
   checkoutMult = 1;
   staffMult = 1;
   tipsMult = 1;
+  /** A place with showtimes: were the doors open on the last frame? */
+  private doorsOpen = true;
   freshMult = 1;
 
   constructor(public def: BusinessDef, private ctx: Ctx) {
@@ -420,15 +425,37 @@ export class Site {
         });
       } else {
         const x = this.wx(d.x);
+        const z = d.z;
+        let seats: Seat[];
+        // Where the rubbish and the tip are left: [x offset, height, z offset].
+        let left: [number, number, number];
+        let tipAt: [number, number, number];
+        if (d.model === 'seats') {
+          seats = [-0.8, 0, 0.8].map((off) => ({ x: x + off, z, rot: Math.PI, who: null }));
+          left = [-0.5, 0.03, -0.72];
+          tipAt = [0.6, 0.03, -0.72];
+        } else if (d.model === 'treadmill') {
+          seats = [{ x, z: z + 0.1, rot: Math.PI, who: null }];
+          left = [0.66, 0.03, 0.5];
+          tipAt = [-0.66, 0.03, 0.5];
+        } else if (d.model === 'weights') {
+          seats = [{ x, z: z + 0.05, rot: 0, who: null }];
+          left = [0.66, 0.03, 0.3];
+          tipAt = [-0.66, 0.03, 0.3];
+        } else {
+          seats = [
+            { x: x - 1.02, z, rot: Math.PI / 2, who: null },
+            { x: x + 1.02, z, rot: -Math.PI / 2, who: null },
+          ];
+          left = [0, 0.78, 0.12];
+          tipAt = [0, 0.78, -0.22];
+        }
+        const gym = d.model === 'treadmill' || d.model === 'weights';
         const t: TableRT = {
-          def: d, x, z: d.z,
-          seats: [
-            { x: x - 1.02, z: d.z, rot: Math.PI / 2, who: null },
-            { x: x + 1.02, z: d.z, rot: -Math.PI / 2, who: null },
-          ],
-          trash: new Pile(pool, 'trash', x, 0.78, d.z + 0.12, 2, 1, 0.4, 0.3, 0.3, 2),
-          tip: new CashPile(pool, x, 0.78, d.z - 0.22, baseUnit * 0.6, true),
-          cleanT: 0, claimed: null, zone: { x, z: d.z, r: 1.75 }, mesh: null,
+          def: d, x, z, seats,
+          trash: new Pile(pool, gym ? 'towel' : 'trash', x + left[0], left[1], z + left[2], 2, 1, 0.4, 0.3, 0.3, 2),
+          tip: new CashPile(pool, x + tipAt[0], tipAt[1], z + tipAt[2], baseUnit * 0.6, true),
+          cleanT: 0, claimed: null, zone: { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
         };
         t.tip.set(this.save.cashPiles[d.id] ?? 0);
         this.tables.push(t);
@@ -466,6 +493,10 @@ export class Site {
     else if (p.def.model === 'softserve') M.softServe(b, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
     else if (p.def.model === 'bench') M.workbench(b, p.tier);
+    else if (p.def.model === 'printer') M.ticketPrinter(b, p.tier);
+    else if (p.def.model === 'popper') M.popcornMachine(b, p.tier);
+    else if (p.def.model === 'fountain') M.sodaFountain(b, p.tier);
+    else if (p.def.model === 'washer') M.towelWasher(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
@@ -507,7 +538,10 @@ export class Site {
 
   private buildTableMesh(t: TableRT) {
     const b = new Builder();
-    M.table(b, this.theme);
+    if (t.def.model === 'seats') M.seatRow(b, this.theme);
+    else if (t.def.model === 'treadmill') M.treadmill(b, this.theme);
+    else if (t.def.model === 'weights') M.weightsBench(b, this.theme);
+    else M.table(b, this.theme);
     this.setMesh(t, b.mesh(), t.def.x, t.def.z);
   }
 
@@ -527,6 +561,20 @@ export class Site {
       m.position.set(mgr.home[0], 0, mgr.home[1] + 0.75);
       this.group.add(m);
       this.extras.set('desk', m);
+    }
+    const screenOld = this.extras.get('screen');
+    if (screenOld) { disposeObject(screenOld); this.extras.delete('screen'); }
+    const screen = this.def.shell.screen;
+    if (screen && this.owned) {
+      const b = new Builder();
+      const glow = new Builder();
+      M.cinemaScreen(b, screen[1] - screen[0], this.theme);
+      M.cinemaScreenGlow(glow, screen[1] - screen[0]);
+      const g = new THREE.Group();
+      g.add(b.mesh(), glow.mesh(MAT.glow, false));
+      g.position.set((screen[0] + screen[1]) / 2, 0, -this.def.shell.d + 0.5);
+      this.group.add(g);
+      this.extras.set('screen', g);
     }
     const box = this.extras.get('meter');
     if (box) { disposeObject(box); this.extras.delete('meter'); }
@@ -582,9 +630,14 @@ export class Site {
     }
     for (const t of this.tables) {
       if (!this.stationOpen(t.def)) continue;
-      add(t.def.x - 0.58, t.def.z - 0.58, t.def.x + 0.58, t.def.z + 0.58);
-      add(t.def.x - 1.3, t.def.z - 0.27, t.def.x - 0.76, t.def.z + 0.27);
-      add(t.def.x + 0.76, t.def.z - 0.27, t.def.x + 1.3, t.def.z + 0.27);
+      const { x, z } = t.def;
+      if (t.def.model === 'seats') { add(x - 1.25, z - 0.3, x + 1.25, z + 0.4); continue; }
+      // Only the console end of a treadmill blocks the way: the belt is walked on.
+      if (t.def.model === 'treadmill') { add(x - 0.45, z - 0.95, x + 0.45, z - 0.55); continue; }
+      if (t.def.model === 'weights') { add(x - 0.8, z - 0.72, x + 0.8, z - 0.42); add(x - 0.25, z - 0.42, x + 0.25, z + 0.62); continue; }
+      add(x - 0.58, z - 0.58, x + 0.58, z + 0.58);
+      add(x - 1.3, z - 0.27, x - 0.76, z + 0.27);
+      add(x + 0.76, z - 0.27, x + 1.3, z + 0.27);
     }
     const mgr = this.def.staff.find((s) => s.role === 'manager');
     if (mgr && this.isUnlocked(mgr.id)) add(mgr.home[0] - 0.8, mgr.home[1] + 0.35, mgr.home[0] + 0.8, mgr.home[1] + 1.15);
@@ -1147,9 +1200,13 @@ export class Site {
     const order: OrderLine[] = [];
     if (checkoutOnly) return { order, vip };
     // Nobody orders something the shop has no machine for yet.
-    const makeable = d.menu.filter((m) => this.made(m.product));
-    const menu = makeable.length ? makeable : d.menu;
+    const chosen = d.menu.filter((m) => !m.every);
+    const makeable = chosen.filter((m) => this.made(m.product));
+    const menu = makeable.length || d.menu.some((m) => m.every) ? makeable : chosen;
     const total = menu.reduce((a, m) => a + m.weight, 0);
+    // What everybody buys (a ticket, a day pass): one each, two for a group.
+    for (const m of d.menu) if (m.every) order.push({ product: m.product, need: n >= c.bulkSize[0] ? 2 : 1, got: 0, sent: 0 });
+    if (menu.length === 0) n = 0;
     for (let i = 0; i < n; i++) {
       let r = Math.random() * total;
       let pick = menu[0].product;
@@ -1181,7 +1238,7 @@ export class Site {
   private trafficRate(): number {
     const r = ECON.rating;
     return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1)
-      * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def);
+      * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def) * this.showTraffic();
   }
 
   /** Is somebody there to serve at this checkout: its cashier, or the player standing in? */
@@ -1388,11 +1445,14 @@ export class Site {
         }
         case 'seat':
           if (c.arrived) {
+            const td = c.table!.def;
             c.state = 'eat';
-            c.sitting = true;
-            c.y = 0.1;
             c.rot = c.seat!.rot;
-            c.eatT = rand(cfg.eatSeconds[0], cfg.eatSeconds[1]);
+            if (td.model === 'treadmill') { c.jog = true; c.y = 0.14; c.stack.clear(); }
+            else if (td.model === 'weights') { c.sitting = true; c.y = 0.13; c.stack.clear(); }
+            else { c.sitting = true; c.y = 0.1; }
+            const stay = td.stay ?? cfg.eatSeconds;
+            c.eatT = rand(stay[0], stay[1]);
             c.eatStep = c.eatT / Math.max(1, c.stack.count);
           }
           break;
@@ -1405,6 +1465,9 @@ export class Site {
             const tip = Math.max(1, Math.round(c.bill * rand(cfg.tipShare[0], cfg.tipShare[1]) * this.tipsMult));
             t.tip.add(tip);
             t.trash.add(1);
+            c.jog = false;
+            if (this.def.shows) this.ctx.save.stats.films++;
+            if (this.def.membership) this.tryJoin(c);
             c.seat!.who = null;
             c.table = null;
             c.seat = null;
@@ -1420,6 +1483,65 @@ export class Site {
         this.customers.splice(i, 1);
       }
     }
+  }
+
+  /** Somebody who has just finished a workout may sign up, if there is room for another member. */
+  private tryJoin(c: Customer) {
+    const m = this.def.membership!;
+    if (this.members >= this.memberCap()) return;
+    if (Math.random() >= m.chance * Math.min(1, this.save.rating / 5)) return;
+    this.save.members = this.members + 1;
+    c.mood = 'happy';
+    c.moodT = 1.6;
+    if (this.active) this.ctx.floats.show(c.x, 2.1, c.z, 'New member!', 'good');
+  }
+
+  get members(): number { return this.save.members ?? 0; }
+
+  /** How many members the place has room for: every open machine adds some. */
+  memberCap(): number {
+    const m = this.def.membership;
+    return m ? m.perStation * this.tables.filter((t) => this.stationOpen(t.def)).length : 0;
+  }
+
+  memberFee(): number {
+    return (this.def.membership?.fee ?? 0) * this.priceMult;
+  }
+
+  /**
+   * Each morning: a poorly rated place loses members, a managed one nobody is watching gains a
+   * few, and everyone still on the books pays the fee. Returns what was paid.
+   */
+  collectFees(): number {
+    if (!this.def.membership || !this.owned) return 0;
+    const a = ECON.automation;
+    let n = this.members;
+    if (this.save.rating < a.memberRating) n -= Math.ceil(n * a.memberChurn);
+    else if (!this.active && this.hasManager) n += Math.ceil((this.memberCap() - n) * a.memberDrift);
+    n = Math.max(0, Math.min(this.memberCap(), n));
+    this.save.members = n;
+    const paid = Math.round(n * this.memberFee());
+    if (paid > 0) {
+      this.save.stats.revenue += paid;
+      this.save.stats.dayRevenue += paid;
+      this.ctx.addCash(paid, 0, 0, true);
+    }
+    return paid;
+  }
+
+  /** Seconds until the doors open for the next show, or 0 while they are open. */
+  showCountdown(): number {
+    const sh = this.def.shows;
+    if (!sh) return 0;
+    const t = (this.ctx.save.clock * ECON.day.length) % sh.every;
+    return t < sh.doors ? 0 : sh.every - t;
+  }
+
+  /** How showtimes multiply the customers arriving right now. */
+  private showTraffic(): number {
+    const sh = this.def.shows;
+    if (!sh) return 1;
+    return this.showCountdown() === 0 ? sh.boost : sh.lull;
   }
 
   private freeSeat(): { table: TableRT; seat: Seat } | null {
@@ -1787,7 +1909,10 @@ export class Site {
   estimateProfit(): number {
     if (!this.owned) return 0;
     const r = ECON.rating;
-    const traffic = this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating);
+    const sh = this.def.shows;
+    // Showtimes average out over a cycle.
+    const shows = sh ? (sh.doors * sh.boost + (sh.every - sh.doors) * sh.lull) / sh.every : 1;
+    const traffic = this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * shows;
     const production = new Map<string, number>();
     for (const p of this.producers) {
       if (!this.stationOpen(p.def) || p.def.model === 'crates') continue;
@@ -1800,9 +1925,9 @@ export class Site {
       if (!this.stationOpen(s.def) || !s.server) continue;
       const perSec = (1 / s.def.interval) * traffic;
       const avg = (s.def.orderMin + s.def.orderMax) / 2;
-      const total = s.def.menu.reduce((a, m) => a + m.weight, 0);
+      const total = s.def.menu.reduce((a, m) => a + (m.every ? 0 : m.weight), 0);
       for (const m of s.def.menu) {
-        const units = perSec * avg * (m.weight / total);
+        const units = m.every ? perSec : perSec * avg * (m.weight / total);
         const d = demand.get(m.product) ?? { units: 0, value: 0 };
         d.units += units;
         d.value += units * (this.priceOf(m.product, s.def) - this.costOf(m.product));
@@ -1831,6 +1956,7 @@ export class Site {
       if (d.units <= 0) continue;
       profit += d.value * Math.min(1, made / d.units);
     }
+    profit += (this.members * this.memberFee()) / ECON.day.length;
     profit -= this.dailyCosts() / ECON.day.length;
     return Math.max(0, profit);
   }
@@ -1909,7 +2035,7 @@ export class Site {
     }
     if (!this.active) {
       if (this.hasManager) {
-        this.passiveAcc += this.estimateProfit() * ECON.automation.awayEfficiency * dt;
+        this.passiveAcc += this.estimateProfit() * this.ctx.awayEfficiency(this.def) * dt;
         if (this.passiveAcc >= 1) {
           const whole = Math.floor(this.passiveAcc);
           this.passiveAcc -= whole;
@@ -1919,6 +2045,11 @@ export class Site {
         }
       }
       return;
+    }
+    if (this.def.shows && this.owned) {
+      const open = this.showCountdown() === 0;
+      if (open && !this.doorsOpen) this.ctx.toast(`Doors are open at ${this.def.name}: here comes the crowd`, 'gold');
+      this.doorsOpen = open;
     }
     const daily = this.dailyCosts();
     this.save.accrued = Math.min(daily * ECON.costs.accrualCapDays, this.save.accrued + (daily / ECON.day.length) * dt);

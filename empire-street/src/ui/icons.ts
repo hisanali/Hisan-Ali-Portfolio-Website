@@ -27,6 +27,8 @@ export const ICON: Record<string, string> = {
   pump: svg('<path d="M5 20V6a2 2 0 012-2h5a2 2 0 012 2v14M4 20h11M7.5 7.5h4v3.5h-4zM14 10.5h1.6a1.6 1.6 0 011.6 1.6v4.2a1.5 1.5 0 003 0V8.6L17.6 6"/>'),
   shirt: svg('<path d="M8.5 4L3.5 7l2 3.5 2-1V20h9V9.500l2 1 2-3.500L15.500 4a3.500 3.500 0 01-7 0z"/>'),
   chip: svg('<rect x="7" y="7" width="10" height="10" rx="1.500"/><path d="M10 3.500V7M14 3.500V7M10 17v3.500M14 17v3.500M3.500 10H7M3.500 14H7M17 10h3.500M17 14h3.500"/>'),
+  film: svg('<rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M8 4v16M16 4v16M3.500 9H8M3.500 15H8M16 9h4.500M16 15h4.500"/>'),
+  dumbbell: svg('<path d="M8 12h8"/><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/><path d="M2.500 10v4M21.500 10v4"/>'),
   branch: svg('<path d="M12 13.500V10M12 10H6v3.500M12 10h6v3.500"/><rect x="9" y="3.500" width="6" height="6.500" rx="1.200"/><rect x="3" y="13.500" width="6" height="6.500" rx="1.200"/><rect x="15" y="13.500" width="6" height="6.500" rx="1.200"/>'),
   drop: svg('<path d="M12 3.5c3.4 4 5.6 6.9 5.6 9.9a5.6 5.6 0 11-11.2 0c0-3 2.2-5.9 5.6-9.9z"/>'),
   bolt: svg('<path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/>'),

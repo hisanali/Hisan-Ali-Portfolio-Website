@@ -1,3 +1,4 @@
+import { REGIONAL } from '../config/meta';
 import { PLAYER_UPGRADES } from '../config/businesses';
 import { CONTRACTS } from '../config/contracts';
 import type { Game } from '../core/game';
@@ -47,6 +48,9 @@ export function installBot(game: Game) {
     for (const s of game.sites) {
       const b = game.branchState(s);
       if (b.ready && b.cost <= save.cash * 0.25) { game.openBranch(s.def.id); log.push({ t: save.stats.playTime, event: 'branch:' + s.def.id }); }
+    }
+    for (const r of REGIONAL) {
+      if (game.regionalState(r).ready && r.cost <= save.cash * 0.25) { game.hireRegional(r.district); log.push({ t: save.stats.playTime, event: 'regional:' + r.district }); }
     }
     // supply contracts are signed from the map as soon as they are comfortably affordable
     for (const c of CONTRACTS) {

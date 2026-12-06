@@ -30,9 +30,11 @@ export const GATES: GateDef[] = [
     opened: 'Commercial Street is open! Walk east past the bakery' },
   { district: 'downtown', x: 153.6, wall: 150, sign: 'DOWNTOWN', bg: '#4c8df6', fg: '#ffffff', post: 0x4c8df6,
     opened: 'Downtown is open! Walk east past the car wash' },
+  { district: 'beach', x: 236.6, wall: 233, sign: 'BEACHFRONT', bg: '#29b6c9', fg: '#ffffff', post: 0x29b6c9,
+    opened: 'The Beachfront is open! Walk east past the electronics store' },
 ];
 /** East end of the street once every gate has opened. */
-export const WORLD_END = 233;
+export const WORLD_END = 290;
 
 /** How far east the player can walk when the first `open` gates are open. */
 export function eastLimit(open: number): number {
@@ -44,6 +46,9 @@ const PAVING = 0xd9d4c8;
 const PAVING_D = 0xc7c1b3;
 const GRASS = 0x8fd17a;
 const GRASS_D = 0x7cc46a;
+const SAND = 0xf0e2bd;
+const SAND_D = 0xe4d3a6;
+const SEA = 0x3fb6d8;
 
 interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
 
@@ -54,6 +59,7 @@ export class Street {
   private eastBuilt = false;
   private commercialBuilt = false;
   private downtownBuilt = false;
+  private beachBuilt = false;
   /** How many gates are open, counting from the west. */
   private open = 0;
   private requires: string[] = [];
@@ -86,25 +92,25 @@ export class Street {
   private buildGround() {
     const b = new Builder();
     // grass, road, sidewalks, alley
-    const L = 420;
-    const cx = 130;
+    const L = 470;
+    const cx = 155;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
     b.box(L, 0.1, 9.2, ASPHALT, cx, -0.22, 8.0);
     b.box(L, 0.16, 3.4, PAVING, cx, -0.16, SIDEWALK_Z / 2);
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, SIDEWALK_Z + 0.15);
     b.box(L, 0.16, 3.0, PAVING, cx, -0.16, 14.1);
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
-    for (let x = -60; x <= 320; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
+    for (let x = -60; x <= 370; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
     b.box(L, 0.004, 0.05, PAVING_D, cx, 0, 1.65);
     // lane markings
-    for (let x = -60; x <= 320; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+    for (let x = -60; x <= 370; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
     b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
-    for (let x = -60; x <= 320; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
+    for (let x = -60; x <= 370; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
     // park across the street
-    for (let x = -50; x <= 312; x += 7) {
+    for (let x = -50; x <= 362; x += 7) {
       M.tree(b.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); b.pop();
     }
-    for (let x = -46; x <= 312; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
+    for (let x = -46; x <= 362; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     const m = this.add(b, false);
     m.receiveShadow = true;
@@ -287,6 +293,7 @@ export class Street {
     this.eastWall.x1 = this.eastWall.x0 + 3;
     if (this.eastBuilt) this.buildGate(0);
     if (this.commercialBuilt) this.buildGate(1);
+    if (this.downtownBuilt) this.buildGate(2);
   }
 
   /** Commercial Street itself: the gaps between its shops, the lot under construction and the far end. */
@@ -375,15 +382,74 @@ export class Street {
       M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
       M.fence(b.push(x, 0, -0.1), 4.4, 0xf2efe6); b.pop();
     }
-    // the far end
-    const end = WORLD_END;
-    M.tree(b.push(end - 1.6, 0, -4), 1.25, 1); b.pop();
-    M.bush(b.push(end - 1.8, 0, -1.4), 1.1); b.pop();
-    M.fence(b.push(end - 2.4, 0, -0.1), 4.6, 0xf2efe6); b.pop();
-    M.backdropBuilding(b.push(end + 8, 0, -6.5), 12, 11, 11, 0xcfd8e6, 5); b.pop();
+    // the promenade at the far end, and the gate to the Beachfront
+    const px = GATES[2].x;
+    b.box(13.4, 0.02, 12, SAND, px, 0, -6);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, SAND_D, px, 0.02, -1 - i * 2);
+    M.palm(b.push(px - 4.9, 0, -8.4), 1.15, 0.5); b.pop();
+    M.palm(b.push(px + 4.8, 0, -5.0), 1.05, -0.6); b.pop();
+    M.palm(b.push(px + 2.4, 0, -10.2), 0.95, 0.3); b.pop();
+    M.parasol(b.push(px - 2.2, 0, -5.6, 0.4), 0xe8503a); b.pop();
+    M.parasol(b.push(px + 0.8, 0, -8.2, -0.5), 0x29b6c9); b.pop();
+    M.bush(b.push(px - 5.8, 0, -1.3), 1.1); b.pop();
+    M.bush(b.push(px + 5.8, 0, -1.3), 1.1); b.pop();
+    // surfboards leaning on a rack
+    b.box(2.4, 0.08, 0.08, 0x8a5c36, px - 4.2, 1.1, -3.0);
+    for (const x of [-1.1, 1.1]) b.box(0.08, 1.1, 0.08, 0x8a5c36, px - 4.2 + x, 0, -3.0);
+    [0xe8503a, 0xffc23d, 0x29b6c9, 0xfdfdf8].forEach((c, i) => b.box(0.42, 1.9, 0.07, c, px - 5.0 + i * 0.55, 0.05, -2.86, { r: 0.03, rx: 0.14 }));
+    this.arch(b, GATES[2]);
     this.add(b);
-    this.buildBackdrop(196, 268, 31, 1.7);
-    this.buildProps(152, WORLD_END + 4);
+    this.buildBackdrop(196, 244, 31, 1.7);
+    this.buildProps(152, 232);
+    this.buildGate(2);
+    for (const g of this.glow) g.visible = this.lit;
+  }
+
+  /** The Beachfront: sand and sea behind the shops instead of towers, palms in the gaps. */
+  private buildBeach() {
+    this.beachBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX < GATES[2].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // the beach itself, behind everything
+    const x0 = 244;
+    const x1 = 372;
+    const w = x1 - x0;
+    const cx = (x0 + x1) / 2;
+    b.box(w, 0.1, 12, SAND, cx, -0.2, -18.8);
+    b.box(w, 0.1, 60, SEA, cx, -0.25, -54);
+    b.box(w, 0.1, 0.7, 0xf4fbfd, cx, -0.245, -24.9);
+    b.box(w, 0.1, 0.4, 0x8fd8ea, cx, -0.247, -27.4);
+    for (let x = x0 + 3; x < x1 - 2; x += 6.5) {
+      const k = Math.round(x * 7) % 5;
+      M.palm(b.push(x + k * 0.5, -0.1, -15.2 - k * 0.8), 1.0 + k * 0.07, (k - 2) * 0.3); b.pop();
+      if (k % 2 === 0) { M.parasol(b.push(x + 2.6, -0.1, -19.6 - k * 0.4, k), [0xe8503a, 0xffc23d, 0x29b6c9, 0xf2a65a, 0xc2457a][k]); b.pop(); }
+    }
+    // a couple of sails out on the water
+    for (const [x, z, c] of [[258, -40, 0xfdfdf8], [279, -52, 0xffc23d], [301, -44, 0xe8503a]] as [number, number, number][]) {
+      b.box(2.2, 0.3, 0.7, 0xfdfdf8, x, -0.15, z, { r: 0.1 });
+      b.box(0.08, 3.0, 0.08, 0x8a5c36, x, 0.1, z);
+      b.box(1.5, 2.2, 0.04, c, x + 0.8, 0.6, z, { rz: -0.12 });
+    }
+    // sandy gaps between the shops
+    for (const x of [245.2, 267, 287.6]) {
+      const gw = x < 250 ? 3.2 : x < 280 ? 3.6 : 4.4;
+      b.box(gw, 0.02, 10, SAND, x, 0, -5.2);
+      M.palm(b.push(x, 0, -3.6), 1.05, x > 260 ? 0.4 : -0.4); b.pop();
+      M.bush(b.push(x + 0.6, 0, -1.5), 1.0); b.pop();
+      M.fence(b.push(x, 0, -0.1), gw + 0.2, 0xf2efe6); b.pop();
+    }
+    // the far end
+    M.backdropBuilding(b.push(WORLD_END + 8.5, 0, -6.5), 12, 8, 11, 0xf6c8a8, 3); b.pop();
+    this.add(b);
+    this.buildProps(232, WORLD_END + 4);
     for (const g of this.glow) g.visible = this.lit;
   }
 
@@ -436,6 +502,7 @@ export class Street {
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
     if (!this.downtownBuilt && playerX > 132) this.buildDowntown();
+    if (!this.beachBuilt && playerX > 212) this.buildBeach();
     const lit = night > 0.35;
     if (lit !== this.lit) {
       this.lit = lit;

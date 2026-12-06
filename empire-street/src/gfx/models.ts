@@ -27,6 +27,10 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   blender: { out: [0.72, 0.96, 0.05], in: [-0.78, 0.96, 0.05], w: 2.3, d: 1.0 },
   tank: { out: [0.5, 0.74, 0.1], w: 2.1, d: 1.1 },
   bench: { out: [0.74, 0.95, 0.08], in: [-0.8, 0.95, 0.08], w: 2.3, d: 1.0 },
+  printer: { out: [0.42, 0.96, 0.08], w: 1.7, d: 1.0 },
+  popper: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
+  fountain: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
+  washer: { out: [0.58, 0.98, 0.05], w: 2.1, d: 1.0 },
 };
 
 export function grill(b: Builder, tier: number) {
@@ -631,4 +635,162 @@ export function carMesh(color: number): THREE.Mesh {
   const m = new THREE.Mesh(carGeometry(color), MAT.solid);
   m.castShadow = true;
   return m;
+}
+
+// ---- cinema ---------------------------------------------------------------------------------
+
+/** Ticket printer: a roll of tickets feeding out of a machine on a short cabinet. */
+export function ticketPrinter(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0xb3263a;
+  b.box(1.7, 0.86, 1.0, 0x3a2f4a, 0, 0, 0, { r: 0.06 });
+  b.box(1.76, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
+  b.box(1.72, 0.1, 0.04, trim, 0, 0.62, 0.5);
+  b.box(0.62, 0.42, 0.56, 0x22262e, -0.42, 0.94, -0.12, { r: 0.05 });
+  b.box(0.4, 0.03, 0.3, 0xffd166, -0.42, 1.0, 0.24);
+  b.cyl(0.17, 0.17, 0.22, 0xffd166, -0.42, 1.44, -0.12, { seg: 12, rz: Math.PI / 2 });
+  b.cyl(0.05, 0.05, 0.36, 0x9aa4b0, -0.42, 1.37, -0.12, { seg: 8, rz: Math.PI / 2 });
+  for (const x of [-0.62, -0.22]) b.box(0.05, 0.3, 0.05, 0x9aa4b0, x, 1.36, -0.12);
+  b.box(1.7, 0.55, 0.06, trim, 0, 0.94, -0.47, { r: 0.03 });
+}
+
+/** Popcorn machine: a lit glass cabinet with a kettle, on a striped cart. */
+export function popcornMachine(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0xd9412f;
+  b.box(2.1, 0.86, 1.0, 0xfdf6ee, 0, 0, 0, { r: 0.06 });
+  for (let i = 0; i < 5; i++) b.box(0.2, 0.7, 0.02, 0xd9412f, -0.84 + i * 0.42, 0.08, 0.5);
+  b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
+  // the glass box
+  b.box(1.0, 0.06, 0.8, trim, -0.48, 0.94, -0.06);
+  for (const x of [-0.95, -0.01]) for (const z of [-0.43, 0.31]) b.box(0.05, 0.8, 0.05, trim, x, 1.0, z);
+  b.box(0.92, 0.76, 0.02, 0xfdf3dc, -0.48, 1.0, -0.42);
+  b.dome(0.4, 0xffe38a, -0.48, 1.0, -0.06, Math.PI / 2, { sy: 0.55, seg: 10 });
+  b.sphere(0.12, 0xfff3c4, -0.3, 1.2, 0.05, { seg: 6 });
+  b.sphere(0.1, 0xfff3c4, -0.62, 1.18, -0.16, { seg: 6 });
+  b.cyl(0.16, 0.12, 0.16, 0x9aa4b0, -0.48, 1.5, -0.06, { seg: 10 });
+  b.box(1.1, 0.16, 0.9, trim, -0.48, 1.8, -0.06, { r: 0.05 });
+  b.box(0.7, 0.12, 0.03, 0xffd166, -0.48, 1.82, 0.4);
+}
+
+/** Soda fountain: a dispenser with three taps and a drip tray. */
+export function sodaFountain(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x4c8df6;
+  b.box(2.1, 0.86, 1.0, 0x3a2f4a, 0, 0, 0, { r: 0.06 });
+  b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
+  b.box(2.12, 0.1, 0.04, trim, 0, 0.62, 0.5);
+  b.box(1.1, 0.7, 0.55, 0xe6ebf0, -0.46, 0.94, -0.16, { r: 0.05 });
+  b.box(1.1, 0.2, 0.57, trim, -0.46, 1.44, -0.16, { r: 0.04 });
+  [0xe24a3b, 0xffc23d, 0x57c785].forEach((c, i) => {
+    const x = -0.8 + i * 0.34;
+    b.box(0.16, 0.16, 0.04, c, x, 1.22, 0.125);
+    b.box(0.06, 0.14, 0.08, 0x39404d, x, 1.06, 0.16);
+  });
+  b.box(1.1, 0.03, 0.3, 0x9aa4b0, -0.46, 0.945, 0.26);
+  b.cyl(0.07, 0.055, 0.34, 0xfdfdf8, 0.2, 0.94, -0.3, { seg: 8 });
+}
+
+/** A row of three cinema seats facing the back wall. */
+export function seatRow(b: Builder, theme: ThemeDef) {
+  b.box(2.5, 0.06, 0.7, 0x22262e, 0, 0, 0);
+  for (let i = -1; i <= 1; i++) {
+    const x = i * 0.8;
+    b.box(0.6, 0.12, 0.5, theme.accent, x, 0.24, 0, { r: 0.05 });
+    b.box(0.6, 0.66, 0.12, theme.accent, x, 0.3, 0.26, { r: 0.05, rx: 0.12 });
+    b.box(0.5, 0.2, 0.42, 0x22262e, x, 0.06, 0.02);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = -1.2 + i * 0.8;
+    b.box(0.08, 0.42, 0.5, 0x39404d, x, 0.06, 0.02, { r: 0.02 });
+    b.box(0.1, 0.05, 0.46, theme.accent2, x, 0.48, 0.02, { r: 0.02 });
+  }
+}
+
+/** The screen and its curtains, built against the back wall. `w` is the width of the screen. */
+export function cinemaScreen(b: Builder, w: number, theme: ThemeDef) {
+  b.box(w + 0.5, 2.5, 0.12, 0x16131f, 0, 0.9, 0);
+  b.box(w + 0.9, 0.2, 0.3, theme.accent2, 0, 3.4, 0.06, { r: 0.05 });
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) b.cyl(0.14, 0.16, 2.6, i % 2 ? shade(theme.accent, -0.12) : theme.accent, side * (w / 2 + 0.5 - i * 0.22), 0.85, 0.16, { seg: 7 });
+  }
+  b.box(w + 1.4, 0.5, 0.5, 0x22262e, 0, 0, 0.2);
+}
+
+export function cinemaScreenGlow(b: Builder, w: number) {
+  b.box(w, 2.1, 0.02, 0xdfe9ff, 0, 1.1, 0.075);
+  b.box(w * 0.34, 0.9, 0.022, 0x9cc3ff, -w * 0.18, 1.5, 0.076);
+  b.box(w * 0.22, 0.6, 0.022, 0xffd9a0, w * 0.2, 1.3, 0.076);
+}
+
+// ---- gym ------------------------------------------------------------------------------------
+
+/** Laundry: a washer and a dryer side by side, with a folding shelf where clean towels pile up. */
+export function towelWasher(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x12a3a8;
+  for (const x of [-0.56]) {
+    b.box(0.94, 0.9, 0.92, 0xfdfdf8, x, 0, 0, { r: 0.05 });
+    b.cyl(0.29, 0.29, 0.05, 0x9aa4b0, x, 0.14, 0.45, { seg: 14, rx: Math.PI / 2 });
+    b.cyl(0.22, 0.22, 0.06, 0x9fd4f2, x, 0.135, 0.46, { seg: 14, rx: Math.PI / 2 });
+    b.box(0.8, 0.12, 0.03, trim, x, 0.74, 0.46);
+    b.box(0.12, 0.06, 0.035, 0x22262e, x + 0.26, 0.77, 0.47);
+  }
+  b.box(1.0, 0.86, 0.92, 0xe6ebf0, 0.52, 0, 0, { r: 0.05 });
+  b.box(1.06, 0.08, 0.98, STEEL, 0.52, 0.86, 0, { r: 0.03 });
+  b.box(0.9, 0.3, 0.02, 0xcfd6dd, 0.52, 0.3, 0.465);
+  b.box(2.06, 0.6, 0.06, trim, 0, 0.94, -0.46, { r: 0.03 });
+  b.box(0.5, 0.3, 0.3, 0xfdfdf8, -0.56, 0.9, -0.2, { r: 0.06 });
+}
+
+/** Treadmill, pointing at the back wall. The runner stands in the middle of the belt. */
+export function treadmill(b: Builder, theme: ThemeDef) {
+  b.box(0.86, 0.12, 1.7, 0x2b3038, 0, 0, 0, { r: 0.04 });
+  b.box(0.62, 0.02, 1.4, 0x16181d, 0, 0.12, 0.06);
+  for (const x of [-0.4, 0.4]) {
+    b.box(0.07, 0.07, 1.7, theme.accent, x, 0.1, 0, { r: 0.02 });
+    b.box(0.06, 1.05, 0.06, 0x9aa4b0, x, 0.12, -0.72, { rx: 0.14 });
+    b.box(0.05, 0.05, 0.6, 0x9aa4b0, x, 1.02, -0.5);
+  }
+  b.box(0.86, 0.3, 0.1, 0x22262e, 0, 1.08, -0.84, { r: 0.04, rx: -0.4 });
+  b.box(0.5, 0.18, 0.02, theme.accent2, 0, 1.15, -0.78, { rx: -0.4 });
+}
+
+/** Weights bench with a barbell on its rack and a few plates on the floor. */
+export function weightsBench(b: Builder, theme: ThemeDef) {
+  b.box(0.5, 0.12, 1.25, theme.accent, 0, 0.26, 0, { r: 0.04 });
+  for (const z of [-0.5, 0.5]) b.box(0.44, 0.26, 0.08, 0x39404d, 0, 0, z);
+  for (const x of [-0.42, 0.42]) {
+    b.box(0.07, 1.0, 0.07, 0x9aa4b0, x, 0, -0.62);
+    b.box(0.07, 0.07, 0.16, 0x9aa4b0, x, 0.92, -0.56);
+  }
+  b.cyl(0.03, 0.03, 1.5, 0xcfd6dd, 0, 0.26, -0.56, { seg: 8, rz: Math.PI / 2 });
+  for (const x of [-0.62, 0.62]) {
+    b.cyl(0.2, 0.2, 0.07, 0x22262e, x, 0.975, -0.56, { seg: 14, rz: Math.PI / 2 });
+    b.cyl(0.14, 0.14, 0.06, theme.accent2, x + Math.sign(x) * 0.07, 0.98, -0.56, { seg: 12, rz: Math.PI / 2 });
+  }
+}
+
+// ---- beachfront -----------------------------------------------------------------------------
+
+export function palm(b: Builder, s = 1, lean = 0) {
+  b.push(0, 0, 0, lean * 2.1, s);
+  for (let i = 0; i < 5; i++) b.cyl(0.13 - i * 0.012, 0.16 - i * 0.012, 0.72, i % 2 ? 0x9a6b3f : 0x8a5c36, lean * i * 0.14, i * 0.68, 0, { seg: 7 });
+  const tx = lean * 0.7;
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    b.box(1.5, 0.05, 0.42, i % 2 ? 0x4aa35c : 0x58b368, tx + Math.cos(a) * 0.68, 3.36, Math.sin(a) * 0.68, { ry: -a, rz: -0.38, r: 0.02 });
+  }
+  b.sphere(0.2, 0x6b4a2a, tx, 3.42, 0, { seg: 7 });
+  b.sphere(0.11, 0x7a5230, tx + 0.16, 3.28, 0.1, { seg: 6 });
+  b.pop();
+}
+
+export function parasol(b: Builder, color: number) {
+  b.cyl(0.03, 0.03, 2.1, 0xf4f1e6, 0, 0, 0, { seg: 6 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    b.box(0.86, 0.04, 0.72, i % 2 ? 0xfdfdf8 : color, Math.cos(a) * 0.52, 1.92, Math.sin(a) * 0.52, { ry: -a, rz: -0.3 });
+  }
+  b.sphere(0.07, color, 0, 2.2, 0, { seg: 6 });
+  // a lounger beside it
+  b.box(0.6, 0.1, 1.5, 0xfdfdf8, 0.9, 0.2, 0.1, { r: 0.03 });
+  b.box(0.6, 0.1, 0.6, color, 0.9, 0.34, -0.72, { r: 0.03, rx: 0.7 });
+  for (const z of [-0.5, 0.7]) b.box(0.5, 0.2, 0.06, 0xb9895a, 0.9, 0, z);
 }

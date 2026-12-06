@@ -85,6 +85,14 @@ export const ECON = {
     /** Managed businesses earn this share of their estimated live profit while you are away. */
     awayEfficiency: 0.6,
     offlineEfficiency: 0.45,
+    /** The same two shares for a business whose district has a regional manager. */
+    regionalAway: 0.9,
+    regionalOffline: 0.7,
+    /** A managed gym nobody is watching fills this share of its free member places each morning. */
+    memberDrift: 0.2,
+    /** Members who leave each morning while the rating is below `memberRating`. */
+    memberChurn: 0.1,
+    memberRating: 3,
     offlineCapHours: 3,
     offlineMinSeconds: 60,
   },

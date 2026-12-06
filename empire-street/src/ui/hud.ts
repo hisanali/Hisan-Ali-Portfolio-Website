@@ -3,7 +3,7 @@ import { BUILD, RELEASED, VERSION } from '../config/version';
 import { ReleaseCheck } from '../core/release';
 import { contractEffect, CONTRACTS } from '../config/contracts';
 import { ECON, formatCash, playerCarry, playerSpeed, xpForLevel } from '../config/economy';
-import { ACHIEVEMENTS } from '../config/meta';
+import { ACHIEVEMENTS, REGIONAL } from '../config/meta';
 import type { BusinessDef, UpgradeDef } from '../config/types';
 import type { Game } from '../core/game';
 import { streakMult, weekDaysLeft } from '../core/daily';
@@ -262,7 +262,8 @@ export class Hud {
     this.badge.staff.hidden = !site.staff.some((e) => (site.staffInfo(e.def.id)?.trainCost ?? Infinity) <= save.cash * 0.5);
     // A supply contract that can be signed and paid for right now.
     this.badge.map.hidden = !CONTRACTS.some((c) => c.cost <= save.cash && g.contractState(c).ready)
-      && !g.sites.some((s) => { const b = g.branchState(s); return b.ready && b.cost <= save.cash * 0.5; });
+      && !g.sites.some((s) => { const b = g.branchState(s); return b.ready && b.cost <= save.cash * 0.5; })
+      && !REGIONAL.some((r) => r.cost <= save.cash && g.regionalState(r).ready);
   }
 
   toast(text: string, kind = '') {
@@ -486,12 +487,14 @@ export class Hud {
             if (site.owned) {
               const est = site.estimateProfit();
               const status = site.active ? `<span class="status live">You are here</span>`
-                : site.hasManager ? `<span class="status auto">Automated · ${formatCash(est * ECON.automation.awayEfficiency * 60)}/min</span>`
+                : site.hasManager ? `<span class="status auto">Automated · ${formatCash(est * g.awayEfficiency(def) * 60)}/min</span>`
                 : `<span class="status idle">Closed while you are away · needs a manager</span>`;
               html += `<div class="row tall"><div class="row-ico">${icon}</div>
                 <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
                   <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served</div>
                   ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
+                  ${def.membership ? `<div class="row-sub">${site.members} of ${site.memberCap()} members · each pays ${formatCash(site.memberFee())} a day</div>` : ''}
+                  ${def.shows ? `<div class="row-sub">${site.showCountdown() === 0 ? 'Doors are open for the next show' : `Doors open in ${Math.ceil(site.showCountdown())} s`}</div>` : ''}
                   <div class="row-sub">Yesterday's profit ${formatCash(Math.max(0, site.save.stats.lastDayProfit))} · lifetime revenue ${formatCash(site.save.stats.revenue)}</div>
                 </div>
                 <button class="buy go" data-act="travel" data-id="${def.id}" ${site.active ? 'disabled' : ''}>${ICON.go}</button></div>`;
@@ -506,6 +509,23 @@ export class Hud {
         }
         if (planned.length) html += `<div class="chips">${planned.map((p) => `<span>${esc(p.name)}</span>`).join('')}<span class="soon">coming soon</span></div>`;
         html += `</div>`;
+      }
+      // Regional managers: one per district, once every business there has a manager of its own.
+      const regions = REGIONAL.map((r) => ({ r, st: g.regionalState(r) })).filter((x) => x.st.owned > 0);
+      if (regions.some((x) => x.st.managed > 0)) {
+        html += `<div class="section split"><span>Regional managers</span><span>${regions.filter((x) => x.st.hired).length} / ${REGIONAL.length}</span></div>`;
+        for (const { r, st } of regions) {
+          const where = esc(DISTRICTS.find((d) => d.id === r.district)?.name ?? r.district);
+          const sub = st.hired ? `Runs at ${Math.round(ECON.automation.regionalAway * 100)}% while you are away`
+            : st.ready ? `While you are away: <b>+${formatCash(st.gain * 60)}/min</b>`
+            : `${st.managed} of ${st.total} businesses here have a manager`;
+          html += `<div class="row tall ${st.hired ? 'done' : st.ready ? '' : 'muted'}"><div class="row-ico">${st.hired ? ICON.check : ICON.staff}</div>
+            <div class="row-main"><div class="row-title">${esc(r.title)}</div>
+              <div class="row-sub">${where}</div>
+              <div class="row-sub">${sub}</div></div>
+            <button class="buy" data-act="regional" data-id="${r.district}" ${st.hired ? '' : `data-cost="${r.cost}"`} ${st.ready ? '' : 'disabled'}>${st.hired ? '<small>Hired</small>For good' : `<small>Hire</small>${formatCash(r.cost)}`}</button></div>`;
+        }
+        html += `<div class="note">A regional manager looks after a whole district. Its businesses then earn ${Math.round(ECON.automation.regionalAway * 100)}% instead of ${Math.round(ECON.automation.awayEfficiency * 100)}% while you are somewhere else, and ${Math.round(ECON.automation.regionalOffline * 100)}% instead of ${Math.round(ECON.automation.offlineEfficiency * 100)}% while the game is closed.</div>`;
       }
       // Branches: any business that already runs itself can be opened again somewhere else.
       const managed = g.sites.filter((s) => s.owned && s.hasManager);
@@ -608,6 +628,7 @@ export class Hud {
       case 'weekly': g.claimWeekly(Number(id)); break;
       case 'contract': g.signContract(id); break;
       case 'branch': g.openBranch(id); break;
+      case 'regional': g.hireRegional(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;

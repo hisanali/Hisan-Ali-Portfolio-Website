@@ -57,6 +57,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'earn100m', name: 'Mogul', desc: 'Earn $100,000,000 in total', icon: 'coin', target: 100_000_000, reward: 3_000_000, value: (s) => s.lifetime, money: true },
   { id: 'own10', name: 'Downtown Player', desc: 'Own 10 businesses', icon: 'shop', target: 10, reward: 60_000_000, value: owned },
   { id: 'earn1b', name: 'Billionaire', desc: 'Earn $1,000,000,000 in total', icon: 'coin', target: 1_000_000_000, reward: 40_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'own12', name: 'Beach Mogul', desc: 'Own 12 businesses', icon: 'shop', target: 12, reward: 600_000_000, value: owned },
+  { id: 'earn10b', name: 'Ten Figures', desc: 'Earn $10,000,000,000 in total', icon: 'coin', target: 10_000_000_000, reward: 400_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'films300', name: 'Full House', desc: 'Seat 300 filmgoers', icon: 'film', target: 300, reward: 120_000_000, value: (s) => s.stats.films },
+  { id: 'members50', name: 'Members Club', desc: 'Have 50 gym members at once', icon: 'dumbbell', target: 50, reward: 300_000_000, value: (s) => Object.values(s.sites).reduce((a, x) => Math.max(a, x.members ?? 0), 0) },
+  { id: 'regional3', name: 'Org Chart', desc: 'Hire 3 regional managers', icon: 'staff', target: 3, reward: 150_000_000, value: (s) => Object.values(s.regional).filter(Boolean).length },
   { id: 'fuel200', name: 'Full Tank', desc: 'Fill up 200 cars', icon: 'pump', target: 200, reward: 8_000_000, value: (s) => s.stats.fills },
   { id: 'branch5', name: 'Franchise Owner', desc: 'Open 5 branches', icon: 'branch', target: 5, reward: 5_000_000, value: (s) => Object.values(s.branches).reduce((a, b) => a + b, 0) },
   { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },
@@ -109,3 +114,16 @@ export const WEEKLY_TEMPLATES: DailyTemplate[] = [
 
 /** Weekly targets that count sittings, not customers: they do not grow with level. */
 export const WEEKLY_FLAT = new Set(['daily', 'event', 'mission']);
+
+/**
+ * Regional managers look after a whole district once every business in it has a manager of its
+ * own. With one in post, that district earns more while the player is somewhere else.
+ */
+export interface RegionalDef { district: string; title: string; cost: number }
+
+export const REGIONAL: RegionalDef[] = [
+  { district: 'neighborhood', title: 'Neighborhood Director', cost: 400_000 },
+  { district: 'commercial', title: 'Commercial Director', cost: 8_000_000 },
+  { district: 'downtown', title: 'Downtown Director', cost: 90_000_000 },
+  { district: 'beach', title: 'Beachfront Director', cost: 900_000_000 },
+];

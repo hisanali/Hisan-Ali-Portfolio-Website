@@ -39,6 +39,14 @@ export const CONTRACTS: ContractDef[] = [
     desc: 'Deliveries run on fuel from your own pumps' },
   { id: 'paypump', name: 'Pay at the Pump', icon: 'chip', from: 'electronics', to: 'petrol', cost: 70_000_000, traffic: 1.25,
     desc: 'Card terminals built in your own workshop' },
+  { id: 'moviesnack', name: 'Movie Snacks', icon: 'cart', from: 'supermarket', to: 'cinema', cost: 200_000_000, costCut: 0.35,
+    desc: 'Popcorn kernels and syrup at trade prices' },
+  { id: 'trailers', name: 'Lobby Screens', icon: 'chip', from: 'electronics', to: 'cinema', cost: 350_000_000, price: 1.15,
+    desc: 'Trailers playing on screens from your own workshop' },
+  { id: 'fruitrun', name: 'Fresh Fruit Run', icon: 'cart', from: 'supermarket', to: 'gym', cost: 500_000_000, costCut: 0.35,
+    desc: 'Smoothie fruit straight from the produce aisle' },
+  { id: 'clubkit', name: 'Club Kit', icon: 'shirt', from: 'fashion', to: 'gym', cost: 800_000_000, traffic: 1.2,
+    desc: 'Gym kit from your own fashion store' },
 ];
 
 export function contractEffect(c: ContractDef): string {

@@ -5,6 +5,7 @@ export type ItemKind =
   | 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut'
   | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
   | 'fuel' | 'oil' | 'tee' | 'jeans' | 'sneakers' | 'parts' | 'phone' | 'laptop'
+  | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -42,7 +43,8 @@ interface StationBase {
 
 export interface ProducerDef extends StationBase {
   type: 'producer';
-  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench';
+  model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench'
+    | 'printer' | 'popper' | 'fountain' | 'washer';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -60,8 +62,11 @@ export interface ServiceDef extends StationBase {
   type: 'service';
   /** counter and window serve people on foot; drive and delivery serve vehicles. */
   kind: 'counter' | 'window' | 'drive' | 'delivery' | 'bay';
-  /** Products that can be ordered here, with relative weights. Empty = checkout only. */
-  menu: { product: string; weight: number }[];
+  /**
+   * Products that can be ordered here, with relative weights. Empty = checkout only.
+   * An entry marked `every` is not chosen by weight: every customer buys one (a ticket, a day pass).
+   */
+  menu: { product: string; weight: number; every?: boolean }[];
   /** Where staff (or the player) stands to serve. */
   server: Vec2;
   /** Stock pile position (on the counter surface). */
@@ -105,6 +110,10 @@ export interface ShelfDef extends StationBase {
 
 export interface TableDef extends StationBase {
   type: 'table';
+  /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; the other two are gym machines. */
+  model?: 'seats' | 'treadmill' | 'weights';
+  /** Seconds a customer stays. Left out = the usual time it takes to eat. */
+  stay?: [number, number];
 }
 
 export type StationDef = ProducerDef | ServiceDef | ShelfDef | TableDef;
@@ -161,6 +170,8 @@ export interface ShellDef {
   forecourt?: number;
   /** Where the car lanes run across the forecourt: x positions. */
   lanes?: number[];
+  /** A cinema screen on the back wall: x range. */
+  screen?: Vec2;
 }
 
 export interface ThemeDef {
@@ -196,6 +207,17 @@ export interface BusinessDef {
    * fashion: nearly every shopper picks it up, and it sells for `price` times as much.
    */
   trend?: { price: number };
+  /**
+   * A place with showtimes. A show starts every `every` seconds: for the first `doors` seconds
+   * customers arrive `boost` times as fast, and for the rest of the cycle `lull` times.
+   */
+  shows?: { every: number; doors: number; boost: number; lull: number };
+  /**
+   * A place people can join. A customer who has used a machine joins with probability `chance`
+   * (less if the rating is poor), each open machine makes room for `perStation` members, and
+   * every member pays `fee` each morning.
+   */
+  membership?: { fee: number; chance: number; perStation: number };
   /** Cost to buy the business (0 = starter). */
   buy?: UnlockDef & { requires?: string };
   theme: ThemeDef;

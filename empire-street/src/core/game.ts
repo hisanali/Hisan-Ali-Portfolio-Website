@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { type ContractDef, CONTRACTS } from '../config/contracts';
 import { ECON, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
-import { ACHIEVEMENTS } from '../config/meta';
-import type { UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
+import { ACHIEVEMENTS, REGIONAL, type RegionalDef } from '../config/meta';
+import type { BusinessDef, UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import { MAT } from '../gfx/builder';
 import { CharacterRenderer } from '../gfx/characters';
 import { FloatText, Particles } from '../gfx/fx';
@@ -151,6 +151,8 @@ export class Game {
       weatherTraffic: (def) => def.weather?.[this.weather] ?? 1,
       districtOpen: (id) => this.districtOpen(id),
       powerOut: () => this.event?.kind === 'powercut',
+      awayEfficiency: (def) => this.awayEfficiency(def),
+      toast: (text, kind) => bus.emit('toast', { text, kind }),
       onCritic: (site, happy) => this.onCritic(site, happy),
       onUnlock: (site, id, def) => this.onUnlock(site, id, def),
     };
@@ -332,6 +334,50 @@ export class Game {
     this.particles.burst(this.player.x, 2, this.player.z, [0x57c785, 0xffc93c, 0xffffff], 24, 3.4, 0.12);
     this.player.hop = 1;
     bus.emit('toast', { text: `${site.def.name} opened branch ${st.count + 1}: +${formatCash(st.each * 60)}/min`, kind: 'gold' });
+    bus.emit('change');
+    this.persist(true);
+  }
+
+  // ---- regional managers ---------------------------------------------------
+
+  private hasRegional(def: BusinessDef): boolean {
+    return !!this.save.regional[def.district ?? 'neighborhood'];
+  }
+
+  /** The share of its estimated profit a managed business earns while the player is elsewhere. */
+  awayEfficiency(def: BusinessDef): number {
+    return this.hasRegional(def) ? ECON.automation.regionalAway : ECON.automation.awayEfficiency;
+  }
+
+  offlineEfficiency(def: BusinessDef): number {
+    return this.hasRegional(def) ? ECON.automation.regionalOffline : ECON.automation.offlineEfficiency;
+  }
+
+  /**
+   * Where a district stands on its regional manager. `gain` is the extra income per second the
+   * district would bring in while the player is elsewhere.
+   */
+  regionalState(r: RegionalDef): { hired: boolean; ready: boolean; owned: number; managed: number; total: number; gain: number } {
+    const sites = this.sites.filter((s) => (s.def.district ?? 'neighborhood') === r.district);
+    const owned = sites.filter((s) => s.owned).length;
+    const managed = sites.filter((s) => s.owned && s.hasManager).length;
+    const hired = !!this.save.regional[r.district];
+    const a = ECON.automation;
+    const gain = sites.reduce((n, s) => n + (s.owned && s.hasManager ? s.estimateProfit() * (a.regionalAway - a.awayEfficiency) : 0), 0);
+    return { hired, ready: !hired && sites.length > 0 && managed === sites.length, owned, managed, total: sites.length, gain };
+  }
+
+  hireRegional(district: string) {
+    const r = REGIONAL.find((x) => x.district === district);
+    if (!r) return;
+    const st = this.regionalState(r);
+    if (!st.ready || !this.spend(r.cost)) return;
+    this.save.regional[district] = true;
+    this.audio.upgrade();
+    this.audio.levelUp();
+    this.particles.burst(this.player.x, 2, this.player.z, [0x4c8df6, 0xffc93c, 0xffffff], 24, 3.4, 0.12);
+    this.player.hop = 1;
+    bus.emit('toast', { text: `${r.title} hired: ${DISTRICTS.find((d) => d.id === district)?.name ?? 'the district'} now runs at ${Math.round(ECON.automation.regionalAway * 100)}% without you`, kind: 'gold' });
     bus.emit('change');
     this.persist(true);
   }
@@ -728,7 +774,7 @@ export class Game {
     for (const s of this.sites) {
       if (!s.owned || !s.hasManager) continue;
       const est = s.estimateProfit();
-      if (!s.active) total += est * ECON.automation.awayEfficiency;
+      if (!s.active) total += est * this.awayEfficiency(s.def);
       total += est * ECON.franchise.share * (this.save.branches[s.def.id] ?? 0);
     }
     return total;
@@ -740,8 +786,12 @@ export class Game {
     if (elapsed < ECON.automation.offlineMinSeconds) return;
     const seconds = Math.min(elapsed, ECON.automation.offlineCapHours * 3600);
     let perSec = 0;
-    for (const s of this.sites) if (s.owned && s.hasManager) perSec += s.estimateProfit() * (1 + ECON.franchise.share * (this.save.branches[s.def.id] ?? 0));
-    const amount = Math.floor(perSec * ECON.automation.offlineEfficiency * seconds);
+    for (const s of this.sites) {
+      if (!s.owned || !s.hasManager) continue;
+      const branches = ECON.automation.offlineEfficiency * ECON.franchise.share * (this.save.branches[s.def.id] ?? 0);
+      perSec += s.estimateProfit() * (this.offlineEfficiency(s.def) + branches);
+    }
+    const amount = Math.floor(perSec * seconds);
     if (amount > 0) this.offline = { amount: amount + (this.offline?.amount ?? 0), seconds };
   }
 
@@ -850,6 +900,10 @@ export class Game {
       st.dayCosts = 0;
     }
     bus.emit('toast', { text: `Day ${this.save.day - 1} closed · Profit ${formatCash(Math.max(0, profit))}`, kind: 'blue' });
+    for (const s of this.sites) {
+      const fees = s.collectFees();
+      if (fees > 0) bus.emit('toast', { text: `${s.def.name}: ${s.members} members paid ${formatCash(fees)}`, kind: 'gold' });
+    }
     for (const s of this.sites) {
       const line = s.owned ? s.trending : null;
       if (line) bus.emit('toast', { text: `${s.def.products.find((x) => x.id === line)!.name} are in fashion today at ${s.def.name}`, kind: 'gold' });

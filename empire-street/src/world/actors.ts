@@ -28,6 +28,8 @@ export class Actor {
   stride = 0;
   hop = 0;
   sitting = false;
+  /** Running on the spot (a treadmill). */
+  jog = false;
   stack: CarryStack;
   private path: number[] = [];
   private pathIdx = 0;
@@ -81,7 +83,7 @@ export class Actor {
       if (this.pathIdx >= this.path.length) this.arrived = true;
     }
     if (this.arrived && this.faceAfter !== null) this.rot = angleLerp(this.rot, this.faceAfter, dt * 10);
-    this.animate(dt, moving ? 1 : 0, this.speed);
+    this.animate(dt, moving || this.jog ? 1 : 0, this.speed);
   }
 
   animate(dt: number, target: number, speed: number) {
