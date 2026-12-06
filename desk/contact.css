@@ -233,6 +233,8 @@ html[data-theme="dark"] .ct-bubble-me .ct-logo { box-shadow: none; }
 .c-hero .pg-h1 { max-width: 13em; }
 .c-hello { display: inline-block; color: var(--cobalt-ink); transition: opacity .25s, transform .25s var(--ease); }
 .c-hello .is-out { opacity: 0; }
+/* on phones the rotating greeting sits on its own line, so a long word (നമസ്കാരം, bonjour) never re-wraps the headline and moves the page */
+@media (max-width: 600px) { .c-hero .pg-h1 em { display: block; } }
 [data-ct-hello-word] { display: inline-block; transition: opacity .25s, transform .25s var(--ease); }
 [data-ct-hello-word].is-out { opacity: 0; transform: translateY(-.2em); }
 .c-status { gap: 8px; margin-bottom: 4px; }

@@ -1,6 +1,6 @@
 import { applySharedShell, ensureTracking } from './site-shell.ts';
 import { applyDeskShell, isDeskPage } from './desk-shell.ts';
-import { isLegacyArticle, refreshArticleAssets, toDeskArticle } from './article-desk.ts';
+import { isLegacyArticle, quietAsides, refreshArticleAssets, toDeskArticle } from './article-desk.ts';
 import { enhanceArabic, isLegacyArabic, refreshArabicAssets, selfHostArabicFont, toDeskArabic } from './arabic-desk.ts';
 import { markRecent } from './recent.ts';
 
@@ -34,9 +34,9 @@ function renderPage(html: string, pathname: string) {
   // Arabic pages move to the Arabic, right-to-left Open Desk shell.
   if (isLegacyArabic(html, pathname)) return applyDeskShell(enhanceArabic(toDeskArabic(selfHostArabicFont(html)), pathname), pathname);
   // Insights articles still on the earlier frame move to the Open Desk shell here.
-  if (isLegacyArticle(html, pathname)) return applyDeskShell(toDeskArticle(html), pathname);
+  if (isLegacyArticle(html, pathname)) return applyDeskShell(quietAsides(toDeskArticle(html)), pathname);
   // Redesigned pages carry their own stylesheet and the Open Desk shell.
-  if (isDeskPage(html)) return applyDeskShell(html.includes('/desk/article.css') ? refreshArticleAssets(html) : html.includes('/ar/ar.css') ? enhanceArabic(refreshArabicAssets(selfHostArabicFont(html)), pathname) : selfHostArabicFont(html), pathname);
+  if (isDeskPage(html)) return applyDeskShell(html.includes('/desk/article.css') ? quietAsides(refreshArticleAssets(html)) : html.includes('/ar/ar.css') ? enhanceArabic(refreshArabicAssets(selfHostArabicFont(html)), pathname) : selfHostArabicFont(html), pathname);
   const isFieldGuide = /\bfield-guide-page\b/i.test(html);
   const pageStyles = `${interiorStyles}${isFieldGuide ? fieldGuideStyles : ''}${experienceStyles}${qualityRepairStyles}`;
   const path = pathname.replace(/^\/+|\/+$/g, '');

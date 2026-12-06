@@ -25,7 +25,7 @@
   stick.className = 'ar-stick';
 
   const ownList = content.querySelector('[class*="toc"], nav[aria-label*="ontents" i]');
-  const headings = [...content.querySelectorAll('h2')].filter((h) => h.textContent.trim() && !h.closest('details, .cta-section, [class*="toc"], aside, nav'));
+  const headings = [...content.querySelectorAll('h2')].filter((h) => h.textContent.trim() && !h.closest('details, .cta-section, [class*="toc"], aside, nav, .blog-sidebar, .pocket-note, .cx-pull'));
   const used = new Set();
   const slug = (text) => {
     let base = text.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'section';

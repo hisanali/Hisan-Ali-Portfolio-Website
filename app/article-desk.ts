@@ -5,7 +5,7 @@
    It runs inside scripts/generate-static-site.mjs, so a new post written in the old format is
    moved the next time the site is generated. Once moved, a page is left alone. */
 
-const version = '20261206-1';
+const version = '20261211-1';
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
 const socialLabels: Record<string, string> = {
   'linkedin-in': 'LinkedIn', linkedin: 'LinkedIn', instagram: 'Instagram', globe: 'Website',
@@ -87,4 +87,29 @@ function ensureMain(html: string) {
 /* keeps moved articles on the current article stylesheet and script */
 export function refreshArticleAssets(html: string) {
   return ensureMain(html.replace(/(\/desk\/article\.(?:css|js))\?v=[\w-]+/g, `$1?v=${version}`));
+}
+
+/* Sidebars and pull notes inside an article were <aside> elements, which screen readers list as
+   page regions of their own even though they sit inside the main content. They become a plain
+   <div> (a pull note keeps role="note"), matched to their own closing tag. */
+const quietClasses: Record<string, string> = { 'blog-sidebar': '', 'pocket-note': ' role="note"', 'cx-pull': ' role="note"' };
+export function quietAsides(html: string) {
+  if (!html.includes('<aside')) return html;
+  const opening = new RegExp(`<aside\\b([^>]*\\bclass="(${Object.keys(quietClasses).join('|')})\\b[^"]*"[^>]*)>`);
+  const tags = /<(\/?)aside\b[^>]*>/g;
+  let page = html;
+  for (let match = opening.exec(page); match; match = opening.exec(page)) {
+    tags.lastIndex = match.index + match[0].length;
+    let depth = 0;
+    let close: RegExpExecArray | null = null;
+    for (let tag = tags.exec(page); tag; tag = tags.exec(page)) {
+      if (!tag[1]) { depth += 1; continue; }
+      if (depth === 0) { close = tag; break; }
+      depth -= 1;
+    }
+    if (!close) break;
+    const role = /\brole=/.test(match[1]) ? '' : quietClasses[match[2]];
+    page = `${page.slice(0, match.index)}<div${match[1]}${role}>${page.slice(match.index + match[0].length, close.index)}</div>${page.slice(close.index + close[0].length)}`;
+  }
+  return page;
 }
