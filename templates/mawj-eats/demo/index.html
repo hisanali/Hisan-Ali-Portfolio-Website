@@ -334,6 +334,11 @@ fieldset{border:0;min-width:0}
 .rchip input:checked+span{background:var(--chip-on);color:var(--chip-on-ink);box-shadow:none}
 .rchip input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 .rchip input:active+span{transform:scale(.94)}
+.seg .rchip span{width:100%;min-width:0;background:transparent;box-shadow:none;color:var(--muted)}
+.seg .rchip input:checked+span{background:var(--surface);color:var(--ink);box-shadow:var(--sh)}
+#tips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#tips .rchip span{min-width:0;padding:0 4px;font-size:13.5px}
+.inp::placeholder{text-transform:none}
 .custom-tip{display:flex;align-items:center;gap:8px;margin-top:10px;padding:0 12px;min-height:46px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
 .custom-tip[hidden]{display:none}
 .custom-tip input{flex:1;min-width:0;height:44px;font-weight:700}
@@ -412,7 +417,7 @@ fieldset{border:0;min-width:0}
 .qty button:hover{background:var(--surface)}
 .qty button:disabled{opacity:.4;cursor:default}
 .qty output{min-width:28px;text-align:center;font:850 19px var(--fd)}
-.sheet-foot .btn{flex:1;min-height:54px;justify-content:space-between}
+.sheet-foot .btn{flex:1;min-height:54px;justify-content:space-between;white-space:nowrap}
 .alert .sheet-body{padding-top:28px;text-align:center}
 .alert .sheet-body p{margin-top:8px;color:var(--muted)}
 .alert .art{width:96px;height:96px;margin:0 auto 12px}
@@ -572,7 +577,7 @@ fieldset{border:0;min-width:0}
 .tr-food{position:relative;width:84px;height:84px;flex:none}
 .tr-food .art{width:84px;height:84px}
 .steam{position:absolute;left:50%;top:-6px;width:30px;margin-left:-15px;height:24px}
-.steam i{position:absolute;bottom:0;width:4px;height:16px;border-radius:2px;background:var(--muted);opacity:0;animation:steam 1.8s ease-out infinite}
+.steam i{position:absolute;bottom:0;width:3px;height:14px;border-radius:3px;background:var(--muted);opacity:0;filter:blur(.6px);animation:steam 1.8s ease-out infinite}
 .steam i:nth-child(1){left:3px}.steam i:nth-child(2){left:13px;animation-delay:.5s}.steam i:nth-child(3){left:23px;animation-delay:1s}
 @keyframes steam{0%{opacity:0;transform:translateY(6px) scaleY(.6)}40%{opacity:.5}100%{opacity:0;transform:translateY(-12px) scaleY(1)}}
 .tr-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
@@ -996,7 +1001,7 @@ fieldset{border:0;min-width:0}
         <p class="tr-kick" id="trKick"></p>
         <h2 class="tr-h" id="tr-h">Preparing your food</h2>
         <div class="tr-eta">
-          <div><span class="tr-eta-l" id="trEtaL">Arriving in</span><b id="trEta" aria-hidden="true">28:00</b><small>min · est. <span id="trAt"></span> · demo clock runs fast</small></div>
+          <div><span class="tr-eta-l" id="trEtaL">Arriving in</span><b id="trEta" aria-hidden="true">28:00</b><small id="trEtaS">min · est. <span id="trAt"></span> · demo clock runs fast</small></div>
           <div class="tr-food"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><svg class="art" id="trFood" aria-hidden="true"><use href="#a-meat"/></svg></div>
         </div>
         <div class="tr-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

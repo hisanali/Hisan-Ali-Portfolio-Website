@@ -101,9 +101,12 @@ function init() {
   const gold = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.2, envMapIntensity: 1.35, flatShading: true });
   const goldSmooth = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.25, envMapIntensity: 1.3 });
   const liqCol = new THREE.Color(window.oudAmber?.scents?.[window.oudAmber.current]?.col || '#c0621e');
-  const deep = (c) => c.clone().lerp(new THREE.Color('#1a0306'), 0.25);
-  // self-lit liquid (it glows with the light passing through it) with a glossy clearcoat skin
-  const liquidMat = new THREE.MeshPhysicalMaterial({ color: 0x0a0102, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: deep(liqCol), emissiveIntensity: 1, envMapIntensity: 0.6 });
+  // The liquid tints whatever the glass refracts: a multiply layer drawn over the glass,
+  // plus a faint additive glow, so the lattice behind still shows through in colour.
+  const tintOf = (c) => c.clone().lerp(new THREE.Color('#ffffff'), 0.08);
+  const glowOf = (c) => c.clone().multiplyScalar(0.16);
+  const liquidMat = new THREE.MeshBasicMaterial({ color: tintOf(liqCol), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation });
+  const glowMat = new THREE.MeshBasicMaterial({ color: glowOf(liqCol), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, blending: THREE.AdditiveBlending });
   const stone = new THREE.MeshPhysicalMaterial({ color: 0x3a0f18, roughness: 0.3, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.8 });
 
   /* scene graph: rig (placed & scaled to the stage) > content > turn (dragged) */
@@ -120,12 +123,13 @@ function init() {
   const ls = new THREE.Shape(); { const x = 0.64, c = 0.16; ls.moveTo(-x + c, 0); ls.lineTo(x - c, 0); ls.lineTo(x, c * 0.6); ls.lineTo(x, 1); ls.lineTo(-x, 1); ls.lineTo(-x, c * 0.6); ls.closePath(); }
   const liqGeo = new THREE.ExtrudeGeometry(ls, { depth: 0.58, bevelEnabled: false, curveSegments: 1 });
   liqGeo.translate(0, 0, -0.29);
-  const liquid = new THREE.Mesh(liqGeo, liquidMat);
+  const liquid = new THREE.Mesh(liqGeo, liquidMat); liquid.renderOrder = 3;
+  const glow = new THREE.Mesh(liqGeo, glowMat); glow.renderOrder = 4; liquid.add(glow);
   const LIQ_BASE = -0.84, LIQ_MAX = 1.46, FULL = 0.86;
   liquid.position.y = LIQ_BASE; turn.add(liquid);
   // meniscus sheen on top of the liquid
-  const surf = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.56), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }));
-  surf.rotation.x = -Math.PI / 2; turn.add(surf);
+  const surf = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.56), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.14, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+  surf.renderOrder = 5; surf.rotation.x = -Math.PI / 2; turn.add(surf);
 
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.22, 8), glass); neck.position.y = 1.14; neck.rotation.y = Math.PI / 8; turn.add(neck);
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.07, 40), goldSmooth); collar.position.y = 1.235; turn.add(collar);
@@ -141,7 +145,7 @@ function init() {
   labelTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshStandardMaterial({ map: labelTex, metalness: 0.72, roughness: 0.3, envMapIntensity: 1.25, transparent: true }));
   // transparent keeps the label out of the glass's refraction pass, so it is not seen twice
-  label.position.set(0, -0.12, 0.484); turn.add(label);
+  label.position.set(0, -0.12, 0.484); label.renderOrder = 6; turn.add(label);
   function drawLabel(name) {
     const x = lc.getContext('2d'), W = 600, H = 400;
     const g = x.createLinearGradient(0, 0, W, H);
@@ -270,10 +274,10 @@ function init() {
 
   /* liquid: fill on load, drain and refill on a scent change */
   let level = reduceQ.matches ? FULL : 0.04, levelT = FULL, pending = null;
-  const colT = deep(liqCol);
+  const colT = liqCol.clone();
   addEventListener('oa:scent', (e) => {
     const d = e.detail;
-    if (reduceQ.matches) { colT.copy(deep(new THREE.Color(d.col))); liquidMat.emissive.copy(colT); labelName = d.name; drawLabel(labelName); render(); return; }
+    if (reduceQ.matches) { colT.set(d.col); liquidMat.color.copy(tintOf(colT)); glowMat.color.copy(glowOf(colT)); labelName = d.name; drawLabel(labelName); render(); return; }
     pending = d; levelT = 0.05; kick();
   });
 
@@ -292,13 +296,14 @@ function init() {
     turn.rotation.x = 0.06;
     content.position.y = -0.32 + (reduce ? 0 : Math.sin(t * 0.9) * 0.025);
     // liquid
-    if (pending && level <= 0.08) { colT.copy(deep(new THREE.Color(pending.col))); labelName = pending.name; drawLabel(labelName); pending = null; levelT = FULL; }
+    if (pending && level <= 0.08) { colT.set(pending.col); labelName = pending.name; drawLabel(labelName); pending = null; levelT = FULL; }
     const k = 1 - Math.pow(pending ? 0.12 : 0.35, dt);
     level += (levelT - level) * k;
-    liquidMat.emissive.lerp(colT, 1 - Math.pow(0.02, dt));
+    const lk = 1 - Math.pow(0.02, dt);
+    liquidMat.color.lerp(tintOf(colT), lk); glowMat.color.lerp(glowOf(colT), lk);
     const hgt = 0.02 + level * LIQ_MAX;
     liquid.scale.y = hgt; surf.position.y = LIQ_BASE + hgt + 0.002;
-    surf.visible = level > 0.03;
+    surf.visible = liquid.visible = level > 0.03;
     // smoke
     const sm = reduce ? 0.25 : 1;
     for (const o of smokes) {

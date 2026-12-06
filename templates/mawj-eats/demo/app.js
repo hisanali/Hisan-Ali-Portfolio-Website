@@ -622,7 +622,7 @@ function updateItem() {
   const sel = readSel(), u = unit({ iid: cur.it.id, sel, note: '' });
   $('#itQty').textContent = cur.qty;
   $('[data-act="it-qty"][data-d="-1"]').disabled = cur.qty <= 1;
-  $('#itAddL').textContent = `Add ${cur.qty} to basket`;
+  $('#itAddL').textContent = `Add ${cur.qty}`;
   $('#itAddP').textContent = omr(u * cur.qty);
 }
 $('#itBody').addEventListener('change', updateItem);
@@ -965,7 +965,7 @@ ${blocks}
 <path class="m-edge" d="M-60 400H680M290 150V700" stroke-width="24"/><path class="m-road" d="M-60 400H680M290 150V700" stroke-width="18"/>
 <path class="m-edge" d="${beach}" stroke-width="24"/><path class="m-road" d="${beach}" stroke-width="18"/>
 <path id="mBeach" d="M30 168C130 168 190 138 300 146" fill="none"/>
-<text class="m-lbl"><textPath href="#mBeach">Beach Road</textPath></text>
+<text class="m-lbl"><textPath href="#mBeach" startOffset="22%">Beach Road</textPath></text>
 <text class="m-lbl" x="330" y="74" style="font-size:14px;opacity:.85">Sea of Oman</text>
 <path class="m-path" d="${MAP.route}"/>
 <path class="m-done" id="mDone" d="${MAP.route}"/>
@@ -1048,8 +1048,10 @@ function tick() {
     $('#trEtaL').textContent = s === 4 ? 'Delivered at' : 'Arriving in';
     if (s === 4) $('#stars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button class="tap" data-act="rate" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" aria-pressed="false">${starIc()}</button>`).join('');
   }
-  $('#trEta').textContent = s === 4 ? clock(o.start + DUR).replace(/ (am|pm)/, '') : `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
-  $('#trAt').textContent = clock(o.placed + o.eta * 60000);
+  $('#trEta').textContent = s === 4 ? clock(o.placed + o.eta * 60000).replace(/ (am|pm)/, '') : `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+  if (s === 4) $('#trEtaS').textContent = 'Right on time. Thanks for ordering with Mawj.';
+  else if (!$('#trAt')) $('#trEtaS').innerHTML = 'min · est. <span id="trAt"></span> · demo clock runs fast';
+  if ($('#trAt')) $('#trAt').textContent = clock(o.placed + o.eta * 60000);
   $$('.tr-bar i').forEach((b, i) => { b.style.setProperty('--p', clamp((f - TH[i]) / (TH[i + 1] - TH[i]), 0, 1).toFixed(3)); });
   if (reduced() || !trRaf) moveRider();
 }
