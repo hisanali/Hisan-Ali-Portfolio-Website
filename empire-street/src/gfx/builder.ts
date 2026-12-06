@@ -126,6 +126,32 @@ export class Builder {
     return this.add(new THREE.CylinderGeometry(r, r, h, o?.seg ?? 8, 1, true, -arc / 2, arc), color, x, y + h / 2, z, o);
   }
 
+  /** Any geometry, centred at (x, y, z) before the frame is applied. The geometry is consumed. */
+  custom(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+    this.add(geo, color, x, y, z, o);
+    geo.dispose();
+    return this;
+  }
+
+  /**
+   * A flat slab seen from above: `pts` are [x, z] corners, the slab runs from y up by `h`.
+   * Wings, tailplanes and anything else shaped like a cut-out.
+   */
+  slab(pts: [number, number][], h: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+    const shape = new THREE.Shape(pts.map(([px, pz]) => new THREE.Vector2(px, -pz)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    return this.custom(geo, color, x, y, z, o);
+  }
+
+  /** A flat cut-out standing upright: `pts` are [x, y] corners, `t` thick, centred on z (a tail fin). */
+  fin(pts: [number, number][], t: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+    const shape = new THREE.Shape(pts.map(([px, py]) => new THREE.Vector2(px, py)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
+    geo.translate(0, 0, -t / 2);
+    return this.custom(geo, color, x, y, z, o);
+  }
+
   get empty(): boolean { return this.parts.length === 0; }
 
   geometry(): THREE.BufferGeometry {

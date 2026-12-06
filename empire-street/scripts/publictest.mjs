@@ -102,7 +102,7 @@ await page.evaluate((life) => {
   g.save.reputation.neighborhood = 7000;
 }, lifetime);
 for (const id of ['burger', 'coffee', 'pizza', 'bakery', 'supermarket', 'icecream', 'carwash', 'petrol', 'fashion', 'electronics', 'cinema', 'gym', 'furniture', 'hotel', 'factory', 'warehouse', 'mall', 'airport']) await buildOut(id);
-await page.evaluate(() => { const g = window.__es; g.setStyle('pizza', 1); g.save.sites.pizza.style = 1; });
+await page.evaluate(() => { const g = window.__es; g.setStyle('pizza', 1); g.save.sites.pizza.style = 1; g.home.build('plot'); });
 await gameWait(1);
 const before = await page.evaluate(() => {
   const g = window.__es;
@@ -130,7 +130,7 @@ await page.waitForTimeout(900);
 const opened = await modalOpen();
 await shot('p-exchange');
 check('standing on the bell opens the Stock Exchange', /Stock Exchange/.test(opened) && /258 new shares/.test(opened) && /\+258%/.test(opened), opened.slice(0, 160));
-check('the exchange lists what is sold and what is kept', /You sell18 businesses/.test(opened) && /You keepYour level, reputation, achievements/.test(opened), opened.slice(0, 400));
+check('the exchange lists what is sold and what is kept', /You sell18 businesses/.test(opened) && /You keepYour home, level, reputation, achievements/.test(opened), opened.slice(0, 400));
 await page.click('[data-ipo="close"]');
 await page.waitForTimeout(200);
 const shut = await modalOpen();
@@ -161,14 +161,14 @@ const after = await page.evaluate(() => {
     contracts: Object.keys(g.save.contracts).length, branches: Object.keys(g.save.branches).length, regional: Object.keys(g.save.regional).length,
     rep: g.save.reputation.neighborhood, style: g.save.sites.pizza.style, unlocked: Object.keys(g.save.sites.burger.unlocked).length,
     open: g.districtOpen('commercial'), x: g.player.x, burgerPrice: g.sites[0].priceMult / g.reputationState('neighborhood').price, rank: g.rank.title, missions: g.save.missions.active.length,
-    ticker: g.tickerText(),
+    ticker: g.tickerText(), home: !!g.save.home.built.plot,
   };
 });
 check('the bell rings: the new company starts with a welcome', /The bell rings/.test(welcome) && /258 shares/.test(welcome) && /x3\.58/.test(welcome), welcome.slice(0, 120));
 // (the Opening Bell's $5,000 may already have been paid)
 check('every business is sold: only the burger shop, bare, and the starting cash', after.owned.join() === 'burger' && after.unlocked === 0 && after.cash <= 5050 && after.lifetime <= 5000, JSON.stringify(after));
 check('contracts, branches and regional managers go with the businesses', after.contracts === 0 && after.branches === 0 && after.regional === 0);
-check('level, reputation, achievements, stats and shop styles are kept', after.level === before.level && after.xp === before.xp && after.rep === 7000 && after.ach >= before.ach && after.served === before.served && after.style === 1, JSON.stringify(after));
+check('home, level, reputation, achievements, stats and shop styles are kept', after.level === before.level && after.xp === before.xp && after.rep === 7000 && after.ach >= before.ach && after.served === before.served && after.style === 1 && after.home, JSON.stringify(after));
 check('it is still the same game, so the account keeps it in step', after.id === before.id && after.playTime >= before.playTime, `${after.id} ${before.id} ${after.playTime} ${before.playTime}`);
 check('the districts close again behind their gates', !after.open && after.x < 20, JSON.stringify({ open: after.open, x: after.x }));
 check('the shares are kept with what was earned before', after.p.listings === 1 && after.p.shares === 258 && after.p.earned >= lifetime && after.p.fresh, JSON.stringify(after.p));

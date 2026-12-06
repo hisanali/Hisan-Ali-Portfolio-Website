@@ -1,3 +1,4 @@
+import { HOME_PIECES } from './home';
 import type { SaveData } from '../core/state';
 import { tierIndex } from './economy';
 
@@ -85,6 +86,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'visits500', name: 'Landlord', desc: 'Have shoppers visit your leased shop units 500 times', icon: 'bag', target: 500, reward: 120_000_000_000, value: (s) => s.stats.visits },
   { id: 'earn10t', name: 'Ten Trillion', desc: 'Earn $10,000,000,000,000 in total', icon: 'coin', target: 10_000_000_000_000, reward: 400_000_000_000, value: earned, money: true },
   { id: 'own18', name: 'Global Empire', desc: 'Own 18 businesses', icon: 'shop', target: 18, reward: 3_000_000_000_000, value: owned },
+  { id: 'home1', name: 'Home Sweet Home', desc: 'Build the ground floor of your home', icon: 'home', target: 1, reward: 20_000, value: (s) => (s.home.built.ground ? 1 : 0) },
+  { id: 'homeAll', name: 'Dream Home', desc: 'Build every part of your home', icon: 'home', target: HOME_PIECES.length, reward: 500_000_000, value: (s) => Object.values(s.home.built).filter(Boolean).length },
   { id: 'flyers1000', name: 'Frequent Flyer', desc: 'Fly 1,000 passengers', icon: 'plane', target: 1000, reward: 1_500_000_000_000, value: (s) => s.stats.passengers },
   { id: 'public1', name: 'Opening Bell', desc: 'Take your company public at the Stock Exchange', icon: 'chart', target: 1, reward: 5_000, value: (s) => s.prestige.listings, live: true },
   { id: 'public3', name: 'Serial Founder', desc: 'Go public 3 times', icon: 'chart', target: 3, reward: 50_000, value: (s) => s.prestige.listings, live: true },

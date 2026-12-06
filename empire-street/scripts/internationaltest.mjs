@@ -200,6 +200,28 @@ await gameWait(5);
 const away = await air(`return { x: s.plane.position.x, stand: s.def.departures.stand[0], bridge: s.bridge.tunnel.scale.z };`);
 check('the plane taxis away from the stand after it leaves, with the jet bridge pulled back', away.x > away.stand + 1 && away.bridge < 3, JSON.stringify(away));
 
+// ---- 6b. boarding: passengers walk down the jet bridge before the door closes, never after ---
+// The boarding call comes 12 s before a departure, while the plane is still at the stand.
+await page.waitForFunction(() => { const s = window.__es.sites.find((x) => x.def.id === 'airport'); const c = s.departureCountdown(); return c > 20 && c < 30; }, null, { timeout: 240_000, polling: 100 });
+await waitSeated();
+const waiting = await air(`return { open: s.boardingOpen(), seated: s.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor).length, boarding: s.customers.filter((c) => c.state === 'board').length };`);
+check('before the boarding call, passengers stay in their seats', !waiting.open && waiting.seated >= 1 && waiting.boarding === 0, JSON.stringify(waiting));
+await page.waitForFunction(() => { const s = window.__es.sites.find((x) => x.def.id === 'airport'); return s.departureCountdown() < 10; }, null, { timeout: 120_000, polling: 100 });
+const call = await air(`return { open: s.boardingOpen(), bridge: s.bridge.tunnel.scale.z, planeX: s.plane.position.x, stand: s.def.departures.stand[0] + s.x0,
+  walking: s.customers.filter((c) => c.state === 'board').length, seated: s.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor).length };`);
+check('at the boarding call the passengers get up and walk to the gate, with the plane docked at the jet bridge',
+  call.open && call.seated === 0 && Math.abs(call.planeX - call.stand) < 0.01 && call.bridge > 3, JSON.stringify(call));
+// From the moment the door closes until the next plane docks, nobody walks towards it.
+const flightsNow = await page.evaluate(() => window.__es.save.stats.flights);
+await page.waitForFunction((n) => window.__es.save.stats.flights > n, flightsNow, { timeout: 120_000, polling: 50 });
+const late = [];
+for (let i = 0; i < 20; i++) {
+  late.push(await air(`return { t: Math.round(s.departureCountdown()), walking: s.customers.filter((c) => c.state === 'board').length, open: s.boardingOpen() };`));
+  await gameWait(1);
+}
+check('once the plane\'s door closes nobody is left walking to it, and boarding stays shut until the next plane is in',
+  late.every((l) => l.walking === 0 && !l.open), JSON.stringify(late.filter((l) => l.walking > 0 || l.open).slice(0, 3)));
+
 // ---- 7. without a suitcase in the hold a passenger pays half --------------------------------
 await air(`s.shelves.find((x) => x.def.id === 'hold').pile.setCount(0); for (const t of s.tables) t.tip.set(0);`);
 await waitSeated();
@@ -207,6 +229,7 @@ const half = await air(`
   const pax = s.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor);
   for (const c of pax) c.vip = false;
   const rating = s.save.rating;
+  for (const c of pax) s.board(c);
   s.depart();
   return { pax: pax.length, paid: s.tables.reduce((a, t) => a + t.tip.amount, 0), fare: s.fareOf(), rating, after: s.save.rating };`);
 check('a passenger whose suitcase is not in the hold pays half the fare, and the rating drops', half.pax >= 1 && Math.abs(half.paid - half.fare * half.pax * 0.5) <= half.pax * 2 && half.after < half.rating, JSON.stringify(half));

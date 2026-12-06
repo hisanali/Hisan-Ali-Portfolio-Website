@@ -34,6 +34,7 @@ export const ICON: Record<string, string> = {
   branch: svg('<path d="M12 13.500V10M12 10H6v3.500M12 10h6v3.500"/><rect x="9" y="3.500" width="6" height="6.500" rx="1.200"/><rect x="3" y="13.500" width="6" height="6.500" rx="1.200"/><rect x="15" y="13.500" width="6" height="6.500" rx="1.200"/>'),
   drop: svg('<path d="M12 3.5c3.4 4 5.6 6.9 5.6 9.9a5.6 5.6 0 11-11.2 0c0-3 2.2-5.9 5.6-9.9z"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/><circle cx="12" cy="12" r="6.5"/>'),
+  home: svg('<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.2V20h12V9.2"/><path d="M10 20v-5.5h4V20"/>'),
   plane: svg('<path d="M10.5 3.8a1.5 1.5 0 013 0V9l7 4.2v2l-7-2.2v4.4l2 1.6v1.6l-3.5-1-3.5 1V19l2-1.6v-4.4l-7 2.2v-2l7-4.2z"/>'),
   bag: svg('<path d="M5 8.5h14l-1.2 12H6.2z"/><path d="M9 10.5V7a3 3 0 016 0v3.5"/>'),
   box: svg('<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/><path d="M7.8 5.2l8.4 4.6"/>'),

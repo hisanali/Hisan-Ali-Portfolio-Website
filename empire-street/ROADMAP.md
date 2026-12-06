@@ -246,6 +246,33 @@ Alongside it, from player reports:
   passers-by) and High (pixel ratio up to 2.5, a 2048 shadow map, never lowered). Saved.
 - `npm run test:night` covers all of the above.
 
+## Your home, and a new airliner (done)
+
+- The player's own home on a plot at the west end of the street, past the burger shop, where an
+  empty laundromat used to stand: a fenced plot with a FOR SALE board, built pad by pad.
+- Sixteen pieces from $20,000 to $500,000,000: the plot, the ground floor, a garden, a kitchen,
+  a living room, a dining table, a staircase, the first floor, a bedroom, a bathroom, a study, a
+  balcony, a garage, a sports car, garden lights and a swimming pool.
+- Two real floors: the player walks in through the front door and up a fourteen-step staircase
+  to the first floor, with collision on each floor, a rail round the stairwell and a door onto
+  the balcony once it is built. The camera rises with the player.
+- A cutaway view: from outside the house has its roof; inside the ground floor, the upper floor
+  and the walls nearest the camera are hidden; upstairs, only the roof and the near walls go.
+- Comfort: every piece adds 1 to 3 points, each worth 1% on every price on the street (21% for
+  the finished home). The bedroom adds 2 hours of offline earnings.
+- Windows glow at night; garden lights along the path and over the garden.
+- A one-time message pointing to the plot, a Your home entry on the map with travel, two new
+  achievements (Home Sweet Home and Dream Home), and the home is kept on going public.
+- The airliner rebuilt: a rounded fuselage with a proper nose, windscreen and tail cone,
+  swept wings joined to the body with flaps and winglets, engines on pylons under the wings, a
+  tail fin and tailplanes, a belly fairing, landing gear, doors, and red, green and white
+  navigation lights with a red beacon.
+- Boarding fixed: passengers used to walk to the plane after it had pushed back. Boarding is now
+  called twelve seconds before departure, while the plane is at the bridge; each passenger pays
+  as they go through the door, and the door closes when the plane leaves.
+- `npm run test:home` covers the home; `npm run test:international` checks that nobody boards
+  after the door closes.
+
 ## Phase 5, part two: the wider empire (planned)
 
 - A second city: a new street reached from the International Hub, with its own districts.

@@ -52,6 +52,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
 | `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
 | `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, the steady shadows, a gate billboard that nothing stands in front of, and the night lights (dev server must be running) |
+| `npm run test:home` | Check the player's home: the plot and its fence, buying and building each piece, the walls and the cutaway view, the stairs and the first floor, collision on each floor, upstairs pads, the comfort bonus on prices, the bedroom's offline hours, garden lights at night, the map entry and reloading inside the house (dev server must be running) |
 | `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs flickering on at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
@@ -163,9 +164,13 @@ sharpest picture and finest shadows, never softened). All three choices are save
     airport. Carry boarding passes from the printer to the check-in desk. Each passenger takes a
     pass and drops a **suitcase** on the bag belt, then waits in the **gate lounge**. A plane
     leaves on a timetable, with a countdown over the boarding door, whether the lounge is full
-    or not: everyone seated boards and pays the **fare**, but only half of it if their suitcase
-    is still on the belt. Carry the bags to the **plane's hold** in time, or hire baggage
-    handlers. The plane taxis off and takes off, and the next one lands at the stand. More rows
+    or not. Boarding is called twelve seconds before it leaves: the seated passengers walk out
+    through the door and onto the plane while it is still at the bridge, each paying the
+    **fare**, but only half of it if their suitcase is still on the belt. The door closes when
+    the plane pushes back; anyone who has not made it waits for the next flight. Carry the bags
+    to the **plane's hold** in time, or hire baggage handlers. The airliner, with its swept
+    wings, engines under them and blinking navigation lights, taxis off and takes off, and the
+    next one lands at the stand. More rows
     of seats fill more of each flight, and a **duty-free** shop sells souvenirs and chocolates
     on the way to the desks.
 23. Once the Financial District is open, the square at its gate holds the **Stock Exchange**.
@@ -174,9 +179,20 @@ sharpest picture and finest shadows, never softened). All three choices are save
     those earnings in billions ($9T earns 94 shares, $100T earns 316). Each share adds 1% to
     every sale, fee, fare and rent for good. **Going public** sells every business with its
     upgrades, staff, cash, contracts, branches and regional managers, and you start again in the
-    burger shop with $50. You keep your level, reputation, achievements, stats, shop styles and
+    burger shop with $50. You keep your home, level, reputation, achievements, stats, shop styles and
     shares, and every gate closes again until the new company earns its way through. A second
     listing adds to the shares you already hold. The ticker over the exchange shows them.
+24. **Your home**: after a few minutes a message points to the plot for sale at the west end of
+    the street, past the burger shop. Buy it for $20,000 and build a house on it pad by pad, the
+    same way as a shop: the ground floor, a garden, a kitchen, a living room and a dining table;
+    then a staircase and a whole **first floor** with a bedroom, a bathroom, a study and a
+    balcony over the front door; then a garage, a sports car, garden lights and a swimming pool.
+    Sixteen pieces in all. Walk in through the front door and up the stairs: the roof and the
+    walls nearest the camera lift away so you can see inside, and upstairs pads can only be
+    built from upstairs. Every piece adds **comfort**, and each point of comfort adds 1% to
+    every price on the street, up to 21% for a finished home. The bedroom lets offline earnings
+    run for 2 more hours. The map has a **Your home** entry to walk straight there, and the home
+    is kept when the company goes public.
 
 Around the shops:
 
@@ -262,6 +278,7 @@ src/
                factory.ts, warehouse.ts                  Industrial Zone
                mall.ts                                   Financial District
                airport.ts                                International Hub
+               home.ts       the player's home: the plot, the house and its sixteen pieces
                version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
                meta.ts       achievements, regional managers, the daily and weekly challenge pools
@@ -280,6 +297,7 @@ src/
                nav.ts        grid A* pathfinding and player collision
                actors.ts     shared walking/carrying behaviour
                walkers.ts    passers-by on the pavements
+               home.ts       the player's home: build pads, the two floors, stairs, cutaway view
   gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
                night.ts      night lights: pools of light and glowing halos, headlights
                builder.ts    merged vertex-colour geometry helper
@@ -343,8 +361,9 @@ and kind of shop, the `rent` each visiting shopper leaves on its counter, and ho
 more customers to the whole business. A table's `for` limits it to the customers of one service
 or bank of checkout lanes, and a service's `dineChance` sets how many of its customers go on to
 a table or a unit.
-A business with `departures` has flights: a plane leaves every `every` seconds with everyone
-seated at a table marked `waitFor: 'flight'`, and each passenger pays `fee`, or half of it if no
+A business with `departures` has flights: a plane leaves every `every` seconds, and for the last
+`Site.BOARDING` seconds before it does, everyone seated at a table marked `waitFor: 'flight'`
+walks to the boarding door and pays `fee`, or half of it if no
 suitcase of theirs is in the shelf named by `hold`. A service with `drops` leaves one item on a
 producer's output for every customer it serves (a suitcase on the bag belt), and a producer
 with `fed: true` makes nothing by itself.

@@ -204,8 +204,12 @@ export class Stage {
 
   addShake(a: number) { this.shake = Math.min(0.5, this.shake + a); }
 
-  follow(x: number, z: number, dt: number) {
+  /** How high the point the camera looks at is: the floor the player is standing on. */
+  private focusY = 0;
+
+  follow(x: number, z: number, dt: number, y = 0) {
     const k = 1 - Math.exp(-dt * 5.5);
+    this.focusY += (y - this.focusY) * (1 - Math.exp(-dt * 7));
     if (this.zoomNow !== this.zoom) {
       this.zoomNow += (this.zoom - this.zoomNow) * (1 - Math.exp(-dt * 9));
       if (Math.abs(this.zoom - this.zoomNow) < 0.002) this.zoomNow = this.zoom;
@@ -217,8 +221,8 @@ export class Stage {
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const sx = (Math.random() - 0.5) * this.shake * 0.35;
     const sy = (Math.random() - 0.5) * this.shake * 0.35;
-    this.camera.position.set(this.focus.x + this.camOffset.x + sx, this.camOffset.y + sy, this.focus.z + this.camOffset.z);
-    this.camera.lookAt(this.focus.x, 0.6, this.focus.z);
+    this.camera.position.set(this.focus.x + this.camOffset.x + sx, this.camOffset.y + sy + this.focusY, this.focus.z + this.camOffset.z);
+    this.camera.lookAt(this.focus.x, 0.6 + this.focusY, this.focus.z);
     this.placeSun();
     this.fall(dt);
   }

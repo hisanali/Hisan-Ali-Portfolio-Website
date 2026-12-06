@@ -15,6 +15,8 @@ import { Player } from '../world/actors';
 import type { AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
 import { eastLimit, EXCHANGE, GATES, Street, WORLD_X0 } from '../world/street';
+import { Home } from '../world/home';
+import { HOME, type HomePiece } from '../config/home';
 import { Walkers } from '../world/walkers';
 import { nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
 import { AudioSystem } from './audio';
@@ -95,6 +97,10 @@ export class Game {
   private chars: CharacterRenderer;
   private bubbles: Bubbles;
   private collision: AABB[] = [];
+  /** The street's obstacles and the home's ground-level ones together. */
+  private collisionGround: AABB[] = [];
+  private homeVersion = -1;
+  home!: Home;
   private marker: THREE.Mesh;
   private last = 0;
   private time = 0;
@@ -147,6 +153,11 @@ export class Game {
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
     this.walkers = new Walkers();
+    this.home = new Home({
+      stage: this.stage, save: this.save, player: this.player, flights: this.flights, particles: this.particles, audio: this.audio,
+      toast: (text, kind) => bus.emit('toast', { text, kind }),
+      onBuilt: (piece) => this.onHomeBuilt(piece),
+    });
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.44, 0.54, 40).rotateX(-Math.PI / 2),
@@ -172,7 +183,7 @@ export class Game {
       powerOut: () => this.event?.kind === 'powercut',
       awayEfficiency: (def) => this.awayEfficiency(def),
       reputationPrice: (def) => this.reputationState(def.district ?? 'neighborhood').price,
-      shareMult: () => shareMult(this.save.prestige.shares),
+      shareMult: () => shareMult(this.save.prestige.shares) * this.home.incomeMult(),
       reputationVip: (def) => this.reputationState(def.district ?? 'neighborhood').vip,
       addReputation: (def, points) => this.addReputation(def.district ?? 'neighborhood', points),
       toast: (text, kind) => bus.emit('toast', { text, kind }),
@@ -735,6 +746,7 @@ export class Game {
     next.clock = old.clock;
     next.weather = { kind: 'sunny', t: 0 };
     next.missions = { active: [], done: old.missions.done, nextId: old.missions.nextId };
+    next.home = old.home; // the player's own home is not the company's to list
     for (const id of Object.keys(next.sites)) next.sites[id].style = old.sites[id]?.style ?? 0;
     next.prestige = { listings: old.prestige.listings + 1, shares: old.prestige.shares + st.gain, earned: totalEarned(old), fresh: true };
     this.switchTo(next);
@@ -785,6 +797,18 @@ export class Game {
   }
 
   travel(siteId: string) {
+    this.home.leave();
+    if (siteId === 'home') {
+      this.player.x = HOME.door;
+      this.player.z = 1.7;
+      this.player.vx = 0;
+      this.player.vz = 0;
+      this.player.rot = Math.PI;
+      this.stage.snapTo(this.player.x, this.player.z);
+      this.pickActiveSite(true);
+      this.goalTimer = 0;
+      return;
+    }
     const site = this.sites.find((s) => s.def.id === siteId);
     if (!site || !this.districtOpen(site.def.district)) return;
     const door = site.def.shell.door;
@@ -991,7 +1015,7 @@ export class Game {
     const elapsed = (Date.now() - this.save.lastSeen) / 1000;
     this.save.lastSeen = Date.now();
     if (elapsed < ECON.automation.offlineMinSeconds) return;
-    const seconds = Math.min(elapsed, ECON.automation.offlineCapHours * 3600);
+    const seconds = Math.min(elapsed, this.offlineCapHours() * 3600);
     let perSec = 0;
     for (const s of this.sites) {
       if (!s.owned || !s.hasManager) continue;
@@ -1001,6 +1025,11 @@ export class Game {
     const amount = Math.floor(perSec * seconds);
     this.passiveReputation(seconds / ECON.day.length, ECON.reputation.offlineShare);
     if (amount > 0) this.offline = { amount: amount + (this.offline?.amount ?? 0), seconds };
+  }
+
+  /** How many hours of offline earnings are paid: more once the home has a bedroom. */
+  offlineCapHours(): number {
+    return ECON.automation.offlineCapHours + this.home.offlineHours();
   }
 
   collectOffline() {
@@ -1027,6 +1056,31 @@ export class Game {
   private rebuildCollision() {
     this.collision = [...this.street.obstacles];
     for (const s of this.sites) this.collision.push(...s.obstacles);
+    this.collisionGround = [...this.collision, ...this.home.ground];
+    this.homeVersion = this.home.version;
+  }
+
+  /** What the player bumps into where they are now: on the street, or on the home's stairs or upper floor. */
+  private playerObstacles(): AABB[] {
+    if (this.home.level !== 'ground') return this.home.obstacles();
+    if (this.homeVersion !== this.home.version) this.rebuildCollision();
+    return this.collisionGround;
+  }
+
+  /** Once the first shop is doing well, the home plot is pointed out. */
+  private homeHint() {
+    if (this.save.flags['@homeHint'] || this.home.has('plot') || this.save.lifetime < 8_000) return;
+    this.save.flags['@homeHint'] = true;
+    bus.emit('toast', { text: 'A plot is for sale at the west end of the street: build your own home there', kind: 'blue' });
+  }
+
+  private onHomeBuilt(piece: HomePiece) {
+    for (const s of this.sites) s.applyUpgrades();
+    this.rebuildCollision();
+    this.addXp(5);
+    this.track('home', 1);
+    bus.emit('change');
+    this.persist(true);
   }
 
   private pickActiveSite(force = false) {
@@ -1127,8 +1181,10 @@ export class Game {
   /** `urgent`: a moment worth not losing (a purchase, leaving the page), so the cloud copy is not left waiting. */
   persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
-    this.save.pos.x = this.player.x;
-    this.save.pos.z = this.player.z;
+    // Upstairs or on the stairs, the game reopens at the foot of the stairs.
+    const at = this.home.restPosition();
+    this.save.pos.x = at.x;
+    this.save.pos.z = at.z;
     this.localOk = writeSave(this.save);
     this.cloud?.offer(this.save, urgent, leaving);
   }
@@ -1174,7 +1230,8 @@ export class Game {
 
     this.input.update();
     if (this.bot) this.bot(dt);
-    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.collision, this.stage.yaw);
+    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
+    this.home.update(dt, this.time, this.stage.night);
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
     this.flights.update(dt);
@@ -1201,7 +1258,7 @@ export class Game {
     this.updateWorld(dt);
     this.updateStreetSpots(dt);
     this.metaTimer -= dt;
-    if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); }
+    if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); this.homeHint(); }
     this.dateTimer -= dt / this.timeScale;
     if (this.dateTimer <= 0) {
       this.dateTimer = 20;
@@ -1216,7 +1273,7 @@ export class Game {
     stage.setWeather(this.weather, dt);
     stage.setPower(this.event?.kind !== 'powercut', dt);
     stage.setTime(this.save.clock);
-    stage.follow(this.player.x, this.player.z, dt);
+    stage.follow(this.player.x, this.player.z, dt, this.player.y);
     this.chars.begin(this.player.x, 24 + 16 * this.stage.zoom);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);
@@ -1226,7 +1283,7 @@ export class Game {
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
-    this.ring.position.set(this.player.x, 0.035, this.player.z);
+    this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();
     this.bubbles.end();

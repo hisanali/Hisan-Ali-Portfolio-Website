@@ -153,7 +153,7 @@ interface Pad {
   dwell: number; flyT: number; frac: number;
 }
 
-type CustomerState = 'walk' | 'browse' | 'queue' | 'seat' | 'eat' | 'leave';
+type CustomerState = 'walk' | 'browse' | 'queue' | 'seat' | 'eat' | 'board' | 'leave';
 
 class Customer extends Actor {
   state: CustomerState = 'walk';
@@ -332,6 +332,8 @@ export class Site {
   private doorsOpen = true;
   /** Seconds into the current departure cycle at the last update, to see when a plane leaves. */
   private flightT = -1;
+  /** Who has boarded the plane at the stand since the last departure, and what they paid. */
+  private flight = { pax: 0, missing: 0, total: 0 };
   private plane: THREE.Mesh | null = null;
   private bridge: { tunnel: THREE.Mesh; cab: THREE.Mesh } | null = null;
   freshMult = 1;
@@ -808,6 +810,13 @@ export class Site {
       if (!this.plane) {
         this.plane = M.planeMesh(this.def.theme.accent);
         this.plane.position.set(dep.stand[0], 0, dep.stand[1]);
+        // its navigation lights glow after dark: red to port, green to starboard, white at the tail
+        const nav = new NightBuilder();
+        nav.halo(...M.PLANE_LIGHTS.port, 0.55, 0xff4a3d, 0.85);
+        nav.halo(...M.PLANE_LIGHTS.starboard, 0.55, 0x4be08a, 0.85);
+        nav.halo(...M.PLANE_LIGHTS.tail, 0.45, 0xffffff, 0.7);
+        nav.halo(...M.PLANE_LIGHTS.beacon, 0.6, 0xff4a3d, 0.8);
+        this.plane.add(nav.build());
         this.group.add(this.plane);
         const tb = new Builder();
         M.jetBridgeTunnel(tb, this.def.theme.accent);
@@ -1907,7 +1916,11 @@ export class Site {
           break;
         case 'eat':
           c.eatT -= dt;
-          if (c.table!.def.waitFor) break; // boards when the plane leaves
+          if (c.table!.def.waitFor) {
+            // waits for the boarding call, then walks down the jet bridge to the plane
+            if (this.boardingOpen()) this.startBoarding(c);
+            break;
+          }
           if (c.table!.def.unit) {
             if (c.eatT <= 0) this.leaveUnit(c);
             break;
@@ -1929,6 +1942,9 @@ export class Site {
             c.seat = null;
             this.leave(c);
           }
+          break;
+        case 'board':
+          if (c.arrived) this.board(c);
           break;
         case 'leave':
           if (c.arrived) c.dead = true;
@@ -2047,52 +2063,82 @@ export class Site {
   }
 
   /**
-   * The plane leaves with everybody seated at the gate. Each pays the fare, or half of it if
-   * there was no suitcase of theirs in the hold, and walks out through the boarding door.
+   * Boarding opens this many seconds before a plane leaves: long enough for everybody at the gate
+   * to walk down the jet bridge while the plane is still at the stand.
+   */
+  static readonly BOARDING = 12;
+
+  /** True while the plane at the stand is boarding: from the boarding call until its door closes. */
+  boardingOpen(): boolean {
+    const dep = this.def.departures;
+    return !!dep && this.owned && this.flightPhase() >= dep.every - Site.BOARDING;
+  }
+
+  /** A passenger at the gate gets up at the boarding call and walks to the boarding door. Their seat is kept until they are on. */
+  private startBoarding(c: Customer) {
+    const dep = this.def.departures!;
+    c.sitting = false;
+    c.y = 0;
+    c.faceAfter = null;
+    c.state = 'board';
+    c.goTo(this.nav, this.wx(dep.door[0]), dep.door[1]);
+  }
+
+  /**
+   * A passenger steps through the boarding door onto the plane and pays the fare: the full fare if
+   * a suitcase of theirs is in the hold, half of it if not.
+   */
+  private board(c: Customer) {
+    const dep = this.def.departures!;
+    const ctx = this.ctx;
+    const hold = this.shelves.find((x) => x.def.id === dep.hold);
+    const bag = !!hold && hold.pile.count > 0;
+    if (bag) hold!.pile.setCount(hold!.pile.count - 1);
+    const t = c.table!;
+    const paid = Math.max(1, Math.round(this.fareOf() * ctx.eventPrice() * (bag ? 1 : 0.5) * (c.vip ? ECON.customers.vipPayMult : 1)));
+    t.tip.add(paid);
+    this.flight.pax++;
+    this.flight.total += paid;
+    if (!bag) this.flight.missing++;
+    this.save.stats.revenue += paid;
+    this.save.stats.dayRevenue += paid;
+    ctx.save.stats.passengers++;
+    ctx.addReputation(this.def, ECON.reputation.perSale);
+    ctx.addXp(ECON.xp.perItem * 2);
+    ctx.track('passenger', 1, this.def.id);
+    c.stack.clear();
+    c.seat!.who = null;
+    c.table = null;
+    c.seat = null;
+    c.dead = true;
+  }
+
+  /**
+   * The plane's door closes and it leaves with everybody who boarded. Anybody still on the way to
+   * the door goes back to their seat for the next flight.
    */
   private depart() {
     const dep = this.def.departures!;
     const ctx = this.ctx;
-    const pax = this.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor);
-    const hold = this.shelves.find((x) => x.def.id === dep.hold);
-    const bags = Math.min(pax.length, hold?.pile.count ?? 0);
-    if (hold && bags > 0) {
-      hold.pile.setCount(hold.pile.count - bags);
-      if (this.active) this.ctx.particles.burst(this.wx(hold.def.x), 0.9, hold.def.z, [0xffffff, 0x2f6fb5, 0xf2b134], 10, 2.2, 0.1);
+    for (const c of this.customers) {
+      if (c.state !== 'board' || !c.seat) continue;
+      c.state = 'seat';
+      c.faceAfter = c.seat.rot;
+      c.goTo(this.nav, c.seat.x, c.seat.z);
     }
-    if (pax.length === 0) return;
-    const fare = this.fareOf() * ctx.eventPrice();
-    let total = 0;
-    pax.forEach((c, i) => {
-      const t = c.table!;
-      const paid = Math.max(1, Math.round(fare * (i < bags ? 1 : 0.5) * (c.vip ? ECON.customers.vipPayMult : 1)));
-      t.tip.add(paid);
-      total += paid;
-      c.stack.clear();
-      c.seat!.who = null;
-      c.table = null;
-      c.seat = null;
-      c.sitting = false;
-      c.y = 0;
-      c.faceAfter = null;
-      c.goTo(this.nav, this.wx(dep.door[0]), dep.door[1]);
-      c.state = 'leave';
-    });
-    const missing = pax.length - bags;
-    this.save.stats.revenue += total;
-    this.save.stats.dayRevenue += total;
+    const { pax, missing } = this.flight;
+    this.flight = { pax: 0, missing: 0, total: 0 };
+    if (pax === 0) return;
+    const hold = this.shelves.find((x) => x.def.id === dep.hold);
+    if (this.active && hold) this.ctx.particles.burst(this.wx(hold.def.x), 0.9, hold.def.z, [0xffffff, 0x2f6fb5, 0xf2b134], 10, 2.2, 0.1);
     if (missing > 0) this.save.rating = Math.max(1, this.save.rating - ECON.rating.slowLoss * missing);
-    else this.save.rating = Math.min(5, this.save.rating + ECON.rating.happyGain * (5 - this.save.rating) * pax.length);
+    else this.save.rating = Math.min(5, this.save.rating + ECON.rating.happyGain * (5 - this.save.rating) * pax);
     ctx.save.stats.flights++;
-    ctx.save.stats.passengers += pax.length;
-    ctx.addReputation(this.def, ECON.reputation.perSale * pax.length);
-    ctx.addXp(pax.length * ECON.xp.perItem * 2);
     ctx.track('flight', 1, this.def.id);
-    ctx.track('passenger', pax.length, this.def.id);
     ctx.setFlag('@flight');
     if (this.active) {
       const x = this.wx(dep.door[0]);
-      ctx.floats.show(x, 3.4, dep.door[1], `${pax.length} on board`, 'good');
+      ctx.floats.show(x, 3.4, dep.door[1], `${pax} on board`, 'good');
       if (missing > 0) ctx.floats.show(x, 2.7, dep.door[1], `${missing} ${missing === 1 ? 'bag' : 'bags'} left behind`, 'bad');
       ctx.audio.sale();
     }

@@ -4,6 +4,7 @@ import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
+import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
 
@@ -12,7 +13,7 @@ import type { AABB } from './nav';
 // east end of the street is built lazily when the player first walks toward it.
 
 export const SIDEWALK_Z = 3.3;
-export const WORLD_X0 = -9.6;
+export const WORLD_X0 = -41;
 
 export interface GateDef {
   district: string;
@@ -115,8 +116,8 @@ export class Street {
   constructor(private stage: Stage) {
     this.buildGround();
     this.buildWest();
-    this.buildBackdrop(-40, 60, 1);
-    this.buildProps(-10, 46);
+    this.buildBackdrop(-56, 60, 1);
+    this.buildProps(-44, 46);
     this.buildCollision();
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
@@ -171,18 +172,9 @@ export class Street {
     b.box(dw.x1 - dw.x0, 0.2, 13.5, ASPHALT, cx, -0.2, -6.9);
     for (let z = -11; z < 2; z += 2.6) b.box(0.14, 0.006, 1.2, 0xf4d35e, cx, 0.012, z);
     b.box(0.2, 0.16, 12.6, 0xe8e2d2, dw.x0 - 0.1, 0, -6.3);
-    // neighbour: closed laundromat with a striped front
-    b.box(11, 4.4, 11.5, 0x9ec9e8, -11.2, 0, -6.2);
-    b.box(11.3, 0.3, 11.8, 0x6f9fc4, -11.2, 4.4, -6.2);
-    b.box(7, 2.2, 0.1, 0xdff1fb, -11.2, 0.5, -0.42);
-    b.box(2, 2.6, 0.12, 0x4f7ea3, -8.0, 0, -0.44);
-    for (let i = 0; i < 8; i++) b.box(1.3, 0.09, 1.3, i % 2 ? 0xffffff : 0x4c8df6, -15.8 + i * 1.3, 3.0, 0.1, { rx: 0.45 });
-    // far west filler
-    M.backdropBuilding(b.push(-27, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
+    // far west, past the home plot
+    M.backdropBuilding(b.push(-49, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
     this.add(b);
-    const sign = signMesh('SUDS & SPIN', '#4c8df6', '#ffffff', 5, 1.0);
-    sign.position.set(-11.2, 3.7, -0.4);
-    this.stage.scene.add(sign);
   }
 
   private buildBackdrop(x0: number, x1: number, seed: number, tall = 1, colors = [0xf6c8a8, 0xbfd9f2, 0xf7e3a1, 0xc9e4c5, 0xe8c6ee, 0xf2b8b0, 0xcfd8e6]) {
@@ -893,8 +885,9 @@ export class Street {
     o.push({ x0: -80, x1: GROUND_END - 10, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
     o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
     o.push(this.eastWall);
-    // frontage that is not a shop: neighbour, driveway mouth, plaza, gaps and future lots
-    let x = -80;
+    // frontage that is not a shop: driveway mouth, plaza, gaps and future lots (the home plot has its own fence)
+    o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
+    let x = HOME.x1 + 0.2;
     for (const lot of [...BUSINESSES].sort((a, b) => a.lotX - b.lotX)) {
       o.push({ x0: x, x1: lot.lotX - (lot.shell.forecourt ?? 0) - 0.3, z0: -1, z1: 0.02 });
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;

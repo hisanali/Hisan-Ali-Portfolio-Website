@@ -1,4 +1,5 @@
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
+import { HOME_PIECES } from '../config/home';
 import { BUILD, RELEASED, VERSION } from '../config/version';
 import { ReleaseCheck } from '../core/release';
 import { contractEffect, CONTRACTS } from '../config/contracts';
@@ -483,6 +484,20 @@ export class Hud {
       html += `</div>`;
     } else if (this.open === 'map') {
       title = 'World Map';
+      {
+        // the player's home, at the west end of the street
+        const hp = g.home.progress();
+        const owned = g.home.has('plot');
+        const next = HOME_PIECES.find((p) => !g.home.has(p.id) && p.after.every((a) => g.home.has(a)));
+        const sub = owned
+          ? `${hp.built} of ${hp.total} built · home comfort: all income +${hp.comfort}%${g.home.offlineHours() ? ` · offline earnings ${g.offlineCapHours()} h` : ''}`
+          : 'A plot for sale at the west end of the street';
+        html += `<div class="section split"><span>Your home</span><span>${owned ? `+${hp.comfort}% / +${hp.max}%` : 'For sale'}</span></div>
+          <div class="row tall"><div class="row-ico">${ICON.home}</div>
+            <div class="row-main"><div class="row-title">${owned ? 'Home' : 'Home Plot'}</div><div class="row-sub">${sub}</div>
+            ${next ? `<span class="status idle">Next: ${esc(next.name)} · ${formatCash(next.cost)}</span>` : `<span class="status live">Every room is built</span>`}</div>
+            <button class="buy go" data-act="travel" data-id="home">${ICON.go}</button></div>`;
+      }
       for (const d of DISTRICTS) {
         const open = save.lifetime >= d.requires;
         const planned = PLANNED.filter((p) => p.district === d.id);
@@ -904,7 +919,7 @@ export class Hud {
         body += `<p class="ipo-offer">Listing now issues <b>${st.gain.toLocaleString('en-US')} new shares</b>. All income goes ${st.listings ? `from ${sharePct(st.mult)} ` : ''}to <b>${sharePct(st.after)}</b>.</p>
           <div class="ipo-split">
             <div><em>You sell</em>${st.owned} ${st.owned === 1 ? 'business' : 'businesses'}, ${formatCash(g.save.cash)} in cash, upgrades, staff, contracts, branches and regional managers</div>
-            <div><em>You keep</em>Your level, reputation, achievements, challenges, shop styles and stats</div>
+            <div><em>You keep</em>Your home, level, reputation, achievements, challenges, shop styles and stats</div>
           </div>
           ${confirm ? `<button class="buy big danger" data-ipo="list">Sell everything and list</button><small>This starts your empire again. It cannot be undone.</small>`
             : `<button class="buy big" data-ipo="go">Go public</button>`}`;
@@ -980,7 +995,7 @@ export class Hud {
         <p>Your managers kept the doors open for ${h > 0 ? `${h}h ` : ''}${m}m.</p>
         <div class="modal-amount">+${formatCash(off.amount)}</div>
         <button class="buy big" data-act="collect">Collect</button>
-        <small>Offline earnings are capped at ${ECON.automation.offlineCapHours} hours.</small>
+        <small>Offline earnings are capped at ${this.game.offlineCapHours()} hours.</small>
       </div>`;
     this.modal.hidden = false;
     this.game.input.enabled = false;

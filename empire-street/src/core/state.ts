@@ -77,6 +77,8 @@ export interface SaveData {
   level: number;
   playerUp: Record<string, number>;
   sites: Record<string, SiteSave>;
+  /** The player's home: the pieces built, and what has been paid into pads not yet finished. */
+  home: { built: Record<string, boolean>; paid: Record<string, number> };
   missions: { active: MissionState[]; done: number; nextId: number };
   flags: Record<string, boolean>;
   /** Achievement id -> earned. */
@@ -161,6 +163,7 @@ export function freshSave(): SaveData {
     playerUp: {},
     sites,
     missions: { active: [], done: 0, nextId: 1 },
+    home: { built: {}, paid: {} },
     flags: {},
     achievements: {},
     daily: { date: '', tasks: [], streak: 0, lastFull: '' },
