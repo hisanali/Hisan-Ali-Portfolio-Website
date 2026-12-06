@@ -294,8 +294,22 @@ Alongside it, from player reports:
 - The camera looks a little further into the shops, so less of the screen is road.
 - The repeated ground detail is split into 40 m chunks so only what is on screen is drawn: the
   street draws fewer triangles than before the makeover.
-- Next: shop interiors (floors, furniture and wall decoration per business), the Beachfront's
-  shops, the gate plazas and the backdrop skyline.
+- Part two followed straight after (below).
+
+## The city makeover, part two (done)
+
+- Interiors per business: a floor (checks, planks, tiles, terrazzo, concrete or carpet) with a
+  darker border, a back wall finish (brick, tiles, wood, stripes or plain paint) above the
+  panelling, and wall shelves of jars, bottles, plants or books, or framed pictures, in the
+  corners. Corner plants stand where they block no station, pad or door.
+- The Beachfront: each shop you own there gets a roof terrace with decking, a white rail, loungers
+  under parasols, potted palms and a line of flags, instead of upper floors.
+- The skyline: four kinds of backdrop building (plain, pilastered, with balconies, glass curtain
+  wall), tall ones stepping back near the top, a ground floor of shops with an awning band, and
+  water towers, aerials or air-conditioning units on the roof. Night windows line up with the new
+  window grid.
+- The gate squares: festoon lights strung from the gate posts to two poles at the back of each
+  square, glowing after dark (not at the Financial District gate).
 
 ## Look and feel pass (done)
 

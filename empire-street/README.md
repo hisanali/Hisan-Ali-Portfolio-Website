@@ -245,6 +245,15 @@ Around the shops:
   The road has a parking lane in setts, a green cycle lane, zebra crossings, manholes and
   drains; the kerb has planters, bike racks, newspaper boxes and bollards; the far pavement has
   trees, lamps, benches, bus shelters and a hedge along the park.
+- **Shop interiors**: every business has its own floor and back wall: black-and-white checks and
+  tiles at the burger shop, planks and brick at the coffee shop and furniture store, terracotta
+  and brick at the pizzeria, terrazzo and stripes in the fashion boutique, carpet and wood at the
+  hotel, bare concrete at the factory and warehouse. The walls carry shelves of jars, bottles,
+  plants or books, framed pictures, and plants in the corners.
+- **Beachfront and skyline**: the beach shops have roof terraces with decking, sun loungers under
+  parasols, potted palms and bunting. The city behind the street has shopfronts with awnings on
+  its ground floors, pilasters, balconies or glass walls above, and water towers and aerials on
+  top; its windows light up at night. The gate squares are strung with festoon lights.
 - **Day and night**: the sun sets on every game day. After dark the street lamps throw warm
   pools of light on the pavement, cars drive with headlights and red tail lights, every dining
   table has a candle that flickers, machines show a pilot light (orange for anything hot, blue
@@ -311,7 +320,7 @@ src/
                night.ts      night lights: pools of light and glowing halos, headlights
                builder.ts    merged vertex-colour geometry helper
                models.ts     procedural props (grills, counters, cars, trees ...)
-               decor.ts      shop upper floors, flower boxes, planters, street furniture
+               decor.ts      shop upper floors and interiors, roof terraces, street furniture, festoon lights
                items.ts      instanced item pool, stacks and flying items
                characters.ts jointed, instanced people: looks, haircuts, outfits, poses
                fx.ts, labels.ts
