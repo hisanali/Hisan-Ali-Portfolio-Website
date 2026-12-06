@@ -1865,6 +1865,8 @@ export class Site {
     const cfg = ECON.customers;
     for (let i = this.customers.length - 1; i >= 0; i--) {
       const c = this.customers[i];
+      // Someone who has already gone (boarded a plane, say) is cleared before anything looks at them.
+      if (c.dead) { c.stack.clear(); this.customers.splice(i, 1); continue; }
       c.step(dt);
       if (c.moodT > 0) { c.moodT -= dt; if (c.moodT <= 0) c.mood = ''; }
       switch (c.state) {
@@ -2110,6 +2112,7 @@ export class Site {
     c.seat!.who = null;
     c.table = null;
     c.seat = null;
+    c.state = 'leave';
     c.dead = true;
   }
 
