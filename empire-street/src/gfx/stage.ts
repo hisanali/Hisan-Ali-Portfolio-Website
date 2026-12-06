@@ -6,14 +6,14 @@ import type { WeatherKind } from '../config/types';
 // when there is headroom.
 
 const DAY_KEYS: { t: number; sky: number; sun: number; sunI: number; hemi: number; hemiI: number; ground: number }[] = [
-  { t: 0.0, sky: 0x1d2a4d, sun: 0x8fa8ff, sunI: 0.55, hemi: 0x7f95d8, hemiI: 0.95, ground: 0x4a5578 },
-  { t: 0.22, sky: 0x2a3760, sun: 0x9db2ff, sunI: 0.6, hemi: 0x8c9fdc, hemiI: 1.0, ground: 0x4f5a7c },
+  { t: 0.0, sky: 0x141c38, sun: 0x8fa8ff, sunI: 0.42, hemi: 0x7486c8, hemiI: 0.72, ground: 0x3c4466 },
+  { t: 0.22, sky: 0x1f2a52, sun: 0x9db2ff, sunI: 0.5, hemi: 0x8193d2, hemiI: 0.8, ground: 0x444e72 },
   { t: 0.3, sky: 0xffc9a3, sun: 0xffd2a1, sunI: 1.5, hemi: 0xffe6d0, hemiI: 1.25, ground: 0xb9a08a },
   { t: 0.4, sky: 0xa9defa, sun: 0xfff3dd, sunI: 2.0, hemi: 0xe9f6ff, hemiI: 1.45, ground: 0xc8bfa6 },
   { t: 0.68, sky: 0xa3d9f8, sun: 0xfff1d6, sunI: 2.0, hemi: 0xe9f6ff, hemiI: 1.45, ground: 0xc8bfa6 },
   { t: 0.8, sky: 0xffb38a, sun: 0xffb37a, sunI: 1.5, hemi: 0xffd9c2, hemiI: 1.2, ground: 0xb5957f },
-  { t: 0.9, sky: 0x2f3a68, sun: 0x9db2ff, sunI: 0.65, hemi: 0x8c9fdc, hemiI: 1.0, ground: 0x4f5a7c },
-  { t: 1.0, sky: 0x1d2a4d, sun: 0x8fa8ff, sunI: 0.55, hemi: 0x7f95d8, hemiI: 0.95, ground: 0x4a5578 },
+  { t: 0.9, sky: 0x26305c, sun: 0x9db2ff, sunI: 0.55, hemi: 0x8193d2, hemiI: 0.82, ground: 0x444e72 },
+  { t: 1.0, sky: 0x141c38, sun: 0x8fa8ff, sunI: 0.42, hemi: 0x7486c8, hemiI: 0.72, ground: 0x3c4466 },
 ];
 
 const cA = new THREE.Color();
@@ -290,7 +290,7 @@ export class Stage {
     this.hemi.groundColor.copy(cA.set(a.ground).lerp(cB.set(b.ground), k));
     this.hemi.intensity = a.hemiI + (b.hemiI - a.hemiI) * k;
     const sunI = this.sun.intensity;
-    this.night = Math.max(0, Math.min(1, (1.5 - sunI) / 0.9));
+    this.night = Math.max(0, Math.min(1, (1.5 - sunI) / 1.0));
     // Weather on top of the time of day. Clouds only matter while there is daylight to block.
     const day = 1 - this.night;
     const bg = this.scene.background as THREE.Color;
@@ -339,4 +339,9 @@ export class Stage {
   }
 
   get pixelRatio() { return this.ratio; }
+
+  /** Pixels per metre at one metre from the camera: turns a night halo's size into a point size. */
+  get haloScale() {
+    return this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+  }
 }

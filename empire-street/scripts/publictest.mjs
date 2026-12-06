@@ -304,6 +304,79 @@ const sun = await page.evaluate(() => {
 });
 check('the shadow box only moves in whole texels, so shadow edges hold still', sun.worst < 0.01, JSON.stringify(sun));
 
+// ---- the gates: nothing stands in front of a district's billboard, from any camera angle ----
+await goTo(421, 1.6);
+await gameWait(0.5);
+const gate = await page.evaluate(async () => {
+  const THREE = await import('/node_modules/three/build/three.module.js');
+  const g = window.__es;
+  const sign = g.street.gateMesh[5].children[0];
+  const blocked = {};
+  for (const view of ['right', 'straight', 'left']) {
+    g.setView(view);
+    g.stage.snapTo(g.player.x, g.player.z);
+    g.stage.camera.updateMatrixWorld(true);
+    sign.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    const from = new THREE.Vector3().setFromMatrixPosition(g.stage.camera.matrixWorld);
+    let hidden = 0;
+    // a grid of points across the sign's face
+    for (let i = 0; i <= 8; i++) for (let k = 0; k <= 4; k++) {
+      const p = new THREE.Vector3(-3.4 + i * 0.85, -0.8 + k * 0.4, 0.01).applyMatrix4(sign.matrixWorld);
+      const dir = p.clone().sub(from);
+      const far = dir.length();
+      ray.set(from, dir.normalize());
+      ray.far = far - 0.05;
+      const solid = [];
+      g.stage.scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.visible && !o.material.transparent && o !== sign) solid.push(o); });
+      // people walk in front of it now and then; only the scenery counts
+      const hits = ray.intersectObjects(solid, false).filter((h) => !g.sites.some((s) => s.cars.some((c) => c.mesh === h.object)));
+      if (hits.length) hidden++;
+    }
+    blocked[view] = hidden;
+  }
+  g.setView('right');
+  const lamps = g.street.obstacles.filter((o) => o.x1 - o.x0 < 0.5 && Math.abs((o.x0 + o.x1) / 2 - 420.6) < 4.7 && o.z0 > 2.5).length;
+  return { blocked, lamps };
+});
+check('nothing stands between the camera and the Financial District billboard, in any view', Object.values(gate.blocked).every((n) => n === 0) && gate.lamps === 0, JSON.stringify(gate));
+
+// ---- night: lamps, headlights, candles and machine lights ---------------------------------
+const lights = async (clock) => {
+  await page.evaluate((clock) => { window.__es.save.clock = clock; }, clock);
+  await gameWait(0.4);
+  return page.evaluate(async () => {
+    const g = window.__es;
+    let shown = 0, total = 0, level = 0;
+    g.stage.scene.traverse((o) => {
+      if ((o.isMesh || o.isPoints) && o.material?.blending === 2 /* additive */) {
+        total++;
+        if (o.material.visible) shown++;
+        // steady lights shine at the full night level (candles flicker a little under it)
+        level = Math.max(level, o.material.uniforms?.opacity.value ?? o.material.opacity);
+      }
+    });
+    const burger = g.sites[0];
+    const pizza = g.sites.find((s) => s.def.id === 'pizza');
+    const dining = (s) => s.tables.filter((t) => !t.def.model && t.mesh);
+    return {
+      level, shown, total,
+      traffic: g.street.traffic.every((t) => t.mesh.children.length > 0),
+      candles: [...dining(burger), ...dining(pizza)].every((t) => t.mesh.children.some((c) => c.isGroup && c.children.some((m) => m.isPoints))),
+      tables: dining(burger).length + dining(pizza).length,
+      machines: burger.producers.filter((p) => p.mesh).every((p) => p.mesh.children.some((c) => c.isGroup)),
+      inside: g.sites.filter((s) => s.owned).every((s) => s.extras.has('lights')),
+    };
+  });
+};
+await goTo(8, 1.6);
+const noon = await lights(0.5);
+const midnight = await lights(0.02);
+check('by day every night light is switched off', noon.level === 0 && noon.shown === 0 && noon.total > 50, JSON.stringify(noon));
+check('at night the street lamps, shop lights, candles and machines are lit', midnight.level > 0.95 && midnight.shown === midnight.total, JSON.stringify(midnight));
+check('traffic has headlights, dining tables a candle, machines a pilot light, and owned shops ceiling lights', midnight.traffic && midnight.candles && midnight.tables >= 8 && midnight.machines && midnight.inside, JSON.stringify(midnight));
+await page.evaluate(() => { window.__es.save.clock = 0.5; });
+
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);
 await browser.close();

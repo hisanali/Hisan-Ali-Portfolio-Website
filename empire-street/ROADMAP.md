@@ -215,6 +215,19 @@ Alongside it, from player reports:
   The only things that reach outside are the service windows built to: the drive-through, the
   takeaway, delivery, walk-up and juice windows, docks and truck bays.
 
+## Night and the gates (done)
+
+- The district gates were redesigned after a player could not read the Financial District's
+  sign: the pole of the old arch stood in front of the billboard in every camera view. The
+  billboard now stands between two pylons in the district's colour with pennants along the top,
+  the pavement is marked by two low lantern pillars instead, and no street lamp stands in front
+  of a gate. The Stock Exchange sign is larger and sits below the billboard, clear of the buttons.
+  A test casts rays from the camera to the billboard in all three views.
+- Nights are darker and lit for a cosy feel rather than flooded: small warm pools under the
+  street lamps and the gate lanterns, headlights and tail lights on every car, van, lorry and
+  scooter, a flickering candle on every dining table, pilot lights on machines, and warm
+  downlights inside the businesses you own. All of it fades in at dusk and costs nothing by day.
+
 ## Phase 5, part two: the wider empire (planned)
 
 - A second city: a new street reached from the International Hub, with its own districts.

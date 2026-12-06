@@ -790,6 +790,14 @@ export function lampGlow(b: Builder) {
   b.box(0.42, 0.05, 0.18, 0xfff2b8, 0.75, 3.7, 0);
 }
 
+/** A candle in a little glass jar, in the middle of a dining table. */
+export function tableCandle(b: Builder) {
+  b.cyl(0.075, 0.07, 0.12, 0xf6e7c8, 0, 0.77, 0, { seg: 10 });
+  b.cyl(0.05, 0.05, 0.1, 0xfffaf0, 0, 0.78, 0, { seg: 8 });
+  b.box(0.012, 0.03, 0.012, 0x39404d, 0, 0.88, 0);
+  b.cone(0.022, 0.06, 0xffc44d, 0, 0.9, 0, { seg: 6 });
+}
+
 export function bench(b: Builder) {
   b.box(1.6, 0.08, 0.5, WOOD, 0, 0.42, 0, { r: 0.03 });
   b.box(1.6, 0.4, 0.07, WOOD, 0, 0.56, -0.24, { r: 0.03, rx: -0.12 });

@@ -51,7 +51,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:industrial` | Check the Industrial Zone: the fifth gate, the factory's press, assembly line, conveyors, jams and mechanic, lorries, the warehouse's sorters, forklifts and express couriers (dev server must be running) |
 | `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
 | `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
-| `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, and the steady shadows (dev server must be running) |
+| `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, the steady shadows, a gate billboard that nothing stands in front of, and the night lights (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -216,6 +216,11 @@ Around the shops:
 - **Weekly challenges** run Monday to Sunday: three bigger jobs whose rewards grow with your
   business, and a bonus chest for finishing all three.
 
+- **Day and night**: the sun sets on every game day. After dark the street lamps throw warm
+  pools of light on the pavement, cars drive with headlights and red tail lights, every dining
+  table has a candle that flickers, machines show a pilot light (orange for anything hot, blue
+  for the factory floor), and the businesses you own are lit from inside, so you can tell yours
+  from the ones still for sale.
 - **Street events** (from level 4): a festival brings a crowd, payday makes customers pay more,
   and a food critic's visit moves your rating up or down depending on how fast you serve them.
 - **Daily challenges** follow the real calendar. Finish all three to build a streak that raises
@@ -261,6 +266,7 @@ src/
                actors.ts     shared walking/carrying behaviour
                walkers.ts    passers-by on the pavements
   gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
+               night.ts      night lights: pools of light and glowing halos, headlights
                builder.ts    merged vertex-colour geometry helper
                models.ts     procedural props (grills, counters, cars, trees ...)
                items.ts      instanced item pool, stacks and flying items
@@ -529,7 +535,9 @@ business within 16 m of you (it stays live until you are 22 m away, so walking a
 pavement never makes a neighbour flicker on and off). The rest are estimated: a managed one
 pays `ECON.automation` of its estimate straight to the wallet, and one with staff but no
 manager fills its till at `ECON.automation.unattended` of its estimate, up to `unattendedCap`
-seconds of takings. The shadow camera moves in whole texels of its shadow map, so shadow edges
+seconds of takings. Night lights are not real lights: `src/gfx/night.ts` fakes each one with a
+soft additive disc on the floor and a glowing point sprite at the bulb, merged so that a whole
+street of lamps is two draw calls, and switched off entirely by day. The shadow camera moves in whole texels of its shadow map, so shadow edges
 do not shimmer as the player walks, and the pixel ratio waits longer before rising again each
 time it has had to drop, so it does not see-saw. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
 hidden. A late-game frame is about 60 draw calls.

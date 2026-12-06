@@ -1,3 +1,4 @@
+import { NightBuilder, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
@@ -120,6 +121,7 @@ export class Street {
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
+      mesh.add(vehicleLamps('car', 0.01));
       const t = { mesh, x: -30 + i * 42, speed: 5.5 + i * 0.7 };
       this.traffic.push(t);
       stage.scene.add(mesh);
@@ -207,11 +209,16 @@ export class Street {
   private buildProps(x0: number, x1: number) {
     const b = new Builder();
     const glow = new Builder();
-    // lamps and street trees along the kerb
+    const night = new NightBuilder();
+    // lamps and street trees along the kerb (none in front of a gate's billboard)
     for (let x = Math.ceil(x0 / 8) * 8; x < x1; x += 8) {
       if (x > -6 && x < 0) continue;
+      if (GATES.some((g) => Math.abs(x + 1 - g.x) < 4.7)) continue;
       M.lampPost(b.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); b.pop();
       M.lampGlow(glow.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); glow.pop();
+      // the lamp's head hangs out over the kerb: a warm pool on the road and the pavement under it
+      night.halo(x + 1, 3.62, SIDEWALK_Z + 0.4, 0.7, 0xffc878, 0.7);
+      night.pool(x + 1, SIDEWALK_Z + 0.4, 2.1, 0xffb862, { strength: 0.55 });
       this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
     }
     // plaza between the burger wing and the coffee shop
@@ -250,6 +257,7 @@ export class Street {
     }
     if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, 2.7)); b.pop(); }
     if (!b.empty) this.add(b);
+    if (!night.empty) this.stage.scene.add(night.build());
     if (!glow.empty) {
       const g = glow.mesh(MAT.glow, false);
       g.visible = this.lit;
@@ -286,18 +294,40 @@ export class Street {
     for (const g of this.glow) g.visible = this.lit;
   }
 
-  /** A district gate: the arch over the pavement and the billboard frame beside it. */
+  /**
+   * A district gate: a big billboard between two pylons in the district's colour, standing back from
+   * the pavement so that nothing is ever in front of it, and a pair of low lantern pillars either
+   * side of the pavement that the player walks between.
+   */
   private arch(b: Builder, gate: GateDef) {
     const gx = gate.x;
-    for (const z of [-0.5, 3.55]) {
-      b.box(0.5, 0.5, 0.5, 0x4f5d6b, gx, 0, z);
-      b.box(0.3, 4.6, 0.3, gate.post, gx, 0.5, z, { r: 0.04 });
-      b.sphere(0.24, 0xffc23d, gx, 5.2, z, { seg: 8, rings: 6 });
+    const night = new NightBuilder();
+    for (const z of [-0.45, 3.62]) {
+      b.box(0.62, 0.22, 0.62, 0x4f5d6b, gx, 0, z, { r: 0.03 });
+      b.box(0.42, 1.2, 0.42, gate.post, gx, 0.22, z, { r: 0.05 });
+      b.box(0.54, 0.1, 0.54, 0x39404d, gx, 1.42, z);
+      for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as [number, number][]) b.box(0.05, 0.34, 0.05, 0x39404d, gx + dx, 1.52, z + dz);
+      b.box(0.32, 0.3, 0.32, 0xffe6a8, gx, 1.54, z);
+      b.box(0.54, 0.08, 0.54, 0x39404d, gx, 1.86, z);
+      b.cone(0.3, 0.2, 0x39404d, gx, 1.94, z, { seg: 4, ry: Math.PI / 4 });
+      night.halo(gx, 1.7, z, 0.55, 0xffc878, 0.75);
+      night.pool(gx, z, 1.1, 0xffb862, { strength: 0.4 });
     }
-    b.box(0.26, 0.5, 4.6, gate.post, gx, 4.5, 1.52, { r: 0.05 });
-    for (let i = 0; i < 7; i++) b.box(0.03, 0.4, 0.36, [0xe8503a, 0xffc23d, 0x4c8df6, 0x57c785][i % 4], gx, 4.08, -0.02 + i * 0.52);
-    for (const x of [gx - 3, gx + 3]) b.box(0.2, 2.9, 0.2, 0x6b7280, x, 0, -2.3);
-    b.box(7.4, 2.0, 0.16, 0x39404d, gx, 1.5, -2.3, { r: 0.06 });
+    // the billboard
+    for (const s of [-1, 1]) {
+      const x = gx + s * 3.98;
+      b.box(0.66, 0.26, 0.66, 0x4f5d6b, x, 0, -2.3, { r: 0.03 });
+      b.box(0.46, 3.9, 0.46, gate.post, x, 0.26, -2.3, { r: 0.06 });
+      b.box(0.58, 0.12, 0.58, 0x39404d, x, 4.16, -2.3);
+      b.sphere(0.26, 0xffc23d, x, 4.5, -2.3, { seg: 10, rings: 6 });
+      night.halo(x, 4.5, -2.3, 0.7, 0xffc878, 0.75);
+      night.pool(x, -2.3, 1.2, 0xffb862, { strength: 0.35 });
+    }
+    b.box(7.54, 2.26, 0.18, 0x39404d, gx, 1.42, -2.3, { r: 0.06 });
+    b.box(7.54, 0.14, 0.4, gate.post, gx, 3.62, -2.25, { r: 0.04 });
+    // a row of pennants along the top of the frame, above the sign
+    for (let i = 0; i < 9; i++) b.cone(0.16, 0.3, [0xe8503a, 0xffc23d, 0x4c8df6, 0x57c785][i % 4], gx - 3.4 + i * 0.85, 3.76, -2.25, { seg: 3 });
+    this.stage.scene.add(night.build());
   }
 
   /** The sign on a gate's billboard and, while its district is closed, the barrier across the pavement. */
@@ -307,8 +337,8 @@ export class Street {
     if (old) disposeObject(old);
     const open = i < this.open;
     const g = new THREE.Group();
-    const sign = signMesh(gate.sign, gate.bg, gate.fg, 7.0, 1.7, open ? 'NOW OPEN · THIS WAY' : this.requires[i] ?? '');
-    sign.position.set(gate.x, 2.5, -2.2);
+    const sign = signMesh(gate.sign, gate.bg, gate.fg, 7.2, 1.98, open ? 'NOW OPEN · THIS WAY' : this.requires[i] ?? '');
+    sign.position.set(gate.x, 2.55, -2.2);
     g.add(sign);
     if (!open) {
       const b = new Builder();
@@ -678,10 +708,17 @@ export class Street {
     b.torus(ex.r, 0.06, GILT, ex.x, 0.04, ex.z, { rx: Math.PI / 2, seg: 24 });
     b.cyl(0.16, 0.26, 0.3, GILT, ex.x, 0.03, ex.z, { seg: 10 });
     b.sphere(0.06, GILT, ex.x, 0.36, ex.z, { seg: 6 });
-    b.box(0.12, 1.6, 0.12, 0x39404d, ex.x + 1.4, 0, -0.55);
-    const sign = signMesh('STOCK EXCHANGE', '#2fa66a', '#ffffff', 2.2, 0.6, 'STAND ON THE BELL');
-    sign.position.set(ex.x + 1.4, 1.95, -0.48);
+    // its sign stands on the square just behind the pad, clear of the gate's billboard
+    const sx = ex.x - 0.9;
+    for (const d of [-1.3, 1.3]) b.box(0.12, 1.15, 0.12, 0x39404d, sx + d, 0, -0.62);
+    b.box(2.86, 1.0, 0.1, GILT, sx, 1.0, -0.66, { r: 0.04 });
+    const sign = signMesh('STOCK EXCHANGE', '#1f7a4c', '#ffffff', 2.74, 0.9, 'STAND ON THE BELL');
+    sign.position.set(sx, 1.5, -0.6);
     this.stage.scene.add(sign);
+    const night = new NightBuilder();
+    night.pool(ex.x, ex.z, 1.05, 0xffc06a, { strength: 0.5 });
+    night.halo(ex.x, 0.4, ex.z, 0.5, 0xffd27a, 0.8);
+    this.stage.scene.add(night.build());
     this.exchangeBuilt = true;
     this.setTicker(this.tickerLine);
   }

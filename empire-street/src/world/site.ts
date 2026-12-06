@@ -8,6 +8,7 @@ import type {
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { NightBuilder, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
 import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
@@ -252,6 +253,15 @@ class Car {
     return n;
   }
 }
+
+/** The colour of a machine's pilot light and the glow it casts at night, by model. */
+const HOT = 0xff8a3d, WARM = 0xffd28a, COOL = 0x5fd4ff;
+const MACHINE_LIGHT: Record<string, number> = {
+  grill: HOT, fryer: HOT, oven: HOT, pizzaoven: HOT, wok: HOT,
+  espresso: WARM, mixer: WARM, softserve: COOL, blender: WARM, teabar: WARM, popper: WARM, fountain: COOL, washer: COOL,
+  bench: COOL, printer: COOL, saw: WARM, joinery: WARM, upholstery: WARM, keys: WARM,
+  press: COOL, assembly: COOL, cnc: COOL, robotcell: COOL, sorter: COOL, carousel: COOL,
+};
 
 const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12, bay: 8 };
 
@@ -628,7 +638,19 @@ export class Site {
       if (p.def.model === 'oven') { M.oven(b, p.tier); M.ovenGlow(glow); } else { M.pizzaOven(b, p.tier); M.pizzaOvenGlow(glow); }
       g.add(glow.mesh(MAT.glow, false));
     } else M.crates(b);
-    g.add(b.mesh());
+    const body = b.mesh();
+    g.add(body);
+    const light = MACHINE_LIGHT[p.def.model ?? ''];
+    if (light !== undefined) {
+      // a pilot light on top at night, and the machine's glow on the floor around it
+      body.geometry.computeBoundingBox();
+      const box = body.geometry.boundingBox!;
+      const night = new NightBuilder();
+      night.halo(box.max.x - 0.18, box.max.y + 0.06, box.max.z - 0.14, 0.3, light, 1.0);
+      const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.45 + 0.3;
+      night.pool((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2 + 0.45, r, light, { strength: 0.22 });
+      g.add(night.build());
+    }
     this.setMesh(p, g, p.def.x, p.def.z);
   }
 
@@ -680,7 +702,19 @@ export class Site {
       this.setMesh(t, g, t.def.x, t.def.z);
       return;
     }
-    else M.table(b, this.theme);
+    else {
+      // a dining table, with a candle that is lit in the evening
+      M.table(b, this.theme);
+      M.tableCandle(b);
+      const night = new NightBuilder();
+      night.halo(0, 0.93, 0, 0.32, 0xffb54d, 1.1);
+      night.pool(0, 0, 0.62, 0xffb04a, { y: 0.775, strength: 0.55 });
+      night.pool(0, 0, 1.15, 0xff9c3a, { strength: 0.22 });
+      const g = new THREE.Group();
+      g.add(b.mesh(), night.build('candle'));
+      this.setMesh(t, g, t.def.x, t.def.z);
+      return;
+    }
     this.setMesh(t, b.mesh(), t.def.x, t.def.z);
   }
 
@@ -755,6 +789,25 @@ export class Site {
       m.position.set(this.meter.x - this.x0, 0, this.meter.z);
       this.group.add(m);
       this.extras.set('meter', m);
+    }
+    // After dark an owned business is lit from the ceiling, and its doorway throws light onto the pavement.
+    const lightsOld = this.extras.get('lights');
+    if (lightsOld) { disposeObject(lightsOld); this.extras.delete('lights'); }
+    if (this.owned) {
+      const W = this.shell.width;
+      const D = this.def.shell.d;
+      const night = new NightBuilder();
+      // small warm downlights, a few metres apart, rather than one wash over the whole floor
+      const nx = Math.max(1, Math.round(W / 4));
+      const nz = Math.max(1, Math.round(D / 4));
+      for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+        night.pool((i + 0.5) * W / nx, -(k + 0.5) * D / nz, 1.35, 0xffcf92, { strength: 0.13 });
+      }
+      const [d0, d1] = this.def.shell.door;
+      night.pool((d0 + d1) / 2, 0.9, 1.3, 0xffc47e, { strength: 0.32, sx: Math.max(1, (d1 - d0) / 2), sz: 0.7 });
+      const g = night.build();
+      this.group.add(g);
+      this.extras.set('lights', g);
     }
     const oldBin = this.extras.get('bin');
     if (oldBin) { disposeObject(oldBin); this.extras.delete('bin'); }
@@ -1604,8 +1657,9 @@ export class Site {
         const { order, vip } = this.makeOrder(s);
         const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
         const van = !!s.def.vehicle;
-        const mesh = s.def.vehicle === 'truck' ? M.truckMesh(color) : s.def.vehicle === 'van' ? M.vanMesh(color)
-          : s.def.kind === 'delivery' ? M.scooterMesh(color) : M.carMesh(color);
+        const kind = s.def.vehicle === 'truck' ? 'truck' : s.def.vehicle === 'van' ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
+        const mesh = kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
+        mesh.add(vehicleLamps(kind, 0.13));
         const car = new Car(s, mesh);
         car.express = !!s.def.express && Math.random() < s.def.express.chance;
         car.x = this.x0 - 38;

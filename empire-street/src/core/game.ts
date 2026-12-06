@@ -1,3 +1,4 @@
+import { setNight } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { type ContractDef, CONTRACTS } from '../config/contracts';
@@ -1122,6 +1123,7 @@ export class Game {
     this.flights.update(dt);
     this.particles.update(dt);
     this.street.update(dt, this.player.x, this.stage.night);
+    setNight(this.stage.night, this.time, this.stage.haloScale);
 
     if (this.coinTimer > 0) { this.coinTimer -= dt; if (this.coinTimer <= 0) this.coinIdx = 0; }
     this.floatTimer -= dt;
