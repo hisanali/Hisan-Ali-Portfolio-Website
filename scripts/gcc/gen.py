@@ -196,6 +196,16 @@ body = hero(crumbs(items), 'GCC · Market Guides', 'Digital Marketing Across the
 <section class="blog-post-section"><div class="blog-post-container"><article class="blog-post-content" id="blog-content">
 <h2 class="fe-h2" id="countries"><small>01</small>Choose a market</h2>
 <div class="gc-cards">{cards}</div>
+<h2 id="client-projects">Work with me on a GCC marketing project</h2>
+<p>I work from Muscat. Choose the project closest to yours to see what I can review and what to send me.</p>
+<ul>
+<li><a href="/seo-expert-oman/">Review organic search visibility for an Oman business</a></li>
+<li><a href="/gcc/uae/#showroom-campaigns">Plan paid social campaigns for UAE showrooms</a></li>
+<li><a href="/ar/ksa/#search-campaign" hreflang="ar">Scope a Saudi search campaign (Arabic)</a></li>
+<li><a href="/gcc/qatar/#doha-enquiries">Track which Doha enquiries become bookings</a></li>
+<li><a href="/gcc/kuwait/#instagram-orders">Review Instagram sales for a Kuwait shop</a></li>
+<li><a href="/gcc/bahrain/#quote-requests">Review Google Ads quote requests for a Bahrain supplier</a></li>
+</ul>
 <h2 class="fe-h2" id="compare"><small>02</small>Compare the markets</h2>
 <p>Platforms, language, weekends, data rules and peak seasons, side by side. <a href="/blog/gcc-digital-marketing-comparison/">Open the GCC comparison with the country switcher →</a></p>
 <h2 class="fe-h2" id="guides"><small>03</small>Regional guides</h2>
