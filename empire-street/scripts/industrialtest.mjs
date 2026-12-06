@@ -439,7 +439,7 @@ const map = await page.evaluate(() => {
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows: rows.map((r) => r.id),
   };
 });
-check('the map lists the factory and the warehouse, and nothing in the Industrial Zone is "coming soon"', map.all === 17 && !map.locked && !map.soon && map.here.join() === 'Cogwell Works,Northgate Logistics', JSON.stringify(map));
+check('the map lists the factory and the warehouse, and nothing in the Industrial Zone is "coming soon"', map.all === 18 && !map.locked && !map.soon && map.here.join() === 'Cogwell Works,Northgate Logistics', JSON.stringify(map));
 check('there are six regional managers, one for the Industrial Zone', map.rows.length === 6 && map.rows.includes('industrial'), JSON.stringify(map.rows));
 await page.click('.sheet-close');
 const deals = await page.evaluate(() => {

@@ -72,7 +72,7 @@ deliberately small. **Planned** is designed for in the data model but has no gam
 - District gates are a list, so the street keeps growing east. Downtown opens at $100,000,000
   earned, behind a second gate and a square past the car wash. Later districts were re-priced to
   follow the real pace of the game (Beachfront $1.5B, Luxury $20B, Industrial $250B, Financial
-  $3T, International $40T).
+  $3T, International $20T).
 - Turbo Fuel, the petrol station: three pumps on a forecourt, fuel and oil carried from the
   store room, and a snack kiosk with its own till and staff.
 - Thread & Co., the fashion store: three clothing lines, two tills, and a line that is in fashion
@@ -158,10 +158,29 @@ deliberately small. **Planned** is designed for in the data model but has no gam
   per service of going on to a table.
 - `npm run test:financial` covers all of the above.
 
-## Phase 4b, the rest: the wider empire (planned)
+## Phase 4b, part five: the International Hub (done)
 
-- Remaining industry: Airport.
-- Remaining district: International Hub.
+- The International Hub opens at $20,000,000,000,000 earned, behind a seventh and last gate past
+  the mall: a square with a globe and seven flags, the airport's apron and runway behind it with
+  a control tower and a hangar, and a multi-storey car park closing off the end of the street.
+- Skyline International, the airport: a boarding pass printer, two check-in desks, a bag belt
+  and the plane's hold, a duty-free shop with souvenirs and chocolates, and six rows of gate
+  seats behind a window wall onto the apron.
+- Passengers check in, drop a suitcase on the belt and wait at the gate. A plane leaves every 50
+  seconds with everyone seated: each pays the fare, or half of it if their suitcase did not make
+  it into the hold, and walks out through the boarding door. A countdown hangs over the door.
+- The plane is a model of its own: the jet bridge pulls back, it taxis off and takes off, and
+  the next one glides in over the rooftops, lands at the stand and the bridge goes out again.
+- Away income counts the fares, as far as there are boarding passes and seats for everyone.
+- An eighth regional manager, three more supply contracts (28 in all) and three more
+  achievements (57 in all).
+- New engine pieces: departures on a timetable, seats that hold their customers until the
+  flight leaves, services that leave something behind on a producer, and producers fed only by
+  customers.
+- `npm run test:international` covers all of the above.
+
+## Phase 5: the wider empire (planned)
+
 - Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
   permanent income multiplier. Progress is never reset any other way.
 

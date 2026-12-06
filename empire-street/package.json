@@ -19,6 +19,7 @@
     "test:luxury": "node scripts/luxurytest.mjs",
     "test:industrial": "node scripts/industrialtest.mjs",
     "test:financial": "node scripts/financialtest.mjs",
+    "test:international": "node scripts/internationaltest.mjs",
     "test:recovery": "node scripts/recoverytest.mjs",
     "test:save": "node scripts/savetest.mjs",
     "test:version": "node scripts/versiontest.mjs"

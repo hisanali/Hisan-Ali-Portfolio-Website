@@ -103,7 +103,7 @@ await page.evaluate(() => { window.__es.save.lifetime = 3_000_000_000_000; });
 await gameWait(1);
 const opened = await page.evaluate(() => {
   const g = window.__es;
-  return { open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 472 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'mall').buyAvailable() };
+  return { open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 471 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'mall').buyAvailable() };
 });
 check('earning $3T opens the Financial District and the street runs on to the mall', opened.open && opened.wall && await seenToast(/Financial District is open/), JSON.stringify(opened));
 check('the mall is not for sale until the warehouse has its second forklift', !opened.buy);
@@ -111,7 +111,7 @@ const through = await walkEast(413, 5);
 check('the player can now walk through the gate', through > 424, `x=${through.toFixed(1)}`);
 await shot('f-gate');
 const far = await walkEast(462, 8);
-check('the street ends past the mall, at the bank', far > 466 && far < 472, `x=${far.toFixed(1)}`);
+check('the street ends past the mall, at the gate to the International Hub', far > 466 && far < 471, `x=${far.toFixed(1)}`);
 await buildOut('warehouse');
 await gameWait(1);
 check('the mall is for sale once the warehouse is fitted out', await page.evaluate(() => window.__es.sites.find((x) => x.def.id === 'mall').buyAvailable()));
@@ -243,7 +243,7 @@ const map = await page.evaluate(() => {
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows, icon: !!d.querySelector('.row-ico svg'),
   };
 });
-check('the map lists the mall in the Financial District, and nothing there is "coming soon"', map.all === 17 && !map.locked && !map.soon && map.here.join() === 'Grand Arcade' && map.icon, JSON.stringify(map));
+check('the map lists the mall in the Financial District, and nothing there is "coming soon"', map.all === 18 && !map.locked && !map.soon && map.here.join() === 'Grand Arcade' && map.icon, JSON.stringify(map));
 check('there are seven regional managers, one for the Financial District', map.rows.length === 7 && map.rows.includes('financial'), JSON.stringify(map.rows));
 await page.click('.sheet-close');
 const deals = await page.evaluate(() => {
@@ -275,7 +275,7 @@ await start();
 const re = await page.evaluate(() => {
   const g = window.__es;
   const s = g.sites.find((x) => x.def.id === 'mall');
-  return { owned: g.sites.filter((v) => v.owned).length, open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 472 && o.z1 === 6),
+  return { owned: g.sites.filter((v) => v.owned).length, open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 471 && o.z1 === 6),
     active: g.activeSite.def.id, units: s.tables.filter((t) => t.def.unit && t.mesh).length, rent: Math.round(s.tables.find((t) => t.def.id === 'unit3').tip.amount), visits: g.save.stats.visits };
 });
 check('the Financial District, the leased units and the rent in them survive a reload', re.owned === 17 && re.open && re.wall && re.active === 'mall' && re.units === 5 && re.rent === 7_000_000_000 && re.visits >= 500, JSON.stringify(re));

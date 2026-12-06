@@ -146,5 +146,5 @@ export const REGIONAL: RegionalDef[] = [
   { district: 'luxury', title: 'Luxury Director', cost: 9_000_000_000 },
   { district: 'industrial', title: 'Industrial Director', cost: 80_000_000_000 },
   { district: 'financial', title: 'Financial Director', cost: 1_200_000_000_000 },
-  { district: 'international', title: 'International Director', cost: 16_000_000_000_000 },
+  { district: 'international', title: 'International Director', cost: 8_000_000_000_000 },
 ];

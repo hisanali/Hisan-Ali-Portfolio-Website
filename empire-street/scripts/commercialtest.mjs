@@ -408,7 +408,7 @@ const map = await page.evaluate(() => {
   return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
     locked: d.classList.contains('locked'), chips: [...d.querySelectorAll('.chips span')].map((e) => e.textContent) };
 });
-check('the map lists the three shops of Commercial Street', map.all === 17 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));
+check('the map lists the three shops of Commercial Street', map.all === 18 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));
 await page.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 9999));
 await page.waitForTimeout(200);
 await shot('c-map');

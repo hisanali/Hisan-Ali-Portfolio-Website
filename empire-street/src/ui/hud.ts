@@ -502,6 +502,7 @@ export class Hud {
                   ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
                   ${def.membership ? `<div class="row-sub">${site.members} of ${site.memberCap()} members · each pays ${formatCash(site.memberFee())} a day</div>` : ''}
                   ${def.shows ? `<div class="row-sub">${site.showCountdown() === 0 ? 'Doors are open for the next show' : `Doors open in ${Math.ceil(site.showCountdown())} s`}</div>` : ''}
+                  ${def.departures ? `<div class="row-sub">Next flight in ${Math.ceil(site.departureCountdown())} s · ${formatCash(site.fareOf())} a passenger</div>` : ''}
                   <div class="row-sub">Yesterday's profit ${formatCash(Math.max(0, site.save.stats.lastDayProfit))} · lifetime revenue ${formatCash(site.save.stats.revenue)}</div>
                 </div>
                 <button class="buy go" data-act="travel" data-id="${def.id}" ${site.active ? 'disabled' : ''}>${ICON.go}</button></div>`;

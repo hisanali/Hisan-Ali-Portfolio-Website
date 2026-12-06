@@ -261,5 +261,5 @@ export const DISTRICTS: DistrictDef[] = [
   { id: 'luxury', name: 'Luxury District', blurb: 'High prices, high standards.', requires: 20_000_000_000, color: '#a36bf2' },
   { id: 'industrial', name: 'Industrial Zone', blurb: 'Factories that supply your shops.', requires: 150_000_000_000, color: '#7b8794' },
   { id: 'financial', name: 'Financial District', blurb: 'Where money multiplies.', requires: 3_000_000_000_000, color: '#2fa66a' },
-  { id: 'international', name: 'International Hub', blurb: 'Go global.', requires: 40_000_000_000_000, color: '#e2507a' },
+  { id: 'international', name: 'International Hub', blurb: 'Go global.', requires: 20_000_000_000_000, color: '#e2507a' },
 ];

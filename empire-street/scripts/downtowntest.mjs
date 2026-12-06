@@ -80,7 +80,7 @@ await page.evaluate(() => {
   // Own and finish everything before Downtown, so only the district itself is in the way.
   for (const site of g.sites) {
     // (The Luxury District is left alone: its income would open the Beachfront during the test.)
-    if (site.def.district === 'downtown' || site.def.district === 'luxury' || site.def.district === 'industrial' || site.def.district === 'financial') continue;
+    if (site.def.district === 'downtown' || site.def.district === 'luxury' || site.def.district === 'industrial' || site.def.district === 'financial' || site.def.district === 'international') continue;
     if (!site.owned) site.unlock('@buy');
     for (let pass = 0; pass < 60 && site.pads.length > 0; pass++) for (const p of [...site.pads]) site.unlock(p.id);
   }
@@ -307,7 +307,7 @@ const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Downtown/.test(e.querySelector('b').textContent));
   return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked') };
 });
-check('the map lists the three shops of Downtown', map.all === 17 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
+check('the map lists the three shops of Downtown', map.all === 18 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
 await shot('d-map');
 await page.click('.sheet-close');
 await page.evaluate(() => { const g = window.__es; g.travel('electronics'); delete g.persist; g.persist(); });

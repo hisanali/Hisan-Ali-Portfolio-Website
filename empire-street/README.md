@@ -15,7 +15,9 @@ clean room is waiting. Past a fifth is the Industrial Zone: a factory whose mach
 by conveyors and jam when nobody looks after them, and a logistics warehouse with forklifts,
 lorries and express couriers who pay double if they leave on time. Past a sixth is the Financial
 District: a shopping mall with a department store, a row of shop units it leases out (every
-shopper who drops in leaves the mall its rent) and a food court.
+shopper who drops in leaves the mall its rent) and a food court. Past the seventh and last is the
+International Hub: an airport where passengers check in and drop a suitcase, wait at the gate,
+and pay their fare when the plane leaves on time, less if their bag was not loaded into the hold.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -45,6 +47,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:luxury` | Check the Luxury District: the fourth gate, the furniture store's sawmill, workshops and delivery vans, hotel rooms and housekeeping, reputation tiers (dev server must be running) |
 | `npm run test:industrial` | Check the Industrial Zone: the fifth gate, the factory's press, assembly line, conveyors, jams and mechanic, lorries, the warehouse's sorters, forklifts and express couriers (dev server must be running) |
 | `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
+| `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -140,6 +143,17 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
     mall its **rent** on the unit's counter, to collect by hand or by the manager. Every unit
     that opens also brings more people into the mall. The **food court** cooks noodles and
     bubble tea for diners at its tables.
+22. Earn $20,000,000,000,000 in total and the last gate, past the mall, opens onto the
+    **International Hub**: a square with a globe and the flags of the world, and an apron and a
+    runway behind. Once the mall has leased its fifth unit, buy **Skyline International**, the
+    airport. Carry boarding passes from the printer to the check-in desk. Each passenger takes a
+    pass and drops a **suitcase** on the bag belt, then waits in the **gate lounge**. A plane
+    leaves on a timetable, with a countdown over the boarding door, whether the lounge is full
+    or not: everyone seated boards and pays the **fare**, but only half of it if their suitcase
+    is still on the belt. Carry the bags to the **plane's hold** in time, or hire baggage
+    handlers. The plane taxis off and takes off, and the next one lands at the stand. More rows
+    of seats fill more of each flight, and a **duty-free** shop sells souvenirs and chocolates
+    on the way to the desks.
 
 Around the shops:
 
@@ -160,7 +174,9 @@ Around the shops:
   the supermarket, next-day delivery for the fashion store and just-in-time steel for the
   factory from the warehouse. The Financial District adds three, all for the mall: a flagship
   store from the fashion store, a gadget kiosk from the electronics store and deliveries straight
-  from the warehouse. The supplier needs a manager.
+  from the warehouse. The International Hub adds three for the airport: a shuttle bus from the
+  hotel, a duty-free range from the mall and air freight from the warehouse. The supplier needs a
+  manager.
 - **Reputation** (on the map): every district has its own reputation with its customers. Each
   customer served adds a point, a VIP adds three, and one who walks out angry takes two away.
   At 150, 600, 2,000 and 6,000 points the district becomes Well Known, Popular, Famous and
@@ -206,6 +222,7 @@ src/
                furniture.ts, hotel.ts                    Luxury District
                factory.ts, warehouse.ts                  Industrial Zone
                mall.ts                                   Financial District
+               airport.ts                                International Hub
                version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
                meta.ts       achievements, regional managers, the daily and weekly challenge pools
@@ -286,6 +303,11 @@ and kind of shop, the `rent` each visiting shopper leaves on its counter, and ho
 more customers to the whole business. A table's `for` limits it to the customers of one service
 or bank of checkout lanes, and a service's `dineChance` sets how many of its customers go on to
 a table or a unit.
+A business with `departures` has flights: a plane leaves every `every` seconds with everyone
+seated at a table marked `waitFor: 'flight'`, and each passenger pays `fee`, or half of it if no
+suitcase of theirs is in the shelf named by `hold`. A service with `drops` leaves one item on a
+producer's output for every customer it serves (a suitcase on the bag belt), and a producer
+with `fed: true` makes nothing by itself.
 Reputation tiers and what they are worth are in `ECON.reputation` in `src/config/economy.ts`.
 
 ### Tuning the economy
