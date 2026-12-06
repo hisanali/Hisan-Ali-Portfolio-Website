@@ -24,7 +24,7 @@ export const GYM: BusinessDef = {
   rent: 1_500_000,
   weather: { rain: 1.15, heat: 0.85 },
   membership: { fee: 500_000, chance: 0.5, perStation: 10 },
-  buy: { cost: 1_600_000_000, label: 'Buy Gym', pad: [8, 1.5], requires: 'cinema:window' },
+  buy: { cost: 1_200_000_000, label: 'Buy Gym', pad: [8, 1.5], requires: 'cinema:window' },
   theme: {
     wall: 0xeaf4f4, wallTrim: 0x12a3a8, floorA: 0x4f5d6b, floorB: 0x45525f,
     accent: 0x12a3a8, accent2: 0xffb84d, counter: 0x263238, counterTop: 0xf5f7f9,
@@ -101,7 +101,7 @@ export const GYM: BusinessDef = {
       unlock: { cost: 300_000_000, label: 'Hire Stock Hand', after: ['juiceClerk'], pad: [8.2, -7.6] } },
     { id: 'manager', title: 'Gym Manager', role: 'manager', home: [0.9, -8.6], wage: 4_000_000,
       outfit: { shirt: 0x34495e, pants: 0x22262e, hat: 'tie', hatColor: 0x12a3a8 },
-      unlock: { cost: 2_200_000_000, label: 'Hire Gym Manager', after: ['bench4', 'stocker'], pad: [1.2, -5.6] } },
+      unlock: { cost: 1_500_000_000, label: 'Hire Gym Manager', after: ['bench4', 'stocker'], pad: [1.2, -5.6] } },
   ],
   upgrades: [
     { id: 'price', name: 'Premium Kit', desc: '+12% prices and member fees', icon: 'tag', effect: 'price', base: 180_000_000, growth: 1.5 },
