@@ -488,6 +488,8 @@
       return;
     }
     await ask(0);
+    const requested = !fromScratch && data.services.find(item => item.value === params.get('service'));
+    if (requested) await answer(STEPS[0], requested.value, requested.label);
   };
 
   restart.addEventListener('click', async () => {
