@@ -21,13 +21,18 @@
       if (empty) empty.hidden = shown > 0;
       if (status) status.textContent = `${shown} ${shown === 1 ? 'template' : 'templates'} shown`;
     };
+    const asked = new URLSearchParams(location.search);
     for (const group of ['business', 'style']) {
       const buttons = $$(`[data-tp-${group}]`);
-      buttons.forEach((button) => button.addEventListener('click', () => {
+      const choose = (button) => {
         pick[group] = button.getAttribute(`data-tp-${group}`);
         buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
         apply();
-      }));
+      };
+      buttons.forEach((button) => button.addEventListener('click', () => choose(button)));
+      // menu links such as /templates/?style=3d open the gallery already filtered
+      const preset = buttons.find((button) => button.getAttribute(`data-tp-${group}`) === asked.get(group));
+      if (preset) choose(preset);
     }
   }
 

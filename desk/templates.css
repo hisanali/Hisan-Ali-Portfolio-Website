@@ -24,11 +24,12 @@
 .tp-switch-img img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; transition: opacity .25s, transform .6s var(--ease); }
 .tp-switch-img.is-swapping img { opacity: 0; }
 .tp-switch-img:hover img { transform: scale(1.02); }
-.tp-switch-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.tp-switch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .tp-switch-row button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 10px; border-radius: 10px; background: var(--sheet-2); box-shadow: inset 0 0 0 1px var(--line); font: 600 14px/1 var(--f-body); transition: box-shadow .2s, background .2s; }
 .tp-switch-row button i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(13, 17, 34, .18); }
 .tp-switch-row button[aria-pressed="true"] { background: var(--sheet); box-shadow: inset 0 0 0 2px var(--cobalt-ink); }
 @media (max-width: 980px) { .tp-hero-in { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .tp-switch-row { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- sections ---------- */
 .tp-sec { padding-block: clamp(48px, 7vw, 92px); border-top: 1px solid var(--line); }
@@ -67,6 +68,9 @@ html[data-theme="dark"] .tp-filter button[aria-pressed="true"] i { background: r
 .tp-card-txt p { color: var(--soft); font-size: 15px; line-height: 1.5; }
 .tp-swatches { display: flex; gap: 6px; margin-top: 4px; }
 .tp-swatches i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(13, 17, 34, .14); }
+.tp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tp-tags i { padding: 4px 8px; border-radius: 6px; background: var(--well); color: var(--soft); font: 500 11px/1.3 var(--f-mono); font-style: normal; }
+.tp-tags i:first-child { color: var(--cobalt-ink); background: var(--cobalt-wash); }
 .tp-card-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding: 14px 20px 20px; }
 .tp-more { display: inline-flex; align-items: center; gap: 6px; color: var(--cobalt-ink); font-weight: 600; font-size: 14px; }
 .tp-more .d-i { width: 15px; height: 15px; }

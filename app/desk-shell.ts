@@ -50,11 +50,11 @@ export const sections: Section[] = [
     { label: 'All work', href: '/work/' }
   ] },
   { key: 'templates', label: 'Templates', href: '/templates/', note: 'Website styles to start from', icon: 'templates', color: '#8b7bff', menu: [
-    { label: 'All templates', href: '/templates/', hint: 'Live demos on any screen' },
+    { label: '3D websites', href: '/templates/?style=3d#all', hint: 'Real-time 3D in the browser' },
+    { label: 'Animated websites', href: '/templates/?style=motion#all', hint: 'Kinetic type and motion' },
+    { label: 'Restaurants', href: '/templates/?business=food#all', hint: 'Menus and table booking' },
     'rule',
-    { label: 'Ember &amp; Saffron', href: '/templates/ember-saffron/', hint: 'Restaurant · bold and warm' },
-    { label: 'Calma Dental', href: '/templates/calma-dental/', hint: 'Clinic · clean and calm' },
-    { label: 'Sablon Residences', href: '/templates/sablon-residences/', hint: 'Real estate · dark' }
+    { label: 'All templates', href: '/templates/', hint: 'Live demos on any screen' }
   ] },
   { key: 'services', label: 'Services', href: '/services/', note: 'Ten ways I help', icon: 'services', color: '#2343ee', menu: [
     { heading: 'Get found' },

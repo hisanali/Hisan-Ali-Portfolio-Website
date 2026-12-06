@@ -8,10 +8,12 @@
 export type Template = {
   slug: string;
   name: string;
-  business: 'food' | 'health' | 'property';
+  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel';
   kind: string;
   look: string;
-  style: 'bold' | 'calm' | 'dark';
+  style: 'bold' | 'calm' | 'dark' | '3d' | 'motion' | 'playful' | 'editorial' | 'neon';
+  /* short badges on the card, e.g. 3D, Mini-game, Shop */
+  tags: string[];
   line: string;
   text: string;
   features: string[];
@@ -30,6 +32,7 @@ export const templates: Template[] = [
     kind: 'Restaurant',
     look: 'Bold and warm',
     style: 'bold',
+    tags: ['Menu filters', 'WhatsApp booking'],
     line: 'A charcoal grill with a menu that does the selling.',
     text: 'Big, hungry type, drawn dishes and a menu you can filter. Guests pick a date, time and party size, and the booking lands in WhatsApp ready to send.',
     features: ['Menu tabs with vegetarian and spicy filters', 'Open now status in Muscat time', 'Table booking that ends in WhatsApp', 'Opening hours with today highlighted', 'Moving dish ticker'],
@@ -46,6 +49,7 @@ export const templates: Template[] = [
     kind: 'Dental clinic',
     look: 'Clean and calm',
     style: 'calm',
+    tags: ['Online booking', 'Price list'],
     line: 'A clinic site that puts nervous patients at ease.',
     text: 'Soft colours, plenty of space and prices shown up front. Patients book in three short steps and see the next free slot before they scroll.',
     features: ['Three-step booking with taken slots greyed out', 'Next free slot in the hero', 'Treatments with “from” prices', 'Team cards with languages spoken', 'Questions that open and close'],
@@ -62,6 +66,7 @@ export const templates: Template[] = [
     kind: 'Real estate',
     look: 'Dark and luxurious',
     style: 'dark',
+    tags: ['Floor plans', 'Unit filters'],
     line: 'A launch site for homes that sell on the view.',
     text: 'Night colours, gold details and slow, quiet motion. Buyers filter the residences, explore each floor plan room by room, and request a private viewing.',
     features: ['Residences filtered by bedrooms and view', 'Floor plans you explore room by room', 'Payment plan by construction milestone', 'Private viewing form linked to each home', 'Drawn sunset skyline'],
@@ -73,8 +78,8 @@ export const templates: Template[] = [
   },
 ];
 
-const businesses: [Template['business'], string][] = [['food', 'Restaurants'], ['health', 'Clinics'], ['property', 'Real estate']];
-const styles: [Template['style'], string][] = [['bold', 'Bold'], ['calm', 'Calm'], ['dark', 'Dark']];
+const businesses: [Template['business'], string][] = [['food', 'Restaurants'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel']];
+const styles: [Template['style'], string][] = [['3d', '3D'], ['motion', 'Motion'], ['playful', 'Playful'], ['bold', 'Bold'], ['calm', 'Calm'], ['editorial', 'Editorial'], ['dark', 'Dark'], ['neon', 'Neon']];
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
@@ -92,14 +97,15 @@ function card(template: Template, index: number) {
   return `<article class="tp-card" data-business="${template.business}" data-style="${template.style}" style="--tone:${template.tone};--tink:${template.ink}">`
     + `<a class="tp-card-img" href="/templates/${template.slug}/" tabindex="-1" aria-hidden="true">${preview(template, '(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px', index > 1)}</a>`
     + `<div class="tp-card-txt"><small class="d-mono">${esc(template.kind)} · ${esc(template.look)}</small><h3><a href="/templates/${template.slug}/">${esc(template.name)}</a></h3><p>${esc(template.line)}</p>`
-    + `<span class="tp-swatches" aria-hidden="true">${template.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span></div>`
+    + `<span class="tp-swatches" aria-hidden="true">${template.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span>`
+    + `<span class="tp-tags">${template.tags.map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
     + `<div class="tp-card-foot"><a class="d-btn d-btn-line d-btn-sm" href="/templates/${template.slug}/demo/">Open demo ${out}</a><a class="tp-more" href="/templates/${template.slug}/">Details ${arrow}</a></div></article>`;
 }
 
 function filterRow() {
   const chip = (group: string, key: string, label: string, count: number, on = false) => `<button type="button" data-tp-${group}="${key}" aria-pressed="${on}">${label}<i>${count}</i></button>`;
-  return `<div class="tp-filter" role="group" aria-label="Business type"><span class="d-mono">Business</span>${chip('business', 'all', 'All', templates.length, true)}${businesses.map(([key, label]) => chip('business', key, label, templates.filter((t) => t.business === key).length)).join('')}</div>`
-    + `<div class="tp-filter" role="group" aria-label="Style"><span class="d-mono">Style</span>${chip('style', 'all', 'Any', templates.length, true)}${styles.map(([key, label]) => chip('style', key, label, templates.filter((t) => t.style === key).length)).join('')}</div>`;
+  return `<div class="tp-filter" role="group" aria-label="Business type"><span class="d-mono">Business</span>${chip('business', 'all', 'All', templates.length, true)}${businesses.filter(([key]) => templates.some((t) => t.business === key)).map(([key, label]) => chip('business', key, label, templates.filter((t) => t.business === key).length)).join('')}</div>`
+    + `<div class="tp-filter" role="group" aria-label="Style"><span class="d-mono">Style</span>${chip('style', 'all', 'Any', templates.length, true)}${styles.filter(([key]) => templates.some((t) => t.style === key)).map(([key, label]) => chip('style', key, label, templates.filter((t) => t.style === key).length)).join('')}</div>`;
 }
 
 function detail(pathname: string) {
@@ -130,6 +136,17 @@ function detail(pathname: string) {
     + `<section class="tp-sec" aria-labelledby="tp-more-h"><div class="d-wrap"><div class="d-head"><div><span class="d-mono tp-kick">More templates</span><h2 class="d-h2" id="tp-more-h">Other <em>styles.</em></h2></div><p><a href="/templates/">See all ${templates.length} templates</a></p></div><div class="tp-grid">${others.map(card).join('')}</div></div></section>`;
 }
 
+/* the hero window in the gallery: one featured template per look */
+const featured = ['orbit-audio', 'jelly-jump', 'ember-saffron', 'sablon-residences', 'calma-dental', 'loudhouse-studio'];
+function switcher() {
+  const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
+  const first = picks[0];
+  const alt = (t: Template) => `The ${esc(t.name)} ${esc(t.kind.toLowerCase())} template on a laptop and a phone`;
+  const label = (t: Template) => styles.find(([key]) => key === t.style)?.[1] || t.look;
+  return `<a class="tp-switch-img" href="/templates/${first.slug}/" data-tp-switch-link><img src="/desk/img/device-tpl-${first.slug}.webp" alt="${alt(first)}" width="880" height="550" fetchpriority="high" decoding="async" data-tp-switch-img></a>`
+    + `<div class="tp-switch-row" role="group" aria-label="Preview a style">${picks.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-tp-pick="${t.slug}" data-alt="${alt(t)}"><i style="background:${t.tone}"></i>${label(t)}</button>`).join('')}</div>`;
+}
+
 export const templateCount = templates.length;
 
 export function fillTemplates(html: string, pathname: string) {
@@ -138,6 +155,7 @@ export function fillTemplates(html: string, pathname: string) {
     cards: () => templates.map(card).join(''),
     filters: filterRow,
     detail: () => detail(pathname),
+    switch: switcher,
   };
   return html.replace(/<!--templates:([a-z]+)-->[\s\S]*?<!--\/templates:\1-->/g, (match, name: string) => (blocks[name] ? `<!--templates:${name}-->${blocks[name]()}<!--/templates:${name}-->` : match));
 }
