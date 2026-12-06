@@ -10,10 +10,10 @@ export type Template = {
   name: string;
   /* what gets built: a marketing website, an online shop, or an app */
   type: 'website' | 'shop' | 'app';
-  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel' | 'finance' | 'software';
+  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel' | 'finance' | 'software' | 'hospitality' | 'automotive' | 'education' | 'events' | 'beauty' | 'design';
   kind: string;
   look: string;
-  style: 'bold' | 'calm' | 'dark' | '3d' | 'motion' | 'playful' | 'editorial' | 'neon' | 'luxury' | 'fresh' | 'brutalist' | 'vibrant' | 'glass' | 'retro' | 'minimal';
+  style: 'bold' | 'calm' | 'dark' | '3d' | 'motion' | 'playful' | 'editorial' | 'neon' | 'luxury' | 'fresh' | 'brutalist' | 'vibrant' | 'glass' | 'retro' | 'minimal' | 'cinematic' | 'organic' | 'gamified' | 'psychedelic' | 'monochrome' | 'clay';
   /* short badges on the card, e.g. 3D, Mini-game, Shop */
   tags: string[];
   line: string;
@@ -318,8 +318,8 @@ export const templates: Template[] = [
 ];
 
 const types: [Template['type'], string][] = [['website', 'Websites'], ['shop', 'Online shops'], ['app', 'Apps']];
-const businesses: [Template['business'], string][] = [['food', 'Food and cafés'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel'], ['finance', 'Finance'], ['software', 'Software']];
-const styles: [Template['style'], string][] = [['3d', '3D'], ['motion', 'Motion'], ['playful', 'Playful'], ['glass', 'Glass'], ['brutalist', 'Brutalist'], ['retro', 'Retro'], ['luxury', 'Luxury'], ['vibrant', 'Vibrant'], ['fresh', 'Fresh'], ['minimal', 'Minimal'], ['bold', 'Bold'], ['calm', 'Calm'], ['editorial', 'Editorial'], ['dark', 'Dark'], ['neon', 'Neon']];
+const businesses: [Template['business'], string][] = [['food', 'Food and cafés'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel'], ['finance', 'Finance'], ['software', 'Software'], ['hospitality', 'Hotels and resorts'], ['automotive', 'Cars'], ['education', 'Education'], ['events', 'Events'], ['beauty', 'Beauty and salons'], ['design', 'Architecture and design']];
+const styles: [Template['style'], string][] = [['3d', '3D'], ['cinematic', 'Cinematic'], ['psychedelic', 'Psychedelic'], ['motion', 'Motion'], ['gamified', 'Gamified'], ['clay', 'Soft 3D clay'], ['organic', 'Hand-made'], ['monochrome', 'Monochrome'], ['playful', 'Playful'], ['glass', 'Glass'], ['brutalist', 'Brutalist'], ['retro', 'Retro'], ['luxury', 'Luxury'], ['vibrant', 'Vibrant'], ['fresh', 'Fresh'], ['minimal', 'Minimal'], ['bold', 'Bold'], ['calm', 'Calm'], ['editorial', 'Editorial'], ['dark', 'Dark'], ['neon', 'Neon']];
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
