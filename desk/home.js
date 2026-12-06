@@ -40,7 +40,7 @@
       item.style.zIndex = ++top;
       if (!wide.matches) return;
       const handle = one('.d-win-bar', item) || item;
-      if (!handle.contains(event.target) || event.target.closest('a')) return;
+      if (!handle.contains(event.target) || event.target.closest('a, button, [data-win-close]')) return;
       held = true;
       startX = event.clientX;
       startY = event.clientY;

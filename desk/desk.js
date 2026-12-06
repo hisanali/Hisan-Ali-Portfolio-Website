@@ -1,4 +1,4 @@
-/* Open Desk shell: clock, theme, site search, mobile menu, dock and scroll reveals. */
+/* Open Desk shell: clock, theme, site search, mobile menu, dock, scroll reveals and window dots. */
 (() => {
   window.deskReady = true;
   const root = document.documentElement;
@@ -254,4 +254,61 @@
   };
   addEventListener('offline', () => tellConnection(false));
   addEventListener('online', () => tellConnection(true));
+
+  /* Window dots, desktop only: the red dot closes a window down to its title bar, like a
+     window shade, and Reopen (or the red dot again) brings it back. Nothing leaves the page,
+     so nothing around it moves. */
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    root.classList.add('d-closable');
+    const ar = root.lang === 'ar';
+    const words = ar ? { close: 'إغلاق النافذة', open: 'إعادة فتح النافذة', reopen: 'إعادة الفتح' } : { close: 'Close window', open: 'Reopen window', reopen: 'Reopen' };
+    const dotOf = (win) => win.querySelector(':scope > .d-win-bar > i:first-child');
+    const ready = () => $$('.d-win').forEach((win) => {
+      const dot = dotOf(win);
+      if (!dot || dot.hasAttribute('data-win-close')) return;
+      dot.setAttribute('data-win-close', '');
+      dot.setAttribute('role', 'button');
+      dot.setAttribute('tabindex', '0');
+      dot.setAttribute('aria-label', words.close);
+      dot.title = words.close;
+    });
+    ready();
+    addEventListener('load', ready);
+    const toggle = (win) => {
+      const dot = dotOf(win), bar = dot.parentElement;
+      const shut = !win.classList.contains('is-shut');
+      const from = win.getBoundingClientRect().height;
+      win.classList.toggle('is-shut', shut);
+      dot.setAttribute('aria-label', shut ? words.open : words.close);
+      dot.title = shut ? words.open : words.close;
+      let reopen = bar.querySelector(':scope > .d-win-reopen');
+      if (shut && !reopen) {
+        reopen = document.createElement('button');
+        reopen.type = 'button';
+        reopen.className = 'd-win-reopen';
+        reopen.textContent = words.reopen;
+        bar.append(reopen);
+      }
+      if (!shut && reopen) reopen.remove();
+      (shut ? reopen : dot).focus({ preventScroll: true });
+      if (reduce || !win.animate) return;
+      const to = win.getBoundingClientRect().height;
+      win.animate([{ height: `${from}px`, overflow: 'hidden' }, { height: `${to}px`, overflow: 'hidden' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+    document.addEventListener('click', (event) => {
+      const hit = event.target.closest('[data-win-close], .d-win-reopen');
+      if (!hit) return;
+      const win = hit.closest('.d-win');
+      if (!win) return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggle(win);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('[data-win-close]')) {
+        event.preventDefault();
+        toggle(event.target.closest('.d-win'));
+      }
+    });
+  }
 })();

@@ -355,3 +355,22 @@ html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .d-js [data-rise] { opacity: 1; transform: none; }
 }
+
+/* window dots on desktop: the red one shows a cross and closes the window to its title bar (desk.js) */
+.d-closable .d-win-bar > i[data-win-close] { position: relative; width: 12px; height: 12px; cursor: pointer; }
+.d-closable .d-win-bar > i[data-win-close] ~ i { width: 12px; height: 12px; }
+.d-closable .d-win-bar > i[data-win-close]::before,
+.d-closable .d-win-bar > i[data-win-close]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 1.6px; border-radius: 1px; background: #5a0d00; opacity: 0; transform: translate(-50%, -50%) rotate(45deg); transition: opacity .15s; }
+.d-closable .d-win-bar > i[data-win-close]::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.d-closable .d-win-bar:hover > i[data-win-close]::before, .d-closable .d-win-bar:hover > i[data-win-close]::after,
+.d-closable .d-win-bar > i[data-win-close]:focus-visible::before, .d-closable .d-win-bar > i[data-win-close]:focus-visible::after { opacity: .8; }
+.d-closable .d-win-bar > i[data-win-close]:focus-visible { outline: 2px solid var(--cobalt-ink); outline-offset: 2px; }
+.d-win.is-shut { align-self: start; height: auto !important; min-height: 0 !important; }
+.d-win.is-shut > :not(.d-win-bar) { display: none !important; }
+.d-win.is-shut > .d-win-bar { border-bottom: 0; }
+/* closed: the red dot shows a plus, to open again */
+.d-win.is-shut .d-win-bar > i[data-win-close]::before { transform: translate(-50%, -50%); }
+.d-win.is-shut .d-win-bar > i[data-win-close]::after { transform: translate(-50%, -50%) rotate(90deg); }
+.d-win-reopen { margin-inline-start: auto; flex: none; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--sheet); color: var(--cobalt-ink); font: 600 12px/1.3 var(--f-body); cursor: pointer; }
+.d-win-reopen:hover { border-color: var(--cobalt-ink); }
+.d-win-bar > a ~ .d-win-reopen, .d-win-bar > em ~ .d-win-reopen { margin-inline-start: 8px; }
