@@ -53,8 +53,9 @@ export const sections: Section[] = [
     // filtered links appear once the gallery has a template in that style
     ...(templates.some((t) => t.style === '3d') ? [{ label: '3D websites', href: '/templates/?style=3d#all', hint: 'Real-time 3D in the browser' }] : []),
     ...(templates.some((t) => t.style === 'motion') ? [{ label: 'Animated websites', href: '/templates/?style=motion#all', hint: 'Kinetic type and motion' }] : []),
-    { label: 'Restaurants', href: '/templates/?business=food#all', hint: 'Menus and table booking' },
-    { label: 'Clinics', href: '/templates/?business=health#all', hint: 'Prices and online booking' },
+    /* online shops and apps take the business shortcuts' place once they exist, so the menu stays short */
+    ...(templates.some((t) => t.type === 'shop') ? [{ label: 'Online shops', href: '/templates/?type=shop#all', hint: 'Cart, checkout and offers' }] : [{ label: 'Restaurants', href: '/templates/?business=food#all', hint: 'Menus and table booking' }]),
+    ...(templates.some((t) => t.type === 'app') ? [{ label: 'Apps', href: '/templates/?type=app#all', hint: 'Phone and web app screens' }] : [{ label: 'Clinics', href: '/templates/?business=health#all', hint: 'Prices and online booking' }]),
     'rule',
     { label: 'All templates', href: '/templates/', hint: 'Live demos on any screen' }
   ] },

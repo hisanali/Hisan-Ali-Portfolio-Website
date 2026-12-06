@@ -4,17 +4,17 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-  // gallery filters: one business type and one style at a time
+  // gallery filters: one type, one business and one style at a time
   const grid = $('[data-tp-grid]');
   if (grid) {
-    const pick = { business: 'all', style: 'all' };
+    const pick = { type: 'all', business: 'all', style: 'all' };
     const cards = $$('.tp-card', grid);
     const status = $('[data-tp-status]');
     const empty = $('[data-tp-empty]');
     const apply = () => {
       let shown = 0;
       cards.forEach((card) => {
-        const ok = (pick.business === 'all' || card.dataset.business === pick.business) && (pick.style === 'all' || card.dataset.style === pick.style);
+        const ok = Object.keys(pick).every((group) => pick[group] === 'all' || card.dataset[group] === pick[group]);
         card.hidden = !ok;
         if (ok) shown += 1;
       });
@@ -22,7 +22,7 @@
       if (status) status.textContent = `${shown} ${shown === 1 ? 'template' : 'templates'} shown`;
     };
     const asked = new URLSearchParams(location.search);
-    for (const group of ['business', 'style']) {
+    for (const group of ['type', 'business', 'style']) {
       const buttons = $$(`[data-tp-${group}]`);
       const choose = (button) => {
         pick[group] = button.getAttribute(`data-tp-${group}`);
@@ -30,7 +30,7 @@
         apply();
       };
       buttons.forEach((button) => button.addEventListener('click', () => choose(button)));
-      // menu links such as /templates/?style=3d open the gallery already filtered
+      // menu links such as /templates/?style=3d or ?type=shop open the gallery already filtered
       const preset = buttons.find((button) => button.getAttribute(`data-tp-${group}`) === asked.get(group));
       if (preset) choose(preset);
     }

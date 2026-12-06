@@ -8,10 +8,12 @@
 export type Template = {
   slug: string;
   name: string;
-  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel';
+  /* what gets built: a marketing website, an online shop, or an app */
+  type: 'website' | 'shop' | 'app';
+  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel' | 'finance' | 'software';
   kind: string;
   look: string;
-  style: 'bold' | 'calm' | 'dark' | '3d' | 'motion' | 'playful' | 'editorial' | 'neon';
+  style: 'bold' | 'calm' | 'dark' | '3d' | 'motion' | 'playful' | 'editorial' | 'neon' | 'luxury' | 'fresh' | 'brutalist' | 'vibrant' | 'glass' | 'retro' | 'minimal';
   /* short badges on the card, e.g. 3D, Mini-game, Shop */
   tags: string[];
   line: string;
@@ -28,6 +30,7 @@ export const templates: Template[] = [
   {
     slug: 'orbit-audio',
     name: 'Orbit Audio',
+    type: 'website',
     business: 'retail',
     kind: 'Product launch',
     look: '3D and futuristic',
@@ -45,6 +48,7 @@ export const templates: Template[] = [
   {
     slug: 'loudhouse-studio',
     name: 'Loudhouse Studio',
+    type: 'website',
     business: 'agency',
     kind: 'Creative agency',
     look: 'Kinetic and loud',
@@ -62,6 +66,7 @@ export const templates: Template[] = [
   {
     slug: 'jelly-jump',
     name: 'Jelly Jump',
+    type: 'website',
     business: 'leisure',
     kind: 'Family attraction',
     look: 'Playful and fun',
@@ -79,6 +84,7 @@ export const templates: Template[] = [
   {
     slug: 'wadi-trails',
     name: 'Wadi Trails',
+    type: 'website',
     business: 'travel',
     kind: 'Tour company',
     look: 'Adventurous and immersive',
@@ -96,6 +102,7 @@ export const templates: Template[] = [
   {
     slug: 'atelier-noon',
     name: 'Atelier Noon',
+    type: 'website',
     business: 'retail',
     kind: 'Fashion boutique',
     look: 'Editorial and minimal',
@@ -113,6 +120,7 @@ export const templates: Template[] = [
   {
     slug: 'pulse-yard',
     name: 'Pulse Yard',
+    type: 'website',
     business: 'fitness',
     kind: 'Gym',
     look: 'Neon and energetic',
@@ -130,6 +138,7 @@ export const templates: Template[] = [
   {
     slug: 'ember-saffron',
     name: 'Ember & Saffron',
+    type: 'website',
     business: 'food',
     kind: 'Restaurant',
     look: 'Bold and warm',
@@ -147,6 +156,7 @@ export const templates: Template[] = [
   {
     slug: 'calma-dental',
     name: 'Calma Dental',
+    type: 'website',
     business: 'health',
     kind: 'Dental clinic',
     look: 'Clean and calm',
@@ -164,6 +174,7 @@ export const templates: Template[] = [
   {
     slug: 'sablon-residences',
     name: 'Sablon Residences',
+    type: 'website',
     business: 'property',
     kind: 'Real estate',
     look: 'Dark and luxurious',
@@ -180,8 +191,9 @@ export const templates: Template[] = [
   },
 ];
 
-const businesses: [Template['business'], string][] = [['food', 'Restaurants'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel']];
-const styles: [Template['style'], string][] = [['3d', '3D'], ['motion', 'Motion'], ['playful', 'Playful'], ['bold', 'Bold'], ['calm', 'Calm'], ['editorial', 'Editorial'], ['dark', 'Dark'], ['neon', 'Neon']];
+const types: [Template['type'], string][] = [['website', 'Websites'], ['shop', 'Online shops'], ['app', 'Apps']];
+const businesses: [Template['business'], string][] = [['food', 'Food and cafés'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel'], ['finance', 'Finance'], ['software', 'Software']];
+const styles: [Template['style'], string][] = [['3d', '3D'], ['motion', 'Motion'], ['playful', 'Playful'], ['glass', 'Glass'], ['brutalist', 'Brutalist'], ['retro', 'Retro'], ['luxury', 'Luxury'], ['vibrant', 'Vibrant'], ['fresh', 'Fresh'], ['minimal', 'Minimal'], ['bold', 'Bold'], ['calm', 'Calm'], ['editorial', 'Editorial'], ['dark', 'Dark'], ['neon', 'Neon']];
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
@@ -189,16 +201,17 @@ const out = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="
 
 /* the Contact link that names the template, so every enquiry says which style was liked */
 export function enquiryLink(template: Template) {
-  const brief = `I like the ${template.name} template (${template.look.toLowerCase()}) and would like a website in this style for my business.\n\nAbout my business: `;
+  const what = template.type === 'shop' ? 'an online shop' : template.type === 'app' ? 'an app' : 'a website';
+  const brief = `I like the ${template.name} template (${template.look.toLowerCase()}) and would like ${what} in this style for my business.\n\nAbout my business: `;
   return `/contact/?service=other&brief=${encodeURIComponent(brief)}`;
 }
 
 const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${template.slug}.webp" srcset="/desk/img/device-tpl-${template.slug}-480.webp 480w, /desk/img/device-tpl-${template.slug}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
 
 function card(template: Template, index: number) {
-  return `<article class="tp-card" data-business="${template.business}" data-style="${template.style}" style="--tone:${template.tone};--tink:${template.ink}">`
+  return `<article class="tp-card" data-type="${template.type}" data-business="${template.business}" data-style="${template.style}" style="--tone:${template.tone};--tink:${template.ink}">`
     + `<a class="tp-card-img" href="/templates/${template.slug}/" tabindex="-1" aria-hidden="true">${preview(template, '(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px', index > 1)}</a>`
-    + `<div class="tp-card-txt"><small class="d-mono">${esc(template.kind)} · ${esc(template.look)}</small><h3><a href="/templates/${template.slug}/">${esc(template.name)}</a></h3><p>${esc(template.line)}</p>`
+    + `<div class="tp-card-txt"><small class="d-mono">${template.type === 'website' ? '' : `${types.find(([key]) => key === template.type)?.[1].replace(/s$/, '')} · `}${esc(template.kind)} · ${esc(template.look)}</small><h3><a href="/templates/${template.slug}/">${esc(template.name)}</a></h3><p>${esc(template.line)}</p>`
     + `<span class="tp-swatches" aria-hidden="true">${template.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span>`
     + `<span class="tp-tags">${template.tags.map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
     + `<div class="tp-card-foot"><a class="d-btn d-btn-line d-btn-sm" href="/templates/${template.slug}/demo/">Open demo ${out}</a><a class="tp-more" href="/templates/${template.slug}/">Details ${arrow}</a></div></article>`;
@@ -206,8 +219,11 @@ function card(template: Template, index: number) {
 
 function filterRow() {
   const chip = (group: string, key: string, label: string, count: number, on = false) => `<button type="button" data-tp-${group}="${key}" aria-pressed="${on}">${label}<i>${count}</i></button>`;
-  return `<div class="tp-filter" role="group" aria-label="Business type"><span class="d-mono">Business</span>${chip('business', 'all', 'All', templates.length, true)}${businesses.filter(([key]) => templates.some((t) => t.business === key)).map(([key, label]) => chip('business', key, label, templates.filter((t) => t.business === key).length)).join('')}</div>`
-    + `<div class="tp-filter" role="group" aria-label="Style"><span class="d-mono">Style</span>${chip('style', 'all', 'Any', templates.length, true)}${styles.filter(([key]) => templates.some((t) => t.style === key)).map(([key, label]) => chip('style', key, label, templates.filter((t) => t.style === key).length)).join('')}</div>`;
+  const row = <K extends 'type' | 'business' | 'style'>(group: K, title: string, any: string, options: [Template[K], string][]) => `<div class="tp-filter" role="group" aria-label="${title}"><span class="d-mono">${title === 'Business type' ? 'Business' : title}</span>${chip(group, 'all', any, templates.length, true)}${options.filter(([key]) => templates.some((t) => t[group] === key)).map(([key, label]) => chip(group, key, label, templates.filter((t) => t[group] === key).length)).join('')}</div>`;
+  /* the Type row only appears once there is more than one type */
+  return (new Set(templates.map((t) => t.type)).size > 1 ? row('type', 'Type', 'All', types) : '')
+    + row('business', 'Business type', 'All', businesses)
+    + row('style', 'Style', 'Any', styles);
 }
 
 function detail(pathname: string) {
