@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jelly Jump — Trampoline &amp; play park in Bausher (template demo)</title>
+<meta name="description" content="A website template demo for a fictional indoor trampoline and play park in Muscat: bouncy characters, a mini-game, play zones by age, a birthday party builder and ticket booking.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/jelly-jump/">
+<meta name="theme-color" content="#fff6ea">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&family=Nunito:ital,wght@0,500..900;1,600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1650;--soft:#5b4a7a;--grape:#6a2cd8;--grape-2:#5521b8;--pink:#ff5fa2;--pink-ink:#b8155f;--pink-pale:#ffe3ef;--lemon:#ffd23f;--lemon-pale:#fff1b8;--mint:#33d6a6;--mint-pale:#d9f8ec;--sky:#3ec5ff;--sky-pale:#dcf3ff;--orange:#ff8a3d;--cream:#fff6ea;--white:#fff;--f-d:"Fredoka","Nunito",system-ui,sans-serif;--f-b:"Nunito",system-ui,sans-serif;--r:28px;--line:3px solid var(--ink);--pop:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{color:var(--ink);background:var(--cream);font:600 16px/1.6 var(--f-b);overflow-x:hidden}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--grape);outline-offset:3px;border-radius:10px}
+.wrap{width:min(1220px,100% - 40px);margin-inline:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+section[id]{scroll-margin-top:84px}
+h1,h2,h3,.disp{font-family:var(--f-d);font-weight:700;letter-spacing:-.01em}
+.kick{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:var(--line);border-radius:999px;background:var(--white);font:700 13.5px/1 var(--f-d);letter-spacing:.02em;box-shadow:0 3px 0 var(--ink)}
+.kick i{width:10px;height:10px;border-radius:50%;background:var(--pink)}
+h2{margin-top:18px;font-size:clamp(36px,5vw,64px);line-height:1.02;text-wrap:balance}
+h2 .hl{position:relative;display:inline-block;color:var(--pink-ink)}
+.head{max-width:700px;margin-bottom:clamp(28px,4vw,48px)}
+.head.center{margin-inline:auto;text-align:center}
+.head p{margin-top:14px;color:var(--soft);font-size:clamp(16.5px,1.5vw,18.5px)}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border:var(--line);border-radius:999px;font:700 17px/1 var(--f-d);letter-spacing:.01em;text-decoration:none;box-shadow:0 5px 0 var(--ink);transition:transform .15s var(--ease),box-shadow .15s var(--ease),background .2s;-webkit-tap-highlight-color:transparent}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--ink)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn-pink{background:var(--pink)}
+.btn-pink:hover{background:#ff79b2}
+.btn-lemon{color:var(--ink);background:var(--lemon)}
+.btn-white{background:var(--white)}
+.btn-grape{color:#fff;background:var(--grape)}
+.btn-grape:hover{background:var(--grape-2)}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.btn-sm{min-height:44px;padding:0 18px;font-size:15px;box-shadow:0 4px 0 var(--ink)}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+.top{position:sticky;top:0;z-index:60;background:rgba(255,246,234,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:3px solid transparent;transition:border-color .2s}
+.top.is-stuck{border-bottom-color:var(--ink)}
+.top-in{display:flex;align-items:center;gap:18px;height:76px}
+.logo{display:flex;align-items:center;gap:10px;font:700 25px/1 var(--f-d);letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+.logo svg{width:44px;height:44px;flex:none}
+.logo:hover svg{animation:wob .7s var(--ease)}
+.logo b{color:var(--pink-ink)}
+.nav{display:flex;gap:2px;margin-left:auto}
+.nav a{padding:10px 13px;border-radius:999px;font:600 16px/1 var(--f-d);text-decoration:none}
+.nav a:hover{background:var(--lemon)}
+.burger{display:none;align-items:center;gap:8px;min-height:46px;margin-left:auto;padding:0 16px;border:var(--line);border-radius:999px;background:var(--white);font:700 15px/1 var(--f-d);box-shadow:0 3px 0 var(--ink)}
+.burger span{position:relative;width:18px;height:3px;border-radius:2px;background:var(--ink);transition:background .2s}
+.burger span::before,.burger span::after{content:"";position:absolute;left:0;width:18px;height:3px;border-radius:2px;background:var(--ink);transition:transform .25s var(--pop)}
+.burger span::before{top:-6px}.burger span::after{top:6px}
+.burger[aria-expanded="true"] span{background:transparent}
+.burger[aria-expanded="true"] span::before{transform:translateY(6px) rotate(45deg)}
+.burger[aria-expanded="true"] span::after{transform:translateY(-6px) rotate(-45deg)}
+@media (max-width:1100px){.nav a{padding:10px 9px;font-size:15px}}
+@media (max-width:960px){
+  .burger{display:inline-flex}
+  .top .btn{display:none}
+  .nav{position:absolute;top:calc(100% + 6px);left:12px;right:12px;display:none;flex-direction:column;gap:4px;padding:12px;border:var(--line);border-radius:24px;background:var(--white);box-shadow:0 8px 0 var(--ink)}
+  .nav.is-open{display:flex;animation:menuPop .35s var(--pop)}
+  .nav a{padding:15px 16px;font-size:20px;border-radius:16px}
+  .nav a:nth-child(5n+1):hover{background:var(--pink-pale)}
+  .nav .nav-cta{display:flex;margin-top:6px;justify-content:center;background:var(--pink);border:var(--line)}
+}
+@media (min-width:961px){.nav .nav-cta{display:none}}
+@keyframes menuPop{from{opacity:0;transform:translateY(-10px) scale(.96)}}
+@media (max-width:400px){.logo{font-size:22px}.logo svg{width:38px;height:38px}.top-in{gap:10px}}
+
+/* hero */
+.hero{position:relative;padding:clamp(28px,5vw,70px) 0 clamp(70px,9vw,120px);overflow:hidden}
+.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center}
+.hero h1{margin-top:22px;font-size:clamp(46px,7.2vw,104px);line-height:.95;letter-spacing:-.02em}
+.hero h1 .w{display:inline-block}
+.hero h1 .boing{color:var(--pink-ink)}
+.hero h1 .boing span{display:inline-block;animation:letter 2.4s var(--ease) infinite;animation-delay:calc(var(--i) * .08s)}
+@keyframes letter{0%,40%,100%{transform:none}10%{transform:translateY(-.18em) scale(1.06,.94)}20%{transform:translateY(0) scale(1.1,.9)}28%{transform:scale(.96,1.04)}}
+.hero-lede{max-width:520px;margin-top:22px;color:var(--soft);font-size:clamp(17px,1.6vw,20px)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.fact{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border:2.5px solid var(--ink);border-radius:999px;background:var(--white);font:600 14.5px/1.2 var(--f-d)}
+.fact .ic{width:20px;height:20px}
+.fact:nth-child(1){background:var(--mint-pale)}.fact:nth-child(2){background:var(--lemon-pale)}.fact:nth-child(3){background:var(--sky-pale)}
+.candy{position:absolute;pointer-events:none;animation:float 9s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(10px,-24px) rotate(25deg)}}
+
+.stage{position:relative;width:100%;max-width:620px;aspect-ratio:1/.92;justify-self:center;touch-action:manipulation}
+.sun{position:absolute;left:8%;top:2%;width:84%;aspect-ratio:1;border:var(--line);border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--lemon) 0 54%,#ffe27a 54% 66%,var(--lemon-pale) 66%);}
+.sun::after{content:"";position:absolute;inset:-14%;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,95,162,.16) 0 10deg,transparent 10deg 30deg);z-index:-1;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.tramp{position:absolute;left:2%;right:2%;bottom:3%;height:22%}
+.tramp svg{width:100%;height:100%;overflow:visible}
+.jelly{position:absolute;bottom:17%;display:block;padding:0;-webkit-tap-highlight-color:transparent;border-radius:40% 40% 20% 20%}
+.jelly:focus-visible{outline-offset:6px}
+.jelly-hop{display:block;animation:hop var(--dur,1.3s) linear infinite;animation-delay:var(--d,0s)}
+.jelly-body{display:block;transform-origin:50% 100%;animation:stretch var(--dur,1.3s) linear infinite;animation-delay:var(--d,0s)}
+.jelly svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 4px 0 rgba(43,22,80,.18))}
+.jelly-shadow{position:absolute;left:12%;right:12%;bottom:-4%;height:10%;border-radius:50%;background:rgba(43,22,80,.28);animation:shade var(--dur,1.3s) linear infinite;animation-delay:var(--d,0s);z-index:-1}
+@keyframes hop{0%,14%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.75,.4,1)}57%{transform:translateY(calc(var(--hh,42) * -1%));animation-timing-function:cubic-bezier(.6,0,.8,.25)}100%{transform:translateY(0)}}
+@keyframes stretch{0%{transform:scale(1.2,.78)}8%{transform:scale(1.1,.88)}16%{transform:scale(.86,1.16)}34%{transform:scale(.97,1.04)}57%{transform:scale(1.02,.98)}88%{transform:scale(.94,1.08)}100%{transform:scale(1.2,.78)}}
+@keyframes shade{0%,14%,100%{transform:scale(1);opacity:1}57%{transform:scale(.5);opacity:.35}}
+.jelly .jb{fill:var(--c);stroke:var(--ink);stroke-width:4}
+.f-happy{opacity:0}
+.jelly.is-giggle .f-open{opacity:0}
+.jelly.is-giggle .f-happy{opacity:1}
+.jelly.is-giggle .jelly-body{animation:squish .9s linear}
+.jelly.is-giggle svg{animation:giggle .9s linear}
+@keyframes squish{0%{transform:scale(1)}12%{transform:scale(1.42,.6)}30%{transform:scale(.8,1.24)}48%{transform:scale(1.15,.87)}66%{transform:scale(.95,1.05)}84%{transform:scale(1.03,.98)}100%{transform:scale(1)}}
+@keyframes giggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}35%{transform:rotate(7deg)}50%{transform:rotate(-6deg)}65%{transform:rotate(5deg)}80%{transform:rotate(-3deg)}}
+.eye-open{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite;animation-delay:var(--d,0s)}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.bubble{position:absolute;left:50%;bottom:100%;padding:8px 13px;border:var(--line);border-radius:18px;background:var(--white);font:700 16px/1 var(--f-d);white-space:nowrap;opacity:0;transform:translate(-50%,10px) scale(.4);transition:opacity .2s,transform .35s var(--pop);pointer-events:none;z-index:3}
+.bubble::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:12px;margin:-7px 0 0 -6px;border-right:var(--line);border-bottom:var(--line);background:var(--white);transform:rotate(45deg)}
+.jelly.is-giggle .bubble{opacity:1;transform:translate(-50%,-6px) scale(1)}
+.j1{left:6%;width:27%;--c:var(--pink);--d:0s;--dur:1.35s}
+.j2{left:31%;width:31%;--c:var(--sky);--d:-.5s;--dur:1.5s;--hh:34}
+.j3{left:60%;width:24%;--c:var(--lemon);--d:-.9s;--dur:1.2s;--hh:50}
+.j4{left:80%;width:16%;--c:var(--mint);--d:-.3s;--dur:1.05s;--hh:56}
+.tap-hint{position:absolute;right:2%;top:3%;display:flex;align-items:center;gap:6px;padding:9px 14px;border:var(--line);border-radius:999px;background:var(--white);font:700 15px/1 var(--f-d);transform:rotate(6deg);box-shadow:0 4px 0 var(--ink)}
+.tap-hint b{color:var(--pink-ink)}
+.giggles{position:absolute;left:2%;top:6%;padding:8px 13px;border:var(--line);border-radius:16px;background:var(--mint);font:700 14px/1.1 var(--f-d);transform:rotate(-5deg);box-shadow:0 4px 0 var(--ink)}
+.giggles b{display:block;font-size:24px}
+@media (max-width:900px){.hero-in{grid-template-columns:1fr}.stage{max-width:520px}}
+@media (max-width:520px){.tap-hint{font-size:13px;padding:7px 11px}.giggles{font-size:12px}.giggles b{font-size:19px}.bubble{font-size:13px;padding:6px 9px}.hero-cta .btn{flex:1 1 220px}}
+
+/* waves + marquee */
+.wave{display:block;width:100%;height:clamp(28px,4.5vw,64px);margin-top:-1px}
+.wave path{fill:var(--to)}
+.marq-wrap{position:relative;z-index:2;overflow:hidden;padding:18px 0;margin:-18px 0}
+.marq{overflow:hidden;width:calc(100% + 40px);margin-left:-20px;padding:16px 0;border-block:var(--line);background:var(--grape);color:#fff;transform:rotate(-1.6deg)}
+.marq-track{display:flex;gap:0;width:max-content;animation:marq 26s linear infinite}
+.marq span{display:flex;align-items:center;gap:22px;padding-right:22px;font:700 clamp(20px,2.6vw,32px)/1 var(--f-d);white-space:nowrap}
+.marq span i{width:18px;height:18px;border-radius:50%;background:var(--lemon);border:2.5px solid #fff}
+.marq span i:nth-of-type(2n){background:var(--mint);border-radius:5px;transform:rotate(45deg)}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* sections */
+.sec{position:relative;padding:clamp(60px,8vw,110px) 0}
+.bg-lemon{background:var(--lemon-pale)}
+.bg-pink{background:var(--pink-pale)}
+.bg-mint{background:var(--mint-pale)}
+.bg-sky{background:var(--sky-pale)}
+.bg-ink{background:var(--ink);color:#fff}
+.bg-ink h2 .hl{color:var(--lemon)}
+.bg-ink .head p{color:#ddd0f7}
+.bg-ink .kick{color:var(--ink)}
+
+/* zones */
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:-8px 0 34px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:var(--line);border-radius:999px;background:var(--white);font:700 15.5px/1 var(--f-d);box-shadow:0 4px 0 var(--ink);transition:transform .15s var(--ease),box-shadow .15s,background .2s}
+.chip:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}
+.chip[aria-pressed="true"]{background:var(--pink);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.chip small{font:700 12.5px/1 var(--f-b);color:var(--soft)}
+.chip[aria-pressed="true"] small{color:var(--ink)}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,28px)}
+.zone{perspective:1400px;transition:transform .35s var(--pop)}
+.zone:hover{transform:translateY(-6px) rotate(-1deg)}
+.zone:nth-child(2n):hover{transform:translateY(-6px) rotate(1deg)}
+.zone[hidden]{display:none}
+.zone.is-pop{animation:popIn .5s var(--pop) both}
+.zone.is-out{animation:popOut .22s ease-in both}
+@keyframes popIn{from{opacity:0;transform:scale(.7) translateY(20px)}}
+@keyframes popOut{to{opacity:0;transform:scale(.7)}}
+.zone-in{display:grid;height:100%;transform-style:preserve-3d;transition:transform .7s var(--pop)}
+.zone.is-flipped .zone-in{transform:rotateY(180deg)}
+.face{grid-area:1/1;display:flex;flex-direction:column;border:var(--line);border-radius:var(--r);background:var(--white);box-shadow:0 8px 0 var(--ink);overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{transform:rotateY(180deg);padding:26px;background:var(--z,var(--lemon))}
+.z-art{position:relative;height:190px;border-bottom:var(--line);background:var(--z,var(--lemon));overflow:hidden;cursor:pointer}
+.z-art svg{position:absolute;left:50%;bottom:0;width:min(330px,100%);height:100%;transform:translateX(-50%);transform-origin:50% 100%}
+.zone:hover .z-art svg,.z-art.is-jig svg{animation:jig .8s var(--ease)}
+@keyframes jig{0%,100%{transform:translateX(-50%)}20%{transform:translateX(-50%) scale(1.08,.9)}40%{transform:translateX(-50%) scale(.95,1.07)}60%{transform:translateX(-50%) scale(1.03,.97)}80%{transform:translateX(-50%) scale(.99,1.01)}}
+.age{position:absolute;z-index:1;left:14px;top:14px;padding:6px 11px;border:2.5px solid var(--ink);border-radius:999px;background:var(--white);font:700 14px/1 var(--f-d)}
+.z-body{display:flex;flex:1;flex-direction:column;gap:8px;padding:20px 22px 22px}
+.z-body h3,.back h3{font-size:25px;line-height:1.1}
+.z-body p{color:var(--soft);font-size:15.5px}
+.flip{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:auto;padding:9px 14px;border:2.5px solid var(--ink);border-radius:999px;background:var(--cream);font:700 14.5px/1 var(--f-d)}
+.flip:hover{background:var(--lemon)}
+.flip .ic{width:18px;height:18px}
+.back ul{display:grid;gap:10px;margin:14px 0 18px;list-style:none}
+.back li{display:flex;gap:10px;font-size:15.5px;line-height:1.4}
+.back li::before{content:"";flex:none;width:12px;height:12px;margin-top:5px;border:2.5px solid var(--ink);border-radius:50%;background:var(--white)}
+.back .flip{background:var(--white)}
+.back .fun{padding:12px 14px;border:2.5px dashed var(--ink);border-radius:16px;background:rgba(255,255,255,.6);font-size:14.5px;line-height:1.45}
+@media (max-width:980px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.zones{grid-template-columns:1fr}.z-art{height:170px}}
+
+/* game */
+.game{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center}
+.game-copy p{margin-top:14px;color:#ddd0f7;font-size:17px}
+.howto{display:grid;gap:12px;margin-top:24px;list-style:none}
+.howto li{display:flex;align-items:center;gap:12px;font-size:16px}
+.howto svg{flex:none;width:44px;height:44px}
+.keys{display:inline-flex;gap:4px}
+.keys kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:2px solid #fff;border-radius:8px;font:700 14px/1 var(--f-d);box-shadow:0 3px 0 #fff}
+.g-wrap{position:relative}
+.hud{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.hud div{flex:1 1 90px;padding:10px 14px;border:var(--line);border-color:#fff;border-radius:18px;background:rgba(255,255,255,.08);font:700 13px/1.2 var(--f-d);letter-spacing:.04em;text-transform:uppercase;color:#ddd0f7}
+.hud b{display:block;margin-top:2px;font-size:28px;letter-spacing:0;color:#fff}
+.hud .h-time b{color:var(--lemon)}
+.g-stage{position:relative;aspect-ratio:16/11;border:4px solid #fff;border-radius:var(--r);overflow:hidden;background:#3b1d73;box-shadow:0 10px 0 rgba(255,255,255,.18);outline:none}
+.g-stage:focus-visible{box-shadow:0 0 0 4px var(--lemon),0 10px 0 rgba(255,255,255,.18)}
+.g-stage.is-playing{touch-action:none;cursor:none}
+.g-stage canvas{display:block;width:100%;height:100%}
+.g-over{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:rgba(43,22,80,.72);text-align:center}
+.g-over[hidden]{display:none}
+.g-card{width:min(420px,100%);padding:clamp(18px,3vw,28px);border:var(--line);border-radius:24px;background:var(--cream);color:var(--ink);box-shadow:0 8px 0 var(--ink);animation:popIn .5s var(--pop) both}
+.g-card h3{font-size:clamp(26px,3.2vw,36px);line-height:1}
+.g-card p{margin-top:8px;color:var(--soft);font-size:15px;line-height:1.45}
+.g-card .btn{margin-top:16px}
+.g-card .btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.g-big{display:block;margin-top:6px;font:700 clamp(54px,8vw,84px)/1 var(--f-d);color:var(--pink-ink)}
+.code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 10px 10px 16px;border:3px dashed var(--ink);border-radius:16px;background:var(--lemon);text-align:left}
+.code b{display:block;font:700 22px/1.1 var(--f-d);letter-spacing:.06em}
+.code small{display:block;font-size:12.5px;color:var(--ink)}
+.code button{flex:none;padding:9px 12px;border:2.5px solid var(--ink);border-radius:12px;background:var(--white);font:700 14px/1 var(--f-d)}
+.newbest{display:inline-block;margin-top:8px;padding:5px 12px;border:2.5px solid var(--ink);border-radius:999px;background:var(--mint);font:700 14px/1 var(--f-d);animation:wob .8s var(--ease) 2}
+.g-note{margin-top:12px;color:#ddd0f7;font-size:13.5px}
+@media (max-width:900px){.game{grid-template-columns:1fr}}
+@media (max-width:600px){.g-stage{aspect-ratio:4/5}.hud b{font-size:22px}.hud div{padding:8px 12px}}
+
+/* party builder */
+.party{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(20px,3vw,36px);align-items:start}
+.panel{padding:clamp(20px,3vw,32px);border:var(--line);border-radius:var(--r);background:var(--white);box-shadow:0 8px 0 var(--ink)}
+.panel+.panel{margin-top:22px}
+fieldset{border:0;min-width:0}
+legend,.lab{display:block;margin-bottom:14px;font:700 21px/1.2 var(--f-d)}
+legend small,.lab small{display:block;margin-top:3px;color:var(--soft);font:600 14px/1.3 var(--f-b)}
+.pk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt-in{display:flex;flex-direction:column;gap:6px;height:100%;padding:16px;border:var(--line);border-radius:20px;background:var(--cream);transition:transform .2s var(--pop),background .2s,box-shadow .2s}
+.opt:hover .opt-in{transform:translateY(-3px);box-shadow:0 5px 0 var(--ink)}
+.opt input:checked+.opt-in{background:var(--pk,var(--lemon));box-shadow:0 5px 0 var(--ink);transform:translateY(-3px)}
+.opt input:focus-visible+.opt-in{outline:3px solid var(--grape);outline-offset:3px}
+.opt-in b{font:700 19px/1.15 var(--f-d)}
+.opt-in .price{font:700 15px/1.2 var(--f-d);color:var(--pink-ink)}
+.opt input:checked+.opt-in .price{color:var(--ink)}
+.opt-in ul{display:grid;gap:4px;margin-top:4px;list-style:none;font-size:13.5px;line-height:1.35;color:var(--soft)}
+.opt input:checked+.opt-in ul{color:var(--ink)}
+.opt-in li::before{content:"✓ ";font-weight:900}
+.tag{position:absolute;right:10px;top:-12px;padding:4px 10px;border:2.5px solid var(--ink);border-radius:999px;background:var(--grape);color:#fff;font:700 12px/1 var(--f-d)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:grid;gap:6px}
+.field label,.field .lab-s{font:700 15px/1.2 var(--f-d)}
+.inp{width:100%;color:var(--ink);min-height:50px;padding:0 14px;border:var(--line);border-radius:14px;background:var(--cream);font-weight:700}
+.inp:focus{outline:none;background:var(--white);box-shadow:0 0 0 3px var(--pink)}
+.inp:focus-visible{outline:3px solid var(--grape);outline-offset:2px}
+select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 20px) 22px,calc(100% - 14px) 22px;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+.stepper{display:inline-flex;align-items:center;gap:4px;padding:4px;border:var(--line);border-radius:999px;background:var(--cream)}
+.stepper button{display:grid;place-items:center;width:42px;height:42px;border:2.5px solid var(--ink);border-radius:50%;background:var(--white);font:700 22px/1 var(--f-d);transition:transform .15s var(--pop),background .15s}
+.stepper button:hover{background:var(--lemon)}
+.stepper button:active{transform:scale(.86)}
+.stepper button:disabled{opacity:.4;cursor:not-allowed;background:var(--white)}
+.stepper output{min-width:44px;text-align:center;font:700 22px/1 var(--f-d)}
+.stepper output.bump{animation:bump .35s var(--pop)}
+@keyframes bump{40%{transform:scale(1.4)}}
+.kids-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+#kids-r{accent-color:var(--grape);height:30px}
+.addons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.addon .opt-in{flex-direction:row;align-items:center;gap:12px;padding:12px 14px}
+.addon .opt-in svg{flex:none;width:46px;height:46px}
+.addon .opt-in span{display:block;font-size:13.5px;line-height:1.3;color:var(--soft)}
+.addon .opt-in strong{display:block;font:700 16.5px/1.2 var(--f-d)}
+.addon input:checked+.opt-in{--pk:var(--mint)}
+.addon input:checked+.opt-in span{color:var(--ink)}
+.addon .tick{flex:none;display:grid;place-items:center;width:28px;height:28px;margin-left:auto;border:2.5px solid var(--ink);border-radius:9px;background:var(--white)}
+.addon .tick::after{content:"";width:12px;height:7px;border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(-45deg) translate(1px,-1px) scale(0);transition:transform .25s var(--pop)}
+.addon input:checked+.opt-in .tick::after{transform:rotate(-45deg) translate(1px,-1px) scale(1)}
+.addon input:disabled+.opt-in{cursor:default;transform:none;box-shadow:none;background:var(--lemon-pale)}
+.sum{position:sticky;top:96px;padding:clamp(20px,2.6vw,28px);border:var(--line);border-radius:var(--r);background:var(--ink);color:#fff;box-shadow:0 8px 0 var(--pink)}
+.sum h3{font-size:26px}
+.sum .who{margin-top:4px;color:var(--lemon);font:700 17px/1.3 var(--f-d)}
+.cake{display:block;width:150px;height:auto;margin:14px auto 4px}
+.lines{display:grid;gap:9px;margin-top:16px;list-style:none;font-size:15px}
+.lines li{display:flex;justify-content:space-between;gap:12px;padding-bottom:9px;border-bottom:2px dashed rgba(255,255,255,.22)}
+.lines li span:last-child{flex:none;font-weight:800}
+.lines li.minus span:last-child{color:var(--mint)}
+.total{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:16px}
+.total small{color:#ddd0f7;font-size:14px}
+.total b{font:700 clamp(32px,3.4vw,42px)/1 var(--f-d);color:var(--lemon)}
+.total b.pulse{animation:bump .4s var(--pop)}
+.sum .dep{margin-top:6px;color:#ddd0f7;font-size:14px}
+.sum .btn{width:100%;margin-top:20px}
+.sum .btn-pink{color:var(--ink);border-color:#fff;box-shadow:0 5px 0 var(--lemon)}
+.sum .btn-pink:active{box-shadow:0 1px 0 var(--lemon)}
+.sum .btn-lemon{border-color:#fff;box-shadow:0 4px 0 #fff}
+@media (max-width:980px){.party{grid-template-columns:1fr}.sum{position:relative;top:0}}
+@media (max-width:720px){.pk-grid,.addons{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+
+/* tickets */
+.tix{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(20px,3vw,36px);align-items:start}
+.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.pill{position:relative;display:block;cursor:pointer}
+.pill input{position:absolute;opacity:0;pointer-events:none}
+.pill span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:8px 4px;border:var(--line);border-radius:18px;background:var(--cream);text-align:center;font:700 17px/1.1 var(--f-d);transition:transform .2s var(--pop),background .2s,box-shadow .2s}
+.pill span small{font:700 12px/1.1 var(--f-b);color:var(--soft)}
+.pill:hover span{transform:translateY(-2px);box-shadow:0 4px 0 var(--ink)}
+.pill input:checked+span{background:var(--sky);box-shadow:0 4px 0 var(--ink);transform:translateY(-2px)}
+.pill input:checked+span small{color:var(--ink)}
+.pill input:focus-visible+span{outline:3px solid var(--grape);outline-offset:3px}
+.pill input:disabled+span{cursor:not-allowed;background:#efe9f5;border-style:dashed;transform:none;box-shadow:none;text-decoration:line-through}
+.pill .few{color:var(--pink-ink)}
+.pill input:checked+span .few{color:var(--ink)}
+.who-list{display:grid;gap:12px}
+.who-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:12px 12px 12px 16px;border:var(--line);border-radius:20px;background:var(--cream)}
+.who-row .wl{display:flex;align-items:center;gap:12px;min-width:0}
+.who-row .wl svg{flex:none;width:44px;height:44px}
+.who-row b{display:block;font:700 18px/1.2 var(--f-d)}
+.who-row small{display:block;color:var(--soft);font-size:13.5px;line-height:1.3}
+.hint{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--lemon-pale);font-size:14px;line-height:1.4}
+.hint[hidden]{display:none}
+.promo{display:flex;gap:8px}
+.promo .inp{flex:1 1 auto;min-width:0;text-transform:uppercase}
+.sum .promo .btn{flex:none;width:auto;margin-top:0}
+.p-msg{min-height:22px;margin-top:6px;font-size:14px}
+.p-msg.ok{color:#0b6b4f}
+.p-msg.bad{color:var(--pink-ink)}
+.err{margin-top:14px;padding:12px 16px;border:2.5px solid var(--pink-ink);border-radius:14px;background:var(--pink-pale);color:#8f0f48;font-weight:700}
+.err:empty{display:none}
+.tix .sum{box-shadow:0 8px 0 var(--sky)}
+@media (max-width:980px){.tix{grid-template-columns:1fr}}
+@media (max-width:620px){.dates{grid-template-columns:repeat(4,minmax(0,1fr))}.dates .pill span{min-height:58px;font-size:16px}}
+@media (max-width:360px){.who-row{padding:10px}.who-row .wl svg{width:36px;height:36px}.stepper button{width:38px;height:38px}.stepper output{min-width:34px}}
+
+/* confirmation + ticket */
+.done{display:grid;justify-items:center;gap:20px;text-align:center}
+.done[hidden]{display:none}
+.done h3{font-size:clamp(30px,4vw,46px);line-height:1.05}
+.done h3:focus{outline:none}
+.done p{max-width:560px;color:var(--soft)}
+.demo-note{display:inline-block;padding:6px 14px;border:2.5px solid var(--ink);border-radius:999px;background:var(--lemon);color:var(--ink);font:700 14px/1.2 var(--f-d)}
+.ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px;width:min(640px,100%);text-align:left;filter:drop-shadow(0 8px 0 var(--ink));animation:drop 1.1s var(--ease) both;transform-origin:50% -40%}
+@keyframes drop{0%{opacity:0;transform:translateY(-160px) rotate(-14deg)}45%{opacity:1;transform:translateY(10px) rotate(6deg)}65%{transform:translateY(-4px) rotate(-3deg)}82%{transform:rotate(1.5deg)}100%{transform:none}}
+.t-main,.t-stub{position:relative;padding:22px;border:var(--line);background:var(--white)}
+.t-main{border-right:0;border-radius:24px 0 0 24px;background:radial-gradient(circle at 100% 0,transparent 14px,var(--white) 15px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent 14px,var(--white) 15px) bottom/100% 51% no-repeat;border-color:var(--ink)}
+.t-stub{border-left:3px dashed var(--ink);border-radius:0 24px 24px 0;background:var(--pink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.t-stub svg.jel{width:74px;height:auto;animation:wob 1.4s var(--ease) infinite}
+.t-stub b{font:700 30px/1 var(--f-d)}
+.t-stub small{font:700 12px/1.2 var(--f-d);letter-spacing:.08em;text-transform:uppercase}
+.t-brand{display:flex;align-items:center;gap:8px;font:700 22px/1 var(--f-d)}
+.t-brand svg{width:34px;height:34px}
+.t-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:16px}
+.t-grid div small{display:block;color:var(--soft);font:700 12px/1.2 var(--f-d);letter-spacing:.08em;text-transform:uppercase}
+.t-grid div b{font:700 17px/1.25 var(--f-d)}
+.t-code{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:16px}
+.t-code svg{width:150px;height:40px}
+.t-code b{font:700 16px/1 var(--f-d);letter-spacing:.08em}
+@keyframes wob{0%,100%{transform:none}25%{transform:rotate(-8deg) scale(1.06,.94)}50%{transform:rotate(6deg) scale(.96,1.05)}75%{transform:rotate(-3deg)}}
+@media (max-width:560px){.ticket{grid-template-columns:1fr}.t-main{border-right:var(--line);border-radius:24px 24px 0 0;background:var(--white)}.t-stub{flex-direction:row;border-left:var(--line);border-top:3px dashed var(--ink);border-radius:0 0 24px 24px;padding:14px}.t-stub svg.jel{width:50px}.t-grid{grid-template-columns:1fr 1fr}}
+
+/* parents */
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;list-style:none}
+.rule{position:relative;padding:22px 20px 20px;border:var(--line);border-radius:24px;background:var(--white);box-shadow:0 6px 0 var(--ink);transition:transform .3s var(--pop)}
+.rule:hover{transform:translateY(-4px) rotate(var(--rt,-1.2deg))}
+.rule:nth-child(2n){--rt:1.2deg}
+.rule .num{display:grid;place-items:center;width:52px;height:52px;margin-bottom:12px;border:var(--line);border-radius:46% 54% 50% 50%/58% 56% 44% 42%;background:var(--rc,var(--pink));font:700 24px/1 var(--f-d)}
+.rule:nth-child(4n+2) .num{--rc:var(--lemon)}.rule:nth-child(4n+3) .num{--rc:var(--sky)}.rule:nth-child(4n+4) .num{--rc:var(--mint)}
+.rule h3{font-size:20px;line-height:1.15}
+.rule p{margin-top:6px;color:var(--soft);font-size:14.5px;line-height:1.5}
+.grown{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);margin-top:clamp(36px,5vw,60px)}
+.box{padding:clamp(22px,3vw,34px);border:var(--line);border-radius:var(--r);background:var(--white);box-shadow:0 8px 0 var(--ink)}
+.box h3{font-size:clamp(24px,2.6vw,32px);line-height:1.1}
+.perks{display:grid;gap:14px;margin-top:18px;list-style:none}
+.perks li{display:flex;gap:14px;align-items:flex-start}
+.perks li span.i{flex:none;display:grid;place-items:center;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:14px;background:var(--sky-pale)}
+.perks li:nth-child(2n) span.i{background:var(--pink-pale)}
+.perks li:nth-child(3n) span.i{background:var(--lemon-pale)}
+.perks b{display:block;font:700 17px/1.25 var(--f-d)}
+.perks small{display:block;color:var(--soft);font-size:14.5px;line-height:1.45}
+.box-age{background:var(--lemon)}
+.age-tbl{width:100%;margin-top:16px;border-collapse:separate;border-spacing:0;font-size:15px}
+.age-tbl th,.age-tbl td{padding:11px 12px;text-align:left;border-bottom:2px dashed rgba(43,22,80,.35)}
+.age-tbl th{font:700 13px/1.2 var(--f-d);letter-spacing:.06em;text-transform:uppercase}
+.age-tbl td:first-child{font:700 16px/1.2 var(--f-d);white-space:nowrap}
+.age-tbl tr:last-child td{border-bottom:0}
+.waiver{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.waiver p{flex:1 1 200px;font-size:14.5px;line-height:1.45}
+@media (max-width:1020px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.grown{grid-template-columns:1fr}}
+@media (max-width:480px){.rules{grid-template-columns:1fr}.age-tbl th,.age-tbl td{padding:9px 6px;font-size:14px}}
+
+/* faq */
+.faq-in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:start}
+.faq-art{position:sticky;top:110px}
+.faq-art svg{width:min(340px,100%);margin-top:26px}
+.qs{display:grid;gap:12px}
+.q{border:var(--line);border-radius:22px;background:var(--white);overflow:hidden;transition:box-shadow .25s,transform .25s var(--pop)}
+.q.is-open{box-shadow:0 6px 0 var(--ink);transform:translateY(-2px)}
+.q h3{font-size:inherit}
+.q button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:18px 20px;text-align:left;font:700 clamp(17px,1.6vw,19px)/1.3 var(--f-d)}
+.q button:focus-visible{outline-offset:-5px;border-radius:20px}
+.q .pm{position:relative;flex:none;width:34px;height:34px;border:2.5px solid var(--ink);border-radius:50%;background:var(--lemon);transition:transform .35s var(--pop),background .2s}
+.q .pm::before,.q .pm::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:3px;margin:-1.5px 0 0 -6.5px;border-radius:2px;background:var(--ink)}
+.q .pm::after{transform:rotate(90deg)}
+.q.is-open .pm{transform:rotate(135deg);background:var(--pink)}
+.q-a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.q.is-open .q-a{grid-template-rows:1fr}
+.q-a>div{overflow:hidden;visibility:hidden;transition:visibility .35s}
+.q.is-open .q-a>div{visibility:visible}
+.q-a p{padding:0 20px 20px;color:var(--soft);font-size:15.5px}
+@media (max-width:860px){.faq-in{grid-template-columns:1fr}.faq-art{position:static}.faq-art svg{display:none}}
+
+/* visit */
+.visit{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,36px);align-items:stretch}
+.hours{display:grid;gap:0;margin-top:16px;list-style:none}
+.hours li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:2px dashed rgba(43,22,80,.25);font-size:15.5px}
+.hours li:last-child{border-bottom:0}
+.hours li b{font-family:var(--f-d);font-weight:700}
+.hours li.today{margin:0 -12px;padding:11px 12px;border-radius:12px;background:var(--lemon);border-bottom-color:transparent}
+.addr{margin-top:20px;padding-top:18px;border-top:var(--line)}
+.addr b{display:block;font:700 19px/1.3 var(--f-d)}
+.addr small{display:block;color:var(--soft);font-size:14px}
+.map{position:relative;min-height:380px;border:var(--line);border-radius:var(--r);overflow:hidden;background:#bfeeff;box-shadow:0 8px 0 var(--ink)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;left:56%;top:44%;display:grid;justify-items:center;transform:translate(-50%,-100%)}
+.pin b{padding:9px 14px;border:var(--line);border-radius:14px;background:var(--pink);font:700 16px/1 var(--f-d);white-space:nowrap;box-shadow:0 4px 0 var(--ink)}
+.pin i{width:4px;height:18px;background:var(--ink)}
+.pin em{width:16px;height:16px;border:3px solid var(--ink);border-radius:50%;background:var(--lemon);animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,95,162,.6)}100%{box-shadow:0 0 0 22px rgba(255,95,162,0)}}
+@media (max-width:860px){.visit{grid-template-columns:1fr}.map{min-height:300px}}
+
+/* footer */
+.foot{position:relative;padding:20px 0 calc(40px + env(safe-area-inset-bottom));background:var(--ink);color:#ddd0f7}
+.foot-big{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding:30px 0 34px;border-bottom:2px dashed rgba(255,255,255,.22)}
+.foot-big .disp{max-width:640px;color:#fff;font-size:clamp(30px,4.6vw,58px);line-height:1}
+.foot-big .disp span{color:var(--lemon)}
+.foot-big .btn{color:var(--ink);border-color:#fff;box-shadow:0 5px 0 var(--lemon)}
+.foot-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding-top:26px;font-size:14.5px}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px;font:600 16px/1.2 var(--f-d)}
+.foot nav a{padding:6px 0;text-decoration:none;color:#fff}
+.foot nav a:hover{color:var(--lemon)}
+.foot .logo{color:#fff}
+.foot .logo b{color:var(--pink)}
+
+/* toast + confetti */
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:90;max-width:calc(100% - 32px);padding:12px 18px;border:var(--line);border-radius:16px;background:var(--white);font:700 15px/1.3 var(--f-d);box-shadow:0 5px 0 var(--ink);transform:translate(-50%,calc(100% + 60px));visibility:hidden;transition:transform .4s var(--pop),visibility .4s}
+.toast.is-on{transform:translate(-50%,0);visibility:visible}
+.confetti{position:fixed;inset:0;z-index:2147483600;width:100%;height:100%;pointer-events:none}
+
+/* reveal */
+.js [data-rise]{opacity:0;transform:translateY(30px) scale(.98);transition:opacity .7s var(--ease),transform .7s var(--pop)}
+.js [data-rise].is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js [data-rise]{opacity:1;transform:none}.marq-track{transform:none}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+<script src="/templates/demo-bar.js" data-slug="jelly-jump" data-name="Jelly Jump" data-look="Playful and fun" data-kind="family attraction" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-sock" viewBox="0 0 24 24"><path d="M8 3h7v8l4 4a3.5 3.5 0 0 1-5 5l-6-6Z"/><path d="M8 7h7M10.5 16h.01M13.5 17.5h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-kid" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M6 21v-3a6 6 0 0 1 12 0v3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8Z"/><circle cx="7.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16v-4l2-5h12l2 5v4M4 16h16v3h-3v-3M7 16v3H4v-3"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></symbol>
+  <symbol id="mini-jelly" viewBox="0 0 120 124"><path d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z" stroke="#2b1650" stroke-width="5"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="46" cy="68" rx="7" ry="8" fill="#2b1650"/><ellipse cx="76" cy="68" rx="7" ry="8" fill="#2b1650"/><circle cx="48" cy="65" r="2.4" fill="#fff"/><circle cx="78" cy="65" r="2.4" fill="#fff"/><path d="M51 86q9 9 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><ellipse cx="33" cy="84" rx="6" ry="3.5" fill="#ff5fa2" opacity=".6"/><ellipse cx="88" cy="84" rx="6" ry="3.5" fill="#ff5fa2" opacity=".6"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#main" aria-label="Jelly Jump, back to top"><svg viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ff5fa2"/></svg><span>Jelly<b>Jump</b></span></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#zones">Zones</a>
+      <a href="#game">Bounce Catch</a>
+      <a href="#parties">Parties</a>
+      <a href="#tickets">Tickets</a>
+      <a href="#parents">Parents</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#tickets">Book a jump</a>
+    </nav>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav"><span aria-hidden="true"></span>Menu</button>
+    <a class="btn btn-pink btn-sm" href="#tickets">Book a jump</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-h">
+    <svg class="candy" style="left:3%;top:8%;width:34px" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="#3ec5ff" stroke="#2b1650" stroke-width="3"/></svg>
+    <svg class="candy" style="left:44%;top:4%;width:44px;animation-delay:-3s" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="16" width="24" height="9" rx="4.5" fill="#33d6a6" stroke="#2b1650" stroke-width="3" transform="rotate(-30 20 20)"/></svg>
+    <svg class="candy" style="left:47%;bottom:12%;width:36px;animation-delay:-5s" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l4.5 10 11 1-8.3 7.4 2.5 10.8L20 27.5 10.3 33.2l2.5-10.8L4.5 15l11-1Z" fill="#ffd23f" stroke="#2b1650" stroke-width="3" stroke-linejoin="round"/></svg>
+    <svg class="candy" style="right:4%;bottom:6%;width:30px;animation-delay:-2s" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#ff5fa2" stroke="#2b1650" stroke-width="3"/></svg>
+    <div class="wrap hero-in">
+      <div>
+        <span class="kick"><i aria-hidden="true"></i>Indoor trampoline &amp; play park · Bausher</span>
+        <h1 id="hero-h"><span class="sr">Boing into the best day ever!</span><span aria-hidden="true"><span class="w boing"><span style="--i:0">B</span><span style="--i:1">o</span><span style="--i:2">i</span><span style="--i:3">n</span><span style="--i:4">g</span></span> <span class="w">into</span> <span class="w">the</span> <span class="w">best</span> <span class="w">day</span> <span class="w">ever!</span></span></h1>
+        <p class="hero-lede">Forty linked trampolines, a giant foam pit, a toddler soft-play kingdom and the wobbliest ninja course in Muscat. Cool, clean, marshal-watched and very, very bouncy.</p>
+        <div class="hero-cta">
+          <button class="btn btn-pink" type="button" id="cta-main"><svg aria-hidden="true"><use href="#i-sock"/></svg>Book a jump</button>
+          <a class="btn btn-white" href="#game"><svg aria-hidden="true"><use href="#i-play"/></svg>Play Bounce Catch</a>
+        </div>
+        <ul class="facts" aria-label="Quick facts" style="list-style:none">
+          <li class="fact"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span id="today-hours">Open daily from 10:00</span></li>
+          <li class="fact"><svg class="ic" aria-hidden="true"><use href="#i-kid"/></svg>Ages 1 to 14</li>
+          <li class="fact"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>Tickets from OMR 3.500</li>
+        </ul>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="sun" aria-hidden="true"></div>
+        <p class="giggles" aria-live="polite"><span>Giggles</span><b id="giggle-count">0</b></p>
+        <p class="tap-hint" aria-hidden="true">Tap the <b>jellies!</b></p>
+        <div class="tramp" aria-hidden="true">
+          <svg viewBox="0 0 600 130" preserveAspectRatio="none">
+            <path d="M70 60 50 128M530 60l20 68M200 70l-8 58M400 70l8 58" stroke="#2b1650" stroke-width="7" stroke-linecap="round"/>
+            <ellipse cx="300" cy="52" rx="290" ry="50" fill="#3ec5ff" stroke="#2b1650" stroke-width="5"/>
+            <ellipse cx="300" cy="50" rx="245" ry="34" fill="#2b1650"/>
+            <path d="M80 38q20 -12 40 0M480 38q20 -12 40 0M130 76q20 12 40 0M430 76q20 12 40 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
+          </svg>
+        </div>
+        <button class="jelly j1" type="button" aria-label="Squish Wobbly, the pink jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M50 16c-6-12-22-12-20 0 2 10 16 6 20 2Zm20 0c6-12 22-12 20 0-2 10-16 6-20 2Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="25" cy="92" rx="5" ry="7" fill="#fff" opacity=".35"/><g class="f-open"><g class="eye-open"><ellipse cx="45" cy="66" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="75" cy="66" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="46" cy="68" r="5.5" fill="#2b1650"/><circle cx="76" cy="68" r="5.5" fill="#2b1650"/><circle cx="48" cy="65.5" r="1.8" fill="#fff"/><circle cx="78" cy="65.5" r="1.8" fill="#fff"/></g><path d="M52 88q8 8 16 0" stroke="#2b1650" stroke-width="4" fill="none" stroke-linecap="round"/></g><g class="f-happy"><path d="M36 69q9-11 18 0M66 69q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M47 82h26q-1 16-13 16T47 82Z" fill="#2b1650"/><path d="M53 93q7-5 14 0q-7 5-14 0Z" fill="#ff8a3d"/></g><ellipse cx="31" cy="83" rx="7" ry="4" fill="#b8155f" opacity=".45"/><ellipse cx="89" cy="83" rx="7" ry="4" fill="#b8155f" opacity=".45"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Hee hee!</span></button>
+        <button class="jelly j2" type="button" aria-label="Squish Boing, the blue jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M34 26q26-20 52 0" fill="#ffd23f" stroke="#2b1650" stroke-width="3.5"/><path d="M60 12V4M50 4h20" stroke="#2b1650" stroke-width="3.5" stroke-linecap="round"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="45" cy="64" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="75" cy="64" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="46" cy="66" r="5.5" fill="#2b1650"/><circle cx="76" cy="66" r="5.5" fill="#2b1650"/><circle cx="48" cy="63.5" r="1.8" fill="#fff"/><circle cx="78" cy="63.5" r="1.8" fill="#fff"/></g><path d="M48 84h24q-2 12-12 12t-12-12Z" fill="#2b1650"/></g><g class="f-happy"><path d="M36 67q9-11 18 0M66 67q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M45 80h30q-1 18-15 18T45 80Z" fill="#2b1650"/><path d="M52 92q8-6 16 0q-8 6-16 0Z" fill="#ff5fa2"/></g><ellipse cx="31" cy="82" rx="7" ry="4" fill="#ff5fa2" opacity=".55"/><ellipse cx="89" cy="82" rx="7" ry="4" fill="#ff5fa2" opacity=".55"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Boing!</span></button>
+        <button class="jelly j3" type="button" aria-label="Squish Fizz, the lemon jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M60 16q-4-14 8-16" stroke="#2b1650" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="70" cy="2" r="6" fill="#33d6a6" stroke="#2b1650" stroke-width="3.5"/><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".8" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="46" cy="66" rx="10" ry="11" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="74" cy="66" rx="10" ry="11" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="47" cy="68" r="5" fill="#2b1650"/><circle cx="75" cy="68" r="5" fill="#2b1650"/><circle cx="49" cy="65.5" r="1.7" fill="#fff"/><circle cx="77" cy="65.5" r="1.7" fill="#fff"/></g><path d="M50 86q10 10 20 0" stroke="#2b1650" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M64 90q4 7 8 1" fill="#ff5fa2" stroke="#2b1650" stroke-width="2.5"/></g><g class="f-happy"><path d="M37 69q9-11 18 0M65 69q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M46 82h28q-1 16-14 16T46 82Z" fill="#2b1650"/><path d="M53 93q7-5 14 0q-7 5-14 0Z" fill="#ff5fa2"/></g><ellipse cx="32" cy="83" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/><ellipse cx="88" cy="83" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Wheee!</span></button>
+        <button class="jelly j4" type="button" aria-label="Squish Pip, the little mint jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M58 15q-6-10 4-12q8 0 2 8" stroke="#2b1650" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="44" cy="68" rx="12" ry="13" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="76" cy="68" rx="12" ry="13" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="45" cy="70" r="6.5" fill="#2b1650"/><circle cx="77" cy="70" r="6.5" fill="#2b1650"/><circle cx="47.5" cy="67" r="2.2" fill="#fff"/><circle cx="79.5" cy="67" r="2.2" fill="#fff"/></g><circle cx="60" cy="92" r="4" fill="#2b1650"/></g><g class="f-happy"><path d="M34 71q10-12 20 0M66 71q10-12 20 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M50 86h20q-1 13-10 13T50 86Z" fill="#2b1650"/></g><ellipse cx="30" cy="86" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/><ellipse cx="90" cy="86" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Tee hee!</span></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="marq-wrap" aria-hidden="true"><div class="marq"><div class="marq-track"><span>Bounce<i></i>Flip the fun<i></i>Foam pit splash<i></i>Ninja wobble<i></i>Birthday boings<i></i>Toddler mornings<i></i></span><span>Bounce<i></i>Flip the fun<i></i>Foam pit splash<i></i>Ninja wobble<i></i>Birthday boings<i></i>Toddler mornings<i></i></span></div></div></div>
+
+  <section class="sec" id="zones" aria-labelledby="zones-h">
+    <div class="wrap">
+      <div class="head center" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Six zones, one giant giggle</span>
+        <h2 id="zones-h">Pick your <span class="hl">bounce</span></h2>
+        <p>Every zone has its own age guide and a marshal watching. Filter by age, then flip a card for the rules and a fun fact.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filter zones by age">
+        <button class="chip" type="button" data-age="all" aria-pressed="true">All zones</button>
+        <button class="chip" type="button" data-age="little" aria-pressed="false">Tiny tots <small>1–4</small></button>
+        <button class="chip" type="button" data-age="kids" aria-pressed="false">Kids <small>5–8</small></button>
+        <button class="chip" type="button" data-age="big" aria-pressed="false">Big kids <small>9–14</small></button>
+      </div>
+      <p class="sr" id="zone-count" aria-live="polite"></p>
+      <div class="zones" id="zone-grid">
+        <article class="zone" data-ages="kids big" style="--z:#ffb3d1" data-rise>
+          <div class="zone-in">
+            <div class="face front">
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 5+</span><svg viewBox="0 0 330 190"><g stroke="#2b1650" stroke-width="3.5"><path d="M10 190V130h310v60" fill="#3ec5ff"/><path d="M20 140h90v40H20zM120 140h90v40h-90zM220 140h90v40h-90z" fill="#2b1650"/><path d="M10 130l30-40h250l30 40" fill="#ffd23f"/></g><g transform="translate(140 30) scale(.45)"><use href="#mini-jelly" width="120" height="124" fill="#ff5fa2"/></g><g transform="translate(50 64) scale(.32) rotate(-12)"><use href="#mini-jelly" width="120" height="124" fill="#33d6a6"/></g><g transform="translate(236 56) scale(.3) rotate(10)"><use href="#mini-jelly" width="120" height="124" fill="#ffd23f"/></g><path d="M165 96v10M150 100l4 6M180 100l-4 6" stroke="#2b1650" stroke-width="3" stroke-linecap="round"/></svg></div>
+              <div class="z-body"><h3>Mega Bounce Arena</h3><p>Forty linked trampolines, angled wall-walls and a sky-high slam zone.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+            </div>
+            <div class="face back" inert>
+              <h3>Mega Bounce Arena</h3>
+              <ul><li>Ages 5 and up, one jumper per square</li><li>Big kids and small kids bounce in separate lanes</li><li>Sessions of 60 minutes, marshal on every row</li></ul>
+              <p class="fun"><b>Fun fact:</b> the arena floor is the size of three tennis courts.</p>
+              <button class="flip" type="button" style="margin-top:18px">Flip back</button>
+            </div>
+          </div>
+        </article>
+        <article class="zone" data-ages="little kids big" style="--z:#ffe27a" data-rise>
+          <div class="zone-in">
+            <div class="face front">
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 3+</span><svg viewBox="0 0 330 190"><path d="M0 190V120h330v70Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><g stroke="#2b1650" stroke-width="3"><rect x="20" y="104" width="34" height="34" rx="6" fill="#ff5fa2" transform="rotate(-12 37 121)"/><rect x="60" y="112" width="34" height="34" rx="6" fill="#3ec5ff" transform="rotate(8 77 129)"/><rect x="230" y="108" width="34" height="34" rx="6" fill="#33d6a6" transform="rotate(14 247 125)"/><rect x="270" y="100" width="34" height="34" rx="6" fill="#fff" transform="rotate(-8 287 117)"/><rect x="100" y="122" width="30" height="30" rx="6" fill="#ffd23f"/><rect x="196" y="124" width="30" height="30" rx="6" fill="#ff8a3d" transform="rotate(20 211 139)"/></g><g transform="translate(132 62) scale(.55)"><use href="#mini-jelly" width="120" height="124" fill="#3ec5ff"/></g><path d="M120 92q-10 -14 2 -26M210 92q10 -14 -2 -26" stroke="#2b1650" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+              <div class="z-body"><h3>Foam Pit Splash</h3><p>Cannonball into 9,000 squishy foam cubes. There is a shallow corner for little ones.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+            </div>
+            <div class="face back" inert>
+              <h3>Foam Pit Splash</h3>
+              <ul><li>Ages 3 and up, under-5s in the shallow corner</li><li>Feet first, one jumper at a time</li><li>Pockets empty: lost phones love foam</li></ul>
+              <p class="fun"><b>Fun fact:</b> every cube gets a deep clean once a month.</p>
+              <button class="flip" type="button" style="margin-top:18px">Flip back</button>
+            </div>
+          </div>
+        </article>
+        <article class="zone" data-ages="little" style="--z:#b9f0dd" data-rise>
+          <div class="zone-in">
+            <div class="face front">
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 1–4</span><svg viewBox="0 0 330 190"><path d="M0 190v-30h330v30Z" fill="#ffd23f" stroke="#2b1650" stroke-width="3.5"/><path d="M40 160V70h40v20q60 0 90 70" fill="#ff5fa2" stroke="#2b1650" stroke-width="3.5" stroke-linejoin="round"/><path d="M40 70l20-22 20 22" fill="#3ec5ff" stroke="#2b1650" stroke-width="3.5" stroke-linejoin="round"/><g stroke="#2b1650" stroke-width="3"><circle cx="230" cy="150" r="13" fill="#3ec5ff"/><circle cx="256" cy="146" r="13" fill="#ff5fa2"/><circle cx="282" cy="152" r="13" fill="#ffd23f"/><circle cx="244" cy="128" r="13" fill="#fff"/><circle cx="270" cy="126" r="13" fill="#6a2cd8"/><circle cx="304" cy="150" r="13" fill="#ff8a3d"/></g><g transform="translate(168 96) scale(.42)"><use href="#mini-jelly" width="120" height="124" fill="#33d6a6"/></g></svg></div>
+              <div class="z-body"><h3>Tiny Jellies Soft Play</h3><p>Padded slides, a rainbow ball pond and mini trampolines for wobbly first jumps.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+            </div>
+            <div class="face back" inert>
+              <h3>Tiny Jellies Soft Play</h3>
+              <ul><li>Ages 1 to 4 only, with a grown-up close by</li><li>Toddler-only mornings Sunday to Thursday, 9:00–11:00</li><li>Baby-changing room right next door</li></ul>
+              <p class="fun"><b>Fun fact:</b> the ball pond has 30,000 balls and zero sharp corners.</p>
+              <button class="flip" type="button" style="margin-top:18px">Flip back</button>
+            </div>
+          </div>
+        </article>
+        <article class="zone" data-ages="kids big" style="--z:#a8e4ff" data-rise>
+          <div class="zone-in">
+            <div class="face front">
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 7+</span><svg viewBox="0 0 330 190"><path d="M0 190v-24h330v24Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><path d="M20 30h290" stroke="#2b1650" stroke-width="5" stroke-linecap="round"/><g stroke="#2b1650" stroke-width="3" fill="none"><path d="M70 30v40M120 30v34M220 30v40M270 30v34"/><circle cx="70" cy="80" r="10" fill="#ffd23f"/><circle cx="120" cy="74" r="10" fill="#ff5fa2"/><circle cx="270" cy="74" r="10" fill="#33d6a6"/></g><rect x="40" y="140" width="250" height="12" rx="6" fill="#ff8a3d" stroke="#2b1650" stroke-width="3"/><path d="M80 152v14M250 152v14" stroke="#2b1650" stroke-width="4"/><g transform="translate(196 64) scale(.42) rotate(14)"><use href="#mini-jelly" width="120" height="124" fill="#ffd23f"/></g></svg></div>
+              <div class="z-body"><h3>Wobble Ninja Course</h3><p>Swinging rings, wobble beams and a warped wall. Beat the clock and ring the bell.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+            </div>
+            <div class="face back" inert>
+              <h3>Wobble Ninja Course</h3>
+              <ul><li>Ages 7 and up, minimum height 120 cm</li><li>One ninja on each obstacle at a time</li><li>Soft crash mats under every section</li></ul>
+              <p class="fun"><b>Fun fact:</b> the warped wall has three heights, from “warm-up” to “legend”.</p>
+              <button class="flip" type="button" style="margin-top:18px">Flip back</button>
+            </div>
+          </div>
+        </article>
+        <article class="zone" data-ages="big" style="--z:#d7c2ff" data-rise>
+          <div class="zone-in">
+            <div class="face front">
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 9+</span><svg viewBox="0 0 330 190"><path d="M10 190q0-150 155-150t155 150Z" fill="#fff6ea" stroke="#2b1650" stroke-width="3.5"/><path d="M165 40v150M30 150h270" stroke="#2b1650" stroke-width="3" stroke-dasharray="8 8"/><g stroke="#2b1650" stroke-width="3"><circle cx="110" cy="100" r="16" fill="#ff5fa2"/><circle cx="232" cy="120" r="16" fill="#33d6a6"/><path d="M98 92q12 6 24 0M220 112q12 6 24 0" fill="none" stroke="#fff" stroke-width="3"/></g><g transform="translate(40 122) scale(.36)"><use href="#mini-jelly" width="120" height="124" fill="#3ec5ff"/></g><g transform="translate(248 124) scale(.36)"><use href="#mini-jelly" width="120" height="124" fill="#ff8a3d"/></g></svg></div>
+              <div class="z-body"><h3>Dodgeball Dome</h3><p>Bouncy dodgeball on trampoline courts, with soft foam balls and a referee who loves a rematch.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+            </div>
+            <div class="face back" inert>
+              <h3>Dodgeball Dome</h3>
+              <ul><li>Ages 9 to 14, games run every 15 minutes</li><li>Soft foam balls only, aim below the shoulders</li><li>Grown-up team nights on Thursdays</li></ul>
+              <p class="fun"><b>Fun fact:</b> the longest rally so far lasted 11 minutes.</p>
+              <button class="flip" type="button" style="margin-top:18px">Flip back</button>
+            </div>
+          </div>
+        </article>
+        <article class="zone" data-ages="kids big" style="--z:#ffc9a6" data-rise>
+          <div class="zone-in">
+            <div class="face front">
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 6+</span><svg viewBox="0 0 330 190"><path d="M0 190v-28h330v28Z" fill="#3ec5ff" stroke="#2b1650" stroke-width="3.5"/><path d="M262 162V40" stroke="#2b1650" stroke-width="6"/><rect x="224" y="24" width="76" height="54" rx="6" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><path d="M226 80h40l-6 30h-28Z" fill="none" stroke="#ff5fa2" stroke-width="4"/><path d="M220 80h52" stroke="#ff8a3d" stroke-width="6" stroke-linecap="round"/><circle cx="170" cy="50" r="16" fill="#ff8a3d" stroke="#2b1650" stroke-width="3"/><path d="M154 50h32M170 34v32" stroke="#2b1650" stroke-width="2.5"/><g transform="translate(70 70) scale(.5) rotate(-10)"><use href="#mini-jelly" width="120" height="124" fill="#6a2cd8"/></g></svg></div>
+              <div class="z-body"><h3>Slam-Dunk Lane</h3><p>Bounce, fly, dunk. Feel like a pro on three springy lanes with soft hoops.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+            </div>
+            <div class="face back" inert>
+              <h3>Slam-Dunk Lane</h3>
+              <ul><li>Ages 6 and up, one dunker per lane</li><li>Hoops at three heights for every size</li><li>No hanging on the rim, please</li></ul>
+              <p class="fun"><b>Fun fact:</b> the top hoop is set at 3.05 m, the real deal.</p>
+              <button class="flip" type="button" style="margin-top:18px">Flip back</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--ink);background:var(--cream)"><path d="M0 32C120 0 240 64 360 32S600 0 720 32s240 32 360 0 240-32 360 0V64H0Z"/></svg>
+  <section class="sec bg-ink" id="game" aria-labelledby="game-h">
+    <div class="wrap game">
+      <div class="game-copy" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Mini-game · 20 seconds</span>
+        <h2 id="game-h">Bounce <span class="hl">Catch</span></h2>
+        <p>Help Wobbly catch the falling sweets before the timer pops. Score big and win a (pretend) discount on your jump.</p>
+        <ul class="howto">
+          <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="#ffd23f" stroke="#fff" stroke-width="3"/><path d="M14 22h16" stroke="#2b1650" stroke-width="3"/><path d="M8 22l6-5v10ZM36 22l-6-5v10Z" fill="#2b1650"/></svg><span>Drag, move your mouse or press <span class="keys"><kbd>←</kbd><kbd>→</kbd></span></span></li>
+          <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="16" cy="24" r="10" fill="#ff5fa2" stroke="#fff" stroke-width="3"/><path d="M33 8l3 7 7 .6-5.4 4.6 1.7 7L33 23.4l-6.3 3.8 1.7-7L23 15.6l7-.6Z" fill="#ffd23f" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>Sweets +1, stars +3, golden jellies +5</span></li>
+          <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 30a8 8 0 0 1 2-15.6A10 10 0 0 1 31 13a7 7 0 0 1 3 17Z" fill="#9aa0c4" stroke="#fff" stroke-width="3"/><path d="M18 21l3 2M27 21l-3 2" stroke="#2b1650" stroke-width="2.5" stroke-linecap="round"/></svg><span>Dodge the grumpy clouds: they take 3 points</span></li>
+        </ul>
+      </div>
+      <div class="g-wrap" data-rise>
+        <div class="hud">
+          <div>Score<b id="g-score">0</b></div>
+          <div class="h-time">Time<b id="g-time">20.0</b></div>
+          <div>Best<b id="g-best">0</b></div>
+        </div>
+        <div class="g-stage" id="g-stage" tabindex="0" role="application" aria-roledescription="mini-game" aria-label="Bounce Catch game area. Use the left and right arrow keys to move Wobbly. Press Enter to start.">
+          <canvas id="g-canvas" aria-hidden="true"></canvas>
+          <div class="g-over" id="g-start">
+            <div class="g-card">
+              <h3>Ready, jelly, go!</h3>
+              <p>You have 20 seconds. Catch as many sweets as you can.</p>
+              <button class="btn btn-pink" type="button" data-g="start"><svg aria-hidden="true"><use href="#i-play"/></svg>Play Bounce Catch</button>
+            </div>
+          </div>
+          <div class="g-over" id="g-pause" hidden>
+            <div class="g-card"><h3>Paused</h3><p>Wobbly is waiting on the trampoline.</p><button class="btn btn-pink" type="button" data-g="resume">Keep playing</button></div>
+          </div>
+          <div class="g-over" id="g-end" hidden>
+            <div class="g-card">
+              <h3 id="g-end-title">Jelly good!</h3>
+              <span class="g-big" id="g-end-score">0</span>
+              <p id="g-end-msg">points</p>
+              <span class="newbest" id="g-newbest" hidden>New best score!</span>
+              <div class="code"><div><small>Your demo discount code</small><b id="g-code">JELLY5</b><small id="g-code-off">5% off tickets</small></div><button type="button" data-g="use">Use on tickets</button></div>
+              <div class="btns"><button class="btn btn-pink btn-sm" type="button" data-g="start">Play again</button></div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Codes are fictional and only work in this demo. Best score is kept on this device only.</p>
+        <p class="sr" id="g-live" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--pink-pale);background:var(--ink)"><path d="M0 32C120 0 240 64 360 32S600 0 720 32s240 32 360 0 240-32 360 0V64H0Z"/></svg>
+
+  <section class="sec bg-pink" id="parties" aria-labelledby="party-h">
+    <div class="wrap">
+      <div class="head center" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Birthday party builder</span>
+        <h2 id="party-h">Build a party they’ll <span class="hl">boing</span> about</h2>
+        <p>Pick a package, count the guests, add the extras. Your total updates as you go, in Omani rials.</p>
+      </div>
+      <form class="party" id="party-form" novalidate>
+        <div>
+          <div class="panel" data-rise>
+            <fieldset>
+              <legend>1. Choose a package <small>Prices are per child, minimum 8 children</small></legend>
+              <div class="pk-grid">
+                <label class="opt" style="--pk:var(--sky)"><input type="radio" name="pk" value="little" data-price="6.5" data-name="Little Bounce"><span class="opt-in"><b>Little Bounce</b><span class="price">OMR 6.500 / child</span><ul><li>60 min jump</li><li>45 min party room</li><li>Grip socks</li></ul></span></label>
+                <label class="opt" style="--pk:var(--lemon)"><input type="radio" name="pk" value="mega" data-price="8.9" data-name="Mega Jelly" checked><span class="opt-in"><b>Mega Jelly</b><span class="price">OMR 8.900 / child</span><ul><li>90 min jump + foam pit</li><li>60 min themed room</li><li>Party host, socks, juice</li></ul></span><span class="tag">Most picked</span></label>
+                <label class="opt" style="--pk:var(--mint)"><input type="radio" name="pk" value="ultimate" data-price="12.5" data-name="Ultimate Wobble"><span class="opt-in"><b>Ultimate Wobble</b><span class="price">OMR 12.500 / child</span><ul><li>2 hours, every zone</li><li>Private arena for 30 min</li><li>Pizza + Wobbly visit</li></ul></span></label>
+              </div>
+            </fieldset>
+          </div>
+          <div class="panel" data-rise>
+            <div class="kids-row">
+              <span class="lab" id="kids-l" style="margin:0">2. How many kids? <small>8 to 30 little party animals</small></span>
+              <div class="stepper" role="group" aria-labelledby="kids-l"><button type="button" data-kids="-1" aria-label="One fewer child">−</button><output id="kids-n" aria-live="polite">12</output><button type="button" data-kids="1" aria-label="One more child">+</button></div>
+            </div>
+            <input type="range" id="kids-r" min="8" max="30" value="12" aria-label="Number of children" style="width:100%;margin-top:14px">
+            <div class="row2" style="margin-top:16px">
+              <div class="field"><label for="p-name">Birthday star’s name</label><input class="inp" id="p-name" type="text" maxlength="24" placeholder="e.g. Layla" autocomplete="off"></div>
+              <div class="field"><label for="p-age">Turning</label><select class="inp" id="p-age"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7" selected>7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option></select></div>
+            </div>
+            <div class="field" style="margin-top:14px"><label for="p-date">Party date</label><input class="inp" id="p-date" type="date"></div>
+          </div>
+          <div class="panel" data-rise>
+            <fieldset>
+              <legend>3. Add the extras <small>Tap to add or remove</small></legend>
+              <div class="addons">
+                <label class="opt addon"><input type="checkbox" name="ad" value="cake" data-price="18" data-name="Jelly cake"><span class="opt-in"><svg viewBox="0 0 46 46" aria-hidden="true"><rect x="7" y="22" width="32" height="18" rx="5" fill="#ff5fa2" stroke="#2b1650" stroke-width="2.5"/><path d="M7 29q4 4 8 0t8 0 8 0 8 0" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M23 22v-8" stroke="#2b1650" stroke-width="2.5"/><path d="M23 7q3 3 0 6-3-3 0-6Z" fill="#ffd23f" stroke="#2b1650" stroke-width="2"/></svg><span><strong>Jelly cake</strong>Serves 20 · OMR 18.000</span><i class="tick" aria-hidden="true"></i></span></label>
+                <label class="opt addon"><input type="checkbox" name="ad" value="bags" data-price="2.5" data-per="1" data-name="Goodie bags"><span class="opt-in"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M9 16h28l-3 24H12Z" fill="#3ec5ff" stroke="#2b1650" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 16q0-9 6-9t6 9" stroke="#2b1650" stroke-width="2.5" fill="none"/><circle cx="23" cy="28" r="5" fill="#ffd23f" stroke="#2b1650" stroke-width="2"/></svg><span><strong>Goodie bags</strong>OMR 2.500 per child</span><i class="tick" aria-hidden="true"></i></span></label>
+                <label class="opt addon"><input type="checkbox" name="ad" value="pizza" data-price="3.2" data-per="1" data-name="Pizza &amp; juice"><span class="opt-in"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M8 12q15-8 30 0L23 40Z" fill="#ffd23f" stroke="#2b1650" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 12q15-8 30 0" stroke="#ff8a3d" stroke-width="5" fill="none"/><circle cx="20" cy="20" r="3" fill="#ff5fa2"/><circle cx="27" cy="26" r="3" fill="#ff5fa2"/></svg><span><strong>Pizza &amp; juice</strong><em data-inc style="font-style:normal">OMR 3.200 per child</em></span><i class="tick" aria-hidden="true"></i></span></label>
+                <label class="opt addon"><input type="checkbox" name="ad" value="mascot" data-price="15" data-name="Wobbly visit"><span class="opt-in"><svg viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ff5fa2"/></svg><span><strong>Wobbly visit</strong><em data-inc style="font-style:normal">Our mascot, 15 min · OMR 15.000</em></span><i class="tick" aria-hidden="true"></i></span></label>
+                <label class="opt addon"><input type="checkbox" name="ad" value="balloons" data-price="12" data-name="Balloon arch"><span class="opt-in"><svg viewBox="0 0 46 46" aria-hidden="true"><g stroke="#2b1650" stroke-width="2.2"><circle cx="10" cy="30" r="6" fill="#ff5fa2"/><circle cx="13" cy="18" r="6" fill="#ffd23f"/><circle cx="23" cy="11" r="6" fill="#33d6a6"/><circle cx="33" cy="18" r="6" fill="#3ec5ff"/><circle cx="36" cy="30" r="6" fill="#6a2cd8"/></g></svg><span><strong>Balloon arch</strong>In your colours · OMR 12.000</span><i class="tick" aria-hidden="true"></i></span></label>
+                <label class="opt addon"><input type="checkbox" name="ad" value="photo" data-price="20" data-name="Photo booth"><span class="opt-in"><svg viewBox="0 0 46 46" aria-hidden="true"><rect x="6" y="14" width="34" height="24" rx="6" fill="#33d6a6" stroke="#2b1650" stroke-width="2.5"/><path d="M15 14l3-5h10l3 5" fill="#fff" stroke="#2b1650" stroke-width="2.5" stroke-linejoin="round"/><circle cx="23" cy="26" r="7" fill="#fff" stroke="#2b1650" stroke-width="2.5"/></svg><span><strong>Photo booth</strong>With props &amp; prints · OMR 20.000</span><i class="tick" aria-hidden="true"></i></span></label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        <div class="sum" role="group" aria-labelledby="sum-h" data-rise>
+          <h3 id="sum-h">Your party</h3>
+          <p class="who" id="p-who">A birthday boing for a 7-year-old</p>
+          <svg class="cake" id="cake" viewBox="0 0 150 110" aria-hidden="true"></svg>
+          <ul class="lines" id="p-lines"></ul>
+          <div class="total"><small>Total</small><b id="p-total" aria-live="polite">OMR 106.800</b></div>
+          <p class="dep" id="p-dep">25% deposit to hold the date: OMR 26.700</p>
+          <button class="btn btn-pink" type="submit">Reserve this party</button>
+          <div class="done" id="p-done" hidden style="margin-top:20px;justify-items:start;text-align:left">
+            <h3 tabindex="-1" style="font-size:26px;color:var(--lemon)">Party penciled in!</h3>
+            <p style="color:#ddd0f7" id="p-done-msg"></p>
+            <span class="demo-note">Demo: nothing is sent.</span>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--cream);background:var(--pink-pale)"><path d="M0 40C180 4 360 4 540 32s360 32 540 8 270-24 360-8V64H0Z"/></svg>
+
+  <section class="sec" id="tickets" aria-labelledby="tix-h">
+    <div class="wrap">
+      <div class="head center" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Tickets · 60-minute jump sessions</span>
+        <h2 id="tix-h">Grab your <span class="hl">jump tickets</span></h2>
+        <p>Pick a day and a time, tell us who is jumping and we will save the trampolines. Booking ahead skips the queue.</p>
+      </div>
+      <form class="tix" id="tix-form" novalidate>
+        <div>
+          <div class="panel" data-rise>
+            <fieldset><legend>1. Pick a day</legend><div class="dates" id="dates"></div></fieldset>
+          </div>
+          <div class="panel" data-rise>
+            <fieldset><legend>2. Pick a time <small id="slot-note">Sessions last 60 minutes</small></legend><div class="slots" id="slots"></div></fieldset>
+          </div>
+          <div class="panel" data-rise>
+            <fieldset><legend>3. Who is jumping? <small>Under-9s need a grown-up on site</small></legend>
+              <div class="who-list" id="who-list"></div>
+              <p class="hint" id="sock-hint" hidden></p>
+            </fieldset>
+          </div>
+        </div>
+        <div class="sum" role="group" aria-labelledby="tsum-h" data-rise>
+          <h3 id="tsum-h">Your jump</h3>
+          <p class="who" id="t-when">Pick a day and time</p>
+          <ul class="lines" id="t-lines"></ul>
+          <div class="field" style="margin-top:16px"><label for="promo" style="color:#fff">Discount code</label>
+            <div class="promo"><input class="inp" id="promo" type="text" placeholder="From Bounce Catch" autocomplete="off" maxlength="16"><button class="btn btn-lemon btn-sm" type="button" id="promo-btn">Apply</button></div>
+            <p class="p-msg" id="promo-msg" aria-live="polite"></p>
+          </div>
+          <div class="field" style="margin-top:6px"><label for="t-name" style="color:#fff">Booking name</label><input class="inp" id="t-name" type="text" autocomplete="name" placeholder="Grown-up’s name"></div>
+          <div class="total"><small>Total</small><b id="t-total" aria-live="polite">OMR 0.000</b></div>
+          <p class="err" id="t-err" role="alert"></p>
+          <button class="btn btn-pink" type="submit">Book my jump</button>
+        </div>
+      </form>
+      <div class="done" id="t-done" hidden>
+        <h3 tabindex="-1" id="t-done-h">You’re booked in. Boing!</h3>
+        <div class="ticket" id="ticket"></div>
+        <p>On a live site this is where you would pay, get this ticket by email and WhatsApp, and sign the safety waiver once for the whole family.</p>
+        <span class="demo-note">Demo: nothing is sent.</span>
+        <button class="btn btn-white btn-sm" type="button" id="t-again">Book another jump</button>
+      </div>
+    </div>
+  </section>
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--mint-pale);background:var(--cream)"><path d="M0 32C120 0 240 64 360 32S600 0 720 32s240 32 360 0 240-32 360 0V64H0Z"/></svg>
+
+  <section class="sec bg-mint" id="parents" aria-labelledby="par-h">
+    <div class="wrap">
+      <div class="head center" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Safety &amp; parents’ info</span>
+        <h2 id="par-h">The <span class="hl">jelly rules</span></h2>
+        <p>Silly fun, serious safety. Every jumper hears these rules in a two-minute briefing before their session.</p>
+      </div>
+      <ol class="rules">
+        <li class="rule" data-rise><span class="num" aria-hidden="true">1</span><h3>Grip socks on</h3><p>Jelly Jump grip socks for every jumper. Keep them and reuse them next time.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">2</span><h3>One per square</h3><p>One jumper on each trampoline square, so nobody bounces into a friend.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">3</span><h3>Feet first, no flips</h3><p>Land on your feet or bottom. Flips and somersaults stay for the pros.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">4</span><h3>Pockets empty</h3><p>Phones, keys and snacks go in the free lockers before you jump.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">5</span><h3>Little with little</h3><p>Under-5s bounce in Tiny Jellies or the toddler lane of the arena.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">6</span><h3>Grown-up nearby</h3><p>Under-9s need a grown-up on site. Under-5s need one within arm’s reach.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">7</span><h3>Sip and rest</h3><p>Water breaks every 20 minutes. The marshal’s whistle means “pause”.</p></li>
+        <li class="rule" data-rise><span class="num" aria-hidden="true">8</span><h3>Listen to marshals</h3><p>Our team is first-aid trained and on every zone, every session.</p></li>
+      </ol>
+      <div class="grown">
+        <div class="box" data-rise>
+          <h3>For grown-ups</h3>
+          <ul class="perks">
+            <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-cup"/></svg></span><div><b>Parents’ café with a view</b><small>Karak, fresh juice and fast Wi-Fi on a deck that overlooks every zone.</small></div></li>
+            <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><div><b>Free lockers and shoe cubbies</b><small>Big enough for a school bag and a buggy bag.</small></div></li>
+            <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></span><div><b>First aid on site</b><small>A first-aid room, trained marshals and an incident log for every visit.</small></div></li>
+            <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></span><div><b>Calm Hour</b><small>First Saturday of the month, 9:00–10:00: softer music, lights down, fewer jumpers.</small></div></li>
+            <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg></span><div><b>Easy parking</b><small>Free parking for 120 cars, a prayer room and baby-changing on both floors.</small></div></li>
+          </ul>
+        </div>
+        <div class="box box-age" data-rise>
+          <h3>Age guide</h3>
+          <table class="age-tbl">
+            <thead><tr><th scope="col">Age</th><th scope="col">Where to bounce</th><th scope="col">Grown-up</th></tr></thead>
+            <tbody>
+              <tr><td>1–4</td><td>Tiny Jellies, foam pit corner</td><td>Arm’s reach</td></tr>
+              <tr><td>5–8</td><td>Arena, foam pit, slam-dunk; ninja from 7</td><td>On site</td></tr>
+              <tr><td>9–14</td><td>Every zone, dodgeball included</td><td>Drop-off from 12</td></tr>
+              <tr><td>Adults</td><td>Arena and dodgeball nights</td><td>That’s you!</td></tr>
+            </tbody>
+          </table>
+          <div class="waiver"><p>Every jumper needs a signed waiver. Fill it once per family and it lasts a year.</p><button class="btn btn-white btn-sm" type="button" id="waiver">Sign the waiver</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--lemon-pale);background:var(--mint-pale)"><path d="M0 40C180 4 360 4 540 32s360 32 540 8 270-24 360-8V64H0Z"/></svg>
+
+  <section class="sec bg-lemon" id="faq" aria-labelledby="faq-h">
+    <div class="wrap faq-in">
+      <div class="faq-art" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Questions</span>
+        <h2 id="faq-h">Bouncy <span class="hl">answers</span></h2>
+        <p style="margin-top:14px;color:var(--soft);font-size:17px">The things parents ask us most. Still wondering? Our team answers on chat during opening hours.</p>
+        <svg viewBox="0 0 340 260" aria-hidden="true"><ellipse cx="170" cy="240" rx="120" ry="14" fill="#2b1650" opacity=".15"/><g transform="translate(70 40) scale(1.6)"><use href="#mini-jelly" width="120" height="124" fill="#6a2cd8"/></g><path d="M266 40a30 30 0 1 1 0 60h-6l-14 14v-16a30 30 0 0 1 20-58Z" fill="#fff" stroke="#2b1650" stroke-width="4"/><text x="266" y="84" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="40" fill="#2b1650">?</text></svg>
+      </div>
+      <div class="qs" id="qs">
+        <div class="q" data-rise><h3><button type="button" aria-expanded="false" aria-controls="qa1" id="qb1">Do we have to book ahead?<span class="pm" aria-hidden="true"></span></button></h3><div class="q-a" id="qa1" role="region" aria-labelledby="qb1"><div><p>Walk-ins are welcome when there is space, but weekends and school holidays fill up fast. Booking online holds your trampolines and skips the queue.</p></div></div></div>
+        <div class="q" data-rise><h3><button type="button" aria-expanded="false" aria-controls="qa2" id="qb2">Why do we need grip socks?<span class="pm" aria-hidden="true"></span></button></h3><div class="q-a" id="qa2" role="region" aria-labelledby="qb2"><div><p>They stop slips on the mats and keep everything clean. Our socks cost OMR 1.000 a pair and you can reuse them on every visit.</p></div></div></div>
+        <div class="q" data-rise><h3><button type="button" aria-expanded="false" aria-controls="qa3" id="qb3">Can grown-ups jump too?<span class="pm" aria-hidden="true"></span></button></h3><div class="q-a" id="qa3" role="region" aria-labelledby="qb3"><div><p>Yes! Adults can join the arena with an adult ticket. Watching is free, and Thursday nights are grown-up dodgeball.</p></div></div></div>
+        <div class="q" data-rise><h3><button type="button" aria-expanded="false" aria-controls="qa4" id="qb4">Is it OK for kids with additional needs?<span class="pm" aria-hidden="true"></span></button></h3><div class="q-a" id="qa4" role="region" aria-labelledby="qb4"><div><p>Absolutely. Calm Hour runs on the first Saturday of every month, and a carer comes in free with every jumper who needs one.</p></div></div></div>
+        <div class="q" data-rise><h3><button type="button" aria-expanded="false" aria-controls="qa5" id="qb5">Can we bring our own food or cake?<span class="pm" aria-hidden="true"></span></button></h3><div class="q-a" id="qa5" role="region" aria-labelledby="qb5"><div><p>Party bookings can bring their own birthday cake. Other food comes from our café, so we can keep allergens in check.</p></div></div></div>
+        <div class="q" data-rise><h3><button type="button" aria-expanded="false" aria-controls="qa6" id="qb6">What if we are late or need to change?<span class="pm" aria-hidden="true"></span></button></h3><div class="q-a" id="qa6" role="region" aria-labelledby="qb6"><div><p>Sessions start on time so everyone gets their full hour. Move your booking for free up to 24 hours before.</p></div></div></div>
+      </div>
+    </div>
+  </section>
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--sky-pale);background:var(--lemon-pale)"><path d="M0 32C120 0 240 64 360 32S600 0 720 32s240 32 360 0 240-32 360 0V64H0Z"/></svg>
+
+  <section class="sec bg-sky" id="visit" aria-labelledby="visit-h">
+    <div class="wrap">
+      <div class="head" data-rise>
+        <span class="kick"><i aria-hidden="true"></i>Find us</span>
+        <h2 id="visit-h">Come and <span class="hl">wobble</span> with us</h2>
+      </div>
+      <div class="visit">
+        <div class="box" data-rise>
+          <h3>Opening hours</h3>
+          <ul class="hours" id="hours">
+            <li data-days="0,1,2,3"><span>Sunday to Wednesday</span><b>10:00–21:00</b></li>
+            <li data-days="4"><span>Thursday</span><b>10:00–23:00</b></li>
+            <li data-days="5"><span>Friday</span><b>13:00–23:00</b></li>
+            <li data-days="6"><span>Saturday</span><b>9:00–23:00</b></li>
+          </ul>
+          <div class="addr"><b>Jelly Jump, ground floor, Bausher, Muscat</b><small>Fictional address for this demo</small></div>
+        </div>
+        <div class="map" data-rise aria-label="Cartoon map of the park’s location" role="img">
+          <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="400" fill="#d9f8ec"/><path d="M0 330q150-40 300-10t300-20v100H0Z" fill="#3ec5ff" stroke="#2b1650" stroke-width="4"/><path d="M0 352q150-30 300-6t300-14" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="14 18" opacity=".7"/><path d="M-10 120Q200 150 330 110T610 90" stroke="#fff6ea" stroke-width="34" fill="none"/><path d="M-10 120Q200 150 330 110T610 90" stroke="#2b1650" stroke-width="3" fill="none" stroke-dasharray="16 14"/><path d="M200 -10Q230 150 260 330" stroke="#fff6ea" stroke-width="26" fill="none"/><path d="M420 -10Q400 120 460 330" stroke="#fff6ea" stroke-width="22" fill="none"/><g stroke="#2b1650" stroke-width="3.5"><rect x="80" y="180" width="80" height="60" rx="12" fill="#ffd23f"/><rect x="300" y="160" width="110" height="80" rx="16" fill="#ff5fa2"/><rect x="480" y="170" width="70" height="70" rx="12" fill="#fff"/><rect x="60" y="20" width="90" height="60" rx="12" fill="#fff"/><rect x="460" y="10" width="100" height="56" rx="12" fill="#ffd23f"/><circle cx="300" cy="40" r="22" fill="#33d6a6"/><circle cx="560" cy="290" r="16" fill="#33d6a6"/></g><path d="M110 270l10-20 10 20Zm20 6l8-16 8 16Z" fill="#33d6a6" stroke="#2b1650" stroke-width="3" stroke-linejoin="round"/></svg>
+          <div class="pin" aria-hidden="true"><b>Jelly Jump</b><i></i><em></em></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" style="--to:var(--ink);background:var(--sky-pale)"><path d="M0 40C180 4 360 4 540 32s360 32 540 8 270-24 360-8V64H0Z"/></svg>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-big">
+      <p class="disp">Ready to <span>boing?</span> Your trampoline is waiting.</p>
+      <a class="btn btn-pink" href="#tickets">Book a jump</a>
+    </div>
+    <div class="foot-in">
+      <a class="logo" href="#main"><svg viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ffd23f"/></svg><span>Jelly<b>Jump</b></span></a>
+      <nav aria-label="Footer"><a href="#zones">Zones</a><a href="#parties">Parties</a><a href="#tickets">Tickets</a><a href="#faq">FAQ</a><a href="/templates/">More templates</a></nav>
+    </div>
+    <p style="margin-top:22px;font-size:14px">Jelly Jump is a fictional trampoline and play park, made to show a website style. © 2026</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const omr = n => 'OMR ' + (Math.round(n * 1000) / 1000).toFixed(3);
+  const COLORS = ['#ff5fa2', '#ffd23f', '#33d6a6', '#3ec5ff', '#6a2cd8', '#ff8a3d'];
+
+  /* toast */
+  const toastEl = $('#toast'); let toastT;
+  const toast = msg => { toastEl.textContent = msg; toastEl.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('is-on'), 3600); };
+
+  /* confetti */
+  let cv, cx, parts = [], raf = 0;
+  function confetti(x, y, n = 90, spread = 1) {
+    if (reduce.matches) return;
+    if (!cv) { cv = document.createElement('canvas'); cv.className = 'confetti'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv); cx = cv.getContext('2d'); }
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.3 * spread, v = 6 + Math.random() * 9;
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, w: 7 + Math.random() * 7, h: 4 + Math.random() * 6, c: COLORS[i % 6], s: Math.random() < .3, life: 0 });
+    }
+    if (!raf) raf = requestAnimationFrame(tickC);
+  }
+  function tickC() {
+    cx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.life < 110 && p.y < innerHeight + 40);
+    for (const p of parts) {
+      p.life++; p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cx.save(); cx.globalAlpha = Math.max(0, 1 - p.life / 110); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+      if (p.s) { cx.beginPath(); cx.arc(0, 0, p.w / 2, 0, 6.28); cx.fill(); } else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      cx.restore();
+    }
+    if (parts.length) raf = requestAnimationFrame(tickC); else { raf = 0; cx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+  const burstFrom = (el, n) => { const r = el.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, n); };
+
+  /* header + menu */
+  const top = $('#top'), nav = $('#nav'), burger = $('.burger');
+  addEventListener('scroll', () => top.classList.toggle('is-stuck', scrollY > 60), { passive: true });
+  const closeMenu = () => { nav.classList.remove('is-open'); burger.setAttribute('aria-expanded', 'false'); };
+  burger.addEventListener('click', () => { const o = !nav.classList.contains('is-open'); nav.classList.toggle('is-open', o); burger.setAttribute('aria-expanded', String(o)); if (o) nav.querySelector('a').focus(); });
+  nav.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { closeMenu(); burger.focus(); } });
+  document.addEventListener('click', e => { if (nav.classList.contains('is-open') && !e.target.closest('#nav,.burger')) closeMenu(); });
+
+  /* reveal */
+  const rise = $$('[data-rise]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    rise.forEach(el => io.observe(el));
+  } else rise.forEach(el => el.classList.add('is-in'));
+
+  /* hours */
+  const HOURS = [[10, 21], [10, 21], [10, 21], [10, 21], [10, 23], [13, 23], [9, 23]];
+  const hh = h => (h % 1 ? Math.floor(h) + ':30' : h + ':00');
+  const now = new Date(), dow = now.getDay();
+  $('#today-hours').textContent = `Open today ${hh(HOURS[dow][0])}–${hh(HOURS[dow][1])}`;
+  $$('#hours li').forEach(li => { if (li.dataset.days.split(',').includes(String(dow))) { li.classList.add('today'); li.querySelector('span').insertAdjacentHTML('beforeend', ' <small style="font-weight:800">· today</small>'); } });
+
+  /* hero jellies */
+  const lines = ['Hee hee!', 'Boing!', 'Tickles!', 'Again!', 'Wheee!', 'Squishy!', 'Hi-hi!', 'Wobble!'];
+  let giggles = 0; const gc = $('#giggle-count');
+  $$('.jelly').forEach(j => {
+    let t;
+    const go = () => {
+      j.classList.remove('is-giggle'); void j.offsetWidth; j.classList.add('is-giggle');
+      j.querySelector('.bubble').textContent = lines[Math.floor(Math.random() * lines.length)];
+      giggles++; gc.textContent = giggles;
+      if (giggles % 10 === 0) { burstFrom(j, 50); toast(`${giggles} giggles! The jellies love you.`); }
+      clearTimeout(t); t = setTimeout(() => j.classList.remove('is-giggle'), 1100);
+    };
+    j.addEventListener('click', go);
+  });
+  // pupils follow the pointer
+  const pupils = $$('.jelly .pupils'); let px = null, py = null, pq = 0, heroVis = true;
+  const stage = $('#stage');
+  new IntersectionObserver(es => { heroVis = es[0].isIntersecting; }).observe(stage);
+  addEventListener('pointermove', e => { if (!heroVis) return; px = e.clientX; py = e.clientY; if (!pq) pq = requestAnimationFrame(look); }, { passive: true });
+  function look() {
+    pq = 0;
+    for (const p of pupils) {
+      const r = p.closest('.jelly').getBoundingClientRect();
+      const dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height * .5), d = Math.hypot(dx, dy) || 1, m = Math.min(4, d / 40);
+      p.style.transform = `translate(${(dx / d * m).toFixed(2)}px,${(dy / d * m).toFixed(2)}px)`;
+    }
+  }
+
+  /* main CTA */
+  $('#cta-main').addEventListener('click', e => {
+    burstFrom(e.currentTarget, 120);
+    setTimeout(() => $('#tickets').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' }), reduce.matches ? 0 : 450);
+  });
+
+  /* zones: filters + flips */
+  const zones = $$('.zone'); const zc = $('#zone-count');
+  $$('.filters .chip').forEach(b => b.addEventListener('click', () => {
+    $$('.filters .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const a = b.dataset.age; let n = 0;
+    zones.forEach(z => {
+      const show = a === 'all' || z.dataset.ages.split(' ').includes(a);
+      if (show) { n++; if (z.hidden) { z.hidden = false; z.classList.remove('is-out'); z.classList.remove('is-pop'); void z.offsetWidth; z.classList.add('is-pop'); } }
+      else if (!z.hidden) { if (reduce.matches) z.hidden = true; else { z.classList.add('is-out'); setTimeout(() => { if (z.classList.contains('is-out')) { z.hidden = true; z.classList.remove('is-out'); } }, 220); } }
+    });
+    zc.textContent = `${n} zone${n === 1 ? '' : 's'} shown`;
+  }));
+  zones.forEach(z => {
+    const front = $('.front', z), back = $('.back', z), btns = $$('.flip', z);
+    const set = on => {
+      z.classList.toggle('is-flipped', on);
+      front.inert = on; back.inert = !on;
+      btns[0].setAttribute('aria-expanded', String(on));
+      (on ? btns[1] : btns[0]).focus({ preventScroll: true });
+    };
+    btns[0].addEventListener('click', () => set(true));
+    btns[1].addEventListener('click', () => set(false));
+    const art = $('.z-art', z);
+    art.addEventListener('click', () => { art.classList.remove('is-jig'); void art.offsetWidth; art.classList.add('is-jig'); });
+    art.addEventListener('animationend', () => art.classList.remove('is-jig'));
+  });
+
+  /* ---------- Bounce Catch ---------- */
+  const gStage = $('#g-stage'), canvas = $('#g-canvas'), g = canvas.getContext('2d');
+  const elScore = $('#g-score'), elTime = $('#g-time'), elBest = $('#g-best'), gLive = $('#g-live');
+  const ovStart = $('#g-start'), ovPause = $('#g-pause'), ovEnd = $('#g-end');
+  const GAME_LEN = 20;
+  let W = 0, H = 0, dpr = 1, state = 'idle', gRaf = 0, last = 0;
+  let score = 0, timeLeft = GAME_LEN, count = 0, spawnT = 0, items = [], pops = [], stars = [];
+  const player = { x: 0, tx: 0, w: 90, squash: 0, look: 0 };
+  const keys = { l: false, r: false };
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('jj-best') || '0', 10) || 0; } catch (_) { best = 0; }
+  elBest.textContent = best;
+
+  function sizeGame() {
+    const r = gStage.getBoundingClientRect();
+    W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    player.w = Math.max(64, Math.min(110, W * .17));
+    if (!player.x) player.x = player.tx = W / 2;
+    player.x = Math.min(Math.max(player.x, player.w / 2), W - player.w / 2); player.tx = player.x;
+    stars = Array.from({ length: 36 }, (_, i) => ({ x: (i * 97.3 % 1) * W || Math.random() * W, y: Math.random() * H * .7, r: Math.random() * 1.8 + .6 }));
+    if (state !== 'play' && state !== 'count') draw();
+  }
+  new ResizeObserver(sizeGame).observe(gStage);
+
+  function jellyPath(ctx, x, y, w, sx, sy) {
+    const h = w * .86 * sy, hw = w / 2 * sx;
+    ctx.beginPath();
+    ctx.moveTo(x - hw * .7, y);
+    ctx.bezierCurveTo(x - hw * 1.05, y, x - hw * 1.02, y - h * .3, x - hw * .98, y - h * .42);
+    ctx.bezierCurveTo(x - hw * .9, y - h * .92, x - hw * .4, y - h, x, y - h);
+    ctx.bezierCurveTo(x + hw * .4, y - h, x + hw * .9, y - h * .92, x + hw * .98, y - h * .42);
+    ctx.bezierCurveTo(x + hw * 1.02, y - h * .3, x + hw * 1.05, y, x + hw * .7, y);
+    ctx.closePath();
+  }
+  function drawJelly(x, y, w, color, sx = 1, sy = 1, happy = false, lookX = 0) {
+    const h = w * .86 * sy;
+    jellyPath(g, x, y, w, sx, sy);
+    g.fillStyle = color; g.fill(); g.lineWidth = Math.max(2.5, w * .035); g.strokeStyle = '#2b1650'; g.stroke();
+    g.beginPath(); g.lineCap = 'round'; g.lineWidth = w * .06; g.strokeStyle = 'rgba(255,255,255,.65)';
+    g.arc(x, y - h * .45, w * .36 * sx, Math.PI * 1.08, Math.PI * 1.38); g.stroke();
+    const ey = y - h * .48, ex = w * .16 * sx;
+    if (happy) {
+      g.lineWidth = w * .045; g.strokeStyle = '#2b1650';
+      for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * ex, ey + w * .03, w * .07, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      g.beginPath(); g.fillStyle = '#2b1650'; g.arc(x, y - h * .22, w * .1, 0, Math.PI); g.fill();
+    } else {
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.fillStyle = '#fff'; g.ellipse(x + s * ex, ey, w * .085, w * .095, 0, 0, 6.28); g.fill(); g.lineWidth = w * .03; g.stroke();
+        g.beginPath(); g.fillStyle = '#2b1650'; g.arc(x + s * ex + lookX * w * .03, ey + w * .02, w * .045, 0, 6.28); g.fill();
+      }
+      g.beginPath(); g.lineWidth = w * .04; g.arc(x, y - h * .28, w * .07, .15 * Math.PI, .85 * Math.PI); g.stroke();
+    }
+    g.fillStyle = 'rgba(184,21,95,.45)';
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * w * .27 * sx, y - h * .3, w * .055, w * .032, 0, 0, 6.28); g.fill(); }
+  }
+  function drawStar(x, y, r, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * .45 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = '#2b1650'; g.stroke(); g.restore();
+  }
+  function drawCandy(x, y, r, c, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot); g.lineWidth = 3; g.strokeStyle = '#2b1650'; g.lineJoin = 'round';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * .8, 0); g.lineTo(s * r * 1.7, -r * .6); g.lineTo(s * r * 1.7, r * .6); g.closePath(); g.fillStyle = c; g.fill(); g.stroke(); }
+    g.beginPath(); g.arc(0, 0, r, 0, 6.28); g.fillStyle = c; g.fill(); g.stroke();
+    g.beginPath(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.arc(0, 0, r * .55, 3.6, 5); g.stroke(); g.restore();
+  }
+  function drawCloud(x, y, r, t) {
+    g.save(); g.translate(x, y); g.lineWidth = 3; g.strokeStyle = '#2b1650';
+    g.beginPath(); g.arc(-r * .55, r * .1, r * .55, Math.PI * .5, Math.PI * 1.5); g.arc(-r * .1, -r * .3, r * .6, Math.PI, Math.PI * 1.85); g.arc(r * .5, 0, r * .55, Math.PI * 1.3, Math.PI * .5); g.closePath();
+    g.fillStyle = '#9aa0c4'; g.fill(); g.stroke();
+    g.lineCap = 'round'; g.beginPath(); g.moveTo(-r * .38, -r * .12); g.lineTo(-r * .14, 0); g.moveTo(r * .38, -r * .12); g.lineTo(r * .14, 0); g.stroke();
+    g.beginPath(); g.arc(0, r * .38, r * .18, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    if (Math.sin(t * 12) > 0) { g.beginPath(); g.moveTo(-r * .1, r * .62); g.lineTo(r * .1, r * .85); g.lineTo(-r * .04, r * .85); g.lineTo(r * .12, r * 1.15); g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.stroke(); }
+    g.restore();
+  }
+  function draw(t = 0) {
+    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#2b1650'); grd.addColorStop(1, '#6a2cd8');
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    for (const s of stars) { g.beginPath(); g.arc(s.x, s.y, s.r * (1 + .3 * Math.sin(t * 2 + s.x)), 0, 6.28); g.fill(); }
+    // ground + trampoline
+    const gy = H - Math.max(26, H * .07);
+    g.fillStyle = '#ff5fa2'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#2b1650'; g.fillRect(0, gy, W, 3);
+    for (let x = -20; x < W; x += 40) { g.beginPath(); g.arc(x + (t * 10 % 40), gy + 16, 6, 0, 6.28); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); }
+    const pw = player.w, sq = player.squash;
+    const sx = 1 + sq * .35, sy = 1 - sq * .3;
+    // shadow
+    g.beginPath(); g.ellipse(player.x, gy + 2, pw * .55, 6, 0, 0, 6.28); g.fillStyle = 'rgba(43,22,80,.45)'; g.fill();
+    // trampoline bar
+    g.lineWidth = 6; g.lineCap = 'round'; g.strokeStyle = '#2b1650';
+    g.beginPath(); g.moveTo(player.x - pw * .62, gy - 8); g.quadraticCurveTo(player.x, gy - 8 + sq * 14, player.x + pw * .62, gy - 8); g.stroke();
+    g.strokeStyle = '#3ec5ff'; g.lineWidth = 3; g.stroke();
+    drawJelly(player.x, gy - 10 + sq * 6, pw, '#ff5fa2', sx, sy, sq > .25, player.look);
+    for (const it of items) {
+      if (it.k === 'candy') drawCandy(it.x, it.y, it.r, it.c, it.rot);
+      else if (it.k === 'star') drawStar(it.x, it.y, it.r * 1.3, it.rot);
+      else if (it.k === 'gold') drawJelly(it.x, it.y + it.r, it.r * 2.3, '#ffd23f', 1, 1, true);
+      else drawCloud(it.x, it.y, it.r * 1.25, t);
+    }
+    for (const p of pops) {
+      g.globalAlpha = Math.max(0, 1 - p.t / .9); g.font = `700 ${p.big ? 30 : 24}px Fredoka, sans-serif`; g.textAlign = 'center';
+      g.lineWidth = 5; g.strokeStyle = '#2b1650'; g.strokeText(p.txt, p.x, p.y - p.t * 50); g.fillStyle = p.c; g.fillText(p.txt, p.x, p.y - p.t * 50); g.globalAlpha = 1;
+    }
+    if (state === 'count') {
+      const n = Math.ceil(count); g.font = `700 ${Math.min(W, H) * .32}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const s = 1 + (count % 1) * .4; g.save(); g.translate(W / 2, H * .42); g.scale(s, s);
+      g.lineWidth = 10; g.strokeStyle = '#2b1650'; const txt = n > 0 ? String(n) : 'Go!'; g.strokeText(txt, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(txt, 0, 0); g.restore(); g.textBaseline = 'alphabetic';
+    }
+    // time bar
+    if (state === 'play' || state === 'paused') { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, W, 6); g.fillStyle = timeLeft < 5 ? '#ff5fa2' : '#33d6a6'; g.fillRect(0, 0, W * timeLeft / GAME_LEN, 6); }
+  }
+  function spawn() {
+    const r = Math.max(13, Math.min(20, W * .028)), roll = Math.random(), prog = 1 - timeLeft / GAME_LEN;
+    let k = 'candy';
+    if (roll < .05) k = 'gold'; else if (roll < .2) k = 'star'; else if (roll < .2 + .14 + prog * .1) k = 'cloud';
+    const sp = (H / 480) * (150 + prog * 170 + Math.random() * 50) * (k === 'gold' ? 1.25 : 1);
+    items.push({ k, x: r * 2 + Math.random() * (W - r * 4), y: -r * 2, r, v: sp, rot: Math.random() * 6, vr: (Math.random() - .5) * 4, c: COLORS[Math.floor(Math.random() * 4)] });
+  }
+  function step(ts) {
+    const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
+    const t = ts / 1000;
+    if (state === 'count') { count -= dt * 1.6; if (count <= -.4) { state = 'play'; gLive.textContent = 'Go!'; } }
+    if (state === 'play') {
+      timeLeft -= dt;
+      const speed = W * 1.15;
+      if (keys.l) player.tx -= speed * dt; if (keys.r) player.tx += speed * dt;
+      player.tx = Math.min(Math.max(player.tx, player.w / 2), W - player.w / 2);
+      const prev = player.x; player.x += (player.tx - player.x) * Math.min(1, dt * 14);
+      player.look = Math.max(-1, Math.min(1, (player.x - prev) / (dt * 200 || 1)));
+      spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = .62 - (1 - timeLeft / GAME_LEN) * .3; }
+      const gy = H - Math.max(26, H * .07), top = gy - player.w * .86;
+      for (const it of items) {
+        it.y += it.v * dt; it.rot += it.vr * dt;
+        if (!it.done && it.y + it.r > top + 8 && it.y - it.r < gy - 10 && Math.abs(it.x - player.x) < player.w * .55 + it.r * .4) {
+          it.done = true;
+          const val = it.k === 'candy' ? 1 : it.k === 'star' ? 3 : it.k === 'gold' ? 5 : -3;
+          score = Math.max(0, score + val);
+          pops.push({ x: it.x, y: top, t: 0, txt: (val > 0 ? '+' : '') + val, c: val > 0 ? (val > 1 ? '#ffd23f' : '#33d6a6') : '#ff5fa2', big: Math.abs(val) > 1 });
+          player.squash = val > 0 ? 1 : .6;
+        }
+      }
+      items = items.filter(it => !it.done && it.y < H + 40);
+      if (timeLeft <= 0) { timeLeft = 0; end(); }
+    }
+    player.squash = Math.max(0, player.squash - dt * 3.2);
+    for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < .9);
+    elScore.textContent = score; elTime.textContent = timeLeft.toFixed(1);
+    draw(t);
+    if (state === 'play' || state === 'count') gRaf = requestAnimationFrame(step); else gRaf = 0;
+  }
+  function loop() { if (!gRaf) { last = performance.now(); gRaf = requestAnimationFrame(step); } }
+  function start() {
+    score = 0; timeLeft = GAME_LEN; items = []; pops = []; spawnT = .3; count = 3; state = 'count';
+    player.x = player.tx = W / 2;
+    ovStart.hidden = ovEnd.hidden = ovPause.hidden = true;
+    gStage.classList.add('is-playing'); gStage.focus({ preventScroll: true });
+    gLive.textContent = 'Get ready: 3, 2, 1.';
+    loop();
+  }
+  function pause() { if (state !== 'play' && state !== 'count') return; state = 'paused'; ovPause.hidden = false; gStage.classList.remove('is-playing'); draw(); }
+  function resume() { if (state !== 'paused') return; ovPause.hidden = true; state = 'play'; gStage.classList.add('is-playing'); gStage.focus({ preventScroll: true }); loop(); }
+  const TIERS = [[25, 'SUPERJELLY15', 15, 'Super jelly!'], [12, 'BOING10', 10, 'Boing-tastic!'], [0, 'JELLY5', 5, 'Jelly good!']];
+  function end() {
+    state = 'over'; gStage.classList.remove('is-playing');
+    const [, code, off, title] = TIERS.find(tr => score >= tr[0]);
+    const isBest = score > best;
+    if (isBest) { best = score; try { localStorage.setItem('jj-best', String(best)); } catch (_) { /* storage blocked */ } }
+    elBest.textContent = best;
+    $('#g-end-title').textContent = title;
+    $('#g-end-score').textContent = score;
+    $('#g-end-msg').textContent = score === 1 ? 'point. Every jelly starts somewhere!' : score >= 25 ? 'points. That is a pro bouncer score!' : score >= 12 ? 'points. Wobbly is impressed!' : 'points. Practice makes boing!';
+    $('#g-newbest').hidden = !isBest || score === 0;
+    $('#g-code').textContent = code; $('#g-code-off').textContent = `${off}% off tickets (demo)`;
+    ovEnd.hidden = false;
+    gLive.textContent = `Time’s up! You scored ${score}. ${isBest && score ? 'New best score! ' : ''}Your demo discount code is ${code} for ${off}% off.`;
+    if (score >= 12 || (isBest && score)) burstFrom(gStage, 110);
+    setTimeout(() => ovEnd.querySelector('[data-g="use"]').focus({ preventScroll: true }), 60);
+  }
+  gStage.addEventListener('click', e => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const a = b.dataset.g;
+    if (a === 'start') start(); else if (a === 'resume') resume();
+    else if (a === 'use') { applyPromo($('#g-code').textContent, true); $('#tickets').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' }); }
+  });
+  gStage.addEventListener('keydown', e => {
+    if (e.target !== gStage) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { keys.l = true; e.preventDefault(); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { keys.r = true; e.preventDefault(); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (state === 'idle' || state === 'over') start(); else if (state === 'paused') resume(); }
+    else if ((k === 'Escape' || k === 'p' || k === 'P') && state === 'play') pause();
+  });
+  gStage.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = false; if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = false; });
+  gStage.addEventListener('blur', () => { keys.l = keys.r = false; });
+  const pointTo = e => { if (state !== 'play' && state !== 'count') return; const r = gStage.getBoundingClientRect(); player.tx = e.clientX - r.left; };
+  gStage.addEventListener('pointermove', pointTo, { passive: true });
+  gStage.addEventListener('pointerdown', pointTo, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  new IntersectionObserver(es => { if (!es[0].isIntersecting) pause(); }, { threshold: .25 }).observe(gStage);
+
+  /* ---------- party builder ---------- */
+  const pf = $('#party-form'), kidsN = $('#kids-n'), kidsR = $('#kids-r');
+  let kids = 12, shownP = 0, shownT = 0;
+  const pDate = $('#p-date'); const iso = d => d.toISOString().slice(0, 10);
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 3); pDate.min = iso(new Date()); pDate.value = iso(tmr);
+  function countTo(el, from, to, key) {
+    if (reduce.matches || from === to) { el.textContent = omr(to); return; }
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+    const t0 = performance.now(), d = 450;
+    const f = ts => { const k = Math.min(1, (ts - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = omr(from + (to - from) * e); if (k < 1 && el.dataset.k === key) requestAnimationFrame(f); };
+    el.dataset.k = key; requestAnimationFrame(f);
+  }
+  function cakeSVG(age, on) {
+    const c = $('#cake');
+    if (!on) { c.innerHTML = '<g stroke="#fff" stroke-width="3" fill="none" opacity=".55"><rect x="25" y="55" width="100" height="40" rx="10" stroke-dasharray="7 7"/></g><text x="75" y="80" text-anchor="middle" fill="#ddd0f7" font-family="Nunito,sans-serif" font-weight="800" font-size="12">add a cake?</text>'; return; }
+    let s = '<rect x="25" y="55" width="100" height="44" rx="10" fill="#ff5fa2" stroke="#fff" stroke-width="3"/><path d="M25 70q12 10 25 0t25 0 25 0 25 0" stroke="#fff" stroke-width="4" fill="none"/>';
+    const n = Math.min(age, 14), gap = 86 / (n + 1);
+    for (let i = 1; i <= n; i++) { const x = 32 + gap * i; s += `<rect x="${x - 2.5}" y="34" width="5" height="21" rx="2" fill="${COLORS[i % 6]}" stroke="#fff" stroke-width="1.5"/><path d="M${x} 22q5 6 0 11q-5-5 0-11Z" fill="#ffd23f"/>`; }
+    c.innerHTML = s;
+  }
+  function calcParty() {
+    const pk = $('input[name="pk"]:checked', pf);
+    const ult = pk.value === 'ultimate';
+    const lines = [[`${pk.dataset.name} × ${kids}`, +pk.dataset.price * kids]];
+    $$('input[name="ad"]', pf).forEach(a => {
+      const inc = ult && (a.value === 'pizza' || a.value === 'mascot');
+      a.disabled = inc; if (inc) a.checked = true;
+      const em = a.parentElement.querySelector('[data-inc]');
+      if (em) { em.dataset.orig = em.dataset.orig || em.textContent; em.textContent = inc ? 'Included in Ultimate Wobble' : em.dataset.orig; }
+      if (a.checked && !inc) lines.push([a.dataset.name + (a.dataset.per ? ` × ${kids}` : ''), +a.dataset.price * (a.dataset.per ? kids : 1)]);
+      else if (inc) lines.push([a.dataset.name, 'Included']);
+    });
+    const total = lines.reduce((s, l) => s + (typeof l[1] === 'number' ? l[1] : 0), 0);
+    $('#p-lines').innerHTML = lines.map(l => `<li><span>${l[0].replace(/&/g, '&amp;')}</span><span>${typeof l[1] === 'number' ? omr(l[1]) : l[1]}</span></li>`).join('');
+    countTo($('#p-total'), shownP, total, 'p'); shownP = total;
+    $('#p-dep').textContent = `25% deposit to hold the date: ${omr(total * .25)}`;
+    const nm = $('#p-name').value.trim(), age = +$('#p-age').value;
+    $('#p-who').textContent = nm ? `${nm} turns ${age}! Boing boing!` : `A birthday boing for a ${age}-year-old`;
+    cakeSVG(age, $('input[value="cake"]', pf).checked);
+    kidsN.textContent = kids; kidsR.value = kids;
+    $('[data-kids="-1"]').disabled = kids <= 8; $('[data-kids="1"]').disabled = kids >= 30;
+  }
+  $$('[data-kids]').forEach(b => b.addEventListener('click', () => { kids = Math.min(30, Math.max(8, kids + +b.dataset.kids)); kidsN.classList.remove('bump'); void kidsN.offsetWidth; kidsN.classList.add('bump'); calcParty(); }));
+  kidsR.addEventListener('input', () => { kids = +kidsR.value; calcParty(); });
+  pf.addEventListener('change', e => { if (e.target.name === 'ad' && e.target.checked) { const r = e.target.parentElement.getBoundingClientRect(); confetti(r.left + r.width - 30, r.top + r.height / 2, 24, .6); } calcParty(); });
+  $('#p-name').addEventListener('input', calcParty);
+  pf.addEventListener('submit', e => {
+    e.preventDefault();
+    const pk = $('input[name="pk"]:checked', pf), nm = $('#p-name').value.trim() || 'your birthday star';
+    const d = pDate.value ? new Date(pDate.value + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'your chosen date';
+    $('#p-done-msg').textContent = `${pk.dataset.name} for ${kids} kids on ${d}, for ${nm}. A live site would hold the date, take the ${omr(shownP * .25)} deposit and send the party team a WhatsApp and email.`;
+    const done = $('#p-done'); done.hidden = false; $('h3', done).focus();
+    burstFrom(pf.querySelector('[type=submit]'), 120);
+  });
+  calcParty();
+
+  /* ---------- tickets ---------- */
+  const tf = $('#tix-form');
+  const PRICES = [
+    { id: 'little', name: 'Tiny tots', sub: 'Ages 1–4 · OMR 3.500', price: 3.5, jump: true, kid: true, young: true, c: '#33d6a6', n: 0 },
+    { id: 'kids', name: 'Kids', sub: 'Ages 5–8 · OMR 5.500', price: 5.5, jump: true, kid: true, young: true, c: '#ffd23f', n: 2 },
+    { id: 'big', name: 'Big kids', sub: 'Ages 9–14 · OMR 6.500', price: 6.5, jump: true, kid: true, c: '#3ec5ff', n: 0 },
+    { id: 'adult', name: 'Adults jumping', sub: '15+ · OMR 6.000', price: 6, jump: true, c: '#ff5fa2', n: 0 },
+    { id: 'watch', name: 'Grown-ups watching', sub: 'Free, café and view deck', price: 0, c: '#d7c2ff', n: 1 },
+    { id: 'socks', name: 'Grip socks', sub: 'OMR 1.000 a pair · reusable', price: 1, sock: true, c: '#ff8a3d', n: 2 }
+  ];
+  let socksTouched = false, promo = null;
+  const CODES = { JELLY5: 5, BOING10: 10, SUPERJELLY15: 15 };
+  $('#who-list').innerHTML = PRICES.map(p => `<div class="who-row"><div class="wl">${p.sock ? `<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M14 4h14v16l7 7a6 6 0 0 1-9 9L14 24Z" fill="${p.c}" stroke="#2b1650" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 10h14" stroke="#2b1650" stroke-width="2.5"/><circle cx="22" cy="24" r="1.6" fill="#2b1650"/><circle cx="27" cy="28" r="1.6" fill="#2b1650"/></svg>` : `<svg viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="${p.c}"/></svg>`}<div><b id="wl-${p.id}">${p.name}</b><small>${p.sub}</small></div></div><div class="stepper" role="group" aria-labelledby="wl-${p.id}"><button type="button" data-w="${p.id}" data-d="-1" aria-label="Remove one: ${p.name}">−</button><output id="wn-${p.id}" aria-live="polite">${p.n}</output><button type="button" data-w="${p.id}" data-d="1" aria-label="Add one: ${p.name}">+</button></div></div>`).join('');
+  const P = Object.fromEntries(PRICES.map(p => [p.id, p]));
+  // dates
+  const days = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); days.push(d); }
+  $('#dates').innerHTML = days.map((d, i) => `<label class="pill"><input type="radio" name="day" value="${i}"${i === 0 ? ' checked' : ''}><span>${i === 0 ? 'Today' : i === 1 ? 'Tmrw' : d.toLocaleDateString('en-GB', { weekday: 'short' })}<small>${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span></label>`).join('');
+  const hash = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+  function buildSlots() {
+    const i = +$('input[name="day"]:checked', tf).value, d = days[i], [o, c] = HOURS[d.getDay()];
+    const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+    let html = '', first = true;
+    for (let h = o; h + 1 <= c; h += 1.5) {
+      const past = i === 0 && h <= nowH, r = hash(d.toDateString() + h) % 10, full = !past && r === 0, few = !past && !full && r < 4;
+      const dis = past || full, chk = !dis && first; if (chk) first = false;
+      html += `<label class="pill"><input type="radio" name="slot" value="${hh(h)}"${dis ? ' disabled' : ''}${chk ? ' checked' : ''}><span>${hh(h)}<small class="${few ? 'few' : ''}">${past ? 'Gone' : full ? 'Full' : few ? 'Few left' : 'Open'}</small></span></label>`;
+    }
+    $('#slots').innerHTML = html;
+    $('#slot-note').textContent = first ? 'No sessions left today. Try another day!' : `Sessions last 60 minutes · open ${hh(o)}–${hh(c)}`;
+  }
+  function calcTix() {
+    const jumpers = PRICES.filter(p => p.jump).reduce((s, p) => s + p.n, 0);
+    if (!socksTouched) P.socks.n = jumpers;
+    const lines = PRICES.filter(p => p.n > 0).map(p => [`${p.name} × ${p.n}`, p.price * p.n]);
+    let total = lines.reduce((s, l) => s + l[1], 0);
+    if (promo) { const off = Math.round(lines.filter(l => !l[0].startsWith('Grip')).reduce((s, l) => s + l[1], 0) * promo.off) / 100; lines.push([`Code ${promo.code} (−${promo.off}%)`, -off]); total -= off; }
+    $('#t-lines').innerHTML = lines.length ? lines.map(l => `<li class="${l[1] < 0 ? 'minus' : ''}"><span>${l[0]}</span><span>${l[1] === 0 ? 'Free' : (l[1] < 0 ? '−' : '') + omr(Math.abs(l[1]))}</span></li>`).join('') : '<li><span>Add a jumper to start</span><span></span></li>';
+    countTo($('#t-total'), shownT, total, 't'); shownT = total;
+    PRICES.forEach(p => { $('#wn-' + p.id).textContent = p.n; $(`[data-w="${p.id}"][data-d="-1"]`).disabled = p.n <= 0; $(`[data-w="${p.id}"][data-d="1"]`).disabled = p.n >= 20; });
+    const hint = $('#sock-hint');
+    if (P.socks.n < jumpers) { hint.hidden = false; hint.textContent = `${jumpers} jumper${jumpers === 1 ? '' : 's'} but ${P.socks.n} pair${P.socks.n === 1 ? '' : 's'} of socks. That’s fine if you are bringing your own Jelly Jump socks.`; }
+    else hint.hidden = true;
+    const day = days[+$('input[name="day"]:checked', tf).value], slot = $('input[name="slot"]:checked', tf);
+    $('#t-when').textContent = `${day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${slot ? ' at ' + slot.value : ''}`;
+    $('#t-err').textContent = '';
+  }
+  $('#who-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-w]'); if (!b) return;
+    const p = P[b.dataset.w]; p.n = Math.max(0, Math.min(20, p.n + +b.dataset.d)); if (p.sock) socksTouched = true;
+    const o = $('#wn-' + p.id); o.classList.remove('bump'); void o.offsetWidth; o.classList.add('bump');
+    calcTix();
+  });
+  tf.addEventListener('change', e => { if (e.target.name === 'day') buildSlots(); calcTix(); });
+  function applyPromo(raw, fromGame) {
+    const code = String(raw || '').trim().toUpperCase(), m = $('#promo-msg');
+    $('#promo').value = code;
+    if (!code) { promo = null; m.textContent = ''; calcTix(); return; }
+    if (CODES[code]) { promo = { code, off: CODES[code] }; m.className = 'p-msg ok'; m.textContent = `Yay! ${CODES[code]}% off jump tickets.`; if (fromGame) toast(`Code ${code} added to your tickets`); }
+    else { promo = null; m.className = 'p-msg bad'; m.textContent = 'Hmm, that code isn’t bouncing. Win one in Bounce Catch!'; }
+    calcTix();
+  }
+  $('#promo-btn').addEventListener('click', () => applyPromo($('#promo').value));
+  $('#promo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo($('#promo').value); } });
+  tf.addEventListener('submit', e => {
+    e.preventDefault();
+    const err = $('#t-err'), kids = PRICES.filter(p => p.kid).reduce((s, p) => s + p.n, 0), young = PRICES.filter(p => p.young).reduce((s, p) => s + p.n, 0);
+    const jumpers = PRICES.filter(p => p.jump).reduce((s, p) => s + p.n, 0), grown = P.adult.n + P.watch.n, slot = $('input[name="slot"]:checked', tf), name = $('#t-name').value.trim();
+    let msg = '';
+    if (!jumpers) msg = 'Add at least one jumper first.';
+    else if (young && !grown) msg = 'Under-9s need a grown-up on site. Add an adult jumping or watching (it’s free).';
+    else if (!slot) msg = 'Pick a time slot. No sessions left on this day? Try another!';
+    else if (!name) { msg = 'Add a booking name so we know who to welcome.'; }
+    err.textContent = msg;
+    if (msg) { if (!name && jumpers && slot) $('#t-name').focus(); return; }
+    const day = days[+$('input[name="day"]:checked', tf).value];
+    const ref = 'JJ-' + Math.floor(1000 + Math.random() * 9000) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+    let bars = ''; let x = 0; while (x < 146) { const w = 1 + Math.floor(Math.random() * 3); if (Math.random() > .35) bars += `<rect x="${x}" y="0" width="${w}" height="40" fill="#2b1650"/>`; x += w + 1.4; }
+    const who = PRICES.filter(p => p.n > 0 && !p.sock && p.id !== 'watch').map(p => `${p.n} ${p.name.toLowerCase()}`).join(', ');
+    $('#ticket').innerHTML = `<div class="t-main"><div class="t-brand"><svg viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ff5fa2"/></svg>Jelly Jump</div>
+      <div class="t-grid"><div><small>Name</small><b></b></div><div><small>Date</small><b>${day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b></div><div><small>Session</small><b>${slot.value} · 60 min</b></div><div><small>Socks</small><b>${P.socks.n} pair${P.socks.n === 1 ? '' : 's'}</b></div><div style="grid-column:1/-1"><small>Jumpers</small><b>${who}${P.watch.n ? ` + ${P.watch.n} watching` : ''}</b></div></div>
+      <div class="t-code"><svg viewBox="0 0 146 40" aria-hidden="true">${bars}</svg><b>${ref}</b></div></div>
+      <div class="t-stub"><svg class="jel" viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ffd23f"/></svg><div><small>Admit</small><b>${jumpers}</b><small>${omr(shownT)}</small></div></div>`;
+    $('.t-grid b', $('#ticket')).textContent = name;
+    tf.hidden = true; const done = $('#t-done'); done.hidden = false;
+    $('#t-done-h').focus({ preventScroll: true }); done.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(() => burstFrom($('#ticket'), 140), reduce.matches ? 0 : 500);
+  });
+  $('#t-again').addEventListener('click', () => { $('#t-done').hidden = true; tf.hidden = false; $('#tix-h').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' }); $('input[name="day"]:checked', tf).focus({ preventScroll: true }); });
+  buildSlots(); calcTix();
+
+  /* faq */
+  $$('.q button').forEach(b => b.addEventListener('click', () => {
+    const q = b.closest('.q'), open = !q.classList.contains('is-open');
+    q.classList.toggle('is-open', open); b.setAttribute('aria-expanded', String(open));
+  }));
+
+  $('#waiver').addEventListener('click', e => { burstFrom(e.currentTarget, 40); toast('A live site would open a one-page waiver here. Demo: nothing is sent.'); });
+})();
+</script>
+</body>
+</html>

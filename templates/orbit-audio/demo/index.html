@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbit Audio — Wireless headphones brand in Muscat (template demo)</title>
+<meta name="description" content="A website template demo for a fictional Muscat audio brand launching Orbit One wireless headphones: a real-time 3D product story, live colour configurator, specs, FAQ and a pre-order flow.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/orbit-audio/">
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0d10;--bg-2:#121419;--bg-3:#191c22;--line:rgba(233,236,241,.1);--line-2:rgba(233,236,241,.2);
+  --text:#e9ecf1;--soft:#a3aab6;--ion:#6ae4ff;--ion-2:#b4f1ff;--ion-ink:#03141b;--warn:#ffb4a3;
+  --f-d:"Sora",system-ui,sans-serif;--f-b:"Inter Tight",system-ui,sans-serif;--f-m:"JetBrains Mono",ui-monospace,monospace;
+  --hh:64px;--bar:44px;--ease:cubic-bezier(.2,.8,.2,1);
+  --f-shell:#2b2e34;--f-hi:#5b606a;--f-metal:#8a9099;--f-cush:#17181b;
+}
+.is-embedded{--bar:0px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg)}
+body{color:var(--text);background:var(--bg);font:400 16px/1.6 var(--f-b);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+svg{display:block;max-width:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--ion);outline-offset:3px;border-radius:4px}
+::selection{color:var(--ion-ink);background:var(--ion)}
+.wrap{width:min(1280px,100% - 48px);margin-inline:auto}
+@media (max-width:520px){.wrap{width:calc(100% - 32px)}}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--ion);font:500 12px/1.2 var(--f-m);letter-spacing:.14em;text-transform:uppercase}
+.eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--ion);box-shadow:0 0 0 0 rgba(106,228,255,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(106,228,255,0)}100%{box-shadow:0 0 0 0 rgba(106,228,255,0)}}
+h1,h2,h3{font-family:var(--f-d);font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,60px);line-height:1.02}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border-radius:999px;font:600 15px/1 var(--f-b);text-decoration:none;transition:background .25s,color .25s,border-color .25s,transform .25s var(--ease),box-shadow .25s}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-ion{color:var(--ion-ink);background:var(--ion);box-shadow:0 0 0 1px rgba(106,228,255,.4),0 8px 30px -8px rgba(106,228,255,.55)}
+.btn-ion:hover{background:var(--ion-2);transform:translateY(-1px)}
+.btn-ghost{border:1px solid var(--line-2);background:rgba(255,255,255,.03)}
+.btn-ghost:hover{border-color:var(--ion);color:var(--ion-2)}
+.mono{font-family:var(--f-m)}
+
+/* header */
+.top{position:sticky;top:0;z-index:60;height:var(--hh);background:linear-gradient(rgba(12,13,16,.82),rgba(12,13,16,.55));backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:28px;height:100%}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:600 19px/1 var(--f-d);letter-spacing:.02em}
+.logo svg{width:28px;height:28px}
+.logo small{color:var(--soft);font:400 11px/1 var(--f-m);letter-spacing:.12em;text-transform:uppercase}
+.nav{display:flex;gap:6px;margin-left:auto}
+.nav a{padding:9px 14px;color:var(--soft);border-radius:999px;font-weight:500;font-size:14.5px;text-decoration:none;transition:color .2s,background .2s}
+.nav a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.top .btn{min-height:40px;padding:0 18px;font-size:14px}
+.burger{display:none;margin-left:auto;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;font-weight:500;font-size:14px}
+.burger i{position:relative;width:16px;height:2px;background:currentColor;transition:background .2s}
+.burger i::before,.burger i::after{content:"";position:absolute;left:0;width:16px;height:2px;background:currentColor;transition:transform .25s var(--ease)}
+.burger i::before{top:-5px}.burger i::after{top:5px}
+.burger[aria-expanded="true"] i{background:transparent}
+.burger[aria-expanded="true"] i::before{transform:translateY(5px) rotate(45deg)}
+.burger[aria-expanded="true"] i::after{transform:translateY(-5px) rotate(-45deg)}
+@media (max-width:860px){
+  .burger{display:inline-flex}
+  .top .btn{display:none}
+  .nav{position:absolute;top:100%;left:0;right:0;display:none;flex-direction:column;gap:0;margin:0;padding:8px 16px 22px;background:rgba(12,13,16,.97);border-bottom:1px solid var(--line)}
+  .nav.is-open{display:flex}
+  .nav a{padding:16px 6px;border-radius:0;color:var(--text);font:600 24px/1.1 var(--f-d);border-bottom:1px solid var(--line)}
+  .nav a.nav-cta{margin-top:16px;padding:16px;border:0;border-radius:999px;color:var(--ion-ink);background:var(--ion);font:600 16px/1 var(--f-b);text-align:center}
+}
+@media (min-width:861px){.nav a.nav-cta{display:none}}
+
+/* 3D stage */
+.stage{position:relative;margin-top:calc(-1 * var(--hh))}
+.view{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;z-index:0;--mx:72%;--my:54%;--word:1;
+  background:radial-gradient(ellipse 50% 42% at var(--mx) var(--my),rgba(106,228,255,.10),rgba(106,228,255,0) 70%),radial-gradient(ellipse 80% 60% at var(--mx) 110%,#1a1e26,rgba(12,13,16,0) 70%),var(--bg)}
+.view .word{position:absolute;left:var(--mx);top:calc(var(--my) - .55em);transform:translateX(-50%);color:transparent;-webkit-text-stroke:1px rgba(233,236,241,.08);font:600 clamp(120px,24vw,420px)/1 var(--f-d);letter-spacing:-.04em;text-align:center;white-space:nowrap;opacity:var(--word);pointer-events:none;user-select:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity 1s var(--ease)}
+.view canvas.is-grab{cursor:grabbing}
+.gl-on .view canvas{opacity:1}
+.fallback{position:absolute;left:calc(var(--mx) - min(25vw,46vh));top:calc(var(--my) - min(22vw,40vh));width:min(50vw,92vh);height:auto;transition:opacity .8s;pointer-events:none}
+.gl-on .fallback{opacity:0}
+.fb-led{transition:opacity .6s}
+.hud{position:absolute;left:var(--mx);bottom:28px;display:flex;align-items:center;gap:14px;transform:translateX(-50%);color:var(--soft);font:500 11.5px/1 var(--f-m);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.hud b{color:var(--ion);font-weight:500}
+.hud i{position:relative;display:block;width:110px;height:2px;background:var(--line-2);overflow:hidden}
+.hud i::after{content:"";position:absolute;inset:0;background:var(--ion);transform-origin:left;transform:scaleX(var(--p,0))}
+.tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
+.tag span{position:absolute;left:0;bottom:0;display:flex;align-items:flex-end;gap:0;transform:translate(-3px,3px)}
+.tag span::before{content:"";flex:none;width:7px;height:7px;margin-bottom:-.5px;border-radius:50%;background:var(--ion);box-shadow:0 0 12px var(--ion)}
+.tag em{position:relative;margin:0 0 30px 0;padding:7px 11px;color:var(--text);border:1px solid rgba(106,228,255,.45);border-radius:8px;background:rgba(12,13,16,.72);font:500 11.5px/1.2 var(--f-m);font-style:normal;letter-spacing:.06em;white-space:nowrap}
+.tag em::before{content:"";position:absolute;left:-1px;bottom:-30px;width:1px;height:30px;background:linear-gradient(var(--ion),rgba(106,228,255,.2))}
+.chapters{position:relative;z-index:1;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+.ch{display:flex;align-items:center;min-height:100vh;min-height:100svh;padding:calc(var(--hh) + 32px) 0 72px}
+.ch .wrap{display:flex}
+.card{pointer-events:auto;width:min(100%,500px)}
+.ch-hero h1{margin-top:22px;font-size:clamp(44px,6.2vw,92px);line-height:.98;letter-spacing:-.035em}
+.ch-hero h1 span{display:block;margin-top:.08em;font-size:.6em;line-height:1.05;letter-spacing:-.03em;color:transparent;background:linear-gradient(90deg,var(--text),var(--ion) 85%);-webkit-background-clip:text;background-clip:text;font-weight:300}
+.lede{max-width:440px;margin-top:22px;color:var(--soft);font-size:clamp(16px,1.25vw,18px)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.hint{display:flex;align-items:center;gap:10px;margin-top:30px;color:var(--soft);font:500 12px/1.3 var(--f-m);letter-spacing:.06em}
+.hint .turn{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--line-2);border-radius:50%;transition:border-color .2s,color .2s}
+.hint .turn:hover{border-color:var(--ion);color:var(--ion)}
+.hint .turn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat .num{display:block;color:var(--ion);font:300 15px/1 var(--f-m);letter-spacing:.1em}
+.feat h2{margin-top:18px}
+.feat p{max-width:430px;margin-top:18px;color:var(--soft);font-size:17px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;max-width:460px;margin-top:30px;border:1px solid var(--line);border-radius:14px;background:var(--line);overflow:hidden}
+.chips div{padding:14px 14px 15px;background:rgba(12,13,16,.86)}
+.chips dt{color:var(--soft);font:500 10.5px/1.3 var(--f-m);letter-spacing:.08em;text-transform:uppercase}
+.chips dd{margin-top:6px;font:600 clamp(17px,1.5vw,21px)/1.1 var(--f-d)}
+.config{padding:28px;border:1px solid var(--line-2);border-radius:22px;background:rgba(18,20,25,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
+.config h2{margin-top:14px;font-size:clamp(30px,3.2vw,44px)}
+.config > p{margin-top:10px;color:var(--soft)}
+.swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px;border:0}
+.swatches legend{margin-bottom:10px;color:var(--soft);font:500 11px/1 var(--f-m);letter-spacing:.12em;text-transform:uppercase}
+.sw{position:relative;display:block;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{display:grid;justify-items:center;gap:9px;padding:14px 4px 11px;border:1px solid var(--line);border-radius:14px;font-size:13px;font-weight:500;transition:border-color .2s,background .2s}
+.sw i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 32% 28%,var(--hi),var(--c) 60%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.5)}
+.sw:hover span{border-color:var(--line-2)}
+.sw input:checked + span{border-color:var(--ion);background:rgba(106,228,255,.08)}
+.sw input:focus-visible + span{outline:2px solid var(--ion);outline-offset:2px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:end;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.sum small{color:var(--soft);font:500 11px/1.2 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
+.sum b{font:600 20px/1.2 var(--f-d)}
+.sum .price{text-align:right;font:600 30px/1 var(--f-d);color:var(--ion)}
+.sum p{grid-column:1/-1;margin-top:6px;color:var(--soft);font-size:14px}
+.config .btn{width:100%;margin-top:18px}
+.split-only{display:inline}
+@media (max-width:899px),(max-aspect-ratio:5/4) and (max-width:1199px){
+  .ch{align-items:flex-end;padding-bottom:20px}
+  .ch-hero{padding-bottom:calc(20px + var(--bar))}
+  .ch .wrap{justify-content:center}
+  .card{width:min(100%,560px)}
+  .feat,.ch-hero .card{padding:22px 20px;border:1px solid var(--line);border-radius:20px;background:rgba(14,16,20,.9)}
+  .ch-hero h1{margin-top:14px;font-size:clamp(34px,9vw,56px)}
+  .lede{margin-top:12px;font-size:15.5px}
+  .hero-cta{margin-top:18px}
+  .hint{margin-top:16px}
+  .feat h2{margin-top:10px;font-size:clamp(28px,7.4vw,40px)}
+  .feat p{margin-top:10px;font-size:15.5px}
+  .chips{margin-top:16px}
+  .chips div{padding:10px 10px 11px}
+  .config{padding:20px 18px;background:rgba(14,16,20,.93)}
+  .config h2{font-size:clamp(26px,7vw,36px);margin-top:8px}
+  .config > p{display:none}
+  .swatches{margin-top:14px;gap:8px}
+  .sw span{padding:10px 2px 8px;font-size:12.5px}
+  .sw i{width:28px;height:28px}
+  .sum{margin-top:14px;padding-top:14px}
+  .sum .price{font-size:26px}
+  .hud{top:calc(var(--hh) + 14px);bottom:auto}
+  .split-only{display:none}
+}
+@media (max-width:380px){.hero-cta .btn{flex:1 1 100%}.chips dd{font-size:15px}.hint{font-size:11px}}
+
+/* sections */
+.sec{position:relative;padding:clamp(80px,10vw,150px) 0;border-top:1px solid var(--line)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.75fr);gap:20px 60px;align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+.head h2{margin-top:16px}
+.head p{color:var(--soft);max-width:460px;font-size:17px}
+@media (max-width:860px){.head{grid-template-columns:1fr}}
+
+.box{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.item{display:flex;flex-direction:column;gap:14px;padding:22px 18px 20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,var(--bg-2),var(--bg))}
+.item svg{width:56px;height:56px;fill:none;stroke:var(--text);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.item svg .a{stroke:var(--ion)}
+.item b{font:600 15.5px/1.25 var(--f-d)}
+.item small{color:var(--soft);font-size:13.5px;line-height:1.4}
+@media (max-width:1100px){.box{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.box{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{padding:18px 14px}}
+
+.compare-wrap{margin-top:clamp(56px,7vw,96px);display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px 60px;align-items:start}
+.compare-wrap h3{font-size:clamp(26px,2.6vw,36px);line-height:1.1}
+.compare-wrap > div > p{margin-top:14px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+caption{text-align:left}
+.cmp th,.cmp td{padding:15px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+.cmp thead th{padding-top:0;font:600 17px/1.2 var(--f-d)}
+.cmp thead th small{display:block;margin-top:4px;color:var(--soft);font:500 12px/1 var(--f-m)}
+.cmp tbody th{color:var(--soft);font-weight:500;font-size:14px}
+.cmp .hl{background:rgba(106,228,255,.06)}
+.cmp thead .hl{border-radius:14px 14px 0 0;padding-top:14px}
+.yes,.no{display:inline-flex;align-items:center;gap:8px}
+.yes svg,.no svg{width:16px;height:16px;flex:none;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.yes svg{stroke:var(--ion)}.no svg{stroke:var(--soft)}
+@media (max-width:860px){.compare-wrap{grid-template-columns:1fr}}
+@media (max-width:480px){.cmp th,.cmp td{padding:12px 6px;font-size:13.5px}.cmp thead th{font-size:15px}}
+
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 60px}
+.spec caption{padding:0 0 12px;color:var(--ion);font:500 12px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase}
+.spec th,.spec td{padding:14px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.spec th{width:42%;color:var(--soft);font-weight:500;font-size:14.5px;padding-right:16px}
+.spec td{font-weight:500}
+.spec td .mono{font-size:14px}
+@media (max-width:860px){.specs{grid-template-columns:1fr}}
+
+.faq{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px 60px;align-items:start}
+.faq-list{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;font:600 clamp(17px,1.5vw,20px)/1.3 var(--f-d);letter-spacing:-.01em;list-style:none;cursor:pointer}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary i{position:relative;flex:none;width:30px;height:30px;border:1px solid var(--line-2);border-radius:50%;transition:transform .3s var(--ease),border-color .2s}
+.faq summary i::before,.faq summary i::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.6px;background:currentColor;transform:translate(-50%,-50%)}
+.faq summary i::after{transform:translate(-50%,-50%) rotate(90deg)}
+.faq details[open] summary i{transform:rotate(45deg);border-color:var(--ion);color:var(--ion)}
+.faq summary:hover i{border-color:var(--ion)}
+.faq details p{max-width:640px;padding:0 0 24px;color:var(--soft)}
+@media (max-width:860px){.faq{grid-template-columns:1fr}}
+
+/* pre-order */
+.po{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:28px clamp(28px,4vw,56px);align-items:start}
+.step{padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--bg-2)}
+.step + .step{margin-top:16px}
+.step legend{display:contents}
+.step h3{display:flex;align-items:center;gap:12px;font-size:20px}
+.step h3 span{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--ion);border-radius:50%;color:var(--ion);font:500 13px/1 var(--f-m)}
+.po-fins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.po-fins .sw span{gap:6px;padding:14px 4px 12px}
+.po-fins .sw small{color:var(--soft);font:500 11.5px/1 var(--f-m)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.f{display:grid;gap:8px;align-content:start}
+.f label,.f .lab{color:var(--soft);font:500 11.5px/1.2 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
+.f input,.f select{width:100%;min-height:50px;padding:0 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);font-size:16px}
+.f select{appearance:none;padding-right:40px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236ae4ff' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/16px no-repeat}
+.f select option{color:#111;background:#fff}
+.f input:focus,.f select:focus{outline:none;border-color:var(--ion);box-shadow:0 0 0 3px rgba(106,228,255,.22)}
+.f input[aria-invalid="true"]{border-color:var(--warn)}
+.f .err{color:var(--warn);font-size:13px}
+.f .help{color:var(--soft);font-size:13px}
+.tel{display:flex}
+.tel span{display:grid;place-items:center;padding:0 12px;border:1px solid var(--line-2);border-right:0;border-radius:12px 0 0 12px;color:var(--soft);font:500 14px/1 var(--f-m)}
+.tel input{border-radius:0 12px 12px 0}
+.qty{display:flex;align-items:center;width:max-content;border:1px solid var(--line-2);border-radius:12px}
+.qty button{display:grid;place-items:center;width:50px;height:48px;font-size:22px;line-height:1}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.qty output{min-width:36px;text-align:center;font:600 18px/1 var(--f-d)}
+.ship{display:grid;gap:10px;margin-top:18px}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt span{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 16px;border:1px solid var(--line-2);border-radius:14px;transition:border-color .2s,background .2s}
+.opt span small{display:block;margin-top:3px;color:var(--soft);font-size:13.5px}
+.opt span b{font-weight:600;white-space:nowrap}
+.opt input:checked + span{border-color:var(--ion);background:rgba(106,228,255,.07)}
+.opt input:focus-visible + span{outline:2px solid var(--ion);outline-offset:2px}
+.po-side{position:sticky;top:calc(var(--hh) + 24px);padding:26px;border:1px solid var(--line-2);border-radius:22px;background:linear-gradient(160deg,#171a20,#0f1115)}
+.po-side h3{font-size:20px}
+.mini{display:grid;place-items:center;margin-top:18px;padding:12px;border-radius:16px;background:radial-gradient(circle at 50% 60%,rgba(106,228,255,.12),transparent 70%),var(--bg)}
+.mini svg{width:min(220px,100%);height:auto}
+.lines{margin-top:18px}
+.lines div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.lines dt{color:var(--soft)}
+.lines dd{font-weight:500;text-align:right}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}
+.total span{color:var(--soft);font:500 12px/1 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
+.total b{font:600 34px/1 var(--f-d);color:var(--ion)}
+.po-side .btn{width:100%;margin-top:20px}
+.po-side .note{margin-top:12px;color:var(--soft);font-size:13px;text-align:center}
+.done{grid-column:1/-1;max-width:760px;margin-inline:auto;padding:clamp(28px,5vw,56px);border:1px solid rgba(106,228,255,.4);border-radius:26px;background:radial-gradient(ellipse at 50% 0,rgba(106,228,255,.12),transparent 60%),var(--bg-2);text-align:center}
+.done .ring{width:84px;height:84px;margin:0 auto 22px}
+.done h3{font-size:clamp(28px,3.4vw,42px);outline:none}
+.done > p{max-width:520px;margin:14px auto 0;color:var(--soft)}
+.done dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:28px;border:1px solid var(--line);border-radius:16px;background:var(--line);overflow:hidden;text-align:left}
+.done dl div{padding:14px 16px;background:var(--bg)}
+.done dt{color:var(--soft);font:500 11px/1.2 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
+.done dd{margin-top:6px;font-weight:600}
+.demo-note{display:inline-block;margin-top:22px;padding:8px 14px;border:1px dashed var(--line-2);border-radius:999px;color:var(--text);font:500 13px/1.3 var(--f-m)}
+.done .btn{margin-top:24px}
+.po.is-done form,.po.is-done .po-side{display:none}
+@media (max-width:980px){.po{grid-template-columns:1fr}.po-side{position:static}}
+@media (max-width:640px){.step,.po-side{padding:20px 16px}.po-fins{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:1fr}.done dl{grid-template-columns:1fr 1fr}}
+
+.foot{padding:64px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+.foot-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 48px;align-items:end}
+.foot .logo{color:var(--text);font-size:clamp(28px,4vw,46px)}
+.foot .logo svg{width:clamp(36px,4vw,52px);height:auto}
+.foot address{margin-top:16px;font-style:normal;line-height:1.5}
+.foot address small{display:block;color:var(--soft);font:500 11.5px/1.4 var(--f-m)}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+.foot nav a{text-decoration:none;color:var(--text)}
+.foot nav a:hover{color:var(--ion)}
+.foot .fine{grid-column:1/-1;padding-top:24px;border-top:1px solid var(--line)}
+@media (max-width:760px){.foot-in{grid-template-columns:1fr}}
+
+.js [data-rise]{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js [data-rise].is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js [data-rise]{opacity:1;transform:none}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+<script src="/templates/demo-bar.js" data-slug="orbit-audio" data-name="Orbit Audio" data-look="3D and futuristic" data-kind="product brand" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#top" aria-label="Orbit Audio, home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="none" stroke="#e9ecf1" stroke-width="2.4"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#6ae4ff" stroke-width="1.6" transform="rotate(-24 16 16)"/><circle cx="28.2" cy="10.6" r="1.9" fill="#6ae4ff"/></svg><span>orbit</span><small>audio</small></a>
+    <nav class="nav" id="nav" aria-label="Main"><a href="#features">Features</a><a href="#finishes">Finishes</a><a href="#box">In the box</a><a href="#specs">Specs</a><a href="#faq">FAQ</a><a class="nav-cta" href="#preorder">Pre-order Orbit One</a></nav>
+    <a class="btn btn-ion" href="#preorder">Pre-order</a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav"><i aria-hidden="true"></i><span>Menu</span></button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="stage" id="stage">
+    <div class="view" id="view">
+      <div class="word" aria-hidden="true">ONE</div>
+      <svg class="fallback" viewBox="0 0 420 380" role="img" aria-label="Illustration of the Orbit One headphones">
+        <defs>
+          <linearGradient id="fb-shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--f-hi)"/><stop offset=".55" style="stop-color:var(--f-shell)"/><stop offset="1" style="stop-color:#08090b"/></linearGradient>
+          <linearGradient id="fb-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".35" style="stop-color:var(--f-metal)"/><stop offset="1" stop-color="#1a1c20"/></linearGradient>
+          <radialGradient id="fb-cap" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".3" style="stop-color:var(--f-metal)"/><stop offset="1" stop-color="#15171b"/></radialGradient>
+          <radialGradient id="fb-floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="210" cy="352" rx="170" ry="20" fill="url(#fb-floor)"/>
+        <ellipse cx="210" cy="352" rx="186" ry="22" fill="none" stroke="#6ae4ff" stroke-opacity=".45"/>
+        <path d="M104 150C104 30 300 18 302 140" fill="none" stroke="url(#fb-shell)" stroke-width="26" stroke-linecap="round"/>
+        <path d="M118 150C122 62 286 52 290 140" fill="none" style="stroke:var(--f-cush)" stroke-width="10" stroke-linecap="round" opacity=".9"/>
+        <rect x="92" y="138" width="26" height="46" rx="13" fill="url(#fb-shell)"/>
+        <rect x="289" y="130" width="26" height="46" rx="13" fill="url(#fb-shell)"/>
+        <rect x="101" y="180" width="8" height="18" fill="url(#fb-metal)"/>
+        <rect x="298" y="172" width="8" height="18" fill="url(#fb-metal)"/>
+        <rect x="72" y="214" width="64" height="124" rx="30" style="fill:var(--f-cush)"/>
+        <rect x="64" y="208" width="44" height="136" rx="22" fill="url(#fb-shell)"/>
+        <path d="M60 276A45 82 0 0 1 150 276" fill="none" stroke="url(#fb-metal)" stroke-width="6"/>
+        <ellipse cx="270" cy="270" rx="62" ry="84" style="fill:var(--f-cush)"/>
+        <ellipse cx="298" cy="270" rx="74" ry="88" fill="url(#fb-shell)"/>
+        <path d="M216 270A86 96 0 0 1 384 270" fill="none" stroke="url(#fb-metal)" stroke-width="7"/>
+        <circle cx="216" cy="270" r="7" fill="url(#fb-metal)"/><circle cx="384" cy="270" r="7" fill="url(#fb-metal)"/>
+        <ellipse cx="300" cy="270" rx="54" ry="64" fill="url(#fb-cap)"/>
+        <ellipse class="fb-led" cx="300" cy="270" rx="61" ry="72" fill="none" stroke="#6ae4ff" stroke-width="2.2"/>
+        <circle cx="300" cy="270" r="11" fill="none" stroke="#e9ecf1" stroke-opacity=".7" stroke-width="2.5"/>
+      </svg>
+      <canvas aria-hidden="true"></canvas>
+      <div class="tags" aria-hidden="true">
+        <div class="tag" data-tag="anc"><span><em>8 mics · adaptive ANC</em></span></div>
+        <div class="tag" data-tag="batt"><span><em>USB-C · 10 min = 5 h</em></span></div>
+        <div class="tag" data-tag="spat"><span><em>Head tracking</em></span></div>
+        <div class="tag" data-tag="fold"><span><em>90° swivel</em></span></div>
+      </div>
+      <div class="hud" aria-hidden="true"><b data-hud-n>01</b><i data-hud-bar></i><span data-hud-t>Orbit One</span></div>
+    </div>
+
+    <div class="chapters">
+      <section class="ch ch-hero" data-ch="0" aria-labelledby="hero-h">
+        <div class="wrap">
+          <div class="card">
+            <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Pre-orders open · ships 15 Jan 2027</p>
+            <h1 id="hero-h">Orbit One. <span>Sound with its own gravity.</span></h1>
+            <p class="lede">Wireless over-ear headphones with adaptive noise cancelling, a 40-hour battery and spatial sound. Designed in Muscat.</p>
+            <div class="hero-cta"><a class="btn btn-ion" href="#preorder"><span>Pre-order · OMR <span data-price>129</span></span></a><a class="btn btn-ghost" href="#features">Explore in 3D<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a></div>
+            <div class="hint"><button class="turn" type="button" data-turn="-1" aria-label="Turn the headphones left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="turn" type="button" data-turn="1" aria-label="Turn the headphones right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>Drag to turn<span class="split-only"> · scroll to explore</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ch" data-ch="1" id="features" aria-labelledby="f1-h">
+        <div class="wrap"><div class="card feat">
+          <span class="num">01 / 04</span>
+          <h2 id="f1-h">Noise, cancelled before it lands.</h2>
+          <p>Eight microphones listen to the room and the road. Adaptive noise cancelling retunes itself as you move, from a Ruwi traffic jam to a quiet office.</p>
+          <dl class="chips"><div><dt>Mics</dt><dd>8</dd></div><div><dt>Modes</dt><dd>3</dd></div><div><dt>Wind</dt><dd>Reduced</dd></div></dl>
+        </div></div>
+      </section>
+
+      <section class="ch" data-ch="2" aria-labelledby="f2-h">
+        <div class="wrap"><div class="card feat">
+          <span class="num">02 / 04</span>
+          <h2 id="f2-h">Forty hours. Then ten minutes.</h2>
+          <p>Forty hours of playback with noise cancelling on. When you do run low, ten minutes on USB-C gives you five more hours.</p>
+          <dl class="chips"><div><dt>ANC on</dt><dd>40 h</dd></div><div><dt>Quick charge</dt><dd>5 h</dd></div><div><dt>Full charge</dt><dd>2 h</dd></div></dl>
+        </div></div>
+      </section>
+
+      <section class="ch" data-ch="3" aria-labelledby="f3-h">
+        <div class="wrap"><div class="card feat">
+          <span class="num">03 / 04</span>
+          <h2 id="f3-h">Sound that stays where it is.</h2>
+          <p>Spatial sound places voices and instruments around you, and head tracking keeps them there when you turn. Films feel like a room, not a pair of speakers.</p>
+          <dl class="chips"><div><dt>Stage</dt><dd>360°</dd></div><div><dt>Tracking</dt><dd>6-axis</dd></div><div><dt>Hi-res</dt><dd>LDAC</dd></div></dl>
+        </div></div>
+      </section>
+
+      <section class="ch" data-ch="4" aria-labelledby="f4-h">
+        <div class="wrap"><div class="card feat">
+          <span class="num">04 / 04</span>
+          <h2 id="f4-h">Folds flat. Fits anywhere.</h2>
+          <p>Both ear cups swivel ninety degrees and lie flat, so Orbit One slips into a slim case for the flight to Salalah or the back of a laptop bag.</p>
+          <dl class="chips"><div><dt>Swivel</dt><dd>90°</dd></div><div><dt>Weight</dt><dd>248 g</dd></div><div><dt>Case</dt><dd>4 cm</dd></div></dl>
+        </div></div>
+      </section>
+
+      <section class="ch" data-ch="5" id="finishes" aria-labelledby="fin-h">
+        <div class="wrap"><div class="card config">
+          <p class="eyebrow">Finishes</p>
+          <h2 id="fin-h">Pick your orbit.</h2>
+          <p>Four finishes, each with matched cushions and machined aluminium yokes.</p>
+          <fieldset class="swatches" data-swatches="cfg"><legend>Finish</legend></fieldset>
+          <div class="sum" aria-live="polite">
+            <div><small>Your Orbit One</small><br><b data-fin-name>Graphite</b></div>
+            <div class="price">OMR <span data-price>129</span></div>
+            <p data-fin-note>Anodised graphite shell, black protein-leather cushions.</p>
+          </div>
+          <a class="btn btn-ion" href="#preorder" data-cfg-go><span>Pre-order in <span data-fin-name>Graphite</span></span></a>
+        </div></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="sec" id="box" aria-labelledby="box-h">
+    <div class="wrap">
+      <div class="head" data-rise>
+        <div><p class="eyebrow">In the box</p><h2 id="box-h">Everything for the first flight.</h2></div>
+        <p>Orbit One arrives charged to half, paired to nothing and ready for anything. The case is the same colour as your finish.</p>
+      </div>
+      <div class="box" data-rise>
+        <div class="item"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M12 32v-6a16 16 0 0 1 32 0v6"/><rect x="8" y="30" width="9" height="16" rx="4.5"/><rect x="39" y="30" width="9" height="16" rx="4.5"/><path class="a" d="M43 35v6"/></svg><b>Orbit One</b><small>Headphones in your finish</small></div>
+        <div class="item"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="7" y="16" width="42" height="26" rx="13"/><path class="a" d="M14 29h28" stroke-dasharray="2 3"/><circle cx="44" cy="22" r="1.6"/></svg><b>Fold-flat case</b><small>Hard shell, 4 cm slim</small></div>
+        <div class="item"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="10" width="8" height="12" rx="2"/><rect x="38" y="34" width="8" height="12" rx="2"/><path d="M14 22v8a10 10 0 0 0 10 10h4a10 10 0 0 1 10 10" /><path class="a" d="M12 10V7M16 10V7"/></svg><b>USB-C cable</b><small>1 m, braided</small></div>
+        <div class="item"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M12 8v10M44 38v10"/><circle class="a" cx="12" cy="20" r="2.4"/><circle class="a" cx="44" cy="36" r="2.4"/><path d="M12 22c0 18 32 2 32 12"/></svg><b>Audio cable</b><small>3.5 mm, 1.2 m</small></div>
+        <div class="item"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="14" y="20" width="28" height="16" rx="4"/><path d="M20 20v-8M26 20v-8M36 36v8"/><path class="a" d="M8 28h6"/></svg><b>Flight adapter</b><small>Dual-pin for older seats</small></div>
+        <div class="item"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="12" y="8" width="32" height="40" rx="3"/><path d="M19 18h18M19 25h18M19 32h10"/><circle class="a" cx="36" cy="38" r="3"/></svg><b>Quick-start card</b><small>English and Arabic</small></div>
+      </div>
+
+      <div class="compare-wrap" data-rise>
+        <div><h3>One or Go?</h3><p>Orbit Go is our lighter on-ear pair for the gym and the school run. Orbit One is the one for long days, flights and films.</p></div>
+        <table class="cmp">
+          <caption class="sr">Orbit One compared with Orbit Go</caption>
+          <thead><tr><td></td><th scope="col" class="hl">Orbit One<small>OMR 129</small></th><th scope="col">Orbit Go<small>OMR 69</small></th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Fit</th><td class="hl">Over-ear</td><td>On-ear</td></tr>
+            <tr><th scope="row">Noise cancelling</th><td class="hl">Adaptive, 8 mics</td><td>Standard, 4 mics</td></tr>
+            <tr><th scope="row">Battery, ANC on</th><td class="hl">40 hours</td><td>28 hours</td></tr>
+            <tr><th scope="row">Spatial sound</th><td class="hl"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>With head tracking</span></td><td><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>No</span></td></tr>
+            <tr><th scope="row">Folds flat</th><td class="hl"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Yes</span></td><td><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Folds in</span></td></tr>
+            <tr><th scope="row">Weight</th><td class="hl">248 g</td><td>182 g</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="specs" aria-labelledby="specs-h">
+    <div class="wrap">
+      <div class="head" data-rise>
+        <div><p class="eyebrow">Specifications</p><h2 id="specs-h">The numbers.</h2></div>
+        <p>Measured in our Al Khuwair studio on pre-production units. Final figures may change slightly before shipping.</p>
+      </div>
+      <div class="specs" data-rise>
+        <table class="spec"><caption>Sound</caption><tbody>
+          <tr><th scope="row">Drivers</th><td>40 mm dynamic, carbon-coated dome</td></tr>
+          <tr><th scope="row">Frequency range</th><td><span class="mono">4 Hz – 40 kHz</span></td></tr>
+          <tr><th scope="row">Codecs</th><td>SBC, AAC, LDAC</td></tr>
+          <tr><th scope="row">Spatial sound</th><td>Yes, with 6-axis head tracking</td></tr>
+        </tbody></table>
+        <table class="spec"><caption>Noise cancelling</caption><tbody>
+          <tr><th scope="row">Microphones</th><td>8 (6 for noise, 2 for voice)</td></tr>
+          <tr><th scope="row">Modes</th><td>Adaptive, Transparency, Off</td></tr>
+          <tr><th scope="row">Calls</th><td>Beam-forming voice pickup, wind reduction</td></tr>
+          <tr><th scope="row">Controls</th><td>Touch panel on right cup, two buttons</td></tr>
+        </tbody></table>
+        <table class="spec"><caption>Battery</caption><tbody>
+          <tr><th scope="row">Playback</th><td>40 h with ANC on, 60 h off</td></tr>
+          <tr><th scope="row">Quick charge</th><td>10 min for 5 h</td></tr>
+          <tr><th scope="row">Full charge</th><td>About 2 h over USB-C</td></tr>
+          <tr><th scope="row">Wired listening</th><td>3.5 mm, works when the battery is flat</td></tr>
+        </tbody></table>
+        <table class="spec"><caption>Build and connection</caption><tbody>
+          <tr><th scope="row">Weight</th><td>248 g</td></tr>
+          <tr><th scope="row">Materials</th><td>Aluminium yokes, memory-foam cushions</td></tr>
+          <tr><th scope="row">Bluetooth</th><td>5.4, two devices at once</td></tr>
+          <tr><th scope="row">Warranty</th><td>2 years, swaps handled in Muscat</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-h">
+    <div class="wrap faq">
+      <div data-rise><p class="eyebrow">Questions</p><h2 id="faq-h" style="margin-top:16px">Before you pre-order.</h2></div>
+      <div class="faq-list" data-rise>
+        <details><summary>When will my Orbit One arrive?<i aria-hidden="true"></i></summary><p>The first batch ships on 15 January 2027. Pre-orders are delivered in the order they were placed, usually within three days of launch anywhere in Muscat.</p></details>
+        <details><summary>Can I change the finish after I pre-order?<i aria-hidden="true"></i></summary><p>Yes. Until your order is packed you can switch finish or quantity from the link in your confirmation message. If the new finish costs more, you pay the difference on delivery.</p></details>
+        <details><summary>Do I pay now?<i aria-hidden="true"></i></summary><p>A pre-order holds your place with a refundable OMR 10 deposit. The rest is paid by card or cash when the courier arrives.</p></details>
+        <details><summary>Does it work with my phone and laptop?<i aria-hidden="true"></i></summary><p>Orbit One pairs with any Bluetooth phone, tablet or laptop, and can stay connected to two at once. LDAC needs an Android phone that supports it; everything else works on every device.</p></details>
+        <details><summary>What if I don't like them?<i aria-hidden="true"></i></summary><p>Return them within 30 days for a full refund. We collect from your door in Muscat at no cost.</p></details>
+        <details><summary>Is there a warranty?<i aria-hidden="true"></i></summary><p>Two years on parts and battery. Faulty pairs are swapped at our studio, or collected and returned within two working days.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="preorder" aria-labelledby="po-h">
+    <div class="wrap">
+      <div class="head" data-rise>
+        <div><p class="eyebrow">Pre-order</p><h2 id="po-h">Reserve your Orbit One.</h2></div>
+        <p>Three steps, about a minute. Delivery is free across Muscat, and launch-day courier slots are limited.</p>
+      </div>
+      <div class="po" data-po>
+        <form novalidate data-po-form>
+          <fieldset class="step">
+            <legend><h3><span>1</span>Finish and quantity</h3></legend>
+            <div class="po-fins" data-swatches="po"></div>
+            <div class="row">
+              <div class="f"><span class="lab" id="qty-l">Quantity</span>
+                <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" data-qty="-1" aria-label="One fewer">−</button><output data-qty-out aria-live="polite">1</output><button type="button" data-qty="1" aria-label="One more">+</button></div>
+                <span class="help">Up to 3 per order during pre-order.</span></div>
+            </div>
+          </fieldset>
+          <fieldset class="step">
+            <legend><h3><span>2</span>Delivery in Muscat</h3></legend>
+            <div class="row">
+              <div class="f"><label for="po-area">Area</label>
+                <select id="po-area" data-area>
+                  <option>Al Khuwair</option><option>Qurum</option><option>Madinat Sultan Qaboos</option><option>Al Ghubrah</option><option>Bawshar</option><option>Al Mouj</option><option>Seeb</option><option>Al Hail</option><option>Muttrah</option><option>Ruwi</option><option>Al Amerat</option>
+                </select></div>
+              <div class="f"><label for="po-addr">Street or building</label><input id="po-addr" autocomplete="address-line1" placeholder="e.g. Way 3012, villa 18"></div>
+            </div>
+            <div class="ship" role="radiogroup" aria-label="Delivery option">
+              <label class="opt"><input type="radio" name="ship" value="0" checked><span><span>Standard delivery<small>Within 3 days of launch</small></span><b>Free</b></span></label>
+              <label class="opt"><input type="radio" name="ship" value="3"><span><span>Launch-day courier<small>15 January, 4 pm to 9 pm</small></span><b>OMR 3</b></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="step">
+            <legend><h3><span>3</span>Your details</h3></legend>
+            <div class="row">
+              <div class="f"><label for="po-name">Full name</label><input id="po-name" autocomplete="name" aria-describedby="po-name-e"><span class="err" id="po-name-e" hidden>Please add your name.</span></div>
+              <div class="f"><label for="po-tel">Mobile</label><div class="tel"><span aria-hidden="true">+968</span><input id="po-tel" type="tel" inputmode="numeric" autocomplete="tel-national" aria-describedby="po-tel-e po-tel-h"></div><span class="help" id="po-tel-h">8 digits, for the courier.</span><span class="err" id="po-tel-e" hidden>Please enter an 8-digit Omani mobile number.</span></div>
+            </div>
+          </fieldset>
+        </form>
+        <aside class="po-side" aria-labelledby="sum-h">
+          <h3 id="sum-h">Your order</h3>
+          <div class="mini" data-mini></div>
+          <dl class="lines" aria-live="polite">
+            <div><dt>Orbit One, <span data-fin-name>Graphite</span></dt><dd data-l-items>1 × OMR 129</dd></div>
+            <div><dt>Delivery, <span data-l-area>Al Khuwair</span></dt><dd data-l-ship>Free</dd></div>
+            <div><dt>Deposit today</dt><dd>OMR 10, refundable</dd></div>
+          </dl>
+          <div class="total"><span>Total</span><b>OMR <span data-total>129</span></b></div>
+          <button class="btn btn-ion" type="button" data-submit>Reserve my Orbit One</button>
+          <p class="note">Demo: nothing is sent and no payment is taken.</p>
+        </aside>
+        <div class="done" data-done hidden>
+          <svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="38" fill="none" stroke="rgba(106,228,255,.25)" stroke-width="2"/><ellipse cx="42" cy="42" rx="40" ry="14" fill="none" stroke="#6ae4ff" stroke-width="1.6" transform="rotate(-24 42 42)"/><path d="M29 43l9 9 18-19" fill="none" stroke="#6ae4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3 tabindex="-1">You're in orbit, <span data-who>friend</span>.</h3>
+          <p>On a live site this would take the OMR 10 deposit by card, send your confirmation by SMS and email, and the courier would call before delivery.</p>
+          <dl data-done-list></dl>
+          <p class="demo-note">Demo: nothing is sent.</p><br>
+          <button class="btn btn-ghost" type="button" data-again>Start a new pre-order</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="none" stroke="#e9ecf1" stroke-width="2.4"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#6ae4ff" stroke-width="1.6" transform="rotate(-24 16 16)"/><circle cx="28.2" cy="10.6" r="1.9" fill="#6ae4ff"/></svg><span>orbit audio</span></a>
+      <address>Studio and pick-up: Al Khuwair, Muscat<small>Fictional address for this demo</small></address>
+    </div>
+    <nav aria-label="Footer"><a href="#features">Features</a><a href="#finishes">Finishes</a><a href="#specs">Specs</a><a href="#faq">FAQ</a><a href="#preorder">Pre-order</a><a href="/templates/">More templates</a></nav>
+    <p class="fine">Orbit Audio is a fictional audio brand, made to show a website style. © 2026</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // mobile menu
+  const burger = $('.burger'), nav = $('#nav');
+  const setMenu = (open) => { burger.setAttribute('aria-expanded', open); nav.classList.toggle('is-open', open); $('span', burger).textContent = open ? 'Close' : 'Menu'; };
+  burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); burger.focus(); } });
+
+  // finishes: shared state for the configurator, pre-order and the 3D scene
+  const FIN = {
+    graphite: { name: 'Graphite', price: 129, shell: '#2b2e34', hi: '#5b606a', metal: '#8a9099', cush: '#17181b', note: 'Anodised graphite shell, black protein-leather cushions.' },
+    lunar: { name: 'Lunar', price: 129, shell: '#d5d8dd', hi: '#ffffff', metal: '#c3c8cf', cush: '#8d9199', note: 'Satin silver-white shell, cloud-grey cushions.' },
+    dune: { name: 'Dune', price: 139, shell: '#c6ae8f', hi: '#efe0c9', metal: '#d0a868', cush: '#6f5d4b', note: 'Sand-toned shell, champagne yokes, mocha cushions.' },
+    gulf: { name: 'Gulf', price: 139, shell: '#1d4352', hi: '#4f8396', metal: '#b9c2c9', cush: '#132228', note: 'Deep sea-blue shell, silver yokes, ink cushions.' },
+  };
+  const state = { finish: 'graphite', qty: 1, ship: 0 };
+  window.orbit = { FIN, state };
+  const swatch = (group, key, f) => `<label class="sw"><input type="radio" name="fin-${group}" value="${key}"${key === state.finish ? ' checked' : ''}><span><i style="--c:${f.shell};--hi:${f.hi}" aria-hidden="true"></i>${f.name}${group === 'po' ? `<small>OMR ${f.price}</small>` : ''}</span></label>`;
+  $$('[data-swatches]').forEach((box) => box.insertAdjacentHTML('beforeend', Object.entries(FIN).map(([k, f]) => swatch(box.dataset.swatches, k, f)).join('')));
+
+  const miniSvg = (f) => `<svg viewBox="0 0 220 150" aria-hidden="true"><ellipse cx="110" cy="138" rx="80" ry="8" fill="#000" opacity=".5"/><path d="M48 80C48 10 172 10 172 80" fill="none" stroke="${f.shell}" stroke-width="13" stroke-linecap="round"/><path d="M56 78C58 26 162 26 164 78" fill="none" stroke="${f.cush}" stroke-width="5" stroke-linecap="round"/><rect x="28" y="72" width="34" height="62" rx="15" fill="${f.shell}"/><rect x="34" y="80" width="24" height="46" rx="11" fill="${f.metal}" opacity=".9"/><rect x="158" y="72" width="34" height="62" rx="15" fill="${f.shell}"/><rect x="162" y="80" width="24" height="46" rx="11" fill="${f.metal}" opacity=".9"/><rect x="38" y="84" width="16" height="38" rx="8" fill="none" stroke="#6ae4ff" stroke-width="1.5"/><rect x="166" y="84" width="16" height="38" rx="8" fill="none" stroke="#6ae4ff" stroke-width="1.5"/></svg>`;
+
+  function render() {
+    const f = FIN[state.finish];
+    $$('[data-fin-name]').forEach((n) => { n.textContent = f.name; });
+    $$('[data-price]').forEach((n) => { n.textContent = f.price; });
+    $('[data-fin-note]').textContent = f.note;
+    $$('[name^="fin-"]').forEach((i) => { i.checked = i.value === state.finish; });
+    const root = document.documentElement.style;
+    root.setProperty('--f-shell', f.shell); root.setProperty('--f-hi', f.hi); root.setProperty('--f-metal', f.metal); root.setProperty('--f-cush', f.cush);
+    $('[data-mini]').innerHTML = miniSvg(f);
+    $('[data-qty-out]').textContent = state.qty;
+    $$('[data-qty]').forEach((b) => { b.disabled = (b.dataset.qty === '-1' && state.qty <= 1) || (b.dataset.qty === '1' && state.qty >= 3); });
+    $('[data-l-items]').textContent = `${state.qty} × OMR ${f.price}`;
+    $('[data-l-area]').textContent = $('[data-area]').value;
+    $('[data-l-ship]').textContent = state.ship ? `OMR ${state.ship}` : 'Free';
+    $('[data-total]').textContent = state.qty * f.price + state.ship;
+  }
+  function setFinish(key) {
+    if (!FIN[key] || key === state.finish) return;
+    state.finish = key; render();
+    document.dispatchEvent(new CustomEvent('orbit:finish', { detail: key }));
+  }
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.name && t.name.startsWith('fin-')) setFinish(t.value);
+    if (t.name === 'ship') { state.ship = +t.value; render(); }
+    if (t.matches('[data-area]')) render();
+  });
+  $$('[data-qty]').forEach((b) => b.addEventListener('click', () => { state.qty = Math.min(3, Math.max(1, state.qty + +b.dataset.qty)); render(); }));
+  render();
+
+  // pre-order
+  const po = $('[data-po]'), done = $('[data-done]');
+  const nameI = $('#po-name'), telI = $('#po-tel');
+  telI.addEventListener('input', () => { telI.value = telI.value.replace(/\D/g, '').slice(0, 8); });
+  $('[data-submit]').addEventListener('click', () => {
+    const badName = nameI.value.trim().length < 2, badTel = !/^[79]\d{7}$/.test(telI.value);
+    nameI.setAttribute('aria-invalid', badName); $('#po-name-e').hidden = !badName;
+    telI.setAttribute('aria-invalid', badTel); $('#po-tel-e').hidden = !badTel;
+    if (badName) return nameI.focus();
+    if (badTel) return telI.focus();
+    const f = FIN[state.finish];
+    const ref = 'ORB-' + String(Math.floor(1000 + Math.random() * 9000));
+    $('[data-who]').textContent = nameI.value.trim().split(/\s+/)[0];
+    const rows = [['Reference', ref], ['Orbit One', `${state.qty} × ${f.name}`], ['Delivery', `${$('[data-area]').value}, ${state.ship ? '15 Jan' : 'by 18 Jan'}`], ['Total', `OMR ${state.qty * f.price + state.ship}`]];
+    const dl = $('[data-done-list]'); dl.innerHTML = '';
+    rows.forEach(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); dl.append(d); });
+    po.classList.add('is-done'); done.hidden = false;
+    po.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('h3', done).focus({ preventScroll: true });
+  });
+  $('[data-again]').addEventListener('click', () => {
+    $('[data-po-form]').reset(); state.qty = 1; state.ship = 0; render();
+    nameI.removeAttribute('aria-invalid'); telI.removeAttribute('aria-invalid');
+    po.classList.remove('is-done'); done.hidden = true; $('[name="fin-po"]:checked').focus();
+  });
+
+  // reveal on scroll
+  const rise = $$('[data-rise]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    rise.forEach((el) => io.observe(el));
+  } else rise.forEach((el) => el.classList.add('is-in'));
+})();
+</script>
+
+<script type="module">
+import * as THREE from '/templates/lib/three.module.min.js';
+
+const stage = document.getElementById('stage');
+const view = document.getElementById('view');
+const canvas = view.querySelector('canvas');
+const chapters = [...stage.querySelectorAll('.ch')];
+const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
+const splitQ = matchMedia('(min-width:900px) and (min-aspect-ratio:5/4), (min-width:1200px)');
+const ION = new THREE.Color('#6ae4ff');
+const TITLES = ['Orbit One', 'Noise cancelling', '40-hour battery', 'Spatial sound', 'Fold flat', 'Finishes'];
+
+function fail() { stage.classList.remove('gl-on'); stage.classList.add('no-gl'); }
+
+try { init(); } catch (err) { fail(); }
+
+function init() {
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('WebGL2 unavailable');
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  const CAM_DIR = new THREE.Vector3(0, 0.1, 1).normalize();
+
+  // soft studio: emissive panels baked into an environment map
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const studio = new THREE.Scene();
+  studio.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.BackSide })));
+  const panel = (w, h, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); };
+  panel(12, 5, new THREE.Color(7, 7, 7.2), 0, 12, 3);
+  panel(5, 8, new THREE.Color(2.2, 2.1, 2), -8, 4, 9);
+  panel(3.5, 12, new THREE.Color(2.4, 2.4, 2.6), -12, 2, 5);
+  panel(3, 12, new THREE.Color(1.1, 1.5, 1.8), 12, 1, -5);
+  panel(9, 2.5, new THREE.Color(1.1, 1.1, 1.2), 0, -3, 13);
+  panel(4, 4, new THREE.Color(1.6, 1.5, 1.4), 6, 6, 9);
+  scene.environment = pmrem.fromScene(studio, 0.035).texture;
+  pmrem.dispose();
+
+  const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(-3, 5, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbfefff, 1.5); rim.position.set(4, 2.5, -5); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+
+  // materials
+  const F0 = window.orbit.FIN.graphite;
+  const mats = {
+    shell: new THREE.MeshPhysicalMaterial({ color: F0.shell, metalness: 0.55, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
+    metal: new THREE.MeshStandardMaterial({ color: F0.metal, metalness: 1, roughness: 0.24 }),
+    cush: new THREE.MeshPhysicalMaterial({ color: F0.cush, roughness: 0.66, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color('#3a3d44') }),
+    fabric: new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 1 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x050506, metalness: 0.3, roughness: 0.4 }),
+  };
+  const glow = (op = 1) => new THREE.MeshBasicMaterial({ color: ION, transparent: true, opacity: op, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
+  const FINISH_PHYS = { graphite: [0.55, 0.36], lunar: [0.15, 0.3], dune: [0.25, 0.4], gulf: [0.5, 0.32] };
+
+  // model
+  const model = new THREE.Group();
+  const root = new THREE.Group(); root.add(model); scene.add(root);
+  const A = 1.08, CY = 0.42, CUPY = -0.64;
+  const superEllipse = (a, b, cy, t0, t1, n = 2.7) => {
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const t = t0 + (t1 - t0) * i / 48, c = Math.cos(t), s = Math.sin(t);
+      pts.push(new THREE.Vector3(a * Math.sign(c) * Math.abs(c) ** (2 / n), cy + b * Math.abs(s) ** (2 / n), 0));
+    }
+    return pts;
+  };
+  const bandPts = superEllipse(A, 1.0, CY, 0, Math.PI);
+  bandPts.unshift(new THREE.Vector3(A, CY - 0.14, 0)); bandPts.push(new THREE.Vector3(-A, CY - 0.14, 0));
+  const band = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bandPts), 180, 0.056, 24), mats.shell);
+  band.scale.z = 2.7; model.add(band);
+  const padPts = superEllipse(A - 0.075, 0.93, CY, 0.42, Math.PI - 0.42);
+  const pad = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), 120, 0.05, 20), mats.cush);
+  pad.scale.z = 2.2; model.add(pad);
+  [padPts[0], padPts.at(-1)].forEach((p) => { const cap = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 12), mats.cush); cap.position.copy(p); pad.add(cap); });
+  // stitched accent line along the top of the band
+  const seamPts = superEllipse(A, 1.0, CY, 0.25, Math.PI - 0.25).map((p) => p.clone().add(new THREE.Vector3(0, 0, 0.152)));
+  const seam = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamPts), 100, 0.006, 6), mats.metal);
+  model.add(seam);
+
+  const sides = {};
+  for (const side of [1, -1]) {
+    const housing = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.2, 8, 20), mats.shell);
+    housing.position.set(side * A, CY - 0.16, 0); housing.scale.z = 2.25; model.add(housing);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.025, 28), mats.metal);
+    collar.position.set(side * A, CY - 0.33, 0); collar.scale.z = 2.0; model.add(collar);
+
+    const swivel = new THREE.Group(); swivel.position.set(side * A, 0, 0); model.add(swivel);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.34, 16), mats.metal);
+    stem.position.y = CUPY + 0.64 + 0.12; swivel.add(stem);
+    const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.03, 14, 64, Math.PI), mats.metal);
+    yoke.position.y = CUPY; yoke.rotation.y = Math.PI / 2; yoke.scale.x = 0.56 / 0.64; swivel.add(yoke);
+    for (const z of [0.56, -0.56]) {
+      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.06, 24), mats.metal);
+      hinge.rotation.x = Math.PI / 2; hinge.position.set(0, CUPY, z); swivel.add(hinge);
+    }
+
+    const cup = new THREE.Group(); cup.position.y = CUPY; cup.scale.y = 1.2; swivel.add(cup);
+    const prof = new THREE.SplineCurve([
+      new THREE.Vector2(0.001, 0.17), new THREE.Vector2(0.3, 0.17), new THREE.Vector2(0.42, 0.163), new THREE.Vector2(0.48, 0.135),
+      new THREE.Vector2(0.508, 0.08), new THREE.Vector2(0.515, 0), new THREE.Vector2(0.505, -0.1), new THREE.Vector2(0.47, -0.16), new THREE.Vector2(0.4, -0.178),
+    ]).getPoints(48);
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), mats.shell);
+    shell.rotation.z = -side * Math.PI / 2; cup.add(shell);
+    const capDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.014, 72), mats.metal);
+    capDisc.rotation.z = Math.PI / 2; capDisc.position.x = side * 0.172; cup.add(capDisc);
+    const ledMat = glow(0.35);
+    const led = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.0075, 8, 128), ledMat);
+    led.rotation.y = Math.PI / 2; led.position.x = side * 0.172; cup.add(led);
+    const logo = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.013, 12, 48), mats.shell);
+    logo.rotation.y = Math.PI / 2; logo.position.x = side * 0.181; cup.add(logo);
+    const cush = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.13, 28, 80), mats.cush);
+    cush.rotation.y = Math.PI / 2; cush.scale.z = 0.68; cush.position.x = -side * 0.215; cup.add(cush);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.3, 48), mats.fabric);
+    inner.rotation.y = -side * Math.PI / 2; inner.position.x = -side * 0.2; cup.add(inner);
+    // microphones around the cap
+    const micMat = new THREE.MeshBasicMaterial({ color: 0x0a0b0d, toneMapped: false });
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + i * Math.PI / 2;
+      const mic = new THREE.Mesh(new THREE.CircleGeometry(0.016, 16), micMat);
+      mic.rotation.y = side * Math.PI / 2; mic.position.set(side * 0.18, Math.sin(a) * 0.27, Math.cos(a) * 0.27); cup.add(mic);
+    }
+    sides[side] = { swivel, cup, ledMat, micMat };
+  }
+
+  // right cup details: buttons, USB-C port, charge LED, battery ring, noise rings
+  const R = sides[1].cup;
+  for (const y of [-0.12, -0.27]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 16), mats.metal);
+    b.rotation.x = Math.PI / 2; b.position.set(0.02, y, -0.5); R.add(b);
+  }
+  const port = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.11), mats.dark); port.position.set(0.03, -0.507, 0.04); R.add(port);
+  const chargeMat = glow(0.2);
+  const charge = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), chargeMat); charge.position.set(0.03, -0.5, -0.07); R.add(charge);
+  const portAnchor = new THREE.Object3D(); portAnchor.position.set(0.03, -0.53, 0.04); R.add(portAnchor);
+  const micAnchor = new THREE.Object3D(); micAnchor.position.set(0.18, 0.19, 0.19); R.add(micAnchor);
+  const hingeAnchor = new THREE.Object3D(); hingeAnchor.position.set(0, CUPY + 0.64, 0); sides[1].swivel.add(hingeAnchor);
+
+  const DOTS = 24;
+  const dotMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.017, 10, 8), dotMat, DOTS);
+  const tmp = new THREE.Object3D();
+  for (let i = 0; i < DOTS; i++) {
+    const a = Math.PI / 2 - i / DOTS * Math.PI * 2;
+    tmp.position.set(0.19, Math.sin(a) * 0.235, Math.cos(a) * 0.235); tmp.updateMatrix(); dots.setMatrixAt(i, tmp.matrix);
+    dots.setColorAt(i, new THREE.Color(0x1d2228));
+  }
+  R.add(dots);
+  const DIM = new THREE.Color(0x1d2228);
+
+  const noise = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.0045, 6, 120), glow(0)); m.rotation.y = Math.PI / 2; R.add(m); return m; });
+
+  // spatial sound field
+  const field = new THREE.Group(); field.position.set(0, CUPY + 0.1, 0); model.add(field);
+  const orbs = [];
+  [[1.55, 0.35, 0], [1.9, -0.5, 0.6], [2.25, 0.15, -0.9]].forEach(([r, tx, tz], i) => {
+    const g = new THREE.Group(); g.rotation.set(Math.PI / 2 + tx, 0, tz); field.add(g);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.005, 6, 160), glow(0)); g.add(ring);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), glow(0)); g.add(orb);
+    orbs.push({ g, ring, orb, r, speed: 0.35 + i * 0.12, phase: i * 2.1 });
+  });
+
+  // floor: soft contact shadow and a glowing orbit ring
+  const radTex = (stops) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); stops.forEach(([o, col]) => g.addColorStop(o, col));
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const floor = new THREE.Group(); floor.position.y = -1.62; scene.add(floor);
+  const shadowMat = new THREE.MeshBasicMaterial({ map: radTex([[0, 'rgba(0,0,0,.85)'], [0.45, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, toneMapped: false });
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.0), shadowMat); shadow.rotation.x = -Math.PI / 2; floor.add(shadow);
+  const poolMat = new THREE.MeshBasicMaterial({ map: radTex([[0, 'rgba(106,228,255,.22)'], [0.5, 'rgba(106,228,255,.06)'], [1, 'rgba(106,228,255,0)']]), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), poolMat); pool.rotation.x = -Math.PI / 2; pool.position.y = -0.005; floor.add(pool);
+  const ringMat = glow(0.55);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.006, 6, 200), ringMat); ring.rotation.x = Math.PI / 2; floor.add(ring);
+  const ring2Mat = glow(0.18);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.004, 6, 200), ring2Mat); ring2.rotation.x = Math.PI / 2; floor.add(ring2);
+  const sat = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), glow(0.9)); floor.add(sat);
+
+  // poses for each chapter; focus is the model-space point brought to the centre
+  const P = (o) => Object.assign({ ry: 0, rx: 0, fx: 0, fy: 0.12, fz: 0, zoom: 1, fold: 0, anc: 0, batt: 0, spat: 0, floor: 1, word: 0, free: 0 }, o);
+  const poses = [
+    P({ ry: -0.62, rx: 0.12, word: 1, free: 1 }),
+    P({ ry: -Math.PI / 2 + 0.2, rx: 0.1, fx: 1.12, fy: -0.64, zoom: 0.66, anc: 1, floor: 0 }),
+    P({ ry: -Math.PI / 2 + 0.32, rx: -0.42, fx: 1.12, fy: -0.8, zoom: 0.68, batt: 1, floor: 0 }),
+    P({ ry: 0, rx: 0.06, fy: -0.15, zoom: 1.32, spat: 1, floor: 0.3 }),
+    P({ ry: 0.45, rx: -1.12, fy: -0.15, fz: 0.2, zoom: 0.98, fold: 1, floor: 0.7 }),
+    P({ ry: 0.62, rx: 0.12, free: 1, floor: 1 }),
+  ];
+  const keys = Object.keys(poses[0]);
+  const cur = { ...poses[0] };
+  const target = { ...poses[0] };
+
+  // layout: where the model sits on screen and how far the camera is
+  let W = 1, H = 1, split = true, baseDist = 8, centers = [], tagEls = {};
+  view.querySelectorAll('[data-tag]').forEach((el) => { tagEls[el.dataset.tag] = el; });
+  function layout() {
+    W = view.clientWidth; H = view.clientHeight;
+    split = splitQ.matches;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    const wrapW = Math.min(1280, W - 48), wrapL = (W - wrapW) / 2;
+    let tx, ty, availW, availH;
+    if (split) {
+      const textR = wrapL + Math.min(520, wrapW * 0.46);
+      tx = (textR + W) / 2 - Math.max(0, W - wrapL - wrapW) * 0.35; ty = H * 0.53;
+      availW = Math.min(W - textR, W * 0.6) * 0.86; availH = H * 0.58;
+    } else {
+      tx = W / 2; availH = Math.max(150, H * 0.46 - 70); ty = 64 + 28 + availH / 2; availW = W * 0.84;
+    }
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), RAD = 1.45;
+    baseDist = Math.max(RAD / (tanH * availH / H), RAD / (tanH * camera.aspect * availW / W));
+    camera.setViewOffset(W, H, -(tx - W / 2), -(ty - H / 2), W, H);
+    camera.updateProjectionMatrix();
+    view.style.setProperty('--mx', `${(tx / W * 100).toFixed(2)}%`);
+    view.style.setProperty('--my', `${(ty / H * 100).toFixed(2)}%`);
+    measure();
+  }
+  function measure() {
+    const sy = scrollY;
+    centers = chapters.map((c) => { const r = c.getBoundingClientRect(); return r.top + sy + r.height / 2; });
+  }
+
+  // drag to rotate with inertia; slow idle turn
+  const user = { yaw: 0, pitch: 0, vy: 0, vp: 0, drag: false, lastT: 0, idleAt: 0 };
+  let px = 0, py = 0, pid = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    pid = e.pointerId; px = e.clientX; py = e.clientY; user.drag = true; user.vy = user.vp = 0; user.lastT = performance.now();
+    canvas.setPointerCapture(pid); canvas.classList.add('is-grab');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!user.drag || e.pointerId !== pid) return;
+    const now = performance.now(), dt = Math.max(8, now - user.lastT) / 1000;
+    const dx = (e.clientX - px) * 0.009, dy = (e.clientY - py) * 0.006;
+    user.yaw += dx; user.pitch = THREE.MathUtils.clamp(user.pitch + dy, -0.6, 0.6);
+    user.vy = THREE.MathUtils.lerp(user.vy, dx / dt, 0.5); user.vp = THREE.MathUtils.lerp(user.vp, dy / dt, 0.5);
+    px = e.clientX; py = e.clientY; user.lastT = now; user.idleAt = now + 3000;
+  });
+  const end = (e) => { if (e.pointerId !== pid) return; user.drag = false; pid = null; canvas.classList.remove('is-grab'); user.idleAt = performance.now() + 3000; if (performance.now() - user.lastT > 80) user.vy = user.vp = 0; };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  document.querySelectorAll('[data-turn]').forEach((b) => b.addEventListener('click', () => { user.vy += +b.dataset.turn * 2.6; user.idleAt = performance.now() + 4000; kick(); }));
+
+  // live finish changes
+  const goal = { shell: new THREE.Color(F0.shell), metal: new THREE.Color(F0.metal), cush: new THREE.Color(F0.cush), sheen: new THREE.Color(F0.hi), m: 0.55, r: 0.36 };
+  goal.sheen.multiplyScalar(0.35);
+  mats.sheen = mats.cush.sheenColor;
+  document.addEventListener('orbit:finish', (e) => {
+    const f = window.orbit.FIN[e.detail]; if (!f) return;
+    goal.shell.set(f.shell); goal.metal.set(f.metal); goal.cush.set(f.cush); goal.sheen.set(f.hi).multiplyScalar(0.35);
+    [goal.m, goal.r] = FINISH_PHYS[e.detail];
+    user.vy += 1.6; kick();
+  });
+
+  // loop, paused when off screen or hidden
+  let running = false, visible = true, last = 0, time = 0, battFill = 0, hudN = -1, wordV = -1;
+  const v3 = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler();
+  const smooth = (x) => x * x * (3 - 2 * x);
+  function scrollT() {
+    const y = scrollY + H / 2;
+    if (y <= centers[0]) return 0;
+    for (let i = 0; i < centers.length - 1; i++) {
+      if (y < centers[i + 1]) {
+        const f = (y - centers[i]) / (centers[i + 1] - centers[i]);
+        return i + smooth(THREE.MathUtils.clamp((f - 0.18) / 0.64, 0, 1));
+      }
+    }
+    return centers.length - 1;
+  }
+  const wrapPi = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+
+  function frame(now) {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    const reduce = reduceQ.matches; time += dt;
+
+    const t = scrollT(), i0 = Math.floor(t), i1 = Math.min(poses.length - 1, i0 + 1), f = t - i0;
+    for (const k of keys) target[k] = poses[i0][k] + (poses[i1][k] - poses[i0][k]) * f;
+    const k = 1 - Math.exp(-dt * (reduce ? 14 : 5));
+    for (const key of keys) cur[key] += (target[key] - cur[key]) * k;
+
+    // user rotation: inertia, idle turn, spring back in feature chapters
+    if (!user.drag) {
+      user.yaw += user.vy * dt; user.pitch += user.vp * dt;
+      user.vy *= Math.exp(-dt * 2.6); user.vp *= Math.exp(-dt * 4);
+      user.pitch *= Math.exp(-dt * 1.8);
+      if (cur.free > 0.6 && now > user.idleAt) user.yaw += dt * (reduce ? 0.04 : 0.2) * cur.free;
+      if (cur.free < 0.98) { user.yaw = wrapPi(user.yaw); user.yaw *= Math.exp(-dt * 3 * (1 - cur.free)); }
+    }
+    user.pitch = THREE.MathUtils.clamp(user.pitch, -0.6, 0.6);
+
+    // pose the model so the focus point lands in the centre
+    eu.set(cur.rx + user.pitch, cur.ry + user.yaw, 0, 'XYZ');
+    model.rotation.copy(eu);
+    q.setFromEuler(eu);
+    v3.set(cur.fx, cur.fy, cur.fz).applyQuaternion(q);
+    const bob = reduce ? 0 : Math.sin(time * 1.2) * 0.03 * cur.floor;
+    root.position.set(-v3.x, -v3.y + bob, -v3.z);
+    camera.position.copy(CAM_DIR).multiplyScalar(baseDist * cur.zoom);
+    camera.lookAt(0, 0, 0);
+
+    // fold flat
+    sides[1].swivel.rotation.y = -cur.fold * Math.PI / 2;
+    sides[-1].swivel.rotation.y = cur.fold * Math.PI / 2;
+
+    // finish colours
+    const kc = 1 - Math.exp(-dt * 5);
+    mats.shell.color.lerp(goal.shell, kc); mats.metal.color.lerp(goal.metal, kc); mats.cush.color.lerp(goal.cush, kc); mats.sheen.lerp(goal.sheen, kc);
+    mats.shell.metalness += (goal.m - mats.shell.metalness) * kc; mats.shell.roughness += (goal.r - mats.shell.roughness) * kc;
+
+    // noise cancelling: rings travel in and vanish at the cup
+    const pulse = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(time * 3);
+    for (const s of [1, -1]) { sides[s].ledMat.opacity = 0.3 + cur.anc * (0.4 + 0.3 * pulse) + cur.batt * 0.2; sides[s].micMat.color.copy(DIM).lerp(ION, cur.anc * (0.4 + 0.6 * pulse)); }
+    noise.forEach((m, i) => {
+      const ph = reduce ? (i + 0.5) / 3 : (time * 0.42 + i / 3) % 1;
+      const r = 1.1 - ph * 0.68;
+      m.scale.set(r, r, 1 + ph); m.position.x = 0.95 - ph * 0.72;
+      m.material.opacity = cur.anc * Math.sin(ph * Math.PI) * 0.6;
+      m.visible = cur.anc > 0.01;
+    });
+
+    // battery ring fills
+    if (cur.batt > 0.5) battFill = Math.min(1, battFill + dt * (reduce ? 4 : 0.55)); else if (cur.batt < 0.1) battFill = 0;
+    dotMat.opacity = cur.batt; dots.visible = cur.batt > 0.01;
+    if (dots.visible) {
+      const lit = Math.round(battFill * DOTS);
+      for (let i = 0; i < DOTS; i++) dots.setColorAt(i, i < lit ? ION : DIM);
+      dots.instanceColor.needsUpdate = true;
+    }
+    chargeMat.opacity = 0.15 + cur.batt * (0.5 + 0.5 * pulse);
+
+    // spatial field
+    field.visible = cur.spat > 0.01;
+    orbs.forEach((o) => {
+      o.ring.material.opacity = cur.spat * 0.5; o.orb.material.opacity = cur.spat;
+      const a = o.phase + (reduce ? 0 : time * o.speed);
+      o.orb.position.set(Math.cos(a) * o.r, Math.sin(a) * o.r, 0);
+      if (!reduce) o.g.rotation.z += dt * 0.05;
+    });
+
+    // floor
+    shadowMat.opacity = cur.floor * (0.85 - bob * 3); poolMat.opacity = cur.floor; ringMat.opacity = 0.55 * cur.floor; ring2Mat.opacity = 0.2 * cur.floor; sat.material.opacity = cur.floor;
+    floor.visible = cur.floor > 0.02;
+    floor.position.set(root.position.x * 0.2, -1.62, 0);
+    if (!reduce) floor.rotation.y += dt * 0.12;
+    sat.position.set(Math.cos(time * 0.5) * 1.95, 0, Math.sin(time * 0.5) * 1.95);
+
+    renderer.render(scene, camera);
+
+    // HTML callouts pinned to parts of the model
+    const tag = (el, obj, w) => {
+      if (w < 0.02) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
+      obj.getWorldPosition(v3).project(camera);
+      el.style.transform = `translate3d(${((v3.x + 1) / 2 * W).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px,0)`;
+      el.style.opacity = Math.min(1, w * 1.4 - 0.3).toFixed(2);
+    };
+    tag(tagEls.anc, micAnchor, cur.anc); tag(tagEls.batt, portAnchor, cur.batt); tag(tagEls.fold, hingeAnchor, cur.fold);
+    tag(tagEls.spat, orbs[1].orb, cur.spat);
+
+    // HUD and backdrop word
+    const n = Math.round(t);
+    if (n !== hudN) { hudN = n; hudNum.textContent = String(n + 1).padStart(2, '0'); hudTitle.textContent = TITLES[n]; }
+    hudBar.style.setProperty('--p', (t / (poses.length - 1)).toFixed(3));
+    if (Math.abs(cur.word - wordV) > 0.01) { wordV = cur.word; view.style.setProperty('--word', wordV.toFixed(2)); }
+  }
+  const hudNum = view.querySelector('[data-hud-n]'), hudTitle = view.querySelector('[data-hud-t]'), hudBar = view.querySelector('[data-hud-bar]');
+
+  function kick() {
+    const should = visible && !document.hidden;
+    if (should && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!should) running = false;
+  }
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }, { rootMargin: '80px 0px' }).observe(stage);
+  document.addEventListener('visibilitychange', kick);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; fail(); });
+  new ResizeObserver(layout).observe(view);
+  splitQ.addEventListener('change', layout);
+  addEventListener('load', measure);
+  if (document.fonts) document.fonts.ready.then(measure);
+  new ResizeObserver(measure).observe(stage.querySelector('.chapters'));
+
+  layout();
+  // first frame, then fade the canvas in over the SVG
+  renderer.compile(scene, camera);
+  stage.classList.add('gl-on');
+  kick();
+}
+</script>
+</body>
+</html>
