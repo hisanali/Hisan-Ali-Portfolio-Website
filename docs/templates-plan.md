@@ -38,7 +38,7 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
 
 ## Phases
 
-1. **Gallery and first three templates** (this phase)
+1. **Gallery and first three templates** (done)
    - Catalog, gallery with filters, detail pages, demo bar, menu entry, search and sitemap.
    - Ember &amp; Saffron, a grill restaurant: bold and warm. Menu with category filter,
      opening hours, table booking that ends in WhatsApp.
@@ -47,8 +47,24 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
    - Sablon Residences, a developer: dark and luxurious. Residences with filters, floor
      plans, payment plan, private viewing enquiry.
    - Laptop and phone previews through the existing mockup pipeline.
-2. **More range** — six more: a fashion boutique, a café, a gym, a law firm, a car rental,
-   a school. Add a style filter for each new look (minimal, playful, editorial, brutalist).
+2. **More range** (done) — six demos in new looks, two of them in real-time 3D:
+   - Orbit Audio, a headphones launch: 3D. three.js product built in code, scroll story,
+     live colour configurator, pre-order.
+   - Loudhouse Studio, a creative agency: motion. Variable-font letters that react to the
+     pointer, custom cursor, filterable work with case studies, brief form.
+   - Jelly Jump, a trampoline park: playful. Tap-to-giggle characters, a mini-game whose
+     prize code works at checkout, party builder, tickets.
+   - Wadi Trails, a tour company: 3D. Live low-poly wadi, tour filters, route map that
+     draws itself, itineraries, trip builder in OMR.
+   - Atelier Noon, a fashion boutique: editorial. Sideways lookbook, shop with quick view
+     and bag, private styling booking.
+   - Pulse Yard, a gym: neon. Live class countdowns in Muscat time, timetable with
+     reservations, goal quiz, free trial day.
+   - 3D demos import three.js from `/templates/lib/` (r180, MIT, licence alongside) and
+     fall back to an SVG scene without WebGL. Capture their previews with SwiftShader
+     flags (`--use-gl=angle --use-angle=swiftshader`).
+   - The Templates menu adds "3D websites" and "Animated websites" once those styles exist.
+   - Still to come: a café, a law firm, a car rental, a school, a salon.
 3. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
 4. **Taste report** — a monthly count of Start with this style clicks per template from
    analytics, to decide which styles to add next.

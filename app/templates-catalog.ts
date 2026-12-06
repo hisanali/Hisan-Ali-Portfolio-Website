@@ -26,6 +26,108 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'orbit-audio',
+    name: 'Orbit Audio',
+    business: 'retail',
+    kind: 'Product launch',
+    look: '3D and futuristic',
+    style: '3d',
+    tags: ['Real-time 3D', 'Colour configurator', 'Pre-order'],
+    line: 'A product launch where the product turns in your hand.',
+    text: 'Headphones built in real-time 3D that you can drag around. As you scroll, the camera flies to each feature, the finish changes colour live, and the page ends in a pre-order.',
+    features: ['3D product you can drag and turn', 'Scroll story that flies to each feature', 'Finish picker that recolours the 3D model live', 'Pre-order with Muscat delivery areas and a live total', 'Specs, comparison table and questions', 'Drawn fallback when 3D is not available'],
+    sections: ['3D hero', 'Feature story', 'Finishes', 'In the box', 'Specs', 'Questions', 'Pre-order'],
+    palette: [['#0c0d10', 'Graphite'], ['#191c22', 'Carbon'], ['#6ae4ff', 'Ion'], ['#e9ecf1', 'Mist']],
+    fonts: [['Sora', 'Headings'], ['Inter Tight', 'Text'], ['JetBrains Mono', 'Labels and specs']],
+    tone: '#1c2a33',
+    ink: '#6ae4ff',
+  },
+  {
+    slug: 'loudhouse-studio',
+    name: 'Loudhouse Studio',
+    business: 'agency',
+    kind: 'Creative agency',
+    look: 'Kinetic and loud',
+    style: 'motion',
+    tags: ['Kinetic type', 'Custom cursor', 'Case studies'],
+    line: 'A studio site where the letters move towards your cursor.',
+    text: 'Giant letters that stretch towards the pointer, marquees that follow your scroll and a cursor that turns into “View” over the work. Visitors filter the projects, open full case studies and send a brief.',
+    features: ['Headline letters that stretch towards the pointer', 'Custom cursor that grows over the work', 'Project filter with full-screen case studies', 'Scroll-lit manifesto and a sideways services section', 'Brief form with budget chips'],
+    sections: ['Kinetic hero', 'Selected work', 'Manifesto', 'What we make', 'Services and prices', 'Process', 'Brief form'],
+    palette: [['#f1eee6', 'Paper'], ['#0d0d0d', 'Ink'], ['#c6ff1a', 'Volt'], ['#57544c', 'Graphite']],
+    fonts: [['Anybody', 'Moving headings'], ['Instrument Sans', 'Text'], ['Space Mono', 'Labels']],
+    tone: '#c6ff1a',
+    ink: '#0d0d0d',
+  },
+  {
+    slug: 'jelly-jump',
+    name: 'Jelly Jump',
+    business: 'leisure',
+    kind: 'Family attraction',
+    look: 'Playful and fun',
+    style: 'playful',
+    tags: ['Mini-game', 'Party builder', 'Tickets'],
+    line: 'A family fun site with a game that wins a discount.',
+    text: 'Bouncy jelly characters that giggle when tapped, and a 20-second catch game whose prize code works at checkout. Families plan a birthday party with a live price and book tickets for a time slot.',
+    features: ['Characters that react when tapped', 'Built-in game with a discount code prize', 'Birthday party builder with a live OMR total', 'Ticket booking by day and time slot', 'Play zones filtered by age'],
+    sections: ['Bouncy hero', 'Play zones', 'Bounce Catch game', 'Party builder', 'Tickets', 'For parents', 'Questions and visit'],
+    palette: [['#ff5fa2', 'Bubblegum'], ['#6a2cd8', 'Grape'], ['#ffd23f', 'Lemon'], ['#33d6a6', 'Mint']],
+    fonts: [['Fredoka', 'Headings and buttons'], ['Nunito', 'Text']],
+    tone: '#ffd23f',
+    ink: '#2b1650',
+  },
+  {
+    slug: 'wadi-trails',
+    name: 'Wadi Trails',
+    business: 'travel',
+    kind: 'Tour company',
+    look: 'Adventurous and immersive',
+    style: '3d',
+    tags: ['3D landscape', 'Route map', 'Trip builder'],
+    line: 'A tour site that flies you through a 3D wadi.',
+    text: 'A live 3D canyon with palms and turquoise pools opens the page. Travellers filter the tours, watch each route draw itself on the map, read the day-by-day plan and price their trip in rials.',
+    features: ['Live 3D wadi landscape that follows the pointer', 'Tour filters by landscape, effort and length', 'Route map that draws each trip with its stops', 'Day-by-day itineraries', 'Trip builder with a live OMR price and group saving'],
+    sections: ['3D hero', 'Tours', 'Route map', 'Itinerary', 'Trip builder', 'Safety and packing', 'Reviews'],
+    palette: [['#1c140e', 'Basalt'], ['#f2e5cf', 'Dune sand'], ['#e07a3c', 'Ochre'], ['#3fcfc1', 'Wadi turquoise']],
+    fonts: [['Big Shoulders Display', 'Headings'], ['Instrument Serif', 'Accent words'], ['Hanken Grotesk', 'Text']],
+    tone: '#3a2216',
+    ink: '#e07a3c',
+  },
+  {
+    slug: 'atelier-noon',
+    name: 'Atelier Noon',
+    business: 'retail',
+    kind: 'Fashion boutique',
+    look: 'Editorial and minimal',
+    style: 'editorial',
+    tags: ['Lookbook', 'Shop and bag', 'Appointments'],
+    line: 'A boutique that reads like a fashion magazine.',
+    text: 'Fine serif type, drawn garments and lots of quiet space. The lookbook moves sideways as you scroll, the shop has quick view and a bag, and clients can book a private styling appointment.',
+    features: ['Lookbook that scrolls sideways', 'Shop with filters, sorting and colour swatches', 'Quick view with sizes and sold-out sizes', 'Bag with OMR totals and a free-delivery bar', 'Private styling booking'],
+    sections: ['Editorial hero', 'Lookbook', 'Shop', 'The atelier', 'Private styling', 'Newsletter'],
+    palette: [['#f4efe6', 'Ivory'], ['#161412', 'Ink'], ['#8b4a3a', 'Clay'], ['#e8dfd0', 'Sand']],
+    fonts: [['Bodoni Moda', 'Headings'], ['Hanken Grotesk', 'Text']],
+    tone: '#e8dfd0',
+    ink: '#8b4a3a',
+  },
+  {
+    slug: 'pulse-yard',
+    name: 'Pulse Yard',
+    business: 'fitness',
+    kind: 'Gym',
+    look: 'Neon and energetic',
+    style: 'neon',
+    tags: ['Live timetable', 'Goal quiz', 'Free trial'],
+    line: 'A gym site with a heartbeat and a class starting soon.',
+    text: 'Glowing neon on black, a live heartbeat and countdowns to the next classes in Muscat time. Members filter the week’s timetable, reserve a spot, take a goal quiz and claim a free trial day.',
+    features: ['Classes starting soon with live countdowns', 'Weekly timetable with filters and reservations', 'Three-question quiz that suggests a plan', 'Monthly and yearly prices with a compare table', 'Free trial day booking'],
+    sections: ['Neon hero', 'Timetable', 'Find your plan', 'Membership', 'Coaches', 'How busy it is', 'Free trial', 'Visit'],
+    palette: [['#07080a', 'Night floor'], ['#c6ff1a', 'Acid lime'], ['#ff2e88', 'Hot magenta'], ['#22e3ff', 'Volt cyan']],
+    fonts: [['Big Shoulders Display', 'Headings'], ['Barlow', 'Text'], ['JetBrains Mono', 'Times and labels']],
+    tone: '#1a1f0a',
+    ink: '#c6ff1a',
+  },
+  {
     slug: 'ember-saffron',
     name: 'Ember & Saffron',
     business: 'food',
@@ -112,7 +214,9 @@ function detail(pathname: string) {
   const slug = pathname.split('/').filter(Boolean)[1];
   const template = templates.find((t) => t.slug === slug);
   if (!template) return '';
-  const others = templates.filter((t) => t !== template);
+  /* three other templates, starting after this one, so each detail page suggests a different mix */
+  const at = templates.indexOf(template);
+  const others = [1, 2, 3].map((step) => templates[(at + step) % templates.length]).filter((t) => t !== template);
   return `<section class="tp-hero"><div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">${esc(template.name)}</li></ol>`
     + `<div class="tp-hero-in"><div><span class="d-tag d-mono"><i></i>${esc(template.kind)} · ${esc(template.look)}</span><h1 class="tp-h1">${esc(template.name)}</h1><p class="d-lede">${esc(template.text)}</p>`
@@ -133,11 +237,11 @@ function detail(pathname: string) {
     + `<li><span class="d-mono">02</span><b>We make it yours</b><p>Your name, logo, colours, photos and words, in English, Arabic or both.</p></li>`
     + `<li><span class="d-mono">03</span><b>Launch and keep improving</b><p>Built to load fast on phones, with analytics and enquiry tracking set up, and support after launch.</p></li></ol>`
     + `<a class="d-btn d-btn-blue" href="${enquiryLink(template)}" data-tp-enquire="${template.slug}">Start with this style ${arrow}</a></div></section>`
-    + `<section class="tp-sec" aria-labelledby="tp-more-h"><div class="d-wrap"><div class="d-head"><div><span class="d-mono tp-kick">More templates</span><h2 class="d-h2" id="tp-more-h">Other <em>styles.</em></h2></div><p><a href="/templates/">See all ${templates.length} templates</a></p></div><div class="tp-grid">${others.map(card).join('')}</div></div></section>`;
+    + `<section class="tp-sec" aria-labelledby="tp-more-h"><div class="d-wrap"><div class="d-head"><div><span class="d-mono tp-kick">More templates</span><h2 class="d-h2" id="tp-more-h">Other <em>styles.</em></h2></div><p><a href="/templates/">See all ${templates.length} templates</a></p></div><div class="tp-grid">${others.map((t) => card(t, 9)).join('')}</div></div></section>`;
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['orbit-audio', 'jelly-jump', 'ember-saffron', 'sablon-residences', 'calma-dental', 'loudhouse-studio'];
+const featured = ['orbit-audio', 'loudhouse-studio', 'jelly-jump', 'atelier-noon', 'pulse-yard', 'sablon-residences'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];

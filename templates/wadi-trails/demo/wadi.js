@@ -181,7 +181,7 @@
   const canvas = $('[data-hero-canvas]');
   const glOK = (() => { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (_) { return false; } })();
   if (glOK) {
-    import('./hero.js').then((m) => m.startHero({ canvas, hero, reduce, onReady: () => hero.classList.add('is-3d'), onFail: () => hero.classList.remove('is-3d') }))
+    import('/templates/wadi-trails/demo/hero.js').then((m) => m.startHero({ canvas, hero, reduce, onReady: () => hero.classList.add('is-3d'), onFail: () => hero.classList.remove('is-3d') }))
       .catch(() => hero.classList.remove('is-3d'));
   }
 
