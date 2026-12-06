@@ -69,7 +69,8 @@ const steer = async (pred, maxMs = 20000) => {
     if (await page.evaluate(pred)) break;
     if (d) {
       const len = Math.hypot(d.dx, d.dz) || 1;
-      const k = len < 0.25 ? 0 : 60;
+      // ease off near the goal, so the player stops on it instead of circling round it
+      const k = len < 0.25 ? 0 : Math.min(60, 22 + len * 18);
       await touch('touchMove', 195 + (d.dx / len) * k, 600 + (d.dz / len) * k);
     }
     await page.waitForTimeout(60);

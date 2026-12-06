@@ -209,27 +209,28 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     const clear = (x: number, r: number) => x > 0.4 && x < W - 0.4
       && !front.some((fx) => Math.abs(fx - x) < r + 1.3)
       && !(sh.frontWindows ?? []).some(([a, c]) => x > a - r - 0.3 && x < c + r + 0.3);
-    const pots: number[] = [d0 - 0.62, d1 + 0.62].filter((x) => clear(x, 0.35));
+    const pots: number[] = [d0 - 0.75, d1 + 0.75].filter((x) => clear(x, 0.35));
+    // (small, and flush against the wall, so walking in and out of the door is never snagged)
     for (const x of pots) {
-      planter(b.push(x, 0, 0.5), shade(t.wallTrim, -0.05), hash(def.id) + Math.round(x * 10)); b.pop();
-      obstacles.push({ x0: x - 0.34, x1: x + 0.34, z0: 0.16, z1: 0.84 });
+      planter(b.push(x, 0, 0.3, 0, 0.72), shade(t.wallTrim, -0.05), hash(def.id) + Math.round(x * 10)); b.pop();
+      obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
     }
     // a canopy over the door
     canopy(b.push((d0 + d1) / 2, 2.6, 0), d1 - d0 + 0.7, 0.85, t.accent); b.pop();
     // café tables on the pavement outside the places that sell food and drink
     if (CAFE.has(def.id)) {
-      for (const x of [d0 - 2.0, d1 + 3.2, d0 - 4.0]) {
+      for (const x of [d0 - 2.7, d1 + 3.4, d0 - 4.6]) {
         if (!clear(x, 0.9)) continue;
         // tucked against the shop front, so the pavement in front stays clear to walk along
-        bistroSet(b.push(x, 0, 0.56), shade(t.accent, -0.1), t.accent2, Math.round(x));
+        bistroSet(b.push(x, 0, 0.42), shade(t.accent, -0.1), t.accent2, Math.round(x));
         b.pop();
-        obstacles.push({ x0: x - 0.8, x1: x + 0.8, z0: 0.2, z1: 0.84 });
+        obstacles.push({ x0: x - 0.8, x1: x + 0.8, z0: 0, z1: 0.72 });
       }
     }
-    const ax = d1 + 1.7;
+    const ax = d1 + 1.9;
     if (clear(ax, 0.35)) {
-      aBoard(b.push(ax, 0, 0.52, -0.35), t.wallTrim === 0xffffff ? 0x8a5c36 : shade(t.wallTrim, -0.35), t.accent); b.pop();
-      obstacles.push({ x0: ax - 0.36, x1: ax + 0.36, z0: 0.24, z1: 0.8 });
+      aBoard(b.push(ax, 0, 0.34, -0.2), t.wallTrim === 0xffffff ? 0x8a5c36 : shade(t.wallTrim, -0.35), t.accent); b.pop();
+      obstacles.push({ x0: ax - 0.34, x1: ax + 0.34, z0: 0, z1: 0.56 });
     }
     plant(b.push(W - 0.6, 0, -0.75)); b.pop();
     obstacles.push({ x0: W - 0.9, x1: W - 0.3, z0: -1.05, z1: -0.45 });

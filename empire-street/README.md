@@ -236,6 +236,15 @@ Around the shops:
 - **Weekly challenges** run Monday to Sunday: three bigger jobs whose rewards grow with your
   business, and a bonus chest for finishing all three.
 
+- **The street**: every shop has upper floors above it, in a style for its district (painted
+  stucco with flower boxes and shutters, red brick, glass and steel Downtown, white classical
+  fronts in the Luxury District, corrugated sheds in the Industrial Zone), with water tanks,
+  chimneys and air-conditioning units on the roofs. Inside there is panelling, a clock and
+  windows in the side walls; outside, a striped canopy over the door, flower boxes along the
+  shop front, planters, a chalkboard and, at the cafés and restaurants, tables on the pavement.
+  The road has a parking lane in setts, a green cycle lane, zebra crossings, manholes and
+  drains; the kerb has planters, bike racks, newspaper boxes and bollards; the far pavement has
+  trees, lamps, benches, bus shelters and a hedge along the park.
 - **Day and night**: the sun sets on every game day. After dark the street lamps throw warm
   pools of light on the pavement, cars drive with headlights and red tail lights, every dining
   table has a candle that flickers, machines show a pilot light (orange for anything hot, blue
@@ -302,6 +311,7 @@ src/
                night.ts      night lights: pools of light and glowing halos, headlights
                builder.ts    merged vertex-colour geometry helper
                models.ts     procedural props (grills, counters, cars, trees ...)
+               decor.ts      shop upper floors, flower boxes, planters, street furniture
                items.ts      instanced item pool, stacks and flying items
                characters.ts jointed, instanced people: looks, haircuts, outfits, poses
                fx.ts, labels.ts

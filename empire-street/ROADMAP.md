@@ -279,6 +279,24 @@ Alongside it, from player reports:
 - Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
 - Progress is never reset except by a listing the player confirms.
 
+## The city makeover, part one (done)
+
+- Upper floors over every shop, in a style for each district, with windows, flower boxes or
+  shutters, a cornice and roof clutter. Not at the Beachfront or the airport, where the view
+  behind is the point.
+- Shop dressing: a tiled border, panelling, a clock, side windows, flower boxes on the front
+  wall, planters and a chalkboard by the door, a striped door canopy and café tables outside the
+  burger shop, coffee shop, pizzeria, bakery, ice cream parlour, gym and hotel. All of it stands
+  against the shop front, so the pavement stays clear to walk along.
+- The street: a parking lane in setts, a green cycle lane, zebra crossings at the plaza and every
+  gate, manholes, drains, kerb furniture (planters, bike racks, newspaper boxes, bollards), and a
+  far pavement with trees in pits, lamps, benches, bus shelters and a hedge.
+- The camera looks a little further into the shops, so less of the screen is road.
+- The repeated ground detail is split into 40 m chunks so only what is on screen is drawn: the
+  street draws fewer triangles than before the makeover.
+- Next: shop interiors (floors, furniture and wall decoration per business), the Beachfront's
+  shops, the gate plazas and the backdrop skyline.
+
 ## Look and feel pass (done)
 
 - Characters rebuilt as jointed figures: shaped bodies, faces, elbows and knees, hands, shoes,

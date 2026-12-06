@@ -109,8 +109,9 @@ export function flowerBox(b: Builder, len: number, seed: number, trough = 0x8a5c
   const n = Math.max(2, Math.round(len / 0.16));
   for (let i = 0; i < n; i++) {
     const x = -len / 2 + 0.06 + (len - 0.12) * (i / (n - 1));
-    if (r() < 0.6) b.sphere(0.05 + r() * 0.03, BLOOM[Math.floor(r() * BLOOM.length)], x, 0.25 + r() * 0.05, (r() - 0.5) * 0.1, { seg: 5 });
-    else b.sphere(0.06, LEAF[(i + seed) % LEAF.length], x, 0.22, (r() - 0.5) * 0.1, { seg: 5 });
+    const sz = 0.08 + r() * 0.04;
+    if (r() < 0.6) b.box(sz, sz, sz, BLOOM[Math.floor(r() * BLOOM.length)], x, 0.2 + r() * 0.05, (r() - 0.5) * 0.1, { ry: r() });
+    else b.box(0.1, 0.1, 0.1, LEAF[(i + seed) % LEAF.length], x, 0.18, (r() - 0.5) * 0.1, { ry: r() });
   }
 }
 
@@ -127,7 +128,7 @@ export function planter(b: Builder, color: number, seed: number) {
     b.sphere(0.3, LEAF[(seed + 1) % 4], 0, 0.7, 0, { seg: 8 });
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
-      b.sphere(0.07, BLOOM[(seed + i) % BLOOM.length], Math.cos(a) * 0.22, 0.82 + (i % 2) * 0.1, Math.sin(a) * 0.22, { seg: 5 });
+      b.box(0.11, 0.11, 0.11, BLOOM[(seed + i) % BLOOM.length], Math.cos(a) * 0.22, 0.78 + (i % 2) * 0.1, Math.sin(a) * 0.22, { ry: a });
     }
   }
 }

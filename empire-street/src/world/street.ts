@@ -161,6 +161,15 @@ export class Street {
 
   private buildGround() {
     const b = new Builder();
+    // The long strips are one mesh; everything repeated along the street goes into 40 m chunks
+    // so that the camera only draws the chunks it can see.
+    const chunks = new Map<number, Builder>();
+    const at = (x: number) => {
+      const k = Math.floor((x + 80) / 40);
+      let c = chunks.get(k);
+      if (!c) { c = new Builder(); chunks.set(k, c); }
+      return c;
+    };
     // grass, road, sidewalks, alley
     const L = GROUND_END + 80;
     const cx = (GROUND_END - 80) / 2;
@@ -170,59 +179,66 @@ export class Street {
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, SIDEWALK_Z + 0.15);
     b.box(L, 0.16, 3.0, PAVING, cx, -0.16, 14.1);
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
-    for (let x = -60; x <= GROUND_END - 20; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
+    for (let x = -60; x <= GROUND_END - 20; x += 2) { const q = at(x); q.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2); }
     b.box(L, 0.004, 0.05, PAVING_D, cx, 0, 1.65);
     // the parking lane in warm setts, and a green cycle lane along the far side
     b.box(L, 0.006, 2.3, 0x6c6866, cx, -0.123, SIDEWALK_Z + 1.25);
-    for (let x = -60; x <= GROUND_END - 20; x += 1.1) b.box(0.03, 0.007, 2.3, 0x625e5c, x, -0.123, SIDEWALK_Z + 1.25);
+    for (let x = -60; x <= GROUND_END - 20; x += 1.1) { const q = at(x); q.box(0.03, 0.007, 2.3, 0x625e5c, x, -0.123, SIDEWALK_Z + 1.25); }
     b.box(L, 0.006, 0.8, 0x3f8f6a, cx, -0.122, 11.62);
     b.box(L, 0.006, 0.08, 0xf4f1e6, cx, -0.121, 11.18);
     for (let x = -50; x <= GROUND_END - 20; x += 18) {
+      const q = at(x);
       if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
-      for (const dx of [-0.24, 0.24]) b.cyl(0.14, 0.14, 0.006, 0xf4f1e6, x + dx, -0.119, 11.62, { seg: 10 });
-      b.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x - 0.24, -0.118, 11.62, { seg: 10 });
-      b.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x + 0.24, -0.118, 11.62, { seg: 10 });
-      b.box(0.5, 0.008, 0.04, 0xf4f1e6, x, -0.117, 11.58, { ry: 0.3 });
+      for (const dx of [-0.24, 0.24]) q.cyl(0.14, 0.14, 0.006, 0xf4f1e6, x + dx, -0.119, 11.62, { seg: 10 });
+      q.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x - 0.24, -0.118, 11.62, { seg: 10 });
+      q.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x + 0.24, -0.118, 11.62, { seg: 10 });
+      q.box(0.5, 0.008, 0.04, 0xf4f1e6, x, -0.117, 11.58, { ry: 0.3 });
     }
     // a band of darker setts along the kerb, the far pavement's kerb, and gutters on the road
     b.box(L, 0.006, 0.6, PAVING_D, cx, -0.002, SIDEWALK_Z - 0.3);
-    for (let x = -60; x <= GROUND_END - 20; x += 1) b.box(0.04, 0.008, 0.6, 0xb9b3a6, x + 0.5, -0.002, SIDEWALK_Z - 0.3);
+    for (let x = -60; x <= GROUND_END - 20; x += 1) { const q = at(x); q.box(0.04, 0.008, 0.6, 0xb9b3a6, x + 0.5, -0.002, SIDEWALK_Z - 0.3); }
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, 12.45);
     b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, SIDEWALK_Z + 0.45);
     b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, 12.15);
-    for (let x = -60; x <= GROUND_END - 20; x += 2.5) b.box(0.04, 0.004, 3.0, PAVING_D, x, 0, 14.1);
+    for (let x = -60; x <= GROUND_END - 20; x += 2.5) { const q = at(x); q.box(0.04, 0.004, 3.0, PAVING_D, x, 0, 14.1); }
     // road details: manholes, drains at the kerb, patches of newer asphalt
     for (let x = -52; x <= GROUND_END - 20; x += 23) {
+      const q = at(x);
       const k = Math.abs(Math.round(x * 13)) % 7;
-      D.manhole(b.push(x + k, -0.12, 6.6 + (k % 3) * 1.6)); b.pop();
-      if (k % 3 === 0) b.box(2.2 + k * 0.3, 0.004, 1.4, 0x535967, x + 9, -0.121, 7.4 + (k % 2) * 2.6);
+      D.manhole(q.push(x + k, -0.12, 6.6 + (k % 3) * 1.6)); q.pop();
+      if (k % 3 === 0) q.box(2.2 + k * 0.3, 0.004, 1.4, 0x535967, x + 9, -0.121, 7.4 + (k % 2) * 2.6);
     }
     for (let x = -55; x <= GROUND_END - 20; x += 16) {
+      const q = at(x);
       if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
-      D.drain(b.push(x, -0.12, SIDEWALK_Z + 0.35)); b.pop();
-      D.drain(b.push(x + 8, -0.12, 12.25)); b.pop();
+      D.drain(q.push(x, -0.12, SIDEWALK_Z + 0.35)); q.pop();
+      D.drain(q.push(x + 8, -0.12, 12.25)); q.pop();
     }
     // zebra crossings
     for (const c of CROSSINGS) {
-      for (let z = 4.0; z < 12.2; z += 0.9) b.box(3.0, 0.006, 0.45, 0xf4f1e6, c, -0.115, z + 0.22);
-      b.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 3.72);
-      b.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 12.28);
+      const q = at(c);
+      for (let z = 4.0; z < 12.2; z += 0.9) q.box(3.0, 0.006, 0.45, 0xf4f1e6, c, -0.115, z + 0.22);
+      q.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 3.72);
+      q.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 12.28);
     }
     // lane markings
     for (let x = -60; x <= GROUND_END - 20; x += 4) {
+      const q = at(x);
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2.6)) continue;
-      b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+      q.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
     }
     b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
-    for (let x = -60; x <= GROUND_END - 20; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
+    for (let x = -60; x <= GROUND_END - 20; x += 6.2) { const q = at(x); q.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6); }
     // park across the street
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
-      M.tree(b.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); b.pop();
+      const q = at(x);
+      M.tree(q.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); q.pop();
     }
-    for (let x = -46; x <= GROUND_END - 28; x += 11) { M.bush(b.push(x, -0.16, 16.2), 1.2); b.pop(); }
+    for (let x = -46; x <= GROUND_END - 28; x += 11) { const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop(); }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     const m = this.add(b, false);
     m.receiveShadow = true;
+    for (const c of chunks.values()) this.add(c, false).receiveShadow = true;
   }
 
   /** Burger shop driveway and the neighbour to the west. */
