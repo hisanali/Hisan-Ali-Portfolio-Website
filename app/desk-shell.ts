@@ -6,7 +6,7 @@ import { fillTools } from './tools-catalog.ts';
 import { fillPlay } from './play-catalog.ts';
 import { fillInsights } from './insights-catalog.ts';
 import { fillRecent } from './recent.ts';
-import { fillTemplates } from './templates-catalog.ts';
+import { fillTemplates, templates } from './templates-catalog.ts';
 
 const version = '20261214-1';
 
@@ -50,9 +50,11 @@ export const sections: Section[] = [
     { label: 'All work', href: '/work/' }
   ] },
   { key: 'templates', label: 'Templates', href: '/templates/', note: 'Website styles to start from', icon: 'templates', color: '#8b7bff', menu: [
-    { label: '3D websites', href: '/templates/?style=3d#all', hint: 'Real-time 3D in the browser' },
-    { label: 'Animated websites', href: '/templates/?style=motion#all', hint: 'Kinetic type and motion' },
+    // filtered links appear once the gallery has a template in that style
+    ...(templates.some((t) => t.style === '3d') ? [{ label: '3D websites', href: '/templates/?style=3d#all', hint: 'Real-time 3D in the browser' }] : []),
+    ...(templates.some((t) => t.style === 'motion') ? [{ label: 'Animated websites', href: '/templates/?style=motion#all', hint: 'Kinetic type and motion' }] : []),
     { label: 'Restaurants', href: '/templates/?business=food#all', hint: 'Menus and table booking' },
+    { label: 'Clinics', href: '/templates/?business=health#all', hint: 'Prices and online booking' },
     'rule',
     { label: 'All templates', href: '/templates/', hint: 'Live demos on any screen' }
   ] },
