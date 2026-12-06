@@ -9,7 +9,9 @@ checkout lanes, an ice cream shop that lives and dies by the weather, and a car 
 customers are cars. Past a second gate is Downtown: a petrol station with a kiosk, a fashion
 store whose customers follow the trend of the day, and an electronics store that builds what it
 sells. Past a third is the Beachfront: a cinema that fills up every time the doors open, and a
-gym whose members pay every morning.
+gym whose members pay every morning. Past a fourth is the Luxury District: a furniture store that
+saws its own timber and sends delivery vans out, and a hotel that can only take a guest when a
+clean room is waiting.
 
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
@@ -36,6 +38,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
 | `npm run test:downtown` | Check Downtown: the second gate, the petrol station's pumps and kiosk, fashion trends, the electronics workbenches, the Downtown contracts and branches (dev server must be running) |
 | `npm run test:beach` | Check the Beachfront: the third gate, cinema tickets, showtimes and seats, gym machines and members, regional managers (dev server must be running) |
+| `npm run test:luxury` | Check the Luxury District: the fourth gate, the furniture store's sawmill, workshops and delivery vans, hotel rooms and housekeeping, reputation tiers (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -99,6 +102,16 @@ with two fingers or turning the mouse wheel zooms while playing. Both choices ar
     it enough to **join**. Members pay a fee every morning whether they turn up or not, every
     machine on the floor makes room for ten more of them, and a rating below three stars
     drives a tenth of them away each day. A juice window sells smoothies to the pavement.
+17. Earn $20,000,000,000 in total and the gate past the gym opens onto the **Luxury District**,
+    across a marble square with a fountain. Buy **Oak & Ember**, the furniture store. It is the
+    longest supply chain so far: logs go to the sawmill, each log is sawn into three planks, and
+    the planks go to the workshops that build chairs, side tables and sofas for the showroom.
+    Shoppers pick one piece and pay at a sales desk, and delivery **vans** pull up at the loading
+    dock for larger orders at a premium.
+18. Buy **The Gilded Key**, the hotel. Every guest checks in at reception for a key card, goes to
+    a room and sleeps, then leaves a tip on the bedside table and towels on the floor. A guest is
+    only sent when a clean room is free, so the rooms and the housekeepers set the pace, not the
+    queue. Breakfast trays are sold at reception and champagne at the lobby bar.
 
 Around the shops:
 
@@ -111,8 +124,16 @@ Around the shops:
   shop and hand out car wash vouchers. Downtown adds three more: wash coupons with every full
   tank, company vans for the fashion store, and pay-at-the-pump terminals from the electronics
   store. The Beachfront adds four: movie snacks and smoothie fruit from the supermarket, lobby
-  screens from the electronics store and club kit from the fashion store. The supplier needs a
-  manager.
+  screens from the electronics store and club kit from the fashion store. The Luxury District
+  adds four more: smart home sets from the electronics store and fabrics from the fashion store
+  for the furniture store, breakfast pastries from the bakery and furnished suites from the
+  furniture store for the hotel. The supplier needs a manager.
+- **Reputation** (on the map): every district has its own reputation with its customers. Each
+  customer served adds a point, a VIP adds three, and one who walks out angry takes two away.
+  At 150, 600, 2,000 and 6,000 points the district becomes Well Known, Popular, Famous and
+  Legendary: prices there rise by 3%, 6%, 10% and 15%, and VIPs turn up 1.25 to 2.5 times as
+  often. A tier once reached is never lost. Managed businesses keep earning a little reputation
+  each day while you are elsewhere, and more with a regional manager.
 - **Regional managers** (on the map): once every business in a district has a manager of its
   own, a director can be hired for the whole district. Its businesses then earn 90% instead of
   60% of their estimated profit while you are somewhere else, and 70% instead of 45% while the
@@ -149,6 +170,7 @@ src/
                supermarket.ts, icecream.ts, carwash.ts   Commercial Street
                petrol.ts, fashion.ts, electronics.ts     Downtown
                cinema.ts, gym.ts                         Beachfront
+               furniture.ts, hotel.ts                    Luxury District
                version.ts    version name, build number and release date
                contracts.ts  supply contracts between businesses
                meta.ts       achievements, regional managers, the daily and weekly challenge pools
@@ -213,6 +235,12 @@ whatever they choose by weight. `shows` gives a business showtimes: a cycle leng
 doors stay open, and how much faster or slower customers arrive in each part of it. `membership`
 lets customers who have used a machine join: the fee, the chance, and how many members each
 machine makes room for. Regional managers are listed in `REGIONAL` in `src/config/meta.ts`.
+A producer's input can `yield` several outputs (one log, three planks). A delivery service with
+`vehicle: 'van'` is visited by vans instead of scooters. A service marked `needsSeat` only draws
+a customer when a clean table is free for them, and its estimated income is capped by how fast
+the tables turn over; with the table model `room` the customer lies down to sleep and leaves
+laundry instead of rubbish. Shelf models `plinth` and `bar` are a showroom stage and a lobby bar.
+Reputation tiers and what they are worth are in `ECON.reputation` in `src/config/economy.ts`.
 
 ### Tuning the economy
 

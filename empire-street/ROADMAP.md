@@ -102,14 +102,30 @@ deliberately small. **Planned** is designed for in the data model but has no gam
 - New engine pieces any later business can use: menu items every customer buys, seating with
   its own model and length of stay, showtime traffic cycles, and memberships.
 
+## Phase 4b, part two: the Luxury District (done)
+
+- The Luxury District opens at $20,000,000,000 earned, behind a fourth gate and a marble square
+  with a fountain past the gym. Clipped trees and pale stone replace the sand.
+- Oak & Ember, the furniture store: timber, a sawmill that cuts three planks from a log, three
+  workshops, six showroom displays, two sales desks and a loading dock served by delivery vans.
+- The Gilded Key, the hotel: key cards at reception, eight rooms where guests sleep, two
+  housekeepers, breakfast from the kitchen and champagne at the lobby bar. Guests only arrive
+  when a clean room is free.
+- Reputation tiers per district (Local, Well Known, Popular, Famous, Legendary): earned by
+  serving customers, never lost once reached, worth up to 15% on prices and 2.5 times the VIPs.
+  Games saved before this start each district with a point for every customer already served.
+- A fifth regional manager, four more supply contracts (17 in all) and five more achievements
+  (47 in all).
+- New engine pieces any later business can use: delivery vans, services that wait for a free
+  table, and tables where the customer lies down.
+- `npm run test:luxury` covers all of the above.
+
 ## Phase 4b, the rest: the wider empire (planned)
 
-- Remaining industries: Furniture Store, Hotel, Manufacturing Factory, Logistics Warehouse,
-  Shopping Mall, Airport.
-- Remaining districts: Luxury District, Industrial Zone, Financial District, International Hub.
+- Remaining industries: Manufacturing Factory, Logistics Warehouse, Shopping Mall, Airport.
+- Remaining districts: Industrial Zone, Financial District, International Hub.
 - Prestige ("go public"): an explicit, confirmed choice that trades current businesses for a
   permanent income multiplier. Progress is never reset any other way.
-- Reputation tiers per district that unlock premium customers and prices.
 
 ## Look and feel pass (done)
 
