@@ -94,7 +94,7 @@ const closed = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'mall');
   return { open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 417 && o.z1 === 6), label: g.gateLabels()[5], buy: shop.buyAvailable(), owned: shop.owned, gates: g.street.gateMesh.length };
 });
-check('the Financial District is closed at first, behind a sixth gate', !closed.open && closed.wall && closed.gates === 6 && /\$3(\.00)?T/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the Financial District is closed at first, behind a sixth gate', !closed.open && closed.wall && closed.gates === 7 && /\$3(\.00)?T/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(411, 5);
 check('the barrier past the warehouse stops the player', stopped < 417, `x=${stopped.toFixed(1)}`);
 

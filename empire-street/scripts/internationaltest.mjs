@@ -166,6 +166,8 @@ await gameWait(6);
 check('the bag belt does not make suitcases by itself', await air(`return s.producers.find((p) => p.def.id === 'bagbelt').out.count;`) <= bagBelt + 2);
 
 // ---- 5. the player carries suitcases to the plane's hold ------------------------------------
+// (Just after a plane has left, so the next one does not take the bags before they are counted.)
+await page.waitForFunction(() => window.__es.sites.find((x) => x.def.id === 'airport').departureCountdown() > 30, null, { timeout: 120_000, polling: 100 });
 await air(`s.producers.find((p) => p.def.id === 'bagbelt').out.setCount(3);`);
 const belt = await air(`const p = s.producers.find((x) => x.def.id === 'bagbelt'); return { x: p.zone.x - s.x0, z: p.zone.z };`);
 await standAt(belt.x, belt.z);

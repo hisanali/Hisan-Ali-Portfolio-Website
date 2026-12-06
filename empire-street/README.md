@@ -410,6 +410,19 @@ The AI player finished with about $12.5 trillion earned in total and an income o
 billion a minute; the fitted mall alone was estimated at about $78 billion a minute, rent from
 the shop units included.
 
+The International Hub was measured on from there:
+
+| Milestone | Time after the mall manager |
+| --- | --- |
+| International Hub opens (at $20 trillion earned) | about 40 min |
+| Airport bought | about 1 h 24 min |
+| Airport fully fitted out (two desks, six rows of gate seats, duty-free, all staff) | about 1 h 47 min |
+| Airport manager (all eighteen businesses run themselves) | about 2 h 18 min |
+
+The AI player finished with about $67 trillion earned in total and an income of about $980
+billion a minute; the fitted airport alone was estimated at about $800 billion a minute, fares
+included. No passenger left angry during the run.
+
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
 
