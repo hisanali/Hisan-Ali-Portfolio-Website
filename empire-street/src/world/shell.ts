@@ -220,15 +220,16 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (CAFE.has(def.id)) {
       for (const x of [d0 - 2.0, d1 + 3.2, d0 - 4.0]) {
         if (!clear(x, 0.9)) continue;
-        bistroSet(b.push(x, 0, 0.95), shade(t.accent, -0.1), t.accent2, Math.round(x));
+        // tucked against the shop front, so the pavement in front stays clear to walk along
+        bistroSet(b.push(x, 0, 0.56), shade(t.accent, -0.1), t.accent2, Math.round(x));
         b.pop();
-        obstacles.push({ x0: x - 0.8, x1: x + 0.8, z0: 0.55, z1: 1.35 });
+        obstacles.push({ x0: x - 0.8, x1: x + 0.8, z0: 0.2, z1: 0.84 });
       }
     }
     const ax = d1 + 1.7;
     if (clear(ax, 0.35)) {
-      aBoard(b.push(ax, 0, 0.75, -0.35), t.wallTrim === 0xffffff ? 0x8a5c36 : shade(t.wallTrim, -0.35), t.accent); b.pop();
-      obstacles.push({ x0: ax - 0.36, x1: ax + 0.36, z0: 0.5, z1: 1.0 });
+      aBoard(b.push(ax, 0, 0.52, -0.35), t.wallTrim === 0xffffff ? 0x8a5c36 : shade(t.wallTrim, -0.35), t.accent); b.pop();
+      obstacles.push({ x0: ax - 0.36, x1: ax + 0.36, z0: 0.24, z1: 0.8 });
     }
     plant(b.push(W - 0.6, 0, -0.75)); b.pop();
     obstacles.push({ x0: W - 0.9, x1: W - 0.3, z0: -1.05, z1: -0.45 });
