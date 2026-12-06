@@ -31,7 +31,7 @@ assert(homeHtml.includes('/desk/desk.js'), 'Homepage is missing the Open Desk sh
 assert(homeHtml.includes('class="h-who-pitch"'), 'Homepage is missing the phone introduction');
 assert(homeHtml.includes('class="h-site-stat"') && homeHtml.includes('87.4M'), 'Homepage is missing the Bella campaign highlight');
 assert(homeHtml.includes('<b>700+</b><span>projects handled</span>') && homeHtml.includes('<b>250+</b><span>campaigns managed</span>'), 'Homepage is missing the confirmed personal stats');
-assert(homeHtml.includes('thumb-foundry.webp') && homeHtml.includes('thumb-bella-app.webp') && homeHtml.includes('thumb-empire-street-app.webp'), 'Homepage is missing the interactive sites and apps tiles');
+assert(homeHtml.includes('thumb-foundry.webp') && homeHtml.includes('thumb-bella-app.webp') && homeHtml.includes('thumb-empire-street-app.webp') && homeHtml.includes('device-bella.webp'), 'Homepage is missing the interactive sites and apps tiles');
 assert(!homeHtml.includes('project slots open'), 'Homepage still shows the outdated project slots claim');
 const toolsHub = await fetch('https://hisanali.com/tools/');
 assert(toolsHub.ok, `Tools hub returned ${toolsHub.status}`);
