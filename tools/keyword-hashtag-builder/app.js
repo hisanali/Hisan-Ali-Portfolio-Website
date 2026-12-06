@@ -1,8 +1,16 @@
 (function () {
   'use strict';
-  const { $, $$, esc, copy, segmented, steps } = window.TK;
+  const { $, $$, esc, copy, segmented, steps, ar, t } = window.TK;
 
-  const SAMPLE = `digital marketing oman
+  const SAMPLE = ar ? `تسويق رقمي
+إعلانات جوجل
+سوشيال ميديا مسقط
+تسويق رقمي
+تصميم مواقع
+تسويق المطاعم
+digital marketing oman
+SEO Muscat
+seo muscat` : `digital marketing oman
 SEO Muscat
 seo muscat
 google ads agency
@@ -30,7 +38,7 @@ website design oman`;
       const seen = new Set();
       items = items.filter((s) => { const key = s.toLowerCase(); if (seen.has(key)) { dupes++; return false; } seen.add(key); return true; });
     }
-    if (el.sort.checked) items.sort((a, b) => a.localeCompare(b, ['en', 'ar']));
+    if (el.sort.checked) items.sort((a, b) => a.localeCompare(b, ar ? ['ar', 'en'] : ['en', 'ar']));
     return { items, dupes };
   }
 
@@ -53,24 +61,26 @@ website design oman`;
     if (f === 'phrase') text = items.map((k) => `"${k}"`).join('\n');
     if (f === 'exact') text = items.map((k) => `[${k}]`).join('\n');
     el.out.value = text;
-    const ar = items.filter(isArabic).length;
+    const arabic = items.filter(isArabic).length;
     const tags = f === 'hashtags' ? text.split(' ').filter(Boolean).length : 0;
-    el.stats.innerHTML = `<span class="tk-chip is-hl">${items.length} keywords</span><span class="tk-chip">${items.length - ar} English</span><span class="tk-chip">${ar} Arabic</span>${dupes ? `<span class="tk-chip is-ok">${dupes} duplicates removed</span>` : ''}<span class="tk-chip">${text.length} characters</span>`;
+    el.stats.innerHTML = ar
+      ? `<span class="tk-chip is-hl">الكلمات: ${items.length}</span><span class="tk-chip">إنجليزية: ${items.length - arabic}</span><span class="tk-chip">عربية: ${arabic}</span>${dupes ? `<span class="tk-chip is-ok">حُذف المكرر: ${dupes}</span>` : ''}<span class="tk-chip">الأحرف: ${text.length}</span>`
+      : `<span class="tk-chip is-hl">${items.length} keywords</span><span class="tk-chip">${items.length - arabic} English</span><span class="tk-chip">${arabic} Arabic</span>${dupes ? `<span class="tk-chip is-ok">${dupes} duplicates removed</span>` : ''}<span class="tk-chip">${text.length} characters</span>`;
     const warns = [];
-    if (f === 'hashtags' && tags > 30) warns.push(`Instagram allows up to 30 hashtags per post — you have ${tags}.`);
-    if (f === 'hashtags' && tags > 5) warns.push('Tip: 3–5 focused hashtags usually perform as well as 30 on most platforms.');
+    if (f === 'hashtags' && tags > 30) warns.push(t(`Instagram allows up to 30 hashtags per post — you have ${tags}.`, `يسمح إنستغرام بثلاثين وسمًا كحد أقصى في المنشور، ولديك ${tags}.`));
+    if (f === 'hashtags' && tags > 5) warns.push(t('Tip: 3–5 focused hashtags usually perform as well as 30 on most platforms.', 'نصيحة: من 3 إلى 5 وسوم مركّزة تؤدي غالبًا مثل 30 وسمًا في معظم المنصات.'));
     el.warn.hidden = !warns.length;
     el.warn.querySelector('span').textContent = warns.join(' ');
     // Group by first word so related keywords sit together.
     const groups = new Map();
     items.forEach((k) => { const first = k.split(' ')[0]; groups.set(first, [...(groups.get(first) || []), k]); });
     const multi = [...groups].filter(([, v]) => v.length > 1).sort((a, b) => b[1].length - a[1].length).slice(0, 8);
-    el.groups.innerHTML = multi.length ? multi.map(([g, v]) => `<li><b dir="auto">${esc(g)}</b><span class="tk-count">${v.length}</span><p dir="auto">${v.map(esc).join(' · ')}</p></li>`).join('') : '<li class="tk-help">Groups of related keywords appear here.</li>';
+    el.groups.innerHTML = multi.length ? multi.map(([g, v]) => `<li><b dir="auto">${esc(g)}</b><span class="tk-count">${v.length}</span><p dir="auto">${v.map(esc).join(' · ')}</p></li>`).join('') : `<li class="tk-help">${t('Groups of related keywords appear here.', 'تظهر هنا مجموعات الكلمات المترابطة.')}</li>`;
     el.copyBtn.disabled = !text;
     tracker.set(!items.length ? 1 : 3);
   }
 
-  el.copyBtn.addEventListener('click', () => copy(el.out.value, 'Copied to clipboard'));
+  el.copyBtn.addEventListener('click', () => copy(el.out.value, t('Copied to clipboard', 'تم نسخ النتيجة')));
   el.sample.addEventListener('click', () => { el.input.value = SAMPLE; run(); });
   el.clear.addEventListener('click', () => { el.input.value = ''; run(); el.input.focus(); });
   [el.input, el.add].forEach((i) => i.addEventListener('input', run));

@@ -3,7 +3,7 @@
    point a direction. Fonts come from desk.css (Noto Kufi Arabic for html[lang="ar"]). */
 
 /* small mono labels move to the body face: capitals and letter spacing break Arabic script */
-html[lang="ar"] .tk :is(.tk-crumbs, .tk-studio-id small, .tk-how-n, .tk-label output, .tk-label .tk-val, .tk-label .tk-req, .tk-kicker, .tk-count):not(:lang(en)) { font-family: var(--f-body); font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+html[lang="ar"] .tk :is(.tk-crumbs, .tk-studio-id small, .tk-how-n, .tk-label output, .tk-label .tk-val, .tk-label .tk-req, .tk-kicker, .tk-count, .tk-chip, .tk-private):not(:lang(en)) { font-family: var(--f-body); font-size: 12.5px; letter-spacing: 0; text-transform: none; }
 html[lang="ar"] .tk :is(h1, h2, h3, .tk-panel-title, .tk-studio-id b) { letter-spacing: 0; line-height: 1.25; }
 html[lang="ar"] .tk-hero h1 { line-height: 1.2; }
 
@@ -21,9 +21,20 @@ html[dir="rtl"] .tk-more a:hover .tk-go { transform: scaleX(-1) translate(2px, -
 html[dir="rtl"] .tk .tk-i:is(:has(use[href="#tk-i-arrow"]), :has(use[href="#tk-i-out"])):not(.tk-go) { transform: scaleX(-1); }
 /* sliders fill from the left, as their tracks are drawn */
 html[dir="rtl"] .tk-range { direction: ltr; }
+/* switches start on the right and slide left when on */
+html[dir="rtl"] .tk-switch input::after { left: auto; right: 3px; }
+html[dir="rtl"] .tk-switch input:checked::after { transform: translateX(-18px); }
+/* page number on a thumbnail, the phone action bar, plain list rows */
+html[dir="rtl"] .tk-n { left: auto; right: -7px; }
+html[dir="rtl"] .tk-dock { padding: 8px 16px 8px 8px; }
+html[dir="rtl"] .tk-item.is-plain { padding-left: 0; padding-right: 10px; }
 /* addresses, numbers, colour codes and code read left to right */
 html[dir="rtl"] .tk :is(.tk-code, .tk-color input[type=text], input[type=tel], input[type=url], input[type=email]) { direction: ltr; text-align: right; }
 html[dir="rtl"] .tk .tk-code { text-align: left; }
+/* image sizes, file sizes and the file extension stay in reading order */
+html[dir="rtl"] .tk-list .tk-chip:not(.is-err), html[dir="rtl"] .tk-suffix > span { direction: ltr; unicode-bidi: isolate; }
+/* an empty box that takes either language shows its Arabic hint from the right */
+html[dir="rtl"] .tk :is(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; }
 
 @media (max-width: 720px) {
   html[dir="rtl"] .tk-studio-bar::before { margin-right: 0; margin-left: 30px; }

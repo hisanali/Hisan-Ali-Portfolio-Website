@@ -49,7 +49,7 @@ assert(article.ok, `Sample article returned ${article.status}`);
 const articleHtml = await article.text();
 assert(articleHtml.includes('/desk/article.css') && !articleHtml.includes('class="ua-header'), 'Articles are not on the Open Desk article template');
 // Phase 8: Arabic pages right to left on the desk, the remaining pages on the desk, and the error page
-for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/ar.css']], ['legal/terms/', ['/desk/legal.css']], ['gcc/oman/', ['/desk/market.css']], ['speed-test/', ['/desk/speed.css']], ['lab/', ['/desk/lab.css']], ['growth-diagnostic/', ['/desk/diagnostic.css']], ['resources/oman-marketing-calendar-2027/', ['data-shell="desk"']], ['ar/tools/whatsapp-link-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/qr-code-generator/', ['dir="rtl"', 'tool-kit-rtl.css']]]) {
+for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/ar.css']], ['legal/terms/', ['/desk/legal.css']], ['gcc/oman/', ['/desk/market.css']], ['speed-test/', ['/desk/speed.css']], ['lab/', ['/desk/lab.css']], ['growth-diagnostic/', ['/desk/diagnostic.css']], ['resources/oman-marketing-calendar-2027/', ['data-shell="desk"']], ['ar/tools/whatsapp-link-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/qr-code-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/keyword-hashtag-builder/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/image-to-pdf/', ['dir="rtl"', 'tool-kit-rtl.css']]]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();

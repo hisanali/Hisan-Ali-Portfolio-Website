@@ -132,6 +132,8 @@ const arSections: Section[] = [
   { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
     { label: 'مولّد روابط واتساب', href: '/ar/tools/whatsapp-link-generator/' },
     { label: 'مولّد رموز QR', href: '/ar/tools/qr-code-generator/' },
+    { label: 'الكلمات المفتاحية والوسوم', href: '/ar/tools/keyword-hashtag-builder/' },
+    { label: 'تحويل الصور إلى PDF', href: '/ar/tools/image-to-pdf/' },
     'rule',
     { label: 'فحص النمو في 3 دقائق', href: '/growth-diagnostic/', hint: 'English' },
     { label: 'اختبار سرعة الصفحة', href: '/speed-test/', hint: 'English' },
@@ -279,7 +281,7 @@ export const deskFooterAr = `<footer class="d-foot">
         <p>مسوّق رقمي في مسقط. سيو وإعلانات مدفوعة واستراتيجية للشركات في عُمان ودول الخليج، إلى جانب الأدوات والتطبيقات والألعاب على هذا الموقع.</p>
         <a class="d-foot-mail" href="mailto:workhisan@gmail.com" lang="en">workhisan@gmail.com</a>
       </div>
-      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a></nav>
+      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a><a href="/ar/tools/keyword-hashtag-builder/">الوسوم</a><a href="/ar/tools/image-to-pdf/">الصور إلى PDF</a></nav>
       <nav aria-label="دول الخليج"><h2>دول الخليج</h2><a href="/ar/uae/">الإمارات</a><a href="/ar/ksa/">السعودية</a><a href="/ar/qatar/">قطر</a><a href="/ar/bahrain/">البحرين</a><a href="/ar/kuwait/">الكويت</a></nav>
       <nav aria-label="English" lang="en"><h2>English</h2><a href="/" hreflang="en">Home</a><a href="/work/" hreflang="en">Work</a><a href="/services/" hreflang="en">Services</a><a href="/blog/" hreflang="en">Insights</a><a href="/tools/" hreflang="en">Tools</a><a href="/games/" hreflang="en">Play</a><a href="/about/" hreflang="en">About</a></nav>
     </div>

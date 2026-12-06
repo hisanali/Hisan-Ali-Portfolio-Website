@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = 'https://hisanali.com'
-VERSION = '20261209-1'
+VERSION = '20261210-1'
 
 FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -26,7 +26,6 @@ FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 
 # phrases both tool pages share
 COMMON = [
-    ('Free marketing tool · no sign-up', 'أداة تسويق مجانية · من دون تسجيل'),
     ('</svg>No sign-up</li>', '</svg>من دون تسجيل</li>'),
     ('aria-label="Progress"', 'aria-label="الخطوات"'),
     ('</svg>Runs on your device</span>', '</svg>يعمل على جهازك</span>'),
@@ -38,16 +37,28 @@ COMMON = [
     ('>Questions, answered</h2>', '>أسئلة شائعة</h2>'),
 ]
 
+# every Arabic tool, as listed under "أدوات أخرى" on the others: colour, icon, short note
+CARDS = {
+    'whatsapp-link-generator': ('#a8e6c2', 'whatsapp', 'روابط وأزرار ورموز QR لواتساب'),
+    'qr-code-generator': ('#dfff63', 'qr', 'رموز QR بتصميمك تُمسح بسهولة'),
+    'keyword-hashtag-builder': ('#f5b9e2', 'text', 'قوائم ووسوم بالعربية والإنجليزية'),
+    'image-to-pdf': ('#f5b9e2', 'file', 'الصور والمستندات الممسوحة في ملف واحد'),
+}
+
+# hero ticks used by the file and list tools
+PRIVATE = [
+    ('</svg>Files never leave your device</li>', '</svg>ملفاتك لا تغادر جهازك</li>'),
+    ('</svg>Free, no limits</li>', '</svg>مجانية وبلا حدود</li>'),
+]
+
 TOOLS = {
     'whatsapp-link-generator': {
         'name': 'مولّد روابط واتساب',
         'title': 'مولّد روابط واتساب | روابط wa.me وأزرار ورموز QR مجانًا',
         'description': 'أنشئ رابط واتساب للمحادثة المباشرة مع رسالة جاهزة، وزرًّا جاهزًا للصق في موقعك، ورمز QR للطباعة. مجاني ومن دون تسجيل.',
         'keywords': 'مولد رابط واتساب, رابط واتساب مباشر, رابط wa.me, زر واتساب للموقع, باركود واتساب, رمز QR واتساب',
-        'more': [
-            ('/ar/tools/qr-code-generator/', '#dfff63', 'qr', 'مولّد رموز QR', 'رموز QR بتصميمك تُمسح بسهولة'),
-        ],
         'table': [
+            ('Free marketing tool · no sign-up', 'أداة تسويق مجانية · من دون تسجيل'),
             ('<h1>Start WhatsApp chats <span class="tk-scribble">in one tap</span></h1>', '<h1>ابدأ محادثات واتساب <span class="tk-scribble">بلمسة واحدة</span></h1>'),
             ('Create a click-to-chat link with a ready-made message, a website button you can paste anywhere, and a QR code for print.', 'أنشئ رابط محادثة مع رسالة جاهزة، وزرًّا لموقعك تلصقه في أي مكان، ورمز QR للمطبوعات.'),
             ('</svg>Works with WhatsApp Business</li>', '</svg>يعمل مع واتساب للأعمال</li>'),
@@ -107,10 +118,8 @@ TOOLS = {
         'title': 'مولّد رموز QR مجاني | روابط وواتساب وواي فاي وبطاقات اتصال',
         'description': 'أنشئ رموز QR لروابط المواقع وواتساب والواي فاي وبطاقات الاتصال، بألوانك وشعارك، مع فحص لسهولة المسح. مجاني ومن دون تسجيل ولا تنتهي صلاحيته.',
         'keywords': 'مولد رمز QR, انشاء باركود, باركود واتساب, باركود واي فاي, رمز QR بشعار, QR code بالعربي',
-        'more': [
-            ('/ar/tools/whatsapp-link-generator/', '#a8e6c2', 'whatsapp', 'مولّد روابط واتساب', 'روابط وأزرار ورموز QR لواتساب'),
-        ],
         'table': [
+            ('Free marketing tool · no sign-up', 'أداة تسويق مجانية · من دون تسجيل'),
             ('<h1>QR codes <span class="tk-scribble">people scan</span></h1>', '<h1>رموز QR <span class="tk-scribble">تُمسح بسهولة</span></h1>'),
             ('Links, WhatsApp, Wi-Fi, contact cards and more — styled with your colours and logo, checked for scannability, free forever.', 'روابط وواتساب وواي فاي وبطاقات اتصال وغيرها، بألوانك وشعارك، مع فحص لسهولة المسح، ومجانًا دائمًا.'),
             ('</svg>Codes never expire</li>', '</svg>رموز لا تنتهي صلاحيتها</li>'),
@@ -173,6 +182,123 @@ TOOLS = {
             ('<p>Point the code at a link with UTM tags — build one with the <a href="/tools/utm-builder/">UTM Builder</a> — and check the visits in Google Analytics.</p>', '<p>اجعل الرمز يفتح رابطًا يحمل وسوم UTM، وأنشئه بأداة <a href="/tools/utm-builder/" hreflang="en">UTM Builder</a>، ثم تابع الزيارات في Google Analytics.</p>'),
         ],
     },
+    'keyword-hashtag-builder': {
+        'name': 'منشئ الكلمات المفتاحية والوسوم',
+        'title': 'منشئ الكلمات المفتاحية والهاشتاغات | قوائم بالعربية والإنجليزية',
+        'description': 'نظّف قوائم الكلمات المفتاحية بالعربية والإنجليزية: احذف المكرر، وأضف المدن، وحوّلها إلى هاشتاغات أو أنواع مطابقة لإعلانات جوجل. مجاني ومن دون تسجيل.',
+        'keywords': 'مولد هاشتاغات, هاشتاقات عربية, منشئ الكلمات المفتاحية, كلمات مفتاحية للسيو, مطابقة العبارة, هاشتاغ انستقرام',
+        'table': PRIVATE + [
+            ('Free marketing tool · no sign-up', 'أداة تسويق مجانية · من دون تسجيل'),
+            ('<h1>Clean keyword lists, <span class="tk-scribble">instant hashtags</span></h1>', '<h1>قوائم كلمات مرتّبة <span class="tk-scribble">ووسوم فورية</span></h1>'),
+            ('Paste messy keywords in Arabic or English. Remove duplicates, add locations, and turn them into hashtags or Google Ads match types.', 'الصق كلماتك المفتاحية بالعربية أو الإنجليزية مهما كانت مبعثرة. احذف المكرر، وأضف المدن، وحوّلها إلى وسوم (هاشتاغات) أو أنواع مطابقة لإعلانات جوجل.'),
+            ('<section class="tk-app" aria-label="Keyword & Hashtag Builder">', '<section class="tk-app" aria-label="منشئ الكلمات المفتاحية والوسوم">'),
+            ('<b>Keyword & Hashtag Builder</b><small>Arabic + English lists</small>', '<b>منشئ الكلمات المفتاحية والوسوم</b><small>قوائم بالعربية والإنجليزية</small>'),
+            ('<b>Paste</b>', '<b>اللصق</b>'), ('<b>Format</b>', '<b>التنسيق</b>'), ('<b>Copy</b>', '<b>النسخ</b>'),
+            ('Your keywords</h2>', 'كلماتك المفتاحية</h2>'),
+            ('</svg>Sample list</button>', '</svg>قائمة تجريبية</button>'),
+            ('</svg>Clear</button>', '</svg>مسح</button>'),
+            ('<label class="tk-sr" for="khInput">Keywords</label>', '<label class="tk-sr" for="khInput">الكلمات المفتاحية</label>'),
+            ('placeholder="One per line, or separated by commas — Arabic and English both work…"', 'placeholder="كلمة في كل سطر، أو افصل بينها بفواصل، بالعربية أو الإنجليزية…"'),
+            ('for="khAdd">Add locations or modifiers <span class="tk-val">optional</span></label>', 'for="khAdd">أضف مدنًا أو كلمات مُلحقة <span class="tk-val">اختياري</span></label>'),
+            ('placeholder="oman, muscat, مسقط"', 'placeholder="مسقط، عمان، oman"'),
+            ('Creates extra combinations like “seo agency oman”.', 'تُنشئ تركيبات إضافية مثل «تسويق رقمي مسقط».'),
+            ('Related groups</h2>', 'مجموعات مترابطة</h2>'),
+            ('<aside class="tk-panel" aria-label="Settings">', '<aside class="tk-panel" aria-label="النتيجة">'),
+            ('<h2 class="tk-panel-title">Result</h2>', '<h2 class="tk-panel-title">النتيجة</h2>'),
+            ('<span class="tk-label">Format</span><div class="tk-seg" id="khFormat" role="group">', '<span class="tk-label">الصيغة</span><div class="tk-seg" id="khFormat" role="group" aria-label="الصيغة">'),
+            ('aria-pressed="true">#Tags</button>', 'aria-pressed="true">#وسوم</button>'),
+            ('data-value="lines">Lines</button>', 'data-value="lines">أسطر</button>'),
+            ('data-value="comma">Commas</button>', 'data-value="comma">فواصل</button>'),
+            ('data-value="phrase">"Phrase"</button>', 'data-value="phrase">"عبارة"</button>'),
+            ('data-value="exact">[Exact]</button>', 'data-value="exact">[تامة]</button>'),
+            ('<span class="tk-label">Hashtag style</span><div class="tk-seg" id="khHashStyle" role="group">', '<span class="tk-label">نمط الوسوم الإنجليزية</span><div class="tk-seg" id="khHashStyle" role="group" aria-label="نمط الوسوم الإنجليزية">'),
+            ('aria-pressed="true">#lowercase</button>', 'aria-pressed="true" lang="en" dir="ltr">#lowercase</button>'),
+            ('data-value="camel">#camelCase</button>', 'data-value="camel" lang="en" dir="ltr">#camelCase</button>'),
+            ('data-value="title">#TitleCase</button>', 'data-value="title" lang="en" dir="ltr">#TitleCase</button>'),
+            ('Remove duplicates<input', 'حذف المكرر<input'),
+            ('Lowercase English<input', 'أحرف إنجليزية صغيرة<input'),
+            ('Sort A–Z<input', 'ترتيب أبجدي<input'),
+            ('aria-label="Formatted result"', 'aria-label="النتيجة المنسّقة"'),
+            ('</svg>Copy result</button>', '</svg>نسخ النتيجة</button>'),
+            ('Bilingual keyword lists without the spreadsheet gymnastics.', 'قوائم كلمات بلغتين من دون عناء جداول البيانات.'),
+            ('<b>Paste your keywords</b><p>From Keyword Planner, a spreadsheet or your notes — any separators, Arabic or English.</p>', '<b>الصق كلماتك</b><p>من مخطط الكلمات الرئيسية أو جدول بيانات أو ملاحظاتك، بأي فواصل، بالعربية أو الإنجليزية.</p>'),
+            ('<b>Clean and format</b><p>Remove duplicates, add locations, and pick hashtags, lines, commas or Google Ads match types.</p>', '<b>نظّفها ونسّقها</b><p>احذف المكرر، وأضف المدن، واختر وسومًا أو أسطرًا أو فواصل أو أنواع المطابقة في إعلانات جوجل.</p>'),
+            ('<b>Copy and use</b><p>Paste into Instagram, TikTok, Google Ads or your SEO plan.</p>', '<b>انسخها واستخدمها</b><p>الصقها في إنستغرام أو تيك توك أو إعلانات جوجل أو خطة السيو.</p>'),
+            ('<h2>Private by design</h2><p>Your keyword lists are processed in your browser and never sent anywhere.</p>', '<h2>خصوصيتك أولًا</h2><p>تُعالَج قوائمك داخل متصفحك ولا تُرسل إلى أي مكان.</p>'),
+            ('<summary>How are Arabic hashtags handled?<span>', '<summary>كيف تُكتب الوسوم العربية؟<span>'),
+            ('<p>Arabic words are joined with underscores (e.g. #تسويق_رقمي), which is how Arabic hashtags are usually written so they stay readable.</p>', '<p>تُربط الكلمات العربية بشرطة سفلية مثل #تسويق_رقمي، وهي الطريقة المعتادة لكتابة الوسوم العربية لتبقى سهلة القراءة.</p>'),
+            ('<summary>What are phrase and exact match?<span>', '<summary>ما مطابقة العبارة والمطابقة التامة؟<span>'),
+            ('<p>Google Ads match types: "phrase" shows ads for searches containing your phrase, and [exact] targets searches with the same meaning as your keyword.</p>', '<p>هي أنواع مطابقة في إعلانات جوجل: "العبارة" تعرض إعلانك لعمليات البحث التي تتضمن عبارتك، و[التامة] تستهدف عمليات البحث التي تحمل معنى كلمتك نفسه.</p>'),
+            ('<summary>How many hashtags should I use?<span>', '<summary>كم وسمًا أستخدم؟<span>'),
+            ('<p>Instagram allows 30, but 3–5 relevant hashtags usually work as well. Mix broad, niche and local tags.</p>', '<p>يسمح إنستغرام بثلاثين وسمًا، لكن 3 إلى 5 وسوم مناسبة تؤدي الغرض غالبًا. امزج بين وسوم عامة ومتخصصة ومحلية.</p>'),
+            ('<summary>Can I paste from Excel?<span>', '<summary>هل يمكنني اللصق من Excel؟<span>'),
+            ('<p>Yes. Copy a column from Excel or Google Sheets and paste it straight in — each cell becomes a keyword.</p>', '<p>نعم. انسخ عمودًا من Excel أو Google Sheets والصقه مباشرة، وتصبح كل خلية كلمة مفتاحية.</p>'),
+        ],
+    },
+    'image-to-pdf': {
+        'name': 'تحويل الصور إلى PDF',
+        'title': 'تحويل الصور إلى PDF مجانًا | دمج الصور في ملف واحد',
+        'description': 'حوّل الصور والمستندات الممسوحة ولقطات الشاشة إلى ملف PDF واحد. رتّب الصفحات ودوّرها واختر الحجم داخل متصفحك ومن دون رفع ملفات. مجاني وبلا علامة مائية.',
+        'keywords': 'تحويل الصور الى pdf, تحويل صورة الى pdf, دمج الصور في pdf, jpg الى pdf, تحويل الصور الى ملف pdf مجانا',
+        'table': PRIVATE + [
+            ('Free PDF tool · no sign-up', 'أداة PDF مجانية · من دون تسجيل'),
+            ('<h1>Images into <span class="tk-scribble">one PDF</span></h1>', '<h1>صورك في <span class="tk-scribble">ملف PDF واحد</span></h1>'),
+            ('Turn photos, scans and screenshots into a tidy PDF. Reorder, rotate and choose your page size in a few taps.', 'حوّل الصور والمستندات الممسوحة ولقطات الشاشة إلى ملف PDF مرتّب. رتّبها ودوّرها واختر حجم الصفحة بلمسات قليلة.'),
+            ('<section class="tk-app" aria-label="Image to PDF">', '<section class="tk-app" aria-label="تحويل الصور إلى PDF">'),
+            ('<b>Image to PDF</b><small>Photos and scans to PDF</small>', '<b>تحويل الصور إلى PDF</b><small>الصور والمستندات الممسوحة إلى PDF</small>'),
+            ('<span>1</span><b>Add images</b>', '<span>1</span><b>إضافة الصور</b>'),
+            ('<span>2</span><b>Arrange</b>', '<span>2</span><b>الترتيب</b>'),
+            ('<span>3</span><b>Download</b>', '<span>3</span><b>التنزيل</b>'),
+            ('<h3 id="ipResultTitle">Your PDF is ready</h3>', '<h3 id="ipResultTitle">ملف PDF جاهز</h3>'),
+            ('</svg>Download</button>', '</svg>تنزيل</button>'),
+            ('</svg>Start over</button>', '</svg>البدء من جديد</button>'),
+            ('<h2 class="tk-drop-title">Drop your images here</h2>', '<h2 class="tk-drop-title">أفلت صورك هنا</h2>'),
+            ('Photos, scans or screenshots — each image becomes a page, in the order you choose.', 'صور أو مستندات ممسوحة أو لقطات شاشة، وتصبح كل صورة صفحة بالترتيب الذي تختاره.'),
+            ('</svg>Choose images</button>', '</svg>اختر الصور</button>'),
+            ('</svg>Try a sample</button>', '</svg>جرّب مثالًا</button>'),
+            ('<div class="tk-drop-types">', '<div class="tk-drop-types" dir="ltr">'),
+            ('<p class="tk-drop-hint">Or drop files anywhere on the page · paste with <kbd>Ctrl</kbd>+<kbd>V</kbd></p>', '<p class="tk-drop-hint">أو أفلت الملفات في أي مكان من الصفحة · الصق بـ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></p>'),
+            ('<h2>Pages <span class="tk-count" id="ipCount">0</span></h2>', '<h2>الصفحات <span class="tk-count" id="ipCount">0</span></h2>'),
+            ('</svg>A–Z</button>', '</svg>ترتيب أبجدي</button>'),
+            ('</svg>Clear</button>', '</svg>مسح</button>'),
+            ('</svg>Add more images <small>drop, browse or paste</small></button>', '</svg>أضف صورًا أخرى <small>أفلت أو تصفّح أو الصق</small></button>'),
+            ('<aside class="tk-panel" aria-label="Settings">', '<aside class="tk-panel" aria-label="إعداد الصفحة">'),
+            ('<h2 class="tk-panel-title">Page setup</h2>', '<h2 class="tk-panel-title">إعداد الصفحة</h2>'),
+            ('<span class="tk-label">Page size</span><div class="tk-seg" id="ipSize" role="group">', '<span class="tk-label">حجم الصفحة</span><div class="tk-seg" id="ipSize" role="group" aria-label="حجم الصفحة">'),
+            ('data-value="letter">Letter</button>', 'data-value="letter" lang="en">Letter</button>'),
+            ('data-value="fit">Fit image</button>', 'data-value="fit">بحجم الصورة</button>'),
+            ('<span class="tk-label">Orientation</span><div class="tk-seg" id="ipOrient" role="group">', '<span class="tk-label">الاتجاه</span><div class="tk-seg" id="ipOrient" role="group" aria-label="الاتجاه">'),
+            ('aria-pressed="true">Auto</button>', 'aria-pressed="true">تلقائي</button>'),
+            ('data-value="portrait">Portrait</button>', 'data-value="portrait">طولي</button>'),
+            ('data-value="landscape">Landscape</button>', 'data-value="landscape">عرضي</button>'),
+            ('<span class="tk-label">Margin</span><div class="tk-seg" id="ipMargin" role="group">', '<span class="tk-label">الهامش</span><div class="tk-seg" id="ipMargin" role="group" aria-label="الهامش">'),
+            ('data-value="none">None</button>', 'data-value="none">بلا هامش</button>'),
+            ('data-value="small" aria-pressed="true">Small</button>', 'data-value="small" aria-pressed="true">صغير</button>'),
+            ('data-value="large">Large</button>', 'data-value="large">كبير</button>'),
+            ('<span class="tk-label">Image quality</span><div class="tk-seg" id="ipQuality" role="group">', '<span class="tk-label">جودة الصور</span><div class="tk-seg" id="ipQuality" role="group" aria-label="جودة الصور">'),
+            ('data-value="high" aria-pressed="true">High</button>', 'data-value="high" aria-pressed="true">عالية</button>'),
+            ('data-value="compact">Smaller file</button>', 'data-value="compact">ملف أصغر</button>'),
+            ('<p class="tk-help">“Smaller file” resizes big photos — ideal for email.</p>', '<p class="tk-help">«ملف أصغر» يصغّر الصور الكبيرة، وهو مثالي للبريد الإلكتروني.</p>'),
+            ('for="ipName">File name</label>', 'for="ipName">اسم الملف</label>'),
+            ('id="ipName" placeholder="images"', 'id="ipName" placeholder="صور" dir="auto"'),
+            ('</svg>Create PDF</button>', '</svg>إنشاء ملف PDF</button>'),
+            ('<p class="tk-hint" id="ipHint">Add images to begin.</p>', '<p class="tk-hint" id="ipHint">أضف صورًا للبدء.</p>'),
+            ('<span data-progress-label>Working…</span>', '<span data-progress-label>جارٍ العمل…</span>'),
+            ('Three quick steps. No account, no waiting in a queue, no watermark.', 'ثلاث خطوات سريعة. بلا حساب ولا انتظار ولا علامة مائية.'),
+            ('<b>Add images</b><p>Drop, browse or paste screenshots. Phone photos are turned the right way up automatically.</p>', '<b>أضف الصور</b><p>أفلتها أو تصفّحها أو الصق لقطات الشاشة، وتُعدَّل صور الهاتف إلى الاتجاه الصحيح تلقائيًا.</p>'),
+            ('<b>Arrange the pages</b><p>Drag to reorder, rotate any image, and choose A4, Letter or pages that fit each image.</p>', '<b>رتّب الصفحات</b><p>اسحب لتغيير الترتيب، ودوّر أي صورة، واختر A4 أو Letter أو صفحات بحجم كل صورة.</p>'),
+            ('<b>Create the PDF</b><p>Each image is centred on its own page and the PDF downloads instantly.</p>', '<b>أنشئ ملف PDF</b><p>توضع كل صورة في منتصف صفحتها، ويُنزَّل الملف فورًا.</p>'),
+            ('<h2>Private by design</h2><p>Everything happens inside your browser tab. Your files aren’t uploaded, stored or seen by anyone — not even us.</p>', '<h2>خصوصيتك أولًا</h2><p>كل شيء يحدث داخل تبويب المتصفح. ملفاتك لا تُرفع ولا تُخزَّن ولا يراها أحد، ولا حتى نحن.</p>'),
+            ('<summary>Are my files uploaded anywhere?<span>', '<summary>هل تُرفع ملفاتي إلى أي مكان؟<span>'),
+            ('<p>No. Everything runs inside your browser tab with JavaScript. Your files never leave your device, and nothing is stored after you close the page.</p>', '<p>لا. كل شيء يعمل داخل تبويب المتصفح. ملفاتك لا تغادر جهازك، ولا يُحفظ شيء بعد إغلاق الصفحة.</p>'),
+            ('<summary>What does “Auto” orientation do?<span>', '<summary>ماذا يفعل الاتجاه «تلقائي»؟<span>'),
+            ('<p>Each page follows its image: landscape photos get landscape pages, portrait photos get portrait pages.</p>', '<p>تتبع كل صفحة صورتها: الصور العرضية تأخذ صفحات عرضية، والصور الطولية تأخذ صفحات طولية.</p>'),
+            ('<summary>How do I make the PDF smaller?<span>', '<summary>كيف أصغّر حجم ملف PDF؟<span>'),
+            ('<p>Choose <strong>Smaller file</strong> under Image quality. Large photos are resized to a sensible resolution and compressed.</p>', '<p>اختر <strong>ملف أصغر</strong> تحت «جودة الصور»، فتُصغَّر الصور الكبيرة إلى دقة مناسبة وتُضغط.</p>'),
+            ('<summary>Are transparent PNGs supported?<span>', '<summary>هل تُدعم صور PNG الشفافة؟<span>'),
+            ('<p>Yes. In High quality transparency is kept; Smaller file places images on a white background.</p>', '<p>نعم. في الجودة العالية تبقى الشفافية، أما «ملف أصغر» فيضع الصور على خلفية بيضاء.</p>'),
+        ],
+    },
 }
 
 
@@ -182,9 +308,9 @@ def swap(page, old, new, where):
     return page.replace(old, new)
 
 
-def more_section(more):
+def more_section(slug):
     """The closing "more tools" list: the other Arabic tools, then the English hub."""
-    items = list(more) + [
+    items = [(f'/ar/tools/{other}/', *CARDS[other][:2], TOOLS[other]['name'], CARDS[other][2]) for other in TOOLS if other != slug] + [
         ('/ar/', '#2343ee', 'globe', 'التسويق الرقمي في عُمان', 'سيو وإعلانات ووسائل تواصل بالعربية'),
     ]
     links = ''.join(
@@ -253,7 +379,7 @@ def build(slug, tool):
     for old, new in COMMON + tool['table']:
         page = swap(page, old, new, where)
     page = re.sub(r'<section class="tk-section">\s*<div class="tk-wrap">\s*<h2 class="tk-h2">More free tools</h2>[\s\S]*?</section>\s*</main>',
-                  lambda _: more_section(tool['more']), page, count=1)
+                  lambda _: more_section(slug), page, count=1)
     if 'More free tools' in page:
         sys.exit(f'{where}: the "More free tools" section was not replaced')
 

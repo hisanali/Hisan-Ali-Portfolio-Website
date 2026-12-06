@@ -13,6 +13,8 @@
   /* Arabic tool pages (/ar/tools/) share these scripts; t() picks the wording for the page language */
   const ar = document.documentElement.lang === 'ar';
   const t = (en, arabic) => (ar ? arabic : en);
+  /* Arabic counted nouns: arCount(3, ['صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة']) -> '3 صفحات' */
+  const arCount = (n, [one, two, few, many]) => (n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n} ${few}` : `${n} ${many}`);
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -131,7 +133,7 @@
       if (!files.length) return;
       const ok = opts.accept ? files.filter(opts.accept) : files;
       const rejected = files.length - ok.length;
-      if (rejected) toast(opts.rejectMessage ? opts.rejectMessage(rejected) : `${plural(rejected, 'file')} skipped — unsupported type.`, 'err');
+      if (rejected) toast(opts.rejectMessage ? opts.rejectMessage(rejected) : t(`${plural(rejected, 'file')} skipped — unsupported type.`, `تم تجاهل ملفات بنوع غير مدعوم (${rejected}).`), 'err');
       if (ok.length) opts.onFiles(ok);
     };
     el.addEventListener('click', (e) => {
@@ -151,7 +153,7 @@
       e.preventDefault();
       depth++;
       const zoneVisible = el.offsetParent !== null && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight;
-      if (zoneVisible) el.classList.add('is-over'); else showVeil(true, opts.veilLabel || 'Drop to add');
+      if (zoneVisible) el.classList.add('is-over'); else showVeil(true, opts.veilLabel || t('Drop to add', 'أفلت الملفات لإضافتها'));
     });
     window.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
     window.addEventListener('dragleave', (e) => {
@@ -386,13 +388,13 @@
       return { source: img, width: w, height: h, close: () => URL.revokeObjectURL(url) };
     } catch (e) {
       URL.revokeObjectURL(url);
-      throw new Error('This image couldn’t be read — it may be damaged or in an unsupported format.');
+      throw new Error(t('This image couldn’t be read — it may be damaged or in an unsupported format.', 'تعذّرت قراءة هذه الصورة، فقد تكون تالفة أو بصيغة غير مدعومة.'));
     }
   }
 
   function canvasToBlob(canvas, type, quality) {
     return new Promise((resolve, reject) => {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Your browser couldn’t encode this image.'))), type, quality);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Your browser couldn’t encode this image.', 'لم يتمكن متصفحك من معالجة هذه الصورة.')))), type, quality);
     });
   }
 
@@ -531,7 +533,7 @@
     if (r.top < 80 || r.bottom > innerHeight) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   }
 
-  window.TK = { ar, t, $, $$, icon, esc, fmtBytes, plural, baseName, safeFileName, loadScript, pdfjs, pdflib, jszip, toast, download, copy, dropzone, sortable, moveItem, segmented, progress, steps, dock, parseRanges, decodeImage, canvasToBlob, canEncode, sampleImage, sampleLogo, samplePdf, nextFrame, reveal, LIBS };
+  window.TK = { ar, t, arCount, $, $$, icon, esc, fmtBytes, plural, baseName, safeFileName, loadScript, pdfjs, pdflib, jszip, toast, download, copy, dropzone, sortable, moveItem, segmented, progress, steps, dock, parseRanges, decodeImage, canvasToBlob, canEncode, sampleImage, sampleLogo, samplePdf, nextFrame, reveal, LIBS };
 })();
 
 /* Page-thumbnail helper shared by the PDF page tools. */
