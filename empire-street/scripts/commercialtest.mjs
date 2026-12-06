@@ -309,7 +309,7 @@ const after = await page.evaluate(() => {
   g.signContract('voucher');
   return { signed: !!g.save.contracts.dairy, done: row.classList.contains('done'), ice, wash: est('carwash'), cash: g.save.cash, voucher: !!g.save.contracts.voucher };
 });
-check('the map lists the supply contracts and flags one that can be signed', before.rows === 9 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
+check('the map lists the supply contracts and flags one that can be signed', before.rows === 10 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
 check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_300_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
 check('cheaper supplies lift what the ice cream shop earns', after.ice > before.ice * 1.05, `$${Math.round(before.ice * 60)} -> $${Math.round(after.ice * 60)}/min`);
 check('a voucher deal brings the car wash more customers', after.voucher && after.wash > before.wash * 1.1, `$${Math.round(before.wash * 60)} -> $${Math.round(after.wash * 60)}/min`);
@@ -342,6 +342,9 @@ await page.evaluate(() => { window.__toasts.length = 0; });
 await page.click('[data-open="missions"]');
 await page.waitForTimeout(450);
 const claimable = await page.evaluate(() => ({ n: document.querySelectorAll('button[data-act="weekly"]:not(:disabled)').length, left: /Ends tonight/.test(document.querySelector('.sheet-body').textContent) }));
+// Finishing the tasks can also complete an achievement, so the cash is read again once that has been paid.
+await page.waitForTimeout(1500);
+week.cash = await page.evaluate(() => window.__es.save.cash);
 for (let i = 0; i < 3; i++) { await page.evaluate((n) => document.querySelector(`button[data-act="weekly"][data-id="${n}"]`).click(), i); await page.waitForTimeout(200); }
 await shot('c-weekly');
 const claimed = await page.evaluate(() => {
