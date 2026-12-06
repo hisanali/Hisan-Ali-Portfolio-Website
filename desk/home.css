@@ -330,3 +330,7 @@ html[data-theme="dark"] .h-phone { box-shadow: var(--shadow-2), 0 0 0 1px rgba(2
   .h-do-grid a { min-height: 0; padding: 12px; }
   .h-cta-m { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Bella campaign highlight */
+.h-site-txt .h-site-stat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; color: var(--soft); font-size: 14px; }
+.h-site-stat b { color: var(--ink); font: 800 24px/1 var(--f-display); letter-spacing: -.035em; }

@@ -216,8 +216,8 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 
 - The list of other websites to show (address, and whether the client may be named). Six are shown now, taken from the Work page. Three of them (Scoot Vacations, Wayanad Metals, Zorell Bathware) have no screenshot yet.
 - Approval of the wording used for the private apps, and anonymised screenshots of them if they should be shown as more than an illustration.
-- Real client testimonials, permission to show client logos, and any outcome numbers that can be published. These cannot be invented. The Bella Bathwares case study on Work is the first place they would go.
-- Confirmation that "Two project slots open" and "500+ projects, 100+ campaigns" are still accurate; both were carried over from the earlier site.
+- Real client testimonials and permission to show client logos. These cannot be invented. Bella campaign results (from Meta Insights, checked 6 Dec 2026, credited to Bella's ad accounts, campaigns managed by Hisan) are now on the Work case study (`#bella-results`) and the homepage Bella card.
+- Confirmation that "Two project slots open" and "500+ projects, 100+ campaigns" are still accurate; both were carried over from the earlier site. The Bella figure of 225 campaigns is Bella's total and does not confirm the personal "100+ campaigns managed" line.
 - A choice between going live phase by phase or in one launch once Phases 4 to 8 are done.
 
 ## 6. A note on "ranked"

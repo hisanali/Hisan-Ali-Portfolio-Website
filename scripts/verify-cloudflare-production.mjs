@@ -29,6 +29,7 @@ assert(home.ok, `Homepage returned ${home.status}`);
 const homeHtml = await home.text();
 assert(homeHtml.includes('/desk/desk.js'), 'Homepage is missing the Open Desk shell');
 assert(homeHtml.includes('class="h-who-pitch"'), 'Homepage is missing the phone introduction');
+assert(homeHtml.includes('class="h-site-stat"') && homeHtml.includes('87.4M'), 'Homepage is missing the Bella campaign highlight');
 const toolsHub = await fetch('https://hisanali.com/tools/');
 assert(toolsHub.ok, `Tools hub returned ${toolsHub.status}`);
 assert((await toolsHub.text()).includes('hub-studios'), 'Tools hub is missing the studio tier');
@@ -36,7 +37,7 @@ const playHub = await fetch('https://hisanali.com/games/');
 assert(playHub.ok, `Play hub returned ${playHub.status}`);
 const playHtml = await playHub.text();
 assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play hub is missing the quick games or Night Drift');
-for (const [path, marker] of [['work/', 'w-case'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
+for (const [path, marker] of [['work/', 'id="bella-results"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();
