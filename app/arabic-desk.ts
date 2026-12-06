@@ -5,7 +5,7 @@
    scripts/build-arabic-pages.py or scripts/gcc/gen.py are moved the next time the site is
    generated. Once moved, a page is left alone. */
 
-const version = '20261207-1';
+const version = '20261211-1';
 
 export function isLegacyArabic(html: string, pathname: string) {
   return /^\/ar(?:\/|$)/.test(pathname) && !/data-shell="desk"/.test(html);
@@ -27,8 +27,6 @@ export function toDeskArabic(html: string) {
     .replace(/<main class="ar"[^>]*>/, '<main class="ar" id="main">')
     .replace(/\/ar\/ar\.css\?v=[\w-]+/, `/ar/ar.css?v=${version}`);
 
-  // Noto Kufi Arabic loads without waiting on a separate preconnect
-  page = page.replace(/(<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Noto\+Kufi\+Arabic[^"]*">)/, '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>$1');
 
   if (/<meta name="theme-color"/.test(page)) page = page.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#e8ecf4">');
   else page = page.replace(/<meta name="viewport"[^>]*>/, (match) => `${match}<meta name="theme-color" content="#e8ecf4">`);
@@ -38,6 +36,15 @@ export function toDeskArabic(html: string) {
   const headEnd = page.indexOf('</head>');
   if (firstSheet > -1 && firstSheet < headEnd) page = page.slice(0, firstSheet) + deskHead + page.slice(firstSheet);
   else page = page.replace('</head>', `${deskHead}</head>`);
+  return page;
+}
+
+/* Noto Kufi Arabic is served from /desk/fonts (declared in desk.css), so the Google Fonts
+   stylesheet that the Arabic page generators write is swapped for a preload of the Arabic file */
+export function selfHostArabicFont(html: string) {
+  if (!/fonts\.googleapis\.com\/css2\?family=Noto\+Kufi\+Arabic/.test(html)) return html;
+  let page = html.replace(/<link\b[^>]*href="https:\/\/fonts\.googleapis\.com\/css2\?family=Noto\+Kufi\+Arabic[^"]*"[^>]*>/, '<link rel="preload" href="/desk/fonts/noto-kufi-arabic.woff2" as="font" type="font/woff2" crossorigin>');
+  if (!/fonts\.googleapis\.com\/css/.test(page)) page = page.replace(/<link\b[^>]*rel="preconnect"[^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com"[^>]*>\s*/g, '');
   return page;
 }
 
