@@ -104,6 +104,8 @@ export interface SaveData {
     films: number;
     /** Hotel guests who have stayed. */
     guests: number;
+    /** Jammed machines fixed, by the player or a mechanic, and express couriers sent off in time. */
+    repairs: number; express: number;
   };
   settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number };
   day: number;
@@ -151,7 +153,7 @@ export function freshSave(): SaveData {
     reputation: {},
     stats: {
       served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0,
-      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0,
+      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0,
     },
     settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28 },
     day: 1,

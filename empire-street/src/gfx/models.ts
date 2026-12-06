@@ -35,7 +35,240 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   joinery: { out: [0.74, 0.95, 0.08], in: [-0.8, 0.95, 0.08], w: 2.3, d: 1.0 },
   upholstery: { out: [0.74, 0.95, 0.08], in: [-0.8, 0.95, 0.08], w: 2.3, d: 1.0 },
   keys: { out: [0.46, 0.99, 0.08], w: 1.9, d: 1.0 },
+  press: { out: [0.85, 0.95, 0.1], in: [-0.9, 0.95, 0.1], w: 2.5, d: 1.1 },
+  assembly: { out: [0.9, 0.95, 0.1], in: [-0.92, 0.95, 0.1], w: 2.6, d: 1.0 },
+  cnc: { out: [0.88, 0.95, 0.1], in: [-0.92, 0.95, 0.1], w: 2.4, d: 1.1 },
+  robotcell: { out: [0.85, 0.95, 0.12], in: [-0.9, 0.95, 0.12], w: 2.6, d: 1.1 },
+  inbound: { out: [0, 0.06, 0.3], w: 2.6, d: 1.0 },
+  sorter: { out: [1.0, 0.81, 0.1], in: [-0.95, 0.04, 0.3], w: 2.8, d: 1.0 },
 };
+
+const HAZARD = 0xf2c230;
+const ORANGE = 0xf2a51e;
+
+/** Black and yellow hazard stripes along a strip facing +z. */
+function hazard(b: Builder, w: number, h: number, x: number, y: number, z: number) {
+  b.box(w, h, 0.02, HAZARD, x, y, z);
+  const n = Math.max(2, Math.round(w / 0.22));
+  for (let i = 0; i < n; i += 2) b.box(w / n, h, 0.025, 0x26282f, x - w / 2 + (i + 0.5) * (w / n), y, z);
+}
+
+/** A workbench base the industrial machines share: steel table with a dark plinth. */
+function machineBase(b: Builder, w: number, d: number, trim: number) {
+  b.box(w, 0.82, d * 0.9, 0x5a6472, 0, 0, 0, { r: 0.04 });
+  b.box(w + 0.08, 0.1, d, STEEL_D, 0, 0.82, 0, { r: 0.03 });
+  hazard(b, w - 0.1, 0.1, 0, 0.12, d * 0.45 + 0.005);
+  b.box(w, 0.06, 0.03, trim, 0, 0.6, d * 0.45 + 0.01);
+}
+
+// ---- industrial zone ------------------------------------------------------------------------
+
+/** Stamping press: steel coil goes in on the left, pressed panels come out on the right. */
+export function steelPress(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x3c5a78;
+  machineBase(b, 2.5, 1.1, trim);
+  // two columns, the crown and the ram hanging over the die
+  for (const x of [-0.42, 0.42]) b.box(0.16, 1.55, 0.5, trim, x, 0.92, -0.18, { r: 0.03 });
+  b.box(1.1, 0.42, 0.62, trim, 0, 2.42, -0.15, { r: 0.05 });
+  b.box(0.9, 0.08, 0.5, HAZARD, 0, 2.84, -0.15);
+  b.cyl(0.09, 0.09, 0.5, STEEL, 0, 1.92, -0.12, { seg: 10 });
+  b.box(0.66, 0.24, 0.46, 0x3a3e4a, 0, 1.68, -0.12, { r: 0.03 });
+  b.box(0.66, 0.1, 0.46, STEEL, 0, 0.92, -0.12);
+  // a light curtain and the two-hand buttons
+  for (const x of [-0.36, 0.36]) b.box(0.04, 0.55, 0.04, 0xe8503a, x, 1.02, 0.2);
+  b.box(0.5, 0.1, 0.16, DARK, 0, 0.92, 0.36);
+  for (const x of [-0.14, 0.14]) b.cyl(0.035, 0.035, 0.04, 0x57c785, x, 1.02, 0.36, { seg: 8 });
+  if (tier >= 1) b.box(1.16, 0.06, 0.66, ORANGE, 0, 2.86, -0.15);
+}
+
+/** Assembly line: rollers carry panels past an overhead arm that builds the appliance. */
+export function assemblyLine(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x3c5a78;
+  machineBase(b, 2.6, 1.0, trim);
+  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.7, STEEL, -1.1 + i * 0.275, 0.94, 0, { rx: Math.PI / 2, seg: 6 });
+  // gantry with a hanging tool head
+  for (const x of [-0.5, 0.5]) b.box(0.1, 1.55, 0.1, trim, x, 0.92, -0.38);
+  b.box(1.16, 0.14, 0.14, trim, 0, 2.47, -0.38);
+  b.box(0.22, 0.2, 0.62, ORANGE, 0.1, 2.3, -0.12, { r: 0.03 });
+  b.box(0.08, 0.5, 0.08, STEEL_D, 0.1, 1.82, 0.12);
+  b.box(0.2, 0.08, 0.16, DARK, 0.1, 1.76, 0.12);
+  // an appliance half way through, its drum showing
+  b.box(0.42, 0.44, 0.4, WHITE, 0, 0.94, 0.02, { r: 0.02 });
+  b.cyl(0.13, 0.13, 0.02, 0x2a3a4c, 0, 1.15, 0.225, { rx: Math.PI / 2, seg: 12 });
+  // control panel at the end of the line
+  b.box(0.3, 0.42, 0.12, DARK, 1.1, 1.3, -0.42, { r: 0.02 });
+  b.box(0.22, 0.14, 0.02, 0x7cc7ea, 1.1, 1.52, -0.355);
+  if (tier >= 1) b.box(0.08, 0.3, 0.08, 0x57c785, -1.2, 0.92, -0.42);
+}
+
+/** CNC mill: an enclosed cabinet with a window and a screen on the side. */
+export function cncMill(b: Builder, tier: number) {
+  const body = tier >= 2 ? 0x2b3e52 : 0x3c5a78;
+  machineBase(b, 2.4, 1.1, ORANGE);
+  b.box(1.0, 1.25, 0.9, body, 0, 0.92, -0.08, { r: 0.06 });
+  b.box(0.62, 0.62, 0.03, 0x9fd4ef, -0.08, 1.24, 0.375);
+  b.box(0.68, 0.06, 0.04, STEEL, -0.08, 1.88, 0.38);
+  b.box(0.06, 0.62, 0.04, STEEL, 0.28, 1.24, 0.38);
+  // spindle visible through the window
+  b.cyl(0.06, 0.06, 0.36, STEEL, -0.08, 1.38, 0.1, { seg: 8 });
+  b.box(0.36, 0.06, 0.26, DARK, -0.08, 1.26, 0.1);
+  // screen and buttons
+  b.box(0.2, 0.42, 0.06, DARK, 0.44, 1.32, 0.42, { r: 0.02 });
+  b.box(0.15, 0.13, 0.015, 0x57c785, 0.44, 1.56, 0.455);
+  for (let i = 0; i < 3; i++) b.box(0.035, 0.035, 0.02, [0xe8503a, 0xffc23d, 0x4c8df6][i], 0.39 + i * 0.05, 1.4, 0.455);
+  // light tower
+  b.cyl(0.03, 0.03, 0.3, STEEL_D, 0.38, 2.17, -0.38, { seg: 6 });
+  [0xe8503a, 0xffc23d, 0x57c785].forEach((c, i) => b.cyl(0.06, 0.06, 0.08, c, 0.38, 2.47 + i * 0.085, -0.38, { seg: 8 }));
+}
+
+/** Robot cell: an orange arm on a turntable behind a low safety rail. */
+export function robotCell(b: Builder, tier: number) {
+  const arm = tier >= 2 ? GOLD : ORANGE;
+  machineBase(b, 2.6, 1.1, 0x3c5a78);
+  b.cyl(0.26, 0.3, 0.14, DARK, 0, 0.92, -0.18, { seg: 14 });
+  b.cyl(0.16, 0.18, 0.22, arm, 0, 1.06, -0.18, { seg: 12 });
+  b.box(0.18, 0.72, 0.18, arm, 0.1, 1.24, -0.18, { rz: -0.4, r: 0.04 });
+  b.sphere(0.12, DARK, 0.25, 1.86, -0.18, { seg: 10 });
+  b.box(0.62, 0.15, 0.15, arm, 0.52, 1.8, -0.12, { rz: -0.35, ry: -0.3, r: 0.04 });
+  b.box(0.1, 0.18, 0.18, DARK, 0.82, 1.62, 0.0);
+  // safety rail behind and to the sides
+  for (const x of [-1.25, -0.4, 0.4, 1.25]) b.box(0.05, 1.0, 0.05, HAZARD, x, 0.92, -0.5);
+  b.box(2.55, 0.05, 0.05, HAZARD, 0, 1.86, -0.5);
+  b.box(2.55, 0.05, 0.05, HAZARD, 0, 1.4, -0.5);
+  // a teach pendant on a hook
+  b.box(0.16, 0.22, 0.05, DARK, -1.25, 1.3, -0.44, { r: 0.02 });
+  b.box(0.1, 0.08, 0.01, 0x7cc7ea, -1.25, 1.38, -0.41);
+}
+
+/** Inbound dock door: a roll-up shutter in the back wall, a dock plate and bumpers. */
+export function inboundDoor(b: Builder) {
+  b.box(2.6, 0.04, 1.5, 0x8d939b, 0, 0, 0.05);
+  hazard(b, 2.4, 0.03, 0, 0.04, 0.8);
+  b.box(2.4, 0.03, 0.12, HAZARD, 0, 0.04, -0.5);
+  // the frame and the shutter, partly rolled up
+  for (const x of [-1.25, 1.25]) b.box(0.16, 2.7, 0.24, 0x5a6472, x, 0, -0.5);
+  b.box(2.66, 0.36, 0.3, 0x5a6472, 0, 2.6, -0.5, { r: 0.04 });
+  for (let i = 0; i < 6; i++) b.box(2.34, 0.15, 0.06, i % 2 ? 0xc9d1da : 0xb5bec8, 0, 1.55 + i * 0.17, -0.55);
+  b.box(2.34, 1.55, 0.04, 0x2b2f36, 0, 0, -0.6);
+  for (const x of [-1.05, 1.05]) b.box(0.24, 0.32, 0.2, 0x26282f, x, 0.15, -0.36, { r: 0.04 });
+  // signal light
+  b.box(0.24, 0.12, 0.12, DARK, 1.1, 2.98, -0.42);
+  b.sphere(0.05, 0x57c785, 1.04, 3.04, -0.35, { seg: 8 });
+  b.sphere(0.05, 0xe8503a, 1.16, 3.04, -0.35, { seg: 8 });
+}
+
+/** Parcel sorter: pallets are broken down on the left, parcels ride the belt to the tray on the right. */
+export function parcelSorter(b: Builder, tier: number) {
+  const trim = tier >= 2 ? GOLD : 0x1f6f78;
+  // the floor bay where pallets wait, marked out in yellow
+  b.box(1.0, 0.02, 1.0, 0x8d939b, -0.95, 0, 0.25);
+  for (const z of [-0.24, 0.74]) b.box(1.0, 0.025, 0.05, HAZARD, -0.95, 0.01, z);
+  for (const x of [-1.43, -0.47]) b.box(0.05, 0.025, 1.0, HAZARD, x, 0.01, 0.25);
+  // belt table
+  b.box(1.9, 0.74, 0.8, 0x5a6472, 0.45, 0, -0.05, { r: 0.04 });
+  b.box(1.96, 0.08, 0.86, STEEL_D, 0.45, 0.74, -0.05, { r: 0.03 });
+  b.box(1.3, 0.025, 0.5, 0x26282f, 0.2, 0.82, -0.05);
+  for (const z of [-0.33, 0.23]) b.box(1.3, 0.08, 0.04, trim, 0.2, 0.82, z);
+  // scanner arch with its red line
+  for (const z of [-0.36, 0.26]) b.box(0.08, 0.7, 0.08, DARK, 0.0, 0.82, z);
+  b.box(0.12, 0.12, 0.7, trim, 0.0, 1.52, -0.05, { r: 0.03 });
+  b.box(0.02, 0.02, 0.5, 0xe8503a, 0.0, 1.45, -0.05);
+  // a parcel on the belt and the screen
+  b.box(0.26, 0.15, 0.2, 0xc9a26b, 0.32, 0.845, -0.05, { r: 0.01 });
+  b.box(0.36, 0.26, 0.05, DARK, 1.15, 1.1, -0.42, { r: 0.02 });
+  b.box(0.3, 0.2, 0.01, 0x7cc7ea, 1.15, 1.13, -0.39);
+  b.box(0.05, 0.3, 0.05, STEEL_D, 1.15, 0.82, -0.42);
+}
+
+/** Overhead conveyor from x0 to x1 at height y, in the business's own coordinates. */
+export function conveyor(b: Builder, x0: number, x1: number, y: number, z: number) {
+  const a = Math.min(x0, x1);
+  const c = Math.max(x0, x1);
+  const len = c - a;
+  const mid = (a + c) / 2;
+  b.box(len + 0.4, 0.1, 0.5, 0x3a3e4a, mid, y - 0.1, z);
+  b.box(len + 0.3, 0.03, 0.4, 0x26282f, mid, y, z);
+  for (const s of [-1, 1]) b.box(len + 0.4, 0.12, 0.04, HAZARD, mid, y - 0.02, z + s * 0.25);
+  const rollers = Math.max(2, Math.round(len / 0.5));
+  for (let i = 0; i <= rollers; i++) b.cyl(0.035, 0.035, 0.44, STEEL_D, a - 0.1 + (i * (len + 0.2)) / rollers, y - 0.06, z, { rx: Math.PI / 2, seg: 6 });
+  // drop chutes at both ends
+  for (const x of [x0, x1]) {
+    b.box(0.5, 0.28, 0.5, STEEL_D, x, y - 0.38, z, { r: 0.03 });
+    b.box(0.36, 0.3, 0.36, 0x5a6472, x, y - 0.66, z);
+  }
+  // posts down to the floor behind the machines
+  const posts = Math.max(2, Math.ceil(len / 3) + 1);
+  for (let i = 0; i < posts; i++) {
+    const x = a + (i * len) / (posts - 1);
+    b.box(0.08, y - 0.1, 0.08, 0x5a6472, x, 0, z - 0.42);
+    b.box(0.08, 0.08, 0.42, 0x5a6472, x, y - 0.16, z - 0.21);
+  }
+}
+
+const truckCache = new Map<number, THREE.BufferGeometry>();
+
+/** Articulated lorry: a cab and a long box trailer. Faces +z. */
+export function truckMesh(color: number): THREE.Mesh {
+  let g = truckCache.get(color);
+  if (!g) {
+    const b = new Builder();
+    // trailer
+    b.box(2.3, 2.45, 4.9, 0xf1f2f4, 0, 0.7, -0.9, { r: 0.06 });
+    b.box(2.32, 0.34, 4.92, color, 0, 0.72, -0.9);
+    for (const x of [-1.16, 1.16]) b.box(0.02, 0.5, 3.6, color, x, 2.2, -0.9);
+    b.box(2.2, 0.16, 4.8, 0x30333d, 0, 0.55, -0.9);
+    for (const z of [-2.75, -1.95]) for (const x of [-1.0, 1.0]) {
+      b.cyl(0.42, 0.42, 0.3, 0x24262e, x, 0.42, z, { rz: Math.PI / 2, seg: 12 });
+      b.cyl(0.2, 0.2, 0.32, 0xc9ced6, x, 0.42, z, { rz: Math.PI / 2, seg: 8 });
+    }
+    // cab
+    b.box(2.2, 1.9, 1.6, color, 0, 0.55, 2.4, { r: 0.18 });
+    b.box(2.0, 0.7, 0.08, 0x2a3a4c, 0, 1.55, 3.2, { r: 0.03 });
+    b.box(2.24, 0.62, 0.9, 0x2a3a4c, 0, 1.55, 2.5, { r: 0.04 });
+    b.box(2.0, 0.34, 0.1, 0x30333d, 0, 0.62, 3.22, { r: 0.04 });
+    for (const x of [-0.75, 0.75]) b.box(0.4, 0.16, 0.06, 0xfff4c2, x, 0.95, 3.22, { r: 0.03 });
+    for (const x of [-0.9, 0.9]) b.box(0.3, 0.16, 0.06, 0xe5484d, x, 0.9, -3.37, { r: 0.03 });
+    for (const x of [-1.0, 1.0]) {
+      b.cyl(0.42, 0.42, 0.3, 0x24262e, x, 0.42, 2.55, { rz: Math.PI / 2, seg: 12 });
+      b.cyl(0.2, 0.2, 0.32, 0xc9ced6, x, 0.42, 2.55, { rz: Math.PI / 2, seg: 8 });
+    }
+    b.box(0.12, 0.5, 0.12, 0x9aa4b0, -0.85, 2.45, 1.75);
+    g = b.geometry();
+    truckCache.set(color, g);
+  }
+  const m = new THREE.Mesh(g, MAT.solid);
+  m.castShadow = true;
+  return m;
+}
+
+let forkliftGeo: THREE.BufferGeometry | null = null;
+
+/** A small forklift with an overhead guard; the forks stick out at +z. */
+export function forkliftMesh(): THREE.Mesh {
+  if (!forkliftGeo) {
+    const b = new Builder();
+    b.box(0.98, 0.5, 1.3, HAZARD, 0, 0.18, -0.15, { r: 0.08 });
+    b.box(0.98, 0.42, 0.38, 0x3a3e4a, 0, 0.22, -0.72, { r: 0.08 });
+    b.box(0.5, 0.12, 0.42, 0x26282f, 0, 0.68, -0.32, { r: 0.04 });
+    b.box(0.5, 0.42, 0.1, 0x26282f, 0, 0.68, -0.55, { r: 0.04 });
+    for (const x of [-0.46, 0.46]) for (const z of [-0.6, 0.3]) {
+      b.cyl(0.2, 0.2, 0.18, 0x24262e, x, 0.2, z, { rz: Math.PI / 2, seg: 10 });
+    }
+    // overhead guard
+    for (const x of [-0.42, 0.42]) for (const z of [-0.62, 0.22]) b.box(0.05, 1.3, 0.05, 0x3a3e4a, x, 0.68, z);
+    b.box(0.92, 0.05, 0.92, 0x3a3e4a, 0, 1.98, -0.2);
+    // mast and forks
+    for (const x of [-0.3, 0.3]) b.box(0.08, 1.9, 0.08, 0x5a6472, x, 0.06, 0.55);
+    b.box(0.68, 0.08, 0.08, 0x5a6472, 0, 1.9, 0.55);
+    b.box(0.68, 0.36, 0.05, 0x3a3e4a, 0, 0.1, 0.62);
+    for (const x of [-0.18, 0.18]) b.box(0.08, 0.05, 0.75, 0x9aa4b0, x, 0.1, 0.98);
+    b.box(0.12, 0.08, 0.12, 0xffa23a, 0, 2.03, -0.5);
+    forkliftGeo = b.geometry();
+  }
+  const m = new THREE.Mesh(forkliftGeo, MAT.solid);
+  m.castShadow = true;
+  return m;
+}
 
 export function grill(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0xe8503a;

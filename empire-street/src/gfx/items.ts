@@ -11,6 +11,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   fuel: 0.36, oil: 0.31, tee: 0.085, jeans: 0.11, sneakers: 0.16, parts: 0.15, phone: 0.075, laptop: 0.06,
   ticket: 0.04, popcorn: 0.3, soda: 0.32, towel: 0.1, smoothie: 0.33, water: 0.3,
   timber: 0.17, plank: 0.11, chair: 0.3, sidetable: 0.25, sofa: 0.25, keycard: 0.04, tray: 0.17, bottle: 0.36,
+  coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
   cash: 0.085, trash: 0.14,
 };
 
@@ -226,6 +227,51 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.cyl(0.03, 0.03, 0.08, 0xe2b857, 0, 0.27, 0, { seg: 8 });
       b.cyl(0.062, 0.062, 0.07, 0xfaf3e3, 0, 0.06, 0, { seg: 10 });
       break;
+    case 'coil':
+      // a roll of sheet steel lying on its side
+      b.cyl(0.135, 0.135, 0.3, 0xb5bec8, 0, -0.165, 0, { rz: Math.PI / 2, seg: 14 });
+      b.cyl(0.06, 0.06, 0.304, 0x5a6472, 0, -0.165, 0, { rz: Math.PI / 2, seg: 10 });
+      b.box(0.02, 0.272, 0.04, 0xe8503a, 0.08, 0, 0.0);
+      break;
+    case 'panel':
+      b.box(0.36, 0.025, 0.26, 0xc9d1da, 0, 0, 0);
+      b.box(0.36, 0.025, 0.26, 0xb5bec8, 0.008, 0.026, 0.01, { ry: 0.05 });
+      break;
+    case 'gearbox':
+      b.box(0.28, 0.16, 0.2, 0x3c5a78, 0, 0, 0, { r: 0.02 });
+      b.cyl(0.075, 0.075, 0.03, 0xf2a51e, 0.155, 0.085, 0, { rz: Math.PI / 2, seg: 10 });
+      b.cyl(0.03, 0.03, 0.05, 0xd5dbe2, 0.18, 0.085, 0, { rz: Math.PI / 2, seg: 8 });
+      for (const x of [-0.08, 0.02]) b.box(0.05, 0.05, 0.05, 0x2b3e52, x, 0.16, 0);
+      break;
+    case 'appliance':
+      // a washing machine in miniature
+      b.box(0.28, 0.32, 0.26, 0xfbf8f2, 0, 0, 0, { r: 0.02 });
+      b.box(0.28, 0.05, 0.005, 0xd5dbe2, 0, 0.26, 0.13);
+      b.cyl(0.08, 0.08, 0.02, 0x9aa4b0, -0.01, 0.13, 0.13, { rx: Math.PI / 2, seg: 14 });
+      b.cyl(0.06, 0.06, 0.024, 0x2a3a4c, -0.01, 0.13, 0.13, { rx: Math.PI / 2, seg: 14 });
+      b.cyl(0.015, 0.015, 0.01, 0x4c8df6, 0.09, 0.285, 0.135, { rx: Math.PI / 2, seg: 6 });
+      break;
+    case 'robot':
+      // an industrial robot arm on its base
+      b.cyl(0.12, 0.14, 0.06, 0x3a3e4a, 0, 0, 0, { seg: 12 });
+      b.cyl(0.07, 0.08, 0.08, 0xf2a51e, 0, 0.06, 0, { seg: 10 });
+      b.box(0.07, 0.17, 0.07, 0xf2a51e, 0.03, 0.12, 0, { rz: -0.35, r: 0.02 });
+      b.sphere(0.045, 0x3a3e4a, 0.08, 0.27, 0, { seg: 8 });
+      b.box(0.15, 0.055, 0.055, 0xf2a51e, 0.14, 0.26, 0, { rz: -0.25, r: 0.02 });
+      b.box(0.03, 0.07, 0.07, 0x3a3e4a, 0.22, 0.2, 0);
+      break;
+    case 'freight':
+      // a pallet wrapped in film
+      b.box(0.36, 0.05, 0.34, 0xb9824f, 0, 0, 0);
+      b.box(0.32, 0.25, 0.3, 0xc9a26b, 0, 0.055, 0, { r: 0.015 });
+      b.box(0.33, 0.255, 0.31, 0xe8eef2, 0, 0.055, 0, { r: 0.02 });
+      b.box(0.335, 0.04, 0.315, 0x1f6f78, 0, 0.17, 0);
+      break;
+    case 'parcel':
+      b.box(0.28, 0.16, 0.22, 0xc9a26b, 0, 0, 0, { r: 0.01 });
+      b.box(0.285, 0.163, 0.05, 0xe7d3a8, 0, 0, 0);
+      b.box(0.08, 0.005, 0.06, 0xfdfdf8, 0.07, 0.161, -0.06);
+      break;
     case 'cash':
       b.box(0.36, 0.08, 0.2, 0x4fbf6b, 0, 0, 0);
       b.box(0.09, 0.084, 0.204, 0xf4f1d8, 0, -0.002, 0);
@@ -243,7 +289,8 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
 const CAPACITY: Record<ItemKind, number> = {
   burger: 360, coffee: 200, beans: 120, croissant: 200, dough: 140, pizza: 220, bread: 140, donut: 160,
   produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
-  timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160, cash: 640, trash: 60,
+  timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160,
+  coil: 140, panel: 200, gearbox: 160, appliance: 160, robot: 120, freight: 140, parcel: 260, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);

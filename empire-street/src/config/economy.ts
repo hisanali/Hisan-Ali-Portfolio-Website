@@ -104,6 +104,18 @@ export const ECON = {
    * and a trickle from managed businesses the player is not standing in. Each tier reached
    * raises prices across the district and brings more VIPs. A tier, once reached, is kept.
    */
+  /** Machines that jam (see `jamEvery`): how long one stands idle, on average, for the estimates. */
+  jam: {
+    /** Seconds the player stands at a jammed machine to fix it. */
+    fixSeconds: 1.2,
+    /** A mechanic's walk and fix. */
+    mechanicDowntime: 9,
+    /** Nobody to fix it: the time it waits for the player to come by. */
+    unattendedDowntime: 45,
+  },
+  /** Share of express orders that are expected to leave in time, for the estimates. */
+  expressOnTime: 0.75,
+
   reputation: {
     tiers: [
       { name: 'Local', points: 0, price: 1, vip: 1 },

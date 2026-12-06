@@ -69,6 +69,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'guests200', name: 'Fully Booked', desc: 'Put up 200 hotel guests', icon: 'bed', target: 200, reward: 2_500_000_000, value: (s) => s.stats.guests },
   { id: 'famous', name: 'Talk of the District', desc: 'Become Famous in any district', icon: 'star', target: 3, reward: 50_000_000, value: bestTier },
   { id: 'legend', name: 'Living Legend', desc: 'Become Legendary in any district', icon: 'trophy', target: 4, reward: 1_000_000_000, value: bestTier },
+  { id: 'own16', name: 'Industrialist', desc: 'Own 16 businesses', icon: 'shop', target: 16, reward: 60_000_000_000, value: owned },
+  { id: 'earn1t', name: 'Trillionaire', desc: 'Earn $1,000,000,000,000 in total', icon: 'coin', target: 1_000_000_000_000, reward: 40_000_000_000, value: (s) => s.lifetime, money: true },
+  { id: 'repair100', name: 'Grease Monkey', desc: 'Fix 100 jammed machines', icon: 'wrench', target: 100, reward: 15_000_000_000, value: (s) => s.stats.repairs },
+  { id: 'express100', name: 'Against the Clock', desc: 'Send off 100 express couriers in time', icon: 'bolt', target: 100, reward: 20_000_000_000, value: (s) => s.stats.express },
   { id: 'fuel200', name: 'Full Tank', desc: 'Fill up 200 cars', icon: 'pump', target: 200, reward: 8_000_000, value: (s) => s.stats.fills },
   { id: 'branch5', name: 'Franchise Owner', desc: 'Open 5 branches', icon: 'branch', target: 5, reward: 5_000_000, value: (s) => Object.values(s.branches).reduce((a, b) => a + b, 0) },
   { id: 'contracts3', name: 'Supply Chain', desc: 'Sign 3 supply contracts', icon: 'tag', target: 3, reward: 150_000, value: (s) => Object.values(s.contracts).filter(Boolean).length },
@@ -134,4 +138,5 @@ export const REGIONAL: RegionalDef[] = [
   { district: 'downtown', title: 'Downtown Director', cost: 90_000_000 },
   { district: 'beach', title: 'Beachfront Director', cost: 900_000_000 },
   { district: 'luxury', title: 'Luxury Director', cost: 9_000_000_000 },
+  { district: 'industrial', title: 'Industrial Director', cost: 80_000_000_000 },
 ];

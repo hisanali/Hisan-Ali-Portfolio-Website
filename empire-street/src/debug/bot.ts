@@ -91,6 +91,9 @@ export function installBot(game: Game) {
       const sinks = t.sinks.filter((s) => held.has(s.product) && s.space > 0).sort((a, b) => b.urgency - a.urgency || b.space - a.space);
       for (const s of sinks) if (go(site, s.x, s.z, `sink:${s.x},${s.z}`)) return;
     }
+    // 3b. a jammed machine makes nothing, so it is fixed when there is no mechanic to do it
+    const jam = t.jams[0];
+    if (!t.hasMechanic && jam && go(site, jam.x, jam.z, `jam:${jam.x},${jam.z}`)) return;
     // 4. collect cash
     for (const cash of t.cash.sort((a, b) => b.amount - a.amount)) {
       if ((cash.amount >= 20 || carry === 0) && go(site, cash.x, cash.z, `cash:${cash.x},${cash.z}`)) return;

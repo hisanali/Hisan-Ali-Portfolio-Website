@@ -60,6 +60,7 @@ interface Zone { x: number; z: number; r: number }
 
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
+const v3 = new THREE.Vector3();
 
 function inZone(a: { x: number; z: number }, zn: Zone): boolean {
   const dx = a.x - zn.x;
@@ -72,7 +73,7 @@ function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 function vehicular(d: ServiceDef): boolean { return d.kind === 'drive' || d.kind === 'delivery' || d.kind === 'bay'; }
 function randInt(a: number, b: number) { return Math.floor(rand(a, b + 1)); }
 /** Deliveries just sit there: no steam, no noise. */
-function quiet(d: ProducerDef): boolean { return d.model === 'crates' || d.model === 'pallet' || d.model === 'tank'; }
+function quiet(d: ProducerDef): boolean { return d.model === 'crates' || d.model === 'pallet' || d.model === 'tank' || d.model === 'inbound'; }
 
 /** Physical money waiting to be picked up. */
 class CashPile {
@@ -112,7 +113,13 @@ interface Sink {
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
   zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean;
+  /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
+  jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
+  /** Seconds since each of its conveyors last sent an item. */
+  beltT: number[];
 }
+
+type BeltDef = NonNullable<ProducerDef['belts']>[number];
 
 interface OrderLine { product: string; need: number; got: number; sent: number }
 
@@ -175,7 +182,7 @@ class Customer extends Actor {
   }
 }
 
-type EmployeeState = 'arrive' | 'idle' | 'toSrc' | 'load' | 'toDst' | 'unload' | 'toTable' | 'clean' | 'toCash' | 'home';
+type EmployeeState = 'arrive' | 'idle' | 'toSrc' | 'load' | 'toDst' | 'unload' | 'toTable' | 'clean' | 'toCash' | 'home' | 'toFix' | 'fix';
 
 class Employee extends Actor {
   state: EmployeeState = 'arrive';
@@ -186,9 +193,28 @@ class Employee extends Actor {
   sink: Sink | null = null;
   table: TableRT | null = null;
   cash: CashPile | null = null;
+  machine: ProducerRT | null = null;
+  /** A forklift the employee drives instead of walking. */
+  rig: THREE.Mesh | null = null;
 
   constructor(pool: ItemPool, public def: StaffDef, seed: number) {
     super(pool, staffLook(def.outfit, seed));
+  }
+
+  /** A forklift carries its load on the forks, low down in front. */
+  override stackBase(out: THREE.Vector3): THREE.Vector3 {
+    if (!this.rig) return super.stackBase(out);
+    return out.set(this.x + Math.sin(this.rot) * 1.0, 0.16, this.z + Math.cos(this.rot) * 1.0);
+  }
+
+  override draw(chars: CharacterRenderer, dt: number, visible = true) {
+    if (!this.rig) { super.draw(chars, dt, visible); return; }
+    this.rig.visible = visible;
+    this.rig.position.set(this.x, 0, this.z);
+    this.rig.rotation.y = this.rot;
+    if (visible) chars.draw(this.x - Math.sin(this.rot) * 0.32, 0.54, this.z - Math.cos(this.rot) * 0.32, this.rot, this.look, RIDING);
+    this.stackBase(v3);
+    this.stack.update(dt, v3.x, v3.y, v3.z, this.rot, visible);
   }
 }
 
@@ -211,6 +237,9 @@ class Car {
   vip = false;
   /** Scooters carry a visible rider; cars do not. */
   rider: Look | null = null;
+  /** An express order pays more if it is on its way again soon enough. `age` is seconds since it was sent. */
+  express = false;
+  age = 0;
 
   constructor(public service: ServiceRT, public mesh: THREE.Mesh) {}
 
@@ -247,6 +276,7 @@ export class Site {
   pads: Pad[] = [];
   private pops: { obj: THREE.Object3D; t: number }[] = [];
   private extras = new Map<string, THREE.Object3D>();
+  private beltMeshes = new Map<string, THREE.Object3D>();
   private passiveAcc = 0;
 
   private branchAcc = 0;
@@ -373,6 +403,8 @@ export class Site {
         const p: ProducerRT = {
           def: d, timer: 0, buffer: 0, out, inp, zone: { x: this.wx(d.x), z: d.z + lay.d / 2 + 0.85, r: 1.2 },
           mesh: null, tier: Math.min(2, Math.floor(this.upgradeLevel('prodSpeed') / 3)), smoke: 0, working: false,
+          jammed: !!this.save.stock[d.id + ':jam'], made: 0, jamAt: (d.jamEvery ?? 0) * rand(0.7, 1.3), fixT: 0, claimed: null,
+          beltT: (d.belts ?? []).map(() => 0),
         };
         out.setCount(this.save.stock[d.id + ':out'] ?? 0);
         inp?.setCount(this.save.stock[d.id + ':in'] ?? 0);
@@ -475,7 +507,45 @@ export class Site {
     for (const s of this.services) if (this.stationOpen(s.def)) this.buildServiceMesh(s);
     for (const s of this.shelves) if (this.stationOpen(s.def)) this.buildShelfMesh(s);
     for (const t of this.tables) if (this.stationOpen(t.def)) this.buildTableMesh(t);
+    for (const p of this.producers) for (const belt of p.def.belts ?? []) if (this.owned && this.isUnlocked(belt.id)) this.buildBeltMesh(p, belt);
     this.syncPileVisibility();
+  }
+
+  /** Every conveyor in the business, in order, with the machine at each end. */
+  private beltList(): { p: ProducerRT; to: ProducerRT; belt: BeltDef; i: number; n: number }[] {
+    const out: { p: ProducerRT; to: ProducerRT; belt: BeltDef; i: number; n: number }[] = [];
+    let n = 0;
+    for (const p of this.producers) {
+      (p.def.belts ?? []).forEach((belt, i) => {
+        const to = this.producers.find((x) => x.def.id === belt.to);
+        if (to) out.push({ p, to, belt, i, n: n++ });
+      });
+    }
+    return out;
+  }
+
+  /** Where a conveyor runs, in the business's own coordinates: overhead, behind the machines. */
+  private beltPath(p: ProducerRT, to: ProducerRT, n: number) {
+    const a = M.PRODUCER_LAYOUT[p.def.model];
+    const b = M.PRODUCER_LAYOUT[to.def.model];
+    const x0 = p.def.x + a.out[0];
+    const x1 = to.def.x + b.in![0];
+    // Short hops run low; a conveyor that passes over other machines runs higher.
+    const long = Math.abs(to.def.x - p.def.x) > 5;
+    return { x0, x1, y: long ? 3.2 : 2.6 + (n % 2) * 0.12, z: p.def.z - 0.32 };
+  }
+
+  private buildBeltMesh(p: ProducerRT, belt: BeltDef) {
+    const entry = this.beltList().find((x) => x.belt === belt);
+    if (!entry) return;
+    const { x0, x1, y, z } = this.beltPath(p, entry.to, entry.n);
+    const b = new Builder();
+    M.conveyor(b, x0, x1, y, z);
+    const m = b.mesh();
+    const old = this.beltMeshes.get(belt.id);
+    if (old) disposeObject(old);
+    this.group.add(m);
+    this.beltMeshes.set(belt.id, m);
   }
 
   private syncPileVisibility() {
@@ -511,6 +581,12 @@ export class Site {
     else if (p.def.model === 'joinery') M.joineryBench(b, p.tier);
     else if (p.def.model === 'upholstery') M.upholsteryBench(b, p.tier);
     else if (p.def.model === 'keys') M.keyDesk(b, p.tier);
+    else if (p.def.model === 'press') M.steelPress(b, p.tier);
+    else if (p.def.model === 'assembly') M.assemblyLine(b, p.tier);
+    else if (p.def.model === 'cnc') M.cncMill(b, p.tier);
+    else if (p.def.model === 'robotcell') M.robotCell(b, p.tier);
+    else if (p.def.model === 'inbound') M.inboundDoor(b);
+    else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
@@ -683,6 +759,7 @@ export class Site {
       return list;
     }
     for (const s of this.def.stations) if (s.unlock) list.push({ id: s.id, def: s.unlock });
+    for (const s of this.def.stations) if (s.type === 'producer') for (const belt of s.belts ?? []) list.push({ id: belt.id, def: belt.unlock });
     for (const s of this.def.staff) list.push({ id: s.id, def: s.unlock });
     if (this.def.shell.expand) list.push({ id: this.def.shell.expand.id, def: this.def.shell.expand.unlock });
     return list;
@@ -793,7 +870,15 @@ export class Site {
       this.save.unlocked[id] = true;
       const station = this.def.stations.find((s) => s.id === id);
       const staff = this.def.staff.find((s) => s.id === id);
-      if (station) {
+      const belt = this.beltList().find((x) => x.belt.id === id);
+      if (belt) {
+        def = belt.belt.unlock;
+        this.buildBeltMesh(belt.p, belt.belt);
+        const path = this.beltPath(belt.p, belt.to, belt.n);
+        fx = this.wx((path.x0 + path.x1) / 2);
+        fz = path.z;
+        this.pop(this.beltMeshes.get(id)!);
+      } else if (station) {
         def = station.unlock;
         fx = this.wx(station.x);
         fz = station.z;
@@ -851,7 +936,7 @@ export class Site {
     const rank = Math.min(ECON.staff.maxRank, Math.floor(st.xp / ECON.staff.xpRank));
     const eff = 1 + rank * ECON.staff.efficiencyPerRank;
     return {
-      speed: ECON.staff.baseSpeed * (1 + st.lvl * ECON.staff.speedPerLevel) * this.staffMult,
+      speed: ECON.staff.baseSpeed * (1 + st.lvl * ECON.staff.speedPerLevel) * this.staffMult * (e.def.vehicle === 'forklift' ? 1.3 : 1),
       carry: (e.def.baseCarry ?? ECON.staff.baseCarry) + Math.floor((st.lvl + 1) / 2),
       work: (1 + st.lvl * ECON.staff.workPerLevel) * eff,
     };
@@ -860,6 +945,11 @@ export class Site {
   private spawnStaff(def: StaffDef, atHome: boolean): Employee {
     if (!this.save.staff[def.id]) this.save.staff[def.id] = { lvl: 0, xp: 0 };
     const e = new Employee(this.ctx.items, def, this.staff.length + def.id.length);
+    if (def.vehicle === 'forklift') {
+      const rig = M.forkliftMesh();
+      e.rig = rig;
+      this.ctx.stage.scene.add(rig);
+    }
     const door = this.def.shell.door;
     if (atHome) {
       e.x = this.wx(def.home[0]);
@@ -903,6 +993,7 @@ export class Site {
         case 'server': break;
         case 'hauler': this.updateHauler(e, dt, stats); break;
         case 'cleaner': this.updateCleaner(e, dt, stats.work); break;
+        case 'mechanic': this.updateMechanic(e, dt, stats.work); break;
         case 'manager': this.updateManager(e); break;
       }
     }
@@ -1064,6 +1155,59 @@ export class Site {
     }
   }
 
+  /** The mechanic walks to whichever machine has jammed and gets it going again. */
+  private updateMechanic(e: Employee, dt: number, work: number) {
+    switch (e.state) {
+      case 'idle':
+      case 'home': {
+        const p = this.producers.find((x) => x.jammed && !x.claimed && this.stationOpen(x.def));
+        if (p) {
+          p.claimed = e;
+          e.machine = p;
+          e.goTo(this.nav, p.zone.x, p.zone.z);
+          e.state = 'toFix';
+          e.atPost = false;
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+          e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
+          e.state = 'home';
+        } else {
+          if (e.arrived) e.state = 'idle';
+          e.wait = 0.3;
+        }
+        return;
+      }
+      case 'toFix':
+        if (e.arrived) { e.state = 'fix'; e.timer = 0; e.faceAfter = Math.PI; }
+        return;
+      case 'fix': {
+        const p = e.machine!;
+        e.timer += dt * work;
+        if (e.timer >= 1.6 || !p.jammed) {
+          if (p.jammed) this.fixMachine(p, false);
+          p.claimed = null;
+          e.machine = null;
+          e.faceAfter = null;
+          this.gainXp(e);
+          e.state = 'idle';
+        }
+        return;
+      }
+    }
+  }
+
+  private fixMachine(p: ProducerRT, byPlayer: boolean) {
+    p.jammed = false;
+    p.fixT = 0;
+    const ctx = this.ctx;
+    if (this.active) {
+      ctx.particles.burst(this.wx(p.def.x), 1.2, p.def.z + 0.3, [0xffc23d, 0xffffff, 0x9aa4b0], 10, 2.2, 0.08);
+      ctx.audio.build();
+    }
+    ctx.save.stats.repairs++;
+    ctx.track('repair', 1, this.def.id);
+    if (byPlayer) { ctx.setFlag('@repair'); ctx.addXp(1); }
+  }
+
   private cleanTable(t: TableRT, byPlayer: boolean) {
     if (t.trash.count === 0) return;
     t.trash.setCount(0);
@@ -1123,6 +1267,11 @@ export class Site {
       p.working = false;
       if (!this.stationOpen(p.def)) continue;
       if (dark && !quiet(p.def)) continue; // nothing electric runs in a power cut
+      if (p.jammed) {
+        p.smoke -= dt;
+        if (p.smoke <= 0 && this.active) { p.smoke = 0.5; this.ctx.particles.puff(this.wx(p.def.x), 1.6, p.def.z, 0x5a6472); }
+        continue;
+      }
       const cap = p.def.cap + this.capBonus;
       if (p.out.count >= cap) { p.timer = 0; continue; }
       if (p.def.input) {
@@ -1151,8 +1300,58 @@ export class Site {
           this.ctx.audio.pop(n);
         }
         if (p.def.input) p.buffer--;
+        if (p.def.jamEvery) {
+          p.made += n;
+          if (p.made >= p.jamAt) {
+            p.made = 0;
+            p.jamAt = p.def.jamEvery * rand(0.7, 1.3);
+            p.jammed = true;
+            p.timer = 0;
+            if (this.active) {
+              this.ctx.particles.burst(this.wx(p.def.x), 1.4, p.def.z + 0.2, [0x3a3e4a, 0x5a6472, 0xffc23d], 10, 1.8, 0.1);
+              this.ctx.audio.deny();
+              if (!this.ctx.save.flags['@repair'] && !this.staff.some((e) => e.def.role === 'mechanic')) {
+                this.ctx.toast(`The ${p.def.name} has jammed! Stand next to it to fix it`, 'gold');
+              }
+            }
+          }
+        }
       }
     }
+    if (!dark) this.updateBelts(dt);
+  }
+
+  /** Conveyors move one item at a time from a machine's output to the next machine's input. */
+  private updateBelts(dt: number) {
+    for (const { p, to, belt, i, n } of this.beltList()) {
+      if (!this.isUnlocked(belt.id) || !this.stationOpen(p.def) || !this.stationOpen(to.def) || !to.inp || !to.def.input) continue;
+      p.beltT[i] = Math.min(belt.time, p.beltT[i] + dt);
+      if (p.beltT[i] < belt.time || p.out.count <= 0) continue;
+      if (to.inp.count + to.inp.incoming >= to.def.input.cap) continue;
+      p.beltT[i] = 0;
+      const path = this.beltPath(p, to, n);
+      const inp = to.inp;
+      const kind = p.out.kind;
+      p.out.topPos(v1);
+      p.out.take();
+      inp.incoming++;
+      const up = new THREE.Vector3(this.wx(path.x0), path.y + 0.12, path.z);
+      const over = new THREE.Vector3(this.wx(path.x1), path.y + 0.12, path.z);
+      const ride = Math.max(0.6, Math.abs(path.x1 - path.x0) / 2.2);
+      const flights = this.ctx.flights;
+      flights.launch(kind, v1, up, () => {
+        flights.launch(kind, up, over, () => {
+          inp.nextPos(v2);
+          flights.launch(kind, over, v2.clone(), () => { inp.incoming--; inp.add(1); }, 0.32, 0.1);
+        }, ride, 0);
+      }, 0.32, 0.2);
+      this.ctx.setFlag('@' + to.def.input.product);
+    }
+  }
+
+  /** Is there a conveyor (bought) feeding this machine? */
+  private beltInto(p: ProducerRT): boolean {
+    return this.beltList().some((x) => x.to === p && this.isUnlocked(x.belt.id));
   }
 
   /** Display stock ages; anything past its shelf life is thrown away at cost. */
@@ -1298,8 +1497,11 @@ export class Site {
         if (s.cars.length >= s.def.carSlots!.length) continue;
         const { order, vip } = this.makeOrder(s);
         const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
-        const van = s.def.vehicle === 'van';
-        const car = new Car(s, van ? M.vanMesh(color) : s.def.kind === 'delivery' ? M.scooterMesh(color) : M.carMesh(color));
+        const van = !!s.def.vehicle;
+        const mesh = s.def.vehicle === 'truck' ? M.truckMesh(color) : s.def.vehicle === 'van' ? M.vanMesh(color)
+          : s.def.kind === 'delivery' ? M.scooterMesh(color) : M.carMesh(color);
+        const car = new Car(s, mesh);
+        car.express = !!s.def.express && Math.random() < s.def.express.chance;
         car.x = this.x0 - 38;
         car.z = 7.3;
         car.order = order;
@@ -1719,6 +1921,8 @@ export class Site {
       }
     }
     if (who.vip) gross *= ECON.customers.vipPayMult;
+    const express = who instanceof Car && who.express && !!s.def.express && who.age <= s.def.express.within;
+    if (express) gross *= s.def.express!.bonus;
     gross *= ctx.eventPrice();
     gross *= 1 + (ctx.save.level - 1) * ECON.xp.levelCashBonus;
     let net = gross - cogs;
@@ -1767,6 +1971,12 @@ export class Site {
       if (this.active) ctx.particles.burst(who.x, 1.5, who.z, [0xffffff, 0xfff2b8, 0x9fd4f2], 14, 2.6, 0.1);
     }
     if (who.vip) { ctx.save.stats.vip++; ctx.track('vip', 1, this.def.id); }
+    if (express) {
+      ctx.save.stats.express++;
+      ctx.track('express', 1, this.def.id);
+      ctx.setFlag('@express');
+      if (this.active) ctx.particles.burst(who.x, 1.4, who.z, [0xffc933, 0xffffff, 0x2b2d42], 12, 2.4, 0.1);
+    }
     ctx.setFlag('@serve');
 
     if (who instanceof Customer) {
@@ -1828,6 +2038,7 @@ export class Site {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const car = this.cars[i];
       const s = car.service;
+      car.age += dt;
       if (car.state !== 'exit') {
         const idx = s.cars.indexOf(car);
         if (idx !== car.slot) {
@@ -1903,6 +2114,13 @@ export class Site {
       if (!this.stationOpen(s.def)) continue;
       if (Math.hypot(pl.x - s.cash.x, pl.z - s.cash.z) < 1.15 && collect(s.cash, false)) return;
     }
+    for (const p of this.producers) {
+      if (!p.jammed || !this.stationOpen(p.def)) continue;
+      if (!inZone(pl, p.zone)) { p.fixT = 0; continue; }
+      p.fixT += dt;
+      if (this.active && Math.random() < dt * 12) ctx.particles.burst(this.wx(p.def.x) + rand(-0.4, 0.4), 1.0, p.def.z + 0.4, [0xffc23d, 0xffffff], 2, 1.4, 0.05);
+      if (p.fixT >= ECON.jam.fixSeconds) { this.fixMachine(p, true); if (p.claimed) { p.claimed.machine = null; p.claimed.state = 'idle'; p.claimed = null; } }
+    }
     for (const t of this.tables) {
       if (!this.stationOpen(t.def) || !inZone(pl, t.zone)) continue;
       if (collect(t.tip, true)) return;
@@ -1967,11 +2185,14 @@ export class Site {
     const shows = sh ? (sh.doors * sh.boost + (sh.every - sh.doors) * sh.lull) / sh.every : 1;
     const traffic = this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * shows;
     const production = new Map<string, number>();
+    const mechanics = this.staff.some((e) => e.def.role === 'mechanic');
     for (const p of this.producers) {
       if (!this.stationOpen(p.def) || p.def.model === 'crates') continue;
       const hauledBy = (product: string) => this.staff.some((e) => e.def.role === 'hauler' && e.def.routes!.some((rt) => rt.product === product));
-      if (!hauledBy(p.def.product) || (p.def.input && !hauledBy(p.def.input.product))) continue;
-      production.set(p.def.product, (production.get(p.def.product) ?? 0) + (p.def.batch ?? 1) / (p.def.time * this.prodTimeMult));
+      if (!hauledBy(p.def.product) || (p.def.input && !hauledBy(p.def.input.product) && !this.beltInto(p))) continue;
+      // A machine that jams loses the time it stands idle waiting to be fixed.
+      const down = p.def.jamEvery ? (mechanics ? ECON.jam.mechanicDowntime : ECON.jam.unattendedDowntime) / p.def.jamEvery : 0;
+      production.set(p.def.product, (production.get(p.def.product) ?? 0) + (p.def.batch ?? 1) / (p.def.time * this.prodTimeMult + down));
     }
     const demand = new Map<string, { units: number; value: number }>();
     for (const s of this.services) {
@@ -1980,11 +2201,13 @@ export class Site {
       if (s.def.needsSeat) perSec = Math.min(perSec, this.seatTurnover());
       const avg = (s.def.orderMin + s.def.orderMax) / 2;
       const total = s.def.menu.reduce((a, m) => a + (m.every ? 0 : m.weight), 0);
+      const ex = s.def.express;
+      const bonus = ex ? 1 + ex.chance * (ex.bonus - 1) * ECON.expressOnTime : 1;
       for (const m of s.def.menu) {
         const units = m.every ? perSec : perSec * avg * (m.weight / total);
         const d = demand.get(m.product) ?? { units: 0, value: 0 };
         d.units += units;
-        d.value += units * (this.priceOf(m.product, s.def) - this.costOf(m.product));
+        d.value += units * (this.priceOf(m.product, s.def) * bonus - this.costOf(m.product));
         demand.set(m.product, d);
       }
       // A shopper visits one shelf per product, however many shelves carry it.
@@ -2061,7 +2284,10 @@ export class Site {
       this.cars = [];
       for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; s.spawnTimer = 1.5; }
       for (const t of this.tables) { t.claimed = null; for (const seat of t.seats) seat.who = null; }
+      for (const p of this.producers) { p.claimed = null; p.fixT = 0; }
       for (const e of this.staff) {
+        e.machine = null;
+        if (e.rig) e.rig.visible = false;
         e.stack.clear();
         e.stop();
         e.x = this.wx(e.def.home[0]);
@@ -2162,13 +2388,23 @@ export class Site {
       if (sh.warn) bubbles.draw(this.wx(sh.def.x), 2.35, sh.def.z, 'stale', 0, false, 0.7);
       else if (trend && sh.def.product === trend && this.stationOpen(sh.def)) bubbles.draw(this.wx(sh.def.x), 2.7, sh.def.z, 'trend', 0, false, 0.7);
     }
+    for (const p of this.producers) {
+      if (!p.jammed || !this.stationOpen(p.def)) continue;
+      bubbles.draw(this.wx(p.def.x), 2.75, p.def.z + 0.3, 'wrench', 0, false, 0.78 + Math.sin(performance.now() / 160) * 0.05);
+    }
     for (const car of this.cars) {
       if (car.rider) {
         chars.draw(car.x - Math.sin(car.rot) * 0.2, car.mesh.position.y + 0.48, car.z - Math.cos(car.rot) * 0.2, car.rot, car.rider, RIDING);
       }
+      const top = car.service.def.vehicle === 'truck' ? 3.75 : 2.5;
       if (car.atSlot && car.slot === 0 && car.remaining > 0) {
         const line = car.order.find((o) => o.got < o.need)!;
-        bubbles.draw(car.x, 2.5, car.z, this.products.get(line.product)!.item, line.need - line.got, car.vip);
+        bubbles.draw(car.x, top, car.z, this.products.get(line.product)!.item, line.need - line.got, car.vip);
+      }
+      const ex = car.service.def.express;
+      if (car.express && ex && car.state !== 'exit') {
+        const left = Math.ceil(ex.within - car.age);
+        if (left > 0) bubbles.draw(car.x, top + (car.atSlot && car.slot === 0 ? 0.85 : 0), car.z + 0.2, 'express', left, false, 0.72);
       }
     }
   }
@@ -2177,7 +2413,7 @@ export class Site {
   persist() {
     const st: Record<string, number> = {};
     const cash: Record<string, number> = {};
-    for (const p of this.producers) { st[p.def.id + ':out'] = p.out.count; if (p.inp) st[p.def.id + ':in'] = p.inp.count; }
+    for (const p of this.producers) { st[p.def.id + ':out'] = p.out.count; if (p.inp) st[p.def.id + ':in'] = p.inp.count; if (p.jammed) st[p.def.id + ':jam'] = 1; }
     for (const s of this.services) {
       for (const [product, pile] of s.stock) st[s.def.id + ':' + product] = pile.count + pile.incoming;
       if (s.cash.amount > 0) cash[s.def.id] = s.cash.amount;
@@ -2204,6 +2440,14 @@ export class Site {
       return src ? { x: src.zone.x, z: src.zone.z } : null;
     }
     if (key === '@cash') { const s = this.services[0]; return { x: s.cash.x, z: s.cash.z }; }
+    if (key === '@repair') {
+      const p = this.producers.find((x) => x.jammed && this.stationOpen(x.def)) ?? this.producers.find((x) => x.def.jamEvery && this.stationOpen(x.def));
+      return p ? { x: p.zone.x, z: p.zone.z } : null;
+    }
+    if (key === '@express') {
+      const s = this.services.find((x) => x.def.express && this.stationOpen(x.def));
+      return s ? { x: s.zone.x, z: s.zone.z } : null;
+    }
     const pad = this.padFor(key);
     return pad ? { x: pad.x, z: pad.z } : null;
   }
@@ -2245,6 +2489,8 @@ export class Site {
       dirty: this.tables.filter((t) => this.stationOpen(t.def) && t.trash.count > 0).map((t) => ({ x: t.x, z: t.z + 1.1 })),
       haulers: this.staff.filter((e) => e.def.role === 'hauler').flatMap((e) => e.def.routes!.map((r) => r.product)),
       hasCleaner: this.staff.some((e) => e.def.role === 'cleaner'),
+      jams: this.producers.filter((p) => p.jammed && this.stationOpen(p.def)).map((p) => ({ x: p.zone.x, z: p.zone.z })),
+      hasMechanic: this.staff.some((e) => e.def.role === 'mechanic'),
       customers: this.customers.length,
     };
   }

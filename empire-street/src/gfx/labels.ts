@@ -16,7 +16,7 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.closePath();
 }
 
-export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt' | 'trend' | 'zzz';
+export type BubbleKind = ItemKind | 'angry' | 'happy' | 'stale' | 'bolt' | 'trend' | 'zzz' | 'wrench' | 'express';
 
 export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | 'vip', cx: number, cy: number, s: number) {
   ctx.save();
@@ -241,6 +241,57 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.fillStyle = '#1f5a3c'; ctx.beginPath(); ctx.moveTo(-7, -28); ctx.lineTo(7, -28); ctx.lineTo(19, -4); ctx.lineTo(19, 40); ctx.quadraticCurveTo(19, 47, 12, 47); ctx.lineTo(-12, 47); ctx.quadraticCurveTo(-19, 47, -19, 40); ctx.lineTo(-19, -4); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#faf3e3'; ctx.fillRect(-19, 6, 38, 22);
       break;
+    case 'coil':
+      ctx.fillStyle = '#b5bec8'; ctx.beginPath(); ctx.arc(0, 4, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#8d99a6'; ctx.lineWidth = 3;
+      for (const r of [30, 22]) { ctx.beginPath(); ctx.arc(0, 4, r, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.fillStyle = '#5a6472'; ctx.beginPath(); ctx.arc(0, 4, 13, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'panel':
+      ctx.fillStyle = '#b5bec8'; rounded(ctx, -40, -4, 86, 22, 3); ctx.fill();
+      ctx.fillStyle = '#c9d1da'; rounded(ctx, -46, -22, 86, 22, 3); ctx.fill();
+      ctx.fillStyle = '#e6ebf0'; ctx.fillRect(-40, -18, 60, 4);
+      break;
+    case 'gearbox':
+      ctx.fillStyle = '#3c5a78'; rounded(ctx, -42, -26, 70, 56, 8); ctx.fill();
+      ctx.fillStyle = '#f2a51e'; ctx.beginPath(); ctx.arc(30, 2, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d5dbe2'; ctx.beginPath(); ctx.arc(30, 2, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2b3e52'; ctx.fillRect(-30, -38, 14, 12); ctx.fillRect(-6, -38, 14, 12);
+      break;
+    case 'appliance':
+      ctx.fillStyle = '#fbf8f2'; rounded(ctx, -34, -42, 68, 86, 8); ctx.fill();
+      ctx.strokeStyle = '#c3cad2'; ctx.lineWidth = 3; rounded(ctx, -34, -42, 68, 86, 8); ctx.stroke();
+      ctx.fillStyle = '#d5dbe2'; ctx.fillRect(-34, -30, 68, 4);
+      ctx.fillStyle = '#9aa4b0'; ctx.beginPath(); ctx.arc(0, 10, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2a3a4c'; ctx.beginPath(); ctx.arc(0, 10, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4c8df6'; ctx.beginPath(); ctx.arc(22, -36, 4, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'robot':
+      ctx.fillStyle = '#3a3e4a'; rounded(ctx, -30, 32, 46, 12, 4); ctx.fill();
+      ctx.strokeStyle = '#f2a51e'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8, 30); ctx.lineTo(4, -14); ctx.lineTo(34, -26); ctx.stroke();
+      ctx.fillStyle = '#3a3e4a'; ctx.beginPath(); ctx.arc(4, -14, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(34, -34, 8, 22);
+      break;
+    case 'freight':
+      ctx.fillStyle = '#b9824f'; ctx.fillRect(-44, 30, 88, 12);
+      ctx.fillStyle = '#c9a26b'; rounded(ctx, -40, -36, 80, 66, 6); ctx.fill();
+      ctx.fillStyle = 'rgba(232,238,242,0.7)'; rounded(ctx, -42, -38, 84, 70, 6); ctx.fill();
+      ctx.fillStyle = '#1f6f78'; ctx.fillRect(-42, -6, 84, 10);
+      break;
+    case 'parcel':
+      ctx.fillStyle = '#c9a26b'; rounded(ctx, -40, -28, 80, 58, 5); ctx.fill();
+      ctx.fillStyle = '#e7d3a8'; ctx.fillRect(-8, -28, 16, 58);
+      ctx.fillStyle = '#fdfdf8'; ctx.fillRect(14, 4, 20, 14);
+      break;
+    case 'wrench':
+      ctx.fillStyle = '#e8503a'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.rotate(-Math.PI / 4);
+      ctx.fillStyle = '#ffffff'; rounded(ctx, -6, -8, 12, 42, 5); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -16, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8503a'; ctx.fillRect(-6, -34, 12, 16);
+      ctx.restore();
+      break;
     case 'zzz':
       ctx.fillStyle = '#5b3f8f'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineCap = 'round';
@@ -270,6 +321,7 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 0); ctx.lineTo(15, 9); ctx.stroke();
       break;
     case 'bolt':
+    case 'express':
       ctx.fillStyle = '#ffc933'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#2b2d42';
       ctx.beginPath(); ctx.moveTo(8, -32); ctx.lineTo(-20, 6); ctx.lineTo(-2, 6); ctx.lineTo(-8, 32); ctx.lineTo(20, -6); ctx.lineTo(2, -6); ctx.closePath(); ctx.fill();
@@ -307,14 +359,14 @@ export function bubbleTexture(kind: BubbleKind, count: number, vip = false): THR
   c.width = 192;
   c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = vip ? '#fff4c9' : '#ffffff';
-  ctx.strokeStyle = vip ? '#f0b400' : 'rgba(40,40,60,0.18)';
+  ctx.fillStyle = vip || kind === 'express' ? '#fff4c9' : '#ffffff';
+  ctx.strokeStyle = vip || kind === 'express' ? '#f0b400' : 'rgba(40,40,60,0.18)';
   ctx.lineWidth = 5;
   rounded(ctx, 6, 6, 180, 94, 34);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath(); ctx.moveTo(82, 98); ctx.lineTo(96, 122); ctx.lineTo(110, 98); ctx.closePath(); ctx.fill();
-  if (kind === 'angry' || kind === 'happy' || kind === 'stale' || kind === 'bolt' || kind === 'trend' || kind === 'zzz') {
+  if (kind === 'angry' || kind === 'happy' || kind === 'stale' || kind === 'bolt' || kind === 'trend' || kind === 'zzz' || kind === 'wrench') {
     drawItemIcon(ctx, kind, 96, 53, 74);
   } else {
     drawItemIcon(ctx, kind, 62, 53, 66);
@@ -322,7 +374,7 @@ export function bubbleTexture(kind: BubbleKind, count: number, vip = false): THR
     ctx.font = `800 50px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(count), 136, 57);
+    ctx.fillText(kind === 'express' ? `${count}s` : String(count), kind === 'express' ? 132 : 136, 57);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

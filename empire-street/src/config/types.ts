@@ -7,6 +7,7 @@ export type ItemKind =
   | 'fuel' | 'oil' | 'tee' | 'jeans' | 'sneakers' | 'parts' | 'phone' | 'laptop'
   | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
+  | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
   | 'cash' | 'trash';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat';
@@ -45,7 +46,8 @@ interface StationBase {
 export interface ProducerDef extends StationBase {
   type: 'producer';
   model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench'
-    | 'printer' | 'popper' | 'fountain' | 'washer' | 'saw' | 'joinery' | 'upholstery' | 'keys';
+    | 'printer' | 'popper' | 'fountain' | 'washer' | 'saw' | 'joinery' | 'upholstery' | 'keys'
+    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -57,6 +59,16 @@ export interface ProducerDef extends StationBase {
   batch?: number;
   /** Optional ingredient that must be carried in. One unit yields `yield` outputs. */
   input?: { product: string; yield: number; cap: number };
+  /**
+   * Overhead conveyors that carry this machine's output to another machine's input on their
+   * own, once bought: nobody has to walk the goods across. `time` is seconds between items.
+   */
+  belts?: { id: string; to: string; time: number; unlock: UnlockDef }[];
+  /**
+   * The machine jams after about this many units and stands idle until somebody fixes it:
+   * the player standing at it for a moment, or a mechanic.
+   */
+  jamEvery?: number;
 }
 
 export interface ServiceDef extends StationBase {
@@ -92,8 +104,13 @@ export interface ServiceDef extends StationBase {
   model?: 'till' | 'pump';
   /** Services sharing a lane name are one bank of checkouts: a customer joins whichever queue is shortest. */
   lane?: string;
-  /** delivery only: a van pulls up instead of a scooter. */
-  vehicle?: 'van';
+  /** delivery only: a van or a lorry pulls up instead of a scooter. */
+  vehicle?: 'van' | 'truck';
+  /**
+   * Some of the vehicles here are express orders: they pay `bonus` times as much if they are
+   * on their way again within `within` seconds of pulling up.
+   */
+  express?: { chance: number; within: number; bonus: number };
   /**
    * Every customer here needs a seat afterwards (a hotel room), so nobody is sent this way
    * unless a clean one is free. The seats, not the queue, are then what limits the business.
@@ -126,7 +143,7 @@ export interface TableDef extends StationBase {
 
 export type StationDef = ProducerDef | ServiceDef | ShelfDef | TableDef;
 
-export type StaffRole = 'server' | 'hauler' | 'cleaner' | 'manager';
+export type StaffRole = 'server' | 'hauler' | 'cleaner' | 'mechanic' | 'manager';
 
 export interface StaffDef {
   id: string;
@@ -140,6 +157,8 @@ export interface StaffDef {
   routes?: { product: string; from: string[]; to: string[] }[];
   wage: number;
   baseCarry?: number;
+  /** hauler: drives a forklift instead of walking, which carries a whole pallet load. */
+  vehicle?: 'forklift';
   outfit: { shirt: number; pants: number; hat: 'cap' | 'chef' | 'none' | 'tie'; hatColor?: number };
   unlock: UnlockDef;
 }
