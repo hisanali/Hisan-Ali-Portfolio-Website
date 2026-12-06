@@ -289,7 +289,7 @@ html[data-theme="dark"] .h-phone { box-shadow: var(--shadow-2), 0 0 0 1px rgba(2
   .h-who .d-win-bar { min-height: 34px; padding-block: 8px; }
   .h-who-body { display: grid; gap: 14px; padding: 16px; }
   .h-who-id { display: flex; align-items: center; gap: 14px; }
-  .h-who-id img { flex: none; width: 68px; height: 68px; border-radius: 20px; object-fit: cover; object-position: 50% 10%; background: var(--sheet-2); box-shadow: 0 0 0 1px var(--line); }
+  .h-who-id img { flex: none; width: 76px; height: 76px; border-radius: 22px; object-fit: cover; background: linear-gradient(160deg, #ffe27a, var(--sun)); box-shadow: 0 0 0 1px var(--line); }
   .h-who-id p { display: grid; gap: 3px; }
   .h-who-id b { color: var(--ink); font: 700 1.35rem/1.1 var(--f-display); letter-spacing: -.01em; }
   .h-who-id span { color: var(--soft); font: 500 .88rem/1.3 var(--f-body); }
