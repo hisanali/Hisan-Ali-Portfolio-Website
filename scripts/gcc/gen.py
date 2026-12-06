@@ -55,6 +55,16 @@ def sidebar(links):
     rel = ''.join(f'<a href="{u}" class="related-post-item"><h4>{t}</h4><p class="meta">{m}</p></a>' for t, u, m in links)
     return f'<aside class="blog-sidebar"><div class="author-card"><div class="author-avatar"><i class="fas fa-globe" aria-hidden="true"></i></div><h3>Hisan Ali</h3><p class="author-title">Digital Marketing Strategist, Muscat</p><p>SEO, Google Ads and social media for businesses across the GCC.</p></div><div class="related-posts"><h3>Related</h3>{rel}</div></aside>'
 
+UAE_SHOWROOM_OFFER = """<h3 id="showroom-campaigns">A paid social brief for UAE showrooms</h3>
+<p>If you sell through showrooms in Sharjah and Al Ain, start with a separate enquiry route for each location. A customer who asks about stock should reach someone who knows what is available in that branch. In the brief, list the offer, locations, languages, monthly media budget in AED and who can answer messages.</p>
+<p>I manage campaign planning remotely from Muscat. We agree on creative production and my fee separately from ad spend. The monthly review compares spend, relevant conversations and booked visits for each location. Your team supplies the visit and sales figures.</p>
+<p>My <a href="/work/#bella-results">Bella Bathwares case study</a> includes campaigns across the GCC, Qatar and UAE ad accounts. Its published totals cover all three accounts. <a href="/contact/#brief">Send a UAE showroom campaign brief</a>.</p>"""
+
+SAUDI_SEARCH_OFFER = """<section class="ar-sec" id="search-campaign"><h2>حملات بحث للشركات في السعودية</h2>
+<p>إذا كنت تدير شركة صيانة تخدم أحياء محددة في الرياض، نبدأ بخدمة واحدة ومنطقة تستطيع تغطيتها. أراجع عبارات البحث معك، وأستبعد طلبات التوظيف والمناطق خارج نطاق الخدمة، وأربط الإعلان بصفحة توضّح للعميل كيف يحجز موعدًا.</p>
+<p>أدير الحملة عن بُعد من مسقط. نتفق على ميزانية الإعلانات بالريال السعودي وأتعاب الإدارة كلًّا على حدة. وفي التقرير نراجع تكلفة الاستفسار، ثم نستخدم سجل الحجوزات لدى فريقك لمعرفة عدد الاستفسارات التي تحوّلت إلى مواعيد فعلية.</p>
+<p>أرسل رابط موقعك، والمدن التي تخدمها، والخدمة التي تريد الترويج لها، وميزانيتك التقريبية. <a href="/contact/#brief" hreflang="en">أرسل تفاصيل الحملة عبر النموذج الإنجليزي</a>.</p></section>"""
+
 def cta(h2, p, btn):
     return f'<section class="cta-section"><div class="container"><div class="cta-content"><h2>{h2}</h2><p>{p}</p><a href="/contact/" class="btn-primary btn-large">{btn} <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div></div></section>'
 
@@ -109,6 +119,7 @@ for k in ORDER:
 <p class="fe-small">General guidance, not legal advice. Check current rules with the regulator or a qualified adviser before collecting customer data.</p>
 <h2 class="fe-h2" id="work"><small>09</small>Working together from Muscat</h2>
 <p>I work with businesses in {e(c['the'])} remotely from Muscat: strategy, SEO, Google Ads, social media and tracking, with regular calls, WhatsApp updates and a short monthly report. For on-the-ground needs such as photo shoots or events, I coordinate trusted local partners.</p>
+{UAE_SHOWROOM_OFFER if k == "uae" else ""}
 <div class="gc-links"><a href="/gcc/">All GCC markets</a><a href="/blog/gcc-digital-marketing-comparison/">Compare GCC markets</a><a href="/gcc/{k}/marketing-calendar-2027/">{e(c['name'])} calendar 2027</a><a href="/ar/{k}/" lang="ar">التسويق الرقمي في {e(c['ar_name'])}</a></div>
 {faq_html(c['faq'], k)}
 <section class="fe-sources" id="method"><h2>Method &amp; sources</h2><p>Updated October 2026. Platform and audience notes are qualitative and based on campaign experience across the GCC. Islamic dates for 2027 are projections confirmed by moon sighting; check official announcements before booking media.</p><ol>{''.join(f'<li>{e(t)}. <a href="{u}" target="_blank" rel="noopener">{e(u.split("/")[2])}</a></li>' for t, u in SOURCES)}</ol></section>
@@ -249,6 +260,7 @@ for k in ORDER:
   <section class="ar-sec"><h2>مواسم مهمة في 2027</h2><div class="ar-list">{lst(dates + ["رمضان متوقع من نحو 8 فبراير، وعيد الفطر نحو 10 مارس", "عيد الأضحى متوقع نحو 16 مايو"])}</div></section>
   <section class="ar-sec"><h2>حماية البيانات</h2><div class="ar-card"><b>{e(law)}</b><span>احصل على موافقة واضحة للتسويق، وانشر سياسة خصوصية بالعربية، واحترم طلبات إلغاء الاشتراك. هذا ليس استشارة قانونية.</span></div></section>
   <section class="ar-sec"><h2>كيف أعمل</h2><div class="ar-steps"><div class="ar-step"><span>1</span><b>أفهم السوق</b><small>العملاء والمنافسون والمواسم في {e(c["ar_name"])}.</small></div><div class="ar-step"><span>2</span><b>أخطط</b><small>خطة لثلاثين إلى تسعين يومًا بأهداف قابلة للقياس.</small></div><div class="ar-step"><span>3</span><b>أنفّذ وأقيس</b><small>سيو وإعلانات ووسائل تواصل مع تتبع الاستفسارات.</small></div><div class="ar-step"><span>4</span><b>أقدّم تقريرًا</b><small>تقرير شهري قصير وصادق.</small></div></div></section>
+{SAUDI_SEARCH_OFFER if k == "ksa" else ""}
   <section class="ar-sec ar-faq"><h2>أسئلة شائعة</h2>{''.join(f'<details><summary>{e(q)}</summary><div>{e(a)}</div></details>' for q, a in faq)}</section>
   <section class="ar-cta"><div><b>لنبدأ بمحادثة قصيرة</b><span>أخبرني عن نشاطك وهدفك في {e(c["ar_name"])}.</span></div><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">راسلني على واتساب</a></section>
 </main>
