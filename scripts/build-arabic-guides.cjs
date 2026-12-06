@@ -21,6 +21,7 @@ const GUIDES = [
   'lead-generation-services-oman',
   'google-business-profile-oman',
   'digital-marketing-agency-oman',
+  'digital-marketing-tools-oman',
   'facebook-marketing-oman-2026'
 ];
 const read = (name) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/ar', `${name}.json`), 'utf8')); } catch { return {}; } };
@@ -62,7 +63,7 @@ const translateLd = (text, dict, slug) => {
 };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel: process.env.CHROME_CHANNEL} : {});
   const context = await browser.newContext();
   // Scripts stay off: what is saved is the page as written, not what scripts build at runtime.
   await context.route('**/*', (route) => {
@@ -72,7 +73,7 @@ const translateLd = (text, dict, slug) => {
   });
   const page = await context.newPage();
   let failed = false;
-  for (const slug of GUIDES) {
+  for (const slug of GUIDES.filter(slug => !process.argv[2] || process.argv[2] === slug)) {
     const dict = Object.assign({}, read('common'), read('blog'), read('blog-article'), read(`blog--${slug}`), read('guides-extra'));
     await page.goto(`${BASE}/blog/${slug}/`, {waitUntil: 'domcontentloaded'});
     await page.addScriptTag({content: engine});
@@ -90,6 +91,8 @@ const translateLd = (text, dict, slug) => {
     html = html.replace(/<meta property="og:locale" content="[^"]*">/, '').replace(/(<meta property="og:type"[^>]*>)/, '$1\n  <meta property="og:locale" content="ar_OM">');
     let i = 0;
     html = html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g, (_m, a, _b, c) => a + translateLd(r.ld[i++], dict, slug) + c);
+    html = html.replace(/href="(\/tools\/[a-z0-9-]+\/)"/g, (tag, url) =>
+      fs.existsSync(path.join(ROOT, 'ar', url, 'index.html')) ? `href="/ar${url}"` : tag);
     const out = path.join(ROOT, 'ar/blog', slug, 'index.html');
     fs.mkdirSync(path.dirname(out), {recursive: true});
     fs.writeFileSync(out, html);
