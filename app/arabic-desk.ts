@@ -134,6 +134,7 @@ const arabicGuides: [string, string][] = [
   ['/ar/blog/lead-generation-services-oman/', 'خدمات توليد العملاء المحتملين في عُمان: ما الذي يجب أن تبحث عنه الشركات فعلًا'],
   ['/ar/blog/google-business-profile-oman/', 'تحسين ملف النشاط التجاري على جوجل في عُمان: كيف تتصدّر الخرائط في 2026'],
   ['/ar/blog/digital-marketing-agency-oman/', 'كيف تختار وكالة التسويق الرقمي المناسبة في عُمان'],
+  ['/ar/blog/digital-marketing-tools-oman/', 'عشر أدوات للتسويق الرقمي في عُمان'],
   ['/ar/blog/facebook-marketing-oman-2026/', 'دليل التسويق عبر فيسبوك للشركات في عُمان 2026']
 ];
 
