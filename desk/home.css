@@ -334,3 +334,10 @@ html[data-theme="dark"] .h-phone { box-shadow: var(--shadow-2), 0 0 0 1px rgba(2
 /* Bella campaign highlight */
 .h-site-txt .h-site-stat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; color: var(--soft); font-size: 14px; }
 .h-site-stat b { color: var(--ink); font: 800 24px/1 var(--f-display); letter-spacing: -.035em; }
+
+/* interactive sites row under the client sites */
+.h-tabs.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.h-tab-shot > i { width: 56px; height: 42px; overflow: hidden; background: var(--well); }
+.h-tab-shot > i img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 1100px) { .h-tabs.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .h-tabs.is-4 { grid-template-columns: minmax(0, 1fr); gap: 10px; } }

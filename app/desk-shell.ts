@@ -41,7 +41,7 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 
 export const sections: Section[] = [
   { key: 'work', label: 'Work', href: '/work/', note: 'Client websites and research', icon: 'work', color: '#0d1122', menu: [
-    { label: 'Client websites', href: '/work/#client-sites', hint: 'Live sites' },
+    { label: 'Websites', href: '/work/#client-sites', hint: 'Client and interactive sites' },
     { label: 'Bella Bathwares', href: '/work/#bella-bathwares', hint: 'Case study' },
     { label: 'Research and studies', href: '/work/#studies', hint: 'Oman market' },
     'rule',
@@ -126,7 +126,7 @@ const arSections: Section[] = [
     { label: 'أسواق الخليج', href: '/gcc/', hint: 'English' }
   ] },
   { key: 'work', label: 'الأعمال', href: '/work/', note: 'مواقع العملاء والدراسات', icon: 'work', color: '#0d1122', menu: [
-    { label: 'مواقع العملاء', href: '/work/#client-sites', hint: 'English' },
+    { label: 'المواقع', href: '/work/#client-sites', hint: 'English' },
     { label: 'الدراسات والأبحاث', href: '/work/#studies', hint: 'English' }
   ] },
   { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [

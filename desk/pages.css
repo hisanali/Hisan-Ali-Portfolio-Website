@@ -380,3 +380,10 @@ html[data-theme="dark"] .s-platforms .s-logo { background: #f3f5fb; }
 .w-results .w-res-note { padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 @media (max-width: 980px) { .w-results { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .w-res-stats { grid-template-columns: 1fr; } }
+
+/* Websites: client sites, then interactive sites of my own */
+.w-sites-label { margin: 0 0 12px; color: var(--soft); }
+.w-sites + .w-sites-label { margin-top: 30px; }
+.w-sites.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .w-sites.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .w-sites.is-4 { grid-template-columns: 1fr; } }
