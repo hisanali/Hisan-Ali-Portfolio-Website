@@ -36,13 +36,29 @@
   const page = () => scrub(location.pathname, 240);
   const device = () => innerWidth < 768 ? 'mobile' : innerWidth < 1100 ? 'tablet' : 'desktop';
   const target = (url) => !url ? '' : /^(mailto|tel|whatsapp):$/.test(url.protocol) ? url.protocol.slice(0, -1) : url.origin === location.origin ? scrub(url.pathname, 240) : /^https?:$/.test(url.protocol) ? url.hostname : '';
+  // Identify the guide a visitor used, without inferring their physical location.
+  function guideContext() {
+    let path = location.pathname;
+    if (/^\/contact\/?$/.test(path)) {
+      try {
+        const previous = new URL(document.referrer);
+        if (previous.origin !== location.origin) return {};
+        path = previous.pathname;
+      } catch { return {}; }
+    }
+    const country = path.match(/^\/(gcc|ar)\/(oman|uae|ksa|qatar|kuwait|bahrain)\/?$/);
+    if (country) return { guide_market: country[2], guide_language: country[1] === 'ar' ? 'ar' : 'en' };
+    if (/^\/(seo-expert-oman|google-ads-oman|social-media-oman)\/?$/.test(path)) return { guide_market: 'oman', guide_language: 'en' };
+    if (/^\/ar\/(seo-oman|google-ads-oman|social-media-oman)\/?$/.test(path)) return { guide_market: 'oman', guide_language: 'ar' };
+    return {};
+  }
   function emit(event, detail = {}) {
     const item = { id: crypto.randomUUID(), event, occurred_at: new Date().toISOString(), page: page(), label: scrub(detail.label), target: detail.target || '', area: detail.area || 'content', device: device(), ...(session ? {consent:true, session_id:session,page_id:pageId,metadata:{...context(),...detail.metadata}} : {}) };
     touch();
     if (queue.length < 100) queue.push(item);
     if (['lead_whatsapp','lead_email','lead_phone','lead_form','cta_contact','file_download'].includes(event)) {
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ event, lead_location: page(), link_text: item.label, ...(event === 'lead_form' ? { form_name: 'contact_form' } : {}), ...(event === 'file_download' ? { file_url: item.target } : {}) });
+      window.dataLayer.push({ event, ...(event === 'file_download' ? {} : guideContext()), lead_location: page(), link_text: item.label, ...(event === 'lead_form' ? { form_name: 'contact_form' } : {}), ...(event === 'file_download' ? { file_url: item.target } : {}) });
     }
     flush();
   }

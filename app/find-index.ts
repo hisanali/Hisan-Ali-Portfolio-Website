@@ -38,6 +38,8 @@ export function buildFindIndex(sitemapPaths: string[], read: (path: string) => s
     entries.push(entry);
   };
 
+  add(['Hire Hisan Ali for a project', '/about/#marketing-roles', 'Service', 'Freelance digital marketing in Muscat and across the GCC', 'work with Hisan client brief consultant']);
+
   for (const section of sections) {
     add([section.label, section.href, 'Page', section.note, '']);
     if (section.key !== 'services') continue;

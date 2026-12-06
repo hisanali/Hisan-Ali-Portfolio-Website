@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { readSeoPages, indexablePages, decode, projectRoot, siteOrigin } from './seo-pages.mjs';
+import { readSeoPages, indexablePages, attributes, decode, projectRoot, siteOrigin } from './seo-pages.mjs';
 
 const pages = await readSeoPages();
 const indexable = indexablePages(pages);
@@ -28,6 +28,27 @@ for (const page of pages) {
   if ([...visibleMarkup.matchAll(/<h1\b/gi)].length !== 1) fail('Expected one main heading outside inactive templates');
   for (const match of page.html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { JSON.parse(match[1]); } catch { fail('Invalid JSON-LD'); }
+  }
+}
+// Dedicated Arabic URLs and their English counterparts must agree on both targets.
+const pagesByUrl = new Map(indexable.map(page => [page.url, page]));
+const arabicPages = indexable.filter(page => new URL(page.url).pathname.startsWith('/ar/'));
+function alternateUrls(page, language) {
+  return [...page.head.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0]))
+    .filter(tag => tag.rel === 'alternate' && tag.hreflang === language).map(tag => tag.href);
+}
+for (const arabic of arabicPages) {
+  const [englishUrl] = alternateUrls(arabic, 'en');
+  const english = pagesByUrl.get(englishUrl);
+  if (!english || english.url === arabic.url) {
+    errors.push(arabic.url + ': missing indexable English counterpart');
+    continue;
+  }
+  for (const page of [arabic, english]) {
+    for (const [lang, target] of [['ar', arabic.url], ['en', english.url]]) {
+      const urls = alternateUrls(page, lang);
+      if (urls.length !== 1 || urls[0] !== target) errors.push(page.url + ': incorrect ' + lang + ' alternate for ' + arabic.url);
+    }
   }
 }
 const sitemap = await readFile(path.join(projectRoot, 'sitemap.xml'), 'utf8');
