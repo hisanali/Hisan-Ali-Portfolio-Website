@@ -116,7 +116,7 @@
   const places = {
     muscat: [300, 128, 'Muscat', 'l'], muscat2: [300, 128, 'Muscat', 'l'], marina: [312, 124, 'Marina', 'l'], coves: [372, 158, 'Coves', 'r'],
     sinkhole: [438, 214, 'Sinkhole', 'b'], shab: [494, 252, 'Wadi pools', 'r'], sur: [604, 318, 'Sur', 'r'], jinz: [688, 386, 'Turtle beach', 'l'],
-    nakhal: [214, 150, 'Nakhal', 't'], baniawf: [160, 196, 'Canyon', 'l'], bilad: [128, 232, 'Mountain village', 'b'],
+    nakhal: [214, 150, 'Nakhal', 'b'], baniawf: [160, 196, 'Canyon', 'l'], bilad: [128, 232, 'Mountain village', 'b'],
     nizwa: [240, 296, 'Nizwa', 'b'], shams: [132, 262, 'Canyon rim', 'l'], akhdar: [212, 236, 'High plateau', 't'],
     ibra: [400, 330, 'Ibra', 'l'], sands: [520, 452, 'Desert camp', 'b'],
   };

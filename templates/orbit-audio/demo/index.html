@@ -81,8 +81,9 @@ h2{font-size:clamp(32px,4.4vw,60px);line-height:1.02}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity 1s var(--ease)}
 .view canvas.is-grab{cursor:grabbing}
 .gl-on .view canvas{opacity:1}
-.fallback{position:absolute;left:calc(var(--mx) - min(25vw,46vh));top:calc(var(--my) - min(22vw,40vh));width:min(50vw,92vh);height:auto;transition:opacity .8s;pointer-events:none}
+.fallback{--fw:min(46vw,86vh);position:absolute;left:calc(var(--mx) - var(--fw) / 2);top:calc(var(--my) - var(--fw) * .46);width:var(--fw);height:auto;transition:opacity .8s;pointer-events:none}
 .gl-on .fallback{opacity:0}
+.stage:not(.gl-on) .hud{display:none}
 .fb-led{transition:opacity .6s}
 .hud{position:absolute;left:var(--mx);bottom:28px;display:flex;align-items:center;gap:14px;transform:translateX(-50%);color:var(--soft);font:500 11.5px/1 var(--f-m);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .hud b{color:var(--ion);font-weight:500}
@@ -140,8 +141,10 @@ h2{font-size:clamp(32px,4.4vw,60px);line-height:1.02}
   .feat,.ch-hero .card{padding:22px 20px;border:1px solid var(--line);border-radius:20px;background:rgba(14,16,20,.9)}
   .ch-hero h1{margin-top:14px;font-size:clamp(34px,9vw,56px)}
   .lede{margin-top:12px;font-size:15.5px}
-  .hero-cta{margin-top:18px}
-  .hint{margin-top:16px}
+  .hero-cta{margin-top:16px;gap:10px}
+  .hero-cta .btn{min-height:46px;padding:0 17px;font-size:14.5px}
+  .hint{margin-top:12px}
+  .hint .turn{width:32px;height:32px}
   .feat h2{margin-top:10px;font-size:clamp(28px,7.4vw,40px)}
   .feat p{margin-top:10px;font-size:15.5px}
   .chips{margin-top:16px}
@@ -155,6 +158,8 @@ h2{font-size:clamp(32px,4.4vw,60px);line-height:1.02}
   .sum{margin-top:14px;padding-top:14px}
   .sum .price{font-size:26px}
   .hud{top:calc(var(--hh) + 14px);bottom:auto}
+  .view{--mx:50%;--my:31%}
+  .fallback{--fw:min(78vw,44vh)}
   .split-only{display:none}
 }
 @media (max-width:380px){.hero-cta .btn{flex:1 1 100%}.chips dd{font-size:15px}.hint{font-size:11px}}
@@ -870,7 +875,7 @@ function init() {
       tx = (textR + W) / 2 - Math.max(0, W - wrapL - wrapW) * 0.35; ty = H * 0.53;
       availW = Math.min(W - textR, W * 0.6) * 0.86; availH = H * 0.58;
     } else {
-      tx = W / 2; availH = Math.max(150, H * 0.46 - 70); ty = 64 + 28 + availH / 2; availW = W * 0.84;
+      tx = W / 2; availH = Math.max(150, H * 0.42 - 60); ty = 64 + 28 + availH / 2; availW = W * 0.84;
     }
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), RAD = 1.45;
     baseDist = Math.max(RAD / (tanH * availH / H), RAD / (tanH * camera.aspect * availW / W));

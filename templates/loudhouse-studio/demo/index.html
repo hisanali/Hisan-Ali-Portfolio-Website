@@ -291,7 +291,8 @@ button{cursor:pointer;background:none;border:0;text-align:inherit}
 .steps-line i{position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(var(--p,1))}
 .step-n{display:block;font:900 clamp(80px,9vw,180px)/.8 var(--f-d);font-variation-settings:"wdth" 60;color:transparent;-webkit-text-stroke:2px var(--ink);transition:color .5s,font-variation-settings .8s var(--ease)}
 .step.on .step-n{color:var(--ink);font-variation-settings:"wdth" 90}
-.step:last-child.on .step-n{color:var(--volt);-webkit-text-stroke-color:var(--ink)}
+.step:last-child .step-n{display:inline-block;padding:0 .04em;background:linear-gradient(var(--volt),var(--volt)) 0 100%/100% 0 no-repeat;transition:color .5s,font-variation-settings .8s var(--ease),background-size .6s var(--snap) .2s}
+.step:last-child.on .step-n{background-size:100% 42%}
 .step h3{margin-top:18px;font:900 clamp(26px,2.4vw,40px)/1 var(--f-d);font-variation-settings:"wdth" 80;text-transform:uppercase}
 .step .lbl{display:inline-block;margin-top:12px;padding:5px 8px;background:var(--ink);color:var(--paper)}
 .step p{margin-top:12px;color:var(--graphite)}
@@ -418,7 +419,7 @@ button{cursor:pointer;background:none;border:0;text-align:inherit}
 html.has-cur,html.has-cur *{cursor:none!important}
 html.has-cur input:not([type=radio]):not([type=checkbox]),html.has-cur textarea{cursor:text!important}
 .cur{position:fixed;left:0;top:0;z-index:2147483600;width:0;height:0;pointer-events:none;mix-blend-mode:difference;transition:opacity .25s}
-.cur.is-hidden{opacity:0}
+.cur.is-hidden{opacity:0;visibility:hidden}
 .cur-b{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .45s var(--ease),background .3s}
 .cur-l{position:absolute;left:-60px;top:-60px;display:grid;place-items:center;width:120px;height:120px;color:var(--ink);font:900 22px/1 var(--f-d);font-variation-settings:"wdth" 110;text-transform:uppercase;opacity:0;transform:scale(.4);transition:opacity .25s,transform .45s var(--ease)}
 .cur.is-link .cur-b{transform:scale(2.6)}

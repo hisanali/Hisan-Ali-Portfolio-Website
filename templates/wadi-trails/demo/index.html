@@ -89,7 +89,7 @@ h2 em,h1 em{font-family:var(--f-s);font-style:italic;font-weight:400;text-transf
   .nav a{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid rgba(247,236,219,.12);font:900 clamp(34px,9vw,54px)/1 var(--f-d);text-transform:uppercase;opacity:1}
   .nav a::after{display:none}
   .nav a span{color:var(--teal);font:600 13px/1 var(--f-b);letter-spacing:.1em}
-  .nav .nav-cta{display:flex;margin-top:28px;padding:0 26px;border:0;font:700 16px/1 var(--f-b);text-transform:none;justify-content:center}
+  .nav .nav-cta{display:flex;color:var(--ink);margin-top:28px;padding:0 26px;border:0;font:700 16px/1 var(--f-b);text-transform:none;justify-content:center}
 }
 @media (min-width:1061px){.nav a span{display:none}}
 
@@ -479,18 +479,19 @@ fieldset.step legend + *{clear:both}
         <defs>
           <linearGradient id="hf-pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe0d3"/><stop offset="1" stop-color="#138a83"/></linearGradient>
         </defs>
-        <g data-depth="0.15" fill="#c98a6c" opacity=".8"><path d="M0 560 90 470l80 40 90-90 80 50 90-90 90 70 90-50 90 60 90-100 90 70 80-40 100 80 90-70 90 50 90-70 90 60 90-30 90 50V900H0Z"/></g>
-        <g data-depth="0.3"><path d="M0 640 120 540l90 50 90-90 110 100 90-40 90 60 100-110 90 80 110-70 80 60 100-90 110 90 80-40 110 70 110-60V900H0Z" fill="#a85d42"/><path d="m300 500 110 100-90-20Zm310-50 90 80-120-10Zm470-20 110 90-90-10Z" fill="#c07650" opacity=".8"/></g>
+        <g data-depth="0.15" fill="#d8977a" opacity=".85"><path d="M0 560 90 470l80 40 90-90 80 50 90-90 90 70 90-50 90 60 90-100 90 70 80-40 100 80 90-70 90 50 90-70 90 60 90-30 90 50V900H0Z"/></g>
+        <g data-depth="0.3"><path d="M0 640 120 540l90 50 90-90 110 100 90-40 90 60 100-110 90 80 110-70 80 60 100-90 110 90 80-40 110 70 110-60V900H0Z" fill="#b8684a"/><path d="m300 500 110 100-90-20Zm310-50 90 80-120-10Zm470-20 110 90-90-10Z" fill="#c07650" opacity=".8"/></g>
         <g data-depth="0.5"><path d="M0 720 140 620l100 60 120-120 110 110 100-30 120 90 120-100 140 120 130-90 120 70 110-80 140 110 130-60V900H0Z" fill="#7a3f2a"/><path d="m360 560 110 110-140-30Zm480 20 140 120-160-20Zm430-50 140 110-120-10Z" fill="#94502f" opacity=".9"/></g>
-        <g data-depth="0.8">
+        <g data-depth="0.8"><g transform="translate(0 -120)">
+          <rect x="0" y="860" width="1600" height="260" fill="#3a1f14"/>
           <path d="M0 900V500l130 70 90 90 100 70 90 80 70 90Z" fill="#4a2618"/>
           <path d="m0 500 130 70-40 60Zm220 160 100 70-90-10Z" fill="#673420"/>
           <path d="M1600 900V480l-120 80-100 70-110 80-90 90-60 100Z" fill="#4a2618"/>
           <path d="m1600 480-120 80 60 40Zm-220 150-110 80 90-10Z" fill="#673420"/>
-          <path d="M470 900c70-70 200-104 330-100 150 5 260 46 310 100Z" fill="url(#hf-pool)"/>
+          <path d="M470 900c70-70 200-104 330-100 150 5 260 46 310 100-80 40-200 58-320 56-130-2-250-22-320-56Z" fill="url(#hf-pool)"/>
           <path d="M600 846h120M760 832h90M900 858h110M680 876h70" stroke="#c9fff8" stroke-width="3" stroke-linecap="round" opacity=".7"/>
           <g fill="#2b170e"><path d="M380 900c4-60 10-110 4-160" stroke="#2b170e" stroke-width="7" fill="none"/><path d="M384 740c-34-12-58 0-80 22 34-8 56-10 80-22Zm0 0c22-22 52-26 80-16-30 2-52 6-80 16Zm0 0c-12-30-34-40-62-40 26 12 44 24 62 40Zm0 0c16-30 38-38 68-34-28 8-48 18-68 34Z" stroke="#2b170e" stroke-width="6"/><path d="M1200 900c-4-50-2-96 6-140" stroke="#2b170e" stroke-width="6" fill="none"/><path d="M1206 760c-28-6-48 4-66 24 28-8 48-12 66-24Zm0 0c20-20 44-22 68-12-24 2-44 4-68 12Zm0 0c-6-26-26-34-50-34 22 8 36 20 50 34Z" stroke="#2b170e" stroke-width="5"/></g>
-        </g>
+        </g></g>
       </svg>
     </div>
     <canvas class="hero-canvas" data-hero-canvas aria-hidden="true"></canvas>
