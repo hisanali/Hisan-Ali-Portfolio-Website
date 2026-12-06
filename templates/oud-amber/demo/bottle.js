@@ -94,15 +94,16 @@ function init() {
 
   /* materials */
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, thickness: 0.9, ior: 1.52, dispersion: 0.3,
+    color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, thickness: 0.6, ior: 1.52, dispersion: 0.3,
     attenuationColor: new THREE.Color('#ffe3c4'), attenuationDistance: 2.4, clearcoat: 1, clearcoatRoughness: 0.02,
     specularIntensity: 1, envMapIntensity: 1.0, flatShading: true,
   });
   const gold = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.2, envMapIntensity: 1.35, flatShading: true });
   const goldSmooth = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.25, envMapIntensity: 1.3 });
   const liqCol = new THREE.Color(window.oudAmber?.scents?.[window.oudAmber.current]?.col || '#c0621e');
-  const deep = (c) => c.clone().lerp(new THREE.Color('#1a0306'), 0.42);
-  const liquidMat = new THREE.MeshPhysicalMaterial({ color: deep(liqCol), roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, emissive: deep(liqCol), emissiveIntensity: 0.22, envMapIntensity: 0.25 });
+  const deep = (c) => c.clone().lerp(new THREE.Color('#1a0306'), 0.25);
+  // self-lit liquid (it glows with the light passing through it) with a glossy clearcoat skin
+  const liquidMat = new THREE.MeshPhysicalMaterial({ color: 0x0a0102, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: deep(liqCol), emissiveIntensity: 1, envMapIntensity: 0.6 });
   const stone = new THREE.MeshPhysicalMaterial({ color: 0x3a0f18, roughness: 0.3, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.8 });
 
   /* scene graph: rig (placed & scaled to the stage) > content > turn (dragged) */
@@ -138,7 +139,8 @@ function init() {
   const labelTex = new THREE.CanvasTexture(lc);
   labelTex.colorSpace = THREE.SRGBColorSpace;
   labelTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshStandardMaterial({ map: labelTex, metalness: 0.72, roughness: 0.3, envMapIntensity: 1.25 }));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshStandardMaterial({ map: labelTex, metalness: 0.72, roughness: 0.3, envMapIntensity: 1.25, transparent: true }));
+  // transparent keeps the label out of the glass's refraction pass, so it is not seen twice
   label.position.set(0, -0.12, 0.484); turn.add(label);
   function drawLabel(name) {
     const x = lc.getContext('2d'), W = 600, H = 400;
@@ -271,13 +273,12 @@ function init() {
   const colT = deep(liqCol);
   addEventListener('oa:scent', (e) => {
     const d = e.detail;
-    if (reduceQ.matches) { colT.copy(deep(new THREE.Color(d.col))); liquidMat.color.copy(colT); liquidMat.emissive.copy(colT); labelName = d.name; drawLabel(labelName); render(); return; }
+    if (reduceQ.matches) { colT.copy(deep(new THREE.Color(d.col))); liquidMat.emissive.copy(colT); labelName = d.name; drawLabel(labelName); render(); return; }
     pending = d; levelT = 0.05; kick();
   });
 
   /* loop */
   let running = false, visible = true, last = 0, t = 0;
-  const tmp = new THREE.Color();
   function update(dt) {
     const reduce = reduceQ.matches;
     t += dt; bgU.uT.value = t;
@@ -294,7 +295,7 @@ function init() {
     if (pending && level <= 0.08) { colT.copy(deep(new THREE.Color(pending.col))); labelName = pending.name; drawLabel(labelName); pending = null; levelT = FULL; }
     const k = 1 - Math.pow(pending ? 0.12 : 0.35, dt);
     level += (levelT - level) * k;
-    liquidMat.color.lerp(colT, 1 - Math.pow(0.02, dt)); tmp.copy(liquidMat.color); liquidMat.emissive.copy(tmp);
+    liquidMat.emissive.lerp(colT, 1 - Math.pow(0.02, dt));
     const hgt = 0.02 + level * LIQ_MAX;
     liquid.scale.y = hgt; surf.position.y = LIQ_BASE + hgt + 0.002;
     surf.visible = level > 0.03;

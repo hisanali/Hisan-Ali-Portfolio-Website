@@ -299,11 +299,17 @@
     const range = Math.max(...pr) - Math.min(...pr), step = range > 150 ? 5 : range > 30 ? 1 : 0.5;
     return [Math.floor(Math.min(...pr) / step) * step, Math.ceil(Math.max(...pr) / step) * step, step];
   }
+  /* bring the chosen tab into view inside the tab strip only; scrollIntoView would also scroll the page on load */
+  function showTab(t) {
+    const tr = t.getBoundingClientRect(), cr = tabs.getBoundingClientRect();
+    if (tr.left < cr.left) tabs.scrollLeft -= cr.left - tr.left + 16;
+    else if (tr.right > cr.right) tabs.scrollLeft += tr.right - cr.right + 16;
+  }
   function setCat(cat) {
     if (!CAT[cat]) return;
     st.cat = cat; st.spec = {};
     [st.lo, st.hi, st.step] = bounds(cat); st.pmin = st.lo; st.pmax = st.hi;
-    $$('[role=tab]', tabs).forEach(t => { const on = t.id === 'tab-' + cat; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    $$('[role=tab]', tabs).forEach(t => { const on = t.id === 'tab-' + cat; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on) showTab(t); });
     grid.setAttribute('aria-labelledby', 'tab-' + cat);
     buildFacets(); apply();
   }

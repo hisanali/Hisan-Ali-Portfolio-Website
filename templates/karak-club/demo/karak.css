@@ -120,6 +120,7 @@ em{font-style:normal}
   .burger{width:46px;height:46px}
 }
 .top-cta{white-space:nowrap}
+@media (max-width:370px){.top-in{gap:8px}.logo{gap:7px}.logo-badge{width:38px;height:38px}.logo-badge svg{width:25px;height:25px}.logo-word{font-size:18px}.top-cta{padding:0 10px;gap:6px}.burger{width:44px;height:44px;padding:0 10px}}
 .l-short{display:none}
 @media (max-width:560px){.l-long{display:none}.l-short{display:inline}}
 
@@ -182,7 +183,7 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
 .tick-note{margin-top:4px;color:var(--muted);font-size:12px;font-weight:600}
 .sticker{position:absolute;display:grid;place-content:center;text-align:center;font:400 15px/1.05 var(--disp);color:var(--brew)}
 .sticker b{display:block;font-weight:400;font-size:28px}
-.st-free{right:-1%;bottom:22%;width:118px;height:118px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2l7 10 12-5 2 13 13 1-4 12 12 7-10 8 7 11-13 3 1 13-13-3-5 12-10-9-10 9-5-12-13 3 1-13-13-3 7-11-10-8 12-7-4-12 13-1 2-13 12 5z' fill='%23ff9fc0' stroke='%23351707' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:wobble 6s ease-in-out infinite}
+.st-free{right:-1%;bottom:22%;width:124px;height:124px;font-size:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2l7 10 12-5 2 13 13 1-4 12 12 7-10 8 7 11-13 3 1 13-13-3-5 12-10-9-10 9-5-12-13 3 1-13-13-3 7-11-10-8 12-7-4-12 13-1 2-13 12 5z' fill='%23ff9fc0' stroke='%23351707' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:wobble 6s ease-in-out infinite}
 .st-late{left:6%;top:2%;width:96px;height:96px;padding-top:4px;background:var(--cardamom-2);border:3px solid var(--brew);border-radius:50%;box-shadow:3px 3px 0 var(--brew);font-size:14px;transform:rotate(-12deg)}
 .st-late b{font-size:22px}
 @keyframes wobble{50%{transform:rotate(12deg) scale(1.05)}}
@@ -199,7 +200,7 @@ h1 em,h2 em{color:var(--ink-orange);text-shadow:3px 3px 0 var(--brew)}
   .hero-facts{gap:8px}
   .hero-facts li{padding:7px 12px;font-size:13px}
   .hero-facts b{font-size:20px}
-  .st-free{bottom:30%}
+  .st-free{bottom:40%;right:0}
   .odometer{font-size:34px}
   .st-free{width:92px;height:92px;font-size:12.5px}
   .st-free b{font-size:22px}
