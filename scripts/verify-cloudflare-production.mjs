@@ -40,7 +40,7 @@ const playHub = await fetch('https://hisanali.com/games/');
 assert(playHub.ok, `Play hub returned ${playHub.status}`);
 const playHtml = await playHub.text();
 assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play hub is missing the quick games or Night Drift');
-for (const [path, marker] of [['work/', 'site-scoot.webp'], ['work/', '"@id": "https://hisanali.com/work/#bella-bathwares"'], ['work/', 'id="bella-results"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'bella-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
+for (const [path, marker] of [['work/', 'device-scoot.webp'], ['work/', '"@id": "https://hisanali.com/work/#bella-bathwares"'], ['work/', 'id="bella-results"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'bella-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();
