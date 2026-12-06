@@ -72,24 +72,24 @@ SAUDI_SEARCH_OFFER = """<section class="ar-sec" id="search-campaign"><h2>حمل�
 QATAR_ENQUIRIES_EN = """<h3 id="doha-enquiries">Which Doha enquiries turn into bookings?</h3>
 <p>For a Doha repair business, the useful question after a Google Ads campaign is how many callers booked a service visit. I can review the search terms, the areas you serve and the mobile route from the ad to your phone number or WhatsApp conversation. We agree which jobs you want and which requests your team will turn away.</p>
 <p>For example, QAR 1,200 in media spend and eight confirmed bookings gives a media cost of QAR 150 per booking. That calculation needs a booking record from your team. A tap on the call button alone only tells us the visitor tried to get in touch.</p>
-<p>I work remotely from Muscat. To scope a review, send the service you advertise, the areas you cover, your monthly spend in QAR and an example of how staff record bookings. A blank example is enough. <a href="/contact/#brief">Discuss my Doha enquiry tracking</a>.</p>"""
+<p>I work remotely from Muscat. To scope a review, send the service you advertise, the areas you cover, your monthly spend in QAR and an example of how staff record bookings. A blank example is enough. <a href="/contact/?service=analytics#brief">Discuss my Doha enquiry tracking</a>.</p>"""
 
 QATAR_ENQUIRIES_AR = """<section class="ar-sec" id="doha-enquiries"><h2>كم استفسارًا في الدوحة تحوّل إلى حجز؟</h2>
 <p>إذا كنت تدير شركة صيانة في الدوحة، يمكنني مراجعة عبارات البحث والمناطق التي تخدمها، وتجربة الاتصال أو فتح محادثة واتساب من الإعلان على الهاتف. نحدّد معًا أنواع الطلبات التي يستطيع فريقك تلبيتها، ثم نقارن الاستفسارات بالحجوزات المسجّلة.</p>
 <p>مثلًا، إذا أنفقت ١٬٢٠٠ ريال قطري على الإعلان وسجّل فريقك ثمانية حجوزات مؤكدة، فتكون تكلفة الإعلان لكل حجز ١٥٠ ريالًا. الضغطة على زر الاتصال وحدها لا تؤكّد أن العميل حجز موعدًا.</p>
-<p>أعمل عن بُعد من مسقط. أرسل الخدمة والمنطقة والميزانية الشهرية، مع نموذج فارغ يوضّح كيف تسجّلون الحجوزات. <a href="/contact/#brief" hreflang="en">أرسل تفاصيل الحملة عبر النموذج الإنجليزي</a>.</p></section>"""
+<p>أعمل عن بُعد من مسقط. أرسل الخدمة والمنطقة والميزانية الشهرية، مع نموذج فارغ يوضّح كيف تسجّلون الحجوزات. <a href="/contact/?service=analytics#brief" hreflang="en">أرسل تفاصيل الحملة عبر النموذج الإنجليزي</a>.</p></section>"""
 
 KUWAIT_EN = """<h3 id="instagram-orders">Which Instagram ads bring paid orders to your Kuwait shop?</h3>
 <p>If your shop sells perfume through Instagram messages, compare spend in KWD with enquiries, paid orders and cancellations for the same offer and week. Keep orders with an unknown source in a separate count. I can review the figures remotely from Muscat. Send your offer, delivery areas and weekly totals without customer details.</p>
-<p><a href="/contact/#brief">Ask me to review your Instagram sales</a>.</p>"""
+<p><a href="/contact/?service=meta-ads#brief">Ask me to review your Instagram sales</a>.</p>"""
 
-KUWAIT_AR = """<section class="ar-sec" id="instagram-orders"><h2>أي إعلانات إنستغرام تجلب طلبات مدفوعة لمتجرك في الكويت؟</h2><p>إذا كنت تبيع العطور عبر رسائل إنستغرام، فقارن الإنفاق بالدينار الكويتي بالاستفسارات والطلبات المدفوعة والإلغاءات للعرض نفسه خلال أسبوع واحد. سجّل الطلبات مجهولة المصدر بشكل منفصل. أراجع معك النتائج عن بُعد من مسقط. أرسل العرض ومناطق التوصيل والأرقام الأسبوعية من دون بيانات العملاء.</p><p><a href="/contact/#brief" hreflang="en">اطلب مراجعة المبيعات عبر النموذج الإنجليزي</a>.</p></section>"""
+KUWAIT_AR = """<section class="ar-sec" id="instagram-orders"><h2>أي إعلانات إنستغرام تجلب طلبات مدفوعة لمتجرك في الكويت؟</h2><p>إذا كنت تبيع العطور عبر رسائل إنستغرام، فقارن الإنفاق بالدينار الكويتي بالاستفسارات والطلبات المدفوعة والإلغاءات للعرض نفسه خلال أسبوع واحد. سجّل الطلبات مجهولة المصدر بشكل منفصل. أراجع معك النتائج عن بُعد من مسقط. أرسل العرض ومناطق التوصيل والأرقام الأسبوعية من دون بيانات العملاء.</p><p><a href="/contact/?service=meta-ads#brief" hreflang="en">اطلب مراجعة المبيعات عبر النموذج الإنجليزي</a>.</p></section>"""
 
 BAHRAIN_EN = """<h3 id="quote-requests">Are Bahrain businesses requesting quotes after a Google search?</h3>
 <p>For a supplier selling to businesses in Bahrain, a useful quote request names the product, quantity and delivery deadline. I can review the search terms and check whether your landing page asks for those details. Send one product page, your delivery areas and weekly counts of enquiries, quotes issued and orders won. This lets us see where potential orders drop out.</p>
-<p><a href="/contact/#brief">Discuss your quote requests with me</a>.</p>"""
+<p><a href="/contact/?service=google-ads#brief">Discuss your quote requests with me</a>.</p>"""
 
-BAHRAIN_AR = """<section class="ar-sec" id="quote-requests"><h2>هل تصلك طلبات تسعير من شركات في البحرين عبر بحث Google؟</h2><p>إذا كنت تورّد منتجات للشركات، فطلب التسعير المفيد يحدّد المنتج والكمية وموعد التسليم. أراجع معك عبارات البحث وصفحة المنتج لأتأكد من أنها تطلب هذه التفاصيل. أرسل رابط منتج ومناطق التسليم وعدد الاستفسارات وعروض الأسعار والطلبات المؤكدة أسبوعيًا، لنرى أين يتوقف العملاء قبل الشراء.</p><p><a href="/contact/#brief" hreflang="en">ناقش معي طلبات التسعير عبر النموذج الإنجليزي</a>.</p></section>"""
+BAHRAIN_AR = """<section class="ar-sec" id="quote-requests"><h2>هل تصلك طلبات تسعير من شركات في البحرين عبر بحث Google؟</h2><p>إذا كنت تورّد منتجات للشركات، فطلب التسعير المفيد يحدّد المنتج والكمية وموعد التسليم. أراجع معك عبارات البحث وصفحة المنتج لأتأكد من أنها تطلب هذه التفاصيل. أرسل رابط منتج ومناطق التسليم وعدد الاستفسارات وعروض الأسعار والطلبات المؤكدة أسبوعيًا، لنرى أين يتوقف العملاء قبل الشراء.</p><p><a href="/contact/?service=google-ads#brief" hreflang="en">ناقش معي طلبات التسعير عبر النموذج الإنجليزي</a>.</p></section>"""
 
 def cta(h2, p, btn):
     return f'<section class="cta-section"><div class="container"><div class="cta-content"><h2>{h2}</h2><p>{p}</p><a href="/contact/" class="btn-primary btn-large">{btn} <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div></div></section>'
