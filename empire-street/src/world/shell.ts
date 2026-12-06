@@ -136,6 +136,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   const glow = new Builder();
+  const bulbs = new NightBuilder();
   if (owned) {
     // doorway arch and welcome mat
     const [d0, d1] = sh.door;
@@ -160,7 +161,11 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       for (let i = 0; i < 3; i++) b.box(0.9, 0.9, 0.05, [t.accent, t.accent2, 0x57c785][i], sh.w + 1.6 + i * 2.2, 0.6, -D + 0.04, { r: 0.05 });
     }
     // glowing window strip + sign lights
-    for (let i = 0; i < Math.floor(W / 2); i++) glow.sphere(0.09, 0xfff2b8, 1 + i * 2, 2.84, -D + 0.62, { seg: 6 });
+    for (let i = 0; i < Math.floor(W / 2); i++) {
+      glow.sphere(0.09, 0xfff2b8, 1 + i * 2, 2.84, -D + 0.62, { seg: 6 });
+      bulbs.halo(1 + i * 2, 2.84, -D + 0.62, 0.42, 0xffd99a, 0.8);
+      bulbs.pool(1 + i * 2, -D + 0.9, 0.85, 0xffcf92, { strength: 0.16 });
+    }
   } else {
     // shuttered and fenced until purchased
     fence(b.push(W / 2, 0, 0.12), W, 0xf2efe6); b.pop();
@@ -170,6 +175,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
 
   group.add(b.mesh());
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
+  if (!bulbs.empty) group.add(bulbs.build());
 
   // sign above the back wall
   const signW = Math.min(7.5, sh.w * 0.6);
@@ -197,8 +203,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     neon.tube(cx, cy + hh - th / 2, z, hw * 2, th, th, col);
     neon.tube(cx, cy - hh - th / 2, z, hw * 2, th, th, col);
     for (const sx of [-1, 1]) neon.tube(cx + sx * (hw - th / 2), cy - hh, z, th, hh * 2, th, col);
-    const n = Math.max(2, Math.round(signW / 1.3));
-    for (let i = 0; i < n; i++) neon.halo(cx - hw + (i + 0.5) * (hw * 2) / n, cy + hh + 0.32, z, 0.8, col, 0.55);
+    const n = Math.max(3, Math.round(signW / 0.45));
+    for (let i = 0; i < n; i++) neon.halo(cx - hw + (i + 0.5) * (hw * 2) / n, cy + hh + 0.12, z, 0.42, col, 0.32);
     neon.pool(cx, -D + 1.1, signW * 0.42, col, { sz: 0.45, strength: 0.28 });
     group.add(neon.build(neonKind(def.id)));
   }

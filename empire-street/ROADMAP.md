@@ -236,6 +236,9 @@ Alongside it, from player reports:
 - Neon signs: every owned business's sign has a neon tube round it that stutters on at dusk, in
   three groups so the street lights up one shop after another, with a glow above and a little
   colour on the floor below.
+- Every lamp gives light: the bulb strings over the shop fronts, the runway lights and the tower
+  beacon, machine signal lamps, the workbench lamp, hotel bedside lamps and showroom lamps all
+  glow and light the ground around them, instead of showing as plain dots.
 - Fewer passers-by late at night.
 - Music: a tune for each of the eight districts, each in its own key, tempo and feel, changing
   on a bar line as the player walks through a gate. After dark it is quieter, lower and sparser.

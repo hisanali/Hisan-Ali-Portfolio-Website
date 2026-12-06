@@ -225,7 +225,9 @@ Around the shops:
   table has a candle that flickers, machines show a pilot light (orange for anything hot, blue
   for the factory floor), and the businesses you own are lit from inside, so you can tell yours
   from the ones still for sale. Their signs light up in neon at dusk, stuttering on one after
-  another.
+  another. Every bulb glows: the strings of bulbs over the shop fronts, the airport runway
+  lights and the control tower beacon, the signal lamps on factory machines, the workbench
+  lamp, hotel bedside lamps and showroom lamps.
 - **Opening hours**: the burger shop, the pizzeria and the petrol station get a late-night rush;
   the coffee shop and the bakery a morning rush, and they go quiet after dark; the supermarket,
   fashion and electronics stores, the furniture store and the mall are busier by day and quiet

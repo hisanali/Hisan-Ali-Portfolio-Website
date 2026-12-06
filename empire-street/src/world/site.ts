@@ -258,6 +258,12 @@ class Car {
 
 /** The colour of a machine's pilot light and the glow it casts at night, by model. */
 const HOT = 0xff8a3d, WARM = 0xffd28a, COOL = 0x5fd4ff;
+/** Machines with signal lamps of their own: where each bulb is, and its colour. */
+const MACHINE_BULBS: Record<string, [number, number, number, number][]> = {
+  cnc: [[0.38, 2.51, -0.38, 0xe8503a], [0.38, 2.6, -0.38, 0xffc23d], [0.38, 2.68, -0.38, 0x57c785]],
+  robotcell: [[1.04, 3.04, -0.35, 0x57c785], [1.16, 3.04, -0.35, 0xe8503a]],
+  bench: [[0.08, 1.22, -0.3, 0xfff1c9]],
+};
 const MACHINE_LIGHT: Record<string, number> = {
   grill: HOT, fryer: HOT, oven: HOT, pizzaoven: HOT, wok: HOT,
   espresso: WARM, mixer: WARM, softserve: COOL, blender: WARM, teabar: WARM, popper: WARM, fountain: COOL, washer: COOL,
@@ -648,7 +654,19 @@ export class Site {
       body.geometry.computeBoundingBox();
       const box = body.geometry.boundingBox!;
       const night = new NightBuilder();
-      night.halo(box.max.x - 0.18, box.max.y + 0.06, box.max.z - 0.14, 0.3, light, 1.0);
+      const led = new Builder();
+      const bulbs = MACHINE_BULBS[p.def.model ?? ''];
+      if (bulbs) {
+        // the machine's own signal lamps
+        for (const [x, y, z, c] of bulbs) night.halo(x, y, z, 0.36, c, 1.0);
+      } else {
+        // a small pilot lamp on top, lit at night
+        const lx = box.max.x - 0.18, ly = box.max.y, lz = box.max.z - 0.14;
+        led.box(0.08, 0.05, 0.08, 0x39404d, lx, ly, lz);
+        led.box(0.05, 0.03, 0.05, light, lx, ly + 0.05, lz);
+        night.halo(lx, ly + 0.07, lz, 0.3, light, 1.0);
+      }
+      if (!led.empty) g.add(led.mesh(MAT.glow, false));
       const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.45 + 0.3;
       night.pool((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2 + 0.45, r, light, { strength: 0.22 });
       g.add(night.build());
@@ -685,6 +703,15 @@ export class Site {
     else if (s.def.model === 'vitrine') M.vitrine(b, this.theme);
     else if (s.def.model === 'hold') M.bagCart(b, this.theme);
     else M.pastryCase(b, this.theme);
+    if (s.def.model === 'plinth') {
+      const night = new NightBuilder();
+      night.halo(0.96, 1.42, -0.27, 0.45, 0xffd99a, 1.0);
+      night.pool(0.96, -0.1, 1.0, 0xffc47e, { strength: 0.28 });
+      const g = new THREE.Group();
+      g.add(b.mesh(), night.build());
+      this.setMesh(s, g, s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
+      return;
+    }
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
 
@@ -693,7 +720,16 @@ export class Site {
     if (t.def.model === 'seats') M.seatRow(b, this.theme);
     else if (t.def.model === 'treadmill') M.treadmill(b, this.theme);
     else if (t.def.model === 'weights') M.weightsBench(b, this.theme);
-    else if (t.def.model === 'room') M.hotelRoom(b, this.theme);
+    else if (t.def.model === 'room') {
+      M.hotelRoom(b, this.theme);
+      const night = new NightBuilder();
+      night.halo(-0.94, 0.72, -0.96, 0.45, 0xffd99a, 1.0);
+      night.pool(-0.94, -0.75, 1.1, 0xffc47e, { strength: 0.3 });
+      const g = new THREE.Group();
+      g.add(b.mesh(), night.build());
+      this.setMesh(t, g, t.def.x, t.def.z);
+      return;
+    }
     else if (t.def.model === 'unit') {
       const u = t.def.unit!;
       M.tenantUnit(b, this.theme, u.shop, u.color);

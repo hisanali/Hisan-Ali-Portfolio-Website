@@ -834,13 +834,16 @@ export class Street {
     // the stand: a lead-in line and a stop bar
     b.box(0.16, 0.006, 8, 0xf4d35e, ax0 + 31, -0.105, -27);
     b.box(3.4, 0.006, 0.22, 0xe8503a, ax0 + 41.6, -0.105, -27);
-    // the runway, further back
+    // the runway, further back, with blue edge lights
+    const runway = new NightBuilder();
     b.box(x1 - x0, 0.04, 9, 0x5a6070, (x0 + x1) / 2, -0.15, -52);
     for (let x = x0 + 4; x < x1 - 2; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, -52);
     for (const z of [-47.9, -56.1]) b.box(x1 - x0, 0.006, 0.2, 0xfdfdf8, (x0 + x1) / 2, -0.105, z);
     for (let x = x0; x < x1; x += 6) for (const z of [-47.3, -56.7]) {
       b.cyl(0.1, 0.1, 0.12, 0xfdfdf8, x, -0.12, z, { seg: 6 });
       glow.sphere(0.12, 0x7ee0ff, x, 0.06, z, { seg: 6 });
+      runway.halo(x, 0.1, z, 0.7, 0x7ee0ff, 0.9);
+      runway.pool(x, z, 0.9, 0x7ee0ff, { y: -0.09, strength: 0.25 });
     }
     // control tower and a hangar behind the apron
     const tx = ax1 + 26;
@@ -854,6 +857,8 @@ export class Street {
     b.cyl(2.9, 2.9, 0.4, 0x39404d, tx, 18.8, -42, { seg: 14 });
     b.cyl(0.08, 0.08, 2.4, 0xdfe3ea, tx, 19.2, -42, { seg: 6 });
     glow.sphere(0.2, 0xff5a4a, tx, 21.7, -42, { seg: 8 });
+    runway.halo(tx, 21.7, -42, 1.4, 0xff5a4a, 1.0);
+    this.stage.scene.add(runway.build());
     glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, -39.3);
     const hx = ax1 + 52;
     b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, -45);
