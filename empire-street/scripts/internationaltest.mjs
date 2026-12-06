@@ -226,17 +226,21 @@ check('once the plane\'s door closes nobody is left walking to it, and boarding 
   late.length >= 10 && late.every((l) => l.walking === 0 && !l.open), late.length + ' samples ' + JSON.stringify(late.filter((l) => l.walking > 0 || l.open).slice(0, 3)));
 
 // ---- 7. without a suitcase in the hold a passenger pays half --------------------------------
-// (Well clear of a boarding call, so everyone at the gate is still in their seat.)
-await page.waitForFunction(() => { const c = window.__es.sites.find((x) => x.def.id === 'airport').departureCountdown(); return c > 25 && c < 45; }, null, { timeout: 240_000, polling: 100 });
-await air(`s.shelves.find((x) => x.def.id === 'hold').pile.setCount(0); for (const t of s.tables) t.tip.set(0);`);
-await waitSeated();
-const half = await air(`
+// Waits for someone at the gate while boarding is shut, then boards them in the same frame,
+// so a boarding call cannot start in between.
+const half = await (await page.waitForFunction(() => {
+  const g = window.__es;
+  const s = g.sites.find((x) => x.def.id === 'airport');
   const pax = s.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor);
+  if (!pax.length || s.boardingOpen()) return false;
+  s.shelves.find((x) => x.def.id === 'hold').pile.setCount(0);
+  for (const t of s.tables) t.tip.set(0);
   for (const c of pax) c.vip = false;
   const rating = s.save.rating;
   for (const c of pax) s.board(c);
   s.depart();
-  return { pax: pax.length, paid: s.tables.reduce((a, t) => a + t.tip.amount, 0), fare: s.fareOf(), rating, after: s.save.rating };`);
+  return { pax: pax.length, paid: s.tables.reduce((a, t) => a + t.tip.amount, 0), fare: s.fareOf(), rating, after: s.save.rating };
+}, null, { timeout: 240_000, polling: 100 })).jsonValue();
 check('a passenger whose suitcase is not in the hold pays half the fare, and the rating drops', half.pax >= 1 && Math.abs(half.paid - half.fare * half.pax * 0.5) <= half.pax * 2 && half.after < half.rating, JSON.stringify(half));
 
 // ---- 8. staff: check-in agent, baggage handler, duty-free ----------------------------------
