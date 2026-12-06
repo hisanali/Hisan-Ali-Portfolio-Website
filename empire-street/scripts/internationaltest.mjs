@@ -11,7 +11,7 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + (e.stack ?? '').split('\n').slice(0, 4).join('\n')));
+page.on('pageerror', (e) => { const m = 'pageerror: ' + e.message + '\n' + (e.stack ?? '').split('\n').slice(0, 4).join('\n'); errors.push(m); console.log(m); });
 
 let failed = 0;
 let count = 0;
