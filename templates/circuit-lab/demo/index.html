@@ -101,7 +101,7 @@ fieldset{border:0;min-width:0}
 
 /* hero */
 .hero{position:relative;padding:clamp(28px,4vw,64px) 0 clamp(40px,5vw,80px);border-bottom:var(--b) solid var(--ink);overflow:hidden}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,3.4vw,64px);align-items:start}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,3.4vw,64px);align-items:center}
 .hero-copy{padding-top:clamp(0px,2vw,30px);container-type:inline-size;min-width:0}
 .blip{width:10px;height:10px;background:var(--or);border:2px solid var(--ink)}
 @media (prefers-reduced-motion:no-preference){.blip{animation:blip 1.1s steps(2) infinite}}
@@ -513,8 +513,8 @@ dialog::backdrop{background:rgba(14,14,16,.6)}
 .addons{display:grid;gap:8px}
 .addon{position:relative;display:block}
 .addon input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.addon span{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border:2.5px solid var(--ink);background:var(--white);font:500 13px/1.3 var(--f-m)}
-.addon span::before{content:"";width:16px;height:16px;border:2.5px solid var(--ink);border-radius:50%;background:var(--white)}
+.addon>span{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border:2.5px solid var(--ink);background:var(--white);font:500 13px/1.3 var(--f-m)}
+.addon>span::before{content:"";width:16px;height:16px;border:2.5px solid var(--ink);border-radius:50%;background:var(--white)}
 .addon input:checked+span{background:var(--paper)}
 .addon input:checked+span::before{background:var(--bl);box-shadow:inset 0 0 0 3px var(--white)}
 .addon input:focus-visible+span{outline:3px solid var(--bl);outline-offset:2px}
@@ -549,6 +549,7 @@ dialog::backdrop{background:rgba(14,14,16,.6)}
 .rev p{font:400 14px/1.5 var(--f-d)}
 .sample{display:inline-block;margin-left:8px;padding:3px 6px;color:#fff;background:var(--bl);font:700 10.5px/1 var(--f-m);letter-spacing:.06em;vertical-align:middle;text-transform:uppercase}
 .preorder{padding:10px 12px;margin-bottom:12px;background:var(--or);border:2.5px solid var(--ink);font:600 13px/1.4 var(--f-m)}
+@media (max-width:560px){#qvAdd{order:2;flex-basis:100%}.buy .wish-big{margin-left:auto}}
 @media (max-width:860px){.qv-grid{grid-template-columns:1fr}.qv-media{border-right:0;border-bottom:var(--b) solid var(--ink)}.qv-art{position:relative;top:0;aspect-ratio:1/0.72}.revs{grid-template-columns:1fr}.spec-cols{grid-template-columns:1fr}}
 @media (max-width:560px){.dlg{width:100%;max-width:100%;max-height:100%;height:100%;border:0;box-shadow:none}.rev-top{grid-template-columns:1fr}}
 
@@ -739,7 +740,7 @@ body.has-tray .toasts{bottom:96px}
         </ul>
       </div>
 
-      <aside class="drop" id="drop" aria-labelledby="dropTitle">
+      <section class="drop" id="drop" aria-labelledby="dropTitle">
         <div class="drop-head"><span>Drop 07 // limited</span><span>250 units only</span></div>
         <div class="drop-art"><div class="gridbg" aria-hidden="true"></div><div id="dropArt"></div><span class="stamp" aria-hidden="true">NULLBYTE × C/L</span></div>
         <div class="drop-body">
@@ -762,7 +763,7 @@ body.has-tray .toasts{bottom:96px}
             <a class="btn" href="#alerts">Get drop alerts</a>
           </div>
         </div>
-      </aside>
+      </section>
     </div>
   </section>
 
@@ -787,7 +788,7 @@ body.has-tray .toasts{bottom:96px}
         <div class="search" role="search">
           <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
           <label for="q" class="sr-only">Search products</label>
-          <input id="q" type="search" placeholder="Try “wireless”, “240 Hz” or “KORVEX”" autocomplete="off" spellcheck="false">
+          <input id="q" type="search" placeholder="Search: wireless, 240 Hz, KORVEX…" autocomplete="off" spellcheck="false">
           <kbd aria-hidden="true">/</kbd>
         </div>
         <label class="sort"><span>Sort</span><select id="sort" aria-label="Sort products">
@@ -797,10 +798,10 @@ body.has-tray .toasts{bottom:96px}
       </div>
       <div class="tabs" role="tablist" aria-label="Product categories" id="tabs"></div>
       <div class="shop-body" id="shopBody">
-        <aside class="facets" id="facets" aria-label="Filters">
+        <div class="facets" id="facets" role="group" aria-label="Filters">
           <div class="f-head"><span>Filters</span><button type="button" id="fReset">Reset</button></div>
           <div id="fBody"></div>
-        </aside>
+        </div>
         <div class="results">
           <div class="res-head"><p id="resCount" aria-live="polite">25 products</p><div class="chips" id="chips"></div></div>
           <div class="grid" id="grid" role="tabpanel" aria-labelledby="tab-all"></div>

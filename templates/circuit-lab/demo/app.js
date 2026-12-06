@@ -777,6 +777,8 @@
     $('#coSumTot').textContent = omr(t.total);
   }
   coForm.addEventListener('change', syncCo);
+  coForm.addEventListener('input', e => { const t = e.target; if (t.getAttribute('aria-invalid') === 'true' && (t.type === 'checkbox' ? t.checked : t.value.trim())) setErr(t.id, ''); });
+  coForm.addEventListener('change', e => { const t = e.target; if (t.getAttribute('aria-invalid') === 'true' && (t.type === 'checkbox' ? t.checked : t.value.trim())) setErr(t.id, ''); });
   function go(n) {
     step = n;
     $$('.co-pane', coForm).forEach(p => { p.hidden = +p.dataset.step !== n; });

@@ -59,7 +59,7 @@ em{font-style:normal}
 .win-note{margin-top:10px;color:var(--muted);font-size:13px}
 
 /* tags */
-.tag{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 5px;border:2.5px solid var(--brew);border-radius:999px;box-shadow:3px 3px 0 var(--brew);font:400 13px/1.2 var(--px);letter-spacing:.04em;text-transform:uppercase}
+.tag{display:inline-flex;color:var(--brew);align-items:center;gap:8px;padding:6px 12px 5px;border:2.5px solid var(--brew);border-radius:999px;box-shadow:3px 3px 0 var(--brew);font:400 13px/1.2 var(--px);letter-spacing:.04em;text-transform:uppercase}
 .tag-green{background:var(--cardamom-2)}
 .tag-saffron{background:var(--saffron)}
 .tag-brew{color:var(--cream);background:var(--brew)}

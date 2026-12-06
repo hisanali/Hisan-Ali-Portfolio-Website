@@ -34,8 +34,8 @@ function init() {
   panel(4, 11, new THREE.Color(5.2, 2.5, 1.0), -10, 1, 6);
   panel(3, 12, new THREE.Color(2.6, 0.9, 0.8), 11, 1, -3);
   panel(9, 2, new THREE.Color(1.3, 0.9, 0.7), 0, -4, 12);
-  panel(1.6, 9, new THREE.Color(5, 4.4, 3.8), 6, 2, 9);
-  panel(1.2, 9, new THREE.Color(3.6, 2.6, 1.8), -5, 2, 10);
+  panel(0.45, 9, new THREE.Color(6, 5.2, 4.4), 6, 2, 9);
+  panel(0.35, 9, new THREE.Color(4.2, 3, 2), -5, 2, 10);
   scene.environment = pmrem.fromScene(studio, 0.03).texture;
   pmrem.dispose();
 
@@ -65,8 +65,16 @@ function init() {
         float d = p.y > top ? length(vec2(p.x, p.y - top)) - a : max(abs(p.x) - a, -(p.y + uA.y));
         float inside = 1.0 - smoothstep(-0.01 * a, 0.01 * a, d);
         float vy = clamp((p.y + uA.y) / (top + a + uA.y), 0.0, 1.0);
-        vec3 niche = mix(c1 * 1.15, c0 * 1.25, pow(1.0 - abs(vy - 0.42) * 1.4, 2.0));
-        niche *= 0.75 + 0.25 * smoothstep(a, 0.0, abs(p.x));
+        vec3 niche = mix(c2 * 1.1, c1 * 1.25, pow(clamp(1.0 - abs(vy - 0.5) * 1.5, 0.0, 1.0), 1.5));
+        niche *= 0.7 + 0.3 * smoothstep(a, 0.0, abs(p.x));
+        // mashrabiya lattice inside the niche: it bends through the glass
+        vec2 q = p / (0.26 * a);
+        float l1 = abs(fract(q.x + q.y) - 0.5), l2 = abs(fract(q.x - q.y) - 0.5);
+        float lat = exp(-min(l1, l2) / 0.05);
+        vec2 cq = fract(vec2(q.x + q.y, q.x - q.y) * 0.5) - 0.5;
+        float star = exp(-length(cq) / 0.06);
+        float fade = smoothstep(-uA.y, -uA.y + 0.9 * a, p.y) * (0.55 + 0.45 * smoothstep(a, 0.2 * a, abs(p.x)));
+        niche += c0 * (lat * 0.7 + star * 0.9) * fade;
         col = mix(col, niche, inside * 0.85);
         vec3 goldc = vec3(1.0, 0.62, 0.28);
         col += goldc * exp(-abs(d) / (0.012 * a)) * 0.55;
@@ -88,13 +96,13 @@ function init() {
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, thickness: 0.9, ior: 1.52, dispersion: 0.3,
     attenuationColor: new THREE.Color('#ffe3c4'), attenuationDistance: 2.4, clearcoat: 1, clearcoatRoughness: 0.02,
-    specularIntensity: 1, envMapIntensity: 1.7, flatShading: true,
+    specularIntensity: 1, envMapIntensity: 1.0, flatShading: true,
   });
   const gold = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.2, envMapIntensity: 1.35, flatShading: true });
   const goldSmooth = new THREE.MeshStandardMaterial({ color: 0xe9b863, metalness: 1, roughness: 0.25, envMapIntensity: 1.3 });
   const liqCol = new THREE.Color(window.oudAmber?.scents?.[window.oudAmber.current]?.col || '#c0621e');
-  const deep = (c) => c.clone().lerp(new THREE.Color('#1a0306'), 0.3);
-  const liquidMat = new THREE.MeshPhysicalMaterial({ color: deep(liqCol), roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, emissive: deep(liqCol), emissiveIntensity: 0.12, envMapIntensity: 0.9 });
+  const deep = (c) => c.clone().lerp(new THREE.Color('#1a0306'), 0.42);
+  const liquidMat = new THREE.MeshPhysicalMaterial({ color: deep(liqCol), roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, emissive: deep(liqCol), emissiveIntensity: 0.5, envMapIntensity: 0.12 });
   const stone = new THREE.MeshPhysicalMaterial({ color: 0x3a0f18, roughness: 0.3, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.8 });
 
   /* scene graph: rig (placed & scaled to the stage) > content > turn (dragged) */

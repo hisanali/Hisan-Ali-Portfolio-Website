@@ -575,7 +575,7 @@ dialog.lock::backdrop{background:linear-gradient(160deg,#dcd6fb,#d4f1ec 50%,#fde
   .tab-send .ti{width:46px;height:30px;margin:0;border-radius:12px;color:inherit;background:none;box-shadow:none}
   .tab-send[aria-current="page"] .ti{background:none;transform:none}
   .tab-send .i{width:23px;height:23px}
-  .appbar{padding:16px var(--gut);background:rgba(240,240,252,.55)}
+  .appbar{padding:16px max(var(--gut),calc((100% - 1452px)/2));background:rgba(240,240,252,.55)}
   .appbar .avatar-btn{order:5}
   .ttl h1{font-size:30px}
   .chip-demo{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);color:var(--ink2);font:650 13px/1 var(--fb);white-space:nowrap}
@@ -658,6 +658,9 @@ dialog.lock::backdrop{background:linear-gradient(160deg,#dcd6fb,#d4f1ec 50%,#fde
   .side-extra .getapp{display:none}
 }
 @media (max-width:360px){
+  .ttl h1{font-size:22px;white-space:nowrap}
+  .quick .chip{padding:0 9px;font-size:13px}
+  .quick{gap:5px}
   .qi{width:48px;height:48px;border-radius:17px}
   .qa button{font-size:12px}
   .key{height:52px}
