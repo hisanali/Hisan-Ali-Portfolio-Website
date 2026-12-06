@@ -338,8 +338,23 @@ The Luxury District was measured from that same point, the moment the gym hired 
 | Hotel manager (all fourteen businesses run themselves) | about 3 h 27 min |
 
 It finished with about $111 billion earned in total and an income of about $900 million a
-minute, so the Industrial Zone, at $250 billion, is roughly another two and a half hours away.
-No customer left angry at either Luxury business during the run.
+minute. No customer left angry at either Luxury business during the run.
+
+The Industrial Zone was measured from that same point, the moment the hotel hired its manager:
+
+| Milestone | Time after the hotel manager |
+| --- | --- |
+| Industrial Zone opens (at $150 billion earned) | about 35 min |
+| Factory bought | about 1 h 20 min |
+| Factory fully fitted out (five machines, three conveyors, all staff) | about 1 h 40 min |
+| Factory manager | about 1 h 53 min |
+| Warehouse bought | about 3 h 44 min |
+| Warehouse fully fitted out (two doors, two sorters, both bays, all staff) | about 3 h 55 min |
+| Warehouse manager (all sixteen businesses run themselves) | about 4 h 17 min |
+
+Most of the wait for the warehouse went on factory branches and upgrades. The AI player
+finished with about $2.2 trillion earned in total and an income of about $20 billion a minute,
+so the Financial District, at $3 trillion, is under an hour away.
 
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
