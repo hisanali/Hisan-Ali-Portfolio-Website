@@ -226,6 +226,8 @@ check('once the plane\'s door closes nobody is left walking to it, and boarding 
   late.length >= 10 && late.every((l) => l.walking === 0 && !l.open), late.length + ' samples ' + JSON.stringify(late.filter((l) => l.walking > 0 || l.open).slice(0, 3)));
 
 // ---- 7. without a suitcase in the hold a passenger pays half --------------------------------
+// (Well clear of a boarding call, so everyone at the gate is still in their seat.)
+await page.waitForFunction(() => { const c = window.__es.sites.find((x) => x.def.id === 'airport').departureCountdown(); return c > 25 && c < 45; }, null, { timeout: 240_000, polling: 100 });
 await air(`s.shelves.find((x) => x.def.id === 'hold').pile.setCount(0); for (const t of s.tables) t.tip.set(0);`);
 await waitSeated();
 const half = await air(`
