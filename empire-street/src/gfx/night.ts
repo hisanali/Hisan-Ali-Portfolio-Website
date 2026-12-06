@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Builder } from './builder';
 
 // Night lighting without real lights. Every lamp, headlight, candle and machine pilot light is
 // faked with two cheap pieces that cost nothing by day:
@@ -61,15 +62,48 @@ function haloMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** Steady lights (street lamps, windows, machines), and candles, which flicker. */
-type Kind = 'steady' | 'candle';
-const MATS: Record<Kind, { pool: THREE.MeshBasicMaterial; halo: THREE.ShaderMaterial }> = {
-  steady: { pool: null!, halo: null! },
-  candle: { pool: null!, halo: null! },
+/**
+ * Steady lights (street lamps, windows, machines); candles, which flicker; and neon shop signs,
+ * which stutter on one after another at dusk (three groups, so that the street does not light up
+ * as one).
+ */
+export type Kind = 'steady' | 'candle' | 'neon0' | 'neon1' | 'neon2';
+const MATS: Record<Kind, { pool: THREE.MeshBasicMaterial; halo: THREE.ShaderMaterial; tube: THREE.MeshBasicMaterial }> = {
+  steady: { pool: null!, halo: null!, tube: null! },
+  candle: { pool: null!, halo: null!, tube: null! },
+  neon0: { pool: null!, halo: null!, tube: null! },
+  neon1: { pool: null!, halo: null!, tube: null! },
+  neon2: { pool: null!, halo: null!, tube: null! },
 };
+const NEON_DELAY: Partial<Record<Kind, number>> = { neon0: 0.2, neon1: 0.85, neon2: 1.5 };
+
+/** A neon tube coming on: a couple of stutters, then steady with the faintest hum. */
+function neonOn(u: number, time: number): number {
+  if (u < 0) return 0;
+  if (u < 0.12) return 1;
+  if (u < 0.3) return 0.08;
+  if (u < 0.38) return 0.9;
+  if (u < 0.62) return 0.12;
+  if (u < 0.7) return 0.75;
+  return 0.97 + 0.03 * Math.sin(time * 31);
+}
+
+/** The neon group for something with this name, so neighbouring shops do not light up together. */
+export function neonKind(name: string): Kind {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return (['neon0', 'neon1', 'neon2'] as Kind[])[h % 3];
+}
+
+/** When the signs came on this evening (time), or -1 while it is light. */
+let neonSince = -1;
 const mats = (kind: Kind) => {
   const m = MATS[kind];
-  if (!m.pool) { m.pool = poolMaterial(); m.halo = haloMaterial(); }
+  if (!m.pool) {
+    m.pool = poolMaterial();
+    m.halo = haloMaterial();
+    m.tube = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  }
   return m;
 };
 
@@ -84,15 +118,21 @@ export function setNight(night: number, time: number, scale: number) {
   // Lamps come on in the evening, a little before it is fully dark, and go off at dawn.
   const k = Math.max(0, Math.min(1, (night - 0.25) / 0.45));
   nightLevel = k;
+  if (k > 0.15 && neonSince < 0) neonSince = time;
+  if (k < 0.05) neonSince = -1;
   for (const kind of Object.keys(MATS) as Kind[]) {
     const m = mats(kind);
     let f = k;
     if (kind === 'candle') f *= 0.82 + 0.1 * Math.sin(time * 13.1) + 0.06 * Math.sin(time * 29.7 + 1.3) + 0.04 * Math.sin(time * 7.3);
+    const delay = NEON_DELAY[kind];
+    if (delay !== undefined) f = neonSince < 0 ? 0 : Math.min(1, k * 2) * neonOn(time - neonSince - delay, time);
     m.pool.opacity = f;
     m.pool.visible = k > 0.01;
     m.halo.uniforms.opacity.value = f;
     m.halo.uniforms.scale.value = scale;
     m.halo.visible = k > 0.01;
+    m.tube.opacity = Math.min(1, f * 1.1);
+    m.tube.visible = f > 0.02;
   }
 }
 
@@ -106,8 +146,14 @@ export class NightBuilder {
   private hPos: number[] = [];
   private hCol: number[] = [];
   private hSize: number[] = [];
+  private tubes = new Builder();
 
-  get empty() { return this.pos.length === 0 && this.hPos.length === 0; }
+  get empty() { return this.pos.length === 0 && this.hPos.length === 0 && this.tubes.empty; }
+
+  /** A glowing tube (a neon outline), a thin box from one corner to the other. */
+  tube(x: number, y: number, z: number, w: number, h: number, d: number, color: number) {
+    this.tubes.box(w, h, d, color, x, y, z);
+  }
 
   /**
    * A disc of light on a surface at height `y`, `r` metres across its radius. `sx`/`sz` stretch it
@@ -150,6 +196,12 @@ export class NightBuilder {
       geo.setIndex(this.idx);
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, m.pool);
+      mesh.renderOrder = 2;
+      g.add(mesh);
+    }
+    if (!this.tubes.empty) {
+      const mesh = new THREE.Mesh(this.tubes.geometry(), m.tube);
+      mesh.name = 'night-tube';
       mesh.renderOrder = 2;
       g.add(mesh);
     }

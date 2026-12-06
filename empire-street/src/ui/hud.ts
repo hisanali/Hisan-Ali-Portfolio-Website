@@ -597,12 +597,19 @@ export class Hud {
         <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
           <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
       html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
+      html += `<div class="note">Every district has its own tune, and the music turns softer after dark.</div>`;
       html += `<div class="section">Camera angle</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
       const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
       html += `<div class="section">Zoom</div>
         <div class="tabs views">${ZOOMS.map((v) => `<button class="tab ${near === v ? 'on' : ''}" data-act="zoom" data-id="${v.id}" aria-pressed="${near === v}">${v.name}</button>`).join('')}</div>
         <div class="note">You can also pinch with two fingers, or use the mouse wheel, to zoom while you play.</div>`;
+      const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
+      html += `<div class="section">Graphics</div>
+        <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>
+        <div class="note">${save.settings.quality === 'low' ? 'Low: no shadows, a softer picture and fewer people on the street, so older phones run smoothly and the battery lasts longer.'
+          : save.settings.quality === 'high' ? 'High: the sharpest picture and finest shadows, always. Best on a recent phone or a computer.'
+          : 'Auto: as sharp as your screen allows, softened by itself whenever the game slows down.'}</div>`;
       const rec = this.recovery;
       html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
         <div class="section">Saving</div>
@@ -665,6 +672,7 @@ export class Hud {
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
       case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
+      case 'quality': g.setQuality(id as 'auto' | 'low' | 'high'); g.audio.tap(); this.render(); break;
       case 'savenow': g.persist(true, true); g.audio.tap(); break;
       case 'choose': this.closeSheet(); this.showChoice(); break;
       case 'bringback': this.bringBack(btn as HTMLButtonElement); break;

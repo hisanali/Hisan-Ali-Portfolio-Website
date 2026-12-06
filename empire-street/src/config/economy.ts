@@ -22,6 +22,29 @@ export const ECON = {
     rushTraffic: 1.6,
   },
 
+  /**
+   * Opening hours: each kind of business has its own busy and quiet times of day, on top of the
+   * lunch and evening rushes. `night` runs from dusk past midnight to dawn (it wraps), `morning`
+   * is the commute. A business not listed in `kinds` keeps the same trade all day.
+   */
+  hours: {
+    night: [0.9, 0.22] as [number, number],
+    morning: [0.24, 0.4] as [number, number],
+    profiles: {
+      /** Food that people want late: a late-night rush. */
+      late: { night: 1.45, morning: 1, day: 1 },
+      /** Breakfast places: a morning rush, and quiet after dark. */
+      early: { night: 0.7, morning: 1.4, day: 1 },
+      /** Shops: busy by day, quiet at night. */
+      retail: { night: 0.65, morning: 1, day: 1.1 },
+    },
+    kinds: {
+      burger: 'late', pizza: 'late', petrol: 'late',
+      coffee: 'early', bakery: 'early',
+      supermarket: 'retail', fashion: 'retail', electronics: 'retail', furniture: 'retail', mall: 'retail',
+    } as Record<string, 'late' | 'early' | 'retail'>,
+  },
+
   customers: {
     /** Seconds a hotel room stands empty between guests: the walk from reception and the clean. */
     roomTurnaround: 14,

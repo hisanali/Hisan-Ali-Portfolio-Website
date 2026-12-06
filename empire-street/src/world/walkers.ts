@@ -21,12 +21,16 @@ interface Walker {
   rest: number;
   stride: number;
   look: Look;
+  /** Kept off the street by the density; comes back in from the far end. */
+  away?: boolean;
 }
 
 const pose: Pose = { phase: 0, stride: 0, carrying: false, sitting: false, hop: 0 };
 
 export class Walkers {
   private list: Walker[] = [];
+  /** 0..1: the share of passers-by out on the street (fewer late at night, and on low quality). */
+  density = 1;
 
   constructor(near = 4, far = 6) {
     for (let i = 0; i < near + far; i++) {
@@ -47,7 +51,12 @@ export class Walkers {
   }
 
   draw(chars: CharacterRenderer, dt: number, playerX: number, playerZ: number) {
-    for (const w of this.list) {
+    // Walkers past the density cut are simply not out tonight; they keep their place for later.
+    const out = Math.round(this.list.length * this.density);
+    for (let i = out; i < this.list.length; i++) this.list[i].away = true;
+    for (let i = 0; i < out; i++) {
+      const w = this.list[i];
+      if (w.away) { w.away = false; this.reset(w, playerX); }
       if (w.rest > 0) {
         w.rest -= dt;
       } else {

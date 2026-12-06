@@ -2,6 +2,46 @@
 
 type Wave = OscillatorType;
 
+/** A MIDI note number as a frequency in hertz. */
+const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+
+interface Theme {
+  bpm: number;
+  /** Four chords, one a bar, as MIDI notes; the lowest is doubled an octave down as the bass. */
+  chords: number[][];
+  /** Notes the melody picks from. */
+  scale: number[];
+  pad: Wave;
+  leadWave: Wave;
+  /** Share of beats with a melody note, and how many beats each note rings for. */
+  lead: number;
+  leadLen: number;
+  /** A soft bass pulse on every beat. */
+  pulse?: boolean;
+  /** Off-beat notes come late, for a lazy swing. */
+  swing?: boolean;
+}
+
+/** One tune per district: each has its own key, chords, tempo and feel. */
+const THEMES: Record<string, Theme> = {
+  // C major, easy-going: the original street tune
+  neighborhood: { bpm: 84, chords: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 60, 64, 69], [55, 62, 67, 71]], scale: [72, 74, 76, 79, 81, 84], pad: 'sine', leadWave: 'triangle', lead: 0.55, leadLen: 1.4 },
+  // F major, bright and busy
+  commercial: { bpm: 92, chords: [[53, 57, 60, 65], [52, 55, 60, 64], [50, 57, 60, 65], [46, 58, 62, 65]], scale: [77, 79, 81, 84, 86, 89], pad: 'sine', leadWave: 'triangle', lead: 0.6, leadLen: 1.0 },
+  // D minor, jazzy, with a swing
+  downtown: { bpm: 96, chords: [[50, 60, 64, 65], [43, 59, 64, 65], [48, 59, 62, 64], [45, 61, 67, 70]], scale: [74, 76, 77, 79, 81, 84], pad: 'sine', leadWave: 'sine', lead: 0.55, leadLen: 1.2, swing: true },
+  // G major, short bright notes like a marimba
+  beach: { bpm: 100, chords: [[55, 59, 62, 67], [48, 60, 64, 67], [50, 62, 66, 69], [48, 60, 64, 67]], scale: [79, 81, 83, 86, 88, 91], pad: 'sine', leadWave: 'triangle', lead: 0.65, leadLen: 0.6 },
+  // E flat major, slow and lush
+  luxury: { bpm: 70, chords: [[51, 58, 62, 67], [48, 58, 62, 63], [44, 60, 63, 67], [46, 58, 62, 67]], scale: [75, 77, 79, 82, 84, 87], pad: 'sine', leadWave: 'sine', lead: 0.35, leadLen: 2.2 },
+  // A minor, driving, with a pulse
+  industrial: { bpm: 104, chords: [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62]], scale: [69, 72, 74, 76, 79, 81], pad: 'triangle', leadWave: 'triangle', lead: 0.4, leadLen: 0.9, pulse: true },
+  // B flat major, confident
+  financial: { bpm: 88, chords: [[46, 58, 62, 65], [43, 58, 62, 65], [51, 58, 62, 67], [53, 57, 60, 65]], scale: [70, 72, 74, 77, 79, 82], pad: 'sine', leadWave: 'triangle', lead: 0.5, leadLen: 1.3, pulse: true },
+  // D major with open, suspended chords: wide skies
+  international: { bpm: 90, chords: [[50, 57, 62, 64], [47, 57, 62, 66], [43, 59, 62, 66], [45, 57, 62, 64]], scale: [74, 76, 78, 81, 83, 86], pad: 'sine', leadWave: 'triangle', lead: 0.55, leadLen: 1.6 },
+};
+
 export class AudioSystem {
   private ctx: AudioContext | null = null;
   private sfxGain!: GainNode;
@@ -15,6 +55,9 @@ export class AudioSystem {
   musicOn = true;
   hapticsOn = true;
   private lastStep = 0;
+  private theme = 'neighborhood';
+  private pendingTheme = 'neighborhood';
+  private night = false;
 
   /** Must be called from a user gesture. */
   unlock() {
@@ -43,7 +86,8 @@ export class AudioSystem {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.sfxGain.gain.setTargetAtTime(this.sfxOn ? 0.5 : 0, t, 0.05);
-    this.musicGain.gain.setTargetAtTime(this.musicOn ? 0.16 : 0, t, 0.3);
+    // quieter after dark
+    this.musicGain.gain.setTargetAtTime(this.musicOn ? (this.night ? 0.1 : 0.16) : 0, t, 1.5);
   }
 
   suspend() { void this.ctx?.suspend(); }
@@ -151,39 +195,52 @@ export class AudioSystem {
     this.sizzleGain.gain.setTargetAtTime(level * 0.05, this.ctx.currentTime, 0.2);
   }
 
-  // ---- generative background music: slow pads with a sparse pentatonic melody ----
+  // ---- generative background music: slow pads with a sparse melody, one tune per district ----
+
+  /** Chooses the tune (by district id) and whether it is night, when it is softer and lower. */
+  setMood(theme: string, night: boolean) {
+    if (THEMES[theme]) this.pendingTheme = theme;
+    if (night !== this.night) {
+      this.night = night;
+      this.applySettings();
+    }
+  }
+
+  /** The tune playing now, and the one that takes over at the start of the next bar. */
+  get themeId() { return this.theme; }
+  get nextThemeId() { return this.pendingTheme; }
+  get isNight() { return this.night; }
 
   private scheduleMusic() {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    const beatLen = 60 / 84;
     while (this.nextBeat < ctx.currentTime + 0.4) {
-      this.playBeat(this.beat, this.nextBeat, beatLen);
+      // A new district's tune starts on a bar line, from its first chord.
+      if (this.beat % 4 === 0 && this.pendingTheme !== this.theme) { this.theme = this.pendingTheme; this.beat = 0; }
+      const th = THEMES[this.theme];
+      const beatLen = 60 / th.bpm;
+      this.playBeat(th, this.beat, this.nextBeat, beatLen);
       this.beat++;
       this.nextBeat += beatLen;
     }
   }
 
-  private playBeat(beat: number, t: number, len: number) {
+  private playBeat(th: Theme, beat: number, t: number, len: number) {
     if (!this.musicOn) return;
-    const chords = [
-      [261.6, 329.6, 392.0, 493.9], // Cmaj7
-      [220.0, 261.6, 329.6, 392.0], // Am7
-      [174.6, 261.6, 329.6, 440.0], // Fmaj7
-      [196.0, 293.7, 392.0, 493.9], // G
-    ];
-    const bar = Math.floor(beat / 4) % chords.length;
-    const chord = chords[bar];
+    const night = this.night;
+    const chord = th.chords[Math.floor(beat / 4) % th.chords.length];
     if (beat % 4 === 0) {
-      for (const f of chord) this.musicNote(f, t, len * 4.2, 'sine', 0.05, 0.5);
-      this.musicNote(chord[0] / 2, t, len * 3.6, 'triangle', 0.07, 0.05);
+      for (const m of chord) this.musicNote(hz(m), t, len * 4.2, th.pad, 0.05, night ? 0.9 : 0.5);
+      this.musicNote(hz(chord[0]) / 2, t, len * 3.6, 'triangle', 0.07, 0.05);
     }
-    const scale = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5];
-    const r = Math.sin(beat * 12.9898) * 43758.5453;
+    // a soft pulse under the busier districts, left out at night
+    if (th.pulse && !night) this.musicNote(hz(chord[0]) / 2, t, len * 0.45, 'square', 0.014, 0.01);
+    const r = Math.sin(beat * 12.9898 + th.bpm) * 43758.5453;
     const rnd = r - Math.floor(r);
-    if (rnd > 0.45) {
-      const note = scale[Math.floor(rnd * 97) % scale.length];
-      this.musicNote(note, t + (rnd > 0.8 ? len / 2 : 0), len * 1.4, 'triangle', 0.045, 0.01);
+    if (rnd < th.lead * (night ? 0.55 : 1)) {
+      const note = hz(th.scale[Math.floor(rnd * 97) % th.scale.length]) / (night ? 2 : 1);
+      const off = th.swing ? len * 0.66 : len / 2;
+      this.musicNote(note, t + (rnd > th.lead * 0.7 ? off : 0), len * th.leadLen * (night ? 1.6 : 1), th.leadWave, night ? 0.04 : 0.045, night ? 0.06 : 0.01);
     }
   }
 

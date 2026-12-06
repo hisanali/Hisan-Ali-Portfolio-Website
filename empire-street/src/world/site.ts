@@ -36,6 +36,8 @@ export interface Ctx {
   track(type: string, n: number, site: string): void;
   setFlag(key: string): void;
   isRush(): boolean;
+  /** How busy this kind of business is at this time of day (late-night food, morning coffee, quiet shops at night). */
+  hourTraffic(def: BusinessDef): number;
   /** Multipliers from the street event that is running, if any. */
   eventTraffic(): number;
   eventPrice(): number;
@@ -1605,7 +1607,7 @@ export class Site {
   private trafficRate(): number {
     const r = ECON.rating;
     return this.trafficMult * (r.trafficBase + r.trafficPerStar * this.save.rating) * (this.ctx.isRush() ? ECON.day.rushTraffic : 1)
-      * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def) * this.showTraffic() * this.unitDraw();
+      * this.ctx.hourTraffic(this.def) * this.ctx.eventTraffic() * this.ctx.weatherTraffic(this.def) * this.showTraffic() * this.unitDraw();
   }
 
   /** Every open shop unit brings more people in. */

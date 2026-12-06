@@ -1,3 +1,4 @@
+import { NightBuilder, neonKind } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
@@ -182,6 +183,25 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     : signMesh('FOR SALE', '#f4f1ea', '#c0392b', signW, signW / 4, def.kind.toUpperCase());
   sign.position.set(sh.w / 2, BACK_H + 1.0, -D + 0.01);
   group.add(sign);
+  if (owned) {
+    // After dark the sign is backlit: a neon glow in its own colour shows round its edges, and it
+    // throws a little of that colour onto the floor below.
+    const neon = new NightBuilder();
+    // a dark sign glows in the colour of its lettering; either way the glow is a full, bright hue
+    const c = new THREE.Color(t.signBg);
+    if (c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.12) c.set(t.signFg);
+    c.multiplyScalar(1 / Math.max(0.01, c.r, c.g, c.b));
+    const col = c.getHex();
+    // a neon tube round the sign, and a soft glow above it (never over the lettering)
+    const cx = sh.w / 2, cy = BACK_H + 1.0, hw = signW / 2 + 0.06, hh = signW / 8 + 0.06, z = -D + 0.05, th = 0.06;
+    neon.tube(cx, cy + hh - th / 2, z, hw * 2, th, th, col);
+    neon.tube(cx, cy - hh - th / 2, z, hw * 2, th, th, col);
+    for (const sx of [-1, 1]) neon.tube(cx + sx * (hw - th / 2), cy - hh, z, th, hh * 2, th, col);
+    const n = Math.max(2, Math.round(signW / 1.3));
+    for (let i = 0; i < n; i++) neon.halo(cx - hw + (i + 0.5) * (hw * 2) / n, cy + hh + 0.32, z, 0.8, col, 0.55);
+    neon.pool(cx, -D + 1.1, signW * 0.42, col, { sz: 0.45, strength: 0.28 });
+    group.add(neon.build(neonKind(def.id)));
+  }
 
   return { group, obstacles, width: W };
 }

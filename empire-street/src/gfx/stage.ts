@@ -76,6 +76,10 @@ export class Stage {
   private aim = new THREE.Vector3();
   private camOffset = new THREE.Vector3(0, 15, 12);
   private maxRatio: number;
+  /** A touch device: smaller shadow map by default. */
+  private coarse: boolean;
+  /** 'auto' adapts the pixel ratio to the frame rate; 'low' and 'high' fix it (see setQuality). */
+  quality: 'auto' | 'low' | 'high' = 'auto';
   private ratio: number;
   private frameAvg = 16;
   private ratioTimer = 0;
@@ -100,6 +104,7 @@ export class Stage {
 
   constructor(private container: HTMLElement) {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    this.coarse = coarse;
     this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || window.devicePixelRatio < 2.5, powerPreference: 'high-performance' });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 2 : 2);
     this.ratio = this.maxRatio;
@@ -318,7 +323,7 @@ export class Stage {
     this.frameAvg += (frameMs - this.frameAvg) * 0.05;
     this.ratioTimer += dt;
     this.raiseHold -= dt;
-    if (this.ratioTimer > 1.5) {
+    if (this.ratioTimer > 1.5 && this.quality === 'auto') {
       this.ratioTimer = 0;
       let next = this.ratio;
       if (this.frameAvg > 25 && this.ratio > 0.7) {
@@ -339,6 +344,29 @@ export class Stage {
   }
 
   get pixelRatio() { return this.ratio; }
+
+  /**
+   * Low: no sun shadows and a pixel ratio of at most 1.25, for older phones. High: the sharpest
+   * picture the screen can show (up to 2.5) and a large shadow map, never lowered. Auto: as sharp
+   * as 2, lowered by itself while frames are slow.
+   */
+  setQuality(q: 'auto' | 'low' | 'high') {
+    this.quality = q;
+    const dpr = window.devicePixelRatio || 1;
+    this.maxRatio = q === 'low' ? Math.min(dpr, 1.25) : q === 'high' ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
+    this.sun.castShadow = q !== 'low';
+    const size = q === 'high' || !this.coarse ? 2048 : 1024;
+    if (this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.setScalar(size);
+      this.sun.shadow.map?.dispose();
+      (this.sun.shadow as any).map = null;
+    }
+    this.drops = 0;
+    this.raiseHold = 0;
+    this.ratio = this.maxRatio;
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.setSize(this.width, this.height, false);
+  }
 
   /** Pixels per metre at one metre from the camera: turns a night halo's size into a point size. */
   get haloScale() {

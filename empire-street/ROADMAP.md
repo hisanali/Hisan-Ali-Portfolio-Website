@@ -228,6 +228,21 @@ Alongside it, from player reports:
   scooter, a flickering candle on every dining table, pilot lights on machines, and warm
   downlights inside the businesses you own. All of it fades in at dusk and costs nothing by day.
 
+## Living night and phone polish (done)
+
+- Opening hours: a late-night rush at the burger shop, the pizzeria and the petrol station, a
+  morning rush at the coffee shop and the bakery, and shops that are busier by day and quiet at
+  night. Nightfall and the morning rush are announced, naming the player's own businesses.
+- Neon signs: every owned business's sign has a neon tube round it that stutters on at dusk, in
+  three groups so the street lights up one shop after another, with a glow above and a little
+  colour on the floor below.
+- Fewer passers-by late at night.
+- Music: a tune for each of the eight districts, each in its own key, tempo and feel, changing
+  on a bar line as the player walks through a gate. After dark it is quieter, lower and sparser.
+- Graphics setting: Auto (adaptive, as before), Low (no shadows, pixel ratio at most 1.25, fewer
+  passers-by) and High (pixel ratio up to 2.5, a 2048 shadow map, never lowered). Saved.
+- `npm run test:night` covers all of the above.
+
 ## Phase 5, part two: the wider empire (planned)
 
 - A second city: a new street reached from the International Hub, with its own districts.
@@ -259,10 +274,7 @@ over it. Saves are now tied to a game id instead of compared by play time.
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling
-- Cloud save export/import (a copyable code first, accounts only if there is demand)
 - Localization: all player-facing text already lives in config and `ui/hud.ts`
-- Quality toggle in Settings (shadow resolution, crowd density)
-- More music: one generative theme per district
 
 ## Monetization
 

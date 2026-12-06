@@ -52,6 +52,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
 | `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
 | `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, the steady shadows, a gate billboard that nothing stands in front of, and the night lights (dev server must be running) |
+| `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs flickering on at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -63,7 +64,10 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 The camera looks at the street from an angle (a three-quarter view from the right). "Up" on the
 stick always walks into the screen. **Camera angle** in Settings switches between the view from
 the right, from the left, and straight on. **Zoom** in Settings picks Close, Medium or Far; pinching
-with two fingers or turning the mouse wheel zooms while playing. Both choices are saved.
+with two fingers or turning the mouse wheel zooms while playing. **Graphics** picks Auto (as
+sharp as the screen allows, softened by itself when the game slows down), Low (no shadows, a
+softer picture and fewer passers-by, for older phones and a longer battery) or High (the
+sharpest picture and finest shadows, never softened). All three choices are saved.
 
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb.
 - **Desktop:** WASD or arrow keys (click-and-drag also works).
@@ -220,7 +224,16 @@ Around the shops:
   pools of light on the pavement, cars drive with headlights and red tail lights, every dining
   table has a candle that flickers, machines show a pilot light (orange for anything hot, blue
   for the factory floor), and the businesses you own are lit from inside, so you can tell yours
-  from the ones still for sale.
+  from the ones still for sale. Their signs light up in neon at dusk, stuttering on one after
+  another.
+- **Opening hours**: the burger shop, the pizzeria and the petrol station get a late-night rush;
+  the coffee shop and the bakery a morning rush, and they go quiet after dark; the supermarket,
+  fashion and electronics stores, the furniture store and the mall are busier by day and quiet
+  at night. A message says so at nightfall and in the morning, naming your businesses. Fewer
+  people stroll the pavements late at night.
+- **Music**: every district has its own tune in its own key and tempo, from the easy-going
+  neighbourhood theme to a jazzy, swung Downtown, a marimba-like Beachfront, a slow and lush
+  Luxury District and a driving Industrial Zone. After dark the music turns quieter and lower.
 - **Street events** (from level 4): a festival brings a crowd, payday makes customers pay more,
   and a food critic's visit moves your rating up or down depending on how fast you serve them.
 - **Daily challenges** follow the real calendar. Finish all three to build a streak that raises
@@ -539,7 +552,11 @@ seconds of takings. Night lights are not real lights: `src/gfx/night.ts` fakes e
 soft additive disc on the floor and a glowing point sprite at the bulb, merged so that a whole
 street of lamps is two draw calls, and switched off entirely by day. The shadow camera moves in whole texels of its shadow map, so shadow edges
 do not shimmer as the player walks, and the pixel ratio waits longer before rising again each
-time it has had to drop, so it does not see-saw. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
+time it has had to drop, so it does not see-saw. `Stage.setQuality()` applies the Graphics
+setting; only Auto adapts. Opening hours are `ECON.hours` in `src/config/economy.ts`: when night
+and the morning commute fall, three profiles (late, early, retail) and which business follows
+which. The tunes are `THEMES` in `src/core/audio.ts`: chords and a melody scale as MIDI notes,
+a tempo and a feel each, chosen by `Game.districtHere()` and switched on a bar line. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
 hidden. A late-game frame is about 60 draw calls.
 
 ### Characters

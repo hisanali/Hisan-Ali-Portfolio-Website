@@ -107,6 +107,8 @@ export class Game {
   private incomeWindow = 0;
   private incomeTimer = 0;
   private wasRush = false;
+  /** Part of the day on the last frame, to say when night falls and when the morning rush starts. */
+  private wasPhase: 'night' | 'morning' | 'day' | '' = '';
   private goalTimer = 0;
   private metaTimer = 0;
   private dateTimer = 0;
@@ -162,6 +164,7 @@ export class Game {
       track: (type, n) => this.track(type, n),
       setFlag: (key) => { if (!this.save.flags[key]) { this.save.flags[key] = true; this.goalTimer = 0; } },
       isRush: () => this.isRush(),
+      hourTraffic: (def) => this.hourTraffic(def.id),
       eventTraffic: () => (this.event?.kind === 'festival' ? ECON.events.festival.traffic : 1),
       eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
       weatherTraffic: (def) => def.weather?.[this.weather] ?? 1,
@@ -182,6 +185,7 @@ export class Game {
     this.pickActiveSite(true);
     this.stage.setView(this.save.settings.view);
     this.stage.setZoom(this.save.settings.zoom, true);
+    this.stage.setQuality(this.save.settings.quality);
     this.stage.snapTo(this.player.x, this.player.z);
     fillMissions(this.save, this.incomeRate);
     rollDaily(this.save, this.incomeRate, this.today());
@@ -922,6 +926,55 @@ export class Game {
     return this.save.lifetime > 400 && ECON.day.rush.some(([a, b]) => c >= a && c < b);
   }
 
+  /** Night (from dusk, past midnight, to dawn), the morning commute, or the rest of the day. */
+  dayPhase(): 'night' | 'morning' | 'day' {
+    const c = this.save.clock;
+    const [n0, n1] = ECON.hours.night;
+    if (c >= n0 || c < n1) return 'night';
+    const [m0, m1] = ECON.hours.morning;
+    return c >= m0 && c < m1 ? 'morning' : 'day';
+  }
+
+  /** How busy a business is at this time of day, by its kind of hours (1 for a business with none). */
+  hourTraffic(id: string): number {
+    const kind = ECON.hours.kinds[id];
+    return kind ? ECON.hours.profiles[kind][this.dayPhase()] : 1;
+  }
+
+  /** What changes at nightfall and in the morning, said once as it happens. */
+  private announcePhase() {
+    const phase = this.dayPhase();
+    const was = this.wasPhase;
+    this.wasPhase = phase;
+    if (!was || was === phase || this.save.lifetime <= 400) return;
+    const names = (kind: string) => this.sites.filter((s) => s.owned && ECON.hours.kinds[s.def.id] === kind).map((s) => s.def.name);
+    const list = (a: string[]) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    if (phase === 'night') {
+      const late = names('late');
+      const shops = names('retail').length > 0;
+      const crowd = `Night falls: a late-night crowd heads for ${list(late)}`;
+      if (late.length) bus.emit('toast', { text: crowd + (shops ? (crowd.endsWith('.') ? ' ' : '. ') + 'The shops go quiet' : ''), kind: 'gold' });
+      else if (shops) bus.emit('toast', { text: 'Night falls: the shops go quiet until morning', kind: 'gold' });
+    } else if (phase === 'morning') {
+      const early = names('early');
+      if (early.length) bus.emit('toast', { text: `Morning rush: commuters queue at ${list(early)}`, kind: 'gold' });
+    }
+  }
+
+  /** The district the player is standing in, for its music. */
+  districtHere(): string {
+    let d = 'neighborhood';
+    for (const g of GATES) if (this.player.x >= g.x && this.districtOpen(g.district)) d = g.district;
+    return d;
+  }
+
+  /** Graphics quality, from Settings. */
+  setQuality(q: 'auto' | 'low' | 'high') {
+    this.save.settings.quality = q;
+    this.stage.setQuality(q);
+    this.persist();
+  }
+
   /** Total automated income per second from businesses the player is not standing in. */
   awayIncome(): number {
     let total = 0;
@@ -1114,6 +1167,10 @@ export class Game {
     const rush = this.isRush();
     if (rush && !this.wasRush) bus.emit('toast', { text: 'Rush hour! Customers are pouring in', kind: 'red' });
     this.wasRush = rush;
+    this.announcePhase();
+    this.audio.setMood(this.districtHere(), this.dayPhase() === 'night');
+    // fewer people out late at night, and fewer on low quality
+    this.walkers.density = (this.dayPhase() === 'night' ? 0.45 : 1) * (this.save.settings.quality === 'low' ? 0.6 : 1);
 
     this.input.update();
     if (this.bot) this.bot(dt);
