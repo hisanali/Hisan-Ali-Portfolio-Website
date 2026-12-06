@@ -5,7 +5,7 @@
    scripts/build-arabic-pages.py or scripts/gcc/gen.py are moved the next time the site is
    generated. Once moved, a page is left alone. */
 
-const version = '20261211-1';
+const version = '20261212-1';
 
 export function isLegacyArabic(html: string, pathname: string) {
   return /^\/ar(?:\/|$)/.test(pathname) && !/data-shell="desk"/.test(html);
@@ -129,6 +129,14 @@ const arabicTools: [string, string, string, string][] = [
   ['/ar/tools/image-to-pdf/', 'تحويل الصور إلى PDF', 'رتّب الصور واحفظها ملفًا واحدًا.', '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
 ];
 
+const arabicGuides: [string, string][] = [
+  ['/ar/blog/digital-marketing-services-oman/', 'خدمات التسويق الرقمي في عُمان: ما الذي يجب أن تدفع الشركات مقابله فعلًا في 2026'],
+  ['/ar/blog/lead-generation-services-oman/', 'خدمات توليد العملاء المحتملين في عُمان: ما الذي يجب أن تبحث عنه الشركات فعلًا'],
+  ['/ar/blog/google-business-profile-oman/', 'تحسين ملف النشاط التجاري على جوجل في عُمان: كيف تتصدّر الخرائط في 2026'],
+  ['/ar/blog/digital-marketing-agency-oman/', 'كيف تختار وكالة التسويق الرقمي المناسبة في عُمان'],
+  ['/ar/blog/facebook-marketing-oman-2026/', 'دليل التسويق عبر فيسبوك للشركات في عُمان 2026']
+];
+
 function arabicHome(main: string) {
   if (!/class="ar-who"/.test(main)) {
     main = main.replace('<section class="ar-hero">', '<section class="ar-hero ar-hero-home">').replace(/(<span class="ar-k">)/, `<div class="ar-who"><img src="/desk/img/portrait-face.webp" width="288" height="288" alt="حسان علي" decoding="async"><p><b>حسان علي</b><span>خبير تسويق رقمي · مسقط، عُمان</span><small>يرد خلال يوم إلى يومين عمل</small></p></div>$1`);
@@ -145,6 +153,11 @@ function arabicHome(main: string) {
     main = main.replace(/(<section class="ar-sec"><h2[^>]*>ماذا أقدّم<\/h2>[\s\S]*?<\/section>)/, `$1${tools}`);
     // a page that already has its side panel gets the new section in the panel's list too
     main = main.replace(/(<li><a href="#[^"]+">ماذا أقدّم<\/a><\/li>)/, '$1<li><a href="#ar-free-tools">أدوات مجانية بالعربية</a></li>');
+  }
+  if (!/ar-sec-guides/.test(main)) {
+    const guides = `<section class="ar-sec ar-sec-guides"><h2 id="ar-guides">أدلة بالعربية</h2><p class="ar-sub">أدلة عملية للشركات في عُمان، بالعربية.</p><ol class="ar-guides">${arabicGuides.map(([href, title]) => `<li><a href="${href}"><b>${title}</b></a></li>`).join('')}</ol></section>`;
+    main = main.replace(/(<section class="ar-sec ar-sec-tools">[\s\S]*?<\/section>)/, `$1${guides}`);
+    main = main.replace(/(<li><a href="#ar-free-tools">أدوات مجانية بالعربية<\/a><\/li>)/, '$1<li><a href="#ar-guides">أدلة بالعربية</a></li>');
   }
   return main;
 }

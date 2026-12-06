@@ -7,7 +7,7 @@ import { fillPlay } from './play-catalog.ts';
 import { fillInsights } from './insights-catalog.ts';
 import { fillRecent } from './recent.ts';
 
-const version = '20261211-7';
+const version = '20261212-1';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
@@ -139,7 +139,15 @@ const arSections: Section[] = [
     { label: 'اختبار سرعة الصفحة', href: '/speed-test/', hint: 'English' },
     { label: 'كل الأدوات', href: '/tools/', hint: 'English' }
   ] },
-  { key: 'insights', label: 'المقالات', href: '/blog/', note: 'أدلة لعُمان والخليج', icon: 'insights', color: '#ff4a26' },
+  { key: 'insights', label: 'المقالات', href: '/ar/#ar-guides', note: 'أدلة لعُمان والخليج', icon: 'insights', color: '#ff4a26', menu: [
+    { label: 'خدمات التسويق الرقمي', href: '/ar/blog/digital-marketing-services-oman/' },
+    { label: 'خدمات توليد العملاء المحتملين', href: '/ar/blog/lead-generation-services-oman/' },
+    { label: 'ملف النشاط التجاري على جوجل', href: '/ar/blog/google-business-profile-oman/' },
+    { label: 'اختيار وكالة التسويق الرقمي', href: '/ar/blog/digital-marketing-agency-oman/' },
+    { label: 'التسويق عبر فيسبوك', href: '/ar/blog/facebook-marketing-oman-2026/' },
+    'rule',
+    { label: 'كل المقالات', href: '/blog/', hint: 'English' }
+  ] },
   { key: 'about', label: 'نبذة عني', href: '/about/', note: 'من أنا', icon: 'about', color: '#59607a' }
 ];
 
@@ -148,6 +156,7 @@ function activeKeyAr(pathname: string) {
   if (/^\/ar\/(uae|ksa|qatar|bahrain|kuwait)\//.test(path)) return 'gcc';
   if (/^\/ar\/(seo|google-ads|social-media)-oman\//.test(path)) return 'services';
   if (path.startsWith('/ar/tools/')) return 'tools';
+  if (path.startsWith('/ar/blog/')) return 'insights';
   return '';
 }
 
@@ -193,7 +202,6 @@ export function deskHeader(pathname: string, arabic = '/ar/') {
     <a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a>
     <nav class="d-nav" aria-label="Primary" data-d-nav>${nav}</nav>
     <div class="d-bar-end">
-      <span class="d-status">Two project slots open</span>
       <span class="d-clock">Muscat <b data-d-clock>--:--</b></span>
       <button class="d-find" type="button" aria-haspopup="dialog" aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button class="d-theme" type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
@@ -245,7 +253,6 @@ export function deskHeaderAr(pathname: string, english: string) {
     <a class="d-mark" href="/ar/" translate="no" lang="en"><i aria-hidden="true">H</i>Hisan Ali</a>
     <nav class="d-nav" aria-label="القائمة الرئيسية" data-d-nav>${nav}</nav>
     <div class="d-bar-end">
-      <span class="d-status">متاح لمشروعين جديدين</span>
       <span class="d-clock">مسقط <b data-d-clock>--:--</b></span>
       <button class="d-find" type="button" aria-haspopup="dialog" aria-label="البحث في الموقع" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true" lang="en">Ctrl K</kbd></button>
       <button class="d-theme" type="button" aria-pressed="false" aria-label="الوضع الليلي" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
@@ -281,7 +288,7 @@ export const deskFooterAr = `<footer class="d-foot">
         <p>مسوّق رقمي في مسقط. سيو وإعلانات مدفوعة واستراتيجية للشركات في عُمان ودول الخليج، إلى جانب الأدوات والتطبيقات والألعاب على هذا الموقع.</p>
         <a class="d-foot-mail" href="mailto:workhisan@gmail.com" lang="en">workhisan@gmail.com</a>
       </div>
-      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a><a href="/ar/tools/keyword-hashtag-builder/">الوسوم</a><a href="/ar/tools/image-to-pdf/">الصور إلى PDF</a></nav>
+      <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a><a href="/ar/tools/keyword-hashtag-builder/">الوسوم</a><a href="/ar/tools/image-to-pdf/">الصور إلى PDF</a><a href="/ar/#ar-guides">أدلة بالعربية</a></nav>
       <nav aria-label="دول الخليج"><h2>دول الخليج</h2><a href="/ar/uae/">الإمارات</a><a href="/ar/ksa/">السعودية</a><a href="/ar/qatar/">قطر</a><a href="/ar/bahrain/">البحرين</a><a href="/ar/kuwait/">الكويت</a></nav>
       <nav aria-label="English" lang="en"><h2>English</h2><a href="/" hreflang="en">Home</a><a href="/work/" hreflang="en">Work</a><a href="/services/" hreflang="en">Services</a><a href="/blog/" hreflang="en">Insights</a><a href="/tools/" hreflang="en">Tools</a><a href="/games/" hreflang="en">Play</a><a href="/about/" hreflang="en">About</a></nav>
     </div>

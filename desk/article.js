@@ -4,6 +4,10 @@
   const content = document.querySelector('.blog-post-content');
   const sidebar = document.querySelector('.blog-sidebar');
   if (!content) return;
+  const ar = document.documentElement.lang === 'ar';
+  const t = ar
+    ? {toc: 'في هذا المقال', share: 'شارك هذا المقال', copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', failed: 'تعذّر النسخ', more: 'المزيد'}
+    : {toc: 'In this article', share: 'Share this article', copy: 'Copy link', copied: 'Link copied', failed: 'Copy failed', more: 'More'};
 
   const progress = document.createElement('div');
   progress.className = 'ar-progress';
@@ -38,8 +42,8 @@
   if (!ownList && headings.length >= 3) {
     const card = document.createElement('nav');
     card.className = 'ar-toc d-win';
-    card.setAttribute('aria-label', 'In this article');
-    card.innerHTML = '<div class="d-win-bar"><i></i><i></i><i></i><span>In this article</span></div><ol></ol>';
+    card.setAttribute('aria-label', t.toc);
+    card.innerHTML = `<div class="d-win-bar"><i></i><i></i><i></i><span>${t.toc}</span></div><ol></ol>`;
     const list = card.querySelector('ol');
     const links = new Map();
     headings.forEach((h) => {
@@ -77,7 +81,7 @@
 
   const tools = document.createElement('div');
   tools.className = 'ar-tools-card';
-  tools.innerHTML = '<h3>Share this article</h3><div class="ar-tools"><button type="button" data-ar-copy>Copy link</button><a data-ar-li target="_blank" rel="noopener">LinkedIn</a><a data-ar-wa target="_blank" rel="noopener">WhatsApp</a><a data-ar-x target="_blank" rel="noopener">X</a></div>';
+  tools.innerHTML = `<h3>${t.share}</h3><div class="ar-tools"><button type="button" data-ar-copy>${t.copy}</button><a data-ar-li target="_blank" rel="noopener">LinkedIn</a><a data-ar-wa target="_blank" rel="noopener">WhatsApp</a><a data-ar-x target="_blank" rel="noopener">X</a></div>`;
   const url = (document.querySelector('link[rel="canonical"]') || location).href;
   const title = (document.querySelector('h1') || document).textContent.trim();
   tools.querySelector('[data-ar-li]').href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
@@ -85,14 +89,14 @@
   tools.querySelector('[data-ar-x]').href = `https://x.com/intent/post?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
   const copy = tools.querySelector('[data-ar-copy]');
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(url); copy.textContent = 'Link copied'; }
-    catch { copy.textContent = 'Copy failed'; }
-    setTimeout(() => { copy.textContent = 'Copy link'; }, 1800);
+    try { await navigator.clipboard.writeText(url); copy.textContent = t.copied; }
+    catch { copy.textContent = t.failed; }
+    setTimeout(() => { copy.textContent = t.copy; }, 1800);
   });
   if (navigator.share) {
     const more = document.createElement('button');
     more.type = 'button';
-    more.textContent = 'More';
+    more.textContent = t.more;
     more.addEventListener('click', () => navigator.share({title, url}).catch(() => {}));
     tools.querySelector('.ar-tools').append(more);
   }

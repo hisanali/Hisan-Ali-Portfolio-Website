@@ -272,9 +272,9 @@ a.d-file:hover { transform: translateY(-4px) rotate(-.6deg); border-color: var(-
 
 /* ---------- right to left (Arabic pages) ---------- */
 html[dir="rtl"] .d-i:is(:has(use[href="#d-right"]), :has(use[href="#d-out"])) { transform: scaleX(-1); }
-html[lang="ar"] { --f-body: "Geist", "Noto Kufi Arabic", "Segoe UI", system-ui, sans-serif; --f-display: "Funnel Display", "Noto Kufi Arabic", "Segoe UI", sans-serif; }
-/* spacing between letters breaks joined Arabic script; small mono labels move to the body face */
-html[lang="ar"] *:not(:lang(en)) { letter-spacing: 0; }
+html[lang="ar"] { --f-body: "Geist", "Noto Kufi Arabic", "Segoe UI", system-ui, sans-serif; --f-display: "Funnel Display", "Noto Kufi Arabic", "Segoe UI", sans-serif; --f-mono: "Geist Mono", "Noto Kufi Arabic", ui-monospace, Menlo, Consolas, monospace; }
+/* spacing between letters breaks joined Arabic script (important: page styles space their small labels); small mono labels move to the body face */
+html[lang="ar"] *:not(:lang(en)) { letter-spacing: 0 !important; }
 .d-sheet-sub a small { margin-inline-start: 8px; color: var(--faint); font: 400 11px/1 var(--f-mono); }
 html[lang="ar"] :is(.d-mono, .d-foot h2, .d-sheet-row > a small, .d-menu a small):not(:lang(en)) { font-family: var(--f-body); font-size: 12.5px; text-transform: none; }
 

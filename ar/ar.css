@@ -157,3 +157,13 @@ a.ar-card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1.5px var
 /* the cookie panel (site-activity.js) in Arabic: a size up, since Arabic at 12px is hard to read */
 html[lang="ar"][data-shell="desk"] .journey-privacy { font-size: 13px; line-height: 1.75; }
 html[lang="ar"][data-shell="desk"] .jp-panel strong { font-size: 17px; line-height: 1.5; }
+
+/* Arabic guides on the Arabic home */
+.ar-guides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: g; }
+.ar-guides li { counter-increment: g; }
+.ar-guides a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; height: 100%; padding: 18px; border-radius: var(--r-lg); background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); color: var(--ink); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.ar-guides a::before { content: counter(g); display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: var(--tomato); color: #fff; font: 600 13px/1 var(--f-mono); }
+.ar-guides a:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1.5px var(--cobalt), var(--shadow-2); }
+.ar-guides b { font-size: 1rem; line-height: 1.7; }
+@media (max-width: 980px) { .ar-guides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ar-guides { grid-template-columns: 1fr; } .ar-guides a { padding: 14px; } }

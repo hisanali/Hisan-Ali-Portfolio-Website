@@ -30,6 +30,8 @@ const homeHtml = await home.text();
 assert(homeHtml.includes('/desk/desk.js'), 'Homepage is missing the Open Desk shell');
 assert(homeHtml.includes('class="h-who-pitch"'), 'Homepage is missing the phone introduction');
 assert(homeHtml.includes('class="h-site-stat"') && homeHtml.includes('87.4M'), 'Homepage is missing the Bella campaign highlight');
+assert(homeHtml.includes('<b>700+</b><span>projects handled</span>') && homeHtml.includes('<b>250+</b><span>campaigns managed</span>'), 'Homepage is missing the confirmed personal stats');
+assert(!homeHtml.includes('project slots open'), 'Homepage still shows the outdated project slots claim');
 const toolsHub = await fetch('https://hisanali.com/tools/');
 assert(toolsHub.ok, `Tools hub returned ${toolsHub.status}`);
 assert((await toolsHub.text()).includes('hub-studios'), 'Tools hub is missing the studio tier');
@@ -37,7 +39,7 @@ const playHub = await fetch('https://hisanali.com/games/');
 assert(playHub.ok, `Play hub returned ${playHub.status}`);
 const playHtml = await playHub.text();
 assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play hub is missing the quick games or Night Drift');
-for (const [path, marker] of [['work/', 'id="bella-results"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
+for (const [path, marker] of [['work/', 'site-scoot.webp'], ['work/', '"@id": "https://hisanali.com/work/#bella-bathwares"'], ['work/', 'id="bella-results"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();
@@ -52,7 +54,7 @@ assert(article.ok, `Sample article returned ${article.status}`);
 const articleHtml = await article.text();
 assert(articleHtml.includes('/desk/article.css') && !articleHtml.includes('class="ua-header'), 'Articles are not on the Open Desk article template');
 // Phase 8: Arabic pages right to left on the desk, the remaining pages on the desk, and the error page
-for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/ar.css']], ['ar/', ['dir="rtl"', 'class="ar-who"', 'id="ar-free-tools"', '/desk/fonts/noto-kufi-arabic.woff2']], ['legal/terms/', ['/desk/legal.css']], ['gcc/oman/', ['/desk/market.css']], ['speed-test/', ['/desk/speed.css']], ['lab/', ['/desk/lab.css']], ['growth-diagnostic/', ['/desk/diagnostic.css']], ['resources/oman-marketing-calendar-2027/', ['data-shell="desk"']], ['ar/tools/whatsapp-link-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/qr-code-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/keyword-hashtag-builder/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/image-to-pdf/', ['dir="rtl"', 'tool-kit-rtl.css']]]) {
+for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/ar.css']], ['ar/', ['dir="rtl"', 'class="ar-who"', 'id="ar-free-tools"', '/desk/fonts/noto-kufi-arabic.woff2']], ['legal/terms/', ['/desk/legal.css']], ['gcc/oman/', ['/desk/market.css']], ['speed-test/', ['/desk/speed.css']], ['lab/', ['/desk/lab.css']], ['growth-diagnostic/', ['/desk/diagnostic.css']], ['resources/oman-marketing-calendar-2027/', ['data-shell="desk"']], ['ar/tools/whatsapp-link-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/qr-code-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/keyword-hashtag-builder/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/image-to-pdf/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/', ['id="ar-guides"']], ['ar/blog/digital-marketing-services-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/digital-marketing-services-oman/"', '/desk/article.css']], ['ar/blog/lead-generation-services-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/lead-generation-services-oman/"', '/desk/article.css']], ['ar/blog/google-business-profile-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/google-business-profile-oman/"', '/desk/article.css']], ['ar/blog/digital-marketing-agency-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/digital-marketing-agency-oman/"', '/desk/article.css']], ['ar/blog/facebook-marketing-oman-2026/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/facebook-marketing-oman-2026/"', '/desk/article.css']]]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();

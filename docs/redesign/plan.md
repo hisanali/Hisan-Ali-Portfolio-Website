@@ -217,9 +217,17 @@ Each phase ends with captures from a local build for review. Nothing goes to his
 - The list of other websites to show (address, and whether the client may be named). Six are shown now, taken from the Work page. Three of them (Scoot Vacations, Wayanad Metals, Zorell Bathware) have no screenshot yet.
 - Approval of the wording used for the private apps, and anonymised screenshots of them if they should be shown as more than an illustration.
 - Real client testimonials and permission to show client logos. These cannot be invented. Bella campaign results (from Meta Insights, checked 6 Dec 2026, credited to Bella's ad accounts, campaigns managed by Hisan) are now on the Work case study (`#bella-results`) and the homepage Bella card.
-- Confirmation that "Two project slots open" and "500+ projects, 100+ campaigns" are still accurate; both were carried over from the earlier site. The Bella figure of 225 campaigns is Bella's total and does not confirm the personal "100+ campaigns managed" line.
+- Done (Dec 2026): personal stats are now 700+ projects handled and 250+ campaigns managed, confirmed by Hisan. The "Two project slots open" claim was removed everywhere. Bella figures stay separate and credited to Bella.
 - A choice between going live phase by phase or in one launch once Phases 4 to 8 are done.
 
 ## 6. A note on "ranked"
 
 A redesign improves how long people stay, how many get in touch, and how the site does in design awards (Awwwards, CSS Design Awards), which are judged on design and creativity. Search ranking is driven mainly by content, technical health and links from other sites. The redesign protects what already ranks and improves speed and structure, but a new look alone will not move search positions.
+
+## Dec 2026: confirmed stats, client screenshots, Arabic guides, Bella structured data
+
+- Personal stats are 700+ projects handled and 250+ campaigns managed (confirmed by Hisan). The "Two project slots open" chip and notes are gone from every page and both shells.
+- Scoot Vacations now shows a real screenshot (`desk/img/site-scoot.webp`) on Work and in the home file list. Wayanad Metals (wayanadmetals.in shows a Hostinger parked-domain page) and Zorell Bathware (zorellbathware.com did not answer from the build machine) still use letter placeholders.
+- Five Arabic guides at `/ar/blog/<slug>/`: digital-marketing-services-oman, lead-generation-services-oman, google-business-profile-oman, digital-marketing-agency-oman, facebook-marketing-oman-2026. Page-view data was not available, so they were chosen as evergreen Oman guides for buyers that already had reviewed Arabic, have no interactive scripts, and are not already paired with an Arabic page (Google Ads expert and social media expert pair with `/ar/google-ads-oman/` and `/ar/social-media-oman/`).
+- The Arabic is the reviewed text in `i18n/ar/` applied by `scripts/build-arabic-guides.cjs` (same rules as `site-i18n.js`); `i18n/ar/guides-extra.json` adds the new template's headings and labels. Rebuild after editing an English guide: serve the repo on port 8765, run the script, then `node scripts/generate-static-site.mjs`. The script fails if more than 2% of a guide is still English.
+- The Work page carries a `CreativeWork` JSON-LD block for the Bella case study (`#bella-bathwares`, with `#bella-results`), matching the published figures.

@@ -5,7 +5,7 @@
    It runs inside scripts/generate-static-site.mjs, so a new post written in the old format is
    moved the next time the site is generated. Once moved, a page is left alone. */
 
-const version = '20261211-1';
+const version = '20261212-1';
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
 const socialLabels: Record<string, string> = {
   'linkedin-in': 'LinkedIn', linkedin: 'LinkedIn', instagram: 'Instagram', globe: 'Website',
