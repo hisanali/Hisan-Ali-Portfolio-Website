@@ -41,7 +41,7 @@ export const bigGames: Big[] = [
 
 /* places to wander, not games to win */
 export const worlds: Big[] = [
-  { href: '/tideworn/', name: 'Tideworn', kind: '3D world · 8 places', text: 'Oceans, storms, forests and forgotten places, with weather you control and a guided tour.', group: 'world', img: '/desk/img/tideworn.webp', w: 832, h: 520, tags: ['Weather', 'Tour'], tone: '#5fb3c9' },
+  { href: '/tideworn/', name: 'Tideworn', kind: '3D world · 8 places', text: 'Oceans, storms, forests and forgotten places, with weather you control and a guided tour.', group: 'world', img: '/desk/img/tideworn-site.webp', w: 880, h: 550, tags: ['Weather', 'Tour'], tone: '#5fb3c9' },
   { href: '/eight-worlds/', name: 'Eight Worlds', kind: '3D world · by sea', text: 'A ship at sea, and seven places to make landfall.', group: 'world', img: '/desk/img/eight-worlds.webp', w: 832, h: 555, tags: ['Sailing'], tone: '#e9d8b4' },
   { href: '/work/noctiluca/', name: 'Noctiluca', kind: '3D site · night sea', text: 'A real-time sea that turns from golden hour to night as you scroll. Touch the water to make it ripple and glow.', group: 'world', img: '/desk/img/noctiluca.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#3f7cff' },
   { href: '/work/foundry/', name: 'Foundry', kind: '3D site · molten type', text: 'Letters cast in steel that cool as you scroll. Touch them to reheat the metal, tap to strike sparks.', group: 'world', img: '/desk/img/foundry.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#ff7a2f' },
