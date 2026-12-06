@@ -300,6 +300,21 @@ In that stretch the AI player also hired three regional managers, signed three o
 and opened fourteen more branches, which is where much of the waiting went. It finished with
 about $15.6 billion earned in total and an income of about $87 million a minute.
 
+The Luxury District was measured from that same point, the moment the gym hired its manager:
+
+| Milestone | Time after the gym manager |
+| --- | --- |
+| Furniture store bought (the Luxury District opens shortly before, at $20 billion earned) | about 1 h 20 min |
+| Furniture store fully fitted out (six displays, loading dock, all staff) | about 1 h 41 min |
+| Furniture store manager | about 2 h 12 min |
+| Hotel bought | about 2 h 48 min |
+| Hotel fully fitted out (eight rooms, bar, all staff) | about 3 h 02 min |
+| Hotel manager (all fourteen businesses run themselves) | about 3 h 27 min |
+
+It finished with about $111 billion earned in total and an income of about $900 million a
+minute, so the Industrial Zone, at $250 billion, is roughly another two and a half hours away.
+No customer left angry at either Luxury business during the run.
+
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
 
