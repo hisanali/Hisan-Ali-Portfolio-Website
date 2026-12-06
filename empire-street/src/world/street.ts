@@ -519,12 +519,10 @@ export class Street {
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, CONCRETE_D, px, 0.02, -1 - i * 2);
     for (const x of [-6.5, 6.5]) b.box(0.16, 0.008, 12, HAZARD, px + x, 0.02, -6);
     for (let i = 0; i < 8; i++) b.box(0.7, 0.008, 0.16, HAZARD, px - 2.45 + i * 0.7, 0.02, -4.2, { ry: 0.6 });
-    // shipping containers, one stacked on another, and pallets
-    b.box(2.4, 2.5, 5.0, 0x1f6f78, px - 4.8, 0, -8.6, { r: 0.04 });
-    b.box(2.4, 2.5, 5.0, 0xe8503a, px + 4.9, 0, -8.6, { r: 0.04 });
-    b.box(2.4, 2.5, 5.0, 0xf2a51e, px + 4.9, 2.5, -8.9, { r: 0.04 });
-    for (const [x, c] of [[px - 4.8, 0x1f6f78], [px + 4.9, 0xe8503a]] as [number, number][]) {
-      for (let i = 0; i < 5; i++) b.box(2.44, 2.2, 0.06, c, x, 0.15, -11.0 + i * 1.0);
+    // a shipping container on each side, and pallets
+    for (const [x, c] of [[px - 5.0, 0x1f6f78], [px + 5.0, 0xe8503a]] as [number, number][]) {
+      b.box(2.0, 1.9, 3.6, c, x, 0, -9.6, { r: 0.04 });
+      for (let i = 0; i < 4; i++) b.box(2.04, 1.7, 0.06, c, x, 0.1, -11.0 + i * 0.95);
     }
     for (const [x, z] of [[px - 5.0, -3.6], [px - 3.8, -3.2], [px + 3.6, -4.6]] as [number, number][]) {
       b.box(1.0, 0.14, 1.0, 0xb9824f, x, 0, z);

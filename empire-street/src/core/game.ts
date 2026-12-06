@@ -33,15 +33,17 @@ export interface StreetEvent { kind: EventKind; t: number; total: number; label:
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
 /**
- * Free cash for testers: ES, an amount, then K for thousands or M for millions.
- * ES5K pays $5,000, ES250K pays $250,000, ES2.5M pays $2,500,000. See Game.redeemTestCode.
+ * Free cash for testers: ES, an amount, then K for thousands, M for millions, B for billions
+ * or T for trillions. ES5K pays $5,000, ES2.5M pays $2,500,000, ES10T pays $10,000,000,000,000.
+ * See Game.redeemTestCode.
  */
-const TEST_CODE = /^ES(\d{1,6}(?:\.\d{1,3})?)([KM])$/;
+const TEST_CODE = /^ES(\d{1,6}(?:\.\d{1,3})?)([KMBT])$/;
+const TEST_UNIT: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
 
 export function testCodeAmount(text: string): number {
   const m = TEST_CODE.exec(text.replace(/[\s,$]/g, '').toUpperCase());
   if (!m) return 0;
-  return Math.round(Number(m[1]) * (m[2] === 'M' ? 1_000_000 : 1_000));
+  return Math.round(Number(m[1]) * TEST_UNIT[m[2]]);
 }
 
 export class Game {

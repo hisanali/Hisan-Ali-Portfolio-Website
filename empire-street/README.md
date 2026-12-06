@@ -371,7 +371,7 @@ replaces that device's game. A code is a snapshot of the moment it was made.
 
 **Tester codes.** Typing `ES`, an amount and `K` into the same box adds that many thousand
 dollars on every tap of the button: `ES5K` adds $5,000, `ES250K` adds $250,000. `M` means
-millions (`ES2M`, `ES1.5M`). They let a tester reach later businesses without playing up to
+millions (`ES2M`, `ES1.5M`), `B` billions (`ES50B`) and `T` trillions (`ES1T`). They let a tester reach later businesses without playing up to
 them. The pattern is `TEST_CODE` in `src/core/game.ts`; remove it before a public release.
 
 ### Performance notes
