@@ -322,6 +322,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 .hint[hidden]{display:none}
 .promo{display:flex;gap:8px}
 .promo .inp{flex:1 1 auto;min-width:0;text-transform:uppercase}
+.promo .inp::placeholder{text-transform:none}
 .sum .promo .btn{flex:none;width:auto;margin-top:0}
 .p-msg{min-height:22px;margin-top:6px;font-size:14px}
 .p-msg.ok{color:#0b6b4f}
@@ -416,7 +417,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 .hours{display:grid;gap:0;margin-top:16px;list-style:none}
 .hours li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:2px dashed rgba(43,22,80,.25);font-size:15.5px}
 .hours li:last-child{border-bottom:0}
-.hours li b{font-family:var(--f-d);font-weight:700}
+.hours li b{font-family:var(--f-d);font-weight:700;white-space:nowrap}
 .hours li.today{margin:0 -12px;padding:11px 12px;border-radius:12px;background:var(--lemon);border-bottom-color:transparent}
 .addr{margin-top:20px;padding-top:18px;border-top:var(--line)}
 .addr b{display:block;font:700 19px/1.3 var(--f-d)}
@@ -778,7 +779,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
           <p class="who" id="t-when">Pick a day and time</p>
           <ul class="lines" id="t-lines"></ul>
           <div class="field" style="margin-top:16px"><label for="promo" style="color:#fff">Discount code</label>
-            <div class="promo"><input class="inp" id="promo" type="text" placeholder="From Bounce Catch" autocomplete="off" maxlength="16"><button class="btn btn-lemon btn-sm" type="button" id="promo-btn">Apply</button></div>
+            <div class="promo"><input class="inp" id="promo" type="text" placeholder="Got a code?" autocomplete="off" maxlength="16"><button class="btn btn-lemon btn-sm" type="button" id="promo-btn">Apply</button></div>
             <p class="p-msg" id="promo-msg" aria-live="polite"></p>
           </div>
           <div class="field" style="margin-top:6px"><label for="t-name" style="color:#fff">Booking name</label><input class="inp" id="t-name" type="text" autocomplete="name" placeholder="Grown-up’s name"></div>
@@ -1375,7 +1376,9 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     setTimeout(() => burstFrom($('#ticket'), 140), reduce.matches ? 0 : 500);
   });
   $('#t-again').addEventListener('click', () => { $('#t-done').hidden = true; tf.hidden = false; $('#tix-h').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' }); $('input[name="day"]:checked', tf).focus({ preventScroll: true }); });
-  buildSlots(); calcTix();
+  buildSlots();
+  if (!$('input[name="slot"]:checked', tf)) { $$('input[name="day"]', tf)[1].checked = true; buildSlots(); }
+  calcTix();
 
   /* faq */
   $$('.q button').forEach(b => b.addEventListener('click', () => {

@@ -135,6 +135,18 @@ h1 .flick{animation:flick 7s linear infinite}
 @keyframes slide{to{transform:translateX(-50%)}}
 @media (max-width:900px){.hero-in{grid-template-columns:1fr;align-items:start}.board{max-width:560px}}
 @media (max-width:600px){h1{font-size:min(21vw,120px)}}
+@media (max-width:420px){
+  .live{flex-wrap:nowrap;font-size:11px;letter-spacing:.03em;padding:8px 12px 8px 10px}
+  .board{padding:16px}
+  .board-h h2{font-size:19px}
+  .clock small{display:none}
+  .next li{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  .next .t{grid-row:1;grid-column:1}
+  .next .cd{grid-row:1;grid-column:2;min-width:0}
+  .next .n{grid-column:1/-1}
+  .board-f{flex-wrap:wrap}
+}
+@media (min-width:1800px){.wrap{width:min(1480px,100% - 80px)}}
 
 /* sections */
 .sec{position:relative;padding:clamp(72px,9vw,136px) 0}
@@ -527,7 +539,7 @@ input[aria-invalid="true"]{border-color:var(--mag)}
         <p>A training yard built for noise and progress. Strength platforms, a ride studio in the dark, a combat zone and a recovery loft, all under one roof, open from 5am.</p>
         <div class="hero-cta">
           <a class="btn btn-lime" href="#trial">Claim a free day<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="btn btn-line" href="#classes">Today’s classes</a>
+          <a class="btn btn-line" href="#classes">See the timetable</a>
         </div>
         <div class="facts"><span><i aria-hidden="true"></i><span data-class-count>62</span>&nbsp;classes a week</span><span><i aria-hidden="true"></i>4 training zones</span><span><i aria-hidden="true"></i>No joining fee</span></div>
       </div>

@@ -291,10 +291,11 @@
     ${waves}
     <path class="map-land" d="${coastD} L592 600 L-20 600 Z"/>
     <path class="map-coast" d="${coastD}"/>
+    <path d="M190 240c30 30 60 40 80 70s50 30 90 40M250 200c40 0 70-20 90-50M330 260c40-10 80 0 110-30M120 280c30 40 70 70 120 90s110 20 150 40" fill="none" stroke="#5fb5ab" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7" opacity=".9"/>
     <g>${peaks}</g>
     <path d="${dunesD}" fill="none" stroke="#d08a4a" stroke-width="3" stroke-linecap="round"/>
     <text class="map-label sea" x="560" y="120">Gulf of Oman</text>
-    <text class="map-label sea" x="680" y="500" text-anchor="middle">Arabian Sea</text>
+    <text class="map-label sea" x="784" y="530" text-anchor="end">Arabian Sea</text>
     <text class="map-label region" x="190" y="345" text-anchor="middle">Hajar Mountains</text>
     <text class="map-label region" x="500" y="530" text-anchor="middle">The Sands</text>
     <g data-dots></g>
@@ -331,7 +332,7 @@
       const [x, y, label, side] = places[k];
       const start = i === 0;
       const lx = side === 'l' ? -16 : side === 'r' ? 16 : 0, ly = side === 'b' ? 30 : side === 't' ? -42 : -14, anchor = side === 'l' ? 'end' : side === 'r' ? 'start' : 'middle';
-      return `<g class="pin" data-i="${i}" transform="translate(${x} ${y})"><g><path d="M0 0c-8-10-14-16-14-24a14 14 0 0 1 28 0c0 8-6 14-14 24Z" fill="${start ? '#e07a3c' : '#1c140e'}" stroke="#fff8ec" stroke-width="2.5"/><circle cy="-24" r="5" fill="${start ? '#1c140e' : '#3fcfc1'}"/><text class="pin-lbl" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(label)}</text></g></g>`;
+      return `<g transform="translate(${x} ${y})"><g class="pin" data-i="${i}"><path d="M0 0c-8-10-14-16-14-24a14 14 0 0 1 28 0c0 8-6 14-14 24Z" fill="${start ? '#e07a3c' : '#1c140e'}" stroke="#fff8ec" stroke-width="2.5"/><circle cy="-24" r="5" fill="${start ? '#1c140e' : '#3fcfc1'}"/><text class="pin-lbl" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(label)}</text></g></g>`;
     }).join('');
     const pinEls = $$('.pin', pinsG);
     // stops along the path, for pin timing
@@ -367,14 +368,13 @@
   /* ------------------------------------------------------------------ itinerary */
   const ittabs = $('[data-ittabs]'), itpanel = $('[data-itpanel]');
   ittabs.innerHTML = tours.map((t, i) => `<button type="button" role="tab" id="it-tab-${t.id}" aria-controls="it-panel" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-it="${t.id}">${t.name}</button>`).join('');
-  let itSeen = false;
   const dayIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); dayIO.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
   function renderIt(id) {
     const t = byId[id];
     $$('[role=tab]', ittabs).forEach((b) => { const on = b.dataset.it === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     itpanel.setAttribute('aria-labelledby', `it-tab-${id}`);
     itpanel.innerHTML = itineraries[id].map(([title, stops], d) => `<section class="day" aria-label="Day ${d + 1}: ${esc(title)}"><div class="day-h"><b aria-hidden="true">${d + 1}</b><h3><span class="sr">Day ${d + 1}: </span>${esc(title)}</h3></div><ol class="stops">${stops.map(([tm, h, p], i) => `<li class="stop" style="--i:${i}"><time>${tm}</time><div><h4>${esc(h)}</h4>${p ? `<p>${esc(p)}</p>` : ''}</div></li>`).join('')}</ol></section>`).join('');
-    $$('.day', itpanel).forEach((el) => { if (itSeen || reduce.matches) dayIO.observe(el); else dayIO.observe(el); });
+    $$('.day', itpanel).forEach((el) => dayIO.observe(el));
     const g = $('[data-glance]');
     g.innerHTML = `<span class="eyebrow">At a glance</span><h3>${t.name}</h3><dl><div><dt>Duration</dt><dd>${t.durLabel}</dd></div><div><dt>Effort</dt><dd>${DIFFS[t.diff]}</dd></div><div><dt>Group</dt><dd>${t.group} people</dd></div><div><dt>Ages</dt><dd>${t.ages}</dd></div></dl><ul>${t.incl.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>${esc(x)}</li>`).join('')}</ul><button type="button" class="btn btn-hot" data-gbook>Book from OMR ${t.price} <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>`;
   }
@@ -523,7 +523,7 @@
 
   /* ------------------------------------------------------------------ quotes */
   const track = $('[data-revs]');
-  track.innerHTML = quotes.map(([q, n, from, trip, c]) => `<li class="rev"><span class="trip">${trip}</span><blockquote>“${esc(q)}”</blockquote><footer><span class="av" style="background:${c}" aria-hidden="true">${n[0]}</span><span><b>${n}</b><small>${from} · sample quote</small></span></footer></li>`).join('');
+  track.innerHTML = quotes.map(([q, n, from, trip, c]) => `<li class="rev"><span class="trip">${trip}</span><blockquote>“${esc(q)}”</blockquote><footer><span class="av" style="background:${c}" aria-hidden="true">${n[0]}</span><span><b>${n}</b><small>${from}</small></span></footer></li>`).join('');
   const page = (dir) => { const card = $('.rev', track); const w = card ? card.getBoundingClientRect().width + 24 : 300; track.scrollBy({ left: dir * w, behavior: reduce.matches ? 'auto' : 'smooth' }); };
   $('[data-rprev]').addEventListener('click', () => page(-1));
   $('[data-rnext]').addEventListener('click', () => page(1));

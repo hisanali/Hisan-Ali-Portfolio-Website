@@ -18,7 +18,7 @@
   --text:#e9ecf1;--soft:#a3aab6;--ion:#6ae4ff;--ion-2:#b4f1ff;--ion-ink:#03141b;--warn:#ffb4a3;
   --f-d:"Sora",system-ui,sans-serif;--f-b:"Inter Tight",system-ui,sans-serif;--f-m:"JetBrains Mono",ui-monospace,monospace;
   --hh:64px;--bar:44px;--ease:cubic-bezier(.2,.8,.2,1);
-  --f-shell:#2b2e34;--f-hi:#5b606a;--f-metal:#8a9099;--f-cush:#17181b;
+  --f-shell:#373b42;--f-hi:#6b717c;--f-metal:#8a9099;--f-cush:#17181b;
 }
 .is-embedded{--bar:0px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -214,7 +214,7 @@ caption{text-align:left}
 @media (max-width:860px){.faq{grid-template-columns:1fr}}
 
 /* pre-order */
-.po{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:28px clamp(28px,4vw,56px);align-items:start}
+.po{scroll-margin-top:calc(var(--hh) + 16px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:28px clamp(28px,4vw,56px);align-items:start}
 .step{padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--bg-2)}
 .step + .step{margin-top:16px}
 .step legend{display:contents}
@@ -243,7 +243,7 @@ caption{text-align:left}
 .ship{display:grid;gap:10px;margin-top:18px}
 .opt{position:relative;display:block;cursor:pointer}
 .opt input{position:absolute;opacity:0;width:1px;height:1px}
-.opt span{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 16px;border:1px solid var(--line-2);border-radius:14px;transition:border-color .2s,background .2s}
+.opt > span{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 16px;border:1px solid var(--line-2);border-radius:14px;transition:border-color .2s,background .2s}
 .opt span small{display:block;margin-top:3px;color:var(--soft);font-size:13.5px}
 .opt span b{font-weight:600;white-space:nowrap}
 .opt input:checked + span{border-color:var(--ion);background:rgba(106,228,255,.07)}
@@ -257,7 +257,7 @@ caption{text-align:left}
 .lines dt{color:var(--soft)}
 .lines dd{font-weight:500;text-align:right}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}
-.total span{color:var(--soft);font:500 12px/1 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
+.total > span{color:var(--soft);font:500 12px/1 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
 .total b{font:600 34px/1 var(--f-d);color:var(--ion)}
 .po-side .btn{width:100%;margin-top:20px}
 .po-side .note{margin-top:12px;color:var(--soft);font-size:13px;text-align:center}
@@ -581,7 +581,7 @@ caption{text-align:left}
 
   // finishes: shared state for the configurator, pre-order and the 3D scene
   const FIN = {
-    graphite: { name: 'Graphite', price: 129, shell: '#2b2e34', hi: '#5b606a', metal: '#8a9099', cush: '#17181b', note: 'Anodised graphite shell, black protein-leather cushions.' },
+    graphite: { name: 'Graphite', price: 129, shell: '#373b42', hi: '#6b717c', metal: '#8a9099', cush: '#17181b', note: 'Anodised graphite shell, black protein-leather cushions.' },
     lunar: { name: 'Lunar', price: 129, shell: '#d5d8dd', hi: '#ffffff', metal: '#c3c8cf', cush: '#8d9199', note: 'Satin silver-white shell, cloud-grey cushions.' },
     dune: { name: 'Dune', price: 139, shell: '#c6ae8f', hi: '#efe0c9', metal: '#d0a868', cush: '#6f5d4b', note: 'Sand-toned shell, champagne yokes, mocha cushions.' },
     gulf: { name: 'Gulf', price: 139, shell: '#1d4352', hi: '#4f8396', metal: '#b9c2c9', cush: '#132228', note: 'Deep sea-blue shell, silver yokes, ink cushions.' },
