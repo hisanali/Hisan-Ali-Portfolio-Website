@@ -4,6 +4,7 @@ import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
+import * as D from '../gfx/decor';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -89,6 +90,29 @@ const TARMAC = 0x737a87;
 
 interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
 
+/**
+ * Stretches of the near pavement's kerb that street furniture keeps clear of: shop doors, street
+ * windows and delivery hatches, forecourts and driveways, the home's gate and drive, the
+ * pizzeria's scooter bay and every district gate.
+ */
+const KERB_CLEAR: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  for (const b of BUSINESSES) {
+    const sh = b.shell;
+    out.push([b.lotX + sh.door[0] - 1.2, b.lotX + sh.door[1] + 1.2]);
+    for (const st of b.stations) if (st.type === 'service' && st.z > -0.6) out.push([b.lotX + st.x - 2.8, b.lotX + st.x + 2.8]);
+    for (const [a, c] of sh.frontWindows ?? []) out.push([b.lotX + a - 1.5, b.lotX + c + 1.5]);
+    if (sh.forecourt) out.push([b.lotX - sh.forecourt - 1, b.lotX + 1]);
+    if (b.driveway) out.push([b.lotX + b.driveway.x0 - 1, b.lotX + b.driveway.x1 + 1]);
+  }
+  out.push([HOME.gate[0] - 1, HOME.gate[1] + 1], [HOME.garage.x0 - 0.5, HOME.garage.x1 + 0.5], [40, 50.5]);
+  for (const g of GATES) out.push([g.x - 5.5, g.x + 5.5]);
+  return out;
+})();
+const kerbClear = (x: number, r: number) => !KERB_CLEAR.some(([a, c]) => x + r > a && x - r < c);
+/** Where the zebra crossings are: in front of the first street's plaza and at every district gate. */
+const CROSSINGS = [26, ...GATES.map((g) => g.x)];
+
 export class Street {
   obstacles: AABB[] = [];
   private traffic: Traffic[] = [];
@@ -148,8 +172,47 @@ export class Street {
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
     for (let x = -60; x <= GROUND_END - 20; x += 2) b.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2);
     b.box(L, 0.004, 0.05, PAVING_D, cx, 0, 1.65);
+    // the parking lane in warm setts, and a green cycle lane along the far side
+    b.box(L, 0.006, 2.3, 0x6c6866, cx, -0.123, SIDEWALK_Z + 1.25);
+    for (let x = -60; x <= GROUND_END - 20; x += 1.1) b.box(0.03, 0.007, 2.3, 0x625e5c, x, -0.123, SIDEWALK_Z + 1.25);
+    b.box(L, 0.006, 0.8, 0x3f8f6a, cx, -0.122, 11.62);
+    b.box(L, 0.006, 0.08, 0xf4f1e6, cx, -0.121, 11.18);
+    for (let x = -50; x <= GROUND_END - 20; x += 18) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
+      for (const dx of [-0.24, 0.24]) b.cyl(0.14, 0.14, 0.006, 0xf4f1e6, x + dx, -0.119, 11.62, { seg: 10 });
+      b.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x - 0.24, -0.118, 11.62, { seg: 10 });
+      b.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x + 0.24, -0.118, 11.62, { seg: 10 });
+      b.box(0.5, 0.008, 0.04, 0xf4f1e6, x, -0.117, 11.58, { ry: 0.3 });
+    }
+    // a band of darker setts along the kerb, the far pavement's kerb, and gutters on the road
+    b.box(L, 0.006, 0.6, PAVING_D, cx, -0.002, SIDEWALK_Z - 0.3);
+    for (let x = -60; x <= GROUND_END - 20; x += 1) b.box(0.04, 0.008, 0.6, 0xb9b3a6, x + 0.5, -0.002, SIDEWALK_Z - 0.3);
+    b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, 12.45);
+    b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, SIDEWALK_Z + 0.45);
+    b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, 12.15);
+    for (let x = -60; x <= GROUND_END - 20; x += 2.5) b.box(0.04, 0.004, 3.0, PAVING_D, x, 0, 14.1);
+    // road details: manholes, drains at the kerb, patches of newer asphalt
+    for (let x = -52; x <= GROUND_END - 20; x += 23) {
+      const k = Math.abs(Math.round(x * 13)) % 7;
+      D.manhole(b.push(x + k, -0.12, 6.6 + (k % 3) * 1.6)); b.pop();
+      if (k % 3 === 0) b.box(2.2 + k * 0.3, 0.004, 1.4, 0x535967, x + 9, -0.121, 7.4 + (k % 2) * 2.6);
+    }
+    for (let x = -55; x <= GROUND_END - 20; x += 16) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
+      D.drain(b.push(x, -0.12, SIDEWALK_Z + 0.35)); b.pop();
+      D.drain(b.push(x + 8, -0.12, 12.25)); b.pop();
+    }
+    // zebra crossings
+    for (const c of CROSSINGS) {
+      for (let z = 4.0; z < 12.2; z += 0.9) b.box(3.0, 0.006, 0.45, 0xf4f1e6, c, -0.115, z + 0.22);
+      b.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 3.72);
+      b.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 12.28);
+    }
     // lane markings
-    for (let x = -60; x <= GROUND_END - 20; x += 4) b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+    for (let x = -60; x <= GROUND_END - 20; x += 4) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 2.6)) continue;
+      b.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+    }
     b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
     for (let x = -60; x <= GROUND_END - 20; x += 6.2) b.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6);
     // park across the street
@@ -212,6 +275,41 @@ export class Street {
       night.halo(x + 1, 3.62, SIDEWALK_Z + 0.4, 0.7, 0xffc878, 0.7);
       night.pool(x + 1, SIDEWALK_Z + 0.4, 2.1, 0xffb862, { strength: 0.55 });
       this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
+    }
+    // street furniture along the kerb, between the lamps
+    for (let x = Math.ceil(x0 / 8) * 8 + 5; x < x1; x += 8) {
+      const k = Math.abs(Math.round(x / 8)) % 5;
+      const r = k === 1 ? 0.95 : 0.4;
+      if (!kerbClear(x, r)) continue;
+      const z = SIDEWALK_Z - 0.38;
+      if (k === 0 || k === 3) D.planter(b.push(x, 0, z), k === 0 ? 0xe9e1d3 : 0x8b919c, x);
+      else if (k === 1) D.bikeRack(b.push(x, 0, z), x);
+      else if (k === 2) D.newsBox(b.push(x, 0, z), [0x4c8df6, 0xe8503a, 0x57c785][Math.abs(x) % 3]);
+      else { b.push(x, 0, z); for (const dx of [-0.5, 0, 0.5]) { D.bollard(b.push(dx, 0, 0)); b.pop(); } }
+      b.pop();
+      this.obstacles.push({ x0: x - r, x1: x + r, z0: z - 0.32, z1: z + 0.32 });
+    }
+    // the far pavement: trees in pits, lamps facing the road, benches, bus stops, a hedge to the park
+    for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 2.4)) continue;
+      D.treePit(b.push(x, -0.16, 12.95), 0.95 + (Math.abs(x) % 3) * 0.08, Math.abs(x)); b.pop();
+    }
+    for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
+      M.lampPost(b.push(x, -0.16, 12.85, Math.PI / 2)); b.pop();
+      M.lampGlow(glow.push(x, -0.16, 12.85, Math.PI / 2)); glow.pop();
+      night.halo(x, 3.46, 12.1, 0.7, 0xffc878, 0.7);
+      night.pool(x, 12.1, 2.1, 0xffb862, { strength: 0.5 });
+    }
+    for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
+      if (Math.abs(Math.round(x / 24)) % 3 === 0) { D.busShelter(b.push(x, -0.16, 15.4, Math.PI), 0x2fa66a); b.pop(); }
+      else { M.bench(b.push(x, -0.16, 15.25, Math.PI)); b.pop(); M.bench(b.push(x + 2.4, -0.16, 15.25, Math.PI)); b.pop(); }
+    }
+    for (let x = Math.ceil(x0 / 12) * 12; x < x1; x += 12) {
+      if (CROSSINGS.some((c) => Math.abs(c - x - 6) < 2.5)) continue;
+      b.box(10.6, 0.62, 0.55, 0x4f9a55, x + 6, -0.16, 15.95, { r: 0.12 });
+      b.box(10.4, 0.16, 0.45, 0x5fb066, x + 6, 0.38, 15.95, { r: 0.06 });
     }
     // plaza between the burger wing and the coffee shop
     if (x0 < 26 && x1 > 26) {
@@ -942,7 +1040,7 @@ export class Street {
     for (const t of this.traffic) {
       t.x -= t.speed * dt;
       if (t.x < playerX - 70) { t.x = playerX + 70 + Math.random() * 30; t.speed = 5 + Math.random() * 3; }
-      t.mesh.position.set(t.x, -0.11, 10.8);
+      t.mesh.position.set(t.x, -0.11, 10.25);
     }
   }
 }

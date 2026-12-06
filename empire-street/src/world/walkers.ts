@@ -5,7 +5,7 @@ import { type CharacterRenderer, type Look, type Pose, randomLook } from '../gfx
 
 /** Lanes along the shop-side pavement (clear of the lamp posts) and the park side across the road. */
 const NEAR = [2.15, 2.48];
-const FAR = [13.3, 14.0, 14.7];
+const FAR = [13.5, 14.05, 14.55];
 /** How far from the player a walker may get before being recycled. */
 const RANGE = 34;
 

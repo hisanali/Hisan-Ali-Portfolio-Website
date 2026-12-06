@@ -194,7 +194,7 @@ export class Stage {
 
   /** The point the camera looks at sits ahead of the player, into the screen, and further ahead when zoomed out. */
   private lead(out: THREE.Vector3, x: number, z: number) {
-    const ahead = 1.2 + 4.2 * (this.zoomNow - ZOOM_MIN);
+    const ahead = 2.6 + 4.2 * (this.zoomNow - ZOOM_MIN);
     return out.set(x - Math.sin(this.yaw) * ahead, 0, z - Math.cos(this.yaw) * ahead);
   }
 

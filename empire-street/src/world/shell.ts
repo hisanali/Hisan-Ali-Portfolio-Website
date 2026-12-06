@@ -4,6 +4,7 @@ import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
+import { aBoard, bistroSet, canopy, facade, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
 import type { AABB } from './nav';
 
 // The building itself: floor, cut-away walls, doorway, sign and fixed decor. Built in
@@ -14,6 +15,26 @@ export interface Shell {
   /** Local-space collision boxes. */
   obstacles: AABB[];
   width: number;
+}
+
+/** How the floors above each district's shops are built, and the colours they come in. */
+const FACADES: Record<string, { style: FacadeStyle[]; colors: number[]; trim: number }> = {
+  '': { style: ['stucco', 'brick', 'stucco', 'classic'], colors: [0xf3dcc0, 0xe9c9a8, 0xf6e7c8, 0xdfe6d2, 0xf2d4cc], trim: 0xfbf6ec },
+  commercial: { style: ['brick', 'stucco', 'brick'], colors: [0xf0d6b4, 0xe3d2c4, 0xf4e2bc], trim: 0xf7f1e4 },
+  downtown: { style: ['modern', 'modern', 'stucco'], colors: [0xd6dde6, 0xc9d4e0, 0xe6e2da], trim: 0xf4f6f8 },
+  luxury: { style: ['classic'], colors: [0xf4efe6, 0xefe6d6, 0xf1e8ea], trim: 0xfffcf5 },
+  industrial: { style: ['industrial'], colors: [0xb9c0c8, 0xa9b3bd, 0xc4b8a8], trim: 0xe2e6ea },
+  financial: { style: ['modern', 'classic'], colors: [0xdde3ea, 0xece6da], trim: 0xf8f8f6 },
+};
+
+/** Businesses with café tables out on the pavement. */
+const CAFE = new Set(['burger', 'coffee', 'pizza', 'bakery', 'icecream', 'hotel', 'gym']);
+
+/** A number from a string, to pick the same style for a business every time. */
+function hash(s: string): number {
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
 }
 
 function ranges(total: [number, number], cuts: [number, number][]): [number, number][] {
@@ -85,6 +106,12 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       if ((x + z) % 2 === 0) b.box(0.96, 0.012, 0.96, t.floorB, x + 0.5, 0, -z - 0.5);
     }
   }
+  // a border of darker tiles round the edge of the floor
+  const edge = shade(t.floorA, -0.14);
+  b.box(W, 0.014, 0.28, edge, W / 2, 0, -0.14 - 0.02);
+  b.box(W, 0.014, 0.28, edge, W / 2, 0, -D + 0.14);
+  b.box(0.28, 0.014, D, edge, 0.14, 0, -D / 2);
+  b.box(0.28, 0.014, D, edge, W - 0.14, 0, -D / 2);
   // kitchen / work area floor strip along the back wall
   b.box(Math.min(W, sh.w) - 0.2, 0.014, 2.3, shade(t.floorB, -0.12), Math.min(W, sh.w) / 2, 0, -D + 1.25);
 
@@ -93,6 +120,18 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   b.box(W + WALL_T * 2 + 0.1, 0.22, WALL_T + 0.1, t.wallTrim, W / 2, BACK_H, -D - WALL_T / 2);
   b.box(W, 0.5, 0.06, t.wallTrim, W / 2, 0, -D + 0.03);
   b.box(W, 0.1, 0.05, shade(t.wall, -0.1), W / 2, 1.6, -D + 0.03);
+  // panelling below the dado rail
+  b.box(W, 0.06, 0.07, shade(t.wallTrim, -0.08), W / 2, 1.1, -D + 0.04);
+  for (let x = 0.55; x < W - 0.3; x += 1.1) b.box(0.05, 0.6, 0.06, shade(t.wall, -0.09), x, 0.5, -D + 0.035);
+  // the floors above, facing the street (not at the beach or the airport, where the view behind matters)
+  const fac = FACADES[def.district ?? ''];
+  if (fac && !def.departures) {
+    const k = hash(def.id);
+    const tall = 2 + (k % 3) * 1.1 + (W > 24 ? 1.2 : 0);
+    facade(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2 + 0.2, tall + 1.4, 3.2,
+      fac.colors[k % fac.colors.length], fac.trim, k, fac.style[k % fac.style.length]);
+    b.pop();
+  }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
   const stripes = Math.round(W);
@@ -115,6 +154,18 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(0.9, 0.02, c - a - 0.3, t.accent, -0.2, 0.005, (a + c) / 2, { r: 0.008 });
   }
   if (sh.forecourt) buildForecourt(b, sh, D, owned, t, obstacles);
+  // windows along the side walls, where the wall is long enough
+  const sideWindows = (x: number, segs: [number, number][]) => {
+    for (const [a, c] of segs) {
+      const n = Math.floor((c - a - 1.2) / 3.2);
+      for (let i = 0; i < n; i++) {
+        const z = a + (c - a) * ((i + 0.5) / n);
+        sideWindow(b.push(x, 0.78, z), 1.5, 0.8, WALL_T, t.wallTrim); b.pop();
+      }
+    }
+  };
+  sideWindows(-WALL_T / 2, ranges([-D + 0.6, -0.6], [...westWindows, ...westDoor].map(([a, c]) => [a - 0.5, c + 0.5] as [number, number])));
+  sideWindows(W + WALL_T / 2, [[-D + 0.6, -0.6]]);
   b.box(WALL_T, SIDE_H, D, t.wall, W + WALL_T / 2, 0, -D / 2);
   b.box(WALL_T + 0.08, 0.12, D, t.wallTrim, W + WALL_T / 2, SIDE_H, -D / 2);
   obstacles.push({ x0: W, x1: W + WALL_T, z0: -D, z1: 0 });
@@ -130,6 +181,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(c - a, FRONT_H, WALL_T, t.wall, (a + c) / 2, 0, -WALL_T / 2);
     b.box(c - a, 0.1, WALL_T + 0.1, t.wallTrim, (a + c) / 2, FRONT_H, -WALL_T / 2);
     obstacles.push({ x0: a, x1: c, z0: -WALL_T, z1: 0 });
+    // a box of flowers along the top of the wall
+    if (owned && c - a > 1.0) { flowerBox(b.push((a + c) / 2, FRONT_H + 0.1, -WALL_T / 2), c - a - 0.5, hash(def.id) + Math.round(a)); b.pop(); }
   }
   for (const [a, c] of owned ? (sh.frontWindows ?? []) : []) {
     obstacles.push({ x0: a, x1: c, z0: -WALL_T, z1: 0 });
@@ -149,6 +202,34 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     // decor
     menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
     menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
+    if (sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
+    // are clear of the street windows and hatches
+    const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
+    const clear = (x: number, r: number) => x > 0.4 && x < W - 0.4
+      && !front.some((fx) => Math.abs(fx - x) < r + 1.3)
+      && !(sh.frontWindows ?? []).some(([a, c]) => x > a - r - 0.3 && x < c + r + 0.3);
+    const pots: number[] = [d0 - 0.62, d1 + 0.62].filter((x) => clear(x, 0.35));
+    for (const x of pots) {
+      planter(b.push(x, 0, 0.5), shade(t.wallTrim, -0.05), hash(def.id) + Math.round(x * 10)); b.pop();
+      obstacles.push({ x0: x - 0.34, x1: x + 0.34, z0: 0.16, z1: 0.84 });
+    }
+    // a canopy over the door
+    canopy(b.push((d0 + d1) / 2, 2.6, 0), d1 - d0 + 0.7, 0.85, t.accent); b.pop();
+    // café tables on the pavement outside the places that sell food and drink
+    if (CAFE.has(def.id)) {
+      for (const x of [d0 - 2.0, d1 + 3.2, d0 - 4.0]) {
+        if (!clear(x, 0.9)) continue;
+        bistroSet(b.push(x, 0, 0.95), shade(t.accent, -0.1), t.accent2, Math.round(x));
+        b.pop();
+        obstacles.push({ x0: x - 0.8, x1: x + 0.8, z0: 0.55, z1: 1.35 });
+      }
+    }
+    const ax = d1 + 1.7;
+    if (clear(ax, 0.35)) {
+      aBoard(b.push(ax, 0, 0.75, -0.35), t.wallTrim === 0xffffff ? 0x8a5c36 : shade(t.wallTrim, -0.35), t.accent); b.pop();
+      obstacles.push({ x0: ax - 0.36, x1: ax + 0.36, z0: 0.5, z1: 1.0 });
+    }
     plant(b.push(W - 0.6, 0, -0.75)); b.pop();
     obstacles.push({ x0: W - 0.9, x1: W - 0.3, z0: -1.05, z1: -0.45 });
     bin(b.push(d1 + 0.75, 0, -0.7), t.accent); b.pop();
