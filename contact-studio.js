@@ -166,7 +166,8 @@
   let labels = {};
   let current = -1;
   let busy = false;
-  const persist = () => store.set({ state, labels, current });
+  let submissionId = crypto.randomUUID();
+  const persist = () => store.set({ state, labels, current, submissionId });
 
   const scrollLog = () => { log.scrollTo({ top: log.scrollHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth' }); };
 
@@ -414,14 +415,15 @@
     send.focus({ preventScroll: true });
   };
 
-  let submissionId = crypto.randomUUID();
   const submit = async (button, error, card) => {
+    if (button.disabled) return;
     button.disabled = true;
     button.textContent = 'Sending…';
     error.hidden = true;
     try {
       const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:labels.reply,link_journey:!!document.querySelector('#ct-link-journey')?.checked,session_id:window.portfolioJourney?.session() || null }) });
-      if(!response.ok)throw new Error('Unable to save enquiry.');
+      const receipt = response.ok ? await response.json() : null;
+      if (receipt?.received !== true || receipt.id !== submissionId) throw new Error('Unable to confirm enquiry.');
     } catch (_) {
       button.disabled = false;
       button.innerHTML = 'Try again <svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
@@ -464,6 +466,7 @@
   };
 
   const start = async (fromScratch) => {
+    submissionId = crypto.randomUUID();
     state = {};
     labels = {};
     $$('.ct-bubble', log).forEach((bubble) => bubble.remove());
@@ -508,6 +511,9 @@
   };
 
   if (saved && saved.current > 0 && !hasParams) {
+    if (typeof saved.submissionId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved.submissionId)) {
+      submissionId = saved.submissionId;
+    }
     state = saved.state || {};
     labels = saved.labels || {};
     current = Math.min(saved.current, STEPS.length);
