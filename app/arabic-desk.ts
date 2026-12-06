@@ -87,6 +87,7 @@ export function enhanceArabic(html: string, pathname: string) {
   // English words inside Arabic text are marked as English, so they take the Latin font and
   // screen readers switch voice; text already inside an English element is left alone
   let english = 0;
+  main = main.replace(/<span lang="en"(?: class="ar-j")?>([^<]*)<\/span>/g, '$1');
   main = main.replace(/(<[^>]+>)|([^<]+)/g, (_match, tag: string, text: string) => {
     if (tag) {
       if (/^<\//.test(tag)) english = Math.max(0, english - (english ? 1 : 0));
@@ -95,7 +96,8 @@ export function enhanceArabic(html: string, pathname: string) {
       return tag;
     }
     if (english) return text;
-    return text.replace(/(?<![&\w])[A-Za-z][A-Za-z0-9]*(?:[ .+-][A-Za-z0-9]+)*/g, (word) => `<span lang="en">${word}</span>`);
+    // a joined letter such as و gets a hair of space before the English word
+    return text.replace(/(?<![&\w])[A-Za-z][A-Za-z0-9]*(?:[ .+-][A-Za-z0-9]+)*/g, (word, at: number) => `<span lang="en"${/[\u0600-\u06ff]/.test(text[at - 1] || '') ? ' class="ar-j"' : ''}>${word}</span>`);
   });
   return html.slice(0, start) + main + html.slice(end);
 }
