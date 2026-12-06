@@ -254,9 +254,23 @@ AI player from a fresh save:
 The AI player spends freely on upgrades between purchases, signs supply contracts and opens
 branches as soon as they are comfortably affordable; a player who saves instead reaches each new
 business sooner. By the end of that run it had earned about $1.4 billion in total, just short of
-the $1.5 billion that opens the next district. In
-that run the bakery threw away roughly one stale item for every nine baskets sold, so freshness
-is a real but manageable cost.
+the $1.5 billion that opens the Beachfront.
+
+The Beachfront was measured the same way, carrying on from a saved game in which the electronics
+store had just hired its manager:
+
+| Milestone | Time after the electronics store manager |
+| --- | --- |
+| Cinema bought | about 1 h 19 min |
+| Cinema fully fitted out (six rows, both counters, all staff) | about 1 h 47 min |
+| Cinema manager | about 2 h 19 min |
+| Gym bought | about 2 h 54 min |
+| Gym fully fitted out (seven machines, juice window, all staff) | about 3 h 12 min |
+| Gym manager (all twelve businesses run themselves) | about 3 h 42 min |
+
+In that stretch the AI player also hired three regional managers, signed three of the four new contracts
+and opened fourteen more branches, which is where much of the waiting went. It finished with
+about $15.6 billion earned in total and an income of about $87 million a minute.
 
 Wages and rent accrue through the day and are settled out of at most half of each sale, so a
 business can never be driven into a state the player cannot recover from.
