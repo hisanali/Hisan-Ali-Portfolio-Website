@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calma Dental — Calm dentistry in Al Khuwair (template demo)</title>
+<meta name="description" content="A website template demo for a fictional dental clinic in Muscat: treatments with prices, the team, booking in three steps and answers to common questions.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/calma-dental/">
+<meta name="theme-color" content="#f4faf8">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4faf8;--white:#fff;--mint:#e3f3ee;--mint-2:#cdeae1;--teal:#0f5c5a;--teal-2:#0b4847;--teal-soft:#3f6c69;--coral:#ff8a6b;--coral-ink:#c4553a;--sky:#e8f1fb;--sand:#fbf3e8;--ink:#10302f;--soft:#4e6665;--line:#d8e8e3;--f:"Plus Jakarta Sans",system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{color:var(--ink);background:var(--bg);font:400 16px/1.65 var(--f);overflow-x:hidden}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1200px,100% - 40px);margin-inline:auto}
+.kick{display:inline-block;padding:6px 12px;color:var(--teal);border-radius:999px;background:var(--mint);font-weight:700;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:16px;font-weight:700;font-size:15px;text-decoration:none;transition:transform .2s var(--ease),background .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn-teal{color:#fff;background:var(--teal)}
+.btn-teal:hover{background:var(--teal-2)}
+.btn-soft{color:var(--teal);background:var(--white);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-soft:hover{box-shadow:inset 0 0 0 1.5px var(--teal)}
+.btn svg,.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+.top{position:sticky;top:0;z-index:50;background:rgba(244,250,248,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.is-stuck{border-bottom-color:var(--line)}
+.top-in{display:flex;align-items:center;gap:24px;height:76px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em;text-decoration:none}
+.logo svg{width:34px;height:34px}
+.logo small{display:block;margin-top:-3px;color:var(--soft);font-weight:600;font-size:11.5px;letter-spacing:.02em}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{padding:10px 14px;border-radius:12px;font-weight:600;font-size:14.5px;text-decoration:none;color:var(--soft)}
+.nav a:hover{color:var(--teal);background:var(--mint)}
+.call{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.top .btn{min-height:46px;padding:0 18px;font-size:14px}
+.burger{display:none;align-items:center;gap:8px;min-height:44px;margin-left:auto;padding:0 14px;border-radius:12px;background:var(--white);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:14px}
+@media (max-width:980px){.call{display:none}}
+@media (max-width:860px){
+  .burger{display:inline-flex}
+  .nav{position:absolute;top:100%;left:12px;right:12px;display:none;flex-direction:column;padding:10px;border-radius:20px;background:var(--white);box-shadow:0 24px 48px -24px rgba(16,48,47,.35)}
+  .nav.is-open{display:flex}
+  .nav a{padding:14px;font-size:17px;color:var(--ink)}
+  .top .btn{display:none}
+}
+
+/* hero */
+.hero{padding:clamp(36px,6vw,80px) 0 clamp(56px,8vw,110px)}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,72px);align-items:center}
+h1{margin-top:20px;font-weight:800;font-size:clamp(44px,6.4vw,84px);line-height:1;letter-spacing:-.045em;text-wrap:balance}
+h1 em{font-style:italic;font-weight:500;color:var(--teal)}
+.hero p{max-width:500px;margin-top:22px;color:var(--soft);font-size:clamp(16.5px,1.5vw,19px)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.trust{display:flex;flex-wrap:wrap;gap:22px;margin-top:36px;color:var(--soft);font-size:14px;font-weight:600}
+.trust span{display:flex;align-items:center;gap:8px}
+.trust svg{color:var(--teal)}
+.hero-art{position:relative;aspect-ratio:1/1.02;max-width:540px;width:100%;justify-self:center}
+.blob{position:absolute;inset:4% 2% 6% 6%;border-radius:46% 54% 42% 58%/52% 44% 56% 48%;background:linear-gradient(155deg,var(--mint-2),var(--mint) 60%,#f0f8f5);animation:morph 18s ease-in-out infinite alternate}
+@keyframes morph{50%{border-radius:56% 44% 52% 48%/44% 56% 44% 56%}100%{border-radius:42% 58% 48% 52%/56% 48% 52% 44%}}
+.hero-art .tooth{position:absolute;left:22%;top:14%;width:56%;filter:drop-shadow(0 30px 40px rgba(15,92,90,.22))}
+.card{position:absolute;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:var(--white);box-shadow:0 20px 40px -20px rgba(16,48,47,.35);font-size:13.5px;line-height:1.35}
+.card b{display:block;font-size:15px}
+.card small{color:var(--soft)}
+.card .dot{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;color:var(--teal);background:var(--mint)}
+.card-slot{left:-2%;bottom:14%}
+.card-slot .dot{color:#fff;background:var(--teal)}
+.card-rate{right:-1%;top:12%}
+.card-rate .dot{color:var(--coral-ink);background:#ffe8e1}
+.spark{position:absolute;width:26px;color:var(--coral)}
+@media (max-width:860px){.hero-in{grid-template-columns:1fr}.hero-art{max-width:440px}.card-slot{left:0}.card-rate{right:0}}
+@media (max-width:420px){.card{padding:10px 12px;font-size:12px}.card b{font-size:13.5px}.card .dot{width:34px;height:34px}}
+
+/* sections */
+.sec{padding:clamp(60px,8vw,112px) 0}
+.sec-white{background:var(--white)}
+.head{max-width:640px;margin-bottom:clamp(30px,4.5vw,52px)}
+.head.center{margin-inline:auto;text-align:center}
+h2{margin-top:16px;font-weight:800;font-size:clamp(34px,4.4vw,56px);line-height:1.05;letter-spacing:-.04em;text-wrap:balance}
+h2 em{font-style:italic;font-weight:500;color:var(--teal)}
+.head p{margin-top:14px;color:var(--soft);font-size:17px}
+
+/* treatments */
+.treat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.t{position:relative;display:flex;flex-direction:column;gap:10px;padding:26px;border-radius:24px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);transition:transform .25s var(--ease),box-shadow .25s,background .25s}
+.t:hover{transform:translateY(-4px);background:var(--white);box-shadow:inset 0 0 0 1.5px var(--teal),0 20px 40px -26px rgba(15,92,90,.45)}
+.t .ico{display:grid;place-items:center;width:54px;height:54px;margin-bottom:8px;border-radius:16px;color:var(--teal);background:var(--mint)}
+.t .ico svg{width:28px;height:28px}
+.t:nth-child(3n+2) .ico{color:var(--coral-ink);background:#ffe8e1}
+.t:nth-child(3n) .ico{color:#3a63a8;background:var(--sky)}
+.t h3{font-weight:700;font-size:20px;letter-spacing:-.02em}
+.t p{color:var(--soft);font-size:14.5px}
+.t-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:14px;border-top:1px dashed var(--line);font-size:14px}
+.t-foot b{font-weight:800;font-size:16px}
+.t-foot span{color:var(--soft)}
+.t button{display:inline-flex;align-items:center;gap:6px;color:var(--teal);font-weight:700;font-size:14px}
+.t button::after{content:"";position:absolute;inset:0;border-radius:24px}
+@media (max-width:900px){.treat{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.treat{grid-template-columns:1fr}}
+
+/* why */
+.why{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,6vw,96px);align-items:center}
+.why-art{position:relative;padding:clamp(22px,3vw,36px);border-radius:32px;background:var(--teal);color:#e6f4f0;overflow:hidden}
+.why-art::after{content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.06)}
+.why-art h3{font-weight:700;font-size:15px;opacity:.8}
+.meter{display:grid;gap:18px;margin-top:22px}
+.meter div{display:grid;gap:8px}
+.meter span{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.meter i{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.meter i::before{content:"";display:block;width:var(--w);height:100%;border-radius:inherit;background:linear-gradient(90deg,#9fe3cf,#fff)}
+.why-art p{margin-top:24px;font-size:13px;opacity:.7}
+.points{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin-top:8px}
+.points div{display:grid;gap:8px}
+.points svg{width:26px;height:26px;color:var(--teal)}
+.points b{font-size:17px}
+.points p{color:var(--soft);font-size:14.5px}
+@media (max-width:860px){.why{grid-template-columns:1fr}.why-art{order:2}}
+@media (max-width:480px){.points{grid-template-columns:1fr}}
+
+/* team */
+.team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.doc{padding:14px 14px 20px;border-radius:24px;background:var(--white);box-shadow:inset 0 0 0 1px var(--line)}
+.face{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:18px;background:var(--c);overflow:hidden}
+.face b{position:relative;font-weight:800;font-size:clamp(34px,4vw,52px);letter-spacing:-.04em;color:var(--k)}
+.face::before{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.35);bottom:-28%;}
+.doc h3{margin:16px 6px 0;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.doc p{margin:2px 6px 0;color:var(--soft);font-size:14px}
+.doc .lang{display:flex;flex-wrap:wrap;gap:6px;margin:12px 6px 0}
+.doc .lang i{padding:4px 9px;border-radius:99px;background:var(--bg);font-style:normal;font-weight:600;font-size:12px;color:var(--teal-soft)}
+@media (max-width:900px){.team{grid-template-columns:1fr 1fr}}
+
+/* booking */
+.book{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:start}
+.book-side ul{display:grid;gap:14px;margin-top:28px;list-style:none}
+.book-side li{display:flex;gap:12px;align-items:flex-start;color:var(--soft);font-size:15px}
+.book-side li svg{flex:none;margin-top:3px;color:var(--teal)}
+.book-side li b{color:var(--ink)}
+.wiz{padding:clamp(20px,3vw,32px);border-radius:28px;background:var(--white);box-shadow:0 30px 60px -36px rgba(16,48,47,.4),inset 0 0 0 1px var(--line)}
+.steps{display:flex;gap:8px;margin-bottom:24px;list-style:none;counter-reset:s}
+.steps li{flex:1;display:grid;gap:8px;color:var(--soft);font-weight:600;font-size:13px}
+.steps li::before{content:"";height:5px;border-radius:99px;background:var(--line)}
+.steps li.is-done::before,.steps li.is-now::before{background:var(--teal)}
+.steps li.is-now{color:var(--ink)}
+.pane[hidden]{display:none}
+.pane h3{font-weight:700;font-size:21px;letter-spacing:-.02em}
+.pane > p{margin-top:4px;color:var(--soft);font-size:14.5px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:grid;gap:2px;height:100%;padding:14px 16px;border-radius:16px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;transition:box-shadow .15s,background .15s}
+.opt span b{font-weight:700;font-size:15px}
+.opt span small{color:var(--soft);font-size:13px}
+.opt input:checked+span{background:var(--mint);box-shadow:inset 0 0 0 2px var(--teal)}
+.opt input:focus-visible+span{outline:3px solid var(--coral);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+.days .opt span{place-items:center;padding:10px 4px;text-align:center}
+.days .opt span small{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.days .opt span b{font-size:18px}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.times .opt span{padding:10px 14px}
+.times .opt input:disabled+span{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.field{display:grid;gap:7px;margin-top:16px}
+.field label{font-weight:700;font-size:14px}
+.field input,.field select{width:100%;min-height:50px;padding:12px 14px;border:0;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.field input:focus,.field select:focus{outline:none;box-shadow:inset 0 0 0 2px var(--teal)}
+.field input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--coral-ink)}
+.err{color:var(--coral-ink);font-size:13px;font-weight:600}
+.nav-row{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+.nav-row .btn{min-height:48px}
+.done{text-align:center;padding:12px 0}
+.done .tick{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 18px;border-radius:50%;color:#fff;background:var(--teal)}
+.done .tick svg{width:34px;height:34px;stroke-width:2.4}
+.done dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;max-width:380px;margin:22px auto 0;padding:18px 20px;border-radius:18px;background:var(--bg);text-align:left;font-size:14.5px}
+.done dt{color:var(--soft)}
+.done dd{font-weight:700}
+.demo-note{margin-top:14px;color:var(--soft);font-size:12.5px;text-align:center}
+@media (max-width:900px){.book{grid-template-columns:1fr}}
+@media (max-width:520px){.opts{grid-template-columns:1fr}.days{grid-template-columns:repeat(4,minmax(0,1fr))}.steps li{font-size:0}.steps li.is-now{font-size:12.5px}}
+
+/* faq */
+.faq{display:grid;gap:10px;max-width:820px;margin-inline:auto}
+.faq details{border-radius:20px;background:var(--white);box-shadow:inset 0 0 0 1px var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 22px;font-weight:700;font-size:17px;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f5c5a' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .25s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 22px 22px;color:var(--soft);font-size:15.5px;max-width:680px}
+
+/* visit */
+.visit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.v{padding:26px;border-radius:24px;background:var(--white);box-shadow:inset 0 0 0 1px var(--line)}
+.v svg{color:var(--teal)}
+.v h3{margin-top:14px;font-weight:700;font-size:18px}
+.v p,.v li{color:var(--soft);font-size:14.5px}
+.v ul{list-style:none;margin-top:8px}
+.v li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.v li b{color:var(--ink);font-weight:600}
+.cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;margin-top:16px;padding:clamp(26px,4vw,44px);border-radius:28px;background:var(--teal);color:#fff}
+.cta h2{margin:0;color:#fff;font-size:clamp(28px,3.4vw,42px)}
+.cta h2 em{color:#9fe3cf}
+.cta .btn{color:var(--teal);background:#fff}
+@media (max-width:900px){.visit{grid-template-columns:1fr}}
+
+.foot{padding:40px 0 calc(40px + env(safe-area-inset-bottom));color:var(--soft);font-size:14px}
+.foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;padding-top:28px;border-top:1px solid var(--line)}
+.foot nav{display:flex;flex-wrap:wrap;gap:18px}
+.foot a{text-decoration:none;font-weight:600}
+.foot a:hover{color:var(--teal)}
+
+.js [data-rise]{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js [data-rise].is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js [data-rise]{opacity:1;transform:none}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+<script src="/templates/demo-bar.js" data-slug="calma-dental" data-name="Calma Dental" data-look="Clean and calm" data-kind="clinic" defer></script>
+</head>
+<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-tooth" viewBox="0 0 24 24"><path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 5 2 8 .4 2.6.9 5.5 2.5 5.5s1.6-3.5 2.2-5.3c.3-1 1.3-1 1.6 0 .6 1.8.7 5.3 2.2 5.3s2.1-2.9 2.5-5.5c.5-3 2-5 2-8C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-brace" viewBox="0 0 24 24"><path d="M3 10c3-2 15-2 18 0M3 14c3 2 15 2 18 0"/><rect x="5.5" y="9.5" width="3" height="5" rx="1"/><rect x="10.5" y="9.5" width="3" height="5" rx="1"/><rect x="15.5" y="9.5" width="3" height="5" rx="1"/></symbol>
+  <symbol id="i-implant" viewBox="0 0 24 24"><path d="M7 3h10c0 4-2 6-5 6S7 7 7 3ZM9 12h6M9.5 15h5M10 18h4M11 21h2"/></symbol>
+  <symbol id="i-child" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M10 7.5h.01M14 7.5h.01M10.5 10c.8.6 2.2.6 3 0M5 21c.5-4 3.5-6 7-6s6.5 2 7 6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.5 1.5A15.5 15.5 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4Z"/></symbol>
+  <symbol id="i-calm" viewBox="0 0 24 24"><path d="M3 15c3-3 6-3 9 0s6 3 9 0M3 10c3-3 6-3 9 0s6 3 9 0"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16v-4l2-5h12l2 5v4M4 16h16v3h-3v-3M7 16v3H4v-3"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#top"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#0f5c5a"/><path d="M14 12c-3 0-4.5 2.4-4.5 5 0 3.3 1.6 5.4 2.2 8.6.4 2.4.9 4.4 2.3 4.4 1.6 0 1.7-3.4 2.4-5.2.3-.9 1.3-.9 1.6 0 .7 1.8.8 5.2 2.4 5.2 1.4 0 1.9-2 2.3-4.4.6-3.2 2.2-5.3 2.2-8.6 0-2.6-1.5-5-4.5-5-2 0-3 1-5 1s-3-1-5-1Z" fill="#e3f3ee" transform="translate(4 -1)"/></svg><span>Calma<small>DENTAL STUDIO</small></span></a>
+    <nav class="nav" id="nav" aria-label="Main"><a href="#treatments">Treatments</a><a href="#why">Why Calma</a><a href="#team">Team</a><a href="#faq">Questions</a><a href="#visit">Visit</a></nav>
+    <a class="call" href="#visit"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>Call the clinic</a>
+    <a class="btn btn-teal" href="#book">Book a visit</a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero-in">
+      <div data-rise>
+        <span class="kick">Al Khuwair, Muscat · Open 6 days</span>
+        <h1 id="hero-h">Calm, gentle dentistry <em>for the whole family.</em></h1>
+        <p>Check-ups, whitening, braces and implants in a quiet clinic where nobody rushes you. We explain every step and every price before we start.</p>
+        <div class="hero-cta">
+          <a class="btn btn-teal" href="#book">Book a visit <svg aria-hidden="true"><use href="#i-right"/></svg></a>
+          <a class="btn btn-soft" href="#treatments">See treatments and prices</a>
+        </div>
+        <div class="trust"><span><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Most insurance cards</span><span><svg class="ic" aria-hidden="true"><use href="#i-child"/></svg>Children from age 3</span><span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Evening slots</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="blob"></div>
+        <svg class="tooth" viewBox="0 0 200 220">
+          <defs><linearGradient id="tg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcefe9"/></linearGradient></defs>
+          <path d="M58 18C30 18 14 40 14 66c0 30 14 50 20 80 5 26 10 58 26 58s17-36 23-54c3-10 13-10 16 0 6 18 7 54 23 54s21-32 26-58c6-30 20-50 20-80 0-26-16-48-44-48-20 0-30 10-46 10S78 18 58 18Z" fill="url(#tg)" stroke="#bfe0d6" stroke-width="3"/>
+          <path d="M44 52c4-14 16-20 28-18" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+          <g fill="#0f5c5a"><circle cx="76" cy="92" r="6"/><circle cx="124" cy="92" r="6"/></g>
+          <path d="M84 112c9 9 23 9 32 0" fill="none" stroke="#0f5c5a" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#ff8a6b" opacity=".55"><ellipse cx="62" cy="108" rx="10" ry="6"/><ellipse cx="138" cy="108" rx="10" ry="6"/></g>
+        </svg>
+        <svg class="spark" style="left:12%;top:10%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-spark"/></svg>
+        <svg class="spark" style="right:14%;bottom:30%;width:18px;color:#0f5c5a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-spark"/></svg>
+        <div class="card card-slot"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><span><small>Next free slot</small><b data-next-slot>Tomorrow, 10:30am</b></span></div>
+        <div class="card card-rate"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span><b>Gentle care</b><small>Numbing gel as standard</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-white" id="treatments" aria-labelledby="t-h">
+    <div class="wrap">
+      <div class="head" data-rise><span class="kick">Treatments</span><h2 id="t-h">Clear prices, <em>before you sit down.</em></h2><p>Every visit starts with a check and a written plan. You decide what happens next.</p></div>
+      <div class="treat">
+        <article class="t" data-rise><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-tooth"/></svg></span><h3>Check-up and clean</h3><p>Exam, X-rays if needed, scale and polish, and a plan in writing.</p><div class="t-foot"><span>45 min</span><b>from OMR 18</b></div><button type="button" data-pick="Check-up and clean">Book this <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></article>
+        <article class="t" data-rise><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><h3>Whitening</h3><p>In-clinic whitening in one visit, or trays to use at home over two weeks.</p><div class="t-foot"><span>90 min</span><b>from OMR 95</b></div><button type="button" data-pick="Whitening">Book this <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></article>
+        <article class="t" data-rise><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-brace"/></svg></span><h3>Clear aligners</h3><p>A 3D scan, a preview of your new smile, and aligners you change every two weeks.</p><div class="t-foot"><span>Consultation</span><b>from OMR 25</b></div><button type="button" data-pick="Clear aligners">Book this <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></article>
+        <article class="t" data-rise><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-implant"/></svg></span><h3>Implants</h3><p>Replace a missing tooth with a titanium implant and a natural-looking crown.</p><div class="t-foot"><span>Plan visit</span><b>from OMR 30</b></div><button type="button" data-pick="Implants">Book this <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></article>
+        <article class="t" data-rise><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-child"/></svg></span><h3>Children’s dentistry</h3><p>Short, playful visits with fissure sealants and fluoride for growing teeth.</p><div class="t-foot"><span>30 min</span><b>from OMR 12</b></div><button type="button" data-pick="Children’s dentistry">Book this <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></article>
+        <article class="t" data-rise><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span><h3>Emergency visit</h3><p>Toothache, a broken tooth or a lost filling. Same-day slots kept free every day.</p><div class="t-foot"><span>Same day</span><b>from OMR 20</b></div><button type="button" data-pick="Emergency visit">Book this <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="why" aria-labelledby="why-h">
+    <div class="wrap why">
+      <div class="why-art" data-rise>
+        <h3>What patients told us matters most</h3>
+        <div class="meter">
+          <div><span>Being told the price first</span><i style="--w:92%"></i></div>
+          <div><span>No pain during treatment</span><i style="--w:88%"></i></div>
+          <div><span>Short waiting time</span><i style="--w:74%"></i></div>
+          <div><span>Evening appointments</span><i style="--w:61%"></i></div>
+        </div>
+        <p>Illustrative survey for this demo.</p>
+      </div>
+      <div data-rise>
+        <span class="kick">Why Calma</span>
+        <h2 id="why-h">Built around <em>nervous patients.</em></h2>
+        <div class="points" style="margin-top:32px">
+          <div><svg class="ic" aria-hidden="true"><use href="#i-calm"/></svg><b>A quiet room</b><p>Soft light, noise-cancelling headphones and a stop signal you control.</p></div>
+          <div><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><b>Prices in writing</b><p>You get the plan and the cost on paper before any treatment starts.</p></div>
+          <div><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><b>On time</b><p>We book fewer patients per hour, so you’re seen when you arrive.</p></div>
+          <div><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><b>Insurance handled</b><p>We send the claim to your insurer and tell you what’s covered.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-white" id="team" aria-labelledby="team-h">
+    <div class="wrap">
+      <div class="head" data-rise><span class="kick">The team</span><h2 id="team-h">Four dentists, <em>one way of working.</em></h2></div>
+      <div class="team">
+        <article class="doc" data-rise><div class="face" style="--c:#cdeae1;--k:#0f5c5a"><b>LH</b></div><h3>Dr Layla Hadi</h3><p>General dentist · Clinic lead</p><div class="lang"><i>Arabic</i><i>English</i></div></article>
+        <article class="doc" data-rise><div class="face" style="--c:#ffe1d8;--k:#c4553a"><b>OK</b></div><h3>Dr Omar Khalfan</h3><p>Orthodontist · Aligners</p><div class="lang"><i>Arabic</i><i>English</i></div></article>
+        <article class="doc" data-rise><div class="face" style="--c:#dfe9f8;--k:#3a63a8"><b>AN</b></div><h3>Dr Anika Nair</h3><p>Children’s dentist</p><div class="lang"><i>English</i><i>Malayalam</i><i>Hindi</i></div></article>
+        <article class="doc" data-rise><div class="face" style="--c:#f4ead9;--k:#8a5a1c"><b>SR</b></div><h3>Dr Salim Rawas</h3><p>Implants and surgery</p><div class="lang"><i>Arabic</i><i>English</i></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="book" aria-labelledby="book-h">
+    <div class="wrap book">
+      <div class="book-side" data-rise>
+        <span class="kick">Book online</span>
+        <h2 id="book-h">Three steps, <em>under a minute.</em></h2>
+        <ul>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Pick a treatment.</b> Not sure? Choose a check-up and we’ll advise.</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Choose a day and time.</b> Greyed-out times are already taken.</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Leave your details.</b> We send a reminder the day before.</span></li>
+        </ul>
+      </div>
+      <form class="wiz" data-wiz novalidate data-rise>
+        <ol class="steps" aria-label="Booking progress"><li class="is-now">Treatment</li><li>Day and time</li><li>Your details</li></ol>
+        <div class="pane" data-pane="0">
+          <h3>What would you like to book?</h3><p>Prices are a starting point. You’ll get an exact quote at the clinic.</p>
+          <div class="opts" role="radiogroup" aria-label="Treatment" data-treat></div>
+          <div class="nav-row"><span></span><button class="btn btn-teal" type="button" data-next>Next <svg aria-hidden="true"><use href="#i-right"/></svg></button></div>
+        </div>
+        <div class="pane" data-pane="1" hidden>
+          <h3>When suits you?</h3><p>Saturday to Thursday. Friday closed.</p>
+          <div class="days" role="radiogroup" aria-label="Day" data-days></div>
+          <div class="times" role="radiogroup" aria-label="Time" data-times></div>
+          <div class="nav-row"><button class="btn btn-soft" type="button" data-back><svg aria-hidden="true"><use href="#i-left"/></svg>Back</button><button class="btn btn-teal" type="button" data-next>Next <svg aria-hidden="true"><use href="#i-right"/></svg></button></div>
+        </div>
+        <div class="pane" data-pane="2" hidden>
+          <h3>Your details</h3><p>We only use these to confirm your visit.</p>
+          <div class="field"><label for="d-name">Full name</label><input id="d-name" autocomplete="name" aria-describedby="d-name-e"><span class="err" id="d-name-e" hidden>Please add your name.</span></div>
+          <div class="field"><label for="d-phone">Mobile number</label><input id="d-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+968" aria-describedby="d-phone-e"><span class="err" id="d-phone-e" hidden>Please add a number we can reach.</span></div>
+          <div class="field"><label for="d-who">Who is the visit for?</label><select id="d-who"><option>Me</option><option>My child</option><option>Someone else</option></select></div>
+          <div class="nav-row"><button class="btn btn-soft" type="button" data-back><svg aria-hidden="true"><use href="#i-left"/></svg>Back</button><button class="btn btn-teal" type="submit">Confirm booking</button></div>
+        </div>
+        <div class="pane done" data-pane="3" hidden role="status">
+          <span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <h3 tabindex="-1">You’re booked in</h3><p>A live site would send a text confirmation now.</p>
+          <dl data-summary></dl>
+          <div class="nav-row" style="justify-content:center"><button class="btn btn-soft" type="button" data-restart>Book another visit</button></div>
+        </div>
+        <p class="demo-note">Demo: nothing is sent or saved.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="sec sec-white" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="head center" data-rise><span class="kick">Questions</span><h2 id="faq-h">Things people <em>ask us first.</em></h2></div>
+      <div class="faq" data-rise>
+        <details open><summary>Does a check-up hurt?</summary><p>No. A check-up is a look, a gentle clean and a polish. If you have sensitive teeth, tell us and we’ll use a numbing gel and warm water.</p></details>
+        <details><summary>Do you accept my insurance?</summary><p>We work with most insurance cards used in Oman. Send a photo of your card on WhatsApp before your visit and we’ll check your cover.</p></details>
+        <details><summary>How early can my child see a dentist?</summary><p>From their first tooth. Our children’s visits are short and mostly about getting comfortable in the chair.</p></details>
+        <details><summary>What if I need to cancel?</summary><p>Cancel or move your visit up to four hours before at no cost, using the link in your reminder message.</p></details>
+        <details><summary>Is whitening safe for my teeth?</summary><p>Yes, when it’s done by a dentist. We check your teeth and gums first and use a gel strength that suits you.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="visit" aria-labelledby="visit-h">
+    <div class="wrap">
+      <div class="head" data-rise><span class="kick">Visit</span><h2 id="visit-h">Easy to find, <em>easy to park.</em></h2></div>
+      <div class="visit">
+        <div class="v" data-rise><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><h3>Opening hours</h3><ul><li><b>Sat – Wed</b><span>9am – 9pm</span></li><li><b>Thursday</b><span>9am – 5pm</span></li><li><b>Friday</b><span>Closed</span></li></ul></div>
+        <div class="v" data-rise><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><h3>Address</h3><p>Ground floor, Al Khuwair, Muscat.<br>Fictional address for this demo.</p></div>
+        <div class="v" data-rise><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><h3>Parking</h3><p>Free patient parking at the front of the building, with a ramp and step-free entrance.</p></div>
+      </div>
+      <div class="cta" data-rise><h2>Ready when <em>you are.</em></h2><a class="btn" href="#book">Book a visit <svg aria-hidden="true"><use href="#i-right"/></svg></a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap foot-in"><span>Calma Dental is a fictional clinic, made to show a website style. © 2026</span><nav aria-label="Footer"><a href="#treatments">Treatments</a><a href="#book">Book</a><a href="#faq">Questions</a><a href="/templates/">More templates</a></nav></div></footer>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  const top = $('.top');
+  addEventListener('scroll', () => top.classList.toggle('is-stuck', scrollY > 20), { passive: true });
+  const burger = $('.burger'), nav = $('#nav');
+  burger.addEventListener('click', () => { const open = burger.getAttribute('aria-expanded') !== 'true'; burger.setAttribute('aria-expanded', open); nav.classList.toggle('is-open', open); burger.textContent = open ? 'Close' : 'Menu'; });
+  nav.addEventListener('click', (e) => { if (e.target.closest('a') && nav.classList.contains('is-open')) burger.click(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { burger.click(); burger.focus(); } });
+
+  // booking wizard
+  const treatments = [['Check-up and clean', 'from OMR 18 · 45 min'], ['Whitening', 'from OMR 95 · 90 min'], ['Clear aligners', 'Consultation from OMR 25'], ['Implants', 'Plan visit from OMR 30'], ['Children’s dentistry', 'from OMR 12 · 30 min'], ['Emergency visit', 'Same day from OMR 20']];
+  $('[data-treat]').innerHTML = treatments.map(([n, s], i) => `<label class="opt"><input type="radio" name="treat" value="${n}"${i === 0 ? ' checked' : ''}><span><b>${n}</b><small>${s}</small></span></label>`).join('');
+
+  const muscat = new Date(Date.now() + (new Date().getTimezoneOffset() + 240) * 60000);
+  const days = [];
+  for (let d = new Date(muscat); days.length < 7; d.setDate(d.getDate() + 1)) if (d.getDay() !== 5) days.push(new Date(d));
+  const short = (d) => d.toLocaleDateString('en-GB', { weekday: 'short' });
+  $('[data-days]').innerHTML = days.map((d, i) => `<label class="opt"><input type="radio" name="day" value="${i}"${i === 1 ? ' checked' : ''}><span><small>${i === 0 ? 'Today' : short(d)}</small><b>${d.getDate()}</b></span></label>`).join('');
+  const slots = ['9:00am', '10:30am', '12:00pm', '2:30pm', '4:00pm', '5:30pm', '7:00pm', '8:00pm'];
+  const taken = (day, i) => ((day * 7 + i * 3) % 5 === 0);
+  function times() {
+    const day = +$('[name=day]:checked').value;
+    const thu = days[day].getDay() === 4;
+    const nowH = muscat.getHours();
+    $('[data-times]').innerHTML = slots.map((t, i) => {
+      const h = [9, 10.5, 12, 14.5, 16, 17.5, 19, 20][i];
+      const off = taken(day, i) || (thu && h >= 17) || (day === 0 && days[0].getDate() === muscat.getDate() && h <= nowH + 1);
+      return `<label class="opt"><input type="radio" name="time" value="${t}"${off ? ' disabled' : ''}><span>${t}${off ? '<span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (taken)</span>' : ''}</span></label>`;
+    }).join('');
+    const first = $('[data-times] input:not(:disabled)');
+    if (first) first.checked = true;
+  }
+  $('[data-days]').addEventListener('change', times);
+  times();
+  // next free slot in the hero
+  const tomorrow = days[1];
+  const firstFree = slots.findIndex((_, i) => !taken(1, i));
+  $('[data-next-slot]').textContent = `${tomorrow.toLocaleDateString('en-GB', { weekday: 'long' })}, ${slots[firstFree]}`;
+
+  const form = $('[data-wiz]'), panes = $$('[data-pane]', form), steps = $$('.steps li', form);
+  let at = 0;
+  function go(n) {
+    at = n;
+    panes.forEach((p) => { p.hidden = +p.dataset.pane !== n; });
+    steps.forEach((s, i) => { s.classList.toggle('is-done', i < n); s.classList.toggle('is-now', i === n); if (i === n) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); });
+    const h = $('h3', panes[n]); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true });
+    const box = form.getBoundingClientRect(); if (box.top < 0) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $$('[data-next]', form).forEach((b) => b.addEventListener('click', () => go(at + 1)));
+  $$('[data-back]', form).forEach((b) => b.addEventListener('click', () => go(at - 1)));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let ok = true;
+    for (const id of ['d-name', 'd-phone']) {
+      const el = $('#' + id), bad = el.value.trim().length < (id === 'd-phone' ? 6 : 2);
+      el.setAttribute('aria-invalid', bad); $('#' + id + '-e').hidden = !bad;
+      if (bad && ok) { el.focus(); ok = false; }
+    }
+    if (!ok) return;
+    const day = days[+$('[name=day]:checked').value];
+    const rows = [['Treatment', $('[name=treat]:checked').value], ['When', `${day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${$('[name=time]:checked')?.value || 'first free slot'}`], ['For', $('#d-who').value], ['Name', $('#d-name').value.trim()]];
+    $('[data-summary]').innerHTML = '';
+    rows.forEach(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('[data-summary]').append(dt, dd); });
+    steps.forEach((s) => { s.classList.add('is-done'); s.classList.remove('is-now'); s.removeAttribute('aria-current'); });
+    panes.forEach((p) => { p.hidden = p.dataset.pane !== '3'; });
+    $('h3', panes[3]).focus();
+  });
+  $('[data-restart]').addEventListener('click', () => { form.reset(); times(); go(0); });
+  $$('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+    const input = $$('[name=treat]').find((i) => i.value === b.dataset.pick); if (input) input.checked = true;
+    if (at === 3) form.reset();
+    go(0); document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
+  }));
+
+  const rise = $$('[data-rise]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    rise.forEach((el) => io.observe(el));
+  } else rise.forEach((el) => el.classList.add('is-in'));
+})();
+</script>
+</body>
+</html>

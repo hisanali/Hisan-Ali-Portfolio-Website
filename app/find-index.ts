@@ -8,6 +8,7 @@ import { tools } from './tools-catalog.ts';
 import { bigGames, worlds, quickGames } from './play-catalog.ts';
 import { articles, insightMaps } from './insights-catalog.ts';
 import { sections } from './desk-shell.ts';
+import { templates } from './templates-catalog.ts';
 
 type Entry = [string, string, string, string, string];
 
@@ -48,6 +49,7 @@ export function buildFindIndex(sitemapPaths: string[], read: (path: string) => s
   for (const game of bigGames) add([game.name, game.href, 'Game', game.kind, `${game.tags.join(' ')} 3d play`]);
   for (const world of worlds) add([world.name, world.href, 'World', world.kind, `${world.tags.join(' ')} 3d explore`]);
   for (const game of quickGames) add([game.name, `/games/#${game.key}`, 'Game', game.kind, `${game.category} ${game.online ? 'online friend' : ''} quick play`]);
+  for (const template of templates) add([template.name, `/templates/${template.slug}/`, 'Template', `${template.kind} website · ${template.look.toLowerCase()}`, `template website design demo style ${template.kind} ${template.style} ${template.features.join(' ')}`]);
   for (const map of insightMaps) add([map.name, map.href, 'Roadmap', map.line, 'guide path learn']);
 
   for (const path of sitemapPaths) {

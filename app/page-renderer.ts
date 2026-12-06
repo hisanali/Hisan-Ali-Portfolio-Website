@@ -29,6 +29,8 @@ function renderPage(html: string, pathname: string) {
   if (/^\/penalty(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/football(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/tools\/rubiks-cube\/?$/.test(pathname)) return ensureTracking(html);
+  // template demos are whole websites for fictional businesses, with only the demo bar on top
+  if (/^\/templates\/[a-z0-9-]+\/demo(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/work\/(?:noctiluca|foundry)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/tools\/(?:pdf-editor|packaging-studio|painting-drawing)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   // Arabic pages move to the Arabic, right-to-left Open Desk shell.

@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sablon Residences — Beachfront homes in Muscat (template demo)</title>
+<meta name="description" content="A website template demo for a fictional luxury residential development in Muscat: residences with filters, floor plans, payment plan and a private viewing form.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/sablon-residences/">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0b0a;--bg-2:#14120f;--bg-3:#1c1915;--line:rgba(236,229,216,.12);--line-2:rgba(236,229,216,.22);--text:#ece5d8;--soft:#a59c8c;--gold:#c9a96e;--gold-2:#e0c793;--f-d:"Cormorant",Georgia,serif;--f-b:"Manrope",system-ui,sans-serif;--ease:cubic-bezier(.22,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{color:var(--text);background:var(--bg);font:300 16px/1.7 var(--f-b);overflow-x:hidden}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:1px solid var(--gold-2);outline-offset:4px}
+::selection{color:var(--bg);background:var(--gold)}
+.wrap{width:min(1280px,100% - 48px);margin-inline:auto}
+.eyebrow{display:inline-flex;align-items:center;gap:14px;color:var(--gold);font:500 11.5px/1 var(--f-b);letter-spacing:.32em;text-transform:uppercase}
+.eyebrow::before{content:"";width:34px;height:1px;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:0 30px;font:500 12.5px/1 var(--f-b);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;transition:background .3s,color .3s,border-color .3s}
+.btn-gold{color:var(--bg);background:var(--gold)}
+.btn-gold:hover{background:var(--gold-2)}
+.btn-line{border:1px solid var(--line-2)}
+.btn-line:hover{border-color:var(--gold);color:var(--gold-2)}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+
+/* header */
+.top{position:sticky;top:0;z-index:50;background:linear-gradient(var(--bg),rgba(12,11,10,.86));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:32px;height:80px}
+.logo{display:grid;text-decoration:none;line-height:1}
+.logo b{font:400 26px/1 var(--f-d);letter-spacing:.38em;text-transform:uppercase}
+.logo small{margin-top:6px;color:var(--gold);font:500 9.5px/1 var(--f-b);letter-spacing:.42em;text-transform:uppercase}
+.nav{display:flex;gap:30px;margin-left:auto}
+.nav a{color:var(--soft);font:500 12px/1 var(--f-b);letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
+.nav a:hover{color:var(--text)}
+.top .btn{min-height:46px;padding:0 20px;font-size:11.5px}
+.burger{display:none;margin-left:auto;min-height:44px;padding:0 4px;color:var(--text);font:500 12px/1 var(--f-b);letter-spacing:.24em;text-transform:uppercase}
+@media (max-width:980px){
+  .burger{display:block}
+  .nav{position:absolute;top:100%;left:0;right:0;display:none;flex-direction:column;gap:0;margin:0;padding:12px 24px 28px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .nav.is-open{display:flex}
+  .nav a{padding:18px 0;color:var(--text);font:300 28px/1 var(--f-d);letter-spacing:.04em;text-transform:none;border-bottom:1px solid var(--line)}
+  .top .btn{display:none}
+}
+
+/* hero */
+.hero{position:relative;min-height:min(92vh,880px);display:flex;align-items:flex-end;overflow:hidden;border-bottom:1px solid var(--line)}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,11,10,0) 35%,rgba(12,11,10,.55) 70%,var(--bg)),linear-gradient(90deg,rgba(12,11,10,.55),rgba(12,11,10,0) 55%);pointer-events:none}
+.scene{object-fit:cover}
+@media (max-width:700px){.scene{height:50%;bottom:auto}.hero{background:linear-gradient(#2a1e1c,var(--bg) 70%)}}
+.hero-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end;padding:120px 0 clamp(48px,6vw,80px)}
+h1{margin-top:22px;font:300 clamp(52px,8.4vw,132px)/.92 var(--f-d);letter-spacing:-.02em;text-wrap:balance}
+h1 em{color:var(--gold-2);font-style:italic}
+.hero p{max-width:480px;margin-top:24px;color:var(--soft);font-size:clamp(15.5px,1.3vw,17.5px)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
+.stats{display:grid;gap:0;min-width:240px;border-top:1px solid var(--line-2)}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:30px;padding:16px 0;border-bottom:1px solid var(--line)}
+.stats b{font:300 36px/1 var(--f-d)}
+.stats span{color:var(--soft);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.twinkle{animation:tw 4s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.35}}
+@media (max-width:860px){.hero-in{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr);min-width:0}.stats div{display:grid;gap:6px;padding:14px 0}.stats b{font-size:28px}.stats span{font-size:10px;letter-spacing:.12em}}
+
+/* sections */
+.sec{padding:clamp(72px,10vw,150px) 0;border-bottom:1px solid var(--line)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:24px 60px;align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+h2{margin-top:20px;font:300 clamp(40px,5.4vw,80px)/.98 var(--f-d);letter-spacing:-.01em;text-wrap:balance}
+h2 em{color:var(--gold-2);font-style:italic}
+.head p{color:var(--soft);max-width:440px}
+@media (max-width:860px){.head{grid-template-columns:1fr}}
+
+/* intro */
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(36px,6vw,120px);align-items:center}
+.lead{font:300 clamp(28px,3.2vw,46px)/1.2 var(--f-d);text-wrap:pretty}
+.lead em{color:var(--gold-2)}
+.intro-side{display:grid;gap:22px;color:var(--soft)}
+.sign{display:flex;align-items:center;gap:16px;color:var(--text);font:italic 300 22px/1 var(--f-d)}
+.sign::before{content:"";width:46px;height:1px;background:var(--gold)}
+@media (max-width:860px){.intro{grid-template-columns:1fr}}
+
+/* residences */
+.filters{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-bottom:34px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.fgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fgroup > span{margin-right:8px;color:var(--soft);font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+.fgroup button{min-height:40px;padding:0 16px;color:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:500;transition:all .25s}
+.fgroup button:hover{color:var(--text);border-color:var(--line-2)}
+.fgroup button[aria-pressed="true"]{color:var(--bg);background:var(--text);border-color:var(--text)}
+.count{margin-left:auto;color:var(--soft);font-size:13px}
+.units{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.unit{display:flex;flex-direction:column;gap:18px;padding:28px;background:var(--bg);transition:background .4s}
+.unit:hover{background:var(--bg-2)}
+.unit[hidden]{display:none}
+.unit-plan{aspect-ratio:4/3;padding:12px;background:var(--bg-2);border:1px solid var(--line)}
+.unit-plan svg{width:100%;height:100%}
+.unit-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.unit h3{font:400 30px/1 var(--f-d)}
+.unit .ref{color:var(--gold);font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+.specs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.specs div{padding-top:14px}
+.specs dt{color:var(--soft);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase}
+.specs dd{margin-top:4px;font-size:15px;font-weight:500}
+.unit-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:18px;border-top:1px solid var(--line)}
+.unit-foot b{font:400 22px/1 var(--f-d);color:var(--gold-2)}
+.unit-foot b small{display:block;margin-bottom:4px;color:var(--soft);font:500 10px/1 var(--f-b);letter-spacing:.2em;text-transform:uppercase}
+.unit-foot button{display:inline-flex;align-items:center;gap:8px;color:var(--text);font-size:12px;letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid var(--gold);padding:6px 0}
+.unit-foot .sold{color:var(--soft);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.none{padding:48px;color:var(--soft);background:var(--bg);grid-column:1/-1;text-align:center}
+@media (max-width:1060px){.units{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.units{grid-template-columns:1fr}.unit{padding:22px}.count{margin-left:0;width:100%}}
+
+/* floor plan viewer */
+.plans{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:clamp(28px,4vw,64px);align-items:start}
+.plan-stage{position:relative;padding:clamp(16px,3vw,40px);background:var(--bg-2);border:1px solid var(--line)}
+.plan-stage svg{width:100%;height:auto}
+.plan-stage .north{position:absolute;right:18px;top:18px;color:var(--soft);font-size:11px;letter-spacing:.2em}
+.room{fill:transparent;stroke:rgba(236,229,216,.5);stroke-width:2;transition:fill .3s}
+.room.is-on{fill:rgba(201,169,110,.18);stroke:var(--gold-2)}
+.wall{fill:none;stroke:var(--text);stroke-width:5;stroke-linecap:square}
+.label{fill:var(--soft);font:500 11px var(--f-b);letter-spacing:.12em;text-transform:uppercase}
+.door{fill:none;stroke:rgba(236,229,216,.4);stroke-width:1.2}
+.ptabs{display:flex;gap:0;border:1px solid var(--line);margin-bottom:28px}
+.ptabs button{flex:1;min-height:48px;color:var(--soft);font-size:12px;letter-spacing:.14em;text-transform:uppercase;border-right:1px solid var(--line)}
+.ptabs button:last-child{border-right:0}
+.ptabs button[aria-selected="true"]{color:var(--bg);background:var(--gold)}
+.rooms{list-style:none;border-top:1px solid var(--line)}
+.rooms li button{display:flex;width:100%;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid var(--line);color:var(--soft);font-size:14.5px;text-align:left;transition:color .2s,padding .3s var(--ease)}
+.rooms li button:hover,.rooms li button.is-on{color:var(--text);padding-left:10px}
+.rooms li button span:last-child{font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;margin-top:22px;font:400 26px/1 var(--f-d)}
+.total span{color:var(--soft);font:500 11px/2 var(--f-b);letter-spacing:.24em;text-transform:uppercase}
+@media (max-width:900px){.plans{grid-template-columns:1fr}}
+
+/* amenities */
+.amen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.am{padding:34px 28px 40px;background:var(--bg)}
+.am svg{width:34px;height:34px;fill:none;stroke:var(--gold);stroke-width:1.2}
+.am h3{margin-top:28px;font:400 26px/1.1 var(--f-d)}
+.am p{margin-top:10px;color:var(--soft);font-size:14.5px}
+@media (max-width:980px){.amen{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.amen{grid-template-columns:1fr}}
+
+/* payment */
+.pay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.pay div{padding-top:22px;border-top:1px solid var(--line-2)}
+.pay div:first-child{border-top-color:var(--gold)}
+.pay b{display:block;font:300 clamp(56px,6vw,88px)/.9 var(--f-d);color:var(--gold-2)}
+.pay b sup{font-size:.4em;vertical-align:top;margin-left:4px}
+.pay h3{margin-top:18px;font-weight:500;font-size:15px}
+.pay p{margin-top:6px;color:var(--soft);font-size:14px}
+.bar{display:flex;height:6px;margin-top:48px;gap:4px}
+.bar i{background:var(--gold);opacity:var(--o)}
+@media (max-width:860px){.pay{grid-template-columns:1fr 1fr;gap:32px 24px}}
+
+/* location */
+.loc{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,80px);align-items:center}
+.dist{list-style:none;border-top:1px solid var(--line)}
+.dist li{display:flex;justify-content:space-between;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}
+.dist b{font:400 24px/1 var(--f-d)}
+.dist span{color:var(--soft);font-size:13px;letter-spacing:.1em}
+.chart{aspect-ratio:6/4;background:var(--bg-2);border:1px solid var(--line)}
+.chart svg{width:100%;height:100%}
+@media (max-width:860px){.loc{grid-template-columns:1fr}}
+
+/* enquiry */
+.enq{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,110px)}
+.enq-side p{margin-top:24px;color:var(--soft);max-width:420px}
+.contact-lines{margin-top:36px;border-top:1px solid var(--line)}
+.contact-lines div{display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);font-size:14px}
+.contact-lines span{color:var(--soft);letter-spacing:.16em;text-transform:uppercase;font-size:11px}
+.form .row{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.f{position:relative;display:grid;gap:8px;margin-bottom:26px}
+.f label{color:var(--soft);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase}
+.f input,.f select,.f textarea{width:100%;min-height:48px;padding:10px 0;border:0;border-bottom:1px solid var(--line-2);border-radius:0;background:transparent;font-size:17px;font-weight:300}
+.f select{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9a96e' stroke-width='1.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center/16px no-repeat}
+.f select option{color:#111}
+.f textarea{min-height:90px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-bottom-color:var(--gold)}
+.f input[aria-invalid="true"]{border-bottom-color:#e07b62}
+.f .err{color:#e8917b;font-size:12.5px}
+.check{display:flex;gap:12px;align-items:flex-start;margin:4px 0 30px;color:var(--soft);font-size:13.5px}
+.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--gold)}
+.form .btn{width:100%}
+.form .note{margin-top:14px;color:var(--soft);font-size:12px;text-align:center}
+.thanks{display:none}
+.form.is-sent .thanks{display:block}
+.form.is-sent .fields{display:none}
+.thanks h3{font:300 44px/1 var(--f-d)}
+.thanks h3 em{color:var(--gold-2)}
+.thanks p{margin-top:18px;color:var(--soft)}
+.thanks button{margin-top:26px;color:var(--gold-2);font-size:12px;letter-spacing:.2em;text-transform:uppercase;border-bottom:1px solid var(--gold)}
+@media (max-width:860px){.enq{grid-template-columns:1fr}}
+@media (max-width:520px){.form .row{grid-template-columns:1fr}}
+
+.foot{padding:56px 0 calc(36px + env(safe-area-inset-bottom));color:var(--soft);font-size:13px}
+.foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:28px}
+.foot .logo b{font-size:clamp(30px,5vw,58px)}
+.foot nav{display:flex;flex-wrap:wrap;gap:22px;letter-spacing:.16em;text-transform:uppercase;font-size:11.5px}
+.foot nav a{text-decoration:none}
+.foot nav a:hover{color:var(--gold-2)}
+
+.js [data-rise]{opacity:0;transform:translateY(30px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}
+.js [data-rise].is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js [data-rise]{opacity:1;transform:none}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+<script src="/templates/demo-bar.js" data-slug="sablon-residences" data-name="Sablon Residences" data-look="Dark and luxurious" data-kind="real estate company" defer></script>
+</head>
+<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#top"><b>Sablon</b><small>Residences · Muscat</small></a>
+    <nav class="nav" id="nav" aria-label="Main"><a href="#residences">Residences</a><a href="#plans">Floor plans</a><a href="#living">Living</a><a href="#payment">Payment</a><a href="#location">Location</a></nav>
+    <a class="btn btn-line" href="#viewing">Private viewing</a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-h">
+    <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0d14"/><stop offset=".45" stop-color="#1d1a24"/><stop offset=".72" stop-color="#5a3b2c"/><stop offset=".86" stop-color="#b9774a"/><stop offset="1" stop-color="#d79a5e"/></linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a24"/><stop offset="1" stop-color="#0c0b0a"/></linearGradient>
+        <linearGradient id="tw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#15131a"/><stop offset=".6" stop-color="#1e1b20"/><stop offset="1" stop-color="#2b2420"/></linearGradient>
+        <radialGradient id="sun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".3" stop-color="#e9a564" stop-opacity=".7"/><stop offset="1" stop-color="#e9a564" stop-opacity="0"/></radialGradient>
+        <pattern id="win" width="22" height="26" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="16" height="16" fill="#2a2522"/></pattern>
+      </defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <circle cx="1440" cy="640" r="260" fill="url(#sun)"/>
+      <circle cx="1440" cy="652" r="46" fill="#ffd9a0" opacity=".9"/>
+      <path d="M0 610c120-30 220-60 340-40s200 40 300 20 210-80 330-70 230 60 330 50 200-30 300-10v120H0z" fill="#2a1e1c" opacity=".85"/>
+      <rect y="660" width="1600" height="240" fill="url(#sea)"/>
+      <g stroke="#e9b27a" stroke-linecap="round" opacity=".5"><path d="M1370 690h140" stroke-width="3"/><path d="M1390 712h100" stroke-width="2"/><path d="M1410 734h60" stroke-width="2"/><path d="M1420 760h40" stroke-width="1.5"/></g>
+      <g transform="translate(560 0)">
+        <path d="M250 660V250l40-30h170l40 30v410z" fill="url(#tw)"/>
+        <path d="M262 250h226v410H262z" fill="url(#win)" opacity=".9"/>
+        <path d="M560 660V170l30-40h190l30 40v490z" fill="url(#tw)"/>
+        <path d="M574 170h222v490H574z" fill="url(#win)" opacity=".9"/>
+        <g fill="#f3c98a" class="twinkle"><rect x="287" y="290" width="16" height="16"/><rect x="353" y="342" width="16" height="16"/><rect x="419" y="290" width="16" height="16"/><rect x="309" y="420" width="16" height="16"/><rect x="441" y="498" width="16" height="16"/><rect x="331" y="576" width="16" height="16"/><rect x="599" y="226" width="16" height="16"/><rect x="687" y="304" width="16" height="16"/><rect x="753" y="382" width="16" height="16"/><rect x="621" y="460" width="16" height="16"/><rect x="709" y="538" width="16" height="16"/><rect x="643" y="616" width="16" height="16"/></g>
+        <g fill="#f3c98a" opacity=".55"><rect x="397" y="420" width="16" height="16"/><rect x="265" y="524" width="16" height="16"/><rect x="731" y="200" width="16" height="16"/><rect x="577" y="356" width="16" height="16"/><rect x="775" y="590" width="16" height="16"/></g>
+        <path d="M250 250h250M560 170h250" stroke="#c9a96e" stroke-width="2" opacity=".7"/>
+      </g>
+      <path d="M0 660h1600" stroke="#c9a96e" stroke-width="1" opacity=".35"/>
+      <g fill="#0c0b0a" opacity=".9"><path d="M100 660c4-60 10-120 6-170M106 490c-30-10-50 0-70 20 30-6 50-8 70-20Zm0 0c20-20 46-24 70-14-26 2-46 6-70 14Zm0 0c-10-26-30-36-56-36 24 10 40 22 56 36Zm0 0c14-26 34-34 60-30-24 8-42 16-60 30Z" stroke="#0c0b0a" stroke-width="6"/><path d="M1530 660c-4-46-2-90 6-130M1536 530c-26-6-44 4-60 22 26-8 44-10 60-22Zm0 0c18-18 40-20 62-10-22 2-40 4-62 10Zm0 0c-6-24-24-32-46-32 20 8 34 18 46 32Z" stroke="#0c0b0a" stroke-width="5"/></g>
+    </svg>
+    <div class="wrap hero-in">
+      <div data-rise>
+        <span class="eyebrow">Beachfront · Muscat</span>
+        <h1 id="hero-h">Where the sea <em>meets the light.</em></h1>
+        <p>Forty-eight residences in two towers on the water. Floor-to-ceiling glass, private terraces, and every home facing west to the sunset.</p>
+        <div class="hero-cta"><a class="btn btn-gold" href="#residences">View residences</a><a class="btn btn-line" href="#viewing">Book a private viewing</a></div>
+      </div>
+      <div class="stats" data-rise>
+        <div><b>48</b><span>Residences</span></div>
+        <div><b>2</b><span>Towers</span></div>
+        <div><b>2028</b><span>Handover</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="intro-h">
+    <div class="wrap intro">
+      <div data-rise><span class="eyebrow">The idea</span><h2 id="intro-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">The idea</h2><p class="lead" style="margin-top:26px">Fewer homes, more space between them. Every residence has <em>two aspects</em>, a terrace deep enough to dine on, and a view no future building can take away.</p></div>
+      <div class="intro-side" data-rise><p>Designed around the light of the Gulf of Oman: stone floors that stay cool, screens that soften the afternoon sun, and kitchens that open to the terrace.</p><span class="sign">The Sablon studio</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="residences" aria-labelledby="res-h">
+    <div class="wrap">
+      <div class="head" data-rise><div><span class="eyebrow">Availability</span><h2 id="res-h">The <em>residences.</em></h2></div><p>Filter by size and view. Prices are for this demo and include the parking bay and storage room.</p></div>
+      <div class="filters" data-rise>
+        <div class="fgroup" role="group" aria-label="Bedrooms"><span>Bedrooms</span><button type="button" aria-pressed="true" data-beds="all">All</button><button type="button" aria-pressed="false" data-beds="1">1</button><button type="button" aria-pressed="false" data-beds="2">2</button><button type="button" aria-pressed="false" data-beds="3">3</button><button type="button" aria-pressed="false" data-beds="4">Penthouse</button></div>
+        <div class="fgroup" role="group" aria-label="View"><span>View</span><button type="button" aria-pressed="true" data-view="all">All</button><button type="button" aria-pressed="false" data-view="sea">Sea</button><button type="button" aria-pressed="false" data-view="garden">Garden</button></div>
+        <p class="count" role="status" data-count></p>
+      </div>
+      <div class="units" data-units></div>
+    </div>
+  </section>
+
+  <section class="sec" id="plans" aria-labelledby="plans-h">
+    <div class="wrap">
+      <div class="head" data-rise><div><span class="eyebrow">Floor plans</span><h2 id="plans-h">Room by <em>room.</em></h2></div><p>Choose a layout, then a room to see where it sits. Areas are internal and rounded.</p></div>
+      <div class="plans">
+        <div class="plan-stage" data-rise><span class="north" aria-hidden="true">N ↑</span><svg viewBox="0 0 600 420" role="img" aria-labelledby="plan-t" data-plan><title id="plan-t">Floor plan</title></svg></div>
+        <div data-rise>
+          <div class="ptabs" role="tablist" aria-label="Layouts" data-ptabs></div>
+          <ul class="rooms" data-rooms></ul>
+          <p class="total"><span>Total internal</span><b data-total></b></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="living" aria-labelledby="living-h">
+    <div class="wrap">
+      <div class="head" data-rise><div><span class="eyebrow">Living here</span><h2 id="living-h">Quiet, <em>by design.</em></h2></div><p>Shared spaces for residents only, run by an on-site team.</p></div>
+      <div class="amen" data-rise>
+        <div class="am"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M2 22c4-3 7-3 10 0s6 3 10 0 7-3 10 0M2 28c4-3 7-3 10 0s6 3 10 0 7-3 10 0M8 18V6a3 3 0 0 1 6 0M20 18V6a3 3 0 0 1 6 0M8 10h12M8 14h12"/></svg><h3>Infinity pool</h3><p>Thirty metres, level with the sea, with shaded cabanas.</p></div>
+        <div class="am"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 17h4M26 17h4M8 11v12M26 11v12M11 14v6M23 14v6M11 17h12"/></svg><h3>Residents’ gym</h3><p>Open around the clock, with a studio for classes.</p></div>
+        <div class="am"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 4v26M6 12c4 0 8 2 11 6 3-4 7-6 11-6M8 22c3 0 6 1 9 4 3-3 6-4 9-4"/></svg><h3>Garden walk</h3><p>Native planting and a shaded path between the towers.</p></div>
+        <div class="am"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 28V12l12-8 12 8v16H5zM13 28v-9h8v9"/></svg><h3>Concierge</h3><p>Deliveries, guests and housekeeping, arranged at the desk.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="payment" aria-labelledby="pay-h">
+    <div class="wrap">
+      <div class="head" data-rise><div><span class="eyebrow">Payment plan</span><h2 id="pay-h">Pay as it <em>rises.</em></h2></div><p>An example plan for this demo. Payments follow construction milestones.</p></div>
+      <div class="pay" data-rise>
+        <div><b>10<sup>%</sup></b><h3>On reservation</h3><p>Secures your residence and floor.</p></div>
+        <div><b>20<sup>%</sup></b><h3>Within 60 days</h3><p>On signing the sale agreement.</p></div>
+        <div><b>30<sup>%</sup></b><h3>During construction</h3><p>In four instalments, by milestone.</p></div>
+        <div><b>40<sup>%</sup></b><h3>On handover</h3><p>When you receive your keys.</p></div>
+      </div>
+      <div class="bar" aria-hidden="true"><i style="flex:10;--o:1"></i><i style="flex:20;--o:.75"></i><i style="flex:30;--o:.5"></i><i style="flex:40;--o:.3"></i></div>
+    </div>
+  </section>
+
+  <section class="sec" id="location" aria-labelledby="loc-h">
+    <div class="wrap loc">
+      <div data-rise>
+        <span class="eyebrow">Location</span><h2 id="loc-h">Close to <em>everything.</em></h2>
+        <ul class="dist" style="margin-top:36px">
+          <li><b>Marina</b><span>4 min drive</span></li>
+          <li><b>International schools</b><span>9 min drive</span></li>
+          <li><b>Muscat Airport</b><span>15 min drive</span></li>
+          <li><b>Old Muscat</b><span>30 min drive</span></li>
+        </ul>
+      </div>
+      <div class="chart" data-rise aria-hidden="true">
+        <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
+          <path d="M0 0h600v400H0z" fill="#14120f"/>
+          <path d="M0 250c80-20 150 10 230-10s160-60 260-50 110 30 110 30v180H0z" fill="#0e1418"/>
+          <path d="M0 250c80-20 150 10 230-10s160-60 260-50 110 30 110 30" fill="none" stroke="#c9a96e" stroke-width="1" opacity=".6"/>
+          <g fill="none" stroke="rgba(236,229,216,.16)" stroke-width="1"><path d="M0 120h600M0 180c200-10 400 10 600-20M120 0v260M300 0c-10 80 10 160 0 240M470 0v200"/></g>
+          <g fill="none" stroke="rgba(236,229,216,.35)" stroke-width="2"><path d="M0 70c150 10 300-10 600 10"/></g>
+          <g fill="#c9a96e"><circle cx="300" cy="218" r="7"/></g>
+          <circle cx="300" cy="218" r="22" fill="none" stroke="#c9a96e" opacity=".5"/>
+          <circle cx="300" cy="218" r="44" fill="none" stroke="#c9a96e" opacity=".2"/>
+          <text x="318" y="208" fill="#ece5d8" font-family="Cormorant, serif" font-size="22">Sablon</text>
+          <g fill="#a59c8c" font-family="Manrope, sans-serif" font-size="11" letter-spacing="2"><text x="400" y="190">MARINA</text><text x="40" y="60">AIRPORT ←</text><text x="150" y="110">SCHOOLS</text><text x="230" y="330">GULF OF OMAN</text></g>
+          <g fill="#ece5d8"><circle cx="420" cy="200" r="3"/><circle cx="170" cy="120" r="3"/></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="viewing" aria-labelledby="view-h">
+    <div class="wrap enq">
+      <div class="enq-side" data-rise>
+        <span class="eyebrow">Private viewing</span>
+        <h2 id="view-h">See it <em>at sunset.</em></h2>
+        <p>Visit the show residence with a member of our sales team. Evening viewings run until 9pm so you can see the light for yourself.</p>
+        <div class="contact-lines"><div><span>Sales gallery</span>Open daily, 10am – 9pm</div><div><span>Languages</span>Arabic, English, Russian</div><div><span>Address</span>Fictional, for this demo</div></div>
+      </div>
+      <form class="form" data-enq novalidate data-rise>
+        <div class="fields">
+          <div class="row">
+            <div class="f"><label for="e-name">Name</label><input id="e-name" autocomplete="name" aria-describedby="e-name-e"><span class="err" id="e-name-e" hidden>Please add your name.</span></div>
+            <div class="f"><label for="e-mail">Email</label><input id="e-mail" type="email" autocomplete="email" aria-describedby="e-mail-e"><span class="err" id="e-mail-e" hidden>Please add a valid email.</span></div>
+          </div>
+          <div class="row">
+            <div class="f"><label for="e-res">Residence</label><select id="e-res" data-res><option value="">Any residence</option></select></div>
+            <div class="f"><label for="e-when">Preferred time</label><select id="e-when"><option>This week, evening</option><option>This week, daytime</option><option>Next week</option><option>A video call first</option></select></div>
+          </div>
+          <div class="f"><label for="e-note">Message</label><textarea id="e-note" placeholder="Buying to live in, or to rent out?"></textarea></div>
+          <label class="check"><input type="checkbox" id="e-ok">Send me the brochure and price list by email</label>
+          <button class="btn btn-gold" type="submit">Request a viewing</button>
+          <p class="note">Demo: nothing is sent or saved.</p>
+        </div>
+        <div class="thanks" role="status" aria-live="polite">
+          <h3 tabindex="-1">Thank you, <em data-who></em>.</h3>
+          <p data-thanks-line></p>
+          <p>A live site would pass this to the sales team and send a confirmation email.</p>
+          <button type="button" data-again>Send another request</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap foot-in"><div><span class="logo" aria-hidden="true"><b>Sablon</b></span><p style="margin-top:16px">A fictional development, made to show a website style. © 2026</p></div><nav aria-label="Footer"><a href="#residences">Residences</a><a href="#plans">Plans</a><a href="#viewing">Viewing</a><a href="/templates/">More templates</a></nav></div></footer>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const burger = $('.burger'), nav = $('#nav');
+  burger.addEventListener('click', () => { const open = burger.getAttribute('aria-expanded') !== 'true'; burger.setAttribute('aria-expanded', open); nav.classList.toggle('is-open', open); burger.textContent = open ? 'Close' : 'Menu'; });
+  nav.addEventListener('click', (e) => { if (e.target.closest('a') && nav.classList.contains('is-open')) burger.click(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { burger.click(); burger.focus(); } });
+
+  // layouts: rooms as [name, x, y, w, h, area m²]
+  const layouts = {
+    'One bedroom': { area: 92, rooms: [['Living and dining', 40, 40, 300, 200, 38], ['Kitchen', 340, 40, 120, 120, 11], ['Bedroom', 40, 240, 220, 140, 19], ['Bathroom', 260, 240, 100, 90, 7], ['Entry and storage', 360, 160, 100, 170, 9], ['Terrace', 460, 40, 100, 340, 8]] },
+    'Two bedroom': { area: 148, rooms: [['Living and dining', 40, 40, 280, 180, 46], ['Kitchen', 320, 40, 120, 110, 13], ['Main bedroom', 40, 220, 200, 160, 24], ['Second bedroom', 240, 250, 140, 130, 16], ['Bathrooms', 380, 250, 80, 130, 12], ['Entry and storage', 320, 150, 140, 100, 11], ['Terrace', 460, 40, 100, 340, 26]] },
+    'Three bedroom': { area: 205, rooms: [['Living and dining', 40, 40, 240, 170, 58], ['Kitchen and pantry', 280, 40, 130, 120, 18], ['Main suite', 40, 210, 170, 170, 34], ['Bedroom two', 210, 240, 120, 140, 17], ['Bedroom three', 330, 240, 120, 140, 17], ['Family room', 280, 160, 170, 80, 21], ['Terrace', 450, 40, 110, 340, 40]] },
+  };
+  const svg = $('[data-plan]'), list = $('[data-rooms]'), ptabs = $('[data-ptabs]');
+  const NS = 'http://www.w3.org/2000/svg';
+  function drawPlan(name) {
+    const L = layouts[name];
+    svg.querySelectorAll(':not(title)').forEach((n) => n.remove());
+    $('#plan-t').textContent = `${name} floor plan, ${L.area} square metres`;
+    L.rooms.forEach(([n, x, y, w, h], i) => {
+      const r = document.createElementNS(NS, 'rect');
+      Object.entries({ x, y, width: w, height: h, class: 'room', 'data-i': i }).forEach(([k, v]) => r.setAttribute(k, v));
+      if (/Terrace/.test(n)) r.setAttribute('stroke-dasharray', '6 6');
+      svg.append(r);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', x + w / 2); t.setAttribute('y', y + h / 2 + 4); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'label');
+      t.textContent = n.split(' ')[0];
+      svg.append(t);
+    });
+    const outline = document.createElementNS(NS, 'path');
+    outline.setAttribute('d', `M40 40H${L.rooms.at(-1)[1]}V380H40Z`); outline.setAttribute('class', 'wall');
+    svg.append(outline);
+    const door = document.createElementNS(NS, 'path');
+    door.setAttribute('d', 'M40 300a40 40 0 0 1 40-40'); door.setAttribute('class', 'door'); svg.append(door);
+    list.innerHTML = L.rooms.map(([n, , , , , a], i) => `<li><button type="button" data-i="${i}"><span>${n}</span><span>${a} m²</span></button></li>`).join('');
+    $('[data-total]').textContent = `${L.area} m²`;
+  }
+  const light = (i) => { $$('.room', svg).forEach((r) => r.classList.toggle('is-on', r.dataset.i === String(i))); $$('button', list).forEach((b) => b.classList.toggle('is-on', b.dataset.i === String(i))); };
+  list.addEventListener('mouseover', (e) => { const b = e.target.closest('button'); if (b) light(b.dataset.i); });
+  list.addEventListener('focusin', (e) => { const b = e.target.closest('button'); if (b) light(b.dataset.i); });
+  list.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) light(b.dataset.i); });
+  svg.addEventListener('mouseover', (e) => { const r = e.target.closest('.room'); if (r) light(r.dataset.i); });
+  Object.keys(layouts).forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === 0); b.tabIndex = i === 0 ? 0 : -1;
+    b.textContent = name.replace(' bedroom', ' bed');
+    b.setAttribute('aria-label', name);
+    b.addEventListener('click', () => { $$('[role=tab]', ptabs).forEach((x) => { const on = x === b; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; }); drawPlan(name); });
+    ptabs.append(b);
+  });
+  ptabs.addEventListener('keydown', (e) => {
+    const all = $$('[role=tab]', ptabs), at = all.indexOf(document.activeElement);
+    if (at < 0 || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+    e.preventDefault(); const n = all[(at + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length]; n.focus(); n.click();
+  });
+  drawPlan('One bedroom');
+
+  // residences
+  const units = [
+    ['A-0304', 1, 'garden', 92, 3, '98,500', false],
+    ['A-0702', 1, 'sea', 96, 7, '124,000', false],
+    ['A-1101', 2, 'sea', 148, 11, '189,000', false],
+    ['B-0503', 2, 'garden', 142, 5, '162,500', true],
+    ['B-0901', 2, 'sea', 151, 9, '198,000', false],
+    ['A-1402', 3, 'sea', 205, 14, '276,000', false],
+    ['B-1203', 3, 'garden', 198, 12, '241,000', false],
+    ['B-1601', 3, 'sea', 212, 16, '305,000', true],
+    ['A-PH20', 4, 'sea', 410, 20, '690,000', false],
+  ];
+  const mini = (beds) => {
+    const L = layouts[beds >= 3 ? 'Three bedroom' : beds === 2 ? 'Two bedroom' : 'One bedroom'];
+    return `<svg viewBox="0 0 600 420" aria-hidden="true">${L.rooms.map(([n, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="rgba(236,229,216,.35)" stroke-width="3"${/Terrace/.test(n) ? ' stroke-dasharray="10 8"' : ''}/>`).join('')}<path d="M40 40H${L.rooms.at(-1)[1]}V380H40Z" fill="none" stroke="#c9a96e" stroke-width="6"/></svg>`;
+  };
+  const label = (b) => (b === 4 ? 'Penthouse' : `${b} bedroom`);
+  $('[data-units]').innerHTML = units.map(([ref, beds, view, size, floor, price, sold]) => `<article class="unit" data-beds="${beds}" data-view="${view}"><div class="unit-plan">${mini(beds)}</div><div class="unit-top"><h3>${label(beds)}</h3><span class="ref">${ref}</span></div><dl class="specs"><div><dt>Size</dt><dd>${size} m²</dd></div><div><dt>Floor</dt><dd>${floor}</dd></div><div><dt>View</dt><dd>${view === 'sea' ? 'Sea' : 'Garden'}</dd></div></dl><div class="unit-foot"><b><small>${sold ? 'Status' : 'From, OMR'}</small>${sold ? 'Reserved' : price}</b>${sold ? '<span class="sold">Waiting list</span>' : `<button type="button" data-ask="${ref}" aria-label="Enquire about ${label(beds)} ${ref}">Enquire</button>`}</div></article>`).join('') + '<p class="none" hidden data-none>No residence matches. Try another size or view.</p>';
+  $('[data-res]').insertAdjacentHTML('beforeend', units.filter((u) => !u[6]).map(([ref, beds]) => `<option value="${ref}">${label(beds)} · ${ref}</option>`).join(''));
+  let beds = 'all', view = 'all';
+  function filter() {
+    let n = 0;
+    $$('.unit').forEach((u) => { const ok = (beds === 'all' || u.dataset.beds === beds) && (view === 'all' || u.dataset.view === view); u.hidden = !ok; if (ok) n++; });
+    $('[data-none]').hidden = n > 0;
+    $('[data-count]').textContent = `${n} of ${units.length} residences`;
+  }
+  $$('[data-beds]').forEach((b) => b.addEventListener('click', () => { beds = b.dataset.beds; $$('[data-beds]').forEach((x) => x.setAttribute('aria-pressed', x === b)); filter(); }));
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view; $$('[data-view]').forEach((x) => x.setAttribute('aria-pressed', x === b)); filter(); }));
+  filter();
+  $('[data-units]').addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (!b) return; $('[data-res]').value = b.dataset.ask; $('#viewing').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#e-name').focus({ preventScroll: true }), 500); });
+
+  // enquiry
+  const form = $('[data-enq]');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#e-name'), mail = $('#e-mail');
+    const badName = name.value.trim().length < 2, badMail = !/^\S+@\S+\.\S+$/.test(mail.value.trim());
+    name.setAttribute('aria-invalid', badName); $('#e-name-e').hidden = !badName;
+    mail.setAttribute('aria-invalid', badMail); $('#e-mail-e').hidden = !badMail;
+    if (badName) return name.focus();
+    if (badMail) return mail.focus();
+    $('[data-who]').textContent = name.value.trim().split(' ')[0];
+    const res = $('[data-res]');
+    $('[data-thanks-line]').textContent = `We’d call you to arrange a viewing of ${res.value ? res.selectedOptions[0].textContent : 'the show residence'}, ${$('#e-when').value.toLowerCase()}.`;
+    form.classList.add('is-sent'); $('.thanks h3').focus();
+  });
+  $('[data-again]').addEventListener('click', () => { form.reset(); form.classList.remove('is-sent'); $('#e-name').focus(); });
+
+  const rise = $$('[data-rise]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    rise.forEach((el) => io.observe(el));
+  } else rise.forEach((el) => el.classList.add('is-in'));
+})();
+</script>
+</body>
+</html>

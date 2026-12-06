@@ -390,3 +390,5 @@ html[data-shell="desk"] .journey-privacy button:focus-visible, html[data-shell="
 @media (min-width: 1800px) {
   .d-wrap { max-width: 1520px; }
 }
+/* the header holds seven sections: drop the Muscat clock before the bar runs out of room */
+@media (min-width: 981px) and (max-width: 1080px) { .d-clock { display: none; } }

@@ -1,0 +1,143 @@
+/* The one list of website templates in the showroom (/templates/).
+   The gallery cards, filters, counts and each detail page's content are generated from
+   this file through <!--templates:*--> comment pairs. Every business here is fictional.
+   To add a template: build its demo at /templates/<slug>/demo/, copy a detail page to
+   /templates/<slug>/index.html, add it here, then run `node scripts/generate-static-site.mjs`.
+   See docs/templates-plan.md. */
+
+export type Template = {
+  slug: string;
+  name: string;
+  business: 'food' | 'health' | 'property';
+  kind: string;
+  look: string;
+  style: 'bold' | 'calm' | 'dark';
+  line: string;
+  text: string;
+  features: string[];
+  sections: string[];
+  palette: [string, string][];
+  fonts: [string, string][];
+  tone: string;
+  ink: string;
+};
+
+export const templates: Template[] = [
+  {
+    slug: 'ember-saffron',
+    name: 'Ember & Saffron',
+    business: 'food',
+    kind: 'Restaurant',
+    look: 'Bold and warm',
+    style: 'bold',
+    line: 'A charcoal grill with a menu that does the selling.',
+    text: 'Big, hungry type, drawn dishes and a menu you can filter. Guests pick a date, time and party size, and the booking lands in WhatsApp ready to send.',
+    features: ['Menu tabs with vegetarian and spicy filters', 'Open now status in Muscat time', 'Table booking that ends in WhatsApp', 'Opening hours with today highlighted', 'Moving dish ticker'],
+    sections: ['Hero with tonight’s hours', 'Signature dishes', 'Full menu', 'Story and the room', 'Booking', 'Hours and map'],
+    palette: [['#1b1512', 'Charcoal'], ['#f6ead7', 'Cream'], ['#f2a516', 'Saffron'], ['#d9431e', 'Ember']],
+    fonts: [['Fraunces', 'Headings'], ['Manrope', 'Text']],
+    tone: '#f2a516',
+    ink: '#1b1512',
+  },
+  {
+    slug: 'calma-dental',
+    name: 'Calma Dental',
+    business: 'health',
+    kind: 'Dental clinic',
+    look: 'Clean and calm',
+    style: 'calm',
+    line: 'A clinic site that puts nervous patients at ease.',
+    text: 'Soft colours, plenty of space and prices shown up front. Patients book in three short steps and see the next free slot before they scroll.',
+    features: ['Three-step booking with taken slots greyed out', 'Next free slot in the hero', 'Treatments with “from” prices', 'Team cards with languages spoken', 'Questions that open and close'],
+    sections: ['Hero with next free slot', 'Treatments and prices', 'Why choose us', 'The team', 'Booking', 'Questions', 'Visit'],
+    palette: [['#f4faf8', 'Mist'], ['#e3f3ee', 'Mint'], ['#0f5c5a', 'Deep teal'], ['#ff8a6b', 'Coral']],
+    fonts: [['Plus Jakarta Sans', 'Headings and text']],
+    tone: '#cdeae1',
+    ink: '#0f5c5a',
+  },
+  {
+    slug: 'sablon-residences',
+    name: 'Sablon Residences',
+    business: 'property',
+    kind: 'Real estate',
+    look: 'Dark and luxurious',
+    style: 'dark',
+    line: 'A launch site for homes that sell on the view.',
+    text: 'Night colours, gold details and slow, quiet motion. Buyers filter the residences, explore each floor plan room by room, and request a private viewing.',
+    features: ['Residences filtered by bedrooms and view', 'Floor plans you explore room by room', 'Payment plan by construction milestone', 'Private viewing form linked to each home', 'Drawn sunset skyline'],
+    sections: ['Hero at sunset', 'The idea', 'Residences', 'Floor plans', 'Amenities', 'Payment plan', 'Location', 'Private viewing'],
+    palette: [['#0c0b0a', 'Night'], ['#1c1915', 'Stone'], ['#c9a96e', 'Champagne'], ['#ece5d8', 'Ivory']],
+    fonts: [['Cormorant', 'Headings'], ['Manrope', 'Text']],
+    tone: '#2a2420',
+    ink: '#c9a96e',
+  },
+];
+
+const businesses: [Template['business'], string][] = [['food', 'Restaurants'], ['health', 'Clinics'], ['property', 'Real estate']];
+const styles: [Template['style'], string][] = [['bold', 'Bold'], ['calm', 'Calm'], ['dark', 'Dark']];
+
+const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
+const out = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-out"/></svg>';
+
+/* the Contact link that names the template, so every enquiry says which style was liked */
+export function enquiryLink(template: Template) {
+  const brief = `I like the ${template.name} template (${template.look.toLowerCase()}) and would like a website in this style for my business.\n\nAbout my business: `;
+  return `/contact/?service=other&brief=${encodeURIComponent(brief)}`;
+}
+
+const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${template.slug}.webp" srcset="/desk/img/device-tpl-${template.slug}-480.webp 480w, /desk/img/device-tpl-${template.slug}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
+
+function card(template: Template, index: number) {
+  return `<article class="tp-card" data-business="${template.business}" data-style="${template.style}" style="--tone:${template.tone};--tink:${template.ink}">`
+    + `<a class="tp-card-img" href="/templates/${template.slug}/" tabindex="-1" aria-hidden="true">${preview(template, '(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px', index > 1)}</a>`
+    + `<div class="tp-card-txt"><small class="d-mono">${esc(template.kind)} · ${esc(template.look)}</small><h3><a href="/templates/${template.slug}/">${esc(template.name)}</a></h3><p>${esc(template.line)}</p>`
+    + `<span class="tp-swatches" aria-hidden="true">${template.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span></div>`
+    + `<div class="tp-card-foot"><a class="d-btn d-btn-line d-btn-sm" href="/templates/${template.slug}/demo/">Open demo ${out}</a><a class="tp-more" href="/templates/${template.slug}/">Details ${arrow}</a></div></article>`;
+}
+
+function filterRow() {
+  const chip = (group: string, key: string, label: string, count: number, on = false) => `<button type="button" data-tp-${group}="${key}" aria-pressed="${on}">${label}<i>${count}</i></button>`;
+  return `<div class="tp-filter" role="group" aria-label="Business type"><span class="d-mono">Business</span>${chip('business', 'all', 'All', templates.length, true)}${businesses.map(([key, label]) => chip('business', key, label, templates.filter((t) => t.business === key).length)).join('')}</div>`
+    + `<div class="tp-filter" role="group" aria-label="Style"><span class="d-mono">Style</span>${chip('style', 'all', 'Any', templates.length, true)}${styles.map(([key, label]) => chip('style', key, label, templates.filter((t) => t.style === key).length)).join('')}</div>`;
+}
+
+function detail(pathname: string) {
+  const slug = pathname.split('/').filter(Boolean)[1];
+  const template = templates.find((t) => t.slug === slug);
+  if (!template) return '';
+  const others = templates.filter((t) => t !== template);
+  return `<section class="tp-hero"><div class="d-wrap">`
+    + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">${esc(template.name)}</li></ol>`
+    + `<div class="tp-hero-in"><div><span class="d-tag d-mono"><i></i>${esc(template.kind)} · ${esc(template.look)}</span><h1 class="tp-h1">${esc(template.name)}</h1><p class="d-lede">${esc(template.text)}</p>`
+    + `<div class="tp-cta"><a class="d-btn d-btn-ink" href="${enquiryLink(template)}" data-tp-enquire="${template.slug}">Start with this style ${arrow}</a><a class="d-btn d-btn-line" href="/templates/${template.slug}/demo/">Open the full demo ${out}</a></div>`
+    + `<p class="tp-note">A demo for a fictional business. Your site gets your name, words, photos and colours.</p></div></div></div></section>`
+    + `<section class="tp-live" aria-labelledby="tp-live-h"><div class="d-wrap"><h2 class="d-sr" id="tp-live-h">Live preview</h2>`
+    + `<div class="d-win tp-stage"><div class="d-win-bar"><i></i><i></i><i></i><span>${template.slug}.demo</span><div class="tp-sizes" role="group" aria-label="Preview size"><button type="button" data-tp-size="laptop" aria-pressed="true">Laptop</button><button type="button" data-tp-size="tablet" aria-pressed="false">Tablet</button><button type="button" data-tp-size="phone" aria-pressed="false">Phone</button></div></div>`
+    + `<div class="tp-frame" data-tp-frame data-size="laptop"><div class="tp-screen"><iframe src="/templates/${template.slug}/demo/?embed=1" title="${esc(template.name)} demo, live preview" loading="lazy"></iframe></div><noscript><p class="tp-noscript"><a href="/templates/${template.slug}/demo/">Open the demo</a></p></noscript></div></div>`
+    + `</div></section>`
+    + `<section class="tp-sec" aria-labelledby="tp-in-h"><div class="d-wrap tp-facts">`
+    + `<div><h2 class="d-h2" id="tp-in-h">What’s <em>inside.</em></h2><ul class="tp-list">${template.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>`
+    + `<div class="tp-side"><div class="tp-box"><h3 class="d-mono">Sections</h3><ol>${template.sections.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>`
+    + `<div class="tp-box"><h3 class="d-mono">Colours</h3><ul class="tp-pal">${template.palette.map(([hex, name]) => `<li><i style="background:${hex}"></i><span>${esc(name)}<small>${hex}</small></span></li>`).join('')}</ul></div>`
+    + `<div class="tp-box"><h3 class="d-mono">Fonts</h3><ul class="tp-fonts">${template.fonts.map(([font, role]) => `<li><b>${esc(font)}</b><span>${esc(role)}</span></li>`).join('')}</ul></div></div>`
+    + `</div></section>`
+    + `<section class="tp-sec tp-how" aria-labelledby="tp-how-h"><div class="d-wrap"><h2 class="d-h2" id="tp-how-h">From this demo <em>to your site.</em></h2><ol class="tp-steps">`
+    + `<li><span class="d-mono">01</span><b>Tell me about your business</b><p>Press Start with this style. The template is already named in your message.</p></li>`
+    + `<li><span class="d-mono">02</span><b>We make it yours</b><p>Your name, logo, colours, photos and words, in English, Arabic or both.</p></li>`
+    + `<li><span class="d-mono">03</span><b>Launch and keep improving</b><p>Built to load fast on phones, with analytics and enquiry tracking set up, and support after launch.</p></li></ol>`
+    + `<a class="d-btn d-btn-blue" href="${enquiryLink(template)}" data-tp-enquire="${template.slug}">Start with this style ${arrow}</a></div></section>`
+    + `<section class="tp-sec" aria-labelledby="tp-more-h"><div class="d-wrap"><div class="d-head"><div><span class="d-mono tp-kick">More templates</span><h2 class="d-h2" id="tp-more-h">Other <em>styles.</em></h2></div><p><a href="/templates/">See all ${templates.length} templates</a></p></div><div class="tp-grid">${others.map(card).join('')}</div></div></section>`;
+}
+
+export const templateCount = templates.length;
+
+export function fillTemplates(html: string, pathname: string) {
+  const blocks: Record<string, () => string> = {
+    count: () => String(templateCount),
+    cards: () => templates.map(card).join(''),
+    filters: filterRow,
+    detail: () => detail(pathname),
+  };
+  return html.replace(/<!--templates:([a-z]+)-->[\s\S]*?<!--\/templates:\1-->/g, (match, name: string) => (blocks[name] ? `<!--templates:${name}-->${blocks[name]()}<!--/templates:${name}-->` : match));
+}

@@ -6,8 +6,9 @@ import { fillTools } from './tools-catalog.ts';
 import { fillPlay } from './play-catalog.ts';
 import { fillInsights } from './insights-catalog.ts';
 import { fillRecent } from './recent.ts';
+import { fillTemplates } from './templates-catalog.ts';
 
-const version = '20261213-1';
+const version = '20261214-1';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
@@ -37,6 +38,7 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="d-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
 <symbol id="d-linkedin" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.500V16M8 7.800v.01M12 16v-3.200a2.300 2.300 0 0 1 4.600 0V16M12 10.500V16"/></symbol>
 <symbol id="d-instagram" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+<symbol id="d-templates" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18M9 9v11"/></symbol>
 </svg>`;
 
 export const sections: Section[] = [
@@ -46,6 +48,13 @@ export const sections: Section[] = [
     { label: 'Research and studies', href: '/work/#studies', hint: 'Oman market' },
     'rule',
     { label: 'All work', href: '/work/' }
+  ] },
+  { key: 'templates', label: 'Templates', href: '/templates/', note: 'Website styles to start from', icon: 'templates', color: '#8b7bff', menu: [
+    { label: 'All templates', href: '/templates/', hint: 'Live demos on any screen' },
+    'rule',
+    { label: 'Ember &amp; Saffron', href: '/templates/ember-saffron/', hint: 'Restaurant · bold and warm' },
+    { label: 'Calma Dental', href: '/templates/calma-dental/', hint: 'Clinic · clean and calm' },
+    { label: 'Sablon Residences', href: '/templates/sablon-residences/', hint: 'Real estate · dark' }
   ] },
   { key: 'services', label: 'Services', href: '/services/', note: 'Ten ways I help', icon: 'services', color: '#2343ee', menu: [
     { heading: 'Get found' },
@@ -166,7 +175,7 @@ function activeKey(pathname: string) {
   if (/^\/(games|tideworn|eight-worlds|afterdark|evermile|nightdrift|duneglider|reefdive|football|chess|ludo|penalty)\//.test(path)) return 'play';
   if (/^\/(tools|lab|speed-test|growth-diagnostic)\//.test(path)) return 'tools';
   if (path.startsWith('/blog/')) return 'insights';
-  for (const key of ['work', 'services', 'about', 'contact']) if (path.startsWith(`/${key}/`)) return key;
+  for (const key of ['work', 'templates', 'services', 'about', 'contact']) if (path.startsWith(`/${key}/`)) return key;
   return '';
 }
 
@@ -193,7 +202,7 @@ export function deskHeader(pathname: string, arabic = '/ar/') {
     return `<li><div class="d-sheet-row"><a href="${section.href}"${section.key === here ? ' aria-current="page"' : ''}><s style="--c:${section.color};--k:${section.ink || '#fff'}">${icon(section.icon)}</s><span>${section.label}<br><small>${section.note}</small></span></a>${links.length ? `<button type="button" aria-expanded="false" aria-controls="${id}" aria-label="Show ${section.label} links" data-d-sub>${icon('down')}</button>` : ''}</div>${links.length ? `<div class="d-sheet-sub" id="${id}" hidden>${links.map((link) => `<a href="${link.href}">${link.label}</a>`).join('')}</div>` : ''}</li>`;
   }).join('');
 
-  const dock = sections.filter((section) => section.key !== 'about').map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
+  const dock = sections.filter((section) => section.key !== 'about' && section.key !== 'templates').map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
 
   return `${sprite}
 <a class="d-skip" href="#main">Skip to content</a>
@@ -308,7 +317,7 @@ export const deskFooter = `<footer class="d-foot">
         <p>Digital marketer in Muscat. SEO, paid media and strategy for businesses in Oman and the GCC, plus the tools, apps and games on this site.</p>
         <a class="d-foot-mail" href="mailto:workhisan@gmail.com">workhisan@gmail.com</a>
       </div>
-      <nav aria-label="Explore"><h2>Explore</h2><a href="/">Home</a><a href="/work/">Work</a><a href="/services/">Services</a><a href="/blog/">Insights</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/gcc/">GCC markets</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a></nav>
+      <nav aria-label="Explore"><h2>Explore</h2><a href="/">Home</a><a href="/work/">Work</a><a href="/templates/">Templates</a><a href="/services/">Services</a><a href="/blog/">Insights</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/gcc/">GCC markets</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a></nav>
       <nav aria-label="Services"><h2>Services</h2><a href="/services/#seo">SEO and local search</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#meta-ads">Paid social</a><a href="/services/#social-media">Social media</a><a href="/services/#websites">Websites</a><a href="/services/#analytics">Analytics and CRO</a><a href="/growth-diagnostic/">Free check-up</a></nav>
       <nav aria-label="Tools"><h2>Tools</h2><a href="/tools/typing-trainer/">Typing Trainer</a><a href="/tools/pdf-editor/">PDF Editor</a><a href="/tools/packaging-studio/">Packaging Studio</a><a href="/tools/painting-drawing/">Canvas Studio</a><a href="/tools/rubiks-cube/">Cube Studio</a><a href="/speed-test/">Page Speed Test</a><a href="/tools/">All tools</a></nav>
       <nav aria-label="Play and connect"><h2>Play</h2><a href="/afterdark/">Afterdark</a><a href="/evermile/">Evermile</a><a href="/nightdrift/">Night Drift</a><a href="/football/">Football</a><a href="/tideworn/">Tideworn</a><a href="/games/">All <!--play:count--><!--/play:count--> games</a><a href="/lab/">The Lab</a></nav>
@@ -345,5 +354,5 @@ export function applyDeskShell(html: string, pathname: string) {
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname, arabicTwin), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
-  return ensureTracking(fillRecent(fillInsights(fillPlay(fillTools(page, pathname)))));
+  return ensureTracking(fillRecent(fillInsights(fillPlay(fillTemplates(fillTools(page, pathname), pathname)))));
 }
