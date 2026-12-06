@@ -130,7 +130,7 @@ h2 .hl{position:relative;display:inline-block;color:var(--pink-ink)}
 .tap-hint b{color:var(--pink-ink)}
 .giggles{position:absolute;left:2%;top:6%;padding:8px 13px;border:var(--line);border-radius:16px;background:var(--mint);font:700 14px/1.1 var(--f-d);transform:rotate(-5deg);box-shadow:0 4px 0 var(--ink)}
 .giggles b{display:block;font-size:24px}
-@media (max-width:900px){.hero-in{grid-template-columns:1fr}.stage{max-width:520px}}
+@media (max-width:900px){.hero-in{grid-template-columns:1fr}.stage{max-width:520px}.candy:nth-of-type(1),.candy:nth-of-type(2){display:none}}
 @media (max-width:520px){.tap-hint{font-size:13px;padding:7px 11px}.giggles{font-size:12px}.giggles b{font-size:19px}.bubble{font-size:13px;padding:6px 9px}.hero-cta .btn{flex:1 1 220px}}
 
 /* waves + marquee */
@@ -325,8 +325,8 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 .promo .inp::placeholder{text-transform:none}
 .sum .promo .btn{flex:none;width:auto;margin-top:0}
 .p-msg{min-height:22px;margin-top:6px;font-size:14px}
-.p-msg.ok{color:#0b6b4f}
-.p-msg.bad{color:var(--pink-ink)}
+.p-msg.ok{color:var(--mint)}
+.p-msg.bad{color:var(--pink)}
 .err{margin-top:14px;padding:12px 16px;border:2.5px solid var(--pink-ink);border-radius:14px;background:var(--pink-pale);color:#8f0f48;font-weight:700}
 .err:empty{display:none}
 .tix .sum{box-shadow:0 8px 0 var(--sky)}
@@ -344,10 +344,12 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 .ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px;width:min(640px,100%);text-align:left;filter:drop-shadow(0 8px 0 var(--ink));animation:drop 1.1s var(--ease) both;transform-origin:50% -40%}
 @keyframes drop{0%{opacity:0;transform:translateY(-160px) rotate(-14deg)}45%{opacity:1;transform:translateY(10px) rotate(6deg)}65%{transform:translateY(-4px) rotate(-3deg)}82%{transform:rotate(1.5deg)}100%{transform:none}}
 .t-main,.t-stub{position:relative;padding:22px;border:var(--line);background:var(--white)}
-.t-main{border-right:0;border-radius:24px 0 0 24px;background:radial-gradient(circle at 100% 0,transparent 14px,var(--white) 15px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent 14px,var(--white) 15px) bottom/100% 51% no-repeat;border-color:var(--ink)}
+.t-main{border-right:0;border-radius:24px 0 0 24px}
 .t-stub{border-left:3px dashed var(--ink);border-radius:0 24px 24px 0;background:var(--pink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 .t-stub svg.jel{width:74px;height:auto;animation:wob 1.4s var(--ease) infinite}
-.t-stub b{font:700 30px/1 var(--f-d)}
+.t-stub div{display:grid;justify-items:center;gap:3px}
+.t-stub b{font:700 34px/1 var(--f-d)}
+#t-done{scroll-margin-top:96px}
 .t-stub small{font:700 12px/1.2 var(--f-d);letter-spacing:.08em;text-transform:uppercase}
 .t-brand{display:flex;align-items:center;gap:8px;font:700 22px/1 var(--f-d)}
 .t-brand svg{width:34px;height:34px}
@@ -1257,7 +1259,9 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     const lines = [[`${pk.dataset.name} × ${kids}`, +pk.dataset.price * kids]];
     $$('input[name="ad"]', pf).forEach(a => {
       const inc = ult && (a.value === 'pizza' || a.value === 'mascot');
-      a.disabled = inc; if (inc) a.checked = true;
+      if (inc && !a.disabled) { a.dataset.auto = a.checked ? '' : '1'; a.checked = true; }
+      if (!inc && a.disabled) { if (a.dataset.auto) a.checked = false; a.dataset.auto = ''; }
+      a.disabled = inc;
       const em = a.parentElement.querySelector('[data-inc]');
       if (em) { em.dataset.orig = em.dataset.orig || em.textContent; em.textContent = inc ? 'Included in Ultimate Wobble' : em.dataset.orig; }
       if (a.checked && !inc) lines.push([a.dataset.name + (a.dataset.per ? ` × ${kids}` : ''), +a.dataset.price * (a.dataset.per ? kids : 1)]);
@@ -1290,10 +1294,10 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
   /* ---------- tickets ---------- */
   const tf = $('#tix-form');
   const PRICES = [
-    { id: 'little', name: 'Tiny tots', sub: 'Ages 1–4 · OMR 3.500', price: 3.5, jump: true, kid: true, young: true, c: '#33d6a6', n: 0 },
-    { id: 'kids', name: 'Kids', sub: 'Ages 5–8 · OMR 5.500', price: 5.5, jump: true, kid: true, young: true, c: '#ffd23f', n: 2 },
-    { id: 'big', name: 'Big kids', sub: 'Ages 9–14 · OMR 6.500', price: 6.5, jump: true, kid: true, c: '#3ec5ff', n: 0 },
-    { id: 'adult', name: 'Adults jumping', sub: '15+ · OMR 6.000', price: 6, jump: true, c: '#ff5fa2', n: 0 },
+    { id: 'little', one: 'tiny tot', many: 'tiny tots', name: 'Tiny tots', sub: 'Ages 1–4 · OMR 3.500', price: 3.5, jump: true, kid: true, young: true, c: '#33d6a6', n: 0 },
+    { id: 'kids', one: 'kid', many: 'kids', name: 'Kids', sub: 'Ages 5–8 · OMR 5.500', price: 5.5, jump: true, kid: true, young: true, c: '#ffd23f', n: 2 },
+    { id: 'big', one: 'big kid', many: 'big kids', name: 'Big kids', sub: 'Ages 9–14 · OMR 6.500', price: 6.5, jump: true, kid: true, c: '#3ec5ff', n: 0 },
+    { id: 'adult', one: 'adult', many: 'adults', name: 'Adults jumping', sub: '15+ · OMR 6.000', price: 6, jump: true, c: '#ff5fa2', n: 0 },
     { id: 'watch', name: 'Grown-ups watching', sub: 'Free, café and view deck', price: 0, c: '#d7c2ff', n: 1 },
     { id: 'socks', name: 'Grip socks', sub: 'OMR 1.000 a pair · reusable', price: 1, sock: true, c: '#ff8a3d', n: 2 }
   ];
@@ -1365,11 +1369,11 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     const day = days[+$('input[name="day"]:checked', tf).value];
     const ref = 'JJ-' + Math.floor(1000 + Math.random() * 9000) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
     let bars = ''; let x = 0; while (x < 146) { const w = 1 + Math.floor(Math.random() * 3); if (Math.random() > .35) bars += `<rect x="${x}" y="0" width="${w}" height="40" fill="#2b1650"/>`; x += w + 1.4; }
-    const who = PRICES.filter(p => p.n > 0 && !p.sock && p.id !== 'watch').map(p => `${p.n} ${p.name.toLowerCase()}`).join(', ');
+    const who = PRICES.filter(p => p.n > 0 && !p.sock && p.id !== 'watch').map(p => `${p.n} ${p.n === 1 ? p.one : p.many}`).join(', ');
     $('#ticket').innerHTML = `<div class="t-main"><div class="t-brand"><svg viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ff5fa2"/></svg>Jelly Jump</div>
       <div class="t-grid"><div><small>Name</small><b></b></div><div><small>Date</small><b>${day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b></div><div><small>Session</small><b>${slot.value} · 60 min</b></div><div><small>Socks</small><b>${P.socks.n} pair${P.socks.n === 1 ? '' : 's'}</b></div><div style="grid-column:1/-1"><small>Jumpers</small><b>${who}${P.watch.n ? ` + ${P.watch.n} watching` : ''}</b></div></div>
       <div class="t-code"><svg viewBox="0 0 146 40" aria-hidden="true">${bars}</svg><b>${ref}</b></div></div>
-      <div class="t-stub"><svg class="jel" viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ffd23f"/></svg><div><small>Admit</small><b>${jumpers}</b><small>${omr(shownT)}</small></div></div>`;
+      <div class="t-stub"><svg class="jel" viewBox="0 0 120 124" aria-hidden="true"><use href="#mini-jelly" fill="#ffd23f"/></svg><div><small>Admit</small><b>${jumpers}</b><small>Total ${omr(shownT)}</small></div></div>`;
     $('.t-grid b', $('#ticket')).textContent = name;
     tf.hidden = true; const done = $('#t-done'); done.hidden = false;
     $('#t-done-h').focus({ preventScroll: true }); done.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });

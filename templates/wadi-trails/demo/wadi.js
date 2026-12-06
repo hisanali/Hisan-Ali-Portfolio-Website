@@ -296,7 +296,7 @@
     <path d="${dunesD}" fill="none" stroke="#d08a4a" stroke-width="3" stroke-linecap="round"/>
     <text class="map-label sea" x="560" y="120">Gulf of Oman</text>
     <text class="map-label sea" x="784" y="530" text-anchor="end">Arabian Sea</text>
-    <text class="map-label region" x="190" y="345" text-anchor="middle">Hajar Mountains</text>
+    <text class="map-label region" x="150" y="380" text-anchor="middle">Hajar Mountains</text>
     <text class="map-label region" x="500" y="530" text-anchor="middle">The Sands</text>
     <g data-dots></g>
     <path class="map-route-case" data-case d=""/>
@@ -457,6 +457,7 @@
     $('[data-swhen]').textContent = valid ? (t.nights ? `${fmt(d)} to ${fmt(back)}` : fmt(d)) + ` · ${size} ${size === 1 ? 'person' : 'people'}` : 'Pick a date to continue';
     $('[data-slines]').innerHTML = lines.map(([l, v, c]) => `<li${c ? ` class="${c}"` : ''}><span>${esc(l)}</span><span>${v === 0 ? 'Included' : (v < 0 ? '−' : '') + 'OMR ' + Math.abs(v).toLocaleString('en-GB')}</span></li>`).join('');
     countTo(total);
+    $('[data-mtotal]').textContent = `OMR ${total.toLocaleString('en-GB')}`;
     $('[data-spp]').textContent = `That is about OMR ${(total / size).toFixed(1)} per person.`;
     clearTimeout(liveTimer); liveTimer = setTimeout(() => { $('[data-slive]').textContent = `Total OMR ${total} for ${size} ${size === 1 ? 'person' : 'people'}.`; }, 400);
     quote = { t, d, back, valid, total, lines };
@@ -465,6 +466,7 @@
   update();
 
   const bform = $('[data-bform]'), summary = $('[data-summary]');
+  $('[data-mgo]').addEventListener('click', (e) => { e.preventDefault(); summary.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => $('#b-name').focus({ preventScroll: true }), reduce.matches ? 0 : 600); });
   bform.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $('#b-name'), mail = $('#b-mail');
@@ -478,12 +480,12 @@
     const extras = quote.lines.filter((l) => addons.some((a) => l[0].startsWith(a.name))).map((l) => l[0].replace(/ × \d+$/, '')).join(', ') || 'None';
     $('[data-cdl]').innerHTML = [['Reference', ref], ['Trip', quote.t.name], ['Date', quote.t.nights ? `${fmt(quote.d)} to ${fmt(quote.back)}` : fmt(quote.d)], ['Group', `${size} ${size === 1 ? 'person' : 'people'}`], ['Extras', extras], ['Total', `OMR ${quote.total.toLocaleString('en-GB')}`]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
     $('[data-cline]').textContent = `Thanks, ${name.value.trim().split(' ')[0]}. On a live site we would hold these places for 24 hours, email the details to ${mail.value.trim()} with a secure payment link, and your guide would message you the evening before with the pick-up time.`;
-    summary.classList.add('is-done');
+    summary.classList.add('is-done'); $('[data-builder]').classList.add('is-booked');
     $$('input, button', $('[data-builder]')).forEach((el) => (el.disabled = true));
     $('[data-chead]').focus();
   });
   $('[data-again]').addEventListener('click', () => {
-    summary.classList.remove('is-done'); bform.reset();
+    summary.classList.remove('is-done'); $('[data-builder]').classList.remove('is-booked'); bform.reset();
     $$('input, button', $('[data-builder]')).forEach((el) => (el.disabled = false));
     update(); $(`#bo-${current}`).focus();
   });

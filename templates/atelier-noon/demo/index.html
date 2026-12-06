@@ -31,7 +31,7 @@ button{cursor:pointer;background:none;border:0}
 .dark :focus-visible,.on-dark:focus-visible{outline-color:var(--clay-l)}
 ::selection{color:var(--ivory);background:var(--clay)}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.wrap{width:min(1480px,100% - var(--gut)*2);margin-inline:auto}
+.wrap{width:min(1680px,100% - var(--gut)*2);margin-inline:auto}
 .eyebrow{display:inline-flex;align-items:center;gap:12px;font:600 11px/1.2 var(--f-b);letter-spacing:.26em;text-transform:uppercase}
 .eyebrow::before{content:"";width:28px;height:1px;background:currentColor}
 .serif{font-family:var(--f-d)}
@@ -99,7 +99,7 @@ h2 em,h1 em{font-style:italic}
 .hero-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding-top:12px;border-top:1px solid var(--ink);font:600 10.5px/1.5 var(--f-b);letter-spacing:.24em;text-transform:uppercase}
 .hero-meta span:nth-child(2){color:var(--stone)}
 .hero-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2vw,32px);margin-top:clamp(28px,4vw,56px)}
-.hero h1{grid-column:1/10;grid-row:1;position:relative;z-index:2;font-size:clamp(58px,10.6vw,212px);line-height:.84;letter-spacing:-.045em;font-weight:400;font-variation-settings:"opsz" 96}
+.hero h1{grid-column:1/10;grid-row:1;position:relative;z-index:2;font-size:clamp(58px,10.6vw,184px);line-height:.84;letter-spacing:-.045em;font-weight:400;font-variation-settings:"opsz" 96}
 .hero h1 .ln{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em}
 .hero h1 .ln > span{display:inline-block}
 .hero h1 .ln:nth-child(2){padding-left:12%}
@@ -235,7 +235,6 @@ h2 em,h1 em{font-style:italic}
 .card-price{font:400 15px/1.4 var(--f-b);white-space:nowrap}
 .card-cat{grid-column:1/-1;color:var(--stone);font-size:12.5px}
 .sw{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:8px;border:0}
-.sw legend,.qv legend{float:left}
 .sw input,.qv-sw input{-webkit-appearance:none;appearance:none;width:30px;height:30px;margin:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle,var(--sw) 0 8px,transparent 8.5px 11px,var(--line-2) 11.5px 12.5px,transparent 13px)}
 .sw input:checked,.qv-sw input:checked{background:radial-gradient(circle,var(--sw) 0 8px,transparent 8.5px 11px,var(--ink) 11.5px 12.8px,transparent 13.3px)}
 .sw input:focus-visible,.qv-sw input:focus-visible{outline-offset:0}
@@ -277,8 +276,8 @@ dialog.is-in::backdrop{opacity:1}
 @media (max-width:760px){
   .qv{width:100%;max-height:94dvh;margin:auto 0 0;transform:translateY(40px)}
   .qv-in{grid-template-columns:1fr}
-  .qv-art{min-height:0;aspect-ratio:1/1}
-  .qv-art svg{left:24%;width:52%}
+  .qv-art{min-height:0;aspect-ratio:4/3}
+  .qv-art svg{left:31%;width:38%}
   .qv .x{background:rgba(250,247,241,.9);border-radius:50%}
 }
 .bag{width:min(460px,100%);height:100%;max-height:none;margin:0 0 0 auto;transform:translateX(100%);transition:transform .7s var(--ease)}
@@ -454,7 +453,7 @@ dialog.is-in::backdrop{opacity:1}
 <header class="top">
   <div class="wrap top-in">
     <nav class="nav" aria-label="Main"><a href="#lookbook">Lookbook</a><a href="#shop">Shop</a><a href="#atelier">The atelier</a></nav>
-    <button class="burger" type="button" aria-haspopup="dialog" data-menu><i aria-hidden="true"></i><span>Menu</span></button>
+    <button class="burger" type="button" aria-haspopup="dialog" aria-label="Menu" data-menu><i aria-hidden="true"></i><span>Menu</span></button>
     <a class="logo" href="#top" aria-label="Atelier Noon, back to top"><b>Atelier Noon</b><small>Muscat</small></a>
     <div class="top-r">
       <a class="appt" href="#styling">Private styling</a>
@@ -1170,7 +1169,7 @@ dialog.is-in::backdrop{opacity:1}
     if (bad.slot) return $('input[name=slot]', appt).focus();
     const when = new Date(`${dateIn.value}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     $('[data-appt-title]').textContent = `Thank you, ${name.value.trim().split(/\s+/)[0]}.`;
-    $('[data-appt-line]').textContent = `We would hold the fitting room for you on ${when} at ${$('input[name=slot]:checked', appt).value}, for ${$('#a-occ').value.toLowerCase()}.`;
+    $('[data-appt-line]').textContent = `We would hold the fitting room for you on ${when} at ${$('input[name=slot]:checked', appt).value}. Occasion: ${$('#a-occ').value}.`;
     appt.classList.add('is-sent'); $('[data-appt-title]').focus();
   });
   $('[data-appt-again]').addEventListener('click', () => { appt.reset(); appt.classList.remove('is-sent'); $('#a-name').focus(); });
