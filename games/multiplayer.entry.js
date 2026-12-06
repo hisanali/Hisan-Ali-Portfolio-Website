@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { loadSupabase } from './supabase-lazy.js';
 
 (() => {
   const supported = ['connect', 'memory', 'word', 'color', 'dots', 'draw'];
@@ -56,12 +56,15 @@ import { createClient } from '@supabase/supabase-js';
   };
   async function client() {
     if (supabase) return supabase;
+    // the library downloads while the room settings are fetched
+    const library = loadSupabase();
     let response = await fetch('/api/multiplayer/config', {cache: 'no-store'});
     if (!response.ok && ['localhost', '127.0.0.1'].includes(location.hostname)) {
       response = await fetch('https://hisanali.com/api/multiplayer/config', {cache: 'no-store'});
     }
     if (!response.ok) throw new Error('Online play is temporarily unavailable.');
     const config = await response.json();
+    const { createClient } = await library;
     supabase = createClient(config.url, config.publishableKey, {
       auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false},
       realtime: {params: {eventsPerSecond: 40}}

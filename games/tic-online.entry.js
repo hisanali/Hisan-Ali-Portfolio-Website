@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { loadSupabase } from './supabase-lazy.js';
 
 (() => {
   const $ = (selector) => document.querySelector(selector);
@@ -70,9 +70,12 @@ import { createClient } from '@supabase/supabase-js';
 
   async function getRealtime() {
     if (realtime) return realtime;
+    // the library downloads while the room settings are fetched
+    const library = loadSupabase();
     const response = await fetch('/api/multiplayer/config', { cache: 'no-store' });
     if (!response.ok) throw new Error('Online play is temporarily unavailable.');
     const config = await response.json();
+    const { createClient } = await library;
     realtime = createClient(config.url, config.publishableKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       realtime: { params: { eventsPerSecond: 10 } }
