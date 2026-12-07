@@ -82,8 +82,10 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      WebAudio loop.
    - Harf, a kids learning app: gamified. Letter tracing scored against the guide path.
    - Lulu, a salon booking app: soft 3D clay. Try a look, then book it.
-   - In progress: Falak Airways (scroll through a plane window into a 3D cabin with seat
-     selection) and Manara Heights (scroll from a lit apartment building into a 3D flat).
+   - Manara Heights, an apartment building: 3D. Scroll up a lit tower and through a window
+     into a furnished apartment.
+   - Falak Airways, an airline: cinematic 3D. Scroll from the sky through a window into the
+     cabin, open any seat in 3D, then book it.
    - Still to come: a law firm, a hospital, a jewellery shop, a real estate app.
 5. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
 6. **Taste report** — a monthly count of Start with this style clicks per template from

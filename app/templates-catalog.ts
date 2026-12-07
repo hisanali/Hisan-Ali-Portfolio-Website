@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'falak-air',
+    name: 'Falak Airways',
+    type: 'website',
+    business: 'travel',
+    kind: 'Airline',
+    look: 'Cinematic 3D flight',
+    style: '3d',
+    tags: ['3D scroll film', 'Seat selection', 'Booking flow'],
+    line: 'Scroll from the sky through a window into the cabin, then pick your seat.',
+    text: 'Scroll and the camera flies alongside the aircraft at dusk, glides in through a window and walks the Business and Economy cabins. In the cutaway cabin any seat can be tapped to open it in 3D, from flat bed to tray table, and the chosen seat carries into a four-step booking that ends in a boarding pass.',
+    features: ['A 3D scroll film from above the clouds, through a window, into the cabin', '72 seats you can open in 3D or pick on an accessible seat plan', 'Window, aisle, extra legroom and Business filters', 'Booking with fares, passengers, review and a drawn boarding pass', 'Route map, cabin experience, loyalty club and flight status', 'English and Arabic switch'],
+    sections: ['The film', 'Book', 'Destinations', 'Experience', 'Falak Club', 'Flight status'],
+    palette: [['#0a1030', 'Midnight'], ['#1b2a6b', 'Twilight'], ['#f4efe6', 'Pearl'], ['#d8b97f', 'Champagne']],
+    fonts: [['Encode Sans Expanded', 'Headings'], ['Outfit', 'Text'], ['Red Hat Mono', 'Codes and prices'], ['Almarai', 'Arabic']],
+    tone: '#1b2a6b',
+    ink: '#d8b97f',
+  },
+  {
     slug: 'manara-heights',
     name: 'Manara Heights',
     type: 'website',
@@ -711,7 +729,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];
