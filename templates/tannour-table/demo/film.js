@@ -157,8 +157,15 @@ function init() {
     const hf = curves.hf(p) * Math.PI / 180, vmax = aspect < 0.8 ? 74 : 62;
     camera.fov = clamp(2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI, 24, vmax);
     camera.near = curves.near(p); camera.aspect = aspect;
-    if (aspect > 1.2) camera.setViewOffset(W, H, -W * curves.ox(p) * (html.dir === 'rtl' ? -1 : 1), 0, W, H);
-    else camera.setViewOffset(W, H, 0, H * curves.oy(p), W, H);
+    let offX = 0, offY = 0;
+    if (aspect > 1.2) offX = -W * curves.ox(p) * (html.dir === 'rtl' ? -1 : 1); else offY = H * curves.oy(p);
+    const fw = sm(0.9, 0.985, p);
+    if (fw > 0) {
+      // the seat shot frames itself: zoom and slide the picture so all ten seat tags sit in the free space
+      const f = fitSeats();
+      if (f) { offX = lerp(offX, f.x, fw); offY = lerp(offY, f.y, fw); camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / lerp(1, f.k, fw)) * 180 / Math.PI; }
+    }
+    camera.setViewOffset(W, H, offX, offY, W, H);
     camera.updateProjectionMatrix();
     world.sky.position.copy(cp);
     const inside = sm(0.17, 0.23, p);
@@ -167,13 +174,56 @@ function init() {
     return inside;
   }
 
+  /* ---------- seat framing ---------- */
+  // Free space for the tags, in stage pixels: beside the panel (wide screens) or above it (tall ones).
+  const hdEl = document.getElementById('hd'), spEl = document.getElementById('sp'), railEl = document.getElementById('rail'), stepEl = document.getElementById('step'), skipEl = stage.querySelector('.skipfilm');
+  const RISE = 0.5, fitV = new THREE.Vector3(), FIT = { x: 0, y: 0, k: 1 }, boxes = [];
+  let freeDirty = true;
+  function measureFree() {
+    freeDirty = false; boxes.length = 0;
+    const sr = stage.getBoundingClientRect(), m = 14;
+    const R = (el) => { if (!el || !el.offsetWidth) return null; const r = el.getBoundingClientRect(); return { l: r.left - sr.left, t: r.top - sr.top, r: r.right - sr.left, b: r.bottom - sr.top }; };
+    const sp = R(spEl), rail = R(railEl), step = R(stepEl), skip = R(skipEl), hb = hdEl ? clamp(hdEl.getBoundingClientRect().bottom - sr.top, 0, 160) : 0;
+    const vb = H - (parseFloat(stage.style.getPropertyValue('--cut')) || 0);
+    const box = (x0, y0, x1, y1) => {
+      if (skip && skip.l < x1 && skip.r > x0 && skip.t < y0 + 40) y0 = Math.max(y0, skip.b + m);
+      if (step && step.l - 40 < x1 && step.r + 40 > x0) y1 = Math.min(y1, step.t - m);
+      if (rail && rail.l < x1 && rail.r > x0) { if (rail.l + rail.r > x0 + x1) x1 = Math.min(x1, rail.l - m); else x0 = Math.max(x0, rail.r + m); }
+      if (x1 - x0 > 80 && y1 - y0 > 80) boxes.push([x0, y0, x1, y1]);
+    };
+    const top = hb + m;
+    if (sp) { box(sp.r + m + 6, top, W - m, vb - m); box(m, top, sp.l - m - 6, vb - m); box(m, top, W - m, sp.t - m); } else box(m, top, W - m, vb - m);
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => { freeDirty = true; }).observe(spEl);
+  const zigOn = () => aspect < 1.45;
+  function fitSeats() {
+    if (freeDirty) measureFree();
+    if (!boxes.length) return null;
+    camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const zig = zigOn(), pad = (W > 760 && aspect >= 0.8 ? 36 : 32) / 2 + 4;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < 10; i++) {
+      fitV.set(seatX(i), 1.0 + (zig && i % 2 ? RISE : 0), L.seatZ + 0.05).project(camera);
+      if (fitV.z > 1) return null;
+      const u = (fitV.x * 0.5 + 0.5) * W, v = (-fitV.y * 0.5 + 0.5) * H;
+      if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v;
+    }
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    let best = -1;
+    for (let b = 0; b < boxes.length; b++) {
+      const B = boxes[b], k = clamp(Math.min((B[2] - B[0]) / (x1 - x0), (B[3] - B[1]) / (y1 - y0)), 0.45, 1.7);
+      if (k > best) { best = k; FIT.k = k; FIT.x = W / 2 + k * ((x0 + x1) / 2 - W / 2) - (B[0] + B[2]) / 2; FIT.y = H / 2 + k * ((y0 + y1) / 2 - H / 2) - (B[1] + B[3]) / 2; }
+    }
+    return FIT;
+  }
+
   /* ---------- size ---------- */
   let sizeKey = '', ready = false, started = false;
   function resize(drawNow) {
     const r = stage.getBoundingClientRect(), w = Math.max(2, Math.round(r.width)), h = Math.max(2, Math.round(r.height));
     const pr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2) * quality, key = `${w}x${h}@${pr}`;
     if (key === sizeKey) return false;
-    sizeKey = key; W = w; H = h; aspect = W / H;
+    sizeKey = key; W = w; H = h; aspect = W / H; freeDirty = true;
     const port = aspect < 0.85; if (port !== portrait) buildCurves(port);
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     dirty = true;
@@ -191,7 +241,7 @@ function init() {
     const r = film.getBoundingClientRect(), span = r.height - innerHeight;
     pT = span > 0 ? clamp(-r.top / span, 0, 1) : 0;
   }
-  addEventListener('scroll', () => { readScroll(); kick(); }, { passive: true });
+  addEventListener('scroll', () => { readScroll(); if (p > 0.85) freeDirty = true; kick(); }, { passive: true });
   function setStepped(on) { stepped = on; html.classList.toggle('film-stepped', on); if (!on) readScroll(); }
   TT.film = {
     p: () => p,
@@ -204,7 +254,7 @@ function init() {
       }
     },
     turn(d) { yawT += d; kick(); },
-    render: () => { dirty = true; kick(); },
+    render: () => { dirty = true; freeDirty = true; kick(); },
   };
 
   /* ---------- pointer: turn the plate, or pick a seat ---------- */
@@ -239,14 +289,13 @@ function init() {
   /* ---------- seat tags and chapter ---------- */
   const tags = [...document.querySelectorAll('.stag')], pv = new THREE.Vector3();
   let chapter = -1;
-  const RISE = 0.5;
   function overlay() {
     let best = 0, bd = 9;
     for (let i = 0; i < TT.chapters.length; i++) { const d = Math.abs(TT.chapters[i].p - p); if (d < bd) { bd = d; best = i; } }
     if (best !== chapter) { chapter = best; TT.emit('chapter', { index: best, id: TT.chapters[best].id }); }
     stage.style.setProperty('--p', p.toFixed(4));
     html.classList.toggle('menu-on', menuOn()); html.classList.toggle('seat-on', seatOn());
-    const on = seatOn(), zig = aspect < 1;
+    const on = seatOn(), zig = zigOn();
     for (let i = 0; i < tags.length; i++) {
       const el = tags[i]; let show = on;
       if (show) {
