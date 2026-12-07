@@ -88,6 +88,7 @@ html[lang="ar"] .tool-lang { font: 500 .8rem/1 "Outfit", sans-serif; letter-spac
 .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(5, 8, 26, .5), rgba(5, 8, 26, 0) 24%, rgba(5, 8, 26, 0) 62%, rgba(5, 8, 26, .62)); }
 .scrim::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 8, 26, .8), rgba(5, 8, 26, .42) 34%, rgba(5, 8, 26, 0) 60%); opacity: 0; transition: opacity .8s; }
 [dir="rtl"] .scrim::after { transform: scaleX(-1); }
+@media (max-aspect-ratio: 5/4) { .scrim::after, [dir="rtl"] .scrim::after { transform: none; background: linear-gradient(0deg, rgba(5, 8, 26, .9), rgba(5, 8, 26, .66) 30%, rgba(5, 8, 26, 0) 58%); } }
 .stage[data-ch="suite"] .scrim::after, .stage[data-ch="economy"] .scrim::after, .stage[data-ch="view"] .scrim::after, .stage[data-ch="glide"] .scrim::after { opacity: 1; }
 
 .chap { position: absolute; z-index: 3; opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .9s var(--ease), visibility 0s .6s; visibility: hidden; pointer-events: none; max-width: min(620px, 100% - 2 * var(--pad)); text-shadow: 0 1px 24px rgba(4, 6, 22, .55); }
@@ -515,3 +516,4 @@ html[lang="ar"] .fs-grid dt { font-family: var(--body); letter-spacing: 0; font-
   .seat-panel { max-height: 74%; padding: 14px 16px; } .sp-id { font-size: 2rem; margin-top: 2px; }
   .sp-feats li:nth-child(n+3) { display: none; } .sp-price { padding: 8px 0; } .sp-modes { margin: 10px 0 2px; } .sp-modes p { display: none; } .sp-act { margin-top: 10px; }
 }
+@media (max-width: 360px) { .sp-act .btn { padding-inline: 8px; font-size: .82rem; white-space: nowrap; } }

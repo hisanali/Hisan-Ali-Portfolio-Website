@@ -122,6 +122,10 @@ void main(){
     const bw = renderer.domElement.width, bh = renderer.domElement.height;
     rt.setSize(bw, bh); portalU.uRes.value.set(bw, bh);
     S.hero = aspect >= 1.25 ? { x: 0.1, y: 0.085, back: 0.14 } : aspect >= 0.8 ? { x: 0, y: 0.12, back: 0.1 } : { x: 0, y: 0.13, back: 0 };
+    if (aspect < 0.8) { // phones: sit the aircraft in the gap between the headline and the film buttons
+      const hc = document.querySelector('.chap-hero'), hb = hc ? (hc.offsetTop + hc.offsetHeight) / H : 0.34;
+      S.hero.y = clamp((hb + (H - 92) / H) / 2 - 0.44, 0.1, 0.31);
+    }
     S.dirty = true;
   }
 
@@ -320,7 +324,7 @@ void main(){
     get inside() { return S.inside; },
     get roof() { return S.roof; },
     start() { setRunning(true); },
-    poke() { S.dirty = true; }
+    poke() { S.dirty = true; }, refit() { resize(); }
   };
   window.__falak = Object.assign(window.__falak || {}, { film: api, S });
   return api;

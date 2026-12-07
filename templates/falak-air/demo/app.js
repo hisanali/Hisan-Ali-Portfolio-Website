@@ -255,6 +255,7 @@ onLang((lang) => {
   langBtn.textContent = t('langBtn'); langBtn.setAttribute('aria-label', t('langLabel')); langBtn.lang = lang === 'en' ? 'ar' : 'en';
   for (const m of maps) m.labels();
   renderPanel(); dlgInfo();
+  if (film && film.refit) requestAnimationFrame(() => film.refit());
   hint.textContent = store.selected ? t('yours', store.selected) : hint.textContent;
 });
 
@@ -319,3 +320,4 @@ async function boot() {
   if (location.hash === '#seats') openSeats3D();
 }
 boot();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (film && film.refit) film.refit(); });
