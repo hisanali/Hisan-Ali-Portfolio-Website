@@ -266,7 +266,7 @@ function renderTray() {
   $('#tray-n').textContent = compare.length;
   $('[data-open-compare]').disabled = compare.length < 2;
   $('[data-open-compare]').setAttribute('aria-label', compare.length < 2 ? 'Compare: pick at least 2 cars' : `Compare ${compare.length} cars`);
-  requestAnimationFrame(() => document.documentElement.style.setProperty('--tray', tray.hidden ? '0px' : `${tray.offsetHeight}px`));
+  requestAnimationFrame(() => { document.documentElement.style.setProperty('--tray', tray.hidden ? '0px' : `${tray.offsetHeight}px`); window.dispatchEvent(new Event('qm:tray')); });
 }
 $('[data-clear-compare]').addEventListener('click', () => { compare = []; $$('[data-cmp]').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.closest('.car').classList.remove('is-cmp'); }); renderTray(); });
 const dlg = $('#cmp');
@@ -598,11 +598,39 @@ selectBranch('airport');
 const fab = $('#chat-fab'), chat = $('#chat');
 const openChat = (open) => {
   chat.hidden = !open; fab.setAttribute('aria-expanded', String(open));
-  if (open) chat.querySelector('[data-chat-close]').focus(); else fab.focus();
+  if (open) chat.querySelector('[data-chat-close]').focus(); else { fab.focus(); window.dispatchEvent(new Event('qm:tray')); }
 };
 fab.addEventListener('click', () => openChat(chat.hidden));
 chat.querySelector('[data-chat-close]').addEventListener('click', () => openChat(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !chat.hidden) openChat(false); });
+
+// Keep the floating chat button off the configurator controls: when its resting spot would
+// cover them, slide it to the nearest clear spot as a compact round button, or tuck it away.
+const fabGuard = $$('.config, .spec-card'), topBar = $('#top');
+let fabFull = 0, fabRaf = 0;
+const placeFab = () => {
+  if (fabRaf) return;
+  fabRaf = requestAnimationFrame(() => {
+    fabRaf = 0;
+    if (!chat.hidden) return;
+    const vh = window.innerHeight, h = fab.offsetHeight, gap = 12;
+    if (!fab.classList.contains('is-mini')) fabFull = fab.offsetWidth;
+    const right = fab.getBoundingClientRect().right, left = right - fabFull;
+    const baseTop = vh - parseFloat(getComputedStyle(fab).bottom) - h;
+    const rects = fabGuard.map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width && r.right > left - gap && r.left < right + gap && r.bottom > 0 && r.top < vh);
+    const minTop = Math.max(0, topBar.getBoundingClientRect().bottom) + gap;
+    const free = (y) => y >= minTop && y <= baseTop + 0.5 && rects.every((r) => y + h + gap <= r.top || y >= r.bottom + gap);
+    const spots = [baseTop, ...rects.flatMap((r) => [r.top - gap - h, r.bottom + gap])].filter(free).sort((a, b) => b - a);
+    const lift = spots.length ? Math.round(baseTop - spots[0]) : 0;
+    fab.style.setProperty('--lift', `${lift}px`);
+    fab.classList.toggle('is-mini', lift > 0);
+    fab.classList.toggle('is-tucked', !spots.length);
+  });
+};
+['scroll', 'resize', 'load', 'qm:tray'].forEach((t) => window.addEventListener(t, placeFab, { passive: true }));
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(placeFab); fabGuard.forEach((el) => ro.observe(el)); ro.observe(document.body); }
+placeFab();
 
 /* ============ REVEAL ============ */
 const rise = $$('[data-rise]');

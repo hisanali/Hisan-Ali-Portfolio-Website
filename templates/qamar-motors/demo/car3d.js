@@ -191,7 +191,7 @@ function init() {
     trim: new THREE.MeshStandardMaterial({ color: QM.TRIMS[QM.config.trim].hex, roughness: 0.62, metalness: 0.05 }),
     cabin: new THREE.MeshStandardMaterial({ color: 0x111316, roughness: 0.7, metalness: 0.1 }),
     head: new THREE.MeshStandardMaterial({ color: 0x0c0e11, emissive: 0xe4f2ff, emissiveIntensity: 1.4, roughness: 0.3 }),
-    tail: new THREE.MeshStandardMaterial({ color: 0x0c0e11, emissive: 0xff2412, emissiveIntensity: 1.1, roughness: 0.3 }),
+    tail: new THREE.MeshStandardMaterial({ color: 0x0c0e11, emissive: 0xff2412, emissiveIntensity: 1.8, roughness: 0.3 }),
     screen: new THREE.MeshStandardMaterial({ color: 0x05070a, emissive: 0x7fb6ff, emissiveIntensity: 0.25, roughness: 0.2 }),
   };
 
@@ -212,12 +212,15 @@ function init() {
   s.quadraticCurveTo(2.36, 0.55, 2.22, 0.62);
   s.bezierCurveTo(1.8, 0.74, 1.2, 0.83, 0.82, 0.86);
   s.bezierCurveTo(0.2, 0.895, -0.9, 0.905, -1.5, 0.915);
-  s.bezierCurveTo(-1.86, 0.925, -2.2, 0.91, -2.31, 0.82);
-  s.quadraticCurveTo(-2.38, 0.7, -2.35, 0.55);
+  // fastback deck rising into a slim integrated ducktail lip
+  s.bezierCurveTo(-1.9, 0.92, -2.18, 0.945, -2.33, 0.955);
+  s.quadraticCurveTo(-2.385, 0.955, -2.37, 0.9);
+  s.quadraticCurveTo(-2.34, 0.82, -2.36, 0.68);
+  s.quadraticCurveTo(-2.37, 0.6, -2.35, 0.55);
   s.lineTo(-2.31, 0.42);
 
   const bodyGeo = loft(s, {
-    div: 300, h: 0.89, bt: 0.09, bs: 0.075, segs: 6, mid: 8, crown: 0.04, grid: 0.085,
+    div: 300, h: 0.89, bt: 0.09, bs: 0.075, segs: 6, mid: 8, crown: 0.06, grid: 0.085,
     taper: (x, y) => {
       const ax = Math.min(1, Math.abs(x) / 2.36);
       let k = 1 - (x > 0 ? 0.17 : 0.1) * Math.pow(ax, 3.2);
@@ -273,8 +276,8 @@ function init() {
     strip(pts, 0.017, mats.head);
   });
   // tail light bar
-  const tailPts = along(-0.86, 0.86, 40, (z) => { const p = hit(new THREE.Vector3(-4, 0.74, z), X); return p && p.add(new THREE.Vector3(-0.006, 0, 0)); });
-  strip(tailPts, 0.014, mats.tail);
+  const tailPts = along(-0.86, 0.86, 40, (z) => { const p = hit(new THREE.Vector3(-4, 0.8, z), X); return p && p.add(new THREE.Vector3(-0.008, 0, 0)); });
+  strip(tailPts, 0.019, mats.tail);
   // intake and diffuser
   strip(along(-0.62, 0.62, 16, (z) => { const p = hit(new THREE.Vector3(4, 0.37, z), NX); return p && p.add(new THREE.Vector3(-0.012, 0, 0)); }), 0.042, mats.gloss);
   strip(along(-0.6, 0.6, 16, (z) => { const p = hit(new THREE.Vector3(-4, 0.36, z), X); return p && p.add(new THREE.Vector3(0.01, 0, 0)); }), 0.05, mats.gloss);
@@ -307,7 +310,7 @@ function init() {
 
   /* interior */
   const interior = new THREE.Group();
-  const tub = new THREE.Mesh(roundedBox(2.75, 0.04, 1.3, 0.015), mats.cabin); tub.position.set(-0.6, 0.93, 0); interior.add(tub);
+  const tub = new THREE.Mesh(roundedBox(2.0, 0.04, 1.06, 0.015), mats.cabin); tub.position.set(-0.55, 0.915, 0); interior.add(tub);
   const seat = (x, z, sc) => {
     const g = new THREE.Group();
     const cush = new THREE.Mesh(roundedBox(0.46, 0.09, 0.46, 0.04), mats.trim); cush.position.set(0, 0.99, 0);
@@ -319,9 +322,9 @@ function init() {
     interior.add(g);
   };
   seat(-0.3, -0.34, 1); seat(-0.3, 0.34, 1); seat(-1.02, -0.3, 0.72); seat(-1.02, 0.3, 0.72);
-  const dash = new THREE.Mesh(roundedBox(0.42, 0.12, 1.38, 0.04), mats.cabin); dash.position.set(0.58, 1.0, 0); interior.add(dash);
-  const dashTop = new THREE.Mesh(roundedBox(0.3, 0.025, 1.3, 0.012), mats.trim); dashTop.position.set(0.52, 1.07, 0); interior.add(dashTop);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.13), mats.screen); scr.position.set(0.4, 1.07, -0.08); scr.rotation.y = -Math.PI / 2; scr.rotation.x = -0.35; interior.add(scr);
+  const dash = new THREE.Mesh(roundedBox(0.3, 0.09, 1.0, 0.035), mats.cabin); dash.position.set(0.46, 0.93, 0); interior.add(dash);
+  const dashTop = new THREE.Mesh(roundedBox(0.2, 0.022, 0.96, 0.01), mats.trim); dashTop.position.set(0.42, 0.985, 0); interior.add(dashTop);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.13), mats.screen); scr.position.set(0.33, 1.03, -0.08); scr.rotation.y = -Math.PI / 2; scr.rotation.x = -0.35; interior.add(scr);
   const centre = new THREE.Mesh(roundedBox(1.15, 0.11, 0.2, 0.04), mats.trim); centre.position.set(-0.15, 0.99, 0); interior.add(centre);
   const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 10, 36), mats.cabin); wheelS.position.set(0.24, 1.04, -0.34); wheelS.rotation.y = Math.PI / 2; wheelS.rotation.x = 0; wheelS.rotateX(-0.45); interior.add(wheelS);
   car.add(interior);
@@ -417,7 +420,7 @@ function init() {
   };
   [-1, 1].forEach((sd) => {
     const hp = hit(new THREE.Vector3(4, 0.535, 0.7 * sd), NX); if (hp) addGlow(hp.add(new THREE.Vector3(0.05, 0, 0)), 0xdbeeff, 0.9);
-    const tp = hit(new THREE.Vector3(-4, 0.74, 0.72 * sd), X); if (tp) addGlow(tp.add(new THREE.Vector3(-0.05, 0, 0)), 0xff3020, 0.7);
+    const tp = hit(new THREE.Vector3(-4, 0.8, 0.72 * sd), X); if (tp) addGlow(tp.add(new THREE.Vector3(-0.05, 0, 0)), 0xff3020, 0.7);
   });
 
   scene.add(car);
@@ -625,7 +628,7 @@ function init() {
     const t = lightsT;
     renderer.toneMappingExposure = 1.0 - 0.16 * t;
     hemi.intensity = 0.45 * (1 - 0.5 * t); key.intensity = 1.7 * (1 - 0.45 * t); warm.intensity = 0.7 * (1 - 0.3 * t);
-    mats.head.emissiveIntensity = 1.4 + 7 * t; mats.tail.emissiveIntensity = 1.1 + 4 * t; mats.screen.emissiveIntensity = 0.25 + 1.4 * t;
+    mats.head.emissiveIntensity = 1.4 + 7 * t; mats.tail.emissiveIntensity = 1.8 + 4 * t; mats.screen.emissiveIntensity = 0.25 + 1.4 * t;
     beamMat.uniforms.uO.value = t; pool.material.opacity = 0.75 * t;
     [car, mirror].forEach((g) => g && g.traverse((o) => { if (o.isSprite) { o.material.opacity = t * (g === mirror ? 0.5 : 1); o.scale.setScalar(o.userData.size * (0.6 + 0.4 * t)); } }));
     stage.style.setProperty('--lights', t.toFixed(3));
