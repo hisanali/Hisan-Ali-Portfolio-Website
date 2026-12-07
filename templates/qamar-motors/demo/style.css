@@ -158,6 +158,7 @@ em{font-style:normal}
   .spec-card{position:absolute;right:max(28px,calc((100% - 1320px) / 2));top:clamp(30px,5vh,60px);width:260px}
   .hint{bottom:150px}
   .fallback{padding-left:30%;padding-bottom:80px}
+  .no-gl .gl-note{bottom:150px;left:66%}
   .fallback svg{width:min(66%,980px)}
 }
 @media (min-width:1500px){.show h1{font-size:clamp(56px,3.4vw,80px)}.show-copy h1{max-width:min(46vw,1000px)}.show-copy>*:not(h1){max-width:600px}}
@@ -293,14 +294,14 @@ select:hover,input:hover{border-color:rgba(213,219,227,.4)}
 .steps button:disabled{cursor:not-allowed}
 @media (max-width:640px){.steps button{flex-direction:column;justify-content:center;gap:5px;padding:8px 2px;font-size:12px;text-align:center;line-height:1.15}}
 #rent-form{padding:clamp(18px,3vw,32px)}
-.step{border:0;display:grid;gap:22px;animation:stepIn .45s var(--ease)}
+.step{border:0;min-width:0;display:grid;gap:22px;animation:stepIn .45s var(--ease)}
 @keyframes stepIn{from{opacity:0;transform:translateX(14px)}}
 .field{display:grid;gap:8px;min-width:0}
 .field label,.lbl{color:var(--soft);font-weight:600;font-size:15px}
 .opt{color:var(--mute);font-weight:400}
-.field input,.field select{width:100%}
+.field input,.field select{width:100%;min-width:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}.sum{padding:18px 16px}}
 .err{min-height:0;color:var(--err);font-size:14px}
 .err:empty{display:none}
 [aria-invalid="true"]{border-color:var(--err)!important}
@@ -343,13 +344,15 @@ select:hover,input:hover{border-color:rgba(213,219,227,.4)}
 .rb-nav [data-next]{margin-left:auto}
 .rb-mini{display:none;color:var(--soft);font-size:14px}
 .rb-mini b{display:block;color:var(--text);font:400 15px/1.2 var(--f-d)}
+@media (max-width:440px){.rb-nav{flex-wrap:wrap}.rb-mini{width:100%;order:-1;display:flex;justify-content:space-between;align-items:baseline}.rb-nav .btn{flex:1 1 auto;padding:0 14px}.rb-nav [data-next]{margin-left:0}}
 .review{display:grid;border:1px solid var(--line)}
-.review div{display:grid;grid-template-columns:140px 1fr auto;gap:12px;align-items:baseline;padding:13px 14px;border-top:1px solid var(--line)}
+.review div{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:baseline;padding:13px 14px;border-top:1px solid var(--line)}
 .review div:first-child{border-top:0}
 .review dt{color:var(--mute);font:500 11px/1.4 var(--f-m);letter-spacing:.1em;text-transform:uppercase}
-.review dd{font-size:15px}
+.review dd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
+.review dd button{flex:none}
 .review button{color:var(--acc-2);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-@media (max-width:560px){.review div{grid-template-columns:1fr auto}.review dd{grid-column:1/-1;grid-row:2}}
+@media (max-width:560px){.review div{grid-template-columns:1fr;gap:4px}}
 .done{display:grid;justify-items:start;gap:14px;padding:clamp(24px,4vw,48px);outline:none;animation:stepIn .5s var(--ease)}
 .done h3{font:400 clamp(20px,2.4vw,30px)/1.2 var(--f-d);text-transform:uppercase}
 .done p{max-width:40em;color:var(--soft)}
@@ -371,14 +374,15 @@ select:hover,input:hover{border-color:rgba(213,219,227,.4)}
 .sum-lines dt{color:var(--soft)}
 .sum-lines dd{font-family:var(--f-m);font-size:14px;white-space:nowrap}
 .sum-lines .save dd,.sum-lines .save dt{color:var(--ok)}
-.sum-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sum-total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
 .sum-total span{color:var(--soft);font-size:14px;white-space:nowrap}
 .sum-total b{font:400 clamp(20px,2vw,26px)/1 var(--f-d);letter-spacing:.02em;white-space:nowrap}
 .sum-dep{padding:12px 14px;color:var(--soft);border-left:2px solid var(--acc);background:rgba(255,91,46,.06);font-size:14px;line-height:1.5}
 .sum-dep b{color:var(--text)}
 @media (max-width:1023px){
-  .rb{grid-template-columns:1fr}
-  .sum{position:static}
+  .rb{grid-template-columns:minmax(0,1fr)}
+  .sum{position:static;grid-template-columns:minmax(0,1fr)}
+  .sum-lines dt{min-width:0}
   .rb-mini{display:block}
 }
 

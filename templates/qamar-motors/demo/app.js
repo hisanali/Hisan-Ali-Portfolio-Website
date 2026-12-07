@@ -75,11 +75,12 @@ function carSVG(type, color, o = {}) {
 <radialGradient id="rim${id}"><stop offset="0" stop-color="#5a616a"/><stop offset="1" stop-color="#1b1e22"/></radialGradient>
 <radialGradient id="fl${id}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 <linearGradient id="rf${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="bm${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".45"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></linearGradient>
 <mask id="mk${id}"><rect x="0" y="98" width="260" height="12" fill="url(#rf${id})"/></mask>
 </defs>
 <g mask="url(#mk${id})" opacity=".55"><g transform="translate(0 196) scale(1 -1)"><path d="${d}" fill="${paint}"/></g></g>
 <ellipse cx="${(B.xr + B.xf) / 2}" cy="97" rx="${(B.xf - B.xr) / 2 + 40}" ry="5" fill="url(#fl${id})"/>
-${o.lights ? `<path class="beam" d="M${B.head[0]} ${B.head[1]} L262 ${B.head[1] - 12} L262 ${B.head[1] + 34} Z" fill="#cfe6ff" opacity=".12"/>` : ''}
+${o.lights ? `<path class="beam" d="M${B.head[0]} ${B.head[1]} L262 ${B.head[1] - 6} L262 ${B.head[1] + 22} Z" fill="url(#bm${id})"/>` : ''}
 <path d="${d}" fill="${paint}"/>
 <path d="${d}" fill="url(#sh${id})"/>
 <path d="${glassD}" fill="url(#gl${id})" stroke="#07090b" stroke-width="1.2"/>
@@ -443,7 +444,7 @@ function renderReview() {
     ['Driver', `${$('#d-name').value.trim()} · ${$('#d-email').value.trim()}`, 3],
     ['Total', `${omr(q.total, 3)} incl. VAT, paid at the counter. Deposit OMR ${fmt(q.dep)}.`, 0],
   ];
-  $('#review').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v.replace(/</g, '&lt;')}</dd>${s ? `<button type="button" data-edit="${s}">Edit<span class="sr"> ${k.toLowerCase()}</span></button>` : '<span></span>'}</div>`).join('');
+  $('#review').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd><span>${v.replace(/</g, '&lt;')}</span>${s ? `<button type="button" data-edit="${s}">Edit<span class="sr"> ${k.toLowerCase()}</span></button>` : ''}</dd></div>`).join('');
 }
 $('#review').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) goStep(+b.dataset.edit); });
 $('[data-restart]').addEventListener('click', () => { form.reset(); Object.assign(R, { child: 0, driver: false, hotel: false, add: false, wifi: false }); $('#x-child').textContent = '0'; $('#r-car').value = R.car; $('#r-pick').value = R.pick; $('#r-ret').value = R.ret; $('#r-pick-t').value = R.pickT; $('#r-ret-t').value = R.retT; maxStep = 1; goStep(1); renderRent(); });

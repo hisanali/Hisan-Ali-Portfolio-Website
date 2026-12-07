@@ -655,12 +655,12 @@ function init() {
   renderer.render(scene, camera);
   ready = true;
   stage.classList.add('gl-on');
-  QM.gl = true; QM._dbg = { scene, mats, canopy, body, camera };
+  QM.gl = true;
   document.dispatchEvent(new CustomEvent('qm:gl', { detail: true }));
   kick();
 }
 
 if (new URLSearchParams(location.search).has('nogl')) fail();
 else {
-  try { init(); } catch (err) { QM.glError = String(err && err.stack || err).slice(0, 400); fail(); }
+  try { init(); } catch (err) { fail(); }
 }
