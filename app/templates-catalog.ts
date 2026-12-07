@@ -448,6 +448,18 @@ export const templates: Template[] = [
     "ink": "#e4cfa1"
   },
   {
+    slug: 'side-a', name: 'Side A', type: 'app', business: 'leisure',
+    kind: 'Record studio', look: 'Independent record workshop', style: 'retro',
+    tags: ['Beat machine', 'Cover designer', 'WAV export'],
+    line: 'Make a beat, design the sleeve and take the record home.',
+    text: 'Build a sixteen-step beat, audition it on a moving turntable, design a record sleeve and download your audio and cover artwork.',
+    features: ['Four instruments and sixteen editable steps', 'Three original starting grooves and sleeve illustrations', 'Editable tempo, release title and artist', 'Local session saving, WAV and PNG exports'],
+    sections: ['Turntable', 'Record crate', 'Beat desk', 'Pressing room'],
+    palette: [['#f4f0df', 'Paper'], ['#f05a31', 'Persimmon'], ['#222620', 'Vinyl']],
+    fonts: [['Geist', 'Interface'], ['Georgia', 'Display accent']],
+    tone: '#e4d4ae', ink: '#b13820',
+  },
+  {
     slug: 'atelier-noon',
     name: 'Atelier Noon',
     type: 'website',
