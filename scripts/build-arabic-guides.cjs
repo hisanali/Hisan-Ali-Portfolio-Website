@@ -16,6 +16,13 @@ const {chromium} = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = process.env.BASE_URL || 'http://localhost:8765';
 const SITE = 'https://hisanali.com';
+const briefServices = {
+  'google-business-profile-oman': 'seo',
+  'facebook-marketing-oman-2026': 'meta-ads',
+  'lead-generation-services-oman': 'strategy',
+  'digital-marketing-services-oman': 'strategy',
+  'digital-marketing-agency-oman': 'consultation',
+};
 const GUIDES = [
   'digital-marketing-services-oman',
   'lead-generation-services-oman',
@@ -94,6 +101,7 @@ const translateLd = (text, dict, slug) => {
     html = html.replace(/href="(\/tools\/[a-z0-9-]+\/)"/g, (tag, url) =>
       fs.existsSync(path.join(ROOT, 'ar', url, 'index.html')) ? `href="/ar${url}"` : tag);
     html = html.replaceAll('href="/contact/?service=', 'href="/ar/contact/?service=');
+    if (briefServices[slug]) html = html.replaceAll('href="/contact/"', `href="/ar/contact/?service=${briefServices[slug]}#brief"`);
     const out = path.join(ROOT, 'ar/blog', slug, 'index.html');
     fs.mkdirSync(path.dirname(out), {recursive: true});
     fs.writeFileSync(out, html);

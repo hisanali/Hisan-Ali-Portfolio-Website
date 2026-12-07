@@ -48,6 +48,8 @@
     }
     if (/^\/(?:ar\/)?(?:best-digital-marketer-oman|freelance-digital-marketer-oman|blog\/digital-marketing-tools-oman)\/?$/.test(path))
       return { guide_market: 'oman', guide_language: path.startsWith('/ar/') ? 'ar' : 'en' };
+    const article = path.match(/^\/(ar\/)?blog\/(digital-marketing-services-oman|lead-generation-services-oman|google-business-profile-oman|digital-marketing-agency-oman|facebook-marketing-oman-2026)\/?$/);
+    if (article) return { guide_market: 'oman', guide_language: article[1] ? 'ar' : 'en' };
     const country = path.match(/^\/(gcc|ar)\/(oman|uae|ksa|qatar|kuwait|bahrain)\/?$/);
     if (country) return { guide_market: country[2], guide_language: country[1] === 'ar' ? 'ar' : 'en' };
     if (/^\/(seo-expert-oman|google-ads-oman|social-media-oman)\/?$/.test(path)) return { guide_market: 'oman', guide_language: 'en' };
