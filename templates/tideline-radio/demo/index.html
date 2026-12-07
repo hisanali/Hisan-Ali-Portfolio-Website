@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow"><title>Tideline Radio · Ambient sound mixer</title>
+<style>
+@font-face{font-family:Geist;src:url(/desk/fonts/geist.woff2)}*{box-sizing:border-box}body{margin:0;font-family:Geist,Arial,sans-serif}button,select,input{font:inherit}button,select,input[type=range]{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-offset:3px}h1,p{margin:0}header,main,footer{width:min(1260px,92%);margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:20px 0;border-bottom:1px solid currentColor}header strong{font-size:1.25rem}small,footer,label,.micro{font:12px/1.5 ui-monospace,monospace;letter-spacing:.04em}footer{border-top:1px solid currentColor;border-bottom:0;margin-top:2rem}canvas{display:block;max-width:100%}button,select{min-height:42px}
+body{background:#092f34;color:#c6f3d8}header{border-color:#548178}main{padding:26px 0}.console{position:relative;overflow:hidden;border:1px solid #55837e;background:#103c43}.console canvas{width:100%;height:clamp(320px,42vw,490px)}.caption{position:absolute;top:8%;left:4%;pointer-events:none}h1{font-size:clamp(3.2rem,7.6vw,8rem);letter-spacing:-.08em;line-height:1;margin:.15em 0}.deck{display:flex;flex-wrap:wrap;align-items:end;gap:24px;padding:24px 0}.deck label{display:grid;gap:12px;flex:1;min-width:120px}input{width:100%;accent-color:#bdf4d5}select,button{border:1px solid #6d9c90;color:inherit;background:#0c363a;padding:8px 15px}button{background:#c9f1ce;color:#153e3d;border:0;min-width:105px}output{float:right;color:#f4c29e}.legend{position:absolute;bottom:12px;left:4%;color:#bee4d1}.station{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}.station select{width:min(180px,55%)}@media(max-width:580px){.deck{display:grid;grid-template-columns:1fr 1fr;gap:24px 16px}.deck label{min-width:0}.console canvas{height:360px}}
+
+</style></head><body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><header><strong>≈ Tideline Radio</strong><small>COASTAL AUDIO LAB</small></header><main><div class="station"><label for="preset">Listening station</label><select id="preset"><option>Glass Cove</option><option>Outer Reef</option><option>Fog Harbour</option></select></div><section class="console"><canvas width="1280" height="500" aria-label="Layered wave contours responding to the mix"></canvas><div class="caption"><small>COASTAL SOUNDSCAPES</small><h1>Glass Cove</h1></div><small class="legend">SURF + WIND + BUOY</small></section><div class="deck"><button id="listen" aria-pressed="false">▶ Listen</button><label><span>Surf <output></output></span><input type="range" min="0" max="100" value="65"></label><label><span>Wind <output></output></span><input type="range" min="0" max="100" value="30"></label><label><span>Buoy <output></output></span><input type="range" min="0" max="100" value="45"></label></div></main>
+<script>
+const inputs=[...document.querySelectorAll('.deck input')],presets=[[65,30,45],[95,67,12],[28,50,85]];
+const preset=document.querySelector('#preset'),button=document.querySelector('#listen'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+let audio,gains=[],playing=false,frame=0,phase=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function plot(){
+ const [surf,wind,buoy]=inputs.map(i=>Number(i.value)/100);
+ ctx.fillStyle='#103c43';ctx.fillRect(0,0,1280,500);
+ for(let n=0;n<65;n++){
+   ctx.beginPath();ctx.strokeStyle=n%9===0?'#e9af83':n%3===0?'#a7eac4':'#539590';ctx.lineWidth=n%9===0?1.8:1;
+   for(let x=0;x<=1280;x+=6){
+    const ridge=Math.exp(-Math.pow((x-810+n*1.8)/330,2));
+    const y=248+n*4+48*Math.sin(x/240+n*.07+phase)*surf-ridge*(85+75*buoy)*(1+Math.sin(x/(90+wind*40)+n*.055+phase));
+    if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }ctx.stroke();
+ }
+}
+function animate(){if(!playing||reduced.matches)return;phase+=.008;plot();frame=requestAnimationFrame(animate)}
+function mix(){inputs.forEach((input,i)=>{input.previousElementSibling.querySelector('output').value=input.value+'%';if(audio)gains[i].gain.setTargetAtTime(input.value/100*[.23,.15,.06][i],audio.currentTime,.07)});plot()}
+function setup(){
+ audio=new AudioContext();
+ const buffer=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ [370,1150,174.6].forEach((freq,i)=>{
+   const gain=audio.createGain(),pulse=audio.createGain(),lfo=audio.createOscillator(),depth=audio.createGain();
+   gain.gain.value=0;gains.push(gain);gain.connect(audio.destination);pulse.connect(gain);
+   pulse.gain.value=.54;lfo.frequency.value=[.12,.07,.19][i];depth.gain.value=.45;lfo.connect(depth).connect(pulse.gain);lfo.start();
+   if(i===2){const bell=audio.createOscillator();bell.frequency.value=freq;bell.connect(pulse);bell.start()}
+   else{const noise=audio.createBufferSource(),filter=audio.createBiquadFilter();noise.buffer=buffer;noise.loop=true;filter.type=i?'bandpass':'lowpass';filter.frequency.value=freq;noise.connect(filter).connect(pulse);noise.start(0,i)}
+ });mix();
+}
+button.onclick=async()=>{button.disabled=true;try{if(!audio)setup();if(playing)await audio.suspend();else await audio.resume();playing=!playing;button.textContent=playing?'Ⅱ Pause':'▶ Listen';button.setAttribute('aria-pressed',playing);cancelAnimationFrame(frame);animate()}catch{button.textContent='Retry audio'}finally{button.disabled=false}};
+preset.onchange=()=>{document.querySelector('h1').textContent=preset.value;inputs.forEach((input,i)=>input.value=presets[preset.selectedIndex][i]);mix()};
+inputs.forEach(input=>input.oninput=mix);mix();reduced.onchange=()=>{cancelAnimationFrame(frame);animate()};
+</script><script src="/templates/demo-bar.js" data-slug="tideline-radio" data-name="Tideline Radio" data-look="Coastal field instrument" data-kind="Ambient sound mixer"></script></body></html>

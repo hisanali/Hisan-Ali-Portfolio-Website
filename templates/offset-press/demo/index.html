@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow"><title>Offset Press · Poster studio</title>
+<style>
+@font-face{font-family:Geist;src:url(/desk/fonts/geist.woff2)}*{box-sizing:border-box}body{margin:0;font-family:Geist,Arial,sans-serif}button,select,input{font:inherit}button,select,input[type=range]{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-offset:3px}h1,p{margin:0}header,main,footer{width:min(1260px,92%);margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:20px 0;border-bottom:1px solid currentColor}header strong{font-size:1.25rem}small,footer,label,.micro{font:12px/1.5 ui-monospace,monospace;letter-spacing:.04em}footer{border-top:1px solid currentColor;border-bottom:0;margin-top:2rem}canvas{display:block;max-width:100%}button,select{min-height:42px}
+body{background:#e6e3d7;color:#20221d}main{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center;padding:42px 0}h1{font-size:clamp(3.8rem,8vw,8.4rem);line-height:.85;letter-spacing:-.085em;margin:18px 0 24px}h1 span{color:#ab311e}.intro{max-width:34ch;font-size:1.05rem}.controls{margin-top:32px;border-top:2px solid;padding:15px 0}.inks{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 18px}button{border:1px solid;background:transparent;color:inherit;padding:8px 13px}.inks [aria-pressed=true],#pull{background:#21221e;color:white}input{display:block;width:min(100%,340px);accent-color:#a93421;margin:12px 0 22px}figure{margin:0;background:#cecbbd;padding:6%;background-image:radial-gradient(#aaa695 1px,transparent 1px);background-size:7px 7px}canvas{width:100%;box-shadow:3px 6px 13px #443d3338}figcaption{margin-top:10px} @media(max-width:700px){main{display:flex;flex-direction:column;align-items:stretch;gap:20px}figure{order:1}.controls{order:2}.panel{display:contents}.intro{margin-bottom:5px}h1{margin-bottom:0}}
+
+</style></head><body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><header><strong>✳ Offset Press</strong><small>Independent print workshop</small></header><main><div class="panel"><h1>Make an<br><span>impression.</span></h1><p class="intro">Two inks, one sheet. Set the wave spacing and pull your own optical print.</p><div class="controls"><small>INK PAIR</small><div class="inks"><button aria-pressed="true">Signal</button><button aria-pressed="false">Botanical</button><button aria-pressed="false">Ultraviolet</button></div><label for="spacing">Wave spacing</label><input id="spacing" type="range" min="11" max="36" value="20"><button id="pull">Pull print ↓ PNG</button></div></div><figure><canvas id="sheet" width="960" height="1120" aria-label="Optical wave print preview"></canvas><figcaption class="micro">PROOF SHEET / 960 × 1120 PX</figcaption></figure></main>
+<script>
+const sheet=document.querySelector('#sheet'), ctx=sheet.getContext('2d');
+const pairs=[['#ee5036','#263d99'],['#408557','#f48755'],['#7838ab','#ff7457']];
+const buttons=[...document.querySelectorAll('.inks button')];
+const spacing=document.querySelector('#spacing');
+let pair=0;
+function draw(){
+  ctx.fillStyle='#f7edd6';ctx.fillRect(0,0,960,1120);
+  ctx.save();ctx.beginPath();ctx.rect(42,130,876,824);ctx.clip();
+  ctx.globalCompositeOperation='multiply';
+  pairs[pair].forEach((ink,layer)=>{
+    ctx.strokeStyle=ink;ctx.lineWidth=Number(spacing.value)*.49;
+    for(let y=-240;y<1200;y+=Number(spacing.value)){
+      ctx.beginPath();
+      for(let x=0;x<=960;x+=4){
+        const crest=145*Math.sin(x/180+y/155+layer*1.8)+67*Math.sin(x/108-y/200);
+        if(x===0)ctx.moveTo(x,y+crest);else ctx.lineTo(x,y+crest);
+      }
+      ctx.stroke();
+    }
+  });
+  ctx.restore();ctx.fillStyle='#21221e';ctx.font='bold 70px Arial';ctx.fillText('INTERFERENCE',40,97);
+  ctx.font='bold 63px Arial';ctx.fillText(buttons[pair].textContent.toUpperCase(),40,1037);
+  ctx.font='22px monospace';ctx.fillText('OFFSET PRESS   /   TWO-INK STUDIES',42,1087);
+  ctx.fillText('W.'+spacing.value,840,1087);
+}
+buttons.forEach((button,index)=>button.onclick=()=>{pair=index;buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===pair));draw()});
+spacing.oninput=draw;draw();
+document.querySelector('#pull').onclick=()=>{const link=document.createElement('a');link.download='offset-'+buttons[pair].textContent.toLowerCase()+'.png';link.href=sheet.toDataURL();link.click()};
+</script><script src="/templates/demo-bar.js" data-slug="offset-press" data-name="Offset Press" data-look="Two-ink print workshop" data-kind="Poster studio"></script></body></html>
