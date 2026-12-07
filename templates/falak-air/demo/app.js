@@ -91,7 +91,7 @@ function insets() {
   film.setInsets(r, bot - top + (view.seatsOn && !view.panelOn && !isPhone() ? stage.offsetWidth * 0.02 : 0), view.seatsOn && !view.panelOn ? Math.max(120, H - top - bot - 16) : 0);
 }
 new ResizeObserver(() => { insets(); kick(); }).observe(stage);
-addEventListener('scroll', () => { kick(); $('#hd').classList.toggle('is-solid', filmEl.getBoundingClientRect().bottom < 90); }, { passive: true });
+addEventListener('scroll', () => { kick(); const hdEl = $('#hd'); hdEl.classList.toggle('is-solid', filmEl.getBoundingClientRect().bottom < hdEl.offsetHeight + 30); }, { passive: true });
 
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-goto]');

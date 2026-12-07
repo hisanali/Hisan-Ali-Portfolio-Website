@@ -123,8 +123,7 @@ function seatArt() {
     <g class="st-slide"><g class="st-back"><rect x="212" y="170" width="44" height="170" rx="20" class="st-up"/><rect x="204" y="170" width="60" height="50" rx="16" fill="#f4efe6"/></g>
     <rect x="220" y="318" width="150" height="34" rx="15" class="st-up"/><rect class="st-leg" x="356" y="322" width="96" height="24" rx="12" fill="#dcc596"/></g>
     <rect x="204" y="352" width="190" height="14" rx="5" fill="#0d1238"/><path d="M236 366v20M360 366v20" stroke="#8d94bd" stroke-width="7"/>
-    <g class="st-tray"><rect x="380" y="290" width="150" height="9" rx="4" fill="#e9e2d2"/><path d="M400 290v-12h30v12M452 290q0-18 22-18t22 18z" fill="#d8b97f"/></g></g>
-    <text class="st-num" x="250" y="820" fill="#f4efe6" opacity=".14" font-family="Encode Sans Expanded, sans-serif" font-weight="300" font-size="150"></text></svg>`;
+    <g class="st-tray"><rect x="380" y="290" width="150" height="9" rx="4" fill="#e9e2d2"/><path d="M400 290v-12h30v12M452 290q0-18 22-18t22 18z" fill="#d8b97f"/></g></g></svg>`;
 }
 
 /* ----- scene 5: the view ----- */
@@ -139,7 +138,7 @@ const CSS = `.still .st-seat{fill:#dfe3f4;cursor:pointer;transition:fill .2s,opa
 .still :is(.st-back,.st-leg,.st-tray,.st-slide,.st-screen,.st-beam){transition:transform 1.4s cubic-bezier(.22,.7,.2,1),opacity .9s,fill .9s;transform-box:fill-box}
 .still .st-back{transform-origin:50% 100%;transform:rotate(-6deg)}.still .st-leg{transform-origin:0 50%;transform:rotate(78deg)}.still .st-tray{transform-origin:100% 50%;transform:translateX(60px);opacity:0}.still .st-beam{opacity:0}
 .still.is-open .st-screen{fill:#b9c6ff}.still.is-open .st-beam{opacity:.14}
-.still.m-relax .st-back{transform:rotate(-22deg)}.still.m-relax .st-leg{transform:rotate(30deg)}.still.m-relax .st-tray,.still.m-dine .st-tray{transform:none;opacity:1}
+.still.m-relax .st-back{transform:rotate(-22deg)}.still.m-relax .st-leg{transform:rotate(30deg)}.still.m-dine .st-tray{transform:none;opacity:1}
 .still.m-bed .st-back{transform:rotate(-84deg)}.still.m-bed .st-leg{transform:rotate(0deg)}.still.m-bed .st-slide{transform:translateX(70px)}`;
 
 export function initStills({ host, calm = false }) {
@@ -152,7 +151,7 @@ export function initStills({ host, calm = false }) {
   function paint() {
     const sel = store.selected && seatById(store.selected);
     for (const r of sc.plan.querySelectorAll('.st-seat')) { const s = seatById(r.dataset.id); r.classList.toggle('taken', s.taken); r.classList.toggle('sel', store.selected === s.id); r.classList.toggle('hov', store.hover === s.id); r.classList.toggle('dim', !matches(s, store.filter) && store.selected !== s.id); }
-    if (sel) { sc.seat.dataset.cab = sel.cabin; sc.seat.querySelector('.st-num').textContent = sel.id; }
+    if (sel) { sc.seat.dataset.cab = sel.cabin; }
   }
   function setMode(m) { S.mode = m; for (const k of ['relax', 'bed', 'dine']) sc.seat.classList.toggle('m-' + k, k === m); }
   let wasOpen = false;
