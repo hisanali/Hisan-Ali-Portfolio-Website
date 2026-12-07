@@ -159,14 +159,24 @@ function init() {
   }
 
   /* ---------- size ---------- */
-  function resize() {
-    const r = stage.getBoundingClientRect(); W = Math.max(2, Math.round(r.width)); H = Math.max(2, Math.round(r.height)); aspect = W / H;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2) * quality); renderer.setSize(W, H, false);
+  // Resizing a canvas wipes it, so only touch the renderer when the size really changed,
+  // and redraw straight away so no blank frame reaches the screen. Phones fire resize
+  // every time the address bar slides while scrolling; that used to flash the film.
+  let sizeKey = '';
+  function resize(drawNow) {
+    const r = stage.getBoundingClientRect(), w = Math.max(2, Math.round(r.width)), h = Math.max(2, Math.round(r.height));
+    const pr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2) * quality, key = `${w}x${h}@${pr}`;
+    if (key === sizeKey) return false;
+    sizeKey = key; W = w; H = h; aspect = W / H;
+    renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     camera.aspect = aspect; dirty = true;
+    if (drawNow && ready && started) { overlay(placeCamera()); renderer.render(scene, camera); dirty = false; }
+    return true;
   }
   let ready = false;
-  new ResizeObserver(() => { resize(); if (ready) kick(); }).observe(stage); resize();
-  addEventListener('resize', () => { resize(); if (ready) kick(); });
+  const onResize = () => { if (resize(true) && ready) kick(); };
+  new ResizeObserver(onResize).observe(stage); resize();
+  addEventListener('resize', onResize);
 
   /* ---------- scroll ---------- */
   const fixedP = qs.has('p') ? clamp(parseFloat(qs.get('p')) || 0, 0, 1) : null;
