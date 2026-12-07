@@ -87,6 +87,7 @@ svg { display: block; }
 .no-gl #film-canvas { display: none; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(4, 25, 43, .72), rgba(4, 25, 43, 0) 36%); transition: background .6s; }
 .stage[data-ch="hero"] .shade { background: linear-gradient(to top, rgba(4, 25, 43, .78), rgba(4, 25, 43, 0) 50%), linear-gradient(to right, rgba(4, 25, 43, .45), rgba(4, 25, 43, 0) 55%); }
+[dir="rtl"] .stage[data-ch="hero"] .shade { background: linear-gradient(to top, rgba(4, 25, 43, .78), rgba(4, 25, 43, 0) 50%), linear-gradient(to left, rgba(4, 25, 43, .5), rgba(4, 25, 43, 0) 55%); }
 .stage:is([data-ch="island"], [data-ch="boat"], [data-ch="surface"], [data-ch="reef"], [data-ch="dome"]) .shade { background: linear-gradient(to right, rgba(4, 25, 43, .66), rgba(4, 25, 43, 0) 52%), linear-gradient(to top, rgba(4, 25, 43, .5), rgba(4, 25, 43, 0) 30%); }
 [dir="rtl"] .stage:is([data-ch="island"], [data-ch="boat"], [data-ch="surface"], [data-ch="reef"], [data-ch="dome"]) .shade { background: linear-gradient(to left, rgba(4, 25, 43, .66), rgba(4, 25, 43, 0) 52%), linear-gradient(to top, rgba(4, 25, 43, .5), rgba(4, 25, 43, 0) 30%); }
 .stage[data-ch="tables"] .shade { background: linear-gradient(to right, rgba(4, 25, 43, .55), rgba(4, 25, 43, 0) 40%); }
@@ -124,7 +125,7 @@ svg { display: block; }
 [lang="ar"] .pick h2 { line-height: 1.35; font-weight: 600; }
 .pick-hint { color: var(--on2); font-size: .92rem; line-height: 1.45; }
 .pick-body { display: flex; flex-direction: column; gap: 14px; }
-.pick .chips { flex-wrap: nowrap; gap: 6px; }
+.pick .chips { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
 .pick .chip { flex: none; padding: 5px 11px; font-size: .84rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 36px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--lineD); background: transparent; color: var(--on); font-size: .88rem; font-weight: 600; transition: background .2s, border-color .2s, color .2s; }
