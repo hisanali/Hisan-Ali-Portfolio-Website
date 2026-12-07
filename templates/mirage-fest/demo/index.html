@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mirage Fest — Music and light festival tickets and merch (template demo)</title>
+<meta name="description" content="A website template demo for a fictional two-night music and light festival on a beach near Muscat: a liquid chrome shader that pulses to a generated synth loop, line-up with previews, a timetable that builds your schedule and warns about clashes, tickets, merch shop, checkout and a festival map.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/mirage-fest/">
+<meta name="theme-color" content="#0b0618">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Syne+Mono&family=Unbounded:wght@300..900&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<script src="/templates/demo-bar.js" data-slug="mirage-fest" data-name="Mirage Fest" data-look="Psychedelic and generative" data-kind="music festival" defer></script>
+<link rel="stylesheet" href="/templates/mirage-fest/demo/mirage.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<canvas id="sky" class="sky" aria-hidden="true"></canvas>
+<div class="sky-still" aria-hidden="true">
+  <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="st-a" cx="30%" cy="30%" r="60%"><stop offset="0" stop-color="#ff4fb8" stop-opacity=".85"/><stop offset="1" stop-color="#ff4fb8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="st-b" cx="70%" cy="40%" r="55%"><stop offset="0" stop-color="#3ef2d0" stop-opacity=".7"/><stop offset="1" stop-color="#3ef2d0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="st-c" cx="50%" cy="80%" r="60%"><stop offset="0" stop-color="#ffc85a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="st-d" cx="80%" cy="85%" r="50%"><stop offset="0" stop-color="#8f6bff" stop-opacity=".8"/><stop offset="1" stop-color="#8f6bff" stop-opacity="0"/></radialGradient>
+      <filter id="st-warp" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".0022 .006" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="260"/></filter>
+    </defs>
+    <rect width="1600" height="1000" fill="#0b0618"/>
+    <g filter="url(#st-warp)">
+      <rect width="1600" height="1000" fill="url(#st-d)"/>
+      <rect width="1600" height="1000" fill="url(#st-a)"/>
+      <rect width="1600" height="1000" fill="url(#st-b)"/>
+      <rect width="1600" height="1000" fill="url(#st-c)"/>
+      <g fill="none" stroke="#f4eeff" stroke-opacity=".22" stroke-width="3">
+        <path d="M-50 420C200 380 420 470 700 430s560-60 950 10"/><path d="M-50 470C220 430 430 520 720 480s560-60 930 10"/><path d="M-50 520C240 480 440 570 740 530s560-60 910 10"/>
+        <path d="M-50 640C260 600 460 690 760 650s560-60 890 10"/><path d="M-50 700C280 660 480 750 780 710s560-60 870 10"/>
+      </g>
+    </g>
+    <rect width="1600" height="1000" fill="#0b0618" opacity=".38"/>
+  </svg>
+</div>
+
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <a class="logo" href="#top" aria-label="Mirage Fest home">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ef2d0"/><stop offset=".5" stop-color="#c9b8ff"/><stop offset="1" stop-color="#ff4fb8"/></linearGradient></defs><circle cx="24" cy="20" r="12" fill="url(#lg-logo)"/><g fill="none" stroke="url(#lg-logo)" stroke-width="2.6" stroke-linecap="round"><path d="M5 34c5-3 9 3 14 0s9 3 14 0 8 3 10 1"/><path d="M8 41c4-2 8 2 12 0s8 2 12 0 6 2 8 1"/></g></svg>
+      <span>Mirage<b>Fest</b></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#lineup">Line-up</a><a href="#timetable">Timetable</a><a href="#tickets">Tickets</a><a href="#merch">Merch</a><a href="#map">Map</a><a href="#faq">FAQ</a>
+    </nav>
+    <div class="hd-act">
+      <button class="hbtn hb-listen" type="button" data-listen aria-pressed="false"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg><span data-listen-text>Listen</span></button>
+      <button class="hbtn hb-cart" type="button" data-open-cart aria-label="Open cart, 0 items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h2.6l2.3 11h9.8l2.1-8H7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="19.5" r="1.6"/><circle cx="17" cy="19.5" r="1.6"/></svg><span class="badge" data-cart-count>0</span></button>
+      <button class="hbtn hb-menu" type="button" aria-expanded="false" aria-controls="mnav" data-menu aria-label="Open menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <nav class="mnav" id="mnav" aria-label="Mobile" hidden>
+    <a href="#lineup">Line-up</a><a href="#timetable">Timetable</a><a href="#tickets">Tickets</a><a href="#merch">Merch</a><a href="#map">Site map</a><a href="#faq">FAQ</a>
+    <a class="btn btn-iri" href="#tickets">Get tickets</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero" id="top" data-hue="0" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="kicker"><span class="pulse-dot" aria-hidden="true"></span>Two nights of sound and light on the sand</p>
+      <h1 class="title" id="hero-title" aria-label="Mirage Fest 2027">
+        <span class="t1" aria-hidden="true" data-warp><span class="wl">M</span><span class="wl">I</span><span class="wl">R</span><span class="wl">A</span><span class="wl">G</span><span class="wl">E</span></span>
+        <span class="t2" aria-hidden="true" data-warp><span class="wl">F</span><span class="wl">E</span><span class="wl">S</span><span class="wl">T</span><span class="wl wl-y">’27</span></span>
+      </h1>
+      <div class="hero-card glass">
+        <p class="when"><strong>Thu 18 – Fri 19 Feb 2027</strong><span>Yiti beach, Muscat · gates 17:00 – 02:00</span></p>
+        <div class="count" role="timer" aria-label="Time until the gates open">
+          <div><b data-cd="d">--</b><span>days</span></div>
+          <div><b data-cd="h">--</b><span>hours</span></div>
+          <div><b data-cd="m">--</b><span>mins</span></div>
+          <div><b data-cd="s">--</b><span>secs</span></div>
+        </div>
+        <div class="hero-cta">
+          <a class="btn btn-iri" href="#tickets">Get tickets<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn btn-ghost" href="#lineup">See the line-up</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-orb">
+      <div class="orb-wrap" data-orb>
+        <canvas class="ring" id="ring" aria-hidden="true"></canvas>
+        <button class="orb" type="button" data-listen aria-pressed="false" aria-describedby="now-txt">
+          <span class="orb-shine" aria-hidden="true"></span>
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+          <span class="orb-l" data-listen-text>Listen</span>
+        </button>
+      </div>
+      <div class="orb-panel glass">
+        <p class="now" id="now-txt" data-now aria-live="polite">Sound is off. Press listen for a synth loop made live in your browser.</p>
+        <div class="styles" role="group" aria-label="Loop style">
+          <button type="button" class="chip" data-style="house" aria-pressed="true">House</button>
+          <button type="button" class="chip" data-style="techno" aria-pressed="false">Techno</button>
+          <button type="button" class="chip" data-style="ambient" aria-pressed="false">Ambient</button>
+          <button type="button" class="chip" data-style="disco" aria-pressed="false">Disco</button>
+          <button type="button" class="chip" data-style="breaks" aria-pressed="false">Breaks</button>
+          <button type="button" class="chip" data-style="dub" aria-pressed="false">Dub</button>
+        </div>
+        <label class="vol"><span>Volume</span><input type="range" min="0" max="100" value="55" data-vol></label>
+      </div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true"><div class="mq-track"><span>Neon Dhow</span><i>✦</i><span>Halcyon Wadi</span><i>✦</i><span>Velvet Haboob</span><i>✦</i><span>Iris Khareef</span><i>✦</i><span>Mirrorsand</span><i>✦</i><span>Prism Falaj</span><i>✦</i><span>Opal Tide Collective</span><i>✦</i><span>Juniper Voltage</span><i>✦</i><span>Neon Dhow</span><i>✦</i><span>Halcyon Wadi</span><i>✦</i><span>Velvet Haboob</span><i>✦</i><span>Iris Khareef</span><i>✦</i><span>Mirrorsand</span><i>✦</i><span>Prism Falaj</span><i>✦</i><span>Opal Tide Collective</span><i>✦</i><span>Juniper Voltage</span><i>✦</i></div></div>
+</section>
+
+<section class="sec" id="about" data-hue=".08" aria-labelledby="about-title">
+  <div class="wrap">
+    <div class="slab about">
+      <div>
+        <p class="eyebrow">The festival</p>
+        <h2 id="about-title">A beach that <em class="iri">shimmers</em> after dark</h2>
+        <p class="lede">For two nights the sand at Yiti turns into three stages, a light garden and a food souq. Mirrors, lasers and slow-moving colour wash over the mountains while the sea keeps time.</p>
+      </div>
+      <ul class="facts">
+        <li><b>3</b><span>stages: Dune, Tide and the Halo Dome</span></li>
+        <li><b>28</b><span>acts across two nights</span></li>
+        <li><b>9</b><span>hours of music each night, 17:00 – 02:00</span></li>
+        <li><b>4</b><span>free water refill points. Bring a bottle</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="lineup" data-hue=".22" aria-labelledby="lu-title">
+  <div class="wrap">
+    <div class="slab">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Line-up</p>
+          <h2 id="lu-title">28 acts, three stages, <em class="iri">two nights</em></h2>
+        </div>
+        <p class="lede">Press <b>preview</b> on any act and the whole site changes its sound and colour to their style. Every artist here is fictional.</p>
+      </div>
+      <div class="headliners" data-headliners></div>
+      <div class="filters">
+        <div class="fgroup" role="group" aria-label="Filter by night">
+          <span class="flabel" aria-hidden="true">Night</span>
+          <button type="button" class="chip" data-lu-day="all" aria-pressed="true">Both</button>
+          <button type="button" class="chip" data-lu-day="thu" aria-pressed="false">Thu 18</button>
+          <button type="button" class="chip" data-lu-day="fri" aria-pressed="false">Fri 19</button>
+        </div>
+        <div class="fgroup" role="group" aria-label="Filter by stage">
+          <span class="flabel" aria-hidden="true">Stage</span>
+          <button type="button" class="chip" data-lu-stage="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-lu-stage="dune" aria-pressed="false">Dune</button>
+          <button type="button" class="chip" data-lu-stage="tide" aria-pressed="false">Tide</button>
+          <button type="button" class="chip" data-lu-stage="halo" aria-pressed="false">Halo Dome</button>
+        </div>
+        <p class="fcount" data-lu-count aria-live="polite"></p>
+      </div>
+      <ul class="lu-grid" data-lu-grid></ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="timetable" data-hue=".42" aria-labelledby="tt-title">
+  <div class="wrap">
+    <div class="slab">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Timetable</p>
+          <h2 id="tt-title">Star your sets, build <em class="iri">my schedule</em></h2>
+        </div>
+        <p class="lede">Tap a set to star it. If two starred sets overlap we flag the clash, so you can choose before the night.</p>
+      </div>
+      <div class="tt-bar">
+        <div class="tabs" role="tablist" aria-label="Choose a night">
+          <button type="button" role="tab" id="tt-tab-thu" aria-controls="tt-panel" aria-selected="true" data-tt-night="thu">Thu 18 Feb</button>
+          <button type="button" role="tab" id="tt-tab-fri" aria-controls="tt-panel" aria-selected="false" tabindex="-1" data-tt-night="fri">Fri 19 Feb</button>
+        </div>
+        <p class="tt-legend"><span class="lg-star" aria-hidden="true"></span>Starred <span class="lg-clash" aria-hidden="true"></span>Clash</p>
+      </div>
+      <div class="tt-layout">
+        <div class="tt-scroll" id="tt-panel" role="tabpanel" aria-labelledby="tt-tab-thu" tabindex="0">
+          <div class="tt" data-tt></div>
+        </div>
+        <aside class="mysched" aria-labelledby="ms-title">
+          <div class="ms-head"><h3 id="ms-title">My schedule</h3><button type="button" class="link-btn" data-ms-clear>Clear</button></div>
+          <p class="ms-sum" data-ms-sum aria-live="polite"></p>
+          <div data-ms-list></div>
+        </aside>
+      </div>
+      <p class="tt-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>On a phone, swipe the grid sideways to see every hour.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="tickets" data-hue=".62" aria-labelledby="tk-title">
+  <div class="wrap">
+    <div class="slab">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Tickets</p>
+          <h2 id="tk-title">Pick your <em class="iri">nights</em></h2>
+        </div>
+        <p class="lede">E-tickets go to your phone. Ages 16 and over; under 18s come with an adult. Prices in Omani rial include VAT.</p>
+      </div>
+      <div class="tiers" data-tiers></div>
+      <h3 class="sub-h">Add-ons</h3>
+      <div class="addons" data-addons></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="merch" data-hue=".78" aria-labelledby="mc-title">
+  <div class="wrap">
+    <div class="slab">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Merch</p>
+          <h2 id="mc-title">Wear the <em class="iri">mirage</em></h2>
+        </div>
+        <p class="lede">Printed in small runs. Delivered in Muscat or collected at the merch tent on the night.</p>
+      </div>
+      <div class="shopbar">
+        <label class="search"><span class="sr">Search merch</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="Search tees, caps, posters…" data-m-search autocomplete="off"></label>
+        <div class="fgroup cats" role="group" aria-label="Filter by category">
+          <button type="button" class="chip" data-m-cat="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-m-cat="apparel" aria-pressed="false">Apparel</button>
+          <button type="button" class="chip" data-m-cat="headwear" aria-pressed="false">Headwear</button>
+          <button type="button" class="chip" data-m-cat="drinkware" aria-pressed="false">Bottles</button>
+          <button type="button" class="chip" data-m-cat="posters" aria-pressed="false">Posters</button>
+          <button type="button" class="chip" data-m-cat="extras" aria-pressed="false">Extras</button>
+        </div>
+        <div class="shopbar-r">
+          <button type="button" class="chip chip-wish" data-m-wish aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>Wishlist <span data-wish-count>0</span></button>
+          <label class="sort"><span>Sort</span><select data-m-sort><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name</option></select></label>
+        </div>
+      </div>
+      <p class="fcount" data-m-count aria-live="polite"></p>
+      <ul class="m-grid" data-m-grid></ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="map" data-hue=".9" aria-labelledby="map-title">
+  <div class="wrap">
+    <div class="slab">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Site map</p>
+          <h2 id="map-title">Find your way on <em class="iri">the sand</em></h2>
+        </div>
+        <p class="lede">Tap a pin for what is there and when it is open. Water refill points and first aid run all night.</p>
+      </div>
+      <div class="map-layout">
+        <div>
+          <div class="fgroup map-cats" role="group" aria-label="Show on the map">
+            <button type="button" class="chip mc-stage" data-map-cat="stage" aria-pressed="true"><i aria-hidden="true"></i>Stages</button>
+            <button type="button" class="chip mc-food" data-map-cat="food" aria-pressed="true"><i aria-hidden="true"></i>Food</button>
+            <button type="button" class="chip mc-water" data-map-cat="water" aria-pressed="true"><i aria-hidden="true"></i>Water</button>
+            <button type="button" class="chip mc-aid" data-map-cat="aid" aria-pressed="true"><i aria-hidden="true"></i>First aid</button>
+            <button type="button" class="chip mc-fac" data-map-cat="fac" aria-pressed="true"><i aria-hidden="true"></i>Facilities</button>
+          </div>
+          <div class="map-scroll" tabindex="0" role="region" aria-label="Festival grounds map. Scroll sideways on small screens.">
+            <div class="map-stage" data-map></div>
+          </div>
+        </div>
+        <aside class="map-info" aria-live="polite" data-map-info></aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq" data-hue=".05" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="slab faq-slab">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title">Good to <em class="iri">know</em></h2>
+        <p class="lede">Still stuck? On a live site this would open a chat with the festival team.</p>
+        <p class="addr"><b>Yiti beach, Muscat</b><small>Fictional address for this demo</small></p>
+      </div>
+      <div class="faq">
+        <details><summary>What time do the gates open and close?</summary><p>Gates open at 17:00 both nights and the last set ends at 02:00. Re-entry is allowed until 22:00 with your wristband.</p></details>
+        <details><summary>How do e-tickets work?</summary><p>Your ticket is a code on your phone. Show it at the box office tent by the main gate to get your wristband. Screenshots work if the signal is weak.</p></details>
+        <details><summary>Can I bring my own water?</summary><p>Bring an empty bottle and fill it for free at any of the four water points. Sealed bottles under 1 litre are fine too. No glass on the beach.</p></details>
+        <details><summary>How do I get there?</summary><p>Take the return shuttle from Qurum (an add-on with your ticket), drive and park on site, or book a ride to the drop-off lane by the main gate.</p></details>
+        <details><summary>Is it family friendly?</summary><p>Ages 16 and over. Under 18s must come with an adult who holds a ticket for the same night. The Halo Dome is the calmest stage.</p></details>
+        <details><summary>What about the camping pods?</summary><p>Each pod sleeps two, has a fan, a light and a lockable door, and is yours for both nights. Showers and a sunrise breakfast are included.</p></details>
+        <details><summary>Can I get a refund?</summary><p>Tickets can be transferred to a friend free of charge until 48 hours before the gates open. If the festival is cancelled you get a full refund.</p></details>
+        <details><summary>Is there somewhere to pray?</summary><p>Yes. A quiet prayer area with washing facilities sits on the east side of the grounds, away from the stages.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec finale" data-hue=".3" aria-labelledby="fin-title">
+  <div class="wrap">
+    <div class="slab fin">
+      <h2 id="fin-title">See you on <em class="iri">the sand</em></h2>
+      <p class="lede">Two-night passes from 26 OMR. General tickets are going fast.</p>
+      <div class="hero-cta"><a class="btn btn-iri" href="#tickets">Get tickets</a><button class="btn btn-ghost" type="button" data-listen aria-pressed="false"><span data-listen-text>Listen</span></button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="logo" href="#top"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="20" r="12" fill="url(#lg-logo)"/><g fill="none" stroke="url(#lg-logo)" stroke-width="2.6" stroke-linecap="round"><path d="M5 34c5-3 9 3 14 0s9 3 14 0 8 3 10 1"/><path d="M8 41c4-2 8 2 12 0s8 2 12 0 6 2 8 1"/></g></svg><span>Mirage<b>Fest</b></span></a>
+        <p>Thu 18 – Fri 19 Feb 2027<br>Yiti beach, Muscat <small>(fictional address for this demo)</small></p>
+      </div>
+      <div>
+        <h3>Festival</h3>
+        <ul><li><a href="#lineup">Line-up</a></li><li><a href="#timetable">Timetable</a></li><li><a href="#map">Site map</a></li><li><a href="#faq">FAQ</a></li></ul>
+      </div>
+      <div>
+        <h3>Shop</h3>
+        <ul><li><a href="#tickets">Tickets</a></li><li><a href="#tickets">Add-ons</a></li><li><a href="#merch">Merch</a></li><li><button type="button" class="link-btn" data-open-cart>Your cart</button></li></ul>
+      </div>
+      <div>
+        <h3>Get the drop</h3>
+        <p>Set times, new acts and the merch drop, straight to your inbox.</p>
+        <form class="news" data-news novalidate><label class="sr" for="n-email">Email address</label><input id="n-email" type="email" autocomplete="email" placeholder="you@example.com"><button class="btn btn-iri btn-sm" type="submit">Sign up</button></form>
+        <p class="msg" data-news-msg aria-live="polite"></p>
+        <p class="note">Demo: nothing is sent.</p>
+      </div>
+    </div>
+    <div class="foot-small"><p>Mirage Fest is a fictional music festival, made to show a website style. All artists are invented. © 2026</p><a href="/templates/">More templates</a></div>
+  </div>
+</footer>
+
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <symbol id="ripple" viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M-10 60c30-14 50 14 80 0s50 14 80 0 40 14 60 4"/><path d="M-10 80c30-14 50 14 80 0s50 14 80 0 40 14 60 4"/><path d="M-10 100c30-14 50 14 80 0s50 14 80 0 40 14 60 4"/><path d="M-10 120c30-14 50 14 80 0s50 14 80 0 40 14 60 4"/><path d="M-10 140c30-14 50 14 80 0s50 14 80 0 40 14 60 4"/></g></symbol>
+</svg>
+
+<dialog class="drawer" id="cart" aria-labelledby="cart-title">
+  <div class="dr-head"><h2 id="cart-title">Your cart</h2><button class="x" type="button" data-close aria-label="Close cart"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
+  <div class="dr-body" data-cart-body></div>
+  <div class="dr-foot" data-cart-foot></div>
+</dialog>
+
+<dialog class="modal qv" id="qv" aria-labelledby="qv-title"><div data-qv></div></dialog>
+
+<dialog class="modal co" id="co" aria-labelledby="co-title">
+  <div class="co-head">
+    <div class="co-top"><h2 id="co-title">Checkout</h2><button class="x" type="button" data-close aria-label="Close checkout"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
+    <ol class="co-steps" data-co-steps><li>Details</li><li>Delivery</li><li>Payment</li><li>Review</li></ol>
+  </div>
+  <div class="co-body" data-co-body></div>
+</dialog>
+
+<div class="toasts" role="status" aria-live="polite" data-toasts></div>
+
+<script src="/templates/mirage-fest/demo/fx.js" defer></script>
+<script src="/templates/mirage-fest/demo/art.js" defer></script>
+<script src="/templates/mirage-fest/demo/app.js" defer></script>
+</body>
+</html>

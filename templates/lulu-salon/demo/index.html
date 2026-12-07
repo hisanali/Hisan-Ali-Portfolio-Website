@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lulu — Salon and spa booking app (template demo)</title>
+<meta name="description" content="An app template demo for a fictional Muscat beauty salon and spa: soft 3D clay design, a try-a-look studio for nails, hair and lips, booking with real time slots, visits, loyalty pearls and a gift card designer.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/lulu-salon/">
+<meta name="theme-color" content="#f4eef6">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Rubik:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/lulu-salon/demo/lulu.css">
+<script src="/templates/demo-bar.js" data-slug="lulu-salon" data-name="Lulu" data-look="Soft 3D clay" data-kind="salon booking app" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7zM19 16c.3 1.6 1 2.3 2.5 2.5-1.5.2-2.2 1-2.5 2.5-.3-1.5-1-2.3-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z"/></symbol>
+  <symbol id="i-visits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11.5" rx="2.5"/><path d="M3 9h18M12 9v11.5M12 9C9 9 7 7.8 7 6.2 7 4.9 8 4 9.2 4 11 4 12 6.5 12 9zM12 9c3 0 5-1.2 5-2.8C17 4.9 16 4 14.8 4 13 4 12 6.5 12 9z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/></symbol>
+  <symbol id="i-cal-plus" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13v5M9.5 15.5h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M7 4h10a1.5 1.5 0 0 1 1.5 1.5V20L12 16l-6.5 4V5.5A1.5 1.5 0 0 1 7 4z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V5.5a1.5 1.5 0 0 1 3 0V13c0 4.5-2.4 7.5-6 7.5-2.6 0-4-1.3-5.4-3.8L4 13.6a1.4 1.4 0 0 1 2.4-1.4L8 14"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10.5q1 1 2 0M13.5 10.5q1 1 2 0M9 15q3 2.5 6 0"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M12 3v18M5 6h4v12H5zM15 6h4v12h-4z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 4v-4H7a2.5 2.5 0 0 1-2.5-2.5z"/></symbol>
+</svg>
+
+<div class="ambient" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i></div>
+
+<div class="app" id="app">
+  <nav class="nav" aria-label="Main">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><i></i></span>
+      <span class="brand-t"><b>lulu</b><small>salon &amp; spa · Muscat</small></span>
+    </div>
+    <ul class="tabs">
+      <li><button class="tab" type="button" data-tab="home" aria-current="page"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></span><span class="tl">Home</span></button></li>
+      <li><button class="tab" type="button" data-tab="book"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></span><span class="tl">Book</span></button></li>
+      <li><button class="tab tab-try" type="button" data-tab="try"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg></span><span class="tl">Try a look</span></button></li>
+      <li><button class="tab" type="button" data-tab="visits"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-visits"/></svg><b class="badge" id="visitBadge" hidden></b></span><span class="tl">Visits</span></button></li>
+      <li><button class="tab" type="button" data-tab="profile"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span><span class="tl">Profile</span></button></li>
+    </ul>
+    <aside class="getapp" aria-labelledby="gaH">
+      <div class="ga-phone" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2 id="gaH">Get the Lulu app</h2>
+      <p>On a phone this demo becomes the full app: tab bar, bottom sheets and squishy buttons.</p>
+      <button class="btn btn-soft btn-sm" type="button" id="gaSend"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Text me the link</button>
+    </aside>
+    <button class="me-chip" type="button" data-tab="profile" id="meChip"><span class="av-sm" id="meAv" aria-hidden="true"></span><span><b id="meName">Maha</b><small id="meSub">Demo account</small></span></button>
+  </nav>
+
+  <div class="main">
+    <header class="appbar">
+      <span class="logo logo-sm" aria-hidden="true"><i></i></span>
+      <div class="ab-t">
+        <p class="hello" id="hello">Good evening, Maha</p>
+        <h1 id="scrTitle">Home</h1>
+      </div>
+      <span class="demo-pill">Sample data</span>
+      <button class="icon-btn" type="button" id="bellBtn" aria-label="Notifications, 2 new"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><b class="dot" id="bellDot"></b></button>
+      <button class="icon-btn av-btn" type="button" data-tab="profile" aria-label="Profile"><span class="av-sm" id="abAv" aria-hidden="true"></span></button>
+    </header>
+
+    <main class="screens" id="screens">
+      <!-- HOME -->
+      <section class="screen" data-screen="home" aria-label="Home">
+        <div class="home-grid">
+          <article class="hero" aria-labelledby="heroH">
+            <div class="hero-3d" id="heroStage" data-layout="hero">
+              <div class="clay3d" id="clay3d">
+                <canvas aria-hidden="true"></canvas>
+                <div class="clay-fb" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div>
+              </div>
+            </div>
+            <div class="hero-txt">
+              <p class="eyebrow">Beauty &amp; spa · Shatti Al Qurum</p>
+              <h2 id="heroH" class="display">Your glow, booked in one tap.</h2>
+              <p class="hero-p">Hair, nails, brows, massage and bridal, with stylists who remember exactly how you like it.</p>
+              <div class="row">
+                <button class="btn btn-primary" type="button" data-go="book">Book a visit</button>
+                <button class="btn btn-soft" type="button" data-go="try"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg>Try a look</button>
+              </div>
+              <p class="tap-hint" aria-hidden="true">Tap the clay. It squishes.</p>
+            </div>
+          </article>
+
+          <article class="card next-card" id="nextCard" aria-labelledby="nextH"></article>
+          <article class="card pearl-mini" id="pearlMini" aria-labelledby="pmH"></article>
+
+          <article class="card offers-card" aria-labelledby="offH">
+            <div class="card-h"><h2 id="offH">This week at Lulu</h2><span class="muted sm">Sample offers</span></div>
+            <ul class="offer-rail" id="offerRail"></ul>
+          </article>
+
+          <article class="card looks-card" aria-labelledby="lkH">
+            <div class="card-h"><h2 id="lkH">Your saved looks</h2><button class="link" type="button" data-go="try">Open studio</button></div>
+            <ul class="look-list" id="homeLooks"></ul>
+          </article>
+
+          <article class="card team-card" aria-labelledby="tmH">
+            <div class="card-h"><h2 id="tmH">Free today</h2><button class="link" type="button" data-go="book">See all times</button></div>
+            <ul class="team-row" id="teamRow"></ul>
+          </article>
+
+          <article class="card visit-card" aria-labelledby="vuH">
+            <div class="map" aria-hidden="true">
+              <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice"><rect width="320" height="150" fill="#dcf3ea"/><path d="M0 108c60-14 110 10 170-4s100-24 150-10v56H0z" fill="#bfe3f4"/><path d="M0 118c60-12 112 8 172-4s98-20 148-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M-10 58c80 8 150-22 340-6M70-6c10 50 2 80 22 112M220-6c-6 40 8 70 0 110" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g transform="translate(168 50)"><ellipse cx="0" cy="30" rx="16" ry="5" fill="#000" opacity=".1"/><path d="M0 28S-15 13-15 1a15 15 0 0 1 30 0C15 13 0 28 0 28z" fill="#8b6ae8"/><circle r="6.5" cy="0" fill="#fbf7f4"/></g></svg>
+            </div>
+            <div class="vu-body">
+              <h2 id="vuH">Visit us</h2>
+              <p><b>Lulu Salon &amp; Spa</b>, Shatti Al Qurum, Muscat <span class="note">Fictional address for this demo</span></p>
+              <p class="muted">Sat to Thu 10:00 to 22:00 · Fri 14:00 to 22:00 · Ladies only, free parking</p>
+              <div class="row">
+                <button class="btn btn-soft btn-sm" type="button" data-toast="A live app would open directions to the salon in your maps app. Demo: nothing is opened."><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Directions</button>
+                <button class="btn btn-soft btn-sm" type="button" data-toast="A live app would open a chat with the front desk. Demo: nothing is sent."><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg>Message us</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- BOOK -->
+      <section class="screen" data-screen="book" aria-label="Book a visit" hidden>
+        <div class="book-grid">
+          <div class="book-main">
+            <ol class="stepper" id="stepper" aria-label="Booking steps"></ol>
+            <div class="step" data-step="1">
+              <div class="step-h"><h2>Choose your treatments</h2><p class="muted">Pick one or more. Times and prices add up as you go.</p></div>
+              <div class="chips" id="catChips" role="group" aria-label="Filter by category"></div>
+              <ul class="svc-list" id="svcList"></ul>
+            </div>
+            <div class="step" data-step="2" hidden>
+              <div class="step-h"><h2>Who would you like?</h2><p class="muted" id="styHint">Every stylist below can do your whole visit.</p></div>
+              <ul class="sty-list" id="styList"></ul>
+            </div>
+            <div class="step" data-step="3" hidden>
+              <div class="step-h"><h2>Pick a day and time</h2><p class="muted" id="timeHint">Live availability for the next two weeks, in Muscat time.</p></div>
+              <div class="day-strip" id="dayStrip" role="group" aria-label="Day"></div>
+              <div class="slots" id="slots"></div>
+              <ul class="legend" aria-label="Legend">
+                <li><i class="lg-free"></i>Free</li><li><i class="lg-last"></i>Last one</li><li><i class="lg-full"></i>Booked</li><li><i class="lg-past"></i>Gone</li>
+              </ul>
+            </div>
+            <div class="step" data-step="4" hidden>
+              <div class="step-h"><h2>Little extras</h2><p class="muted">Optional add-ons, chosen for your treatments.</p></div>
+              <ul class="addon-list" id="addonList"></ul>
+              <label class="field"><span>Note for your stylist <small class="muted">(optional)</small></span><textarea id="bkNote" rows="2" maxlength="160" placeholder="For example: sensitive scalp, a photo of the shade I like"></textarea></label>
+            </div>
+          </div>
+          <aside class="book-side card" aria-labelledby="sumH">
+            <h2 id="sumH">Your visit</h2>
+            <div id="sumBody"></div>
+            <div class="mini-cal" id="miniCal"></div>
+            <div class="sum-foot">
+              <p class="sum-total"><span>Total</span><b id="sumTotal">OMR 0.000</b></p>
+              <button class="btn btn-primary btn-block" type="button" id="sumNext">Continue</button>
+              <p class="tiny muted">Pay at the salon. Free changes up to 6 hours before.</p>
+            </div>
+          </aside>
+        </div>
+        <div class="book-bar" id="bookBar">
+          <div class="bb-t"><b id="bbTotal">OMR 0.000</b><span id="bbMeta">Pick a treatment</span></div>
+          <button class="btn btn-back" type="button" id="bbBack" aria-label="Previous step"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <button class="btn btn-primary" type="button" id="bbNext">Continue</button>
+        </div>
+      </section>
+
+      <!-- TRY A LOOK -->
+      <section class="screen" data-screen="try" aria-label="Try a look" hidden>
+        <div class="try-grid">
+          <div class="stage card" id="stage">
+            <div class="stage-top">
+              <p class="look-name"><span class="muted sm">Live preview</span><b id="lookTitle">Your look</b></p>
+              <button class="btn btn-soft btn-sm" type="button" id="cmpBtn" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-compare"/></svg>Hold to compare</button>
+            </div>
+            <div class="stage-art" id="stageArt" data-view="hand">
+              <figure class="art art-face" id="artFace"><figcaption class="sr">Illustrated face showing the hair, lip and brow choices</figcaption></figure>
+              <figure class="art art-hand" id="artHand"><figcaption class="sr">Illustrated hand showing the nail colour, shape and finish</figcaption></figure>
+            </div>
+            <p class="look-desc" id="lookDesc" aria-live="polite"></p>
+          </div>
+          <div class="controls card">
+            <div class="ctl-tabs" role="tablist" aria-label="What to try">
+              <button role="tab" type="button" id="ct-nails" aria-controls="cp-nails" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Nails</button>
+              <button role="tab" type="button" id="ct-hair" aria-controls="cp-hair" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-face"/></svg>Hair</button>
+              <button role="tab" type="button" id="ct-face" aria-controls="cp-face" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Lips &amp; brows</button>
+            </div>
+            <div class="ctl-panel" role="tabpanel" id="cp-nails" aria-labelledby="ct-nails">
+              <fieldset class="opt"><legend>Colour <span id="nailCName" class="opt-v"></span></legend><div class="swatches" id="nailColors"></div></fieldset>
+              <fieldset class="opt"><legend>Shape</legend><div class="pills" id="nailShapes"></div></fieldset>
+              <fieldset class="opt"><legend>Finish</legend><div class="pills" id="nailFinish"></div></fieldset>
+              <label class="switch-row"><span>Pearl accent on the ring finger</span><input type="checkbox" role="switch" id="nailAccent" checked></label>
+            </div>
+            <div class="ctl-panel" role="tabpanel" id="cp-hair" aria-labelledby="ct-hair" hidden>
+              <fieldset class="opt"><legend>Hair colour <span id="hairCName" class="opt-v"></span></legend><div class="swatches" id="hairColors"></div></fieldset>
+              <fieldset class="opt"><legend>Style</legend><div class="pills" id="hairStyles"></div></fieldset>
+              <label class="switch-row"><span>Pearl drop earrings</span><input type="checkbox" role="switch" id="earrings" checked></label>
+            </div>
+            <div class="ctl-panel" role="tabpanel" id="cp-face" aria-labelledby="ct-face" hidden>
+              <fieldset class="opt"><legend>Lip shade <span id="lipName" class="opt-v"></span></legend><div class="swatches" id="lipColors"></div></fieldset>
+              <fieldset class="opt"><legend>Brows</legend><div class="pills" id="browStyles"></div></fieldset>
+            </div>
+            <fieldset class="opt opt-skin"><legend>Skin tone</legend><div class="swatches sw-sm" id="skinTones"></div></fieldset>
+            <div class="try-actions">
+              <button class="btn btn-soft" type="button" id="saveLook"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save look</button>
+              <button class="btn btn-primary" type="button" id="bookLook"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg>Book this look</button>
+            </div>
+            <div class="saved">
+              <h2 class="h-sm">Saved looks</h2>
+              <ul class="look-list" id="tryLooks"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISITS -->
+      <section class="screen" data-screen="visits" aria-label="Visits" hidden>
+        <div class="visits-grid">
+          <div class="card v-list-card">
+            <div class="seg" role="tablist" aria-label="Visits">
+              <button role="tab" type="button" id="vt-up" aria-controls="vp-list" aria-selected="true">Upcoming <b id="upCount"></b></button>
+              <button role="tab" type="button" id="vt-past" aria-controls="vp-list" aria-selected="false" tabindex="-1">Past</button>
+            </div>
+            <div role="tabpanel" id="vp-list" aria-labelledby="vt-up"><ul class="v-list" id="vList"></ul></div>
+          </div>
+          <aside class="v-side">
+            <div class="card cal-card">
+              <div class="cal-h"><button class="icon-btn sm" type="button" id="calPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button><h2 id="calTitle">Month</h2><button class="icon-btn sm" type="button" id="calNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+              <div class="cal" id="cal"></div>
+            </div>
+            <div class="card v-detail" id="vDetail" aria-live="polite"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="screen" data-screen="profile" aria-label="Profile" hidden>
+        <div class="prof-grid">
+          <article class="card acct" id="acct" aria-label="Account"></article>
+          <article class="loyal" id="loyal" aria-labelledby="loyH"></article>
+          <article class="card prefs" aria-labelledby="prH">
+            <h2 id="prH">Preferences</h2>
+            <label class="switch-row"><span>Appointment reminders<small>A message the day before</small></span><input type="checkbox" role="switch" data-pref="remind" checked></label>
+            <label class="switch-row"><span>Quiet appointment<small>Your stylist keeps chat to a minimum</small></span><input type="checkbox" role="switch" data-pref="quiet"></label>
+            <label class="switch-row"><span>New looks and offers<small>Once a week, never more</small></span><input type="checkbox" role="switch" data-pref="offers" checked></label>
+            <label class="switch-row"><span>Patch test done<small>Needed 48 hours before colour</small></span><input type="checkbox" role="switch" data-pref="patch" checked></label>
+            <label class="field"><span>Favourite stylist</span><select id="favSty"></select></label>
+          </article>
+          <article class="card gift" aria-labelledby="gfH">
+            <div class="card-h"><h2 id="gfH">Design a gift card</h2><span class="muted sm">Live preview</span></div>
+            <div class="gift-in">
+              <div class="gc-wrap"><div class="gcard" id="gcard" data-design="pearl" aria-hidden="true">
+                <div class="gc-art"><i></i><i></i><i></i></div>
+                <div class="gc-top"><span class="gc-logo"><i></i>lulu</span><span class="gc-tag">Gift card</span></div>
+                <div class="gc-amt" id="gcAmt">OMR 30</div>
+                <p class="gc-to" id="gcTo">For someone lovely</p>
+                <p class="gc-msg" id="gcMsg">A little time just for you.</p>
+                <p class="gc-from" id="gcFrom">From Maha</p>
+              </div></div>
+              <form class="gc-form" id="gcForm" novalidate>
+                <fieldset class="opt"><legend>Design</legend><div class="swatches" id="gcDesigns"></div></fieldset>
+                <fieldset class="opt"><legend>Amount</legend><div class="pills" id="gcAmts"></div></fieldset>
+                <div class="two">
+                  <label class="field"><span>To</span><input id="gcToIn" maxlength="24" autocomplete="off" placeholder="Their name"></label>
+                  <label class="field"><span>From</span><input id="gcFromIn" maxlength="24" autocomplete="off" value="Maha"></label>
+                </div>
+                <label class="field"><span>Message <small class="muted" id="gcCount">27/90</small></span><textarea id="gcMsgIn" rows="2" maxlength="90">A little time just for you.</textarea></label>
+                <p class="field-err" id="gcErr" role="alert"></p>
+                <button class="btn btn-primary btn-block" type="submit"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>Send gift card</button>
+              </form>
+            </div>
+          </article>
+          <article class="card prof-looks" aria-labelledby="plH">
+            <div class="card-h"><h2 id="plH">Saved looks</h2><button class="link" type="button" data-go="try">Open studio</button></div>
+            <ul class="look-list" id="profLooks"></ul>
+            <button class="btn btn-soft btn-sm reset" type="button" id="resetDemo"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Reset demo data</button>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Lulu is a fictional beauty salon and spa, made to show a website style. © 2026 · <a href="/templates/">More templates</a></p>
+      <p>Shatti Al Qurum, Muscat (fictional address for this demo). Stylists, prices, ratings and times are sample data. Nothing you book, save or send leaves this page.</p>
+    </footer>
+  </div>
+</div>
+
+<!-- phone welcome -->
+<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wlH" hidden>
+  <div class="wl-stage" id="wlStage" data-layout="welcome"></div>
+  <div class="wl-body">
+    <p class="wl-brand"><span class="logo" aria-hidden="true"><i></i></span>lulu</p>
+    <h2 id="wlH" class="display">Your glow, booked in one tap.</h2>
+    <p class="muted">Hair, nails, brows, massage and bridal at our Shatti Al Qurum salon.</p>
+    <button class="btn btn-primary btn-lg btn-block" type="button" id="wlGo">Continue with demo account</button>
+    <button class="btn btn-ghost btn-block" type="button" id="wlGuest">Look around as a guest</button>
+    <p class="tiny muted">One tap, no password. Everything here is sample data.</p>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<!-- SHEETS -->
+<dialog class="sheet" id="sh-confirm" aria-labelledby="cfH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="cfH">Confirm your visit</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="sh-body" id="cfBody"></div>
+</dialog>
+
+<dialog class="sheet" id="sh-resched" aria-labelledby="rsH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="rsH">Reschedule</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="sh-body">
+    <p class="muted" id="rsNow"></p>
+    <div class="day-strip" id="rsStrip" role="group" aria-label="Day"></div>
+    <div class="slots" id="rsSlots"></div>
+  </div>
+  <div class="sh-foot"><button class="btn btn-primary btn-block" type="button" id="rsGo" disabled>Pick a new time</button></div>
+</dialog>
+
+<dialog class="sheet" id="sh-cancel" aria-labelledby="cxH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="cxH">Cancel this visit?</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="sh-body"><p id="cxTxt"></p><p class="muted">Free cancellation up to 6 hours before. Your slot goes back to the calendar for someone else.</p></div>
+  <div class="sh-foot two-btn"><button class="btn btn-soft" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="cxGo">Cancel visit</button></div>
+</dialog>
+
+<dialog class="sheet" id="sh-look" aria-labelledby="blH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="blH">Book this look</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="sh-body" id="blBody"></div>
+</dialog>
+
+<dialog class="sheet" id="sh-save" aria-labelledby="svH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="svH">Save this look</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <form class="sh-body" id="svForm">
+    <div class="sv-prev" id="svPrev"></div>
+    <label class="field"><span>Name your look</span><input id="svName" maxlength="28" autocomplete="off" required></label>
+    <div class="pills" id="svIdeas" aria-label="Name ideas" role="group"></div>
+    <button class="btn btn-primary btn-block" type="submit"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save look</button>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="sh-notifs" aria-labelledby="nfH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="nfH">Notifications</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="sh-body"><ul class="nf-list" id="nfList"></ul></div>
+</dialog>
+
+<dialog class="sheet" id="sh-gift" aria-labelledby="gsH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="gsH">Gift card ready</h2><button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="sh-body" id="gsBody"></div>
+</dialog>
+
+<script src="/templates/lulu-salon/demo/app.js" defer></script>
+<script type="module" src="/templates/lulu-salon/demo/clay.js"></script>
+</body>
+</html>
