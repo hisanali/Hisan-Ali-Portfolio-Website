@@ -164,5 +164,19 @@ function arabicHome(main: string) {
     main = main.replace(/(<section class="ar-sec ar-sec-tools">[\s\S]*?<\/section>)/, `$1${guides}`);
     main = main.replace(/(<li><a href="#ar-free-tools">أدوات مجانية بالعربية<\/a><\/li>)/, '$1<li><a href="#ar-guides">أدلة بالعربية</a></li>');
   }
+  const marketGuides = [
+    ['/ar/social-media-oman/#sample-month', 'عُمان: نموذج خطة محتوى شهرية لمعرض في مسقط'],
+    ['/ar/uae/#showroom-campaigns', 'الإمارات: متابعة استفسارات المعارض حسب الفرع'],
+    ['/ar/ksa/#search-campaign', 'السعودية: تخطيط حملة بحث حسب المدن والخدمات'],
+    ['/ar/qatar/#doha-enquiries', 'قطر: قياس الاستفسارات التي تحوّلت إلى حجوزات في الدوحة'],
+    ['/ar/kuwait/#instagram-orders', 'الكويت: تتبّع طلبات المتجر من إعلانات إنستغرام'],
+    ['/ar/bahrain/#quote-requests', 'البحرين: قياس طلبات التسعير من إعلانات البحث'],
+  ];
+  const markets = `<section class="ar-sec ar-sec-markets"><h2 id="gcc-markets">دليل التسويق حسب السوق الخليجي</h2><ul class="ar-guides">${marketGuides.map(([url, label]) => `<li><a href="${url}"><b>${label}</b></a></li>`).join('')}</ul></section>`;
+  if (main.includes('class="ar-sec ar-sec-markets"')) {
+    main = main.replace(/<section class="ar-sec ar-sec-markets">[\s\S]*?<\/section>/, markets);
+  } else {
+    main = main.replace(/(<section class="ar-sec ar-sec-guides">[\s\S]*?<\/section>)/, `$1${markets}`);
+  }
   return main;
 }
