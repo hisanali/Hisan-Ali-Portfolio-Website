@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saat Atelier — watchmaker shop with a 3D watch film and configurator (template demo)</title>
+<meta name="description" content="A website style for an independent watchmaker: scroll from a watch on a leather tray, in through the crystal and under the dial to the beating movement, then build your own watch in 3D and buy it. English and Arabic. Fictional demo.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/saat-atelier/">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#0e0d0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&amp;family=Work+Sans:wght@300..600&amp;family=Amiri:wght@400;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/saat-atelier/demo/style.css">
+<script src="/templates/demo-bar.js" data-slug="saat-atelier" data-name="Saat Atelier" data-look="3D watch film &amp; configurator" data-kind="watchmaker" defer></script>
+<script src="/templates/saat-atelier/demo/data.js" defer></script>
+<script src="/templates/saat-atelier/demo/art.js" defer></script>
+<script src="/templates/saat-atelier/demo/i18n.js" defer></script>
+<script src="/templates/saat-atelier/demo/app.js" defer></script>
+<script type="module" src="/templates/saat-atelier/demo/film.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#collection" data-i="skip">Skip to the collection</a>
+
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <a class="brand" href="#top" aria-label="Saat Atelier, back to the top" data-ia="aria-label:brandA">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="11.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="8.6" fill="none" stroke="#c9a56a" stroke-width=".8" stroke-dasharray=".8 1.45"/><path d="M16 16V9.2M16 16l4.6 2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="16" r="1.3" fill="#c9a56a"/><rect x="14.6" y="1.6" width="2.8" height="3" rx=".8" fill="currentColor"/></svg>
+      <span class="brand-t"><b>Saat</b> Atelier</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main" data-ia="aria-label:navA">
+      <a href="#film" data-i="nFilm">The film</a>
+      <a href="#collection" data-i="nShop">Collection</a>
+      <a href="#film" data-go="8" data-i="nBuild">Build yours</a>
+      <a href="#calibre" data-i="nCal">Calibre</a>
+      <a href="#atelier" data-i="nAtelier">Atelier</a>
+      <a href="#service" data-i="nService">Service</a>
+      <a href="#care" data-i="nCare">Care</a>
+      <a href="#visit" data-i="nVisit">Visit</a>
+    </nav>
+    <div class="hd-r">
+      <button class="lang" id="lang" type="button" aria-label="Switch language to Arabic"><span id="lang-t" lang="ar">العربية</span></button>
+      <button class="bag-b" id="bag-open" type="button" aria-label="Open your bag, 0 items" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <span class="bag-n" id="bag-n" aria-hidden="true">0</span>
+      </button>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open the menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section id="film" class="film" aria-label="The film: from a watch on its tray, in through the crystal to the movement, and into the configurator" data-ia="aria-label:filmA">
+  <div id="stage" class="stage" data-ch="rest">
+    <canvas id="film-canvas" aria-hidden="true"></canvas>
+    <div id="fb" class="fb" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+
+    <div class="hero" id="hero">
+      <p class="eyebrow" data-i="hEye">Independent watchmaker · Muscat</p>
+      <h1 data-i="hTitle">Time, made by hand in&nbsp;Muscat.</h1>
+      <p class="lead" data-i="hLead">Mechanical watches assembled, finished and regulated at one bench by the sea. Scroll to go in through the crystal and watch the movement beat.</p>
+      <div class="hero-cta">
+        <button class="btn btn-gold" type="button" id="start-film"><span data-i="hStart">Begin the film</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v13m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <a class="btn btn-ghost" href="#collection" data-i="hShop">Shop the collection</a>
+      </div>
+      <p class="hero-time"><span data-i="hTime">In Muscat it is</span> <time id="hero-clock">10:09</time></p>
+    </div>
+
+    <div class="cap" id="cap" aria-live="polite">
+      <p class="cap-k" id="cap-k"></p>
+      <h2 class="cap-t" id="cap-t"></h2>
+      <p class="cap-x" id="cap-x"></p>
+    </div>
+
+    <div class="labs" aria-hidden="true">
+      <span class="lab" data-lab="crystal"></span><span class="lab" data-lab="bezel"></span><span class="lab" data-lab="hands"></span>
+      <span class="lab" data-lab="dial"></span><span class="lab" data-lab="cock"></span><span class="lab" data-lab="balance"></span>
+      <span class="lab" data-lab="bridges"></span><span class="lab" data-lab="plate"></span><span class="lab" data-lab="case"></span>
+      <span class="lab" data-lab="rotor"></span><span class="lab" data-lab="back"></span>
+    </div>
+
+    <!-- the configurator: the end of the film -->
+    <section class="cfg" id="cfg" aria-labelledby="cfg-h" data-open="0">
+      <div class="cfg-top">
+        <div>
+          <p class="cfg-k" data-i="cfgK">Build yours</p>
+          <h2 class="cfg-h" id="cfg-h" data-i="cfgH">Your Saat Atelier</h2>
+        </div>
+        <button class="cfg-fold" id="cfg-fold" type="button" aria-expanded="true" aria-controls="cfg-body" data-ia="aria-label:cfgFold" aria-label="Hide the options"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
+      </div>
+      <div class="cfg-body" id="cfg-body">
+        <div class="tabs" role="tablist" aria-label="Options" data-ia="aria-label:cfgTabs">
+          <button role="tab" id="t-case" aria-controls="p-case" aria-selected="true" data-i="tCase">Case</button>
+          <button role="tab" id="t-dial" aria-controls="p-dial" aria-selected="false" tabindex="-1" data-i="tDial">Dial</button>
+          <button role="tab" id="t-hands" aria-controls="p-hands" aria-selected="false" tabindex="-1" data-i="tHands">Hands</button>
+          <button role="tab" id="t-strap" aria-controls="p-strap" aria-selected="false" tabindex="-1" data-i="tStrap">Strap</button>
+          <button role="tab" id="t-eng" aria-controls="p-eng" aria-selected="false" tabindex="-1" data-i="tEng">Engrave</button>
+        </div>
+        <div class="tp" id="p-case" role="tabpanel" aria-labelledby="t-case">
+          <fieldset class="opt" data-opt="metal"><legend data-i="oMetal">Case metal</legend></fieldset>
+          <fieldset class="opt" data-opt="size"><legend data-i="oSize">Case size</legend></fieldset>
+        </div>
+        <div class="tp" id="p-dial" role="tabpanel" aria-labelledby="t-dial" hidden>
+          <fieldset class="opt" data-opt="dial"><legend data-i="oDial">Dial colour</legend></fieldset>
+          <fieldset class="opt" data-opt="texture"><legend data-i="oTex">Dial finish</legend></fieldset>
+          <fieldset class="opt" data-opt="numerals"><legend data-i="oNum">Numerals</legend></fieldset>
+        </div>
+        <div class="tp" id="p-hands" role="tabpanel" aria-labelledby="t-hands" hidden>
+          <fieldset class="opt" data-opt="hands"><legend data-i="oHands">Hand shape</legend></fieldset>
+          <fieldset class="opt" data-opt="finish"><legend data-i="oFinish">Hand finish</legend></fieldset>
+        </div>
+        <div class="tp" id="p-strap" role="tabpanel" aria-labelledby="t-strap" hidden>
+          <fieldset class="opt" data-opt="strap"><legend data-i="oStrap">Strap</legend></fieldset>
+        </div>
+        <div class="tp" id="p-eng" role="tabpanel" aria-labelledby="t-eng" hidden>
+          <label class="fl" for="eng-in"><span data-i="oEng">Caseback engraving</span> <small data-i="oEngS">(up to 24 letters, + OMR 25)</small></label>
+          <input class="in" id="eng-in" type="text" maxlength="24" autocomplete="off" placeholder="e.g. For Salim, 2026" data-ia="placeholder:oEngP">
+          <p class="hint" data-i="oEngH">English or Arabic. The watch turns over so you can see it on the caseback.</p>
+        </div>
+        <div class="views" role="group" aria-label="View" data-ia="aria-label:vGroup">
+          <button type="button" class="vb" data-view="front" aria-pressed="true" data-i="vFront">Front</button>
+          <button type="button" class="vb" data-view="back" aria-pressed="false" data-i="vBack">Back</button>
+          <button type="button" class="vb" data-view="wrist" aria-pressed="false" data-i="vWrist">On the wrist</button>
+          <span class="turn">
+            <button type="button" class="tb" id="turn-l" aria-label="Turn the watch left" data-ia="aria-label:turnL"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-1"/></svg></button>
+            <button type="button" class="tb" id="turn-r" aria-label="Turn the watch right" data-ia="aria-label:turnR"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h1"/></svg></button>
+          </span>
+        </div>
+        <div class="wrist" id="wrist-row" hidden>
+          <label for="wrist-in"><span data-i="vWristL">Wrist size</span> <output id="wrist-out" for="wrist-in">17 cm</output></label>
+          <input type="range" id="wrist-in" min="14" max="22" step="0.5" value="17">
+        </div>
+      </div>
+      <div class="cfg-foot">
+        <p class="price"><span class="sr" data-i="priceSr">Price</span><span id="cfg-price" aria-live="polite">OMR 1,150</span> <small data-i="priceS">made to order · 6 weeks</small></p>
+        <button class="btn btn-gold" type="button" id="cfg-add" data-i="cfgAdd">Add to bag</button>
+      </div>
+      <p class="drag-h" aria-hidden="true" data-i="dragH">Drag the watch to turn it</p>
+    </section>
+
+    <ol class="rail" id="rail" aria-label="Chapters of the film" data-ia="aria-label:railA"></ol>
+    <div class="step" id="step">
+      <button type="button" class="st-b" id="st-prev" aria-label="Previous chapter" data-ia="aria-label:stPrev"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4-6 6 6 6"/></svg></button>
+      <span class="st-l" id="st-l" aria-hidden="true">1 / 9</span>
+      <button type="button" class="st-b" id="st-next" aria-label="Next chapter" data-ia="aria-label:stNext"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button>
+    </div>
+    <a class="skip-film" href="#collection" data-i="skipFilm">Skip the film</a>
+  </div>
+</section>
+
+<!-- ================= the collection (shop) ================= -->
+<section class="sec shop" id="collection" aria-labelledby="shop-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="kick" data-i="shopK">The collection</p>
+      <h2 id="shop-h" data-i="shopH">Six watches, and what they wear</h2>
+      <p class="sub" data-i="shopS">Every watch is assembled to order at our bench in Muscat. Straps, care and gifts ship within two days.</p>
+    </div>
+    <div class="tools" role="search" aria-label="Find in the collection" data-ia="aria-label:toolsA">
+      <div class="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <label class="sr" for="q" data-i="qL">Search the collection</label>
+        <input id="q" class="in" type="search" placeholder="Search watches, straps, gifts…" autocomplete="off" data-ia="placeholder:qP">
+      </div>
+      <div class="cats" role="group" aria-label="Category" data-ia="aria-label:catA">
+        <button type="button" class="chip" data-cat="all" aria-pressed="true" data-i="cAll">All</button>
+        <button type="button" class="chip" data-cat="watch" aria-pressed="false" data-i="cWatch">Watches</button>
+        <button type="button" class="chip" data-cat="strap" aria-pressed="false" data-i="cStrap">Straps</button>
+        <button type="button" class="chip" data-cat="acc" aria-pressed="false" data-i="cAcc">Accessories</button>
+        <button type="button" class="chip" data-cat="gift" aria-pressed="false" data-i="cGift">Service &amp; gifts</button>
+        <button type="button" class="chip chip-heart" id="saved-only" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5s-6.5-3.9-6.5-8.3A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 6.5 2.2c0 4.4-6.5 8.3-6.5 8.3Z"/></svg><span data-i="cSaved">Saved</span> <span id="saved-n">0</span></button>
+      </div>
+      <div class="sort">
+        <label for="sort" data-i="sortL">Sort</label>
+        <select id="sort" class="in">
+          <option value="feat" data-i="sFeat">Featured</option>
+          <option value="lo" data-i="sLo">Price: low to high</option>
+          <option value="hi" data-i="sHi">Price: high to low</option>
+          <option value="name" data-i="sName">Name</option>
+        </select>
+      </div>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <ul class="grid" id="grid"></ul>
+    <p class="empty" id="empty" hidden><span data-i="emptyT">Nothing matches that yet.</span> <button type="button" class="lnk" id="clear-f" data-i="emptyB">Clear the filters</button></p>
+  </div>
+</section>
+
+<!-- ================= calibre ================= -->
+<section class="sec cal" id="calibre" aria-labelledby="cal-h">
+  <div class="wrap cal-in">
+    <div class="cal-art" id="cal-art" aria-hidden="true"></div>
+    <div>
+      <p class="kick" data-i="calK">Calibre SA-01</p>
+      <h2 id="cal-h" data-i="calH">The engine you saw in the film</h2>
+      <p class="sub" data-i="calS">A self-winding movement, finished by hand. In the film the balance is slowed down so you can follow it; in the watch it swings eight times a second.</p>
+      <dl class="specs">
+        <div><dt data-i="sp1">Winding</dt><dd data-i="sp1v">Automatic, engraved rotor</dd></div>
+        <div><dt data-i="sp2">Frequency</dt><dd data-i="sp2v">4 Hz · 28,800 beats an hour</dd></div>
+        <div><dt data-i="sp3">Power reserve</dt><dd data-i="sp3v">About 42 hours</dd></div>
+        <div><dt data-i="sp4">Jewels</dt><dd data-i="sp4v">25 rubies in gold chatons</dd></div>
+        <div><dt data-i="sp5">Finishing</dt><dd data-i="sp5v">Côtes de Genève, perlage, polished bevels, flame-blued screws</dd></div>
+        <div><dt data-i="sp6">Case</dt><dd data-i="sp6v">37, 39 or 41 mm · sapphire front and back · 50 m</dd></div>
+      </dl>
+      <button type="button" class="btn btn-ghost" data-go="4" data-i="calGo">Watch the movement again</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= atelier ================= -->
+<section class="sec atl" id="atelier" aria-labelledby="atl-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="kick" data-i="atlK">The atelier</p>
+      <h2 id="atl-h" data-i="atlH">One bench, three hands, no hurry</h2>
+      <p class="sub" data-i="atlS">Saat means “watch” and “hour” in Arabic. We opened in a small workshop near the Qurum shore to make watches for people who like to know how things work.</p>
+    </div>
+    <ol class="steps">
+      <li><span class="n">01</span><h3 data-i="at1">Drawn here</h3><p data-i="at1t">Every case and dial starts as a pencil drawing at the bench. The Arabic-Indic numerals are drawn for each size, not scaled.</p></li>
+      <li><span class="n">02</span><h3 data-i="at2">Finished by hand</h3><p data-i="at2t">Bridges get their stripes, the plate its circles, the edges a polished bevel. Screws are heated over a flame until they turn blue.</p></li>
+      <li><span class="n">03</span><h3 data-i="at3">Regulated for six days</h3><p data-i="at3t">Each watch is timed in six positions and at two temperatures before it leaves, then checked again at your fitting.</p></li>
+    </ol>
+    <ul class="figs" aria-label="Illustrative numbers for this demo" data-ia="aria-label:figsA">
+      <li><b>40</b><span data-i="f1">hours of hand finishing per watch</span></li>
+      <li><b>±4</b><span data-i="f2">seconds a day, our regulation target</span></li>
+      <li><b>180</b><span data-i="f3">parts in each movement</span></li>
+    </ul>
+    <p class="note" data-i="figsN">Numbers are illustrative for this demo.</p>
+  </div>
+</section>
+
+<!-- ================= service & warranty ================= -->
+<section class="sec svc" id="service" aria-labelledby="svc-h">
+  <div class="wrap svc-in">
+    <div>
+      <p class="kick" data-i="svcK">Servicing &amp; warranty</p>
+      <h2 id="svc-h" data-i="svcH">Five years of cover, and a bench that remembers your watch</h2>
+      <ul class="ticks">
+        <li data-i="w1">Five-year warranty on the movement and case, from the day of your fitting.</li>
+        <li data-i="w2">A full service every five to seven years: taken apart, cleaned, oiled, regulated, tested.</li>
+        <li data-i="w3">Free regulation check in the first year, and free strap fitting forever.</li>
+        <li data-i="w4">We keep the record of every watch we make, so parts are always made to match.</li>
+      </ul>
+    </div>
+    <form class="card est" id="svc-form" novalidate>
+      <h3 data-i="estH">Service estimate</h3>
+      <div class="row2">
+        <div><label class="fl" for="sv-model" data-i="estM">Your watch</label>
+          <select class="in" id="sv-model">
+            <option value="sa" data-i="estM1">A Saat Atelier watch</option>
+            <option value="other" data-i="estM2">Another mechanical watch</option>
+          </select></div>
+        <div><label class="fl" for="sv-type" data-i="estT">What it needs</label>
+          <select class="in" id="sv-type">
+            <option value="full" data-i="estT1">Full service</option>
+            <option value="reg" data-i="estT2">Regulation only</option>
+            <option value="polish" data-i="estT3">Case polish</option>
+            <option value="glass" data-i="estT4">New crystal</option>
+          </select></div>
+      </div>
+      <fieldset class="chk-row"><legend class="sr" data-i="estX">Extras</legend>
+        <label class="chk"><input type="checkbox" id="sv-fast"> <span data-i="estF">Express (half the time, + 30%)</span></label>
+        <label class="chk"><input type="checkbox" id="sv-war" checked> <span data-i="estW">Still under warranty</span></label>
+      </fieldset>
+      <p class="est-out" id="est-out" aria-live="polite"></p>
+      <div class="row2">
+        <div><label class="fl" for="sv-name" data-i="fName">Your name</label><input class="in" id="sv-name" autocomplete="name" required></div>
+        <div><label class="fl" for="sv-phone" data-i="fPhone">Phone</label><input class="in" id="sv-phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+968 0000 0000"></div>
+      </div>
+      <p class="err" id="svc-err" role="alert" hidden></p>
+      <button class="btn btn-gold" type="submit" data-i="estGo">Request a collection</button>
+      <div class="ok" id="svc-ok" tabindex="-1" hidden></div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= care guide ================= -->
+<section class="sec care" id="care" aria-labelledby="care-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="kick" data-i="careK">Care guide</p>
+      <h2 id="care-h" data-i="careH">Living with a mechanical watch</h2>
+    </div>
+    <div class="care-in">
+      <div class="tabs tabs-v" role="tablist" aria-label="Care topics" data-ia="aria-label:careA" aria-orientation="vertical">
+        <button role="tab" id="ct-1" aria-controls="cp-1" aria-selected="true" data-i="c1">Winding &amp; setting</button>
+        <button role="tab" id="ct-2" aria-controls="cp-2" aria-selected="false" tabindex="-1" data-i="c2">Water &amp; heat</button>
+        <button role="tab" id="ct-3" aria-controls="cp-3" aria-selected="false" tabindex="-1" data-i="c3">Magnets</button>
+        <button role="tab" id="ct-4" aria-controls="cp-4" aria-selected="false" tabindex="-1" data-i="c4">Straps</button>
+        <button role="tab" id="ct-5" aria-controls="cp-5" aria-selected="false" tabindex="-1" data-i="c5">Storing it</button>
+      </div>
+      <div class="care-p">
+        <div role="tabpanel" id="cp-1" aria-labelledby="ct-1"><h3 data-i="c1h">A few turns in the morning</h3><p data-i="c1t">Worn every day, the rotor keeps it wound. After a weekend off, give the crown twenty turns, then pull it out to set the time. Always set it forwards, and not between nine at night and three in the morning, when the date is changing.</p></div>
+        <div role="tabpanel" id="cp-2" aria-labelledby="ct-2" hidden><h3 data-i="c2h">Rated to 50 metres, kept dry inside</h3><p data-i="c2t">Fine for rain, hand washing and a swim. Not for diving, the sauna, or a hot car dashboard in July. Rinse in fresh water after the sea, and have the seals checked every two years.</p></div>
+        <div role="tabpanel" id="cp-3" aria-labelledby="ct-3" hidden><h3 data-i="c3h">Keep it off the speaker</h3><p data-i="c3t">Phone cases, laptop lids and speakers hold strong magnets. If your watch suddenly runs minutes fast, it has probably been magnetised. We fix this in five minutes, free, at the boutique.</p></div>
+        <div role="tabpanel" id="cp-4" aria-labelledby="ct-4" hidden><h3 data-i="c4h">Leather likes a rest</h3><p data-i="c4t">Sweat and summer humidity are hard on leather. Rotate two straps, let them air overnight, and keep them away from perfume. The quick-release bars change a strap in seconds, no tools needed.</p></div>
+        <div role="tabpanel" id="cp-5" aria-labelledby="ct-5" hidden><h3 data-i="c5h">Dial up, in the dark</h3><p data-i="c5t">Store it dial up in its roll or box, away from sunlight. If it sits for months, wind it once a month to keep the oils moving.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= visit & fitting ================= -->
+<section class="sec visit" id="visit" aria-labelledby="vis-h">
+  <div class="wrap vis-in">
+    <div>
+      <p class="kick" data-i="visK">Visit &amp; fitting</p>
+      <h2 id="vis-h" data-i="visH">Come and try it on</h2>
+      <p class="sub" data-i="visS">A fitting takes forty minutes: we size the strap, set the watch to your wrist, and show you the movement under the loupe.</p>
+      <address class="addr">
+        <b data-i="addrN">Saat Atelier boutique</b><br>
+        <span data-i="addr1">Shatti Al Qurum, Muscat</span><br>
+        <small data-i="addrF">Fictional address for this demo</small>
+      </address>
+      <dl class="hours">
+        <div><dt data-i="h1">Saturday – Thursday</dt><dd>10:00 – 13:00 · 16:30 – 21:00</dd></div>
+        <div><dt data-i="h2">Friday</dt><dd>16:30 – 21:00</dd></div>
+      </dl>
+      <div class="map" aria-hidden="true">
+        <svg viewBox="0 0 320 160"><rect width="320" height="160" fill="#16130f"/><path d="M0 118 C60 104 110 126 170 112 S270 92 320 100 V160 H0Z" fill="#1d2a3a"/><path d="M0 118 C60 104 110 126 170 112 S270 92 320 100" fill="none" stroke="#c9a56a" stroke-opacity=".35"/><path d="M30 30 L300 46 M80 10 L96 108 M190 8 L202 104 M10 74 L310 82" stroke="#3b332b" stroke-width="5" stroke-linecap="round"/><circle cx="170" cy="76" r="18" fill="#c9a56a" opacity=".16"/><circle cx="170" cy="76" r="6" fill="#c9a56a"/><text x="182" y="66" fill="#efe7d8" font-size="11" font-family="Work Sans, sans-serif">Saat Atelier</text><text x="20" y="146" fill="#9fb1c6" font-size="10" font-family="Work Sans, sans-serif">Sea of Oman</text></svg>
+      </div>
+    </div>
+    <form class="card" id="fit-form" novalidate>
+      <h3 data-i="fitH">Book a fitting</h3>
+      <div class="row2">
+        <div><label class="fl" for="ft-date" data-i="fDate">Day</label><input class="in" id="ft-date" type="date" required></div>
+        <div><label class="fl" for="ft-time" data-i="fTime">Time</label>
+          <select class="in" id="ft-time" required></select></div>
+      </div>
+      <div class="row2">
+        <div><label class="fl" for="ft-name" data-i="fName">Your name</label><input class="in" id="ft-name" autocomplete="name" required></div>
+        <div><label class="fl" for="ft-phone" data-i="fPhone">Phone</label><input class="in" id="ft-phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+968 0000 0000"></div>
+      </div>
+      <label class="fl" for="ft-note" data-i="fNote">Anything we should prepare? (optional)</label>
+      <textarea class="in" id="ft-note" rows="3"></textarea>
+      <p class="err" id="fit-err" role="alert" hidden></p>
+      <button class="btn btn-gold" type="submit" data-i="fitGo">Book my fitting</button>
+      <div class="ok" id="fit-ok" tabindex="-1" hidden></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer class="ft">
+  <div class="wrap ft-in">
+    <div class="ft-b">
+      <span class="brand-t"><b>Saat</b> Atelier</span>
+      <p data-i="ftT">Mechanical watches made by hand in Muscat.</p>
+    </div>
+    <nav aria-label="Footer" data-ia="aria-label:ftNav" class="ft-n">
+      <a href="#collection" data-i="nShop">Collection</a><a href="#calibre" data-i="nCal">Calibre</a><a href="#service" data-i="nService">Service</a><a href="#care" data-i="nCare">Care</a><a href="#visit" data-i="nVisit">Visit</a>
+    </nav>
+    <p class="ft-s"><span data-i="ftS">Saat Atelier is a fictional watchmaker, made to show a website style. © 2026</span> · <a href="/templates/" data-i="ftMore">More templates</a></p>
+  </div>
+</footer>
+
+<!-- quick view -->
+<dialog class="dlg qv" id="qv" aria-labelledby="qv-t">
+  <button class="x" type="button" data-close aria-label="Close" data-ia="aria-label:close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  <div class="qv-in">
+    <div class="qv-art" id="qv-art"></div>
+    <div class="qv-c">
+      <p class="kick" id="qv-k"></p>
+      <h2 id="qv-t"></h2>
+      <p class="qv-p" id="qv-p"></p>
+      <p class="qv-d" id="qv-d"></p>
+      <fieldset class="opt" id="qv-var"><legend id="qv-vl"></legend></fieldset>
+      <p class="stock" id="qv-s"></p>
+      <div class="qv-buy">
+        <div class="qty" role="group" aria-label="Quantity" data-ia="aria-label:qtyA">
+          <button type="button" id="qv-m" aria-label="One fewer" data-ia="aria-label:qtyM">−</button>
+          <output id="qv-q" aria-live="polite">1</output>
+          <button type="button" id="qv-pl" aria-label="One more" data-ia="aria-label:qtyP">+</button>
+        </div>
+        <button class="btn btn-gold" type="button" id="qv-add" data-i="addBag">Add to bag</button>
+      </div>
+      <button class="lnk" type="button" id="qv-3d" data-i="qv3d">Customise this watch in 3D</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- bag -->
+<dialog class="dlg bag" id="bag" aria-labelledby="bag-t">
+  <div class="bag-hd">
+    <h2 id="bag-t" data-i="bagT">Your bag</h2>
+    <button class="x" type="button" data-close aria-label="Close" data-ia="aria-label:close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  </div>
+  <ul class="lines" id="lines"></ul>
+  <p class="bag-empty" id="bag-empty" data-i="bagE">Your bag is empty. The collection is a scroll away.</p>
+  <div class="bag-ft" id="bag-ft">
+    <form class="promo" id="promo">
+      <label class="sr" for="promo-in" data-i="promoL">Promo code</label>
+      <input class="in" id="promo-in" placeholder="Promo code (try SAAT10)" autocomplete="off" data-ia="placeholder:promoP">
+      <button class="btn btn-ghost btn-s" type="submit" data-i="promoB">Apply</button>
+    </form>
+    <p class="promo-m" id="promo-m" aria-live="polite"></p>
+    <dl class="sum" id="sum"></dl>
+    <p class="free" id="free"></p>
+    <button class="btn btn-gold btn-w" type="button" id="to-co" data-i="toCo">Checkout</button>
+  </div>
+</dialog>
+
+<!-- checkout -->
+<dialog class="dlg co" id="co" aria-labelledby="co-t">
+  <div class="co-hd">
+    <h2 id="co-t" data-i="coT">Checkout</h2>
+    <button class="x" type="button" data-close aria-label="Close" data-ia="aria-label:close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  </div>
+  <ol class="co-steps" id="co-steps">
+    <li aria-current="step"><span>1</span> <span data-i="k1">Details</span></li>
+    <li><span>2</span> <span data-i="k2">Delivery</span></li>
+    <li><span>3</span> <span data-i="k3">Payment</span></li>
+    <li><span>4</span> <span data-i="k4">Review</span></li>
+  </ol>
+  <form id="co-form" novalidate>
+    <div class="co-p" data-step="1">
+      <div class="row2">
+        <div><label class="fl" for="co-name" data-i="fName">Your name</label><input class="in" id="co-name" autocomplete="name" required></div>
+        <div><label class="fl" for="co-phone" data-i="fPhone">Phone</label><input class="in" id="co-phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+968 0000 0000"></div>
+      </div>
+      <label class="fl" for="co-mail" data-i="fMail">Email</label><input class="in" id="co-mail" type="email" autocomplete="email" required placeholder="you@example.com">
+    </div>
+    <div class="co-p" data-step="2" hidden>
+      <fieldset class="radios"><legend data-i="dlvL">How would you like it?</legend>
+        <label class="rad"><input type="radio" name="dlv" value="courier" checked> <span><b data-i="dlv1">Insured courier</b><small data-i="dlv1s">Signed for, anywhere in Oman. OMR 4, free over OMR 300.</small></span></label>
+        <label class="rad"><input type="radio" name="dlv" value="pickup"> <span><b data-i="dlv2">Boutique pickup with a fitting</b><small data-i="dlv2s">Shatti Al Qurum, Muscat. We size the strap while you wait. Free.</small></span></label>
+      </fieldset>
+      <div id="dlv-courier">
+        <div class="row2">
+          <div><label class="fl" for="co-area" data-i="fArea">Area</label>
+            <select class="in" id="co-area"><option>Qurum</option><option>Al Khuwair</option><option>Bawshar</option><option>Al Mawaleh</option><option>Seeb</option><option>Muttrah</option><option>Al Amerat</option><option>Sohar</option><option>Nizwa</option><option>Salalah</option></select></div>
+          <div><label class="fl" for="co-addr" data-i="fAddr">Street, building, flat</label><input class="in" id="co-addr" autocomplete="street-address" required></div>
+        </div>
+      </div>
+      <div id="dlv-pickup" hidden>
+        <div class="row2">
+          <div><label class="fl" for="co-date" data-i="fFitD">Fitting day</label><input class="in" id="co-date" type="date"></div>
+          <div><label class="fl" for="co-time" data-i="fTime">Time</label><select class="in" id="co-time"></select></div>
+        </div>
+      </div>
+    </div>
+    <div class="co-p" data-step="3" hidden>
+      <fieldset class="radios"><legend data-i="payL">How will you pay?</legend>
+        <label class="rad"><input type="radio" name="pay" value="cod" checked> <span><b data-i="pay1">Cash on delivery</b><small data-i="pay1s">Pay the courier, or at the boutique.</small></span></label>
+        <label class="rad"><input type="radio" name="pay" value="cardod"> <span><b data-i="pay2">Card on delivery</b><small data-i="pay2s">The courier brings a card machine.</small></span></label>
+        <label class="rad"><input type="radio" name="pay" value="card"> <span><b data-i="pay3">Pay by card (demo — no card details are asked)</b><small data-i="pay3s">A live site would open a secure payment page here.</small></span></label>
+      </fieldset>
+      <p class="note-box" data-i="paySkip">The payment step is skipped in this demo. No card numbers are asked for or stored.</p>
+    </div>
+    <div class="co-p" data-step="4" hidden>
+      <div class="review" id="review"></div>
+    </div>
+    <p class="err" id="co-err" role="alert" hidden></p>
+    <div class="co-nav">
+      <button class="btn btn-ghost" type="button" id="co-back" data-i="back">Back</button>
+      <button class="btn btn-gold" type="submit" id="co-next" data-i="next">Continue</button>
+    </div>
+  </form>
+  <div class="co-done" id="co-done" tabindex="-1" hidden></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
