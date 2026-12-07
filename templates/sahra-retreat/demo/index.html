@@ -109,8 +109,8 @@ html[dir=rtl] .scrim{background:linear-gradient(180deg,rgba(6,5,26,.38) 0%,rgba(
 .lb.t{top:0;transform-origin:top}.lb.b{bottom:0;transform-origin:bottom}
 html.js .stage:not(.is-on) .lb{transform:scaleY(0)}
 .cards{position:absolute;inset:0;z-index:2;pointer-events:none}
-.card{position:absolute;inset-inline:0;bottom:calc(var(--lbh,clamp(28px,7.5vh,84px)) + clamp(64px,10vh,120px));width:var(--wrap);margin-inline:auto;opacity:var(--o,0);transform:translate3d(0,calc(var(--y,0) * 1px),0);will-change:opacity,transform;visibility:var(--v,hidden)}
-.card[data-c="0"]{--o:1;--v:visible}
+.card{position:absolute;inset-inline:0;bottom:calc(var(--lbh,clamp(28px,7.5vh,84px)) + clamp(64px,10vh,120px));width:var(--wrap);margin-inline:auto;opacity:var(--o,0);transform:translate3d(0,calc(var(--y,0) * 1px),0);will-change:opacity,transform}
+.card[data-c="0"]{--o:1}
 html:not(.js) .card{position:relative;opacity:1;visibility:visible;bottom:auto;padding:30px 0}
 .card .kick{text-shadow:0 1px 12px rgba(6,5,26,.7)}
 .card.is-live{pointer-events:auto}
@@ -129,7 +129,7 @@ html.js .stage.is-on .hero-in > *{opacity:1;transform:none}
 html[lang=ar] .film-line{line-height:1.25;font-weight:500;font-size:clamp(42px,7vw,116px)}
 .film-sub{max-width:470px;margin-top:20px;color:#efe8f6;font-size:clamp(16px,1.25vw,19px);text-shadow:0 1px 16px rgba(6,5,26,.8)}
 .hud{position:absolute;inset-inline:0;bottom:0;z-index:4;height:var(--lbh,clamp(28px,7.5vh,84px));display:flex;align-items:center;gap:18px;width:min(1600px,100% - clamp(28px,4vw,72px));margin-inline:auto;color:#cfc9e8;font:600 11px/1 var(--f-b);letter-spacing:.24em;text-transform:uppercase}
-.hud .rec{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.hud .rec{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;line-height:1}.hud .rec>span{display:block}
 .hud .rec i{width:7px;height:7px;border-radius:50%;background:var(--apricot)}
 .hud .bar{position:relative;flex:1;height:1px;background:rgba(247,240,227,.2)}
 .hud .bar i{position:absolute;inset-block:0;inset-inline-start:0;width:100%;background:var(--apricot);transform:scaleX(var(--fp,0));transform-origin:left}
@@ -146,7 +146,9 @@ html[dir=rtl] .hud .bar i{transform-origin:right}
   .hud .rec .lbl{display:none}
   .hud{gap:12px}
   .film{height:calc(100svh * 4.8)}
-  .card{bottom:calc(var(--lbh,clamp(28px,7.5vh,84px)) + 44px)}
+  .card{bottom:calc(var(--lbh,clamp(28px,7.5vh,84px)) + 64px)}
+  .hero-t .big{font-size:min(30vw,150px)}
+  .scroll-hint{margin-top:22px}
 }
 @media (max-height:560px) and (min-width:641px){.hero-t .big{font-size:clamp(80px,26vh,200px)}.hero-p{display:none}}
 
@@ -156,6 +158,8 @@ html[dir=rtl] .hud .bar i{transform-origin:right}
 .slate{display:flex;align-items:center;gap:16px;margin-bottom:clamp(32px,4vw,56px);color:var(--mute-2);font:600 11.5px/1 var(--f-b);letter-spacing:.26em;text-transform:uppercase}
 .slate span:first-child{color:var(--apricot-2)}
 .slate i{flex:1;height:1px;background:var(--line)}
+.slate span{white-space:nowrap}
+@media (max-width:520px){.slate{gap:12px;font-size:10.5px;letter-spacing:.2em}.slate .tc{display:none}}
 .slate .tc{font-variant-numeric:tabular-nums}
 .head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px 70px;align-items:end;margin-bottom:clamp(40px,5vw,72px)}
 @media (max-width:900px){.head{grid-template-columns:1fr}}
@@ -168,11 +172,11 @@ html.js [data-rise].is-in{opacity:1;transform:none}
 /* stay */
 .f-stay{background:radial-gradient(90% 55% at 70% 108%,rgba(243,168,111,.26),rgba(243,168,111,0) 60%),linear-gradient(180deg,#141239 0%,#1d1a4a 60%,#241e52 100%)}
 .picker{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:stretch}
-@media (max-width:960px){.picker{grid-template-columns:1fr}}
-.pk-art{position:relative;border-radius:22px;overflow:hidden;min-height:320px;aspect-ratio:16/11;background:#100e2c;box-shadow:0 40px 80px -40px rgba(0,0,0,.7),inset 0 0 0 1px var(--line)}
+@media (max-width:960px){.picker{grid-template-columns:1fr}.pk-art{min-height:0;aspect-ratio:16/11}}
+.pk-art{position:relative;border-radius:22px;overflow:hidden;min-height:380px;background:#100e2c;box-shadow:0 40px 80px -40px rgba(0,0,0,.7),inset 0 0 0 1px var(--line)}
 .pk-art svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .7s var(--ease)}
 .pk-art svg:not(.on){opacity:0}
-.pk-art .spec{position:absolute;inset-inline-start:18px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px}
+.pk-art .spec{position:absolute;inset-inline:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px}
 .pk-art .spec span{padding:7px 12px;border-radius:999px;background:rgba(6,5,26,.6);backdrop-filter:blur(6px);font:600 12.5px/1 var(--f-b);letter-spacing:.04em}
 .pk-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pk-tab{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px 16px 15px;text-align:start;border-radius:16px;border:1px solid var(--line);background:var(--card);transition:border-color .3s,background .3s,transform .3s var(--ease)}
@@ -255,7 +259,7 @@ html[lang=ar] .sky-info b{font-weight:600}
 .f-dine{background:radial-gradient(70% 60% at 22% 100%,rgba(217,101,63,.32),rgba(217,101,63,0) 62%),linear-gradient(180deg,#120d27,#1a1129)}
 .dine{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:center}
 @media (max-width:960px){.dine{grid-template-columns:1fr}}
-.fire-art{position:relative;aspect-ratio:1/1;max-width:560px;width:100%;margin-inline:auto}
+.fire-art{position:relative;aspect-ratio:1/1;max-width:560px;width:100%;margin-inline:auto;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
 .fire-art svg{width:100%;height:100%}
 @media (prefers-reduced-motion:no-preference){
   .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite alternate}
@@ -303,7 +307,7 @@ html[lang=ar] .spa-list h3{font-weight:600;font-size:22px;line-height:1.4}
 /* booking */
 .f-book{background:radial-gradient(80% 50% at 50% 0%,rgba(74,63,134,.45),rgba(74,63,134,0) 70%),linear-gradient(180deg,#0e0c2b,#0b0a22)}
 .bk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.85fr);gap:clamp(20px,2.6vw,36px);align-items:start}
-@media (max-width:1020px){.bk{grid-template-columns:1fr}}
+@media (max-width:1020px){.bk{grid-template-columns:1fr}.bk-side{position:static}}
 .panel{border-radius:26px;border:1px solid var(--line-2);background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.03));box-shadow:0 50px 100px -50px rgba(0,0,0,.8);backdrop-filter:blur(10px)}
 .bk-main{padding:clamp(20px,3vw,40px)}
 .steps{list-style:none;display:flex;gap:8px;margin-bottom:30px;counter-reset:s}
@@ -561,22 +565,22 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
             </div>
           </div>
         </div>
-        <div class="card" data-c="1" aria-hidden="true">
+        <div class="card" data-c="1">
           <span class="kick" data-t="c1k">17:58 · Golden hour</span>
           <p class="film-line" data-th="c1l">The dunes turn to <em>copper</em></p>
           <p class="film-sub" data-t="c1s">Sundowners on the crest: cold laban, fresh dates and the last warm light.</p>
         </div>
-        <div class="card" data-c="2" aria-hidden="true">
+        <div class="card" data-c="2">
           <span class="kick" data-t="c2k">18:24 · Blue hour</span>
           <p class="film-line" data-th="c2l">The wind drops. <em>The sand cools.</em></p>
           <p class="film-sub" data-t="c2s">Shoes off. The desert goes quiet enough to hear your own footsteps.</p>
         </div>
-        <div class="card" data-c="3" aria-hidden="true">
+        <div class="card" data-c="3">
           <span class="kick" data-t="c3k">19:40 · Nightfall</span>
           <p class="film-line" data-th="c3l">Then the sky fills with <em>stars</em></p>
           <p class="film-sub" data-t="c3s">Far from city lights, the Milky Way rises over the dunes on clear nights.</p>
         </div>
-        <div class="card" data-c="4" aria-hidden="true">
+        <div class="card" data-c="4">
           <span class="kick" data-t="c4k">20:15 · Camp</span>
           <p class="film-line" data-th="c4l">Follow the lanterns <em>home</em></p>
           <p class="film-sub" data-t="c4s">Eighteen tents, two villas and one fire, lit every evening at seven.</p>
@@ -746,7 +750,7 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
         </dl>
       </div>
       <div class="dawn-dunes" aria-hidden="true">
-        <svg viewBox="0 0 1600 320" preserveAspectRatio="none"><path d="M0 320V150C220 90 380 70 560 120S900 200 1120 130 1460 80 1600 120V320Z" fill="#c76b4f"/><path d="M0 320V210C260 160 460 150 700 200S1100 260 1340 200 1540 180 1600 190V320Z" fill="#8e4636"/><path d="M0 320V260C300 230 600 236 860 268S1300 290 1600 250V320Z" fill="#3a1f22"/></svg>
+        <svg viewBox="0 0 1600 320" preserveAspectRatio="none"><ellipse cx="900" cy="150" rx="120" ry="110" fill="#ffd9a0" opacity=".9"/><ellipse cx="900" cy="150" rx="240" ry="200" fill="#ffd9a0" opacity=".18"/><path d="M0 320V150C220 90 380 70 560 120S900 200 1120 130 1460 80 1600 120V320Z" fill="#c76b4f"/><path d="M0 320V210C260 160 460 150 700 200S1100 260 1340 200 1540 180 1600 190V320Z" fill="#8e4636"/><path d="M0 320V260C300 230 600 236 860 268S1300 290 1600 250V320Z" fill="#3a1f22"/></svg>
       </div>
     </div>
   </section>

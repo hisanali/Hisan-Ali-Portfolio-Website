@@ -16,10 +16,6 @@ function fail() {
   document.dispatchEvent(new CustomEvent('qm:gl', { detail: false }));
 }
 
-if (new URLSearchParams(location.search).has('nogl')) fail();
-else {
-  try { init(); } catch (err) { fail(); }
-}
 
 /* ---------- helpers ---------- */
 const sm = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
@@ -157,6 +153,7 @@ function init() {
   studio.add(new THREE.Mesh(new THREE.BoxGeometry(50, 50, 50), new THREE.MeshBasicMaterial({ color: 0x030405, side: THREE.BackSide })));
   const panel = (w, h, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); };
   const W = (k) => new THREE.Color(k, k, k * 1.04);
+  panel(9, 5, W(1.3), 0, 11, 0);
   panel(22, 0.9, W(7), 0, 10, -2.4);
   panel(22, 0.9, W(7), 0, 10, 0.4);
   panel(22, 0.7, W(5.5), 0, 10, 3.2);
@@ -180,7 +177,7 @@ function init() {
   const P0 = QM.PAINTS[QM.config.paint];
   const mats = {
     paint: new THREE.MeshPhysicalMaterial({ color: P0.hex, metalness: P0.metal, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x0a0e13, metalness: 0.2, roughness: 0.03, transparent: true, opacity: 0.68, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8, depthWrite: false }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x121820, metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 3.2, depthWrite: false }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 1, roughness: 0.07, envMapIntensity: 1.3 }),
     gloss: new THREE.MeshPhysicalMaterial({ color: 0x060709, metalness: 0.3, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05 }),
     matte: new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.75, metalness: 0.1 }),
@@ -235,18 +232,26 @@ function init() {
 
   const c = new THREE.Shape();
   c.moveTo(1.02, 0.78);
-  c.bezierCurveTo(0.72, 0.9, 0.34, 1.15, -0.06, 1.225);
-  c.bezierCurveTo(-0.5, 1.29, -0.95, 1.265, -1.3, 1.15);
-  c.bezierCurveTo(-1.62, 1.04, -1.92, 0.94, -2.12, 0.86);
+  c.bezierCurveTo(0.72, 0.92, 0.36, 1.2, -0.06, 1.29);
+  c.bezierCurveTo(-0.5, 1.355, -0.95, 1.325, -1.3, 1.19);
+  c.bezierCurveTo(-1.62, 1.06, -1.92, 0.95, -2.12, 0.86);
   c.lineTo(-2.12, 0.78);
   c.lineTo(1.02, 0.78);
   const glassGeo = loft(c, {
     div: 220, h: 0.66, bt: 0.08, bs: 0.07, segs: 5, mid: 8, crown: 0.06, grid: 0.09, crease: 50,
-    taper: (x, y) => (1 - 0.36 * sm(0.84, 1.3, y)) * (1 - 0.2 * Math.pow(Math.min(1, Math.abs(x + 0.55) / 1.6), 3)),
+    taper: (x, y) => (1 - 0.3 * sm(0.84, 1.36, y)) * (1 - 0.2 * Math.pow(Math.min(1, Math.abs(x + 0.55) / 1.6), 3)),
   });
   const canopy = new THREE.Mesh(glassGeo, mats.glass);
   canopy.renderOrder = 2;
   car.add(canopy);
+  // painted roof: the top of the canopy in body colour, so the car reads as a coupe
+  renderer.localClippingEnabled = true;
+  const roofMat = mats.paint.clone();
+  roofMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.175), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.12), new THREE.Plane(new THREE.Vector3(1, 0, 0), 1.6)];
+  mats.roof = roofMat;
+  const roof = new THREE.Mesh(glassGeo, roofMat);
+  roof.scale.set(1.002, 1.004, 1.012);
+  car.add(roof);
 
   car.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();
@@ -306,18 +311,18 @@ function init() {
   const seat = (x, z, sc) => {
     const g = new THREE.Group();
     const cush = new THREE.Mesh(roundedBox(0.46, 0.09, 0.46, 0.04), mats.trim); cush.position.set(0, 0.99, 0);
-    const back = new THREE.Mesh(roundedBox(0.09, 0.36, 0.44, 0.04), mats.trim); back.position.set(-0.23, 1.15, 0); back.rotation.z = 0.32;
-    const bolsterL = new THREE.Mesh(roundedBox(0.1, 0.32, 0.06, 0.025), mats.trim); bolsterL.position.set(-0.2, 1.14, 0.21); bolsterL.rotation.z = 0.32;
+    const back = new THREE.Mesh(roundedBox(0.09, 0.3, 0.44, 0.04), mats.trim); back.position.set(-0.22, 1.11, 0); back.rotation.z = 0.32;
+    const bolsterL = new THREE.Mesh(roundedBox(0.1, 0.26, 0.06, 0.025), mats.trim); bolsterL.position.set(-0.19, 1.1, 0.21); bolsterL.rotation.z = 0.32;
     const bolsterR = bolsterL.clone(); bolsterR.position.z = -0.21;
     g.add(cush, back, bolsterL, bolsterR);
     g.position.set(x, 0, z); g.scale.setScalar(sc); g.position.y = 0.99 * (1 - sc);
     interior.add(g);
   };
-  seat(-0.3, -0.34, 1); seat(-0.3, 0.34, 1); seat(-1.12, -0.32, 0.82); seat(-1.12, 0.32, 0.82);
+  seat(-0.3, -0.34, 1); seat(-0.3, 0.34, 1); seat(-1.02, -0.3, 0.72); seat(-1.02, 0.3, 0.72);
   const dash = new THREE.Mesh(roundedBox(0.42, 0.12, 1.38, 0.04), mats.cabin); dash.position.set(0.58, 1.0, 0); interior.add(dash);
   const dashTop = new THREE.Mesh(roundedBox(0.3, 0.025, 1.3, 0.012), mats.trim); dashTop.position.set(0.52, 1.07, 0); interior.add(dashTop);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.13), mats.screen); scr.position.set(0.37, 1.1, -0.08); scr.rotation.y = -Math.PI / 2; scr.rotation.x = -0.35; interior.add(scr);
-  const console = new THREE.Mesh(roundedBox(1.15, 0.11, 0.2, 0.04), mats.trim); console.position.set(-0.15, 0.99, 0); interior.add(console);
+  const centre = new THREE.Mesh(roundedBox(1.15, 0.11, 0.2, 0.04), mats.trim); centre.position.set(-0.15, 0.99, 0); interior.add(centre);
   const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 10, 36), mats.cabin); wheelS.position.set(0.3, 1.12, -0.34); wheelS.rotation.y = Math.PI / 2; wheelS.rotation.x = 0; wheelS.rotateX(-0.45); interior.add(wheelS);
   car.add(interior);
 
@@ -496,13 +501,14 @@ function init() {
 
   /* ---------- camera ---------- */
   const PRESETS = {
-    front: { az: 0.62, el: 0.15, r: 9.2, t: [0.05, 0.6, 0], glass: 0.68 },
-    side: { az: Math.PI / 2, el: 0.06, r: 9.6, t: [0, 0.62, 0], glass: 0.68 },
-    rear: { az: Math.PI - 0.6, el: 0.14, r: 9.2, t: [-0.05, 0.6, 0], glass: 0.68 },
-    cabin: { az: Math.PI - 0.25, el: 0.95, r: 5.2, t: [-0.25, 0.95, 0], glass: 0.16 },
+    front: { az: 0.62, el: 0.15, r: 9.2, t: [0.05, 0.6, 0], glass: 0.86 },
+    side: { az: Math.PI / 2, el: 0.06, r: 9.6, t: [0, 0.62, 0], glass: 0.86 },
+    rear: { az: Math.PI - 0.6, el: 0.14, r: 9.2, t: [-0.05, 0.6, 0], glass: 0.86 },
+    cabin: { az: Math.PI - 0.3, el: 1.0, r: 6.4, t: [-0.3, 0.9, 0], glass: 0.14 },
   };
-  const cam = { az: PRESETS.front.az, el: PRESETS.front.el, r: PRESETS.front.r, t: new THREE.Vector3(...PRESETS.front.t), glass: 0.68 };
+  const cam = { az: PRESETS.front.az, el: PRESETS.front.el, r: PRESETS.front.r, t: new THREE.Vector3(...PRESETS.front.t), glass: 0.86 };
   let tween = null, view = QM.config.view || 'front';
+  let drag = null, vel = 0, idle = 0, dirty = true;
   const goTo = (name, instant) => {
     const p = PRESETS[name]; if (!p) return; view = name;
     let daz = ((p.az - cam.az) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
@@ -529,7 +535,6 @@ function init() {
   });
 
   /* ---------- orbit ---------- */
-  let drag = null, vel = 0, idle = 0, dirty = true;
   viewer.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -556,17 +561,18 @@ function init() {
   });
 
   /* ---------- layout ---------- */
-  let Wd = 1, Hd = 1;
+  let Wd = 1, Hd = 1, wide = false, ready = false;
   function layout() {
     const r = viewer.getBoundingClientRect();
     Wd = Math.max(1, Math.round(r.width)); Hd = Math.max(1, Math.round(r.height));
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.setSize(Wd, Hd, false);
     camera.aspect = Wd / Hd;
-    const wide = Wd >= 980 && Wd / Hd > 1.25;
-    if (wide) camera.setViewOffset(Wd, Hd, -Wd * 0.15, Hd * 0.03, Wd, Hd); else camera.clearViewOffset();
+    wide = Wd >= 980 && Wd / Hd > 1.25;
+    if (wide) camera.setViewOffset(Wd, Hd, -Wd * 0.18, -Hd * 0.07, Wd, Hd); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     dirty = true;
+    if (ready) { update(0); renderer.render(scene, camera); dirty = false; }
   }
   new ResizeObserver(layout).observe(viewer);
   layout();
@@ -593,9 +599,9 @@ function init() {
     if (!mats.paint.color.equals(targetColor)) {
       tmp.copy(mats.paint.color).lerp(targetColor, kc);
       if (Math.abs(tmp.r - targetColor.r) + Math.abs(tmp.g - targetColor.g) + Math.abs(tmp.b - targetColor.b) < 0.003) tmp.copy(targetColor);
-      mats.paint.color.copy(tmp); dirty = true;
+      mats.paint.color.copy(tmp); mats.roof.color.copy(tmp); dirty = true;
     }
-    if (Math.abs(mats.paint.metalness - targetMetal) > 0.001) { mats.paint.metalness += (targetMetal - mats.paint.metalness) * kc; dirty = true; }
+    if (Math.abs(mats.paint.metalness - targetMetal) > 0.001) { mats.paint.metalness += (targetMetal - mats.paint.metalness) * kc; mats.roof.metalness = mats.paint.metalness; dirty = true; }
     if (!mats.trim.color.equals(trimColor)) {
       tmp.copy(mats.trim.color).lerp(trimColor, kc);
       if (Math.abs(tmp.r - trimColor.r) + Math.abs(tmp.g - trimColor.g) + Math.abs(tmp.b - trimColor.b) < 0.003) tmp.copy(trimColor);
@@ -608,7 +614,7 @@ function init() {
     }
     mats.glass.opacity = cam.glass;
     // camera
-    const fit = view === 'cabin' ? Math.max(1, 1.05 / camera.aspect) : Math.max(1, 1.62 / camera.aspect);
+    const fit = view === 'cabin' ? Math.max(0.9, 1.0 / camera.aspect) : Math.max(0.9, 1.28 / camera.aspect) * (wide ? 1.22 : 1);
     const r = cam.r * fit;
     camera.position.set(cam.t.x + r * Math.cos(cam.el) * Math.cos(cam.az), cam.t.y + r * Math.sin(cam.el), cam.t.z + r * Math.cos(cam.el) * Math.sin(cam.az));
     camera.lookAt(cam.t);
@@ -645,8 +651,14 @@ function init() {
   update(0);
   renderer.compile(scene, camera);
   renderer.render(scene, camera);
+  ready = true;
   stage.classList.add('gl-on');
-  QM.gl = true;
+  QM.gl = true; QM._dbg = { scene, mats, canopy, body, camera };
   document.dispatchEvent(new CustomEvent('qm:gl', { detail: true }));
   kick();
+}
+
+if (new URLSearchParams(location.search).has('nogl')) fail();
+else {
+  try { init(); } catch (err) { QM.glError = String(err && err.stack || err).slice(0, 400); fail(); }
 }

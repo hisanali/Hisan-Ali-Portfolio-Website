@@ -27,6 +27,9 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
 return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
 float fbm(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){v+=a*noise(p);p=r*p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+vec3 pal(float x){x=fract(x)*6.;
+vec3 a=vec3(.56,.42,1.),b=vec3(.62,.85,1.),c=vec3(.24,.95,.82),d=vec3(1.,.31,.72),e=vec3(1.,.78,.35);
+vec3 k=mix(a,b,smoothstep(0.,1.,x));k=mix(k,c,smoothstep(1.,2.,x));k=mix(k,a,smoothstep(2.,3.,x));k=mix(k,d,smoothstep(3.,4.,x));k=mix(k,e,smoothstep(4.,5.,x));k=mix(k,a,smoothstep(5.,6.,x));return k;}
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
   vec2 m=(uMouse-.5)*vec2(uRes.x/uRes.y,1.);
@@ -40,9 +43,10 @@ void main(){
   vec2 r=vec2(fbm(p+3.4*q+vec2(1.7,9.2)+t*.07+uAudio.x*.45),fbm(p+3.4*q+vec2(8.3,2.8)-t*.06));
   float f=fbm(p+2.8*r);
   float band=.5+.5*sin(f*15.+length(r)*7.-t*.7+uAudio.x*5.);
-  vec3 iri=.55+.45*cos(6.2831*(vec3(0.,.33,.67)+f*1.25+length(q)*.7+uHue+uScroll*.08));
+  vec3 iri=pal(f*1.1+length(q)*.6+uHue+uScroll*.06);
   float k=smoothstep(.18,1.05,f*f*1.7+.38*length(r));
-  vec3 col=mix(vec3(.035,.018,.085),iri*.9,k);
+  vec3 col=mix(vec3(.035,.018,.085),iri*.88,k);
+  col*=.78+.32*smoothstep(.25,.95,band);
   col+=vec3(.96,.93,1.)*pow(band,20.)*(.32+.7*uAudio.z+.3*uAudio.x)*k;
   col+=iri*lens*(.1+uAudio.y*.25);
   float hz=exp(-pow((uv.y+.22)*4.5,2.));

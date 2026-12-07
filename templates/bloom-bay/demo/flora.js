@@ -237,14 +237,15 @@
     grand: { name: 'Grand', S: 0.93, spread: 42, len: 164, max: 20, base: 6.5 },
     luxe: { name: 'Luxe', S: 1, spread: 50, len: 178, max: 28, base: 9.5 },
   };
+  const HS = 1.42;
   const TX = 200;
   const TY = 300;
 
   const wrapBack = (w) => {
     const W = WRAPS[w] || WRAPS.kraft;
-    const d = 'M187,302C150,252 66,196 36,118C64,104 92,96 120,98C140,84 170,80 200,86C232,78 262,86 282,98C312,94 340,104 364,118C334,196 250,252 213,302Z';
+    const d = 'M187,302C152,258 86,218 60,156C84,140 108,134 130,136C152,122 176,118 200,124C224,118 248,122 270,136C292,134 316,140 340,156C314,218 248,258 213,302Z';
     return SH(d, 'rgba(59,44,34,.18)', 3, 4) + P(d, W.back, 1.3) + (W.pat ? `<path d="${d}" fill="url(#${W.pat})" opacity=".7"/>` : '')
-      + L('M120,98C140,150 170,230 194,298M282,98C262,150 232,230 206,298', 1, INK, 0.35);
+      + L('M130,136C148,180 172,240 194,298M270,136C252,180 228,240 206,298', 1, INK, 0.35);
   };
   const wrapFront = (w) => {
     const W = WRAPS[w] || WRAPS.kraft;
@@ -322,7 +323,7 @@
     let st = '';
     drawOrder(stems).forEach((s) => {
       lows += `<path d="${lowD(s.ta, s.tl, s.low)}"/>`;
-      st += `<g transform="translate(${TX} ${TY}) rotate(${f(s.ta)})"><path d="${stemD(s.tl, s.bend)}" fill="none" stroke="${STEM}" stroke-width="2.4" stroke-linecap="round"/><use href="#fh-${s.type}" transform="translate(0 ${f(-s.tl)}) rotate(${f(-s.ta * 0.3)})"/></g>`;
+      st += `<g transform="translate(${TX} ${TY}) rotate(${f(s.ta)})"><path d="${stemD(s.tl, s.bend)}" fill="none" stroke="${STEM}" stroke-width="2.4" stroke-linecap="round"/><use href="#fh-${s.type}" transform="translate(0 ${f(-s.tl)}) rotate(${f(-s.ta * 0.3)}) scale(${HS})"/></g>`;
     });
     let vase = '';
     if (o.vase) vase = VASE[o.vase] || '';
@@ -334,8 +335,9 @@
     const stems = [];
     o.recipe.forEach(([t, n]) => { for (let i = 0; i < n; i++) stems.push({ type: t }); });
     arrange(stems, o.size || 'grand', o.seed || 5);
-    return wrapSvg(bouquetInner(stems, o), o.label);
+    return wrapSvg(bouquetInner(stems, o), o.label, BQVB);
   }
+  const BQVB = '14 34 372 426';
   const wrapSvg = (inner, label, vb = '0 0 400 480') => `<svg viewBox="${vb}" ${label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"'} focusable="false">${inner}</svg>`;
 
   /* vases for the quick view add-on (drawn beside the bouquet) */
@@ -386,7 +388,7 @@
       g += G(0, 0, -40, PS(blob(0, -10, 12, 10, 8, 0.05, 3), '#fdf8f4', '#e8d2da', 1.1)) + G(0, 0, 40, PS(blob(0, -10, 12, 10, 8, 0.05, 5), '#fdf8f4', '#e8d2da', 1.1));
       g += L('M-4,-8L-9,-16M4,-8L9,-16M-3,-6L-12,-6M3,-6L12,-6', 1.1, '#d6739f', 0.9);
       g += PS('M-5,2C-6,10 6,10 5,2C3,-1 -3,-1 -5,2Z', '#c9407e', '#952a5c', 1) + `<circle cx="0" cy="-1" r="2.4" fill="#f2c94c" stroke="${INK}" stroke-width=".8"/>`;
-      return G(x, y, a, g, s);
+      return G(x, y, a, g, s * 1.4);
     };
     o += fl(196, 162, 1.05, -8) + fl(226, 126, 1, 6) + fl(262, 128, 0.92, 14) + fl(244, 252, 0.95, 4) + fl(274, 232, 0.88, 12) + fl(184, 204, 0.95, -14);
     o += `<ellipse cx="300" cy="234" rx="3" ry="5" fill="#e7d9c3" stroke="${INK}" stroke-width=".9"/><ellipse cx="274" cy="126" rx="3" ry="5" fill="#e7d9c3" stroke="${INK}" stroke-width=".9"/>`;
@@ -444,11 +446,11 @@
   function monstera() {
     let o = ground(120);
     const lf = (x, y, a, s, tone) => {
-      let g = PS('M0,0C-30,-5 -56,-34 -50,-70C-46,-100 -16,-116 0,-104C16,-116 46,-100 50,-70C56,-34 30,-5 0,0Z', tone, '#2f5230');
+      let g = '<g transform="translate(0 -104) scale(1 -1)">' + PS('M0,0C-30,-5 -56,-34 -50,-70C-46,-100 -16,-116 0,-104C16,-116 46,-100 50,-70C56,-34 30,-5 0,0Z', tone, '#2f5230');
       g += L('M0,0L0,-102', 1.4, '#a7c28e', 0.9);
       g += L('M-49,-58L-24,-50M-50,-82L-22,-70M-34,-24L-14,-30M49,-58L24,-50M50,-82L22,-70M34,-24L14,-30', 3.2, '#f4ecdf');
       g += L('M-49,-58L-24,-50M-50,-82L-22,-70M-34,-24L-14,-30M49,-58L24,-50M50,-82L22,-70M34,-24L14,-30', 0.8, INK, 0.7);
-      g += `<ellipse cx="-16" cy="-86" rx="4" ry="6" fill="#f4ecdf" stroke="${INK}" stroke-width=".8"/><ellipse cx="17" cy="-40" rx="4" ry="6" fill="#f4ecdf" stroke="${INK}" stroke-width=".8"/>`;
+      g += `<ellipse cx="-16" cy="-86" rx="4" ry="6" fill="#f4ecdf" stroke="${INK}" stroke-width=".8"/><ellipse cx="17" cy="-40" rx="4" ry="6" fill="#f4ecdf" stroke="${INK}" stroke-width=".8"/></g>`;
       return G(x, y, a, g, s);
     };
     o += L('M196,352C186,300 150,260 128,232M200,352C200,290 206,220 210,170M204,352C224,300 256,270 282,246M198,352C190,320 170,300 150,300', 3.2, '#5e7e4d');
@@ -518,7 +520,8 @@
   }
   const ART = { snake, orchid, olive, succulents, monstera, hatbox, babybox, chocbox, datestray };
   const artCache = {};
-  const art = (name, label) => { if (!artCache[name]) artCache[name] = ART[name](); return wrapSvg(artCache[name], label); };
+  const ZOOM = { datestray: [1.3, 200, 420], babybox: [1.15, 200, 440], chocbox: [1.1, 200, 440], succulents: [1.08, 200, 440] };
+  const art = (name, label) => { if (!artCache[name]) { const z = ZOOM[name]; const inner = ART[name](); artCache[name] = z ? `<g transform="translate(${z[1]} ${z[2]}) scale(${z[0]}) translate(${-z[1]} ${-z[2]})">${inner}</g>` : inner; } return wrapSvg(artCache[name], label); };
 
   /* ---------- sprite: flower heads + paper patterns ---------- */
   function sprite() {
@@ -582,7 +585,7 @@
       const s = { id: ++uid, type, ang: (Math.random() - 0.5) * 8, len: 50, va: 0, vl: 0, s: instant ? 1 : 0, vs: 0, ts: 1, ph: Math.random() * TAU, dl: -1 };
       s.el = el('g', { class: 'stem' });
       s.path = el('path', { fill: 'none', stroke: STEM, 'stroke-width': '2.4', 'stroke-linecap': 'round' });
-      s.hd = el('g', { class: 'hd' });
+      s.hd = el('g', { class: 'fh' });
       s.hd.append(el('use', { href: `#fh-${type}` }));
       if (this.o.interactive) {
         s.hd.setAttribute('tabindex', '0');
@@ -591,7 +594,7 @@
         s.hd.prepend(el('circle', { class: 'hit', cx: '0', cy: '-17', r: '22' }));
         s.hd.append(el('circle', { class: 'ring', cx: '0', cy: '-17', r: '25' }));
       }
-      s.low = el('path');
+      s.lowEl = el('path');
       s.el.append(s.path, s.hd);
       this.byEl.set(s.hd, s);
       return s;
@@ -600,12 +603,12 @@
       if (!FL[type]) return null;
       const s = this.makeStem(type, o.instant);
       this.stems.push(s);
-      this.gLows.append(s.low);
+      this.gLows.append(s.lowEl);
       if (!o.batch) { this.arrange(o.instant); this.onChange('add', s); }
       return s;
     }
     setRecipe(recipe, instant) {
-      this.stems.forEach((s) => { s.el.remove(); s.low.remove(); });
+      this.stems.forEach((s) => { s.el.remove(); s.lowEl.remove(); });
       this.stems = [];
       this.byEl.clear();
       recipe.forEach(([t, n]) => { for (let i = 0; i < n; i++) this.add(t, { batch: true, instant }); });
@@ -630,7 +633,7 @@
     }
     clear() { this.stems.forEach((s) => { if (!s.dying) { s.dying = true; s.ts = 0; this.byEl.delete(s.hd); } }); this.onChange('clear'); if (reduceMQ.matches) this.reap(); else this.kick(); }
     reap() {
-      this.stems = this.stems.filter((s) => { if (s.dying && (s.s < 0.04 || reduceMQ.matches)) { s.el.remove(); s.low.remove(); return false; } return true; });
+      this.stems = this.stems.filter((s) => { if (s.dying && (s.s < 0.04 || reduceMQ.matches)) { s.el.remove(); s.lowEl.remove(); return false; } return true; });
       this.render(0);
     }
     tidy() { this.stems.forEach((s) => { s.pinned = false; }); this.seed++; this.arrange(); this.onChange('tidy'); }
@@ -647,7 +650,7 @@
     }
     snapshot(label) {
       const stems = this.stems.filter((s) => !s.dying).map((s) => ({ type: s.type, ta: s.ta, tl: s.tl, bend: s.bend, low: s.low }));
-      return wrapSvg(bouquetInner(stems, { size: this.size, wrap: this.wrap, ribbon: this.ribbon }), label);
+      return wrapSvg(bouquetInner(stems, { size: this.size, wrap: this.wrap, ribbon: this.ribbon }), label, BQVB);
     }
     kick() {
       if (reduceMQ.matches) {
@@ -699,8 +702,8 @@
         const disp = s.ang + sway;
         s.el.setAttribute('transform', `translate(${TX} ${TY}) rotate(${f2(disp)})`);
         if (Math.abs(s.len - s.dl) > 0.05) { s.path.setAttribute('d', stemD(s.len, s.bend)); s.dl = s.len; }
-        s.hd.setAttribute('transform', `translate(0 ${f2(-s.len)}) rotate(${f2(-disp * 0.3 + sway * 1.4)}) scale(${f2(Math.max(0.001, s.s))})`);
-        s.low.setAttribute('d', lowD(s.ang, s.len, s.low));
+        s.hd.setAttribute('transform', `translate(0 ${f2(-s.len)}) rotate(${f2(-disp * 0.3 + sway * 1.4)}) scale(${f2(Math.max(0.001, s.s) * HS)})`);
+        s.lowEl.setAttribute('d', lowD(s.ang, s.len, s.low));
       }
       if (dead) this.reap();
     }
@@ -718,7 +721,7 @@
     bindDrag() {
       const svg = this.svg;
       svg.addEventListener('pointerdown', (e) => {
-        const hd = e.target.closest && e.target.closest('.hd');
+        const hd = e.target.closest && e.target.closest('.fh');
         const s = hd && this.byEl.get(hd);
         if (!s) return;
         e.preventDefault();

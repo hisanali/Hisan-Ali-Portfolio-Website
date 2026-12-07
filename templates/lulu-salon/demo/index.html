@@ -202,7 +202,7 @@
             <div class="ctl-tabs" role="tablist" aria-label="What to try">
               <button role="tab" type="button" id="ct-nails" aria-controls="cp-nails" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Nails</button>
               <button role="tab" type="button" id="ct-hair" aria-controls="cp-hair" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-face"/></svg>Hair</button>
-              <button role="tab" type="button" id="ct-face" aria-controls="cp-face" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Lips &amp; brows</button>
+              <button role="tab" type="button" id="ct-face" aria-controls="cp-face" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Face</button>
             </div>
             <div class="ctl-panel" role="tabpanel" id="cp-nails" aria-labelledby="ct-nails">
               <fieldset class="opt"><legend>Colour <span id="nailCName" class="opt-v"></span></legend><div class="swatches" id="nailColors"></div></fieldset>
@@ -255,8 +255,8 @@
       <!-- PROFILE -->
       <section class="screen" data-screen="profile" aria-label="Profile" hidden>
         <div class="prof-grid">
+          <div class="pcol pcol-l">
           <article class="card acct" id="acct" aria-label="Account"></article>
-          <article class="loyal" id="loyal" aria-labelledby="loyH"></article>
           <article class="card prefs" aria-labelledby="prH">
             <h2 id="prH">Preferences</h2>
             <label class="switch-row"><span>Appointment reminders<small>A message the day before</small></span><input type="checkbox" role="switch" data-pref="remind" checked></label>
@@ -265,6 +265,14 @@
             <label class="switch-row"><span>Patch test done<small>Needed 48 hours before colour</small></span><input type="checkbox" role="switch" data-pref="patch" checked></label>
             <label class="field"><span>Favourite stylist</span><select id="favSty"></select></label>
           </article>
+          <article class="card prof-looks" aria-labelledby="plH">
+            <div class="card-h"><h2 id="plH">Saved looks</h2><button class="link" type="button" data-go="try">Open studio</button></div>
+            <ul class="look-list" id="profLooks"></ul>
+            <button class="btn btn-soft btn-sm reset" type="button" id="resetDemo"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Reset demo data</button>
+          </article>
+          </div>
+          <div class="pcol pcol-r">
+          <article class="loyal" id="loyal" aria-labelledby="loyH"></article>
           <article class="card gift" aria-labelledby="gfH">
             <div class="card-h"><h2 id="gfH">Design a gift card</h2><span class="muted sm">Live preview</span></div>
             <div class="gift-in">
@@ -289,11 +297,7 @@
               </form>
             </div>
           </article>
-          <article class="card prof-looks" aria-labelledby="plH">
-            <div class="card-h"><h2 id="plH">Saved looks</h2><button class="link" type="button" data-go="try">Open studio</button></div>
-            <ul class="look-list" id="profLooks"></ul>
-            <button class="btn btn-soft btn-sm reset" type="button" id="resetDemo"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Reset demo data</button>
-          </article>
+          </div>
         </div>
       </section>
     </main>
@@ -306,7 +310,7 @@
 </div>
 
 <!-- phone welcome -->
-<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wlH" hidden>
+<div class="welcome" id="welcome" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="wlH" hidden>
   <div class="wl-stage" id="wlStage" data-layout="welcome"></div>
   <div class="wl-body">
     <p class="wl-brand"><span class="logo" aria-hidden="true"><i></i></span>lulu</p>

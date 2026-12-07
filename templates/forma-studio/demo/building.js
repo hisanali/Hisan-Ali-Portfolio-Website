@@ -20,10 +20,10 @@ const KEYS = [
   [1.00, 0.80, 1.16, 0.94, 3.6],
 ];
 export const SPOTS = {
-  court: { at: [0, 4.7, 0], pose: { theta: 0.38, phi: 0.66, r: 0.74, tx: 0, ty: 2.2, tz: 0 } },
+  court: { at: [0, 5.2, -1.2], pose: { theta: 0.38, phi: 0.66, r: 0.74, tx: 0, ty: 2.2, tz: 0 } },
   vent: { at: [12.4, 2.4, 1], pose: { theta: 1.12, phi: 1.12, r: 0.8, tx: 2, ty: 3.2, tz: 0 } },
-  shade: { at: [8.5, 8.15, 9.7], pose: { theta: 0.3, phi: 1.3, r: 0.78, tx: 1, ty: 4, tz: 2 } },
-  screen: { at: [-4.6, 5.9, 8.45], pose: { theta: -0.22, phi: 1.32, r: 0.56, tx: -3.5, ty: 5, tz: 4 } },
+  shade: { at: [12.6, 8.15, 9.7], pose: { theta: 0.3, phi: 1.3, r: 0.78, tx: 1, ty: 4, tz: 2 } },
+  screen: { at: [-7.2, 5.9, 8.45], pose: { theta: -0.22, phi: 1.32, r: 0.56, tx: -3.5, ty: 5, tz: 4 } },
 };
 
 function canvasTex(w, h, draw) {
@@ -355,7 +355,7 @@ export function startBuilding({ canvas, host, reduce, onReady, onFail, onFrame }
   lamps.forEach((l) => scene.add(l));
   const SUN = { day: new THREE.Vector3(-16, 30, 22), dusk: new THREE.Vector3(-34, 7.5, 16), noon: new THREE.Vector3(0, 44, 8) };
   const COL = {
-    sunDay: C('#ffffff'), sunDusk: C('#ff9550'), skyDay: C('#ffffff'), skyDusk: C('#6d7a98'), gDay: C('#cfc9bf'), gDusk: C('#3b2f2c'),
+    sunDay: C('#ffffff'), sunDusk: C('#ffa874'), skyDay: C('#ffffff'), skyDusk: C('#8593b5'), gDay: C('#cfc9bf'), gDusk: C('#3b2f2c'),
     groundDay: C('#f2f0eb'), groundDusk: C('#2a2a30'), gridDay: C('#7d786f'), gridDusk: C('#8e8a92'),
   };
 
@@ -385,7 +385,7 @@ export function startBuilding({ canvas, host, reduce, onReady, onFail, onFrame }
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const useW = wide ? 0.6 : 0.98, useH = wide ? 0.86 : 0.56;
     const dH = 15.5 / (tanV * aspect * useW), dV = 12 / (tanV * useH);
-    R0 = Math.max(dH, dV, 28);
+    R0 = Math.max(dH, dV, 28) * 1.2;
     if (wide) camera.setViewOffset(w, h, -w * 0.19, 0, w, h);
     else camera.setViewOffset(w, h, 0, h * 0.17, w, h);
     camera.updateProjectionMatrix();
@@ -416,10 +416,10 @@ export function startBuilding({ canvas, host, reduce, onReady, onFail, onFrame }
     tmpV.copy(SUN.day).lerp(SUN.dusk, d).lerp(SUN.noon, noon);
     sun.position.copy(tmpV);
     sun.color.copy(COL.sunDay).lerp(COL.sunDusk, d * (1 - noon));
-    sun.intensity = lerp(2.3, 2.6, d) * (1 - noon) + 2.4 * noon;
+    sun.intensity = lerp(2.3, 1.45, d) * (1 - noon) + 2.4 * noon;
     hemi.color.copy(COL.skyDay).lerp(COL.skyDusk, d);
     hemi.groundColor.copy(COL.gDay).lerp(COL.gDusk, d);
-    hemi.intensity = lerp(1.5, 0.55, d) + noon * d * 0.4;
+    hemi.intensity = lerp(1.5, 0.75, d) + noon * d * 0.4;
     matGround.color.copy(COL.groundDay).lerp(COL.groundDusk, d);
     gridMat.uniforms.uColor.value.copy(COL.gridDay).lerp(COL.gridDusk, d);
     gridMat.uniforms.uOpacity.value = lerp(0.5, 0.16, d) * (1 - 0.5 * ss(0.3, 0.5, p) * (1 - d));
