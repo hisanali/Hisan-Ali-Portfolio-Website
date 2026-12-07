@@ -5,6 +5,8 @@
   const service = form.elements.service;
   const requested = new URLSearchParams(location.search).get('service');
   if ([...service.options].some(option => option.value === requested)) service.value = requested;
+  const draft = new URLSearchParams(location.search).get('draft');
+  if (draft) form.elements.message.value = draft.slice(0, form.elements.message.maxLength);
   const id = crypto.randomUUID();
   button.disabled = false;
   form.addEventListener('submit', async event => {

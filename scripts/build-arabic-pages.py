@@ -131,13 +131,14 @@ for p in PAGES:
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-cards">{inner}</div></section>'
     elif kind=='steps':
       inner=''.join(f'<div class="ar-step"><span>{i+1}</span><b>{esc(t)}</b><small>{esc(d)}</small></div>' for i,(t,d) in enumerate(items))
-      evidence = '<p>في تدقيق موقعي اكتشفت أن عنوان www يعرض تحذيرًا بسبب شهادة الاتصال الآمن. أصلحت الشهادة وتحققت من أن الرابط القديم يحوّل الزائر إلى الصفحة المطلوبة. في تدقيق موقعك أقدّم لك الرابط المتأثر ووصف الإصلاح ونتيجة إعادة الاختبار.</p>' if p['slug'] == 'seo-oman/' else ''
+      evidence = '<p>في تدقيق موقعي اكتشفت أن عنوان www يعرض تحذيرًا بسبب شهادة الاتصال الآمن. أصلحت الشهادة وتحققت من أن الرابط القديم يحوّل الزائر إلى الصفحة المطلوبة. في تدقيق موقعك أقدّم لك الرابط المتأثر ووصف الإصلاح ونتيجة إعادة الاختبار.</p><h3>ماذا تستلم بعد تدقيق موقعك؟</h3><p>هذا مثال من موقعي يوضّح شكل الملاحظة التي أرسلها إلى المطوّر.</p><dl><dt>الرابط المتأثر</dt><dd>صفحة خدمة السيو عند فتحها بعنوان يبدأ بـ www.</dd><dt>الأثر على الزائر</dt><dd>كان الرابط القديم يعرض تحذيرًا أمنيًا قبل فتح الصفحة.</dd><dt>الإصلاح والتحقق</dt><dd>بعد ضبط شهادة الأمان، اختبرت الرابط مجددًا في ٧ ديسمبر ٢٠٢٦. أعاد التوجيه برمز 308 إلى الصفحة نفسها على النطاق الأساسي مع الحفاظ على مسارها.</dd></dl><p>تستلم قائمة بالروابط المتأثرة والإصلاحات مرتبة حسب الأولوية، مع طريقة للتحقق من كل إصلاح. <a href="/ar/contact/?service=seo#brief">اطلب تدقيق موقعي</a>.</p>' if p['slug'] == 'seo-oman/' else ''
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2>{evidence}<div class="ar-steps">{inner}</div></section>'
     else:
       inner=''.join(f'<div>{esc(t)}</div>' for t in items)
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-list">{inner}</div></section>'
   faq=''.join(f'<details><summary>{esc(q)}</summary><div>{esc(a)}</div></details>' for q,a in p['faq'])
   wa=WA+quote(p['wa'])
+  calculator = '<section class="ar-sec"><h2>كم تحتاج حملتك شهريًا؟</h2><a href="/ar/tools/google-ads-calculator/">احسب ميزانية إعلانات جوجل بالريال العُماني</a></section>' if p['slug'] == 'google-ads-oman/' else ''
   page=f'''<!DOCTYPE html>
 <html lang="ar">
 <head>
@@ -169,7 +170,7 @@ for p in PAGES:
   {secs}
   <section class="ar-sec ar-faq"><h2>أسئلة شائعة</h2>{faq}</section>
   <section class="ar-cta"><div><b>لنبدأ بمحادثة قصيرة</b><span>أخبرني عن نشاطك وهدفك، وسأقترح الخطوة الأولى.</span></div><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">راسلني على واتساب</a></section>
-</main>
+{calculator}</main>
 <footer class="ua-footer" data-ua-footer></footer>
 </body>
 </html>
