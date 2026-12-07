@@ -201,7 +201,7 @@ function renderPanel() {
   const biz = s.cabin === 'business', modes = biz ? ['seat', 'dine', 'bed'] : ['seat', 'relax', 'dine'];
   if (!modes.includes(mode)) mode = biz ? 'bed' : 'relax';
   panel.tabIndex = -1;
-  panel.innerHTML = `<div class="sp-top"><div><p class="sp-kicker">${esc(t('cabin.' + s.cabin))}${s.extra ? ' · ' + esc(t('extra')) : ''}</p><h3 class="sp-id" id="sp-id">${s.id}</h3><p class="sp-type">${esc(biz ? t('kind.suite') : t('kind.' + s.kind))}</p></div>
+  panel.innerHTML = `<div class="sp-top"><div><p class="sp-kicker">${esc(t('cabin.' + s.cabin))}${s.extra ? ' · ' + esc(t('extra')) : ''}</p><h2 class="sp-id" id="sp-id">${s.id}</h2><p class="sp-type">${esc(biz ? t('kind.suite') : t('kind.' + s.kind))}</p></div>
     <button class="tool sp-x" type="button" data-act="back" aria-label="${esc(t('close'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <ul class="sp-feats">${features(s).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <p class="sp-price"><span>${esc(biz ? t('priceBiz') : t('priceEco'))}<br><small>${esc(biz ? '' : t('freeFlex'))}</small></span><b>${esc(biz ? t('included') : omr(s.price))}</b></p>

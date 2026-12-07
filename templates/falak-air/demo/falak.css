@@ -129,7 +129,7 @@ html[lang="ar"] .scroll-hint { font-family: var(--body); letter-spacing: 0; font
 .stage:not([data-ch="hero"]) .scroll-hint, .is-stepped .scroll-hint { opacity: 0; }
 @media (max-width: 760px) {
   .film { height: 760vh; }
-  .film-nav li button span { display: none; } .film-nav li button { padding: 12px 0; } .film-nav ol { gap: 4px; }
+  .film-nav li button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .film-nav li button { padding: 12px 0; position: relative; } .film-nav ol { gap: 4px; }
   .film-nav { bottom: calc(18px + var(--off)); gap: 10px; }
   .chap-side, .chap-low { bottom: calc(92px + var(--off)); } .chap-center { bottom: calc(96px + var(--off)); }
   .chap-hero { top: 92px; } .chap .hero-h { margin: 14px 0 16px; }
