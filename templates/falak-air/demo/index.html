@@ -54,6 +54,7 @@
 </div>
 
 <main id="top">
+  <h1 class="sr">Falak Airways</h1>
 
 <!-- ============ the film ============ -->
 <section class="film" id="film" aria-label="A flight with Falak Airways, from the sky into the cabin">
@@ -64,7 +65,7 @@
 
     <div class="chap chap-hero is-on" data-chap="hero">
       <p class="eyebrow"><span data-i18n="hero.eyebrow">Muscat · seven horizons</span></p>
-      <h1 data-i18n="hero.h1">Fly the quiet hour.</h1>
+      <h2 class="hero-h" data-i18n="hero.h1">Fly the quiet hour.</h2>
       <p class="lede" data-i18n="hero.lede">Seventy-two seats where others fit one hundred and eighty. Falak Airways leaves Muscat at dusk and takes its time.</p>
       <div class="chap-cta">
         <a class="btn btn-gold" href="#book" data-i18n="cta.book">Book a flight</a>
@@ -116,7 +117,7 @@
         </div>
         <div class="smap-scroll" id="smap-scroll" tabindex="-1"><div class="smap smap--h" id="smap"></div></div>
       </div>
-      <aside class="seat-panel" id="seat-panel" aria-live="polite" aria-labelledby="sp-id" hidden></aside>
+      <div class="seat-panel" id="seat-panel" role="region" aria-live="polite" aria-labelledby="sp-id" hidden></div>
     </div>
 
     <div class="chap chap-view" data-chap="view" inert>
@@ -161,7 +162,7 @@
       </ol>
       <div class="bk-grid">
         <div class="bk-main" id="bk-main" tabindex="-1"></div>
-        <aside class="bk-sum" id="bk-sum" aria-label="Your trip"></aside>
+        <div class="bk-sum" id="bk-sum" role="region" aria-label="Your trip"></div>
       </div>
       <p class="demo-note" data-i18n="demo.note">Demo: nothing is sent and no payment is taken.</p>
     </div>

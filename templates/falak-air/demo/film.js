@@ -111,7 +111,7 @@ void main(){
 
   const S = {
     p: 0, pd: 0, getP: () => 0, t: 0, calm, running: false, visible: true, dirty: true, ready: false,
-    focus: 0, focusOn: false, inset: { r: 0, b: 0 }, insetT: { r: 0, b: 0 }, mapZ: 4.6, mapZd: 4.6,
+    focus: 0, focusOn: false, inset: { r: 0, b: 0 }, insetT: { r: 0, b: 0 }, fitH: 0, mapZ: 4.6, mapZd: 4.6,
     px: 0, py: 0, pointer: false, moved: true, inside: false, roof: 0, hero: { x: 0, y: 0, back: 0 }
   };
 
@@ -132,7 +132,7 @@ void main(){
   const landscape = () => aspect >= 1.25;
   function overviewPose() {
     if (landscape()) {
-      const f = 29, hf = Math.atan(Math.tan(f * Math.PI / 360) * aspect), D = Math.min(34, (CABIN.L / 2 + 0.7) / Math.tan(hf) * 1.03), el = 0.9;
+      const f = 29, hf = Math.atan(Math.tan(f * Math.PI / 360) * aspect), k = S.fitH > 0 ? clamp(S.fitH / (0.215 * W), 0.5, 1) : 1, D = Math.min(60, (CABIN.L / 2 + 0.7) / Math.tan(hf) * 1.03 / k), el = 0.9;
       ov.pos.set(-D * Math.cos(el), D * Math.sin(el) + 0.4, 9); ov.look.set(0, 0.4, 9); ov.fov = f;
     } else {
       const z = S.mapZd;
@@ -250,7 +250,7 @@ void main(){
     portalU.uTime.value = t;
 
     // lens shift so the subject sits clear of any open panel
-    const sx = S.inset.r * 0.5, sy = S.inset.b * 0.5, shift = (cam) => { if (sx > 0.5 || sy > 0.5) cam.setViewOffset(W, H, sx, sy, W, H); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); };
+    const sx = S.inset.r * 0.5, sy = S.inset.b * 0.5, shift = (cam) => { if (sx > 0.5 || Math.abs(sy) > 0.5) cam.setViewOffset(W, H, sx, sy, W, H); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); };
 
     if (S.inside) {
       shift(camI);
@@ -265,8 +265,8 @@ void main(){
       // opening shot: sit the aircraft low and to one side so the headline has clear sky
       const hs = 1 - sstep(0.04, 0.17, pd);
       if (hs > 0.001) {
-        v1.sub(v2).multiplyScalar(1 + S.hero.back * hs).add(v2);
-        camE.setViewOffset(W, H, -S.hero.x * W * hs * (document.documentElement.dir === 'rtl' ? -1 : 1), -S.hero.y * H * hs, W, H);
+        v1.sub(v2).multiplyScalar(1 + (S.hero.back + (document.documentElement.dir === 'rtl' && aspect >= 1.25 ? 0.12 : 0)) * hs).add(v2);
+        const rtl = document.documentElement.dir === 'rtl' && aspect >= 1.25; camE.setViewOffset(W, H, (rtl ? S.hero.x + 0.05 : -S.hero.x) * W * hs, -(S.hero.y + (rtl ? 0.125 : 0)) * H * hs, W, H);
       } else if (camE.view && camE.view.enabled) camE.clearViewOffset();
       setCam(camE, v1, v2, up, fov, 0.05);
       const mix = sstep(26, 9, dWin) * sstep(0.2, 0.3, pd);
@@ -312,7 +312,7 @@ void main(){
     CH,
     setProgressSource(fn) { S.getP = fn; },
     setCalm(v) { S.calm = v; S.dirty = true; },
-    setInsets(r, b) { S.insetT.r = r; S.insetT.b = b; },
+    setInsets(r, b, h) { S.insetT.r = r; S.insetT.b = b; S.fitH = h || 0; },
     setMapZ(z) { S.mapZ = clamp(z, 2.2, 16.4); },
     setMode(m) { cabin.setMode(m); S.dirty = true; },
     jump() { S.pd = clamp(S.getP()); S.dirty = true; },

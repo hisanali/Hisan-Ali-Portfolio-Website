@@ -52,7 +52,9 @@ function exterior() {
     <path d="M1236 612q14-30 34-52l-8 54z" fill="#d9c0b4"/>
     <g><rect x="770" y="574" width="150" height="62" rx="30" fill="#161d4d"/><ellipse cx="786" cy="605" rx="16" ry="29" fill="#0a0f2c" stroke="#d8b97f" stroke-width="2.500"/><ellipse cx="786" cy="605" rx="6" ry="11" fill="#c9cfe6"/></g>
     <rect class="st-hero" x="${WX - 6}" y="${WY - 8}" width="12" height="16" rx="5" fill="#2a1a22"/><rect x="${f1(WX - 4.4)}" y="${f1(WY - 6.4)}" width="8.800" height="12.800" rx="3.600" fill="#3a2440"/>
-    <g transform="translate(${WX - 4.4} ${WY - 6.4}) scale(.0055)"><rect width="1600" height="900" fill="url(#st-ceil)" transform="scale(1 2.600)"/><rect y="1300" width="1600" height="1100" fill="#141a45"/><rect x="250" y="900" width="460" height="900" rx="80" fill="url(#st-lea)"/><rect x="900" y="1000" width="460" height="800" rx="80" fill="url(#st-fab)"/></g>
+    <clipPath id="st-wclip"><rect x="${f1(WX - 4.4)}" y="${f1(WY - 6.4)}" width="8.800" height="12.800" rx="3.600"/></clipPath>
+    <g clip-path="url(#st-wclip)"><g transform="translate(${WX - 4.4} ${WY - 6.4}) scale(.0055)"><rect width="1600" height="900" fill="url(#st-ceil)" transform="scale(1 2.600)"/><rect y="1500" width="1600" height="900" fill="#141a45"/><circle cx="1260" cy="560" r="330" fill="#ffd9a0" opacity=".16"/><circle cx="1260" cy="560" r="70" fill="#ffe6bd"/><rect x="330" y="1080" width="940" height="1300" rx="150" fill="url(#st-lea)"/><rect x="470" y="860" width="660" height="380" rx="130" fill="#f8eeda"/><path d="M470 1420h660M470 1640h660" stroke="#c9ad7c" stroke-width="14" fill="none" opacity=".7"/><rect x="1240" y="1500" width="300" height="60" rx="30" fill="#d8b97f"/></g></g>
+    <rect x="${WX - 6}" y="${WY - 8}" width="12" height="16" rx="5" fill="none" stroke="#d8b97f" stroke-width=".22" opacity=".8"/>
   </g>${cloudBank(840, 1.25, 0.95, 9)}</svg>`;
 }
 
@@ -103,12 +105,12 @@ function cabinScene(kind) {
 function planScene() {
   const X = (z) => 140 + z * 73, Y = (x) => 450 - x * 78;
   let seats = '';
-  for (const s of SEATS) { const b = s.cabin === 'business', w = b ? 96 : 40, h = b ? 62 : 32; seats += `<rect class="st-seat${b ? ' biz' : ''}" data-id="${s.id}" x="${f1(X(s.z) - w / 2)}" y="${f1(Y(s.x) - h / 2)}" width="${w}" height="${h}" rx="${b ? 16 : 8}"/>`; }
+  for (const s of SEATS) { const b = s.cabin === 'business', w = b ? 96 : 40, h = b ? 44 : 32; seats += `<rect class="st-seat${b ? ' biz' : ''}" data-id="${s.id}" x="${f1(X(s.z) - w / 2)}" y="${f1(Y(s.x) - h / 2)}" width="${w}" height="${h}" rx="${b ? 16 : 8}"/>`; }
   let wins = '';
   for (let i = 0; i < 33; i++) for (const y of [282, 612]) wins += `<rect x="${f1(X(0.75 + i * 0.52) - 9)}" y="${y}" width="18" height="6" rx="3" fill="url(#st-glow)"/>`;
-  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" class="st-plan">${DEFS}<rect x="-800" y="-600" width="3200" height="2100" fill="#070b24"/>
-    <path d="M40 450Q60 290 250 288H1470q70 0 100 60v204q-30 60-100 60H250Q60 610 40 450z" fill="#11173f" stroke="#f1d9c0" stroke-width="10"/>${wins}
-    <path d="M150 450H1500" stroke="#f4efe6" stroke-opacity=".12" stroke-width="40"/><path d="M768 300v300" stroke="#d8b97f" stroke-width="3" stroke-dasharray="6 8"/>${seats}</svg>`;
+  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" class="st-plan">${DEFS}<rect x="-800" y="-600" width="3200" height="2100" fill="#070b24"/><g transform="translate(150 20) scale(.82)">
+    <path d="M40 450Q60 290 250 288H1470q76 0 100 70v184q-24 70-100 70H250Q60 610 40 450z" fill="#11173f" stroke="#f1d9c0" stroke-width="10"/>${wins}
+    <path d="M150 450H1500" stroke="#f4efe6" stroke-opacity=".12" stroke-width="40"/><path d="M768 300v300" stroke="#d8b97f" stroke-width="3" stroke-dasharray="6 8"/>${seats}</g></svg>`;
 }
 
 /* ----- the open seat ----- */
@@ -120,9 +122,9 @@ function seatArt() {
     <rect class="st-screen" x="596" y="176" width="12" height="110" rx="4" fill="#3a4270"/><path class="st-beam" d="M596 180 430 250v56l166-24z" fill="#8fa6ff"/>
     <g class="st-slide"><g class="st-back"><rect x="212" y="170" width="44" height="170" rx="20" class="st-up"/><rect x="204" y="170" width="60" height="50" rx="16" fill="#f4efe6"/></g>
     <rect x="220" y="318" width="150" height="34" rx="15" class="st-up"/><rect class="st-leg" x="356" y="322" width="96" height="24" rx="12" fill="#dcc596"/></g>
-    <rect x="200" y="352" width="200" height="34" rx="6" fill="#1a2152"/>
+    <rect x="204" y="352" width="190" height="14" rx="5" fill="#0d1238"/><path d="M236 366v20M360 366v20" stroke="#8d94bd" stroke-width="7"/>
     <g class="st-tray"><rect x="380" y="290" width="150" height="9" rx="4" fill="#e9e2d2"/><path d="M400 290v-12h30v12M452 290q0-18 22-18t22 18z" fill="#d8b97f"/></g></g>
-    <text class="st-num" x="1500" y="180" text-anchor="end" fill="#f4efe6" opacity=".16" font-family="Encode Sans Expanded, sans-serif" font-weight="300" font-size="150"></text></svg>`;
+    <text class="st-num" x="250" y="820" fill="#f4efe6" opacity=".14" font-family="Encode Sans Expanded, sans-serif" font-weight="300" font-size="150"></text></svg>`;
 }
 
 /* ----- scene 5: the view ----- */
@@ -167,7 +169,7 @@ export function initStills({ host, calm = false }) {
     const p = S.pd, open = store.focus && store.selected && p > 0.47 && p < 0.93;
     const on = open ? 'seat' : p < 0.43 ? 'ext' : p < 0.615 ? 'suite' : p < 0.735 ? 'eco' : p < 0.93 ? 'plan' : 'view';
     if (on !== S.shown) { S.shown = on; for (const k in sc) sc[k].classList.toggle('is-on', k === on); }
-    if (on === 'ext') { const e = ease((p - 0.06) / 0.36), k = Math.exp(e * Math.log(150)), fx = lerp(800, WX, Math.min(1, e * 2.2)), fy = lerp(450, WY, Math.min(1, e * 2.2)); cam('ext').setAttribute('transform', `translate(800 450) scale(${k.toFixed(3)}) translate(${f1(-fx)} ${f1(-fy)})`); } else if (on === 'suite' || on === 'eco') { const a = on === 'suite' ? (p - 0.43) / 0.185 : (p - 0.615) / 0.12, k = 1 + 0.28 * clamp(a); cam(on).setAttribute('transform', `translate(${VX} ${VY}) scale(${k.toFixed(3)}) translate(${-VX} ${-VY})`); } else if (on === 'view') { const k = 1.5 - 0.5 * ease((p - 0.93) / 0.07); cam('view').setAttribute('transform', `translate(845 450) scale(${k.toFixed(3)}) translate(-845 -450)`); }
+    if (on === 'ext') { const e = ease((p - 0.06) / 0.325), k = 0.84 * Math.exp(e * Math.log(44)), m = Math.min(1, e * 2.2), fx = lerp(590, WX, m), fy = lerp(330, WY, m); cam('ext').setAttribute('transform', `translate(800 450) scale(${k.toFixed(3)}) translate(${f1(-fx)} ${f1(-fy)})`); } else if (on === 'suite' || on === 'eco') { const a = on === 'suite' ? (p - 0.43) / 0.185 : (p - 0.615) / 0.12, k = 1 + 0.28 * clamp(a); cam(on).setAttribute('transform', `translate(${VX} ${VY}) scale(${k.toFixed(3)}) translate(${-VX} ${-VY})`); } else if (on === 'view') { const k = 1.5 - 0.5 * ease((p - 0.93) / 0.07); cam('view').setAttribute('transform', `translate(845 450) scale(${k.toFixed(3)}) translate(-845 -450)`); }
   }
   function frame(now) {
     S.raf = 0;

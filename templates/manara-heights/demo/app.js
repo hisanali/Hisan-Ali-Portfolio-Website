@@ -350,12 +350,12 @@
     s += `<path d="M${pad + 12} ${pad + bal[2] * k}H${pad + P.w * k - 12}" stroke="#1f6d69" stroke-width="7" stroke-dasharray="${(P.w * k - 24 - 3 * 14) / 4} 14"/>`;
     P.rooms.forEach(([n, x, y, w, h, f, a]) => {
       const cx = pad + (x + w / 2) * k, cy = pad + (y + h / 2) * k, small = w * k < 170 || h * k < 76, words = n.split(' ');
-      const two = small && words.length > 1 && w * k < n.length * 8.5;
-      const fs = small ? 13 : 15;
-      if (two) { const m = Math.ceil(words.length / 2); s += `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="${fs}" font-weight="500">${words.slice(0, m).join(' ')}</text><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="${fs}" font-weight="500">${words.slice(m).join(' ')}</text><text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="12.500" fill-opacity=".72">${a} m²</text>`; }
-      else s += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="${fs}" font-weight="500">${n}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="12.500" fill-opacity=".72">${a} m²</text>`;
+      const fs = Math.round(Math.max(W, H * 1.2) / 31), fa = Math.round(fs * 0.84), lh = fs * 1.15;
+      const two = words.length > 1 && w * k - 14 < n.length * fs * 0.56;
+      if (two) { const m = Math.ceil(words.length / 2); s += `<text x="${cx}" y="${cy - lh * 0.6}" text-anchor="middle" font-size="${fs}" font-weight="500">${words.slice(0, m).join(' ')}</text><text x="${cx}" y="${cy + lh * 0.4}" text-anchor="middle" font-size="${fs}" font-weight="500">${words.slice(m).join(' ')}</text><text x="${cx}" y="${cy + lh * 1.4}" text-anchor="middle" font-size="${fa}" fill-opacity=".75">${a} m²</text>`; }
+      else s += `<text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="${fs}" font-weight="500">${n}</text><text x="${cx}" y="${cy + lh}" text-anchor="middle" font-size="${fa}" fill-opacity=".75">${a} m²</text>`;
     });
-    s += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="13" fill-opacity=".72">Sea side · ${P.w.toFixed(1)} m across</text>`;
+    s += `<text x="${W / 2}" y="${H - 7}" text-anchor="middle" font-size="${Math.round(Math.max(W, H * 1.2) / 40)}" fill-opacity=".75">Sea side · ${P.w.toFixed(1)} m across</text>`;
     return s + '</svg>';
   }
   const tabs = $('#tabs'), typeKeys = Object.keys(MH.TYPES); let typeCur = 'b2';
@@ -466,7 +466,7 @@
       <rect x="318" y="372" width="64" height="38" rx="6" fill="#1f6d69" fill-opacity=".55"/><rect x="620" y="182" width="60" height="38" rx="6" fill="#1f6d69" fill-opacity=".55"/>`;
     PLACES.forEach((p) => { s += `<path class="route" data-r="${p[0]}" d="${p[6]}"/>`; });
     PLACES.forEach((p) => { s += `<g class="pin" data-r="${p[0]}"><circle cx="${p[4]}" cy="${p[5]}" r="7" stroke="#0c1730" stroke-width="3"/><text x="${p[4] + (p[7] === 'end' ? -13 : 13)}" y="${p[5] + 4}" text-anchor="${p[7]}">${p[1]}</text></g>`; });
-    s += `<circle cx="400" cy="300" r="30" fill="#ffc47a" fill-opacity=".22"/><circle cx="400" cy="300" r="12" fill="#ffc47a" stroke="#0c1730" stroke-width="3"/><rect x="330" y="258" width="140" height="24" rx="12" fill="#ffc47a"/><text x="400" y="275" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1206">Manara Heights</text></svg>`;
+    s += `<circle cx="400" cy="300" r="30" fill="#ffc47a" fill-opacity=".22"/><circle cx="400" cy="300" r="12" fill="#ffc47a" stroke="#0c1730" stroke-width="3"/><g class="me"><rect x="330" y="258" width="140" height="24" rx="12" fill="#ffc47a"/><text x="400" y="275" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1206">Manara Heights</text></g></svg>`;
     $('#map').innerHTML = s;
     const ul = $('#places');
     PLACES.forEach((p) => {

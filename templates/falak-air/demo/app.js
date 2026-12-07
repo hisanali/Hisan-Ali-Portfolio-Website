@@ -87,9 +87,8 @@ function insets() {
     else r = panel.offsetWidth + 40;
   } else if (view.seatsOn) {
     top = head.getBoundingClientRect().bottom - sr.top; bot = H - (dock.getBoundingClientRect().top - sr.top);
-    if (!isPhone()) top *= 0.45;
   }
-  film.setInsets(r, Math.max(0, bot - top));
+  film.setInsets(r, bot - top + (view.seatsOn && !view.panelOn && !isPhone() ? stage.offsetWidth * 0.02 : 0), view.seatsOn && !view.panelOn ? Math.max(120, H - top - bot - 16) : 0);
 }
 new ResizeObserver(() => { insets(); kick(); }).observe(stage);
 addEventListener('scroll', () => { kick(); $('#hd').classList.toggle('is-solid', filmEl.getBoundingClientRect().bottom < 90); }, { passive: true });
@@ -199,14 +198,14 @@ function features(s) {
 function renderPanel() {
   const s = store.selected && seatById(store.selected);
   if (!s) { panel.innerHTML = ''; return; }
-  const biz = s.cabin === 'business', modes = biz ? ['seat', 'dine', 'bed'] : ['seat', 'relax'];
+  const biz = s.cabin === 'business', modes = biz ? ['seat', 'dine', 'bed'] : ['seat', 'relax', 'dine'];
   if (!modes.includes(mode)) mode = biz ? 'bed' : 'relax';
   panel.tabIndex = -1;
   panel.innerHTML = `<div class="sp-top"><div><p class="sp-kicker">${esc(t('cabin.' + s.cabin))}${s.extra ? ' · ' + esc(t('extra')) : ''}</p><h3 class="sp-id" id="sp-id">${s.id}</h3><p class="sp-type">${esc(biz ? t('kind.suite') : t('kind.' + s.kind))}</p></div>
     <button class="tool sp-x" type="button" data-act="back" aria-label="${esc(t('close'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <ul class="sp-feats">${features(s).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <p class="sp-price"><span>${esc(biz ? t('priceBiz') : t('priceEco'))}<br><small>${esc(biz ? '' : t('freeFlex'))}</small></span><b>${esc(biz ? t('included') : omr(s.price))}</b></p>
-    ${film && film.setMode ? `<div class="sp-modes"><p>${esc(t('modes'))}</p><div class="seg" role="group" aria-label="${esc(t('modes'))}">${modes.map((m) => `<button type="button" data-mode="${m}" aria-pressed="${m === mode}">${esc(t('mode.' + m))}</button>`).join('')}</div></div>` : ''}
+    ${film && film.setMode ? `<div class="sp-modes"><p>${esc(t('modes'))}</p><div class="seg" role="group" aria-label="${esc(t('modes'))}">${modes.map((m) => `<button type="button" data-mode="${m}" aria-pressed="${m === mode}">${esc(t('mode.' + (m === 'dine' && !biz ? 'tray' : m)))}</button>`).join('')}</div></div>` : ''}
     <div class="sp-act"><button class="btn btn-gold" type="button" data-act="keep">${esc(t('keep'))}</button><button class="btn btn-line" type="button" data-act="back">${esc(t('back'))}</button></div>`;
 }
 panel.addEventListener('click', (e) => {

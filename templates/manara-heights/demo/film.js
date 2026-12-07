@@ -38,7 +38,7 @@ function init() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL2 needed');
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
   const fogN = new THREE.Color(0x15264b), fogD = new THREE.Color(0xc3d5e6);
   scene.fog = new THREE.FogExp2(fogN.clone(), 0.00105);
@@ -117,7 +117,7 @@ function init() {
   const lookC = new THREE.CatmullRomCurve3(KEYS.map((k) => (k.dir ? V(k.dir) : V(k.look).sub(V(k.pos))).normalize()), false, 'centripetal');
   const cp = new THREE.Vector3(), cl = new THREE.Vector3(), tmp = new THREE.Vector3(), qBase = new THREE.Quaternion(), qYaw = new THREE.Quaternion(), qPitch = new THREE.Quaternion();
   const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), mLook = new THREE.Matrix4();
-  let W = 2, H = 2, aspect = 1.6;
+  let W = 2, H = 2, aspect = 1.6, quality = 1, slow = 0;
   let p = 0, pT = 0, stepped = false, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, exploreP = 0;
   const boxC = V(A(-1.8, 1.5, -3.2)), boxH = new THREE.Vector3(5.7, 2.1, 6.4);
 
@@ -132,7 +132,7 @@ function init() {
     tmp.copy(cp).sub(boxC); tmp.set(Math.max(0, Math.abs(tmp.x) - boxH.x), Math.max(0, Math.abs(tmp.y) - boxH.y), Math.max(0, Math.abs(tmp.z) - boxH.z));
     camera.near = clamp(tmp.length() * 0.18, 0.06, 1.6);
     const lead = 1 - sm(0.03, 0.2, p);
-    if (aspect > 1.25) camera.setViewOffset(W, H, -W * 0.15 * lead, 0, W, H); else camera.setViewOffset(W, H, 0, -H * 0.05 * lead, W, H);
+    if (aspect > 1.25) camera.setViewOffset(W, H, -W * 0.15 * lead, 0, W, H); else camera.setViewOffset(W, H, 0, H * 0.12 * lead, W, H);
     camera.position.copy(cp);
     mLook.lookAt(cp, cl, UP); qBase.setFromRotationMatrix(mLook);
     if (Math.abs(yaw) > 1e-4 || Math.abs(pitch) > 1e-4) {
@@ -161,7 +161,7 @@ function init() {
   /* ---------- size ---------- */
   function resize() {
     const r = stage.getBoundingClientRect(); W = Math.max(2, Math.round(r.width)); H = Math.max(2, Math.round(r.height)); aspect = W / H;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2)); renderer.setSize(W, H, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2) * quality); renderer.setSize(W, H, false);
     camera.aspect = aspect; dirty = true;
   }
   let ready = false;
@@ -179,10 +179,10 @@ function init() {
   function setStepped(on) { stepped = on; html.classList.toggle('film-stepped', on); if (!on) readScroll(); }
   MH.film = {
     p: () => p,
-    setP(v, jump) { pT = clamp(v, 0, 1); if (jump) p = pT; kick(); },
+    setP(v, jump) { pT = clamp(v, 0, 1); if (jump) { p = pT; dirty = true; } kick(); },
     go(i) {
       const c = MH.chapters[clamp(i, 0, MH.chapters.length - 1)];
-      if (stepped || fixedP !== null) { pT = p = c.p; yawT = pitchT = yaw = pitch = 0; kick(); } else {
+      if (stepped || fixedP !== null) { pT = p = c.p; yawT = pitchT = yaw = pitch = 0; dirty = true; kick(); } else {
         const r = film.getBoundingClientRect(), span = r.height - innerHeight;
         scrollTo({ top: scrollY + r.top + c.p * span + (c.p >= 1 ? 0 : 1), behavior: 'smooth' });
       }
@@ -265,10 +265,10 @@ function init() {
   let raf = 0, last = 0, visible = true, started = false;
   function frame(t) {
     raf = 0;
-    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    const real = (t - last) / 1000 || 0.016, dt = Math.min(0.1, real); last = t;
     const still = reduceQ.matches || fixedP !== null;
     let moving = false;
-    if (Math.abs(pT - p) > 0.00004) { p = still ? pT : p + (pT - p) * (1 - Math.exp(-dt * 3.4)); moving = true; } else p = pT;
+    if (Math.abs(pT - p) > 0.00004) { p = still ? pT : p + (pT - p) * (1 - Math.exp(-Math.min(real, 1) * 3.4)); moving = true; } else p = pT;
     if (MH.state.explore && Math.abs(pT - exploreP) > 0.012) MH.set({ explore: false });
     if (Math.abs(yawT - yaw) > 0.0005 || Math.abs(pitchT - pitch) > 0.0005) { const k = still ? 1 : 1 - Math.exp(-dt * 9); yaw += (yawT - yaw) * k; pitch += (pitchT - pitch) * k; moving = true; }
     else if (!MH.state.explore && yawT === 0 && yaw !== 0) { yaw = ((yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; if (Math.abs(yaw) < 0.001) yaw = 0; }
@@ -278,6 +278,8 @@ function init() {
     applyDay(dayCur * dayCur * (3 - 2 * dayCur) * sm(0.3, 0.36, p));
     if (apt && apt.update(dt, p, still)) moving = true;
     if (ext.update(dt, still)) moving = true;
+    // a device that cannot keep up gets a softer picture rather than a stuttering one
+    if (moving && !still && quality > 0.6) { slow = real > 0.05 ? slow + 1 : Math.max(0, slow - 1); if (slow > 30) { slow = 0; quality = quality > 0.9 ? 0.75 : 0.6; resize(); } }
     if (moving || dirty) {
       overlay(inside);
       renderer.render(scene, camera); dirty = false;

@@ -141,7 +141,7 @@ export function initSections({ booking, openSeats3D }) {
   }
   earnDest.addEventListener('change', drawEarn); earnN.addEventListener('input', drawEarn);
   for (const b of $$('[data-earn]')) b.addEventListener('click', () => { earnCabin = b.dataset.earn; for (const x of $$('[data-earn]')) x.setAttribute('aria-pressed', String(x === b)); drawEarn(); });
-  $('#club-join').addEventListener('click', () => { $('#club-note').textContent = t('joinNote'); });
+  let joined = false; $('#club-join').addEventListener('click', () => { joined = true; $('#club-note').textContent = t('joinNote'); }); onLang(() => { if (joined) $('#club-note').textContent = t('joinNote'); });
 
   /* ============ flight status ============ */
   const FS = [
