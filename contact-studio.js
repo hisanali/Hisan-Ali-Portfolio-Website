@@ -72,7 +72,7 @@
     const minute = Number(now.minute);
     const second = Number(now.second);
     const day = dayIndex[now.weekday];
-    const open = day <= 4 && hour >= 9 && hour < 18;
+    const open = day <= 4 && hour >= 9 && hour < 21;
     if (clock) clock.textContent = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     status?.classList.toggle('is-closed', !open);
     presence?.classList.toggle('is-away', !open);

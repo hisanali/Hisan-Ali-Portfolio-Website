@@ -130,6 +130,7 @@ const arabicTools: [string, string, string, string][] = [
 ];
 
 const arabicGuides: [string, string][] = [
+  ['/ar/best-digital-marketer-oman/', 'كيف تختار مسوّقًا رقميًا في عُمان؟'],
   ['/ar/blog/digital-marketing-services-oman/', 'خدمات التسويق الرقمي في عُمان: ما الذي يجب أن تدفع الشركات مقابله فعلًا في 2026'],
   ['/ar/blog/lead-generation-services-oman/', 'خدمات توليد العملاء المحتملين في عُمان: ما الذي يجب أن تبحث عنه الشركات فعلًا'],
   ['/ar/blog/google-business-profile-oman/', 'تحسين ملف النشاط التجاري على جوجل في عُمان: كيف تتصدّر الخرائط في 2026'],
