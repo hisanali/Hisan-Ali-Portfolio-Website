@@ -72,7 +72,7 @@ const walkTo = async (x, z, seconds = 8) => {
 };
 const home = (fn) => page.evaluate((src) => new Function('g', 'h', src)(window.__es, window.__es.home), fn);
 const state = () => home(`return { built: Object.keys(g.save.home.built).filter((k) => g.save.home.built[k]), pads: h.padList().map((p) => p.id), comfort: h.comfort(),
-  level: h.level, y: g.player.y, inside: h.inside(), view: h.view, cash: g.save.cash, price: g.sites[0].priceMult, offline: g.offlineCapHours() };`);
+  level: h.level, y: g.player.y, inside: h.inside(), view: h.view, cash: g.save.cash, price: g.sites[0].priceMult, offline: g.offlineCapHours(), theme: g.audio.nextThemeId };`);
 
 // ---- 1. a plot for sale at the west end of the street -----------------------------------------
 await page.goto(url);
@@ -132,6 +132,7 @@ await walkTo(-20, -6.2, 6);
 const inside = await state();
 check('through the front door: inside, the roof and the walls between the player and the camera are hidden', inside.inside && inside.view === 'down', JSON.stringify(inside));
 await shot('h2-inside');
+check('at home the music changes to its own quiet tune', inside.theme === 'home', inside.theme);
 
 // ---- 3. furnishing the ground floor --------------------------------------------------------------
 await walkTo(-15.2, -7.0, 6);
@@ -200,6 +201,7 @@ await walkTo(-20, -6.0, 8);
 await walkTo(-20, -2.6, 6);
 const outside = await state();
 check('out of the front door everything is shown again', !outside.inside && outside.view === 'out' && outside.level === 'ground');
+check('and outside the street tune comes back', outside.theme === 'neighborhood', outside.theme);
 
 // ---- 6. the rest of the home --------------------------------------------------------------------
 await home(`for (const id of ['garden', 'living', 'dining', 'bathroom', 'study', 'garage', 'car', 'pool', 'lights']) h.build(id);`);

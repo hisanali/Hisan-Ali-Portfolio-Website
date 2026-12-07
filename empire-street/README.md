@@ -285,9 +285,13 @@ Around the shops:
   fashion and electronics stores, the furniture store and the mall are busier by day and quiet
   at night. A message says so at nightfall and in the morning, naming your businesses. Fewer
   people stroll the pavements late at night.
-- **Music**: every district has its own tune in its own key and tempo, from the easy-going
-  neighbourhood theme to a jazzy, swung Downtown, a marimba-like Beachfront, a slow and lush
-  Luxury District and a driving Industrial Zone. After dark the music turns quieter and lower.
+- **Music**: a calm, cosy soundtrack made up as it plays. Every district has its own slow tune
+  in its own key, on an electric piano, a soft felt piano or a harp, over a warm pad, a round
+  bass and a little room reverb: lazy swung jazz chords for Downtown, a bright harp by the sea,
+  a hushed felt piano in the Luxury District. Home has a quiet tune of its own. The melody wanders up and
+  settles back, and rests every third time round. After dark the music slows a little, plays
+  fewer notes and turns softer and darker; in winter music-box bells join in. It sits under the
+  sound effects.
 - **Street events** (from level 4): a festival brings a crowd, payday makes customers pay more,
   and a food critic's visit moves your rating up or down depending on how fast you serve them.
 - **Daily challenges** follow the real calendar. Finish all three to build a streak that raises
@@ -325,7 +329,8 @@ src/
                state.ts      save format, versioning and migrations
                release.ts    asks whether a newer release has been published
                input.ts      floating joystick + keyboard
-               audio.ts      synthesized sound effects, music, haptics
+               audio.ts      synthesized sound effects, haptics, volume
+               music.ts      the generative soundtrack: tunes, instruments, reverb
                missions.ts   renewable mission templates
   world/       site.ts       one running business: stations, customers, staff AI, sales
                street.ts     road, sidewalks, traffic, scenery, district gates (built lazily going east)
@@ -615,8 +620,12 @@ do not shimmer as the player walks, and the pixel ratio waits longer before risi
 time it has had to drop, so it does not see-saw. `Stage.setQuality()` applies the Graphics
 setting; only Auto adapts. Opening hours are `ECON.hours` in `src/config/economy.ts`: when night
 and the morning commute fall, three profiles (late, early, retail) and which business follows
-which. The tunes are `THEMES` in `src/core/audio.ts`: chords and a melody scale as MIDI notes,
-a tempo and a feel each, chosen by `Game.districtHere()` and switched on a bar line. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
+which. The tunes are `THEMES` in `src/core/music.ts`: eight bars of chord names, a tempo, an
+instrument, a broken-chord pattern and a seed each. `prepare()` voices the chords smoothly in the
+middle of the keyboard (never two notes a semitone apart) and writes an eight-bar pentatonic
+melody from the seed, landing on chord tones on the strong beats. The `Music` class schedules
+eighth notes a little ahead on the audio clock; the tune is chosen by `Game.districtHere()` (or
+`home` inside the house) and switched on a bar line. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
 hidden. A late-game frame is about 60 draw calls.
 
 ### Characters

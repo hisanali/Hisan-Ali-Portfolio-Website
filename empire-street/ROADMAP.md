@@ -279,6 +279,17 @@ Alongside it, from player reports:
 - Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
 - Progress is never reset except by a listing the player confirms.
 
+## Cosy music (done)
+
+- A new soundtrack, made up as it plays from the chords of each tune: an electric piano, a felt
+  piano or a harp over a warm pad and a round bass, with a soft room reverb.
+- Nine tunes: one for each of the eight districts and a quiet one at home.
+- Smooth chord voicings and a wandering eight-bar melody that rests every third time round.
+- Slower, sparser, softer and darker at night; music-box bells in winter.
+- Mixed under the sound effects.
+- `npm run test:night` plays every tune offline (never silent, never clipping, quieter at night,
+  bells in winter); `npm run test:home` checks the home tune.
+
 ## The snow season (done)
 
 - Winter on the last two days of every eight-day game year, once Commercial Street is open, with

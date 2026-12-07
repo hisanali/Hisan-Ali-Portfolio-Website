@@ -1295,7 +1295,8 @@ export class Game {
     if (rush && !this.wasRush) bus.emit('toast', { text: 'Rush hour! Customers are pouring in', kind: 'red' });
     this.wasRush = rush;
     this.announcePhase();
-    this.audio.setMood(this.districtHere(), this.dayPhase() === 'night');
+    this.audio.setMood(this.home.inside() ? 'home' : this.districtHere(), this.dayPhase() === 'night');
+    this.audio.setWinter(this.isWinter);
     // fewer people out late at night, and fewer on low quality
     this.walkers.density = (this.dayPhase() === 'night' ? 0.45 : 1) * (this.save.settings.quality === 'low' ? 0.6 : 1);
 

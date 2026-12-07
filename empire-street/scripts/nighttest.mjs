@@ -136,6 +136,36 @@ const music = await page.evaluate(async () => {
 check('each district has its own tune', music.burger.theme === 'neighborhood' && music.supermarket.theme === 'commercial' && music.fashion.theme === 'downtown', JSON.stringify(music));
 check('the music knows when it is night, to play softer', music.burger.night && music.fashion.night && music.day === false, JSON.stringify(music));
 
+// every tune, played offline: no silence, no clipping, no broken numbers, and bells only in winter
+const tunes = await page.evaluate(async () => {
+  const { Music, THEMES } = await import('/src/core/music.ts');
+  const render = async (id, night, winter) => {
+    const sr = 22050, secs = 14;
+    const ctx = new OfflineAudioContext(1, sr * secs, sr);
+    const m = new Music(ctx, ctx.destination);
+    m.setTheme(id); m.setNight(night); m.winter = winter;
+    m.schedule(secs);
+    const d = (await ctx.startRendering()).getChannelData(0);
+    let peak = 0, sum = 0, bad = 0, hi = 0, prev = 0;
+    for (let i = 0; i < d.length; i++) {
+      const v = d[i];
+      if (!Number.isFinite(v)) { bad++; continue; }
+      peak = Math.max(peak, Math.abs(v)); sum += v * v;
+      hi += (v - prev) * (v - prev); prev = v;
+    }
+    return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), bad, hi: +Math.sqrt(hi / d.length).toFixed(4) };
+  };
+  const out = {};
+  for (const id of Object.keys(THEMES)) out[id] = await render(id, false, false);
+  out.night = await render('neighborhood', true, false);
+  out.winter = await render('neighborhood', false, true);
+  return out;
+});
+const ids = Object.keys(tunes).filter((k) => k !== 'night' && k !== 'winter');
+check('every district has a tune that plays cleanly: never silent, never clipping', ids.length >= 9 && ids.every((k) => tunes[k].bad === 0 && tunes[k].peak < 0.8 && tunes[k].rms > 0.01), JSON.stringify(tunes));
+check('at night the music is quieter and darker', tunes.night.rms < tunes.neighborhood.rms && tunes.night.hi < tunes.neighborhood.hi, JSON.stringify({ day: tunes.neighborhood, night: tunes.night }));
+check('in winter little bells join in', tunes.winter.hi > tunes.neighborhood.hi * 1.1, JSON.stringify({ day: tunes.neighborhood, winter: tunes.winter }));
+
 // ---- 5. fewer passers-by late at night ----------------------------------------------------------
 const crowd = await page.evaluate(async () => {
   const g = window.__es;
