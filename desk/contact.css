@@ -61,7 +61,7 @@ body .ct-page .interior-motion-target { opacity: 1; translate: none; }
 
 .ct-side { position: sticky; top: 100px; display: grid; gap: 16px; }
 .ct-profile { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 20px; border: 1px solid var(--ct-line); border-radius: 24px; background: var(--ct-surface); }
-.ct-profile-photo { width: 64px; height: 64px; border-radius: 20px; object-fit: cover; filter: grayscale(1) contrast(1.1); }
+.ct-profile-photo { width: 64px; height: 64px; border-radius: 20px; object-fit: cover; background: #ffe27a; }
 .ct-profile-name { font: 400 26px/1.05 var(--ct-display); }
 .ct-profile-role { color: var(--ct-muted); font-size: 13px; font-weight: 600; }
 .ct-profile-meta { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); padding-top: 14px; border-top: 1px solid var(--ct-line); }
@@ -102,7 +102,7 @@ body .ct-page .interior-motion-target { opacity: 1; translate: none; }
 .ct-chat::before { content: ""; position: absolute; inset: -1px; z-index: 0; border-radius: inherit; background: linear-gradient(150deg, color-mix(in srgb, var(--ct-lime) 55%, transparent), transparent 30%, transparent 72%, color-mix(in srgb, var(--ct-orange) 40%, transparent)); opacity: .5; pointer-events: none; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1px; }
 .ct-chat-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--ct-line); background: color-mix(in srgb, var(--ct-surface) 92%, transparent); backdrop-filter: blur(10px); }
 .ct-chat-avatar { position: relative; flex: 0 0 auto; }
-.ct-chat-avatar img { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; filter: grayscale(1) contrast(1.1); }
+.ct-chat-avatar img { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #ffe27a; }
 .ct-chat-avatar i { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border: 2.5px solid var(--ct-surface); border-radius: 50%; background: #71c042; }
 .ct-chat-avatar i.is-away { background: #e0a53a; }
 .ct-chat-who { display: grid; flex: 1; min-width: 0; }
