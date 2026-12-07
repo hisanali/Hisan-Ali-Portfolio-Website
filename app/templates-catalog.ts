@@ -262,6 +262,63 @@ export const templates: Template[] = [
     ink: '#2b1650',
   },
   {
+    "slug": "offset-press",
+    "name": "Offset Press",
+    "type": "app",
+    "business": "design",
+    "kind": "Poster studio",
+    "look": "Two-ink print workshop",
+    "style": "brutalist",
+    "tags": [
+      "Generative art",
+      "Ink mixing",
+      "PNG export"
+    ],
+    "line": "Pull a two-colour optical print of your own.",
+    "text": "Choose a pair of inks, change the spacing of the optical waves and pull a poster-sized PNG from the press.",
+    "features": [
+      "Three two-colour ink pairs",
+      "Continuously adjustable wave spacing",
+      "Full-resolution PNG artwork",
+      "Illustrated proof archive with loadable ink recipes"
+    ],
+    "sections": [
+      "Print bench",
+      "Print archive",
+      "Press notes"
+    ],
+    "palette": [
+      [
+        "#f5ecd4",
+        "Newsprint"
+      ],
+      [
+        "#21221e",
+        "Carbon"
+      ],
+      [
+        "#f45336",
+        "Vermilion"
+      ],
+      [
+        "#3143a8",
+        "Cobalt"
+      ]
+    ],
+    "fonts": [
+      [
+        "Geist",
+        "Studio interface"
+      ],
+      [
+        "Monospace",
+        "Print marks"
+      ]
+    ],
+    "tone": "#f5ecd4",
+    "ink": "#21221e"
+  },
+  {
     slug: 'falaj-pay',
     name: 'Falaj Pay',
     type: 'app',
@@ -352,6 +409,75 @@ export const templates: Template[] = [
     ink: '#351707',
   },
   {
+    "slug": "meridian-house",
+    "name": "Meridian House",
+    "type": "website",
+    "business": "retail",
+    "kind": "Clock atelier",
+    "look": "Horological editorial",
+    "style": "luxury",
+    "tags": [
+      "World time",
+      "Dial collection",
+      "Live movement"
+    ],
+    "line": "Explore three working dials, each keeping time in a different city.",
+    "text": "Travel between Muscat, Kyoto and Zürich through a collection of analog clocks. Each dial has its own finish, engraving and local time.",
+    "features": [
+      "Three custom instrument faces",
+      "City-local date and digital time",
+      "Keyboard-accessible collection selector",
+      "Illustrated dial catalogue with movement notes"
+    ],
+    "sections": [
+      "The atelier",
+      "Dial collection",
+      "Movement notes"
+    ],
+    "palette": [
+      [
+        "#29281f",
+        "Olive black"
+      ],
+      [
+        "#e4cfa1",
+        "Champagne"
+      ],
+      [
+        "#8c542f",
+        "Bronze"
+      ],
+      [
+        "#ede6d6",
+        "Ivory"
+      ]
+    ],
+    "fonts": [
+      [
+        "Georgia",
+        "Collection titles"
+      ],
+      [
+        "Geist",
+        "Navigation"
+      ]
+    ],
+    "tone": "#29281f",
+    "ink": "#e4cfa1"
+  },
+  {
+    slug: 'side-a', name: 'Side A', type: 'app', business: 'leisure',
+    kind: 'Record studio', look: 'Independent record workshop', style: 'retro',
+    tags: ['Beat machine', 'Cover designer', 'WAV export'],
+    line: 'Make a beat, design the sleeve and take the record home.',
+    text: 'Build a sixteen-step beat, audition it on a moving turntable, design a record sleeve and download your audio and cover artwork.',
+    features: ['Four instruments and sixteen editable steps', 'Three original starting grooves and sleeve illustrations', 'Editable tempo, release title and artist', 'Local session saving, WAV and PNG exports'],
+    sections: ['Turntable', 'Record crate', 'Beat desk', 'Pressing room'],
+    palette: [['#f4f0df', 'Paper'], ['#f05a31', 'Persimmon'], ['#222620', 'Vinyl']],
+    fonts: [['Geist', 'Interface'], ['Georgia', 'Display accent']],
+    tone: '#e4d4ae', ink: '#b13820',
+  },
+  {
     slug: 'atelier-noon',
     name: 'Atelier Noon',
     type: 'website',
@@ -422,6 +548,64 @@ export const templates: Template[] = [
     fonts: [['Fraunces', 'Headings'], ['Manrope', 'Text']],
     tone: '#f2a516',
     ink: '#1b1512',
+  },
+  {
+    "slug": "tideline-radio",
+    "name": "Tideline Radio",
+    "type": "app",
+    "business": "leisure",
+    "kind": "Ambient sound mixer",
+    "look": "Coastal field instrument",
+    "style": "organic",
+    "tags": [
+      "Web Audio",
+      "Three stations",
+      "Live mixing"
+    ],
+    "line": "Build a coastal soundscape from surf, wind and a distant buoy.",
+    "text": "Choose a listening station, balance three synthesized layers and watch a contour drawing change with the mix. Audio starts when you press Listen.",
+    "features": [
+      "Three coastal presets",
+      "Independent surf, wind and buoy levels",
+      "User-controlled audio playback",
+      "Station field notes with one-click tuning"
+    ],
+    "sections": [
+      "Listening station",
+      "Mixing desk",
+      "Station guide",
+      "Inside the mix"
+    ],
+    "palette": [
+      [
+        "#0b3439",
+        "Deep teal"
+      ],
+      [
+        "#bdf4d5",
+        "Sea glass"
+      ],
+      [
+        "#f2ad75",
+        "Buoy orange"
+      ],
+      [
+        "#174c55",
+        "Open water"
+      ]
+    ],
+    "fonts": [
+      [
+        "Geist",
+        "Station titles"
+      ],
+      [
+        "Monospace",
+        "Instrument labels"
+      ]
+    ],
+    "tone": "#0b3439",
+    "ink": "#bdf4d5"
   },
   {
     slug: 'calma-dental',
