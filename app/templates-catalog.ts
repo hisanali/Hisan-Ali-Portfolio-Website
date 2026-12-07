@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'manara-heights',
+    name: 'Manara Heights',
+    type: 'website',
+    business: 'property',
+    kind: 'Apartment building',
+    look: '3D walk-in apartments',
+    style: '3d',
+    tags: ['3D walk-through', 'Live availability', 'Arabic switch'],
+    line: 'A glowing tower you scroll up, then walk into an apartment.',
+    text: 'Lit windows are homes still for sale. Scroll up the building at blue hour, glide through a lit window and walk room to room inside a furnished apartment, switching lights, finishes and day or night as you go. Then floor plans, a floor picker, a payment plan and viewing booking.',
+    features: ['3D tower where lit windows are apartments for sale', 'Scroll through the glass into a furnished apartment', 'Light switches, day and night, curtains and three finishes', 'Five apartment types with drawn floor plans and a floor picker', 'Payment plan calculator and viewing booking', 'English and Arabic switch'],
+    sections: ['The tour', 'Apartments', 'Floors', 'Payment plan', 'Location', 'Book a viewing'],
+    palette: [['#0c1730', 'Dusk navy'], ['#ede4d3', 'Sand'], ['#1f6d69', 'Lagoon teal'], ['#ffc47a', 'Window glow']],
+    fonts: [['Outfit', 'Headings'], ['Readex Pro', 'Text and Arabic']],
+    tone: '#1a2a4a',
+    ink: '#ffc47a',
+  },
+  {
     slug: 'sahra-retreat',
     name: 'Sahra Retreat',
     type: 'website',
@@ -509,7 +527,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];
