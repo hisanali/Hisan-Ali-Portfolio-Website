@@ -129,7 +129,9 @@ export function buildApartment(ctx) {
   /* ---------- shell ---------- */
   fplane(7.2, 9.2, mFloor, 0, -4.6); fplane(3.54, 4.6, mFloor, -5.43, -2.3); fplane(3.54, 2.8, mTile, -5.43, -6.0, 1.2);
   box(10.92, 0.06, 9.3, mCeil, -1.8, 2.96, -4.62);
-  box(10.9, 0.2, 1.6, mMatte, -1.8, 3.1, 0.8); // unseen, inside the slab: keeps the sun off through the "ceiling" of the balcony
+  // unseen, inside the slab: keeps the sun off through the "ceiling" of the balcony. Kept 2 cm inside every
+  // face of the slab; flush faces fought the slab edge for the same pixels and flickered as the camera moved.
+  box(10.86, 0.16, 1.56, mMatte, -1.8, 3.1, 0.78);
   box(0.12, 2.95, 10.4, mPaint, -7.26, 1.475, -5.2); box(0.12, 2.95, 9.2, mPaint, 3.66, 1.475, -4.6);
   box(7.4, 2.95, 0.12, mPaint, 0, 1.475, -9.26);
   [[-0.28, -3.6], [-4.45, -5.35], [-6.2, -9.2]].forEach(([a, b]) => box(0.12, 2.95, a - b, mPaint, -3.6, 1.475, (a + b) / 2));
