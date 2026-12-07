@@ -1,0 +1,42 @@
+(() => {
+  const form = document.querySelector('#project-brief');
+  const status = document.querySelector('#brief-status');
+  const button = form.querySelector('button');
+  const service = form.elements.service;
+  const requested = new URLSearchParams(location.search).get('service');
+  if ([...service.options].some(option => option.value === requested)) service.value = requested;
+  const draft = new URLSearchParams(location.search).get('draft');
+  if (draft) form.elements.message.value = draft.slice(0, form.elements.message.maxLength);
+  const id = crypto.randomUUID();
+  button.disabled = false;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const data = Object.fromEntries(new FormData(form));
+    const invalid = !data.name.trim() ? ['name', 'أدخل اسمك.']
+      : !form.elements.email.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) ? ['email', 'أدخل بريدًا إلكترونيًا صالحًا للرد.']
+      : !data.message.trim() ? ['message', 'اكتب نبذة عن مشروعك.'] : null;
+    if (invalid) {
+      status.textContent = invalid[1];
+      form.elements[invalid[0]].focus();
+      return;
+    }
+    button.disabled = true;
+    status.textContent = 'جارٍ إرسال طلبك…';
+    try {
+      const response = await fetch('/api/contact-enquiry/', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...data, id})
+      });
+      const receipt = response.ok && await response.json();
+      if (!receipt.received || receipt.id !== id) throw new Error('Missing receipt');
+    } catch {
+      status.textContent = 'تعذّر تأكيد استلام طلبك. حاول مرة أخرى أو راسلني عبر واتساب.';
+      button.disabled = false;
+      return;
+    }
+    form.hidden = true;
+    status.textContent = 'شكرًا لك. وصلني ملخص مشروعك وسأرد عليك خلال يوم إلى يومي عمل.';
+    status.focus();
+    document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
+  });
+})();

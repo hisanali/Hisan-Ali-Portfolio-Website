@@ -115,7 +115,7 @@ def nav_links(cur):
 
 for p in PAGES:
   url=f'https://hisanali.com/ar/{p["slug"]}'; en=f'https://hisanali.com{p["en"]}'
-  brief = f"/contact/?service={p['service']}#brief" if 'service' in p else "/contact/#brief"
+  brief = f"/ar/contact/?service={p['service']}#brief" if 'service' in p else "/ar/contact/#brief"
   ld={"@context":"https://schema.org","@graph":[
     {"@type":"ProfessionalService","name":"حسان علي – تسويق رقمي","alternateName":"Hisan Ali Digital Marketing","url":url,"image":"https://hisanali.com/about-hisan-portrait.webp","telephone":"+96896110846","email":"workhisan@gmail.com","areaServed":[{"@type":"Country","name":"Oman"},{"@type":"AdministrativeArea","name":"GCC"}],"address":{"@type":"PostalAddress","addressLocality":"Muscat","addressCountry":"OM"},"founder":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"availableLanguage":["ar","en"]},
     {"@type":"WebPage","name":p['title'],"description":p['desc'],"url":url,"inLanguage":"ar"},
@@ -131,12 +131,30 @@ for p in PAGES:
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-cards">{inner}</div></section>'
     elif kind=='steps':
       inner=''.join(f'<div class="ar-step"><span>{i+1}</span><b>{esc(t)}</b><small>{esc(d)}</small></div>' for i,(t,d) in enumerate(items))
-      secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-steps">{inner}</div></section>'
+      evidence = '<p>في تدقيق موقعي اكتشفت أن عنوان www يعرض تحذيرًا بسبب شهادة الاتصال الآمن. أصلحت الشهادة وتحققت من أن الرابط القديم يحوّل الزائر إلى الصفحة المطلوبة. في تدقيق موقعك أقدّم لك الرابط المتأثر ووصف الإصلاح ونتيجة إعادة الاختبار.</p><h3>ماذا تستلم بعد تدقيق موقعك؟</h3><p>هذا مثال من موقعي يوضّح شكل الملاحظة التي أرسلها إلى المطوّر.</p><dl><dt>الرابط المتأثر</dt><dd>صفحة خدمة السيو عند فتحها بعنوان يبدأ بـ www.</dd><dt>الأثر على الزائر</dt><dd>كان الرابط القديم يعرض تحذيرًا أمنيًا قبل فتح الصفحة.</dd><dt>الإصلاح والتحقق</dt><dd>بعد ضبط شهادة الأمان، اختبرت الرابط مجددًا في ٧ ديسمبر ٢٠٢٦. أعاد التوجيه برمز 308 إلى الصفحة نفسها على النطاق الأساسي مع الحفاظ على مسارها.</dd></dl><p>تستلم قائمة بالروابط المتأثرة والإصلاحات مرتبة حسب الأولوية، مع طريقة للتحقق من كل إصلاح. <a href="/ar/contact/?service=seo#brief">اطلب تدقيق موقعي</a>.</p>' if p['slug'] == 'seo-oman/' else ''
+      secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2>{evidence}<div class="ar-steps">{inner}</div></section>'
     else:
       inner=''.join(f'<div>{esc(t)}</div>' for t in items)
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-list">{inner}</div></section>'
   faq=''.join(f'<details><summary>{esc(q)}</summary><div>{esc(a)}</div></details>' for q,a in p['faq'])
   wa=WA+quote(p['wa'])
+  calculator = '<section class="ar-sec"><h2>كم تحتاج حملتك شهريًا؟</h2><a href="/ar/tools/google-ads-calculator/">احسب ميزانية إعلانات جوجل بالريال العُماني</a></section>' if p['slug'] == 'google-ads-oman/' else ''
+  if p['slug'] == 'social-media-oman/':
+    calculator += (
+      '<section class="ar-sec" id="sample-month">'
+      '<h2>كيف يبدو شهر من إدارة حسابات التواصل الاجتماعي؟</h2>'
+      '<p>لنفترض أن معرضًا في مسقط يريد زيادة الاستفسارات عن خلاطات المغاسل. هذا نموذج توضيحي. نبدأ بسؤال يسمعه موظف المبيعات كل أسبوع: ما ارتفاع الخلاط المناسب لمغسلتي؟</p>'
+      '<ul>'
+      '<li><strong>الأحد · منشور صور:</strong> نعرض خلاطًا طويلًا بجانب مغسلة توضع فوق الرخام، وآخر قصيرًا بجانب مغسلة مدمجة. ونوضّح على الصورة أين نقيس ارتفاع الفوهة.</li>'
+      '<li><strong>الثلاثاء · ريل من ١٥ ثانية:</strong> لقطة جانبية للمغسلة، ثم لقطة لشريط القياس أسفل الفوهة، وأخيرًا نُظهر أين يصل الماء داخل الحوض. نختم بسؤال: أي نوع من المغاسل لديك؟</li>'
+      '<li><strong>الخميس · قصص إنستغرام:</strong> استطلاع عن نوع المغسلة، ثم نحيل أسئلة المنتجات إلى فريق المعرض ونستخدم أكثرها تكرارًا في المنشور التالي.</li></ul>'
+      '<p><strong>نموذج للنص:</strong> «تختار خلاطًا للمغسلة؟ أرسل لنا صورة جانبية للمغسلة مع قياس ارتفاعها، وسيساعدك فريقنا في مسقط على اختيار الخلاط المناسب قبل زيارتك.»</p>'
+      '<p lang="en" dir="ltr">Choosing a basin mixer? Send us a side photo of your basin and its height. Our Muscat team can suggest a suitable mixer before you visit.</p>'
+      '<p>في الأسبوع الثاني نصوّر إجابة عملية عن السؤال الأكثر تكرارًا. وفي الثالث نعرض طرازًا بعد تأكيد توفره. وفي الرابع نراجع المنشورات التي جلبت أسئلة عن المنتجات ونبني عليها خطة الشهر التالي.</p>'
+      '<p>يزوّدني المعرض بمعلومات المنتجات والصور المعتمدة، وأعدّ التقويم والنصوص وقائمة اللقطات. يراجع شخص محدد الصياغة العربية وتوفر المنتج قبل النشر. نحدّد تكلفة التصوير الإضافي والقنوات الأخرى والترويج المدفوع في عرض السعر. وفي نهاية الشهر نراجع الوصول والمحادثات الواردة والاستفسارات التي أكّد فريق المبيعات جدّيتها.</p>'
+      '<p><a href="/ar/contact/?service=social-media#brief">اطلب خطة لحسابات نشاطك</a> · <a href="/ar/work/bella-oman-national-day/">شاهد نتائج حملة فعلية لبيلا في عُمان</a></p>'
+      '</section>'
+    )
   page=f'''<!DOCTYPE html>
 <html lang="ar">
 <head>
@@ -162,13 +180,13 @@ for p in PAGES:
     <span class="ar-k">{esc(p['kicker'])}</span>
     <h1>{p['h1']}</h1>
     <p class="ar-lead">{esc(p['lead'])}</p>
-    <div class="ar-actions"><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a><a class="ar-btn ar-btn-2" href="{brief}" hreflang="en">أرسل تفاصيل مشروعك بالإنجليزية</a></div>
+    <div class="ar-actions"><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a><a class="ar-btn ar-btn-2" href="{brief}" hreflang="ar">أرسل تفاصيل مشروعك بالعربية</a></div>
     <p class="ar-note">حسان علي · خبير تسويق رقمي في مسقط · الرد خلال يوم إلى يومين عمل</p>
   </section>
   {secs}
   <section class="ar-sec ar-faq"><h2>أسئلة شائعة</h2>{faq}</section>
   <section class="ar-cta"><div><b>لنبدأ بمحادثة قصيرة</b><span>أخبرني عن نشاطك وهدفك، وسأقترح الخطوة الأولى.</span></div><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">راسلني على واتساب</a></section>
-</main>
+{calculator}</main>
 <footer class="ua-footer" data-ua-footer></footer>
 </body>
 </html>
