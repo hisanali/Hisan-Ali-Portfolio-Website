@@ -78,7 +78,7 @@ export const KEYS = [
   [0.240, [101, 10.5, 40], [70, 0.8, 9], 42, 0],
   [0.290, [90, 5.4, 25.5], [73, 0.9, 10], 46, 1],
   [0.335, [83.5, 2.3, 18.8], [74, -2.6, 9.5], 52, 0],
-  [0.372, [85.5, -7.2, 18.0], [75.0, 2.2, 10.6], 60, 1],
+  [0.372, [81.6, -9.7, 12.8], [79.6, 6.0, 11.2], 74, 1],
   [0.410, [85.0, -7.8, 15.6], [86.0, -3.6, 8.0], 60, 0],
   [0.455, [83.0, -6.4, 12.0], [97, -10.8, 3], 56, 0],
   [0.520, [90.5, -8.6, 7.8], [106, -12.4, -1], 54, 1],
@@ -266,17 +266,20 @@ export function buildWorld({ renderer, phone = false }) {
           gl_FragColor = vec4(col, a);
         } else {
           vec3 I = -V;
-          // seen from below the waves are softened, so the window of sky stays one clean circle
-          vec3 Nb = normalize(mix(vec3(0.0, 1.0, 0.0), N, 0.32));
-          float cosI = dot(I, Nb), k = 1.0 - 1.777 * (1.0 - cosI * cosI);
+          // seen from below: a crisp circle of light (Snell's window, drawn a little tighter than nature so the
+          // whole circle fits the frame); outside it the surface mirrors the deep blue
+          vec3 Nb = normalize(mix(vec3(0.0, 1.0, 0.0), N, 0.025));
+          float cosI = clamp(dot(I, Nb), -1.0, 1.0), u = acos(cosI) / 0.56;
           vec3 rf = reflect(I, -Nb);
-          vec3 below = lrWaterCol(rf, 3.0) * 0.82;
+          vec3 below = lrWaterCol(rf, 7.0) * 0.42;
           vec3 col = below;
-          if (k > 0.0) {
-            vec3 tr = normalize(refract(I, -Nb, 1.333));
-            float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(tr, Nb), 0.0, 1.0), 5.0);
-            vec3 skyc = lrSky(tr, 1.0) * vec3(0.78, 1.0, 1.0) * 1.4;
-            col = mix(below, mix(skyc, below, clamp(F * 1.2, 0.0, 1.0)), smoothstep(0.0, 0.22, k));
+          if (u < 1.04) {
+            vec3 hz = I - Nb * cosI; float hl = length(hz); hz = hl > 1e-4 ? hz / hl : vec3(1.0, 0.0, 0.0);
+            float ph = min(u, 1.0) * 1.5533;
+            vec3 tr = normalize(Nb * cos(ph) + hz * sin(ph));
+            vec3 skyc = lrSky(tr, 1.0) * vec3(0.9, 1.0, 1.0) * 2.1;
+            skyc = mix(skyc, below * 1.4, pow(clamp(u, 0.0, 1.0), 30.0) * 0.35);
+            col = mix(below, skyc, smoothstep(1.008, 0.992, u));
           }
           float fw = length(fwidth(vW.xz));
           float ca = lrCaustic(mod(vW.xz * 0.5, 6.2831853) - 250.0, uTime * 0.6) * (1.0 - smoothstep(0.3, 1.2, fw * 0.5));

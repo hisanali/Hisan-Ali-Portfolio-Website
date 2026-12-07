@@ -187,17 +187,31 @@ const NOISE = `
 float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p){ return vn(p) * .55 + vn(p * 2.1 + 3.1) * .3 + vn(p * 4.3 + 7.7) * .15; }`;
-const EMBER_FS = `uniform float uTime, uHeat; varying vec3 vW; varying vec3 vN; ${NOISE}
+// Embers are drawn without tone mapping so the reds stay deep and saturated instead of bleaching to cream.
+const RAMP = `vec3 ramp(float g, float k){
+  vec3 c = mix(vec3(.018, .011, .008) + vec3(.05, .02, .012) * k, vec3(.34, .028, .005), smoothstep(.1, .4, g));
+  c = mix(c, vec3(.95, .2, .022), smoothstep(.38, .78, g));
+  return mix(c, vec3(1., .58, .1), smoothstep(.82, 1.12, g)); }`;
+const EMBER_FS = `uniform float uTime, uHeat, uCov; uniform vec2 uCen; varying vec3 vW; varying vec3 vN; ${NOISE} ${RAMP}
 void main(){
-  float n = fb(vW.xz * 22. + vW.y * 9. + vec2(uTime * .05, -uTime * .04));
-  float crack = smoothstep(.62, .2, abs(n - .5) * 2.);
-  float breathe = .75 + .25 * sin(uTime * 1.3 + vW.x * 9. + vW.z * 7.);
-  float up = clamp(vN.y * .5 + .5, 0., 1.);
-  float g = clamp(crack * breathe * uHeat * (.55 + up * .6), 0., 1.6);
-  vec3 c = mix(vec3(.05, .03, .025), vec3(1.6, .35, .06), smoothstep(.05, .7, g));
-  c = mix(c, vec3(2., .78, .2), smoothstep(.75, 1.3, g));
-  gl_FragColor = vec4(c, 1.);
-  #include <tonemapping_fragment>
+  float hot = smoothstep(.72, .05, length(vW.xz - uCen));
+  float n1 = fb(vW.xz * 9. + vW.y * 5.);
+  float n2 = fb(vec2(vW.x + vW.z * .7, vW.y - vW.x * .5 + vW.z * .6) * 34. + vec2(uTime * .04, -uTime * .03));
+  float seam = smoothstep(.06 + .1 * uCov, 0., abs(n2 - .5));
+  float under = 1. - clamp(vN.y * .5 + .5, 0., 1.);
+  float breathe = .8 + .2 * sin(uTime * 1.3 + vW.x * 9. + vW.z * 7.);
+  float g = (seam * .95 + under * .45 + n1 * .35) * uCov * (.5 + hot * .65) * breathe * uHeat;
+  gl_FragColor = vec4(ramp(g, n1), 1.);
+  #include <colorspace_fragment>
+}`;
+// the bed of coals under everything: hottest in the middle, crusting over towards the walls
+const BED_FS = `uniform float uTime, uHeat; uniform vec2 uCen; varying vec3 vW; ${NOISE} ${RAMP}
+void main(){
+  float r = length(vW.xz - uCen) / .7;
+  float n = fb(vW.xz * 13. + vec2(0., uTime * .05)), cr = fb(vW.xz * 31. + 5.);
+  float g = (1.12 - .8 * smoothstep(.25, 1., r)) * (.45 + .6 * n) * uHeat * (.88 + .12 * sin(uTime * 1.7 + n * 6.));
+  g *= mix(1., .45, smoothstep(.45, .7, cr));
+  gl_FragColor = vec4(ramp(g, n), 1.);
   #include <colorspace_fragment>
 }`;
 const EMBER_VS = 'varying vec3 vW; varying vec3 vN;\nvoid main(){ vec4 w = modelMatrix * vec4(position, 1.);\n#ifdef USE_INSTANCING\n w = modelMatrix * instanceMatrix * vec4(position, 1.);\n#endif\n vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }';
@@ -208,9 +222,9 @@ void main(){
   float w = (1. - p.y) * .42 + .04; float x = abs(p.x - .5 + (n - .5) * .35 * p.y);
   float body = smoothstep(w, w * .3, x) * smoothstep(0., .08, p.y) * smoothstep(1., .35 + n * .3, p.y);
   float core = smoothstep(w * .5, 0., x) * smoothstep(.55, .0, p.y);
-  vec3 c = mix(vec3(.9, .18, .03), vec3(1.4, .62, .12), body) + vec3(1.2, 1., .6) * core * .8;
+  vec3 c = mix(vec3(.62, .07, .01), vec3(1., .38, .05), body) + vec3(1., .6, .14) * core * .5;
   float a = body * uA;
-  gl_FragColor = vec4(c * a, a);
+  gl_FragColor = vec4(c, a);
 }`;
 const SPARK_VS = `attribute vec3 aSeed; uniform float uTime, uPx; varying float vA; varying float vT;
 void main(){
@@ -563,14 +577,13 @@ export function buildWorld({ scene, renderer, phone, fonts, dirty }) {
   const dome = new THREE.Mesh(domeG, domeM); dome.position.set(0, ph - 0.012, tz); dome.castShadow = true; dome.receiveShadow = true; root.add(dome);
   // inside of the dome: soot, warmed by the fire
   const innerM = new THREE.ShaderMaterial({
-    uniforms: { uTime, uHeat, uY: { value: ph } }, side: THREE.BackSide,
+    uniforms: { uTime, uHeat, uY: { value: ph } }, side: THREE.BackSide, toneMapped: false,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform float uTime, uHeat, uY; varying vec3 vW; ${NOISE}
       void main(){ float h = vW.y - uY; float n = fb(vW.xz * 6. + vec2(vW.y * 4., -uTime * .2));
         float g = exp(-h * 2.6) * (.7 + .3 * sin(uTime * 2.1 + vW.x * 4.)) * uHeat;
-        vec3 c = vec3(.03, .018, .012) + vec3(.9, .24, .05) * g * (.45 + .55 * n);
+        vec3 c = vec3(.02, .012, .009) + vec3(.5, .085, .012) * g * (.45 + .55 * n);
         gl_FragColor = vec4(c, 1.);
-        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
@@ -580,24 +593,40 @@ export function buildWorld({ scene, renderer, phone, fonts, dirty }) {
   const mo = new THREE.Shape(); { const O = archPath(new THREE.Path(), mouth.hw + 0.09, mouth.spring, mouth.apex + 0.1, 16, 0), I = archPath(new THREE.Path(), mouth.hw - 0.01, mouth.spring, mouth.apex - 0.01, 16, 0);
     const ring = [O[0], I[0]].concat(I.slice(2).reverse(), [I[1], O[1]], O.slice(2)); ring.forEach((q, i) => (i ? mo.lineTo(q[0], q[1]) : mo.moveTo(q[0], q[1]))); mo.closePath(); }
   const mG = splitFaces(new THREE.ExtrudeGeometry(mo, { depth: 0.42, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2, curveSegments: 16 }));
-  const mouthMesh = new THREE.Mesh(mG, [std({ color: col('#8a6450'), roughness: 0.92 }), M.soot, M.soot]); mouthMesh.position.set(0, ph, tz + 0.62); mouthMesh.castShadow = true; root.add(mouthMesh);
+  const lipM = std({ color: col('#5a3a2b'), roughness: 0.94 });
+  lipM.onBeforeCompile = (sh) => {
+    sh.uniforms.uHeat = uHeat; sh.uniforms.uM = cutUniforms.uM;
+    sh.vertexShader = 'varying vec3 vLP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLP = position;');
+    sh.fragmentShader = 'varying vec3 vLP; uniform float uHeat; uniform vec3 uM;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float ax = abs(vLP.x), hw = uM.x - .01, sp = uM.y, rise = uM.z - .01 - sp, R = (hw * hw + rise * rise) / (2. * hw), cx = hw - R;
+        float d = vLP.y < sp ? ax - hw : length(vec2(ax - cx, vLP.y - sp)) - R;
+        totalEmissiveRadiance += vec3(1., .26, .035) * exp(-max(d, 0.) * 38.) * 1.1 * uHeat * smoothstep(-.02, .06, vLP.y); }`);
+  };
+  lipM.customProgramCacheKey = () => 'lip';
+  const mouthMesh = new THREE.Mesh(mG, [lipM, M.soot, M.soot]); mouthMesh.position.set(0, ph, tz + 0.62); mouthMesh.castShadow = true; root.add(mouthMesh);
   // embers, logs, flames
-  const emberM = new THREE.ShaderMaterial({ uniforms: { uTime, uHeat }, vertexShader: EMBER_VS, fragmentShader: EMBER_FS });
+  const uCen = { value: new THREE.Vector2(0, tz) };
+  const emberM = new THREE.ShaderMaterial({ uniforms: { uTime, uHeat, uCen, uCov: { value: 1 } }, vertexShader: EMBER_VS, fragmentShader: EMBER_FS, toneMapped: false });
+  const burnM = new THREE.ShaderMaterial({ uniforms: { uTime, uHeat, uCen, uCov: { value: 0.46 } }, vertexShader: EMBER_VS, fragmentShader: EMBER_FS, toneMapped: false });
+  const bed = new THREE.Mesh(new THREE.CircleGeometry(0.7, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uTime, uHeat, uCen }, vertexShader: EMBER_VS, fragmentShader: BED_FS, toneMapped: false }));
+  bed.position.set(0, ph + 0.02, tz); root.add(bed);
   const coals = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.045, 0), emberM, 70);
   { const r = rng(121), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    for (let i = 0; i < 70; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.62; e.set(r() * 3, r() * 3, r() * 3); q.setFromEuler(e); const s = 0.6 + r() * 0.7; m4.compose(new THREE.Vector3(Math.cos(a) * d, ph + 0.01 + r() * 0.03, tz + Math.sin(a) * d * 0.8), q, new THREE.Vector3(s, s * 0.6, s)); coals.setMatrixAt(i, m4); } }
+    for (let i = 0; i < 70; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.62; e.set(r() * 3, r() * 3, r() * 3); q.setFromEuler(e); const s = 0.6 + r() * 0.7; m4.compose(new THREE.Vector3(Math.cos(a) * d, ph + 0.03 + r() * 0.025, tz + Math.sin(a) * d * 0.8), q, new THREE.Vector3(s, s * 0.6, s)); coals.setMatrixAt(i, m4); } }
   root.add(coals);
-  const logG = new THREE.CylinderGeometry(0.06, 0.07, 0.8, 12); logG.rotateZ(Math.PI / 2);
-  [[-0.05, 0.08, 0.15, 0.5], [0.08, 0.09, 0.0, -0.6], [0.0, 0.16, 0.08, 0.1]].forEach(([x, y, z, r]) => { const l = new THREE.Mesh(logG, emberM); l.position.set(x, ph + y, tz + z); l.rotation.y = r; root.add(l); });
+  const logG = new THREE.CylinderGeometry(0.045, 0.052, 0.72, 12); logG.rotateZ(Math.PI / 2);
+  [[-0.05, 0.065, 0.12, 0.5], [0.08, 0.07, 0.0, -0.6], [0.0, 0.125, 0.06, 0.1]].forEach(([x, y, z, r]) => { const l = new THREE.Mesh(logG, burnM); l.position.set(x, ph + y, tz + z); l.rotation.y = r; root.add(l); });
   const flames = [];
   const flameG = new THREE.PlaneGeometry(1, 1); flameG.translate(0, 0.5, 0);
-  for (let i = 0; i < 6; i++) {
-    const m = new THREE.ShaderMaterial({ uniforms: { uTime, uSeed: { value: i * 0.37 }, uA: { value: 0.9 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FLAME_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    const f = new THREE.Mesh(flameG, m); const a = (i / 6) * 6.28;
-    f.position.set(Math.cos(a) * 0.2, ph + 0.08, tz + Math.sin(a) * 0.15 - 0.05); f.scale.set(0.38 + (i % 3) * 0.08, 0.5 + (i % 2) * 0.22, 1); f.renderOrder = 7; root.add(f); flames.push(f);
+  // tongues of flame licking up off the logs, just behind the mouth: [x, z, width, height]
+  const FL = [[-0.17, 0.36, 0.32, 0.46], [-0.07, 0.44, 0.36, 0.6], [0.04, 0.38, 0.42, 0.7], [0.15, 0.46, 0.34, 0.52], [0.2, 0.28, 0.3, 0.44], [-0.02, 0.52, 0.3, 0.42], [0.08, 0.22, 0.44, 0.62]];
+  for (let i = 0; i < FL.length; i++) {
+    const m = new THREE.ShaderMaterial({ uniforms: { uTime, uSeed: { value: i * 0.37 }, uA: { value: 0.66 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FLAME_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const f = new THREE.Mesh(flameG, m), [fx, fz, fw, fh] = FL[i];
+    f.position.set(fx, ph + 0.07, tz + fz); f.scale.set(fw, fh, 1); f.renderOrder = 7; root.add(f); flames.push(f);
   }
-  const mouthGlow = glow(0xff7a2a, 1.4, 0.3); mouthGlow.position.set(0, ph + 0.26, tz + 1.2); root.add(mouthGlow);
-  const floorGlow = pool(3.2, 2.6, 0xff6a20, 0.32); floorGlow.position.set(0, ph + 0.032, tz + 1.4); root.add(floorGlow);
+  const mouthGlow = glow(0xff6418, 1.5, 0.42); mouthGlow.position.set(0, ph + 0.24, tz + 1.14); root.add(mouthGlow);
+  const floorGlow = pool(3.2, 2.6, 0xff5a14, 0.42); floorGlow.position.set(0, ph + 0.032, tz + 1.4); root.add(floorGlow);
   // sparks rising out of the mouth and up into the hood
   const NS = 46, sg = new THREE.BufferGeometry(), sp = new Float32Array(NS * 3), ss = new Float32Array(NS * 3), rS = rng(131);
   for (let i = 0; i < NS; i++) { sp[i * 3] = (rS() - 0.5) * 0.45; sp[i * 3 + 1] = ph + 0.42; sp[i * 3 + 2] = tz + 0.98; ss[i * 3] = rS(); ss[i * 3 + 1] = rS(); ss[i * 3 + 2] = rS(); }
@@ -667,11 +696,13 @@ export function buildWorld({ scene, renderer, phone, fonts, dirty }) {
   const L1 = new THREE.PointLight(0xffb36a, 7, 7.5, 1.6); L1.position.set(-2.55, 1.7, -4.7);
   const L2 = new THREE.PointLight(0xffb36a, 7, 7.5, 1.6); L2.position.set(2.55, 1.7, -4.7);
   const L3 = new THREE.PointLight(0xffc488, 7, 8, 1.6); L3.position.set(2.8, 2.7, -14.4);
-  const fire = new THREE.PointLight(0xff9450, 5, 8, 1.4); fire.position.set(0, ph + 0.12, tz + 2.1);
+  const fire = new THREE.PointLight(0xff8a40, 5, 8, 1.4); fire.position.set(0, ph + 0.12, tz + 2.1);
+  // a small hot light right at the mouth: spills orange over the lip and the tiles in front of it
+  const mouthL = new THREE.PointLight(0xff5a16, 2.4, 1.7, 2); mouthL.position.set(0, ph + 0.16, tz + 1.22);
   const key = new THREE.SpotLight(0xffdcbc, 60, 9, 0.95, 0.85, 1.4); key.position.set(0, 3.7, -11.0); key.target.position.set(0, 0.6, -12.3);
   key.castShadow = true; key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; key.shadow.camera.near = 0.6; key.shadow.camera.far = 9; key.shadow.radius = 3;
   const passL = new THREE.PointLight(0xffa868, 3.2, 3.2, 1.8); passL.position.set(-3.05, 1.72, -9.45);
-  scene.add(L1, L2, L3, fire, key, key.target, passL);
+  scene.add(L1, L2, L3, fire, mouthL, key, key.target, passL);
 
   /* ---------- per frame ---------- */
   const camQ = new THREE.Quaternion(), camP = new THREE.Vector3();
@@ -679,7 +710,7 @@ export function buildWorld({ scene, renderer, phone, fonts, dirty }) {
     uTime.value = t;
     // firelight: slow overlapping waves, never per-frame noise
     const f = still ? 1 : 1 + 0.1 * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 8.9 + 1.7) + 0.04 * Math.sin(t * 13.7 + 0.4);
-    fire.intensity = 5 * f; mouthGlow.material.opacity = 0.3 * f; floorGlow.material.opacity = 0.32 * f; uHeat.value = 0.92 + (f - 1) * 0.8;
+    fire.intensity = 5 * f; mouthL.intensity = 2.4 * f; mouthGlow.material.opacity = 0.42 * f; floorGlow.material.opacity = 0.42 * f; uHeat.value = 0.92 + (f - 1) * 0.8;
     for (let i = 0; i < anim.length; i++) { const a = anim[i]; a.s.material.opacity = a.s.userData.base * (still ? 1 : 1 + a.k * Math.sin(t * 3.1 + a.ph * 3)); }
     for (let i = 0; i < candles.length; i++) candles[i].material.opacity = 0.9 * (still ? 1 : 0.9 + 0.1 * Math.sin(t * 7 + i * 2));
     camera.getWorldQuaternion(camQ); camera.getWorldPosition(camP);

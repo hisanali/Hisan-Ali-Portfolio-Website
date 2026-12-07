@@ -143,7 +143,7 @@ export function buildGallery({ scene, M, burj, phone }) {
   addLamp(W(1.6, PLAN.floor + 2.9, -1.6), PLAN.ceil - PLAN.floor - 2.9 - 0.62 - 0.08, 1.3);
   const roofLamps = [];
   const nmB = Math.round((2 * Math.PI * (PLAN.rTop + 0.26)) / 1.18);
-  [1, 6, 10, 13, 17, 33].forEach((k) => {
+  [1, 6, 10, 13, 17, 28, 33].forEach((k) => {
     const a = 0.05 + ((k + 0.5) * Math.PI * 2) / nmB, r0 = (PLAN.rTop + PLAN.rOut(PLAN.top)) / 2, p = W(Math.cos(a) * r0, PLAN.top - 0.025, Math.sin(a) * r0);
     B.add(L.brass, M.brass, p, [0, 0, 0], 1.2); B.add(L.glass, lampMat, p, [0, 0, 0], 1.2);
     const g2 = glow(0xffa040, 2.2, 0); g2.position.set(p[0], p[1] + 0.27, p[2]); scene.add(g2); roofLamps.push(g2);
@@ -151,6 +151,13 @@ export function buildGallery({ scene, M, burj, phone }) {
   // a low curb around the hatch on the roof
   const hc = [H[0] - 0.12, H[1] - 0.12, H[2] + 0.12, H[3] + 0.12];
   [[hc[0], hc[1], hc[0] + 0.12, hc[3]], [hc[2] - 0.12, hc[1], hc[2], hc[3]], [hc[0], hc[3] - 0.12, hc[2], hc[3]]].forEach(([x0, z0, x1, z1]) => B.add(rbox(x1 - x0, 0.3, z1 - z0, 0.03), M.plaster, W((x0 + x1) / 2, PLAN.deck + 0.13, (z0 + z1) / 2)));
+  // the hatch is lined with teak boards and the curb carries a teak cap, like the old roof openings
+  { const y0 = PLAN.ceil - 0.03, y1 = PLAN.deck + 0.3, yc = (y0 + y1) / 2, hh = y1 - y0, t = 0.05, dx = H[2] - H[0], dz = H[3] - H[1];
+    B.add(rbox(t, hh, dz, 0.012), M.teak, W(H[0] + t / 2, yc, (H[1] + H[3]) / 2));
+    B.add(rbox(t, hh, dz, 0.012), M.teak, W(H[2] - t / 2, yc, (H[1] + H[3]) / 2));
+    B.add(rbox(dx, PLAN.deck - y0 + 0.02, t, 0.012), M.teak, W((H[0] + H[2]) / 2, (y0 + PLAN.deck + 0.02) / 2, H[1] + t / 2));
+    B.add(rbox(dx, hh, t, 0.012), M.teak, W((H[0] + H[2]) / 2, yc, H[3] - t / 2));
+    [[hc[0] + 0.06, (hc[1] + hc[3]) / 2, 0.2, hc[3] - hc[1]], [hc[2] - 0.06, (hc[1] + hc[3]) / 2, 0.2, hc[3] - hc[1]], [(hc[0] + hc[2]) / 2, hc[3] - 0.06, hc[2] - hc[0], 0.2]].forEach(([x, z, w, d]) => B.add(rbox(w, 0.045, d, 0.012), M.teak, W(x, PLAN.deck + 0.3, z))); }
   // a plastered coping round the inside of the parapet, where the merlons sit
   B.add(lathe([[PLAN.rTop + 0.02, PLAN.top + 0.005], [PLAN.rTop - 0.08, PLAN.top - 0.03], [PLAN.rTop - 0.07, PLAN.top - 0.17], [PLAN.rTop + 0.02, PLAN.top - 0.2]], 96), M.plaster, [bx, 0, bz]);
   B.add(lathe([[PLAN.rTop + 0.02, PLAN.deck - 0.01], [PLAN.rTop - 0.1, PLAN.deck - 0.01], [PLAN.rTop - 0.09, PLAN.deck + 0.14], [PLAN.rTop + 0.02, PLAN.deck + 0.16]], 96), M.plaster, [bx, 0, bz]);

@@ -146,7 +146,8 @@
     $('#step-n').textContent = ad(`${chapter + 1} / ${HN.chapters.length}`);
     $('#step-prev').disabled = chapter === 0; $('#step-next').disabled = chapter === HN.chapters.length - 1;
     const set = () => {
-      if (cap) { const t = HN.t(cap); $('#cap-k').textContent = ad(`${chapter + 1} · `) + t[0]; $('#cap-t').textContent = t[1]; $('#cap-x').textContent = t[2]; }
+      const stepMode = html.classList.contains('film-stepped') || html.classList.contains('no-gl');
+      if (cap) { const t = HN.t(cap.step && stepMode ? cap.step : cap); $('#cap-k').textContent = ad(`${chapter + 1} · `) + t[0]; $('#cap-t').textContent = t[1]; $('#cap-x').textContent = t[2]; }
       $('#cap-cta').hidden = c.id !== 'night';
       capEl.classList.remove('is-swap');
     };
@@ -154,6 +155,9 @@
     if (instant || reduce.matches) set(); else { capEl.classList.add('is-swap'); capT = setTimeout(set, 260); }
   }
   document.addEventListener('hn:chapter', (e) => { chapter = e.detail.index; caption(); });
+  // the film switches between scroll and step-by-step modes when reduced motion changes: keep the words in step
+  let wasStep = null;
+  new MutationObserver(() => { const now = html.classList.contains('film-stepped') || html.classList.contains('no-gl'); if (now !== wasStep) { wasStep = now; caption(true); } }).observe(html, { attributes: true, attributeFilter: ['class'] });
   $('#step-prev').addEventListener('click', () => HN.film && HN.film.go(chapter - 1));
   $('#step-next').addEventListener('click', () => HN.film && HN.film.go(chapter + 1));
   $('#start').addEventListener('click', () => HN.film && HN.film.go(1));

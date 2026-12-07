@@ -21,6 +21,11 @@
       gate: {
         en: ['The great gate', 'Teak, iron and brass.', 'Keep scrolling and the doors swing open. Look for the small wicket door cut into the left leaf.'],
         ar: ['البوابة الكبرى', 'ساج وحديد ونحاس.', 'واصل التمرير لتنفتح المصاريع. ابحث عن الخوخة، الباب الصغير المنحوت في المصراع الأيسر.'],
+        // the step-by-step tour (reduced motion, or no 3D) jumps between chapters, so it promises no animation
+        step: {
+          en: ['The great gate', 'Teak, iron and brass.', 'Beyond these doors lies the courtyard. Look for the small wicket door cut into the left leaf.'],
+          ar: ['البوابة الكبرى', 'ساج وحديد ونحاس.', 'خلف هذين المصراعين تمتدّ الساحة. ابحث عن الخوخة، الباب الصغير المنحوت في المصراع الأيسر.'],
+        },
       },
       court: {
         en: ['The courtyard', 'A well, a palm and the shade of the arcade.', 'Families once drew water here at dawn. Today the arcade rooms hold the workshops and the museum café.'],
