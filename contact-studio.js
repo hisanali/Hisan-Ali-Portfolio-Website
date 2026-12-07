@@ -432,7 +432,6 @@
       return;
     }
     document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
-    if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form: 'contact_chat', service: state.service || 'unspecified' });
     store.clear();
     clearComposer();
     restart.hidden = true;
