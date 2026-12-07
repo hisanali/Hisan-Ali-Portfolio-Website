@@ -524,7 +524,7 @@ function feed(state, title, detail, btn, onBtn) {
 function showStep() {
   const st = LS.steps[LS.i];
   setProg(LS.i / LS.steps.length * 100);
-  lBody.scrollTop = 0;
+  lBody.scrollTop = 0; lBody.removeAttribute('tabindex'); lBody.removeAttribute('role'); lBody.removeAttribute('aria-label');
   lBody.innerHTML = `<div class="l-ask"><span>${mascot()}</span><div><h2 id="lAskH">${st.title}</h2><p>${st.sub}</p></div></div><div class="l-stage ${st.type === 'trace' ? 'wide' : ''}" id="lStage"></div>`;
   fbSkip.hidden = st.type !== 'trace';
   fbSkip.onclick = () => api.done(.35, false, 'Skipped for now', 'You can trace it again from Practice.');
@@ -617,6 +617,7 @@ function results() {
   const goalNow = S.today.xp >= GOAL && !prevGoal;
   const [en, ar] = stars === 3 ? ['Perfect lesson!', 'ممتاز!'] : stars === 2 ? ['Lesson complete!', 'أحسنت!'] : ['Good effort!', 'جيد!'];
   setProg(100); $('#lXp').textContent = '+' + (xp + quests.length * 10);
+  lBody.tabIndex = 0; lBody.setAttribute('role', 'region'); lBody.setAttribute('aria-label', 'Lesson results');
   lBody.innerHTML = `<div class="done-scr">${mascot('is-cheer')}<p class="ar" lang="ar" dir="rtl" style="font-size:30px;color:var(--sky-d);line-height:1">${ar}</p><h2 id="lAskH">${en}</h2><p>${meta.title}${replay ? ' · replay' : ''}</p>
     <div class="big-stars" role="img" aria-label="${stars} of 3 stars">${[0, 1, 2].map(i => `<svg class="${i < stars ? 'in' : ''} s${i + 1}" style="animation-delay:${.25 + i * .28}s" aria-hidden="true"><use href="#${i < stars ? 'c-star' : 'c-star-off'}"/></svg>`).join('')}</div>
     <div class="res-tiles">

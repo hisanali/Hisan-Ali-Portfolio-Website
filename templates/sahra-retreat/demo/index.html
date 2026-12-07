@@ -99,6 +99,7 @@ html[lang=ar] .logo b{font-size:22px;font-weight:600}
 .fb{position:absolute;inset:0;z-index:-1;transition:opacity 1.4s}
 .stage.is-3d .fb{opacity:0}
 .fb svg{position:absolute;inset:0;width:100%;height:100%}
+@media (max-aspect-ratio:4/5){.fb{background:linear-gradient(#2c1622,#0c0918 60%)}.fb svg{height:64%}}
 .scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,5,26,.38) 0%,rgba(6,5,26,0) 26%,rgba(6,5,26,0) 52%,rgba(6,5,26,.58) 100%)}
 html[dir=ltr] .scrim{background:linear-gradient(180deg,rgba(6,5,26,.38) 0%,rgba(6,5,26,0) 26%,rgba(6,5,26,0) 52%,rgba(6,5,26,.58) 100%),linear-gradient(90deg,rgba(6,5,26,.35),rgba(6,5,26,0) 55%)}
 html[dir=rtl] .scrim{background:linear-gradient(180deg,rgba(6,5,26,.38) 0%,rgba(6,5,26,0) 26%,rgba(6,5,26,0) 52%,rgba(6,5,26,.58) 100%),linear-gradient(270deg,rgba(6,5,26,.35),rgba(6,5,26,0) 55%)}
@@ -533,15 +534,15 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
           <rect width="1600" height="900" fill="url(#g-blue)" style="opacity:var(--blue,0)"/>
           <rect width="1600" height="900" fill="url(#g-night)" style="opacity:var(--night,0)"/>
           <g data-fb-stars style="opacity:var(--stars,0)"></g>
-          <g style="transform:translateY(calc(var(--sun,0) * 1px));opacity:calc(1 - var(--night,0))"><circle cx="1010" cy="470" r="230" fill="url(#g-sun)"/></g>
+          <g style="transform:translateY(calc(var(--sun,0) * 1px));opacity:calc(1 - var(--night,0))"><circle cx="880" cy="430" r="230" fill="url(#g-sun)"/></g>
           <path d="M0 560C200 520 330 470 520 500S860 540 1040 490 1380 450 1600 520V900H0Z" fill="url(#g-far)"/>
           <path d="M0 560C200 520 330 470 520 500S860 540 1040 490 1380 450 1600 520V900H0Z" fill="#232456" style="opacity:var(--night,0)"/>
           <path d="M0 640C180 600 300 560 470 600S760 680 980 610 1350 560 1600 630V900H0Z" fill="url(#g-mid)"/>
           <path d="M0 640C180 600 300 560 470 600S760 680 980 610 1350 560 1600 630V900H0Z" fill="#191a46" style="opacity:var(--night,0)"/>
           <g style="opacity:var(--camp,0)">
-            <circle cx="1020" cy="640" r="120" fill="url(#g-lamp)" opacity=".55"/>
-            <path d="M960 640l18-30 18 30zM1004 646l22-36 22 36zM1060 640l16-26 16 26z" fill="#ffcf8f"/>
-            <circle cx="900" cy="668" r="14" fill="url(#g-lamp)"/><circle cx="935" cy="660" r="12" fill="url(#g-lamp)"/><circle cx="968" cy="654" r="11" fill="url(#g-lamp)"/><circle cx="1100" cy="652" r="12" fill="url(#g-lamp)"/><circle cx="1134" cy="660" r="13" fill="url(#g-lamp)"/>
+            <circle cx="860" cy="560" r="150" fill="url(#g-lamp)" opacity=".45"/>
+            <path d="M790 572l20-34 20 34zM828 576l26-44 26 44zM884 572l20-32 20 32z" fill="#ffcf8f"/><path d="M920 574a16 16 0 0 1 32 0z" fill="#ffcf8f"/><path d="M845 576l9-18 9 18z" fill="#fff0c8"/>
+            <circle cx="770" cy="590" r="10" fill="url(#g-lamp)"/><circle cx="742" cy="612" r="12" fill="url(#g-lamp)"/><circle cx="706" cy="640" r="15" fill="url(#g-lamp)"/><circle cx="960" cy="592" r="10" fill="url(#g-lamp)"/><circle cx="990" cy="614" r="12" fill="url(#g-lamp)"/><circle cx="1026" cy="642" r="15" fill="url(#g-lamp)"/>
           </g>
           <path d="M0 760C220 700 420 690 640 740S1000 820 1240 760 1480 720 1600 750V900H0Z" fill="url(#g-near)"/>
           <path d="M0 760C220 700 420 690 640 740S1000 820 1240 760 1480 720 1600 750V900H0Z" fill="#0e0d2c" style="opacity:var(--night,0)"/>

@@ -59,12 +59,12 @@
       <li><button class="tab" type="button" data-tab="visits"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-visits"/></svg><b class="badge" id="visitBadge" hidden></b></span><span class="tl">Visits</span></button></li>
       <li><button class="tab" type="button" data-tab="profile"><span class="ti"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span><span class="tl">Profile</span></button></li>
     </ul>
-    <aside class="getapp" aria-labelledby="gaH">
+    <div class="getapp">
       <div class="ga-phone" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2 id="gaH">Get the Lulu app</h2>
       <p>On a phone this demo becomes the full app: tab bar, bottom sheets and squishy buttons.</p>
       <button class="btn btn-soft btn-sm" type="button" id="gaSend"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Text me the link</button>
-    </aside>
+    </div>
     <button class="me-chip" type="button" data-tab="profile" id="meChip"><span class="av-sm" id="meAv" aria-hidden="true"></span><span><b id="meName">Maha</b><small id="meSub">Demo account</small></span></button>
   </nav>
 
@@ -166,7 +166,7 @@
               <label class="field"><span>Note for your stylist <small class="muted">(optional)</small></span><textarea id="bkNote" rows="2" maxlength="160" placeholder="For example: sensitive scalp, a photo of the shade I like"></textarea></label>
             </div>
           </div>
-          <aside class="book-side card" aria-labelledby="sumH">
+          <div class="book-side card" role="group" aria-labelledby="sumH">
             <h2 id="sumH">Your visit</h2>
             <div id="sumBody"></div>
             <div class="mini-cal" id="miniCal"></div>
@@ -175,7 +175,7 @@
               <button class="btn btn-primary btn-block" type="button" id="sumNext">Continue</button>
               <p class="tiny muted">Pay at the salon. Free changes up to 6 hours before.</p>
             </div>
-          </aside>
+          </div>
         </div>
         <div class="book-bar" id="bookBar">
           <div class="bb-t"><b id="bbTotal">OMR 0.000</b><span id="bbMeta">Pick a treatment</span></div>
@@ -242,13 +242,13 @@
             </div>
             <div role="tabpanel" id="vp-list" aria-labelledby="vt-up"><ul class="v-list" id="vList"></ul></div>
           </div>
-          <aside class="v-side">
+          <div class="v-side">
             <div class="card cal-card">
               <div class="cal-h"><button class="icon-btn sm" type="button" id="calPrev" aria-label="Previous month"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button><h2 id="calTitle">Month</h2><button class="icon-btn sm" type="button" id="calNext" aria-label="Next month"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button></div>
               <div class="cal" id="cal"></div>
             </div>
             <div class="card v-detail" id="vDetail" aria-live="polite"></div>
-          </aside>
+          </div>
         </div>
       </section>
 

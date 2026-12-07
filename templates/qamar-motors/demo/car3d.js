@@ -177,7 +177,7 @@ function init() {
   const P0 = QM.PAINTS[QM.config.paint];
   const mats = {
     paint: new THREE.MeshPhysicalMaterial({ color: P0.hex, metalness: P0.metal, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x121820, metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 3.2, depthWrite: false }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x1b2530, metalness: 0.55, roughness: 0.04, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 3.6, depthWrite: false }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 1, roughness: 0.07, envMapIntensity: 1.3 }),
     gloss: new THREE.MeshPhysicalMaterial({ color: 0x060709, metalness: 0.3, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05 }),
     matte: new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.75, metalness: 0.1 }),
@@ -247,7 +247,7 @@ function init() {
   // painted roof: the top of the canopy in body colour, so the car reads as a coupe
   renderer.localClippingEnabled = true;
   const roofMat = mats.paint.clone();
-  roofMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.175), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.12), new THREE.Plane(new THREE.Vector3(1, 0, 0), 1.6)];
+  roofMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.175), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.3), new THREE.Plane(new THREE.Vector3(1, 0, 0), 1.6)];
   mats.roof = roofMat;
   const roof = new THREE.Mesh(glassGeo, roofMat);
   roof.scale.set(1.002, 1.004, 1.012);
@@ -321,9 +321,9 @@ function init() {
   seat(-0.3, -0.34, 1); seat(-0.3, 0.34, 1); seat(-1.02, -0.3, 0.72); seat(-1.02, 0.3, 0.72);
   const dash = new THREE.Mesh(roundedBox(0.42, 0.12, 1.38, 0.04), mats.cabin); dash.position.set(0.58, 1.0, 0); interior.add(dash);
   const dashTop = new THREE.Mesh(roundedBox(0.3, 0.025, 1.3, 0.012), mats.trim); dashTop.position.set(0.52, 1.07, 0); interior.add(dashTop);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.13), mats.screen); scr.position.set(0.37, 1.1, -0.08); scr.rotation.y = -Math.PI / 2; scr.rotation.x = -0.35; interior.add(scr);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.13), mats.screen); scr.position.set(0.4, 1.07, -0.08); scr.rotation.y = -Math.PI / 2; scr.rotation.x = -0.35; interior.add(scr);
   const centre = new THREE.Mesh(roundedBox(1.15, 0.11, 0.2, 0.04), mats.trim); centre.position.set(-0.15, 0.99, 0); interior.add(centre);
-  const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 10, 36), mats.cabin); wheelS.position.set(0.3, 1.12, -0.34); wheelS.rotation.y = Math.PI / 2; wheelS.rotation.x = 0; wheelS.rotateX(-0.45); interior.add(wheelS);
+  const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 10, 36), mats.cabin); wheelS.position.set(0.24, 1.04, -0.34); wheelS.rotation.y = Math.PI / 2; wheelS.rotation.x = 0; wheelS.rotateX(-0.45); interior.add(wheelS);
   car.add(interior);
 
   /* wheels */
@@ -504,7 +504,7 @@ function init() {
     front: { az: 0.62, el: 0.15, r: 9.2, t: [0.05, 0.6, 0], glass: 0.86 },
     side: { az: Math.PI / 2, el: 0.06, r: 9.6, t: [0, 0.62, 0], glass: 0.86 },
     rear: { az: Math.PI - 0.6, el: 0.14, r: 9.2, t: [-0.05, 0.6, 0], glass: 0.86 },
-    cabin: { az: Math.PI - 0.3, el: 1.0, r: 6.4, t: [-0.3, 0.9, 0], glass: 0.14 },
+    cabin: { az: Math.PI - 0.35, el: 0.98, r: 8.2, t: [-0.3, 0.85, 0], glass: 0.14 },
   };
   const cam = { az: PRESETS.front.az, el: PRESETS.front.el, r: PRESETS.front.r, t: new THREE.Vector3(...PRESETS.front.t), glass: 0.86 };
   let tween = null, view = QM.config.view || 'front';
@@ -613,8 +613,10 @@ function init() {
       applyLights(); dirty = true;
     }
     mats.glass.opacity = cam.glass;
+    const roofOn = cam.glass > 0.5;
+    if (roof.visible !== roofOn) { roof.visible = roofOn; if (mirror) mirror.traverse((o) => { if (o.material === roofMat) o.visible = roofOn; }); }
     // camera
-    const fit = view === 'cabin' ? Math.max(0.9, 1.0 / camera.aspect) : Math.max(0.9, 1.28 / camera.aspect) * (wide ? 1.22 : 1);
+    const fit = view === 'cabin' ? Math.max(0.9, 1.0 / camera.aspect) : Math.max(0.86, 1.16 / camera.aspect) * (wide ? 1.35 : 1);
     const r = cam.r * fit;
     camera.position.set(cam.t.x + r * Math.cos(cam.el) * Math.cos(cam.az), cam.t.y + r * Math.sin(cam.el), cam.t.z + r * Math.cos(cam.el) * Math.sin(cam.az));
     camera.lookAt(cam.t);

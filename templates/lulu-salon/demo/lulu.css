@@ -680,7 +680,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
   .swatches{gap:9px}.swatches .sw span{width:40px;height:40px}.sw-sm span{width:36px;height:36px}
 }
 @media (min-width:1500px){
-  .main{max-width:1500px}
+  .main{max-width:1560px;width:100%;margin-inline:auto}
   .hero .display{font-size:4rem}
   .loyal .lp-grid{grid-template-columns:repeat(10,minmax(0,52px))}
 }
@@ -690,7 +690,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
 @media (min-width:2000px){
   html{font-size:18px}
   .app{grid-template-columns:300px minmax(0,1fr)}
-  .main{max-width:1760px}
+  .main{max-width:2040px}
 }
 @media (hover:hover){
   .svc:hover,.sty:hover,.addon:hover{background-color:#fff}

@@ -37,9 +37,11 @@ a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:2.5px solid var(--terra);outline-offset:3px;border-radius:6px}
+[tabindex="-1"]:focus{outline:none}
 ::selection{background:var(--blush-2)}
 .wrap{width:min(1280px,100% - 64px);margin-inline:auto}
 @media (max-width:640px){.wrap{width:calc(100% - 32px)}}
+@media (min-width:1800px){.wrap{width:min(1440px,100% - 128px)}}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:12px;top:-60px;z-index:100;padding:10px 14px;color:#fff;background:var(--ink);border-radius:8px}
 .skip:focus{top:12px}
@@ -160,6 +162,7 @@ legend{padding:0}
   .trust li:nth-child(3){border-left:0}
   .trust li:nth-child(n+3){border-top:1.5px dashed var(--line-2)}
 }
+@media (max-width:1180px){.hero-hint{display:none}}
 @media (max-width:560px){
   .hero-hint{display:none}
   .hero-tag{right:0;bottom:8%;font-size:19px;max-width:150px}
@@ -179,7 +182,7 @@ legend{padding:0}
 .occ-card b{font:400 clamp(19px,1.7vw,24px)/1.1 var(--f-d)}
 .occ-card span{font:600 20px/1 var(--f-h);color:var(--terra)}
 .occ-card:nth-child(even){--r:1deg}
-@media (max-width:900px){.occ-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px) and (min-width:561px){.occ-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.occ-grid li{grid-column:span 2}.occ-grid li:nth-child(4){grid-column:2/4}}
 @media (max-width:560px){.occ-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.occ-grid li:last-child{grid-column:1/-1}.occ-grid li:last-child .occ-card{flex-direction:row;justify-content:center;gap:16px;border-radius:22px}.occ-grid li:last-child svg{width:64px;margin:0}}
 
 /* shop */

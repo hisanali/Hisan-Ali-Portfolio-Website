@@ -474,24 +474,38 @@ fill(kmIn); fill(downIn);
 
 // chart
 const chart = $('#l-chart'), NS = 'http://www.w3.org/2000/svg';
-const CX0 = 64, CX1 = 540, CY0 = 22, CY1 = 236;
+const TERMS = [12, 24, 36, 48];
+let CX0, CX1, CY0 = 22, CY1 = 236, gl = [], bars = [], chartW = 0;
 const mk = (tag, attrs, parent = chart) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
-mk('defs', {}).innerHTML = '<linearGradient id="barA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8659"/><stop offset="1" stop-color="#ff5b2e"/></linearGradient><linearGradient id="barGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5b2e" stop-opacity=".28"/><stop offset="1" stop-color="#ff5b2e" stop-opacity="0"/></linearGradient>';
-const gridG = mk('g', {}), gl = [];
-for (let i = 0; i <= 4; i++) { const y = CY1 - (CY1 - CY0) * i / 4; gl.push({ line: mk('line', { x1: CX0, x2: CX1, y1: y, y2: y, stroke: 'rgba(213,219,227,.1)' }, gridG), text: mk('text', { x: CX0 - 10, y: y + 4, 'text-anchor': 'end', fill: '#8d97a3', 'font-size': 11, 'font-family': 'Azeret Mono, monospace' }, gridG) }); }
-const TERMS = [12, 24, 36, 48], bw = 72, slot = (CX1 - CX0) / 4;
-const bars = TERMS.map((t, i) => {
-  const x = CX0 + slot * i + (slot - bw) / 2, g = mk('g', { class: 'bar-hit' });
-  const glow = mk('rect', { x: x - 10, width: bw + 20, y: CY0, height: CY1 - CY0, fill: 'url(#barGlow)', opacity: 0 }, g);
-  const b = mk('rect', { x, width: bw, rx: 2, fill: '#7d8894' }, g);
-  const a = mk('rect', { x, width: bw, rx: 2, fill: 'url(#barA)' }, g);
-  const v = mk('text', { x: x + bw / 2, 'text-anchor': 'middle', fill: '#eef1f5', 'font-size': 13, 'font-family': 'Azeret Mono, monospace' }, g);
-  mk('text', { x: x + bw / 2, y: CY1 + 22, 'text-anchor': 'middle', fill: '#eef1f5', 'font-size': 13, 'font-family': 'Titillium Web, sans-serif', 'font-weight': 700 }, g).textContent = `${t} months`;
-  const tot = mk('text', { x: x + bw / 2, y: CY1 + 40, 'text-anchor': 'middle', fill: '#8d97a3', 'font-size': 11, 'font-family': 'Azeret Mono, monospace' }, g);
-  g.addEventListener('click', () => { const btn = termGroupEl.querySelector(`[data-value="${t}"]`); btn.click(); });
-  return { glow, a, b, v, tot, x };
-});
-mk('line', { x1: CX0, x2: CX1, y1: CY1, y2: CY1, stroke: 'rgba(213,219,227,.35)' });
+function buildChart() {
+  const small = chart.parentElement.clientWidth < 480;
+  const W = small ? 360 : 560;
+  if (W === chartW) return false;
+  chartW = W;
+  const fs = small ? { v: 15, t: 14, s: 12, a: 12 } : { v: 13, t: 13, s: 11, a: 11 };
+  [...chart.childNodes].forEach((n) => { if (n.nodeName !== 'title') n.remove(); });
+  chart.setAttribute('viewBox', `0 0 ${W} 300`);
+  CX0 = small ? 46 : 64; CX1 = W - (small ? 6 : 20);
+  mk('defs', {}).innerHTML = '<linearGradient id="barA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8659"/><stop offset="1" stop-color="#ff5b2e"/></linearGradient><linearGradient id="barGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5b2e" stop-opacity=".28"/><stop offset="1" stop-color="#ff5b2e" stop-opacity="0"/></linearGradient>';
+  const gridG = mk('g', {}); gl = [];
+  for (let i = 0; i <= 4; i++) { const y = CY1 - (CY1 - CY0) * i / 4; gl.push({ line: mk('line', { x1: CX0, x2: CX1, y1: y, y2: y, stroke: 'rgba(213,219,227,.1)' }, gridG), text: mk('text', { x: CX0 - 8, y: y + 4, 'text-anchor': 'end', fill: '#8d97a3', 'font-size': fs.a, 'font-family': 'Azeret Mono, monospace' }, gridG) }); }
+  const slot = (CX1 - CX0) / 4, bw = Math.min(72, slot * 0.68);
+  bars = TERMS.map((t, i) => {
+    const x = CX0 + slot * i + (slot - bw) / 2, g = mk('g', { class: 'bar-hit' });
+    const glow = mk('rect', { x: x - 8, width: bw + 16, y: CY0, height: CY1 - CY0, fill: 'url(#barGlow)', opacity: 0 }, g);
+    const b = mk('rect', { x, width: bw, rx: 2, fill: '#7d8894' }, g);
+    const a = mk('rect', { x, width: bw, rx: 2, fill: 'url(#barA)' }, g);
+    const v = mk('text', { x: x + bw / 2, 'text-anchor': 'middle', fill: '#eef1f5', 'font-size': fs.v, 'font-family': 'Azeret Mono, monospace' }, g);
+    mk('text', { x: x + bw / 2, y: CY1 + 24, 'text-anchor': 'middle', fill: '#eef1f5', 'font-size': fs.t, 'font-family': 'Titillium Web, sans-serif', 'font-weight': 700 }, g).textContent = small ? `${t} mo` : `${t} months`;
+    const tot = mk('text', { x: x + bw / 2, y: CY1 + 44, 'text-anchor': 'middle', fill: '#8d97a3', 'font-size': fs.s, 'font-family': 'Azeret Mono, monospace' }, g);
+    g.addEventListener('click', () => { termGroupEl.querySelector(`[data-value="${t}"]`).click(); });
+    return { glow, a, b, v, tot, x, small };
+  });
+  mk('line', { x1: CX0, x2: CX1, y1: CY1, y2: CY1, stroke: 'rgba(213,219,227,.35)' });
+  return true;
+}
+buildChart();
+new ResizeObserver(() => { if (buildChart() && cur) drawChart(cur); }).observe(chart.parentElement);
 let cur = null, chartRaf = 0;
 function niceMax(v) { const s = [100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000]; return s.find((x) => x >= v) || Math.ceil(v / 500) * 500; }
 function drawChart(st) {
@@ -502,9 +516,10 @@ function drawChart(st) {
     b.b.setAttribute('y', CY1 - hb); b.b.setAttribute('height', Math.max(0, hb));
     b.a.setAttribute('y', CY1 - hb - ha); b.a.setAttribute('height', Math.max(0, ha - 2));
     b.v.setAttribute('y', CY1 - hb - ha - 9); b.v.textContent = fmt(d.a + d.b);
+    b.glow.setAttribute('y', CY1 - hb - ha - 34); b.glow.setAttribute('height', Math.max(0, hb + ha + 34));
     b.glow.setAttribute('opacity', d.sel.toFixed(3));
     b.a.setAttribute('opacity', (0.45 + 0.55 * d.sel).toFixed(3));
-    b.tot.textContent = `total ${fmt(d.total / 1000, 1)}k`;
+    b.tot.textContent = `${b.small ? '' : 'total '}${fmt(d.total / 1000, 1)}k`;
   });
 }
 function renderLease() {

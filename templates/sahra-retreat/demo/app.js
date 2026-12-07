@@ -240,7 +240,7 @@
     stage.style.setProperty('--fp', p.toFixed(4));
     if (film3d) film3d.setProgress(p);
     else {
-      stage.style.setProperty('--sun', (sm(0, 0.45, p) * 330).toFixed(1));
+      stage.style.setProperty('--sun', (sm(0, 0.5, p) * 190).toFixed(1));
       stage.style.setProperty('--blue', sm(0.18, 0.45, p).toFixed(3));
       stage.style.setProperty('--night', sm(0.42, 0.72, p).toFixed(3));
       stage.style.setProperty('--stars', sm(0.42, 0.7, p).toFixed(3));
