@@ -64,9 +64,29 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      fall back to an SVG scene without WebGL. Capture their previews with SwiftShader
      flags (`--use-gl=angle --use-angle=swiftshader`).
    - The Templates menu adds "3D websites" and "Animated websites" once those styles exist.
-   - Still to come: a café, a law firm, a car rental, a school, a salon.
-3. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
-4. **Taste report** — a monthly count of Start with this style clicks per template from
+3. **Shops and apps** (done) — the catalog gains a `type` (website, shop, app) and a Type filter:
+   - Shops: Souq Fresh (grocery), Circuit Lab (electronics), Oud &amp; Amber (perfume, 3D bottle).
+     Every shop has 12+ drawn products, quick view, a cart, a stepped checkout and never asks
+     for card details.
+   - Apps: Mawj Eats (food delivery), Falaj Pay (money). A tab bar on phones, a web-app
+     layout on laptops, a one-tap demo account only.
+   - Websites: Karak Club (retro café), Tally Desk (Swiss minimal software).
+4. **Signature interactions** (done) — seven demos, each built around one thing no other has:
+   - Sahra Retreat, a desert resort: cinematic. 3D dunes from sunset to stars on scroll,
+     star map, booking, Arabic switch.
+   - Qamar Motors, car rental: 3D. A car you can turn, repaint and light, rental builder,
+     lease calculator.
+   - Forma, an architecture studio: monochrome. A 3D house that builds itself on scroll.
+   - Bloom &amp; Bay, a florist shop: hand-made. Build-your-bouquet studio.
+   - Mirage Fest, a festival ticket shop: psychedelic. Shader and type that pulse to a
+     WebAudio loop.
+   - Harf, a kids learning app: gamified. Letter tracing scored against the guide path.
+   - Lulu, a salon booking app: soft 3D clay. Try a look, then book it.
+   - In progress: Falak Airways (scroll through a plane window into a 3D cabin with seat
+     selection) and Manara Heights (scroll from a lit apartment building into a 3D flat).
+   - Still to come: a law firm, a hospital, a jewellery shop, a real estate app.
+5. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
+6. **Taste report** — a monthly count of Start with this style clicks per template from
    analytics, to decide which styles to add next.
 
 ## First three briefs
