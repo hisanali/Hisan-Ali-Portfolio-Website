@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#0b1230}#stage{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}</style></head>
+<body><div id="stage"><canvas id="c"></canvas></div>
+<script type="module">
+import { initFilm } from '/templates/falak-air/demo/film.js';
+import { store } from '/templates/falak-air/demo/seats.js';
+const q=new URLSearchParams(location.search);
+let p=parseFloat(q.get('p')||'0');
+try{
+const film=initFilm({canvas:document.getElementById('c'),stage:document.getElementById('stage'),mobile:innerWidth<700,calm:q.has('calm'),onReady(){document.body.dataset.ready='1'}});
+film.setProgressSource(()=>p);film.jump();film.start();
+window.setP=(v)=>{p=v;film.jump()};window.store=store;window.film=film;
+}catch(e){console.error('INIT',e.message,e.stack)}
+</script></body></html>

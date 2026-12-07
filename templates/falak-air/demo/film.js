@@ -83,11 +83,11 @@ void main(){
   const A = (d, dz = 0) => [C.x + Nw.x * d, C.y + Nw.y * d, C.z + dz];
   const K = [
     // p, position, look-at, field of view
-    [0.000, [19, 6.2, 43], [0, 1.9, 8], 34],
-    [0.085, [14.5, 8.6, 35], [0, 1.6, 8.5], 35],
-    [0.165, [2.4, 8.6, 23.2], [-1.2, 1.3, 9.5], 37],
-    [0.235, [-7.6, 6.1, 16.6], [-1.9, 1.2, 6], 39],
-    [0.300, [-7.3, 3.3, 9.2], [-1.9, 1.1, 2.6], 41],
+    [0.000, [-27, -1.5, -21], [-4, 2.2, 7], 33],
+    [0.090, [-21, 1.5, -9], [-1, 1.8, 9], 35],
+    [0.170, [-14.5, 3.6, 2.5], [-1.5, 1.3, 8.5], 37],
+    [0.240, [-9.5, 3.4, 7.5], [-1.9, 1.2, 5], 39],
+    [0.300, [-6.6, 2.5, 6.2], [-1.9, 1.1, 2.2], 41],
     [0.345, A(2.7, 1.5), A(0), 43],
     [0.385, A(1.15), A(-1), 45],
     [0.420, A(0), A(-2.2), 47],
@@ -97,9 +97,9 @@ void main(){
     [0.580, [0, 1.53, 5.0], [0, 0.94, 10.6], 60],
     [0.650, [0, 1.41, 9.3], [0, 0.9, 15], 58],
     [0.715, [0, 1.35, 12.6], [0, 0.86, 18], 58],
-    [0.900, [-0.3, 1.38, 11.95], [-1.8, 1.06, 11.2], 56],
-    [0.950, [-1.28, 1.17, 11.44], [-6, 1.2, 9.3], 50],
-    [1.000, [-1.46, 1.135, 11.37], [-7, 1.42, 8.5], 46]
+    [0.900, [-0.25, 1.36, 11.9], [-1.8, 1.06, 11.2], 54],
+    [0.955, [-0.98, 1.13, 11.3], [-6, 0.95, 10.2], 44],
+    [1.000, [-1.08, 1.13, 11.28], [-6, 1.0, 10.1], 41]
   ];
   const posT = track(K.map((k) => [k[0], k[1]]), 3), lookT = track(K.map((k) => [k[0], k[2]]), 3), fovT = track(K.map((k) => [k[0], [k[3]]]), 1);
 
@@ -112,7 +112,7 @@ void main(){
   const S = {
     p: 0, pd: 0, getP: () => 0, t: 0, calm, running: false, visible: true, dirty: true, ready: false,
     focus: 0, focusOn: false, inset: { r: 0, b: 0 }, insetT: { r: 0, b: 0 }, mapZ: 4.6, mapZd: 4.6,
-    px: 0, py: 0, pointer: false, moved: true, inside: false, roof: 0
+    px: 0, py: 0, pointer: false, moved: true, inside: false, roof: 0, hero: { x: 0, y: 0, back: 0 }
   };
 
   function resize() {
@@ -121,6 +121,7 @@ void main(){
     renderer.setSize(W, H, false);
     const bw = renderer.domElement.width, bh = renderer.domElement.height;
     rt.setSize(bw, bh); portalU.uRes.value.set(bw, bh);
+    S.hero = aspect >= 1.25 ? { x: 0.1, y: 0.085, back: 0.14 } : aspect >= 0.8 ? { x: 0, y: 0.12, back: 0.1 } : { x: 0, y: 0.13, back: 0 };
     S.dirty = true;
   }
 
@@ -131,7 +132,7 @@ void main(){
   const landscape = () => aspect >= 1.25;
   function overviewPose() {
     if (landscape()) {
-      const f = 29, hf = Math.atan(Math.tan(f * Math.PI / 360) * aspect), D = Math.min(34, (CABIN.L / 2 + 0.9) / Math.tan(hf) * 1.04), el = 0.8;
+      const f = 29, hf = Math.atan(Math.tan(f * Math.PI / 360) * aspect), D = Math.min(34, (CABIN.L / 2 + 0.7) / Math.tan(hf) * 1.03), el = 0.9;
       ov.pos.set(-D * Math.cos(el), D * Math.sin(el) + 0.4, 9); ov.look.set(0, 0.4, 9); ov.fov = f;
     } else {
       const z = S.mapZd;
@@ -204,7 +205,8 @@ void main(){
     const pd = S.pd;
     const ftarget = S.focusOn && pd > CABIN_IN && pd < CABIN_OUT ? 1 : 0;
     const f0 = S.focus;
-    S.focus = calm ? ftarget : clamp(S.focus + Math.sign(ftarget - S.focus) * dt / 1.5);
+    S.focus = calm ? ftarget : clamp(S.focus + Math.sign(ftarget - S.focus) * dt / 1.6);
+    if (S.dbgFocus !== undefined) S.focus = S.dbgFocus;
     S.mapZd = calm ? S.mapZ : S.mapZd + (S.mapZ - S.mapZd) * (1 - Math.exp(-dt * 4));
     S.inset.r += (S.insetT.r - S.inset.r) * (calm ? 1 : 1 - Math.exp(-dt * 5)); S.inset.b += (S.insetT.b - S.inset.b) * (calm ? 1 : 1 - Math.exp(-dt * 5));
     const moving = prev !== S.pd || f0 !== S.focus || Math.abs(S.mapZ - S.mapZd) > 0.002 || cabin.animating || Math.abs(S.insetT.r - S.inset.r) + Math.abs(S.insetT.b - S.inset.b) > 0.5;
@@ -226,7 +228,7 @@ void main(){
     if (ovW > 0) { overviewPose(); pos.lerp(ov.pos, ovW); look.lerp(ov.look, ovW); fov = lerp(fov, ov.fov, ovW); }
     const hero = cabin.hero;
     if (fE > 0 && hero) { focusPose(hero); pos.lerp(fc.pos, fE); look.lerp(fc.look, fE); fov = lerp(fov, fc.fov, fE); }
-    S.roof = roofS * (1 - sstep(0.15, 0.85, S.focus));
+    S.roof = roofS * (1 - sstep(0.86, 1, S.focus));
     const lsc = landscape(), kx = lsc ? 0.417 : 0, cOpen = lsc ? 1.25 : 1.36, cc = lerp(3.5, cOpen, easeIO(S.roof)), sl = Math.hypot(1, kx);
     cabin.cut.normal.set(kx / sl, -1 / sl, 0); cabin.cut.constant = cc / sl;
     cabin.skin.visible = S.roof > 0.004; outside.visible = S.roof <= 0.004;
@@ -260,7 +262,12 @@ void main(){
       const a = sstep(0.19, 0.3, pd);
       v1.copy(pos).applyMatrix4(mAc).lerp(pos, 1 - a); v2.copy(look).applyMatrix4(mAc).lerp(look, 1 - a);
       up.set(0, 1, 0).applyQuaternion(acQ).lerp(THREE.Object3D.DEFAULT_UP, 1 - a).normalize();
-      if (camE.view && camE.view.enabled) camE.clearViewOffset();
+      // opening shot: sit the aircraft low and to one side so the headline has clear sky
+      const hs = 1 - sstep(0.04, 0.17, pd);
+      if (hs > 0.001) {
+        v1.sub(v2).multiplyScalar(1 + S.hero.back * hs).add(v2);
+        camE.setViewOffset(W, H, -S.hero.x * W * hs * (document.documentElement.dir === 'rtl' ? -1 : 1), -S.hero.y * H * hs, W, H);
+      } else if (camE.view && camE.view.enabled) camE.clearViewOffset();
       setCam(camE, v1, v2, up, fov, 0.05);
       const mix = sstep(26, 9, dWin) * sstep(0.2, 0.3, pd);
       portalU.uMix.value = mix; portalU.uRefl.value = sstep(0.1, 1.6, dWin);
@@ -307,6 +314,7 @@ void main(){
     setCalm(v) { S.calm = v; S.dirty = true; },
     setInsets(r, b) { S.insetT.r = r; S.insetT.b = b; },
     setMapZ(z) { S.mapZ = clamp(z, 2.2, 16.4); },
+    setMode(m) { cabin.setMode(m); S.dirty = true; },
     jump() { S.pd = clamp(S.getP()); S.dirty = true; },
     get progress() { return S.pd; },
     get inside() { return S.inside; },

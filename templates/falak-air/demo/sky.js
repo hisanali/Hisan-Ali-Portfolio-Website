@@ -2,7 +2,7 @@
 import { THREE, canvasTex, rng } from '/templates/falak-air/demo/gfx-util.js';
 
 export const SUN = new THREE.Vector3(-0.86, 0.085, -0.5).normalize();
-export const DECK_Y = -150;
+export const DECK_Y = -90;
 
 const SKY_GLSL = /* glsl */`
 uniform vec3 uSun;
@@ -13,14 +13,15 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<OCT;i++){s+=a*vnoise(p);p=p*2.03
 vec3 skyBase(vec3 d){
   float h=d.y;
   float az=dot(normalize(d.xz+vec2(1e-5)),normalize(uSun.xz))*.5+.5;
-  vec3 horSun=vec3(1.30,.50,.16), horFar=vec3(.30,.27,.50);
-  vec3 hor=mix(horFar,horSun,pow(az,2.4));
-  vec3 mid=mix(vec3(.15,.17,.42),vec3(.80,.36,.40),pow(az,3.2));
-  vec3 up2=vec3(.045,.075,.25), zen=vec3(.012,.022,.085);
+  float w3=pow(az,3.), w7=pow(az,7.);
+  vec3 hor=mix(vec3(.40,.19,.24),vec3(1.35,.50,.12),w7);
+  hor=mix(vec3(.16,.12,.27),hor,.35+.65*w3);
+  vec3 mid=mix(vec3(.085,.07,.25),vec3(.66,.22,.27),w7);
+  vec3 up2=vec3(.024,.042,.165), zen=vec3(.006,.011,.05);
   float t=clamp(h,0.,1.);
-  vec3 c=mix(hor,mid,smoothstep(0.,.13,t));
-  c=mix(c,up2,smoothstep(.06,.36,t));
-  c=mix(c,zen,smoothstep(.28,.9,t));
+  vec3 c=mix(hor,mid,smoothstep(0.,.075,t));
+  c=mix(c,up2,smoothstep(.045,.24,t));
+  c=mix(c,zen,smoothstep(.2,.7,t));
   return c;
 }
 vec3 skyHaze(vec3 d){ vec3 e=normalize(vec3(d.x,0.012,d.z)); return skyBase(e); }
@@ -35,8 +36,8 @@ function puffAtlas() {
       for (let i = 0; i < 26; i++) {
         const a = r() * Math.PI * 2, d = Math.pow(r(), 0.8) * 48, s = 24 + r() * 38;
         const x = ox + Math.cos(a) * d * 1.15, y = oy + Math.sin(a) * d * 0.7 + 8;
-        const g = c.createRadialGradient(x, y, 0, x, y, s);
-        g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(0.55, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        const g = c.createRadialGradient(x, y, 0, x, y, s), gv = Math.floor(70 + r() * 185);
+        g.addColorStop(0, `rgba(255,${gv},0,.5)`); g.addColorStop(0.5, `rgba(255,${gv},0,.26)`); g.addColorStop(1, `rgba(255,${gv},0,0)`);
         c.fillStyle = g; c.beginPath(); c.arc(x, y, s, 0, Math.PI * 2); c.fill();
       }
     }
@@ -61,7 +62,7 @@ void main(){
   if(d.y<0.){ c=mix(skyHaze(d),vec3(.05,.07,.17),smoothstep(0.,-.35,d.y)*(1.-uEnv*.6)); }
   float s=max(dot(d,uSun),0.);
   c+=vec3(1.25,.55,.2)*pow(s,10.)*.32+vec3(1.5,.8,.38)*pow(s,90.)*.9+vec3(1.6,1.1,.6)*pow(s,900.)*2.4;
-  c+=vec3(1.,.62,.3)*smoothstep(.99962,.99985,s)*mix(42.,7.,uEnv);
+  c+=vec3(1.,.6,.28)*smoothstep(.99988,.99996,s)*mix(60.,22.,uEnv);
   // thin high cirrus near the sunset
   float az=atan(d.z,d.x);
   float ci=fbm(vec2(az*7.,d.y*46.+az*1.5))*fbm(vec2(az*3.+4.,d.y*9.));
@@ -81,23 +82,24 @@ void main(){
 
   const deckMat = new THREE.ShaderMaterial({
     uniforms: U, defines: defs, depthWrite: false,
-    vertexShader: `varying vec3 vP;varying float vDist;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.);vDist=length(mv.xyz);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `precision highp float;varying vec3 vP;varying float vDist;uniform float uDrift;uniform vec3 uCam;${SKY_GLSL}
-float field(vec2 p){return fbm(p*.00125)*.72+fbm(p*.0052+3.7)*.28;}
+    vertexShader: `varying vec3 vP;varying vec3 vMV;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.);vMV=mv.xyz;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `precision highp float;varying vec3 vP;varying vec3 vMV;uniform float uDrift;uniform vec3 uCam;${SKY_GLSL}
+float field(vec2 p){return fbm(p*.0011)*.74+fbm(p*.0047+3.7)*.26;}
 void main(){
+  float vDist=length(vMV);
   vec2 p=vP.xz-vec2(0.,uDrift);
   vec2 sh=normalize(uSun.xz);
-  float n=field(p), n2=field(p+sh*46.);
-  float lit=clamp((n-n2)*9.+.42,0.,1.);
-  float dens=smoothstep(.30,.62,n);
-  vec3 shade=vec3(.115,.125,.30), sun=vec3(1.18,.60,.34), top=vec3(.62,.46,.55);
-  vec3 c=mix(shade,mix(top,sun,lit),lit*.85+.1);
-  c*=.55+.7*dens;
-  c=mix(vec3(.028,.04,.115),c,smoothstep(.2,.5,n));
+  float n=field(p), n2=field(p+sh*90.);
+  float lit=clamp((n-n2)*16.+.4,0.,1.);
+  float dens=smoothstep(.34,.6,n);
   vec3 dir=normalize(vP-uCam);
-  float hz=1.-exp(-vDist/5200.);
-  float az=dot(normalize(dir.xz),sh)*.5+.5;
-  c+=vec3(1.3,.55,.2)*pow(az,6.)*.22*dens;
+  float az=dot(normalize(dir.xz),sh)*.5+.5, sf=pow(az,2.5);
+  vec3 shade=vec3(.03,.042,.14), sun=mix(vec3(.5,.3,.4),vec3(1.2,.5,.2),sf), top=mix(vec3(.2,.17,.34),vec3(.5,.27,.34),sf);
+  vec3 c=mix(shade,mix(top,sun,lit),lit*.9+.05);
+  c*=.45+.8*dens;
+  c=mix(vec3(.01,.018,.065),c,smoothstep(.26,.5,n));
+  float hz=1.-exp(-vDist/15000.);
+  c+=vec3(1.3,.5,.18)*pow(az,6.)*.3*dens;
   c=mix(c,skyHaze(dir),hz*hz*(3.-2.*hz));
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
@@ -108,18 +110,19 @@ void main(){
   const deckGeo = new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2).translate(0, DECK_Y, 0);
 
   // cumulus towers and puffs rising out of the deck
-  const N = mobile ? 300 : 520, L = 5200, HALF = L / 2;
+  const N = mobile ? 200 : 320, L = 5200, HALF = L / 2;
   const r = rng(11), base = new Float32Array(N * 4), rnd = new Float32Array(N * 4);
   let k = 0;
   while (k < N) {
-    const far = r() < 0.3;
-    let cx = (r() - 0.5) * (far ? 7000 : 3000), cz = (r() - 0.5) * L;
-    if (Math.abs(cx) < 110) cx += Math.sign(cx || 1) * 130;
+    const far = r() < 0.42;
+    let cx = (r() - 0.5) * (far ? 7000 : 2600), cz = (r() - 0.5) * L;
+    const clear = far ? 800 : 70;
+    if (Math.abs(cx) < clear) cx = Math.sign(cx || 1) * (clear + Math.abs(cx));
     const tower = far ? 0.6 + r() * 1.5 : r() * 0.9, cnt = 4 + Math.floor(r() * 6);
     for (let i = 0; i < cnt && k < N; i++, k++) {
-      const up = i / cnt, s = (far ? 190 : 110) * (1.25 - up * 0.6) * (0.7 + r() * 0.7);
+      const up = i / cnt, s = (far ? 330 : 150) * (1.25 - up * 0.6) * (0.7 + r() * 0.6);
       base[k * 4] = cx + (r() - 0.5) * s * 1.5;
-      base[k * 4 + 1] = DECK_Y - 18 + up * tower * (far ? 150 : 70) + s * 0.16;
+      base[k * 4 + 1] = DECK_Y - s * 0.12 + up * tower * (far ? 110 : 26);
       base[k * 4 + 2] = cz + (r() - 0.5) * s * 1.5;
       base[k * 4 + 3] = s;
       rnd[k * 4] = (r() - 0.5) * 0.5; rnd[k * 4 + 1] = Math.floor(r() * 4); rnd[k * 4 + 2] = r() < 0.5 ? -1 : 1; rnd[k * 4 + 3] = 0.8 + r() * 0.4;
@@ -140,25 +143,29 @@ void main(){
   vec4 mv=modelViewMatrix*vec4(aOff.xyz,1.);
   float c=cos(aRnd.x),s=sin(aRnd.x);vec2 q=position.xy;
   vQ=q;vec2 rq=vec2(q.x*c-q.y*s,q.x*s+q.y*c);
-  mv.xy+=rq*aOff.w;vDist=length(mv.xyz);vW=aOff.xyz;vB=aRnd.w;
+  mv.xy+=rq*aOff.w*.5;vDist=length(mv.xyz);vW=aOff.xyz;vB=aRnd.w;
   vec2 t=vec2(q.x*aRnd.z,q.y)*.5+.5;
   vUv=(t+vec2(mod(aRnd.y,2.),floor(aRnd.y*.5)))*.5;
   gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `precision highp float;varying vec2 vQ;varying vec2 vUv;varying float vDist;varying vec3 vW;varying float vB;
 uniform sampler2D uMap;uniform vec2 uSunV;uniform vec3 uCam;uniform float uDrift;${SKY_GLSL}
 void main(){
-  float a=texture2D(uMap,vUv).r;
-  a=smoothstep(.03,.75,a);
-  float lit=clamp(.5+dot(vQ,uSunV)*.62+vQ.y*.26,0.,1.);
-  vec3 shade=vec3(.13,.14,.33), sun=vec3(1.22,.62,.36), top=vec3(.66,.47,.56);
-  vec3 c=mix(shade,mix(top,sun,lit),lit)*vB;
+  vec4 tx=texture2D(uMap,vUv);
+  vec2 np=vQ*2.4+vW.xz*.013;
+  float nz=vnoise(np)*.6+vnoise(np*2.3+7.)*.4;
+  float a=smoothstep(.16,.66,tx.r*(.5+nz));
+  float lit=clamp(.4+dot(vQ,uSunV)*.8+vQ.y*.2+(tx.g/max(tx.r,.05)-.6)*.8+(nz-.5)*.7,0.,1.);
   vec3 dir=normalize(vW-uCam);
-  float hz=1.-exp(-vDist/5200.);
+  float az=dot(normalize(dir.xz),normalize(uSun.xz))*.5+.5, sf=pow(az,2.5);
+  vec3 shade=vec3(.035,.05,.16), sun=mix(vec3(.52,.32,.42),vec3(1.25,.52,.22),sf), top=mix(vec3(.2,.18,.35),vec3(.5,.28,.36),sf);
+  vec3 c=mix(shade,mix(top,sun,lit),lit)*vB;
+  float hz=1.-exp(-vDist/15000.);
   c=mix(c,skyHaze(dir),hz*hz*(3.-2.*hz));
   a*=smoothstep(60.,220.,vDist)*(1.-smoothstep(${(HALF - 500).toFixed(1)},${HALF.toFixed(1)},abs(vW.z)));
-  gl_FragColor=vec4(c*a,a);
+  gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor=vec4(gl_FragColor.rgb*a,a);
 }`
   });
 

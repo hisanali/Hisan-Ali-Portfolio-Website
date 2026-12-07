@@ -62,7 +62,7 @@ function init() {
   const envNight = skyEnv(0), envDay = skyEnv(1);
   const roomEnv = () => {
     const s = new THREE.Scene(), bm = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide });
-    const box = new THREE.Mesh(new THREE.BoxGeometry(8, 3, 10), [bm(0x8a745c, 0.5), bm(0x8a745c, 0.5), bm(0xfff0d8, 0.75), bm(0x4a3524, 0.5), bm(0x7892c8, 0.5), bm(0x8a745c, 0.42)]);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(8, 3, 10), [bm(0xe8d8c0, 0.62), bm(0xe8d8c0, 0.62), bm(0xfff0d8, 0.8), bm(0xd9bf9c, 0.7), bm(0x8fa6d0, 0.45), bm(0xe8d8c0, 0.55)]);
     s.add(box);
     const lamp = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
     lamp(0, 1.45, 0, 2.6, 2.6, 0xffe2b8, 5); lamp(-2.5, 1.44, -3, 1, 1, 0xffd9a8, 9); lamp(2.5, 1.44, 3, 1, 1, 0xffd9a8, 9);
@@ -88,29 +88,33 @@ function init() {
   const apt = buildApartment({ scene, renderer, envInt, origin: A(0, 0, 0), uDay, phone, state: MH.state, dirty: setDirty });
 
   /* ---------- camera path ---------- */
+  // pos + look (a point) or dir (a heading). Headings are interpolated, so the camera can turn right round indoors.
   const KEYS = [
     { p: 0, pos: [31, 3.4, 76], look: [-3, 23, 0], stop: 1, ext: 1 },
     { p: 0.115, pos: [22, 14, 58], look: [-1, 24, 2], stop: 1, ext: 1 },
     { p: 0.2, pos: [11, 21.5, 40], look: [-1, 23.4, 7.2], ext: 0.8 },
     { p: 0.27, pos: [3.4, 24.3, 20], look: [-1, 23.2, 7.2], stop: 1, ext: 0.5 },
     { p: 0.33, pos: A(-1, 1.62, 2.5), look: A(-1, 1.45, -4) },
-    { p: 0.375, pos: A(-1, 1.55, -0.5), look: A(-0.4, 1.2, -6) },
-    { p: 0.43, pos: A(0.1, 1.5, -1.0), look: A(0.2, 1.0, -6.5), stop: 1 },
+    { p: 0.375, pos: A(-1, 1.55, -0.5), look: A(0.6, 1.2, -6) },
+    { p: 0.43, pos: A(1.4, 1.5, -1.2), look: A(-2.8, 0.85, -3.0), stop: 1 },
     { p: 0.55, pos: A(-0.7, 1.5, -3.6), look: A(0.5, 1.0, -7.6), stop: 1 },
-    { p: 0.61, pos: A(-2.3, 1.5, -3.95), look: A(-5.5, 1.0, -2.8) },
-    { p: 0.67, pos: A(-4.1, 1.5, -3.8), look: A(-6.5, 0.75, -1.8), stop: 1 },
-    { p: 0.73, pos: A(-2.9, 1.5, -4.35), look: A(-4.6, 1.2, -6.0) },
-    { p: 0.79, pos: A(-3.72, 1.5, -5.78), look: A(-6.2, 1.05, -6.9), stop: 1 },
-    { p: 0.87, pos: A(-0.3, 1.5, -3.2), look: A(-1.0, 1.3, 0.5) },
-    { p: 0.94, pos: A(-0.8, 1.52, -0.3), look: A(0.5, 1.3, 8) },
-    { p: 1, pos: A(-0.9, 1.55, 0.75), look: A(7, 0.4, 40), stop: 1 },
+    { p: 0.61, pos: A(-2.3, 1.5, -4.05), look: A(-5.5, 1.0, -3.0) },
+    { p: 0.67, pos: A(-4.15, 1.5, -3.95), look: A(-6.5, 0.75, -1.8), stop: 1 },
+    { p: 0.73, pos: A(-2.9, 1.5, -4.5), look: A(-4.6, 1.2, -6.0) },
+    { p: 0.79, pos: A(-3.72, 1.5, -5.78), look: A(-6.0, 1.1, -6.9), stop: 1 },
+    { p: 0.83, pos: A(-2.7, 1.5, -5.2), dir: [0.35, -0.08, -1] },
+    { p: 0.875, pos: A(-1.4, 1.5, -4.0), dir: [1, -0.06, 0.3] },
+    { p: 0.925, pos: A(-0.3, 1.5, -2.6), dir: [0.25, -0.05, 1] },
+    { p: 0.96, pos: A(-0.8, 1.52, -0.3), dir: [0.14, -0.1, 1] },
+    { p: 1, pos: A(-1.5, 1.56, 0.62), dir: [1, -0.09, 0.5], stop: 1 },
   ];
   const nK = KEYS.length;
   const uOf = mono(KEYS.map((k, i) => [k.p, i / (nK - 1)]), KEYS.map((k) => k.stop));
   const extW = mono(KEYS.map((k) => [k.p, k.ext || 0]), KEYS.map(() => 1));
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  const distOf = mono(KEYS.map((k) => [k.p, k.look ? V(k.look).distanceTo(V(k.pos)) : 10]), KEYS.map(() => 1));
   const posC = new THREE.CatmullRomCurve3(KEYS.map((k) => V(k.pos)), false, 'centripetal');
-  const lookC = new THREE.CatmullRomCurve3(KEYS.map((k) => V(k.look)), false, 'centripetal');
+  const lookC = new THREE.CatmullRomCurve3(KEYS.map((k) => (k.dir ? V(k.dir) : V(k.look).sub(V(k.pos))).normalize()), false, 'centripetal');
   const cp = new THREE.Vector3(), cl = new THREE.Vector3(), tmp = new THREE.Vector3(), qBase = new THREE.Quaternion(), qYaw = new THREE.Quaternion(), qPitch = new THREE.Quaternion();
   const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), mLook = new THREE.Matrix4();
   let W = 2, H = 2, aspect = 1.6;
@@ -119,9 +123,10 @@ function init() {
 
   function placeCamera() {
     const u = uOf(p), inside = sm(0.3, 0.4, p), w = extW(p);
-    posC.getPoint(u, cp); lookC.getPoint(u, cl);
-    const kP = aspect < 1 ? 1 + (1 - aspect) * 0.9 : aspect < 1.5 ? 1 + (1.5 - aspect) * 0.18 : 1;
-    if (w > 0.001) cp.sub(cl).multiplyScalar(1 + (kP - 1) * w).add(cl);
+    posC.getPoint(u, cp); lookC.getPoint(u, cl).normalize();
+    const kP = aspect < 1 ? 1.09 + (1 - aspect) * 0.4 : aspect < 1.5 ? 1 + (1.5 - aspect) * 0.18 : 1;
+    cl.multiplyScalar(distOf(p)).add(cp);
+    if (w > 0.001 && kP > 1) { tmp.copy(cp).sub(cl); tmp.y = 0; cp.addScaledVector(tmp, (kP - 1) * w); }
     const hf = lerp(60, 74, inside) * Math.PI / 180, vmax = lerp(56, 76, inside);
     camera.fov = clamp(2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI, 20, vmax);
     tmp.copy(cp).sub(boxC); tmp.set(Math.max(0, Math.abs(tmp.x) - boxH.x), Math.max(0, Math.abs(tmp.y) - boxH.y), Math.max(0, Math.abs(tmp.z) - boxH.z));
@@ -159,7 +164,9 @@ function init() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2)); renderer.setSize(W, H, false);
     camera.aspect = aspect; dirty = true;
   }
-  new ResizeObserver(resize).observe(stage); resize();
+  let ready = false;
+  new ResizeObserver(() => { resize(); if (ready) kick(); }).observe(stage); resize();
+  addEventListener('resize', () => { resize(); if (ready) kick(); });
 
   /* ---------- scroll ---------- */
   const fixedP = qs.has('p') ? clamp(parseFloat(qs.get('p')) || 0, 0, 1) : null;
@@ -255,7 +262,7 @@ function init() {
   }
 
   /* ---------- loop ---------- */
-  let raf = 0, last = 0, visible = true, started = false, skip = false;
+  let raf = 0, last = 0, visible = true, started = false;
   function frame(t) {
     raf = 0;
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
@@ -272,7 +279,6 @@ function init() {
     if (apt && apt.update(dt, p, still)) moving = true;
     if (ext.update(dt, still)) moving = true;
     if (moving || dirty) {
-      skip = !moving && !dirty;
       overlay(inside);
       renderer.render(scene, camera); dirty = false;
       if (!started) { started = true; html.classList.add('gl-on'); MH.gl = true; MH.emit('gl', true); }
@@ -293,9 +299,10 @@ function init() {
   placeCamera(); applyDay(0);
   renderer.shadowMap.needsUpdate = true;
   try { renderer.compile(scene, camera); } catch (_) { /* optional */ }
+  if (qs.has('dbg')) MH._d = { scene, sun, hemi, renderer, apt, ext, camera, THREE };
   MH.requestShadow = () => { renderer.shadowMap.needsUpdate = true; dirty = true; kick(); };
   readScroll(); if (!stepped && fixedP === null) p = pT;
-  kick();
+  ready = true; kick();
 }
 
 if (qs.has('nogl')) fail();

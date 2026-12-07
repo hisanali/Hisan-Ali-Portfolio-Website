@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Falak Airways — Premium airline from Muscat (template demo)</title>
+<meta name="description" content="A website template demo for a fictional premium airline in Muscat: a scroll-driven 3D film that flies along the aircraft, through a window and into the cabin, where you pick and open any seat, then search flights, choose a fare and collect a drawn boarding pass. Prices in OMR.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/falak-air/">
+<meta name="theme-color" content="#0a1030">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Encode+Sans+Expanded:wght@300;400;500;600&amp;family=Outfit:wght@300..600&amp;family=Red+Hat+Mono:wght@400;500&amp;family=Almarai:wght@300;400;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/falak-air/demo/falak.css">
+<script src="/templates/demo-bar.js" data-slug="falak-air" data-name="Falak Airways" data-look="Cinematic 3D flight" data-kind="airline" defer></script>
+</head>
+<body>
+<a class="skip" href="#book" data-i18n="skip">Skip to flight search</a>
+
+<div class="hd-wrap">
+<header class="hd" id="hd">
+  <a class="logo" href="#top" aria-label="Falak Airways, back to the top">
+    <svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><ellipse cx="24" cy="24" rx="19" ry="8.6" transform="rotate(-24 24 24)" pathLength="100" stroke-dasharray="94 6" stroke-dashoffset="-4"/><path d="M19.6 30.9a8 8 0 1 1 11.7-9.4"/></g><path fill="currentColor" d="M41.4 16.3l1.1 3.2 3.2 1.1-3.2 1.1-1.1 3.2-1.1-3.2-3.2-1.1 3.2-1.1z"/></svg>
+    <svg class="logo-word" viewBox="0 0 168 22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6"><path d="M14.6 1.3H1.3v19.4M1.3 11h10.5"/><path d="M26.6 20.7 36.5 1.3l9.9 19.4"/><path d="M58.9 1.3v19.4h13"/><path d="M83.4 20.7 93.3 1.3l9.9 19.4"/><path d="M115.7 1.3v19.4M130.3 1.3 115.7 13.3M120 9.9l10.6 10.8"/></g><text x="141" y="19" fill="currentColor" font-size="15" font-family="Almarai,Tahoma,sans-serif" font-weight="700">فلك</text></svg>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#book" data-i18n="nav.book">Book</a>
+    <a href="#routes" data-i18n="nav.routes">Destinations</a>
+    <a href="#experience" data-i18n="nav.exp">Experience</a>
+    <a href="#club" data-i18n="nav.club">Falak Club</a>
+    <a href="#status" data-i18n="nav.status">Flight status</a>
+  </nav>
+  <div class="hd-tools">
+    <button class="tool" id="sound" type="button" aria-pressed="false" aria-label="Cabin sound" title="Cabin sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.5z" fill="currentColor" stroke="none"/><path class="snd-on" d="M15.5 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="snd-off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+    <button class="tool tool-lang" id="lang" type="button" aria-label="Switch language to Arabic" lang="ar">العربية</button>
+    <a class="btn btn-gold hd-cta" href="#book" data-i18n="cta.book">Book a flight</a>
+    <button class="tool burger" id="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+  </div>
+</header>
+</div>
+
+<div class="mnav" id="mnav" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <button class="tool mnav-x" type="button" data-close aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <nav aria-label="Mobile">
+    <a href="#book" data-i18n="nav.book">Book</a>
+    <a href="#seats" data-i18n="nav.seats">Choose a seat</a>
+    <a href="#routes" data-i18n="nav.routes">Destinations</a>
+    <a href="#experience" data-i18n="nav.exp">Experience</a>
+    <a href="#club" data-i18n="nav.club">Falak Club</a>
+    <a href="#status" data-i18n="nav.status">Flight status</a>
+  </nav>
+  <p class="mnav-note">Seeb, Muscat <span>Fictional address for this demo</span></p>
+</div>
+
+<main id="top">
+
+<!-- ============ the film ============ -->
+<section class="film" id="film" aria-label="A flight with Falak Airways, from the sky into the cabin">
+  <div class="stage" id="stage">
+    <canvas id="film-canvas" aria-hidden="true"></canvas>
+    <div class="stills" id="stills" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="chap chap-hero is-on" data-chap="hero">
+      <p class="eyebrow"><span data-i18n="hero.eyebrow">Muscat · seven horizons</span></p>
+      <h1 data-i18n="hero.h1">Fly the quiet hour.</h1>
+      <p class="lede" data-i18n="hero.lede">Seventy-two seats where others fit one hundred and eighty. Falak Airways leaves Muscat at dusk and takes its time.</p>
+      <div class="chap-cta">
+        <a class="btn btn-gold" href="#book" data-i18n="cta.book">Book a flight</a>
+        <button class="btn btn-line" type="button" data-goto="glide"><span data-i18n="cta.aboard">Step aboard</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="chap chap-side" data-chap="glide" inert>
+      <p class="eyebrow"><span>01</span> <span data-i18n="glide.eyebrow">The aircraft</span></p>
+      <h2 data-i18n="glide.h">Built for the golden hour.</h2>
+      <p data-i18n="glide.p">A twin-engine jet with room to breathe: wide windows, quiet engines and a cabin that never feels full.</p>
+      <ul class="facts"><li><b>72</b><span data-i18n="glide.f1">seats on board</span></li><li><b>37</b><span data-i18n="glide.f2">windows a side</span></li><li><b>1-2-1</b><span data-i18n="glide.f3">in Business</span></li></ul>
+    </div>
+
+    <div class="chap chap-center" data-chap="window" inert>
+      <p class="eyebrow"><span>02</span> <span data-i18n="win.eyebrow">Come in</span></p>
+      <h2 data-i18n="win.h">Every window, a front-row sunset.</h2>
+    </div>
+
+    <div class="chap chap-low" data-chap="suite" inert>
+      <p class="eyebrow"><span>03</span> <span data-i18n="suite.eyebrow">Business</span></p>
+      <h2 data-i18n="suite.h">Twelve suites. One long exhale.</h2>
+      <p data-i18n="suite.p">Every suite opens onto the aisle and turns into a flat bed. Dinner arrives when you ask for it.</p>
+    </div>
+
+    <div class="chap chap-low" data-chap="economy" inert>
+      <p class="eyebrow"><span>04</span> <span data-i18n="eco.eyebrow">Economy</span></p>
+      <h2 data-i18n="eco.h">Economy, reconsidered.</h2>
+      <p data-i18n="eco.p">Sixty seats in a calm 3-3, each with a wide headrest, a 13-inch screen and a hot meal included.</p>
+    </div>
+
+    <!-- seat selection lives inside the film -->
+    <div class="seatui" id="seats" data-chap="seats" inert>
+      <div class="seat-head">
+        <p class="eyebrow"><span>05</span> <span data-i18n="seat.eyebrow">Your seat</span></p>
+        <h2 id="seat-title" data-i18n="seat.h">Choose your seat.</h2>
+        <p class="seat-hint" id="seat-hint" data-i18n="seat.hint">Tap any seat in the cabin, or use the plan below. Your seat follows you into the booking.</p>
+        <div class="chips" role="group" aria-label="Show only">
+          <button type="button" class="chip" data-filter="window" aria-pressed="false" data-i18n="f.window">Window</button>
+          <button type="button" class="chip" data-filter="aisle" aria-pressed="false" data-i18n="f.aisle">Aisle</button>
+          <button type="button" class="chip" data-filter="extra" aria-pressed="false" data-i18n="f.extra">Extra legroom</button>
+          <button type="button" class="chip" data-filter="business" aria-pressed="false" data-i18n="f.business">Business</button>
+        </div>
+      </div>
+      <div class="seat-dock" id="seat-dock">
+        <div class="dock-top">
+          <span class="dock-title" data-i18n="seat.plan">Seat plan</span>
+          <ul class="legend" aria-hidden="true"><li class="lg-free" data-i18n="lg.free">Free</li><li class="lg-biz" data-i18n="lg.biz">Suite</li><li class="lg-taken" data-i18n="lg.taken">Taken</li><li class="lg-sel" data-i18n="lg.sel">Yours</li></ul>
+        </div>
+        <div class="smap-scroll" id="smap-scroll" tabindex="-1"><div class="smap smap--h" id="smap"></div></div>
+      </div>
+      <aside class="seat-panel" id="seat-panel" aria-live="polite" aria-labelledby="sp-id" hidden></aside>
+    </div>
+
+    <div class="chap chap-view" data-chap="view" inert>
+      <p class="eyebrow"><span>06</span> <span data-i18n="view.eyebrow">Seat taken care of</span></p>
+      <h2 data-i18n="view.h">Now, where to?</h2>
+      <div class="chap-cta"><a class="btn btn-gold" href="#book" data-i18n="cta.search">Search flights</a></div>
+    </div>
+
+    <div class="tip" id="tip" aria-hidden="true"></div>
+
+    <nav class="film-nav" id="film-nav" aria-label="Scenes of the film">
+      <button type="button" class="fn-step" id="fn-prev" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <ol>
+        <li><button type="button" data-goto="hero" aria-current="true"><span data-i18n="s.hero">Above the clouds</span></button></li>
+        <li><button type="button" data-goto="glide"><span data-i18n="s.glide">The aircraft</span></button></li>
+        <li><button type="button" data-goto="window"><span data-i18n="s.window">Through the window</span></button></li>
+        <li><button type="button" data-goto="suite"><span data-i18n="s.suite">Business</span></button></li>
+        <li><button type="button" data-goto="economy"><span data-i18n="s.economy">Economy</span></button></li>
+        <li><button type="button" data-goto="seats"><span data-i18n="s.seats">Choose a seat</span></button></li>
+        <li><button type="button" data-goto="view"><span data-i18n="s.view">The view</span></button></li>
+      </ol>
+      <button type="button" class="fn-step" id="fn-next" aria-label="Next scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+    </nav>
+    <p class="scroll-hint" id="scroll-hint" aria-hidden="true"><span data-i18n="hint.scroll">Scroll to fly in</span><i></i></p>
+  </div>
+</section>
+
+<!-- ============ booking ============ -->
+<section class="sec sec-book" id="book" aria-labelledby="book-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow dark" data-i18n="book.eyebrow">Book</p>
+      <h2 id="book-h" data-i18n="book.h">Where will dusk find you?</h2>
+      <p class="sec-lede" data-i18n="book.lede">Seven destinations from Muscat. Pick a flight, a fare and your seat in four short steps.</p>
+    </header>
+    <div class="bk" id="bk">
+      <ol class="bk-steps" id="bk-steps" aria-label="Booking steps">
+        <li aria-current="step"><span>1</span><b data-i18n="st.search">Search</b></li>
+        <li><span>2</span><b data-i18n="st.flight">Flight</b></li>
+        <li><span>3</span><b data-i18n="st.pax">Passengers</b></li>
+        <li><span>4</span><b data-i18n="st.review">Review</b></li>
+      </ol>
+      <div class="bk-grid">
+        <div class="bk-main" id="bk-main" tabindex="-1"></div>
+        <aside class="bk-sum" id="bk-sum" aria-label="Your trip"></aside>
+      </div>
+      <p class="demo-note" data-i18n="demo.note">Demo: nothing is sent and no payment is taken.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ routes ============ -->
+<section class="sec sec-routes dark" id="routes" aria-labelledby="routes-h">
+  <div class="wrap routes">
+    <div class="routes-copy">
+      <p class="eyebrow" data-i18n="rt.eyebrow">Destinations</p>
+      <h2 id="routes-h" data-i18n="rt.h">Seven horizons, one orbit.</h2>
+      <p class="sec-lede" data-i18n="rt.lede">Every Falak flight starts in Muscat. The rings show flying time; choose a city to see the route.</p>
+      <ul class="dest-list" id="dest-list"></ul>
+    </div>
+    <div class="orbit-wrap">
+      <svg id="orbit" class="orbit" viewBox="0 0 640 640" role="img" aria-label="Route map: flights from Muscat to seven cities, placed by direction and flying time"></svg>
+      <div class="dest-card" id="dest-card" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ experience ============ -->
+<section class="sec sec-exp" id="experience" aria-labelledby="exp-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow dark" data-i18n="exp.eyebrow">The experience</p>
+      <h2 id="exp-h" data-i18n="exp.h">Two cabins, one standard of calm.</h2>
+    </header>
+    <div class="cabins">
+      <div class="tabs" role="tablist" aria-label="Cabin">
+        <button role="tab" id="tab-biz" aria-controls="pan-biz" aria-selected="true" type="button" data-i18n="c.biz">Business Suite</button>
+        <button role="tab" id="tab-eco" aria-controls="pan-eco" aria-selected="false" tabindex="-1" type="button" data-i18n="c.eco">Economy</button>
+      </div>
+      <div class="cabin-pan" id="pan-biz" role="tabpanel" aria-labelledby="tab-biz" tabindex="0">
+        <div class="cabin-art" id="art-biz"></div>
+        <div class="cabin-copy">
+          <h3 data-i18n="biz.h">A suite that becomes a bed</h3>
+          <p data-i18n="biz.p">Twelve suites in a 1-2-1 layout. A privacy shell, a side console with a lamp, and a seat that slides flat to 196 cm.</p>
+          <dl class="specs"><div><dt data-i18n="sp.bed">Bed length</dt><dd>196 cm</dd></div><div><dt data-i18n="sp.width">Seat width</dt><dd>56 cm</dd></div><div><dt data-i18n="sp.screen">Screen</dt><dd>18"</dd></div><div><dt data-i18n="sp.bag">Checked bags</dt><dd>2 × 32 kg</dd></div></dl>
+          <button class="btn btn-ink" type="button" data-seats="business" data-i18n="biz.cta">See the suites in 3D</button>
+        </div>
+      </div>
+      <div class="cabin-pan" id="pan-eco" role="tabpanel" aria-labelledby="tab-eco" tabindex="0" hidden>
+        <div class="cabin-art" id="art-eco"></div>
+        <div class="cabin-copy">
+          <h3 data-i18n="ecoc.h">Room to sit back</h3>
+          <p data-i18n="ecoc.p">Sixty seats, six across. An 86 cm pitch as standard and 104 cm in the two extra-legroom rows.</p>
+          <dl class="specs"><div><dt data-i18n="sp.pitch">Seat pitch</dt><dd>86 cm</dd></div><div><dt data-i18n="sp.width">Seat width</dt><dd>47 cm</dd></div><div><dt data-i18n="sp.screen">Screen</dt><dd>13"</dd></div><div><dt data-i18n="sp.bag">Checked bags</dt><dd>1 × 23 kg</dd></div></dl>
+          <button class="btn btn-ink" type="button" data-seats="extra" data-i18n="ecoc.cta">Find extra legroom in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="exp-grid">
+      <article class="exp-card dine" aria-labelledby="dine-h">
+        <p class="eyebrow dark" data-i18n="dine.eyebrow">Dining</p>
+        <h3 id="dine-h" data-i18n="dine.h">Tonight's menu</h3>
+        <div class="seg" role="group" aria-label="Menu for"><button type="button" aria-pressed="true" data-menu="business" data-i18n="c.bizshort">Business</button><button type="button" aria-pressed="false" data-menu="economy" data-i18n="c.eco">Economy</button></div>
+        <ul class="menu" id="menu"></ul>
+      </article>
+      <article class="exp-card ife" aria-labelledby="ife-h">
+        <p class="eyebrow dark" data-i18n="ife.eyebrow">Entertainment</p>
+        <h3 id="ife-h" data-i18n="ife.h">Falak Screen</h3>
+        <div class="screen" id="screen">
+          <div class="screen-art" id="screen-art" aria-hidden="true"></div>
+          <div class="screen-ui"><p class="screen-cat" id="screen-cat"></p><p class="screen-title" id="screen-title"></p><p class="screen-meta" id="screen-meta"></p></div>
+        </div>
+        <div class="screen-ctl"><button type="button" class="round" id="ife-prev" aria-label="Previous title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><p id="ife-count" aria-live="polite"></p><button type="button" class="round" id="ife-next" aria-label="Next title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div>
+        <p class="small" data-i18n="ife.p">240 films, 60 series, a moving map and a sky-watching channel. The catalogue shown is invented for this demo.</p>
+      </article>
+      <article class="exp-card bags" aria-labelledby="bag-h">
+        <p class="eyebrow dark" data-i18n="bag.eyebrow">Baggage</p>
+        <h3 id="bag-h" data-i18n="bag.h">What you can bring</h3>
+        <div class="seg seg-4" role="group" aria-label="Fare"><button type="button" aria-pressed="false" data-bag="light">Light</button><button type="button" aria-pressed="true" data-bag="classic">Classic</button><button type="button" aria-pressed="false" data-bag="flex">Flex</button><button type="button" aria-pressed="false" data-bag="business" data-i18n="c.bizshort">Business</button></div>
+        <div class="bag-art" id="bag-art" aria-hidden="true"></div>
+        <p class="bag-text" id="bag-text" aria-live="polite"></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ club ============ -->
+<section class="sec sec-club dark" id="club" aria-labelledby="club-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow" data-i18n="club.eyebrow">Falak Club</p>
+      <h2 id="club-h" data-i18n="club.h">The more you orbit, the closer we get.</h2>
+      <p class="sec-lede" data-i18n="club.lede">Earn Stars on every flight. Three tiers, each a little higher in the sky.</p>
+    </header>
+    <div class="tiers" id="tiers"></div>
+    <div class="earn">
+      <div class="earn-ctl">
+        <h3 data-i18n="earn.h">How fast would you climb?</h3>
+        <label for="earn-dest" data-i18n="earn.route">Return trips to</label>
+        <select id="earn-dest"></select>
+        <label for="earn-n"><span data-i18n="earn.per">Trips a year</span>: <output id="earn-out" for="earn-n">4</output></label>
+        <input type="range" id="earn-n" min="1" max="12" value="4">
+        <div class="seg" role="group" aria-label="Cabin"><button type="button" aria-pressed="true" data-earn="economy" data-i18n="c.eco">Economy</button><button type="button" aria-pressed="false" data-earn="business" data-i18n="c.bizshort">Business</button></div>
+      </div>
+      <div class="earn-res" aria-live="polite">
+        <p class="earn-stars"><b id="earn-stars">0</b> <span data-i18n="earn.stars">Stars a year</span></p>
+        <div class="earn-bar" aria-hidden="true"><i id="earn-fill"></i><span style="--at:25%">Dawn</span><span style="--at:60%">Meridian</span><span style="--at:100%">Zenith</span></div>
+        <p id="earn-text"></p>
+        <button class="btn btn-gold" type="button" id="club-join" data-i18n="club.join">Join Falak Club</button>
+        <p class="small" id="club-note" role="status"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ status ============ -->
+<section class="sec sec-status" id="status" aria-labelledby="status-h">
+  <div class="wrap status">
+    <div>
+      <p class="eyebrow dark" data-i18n="fs.eyebrow">Flight status</p>
+      <h2 id="status-h" data-i18n="fs.h">Is it on time?</h2>
+      <form class="fs-form" id="fs-form" novalidate>
+        <label for="fs-q" data-i18n="fs.label">Flight number or city</label>
+        <div class="fs-row"><input id="fs-q" type="text" autocomplete="off" inputmode="text" placeholder="FLK 204" aria-describedby="fs-help"><button class="btn btn-ink" type="submit" data-i18n="fs.go">Check</button></div>
+        <p class="small" id="fs-help" data-i18n="fs.help">Sample flights for this demo. Try one below.</p>
+      </form>
+      <ul class="fs-samples" id="fs-samples" aria-label="Sample flights"></ul>
+    </div>
+    <div class="fs-card" id="fs-card" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<footer class="ft">
+  <div class="wrap ft-grid">
+    <div>
+      <svg class="ft-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="24" cy="24" rx="19" ry="8.6" transform="rotate(-24 24 24)" pathLength="100" stroke-dasharray="94 6" stroke-dashoffset="-4"/><path d="M19.6 30.9a8 8 0 1 1 11.7-9.4"/></g><path fill="currentColor" d="M41.4 16.3l1.1 3.2 3.2 1.1-3.2 1.1-1.1 3.2-1.1-3.2-3.2-1.1 3.2-1.1z"/></svg>
+      <p class="ft-name">Falak Airways</p>
+      <p>Seeb, Muscat<br><span class="small">Fictional address for this demo</span></p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#book" data-i18n="nav.book">Book</a><a href="#seats" data-i18n="nav.seats">Choose a seat</a><a href="#routes" data-i18n="nav.routes">Destinations</a><a href="#experience" data-i18n="nav.exp">Experience</a><a href="#club" data-i18n="nav.club">Falak Club</a><a href="#status" data-i18n="nav.status">Flight status</a>
+    </nav>
+    <div class="ft-legal">
+      <p>Falak Airways is a fictional airline, made to show a website style. © 2026</p>
+      <p>Schedules, fares, flight numbers and the aircraft are invented. Demo: nothing is sent and no payment is taken.</p>
+      <p><a href="/templates/">More templates</a></p>
+    </div>
+  </div>
+</footer>
+
+<div class="dlg" id="seat-dlg" role="dialog" aria-modal="true" aria-labelledby="seat-dlg-h" hidden>
+  <div class="dlg-box">
+    <header><h2 id="seat-dlg-h" data-i18n="dlg.h">Choose your seat</h2><button class="tool" type="button" data-close aria-label="Close seat plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    <div class="chips" role="group" aria-label="Show only">
+      <button type="button" class="chip" data-filter="window" aria-pressed="false" data-i18n="f.window">Window</button>
+      <button type="button" class="chip" data-filter="aisle" aria-pressed="false" data-i18n="f.aisle">Aisle</button>
+      <button type="button" class="chip" data-filter="extra" aria-pressed="false" data-i18n="f.extra">Extra legroom</button>
+      <button type="button" class="chip" data-filter="business" aria-pressed="false" data-i18n="f.business">Business</button>
+    </div>
+    <div class="dlg-map"><div class="smap smap--v" id="smap2"></div></div>
+    <footer><p id="seat-dlg-info" aria-live="polite"></p><button class="btn btn-gold" type="button" data-close data-i18n="dlg.done">Done</button></footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/templates/falak-air/demo/app.js"></script>
+</body>
+</html>

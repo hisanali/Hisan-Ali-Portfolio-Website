@@ -74,10 +74,10 @@ function liveryTex(mobile) {
     // wordmark, readable from both sides
     const h = 0.6 * m, wlen = wordmarkWidth(h, 0.62);
     c.strokeStyle = '#0f1a48'; c.lineWidth = 0.1 * m; c.lineCap = 'butt'; c.lineJoin = 'miter';
-    drawWordmark(c, px(2.6), py(133) - h / 2, h, 0.62);
-    c.save(); c.translate(px(2.6) + wlen, py(227)); c.rotate(Math.PI); drawWordmark(c, 0, -h / 2, h, 0.62); c.restore();
-    drawEmblem(c, px(1.55), py(133), 0.36 * m, '#c9a465', 0.05 * m);
-    c.save(); c.translate(px(2.6) + wlen + 1.05 * m, py(227)); c.rotate(Math.PI); drawEmblem(c, 0, 0, 0.36 * m, '#c9a465', 0.05 * m); c.restore();
+    drawWordmark(c, px(4.3), py(133) - h / 2, h, 0.62);
+    c.save(); c.translate(px(4.3) + wlen, py(227)); c.rotate(Math.PI); drawWordmark(c, 0, -h / 2, h, 0.62); c.restore();
+    drawEmblem(c, px(3.25), py(133), 0.36 * m, '#c9a465', 0.05 * m);
+    c.save(); c.translate(px(4.3) + wlen + 1.05 * m, py(227)); c.rotate(Math.PI); drawEmblem(c, 0, 0, 0.36 * m, '#c9a465', 0.05 * m); c.restore();
   });
 }
 
@@ -96,7 +96,7 @@ function finTex() {
 function windowGlowTex() {
   return canvasTex(64, 128, (c, W, H) => {
     const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#fff0cf'); g.addColorStop(0.35, '#ffcf8a'); g.addColorStop(0.7, '#d98a4a'); g.addColorStop(1, '#5a3220');
+    g.addColorStop(0, '#f6e6cf'); g.addColorStop(0.3, '#f2cf9c'); g.addColorStop(0.62, '#b98a5e'); g.addColorStop(1, '#2c1e22');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     const v = c.createRadialGradient(W / 2, H * 0.42, 4, W / 2, H / 2, H * 0.62);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
@@ -104,18 +104,20 @@ function windowGlowTex() {
   });
 }
 
-// A window-shaped patch lying on the fuselage (port side, centred on z = 0).
+// A window-shaped patch lying on the fuselage (port side, centred on z = 0), built from
+// concentric rings so highlights slide across it smoothly. With `inner` it is a frame.
 export function paneGeo(hw, hh, r, off, inner) {
-  const R = AC.R + off, pts = rrectPts(hw, hh, r, 10);
-  const shape = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1])));
-  if (inner) shape.holes.push(new THREE.Path(rrectPts(inner[0], inner[1], inner[2], 10).reverse().map((p) => new THREE.Vector2(p[0], p[1]))));
-  const g = new THREE.ShapeGeometry(shape, 4);
+  const R = AC.R + off, rings = [];
+  const put = (pts) => rings.push(pts.map(([u, v]) => { const th = AC.th + v / AC.R; return [-R * Math.cos(th), AC.CY + R * Math.sin(th), u]; }));
+  if (inner) { put(rrectPts(inner[0], inner[1], inner[2], 10)); put(rrectPts(hw, hh, r, 10)); }
+  else for (const k of [0.001, 0.34, 0.67, 1]) put(rrectPts(hw * k, hh * k, r * k, 10));
+  let g = loft(rings, { closed: true });
+  if (g.attributes.normal.getX(50) > 0) g = loft(rings, { closed: true, flip: true });
   const P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv;
   for (let i = 0; i < P.count; i++) {
-    const u = P.getX(i), v = P.getY(i), th = AC.th + v / AC.R;
-    P.setXYZ(i, -R * Math.cos(th), AC.CY + R * Math.sin(th), u);
+    const th = Math.asin((P.getY(i) - AC.CY) / R);
     N.setXYZ(i, -Math.cos(th), Math.sin(th), 0);
-    UV.setXY(i, u / (2 * hw) + 0.5, v / (2 * hh) + 0.5);
+    UV.setXY(i, P.getZ(i) / (2 * hw) + 0.5, (th - AC.th) * AC.R / (2 * hh) + 0.5);
   }
   return g;
 }
@@ -136,7 +138,7 @@ export function buildAircraft({ mobile = false, env }) {
     blade: new THREE.MeshStandardMaterial({ color: 0x6b7180, metalness: 0.95, roughness: 0.3, envMap: env, side: THREE.DoubleSide }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x05070c, metalness: 0, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMap: env, envMapIntensity: 1.6 }),
     gasket: new THREE.MeshStandardMaterial({ color: 0x2a2f3c, metalness: 0.2, roughness: 0.5, envMap: env }),
-    pane: new THREE.MeshPhysicalMaterial({ color: 0x140d08, emissive: 0xffb872, emissiveMap: windowGlowTex(), emissiveIntensity: 1.05, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 1.3 })
+    pane: new THREE.MeshPhysicalMaterial({ color: 0x140d08, emissive: 0xffb872, emissiveMap: windowGlowTex(), emissiveIntensity: 0.95, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 1.3 })
   };
 
   /* fuselage */
@@ -279,7 +281,7 @@ export function buildAircraft({ mobile = false, env }) {
     s.position.set(x, y, z); s.scale.setScalar(size); s.userData = { kind, size }; group.add(s); lights.push(s);
   };
   lamp(-tipTop[0], tipTop[1], tipTop[2], 0xff3a2a, 1.5, 'nav'); lamp(tipTop[0], tipTop[1], tipTop[2], 0x3cff8a, 1.5, 'nav');
-  lamp(-tipTop[0], tipTop[1], tipTop[2] + 0.2, 0xffffff, 3.2, 'strobe'); lamp(tipTop[0], tipTop[1], tipTop[2] + 0.2, 0xffffff, 3.2, 'strobe');
+  lamp(-tipTop[0], tipTop[1], tipTop[2] + 0.2, 0xffffff, 2.3, 'strobe'); lamp(tipTop[0], tipTop[1], tipTop[2] + 0.2, 0xffffff, 2.3, 'strobe');
   lamp(0, CY + R + 0.12, 10.5, 0xff3322, 2.4, 'beacon'); lamp(0, fus(zT)[1], zT + 0.4, 0xffffff, 1.6, 'nav');
 
   const heroZ = AC.winZ0;

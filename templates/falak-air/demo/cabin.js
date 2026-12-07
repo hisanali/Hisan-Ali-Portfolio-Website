@@ -9,8 +9,8 @@ const WIN_N = 33, WIN_Z0 = AC.winZ0, WIN_P = AC.winPitch;
 const col = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 
 export const SEAT_COLORS = {
-  economy: { free: new THREE.Color(0x2c3f95), taken: new THREE.Color(0x6f7076), hover: new THREE.Color(0x5b78e6), head: new THREE.Color(0xe7d2a8), headTaken: new THREE.Color(0x8b8b8f) },
-  business: { free: new THREE.Color(0xe9dac1), taken: new THREE.Color(0x77767a), hover: new THREE.Color(0xfff1d2), head: new THREE.Color(0x1b2760), headTaken: new THREE.Color(0x4e4f58) }
+  economy: { free: new THREE.Color(0x2c3f95), taken: new THREE.Color(0x4b5162), hover: new THREE.Color(0x5b78e6), head: new THREE.Color(0xe7d2a8), headTaken: new THREE.Color(0x676d7c) },
+  business: { free: new THREE.Color(0xe9dac1), taken: new THREE.Color(0x565c6c), hover: new THREE.Color(0xfff1d2), head: new THREE.Color(0x1b2760), headTaken: new THREE.Color(0x3f4452) }
 };
 
 /* ---------- textures ---------- */
@@ -48,7 +48,7 @@ function binTex() {
 }
 function psuTex() {
   return canvasTex(256, 64, (c, W, H) => {
-    c.fillStyle = '#16131a'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#8f887f'; c.fillRect(0, 0, W, H); c.fillStyle = '#2a2630'; c.beginPath(); c.roundRect(40, 14, 176, 36, 18); c.fill();
     for (const x of [70, 128, 186]) { const g = c.createRadialGradient(x, 32, 1, x, 32, 15); g.addColorStop(0, '#fff3d6'); g.addColorStop(0.45, '#ffcf8a'); g.addColorStop(1, 'rgba(60,40,20,0)'); c.fillStyle = g; c.fillRect(x - 16, 16, 32, 32); }
   }, { repeat: true });
 }
@@ -106,7 +106,7 @@ function liningGeo(side) {
   for (let k = 0; k < WIN_N; k++) zs.push(WIN_Z0 + k * WIN_P - 0.165, WIN_Z0 + k * WIN_P + 0.165);
   zs.push(L);
   const nz = zs.length, nt = ths.length, pos = [], nor = [], cols = [], idx = [];
-  const dado = new THREE.Color(0x8f8676), dado2 = new THREE.Color(0x6c6558), wall = new THREE.Color(0xe6dfd2), top = new THREE.Color(0xf2ece1), tmp = new THREE.Color();
+  const dado = new THREE.Color(0x77727c), dado2 = new THREE.Color(0x55515c), wall = new THREE.Color(0xe6dfd2), top = new THREE.Color(0xf2ece1), tmp = new THREE.Color();
   for (let i = 0; i < nz; i++) for (let j = 0; j < nt; j++) {
     const t = ths[j], y = CY + Ri * Math.sin(t);
     pos.push(side * Ri * Math.cos(t), y, zs[i]); nor.push(-side * Math.cos(t), -Math.sin(t), 0);
@@ -208,7 +208,7 @@ function podParts() {
   const sw = shellWall();
   const front = rbox(0.62, 1.12, 0.06, 0.02, 1), console_ = rbox(0.13, 0.6, 0.86, 0.03, 1), top = rbox(0.134, 0.02, 0.868, 0.008, 1), plinth = rbox(0.4, 0.3, 0.5, 0.04, 1), otb = rbox(0.42, 0.34, 0.38, 0.04, 1);
   const pan = rbox(0.42, 0.13, 0.52, 0.055, 2), back = rbox(0.42, 0.74, 0.12, 0.055, 2), pillow = rbox(0.28, 0.2, 0.08, 0.04, 2), ott = rbox(0.4, 0.12, 0.36, 0.05, 2), legrest = rbox(0.4, 0.07, 0.21, 0.03, 1);
-  const screen = new THREE.PlaneGeometry(0.42, 0.26), lamp = new THREE.SphereGeometry(0.034, 14, 10), stem = new THREE.CylinderGeometry(0.008, 0.012, 0.09, 8), trayG = rbox(0.3, 0.016, 0.36, 0.007, 1);
+  const screen = new THREE.PlaneGeometry(0.42, 0.26), lamp = new THREE.CylinderGeometry(0.03, 0.042, 0.07, 16, 1, true), stem = new THREE.CylinderGeometry(0.008, 0.012, 0.09, 8), trayG = rbox(0.3, 0.016, 0.36, 0.007, 1);
   const piv = mat4(XS, 0.46, 0.25, PREC, 0, 0);
   const P = {
     pan: { g: pan, m: mat4(XS, 0.42, -0.02) }, back: { g: back, m: mat4(0, 0.37, 0.03) }, pillow: { g: pillow, m: mat4(0, 0.62, -0.05) },
@@ -248,9 +248,9 @@ export function buildCabin({ renderer, mobile = false, skyEnv }) {
     surround: std({ color: 0xf0eadf, roughness: 0.55, clippingPlanes: clip, envMapIntensity: 0.8 }),
     glass: new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.03, metalness: 0, envMap: env, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: clip }),
     bins: std({ map: binTex(), roughness: 0.42, clippingPlanes: clip, envMapIntensity: 0.9 }),
-    ceiling: std({ color: 0xf1ebe0, roughness: 0.7, clippingPlanes: clip }),
+    ceiling: std({ color: 0xf1ebe0, roughness: 0.7, clippingPlanes: clip, emissive: 0x6a4a52, emissiveIntensity: 0.55 }),
     cove: new THREE.MeshBasicMaterial({ vertexColors: true, clippingPlanes: clip, side: THREE.DoubleSide }),
-    psu: std({ map: psuTex(), emissive: 0xffffff, emissiveMap: psuTex(), emissiveIntensity: 2.2, roughness: 0.4, clippingPlanes: clip }),
+    psu: std({ map: psuTex(), emissive: 0xffffff, emissiveMap: psuTex(), emissiveIntensity: 1.3, roughness: 0.4, clippingPlanes: clip }),
     floor: std({ map: floorTex(), roughness: 0.96, envMapIntensity: 0.2 }),
     bulk: std({ map: bulkheadTex(false), roughness: 0.75, clippingPlanes: clip }),
     bulkRear: std({ map: bulkheadTex(true), roughness: 0.75, clippingPlanes: clip }),
@@ -264,7 +264,7 @@ export function buildCabin({ renderer, mobile = false, skyEnv }) {
     tray: std({ color: 0x2a2d3c, roughness: 0.5 }),
     screen: new THREE.MeshStandardMaterial({ color: 0x04050a, roughness: 0.08, metalness: 0.2, envMap: env, envMapIntensity: 1.3, emissive: 0x18224a, emissiveIntensity: 0.5 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x3a3e4c, metalness: 0.9, roughness: 0.4, envMap: env }),
-    lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.3, 1.3) }),
+    lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.25, 0.62), side: THREE.DoubleSide }),
     floorLight: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 1.2) }),
     skin: new THREE.MeshPhysicalMaterial({ color: 0xf1eee8, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.08, envMap: skyEnv, clippingPlanes: clip })
   };
@@ -289,14 +289,14 @@ export function buildCabin({ renderer, mobile = false, skyEnv }) {
   const binR = mkSweep(binP, (x, y) => x < 0 || y < 0), binL = mkSweep(binP.map(([x, y]) => [-x, y]), (x, y) => x > 0 || y < 0);
   M.bins.map.repeat.set(1 / 1.04, 1);
   group.add(new THREE.Mesh(binR, M.bins), new THREE.Mesh(binL, M.bins));
-  const ceilP = []; for (let i = 0; i <= 24; i++) { const x = lerp(0.94, -0.94, i / 24); ceilP.push([x, 2.128 + 0.115 * (1 - (x / 0.94) ** 2)]); }
+  const ceilP = []; for (let i = 0; i <= 24; i++) { const x = lerp(0.75, -0.75, i / 24); ceilP.push([x, 2.14 + 0.1 * (1 - (x / 0.75) ** 2)]); }
   group.add(new THREE.Mesh(mkSweep(ceilP, (x, y) => y < 0), M.ceiling));
   // cove light: colour runs from warm champagne at the front to twilight violet at the back
   const coveCols = [[2.9, 2.0, 1.2], [2.9, 1.55, 1.2], [2.3, 1.15, 1.7], [1.25, 1.0, 2.4]];
   const coveColor = (t, out) => { const f = clamp(t) * 3, i = Math.min(2, Math.floor(f)), u = f - i; out[0] = lerp(coveCols[i][0], coveCols[i + 1][0], u); out[1] = lerp(coveCols[i][1], coveCols[i + 1][1], u); out[2] = lerp(coveCols[i][2], coveCols[i + 1][2], u); return out; };
   for (const s of [1, -1]) {
     const NZ = 24, rings = [], cc = [], t3 = [0, 0, 0];
-    for (let i = 0; i <= NZ; i++) { const z = L * i / NZ; rings.push([[s * 0.795, 2.086, z], [s * 0.945, 2.13, z]]); coveColor(i / NZ, t3); cc.push(...t3, ...t3); }
+    for (let i = 0; i <= NZ; i++) { const z = L * i / NZ; rings.push([[s * 0.735, 2.165, z], [s * 0.885, 2.118, z]]); coveColor(i / NZ, t3); cc.push(...t3, ...t3); }
     const g = loft(rings, { closed: false }); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
     group.add(new THREE.Mesh(g, M.cove));
     const psu = sweepZ([[s * 1.31, 1.562], [s * 1.11, 1.578]], 0, L, { flip: s > 0 });
@@ -474,12 +474,12 @@ export function buildCabin({ renderer, mobile = false, skyEnv }) {
   }
 
   /* lights */
-  const hemi = new THREE.HemisphereLight(0xffe7c8, 0x1a2046, 0.62); group.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xffe7c8, 0x2a2c52, 0.95); group.add(hemi);
   const sun = new THREE.DirectionalLight(0xffa860, 1.5); group.add(sun, sun.target);
   const moods = [];
   [[1.2, 0xffd9a6], [5.2, 0xffc79a], [9.4, 0xffb0a8], [13.4, 0xd9a4e8], [16.8, 0xa9a6ff]].forEach(([z, c], i) => {
     if (mobile && i % 2) return;
-    const p = new THREE.PointLight(c, mobile ? 5.2 : 3.4, 9, 1.7); p.position.set(0, 1.86, z); group.add(p); moods.push(p);
+    const p = new THREE.PointLight(c, mobile ? 5.2 : 3.4, 9, 1.7); p.position.set(0, 1.55, z); group.add(p); moods.push(p);
   });
 
   /* picking boxes */
