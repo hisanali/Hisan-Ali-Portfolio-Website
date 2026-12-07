@@ -10,7 +10,7 @@ export type Template = {
   name: string;
   /* what gets built: a marketing website, an online shop, or an app */
   type: 'website' | 'shop' | 'app';
-  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel' | 'finance' | 'software' | 'hospitality' | 'automotive' | 'education' | 'events' | 'beauty' | 'design';
+  business: 'food' | 'health' | 'property' | 'retail' | 'agency' | 'leisure' | 'fitness' | 'travel' | 'finance' | 'software' | 'hospitality' | 'automotive' | 'education' | 'events' | 'beauty' | 'design' | 'culture';
   kind: string;
   look: string;
   style: 'bold' | 'calm' | 'dark' | '3d' | 'motion' | 'playful' | 'editorial' | 'neon' | 'luxury' | 'fresh' | 'brutalist' | 'vibrant' | 'glass' | 'retro' | 'minimal' | 'cinematic' | 'organic' | 'gamified' | 'psychedelic' | 'monochrome' | 'clay';
@@ -27,6 +27,78 @@ export type Template = {
 };
 
 export const templates: Template[] = [
+  {
+    slug: 'lujain-reef',
+    name: 'Lujain Reef',
+    type: 'website',
+    business: 'hospitality',
+    kind: 'Dive resort',
+    look: 'Cinematic 3D dive',
+    style: 'cinematic',
+    tags: ['3D scroll film', 'Pick your table', 'Arabic switch'],
+    line: 'Dive from an island resort to a glass dome on the seabed, then pick your table.',
+    text: 'Scroll from golden hour above a turquoise lagoon, past the jetty and dive boat, down through the surface and along a living reef to a glass-domed restaurant fourteen metres down. Tap any table to sit at it and see its real view through the glass, then book dinner, dives and courses.',
+    features: ['A 3D scroll film from above the island to a restaurant on the seabed', 'A living reef with schools of fish, rays and light from the surface', 'Tap a table in 3D and see its real view through the glass', 'Dinner booking with sittings, menus and a live OMR total', 'Dives and courses, villas, a dive site map and conditions by month', 'English and Arabic switch'],
+    sections: ['The dive', 'Dine below', 'Dives and courses', 'Villas', 'Dive sites', 'Conditions'],
+    palette: [['#04192b', 'Abyss navy'], ['#2ec4c0', 'Lagoon turquoise'], ['#f0a868', 'Golden-hour coral'], ['#f4ede1', 'Pearl sand']],
+    fonts: [['Gloock', 'Headings'], ['Mulish', 'Text'], ['El Messiri', 'Arabic headings'], ['Vazirmatn', 'Arabic text']],
+    tone: '#0b3a52',
+    ink: '#2ec4c0',
+  },
+  {
+    slug: 'saat-atelier',
+    name: 'Saat Atelier',
+    type: 'shop',
+    business: 'retail',
+    kind: 'Watchmaker',
+    look: '3D watch film and configurator',
+    style: '3d',
+    tags: ['Online shop', '3D configurator', 'Arabic switch'],
+    line: 'Scroll in through the crystal to the ticking movement, then build your own watch.',
+    text: 'A watch rests on a leather tray under a spotlight. Scroll and the camera circles the case, pushes in through the sapphire crystal, lifts the dial to show the movement ticking, takes every layer apart and turns to the engraved rotor. Then build your own in 3D and check out.',
+    features: ['A 3D scroll film from the case to the beating movement', 'An exploded view of every part, layer by layer', 'Build your watch in 3D: metal, dial, numerals, hands, strap', 'Caseback engraving drawn onto the 3D watch, and a wrist view', 'Shop, bag and checkout with boutique pickup and fitting', 'English and Arabic switch, with Arabic-Indic numerals'],
+    sections: ['The film', 'Collection', 'Build yours', 'Calibre', 'Servicing', 'Visit'],
+    palette: [['#0e0d0c', 'Obsidian'], ['#efe7d8', 'Parchment'], ['#c9a56a', 'Champagne gold'], ['#16233f', 'Midnight dial']],
+    fonts: [['Gilda Display', 'Headings and numerals'], ['Work Sans', 'Text'], ['Amiri', 'Arabic']],
+    tone: '#1c1a17',
+    ink: '#c9a56a',
+  },
+  {
+    slug: 'husn-noor',
+    name: 'Husn Al Noor',
+    type: 'website',
+    business: 'culture',
+    kind: 'Heritage museum',
+    look: '3D heritage walk-through',
+    style: '3d',
+    tags: ['3D walk-through', 'Timed tickets', 'Arabic switch'],
+    line: 'Walk into a fort at golden hour and pick a piece of the collection up.',
+    text: 'Scroll across the oasis road as the light turns gold, through a carved teak gate that swings open, across the courtyard and up into a lantern-lit tower. Lift any piece out of its case and turn it in your hands, then climb to the roof as night falls and book a timed ticket.',
+    features: ['A 3D walk from the desert approach to the rooftop at night', 'Carved gate doors that swing open as you scroll', 'Lift five objects out of their cases and turn them in 3D', 'Timed tickets with guided tour or audio guide', 'Events, school visits and a plan-your-visit guide', 'English and Arabic switch, written for both'],
+    sections: ['The walk', 'Tickets', 'Collection', 'What\'s on', 'Story', 'Visit'],
+    palette: [['#e8d2ae', 'Sarooj plaster'], ['#9a4a26', 'Fort clay'], ['#f2a93b', 'Lantern amber'], ['#141833', 'Night indigo']],
+    fonts: [['Alegreya', 'Headings'], ['Alegreya Sans', 'Text'], ['Amiri', 'Arabic headings'], ['Noto Naskh Arabic', 'Arabic text']],
+    tone: '#4a2a18',
+    ink: '#f2a93b',
+  },
+  {
+    slug: 'tannour-table',
+    name: 'Tannour',
+    type: 'website',
+    business: 'food',
+    kind: 'Chef\'s table restaurant',
+    look: '3D fire-lit kitchen',
+    style: 'cinematic',
+    tags: ['3D scroll film', '3D tasting menu', 'Seat booking'],
+    line: 'Walk from the street into a fire-lit kitchen, then watch each course plate itself.',
+    text: 'Scroll from a quiet Muscat street through a glowing door, across the dining room and past the pass to a clay tannour oven, where the first course plates itself. Step through a seven-course menu in 3D that changes for dietary needs, pick a seat at the ten-seat counter and reserve.',
+    features: ['A 3D scroll film from the street to the open kitchen', 'A seven-course tasting menu in 3D you can turn', 'Dishes that change for vegetarian, no nuts or no shellfish', 'Pick your seat at the ten-seat counter in 3D', 'Reservation with sittings, pairings and a live OMR total', 'English and Arabic switch'],
+    sections: ['The film', 'Tasting menu', 'Reserve', 'The tannour', 'Private room', 'Gift cards'],
+    palette: [['#121315', 'Basalt'], ['#f2ebe0', 'Linen'], ['#a9482b', 'Clay'], ['#c9a05a', 'Brass']],
+    fonts: [['Gloock', 'Headings'], ['Schibsted Grotesk', 'Text'], ['Markazi Text', 'Arabic']],
+    tone: '#2a1610',
+    ink: '#e8833a',
+  },
   {
     slug: 'falak-air',
     name: 'Falak Airways',
@@ -676,7 +748,7 @@ export const templates: Template[] = [
 ];
 
 const types: [Template['type'], string][] = [['website', 'Websites'], ['shop', 'Online shops'], ['app', 'Apps']];
-const businesses: [Template['business'], string][] = [['food', 'Food and cafés'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel'], ['finance', 'Finance'], ['software', 'Software'], ['hospitality', 'Hotels and resorts'], ['automotive', 'Cars'], ['education', 'Education'], ['events', 'Events'], ['beauty', 'Beauty and salons'], ['design', 'Architecture and design']];
+const businesses: [Template['business'], string][] = [['food', 'Food and cafés'], ['health', 'Clinics'], ['property', 'Real estate'], ['retail', 'Shops and brands'], ['agency', 'Agencies'], ['leisure', 'Family fun'], ['fitness', 'Fitness'], ['travel', 'Travel'], ['finance', 'Finance'], ['software', 'Software'], ['hospitality', 'Hotels and resorts'], ['automotive', 'Cars'], ['education', 'Education'], ['events', 'Events'], ['beauty', 'Beauty and salons'], ['design', 'Architecture and design'], ['culture', 'Museums and heritage']];
 const styles: [Template['style'], string][] = [['3d', '3D'], ['cinematic', 'Cinematic'], ['psychedelic', 'Psychedelic'], ['motion', 'Motion'], ['gamified', 'Gamified'], ['clay', 'Soft 3D clay'], ['organic', 'Hand-made'], ['monochrome', 'Monochrome'], ['playful', 'Playful'], ['glass', 'Glass'], ['brutalist', 'Brutalist'], ['retro', 'Retro'], ['luxury', 'Luxury'], ['vibrant', 'Vibrant'], ['fresh', 'Fresh'], ['minimal', 'Minimal'], ['bold', 'Bold'], ['calm', 'Calm'], ['editorial', 'Editorial'], ['dark', 'Dark'], ['neon', 'Neon']];
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -741,7 +813,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];

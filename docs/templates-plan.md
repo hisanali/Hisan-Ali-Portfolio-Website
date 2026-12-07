@@ -86,6 +86,14 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      into a furnished apartment.
    - Falak Airways, an airline: cinematic 3D. Scroll from the sky through a window into the
      cabin, open any seat in 3D, then book it.
+   - Lujain Reef, a dive resort: cinematic 3D. Dive from an island resort to a glass dome on the
+     seabed and pick your table by its view.
+   - Saat Atelier, a watchmaker shop: 3D. Scroll in through the crystal to the ticking movement,
+     then build your own watch.
+   - Husn Al Noor, a heritage museum: 3D. Walk into a fort and lift pieces of the collection out
+     of their cases.
+   - Tannour, a chef's table: cinematic 3D. Walk into a fire-lit kitchen and watch the tasting menu
+     plate itself.
    - Still to come: a law firm, a hospital, a jewellery shop, a real estate app.
 5. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
 6. **Taste report** — a monthly count of Start with this style clicks per template from
