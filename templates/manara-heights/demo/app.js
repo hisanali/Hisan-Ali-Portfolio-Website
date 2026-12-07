@@ -47,7 +47,14 @@
   const setMenu = (open) => { hd.classList.toggle('is-open', open); burger.setAttribute('aria-expanded', open); burger.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu'); };
   burger.addEventListener('click', () => setMenu(!hd.classList.contains('is-open')));
   $('#nav').addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
-  const onScroll = () => hd.classList.toggle('is-solid', film.getBoundingClientRect().bottom < 70);
+  let cut = -1;
+  const onScroll = () => {
+    hd.classList.toggle('is-solid', film.getBoundingClientRect().bottom < 70);
+    // while the demo strip is still on screen the stage hangs below the fold: lift the controls by that much
+    const c = Math.max(0, Math.round(stage.getBoundingClientRect().bottom - innerHeight));
+    if (c !== cut) { cut = c; stage.style.setProperty('--cut', c + 'px'); }
+  };
+  addEventListener('resize', onScroll);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   if ('IntersectionObserver' in window) {
     const links = $$('.nav a[href^="#"]');

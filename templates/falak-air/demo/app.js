@@ -67,7 +67,7 @@ function frame() {
     const on = seatsOn || panelOn;
     seatui.classList.toggle('is-on', on); seatui.inert = !on;
     seatui.classList.toggle('has-panel', panelOn); seatui.classList.toggle('only-panel', panelOn && !seatsOn);
-    head.hidden = dock.hidden = !seatsOn;
+    head.hidden = dock.hidden = !seatsOn || panelOn;
     panel.hidden = !panelOn;
     insets();
   }
@@ -84,7 +84,7 @@ function insets() {
   let r = 0, top = 0, bot = 0;
   if (view.panelOn) {
     if (isPhone()) bot = H - (panel.getBoundingClientRect().top - sr.top);
-    else { r = panel.offsetWidth + 40; if (view.seatsOn) bot = (H - (dock.getBoundingClientRect().top - sr.top)) * 0.7; }
+    else r = panel.offsetWidth + 40;
   } else if (view.seatsOn) {
     top = head.getBoundingClientRect().bottom - sr.top; bot = H - (dock.getBoundingClientRect().top - sr.top);
     if (!isPhone()) top *= 0.45;

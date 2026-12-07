@@ -143,9 +143,9 @@ void main(){
     const tall = !landscape();
     if (s.cabin === 'economy') {
       const z = Math.min(s.z + 0.95, CABIN.L - 0.32);
-      fc.pos.set(s.x + s.aisle * 0.8, 1.66, z); fc.look.set(s.x - s.aisle * 0.04, 0.84, s.z - 0.6); fc.fov = tall ? 62 : 52;
+      fc.pos.set(s.x + s.aisle * 0.8, 1.72, z); fc.look.set(s.x - s.aisle * 0.04, 0.8, s.z - 0.6); fc.fov = tall ? 62 : 52;
     } else {
-      fc.pos.set(clamp(s.x + s.aisle * 0.9, -0.52, 0.52), 1.9, s.z + 1.2); fc.look.set(s.x - s.aisle * 0.02, 0.55, s.z - 0.75); fc.fov = tall ? 70 : 58;
+      fc.pos.set(clamp(s.x + s.aisle * 0.95, -0.6, 0.6), 1.92, s.z + 0.7); fc.look.set(s.x - s.aisle * 0.04, 0.5, s.z - 0.55); fc.fov = tall ? 70 : 58;
     }
   }
 
