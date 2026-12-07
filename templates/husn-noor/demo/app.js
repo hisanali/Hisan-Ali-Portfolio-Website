@@ -282,6 +282,8 @@
     const d = dayAt(bk.day), when = fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }) + (bk.slot ? L(', ', '، ') + slotLabel(bk.slot) : '');
     $('#sum-d').textContent = (n === 1 ? L('1 visitor', 'زائر واحد') : n === 2 ? L('2 visitors', 'زائران') : L(`${n} visitors`, `${ad(n)} ${n <= 10 ? 'زوار' : 'زائرًا'}`)) + ' · ' + when;
   }
+  // start on the first day that still has an entry time left
+  { const list = (i) => (dayAt(i).getDay() === 5 ? SLOTS_FRI : SLOTS); while (bk.day < 13 && !list(bk.day).some((x) => !['full', 'past'].includes(slotState(bk.day, x)))) bk.day++; }
   function renderBook() { renderDays(); renderSlots(); renderTix(); renderSum(); }
   function radioKeys(box, sel, pick) {
     box.addEventListener('keydown', (e) => {
