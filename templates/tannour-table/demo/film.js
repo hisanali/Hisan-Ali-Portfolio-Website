@@ -178,7 +178,7 @@ function init() {
   // Free space for the tags, in stage pixels: beside the panel (wide screens) or above it (tall ones).
   const hdEl = document.getElementById('hd'), spEl = document.getElementById('sp'), railEl = document.getElementById('rail'), stepEl = document.getElementById('step'), skipEl = stage.querySelector('.skipfilm');
   const RISE = 0.5, fitV = new THREE.Vector3(), FIT = { x: 0, y: 0, k: 1 }, boxes = [];
-  let freeDirty = true, tagPx = 36;
+  let freeDirty = true, tagPx = 36, lastCut = null;
   function measureFree() {
     freeDirty = false; boxes.length = 0;
     const tg = document.querySelector('.stag'); tagPx = tg ? tg.offsetWidth || 36 : 36;
@@ -198,6 +198,7 @@ function init() {
   if (window.ResizeObserver) new ResizeObserver(() => { freeDirty = true; }).observe(spEl);
   const zigOn = () => aspect < 0.85;
   function fitSeats() {
+    const cut = stage.style.getPropertyValue('--cut'); if (cut !== lastCut) { lastCut = cut; freeDirty = true; }
     if (freeDirty) measureFree();
     if (!boxes.length) return null;
     camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -242,7 +243,7 @@ function init() {
     const r = film.getBoundingClientRect(), span = r.height - innerHeight;
     pT = span > 0 ? clamp(-r.top / span, 0, 1) : 0;
   }
-  addEventListener('scroll', () => { readScroll(); if (p > 0.85) freeDirty = true; kick(); }, { passive: true });
+  addEventListener('scroll', () => { readScroll(); kick(); }, { passive: true });
   function setStepped(on) { stepped = on; html.classList.toggle('film-stepped', on); if (!on) readScroll(); }
   TT.film = {
     p: () => p,

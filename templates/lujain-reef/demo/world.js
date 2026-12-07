@@ -79,7 +79,7 @@ export const KEYS = [
   [0.290, [90, 5.4, 25.5], [73, 0.9, 10], 46, 1],
   [0.335, [83.5, 2.3, 18.8], [74, -2.6, 9.5], 52, 0],
   [0.372, [81.6, -9.7, 12.8], [79.6, 6.0, 11.2], 74, 1],
-  [0.410, [84.2, -6.6, 12.9], [84.4, -7.6, 7.6], 58, 0],
+  [0.410, [84.5, -6.9, 11.4], [84.5, -7.7, 7.4], 58, 0],
   [0.455, [83.0, -6.4, 12.0], [97, -10.8, 3], 56, 0],
   [0.520, [90.5, -8.6, 7.8], [106, -12.4, -1], 54, 1],
   [0.585, [98.5, -10.2, 4.2], [116, -12.6, -6], 52, 0],
@@ -289,14 +289,14 @@ export function buildWorld({ renderer, phone = false }) {
             vec3 sky = lrSky(tr, 0.0);
             sky = mix(sky, vec3(0.08, 0.32, 0.78), (1.0 - smoothstep(0.1, 0.75, ui)) * 0.7);   // lift the deep zenith to a clear blue
             float sd = max(dot(tr, uSun), 0.0);
-            sky += vec3(1.0, 0.86, 0.62) * (pow(sd, 700.0) * 3.2 + pow(sd, 70.0) * 0.5) + vec3(1.0, 0.58, 0.26) * pow(sd, 4.0) * 0.5;
+            sky += vec3(1.0, 0.86, 0.62) * (pow(sd, 700.0) * 2.6 + pow(sd, 70.0) * 0.4) + vec3(1.0, 0.58, 0.26) * pow(sd, 4.0) * 0.5;
             float cs = lrCaustic(mod(vW.xz * 0.3 + vec2(uTime * 0.04, 0.0), 6.2831853) - 250.0, uTime * 0.7) * (1.0 - smoothstep(0.3, 1.2, fw * 0.3));
             sky *= 0.84 + 0.55 * cs;
             // the rim brightens, with a thin rainbow just inside the edge
             float rimk = smoothstep(0.8, 0.975, u) * smoothstep(1.0, 0.972, u);
             vec3 rb = 0.5 + 0.5 * cos(6.2831853 * (u * 9.0 + vec3(0.0, 0.33, 0.67)));
-            sky += (vec3(0.3, 0.3, 0.26) + rb * 0.5) * rimk * 0.6;
-            vec3 cw = sky * 0.95 * pow(T, vec3(0.22)) + Sc * 0.3;
+            sky += (vec3(0.14, 0.13, 0.11) + rb * 0.42) * rimk * 0.6;
+            vec3 cw = sky * 0.8 * pow(T, vec3(0.2)) + Sc * 0.2;
             col = mix(col, cw, smoothstep(1.008, 0.992, u));
           }
           gl_FragColor = vec4(col, 1.0);

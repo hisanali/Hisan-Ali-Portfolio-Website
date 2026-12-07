@@ -180,6 +180,7 @@ svg { display: block; }
 .stag.is-you { background: var(--brass); color: #1a120a; border-color: var(--brass2); }
 .stag:hover:not(.is-taken) { background: rgba(201, 160, 90, .6); }
 @media (max-width: 1399px), (max-height: 819px) { .stag { width: 32px; height: 32px; margin: -16px 0 0 -16px; font-size: .8rem; } }
+@media (min-width: 761px) and (max-height: 760px) { .stag { width: 30px; height: 30px; margin: -15px 0 0 -15px; font-size: .76rem; } }
 
 .rail { position: absolute; inset-inline-end: calc(var(--gut) - 6px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; z-index: 5; }
 .rail button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; min-height: 30px; padding: 0 6px; border: 0; background: none; color: var(--on); font-size: .8rem; }

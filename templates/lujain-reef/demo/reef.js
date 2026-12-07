@@ -556,15 +556,15 @@ export function buildReef({ scene, world, phone = false }) {
       }
       cg.computeVertexNormals(); }
     body.add(new THREE.Mesh(cg, shellM));
-    const pg = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); pg.scale(0.44, 0.07, 0.33);
+    const pg = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); pg.scale(0.4, 0.07, 0.27);
     body.add(new THREE.Mesh(pg, belly));
     // head and neck, with the hawksbill's narrow hooked beak
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.16, 14).rotateZ(Math.PI / 2), skinM); neck.position.set(0.46, 0.0, 0); body.add(neck);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.14, 14).rotateZ(Math.PI / 2), skinM); neck.position.set(0.45, 0.0, 0); body.add(neck);
     const hg = new THREE.SphereGeometry(1, 28, 18); { const P = hg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i); P.setY(i, P.getY(i) * (1 - Math.max(0, x) * 0.35) - Math.max(0, x) * 0.12 * (x > 0.75 ? 1 : 0)); } hg.computeVertexNormals(); }
-    hg.scale(0.15, 0.085, 0.085);
-    const head = new THREE.Mesh(hg, skinM); head.position.set(0.6, 0.015, 0); body.add(head);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 10).rotateZ(-Math.PI / 2 - 0.35), tm({ color: 0x4a3a2a, roughness: 0.4 })); beak.position.set(0.745, -0.015, 0); body.add(beak);
-    for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), eyeM); e.position.set(0.665, 0.035, s * 0.06); body.add(e); }
+    hg.scale(0.115, 0.066, 0.068);
+    const head = new THREE.Mesh(hg, skinM); head.position.set(0.56, 0.012, 0); body.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.06, 10).rotateZ(-Math.PI / 2 - 0.35), tm({ color: 0x4a3a2a, roughness: 0.4 })); beak.position.set(0.67, -0.01, 0); body.add(beak);
+    for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), eyeM); e.position.set(0.6, 0.03, s * 0.048); body.add(e); }
     // flippers: long curved fore-flippers, small rounded hind ones
     const flip = (L, W, sweep) => {
       const s = new THREE.Shape(); s.moveTo(0, -W * 0.5);
@@ -597,10 +597,10 @@ export function buildReef({ scene, world, phone = false }) {
       at(u);
       T.position.copy(pos); T.position.y += Math.sin(t * 0.8) * 0.05;
       T.rotation.set(0, 0, 0, 'YZX'); T.rotation.y = Math.atan2(-tan.z, tan.x); T.rotation.z = Math.asin(clamp(tan.y, -1, 1)) * 0.8;
-      const st = t * 1.35;
-      body.rotation.x = Math.sin(st) * 0.05;
-      for (const f of F) { f.piv.rotation.x = f.s * (0.15 + Math.sin(st) * 0.5); f.piv.rotation.y = f.s * Math.cos(st) * 0.22; f.piv.rotation.z = -0.08 + Math.sin(st + 0.6) * 0.12; }
-      for (const f of H) { f.piv.rotation.x = f.s * (0.1 + Math.sin(st * 0.5 + 1) * 0.12); }
+      const st = (t - 8) * 1.35;   // phase 0 at the film's resting clock: a level glide in stills and with reduced motion
+      body.rotation.x = Math.sin(st) * 0.04;
+      for (const f of F) { f.piv.rotation.x = f.s * (-0.04 + Math.sin(st) * 0.34); f.piv.rotation.y = f.s * (1 - Math.cos(st)) * 0.12; f.piv.rotation.z = -0.06 + Math.sin(st + 0.6) * 0.1; }
+      for (const f of H) { f.piv.rotation.x = f.s * (0.06 + Math.sin(st * 0.5 + 1) * 0.1); }
     });
   }
 
