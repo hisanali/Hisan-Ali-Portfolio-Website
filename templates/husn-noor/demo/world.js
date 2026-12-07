@@ -9,7 +9,7 @@ export const PLAN = {
   door: { a: (70 * Math.PI) / 180, w: 0.076, y0: 4.68, y1: 6.95 },
   wins: [120, 150, 180].map((d) => (d * Math.PI) / 180), winY: [6.5, 7.6], winW: 0.034,
   stair: { x: -15.8, z0: -17.0, z1: -23.0, w: 1.2 },
-  hatch: [3.55, -3.15, 4.85, 0.1],
+  hatch: [3.05, -3.2, 4.95, 0.1],
   cases: [190, 220, 250, 280, 310].map((d) => (d * Math.PI) / 180), caseR: 3.35,
   tower: (y) => 4.7 - 0.05 * y, towers: [[20, 20], [-20, 20], [20, -20]],
   gate: { hw: 5, z0: 17.4, z1: 21.6, top: 10.4, ow: 1.8, rect: 4.62, apex: 6.6, door: 20.3 },
@@ -41,6 +41,22 @@ export function materials({ phone }) {
     clay: new THREE.MeshStandardMaterial({ color: 0xa65a35, roughness: 0.85 }),
     glassLit: new THREE.MeshStandardMaterial({ color: 0x2a1a0a, emissive: 0xffa040, emissiveIntensity: 0, roughness: 0.4 }),
   };
+  // the burj merlons: the same plaster at close range, with a darker foot, rain streaks from the point and a few
+  // places where the lime skin has gone and the red sarooj shows through
+  const fineMap = pl.map.clone(), fineBump = pl.bump.clone();
+  [fineMap, fineBump].forEach((t) => { t.repeat.set(1.15, 1.15); t.needsUpdate = true; });
+  M.merlon = worldMat({ map: fineMap, bumpMap: fineBump, bumpScale: 3.2, roughness: 0.95, color: 0xffffff }, {
+    key: 'merlon',
+    color: `
+  float foot = smoothstep(10.9, 11.3, vWP.y);
+  diffuseColor.rgb *= mix(vec3(.6,.52,.45), vec3(1.0), foot);
+  float sk = texture2D(bumpMap, vec2((vWP.x + vWP.z) * 2.3, vWP.y * 0.09)).r;
+  float streak = smoothstep(0.5, 0.32, sk);
+  diffuseColor.rgb *= 1.0 - 0.22 * streak * smoothstep(11.75, 11.1, vWP.y);
+  float pt = texture2D(bumpMap, vWP.xz * 0.37 + vWP.y * 0.21 + vec2(0.3, 0.7)).r;
+  float bare = smoothstep(0.66, 0.72, pt);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.82,.6,.46), bare);`,
+  });
   M.plaster.name = 'plaster'; M.plasterIn.name = 'plasterIn';
   return M;
 }
@@ -253,16 +269,31 @@ function extrudeWall(shape, depth, nrm, origin) {
   g.applyMatrix4(m);
   return g;
 }
-function merlonGeo() {
-  const s = new THREE.Shape(), w = 0.3;
-  s.moveTo(-w, -0.04); s.lineTo(w, -0.04); s.lineTo(w, 0.4); s.lineTo(0, 0.72); s.lineTo(-w, 0.4); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.028, bevelSegments: 2, curveSegments: 1 });
-  g.translate(0, 0, -0.25);
+// Omani merlon: a square foot, a small shoulder, then a rounded point. The burj's own set is finer, with a
+// triangular loophole, softer edges and a few hand-made variants (a leaning tip, a worn shoulder).
+function merlonGeo(fine = false, seed = 0) {
+  const r = rng(31 + seed * 7), j = (a) => (fine && seed ? (r() - 0.5) * a : 0);
+  const s = new THREE.Shape(), w = 0.31, w2 = 0.25 + j(0.02), sh = 0.36 + j(0.03), tip = 0.86 + j(0.06), tx = j(0.05);
+  s.moveTo(-w, -0.04); s.lineTo(w, -0.04); s.lineTo(w, sh); s.lineTo(w2, sh + 0.05); s.lineTo(w2, 0.5 + j(0.03));
+  s.bezierCurveTo(w2, 0.66, 0.08 + tx, tip - 0.14, tx, tip);
+  s.bezierCurveTo(-0.08 + tx, tip - 0.14, -w2, 0.66, -w2, 0.5 + j(0.03)); s.lineTo(-w2, sh + 0.05 + j(0.02)); s.lineTo(-w, sh + j(0.02)); s.closePath();
+  if (fine) { const h = new THREE.Path(); h.moveTo(-0.08, 0.1); h.lineTo(0.08, 0.1); h.lineTo(0, 0.25); h.closePath(); s.holes.push(h); }
+  const d = fine ? 0.44 : 0.5;
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: fine ? 0.035 : 0.03, bevelSize: fine ? 0.03 : 0.028, bevelSegments: fine ? 3 : 2, curveSegments: fine ? 8 : 3 });
+  g.translate(0, 0, -d / 2);
+  if (fine) {
+    // knock the surface about a little: the same offset for coincident vertices so no seams open
+    const n = noise2(53 + seed), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.014 * (0.4 + y);
+      p.setXYZ(i, x + (n(x * 6 + 1.3, y * 6, 256) - 0.5) * k, y + (n(y * 6, z * 6 + 4.1, 256) - 0.5) * k * 0.6, z + (n(z * 6 + 7.7, x * 6, 256) - 0.5) * k);
+    }
+  }
   return g;
 }
 
 export function buildFort(scene, M, phone) {
-  const B = new Batch(), merlons = [], spouts = [], slits = [], beamEnds = [];
+  const B = new Batch(), merlons = [], burjM = [], spouts = [], slits = [], beamEnds = [];
   const W = 20, IN = 18.4;
   /* curtain walls */
   const prof = new THREE.Shape([[0, 0], [1.95, 0], [1.6, 8.1], [1.1, 8.1], [1.1, 7.0], [0, 7.0]].map(([a, b]) => new THREE.Vector2(a, b)));
@@ -312,7 +343,7 @@ export function buildFort(scene, M, phone) {
   const bandY = [9.75, 10.05];
   B.add(lathe([[PLAN.rOut(bandY[0]) - 0.06, bandY[0]], [PLAN.rOut(bandY[0]) + 0.13, bandY[0]], [PLAN.rOut(bandY[1]) + 0.13, bandY[1]], [PLAN.rOut(bandY[1]) - 0.06, bandY[1]]], 72), M.plaster, [bx, 0, bz]);
   const nmB = Math.round((2 * Math.PI * (PLAN.rTop + 0.26)) / 1.18);
-  for (let i = 0; i < nmB; i++) { const a = (i / nmB) * Math.PI * 2 + 0.05, rr = (PLAN.rTop + PLAN.rOut(PLAN.top)) / 2; merlons.push([bx + Math.cos(a) * rr, PLAN.top, bz + Math.sin(a) * rr, Math.atan2(Math.cos(a), Math.sin(a)), 0.96]); }
+  for (let i = 0; i < nmB; i++) { const a = (i / nmB) * Math.PI * 2 + 0.05, rr = (PLAN.rTop + PLAN.rOut(PLAN.top)) / 2; burjM.push([bx + Math.cos(a) * rr, PLAN.top - 0.02, bz + Math.sin(a) * rr, Math.atan2(Math.cos(a), Math.sin(a)), 0.98]); }
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.3; if (Math.abs(a - D.a) < 0.4) continue; spouts.push([bx + Math.cos(a) * PLAN.rOut(10.15), 10.15, bz + Math.sin(a) * PLAN.rOut(10.15), Math.atan2(Math.cos(a), Math.sin(a))]); }
   [[3.6, 2.4], [4.5, 2.6], [2.6, 2.2], [5.4, 3.0]].forEach(([a, y]) => slits.push([bx + Math.cos(a) * PLAN.rOut(y), y, bz + Math.sin(a) * PLAN.rOut(y), Math.atan2(Math.cos(a), Math.sin(a)), 1]));
   // wooden lintels over the window openings and the door, outside
@@ -409,8 +440,25 @@ export function buildFort(scene, M, phone) {
   /* instanced details */
   const mg = merlonGeo(), mi = new THREE.InstancedMesh(mg, M.plaster, merlons.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = v3(1, 1, 1);
-  merlons.forEach(([x, y, z, ry, s = 1], i) => { q.setFromEuler(e.set(0, ry, 0, 'YXZ')); m4.compose(v3(x, y, z), q, v3(s, s, s * 1.06)); mi.setMatrixAt(i, m4); });
+  const jr = rng(77), tint = new THREE.Color();
+  merlons.forEach(([x, y, z, ry, s = 1], i) => {
+    q.setFromEuler(e.set((jr() - 0.5) * 0.03, ry + (jr() - 0.5) * 0.04, (jr() - 0.5) * 0.03, 'YXZ'));
+    m4.compose(v3(x, y, z), q, v3(s * (0.97 + jr() * 0.06), s * (0.95 + jr() * 0.08), s * 1.06)); mi.setMatrixAt(i, m4);
+    const k = 0.9 + jr() * 0.12; mi.setColorAt(i, tint.setRGB(k, k * (0.98 + jr() * 0.02), k * (0.95 + jr() * 0.04)));
+  });
   mi.castShadow = mi.receiveShadow = true; mi.name = 'merlons'; scene.add(mi);
+  // the burj's crown is seen from a few metres away: finer merlons in three hand-made variants
+  const fv = [0, 1, 2].map((k) => merlonGeo(true, k)), fl = [[], [], []];
+  burjM.forEach((m, i) => fl[(i * 7 + (i % 3)) % 3].push(m));
+  fl.forEach((list, k) => {
+    const im = new THREE.InstancedMesh(fv[k], M.merlon, list.length);
+    list.forEach(([x, y, z, ry, s = 1], i) => {
+      q.setFromEuler(e.set((jr() - 0.5) * 0.05, ry + (jr() - 0.5) * 0.06, (jr() - 0.5) * 0.05, 'YXZ'));
+      m4.compose(v3(x, y, z), q, v3(s * (0.96 + jr() * 0.08), s * (0.94 + jr() * 0.1), s)); im.setMatrixAt(i, m4);
+      const t = 0.86 + jr() * 0.16; im.setColorAt(i, tint.setRGB(t, t * (0.97 + jr() * 0.03), t * (0.93 + jr() * 0.05)));
+    });
+    im.castShadow = im.receiveShadow = true; im.name = 'burjMerlons'; scene.add(im);
+  });
   const sp = rbox(0.17, 0.15, 1.0, 0.02), si = new THREE.InstancedMesh(sp, M.teak, spouts.length);
   spouts.forEach(([x, y, z, ry], i) => { q.setFromEuler(e.set(0.08, ry, 0, 'YXZ')); m4.compose(v3(x, y, z), q, one); si.setMatrixAt(i, m4); });
   si.castShadow = true; si.receiveShadow = true; si.name = 'spouts'; scene.add(si);

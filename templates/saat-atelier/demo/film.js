@@ -122,7 +122,7 @@ function init() {
   W.root.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
   // the wrist form for the size view: a soft matte display arm that fades at both ends
   const wristTex = ctex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#000'); g.addColorStop(0.22, '#fff'); g.addColorStop(0.78, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, { srgb: false });
-  const wristM = new THREE.MeshPhysicalMaterial({ color: 0xc9b49a, roughness: 0.7, sheen: 0.6, sheenColor: 0xfff0e0, alphaMap: wristTex, transparent: true, opacity: 0, depthWrite: true });
+  const wristM = new THREE.MeshPhysicalMaterial({ color: 0x7d6a58, roughness: 0.8, sheen: 0.35, sheenColor: 0xd9c2a8, envMapIntensity: 0.35, alphaMap: wristTex, transparent: true, opacity: 0, depthWrite: true });
   const wristG = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true); wristG.rotateZ(Math.PI / 2);
   const wristMesh = new THREE.Mesh(wristG, wristM); wristMesh.visible = false; wristMesh.renderOrder = -1; W.root.add(wristMesh);
 
@@ -208,7 +208,6 @@ function init() {
     camera.fov = clamp(2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI, 24, 62);
     // the configurator: frame the floating watch, with room for the panel
     const panel = sm(0.93, 1, p), cfgK = sm(0.95, 1, p), sheet = sheetQ.matches && sheetH > 0;
-    scene.fog.near = lerp(520, 170, panel); scene.fog.far = lerp(1400, 460, panel);
     let shiftY = 0;
     if (panel > 0) {
       W.root.getWorldPosition(headW);
@@ -217,7 +216,7 @@ function init() {
         // fit the watch head (about 54 mm with the lugs) between the header and the row just above the sheet
         const cut = parseFloat(stage.style.getPropertyValue('--cut')) || 0;
         const top = 64 + 8, bot = H_ - cut - sheetH - 60, span = Math.max(90, bot - top);
-        dist = (54 * H_) / (2 * Math.tan(camera.fov * Math.PI / 360) * span) * lerp(1, 1.9, wristK);
+        dist = (54 * H_) / (2 * Math.tan(camera.fov * Math.PI / 360) * span) * lerp(1, 1.6, wristK);
         shiftY = H_ / 2 - (top + bot) / 2;
       }
       tmp.set(0, headW.y + lerp(0, 22, wristK), Z0 + dist);
@@ -227,6 +226,8 @@ function init() {
     const tall = clamp((1.2 - aspect) / 0.7, 0, 1) * (1 - panel);
     if (tall > 0) { tmp.copy(cp).sub(cl); cp.copy(cl).addScaledVector(tmp, lerp(1, phOf(p), tall)); }
     const dist = cp.distanceTo(cl);
+    // in the configurator the fog closes in just behind the watch, so the tray falls away into the dark
+    scene.fog.near = lerp(520, dist + 30, panel); scene.fog.far = lerp(1400, dist + 300, panel);
     camera.near = clamp(dist * 0.12, 0.6, 40); camera.far = Math.max(2400, dist * 30);
     // lead the subject away from the copy: sideways on wide screens (mirrored in Arabic), upward on tall ones;
     // in the configurator, away from the side panel or above the bottom sheet

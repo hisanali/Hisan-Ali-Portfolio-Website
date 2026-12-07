@@ -345,8 +345,9 @@ export function buildWorld({ scene, renderer, phone, fonts, dirty }) {
   // the name, in brass letters with a soft backlight
   const signT = get('sign');
   const signM = new THREE.MeshStandardMaterial({ map: signT, transparent: true, metalness: 0.85, roughness: 0.3, emissive: col('#ffb060'), emissiveMap: signT, emissiveIntensity: 0.55, depthWrite: false });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), signM); sign.position.set(2.75, 2.25, 0.035); sign.renderOrder = 4; root.add(sign);
-  wash(2.75, 2.25, 0.015, 2.4, 1.4, '#ffa050', 0.32);
+  // centred over the arch, so every framing of the door holds the whole name
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), signM); sign.position.set(0, 3.84, 0.035); sign.renderOrder = 4; root.add(sign);
+  wash(0, 3.84, 0.015, 2.4, 1.3, '#ffa050', 0.3);
   if (fonts) fonts.then(() => { const c = signT.image; drawSign(c.getContext('2d'), c.width, c.height); signT.needsUpdate = true; dirty(); });
   // date palms behind the wall and one on the street
   const frondTex = ctex(256, 512, (x, w, h) => {

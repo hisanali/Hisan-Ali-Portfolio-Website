@@ -64,8 +64,9 @@ export function buildGallery({ scene, M, burj, phone }) {
   sg.applyMatrix4(new THREE.Matrix4().makeBasis(V(0, 0, -1), V(0, 1, 0), V(1, 0, 0)).setPosition(S.x - S.w / 2, PLAN.floor, S.z0));
   B.add(sg, M.plasterIn);
   // a teak hand rail on the open side
-  { const g = new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(run, rise), 8); const ang = Math.atan2(rise, run); g.rotateX(Math.PI / 2 + ang); B.add(g, M.teak, [S.x - S.w / 2 - 0.05, PLAN.floor + rise / 2 + 0.92, S.z0 - run / 2]); }
-  [0.12, 0.5, 0.88].forEach((t) => B.add(new THREE.CylinderGeometry(0.022, 0.022, 0.92, 6), M.teak, [S.x - S.w / 2 - 0.05, PLAN.floor + rise * t + 0.46 + 0.02, S.z0 - run * t]));
+  // it stops where the flight passes under the ceiling, so nothing pokes up through the hatch
+  { const t1 = 0.66, L = Math.hypot(run, rise) * t1, g = new THREE.CylinderGeometry(0.03, 0.03, L, 8); const ang = Math.atan2(rise, run); g.rotateX(Math.PI / 2 + ang); B.add(g, M.teak, [S.x - S.w / 2 - 0.05, PLAN.floor + rise * t1 / 2 + 0.92, S.z0 - run * t1 / 2]); }
+  [0.04, 0.35, 0.66].forEach((t) => B.add(new THREE.CylinderGeometry(0.022, 0.022, 0.92, 6), M.teak, [S.x - S.w / 2 - 0.05, PLAN.floor + rise * t + 0.46 + 0.02, S.z0 - run * t]));
 
   /* the tower door, open against the reveal; the window shutters */
   const D = PLAN.door, dw = 2 * D.w * PLAN.rIn;
@@ -142,7 +143,7 @@ export function buildGallery({ scene, M, burj, phone }) {
   addLamp(W(1.6, PLAN.floor + 2.9, -1.6), PLAN.ceil - PLAN.floor - 2.9 - 0.62 - 0.08, 1.3);
   const roofLamps = [];
   const nmB = Math.round((2 * Math.PI * (PLAN.rTop + 0.26)) / 1.18);
-  [1, 6, 10, 33].forEach((k) => {
+  [1, 6, 10, 13, 17, 33].forEach((k) => {
     const a = 0.05 + ((k + 0.5) * Math.PI * 2) / nmB, r0 = (PLAN.rTop + PLAN.rOut(PLAN.top)) / 2, p = W(Math.cos(a) * r0, PLAN.top - 0.025, Math.sin(a) * r0);
     B.add(L.brass, M.brass, p, [0, 0, 0], 1.2); B.add(L.glass, lampMat, p, [0, 0, 0], 1.2);
     const g2 = glow(0xffa040, 2.2, 0); g2.position.set(p[0], p[1] + 0.27, p[2]); scene.add(g2); roofLamps.push(g2);
@@ -150,9 +151,23 @@ export function buildGallery({ scene, M, burj, phone }) {
   // a low curb around the hatch on the roof
   const hc = [H[0] - 0.12, H[1] - 0.12, H[2] + 0.12, H[3] + 0.12];
   [[hc[0], hc[1], hc[0] + 0.12, hc[3]], [hc[2] - 0.12, hc[1], hc[2], hc[3]], [hc[0], hc[3] - 0.12, hc[2], hc[3]]].forEach(([x0, z0, x1, z1]) => B.add(rbox(x1 - x0, 0.3, z1 - z0, 0.03), M.plaster, W((x0 + x1) / 2, PLAN.deck + 0.13, (z0 + z1) / 2)));
-  // rugs and cushions on the roof for night tours
-  B.add(rbox(2.6, 0.03, 1.4, 0.01), new THREE.MeshStandardMaterial({ map: rug(), roughness: 0.95 }), W(-1.5, PLAN.deck + 0.01, -2.2), [0, 0.5, 0]);
-  [[-2.4, -1.4], [-0.9, -2.6], [-2.2, -3.0]].forEach(([x, z]) => B.add(rbox(0.7, 0.18, 0.45, 0.08), new THREE.MeshStandardMaterial({ color: 0x8e2f24, roughness: 0.95 }), W(x, PLAN.deck + 0.11, z), [0, 0.5, 0]));
+  // a plastered coping round the inside of the parapet, where the merlons sit
+  B.add(lathe([[PLAN.rTop + 0.02, PLAN.top + 0.005], [PLAN.rTop - 0.08, PLAN.top - 0.03], [PLAN.rTop - 0.07, PLAN.top - 0.17], [PLAN.rTop + 0.02, PLAN.top - 0.2]], 96), M.plaster, [bx, 0, bz]);
+  B.add(lathe([[PLAN.rTop + 0.02, PLAN.deck - 0.01], [PLAN.rTop - 0.1, PLAN.deck - 0.01], [PLAN.rTop - 0.09, PLAN.deck + 0.14], [PLAN.rTop + 0.02, PLAN.deck + 0.16]], 96), M.plaster, [bx, 0, bz]);
+  // rugs, cushions, a coffee tray and floor lanterns on the roof, laid out for the night tours
+  const rugM = new THREE.MeshStandardMaterial({ map: rug(), roughness: 0.95 });
+  B.add(rbox(2.8, 0.03, 1.6, 0.01), rugM, W(-3.3, PLAN.deck + 0.01, 1.7), [0, 1.95, 0]);
+  B.add(rbox(1.9, 0.03, 1.2, 0.01), rugM, W(-1.6, PLAN.deck + 0.012, -2.3), [0, 0.5, 0]);
+  const cushion = new THREE.MeshStandardMaterial({ color: 0x8e2f24, roughness: 0.95 }), cushion2 = new THREE.MeshStandardMaterial({ color: 0x2f4a5a, roughness: 0.95 });
+  [[-4.6, 1.2, 1.95, cushion], [-4.2, 2.6, 2.3, cushion2], [-2.2, 0.7, 1.4, cushion2], [-1.0, -1.6, 0.5, cushion], [-2.3, -3.0, 0.5, cushion]].forEach(([x, z, r, m]) => B.add(rbox(0.72, 0.2, 0.46, 0.09), m, W(x, PLAN.deck + 0.12, z), [0, r, 0]));
+  B.add(lathe([[0, 0], [0.3, 0], [0.32, 0.03], [0.3, 0.04], [0, 0.04]], 24), M.brass, W(-3.3, PLAN.deck + 0.03, 1.7));
+  B.add(L.brass, M.brass, W(-3.2, PLAN.deck + 0.07, 1.62), [0, 0, 0], 0.32);
+  [[-3.05, 1.85], [-3.45, 1.9], [-3.5, 1.5]].forEach(([x, z]) => B.add(lathe([[0, 0], [0.03, 0], [0.045, 0.05], [0.04, 0.05], [0.026, 0.005], [0, 0.005]], 12), M.clay, W(x, PLAN.deck + 0.07, z)));
+  [[-5.15, 0.55], [-2.05, 3.0]].forEach(([x, z]) => {
+    const p = W(x, PLAN.deck + 0.02, z);
+    B.add(L.brass, M.brass, p, [0, 0, 0], 1.25); B.add(L.glass, lampMat, p, [0, 0, 0], 1.25);
+    const g2 = glow(0xffa040, 1.9, 0); g2.position.set(p[0], p[1] + 0.3, p[2]); scene.add(g2); roofLamps.push(g2);
+  });
 
   B.build(scene, { cast: true, receive: true });
 

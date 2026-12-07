@@ -98,7 +98,10 @@ const SWIM_NORMAL = /* glsl */`
   objectNormal = lrF * objectNormal.x + lrUp * objectNormal.y + lrRt * objectNormal.z;
 `;
 const swimBegin = (wiggle) => /* glsl */`
-  { float lrNear = smoothstep(0.9, 3.6, distance(lrP0, uCam)); vec3 lp = transformed * aT.w * lrNear; float u = uv.x;
+  { // keep every swimmer out of the camera's near zone: it is pushed out to a 4.5 m bubble, then shrinks if still close
+    vec3 lrDc = lrP0 - uCam; float lrDd = length(lrDc);
+    lrP0 += lrDc / max(lrDd, 1e-3) * max(0.0, 4.5 - lrDd) * 0.9;
+    float lrNear = smoothstep(1.2, 3.8, distance(lrP0, uCam)); vec3 lp = transformed * aT.w * lrNear; float u = uv.x;
     ${wiggle}
     transformed = lrP0 + lrRt * aS.z + lrUp * aS.w + vec3(0.0, sin(uTime * 0.7 + aS.y * 5.0) * 0.12, 0.0) + lrF * lp.x + lrUp * lp.y + lrRt * lp.z; }
 `;
@@ -148,7 +151,7 @@ function fin(pts, col, thick = 0.004, at = [0, 0, 0], rot = [0, 0, 0], len = 1) 
 const spindle = (a = 0.5, b = 1.4) => { const um = a / (a + b), k = 1 / (Math.pow(um, a) * Math.pow(1 - um, b)); return (u) => Math.min(1, k * Math.pow(u, a) * Math.pow(Math.max(0, 1 - u), b)); };
 function fishKinds() {
   const fus = merge([
-    { g: bodyGeo({ len: 0.34, h: 0.075, w: 0.038, prof: spindle(0.55, 1.35), color: (u, s) => (s > 0.55 ? [1.0, 0.78, 0.18] : s > 0.05 ? [0.16, 0.42, 0.86] : [0.88, 0.92, 0.96]).map((c) => (u < 0.1 && Math.abs(s) < 0.4 ? c * 0.5 : c)) }) },
+    { g: bodyGeo({ len: 0.34, h: 0.075, w: 0.038, prof: spindle(0.55, 1.35), color: (u, s) => (s > 0.62 ? [0.08, 0.24, 0.62] : s > 0.3 ? [1.0, 0.74, 0.1] : s > -0.38 ? [0.14, 0.44, 0.9] : [0.62, 0.76, 0.9]).map((c) => (u < 0.1 && Math.abs(s) < 0.4 ? c * 0.45 : c)) }) },
     { g: fin([[0, 0], [-0.09, 0.07], [-0.07, 0.0], [-0.09, -0.07]], [1.0, 0.76, 0.2], 0.004, [-0.15, 0, 0], [0, 0, 0], 0.34) },
   ], true);
   const snap = merge([
@@ -362,7 +365,7 @@ export function buildReef({ scene, world, phone = false }) {
 
   /* ---------- fish ---------- */
   const kinds = fishKinds();
-  const fishMat = (amp, o = {}) => swimMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.12, envMap: env, envMapIntensity: 0.45, ...o }),
+  const fishMat = (amp, o = {}) => swimMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.04, envMap: env, envMapIntensity: 0.22, ...o }),
     `lp.z += sin(uTime * 8.0 + aS.y * 13.0 - u * 6.0) * ${amp} * u * u;`);
   const fr = rng(55);
   const school = (n, c, r, speed, spread, lat, ver, tint, size) => {

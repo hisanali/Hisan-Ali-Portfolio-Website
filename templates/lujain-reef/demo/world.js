@@ -427,58 +427,144 @@ export function buildWorld({ renderer, phone = false }) {
   /* ---------- the dive boat ---------- */
   const boat = new THREE.Group(); boat.position.copy(BOAT); scene.add(boat);
   {
-    // a lofted hull: stations from the stern (x = -7) to the bow (x = +7.4)
-    const st = [];
-    for (let i = 0; i <= 22; i++) {
-      const t = i / 22, x = -7 + t * 14.4;
-      const bow = sm(0.62, 1, t);
-      const half = 2.05 * (1 - Math.pow(bow, 1.6) * 0.97) * (1 - 0.06 * (1 - sm(0, 0.1, t)));
-      const keel = -1.05 + 0.15 * (1 - sm(0, 0.15, t)) + 0.5 * Math.pow(bow, 2);
-      const deck = 1.05 + 0.45 * Math.pow(bow, 1.5);
-      st.push({ x, half, keel, deck });
-    }
-    const prof = (s, v) => { // v in [-1, 1] across the section, from the deck edge (port) round the keel to the deck edge (starboard)
-      const a = Math.abs(v), side = Math.sign(v) || 1;
-      let y, z;
-      if (a > 0.55) { const k = (a - 0.55) / 0.45; y = lerp(-0.25, s.deck, k); z = s.half * (0.9 + 0.1 * Math.sin(k * Math.PI / 2)); }
-      else { const k = a / 0.55; y = lerp(s.keel, -0.25, Math.pow(k, 0.9)); z = s.half * 0.9 * Math.pow(k, 1.05); }
-      return [s.x, y, z * side];
+    // hull lines: stern (x = -7) to a flared bow (x = +7.4); waterline is y = 0
+    const X0 = -7, LEN = 14.4;
+    const lines = (t) => {
+      const b = sm(0.58, 1, t);
+      const hd = 2.1 * (1 - Math.pow(b, 1.7) * 0.965) * (1 - 0.05 * (1 - sm(0, 0.14, t)));
+      const hc = hd * lerp(0.9, 0.5, b);
+      const keel = -0.95 + 0.1 * (1 - sm(0, 0.2, t)) + 0.92 * Math.pow(b, 2.2);
+      const yc = Math.max(-0.16, keel + 0.06);
+      const deck = 1.02 + 0.55 * Math.pow(b, 1.6);
+      return { x: X0 + LEN * t, hd, hc, keel, yc, deck };
     };
-    const NV = 26, P = [], Cc = [], I = [];
-    const cTop = new THREE.Color(0xf5f2ec), cBand = new THREE.Color(0x0f3a52), cBot = new THREE.Color(0x24414f), c = new THREE.Color();
-    st.forEach((s) => { for (let j = 0; j <= NV; j++) { const v = -1 + 2 * j / NV, p = prof(s, v); P.push(...p); c.copy(p[1] > 0.12 ? cTop : p[1] > -0.12 ? cBand : cBot); Cc.push(c.r, c.g, c.b); } });
-    for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-    // transom
-    const tb = P.length / 3; const s0 = st[0];
-    for (let j = 0; j <= NV; j++) { const p = prof(s0, -1 + 2 * j / NV); P.push(p[0], p[1], p[2]); c.copy(p[1] > 0.12 ? cTop : cBand); Cc.push(c.r, c.g, c.b); }
-    P.push(s0.x, (s0.keel + s0.deck) / 2, 0); Cc.push(cTop.r, cTop.g, cTop.b);
-    for (let j = 0; j < NV; j++) I.push(tb + NV + 1, tb + j + 1, tb + j);
-    const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hull.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); hull.setIndex(I); hull.computeVertexNormals();
-    const hullMat = std(0xffffff, { vertexColors: true, roughness: 0.35, envMap: skyEnv, envMapIntensity: 0.8, side: THREE.DoubleSide });
+    // half-breadth at height y: a deep V below the chine, flared topsides above it
+    const zAt = (s, y) => {
+      if (y <= s.yc) { const k = clamp((y - s.keel) / Math.max(1e-4, s.yc - s.keel)); return s.hc * Math.pow(k, 0.72); }
+      const k = clamp((y - s.yc) / Math.max(1e-4, s.deck - s.yc)); return s.hc + (s.hd - s.hc) * (1 - (1 - k) * (1 - k));
+    };
+    const NS = 40, ST = Array.from({ length: NS + 1 }, (_, i) => lines(Math.pow(i / NS, 0.92)));
+    const deckAt = (x) => { const t = clamp((x - X0) / LEN); return lines(t); };
+    // painted bands with their own vertices, so every paint line is crisp
+    const BANDS = [
+      [-9, -0.01, 0x123a50, 5], [-0.01, 0.15, 0xf0a868, 1], [0.15, 'd-0.36', 0xf6f3ee, 5], ['d-0.36', 'd-0.17', 0x2ec4c0, 1], ['d-0.17', 'd', 0xf6f3ee, 1],
+    ];
+    const yOf = (v, s) => (typeof v === 'number' ? v : s.deck - (v === 'd' ? 0 : parseFloat(v.slice(2))));
+    const P = [], Cc = [], col = new THREE.Color();
+    const quad = (a, b, c, d) => { P.push(...a, ...b, ...c, ...a, ...c, ...d); for (let k = 0; k < 6; k++) Cc.push(col.r, col.g, col.b); };
+    BANDS.forEach(([ya, yb, hex, rows]) => {
+      col.set(hex).convertSRGBToLinear();
+      const ring = ST.map((s) => { const lo = clamp(yOf(ya, s), s.keel, s.deck), hi = clamp(yOf(yb, s), s.keel, s.deck); return Array.from({ length: rows + 1 }, (_, r) => { const y = lerp(lo, hi, r / rows); return [s.x, y, zAt(s, y)]; }); });
+      for (const side of [1, -1]) {
+        for (let i = 0; i < NS; i++) for (let r = 0; r < rows; r++) {
+          const f = (p) => [p[0], p[1], p[2] * side];
+          const a = f(ring[i][r]), b = f(ring[i + 1][r]), c = f(ring[i + 1][r + 1]), d = f(ring[i][r + 1]);
+          if (side > 0) quad(a, b, c, d); else quad(a, d, c, b);
+        }
+      }
+      // transom: the same band, straight across the stern
+      const s0 = ST[0], tr = ring[0];
+      for (let r = 0; r < rows; r++) { const a = tr[r], b = tr[r + 1]; quad([s0.x, a[1], a[2]], [s0.x, a[1], -a[2]], [s0.x, b[1], -b[2]], [s0.x, b[1], b[2]]); }
+    });
+    const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hull.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); hull.computeVertexNormals();
+    const hullMat = std(0xffffff, { vertexColors: true, roughness: 0.26, envMap: skyEnv, envMapIntensity: 1.0, side: THREE.DoubleSide });
     const hm = new THREE.Mesh(hull, hullMat); hm.castShadow = hm.receiveShadow = true; boat.add(hm);
-    // deck (sits 6 cm under the gunwale, inside the hull)
-    const deckShape = new THREE.Shape(); st.forEach((s, i) => { const z = s.half * 0.94 - 0.06; if (i === 0) deckShape.moveTo(s.x + 0.06, -z); else deckShape.lineTo(s.x, -z); });
-    [...st].reverse().forEach((s) => deckShape.lineTo(s.x, s.half * 0.94 - 0.06));
-    const deckG = new THREE.ExtrudeGeometry(deckShape, { depth: 0.08, bevelEnabled: false }); deckG.rotateX(Math.PI / 2);
-    const teak = std(0xb58a5a, { roughness: 0.7 });
-    const dk = new THREE.Mesh(deckG, teak); dk.position.y = 0.98; dk.receiveShadow = true; boat.add(dk);
+
+    // cockpit deck, 12 cm under the sheer and 4 cm inside the hull skin
+    const DY = 0.9, dz = (s) => Math.max(0.05, zAt(s, DY) - 0.04);
+    const ds = new THREE.Shape(); ST.forEach((s, i) => (i ? ds.lineTo(s.x, -dz(s)) : ds.moveTo(s.x + 0.04, -dz(s))));
+    [...ST].reverse().forEach((s) => ds.lineTo(s.x, dz(s)));
+    const deckG = new THREE.ExtrudeGeometry(ds, { depth: 0.06, bevelEnabled: false }); deckG.rotateX(Math.PI / 2);
+    const teak = std(0xb98d5c, { roughness: 0.62 });
+    const dk = new THREE.Mesh(deckG, teak); dk.position.y = DY; dk.receiveShadow = true; boat.add(dk);
+
     const bp = new Map(); const badd = (m, g, mm) => { if (!bp.has(m)) bp.set(m, []); bp.get(m).push({ g, m: mm }); };
-    const hullW = std(0xf8f6f2, { roughness: 0.4, envMap: skyEnv, envMapIntensity: 0.7 }), navy = std(0x123c56, { roughness: 0.5 }), tank = std(0xf2b233, { roughness: 0.35, metalness: 0.3, envMap: skyEnv }),
-      tint = std(0x22404e, { roughness: 0.08, metalness: 0.3, envMap: skyEnv, envMapIntensity: 1.4 });
-    badd(hullW, rbox(5.4, 2.0, 3.0, 0.22), M(0.6, 1.95, 0));
-    badd(tint, rbox(5.0, 0.8, 3.06, 0.14), M(0.6, 2.35, 0));
-    badd(hullW, rbox(6.8, 0.16, 3.4, 0.06), M(0.0, 3.08, 0));
-    for (const s of [-1, 1]) for (const x of [-3.1, -0.5]) badd(steel, new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8), M(x, 2.45, s * 1.55));
-    badd(navy, rbox(1.2, 0.5, 1.2, 0.1), M(1.2, 3.40, 0));
-    for (let i = 0; i < 10; i++) badd(tank, new THREE.CylinderGeometry(0.09, 0.09, 0.62, 12), M(-3.6 + (i % 5) * 0.32, 1.27, (i < 5 ? -1 : 1) * 1.25));
-    for (const s of [-1, 1]) badd(steel, tube([[-6.8, 1.6, s * 1.75], [-1, 1.62, s * 1.95], [4, 1.8, s * 1.7], [6.6, 2.1, s * 0.4]], 0.03, 30, 6), null);
-    badd(steel, tube([[-7.05, 1.2, -0.45], [-7.2, 0.2, -0.45], [-7.25, -0.8, -0.45]], 0.03, 8, 6), null);
-    badd(steel, tube([[-7.05, 1.2, 0.45], [-7.2, 0.2, 0.45], [-7.25, -0.8, 0.45]], 0.03, 8, 6), null);
-    for (let k = 0; k < 4; k++) badd(steel, new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), M(-7.15 - k * 0.02, 0.8 - k * 0.5, 0, 0, 0, Math.PI / 2));
+    const gel = (hex, o = {}) => std(hex, { roughness: 0.3, envMap: skyEnv, envMapIntensity: 0.9, ...o });
+    const hullW = gel(0xf6f3ee), turq = gel(0x2ec4c0), navy = gel(0x123c56, { roughness: 0.45 }),
+      tint = std(0x0d1c24, { roughness: 0.05, metalness: 0.5, envMap: skyEnv, envMapIntensity: 1.6 }),
+      chrome = std(0xe6eaee, { roughness: 0.18, metalness: 0.9, envMap: skyEnv, envMapIntensity: 1.1 }),
+      cushion = std(0x1f4c5e, { roughness: 0.85 });
+    const TANK = [0xf0a868, 0x2ec4c0, 0xf2c230, 0xd8dde2].map((h) => gel(h, { roughness: 0.32, metalness: 0.25 }));
+
+    // gunwale cap along the sheer, meeting at the stem
+    for (const sd of [1, -1]) badd(teak, tube(ST.map((s) => [s.x, s.deck + 0.015, sd * Math.max(0.02, s.hd - 0.02)]), 0.06, 60, 8), null);
+    // cabin: rounded, with a raked windscreen and a wrap of dark tinted glass
+    const rake = (g, x0, half, y0) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); if (x > 0) p.setX(i, x - Math.max(0, y - y0) * 0.5 * (x / half)); } g.computeVertexNormals(); return g; };
+    const CX = 1.3, CL = 4.2, CH = 1.7, CW = 2.5, CY = DY + CH / 2 - 0.03;
+    badd(hullW, rake(rbox(CL, CH, CW, 0.32, 3), 0, CL / 2, -CH / 2 + 0.55), M(CX, CY, 0));
+    badd(tint, rake(rbox(CL + 0.04, 0.72, CW + 0.04, 0.33, 3), 0, CL / 2 + 0.02, CY - CH / 2 + 0.55 - (DY + 1.12)), M(CX, DY + 1.12, 0));
+    badd(turq, rbox(CL + 0.05, 0.06, CW + 0.05, 0.03), M(CX - 0.03, DY + 0.36, 0));
+    badd(navy, rbox(1.1, 0.06, 0.9, 0.03), M(CX - 0.4, DY + CH + 0.0, 0)); // roof hatch
+    badd(navy, rbox(0.06, 1.25, 0.8, 0.03), M(CX - CL / 2 - 0.01, DY + 0.66, 0)); // cabin door
+    // hardtop on posts, with a turquoise edge
+    const HX = -1.0, HL = 7.6, HW = 3.2, HY = DY + 2.18;
+    badd(hullW, rbox(HL, 0.16, HW, 0.07, 2), M(HX, HY, 0));
+    badd(turq, rbox(HL + 0.06, 0.07, HW + 0.06, 0.07, 2), M(HX, HY, 0));
+    for (const sd of [1, -1]) {
+      badd(chrome, tube([[HX - HL / 2 + 0.35, DY - 0.02, sd * 1.5], [HX - HL / 2 + 0.35, HY - 0.6, sd * 1.5], [HX - HL / 2 + 0.4, HY, sd * 1.45]], 0.045, 10, 8), null);
+      badd(chrome, tube([[-1.9, DY - 0.02, sd * 1.62], [-1.9, HY - 0.5, sd * 1.6], [-1.85, HY, sd * 1.5]], 0.04, 10, 8), null);
+      badd(chrome, new THREE.CylinderGeometry(0.04, 0.04, HY - (DY + CH) + 0.12, 8), M(CX + 0.9, (HY + DY + CH) / 2 - 0.03, sd * 0.95));
+    }
+    badd(navy, rbox(0.9, 0.28, 0.9, 0.08), M(HX + 1.6, HY + 0.2, 0));
+    badd(chrome, new THREE.CylinderGeometry(0.015, 0.025, 1.6, 6), M(HX + 1.9, HY + 1.0, 0.25));
+    // dive benches and tank racks down both sides of the aft deck, a row of coloured cylinders
+    for (const sd of [1, -1]) {
+      badd(hullW, rbox(4.6, 0.44, 0.6, 0.06), M(-4.1, DY + 0.2, sd * 1.42));
+      badd(cushion, rbox(4.5, 0.08, 0.5, 0.03), M(-4.1, DY + 0.44, sd * 1.36));
+      badd(chrome, rbox(4.5, 0.05, 0.05, 0.02), M(-4.1, DY + 1.0, sd * 1.66));
+      for (let i = 0; i < 7; i++) {
+        const x = -6.1 + i * 0.66, z = sd * 1.6, m = TANK[(i + (sd > 0 ? 0 : 2)) % 4];
+        badd(m, lathe([[0, 0], [0.1, 0], [0.11, 0.06], [0.11, 0.6], [0.08, 0.68], [0.03, 0.7], [0, 0.7]], 16), M(x, DY + 0.4, z));
+        badd(chrome, new THREE.CylinderGeometry(0.03, 0.03, 0.1, 8), M(x, DY + 1.13, z));
+        badd(navy, new THREE.SphereGeometry(0.045, 10, 8), M(x, DY + 1.2, z));
+      }
+    }
+    // rails on stanchions, joining in a bow pulpit
+    for (const sd of [1, -1]) {
+      const top = [];
+      for (let x = -6.6; x <= 6.6; x += 1.32) {
+        const s = deckAt(x), z = sd * Math.max(0.2, s.hd - 0.14);
+        badd(chrome, new THREE.CylinderGeometry(0.025, 0.025, 0.82, 6), M(x, s.deck + 0.39, z));
+        top.push([x, s.deck + 0.8, z]);
+      }
+      top.push([7.15, deckAt(7.15).deck + 0.78, sd * 0.12], [7.3, deckAt(7.3).deck + 0.76, 0]);
+      badd(chrome, tube(top, 0.028, 70, 6), null);
+    }
+    // swim platform and ladder at the stern
+    badd(teak, rbox(1.05, 0.1, 3.0, 0.03), M(X0 - 0.47, 0.34, 0));
+    for (const sd of [1, -1]) badd(chrome, tube([[X0 - 0.75, -1.25, sd * 0.32], [X0 - 0.75, 0.3, sd * 0.32], [X0 - 0.7, 1.05, sd * 0.32], [X0 - 0.3, 1.22, sd * 0.32], [X0 + 0.05, DY + 0.18, sd * 0.32]], 0.03, 24, 6), null);
+    for (const y of [-1.05, -0.6, -0.15]) badd(chrome, new THREE.CylinderGeometry(0.025, 0.025, 0.64, 6), M(X0 - 0.75, y, 0, Math.PI / 2, 0, 0));
     bp.forEach((list, m) => { const mesh = new THREE.Mesh(merge(list), m); mesh.castShadow = mesh.receiveShadow = true; boat.add(mesh); });
     // mooring line down to the sand
     const ml = new THREE.Mesh(tube([[7.0, 0.9, 0], [9, -1.5, -0.6], [12, -4, -1.4]], 0.035, 20, 6), rope); boat.add(ml);
     anim.push((t) => { boat.position.y = BOAT.y + Math.sin(t * 0.9) * 0.06; boat.rotation.z = Math.sin(t * 0.7) * 0.012; boat.rotation.x = Math.sin(t * 0.55 + 1) * 0.018; });
+
+    // a soft ring of foam and ripples where the hull sits in the water (seen from above only)
+    const ripMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: WU.uTime },
+      vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */`
+        uniform float uTime; varying vec2 vQ;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main(){
+          vec2 q = vQ - vec2(0.2, 0.0);
+          float d = (length(vec2(q.x / 7.5, q.y / 2.05)) - 1.0) * 2.05;
+          if (d < -0.05) discard;
+          float nz = n2(vQ * 1.6 + uTime * 0.35) * 0.6 + n2(vQ * 4.0 - uTime * 0.5) * 0.4;
+          float foam = exp(-max(d, 0.0) * 7.0) * smoothstep(0.35, 0.8, nz + 0.15);
+          float ring = pow(0.5 + 0.5 * sin(d * 4.2 - uTime * 1.5), 6.0) * exp(-d * 0.45) * smoothstep(0.0, 0.6, d);
+          float edge = 1.0 - smoothstep(0.7, 1.0, max(abs(vQ.x) / 13.0, abs(vQ.y) / 6.5));
+          float a = clamp(foam * 0.32 + ring * 0.12, 0.0, 1.0) * edge;
+          gl_FragColor = vec4(vec3(0.96, 0.98, 1.0) * a, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    const rip = new THREE.Mesh(new THREE.PlaneGeometry(26, 13).rotateX(-Math.PI / 2), ripMat);
+    rip.position.set(BOAT.x, 0.03, BOAT.z); rip.renderOrder = 21; scene.add(rip);
   }
 
   /* ---------- distant islets and the Hajar on the horizon ---------- */
