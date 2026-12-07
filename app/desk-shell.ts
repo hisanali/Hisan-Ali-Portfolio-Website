@@ -142,6 +142,7 @@ const arSections: Section[] = [
     { label: 'الدراسات والأبحاث', href: '/work/#studies', hint: 'English' }
   ] },
   { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
+    { label: 'حاسبة ميزانية إعلانات جوجل', href: '/ar/tools/google-ads-calculator/' },
     { label: 'مولّد روابط واتساب', href: '/ar/tools/whatsapp-link-generator/' },
     { label: 'مولّد رموز QR', href: '/ar/tools/qr-code-generator/' },
     { label: 'الكلمات المفتاحية والوسوم', href: '/ar/tools/keyword-hashtag-builder/' },

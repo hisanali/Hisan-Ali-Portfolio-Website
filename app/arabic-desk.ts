@@ -123,6 +123,7 @@ const homeCardIcons: [string, string][] = [
   ['var(--sun);--on:#0d1122', icon('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>')],
 ];
 const arabicTools: [string, string, string, string][] = [
+  ['/ar/tools/google-ads-calculator/', 'حاسبة ميزانية إعلانات جوجل', 'قدّر تكلفة حملتك والاستفسارات المتوقعة بالريال العُماني.', '<path d="M4 20h16M7 16v-4M12 16V7M17 16v-7"/>'],
   ['/ar/tools/whatsapp-link-generator/', 'مولّد روابط واتساب', 'رابط ورسالة جاهزة وزر لموقعك.', '<use href="#d-whatsapp"/>'],
   ['/ar/tools/qr-code-generator/', 'مولّد رموز QR', 'لموقعك أو واتساب أو الواي فاي، بألوانك.', '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h.01M18 14h2"/>'],
   ['/ar/tools/keyword-hashtag-builder/', 'الكلمات المفتاحية والوسوم', 'نظّف القوائم وحوّلها إلى وسوم.', '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>'],
@@ -150,8 +151,10 @@ function arabicHome(main: string) {
       return tint ? `${card}<span class="ar-ic" style="--c:${tint[0]}">${tint[1]}</span>` : card;
     });
   }
-  if (!/ar-sec-tools/.test(main)) {
-    const tools = `<section class="ar-sec ar-sec-tools"><h2 id="ar-free-tools">أدوات مجانية بالعربية</h2><p class="ar-sub">أدوات صغيرة صنعتها بنفسي، تعمل في المتصفح مجانًا ودون تسجيل.</p><div class="ar-tools">${arabicTools.map(([href, name, line, paths]) => `<a href="${href}"><span class="ar-ic">${icon(paths)}</span><b>${name}</b><small>${line}</small></a>`).join('')}</div></section>`;
+  const tools = `<section class="ar-sec ar-sec-tools"><h2 id="ar-free-tools">أدوات مجانية بالعربية</h2><p class="ar-sub">أدوات صغيرة صنعتها بنفسي، تعمل في المتصفح مجانًا ودون تسجيل.</p><div class="ar-tools">${arabicTools.map(([href, name, line, paths]) => `<a href="${href}"><span class="ar-ic">${icon(paths)}</span><b>${name}</b><small>${line}</small></a>`).join('')}</div></section>`;
+  if (/ar-sec-tools/.test(main)) {
+    main = main.replace(/<section class="ar-sec ar-sec-tools">[\s\S]*?<\/section>/, tools);
+  } else {
     main = main.replace(/(<section class="ar-sec"><h2[^>]*>ماذا أقدّم<\/h2>[\s\S]*?<\/section>)/, `$1${tools}`);
     // a page that already has its side panel gets the new section in the panel's list too
     main = main.replace(/(<li><a href="#[^"]+">ماذا أقدّم<\/a><\/li>)/, '$1<li><a href="#ar-free-tools">أدوات مجانية بالعربية</a></li>');
