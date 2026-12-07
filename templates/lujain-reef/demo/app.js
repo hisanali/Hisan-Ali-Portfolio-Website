@@ -83,7 +83,7 @@
     if (innerWidth > 760) { const w = pick.offsetWidth + parseFloat(getComputedStyle(pick).insetInlineStart || 0); LR.film.setInset((ar() ? 1 : -1) * w * 0.5, 0); }
     else { const h = stage.clientHeight - pick.getBoundingClientRect().top + stage.getBoundingClientRect().top; LR.film.setInset(0, Math.max(0, h * 0.5 - 24)); }
   }
-  addEventListener('resize', inset);
+  addEventListener('resize', () => { if (gl === false) show(); else inset(); });
   langHooks.push(inset);
   function go(i) {
     i = Math.max(0, Math.min(CH.length - 1, i));

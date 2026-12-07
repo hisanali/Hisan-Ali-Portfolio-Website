@@ -194,29 +194,47 @@ function init() {
     return { ex, build };
   }
 
-  function placeCamera(st) {
+  // the configurator is a side panel on wide screens and a bottom sheet on phones (same query as the stylesheet)
+  const sheetQ = matchMedia('(max-width: 760px), (max-aspect-ratio: 5/6)');
+  const cfgEl = document.getElementById('cfg');
+  let sheetH = 0;
+  const measureSheet = () => { const h = sheetQ.matches && cfgEl ? cfgEl.offsetHeight : 0; if (h !== sheetH) { sheetH = h; dirty = true; kick(); } };
+  if (cfgEl && window.ResizeObserver) new ResizeObserver(measureSheet).observe(cfgEl);
+  sheetQ.addEventListener('change', measureSheet);
+  function placeCamera() {
     const u = uOf(p);
     posC.getPoint(u, cp); lookC.getPoint(u, cl);
+    const hf = 46 * Math.PI / 180;
+    camera.fov = clamp(2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI, 24, 62);
     // the configurator: frame the floating watch, with room for the panel
-    const panel = sm(0.93, 1, p);
+    const panel = sm(0.93, 1, p), cfgK = sm(0.95, 1, p), sheet = sheetQ.matches && sheetH > 0;
     scene.fog.near = lerp(520, 170, panel); scene.fog.far = lerp(1400, 460, panel);
+    let shiftY = 0;
     if (panel > 0) {
       W.root.getWorldPosition(headW);
-      const dist = lerp(150, 260, wristK) * (aspect < 0.8 ? 0.7 : aspect < 1.2 ? 1.1 : 1);
+      let dist = lerp(150, 260, wristK) * (aspect < 1.2 ? 1.1 : 1);
+      if (sheet) {
+        // fit the watch head (about 54 mm with the lugs) between the header and the row just above the sheet
+        const cut = parseFloat(stage.style.getPropertyValue('--cut')) || 0;
+        const top = 64 + 8, bot = H_ - cut - sheetH - 60, span = Math.max(90, bot - top);
+        dist = (54 * H_) / (2 * Math.tan(camera.fov * Math.PI / 360) * span) * lerp(1, 1.9, wristK);
+        shiftY = H_ / 2 - (top + bot) / 2;
+      }
       tmp.set(0, headW.y + lerp(0, 22, wristK), Z0 + dist);
       cp.lerp(tmp, panel); cl.lerp(tmp.set(0, headW.y + lerp(0, -6, wristK), Z0), panel);
     }
-    // a portrait screen sees less across: step back while the shot is wide
+    // a portrait screen sees less across: per-shot distance while the shot is wide
     const tall = clamp((1.2 - aspect) / 0.7, 0, 1) * (1 - panel);
     if (tall > 0) { tmp.copy(cp).sub(cl); cp.copy(cl).addScaledVector(tmp, lerp(1, phOf(p), tall)); }
-    const hf = 46 * Math.PI / 180;
-    camera.fov = clamp(2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI, 24, 62);
     const dist = cp.distanceTo(cl);
     camera.near = clamp(dist * 0.12, 0.6, 40); camera.far = Math.max(2400, dist * 30);
-    // lead the subject away from the copy: sideways on wide screens (mirrored in Arabic), upward on tall ones
-    const lead = 1 - sm(0.02, 0.1, p), cfgK = sm(0.95, 1, p), side = html.dir === 'rtl' ? -1 : 1;
-    if (aspect > 1.2) camera.setViewOffset(W_, H_, -W_ * side * (0.14 * lead + 0.16 * cfgK), 0, W_, H_);
-    else camera.setViewOffset(W_, H_, 0, H_ * (0.3 * lead + 0.23 * cfgK), W_, H_);
+    // lead the subject away from the copy: sideways on wide screens (mirrored in Arabic), upward on tall ones;
+    // in the configurator, away from the side panel or above the bottom sheet
+    const lead = 1 - sm(0.02, 0.1, p), side = html.dir === 'rtl' ? -1 : 1;
+    const ox = aspect > 1.2 ? -W_ * side * 0.14 * lead : 0, oy = aspect > 1.2 ? 0 : H_ * 0.3 * lead;
+    if (sheet) camera.setViewOffset(W_, H_, ox, oy + shiftY * cfgK, W_, H_);
+    else if (aspect > 1.2) camera.setViewOffset(W_, H_, ox - W_ * side * 0.16 * cfgK, oy, W_, H_);
+    else camera.setViewOffset(W_, H_, ox, oy + H_ * 0.25 * cfgK, W_, H_);
     camera.position.copy(cp); camera.lookAt(cl);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     back.position.copy(cp);
@@ -289,26 +307,63 @@ function init() {
   const labEls = W.layers.map((L) => ({ L, el: document.querySelector(`[data-lab="${L.id}"]`) })).filter((x) => x.el);
   const pv = new THREE.Vector3();
   let chapter = -1;
+  // Exploded-view labels: each goes outward from the stack, or to the opposite edge of its layer if that side is
+  // taken; a label that would touch another label, the caption, the step control, the rail or the header is left out.
+  const PRI = ['crystal', 'dial', 'balance', 'hands', 'bridges', 'rotor', 'case', 'plate', 'back', 'bezel', 'cock'];
+  const labOrder = PRI.map((id) => labEls.find((x) => x.L.id === id)).filter(Boolean);
+  const avoidSel = ['#cap', '#step', '#hd', '#rail'].map((q) => document.querySelector(q)).filter(Boolean);
+  const avoid = avoidSel.map(() => [0, 0, 0, 0]), placed = labOrder.map(() => [0, 0, 0, 0]);
+  const cand = [0, 0, 0, 0];
+  let labsOn = false;
+  // re-place the labels when the caption or the step control changes size (new chapter text, language)
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (labsOn) { dirty = true; kick(); } }); avoidSel.forEach((el) => ro.observe(el)); }
+  const hit = (a, b, m) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m && a[3] > b[1] - m;
+  function placeLabels() {
+    labsOn = true; W.root.updateMatrixWorld(true);
+    // reads first
+    const sr = stage.getBoundingClientRect();
+    let nA = 0;
+    avoidSel.forEach((el) => {
+      // keep out of these boxes even while they fade in, so labels never land under the caption
+      const r = el.getBoundingClientRect();
+      if (r.width < 1) return;
+      const a = avoid[nA++]; a[0] = r.left - sr.left; a[1] = r.top - sr.top; a[2] = r.right - sr.left; a[3] = r.bottom - sr.top;
+    });
+    labOrder.forEach(({ el }) => { if (el._t !== el.textContent) { el._t = el.textContent; el._w = el.offsetWidth || 120; } });
+    // then placement
+    let nP = 0;
+    labOrder.forEach(({ L, el }) => {
+      let ok = false, fx = 0, fy = 0, flip = false;
+      pv.set(0, 0, L.anchor[2]); L.o.localToWorld(pv); pv.project(camera);
+      const cx = (pv.x * 0.5 + 0.5) * W_;
+      for (let k = 0; k < 2 && !ok; k++) {
+        const s = k ? -1 : 1;
+        pv.set(L.anchor[0] * s, L.anchor[1] * s, L.anchor[2]); L.o.localToWorld(pv); pv.project(camera);
+        if (pv.z >= 1) continue;
+        const x = (pv.x * 0.5 + 0.5) * W_, y = (-pv.y * 0.5 + 0.5) * H_, left = x < cx, w = el._w;
+        cand[0] = left ? x - w : x - 4; cand[2] = left ? x + 4 : x + w; cand[1] = y - 12; cand[3] = y + 12;
+        if (cand[0] < 6 || cand[2] > W_ - 6 || cand[1] < 0 || cand[3] > H_ - 4) continue;
+        let clash = false;
+        for (let i = 0; i < nA && !clash; i++) clash = hit(cand, avoid[i], 8);
+        for (let i = 0; i < nP && !clash; i++) clash = hit(cand, placed[i], 4);
+        if (clash) continue;
+        ok = true; fx = x; fy = y; flip = left;
+        const r = placed[nP++]; r[0] = cand[0]; r[1] = cand[1]; r[2] = cand[2]; r[3] = cand[3];
+      }
+      if (ok) {
+        el.style.transform = `translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0)${flip ? ' translateX(-100%)' : ''}`;
+        if (el._flip !== flip) { el._flip = flip; el.classList.toggle('flip', flip); }
+      }
+      if (el._on !== ok) { el._on = ok; el.classList.toggle('is-on', ok); }
+    });
+  }
   function overlay(ex = 0) {
     let best = 0, bd = 9;
     SA.chapters.forEach((c, i) => { const d = Math.abs(c.p - p); if (d < bd) { bd = d; best = i; } });
     if (best !== chapter) { chapter = best; SA.emit('chapter', { index: best, id: SA.chapters[best].id }); }
     stage.style.setProperty('--p', p.toFixed(4));
     const showLab = ex > 0.92;
-    if (showLab) W.root.updateMatrixWorld(true);
-    labEls.forEach(({ L, el }) => {
-      let show = showLab;
-      if (show) {
-        pv.set(...L.anchor); L.o.localToWorld(pv); pv.project(camera);
-        show = pv.z < 1 && Math.abs(pv.x) < 0.98 && pv.y < 0.95 && pv.y > (aspect < 1 ? -0.5 : -0.95); // keep clear of the caption on tall screens
-        if (show) {
-          const x = (pv.x * 0.5 + 0.5) * W_, flip = x > W_ - 150;
-          el.style.transform = `translate3d(${x.toFixed(1)}px,${((-pv.y * 0.5 + 0.5) * H_).toFixed(1)}px,0)${flip ? ' translateX(-100%)' : ''}`;
-          if (el._flip !== flip) { el._flip = flip; el.classList.toggle('flip', flip); }
-        }
-      }
-      if (el._on !== show) { el._on = show; el.classList.toggle('is-on', show); }
-    });
+    if (showLab) placeLabels(); else if (labsOn) { labsOn = false; labEls.forEach(({ el }) => { el._on = false; el.classList.remove('is-on'); }); }
   }
 
   /* ---------- time ---------- */

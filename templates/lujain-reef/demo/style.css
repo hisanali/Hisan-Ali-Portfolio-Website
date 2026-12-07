@@ -480,4 +480,10 @@ svg { display: block; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
 }
+@media (max-aspect-ratio: 4/5) {
+  .no-gl .stage { background: linear-gradient(#0a4a6e, #04192b 70%); }
+  .still svg:not(.defs-only) { height: 66%; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+  .still .sc[data-s="6"] svg { height: 60%; }
+  .still :is(.sc[data-s="0"], .sc[data-s="1"]) svg { height: 54%; }
+}
 .still svg.defs-only { width: 0; height: 0; position: absolute; }

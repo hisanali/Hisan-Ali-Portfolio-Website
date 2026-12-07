@@ -127,12 +127,12 @@
     return g;
   };
   // 6: the plan (top view): the stage shows it large, the panel holds the buttons
-  S[6] = (rtl) => {
-    const CX = rtl ? 600 : 1000;
+  S[6] = (rtl, tall) => {
+    const CX = tall ? 800 : rtl ? 600 : 1000;
     let g = `<rect width="1600" height="1000" fill="#0a4a6e"/>`;
     seed = 41; for (let i = 0; i < 40; i++) g += coral(R(0, 1600), R(0, 1000), R(0.6, 1.2), ['#2f7f8c', '#3d8f86', '#5a6fa0'][i % 3]);
     g += `<circle cx="${CX}" cy="500" r="360" fill="#0c3550" stroke="#9feaf5" stroke-width="8"/><circle cx="${CX}" cy="500" r="330" fill="url(#lr-floor)"/>`;
-    for (let i = 0; i < 40; i++) g += `<path d="M${CX - 320 + i * 16} 200 V 800" stroke="#7b5236" stroke-opacity=".25" stroke-width="2" clip-path="url(#lr-clip${rtl ? 'r' : ''})"/>`;
+    for (let i = 0; i < 40; i++) g += `<path d="M${CX - 320 + i * 16} 200 V 800" stroke="#7b5236" stroke-opacity=".25" stroke-width="2" clip-path="url(#lr-clip${tall ? 't' : rtl ? 'r' : ''})"/>`;
     g += `<path d="M${CX + Math.cos(0.35) * 360} ${500 + Math.sin(0.35) * 360} l ${Math.cos(0.35) * 160} ${Math.sin(0.35) * 160}" stroke="#58a3b6" stroke-width="70" stroke-linecap="round"/><circle cx="${CX}" cy="500" r="70" fill="#ece5d7" stroke="#d4a860" stroke-width="6"/><circle cx="${CX}" cy="500" r="40" fill="#3c8f8a"/>`;
     for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2; g += `<path d="M${CX + Math.cos(a) * 340} ${500 + Math.sin(a) * 340} L ${CX + Math.cos(a) * 362} ${500 + Math.sin(a) * 362}" stroke="#9feaf5" stroke-width="10"/>`; }
     LR.TABLES.forEach((t, i) => {
@@ -174,7 +174,7 @@
   LR.still = {
     mount(el) {
       host = el;
-      host.innerHTML = svg(defs + '<clipPath id="lr-clip"><circle cx="1000" cy="500" r="330"/></clipPath><clipPath id="lr-clipr"><circle cx="600" cy="500" r="330"/></clipPath>', 'defs-only') + S.map((f, i) => i === 7 ? `<div class="sc" data-s="7"></div>` : `<div class="sc" data-s="${i}">${svg(f())}</div>`).join('');
+      host.innerHTML = svg(defs + '<clipPath id="lr-clip"><circle cx="1000" cy="500" r="330"/></clipPath><clipPath id="lr-clipr"><circle cx="600" cy="500" r="330"/></clipPath><clipPath id="lr-clipt"><circle cx="800" cy="500" r="330"/></clipPath>', 'defs-only') + S.map((f, i) => i === 7 ? `<div class="sc" data-s="7"></div>` : `<div class="sc" data-s="${i}">${svg(f())}</div>`).join('');
       host.addEventListener('click', (e) => {
         const g = e.target.closest('.tbl'); if (!g) return;
         LR.set({ table: +g.dataset.t, sit: true });
@@ -182,8 +182,8 @@
     },
     show(i, t) {
       if (!host) return;
-      const dir = document.documentElement.dir || 'ltr';
-      if (dir !== curDir) { curDir = dir; host.querySelector('[data-s="6"]').innerHTML = svg(S[6](dir === 'rtl')); }
+      const tall = host.clientHeight > host.clientWidth * 1.2, dir = (document.documentElement.dir || 'ltr') + (tall ? '-tall' : '');
+      if (dir !== curDir) { curDir = dir; host.querySelector('[data-s="6"]').innerHTML = svg(S[6](dir.startsWith('rtl'), tall)); }
       if (i === 7 && t !== curT) { curT = t; host.querySelector('[data-s="7"]').innerHTML = svg(S[7](t)); }
       if (i !== cur) { cur = i; host.querySelectorAll('.sc').forEach((s) => s.classList.toggle('is-on', +s.dataset.s === i)); }
       host.querySelectorAll('.tbl').forEach((g) => g.querySelector('.tbl-hl').setAttribute('opacity', +g.dataset.t === t ? 1 : 0));

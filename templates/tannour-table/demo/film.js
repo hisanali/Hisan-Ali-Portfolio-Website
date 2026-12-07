@@ -56,7 +56,7 @@ const KEYS = [
   { p: 0.78, pos: [0.6, 1.62, -11.9], look: PL, hf: 56, n: 0.04, ox: 0.1 },
   { p: 0.86, pos: [0, 1.42, -11.2], look: [PL[0], PL[1] + 0.03, PL[2] - 0.01], pp: [0, 1.52, -11.32], pl: [PL[0], PL[1] + 0.02, PL[2] - 0.02], hf: 50, n: 0.03, ox: 0.16, oy: 0.27, stop: 1 },
   { p: 0.93, pos: [1.6, 2.4, -10.1], look: [-0.3, 0.9, -11.9], pp: [1.8, 2.3, -10.5], pl: [-0.8, 0.9, -11.8], hf: 70, n: 0.08, ox: 0.12, oy: 0.12 },
-  { p: 1, pos: [4.0, 3.3, -9.3], look: [-0.6, 0.18, -11.6], pp: [4.1, 3.4, -10.4], pl: [-1.2, 0.15, -11.75], hf: 78, n: 0.1, ox: 0.15, oy: 0.3, stop: 1 },
+  { p: 1, pos: [2.64, 3.6, -10.22], look: [0.65, 0.24, -11.76], pp: [4.1, 2.72, -9.83], pl: [1.33, -0.47, -11.12], hf: 89, n: 0.1, ox: 0.146, oy: -0.084, stop: 1 },
 ];
 
 function init() {
@@ -239,19 +239,28 @@ function init() {
   /* ---------- seat tags and chapter ---------- */
   const tags = [...document.querySelectorAll('.stag')], pv = new THREE.Vector3();
   let chapter = -1;
+  const RISE = 0.5;
   function overlay() {
     let best = 0, bd = 9;
     for (let i = 0; i < TT.chapters.length; i++) { const d = Math.abs(TT.chapters[i].p - p); if (d < bd) { bd = d; best = i; } }
     if (best !== chapter) { chapter = best; TT.emit('chapter', { index: best, id: TT.chapters[best].id }); }
     stage.style.setProperty('--p', p.toFixed(4));
     html.classList.toggle('menu-on', menuOn()); html.classList.toggle('seat-on', seatOn());
-    const on = seatOn();
+    const on = seatOn(), zig = aspect < 1;
     for (let i = 0; i < tags.length; i++) {
       const el = tags[i]; let show = on;
       if (show) {
-        pv.set(seatX(i), 1.0, L.seatZ + 0.05).project(camera);
+        // on tall screens every other tag rides higher on a thin stem, so neighbours never touch
+        const up = zig && i % 2 ? RISE : 0;
+        pv.set(seatX(i), 1.0 + up, L.seatZ + 0.05).project(camera);
         show = pv.z < 1 && Math.abs(pv.x) < 0.97 && Math.abs(pv.y) < 0.95;
-        if (show) el.style.transform = `translate3d(${((pv.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-pv.y * 0.5 + 0.5) * H).toFixed(1)}px,0)`;
+        if (show) {
+          const y = (-pv.y * 0.5 + 0.5) * H;
+          el.style.transform = `translate3d(${((pv.x * 0.5 + 0.5) * W).toFixed(1)}px,${y.toFixed(1)}px,0)`;
+          let stem = 0;
+          if (up) { pv.set(seatX(i), 1.0, L.seatZ + 0.05).project(camera); if (el._w !== W) { el._w = W; el._h = el.offsetHeight; } stem = Math.max(0, Math.round((-pv.y * 0.5 + 0.5) * H - y - el._h / 2)); }
+          if (el._stem !== stem) { el._stem = stem; el.style.setProperty('--stem', stem + 'px'); }
+        }
       }
       if (el._on !== show) { el._on = show; el.classList.toggle('is-on', show); el.tabIndex = show ? 0 : -1; el.setAttribute('aria-hidden', show ? 'false' : 'true'); }
     }

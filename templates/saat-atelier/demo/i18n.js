@@ -117,6 +117,12 @@
     case: ['Case', 'العلبة'], rotor: ['Engraved rotor', 'الدوّار المنقوش'], back: ['Caseback', 'ظهر العلبة'],
   };
 
+  // shorter names for narrow screens
+  SA.LABS_S = {
+    crystal: ['Crystal', 'الكريستال'], bezel: ['Bezel', 'الإطار'], hands: ['Hands', 'العقارب'], dial: ['Dial', 'المينا'],
+    cock: ['Cock', 'الجسر'], balance: ['Balance', 'الرقّاص'], bridges: ['Bridges', 'الجسور'], plate: ['Plate', 'الصفيحة'],
+    case: ['Case', 'العلبة'], rotor: ['Rotor', 'الدوّار'], back: ['Caseback', 'الظهر'],
+  };
   /* ---------- the catalogue ---------- */
   const W = (o) => ({ metal: 'steel', size: 39, dial: 'midnight', texture: 'sunburst', numerals: 'baton', hands: 'dauphine', finish: 'polished', strap: 'espresso', engraving: '', ...o });
   SA.PRODUCTS = [

@@ -13,6 +13,9 @@
   const money = (n) => SA.fmt(n, lang);
   const nm = (o) => (ar() ? o.ar : o.en);
   SA.labelName = (id) => (SA.LABS[id] ? SA.LABS[id][ar() ? 1 : 0] : id);
+  const narrow = matchMedia('(max-width: 600px)');
+  const labText = () => document.querySelectorAll('.lab').forEach((el) => { const t = (narrow.matches ? SA.LABS_S : SA.LABS)[el.dataset.lab]; el.textContent = t ? t[ar() ? 1 : 0] : el.dataset.lab; });
+  narrow.addEventListener('change', () => labText());
 
   /* ================= language ================= */
   const EN = {};
@@ -25,7 +28,7 @@
     $$('[data-ia]').forEach((el) => el.dataset.ia.split(',').forEach((pair) => { const [a, k] = pair.split(':'); el.setAttribute(a, tr(k)); }));
     const lt = $('#lang-t'); lt.textContent = ar() ? 'English' : 'العربية'; lt.lang = ar() ? 'en' : 'ar';
     $('#lang').setAttribute('aria-label', S().langTo);
-    $$('.lab').forEach((el) => { el.textContent = SA.labelName(el.dataset.lab); });
+    labText();
     setMenu(false);
     buildRail(); buildOptions(); renderCaption(true); renderGrid(); renderBag(); updatePrice(); estimate(); fillTimes();
     if (SA.gl === false) drawFallback(true);
@@ -63,6 +66,8 @@
 
   /* ================= chapters, captions, rail ================= */
   const stage = $('#stage'), film = $('#film');
+  // the configurator sheet's height, so the step control can sit just above it on phones
+  if (window.ResizeObserver) new ResizeObserver(() => stage.style.setProperty('--sheet', $('#cfg').offsetHeight + 'px')).observe($('#cfg'));
   let chapter = 0;
   function buildRail() {
     $('#rail').innerHTML = SA.chapters.map((c, i) => `<li><button type="button" data-ch="${i}"${i === chapter ? ' aria-current="step"' : ''}><span>${ar() ? c.ar : c.name}</span><i aria-hidden="true"></i></button></li>`).join('');

@@ -216,10 +216,11 @@ input[type="range"] { width: 100%; height: 32px; accent-color: var(--gold); }
   .cfg-body { padding: 2px 16px 10px; }
   .cfg-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .price { font-size: 1.25rem; }
-  .stage[data-ch="build"] .step, html[dir="rtl"] .stage[data-ch="build"] .step { top: calc(var(--hd) + 8px); bottom: auto; inset-inline-end: auto; inset-inline-start: 10px; transform: none; }
+  /* in the configurator the watch owns the space above the sheet: the step control and the drag hint share one row just above it */
+  .stage[data-ch="build"] .step, html[dir="rtl"] .stage[data-ch="build"] .step { top: auto; bottom: calc(var(--sheet, 50%) + var(--cut, 0px) + 10px); inset-inline-end: 12px; inset-inline-start: auto; transform: none; padding: 3px; }
+  .stage[data-ch="build"] .st-b { width: 36px; height: 36px; }
   .stage[data-ch="build"] .rail { display: none; }
-  .drag-h { inset-inline-start: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); }
-  html[dir="rtl"] .drag-h { transform: translateX(50%); }
+  .drag-h, html[dir="rtl"] .drag-h { inset-inline-start: 12px; bottom: calc(100% + 16px); max-width: calc(100% - 160px); white-space: normal; line-height: 1.25; font-size: .76rem; transform: none; }
 }
 @media (max-height: 520px) and (min-width: 761px) { .hero h1 { font-size: 2.4rem; } .lead { display: none; } }
 
