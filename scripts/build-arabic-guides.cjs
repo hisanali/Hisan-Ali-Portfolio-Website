@@ -93,6 +93,7 @@ const translateLd = (text, dict, slug) => {
     html = html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g, (_m, a, _b, c) => a + translateLd(r.ld[i++], dict, slug) + c);
     html = html.replace(/href="(\/tools\/[a-z0-9-]+\/)"/g, (tag, url) =>
       fs.existsSync(path.join(ROOT, 'ar', url, 'index.html')) ? `href="/ar${url}"` : tag);
+    html = html.replaceAll('href="/contact/?service=', 'href="/ar/contact/?service=');
     const out = path.join(ROOT, 'ar/blog', slug, 'index.html');
     fs.mkdirSync(path.dirname(out), {recursive: true});
     fs.writeFileSync(out, html);

@@ -115,7 +115,7 @@ def nav_links(cur):
 
 for p in PAGES:
   url=f'https://hisanali.com/ar/{p["slug"]}'; en=f'https://hisanali.com{p["en"]}'
-  brief = f"/contact/?service={p['service']}#brief" if 'service' in p else "/contact/#brief"
+  brief = f"/ar/contact/?service={p['service']}#brief" if 'service' in p else "/ar/contact/#brief"
   ld={"@context":"https://schema.org","@graph":[
     {"@type":"ProfessionalService","name":"حسان علي – تسويق رقمي","alternateName":"Hisan Ali Digital Marketing","url":url,"image":"https://hisanali.com/about-hisan-portrait.webp","telephone":"+96896110846","email":"workhisan@gmail.com","areaServed":[{"@type":"Country","name":"Oman"},{"@type":"AdministrativeArea","name":"GCC"}],"address":{"@type":"PostalAddress","addressLocality":"Muscat","addressCountry":"OM"},"founder":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"availableLanguage":["ar","en"]},
     {"@type":"WebPage","name":p['title'],"description":p['desc'],"url":url,"inLanguage":"ar"},
@@ -131,7 +131,8 @@ for p in PAGES:
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-cards">{inner}</div></section>'
     elif kind=='steps':
       inner=''.join(f'<div class="ar-step"><span>{i+1}</span><b>{esc(t)}</b><small>{esc(d)}</small></div>' for i,(t,d) in enumerate(items))
-      secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-steps">{inner}</div></section>'
+      evidence = '<p>في تدقيق موقعي اكتشفت أن عنوان www يعرض تحذيرًا بسبب شهادة الاتصال الآمن. أصلحت الشهادة وتحققت من أن الرابط القديم يحوّل الزائر إلى الصفحة المطلوبة. في تدقيق موقعك أقدّم لك الرابط المتأثر ووصف الإصلاح ونتيجة إعادة الاختبار.</p>' if p['slug'] == 'seo-oman/' else ''
+      secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2>{evidence}<div class="ar-steps">{inner}</div></section>'
     else:
       inner=''.join(f'<div>{esc(t)}</div>' for t in items)
       secs+=f'<section class="ar-sec"><h2>{esc(title)}</h2><div class="ar-list">{inner}</div></section>'
@@ -162,7 +163,7 @@ for p in PAGES:
     <span class="ar-k">{esc(p['kicker'])}</span>
     <h1>{p['h1']}</h1>
     <p class="ar-lead">{esc(p['lead'])}</p>
-    <div class="ar-actions"><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a><a class="ar-btn ar-btn-2" href="{brief}" hreflang="en">أرسل تفاصيل مشروعك بالإنجليزية</a></div>
+    <div class="ar-actions"><a class="ar-btn ar-btn-wa" href="{wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a><a class="ar-btn ar-btn-2" href="{brief}" hreflang="ar">أرسل تفاصيل مشروعك بالعربية</a></div>
     <p class="ar-note">حسان علي · خبير تسويق رقمي في مسقط · الرد خلال يوم إلى يومين عمل</p>
   </section>
   {secs}
