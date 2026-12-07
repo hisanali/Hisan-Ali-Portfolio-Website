@@ -416,23 +416,28 @@ export function buildReef({ scene, world, phone = false }) {
       const x = 70 + sr() * 80, z = -32 + sr() * 62, w = 1.2 + sr() * 3.2, L = 22 + sr() * 14, ph = sr() * 10;
       for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(0, 0, 0); UV.push(u, v); O.push(x, -0.05, z); S.push(w, L, ph, sr()); }
     }
+    // a denser fan under the boat, where the film looks up through the circle of light
+    for (let i = 0; i < 24; i++) {
+      const a = sr() * Math.PI * 2, r = 2.5 + sr() * 6.5, x = 81.6 + Math.cos(a) * r, z = 12.8 + Math.sin(a) * r, w = 0.2 + sr() * 0.5, L = 9 + sr() * 5, ph = sr() * 10;
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(0, 0, 0); UV.push(u, v); O.push(x, -0.05, z); S.push(w, L, ph, 2.25); }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
     g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 4));
     const mat = new THREE.ShaderMaterial({
       uniforms: { ...WU, ...shaftU, uDir: { value: dir } },
-      vertexShader: `attribute vec3 aO; attribute vec4 aS; uniform vec3 uDir; uniform vec3 uCam; varying vec2 vUv; varying vec3 vW; varying float vK;
-        void main(){ vUv = uv; vec3 axis = normalize(uDir); vec3 toC = uCam - aO; vec3 side = normalize(cross(axis, toC));
+      vertexShader: `attribute vec3 aO; attribute vec4 aS; uniform vec3 uDir; uniform vec3 uCam; varying vec2 vUv; varying vec3 vW; varying float vK; varying float vB;
+        void main(){ vUv = uv; vB = aS.w > 1.5 ? aS.w - 1.0 : 1.0; vec3 axis = vB > 1.0 ? normalize(mix(normalize(uDir), vec3(0.0, -1.0, 0.0), 0.8)) : normalize(uDir); vec3 toC = uCam - aO; vec3 side = normalize(cross(axis, toC));
           vec3 w = aO + side * (uv.x - 0.5) * aS.x + axis * uv.y * aS.y; vW = w; vK = aS.z;
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-      fragmentShader: `varying vec2 vUv; varying vec3 vW; varying float vK; uniform float uOn;\n${OPTICS}
+      fragmentShader: `varying vec2 vUv; varying vec3 vW; varying float vK; varying float vB; uniform float uOn;\n${OPTICS}
         void main(){
           float e = sin(3.14159 * vUv.x); e = e * e;
           float along = (1.0 - vUv.y) * (1.0 - vUv.y) * smoothstep(0.0, 0.06, vUv.y);
           float fl = 0.65 + 0.35 * sin(uTime * 0.45 + vK * 3.0 + vUv.y * 4.0);
-          float dc = distance(uCam, vW); float near = smoothstep(2.0, 9.0, dc) * (1.0 - smoothstep(45.0, 80.0, dc));
+          float dc = distance(uCam, vW); float near = smoothstep(vB > 1.0 ? 3.0 : 2.0, vB > 1.0 ? 12.0 : 9.0, dc) * (1.0 - smoothstep(45.0, 80.0, dc));
           float below = smoothstep(0.0, -0.4, vW.y);
-          float a = e * along * fl * near * below * uOn * 0.16;
+          float a = e * along * fl * near * below * uOn * 0.16 * vB;
           vec3 c = vec3(0.62, 0.95, 0.95) * a * lrTrans(vW);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
@@ -489,6 +494,114 @@ export function buildReef({ scene, world, phone = false }) {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
+  }
+
+  /* ---------- a hawksbill turtle that glides from under the boat toward the reef as you scroll ---------- */
+  {
+    const tr = rng(77);
+    // tortoiseshell: scutes as cells with dark and amber streaks fanning from the back of each plate
+    const seeds = [];
+    for (let i = 0; i < 5; i++) seeds.push([-0.62 + i * 0.31, 0]);
+    for (let i = 0; i < 4; i++) for (const s of [1, -1]) seeds.push([-0.5 + i * 0.34, s * 0.5]);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; seeds.push([Math.cos(a) * 0.93, Math.sin(a) * 0.93]); }
+    const shellTex = ctex(256, 256, (x, w, h) => {
+      const img = x.createImageData(w, h), d = img.data;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const px = i / w * 2 - 1, py = j / h * 2 - 1;
+        let d1 = 9, d2 = 9, k = 0;
+        for (let s = 0; s < seeds.length; s++) { const dx = px - seeds[s][0], dy = (py - seeds[s][1]) * 1.15, dd = Math.sqrt(dx * dx + dy * dy); if (dd < d1) { d2 = d1; d1 = dd; k = s; } else if (dd < d2) d2 = dd; }
+        const sx = px - seeds[k][0] + 0.12, sy = py - seeds[k][1], ang = Math.atan2(sy, sx);
+        const st = noise2(ang * 5.5 + k * 3.1, Math.hypot(sx, sy) * 4 + k) * 0.5 + 0.5;
+        let r = 172, g = 104, b = 44;                                  // amber
+        const dk = clamp((0.55 - st) * 3.2);                            // dark brown streaks
+        r = lerp(r, 58, dk); g = lerp(g, 32, dk); b = lerp(b, 18, dk);
+        const yl = clamp((st - 0.68) * 4);                              // honey highlights
+        r = lerp(r, 232, yl); g = lerp(g, 186, yl); b = lerp(b, 96, yl);
+        const seam = 1 - sm(0.0, 0.035, d2 - d1);                       // pale plate seams
+        r = lerp(r, 226, seam * 0.7); g = lerp(g, 196, seam * 0.7); b = lerp(b, 140, seam * 0.7);
+        const o = (j * w + i) * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+    });
+    // skin: small polygonal scales, brown with pale edges
+    const sp = []; for (let i = 0; i < 70; i++) sp.push([tr(), tr()]);
+    const skinTex = ctex(128, 128, (x, w, h) => {
+      const img = x.createImageData(w, h), d = img.data;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const px = i / w, py = j / h; let d1 = 9, d2 = 9, k = 0;
+        for (let s = 0; s < sp.length; s++) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+          const dx = px - sp[s][0] - ox, dy = py - sp[s][1] - oy, dd = Math.sqrt(dx * dx + dy * dy); if (dd < d1) { d2 = d1; d1 = dd; k = s; } else if (dd < d2) d2 = dd;
+        }
+        const e = 1 - sm(0.0, 0.03, d2 - d1), v = 0.8 + 0.4 * ((k * 37) % 10) / 10;
+        const o = (j * w + i) * 4; d[o] = lerp(96 * v, 222, e); d[o + 1] = lerp(62 * v, 204, e); d[o + 2] = lerp(34 * v, 160, e); d[o + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+    }, { repeat: true });
+    const tm = (o) => patch(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, ...o }), { kind: 'wet' });
+    const shellM = tm({ map: shellTex, roughness: 0.32 }), skinM = tm({ map: skinTex }), belly = tm({ color: 0xe9d7a2, roughness: 0.7 }), eyeM = tm({ color: 0x0b0d10, roughness: 0.15 });
+
+    const T = new THREE.Group(); T.name = "turtle"; scene.add(T);
+    const body = new THREE.Group(); T.add(body);
+    // carapace: a domed, tapering shield with a saw-toothed rear edge
+    const cg = new THREE.SphereGeometry(1, 56, 22, 0, Math.PI * 2, 0, Math.PI / 2);
+    { const P = cg.attributes.position, UV = cg.attributes.uv;
+      for (let i = 0; i < P.count; i++) {
+        let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        const rim = 1 - y, back = sm(0.1, -0.9, x), a = Math.atan2(z, x);
+        const saw = rim > 0.85 && x < 0.15 ? (0.5 - Math.abs(((a * 13 / Math.PI) % 2 + 2) % 2 - 1)) * 0.06 * sm(0.15, -0.4, x) : 0;
+        const k = 1 + saw;
+        x = x * 0.46 * k; z = z * 0.35 * (1 - back * 0.22) * k;
+        y = y * (0.2 + 0.03 * (1 - Math.abs(z) / 0.35)) + rim * 0.01;
+        P.setXYZ(i, x, y, z); UV.setXY(i, x / 0.98 + 0.5, z / 0.76 + 0.5);
+      }
+      cg.computeVertexNormals(); }
+    body.add(new THREE.Mesh(cg, shellM));
+    const pg = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); pg.scale(0.44, 0.07, 0.33);
+    body.add(new THREE.Mesh(pg, belly));
+    // head and neck, with the hawksbill's narrow hooked beak
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.16, 14).rotateZ(Math.PI / 2), skinM); neck.position.set(0.46, 0.0, 0); body.add(neck);
+    const hg = new THREE.SphereGeometry(1, 28, 18); { const P = hg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i); P.setY(i, P.getY(i) * (1 - Math.max(0, x) * 0.35) - Math.max(0, x) * 0.12 * (x > 0.75 ? 1 : 0)); } hg.computeVertexNormals(); }
+    hg.scale(0.15, 0.085, 0.085);
+    const head = new THREE.Mesh(hg, skinM); head.position.set(0.6, 0.015, 0); body.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 10).rotateZ(-Math.PI / 2 - 0.35), tm({ color: 0x4a3a2a, roughness: 0.4 })); beak.position.set(0.745, -0.015, 0); body.add(beak);
+    for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), eyeM); e.position.set(0.665, 0.035, s * 0.06); body.add(e); }
+    // flippers: long curved fore-flippers, small rounded hind ones
+    const flip = (L, W, sweep) => {
+      const s = new THREE.Shape(); s.moveTo(0, -W * 0.5);
+      s.bezierCurveTo(L * 0.35, -W * 0.65, L * 0.75, -W * 0.3 - sweep * 0.5, L, -sweep);
+      s.bezierCurveTo(L * 0.8, W * 0.12 - sweep * 0.6, L * 0.4, W * 0.55, 0, W * 0.5); s.lineTo(0, -W * 0.5);
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 18 });
+      g.translate(0, 0, -0.011); g.rotateX(Math.PI / 2);
+      const UV = g.attributes.uv; for (let i = 0; i < UV.count; i++) UV.setXY(i, UV.getX(i) * 4.5, UV.getY(i) * 4.5);
+      return g;
+    };
+    const fore = flip(0.62, 0.17, 0.2), hind = flip(0.2, 0.13, 0.04);
+    const F = [], H = [];
+    for (const s of [1, -1]) {
+      const piv = new THREE.Group(); piv.position.set(0.24, -0.01, s * 0.24); body.add(piv);
+      const m = new THREE.Mesh(fore, skinM); m.rotation.y = -s * 2.3; m.scale.z = s; piv.add(m); F.push({ piv, s });
+      const ph = new THREE.Group(); ph.position.set(-0.33, -0.01, s * 0.17); body.add(ph);
+      const mh = new THREE.Mesh(hind, skinM); mh.rotation.y = -s * 2.45; mh.scale.z = s; ph.add(mh); H.push({ piv: ph, s });
+    }
+    T.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    T.scale.setScalar(1.2);
+
+    // its path is tied to the scroll: out from under the boat, down and across toward the reef
+    const A = V3(78.0, -6.0, 9.6), Bm = V3(86.0, -7.6, 7.6), B = V3(95.0, -9.4, 5.0);
+    const pos = V3(0, 0, 0), tan = V3(0, 0, 0);
+    const at = (u) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; pos.set(0, 0, 0).addScaledVector(A, a).addScaledVector(Bm, b).addScaledVector(B, c);
+      tan.set(0, 0, 0).addScaledVector(Bm.clone().sub(A), 2 * (1 - u)).addScaledVector(B.clone().sub(Bm), 2 * u).normalize(); };
+    world.anim.push((t, dt, p = 0) => {
+      const u = p < 0.46 ? Math.max(0, (p - 0.37) / 0.09) : 1 + Math.min(p - 0.46, 0.16) * 2.5;
+      T.visible = p > 0.3 && p < 0.62;
+      at(u);
+      T.position.copy(pos); T.position.y += Math.sin(t * 0.8) * 0.05;
+      T.rotation.set(0, 0, 0, 'YZX'); T.rotation.y = Math.atan2(-tan.z, tan.x); T.rotation.z = Math.asin(clamp(tan.y, -1, 1)) * 0.8;
+      const st = t * 1.35;
+      body.rotation.x = Math.sin(st) * 0.05;
+      for (const f of F) { f.piv.rotation.x = f.s * (0.15 + Math.sin(st) * 0.5); f.piv.rotation.y = f.s * Math.cos(st) * 0.22; f.piv.rotation.z = -0.08 + Math.sin(st + 0.6) * 0.12; }
+      for (const f of H) { f.piv.rotation.x = f.s * (0.1 + Math.sin(st * 0.5 + 1) * 0.12); }
+    });
   }
 
   return { shaftU, ground, BOM, camPts };

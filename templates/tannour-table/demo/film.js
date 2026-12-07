@@ -56,7 +56,7 @@ const KEYS = [
   { p: 0.78, pos: [0.6, 1.62, -11.9], look: PL, hf: 56, n: 0.04, ox: 0.1 },
   { p: 0.86, pos: [0, 1.42, -11.2], look: [PL[0], PL[1] + 0.03, PL[2] - 0.01], pp: [0, 1.52, -11.32], pl: [PL[0], PL[1] + 0.02, PL[2] - 0.02], hf: 50, n: 0.03, ox: 0.16, oy: 0.27, stop: 1 },
   { p: 0.93, pos: [1.6, 2.4, -10.1], look: [-0.3, 0.9, -11.9], pp: [1.8, 2.3, -10.5], pl: [-0.8, 0.9, -11.8], hf: 70, n: 0.08, ox: 0.12, oy: 0.12 },
-  { p: 1, pos: [2.99, 3.6, -9.12], look: [-0.48, -1.31, -11.71], pp: [4.1, 2.72, -9.86], pl: [0.33, -1.19, -11.59], hf: 85.9, n: 0.1, ox: 0.045, oy: -0.036, stop: 1 },
+  { p: 1, pos: [4.1, 3.6, -10.45], look: [1.62, -1.27, -11.78], pp: [4.1, 2.27, -9.01], pl: [2.46, -2.93, -11.53], hf: 60, n: 0.1, ox: 0.1, oy: 0, stop: 1 },
 ];
 
 function init() {
@@ -178,9 +178,10 @@ function init() {
   // Free space for the tags, in stage pixels: beside the panel (wide screens) or above it (tall ones).
   const hdEl = document.getElementById('hd'), spEl = document.getElementById('sp'), railEl = document.getElementById('rail'), stepEl = document.getElementById('step'), skipEl = stage.querySelector('.skipfilm');
   const RISE = 0.5, fitV = new THREE.Vector3(), FIT = { x: 0, y: 0, k: 1 }, boxes = [];
-  let freeDirty = true;
+  let freeDirty = true, tagPx = 36;
   function measureFree() {
     freeDirty = false; boxes.length = 0;
+    const tg = document.querySelector('.stag'); tagPx = tg ? tg.offsetWidth || 36 : 36;
     const sr = stage.getBoundingClientRect(), m = 14;
     const R = (el) => { if (!el || !el.offsetWidth) return null; const r = el.getBoundingClientRect(); return { l: r.left - sr.left, t: r.top - sr.top, r: r.right - sr.left, b: r.bottom - sr.top }; };
     const sp = R(spEl), rail = R(railEl), step = R(stepEl), skip = R(skipEl), hb = hdEl ? clamp(hdEl.getBoundingClientRect().bottom - sr.top, 0, 160) : 0;
@@ -195,12 +196,12 @@ function init() {
     if (sp) { box(sp.r + m + 6, top, W - m, vb - m); box(m, top, sp.l - m - 6, vb - m); box(m, top, W - m, sp.t - m); } else box(m, top, W - m, vb - m);
   }
   if (window.ResizeObserver) new ResizeObserver(() => { freeDirty = true; }).observe(spEl);
-  const zigOn = () => aspect < 1.45;
+  const zigOn = () => aspect < 0.85;
   function fitSeats() {
     if (freeDirty) measureFree();
     if (!boxes.length) return null;
     camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    const zig = zigOn(), pad = (W > 760 && aspect >= 0.8 ? 36 : 32) / 2 + 4;
+    const zig = zigOn(), pad = tagPx / 2 + 3;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (let i = 0; i < 10; i++) {
       fitV.set(seatX(i), 1.0 + (zig && i % 2 ? RISE : 0), L.seatZ + 0.05).project(camera);

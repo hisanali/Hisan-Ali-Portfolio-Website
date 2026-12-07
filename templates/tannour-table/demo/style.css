@@ -179,6 +179,7 @@ svg { display: block; }
 .stag.is-taken.is-on { opacity: .55; }
 .stag.is-you { background: var(--brass); color: #1a120a; border-color: var(--brass2); }
 .stag:hover:not(.is-taken) { background: rgba(201, 160, 90, .6); }
+@media (max-width: 1399px), (max-height: 819px) { .stag { width: 32px; height: 32px; margin: -16px 0 0 -16px; font-size: .8rem; } }
 
 .rail { position: absolute; inset-inline-end: calc(var(--gut) - 6px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; z-index: 5; }
 .rail button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; min-height: 30px; padding: 0 6px; border: 0; background: none; color: var(--on); font-size: .8rem; }
@@ -237,6 +238,12 @@ svg { display: block; }
   .sp .ib { width: 40px; height: 40px; }
   .sp-msg { margin: 8px 0 4px; font-size: .86rem; }
   .sp-key { margin-bottom: 10px; font-size: .78rem; }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 720px) {
+  .stag { width: 28px; height: 28px; margin: -14px 0 0 -14px; font-size: .74rem; }
+  .sp-when { font-size: 1.05rem; margin: 2px 0 6px; }
+  .sp-msg { min-height: 0; margin: 6px 0 2px; }
+  .sp-key { display: none; }
 }
 @media (max-width: 420px) {
   .seg4 { grid-template-columns: repeat(2, 1fr); }

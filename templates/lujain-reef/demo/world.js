@@ -79,7 +79,7 @@ export const KEYS = [
   [0.290, [90, 5.4, 25.5], [73, 0.9, 10], 46, 1],
   [0.335, [83.5, 2.3, 18.8], [74, -2.6, 9.5], 52, 0],
   [0.372, [81.6, -9.7, 12.8], [79.6, 6.0, 11.2], 74, 1],
-  [0.410, [85.0, -7.8, 15.6], [86.0, -3.6, 8.0], 60, 0],
+  [0.410, [84.2, -6.6, 12.9], [84.4, -7.6, 7.6], 58, 0],
   [0.455, [83.0, -6.4, 12.0], [97, -10.8, 3], 56, 0],
   [0.520, [90.5, -8.6, 7.8], [106, -12.4, -1], 54, 1],
   [0.585, [98.5, -10.2, 4.2], [116, -12.6, -6], 52, 0],
@@ -272,19 +272,33 @@ export function buildWorld({ renderer, phone = false }) {
           float cosI = clamp(dot(I, Nb), -1.0, 1.0), u = acos(cosI) / 0.56;
           vec3 rf = reflect(I, -Nb);
           vec3 below = lrWaterCol(rf, 7.0) * 0.42;
-          vec3 col = below;
-          if (u < 1.04) {
-            vec3 hz = I - Nb * cosI; float hl = length(hz); hz = hl > 1e-4 ? hz / hl : vec3(1.0, 0.0, 0.0);
-            float ph = min(u, 1.0) * 1.5533;
-            vec3 tr = normalize(Nb * cos(ph) + hz * sin(ph));
-            vec3 skyc = lrSky(tr, 1.0) * vec3(0.9, 1.0, 1.0) * 2.1;
-            skyc = mix(skyc, below * 1.4, pow(clamp(u, 0.0, 1.0), 30.0) * 0.35);
-            col = mix(below, skyc, smoothstep(1.008, 0.992, u));
-          }
           float fw = length(fwidth(vW.xz));
           float ca = lrCaustic(mod(vW.xz * 0.5, 6.2831853) - 250.0, uTime * 0.6) * (1.0 - smoothstep(0.3, 1.2, fw * 0.5));
-          col += vec3(0.4, 0.8, 0.8) * ca * 0.12;
-          col = lrOptics(col, vW);
+          below += vec3(0.4, 0.8, 0.8) * ca * 0.12;
+          float md, al; float wl = lrPath(vW, md, al);
+          vec3 T = exp(-LR_SIGA * wl), Sc = lrWaterCol(I, md) * (1.0 - exp(-LR_SIGS * wl));
+          vec3 col = below * T + Sc;
+          if (u < 1.04) {
+            // the sky, bent through the moving surface: the circle's edge uses a calm normal, the picture inside a livelier one
+            vec3 Ni = normalize(mix(vec3(0.0, 1.0, 0.0), N, 0.3));
+            float ci = clamp(dot(I, Ni), -1.0, 1.0), ui = min(acos(ci) / 0.56, 1.0);
+            vec3 hz = I - Ni * ci; float hl = length(hz); hz = hl > 1e-4 ? hz / hl : vec3(1.0, 0.0, 0.0);
+            float ph = ui * 1.5533;
+            vec3 tr = normalize(Ni * cos(ph) + hz * sin(ph));
+            tr.xz = mat2(-0.869, 0.495, -0.495, -0.869) * tr.xz;   // turn the sky so the sun sits clear of the chapter text
+            vec3 sky = lrSky(tr, 0.0);
+            sky = mix(sky, vec3(0.08, 0.32, 0.78), (1.0 - smoothstep(0.1, 0.75, ui)) * 0.7);   // lift the deep zenith to a clear blue
+            float sd = max(dot(tr, uSun), 0.0);
+            sky += vec3(1.0, 0.86, 0.62) * (pow(sd, 700.0) * 3.2 + pow(sd, 70.0) * 0.5) + vec3(1.0, 0.58, 0.26) * pow(sd, 4.0) * 0.5;
+            float cs = lrCaustic(mod(vW.xz * 0.3 + vec2(uTime * 0.04, 0.0), 6.2831853) - 250.0, uTime * 0.7) * (1.0 - smoothstep(0.3, 1.2, fw * 0.3));
+            sky *= 0.84 + 0.55 * cs;
+            // the rim brightens, with a thin rainbow just inside the edge
+            float rimk = smoothstep(0.8, 0.975, u) * smoothstep(1.0, 0.972, u);
+            vec3 rb = 0.5 + 0.5 * cos(6.2831853 * (u * 9.0 + vec3(0.0, 0.33, 0.67)));
+            sky += (vec3(0.3, 0.3, 0.26) + rb * 0.5) * rimk * 0.6;
+            vec3 cw = sky * 0.95 * pow(T, vec3(0.22)) + Sc * 0.3;
+            col = mix(col, cw, smoothstep(1.008, 0.992, u));
+          }
           gl_FragColor = vec4(col, 1.0);
         }
         #include <tonemapping_fragment>

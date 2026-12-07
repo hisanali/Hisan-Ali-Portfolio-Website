@@ -244,7 +244,7 @@ function init() {
     WU.uDensity.value = lerp(1, 0.55, xr);
     world.setMarks(hover, LR.state.table, sm(0.76, 0.8, S.p) * (1 - sm(0.05, 0.4, S.seat)));
     world.hideChairOf(S.seat > 0.35 ? LR.state.table : -1);
-    for (const f of world.anim) f(S.t, dt);
+    for (const f of world.anim) f(S.t, dt, S.p);
     // chapter for the page
     let best = 0, bd = 9; LR.chapters.forEach((c, i) => { const d = Math.abs(c.p - S.p); if (d < bd) { bd = d; best = i; } });
     if (best !== chapter) { chapter = best; LR.emit('chapter', { index: best, id: LR.chapters[best].id }); }
