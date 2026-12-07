@@ -39,13 +39,17 @@
   // Identify the guide a visitor used, without inferring their physical location.
   function guideContext() {
     let path = location.pathname;
-    if (/^\/contact\/?$/.test(path)) {
+    if (/^\/(?:ar\/)?contact\/?$/.test(path)) {
       try {
         const previous = new URL(document.referrer);
         if (previous.origin !== location.origin) return {};
         path = previous.pathname;
       } catch { return {}; }
     }
+    if (/^\/(?:ar\/)?(?:best-digital-marketer-oman|freelance-digital-marketer-oman|blog\/digital-marketing-tools-oman)\/?$/.test(path))
+      return { guide_market: 'oman', guide_language: path.startsWith('/ar/') ? 'ar' : 'en' };
+    const article = path.match(/^\/(ar\/)?blog\/(digital-marketing-services-oman|lead-generation-services-oman|google-business-profile-oman|digital-marketing-agency-oman|facebook-marketing-oman-2026)\/?$/);
+    if (article) return { guide_market: 'oman', guide_language: article[1] ? 'ar' : 'en' };
     const country = path.match(/^\/(gcc|ar)\/(oman|uae|ksa|qatar|kuwait|bahrain)\/?$/);
     if (country) return { guide_market: country[2], guide_language: country[1] === 'ar' ? 'ar' : 'en' };
     if (/^\/(seo-expert-oman|google-ads-oman|social-media-oman)\/?$/.test(path)) return { guide_market: 'oman', guide_language: 'en' };
@@ -86,7 +90,7 @@
     else if (url?.protocol === 'mailto:' && url.pathname) name = 'lead_email';
     else if (url?.protocol === 'tel:') name = 'lead_phone';
     else if (el.hasAttribute('download') || /\.(pdf|zip|docx?|xlsx?|csv|ics)$/i.test(url?.pathname || '')) name = 'file_download';
-    else if (url?.origin === location.origin && /^\/contact\/?$/.test(url.pathname)) name = 'cta_contact';
+    else if (url?.origin === location.origin && /^\/(?:ar\/)?contact\/?$/.test(url.pathname)) name = 'cta_contact';
     interaction();
     const detail = detailFor(el,url); emit(name, detail);
     if (session) {

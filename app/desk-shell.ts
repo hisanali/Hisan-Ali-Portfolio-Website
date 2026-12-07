@@ -142,6 +142,7 @@ const arSections: Section[] = [
     { label: 'الدراسات والأبحاث', href: '/work/#studies', hint: 'English' }
   ] },
   { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
+    { label: 'حاسبة ميزانية إعلانات جوجل', href: '/ar/tools/google-ads-calculator/' },
     { label: 'مولّد روابط واتساب', href: '/ar/tools/whatsapp-link-generator/' },
     { label: 'مولّد رموز QR', href: '/ar/tools/qr-code-generator/' },
     { label: 'الكلمات المفتاحية والوسوم', href: '/ar/tools/keyword-hashtag-builder/' },
@@ -269,7 +270,7 @@ export function deskHeaderAr(pathname: string, english: string) {
       <button class="d-find" type="button" aria-haspopup="dialog" aria-label="البحث في الموقع" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true" lang="en">Ctrl K</kbd></button>
       <button class="d-theme" type="button" aria-pressed="false" aria-label="الوضع الليلي" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
       <a class="d-ar" href="${english}" lang="en" hreflang="en">English</a>
-      <a class="d-btn d-btn-ink d-btn-sm" href="${chat}" target="_blank" rel="noopener">ابدأ مشروعك</a>
+      <a class="d-btn d-btn-ink d-btn-sm" href="/ar/contact/#brief">ابدأ مشروعك</a>
       <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-sheet" data-d-burger><i aria-hidden="true"></i>القائمة</button>
     </div>
   </div>

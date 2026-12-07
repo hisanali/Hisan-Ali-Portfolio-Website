@@ -72,7 +72,7 @@
     const minute = Number(now.minute);
     const second = Number(now.second);
     const day = dayIndex[now.weekday];
-    const open = day <= 4 && hour >= 9 && hour < 18;
+    const open = day <= 4 && hour >= 9 && hour < 21;
     if (clock) clock.textContent = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     status?.classList.toggle('is-closed', !open);
     presence?.classList.toggle('is-away', !open);
@@ -432,7 +432,6 @@
       return;
     }
     document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
-    if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form: 'contact_chat', service: state.service || 'unspecified' });
     store.clear();
     clearComposer();
     restart.hidden = true;
@@ -473,6 +472,17 @@
     const params = new URLSearchParams(location.search);
     const brief = !fromScratch && (params.get('brief') || (params.get('diagnostic') ? `I completed the Growth Diagnostic. Result: ${params.get('diagnostic')}\n\nI would like help deciding what to prioritize first.` : ''));
     await say(['Hi — I’m Hisan. Thanks for stopping by.']);
+    const draft = !fromScratch && params.get('draft');
+    if (draft) {
+      const service = data.services.find(item => item.value === params.get('service'));
+      if (service) {
+        state.service = service.value;
+        labels.service = service.label;
+        state.message = draft.slice(0, MAX_MESSAGE);
+        await ask(stepIndex.message);
+        return;
+      }
+    }
     if (brief) {
       const service = data.services.find((item) => item.value === params.get('service'));
       const goal = data.goals.find((item) => item.value === params.get('goal'));
@@ -502,7 +512,7 @@
   });
 
   const saved = store.get();
-  const hasParams = new URLSearchParams(location.search).has('brief') || new URLSearchParams(location.search).has('diagnostic');
+  const hasParams = new URLSearchParams(location.search).has('draft') || new URLSearchParams(location.search).has('brief') || new URLSearchParams(location.search).has('diagnostic');
   const beginWhenVisible = (fn) => {
     // Start the conversation when the chat scrolls into view, so the typing is actually seen.
     if (!('IntersectionObserver' in window)) { fn(); return; }
