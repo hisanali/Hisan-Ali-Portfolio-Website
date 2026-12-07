@@ -45,12 +45,13 @@ export const templates: Template[] = [
     "features": [
       "Three two-colour ink pairs",
       "Continuously adjustable wave spacing",
-      "Full-resolution PNG artwork"
+      "Full-resolution PNG artwork",
+      "Illustrated proof archive with loadable ink recipes"
     ],
     "sections": [
       "Print bench",
-      "Ink cabinet",
-      "Print export"
+      "Print archive",
+      "Press notes"
     ],
     "palette": [
       [
@@ -101,7 +102,8 @@ export const templates: Template[] = [
     "features": [
       "Three custom instrument faces",
       "City-local date and digital time",
-      "Keyboard-accessible collection selector"
+      "Keyboard-accessible collection selector",
+      "Illustrated dial catalogue with movement notes"
     ],
     "sections": [
       "The atelier",
@@ -157,12 +159,14 @@ export const templates: Template[] = [
     "features": [
       "Three coastal presets",
       "Independent surf, wind and buoy levels",
-      "User-controlled audio playback"
+      "User-controlled audio playback",
+      "Station field notes with one-click tuning"
     ],
     "sections": [
       "Listening station",
-      "Contour display",
-      "Mixing desk"
+      "Mixing desk",
+      "Station guide",
+      "Inside the mix"
     ],
     "palette": [
       [
