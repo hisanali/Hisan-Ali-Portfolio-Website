@@ -41,7 +41,7 @@ export const FURNITURE: BusinessDef = {
   district: 'luxury',
   lotX: 304,
   rent: 4_000_000,
-  weather: { rain: 1.15, heat: 0.9 },
+  weather: { rain: 1.15, heat: 0.9, snow: 1.1 },
   buy: { cost: 4_000_000_000, label: 'Buy Furniture Store', pad: [8.5, 1.5], requires: 'gym:juicebar' },
   theme: {
     wall: 0xf4ede2, wallTrim: 0x6b4a2e, floorA: 0xd9c3a3, floorB: 0xcdb592,

@@ -13,6 +13,7 @@ export const PIZZA: BusinessDef = {
   icon: 'pizza',
   lotX: 46,
   rent: 220,
+  weather: { snow: 1.25 },
   buy: { cost: 60_000, label: 'Buy Pizzeria', pad: [6.4, 1.5], requires: 'coffee:barista' },
   theme: {
     wall: 0xfdf3e3, wallTrim: 0x2b5d8a, floorA: 0xe9cdb0, floorB: 0xdcb793,

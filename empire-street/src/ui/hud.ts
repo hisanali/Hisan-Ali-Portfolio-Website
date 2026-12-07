@@ -222,7 +222,7 @@ export class Hud {
     const mm = Math.floor((hour - hh) * 6) * 10;
     const night = save.clock < 0.26 || save.clock > 0.86;
     const sky = WEATHER[g.weather];
-    this.clockEl.title = sky.name;
+    this.clockEl.title = g.isWinter ? `Winter · ${sky.name}` : sky.name;
     this.clockEl.innerHTML = `${g.weather === 'sunny' ? (night ? ICON.moon : ICON.sun) : ICON[sky.icon]}<b>Day ${save.day}</b> ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     this.clockEl.classList.toggle('rush', g.isRush());
 

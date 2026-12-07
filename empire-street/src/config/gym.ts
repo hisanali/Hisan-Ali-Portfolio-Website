@@ -22,7 +22,7 @@ export const GYM: BusinessDef = {
   district: 'beach',
   lotX: 269,
   rent: 1_500_000,
-  weather: { rain: 1.15, heat: 0.85 },
+  weather: { rain: 1.15, heat: 0.85, snow: 0.9 },
   membership: { fee: 500_000, chance: 0.5, perStation: 10 },
   buy: { cost: 1_200_000_000, label: 'Buy Gym', pad: [8, 1.5], requires: 'cinema:window' },
   theme: {

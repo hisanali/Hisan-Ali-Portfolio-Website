@@ -279,6 +279,23 @@ Alongside it, from player reports:
 - Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
 - Progress is never reset except by a listing the player confirms.
 
+## The snow season (done)
+
+- Winter on the last two days of every eight-day game year, once Commercial Street is open, with
+  messages when it arrives and when spring comes.
+- Snow settles on every surface that faces up, drawn by the shared street material, so the whole
+  city turns white without building anything twice. Strips of texture along the street keep it
+  out of every shop, the house and the pool, and off the sea, and record what has been cleared.
+- Falling snowflakes, a paler winter sky and light bouncing up off the snow.
+- Winter weather (snow, cloud or sun), a snow column in every business's weather table, and a
+  snowflake on the clock.
+- Two snowploughs with blades, salt spinners and amber beacons, one each way; the traffic queues
+  behind the westbound one; ploughed lanes are dark and wet and fill in again while it snows.
+- A pavement sweeper with a spinning brush that waits for people in its way.
+- Snowmen on the far pavement, and in the little plaza by the coffee shop.
+- `npm run test:winter` covers the calendar, the settling and thaw, where snow lies, the weather
+  and trade, the ploughs, the traffic queue, the sweeper and a reload in winter.
+
 ## The city makeover, part one (done)
 
 - Upper floors over every shop, in a style for each district, with windows, flower boxes or

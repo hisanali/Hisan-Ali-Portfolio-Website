@@ -21,7 +21,7 @@ export const HOTEL: BusinessDef = {
   district: 'luxury',
   lotX: 326,
   rent: 9_000_000,
-  weather: { rain: 1.2, heat: 1.1 },
+  weather: { rain: 1.2, heat: 1.1, snow: 1.3 },
   buy: { cost: 9_000_000_000, label: 'Buy Hotel', pad: [7.6, 1.5], requires: 'furniture:sofaFloor1' },
   theme: {
     wall: 0xf3ecf7, wallTrim: 0x5b3f8f, floorA: 0x7b2f45, floorB: 0x6d283c,

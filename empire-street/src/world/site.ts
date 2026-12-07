@@ -3009,4 +3009,14 @@ export class Site {
       customers: this.customers.length,
     };
   }
+
+  /** True when one of this business's customers' vehicles (`cars`) or customers on foot stands in the box. */
+  occupied(x0: number, x1: number, z0: number, z1: number, cars: boolean): boolean {
+    if (cars) {
+      for (const c of this.cars) if (c.x > x0 - 2 && c.x < x1 + 2 && c.z > z0 && c.z < z1) return true;
+      return false;
+    }
+    for (const c of this.customers) if (c.x > x0 && c.x < x1 && c.z > z0 && c.z < z1) return true;
+    return false;
+  }
 }

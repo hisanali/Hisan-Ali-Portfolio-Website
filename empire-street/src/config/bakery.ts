@@ -12,6 +12,7 @@ export const BAKERY: BusinessDef = {
   icon: 'bread',
   lotX: 62,
   rent: 600,
+  weather: { snow: 1.15 },
   buy: { cost: 240_000, label: 'Buy Bakery', pad: [6.4, 1.5], requires: 'pizza:runner' },
   theme: {
     wall: 0xfff3e6, wallTrim: 0xd9668a, floorA: 0xf3e3d3, floorB: 0xe9d2bd,

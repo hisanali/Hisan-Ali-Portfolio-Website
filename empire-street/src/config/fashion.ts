@@ -38,7 +38,7 @@ export const FASHION: BusinessDef = {
   district: 'downtown',
   lotX: 190,
   rent: 90_000,
-  weather: { rain: 0.85, cloudy: 1.1 },
+  weather: { rain: 0.85, cloudy: 1.1, snow: 1.2 },
   trend: { price: 1.6 },
   buy: { cost: 45_000_000, label: 'Buy Fashion Store', pad: [8.5, 1.5], requires: 'petrol:kioskShelf' },
   theme: {

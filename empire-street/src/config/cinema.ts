@@ -24,7 +24,7 @@ export const CINEMA: BusinessDef = {
   district: 'beach',
   lotX: 247,
   rent: 600_000,
-  weather: { rain: 1.3, heat: 1.15, sunny: 0.9 },
+  weather: { rain: 1.3, heat: 1.15, sunny: 0.9, snow: 1.4 },
   shows: { every: 80, doors: 24, boost: 2.4, lull: 0.55 },
   buy: { cost: 500_000_000, label: 'Buy Cinema', pad: [9, 1.5], requires: 'electronics:laptopTable1' },
   theme: {

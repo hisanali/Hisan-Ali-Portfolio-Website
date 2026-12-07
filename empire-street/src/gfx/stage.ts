@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { WeatherKind } from '../config/types';
+import { Snow, Snowfall } from './snow';
 
 // Renderer, camera rig, lighting and the day/night cycle. Also owns adaptive
 // resolution: the pixel ratio is lowered when frames run long and raised again
@@ -21,6 +22,10 @@ const cB = new THREE.Color();
 const OVERCAST = new THREE.Color(0x93a1b0);
 const HAZE = new THREE.Color(0xffdfa6);
 const RAIN_DROPS = 260;
+/** Winter light: the sky goes pale, and the snow on the ground throws light back up. */
+const WINTER_SKY = new THREE.Color(0xc9d6e3);
+const SNOW_BOUNCE = new THREE.Color(0xe4ecf5);
+const WINTER_SUN = new THREE.Color(0xeef4ff);
 
 /** Where the camera stands: to the right of the player, to the left, or straight in front. */
 export type CameraView = 'right' | 'left' | 'straight';
@@ -101,6 +106,11 @@ export class Stage {
   private rain: THREE.LineSegments;
   private rainSeed = new Float32Array(RAIN_DROPS * 3);
   private rainT = 0;
+  /** 0..1: how hard it is snowing. */
+  private flakes = 0;
+  /** The snow lying on the city, and the snow falling on it. */
+  readonly snow = new Snow();
+  private snowfall: Snowfall;
 
   constructor(private container: HTMLElement) {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -140,6 +150,7 @@ export class Stage {
     this.rain.visible = false;
     this.rain.renderOrder = 3;
     this.scene.add(this.rain);
+    this.snowfall = new Snowfall(this.scene, coarse ? 650 : 1000);
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -251,7 +262,8 @@ export class Stage {
   /** Eases the sky toward a kind of weather; `now` jumps there. */
   setWeather(kind: WeatherKind, dt: number, now = false) {
     const k = now ? 1 : 1 - Math.exp(-dt * 0.9);
-    this.cloud += ((kind === 'rain' ? 1 : kind === 'cloudy' ? 0.7 : 0) - this.cloud) * k;
+    this.cloud += ((kind === 'rain' ? 1 : kind === 'snow' ? 0.85 : kind === 'cloudy' ? 0.7 : 0) - this.cloud) * k;
+    this.flakes += ((kind === 'snow' ? 1 : 0) - this.flakes) * k;
     this.wet += ((kind === 'rain' ? 1 : 0) - this.wet) * k;
     this.hot += ((kind === 'heat' ? 1 : 0) - this.hot) * k;
   }
@@ -261,8 +273,9 @@ export class Stage {
     this.dim += ((on ? 0 : 1) - this.dim) * (1 - Math.exp(-dt * 6));
   }
 
-  /** Rain streaks in a box that follows the camera's focus. */
+  /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
   private fall(dt: number) {
+    this.snowfall.update(dt, this.flakes, this.focus.x, this.focus.z, 22 * Math.max(1, this.zoomNow), 1 - this.night);
     const on = this.wet > 0.02;
     this.rain.visible = on;
     if (!on) return;
@@ -309,6 +322,13 @@ export class Stage {
       this.sun.intensity *= 1 - 0.5 * this.cloud;
       this.sun.color.lerp(OVERCAST, 0.5 * this.cloud);
       this.hemi.color.lerp(OVERCAST, 0.35 * this.cloud);
+    }
+    const cover = this.snow.cover;
+    if (cover > 0.001) {
+      bg.lerp(WINTER_SKY, 0.35 * cover * day);
+      (this.scene.fog as THREE.Fog).color.copy(bg);
+      this.hemi.groundColor.lerp(SNOW_BOUNCE, 0.7 * cover);
+      this.sun.color.lerp(WINTER_SUN, 0.3 * cover);
     }
     if (this.hot > 0.001 && day > 0) {
       const h = this.hot * day;

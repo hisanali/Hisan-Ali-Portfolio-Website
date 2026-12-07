@@ -55,7 +55,7 @@ export const MALL: BusinessDef = {
   district: 'financial',
   lotX: 431,
   rent: 90_000_000,
-  weather: { rain: 1.15, heat: 1.1 },
+  weather: { rain: 1.15, heat: 1.1, snow: 1.25 },
   buy: { cost: 600_000_000_000, label: 'Buy Shopping Mall', pad: [18, 1.5], requires: 'warehouse:forklift2' },
   theme: {
     wall: 0xf6f1e4, wallTrim: 0x1f7a5a, floorA: 0xf1ece0, floorB: 0xe4dccb,

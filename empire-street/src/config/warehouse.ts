@@ -17,7 +17,7 @@ export const WAREHOUSE: BusinessDef = {
   district: 'industrial',
   lotX: 391,
   rent: 35_000_000,
-  weather: { rain: 1.1 },
+  weather: { rain: 1.1, snow: 1.15 },
   buy: { cost: 240_000_000_000, label: 'Buy Warehouse', pad: [11, 1.5], requires: 'factory:truckBay' },
   theme: {
     wall: 0xf1ece0, wallTrim: 0x1f6f78, floorA: 0xb8bcc2, floorB: 0xadb2b8,

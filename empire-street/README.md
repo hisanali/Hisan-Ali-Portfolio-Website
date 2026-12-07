@@ -53,6 +53,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
 | `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, the steady shadows, a gate billboard that nothing stands in front of, and the night lights (dev server must be running) |
 | `npm run test:home` | Check the player's home: the plot and its fence, buying and building each piece, the walls and the cutaway view, the stairs and the first floor, collision on each floor, upstairs pads, the comfort bonus on prices, the bedroom's offline hours, garden lights at night, the map entry and reloading inside the house (dev server must be running) |
+| `npm run test:winter` | Check the snow season: winter on days 7 and 8 of every eight, the snow settling and staying out of the shops, the house and the sea, winter weather and trade, the ploughs clearing both lanes with the traffic queueing behind, the pavement sweeper waiting for people, a reload in winter and the thaw (dev server must be running) |
 | `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs flickering on at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
@@ -199,6 +200,23 @@ Around the shops:
 - **Weather** (once Commercial Street is open): sun, cloud, rain and heat waves come and go, and
   each business reacts in its own way. Rain is good for coffee and bad for ice cream and car
   washes.
+- **Winter** (days 7 and 8 of every eight-day year, once Commercial Street is open): the snow
+  comes. It falls for real, settles over about half a minute and covers the whole city: roofs,
+  pavements, the road, tree tops, hedges, café tables and the roofs of parked and passing cars.
+  It stays out of the shops, the house and off the sea. Winter weather is snow, cloud or clear
+  frosty sun, never rain or a heat wave. Snow is good for the coffee shop (+45%), the cinema, the
+  hotel, the mall, the pizzeria and warm coats at the fashion store, and bad for ice cream (a
+  third of the trade) and the car wash. The council's vehicles come out:
+  - two snowploughs, one each way. Their angled blades throw the snow to the side and push it
+    into a ridge, they spread salt from a spinner at the back, and they flash amber beacons. The
+    lane behind them turns to dark, wet road, and slowly fills in again while it keeps snowing.
+    The westbound plough holds up the traffic, which queues behind it. Both wait for a customer's
+    car turning in or out of a shop.
+  - a little pavement sweeper with a spinning brush. It clears a strip of the near pavement, and
+    stops for anyone in its way.
+
+  Snowmen in scarves and hats stand along the far pavement. In spring (day 9) the snow melts
+  within a minute.
 - **Supply contracts** (on the map): one of your businesses supplies another, and the one being
   supplied gets cheaper goods, better prices or more customers for good. The bakery can bake the
   burger buns and the ice cream cones; the supermarket can supply the pizzeria and the ice cream
@@ -303,7 +321,7 @@ src/
                types.ts      the schema a business definition must follow
   core/        game.ts       main loop, wallet, XP, missions, events, travel, offline earnings
                daily.ts      real-calendar daily and weekly challenges, streaks
-               weather.ts    kinds of weather and how one follows another
+               weather.ts    kinds of weather, how one follows another, and the winter calendar
                state.ts      save format, versioning and migrations
                release.ts    asks whether a newer release has been published
                input.ts      floating joystick + keyboard
@@ -315,8 +333,10 @@ src/
                nav.ts        grid A* pathfinding and player collision
                actors.ts     shared walking/carrying behaviour
                walkers.ts    passers-by on the pavements
+               winter.ts     snowploughs, the pavement sweeper and snowmen
                home.ts       the player's home: build pads, the two floors, stairs, cutaway view
   gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
+               snow.ts       snow settling on every surface that faces up, cleared lanes, falling flakes
                night.ts      night lights: pools of light and glowing halos, headlights
                builder.ts    merged vertex-colour geometry helper
                models.ts     procedural props (grills, counters, cars, trees ...)

@@ -28,7 +28,7 @@ export const CARWASH: BusinessDef = {
   district: 'commercial',
   lotX: 138,
   rent: 14_000,
-  weather: { sunny: 1.15, rain: 0.4 },
+  weather: { sunny: 1.15, rain: 0.4, snow: 0.55 },
   buy: { cost: 9_000_000, label: 'Buy Car Wash', pad: [3.5, 1.5], requires: 'icecream:scoopWindow' },
   theme: {
     wall: 0xeaf6fd, wallTrim: 0x2f8fd0, floorA: 0xe3edf3, floorB: 0xd3e2ec,

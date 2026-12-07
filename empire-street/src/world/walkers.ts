@@ -50,6 +50,16 @@ export class Walkers {
     w.rest = 0;
   }
 
+  /** True when a passer-by who is out stands inside the box. */
+  busy(x0: number, x1: number, z0: number, z1: number): boolean {
+    const out = Math.round(this.list.length * this.density);
+    for (let i = 0; i < out; i++) {
+      const w = this.list[i];
+      if (!w.away && w.x > x0 && w.x < x1 && w.z > z0 && w.z < z1) return true;
+    }
+    return false;
+  }
+
   draw(chars: CharacterRenderer, dt: number, playerX: number, playerZ: number) {
     // Walkers past the density cut are simply not out tonight; they keep their place for later.
     const out = Math.round(this.list.length * this.density);

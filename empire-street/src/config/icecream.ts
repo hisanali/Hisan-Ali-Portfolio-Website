@@ -15,7 +15,7 @@ export const ICECREAM: BusinessDef = {
   district: 'commercial',
   lotX: 113,
   rent: 6000,
-  weather: { sunny: 1.2, heat: 1.9, cloudy: 0.85, rain: 0.45 },
+  weather: { sunny: 1.2, heat: 1.9, cloudy: 0.85, rain: 0.45, snow: 0.35 },
   buy: { cost: 3_000_000, label: 'Buy Ice Cream Shop', pad: [5.6, 1.5], requires: 'supermarket:cashier2' },
   theme: {
     wall: 0xfff0f5, wallTrim: 0xf28ab2, floorA: 0xfdf6f0, floorB: 0xf9e3ea,

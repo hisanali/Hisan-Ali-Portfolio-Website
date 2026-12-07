@@ -18,7 +18,9 @@ import { eastLimit, EXCHANGE, GATES, Street, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
 import { HOME, type HomePiece } from '../config/home';
 import { Walkers } from '../world/walkers';
-import { nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
+import { inSeason, isWinterDay, nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
+import { Winter, WINTER } from '../world/winter';
+import type { SnowShelter } from '../gfx/snow';
 import { AudioSystem } from './audio';
 import { claimDaily, claimWeekly, localDate, rollDaily, rollWeekly, trackDaily, trackWeekly, weeklyChest, weeklyReward } from './daily';
 import { Input } from './input';
@@ -32,6 +34,9 @@ export interface Goal { key: string; text: string; cost: number; x: number; z: n
 export type EventKind = 'festival' | 'payday' | 'critic' | 'powercut';
 /** A timed street event. `t` counts down in game seconds. */
 export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
+
+/** Snow never lies on the sea behind the Beachfront. */
+const SEA_FROM = { x0: 244, x1: 300.4, z: -24.5 };
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
@@ -68,6 +73,12 @@ export class Game {
   activeSite!: Site;
   street: Street;
   walkers: Walkers;
+  /** Winter's ploughs, sweeper and snowmen. */
+  winter: Winter;
+  /** Tests and debugging: holds the season at winter or summer; null follows the calendar. */
+  seasonOverride: 'winter' | 'summer' | null = null;
+  private wasWinter = false;
+  private seasonReady = false;
   private ring: THREE.Mesh;
   goal: Goal | null = null;
   timeScale = 1;
@@ -153,6 +164,17 @@ export class Game {
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
     this.walkers = new Walkers();
+    this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
+    this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
+      roadBusy: (x0, x1, z0, z1) => this.sites.some((s) => s.occupied(x0, x1, z0, z1, true)),
+      walkBusy: (x0, x1, z0, z1) => {
+        const p = this.player;
+        if (p.y < 0.5 && p.x > x0 - 0.35 && p.x < x1 + 0.35 && p.z > z0 - 0.35 && p.z < z1 + 0.35) return true;
+        return this.walkers.busy(x0, x1, z0, z1) || this.sites.some((s) => s.occupied(x0, x1, z0, z1, false));
+      },
+      convoy: (x) => this.street.setPlough(x),
+      eastLimit: () => eastLimit(this.openGates),
+    });
     this.home = new Home({
       stage: this.stage, save: this.save, player: this.player, flights: this.flights, particles: this.particles, audio: this.audio,
       toast: (text, kind) => bus.emit('toast', { text, kind }),
@@ -631,6 +653,54 @@ export class Game {
     return this.gateOpen ? this.save.weather.kind : 'sunny';
   }
 
+  /** Winter: the last days of every game year, once Commercial Street is open. */
+  get isWinter(): boolean {
+    if (!this.gateOpen) return false;
+    return this.seasonOverride ? this.seasonOverride === 'winter' : isWinterDay(this.save.day);
+  }
+
+  /** Where snow does not settle: inside every shop, inside the house and in the pool. */
+  private snowShelters(): SnowShelter[] {
+    const out: SnowShelter[] = BUSINESSES.map((b) => ({
+      x0: b.lotX - 0.05, z0: -b.shell.d - 0.35, z1: 0.05, top: 3.05,
+      x1: b.lotX + b.shell.w + (b.shell.expand && this.save.sites[b.id]?.unlocked[b.shell.expand.id] ? b.shell.expand.w : 0) + 0.05,
+    }));
+    out.push({ x0: HOME.hx0 - 0.1, x1: HOME.hx1 + 0.1, z0: HOME.hz0 - 0.1, z1: HOME.hz1 + 0.1, top: HOME.storey * 2 - 0.4 });
+    out.push({ x0: HOME.water.x0, x1: HOME.water.x1, z0: HOME.water.z0, z1: HOME.water.z1, top: 0.4 });
+    return out;
+  }
+
+  /**
+   * The turn of the seasons. Winter brings snow (the weather turns to snowfall when it starts),
+   * the snow settles over half a minute or so and lies until spring, when it melts; while it lies
+   * the ploughs and the sweeper are out.
+   */
+  private updateSeason(dt: number) {
+    const winter = this.isWinter;
+    const snow = this.stage.snow;
+    if (!this.seasonReady) {
+      this.seasonReady = true;
+      this.wasWinter = winter;
+      snow.cover = winter ? 1 : 0;
+      if (this.gateOpen && !inSeason(this.save.weather.kind, winter)) this.save.weather.kind = winter ? 'snow' : 'cloudy';
+    } else if (winter !== this.wasWinter) {
+      this.wasWinter = winter;
+      if (winter) {
+        bus.emit('toast', { text: 'Winter is here! Snow is on the way, and the ploughs are out', kind: 'blue' });
+        this.setWeather('snow');
+      } else {
+        if (this.gateOpen) bus.emit('toast', { text: 'Spring is here: the snow is melting', kind: 'gold' });
+        if (!inSeason(this.save.weather.kind, false)) this.save.weather = { kind: 'sunny', t: rand(WEATHER_SECONDS[0], WEATHER_SECONDS[1]) };
+        bus.emit('change');
+      }
+    }
+    const snowing = this.weather === 'snow';
+    if (winter) snow.cover = Math.min(1, snow.cover + dt / (snowing ? 35 : 140));
+    else snow.cover = Math.max(0, snow.cover - dt / 50);
+    snow.update(dt, snowing ? WINTER.refill : null);
+    this.winter.update(dt, snow.cover, snowing, this.player.x);
+  }
+
   /** Changes the weather now. Normally it changes by itself; tests and events call this. */
   setWeather(kind: WeatherKind, seconds = rand(WEATHER_SECONDS[0], WEATHER_SECONDS[1])) {
     this.save.weather = { kind, t: seconds };
@@ -655,7 +725,7 @@ export class Game {
     }
     if (!this.gateOpen) return;
     this.save.weather.t -= dt;
-    if (this.save.weather.t <= 0) this.setWeather(nextWeather(this.save.weather.kind));
+    if (this.save.weather.t <= 0) this.setWeather(nextWeather(this.save.weather.kind, Math.random(), this.isWinter));
   }
 
   /** The waste bins outside every shop, and the Stock Exchange's pad. */
@@ -1044,6 +1114,7 @@ export class Game {
 
   private onUnlock(site: Site, id: string, def: UnlockDef) {
     if (site.def.shell.expand?.id === id && site.def.id === 'burger') this.street.setYard(true);
+    if (site.def.shell.expand?.id === id) this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.rebuildCollision();
     for (const s of this.sites) s.refreshPads();
     this.pickActiveSite(true);
@@ -1256,6 +1327,7 @@ export class Game {
     if (this.goalTimer <= 0) { this.goalTimer = 0.4; this.updateGoal(); }
     this.updateEvents(dt);
     this.updateWorld(dt);
+    this.updateSeason(dt);
     this.updateStreetSpots(dt);
     this.metaTimer -= dt;
     if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); this.homeHint(); }

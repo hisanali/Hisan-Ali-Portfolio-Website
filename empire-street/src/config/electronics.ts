@@ -36,7 +36,7 @@ export const ELECTRONICS: BusinessDef = {
   district: 'downtown',
   lotX: 212,
   rent: 220_000,
-  weather: { rain: 1.1, heat: 0.9 },
+  weather: { rain: 1.1, heat: 0.9, snow: 1.15 },
   buy: { cost: 100_000_000, label: 'Buy Electronics Store', pad: [8, 1.5], requires: 'fashion:shoeRack1' },
   theme: {
     wall: 0xeef2f8, wallTrim: 0x3457d5, floorA: 0xe6e9f0, floorB: 0xd6dbe6,

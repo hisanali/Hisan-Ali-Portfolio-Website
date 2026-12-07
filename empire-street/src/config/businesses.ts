@@ -142,7 +142,7 @@ const COFFEE: BusinessDef = {
   icon: 'coffee',
   lotX: 30,
   rent: 60,
-  weather: { rain: 1.3, heat: 0.85 },
+  weather: { rain: 1.3, heat: 0.85, snow: 1.45 },
   buy: { cost: 24000, label: 'Buy Coffee Shop', pad: [6.5, 1.5], requires: 'burger:expand' },
   theme: {
     wall: 0xe9f3ec, wallTrim: 0x2f7d67, floorA: 0xd9c3a3, floorB: 0xcdb48f,

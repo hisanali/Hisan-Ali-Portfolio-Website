@@ -43,7 +43,7 @@ export const AIRPORT: BusinessDef = {
   district: 'international',
   lotX: 485,
   rent: 400_000_000,
-  weather: { rain: 0.95, heat: 1.1 },
+  weather: { rain: 0.95, heat: 1.1, snow: 0.9 },
   buy: { cost: 4_000_000_000_000, label: 'Buy Airport', pad: [20, 1.5], requires: 'mall:unit5' },
   departures: { every: 50, fee: 10_000_000_000, hold: 'hold', door: [37.5, -13.3], stand: [31, -27] },
   theme: {

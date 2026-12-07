@@ -116,6 +116,8 @@ const CROSSINGS = [26, ...GATES.map((g) => g.x)];
 export class Street {
   obstacles: AABB[] = [];
   private traffic: Traffic[] = [];
+  /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
+  private plough: number | null = null;
   private glow: THREE.Mesh[] = [];
   private eastBuilt = false;
   private commercialBuilt = false;
@@ -1065,6 +1067,17 @@ export class Street {
     this.obstacles.push(box);
   }
 
+  /**
+   * The westbound plough's position, or null when it is off the road. A car that would sit on top
+   * of it as it pulls out is moved back behind it, out of sight.
+   */
+  setPlough(x: number | null) {
+    if (x !== null && this.plough === null) {
+      for (const t of this.traffic) if (t.x > x - 5 && t.x < x + 7) t.x = x + 9 + Math.random() * 6;
+    }
+    this.plough = x;
+  }
+
   update(dt: number, playerX: number, night: number) {
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
@@ -1079,8 +1092,18 @@ export class Street {
       this.lit = lit;
       for (const g of this.glow) g.visible = lit;
     }
+    // nose to tail, each car keeps its distance from the one in front (and from a plough)
+    const order = [...this.traffic].sort((a, b) => a.x - b.x);
+    let front = this.plough === null ? -Infinity : this.plough + 6.6;
+    if (this.plough !== null) {
+      for (const t of order) {
+        if (t.x < this.plough - 4) continue;
+        t.x = Math.max(t.x - t.speed * dt, front);
+        front = t.x + 5.2;
+      }
+    }
     for (const t of this.traffic) {
-      t.x -= t.speed * dt;
+      if (this.plough === null || t.x < this.plough - 4) t.x -= t.speed * dt;
       if (t.x < playerX - 70) { t.x = playerX + 70 + Math.random() * 30; t.speed = 5 + Math.random() * 3; }
       t.mesh.position.set(t.x, -0.11, 10.25);
     }
