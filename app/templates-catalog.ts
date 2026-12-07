@@ -478,6 +478,18 @@ export const templates: Template[] = [
     tone: '#e4d4ae', ink: '#b13820',
   },
   {
+    slug: 'kinetic-press', name: 'Kinetic Press', type: 'app', business: 'design',
+    kind: 'Motion studio', look: 'Kinetic poster archive', style: 'motion',
+    tags: ['Poster archive', 'Motion editor', 'Video export'],
+    line: 'Turn a still print into a moving edition.',
+    text: 'Browse nine original poster editions, direct seven motion scores, import your own artwork and export a still or a four-second loop.',
+    features: ['Nine original prints and seven motion scores', 'Scroll-driven print archive and interactive optical effects', 'Local image import, titles, paper colours and playback speed', 'Square, portrait and widescreen PNG or motion exports'],
+    sections: ['Archive', 'Motion scores', 'Cutting table', 'Direction desk', 'Output room'],
+    palette: [['#f5f5f7', 'Stock'], ['#171719', 'Ink'], ['#ecff59', 'Acid']],
+    fonts: [['Geist', 'Display and interface']],
+    tone: '#f5f5f7', ink: '#171719',
+  },
+  {
     slug: 'atelier-noon',
     name: 'Atelier Noon',
     type: 'website',
