@@ -24,3 +24,11 @@ nav{top:9px;min-height:44px;padding:5px 8px}.brand{font-size:18px;margin-right:a
 .roll.letters{display:inline-flex;line-height:1}.letters:after{display:none}.letters i{display:inline-grid;overflow:hidden;font-style:normal}.letters b{grid-area:1/1;font-weight:inherit;transition:transform .31s cubic-bezier(.23,.74,.18,1);transition-delay:calc(var(--letter)*7ms)}.letters b+b{transform:translateY(116%) scaleY(.9)}:is(a,button):is(:hover,:focus-visible) .letters b:first-child{transform:translateY(-115%) scaleY(1.17)}:is(a,button):is(:hover,:focus-visible) .letters b+b{transform:none}
 @media(max-width:700px){.directing{padding:14px!important}.directing h2{font-size:27px}.directing .cues button{font-size:12px;padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){.letters b{transition:none}}
+@media(max-width:700px){
+  .score-list{transform:translateY(calc(var(--selected,0)*-1.2svh))}
+  .score-list button{font-size:min(13vw,7svh)}
+  main{display:flex;flex-direction:column}
+  .final{display:contents}
+  .final footer{order:2;min-height:76svh}
+  .handoff{order:1}
+}

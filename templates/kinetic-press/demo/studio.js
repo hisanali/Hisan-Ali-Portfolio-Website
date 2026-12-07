@@ -17,7 +17,7 @@ function button(parent,label,callback){
 function mark(parent,index){[...parent.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))}
 function chooseArt(i){state.art=i; $('#art').value=i; mark($('#prints'),i)}
 let previousScore=state.score,scoreChangedAt=0;
-function chooseScore(i){if(i!==state.score){previousScore=state.score;scoreChangedAt=performance.now()}state.score=i; $('#score').value=i; mark($('.score-list'),i)}
+function chooseScore(i){if(i!==state.score){previousScore=state.score;scoreChangedAt=performance.now()}state.score=i; $('.score-list').style.setProperty('--selected',i); $('#score').value=i; mark($('.score-list'),i)}
 titles.forEach((title,i)=>{
   const b=button($('#prints'),'',()=>{chooseArt(i);openStudio()}); b.setAttribute('aria-label','Edit '+title);
   const img=images[i].cloneNode(); img.alt=''; b.append(img); $('#art').add(new Option(title,i));
@@ -250,7 +250,7 @@ window.addEventListener('scroll',()=>{
 },{passive:true});
 all('.links a,nav [data-open],.final footer a,.closing button,.plans button,.hero-foot a').forEach(el=>{
   const line=document.createElement('span'),label=document.createElement('span');
-  label.textContent=el.textContent;line.className='roll';line.dataset.text=label.textContent;
+  label.textContent=el.textContent;line.className='roll';line.setAttribute('aria-hidden','true');line.dataset.text=label.textContent;
   line.append(label);el.setAttribute('aria-label',label.textContent);el.replaceChildren(line);
 });
 
