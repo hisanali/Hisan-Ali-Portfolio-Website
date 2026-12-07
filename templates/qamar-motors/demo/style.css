@@ -275,6 +275,7 @@ select:hover,input:hover{border-color:rgba(213,219,227,.4)}
 .cmp td.best{color:var(--text);font-weight:700}
 .cmp td.best::after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;background:var(--acc);vertical-align:middle}
 .cmp-note{padding:12px 20px 18px;color:var(--mute);font-size:14px}
+@media (max-width:600px){.cmp{width:calc(100% - 16px);max-height:92vh}.cmp table{min-width:0;table-layout:fixed}.cmp tbody th{width:74px;font-size:9.5px;letter-spacing:.04em}.cmp th,.cmp td{padding:10px 5px;font-size:13px}.cmp thead b{font-size:10.5px}.cmp-body{padding:0 10px 8px}.cmp-head{padding:14px 14px}.cmp td .btn{padding:0 8px;width:100%}.cmp td.best::after{margin-left:4px}}
 .best-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);vertical-align:middle}
 
 /* ============ RENT ============ */
