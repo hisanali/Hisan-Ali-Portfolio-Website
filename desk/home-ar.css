@@ -1,0 +1,16 @@
+.h-pick::after { content: "جرّب النوافذ"; }
+.h-intro h1, .d-h2 { line-height: 1.36; }
+.h-type-line span { display: inline; }
+@media (min-width:981px) {
+  .h-board { transform-origin: right top; }
+  .h-board .h-intro { right:0; left:auto; }
+  .h-board .h-w-type { right:648px; left:auto; }
+  .h-board .h-w-game { right:626px; left:auto; }
+  .h-board .h-w-calc { right:990px; left:auto; }
+  .h-board .h-w-cube { right:826px; left:auto; }
+  .h-board .h-w-phone { right:636px; left:auto; }
+  .h-board .h-w-note { right:226px; left:auto; }
+  .h-board .h-w-photo { right:30px; left:auto; }
+  .h-board .h-w-tip { right:428px; left:auto; }
+  .h-intro h1 { font-size:clamp(60px,6vw,84px); }
+}

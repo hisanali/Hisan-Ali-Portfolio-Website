@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lujain Reef — Dive resort &amp; underwater restaurant (template demo)</title>
+<meta name="description" content="A website template demo for a fictional dive resort and underwater restaurant off Oman: a scroll-driven 3D film from golden hour above the island, through the surface and along the reef into a glass dome, where you pick your table under the sea. Dives, courses, villas and dinner booking in OMR.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/lujain-reef/">
+<meta name="theme-color" content="#04192b">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&amp;family=Mulish:wght@300..700&amp;family=El+Messiri:wght@400..700&amp;family=Vazirmatn:wght@300..600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/lujain-reef/demo/style.css">
+<script src="/templates/demo-bar.js" data-slug="lujain-reef" data-name="Lujain Reef" data-look="Cinematic 3D dive" data-kind="dive resort" defer></script>
+<script src="/templates/lujain-reef/demo/data.js" defer></script>
+<script src="/templates/lujain-reef/demo/i18n.js" defer></script>
+<script src="/templates/lujain-reef/demo/still.js" defer></script>
+<script src="/templates/lujain-reef/demo/app.js" defer></script>
+<script type="module" src="/templates/lujain-reef/demo/film.js"></script>
+<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><a class="skip" href="#dine" data-i18n="skip">Skip to table booking</a>
+
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <a class="brand" href="#top" aria-label="Lujain Reef, back to the top">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><path d="M8 22a12 12 0 0 1 24 0" fill="none" stroke="#f0a868" stroke-width="2.2"/><path d="M14 22V16M20 22V10M26 22V16" stroke="#f0a868" stroke-width="1.6" fill="none"/><path d="M5 26c3 0 3-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2 2.5-2 5-2 2 2 5 2" fill="none" stroke="#5fd6cf" stroke-width="1.8" stroke-linecap="round"/><path d="M9 31c2.5 0 2.5-1.6 4.5-1.6S16 31 18 31s2.5-1.6 4.5-1.6S25 31 27 31s2.4-1.6 4-1.6" fill="none" stroke="#5fd6cf" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></svg>
+      <span class="brand-w"><b>Lujain</b> Reef</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#film" data-i18n="nav.film">The dive</a>
+      <a href="#dine" data-i18n="nav.dine">Dine below</a>
+      <a href="#dive" data-i18n="nav.dive">Dives &amp; courses</a>
+      <a href="#stay" data-i18n="nav.stay">Villas</a>
+      <a href="#sites" data-i18n="nav.sites">Dive sites</a>
+      <a href="#conditions" data-i18n="nav.cond">Conditions</a>
+      <a class="nav-cta" href="#dine" data-i18n="cta.reserve">Reserve a table</a>
+    </nav>
+    <div class="hd-r">
+      <button class="lang" id="lang" type="button" lang="ar" aria-label="Switch to Arabic">العربية</button>
+      <a class="btn btn-coral btn-s hd-cta" href="#dine" data-i18n="cta.reserve">Reserve a table</a>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open the menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <h1 class="sr" data-i18n="h1">Lujain Reef, dive resort and underwater restaurant on the Lujain Islands</h1>
+
+<!-- ================= the film ================= -->
+<section class="film" id="film" aria-label="The dive: from the island down to the restaurant under the sea">
+  <div class="stage" id="stage" data-ch="hero">
+    <canvas id="film-canvas" aria-hidden="true"></canvas>
+    <div class="still" id="still" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+
+    <div class="chap chap-hero is-on" data-chap="hero">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Lujain Islands · Gulf of Oman</p>
+      <h2 data-i18n="hero.h">Dinner, fourteen metres under the sea.</h2>
+      <p class="lead" data-i18n="hero.lead">A small island resort, a living reef and a glass dome on the sand below it. Scroll to dive down. At the bottom, you choose the table you will eat at.</p>
+      <div class="chap-cta">
+        <a class="btn btn-coral" href="#dine" data-i18n="cta.reserve">Reserve a table</a>
+        <button class="btn btn-ghost" type="button" data-go="1"><span data-i18n="cta.dive">Start the dive</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+
+    <div class="chap chap-side" data-chap="island" inert>
+      <p class="eyebrow"><span class="num">01</span> <span data-i18n="island.e">The island</span></p>
+      <h2 data-i18n="island.h">A reef with a resort on top.</h2>
+      <p data-i18n="island.p">Thirteen beach villas under the palms, six more on stilts over the lagoon, and a reef that starts where the sand stops.</p>
+      <ul class="facts"><li><b>19</b><span data-i18n="island.f1">villas in all</span></li><li><b>40</b><span data-i18n="island.f2">min by boat from Muscat</span></li><li><b>1</b><span data-i18n="island.f3">restaurant under the sea</span></li></ul>
+    </div>
+
+    <div class="chap chap-side" data-chap="boat" inert>
+      <p class="eyebrow"><span class="num">02</span> <span data-i18n="boat.e">The jetty</span></p>
+      <h2 data-i18n="boat.h">Every dive starts at the end of the jetty.</h2>
+      <p data-i18n="boat.p">Our boat leaves four times a day for the reef, the channel and the outer bommies. Tanks, weights and a cold drink are already on board.</p>
+    </div>
+
+    <div class="chap chap-side" data-chap="surface" inert>
+      <p class="eyebrow"><span class="num">03</span> <span data-i18n="surface.e">Through the surface</span></p>
+      <h2 data-i18n="surface.h">Look up: the whole sky fits in a circle of light.</h2>
+      <p data-i18n="surface.p">Below the surface the light bends into a bright window overhead. The boat floats in it; the reef starts at your fins.</p>
+    </div>
+
+    <div class="chap chap-side" data-chap="reef" inert>
+      <p class="eyebrow"><span class="num">04</span> <span data-i18n="reef.e">The house reef</span></p>
+      <h2 data-i18n="reef.h">Staghorn, sea fans and a school that never leaves.</h2>
+      <p data-i18n="reef.p">The house reef runs from two to eighteen metres, three minutes' fin from the jetty. Fusiliers circle the dome all day; eagle rays pass in the afternoon.</p>
+    </div>
+
+    <div class="chap chap-side" data-chap="dome" inert>
+      <p class="eyebrow"><span class="num">05</span> <span data-i18n="dome.e">Al Lujain dome</span></p>
+      <h2 data-i18n="dome.h">Ten tables under one glass sky.</h2>
+      <p data-i18n="dome.p">You walk down a dry spiral stair inside the lantern tower. No diving needed for dinner, only an appetite.</p>
+    </div>
+
+    <!-- the signature: choose a table -->
+    <div class="pick" id="pick" data-chap="tables" inert>
+      <div class="pick-head">
+        <p class="eyebrow"><span class="num">06</span> <span data-i18n="pick.e">Your table</span></p>
+        <h2 data-i18n="pick.h">Pick your table under the sea.</h2>
+        <p class="pick-hint" data-i18n="pick.hint">Tap a table in the dome, or use the plan. You will sit down and see its real view.</p>
+      </div>
+      <div class="pick-body">
+        <div class="chips" role="group" aria-label="Show tables facing" data-i18n-aria="pick.filter">
+          <button type="button" class="chip" data-view="all" aria-pressed="true" data-i18n="v.all">All</button>
+          <button type="button" class="chip" data-view="reef" aria-pressed="false" data-i18n="v.reef">Reef side</button>
+          <button type="button" class="chip" data-view="shark" aria-pressed="false" data-i18n="v.shark">Shark channel</button>
+          <button type="button" class="chip" data-view="blue" aria-pressed="false" data-i18n="v.blue">Open blue</button>
+        </div>
+        <div class="plan" id="plan"></div>
+        <div class="tcard" id="tcard" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="seatui" id="seatui" data-chap="view" inert>
+      <div class="seat-card" id="seat-card" aria-live="polite"></div>
+    </div>
+
+    <div class="tip" id="tip" aria-hidden="true"></div>
+
+    <nav class="fnav" id="fnav" aria-label="Scenes of the dive">
+      <button type="button" class="fn-step" id="fn-prev" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <ol id="fn-list">
+        <li><button type="button" data-go="0" aria-current="step"><span data-i18n="s.0">Golden hour</span></button></li>
+        <li><button type="button" data-go="1"><span data-i18n="s.1">The island</span></button></li>
+        <li><button type="button" data-go="2"><span data-i18n="s.2">The jetty</span></button></li>
+        <li><button type="button" data-go="3"><span data-i18n="s.3">The surface</span></button></li>
+        <li><button type="button" data-go="4"><span data-i18n="s.4">The reef</span></button></li>
+        <li><button type="button" data-go="5"><span data-i18n="s.5">The dome</span></button></li>
+        <li><button type="button" data-go="6"><span data-i18n="s.6">Pick a table</span></button></li>
+        <li><button type="button" data-go="7"><span data-i18n="s.7">Your view</span></button></li>
+      </ol>
+      <button type="button" class="fn-step" id="fn-next" aria-label="Next scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      <span class="fn-depth" id="fn-depth" aria-hidden="true">0 m</span>
+    </nav>
+  </div>
+</section>
+
+<!-- ================= dinner reservation ================= -->
+<section class="sec sec-pearl" id="dine" aria-labelledby="dine-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow" data-i18n="dine.e">Al Lujain · underwater restaurant</p>
+      <h2 id="dine-h" data-i18n="dine.h">Reserve your table under the sea.</h2>
+      <p class="sec-lead" data-i18n="dine.lead">Three sittings a day, ten tables, one tasting menu that changes with the catch. Your table from the dome is already filled in.</p>
+    </div>
+    <form class="book" id="dine-form" novalidate>
+      <div class="book-main">
+        <fieldset class="field">
+          <legend data-i18n="dine.table">Your table</legend>
+          <div class="table-pick">
+            <div class="tp-now" id="tp-now"></div>
+            <label class="sel"><span class="sr" data-i18n="dine.tableSel">Change table</span>
+              <select id="dine-table" aria-label="Change table"></select>
+            </label>
+            <a class="link" href="#film" id="see-dome" data-i18n="dine.see">See it in the dome</a>
+          </div>
+        </fieldset>
+        <fieldset class="field">
+          <legend data-i18n="dine.date">Date</legend>
+          <div class="dates" id="dine-dates" role="radiogroup" aria-label="Date"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend data-i18n="dine.sit">Sitting</legend>
+          <div class="opts opts-3" id="dine-sit"></div>
+        </fieldset>
+        <div class="field-row">
+          <fieldset class="field">
+            <legend data-i18n="dine.guests">Guests</legend>
+            <div class="stepper" id="dine-guests">
+              <button type="button" class="st-b" data-d="-1" aria-label="One guest fewer">−</button>
+              <output id="dine-gn" aria-live="polite">2</output>
+              <button type="button" class="st-b" data-d="1" aria-label="One guest more">+</button>
+            </div>
+            <p class="note" id="dine-gnote"></p>
+          </fieldset>
+          <fieldset class="field">
+            <legend data-i18n="dine.menu">Menu</legend>
+            <div class="opts" id="dine-menu"></div>
+          </fieldset>
+        </div>
+        <fieldset class="field">
+          <legend data-i18n="dine.add">Add to the evening</legend>
+          <div class="adds" id="dine-adds"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend data-i18n="dine.you">Your details</legend>
+          <div class="inputs">
+            <label class="inp"><span data-i18n="f.name">Full name</span><input id="d-name" name="name" autocomplete="name" required></label>
+            <label class="inp"><span data-i18n="f.email">Email</span><input id="d-email" name="email" type="email" autocomplete="email" required></label>
+            <label class="inp"><span data-i18n="f.phone">Mobile (optional)</span><input id="d-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></label>
+            <label class="inp inp-wide"><span data-i18n="f.notes">Allergies or a celebration?</span><input id="d-notes" name="notes" autocomplete="off"></label>
+          </div>
+          <p class="err" id="dine-err" role="alert"></p>
+        </fieldset>
+      </div>
+      <div class="sum">
+        <div class="sum-in">
+          <h3 id="dine-sum-h" data-i18n="sum.h">Your evening</h3>
+          <div class="sum-view" id="dine-sumview" aria-hidden="true"></div>
+          <dl class="sum-l" id="dine-sum"></dl>
+          <div class="sum-t"><span data-i18n="sum.total">Total</span><strong id="dine-total" aria-live="polite">OMR 0</strong></div>
+          <p class="sum-n" data-i18n="sum.n">Pay at the restaurant. Free changes up to 48 hours before.</p>
+          <button class="btn btn-coral btn-w" type="submit" data-i18n="dine.submit">Request this table</button>
+        </div>
+      </div>
+    </form>
+    <div class="done" id="dine-done" tabindex="-1" hidden></div>
+  </div>
+</section>
+
+<!-- ================= dives & courses ================= -->
+<section class="sec sec-navy" id="dive" aria-labelledby="dive-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow" data-i18n="dive.e">Dive centre</p>
+      <h2 id="dive-h" data-i18n="dive.h">Dives &amp; courses, from first breath to night dive.</h2>
+      <p class="sec-lead" data-i18n="dive.lead">Small groups, never more than four divers per guide. Choose what you want to do, pick a day and see the price before you ask.</p>
+    </div>
+    <form class="dive" id="dive-form" novalidate>
+      <fieldset class="field">
+        <legend class="sr" data-i18n="dive.choose">Choose a dive or course</legend>
+        <div class="courses" id="courses"></div>
+      </fieldset>
+      <div class="dive-b">
+        <div class="dive-f">
+          <fieldset class="field">
+            <legend data-i18n="dive.day">Day</legend>
+            <div class="dates" id="dive-dates" role="radiogroup" aria-label="Day"></div>
+          </fieldset>
+          <div class="field-row">
+            <fieldset class="field">
+              <legend data-i18n="dive.divers">Divers</legend>
+              <div class="stepper" id="dive-n">
+                <button type="button" class="st-b" data-d="-1" aria-label="One diver fewer">−</button>
+                <output id="dive-nn" aria-live="polite">2</output>
+                <button type="button" class="st-b" data-d="1" aria-label="One diver more">+</button>
+              </div>
+            </fieldset>
+            <fieldset class="field" id="dive-lvl-f">
+              <legend data-i18n="dive.lvl">Highest certification</legend>
+              <div class="opts" id="dive-lvl"></div>
+            </fieldset>
+          </div>
+          <fieldset class="field">
+            <legend data-i18n="dive.extras">Extras</legend>
+            <div class="adds" id="dive-adds"></div>
+          </fieldset>
+          <div class="inputs">
+            <label class="inp"><span data-i18n="f.name">Full name</span><input id="v-name" autocomplete="name" required></label>
+            <label class="inp"><span data-i18n="f.email">Email</span><input id="v-email" type="email" autocomplete="email" required></label>
+          </div>
+          <p class="note" data-i18n="dive.card">Bring your certification card on the day. We never ask for card or ID numbers online.</p>
+          <p class="err" id="dive-err" role="alert"></p>
+        </div>
+        <div class="dive-sum">
+          <h3 data-i18n="sum.dive">Your dive</h3>
+          <dl class="sum-l" id="dive-sum"></dl>
+          <div class="sum-t"><span data-i18n="sum.total">Total</span><strong id="dive-total" aria-live="polite">OMR 0</strong></div>
+          <button class="btn btn-coral btn-w" type="submit" data-i18n="dive.submit">Ask for these places</button>
+        </div>
+      </div>
+    </form>
+    <div class="done done-d" id="dive-done" tabindex="-1" hidden></div>
+  </div>
+</section>
+
+<!-- ================= villas ================= -->
+<section class="sec sec-sand" id="stay" aria-labelledby="stay-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow" data-i18n="stay.e">Stay on the island</p>
+      <h2 id="stay-h" data-i18n="stay.h">Sleep a few steps from the reef.</h2>
+      <p class="sec-lead" data-i18n="stay.lead">Nineteen villas, no corridors. Every stay includes breakfast, a house-reef snorkel set and the boat from Muscat.</p>
+    </div>
+    <div class="villas" id="villas"></div>
+  </div>
+</section>
+
+<!-- ================= dive site map ================= -->
+<section class="sec sec-deep" id="sites" aria-labelledby="sites-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow" data-i18n="sites.e">Dive sites</p>
+      <h2 id="sites-h" data-i18n="sites.h">Eight sites, all within twenty minutes by boat.</h2>
+      <p class="sec-lead" data-i18n="sites.lead">Filter by level, then choose a pin to see depth, what lives there and how long the boat takes.</p>
+    </div>
+    <div class="map-wrap">
+      <div class="map-side">
+        <div class="chips" role="group" aria-label="Level" data-i18n-aria="sites.lvl" id="site-f">
+          <button type="button" class="chip" data-lvl="all" aria-pressed="true" data-i18n="lv.all">All levels</button>
+          <button type="button" class="chip" data-lvl="1" aria-pressed="false" data-i18n="lv.1">Beginner</button>
+          <button type="button" class="chip" data-lvl="2" aria-pressed="false" data-i18n="lv.2">Certified</button>
+          <button type="button" class="chip" data-lvl="3" aria-pressed="false" data-i18n="lv.3">Advanced</button>
+        </div>
+        <div class="site-card" id="site-card" aria-live="polite"></div>
+      </div>
+      <div class="map" id="map"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= conditions ================= -->
+<section class="sec sec-pearl" id="conditions" aria-labelledby="cond-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow" data-i18n="cond.e">Conditions</p>
+      <h2 id="cond-h" data-i18n="cond.h">When to come, month by month.</h2>
+      <p class="sec-lead" data-i18n="cond.lead">Choose a month to see the water, the visibility and what you are likely to meet. Illustrative figures for a fictional reef.</p>
+    </div>
+    <div class="cond">
+      <div class="months" id="months" role="radiogroup" aria-label="Month"></div>
+      <div class="cond-b">
+        <div class="cond-stats" id="cond-stats" aria-live="polite"></div>
+        <div class="cond-chart" id="cond-chart"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= reef care ================= -->
+<section class="sec sec-reef" id="care" aria-labelledby="care-h">
+  <div class="wrap care">
+    <div class="care-t">
+      <p class="eyebrow" data-i18n="care.e">The reef comes first</p>
+      <h2 id="care-h" data-i18n="care.h">We are guests down there too.</h2>
+      <p data-i18n="care.p">The dome sits on a sand patch we chose so no coral was moved. Boats tie to mooring buoys, never anchors. Guides keep groups off the reef, and every dinner adds one rial to the coral nursery off the north beach.</p>
+      <ul class="pledge">
+        <li data-i18n="care.l1">Reef-safe sunscreen in every villa</li>
+        <li data-i18n="care.l2">No touching, no feeding, no collecting</li>
+        <li data-i18n="care.l3">Monthly reef surveys with visiting students</li>
+      </ul>
+    </div>
+    <ul class="care-n">
+      <li><b>1,240</b><span data-i18n="care.n1">coral fragments replanted</span></li>
+      <li><b>12</b><span data-i18n="care.n2">mooring buoys, zero anchors</span></li>
+      <li><b>OMR 1</b><span data-i18n="care.n3">from every dinner to the nursery</span></li>
+      <li class="care-x" data-i18n="care.x">Illustrative figures for this demo.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= visit ================= -->
+<section class="sec sec-navy sec-visit" id="visit" aria-labelledby="visit-h">
+  <div class="wrap visit">
+    <div>
+      <p class="eyebrow" data-i18n="visit.e">Getting here</p>
+      <h2 id="visit-h" data-i18n="visit.h">The boat leaves from Muscat four times a day.</h2>
+      <p data-i18n="visit.p">Forty minutes across the water to the Lujain Islands. Dinner guests take the 16:30 or 19:00 boat and come back on the last one at 23:15.</p>
+    </div>
+    <dl class="visit-l">
+      <div><dt data-i18n="visit.office">Boat office</dt><dd><span data-i18n="visit.addr">Marina walk, Qurum, Muscat</span><small data-i18n="visit.fict">Fictional address for this demo</small></dd></div>
+      <div><dt data-i18n="visit.boats">Boats</dt><dd>08:00 · 12:00 · 16:30 · 19:00</dd></div>
+      <div><dt data-i18n="visit.dine">Restaurant</dt><dd data-i18n="visit.hours">Lunch 12:30 · Sunset 17:45 · Late 20:30</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="ft">
+  <div class="wrap ft-in">
+    <p class="ft-b"><b>Lujain</b> Reef</p>
+    <p data-i18n="ft.line">Lujain Reef is a fictional dive resort and underwater restaurant, made to show a website style. © 2026</p>
+    <a class="link" href="/templates/" data-i18n="ft.more">More templates</a>
+  </div>
+</footer>
+</body>
+</html>

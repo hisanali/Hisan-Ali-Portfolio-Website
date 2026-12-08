@@ -10,7 +10,7 @@ html.theme-dark .tk-guide .tk-m.ai { background:#2b2822; border-color:#3a362c; }
 .tk-guide .tk-m.warn { border-color:#d9a21b; background:#fff8e6; }
 html.theme-dark .tk-guide .tk-m.warn { background:#3a2f12; }
 .tk-guide .tk-tool { display:inline-block; margin:6px 6px 0 0; padding:2px 8px; border-radius:6px; background:#111; color:#25f4ee; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.72rem; }
-.tk-guide .tk-btns { display:flex; gap:8px; margin-top:8px; } .tk-guide .tk-btns i { padding:6px 14px; border-radius:999px; background:#fe2c55; color:#fff; font-style:normal; font-size:.8rem; font-weight:800; } .tk-guide .tk-btns i + i { background:transparent; color:inherit; border:1px solid currentColor; }
+.tk-guide .tk-btns { display:flex; gap:8px; margin-top:8px; } .tk-guide .tk-btns i { padding:6px 14px; border-radius:999px; background:#d81f45; color:#fff; font-style:normal; font-size:.8rem; font-weight:800; } .tk-guide .tk-btns i + i { background:transparent; color:inherit; border:1px solid currentColor; }
 .tk-guide .tk-rules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:14px 0; }
 .tk-guide .tk-rules label { display:flex; flex-direction:column; gap:6px; font-size:.84rem; font-weight:700; color:var(--fe-ink); }
 .tk-guide .tk-rules select, .tk-guide .tk-rules input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); font:inherit; font-weight:400; font-size:.9rem; }
@@ -22,7 +22,7 @@ html body.fe-page.page-blog-article .blog-post-content .tk-policy li { margin:0 
 html.theme-dark .tk-guide .tk-copy { color:#211a10; }
 .tk-guide .tk-steps { display:grid; gap:10px; margin:22px 0; }
 .tk-guide .tk-steps > div { display:grid; grid-template-columns:48px 1fr; column-gap:16px; padding:18px 20px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
-.tk-guide .tk-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:'DM Serif Display',serif; font-size:1.4rem; font-weight:400; }
+.tk-guide .tk-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:var(--f-display);font-weight:700; font-size:1.4rem; font-weight:400; }
 html.theme-dark .tk-guide .tk-steps > div > b { color:#211a10; }
 html body.fe-page.page-blog-article .blog-post-content .tk-steps h3 { margin:2px 0 4px !important; padding:0 !important; font-size:1.05rem !important; color:var(--fe-ink) !important; }
 html body.fe-page.page-blog-article .blog-post-content .tk-steps p { margin:0 !important; font-size:.9rem !important; line-height:1.55 !important; color:var(--fe-muted) !important; max-width:none; }

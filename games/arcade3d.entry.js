@@ -18,7 +18,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => reduceMotion.matches;
   const playerOpen = () => { const stage = $('[data-game-stage]'); return !stage || stage.classList.contains('is-open'); };
-  const selected = (key) => playerOpen() && $(`.game-pick[data-game="${key}"]`)?.getAttribute('aria-selected') === 'true';
+  const selected = (key) => playerOpen() && $(`.game-pick[data-game="${key}"]`)?.getAttribute('aria-current') === 'true';
   const rand = (min, max) => min + Math.random() * (max - min);
   const games = {};
 

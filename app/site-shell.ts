@@ -296,6 +296,8 @@ export function ensureTracking(html: string) {
     .replace(/(?:<!--\s*Google Tag Manager\s*-->\s*)?<script>\(function\(w,d,s,l,i\)[\s\S]*?GTM-[A-Z0-9]+'\);<\/script>\s*(?:<!--\s*End Google Tag Manager\s*-->\s*)?/gi, '')
     .replace(/(?:<!--\s*Google Tag Manager \(noscript\)\s*-->\s*)?<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[\s\S]*?<\/noscript>\s*(?:<!--\s*End Google Tag Manager \(noscript\)\s*-->\s*)?/gi, '');
   return cleaned
+    .replace(/<script src="\/desk\/arabic-reader\.js[^"]*" defer><\/script>/g, '')
+    .replace('</head>', '<script src="/desk/arabic-reader.js?v=2" defer></script></head>')
     .replace(/<head(\s[^>]*)?>/i, (match) => `${match}${gtmHead}`)
     .replace(/<body(\s[^>]*)?>/i, (match) => `${match}${gtmBody}`);
 }

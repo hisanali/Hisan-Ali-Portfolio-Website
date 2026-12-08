@@ -21,10 +21,10 @@ test('public script is injected once and works on pages without shared shell',()
  assert.ok(withSiteActivity('<!doctype html><html><title>Tool</title></html>').includes('site-activity.js'));
  assert.equal(withSiteActivity('<footer>Fragment</footer>'), '<footer>Fragment</footer>');
 });
-function browser(path='/gcc/', consent=false) {
+function browser(path='/gcc/', consent=false, referrer='') {
  const listeners={},events=[];const win={dataLayer:[],addEventListener:()=>{}};
  const storage=()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}});
- const context={window:win,document:{readyState:'loading',hidden:false,addEventListener:(type,fn)=>listeners[type]=fn},sessionStorage:storage(),localStorage:{...storage(),getItem:()=>consent?JSON.stringify({allowed:true,at:Date.now()}):null},location:{pathname:path,href:'https://hisanali.com'+path,origin:'https://hisanali.com'},innerWidth:1000,crypto:{randomUUID},URL,URLSearchParams,Blob,navigator:{userAgent:"Chrome/130 Mac",language:"en"},setInterval:()=>{},fetch:async(_,init)=>{events.push(...JSON.parse(init.body).events);return {ok:true}}};
+ const context={window:win,document:{referrer,readyState:'loading',hidden:false,addEventListener:(type,fn)=>listeners[type]=fn},sessionStorage:storage(),localStorage:{...storage(),getItem:()=>consent?JSON.stringify({allowed:true,at:Date.now()}):null},location:{pathname:path,href:'https://hisanali.com'+path,origin:'https://hisanali.com'},innerWidth:1000,crypto:{randomUUID},URL,URLSearchParams,Blob,navigator:{userAgent:"Chrome/130 Mac",language:"en"},setInterval:()=>{},fetch:async(_,init)=>{events.push(...JSON.parse(init.body).events);return {ok:true}}};
  vm.runInNewContext(readFileSync('site-activity.js','utf8'),context);
  return {listeners,win,events};
 }
@@ -58,4 +58,21 @@ test('analytics choice gates linked visits and never requests browser location',
  const basic=browser(),allowed=browser('/gcc/',true);await new Promise(setImmediate);
  assert.equal(basic.events[0].session_id,undefined);assert.ok(allowed.events[0].session_id);assert.equal(allowed.events[0].consent,true);
  const source=readFileSync('site-activity.js','utf8');assert.doesNotMatch(source,/getCurrentPosition|navigator\.geolocation|Share my location/);
+});
+
+test('confirmed briefs keep only the market and language of a referring portfolio guide',async()=>{
+ for (const [referrer,market,language] of [
+   ['https://hisanali.com/ar/kuwait/?email=private@example.com','kuwait','ar'],
+   ['https://hisanali.com/gcc/bahrain/#quote-requests','bahrain','en'],
+   ['https://hisanali.com/seo-expert-oman/','oman','en'],
+   ['https://external.test/gcc/kuwait/',undefined,undefined],
+   ['',undefined,undefined]
+ ]) {
+   const b=browser('/contact/',false,referrer);
+   b.listeners['portfolio:lead-submitted']();
+   const event=b.win.dataLayer.at(-1);
+   assert.equal(event.guide_market,market);
+   assert.equal(event.guide_language,language);
+   assert.ok(!JSON.stringify(event).includes('private'));
+ }
 });

@@ -8,4 +8,4 @@
 @keyframes om-dn2 { 0%,10% { height:55%; } 35%,90% { height:38%; } 100% { height:55%; } }
 .om-guide .om-rows { margin-top:18px; }
 .om-guide .om-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; padding:12px 0; border-bottom:1px solid var(--fe-border); }
-.om-guide .om-row b { color:var(--fe-ink); } .om-guide .om-row strong { font-family:'DM Serif Display',serif; font-weight:400; font-size:1.3rem; color:var(--fe-accent); white-space:nowrap; } .om-guide .om-row span { grid-column:1 / -1; color:var(--fe-muted); font-size:14px; }
+.om-guide .om-row b { color:var(--fe-ink); } .om-guide .om-row strong { font-family:var(--f-display);font-weight:700; font-weight:400; font-size:1.3rem; color:var(--fe-accent); white-space:nowrap; } .om-guide .om-row span { grid-column:1 / -1; color:var(--fe-muted); font-size:14px; }

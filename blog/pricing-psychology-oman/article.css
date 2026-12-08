@@ -1,4 +1,4 @@
-.pp-guide { --pp-accent:#0f7a5a; --pp-warm:#c7851f; --pp-low:#c94a3a; --pp-high:#2e9a62; --pp-surface:#eef7f2; --pp-border:#c3ddd0; --pp-ink:#13261e; }
+.pp-guide { --pp-accent:#0b6249; --pp-warm:#c7851f; --pp-low:#c94a3a; --pp-high:#2e9a62; --pp-surface:#eef7f2; --pp-border:#c3ddd0; --pp-ink:#13261e; }
 html.theme-dark .pp-guide { --pp-accent:#5fd6a9; --pp-warm:#f3bd62; --pp-low:#ff8a7a; --pp-high:#6fdca0; --pp-surface:#11211b; --pp-border:#2a4539; --pp-ink:#e7f6ef; }
 html.reading-mode:not(.theme-dark) .pp-guide { --pp-accent:#6b4a14; --pp-warm:#8a4a14; --pp-low:#9c3f22; --pp-high:#3c6b3a; --pp-surface:#ece3d1; --pp-border:#bcb09a; --pp-ink:#332d24; }
 html.reading-mode.theme-dark .pp-guide { --pp-accent:#f5c85b; --pp-warm:#ffae7d; --pp-low:#ff9e7a; --pp-high:#9fd49a; --pp-surface:#2a1a13; --pp-border:#493127; --pp-ink:#f7ead3; }
@@ -11,12 +11,12 @@ html.reading-mode.theme-dark .pp-guide { --pp-accent:#f5c85b; --pp-warm:#ffae7d;
 .pp-guide .pp-tag { position:relative; min-width:150px; padding:16px 22px 14px 34px; border-radius:6px 14px 14px 6px; background:var(--pp-surface); color:var(--pp-ink); text-align:left; }
 .pp-guide .pp-tag::before { content:""; position:absolute; left:12px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; background:var(--pp-ink); }
 .pp-guide .pp-tag small { display:block; font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; opacity:.75; }
-.pp-guide .pp-tag b { display:block; font-family:'DM Serif Display',serif; font-size:2rem; font-weight:400; line-height:1.1; }
+.pp-guide .pp-tag b { display:block; font-family:var(--f-display);font-weight:700; font-size:2rem; font-weight:400; line-height:1.1; }
 .pp-guide .pp-tag--win { outline:3px solid var(--pp-warm); outline-offset:4px; }
 html body.pp-guide.page-blog-article .blog-post-content .pp-tags p { flex-basis:100%; margin:6px 0 0 !important; text-align:center; font-size:.95rem !important; color:var(--pp-surface) !important; }
 .pp-guide .pp-hook { margin:30px 0; padding:0 0 0 24px; border-left:6px solid var(--pp-accent); }
 html body.pp-guide.page-blog-article .blog-post-content .pp-hook p { font-size:1.12rem !important; }
-html body.pp-guide.page-blog-article .blog-post-content .pp-hook p:last-child { font-family:'DM Serif Display',serif; font-size:1.5rem !important; line-height:1.35 !important; color:var(--pp-accent) !important; }
+html body.pp-guide.page-blog-article .blog-post-content .pp-hook p:last-child { font-family:var(--f-display);font-weight:700; font-size:1.5rem !important; line-height:1.35 !important; color:var(--pp-accent) !important; }
 .pp-guide .pp-effects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:26px 0; }
 .pp-guide .pp-effects article { padding:20px 22px; border-radius:16px; border:1px solid var(--pp-border); background:var(--pp-surface); color:var(--pp-ink); }
 .pp-guide .pp-effects span { display:inline-block; margin-bottom:8px; padding:3px 10px; border-radius:999px; background:color-mix(in srgb,var(--pp-accent) 16%,transparent); color:var(--pp-accent); font-size:.75rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
@@ -25,11 +25,11 @@ html body.pp-guide.page-blog-article .blog-post-content .pp-effects p { margin:0
 .pp-guide .pp-ladder { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:24px 0 10px; }
 .pp-guide .pp-plan { position:relative; padding:20px 18px; border-radius:16px; border:1px solid var(--pp-border); background:var(--pp-surface); color:var(--pp-ink); }
 .pp-guide .pp-plan--target { border:2px solid var(--pp-accent); box-shadow:0 12px 30px -18px var(--pp-accent); }
-.pp-guide .pp-plan--decoy { opacity:.8; border-style:dashed; }
+.pp-guide .pp-plan--decoy { border-style:dashed; }
 .pp-guide .pp-plan em { position:absolute; top:-11px; left:16px; padding:2px 10px; border-radius:999px; background:var(--pp-accent); color:var(--pp-surface); font-size:.72rem; font-style:normal; font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
-.pp-guide .pp-plan--decoy em { background:var(--pp-warm); }
+.pp-guide .pp-plan--decoy em { background:var(--pp-warm); color:#2b1d05; }
 .pp-guide .pp-plan h4 { margin:4px 0 4px; font-size:1rem; }
-html body.pp-guide.page-blog-article .blog-post-content .pp-plan strong { display:block; font-family:'DM Serif Display',serif; font-size:1.7rem; font-weight:400; color:var(--pp-ink) !important; }
+html body.pp-guide.page-blog-article .blog-post-content .pp-plan strong { display:block; font-family:var(--f-display);font-weight:700; font-size:1.7rem; font-weight:400; color:var(--pp-ink) !important; }
 html body.pp-guide.page-blog-article .blog-post-content .pp-plan p { margin:6px 0 0 !important; font-size:.88rem !important; line-height:1.5 !important; color:var(--pp-ink) !important; }
 .pp-guide .pp-lab { margin:34px 0; padding:26px; border-radius:22px; background:linear-gradient(135deg,var(--pp-surface),color-mix(in srgb,var(--pp-accent) 12%,var(--pp-surface))); border:1px solid var(--pp-border); color:var(--pp-ink); }
 .pp-guide .pp-eyebrow { display:block; color:var(--pp-accent); font-size:.8rem; font-weight:800; letter-spacing:.1em; }
@@ -40,7 +40,7 @@ html body.pp-guide.page-blog-article .blog-post-content .pp-plan p { margin:6px 
 .pp-guide .pp-out { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:18px; }
 .pp-guide .pp-out > div { padding:16px; border-radius:14px; background:var(--pp-surface); border:1px solid var(--pp-border); }
 .pp-guide .pp-out span { display:block; font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--pp-accent); }
-html body.pp-guide.page-blog-article .blog-post-content .pp-out strong { display:block; margin:6px 0; font-family:'DM Serif Display',serif; font-size:1.45rem; font-weight:400; line-height:1.2; color:var(--pp-ink) !important; }
+html body.pp-guide.page-blog-article .blog-post-content .pp-out strong { display:block; margin:6px 0; font-family:var(--f-display);font-weight:700; font-size:1.45rem; font-weight:400; line-height:1.2; color:var(--pp-ink) !important; }
 html body.pp-guide.page-blog-article .blog-post-content .pp-out p { margin:0 !important; font-size:.86rem !important; line-height:1.5 !important; color:var(--pp-ink) !important; }
 html body.pp-guide.page-blog-article .blog-post-content .pp-small { font-size:.85rem !important; opacity:.85; }
 .pp-guide .pp-check { margin:24px 0; padding:6px 20px; border-radius:18px; border:1px solid var(--pp-border); background:var(--pp-surface); color:var(--pp-ink); }

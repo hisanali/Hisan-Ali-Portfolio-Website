@@ -117,7 +117,7 @@
   function renderLessons() {
     const el = $('ttLessons'); el.innerHTML = '';
     LESSONS.forEach((l, i) => {
-      if (l.g) { const h = document.createElement('h3'); h.textContent = l.g; el.appendChild(h); }
+      if (l.g) { const h = document.createElement('p'); h.className = 'tt-group'; h.textContent = l.g; el.appendChild(h); }
       const b = document.createElement('button'), best = store.best[l.id];
       b.type = 'button'; b.setAttribute('aria-pressed', i === cur);
       const passed = best && best.acc >= 95 && l.type !== 'test' && l.type !== 'weak';

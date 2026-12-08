@@ -2,7 +2,7 @@
 .ig-guide .ig-t { position:relative; aspect-ratio:1; display:grid; place-items:center; padding:8px; text-align:center; font-size:.78rem; font-weight:800; color:#fff; line-height:1.25; }
 .ig-guide .ig-t.o { background:linear-gradient(135deg,#5b3fb0,#c2502e); }
 .ig-guide .ig-t.t { background:linear-gradient(135deg,#0b7a75,#5b3fb0); }
-.ig-guide .ig-t.r { background:#9b95ab; color:#f4f2f8; }
+.ig-guide .ig-t.r { background:#6e6882; color:#f4f2f8; }
 .ig-guide .ig-t.r::after { content:"REPOST"; position:absolute; top:6px; right:6px; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.45); font-size:.58rem; letter-spacing:.06em; }
 .ig-guide .ig-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:8px 18px; font-size:.82rem; color:var(--fe-muted); }
 .ig-guide .ig-legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }

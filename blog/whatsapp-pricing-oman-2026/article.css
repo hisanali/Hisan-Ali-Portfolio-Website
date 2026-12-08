@@ -4,7 +4,7 @@ html.theme-dark .wa-guide .wa-chat { background-color:#0b141a; color:#e9edef; ba
 html.theme-dark .wa-guide .wa-b { background:#202c33; }
 .wa-guide .wa-b.me { margin-left:auto; background:#d9fdd3; }
 html.theme-dark .wa-guide .wa-b.me { background:#005c4b; }
-.wa-guide .wa-b small { position:absolute; right:10px; bottom:4px; font-size:.68rem; opacity:.6; }
+.wa-guide .wa-b small { position:absolute; right:10px; bottom:4px; font-size:.68rem; opacity:.72; }
 .wa-guide .wa-tag { display:inline-block; margin:0 0 10px; padding:4px 10px; border-radius:999px; font-size:.74rem; font-weight:800; }
 .wa-guide .wa-free { background:#d9fdd3; color:#0a5c36; } .wa-guide .wa-paid { background:#ffe1d6; color:#9c2f12; }
 .wa-guide .wa-sys { margin:4px auto 12px; width:max-content; max-width:100%; padding:5px 12px; border-radius:8px; background:#fff3c4; color:#5c4400; font-size:.78rem; text-align:center; }
@@ -12,7 +12,7 @@ html.theme-dark .wa-guide .wa-sys { background:#3b3016; color:#ffe3a3; }
 .wa-guide .wa-rates { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:22px 0; }
 .wa-guide .wa-rate { padding:18px 16px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
 .wa-guide .wa-rate span { display:block; font-size:.74rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--fe-accent); }
-.wa-guide .wa-rate b { display:block; margin:6px 0 2px; font-family:'DM Serif Display',serif; font-size:1.7rem; font-weight:400; }
+.wa-guide .wa-rate b { display:block; margin:6px 0 2px; font-family:var(--f-display);font-weight:700; font-size:1.7rem; font-weight:400; }
 .wa-guide .wa-rate small { display:block; font-size:.8rem; color:var(--fe-muted); line-height:1.4; }
 .wa-guide .wa-rate.up { border-color:var(--fe-accent-2); }
 .wa-guide .wa-rate.up span::after { content:" ↑"; color:var(--fe-accent-2); }

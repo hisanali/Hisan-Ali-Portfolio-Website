@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-shell="desk">
 <head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
@@ -37,429 +37,152 @@
         ]
     }
     </script>
-
-    <link rel="stylesheet" href="/tools/shared/tool-kit.css?v=20261002"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/interior-redesign.css?v=87"><link rel="stylesheet" href="/experience-upgrades.css?v=1"><link rel="stylesheet" href="/quality-repairs.css?v=2"><script id="theme-init">(()=>{const root=document.documentElement;try{const savedTheme=localStorage.getItem('preferred-theme');const dark=savedTheme?savedTheme==='dark':true;const path=location.pathname.replace(/\/+$/,'');const eligible=path.startsWith('/blog/')&&path!=='/blog';const reading=eligible&&(localStorage.getItem('preferred-reading-mode')==='true'||localStorage.getItem('preferred-palette')==='desert');root.classList.toggle('theme-dark',dark);root.classList.toggle('reading-mode',reading);root.dataset.palette=reading?'desert':'forest';root.style.colorScheme=dark?'dark':'light'}catch(e){root.classList.add('theme-dark');root.classList.remove('reading-mode');root.dataset.palette='forest';root.style.colorScheme='dark'}})();</script><script id="lang-init">(()=>{const r=document.documentElement;try{const q=location.search.match(/[?&]lang=(ar|en)\b/);const n=r.lang==='ar';if(n)r.dataset.nativeLang='ar';const l=n?'ar':q?q[1]:localStorage.getItem('site-language');if(l==='ar'){r.classList.add('lang-ar','i18n-loading');r.lang='ar';r.dir='rtl';setTimeout(()=>r.classList.remove('i18n-loading'),2500)}}catch(e){}})();</script><link rel="stylesheet" href="/site-shell.css?v=20261010-1"><link rel="stylesheet" href="/site-header.css?v=20261129-1"><link rel="stylesheet" href="/site-i18n.css?v=20261107-2"></head>
-<body class="redesign-interior page-tools"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><header class="ua-header hd" data-ua-header data-hd>
-  <svg class="hd-sprite" aria-hidden="true" focusable="false">
-    <symbol id="hd-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="hd-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="hd-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
-    <symbol id="hd-strategy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
-    <symbol id="hd-seo" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
-    <symbol id="hd-google" viewBox="0 0 24 24"><path d="M4 18 10 6l4 8M14 14l2 4"/><circle cx="18" cy="17" r="2.5"/></symbol>
-    <symbol id="hd-social" viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1Z"/><path d="M17 9a4 4 0 0 1 0 6"/></symbol>
-    <symbol id="hd-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></symbol>
-    <symbol id="hd-web" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
-    <symbol id="hd-pen" viewBox="0 0 24 24"><path d="m15 5 4 4L8 20H4v-4Z"/><path d="m13 7 4 4"/></symbol>
-    <symbol id="hd-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></symbol>
-    <symbol id="hd-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-7"/></symbol>
-    <symbol id="hd-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
-    <symbol id="hd-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.5-6 4 12 3-9 1.8 3H22"/></symbol>
-    <symbol id="hd-tools" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4Z"/></symbol>
-    <symbol id="hd-game" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 4.8l-.8 3.7a2 2 0 0 1-3.4 1L14.5 15h-5l-2.2 2.5a2 2 0 0 1-3.4-1l-.8-3.7A4 4 0 0 1 7 8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/></symbol>
-    <symbol id="hd-car" viewBox="0 0 24 24"><path d="M5 16h14v-3l-2-5H7l-2 5Z"/><path d="M3 13h18"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></symbol>
-    <symbol id="hd-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19V5M9 7h6"/></symbol>
-    <symbol id="hd-linkedin" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16M8 7.8v.01M12 16v-3.2a2.3 2.3 0 0 1 4.6 0V16M12 10.5V16"/></symbol>
-    <symbol id="hd-instagram" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
-    <symbol id="hd-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
-    <symbol id="hd-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2Z"/></symbol>
-  </svg>
-
-  <div class="hd-bar">
-    <a class="hd-brand" translate="no" href="/" aria-label="Hisan Ali home">Hisan<span>.</span></a>
-
-    <nav class="hd-nav" aria-label="Primary navigation" data-hd-nav>
-      <ul>
-        <li><a class="hd-link" href="/work/">Work</a></li>
-        <li class="hd-has" data-hd-item="services"><a class="hd-link hd-trigger" href="/services/" data-hd-trigger="services">Services</a><button class="hd-caret" type="button" aria-expanded="false" aria-controls="hd-p-services" aria-label="Show Services menu" data-hd-caret="services"><svg class="hd-i hd-chev" aria-hidden="true"><use href="#hd-chev"/></svg></button></li>
-        <li class="hd-has" data-hd-item="insights"><a class="hd-link hd-trigger" href="/blog/" data-hd-trigger="insights">Insights</a><button class="hd-caret" type="button" aria-expanded="false" aria-controls="hd-p-insights" aria-label="Show Insights menu" data-hd-caret="insights"><svg class="hd-i hd-chev" aria-hidden="true"><use href="#hd-chev"/></svg></button></li>
-        <li><a class="hd-link" href="/about/">About</a></li>
-        <li class="hd-has" data-hd-item="lab"><a class="hd-link hd-trigger is-active" href="/lab/" data-hd-trigger="lab">Lab</a><button class="hd-caret" type="button" aria-expanded="false" aria-controls="hd-p-lab" aria-label="Show Lab menu" data-hd-caret="lab"><svg class="hd-i hd-chev" aria-hidden="true"><use href="#hd-chev"/></svg></button></li>
-        <li><a class="hd-link" href="/contact/">Contact</a></li>
-      </ul>
-      <span class="hd-pill" aria-hidden="true" data-hd-pill></span>
-    </nav>
-
-    <div class="hd-actions">
-
-      <button class="hd-lang" type="button" lang="ar" aria-label="التبديل إلى العربية" aria-pressed="false" data-lang-toggle data-i18n-skip><span class="hd-lang-short" data-lang-short aria-hidden="true">ع</span><span class="hd-lang-label" data-lang-label>العربية</span></button>
-      <button class="ua-theme-toggle hd-theme" type="button" aria-label="Toggle color theme" aria-pressed="false" data-ua-theme-toggle><span aria-hidden="true"></span></button>
-      <a class="hd-cta" href="/growth-diagnostic/"><svg class="hd-i" aria-hidden="true"><use href="#hd-pulse"/></svg>Free check-up</a>
-      <button class="hd-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="hd-mobile" data-ua-menu-button><span class="hd-burger-icon" aria-hidden="true"><i></i><i></i></span></button>
+    <meta name="theme-color" content="#e8ecf4">
+<!--desk:head--><script id="desk-init">(()=>{const r=document.documentElement;try{if(localStorage.getItem('desk-theme')==='dark'){r.dataset.theme='dark';if(r.hasAttribute('data-legacy-dark'))r.classList.add('theme-dark')}}catch(e){}if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('d-js');setTimeout(()=>{if(!window.deskReady)r.classList.remove('d-js')},3000)}})();</script><link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/desk/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/desk/desk.css?v=20261214-2"><link rel="manifest" href="/manifest.webmanifest"><!--/desk:head--><link rel="stylesheet" href="/tools/shared/tool-kit.css?v=20261203-1"><link rel="stylesheet" href="/tools/shared/hub.css?v=20261203-1"><link rel="stylesheet" href="/desk/offline.css?v=20261208-1"><script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><!--desk:header--><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="d-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="d-services" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l4-5 3 3 5-7"/></symbol>
+<symbol id="d-tools" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-2-2z"/></symbol>
+<symbol id="d-play" viewBox="0 0 24 24"><rect x="2.500" y="7" width="19" height="11" rx="5.500"/><path d="M7 12.500h3M8.500 11v3M15.500 11.500h.01M17.500 13.500h.01"/></symbol>
+<symbol id="d-insights" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4"/></symbol>
+<symbol id="d-about" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="d-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.500 3.800 5.500 3.800 9s-1.300 6.500-3.800 9c-2.500-2.500-3.800-5.500-3.800-9S9.500 5.500 12 3z"/></symbol>
+<symbol id="d-chat" viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></symbol>
+<symbol id="d-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+<symbol id="d-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="d-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></symbol>
+<symbol id="d-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="d-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
+<symbol id="d-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
+<symbol id="d-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.300-4A8 8 0 1 1 8 18.700z"/><path d="M9 9.500c0 3 2.500 5.500 5.500 5.500l1-1.500-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/></symbol>
+<symbol id="d-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+<symbol id="d-linkedin" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.500V16M8 7.800v.01M12 16v-3.200a2.300 2.300 0 0 1 4.600 0V16M12 10.500V16"/></symbol>
+<symbol id="d-instagram" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+<symbol id="d-templates" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18M9 9v11"/></symbol>
+</svg>
+<a class="d-skip" href="#main">Skip to content</a>
+<header class="d-bar">
+  <div class="d-wrap d-bar-in">
+    <a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a>
+    <nav class="d-nav" aria-label="Primary" data-d-nav><div class="d-nav-item"><a href="/work/">Work</a><div class="d-menu"><a href="/work/#client-sites">Websites<small>Client and interactive sites</small></a><a href="/work/#bella-bathwares">Bella Bathwares<small>Case study</small></a><a href="/work/#studies">Research and studies<small>Oman market</small></a><hr><a href="/work/">All work</a></div></div><div class="d-nav-item"><a href="/templates/">Templates</a><div class="d-menu"><a href="/templates/?style=3d#all">3D websites<small>Real-time 3D in the browser</small></a><a href="/templates/?style=motion#all">Animated websites<small>Kinetic type and motion</small></a><a href="/templates/?type=shop#all">Online shops<small>Cart, checkout and offers</small></a><a href="/templates/?type=app#all">Apps<small>Phone and web app screens</small></a><hr><a href="/templates/">All templates<small>Live demos on any screen</small></a></div></div><div class="d-nav-item"><a href="/services/">Services</a><div class="d-menu"><p class="d-mono">Get found</p><a href="/services/#seo">SEO and local search</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#meta-ads">Meta, TikTok and LinkedIn ads</a><a href="/services/#social-media">Social media management</a><p class="d-mono">Build</p><a href="/services/#websites">Websites and landing pages</a><a href="/services/#creative">Creative and design</a><a href="/services/#video">Video and reels</a><a href="/services/#ai">AI and automation</a><p class="d-mono">Plan and measure</p><a href="/services/#strategy">Strategy and growth</a><a href="/services/#analytics">Analytics and CRO</a><hr><a href="/growth-diagnostic/">Free 3-minute check-up<small>Start here</small></a></div></div><div class="d-nav-item"><a href="/tools/" aria-current="page">Tools</a><div class="d-menu"><a href="/tools/typing-trainer/">Typing Trainer<small>Touch typing</small></a><a href="/tools/pdf-editor/">PDF Editor<small>Edit and sign</small></a><a href="/tools/packaging-studio/">Packaging Studio<small>3D mock-ups</small></a><a href="/tools/painting-drawing/">Canvas Studio<small>Draw and paint</small></a><a href="/tools/rubiks-cube/">Cube Studio<small>Cube solver</small></a><hr><a href="/speed-test/">Page Speed Test</a><a href="/growth-diagnostic/">Growth Check-up</a><hr><a href="/tools/">All tools</a></div></div><div class="d-nav-item"><a href="/games/">Play</a><div class="d-menu"><p class="d-mono">Games</p><a href="/afterdark/">Afterdark<small>Open-world drive</small></a><a href="/evermile/">Evermile<small>Endless drive</small></a><a href="/nightdrift/">Night Drift<small>Night racing</small></a><a href="/football/">Football<small>3D match</small></a><a href="/chess/">Chess<small>Solo or online</small></a><p class="d-mono">3D worlds</p><a href="/tideworn/">Tideworn<small>Eight places</small></a><a href="/eight-worlds/">Eight Worlds<small>By sea</small></a><a href="/work/noctiluca/">Noctiluca<small>Night sea</small></a><a href="/work/foundry/">Foundry<small>Molten type</small></a><hr><a href="/games/#quick">Quick games<small>One tap</small></a><a href="/games/">All games</a></div></div><div class="d-nav-item"><a href="/blog/">Insights</a><div class="d-menu"><a href="/blog/seo-strategy-hub/">SEO strategy hub</a><a href="/blog/google-ads-topic-map/">Google Ads guides</a><a href="/blog/meta-social-topic-map/">Meta and social</a><a href="/blog/start-business-oman-2026-guide/">Start a business in Oman</a><hr><a href="/blog/oman-digital-fact-file-2026/">Oman in Numbers 2026<small>Data</small></a><a href="/blog/oman-marketing-calendar-2027/">The Oman Marketing Year 2027<small>Planning</small></a><hr><a href="/blog/">All insights</a></div></div><div class="d-nav-item"><a href="/about/">About</a></div></nav>
+    <div class="d-bar-end">
+      <span class="d-clock">Muscat <b data-d-clock>--:--</b></span>
+      <button class="d-find" type="button" aria-haspopup="dialog" aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K" data-d-find><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-search"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
+      <button class="d-theme" type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme><svg class="d-i d-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-sun"/></svg><svg class="d-i d-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
+      <a class="d-ar" href="/tools/?lang=ar" lang="ar" hreflang="ar">العربية</a>
+      <a class="d-btn d-btn-ink d-btn-sm" href="/contact/">Start a project</a>
+      <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-sheet" data-d-burger><i aria-hidden="true"></i>Menu</button>
     </div>
   </div>
-
-  <!-- Desktop mega sheet: one surface that morphs between panels -->
-  <div class="hd-sheet" data-hd-sheet>
-    <div class="hd-sheet-inner" data-hd-sheet-inner>
-
-      <section class="hd-panel hd-p-services" id="hd-p-services" data-hd-panel="services" aria-label="Services" hidden>
-        <div class="hd-feature hd-feature-dark">
-          <p class="hd-eyebrow">Services</p>
-          <p class="hd-feature-title">One accountable lead. The right specialists.</p>
-          <a class="hd-textlink" href="/services/">See all 10 services <svg class="hd-i" aria-hidden="true"><use href="#hd-arrow"/></svg></a>
-          <a class="hd-promo" href="/growth-diagnostic/"><b>Not sure what you need?</b><span>Take the 3-min check-up</span><svg class="hd-i" aria-hidden="true"><use href="#hd-arrow"/></svg></a>
-        </div>
-        <div class="hd-groups">
-          <div class="hd-group">
-            <p class="hd-group-title">Get found</p>
-            <a class="hd-item" href="/services/#seo" style="--c:#9dd4ff"><span class="hd-ico"><svg class="hd-i"><use href="#hd-seo"/></svg></span><span><b>SEO &amp; local search</b><small>Google, Maps and AI answers</small></span></a>
-            <a class="hd-item" href="/services/#google-ads" style="--c:#ffb48c"><span class="hd-ico"><svg class="hd-i"><use href="#hd-google"/></svg></span><span><b>Google Ads</b><small>Search &amp; Performance Max</small></span></a>
-            <a class="hd-item" href="/services/#meta-ads" style="--c:#f5b9e2"><span class="hd-ico"><svg class="hd-i"><use href="#hd-social"/></svg></span><span><b>Meta, TikTok &amp; LinkedIn ads</b><small>Paid social that converts</small></span></a>
-            <a class="hd-item" href="/services/#social-media" style="--c:#dfff63"><span class="hd-ico"><svg class="hd-i"><use href="#hd-calendar"/></svg></span><span><b>Social media management</b><small>Content, publishing, community</small></span></a>
-          </div>
-          <div class="hd-group">
-            <p class="hd-group-title">Build</p>
-            <a class="hd-item" href="/services/#websites" style="--c:#a8e6c2"><span class="hd-ico"><svg class="hd-i"><use href="#hd-web"/></svg></span><span><b>Websites &amp; landing pages</b><small>Built to explain and convert</small></span></a>
-            <a class="hd-item" href="/services/#creative" style="--c:#f5b9e2"><span class="hd-ico"><svg class="hd-i"><use href="#hd-pen"/></svg></span><span><b>Creative &amp; design</b><small>Arabic and English</small></span></a>
-            <a class="hd-item" href="/services/#video" style="--c:#ffb48c"><span class="hd-ico"><svg class="hd-i"><use href="#hd-video"/></svg></span><span><b>Video &amp; reels</b><small>Concept to delivery</small></span></a>
-            <a class="hd-item" href="/services/#ai" style="--c:#9dd4ff"><span class="hd-ico"><svg class="hd-i"><use href="#hd-spark"/></svg></span><span><b>AI &amp; automation</b><small>Remove repetitive work</small></span></a>
-          </div>
-          <div class="hd-group">
-            <p class="hd-group-title">Plan &amp; measure</p>
-            <a class="hd-item" href="/services/#strategy" style="--c:#dfff63"><span class="hd-ico"><svg class="hd-i"><use href="#hd-strategy"/></svg></span><span><b>Strategy &amp; growth</b><small>Goal to practical roadmap</small></span></a>
-            <a class="hd-item" href="/services/#analytics" style="--c:#a8e6c2"><span class="hd-ico"><svg class="hd-i"><use href="#hd-chart"/></svg></span><span><b>Analytics &amp; CRO</b><small>Tracking you can trust</small></span></a>
-          </div>
-        </div>
-      </section>
-
-      <section class="hd-panel hd-p-insights" id="hd-p-insights" data-hd-panel="insights" aria-label="Insights" hidden>
-        <div class="hd-topics">
-          <p class="hd-group-title">Browse by topic</p>
-          <a class="hd-topic" href="/blog/seo-strategy-hub/" style="--c:#9dd4ff"><svg class="hd-i"><use href="#hd-seo"/></svg>SEO strategy hub</a>
-          <a class="hd-topic" href="/blog/google-ads-topic-map/" style="--c:#ffb48c"><svg class="hd-i"><use href="#hd-google"/></svg>Google Ads guides</a>
-          <a class="hd-topic" href="/blog/meta-social-topic-map/" style="--c:#f5b9e2"><svg class="hd-i"><use href="#hd-social"/></svg>Meta &amp; social</a>
-          <a class="hd-topic" href="/blog/start-business-oman-2026-guide/" style="--c:#dfff63"><svg class="hd-i"><use href="#hd-book"/></svg>Start a business in Oman</a>
-          <a class="hd-textlink" href="/blog/">All insights <svg class="hd-i" aria-hidden="true"><use href="#hd-arrow"/></svg></a>
-        </div>
-        <div class="hd-reads">
-          <p class="hd-group-title">Worth reading</p>
-          <div class="hd-read-grid">
-            <a class="hd-read" href="/blog/oman-digital-fact-file-2026/"><img src="/blog-oman-digital-fact-file-2026-poster.webp" alt="" loading="lazy" decoding="async"><span>Data · 8 min</span><b>Oman in Numbers 2026: The Digital Fact File</b></a>
-            <a class="hd-read" href="/blog/oman-marketing-calendar-2027/"><img src="/blog-oman-marketing-calendar-2027-poster.webp" alt="" loading="lazy" decoding="async"><span>Planning · 9 min</span><b>The Oman Marketing Year 2027</b></a>
-            <a class="hd-read" href="/blog/lead-response-system-oman/"><img src="/blog-lead-response-system-poster-v2.jpg" alt="" loading="lazy" decoding="async"><span>Sales · 9 min</span><b>The Lead Response System</b></a>
-          </div>
-        </div>
-      </section>
-
-      <section class="hd-panel hd-p-lab" id="hd-p-lab" data-hd-panel="lab" aria-label="Lab" hidden>
-        <div class="hd-lab-cards">
-          <a class="hd-lab" href="/growth-diagnostic/" style="--c:#dfff63"><span class="hd-lab-img"><img src="/hd-thumb-diagnostic.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-pulse"/></svg></span></span><span class="hd-lab-body"><b>Growth Diagnostic</b><small>3-min marketing check-up</small></span></a>
-          <a class="hd-lab" href="/tools/" style="--c:#9dd4ff"><span class="hd-lab-img"><img src="/hd-thumb-tools.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-tools"/></svg></span></span><span class="hd-lab-body"><b>Browser Tools</b><small>Private, free utilities</small></span></a>
-          <a class="hd-lab" href="/games/" style="--c:#f5b9e2"><span class="hd-lab-img"><img src="/hd-thumb-games.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-game"/></svg></span></span><span class="hd-lab-body"><b>Game Center</b><small>13 quick browser games</small></span></a>
-          <a class="hd-lab" href="/afterdark/" style="--c:#ffb48c"><span class="hd-lab-img"><img src="/hd-thumb-afterdark.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-car"/></svg></span></span><span class="hd-lab-body"><b>Afterdark</b><small>Open-world 3D drive</small></span></a>
-        </div>
-        <div class="hd-popular">
-          <p class="hd-group-title">Popular</p>
-          <a href="/tools/painting-drawing/">Painting Studio</a>
-          <a href="/tools/rubiks-cube/">Cube Studio</a>
-          <a href="/speed-test/">Page Speed Test</a>
-          <a href="/tools/utm-builder/">UTM Builder</a>
-          <a href="/tools/qr-code-generator/">QR Code Generator</a>
-          <a href="/tools/pdf-merger/">PDF Merger</a>
-          <a class="hd-textlink" href="/lab/">Everything in the Lab <svg class="hd-i" aria-hidden="true"><use href="#hd-arrow"/></svg></a>
-        </div>
-      </section>
-
-    </div>
-  </div>
-  <div class="hd-scrim" data-hd-scrim aria-hidden="true"></div>
-
-  <!-- Mobile menu: editorial index -->
-  <nav class="hd-mobile" id="hd-mobile" aria-label="Mobile navigation" aria-hidden="true" data-ua-mobile-nav>
-    <div class="hd-m-scroll">
-      <ol class="hd-m-list">
-        <li class="hd-row" style="--i:0"><a class="hd-row-link" href="/work/"><span class="hd-row-num" aria-hidden="true">01</span><span class="hd-row-copy"><b>Work</b><small>Case studies</small></span><img class="hd-row-thumb" src="/hd-m-work-editorial.webp" alt="" width="480" height="400" loading="lazy" decoding="async"></a></li>
-        <li class="hd-row hd-row-group" style="--i:1"><a class="hd-row-link" href="/services/"><span class="hd-row-num" aria-hidden="true">02</span><span class="hd-row-copy"><b>Services</b><small>10 ways I help</small></span></a><button class="hd-row-toggle" type="button" aria-expanded="false" aria-controls="hd-m-services" aria-label="Show Services links" data-hd-row-toggle><i aria-hidden="true"></i></button>
-          <div class="hd-row-sub" id="hd-m-services"><div class="hd-row-sub-in">
-            <a href="/services/#seo" style="--c:#9dd4ff">SEO &amp; local search</a>
-            <a href="/services/#google-ads" style="--c:#ffb48c">Google Ads</a>
-            <a href="/services/#meta-ads" style="--c:#f5b9e2">Meta, TikTok &amp; LinkedIn ads</a>
-            <a href="/services/#social-media" style="--c:#dfff63">Social media management</a>
-            <a href="/services/#websites" style="--c:#a8e6c2">Websites &amp; landing pages</a>
-            <a href="/services/#creative" style="--c:#f5b9e2">Creative &amp; design</a>
-            <a href="/services/#video" style="--c:#ffb48c">Video &amp; reels</a>
-            <a href="/services/#ai" style="--c:#9dd4ff">AI &amp; automation</a>
-            <a href="/services/#strategy" style="--c:#dfff63">Strategy &amp; growth</a>
-            <a href="/services/#analytics" style="--c:#a8e6c2">Analytics &amp; CRO</a>
-          </div></div>
-        </li>
-        <li class="hd-row" style="--i:2"><a class="hd-row-link" href="/blog/"><span class="hd-row-num" aria-hidden="true">03</span><span class="hd-row-copy"><b>Insights</b><small>Guides &amp; research for Oman &amp; GCC</small></span><img class="hd-row-thumb" src="/hd-m-insights-editorial.webp" alt="" width="720" height="300" loading="lazy" decoding="async"></a></li>
-        <li class="hd-row hd-row-group" style="--i:3"><a class="hd-row-link is-active" href="/lab/"><span class="hd-row-num" aria-hidden="true">04</span><span class="hd-row-copy"><b>Lab</b><small>Tools &amp; games</small></span></a><button class="hd-row-toggle" type="button" aria-expanded="false" aria-controls="hd-m-lab" aria-label="Show Lab links" data-hd-row-toggle><i aria-hidden="true"></i></button>
-          <div class="hd-row-sub" id="hd-m-lab"><div class="hd-row-sub-in">
-            <a href="/growth-diagnostic/" style="--c:#dfff63">Growth Diagnostic</a>
-            <a href="/tools/" style="--c:#9dd4ff">Browser Tools</a>
-            <a href="/games/" style="--c:#f5b9e2">Game Center</a>
-            <a href="/afterdark/" style="--c:#ffb48c" translate="no">Afterdark</a>
-          </div></div>
-        </li>
-        <li class="hd-row" style="--i:4"><a class="hd-row-link" href="/about/"><span class="hd-row-num" aria-hidden="true">05</span><span class="hd-row-copy"><b>About</b><small>Who I am</small></span><img class="hd-row-thumb" src="/hd-m-about-editorial.webp" alt="" width="480" height="400" loading="lazy" decoding="async"></a></li>
-      </ol>
-      <a class="hd-m-cta" href="/contact/" style="--i:5"><span><b>Start a project</b><small>Tell me what you need · replies in 1–2 days</small></span><span class="hd-m-cta-arrow" aria-hidden="true"><svg class="hd-i"><use href="#hd-arrow"/></svg></span></a>
-      <a class="hd-m-checkup" href="/growth-diagnostic/" style="--i:6"><svg class="hd-i" aria-hidden="true"><use href="#hd-pulse"/></svg><span><b>Free 3-min marketing check-up</b><small>Find what to fix first</small></span><svg class="hd-i" aria-hidden="true"><use href="#hd-arrow"/></svg></a>
-    </div>
-    <div class="hd-m-foot">
-      <span class="hd-m-place">Muscat · Oman</span>
-      <div class="hd-m-social">
-        <a href="https://wa.me/96896110846" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="hd-i" aria-hidden="true"><use href="#hd-whatsapp"/></svg></a>
-        <a href="mailto:workhisan@gmail.com" aria-label="Email"><svg class="hd-i" aria-hidden="true"><use href="#hd-mail"/></svg></a>
-        <a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg class="hd-i" aria-hidden="true"><use href="#hd-linkedin"/></svg></a>
-        <a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="hd-i" aria-hidden="true"><use href="#hd-instagram"/></svg></a>
-      </div>
-    </div>
-  </nav>
 </header>
-
-<main class="tk tk-hub" id="main" style="--tk-c:#dfff63">
+<div class="d-sheet" id="d-sheet" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" data-d-sheet>
+  <div class="d-sheet-top"><a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a><button class="d-sheet-close" type="button" data-d-sheet-close>Close</button></div>
+  <ul class="d-sheet-list"><li><div class="d-sheet-row"><a href="/work/"><s style="--c:#0d1122;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-work"/></svg></s><span>Work<br><small>Client websites and research</small></span></a><button type="button" aria-expanded="false" aria-controls="d-sub-work" aria-label="Show Work links" data-d-sub><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-down"/></svg></button></div><div class="d-sheet-sub" id="d-sub-work" hidden><a href="/work/#client-sites">Websites</a><a href="/work/#bella-bathwares">Bella Bathwares</a><a href="/work/#studies">Research and studies</a></div></li><li><div class="d-sheet-row"><a href="/templates/"><s style="--c:#8b7bff;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-templates"/></svg></s><span>Templates<br><small>Website styles to start from</small></span></a><button type="button" aria-expanded="false" aria-controls="d-sub-templates" aria-label="Show Templates links" data-d-sub><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-down"/></svg></button></div><div class="d-sheet-sub" id="d-sub-templates" hidden><a href="/templates/?style=3d#all">3D websites</a><a href="/templates/?style=motion#all">Animated websites</a><a href="/templates/?type=shop#all">Online shops</a><a href="/templates/?type=app#all">Apps</a></div></li><li><div class="d-sheet-row"><a href="/services/"><s style="--c:#2343ee;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-services"/></svg></s><span>Services<br><small>Ten ways I help</small></span></a><button type="button" aria-expanded="false" aria-controls="d-sub-services" aria-label="Show Services links" data-d-sub><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-down"/></svg></button></div><div class="d-sheet-sub" id="d-sub-services" hidden><a href="/services/#seo">SEO and local search</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#meta-ads">Meta, TikTok and LinkedIn ads</a><a href="/services/#social-media">Social media management</a><a href="/services/#websites">Websites and landing pages</a><a href="/services/#creative">Creative and design</a><a href="/services/#video">Video and reels</a><a href="/services/#ai">AI and automation</a><a href="/services/#strategy">Strategy and growth</a><a href="/services/#analytics">Analytics and CRO</a><a href="/growth-diagnostic/">Free 3-minute check-up</a></div></li><li><div class="d-sheet-row"><a href="/tools/" aria-current="page"><s style="--c:#14b886;--k:#0d1122"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-tools"/></svg></s><span>Tools<br><small>Free, private, in your browser</small></span></a><button type="button" aria-expanded="false" aria-controls="d-sub-tools" aria-label="Show Tools links" data-d-sub><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-down"/></svg></button></div><div class="d-sheet-sub" id="d-sub-tools" hidden><a href="/tools/typing-trainer/">Typing Trainer</a><a href="/tools/pdf-editor/">PDF Editor</a><a href="/tools/packaging-studio/">Packaging Studio</a><a href="/tools/painting-drawing/">Canvas Studio</a><a href="/tools/rubiks-cube/">Cube Studio</a><a href="/speed-test/">Page Speed Test</a><a href="/growth-diagnostic/">Growth Check-up</a></div></li><li><div class="d-sheet-row"><a href="/games/"><s style="--c:#ff4a26;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-play"/></svg></s><span>Play<br><small>Games and 3D worlds</small></span></a><button type="button" aria-expanded="false" aria-controls="d-sub-play" aria-label="Show Play links" data-d-sub><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-down"/></svg></button></div><div class="d-sheet-sub" id="d-sub-play" hidden><a href="/afterdark/">Afterdark</a><a href="/evermile/">Evermile</a><a href="/nightdrift/">Night Drift</a><a href="/football/">Football</a><a href="/chess/">Chess</a><a href="/tideworn/">Tideworn</a><a href="/eight-worlds/">Eight Worlds</a><a href="/work/noctiluca/">Noctiluca</a><a href="/work/foundry/">Foundry</a><a href="/games/#quick">Quick games</a></div></li><li><div class="d-sheet-row"><a href="/blog/"><s style="--c:#ffc531;--k:#0d1122"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-insights"/></svg></s><span>Insights<br><small>Guides for Oman and the GCC</small></span></a><button type="button" aria-expanded="false" aria-controls="d-sub-insights" aria-label="Show Insights links" data-d-sub><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-down"/></svg></button></div><div class="d-sheet-sub" id="d-sub-insights" hidden><a href="/blog/seo-strategy-hub/">SEO strategy hub</a><a href="/blog/google-ads-topic-map/">Google Ads guides</a><a href="/blog/meta-social-topic-map/">Meta and social</a><a href="/blog/start-business-oman-2026-guide/">Start a business in Oman</a><a href="/blog/oman-digital-fact-file-2026/">Oman in Numbers 2026</a><a href="/blog/oman-marketing-calendar-2027/">The Oman Marketing Year 2027</a></div></li><li><div class="d-sheet-row"><a href="/about/"><s style="--c:#59607a;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-about"/></svg></s><span>About<br><small>Who I am</small></span></a></div></li></ul>
+  <div class="d-sheet-foot">
+    <a class="d-btn d-btn-blue" href="/contact/">Start a project <svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg></a>
+    <a class="d-btn d-btn-line" href="/growth-diagnostic/">Free 3-minute check-up</a>
+    <div class="d-sheet-meta"><span>Muscat <b data-d-clock>--:--</b> · <a href="/tools/?lang=ar" lang="ar" hreflang="ar">العربية</a></span><div>
+      <button type="button" aria-pressed="false" aria-label="Switch to the night desk" data-d-theme><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-moon"/></svg></button>
+      <a href="https://wa.me/96896110846" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-whatsapp"/></svg></a>
+      <a href="mailto:workhisan@gmail.com" aria-label="Email"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-mail"/></svg></a>
+      <a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-linkedin"/></svg></a>
+      <a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-instagram"/></svg></a>
+    </div></div>
+  </div>
+</div>
+<nav class="d-dock" aria-label="Quick links" data-d-dock><a href="/work/" style="--c:#0d1122;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-work"/></svg><span>Work</span></a><a href="/services/" style="--c:#2343ee;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-services"/></svg><span>Services</span></a><a href="/tools/" style="--c:#14b886;--k:#0d1122" aria-current="true"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-tools"/></svg><span>Tools</span></a><a href="/games/" style="--c:#ff4a26;--k:#fff"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-play"/></svg><span>Play</span></a><a href="/blog/" style="--c:#ffc531;--k:#0d1122"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-insights"/></svg><span>Insights</span></a><hr><a href="/contact/" style="--c:#fff;--k:#0d1122;box-shadow:inset 0 0 0 1px rgba(13,17,34,.16)"><svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-chat"/></svg><span>Start a project</span></a></nav><!--/desk:header-->
+<main class="tk tk-hub" id="main">
 <svg class="tk-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><symbol id="tk-i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol><symbol id="tk-i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol><symbol id="tk-i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></symbol><symbol id="tk-i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol><symbol id="tk-i-images" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="14" rx="3"/><path d="M17 21H6a3 3 0 0 1-3-3V7"/><circle cx="12" cy="8" r="1.6"/><path d="m21 13-4-4-6 6"/></symbol><symbol id="tk-i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></symbol><symbol id="tk-i-compress" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></symbol><symbol id="tk-i-zip" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="tk-i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="tk-i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol><symbol id="tk-i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.3-5.6L20 8"/><path d="M20 3v5h-5"/></symbol><symbol id="tk-i-undo" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 0 2.3-5.6L4 8"/><path d="M4 3v5h5"/></symbol><symbol id="tk-i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="tk-i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="tk-i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="tk-i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol><symbol id="tk-i-grip" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol><symbol id="tk-i-sort" viewBox="0 0 24 24"><path d="M4 7h9M4 12h6M4 17h4"/><path d="M17 5v14M14 16l3 3 3-3"/></symbol><symbol id="tk-i-swap" viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></symbol><symbol id="tk-i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="tk-i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></symbol><symbol id="tk-i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19Z"/><path d="M12 10v4M12 17h.01"/></symbol><symbol id="tk-i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol><symbol id="tk-i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="tk-i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6Z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="tk-i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></symbol><symbol id="tk-i-sparkle" viewBox="0 0 24 24"><path d="M11 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/><path d="M19 15v5M16.5 17.5h5"/></symbol><symbol id="tk-i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="tk-i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol><symbol id="tk-i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v.01M18 18h2v2M14 18v2h2"/></symbol><symbol id="tk-i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/></symbol><symbol id="tk-i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol><symbol id="tk-i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol><symbol id="tk-i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="tk-i-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2Z"/></symbol><symbol id="tk-i-contact" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5a3.4 3.4 0 0 1 6.4 0M14.5 10h3.5M14.5 13.5h3.5"/></symbol><symbol id="tk-i-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></symbol><symbol id="tk-i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol><symbol id="tk-i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4 9 9 0 0 0-9-10Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol><symbol id="tk-i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="tk-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="tk-i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="tk-i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-7"/></symbol><symbol id="tk-i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="tk-i-lines" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol><symbol id="tk-i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></symbol><symbol id="tk-i-apps" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="3.75"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="3.75"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol><symbol id="tk-i-convert" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14.3-4.3L20 7.5"/><path d="M20 3v4.5h-4.5"/><path d="M20 14a8 8 0 0 1-14.3 4.3L4 16.5"/><path d="M4 21v-4.5h4.5"/></symbol><symbol id="tk-i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol><symbol id="tk-i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9-9.3C1.9 7.1 4.3 4 7.6 4c2 0 3.4 1.1 4.4 2.6C13 5.1 14.4 4 16.4 4c3.3 0 5.7 3.1 4.6 6.7C19.5 15.4 12 20 12 20Z"/></symbol><symbol id="tk-i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/><path d="M12 17h.01"/></symbol><symbol id="tk-i-pen" viewBox="0 0 24 24"><path d="m15 5 4 4L8 20H4v-4Z"/><path d="m13 7 4 4"/></symbol><symbol id="tk-i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol><symbol id="tk-i-game" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 4.8l-.8 3.7a2 2 0 0 1-3.4 1L14.5 15h-5l-2.2 2.5a2 2 0 0 1-3.4-1l-.8-3.7A4 4 0 0 1 7 8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/></symbol><symbol id="tk-i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.5-6 4 12 3-9 1.8 3H22"/></symbol><symbol id="tk-i-clipboard" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 4V3h6v1M9.5 10h5M9.5 14h5"/></symbol><symbol id="tk-i-device" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M11 18h2"/></symbol><symbol id="tk-i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol><symbol id="tk-i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5 20 17M8 16.5 20 7"/></symbol><symbol id="tk-i-resize" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></symbol><symbol id="tk-i-web" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol></svg>
-  <style>
-    .tk-hub .tk-hero { padding-bottom: 10px; }
-    .hub-search { position: relative; width: min(100%, 620px); margin-top: 26px; }
-    .hub-search .tk-i { position: absolute; top: 50%; left: 22px; width: 22px; height: 22px; color: var(--tk-muted); transform: translateY(-50%); pointer-events: none; }
-    .hub-search input { width: 100%; height: 64px; padding: 0 64px 0 58px; color: var(--tk-ink); border: 0; border-radius: 99px; background: var(--tk-card); box-shadow: var(--tk-lift), inset 0 0 0 1.5px var(--tk-line); font: 700 17px/1 var(--tk-sans); transition: box-shadow .2s; }
-    .hub-search input::placeholder { color: var(--tk-muted); font-weight: 600; opacity: .85; }
-    .hub-search input:focus { outline: none; box-shadow: var(--tk-lift), inset 0 0 0 2px var(--tk-ink), 0 0 0 6px color-mix(in srgb, var(--tk-c) 60%, transparent); }
-    .hub-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
-    .hub-search kbd { position: absolute; top: 50%; right: 22px; transform: translateY(-50%); }
-    @media (max-width: 620px) { .hub-search kbd { display: none; } .hub-search input { padding-right: 20px; font-size: 16px; } }
-    .hub-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
-    .hub-chips button { min-height: 40px; padding: 0 16px; color: var(--tk-ink); border: 0; border-radius: 99px; background: var(--tk-card); box-shadow: inset 0 0 0 1.5px var(--tk-line); font: 800 13.5px/1 var(--tk-sans); transition: transform .3s var(--tk-bounce), background .2s, box-shadow .2s; }
-    .hub-chips button:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--tk-ink); }
-    .hub-chips button[aria-pressed=true] { color: #fff; background: var(--tk-dark); box-shadow: none; }
-    html.theme-dark .hub-chips button[aria-pressed=true] { color: #14251f; background: var(--tk-lime); }
-    .hub-list { padding: clamp(28px, 4vw, 44px) 0 0; }
-    .hub-group + .hub-group { margin-top: clamp(48px, 6vw, 72px); }
-    .hub-group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1.5px solid var(--tk-line-2); }
-    .hub-group-head p { color: var(--tk-muted); font: 600 15px/1.4 var(--tk-sans); }
-    .hub-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; }
-    .hub-grid > .hub-card { grid-column: span var(--span, 2); }
-    @media (max-width: 980px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hub-grid > .hub-card { grid-column: auto; } }
-    @media (max-width: 620px) { .hub-grid { grid-template-columns: 1fr; } }
-    .hub-card { display: flex; flex-direction: column; padding: 8px; color: var(--tk-ink); border-radius: 30px; background: var(--tk-card); box-shadow: inset 0 0 0 1px var(--tk-line); text-decoration: none; transition: transform .45s var(--tk-bounce), box-shadow .3s; }
-    .hub-card:hover, .hub-card:focus-visible { transform: translateY(-6px) rotate(var(--r)); box-shadow: var(--tk-shadow), inset 0 0 0 1px var(--tk-line); }
-    .hub-card-art { position: relative; display: grid; height: 150px; place-items: center; overflow: hidden; border-radius: 23px; background: var(--c); }
-    .hub-card-art::before, .hub-card-art::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .32); }
-    .hub-card-art::before { width: 170px; height: 170px; top: -70px; right: -40px; }
-    .hub-card-art::after { width: 90px; height: 90px; bottom: -40px; left: 18px; background: rgba(20, 37, 31, .07); }
-    .hub-card-ic { position: relative; z-index: 1; display: grid; width: 76px; height: 76px; place-items: center; color: #14251f; border-radius: 24px; background: rgba(255, 255, 255, .7); box-shadow: 0 14px 26px -16px rgba(20, 37, 31, .7); transform: rotate(-7deg); transition: transform .45s var(--tk-bounce); }
-    .hub-card-ic .tk-i { width: 36px; height: 36px; stroke-width: 1.8; }
-    .hub-card:hover .hub-card-ic { transform: rotate(0) scale(1.08); }
-    .hub-card-go { position: absolute; z-index: 1; top: 14px; right: 14px; display: grid; width: 38px; height: 38px; place-items: center; color: #14251f; border-radius: 50%; background: rgba(255, 255, 255, .6); transition: transform .35s var(--tk-bounce), background .2s; }
-    .hub-card-go .tk-i { width: 18px; height: 18px; }
-    .hub-card:hover .hub-card-go { background: #fff; transform: rotate(45deg); }
-    .hub-card-body { display: grid; gap: 8px; padding: 18px 14px 14px; }
-    .hub-card-body b { font: 400 27px/1.08 var(--tk-display); letter-spacing: -.01em; }
-    .hub-card-body > span:not(.hub-card-tags) { color: var(--tk-muted); font: 600 14.5px/1.5 var(--tk-sans); }
-    .hub-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .hub-card-tags i { padding: 4px 10px; color: var(--tk-muted); border-radius: 99px; background: var(--tk-soft); font: 800 11.5px/1.3 var(--tk-sans); font-style: normal; }
-    .hub-empty { display: grid; justify-items: center; gap: 12px; padding: 48px 20px; text-align: center; }
-    .hub-empty b { font: 400 30px/1.1 var(--tk-display); }
-    .hub-empty p { color: var(--tk-muted); }
-    .hub-empty-ic { display: grid; width: 72px; height: 72px; place-items: center; border-radius: 24px; background: var(--tk-lime); color: #14251f; transform: rotate(-6deg); }
-    .hub-empty-ic .tk-i { width: 34px; height: 34px; }
-    .hub-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: clamp(40px, 6vw, 64px); padding: 26px 28px; border-radius: 30px; background: var(--tk-card); box-shadow: inset 0 0 0 1px var(--tk-line); text-align: left; }
-    .hub-ask b { display: block; font: 400 28px/1.1 var(--tk-display); }
-    .hub-ask p { margin-top: 4px; color: var(--tk-muted); }
-  </style>
-  <div class="tk-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
-  <section class="tk-hero">
-    <div class="tk-wrap tk-hero-inner">
-      <ol class="tk-crumbs" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li aria-current="page">Tools</li></ol>
-      <span class="tk-badge"><span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-sparkle"/></svg></span>28 free tools · no sign-up</span>
-      <h1>Useful tools, <span class="tk-scribble">without the clutter.</span></h1>
-      <p class="tk-sub">Fast, private utilities for PDFs, images, marketing and writing. Everything runs in your browser — no uploads, no accounts, no watermarks.</p>
-      <div class="hub-search" role="search">
-        <svg class="tk-i" aria-hidden="true"><use href="#tk-i-search"/></svg>
-        <label class="tk-sr" for="hubSearch">Search tools</label>
-        <input type="search" id="hubSearch" placeholder="Search tools — e.g. compress PDF" autocomplete="off" spellcheck="false">
-        <kbd aria-hidden="true">/</kbd>
+  <section class="hub-hero">
+    <div class="tk-wrap">
+      <div class="hub-hero-in">
+        <div>
+          <ol class="tk-crumbs" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li aria-current="page">Tools</li></ol>
+          <span class="d-tag d-mono"><i></i><!--tools:count-->27<!--/tools:count--> free tools · no sign-up</span>
+          <h1 class="hub-h1">Useful tools, <em>without the clutter.</em></h1>
+          <p class="tk-sub">Fast, private utilities for PDFs, images, marketing and writing. Everything runs in your browser: no uploads, no accounts, no watermarks.</p>
+        </div>
+        <div class="d-win hub-find">
+          <div class="d-win-bar"><i></i><i></i><i></i><span>find a tool</span></div>
+          <div class="hub-find-body">
+            <div class="hub-search" role="search">
+              <svg class="tk-i" aria-hidden="true"><use href="#tk-i-search"/></svg>
+              <label class="tk-sr" for="hubSearch">Search tools</label>
+              <input type="search" id="hubSearch" placeholder="What do you need to do?" autocomplete="off" spellcheck="false">
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+            <p class="hub-try d-mono"><span>Try</span><button type="button" data-q="compress pdf">compress pdf</button><button type="button" data-q="qr">qr</button><button type="button" data-q="resize">resize</button><button type="button" data-q="utm">utm</button><button type="button" data-q="typing">typing</button></p>
+          </div>
+        </div>
       </div>
-      <div class="hub-chips" id="hubChips" role="group" aria-label="Filter by category">
-        <button type="button" data-cat="all" aria-pressed="true">All tools</button>
-        <button type="button" data-cat="pdf" aria-pressed="false">PDF tools</button><button type="button" data-cat="image" aria-pressed="false">Image tools</button><button type="button" data-cat="marketing" aria-pressed="false">Marketing & SEO</button><button type="button" data-cat="play" aria-pressed="false">Create & play</button>
-      </div>
+      <div class="hub-chips" id="hubChips" role="group" aria-label="Filter tools by job"><!--tools:chips--><button type="button" data-g="all" aria-pressed="true">All tools<i>27</i></button><button type="button" data-g="studio" aria-pressed="false">Studios<i>5</i></button><button type="button" data-g="pdf" aria-pressed="false">PDF files<i>6</i></button><button type="button" data-g="image" aria-pressed="false">Images<i>4</i></button><button type="button" data-g="links" aria-pressed="false">Links and sharing<i>4</i></button><button type="button" data-g="plan" aria-pressed="false">Plan and measure<i>4</i></button><button type="button" data-g="seo" aria-pressed="false">SEO and content<i>4</i></button><!--/tools:chips--></div>
+      <!--desk:recent:Tool--><div class="d-recent" data-kinds="Tool" hidden><p class="d-mono">Pick up where you left off</p><ul></ul></div><script>(function(d){var ks=d.dataset.kinds.split(','),r=[];try{r=JSON.parse(localStorage.getItem('desk-recent')||'[]')}catch(_){}r=r.filter(function(x){return x&&typeof x.u==='string'&&/^\/[^\/]/.test(x.u)&&ks.indexOf(x.k)>-1}).slice(0,5);if(!r.length)return;var u=d.querySelector('ul');r.forEach(function(x){var l=document.createElement('li'),a=document.createElement('a'),b=document.createElement('b'),s=document.createElement('small');a.href=x.u;b.textContent=x.t;s.textContent=x.k;a.append(b,s);l.append(a);u.append(l)});d.hidden=false})(document.currentScript.previousElementSibling)</script><!--/desk:recent-->
     </div>
   </section>
   <section class="hub-list" aria-label="Tool library">
     <div class="tk-wrap">
       <p class="tk-sr" id="hubStatus" role="status" aria-live="polite"></p>
-
-    <section class="hub-group" data-group="pdf" aria-labelledby="hub-pdf">
-      <div class="hub-group-head"><h2 class="tk-h2" id="hub-pdf">PDF tools</h2><p>Merge, shrink and convert documents.</p></div>
-      <div class="hub-grid">
-        <a class="hub-card" href="/tools/pdf-editor/" data-cat="pdf" data-k="pdf editor edit text, sign, annotate and arrange pages." style="--c:#a8e6c2;--r:-.5deg;--span:2"><span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-layers"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span><span class="hub-card-body"><b>PDF Editor</b><span>Edit text, sign, annotate and arrange pages.</span><span class="hub-card-tags"><i>Private</i><i>Browser workspace</i></span></span></a>
-        <a class="hub-card" href="/tools/pdf-merger/" data-cat="pdf" data-k="pdf merger combine pdfs in order  pick pages and rotate sideways scans  merge reorder page ranges merge combine join pdf documents files" style="--c:#ffb48c;--r:-1.2deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-layers"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>PDF Merger</b><span>Combine PDFs in order, pick pages and rotate sideways scans.</span><span class="hub-card-tags"><i>Merge</i><i>Reorder</i><i>Page ranges</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/pdf-compressor/" data-cat="pdf" data-k="pdf compressor make pdfs smaller for email and uploads   with honest before after sizes  compress reduce size compress reduce shrink pdf size smaller email" style="--c:#ffe27a;--r:.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-compress"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>PDF Compressor</b><span>Make PDFs smaller for email and uploads — with honest before/after sizes.</span><span class="hub-card-tags"><i>Compress</i><i>Reduce size</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/pdf-to-image/" data-cat="pdf" data-k="pdf to image export pages as png  jpg or webp at up to 300 dpi  png jpg webp pdf to jpg png webp image export convert pages picture" style="--c:#9dd4ff;--r:-.5deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-images"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>PDF to Image</b><span>Export pages as PNG, JPG or WebP at up to 300 DPI.</span><span class="hub-card-tags"><i>PNG</i><i>JPG</i><i>WebP</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/pdf-splitter/" data-cat="pdf" data-k="pdf splitter extract pages  split every page or cut a pdf into ranges  split extract split pdf extract pages separate cut" style="--c:#a8e6c2;--r:1.3deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-scissors"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>PDF Splitter</b><span>Extract pages, split every page or cut a PDF into ranges.</span><span class="hub-card-tags"><i>Split</i><i>Extract</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/pdf-organizer/" data-cat="pdf" data-k="pdf organizer drag pages into order  rotate scans and delete pages  reorder rotate delete organize reorder rearrange rotate delete pages pdf" style="--c:#c9b8ff;--r:-.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-apps"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>PDF Organizer</b><span>Drag pages into order, rotate scans and delete pages.</span><span class="hub-card-tags"><i>Reorder</i><i>Rotate</i><i>Delete</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/image-to-pdf/" data-cat="pdf" data-k="image to pdf turn photos  scans and screenshots into one tidy pdf  jpg png a4 jpg png photo scan screenshot to pdf convert images document" style="--c:#f5b9e2;--r:-1.2deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-file"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Image to PDF</b><span>Turn photos, scans and screenshots into one tidy PDF.</span><span class="hub-card-tags"><i>JPG</i><i>PNG</i><i>A4</i></span></span>
-        </a>
-      </div>
-    </section>
-    <section class="hub-group" data-group="image" aria-labelledby="hub-image">
-      <div class="hub-group-head"><h2 class="tk-h2" id="hub-image">Image tools</h2><p>Get images web-ready in seconds.</p></div>
-      <div class="hub-grid">
-        <a class="hub-card" href="/tools/image-converter/" data-cat="image" data-k="image converter batch-convert to webp  jpg  png or avif and resize in one go  webp avif resize convert webp jpg jpeg png avif resize compress image format optimize" style="--c:#a8e6c2;--r:.9deg;--span:3">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-convert"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Image Converter</b><span>Batch-convert to WebP, JPG, PNG or AVIF and resize in one go.</span><span class="hub-card-tags"><i>WebP</i><i>AVIF</i><i>Resize</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/social-image-resizer/" data-cat="image" data-k="social image resizer one image resized for every social platform  cropped around what matters  instagram youtube linkedin social media image resize instagram facebook linkedin youtube tiktok size crop" style="--c:#ffb48c;--r:-.5deg;--span:3">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-resize"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Social Image Resizer</b><span>One image resized for every social platform, cropped around what matters.</span><span class="hub-card-tags"><i>Instagram</i><i>YouTube</i><i>LinkedIn</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/color-palette-generator/" data-cat="image" data-k="colour palette generator pull brand colours from any image  with hex codes and css  hex css brand color colour palette extract image hex rgb brand picker" style="--c:#ffe27a;--r:1.3deg;--span:3">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-palette"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Colour Palette Generator</b><span>Pull brand colours from any image, with HEX codes and CSS.</span><span class="hub-card-tags"><i>HEX</i><i>CSS</i><i>Brand</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/favicon-generator/" data-cat="image" data-k="favicon generator every favicon size plus a real  ico  app icons and the html  ico apple android favicon ico icon website app apple touch manifest logo" style="--c:#c9b8ff;--r:-.9deg;--span:3">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-apps"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Favicon Generator</b><span>Every favicon size plus a real .ico, app icons and the HTML.</span><span class="hub-card-tags"><i>ICO</i><i>Apple</i><i>Android</i></span></span>
-        </a>
-      </div>
-    </section>
-    <section class="hub-group" data-group="marketing" aria-labelledby="hub-marketing">
-      <div class="hub-group-head"><h2 class="tk-h2" id="hub-marketing">Marketing & SEO</h2><p>Plan budgets, sharpen search results and make campaigns cleaner.</p></div>
-      <div class="hub-grid">
-        <a class="hub-card" href="/tools/qr-code-generator/" data-cat="marketing" data-k="qr code generator styled qr codes for links  whatsapp  wi-fi and contact cards  qr wi-fi logo qr code wifi whatsapp vcard contact link generator barcode" style="--c:#dfff63;--r:-1.2deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-qr"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>QR Code Generator</b><span>Styled QR codes for links, WhatsApp, Wi-Fi and contact cards.</span><span class="hub-card-tags"><i>QR</i><i>Wi-Fi</i><i>Logo</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/google-ads-calculator/" data-cat="marketing" data-k="google ads calculator turn a budget into expected leads  cost per lead and roas  budget roas omr google ads budget calculator cost per lead cpc roas ppc" style="--c:#ffe27a;--r:.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-target"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Google Ads Calculator</b><span>Turn a budget into expected leads, cost per lead and ROAS.</span><span class="hub-card-tags"><i>Budget</i><i>ROAS</i><i>OMR</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/whatsapp-link-generator/" data-cat="marketing" data-k="whatsapp link generator click-to-chat links  website buttons and qr codes  wa me button qr whatsapp link wa me chat button qr business" style="--c:#a8e6c2;--r:-.5deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-whatsapp"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>WhatsApp Link Generator</b><span>Click-to-chat links, website buttons and QR codes.</span><span class="hub-card-tags"><i>wa.me</i><i>Button</i><i>QR</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/utm-builder/" data-cat="marketing" data-k="utm builder clean  consistent campaign links for google analytics 4  utm ga4 presets utm campaign tracking link url ga4 google analytics" style="--c:#9dd4ff;--r:1.3deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-link"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>UTM Builder</b><span>Clean, consistent campaign links for Google Analytics 4.</span><span class="hub-card-tags"><i>UTM</i><i>GA4</i><i>Presets</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/content-analyzer/" data-cat="marketing" data-k="content analyzer live word count  readability and keyword density  readability seo word count readability keyword density seo writing text characters" style="--c:#ffb48c;--r:-.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-lines"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Content Analyzer</b><span>Live word count, readability and keyword density.</span><span class="hub-card-tags"><i>Readability</i><i>SEO</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/serp-preview/" data-cat="marketing" data-k="serp preview see your title and meta description exactly as google shows them  seo meta tags serp preview meta description title tag google snippet seo length" style="--c:#9dd4ff;--r:-1.2deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-search"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>SERP Preview</b><span>See your title and meta description exactly as Google shows them.</span><span class="hub-card-tags"><i>SEO</i><i>Meta tags</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/schema-generator/" data-cat="marketing" data-k="schema generator json-ld for local businesses  faqs  products and articles  json-ld rich results schema markup json-ld structured data local business faq product rich results" style="--c:#c9b8ff;--r:.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-lines"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Schema Generator</b><span>JSON-LD for local businesses, FAQs, products and articles.</span><span class="hub-card-tags"><i>JSON-LD</i><i>Rich results</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/keyword-hashtag-builder/" data-cat="marketing" data-k="keyword   hashtag builder clean arabic and english keyword lists and turn them into hashtags  arabic hashtags ads keyword hashtag list arabic english duplicate google ads match type instagram" style="--c:#f5b9e2;--r:-.5deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-text"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Keyword & Hashtag Builder</b><span>Clean Arabic and English keyword lists and turn them into hashtags.</span><span class="hub-card-tags"><i>Arabic</i><i>Hashtags</i><i>Ads</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/marketing-roi-calculator/" data-cat="marketing" data-k="marketing roi calculator break-even sales and roi for any campaign  roi break-even marketing roi break even calculator campaign profit return" style="--c:#a8e6c2;--r:1.3deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-chart"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Marketing ROI Calculator</b><span>Break-even sales and ROI for any campaign.</span><span class="hub-card-tags"><i>ROI</i><i>Break-even</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/email-signature-generator/" data-cat="marketing" data-k="email signature generator professional html signatures for gmail and outlook  gmail outlook email signature generator html gmail outlook professional" style="--c:#ffb48c;--r:-.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-mail"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Email Signature Generator</b><span>Professional HTML signatures for Gmail and Outlook.</span><span class="hub-card-tags"><i>Gmail</i><i>Outlook</i></span></span>
-        </a>
-        <a class="hub-card" href="/speed-test/" data-cat="marketing" data-k="page speed test check core web vitals and see where a page needs work  speed web vitals page speed core web vitals performance website test lighthouse" style="--c:#ffe27a;--r:-1.2deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-gauge"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Page Speed Test</b><span>Check Core Web Vitals and see where a page needs work.</span><span class="hub-card-tags"><i>Speed</i><i>Web vitals</i></span></span>
-        </a>
-        <a class="hub-card" href="/growth-diagnostic/" data-cat="marketing" data-k="growth check-up ten quick questions  then the one marketing fix to make first  3 min marketing marketing check-up diagnostic quiz audit growth" style="--c:#f5b9e2;--r:.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-pulse"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Growth Check-up</b><span>Ten quick questions, then the one marketing fix to make first.</span><span class="hub-card-tags"><i>3 min</i><i>Marketing</i></span></span>
-        </a>
-      </div>
-    </section>
-    <section class="hub-group" data-group="play" aria-labelledby="hub-play">
-      <div class="hub-group-head"><h2 class="tk-h2" id="hub-play">Create & play</h2><p>For when you need a creative break.</p></div>
-      <div class="hub-grid">
-        <a class="hub-card" href="/tools/packaging-studio/" data-cat="play" data-k="packaging studio design a dieline and see your artwork on a live 3d package." style="--c:#a8e6c2;--r:-.5deg;--span:2"><span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-layers"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span><span class="hub-card-body"><b>Packaging Studio</b><span>Design a dieline and see your artwork on a live 3D package.</span><span class="hub-card-tags"><i>Private</i><i>Browser workspace</i></span></span></a>
-        <a class="hub-card" href="/tools/painting-drawing/" data-cat="play" data-k="painting studio pressure-aware brushes  layers and ipad-friendly controls  canvas layers draw paint sketch canvas art brush" style="--c:#a8e6c2;--r:-.5deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-pen"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Painting Studio</b><span>Pressure-aware brushes, layers and iPad-friendly controls.</span><span class="hub-card-tags"><i>Canvas</i><i>Layers</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/rubiks-cube/" data-cat="play" data-k="cube studio recreate your rubik s cube and follow a 3d solution turn by turn  3d solver rubik rubiks cube solver 3d puzzle" style="--c:#c9b8ff;--r:1.3deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-cube"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Cube Studio</b><span>Recreate your Rubik’s Cube and follow a 3D solution turn by turn.</span><span class="hub-card-tags"><i>3D</i><i>Solver</i></span></span>
-        </a>
-        <a class="hub-card" href="/tools/typing-trainer/" data-cat="play" data-k="typing trainer learn to type without looking  one short lesson at a time  touch typing lessons typing practice keyboard home row wpm speed learn" style="--c:#9dd4ff;--r:.8deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-text"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Typing Trainer</b><span>Learn to type without looking, one short lesson at a time.</span><span class="hub-card-tags"><i>Touch typing</i><i>Lessons</i></span></span>
-        </a>
-        <a class="hub-card" href="/games/" data-cat="play" data-k="game center polished browser games for reflexes  memory and strategy  games instant games play fun arcade puzzle" style="--c:#dfff63;--r:-.9deg;--span:2">
-          <span class="hub-card-art"><span class="hub-card-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-game"/></svg></span><span class="hub-card-go"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-out"/></svg></span></span>
-          <span class="hub-card-body"><b>Game Center</b><span>Polished browser games for reflexes, memory and strategy.</span><span class="hub-card-tags"><i>Games</i><i>Instant</i></span></span>
-        </a>
-      </div>
-    </section>
-      <div class="hub-empty" id="hubEmpty" hidden><span class="hub-empty-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-search"/></svg></span><b>No tool matches that — yet.</b><p>Try “pdf”, “image”, “qr” or “link”… or tell me what you need below.</p></div>
-      <div class="hub-ask"><div><b>Missing a tool you need?</b><p>Tell me what would save you time — the most-requested tools get built next.</p></div><a class="tk-btn tk-btn-dark tk-btn-lg" href="/contact/"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-chat"/></svg>Suggest a tool</a></div>
+      <!--tools:hub--><section class="hub-tier" data-group="studio" aria-labelledby="hub-studio"><div class="hub-tier-head"><div><span class="d-tag d-mono"><i></i>Start here</span><h2 class="d-h2" id="hub-studio">Five <em>studios.</em></h2></div><p>Full workspaces that open like an app. Each one does a job people usually install software for.</p></div><div class="hub-studios"><a class="hub-studio is-lead" href="/tools/typing-trainer/" data-g="studio" data-k="typing trainer learn to type without looking 21 short lessons take you from f and j to full sentences with a keyboard that shows which finger presses each key. 21 lessons finger guide progress touch typing lessons keyboard wpm speed practice learn" style="--c:#9dd4ff"><span class="hub-studio-art"><span class="hub-typed" aria-hidden="true"><b>learn to ty</b><u>p</u>e without looking</span><span class="hub-keys" aria-hidden="true"><i style="--f:0">A</i><i style="--f:1">S</i><i style="--f:2">D</i><i class="is-home" style="--f:3">F</i><i class="is-home" style="--f:4">J</i><i style="--f:5">K</i><i style="--f:6">L</i><i style="--f:7">;</i></span></span><span class="hub-studio-txt"><small class="d-mono">Learn</small><b>Typing Trainer</b><span>21 short lessons take you from F and J to full sentences, with a keyboard that shows which finger presses each key.</span><span class="hub-tags"><i>21 lessons</i><i>Finger guide</i><i>Progress</i></span></span><span class="hub-open">Open<svg class="tk-i" aria-hidden="true"><use href="#tk-i-arrow"/></svg></span></a><a class="hub-studio" href="/tools/pdf-editor/" data-g="studio" data-k="pdf editor edit sign and arrange pages edit text sign annotate and arrange pages. files stay on your device. edit text sign annotate pdf edit sign annotate pages document fill" style="--c:#ffb48c"><span class="hub-studio-art"><span class="hub-page" aria-hidden="true"><i></i><i></i><i></i><b>Sign here</b></span></span><span class="hub-studio-txt"><small class="d-mono">Documents</small><b>PDF Editor</b><span>Edit text, sign, annotate and arrange pages. Files stay on your device.</span><span class="hub-tags"><i>Edit text</i><i>Sign</i><i>Annotate</i></span></span><span class="hub-open">Open<svg class="tk-i" aria-hidden="true"><use href="#tk-i-arrow"/></svg></span></a><a class="hub-studio" href="/tools/packaging-studio/" data-g="studio" data-k="packaging studio dielines with a live 3d package design a dieline and see your artwork on a live 3d package. dieline 3d preview packaging box dieline 3d mockup artwork print" style="--c:#a8e6c2"><span class="hub-studio-art"><span class="hub-box" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="hub-studio-txt"><small class="d-mono">Packaging</small><b>Packaging Studio</b><span>Design a dieline and see your artwork on a live 3D package.</span><span class="hub-tags"><i>Dieline</i><i>3D preview</i></span></span><span class="hub-open">Open<svg class="tk-i" aria-hidden="true"><use href="#tk-i-arrow"/></svg></span></a><a class="hub-studio" href="/tools/painting-drawing/" data-g="studio" data-k="canvas studio brushes layers and export pressure-aware brushes layers and ipad-friendly controls. brushes layers painting drawing canvas studio paint draw sketch ipad brush art" style="--c:#c9b8ff"><span class="hub-studio-art"><span class="hub-paint" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="hub-studio-txt"><small class="d-mono">Draw and paint</small><b>Canvas Studio</b><span>Pressure-aware brushes, layers and iPad-friendly controls.</span><span class="hub-tags"><i>Brushes</i><i>Layers</i></span></span><span class="hub-open">Open<svg class="tk-i" aria-hidden="true"><use href="#tk-i-arrow"/></svg></span></a><a class="hub-studio" href="/tools/rubiks-cube/" data-g="studio" data-k="cube studio scan a cube follow the solve recreate your rubik s cube and follow a 3d solution turn by turn. 3d solver rubik rubiks cube solver 3d solve puzzle" style="--c:#ffe27a"><span class="hub-studio-art"><span class="hub-cube" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="hub-studio-txt"><small class="d-mono">3D solver</small><b>Cube Studio</b><span>Recreate your Rubik’s Cube and follow a 3D solution turn by turn.</span><span class="hub-tags"><i>3D</i><i>Solver</i></span></span><span class="hub-open">Open<svg class="tk-i" aria-hidden="true"><use href="#tk-i-arrow"/></svg></span></a></div></section><section class="hub-lib" aria-labelledby="hub-lib"><div class="hub-tier-head"><div><span class="d-tag d-mono"><i></i>Quick jobs</span><h2 class="d-h2" id="hub-lib">22 <em>utilities.</em></h2></div><p>Small tools that do one thing and get out of the way. Open one, finish the job, close the tab.</p></div><div class="d-win hub-win"><div class="d-win-bar"><i></i><i></i><i></i><span>tools / utilities</span><em class="d-mono" id="hubCount" data-all="22">22 tools</em></div><div class="hub-win-body"><section class="hub-group" data-group="pdf" aria-labelledby="hub-pdf"><div class="hub-group-head"><h3 id="hub-pdf">PDF files</h3><p>Merge, shrink, split and convert documents.</p><span class="d-mono">6 tools</span></div><div class="hub-files"><a class="hub-file" href="/tools/pdf-merger/" data-g="pdf" data-k="pdf merger combine and reorder pdfs combine pdfs in order pick pages and rotate sideways scans. merge reorder page ranges merge combine join pdf documents files" style="--c:#ffb48c"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-layers"/></svg></span><span class="hub-file-txt"><b>PDF Merger</b><span>Combine PDFs in order, pick pages and rotate sideways scans.</span></span></a><a class="hub-file" href="/tools/pdf-compressor/" data-g="pdf" data-k="pdf compressor shrink pdf file size make pdfs smaller for email and uploads with honest before and after sizes. compress reduce size compress reduce shrink pdf size smaller email" style="--c:#ffe27a"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-compress"/></svg></span><span class="hub-file-txt"><b>PDF Compressor</b><span>Make PDFs smaller for email and uploads, with honest before and after sizes.</span></span></a><a class="hub-file" href="/tools/pdf-splitter/" data-g="pdf" data-k="pdf splitter split or extract pages extract pages split every page or cut a pdf into ranges. split extract split pdf extract pages separate cut" style="--c:#a8e6c2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-scissors"/></svg></span><span class="hub-file-txt"><b>PDF Splitter</b><span>Extract pages, split every page or cut a PDF into ranges.</span></span></a><a class="hub-file" href="/tools/pdf-organizer/" data-g="pdf" data-k="pdf organizer reorder rotate delete pages drag pages into order rotate scans and delete pages. reorder rotate delete organize reorder rearrange rotate delete pages pdf" style="--c:#c9b8ff"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-apps"/></svg></span><span class="hub-file-txt"><b>PDF Organizer</b><span>Drag pages into order, rotate scans and delete pages.</span></span></a><a class="hub-file" href="/tools/pdf-to-image/" data-g="pdf" data-k="pdf to image export pages as png jpg or webp export pages as png jpg or webp at up to 300 dpi. png jpg webp pdf to jpg png webp image export convert pages picture" style="--c:#9dd4ff"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-images"/></svg></span><span class="hub-file-txt"><b>PDF to Image</b><span>Export pages as PNG, JPG or WebP at up to 300 DPI.</span></span></a><a class="hub-file" href="/tools/image-to-pdf/" data-g="pdf" data-k="image to pdf turn photos and scans into a pdf turn photos scans and screenshots into one tidy pdf. jpg png a4 jpg png photo scan screenshot to pdf convert images document" style="--c:#f5b9e2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-file"/></svg></span><span class="hub-file-txt"><b>Image to PDF</b><span>Turn photos, scans and screenshots into one tidy PDF.</span></span></a></div></section><section class="hub-group" data-group="image" aria-labelledby="hub-image"><div class="hub-group-head"><h3 id="hub-image">Images</h3><p>Get pictures ready for the web and for social.</p><span class="d-mono">4 tools</span></div><div class="hub-files"><a class="hub-file" href="/tools/image-converter/" data-g="image" data-k="image converter convert resize and compress batch-convert to webp jpg png or avif and resize in one go. webp avif resize convert webp jpg jpeg png avif resize compress image format optimize" style="--c:#a8e6c2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-convert"/></svg></span><span class="hub-file-txt"><b>Image Converter</b><span>Batch-convert to WebP, JPG, PNG or AVIF and resize in one go.</span></span></a><a class="hub-file" href="/tools/social-image-resizer/" data-g="image" data-k="social image resizer every social size in one go one image resized for every social platform cropped around what matters. instagram youtube linkedin social media image resize instagram facebook linkedin youtube tiktok size crop" style="--c:#ffb48c"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-resize"/></svg></span><span class="hub-file-txt"><b>Social Image Resizer</b><span>One image resized for every social platform, cropped around what matters.</span></span></a><a class="hub-file" href="/tools/color-palette-generator/" data-g="image" data-k="colour palette generator brand colours from any image pull brand colours from any image with hex codes and css. hex css brand color colour palette extract image hex rgb brand picker" style="--c:#ffe27a"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-palette"/></svg></span><span class="hub-file-txt"><b>Colour Palette Generator</b><span>Pull brand colours from any image, with HEX codes and CSS.</span></span></a><a class="hub-file" href="/tools/favicon-generator/" data-g="image" data-k="favicon generator every icon size plus .ico every favicon size plus a real .ico app icons and the html. ico apple android favicon ico icon apple touch android manifest website" style="--c:#c9b8ff"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-apps"/></svg></span><span class="hub-file-txt"><b>Favicon Generator</b><span>Every favicon size plus a real .ico, app icons and the HTML.</span></span></a></div></section><section class="hub-group" data-group="links" aria-labelledby="hub-links"><div class="hub-group-head"><h3 id="hub-links">Links and sharing</h3><p>Campaign links, QR codes and things people tap.</p><span class="d-mono">4 tools</span></div><div class="hub-files"><a class="hub-file" href="/tools/utm-builder/" data-g="links" data-k="utm builder campaign links for ga4 clean consistent campaign links for google analytics 4. utm ga4 presets utm campaign url builder ga4 google analytics tracking link source medium" style="--c:#9dd4ff"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-link"/></svg></span><span class="hub-file-txt"><b>UTM Builder</b><span>Clean, consistent campaign links for Google Analytics 4.</span></span></a><a class="hub-file" href="/tools/qr-code-generator/" data-g="links" data-k="qr code generator styled qr codes that scan styled qr codes for links whatsapp wi-fi and contact cards. qr wi-fi logo qr code generator wifi vcard contact logo link print" style="--c:#dfff63"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-qr"/></svg></span><span class="hub-file-txt"><b>QR Code Generator</b><span>Styled QR codes for links, WhatsApp, Wi-Fi and contact cards.</span></span></a><a class="hub-file" href="/tools/whatsapp-link-generator/" data-g="links" data-k="whatsapp link generator wa.me links buttons qr click-to-chat links website buttons and qr codes. wa.me button qr whatsapp link wa.me click to chat button message" style="--c:#a8e6c2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-whatsapp"/></svg></span><span class="hub-file-txt"><b>WhatsApp Link Generator</b><span>Click-to-chat links, website buttons and QR codes.</span></span></a><a class="hub-file" href="/tools/email-signature-generator/" data-g="links" data-k="email signature generator branded html signatures professional html signatures for gmail and outlook. gmail outlook email signature html gmail outlook apple mail" style="--c:#ffb48c"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-mail"/></svg></span><span class="hub-file-txt"><b>Email Signature Generator</b><span>Professional HTML signatures for Gmail and Outlook.</span></span></a></div></section><section class="hub-group" data-group="plan" aria-labelledby="hub-plan"><div class="hub-group-head"><h3 id="hub-plan">Plan and measure</h3><p>Budgets, returns and quick check-ups.</p><span class="d-mono">4 tools</span></div><div class="hub-files"><a class="hub-file" href="/tools/google-ads-calculator/" data-g="plan" data-k="google ads calculator budget leads and roas turn a budget into expected leads cost per lead and roas. budget roas omr google ads budget calculator cpc cpl leads roas ppc omr" style="--c:#ffe27a"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-target"/></svg></span><span class="hub-file-txt"><b>Google Ads Calculator</b><span>Turn a budget into expected leads, cost per lead and ROAS.</span></span></a><a class="hub-file" href="/tools/marketing-roi-calculator/" data-g="plan" data-k="marketing roi calculator break-even and roi break-even sales and roi for any campaign. roi break-even roi return on investment break even campaign profit margin" style="--c:#a8e6c2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-chart"/></svg></span><span class="hub-file-txt"><b>Marketing ROI Calculator</b><span>Break-even sales and ROI for any campaign.</span></span></a><a class="hub-file" href="/growth-diagnostic/" data-g="plan" data-k="growth check-up ten questions one fix to make first ten quick questions then the one marketing fix to make first. 3 min marketing growth diagnostic check up audit marketing quiz questions" style="--c:#f5b9e2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-pulse"/></svg></span><span class="hub-file-txt"><b>Growth Check-up</b><span>Ten quick questions, then the one marketing fix to make first.</span></span></a><a class="hub-file" href="/speed-test/" data-g="plan" data-k="page speed test core web vitals for any page check core web vitals and see where a page needs work. speed web vitals page speed test core web vitals lcp cls inp performance lighthouse" style="--c:#ffe27a"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-gauge"/></svg></span><span class="hub-file-txt"><b>Page Speed Test</b><span>Check Core Web Vitals and see where a page needs work.</span></span></a></div></section><section class="hub-group" data-group="seo" aria-labelledby="hub-seo"><div class="hub-group-head"><h3 id="hub-seo">SEO and content</h3><p>Search results, structured data and copy.</p><span class="d-mono">4 tools</span></div><div class="hub-files"><a class="hub-file" href="/tools/serp-preview/" data-g="seo" data-k="serp preview google title and description check see your title and meta description exactly as google shows them. seo meta tags serp preview google title meta description snippet length pixel" style="--c:#9dd4ff"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-search"/></svg></span><span class="hub-file-txt"><b>SERP Preview</b><span>See your title and meta description exactly as Google shows them.</span></span></a><a class="hub-file" href="/tools/schema-generator/" data-g="seo" data-k="schema generator json-ld for rich results json-ld for local businesses faqs products and articles. json-ld rich results schema json-ld structured data rich results faq local business product article" style="--c:#c9b8ff"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-lines"/></svg></span><span class="hub-file-txt"><b>Schema Generator</b><span>JSON-LD for local businesses, FAQs, products and articles.</span></span></a><a class="hub-file" href="/tools/content-analyzer/" data-g="seo" data-k="content analyzer word count and readability live word count readability and keyword density. readability seo content word count readability keyword density reading time character" style="--c:#ffb48c"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-lines"/></svg></span><span class="hub-file-txt"><b>Content Analyzer</b><span>Live word count, readability and keyword density.</span></span></a><a class="hub-file" href="/tools/keyword-hashtag-builder/" data-g="seo" data-k="keyword hashtag builder arabic and english lists clean arabic and english keyword lists and turn them into hashtags. arabic hashtags ads keyword hashtag arabic english list clean match type ads instagram" style="--c:#f5b9e2"><span class="hub-file-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-text"/></svg></span><span class="hub-file-txt"><b>Keyword &amp; Hashtag Builder</b><span>Clean Arabic and English keyword lists and turn them into hashtags.</span></span></a></div></section></div></div></section><!--/tools:hub-->
+      <div class="hub-empty" id="hubEmpty" hidden><b>No tool matches that yet.</b><p>Try “pdf”, “image”, “qr” or “link”, or tell me what you need below.</p></div>
+      <section class="off-panel" id="offline" aria-labelledby="off-h" data-off-panel hidden>
+        <div>
+          <span class="d-tag d-mono"><i></i>Offline app</span>
+          <h2 class="d-h2" id="off-h">Take the tools <em>with you.</em></h2>
+          <p>Save every tool to this phone or computer once. They keep working on a flight, in a basement or when the Wi‑Fi drops, and you can add them to your home screen like an app.</p>
+          <ul class="off-points"><li><b data-off-count>25</b> tools</li><li>About <b data-off-size>16 MB</b></li><li>Nothing about you is saved</li><li>Remove any time</li></ul>
+        </div>
+        <div class="d-win off-win">
+          <div class="d-win-bar"><i></i><i></i><i></i><span>this device</span><em class="d-mono" data-off-state>Not saved</em></div>
+          <div class="off-body">
+            <p class="off-msg" data-off-msg role="status" aria-live="polite">Checking what is saved on this device…</p>
+            <div class="off-bar" data-off-bar role="progressbar" aria-label="Saving tools" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i></div>
+            <div class="off-acts">
+              <button class="d-btn d-btn-blue" type="button" data-off-save>Save tools for offline</button>
+              <button class="d-btn d-btn-line" type="button" data-off-install hidden>Install as an app</button>
+              <button class="off-link" type="button" data-off-remove hidden>Remove saved tools</button>
+            </div>
+            <details class="off-ios" data-off-ios hidden><summary>Add to your iPhone or iPad home screen</summary><ol><li>Tap <b>Share</b> in Safari’s toolbar.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The tools open from the new icon, even offline.</li></ol></details>
+          </div>
+        </div>
+      </section>
+      <div class="hub-ask"><div><b>Missing a tool you need?</b><p>Tell me what would save you time. The most-requested tools get built next.</p></div><a class="tk-btn tk-btn-lg" href="/contact/"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-chat"/></svg>Suggest a tool</a></div>
     </div>
   </section>
   <section class="tk-section">
     <div class="tk-wrap">
       <div class="tk-band"><span class="tk-band-ic"><svg class="tk-i" aria-hidden="true"><use href="#tk-i-shield"/></svg></span><div><h2>Private by design</h2><p>Every tool runs inside your browser tab. Files and text are never uploaded, stored or seen by anyone.</p></div><ul><li><svg class="tk-i" aria-hidden="true"><use href="#tk-i-check"/></svg>No uploads</li><li><svg class="tk-i" aria-hidden="true"><use href="#tk-i-check"/></svg>No account</li><li><svg class="tk-i" aria-hidden="true"><use href="#tk-i-check"/></svg>No watermark</li><li><svg class="tk-i" aria-hidden="true"><use href="#tk-i-check"/></svg>Free forever</li></ul></div>
-      <h2 class="tk-h2" style="margin-top:clamp(56px,7vw,88px)">Questions, answered</h2>
+      <h2 class="tk-h2" style="margin-top:clamp(44px,6vw,72px)">Questions, answered</h2>
       <div class="tk-faq">
         <details><summary>Are these tools really free?<span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-plus"/></svg></span></summary><p>Yes. There are no trials, limits or watermarks, and you don’t need an account.</p></details>
         <details><summary>Are my files uploaded to a server?<span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-plus"/></svg></span></summary><p>No. The PDF, image and writing tools process everything inside your browser, so your files never leave your device.</p></details>
         <details><summary>Do they work on my phone?<span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-plus"/></svg></span></summary><p>Yes. Every tool is designed for touch screens as well as desktops, and works in all modern browsers.</p></details>
-        <details><summary>Can I use them offline?<span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-plus"/></svg></span></summary><p>Once a tool has loaded, it keeps working even if your connection drops — processing never depends on a server.</p></details>
+        <details><summary>Can you build a tool for my business?<span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-plus"/></svg></span></summary><p>Yes. A useful brief includes a sample input, the expected output and who will use it. <a href="/lab/#custom-builds">Discuss a custom browser tool</a>.</p></details>
+        <details><summary>Can I use them offline?<span><svg class="tk-i" aria-hidden="true"><use href="#tk-i-plus"/></svg></span></summary><p>Yes. Press <a href="#offline">Save tools for offline</a> once and every tool except the Page Speed Test and Cube Studio opens and works with no connection. Reading text from scanned PDFs still needs the internet.</p></details>
       </div>
     </div>
   </section>
 </main>
-
-<footer class="ua-footer" data-ua-footer>
-  <div class="ua-footer-shell">
-    <div class="ua-footer-intro">
-      <a class="ua-footer-brand" translate="no" href="/" aria-label="Hisan Ali home">Hisan<span>.</span></a>
-      <p>Clear digital strategy and focused execution for businesses ready to grow across Oman and the GCC.</p>
-      <a class="ua-footer-email" href="mailto:workhisan@gmail.com">workhisan@gmail.com <span class="ua-icon-arrow" aria-hidden="true"></span></a>
+<script src="/desk/offline.js?v=20261208-1" defer></script>
+<!--desk:footer--><footer class="d-foot">
+  <div class="d-wrap">
+    <div class="d-foot-top">
+      <div class="d-foot-brand">
+        <a class="d-mark" href="/" translate="no"><i aria-hidden="true">H</i>Hisan Ali</a>
+        <p>Digital marketer in Muscat. SEO, paid media and strategy for businesses in Oman and the GCC, plus the tools, apps and games on this site.</p>
+        <a class="d-foot-mail" href="mailto:workhisan@gmail.com">workhisan@gmail.com</a>
+      </div>
+      <nav aria-label="Explore"><h2>Explore</h2><a href="/">Home</a><a href="/work/">Work</a><a href="/templates/">Templates</a><a href="/services/">Services</a><a href="/blog/">Insights</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/gcc/">GCC markets</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a></nav>
+      <nav aria-label="Services"><h2>Services</h2><a href="/services/#seo">SEO and local search</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#meta-ads">Paid social</a><a href="/services/#social-media">Social media</a><a href="/services/#websites">Websites</a><a href="/services/#analytics">Analytics and CRO</a><a href="/growth-diagnostic/">Free check-up</a></nav>
+      <nav aria-label="Tools"><h2>Tools</h2><a href="/tools/typing-trainer/">Typing Trainer</a><a href="/tools/pdf-editor/">PDF Editor</a><a href="/tools/packaging-studio/">Packaging Studio</a><a href="/tools/painting-drawing/">Canvas Studio</a><a href="/tools/rubiks-cube/">Cube Studio</a><a href="/speed-test/">Page Speed Test</a><a href="/tools/">All tools</a></nav>
+      <nav aria-label="Play and connect"><h2>Play</h2><a href="/afterdark/">Afterdark</a><a href="/evermile/">Evermile</a><a href="/nightdrift/">Night Drift</a><a href="/football/">Football</a><a href="/tideworn/">Tideworn</a><a href="/games/">All <!--play:count-->22<!--/play:count--> games</a><a href="/lab/">The Lab</a></nav>
     </div>
-    <nav class="ua-footer-group" aria-label="Footer navigation">
-      <h2>Explore</h2>
-      <a href="/">Home</a><a href="/work/">Work</a><a href="/services/">Services</a><a href="/blog/">Insights</a><a href="/about/">About</a><a href="/lab/">Lab</a><a href="/contact/">Contact</a><a href="/gcc/">GCC markets</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a>
-    </nav>
-    <nav class="ua-footer-group" aria-label="Services">
-      <h2>Services</h2>
-      <a href="/services/#seo">SEO strategy</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#social-media">Social media</a><a href="/services/#analytics">Content & analytics</a>
-    </nav>
-    <nav class="ua-footer-group" aria-label="Useful tools">
-      <h2>Lab</h2>
-      <a href="/growth-diagnostic/">Growth Diagnostic</a><a href="/tools/">Browser tools</a><a href="/games/">Game Center</a><a href="/afterdark/">Afterdark</a><a href="/tools/painting-drawing/">Painting Studio</a><a href="/tools/pdf-merger/">PDF Merger</a><a href="/tools/utm-builder/">UTM Builder</a>
-    </nav>
-    <div class="ua-footer-group ua-footer-social">
-      <h2>Connect</h2>
-      <a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener">LinkedIn <span class="ua-icon-arrow" aria-hidden="true"></span></a>
-      <a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener">Instagram <span class="ua-icon-arrow" aria-hidden="true"></span></a>
-      <a href="https://wa.me/96896110846" target="_blank" rel="noopener">WhatsApp <span class="ua-icon-arrow" aria-hidden="true"></span></a>
+    <div class="d-foot-low">
+      <span>© 2026 Hisan Ali · Muscat, Oman</span>
+      <div><a href="https://www.linkedin.com/in/hisanali/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.instagram.com/_hisxnnn_/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/96896110846" target="_blank" rel="noopener">WhatsApp</a></div>
+      <div><a href="/legal/privacy-policy/">Privacy</a><a href="/legal/terms/">Terms</a><a href="/legal/cookie-policy/">Cookies</a></div>
     </div>
   </div>
-  <div class="ua-footer-lower">
-    <span>© 2026 Hisan Ali</span><span>Muscat · Oman</span>
-    <div><a href="/legal/privacy-policy/">Privacy</a><a href="/legal/terms/">Terms</a><a href="/legal/cookie-policy/">Cookies</a></div>
-  </div>
-</footer>
-
-<script src="/tools/shared/hub.js?v=20261002"></script>
-<script src="/interior-redesign.js?v=34"></script><script src="/site-shell.js?v=20261129-1"></script><script src="/site-header.js?v=20261129-1"></script><script src="/site-i18n.js?v=20261129-1"></script></body>
+</footer><script src="/desk/desk.js?v=20261214-2" defer></script><!--/desk:footer-->
+<script src="/tools/shared/hub.js?v=20261203-1" defer></script>
+</body>
 </html>

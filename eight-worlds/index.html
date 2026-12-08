@@ -2,7 +2,16 @@
 <html lang="en">
 <head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Eight Worlds</title>
+<title>Eight Worlds — A 3D voyage by sea | Hisan Ali</title>
+<meta name="description" content="Eight Worlds: sail a ship across a real-time 3D sea and make landfall in seven places. Change the time of day, weather and wind, right in your browser.">
+<link rel="canonical" href="https://hisanali.com/eight-worlds/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hisanali.com/eight-worlds/">
+<meta property="og:title" content="Eight Worlds — A 3D voyage by sea">
+<meta property="og:description" content="Eight Worlds: sail a ship across a real-time 3D sea and make landfall in seven places. Change the time of day, weather and wind, right in your browser.">
+<meta property="og:image" content="https://hisanali.com/desk/img/eight-worlds.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07090b">
 <style>
   :root { --ink: rgba(255,255,255,.92); --dim: rgba(255,255,255,.58); --line: rgba(255,255,255,.16); --glass: rgba(14,17,20,.52); --accent: #e9d8b4; }
   * { box-sizing: border-box; }
@@ -14,7 +23,7 @@
   body.idle { cursor: none; }
 
   #title { position: fixed; left: max(22px, env(safe-area-inset-left)); bottom: calc(86px + env(safe-area-inset-bottom)); max-width: min(420px, 78vw); text-shadow: 0 1px 14px rgba(0,0,0,.55); pointer-events: none; transition: opacity 1.2s ease; }
-  #title h1 { margin: 0 0 4px; font: 500 26px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; }
+  #title h2 { margin: 0 0 4px; font: 500 26px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; }
   #title p { margin: 0; color: rgba(255,255,255,.8); font-size: 13.5px; }
   #title.faded { opacity: 0; }
 
@@ -70,13 +79,13 @@
   #veil.ready #enter { display: inline-block; } #veil.ready .bar { display: none; }
   #veil .small { font-size: 12px; }
   #err { position: fixed; left: 12px; top: 12px; color: #ffb4a8; font: 12px ui-monospace, monospace; white-space: pre-wrap; max-width: 80vw; z-index: 9; }
-  @media (max-width: 640px) { #bar button span.lbl { display: none; } #bar button { padding: 0 10px; } #title { bottom: calc(76px + env(safe-area-inset-bottom)); } #title h1 { font-size: 21px; } }
+  @media (max-width: 640px) { #bar button span.lbl { display: none; } #bar button { padding: 0 10px; } #title { bottom: calc(76px + env(safe-area-inset-bottom)); } #title h2 { font-size: 21px; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
-</head>
+<script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/eight-worlds/","t":"Eight Worlds","k":"World"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
 <body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="view" tabindex="0"></canvas>
 
-<div id="title" class="ui"><h1></h1><p></p></div>
+<div id="title" class="ui"><h2></h2><p></p></div>
 <div id="poi" class="ui"><button data-poi="-1" aria-label="Previous view">‹</button><span></span><button data-poi="1" aria-label="Next view">›</button></div>
 <div id="toast"></div>
 
@@ -97,11 +106,11 @@
 
 <div class="pop" id="pWorlds"><h2>Worlds</h2><div id="worlds"></div></div>
 <div class="pop" id="pTime"><h2>Time of day</h2><div class="chips" id="timeChips"></div>
-  <div class="row"><label>Hour</label><input type="range" id="hour" min="0" max="24" step="0.01"><output id="hourOut"></output></div>
+  <div class="row"><label for="hour">Hour</label><input type="range" id="hour" min="0" max="24" step="0.01"><output id="hourOut"></output></div>
   <div class="row"><label>Flow</label><div class="chips" id="flowChips"><button data-flow="0" class="on">Still</button><button data-flow="0.02">Slow</button><button data-flow="0.25">Fast</button></div></div></div>
 <div class="pop" id="pWeather"><h2>Weather</h2><div class="chips" id="wxChips"></div></div>
-<div class="pop" id="pWind"><h2>Wind</h2><div class="row" style="margin-top:0"><label>Speed</label><input type="range" id="wind" min="0" max="1" step="0.01"><output id="windOut"></output></div><div class="hint">Follows the weather until you move it. <button id="windAuto" style="text-decoration:underline">Follow weather</button></div></div>
-<div class="pop" id="pSound"><h2>Sound</h2><div class="row" style="margin-top:0"><label>Level</label><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"><output id="volOut"></output></div><div class="row"><div class="chips"><button id="mute">Mute</button></div></div></div>
+<div class="pop" id="pWind"><h2>Wind</h2><div class="row" style="margin-top:0"><label for="wind">Speed</label><input type="range" id="wind" min="0" max="1" step="0.01"><output id="windOut"></output></div><div class="hint">Follows the weather until you move it. <button id="windAuto" style="text-decoration:underline">Follow weather</button></div></div>
+<div class="pop" id="pSound"><h2>Sound</h2><div class="row" style="margin-top:0"><label for="vol">Level</label><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"><output id="volOut"></output></div><div class="row"><div class="chips"><button id="mute">Mute</button></div></div></div>
 <div class="pop" id="pHelp"><h2>Controls</h2><div id="help"><table>
   <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Move. Click the view to look around.</td></tr>
   <tr><td><kbd>Shift</kbd></td><td>Run, or fly faster</td></tr>

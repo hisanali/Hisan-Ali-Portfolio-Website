@@ -1,0 +1,26 @@
+{
+  "id": "/tools/",
+  "name": "Hisan Ali Tools",
+  "short_name": "Hisan Tools",
+  "description": "Free tools for PDFs, images, links, QR codes, SEO and typing. Save them once and they keep working without a connection.",
+  "start_url": "/tools/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en",
+  "dir": "ltr",
+  "background_color": "#e8ecf4",
+  "theme_color": "#e8ecf4",
+  "categories": ["productivity", "utilities", "business"],
+  "icons": [
+    { "src": "/desk/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/desk/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/desk/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Typing Trainer", "url": "/tools/typing-trainer/", "icons": [{ "src": "/desk/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "PDF Editor", "url": "/tools/pdf-editor/", "icons": [{ "src": "/desk/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "QR Code Generator", "url": "/tools/qr-code-generator/", "icons": [{ "src": "/desk/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Image Converter", "url": "/tools/image-converter/", "icons": [{ "src": "/desk/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

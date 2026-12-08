@@ -391,7 +391,7 @@ body{background:var(--bg)}body:before{display:none}
 .viewport-panel:before{display:none}.stage-title:before{display:none}.stage-top{left:16px;top:20px;color:#b4b6c1}.stage-bottom>span,.stage-bottom button,.axis-key span{background:transparent;border:0;border-radius:0;backdrop-filter:none}.axis-key{gap:16px}
 .editor{--ink:#26272b;--muted:#62636b;--line:#d9d5ce;--lime:#a63b22;--lime-ink:#fff;--panel:#f3f0e9;color:var(--ink);background:#f3f0e9;border:0;border-radius:18px;box-shadow:none}
 .entry-choice .steps{display:none}.entry-choice #setup-panel{display:flex;align-items:center;padding:40px 32px}.entry-choice #method-chooser{width:100%}
-#method-chooser>.eyebrow{color:#77716a;letter-spacing:1.7px}#method-chooser h2{font-size:32px;margin:16px 0 12px}#method-chooser>p{font-size:14px;line-height:1.65;margin-bottom:28px}
+#method-chooser>.eyebrow{color:#66615a;letter-spacing:1.7px}#method-chooser h2{font-size:32px;margin:16px 0 12px}#method-chooser>p{font-size:14px;line-height:1.65;margin-bottom:28px}
 .method-list{gap:8px}.method-choice,.method-choice.recommended{border:0;box-shadow:none;border-radius:9px;background:transparent;grid-template-columns:28px 1fr 18px;gap:12px;padding:17px 12px;min-height:76px}
 .method-choice.recommended{background:#ad3c23;color:#fff}.method-choice.recommended:hover{background:#92321e}.method-choice:hover{transform:none;background:#e8e3da;border:0}
 .method-icon,.method-choice.recommended .method-icon{width:28px;height:28px;background:transparent;color:inherit;border-radius:0}

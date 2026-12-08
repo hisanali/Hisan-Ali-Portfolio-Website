@@ -10,6 +10,12 @@
     qrstyling: 'https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js'
   };
 
+  /* Arabic tool pages (/ar/tools/) share these scripts; t() picks the wording for the page language */
+  const ar = document.documentElement.lang === 'ar';
+  const t = (en, arabic) => (ar ? arabic : en);
+  /* Arabic counted nouns: arCount(3, ['صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة']) -> '3 صفحات' */
+  const arCount = (n, [one, two, few, many]) => (n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n} ${few}` : `${n} ${many}`);
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const icon = (name, cls = '') => `<svg class="tk-i${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#tk-i-${name}"/></svg>`;
@@ -42,7 +48,7 @@
         s.src = url;
         s.async = true;
         s.onload = () => resolve();
-        s.onerror = () => { scriptCache.delete(url); s.remove(); reject(new Error('A required component couldn’t load. Check your connection and try again.')); };
+        s.onerror = () => { scriptCache.delete(url); s.remove(); reject(new Error(t('A required component couldn’t load. Check your connection and try again.', 'تعذّر تحميل جزء مطلوب من الأداة. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.'))); };
         document.head.appendChild(s);
       }));
     }
@@ -85,7 +91,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  async function copy(text, message = 'Copied to clipboard') {
+  async function copy(text, message = t('Copied to clipboard', 'تم النسخ')) {
     try {
       await navigator.clipboard.writeText(text);
     } catch (e) {
@@ -127,7 +133,7 @@
       if (!files.length) return;
       const ok = opts.accept ? files.filter(opts.accept) : files;
       const rejected = files.length - ok.length;
-      if (rejected) toast(opts.rejectMessage ? opts.rejectMessage(rejected) : `${plural(rejected, 'file')} skipped — unsupported type.`, 'err');
+      if (rejected) toast(opts.rejectMessage ? opts.rejectMessage(rejected) : t(`${plural(rejected, 'file')} skipped — unsupported type.`, `تم تجاهل ملفات بنوع غير مدعوم (${rejected}).`), 'err');
       if (ok.length) opts.onFiles(ok);
     };
     el.addEventListener('click', (e) => {
@@ -147,7 +153,7 @@
       e.preventDefault();
       depth++;
       const zoneVisible = el.offsetParent !== null && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight;
-      if (zoneVisible) el.classList.add('is-over'); else showVeil(true, opts.veilLabel || 'Drop to add');
+      if (zoneVisible) el.classList.add('is-over'); else showVeil(true, opts.veilLabel || t('Drop to add', 'أفلت الملفات لإضافتها'));
     });
     window.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
     window.addEventListener('dragleave', (e) => {
@@ -298,7 +304,7 @@
     const bar = document.createElement('div');
     bar.className = 'tk-dock';
     bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', 'Quick action');
+    bar.setAttribute('aria-label', t('Quick action', 'إجراء سريع'));
     bar.innerHTML = '<span></span><button type="button"></button>';
     document.body.appendChild(bar);
     const text = bar.querySelector('span');
@@ -382,13 +388,13 @@
       return { source: img, width: w, height: h, close: () => URL.revokeObjectURL(url) };
     } catch (e) {
       URL.revokeObjectURL(url);
-      throw new Error('This image couldn’t be read — it may be damaged or in an unsupported format.');
+      throw new Error(t('This image couldn’t be read — it may be damaged or in an unsupported format.', 'تعذّرت قراءة هذه الصورة، فقد تكون تالفة أو بصيغة غير مدعومة.'));
     }
   }
 
   function canvasToBlob(canvas, type, quality) {
     return new Promise((resolve, reject) => {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Your browser couldn’t encode this image.'))), type, quality);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Your browser couldn’t encode this image.', 'لم يتمكن متصفحك من معالجة هذه الصورة.')))), type, quality);
     });
   }
 
@@ -403,7 +409,7 @@
   }
 
   /* ---------- Sample files so anyone can try a tool instantly ---------- */
-  const PALETTES = [['#ffb48c', '#d9522d'], ['#9dd4ff', '#2b6cb0'], ['#a8e6c2', '#1d7f52'], ['#f5b9e2', '#b83280'], ['#dfff63', '#17382d'], ['#ffe27a', '#b7791f']];
+  const PALETTES = [['#ffb48c', '#2343ee'], ['#9dd4ff', '#2b6cb0'], ['#a8e6c2', '#1d7f52'], ['#f5b9e2', '#b83280'], ['#dfff63', '#0d1122'], ['#ffe27a', '#b7791f']];
 
   function drawScene(ctx, w, h, seed, label) {
     const [light, deep] = PALETTES[seed % PALETTES.length];
@@ -416,7 +422,7 @@
     ctx.beginPath();
     ctx.arc(w * (0.25 + (seed % 3) * 0.22), h * 0.3, Math.min(w, h) * 0.11, 0, Math.PI * 2);
     ctx.fill();
-    const hills = [[0.62, deep, 0.55], [0.72, '#17382d', 0.85]];
+    const hills = [[0.62, deep, 0.55], [0.72, '#0d1122', 0.85]];
     hills.forEach(([y, col, a], k) => {
       ctx.globalAlpha = a;
       ctx.fillStyle = col;
@@ -452,7 +458,7 @@
     const c = document.createElement('canvas');
     c.width = c.height = s;
     const x = c.getContext('2d');
-    x.fillStyle = '#d9522d';
+    x.fillStyle = '#2343ee';
     x.beginPath();
     x.arc(s / 2, s / 2, s * 0.46, 0, Math.PI * 2);
     x.fill();
@@ -463,7 +469,7 @@
     x.lineTo(s * 0.7, s * 0.68);
     x.closePath();
     x.fill();
-    x.fillStyle = '#17382d';
+    x.fillStyle = '#0d1122';
     x.beginPath();
     x.arc(s * 0.5, s * 0.6, s * 0.08, 0, Math.PI * 2);
     x.fill();
@@ -502,7 +508,7 @@
       const [light, deep] = PALETTES[(seed + p) % PALETTES.length];
       const page = doc.addPage([595.28, 841.89]);
       page.drawRectangle({ x: 0, y: 741.89, width: 595.28, height: 100, color: hex(light) });
-      page.drawText(title, { x: 48, y: 790, size: 24, font: bold, color: hex('#14251f') });
+      page.drawText(title, { x: 48, y: 790, size: 24, font: bold, color: hex('#0d1122') });
       page.drawText(`Page ${p + 1} of ${pages}`, { x: 48, y: 764, size: 11, font: reg, color: hex(deep) });
       let y = 700;
       if (photo) {
@@ -527,7 +533,7 @@
     if (r.top < 80 || r.bottom > innerHeight) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   }
 
-  window.TK = { $, $$, icon, esc, fmtBytes, plural, baseName, safeFileName, loadScript, pdfjs, pdflib, jszip, toast, download, copy, dropzone, sortable, moveItem, segmented, progress, steps, dock, parseRanges, decodeImage, canvasToBlob, canEncode, sampleImage, sampleLogo, samplePdf, nextFrame, reveal, LIBS };
+  window.TK = { ar, t, arCount, $, $$, icon, esc, fmtBytes, plural, baseName, safeFileName, loadScript, pdfjs, pdflib, jszip, toast, download, copy, dropzone, sortable, moveItem, segmented, progress, steps, dock, parseRanges, decodeImage, canvasToBlob, canEncode, sampleImage, sampleLogo, samplePdf, nextFrame, reveal, LIBS };
 })();
 
 /* Page-thumbnail helper shared by the PDF page tools. */

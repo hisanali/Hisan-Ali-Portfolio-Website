@@ -14,7 +14,7 @@ assert(current, 'Production route is missing');
 await api(`${base}/${current.id}`, {method: 'PUT', body: JSON.stringify({pattern: current.pattern, script: config.name, request_limit_fail_open: true})});
 assert((await api(`${base}/${current.id}`)).request_limit_fail_open, 'Vercel fallback is not enabled');
 // Compare deployed content with this build; retry while edge caches converge.
-for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css']) {
+for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/find.js', 'desk/find.css', 'desk/find.json', 'desk/offline.json', 'desk/offline.js', 'desk/offline.css', 'sw.js', 'manifest.webmanifest', 'desk/home.js', 'desk/home.css', '_vercel/insights/script.js', '_vercel/speed-insights/script.js', 'tools/shared/tool-kit.css', 'tools/shared/tool-kit-rtl.css', 'tools/shared/tool-kit.js', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'games/tic-online.bundle.js', 'games/multiplayer.bundle.js', 'games/supabase.bundle.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js', 'ar/ar.css', 'desk/legal.css', 'desk/legal.js', 'desk/market.css', 'desk/speed.css', 'desk/lab.css', 'desk/diagnostic.css', 'desk/error.css', 'resources/resource.css', 'games/neon.css']) {
   const expected = await readFile(`.vercel/site-static/${path}`, 'utf8');
   let matched = false;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -26,5 +26,41 @@ for (const path of ['site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js
 }
 const home = await fetch('https://hisanali.com/');
 assert(home.ok, `Homepage returned ${home.status}`);
-assert((await home.text()).includes('/tactile.js?v=5'), 'Homepage is missing the ripple script');
+const homeHtml = await home.text();
+assert(homeHtml.includes('/desk/desk.js'), 'Homepage is missing the Open Desk shell');
+assert(homeHtml.includes('class="h-who-pitch"'), 'Homepage is missing the phone introduction');
+assert(homeHtml.includes('class="h-site-stat"') && homeHtml.includes('87.4M'), 'Homepage is missing the Bella campaign highlight');
+assert(homeHtml.includes('<b>700+</b><span>projects handled</span>') && homeHtml.includes('<b>250+</b><span>campaigns managed</span>'), 'Homepage is missing the confirmed personal stats');
+assert(homeHtml.includes('thumb-foundry.webp') && homeHtml.includes('thumb-bella-app.webp') && homeHtml.includes('thumb-empire-street-app.webp') && homeHtml.includes('device-bella.webp'), 'Homepage is missing the interactive sites and apps tiles');
+assert(!homeHtml.includes('project slots open'), 'Homepage still shows the outdated project slots claim');
+const toolsHub = await fetch('https://hisanali.com/tools/');
+assert(toolsHub.ok, `Tools hub returned ${toolsHub.status}`);
+assert((await toolsHub.text()).includes('hub-studios'), 'Tools hub is missing the studio tier');
+const playHub = await fetch('https://hisanali.com/games/');
+assert(playHub.ok, `Play hub returned ${playHub.status}`);
+const playHtml = await playHub.text();
+assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play hub is missing the quick games or Night Drift');
+for (const [path, marker] of [['work/', 'device-scoot.webp'], ['work/', '"@id": "https://hisanali.com/work/#bella-bathwares"'], ['work/', 'id="bella-results"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'bella-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
+  const page = await fetch(`https://hisanali.com/${path}`);
+  assert(page.ok, `/${path} returned ${page.status}`);
+  const html = await page.text();
+  assert(html.includes('/desk/pages.css') && html.includes(marker), `/${path} is not on the Open Desk page system`);
+}
+const insights = await fetch('https://hisanali.com/blog/');
+assert(insights.ok, `Insights hub returned ${insights.status}`);
+const insightsHtml = await insights.text();
+assert(insightsHtml.includes('/desk/insights.js') && insightsHtml.includes('data-in-grid'), 'Insights hub is not on the Open Desk page system');
+const article = await fetch('https://hisanali.com/blog/ads-incrementality-test-oman/');
+assert(article.ok, `Sample article returned ${article.status}`);
+const articleHtml = await article.text();
+assert(articleHtml.includes('/desk/article.css') && !articleHtml.includes('class="ua-header'), 'Articles are not on the Open Desk article template');
+// Phase 8: Arabic pages right to left on the desk, the remaining pages on the desk, and the error page
+for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/ar.css']], ['ar/', ['dir="rtl"', 'class="h-desk"', 'id="ar-free-tools"', '/desk/home.css', '/desk/home-ar.css', 'id="gcc-markets"', 'href="/ar/contact/?service=google-ads"']], ['legal/terms/', ['/desk/legal.css']], ['gcc/oman/', ['/desk/market.css']], ['speed-test/', ['/desk/speed.css']], ['lab/', ['/desk/lab.css']], ['growth-diagnostic/', ['/desk/diagnostic.css']], ['resources/oman-marketing-calendar-2027/', ['data-shell="desk"']], ['ar/tools/whatsapp-link-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/qr-code-generator/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/keyword-hashtag-builder/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/tools/image-to-pdf/', ['dir="rtl"', 'tool-kit-rtl.css']], ['ar/', ['id="ar-guides"']], ['ar/blog/digital-marketing-services-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/digital-marketing-services-oman/"', '/desk/article.css']], ['ar/blog/lead-generation-services-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/lead-generation-services-oman/"', '/desk/article.css']], ['ar/blog/google-business-profile-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/google-business-profile-oman/"', '/desk/article.css']], ['ar/blog/digital-marketing-agency-oman/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/digital-marketing-agency-oman/"', '/desk/article.css']], ['ar/blog/facebook-marketing-oman-2026/', ['dir="rtl"', 'hreflang="en" href="https://hisanali.com/blog/facebook-marketing-oman-2026/"', '/desk/article.css']]]) {
+  const page = await fetch(`https://hisanali.com/${path}`);
+  assert(page.ok, `/${path} returned ${page.status}`);
+  const html = await page.text();
+  assert(markers.every((marker) => html.includes(marker)) && !html.includes('class="ua-header'), `/${path} is not on the Open Desk page system`);
+}
+const missing = await fetch(`https://hisanali.com/no-such-page-${Date.now()}/`);
+assert(missing.status === 404 && (await missing.text()).includes('/desk/error.css'), `Missing pages return ${missing.status} without the error page`);
 console.log('Production assets verified; Vercel fallback enabled.');

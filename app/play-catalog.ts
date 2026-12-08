@@ -1,0 +1,119 @@
+/* The one list of games and 3D worlds.
+   The Play hub, its filter counts and every published game count are generated from
+   this file through <!--play:*--> comment pairs, so they cannot drift apart.
+   To add a game: add it here, then run `node scripts/generate-static-site.mjs`. */
+
+type Big = {
+  href: string;
+  name: string;
+  kind: string;
+  text: string;
+  group: 'drive' | 'match' | 'world';
+  img: string;
+  w: number;
+  h: number;
+  tags: string[];
+  tone: string;
+};
+type Quick = {
+  key: string;
+  name: string;
+  kind: string;
+  text: string;
+  category: 'strategy' | 'arcade' | 'focus' | 'creative';
+  online: boolean;
+  cover: string;
+  tone: string;
+};
+
+/* 3D games that open on their own page */
+export const bigGames: Big[] = [
+  { href: '/afterdark/', name: 'Afterdark', kind: 'Driving · Open world', text: 'An open world to drive: a coastal city, a coast road and a mountain pass, by day or on a rainy neon night. Race time trials, take taxi and delivery jobs, and fill a garage with cars you buy and upgrade.', group: 'drive', img: '/games/thumbs/afterdark-wide.webp', w: 1200, h: 675, tags: ['Open world', 'Day and night', 'Garage'], tone: '#35e8ff' },
+  { href: '/evermile/', name: 'Evermile', kind: 'Driving · Endless', text: 'Take the scenic route. An endless drive through open hills, changing seasons and times of day, in a coupe you can restyle.', group: 'drive', img: '/games/thumbs/sm/evermile.webp', w: 560, h: 420, tags: ['Endless', 'Seasons'], tone: '#e0843a' },
+  { href: '/nightdrift/', name: 'Night Drift', kind: 'Racing · 3 laps', text: 'Race three laps through a rain-soaked night city. Hold the handbrake to drift the corners and chase the fastest lap.', group: 'drive', img: '/games/thumbs/sm/nightdrift.webp', w: 560, h: 420, tags: ['Racing', 'Drift points'], tone: '#ff4fa3' },
+  { href: '/duneglider/', name: 'Dune Glider', kind: 'Flying · Golden hour', text: 'Soar a hang glider over desert dunes. Dive for speed, climb the ridges, fly eighteen pylon gates and find the oasis.', group: 'drive', img: '/games/thumbs/sm/duneglider.webp', w: 560, h: 420, tags: ['Flying', 'Air race'], tone: '#ffb347' },
+  { href: '/reefdive/', name: 'Reef Dive', kind: 'Exploration · Underwater', text: 'Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish and watch your air.', group: 'drive', img: '/games/thumbs/sm/reefdive.webp', w: 560, h: 420, tags: ['Underwater', 'Pearls'], tone: '#3fd8ff' },
+  { href: '/football/', name: 'Football', kind: 'Football · 5, 7 or 11 a side', text: 'A full 3D match: dribble, pass, shoot and tackle against computer teams in a packed stadium.', group: 'match', img: '/games/thumbs/sm/football.webp', w: 560, h: 420, tags: ['Full match'], tone: '#0f7a3e' },
+  { href: '/penalty/', name: 'Penalty', kind: 'Football · Shootout', text: 'Swipe to curl your shot past the keeper, then dive to save theirs. Five kicks each, then sudden death.', group: 'match', img: '/games/thumbs/sm/penalty.webp', w: 560, h: 420, tags: ['Swipe to shoot'], tone: '#2bd17e' },
+  { href: '/chess/', name: 'Chess', kind: 'Board · 3D', text: 'A 3D board with glossy pieces. Play the computer at four levels, pass and play, or a friend online.', group: 'match', img: '/games/thumbs/sm/chess.webp', w: 560, h: 420, tags: ['Online', '4 levels'], tone: '#d4ad62' },
+  { href: '/ludo/', name: 'Ludo', kind: 'Board · 2 to 4 players', text: 'Roll the die, race your tokens home and capture rivals. Play the computer or up to three friends online.', group: 'match', img: '/games/thumbs/sm/ludo.webp', w: 560, h: 420, tags: ['Online', 'Up to 4'], tone: '#d42a2a' },
+];
+
+/* places to wander, not games to win */
+export const worlds: Big[] = [
+  { href: '/tideworn/', name: 'Tideworn', kind: '3D world · 8 places', text: 'Oceans, storms, forests and forgotten places, with weather you control and a guided tour.', group: 'world', img: '/desk/img/device-tideworn.webp', w: 880, h: 550, tags: ['Weather', 'Tour'], tone: '#5fb3c9' },
+  { href: '/eight-worlds/', name: 'Eight Worlds', kind: '3D world · by sea', text: 'A ship at sea, and seven places to make landfall.', group: 'world', img: '/desk/img/device-eight-worlds.webp', w: 880, h: 550, tags: ['Sailing'], tone: '#e9d8b4' },
+  { href: '/work/noctiluca/', name: 'Noctiluca', kind: '3D site · night sea', text: 'A real-time sea that turns from golden hour to night as you scroll. Touch the water to make it ripple and glow.', group: 'world', img: '/desk/img/device-noctiluca.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#3f7cff' },
+  { href: '/work/foundry/', name: 'Foundry', kind: '3D site · molten type', text: 'Letters cast in steel that cool as you scroll. Touch them to reheat the metal, tap to strike sparks.', group: 'world', img: '/desk/img/device-foundry.webp', w: 880, h: 550, tags: ['Concept site'], tone: '#ff7a2f' },
+];
+
+/* quick games that open in the player on the Play page */
+export const quickGames: Quick[] = [
+  { key: 'draw', name: 'Draw & Guess', kind: 'Creative · 5 rounds', text: 'Sketch a secret prompt while a friend races to guess it.', category: 'creative', online: true, cover: '/games/covers/draw.svg', tone: '#8b7bff' },
+  { key: 'snake', name: 'Snake Circuit', kind: 'Arcade · Endless', text: 'Collect signals and avoid your own trail.', category: 'arcade', online: false, cover: '/games/thumbs/sm/snake.webp', tone: '#5fc36b' },
+  { key: 'tic', name: 'Tic-Tac-Toe', kind: 'Strategy · 1 min', text: 'Beat the computer or a friend at three in a row.', category: 'strategy', online: true, cover: '/games/covers/tic.svg', tone: '#ff7a55' },
+  { key: 'connect', name: 'Four in a Row', kind: 'Strategy · Turn based', text: 'Drop pieces and connect four before your rival.', category: 'strategy', online: true, cover: '/games/covers/connect.svg', tone: '#7b6bff' },
+  { key: 'dots', name: 'Dots & Boxes', kind: 'Strategy · Turn based', text: 'Draw lines, close boxes and keep your turn.', category: 'strategy', online: true, cover: '/games/covers/dots.svg', tone: '#c0569e' },
+  { key: 'memory', name: 'Memory Match', kind: 'Focus · 2 to 4 min', text: 'Flip cards and find all eight matching pairs.', category: 'focus', online: true, cover: '/games/covers/memory.svg', tone: '#7c6ce0' },
+  { key: 'flight', name: 'Signal Flight', kind: 'Arcade · Endless', text: 'Tap to lift the signal through moving gates.', category: 'arcade', online: false, cover: '/games/thumbs/sm/flight.webp', tone: '#5b7cff' },
+  { key: 'word', name: 'Word Scramble', kind: 'Words · 10 rounds', text: 'Unscramble ten words from short clues.', category: 'focus', online: true, cover: '/games/covers/word.svg', tone: '#ff9a4d' },
+  { key: 'pong', name: 'Mini Pong', kind: 'Arcade · Score chase', text: 'Keep the rally alive with your paddle.', category: 'arcade', online: false, cover: '/games/thumbs/sm/pong.webp', tone: '#4b8dff' },
+  { key: 'reaction', name: 'Reaction Rush', kind: 'Reflex · 30 sec', text: 'Wait for green, then tap as fast as you can.', category: 'focus', online: false, cover: '/games/covers/reaction.svg', tone: '#ffb83d' },
+  { key: 'stack', name: 'Stack Drop', kind: 'Timing · Endless', text: 'Time each drop to build the tallest tower.', category: 'arcade', online: false, cover: '/games/thumbs/sm/stack.webp', tone: '#37c3a5' },
+  { key: 'color', name: 'Color Focus', kind: 'Focus · 10 rounds', text: 'Pick the ink colour, not the word.', category: 'focus', online: true, cover: '/games/covers/color.svg', tone: '#e05aa0' },
+  { key: 'gravity', name: 'Gravity Flip', kind: 'Arcade · One tap', text: 'Flip between floor and ceiling to stay alive.', category: 'arcade', online: false, cover: '/games/thumbs/sm/gravity.webp', tone: '#9be15d' },
+];
+
+export const gameCount = bigGames.length + quickGames.length;
+export const worldCount = worlds.length;
+export const onlineCount = bigGames.filter((game) => game.tags.includes('Online')).length + quickGames.filter((game) => game.online).length;
+
+const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
+
+function bigCard(game: Big, lead = false) {
+  return `<a class="p-big${lead ? ' is-lead' : ''}" href="${game.href}" style="--tone:${game.tone}">`
+    + `<span class="p-big-img"><img src="${game.img}"${game.img.startsWith('/desk/img/device-') ? ` srcset="${game.img.replace('.webp', '-480.webp')} 480w, ${game.img} 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 300px"` : ''} alt="" width="${game.w}" height="${game.h}"${lead ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></span>`
+    + `<span class="p-big-txt"><small class="d-mono">${esc(game.kind)}</small><b>${esc(game.name)}</b><span>${esc(game.text)}</span>`
+    + `<span class="p-tags">${game.tags.map((tag) => `<i${tag === 'Online' ? ' class="is-live"' : ''}>${esc(tag)}</i>`).join('')}</span></span>`
+    + `<span class="p-go">${game.group === 'world' ? 'Enter' : 'Play'}${arrow}</span></a>`;
+}
+
+function quickCard(game: Quick) {
+  return `<button class="game-pick p-q" type="button" aria-haspopup="dialog" aria-controls="game-player" aria-current="false" data-game="${game.key}" data-category="${game.category}" data-online="${game.online}" data-title="${esc(game.name)}" style="--tone:${game.tone}">`
+    + `<span class="p-q-img"><img src="${game.cover}" alt="" width="560" height="420" loading="lazy" decoding="async"></span>`
+    + `<span class="p-q-txt"><small class="d-mono">${esc(game.kind)}</small><b>${esc(game.name)}</b><span>${esc(game.text)}</span></span>`
+    + `<span class="p-q-foot">${game.online ? '<i class="is-live">Online</i>' : '<i>Solo</i>'}<em>Play${arrow}</em></span></button>`;
+}
+
+/* one-tap launchers in the Play hero: they open the quick game in the player */
+const launchKeys = ['snake', 'tic', 'reaction', 'memory', 'word', 'draw'];
+function launchRow() {
+  return launchKeys.map((key) => quickGames.find((game) => game.key === key)!).map((game) => `<button class="p-launch-btn" type="button" data-open-game="${game.key}" style="--tone:${game.tone}"><img src="${game.cover}" alt="" width="560" height="420" decoding="async"><span><b>${esc(game.name)}</b><small class="d-mono">${esc(game.kind.split(' · ')[1] || game.kind)}</small></span></button>`).join('');
+}
+
+const filters: [string, string][] = [['all', 'All'], ['online', 'Online'], ['strategy', 'Strategy'], ['arcade', 'Arcade'], ['focus', 'Focus'], ['creative', 'Creative']];
+function filterRow() {
+  const count = (key: string) => (key === 'all' ? quickGames.length : key === 'online' ? quickGames.filter((game) => game.online).length : quickGames.filter((game) => game.category === key).length);
+  return filters.map(([key, label], index) => `<button type="button" data-game-filter="${key}" aria-pressed="${index === 0}"${index === 0 ? ' class="is-active"' : ''}>${key === 'online' ? '<span class="p-dot" aria-hidden="true"></span>' : ''}${label}<i>${count(key)}</i></button>`).join('');
+}
+
+export function fillPlay(html: string) {
+  const drive = bigGames.filter((game) => game.group === 'drive');
+  const match = bigGames.filter((game) => game.group === 'match');
+  const blocks: Record<string, () => string> = {
+    count: () => String(gameCount),
+    worlds: () => String(worldCount),
+    online: () => String(onlineCount),
+    quickcount: () => String(quickGames.length),
+    bigcount: () => String(bigGames.length),
+    lead: () => bigCard(drive[0], true),
+    drive: () => drive.slice(1).map((game) => bigCard(game)).join(''),
+    match: () => match.map((game) => bigCard(game)).join(''),
+    filters: filterRow,
+    quick: () => quickGames.map(quickCard).join(''),
+    places: () => worlds.map((game) => bigCard(game)).join(''),
+    launch: launchRow,
+  };
+  return html.replace(/<!--play:([a-z]+)-->[\s\S]*?<!--\/play:\1-->/g, (match, name: string) => (blocks[name] ? `<!--play:${name}-->${blocks[name]()}<!--/play:${name}-->` : match));
+}

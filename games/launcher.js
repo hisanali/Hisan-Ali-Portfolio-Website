@@ -19,7 +19,7 @@
     if (position) position.textContent = `${list.indexOf(pick) + 1} of ${list.length}`;
   };
 
-  const bundles3D = { snake: '/games/snake3d.bundle.js?v=1', stack: '/games/arcade3d.bundle.js?v=4', flight: '/games/arcade3d.bundle.js?v=4', pong: '/games/arcade3d.bundle.js?v=4', gravity: '/games/arcade3d.bundle.js?v=4' };
+  const bundles3D = { snake: '/games/snake3d.bundle.js?v=1', stack: '/games/arcade3d.bundle.js?v=5', flight: '/games/arcade3d.bundle.js?v=5', pong: '/games/arcade3d.bundle.js?v=5', gravity: '/games/arcade3d.bundle.js?v=5' };
   const load3D = (game) => {
     const src = bundles3D[game];
     if (!src || (game === 'snake' ? window.Snake3D : window.Arcade3D) || $$('script[data-game3d]').some((script) => script.dataset.game3d === src)) return;
@@ -38,6 +38,16 @@
     stage.classList.add('is-open');
     document.documentElement.classList.add('is-playing');
     try { history.replaceState(null, '', `#${pick.dataset.game}`); } catch (_) {}
+    // remembered for "pick up where you left off" (see app/recent.ts)
+    try {
+      const name = $(`[data-game-panel="${pick.dataset.game}"] h3`)?.textContent.trim();
+      if (name) {
+        const entry = { u: `/games/#${pick.dataset.game}`, t: name, k: 'Game' };
+        const list = JSON.parse(localStorage.getItem('desk-recent') || '[]').filter((item) => item && item.u !== entry.u);
+        list.unshift(entry);
+        localStorage.setItem('desk-recent', JSON.stringify(list.slice(0, 8)));
+      }
+    } catch (_) {}
     requestAnimationFrame(() => {
       stage.scrollTop = 0;
       const heading = $(`[data-game-panel="${pick.dataset.game}"] h3`);
@@ -54,14 +64,14 @@
     document.documentElement.classList.remove('is-playing');
     window.dispatchEvent(new Event('games:pause'));
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
-    const selected = $('.game-pick[aria-selected="true"]', picker);
+    const selected = $('.game-pick[aria-current="true"]', picker);
     const target = lastTrigger && document.contains(lastTrigger) && lastTrigger !== document.body ? lastTrigger : selected;
     target?.focus({ preventScroll: true });
   };
 
   const step = (direction) => {
     const list = picks();
-    const current = list.findIndex((pick) => pick.getAttribute('aria-selected') === 'true');
+    const current = list.findIndex((pick) => pick.getAttribute('aria-current') === 'true');
     const next = list[(current + direction + list.length) % list.length];
     window.dispatchEvent(new Event('games:pause'));
     closeRules();
@@ -200,7 +210,7 @@
   });
 
   // A shared room link or #game hash can open a game before this script ran.
-  const selected = $('.game-pick[aria-selected="true"]', picker);
+  const selected = $('.game-pick[aria-current="true"]', picker);
   const params = new URLSearchParams(location.search);
   const requested = location.hash.slice(1).replace(/^game-/, '');
   const invited = params.has('play') || params.has('tic');

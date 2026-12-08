@@ -36,13 +36,33 @@
   const page = () => scrub(location.pathname, 240);
   const device = () => innerWidth < 768 ? 'mobile' : innerWidth < 1100 ? 'tablet' : 'desktop';
   const target = (url) => !url ? '' : /^(mailto|tel|whatsapp):$/.test(url.protocol) ? url.protocol.slice(0, -1) : url.origin === location.origin ? scrub(url.pathname, 240) : /^https?:$/.test(url.protocol) ? url.hostname : '';
+  // Identify the guide a visitor used, without inferring their physical location.
+  function guideContext() {
+    let path = location.pathname;
+    if (/^\/(?:ar\/)?contact\/?$/.test(path)) {
+      try {
+        const previous = new URL(document.referrer);
+        if (previous.origin !== location.origin) return {};
+        path = previous.pathname;
+      } catch { return {}; }
+    }
+    if (/^\/(?:ar\/)?(?:best-digital-marketer-oman|freelance-digital-marketer-oman|blog\/digital-marketing-tools-oman)\/?$/.test(path))
+      return { guide_market: 'oman', guide_language: path.startsWith('/ar/') ? 'ar' : 'en' };
+    const article = path.match(/^\/(ar\/)?blog\/(digital-marketing-services-oman|lead-generation-services-oman|google-business-profile-oman|digital-marketing-agency-oman|facebook-marketing-oman-2026)\/?$/);
+    if (article) return { guide_market: 'oman', guide_language: article[1] ? 'ar' : 'en' };
+    const country = path.match(/^\/(gcc|ar)\/(oman|uae|ksa|qatar|kuwait|bahrain)\/?$/);
+    if (country) return { guide_market: country[2], guide_language: country[1] === 'ar' ? 'ar' : 'en' };
+    if (/^\/(seo-expert-oman|google-ads-oman|social-media-oman)\/?$/.test(path)) return { guide_market: 'oman', guide_language: 'en' };
+    if (/^\/ar\/(seo-oman|google-ads-oman|social-media-oman)\/?$/.test(path)) return { guide_market: 'oman', guide_language: 'ar' };
+    return {};
+  }
   function emit(event, detail = {}) {
     const item = { id: crypto.randomUUID(), event, occurred_at: new Date().toISOString(), page: page(), label: scrub(detail.label), target: detail.target || '', area: detail.area || 'content', device: device(), ...(session ? {consent:true, session_id:session,page_id:pageId,metadata:{...context(),...detail.metadata}} : {}) };
     touch();
     if (queue.length < 100) queue.push(item);
     if (['lead_whatsapp','lead_email','lead_phone','lead_form','cta_contact','file_download'].includes(event)) {
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ event, lead_location: page(), link_text: item.label, ...(event === 'lead_form' ? { form_name: 'contact_form' } : {}), ...(event === 'file_download' ? { file_url: item.target } : {}) });
+      window.dataLayer.push({ event, ...(event === 'file_download' ? {} : guideContext()), lead_location: page(), link_text: item.label, ...(event === 'lead_form' ? { form_name: 'contact_form' } : {}), ...(event === 'file_download' ? { file_url: item.target } : {}) });
     }
     flush();
   }
@@ -70,7 +90,7 @@
     else if (url?.protocol === 'mailto:' && url.pathname) name = 'lead_email';
     else if (url?.protocol === 'tel:') name = 'lead_phone';
     else if (el.hasAttribute('download') || /\.(pdf|zip|docx?|xlsx?|csv|ics)$/i.test(url?.pathname || '')) name = 'file_download';
-    else if (url?.origin === location.origin && /^\/contact\/?$/.test(url.pathname)) name = 'cta_contact';
+    else if (url?.origin === location.origin && /^\/(?:ar\/)?contact\/?$/.test(url.pathname)) name = 'cta_contact';
     interaction();
     const detail = detailFor(el,url); emit(name, detail);
     if (session) {
@@ -114,8 +134,10 @@
   function beacon(){ if(queue.length && navigator.sendBeacon){const batch=queue.splice(0,20);if(!navigator.sendBeacon('/api/site-activity/',new Blob([JSON.stringify({events:batch})],{type:'application/json'})))queue.unshift(...batch);} }
   function privacyUI() {
     const style=document.createElement('link');style.rel='stylesheet';style.href='/journey-privacy.css?v=20261014';document.head.append(style);
-    const box=document.createElement('section');box.className='journey-privacy';box.setAttribute('data-analytics-ignore','');box.setAttribute('aria-label','Cookie preferences');
-    box.innerHTML='<button class="jp-open" type="button" aria-expanded="false">Cookie preferences</button><div class="jp-panel" hidden><div class="jp-copy"><strong>A little insight helps</strong><p>Optional analytics helps us improve pages and understand clicks. It uses anonymous visit storage. <a href="/legal/cookie-policy/">Cookie details</a></p></div><div class="jp-actions"><button type="button" data-choice="basic">Essential only</button><button type="button" data-choice="allow">Allow analytics</button></div></div>';
+    const box=document.createElement('section');box.className='journey-privacy';box.setAttribute('data-analytics-ignore','');const ar=document.documentElement.lang==='ar';
+    const say=ar?{prefs:'إعدادات الخصوصية',title:'القليل من البيانات يساعدنا',body:'التحليلات اختيارية، وتساعدنا على تحسين الصفحات وفهم النقرات. وهي تستخدم تخزينًا مجهول الهوية للزيارة.',details:'تفاصيل ملفات تعريف الارتباط (بالإنجليزية)',basic:'الضرورية فقط',allow:'السماح بالتحليلات'}:{prefs:'Cookie preferences',title:'A little insight helps',body:'Optional analytics helps us improve pages and understand clicks. It uses anonymous visit storage.',details:'Cookie details',basic:'Essential only',allow:'Allow analytics'};
+    box.setAttribute('aria-label',say.prefs);
+    box.innerHTML=`<button class="jp-open" type="button" aria-expanded="false">${say.prefs}</button><div class="jp-panel" hidden><div class="jp-copy"><strong>${say.title}</strong><p>${say.body} <a href="/legal/cookie-policy/"${ar?' hreflang="en"':''}>${say.details}</a></p></div><div class="jp-actions"><button type="button" data-choice="basic">${say.basic}</button><button type="button" data-choice="allow">${say.allow}</button></div></div>`;
     document.body.append(box);const panel=box.querySelector('.jp-panel'),opener=box.querySelector('.jp-open');
     const show=()=>{panel.hidden=false;opener.setAttribute('aria-expanded','true');};
     opener.onclick=()=>{panel.hidden=!panel.hidden;opener.setAttribute('aria-expanded',String(!panel.hidden));};

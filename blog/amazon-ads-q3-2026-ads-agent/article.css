@@ -3,7 +3,7 @@
 .az-guide .az-col i { display:block; height:var(--h); background:var(--fe-accent); opacity:.9; transform-origin:bottom; animation:az-grow 9s ease infinite; }
 .az-guide .az-q4 i { background:repeating-linear-gradient(135deg,var(--fe-accent-2) 0 8px,transparent 8px 14px); border:2px solid var(--fe-accent-2); opacity:.7; }
 @keyframes az-grow { 0%,4% { transform:scaleY(0); } 16%,94% { transform:scaleY(1); } 100% { transform:scaleY(0); } }
-.az-guide .az-col b { position:absolute; left:0; right:0; bottom:calc(var(--h, 80%) + 6px); text-align:center; font-family:'DM Serif Display',serif; font-weight:400; font-size:1.1rem; color:var(--fe-ink); }
+.az-guide .az-col b { position:absolute; left:0; right:0; bottom:calc(var(--h, 80%) + 6px); text-align:center; font-family:var(--f-display);font-weight:700; font-weight:400; font-size:1.1rem; color:var(--fe-ink); }
 .az-guide .az-col:nth-child(1) b { bottom:calc(72% + 6px); } .az-guide .az-col:nth-child(2) b { bottom:calc(81% + 6px); } .az-guide .az-col:nth-child(3) b { bottom:calc(80% + 6px); } .az-guide .az-col:nth-child(4) b { bottom:calc(96% + 6px); font-size:.86rem; }
 .az-guide .az-col span { position:absolute; left:0; right:0; top:100%; margin-top:8px; text-align:center; color:var(--fe-muted); font-size:12px; font-weight:700; }
 .az-guide .az-pd { position:absolute; left:8%; right:8%; bottom:20%; padding:6px 4px; border-radius:6px; background:#2a1d0c; color:#fff8ea; border:1px solid #f3bd62; font-style:normal; font-size:11px; font-weight:800; text-align:center; animation:az-pd 9s ease-in-out infinite; }

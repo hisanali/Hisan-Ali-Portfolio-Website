@@ -1,0 +1,36 @@
+/* The Growth Check-up on the Open Desk: maps the page's own gx- tokens to the desk tokens,
+   so the page follows the desk palette, type and night mode. Loads after /growth-diagnostic.css. */
+html[data-shell="desk"] .gx-page {
+  --gx-bg: var(--desk);
+  --gx-ink: var(--ink);
+  --gx-muted: var(--soft);
+  --gx-line: var(--line);
+  --gx-card: var(--sheet);
+  --gx-soft: var(--well);
+  --gx-dark: #0d1122;
+  --gx-green: #0d1122;
+  --gx-orange: var(--cobalt);
+  --gx-lime: var(--sun);
+  --gx-shadow: var(--shadow-2);
+  --gx-lift: var(--shadow-1);
+  --gx-display: var(--f-display);
+  --gx-sans: var(--f-body);
+}
+/* the serif display face becomes the desk display face, set heavy */
+html[data-shell="desk"] .gx-page,
+html[data-shell="desk"] .gx-hero h1,
+html[data-shell="desk"] .gx-checks h2,
+html[data-shell="desk"] .gx-stickers b,
+html[data-shell="desk"] .gx-card-q,
+html[data-shell="desk"] .gx-score-blob strong,
+html[data-shell="desk"] .gx-r-head h2,
+html[data-shell="desk"] .gx-h3,
+html[data-shell="desk"] .gx-ring b,
+html[data-shell="desk"] .gx-vital h4,
+html[data-shell="desk"] .gx-first h3,
+html[data-shell="desk"] .gx-progress b,
+html[data-shell="desk"] .gx-week h4,
+html[data-shell="desk"] .gx-end-card h3 { font-weight: 800; font-style: normal; letter-spacing: -.04em; }
+
+/* the colour blobs sit behind small text in the hero; night mode keeps them softer */
+html[data-shell="desk"][data-theme="dark"] .gx-blobs i { opacity: .24; }

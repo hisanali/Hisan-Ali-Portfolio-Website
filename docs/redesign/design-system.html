@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Open Desk: design system reference</title>
+  <!-- Internal reference. Serve the repository root (python3 -m http.server) and open /docs/redesign/design-system.html -->
+  <script>try { if (localStorage.getItem('desk-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+  <link rel="stylesheet" href="/desk/desk.css">
+  <style>
+    .r-top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; background: var(--desk); border-bottom: 1px solid var(--line); }
+    .r-block { padding-block: 34px; border-bottom: 1px solid var(--line); }
+    .r-block > h2 { margin-bottom: 6px; }
+    .r-block > p { color: var(--soft); max-width: 46em; margin-bottom: 18px; }
+    .r-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .r-sw { border-radius: var(--r-md); border: 1px solid var(--line); overflow: hidden; background: var(--sheet); }
+    .r-sw i { display: block; height: 64px; background: var(--c); border-bottom: 1px solid var(--line); }
+    .r-sw span { display: block; padding: 8px 10px; font: 500 12px/1.4 var(--f-mono); }
+    .r-sw small { display: block; color: var(--soft); font: 400 12px/1.4 var(--f-body); }
+    .r-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .r-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; align-items: start; }
+    .r-rules li { padding: 6px 0 6px 18px; position: relative; color: var(--soft); max-width: 52em; }
+    .r-rules li::before { content: ""; position: absolute; left: 0; top: 15px; width: 7px; height: 7px; border-radius: 2px; background: var(--cobalt); }
+    .r-rules b { color: var(--ink); font-weight: 600; }
+    code { font: 500 .9em var(--f-mono); background: var(--well); padding: 1px 5px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+<div class="d-wrap">
+  <div class="r-top"><span class="d-mark"><i>H</i>Open Desk · design system</span><button class="d-btn d-btn-line d-btn-sm" type="button" data-d-theme>Light / night</button></div>
+
+  <section class="r-block">
+    <span class="d-tag d-mono"><i></i>The idea</span>
+    <h1 class="d-h1" style="margin-top:16px;font-size:clamp(2.6rem,7vw,4.6rem)">A working desk.</h1>
+    <p class="d-lede" style="margin-top:16px">The site is a desk with things on it that work. Content sits in windows, navigation is a menu bar and a dock, and anything that can be tried on the page is tried on the page instead of described.</p>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Colour</h2>
+    <p>All colour comes from tokens in <code>desk/desk.css</code>. The night desk redefines the same tokens under <code>html[data-theme="dark"]</code>, so components never set raw colours for surfaces or text.</p>
+    <div class="r-swatches">
+      <div class="r-sw" style="--c:var(--desk)"><i></i><span>--desk<small>Page background</small></span></div>
+      <div class="r-sw" style="--c:var(--desk-2)"><i></i><span>--desk-2<small>Alternate section</small></span></div>
+      <div class="r-sw" style="--c:var(--sheet)"><i></i><span>--sheet<small>Windows and cards</small></span></div>
+      <div class="r-sw" style="--c:var(--sheet-2)"><i></i><span>--sheet-2<small>Window bars, sidebars</small></span></div>
+      <div class="r-sw" style="--c:var(--well)"><i></i><span>--well<small>Inset areas</small></span></div>
+      <div class="r-sw" style="--c:var(--ink)"><i></i><span>--ink<small>Main text</small></span></div>
+      <div class="r-sw" style="--c:var(--soft)"><i></i><span>--soft<small>Secondary text</small></span></div>
+      <div class="r-sw" style="--c:var(--faint)"><i></i><span>--faint<small>Hints, on sheets only</small></span></div>
+      <div class="r-sw" style="--c:var(--cobalt)"><i></i><span>--cobalt<small>Accent fill, white text on it</small></span></div>
+      <div class="r-sw" style="--c:var(--cobalt-ink)"><i></i><span>--cobalt-ink<small>Accent as text or outline</small></span></div>
+      <div class="r-sw" style="--c:var(--tomato)"><i></i><span>--tomato<small>Play, errors. Fill only</small></span></div>
+      <div class="r-sw" style="--c:var(--sun)"><i></i><span>--sun<small>Notes, highlights. Dark text on it</small></span></div>
+      <div class="r-sw" style="--c:var(--mint)"><i></i><span>--mint<small>Tools, live status. Fill only</small></span></div>
+    </div>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Type</h2>
+    <p>Funnel Display for headlines, Geist for reading, Geist Mono for labels and anything that looks like a file name or a number readout. The three fonts are served from <code>/desk/fonts/</code>.</p>
+    <p class="d-h1" style="color:var(--ink)">Marketer who builds.</p>
+    <p class="d-h2" style="margin-top:18px;color:var(--ink)">Section heading with <em>one blue phrase.</em></p>
+    <p class="d-h3" style="margin-top:18px;color:var(--ink)">Card and window heading</p>
+    <p class="d-lede" style="margin-top:14px"><b>Lede text</b> opens a section in one or two sentences.</p>
+    <p style="margin-top:10px;color:var(--ink)">Body text is 16px Geist at 1.55 line height. Links inside text use the <a class="d-link" href="#">accent link style</a>.</p>
+    <p class="d-mono" style="margin-top:10px">Mono label · 11px · uppercase</p>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Buttons, tags and chips</h2>
+    <p>Buttons have a hard bottom edge and press down on click. One primary button per view. Blue is for the single most important action on a page.</p>
+    <div class="r-row">
+      <a class="d-btn d-btn-ink" href="#">Primary</a>
+      <a class="d-btn d-btn-line" href="#">Secondary</a>
+      <a class="d-btn d-btn-blue" href="#">Start a project</a>
+      <a class="d-btn d-btn-sun" href="#">Highlight</a>
+      <a class="d-btn d-btn-ink d-btn-sm" href="#">Small</a>
+      <span class="d-tag d-mono"><i></i>Section tag</span>
+      <span class="d-chip">Chip</span>
+    </div>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Window, file card and browser frame</h2>
+    <p>The window is the main container. A file card is one build in a grid. The browser frame shows a website with its address.</p>
+    <div class="r-grid">
+      <div class="d-win"><div class="d-win-bar"><i></i><i></i><i></i><span>Window title</span><a href="#">Action</a></div><div class="d-win-body">Window body. Use for tools, lists and anything interactive.</div></div>
+      <a class="d-file" href="#"><div class="d-file-img is-glyph c">Aa</div><div class="d-file-txt"><small class="d-mono">Kind · detail</small><b>File card</b><p>One line on what it is.</p></div></a>
+      <div class="d-win d-site"><div class="d-win-bar"><i></i><i></i><i></i><em>example.com</em></div><div class="d-site-shot"><img src="/desk/img/site-soal.webp" alt="" loading="lazy"></div><div class="d-win-body"><b>Browser frame</b></div></div>
+    </div>
+  </section>
+
+  <section class="r-block">
+    <h2 class="d-h3">Rules</h2>
+    <ul class="r-rules">
+      <li><b>Show it working.</b> If a build can be tried in place (typing, a calculator, a 3D object), put a small live version on the page and link to the full one.</li>
+      <li><b>Windows hold content, the desk holds windows.</b> Text never sits loose on the dot grid except section headings and ledes.</li>
+      <li><b>Colour means something.</b> Cobalt is action and links, mint is tools and live status, tomato is play, sun is notes and highlights, ink is work.</li>
+      <li><b>Motion is short and physical.</b> Things land, lift, press and slide: 150 to 700ms with <code>--ease</code>. Nothing loops except the status dot and the slow cube. Everything stops under reduced motion.</li>
+      <li><b>One theme rule.</b> Light is the default look. The night desk is the visitor’s choice and is remembered in <code>desk-theme</code>.</li>
+      <li><b>Nothing covers content.</b> The dock steps aside while scrolling down. On phones and tablets it waits until the reader is past the first screen (or reaches the end, or tabs into it), so it never sits on the opening buttons. The cookie button sits bottom-left, above the dock on phones.</li>
+      <li><b>Accessible by default.</b> Text meets 4.5:1 on its surface, every control is reachable by keyboard, and decorative marks are hidden from screen readers.</li>
+      <li><b>Tools take their look from here.</b> <code>tools/shared/tool-kit.css</code> maps its <code>--tk-</code> names onto these tokens, so a tool never sets its own surface or text colours. Each tool keeps one tint, <code>--tk-c</code>, for its icon tile and highlights.</li>
+      <li><b>Arabic tools reuse the English tool.</b> An Arabic tool page loads the same <code>app.js</code>; wording goes through <code>TK.t(english, arabic)</code> and <code>TK.ar</code> from <code>tools/shared/tool-kit.js</code>. Add <code>tools/shared/tool-kit-rtl.css</code> after <code>tool-kit.css</code> for the mirrored pieces, keep links, numbers, colour codes and code left to right, and write the page with <code>scripts/build-arabic-tools.py</code>.</li>
+      <li><b>Lists are generated.</b> Tool cards and counts come from <code>app/tools-catalog.ts</code>; game cards and counts come from <code>app/play-catalog.ts</code>; article cards and counts come from <code>app/insights-catalog.ts</code>. Do not type a tool or game count into a page.</li>
+      <li><b>The game player stays dark.</b> The quick-game player is a navy stage with sun accents in both themes, so boards read the same by day and night. Its styles live in <code>games/player.css</code>.</li>
+      <li><b>Content pages share one sheet.</b> Work, Services, About and Contact use <code>desk/pages.css</code>: <code>pg-</code> pieces for heroes, cards, lists, steps, questions and the closing call to action. Build a new content page from these before adding page-only rules.</li>
+      <li><b>Articles keep their body.</b> Insights articles are moved onto the desk by <code>app/article-desk.ts</code> when the site is generated. <code>desk/article.css</code> styles the frame and plain content and maps the older colour names onto these tokens; an article's own stylesheet styles its widgets. New articles use desk tokens and <code>html[data-theme="dark"]</code> for night rules, and are added to <code>app/insights-catalog.ts</code> so the hub lists them.</li>
+      <li><b>Right to left.</b> Arabic pages set <code>lang="ar" dir="rtl"</code> on the whole page and get the Arabic menu bar and footer from <code>app/desk-shell.ts</code>. Write spacing and position with start and end (<code>margin-inline-start</code>, <code>inset-inline-end</code>), never left and right, so a piece works in both directions; arrow icons are turned round by <code>desk.css</code>. Arabic text uses Noto Kufi Arabic at 400, 600 or 800 with no letter spacing; English words inside it are marked <code>lang="en"</code>.</li>
+      <li><b>Older pages with their own styles.</b> Where a page keeps its own markup (Lab, the growth diagnostic), its colour names are mapped to these tokens in a small desk file (<code>desk/lab.css</code>, <code>desk/diagnostic.css</code>) instead of rewriting the page.</li>
+      <li><b>Error page.</b> <code>404-desk.html</code> is built into <code>404.html</code>; the production Worker serves it with a 404 status for any address with no file.</li>
+      <li><b>Search finds everything.</b> The menu bar's search button and Ctrl/⌘ K open <code>desk/find.js</code>, which loads on first use and searches <code>desk/find.json</code>. That list is written by <code>app/find-index.ts</code> each time the site is generated, from the catalogues and the sitemap, so a new page appears in search once it is in the sitemap. Pages marked noindex are left out.</li>
+      <li><b>Remembered on the device only.</b> Tool, game and world pages record a visit in <code>desk-recent</code> (last eight). A page shows them where it has a <code>&lt;!--desk:recent:Tool,Game--&gt;</code> marker; the row stays hidden when there is nothing to show.</li>
+      <li><b>Moving between pages.</b> Pages cross-fade with view transitions while the menu bar and dock hold still. They are off under reduced motion.</li>
+      <li><b>One main per page.</b> Every page has a single <code>&lt;main id="main"&gt;</code> for the skip link. Wide tables, code and timelines that scroll sideways are made reachable by keyboard by <code>desk.js</code>; give a scroller <code>tabindex="0"</code> yourself if it is built after the page loads.</li>
+      <li><b>Offline first for tools.</b> A tool must work once saved: load libraries from the site or from a fixed version on cdnjs or jsdelivr (never a moving version), and name files in the HTML or in plain <code>import</code> or URL strings so <code>app/offline-index.ts</code> can find them. Files built from variables at run time are not found; list them in <code>offline-index.ts</code>. The connection notice (<code>d-net</code>) is shared; the hub panel and the offline page use <code>off-</code>.</li>
+      <li><b>Class names.</b> <code>d-</code> for shared pieces in <code>desk.css</code>, <code>pg-</code> for content pages, and a page prefix for page files (<code>d-find-</code> search, <code>d-recent</code> the recent row, <code>d-net</code> the connection notice, <code>off-</code> the offline app, <code>h-</code> home, <code>hub-</code> Tools hub, <code>tk-</code> tool pages, <code>p-</code> Play, <code>w-</code> Work, <code>s-</code> Services, <code>a-</code> About, <code>c-</code> Contact, <code>in-</code> Insights hub, <code>ar-</code> article additions in <code>desk/article.css</code> and the Arabic pages in <code>ar/ar.css</code> (never loaded together), <code>lg-</code> legal, <code>mk-</code> country and landing pages, <code>sp-</code> speed test, <code>rs-</code> resources, <code>er-</code> error page, <code>cs-</code> Canvas Studio bar).</li>
+    </ul>
+  </section>
+</div>
+<script src="/desk/desk.js" defer></script>
+</body>
+</html>

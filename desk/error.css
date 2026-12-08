@@ -1,0 +1,27 @@
+/* Error page (404.html, built from 404-desk.html). Loads after desk.css and pages.css. er- prefix. */
+.er-in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.er-hero .pg-h1 { margin-top: 18px; }
+.er-find { position: relative; display: flex; gap: 10px; max-width: 560px; margin-top: 28px; }
+.er-find > .d-i { position: absolute; left: 14px; top: 17px; width: 18px; height: 18px; color: var(--soft); pointer-events: none; }
+.er-find input { flex: 1; min-width: 0; min-height: 52px; padding: 0 14px 0 42px; color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--sheet); font: 500 16px/1 var(--f-body); }
+.er-find input::placeholder { color: var(--faint); }
+.er-find input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; border-color: var(--cobalt); }
+.er-find .d-btn { min-height: 52px; }
+.er-win { transform: rotate(1.5deg); }
+.er-404 { display: flex; justify-content: center; gap: 4px; padding: clamp(28px, 5vw, 56px) 18px 8px; }
+.er-404 b { font: 800 clamp(96px, 14vw, 180px)/.85 var(--f-display); letter-spacing: -.06em; }
+.er-404 .er-o { display: grid; place-items: center; width: .72em; height: .72em; margin-top: .06em; color: transparent; border-radius: 50%; background: var(--sun); box-shadow: inset -12px -12px 0 rgba(13, 17, 34, .12); animation: er-roll 6s var(--ease) infinite; font-size: clamp(96px, 14vw, 180px); }
+.er-note { padding: 0 18px 22px; color: var(--soft); text-align: center; }
+@keyframes er-roll { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.er-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.er-grid a { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; align-items: center; height: 100%; padding: 16px 18px; transition: transform .2s var(--ease), box-shadow .2s; }
+.er-grid a:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--cobalt), var(--shadow-2); }
+.er-grid s { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--c); color: var(--k, #fff); text-decoration: none; }
+.er-grid s .d-i { width: 20px; height: 20px; }
+.er-grid b { font: 800 20px/1.1 var(--f-display); letter-spacing: -.03em; }
+.er-grid span { color: var(--soft); font-size: 14px; }
+.er-tell { margin-top: 22px; color: var(--soft); }
+.er-tell a { color: var(--cobalt-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .er-in { grid-template-columns: minmax(0, 1fr); } .er-win { order: -1; max-width: 460px; } .er-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .er-find { flex-direction: column; } .er-find > .d-i { top: 17px; } .er-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .er-404 .er-o { animation: none; } .er-grid a { transition: none; } }

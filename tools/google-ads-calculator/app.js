@@ -54,7 +54,14 @@
       budget = cvr > 0 ? (wanted / cvr) * cpc : 0;
       el.need.innerHTML = cvr > 0 && cpc > 0 ? `To get <b>${int(wanted)} leads</b> a month you need about <b>${money(budget)}</b> in ad spend.` : 'Enter a cost per click and conversion rate.';
     }
-    const ready = cpc > 0 && cvr > 0 && budget > 0;
+    const ready = cpc > 0 && cvr > 0 && cvr <= 1 && close <= 1 && Number.isFinite(budget) && budget > 0 &&
+      [el.cpc, el.cvr, el.close, el.value, mode.value === 'target' ? el.target : el.budget].every(input => input.validity.valid);
+    const link = $('#gaBrief');
+    link.hidden = !ready;
+    if (ready) {
+      const brief = `I’d like help planning a Google Ads campaign. Monthly ad spend: ${cur} ${budget.toFixed(CURRENCY[cur].dp)}. Assumptions: ${money(cpc)} per click and ${num(el.cvr)}% of clicks become enquiries. Estimated monthly enquiries: ${int(budget / cpc * cvr)}.`;
+      link.href = '/contact/?' + new URLSearchParams({service:'google-ads', draft:brief}) + '#brief';
+    } else link.removeAttribute('href');
     const clicks = ready ? budget / cpc : 0;
     const leads = clicks * cvr;
     const customers = leads * close;

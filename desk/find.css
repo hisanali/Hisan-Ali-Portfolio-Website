@@ -1,0 +1,36 @@
+/* Site search (Ctrl/⌘ K), loaded with desk/find.js the first time it opens. */
+.d-find-box { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 120px)); margin: min(12vh, 110px) auto auto; padding: 0; overflow: hidden; color: var(--ink); border: 0; border-radius: var(--r-lg); background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line-2), var(--shadow-3); font: 400 15px/1.45 var(--f-body); }
+.d-find-box[open] { display: flex; flex-direction: column; animation: d-find-in .22s var(--ease); }
+.d-find-box::backdrop { background: rgba(10, 13, 24, .42); backdrop-filter: blur(3px); }
+@keyframes d-find-in { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
+
+.d-find-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.d-find-top > .d-i { flex: none; width: 20px; height: 20px; color: var(--faint); }
+.d-find-top input { flex: 1; min-width: 0; height: 40px; padding: 0; color: var(--ink); border: 0; background: none; font: 500 17px/1 var(--f-body); outline: none; }
+.d-find-top input::placeholder { color: var(--faint); }
+.d-find-top input::-webkit-search-cancel-button { display: none; }
+.d-find-esc { flex: none; padding: 5px 8px; color: var(--soft); border-radius: 7px; background: var(--well); font: 500 11px/1 var(--f-mono); }
+.d-find-esc:hover { color: var(--ink); }
+.d-find-esc:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+
+.d-find-list { flex: 1; min-height: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.d-find-h { margin: 10px 10px 4px; color: var(--faint); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
+.d-find-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; color: var(--ink); border-radius: var(--r-sm); text-align: start; }
+.d-find-opt > span { display: grid; flex: 1; min-width: 0; }
+.d-find-opt b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.d-find-opt small { overflow: hidden; color: var(--soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.d-find-opt em { flex: none; padding: 3px 7px; color: var(--soft); border-radius: 6px; background: var(--well); font-size: 10.5px; font-style: normal; letter-spacing: .06em; text-transform: uppercase; }
+.d-find-opt[aria-selected="true"] { background: var(--cobalt-wash); box-shadow: inset 3px 0 0 var(--cobalt); }
+html[dir="rtl"] .d-find-opt[aria-selected="true"] { box-shadow: inset -3px 0 0 var(--cobalt); }
+.d-find-opt[aria-selected="true"] em { color: var(--cobalt-ink); background: var(--sheet); }
+
+.d-find-foot { min-height: 34px; margin: 0; padding: 9px 16px; color: var(--faint); border-top: 1px solid var(--line); font-size: 11px; }
+.d-find-foot:empty::before { content: "↑ ↓ to move · Enter to open · Esc to close"; }
+html[lang="ar"] .d-find-foot:empty::before { content: "↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق"; }
+html[lang="ar"] .d-find-box :is(.d-find-h, .d-find-foot, .d-find-opt em):not(:lang(en)) { font-family: var(--f-body); letter-spacing: 0; text-transform: none; }
+
+@media (max-width: 600px) {
+  .d-find-box { width: 100vw; max-width: none; max-height: calc(100dvh - 64px); margin: 0 auto auto; border-radius: 0 0 var(--r-lg) var(--r-lg); }
+  .d-find-foot:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .d-find-box[open] { animation: none; } }

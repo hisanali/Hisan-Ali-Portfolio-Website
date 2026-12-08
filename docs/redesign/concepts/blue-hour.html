@@ -1,0 +1,374 @@
+<title>Blue Hour Concept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one field of blue. The headline is the picture: it fills the width and its
+   letters stretch toward the cursor. The portrait stands between the two lines. */
+:root {
+  color-scheme: dark;
+  --blue: #1d2cff;
+  --blue-deep: #0f1bc4;
+  --ink: #070920;
+  --chalk: #f5f2ea;
+  --butter: #ffe169;
+  --hot: #ff5a33;
+  --haze: rgba(245, 242, 234, .68);
+  --rule: rgba(245, 242, 234, .28);
+  --f-display: "Archivo", "Arial Narrow", "Segoe UI", sans-serif;
+  --f-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --f-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --gutter-l: max(18px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(18px, env(safe-area-inset-right, 0px));
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--blue); color: var(--chalk); font: 400 16px/1.5 var(--f-display); font-stretch: 100%; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--butter); outline-offset: 3px; }
+.mono { font: 500 11.5px/1.4 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+.wrap { width: 100%; max-width: 1480px; margin-inline: auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; background: radial-gradient(90% 70% at 20% 0%, #3a48ff 0%, transparent 60%), var(--blue); }
+.hero::before { content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none; background-image: linear-gradient(var(--rule) 1px, transparent 1px); background-size: 100% 25%; mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); }
+.top { position: relative; z-index: 6; display: flex; align-items: center; gap: 20px; padding-block: 20px; }
+.mark { font-weight: 900; font-stretch: 62%; font-size: 26px; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+.mark span { color: var(--butter); }
+.top .where { margin-inline: auto; color: var(--haze); }
+.pill { display: inline-flex; align-items: center; gap: 9px; padding: 11px 17px; border: 1.5px solid var(--chalk); border-radius: 999px; font-weight: 700; font-size: 14px; line-height: 1; transition: background .2s, color .2s; }
+.pill:hover { background: var(--chalk); color: var(--blue); }
+.pill.fill { background: var(--butter); border-color: var(--butter); color: var(--ink); }
+.pill.fill:hover { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+.pill i { width: 14px; height: 2px; background: currentColor; box-shadow: 0 5px 0 currentColor; transform: translateY(-2.5px); }
+
+.title { position: relative; margin: 6px 0 0; font-weight: 800; text-transform: uppercase; line-height: .8; letter-spacing: -.02em; }
+.fit { display: block; white-space: nowrap; font-size: 17vw; padding-block: .035em; position: relative; }
+.fit.l2 { font-size: 14vw; }
+/* filled letters stand behind the portrait; an outlined copy of line two runs in front, so the word stays readable across him */
+.fit .solid { display: inline-block; position: relative; z-index: 1; }
+.fit .ghost { display: inline-block; position: absolute; left: 0; top: .035em; z-index: 4; color: transparent; -webkit-text-stroke: max(1.5px, .011em) var(--chalk); pointer-events: none; }
+.fit i { font-style: normal; display: inline-block; font-variation-settings: "wdth" var(--w, 100), "wght" var(--g, 800); }
+.fit .sp { width: .22em; }
+
+.sun { position: absolute; z-index: 0; right: 9%; top: 9%; width: min(46vw, 620px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a4a, var(--hot) 55%, #e03d17); }
+.me { position: absolute; z-index: 2; right: 7%; bottom: 0; height: min(84%, 760px); pointer-events: none; }
+.me img { height: 100%; width: auto; max-width: none; display: block; filter: contrast(1.08) brightness(1.03); }
+.badge { position: absolute; z-index: 5; left: 47%; top: 58%; width: clamp(96px, 11vw, 150px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: var(--butter); color: var(--ink); }
+.badge svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: turn 18s linear infinite; }
+.badge text { font: 500 9.6px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; fill: currentColor; }
+.badge b { font: italic 400 clamp(26px, 3.2vw, 42px)/1 var(--f-serif); }
+@keyframes turn { to { transform: rotate(360deg); } }
+
+.below { position: relative; z-index: 5; display: grid; grid-template-columns: minmax(0, 620px); gap: 22px; padding-block: 8px clamp(120px, 12vw, 170px); }
+.swap { display: flex; align-items: baseline; gap: .28em; font: italic 400 clamp(3.2rem, 9.4vw, 8.6rem)/.95 var(--f-serif); color: var(--butter); letter-spacing: -.02em; min-height: 1em; }
+.swap-in { display: inline-block; overflow: hidden; padding-right: .12em; padding-bottom: .1em; margin-bottom: -.1em; }
+.swap-in span { display: inline-block; transition: transform .55s cubic-bezier(.7, 0, .2, 1); }
+.swap-in span.out { transform: translateY(-110%); }
+.swap-in span.pre { transform: translateY(110%); transition: none; }
+.lede { margin: 0; max-width: 31em; font-size: clamp(1.02rem, 1.4vw, 1.22rem); line-height: 1.5; color: var(--haze); }
+.lede b { color: var(--chalk); font-weight: 700; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.cta .pill { padding: 16px 22px; font-size: 15px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 26px; color: var(--haze); }
+.facts b { color: var(--chalk); font-weight: 500; }
+
+/* ---------- film strip ---------- */
+.band { position: relative; z-index: 7; overflow-x: clip; margin-top: clamp(-140px, -11vw, -100px); padding-block: 30px; }
+.strip { position: relative; margin: 0 -4vw; padding-block: 16px; background: var(--chalk); transform: rotate(-2.4deg); box-shadow: 0 30px 60px -30px rgba(7, 9, 32, .6); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.strip:active { cursor: grabbing; }
+.reel { display: flex; gap: 14px; width: max-content; will-change: transform; }
+.frame { flex: none; position: relative; width: clamp(200px, 22vw, 300px); aspect-ratio: 16 / 10; overflow: hidden; background: var(--ink); color: var(--chalk); }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.frame:hover img { transform: scale(1.07); }
+.frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7, 9, 32, .82), transparent 55%); }
+.frame span { position: absolute; z-index: 1; left: 12px; bottom: 10px; font-weight: 800; font-stretch: 75%; font-size: 24px; line-height: 1; text-transform: uppercase; }
+.frame small { display: block; margin-bottom: 5px; color: var(--butter); font: 500 10px/1 var(--f-mono); letter-spacing: .1em; }
+.frame.text { display: grid; place-items: center; background: var(--blue); }
+.frame.text::after { display: none; }
+.frame.text b { font: italic 400 clamp(2rem, 4vw, 3.4rem)/1 var(--f-serif); color: var(--butter); }
+.frame.hot { background: var(--hot); } .frame.hot b { color: var(--ink); }
+
+/* ---------- index ---------- */
+.index { position: relative; z-index: 3; margin-top: -90px; padding-block: clamp(130px, 14vw, 200px) clamp(60px, 7vw, 100px); background: var(--chalk); color: var(--ink); }
+.index-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px 60px; align-items: end; }
+h2 { margin: 12px 0 0; font-weight: 900; font-stretch: 70%; font-size: clamp(2.8rem, 9vw, 8rem); line-height: .82; letter-spacing: -.02em; text-transform: uppercase; text-wrap: balance; }
+h2 em { font: italic 400 .86em/1 var(--f-serif); color: var(--blue); text-transform: none; letter-spacing: -.02em; }
+.index-head p { margin: 0; max-width: 30em; font-size: 1.05rem; color: #3b3f5c; }
+.label { color: var(--blue); }
+
+.try { position: relative; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); margin-top: 40px; background: var(--blue); color: var(--chalk); }
+.try-side { padding: 26px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--rule); }
+.try-side h3 { margin: 0; font-weight: 900; font-stretch: 70%; font-size: 2.3rem; line-height: .9; text-transform: uppercase; }
+.try-side p { margin: 0; font-size: 14.5px; color: var(--haze); }
+.try-side a { margin-top: auto; font-weight: 700; font-size: 14px; border-bottom: 1.5px solid var(--butter); align-self: flex-start; padding-bottom: 2px; }
+.type { position: relative; padding: 26px; display: flex; flex-direction: column; justify-content: center; gap: 20px; cursor: text; min-width: 0; }
+.type-line { font: 500 clamp(1.05rem, 2.3vw, 1.9rem)/1.45 var(--f-mono); color: rgba(245, 242, 234, .45); overflow-wrap: anywhere; }
+.type-line span.ok { color: var(--chalk); }
+.type-line span.at { background: var(--butter); color: var(--ink); }
+.type-line span.bad { background: var(--hot); color: var(--ink); }
+.type-stats { display: flex; flex-wrap: wrap; gap: 8px 30px; align-items: baseline; color: var(--haze); }
+.type-stats b { font-weight: 900; font-stretch: 70%; font-size: 40px; line-height: 1; color: var(--butter); margin-right: 8px; font-variant-numeric: tabular-nums; font-family: var(--f-display); letter-spacing: 0; }
+.type input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; font-size: 16px; }
+.type:focus-within { box-shadow: inset 0 0 0 3px var(--butter); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 44px; }
+.chip { padding: 9px 16px; border: 1.5px solid var(--ink); border-radius: 999px; font-weight: 700; font-size: 14px; line-height: 1; transition: background .2s, color .2s; }
+.chip:hover { background: rgba(7, 9, 32, .08); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--chalk); }
+.rows { margin-top: 18px; border-top: 2px solid var(--ink); }
+.row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1.25fr) minmax(0, 1fr) 40px; gap: 6px 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid rgba(7, 9, 32, .22); transition: padding .35s cubic-bezier(.2, .8, .2, 1), background .25s, color .25s; }
+.row[hidden] { display: none; }
+.row small { color: var(--blue); transition: color .25s; }
+.row b { font-weight: 800; font-stretch: 68%; font-size: clamp(1.9rem, 4.6vw, 4rem); line-height: .9; text-transform: uppercase; letter-spacing: -.01em; transition: font-stretch .45s cubic-bezier(.2, .8, .2, 1); }
+.row p { margin: 0; font-size: 15px; line-height: 1.45; color: #3b3f5c; transition: color .25s; }
+.row svg { width: 28px; height: 28px; justify-self: end; transition: transform .3s; }
+.row img { display: none; }
+.row:hover, .row:focus-visible { background: var(--blue); color: var(--chalk); padding-inline: 20px; }
+.row:hover b { font-stretch: 108%; }
+.row:hover small { color: var(--butter); } .row:hover p { color: var(--haze); }
+.row:hover svg { transform: rotate(45deg); }
+.peek { position: fixed; z-index: 40; left: 0; top: 0; width: 300px; aspect-ratio: 16 / 10; pointer-events: none; overflow: hidden; opacity: 0; transform: translate(var(--x, 0), var(--y, 0)) rotate(-4deg) scale(.86); transition: opacity .2s, scale .25s; box-shadow: 0 30px 60px -20px rgba(7, 9, 32, .7); border: 5px solid var(--chalk); }
+.peek.on { opacity: 1; }
+.peek img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foot { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: #3b3f5c; }
+
+/* menu */
+.sheet { position: fixed; inset: 0; z-index: 50; background: var(--ink); color: var(--chalk); display: flex; flex-direction: column; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 70px) var(--gutter-r) 40px var(--gutter-l); }
+.sheet a { font-weight: 900; font-stretch: 66%; font-size: clamp(2.6rem, 9vw, 6.5rem); line-height: .9; text-transform: uppercase; transition: font-stretch .4s, color .2s; align-self: flex-start; }
+.sheet a:hover { font-stretch: 110%; color: var(--butter); }
+.sheet button { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); right: var(--gutter-r); }
+
+@media (max-width: 900px) {
+  .top .where, .top .fill { display: none; }
+  .top .pill { margin-left: auto; }
+  .sun { right: -10%; top: 84px; width: 74vw; }
+  .me { right: 2%; top: 78px; bottom: auto; height: 78vw; max-height: 420px; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+  .badge { left: 16px; top: 92px; }
+  .title { margin-top: min(47vw, 250px); }
+  .fit .solid { z-index: 4; }
+  .fit .ghost { display: none; }
+  .below { padding-top: 10px; }
+  .index-head { grid-template-columns: minmax(0, 1fr); }
+  .try { grid-template-columns: minmax(0, 1fr); }
+  .try-side { border-right: 0; border-bottom: 1px solid var(--rule); padding: 20px; }
+  .type { padding: 20px; }
+  .row { grid-template-columns: minmax(0, 1fr) 84px; gap: 4px 14px; padding: 14px 0; }
+  .row small { grid-column: 1; } .row b { grid-column: 1; } .row p { grid-column: 1; }
+  .row svg { display: none; }
+  .row img { display: block; grid-column: 2; grid-row: 1 / 4; width: 84px; aspect-ratio: 1; object-fit: cover; }
+  .row:hover, .row:focus-visible { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<section class="hero" id="top">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="me"><img src="img/portrait.webp" alt="Hisan Ali, arms crossed, smiling"></div>
+  <div class="badge" aria-label="Replies in 1 to 2 days"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="ring" d="M50 50m-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/></defs><text><textPath href="#ring">Replies in 1 to 2 days · Muscat, Oman · </textPath></text></svg><b>2</b></div>
+
+  <header class="wrap top">
+    <a class="mark" href="#top" aria-label="Hisan Ali, home">Hisan<span>/</span>Ali</a>
+    <span class="where mono">Digital marketer · Muscat, Oman · <span id="clock">--:--</span> GST</span>
+    <a class="pill fill" href="#builds">Start a project</a>
+    <button class="pill" type="button" id="menuOpen"><i></i>Menu</button>
+  </header>
+
+  <div class="wrap">
+    <h1 class="title" aria-label="Marketer who builds tools, apps and games">
+      <span class="fit l1" data-fit="Marketer" aria-hidden="true"></span>
+      <span class="fit l2" data-fit="who builds" aria-hidden="true"></span>
+    </h1>
+    <div class="below">
+      <div class="swap" aria-hidden="true"><span class="swap-in"><span id="swap">tools.</span></span></div>
+      <p class="lede"><b>SEO, paid media and strategy</b> for businesses in Oman and the GCC. I also build the tools, apps and games you can try on this site.</p>
+      <div class="cta"><a class="pill fill" href="#builds">See what I’ve built ↓</a><a class="pill" href="https://hisanali.com/growth-diagnostic/">Free 3-minute check-up</a></div>
+      <div class="facts mono"><span><b>28</b> tools</span><span><b>22</b> games</span><span><b>220</b> guides</span><span><b>10</b> services</span><span>23.59° N 58.38° E</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="band"><div class="strip" id="strip" aria-label="A reel of builds. Drag to move it.">
+  <div class="reel" id="reel">
+    <a class="frame" href="https://hisanali.com/afterdark/"><img src="img/afterdark.webp" alt=""><span><small>GAME</small>Afterdark</span></a>
+    <a class="frame text" href="#builds"><b>28 tools</b></a>
+    <a class="frame" href="https://hisanali.com/tideworn/"><img src="img/tideworn.webp" alt=""><span><small>3D WORLD</small>Tideworn</span></a>
+    <a class="frame" href="https://hisanali.com/football/"><img src="img/football.webp" alt=""><span><small>GAME</small>Football</span></a>
+    <a class="frame text hot" href="#builds"><b>22 games</b></a>
+    <a class="frame" href="https://hisanali.com/chess/"><img src="img/chess.webp" alt=""><span><small>GAME</small>Chess</span></a>
+    <a class="frame" href="https://hisanali.com/evermile/"><img src="img/evermile.webp" alt=""><span><small>GAME</small>Evermile</span></a>
+    <a class="frame text" href="#builds"><b>2 apps</b></a>
+    <a class="frame" href="https://hisanali.com/work/noctiluca/"><img src="img/noctiluca.webp" alt=""><span><small>3D WORLD</small>Noctiluca</span></a>
+    <a class="frame" href="https://hisanali.com/tools/rubiks-cube/"><img src="img/cube.webp" alt=""><span><small>TOOL</small>Cube Studio</span></a>
+  </div>
+</div></div>
+
+<section class="index" id="builds">
+  <div class="wrap">
+    <div class="index-head">
+      <div><span class="label mono">Built by me</span><h2>Open any <em>of them.</em></h2></div>
+      <p>Staff apps that run daily operations, free tools people use at work, and 3D worlds made for the fun of it. All of them are live.</p>
+    </div>
+
+    <div class="try">
+      <div class="try-side"><span class="mono" style="color:var(--butter)">Tool · try it here</span><h3>Typing Trainer</h3><p>21 short lessons from F and J to full sentences.</p><a href="https://hisanali.com/tools/typing-trainer/">Open the full trainer ↗</a></div>
+      <div class="type" id="type" data-text="clear beats clever. type this line to see your speed.">
+        <div class="type-line" id="typeLine" aria-hidden="true"></div>
+        <div class="type-stats mono"><span><b id="wpm">0</b>words a minute</span><span><b id="acc">100%</b>accuracy</span><span id="typeNote">Click here, then type</span></div>
+        <input id="typeInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the line shown to measure your speed">
+      </div>
+    </div>
+
+    <div class="chips" id="chips" role="group" aria-label="Filter builds">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">Everything</button>
+      <button class="chip" type="button" data-f="app" aria-pressed="false">Apps</button>
+      <button class="chip" type="button" data-f="tool" aria-pressed="false">Tools</button>
+      <button class="chip" type="button" data-f="game" aria-pressed="false">Games</button>
+      <button class="chip" type="button" data-f="world" aria-pressed="false">3D worlds</button>
+    </div>
+    <div class="rows" id="rows">
+      <a class="row" data-k="app" href="#builds"><small class="mono">App · private client build</small><b>Staff operations app</b><p>Daily branch reports, training with certificates and a Google review leaderboard for a multi-branch retailer. 650+ releases, 1,400+ automated tests.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg></a>
+      <a class="row" data-k="game" data-img="img/afterdark.webp" href="https://hisanali.com/afterdark/"><small class="mono">Game · open world</small><b>Afterdark</b><p>Drive a coastal city, a coast road and a mountain pass by day or on a rainy neon night.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/afterdark.webp" alt="" loading="lazy"></a>
+      <a class="row" data-k="tool" data-img="img/cube.webp" href="https://hisanali.com/tools/rubiks-cube/"><small class="mono">Tool · 3D solver</small><b>Cube Studio</b><p>Scan a real Rubik’s Cube with a phone, then follow the solution one turn at a time.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/cube.webp" alt="" loading="lazy"></a>
+      <a class="row" data-k="world" data-img="img/tideworn.webp" href="https://hisanali.com/tideworn/"><small class="mono">3D world</small><b>Tideworn</b><p>Eight places from open water to a rain-soaked forest. Change the weather and listen.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/tideworn.webp" alt="" loading="lazy"></a>
+      <a class="row" data-k="app" href="#builds"><small class="mono">App · personal product</small><b>Expense tracker</b><p>Budgets, savings goals and bills in OMR and INR, shared between partners. Installs on a phone.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg></a>
+      <a class="row" data-k="game" data-img="img/evermile.webp" href="https://hisanali.com/evermile/"><small class="mono">Game · endless drive</small><b>Evermile</b><p>The scenic route through open hills, with seasons and times of day that keep changing.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/evermile.webp" alt="" loading="lazy"></a>
+      <a class="row" data-k="game" data-img="img/football.webp" href="https://hisanali.com/football/"><small class="mono">Game · 3D match</small><b>Football</b><p>Dribble, pass, shoot and tackle in a 5, 7 or 11-a-side match in a packed stadium.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/football.webp" alt="" loading="lazy"></a>
+      <a class="row" data-k="world" data-img="img/noctiluca.webp" href="https://hisanali.com/work/noctiluca/"><small class="mono">3D world</small><b>Noctiluca</b><p>A sea that runs from golden hour to night. Touch the water and it ripples, then glows.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/noctiluca.webp" alt="" loading="lazy"></a>
+      <a class="row" data-k="game" data-img="img/chess.webp" href="https://hisanali.com/chess/"><small class="mono">Game · strategy</small><b>Chess</b><p>A 3D board with smooth animations. Play the computer, pass and play, or a friend online.</p><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 21 21 7M9 7h12v12"/></svg><img src="img/chess.webp" alt="" loading="lazy"></a>
+    </div>
+    <div class="foot mono"><span>Concept C · Blue Hour</span><span>Hero and one section only. The rest of the site follows the chosen direction.</span></div>
+  </div>
+</section>
+
+<div class="peek" id="peek" aria-hidden="true"><img id="peekImg" alt=""></div>
+<div class="sheet" id="sheet" hidden>
+  <button class="pill" type="button" id="menuClose">Close</button>
+  <a href="#builds">Work</a><a href="#builds">Services</a><a href="#builds">Tools</a><a href="#builds">Play</a><a href="#builds">Insights</a><a href="#builds">About</a>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hover = matchMedia('(hover: hover)').matches;
+  const $ = (id) => document.getElementById(id);
+
+  const clock = $('clock');
+  const tick = () => { clock.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Muscat' }).format(new Date()); };
+  tick(); setInterval(tick, 20000);
+
+  const sheet = $('sheet');
+  $('menuOpen').addEventListener('click', () => { sheet.hidden = false; });
+  $('menuClose').addEventListener('click', () => { sheet.hidden = true; });
+  sheet.addEventListener('click', (e) => { if (e.target.tagName === 'A') sheet.hidden = true; });
+
+  /* ---------- headline: fill the width, then let letters stretch toward the cursor ---------- */
+  const lines = [...document.querySelectorAll('.fit')].map((el) => {
+    const inner = document.createElement('span'); inner.className = 'solid';
+    const ghost = el.classList.contains('l2') ? document.createElement('span') : null; if (ghost) ghost.className = 'ghost';
+    const letters = [...el.dataset.fit].map((ch) => {
+      const make = () => { const i = document.createElement('i'); if (ch === ' ') i.className = 'sp'; else i.textContent = ch; return i; };
+      const i = make(), els = [i]; inner.append(i); if (ghost) { const g = make(); ghost.append(g); els.push(g); }
+      return { el: i, els, w: 100, g: 800, x: 0, space: ch === ' ' };
+    });
+    el.append(inner); if (ghost) el.append(ghost); return { el, inner, letters, top: 0, h: 0 };
+  });
+  const fit = () => lines.forEach((ln) => {
+    ln.letters.forEach((l) => l.els.forEach((e) => { e.style.setProperty('--w', 100); e.style.setProperty('--g', 800); }));
+    ln.el.style.fontSize = '100px';
+    const room = ln.el.clientWidth * .985, natural = ln.inner.getBoundingClientRect().width;
+    ln.el.style.fontSize = Math.max(20, 100 * room / natural) + 'px';
+    const r = ln.el.getBoundingClientRect(); ln.top = r.top + scrollY; ln.h = r.height;
+    ln.letters.forEach((l) => { const b = l.el.getBoundingClientRect(); l.x = b.left + b.width / 2; });
+  });
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { fit(); requestAnimationFrame(fit); });
+  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 120); });
+
+  let px = -1, py = -1, lastMove = -1e9, t0 = performance.now();
+  if (hover) addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY + scrollY; lastMove = performance.now(); }, { passive: true });
+  const kinetic = (now) => {
+    const t = (now - t0) / 1000, live = now - lastMove < 2500;
+    lines.forEach((ln, li) => {
+      const mid = ln.top + ln.h / 2;
+      const pull = ln.letters.map((l, i) => {
+        if (l.space) return 0;
+        if (live) { const dx = (l.x - px) / (innerWidth * .16), dy = (mid - py) / (ln.h * 1.4); return Math.exp(-dx * dx - dy * dy); }
+        return .5 + .5 * Math.sin(t * 1.5 - i * .62 - li * 1.3);
+      });
+      const n = ln.letters.filter((l) => !l.space).length, mean = pull.reduce((a, b) => a + b, 0) / n;
+      ln.letters.forEach((l, i) => {
+        if (l.space) return;
+        const tw = Math.max(64, Math.min(125, 100 + (pull[i] - mean) * (live ? 62 : 30))), tg = 640 + pull[i] * 260;
+        l.w += (tw - l.w) * .14; l.g += (tg - l.g) * .14;
+        l.els.forEach((e) => { e.style.setProperty('--w', l.w.toFixed(1)); e.style.setProperty('--g', l.g.toFixed(0)); });
+      });
+    });
+    requestAnimationFrame(kinetic);
+  };
+  if (!reduce) requestAnimationFrame(kinetic);
+
+  /* ---------- rotating word ---------- */
+  const words = ['tools.', 'apps.', 'games.', '3D worlds.', 'demand.'], swap = $('swap'); let wi = 0;
+  if (!reduce) setInterval(() => {
+    swap.classList.add('out');
+    setTimeout(() => { wi = (wi + 1) % words.length; swap.textContent = words[wi]; swap.classList.remove('out'); swap.classList.add('pre'); void swap.offsetWidth; swap.classList.remove('pre'); }, 520);
+  }, 2300);
+  else swap.textContent = 'tools, apps, games.';
+
+  /* ---------- film strip: drifts on its own, drag to move ---------- */
+  (() => {
+    const strip = $('strip'), reel = $('reel');
+    reel.append(...[...reel.children].map((n) => { const c = n.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; return c; }));
+    let x = 0, v = -.6, held = false, lx = 0, moved = 0, half = 0;
+    const measure = () => { half = reel.scrollWidth / 2 + 7; }; measure(); addEventListener('load', measure); addEventListener('resize', measure);
+    strip.addEventListener('pointerdown', (e) => { held = true; lx = e.clientX; moved = 0; });
+    addEventListener('pointermove', (e) => { if (!held) return; const d = e.clientX - lx; lx = e.clientX; x += d; v = d; moved += Math.abs(d); });
+    addEventListener('pointerup', () => { held = false; });
+    strip.addEventListener('click', (e) => { if (moved > 6) e.preventDefault(); }, true);
+    strip.addEventListener('dragstart', (e) => e.preventDefault());
+    const run = () => {
+      if (!held) { x += v; v += ((v < 0 ? -.6 : .6) - v) * .03; }
+      if (half) { if (x < -half) x += half; if (x > 0) x -= half; }
+      reel.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+      requestAnimationFrame(run);
+    };
+    if (!reduce) requestAnimationFrame(run);
+  })();
+
+  /* ---------- index: filter and cursor preview ---------- */
+  const rows = [...document.querySelectorAll('#rows .row')];
+  $('chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip'); if (!chip) return;
+    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === chip));
+    rows.forEach((r) => { r.hidden = chip.dataset.f !== 'all' && r.dataset.k !== chip.dataset.f; });
+  });
+  if (hover) {
+    const peek = $('peek'), img = $('peekImg');
+    rows.forEach((r) => {
+      r.addEventListener('pointerenter', () => { if (!r.dataset.img) return; img.src = r.dataset.img; peek.classList.add('on'); });
+      r.addEventListener('pointerleave', () => peek.classList.remove('on'));
+    });
+    addEventListener('pointermove', (e) => { peek.style.setProperty('--x', Math.min(innerWidth - 330, e.clientX + 26) + 'px'); peek.style.setProperty('--y', (e.clientY - 210) + 'px'); }, { passive: true });
+  }
+
+  /* ---------- typing demo: a wrong key does not advance, like the real trainer ---------- */
+  (() => {
+    const box = $('type'), line = $('typeLine'), input = $('typeInput'), text = box.dataset.text;
+    let pos = 0, errors = 0, start = 0, done = false;
+    const spans = [...text].map((ch) => { const s = document.createElement('span'); s.textContent = ch; line.append(s); return s; });
+    const paint = () => spans.forEach((s, i) => { s.className = i < pos ? 'ok' : i === pos && !done ? 'at' : ''; });
+    const stats = () => { const mins = start ? (performance.now() - start) / 60000 : 0; $('wpm').textContent = mins > 0 ? Math.round(pos / 5 / mins) : 0; $('acc').textContent = Math.round(pos / Math.max(1, pos + errors) * 100) + '%'; };
+    const key = (ch) => {
+      if (done) { pos = 0; errors = 0; start = 0; done = false; $('typeNote').textContent = 'Keep going'; paint(); stats(); return; }
+      if (!start) { start = performance.now(); $('typeNote').textContent = 'Keep going'; }
+      if (ch.toLowerCase() === text[pos]) { pos++; if (pos === text.length) { done = true; $('typeNote').textContent = 'Done. Any key to go again'; } }
+      else { errors++; spans[pos].classList.add('bad'); setTimeout(paint, 160); stats(); return; }
+      paint(); stats();
+    };
+    input.addEventListener('input', () => { const v = input.value; input.value = ''; if (v) key(v[v.length - 1]); });
+    input.addEventListener('focus', () => { if (!start) $('typeNote').textContent = 'Start typing'; });
+    paint();
+  })();
+})();
+</script>

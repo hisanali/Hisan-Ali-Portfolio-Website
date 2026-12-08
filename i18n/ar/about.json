@@ -202,5 +202,9 @@
  "Muscat · <0>08:08 GST</0>": "مسقط · <0>08:08 GST</0>",
  "Muscat ·": "مسقط ·",
  "re:^(\\d{1,2}:\\d{2}) GST$": "$1 بتوقيت الخليج",
- "re:^Muscat · <0>(.*)</0>$": "مسقط · <0>$1</0>"
+ "re:^Muscat · <0>(.*)</0>$": "مسقط · <0>$1</0>",
+ "For clients": "للعملاء",
+ "Work with me on your marketing": "تعاون معي في تسويق نشاطك",
+ "I’m Hisan, a digital marketing specialist based in Muscat. You can hire me to manage Meta campaigns, review your SEO or track customer enquiries. Tell me about your business and what you’d like me to handle.": "أنا حسان، متخصص في التسويق الرقمي مقيم في مسقط. يمكنك التعاقد معي لإدارة حملات ميتا أو مراجعة ظهور موقعك في البحث أو تتبّع استفسارات العملاء. أخبرني عن نشاطك وما تودّ أن أتولّاه.",
+ "Send me your project brief": "أرسل لي تفاصيل مشروعك"
 }

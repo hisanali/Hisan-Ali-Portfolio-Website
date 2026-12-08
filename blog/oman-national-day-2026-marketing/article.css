@@ -5,7 +5,7 @@
 .nd-guide .nd-time div:last-child { border-right:0; }
 .nd-guide .nd-time div.hot { background:var(--fe-accent); color:#fff; }
 html.theme-dark .nd-guide .nd-time div.hot { color:#2a0d12; }
-.nd-guide .nd-time b { display:block; font-family:'DM Serif Display',serif; font-size:1.5rem; font-weight:400; line-height:1.1; }
+.nd-guide .nd-time b { display:block; font-family:var(--f-display);font-weight:700; font-size:1.5rem; font-weight:400; line-height:1.1; }
 .nd-guide .nd-time span { display:block; margin-top:6px; font-size:.82rem; line-height:1.35; }
 .nd-guide .nd-rules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:22px 0; }
 .nd-guide .nd-rule { padding:20px; border-radius:16px; background:var(--fe-raised); border:1px solid var(--fe-border); color:var(--fe-ink); }
@@ -30,7 +30,7 @@ html.theme-dark body.fe-page.page-blog-article .blog-post-content .nd-idea :is(h
 html body.fe-page.page-blog-article .blog-post-content .nd-verdict p { margin:4px 0 0 !important; font-size:.9rem !important; line-height:1.5 !important; color:var(--fe-ink) !important; max-width:none; }
 .nd-guide .nd-count { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 24px; }
 .nd-guide .nd-count div { flex:1 1 140px; padding:14px 16px; border-radius:14px; background:var(--fe-surface); border:1px solid var(--fe-border); }
-.nd-guide .nd-count b { display:block; font-family:'DM Serif Display',serif; font-size:1.8rem; font-weight:400; color:var(--fe-accent); line-height:1; }
+.nd-guide .nd-count b { display:block; font-family:var(--f-display);font-weight:700; font-size:1.8rem; font-weight:400; color:var(--fe-accent); line-height:1; }
 .nd-guide .nd-count span { display:block; margin-top:6px; font-size:.8rem; color:var(--fe-muted); }
 @media(max-width:860px) { .nd-guide .nd-time { grid-template-columns:1fr; } .nd-guide .nd-time div { border-right:0; border-bottom:1px solid var(--fe-border); } .nd-guide .nd-rules { grid-template-columns:1fr; } }
 @media(max-width:640px) { .nd-guide .nd-ideas,.nd-guide .nd-checks { grid-template-columns:1fr; } }

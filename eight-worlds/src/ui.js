@@ -40,7 +40,7 @@ export class UI {
   syncMode(m) { document.querySelectorAll('#bar [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m)); $('#poi').classList.toggle('show', m === 'orbit' && (this.app.world?.pois?.length || 0) > 1); }
   syncWeather() { const k = this.app.env.preset; document.querySelectorAll('#wxChips button').forEach((b) => b.classList.toggle('on', b.dataset.wx === k)); $('#wxLbl').textContent = PRESETS[k]?.label || ''; }
   setWorld(meta) {
-    $('#worldName').textContent = meta.name; $('#title h1').textContent = meta.name; $('#title p').textContent = meta.line; $('#title').classList.remove('faded'); this.titleT = 9;
+    $('#worldName').textContent = meta.name; $('#title h2').textContent = meta.name; $('#title p').textContent = meta.line; $('#title').classList.remove('faded'); this.titleT = 9;
     document.querySelectorAll('#worlds button').forEach((b) => b.classList.toggle('on', b.dataset.world === meta.id));
     this.syncWeather(); this.syncMode(this.app.rig.mode); const p = this.app.rig.poi(); $('#poi span').textContent = p.name || '';
     this.mark('#timeChips', null);

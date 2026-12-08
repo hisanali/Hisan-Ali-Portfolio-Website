@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Husn Al Noor — heritage fort museum website with a 3D walk-through (template demo)</title>
+<meta name="description" content="A website style for a heritage museum in a restored Omani fort: scroll from the desert at golden hour, through the carved gate and up into the lantern-lit tower, then lift a piece from its case and turn it in your hands. Timed tickets, events and visit planning in English and Arabic. Fictional demo.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/husn-noor/">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#2a1e16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..700;1,400..500&amp;family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&amp;family=Amiri:wght@400;700&amp;family=Noto+Naskh+Arabic:wght@400..700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/husn-noor/demo/style.css">
+<script src="/templates/demo-bar.js" data-slug="husn-noor" data-name="Husn Al Noor" data-look="3D heritage walk-through" data-kind="heritage museum" defer></script>
+<script src="/templates/husn-noor/demo/data.js" defer></script>
+<script src="/templates/husn-noor/demo/app.js" defer></script>
+<script type="module" src="/templates/husn-noor/demo/film.js"></script>
+<script nomodule>document.documentElement.className += ' no-gl';</script>
+<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><a class="skip" href="#tickets" data-i="skip">Skip to tickets</a>
+
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <a class="brand" href="#top" aria-label="Husn Al Noor, back to the top" data-i-aria="brandAria">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="M6 35V17l3-2 3 2v4h4v-6l4-3 4 3v6h4v-4l3-2 3 2v18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17 35v-6.5a3 3 0 0 1 6 0V35" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="20" cy="6.5" r="2.6" fill="#f2a93b"/><path d="M20 11.2v2.3M14.8 8.6l1.5 1.4M25.2 8.6l-1.5 1.4" stroke="#f2a93b" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="brand-t"><span class="brand-en">Husn Al Noor</span><span class="brand-ar" lang="ar">حصن النور</span></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#film" data-i="nWalk">The walk</a>
+      <a href="#collection" data-i="nColl">Collection</a>
+      <a href="#events" data-i="nEvents">What’s on</a>
+      <a href="#story" data-i="nStory">Story</a>
+      <a href="#visit" data-i="nVisit">Visit</a>
+      <a href="#cafe" data-i="nCafe">Café</a>
+      <a class="nav-cta btn btn-amber" href="#tickets" data-i="cTickets">Book tickets</a>
+    </nav>
+    <div class="hd-r">
+      <button class="lang" id="lang" type="button" aria-label="Switch to Arabic"><span id="lang-t" lang="ar">العربية</span></button>
+      <a class="btn btn-amber btn-s hd-cta" href="#tickets" data-i="cTickets">Book tickets</a>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open the menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section id="film" class="film" aria-label="The walk: from the desert, through the gate and up into the great tower">
+  <div id="stage" class="stage" data-ch="arrive">
+    <canvas id="film-canvas" aria-hidden="true"></canvas>
+    <div id="fb" class="fb"></div>
+    <div class="shade" aria-hidden="true"></div>
+
+    <div class="hero">
+      <p class="eyebrow" data-i="hEye">Heritage museum · Wadi Noor, Oman</p>
+      <h1 data-i="hTitle">Walk into the fort as the light turns gold.</h1>
+      <p class="lead" data-i="hLead">Three hundred years of mud brick, carved teak and lantern light. Scroll to cross the oasis, open the great gate and climb into the tower, where the collection waits for you to pick it up.</p>
+      <div class="hero-cta">
+        <button class="btn btn-amber" type="button" id="start"><span data-i="hStart">Begin the walk</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v13m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <a class="btn btn-ghost" href="#tickets" data-i="hBook">Timed tickets from OMR 0.500</a>
+      </div>
+      <p class="hero-open"><span class="dot" aria-hidden="true"></span><span id="open-now" data-i="hOpen">Open today 08:30–18:00</span></p>
+    </div>
+
+    <div class="cap" id="cap" aria-live="polite">
+      <p class="cap-k" id="cap-k"></p>
+      <h2 class="cap-t" id="cap-t"></h2>
+      <p class="cap-x" id="cap-x"></p>
+      <div class="cap-cta" id="cap-cta" hidden>
+        <a class="btn btn-amber btn-s" href="#events" data-i="cNight">See night tours</a>
+        <a class="btn btn-ghost btn-s" href="#tickets" data-i="cTickets">Book tickets</a>
+      </div>
+    </div>
+
+    <nav class="rail" id="rail" aria-label="Chapters of the walk">
+      <ol id="rail-list"></ol>
+    </nav>
+    <div class="steps" id="steps">
+      <button class="step" type="button" id="step-prev" aria-label="Previous chapter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button>
+      <span class="step-n" id="step-n" aria-hidden="true">1 / 8</span>
+      <button class="step" type="button" id="step-next" aria-label="Next chapter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+    </div>
+    <p class="hint" id="hint" aria-hidden="true"><span data-i="hint">Scroll to walk in</span></p>
+
+    <div class="cases" id="cases" role="group" aria-label="Display cases">
+      <button class="case" type="button" data-case="0" tabindex="-1" aria-hidden="true"><span class="case-n">1</span><span class="case-l" data-a="dallah"></span></button>
+      <button class="case" type="button" data-case="1" tabindex="-1" aria-hidden="true"><span class="case-n">2</span><span class="case-l" data-a="mandoos"></span></button>
+      <button class="case" type="button" data-case="2" tabindex="-1" aria-hidden="true"><span class="case-n">3</span><span class="case-l" data-a="jar"></span></button>
+      <button class="case" type="button" data-case="3" tabindex="-1" aria-hidden="true"><span class="case-n">4</span><span class="case-l" data-a="astrolabe"></span></button>
+      <button class="case" type="button" data-case="4" tabindex="-1" aria-hidden="true"><span class="case-n">5</span><span class="case-l" data-a="dhow"></span></button>
+    </div>
+
+    <div class="v2d" id="v2d" aria-hidden="true"><div class="v2d-obj" id="v2d-obj"></div></div>
+    <div class="hots" id="hots">
+      <button class="hot" type="button" data-hot="0" tabindex="-1" aria-hidden="true"><span>1</span></button>
+      <button class="hot" type="button" data-hot="1" tabindex="-1" aria-hidden="true"><span>2</span></button>
+      <button class="hot" type="button" data-hot="2" tabindex="-1" aria-hidden="true"><span>3</span></button>
+    </div>
+
+    <section class="viewer" id="viewer" role="dialog" aria-modal="false" aria-labelledby="vw-t" hidden>
+      <div class="vw-top">
+        <p class="vw-k" id="vw-k"></p>
+        <button class="vw-x" type="button" id="vw-x" aria-label="Put it back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      </div>
+      <h2 class="vw-t" id="vw-t" tabindex="-1"></h2>
+      <p class="vw-m" id="vw-m"></p>
+      <p class="vw-s" id="vw-s"></p>
+      <div class="vw-hot" id="vw-hot" aria-live="polite">
+        <p class="vw-hint" id="vw-hint" data-i="vwHint">Drag to turn it. Tap a number to look closer.</p>
+        <div id="vw-hd" hidden><h3 id="vw-ht"></h3><p id="vw-hx"></p></div>
+      </div>
+      <div class="vw-hl" id="vw-hl" role="group" aria-label="Details"></div>
+      <div class="vw-ctl" role="group" aria-label="Turn and zoom" data-i-aria="vwCtl">
+        <button type="button" class="ic" id="vw-l" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+        <button type="button" class="ic" id="vw-r" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/></svg></button>
+        <button type="button" class="ic" id="vw-zi" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6"/></svg></button>
+        <button type="button" class="ic" id="vw-zo" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8 11h6"/></svg></button>
+        <span class="vw-sp"></span>
+        <button type="button" class="ic" id="vw-p" aria-label="Previous piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button type="button" class="ic" id="vw-n" aria-label="Next piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="facts" aria-label="At a glance" data-i-aria="factsAria">
+  <ul class="wrap facts-l">
+    <li><b data-i="f1b">3 centuries</b><span data-i="f1">of mud brick and sarooj plaster</span></li>
+    <li><b data-i="f2b">140 pieces</b><span data-i="f2">in the tower collection</span></li>
+    <li><b data-i="f3b">90 minutes</b><span data-i="f3">for an unhurried visit</span></li>
+    <li><b data-i="f4b">2 nights a week</b><span data-i="f4">lantern tours on the roof</span></li>
+  </ul>
+  <p class="wrap note" data-i="fNote">Figures are illustrative for this demo.</p>
+</section>
+
+<section class="sec sec-paper" id="tickets" aria-labelledby="tk-h">
+  <div class="wrap tk">
+    <div class="tk-intro">
+      <p class="eyebrow" data-i="tkEye">Timed entry</p>
+      <h2 id="tk-h" data-i="tkH">Choose your hour at the gate.</h2>
+      <p data-i="tkP">We let visitors in every 45 minutes so the tower room never feels crowded. Pick a day and a time, tell us who is coming, and add a guide if you like.</p>
+      <ul class="tk-ticks">
+        <li data-i="tkT1">Free for children under 6</li>
+        <li data-i="tkT2">Change your time up to 2 hours before</li>
+        <li data-i="tkT3">Scarves to borrow at the gate</li>
+      </ul>
+    </div>
+
+    <form class="book" id="book" novalidate>
+      <fieldset class="bk bk-day">
+        <legend><span class="bk-n">1</span><span data-i="bk1">Day</span></legend>
+        <div class="days" id="days" role="radiogroup" aria-label="Day of your visit" data-i-aria="bk1"></div>
+      </fieldset>
+      <fieldset class="bk">
+        <legend><span class="bk-n">2</span><span data-i="bk2">Entry time</span></legend>
+        <div class="slots" id="slots" role="radiogroup" aria-label="Entry time" data-i-aria="bk2"></div>
+        <p class="bk-note" id="slot-note"></p>
+      </fieldset>
+      <fieldset class="bk">
+        <legend><span class="bk-n">3</span><span data-i="bk3">Tickets</span></legend>
+        <div class="tix" id="tix"></div>
+      </fieldset>
+      <fieldset class="bk">
+        <legend><span class="bk-n">4</span><span data-i="bk4">Make it a tour</span></legend>
+        <div class="adds" id="adds"></div>
+        <div class="glang" id="glang">
+          <span id="glang-l" data-i="bkLang">Language</span>
+          <div class="seg" role="radiogroup" aria-labelledby="glang-l">
+            <label><input type="radio" name="glang" value="en" checked><span data-i="lEn">English</span></label>
+            <label><input type="radio" name="glang" value="ar"><span data-i="lAr">Arabic</span></label>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="bk">
+        <legend><span class="bk-n">5</span><span data-i="bk5">Your details</span></legend>
+        <div class="fields">
+          <label class="fld"><span data-i="fName">Name on the ticket</span><input id="f-name" name="name" autocomplete="name" required></label>
+          <label class="fld"><span data-i="fEmail">Email for your ticket</span><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required></label>
+        </div>
+        <p class="bk-note" data-i="fPay">Payment would be taken on the next, secure step. We never ask for card details here.</p>
+      </fieldset>
+      <div class="sum" id="sum">
+        <div class="sum-l">
+          <p class="sum-k" data-i="sumK">Total</p>
+          <p class="sum-v" id="sum-v" aria-live="polite"></p>
+          <p class="sum-d" id="sum-d"></p>
+        </div>
+        <button class="btn btn-amber" type="submit" id="book-go" data-i="bkGo">Get my tickets</button>
+      </div>
+      <p class="bk-err" id="bk-err" role="alert"></p>
+    </form>
+
+    <div class="ticket-wrap" id="ticket-wrap" hidden>
+      <div class="ticket" id="ticket" tabindex="-1" aria-labelledby="tkt-h">
+        <div class="tkt-a">
+          <p class="tkt-k" data-i="tktK">Husn Al Noor · Timed entry</p>
+          <h3 id="tkt-h"></h3>
+          <dl class="tkt-dl" id="tkt-dl"></dl>
+        </div>
+        <div class="tkt-b">
+          <div class="tkt-qr" id="tkt-qr"></div>
+          <p class="tkt-code" id="tkt-code"></p>
+          <p class="tkt-show" data-i="tktShow">Show this at the gate</p>
+        </div>
+      </div>
+      <p class="demo-note" data-i="tktNote"><b>Demo: nothing is sent.</b> On the live site you would pay securely, then receive this ticket by email with a calendar invite and directions.</p>
+      <button class="btn btn-line" type="button" id="tkt-again" data-i="tktAgain">Book another visit</button>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-night" id="collection" aria-labelledby="co-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="eyebrow" data-i="coEye">The collection</p>
+      <h2 id="co-h" data-i="coH">Five things to hold in your hands.</h2>
+      <p data-i="coP">In the tower room every case opens. Lift a piece out, turn it slowly, and let the people who made and used it tell you how.</p>
+    </div>
+    <ul class="coll" id="coll"></ul>
+  </div>
+</section>
+
+<section class="sec sec-sand" id="events" aria-labelledby="ev-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="eyebrow" data-i="evEye">Exhibitions &amp; events</p>
+      <h2 id="ev-h" data-i="evH">After dark, by hand, and for every age.</h2>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filter events" data-i-aria="evFilter"></div>
+    <ul class="evs" id="evs"></ul>
+
+    <div class="school" id="school">
+      <div class="school-t">
+        <h3 data-i="scH">School visits</h3>
+        <p data-i="scP">Morning visits Sunday to Wednesday, with a hands-on session in the workshop room and a trail sheet in Arabic or English. Book two weeks ahead.</p>
+      </div>
+      <form class="school-f" id="school-f" novalidate>
+        <label class="fld"><span data-i="scName">School</span><input id="sc-name" name="school" autocomplete="organization" required></label>
+        <label class="fld"><span data-i="scDate">Preferred date</span><input id="sc-date" name="date" type="date" required></label>
+        <label class="fld"><span data-i="scGrade">Grade</span>
+          <select id="sc-grade" name="grade"><option value="1-4" data-i="g1">Grades 1–4</option><option value="5-8" data-i="g2">Grades 5–8</option><option value="9-12" data-i="g3">Grades 9–12</option></select>
+        </label>
+        <label class="fld"><span data-i="scKids">Pupils</span><input id="sc-kids" name="pupils" type="number" min="5" max="60" value="25" inputmode="numeric" required></label>
+        <label class="fld fld-w"><span data-i="scMail">Teacher’s email</span><input id="sc-mail" name="email" type="email" autocomplete="email" required></label>
+        <button class="btn btn-clay" type="submit" data-i="scGo">Request the visit</button>
+        <p class="bk-err" id="sc-err" role="alert"></p>
+        <p class="school-ok" id="school-ok" tabindex="-1" hidden></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-paper" id="story" aria-labelledby="st-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="eyebrow" data-i="stEye">The fort’s story</p>
+      <h2 id="st-h" data-i="stH">Built for water, kept by hand.</h2>
+      <p data-i="stP">Husn Al Noor grew up around the falaj that still runs past its gate. Each generation added a wall, a tower or a door, and each one patched the plaster after the rains.</p>
+    </div>
+    <ol class="tl" id="tl">
+      <li><p class="tl-y" data-i="t1y">c. 1690</p><h3 data-i="t1h">A guard house on the falaj</h3><p data-i="t1">A square tower is raised where the water channel leaves the hills, to watch over the shares of water for every garden.</p></li>
+      <li><p class="tl-y" data-i="t2y">c. 1745</p><h3 data-i="t2h">The great round tower</h3><p data-i="t2">The burj goes up, eight metres across with walls nearly two metres thick, and the courtyard walls close around the well.</p></li>
+      <li><p class="tl-y" data-i="t3y">c. 1825</p><h3 data-i="t3h">The carved gate</h3><p data-i="t3">Two teak leaves arrive by camel from the coast. A carpenter spends a winter on the rosettes and the brass studs.</p></li>
+      <li><p class="tl-y" data-i="t4y">1890–1960</p><h3 data-i="t4h">School, court and market</h3><p data-i="t4">The arcade rooms hold a Qur’an school, the town judge and, on Thursdays, the date auction.</p></li>
+      <li><p class="tl-y" data-i="t5y">1996–2002</p><h3 data-i="t5h">Restored the old way</h3><p data-i="t5">Builders from Wadi Noor relay the walls in mud brick and lime-and-clay sarooj, with palm-trunk beams in the ceilings.</p></li>
+      <li><p class="tl-y" data-i="t6y">2004 – today</p><h3 data-i="t6h">A museum of everyday things</h3><p data-i="t6">The tower room opens with objects lent by local families. Night tours begin, and the roof becomes the best seat in the valley.</p></li>
+    </ol>
+    <p class="note" data-i="stNote">A fictional history, written for this demo.</p>
+  </div>
+</section>
+
+<section class="sec sec-sand" id="visit" aria-labelledby="vi-h">
+  <div class="wrap">
+    <div class="sec-hd">
+      <p class="eyebrow" data-i="viEye">Plan your visit</p>
+      <h2 id="vi-h" data-i="viH">Everything to know before you come.</h2>
+    </div>
+    <div class="vi">
+      <article class="card">
+        <h3 data-i="hoH">Opening hours</h3>
+        <table class="hours">
+          <caption class="sr" data-i="hoH">Opening hours</caption>
+          <tbody>
+            <tr><th scope="row" data-i="hoD1">Saturday – Thursday</th><td dir="ltr">08:30 – 18:00</td></tr>
+            <tr><th scope="row" data-i="hoD2">Friday</th><td dir="ltr">14:00 – 18:00</td></tr>
+            <tr><th scope="row" data-i="hoD3">Night tours, Thu &amp; Fri</th><td dir="ltr">19:00 – 21:45</td></tr>
+          </tbody>
+        </table>
+        <p class="small" data-i="hoN">Last entry 45 minutes before closing. Closed on the first day of each Eid.</p>
+      </article>
+      <article class="card">
+        <h3 data-i="gtH">Getting here</h3>
+        <svg class="map" viewBox="0 0 320 170" role="img" aria-labelledby="map-t"><title id="map-t" data-i="mapT">Sketch map: the fort sits beside the oasis, at the end of the wadi road</title><rect width="320" height="170" rx="14" fill="#efe0c4"/><path d="M0 128C60 120 92 96 150 94s110 14 170-6" fill="none" stroke="#c9a77a" stroke-width="10" stroke-linecap="round"/><path d="M0 128C60 120 92 96 150 94s110 14 170-6" fill="none" stroke="#fff6e6" stroke-width="2" stroke-dasharray="6 7"/><path d="M150 94c-6-20-2-40 10-62" fill="none" stroke="#6aa0b8" stroke-width="2.5"/><g fill="#5f7a3a">
+<circle cx="182" cy="40" r="9"/><circle cx="198" cy="52" r="10"/><circle cx="214" cy="38" r="8"/><circle cx="230" cy="54" r="10"/><circle cx="246" cy="42" r="8"/><circle cx="206" cy="66" r="7"/></g><rect x="120" y="40" width="34" height="30" rx="2" fill="#9a4a26"/><circle cx="120" cy="40" r="6" fill="#9a4a26"/><circle cx="154" cy="70" r="6" fill="#9a4a26"/><text x="137" y="86" text-anchor="middle" font-size="11" fill="#2a1e16" font-weight="700" data-i="mapF">Fort</text><text x="216" y="82" font-size="10" fill="#2a1e16" data-i="mapO">Oasis</text><circle cx="98" cy="110" r="5" fill="#f2a93b" stroke="#2a1e16"/><text x="90" y="140" font-size="10" fill="#2a1e16" data-i="mapP">Parking</text><text x="12" y="154" font-size="10" fill="#6b5442" data-i="mapM">← Muscat, about 1 h 40</text></svg>
+        <p data-i="gtP">Harat Al Falaj, Wadi Noor, Oman. Free parking 150 m from the gate, with a shaded path and drop-off at the door.</p>
+        <p class="small" data-i="gtN">Fictional address for this demo.</p>
+      </article>
+      <article class="card">
+        <h3 data-i="acH">Access for everyone</h3>
+        <ul class="ul">
+          <li data-i="ac1">The gate, courtyard, café and arcade rooms are step-free, with a ramp at the threshold.</li>
+          <li data-i="ac2">The tower is reached by a stair of 23 steps. If you cannot climb, a guide brings the tower room to you on a tablet in the arcade.</li>
+          <li data-i="ac3">Wheelchairs and folding stools to borrow. Quiet hour every Saturday from 08:30.</li>
+          <li data-i="ac4">Audio described tours and large-print labels in Arabic and English.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h3 data-i="drH">What to wear</h3>
+        <ul class="ul">
+          <li data-i="dr1">Please cover shoulders and knees. Scarves and wraps are free to borrow at the gate.</li>
+          <li data-i="dr2">Wear flat, comfortable shoes: the roof and the old steps are uneven.</li>
+          <li data-i="dr3">Bring a light layer for night tours. It cools quickly after sunset in winter.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="faq">
+      <h3 data-i="faqH">Questions</h3>
+      <details><summary data-i="q1">Can I take photos?</summary><p data-i="a1">Yes, without flash. Tripods are welcome on the roof outside night tours.</p></details>
+      <details><summary data-i="q2">How long should I plan?</summary><p data-i="a2">Most people stay about 90 minutes, a little longer with coffee in the courtyard.</p></details>
+      <details><summary data-i="q3">Is there prayer space?</summary><p data-i="a3">Yes. There is a small prayer room beside the arcade, with places for wudu.</p></details>
+      <details><summary data-i="q4">Can I bring a pushchair?</summary><p data-i="a4">On the ground floor, yes. Please leave it by the stair before climbing to the tower; we will watch it for you.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-paper" id="cafe" aria-labelledby="ca-h">
+  <div class="wrap cafe">
+    <div class="cafe-t">
+      <p class="eyebrow" data-i="caEye">Café Al Falaj</p>
+      <h2 id="ca-h" data-i="caH">Coffee in the shade of the arcade.</h2>
+      <p data-i="caP">Omani coffee with cardamom, dates from the gardens outside the gate and something sweet from the village kitchen. Open with the fort; no ticket needed.</p>
+      <svg class="cafe-art" viewBox="0 0 240 150" aria-hidden="true"><ellipse cx="120" cy="136" rx="104" ry="10" fill="#d9bf95"/><path d="M58 128c-4-22 0-40 12-52h30c12 12 16 30 12 52Z" fill="#c78a3e"/><path d="M70 76c2-10 8-16 15-18 7 2 13 8 15 18" fill="#d9a04c"/><path d="M85 58v-8m-6 2h12" stroke="#8a5a22" stroke-width="3" stroke-linecap="round"/><path d="M112 92c18-6 30-2 40 8-8-2-16 0-22 6" fill="none" stroke="#c78a3e" stroke-width="7" stroke-linecap="round"/><path d="M58 100c-12-4-18 6-12 16 3 5 8 6 12 5" fill="none" stroke="#a86d2c" stroke-width="5"/><path d="M160 126h42l-5 8h-32Z" fill="#f6ebda" stroke="#9a4a26" stroke-width="2"/><path d="M172 118h18l-2 8h-14Z" fill="#fff" stroke="#9a4a26" stroke-width="2"/><g fill="#5b2d16"><ellipse cx="34" cy="128" rx="7" ry="4"/><ellipse cx="22" cy="132" rx="7" ry="4"/><ellipse cx="38" cy="136" rx="7" ry="4"/></g></svg>
+    </div>
+    <div class="menu">
+      <div class="menu-g">
+        <h3 data-i="mH1">Coffee &amp; drinks</h3>
+        <ul>
+          <li><span data-i="m1">Omani coffee and dates, for two</span><b data-pr="1.2"></b></li>
+          <li><span data-i="m2">Karak tea</span><b data-pr="0.5"></b></li>
+          <li><span data-i="m3">Lime and mint, crushed</span><b data-pr="1.4"></b></li>
+          <li><span data-i="m4">Cold laban with cardamom</span><b data-pr="0.8"></b></li>
+        </ul>
+      </div>
+      <div class="menu-g">
+        <h3 data-i="mH2">Something to eat</h3>
+        <ul>
+          <li><span data-i="m5">Khubz ragag with date honey and cheese</span><b data-pr="1.6"></b></li>
+          <li><span data-i="m6">Halwa tasting plate</span><b data-pr="1.8"></b></li>
+          <li><span data-i="m7">Date and walnut cake</span><b data-pr="1.5"></b></li>
+          <li><span data-i="m8">Majboos of the day, from 12:30</span><b data-pr="3.5"></b></li>
+        </ul>
+      </div>
+      <p class="small" data-i="mN">Café open 08:30–17:30 (Friday from 14:00). Prices in Omani rials.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-night end" aria-labelledby="end-h">
+  <div class="wrap end-in">
+    <h2 id="end-h" data-i="enH">Come for the light. Stay for the stars.</h2>
+    <p data-i="enP">Arrive in the afternoon, climb the tower at golden hour and wait on the roof for the lanterns.</p>
+    <div class="hero-cta"><a class="btn btn-amber" href="#tickets" data-i="cTickets">Book tickets</a><a class="btn btn-ghost" href="#events" data-i="cNight">See night tours</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="ft">
+  <div class="wrap ft-in">
+    <div class="ft-b">
+      <p class="brand ft-brand"><span class="brand-en">Husn Al Noor</span> <span class="brand-ar" lang="ar">حصن النور</span></p>
+      <p data-i="ftAddr">Harat Al Falaj, Wadi Noor, Oman</p>
+      <p class="small" data-i="gtN">Fictional address for this demo.</p>
+    </div>
+    <nav class="ft-n" aria-label="Footer">
+      <a href="#tickets" data-i="cTickets">Book tickets</a>
+      <a href="#events" data-i="nEvents">What’s on</a>
+      <a href="#visit" data-i="nVisit">Visit</a>
+      <a href="#cafe" data-i="nCafe">Café</a>
+    </nav>
+    <p class="ft-legal"><span data-i="ftLegal">Husn Al Noor is a fictional heritage museum, made to show a website style. © 2026</span> · <a href="/templates/" data-i="ftMore">More templates</a></p>
+  </div>
+</footer>
+</body>
+</html>

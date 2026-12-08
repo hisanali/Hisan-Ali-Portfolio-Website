@@ -9,7 +9,7 @@ html.reading-mode.theme-dark .bs-guide { --bs-accent:#f5c85b; --bs-warm:#ffae7d;
 .bs-guide :is(h2,h3,section[id]) { scroll-margin-top:110px; }
 .bs-guide .bs-hook { margin:30px 0; padding:26px 28px; border-radius:4px 22px 22px 22px; background:var(--bs-ink); color:var(--bs-surface); }
 html body.bs-guide .blog-post-content .bs-hook p { color:var(--bs-surface) !important; font-size:1.1rem !important; margin:0 0 12px !important; }
-html body.bs-guide .blog-post-content .bs-hook p:last-child { margin:0 !important; font-family:'DM Serif Display',serif; font-size:1.5rem !important; color:var(--bs-warm) !important; }
+html body.bs-guide .blog-post-content .bs-hook p:last-child { margin:0 !important; font-family:var(--f-display);font-weight:700; font-size:1.5rem !important; color:var(--bs-warm) !important; }
 .bs-guide .bs-signal { margin:26px 0; border-radius:18px; border:1px solid var(--bs-border); overflow:hidden; }
 .bs-guide .bs-signal-row { display:grid; grid-template-columns:28px minmax(0,1fr); gap:14px; padding:18px 20px; background:var(--bs-surface); color:var(--bs-ink); }
 .bs-guide .bs-signal-row + .bs-signal-row { border-top:1px solid var(--bs-border); }

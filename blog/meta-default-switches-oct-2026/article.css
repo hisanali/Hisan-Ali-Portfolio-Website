@@ -28,14 +28,14 @@ html.theme-dark .ms-guide .ms-ad { background:#242526; color:#e4e6eb; border-col
 .ms-guide .ms-item input:focus-visible + .ms-ui { outline:3px solid var(--fe-accent); outline-offset:2px; }
 .ms-guide .ms-text b { display:block; font-size:.92rem; } .ms-guide .ms-text small { display:block; font-size:.78rem; color:var(--fe-muted); line-height:1.4; }
 .ms-guide .ms-ring { --p:0; display:grid; place-items:center; width:104px; height:104px; margin:0 auto; border-radius:50%; background:conic-gradient(var(--fe-high) calc(var(--p)*1%),var(--fe-border) 0); transition:--p .4s; }
-.ms-guide .ms-ring span { display:grid; place-items:center; width:80px; height:80px; border-radius:50%; background:var(--fe-raised); font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--fe-ink); }
+.ms-guide .ms-ring span { display:grid; place-items:center; width:80px; height:80px; border-radius:50%; background:var(--fe-raised); font-family:var(--f-display);font-weight:700; font-size:1.6rem; color:var(--fe-ink); }
 .ms-guide .ms-res { display:grid; grid-template-columns:130px 1fr; gap:18px; align-items:center; margin-top:12px; padding:18px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
 .ms-guide .ms-res strong { display:block; font-size:1.05rem; margin-bottom:6px; }
 html body.fe-page.page-blog-article .blog-post-content .ms-res ul { margin:6px 0 0 !important; padding:0 0 0 18px !important; border:0 !important; background:none !important; box-shadow:none !important; max-width:none !important; }
 html body.fe-page.page-blog-article .blog-post-content .ms-res li, html body.fe-page.page-blog-article .blog-post-content .ms-res p { margin:0 0 5px !important; padding:0 !important; font-size:.88rem !important; line-height:1.5 !important; color:var(--fe-ink) !important; max-width:none; }
 .ms-guide .ms-steps { display:grid; gap:10px; margin:22px 0; }
 .ms-guide .ms-steps > div { display:grid; grid-template-columns:48px 1fr; column-gap:16px; padding:18px 20px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
-.ms-guide .ms-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:'DM Serif Display',serif; font-size:1.4rem; font-weight:400; }
+.ms-guide .ms-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:var(--f-display);font-weight:700; font-size:1.4rem; font-weight:400; }
 html.theme-dark .ms-guide .ms-steps > div > b { color:#111; }
 html body.fe-page.page-blog-article .blog-post-content .ms-steps h3 { margin:2px 0 4px !important; padding:0 !important; font-size:1.05rem !important; color:var(--fe-ink) !important; }
 html body.fe-page.page-blog-article .blog-post-content .ms-steps p { margin:0 !important; font-size:.9rem !important; line-height:1.55 !important; color:var(--fe-muted) !important; max-width:none; }

@@ -28,11 +28,11 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let cur = 1;
   function render() {
-    const head = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<div class="sm-wd" role="columnheader">${d}</div>`).join('');
+    const head = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<div class="sm-wd" aria-hidden="true">${d}</div>`).join('');
     let cells = '';
     for (let d = 1; d <= 30; d++) {
       const x = DAYS[d];
-      cells += x ? `<button type="button" role="gridcell" class="sm-c sm-t-${x[0]}${d === cur ? ' is-on' : ''}" data-d="${d}" aria-pressed="${d === cur}" aria-label="Day ${d}: ${esc(x[1])}"><span>${d}</span><small>${esc(x[1])}</small></button>` : `<div class="sm-c sm-empty" role="gridcell"><span>${d}</span></div>`;
+      cells += x ? `<button type="button" class="sm-c sm-t-${x[0]}${d === cur ? ' is-on' : ''}" data-d="${d}" aria-pressed="${d === cur}" aria-label="Day ${d}: ${esc(x[1])}"><span>${d}</span><small>${esc(x[1])}</small></button>` : `<div class="sm-c sm-empty" aria-hidden="true"><span>${d}</span></div>`;
     }
     grid.innerHTML = head + cells;
     const x = DAYS[cur];

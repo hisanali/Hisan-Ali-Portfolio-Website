@@ -3,7 +3,7 @@
 .co-guide .co-map .yes { border-top:6px solid var(--fe-high); } .co-guide .co-map .no { border-top:6px solid var(--fe-mid); }
 .co-guide .co-map b { font-size:.98rem; line-height:1.3; }
 .co-guide .co-map span { align-self:flex-start; padding:3px 10px; border-radius:999px; font-size:.74rem; font-weight:800; }
-.co-guide .co-map .yes span { background:rgba(46,154,98,.15); color:var(--fe-high); } .co-guide .co-map .no span { background:rgba(217,162,27,.18); color:#9a6a00; }
+.co-guide .co-map .yes span { background:rgba(46,154,98,.15); color:var(--fe-high); } .co-guide .co-map .no span { background:rgba(217,162,27,.18); color:#7d5500; }
 html.theme-dark .co-guide .co-map .no span { color:var(--fe-mid); }
 .co-guide .co-map small { font-size:.78rem; line-height:1.4; color:var(--fe-muted); }
 .co-guide .co-rails { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:20px 0; }
@@ -22,7 +22,7 @@ html.theme-dark .co-guide .co-route.maybe em { color:var(--fe-mid); }
 @media(max-width:560px) { .co-guide .co-map, .co-guide .co-rails, .co-guide .co-checks { grid-template-columns:1fr; } .co-guide .co-route { grid-template-columns:1fr auto; } .co-guide .co-route span { grid-column:1/-1; } }
 .co-guide .co-steps { display:grid; gap:10px; margin:22px 0; }
 .co-guide .co-steps > div { display:grid; grid-template-columns:48px 1fr; column-gap:16px; padding:18px 20px; border-radius:16px; border:1px solid var(--fe-border); background:var(--fe-raised); color:var(--fe-ink); }
-.co-guide .co-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:'DM Serif Display',serif; font-size:1.4rem; font-weight:400; }
+.co-guide .co-steps > div > b { grid-row:span 2; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--fe-accent); color:#fff; font-family:var(--f-display);font-weight:700; font-size:1.4rem; font-weight:400; }
 html.theme-dark .co-guide .co-steps > div > b { color:#10201e; }
 html body.fe-page.page-blog-article .blog-post-content .co-steps h3 { margin:2px 0 4px !important; padding:0 !important; font-size:1.05rem !important; color:var(--fe-ink) !important; }
 html body.fe-page.page-blog-article .blog-post-content .co-steps p { margin:0 !important; font-size:.9rem !important; line-height:1.55 !important; color:var(--fe-muted) !important; max-width:none; }
