@@ -2,7 +2,7 @@ import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
-import { pavedStrip } from '../gfx/surfaces';
+import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
@@ -15,6 +15,13 @@ import type { AABB } from './nav';
 // east end of the street is built lazily when the player first walks toward it.
 
 export const SIDEWALK_Z = 3.3;
+/** Tyres follow the dropped kerb and descend onto the service road behind the shops. */
+export function vehicleGround(z: number) {
+  const street = THREE.MathUtils.smoothstep(z, SIDEWALK_Z - 0.3, SIDEWALK_Z + 0.4);
+  const alley = 1 - THREE.MathUtils.smoothstep(z, -15.4, -13.0);
+  return -0.12 * Math.max(street, alley);
+}
+
 export const WORLD_X0 = -41;
 
 export interface GateDef {
@@ -114,6 +121,45 @@ const kerbClear = (x: number, r: number) => !KERB_CLEAR.some(([a, c]) => x + r >
 /** Where the zebra crossings are: in front of the first street's plaza and at every district gate. */
 const CROSSINGS = [26, ...GATES.map((g) => g.x)];
 
+type StreetSpan = [number, number];
+
+const DRIVEWAYS: StreetSpan[] = [[HOME.garage.x0, HOME.garage.x1]];
+const LOADING_BAYS: StreetSpan[] = [];
+for (const site of BUSINESSES) {
+  if (site.driveway) DRIVEWAYS.push([site.lotX + site.driveway.x0, site.lotX + site.driveway.x1]);
+  if (site.shell.forecourt) DRIVEWAYS.push([site.lotX - site.shell.forecourt, site.lotX]);
+  for (const station of site.stations) {
+    if (station.type !== 'service' || station.kind !== 'delivery') continue;
+    const slots = station.carSlots!.map(([x]) => site.lotX + x);
+    const half = station.vehicle === 'truck' ? 3.6 : station.vehicle === 'van' ? 2.4 : 1.2;
+    LOADING_BAYS.push([Math.min(...slots) - half, Math.max(...slots) + half]);
+  }
+}
+const CROSSWALKS: StreetSpan[] = CROSSINGS.map(x => [x - 1.55, x + 1.55]);
+const PARKING_CLEAR = [...CROSSWALKS, ...DRIVEWAYS, ...LOADING_BAYS];
+const BAY_LENGTH = 6.2;
+const bayCentre = (index: number) => -0.4 + index * BAY_LENGTH;
+const canPark = (x: number) => !PARKING_CLEAR.some(([a, b]) => x + BAY_LENGTH / 2 > a - 0.3 && x - BAY_LENGTH / 2 < b + 0.3);
+
+/** Level kerbs at crossings and vehicle entrances. The dropped section slopes down to the asphalt. */
+function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
+  let from = -80;
+  const solid = (a: number, end: number) => {
+    if (end > a) b.box(end - a, 0.2, 0.3, 0xb9b3a6, (a + end) / 2, -0.2, z);
+  };
+  for (const [a, end] of [...openings].sort((left, right) => left[0] - right[0])) {
+    solid(from, a);
+    const start = Math.max(a, from);
+    if (end <= start) continue;
+    // The pavement is level at the inside lip and the outside lip meets the road.
+    const drop = 0.112, width = 0.3;
+    b.box(end - start, 0.025, Math.hypot(width, drop), 0xc4beb1,
+      (start + end) / 2, -drop / 2 - 0.025, z, { rx: roadSide * Math.atan2(drop, width) });
+    from = end;
+  }
+  solid(from, GROUND_END);
+}
+
 export class Street {
   obstacles: AABB[] = [];
   private traffic: Traffic[] = [];
@@ -151,6 +197,7 @@ export class Street {
       mesh.rotation.y = -Math.PI / 2;
       mesh.add(vehicleLamps('car', 0.01));
       const t = { mesh, x: -30 + i * 42, speed: 5.5 + i * 0.7 };
+      mesh.position.set(t.x, -0.12, 10.25);
       this.traffic.push(t);
       stage.scene.add(mesh);
     }
@@ -177,32 +224,31 @@ export class Street {
     const L = GROUND_END + 80;
     const cx = (GROUND_END - 80) / 2;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
-    b.box(L, 0.1, 9.2, ASPHALT, cx, -0.22, 8.0);
+    const asphalt = roadSurface(L, SIDEWALK_Z, 12.6);
+    asphalt.position.set(cx, -0.12, (SIDEWALK_Z + 12.6) / 2);
+    this.stage.scene.add(asphalt);
     b.box(L, 0.14, SIDEWALK_Z, PAVING, cx, -0.16, SIDEWALK_Z / 2);
-    b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, SIDEWALK_Z + 0.15);
+    kerb(b, SIDEWALK_Z + 0.15, 1, [...CROSSWALKS, ...DRIVEWAYS]);
     b.box(L, 0.14, 3.0, PAVING, cx, -0.16, 14.1);
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
     const nearPavement = pavedStrip(L, SIDEWALK_Z, 2, PAVING, PAVING_D, true);
     nearPavement.position.set(cx, 0, SIDEWALK_Z / 2);
     const farPavement = pavedStrip(L, 3, 2.5, PAVING, PAVING_D);
     farPavement.position.set(cx, 0, 14.1);
-    const parking = pavedStrip(L, 2.3, 1.1, 0x6c6866, 0x625e5c);
-    parking.position.set(cx, -0.117, SIDEWALK_Z + 1.25);
-    this.stage.scene.add(nearPavement, farPavement, parking);
-    b.box(L, 0.006, 0.8, 0x3f8f6a, cx, -0.122, 11.62);
-    b.box(L, 0.006, 0.08, 0xf4f1e6, cx, -0.121, 11.18);
+    this.stage.scene.add(nearPavement, farPavement);
     for (let x = -50; x <= GROUND_END - 20; x += 18) {
       const q = at(x);
       if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
-      for (const dx of [-0.24, 0.24]) q.cyl(0.14, 0.14, 0.006, 0xf4f1e6, x + dx, -0.119, 11.62, { seg: 10 });
-      q.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x - 0.24, -0.118, 11.62, { seg: 10 });
-      q.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x + 0.24, -0.118, 11.62, { seg: 10 });
-      q.box(0.5, 0.008, 0.04, 0xf4f1e6, x, -0.117, 11.58, { ry: 0.3 });
+      // A bicycle seen side-on and stencilled onto the cycle lane.
+      for (const dx of [-0.26, 0.26]) q.torus(0.125, 0.023, 0xe2e3d2, x + dx, -0.101, 11.69, { rx: -Math.PI / 2, seg: 12, rings: 4 });
+      const stroke = (x0: number, z0: number, x1: number, z1: number) =>
+        q.box(Math.hypot(x1 - x0, z1 - z0), 0.006, 0.04, 0xe2e3d2,
+          x + (x0 + x1) / 2, -0.108, 11.69 + (z0 + z1) / 2, { ry: Math.atan2(z0 - z1, x1 - x0) });
+      stroke(-0.26, 0, -0.09, -0.15); stroke(-0.09, -0.15, 0, 0);
+      stroke(-0.26, 0, 0, 0); stroke(0, 0, 0.14, -0.17); stroke(0.14, -0.17, 0.26, 0);
+      stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
     }
-    // the far pavement's kerb and gutters on the road
-    b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, 12.45);
-    b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, SIDEWALK_Z + 0.45);
-    b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, 12.15);
+    kerb(b, 12.45, -1, CROSSWALKS);
     // road details: manholes, drains at the kerb, patches of newer asphalt
     for (let x = -52; x <= GROUND_END - 20; x += 23) {
       const q = at(x);
@@ -216,21 +262,32 @@ export class Street {
       D.drain(q.push(x, -0.12, SIDEWALK_Z + 0.35)); q.pop();
       D.drain(q.push(x + 8, -0.12, 12.25)); q.pop();
     }
-    // zebra crossings
+    const paint = 0xe4dfcf;
+    // Leave the crossing and its approaches free of parking and centre-line paint.
     for (const c of CROSSINGS) {
       const q = at(c);
-      for (let z = 4.0; z < 12.2; z += 0.9) q.box(3.0, 0.006, 0.45, 0xf4f1e6, c, -0.115, z + 0.22);
-      q.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 3.72);
-      q.box(3.2, 0.006, 0.12, 0xf4f1e6, c, -0.115, 12.28);
+      for (let z = 3.83; z < 12.2; z += 0.88) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
+      q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, 7.26);
+      q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, 10.01);
     }
-    // lane markings
-    for (let x = -60; x <= GROUND_END - 20; x += 4) {
+    for (let x = -76; x < GROUND_END - 2; x += 5.2) {
+      if (CROSSINGS.some(c => Math.abs(c - x) < 3.8)) continue;
+      at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, 8.79);
+    }
+    for (let i = -12; bayCentre(i) + BAY_LENGTH / 2 < GROUND_END; i++) {
+      const x = bayCentre(i);
+      if (!canPark(x)) continue;
       const q = at(x);
-      if (CROSSINGS.some((c) => Math.abs(c - x) < 2.6)) continue;
-      q.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
+      // Short L-shaped corners leave more of the kerb visible than a full white grid.
+      for (const side of [-1, 1]) {
+        const edge = x + side * (BAY_LENGTH / 2 - 0.17);
+        q.box(0.09, 0.006, 0.58, paint, edge, -0.114, 5.35);
+        q.box(0.56, 0.006, 0.09, paint, edge - side * 0.325, -0.114, 5.595);
+      }
     }
-    b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
-    for (let x = -60; x <= GROUND_END - 20; x += 6.2) { const q = at(x); q.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.112, 4.6); }
+    for (let x = -77; x < GROUND_END - 1; x += 2.6) {
+      if (!CROSSINGS.some(c => Math.abs(c - x) < 2.7)) at(x).box(1.65, 0.005, 0.09, paint, x, -0.115, 11.22);
+    }
     // park across the street
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
       const q = at(x);
@@ -251,7 +308,10 @@ export class Street {
     const cx = (dw.x0 + dw.x1) / 2;
     b.box(dw.x1 - dw.x0, 0.012, 16.6, ASPHALT, cx, 0, -5.0);
     b.box(dw.x1 - dw.x0, 0.2, 13.5, ASPHALT, cx, -0.2, -6.9);
-    for (let z = -11; z < 2; z += 2.6) b.box(0.14, 0.006, 1.2, 0xf4d35e, cx, 0.012, z);
+    for (const z of [0.8, -9.6]) {
+      b.slab([[-0.14, 0.68], [0.14, 0.68], [0.14, -0.02], [0.46, -0.02],
+        [0, -0.72], [-0.46, -0.02], [-0.14, -0.02]], 0.006, 0xe7d4a5, cx, 0.017, z);
+    }
     b.box(0.2, 0.16, 12.6, 0xe8e2d2, dw.x0 - 0.1, 0, -6.3);
     // far west, past the home plot
     M.backdropBuilding(b.push(-49, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
@@ -291,7 +351,8 @@ export class Street {
     const night = new NightBuilder();
     // lamps and street trees along the kerb (none in front of a gate's billboard)
     for (let x = Math.ceil(x0 / 8) * 8; x < x1; x += 8) {
-      if (x > -6 && x < 0) continue;
+      if (DRIVEWAYS.some(([a, b]) => x + 1 > a - 0.3 && x + 1 < b + 0.3)) continue;
+      if (CROSSINGS.some(c => Math.abs(x + 1 - c) < 1.8)) continue;
       if (GATES.some((g) => Math.abs(x + 1 - g.x) < 4.7)) continue;
       M.lampPost(b.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); b.pop();
       M.lampGlow(glow.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); glow.pop();
@@ -360,10 +421,11 @@ export class Street {
       for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
       for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
     }
-    for (const [x, c] of parked) {
-      if (x < x0 || x >= x1) continue;
+    for (const [nearX, c] of parked) {
+      const x = bayCentre(Math.round((nearX + 0.4) / BAY_LENGTH));
+      if (x < x0 || x >= x1 || !canPark(x)) continue;
       const car = M.carMesh(M.CAR_COLORS[c]);
-      car.position.set(x, -0.11, 4.6);
+      car.position.set(x, -0.12, 4.65);
       car.rotation.y = Math.PI / 2;
       this.stage.scene.add(car);
     }
@@ -1065,19 +1127,23 @@ export class Street {
     if (!this.financialBuilt && playerX > 392) this.buildFinancial();
     if (!this.internationalBuilt && playerX > 450) this.buildInternational();
     // nose to tail, each car keeps its distance from the one in front (and from a plough)
-    const order = [...this.traffic].sort((a, b) => a.x - b.x);
-    let front = this.plough === null ? -Infinity : this.plough + 6.6;
-    if (this.plough !== null) {
-      for (const t of order) {
-        if (t.x < this.plough - 4) continue;
-        t.x = Math.max(t.x - t.speed * dt, front);
-        front = t.x + 5.2;
-      }
-    }
+    let entry = playerX + 72;
     for (const t of this.traffic) {
-      if (this.plough === null || t.x < this.plough - 4) t.x -= t.speed * dt;
-      if (t.x < playerX - 70) { t.x = playerX + 70 + Math.random() * 30; t.speed = 5 + Math.random() * 3; }
-      t.mesh.position.set(t.x, -0.11, 10.25);
+      if (t.x >= playerX - 70 && t.x <= playerX + 140) continue;
+      // Wrap off camera into a clear stretch, including straight after fast travel.
+      while (this.traffic.some(other => other !== t && Math.abs(other.x - entry) < 7)) entry += 9;
+      t.x = entry;
+      t.speed = 5 + Math.random() * 3;
+      entry += 14 + Math.random() * 10;
+    }
+    this.traffic.sort((a, b) => a.x - b.x);
+    let ahead = -Infinity;
+    for (const t of this.traffic) {
+      let limit = ahead + 5.3;
+      if (this.plough !== null && t.x >= this.plough - 4) limit = Math.max(limit, this.plough + 6.6);
+      t.x = Math.max(t.x - t.speed * dt, limit);
+      ahead = t.x;
+      t.mesh.position.set(t.x, -0.12, 10.25);
     }
   }
 }

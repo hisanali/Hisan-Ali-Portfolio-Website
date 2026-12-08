@@ -328,6 +328,19 @@ const summer = await page.evaluate(() => {
 });
 check('out of winter it never snows', !summer.includes('snow') && summer.length >= 3, summer.join(','));
 
+const minSpacing = await page.evaluate(() => {
+  const street = window.__es.street;
+  street.traffic.forEach((car, i) => { car.x = i * 8; car.speed = 3 + 2 * i; });
+  let closest = Infinity;
+  for (let frame = 0; frame < 2400; frame++) {
+    street.update(1 / 30, 20);
+    const positions = street.traffic.map(car => car.x).sort((a, b) => a - b);
+    for (let i = 1; i < positions.length; i++) closest = Math.min(closest, positions[i] - positions[i - 1]);
+  }
+  return closest;
+});
+check('faster street cars keep a gap when catching up or re-entering traffic', minSpacing >= 5.25, minSpacing.toFixed(2));
+
 check('no errors in the console', errors.length === 0, errors.slice(0, 3).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);
 await browser.close();

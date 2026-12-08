@@ -715,7 +715,7 @@ export class Game {
     if (winter) snow.cover = Math.min(1, snow.cover + dt / (snowing ? 35 : 140));
     else snow.cover = Math.max(0, snow.cover - dt / 50);
     snow.update(dt, snowing ? WINTER.refill : null);
-    this.winter.update(dt, snow.cover, snowing, this.player.x);
+    this.winter.update(dt, snow.cover, snowing, this.player.x, winter);
   }
 
   /** Changes the weather now. Normally it changes by itself; tests and events call this. */

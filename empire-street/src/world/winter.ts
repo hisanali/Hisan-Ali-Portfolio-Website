@@ -239,8 +239,9 @@ export class Winter {
   /** True while any winter vehicle is out on the street. */
   get busy() { return this.ploughs.some((p) => p.active) || this.sweeper.active; }
 
-  update(dt: number, cover: number, snowing: boolean, playerX: number) {
-    const on = cover > 0.25;
+  update(dt: number, cover: number, snowing: boolean, playerX: number, winter: boolean) {
+    // Once spring starts, vehicles already on screen finish their pass and no new ones set out.
+    const on = winter && cover > 0.25;
     const showMen = cover > 0.55;
     if (showMen && !this.snowmenBuilt) this.buildSnowmen();
     this.snowmen.visible = showMen;

@@ -18,6 +18,7 @@ import * as M from '../gfx/models';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
+import { vehicleGround } from './street';
 import { buildShell, type Shell } from './shell';
 
 export interface Ctx {
@@ -1826,7 +1827,7 @@ export class Site {
         const van = !!s.def.vehicle;
         const kind = s.def.vehicle === 'truck' ? 'truck' : s.def.vehicle === 'van' ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
         const mesh = kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
-        mesh.add(vehicleLamps(kind, 0.13));
+        mesh.add(vehicleLamps(kind, 0.025));
         mesh.userData.vehicle = {kind, color};
         const car = new Car(s, mesh);
         car.express = !!s.def.express && Math.random() < s.def.express.chance;
@@ -1835,7 +1836,7 @@ export class Site {
         car.order = order;
         car.vip = vip;
         if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
-        car.mesh.position.set(car.x, -0.1, car.z);
+        car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
         this.ctx.stage.scene.add(car.mesh);
         s.cars.push(car);
         this.cars.push(car);
@@ -2551,15 +2552,35 @@ export class Site {
     return [lx, -this.depth - 1.5, lx - 2.5, -this.depth - 3.6, this.x0 - 44, -this.depth - 3.6];
   }
 
-  private setCarRoute(car: Car, pts: number[]) { car.route = pts; }
+  private setCarRoute(car: Car, pts: number[]) {
+    // Round the corners once, as the route changes. Keep the exact final service slot.
+    const path = [car.x, car.z, ...pts];
+    const route: number[] = [];
+    for (let i = 2; i < path.length - 2; i += 2) {
+      const x = path[i], z = path[i + 1];
+      const dx = x - path[i - 2], dz = z - path[i - 1];
+      const ex = path[i + 2] - x, ez = path[i + 3] - z;
+      const incoming = Math.hypot(dx, dz), outgoing = Math.hypot(ex, ez);
+      if (Math.min(incoming, outgoing) < 0.05) continue;
+      const radius = Math.min(1.6, incoming * 0.45, outgoing * 0.45);
+      const ax = x - dx / incoming * radius, az = z - dz / incoming * radius;
+      const bx = x + ex / outgoing * radius, bz = z + ez / outgoing * radius;
+      route.push(ax, az, (ax + 2 * x + bx) / 4, (az + 2 * z + bz) / 4, bx, bz);
+    }
+    route.push(pts[pts.length - 2], pts[pts.length - 1]);
+    car.route = route;
+  }
 
   private routeToSlot(car: Car, slot: number, s: ServiceRT): number[] {
     const [sx, sz] = s.def.carSlots![slot];
     const tx = this.wx(sx);
-    if (s.def.kind === 'delivery') return car.z > 5.6 ? [tx - 4.5, 6.9, tx - 1.6, 5.1, tx, sz] : [tx, sz];
+    if (s.def.kind === 'delivery') {
+      if (car.z <= 5.6) return [tx, sz];
+      return [tx - 4.5, 6.9, tx - 2, sz, tx, sz];
+    }
     if (s.def.kind === 'bay') return car.z > 3.2 ? [tx - 5, 6.9, tx - 1.2, 5.4, tx, 2.6, tx, sz] : [tx, sz];
     if (car.z > 3.2) {
-      if (slot === 2) return [tx - 5, 6.6, tx, sz];
+      if (slot === 2) return [tx - 5, 6.6, tx - 1.8, sz, tx, sz];
       const lane = this.x0 - 2.8;
       return [lane - 5, 6.9, lane - 1.2, 5.4, lane, 2.6, tx, sz];
     }
@@ -2578,7 +2599,9 @@ export class Site {
           car.slot = idx;
           car.atSlot = false;
           car.state = 'drive';
-          this.setCarRoute(car, this.routeToSlot(car, idx, s));
+          const approach = this.routeToSlot(car, idx, s);
+          while (approach.length > 2 && approach[0] < car.x - 0.15) approach.splice(0, 2);
+          this.setCarRoute(car, approach);
         }
       }
       // follow route
@@ -2614,7 +2637,7 @@ export class Site {
           car.rot += diff * Math.min(1, dt * 5);
         }
       }
-      car.mesh.position.set(car.x, car.z > 3.3 ? -0.11 : 0, car.z);
+      car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
       car.mesh.rotation.y = car.rot;
       if (car.dead) {
         car.mesh.removeFromParent();

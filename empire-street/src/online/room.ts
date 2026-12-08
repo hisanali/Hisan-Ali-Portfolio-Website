@@ -1,3 +1,4 @@
+import { vehicleGround } from '../world/street';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
 import type { SaveData } from '../core/state';
@@ -518,7 +519,7 @@ export class OnlineRoom {
       const blend = Math.hypot(car.x - mesh.position.x, car.z - mesh.position.z) > 4 ? 1 : k;
       mesh.position.x += (car.x - mesh.position.x) * blend;
       mesh.position.z += (car.z - mesh.position.z) * blend;
-      mesh.position.y = mesh.position.z > 3.3 ? -0.11 : 0;
+      mesh.position.y = vehicleGround(mesh.position.z);
       mesh.rotation.y = angleLerp(mesh.rotation.y, car.rot, blend);
     }
   }
@@ -534,10 +535,10 @@ export class OnlineRoom {
       let mesh = this.cars.get(car.id);
       if (!mesh) {
         mesh = { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
-        mesh.add(vehicleLamps(car.kind, 0.13));
+        mesh.add(vehicleLamps(car.kind, 0.025));
         this.game.stage.scene.add(mesh);
         this.cars.set(car.id, mesh);
-        mesh.position.set(car.x, car.z > 3.3 ? -0.11 : 0, car.z);
+        mesh.position.set(car.x, vehicleGround(car.z), car.z);
         mesh.rotation.y = car.rot;
       }
     }

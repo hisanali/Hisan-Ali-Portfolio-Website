@@ -174,6 +174,38 @@ export function pavedStrip(length: number, width: number, period: number, base: 
     rect(ctx, 0, width - 0.6, period, 0.6, joint);
     for (const x of [0.5, 1.5]) rect(ctx, x - 0.02, width - 0.6, 0.04, 0.6, 0xb9b3a6);
   }
+  return repeatingStrip(canvas, length, width, period);
+}
+
+/** A single filtered asphalt tile shared by the whole road, including the cycle lane and gutters. */
+export function roadSurface(length: number, nearZ: number, farZ: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const pixels = ctx.createImageData(canvas.width, canvas.height);
+  const random = rng(391);
+  for (let row = 0; row < canvas.height; row++) {
+    const z = nearZ + (row + 0.5) / canvas.height * (farZ - nearZ);
+    const parking = z < 5.7;
+    const cycle = z >= 11.24 && z < 12.03;
+    const gutter = z < 3.73 || z > 12.05;
+    const base = gutter ? [73, 79, 80] : cycle ? [69, 115, 99] : parking ? [103, 102, 100] : [91, 97, 102];
+    const tyreTrack = Math.min(...[6.6, 8.05, 9.5, 10.94].map(centre => Math.abs(z - centre)));
+    const wear = 3 * Math.max(0, 1 - tyreTrack / 0.36);
+    for (let x = 0; x < canvas.width; x++) {
+      const grain = (random() - 0.5) * 8 - wear;
+      const i = 4 * (row * canvas.width + x);
+      pixels.data[i] = base[0] + grain;
+      pixels.data[i + 1] = base[1] + grain;
+      pixels.data[i + 2] = base[2] + grain;
+      pixels.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return repeatingStrip(canvas, length, farZ - nearZ, 16);
+}
+
+function repeatingStrip(canvas: HTMLCanvasElement, length: number, width: number, period: number) {
   const material = surfaceMaterial(canvas);
   material.map!.wrapS = THREE.RepeatWrapping;
   material.map!.repeat.x = length / period;

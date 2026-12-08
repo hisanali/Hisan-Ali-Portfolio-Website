@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ThemeDef } from '../config/types';
 import { Builder, MAT, shade } from './builder';
 
@@ -882,33 +883,100 @@ export function backdropBuilding(b: Builder, w: number, h: number, d: number, co
   }
 }
 
+export const CAR_COLORS = [0xe56857, 0x5689b6, 0xf4b840, 0x548b76, 0xf5ede0, 0x997bbc, 0x3a9b9e, 0x56677b];
 const carCache = new Map<number, THREE.BufferGeometry>();
+type CarPoint = [number, number, number];
 
-/** Car body facing +z. Geometry is cached per colour and shared between cars. */
+/** The glass and painted pillars share panel edges. The sloped windscreens stay readable from above. */
+function carCabin(color: number, rear: number, roofRear: number, roofFront: number, height: number) {
+  function ring(width: number, back: number, front: number, y: number): CarPoint[] {
+    const cut = 0.12;
+    return [[-width + cut, y, front], [width - cut, y, front], [width, y, front - cut],
+      [width, y, back + cut], [width - cut, y, back], [-width + cut, y, back],
+      [-width, y, back + cut], [-width, y, front - cut]];
+  }
+  const base = ring(0.76, rear, 0.99, 0.79);
+  const roof = ring(0.61, roofRear, roofFront, height);
+  const lerp = (a: CarPoint, b: CarPoint, t: number): CarPoint =>
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  // A single low-poly shell with individually coloured panes and solid roof.
+  const vertices: number[] = [], colors: number[] = [];
+  const tint = new THREE.Color();
+  function triangle(a: CarPoint, b: CarPoint, c: CarPoint, paint: number, sky = paint) {
+    vertices.push(...a, ...b, ...c);
+    for (const point of [a, b, c]) {
+      tint.set(point[1] === height ? sky : paint);
+      colors.push(tint.r, tint.g, tint.b);
+    }
+  }
+  for (let i = 0; i < base.length; i++) {
+    const j = (i + 1) % base.length;
+    const strip = (from: number, to: number, paint: number, sky = paint) => {
+      const a = lerp(base[i], base[j], from), b = lerp(base[i], base[j], to);
+      const c = lerp(roof[i], roof[j], to), d = lerp(roof[i], roof[j], from);
+      triangle(a, b, c, paint, sky); triangle(a, c, d, paint, sky);
+    };
+    if (i === 2 || i === 6) {
+      const divider = i === 2 ? 0.48 : 0.52;
+      strip(0, divider - 0.025, 0x30424e, 0x66818a);
+      strip(divider - 0.025, divider + 0.025, 0x28363c);
+      strip(divider + 0.025, 1, 0x30424e, 0x66818a);
+    } else if (i === 0 || i === 4) {
+      strip(0, 1, i === 0 ? 0x455c67 : 0x394c56, i === 0 ? 0x91abb5 : 0x718c97);
+    } else {
+      strip(0, 1, color);
+    }
+    triangle(roof[i], roof[j], [0, height, (roofRear + roofFront) / 2], color);
+  }
+  const glass = new THREE.BufferGeometry();
+  glass.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  glass.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  glass.computeVertexNormals();
+  const indexed = mergeVertices(glass);
+  glass.dispose();
+  return indexed;
+}
+
+/** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
 export function carGeometry(color: number): THREE.BufferGeometry {
   const hit = carCache.get(color);
   if (hit) return hit;
   const b = new Builder();
-  b.box(1.76, 0.52, 3.7, color, 0, 0.3, 0, { r: 0.2 });
-  b.box(1.56, 0.5, 1.9, shade(color, 0.12), 0, 0.78, -0.25, { r: 0.2 });
-  b.box(1.6, 0.3, 1.5, 0x2a3a4c, 0, 0.86, -0.25, { r: 0.08 });
-  b.box(1.3, 0.3, 1.94, 0x2a3a4c, 0, 0.86, -0.25, { r: 0.08 });
-  for (const x of [-0.82, 0.82]) for (const z of [-1.15, 1.15]) {
-    b.cyl(0.34, 0.34, 0.24, 0x24262e, x, 0.34, z, { rz: Math.PI / 2, seg: 12 });
-    b.cyl(0.16, 0.16, 0.26, 0xc9ced6, x, 0.34, z, { rz: Math.PI / 2, seg: 8 });
+  const index = CAR_COLORS.indexOf(color);
+  const wagon = index === 3 || index === 4;
+  const hatch = index === 0 || index === 5 || index === 6;
+  const rear = wagon ? -1.57 : hatch ? -1.37 : -1.16;
+  const roofRear = wagon ? -1.36 : hatch ? -1.13 : -0.66;
+  const roofFront = hatch ? 0.51 : 0.38;
+  const height = wagon ? 1.44 : hatch ? 1.38 : 1.28;
+  const trim = 0x343c42;
+  b.box(1.57, 0.24, 3.48, trim, 0, 0.24, 0, { r: 0.09 });
+  b.box(1.78, 0.53, 3.7, color, 0, 0.285, 0, { r: 0.16 });
+  b.box(1.45, 0.055, 0.73, color, 0, 0.785, 1.29, { r: 0.025 });
+  for (const side of [-1, 1]) {
+    const x = side * 0.82;
+    for (const z of [-1.17, 1.14]) {
+      b.cyl(0.335, 0.335, 0.23, 0x272b31, x, 0.335 - 0.115, z, { rz: Math.PI / 2, seg: 12 });
+      b.cyl(0.185, 0.185, 0.04, 0x9da8ae, side * 0.936, 0.315, z, { rz: Math.PI / 2, seg: 10 });
+      b.cyl(0.094, 0.094, 0.032, 0x505e69, side * 0.96, 0.319, z, { rz: Math.PI / 2, seg: 8 });
+    }
+    b.box(0.19, 0.105, 0.23, color, side * 0.823, 0.865, 0.61, { r: 0.045 });
+    b.box(0.035, 0.044, 0.18, trim, side * 0.882, 0.685, -0.15);
+    if (wagon) b.box(0.065, 0.06, 1.43, trim, side * 0.47, height - 0.01, -0.5, { r: 0.02 });
+    b.box(0.43, 0.135, 0.085, 0xffedce, side * 0.58, 0.52, 1.837, { r: 0.028 });
+    b.box(0.43, 0.14, 0.085, 0xcc4542, side * 0.58, 0.53, -1.837, { r: 0.028 });
   }
-  for (const x of [-0.58, 0.58]) {
-    b.box(0.34, 0.14, 0.06, 0xfff4c2, x, 0.56, 1.84, { r: 0.03 });
-    b.box(0.34, 0.12, 0.06, 0xe5484d, x, 0.58, -1.84, { r: 0.03 });
-  }
-  b.box(1.5, 0.14, 0.1, 0x30333d, 0, 0.3, 1.86, { r: 0.04 });
-  b.box(1.5, 0.14, 0.1, 0x30333d, 0, 0.3, -1.86, { r: 0.04 });
-  const g = b.geometry();
-  carCache.set(color, g);
-  return g;
+  b.box(0.87, 0.11, 0.06, trim, 0, 0.455, 1.852, { r: 0.025 });
+  b.box(1.47, 0.1, 0.115, trim, 0, 0.335, -1.82, { r: 0.035 });
+  b.box(0.36, 0.115, 0.035, 0xf2e6cb, 0, 0.51, -1.858);
+  const body = b.geometry();
+  const cabin = carCabin(color, rear, roofRear, roofFront, height);
+  const geometry = mergeGeometries([body, cabin])!;
+  body.dispose(); cabin.dispose();
+  carCache.set(color, geometry);
+  return geometry;
 }
-
-export const CAR_COLORS = [0xf2706a, 0x4c8df6, 0xffc23d, 0x57c785, 0xfbf8f2, 0xa97bf0, 0x38bdc8, 0x6d7b8d];
 
 const scooterCache = new Map<number, THREE.BufferGeometry>();
 
