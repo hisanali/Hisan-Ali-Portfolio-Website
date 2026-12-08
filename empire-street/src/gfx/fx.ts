@@ -67,8 +67,14 @@ export class Particles {
       n++;
     }
     this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.visible = n > 0;
+    if (n) {
+      for (const attribute of [this.mesh.instanceMatrix, this.mesh.instanceColor!]) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, n * attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
+    }
   }
 }
 

@@ -279,7 +279,7 @@ export class Street {
       x += w;
       i++;
     }
-    this.add(b);
+    b.addSpatialMeshes(this.stage.scene, 16);
     const g = glow.mesh(MAT.glow, false);
     g.visible = false;
     this.glow.push(g);
@@ -371,7 +371,7 @@ export class Street {
       this.stage.scene.add(car);
     }
     if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, 2.7)); b.pop(); }
-    if (!b.empty) this.add(b);
+    b.addSpatialMeshes(this.stage.scene, 16);
     if (!night.empty) this.stage.scene.add(night.build());
     if (!glow.empty) {
       const g = glow.mesh(MAT.glow, false);

@@ -69,6 +69,10 @@ export function validScene(scene) {
     validPlayers(scene.players) &&
     Array.isArray(scene.chars) &&
     scene.chars.length <= 1500 &&
+    (scene.charIds === undefined ||
+      (Array.isArray(scene.charIds) && scene.charIds.length === scene.chars.length &&
+        scene.charIds.every((id) => Number.isSafeInteger(id) && id > 0) &&
+        new Set(scene.charIds).size === scene.charIds.length)) &&
     scene.chars.every(
       (v) =>
         Array.isArray(v) &&

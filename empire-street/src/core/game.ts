@@ -1412,7 +1412,7 @@ export class Game {
     stage.setPower(this.event?.kind !== 'powercut', dt);
     stage.setTime(this.save.clock);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
-    this.chars.begin(this.player.x, 24 + 16 * this.stage.zoom);
+    this.chars.begin(stage.camera);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);
     if (this.room) this.room.draw(this.chars,this.bubbles,dt, () => { for (const s of this.sites) s.draw(dt); });

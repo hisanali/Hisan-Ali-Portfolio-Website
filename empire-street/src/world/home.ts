@@ -340,6 +340,7 @@ export class Home {
     const cx = (H.x0 + H.x1) / 2;
     const w = H.x1 - H.x0;
     b.box(w, 0.03, -H.z0, owned ? 0x86cb73 : 0x9fcf86, cx, 0, H.z0 / 2);
+    this.add(this.groups.always, b, false);
     // the front fence, with a gate onto the path once the plot is the player's
     const gaps: [number, number][] = owned ? [H.gate] : [];
     if (this.has('garage')) gaps.push([H.garage.x0 + 0.2, H.garage.x1 - 0.2]);
@@ -360,7 +361,7 @@ export class Home {
     }
     M.fence(b.push(cx, 0, H.z0), w, TRIM); b.pop();
     this.ground.push({ x0: H.x0, x1: H.x1, z0: H.z0 - 0.3, z1: H.z0 + 0.15 });
-    this.add(this.groups.always, b, false)!.receiveShadow = true;
+    b.addSpatialMeshes(this.groups.always, 8, false);
     if (!owned) {
       const board = new Builder();
       for (const px of [-1.2, 1.2]) board.box(0.12, 1.6, 0.12, 0x6b7280, H.door + px, 0, -0.9);

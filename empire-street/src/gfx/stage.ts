@@ -88,6 +88,7 @@ export class Stage {
   private ratio: number;
   private frameAvg = 16;
   private ratioTimer = 0;
+  private shadowAge = Infinity;
   /**
    * Seconds before the resolution may go back up. Every drop makes the next wait longer, so a
    * device that sits near the limit settles on one resolution instead of see-sawing (each
@@ -116,8 +117,8 @@ export class Stage {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.coarse = coarse;
     this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || window.devicePixelRatio < 2.5, powerPreference: 'high-performance' });
-    this.maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 2 : 2);
-    this.ratio = this.maxRatio;
+    this.maxRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.ratio = Math.min(this.maxRatio, coarse ? 1.5 : 2);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -181,6 +182,7 @@ export class Stage {
     this.camera.fov = aspect < 1 ? 46 : 34;
     this.camera.far = 120 + dist;
     this.camera.updateProjectionMatrix();
+    this.shadowAge = Infinity;
     // The haze starts behind what is in view, and shadows cover everything on screen.
     const fog = this.scene.fog as THREE.Fog;
     fog.near = dist + 20;
@@ -211,6 +213,7 @@ export class Stage {
 
   snapTo(x: number, z: number) {
     this.lead(this.focus, x, z);
+    this.shadowAge = Infinity;
   }
 
   addShake(a: number) { this.shake = Math.min(0.5, this.shake + a); }
@@ -344,24 +347,32 @@ export class Stage {
   }
 
   render(frameMs: number, dt: number) {
-    this.frameAvg += (frameMs - this.frameAvg) * 0.05;
+    this.frameAvg += (Math.min(100, frameMs) - this.frameAvg) * 0.05;
     this.ratioTimer += dt;
     this.raiseHold -= dt;
+    // Under load, reuse the last shadow map between updates. Movement and input still run every frame.
+    const shadow = this.sun.shadow;
+    this.shadowAge += frameMs;
+    shadow.autoUpdate = this.quality !== 'auto' || this.frameAvg < 22;
+    if (shadow.autoUpdate || this.shadowAge >= Math.min(80, 2 * this.frameAvg) || !shadow.map) {
+      shadow.needsUpdate = true;
+      this.shadowAge = 0;
+    }
     if (this.ratioTimer > 1.5 && this.quality === 'auto') {
       this.ratioTimer = 0;
       let next = this.ratio;
       if (this.frameAvg > 25 && this.ratio > 0.7) {
-        next = Math.max(0.7, Math.round((this.ratio - 0.2) * 10) / 10);
+        const target = Math.min(this.ratio - 0.1, this.ratio * Math.sqrt(18 / this.frameAvg));
+        next = Math.max(0.7, Math.round(target * 10) / 10);
         this.drops++;
         this.raiseHold = Math.min(120, 8 * 2 ** this.drops);
-      } else if (this.frameAvg < 15 && this.raiseHold <= 0 && this.ratio < this.maxRatio) {
+      } else if (this.frameAvg < 17.2 && this.raiseHold <= 0 && this.ratio < this.maxRatio) {
         next = Math.min(this.maxRatio, Math.round((this.ratio + 0.1) * 10) / 10);
         this.raiseHold = 6;
       }
       if (next !== this.ratio) {
         this.ratio = next;
         this.renderer.setPixelRatio(next);
-        this.renderer.setSize(this.width, this.height, false);
       }
     }
     this.renderer.render(this.scene, this.camera);
@@ -387,9 +398,11 @@ export class Stage {
     }
     this.drops = 0;
     this.raiseHold = 0;
-    this.ratio = this.maxRatio;
-    this.renderer.setPixelRatio(this.ratio);
-    this.renderer.setSize(this.width, this.height, false);
+    this.ratio = q === 'auto' && this.coarse ? Math.min(1.5, this.maxRatio) : this.maxRatio;
+    this.shadowAge = Infinity;
+    this.frameAvg = 16;
+    this.ratioTimer = 0;
+    if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio);
   }
 
   /** Pixels per metre at one metre from the camera: turns a night halo's size into a point size. */

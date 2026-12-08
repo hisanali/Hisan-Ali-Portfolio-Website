@@ -34,8 +34,10 @@ export type Vehicle = {
   z: number;
   rot: number;
 };
+export type SceneCharacter = Parameters<CharacterRenderer['draw']>;
 export interface StreetScene {
-  chars: Parameters<CharacterRenderer['draw']>[];
+  chars: SceneCharacter[];
+  charIds?: number[];
   bubbles: Parameters<Bubbles['draw']>[];
   cars: Vehicle[];
   players: Record<number, PlayerState>;

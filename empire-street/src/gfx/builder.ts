@@ -162,6 +162,21 @@ export class Builder {
     return merged;
   }
 
+  /** Batch nearby scenery together so both the view and the shadow pass can skip distant pieces. */
+  addSpatialMeshes(parent: THREE.Object3D, cellSize: number, shadows = true) {
+    const cells = new Map<string, Builder>();
+    for (const part of this.parts) {
+      part.computeBoundingBox();
+      const centre = part.boundingBox!.getCenter(tmpPos);
+      const key = Math.floor(centre.x / cellSize) + ',' + Math.floor(centre.z / cellSize);
+      let cell = cells.get(key);
+      if (!cell) { cell = new Builder(); cells.set(key, cell); }
+      cell.parts.push(part);
+    }
+    this.parts = [];
+    for (const cell of cells.values()) parent.add(cell.mesh(MAT.solid, shadows));
+  }
+
   mesh(material: THREE.Material = MAT.solid, shadows = true): THREE.Mesh {
     const mesh = new THREE.Mesh(this.geometry(), material);
     mesh.castShadow = shadows;

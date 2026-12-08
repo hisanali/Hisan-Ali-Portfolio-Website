@@ -2,18 +2,20 @@ import * as THREE from 'three';
 import type { Game } from '../core/game';
 import type { SaveData } from '../core/state';
 import { ITEM_HEIGHT, type ItemPool } from '../gfx/items';
-import type { CharacterRenderer } from '../gfx/characters';
+import type { CharacterRenderer, Look } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
 import { carMesh, truckMesh, scooterMesh, vanMesh } from '../gfx/models';
 import { vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
 import { resumeRoom, type Entry } from './lobby';
-import type { Member, PlayerState, Position, StreetScene } from './types';
+import type { Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
 
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride });
 const state = (p: Player): PlayerState => ({ pose: pos(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
 const point = new THREE.Vector3();
+const POSE_INTERVAL = 85;
+const SCENE_INTERVAL = 150;
 function syncCarry(p: Player, items: PlayerState['carry']) {
   if (
     p.stack.count === items.length &&
@@ -30,11 +32,17 @@ export class OnlineRoom {
   readonly code: string;
   private game!: Game;
   private pool!: ItemPool;
-  private members = new Map<number, { actor: Player; info: Member; label: HTMLElement; target: Position }>();
+  private members = new Map<number, { actor: Player; info: Member; label: HTMLElement; target: Position; poseTimeLeft: number }>();
   friends: Player[] = [];
   private chip!: HTMLButtonElement;
   private panel!: HTMLDialogElement;
   private scene?: StreetScene;
+  // Each simulated person owns a look object for their lifetime, including staff and vehicle riders.
+  private characterIds = new WeakMap<Look, number>();
+  private nextCharacterId = 1;
+  private displayed = new Map<number, SceneCharacter>();
+  private blendTimeLeft = 0;
+  private lastSceneAt = 0;
   private cars = new Map<number, THREE.Mesh>();
   private nextPose = 0;
   private lastPose = '';
@@ -74,6 +82,7 @@ export class OnlineRoom {
         const member = this.members.get(m.number);
         if (member) {
           member.target = m.pose;
+          member.poseTimeLeft = POSE_INTERVAL / 1000;
           if (m.final) Object.assign(member.actor, m.pose);
         }
       } else if (m.type === 'save' && !this.host) {
@@ -81,11 +90,10 @@ export class OnlineRoom {
         this.applyPlayers(m.players);
         this.saved();
       } else if (m.type === 'scene' && !this.host) {
-        this.scene = m.scene;
+        this.receiveScene(m.scene);
         game.event = m.scene.event || null;
         game.powerSite = game.sites.find((s) => s.def.id === m.scene.powerSite) || null;
         this.applyPlayers(m.scene.players);
-        this.applyCars(m.scene);
       } else if (m.type === 'action' && this.host) {
         this.perform(m.action, m.id, m.scope);
         game.persist(true);
@@ -206,7 +214,7 @@ export class OnlineRoom {
     label.style.setProperty('--accent', OUTFITS[info.profile.outfit].color);
     label.textContent = info.profile.name + ' · ' + info.number;
     document.getElementById('float-layer')!.append(label);
-    this.members.set(info.number, { actor, info, label, target: pose });
+    this.members.set(info.number, { actor, info, label, target: pose, poseTimeLeft: 0 });
     this.updateRoster();
   }
 
@@ -228,12 +236,15 @@ export class OnlineRoom {
     }
   }
   advance(dt: number) {
-    for (const [n, { actor, target }] of this.members) {
+    for (const [n, member] of this.members) {
       if (n === this.entry.welcome.number) continue;
-      const k = Math.hypot(target.x - actor.x, target.z - actor.z) > 3 ? 1 : Math.min(1, dt * 18);
+      const { actor, target } = member;
+      const snap = member.poseTimeLeft <= dt || Math.hypot(target.x - actor.x, target.z - actor.z) > 3;
+      const k = snap ? 1 : dt / member.poseTimeLeft;
+      member.poseTimeLeft = Math.max(0, member.poseTimeLeft - dt);
       actor.x += (target.x - actor.x) * k;
       actor.z += (target.z - actor.z) * k;
-      actor.y = target.y;
+      actor.y += (target.y - actor.y) * k;
       actor.rot = angleLerp(actor.rot, target.rot, k);
       actor.animate(dt, target.stride, 4);
     }
@@ -248,7 +259,7 @@ export class OnlineRoom {
     }
     if (now >= this.nextPose) {
       this.sendPose(false);
-      this.nextPose = now + 85;
+      this.nextPose = now + POSE_INTERVAL;
     }
     if (this.host && now >= this.nextSave) {
       this.nextSave = now + 1500;
@@ -331,11 +342,19 @@ export class OnlineRoom {
       }
       drawSites();
       if (capture) {
-        this.nextScene = performance.now() + 150;
+        this.nextScene = performance.now() + SCENE_INTERVAL;
         this.send({
           type: 'scene',
           scene: {
             chars: chars.recording,
+            charIds: chars.recording!.map(([, , , , look]) => {
+              let id = this.characterIds.get(look);
+              if (id === undefined) {
+                id = this.nextCharacterId++;
+                this.characterIds.set(look, id);
+              }
+              return id;
+            }),
             bubbles: bubbles.recording,
             cars: this.game.sites.flatMap((s) => s.roomCars()),
             players: this.players(),
@@ -347,7 +366,7 @@ export class OnlineRoom {
         bubbles.recording = null;
       }
     } else if (this.scene) {
-      for (const args of this.scene.chars) chars.draw(...args);
+      this.drawScene(chars, dt);
       for (const args of this.scene.bubbles) bubbles.draw(...args);
     }
     const stage = this.game.stage;
@@ -359,6 +378,52 @@ export class OnlineRoom {
         label.style.transform = `translate(${((point.x + 1) * stage.width) / 2}px,${((1 - point.y) * stage.height) / 2}px) translate(-50%,-100%)`;
     }
   }
+  private receiveScene(scene: StreetScene) {
+    const now = performance.now();
+    this.blendTimeLeft = Math.min(250, Math.max(75, now - this.lastSceneAt)) / 1000;
+    this.lastSceneAt = now;
+    this.scene = scene;
+    const previous = this.displayed;
+    this.displayed = new Map();
+    scene.charIds?.forEach((id, i) => {
+      const [x, y, z, rot, look, pose] = scene.chars[i];
+      const prior = previous.get(id);
+      if (prior && Math.hypot(x - prior[0], z - prior[2]) < 4) {
+        const { phase, stride, hop } = prior[5];
+        this.displayed.set(id, [prior[0], prior[1], prior[2], prior[3], look, { ...pose, phase, stride, hop }]);
+      } else {
+        this.displayed.set(id, [x, y, z, rot, look, { ...pose }]);
+      }
+    });
+    this.applyCars(scene);
+  }
+
+  private drawScene(chars: CharacterRenderer, dt: number) {
+    const scene = this.scene!;
+    const k = this.blendTimeLeft <= dt ? 1 : dt / this.blendTimeLeft;
+    this.blendTimeLeft = Math.max(0, this.blendTimeLeft - dt);
+    for (let i = 0; i < scene.chars.length; i++) {
+      const target = scene.chars[i];
+      const shown = scene.charIds && this.displayed.get(scene.charIds[i]);
+      if (!shown) { chars.draw(...target); continue; } // Rooms still hosted by an earlier build.
+      for (const axis of [0, 1, 2] as const) shown[axis] += (target[axis] - shown[axis]) * k;
+      shown[3] = angleLerp(shown[3], target[3], k);
+      const pose = shown[5];
+      pose.phase += (target[5].phase - pose.phase) * k;
+      pose.stride += (target[5].stride - pose.stride) * k;
+      pose.hop += (target[5].hop - pose.hop) * k;
+      chars.draw(...shown);
+    }
+    for (const car of scene.cars) {
+      const mesh = this.cars.get(car.id)!;
+      const blend = Math.hypot(car.x - mesh.position.x, car.z - mesh.position.z) > 4 ? 1 : k;
+      mesh.position.x += (car.x - mesh.position.x) * blend;
+      mesh.position.z += (car.z - mesh.position.z) * blend;
+      mesh.position.y = mesh.position.z > 3.3 ? -0.11 : 0;
+      mesh.rotation.y = angleLerp(mesh.rotation.y, car.rot, blend);
+    }
+  }
+
   private applyCars(scene: StreetScene) {
     const visible = new Set(scene.cars.map((c) => c.id));
     for (const [id, mesh] of this.cars)
@@ -373,9 +438,9 @@ export class OnlineRoom {
         mesh.add(vehicleLamps(car.kind, 0.13));
         this.game.stage.scene.add(mesh);
         this.cars.set(car.id, mesh);
+        mesh.position.set(car.x, car.z > 3.3 ? -0.11 : 0, car.z);
+        mesh.rotation.y = car.rot;
       }
-      mesh.position.set(car.x, car.z > 3.3 ? -0.11 : 0, car.z);
-      mesh.rotation.y = car.rot;
     }
   }
 }
