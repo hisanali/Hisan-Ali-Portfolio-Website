@@ -9,3 +9,6 @@ html[dir="rtl"] :is(.gc-table,.blog-post-content table) { text-align:start; }
 .ct-ar-panel details { margin-block-start:12px; }
 .ct-ar-panel details[open] summary { margin-block-end:16px; }
 .ct-ar-panel summary { cursor:pointer; font-weight:700; }
+/* The English article sheet explicitly left-aligns these elements. */
+html[dir="rtl"] body.gc-guide :is(.blog-post-hero, .blog-post-header, .blog-post-header h1, .blog-post-header p, .blog-post-header .blog-post-meta, .blog-post-content h2, .blog-post-content h3, table :is(th, td, caption), .cta-section, .cta-section h2, .cta-section p) { text-align:start !important; }
+html[dir="rtl"] body.gc-guide .blog-post-header h1 { line-height:1.35; }
