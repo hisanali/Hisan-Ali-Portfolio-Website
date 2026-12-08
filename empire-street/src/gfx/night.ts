@@ -61,6 +61,27 @@ export const nightLens = new THREE.MeshBasicMaterial({
 
 export const apartmentLights = [nightLens.clone(), nightLens.clone()];
 
+// A low, uneven wash suggests light coming from within the room. The glass
+// remains transparent enough to see furniture and the silhouette of its curtains.
+function homeWindowWash() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 32;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = 'rgba(255,255,255,0.17)';
+  g.fillRect(0, 0, 64, 32);
+  const spread = g.createRadialGradient(19, 20, 2, 19, 20, 41);
+  spread.addColorStop(0, 'rgba(255,255,255,0.91)');
+  spread.addColorStop(0.47, 'rgba(255,255,255,0.62)');
+  spread.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = spread;
+  g.fillRect(0, 0, 64, 32);
+  return new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(canvas), transparent: true, opacity: 0,
+    vertexColors: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+  });
+}
+export const homeWindowLight = homeWindowWash();
+
 const litSigns = new Set<THREE.MeshBasicMaterial>();
 
 export function signBacklight(width: number, height: number, map: THREE.Texture) {
@@ -196,6 +217,8 @@ MAT.instancedVC.onBeforeCompile = (shader) => {
 /** Fade every emitter and its reflected light together through sunset and sunrise. */
 export function setNight(night: number, scale: number) {
   const k = THREE.MathUtils.smoothstep(night, 0.25, 0.7);
+  homeWindowLight.opacity = 0.56 * k;
+  homeWindowLight.visible = k > 0;
   apartmentLights.forEach((material, i) => {
     material.opacity = THREE.MathUtils.smoothstep(night, 0.24 + i * 0.25, 0.52 + i * 0.25);
     material.visible = material.opacity > 0;

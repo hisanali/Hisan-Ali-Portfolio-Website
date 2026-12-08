@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ECON } from '../config/economy';
 import { HOME, HOME_COMFORT_MAX, HOME_PIECES, type HomePiece } from '../config/home';
 import type { AudioSystem } from '../core/audio';
@@ -6,10 +7,11 @@ import type { SaveData } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
 import type { Particles } from '../gfx/fx';
 import type { Flights } from '../gfx/items';
+import { balconySlider, boundary, bronze, cedar, frontDoor, frontElevation, limestone, loungeChair, loungeTable, mediaWall, plaster, poolSurface, setPoolTime, villaRoof, windowWash } from '../gfx/home-design';
 import { gardenBorder } from '../gfx/decor';
 import { PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
-import { nightLens, NightBuilder } from '../gfx/night';
+import { homeWindowLight, NightBuilder } from '../gfx/night';
 import type { Stage } from '../gfx/stage';
 import type { Player } from './actors';
 import type { AABB } from './nav';
@@ -37,23 +39,21 @@ export type HomeLevel = 'ground' | 'stairs' | 'upper';
 
 interface HomePad { piece: HomePiece; x: number; z: number; mesh: THREE.Mesh; label: PadLabel; dwell: number; flyT: number; frac: number }
 
-const WALL = 0xf3e7d3;
+const WALL = plaster;
 const WALL_IN = 0xfbf5ea;
-const PLINTH = 0xb9a58a;
+const PLINTH = limestone;
 const TRIM = 0xffffff;
-const ROOF = 0x4f5b70;
-const ROOF_D = 0x434d60;
-const DOOR = 0x2f7d6d;
-const GLASS = 0x9fcfe4;
-const WOOD = 0xd2a26e;
-const WOOD_D = 0xb8875a;
+const ROOF = 0x596766;
+const WOOD = 0xc2a88b;
+const WOOD_D = 0xae947e;
 const OAK = 0x9b6a43;
 const DARK = 0x2b3140;
-const FABRIC = 0x5f7fa6;
+const FABRIC = 0x647c71;
 const CUSHION = 0xe9d8b8;
 const STONE = 0xd8d2c4;
 const T = 0.22; // wall thickness
 
+interface WallParts { solid: Builder; glass: Builder; glow: THREE.BufferGeometry[] }
 interface Opening { c: number; w: number; y: number; h: number; kind: 'window' | 'door' | 'glassdoor' }
 
 const v1 = new THREE.Vector3();
@@ -82,6 +82,10 @@ export class Home {
   };
   private pads: HomePad[] = [];
   private view = '';
+  private entry?: THREE.Mesh;
+  private slider?: THREE.Mesh;
+  private bedroomWall?: THREE.Mesh;
+  private bathroomWall?: THREE.Mesh;
 
   constructor(private ctx: HomeCtx) {
     for (const g of Object.values(this.groups)) this.root.add(g);
@@ -146,8 +150,23 @@ export class Home {
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
   update(dt: number, time: number, replica = false) {
     this.climb();
+    this.updateDoors(dt);
+    if (this.has('pool') && Math.abs(this.ctx.player.x - HOME.water.x1) < 30) setPoolTime(time);
     if (!replica) this.updatePads(dt, time);
     this.updateView();
+  }
+
+  private updateDoors(dt: number) {
+    if (!this.entry) return;
+    const near = (p: Player, y: number) => Math.abs(p.y - y) < 1.1 &&
+      Math.abs(p.x - HOME.door) < 1.5 && Math.abs(p.z - HOME.hz1) < 2.15;
+    const occupied = (y: number) => near(this.ctx.player, y) || this.ctx.friends?.().some(p => near(p, y));
+    const blend = 1 - Math.exp(-11 * dt);
+    this.entry.rotation.y = THREE.MathUtils.lerp(this.entry.rotation.y, occupied(0) ? 1.54 : 0, blend);
+    if (this.slider) {
+      const slide = this.has('balcony') && occupied(HOME.storey) ? 1.31 : 0;
+      this.slider.position.x = THREE.MathUtils.lerp(this.slider.position.x, HOME.door + slide, blend);
+    }
   }
 
   /** The obstacles for where the player is now. */
@@ -173,6 +192,9 @@ export class Home {
     const inside = this.inside();
     const up = this.ctx.player.y > HOME.storey * 0.6;
     const view = !inside ? 'out' : up ? 'up' : 'down';
+    const p = this.ctx.player;
+    if (this.bedroomWall) this.bedroomWall.visible = view !== 'up' || p.x > -22.12;
+    if (this.bathroomWall) this.bathroomWall.visible = view !== 'up' || p.x < -16.2 || p.z < -8.86;
     if (view === this.view) return;
     this.view = view;
     const g = this.groups;
@@ -287,6 +309,9 @@ export class Home {
     for (const g of Object.values(this.groups)) {
       for (const c of [...g.children]) { disposeObject(c); c.removeFromParent(); }
     }
+    this.entry = undefined;
+    this.slider = undefined;
+    this.bedroomWall = this.bathroomWall = undefined;
     this.ground.length = 0;
     this.stairs.length = 0;
     this.upper.length = 0;
@@ -312,9 +337,15 @@ export class Home {
     return m;
   }
 
-  private addGlow(group: THREE.Group, b: Builder) {
-    if (b.empty) return;
-    const windows = b.mesh(nightLens, false);
+  private addWindows(group: THREE.Group, parts: WallParts) {
+    if (!parts.glass.empty) {
+      const panes = parts.glass.mesh(MAT.glass, false);
+      panes.receiveShadow = false;
+      group.add(panes);
+    }
+    if (!parts.glow.length) return;
+    const windows = new THREE.Mesh(mergeGeometries(parts.glow), homeWindowLight);
+    for (const pane of parts.glow) pane.dispose();
     windows.name = 'home-window-glow';
     group.add(windows);
   }
@@ -326,7 +357,7 @@ export class Home {
     const owned = this.has('plot');
     const cx = (H.x0 + H.x1) / 2;
     const w = H.x1 - H.x0;
-    b.box(w, 0.03, -H.z0, owned ? 0x86cb73 : 0x9fcf86, cx, 0, H.z0 / 2);
+    b.box(w, 0.03, -H.z0, owned ? 0x8eab75 : 0x9fcf86, cx, 0, H.z0 / 2);
     this.add(this.groups.always, b, false);
     // the front fence, with a gate onto the path once the plot is the player's
     const gaps: [number, number][] = owned ? [H.gate] : [];
@@ -335,7 +366,9 @@ export class Home {
     let x = H.x0;
     for (const [g0, g1] of [...gaps, [H.x1, H.x1] as [number, number]]) {
       if (g0 - x > 0.2) {
-        M.fence(b.push((x + g0) / 2, 0, -0.2), g0 - x, TRIM); b.pop();
+        b.push((x + g0) / 2, 0, -0.2);
+        if (owned) boundary(b, g0 - x); else M.fence(b, g0 - x, TRIM);
+        b.pop();
         this.ground.push({ x0: x, x1: g0, z0: -0.45, z1: -0.02 });
       }
       x = g1;
@@ -343,10 +376,14 @@ export class Home {
     if (owned) for (const gx of H.gate) b.box(0.24, 1.1, 0.24, TRIM, gx, 0, -0.2, { r: 0.04 });
     // the sides and the back
     for (const sx of [H.x0, H.x1]) {
-      M.fence(b.push(sx, 0, H.z0 / 2, Math.PI / 2), -H.z0, TRIM); b.pop();
+      b.push(sx, 0, H.z0 / 2, Math.PI / 2);
+      if (owned) boundary(b, -H.z0); else M.fence(b, -H.z0, TRIM);
+      b.pop();
       this.ground.push({ x0: sx - 0.2, x1: sx + 0.2, z0: H.z0, z1: 0 });
     }
-    M.fence(b.push(cx, 0, H.z0), w, TRIM); b.pop();
+    b.push(cx, 0, H.z0);
+    if (owned) boundary(b, w); else M.fence(b, w, TRIM);
+    b.pop();
     this.ground.push({ x0: H.x0, x1: H.x1, z0: H.z0 - 0.3, z1: H.z0 + 0.15 });
     b.addSpatialMeshes(this.groups.always, 8, false);
     if (!owned) {
@@ -360,7 +397,8 @@ export class Home {
     } else {
       // the path from the gate to the front door
       const p = new Builder();
-      for (let z = -0.8; z > H.hz1 - 0.2; z -= 0.72) p.box(1.5, 0.04, 0.56, STONE, H.door, 0.01, z, { r: 0.08 });
+      p.box(1.72, 0.022, 3.87, 0x797868, H.door, 0.035, -1.96);
+      for (let i = 0; i < 5; i++) p.box(1.63, 0.045, 0.67, i % 2 ? STONE : limestone, H.door, 0.057, -0.4 - 0.76 * i);
       this.add(this.groups.always, p, false)!.receiveShadow = true;
     }
   }
@@ -386,7 +424,7 @@ export class Home {
    * A wall along x (at z, between x0 and x1) or along z (at x, between z0 and z1), from y up by h,
    * with windows and doors cut into it. `face` is the side that faces outdoors.
    */
-  private wall(b: Builder, glow: Builder, axis: 'x' | 'z', at: number, a0: number, a1: number, y: number, h: number, openings: Opening[], out: 1 | -1) {
+  private wall({ solid: b, glass, glow }: WallParts, axis: 'x' | 'z', at: number, a0: number, a1: number, y: number, h: number, openings: Opening[], out: 1 | -1) {
     const seg = (s0: number, s1: number, sy: number, sh: number, color = WALL) => {
       if (s1 - s0 < 0.01 || sh < 0.01) return;
       if (axis === 'x') b.box(s1 - s0, sh, T, color, (s0 + s1) / 2, sy, at);
@@ -408,20 +446,26 @@ export class Home {
       s = r;
       // frame, glass and, for a window, a sill
       const fy = y + o.y;
-      plate(o.c, o.w + 0.16, fy + o.h, 0.08, T + 0.06, 0, TRIM);
-      // (the jambs lap a centimetre into the opening, so they never share a face with the wall's cut end)
-      for (const e of [l - 0.03, r + 0.03]) plate(e, 0.08, fy, o.h, T + 0.06, 0, TRIM);
-      if (o.kind === 'door') {
-        plate(o.c, o.w - 0.04, fy, o.h - 0.02, 0.08, 0.03, DOOR);
-        plate(o.c + o.w * 0.32, 0.06, fy + 0.95, 0.06, 0.16, 0.06, 0xd9b24a); // handle
-        plate(o.c, o.w * 0.5, fy + o.h - 0.75, 0.4, 0.1, 0.035, GLASS);
-      } else {
-        plate(o.c, o.w, fy, o.h, 0.04, 0, GLASS);
-        plate(o.c, o.w, fy, o.h, 0.02, 0.02, 0xfff2c8, glow);
-        if (o.kind === 'window') {
-          plate(o.c, 0.05, fy, o.h, 0.08, 0, TRIM); // glazing bar
-          plate(o.c, o.w + 0.24, fy - 0.07, 0.08, T + 0.2, 0.06, TRIM); // sill, a touch proud of the wall below
-        } else plate(o.c, 0.05, fy, o.h, 0.08, 0, TRIM);
+      plate(o.c, o.w + 0.13, fy + o.h, 0.07, T + 0.04, 0, bronze);
+      for (const e of [l - 0.02, r + 0.02]) plate(e, 0.065, fy, o.h, T + 0.04, 0, bronze);
+      if (o.kind === 'door') continue; // The operable leaf has its own hinge.
+      const sliding = o.kind === 'glassdoor';
+      const width = sliding ? o.w / 2 : o.w;
+      const center = sliding ? o.c + width / 2 : o.c;
+      plate(center, width, fy + 0.025, o.h - 0.035, 0.018, -0.01, 0xffffff, glass);
+      // The warm interior is set behind the reveal. The dark rails stay visible after sunset.
+      const tint = axis === 'z' ? 0xbcb394 : y > 0 ? 0xe1bb8d : 0xeac18a;
+      const wash = windowWash(width - 0.04, o.h - 0.065, tint);
+      wash.rotateY(axis === 'z' ? out * Math.PI / 2 : out === 1 ? 0 : Math.PI);
+      const inward = at - 0.070 * out;
+      wash.translate(axis === 'x' ? center : inward, fy + o.h / 2, axis === 'x' ? inward : center);
+      glow.push(wash);
+      plate(o.c, o.w + 0.10, fy - 0.012, 0.054, T + 0.09, 0.017, bronze);
+      if (sliding) continue;
+      if (o.w >= 1.3) plate(o.c - o.w * 0.19, 0.048, fy + 0.042, o.h - 0.045, 0.065, 0.019, bronze);
+      // Gathered linen at the wide living and bedroom windows gives glass a readable depth.
+      if (o.w >= 2.5) {
+        for (let i = 0; i < 3; i++) plate(l + 0.12 + i * 0.12, 0.13, fy + 0.045, o.h - 0.1, 0.045, -0.092 - i % 2 * 0.028, i % 2 ? 0xcbc1ac : 0xe4decb);
       }
     }
     seg(s, a1, y, h);
@@ -445,7 +489,8 @@ export class Home {
     const always = new Builder();
     const cut = new Builder();
     const stub = new Builder();
-    const glow = new Builder();
+    const back: WallParts = { solid: always, glass: new Builder(), glow: [] };
+    const facade: WallParts = { solid: cut, glass: new Builder(), glow: [] };
     const lamp = new NightBuilder();
     const hx0 = H.hx0, hx1 = H.hx1, hz0 = H.hz0, hz1 = H.hz1;
     const cx = (hx0 + hx1) / 2;
@@ -455,25 +500,24 @@ export class Home {
     always.box(hx1 - hx0 - 2 * T, 0.05, hz1 - hz0 - 2 * T, WOOD, cx, 0.0, (hz0 + hz1) / 2);
     for (let x = hx0 + T + 0.5; x < hx1 - T; x += 0.5) always.box(0.02, 0.005, hz1 - hz0 - 2 * T, WOOD_D, x, 0.05, (hz0 + hz1) / 2);
     // back wall stays; the front and the sides go when the player is inside
-    this.wall(always, glow, 'x', hz0 + T / 2, hx0, hx1, 0, h, [{ c: -22.2, w: 1.4, y: 0.95, h: 1.3, kind: 'window' }], -1);
-    const door: Opening = { c: H.door, w: 1.2, y: 0, h: 2.2, kind: 'door' };
-    this.wall(cut, glow, 'x', hz1 - T / 2, hx0, hx1, 0, h, [
-      { c: -24.5, w: 2.2, y: 0.9, h: 1.4, kind: 'window' }, door, { c: -16, w: 1.8, y: 0.9, h: 1.4, kind: 'window' },
+    this.wall(back, 'x', hz0 + T / 2, hx0, hx1, 0, h, [{ c: -22.2, w: 1.4, y: 0.95, h: 1.3, kind: 'window' }], -1);
+    const door: Opening = { c: H.door, w: 1.24, y: 0, h: 2.33, kind: 'door' };
+    this.wall(facade, 'x', hz1 - T / 2, hx0, hx1, 0, h, [
+      { c: -24.45, w: 3.64, y: 0.52, h: 1.86, kind: 'window' }, door,
+      { c: H.door + 1.05, w: 0.44, y: 0.12, h: 2.19, kind: 'window' },
+      { c: -15.56, w: 3.25, y: 0.90, h: 1.48, kind: 'window' },
     ], 1);
-    this.wall(cut, glow, 'z', hx0 + T / 2, hz0 + T, hz1 - T, 0, h, [{ c: -8.5, w: 2.0, y: 0.9, h: 1.4, kind: 'window' }], -1);
-    this.wall(cut, glow, 'z', hx1 - T / 2, hz0 + T, hz1 - T, 0, h, [{ c: -6.2, w: 1.4, y: 1.05, h: 1.1, kind: 'window' }], 1);
+    this.wall(facade, 'z', hx0 + T / 2, hz0 + T, hz1 - T, 0, h, [{ c: -8.5, w: 3.0, y: 0.70, h: 1.68, kind: 'window' }], -1);
+    this.wall(facade, 'z', hx1 - T / 2, hz0 + T, hz1 - T, 0, h, [{ c: -6.2, w: 1.4, y: 1.05, h: 1.1, kind: 'window' }], 1);
     this.stub(stub, 'x', hz1 - T / 2, hx0, hx1, 0, [[H.door - 0.6, H.door + 0.6]]);
     this.stub(stub, 'z', hx0 + T / 2, hz0 + T, hz1 - T, 0);
     this.stub(stub, 'z', hx1 - T / 2, hz0 + T, hz1 - T, 0);
-    // porch: a canopy over the door on brackets, a step and a doormat
-    cut.box(2.2, 0.12, 1.1, TRIM, H.door, 2.55, hz1 + 0.5);
-    for (const s of [-1, 1]) cut.box(0.08, 0.5, 0.08, TRIM, H.door + s * 0.95, 2.1, hz1 + 0.12, { rx: -0.6 });
-    always.box(1.8, 0.1, 0.8, STONE, H.door, 0, hz1 + 0.4);
-    always.box(1.0, 0.02, 0.6, 0x8a5c36, H.door, 0.05, hz1 - 0.55);
-    always.box(0.3, 0.3, 0.06, 0xd9b24a, H.door + 1.0, 1.6, hz1 + 0.04); // house number
-    lamp.fixture(H.door, 2.4, hz1 + 0.55, 0.5, 0xffd28a, 4, 0.55);
-    // a planter each side of the door
-    for (const s of [-1, 1]) { M.plant(always.push(H.door + s * 1.25, 0, hz1 + 0.45), 0.9); always.pop(); }
+    frontElevation(cut, false, this.has('balcony'));
+    this.entry = frontDoor();
+    this.groups.groundCut.add(this.entry);
+    always.box(2.2, 0.12, 0.84, limestone, H.door, 0, hz1 + 0.39);
+    always.box(0.96, 0.018, 0.50, 0x775e4a, H.door, 0.122, hz1 + 0.36);
+    lamp.fixture(H.door + 1.38, 1.9, hz1 + 0.42, 0.35, 0xffcf95, 2.9, 0.43);
     // collision: the walls, with the front door left open
     const walls: AABB[] = [
       { x0: hx0, x1: hx1, z0: hz0, z1: hz0 + T },
@@ -486,10 +530,8 @@ export class Home {
     // the flat roof, until there is an upper floor on top
     if (!this.has('upper')) {
       const r = new Builder();
-      r.box(hx1 - hx0 + 0.3, 0.25, hz1 - hz0 + 0.3, 0xe9e2d6, cx, h, (hz0 + hz1) / 2);
-      r.box(hx1 - hx0 + 0.4, 0.3, 0.2, TRIM, cx, h + 0.25, hz1 + 0.05);
-      r.box(hx1 - hx0 + 0.4, 0.3, 0.2, TRIM, cx, h + 0.25, hz0 - 0.05);
-      for (const x of [hx0 - 0.05, hx1 + 0.05]) r.box(0.2, 0.3, hz1 - hz0 + 0.4, TRIM, x, h + 0.25, (hz0 + hz1) / 2);
+      const skylight = villaRoof(r, h, false);
+      if (skylight) this.groups.flatRoof.add(skylight);
       this.add(this.groups.flatRoof, r);
     }
     if (this.has('stairs')) this.buildStairs(always);
@@ -499,7 +541,8 @@ export class Home {
     this.add(this.groups.always, always)!.receiveShadow = true;
     this.add(this.groups.groundCut, cut);
     this.add(this.groups.groundStub, stub);
-    this.addGlow(this.groups.always, glow);
+    this.addWindows(this.groups.always, back);
+    this.addWindows(this.groups.groundCut, facade);
     this.groups.always.add(lamp.build());
   }
 
@@ -545,23 +588,22 @@ export class Home {
   private buildLiving(b: Builder, lamp: NightBuilder) {
     const z0 = HOME.hz0 + T;
     // a rug, the TV on the back wall over a low cabinet, the sofa facing it, a coffee table
-    b.box(3.4, 0.02, 2.6, 0xc9b59a, -24.5, 0.05, -10.4, { r: 0.05 });
-    b.box(3.0, 0.02, 2.2, 0xe4d6bf, -24.5, 0.06, -10.4);
-    b.box(2.2, 0.5, 0.45, OAK, -24.5, 0, z0 + 0.25, { r: 0.04 });
-    b.box(2.0, 1.1, 0.07, DARK, -24.5, 1.05, z0 + 0.05, { r: 0.03 });
-    b.box(1.86, 0.96, 0.02, 0x3a6ea5, -24.5, 1.12, z0 + 0.1);
-    // sofa
-    b.box(2.5, 0.42, 0.95, FABRIC, -24.5, 0.05, -9.25, { r: 0.08 });
-    b.box(2.5, 0.55, 0.25, FABRIC, -24.5, 0.42, -8.9, { r: 0.08 });
-    for (const s of [-1, 1]) b.box(0.25, 0.65, 0.95, FABRIC, -24.5 + s * 1.25, 0.05, -9.25, { r: 0.08 });
-    for (const s of [-0.6, 0.6]) b.box(1.1, 0.14, 0.8, CUSHION, -24.5 + s, 0.47, -9.3, { r: 0.06 });
-    // coffee table
-    b.box(1.3, 0.06, 0.7, OAK, -24.5, 0.4, -10.7, { r: 0.03 });
-    for (const [dx, dz] of [[-0.55, -0.28], [0.55, -0.28], [-0.55, 0.28], [0.55, 0.28]]) b.box(0.06, 0.4, 0.06, DARK, -24.5 + dx, 0, -10.7 + dz);
-    b.cyl(0.1, 0.08, 0.14, 0xf2706a, -24.2, 0.46, -10.7, { seg: 8 });
-    // armchair, floor lamp and a plant
-    b.box(0.95, 0.42, 0.95, 0xd9845a, -26.15, 0.05, -10.2, { r: 0.08 });
-    b.box(0.25, 0.6, 0.95, 0xd9845a, -26.5, 0.42, -10.2, { r: 0.08 });
+    b.box(3.44, 0.02, 2.70, 0xad9e89, -24.5, 0.053, -10.35);
+    b.box(3.28, 0.012, 2.51, 0xd7c8af, -24.5, 0.074, -10.35);
+    for (const x of [-25.93, -25.82, -23.18, -23.07]) b.box(0.036, 0.005, 2.49, 0xb19c83, x, 0.087, -10.35);
+    mediaWall(b, -24.5, z0);
+    // Low upholstered sofa on a recessed timber base; cushions face the TV.
+    b.box(2.48, 0.14, 0.76, OAK, -24.5, 0.06, -9.25);
+    b.box(2.55, 0.24, 0.91, FABRIC, -24.5, 0.20, -9.25, { r: 0.07 });
+    b.box(2.48, 0.48, 0.2, FABRIC, -24.5, 0.40, -8.90, { r: 0.065 });
+    for (const side of [-1, 1]) {
+      b.box(0.16, 0.37, 0.94, FABRIC, -24.5 + side * 1.24, 0.25, -9.25, { r: 0.065 });
+      b.box(1.13, 0.145, 0.68, 0x86978a, -24.5 + side * 0.58, 0.425, -9.32, { r: 0.065 });
+      b.box(1.10, 0.31, 0.15, 0x839586, -24.5 + side * 0.58, 0.55, -9.02, { r: 0.055, rx: 0.15 });
+      b.box(0.36, 0.26, 0.13, side < 0 ? CUSHION : 0xb97556, -24.5 + side * 0.93, 0.56, -9.12, { r: 0.055, rz: side * 0.2 });
+    }
+    loungeTable(b, -24.5, -10.70);
+    loungeChair(b, -26.17, 0.055, -10.2, Math.PI / 2);
     b.cyl(0.18, 0.2, 0.04, DARK, -26.3, 0, -12.2, { seg: 10 });
     b.cyl(0.025, 0.025, 1.45, DARK, -26.3, 0, -12.2, { seg: 6 });
     b.cyl(0.18, 0.28, 0.34, 0xfff1d0, -26.3, 1.4, -12.2, { seg: 12 });
@@ -577,31 +619,38 @@ export class Home {
     const x1 = HOME.hx1 - T;
     const cx = x1 - 0.33;
     // a run of units along the east wall, with a hob, a sink, wall cupboards and a tall fridge
-    b.box(0.66, 0.86, 5.4, 0xf7f7f4, cx, 0, -7.75);
-    b.box(0.7, 0.06, 5.44, 0x5f6b7a, cx - 0.02, 0.86, -7.75);
-    for (let z = -10.2; z < -5.2; z += 0.6) b.box(0.02, 0.7, 0.56, 0xe5e5e0, x1 - 0.67, 0.08, z + 0.28);
+    b.box(0.66, 0.86, 5.4, bronze, cx, 0, -7.75);
+    b.box(0.7, 0.06, 5.44, limestone, cx - 0.02, 0.86, -7.75);
+    for (let z = -10.2; z < -5.2; z += 0.6) {
+      b.box(0.032, 0.70, 0.57, cedar, x1 - 0.673, 0.095, z + 0.28);
+      b.box(0.036, 0.023, 0.22, bronze, x1 - 0.695, 0.73, z + 0.28);
+    }
     b.box(0.5, 0.02, 0.6, DARK, cx, 0.92, -8.3); // hob
     for (const dz of [-0.15, 0.15]) for (const dx of [-0.12, 0.12]) b.cyl(0.08, 0.08, 0.01, 0x8a929e, cx + dx, 0.94, -8.3 + dz, { seg: 10 });
-    b.box(0.45, 0.04, 0.6, 0xb9c1cc, cx, 0.9, -6.2); // sink
+    b.box(0.46, 0.024, 0.64, 0xb1b8ae, cx, 0.925, -6.2);
+    b.box(0.38, 0.012, 0.54, 0x646e66, cx, 0.95, -6.2); // sink
     b.box(0.05, 0.3, 0.05, 0xb9c1cc, x1 - 0.12, 0.92, -6.2);
     b.box(0.2, 0.04, 0.04, 0xb9c1cc, x1 - 0.22, 1.2, -6.2);
-    b.box(0.38, 0.7, 2.2, 0xf7f7f4, x1 - 0.19, 1.7, -9.0); // wall cupboards
+    for (const z of [-9.97, -9.39, -8.81]) b.box(0.36, 0.63, 0.565, 0xc9c7b6, x1 - 0.18, 1.72, z);
+    b.box(0.36, 0.07, 1.74, cedar, x1 - 0.18, 1.64, -9.39);
     b.box(0.5, 0.12, 0.7, 0x9aa4b0, cx, 1.7, -8.3); // cooker hood
     b.box(0.75, 2.05, 0.75, 0xe3e7ec, x1 - 0.38, 0, -11.0, { r: 0.05 }); // fridge
     b.box(0.03, 0.6, 0.04, 0x9aa4b0, x1 - 0.77, 1.1, -10.75);
-    b.cyl(0.13, 0.11, 0.12, 0xf2b134, cx, 0.89, -7.2, { seg: 8 }); // a fruit bowl
+    b.lathe([[0.07,0], [0.16,0.06], [0.17,0.1], [0.15,0.095], [0.08,0.032]], 0x879883, cx, 0.923, -7.17, { seg: 12 });
+    for (const dz of [-0.06, 0.06]) b.sphere(0.067, dz < 0 ? 0xdba753 : 0xb76c4e, cx, 1.006, -7.17 + dz, { seg: 8 });
     lamp.fixture(cx, 1.68, -8.3, 0.38, 0xffdda8, 3.6, 0.5);
     this.ground.push({ x0: x1 - 0.7, x1, z0: -11.4, z1: -5.0 });
   }
 
   private buildDining(b: Builder, lamp: NightBuilder) {
     const x = -18.0, z = -7.6;
-    b.box(1.9, 0.06, 1.05, OAK, x, 0.74, z, { r: 0.03 });
-    for (const [dx, dz] of [[-0.85, -0.42], [0.85, -0.42], [-0.85, 0.42], [0.85, 0.42]]) b.box(0.07, 0.74, 0.07, OAK, x + dx, 0, z + dz);
+    b.cyl(1, 0.99, 0.065, cedar, x, 0.74, z, { seg: 24, sx: 1.0, sz: 0.55 });
+    for (const dx of [-0.45, 0.45]) b.cyl(0.20, 0.23, 0.68, OAK, x + dx, 0.06, z, { seg: 10, sx: 0.72, sz: 1.3 });
     for (const s of [-1, 1]) {
       for (const dx of [-0.45, 0.45]) {
         b.box(0.44, 0.05, 0.44, 0xf2efe6, x + dx, 0.45, z + s * 0.78);
-        b.box(0.44, 0.5, 0.05, 0xf2efe6, x + dx, 0.5, z + s * 0.98);
+        for (const lx of [-0.18, 0.18]) b.box(0.05, 0.34, 0.055, cedar, x + dx + lx, 0.49, z + s * 0.98);
+        b.box(0.45, 0.17, 0.065, 0xb29472, x + dx, 0.72, z + s * 0.98, { r: 0.023 });
         for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]) b.box(0.04, 0.45, 0.04, OAK, x + dx + lx, 0, z + s * 0.78 + lz);
       }
     }
@@ -611,18 +660,20 @@ export class Home {
     b.sphere(0.12, 0xf2706a, x, 1.12, z, { seg: 8 });
     // a pendant over the table
     b.cyl(0.01, 0.01, 0.75, DARK, x, 2.25, z, { seg: 4 });
-    b.cone(0.32, 0.26, 0x2f7d6d, x, 2.0, z, { seg: 14 });
+    b.lathe([[0.32,0], [0.32,0.03], [0.24,0.13], [0.08,0.25], [0.032,0.26]], 0xb7825e, x, 2.0, z, { seg: 16 });
+    b.cyl(0.27, 0.27, 0.022, 0xffdfad, x, 1.995, z, { seg: 16 });
     lamp.fixture(x, 1.98, z, 0.6, 0xffd28a, 4, 0.52);
     this.ground.push({ x0: x - 1.0, x1: x + 1.0, z0: z - 1.05, z1: z + 1.05 });
   }
 
-  /** The first floor: floorboards over the ground floor, walls, the gable roof, and the rooms. */
+  /** The first floor: floorboards over the ground floor, walls, roof and rooms. */
   private buildUpperFloor() {
     const H = HOME;
     const up = new Builder();
     const cut = new Builder();
     const stub = new Builder();
-    const glow = new Builder();
+    const back: WallParts = { solid: up, glass: new Builder(), glow: [] };
+    const facade: WallParts = { solid: cut, glass: new Builder(), glow: [] };
     const lamp = new NightBuilder();
     const hx0 = H.hx0, hx1 = H.hx1, hz0 = H.hz0, hz1 = H.hz1;
     const y = H.storey;
@@ -642,18 +693,21 @@ export class Home {
     for (let x = hx0 + T + 0.5; x < hx1 - T; x += 0.5) up.box(0.02, 0.005, hz1 - s.z1 - T, WOOD_D, x, y + 0.01, (s.z1 + hz1 - T) / 2);
     // a band where the floors meet, outside
     up.box(hx1 - hx0 + 0.06, 0.16, 0.06, TRIM, (hx0 + hx1) / 2, y - 0.17, hz1 + 0.02);
-    this.wall(up, glow, 'x', hz0 + T / 2, hx0, hx1, y, h, [{ c: -21.6, w: 1.2, y: 0.95, h: 1.2, kind: 'window' }], -1);
+    this.wall(back, 'x', hz0 + T / 2, hx0, hx1, y, h, [{ c: -17.45, w: 2.15, y: 1.12, h: 1.22, kind: 'window' }], -1);
     const balconyOpen = this.has('balcony');
-    this.wall(cut, glow, 'x', hz1 - T / 2, hx0, hx1, y, h, [
-      { c: -24.5, w: 2.0, y: 0.85, h: 1.35, kind: 'window' },
-      { c: H.door, w: 1.2, y: 0, h: 2.2, kind: 'glassdoor' },
-      { c: -16, w: 1.6, y: 0.85, h: 1.35, kind: 'window' },
+    this.wall(facade, 'x', hz1 - T / 2, hx0, hx1, y, h, [
+      { c: -24.5, w: 3.65, y: 0.51, h: 1.88, kind: 'window' },
+      { c: H.door + 0.655, w: 2.61, y: 0, h: 2.24, kind: 'glassdoor' },
+      { c: -15.53, w: 4.36, y: 0.65, h: 1.81, kind: 'window' },
     ], 1);
-    this.wall(cut, glow, 'z', hx0 + T / 2, hz0 + T, hz1 - T, y, h, [{ c: -8.5, w: 1.6, y: 0.9, h: 1.3, kind: 'window' }], -1);
-    this.wall(cut, glow, 'z', hx1 - T / 2, hz0 + T, hz1 - T, y, h, [{ c: -6.4, w: 0.9, y: 1.4, h: 0.7, kind: 'window' }], 1);
+    this.wall(facade, 'z', hx0 + T / 2, hz0 + T, hz1 - T, y, h, [{ c: -8.5, w: 1.6, y: 0.9, h: 1.3, kind: 'window' }], -1);
+    this.wall(facade, 'z', hx1 - T / 2, hz0 + T, hz1 - T, y, h, [{ c: -6.4, w: 0.9, y: 1.4, h: 0.7, kind: 'window' }], 1);
     this.stub(stub, 'x', hz1 - T / 2, hx0, hx1, y, [[H.door - 0.6, H.door + 0.6]]);
     this.stub(stub, 'z', hx0 + T / 2, hz0 + T, hz1 - T, y);
     this.stub(stub, 'z', hx1 - T / 2, hz0 + T, hz1 - T, y);
+    frontElevation(cut, true, balconyOpen);
+    this.slider = balconySlider();
+    this.groups.upperCut.add(this.slider);
     // a rail round the stairwell
     const rail = (x0: number, x1: number, z0: number, z1: number) => {
       up.box(x1 - x0, 0.06, z1 - z0, OAK, (x0 + x1) / 2, y + 0.92, (z0 + z1) / 2);
@@ -676,65 +730,51 @@ export class Home {
       { x0: s.x0 - 0.25, x1: s.x0, z0: s.z0, z1: s.z1 + 0.1 },
     );
     if (balconyOpen) {
-      this.upper.push({ x0: hx0, x1: H.door - 0.62, z0: hz1 - T, z1: hz1 + 3 }, { x0: H.door + 0.62, x1: hx1, z0: hz1 - T, z1: hz1 + 3 });
+      this.upper.push({ x0: hx0, x1: H.door - 0.62, z0: hz1 - T, z1: hz1 }, { x0: H.door + 0.62, x1: hx1, z0: hz1 - T, z1: hz1 });
     } else this.upper.push({ x0: hx0, x1: hx1, z0: hz1 - T, z1: hz1 + 3 });
     if (this.has('bedroom')) this.buildBedroom(up, lamp);
     if (this.has('bathroom')) this.buildBathroom(up);
     if (this.has('study')) this.buildStudy(up, lamp);
-    if (balconyOpen) this.buildBalcony(up, lamp);
+    if (balconyOpen) this.buildBalcony(up, back.glass, lamp);
     this.add(this.groups.upper, up)!.receiveShadow = true;
     this.add(this.groups.upperCut, cut);
     this.add(this.groups.upperStub, stub);
-    this.addGlow(this.groups.upper, glow);
+    this.addWindows(this.groups.upper, back);
+    this.addWindows(this.groups.upperCut, facade);
     this.groups.upper.add(lamp.build());
     this.buildRoof();
   }
 
-  /** A gable roof with its ridge along the street, a chimney, and gutters. */
   private buildRoof() {
-    const H = HOME;
-    const b = new Builder();
-    const top = H.storey + H.upperWall;
-    const zc = (H.hz0 + H.hz1) / 2;
-    const half = (H.hz1 - H.hz0) / 2 + 0.5;
-    const rise = 2.3;
-    const len = Math.hypot(half, rise);
-    const ang = Math.atan2(rise, half);
-    const w = H.hx1 - H.hx0 + 0.7;
-    const cx = (H.hx0 + H.hx1) / 2;
-    for (const s of [-1, 1]) {
-      const mz = zc + (s * half) / 2;
-      const my = top + rise / 2 - 0.12;
-      b.box(w, 0.2, len, s > 0 ? ROOF : ROOF_D, cx, my - 0.1, mz, { rx: s * ang });
-      // tile courses
-      for (let i = 1; i < 6; i++) {
-        const t = i / 6;
-        b.box(w + 0.02, 0.03, 0.05, ROOF_D, cx, top - 0.12 + rise * t + 0.11, zc + s * half * (1 - t));
-      }
-      b.box(w, 0.12, 0.14, TRIM, cx, top - 0.3, zc + s * (half + 0.02)); // gutter
-    }
-    b.box(w + 0.04, 0.16, 0.24, ROOF_D, cx, top + rise - 0.1, zc); // ridge
-    // the gable ends, in the wall colour
-    for (const gx of [H.hx0 + T / 2, H.hx1 - T / 2]) {
-      b.fin([[-(H.hz0 - zc) , 0], [-(H.hz1 - zc), 0], [0, rise - 0.12]], T, WALL, gx, top, zc, { ry: Math.PI / 2 });
-    }
-    // chimney
-    b.box(0.8, 2.2, 0.8, 0xb5543c, H.hx0 + 2.2, top + 0.9, zc - 1.6);
-    b.box(0.95, 0.15, 0.95, 0x8f3f2c, H.hx0 + 2.2, top + 3.1, zc - 1.6);
-    this.add(this.groups.roof, b);
+    const roof = new Builder();
+    villaRoof(roof, HOME.storey + HOME.upperWall, true);
+    this.add(this.groups.roof, roof);
   }
 
   private buildBedroom(b: Builder, lamp: NightBuilder) {
     const y = HOME.storey;
     const z0 = HOME.hz0 + T;
     const x = -24.2;
-    b.box(3.0, 0.02, 2.4, 0xd9c2c9, x, y + 0.02, -10.9, { r: 0.05 });
+    b.box(3.0, 0.02, 2.4, 0xb2a28b, x, y + 0.024, -10.9, { r: 0.05 });
     // a double bed against the back wall
     b.box(1.9, 0.35, 2.15, OAK, x, y, z0 + 1.1, { r: 0.04 });
     b.box(1.8, 0.22, 2.0, 0xffffff, x, y + 0.35, z0 + 1.12, { r: 0.08 });
-    b.box(1.84, 0.1, 1.3, 0x7aa6d6, x, y + 0.52, z0 + 1.5, { r: 0.05 });
+    b.box(1.84, 0.1, 1.3, 0x97a89b, x, y + 0.52, z0 + 1.5, { r: 0.05 });
     for (const s of [-0.45, 0.45]) b.box(0.7, 0.16, 0.42, 0xf7f3ea, x + s, y + 0.57, z0 + 0.35, { r: 0.07 });
     b.box(2.0, 1.15, 0.12, OAK, x, y, z0 + 0.06, { r: 0.04 });
+    for (const dx of [-0.65, 0, 0.65]) b.box(0.64, 0.63, 0.085, 0xb49c79, x + dx, y + 0.49, z0 + 0.14, { r: 0.034 });
+    b.box(1.86, 0.037, 0.41, 0xb57155, x, y + 0.623, z0 + 1.88, { r: 0.018 });
+    // A generous interior doorway leads to the bedroom from the upstairs landing.
+    const screen = new Builder(), wallX = -22.12;
+    for (const [a, c] of [[z0, -9.4], [-6.08, HOME.hz1 - T]]) {
+      const mid = (a + c) / 2;
+      b.box(0.13, 0.32, c - a, limestone, wallX, y + 0.016, mid);
+      screen.box(0.13, 2.14, c - a, plaster, wallX, y + 0.336, mid);
+      this.upper.push({ x0: wallX - 0.065, x1: wallX + 0.065, z0: a, z1: c });
+    }
+    screen.box(0.14, 0.24, 3.32, plaster, wallX, y + 2.235, -7.74);
+    for (const z of [-9.41, -6.07]) screen.box(0.17, 2.20, 0.06, cedar, wallX, y + 0.033, z);
+    this.bedroomWall = this.add(this.groups.upper, screen)!;
     // bedside tables and lamps
     for (const s of [-1, 1]) {
       const bx = x + s * 1.35;
@@ -757,16 +797,23 @@ export class Home {
     const y = HOME.storey;
     const x1 = HOME.hx1 - T;
     // a frosted screen with a way in at the back
-    b.box(0.08, 2.1, 4.6, 0xd6eaf2, -16.2, y, -6.52);
-    b.box(0.12, 2.12, 0.12, TRIM, -16.2, y, -8.85);
+    b.box(0.11, 0.32, 4.6, limestone, -16.2, y + 0.016, -6.52);
+    const partition = new Builder();
+    partition.box(0.11, 1.55, 4.6, 0xcabda8, -16.2, y + 0.336, -6.52);
+    partition.box(0.065, 0.49, 4.53, 0xb3c9c1, -16.2, y + 1.89, -6.52);
+    for (const z of [-8.79, -7.28, -5.77, -4.25]) partition.box(0.10, 0.54, 0.052, bronze, -16.2, y + 1.86, z);
+    partition.box(0.12, 0.047, 4.62, bronze, -16.2, y + 2.38, -6.52);
+    this.bathroomWall = this.add(this.groups.upper, partition)!;
     b.box(2.9, 0.02, 4.6, 0xdfe7ea, -14.7, y + 0.02, -6.52); // tiles
     // a bath along the east wall, a basin with a mirror, and a toilet
-    b.box(0.85, 0.58, 1.8, 0xffffff, x1 - 0.43, y, -5.4, { r: 0.12 });
-    b.box(0.65, 0.04, 1.6, 0x8fd0e6, x1 - 0.43, y + 0.52, -5.4);
+    b.lathe([[0.71,0.04], [0.91,0.16], [1,0.52], [0.99,0.57], [0.88,0.57], [0.77,0.18], [0.55,0.14], [0,0.14]], 0xf1ece1, x1 - 0.47, y, -5.4, { seg: 22, sx: 0.44, sz: 0.88 });
     b.box(0.04, 0.3, 0.04, 0xb9c1cc, x1 - 0.06, y + 0.58, -6.1);
-    b.box(0.5, 0.8, 0.45, 0xf2efe6, x1 - 0.25, y, -7.4, { r: 0.03 });
-    b.box(0.5, 0.08, 0.5, 0xffffff, x1 - 0.26, y + 0.8, -7.4, { r: 0.04 });
-    b.box(0.04, 0.7, 0.55, 0xcfe9f5, x1 - 0.02, y + 1.15, -7.4);
+    b.box(0.49, 0.51, 0.75, cedar, x1 - 0.25, y + 0.29, -7.4, { r: 0.03 });
+    b.box(0.52, 0.06, 0.79, limestone, x1 - 0.26, y + 0.80, -7.4);
+    b.lathe([[0.12,0], [0.185,0.09], [0.18,0.13], [0.155,0.13], [0.11,0.045], [0,0.035]], 0xf1ece1, x1 - 0.28, y + 0.86, -7.4, { seg: 14 });
+    b.box(0.075, 1.48, 0.91, limestone, x1 - 0.031, y + 0.62, -7.4);
+    b.cyl(0.33, 0.33, 0.045, bronze, x1 - 0.085, y + 1.60, -7.4, { seg: 22, rz: Math.PI / 2 });
+    b.cyl(0.30, 0.30, 0.02, 0xb3cbc7, x1 - 0.116, y + 1.61, -7.4, { seg: 22, rz: Math.PI / 2 });
     b.box(0.42, 0.38, 0.5, 0xffffff, x1 - 0.3, y, -8.35, { r: 0.08 });
     b.box(0.2, 0.45, 0.45, 0xffffff, x1 - 0.1, y + 0.3, -8.35, { r: 0.05 });
     M.plant(b.push(-15.5, y, -4.6), 0.7); b.pop();
@@ -792,48 +839,55 @@ export class Home {
     b.box(0.5, 0.06, 0.5, 0x39404d, x, y + 0.45, z + 0.65, { r: 0.04 });
     b.box(0.5, 0.55, 0.06, 0x39404d, x, y + 0.5, z + 0.9, { r: 0.03 });
     b.cyl(0.03, 0.03, 0.45, DARK, x, y, z + 0.65, { seg: 6 });
+    for (let i = 0; i < 5; i++) {
+      b.push(x, y + 0.04, z + 0.65, i * Math.PI * 2 / 5);
+      b.box(0.055, 0.045, 0.25, DARK, 0, 0.045, 0.12);
+      b.sphere(0.046, DARK, 0, 0.035, 0.25, { seg: 6 });
+      b.pop();
+    }
     // a bookcase between the bed and the stairs
     const bx = -21.4;
-    b.box(1.2, 2.0, 0.35, OAK, bx, y, HOME.hz0 + T + 0.18);
-    const books = [0xf2706a, 0x4c8df6, 0xffc23d, 0x57c785, 0xa97bf0, 0x38bdc8];
+    b.box(1.2, 2.0, 0.06, OAK, bx, y, HOME.hz0 + T + 0.04);
+    for (const s of [-0.57, 0.57]) b.box(0.06, 2, 0.35, cedar, bx + s, y, HOME.hz0 + T + 0.20);
+    for (let row = 0; row <= 4; row++) b.box(1.08, 0.06, 0.34, cedar, bx, y + 0.06 + row * 0.46, HOME.hz0 + T + 0.20);
+    const books = [0xaf6e57, 0x647c79, 0xd4b675, 0x75896a, 0x9b8380, 0xa6af9d];
     for (let r = 0; r < 4; r++) {
-      for (let i = 0; i < 6; i++) b.box(0.12, 0.3 + (i % 3) * 0.04, 0.24, books[(i + r) % books.length], bx - 0.42 + i * 0.165, y + 0.12 + r * 0.48, HOME.hz0 + T + 0.2);
+      for (let i = 0; i < 6; i++) b.box(0.12, 0.3 + (i % 3) * 0.04, 0.24, books[(i + r) % books.length], bx - 0.42 + i * 0.165, y + 0.12 + r * 0.46, HOME.hz0 + T + 0.2);
     }
     this.upper.push({ x0: x - 0.85, x1: x + 0.85, z0: z - 0.4, z1: z + 0.4 });
     this.upper.push({ x0: bx - 0.65, x1: bx + 0.65, z0: HOME.hz0, z1: HOME.hz0 + T + 0.4 });
   }
 
   /** The balcony over the porch, with a rail, two chairs and a little table. */
-  private buildBalcony(b: Builder, lamp: NightBuilder) {
+  private buildBalcony(b: Builder, glass: Builder, lamp: NightBuilder) {
     const B = HOME.balcony;
     const y = HOME.storey;
     const z0 = HOME.hz1;
     const cx = (B.x0 + B.x1) / 2;
-    b.box(B.x1 - B.x0, 0.2, B.z1 - z0, 0xe9e2d6, cx, y - 0.2, (z0 + B.z1) / 2);
-    b.box(B.x1 - B.x0, 0.02, B.z1 - z0, 0xb8875a, cx, y, (z0 + B.z1) / 2);
-    for (const bx of [B.x0 + 0.15, B.x1 - 0.15]) b.box(0.14, y - 0.2, 0.14, TRIM, bx, 0, B.z1 - 0.15); // posts
-    // glass rail
-    b.box(B.x1 - B.x0, 0.06, 0.08, TRIM, cx, y + 1.0, B.z1 - 0.04);
-    b.box(B.x1 - B.x0 - 0.1, 0.85, 0.03, 0xcfe9f5, cx, y + 0.12, B.z1 - 0.05);
-    for (const bx of [B.x0 + 0.04, B.x1 - 0.04]) {
-      b.box(0.08, 0.06, B.z1 - z0, TRIM, bx, y + 1.0, (z0 + B.z1) / 2);
-      b.box(0.03, 0.85, B.z1 - z0 - 0.1, 0xcfe9f5, bx, y + 0.12, (z0 + B.z1) / 2);
+    const depth = B.z1 - z0, front = B.z1 - 0.075;
+    b.box(B.x1 - B.x0, 0.19, depth, plaster, cx, y - 0.19, (z0 + B.z1) / 2);
+    b.box(B.x1 - B.x0 - 0.08, 0.025, depth - 0.05, cedar, cx, y, (z0 + B.z1) / 2);
+    for (const bx of [B.x0 + 0.13, B.x1 - 0.13]) b.box(0.13, y - 0.19, 0.13, bronze, bx, 0, front);
+    // Narrow joints and low channels leave the view through laminated glass open.
+    const span = (B.x1 - B.x0 - 0.14) / 4;
+    for (let i = 0; i < 4; i++) {
+      const x = B.x0 + 0.07 + span * (i + 0.5);
+      glass.box(span - 0.035, 0.87, 0.029, 0xffffff, x, y + 0.11, front);
+      b.box(span - 0.036, 0.018, 0.032, 0x92adaa, x, y + 0.98, front);
+      for (const side of [-1, 1]) b.box(0.07, 0.17, 0.076, bronze, x + side * span * 0.32, y + 0.025, front);
     }
-    // two chairs and a table, and pots of flowers
-    for (const s of [-1, 1]) {
-      const chx = cx + s * 1.9;
-      b.box(0.5, 0.05, 0.5, 0x2f7d6d, chx, y + 0.42, -3.1);
-      b.box(0.5, 0.5, 0.05, 0x2f7d6d, chx + s * 0.0, y + 0.45, -3.35);
-      for (const lx of [-0.2, 0.2]) b.box(0.04, 0.42, 0.04, DARK, chx + lx, y, -3.1);
+    for (const x of [B.x0 + 0.06, B.x1 - 0.06]) {
+      glass.box(0.029, 0.87, depth - 0.13, 0xffffff, x, y + 0.11, (z0 + front) / 2);
+      b.box(0.035, 0.018, depth - 0.13, 0x92adaa, x, y + 0.98, (z0 + front) / 2);
     }
-    b.cyl(0.32, 0.32, 0.04, TRIM, cx + 2.9, y + 0.6, -3.0, { seg: 12 });
-    b.cyl(0.04, 0.04, 0.6, DARK, cx + 2.9, y, -3.0, { seg: 6 });
-    for (const px of [B.x0 + 0.5, B.x1 - 0.5]) {
-      b.cyl(0.22, 0.18, 0.32, 0xd9845a, px, y, B.z1 - 0.45, { seg: 10 });
-      b.sphere(0.24, 0x58b368, px, y + 0.42, B.z1 - 0.45, { seg: 8 });
-      b.sphere(0.07, 0xf2706a, px + 0.1, y + 0.6, B.z1 - 0.4, { seg: 6 });
+    for (const side of [-1, 1]) {
+      const x = cx + side * 2.25;
+      loungeChair(b, x, y + 0.025, -3.17, -side * 0.65);
+      this.upper.push({ x0: x - 0.40, x1: x + 0.40, z0: -3.55, z1: -2.81 });
     }
-    lamp.halo(HOME.door + 0.9, y + 2.2, z0 + 0.12, 0.4, 0xffd28a, 0.7);
+    b.cyl(0.26, 0.27, 0.047, limestone, cx + 1.48, y + 0.48, -3.19, { seg: 14 });
+    b.cyl(0.09, 0.13, 0.46, bronze, cx + 1.48, y + 0.025, -3.19, { seg: 10 });
+    lamp.halo(HOME.door - 0.8, y + 2.29, z0 + 0.04, 0.32, 0xffd2a1, 0.55);
     this.upper.push(
       { x0: B.x0 - 1, x1: B.x1 + 1, z0: B.z1 - 0.12, z1: B.z1 + 1 },
       { x0: B.x0 - 1, x1: B.x0 + 0.1, z0, z1: B.z1 + 1 },
@@ -878,9 +932,11 @@ export class Home {
     }
     b.box(2.20, 0.10, 0.14, OAK, bx, 1.64, bz - 0.29);
     for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) b.box(0.065, 0.06, 0.45, OAK, bx + x, 1.75, bz - 0.29);
-    // mailbox by the gate
-    b.box(0.08, 1.0, 0.08, DARK, H.gate[1] + 0.35, 0, -0.55);
-    b.box(0.3, 0.26, 0.45, 0xb3261e, H.gate[1] + 0.35, 1.0, -0.55, { r: 0.08 });
+    // A parcel letterbox beside the garden gate.
+    const post = H.gate[1] + 0.30;
+    b.box(0.43, 1.02, 0.32, limestone, post, 0.035, -0.28);
+    b.box(0.37, 0.30, 0.046, bronze, post, 0.70, -0.105);
+    b.box(0.27, 0.024, 0.042, 0x202625, post, 0.90, -0.074);
     // stepping stones round to the side
     for (let i = 0; i < 4; i++) b.cyl(0.28, 0.28, 0.03, STONE, H.door - 1.4 - i * 0.75, 0.01, -2.7 + (i % 2) * 0.2, { seg: 10 });
     this.add(this.groups.always, b);
@@ -894,26 +950,41 @@ export class Home {
     // a stone deck round the pool, the water set in it, and a tiled edge
     const dcx = (D.x0 + D.x1) / 2, dcz = (D.z0 + D.z1) / 2;
     b.box(D.x1 - D.x0, 0.1, D.z1 - D.z0, 0xe8e1d2, dcx, 0, dcz);
-    const wcx = (W.x0 + W.x1) / 2, wcz = (W.z0 + W.z1) / 2;
-    b.box(W.x1 - W.x0 + 0.4, 0.04, W.z1 - W.z0 + 0.4, 0xffffff, wcx, 0.1, wcz);
-    b.box(W.x1 - W.x0, 0.05, W.z1 - W.z0, 0x3aa9d6, wcx, 0.11, wcz);
-    b.box(W.x1 - W.x0 - 0.5, 0.01, W.z1 - W.z0 - 0.5, 0x5cc6e8, wcx, 0.16, wcz);
-    for (let i = 0; i < 4; i++) b.box(W.x1 - W.x0 - 1.2, 0.005, 0.06, 0x8fdcf2, wcx + (i % 2) * 0.4, 0.17, W.z0 + 0.8 + i * 1.0);
-    // ladder
-    for (const s of [-0.22, 0.22]) b.box(0.04, 0.7, 0.04, 0xc0c7d0, W.x1 - 0.5 + s, 0.1, W.z1 - 0.08);
+    // The coping is slightly higher than the water. Its joints follow the deck perimeter.
+    for (const z of [W.z0 - 0.11, W.z1 + 0.11]) {
+      const length = (W.x1 - W.x0 + 0.44) / 8;
+      for (let i = 0; i < 8; i++) b.box(length - 0.017, 0.105, 0.22, limestone, W.x0 - 0.22 + length * (i + 0.5), 0.10, z);
+    }
+    for (const x of [W.x0 - 0.11, W.x1 + 0.11]) {
+      const length = (W.z1 - W.z0) / 5;
+      for (let i = 0; i < 5; i++) b.box(0.22, 0.105, length - 0.017, limestone, x, 0.10, W.z0 + length * (i + 0.5));
+    }
+    this.groups.always.add(poolSurface());
+    // Two bent tubes turn back into the water, joined by the ladder's top rung.
+    for (const dx of [-0.24, 0.24]) {
+      const path = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.20, 0.18), new THREE.Vector3(0, 0.75, 0.16),
+        new THREE.Vector3(0, 0.80, -0.05), new THREE.Vector3(0, 0.66, -0.23), new THREE.Vector3(0, 0.11, -0.23),
+      ]);
+      b.custom(new THREE.TubeGeometry(path, 10, 0.029, 6, false), 0xbbc7c0, W.x1 - 0.62 + dx, 0, W.z1);
+    }
+    b.box(0.48, 0.035, 0.07, 0xafbdb5, W.x1 - 0.62, 0.25, W.z1 - 0.23);
     // sun loungers along the front, and a parasol
     for (const lx of [-35.6, -33.6, -31.6]) {
       b.box(0.7, 0.28, 1.8, TRIM, lx, 0.1, -4.6, { r: 0.05 });
-      b.box(0.62, 0.08, 1.2, 0x38bdc8, lx, 0.38, -4.35, { r: 0.04 });
-      b.box(0.62, 0.08, 0.6, 0x38bdc8, lx, 0.5, -5.25, { rx: 0.55, r: 0.04 });
+      b.box(0.62, 0.08, 1.2, 0xb9b39b, lx, 0.38, -4.35, { r: 0.04 });
+      b.box(0.62, 0.08, 0.6, 0xb9b39b, lx, 0.5, -5.25, { rx: 0.55, r: 0.04 });
     }
     b.cyl(0.04, 0.04, 2.0, 0xe5e5e0, -29.3, 0.1, -4.3, { seg: 6 });
-    b.cone(0.85, 0.4, 0xf2706a, -29.3, 1.85, -4.3, { seg: 8 });
+    b.cone(0.95, 0.35, 0xc4906e, -29.3, 1.85, -4.3, { seg: 8 });
     b.cyl(0.32, 0.32, 0.04, TRIM, -29.3, 0.72, -4.3, { seg: 10 });
     // a little pool house at the back
-    b.box(2.6, 2.2, 1.6, 0xf2efe6, -33.0, 0.1, -13.4, { r: 0.04 });
-    b.box(2.9, 0.12, 1.9, 0x38bdc8, -33.0, 2.3, -13.4);
-    b.box(0.9, 1.8, 0.04, 0x38bdc8, -33.0, 0.1, -12.58);
+    b.box(2.6, 2.2, 1.6, plaster, -33.0, 0.1, -13.4);
+    b.box(3.0, 0.15, 2.03, cedar, -33.0, 2.30, -13.30);
+    b.box(3.08, 0.10, 2.07, plaster, -33.0, 2.45, -13.30);
+    b.box(1.95, 1.91, 0.055, bronze, -33.0, 0.12, -12.57);
+    for (let i = 0; i < 7; i++) b.box(0.12, 1.84, 0.065, cedar, -33.85 + i * 0.16, 0.14, -12.52);
+    b.box(0.73, 1.77, 0.028, 0x83a6a0, -32.50, 0.19, -12.53);
     this.ground.push({ x0: W.x0 - 0.1, x1: W.x1 + 0.1, z0: W.z0 - 0.1, z1: W.z1 + 0.1 });
     this.ground.push({ x0: -36.0, x1: -31.2, z0: -5.5, z1: -3.7 });
     this.ground.push({ x0: -34.4, x1: -31.6, z0: H.z0, z1: -12.5 });
@@ -928,21 +999,27 @@ export class Home {
     b.box(G.x1 - G.x0, G.h, G.z1 - G.z0, WALL, cx, 0, cz);
     b.box(G.x1 - G.x0 + 0.3, 0.2, G.z1 - G.z0 + 0.3, ROOF, cx, G.h, cz);
     b.box(G.x1 - G.x0 + 0.34, 0.08, 0.1, TRIM, cx, G.h - 0.02, G.z1 + 0.15);
-    // a ribbed door
-    b.box(3.4, 2.2, 0.06, 0xe3e7ec, cx, 0.02, G.z1 + 0.02);
-    for (let i = 1; i < 8; i++) b.box(3.4, 0.03, 0.08, 0xc8ced6, cx, 0.02 + i * 0.275, G.z1 + 0.03);
-    b.box(3.6, 0.1, 0.1, TRIM, cx, 2.22, G.z1 + 0.04);
-    b.box(0.3, 0.3, 0.06, 0xffe2a8, G.x1 - 0.35, 2.0, G.z1 + 0.04);
-    // the driveway to the street
-    b.box(G.x1 - G.x0 - 0.4, 0.03, -G.z1 - 0.1, 0x9aa1ac, cx, 0.005, G.z1 / 2);
-    for (let z = G.z1 + 0.6; z < -0.2; z += 0.6) b.box(G.x1 - G.x0 - 0.4, 0.005, 0.03, 0x878e99, cx, 0.035, z);
+    const front = G.z1 + 0.05;
+    b.box(3.78, 2.30, 0.08, bronze, cx, 0.045, front);
+    for (let i = 0; i < 6; i++) {
+      const y = 0.10 + i * 0.365;
+      b.box(3.59, 0.344, 0.045, i % 3 === 0 ? 0x9f7857 : cedar, cx, y, front + 0.055);
+    }
+    for (let i = -1; i <= 1; i++) b.box(0.78, 0.15, 0.036, 0x566c6b, cx + i * 1.08, 2.00, front + 0.087);
+    b.box(0.17, 0.38, 0.10, bronze, G.x1 - 0.27, 1.82, front + 0.04);
+    b.box(0.11, 0.16, 0.028, 0xffdeb2, G.x1 - 0.27, 1.93, front + 0.104);
+    const width = G.x1 - G.x0 - 0.4;
+    b.box(width, 0.03, -G.z1 - 0.1, 0x7e8074, cx, 0.045, G.z1 / 2);
+    const depth = (-G.z1 - 0.16) / 4;
+    for (let row = 0; row < 4; row++) for (const side of [-1, 1]) {
+      b.box(width / 2 - 0.045, 0.025, depth - 0.045, row % 2 ? limestone : STONE, cx + side * width / 4, 0.076, G.z1 + 0.08 + (row + 0.5) * depth);
+    }
     const night = new NightBuilder();
-    night.fixture(G.x1 - 0.35, 2.15, G.z1 + 0.15, 0.4, 0xffd28a, 3.5, 0.50);
+    night.fixture(G.x1 - 0.27, 2.00, front + 0.13, 0.4, 0xffd28a, 3.5, 0.50);
     this.ground.push({ x0: G.x0, x1: G.x1, z0: G.z0, z1: G.z1 + 0.06 });
     if (this.has('car')) {
       const car = M.carMesh(0xd62f3a);
-      car.position.set(cx, 0.03, -2.4);
-      car.add(new NightBuilder().build());
+      car.position.set(cx, 0.10, -2.4);
       this.groups.always.add(car);
       this.ground.push({ x0: cx - 1.0, x1: cx + 1.0, z0: -4.3, z1: -0.5 });
     }
@@ -965,15 +1042,19 @@ export class Home {
     }
     // strings of bulbs from the house to posts over the lawn
     const posts: [number, number][] = [[-28.2, -1.2], [-28.2, -9.5]];
+    if (!this.has('ground')) posts.push([H.hx0, -4.0], [H.hx0, -10.5]);
     for (const [px, pz] of posts) b.box(0.1, 2.6, 0.1, DARK, px, 0, pz);
     const strings: [number, number, number, number][] = [[-28.2, -1.2, H.hx0, -4.0], [-28.2, -9.5, H.hx0, -10.5], [-28.2, -1.2, -28.2, -9.5]];
     for (const [x0, z0, x1, z1] of strings) {
       const n = Math.max(3, Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.7));
+      const wire = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(x0, 2.60, z0), new THREE.Vector3((x0 + x1) / 2, 1.90, (z0 + z1) / 2), new THREE.Vector3(x1, 2.60, z1),
+      );
+      b.custom(new THREE.TubeGeometry(wire, n, 0.014, 4, false), bronze, 0, 0, 0);
       for (let i = 1; i < n; i++) {
         const t = i / n;
-        const sag = Math.sin(t * Math.PI) * 0.35;
-        const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-        const y = 2.55 - sag;
+        const { x, y: wireY, z } = wire.getPoint(t);
+        const y = wireY - 0.065;
         b.sphere(0.06, 0xfff1c4, x, y, z, { seg: 6 });
         night.fixture(x, y, z, 0.32, 0xffd99a, 3.5, 0.13);
       }

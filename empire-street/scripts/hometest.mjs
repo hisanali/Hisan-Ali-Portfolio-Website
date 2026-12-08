@@ -131,6 +131,14 @@ await put(-20, -2.6);
 await walkTo(-20, -6.2, 6);
 const inside = await state();
 check('through the front door: inside, the roof and the walls between the player and the camera are hidden', inside.inside && inside.view === 'down', JSON.stringify(inside));
+const openDoor = await home(`const p = g.player, start = p.z;
+  p.z = -3; for (let i = 0; i < 30; i++) h.update(1/60, i/60, true);
+  const opened = h.entry.rotation.y;
+  p.z = 1.6; for (let i = 0; i < 40; i++) h.update(1/60, i/60, true);
+  const closed = h.entry.rotation.y; p.z = start; h.update(1/60,1,true);
+  return {opened, closed, cut: !h.entry.parent.visible};`);
+check('the front door swings as someone approaches, closes when they leave and cuts away indoors',
+  openDoor.opened > 1.45 && openDoor.closed < 0.02 && openDoor.cut, JSON.stringify(openDoor));
 await shot('h2-inside');
 check('at home the music changes to its own quiet tune', inside.theme === 'home', inside.theme);
 
@@ -190,6 +198,10 @@ const out = await walkTo(-20, -3.0, 4);
 const rail = await walkTo(-20, -0.5, 3);
 check('the balcony opens: the player steps out over the front door, and its rail holds them',
   (await state()).built.includes('balcony') && out.arrived && out.y === 3 && rail.z < -2.6 && rail.z > -3.1 && rail.y === 3 && (await state()).inside, JSON.stringify({ out, rail }));
+const sideView = await walkTo(-21.15, -3.12, 5);
+const slider = await home('return h.slider.position.x + 20;');
+check('the glass door opens and a player can turn to use the balcony', sideView.arrived && sideView.y === 3 && slider > 1.15, JSON.stringify({sideView, slider}));
+await walkTo(-20, -3.15, 5);
 await shot('h4-balcony');
 
 // ---- 5. back down and out --------------------------------------------------------------------
