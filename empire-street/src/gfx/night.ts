@@ -86,11 +86,11 @@ const lights = {
 
 // Each fixture lights only its own counter or equipment. Its direction is stored in
 // mesh-local space so moving a shop or upgrading a machine needs no per-frame light search.
-const taskLevel = { value: 0 };
+export const nightIntensity = { value: 0 };
 const taskMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 taskMaterial.onBeforeCompile = (shader, renderer) => {
   MAT.solid.onBeforeCompile(shader, renderer);
-  shader.uniforms.uTaskLevel = taskLevel;
+  shader.uniforms.uTaskLevel = nightIntensity;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 taskLight; varying vec4 vTaskLight; varying vec3 vTaskNormal;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTaskLight = taskLight; vTaskNormal = normal;');
@@ -168,7 +168,7 @@ function bakeSpill() {
 
 // Static world meshes already provide their world position and normal for snow shading.
 export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUniforms) {
-  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: taskLevel });
+  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill;')
     .replace('#include <opaque_fragment>', `
@@ -182,7 +182,7 @@ export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUnif
 }
 
 MAT.instancedVC.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: taskLevel });
+  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; varying float vSpill;')
     .replace('#include <project_vertex>', `#include <project_vertex>
@@ -200,7 +200,7 @@ export function setNight(night: number, scale: number) {
     material.opacity = THREE.MathUtils.smoothstep(night, 0.24 + i * 0.25, 0.52 + i * 0.25);
     material.visible = material.opacity > 0;
   });
-  taskLevel.value = k;
+  nightIntensity.value = k;
   if (k > 0 && spillDirty) bakeSpill();
   if (k !== lights.tube.opacity) {
     for (const mat of litSigns) { mat.opacity = k; mat.visible = k > 0; }

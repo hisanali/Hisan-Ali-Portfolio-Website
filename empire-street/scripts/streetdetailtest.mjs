@@ -79,7 +79,23 @@ try {
     const behindBasin = player.z < water.position.z - 0.8;
     player.x = water.position.x + 2.5; player.z = 1;
     walk(0, 1, 60);
-    return { shadows, idle, flow, basinStop, behindBasin, wallStop: player.z };
+    // The sign face must move relative to its backing from both sides of the street,
+    // even with real-time shadows off. A word painted on the board would give zero.
+    const board = g.sites[0].shell.group.getObjectByName('shop-sign-burger');
+    const letters = board.getObjectByName('raised-shop-name');
+    const relief = [];
+    stage.setQuality('low');
+    for (const view of ['left', 'right']) {
+      stage.setView(view);
+      const x = board.position.x + (view === 'left' ? -1.04 : 1.04), z = board.position.z + 2.45;
+      stage.snapTo(x, z);
+      stage.follow(x, z, 2, board.position.y);
+      letters.scale.z = 0.01;
+      const flat = pixels();
+      letters.scale.z = 1;
+      relief.push(different(flat, pixels()));
+    }
+    return { shadows, idle, flow, basinStop, behindBasin, wallStop: player.z, relief };
   });
   const terraces = await page.evaluate(() => {
     const g = window.__es, player = g.player, checks = [];
@@ -139,6 +155,7 @@ try {
     assert.ok(t.usesDoor && t.eating && t.leavesStreetSide && t.passes.every(Boolean), JSON.stringify(t));
   }
   console.log('PASS both diners reach each terrace through the door and the player walks straight past in both directions');
+  assert.ok(result.relief.every(n => n > 100), 'raised lettering moves against the backing in both views: ' + result.relief);
   assert.deepEqual(errors, []);
   assert.ok(result.shadows.every(n => n > 100), 'visible moving-car shadow at each heading and quality: ' + result.shadows);
   assert.equal(result.idle, 0, 'frozen fountain remains still');

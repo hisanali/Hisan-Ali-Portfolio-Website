@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { signBacklight } from './night';
+import { raisedTitle, type LetterStyle } from './shop-letters';
 
 // Sign painters work in the same coordinate system as the cut metal or timber behind the paint.
 const W = 640, H = 176;
@@ -70,8 +71,6 @@ function outline(style: Style) {
 
 const cream = '#fff0c8';
 const golden = '#ffce78';
-const serif = 'Georgia, "Times New Roman", serif';
-const sans = '"Arial Black", Arial, sans-serif';
 type Paint = CanvasRenderingContext2D;
 
 function line(ctx: Paint, x: number, y: number, x2: number, y2: number, color: string, width: number) {
@@ -104,7 +103,7 @@ function luminance(color: THREE.Color) {
   return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
 }
 
-function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Path2D, name: string, kind: string, bg: string, fg: string) {
+function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Path2D, name: string, kind: string, bg: string, fg: string, width: number, height: number) {
   const { style, mark } = design;
   const deep = new THREE.Color(bg).lerp(new THREE.Color('#212029'), 0.69).getStyle();
   const enamel = new THREE.Color(bg), letteringColor = new THREE.Color(fg);
@@ -128,14 +127,18 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
     glow.strokeStyle = darkInk ? cream : ink; glow.lineWidth = 2.4; glow.lineJoin = 'round';
     glow.shadowColor = glow.strokeStyle; glow.shadowBlur = 5; glow.stroke(path);
   }
+  let title!: THREE.Mesh;
+  const mount = (text: string, x: number, baseline: number, room: number, size: number, style: LetterStyle, color: string) => {
+    title = raisedTitle(ctx, text, x, baseline - 3, room, size, style, color, width, height);
+  };
   const subtitle = kind.toUpperCase();
   if (style === 'diner') {
     for (const [y, end] of [[66, 54], [82, 58], [98, 50]]) line(ctx, 11, y, end, y - 2, ink, 5);
     disc(ctx, 106, 87, 66, ink); disc(ctx, 106, 87, 60, deep);
     logo(ctx, mark, 106, 83, 86, golden);
     ctx.save(); ctx.translate(383, 92); ctx.rotate(-0.027);
-    lettering(ctx, name, 0, subtitle ? 8 : 18, 414, 64, 'italic 900 SIZE ' + sans, ink);
-    if (subtitle) lettering(ctx, subtitle, 0, 35, 343, 21, 'bold SIZE Arial', ink);
+    mount(name, 0, subtitle ? 8 : 18, 414, 64, 'slanted', ink);
+    if (subtitle) lettering(ctx, subtitle, 0, 38, 343, 21, 'bold SIZE Arial', ink);
     ctx.restore();
   } else if (style === 'crest' || style === 'deco') {
     const deco = style === 'deco';
@@ -146,17 +149,16 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
           320 + side * (deco ? end - i * 12 : end - i * 13), 56 + i * 5, ink, 2.5);
       }
     }
-    logo(ctx, mark, 320, deco ? 43 : 42, deco ? 42 : 45, ink);
-    lettering(ctx, sale || deco ? name : titleCase(name), 320, 112, deco ? 511 : 552, deco ? 57 : 68,
-      (deco ? '600 SIZE ' : 'bold SIZE ') + serif, ink);
-    if (subtitle) lettering(ctx, subtitle, 320, 137, 347, 17, 'bold SIZE Arial', ink);
+    logo(ctx, mark, 320, deco ? 34 : 33, deco ? 33 : 35, ink);
+    mount(sale || deco ? name : titleCase(name), 320, 112, deco ? 511 : 552, deco ? 57 : 68, 'serif', ink);
+    if (subtitle) lettering(ctx, subtitle, 320, 141, 347, 17, 'bold SIZE Arial', ink);
   } else if (style === 'awning') {
     for (let i = 0; i < 16; i++) {
       ctx.fillStyle = i % 2 ? deep : ink; ctx.fillRect(i * 44 - 10, 29, 44, 14);
     }
     disc(ctx, 81, 94, 39, ink); logo(ctx, mark, 81, 92, 58, darkInk ? cream : deep);
-    lettering(ctx, sale ? name : titleCase(name), 366, subtitle ? 105 : 114, 451, 67, 'bold SIZE ' + serif, ink);
-    if (subtitle) lettering(ctx, subtitle, 366, 128, 349, 17, 'bold SIZE Arial', ink);
+    mount(sale ? name : titleCase(name), 366, subtitle ? 105 : 114, 451, 67, 'serif', ink);
+    if (subtitle) lettering(ctx, subtitle, 366, 131, 349, 17, 'bold SIZE Arial', ink);
     for (let x = 34; x < 628; x += 44) disc(ctx, x, 142, 3, ink);
   } else if (style === 'speed' || style === 'works') {
     const speed = style === 'speed';
@@ -164,8 +166,7 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
     const badge = new Path2D(speed ? 'M10 150 L49 38 L175 19 L123 150Z' : 'M9 28 H139 L117 148 H9 Z'); ctx.fill(badge);
     line(ctx, speed ? 166 : 138, 29, speed ? 119 : 118, 143, ink, 4);
     logo(ctx, mark, speed ? 92 : 75, 88, 76, darkInk ? cream : ink);
-    lettering(ctx, name, speed ? 360 : 366, subtitle ? 101 : 112, speed ? 396 : 455, 64,
-      (speed ? 'italic 900 SIZE ' : '900 SIZE ') + sans, ink);
+    mount(name, speed ? 360 : 366, subtitle ? 101 : 112, speed ? 396 : 455, 64, speed ? 'slanted' : 'block', ink);
     if (subtitle) lettering(ctx, subtitle, speed ? 375 : 366, 125, 335, 18, 'bold SIZE Arial', ink);
     if (speed) {
       for (let i = 0; i < 3; i++) line(ctx, 570 + i * 11, 128, 600 + i * 11, 58, ink, 3.5);
@@ -174,7 +175,7 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
     }
   } else if (style === 'marquee') {
     ctx.fillStyle = cream; ctx.fill(new Path2D('M50 70 H590 L578 122 H62 Z'));
-    lettering(ctx, name, 320, 110, 481, 55, 'bold SIZE ' + serif, deep);
+    mount(name, 320, 110, 481, 55, 'serif', deep);
     if (sale) lettering(ctx, subtitle, 320, 55, 183, 18, 'bold SIZE Arial', ink);
     else logo(ctx, mark, 320, 44, 39, golden);
     for (const side of [-1, 1]) {
@@ -192,10 +193,11 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
       line(ctx, 320 + side * 282, 117, 320 + side * 177, 123, ink, 2.5);
     }
     logo(ctx, mark, 87, 87, 68, ink);
-    lettering(ctx, sale ? name : titleCase(name), 368, subtitle ? 100 : 110, 450, 70, 'italic SIZE ' + serif, ink);
-    if (subtitle) lettering(ctx, subtitle, 368, 126, 320, 17, 'bold SIZE Arial', ink);
+    mount(sale ? name : titleCase(name), 368, subtitle ? 100 : 110, 450, 70, 'italic', ink);
+    if (subtitle) lettering(ctx, subtitle, 368, 130, 320, 17, 'bold SIZE Arial', ink);
   }
   ctx.restore();
+  return title;
 }
 
 function surface() {
@@ -219,7 +221,7 @@ export function shopSign(id: string, name: string, kind: string, bg: string, fg:
   for (const p of points.slice(1)) path.lineTo(p.x, p.y);
   path.closePath();
   const face = surface(), glow = lit ? surface() : undefined;
-  paintSign(face, glow, design, path, name, kind, bg, fg);
+  const title = paintSign(face, glow, design, path, name, kind, bg, fg, width, height);
   const shape = new THREE.Shape(points.map(p => new THREE.Vector2((p.x / W - 0.5) * width, (0.5 - p.y / H) * height)));
   const depth = width * 0.021;
   const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
@@ -236,6 +238,7 @@ export function shopSign(id: string, name: string, kind: string, bg: string, fg:
   material.userData.ownTexture = true;
   const sign = new THREE.Mesh(geometry, material);
   sign.name = 'shop-sign-' + id;
+  sign.add(title);
   if (glow) {
     const rim = signBacklight(width, height, texture(glow));
     rim.position.z = 0.014; sign.add(rim);
