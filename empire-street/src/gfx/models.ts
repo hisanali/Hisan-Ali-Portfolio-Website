@@ -600,10 +600,10 @@ export function fuelBay(b: Builder, theme: ThemeDef, cartX: number, cartZ: numbe
 /** Supermarket gondola: a tall back panel with one working shelf at hand height and stock below. */
 export function gondola(b: Builder, theme: ThemeDef) {
   b.box(2.24, 0.16, 0.84, 0x9aa4b0, 0, 0, 0, { r: 0.02 });
-  b.box(2.2, 1.84, 0.07, 0xe6ebf0, 0, 0.16, -0.37);
-  b.box(2.2, 0.05, 0.74, 0xf5f7f9, 0, 0.78, 0);
+  b.box(2.18, 1.82, 0.07, 0xe6ebf0, 0, 0.16, -0.37);
+  b.box(2.18, 0.05, 0.74, 0xf5f7f9, 0, 0.78, 0);
   b.box(2.2, 0.06, 0.03, theme.accent2, 0, 0.78, 0.375);
-  b.box(2.2, 0.04, 0.5, 0xf5f7f9, 0, 1.52, -0.1);
+  b.box(2.18, 0.04, 0.5, 0xf5f7f9, 0, 1.52, -0.1);
   b.box(2.2, 0.05, 0.03, theme.accent2, 0, 1.52, 0.15);
   for (let i = 0; i < 5; i++) {
     b.box(0.34, 0.3, 0.3, [0xf28a2e, 0x4c8df6, 0x57c785, 0xe24a3b, 0xffc23d][i], -0.84 + i * 0.42, 0.16, 0.05, { r: 0.03 });
@@ -617,7 +617,7 @@ export function gondola(b: Builder, theme: ThemeDef) {
 export function fridge(b: Builder, theme: ThemeDef) {
   b.box(2.24, 0.7, 0.84, 0xfdfdf8, 0, 0, 0, { r: 0.04 });
   b.box(2.2, 0.06, 0.76, 0xcfe8f7, 0, 0.76, 0);
-  b.box(2.2, 1.3, 0.08, 0xdff1fb, 0, 0.7, -0.38);
+  b.box(2.2, 1.28, 0.08, 0xdff1fb, 0, 0.7, -0.37);
   b.box(2.2, 0.04, 0.42, 0xcfe8f7, 0, 1.54, -0.16);
   for (let i = 0; i < 6; i++) b.box(0.16, 0.24, 0.16, i % 2 ? 0xfdfdf8 : 0xe9f4fb, -0.9 + i * 0.36, 1.58, -0.18);
   b.box(2.3, 0.26, 0.6, theme.accent, 0, 2.0, -0.14, { r: 0.05 });
@@ -636,7 +636,7 @@ export function tillLane(b: Builder, theme: ThemeDef) {
   b.box(0.4, 0.2, 0.34, DARK, 0.2, 0.91, 0.1, { r: 0.03 });
   b.box(0.34, 0.26, 0.04, 0x7cc7ea, 0.26, 1.14, 0.1, { ry: -Math.PI / 2 });
   b.box(0.06, 0.9, 0.06, 0x9aa4b0, -0.4, 0.91, -1.08);
-  b.box(0.3, 0.3, 0.06, theme.accent, -0.4, 1.7, -1.08, { r: 0.04 });
+  b.box(0.3, 0.3, 0.08, theme.accent, -0.4, 1.7, -1.08, { r: 0.04 });
   b.box(0.04, 0.1, 2.3, theme.accent2, -0.47, 0.5, 0);
 }
 
@@ -671,8 +671,8 @@ export function windowCounter(b: Builder, theme: ThemeDef) {
   b.box(1.9, 0.86, 0.7, theme.counter, 0, 0, -0.8, { r: 0.06 });
   b.box(2.0, 0.08, 0.8, theme.counterTop, 0, 0.86, -0.8, { r: 0.03 });
   b.box(1.9, 0.08, 0.5, theme.counterTop, 0, 0.9, 0.1, { r: 0.03 });
-  b.box(0.12, 2.5, 0.16, WHITE, -0.96, 0, 0);
-  b.box(0.12, 2.5, 0.16, WHITE, 0.96, 0, 0);
+  b.box(0.14, 2.5, 0.16, WHITE, -0.95, 0, 0);
+  b.box(0.14, 2.5, 0.16, WHITE, 0.95, 0, 0);
   b.box(2.04, 0.14, 0.16, WHITE, 0, 2.4, 0);
   for (let i = 0; i < 6; i++) {
     b.box(0.34, 0.07, 1.0, i % 2 ? WHITE : theme.accent, -0.85 + i * 0.34, 2.36, 0.48, { rx: 0.42 });
@@ -843,7 +843,7 @@ export function backdropBuilding(b: Builder, w: number, h: number, d: number, co
   }
   b.box(w + 0.3, 0.3, d + 0.3, dark, 0, h0, 0);
   // a ground floor of shops with a band of awning colour
-  b.box(w, 1.4, 0.06, shade(color, -0.3), 0, 0, d / 2 + 0.01);
+  b.box(w - 0.02, 1.4, 0.06, shade(color, -0.3), 0, 0, d / 2 + 0.01);
   b.box(w, 0.26, 0.4, [0xe8503a, 0x2f7d67, 0x4c8df6, 0xf2a65a][seed % 4], 0, 1.4, d / 2 + 0.2, { rx: 0.25 });
   b.box(w + 0.1, 0.12, 0.12, trim, 0, 1.68, d / 2 + 0.06);
   // windows, with pilasters between the bays on some, balconies on others
@@ -987,7 +987,7 @@ export function sodaFountain(b: Builder, tier: number) {
   b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
   b.box(2.12, 0.1, 0.04, trim, 0, 0.62, 0.5);
   b.box(1.1, 0.7, 0.55, 0xe6ebf0, -0.46, 0.94, -0.16, { r: 0.05 });
-  b.box(1.1, 0.2, 0.57, trim, -0.46, 1.44, -0.16, { r: 0.04 });
+  b.box(1.12, 0.2, 0.57, trim, -0.46, 1.45, -0.16, { r: 0.04 });
   [0xe24a3b, 0xffc23d, 0x57c785].forEach((c, i) => {
     const x = -0.8 + i * 0.34;
     b.box(0.16, 0.16, 0.04, c, x, 1.22, 0.125);
@@ -1194,7 +1194,7 @@ export function showroomStage(b: Builder, theme: ThemeDef) {
   // a framed picture and a standing lamp
   b.box(0.62, 0.46, 0.03, theme.accent, -0.5, 1.02, -0.345);
   b.box(0.52, 0.36, 0.035, 0xbfd9f2, -0.5, 1.07, -0.345);
-  b.box(0.52, 0.12, 0.04, 0x8fd17a, -0.5, 1.07, -0.345);
+  b.box(0.53, 0.12, 0.04, 0x8fd17a, -0.5, 1.07, -0.345);
   b.cyl(0.018, 0.018, 0.86, 0x3b2c22, 0.96, 0.49, -0.27, { seg: 6 });
   b.cyl(0.09, 0.15, 0.2, 0xf4e3b0, 0.96, 1.33, -0.27, { seg: 10 });
 }
@@ -1274,7 +1274,7 @@ export function teaBar(b: Builder, tier: number) {
   b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
   for (const [x, c] of [[-0.78, 0xb7794a], [-0.38, 0x8fd16a], [0.02, 0xf0b8dc]] as [number, number][]) {
     b.cyl(0.15, 0.15, 0.48, STEEL, x, 0.94, -0.22, { seg: 10 });
-    b.cyl(0.152, 0.152, 0.2, c, x, 1.08, -0.22, { seg: 10 });
+    b.cyl(0.156, 0.156, 0.2, c, x, 1.08, -0.22, { seg: 10 });
     b.cyl(0.03, 0.03, 0.08, DARK, x, 1.0, -0.05, { rx: Math.PI / 2, seg: 6 });
   }
   b.cyl(0.07, 0.06, 0.22, STEEL, -0.38, 0.94, 0.2, { seg: 8 });
@@ -1311,21 +1311,21 @@ export function vitrine(b: Builder, theme: ThemeDef) {
  */
 export function tenantUnit(b: Builder, theme: ThemeDef, shop: string, color: number) {
   const wall = shade(theme.wall, -0.04);
-  b.box(3.2, 0.02, 2.6, shade(color, 0.78), 0, 0, -1.3);
+  b.box(3.18, 0.02, 2.6, shade(color, 0.78), 0, 0, -1.3);
   for (const x of [-1.55, 1.55]) {
     b.box(0.1, 2.7, 2.6, wall, x, 0, -1.3);
     b.box(0.14, 0.1, 2.62, theme.accent2, x, 2.7, -1.3);
   }
   // fascia for the sign
-  b.box(3.2, 0.62, 0.14, color, 0, 2.62, -0.07, { r: 0.04 });
-  b.box(3.2, 0.06, 0.16, theme.accent2, 0, 2.58, -0.07);
+  b.box(3.22, 0.62, 0.14, color, 0, 2.62, -0.07, { r: 0.04 });
+  b.box(3.24, 0.06, 0.16, theme.accent2, 0, 2.58, -0.07);
   // counter
   b.box(2.1, 0.92, 0.56, shade(color, -0.2), -0.25, 0, -0.32, { r: 0.04 });
   b.box(2.16, 0.06, 0.62, theme.counterTop, -0.25, 0.92, -0.32, { r: 0.02 });
   b.box(2.1, 0.05, 0.02, theme.accent2, -0.25, 0.5, -0.03);
   // shelving on the back wall
   b.box(2.9, 1.9, 0.3, shade(color, 0.55), 0, 0, -2.42);
-  for (const y of [0.62, 1.18, 1.74]) b.box(2.9, 0.04, 0.34, WHITE, 0, y, -2.38);
+  for (const y of [0.62, 1.18, 1.74]) b.box(2.88, 0.04, 0.34, WHITE, 0, y, -2.38);
   const goods = (y: number) => {
     for (let i = 0; i < 6; i++) {
       const x = -1.15 + i * 0.46;
@@ -1397,7 +1397,7 @@ export function vanMesh(color: number): THREE.Mesh {
 export function topiary(b: Builder, s = 1) {
   b.push(0, 0, 0, 0, s);
   b.box(0.6, 0.5, 0.6, 0xf4efe6, 0, 0, 0, { r: 0.04 });
-  b.box(0.64, 0.06, 0.64, 0xd9b24a, 0, 0.44, 0);
+  b.box(0.64, 0.08, 0.64, 0xd9b24a, 0, 0.44, 0);
   b.cyl(0.05, 0.06, 0.5, 0x8a5c36, 0, 0.5, 0, { seg: 6 });
   b.sphere(0.36, 0x3f8f52, 0, 1.2, 0, { seg: 10 });
   b.sphere(0.24, 0x4aa35c, 0, 1.72, 0, { seg: 10 });
@@ -1453,7 +1453,7 @@ export function gateFixtures(b: Builder, theme: ThemeDef, x0: number, x1: number
   const z = -D + 0.06;
   const glassW = x1 - x0;
   b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 0.9, z);
-  b.box(glassW, 1.7, 0.03, 0x9fcde8, (x0 + x1) / 2, 1.0, z);
+  b.box(glassW, 1.7, 0.03, 0x9fcde8, (x0 + x1) / 2, 1.0, z + 0.01);
   b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 2.7, z);
   for (let x = x0; x <= x1 + 0.01; x += glassW / 6) b.box(0.08, 1.8, 0.1, theme.counter, x, 0.9, z);
   // boarding door
@@ -1550,7 +1550,7 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
     for (const s of [-1, 1]) {
       const mid = s > 0 ? 0.07 : Math.PI - 0.07;
       b.custom(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 0.9, 10, 1, true, mid - 0.56, 1.12), 0x9aa6b4, x, Y, 0, along);
-      b.custom(new THREE.CylinderGeometry(R + 0.018, R + 0.018, 0.78, 10, 1, true, mid - 0.5, 1.0), GREY, x, Y, 0, along);
+      b.custom(new THREE.CylinderGeometry(R + 0.026, R + 0.026, 0.78, 10, 1, true, mid - 0.5, 1.0), GREY, x, Y, 0, along);
     }
   }
 
@@ -1565,7 +1565,7 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
     const pts: [number, number][] = [[lead(0), 0], [lead(SPAN), s * SPAN], [trail(SPAN), s * SPAN], [trail(0), 0]];
     b.slab(pts, 0.24, GREY, 0, WY, 0, { rx: -s * DIH });
     // the flaps along the trailing edge, a shade darker
-    const fl: [number, number][] = [[trail(1.4) + 0.55, s * 1.4], [trail(6.2) + 0.5, s * 6.2], [trail(6.2), s * 6.2], [trail(1.4), s * 1.4]];
+    const fl: [number, number][] = [[trail(1.4) + 0.55, s * 1.4], [trail(6.2) + 0.5, s * 6.2], [trail(6.2) - 0.02, s * 6.2], [trail(1.4) - 0.02, s * 1.4]];
     b.slab(fl, 0.25, 0xbcc4ce, 0, WY, 0, { rx: -s * DIH });
     // winglet, standing at the tip
     const tipY = WY + SPAN * Math.sin(DIH);

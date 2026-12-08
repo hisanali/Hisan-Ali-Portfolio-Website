@@ -279,6 +279,13 @@ Alongside it, from player reports:
 - Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
 - Progress is never reset except by a listing the player confirms.
 
+## Flicker while walking (done)
+
+- Separated overlapping faces on shop signs, door frames, planters, shelves, tills and home windows.
+- Trimmed the last skyline building in each district to fit its lot.
+- Shop floors, wall finishes and pavement use distance-filtered textures. The shadow camera covers the visible floor and walls through the supported zoom range.
+- `npm run test:flicker` measures overlapping faces in the built city and checks shop wall tops and door frames. Its thresholds allow for small residual overlaps.
+
 ## Cosy music (done)
 
 - A new soundtrack, made up as it plays from the chords of each tune: an electric piano, a felt

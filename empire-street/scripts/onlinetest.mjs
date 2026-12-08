@@ -64,6 +64,7 @@ try {
   assert.equal(await bob.locator('span.player-name').innerText(), 'Ali');
   assert.equal(await bob.getByRole('button', { name: 'Choose a reaction for Mia' }).innerText(), '');
   assert.equal(await bob.locator('button.player-name').evaluate(el => getComputedStyle(el, '::after').content), '""');
+  assert.equal(await bob.locator('.player-reaction:visible').count(), 0);
   const looks = await bob.evaluate(() => [window.__es.player.look, window.__es.room.friends[0].look]);
   assert.notEqual(looks[0].shirt, looks[1].shirt);
   assert.notEqual(looks[0].hairStyle, looks[1].hairStyle);
@@ -95,12 +96,12 @@ try {
   for (const p of [alice, bob]) await p.getByRole('img', { name: 'Ali · Wave' }).waitFor();
   await clickActor(bob, true);
   if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/reaction-picker.png' });
-  assert.equal(await bob.locator('#reaction-picker button svg').count(), 6);
+  assert.deepEqual(await bob.locator('#reaction-picker button').allTextContents(), ['👋', '👍', '❤️', '😂', '😮', '🎉']);
   await bob.getByRole('button', { name: 'Love', exact: true }).tap();
   for (const p of [alice, bob]) {
     const love = p.getByRole('img', { name: 'Mia · Love' });
     await love.waitFor();
-    assert.equal(await love.locator('svg').count(), 1);
+    assert.equal(await love.textContent(), '❤️');
   }
   if (process.env.ES_SHOTS) await alice.screenshot({ path: process.env.ES_SHOTS + '/room-reactions.png' });
   for (const p of [alice, bob]) await p.getByRole('img', { name: 'Mia · Love' }).waitFor({ state: 'hidden' });

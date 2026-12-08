@@ -10,7 +10,6 @@ import { vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
 import { resumeRoom, type Entry } from './lobby';
-import { reactionArt } from './reaction-art';
 import { ReactionPicker } from './reaction-picker';
 import { isReaction, REACTIONS, REACTION_MS, type Reaction } from './reactions';
 import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
@@ -272,7 +271,7 @@ export class OnlineRoom {
     const member = this.members.get(number);
     if (!member) return;
     clearTimeout(member.timer);
-    member.bubble.innerHTML = reactionArt(id);
+    member.bubble.textContent = REACTIONS[id].emoji;
     member.bubble.setAttribute('aria-label', member.info.profile.name + ' · ' + REACTIONS[id].label);
     member.bubble.hidden = false;
     member.timer = window.setTimeout(() => { member.bubble.hidden = true; }, duration);

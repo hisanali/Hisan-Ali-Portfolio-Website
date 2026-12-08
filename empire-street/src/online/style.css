@@ -293,14 +293,15 @@ button.player-name::after {
   transform: translateX(-50%);
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 30px;
+  height: 30px;
+  font: 21px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   background: #fff8e8;
   border: 1.5px solid #574952;
   border-radius: 9px 9px 9px 3px;
   box-shadow: 0 2px 0 #42303c55;
 }
-.player-reaction svg { width: 20px; height: 20px; }
+
 #reaction-picker {
   --tray-width: min(284px, calc(100% - 16px));
   position: absolute;
@@ -315,6 +316,7 @@ button.player-name::after {
   box-shadow: 0 3px 0 #ac794e, 0 5px 16px #21152755;
 }
 #reaction-picker button {
+  font: 25px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   min-height: 44px;
   border-radius: 13px;
   padding: 0;
@@ -322,7 +324,7 @@ button.player-name::after {
   display: grid;
   place-items: center;
 }
-#reaction-picker svg { width: 26px; height: 26px; }
+
 #reaction-picker button:is(:hover, :focus-visible) { background: #f9e2bd; }
 button.player-name:focus-visible, #reaction-picker button:focus-visible { outline: 2px solid #267263; }
 .room-details {

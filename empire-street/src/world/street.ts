@@ -264,7 +264,9 @@ export class Street {
     let x = x0;
     let i = seed;
     while (x < x1) {
-      const w = 7 + ((i * 5) % 4) * 1.5;
+      let w = 7 + ((i * 5) % 4) * 1.5;
+      // the last one is cut to fit, so it never stands inside the next stretch's first building
+      if (x + w > x1) { w = x1 - x; if (w < 4) break; }
       const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
       M.backdropBuilding(b.push(x + w / 2, -0.16, -24.5), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
       // a few always-lit windows that only read at night
@@ -355,7 +357,7 @@ export class Street {
     // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
     const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [68, 1], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
     if (x0 <= 46 && x1 > 46) {
-      for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.12, z);
+      for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
       for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
     }
     for (const [x, c] of parked) {
@@ -379,7 +381,9 @@ export class Street {
     M.bush(b.push(60.2, 0, -1.4), 1.1); b.pop();
     M.fence(b.push(60, 0, -0.1), 3.6, 0xf2efe6); b.pop();
     // gate plaza between the bakery and the supermarket
-    b.box(13.4, 0.02, 12, 0xe6dccb, 81, 0, -6);
+    // (the lot pavings stop a centimetre short of the shop walls and run a centimetre onto the
+    // pavement, so their edges never lie in the same plane as a wall's face)
+    b.box(13.38, 0.02, 12.01, 0xe6dccb, 81, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, 0xd6cab6, 81, 0.02, -1 - i * 2);
     M.tree(b.push(76.4, 0, -5), 1.3, 1); b.pop();
     M.tree(b.push(85.6, 0, -8.4), 1.2, 2); b.pop();
@@ -526,7 +530,7 @@ export class Street {
     M.hydrant(b.push(109.4, 0, 2.7)); b.pop();
     // the square at the far end, and the gate to Downtown
     const px = GATES[1].x;
-    b.box(13.4, 0.02, 12, 0xdfe3ea, px, 0, -6);
+    b.box(13.38, 0.02, 12.01, 0xdfe3ea, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, 0xcdd3dc, px, 0.02, -1 - i * 2);
     M.tree(b.push(px - 4.8, 0, -8.6), 1.25, 3); b.pop();
     M.tree(b.push(px + 4.9, 0, -5.2), 1.15, 1); b.pop();
@@ -567,7 +571,7 @@ export class Street {
       this.stage.scene.add(sign);
     }
     // strip of grass between the square and the petrol station
-    b.box(1.9, 0.02, 12, GRASS_D, 161.4, 0, -6);
+    b.box(1.88, 0.02, 12.01, GRASS_D, 161.4, 0, -5.995);
     M.bush(b.push(161.4, 0, -1.4), 1.0); b.pop();
     M.bush(b.push(161.4, 0, -6.2), 1.2); b.pop();
     // green gaps between the shops
@@ -580,7 +584,7 @@ export class Street {
     }
     // the promenade at the far end, and the gate to the Beachfront
     const px = GATES[2].x;
-    b.box(13.4, 0.02, 12, SAND, px, 0, -6);
+    b.box(13.38, 0.02, 12.01, SAND, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, SAND_D, px, 0.02, -1 - i * 2);
     M.palm(b.push(px - 4.9, 0, -8.4), 1.15, 0.5); b.pop();
     M.palm(b.push(px + 4.8, 0, -5.0), 1.05, -0.6); b.pop();
@@ -641,11 +645,11 @@ export class Street {
       M.bush(b.push(x + 0.6, 0, -1.5), 1.0); b.pop();
       M.fence(b.push(x, 0, -0.1), gw + 0.2, 0xf2efe6); b.pop();
     }
-    b.box(1.9, 0.02, 12, SAND, 285.95, 0, -6);
+    b.box(1.88, 0.02, 12.01, SAND, 285.95, 0, -5.995);
     M.bush(b.push(285.95, 0, -1.4), 1.0); b.pop();
     // the marble square at the far end, and the gate to the Luxury District
     const px = GATES[3].x;
-    b.box(13.4, 0.02, 12, MARBLE, px, 0, -6);
+    b.box(13.38, 0.02, 12.01, MARBLE, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, MARBLE_D, px, 0.02, -1 - i * 2);
     for (let i = 0; i < 5; i++) b.box(0.08, 0.006, 12, MARBLE_D, px - 5.2 + i * 2.6, 0.02, -6);
     b.box(13.4, 0.008, 0.16, GILT, px, 0.02, -0.2);
@@ -684,7 +688,7 @@ export class Street {
       M.topiary(b.push(x, 0, -7.6), 0.95); b.pop();
       M.fence(b.push(x, 0, -0.1), gw + 0.2, GILT); b.pop();
     }
-    b.box(1.9, 0.02, 12, MARBLE, 346.95, 0, -6);
+    b.box(1.88, 0.02, 12.01, MARBLE, 346.95, 0, -5.995);
     M.topiary(b.push(346.95, 0, -1.6), 0.8); b.pop();
     // a long lawn with hedges behind the shops, in front of the towers
     const lawn = LUXURY_END - BEACH_END;
@@ -692,7 +696,7 @@ export class Street {
     for (let x = 303; x < LUXURY_END - 1; x += 5.5) { M.topiary(b.push(x, -0.12, -18.2 - (Math.round(x) % 2) * 1.4), 1.25); b.pop(); }
     // the works yard at the far end, and the gate to the Industrial Zone
     const px = GATES[4].x;
-    b.box(13.4, 0.02, 12, CONCRETE, px, 0, -6);
+    b.box(13.38, 0.02, 12.01, CONCRETE, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, CONCRETE_D, px, 0.02, -1 - i * 2);
     for (const x of [-6.5, 6.5]) b.box(0.16, 0.008, 12, HAZARD, px + x, 0.02, -6);
     for (let i = 0; i < 8; i++) b.box(0.7, 0.008, 0.16, HAZARD, px - 2.45 + i * 0.7, 0.02, -4.2, { ry: 0.6 });
@@ -733,7 +737,7 @@ export class Street {
     for (const [x0, x1] of [[square, fx0], [fx1, wx0]] as [number, number][]) {
       const w = x1 - x0;
       const cx = (x0 + x1) / 2;
-      b.box(w, 0.02, 12, CONCRETE, cx, 0, -6);
+      b.box(w - 0.02, 0.02, 12.01, CONCRETE, cx, 0, -5.995);
       b.box(0.12, 0.008, 11, HAZARD, cx, 0.02, -6.5);
       for (const x of [x0 + 0.6, x1 - 0.6]) b.cyl(0.11, 0.11, 0.9, HAZARD, x, 0, -0.6, { seg: 8 });
       b.box(0.9, 0.14, 0.9, 0xb9824f, cx, 0, -9.5);
@@ -756,7 +760,7 @@ export class Street {
     }
     // the square at the far end, and the gate to the Financial District
     const px = GATES[5].x;
-    b.box(13.4, 0.02, 12, GRANITE, px, 0, -6);
+    b.box(13.38, 0.02, 12.01, GRANITE, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, GRANITE_D, px, 0.02, -1 - i * 2);
     for (let i = 0; i < 7; i++) b.box(0.08, 0.006, 12, GRANITE_D, px - 6 + i * 2, 0.02, -6);
     // a bronze bull on a plinth, and a row of flagpoles behind it
@@ -861,7 +865,7 @@ export class Street {
       if (x1 - x0 < 2) continue;
       const w = x1 - x0;
       const cx = (x0 + x1) / 2;
-      b.box(w, 0.02, 12, GRANITE, cx, 0, -6);
+      b.box(w - 0.02, 0.02, 12.01, GRANITE, cx, 0, -5.995);
       for (let i = 0; i < 6; i++) b.box(w, 0.006, 0.08, GRANITE_D, cx, 0.02, -1 - i * 2);
       M.topiary(b.push(cx, 0, -3.2), 1.0); b.pop();
       M.topiary(b.push(cx, 0, -8.6), 1.15); b.pop();
@@ -882,7 +886,7 @@ export class Street {
     }
     // the square at the far end, and the gate to the International Hub
     const px = GATES[6].x;
-    b.box(13.4, 0.02, 12, TERRAZZO, px, 0, -6);
+    b.box(13.38, 0.02, 12.01, TERRAZZO, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, TERRAZZO_D, px, 0.02, -1 - i * 2);
     // a globe on a plinth, ringed by flags
     b.cyl(1.3, 1.45, 0.6, 0x39404d, px, 0, -7.2, { seg: 16 });
@@ -898,7 +902,7 @@ export class Street {
       const x = px - 6 + i * 2;
       b.cyl(0.07, 0.07, 6.2, 0xdfe3ea, x, 0, -11.2, { seg: 6 });
       b.box(1.1, 0.68, 0.03, flags[i], x + 0.58, 5.2, -11.2);
-      b.box(1.1, 0.16, 0.035, 0xffffff, x + 0.58, 5.46, -11.2);
+      b.box(1.12, 0.16, 0.035, 0xffffff, x + 0.58, 5.46, -11.2);
     }
     M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
     M.topiary(b.push(px + 5.6, 0, -3.0), 1.1); b.pop();
@@ -927,7 +931,7 @@ export class Street {
     for (const [x0, x1] of [[GATES[6].x + 6.7, ax0], [ax1, WORLD_END]] as [number, number][]) {
       if (x1 - x0 < 1) continue;
       const cx = (x0 + x1) / 2;
-      b.box(x1 - x0, 0.02, 12, TERRAZZO, cx, 0, -6);
+      b.box(x1 - x0 - 0.02, 0.02, 12.01, TERRAZZO, cx, 0, -5.995);
       for (let i = 0; i < 6; i++) b.box(x1 - x0, 0.006, 0.08, TERRAZZO_D, cx, 0.02, -1 - i * 2);
     }
     // a bus stop for the airport shuttle

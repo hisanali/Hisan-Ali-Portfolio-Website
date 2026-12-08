@@ -405,7 +405,8 @@ export class Home {
       // frame, glass and, for a window, a sill
       const fy = y + o.y;
       plate(o.c, o.w + 0.16, fy + o.h, 0.08, T + 0.06, 0, TRIM);
-      for (const e of [l - 0.04, r + 0.04]) plate(e, 0.08, fy, o.h, T + 0.06, 0, TRIM);
+      // (the jambs lap a centimetre into the opening, so they never share a face with the wall's cut end)
+      for (const e of [l - 0.03, r + 0.03]) plate(e, 0.08, fy, o.h, T + 0.06, 0, TRIM);
       if (o.kind === 'door') {
         plate(o.c, o.w - 0.04, fy, o.h - 0.02, 0.08, 0.03, DOOR);
         plate(o.c + o.w * 0.32, 0.06, fy + 0.95, 0.06, 0.16, 0.06, 0xd9b24a); // handle
@@ -415,7 +416,7 @@ export class Home {
         plate(o.c, o.w, fy, o.h, 0.02, 0.02, 0xfff2c8, glow);
         if (o.kind === 'window') {
           plate(o.c, 0.05, fy, o.h, 0.08, 0, TRIM); // glazing bar
-          plate(o.c, o.w + 0.24, fy - 0.08, 0.08, T + 0.2, 0.06, TRIM); // sill
+          plate(o.c, o.w + 0.24, fy - 0.07, 0.08, T + 0.2, 0.06, TRIM); // sill, a touch proud of the wall below
         } else plate(o.c, 0.05, fy, o.h, 0.08, 0, TRIM);
       }
     }
@@ -625,15 +626,18 @@ export class Home {
     const s = H.stairs;
     // the boards, leaving the stairwell open
     const slab = (x0: number, x1: number, z0: number, z1: number) => {
-      up.box(x1 - x0, 0.22, z1 - z0, 0xe9e2d6, (x0 + x1) / 2, y - 0.22, (z0 + z1) / 2);
-      up.box(x1 - x0, 0.02, z1 - z0, WOOD, (x0 + x1) / 2, y - 0.01, (z0 + z1) / 2);
+      // (a centimetre inside the outer walls, so the edge never shows through the wall's face)
+      const ix0 = x0 === hx0 ? x0 + 0.01 : x0, ix1 = x1 === hx1 ? x1 - 0.01 : x1;
+      const iz0 = z0 === hz0 ? z0 + 0.01 : z0, iz1 = z1 === hz1 ? z1 - 0.01 : z1;
+      up.box(ix1 - ix0, 0.21, iz1 - iz0, 0xe9e2d6, (ix0 + ix1) / 2, y - 0.22, (iz0 + iz1) / 2);
+      up.box(ix1 - ix0, 0.02, iz1 - iz0, WOOD, (ix0 + ix1) / 2, y - 0.01, (iz0 + iz1) / 2);
     };
     slab(hx0, hx1, s.z1, hz1);
     slab(hx0, s.x0, hz0, s.z1);
     slab(s.x1, hx1, hz0, s.z1);
     for (let x = hx0 + T + 0.5; x < hx1 - T; x += 0.5) up.box(0.02, 0.005, hz1 - s.z1 - T, WOOD_D, x, y + 0.01, (s.z1 + hz1 - T) / 2);
     // a band where the floors meet, outside
-    up.box(hx1 - hx0 + 0.06, 0.16, 0.06, TRIM, (hx0 + hx1) / 2, y - 0.16, hz1 + 0.02);
+    up.box(hx1 - hx0 + 0.06, 0.16, 0.06, TRIM, (hx0 + hx1) / 2, y - 0.17, hz1 + 0.02);
     this.wall(up, glow, 'x', hz0 + T / 2, hx0, hx1, y, h, [{ c: -21.6, w: 1.2, y: 0.95, h: 1.2, kind: 'window' }], -1);
     const balconyOpen = this.has('balcony');
     this.wall(cut, glow, 'x', hz1 - T / 2, hx0, hx1, y, h, [
