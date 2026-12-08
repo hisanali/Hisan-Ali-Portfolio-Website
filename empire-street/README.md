@@ -25,6 +25,16 @@ everything you earn from then on worth more, for good.
 Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
 generated in code, so there are no asset files to license or load.
 
+## Play it
+
+Empire Street is live at https://hisanali.com/empire-street/ and listed in the site's Game
+Center (`/games/`). The game saves in the browser as you play (every five seconds, after every
+purchase and whenever the page is hidden or closed), so a player who closes the tab and comes
+back later carries on with the same game. The site's Cloudflare build
+(`scripts/build-cloudflare-production.sh`) runs `npm ci` and `npm run build` here and serves
+`dist/` at `/empire-street/` as an installable app with offline support; nothing built is
+committed.
+
 ## Run it
 
 ```bash
