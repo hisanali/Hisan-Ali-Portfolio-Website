@@ -1,0 +1,195 @@
+import { OUTFITS, wardrobePhotos, type Profile, type Outfit } from './avatar';
+import type { Welcome } from './types';
+
+export interface Entry {
+  socket: WebSocket;
+  code: string;
+  welcome: Welcome;
+}
+const PREFIX = '/api/empire/rooms';
+const pattern = /^[A-HJ-NP-Z2-9]{6}$/;
+const cached = (key: string) => {
+  try {
+    return localStorage.getItem('es-online-' + key) || '';
+  } catch {
+    return '';
+  }
+};
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem('es-online-' + key, value);
+  } catch {
+    /* room is still accessible by code */
+  }
+};
+let visitToken = '';
+function sessionValue(key: string, value?: string) {
+  try {
+    if (value !== undefined) sessionStorage.setItem(key, value);
+    return sessionStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
+function identity() {
+  visitToken = cached('player') || sessionValue('es-visitor') || visitToken;
+  if (!visitToken) {
+    visitToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
+    remember('player', visitToken);
+    sessionValue('es-visitor', visitToken);
+  }
+  return visitToken;
+}
+export function resumeRoom(code: string) {
+  sessionValue('es-reconnect', code);
+  location.reload();
+}
+function connect(code: string, profile: Profile): Promise<Entry> {
+  const token = identity();
+  return new Promise((resolve, reject) => {
+    const url = new URL(PREFIX + '/' + code, location.href);
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(url);
+    const timeout = setTimeout(() => {
+      socket.close();
+      reject(Error('The room took too long to answer. Try again.'));
+    }, 15000);
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile }));
+    socket.onclose = (e) => {
+      clearTimeout(timeout);
+      reject(Error(e.reason || 'Could not reach the room. Check your connection and try again.'));
+    };
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type !== 'welcome') return;
+      clearTimeout(timeout);
+      resolve({ code, socket, welcome: data });
+    };
+  });
+}
+export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void) {
+  const invite = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  const last = cached('room');
+  let prior: Partial<Profile> = {};
+  try {
+    prior = JSON.parse(cached('profile-' + (invite || last)) || cached('profile') || '{}');
+  } catch {
+    /* first visit */
+  }
+  let joining = !!(invite || last);
+  let gender = prior.gender;
+  let outfit = prior.outfit && OUTFITS[prior.outfit] ? prior.outfit : undefined;
+  boot.className = 'online-lobby';
+  boot.innerHTML = `<main class="room-card">
+    <div class="room-heading"><a href="${location.pathname}" aria-label="Back to title">‹</a><span>Empire Street</span></div>
+    <h1>Play online</h1><p>Run a street with your friends. Come back with the same room code.</p>
+    <form><div class="room-modes"><button type="button" data-mode="create">Create room</button><button type="button" data-mode="join">Join room</button></div>
+      <label class="room-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Name above your player" autocomplete="nickname"></label>
+      <fieldset><legend>Character</legend><div class="gender-options"><label><input type="radio" name="gender" value="male" required><span>Male</span></label><label><input type="radio" name="gender" value="female"><span>Female</span></label></div></fieldset>
+      <fieldset><legend>Outfit</legend><div class="outfits">${(Object.keys(OUTFITS) as Outfit[]).map((id) => `<label style="--paper:${OUTFITS[id].paper};--accent:${OUTFITS[id].color}"><input type="radio" name="outfit" value="${id}" required><span><img alt=""><b>${OUTFITS[id].name}</b></span></label>`).join('')}</div></fieldset>
+      <div class="room-error" role="status"></div><button type="submit" class="room-go"></button>
+    </form></main>`;
+  const form = boot.querySelector('form')!;
+  const code = form.elements.namedItem('code') as HTMLInputElement;
+  const name = form.elements.namedItem('name') as HTMLInputElement;
+  const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+  const status = form.querySelector<HTMLElement>('[role=status]')!;
+  name.value = prior.name || '';
+  code.value = invite || last;
+  code.oninput = () => {
+    code.value = code.value.toUpperCase().replace(/\s/g, '');
+  };
+  const setMode = (join: boolean) => {
+    joining = join;
+    code.required = joining;
+    code.disabled = !joining;
+    form.querySelector<HTMLElement>('.code-field')!.hidden = !joining;
+    form
+      .querySelectorAll<HTMLButtonElement>('[data-mode]')
+      .forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'join') === joining)));
+    submit.textContent = joining ? 'Enter room' : 'Create and enter';
+    status.textContent = '';
+  };
+  form
+    .querySelectorAll<HTMLButtonElement>('[data-mode]')
+    .forEach((b) => (b.onclick = () => setMode(b.dataset.mode === 'join')));
+  setMode(joining);
+  const gallery = new Map<string, Record<string, string>>();
+  const pictures = () => {
+    const g = gender || 'male';
+    if (!gallery.has(g)) gallery.set(g, wardrobePhotos(g));
+    form.querySelectorAll<HTMLInputElement>('[name=outfit]').forEach((b) => {
+      b.parentElement!.querySelector('img')!.src = gallery.get(g)![b.value];
+    });
+  };
+  form.querySelectorAll<HTMLInputElement>('[name=gender]').forEach((b) => {
+    b.checked = b.value === gender;
+    b.onchange = () => {
+      gender = b.value as Profile['gender'];
+      pictures();
+    };
+  });
+  form.querySelectorAll<HTMLInputElement>('[name=outfit]').forEach((b) => {
+    b.checked = b.value === outfit;
+    b.onchange = () => {
+      outfit = b.value as Outfit;
+    };
+  });
+  pictures();
+  const join = async () => {
+    if (submit.disabled || !gender || !outfit) return;
+    const profile = { name: name.value.trim(), gender, outfit };
+    if (!profile.name) {
+      status.textContent = 'Enter a name for your player.';
+      name.focus();
+      return;
+    }
+    if (joining && !pattern.test(code.value)) {
+      status.textContent = 'Enter the six-character room code.';
+      code.focus();
+      return;
+    }
+    submit.disabled = true;
+    status.textContent = 'Opening your street…';
+    try {
+      const res = joining
+        ? await fetch(PREFIX + '/' + code.value, { cache: 'no-store' })
+        : await fetch(PREFIX, { method: 'POST' });
+      if (!res.ok)
+        throw Error(
+          res.status === 404 && joining
+            ? 'Room not found. Check the six characters.'
+            : 'Could not reach the room service. Try again.',
+        );
+      if (!joining) {
+        code.value = (await res.json()).code;
+        setMode(true);
+      }
+      remember('profile', JSON.stringify(profile));
+      const entry = await connect(code.value, profile);
+      remember('profile-' + entry.code, JSON.stringify(profile));
+      remember('room', entry.code);
+      history.replaceState(null, '', '?room=' + entry.code);
+      try {
+        start(entry);
+      } catch (error) {
+        entry.socket.close(1000, 'Could not start game');
+        throw error;
+      }
+    } catch (e) {
+      status.textContent = e instanceof Error ? e.message : 'Could not open the room.';
+      submit.disabled = false;
+    }
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    void join();
+  };
+  if (invite && sessionValue('es-reconnect') === invite) {
+    sessionValue('es-reconnect', '');
+    await join();
+  }
+}

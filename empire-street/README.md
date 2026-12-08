@@ -35,6 +35,14 @@ back later carries on with the same game. The site's Cloudflare build
 `dist/` at `/empire-street/` as an installable app with offline support; nothing built is
 committed.
 
+## Play online
+
+Select **Play online**, enter a name, choose Male or Female and pick an outfit. Create a room and tap its six-character code in the HUD to copy it. Up to six people can build, stock and serve together with one shared balance. Each avatar wears its chosen clothes and has a small name and player number overhead.
+
+The room stores its business progress on the server. Anyone with the code can return, including after every player has closed the game. The same browser recognises its player and restores their position and carried goods. A fresh browser joins the existing street as a new player. Solo progress uses its own save.
+
+For local multiplayer, run `npm run dev:rooms` and `npm run dev` from this directory in separate terminals. Vite forwards the room API and WebSocket to the local Cloudflare Worker. Room checkpoints persist in Wrangler's local SQLite storage across restarts. With both servers running, `npm run test:online` exercises two browsers working the same counter and reopening the room. Like the existing UI tests, it uses a locally available Playwright installation.
+
 ## Run it
 
 ```bash

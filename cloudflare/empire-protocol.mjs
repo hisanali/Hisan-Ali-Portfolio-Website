@@ -1,0 +1,104 @@
+// Validate the simulation's checkpoint before it becomes another browser's game.
+import { freshSave } from '../empire-street/src/core/state.ts';
+const template = freshSave();
+const num = (value) => typeof value === 'number' && Number.isFinite(value);
+const text = (value) => typeof value === 'string' && value.length <= 300 && !/[<>"\u0000-\u0008]/.test(value);
+const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const safeKey = (key) => /^[\w@:-]{1,80}$/.test(key) && !(key in Object.prototype) && key !== 'prototype';
+const task = { type: '', target: 0, progress: 0, reward: 0, claimed: false, text: '' };
+const mission = { id: 0, type: '', site: '', target: 0, progress: 0, reward: 0, xp: 0, text: '' };
+const flags = new Set(['built', 'unlocked', 'flags', 'achievements', 'contracts', 'regional']);
+function conforms(value, sample, field) {
+  if (typeof sample === 'number') return num(value);
+  if (typeof sample === 'string') return text(value);
+  if (typeof sample === 'boolean') return typeof value === 'boolean';
+  if (Array.isArray(sample)) {
+    const entry = field === 'active' ? mission : task;
+    return Array.isArray(value) && value.length <= 16 && value.every((v) => conforms(v, entry, 'task'));
+  }
+  if (!object(value)) return false;
+  const keys = Object.keys(sample);
+  if (!keys.length) {
+    const entry = field === 'staff' ? { lvl: 0, xp: 0 } : flags.has(field) ? false : 0;
+    return Object.entries(value).every(([k, v]) => safeKey(k) && conforms(v, entry, k));
+  }
+  return (
+    keys.every((k) => conforms(value[k], sample[k], k)) &&
+    Object.keys(value).every(
+      (k) => Object.hasOwn(sample, k) || ((k === 'members' || k === 'mult') && num(value[k])),
+    )
+  );
+}
+export function validWorld(world) {
+  return (
+    world?.v === 2 &&
+    conforms(world, template, 'world') &&
+    /^[a-z0-9]{12}$/.test(world.id) &&
+    ['sunny', 'cloudy', 'rain', 'heat', 'snow'].includes(world.weather.kind) &&
+    ['left', 'right', 'straight'].includes(world.settings.view) &&
+    ['auto', 'low', 'high'].includes(world.settings.quality)
+  );
+}
+export const poseOK = (p) =>
+  object(p) &&
+  Object.keys(p).length === 5 &&
+  ['x', 'y', 'z', 'rot', 'stride'].every((k) => num(p[k]) && Math.abs(p[k]) < 2000);
+const id = (value) => typeof value === 'string' && /^[\w-]{1,35}$/.test(value) && safeKey(value);
+export function validPlayers(players) {
+  return (
+    object(players) &&
+    Object.keys(players).length <= 6 &&
+    Object.entries(players).every(
+      ([key, p]) =>
+        /^\d{1,12}$/.test(key) &&
+        poseOK(p?.pose) &&
+        Array.isArray(p.carry) &&
+        p.carry.length <= 256 &&
+        p.carry.every((it) => Array.isArray(it) && it.length === 2 && it.every(id)),
+    )
+  );
+}
+export function validScene(scene) {
+  return (
+    scene &&
+    (!scene.event ||
+      (['powercut', 'payday', 'festival', 'critic'].includes(scene.event.kind) &&
+        text(scene.event.label) &&
+        num(scene.event.t) &&
+        num(scene.event.total))) &&
+    validPlayers(scene.players) &&
+    Array.isArray(scene.chars) &&
+    scene.chars.length <= 1500 &&
+    scene.chars.every(
+      (v) =>
+        Array.isArray(v) &&
+        v.length === 6 &&
+        v.slice(0, 4).every(num) &&
+        object(v[4]) &&
+        ['skin', 'hair', 'shirt', 'pants', 'hatColor', 'scale'].every((k) => num(v[4][k])) &&
+        object(v[5]) &&
+        num(v[5].phase) &&
+        num(v[5].stride),
+    ) &&
+    Array.isArray(scene.bubbles) &&
+    scene.bubbles.length <= 1500 &&
+    scene.bubbles.every(
+      (v) =>
+        Array.isArray(v) &&
+        v.length === 7 &&
+        v.slice(0, 3).every(num) &&
+        id(v[3]) &&
+        num(v[4]) &&
+        typeof v[5] === 'boolean' &&
+        num(v[6]),
+    ) &&
+    Array.isArray(scene.cars) &&
+    scene.cars.length <= 256 &&
+    scene.cars.every(
+      (v) =>
+        v &&
+        ['car', 'truck', 'van', 'scooter'].includes(v.kind) &&
+        ['id', 'x', 'z', 'rot', 'color'].every((k) => num(v[k])),
+    )
+  );
+}

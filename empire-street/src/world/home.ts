@@ -22,6 +22,7 @@ export interface HomeCtx {
   stage: Stage;
   save: SaveData;
   player: Player;
+  friends?: () => Player[];
   flights: Flights;
   particles: Particles;
   audio: AudioSystem;
@@ -145,9 +146,9 @@ export class Home {
   // ---- every frame ----------------------------------------------------------------------------
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
-  update(dt: number, time: number, night: number) {
+  update(dt: number, time: number, night: number, replica = false) {
     this.climb();
-    this.updatePads(dt, time);
+    if (!replica) this.updatePads(dt, time);
     this.updateView();
     const lit = night > 0.35;
     if (lit !== this.lit) {
@@ -218,15 +219,16 @@ export class Home {
   }
 
   private updatePads(dt: number, time: number) {
-    const pl = this.ctx.player;
     const save = this.ctx.save;
     const paidMap = save.home.paid;
     const onFloor = this.level === 'upper' ? 1 : this.level === 'ground' ? 0 : -1;
     for (const pad of this.pads) {
       const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
       pad.mesh.scale.set(s, s, 1);
-      const on = pad.piece.floor === onFloor && Math.abs(pl.x - pad.x) < 0.95 && Math.abs(pl.z - pad.z) < 0.95;
-      if (!on) { pad.dwell = 0; continue; }
+      const near = (p: Player) => Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
+      const pl = onFloor === pad.piece.floor && near(this.ctx.player) ? this.ctx.player
+        : this.ctx.friends?.().find(p => near(p) && Math.abs(p.y - pad.piece.floor * HOME.storey) < 0.2);
+      if (!pl) { pad.dwell = 0; continue; }
       pad.dwell += dt;
       if (pad.dwell < 0.3) continue;
       const paid = paidMap[pad.piece.id] ?? 0;
@@ -256,6 +258,14 @@ export class Home {
         this.build(pad.piece.id);
         return;
       }
+    }
+  }
+
+  syncRoom(changed: boolean) {
+    if (changed) this.rebuild();
+    else for (const pad of this.pads) {
+      const paid = this.ctx.save.home.paid[pad.piece.id] || 0;
+      pad.label.draw(paid);
     }
   }
 

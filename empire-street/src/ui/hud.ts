@@ -625,32 +625,37 @@ export class Hud {
         <div class="note">${save.settings.quality === 'low' ? 'Low: no shadows, a softer picture and fewer people on the street, so older phones run smoothly and the battery lasts longer.'
           : save.settings.quality === 'high' ? 'High: the sharpest picture and finest shadows, always. Best on a recent phone or a computer.'
           : 'Auto: as sharp as your screen allows, softened by itself whenever the game slows down.'}</div>`;
-      const rec = this.recovery;
-      html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
-        <div class="section">Saving</div>
-        ${this.cloudRow()}
-        <div class="section">Recovery code</div>
-        <div class="card recovery">
-          <div class="card-title">${ICON.key} Back up your progress</div>
-          <p class="row-sub">A recovery code holds everything you have built up to the moment you make it. Keep it somewhere safe, such as your notes or an email to yourself, and make a new one now and then.</p>
-          ${rec.code ? `<textarea class="code" data-code readonly rows="4" aria-label="Your recovery code">${esc(rec.code)}</textarea>
-            <p class="row-sub good" data-code-note>${esc(rec.note)}</p>
-            <button class="buy big" data-act="copycode">Copy code</button>`
-          : `<button class="buy big" data-act="code" ${rec.busy ? 'disabled' : ''}>Get my recovery code</button>`}
-        </div>
-        <div class="card recovery">
-          <div class="card-title">${ICON.go} Restore progress</div>
-          <p class="row-sub">Lost your progress, or moving to a new phone? Paste a recovery code to bring your empire back.</p>
-          <textarea class="code" data-paste rows="3" placeholder="Paste your recovery code here" aria-label="Recovery code to restore" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">${esc(rec.paste)}</textarea>
-          ${rec.error ? `<p class="row-sub bad">${esc(rec.error)}</p>` : ''}
-          ${rec.gift ? `<p class="row-sub good" data-gift>${esc(rec.gift)}</p>` : ''}
-          ${rec.found ? `<p class="row-sub good">${esc(rec.found)}</p>
-            <button class="buy big danger" data-act="restore" ${rec.busy ? 'disabled' : ''}>Replace progress on this device</button>`
-          : `<button class="buy big" data-act="checkcode" ${rec.busy ? 'disabled' : ''}>Restore from code</button>`}
-        </div>
-        <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">${this.game.cloud?.state === 'on' ? 'Begins a new game. The one you have now is kept in your account as the previous game, in case you change your mind.' : 'Erases all progress on this device.'}</div></div>
-          <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-        <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrow keys</div>`;
+      if (g.room) {
+        html += '<div class="section">Saving</div><div class="note">Your shared street is saved to room <b>'+g.room.code+'</b>. Enter this code to return.</div>';
+      } else {
+        const rec = this.recovery;
+        html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
+          <div class="section">Saving</div>
+          ${this.cloudRow()}
+          <div class="row"><div class="row-main"><div class="row-title">Play with friends</div></div><button class="buy" data-act="online">Play online</button></div>
+          <div class="section">Recovery code</div>
+          <div class="card recovery">
+            <div class="card-title">${ICON.key} Back up your progress</div>
+            <p class="row-sub">A recovery code holds everything you have built up to the moment you make it. Keep it somewhere safe, such as your notes or an email to yourself, and make a new one now and then.</p>
+            ${rec.code ? `<textarea class="code" data-code readonly rows="4" aria-label="Your recovery code">${esc(rec.code)}</textarea>
+              <p class="row-sub good" data-code-note>${esc(rec.note)}</p>
+              <button class="buy big" data-act="copycode">Copy code</button>`
+            : `<button class="buy big" data-act="code" ${rec.busy ? 'disabled' : ''}>Get my recovery code</button>`}
+          </div>
+          <div class="card recovery">
+            <div class="card-title">${ICON.go} Restore progress</div>
+            <p class="row-sub">Lost your progress, or moving to a new phone? Paste a recovery code to bring your empire back.</p>
+            <textarea class="code" data-paste rows="3" placeholder="Paste your recovery code here" aria-label="Recovery code to restore" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">${esc(rec.paste)}</textarea>
+            ${rec.error ? `<p class="row-sub bad">${esc(rec.error)}</p>` : ''}
+            ${rec.gift ? `<p class="row-sub good" data-gift>${esc(rec.gift)}</p>` : ''}
+            ${rec.found ? `<p class="row-sub good">${esc(rec.found)}</p>
+              <button class="buy big danger" data-act="restore" ${rec.busy ? 'disabled' : ''}>Replace progress on this device</button>`
+            : `<button class="buy big" data-act="checkcode" ${rec.busy ? 'disabled' : ''}>Restore from code</button>`}
+          </div>
+          <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">${this.game.cloud?.state === 'on' ? 'Begins a new game. The one you have now is kept in your account as the previous game, in case you change your mind.' : 'Erases all progress on this device.'}</div></div>
+            <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
+          <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrow keys</div>`;
+      }
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
@@ -671,6 +676,9 @@ export class Hud {
     const g = this.game;
     const id = btn.dataset.id ?? '';
     g.audio.unlock();
+    const action = btn.dataset.act || '';
+    if (action === 'online') { g.persist(true,true); location.assign('?online'); return; }
+    if (g.room?.action(action,id,btn.dataset.scope || g.activeSite.def.id)) return;
     switch (btn.dataset.act) {
       case 'upgrade': g.buyUpgrade(btn.dataset.scope!, id); break;
       case 'scope': this.upgradeScope = id; g.audio.tap(); this.render(); break;

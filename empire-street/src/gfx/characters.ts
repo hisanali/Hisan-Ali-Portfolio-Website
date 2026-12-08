@@ -316,6 +316,7 @@ export class CharacterRenderer {
     }
   }
 
+  recording: Parameters<CharacterRenderer['draw']>[] | null = null;
   private viewX = 0;
   private viewRange = Infinity;
 
@@ -336,6 +337,7 @@ export class CharacterRenderer {
   }
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose) {
+    this.recording?.push([x, y, z, ry, look, {...pose}]);
     if (Math.abs(x - this.viewX) > this.viewRange) return;
     const sc = look.scale;
     const st = pose.stride;
