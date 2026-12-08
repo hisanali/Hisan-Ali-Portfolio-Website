@@ -1,10 +1,10 @@
 export const REACTIONS = {
-  wave: { emoji: '👋', label: 'Wave' },
-  like: { emoji: '👍', label: 'Thumbs up' },
-  heart: { emoji: '❤️', label: 'Love' },
-  laugh: { emoji: '😂', label: 'Laugh' },
-  wow: { emoji: '😮', label: 'Wow' },
-  cheer: { emoji: '🎉', label: 'Celebrate' },
+  wave: { label: 'Wave' },
+  like: { label: 'Thumbs up' },
+  heart: { label: 'Love' },
+  laugh: { label: 'Laugh' },
+  wow: { label: 'Wow' },
+  cheer: { label: 'Celebrate' },
 } as const;
 
 export type Reaction = keyof typeof REACTIONS;

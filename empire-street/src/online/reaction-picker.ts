@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../core/game';
+import { reactionArt } from './reaction-art';
 import { isReaction, REACTIONS, type Reaction } from './reactions';
 
 /** A short tap on the avatar or its name opens the tray. Dragging still moves the player. */
@@ -13,21 +14,21 @@ export class ReactionPicker {
     tray.hidden = true;
     tray.setAttribute('role', 'group');
     tray.setAttribute('aria-label', 'Choose a reaction');
-    for (const [id, { label, emoji }] of Object.entries(REACTIONS)) {
+    for (const id of Object.keys(REACTIONS).filter(isReaction)) {
+      const { label } = REACTIONS[id];
       const button = document.createElement('button');
       button.type = 'button';
       button.title = label;
       button.setAttribute('aria-label', label);
-      button.textContent = emoji;
+      button.innerHTML = reactionArt(id);
       button.onclick = () => {
-        if (isReaction(id)) select(id);
+        select(id);
         this.close(true);
       };
       tray.append(button);
     }
     document.getElementById('float-layer')!.append(tray);
     trigger.title = 'Choose a reaction';
-    trigger.setAttribute('aria-label', 'Choose a reaction for ' + trigger.textContent);
     trigger.setAttribute('aria-controls', tray.id);
     trigger.setAttribute('aria-expanded', 'false');
     trigger.onclick = (e) => this.toggle(e.detail === 0);

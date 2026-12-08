@@ -229,6 +229,25 @@ check('HUD fits a landscape phone', fit);
 await shot(lp, 'landscape');
 await land.close();
 
+// A home-screen launch can report a shorter layout viewport after room entry.
+const app = await browser.newContext({
+  viewport: { width: 390, height: 788 }, screen: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+});
+await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+const installed = await app.newPage();
+watch(installed);
+await installed.goto(url);
+await installed.locator('.boot-play').click();
+const edges = await installed.evaluate(() => ({
+  screen: screen.height, layout: innerHeight, stage: window.__es.stage.height,
+  canvas: document.querySelector('#game canvas').getBoundingClientRect().bottom,
+  hud: document.querySelector('#ui').getBoundingClientRect().bottom,
+}));
+check('installed game fills the display when the layout viewport is shorter',
+  edges.layout < edges.screen && edges.stage === edges.screen && edges.canvas === edges.screen && edges.hud === edges.screen,
+  JSON.stringify(edges));
+await app.close();
+
 console.log(errors.length ? 'CONSOLE ERRORS:\n' + [...new Set(errors)].slice(0, 10).join('\n') : 'No console errors.');
 console.log(`${results.filter(Boolean).length}/${results.length} checks passed`);
 await browser.close();

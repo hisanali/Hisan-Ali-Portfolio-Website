@@ -61,7 +61,9 @@ try {
   await enter(bob, code);
   await wait(alice, () => window.__es.room.friends.length === 1);
   await wait(bob, () => window.__es.room.friends.length === 1);
-  assert.deepEqual((await bob.locator('.player-name').allTextContents()).sort(), ['Ali · 1', 'Mia · 2']);
+  assert.equal(await bob.locator('span.player-name').innerText(), 'Ali');
+  assert.equal(await bob.getByRole('button', { name: 'Choose a reaction for Mia' }).innerText(), '');
+  assert.equal(await bob.locator('button.player-name').evaluate(el => getComputedStyle(el, '::after').content), '""');
   const looks = await bob.evaluate(() => [window.__es.player.look, window.__es.room.friends[0].look]);
   assert.notEqual(looks[0].shirt, looks[1].shirt);
   assert.notEqual(looks[0].hairStyle, looks[1].hairStyle);
@@ -93,8 +95,13 @@ try {
   for (const p of [alice, bob]) await p.getByRole('img', { name: 'Ali · Wave' }).waitFor();
   await clickActor(bob, true);
   if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/reaction-picker.png' });
+  assert.equal(await bob.locator('#reaction-picker button svg').count(), 6);
   await bob.getByRole('button', { name: 'Love', exact: true }).tap();
-  for (const p of [alice, bob]) await p.getByRole('img', { name: 'Mia · Love' }).waitFor();
+  for (const p of [alice, bob]) {
+    const love = p.getByRole('img', { name: 'Mia · Love' });
+    await love.waitFor();
+    assert.equal(await love.locator('svg').count(), 1);
+  }
   if (process.env.ES_SHOTS) await alice.screenshot({ path: process.env.ES_SHOTS + '/room-reactions.png' });
   for (const p of [alice, bob]) await p.getByRole('img', { name: 'Mia · Love' }).waitFor({ state: 'hidden' });
   console.log('PASS desktop and touch avatar reactions reach both devices and expire, dragging keeps movement');
@@ -206,7 +213,7 @@ try {
       life,
     ),
   );
-  assert.equal(await reopened.locator('.player-name').textContent(), 'Ali · 1');
+  assert.equal(await reopened.getByRole('button', { name: 'Choose a reaction for Ali' }).textContent(), '');
   const c = await context({ viewport: { width: 390, height: 844 } }),
     fresh = await open(c);
   await outfit(fresh, 'Noor', 'female', 'varsity');

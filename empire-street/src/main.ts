@@ -1,5 +1,6 @@
 import './styles.css';
 import './online/style.css';
+import { fitInstalledViewport } from './ui/viewport';
 import {enterOnline} from './online/lobby';
 import {OnlineRoom} from './online/room';
 import { BUILD, VERSION } from './config/version';
@@ -100,4 +101,5 @@ async function main() {
   } catch { /* offline play is optional */ }
 }
 
+fitInstalledViewport();
 void main();

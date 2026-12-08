@@ -87,7 +87,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     <h1>Play online</h1><p>Run a street with your friends. Come back with the same room code.</p>
     <form><div class="room-modes"><button type="button" data-mode="create">Create room</button><button type="button" data-mode="join">Join room</button></div>
       <label class="room-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-      <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Name above your player" autocomplete="nickname"></label>
+      <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Your display name" autocomplete="nickname"></label>
       <fieldset><legend>Character</legend><div class="gender-options"><label><input type="radio" name="gender" value="male" required><span>Male</span></label><label><input type="radio" name="gender" value="female"><span>Female</span></label></div></fieldset>
       <fieldset><legend>Outfit</legend><div class="outfits">${(Object.keys(OUTFITS) as Outfit[]).map((id) => `<label style="--paper:${OUTFITS[id].paper};--accent:${OUTFITS[id].color}"><input type="radio" name="outfit" value="${id}" required><span><img alt=""><b>${OUTFITS[id].name}</b></span></label>`).join('')}</div></fieldset>
       <div class="room-error" role="status"></div><button type="submit" class="room-go"></button>

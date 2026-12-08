@@ -155,6 +155,7 @@ export class Stage {
     this.snowfall = new Snowfall(this.scene, coarse ? 650 : 1000);
 
     this.resize();
+    new ResizeObserver(() => this.resize()).observe(container);
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
   }

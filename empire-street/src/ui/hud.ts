@@ -79,6 +79,13 @@ export class Hud {
   constructor(private game: Game, parent: HTMLElement) {
     this.root = parent;
     this.build();
+    document.addEventListener('click', (event) => {
+      if (this.open !== 'settings' || !(event.target instanceof Element)) return;
+      const box = event.target.closest('.journey-privacy');
+      if (box?.querySelector('.jp-open[aria-expanded="false"]')) {
+        this.sheetBody.querySelector<HTMLButtonElement>('[data-act="privacy"]')?.focus({ preventScroll: true });
+      }
+    });
     this.release.onChange = () => {
       const line = this.sheetBody.querySelector('[data-release]');
       if (line && this.open === 'settings') line.outerHTML = this.releaseRow();
@@ -607,6 +614,10 @@ export class Hud {
       title = 'Settings';
       void this.release.check();
       html += this.releaseRow();
+      if (document.querySelector('.journey-privacy .jp-open')) {
+        html += `<div class="row"><div class="row-ico">${ICON.lock}</div><div class="row-main"><div class="row-title">Cookie preferences</div></div>
+          <button class="buy" data-act="privacy" aria-label="Manage cookie preferences">Manage</button></div>`;
+      }
       const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
         <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
           <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
@@ -698,6 +709,12 @@ export class Hud {
       case 'savenow': g.persist(true, true); g.audio.tap(); break;
       case 'choose': this.closeSheet(); this.showChoice(); break;
       case 'bringback': this.bringBack(btn as HTMLButtonElement); break;
+      case 'privacy': {
+        const opener = document.querySelector<HTMLButtonElement>('.journey-privacy .jp-open');
+        if (opener?.getAttribute('aria-expanded') === 'false') opener.click();
+        opener?.focus({ preventScroll: true });
+        break;
+      }
       case 'checkupdate': g.audio.tap(); void this.release.check(true); break;
       case 'code': this.makeCode(); break;
       case 'copycode': this.copyCode(); break;

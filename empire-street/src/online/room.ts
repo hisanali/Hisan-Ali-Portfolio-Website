@@ -10,6 +10,7 @@ import { vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
 import { resumeRoom, type Entry } from './lobby';
+import { reactionArt } from './reaction-art';
 import { ReactionPicker } from './reaction-picker';
 import { isReaction, REACTIONS, REACTION_MS, type Reaction } from './reactions';
 import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
@@ -241,7 +242,14 @@ export class OnlineRoom {
     const label = document.createElement(me ? 'button' : 'span');
     label.className = 'player-name';
     label.style.setProperty('--accent', OUTFITS[info.profile.outfit].color);
-    label.textContent = info.profile.name + ' · ' + info.number;
+    if (me) {
+      label.setAttribute('aria-label', 'Choose a reaction for ' + info.profile.name);
+    } else {
+      const name = document.createElement('bdi');
+      name.textContent = info.profile.name.trim().split(/\s+/)[0];
+      label.append(name);
+      label.title = info.profile.name;
+    }
     const bubble = document.createElement('span');
     bubble.className = 'player-reaction';
     bubble.setAttribute('role', 'img');
@@ -264,7 +272,7 @@ export class OnlineRoom {
     const member = this.members.get(number);
     if (!member) return;
     clearTimeout(member.timer);
-    member.bubble.textContent = REACTIONS[id].emoji;
+    member.bubble.innerHTML = reactionArt(id);
     member.bubble.setAttribute('aria-label', member.info.profile.name + ' · ' + REACTIONS[id].label);
     member.bubble.hidden = false;
     member.timer = window.setTimeout(() => { member.bubble.hidden = true; }, duration);

@@ -11,11 +11,14 @@
   --blue: #4c8df6;
   --shadow: 0 6px 18px rgba(43, 45, 66, 0.18);
   --font: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  --game-height: 100vh;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
 }
+
+@supports (height: 100dvh) { :root { --game-height: 100dvh; } }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -33,9 +36,13 @@ html, body {
   -webkit-touch-callout: none;
 }
 
-#game { position: fixed; inset: 0; touch-action: none; }
+body {
+  position: relative;
+  height: var(--game-height);
+}
+#game { position: absolute; inset: 0; touch-action: none; }
 #game canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-#float-layer, #ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#float-layer, #ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #ui > * { pointer-events: none; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 svg { width: 1em; height: 1em; display: block; flex: none; }
@@ -291,11 +298,11 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 .pick:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
 .pick:disabled { opacity: 0.55; }
 
-#fade { position: fixed; inset: 0; background: #1f2338; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40; }
+#fade { position: absolute; inset: 0; background: #1f2338; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40; }
 #fade.on { opacity: 1; }
 
 #boot {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; padding: 24px;
+  position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; padding: 24px;
   background: radial-gradient(120% 80% at 50% 20%, #ffd9a0 0%, #ff9f6b 45%, #ef5b45 100%); color: #fff; transition: opacity 0.35s;
 }
 #boot.out { opacity: 0; pointer-events: none; }
@@ -348,3 +355,11 @@ textarea.code:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 
 
 .tabs.views { margin: 0 0 8px; }
 .tabs.views .tab { min-height: 44px; }
+
+/* The portfolio supplies the consent panel on the hosted game. Its choices remain
+   available at launch and under Settings while the street is open. */
+body.game-active .journey-privacy .jp-open[aria-expanded="false"] { display: none; }
+body .journey-privacy {
+  bottom: calc(10px + var(--safe-b));
+  left: calc(12px + var(--safe-l));
+}

@@ -37,7 +37,7 @@ committed.
 
 ## Play online
 
-Select **Play online**, enter a name, choose Male or Female and pick an outfit. Create a room and tap its six-character code in the HUD to copy it. Up to six people can build, stock and serve together with one shared balance. Each avatar wears its chosen clothes and has a small name and player number overhead.
+Select **Play online**, enter a name, choose Male or Female and pick an outfit. Create a room and tap its six-character code in the HUD to copy it. Up to six people can build, stock and serve together with one shared balance. Your avatar has a small outfit-colored diamond. Friends show a diamond and a short first name. The room roster shows full names and player numbers.
 
 The room stores its business progress on the server. Anyone with the code can return, including after every player has closed the game. The same browser recognises its player and restores their position and carried goods. A fresh browser joins the existing street as a new player. Solo progress uses its own save.
 

@@ -1316,6 +1316,7 @@ export class Game {
   // ---- loop ---------------------------------------------------------------
 
   start() {
+    document.body.classList.add('game-active');
     if (this.running) return;
     this.running = true;
     this.hasStarted = true;

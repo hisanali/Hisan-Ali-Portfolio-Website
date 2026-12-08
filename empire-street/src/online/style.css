@@ -230,8 +230,7 @@ button.online-chip {
   letter-spacing: 0.05em;
 }
 .online-chip:before,
-.room-details li:before,
-.player-name:before {
+.room-details li:before {
   content: '';
   display: inline-block;
   width: 7px;
@@ -246,45 +245,62 @@ button.online-chip {
   display: flex;
 }
 .player-name {
-  background: #26293dea;
-  color: white;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  font: 750 10px/1.2 var(--font);
-  border-radius: 8px;
-  padding: 3px 6px;
+  gap: 3px;
+  padding: 0;
+  background: transparent;
+  color: #fffaf1;
+  font: 800 10px/14px var(--font);
+}
+.player-name bdi {
+  max-width: 5.8em;
+  overflow: hidden;
   white-space: nowrap;
-  box-shadow: 0 1px 3px #1c172c30;
+  text-overflow: ellipsis;
+  -webkit-text-stroke: 2.4px #362c34;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 2px #362c34;
 }
-.player-name:before,
-.room-details li:before {
-  border: 1px solid #ffffff99;
+.player-name::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: var(--accent);
+  border: 1px solid #fff6e8;
+  box-shadow: 0 0 0 1px #473744;
+  transform: rotate(45deg);
 }
-button.player-name { pointer-events: auto; }
-button.player-name:after { content: '☺'; color: #ffda89; font: 15px/10px system-ui; }
+button.player-name {
+  position: relative;
+  justify-content: center;
+  width: 16px;
+  height: 14px;
+  pointer-events: auto;
+}
+button.player-name::before { width: 8px; height: 8px; }
+button.player-name::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px 0;
+}
+.room-details li:before { border: 1px solid #ffffff99; }
 .player-reaction {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 3px);
   transform: translateX(-50%);
-  padding: 5px 9px;
-  border-radius: 15px;
-  color: #33283d;
-  background: #fff9ed;
-  box-shadow: 0 2px 5px #22172950;
-  font: 24px/1.15 system-ui;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  background: #fff8e8;
+  border: 1.5px solid #574952;
+  border-radius: 9px 9px 9px 3px;
+  box-shadow: 0 2px 0 #42303c55;
 }
-.player-reaction:after {
-  content: '';
-  position: absolute;
-  left: calc(50% - 4px);
-  bottom: -4px;
-  width: 8px;
-  height: 8px;
-  background: inherit;
-  transform: rotate(45deg);
-}
+.player-reaction svg { width: 20px; height: 20px; }
 #reaction-picker {
   --tray-width: min(284px, calc(100% - 16px));
   position: absolute;
@@ -303,8 +319,10 @@ button.player-name:after { content: '☺'; color: #ffda89; font: 15px/10px syste
   border-radius: 13px;
   padding: 0;
   background: transparent;
-  font: 24px/1 system-ui;
+  display: grid;
+  place-items: center;
 }
+#reaction-picker svg { width: 26px; height: 26px; }
 #reaction-picker button:is(:hover, :focus-visible) { background: #f9e2bd; }
 button.player-name:focus-visible, #reaction-picker button:focus-visible { outline: 2px solid #267263; }
 .room-details {
