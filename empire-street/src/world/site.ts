@@ -9,7 +9,7 @@ import type {
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
-import { lightWorkSurface, NightBuilder, registerWorkLamp, vehicleLamps } from '../gfx/night';
+import { lightWorkSurface, NightBuilder, registerWorkLamp, setCarSignals, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
 import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
@@ -191,7 +191,7 @@ class Customer extends Actor {
   }
 }
 
-type EmployeeState = 'arrive' | 'idle' | 'toSrc' | 'load' | 'toDst' | 'unload' | 'toTable' | 'clean' | 'toCash' | 'home' | 'toFix' | 'fix';
+type EmployeeState = 'arrive' | 'idle' | 'toSrc' | 'load' | 'toDst' | 'unload' | 'toTable' | 'clean' | 'toBin' | 'dump' | 'toCash' | 'home' | 'toFix' | 'fix';
 
 class Employee extends Actor {
   state: EmployeeState = 'arrive';
@@ -244,6 +244,8 @@ class Car {
   order: OrderLine[] = [];
   patience = ECON.customers.patience * 1.3;
   atSlot = false;
+  indicator = false;
+  brakes = 0;
   dead = false;
   vip = false;
   /** Scooters carry a visible rider; cars do not. */
@@ -791,7 +793,7 @@ export class Site {
     }
     else {
       // a dining table, with a candle that is lit in the evening
-      M.table(b, this.theme);
+      M.table(b, this.theme, this.def.id, t.def.model === 'patio');
       M.tableCandle(b);
       const night = new NightBuilder();
       night.fixture(0, 0.93, 0, 0.34, 0xffbe68, 2.5, 0.48);
@@ -961,6 +963,7 @@ export class Site {
     const mgr = this.def.staff.find((s) => s.role === 'manager');
     if (mgr && this.isUnlocked(mgr.id)) add(mgr.home[0] - 0.8, mgr.home[1] + 0.35, mgr.home[0] + 0.8, mgr.home[1] + 1.15);
     if (this.owned) { const mx = this.meter.x - this.x0; add(mx - 0.34, 0.08, mx + 0.34, 0.6); }
+    if (this.owned) { const bx = this.bin.x - this.x0; add(bx - 0.24, 0.15, bx + 0.24, 0.65); }
     this.obstacles = obs;
     const maxW = this.def.shell.w + (this.def.shell.expand?.w ?? 0);
     if (!this.nav) this.nav = new NavGrid(this.x0 - 12, -this.depth - 1, this.x0 + maxW + 12, 3.3);
@@ -1443,21 +1446,44 @@ export class Site {
         return;
       }
       case 'toTable':
-        if (e.arrived) { e.state = 'clean'; e.timer = 0; e.faceAfter = Math.PI; }
+        if (e.arrived) { e.state = 'clean'; e.wiping = true; e.timer = 0; e.faceAfter = Math.PI; }
         return;
       case 'clean': {
         const t = e.table!;
         e.timer += dt * work;
         if (e.timer >= 1.1 || t.trash.count === 0) {
+          const collected = t.trash.count > 0;
+          const waste = collected && t.trash.kind === 'trash';
           this.cleanTable(t, false);
           t.claimed = null;
           e.table = null;
+          e.wiping = false;
           e.faceAfter = null;
-          this.gainXp(e);
-          e.state = 'idle';
+          if (collected) this.gainXp(e);
+          if (waste) {
+            e.give('@waste', 'wastebag', e.stackBase(v1));
+            e.goTo(this.nav, this.bin.x, this.bin.z + 0.76);
+            e.faceAfter = Math.PI;
+            e.state = 'toBin';
+          } else e.state = 'idle';
         }
         return;
       }
+      case 'toBin':
+        if (e.arrived) {
+          e.reachToward(this.bin.x, this.bin.z);
+          e.timer = 0;
+          e.state = 'dump';
+        }
+        return;
+      case 'dump':
+        e.timer += dt;
+        if (e.timer >= 0.22 && e.stack.remove('@waste', v1)) {
+          const bin = this.bin;
+          this.ctx.flights.handover('wastebag', v1, v2.set(bin.x, 1.12, bin.z + 0.33), v3.set(bin.x, 0.84, bin.z + 0.13), null);
+        }
+        if (e.timer >= 0.78) { e.faceAfter = null; e.state = 'idle'; }
+        return;
     }
   }
 
@@ -1975,6 +2001,7 @@ export class Site {
   }
 
   private leave(c: Customer) {
+    c.mealTray = false;
     const [x, z] = this.exitPoint(c);
     c.faceAfter = null;
     c.sitting = false;
@@ -2375,22 +2402,42 @@ export class Site {
             pile.topPos(v1);
             pile.take();
             line.sent++;
-            const kind = pile.kind;
+            const takeaway = (s.def.kind === 'window' && !s.def.dineIn) || s.def.kind === 'drive';
+            const packed = takeaway && front.order.every(o => o.sent === o.need);
+            const kind = packed ? 'paperbag' : pile.kind;
             const product = line.product;
             const ln = line;
             const target = front;
             const destination = () => target instanceof Customer ? target.stackTop(v2) : v2.set(target.x, 1, target.z);
             const received = () => {
+              if (target.dead) return;
               ln.got++;
               if (target instanceof Customer) {
-                target.give(product, kind, target.stackTop(v2));
+                if (!takeaway || packed) target.give(product, kind, target.stackTop(v2));
                 target.hop = 0.25;
               } else if (s.def.kind === 'bay' && s.def.model !== 'pump' && this.active) {
                 for (let k = 0; k < 3; k++) this.ctx.particles.burst(target.x + rand(-0.6, 0.6), 0.9 + k * 0.3, target.z + rand(-1.2, 1.2), [0xffffff, 0xdff1fb, 0x9fd4f2], 6, 1.4, 0.13);
               }
             };
             const server = s.server;
-            if (server?.atPost && s.def.kind !== 'bay') {
+            if (takeaway && !packed) {
+              // This item goes into the order at the packing ledge. Only the full bag crosses the window.
+              this.ctx.flights.launch(kind, v1, v2.set(this.wx(s.def.x), 1.04, s.def.z), received, 0.24, 0.14);
+            } else if (packed) {
+              const windowX = this.wx(s.def.x) + (s.def.kind === 'window' ? 0.32 : 0);
+              const dir = s.def.kind === 'drive' ? -1 : 0;
+              const forward = dir === 0 ? 1 : 0;
+              const shelfY = dir === 0 ? 0.988 : 1.009;
+              const hand = new THREE.Vector3(windowX + dir * 0.32, shelfY, s.def.z + forward * 0.32);
+              v1.set(windowX - dir * 1.25, 0.95, s.def.z - forward * 1.25);
+              const clerk = server?.atPost ? server : [this.ctx.player, ...(this.ctx.friends?.() ?? [])].find(actor => inZone(actor, s.zone));
+              clerk?.reachToward(target.x, target.z);
+              if (target instanceof Customer) target.reachToward(windowX, s.def.z, 0.2);
+              const to = target instanceof Car
+                ? v3.set(target.x + 0.80, 1.00, target.z + 0.15)
+                : destination;
+              this.ctx.flights.handover(kind, v1, hand, to, received);
+            } else if (server?.atPost && s.def.kind !== 'bay') {
               server.reachToward(target.x, target.z);
               if (target instanceof Customer) target.reachToward(server.x, server.z, 0.14);
               const dir = Math.atan2(target.x - server.x, target.z - server.z);
@@ -2523,6 +2570,7 @@ export class Site {
         seat.seat.who = who;
         who.table = seat.table;
         who.seat = seat.seat;
+        who.mealTray = !seat.table.def.model || seat.table.def.model === 'patio';
         who.faceAfter = seat.seat.rot;
         who.goTo(this.nav, seat.seat.x, seat.seat.z);
         who.state = 'seat';
@@ -2636,6 +2684,13 @@ export class Site {
           while (diff < -Math.PI) diff += Math.PI * 2;
           car.rot += diff * Math.min(1, dt * 5);
         }
+      }
+      if (s.def.kind === 'drive') {
+        const turning = car.state !== 'exit' && car.x > this.x0 - 21 && car.z > 2.35;
+        car.indicator = turning && car.age % 0.8 < 0.4;
+        const slowing = car.atSlot || target < car.v - 0.08 || (target === 0 && car.route.length > 0);
+        car.brakes = THREE.MathUtils.damp(car.brakes, slowing ? 1 : 0, slowing ? 13 : 6, dt);
+        setCarSignals(car.mesh, car.indicator, car.brakes);
       }
       car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
       car.mesh.rotation.y = car.rot;
@@ -2903,7 +2958,7 @@ export class Site {
     this.live = on;
     this.flightT = -1;
     if (!on) {
-      for (const c of this.customers) { c.stack.clear(); if (c.seat) c.seat.who = null; }
+      for (const c of this.customers) { c.dead = true; c.stack.clear(); if (c.seat) c.seat.who = null; }
       this.customers = [];
       for (const car of this.cars) car.mesh.removeFromParent();
       this.cars = [];
@@ -2919,6 +2974,7 @@ export class Site {
         }
         e.src = e.sink = null;
         e.stack.clear();
+        e.wiping = false;
         e.stop();
         e.x = this.wx(e.def.home[0]);
         e.z = e.def.home[1];
@@ -3095,7 +3151,10 @@ export class Site {
   }
 
   roomCars(): Vehicle[] {
-    return this.cars.map(c => ({id:c.mesh.id, ...c.mesh.userData.vehicle, x:c.x, z:c.z, rot:c.rot}));
+    return this.cars.map(c => ({
+      id: c.mesh.id, ...c.mesh.userData.vehicle, x: c.x, z: c.z, rot: c.rot,
+      indicator: c.indicator || undefined, brakes: c.brakes > 0.03 ? Math.round(c.brakes * 100) / 100 : undefined,
+    }));
   }
 
   showRoomPickup(station: string, remaining: number, collector?: Player) {

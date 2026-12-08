@@ -9,7 +9,7 @@ export type ItemKind =
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
   | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
-  | 'cash' | 'trash';
+  | 'cash' | 'trash' | 'paperbag' | 'wastebag';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'snow';
 
@@ -143,7 +143,7 @@ export interface ShelfDef extends StationBase {
 export interface TableDef extends StationBase {
   type: 'table';
   /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom. */
-  model?: 'seats' | 'treadmill' | 'weights' | 'room' | 'unit';
+  model?: 'patio' | 'seats' | 'treadmill' | 'weights' | 'room' | 'unit';
   /** Seconds a customer stays. Left out = the usual time it takes to eat. */
   stay?: [number, number];
   /** Only customers of this service (or this bank of checkout lanes) come here. Left out = anyone who dines in. */

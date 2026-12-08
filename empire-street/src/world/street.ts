@@ -397,15 +397,30 @@ export class Street {
     // plaza between the burger wing and the coffee shop
     if (x0 < 26 && x1 > 26) {
       b.box(7.6, 0.02, 9, 0xe6dccb, 26, 0, -4.8);
+      // Two curved planting islands leave a path from the bench round the fountain.
+      for (const [x, z, radius] of [[24.15, -7.16, 1.35], [28.15, -3.9, 1.28]]) {
+        b.cyl(radius, radius + 0.04, 0.10, 0xbaaa8e, x, 0.022, z, { seg: 14, sz: 0.73 });
+        b.cyl(radius - 0.08, radius - 0.08, 0.045, 0x7e9b65, x, 0.124, z, { seg: 14, sz: 0.73 });
+        for (let i = 0; i < 7; i++) {
+          const a = i * 0.90, dx = Math.cos(a) * radius * 0.68, dz = Math.sin(a) * radius * 0.43;
+          b.dome(0.37, [0x52815d, 0x789964, 0x669374][i % 3], x + dx, 0.17, z + dz, Math.PI / 2, { seg: 7 });
+          for (const off of [-0.12, 0.12]) b.dome(0.125, [0xaf91bf, 0xe7ae98, 0xeacf9c][i % 3],
+            x + dx + off, 0.47, z + dz + off * 0.5, Math.PI / 2, { seg: 6 });
+        }
+      }
       M.tree(b.push(24.4, 0, -6.5), 1.15, 1); b.pop();
       M.tree(b.push(27.8, 0, -3.2), 1.0, 4); b.pop();
       M.bench(b.push(26, 0, -1.2, Math.PI)); b.pop();
-      M.bush(b.push(23.2, 0, -1.6), 1.1); b.pop();
+      D.gardenBorder(b.push(23.35, 0.022, -3.05, Math.PI / 2), 3.7, 41); b.pop();
+      D.gardenBorder(b.push(28.65, 0.022, -1.42), 2.2, 28); b.pop();
       M.bush(b.push(28.9, 0, -8.2), 1.3); b.pop();
       b.cyl(1.3, 1.4, 0.4, 0xcfd6dd, 26, 0, -5.6, { seg: 16 });
       b.cyl(1.1, 1.1, 0.06, 0x7cc7ea, 26, 0.36, -5.6, { seg: 16 });
       b.cyl(0.18, 0.24, 0.9, 0xcfd6dd, 26, 0.4, -5.6, { seg: 8 });
-      b.sphere(0.26, 0x7cc7ea, 26, 1.4, -5.6, { seg: 8 });
+      b.cyl(0.52, 0.17, 0.20, 0xddddd1, 26, 1.14, -5.6, { seg: 14 });
+      b.cyl(0.45, 0.44, 0.025, 0x8bcdd6, 26, 1.344, -5.6, { seg: 14 });
+      b.sphere(0.085, 0xb5e2e6, 26, 1.43, -5.6, { seg: 7, sy: 1.55 });
+      b.torus(0.78, 0.022, 0xa0d7dc, 26, 0.432, -5.6, { rx: Math.PI / 2, seg: 16 });
       M.fence(b.push(26, 0, -0.1), 7.6, 0xf2efe6); b.pop();
     }
     if (x0 < 44 && x1 > 44) {

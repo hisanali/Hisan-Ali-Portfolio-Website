@@ -60,6 +60,8 @@ export const nightLens = new THREE.MeshBasicMaterial({
   polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
 });
 
+export const apartmentLights = [nightLens.clone(), nightLens.clone()];
+
 function signGlowTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 576;
@@ -208,6 +210,10 @@ MAT.instancedVC.onBeforeCompile = (shader) => {
 /** Fade every emitter and its reflected light together through sunset and sunrise. */
 export function setNight(night: number, scale: number) {
   const k = THREE.MathUtils.smoothstep(night, 0.25, 0.7);
+  apartmentLights.forEach((material, i) => {
+    material.opacity = THREE.MathUtils.smoothstep(night, 0.24 + i * 0.25, 0.52 + i * 0.25);
+    material.visible = material.opacity > 0;
+  });
   taskLevel.value = k;
   if (k > 0 && spillDirty) bakeSpill();
   signGlow.opacity = lights.pool.opacity = lights.tube.opacity = lights.halo.uniforms.opacity.value = k;
@@ -357,4 +363,30 @@ export function vehicleLamps(kind: keyof typeof LAMPS, ground = 0.02): THREE.Gro
   const out = new THREE.Group();
   for (const c of g.children) out.add((c as THREE.Mesh).clone());
   return out;
+}
+
+// Day-visible lenses. Geometry and brightness levels are shared by every drive-through car.
+const indicators = new Builder();
+for (const z of [-1.84, 1.84]) indicators.box(0.15, 0.135, 0.13, 0xffffff, 0.75, 0.56, z);
+const indicatorLens = indicators.geometry();
+const amber = new THREE.MeshBasicMaterial({ color: 0xffb327 });
+const stops = new Builder();
+for (const x of [-0.55, 0.55]) stops.box(0.32, 0.125, 0.085, 0xffffff, x, 0.55, -1.86);
+stops.box(0.28, 0.055, 0.045, 0xffffff, 0, 0.825, -1.57);
+const stopLens = stops.geometry();
+const brakeLevels = Array.from({ length: 9 }, (_, i) => new THREE.MeshBasicMaterial({
+  color: new THREE.Color(0x9f3830).lerp(new THREE.Color(0xff5140), i / 8),
+}));
+
+export function setCarSignals(car: THREE.Mesh, blink: boolean, braking: number) {
+  let lamps = car.userData.signals as { turn: THREE.Mesh; stop: THREE.Mesh } | undefined;
+  if (!lamps) {
+    if (!blink && braking <= 0) return;
+    lamps = { turn: new THREE.Mesh(indicatorLens, amber), stop: new THREE.Mesh(stopLens, brakeLevels[0]) };
+    car.add(lamps.turn, lamps.stop);
+    car.userData.signals = lamps;
+  }
+  lamps.turn.visible = blink;
+  lamps.stop.visible = braking > 0.03;
+  lamps.stop.material = brakeLevels[Math.round(THREE.MathUtils.clamp(braking, 0, 1) * 8)];
 }

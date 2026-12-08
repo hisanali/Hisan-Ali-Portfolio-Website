@@ -1,4 +1,4 @@
-import { NightBuilder, signBacklight } from '../gfx/night';
+import { apartmentLights, NightBuilder, signBacklight } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
@@ -51,7 +51,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
 };
 
 /** Businesses with café tables out on the pavement. */
-const CAFE = new Set(['burger', 'coffee', 'pizza', 'bakery', 'icecream', 'hotel', 'gym']);
+const CAFE = new Set(['hotel', 'gym']);
 
 /** A number from a string, to pick the same style for a business every time. */
 function hash(s: string): number {
@@ -137,9 +137,17 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   if (fac && !def.departures) {
     const k = hash(def.id);
     const tall = 2 + (k % 3) * 1.1 + (W > 24 ? 1.2 : 0);
+    const panes = apartmentLights.map(() => new Builder());
     facade(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2 + 0.2, tall + 1.4, 3.2,
-      fac.colors[k % fac.colors.length], fac.trim, k, fac.style[k % fac.style.length]);
+      fac.colors[k % fac.colors.length], fac.trim, k, fac.style[k % fac.style.length], panes);
     b.pop();
+    panes.forEach((pane, i) => {
+      if (pane.empty) return;
+      const windows = pane.mesh(apartmentLights[i], false);
+      windows.name = 'apartment-windows';
+      windows.position.set(W / 2, BACK_H, -D - WALL_T);
+      group.add(windows);
+    });
   } else if (def.district === 'beach' && owned) {
     // at the beach, a roof terrace instead, low enough to keep the sea in view
     roofTerrace(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2, 3.0, t.accent, hash(def.id));
@@ -250,7 +258,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     const clear = (x: number, r: number) => x > 0.4 && x < W - 0.4
       && !front.some((fx) => Math.abs(fx - x) < r + 1.3)
       && !(sh.frontWindows ?? []).some(([a, c]) => x > a - r - 0.3 && x < c + r + 0.3);
-    const pots: number[] = [d0 - 0.75, d1 + 0.75].filter((x) => clear(x, 0.35));
+    const pots: number[] = [d1 + 0.75].filter((x) => clear(x, 0.35));
     // (small, and flush against the wall, so walking in and out of the door is never snagged)
     for (const x of pots) {
       planter(b.push(x, 0, 0.3, 0, 0.72), shade(t.wallTrim, -0.05), hash(def.id) + Math.round(x * 10)); b.pop();

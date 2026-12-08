@@ -1,3 +1,4 @@
+import { PlaneGeometry } from 'three';
 import { Builder, shade } from './builder';
 
 // Street furniture and building dressing shared by the shops and the street: the upper floors
@@ -7,7 +8,6 @@ import { Builder, shade } from './builder';
 const DARK = 0x39404d;
 const WHITE = 0xfbf8f2;
 const GLASS = 0x9fc7e6;
-const GLASS_LIT = 0xffe2a0;
 const LEAF = [0x4aa35c, 0x58b368, 0x3f8f52, 0x6cc47a];
 const BLOOM = [0xe8503a, 0xf2a65a, 0xffc23d, 0xe85d9a, 0xffffff, 0xa97bf0];
 
@@ -30,7 +30,7 @@ export type FacadeStyle = 'stucco' | 'brick' | 'modern' | 'industrial' | 'classi
  * windows facing the street, a cornice, and a roof with a few things on it. `w` is the width,
  * `h` the height above the wall, `d` how deep the roof runs back. The front face is at z = 0.
  */
-export function facade(b: Builder, w: number, h: number, d: number, color: number, trim: number, seed: number, style: FacadeStyle) {
+export function facade(b: Builder, w: number, h: number, d: number, color: number, trim: number, seed: number, style: FacadeStyle, panes: Builder[]) {
   const r = rng(seed);
   const body = style === 'brick' ? 0xb8614a : color;
   // the walls, set back a touch from the cornice line
@@ -56,15 +56,21 @@ export function facade(b: Builder, w: number, h: number, d: number, color: numbe
     const wh = Math.min(1.35, fh * 0.58);
     for (let c = 0; c < cols; c++) {
       const x = -w / 2 + 0.3 + step * (c + 0.5);
-      const lit = r() < 0.22;
+      const occupancy = r();
       const ww = style === 'modern' ? step - 0.18 : style === 'industrial' ? step * 0.7 : Math.min(1.0, step * 0.55);
-      if (style === 'modern') {
-        b.box(ww, wh + 0.2, 0.05, lit ? GLASS_LIT : 0x8db8d8, x, y - 0.1, 0.02);
+      const modern = style === 'modern';
+      if (occupancy < 0.40) {
+        const early = occupancy < 0.20;
+        panes[early ? 0 : 1].custom(new PlaneGeometry(ww - 0.025, wh + (modern ? 0.18 : -0.025)),
+          early ? 0xffdf9b : 0xffbd7b, x, y + wh / 2, modern ? 0.052 : 0.082);
+      }
+      if (modern) {
+        b.box(ww, wh + 0.2, 0.05, 0x8db8d8, x, y - 0.1, 0.02);
         b.box(0.04, wh + 0.22, 0.07, DARK, x - ww / 2, y - 0.11, 0.03);
         continue;
       }
       b.box(ww + 0.16, wh + 0.16, 0.06, trim, x, y - 0.08, 0.02);
-      b.box(ww, wh, 0.05, lit ? GLASS_LIT : GLASS, x, y, 0.05);
+      b.box(ww, wh, 0.05, GLASS, x, y, 0.05);
       b.box(0.04, wh - 0.02, 0.07, trim, x, y + 0.01, 0.06);
       if (style !== 'industrial') b.box(ww - 0.02, 0.04, 0.07, trim, x, y + wh * 0.62, 0.06);
       // sill, and now and then a box of flowers or a pair of shutters
@@ -112,6 +118,29 @@ export function flowerBox(b: Builder, len: number, seed: number, trough = 0x8a5c
     const sz = 0.08 + r() * 0.04;
     if (r() < 0.6) b.box(sz, sz, sz, BLOOM[Math.floor(r() * BLOOM.length)], x, 0.2 + r() * 0.05, (r() - 0.5) * 0.1, { ry: r() });
     else b.box(0.1, 0.1, 0.1, LEAF[(i + seed) % LEAF.length], x, 0.18, (r() - 0.5) * 0.1, { ry: r() });
+  }
+}
+
+export function gardenBorder(b: Builder, length: number, seed: number) {
+  const r = rng(seed);
+  const petals = seed % 2 ? [0xf7c493, 0xffdfae, 0xe78879] : [0xa09bce, 0xe1bedb, 0xffe8ba];
+  b.box(length, 0.145, 0.86, 0xc4b499, 0, 0, 0, { r: 0.07 });
+  b.box(length - 0.12, 0.045, 0.73, 0x75563e, 0, 0.14, 0);
+  const groups = Math.max(2, Math.ceil(length / 0.49));
+  for (let i = 0; i < groups; i++) {
+    const x = ((i + 0.5) / groups - 0.5) * (length - 0.2);
+    const z = (r() - 0.5) * 0.16;
+    b.dome(0.22, 0x678d66, x - 0.13, 0.176, z - 0.13, Math.PI / 2, { seg: 6, sy: 0.66 });
+    b.dome(0.32, LEAF[i % 4], x, 0.17, z, Math.PI / 2, { seg: 6, sy: 0.68 });
+    if (i % 3 === 0) {
+      for (const side of [-1, 0, 1]) b.cone(0.068, 0.38 + r() * 0.18, 0x749a6d, x + side * 0.09, 0.21, z, { rz: side * 0.26, seg: 4 });
+    } else {
+      for (let j = 0; j < 3; j++) {
+        const px = x + (j - 1) * 0.11, pz = z + (r() - 0.5) * 0.20, h = 0.12 + r() * 0.14;
+        b.cyl(0.015, 0.018, h, 0x47704d, px, 0.28, pz, { seg: 4 });
+        b.dome(0.11, petals[i % 3], px, 0.28 + h, pz, Math.PI / 2, { seg: 6, sy: 0.72 });
+      }
+    }
   }
 }
 

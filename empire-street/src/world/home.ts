@@ -6,6 +6,7 @@ import type { SaveData } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
 import type { Particles } from '../gfx/fx';
 import type { Flights } from '../gfx/items';
+import { gardenBorder } from '../gfx/decor';
 import { PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import { nightLens, NightBuilder } from '../gfx/night';
@@ -844,15 +845,11 @@ export class Home {
     const H = HOME;
     const b = new Builder();
     // flower beds along the front fence either side of the gate
-    const flowers = [0xf2706a, 0xffc23d, 0xa97bf0, 0xffffff, 0xf59ac2];
     for (const [x0, x1] of [[H.x0 + 0.6, H.gate[0] - 0.4], [H.gate[1] + 0.4, H.garage.x0 - 0.4]] as [number, number][]) {
       if (x1 - x0 < 0.5) continue;
       if (this.has('pool') && x1 < H.deck.x1 + 0.5) continue;
-      b.box(x1 - x0, 0.12, 0.7, 0x7a5236, (x0 + x1) / 2, 0, -0.85);
-      for (let x = x0 + 0.25, i = 0; x < x1 - 0.1; x += 0.42, i++) {
-        b.sphere(0.2, 0x4aa35c, x, 0.25, -0.85, { seg: 6 });
-        b.sphere(0.09, flowers[i % flowers.length], x + 0.06, 0.4, -0.8, { seg: 6 });
-      }
+      gardenBorder(b.push((x0 + x1) / 2, 0, -0.85), x1 - x0, Math.abs(Math.round(x0 * 10)));
+      b.pop();
       this.ground.push({ x0, x1, z0: -1.25, z1: -0.45 });
     }
     // hedges down the sides and along the back, trees in the back corners, a bench and a mailbox
@@ -868,7 +865,19 @@ export class Home {
     b.box(1.6, 0.06, 0.45, OAK, bx, 0.42, bz);
     b.box(1.6, 0.4, 0.06, OAK, bx, 0.5, bz - 0.22);
     for (const s of [-0.7, 0.7]) b.box(0.06, 0.42, 0.42, DARK, bx + s, 0, bz);
-    this.ground.push({ x0: bx - 0.85, x1: bx + 0.85, z0: bz - 0.3, z1: bz + 0.25 });
+    this.ground.push({ x0: bx - 1.06, x1: bx + 1.06, z0: bz - 0.39, z1: bz + 0.25 });
+    // A rose trellis frames the bench without covering the entrance or the walking path.
+    for (const side of [-1, 1]) {
+      const x = bx + side * 0.98;
+      b.box(0.10, 1.70, 0.11, OAK, x, 0, bz - 0.29);
+      for (let i = 0; i < 5; i++) {
+        const px = x + side * Math.sin(i * 1.7) * 0.11;
+        b.sphere(0.16, i % 2 ? 0x639859 : 0x47764e, px, 0.30 + 0.30 * i, bz - 0.28, { seg: 6, sy: 1.3 });
+        if (i % 2) b.sphere(0.068, 0xea9e9c, px + side * 0.09, 0.37 + 0.30 * i, bz - 0.16, { seg: 6 });
+      }
+    }
+    b.box(2.20, 0.10, 0.14, OAK, bx, 1.64, bz - 0.29);
+    for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) b.box(0.065, 0.06, 0.45, OAK, bx + x, 1.75, bz - 0.29);
     // mailbox by the gate
     b.box(0.08, 1.0, 0.08, DARK, H.gate[1] + 0.35, 0, -0.55);
     b.box(0.3, 0.26, 0.45, 0xb3261e, H.gate[1] + 0.35, 1.0, -0.55, { r: 0.08 });

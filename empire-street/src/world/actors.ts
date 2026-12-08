@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ECON, playerCarry, playerSpeed } from '../config/economy';
 import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
-import { PLAYER_LOOK } from '../gfx/characters';
+import { PLAYER_LOOK, TRAY_TABLE_Y } from '../gfx/characters';
 import { CarryStack, ItemPool } from '../gfx/items';
 import type { Input } from '../core/input';
 import { type AABB, type NavGrid, resolveCircle } from './nav';
@@ -30,6 +30,8 @@ export class Actor {
   private reachTime = 0;
   private reachAngle = 0;
   sitting = false;
+  mealTray = false;
+  wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
   /** Asleep on a bed: drawn flat on the back. */
@@ -106,6 +108,7 @@ export class Actor {
   stackBase(out: THREE.Vector3): THREE.Vector3 {
     const s = this.look.scale;
     // Level with the hands; a seated customer's food sits on the table instead.
+    if (this.mealTray && this.sitting) return out.set(this.x + Math.sin(this.rot) * 0.68, TRAY_TABLE_Y, this.z + Math.cos(this.rot) * 0.68);
     const h = this.sitting ? 0.68 : 0.74;
     return out.set(this.x + Math.sin(this.rot) * 0.46 * s, this.y + h * s, this.z + Math.cos(this.rot) * 0.46 * s);
   }
@@ -119,6 +122,8 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       pose.phase = this.phase;
+      pose.mealTray = this.mealTray || undefined;
+      pose.wiping = this.wiping || undefined;
       pose.stride = this.stride;
       pose.carrying = this.stack.count > 0;
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;

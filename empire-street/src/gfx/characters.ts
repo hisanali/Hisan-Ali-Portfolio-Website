@@ -115,12 +115,13 @@ const SHOULDER_Y = 0.4;
 const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
+export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
   | 'torso' | 'hips' | 'head' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'cloth';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
@@ -131,7 +132,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'quiff', per: 1, shadow: false },
   { name: 'cap', per: 1, shadow: true }, { name: 'chef', per: 1, shadow: true }, { name: 'tie', per: 1, shadow: false },
   { name: 'front', per: 1, shadow: false }, { name: 'apron', per: 1, shadow: false }, { name: 'skirt', per: 1, shadow: true },
-  { name: 'bag', per: 1, shadow: true },
+  { name: 'bag', per: 1, shadow: true }, { name: 'mealTray', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
 ];
 
 /** Darkens a part toward one end, which reads as soft shading where parts meet. */
@@ -178,6 +179,14 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.panel(0.229, 0.3, 0.62, W, 0, 0.16, 0, { seg: 4, sz: 0.76 });
       b.box(0.1, 0.045, 0.04, W, -0.065, 0.44, 0.14, { rz: -0.5 });
       b.box(0.1, 0.045, 0.04, W, 0.065, 0.44, 0.14, { rz: 0.5 });
+      break;
+    case 'mealTray':
+      b.box(0.68, 0.044, 0.48, 0x347572, 0, -0.052, 0, { r: 0.02 });
+      b.box(0.56, 0.01, 0.37, 0xfff0ce, 0, -0.009, 0);
+      for (const z of [-0.225, 0.225]) b.box(0.65, 0.036, 0.028, 0x488c85, 0, -0.018, z);
+      break;
+    case 'cloth':
+      b.box(0.17, 0.055, 0.17, 0x75d6cd, 0, -0.262, 0.02, { r: 0.016 });
       break;
     case 'bag':
       b.box(0.3, 0.33, 0.15, W, 0, 0.08, -0.225, { r: 0.06 });
@@ -291,6 +300,8 @@ export interface Pose {
   carrying: boolean;
   reach?: number;
   heldItem?: ItemKind;
+  mealTray?: boolean;
+  wiping?: boolean;
   sitting: boolean;
   /** Extra squash for a quick "hop" when reacting. */
   hop: number;
@@ -364,9 +375,14 @@ export class CharacterRenderer {
     if (pose.lying) root.compose(p.set(x, y, z), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
+    if (pose.mealTray) {
+      xform(joint, root, 0, (sitting ? (TRAY_TABLE_Y - y) / sc : 0.74) - drop, sitting ? 0.68 / sc : 0.46, 0, 0, 0);
+      this.add('mealTray', 0xffffff, joint);
+    }
+
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : -sw * 0.16 * st;
     xform(body, root, 0, HIP, 0, lean, twist, 0);
     this.add('torso', look.shirt, body);
@@ -458,6 +474,12 @@ export class CharacterRenderer {
           splay += side * 0.35 * up;
         }
       }
+      if (pose.wiping && side > 0) {
+        const sweep = Math.sin(pose.phase * 4);
+        upper = -1.05 - 0.28 * sweep;
+        elbow = -0.44 + 0.23 * sweep;
+        splay = -0.24 + 0.42 * Math.cos(pose.phase * 4);
+      }
       if (reach && !sitting) {
         const weight = side > 0 ? reach : reach * 0.78;
         upper += (-1.8 - upper) * weight;
@@ -469,6 +491,7 @@ export class CharacterRenderer {
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
       this.add('armL', sleeve, lower);
       this.add('hand', look.skin, lower);
+      if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }
   }
 

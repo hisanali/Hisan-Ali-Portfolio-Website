@@ -676,7 +676,8 @@ export function windowCounter(b: Builder, theme: ThemeDef) {
   b.box(0.14, 2.5, 0.16, WHITE, 0.95, 0, 0);
   b.box(2.04, 0.14, 0.16, WHITE, 0, 2.4, 0);
   for (let i = 0; i < 6; i++) {
-    b.box(0.34, 0.07, 1.0, i % 2 ? WHITE : theme.accent, -0.85 + i * 0.34, 2.36, 0.48, { rx: 0.42 });
+    const depth = i === 0 || i === 5 ? 0.70 : 0.28;
+    b.box(0.337, 0.07, depth, i % 2 ? WHITE : theme.accent, -0.85 + i * 0.34, 2.36, depth * 0.4, { rx: 0.42 });
   }
 }
 
@@ -689,7 +690,8 @@ export function driveWindow(b: Builder, theme: ThemeDef) {
   b.box(0.16, 2.5, 0.12, WHITE, 0, 0, 0.96);
   b.box(0.16, 0.14, 2.04, WHITE, 0, 2.4, 0);
   for (let i = 0; i < 6; i++) {
-    b.box(1.0, 0.07, 0.34, i % 2 ? WHITE : theme.accent2, -0.5, 2.36, -0.85 + i * 0.34, { rz: 0.42 });
+    const depth = i === 0 || i === 5 ? 0.70 : 0.28;
+    b.box(depth, 0.07, 0.337, i % 2 ? WHITE : theme.accent2, -depth * 0.4, 2.36, -0.85 + i * 0.34, { rz: 0.42 });
   }
   // menu board and order post beside the lane
   b.box(0.14, 1.5, 0.14, DARK, -0.45, 0, 2.6);
@@ -697,17 +699,43 @@ export function driveWindow(b: Builder, theme: ThemeDef) {
   b.box(0.04, 0.8, 1.0, 0xfff6e0, -0.54, 1.45, 2.6);
 }
 
-export function table(b: Builder, theme: ThemeDef) {
+export function table(b: Builder, theme: ThemeDef, shop: string, patio: boolean) {
   b.cyl(0.62, 0.62, 0.07, theme.counterTop, 0, 0.7, 0, { seg: 18 });
   b.cyl(0.6, 0.6, 0.03, theme.accent2, 0, 0.67, 0, { seg: 18 });
   b.cyl(0.07, 0.09, 0.66, STEEL_D, 0, 0.02, 0, { seg: 8 });
   b.cyl(0.3, 0.34, 0.04, STEEL_D, 0, 0, 0, { seg: 12 });
+  const timber = shop === 'coffee' || shop === 'pizza' || shop === 'bakery';
+  const frame = timber ? (shop === 'coffee' ? 0x664737 : 0x9c6741) : 0x929b9c;
   for (const side of [-1, 1]) {
     const x = side * 1.02;
-    b.box(0.5, 0.09, 0.5, theme.accent, x, 0.27, 0, { r: 0.04 });
-    b.box(0.09, 0.62, 0.5, theme.accent, x + side * 0.22, 0.31, 0, { r: 0.04 });
-    b.cyl(0.05, 0.07, 0.28, STEEL_D, x, 0, 0, { seg: 6 });
-    b.cyl(0.2, 0.22, 0.03, STEEL_D, x, 0, 0, { seg: 10 });
+    b.push(x, 0, 0, -side * Math.PI / 2);
+    for (const dx of [-0.215, 0.215]) for (const dz of [-0.195, 0.195]) {
+      b.box(0.055, dz < 0 ? 0.84 : 0.33, 0.055, frame, dx, 0, dz);
+    }
+    if (shop === 'burger') {
+      b.box(0.56, 0.045, 0.50, 0xffecd0, 0, 0.245, 0, { r: 0.018 });
+      b.box(0.56, 0.09, 0.50, theme.accent, 0, 0.28, 0, { r: 0.04 });
+      b.box(0.55, 0.22, 0.08, theme.accent, 0, 0.66, -0.205, { r: 0.035 });
+      b.box(0.49, 0.032, 0.085, 0xffecd0, 0, 0.705, -0.205);
+    } else if (shop === 'icecream') {
+      b.cyl(0.29, 0.27, 0.075, theme.accent2, 0, 0.285, 0, { seg: 12 });
+      b.torus(0.20, 0.027, theme.accent, 0, 0.68, -0.20, { seg: 12 });
+    } else {
+      b.box(0.53, 0.078, 0.48, timber ? 0xbd9167 : theme.accent, 0, 0.283, 0, { r: 0.018 });
+      if (shop === 'coffee') {
+        for (const dx of [-0.12, 0, 0.12]) b.box(0.035, 0.39, 0.038, frame, dx, 0.38, -0.2);
+        b.box(0.53, 0.10, 0.075, frame, 0, 0.77, -0.2, { r: 0.025 });
+      } else {
+        for (const y of [0.54, 0.72]) b.box(0.53, 0.10, 0.055, frame, 0, y, -0.2);
+      }
+    }
+    b.pop();
+  }
+  if (patio) {
+    // The parasol stands behind the chairs, leaving the diners and their food visible.
+    b.cyl(0.035, 0.04, 1.92, 0x816047, 0, 0, -0.64, { seg: 6 });
+    b.cone(0.63, 0.23, theme.accent2, 0, 1.91, -0.64, { seg: 8 });
+    b.sphere(0.045, 0x8d6346, 0, 2.15, -0.64, { seg: 6 });
   }
 }
 

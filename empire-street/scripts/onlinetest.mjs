@@ -168,9 +168,22 @@ try {
   // Empty windows must run themselves, even with no food runner hired.
   await bob.evaluate(() => {
     window.carryingClerks = new Set();
+    window.streetLife = new Set();
     window.__es.room.entry.socket.addEventListener('message', ({ data }) => {
       const packet = JSON.parse(data);
+      if (packet.type === 'handover' && (packet.item === 'paperbag' || packet.item === 'wastebag')) {
+        if (window.__es.flights.list.some(f => f.active && f.kind === packet.item)) window.streetLife.add(packet.item);
+      }
       if (packet.type !== 'scene') return;
+      for (const car of packet.scene.cars) {
+        if (car.indicator) window.streetLife.add('signal');
+        if (car.brakes > 0.9) window.streetLife.add('stop');
+      }
+      for (const [, , z, , , pose] of packet.scene.chars) {
+        if (pose.wiping) window.streetLife.add('wipe');
+        if (pose.heldItem === 'wastebag' && pose.stride > 0.2) window.streetLife.add('carriedWaste');
+        if (pose.mealTray && pose.sitting && z > 0) window.streetLife.add('patio');
+      }
       for (const [, , , , look, pose] of packet.scene.chars) {
         if (look.shirt === 0xffc23d && look.apron && pose.heldItem === 'burger' && pose.stride > 0.2)
           window.carryingClerks.add(look.hatColor);
@@ -186,6 +199,18 @@ try {
   await alice.waitForFunction(() => ['takeaway', 'drive'].every(id =>
     window.__es.sites[0].services.find(s => s.def.id === id).sales > 0), null, { timeout: 70000 });
   console.log('PASS both window clerks fetch burgers, visibly carry them on the guest screen, and complete sales');
+  await alice.evaluate(() => {
+    const s = window.__es.sites[0];
+    s.unlock('cleaner');
+    const counter = s.services[0];
+    counter.def.dineChance = 1;
+    counter.stock.get('burger').setCount(16);
+    // Exercise an outdoor table after every indoor seat has filled or needs clearing.
+    s.tables.find(t => t.def.id === 'table1').trash.setCount(1);
+    counter.spawnTimer = 0;
+  });
+  await bob.waitForFunction(() => ['paperbag', 'signal', 'stop', 'patio', 'wipe', 'carriedWaste', 'wastebag'].every(k => window.streetLife.has(k)), null, { timeout: 80000 });
+  console.log('PASS guest sees the takeaway slide, car signals and brakes, outdoor dining, wiping and the bin trip');
   if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/street.png' });
   assert.equal(await alice.evaluate(() => localStorage.getItem('empire-street-save')), null);
   await alice.close();

@@ -30,6 +30,8 @@ export interface Welcome {
 }
 export type Vehicle = {
   id: number;
+  indicator?: boolean;
+  brakes?: number;
   kind: 'truck' | 'van' | 'scooter' | 'car';
   color: number;
   x: number;

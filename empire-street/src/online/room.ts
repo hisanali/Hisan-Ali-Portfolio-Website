@@ -1,3 +1,4 @@
+import { TRAY_TABLE_Y } from '../gfx/characters';
 import { vehicleGround } from '../world/street';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
@@ -7,7 +8,7 @@ import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
 import { carMesh, truckMesh, scooterMesh, vanMesh } from '../gfx/models';
-import { vehicleLamps } from '../gfx/night';
+import { setCarSignals, vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
 import { resumeRoom, type Entry } from './lobby';
@@ -510,8 +511,10 @@ export class OnlineRoom {
         let item = this.held.get(id);
         if (!item) { item = { kind, slot: this.pool.alloc(kind) }; this.held.set(id, item); }
         const [x, y, z, rot, look] = shown;
-        const front = look.scale * 0.46;
-        this.pool.set(kind, item.slot, x + Math.sin(rot) * front, y + look.scale * (pose.sitting ? 0.68 : 0.74), z + Math.cos(rot) * front, rot);
+        const table = pose.mealTray && pose.sitting;
+        const front = table ? 0.68 : look.scale * 0.46;
+        const itemY = table ? TRAY_TABLE_Y : y + look.scale * (pose.sitting ? 0.68 : 0.74);
+        this.pool.set(kind, item.slot, x + Math.sin(rot) * front, itemY, z + Math.cos(rot) * front, rot);
       }
     }
     for (const car of scene.cars) {
@@ -521,6 +524,7 @@ export class OnlineRoom {
       mesh.position.z += (car.z - mesh.position.z) * blend;
       mesh.position.y = vehicleGround(mesh.position.z);
       mesh.rotation.y = angleLerp(mesh.rotation.y, car.rot, blend);
+      if (car.kind === 'car') setCarSignals(mesh, !!car.indicator, car.brakes ?? 0);
     }
   }
 

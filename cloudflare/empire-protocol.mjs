@@ -88,6 +88,8 @@ export function validScene(scene) {
         ['skin', 'hair', 'shirt', 'pants', 'hatColor', 'scale'].every((k) => num(v[4][k])) &&
         object(v[5]) &&
         (v[5].reach === undefined || (num(v[5].reach) && v[5].reach >= 0 && v[5].reach <= 1)) &&
+        (v[5].mealTray === undefined || typeof v[5].mealTray === 'boolean') &&
+        (v[5].wiping === undefined || typeof v[5].wiping === 'boolean') &&
         (v[5].heldItem === undefined || id(v[5].heldItem)) &&
         num(v[5].phase) &&
         num(v[5].stride),
@@ -110,6 +112,8 @@ export function validScene(scene) {
       (v) =>
         v &&
         ['car', 'truck', 'van', 'scooter'].includes(v.kind) &&
+        (v.indicator === undefined || typeof v.indicator === 'boolean') &&
+        (v.brakes === undefined || (num(v.brakes) && v.brakes >= 0 && v.brakes <= 1)) &&
         ['id', 'x', 'z', 'rot', 'color'].every((k) => num(v[k])),
     )
   );
