@@ -74,7 +74,7 @@ function ranges(total: [number, number], cuts: [number, number][]): [number, num
 function buildForecourt(b: Builder, sh: BusinessDef['shell'], D: number, owned: boolean, t: BusinessDef['theme'], obstacles: AABB[]) {
   const F = sh.forecourt!;
   const lanes = sh.lanes ?? [];
-  b.box(F + 0.3, 0.12, D + 0.6, 0x6f7886, -F / 2 - 0.15, -0.13, -D / 2);
+  b.box(F + 0.3, 0.12, D + 0.56, 0x6f7886, -F / 2 - 0.15, -0.135, -D / 2);
   b.box(F, 0.1, D, 0x99a2af, -F / 2, -0.1, -D / 2);
   for (const lx of lanes) {
     // The lane carries on out the back to the service road.
@@ -102,7 +102,7 @@ function buildForecourt(b: Builder, sh: BusinessDef['shell'], D: number, owned: 
   b.box(0.5, 0.2, 0.5, 0x4f5d6b, tx, 0, -0.6);
   b.box(0.2, 3.0, 0.2, 0x9aa4b0, tx, 0.2, -0.6);
   b.box(1.5, 1.1, 0.18, t.accent, tx, 2.5, -0.6, { r: 0.08 });
-  b.box(1.2, 0.3, 0.2, t.accent2, tx, 2.62, -0.6, { r: 0.05 });
+  b.box(1.2, 0.3, 0.24, t.accent2, tx, 2.62, -0.6, { r: 0.05 });
   for (let i = 0; i < 3; i++) b.box(1.0, 0.1, 0.2, 0xfdfdff, tx, 3.02 + i * 0.16, -0.6, { r: 0.03 });
   obstacles.push({ x0: tx - 0.3, x1: tx + 0.3, z0: -0.9, z1: -0.3 });
 }
@@ -127,12 +127,12 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   floorFinish(b, inside.floor, W, D, t.floorA, t.floorB, hash(def.id));
   // a border of darker tiles round the edge of the floor
   const edge = shade(t.floorA, -0.14);
-  b.box(W, 0.014, 0.28, edge, W / 2, 0, -0.14 - 0.02);
-  b.box(W, 0.014, 0.28, edge, W / 2, 0, -D + 0.14);
-  b.box(0.28, 0.014, D, edge, 0.14, 0, -D / 2);
-  b.box(0.28, 0.014, D, edge, W - 0.14, 0, -D / 2);
+  b.box(W, 0.018, 0.28, edge, W / 2, 0, -0.14 - 0.02);
+  b.box(W, 0.018, 0.28, edge, W / 2, 0, -D + 0.14);
+  b.box(0.28, 0.02, D, edge, 0.14, 0, -D / 2);
+  b.box(0.28, 0.02, D, edge, W - 0.14, 0, -D / 2);
   // kitchen / work area floor strip along the back wall
-  b.box(Math.min(W, sh.w) - 0.2, 0.014, 2.3, shade(t.floorB, -0.12), Math.min(W, sh.w) / 2, 0, -D + 1.25);
+  b.box(Math.min(W, sh.w) - 0.2, 0.016, 2.3, shade(t.floorB, -0.12), Math.min(W, sh.w) / 2, 0, -D + 1.25);
 
   // back wall
   b.box(W + WALL_T * 2, BACK_H, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
@@ -173,7 +173,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   for (const [a, c] of westWindows) b.box(WALL_T, 0.9, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
   for (const [a, c] of ranges([-D, 0], westDoor)) obstacles.push({ x0: -WALL_T, x1: 0, z0: a, z1: c });
   for (const [a, c] of westDoor) {
-    for (const z of [a - 0.1, c + 0.1]) b.box(0.34, 2.5, 0.2, t.wallTrim, -WALL_T / 2, 0, z, { r: 0.05 });
+    for (const z of [a - 0.1, c + 0.1]) b.box(0.34, 2.5, 0.24, t.wallTrim, -WALL_T / 2, 0, z, { r: 0.05 });
     b.box(0.36, 0.24, c - a + 0.5, t.wallTrim, -WALL_T / 2, 2.4, (a + c) / 2, { r: 0.06 });
     b.box(0.9, 0.02, c - a - 0.3, t.accent, -0.2, 0.005, (a + c) / 2, { r: 0.008 });
   }
@@ -217,9 +217,10 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   if (owned) {
     // doorway arch and welcome mat
     const [d0, d1] = sh.door;
-    b.box(0.22, 2.7, 0.3, t.wallTrim, d0 - 0.11, 0, -WALL_T / 2, { r: 0.05 });
-    b.box(0.22, 2.7, 0.3, t.wallTrim, d1 + 0.11, 0, -WALL_T / 2, { r: 0.05 });
-    b.box(d1 - d0 + 0.6, 0.26, 0.34, t.wallTrim, (d0 + d1) / 2, 2.6, -WALL_T / 2, { r: 0.06 });
+    // (each pillar laps 2 cm past the wall's end and stands proud of both faces, so no face is shared)
+    b.box(0.26, 2.7, 0.34, t.wallTrim, d0 - 0.11, 0, -WALL_T / 2, { r: 0.05 });
+    b.box(0.26, 2.7, 0.34, t.wallTrim, d1 + 0.11, 0, -WALL_T / 2, { r: 0.05 });
+    b.box(d1 - d0 + 0.6, 0.26, 0.38, t.wallTrim, (d0 + d1) / 2, 2.6, -WALL_T / 2, { r: 0.06 });
     b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.6, { r: 0.008 });
     obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
 
@@ -288,7 +289,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       obstacles.push({ x0: sh.w - 0.15, x1: sh.w + 0.55, z0: -D + 0.35, z1: -D + 1.05 });
       menuBoard(b.push(sh.w + sh.expand!.w / 2, 1.85, -D + 0.08), t, 3); b.pop();
       // wall art strip in the new wing
-      for (let i = 0; i < 3; i++) b.box(0.9, 0.9, 0.05, [t.accent, t.accent2, 0x57c785][i], sh.w + 1.6 + i * 2.2, 0.6, -D + 0.04, { r: 0.05 });
+      for (let i = 0; i < 3; i++) b.box(0.9, 0.9, 0.05, [t.accent, t.accent2, 0x57c785][i], sh.w + 1.6 + i * 2.2, 0.6, -D + 0.065, { r: 0.05 });
     }
     // glowing window strip + sign lights
     for (let i = 0; i < Math.floor(W / 2); i++) {

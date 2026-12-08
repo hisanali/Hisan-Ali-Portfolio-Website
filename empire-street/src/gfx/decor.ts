@@ -35,15 +35,15 @@ export function facade(b: Builder, w: number, h: number, d: number, color: numbe
   const body = style === 'brick' ? 0xb8614a : color;
   // the walls, set back a touch from the cornice line
   b.box(w, h, d, shade(body, -0.04), 0, 0, -d / 2);
-  b.box(w + 0.16, 0.22, 0.3, trim, 0, 0, 0.05);
+  b.box(w + 0.16, 0.26, 0.3, trim, 0, 0, 0.05);
   // brick coursing or panel lines on the front
   if (style === 'brick') {
-    for (let y = 0.45; y < h - 0.4; y += 0.32) b.box(w, 0.025, 0.02, shade(body, -0.16), 0, y, 0.005);
+    for (let y = 0.45; y < h - 0.4; y += 0.32) b.box(w - 0.02, 0.025, 0.02, shade(body, -0.16), 0, y, 0.005);
   } else if (style === 'modern' || style === 'industrial') {
     const step = style === 'industrial' ? 0.5 : 1.6;
     for (let x = -w / 2 + step; x < w / 2 - 0.05; x += step) b.box(0.03, h - 0.3, 0.02, shade(body, -0.1), x, 0.22, 0.005);
   } else {
-    b.box(w, 0.08, 0.06, shade(body, -0.1), 0, h * 0.42, 0.02);
+    b.box(w - 0.02, 0.08, 0.04, shade(body, -0.1), 0, h * 0.42, 0.02);
   }
   // windows, one row per floor
   const floors = Math.max(1, Math.round((h - 0.6) / 2.1));
@@ -60,13 +60,13 @@ export function facade(b: Builder, w: number, h: number, d: number, color: numbe
       const ww = style === 'modern' ? step - 0.18 : style === 'industrial' ? step * 0.7 : Math.min(1.0, step * 0.55);
       if (style === 'modern') {
         b.box(ww, wh + 0.2, 0.05, lit ? GLASS_LIT : 0x8db8d8, x, y - 0.1, 0.02);
-        b.box(0.04, wh + 0.2, 0.07, DARK, x - ww / 2, y - 0.1, 0.03);
+        b.box(0.04, wh + 0.22, 0.07, DARK, x - ww / 2, y - 0.11, 0.03);
         continue;
       }
       b.box(ww + 0.16, wh + 0.16, 0.06, trim, x, y - 0.08, 0.02);
       b.box(ww, wh, 0.05, lit ? GLASS_LIT : GLASS, x, y, 0.05);
-      b.box(0.04, wh, 0.07, trim, x, y, 0.06);
-      if (style !== 'industrial') b.box(ww, 0.04, 0.07, trim, x, y + wh * 0.62, 0.06);
+      b.box(0.04, wh - 0.02, 0.07, trim, x, y + 0.01, 0.06);
+      if (style !== 'industrial') b.box(ww - 0.02, 0.04, 0.07, trim, x, y + wh * 0.62, 0.06);
       // sill, and now and then a box of flowers or a pair of shutters
       b.box(ww + 0.24, 0.06, 0.16, shade(trim, -0.08), x, y - 0.1, 0.1);
       const k = r();
@@ -80,7 +80,7 @@ export function facade(b: Builder, w: number, h: number, d: number, color: numbe
   // cornice and parapet
   b.box(w + 0.3, 0.16, 0.42, trim, 0, h, 0.1);
   b.box(w + 0.2, 0.26, 0.2, shade(trim, -0.06), 0, h + 0.16, 0.0);
-  b.box(w, 0.04, d, 0x8b919c, 0, h - 0.02, -d / 2);
+  b.box(w - 0.04, 0.04, d - 0.04, 0x8b919c, 0, h - 0.02, -d / 2 - 0.02);
   // rooftop: a water tank, air-conditioning units or a chimney
   const roof = r();
   if (roof < 0.35) {
@@ -139,7 +139,7 @@ export function aBoard(b: Builder, frame: number, accent: number) {
     b.box(0.6, 0.86, 0.04, frame, 0, 0, s * 0.14, { rx: s * 0.2 });
   }
   b.box(0.48, 0.66, 0.02, 0x2b2e38, 0, 0.1, 0.17, { rx: 0.2 });
-  b.box(0.34, 0.08, 0.02, accent, 0, 0.58, 0.205, { rx: 0.2 });
+  b.box(0.34, 0.08, 0.02, accent, 0, 0.58, 0.23, { rx: 0.2 });
   for (let i = 0; i < 3; i++) b.box(0.3 - i * 0.05, 0.03, 0.02, WHITE, 0, 0.42 - i * 0.12, 0.22 - i * 0.02, { rx: 0.2 });
 }
 
@@ -230,8 +230,8 @@ export function framedArt(b: Builder, w: number, h: number, frame: number, seed:
 export function sideWindow(b: Builder, len: number, h: number, thick: number, frame: number) {
   b.box(thick + 0.06, h + 0.14, len + 0.14, frame, 0, -0.07, 0);
   b.box(thick + 0.08, h, len, GLASS, 0, 0, 0);
-  b.box(thick + 0.1, h, 0.05, frame, 0, 0, 0);
-  b.box(thick + 0.1, 0.05, len, frame, 0, h * 0.55, 0);
+  b.box(thick + 0.1, h - 0.02, 0.05, frame, 0, 0.01, 0);
+  b.box(thick + 0.1, 0.05, len - 0.02, frame, 0, h * 0.55, 0);
   b.box(thick + 0.22, 0.06, len + 0.2, shade(frame, -0.1), 0, -0.1, 0);
 }
 
@@ -252,7 +252,7 @@ export function drain(b: Builder) {
 export function treePit(b: Builder, s: number, hue: number) {
   b.box(1.1, 0.02, 1.1, 0x5d6470, 0, 0, 0);
   b.box(0.9, 0.024, 0.9, 0x6b4a33, 0, 0, 0);
-  for (let i = 0; i < 4; i++) b.box(0.9, 0.03, 0.04, 0x39404d, 0, 0, -0.33 + i * 0.22);
+  for (let i = 0; i < 4; i++) b.box(0.88, 0.03, 0.04, 0x39404d, 0, 0, -0.33 + i * 0.22);
   const leaf = [0x58b368, 0x6cc47a, 0x4aa35c, 0x7fcf7a][hue % 4];
   b.push(0, 0, 0, hue, s);
   b.cyl(0.11, 0.15, 1.9, 0x7a5236, 0, 0, 0, { seg: 7 });
@@ -358,7 +358,7 @@ export function wallFinish(b: Builder, style: WallStyle, x0: number, x1: number,
       for (let x = x0 + (i % 2 ? 0.25 : 0.5); x < x1 - 0.05; x += 0.5) b.box(0.025, 0.17, 0.025, 0xe9dccd, x, y0 + i * 0.17, z + 0.005);
     }
     const r = rng(seed);
-    for (let i = 0; i < w * 1.2; i++) b.box(0.46, 0.14, 0.022, shade(brick, (r() - 0.5) * 0.2), x0 + 0.25 + r() * (w - 0.5), y0 + 0.015 + Math.floor(r() * rows) * 0.17, z + 0.002);
+    for (let i = 0; i < w * 1.2; i++) b.box(0.46, 0.14, 0.022, shade(brick, (r() - 0.5) * 0.2), x0 + 0.25 + r() * (w - 0.5), y0 + 0.015 + Math.floor(r() * rows) * 0.17, z + 0.002 + (i % 3) * 0.0015);
   } else if (style === 'tiles') {
     b.box(w, h, 0.02, 0xfbfbf8, cx, y0, z);
     for (let y = y0 + 0.15; y < y1 - 0.02; y += 0.15) b.box(w, 0.015, 0.025, 0xdfe3e6, cx, y, z + 0.005);
@@ -394,7 +394,7 @@ export function wallShelf(b: Builder, w: number, wood: number, seed: number, kin
     } else {
       const h = 0.14 + r() * 0.08;
       b.cyl(0.06, 0.06, h, 0xf4efe6, x + 0.06, 0.05, 0.13, { seg: 8 });
-      b.cyl(0.062, 0.062, 0.03, [0x8a5c36, 0xe8503a, 0x3f8f52, 0xd9b24a][Math.floor(r() * 4)], x + 0.06, 0.05 + h, 0.13, { seg: 8 });
+      b.cyl(0.066, 0.066, 0.03, [0x8a5c36, 0xe8503a, 0x3f8f52, 0xd9b24a][Math.floor(r() * 4)], x + 0.06, 0.05 + h, 0.13, { seg: 8 });
       x += 0.16;
     }
   }

@@ -279,6 +279,21 @@ Alongside it, from player reports:
 - Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
 - Progress is never reset except by a listing the player confirms.
 
+## No more flicker (done)
+
+Surfaces that lay exactly on top of each other in a different colour fought for the same pixels
+and shimmered as the camera moved. A scan of the whole built city found every such pair (2,791
+of them, 147 m² of overlap seen from the street) and each one was set apart by a centimetre or two.
+
+- The top of each shop's back wall and the ledge of the floors above it.
+- The door frames, which now wrap the wall ends; the side doors the same.
+- The planters and their rims, tree-pit grates, window bars and sills, shelves, fridges, tills,
+  tenant units, the skyline (where neighbouring stretches of buildings stood inside each other),
+  the house's sills, frames and upper floor, the bus stop lines and the lot paving.
+- `npm run test:flicker` builds the whole city and fails if the overlap grows again. What is
+  left is about 2 m² of hairline slivers spread over the whole street, the largest 0.05 m², and
+  none on the wall tops or round the doors.
+
 ## Cosy music (done)
 
 - A new soundtrack, made up as it plays from the chords of each tune: an electric piano, a felt
