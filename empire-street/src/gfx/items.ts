@@ -10,7 +10,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   produce: 0.22, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31, soap: 0.26, wax: 0.16,
   fuel: 0.36, oil: 0.31, tee: 0.085, jeans: 0.11, sneakers: 0.16, parts: 0.15, phone: 0.075, laptop: 0.06,
   ticket: 0.04, popcorn: 0.3, soda: 0.32, towel: 0.1, smoothie: 0.33, water: 0.3,
-  timber: 0.17, plank: 0.11, chair: 0.3, sidetable: 0.25, sofa: 0.25, keycard: 0.04, tray: 0.17, bottle: 0.36,
+  timber: 0.17, plank: 0.11, chair: 0.14, sidetable: 0.14, sofa: 0.19, keycard: 0.04, tray: 0.17, bottle: 0.36,
   coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
   handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
   paperbag: 0.43, wastebag: 0.37, cash: 0.085, trash: 0.14,
@@ -201,23 +201,14 @@ function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.box(0.36, 0.05, 0.2, 0xe2c08d, 0, 0, 0);
       b.box(0.36, 0.05, 0.2, 0xd9b27a, 0.01, 0.052, 0.015, { ry: 0.08 });
       break;
-    case 'chair':
-      for (const x of [-0.1, 0.1]) for (const z of [-0.09, 0.11]) b.box(0.035, 0.15, 0.035, 0x6b4a2e, x, 0, z);
-      b.box(0.25, 0.04, 0.25, 0x8a5c36, 0, 0.15, 0.01, { r: 0.012 });
-      b.box(0.21, 0.035, 0.2, 0xb3563a, 0, 0.185, 0.025, { r: 0.012 });
-      b.box(0.25, 0.2, 0.035, 0x8a5c36, 0, 0.19, -0.1, { r: 0.012 });
-      break;
-    case 'sidetable':
-      for (const x of [-0.14, 0.14]) for (const z of [-0.1, 0.1]) b.box(0.035, 0.2, 0.035, 0x6b4a2e, x, 0, z);
-      b.box(0.36, 0.045, 0.28, 0xb9824f, 0, 0.2, 0, { r: 0.015 });
-      b.box(0.26, 0.012, 0.18, 0xd9b27a, 0, 0.245, 0);
-      break;
-    case 'sofa':
-      b.box(0.36, 0.1, 0.24, 0x4f7396, 0, 0.02, 0, { r: 0.03 });
-      b.box(0.36, 0.16, 0.07, 0x4f7396, 0, 0.09, -0.09, { r: 0.03 });
-      for (const x of [-0.155, 0.155]) b.box(0.06, 0.1, 0.24, 0x456685, x, 0.09, 0, { r: 0.025 });
-      for (const x of [-0.065, 0.065]) b.box(0.115, 0.04, 0.15, 0x7fa3c4, x, 0.115, 0.03, { r: 0.015 });
-      for (const x of [-0.15, 0.15]) for (const z of [-0.09, 0.09]) b.box(0.03, 0.02, 0.03, 0x3b2c22, x, 0, z);
+    case 'chair': case 'sidetable': case 'sofa':
+      // Packed goods travel through stockrooms. The showroom and pickup use assembled pieces.
+      { const w = kind === 'sofa' ? .52 : .39, d = kind === 'chair' ? .25 : .32;
+        const h = kind === 'sofa' ? .18 : .13;
+        b.box(w,h,d,0xbe9663,0,0,0,{r:.009});
+        for(const x of [-w*.28,w*.28]) b.box(.028,h+.003,d+.005,0x675e4f,x,0,0);
+        b.box(.10,.003,.065,0xf5e9ca,.035,h+.003,0);
+      }
       break;
     case 'keycard':
       b.box(0.3, 0.03, 0.19, 0x2c2238, 0, 0, 0);
@@ -443,7 +434,13 @@ export class Pile {
   /** Items in flight toward this pile; reserved so capacity checks stay honest. */
   incoming = 0;
   private slots: number[] = [];
+  private sample?: THREE.Object3D;
   visible = true;
+
+  showSample(mesh: THREE.Object3D) {
+    this.sample = mesh;
+    this.sync();
+  }
 
   constructor(
     private pool: ItemPool,
@@ -501,7 +498,8 @@ export class Pile {
   }
 
   private sync() {
-    const want = this.visible ? Math.min(this.count, this.maxVisible) : 0;
+    if (this.sample) this.sample.visible = this.visible && this.count > 0;
+    const want = this.visible && !this.sample ? Math.min(this.count, this.maxVisible) : 0;
     const p = tmp;
     while (this.slots.length > want) this.pool.release(this.kind, this.slots.pop()!);
     while (this.slots.length < want) {

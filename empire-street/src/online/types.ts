@@ -1,3 +1,4 @@
+import type { FurniturePiece, LoadState } from '../gfx/furniture-pickup';
 import type { ItemKind } from '../config/types';
 import type { SaveData } from '../core/state';
 import type { CharacterRenderer } from '../gfx/characters';
@@ -30,6 +31,9 @@ export interface Welcome {
 }
 export type Vehicle = {
   id: number;
+  pickup?: boolean;
+  cargo?: FurniturePiece[];
+  loading?: LoadState;
   indicator?: boolean;
   brakes?: number;
   kind: 'truck' | 'van' | 'scooter' | 'car';
@@ -52,5 +56,7 @@ export interface StreetScene {
   charIds?: number[];
   bubbles: Parameters<Bubbles['draw']>[];
   cars: Vehicle[];
+  kitchens?: string[];
+  screenClock?: number;
   players: Record<number, PlayerState>;
 }

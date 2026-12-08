@@ -84,11 +84,11 @@ export const FURNITURE: BusinessDef = {
     till(1, 12.4),
     till(2, 15.1, { unlock: { cost: 280_000_000, label: 'Second Sales Desk', after: ['tableFloor1'], pad: [15.1, -3.0] } }),
 
-    { type: 'service', id: 'dock', name: 'Delivery Dock', kind: 'delivery', vehicle: 'van', x: 2.2, z: 0,
+    { type: 'service', id: 'dock', name: 'Delivery Dock', kind: 'delivery', vehicle: 'pickup', x: 2.2, z: 0,
       menu: [{ product: 'sofa', weight: 3 }, { product: 'table', weight: 2 }, { product: 'chair', weight: 2 }],
       server: [2.2, -1.95], stock: [2.2, -0.8], restock: [1.15, -1.95], cash: [4.2, -1.1],
       queue: { start: [2.2, 1.0], step: [1, 0], max: 3 },
-      carSlots: [[2.2, 4.55, EAST], [-3.6, 4.55, EAST]],
+      carSlots: [[4.65, 4.55, EAST], [-1.65, 4.55, EAST]],
       interval: 18, orderMin: 1, orderMax: 2, priceMult: 1.3,
       unlock: { cost: 600_000_000, label: 'Delivery Dock', after: ['sofaFloor1'], pad: [2.2, -2.3] } },
   ],

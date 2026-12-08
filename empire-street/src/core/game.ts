@@ -1421,6 +1421,8 @@ export class Game {
       this.lightClock = (this.lightClock + delta * (1 - Math.exp(-4 * dt)) + 1) % 1;
     } else this.lightClock = this.save.clock;
     stage.setTime(this.lightClock);
+    const filmTime = this.room?.screenSeconds() ?? this.save.clock * ECON.day.length;
+    for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
     this.chars.begin(stage.camera);

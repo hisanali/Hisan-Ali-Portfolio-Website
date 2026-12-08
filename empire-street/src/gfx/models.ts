@@ -282,11 +282,13 @@ export function grill(b: Builder, tier: number) {
   b.box(2.1, 0.86, 1.0, DARK, 0, 0, 0, { r: 0.06 });
   b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
   b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
-  // griddle plate with patties
-  b.box(1.15, 0.05, 0.8, 0x26282f, -0.42, 0.94, 0, { r: 0.02 });
-  for (let i = 0; i < 4; i++) {
-    b.cyl(0.14, 0.14, 0.05, 0x7a4424, -0.72 + (i % 2) * 0.55, 0.99, -0.18 + Math.floor(i / 2) * 0.36, { seg: 10 });
-  }
+  // Recessed charbroiler, with a gas manifold below the raised cast-iron bars.
+  b.box(1.20,.027,.81,0x282a2e,-.42,.94,0,{r:.01});
+  for(const x of [-.996,.156]) b.box(.052,.13,.79,0x383a3e,x,.968,0);
+  for(let i=0;i<12;i++) b.box(.049,.052,.70,0x414449,-.95+i*.096,1.088,-.025,{r:.009});
+  b.box(1.16,.035,.028,0x4c4c4c,-.42,.97,.398);
+  b.box(.6,.26,.035,STEEL_D,.62,.18,.507,{r:.015});
+  b.box(.23,.042,.065,STEEL,.62,.38,.536);
   for (let i = 0; i < 3; i++) b.cyl(0.05, 0.05, 0.05, tier >= 1 ? trim : STEEL_D, -0.8 + i * 0.3, 0.7, 0.52, { rx: Math.PI / 2, seg: 8 });
   // output tray
   b.box(0.72, 0.035, 0.74, STEEL_D, 0.62, 0.94, 0.05, { r: 0.015 });
@@ -319,6 +321,12 @@ export function espresso(b: Builder, tier: number) {
     b.cyl(0.07, 0.07, 0.12, STEEL, x, 1.22, 0.27, { seg: 8 });
     b.cyl(0.075, 0.06, 0.14, WHITE, x, 1.0, 0.3, { seg: 8 });
   }
+  // Pressure dial, portafilter handles, steam lance and milk pitcher.
+  b.cyl(.088,.088,.035,0xd9cbb4,-.3,1.384,.221,{rx:Math.PI/2,seg:12});
+  b.box(.013,.059,.012,0x4f433b,-.31,1.411,.246,{rz:.53});
+  for(const x of [-.33,.17]) b.box(.035,.031,.19,0x343638,x,1.29,.35);
+  b.box(.025,.25,.025,STEEL,.38,1.16,.31,{rz:-.14});
+  b.cyl(.084,.071,.16,STEEL,.38,.997,.33,{seg:10});
   // bean hopper
   b.cyl(0.2, 0.14, 0.34, 0x8d5a3a, -0.08, 1.63, -0.14, { seg: 10 });
   b.cyl(0.21, 0.21, 0.04, DARK, -0.08, 1.97, -0.14, { seg: 10 });
@@ -338,22 +346,21 @@ export function espresso(b: Builder, tier: number) {
 
 export function oven(b: Builder, tier: number) {
   b.box(1.4, 1.9, 0.95, 0x4a4f5c, -0.42, 0, 0, { r: 0.07 });
-  b.box(1.1, 0.55, 0.06, 0x23252c, -0.42, 1.12, 0.46, { r: 0.04 });
-  b.box(1.1, 0.55, 0.06, 0x23252c, -0.42, 0.4, 0.46, { r: 0.04 });
+  b.box(1.1, 0.55, 0.06, 0x313238, -0.42, 1.12, 0.46, { r: 0.04 });
+  b.box(1.1, 0.55, 0.06, 0x313238, -0.42, 0.4, 0.46, { r: 0.04 });
   b.box(0.9, 0.05, 0.08, STEEL, -0.42, 1.72, 0.5);
   b.box(0.9, 0.05, 0.08, STEEL, -0.42, 1.0, 0.5);
   b.box(0.36, 0.1, 0.04, tier >= 2 ? GOLD : 0xf2a65a, -0.42, 1.78, 0.48);
   b.box(0.3, 0.5, 0.3, 0x5b606e, -0.42, 1.9, -0.2);
+  for (const y of [0.46,1.18]) {
+    b.box(.94,.39,.018,0x503d34,-.42,y,.499,{r:.025});
+    for(const dy of [.04,.20]) b.box(.88,.023,.024,STEEL_D,-.42,y+dy,.516);
+  }
   // cooling rack table
   b.box(0.84, 0.06, 0.9, WOOD, 0.72, 0.88, 0, { r: 0.02 });
   for (const [x, z] of [[0.36, -0.38], [1.08, -0.38], [0.36, 0.38], [1.08, 0.38]]) b.box(0.07, 0.88, 0.07, WOOD_D, x, 0, z);
   b.box(0.72, 0.03, 0.74, STEEL_D, 0.72, 0.94, 0.05);
   if (tier >= 1) b.box(0.8, 0.04, 0.8, WOOD_D, 0.72, 0.4, 0);
-}
-
-export function ovenGlow(b: Builder) {
-  b.box(0.96, 0.4, 0.02, 0xffa53d, -0.42, 1.2, 0.495);
-  b.box(0.96, 0.4, 0.02, 0xff8a2b, -0.42, 0.48, 0.495);
 }
 
 export function crates(b: Builder) {
@@ -389,9 +396,15 @@ export function pizzaOven(b: Builder, tier: number) {
   b.box(1.36, 0.9, 1.1, brickD, -0.05, 0, 0, { r: 0.05 });
   b.box(1.46, 0.1, 1.16, 0xe6dccb, -0.05, 0.9, 0, { r: 0.03 });
   b.dome(0.66, brick, -0.05, 1.0, -0.06, Math.PI / 2, { sy: 0.95, seg: 12 });
-  b.box(0.64, 0.4, 0.2, 0x2a2420, -0.05, 1.0, 0.44, { r: 0.12 });
+  b.box(.77,.40,.08,0x2e2422,-.05,1.0,.601,{r:.038});
   b.box(0.3, 0.75, 0.3, brickD, -0.05, 1.5, -0.32);
   b.box(0.38, 0.08, 0.38, tier >= 2 ? GOLD : STEEL_D, -0.05, 2.25, -0.32);
+  b.box(.74,.052,.23,0x95816e,-.05,.99,.62);
+  for(const x of [-.23,.02,.20]) b.box(.19,.055,.07,0x683c28,x,1.043,.661,{ry:.18});
+  for(let i=0;i<7;i++){
+    const a=(i+.5)*Math.PI/7;
+    b.box(.125,.092,.084,i%2?0xd59871:0xca8661,-.05+.36*Math.cos(a),1.16+.23*Math.sin(a),.648,{rz:a-Math.PI/2});
+  }
   if (tier >= 1) b.box(0.8, 0.07, 0.06, tier >= 2 ? GOLD : STEEL, -0.05, 1.45, 0.52);
   for (const x of [-1.08, 1.0]) {
     const w = x < 0 ? 0.56 : 0.82;
@@ -400,17 +413,16 @@ export function pizzaOven(b: Builder, tier: number) {
   }
 }
 
-export function pizzaOvenGlow(b: Builder) {
-  b.box(0.54, 0.3, 0.02, 0xff8a2b, -0.05, 1.03, 0.545, { r: 0.1 });
-}
-
 /** Twin-basket fryer with a glazing rack. */
 export function fryer(b: Builder, tier: number) {
   b.box(1.2, 0.9, 1.0, STEEL_D, -0.45, 0, 0, { r: 0.05 });
   b.box(1.26, 0.06, 1.06, STEEL, -0.45, 0.9, 0, { r: 0.02 });
   for (const x of [-0.74, -0.16]) {
     b.box(0.46, 0.04, 0.7, 0xe2a23a, x, 0.95, 0);
-    b.box(0.05, 0.3, 0.05, DARK, x, 0.96, 0.42);
+    for (const dx of [-.218,.218]) b.box(.024,.085,.66,STEEL,x+dx,.977,0);
+    for (const dz of [-.32,.32]) b.box(.45,.07,.026,STEEL,x,1.0,dz);
+    for(let i=0;i<5;i++) b.box(.023,.015,.56,0xb98847,x-.16+i*.08,.997,0);
+    b.box(0.048, 0.055, 0.26, DARK, x, 1.105, 0.43, {rx:-.24});
   }
   b.box(1.2, 0.5, 0.08, STEEL_D, -0.45, 0.96, -0.46);
   b.box(0.3, 0.1, 0.04, tier >= 2 ? GOLD : 0xf28ab2, -0.45, 0.6, 0.51);
@@ -1154,12 +1166,6 @@ export function cinemaScreen(b: Builder, w: number, theme: ThemeDef) {
   b.box(w + 1.4, 0.5, 0.5, 0x22262e, 0, 0, 0.2);
 }
 
-export function cinemaScreenGlow(b: Builder, w: number) {
-  b.box(w, 2.1, 0.02, 0xdfe9ff, 0, 1.1, 0.075);
-  b.box(w * 0.34, 0.9, 0.022, 0x9cc3ff, -w * 0.18, 1.5, 0.076);
-  b.box(w * 0.22, 0.6, 0.022, 0xffd9a0, w * 0.2, 1.3, 0.076);
-}
-
 // ---- gym ------------------------------------------------------------------------------------
 
 /** Laundry: a washer and a dryer side by side, with a folding shelf where clean towels pile up. */
@@ -1317,16 +1323,16 @@ export function keyDesk(b: Builder, tier: number) {
 
 /** A low showroom stage with a room-set wall behind it: the furniture stands on the rug. */
 export function showroomStage(b: Builder, theme: ThemeDef) {
-  b.box(2.24, 0.44, 0.84, WOOD_D, 0, 0, 0, { r: 0.03 });
-  b.box(2.12, 0.05, 0.72, theme.counterTop, 0, 0.44, 0, { r: 0.02 });
-  b.box(2.2, 0.05, 0.03, theme.accent2, 0, 0.2, 0.425);
-  b.box(2.24, 1.3, 0.07, shade(theme.wall, -0.08), 0, 0.44, -0.385);
+  b.box(2.24, 0.065, 0.88, WOOD_D, 0, 0, 0, { r: 0.03 });
+  b.box(2.16, 0.026, 0.85, theme.counterTop, 0, 0.065, 0, { r: 0.02 });
+  b.box(2.2, 0.025, 0.03, theme.accent2, 0, 0.022, 0.44);
+  b.box(2.24, 1.67, 0.07, shade(theme.wall, -0.08), 0, 0.07, -0.415);
   b.box(2.24, 0.1, 0.1, theme.accent, 0, 1.74, -0.385, { r: 0.03 });
   // a framed picture and a standing lamp
   b.box(0.62, 0.46, 0.03, theme.accent, -0.5, 1.02, -0.345);
   b.box(0.52, 0.36, 0.035, 0xbfd9f2, -0.5, 1.07, -0.345);
   b.box(0.53, 0.12, 0.04, 0x8fd17a, -0.5, 1.07, -0.345);
-  b.cyl(0.018, 0.018, 0.86, 0x3b2c22, 0.96, 0.49, -0.27, { seg: 6 });
+  b.cyl(0.018, 0.018, 1.24, 0x3b2c22, 0.96, 0.09, -0.27, { seg: 6 });
   b.cyl(0.09, 0.15, 0.2, 0xf4e3b0, 0.96, 1.33, -0.27, { seg: 10 });
 }
 
@@ -1380,7 +1386,7 @@ export function wokStation(b: Builder, tier: number) {
   b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
   for (const x of [-0.72, -0.18]) {
     b.cyl(0.2, 0.2, 0.05, 0x26282f, x, 0.94, -0.05, { seg: 10 });
-    b.cyl(0.16, 0.13, 0.04, 0xff6b3d, x, 0.96, -0.05, { seg: 10 });
+    b.cyl(0.16, 0.13, 0.04, 0x454149, x, 0.96, -0.05, { seg: 10 });
     b.dome(0.24, 0x2f3542, x, 1.15, -0.05, Math.PI / 2, { sy: 0.45, rx: Math.PI, seg: 12 });
     b.box(0.32, 0.03, 0.04, 0x3b2c22, x + 0.3, 1.1, -0.05);
   }

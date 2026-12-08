@@ -157,6 +157,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   // striped awning under the roofline
   const stripes = Math.round(W);
   for (let i = 0; i < stripes; i++) {
+    if (sh.screen && (i + .5)*W/stripes > sh.screen[0]-.7 && (i+.5)*W/stripes < sh.screen[1]+.7) continue;
     b.box(W / stripes, 0.08, 0.66, i % 2 ? 0xfffaf0 : t.accent, (i + 0.5) * (W / stripes), 3.02, -D + 0.3, { rx: 0.38 });
   }
 
@@ -296,6 +297,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     }
     // glowing window strip + sign lights
     for (let i = 0; i < Math.floor(W / 2); i++) {
+      if (sh.screen && 1+i*2 > sh.screen[0]-.6 && 1+i*2 < sh.screen[1]+.6) continue;
       glow.sphere(0.09, 0xfff2b8, 1 + i * 2, 2.84, -D + 0.62, { seg: 6 });
       bulbs.fixture(1 + i * 2, 2.84, -D + 0.62, 0.42, 0xffd99a, 6, 0.32);
     }

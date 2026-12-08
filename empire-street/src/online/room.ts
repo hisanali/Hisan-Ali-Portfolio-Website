@@ -1,3 +1,5 @@
+import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
+import { ECON } from '../config/economy';
 import { TRAY_TABLE_Y } from '../gfx/characters';
 import { vehicleGround } from '../world/street';
 import * as THREE from 'three';
@@ -436,6 +438,8 @@ export class OnlineRoom {
               return id;
             }),
             bubbles: bubbles.recording,
+            kitchens: this.game.sites.flatMap(s => s.workingKitchens()),
+            screenClock: this.game.save.clock,
             cars: this.game.sites.flatMap((s) => s.roomCars()),
             players: this.players(),
             event: this.game.event,
@@ -461,6 +465,11 @@ export class OnlineRoom {
       }
     }
   }
+  screenSeconds() {
+    if (this.host || this.scene?.screenClock === undefined) return this.game.save.clock * ECON.day.length;
+    return this.scene.screenClock * ECON.day.length + Math.min(0.32, (performance.now() - this.lastSceneAt) / 1000);
+  }
+
   private receiveScene(scene: StreetScene) {
     const now = performance.now();
     this.blendTimeLeft = Math.min(250, Math.max(75, now - this.lastSceneAt)) / 1000;
@@ -483,6 +492,8 @@ export class OnlineRoom {
       this.pool.release(kind, slot);
       this.held.delete(id);
     }
+    const hot = new Set(scene.kitchens ?? []);
+    for (const s of this.game.sites) s.applyKitchenScene(hot);
     this.applyCars(scene);
   }
 
@@ -524,6 +535,13 @@ export class OnlineRoom {
       mesh.position.z += (car.z - mesh.position.z) * blend;
       mesh.position.y = vehicleGround(mesh.position.z);
       mesh.rotation.y = angleLerp(mesh.rotation.y, car.rot, blend);
+      if (car.pickup) {
+        const job = car.loading;
+        const elapsed = Math.min(0.25, (performance.now() - this.lastSceneAt) / 1000);
+        showPickup(mesh, car.cargo ?? [], job && {
+          kind: job.kind, progress: Math.min(1, job.progress + elapsed / LOAD_SECONDS),
+        });
+      }
       if (car.kind === 'car') setCarSignals(mesh, !!car.indicator, car.brakes ?? 0);
     }
   }
@@ -538,8 +556,8 @@ export class OnlineRoom {
     for (const car of scene.cars) {
       let mesh = this.cars.get(car.id);
       if (!mesh) {
-        mesh = { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
-        mesh.add(vehicleLamps(car.kind, 0.025));
+        mesh = car.pickup ? pickupMesh(car.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
+        mesh.add(vehicleLamps(car.pickup ? 'pickup' : car.kind, 0.025));
         this.game.stage.scene.add(mesh);
         this.cars.set(car.id, mesh);
         mesh.position.set(car.x, vehicleGround(car.z), car.z);

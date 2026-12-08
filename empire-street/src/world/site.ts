@@ -1,3 +1,6 @@
+import { CinemaFilm } from '../gfx/cinema-film';
+import { CookingEffects } from '../gfx/kitchen';
+import { furniture, isFurniture, LOAD_SECONDS, pickupMesh, showPickup, type FurniturePiece, type LoadState } from '../gfx/furniture-pickup';
 import { shopSign } from '../gfx/shop-signs';
 import type { Vehicle } from '../online/types';
 import * as THREE from 'three';
@@ -124,7 +127,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -139,6 +142,7 @@ interface ServiceRT {
   def: ServiceDef; stock: Map<string, Pile>; cap: number; cash: CashPile; queue: Customer[]; cars: Car[];
   expected: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
   zone: Zone; mesh: THREE.Object3D | null;
+  dockHand?: Look;
   /** Sales rung up here since the game was loaded. */
   sales: number;
 }
@@ -257,6 +261,9 @@ class Car {
   express = false;
   age = 0;
 
+  loader?: Look;
+  cargo: FurniturePiece[] = [];
+  loading?: LoadState & { line: OrderLine };
   constructor(public service: ServiceRT, public mesh: THREE.Mesh) {}
 
   get remaining() {
@@ -338,6 +345,7 @@ export class Site {
   checkoutMult = 1;
   staffMult = 1;
   tipsMult = 1;
+  private film?: CinemaFilm;
   /** A place with showtimes: were the doors open on the last frame? */
   private doorsOpen = true;
   /** Seconds into the current departure cycle at the last update, to see when a plane leaves. */
@@ -507,7 +515,9 @@ export class Site {
         const ry = (d.rot ?? 0) * Math.PI / 2;
         const deep = d.model === 'gondola' || d.model === 'fridge' || d.model === 'hold';
         const y = d.model === 'hold' ? 0.34 : deep ? 0.84 : d.model === 'plinth' ? 0.5 : 0.88;
-        const pile = new Pile(pool, kind, this.wx(d.x), y, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
+        const pile = d.model === 'plinth'
+          ? new Pile(pool, kind, this.wx(d.x), 0.092, d.z + 0.04, 1, 1, 0, 0, ry, 1)
+          : new Pile(pool, kind, this.wx(d.x), y, d.z, 5, deep ? 2 : 1, 0.4, 0.3, ry);
         pile.setCount(this.save.stock[d.id + ':' + d.product] ?? 0);
         const zone: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.25 };
         const sh: ShelfRT = { def: d, pile, zone, mesh: null, ages: [], warn: false };
@@ -654,11 +664,12 @@ export class Site {
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
-    else if (p.def.model === 'oven' || p.def.model === 'pizzaoven') {
-      const glow = new Builder();
-      if (p.def.model === 'oven') { M.oven(b, p.tier); M.ovenGlow(glow); } else { M.pizzaOven(b, p.tier); M.pizzaOvenGlow(glow); }
-      g.add(glow.mesh(MAT.glow, false));
-    } else M.crates(b);
+    else if (p.def.model === 'oven') M.oven(b, p.tier);
+    else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
+    else M.crates(b);
+    p.heat?.release();
+    p.heat = CookingEffects.forMachine(p.def.model);
+    if (p.heat) g.add(p.heat);
     const body = b.mesh();
     g.add(body);
     const light = MACHINE_LIGHT[p.def.model ?? ''];
@@ -704,6 +715,9 @@ export class Site {
   }
 
   private buildServiceMesh(s: ServiceRT) {
+    if (s.def.vehicle === 'pickup' && !s.dockHand) {
+      s.dockHand = staffLook({ shirt: 0x4c7879, pants: 0x37414b, hat: 'cap', hatColor: 0xb36c42 }, this.x0);
+    }
     const b = new Builder();
     const d = s.def;
     if (d.model === 'till') M.tillLane(b, this.theme);
@@ -764,6 +778,15 @@ export class Site {
       const g = new THREE.Group();
       const yaw = (s.def.rot ?? 0) * Math.PI / 2;
       g.add(b.mesh(), night.build(this.wx(s.def.x), s.def.z, yaw));
+      if (isFurniture(s.pile.kind)) {
+        const furnishing = new Builder();
+        furniture(furnishing, s.pile.kind);
+        const sample = furnishing.mesh();
+        sample.name = 'showroom-' + s.pile.kind;
+        sample.position.set(0,.092,.04);
+        g.add(sample);
+        s.pile.showSample(sample);
+      }
       this.setMesh(s, g, s.def.x, s.def.z, yaw);
       return;
     }
@@ -832,11 +855,10 @@ export class Site {
     const screen = this.def.shell.screen;
     if (screen && this.owned) {
       const b = new Builder();
-      const glow = new Builder();
       M.cinemaScreen(b, screen[1] - screen[0], this.theme);
-      M.cinemaScreenGlow(glow, screen[1] - screen[0]);
+      this.film = new CinemaFilm(screen[1] - screen[0]);
       const g = new THREE.Group();
-      g.add(b.mesh(), glow.mesh(MAT.glow, false));
+      g.add(b.mesh(), this.film);
       g.position.set((screen[0] + screen[1]) / 2, 0, -this.def.shell.d + 0.5);
       this.group.add(g);
       this.extras.set('screen', g);
@@ -1620,10 +1642,10 @@ export class Site {
       p.timer += dt;
       const time = p.def.time * this.prodTimeMult;
       p.smoke -= dt;
-      if (p.smoke <= 0 && !quiet(p.def)) {
+      if (p.smoke <= 0 && this.active && (p.def.model === 'washer' || p.def.model === 'teabar')) {
         p.smoke = 0.35;
         const lay = M.PRODUCER_LAYOUT[p.def.model];
-        this.ctx.particles.puff(this.wx(p.def.x) - lay.w * 0.2, 1.25, p.def.z, p.def.model === 'grill' ? 0xe9e9ee : 0xffffff);
+        this.ctx.particles.puff(this.wx(p.def.x) - lay.w * 0.2, 1.25, p.def.z, 0xffffff);
       }
       if (p.timer >= time) {
         p.timer -= time;
@@ -1855,11 +1877,13 @@ export class Site {
         const { order, vip } = this.makeOrder(s);
         const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
         const van = !!s.def.vehicle;
-        const kind = s.def.vehicle === 'truck' ? 'truck' : s.def.vehicle === 'van' ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
-        const mesh = kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
-        mesh.add(vehicleLamps(kind, 0.025));
-        mesh.userData.vehicle = {kind, color};
+        const pickup = s.def.vehicle === 'pickup' && order.reduce((units, line) => units + line.need, 0) <= 2;
+        const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
+        const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
+        mesh.add(vehicleLamps(pickup ? 'pickup' : kind, 0.025));
+        mesh.userData.vehicle = { kind, color, pickup: pickup || undefined };
         const car = new Car(s, mesh);
+        if (pickup) car.loader = s.dockHand;
         car.express = !!s.def.express && Math.random() < s.def.express.chance;
         car.x = this.x0 - 38;
         car.z = 7.3;
@@ -2038,7 +2062,7 @@ export class Site {
               br.shelf.pile.topPos(v1);
               br.shelf.pile.take();
               const product = br.shelf.def.product;
-              c.give(product, br.shelf.pile.kind, v1);
+              c.give(product, br.shelf.def.model === 'plinth' ? 'ticket' : br.shelf.pile.kind, v1);
               const ex = c.extras.find((e) => e.product === product);
               if (ex) ex.count++; else c.extras.push({ product, count: 1 });
               br.want--;
@@ -2391,13 +2415,24 @@ export class Site {
         ? (s.cars[0]?.atSlot && s.cars[0].slot === 0 ? s.cars[0] : undefined)
         : (s.queue[0]?.arrived && s.queue[0].slot === 0 ? s.queue[0] : undefined);
       if (!front) continue;
+      if (front instanceof Car && front.loading) {
+        const job = front.loading;
+        job.progress = Math.min(1, job.progress + dt / LOAD_SECONDS);
+        if (job.progress === 1) {
+          front.cargo.push(job.kind);
+          job.line.got++;
+          front.loading = undefined;
+        }
+        continue;
+      }
       const work = this.attended(s);
       let progressed = false;
       if (work > 0) {
         // Hand over the next item that is in stock.
         let line: OrderLine | undefined;
         for (const o of front.order) {
-          if (o.sent < o.need && (s.stock.get(o.product)?.count ?? 0) > 0) { line = o; break; }
+          const reserved = front instanceof Car && front.loader ? o.sent : 0;
+          if (o.sent < o.need && (s.stock.get(o.product)?.count ?? 0) > reserved) { line = o; break; }
         }
         const pending = front.order.some((o) => o.sent < o.need);
         if (line) {
@@ -2407,7 +2442,9 @@ export class Site {
             s.handTimer = 0;
             const pile = s.stock.get(line.product)!;
             pile.topPos(v1);
-            pile.take();
+            // A pickup reserves the pieces until it pays. A room reload or staff handoff
+            // can discard a transient vehicle without consuming an unpaid order.
+            if (!(front instanceof Car && front.loader)) pile.take();
             line.sent++;
             const takeaway = (s.def.kind === 'window' && !s.def.dineIn) || s.def.kind === 'drive';
             const packed = takeaway && front.order.every(o => o.sent === o.need);
@@ -2427,7 +2464,10 @@ export class Site {
               }
             };
             const server = s.server;
-            if (takeaway && !packed) {
+            if (target instanceof Car && target.loader && isFurniture(kind)) {
+              server?.reachToward(target.x, target.z);
+              target.loading = { kind, progress: 0, line: ln };
+            } else if (takeaway && !packed) {
               // This item goes into the order at the packing ledge. Only the full bag crosses the window.
               this.ctx.flights.launch(kind, v1, v2.set(this.wx(s.def.x), 1.04, s.def.z), received, 0.24, 0.14);
             } else if (packed) {
@@ -2477,6 +2517,7 @@ export class Site {
           if (front instanceof Customer) this.angryLeave(front);
           else {
             s.cars.shift();
+            front.cargo.length = 0;
             front.state = 'exit';
             front.atSlot = false;
             this.setCarRoute(front, this.exitRoute(front));
@@ -2496,6 +2537,10 @@ export class Site {
     let cogs = 0;
     let units = 0;
     for (const o of who.order) {
+      if (who instanceof Car && who.loader) {
+        const stock = s.stock.get(o.product)!;
+        stock.setCount(stock.count - o.got);
+      }
       gross += this.priceOf(o.product, s.def) * o.need;
       cogs += this.costOf(o.product) * o.need;
       units += o.need;
@@ -2705,6 +2750,7 @@ export class Site {
       }
       car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
       car.mesh.rotation.y = car.rot;
+      if (car.loader) showPickup(car.mesh, car.cargo, car.loading);
       if (car.dead) {
         car.mesh.removeFromParent();
         this.cars.splice(i, 1);
@@ -3144,6 +3190,21 @@ export class Site {
       const soon = left <= 10 ? 1 + Math.sin(performance.now() / 120) * 0.06 : 1;
       bubbles.draw(this.wx(dep.door[0]), 3.45, dep.door[1] + 0.5, 'plane', left, false, 0.8 * soon);
     }
+    for (const dock of this.services) {
+      if (!dock.dockHand) continue;
+      const car = dock.cars[0];
+      const mark = car?.loading && car.mesh.getObjectByName('pickup-loader');
+      if (mark && car.loading) {
+        mark.getWorldPosition(v1);
+        const t = car.loading.progress;
+        chars.draw(v1.x, v1.y, v1.z, car.rot + mark.rotation.y, dock.dockHand, {
+          carrying: true, sitting: false, hop: 0, phase: t * 33,
+          stride: t < 0.42 || t > 0.76 ? 0.72 : 0, reach: t > 0.42 && t < 0.76 ? 0.65 : 0,
+        });
+      } else {
+        chars.draw(this.wx(dock.def.x), 0.14, dock.def.z + 0.5, 0, dock.dockHand, STANDING);
+      }
+    }
     for (const car of this.cars) {
       if (car.rider) {
         chars.draw(car.x - Math.sin(car.rot) * 0.2, car.mesh.position.y + 0.48, car.z - Math.cos(car.rot) * 0.2, car.rot, car.rider, RIDING);
@@ -3161,9 +3222,27 @@ export class Site {
     }
   }
 
+  workingKitchens(): string[] {
+    return this.live && this.owned ? this.producers.filter(p => p.heat && p.working).map(p => this.def.id + ':' + p.def.id) : [];
+  }
+
+  applyKitchenScene(hot: Set<string>) {
+    for (const p of this.producers) if (p.heat) p.roomHeat = hot.has(this.def.id + ':' + p.def.id);
+  }
+
+  drawEquipment(time: number, seconds: number, remote: boolean) {
+    if (!this.owned || this.ctx.player.x < this.x0 - 25 || this.ctx.player.x > this.x1 + 25) return;
+    const powered = !this.ctx.powerOut();
+    const show = this.def.shows;
+    if (this.film && show) this.film.update(seconds % show.every, show.doors, powered);
+    for (const p of this.producers) p.heat?.update(powered && (remote ? !!p.roomHeat : this.live && p.working), time + p.def.x);
+  }
+
   roomCars(): Vehicle[] {
     return this.cars.map(c => ({
       id: c.mesh.id, ...c.mesh.userData.vehicle, x: c.x, z: c.z, rot: c.rot,
+      cargo: c.loader ? c.cargo : undefined,
+      loading: c.loading ? { kind: c.loading.kind, progress: Math.round(c.loading.progress * 1000) / 1000 } : undefined,
       indicator: c.indicator || undefined, brakes: c.brakes > 0.03 ? Math.round(c.brakes * 100) / 100 : undefined,
     }));
   }

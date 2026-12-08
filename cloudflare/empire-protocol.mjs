@@ -72,6 +72,8 @@ export function validScene(scene) {
         text(scene.event.label) &&
         num(scene.event.t) &&
         num(scene.event.total))) &&
+    (scene.kitchens === undefined || (Array.isArray(scene.kitchens) && scene.kitchens.length <= 128 && scene.kitchens.every(k => typeof k === 'string' && /^[a-zA-Z0-9_-]{1,40}:[a-zA-Z0-9_-]{1,40}$/.test(k)))) &&
+    (scene.screenClock === undefined || (num(scene.screenClock) && scene.screenClock >= 0 && scene.screenClock <= 1)) &&
     validPlayers(scene.players) &&
     Array.isArray(scene.chars) &&
     scene.chars.length <= 1500 &&
@@ -112,6 +114,9 @@ export function validScene(scene) {
       (v) =>
         v &&
         ['car', 'truck', 'van', 'scooter'].includes(v.kind) &&
+        (v.pickup === undefined || (v.kind === 'van' && typeof v.pickup === 'boolean')) &&
+        (v.cargo === undefined || (v.pickup && Array.isArray(v.cargo) && v.cargo.length <= 2 && v.cargo.every(k => ['chair','sidetable','sofa'].includes(k)))) &&
+        (v.loading === undefined || (v.pickup && v.loading && ['chair','sidetable','sofa'].includes(v.loading.kind) && num(v.loading.progress) && v.loading.progress >= 0 && v.loading.progress <= 1)) &&
         (v.indicator === undefined || typeof v.indicator === 'boolean') &&
         (v.brakes === undefined || (num(v.brakes) && v.brakes >= 0 && v.brakes <= 1)) &&
         ['id', 'x', 'z', 'rot', 'color'].every((k) => num(v[k])),

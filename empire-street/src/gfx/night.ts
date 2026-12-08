@@ -321,8 +321,9 @@ export interface LampLayout {
   beam: number;
 }
 
-export const LAMPS: Record<'car' | 'van' | 'truck' | 'scooter', LampLayout> = {
+export const LAMPS: Record<'car' | 'van' | 'truck' | 'scooter' | 'pickup', LampLayout> = {
   car: { hx: 0.58, y: 0.56, front: 1.88, tx: 0.58, ty: 0.58, back: -1.88, beam: 3.2 },
+  pickup: { hx: 0.68, y: 0.94, front: 2.30, tx: 0.82, ty: 1.02, back: -2.26, beam: 3.4 },
   van: { hx: 0.6, y: 0.56, front: 2.14, tx: 0.6, ty: 0.6, back: -2.2, beam: 3.4 },
   truck: { hx: 0.75, y: 0.95, front: 3.26, tx: 0.9, ty: 0.9, back: -3.41, beam: 4.0 },
   scooter: { hx: 0, y: 0.96, front: 0.66, tx: 0, ty: 0.8, back: -0.7, beam: 2.2 },

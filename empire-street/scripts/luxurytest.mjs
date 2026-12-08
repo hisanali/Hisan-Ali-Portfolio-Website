@@ -176,7 +176,7 @@ const full = await page.evaluate(() => {
 });
 check('fully fitted it has six displays, three workshops and seven staff who carry every step of the chain',
   full.displays === 6 && full.staff === 7 && full.manager && full.hauled, JSON.stringify(full));
-check('vans at the dock order sofas, tables and chairs', full.lines.join() === 'chair,sofa,table', JSON.stringify(full.lines));
+check('vehicles at the dock order sofas, tables and chairs', full.lines.join() === 'chair,sofa,table', JSON.stringify(full.lines));
 check('a fully staffed furniture store is estimated to earn tens of millions a minute', full.est > 30_000_000, `$${full.est}/min`);
 await stand('furniture');
 await stockUp('furniture');
@@ -190,9 +190,9 @@ const van = await page.evaluate(() => {
   const c = s.cars.find((x) => x.service.def.id === 'dock');
   c.mesh.geometry.computeBoundingBox();
   const box = c.mesh.geometry.boundingBox;
-  return { rider: c.rider, length: box.max.z - box.min.z, height: box.max.y, order: c.order.map((o) => o.product + 'x' + o.need) };
+  return { pickup: !!c.loader, rider: c.rider, length: box.max.z - box.min.z, height: box.max.y, order: c.order.map((o) => o.product + 'x' + o.need) };
 });
-check('a delivery van, not a scooter, pulls up at the dock', van.rider === null && van.length > 4 && van.height > 1.8, JSON.stringify(van));
+check('a pickup or delivery van pulls up at the dock', van.rider === null && van.length > 4 && van.height > (van.pickup ? 1.6 : 1.8), JSON.stringify(van));
 await shot('l-furniture');
 const before = await page.evaluate(() => {
   const g = window.__es;
@@ -210,7 +210,7 @@ const sold = await page.evaluate(() => {
   const s = g.sites.find((x) => x.def.id === 'furniture');
   return { deliveries: g.save.stats.deliveries, served: s.save.stats.served, revenue: s.save.stats.revenue, rep: g.save.reputation.luxury ?? 0 };
 });
-check('the dispatcher loads the van and shoppers pay for furniture at the sales desks', sold.deliveries > before.deliveries && sold.revenue > 5_000_000, JSON.stringify(sold));
+check('the dispatcher fills dock orders and shoppers pay for furniture at the sales desks', sold.deliveries > before.deliveries && sold.revenue > 5_000_000, JSON.stringify(sold));
 check('every customer served adds to the district\'s reputation', sold.rep - before.rep >= sold.served - before.served && sold.rep > before.rep, JSON.stringify({ before: before.rep, after: sold.rep }));
 
 // ---- 5. hotel: nobody arrives unless a clean room is waiting -----------------------

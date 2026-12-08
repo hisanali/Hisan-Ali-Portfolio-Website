@@ -110,7 +110,7 @@ export interface ServiceDef extends StationBase {
   /** Services sharing a lane name are one bank of checkouts: a customer joins whichever queue is shortest. */
   lane?: string;
   /** delivery only: a van or a lorry pulls up instead of a scooter. */
-  vehicle?: 'van' | 'truck';
+  vehicle?: 'van' | 'truck' | 'pickup';
   /**
    * Some of the vehicles here are express orders: they pay `bonus` times as much if they are
    * on their way again within `within` seconds of pulling up.
