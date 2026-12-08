@@ -5,7 +5,7 @@
   const here = new URL(location.href);
   const native = here.pathname.startsWith('/ar/');
   const requested = here.searchParams.get('lang');
-  const switches = '.d-ar, .d-sheet-meta a[hreflang], .d-sheet-foot a[hreflang]';
+  const switches = '.d-ar, .d-sheet-meta a[hreflang], .d-sheet-foot a[hreflang], footer a[hreflang]';
   const pathKey = path => path.replace(/index\.html$/, '').replace(/\/?$/, '/');
   const route = pathKey(here.pathname);
   const queryLink = (url, lang) => {
@@ -16,7 +16,7 @@
   // Preserve the selected filter, editable brief and fragment even with JS disabled elsewhere.
   function setSwitches(lang) {
     for (const link of document.querySelectorAll(switches)) {
-      const url = new URL(link.href);
+      const url = new URL(document.querySelector('.d-bar .d-ar')?.href || link.href);
       for (const [key, value] of here.searchParams) if (key !== 'lang') url.searchParams.set(key, value);
       url.hash = here.hash;
       if (lang === 'en' && !native) {
@@ -85,7 +85,8 @@
       if (next !== node.data) node.data = next;
       return;
     }
-    if (!(node instanceof Element) || node.matches(skip)) return;
+    if (!(node instanceof Element)) return;
+    if (node.matches(skip) && !node.matches('a[translate="no"]')) return;
     if (node.matches('a[href],iframe[data-tp-frame],.tp-screen iframe')) {
       const attr = node.tagName === 'A' ? 'href' : 'src';
       const value = node.getAttribute(attr);
