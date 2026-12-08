@@ -316,14 +316,20 @@ export class CharacterRenderer {
     }
   }
 
-  private viewX = 0;
-  private viewRange = Infinity;
+  recording: Parameters<CharacterRenderer['draw']>[] | null = null;
+  private frustum = new THREE.Frustum();
+  private viewProjection = new THREE.Matrix4();
+  // Includes the head, carried pose and the short shadow a person can cast into the view.
+  private bounds = new THREE.Sphere(new THREE.Vector3(), 3.5);
+  private cull = false;
 
-  /** Starts a frame. People further than `range` along the street from `x` are out of shot and are skipped. */
-  begin(x = 0, range = Infinity) {
+  begin(camera?: THREE.Camera) {
     for (const part of PARTS) this.counts[part.name] = 0;
-    this.viewX = x;
-    this.viewRange = range;
+    this.cull = !!camera;
+    if (camera) {
+      camera.updateMatrixWorld();
+      this.frustum.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    }
   }
 
   private add(name: PartName, color: number, m: THREE.Matrix4) {
@@ -336,7 +342,9 @@ export class CharacterRenderer {
   }
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose) {
-    if (Math.abs(x - this.viewX) > this.viewRange) return;
+    this.recording?.push([x, y, z, ry, look, {...pose}]);
+    this.bounds.center.set(x, y + 1, z);
+    if (this.cull && !this.frustum.intersectsSphere(this.bounds)) return;
     const sc = look.scale;
     const st = pose.stride;
     const sw = Math.sin(pose.phase);
@@ -461,8 +469,11 @@ export class CharacterRenderer {
       mesh.count = n;
       mesh.visible = n > 0;
       if (!n) continue;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!]) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, n * attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
     }
   }
 }

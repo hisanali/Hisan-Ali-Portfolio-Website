@@ -4,6 +4,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   build: { target: 'es2020', chunkSizeWarningLimit: 900 },
-  server: { port: 5183 },
+  server: { port: 5183, proxy: { '/api/empire/rooms': { target: 'http://127.0.0.1:8794', ws: true } } },
   preview: { port: 5183 },
 });

@@ -1,3 +1,5 @@
+import { empireRooms } from './empire-rooms.mjs';
+export { EmpireRoom } from './empire-rooms.mjs';
 import realtime from './realtime-public.json';
 import { GET, POST } from '../scripts/portfolio-admin-entry';
 import { collectActivity } from '../app/insights/activity';
@@ -10,6 +12,7 @@ export default {
   if(url.hostname==='www.hisanali.com'){
    url.hostname='hisanali.com';return Response.redirect(url.toString(),308);
   }
+  if (url.pathname.startsWith('/api/empire/rooms')) return empireRooms(request, env);
   const headers=new Headers(request.headers);
   headers.set('x-forwarded-for',request.headers.get('cf-connecting-ip')||'unknown');
   request=new Request(request,{headers});

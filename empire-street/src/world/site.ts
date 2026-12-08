@@ -1,3 +1,4 @@
+import type { Vehicle } from '../online/types';
 import * as THREE from 'three';
 import { STYLES } from '../config/businesses';
 import { CONTRACTS } from '../config/contracts';
@@ -30,6 +31,7 @@ export interface Ctx {
   audio: AudioSystem;
   save: SaveData;
   player: Player;
+  friends?: () => Player[];
   streetObstacles: AABB[];
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
   addXp(n: number): void;
@@ -550,6 +552,7 @@ export class Site {
           tip: new CashPile(pool, x + tipAt[0], tipAt[1], z + tipAt[2], baseUnit * 0.6, true),
           cleanT: 0, claimed: null, zone: d.model === 'unit' ? { x, z: z + 1.0, r: 1.6 } : { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
         };
+        t.trash.setCount(this.save.stock[d.id + ':trash'] ?? 0);
         t.tip.set(this.save.cashPiles[d.id] ?? 0);
         this.tables.push(t);
       }
@@ -996,13 +999,13 @@ export class Site {
   padFor(id: string): Pad | undefined { return this.pads.find((p) => p.id === id); }
 
   private updatePads(dt: number, time: number) {
-    const pl = this.ctx.player;
     const save = this.ctx.save;
     for (const pad of this.pads) {
       const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
       pad.mesh.scale.set(s, s, 1);
-      const on = Math.abs(pl.x - pad.x) < 0.95 && Math.abs(pl.z - pad.z) < 0.95;
-      if (!on) { pad.dwell = 0; continue; }
+      const onPad = (p: Player) => Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
+      const pl = onPad(this.ctx.player) ? this.ctx.player : this.ctx.friends?.().find(onPad);
+      if (!pl) { pad.dwell = 0; continue; }
       pad.dwell += dt;
       if (pad.dwell < 0.3) continue;
       const paid = this.save.paid[pad.id] ?? 0;
@@ -1036,7 +1039,7 @@ export class Site {
     }
   }
 
-  unlock(id: string) {
+  unlock(id: string, replica = false) {
     const ctx = this.ctx;
     let def: UnlockDef | undefined;
     let fx = 0;
@@ -1100,6 +1103,7 @@ export class Site {
     this.confetti(fx, 1.4, fz);
     ctx.audio.build();
     ctx.stage.addShake(0.12);
+    if (replica) return;
     ctx.addXp(5);
     if (def) ctx.onUnlock(this, id, def);
   }
@@ -1673,8 +1677,12 @@ export class Site {
   }
 
   /** Is somebody there to serve at this checkout: its cashier, or the player standing in? */
+  private onCounter(s: ServiceRT): boolean {
+    return (this.active && inZone(this.ctx.player, s.zone)) || !!this.ctx.friends?.().some(p => inZone(p, s.zone));
+  }
+
   private staffed(s: ServiceRT): boolean {
-    return !!s.server || (this.active && inZone(this.ctx.player, s.zone));
+    return !!s.server || this.onCounter(s);
   }
 
   /** The open checkouts that share a bank of lanes with this one (just itself when it stands alone). */
@@ -1707,6 +1715,7 @@ export class Site {
         const kind = s.def.vehicle === 'truck' ? 'truck' : s.def.vehicle === 'van' ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
         const mesh = kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
         mesh.add(vehicleLamps(kind, 0.13));
+        mesh.userData.vehicle = {kind, color};
         const car = new Car(s, mesh);
         car.express = !!s.def.express && Math.random() < s.def.express.chance;
         car.x = this.x0 - 38;
@@ -2221,7 +2230,7 @@ export class Site {
 
   private attended(s: ServiceRT): number {
     if (s.server && s.server.atPost) return this.staffStats(s.server).work;
-    if (this.active && inZone(this.ctx.player, s.zone)) return 1.25;
+    if (this.onCounter(s)) return 1.25;
     return 0;
   }
 
@@ -2490,9 +2499,8 @@ export class Site {
 
   // ---- player interaction -------------------------------------------------
 
-  private playerInteract(dt: number) {
+  private playerInteract(dt: number, pl: Player) {
     const ctx = this.ctx;
-    const pl = ctx.player;
     const save = ctx.save;
     pl.transferTimer -= dt;
 
@@ -2503,7 +2511,9 @@ export class Site {
       c.pile.topPos(v1);
       const chunk = c.takeChunk();
       const from = v1.clone();
-      ctx.flights.launch('cash', from, () => v2.set(pl.x, 1.1, pl.z), () => ctx.addCash(chunk, pl.x, pl.z), 0.2, 0.9);
+      const bank = () => ctx.addCash(chunk, pl.x, pl.z);
+      if (ctx.friends) bank(); // A room checkpoint can land while the cash animation is still in flight.
+      ctx.flights.launch('cash', from, () => v2.set(pl.x, 1.1, pl.z), ctx.friends ? null : bank, 0.2, 0.9);
       ctx.setFlag('@cash');
       if (tip && c.amount <= 0) ctx.track('tips', 1, this.def.id);
       return true;
@@ -2514,7 +2524,7 @@ export class Site {
     }
     for (const p of this.producers) {
       if (!p.jammed || !this.stationOpen(p.def)) continue;
-      if (!inZone(pl, p.zone)) { p.fixT = 0; continue; }
+      if (!inZone(pl, p.zone)) { if (!inZone(ctx.player, p.zone) && !ctx.friends?.().some(friend => inZone(friend, p.zone))) p.fixT = 0; continue; }
       p.fixT += dt;
       if (this.active && Math.random() < dt * 12) ctx.particles.burst(this.wx(p.def.x) + rand(-0.4, 0.4), 1.0, p.def.z + 0.4, [0xffc23d, 0xffffff], 2, 1.4, 0.05);
       if (p.fixT >= ECON.jam.fixSeconds) { this.fixMachine(p, true); if (p.claimed) { p.claimed.machine = null; p.claimed.state = 'idle'; p.claimed = null; } }
@@ -2758,7 +2768,7 @@ export class Site {
     }
   }
 
-  update(dt: number, time: number) {
+  animateProps(dt: number) {
     for (let i = this.pops.length - 1; i >= 0; i--) {
       const p = this.pops[i];
       p.t += dt * 2.6;
@@ -2770,6 +2780,10 @@ export class Site {
       p.obj.scale.setScalar(k >= 1 ? 1 : e);
       if (k >= 1) this.pops.splice(i, 1);
     }
+  }
+
+  update(dt: number, time: number) {
+    this.animateProps(dt);
     this.updatePads(dt, time);
     if (!this.owned) return;
     // Branches in other towns pay in whether or not the player is standing in this shop.
@@ -2819,7 +2833,8 @@ export class Site {
     this.updateServices(dt);
     this.updateCars(dt);
     this.updateStaff(dt);
-    this.playerInteract(dt);
+    this.playerInteract(dt, this.ctx.player);
+    for (const friend of this.ctx.friends?.() ?? []) this.playerInteract(dt, friend);
   }
 
   /**
@@ -2915,6 +2930,34 @@ export class Site {
     }
   }
 
+  roomCars(): Vehicle[] {
+    return this.cars.map(c => ({id:c.mesh.id, ...c.mesh.userData.vehicle, x:c.x, z:c.z, rot:c.rot}));
+  }
+
+  applyRoomSave(next: SiteSave) {
+    if (next.owned && !this.owned) this.unlock('@buy', true);
+    for (const id of Object.keys(next.unlocked)) if (next.unlocked[id] && !this.isUnlocked(id)) this.unlock(id, true);
+    if (next.style !== this.save.style) this.setStyle(next.style);
+    const previousPaid = this.save.paid;
+    this.save = next;
+    this.applyUpgrades();
+    for (const p of this.producers) {
+      p.out.setCount(next.stock[p.def.id + ':out'] || 0);
+      p.inp?.setCount(next.stock[p.def.id + ':in'] || 0);
+      p.jammed = !!next.stock[p.def.id + ':jam'];
+    }
+    for (const s of this.services) {
+      for (const [product,pile] of s.stock) pile.setCount(next.stock[s.def.id + ':' + product] || 0);
+      s.cash.set(next.cashPiles[s.def.id] || 0);
+    }
+    for (const sh of this.shelves) sh.pile.setCount(next.stock[sh.def.id + ':' + sh.def.product] || 0);
+    for (const t of this.tables) {
+      t.tip.set(next.cashPiles[t.def.id] || 0);
+      t.trash.setCount(next.stock[t.def.id + ':trash'] || 0);
+    }
+    for (const p of this.pads) if (next.paid[p.id] !== previousPaid[p.id]) p.label.draw(next.paid[p.id] || 0);
+  }
+
   /** Copy transient pile state into the save object. */
   persist() {
     const st: Record<string, number> = {};
@@ -2925,7 +2968,10 @@ export class Site {
       if (s.cash.amount > 0) cash[s.def.id] = s.cash.amount;
     }
     for (const s of this.shelves) st[s.def.id + ':' + s.def.product] = s.pile.count + s.pile.incoming;
-    for (const t of this.tables) if (t.tip.amount > 0) cash[t.def.id] = t.tip.amount;
+    for (const t of this.tables) {
+      if (t.tip.amount > 0) cash[t.def.id] = t.tip.amount;
+      if (this.ctx.friends && t.trash.count) st[t.def.id + ':trash'] = t.trash.count;
+    }
     this.save.stock = st;
     this.save.cashPiles = cash;
   }

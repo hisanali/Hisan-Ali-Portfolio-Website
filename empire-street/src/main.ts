@@ -1,8 +1,11 @@
 import './styles.css';
+import './online/style.css';
+import {enterOnline} from './online/lobby';
+import {OnlineRoom} from './online/room';
 import { BUILD, VERSION } from './config/version';
 import { CloudSave } from './core/cloud';
 import { Game } from './core/game';
-import { freshSave, loadStored, writeSave } from './core/state';
+import { freshSave, loadStored, migrate, writeSave } from './core/state';
 import { Hud } from './ui/hud';
 
 const boot = document.getElementById('boot')!;
@@ -21,6 +24,20 @@ const SWITCHED = 'empire-street-switch';
 
 async function main() {
   const params = new URLSearchParams(window.location.search);
+  if (params.has('online') || params.has('room')) {
+    await enterOnline(boot, entry => {
+      const room = new OnlineRoom(entry);
+      const save = entry.welcome.world ? migrate(entry.welcome.world) : freshSave();
+      const game = new Game(document.getElementById('game')!,document.getElementById('float-layer')!,null,save,room);
+      new Hud(game,document.getElementById('ui')!);
+      room.mount();
+      (window as any).__es = game;
+      game.audio.unlock();
+      boot.remove();
+      game.start();
+    });
+    return;
+  }
   // The player's account may hold their game when this device does not (the browser or app
   // forgot its data, or they last played elsewhere), so it is asked before anything is built.
   const cloud = new CloudSave();

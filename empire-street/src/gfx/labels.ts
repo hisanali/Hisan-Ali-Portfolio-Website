@@ -548,6 +548,7 @@ export function signMesh(text: string, bg: string, fg: string, w: number, h: num
 
 /** Immediate-mode speech bubbles: call begin(), draw() for each visible bubble, then end(). */
 export class Bubbles {
+  recording: Parameters<Bubbles['draw']>[] | null = null;
   private sprites: THREE.Sprite[] = [];
   private used = 0;
 
@@ -556,6 +557,7 @@ export class Bubbles {
   begin() { this.used = 0; }
 
   draw(x: number, y: number, z: number, kind: BubbleKind, count: number, vip = false, scale = 1) {
+    this.recording?.push([x, y, z, kind, count, vip, scale]);
     let sp = this.sprites[this.used];
     if (!sp) {
       sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));

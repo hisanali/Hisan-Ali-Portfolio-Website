@@ -1,3 +1,4 @@
+import type { OnlineRoom } from '../online/room';
 import { setNight } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
@@ -116,6 +117,7 @@ export class Game {
   private last = 0;
   private time = 0;
   private running = false;
+  private hasStarted = false;
   private saveTimer = 0;
   private floatAcc = 0;
   private floatTimer = 0;
@@ -138,7 +140,7 @@ export class Game {
   localOk = true;
 
   /** `save`: the game to play, when the caller has already worked that out (see main.ts). */
-  constructor(container: HTMLElement, floatLayer: HTMLElement, public cloud: CloudSave | null = null, save: SaveData | null = null) {
+  constructor(container: HTMLElement, floatLayer: HTMLElement, public cloud: CloudSave | null = null, save: SaveData | null = null, public room: OnlineRoom | null = null) {
     this.save = save ?? loadSave();
     this.stage = new Stage(container);
     this.items = new ItemPool(this.stage.scene);
@@ -178,6 +180,7 @@ export class Game {
     this.home = new Home({
       stage: this.stage, save: this.save, player: this.player, flights: this.flights, particles: this.particles, audio: this.audio,
       toast: (text, kind) => bus.emit('toast', { text, kind }),
+      friends: room ? () => room.friends : undefined,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
@@ -191,6 +194,7 @@ export class Game {
     const ctx: Ctx = {
       stage: this.stage, items: this.items, flights: this.flights, particles: this.particles, floats: this.floats,
       chars: this.chars, bubbles: this.bubbles, audio: this.audio, save: this.save, player: this.player,
+      friends: room ? () => room.friends : undefined,
       streetObstacles: this.street.obstacles,
       addCash: (a, x, z, quiet) => this.addCash(a, x, z, quiet),
       addXp: (n) => this.addXp(n),
@@ -240,14 +244,21 @@ export class Game {
     this.pointer.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l8 10h-5v8H9v-8H4z" fill="currentColor"/></svg>';
     floatLayer.appendChild(this.pointer);
 
-    this.computeOffline();
+    if (!room || room.host) this.computeOffline();
+    if (room && this.offline) this.collectOffline();
     document.addEventListener('visibilitychange', () => {
+      if (!this.hasStarted) return;
       if (document.hidden) { this.persist(true, true); this.audio.suspend(); this.running = false; }
-      else { this.computeOffline(); if (this.offline) bus.emit('offline'); this.audio.resume(); this.start(); }
+      else if (!this.room) { this.computeOffline(); if (this.offline) bus.emit('offline'); this.audio.resume(); this.start(); }
     });
     // Every way a page can go away: closed, swiped off, put to sleep by the system.
-    window.addEventListener('pagehide', () => this.persist(true, true));
-    document.addEventListener('freeze', () => this.persist(true, true));
+    window.addEventListener('pagehide', () => { if (this.hasStarted) this.persist(true, true); });
+    document.addEventListener('freeze', () => { if (this.hasStarted) this.persist(true, true); });
+    room?.attach(this, this.items);
+    if (room) {
+      if (this.player.y > HOME.storey / 2) this.home.level = 'upper';
+      this.stage.snapTo(this.player.x,this.player.z);
+    }
   }
 
   // ---- economy ------------------------------------------------------------
@@ -602,7 +613,8 @@ export class Game {
           this.particles.burst(box.x + rand(-0.2, 0.2), 1.35, box.z, [0xffe066, 0xffffff, 0x8fd3ff], 4, 2.4, 0.07);
         }
         // Standing at the cabinet for a moment resets the breaker.
-        const near = Math.hypot(this.player.x - box.x, this.player.z - (box.z + 0.7)) < 1.25;
+        const atBox = (p: Player) => Math.hypot(p.x-box.x, p.z-(box.z+0.7)) < 1.25;
+        const near = atBox(this.player) || this.room?.friends.some(atBox);
         this.fixT = near ? this.fixT + dt : 0;
         if (this.fixT >= ECON.events.powercut.fixSeconds) { this.restorePower(true); return; }
         if (this.event.t <= 0) this.restorePower(false);
@@ -731,11 +743,12 @@ export class Game {
   /** The waste bins outside every shop, and the Stock Exchange's pad. */
   private updateStreetSpots(dt: number) {
     const pl = this.player;
-    if (pl.stack.count > 0) {
+    for (const visitor of this.room ? [pl, ...this.room.friends] : [pl]) {
+      if (!visitor.stack.count) continue;
       for (const s of this.sites) {
         if (!s.owned) continue;
         const b = s.bin;
-        if (Math.hypot(pl.x - b.x, pl.z - b.z) < BIN_REACH) { this.binAll(b); break; }
+        if (Math.hypot(visitor.x - b.x, visitor.z - b.z) < BIN_REACH) { this.binAll(b,visitor); break; }
       }
     }
     const on = !this.bot && this.districtOpen('financial') && Math.hypot(pl.x - EXCHANGE.x, pl.z - EXCHANGE.z) < EXCHANGE.r;
@@ -750,8 +763,7 @@ export class Game {
   }
 
   /** Everything the player is carrying goes in the bin, so their hands are free for the next shop. */
-  binAll(at: { x: number; z: number }) {
-    const pl = this.player;
+  binAll(at: { x: number; z: number }, pl = this.player) {
     const n = pl.stack.count;
     if (!n) return;
     const top = new THREE.Vector3(at.x, 0.8, at.z);
@@ -797,6 +809,7 @@ export class Game {
    * stats and settings. The page restarts with the new game. False if a listing cannot be made.
    */
   goPublic(): boolean {
+    if (this.room?.action('ipo','','')) return true;
     const st = this.ipoState();
     if (!st.ready) return false;
     for (const s of this.sites) s.persist();
@@ -916,6 +929,7 @@ export class Game {
   }
 
   resetProgress() {
+    if (this.room) return;
     this.halt();
     clearSave();
     // The account's copy is put aside too, or the old game would come straight back.
@@ -932,6 +946,7 @@ export class Game {
 
   /** Restarts the page with `save` as this device's game. */
   private switchTo(save: SaveData) {
+    if (this.room) { this.halt(); this.room.checkpoint(save, true); return; }
     this.halt();
     if (!save.id) save.id = newGameId();
     // If this browser stores nothing, the restarted page finds the game in the account instead.
@@ -1003,6 +1018,7 @@ export class Game {
 
   /** Replaces this device's progress with the save inside a recovery code, then restarts. */
   async restoreFromCode(code: string): Promise<void> {
+    if (this.room) throw new RecoveryError('Leave the room to restore a solo game.');
     const data = await decodeRecovery(code);
     const here = writeSave(data);
     // Whatever the account held is kept as the previous game. With the account in step, the
@@ -1173,7 +1189,8 @@ export class Game {
     // Managed shops on screen keep running in full, so walking out of one never freezes it.
     for (const s of this.sites) {
       const d = this.player.x < s.left ? s.left - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0;
-      s.setLive(s === best || (s.owned && s.hasManager && d < (s.live ? LIVE_LEAVE : LIVE_NEAR)));
+      const visiting = this.room?.friends.some(p => p.x >= s.left-2 && p.x <= s.x1+2);
+      s.setLive(s === best || (s.owned && !!visiting) || (s.owned && s.hasManager && d < (s.live ? LIVE_LEAVE : LIVE_NEAR)));
     }
   }
 
@@ -1256,8 +1273,39 @@ export class Game {
     const at = this.home.restPosition();
     this.save.pos.x = at.x;
     this.save.pos.z = at.z;
+    if (this.room) {
+      this.room.checkpoint(this.save);
+      return;
+    }
     this.localOk = writeSave(this.save);
     this.cloud?.offer(this.save, urgent, leaving);
+  }
+
+  applyRoomSave(next: SaveData) {
+    const homeChanged = Object.keys(next.home.built).length !== Object.keys(this.save.home.built).length;
+    const yardChanged = !!this.save.sites.burger.unlocked.expand !== !!next.sites.burger.unlocked.expand;
+    const layoutChanged = this.sites.some(s => {
+      const incoming = next.sites[s.def.id];
+      return incoming.owned !== s.owned || Object.keys(incoming.unlocked).length !== Object.keys(s.save.unlocked).length;
+    });
+    const settings = this.save.settings;
+    Object.assign(this.save, next, {settings});
+    for (const s of this.sites) s.applyRoomSave(next.sites[s.def.id]);
+    this.home.syncRoom(homeChanged);
+    const gates = this.countGates();
+    const gatesChanged = gates !== this.openGates;
+    if (gatesChanged) {
+      this.openGates = gates;
+      this.street.setGates(gates,this.gateLabels());
+    }
+    if (yardChanged) this.street.setYard(!!next.sites.burger.unlocked.expand);
+    if (layoutChanged || homeChanged || gatesChanged) {
+      this.rebuildCollision();
+      for (const s of this.sites) s.refreshPads();
+      this.stage.snow.setShelters(this.snowShelters(),SEA_FROM);
+    }
+    this.updateGoal();
+    bus.emit('change');
   }
 
   // ---- loop ---------------------------------------------------------------
@@ -1265,6 +1313,7 @@ export class Game {
   start() {
     if (this.running) return;
     this.running = true;
+    this.hasStarted = true;
     this.last = performance.now();
     requestAnimationFrame((t) => this.frame(t));
   }
@@ -1286,6 +1335,22 @@ export class Game {
   }
 
   private step(dt: number) {
+    if (this.room && !this.room.connected) return;
+    this.room?.advance(dt);
+    if (this.room && !this.room.host) {
+      this.time += dt;
+      this.input.update();
+      this.player.move(dt, this.input, this.save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
+      this.home.update(dt, this.time, this.stage.night, true);
+      this.pickActiveSite();
+      for (const s of this.sites) s.animateProps(dt);
+      this.particles.update(dt);
+      this.flights.update(dt);
+      this.street.update(dt,this.player.x,this.stage.night);
+      setNight(this.stage.night,this.time,this.stage.haloScale);
+      this.updateSeason(dt);
+      return;
+    }
     const save = this.save;
     this.time += dt;
     save.stats.playTime += dt;
@@ -1347,10 +1412,11 @@ export class Game {
     stage.setPower(this.event?.kind !== 'powercut', dt);
     stage.setTime(this.save.clock);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
-    this.chars.begin(this.player.x, 24 + 16 * this.stage.zoom);
+    this.chars.begin(stage.camera);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);
-    for (const s of this.sites) s.draw(dt);
+    if (this.room) this.room.draw(this.chars,this.bubbles,dt, () => { for (const s of this.sites) s.draw(dt); });
+    else for (const s of this.sites) s.draw(dt);
     if (this.event?.kind === 'powercut' && this.powerSite) {
       const box = this.powerSite.meter;
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);

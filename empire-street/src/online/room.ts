@@ -1,0 +1,446 @@
+import * as THREE from 'three';
+import type { Game } from '../core/game';
+import type { SaveData } from '../core/state';
+import { ITEM_HEIGHT, type ItemPool } from '../gfx/items';
+import type { CharacterRenderer, Look } from '../gfx/characters';
+import type { Bubbles } from '../gfx/labels';
+import { carMesh, truckMesh, scooterMesh, vanMesh } from '../gfx/models';
+import { vehicleLamps } from '../gfx/night';
+import { Player, angleLerp } from '../world/actors';
+import { avatarLook, OUTFITS } from './avatar';
+import { resumeRoom, type Entry } from './lobby';
+import type { Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
+
+const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride });
+const state = (p: Player): PlayerState => ({ pose: pos(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
+const point = new THREE.Vector3();
+const POSE_INTERVAL = 85;
+const SCENE_INTERVAL = 150;
+function syncCarry(p: Player, items: PlayerState['carry']) {
+  if (
+    p.stack.count === items.length &&
+    items.every(([product, kind], i) => p.stack.items[i].product === product && p.stack.items[i].kind === kind)
+  )
+    return;
+  p.stack.clear();
+  for (const [product, kind] of items)
+    if (Object.prototype.hasOwnProperty.call(ITEM_HEIGHT, kind)) p.stack.push(product, kind, p.x, p.y + 1, p.z);
+}
+
+export class OnlineRoom {
+  readonly host: boolean;
+  readonly code: string;
+  private game!: Game;
+  private pool!: ItemPool;
+  private members = new Map<number, { actor: Player; info: Member; label: HTMLElement; target: Position; poseTimeLeft: number }>();
+  friends: Player[] = [];
+  private chip!: HTMLButtonElement;
+  private panel!: HTMLDialogElement;
+  private scene?: StreetScene;
+  // Each simulated person owns a look object for their lifetime, including staff and vehicle riders.
+  private characterIds = new WeakMap<Look, number>();
+  private nextCharacterId = 1;
+  private displayed = new Map<number, SceneCharacter>();
+  private blendTimeLeft = 0;
+  private lastSceneAt = 0;
+  private cars = new Map<number, THREE.Mesh>();
+  private nextPose = 0;
+  private lastPose = '';
+  private nextScene = 0;
+  private nextSave = 0;
+  private live = true;
+  private leaving = false;
+  private heartbeat = 0;
+  private lastReceived = performance.now();
+
+  constructor(private entry: Entry) {
+    this.host = entry.welcome.host;
+    this.code = entry.code;
+  }
+
+  attach(game: Game, pool: ItemPool) {
+    this.game = game;
+    this.pool = pool;
+    for (const m of this.entry.welcome.players) this.add(m);
+    const socket = this.entry.socket;
+    socket.onmessage = (e) => {
+      this.lastReceived = performance.now();
+      const m = JSON.parse(e.data);
+      if (m.type === 'joined') {
+        this.add(m.member);
+        this.sendPose(true);
+        if (this.host) game.persist(true);
+      } else if (m.type === 'left') {
+        // Bank their last stack before retiring the actor from the simulation.
+        if (this.host) game.persist(true);
+        const member = this.members.get(m.number);
+        member?.actor.stack.clear();
+        member?.label.remove();
+        this.members.delete(m.number);
+        this.updateRoster();
+      } else if (m.type === 'pose') {
+        const member = this.members.get(m.number);
+        if (member) {
+          member.target = m.pose;
+          member.poseTimeLeft = POSE_INTERVAL / 1000;
+          if (m.final) Object.assign(member.actor, m.pose);
+        }
+      } else if (m.type === 'save' && !this.host) {
+        game.applyRoomSave(m.world);
+        this.applyPlayers(m.players);
+        this.saved();
+      } else if (m.type === 'scene' && !this.host) {
+        this.receiveScene(m.scene);
+        game.event = m.scene.event || null;
+        game.powerSite = game.sites.find((s) => s.def.id === m.scene.powerSite) || null;
+        this.applyPlayers(m.scene.players);
+      } else if (m.type === 'action' && this.host) {
+        this.perform(m.action, m.id, m.scope);
+        game.persist(true);
+      } else if (m.type === 'saved') this.saved();
+      else if (m.type === 'saveError') {
+        this.chip.textContent = 'Room save failed';
+        this.panel.querySelector('.saved-note')!.textContent =
+          'The street could not be saved. Keep the room open and retry.';
+      }
+    };
+    socket.onclose = () => {
+      this.live = false;
+      game.input.release();
+      if (this.leaving) return;
+      this.chip.textContent = 'Reconnecting…';
+      const reconnect = () => {
+        if (!document.hidden) resumeRoom(this.code);
+      };
+      document.addEventListener('visibilitychange', reconnect);
+      setTimeout(reconnect, 700);
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.live) {
+        game.persist(true, true);
+        this.depart();
+        socket.close(1000, 'Away');
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      this.leaving = true;
+      game.persist(true, true);
+      this.depart();
+      socket.close(1000, 'Leaving');
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) resumeRoom(this.code);
+    });
+    if (this.host) game.persist(true);
+    else this.sendPose(true);
+  }
+
+  mount() {
+    this.chip = document.createElement('button');
+    this.chip.className = 'online-chip';
+    this.chip.setAttribute('aria-label', 'Room details');
+    document.querySelector('.top-left')!.append(this.chip);
+    this.panel = document.createElement('dialog');
+    this.panel.className = 'room-details';
+    this.panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Your room</h2>
+      <p>Share this code to play together or reopen this street.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
+      <ul></ul><p class="saved-note" role="status">Saving the street…</p><button class="leave-room">Leave room</button>`;
+    document.body.append(this.panel);
+    this.panel.querySelector('strong')!.textContent = this.code;
+    const copy = this.panel.querySelector<HTMLButtonElement>('.invite-code button')!;
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(this.code);
+        copy.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(this.panel.querySelector('strong')!);
+        getSelection()?.removeAllRanges();
+        getSelection()?.addRange(range);
+      }
+    };
+    this.panel.querySelector<HTMLButtonElement>('.leave-room')!.onclick = () => {
+      this.game.persist(true, true);
+      this.depart();
+      this.leaving = true;
+      this.entry.socket.close(1000, 'Left room');
+      location.assign(location.pathname);
+    };
+    this.chip.onclick = () => {
+      this.game.input.release();
+      this.game.input.enabled = false;
+      this.panel.showModal();
+    };
+    this.panel.onclose = () => {
+      this.game.input.enabled = true;
+      copy.textContent = 'Copy';
+    };
+    this.updateRoster();
+  }
+
+  private saved() {
+    const note = this.panel?.querySelector('.saved-note');
+    if (note) note.textContent = 'Progress saved to this room.';
+  }
+  private updateRoster() {
+    this.friends = [...this.members].filter(([n]) => n !== this.entry.welcome.number).map(([, v]) => v.actor);
+    if (!this.chip) return;
+    this.chip.textContent = this.code + ' · ' + this.members.size + '/6';
+    const list = this.panel.querySelector('ul')!;
+    list.replaceChildren();
+    for (const [n, { info }] of this.members) {
+      const li = document.createElement('li');
+      li.style.setProperty('--accent', OUTFITS[info.profile.outfit].color);
+      li.textContent = info.profile.name + ' · ' + n + (n === this.entry.welcome.number ? ' (you)' : '');
+      list.append(li);
+    }
+  }
+  private add(info: Member) {
+    if (this.members.has(info.number)) return;
+    const me = info.number === this.entry.welcome.number;
+    const actor = me ? this.game.player : new Player(this.pool);
+    actor.look = avatarLook(info.profile);
+    const pose = info.state?.pose || {
+      x: 8 + ((info.number - 1) % 3) * 1.0,
+      y: 0,
+      z: 1.6 + Math.floor(((info.number - 1) % 6) / 3),
+      rot: Math.PI,
+      stride: 0,
+    };
+    Object.assign(actor, pose);
+    if (info.state) syncCarry(actor, info.state.carry);
+    const label = document.createElement('span');
+    label.className = 'player-name';
+    label.style.setProperty('--accent', OUTFITS[info.profile.outfit].color);
+    label.textContent = info.profile.name + ' · ' + info.number;
+    document.getElementById('float-layer')!.append(label);
+    this.members.set(info.number, { actor, info, label, target: pose, poseTimeLeft: 0 });
+    this.updateRoster();
+  }
+
+  get connected() {
+    return this.live && this.entry.socket.readyState === WebSocket.OPEN;
+  }
+  private send(message: object) {
+    if (this.connected) this.entry.socket.send(JSON.stringify(message));
+  }
+  private depart() {
+    this.send({ type: 'depart', pose: pos(this.game.player) });
+  }
+  private sendPose(force: boolean) {
+    const pose = pos(this.game.player);
+    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/');
+    if (force || serial !== this.lastPose) {
+      this.lastPose = serial;
+      this.send({ type: 'pose', pose });
+    }
+  }
+  advance(dt: number) {
+    for (const [n, member] of this.members) {
+      if (n === this.entry.welcome.number) continue;
+      const { actor, target } = member;
+      const snap = member.poseTimeLeft <= dt || Math.hypot(target.x - actor.x, target.z - actor.z) > 3;
+      const k = snap ? 1 : dt / member.poseTimeLeft;
+      member.poseTimeLeft = Math.max(0, member.poseTimeLeft - dt);
+      actor.x += (target.x - actor.x) * k;
+      actor.z += (target.z - actor.z) * k;
+      actor.y += (target.y - actor.y) * k;
+      actor.rot = angleLerp(actor.rot, target.rot, k);
+      actor.animate(dt, target.stride, 4);
+    }
+    const now = performance.now();
+    if (now >= this.heartbeat) {
+      this.heartbeat = now + 8000;
+      if (now - this.lastReceived > 35000) {
+        this.entry.socket.close(4001, 'Reconnecting');
+        return;
+      }
+      this.send({ type: 'ping' });
+    }
+    if (now >= this.nextPose) {
+      this.sendPose(false);
+      this.nextPose = now + POSE_INTERVAL;
+    }
+    if (this.host && now >= this.nextSave) {
+      this.nextSave = now + 1500;
+      this.game.persist();
+    }
+  }
+
+  private players() {
+    return Object.fromEntries([...this.members].map(([n, m]) => [n, state(m.actor)]));
+  }
+  private applyPlayers(players: Record<string, PlayerState>) {
+    for (const [n, value] of Object.entries(players)) {
+      const m = this.members.get(Number(n));
+      if (m) syncCarry(m.actor, value.carry);
+    }
+  }
+  checkpoint(world: SaveData, restart = false) {
+    if (!this.host) {
+      this.sendPose(true);
+      return;
+    }
+    world.lastSeen = Date.now();
+    this.send({ type: 'save', world, players: this.players(), restart });
+  }
+
+  action(action: string, id: string, scope: string) {
+    if (
+      this.host ||
+      !['upgrade', 'train', 'claim', 'daily', 'weekly', 'contract', 'branch', 'regional', 'style', 'ipo'].includes(
+        action,
+      )
+    )
+      return false;
+    this.send({ type: 'action', action, id, scope });
+    return true;
+  }
+  private perform(action: string, id: string, scope: string) {
+    const g = this.game;
+    switch (action) {
+      case 'upgrade':
+        g.buyUpgrade(scope, id);
+        break;
+      case 'train':
+        g.trainStaff(scope, id);
+        break;
+      case 'claim':
+        g.claimMission(Number(id));
+        break;
+      case 'daily':
+        g.claimDaily(Number(id));
+        break;
+      case 'weekly':
+        g.claimWeekly(Number(id));
+        break;
+      case 'contract':
+        g.signContract(id);
+        break;
+      case 'branch':
+        g.openBranch(id);
+        break;
+      case 'regional':
+        g.hireRegional(id);
+        break;
+      case 'style':
+        g.setStyle(scope, Number(id));
+        break;
+      case 'ipo':
+        g.goPublic();
+        break;
+    }
+  }
+
+  draw(chars: CharacterRenderer, bubbles: Bubbles, dt: number, drawSites: () => void) {
+    if (this.host) {
+      const capture =
+        this.members.size > 1 && performance.now() >= this.nextScene && this.entry.socket.bufferedAmount < 100000;
+      if (capture) {
+        chars.recording = [];
+        bubbles.recording = [];
+      }
+      drawSites();
+      if (capture) {
+        this.nextScene = performance.now() + SCENE_INTERVAL;
+        this.send({
+          type: 'scene',
+          scene: {
+            chars: chars.recording,
+            charIds: chars.recording!.map(([, , , , look]) => {
+              let id = this.characterIds.get(look);
+              if (id === undefined) {
+                id = this.nextCharacterId++;
+                this.characterIds.set(look, id);
+              }
+              return id;
+            }),
+            bubbles: bubbles.recording,
+            cars: this.game.sites.flatMap((s) => s.roomCars()),
+            players: this.players(),
+            event: this.game.event,
+            powerSite: this.game.powerSite?.def.id,
+          },
+        });
+        chars.recording = null;
+        bubbles.recording = null;
+      }
+    } else if (this.scene) {
+      this.drawScene(chars, dt);
+      for (const args of this.scene.bubbles) bubbles.draw(...args);
+    }
+    const stage = this.game.stage;
+    for (const [n, { actor, label }] of this.members) {
+      if (n !== this.entry.welcome.number) actor.draw(chars, dt);
+      point.set(actor.x, actor.y + 1.9, actor.z).project(stage.camera);
+      label.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
+      if (!label.hidden)
+        label.style.transform = `translate(${((point.x + 1) * stage.width) / 2}px,${((1 - point.y) * stage.height) / 2}px) translate(-50%,-100%)`;
+    }
+  }
+  private receiveScene(scene: StreetScene) {
+    const now = performance.now();
+    this.blendTimeLeft = Math.min(250, Math.max(75, now - this.lastSceneAt)) / 1000;
+    this.lastSceneAt = now;
+    this.scene = scene;
+    const previous = this.displayed;
+    this.displayed = new Map();
+    scene.charIds?.forEach((id, i) => {
+      const [x, y, z, rot, look, pose] = scene.chars[i];
+      const prior = previous.get(id);
+      if (prior && Math.hypot(x - prior[0], z - prior[2]) < 4) {
+        const { phase, stride, hop } = prior[5];
+        this.displayed.set(id, [prior[0], prior[1], prior[2], prior[3], look, { ...pose, phase, stride, hop }]);
+      } else {
+        this.displayed.set(id, [x, y, z, rot, look, { ...pose }]);
+      }
+    });
+    this.applyCars(scene);
+  }
+
+  private drawScene(chars: CharacterRenderer, dt: number) {
+    const scene = this.scene!;
+    const k = this.blendTimeLeft <= dt ? 1 : dt / this.blendTimeLeft;
+    this.blendTimeLeft = Math.max(0, this.blendTimeLeft - dt);
+    for (let i = 0; i < scene.chars.length; i++) {
+      const target = scene.chars[i];
+      const shown = scene.charIds && this.displayed.get(scene.charIds[i]);
+      if (!shown) { chars.draw(...target); continue; } // Rooms still hosted by an earlier build.
+      for (const axis of [0, 1, 2] as const) shown[axis] += (target[axis] - shown[axis]) * k;
+      shown[3] = angleLerp(shown[3], target[3], k);
+      const pose = shown[5];
+      pose.phase += (target[5].phase - pose.phase) * k;
+      pose.stride += (target[5].stride - pose.stride) * k;
+      pose.hop += (target[5].hop - pose.hop) * k;
+      chars.draw(...shown);
+    }
+    for (const car of scene.cars) {
+      const mesh = this.cars.get(car.id)!;
+      const blend = Math.hypot(car.x - mesh.position.x, car.z - mesh.position.z) > 4 ? 1 : k;
+      mesh.position.x += (car.x - mesh.position.x) * blend;
+      mesh.position.z += (car.z - mesh.position.z) * blend;
+      mesh.position.y = mesh.position.z > 3.3 ? -0.11 : 0;
+      mesh.rotation.y = angleLerp(mesh.rotation.y, car.rot, blend);
+    }
+  }
+
+  private applyCars(scene: StreetScene) {
+    const visible = new Set(scene.cars.map((c) => c.id));
+    for (const [id, mesh] of this.cars)
+      if (!visible.has(id)) {
+        mesh.removeFromParent();
+        this.cars.delete(id);
+      }
+    for (const car of scene.cars) {
+      let mesh = this.cars.get(car.id);
+      if (!mesh) {
+        mesh = { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
+        mesh.add(vehicleLamps(car.kind, 0.13));
+        this.game.stage.scene.add(mesh);
+        this.cars.set(car.id, mesh);
+        mesh.position.set(car.x, car.z > 3.3 ? -0.11 : 0, car.z);
+        mesh.rotation.y = car.rot;
+      }
+    }
+  }
+}

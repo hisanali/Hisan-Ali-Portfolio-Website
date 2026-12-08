@@ -1,0 +1,44 @@
+import type { ItemKind } from '../config/types';
+import type { SaveData } from '../core/state';
+import type { CharacterRenderer } from '../gfx/characters';
+import type { Bubbles } from '../gfx/labels';
+import type { Profile } from './avatar';
+
+export interface Position {
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  stride: number;
+}
+export interface PlayerState {
+  pose: Position;
+  carry: [string, ItemKind][];
+}
+export interface Member {
+  number: number;
+  profile: Profile;
+  state: PlayerState | null;
+}
+export interface Welcome {
+  number: number;
+  host: boolean;
+  world: SaveData | null;
+  players: Member[];
+}
+export type Vehicle = {
+  id: number;
+  kind: 'truck' | 'van' | 'scooter' | 'car';
+  color: number;
+  x: number;
+  z: number;
+  rot: number;
+};
+export type SceneCharacter = Parameters<CharacterRenderer['draw']>;
+export interface StreetScene {
+  chars: SceneCharacter[];
+  charIds?: number[];
+  bubbles: Parameters<Bubbles['draw']>[];
+  cars: Vehicle[];
+  players: Record<number, PlayerState>;
+}

@@ -413,7 +413,13 @@ export class ItemPool {
   flush() {
     for (const kind of Object.keys(this.meshes) as ItemKind[]) {
       if (!this.dirty[kind]) continue;
-      this.meshes[kind].instanceMatrix.needsUpdate = true;
+      const mesh = this.meshes[kind];
+      mesh.visible = mesh.count > 0;
+      if (mesh.count) {
+        mesh.instanceMatrix.clearUpdateRanges();
+        mesh.instanceMatrix.addUpdateRange(0, mesh.count * mesh.instanceMatrix.itemSize);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
       this.dirty[kind] = false;
     }
   }
