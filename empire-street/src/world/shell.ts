@@ -265,7 +265,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
     }
     // a canopy over the door
-    canopy(b.push((d0 + d1) / 2, 2.6, 0), d1 - d0 + 0.7, 0.85, t.accent); b.pop();
+    canopy(b.push((d0 + d1) / 2, 2.75, 0.045), d1 - d0 + 0.7, 0.85, t.accent); b.pop();
     // café tables on the pavement outside the places that sell food and drink
     if (CAFE.has(def.id)) {
       for (const x of [d0 - 2.7, d1 + 3.4, d0 - 4.6]) {

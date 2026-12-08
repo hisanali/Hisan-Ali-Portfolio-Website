@@ -6,6 +6,7 @@ import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
+import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -163,6 +164,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 export class Street {
   obstacles: AABB[] = [];
   private traffic: Traffic[] = [];
+  private fountain = gardenWater();
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
   private plough: number | null = null;
 
@@ -191,6 +193,7 @@ export class Street {
     this.buildWest();
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
+    stage.scene.add(this.fountain.mesh);
     this.buildCollision();
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
@@ -395,34 +398,7 @@ export class Street {
       b.box(10.4, 0.16, 0.45, 0x5fb066, x + 6, 0.38, 15.95, { r: 0.06 });
     }
     // plaza between the burger wing and the coffee shop
-    if (x0 < 26 && x1 > 26) {
-      b.box(7.6, 0.02, 9, 0xe6dccb, 26, 0, -4.8);
-      // Two curved planting islands leave a path from the bench round the fountain.
-      for (const [x, z, radius] of [[24.15, -7.16, 1.35], [28.15, -3.9, 1.28]]) {
-        b.cyl(radius, radius + 0.04, 0.10, 0xbaaa8e, x, 0.022, z, { seg: 14, sz: 0.73 });
-        b.cyl(radius - 0.08, radius - 0.08, 0.045, 0x7e9b65, x, 0.124, z, { seg: 14, sz: 0.73 });
-        for (let i = 0; i < 7; i++) {
-          const a = i * 0.90, dx = Math.cos(a) * radius * 0.68, dz = Math.sin(a) * radius * 0.43;
-          b.dome(0.37, [0x52815d, 0x789964, 0x669374][i % 3], x + dx, 0.17, z + dz, Math.PI / 2, { seg: 7 });
-          for (const off of [-0.12, 0.12]) b.dome(0.125, [0xaf91bf, 0xe7ae98, 0xeacf9c][i % 3],
-            x + dx + off, 0.47, z + dz + off * 0.5, Math.PI / 2, { seg: 6 });
-        }
-      }
-      M.tree(b.push(24.4, 0, -6.5), 1.15, 1); b.pop();
-      M.tree(b.push(27.8, 0, -3.2), 1.0, 4); b.pop();
-      M.bench(b.push(26, 0, -1.2, Math.PI)); b.pop();
-      D.gardenBorder(b.push(23.35, 0.022, -3.05, Math.PI / 2), 3.7, 41); b.pop();
-      D.gardenBorder(b.push(28.65, 0.022, -1.42), 2.2, 28); b.pop();
-      M.bush(b.push(28.9, 0, -8.2), 1.3); b.pop();
-      b.cyl(1.3, 1.4, 0.4, 0xcfd6dd, 26, 0, -5.6, { seg: 16 });
-      b.cyl(1.1, 1.1, 0.06, 0x7cc7ea, 26, 0.36, -5.6, { seg: 16 });
-      b.cyl(0.18, 0.24, 0.9, 0xcfd6dd, 26, 0.4, -5.6, { seg: 8 });
-      b.cyl(0.52, 0.17, 0.20, 0xddddd1, 26, 1.14, -5.6, { seg: 14 });
-      b.cyl(0.45, 0.44, 0.025, 0x8bcdd6, 26, 1.344, -5.6, { seg: 14 });
-      b.sphere(0.085, 0xb5e2e6, 26, 1.43, -5.6, { seg: 7, sy: 1.55 });
-      b.torus(0.78, 0.022, 0xa0d7dc, 26, 0.432, -5.6, { rx: Math.PI / 2, seg: 16 });
-      M.fence(b.push(26, 0, -0.1), 7.6, 0xf2efe6); b.pop();
-    }
+    if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles);
     if (x0 < 44 && x1 > 44) {
       M.tree(b.push(44, 0, -3), 1.2, 0); b.pop();
       M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
@@ -1085,7 +1061,11 @@ export class Street {
     o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
     let x = HOME.x1 + 0.2;
     for (const lot of [...BUSINESSES].sort((a, b) => a.lotX - b.lotX)) {
-      o.push({ x0: x, x1: lot.lotX - (lot.shell.forecourt ?? 0) - 0.3, z0: -1, z1: 0.02 });
+      const end = lot.lotX - (lot.shell.forecourt ?? 0) - 0.3;
+      if (x < GARDEN_X && end > GARDEN_X) {
+        o.push({ x0: x, x1: GARDEN_X - GATE_HALF_WIDTH, z0: -0.32, z1: 0.02 },
+          { x0: GARDEN_X + GATE_HALF_WIDTH, x1: end, z0: -0.32, z1: 0.02 });
+      } else o.push({ x0: x, x1: end, z0: -1, z1: 0.02 });
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
     }
     o.push({ x0: x, x1: GROUND_END - 10, z0: -1, z1: 0.02 });
@@ -1133,6 +1113,7 @@ export class Street {
   }
 
   update(dt: number, playerX: number) {
+    this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
     if (!this.downtownBuilt && playerX > 132) this.buildDowntown();

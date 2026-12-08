@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { carGroundShadow } from './car-shadow';
+import { canopy } from './decor';
 import type { ThemeDef } from '../config/types';
 import { Builder, MAT, shade } from './builder';
 
@@ -675,10 +677,7 @@ export function windowCounter(b: Builder, theme: ThemeDef) {
   b.box(0.14, 2.5, 0.16, WHITE, -0.95, 0, 0);
   b.box(0.14, 2.5, 0.16, WHITE, 0.95, 0, 0);
   b.box(2.04, 0.14, 0.16, WHITE, 0, 2.4, 0);
-  for (let i = 0; i < 6; i++) {
-    const depth = i === 0 || i === 5 ? 0.70 : 0.28;
-    b.box(0.337, 0.07, depth, i % 2 ? WHITE : theme.accent, -0.85 + i * 0.34, 2.36, depth * 0.4, { rx: 0.42 });
-  }
+  canopy(b.push(0, 2.51, 0.02), 2.04, 0.42, theme.accent); b.pop();
 }
 
 export function driveWindow(b: Builder, theme: ThemeDef) {
@@ -689,10 +688,7 @@ export function driveWindow(b: Builder, theme: ThemeDef) {
   b.box(0.16, 2.5, 0.12, WHITE, 0, 0, -0.96);
   b.box(0.16, 2.5, 0.12, WHITE, 0, 0, 0.96);
   b.box(0.16, 0.14, 2.04, WHITE, 0, 2.4, 0);
-  for (let i = 0; i < 6; i++) {
-    const depth = i === 0 || i === 5 ? 0.70 : 0.28;
-    b.box(depth, 0.07, 0.337, i % 2 ? WHITE : theme.accent2, -depth * 0.4, 2.36, -0.85 + i * 0.34, { rz: 0.42 });
-  }
+  canopy(b.push(-0.02, 2.51, 0, -Math.PI / 2), 2.04, 0.42, theme.accent2); b.pop();
   // menu board and order post beside the lane
   b.box(0.14, 1.5, 0.14, DARK, -0.45, 0, 2.6);
   b.box(0.16, 1.1, 1.3, theme.accent, -0.45, 1.3, 2.6, { r: 0.05 });
@@ -1038,7 +1034,8 @@ export function scooterMesh(color: number): THREE.Mesh {
 
 export function carMesh(color: number): THREE.Mesh {
   const m = new THREE.Mesh(carGeometry(color), MAT.solid);
-  m.castShadow = true;
+  m.receiveShadow = true;
+  m.add(carGroundShadow());
   return m;
 }
 

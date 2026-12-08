@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { WeatherKind } from '../config/types';
+import { setCarShadowLight } from './car-shadow';
 import { Snow, Snowfall } from './snow';
 
 // Renderer, camera rig, lighting and the day/night cycle. Also owns adaptive
@@ -362,6 +363,7 @@ export class Stage {
       this.hemi.intensity *= 1 - 0.2 * this.dim;
       this.sun.intensity *= 1 - 0.1 * this.dim;
     }
+    setCarShadowLight(SUN_DIR, this.sun.intensity);
   }
 
   render(frameMs: number, dt: number) {

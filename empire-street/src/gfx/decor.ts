@@ -1,4 +1,4 @@
-import { PlaneGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
 import { Builder, shade } from './builder';
 
 // Street furniture and building dressing shared by the shops and the street: the upper floors
@@ -313,10 +313,37 @@ export function bistroSet(b: Builder, chair: number, shade_: number, seed: numbe
 
 /** A striped canopy over a doorway, `w` wide, sticking out `d` towards +z, its top edge at y = 0. */
 export function canopy(b: Builder, w: number, d: number, a: number, c2 = 0xfffaf0) {
-  const n = Math.max(3, Math.round(w / 0.32));
-  for (let i = 0; i < n; i++) b.box(w / n, 0.05, d, i % 2 ? c2 : a, -w / 2 + (w / n) * (i + 0.5), -0.05, d / 2, { rx: 0.3 });
-  for (let i = 0; i < n; i++) b.box(w / n, 0.2, 0.03, i % 2 ? c2 : a, -w / 2 + (w / n) * (i + 0.5), -0.5, d * 0.96);
-  for (const s of [-1, 1]) b.box(0.03, 0.03, d, DARK, s * (w / 2), -0.36, d / 2, { rx: 0.62 });
+  const n = Math.max(3, Math.round(w / 0.34));
+  // The cloth runs from the wall rail, over its nose and down into the valance.
+  // All stripes use the same cross-section [depth, height], including the fold.
+  const section = [[-0.045, 0], [d * 0.52, -d * 0.11], [d * 0.95, -d * 0.27],
+    [d, -d * 0.32], [d, -d * 0.32 - 0.14]];
+  const thick = 0.025;
+  for (let i = 0; i < n; i++) {
+    const left = -w / 2 + w * i / n, right = -w / 2 + w * (i + 1) / n;
+    const vertices: number[] = [];
+    const quad = (a: number[], b: number[], c: number[], e: number[]) => vertices.push(...a, ...b, ...c, ...a, ...c, ...e);
+    for (let j = 1; j < section.length; j++) {
+      const [az, ay] = section[j - 1], [bz, by] = section[j];
+      const cz = bz - thick, cy = by - thick, ez = az - thick, ey = ay - thick;
+      quad([left, ay, az], [left, by, bz], [right, by, bz], [right, ay, az]);
+      quad([left, ey, ez], [right, ey, ez], [right, cy, cz], [left, cy, cz]);
+      if (!i) quad([left, ay, az], [left, ey, ez], [left, cy, cz], [left, by, bz]);
+      if (i === n - 1) quad([right, ay, az], [right, by, bz], [right, cy, cz], [right, ey, ez]);
+      if (j === section.length - 1) quad([left, by, bz], [left, cy, cz], [right, cy, cz], [right, by, bz]);
+    }
+    const stripe = new BufferGeometry();
+    stripe.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    stripe.computeVertexNormals();
+    b.custom(stripe, i % 2 ? c2 : a, 0, 0, 0);
+  }
+  b.box(w + 0.05, 0.09, 0.10, DARK, 0, -0.065, -0.025);
+  for (const side of [-1, 1]) {
+    const x = side * (w / 2 - 0.09);
+    const rise = 0.23, run = d * 0.89;
+    b.box(0.052, 0.052, Math.hypot(run, rise), DARK, x, -d * 0.27 - rise / 2 - 0.07,
+      run / 2, { rx: -Math.atan2(rise, run) });
+  }
 }
 
 // ---- interiors ---------------------------------------------------------------------------------
