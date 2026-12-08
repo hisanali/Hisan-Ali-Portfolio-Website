@@ -352,7 +352,6 @@ const lights = async (clock) => {
       if ((o.isMesh || o.isPoints) && o.material?.blending === 2 /* additive */) {
         total++;
         if (o.material.visible) shown++;
-        // steady lights shine at the full night level (candles flicker a little under it)
         level = Math.max(level, o.material.uniforms?.opacity.value ?? o.material.opacity);
       }
     });
@@ -365,7 +364,7 @@ const lights = async (clock) => {
       candles: [...dining(burger), ...dining(pizza)].every((t) => t.mesh.children.some((c) => c.isGroup && c.children.some((m) => m.isPoints))),
       tables: dining(burger).length + dining(pizza).length,
       machines: burger.producers.filter((p) => p.mesh).every((p) => p.mesh.children.some((c) => c.isGroup)),
-      inside: g.sites.filter((s) => s.owned).every((s) => s.extras.has('lights')),
+      inside: g.sites.filter((s) => s.owned).every((s) => s.shell.group.getObjectByName('shop-fixtures')?.children.some(o => o.isPoints)),
     };
   });
 };
@@ -374,7 +373,7 @@ const noon = await lights(0.5);
 const midnight = await lights(0.02);
 check('by day every night light is switched off', noon.level === 0 && noon.shown === 0 && noon.total > 50, JSON.stringify(noon));
 check('at night the street lamps, shop lights, candles and machines are lit', midnight.level > 0.95 && midnight.shown === midnight.total, JSON.stringify(midnight));
-check('traffic has headlights, dining tables a candle, machines a pilot light, and owned shops ceiling lights', midnight.traffic && midnight.candles && midnight.tables >= 8 && midnight.machines && midnight.inside, JSON.stringify(midnight));
+check('traffic has headlights, dining tables a candle, machines a pilot light, and owned shops have working fixtures', midnight.traffic && midnight.candles && midnight.tables >= 8 && midnight.machines && midnight.inside, JSON.stringify(midnight));
 await page.evaluate(() => { window.__es.save.clock = 0.5; });
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));

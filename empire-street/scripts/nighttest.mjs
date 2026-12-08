@@ -1,6 +1,6 @@
 // Checks for the living night and the graphics setting: opening hours (a late-night rush at the
 // burger shop and pizzeria, a morning rush for coffee and pastries, quiet shops at night), the
-// messages at nightfall and in the morning, neon signs that flicker on at dusk, a tune for each
+// messages at nightfall and in the morning, neon signs that fade in at dusk, a tune for each
 // district that turns softer after dark, fewer passers-by at night, and Auto, Low and High graphics.
 // Usage: node scripts/nighttest.mjs [shotDir]   (dev or preview server must be running)
 import { createRequire } from 'node:module';
@@ -111,30 +111,37 @@ await page.waitForFunction(() => window.__toasts.some((t) => /Morning rush/.test
 const dawn = await page.evaluate(() => window.__toasts.find((t) => /Morning rush/.test(t)) ?? '');
 check('in the morning the commuters are announced at the coffee shop and the bakery', /Bean Scene/.test(dawn) && /Golden Crumb/.test(dawn), dawn);
 
-// ---- 3. neon signs stutter on at dusk ---------------------------------------------------------
+// ---- 3. Fixtures fade with daylight and hold steady while players move ------------------------
 await goTo(10, -7);
-await page.evaluate(() => { window.__es.save.clock = 0.75; });
-await gameWait(0.5);
-const neonBefore = await page.evaluate(() => {
+const lighting = await page.evaluate(() => {
   const g = window.__es;
-  const sh = g.sites[0].shell.group;
-  const tube = []; sh.traverse((o) => { if (o.name === 'night-tube') tube.push(o); });
-  window.__tube = tube[0];
-  let unowned = 0;
-  g.sites.find((s) => !s.owned).shell.group.traverse((o) => { if (o.name === 'night-tube') unowned++; });
-  return { found: tube.length, opacity: tube[0]?.material.opacity ?? -1, unowned };
+  const shop = g.sites[0].shell.group;
+  const sign = shop.getObjectByName('sign-backlight');
+  const bulb = shop.getObjectByName('shop-fixtures')?.children.find(o => o.isPoints);
+  if (!sign || !bulb) throw Error('Missing sign backlight or shop fixtures');
+  const at = clock => {
+    g.save.clock = clock;
+    g.render(1 / 60, 16);
+    return [sign.material.opacity, bulb.material.uniforms.opacity.value];
+  };
+  const dusk = [0.75, 0.83, 0.84, 0.85, 0.86, 0.89, 0.94].map(at);
+  const steady = Array.from({ length: 60 }, () => {
+    g.time += 1 / 15;
+    return at(0.01);
+  });
+  const dawn = [0.22, 0.25, 0.26, 0.27, 0.28, 0.31].map(at);
+  const forSale = g.sites.find(s => !s.owned).shell.group.getObjectByName('sign-backlight');
+  return { dusk, steady, dawn, forSale: !!forSale };
 });
-await page.evaluate(() => { window.__es.save.clock = 0.832; });
-const trace = await page.evaluate(async () => {
-  const out = [];
-  for (let i = 0; i < 130; i++) { out.push(Math.round(window.__tube.material.opacity * 100) / 100); await new Promise((r) => setTimeout(r, 40)); }
-  return out;
-});
-const firstOn = trace.findIndex((v) => v > 0.5);
-const offAfter = trace.slice(firstOn).findIndex((v) => v < 0.2);
-const settled = trace.slice(-10).every((v) => v > 0.6);
-check('an owned business has a neon sign, dark by day, and one for sale has none', neonBefore.found === 1 && neonBefore.opacity === 0 && neonBefore.unowned === 0, JSON.stringify(neonBefore));
-check('at dusk the neon flickers on: on, off again, then steady', firstOn >= 0 && offAfter > 0 && settled, trace.join(' '));
+const fade = (frames, up) => frames.every(([sign, lamp], i) =>
+  sign === lamp && (!i || (up ? sign >= frames[i - 1][0] : sign <= frames[i - 1][0])));
+check('owned shop signs and bulbs fade in at dusk and fade out at dawn',
+  !lighting.forSale && lighting.dusk[0][0] === 0 && lighting.dusk.at(-1)[0] === 1 &&
+  lighting.dusk.some(([v]) => v > 0.1 && v < 0.9) && fade(lighting.dusk, true) &&
+  lighting.dawn.at(-1)[0] === 0 && fade(lighting.dawn, false), JSON.stringify([lighting.dusk, lighting.dawn]));
+check('sign and bulb intensity stays constant across night frames', lighting.steady.every(([sign, lamp]) => sign === 1 && lamp === 1));
+await page.evaluate(() => { window.__es.save.clock = 0.01; });
+await gameWait(0.3);
 await shot('n-neon');
 
 // ---- 4. music: a tune for each district, softer at night --------------------------------------

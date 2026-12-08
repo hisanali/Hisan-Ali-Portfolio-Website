@@ -1,4 +1,4 @@
-import { NightBuilder, vehicleLamps } from '../gfx/night';
+import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
@@ -118,7 +118,7 @@ export class Street {
   private traffic: Traffic[] = [];
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
   private plough: number | null = null;
-  private glow: THREE.Mesh[] = [];
+
   private eastBuilt = false;
   private commercialBuilt = false;
   private downtownBuilt = false;
@@ -134,7 +134,7 @@ export class Street {
   private gateMesh: (THREE.Group | null)[] = GATES.map(() => null);
   private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -3, z1: 6 };
   private yard: THREE.Object3D | null = null;
-  private lit = false;
+
   /** The Stock Exchange's ticker board, and the line it shows. */
   private ticker: THREE.Mesh | null = null;
   private tickerLine = '';
@@ -280,10 +280,7 @@ export class Street {
       i++;
     }
     b.addSpatialMeshes(this.stage.scene, 16);
-    const g = glow.mesh(MAT.glow, false);
-    g.visible = false;
-    this.glow.push(g);
-    this.stage.scene.add(g);
+    this.stage.scene.add(glow.mesh(nightLens, false));
   }
 
   private buildProps(x0: number, x1: number) {
@@ -297,8 +294,7 @@ export class Street {
       M.lampPost(b.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); b.pop();
       M.lampGlow(glow.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); glow.pop();
       // the lamp's head hangs out over the kerb: a warm pool on the road and the pavement under it
-      night.halo(x + 1, 3.62, SIDEWALK_Z + 0.4, 0.7, 0xffc878, 0.7);
-      night.pool(x + 1, SIDEWALK_Z + 0.4, 2.1, 0xffb862, { strength: 0.55 });
+      night.fixture(x + 1, 3.62, SIDEWALK_Z + 0.4, 0.7, 0xffc878, 6.4, 0.83);
       this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
     }
     // street furniture along the kerb, between the lamps
@@ -323,8 +319,7 @@ export class Street {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
       M.lampPost(b.push(x, -0.16, 12.85, Math.PI / 2)); b.pop();
       M.lampGlow(glow.push(x, -0.16, 12.85, Math.PI / 2)); glow.pop();
-      night.halo(x, 3.46, 12.1, 0.7, 0xffc878, 0.7);
-      night.pool(x, 12.1, 2.1, 0xffb862, { strength: 0.5 });
+      night.fixture(x, 3.46, 12.1, 0.7, 0xffc878, 6.4, 0.83);
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
@@ -373,12 +368,7 @@ export class Street {
     if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, 2.7)); b.pop(); }
     b.addSpatialMeshes(this.stage.scene, 16);
     if (!night.empty) this.stage.scene.add(night.build());
-    if (!glow.empty) {
-      const g = glow.mesh(MAT.glow, false);
-      g.visible = this.lit;
-      this.glow.push(g);
-      this.stage.scene.add(g);
-    }
+    if (!glow.empty) this.stage.scene.add(glow.mesh(nightLens, false));
   }
 
   /** The east end of the first street and the gate to Commercial Street. Built on first approach. */
@@ -406,7 +396,6 @@ export class Street {
     this.buildBackdrop(60, 124, 9);
     this.buildProps(46, 88);
     this.buildGate(0);
-    for (const g of this.glow) g.visible = this.lit;
   }
 
   /**
@@ -425,8 +414,7 @@ export class Street {
       b.box(0.32, 0.3, 0.32, 0xffe6a8, gx, 1.54, z);
       b.box(0.54, 0.08, 0.54, 0x39404d, gx, 1.86, z);
       b.cone(0.3, 0.2, 0x39404d, gx, 1.94, z, { seg: 4, ry: Math.PI / 4 });
-      night.halo(gx, 1.7, z, 0.55, 0xffc878, 0.75);
-      night.pool(gx, z, 1.1, 0xffb862, { strength: 0.4 });
+      night.fixture(gx, 1.7, z, 0.55, 0xffc878, 4.2, 0.59);
     }
     // the billboard
     for (const s of [-1, 1]) {
@@ -435,8 +423,7 @@ export class Street {
       b.box(0.46, 3.9, 0.46, gate.post, x, 0.26, -2.3, { r: 0.06 });
       b.box(0.58, 0.12, 0.58, 0x39404d, x, 4.16, -2.3);
       b.sphere(0.26, 0xffc23d, x, 4.5, -2.3, { seg: 10, rings: 6 });
-      night.halo(x, 4.5, -2.3, 0.7, 0xffc878, 0.75);
-      night.pool(x, -2.3, 1.2, 0xffb862, { strength: 0.35 });
+      night.fixture(x, 4.5, -2.3, 0.7, 0xffc878, 4.2, 0.59);
     }
     b.box(7.54, 2.26, 0.18, 0x39404d, gx, 1.42, -2.3, { r: 0.06 });
     b.box(7.54, 0.14, 0.4, gate.post, gx, 3.62, -2.25, { r: 0.04 });
@@ -559,7 +546,6 @@ export class Street {
     this.buildBackdrop(124, 196, 23);
     this.buildProps(88, 152);
     this.buildGate(1);
-    for (const g of this.glow) g.visible = this.lit;
   }
 
   /** Downtown: the gaps between its shops, taller towers behind them, and the far end. */
@@ -612,7 +598,6 @@ export class Street {
     this.buildBackdrop(196, 244, 31, 1.7);
     this.buildProps(152, 232);
     this.buildGate(2);
-    for (const g of this.glow) g.visible = this.lit;
   }
 
   /** The Beachfront: sand and sea behind the shops instead of towers, palms in the gaps. */
@@ -677,7 +662,6 @@ export class Street {
     this.add(b);
     this.buildProps(232, 290);
     this.buildGate(3);
-    for (const g of this.glow) g.visible = this.lit;
   }
 
   /** The Luxury District: a marble avenue, clipped trees between the shops, pale towers behind. */
@@ -732,7 +716,6 @@ export class Street {
     this.buildBackdrop(BEACH_END, LUXURY_END, 47, 2.1, [0xf3ead8, 0xe6d7f2, 0xfaf3e3, 0xd9cfe8, 0xf0e0c0, 0xdfe3ea]);
     this.buildProps(290, LUXURY_END);
     this.buildGate(4);
-    for (const g of this.glow) g.visible = this.lit;
   }
 
   /** The Industrial Zone: concrete yards between the works, chimneys and sheds behind. */
@@ -794,7 +777,6 @@ export class Street {
     this.buildBackdrop(LUXURY_END, INDUSTRIAL_END, 61, 1.3, [0xbfc5cc, 0xd5d9de, 0xa9b3bd, 0xcfc6b8, 0xb8c4cf, 0xd9d2c4]);
     this.buildProps(LUXURY_END, INDUSTRIAL_END);
     this.buildGate(5);
-    for (const g of this.glow) g.visible = this.lit;
   }
 
   /**
@@ -850,8 +832,7 @@ export class Street {
     sign.position.set(sx, 1.5, -0.6);
     this.stage.scene.add(sign);
     const night = new NightBuilder();
-    night.pool(ex.x, ex.z, 1.05, 0xffc06a, { strength: 0.5 });
-    night.halo(ex.x, 0.4, ex.z, 0.5, 0xffd27a, 0.8);
+    night.fixture(ex.x, 0.4, ex.z, 0.5, 0xffd27a, 2.6, 0.58);
     this.stage.scene.add(night.build());
     this.exchangeBuilt = true;
     this.setTicker(this.tickerLine);
@@ -925,14 +906,10 @@ export class Street {
     M.bench(b.push(px + 4.0, 0, -6.0, -Math.PI / 2)); b.pop();
     this.arch(b, GATES[6]);
     this.add(b);
-    const g = glow.mesh(MAT.glow, false);
-    g.visible = this.lit;
-    this.glow.push(g);
-    this.stage.scene.add(g);
+    this.stage.scene.add(glow.mesh(nightLens, false));
     this.buildBackdrop(INDUSTRIAL_END, FINANCIAL_END, 83, 1.6, [0xdfe3ea, 0xc9d6e3, 0xf1ece0, 0xb8c4cf, 0xe6e9ee]);
     this.buildProps(INDUSTRIAL_END, FINANCIAL_END);
     this.buildGate(6);
-    for (const gl of this.glow) gl.visible = this.lit;
   }
 
   /**
@@ -1010,15 +987,11 @@ export class Street {
     }
     b.box(11.4, 0.3, 10.4, 0xe2507a, ex, 7.9, -7.2);
     this.add(b);
-    const g = glow.mesh(MAT.glow, false);
-    g.visible = this.lit;
-    this.glow.push(g);
-    this.stage.scene.add(g);
+    this.stage.scene.add(glow.mesh(nightLens, false));
     this.buildProps(FINANCIAL_END, WORLD_END + 4);
     const sign = signMesh('AIRPORT PARKING', '#e2507a', '#ffffff', 7, 1.0);
     sign.position.set(ex, 7.2, -2.0);
     this.stage.scene.add(sign);
-    for (const gl of this.glow) gl.visible = this.lit;
   }
 
   /** Static collision for everything that is not a shop. */
@@ -1078,7 +1051,7 @@ export class Street {
     this.plough = x;
   }
 
-  update(dt: number, playerX: number, night: number) {
+  update(dt: number, playerX: number) {
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
     if (!this.downtownBuilt && playerX > 132) this.buildDowntown();
@@ -1087,11 +1060,6 @@ export class Street {
     if (!this.industrialBuilt && playerX > 330) this.buildIndustrial();
     if (!this.financialBuilt && playerX > 392) this.buildFinancial();
     if (!this.internationalBuilt && playerX > 450) this.buildInternational();
-    const lit = night > 0.35;
-    if (lit !== this.lit) {
-      this.lit = lit;
-      for (const g of this.glow) g.visible = lit;
-    }
     // nose to tail, each car keeps its distance from the one in front (and from a plough)
     const order = [...this.traffic].sort((a, b) => a.x - b.x);
     let front = this.plough === null ? -Infinity : this.plough + 6.6;

@@ -428,6 +428,8 @@ export class ItemPool {
 /** A tidy grid of identical items resting on a surface (tray, counter, cash mat). */
 export class Pile {
   count = 0;
+  /** Items a clerk is carrying here. They reserve space until the actual drop. */
+  carriedIn = 0;
   /** Items in flight toward this pile; reserved so capacity checks stay honest. */
   incoming = 0;
   private slots: number[] = [];

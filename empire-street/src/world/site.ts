@@ -112,7 +112,7 @@ class CashPile {
   }
 }
 
-interface Source { station: string; product: string; kind: ItemKind; pile: Pile; stand: [number, number]; zone: Zone }
+interface Source { machine: ProducerRT; station: string; product: string; kind: ItemKind; pile: Pile; stand: [number, number]; zone: Zone }
 interface Sink {
   station: string; product: string; kind: ItemKind; pile: Pile; cap: () => number;
   stand: [number, number]; zones: Zone[]; urgency: () => number; isService: boolean;
@@ -195,6 +195,7 @@ type EmployeeState = 'arrive' | 'idle' | 'toSrc' | 'load' | 'toDst' | 'unload' |
 class Employee extends Actor {
   state: EmployeeState = 'arrive';
   atPost = false;
+  window: ServiceRT | null = null;
   timer = 0;
   wait = 0;
   src: Source | null = null;
@@ -457,7 +458,7 @@ export class Site {
         out.setCount(this.save.stock[d.id + ':out'] ?? 0);
         inp?.setCount(this.save.stock[d.id + ':in'] ?? 0);
         this.producers.push(p);
-        this.sources.push({ station: d.id, product: d.product, kind, pile: out, stand: [p.zone.x, p.zone.z - 0.1], zone: p.zone });
+        this.sources.push({ machine: p, station: d.id, product: d.product, kind, pile: out, stand: [p.zone.x, p.zone.z - 0.1], zone: p.zone });
         if (inp && d.input) {
           const inputDef = d.input;
           this.sinks.push({
@@ -691,8 +692,6 @@ export class Site {
       night.halo(x, y + 0.01, z + 0.11, 0.55, 0xffdeb0, 0.75);
       lightWorkSurface(body, x, y, z, Math.max(3.5, y + width));
       registerWorkLamp(body, this.wx(p.def.x) + x, p.def.z + z);
-      const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.45 + 0.3;
-      night.pool((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2 + 0.45, r, light, { strength: 0.22 });
       g.add(night.build());
     }
     this.setMesh(p, g, p.def.x, p.def.z);
@@ -735,7 +734,6 @@ export class Site {
       registerWorkLamp(counter, this.wx(d.x) + x, d.z + z);
       lightWorkSurface(cashMat, x, y, z, 5.2);
       night.halo(x, y - 0.015, z, 0.68, 0xffdeaa, 0.85);
-      night.pool(cashX, cashZ, 0.90, 0xffdcaa, { y: 0.037, strength: 0.20 });
       g.add(counter, night.build());
     }
     g.add(cashMat);
@@ -756,11 +754,11 @@ export class Site {
     else M.pastryCase(b, this.theme);
     if (s.def.model === 'plinth') {
       const night = new NightBuilder();
-      night.halo(0.96, 1.42, -0.27, 0.45, 0xffd99a, 1.0);
-      night.pool(0.96, -0.1, 1.0, 0xffc47e, { strength: 0.28 });
+      night.fixture(0.96, 1.42, -0.27, 0.45, 0xffd99a, 3.1, 0.55);
       const g = new THREE.Group();
-      g.add(b.mesh(), night.build());
-      this.setMesh(s, g, s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
+      const yaw = (s.def.rot ?? 0) * Math.PI / 2;
+      g.add(b.mesh(), night.build(this.wx(s.def.x), s.def.z, yaw));
+      this.setMesh(s, g, s.def.x, s.def.z, yaw);
       return;
     }
     this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
@@ -774,10 +772,9 @@ export class Site {
     else if (t.def.model === 'room') {
       M.hotelRoom(b, this.theme);
       const night = new NightBuilder();
-      night.halo(-0.94, 0.72, -0.96, 0.45, 0xffd99a, 1.0);
-      night.pool(-0.94, -0.75, 1.1, 0xffc47e, { strength: 0.3 });
+      night.fixture(-0.94, 0.72, -0.96, 0.45, 0xffd99a, 2.9, 0.53);
       const g = new THREE.Group();
-      g.add(b.mesh(), night.build());
+      g.add(b.mesh(), night.build(this.wx(t.def.x), t.def.z));
       this.setMesh(t, g, t.def.x, t.def.z);
       return;
     }
@@ -796,11 +793,11 @@ export class Site {
       M.table(b, this.theme);
       M.tableCandle(b);
       const night = new NightBuilder();
-      night.halo(0, 0.93, 0, 0.32, 0xffb54d, 1.1);
-      night.pool(0, 0, 0.62, 0xffb04a, { y: 0.775, strength: 0.55 });
-      night.pool(0, 0, 1.15, 0xff9c3a, { strength: 0.22 });
+      night.fixture(0, 0.93, 0, 0.34, 0xffbe68, 2.5, 0.48);
+      const table = b.mesh();
+      lightWorkSurface(table, 0, 1.02, 0, 1.3);
       const g = new THREE.Group();
-      g.add(b.mesh(), night.build('candle'));
+      g.add(table, night.build(this.wx(t.def.x), t.def.z));
       this.setMesh(t, g, t.def.x, t.def.z);
       return;
     }
@@ -885,25 +882,6 @@ export class Site {
       m.position.set(this.meter.x - this.x0, 0, this.meter.z);
       this.group.add(m);
       this.extras.set('meter', m);
-    }
-    // After dark an owned business is lit from the ceiling, and its doorway throws light onto the pavement.
-    const lightsOld = this.extras.get('lights');
-    if (lightsOld) { disposeObject(lightsOld); this.extras.delete('lights'); }
-    if (this.owned) {
-      const W = this.shell.width;
-      const D = this.def.shell.d;
-      const night = new NightBuilder();
-      // small warm downlights, a few metres apart, rather than one wash over the whole floor
-      const nx = Math.max(1, Math.round(W / 4));
-      const nz = Math.max(1, Math.round(D / 4));
-      for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
-        night.pool((i + 0.5) * W / nx, -(k + 0.5) * D / nz, 1.35, 0xffcf92, { strength: 0.13 });
-      }
-      const [d0, d1] = this.def.shell.door;
-      night.pool((d0 + d1) / 2, 0.9, 1.3, 0xffc47e, { strength: 0.32, sx: Math.max(1, (d1 - d0) / 2), sz: 0.7 });
-      const g = night.build();
-      this.group.add(g);
-      this.extras.set('lights', g);
     }
     const oldBin = this.extras.get('bin');
     if (oldBin) { disposeObject(oldBin); this.extras.delete('bin'); }
@@ -1204,6 +1182,7 @@ export class Site {
     if (def.role === 'server') {
       const s = this.services.find((x) => x.def.id === def.station)!;
       s.server = e;
+      if (s.def.kind === 'window' || s.def.kind === 'drive') e.window = s;
       const q = vehicular(s.def) ? s.def.carSlots![0] : s.def.queue.start;
       e.faceAfter = Math.atan2(q[0] - def.home[0], q[1] - def.home[1]);
     } else if (def.role === 'manager') {
@@ -1229,7 +1208,7 @@ export class Site {
       }
       if (e.wait > 0) { e.wait -= dt; continue; }
       switch (e.def.role) {
-        case 'server': break;
+        case 'server': if (e.window) this.updateWindowClerk(e, e.window, dt, stats); break;
         case 'hauler': this.updateHauler(e, dt, stats); break;
         case 'cleaner': this.updateCleaner(e, dt, stats.work); break;
         case 'mechanic': this.updateMechanic(e, dt, stats.work); break;
@@ -1238,7 +1217,93 @@ export class Site {
     }
   }
 
-  private freeSpace(s: Sink) { return s.cap() - s.pile.count - s.pile.incoming; }
+  private freeSpace(s: Sink) { return s.cap() - s.pile.count - s.pile.incoming - s.pile.carriedIn; }
+
+  /** Fetch missing menu items. Serve anything already available and collect payment first. */
+  private clerkSupply(e: Employee, window: ServiceRT): { src: Source; sink: Sink } | null {
+    const order = (window.cars[0] ?? window.queue[0])?.order;
+    if (order && (order.every(line => line.sent >= line.need) ||
+      order.some(line => line.sent < line.need && (window.stock.get(line.product)?.count ?? 0) > 0))) return null;
+
+    let best: { src: Source; sink: Sink } | null = null;
+    let bestScore = -Infinity;
+    for (const sink of this.sinks) {
+      if (sink.station !== window.def.id || sink.pile.count + sink.pile.incoming + sink.pile.carriedIn > 0) continue;
+      if (order && !order.some(line => line.product === sink.product && line.sent < line.need)) continue;
+      for (const src of this.sources) {
+        if (src.product !== sink.product || !this.stationOpen(src.machine.def)) continue;
+        if (!src.pile.count && !src.machine.working) continue;
+        const others = this.staff.filter(worker => worker !== e && worker.src === src &&
+          (worker.state === 'toSrc' || worker.state === 'load')).length;
+        const distance = Math.hypot(e.x - src.stand[0], e.z - src.stand[1]);
+        const score = (src.pile.count ? 100 : 0) + Math.min(src.pile.count, 4) - others * 8 - distance;
+        if (score > bestScore) { bestScore = score; best = { src, sink }; }
+      }
+    }
+    return best;
+  }
+
+  private updateWindowClerk(e: Employee, window: ServiceRT, dt: number, stats: { carry: number; work: number }) {
+    const returnToWindow = () => {
+      e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
+      e.state = 'toDst';
+    };
+    switch (e.state) {
+      case 'idle': {
+        const job = this.clerkSupply(e, window);
+        if (!job) {
+          if (!e.atPost) returnToWindow();
+          else e.wait = 0.18;
+          return;
+        }
+        e.src = job.src;
+        e.sink = job.sink;
+        e.atPost = false;
+        e.goTo(this.nav, ...job.src.stand);
+        e.state = 'toSrc';
+        return;
+      }
+      case 'toSrc':
+        if (e.arrived) { e.state = 'load'; e.timer = 0; }
+        return;
+      case 'load': {
+        const src = e.src!, sink = e.sink!;
+        e.timer -= dt;
+        if (e.timer > 0) return;
+        e.timer = 0.18 / stats.work;
+        if (src.pile.count && this.freeSpace(sink) > 0 &&
+          (e.stack.count > 0 || sink.pile.count + sink.pile.incoming + sink.pile.carriedIn === 0)) {
+          src.pile.topPos(v1);
+          src.pile.take();
+          e.reachToward(v1.x, v1.z);
+          e.give(src.product, src.kind, v1);
+          // Reserve the destination slot at pickup. Checkpoints retain stock carried by the clerk.
+          sink.pile.carriedIn++;
+        }
+        if (e.stack.count) {
+          if (e.stack.count >= stats.carry || !src.pile.count || this.freeSpace(sink) <= 0) returnToWindow();
+        } else {
+          const next = this.clerkSupply(e, window);
+          if (next?.src !== src || next.sink !== sink) e.state = 'idle';
+        }
+        return;
+      }
+      case 'toDst':
+        if (e.arrived) { e.atPost = true; e.state = 'unload'; e.timer = 0; }
+        return;
+      case 'unload':
+        if (!e.stack.count) { e.state = 'idle'; e.src = null; e.sink = null; return; }
+        e.timer -= dt;
+        if (e.timer <= 0) {
+          e.timer = 0.18 / stats.work;
+          const sink = e.sink!;
+          sink.pile.carriedIn--; // dropInto transfers this reservation to the item in flight.
+          this.dropInto(e, sink);
+          if (!e.stack.count) this.gainXp(e);
+        }
+        return;
+    }
+  }
 
   private bestSink(e: Employee, product: string): Sink | null {
     let best: Sink | null = null;
@@ -2659,11 +2724,14 @@ export class Site {
     // Shoppers sent on to a shop unit each pay its rent, as many as the units have room for.
     const visitors: { rate: number; products: string[] }[] = [];
     const production = new Map<string, number>();
+    const hauled = new Set(this.staff.flatMap(e => (e.def.routes ?? []).map(route => route.product)));
+    const clerkProducts = new Set(this.services.filter(s => s.server?.window && this.stationOpen(s.def))
+      .flatMap(s => s.def.menu.map(line => line.product)));
     const mechanics = this.staff.some((e) => e.def.role === 'mechanic');
     for (const p of this.producers) {
       if (!this.stationOpen(p.def) || p.def.model === 'crates') continue;
-      const hauledBy = (product: string) => this.staff.some((e) => e.def.role === 'hauler' && e.def.routes!.some((rt) => rt.product === product));
-      if (!hauledBy(p.def.product) || (p.def.input && !hauledBy(p.def.input.product) && !this.beltInto(p))) continue;
+      if (!hauled.has(p.def.product) && !clerkProducts.has(p.def.product)) continue;
+      if (p.def.input && !hauled.has(p.def.input.product) && !this.beltInto(p)) continue;
       // A machine that jams loses the time it stands idle waiting to be fixed.
       const down = p.def.jamEvery ? (mechanics ? ECON.jam.mechanicDowntime : ECON.jam.unattendedDowntime) / p.def.jamEvery : 0;
       production.set(p.def.product, (production.get(p.def.product) ?? 0) + (p.def.batch ?? 1) / (p.def.time * this.prodTimeMult + down));
@@ -2686,6 +2754,7 @@ export class Site {
       const ex = s.def.express;
       const bonus = ex ? 1 + ex.chance * (ex.bonus - 1) * ECON.expressOnTime : 1;
       for (const m of s.def.menu) {
+        if (!s.server.window && !hauled.has(m.product)) continue;
         const units = m.every ? perSec : perSec * avg * (m.weight / total);
         const d = demand.get(m.product) ?? { units: 0, value: 0 };
         d.units += units;
@@ -2702,6 +2771,7 @@ export class Site {
         pass.set(shelf.def.product, seen);
       }
       for (const [product, seen] of pass) {
+        if (!hauled.has(product)) continue;
         const units = perSec * (1 - seen.miss) * (1 + seen.max) / 2;
         const d = demand.get(product) ?? { units: 0, value: 0 };
         d.units += units;
@@ -2820,6 +2890,11 @@ export class Site {
       for (const e of this.staff) {
         e.machine = null;
         if (e.rig) e.rig.visible = false;
+        if (e.window && e.sink && e.stack.count) {
+          e.sink.pile.carriedIn -= e.stack.count;
+          e.sink.pile.add(e.stack.count);
+        }
+        e.src = e.sink = null;
         e.stack.clear();
         e.stop();
         e.x = this.wx(e.def.home[0]);
@@ -3021,7 +3096,11 @@ export class Site {
       p.jammed = !!next.stock[p.def.id + ':jam'];
     }
     for (const s of this.services) {
-      for (const [product,pile] of s.stock) pile.setCount(next.stock[s.def.id + ':' + product] || 0);
+      for (const [product, pile] of s.stock) {
+        const key = s.def.id + ':' + product;
+        // The guest already draws these items in the walking clerk's hands.
+        pile.setCount((next.stock[key] ?? 0) - (next.stock[key + ':carried'] ?? 0));
+      }
       s.cash.set(next.cashPiles[s.def.id] || 0);
     }
     for (const sh of this.shelves) sh.pile.setCount(next.stock[sh.def.id + ':' + sh.def.product] || 0);
@@ -3038,7 +3117,12 @@ export class Site {
     const cash: Record<string, number> = {};
     for (const p of this.producers) { st[p.def.id + ':out'] = p.out.count; if (p.inp) st[p.def.id + ':in'] = p.inp.count; if (p.jammed) st[p.def.id + ':jam'] = 1; }
     for (const s of this.services) {
-      for (const [product, pile] of s.stock) st[s.def.id + ':' + product] = pile.count + pile.incoming;
+      for (const [product, pile] of s.stock) {
+        const key = s.def.id + ':' + product;
+        // A reload starts staff at their posts, so include their undelivered food once.
+        st[key] = pile.count + pile.incoming + pile.carriedIn;
+        if (pile.carriedIn) st[key + ':carried'] = pile.carriedIn;
+      }
       if (s.cash.amount > 0) cash[s.def.id] = s.cash.amount;
     }
     for (const s of this.shelves) st[s.def.id + ':' + s.def.product] = s.pile.count + s.pile.incoming;

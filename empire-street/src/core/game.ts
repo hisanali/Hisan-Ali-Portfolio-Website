@@ -67,6 +67,7 @@ export function testCodeAmount(text: string): number {
 export class Game {
   stage: Stage;
   save: SaveData;
+  private lightClock: number;
   audio = new AudioSystem();
   input: Input;
   player: Player;
@@ -142,6 +143,7 @@ export class Game {
   /** `save`: the game to play, when the caller has already worked that out (see main.ts). */
   constructor(container: HTMLElement, floatLayer: HTMLElement, public cloud: CloudSave | null = null, save: SaveData | null = null, public room: OnlineRoom | null = null) {
     this.save = save ?? loadSave();
+    this.lightClock = this.save.clock;
     this.stage = new Stage(container);
     this.items = new ItemPool(this.stage.scene);
     this.flights = new Flights(this.items);
@@ -1352,13 +1354,12 @@ export class Game {
       this.time += dt;
       this.input.update();
       this.player.move(dt, this.input, this.save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
-      this.home.update(dt, this.time, this.stage.night, true);
+      this.home.update(dt, this.time, true);
       this.pickActiveSite();
       for (const s of this.sites) s.animateProps(dt);
       this.particles.update(dt);
       this.flights.update(dt);
-      this.street.update(dt,this.player.x,this.stage.night);
-      setNight(this.stage.night,this.time,this.stage.haloScale);
+      this.street.update(dt, this.player.x);
       this.updateSeason(dt);
       return;
     }
@@ -1379,13 +1380,12 @@ export class Game {
     this.input.update();
     if (this.bot) this.bot(dt);
     this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
-    this.home.update(dt, this.time, this.stage.night);
+    this.home.update(dt, this.time);
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
     this.flights.update(dt);
     this.particles.update(dt);
-    this.street.update(dt, this.player.x, this.stage.night);
-    setNight(this.stage.night, this.time, this.stage.haloScale);
+    this.street.update(dt, this.player.x);
 
     this.incomeTimer += dt;
     if (this.incomeTimer >= 5) {
@@ -1414,7 +1414,13 @@ export class Game {
     const stage = this.stage;
     stage.setWeather(this.weather, dt);
     stage.setPower(this.event?.kind !== 'powercut', dt);
-    stage.setTime(this.save.clock);
+    if (this.room && !this.room.host) {
+      // Snapshots carry the host clock. Ease between them, including across midnight.
+      const delta = (this.save.clock - this.lightClock + 1.5) % 1 - 0.5;
+      this.lightClock = (this.lightClock + delta * (1 - Math.exp(-4 * dt)) + 1) % 1;
+    } else this.lightClock = this.save.clock;
+    stage.setTime(this.lightClock);
+    setNight(stage.night, stage.haloScale);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
     this.chars.begin(stage.camera);
     this.bubbles.begin();

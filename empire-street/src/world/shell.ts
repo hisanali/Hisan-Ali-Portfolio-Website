@@ -1,4 +1,4 @@
-import { NightBuilder, neonKind } from '../gfx/night';
+import { NightBuilder, signBacklight } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
@@ -132,7 +132,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   b.box(0.28, 0.014, D, edge, 0.14, 0, -D / 2);
   b.box(0.28, 0.014, D, edge, W - 0.14, 0, -D / 2);
   // kitchen / work area floor strip along the back wall
-  b.box(Math.min(W, sh.w) - 0.2, 0.014, 2.3, shade(t.floorB, -0.12), Math.min(W, sh.w) / 2, 0, -D + 1.25);
+  b.box(Math.min(W, sh.w) - 0.2, 0.021, 2.3, shade(t.floorB, -0.12), Math.min(W, sh.w) / 2, 0, -D + 1.25);
 
   // back wall
   b.box(W + WALL_T * 2, BACK_H, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
@@ -223,6 +223,10 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.6, { r: 0.008 });
     obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
 
+    const entrance = (d0 + d1) / 2;
+    glow.box(0.8, 0.04, 0.12, 0xffdda6, entrance, 2.56, -WALL_T / 2 + 0.1);
+    bulbs.fixture(entrance, 2.56, -WALL_T / 2 + 0.12, 0.46, 0xffd99a, 4.6, 0.56);
+
     // decor
     menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
     menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
@@ -293,8 +297,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     // glowing window strip + sign lights
     for (let i = 0; i < Math.floor(W / 2); i++) {
       glow.sphere(0.09, 0xfff2b8, 1 + i * 2, 2.84, -D + 0.62, { seg: 6 });
-      bulbs.halo(1 + i * 2, 2.84, -D + 0.62, 0.42, 0xffd99a, 0.8);
-      bulbs.pool(1 + i * 2, -D + 0.9, 0.85, 0xffcf92, { strength: 0.16 });
+      bulbs.fixture(1 + i * 2, 2.84, -D + 0.62, 0.42, 0xffd99a, 6, 0.32);
     }
   } else {
     // shuttered and fenced until purchased
@@ -305,7 +308,11 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
 
   group.add(b.mesh());
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
-  if (!bulbs.empty) group.add(bulbs.build());
+  if (!bulbs.empty) {
+    const fixtures = bulbs.build(def.lotX);
+    fixtures.name = 'shop-fixtures';
+    group.add(fixtures);
+  }
 
   // sign above the back wall
   const signW = Math.min(7.5, sh.w * 0.6);
@@ -320,23 +327,15 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   sign.position.set(sh.w / 2, BACK_H + 1.0, -D + 0.01);
   group.add(sign);
   if (owned) {
-    // After dark the sign is backlit: a neon glow in its own colour shows round its edges, and it
-    // throws a little of that colour onto the floor below.
-    const neon = new NightBuilder();
+    // The neon follows the perimeter of the sign.
     // a dark sign glows in the colour of its lettering; either way the glow is a full, bright hue
     const c = new THREE.Color(t.signBg);
     if (c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.12) c.set(t.signFg);
     c.multiplyScalar(1 / Math.max(0.01, c.r, c.g, c.b));
-    const col = c.getHex();
-    // a neon tube round the sign, and a soft glow above it (never over the lettering)
-    const cx = sh.w / 2, cy = BACK_H + 1.0, hw = signW / 2 + 0.06, hh = signW / 8 + 0.06, z = -D + 0.05, th = 0.06;
-    neon.tube(cx, cy + hh - th / 2, z, hw * 2, th, th, col);
-    neon.tube(cx, cy - hh - th / 2, z, hw * 2, th, th, col);
-    for (const sx of [-1, 1]) neon.tube(cx + sx * (hw - th / 2), cy - hh, z, th, hh * 2, th, col);
-    const n = Math.max(3, Math.round(signW / 0.45));
-    for (let i = 0; i < n; i++) neon.halo(cx - hw + (i + 0.5) * (hw * 2) / n, cy + hh + 0.12, z, 0.42, col, 0.32);
-    neon.pool(cx, -D + 1.1, signW * 0.42, col, { sz: 0.45, strength: 0.28 });
-    group.add(neon.build(neonKind(def.id)));
+    const rim = signBacklight(signW, c);
+    rim.position.copy(sign.position);
+    rim.position.z += 0.015;
+    group.add(rim);
   }
 
   return { group, obstacles, width: W };

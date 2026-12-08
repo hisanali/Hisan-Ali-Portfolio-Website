@@ -72,7 +72,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, the steady shadows, a gate billboard that nothing stands in front of, and the night lights (dev server must be running) |
 | `npm run test:home` | Check the player's home: the plot and its fence, buying and building each piece, the walls and the cutaway view, the stairs and the first floor, collision on each floor, upstairs pads, the comfort bonus on prices, the bedroom's offline hours, garden lights at night, the map entry and reloading inside the house (dev server must be running) |
 | `npm run test:winter` | Check the snow season: winter on days 7 and 8 of every eight, the snow settling and staying out of the shops, the house and the sea, winter weather and trade, the ploughs clearing both lanes with the traffic queueing behind, the pavement sweeper waiting for people, a reload in winter and the thaw (dev server must be running) |
-| `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs flickering on at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
+| `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs fading in at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -103,7 +103,8 @@ sharpest picture and finest shadows, never softened). All three choices are save
 3. Stand behind the counter to serve the queue. Cash lands on the green mat; walk over it.
 4. Spend on more pads: tables (dine-in tips, but they need cleaning), a cashier, a chef who
    hauls burgers, a cleaner, a takeaway window, a drive-through with real cars, a bigger dining
-   room, and finally a manager who banks the cash for you.
+   room, and finally a manager who banks the cash for you. Takeaway and drive-through clerks
+   fetch food from a working machine when their window runs out, then return to serve.
 5. With a manager the restaurant keeps earning while you are down the street, or away from the
    game entirely (offline earnings are capped at 3 hours). A managed business next to the one
    you are in carries on in full on screen; further off it earns 60% of its estimate straight to
@@ -291,11 +292,11 @@ Around the shops:
   its ground floors, pilasters, balconies or glass walls above, and water towers and aerials on
   top; its windows light up at night. The gate squares are strung with festoon lights.
 - **Day and night**: the sun sets on every game day. After dark the street lamps throw warm
-  pools of light on the pavement, cars drive with headlights and red tail lights, every dining
-  table has a candle that flickers, machines show a pilot light (orange for anything hot, blue
+  light across the pavement, cars drive with headlights and red tail lights, every dining
+  table has a glowing candle, machines show a pilot light (orange for anything hot, blue
   for the factory floor), and the businesses you own are lit from inside, so you can tell yours
-  from the ones still for sale. Their signs light up in neon at dusk, stuttering on one after
-  another. Every bulb glows: the strings of bulbs over the shop fronts, the airport runway
+  from the ones still for sale. Neon sign edges and nearby surfaces brighten gradually at dusk.
+  Every bulb glows: the strings of bulbs over the shop fronts, the airport runway
   lights and the control tower beacon, the signal lamps on factory machines, the workbench
   lamp, hotel bedside lamps and showroom lamps.
 - **Opening hours**: the burger shop, the pizzeria and the petrol station get a late-night rush;

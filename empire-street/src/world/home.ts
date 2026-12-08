@@ -8,7 +8,7 @@ import type { Particles } from '../gfx/fx';
 import type { Flights } from '../gfx/items';
 import { PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
-import { NightBuilder } from '../gfx/night';
+import { nightLens, NightBuilder } from '../gfx/night';
 import type { Stage } from '../gfx/stage';
 import type { Player } from './actors';
 import type { AABB } from './nav';
@@ -79,11 +79,8 @@ export class Home {
     upperStub: new THREE.Group(),
     roof: new THREE.Group(),
   };
-  private glowGround: THREE.Mesh | null = null;
-  private glowUpper: THREE.Mesh | null = null;
   private pads: HomePad[] = [];
   private view = '';
-  private lit = false;
 
   constructor(private ctx: HomeCtx) {
     for (const g of Object.values(this.groups)) this.root.add(g);
@@ -146,16 +143,10 @@ export class Home {
   // ---- every frame ----------------------------------------------------------------------------
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
-  update(dt: number, time: number, night: number, replica = false) {
+  update(dt: number, time: number, replica = false) {
     this.climb();
     if (!replica) this.updatePads(dt, time);
     this.updateView();
-    const lit = night > 0.35;
-    if (lit !== this.lit) {
-      this.lit = lit;
-      if (this.glowGround) this.glowGround.visible = lit;
-      if (this.glowUpper) this.glowUpper.visible = lit;
-    }
   }
 
   /** The obstacles for where the player is now. */
@@ -191,7 +182,6 @@ export class Home {
     g.upper.visible = view !== 'down';
     g.upperCut.visible = view === 'out';
     g.upperStub.visible = view === 'up';
-    if (this.glowUpper) this.glowUpper.visible = this.lit && view !== 'down';
   }
 
   // ---- pads -----------------------------------------------------------------------------------
@@ -296,8 +286,6 @@ export class Home {
     for (const g of Object.values(this.groups)) {
       for (const c of [...g.children]) { disposeObject(c); c.removeFromParent(); }
     }
-    this.glowGround = null;
-    this.glowUpper = null;
     this.ground.length = 0;
     this.stairs.length = 0;
     this.upper.length = 0;
@@ -313,7 +301,6 @@ export class Home {
     }
     this.refreshPads();
     this.view = '';
-    this.lit = false;
     this.version++;
   }
 
@@ -325,11 +312,7 @@ export class Home {
   }
 
   private addGlow(group: THREE.Group, b: Builder) {
-    if (b.empty) return null;
-    const m = b.mesh(MAT.glow, false);
-    m.visible = false;
-    group.add(m);
-    return m;
+    if (!b.empty) group.add(b.mesh(nightLens, false));
   }
 
   /** The plot: its lawn and fence, and a sale board until it is bought. */
@@ -483,8 +466,7 @@ export class Home {
     always.box(1.8, 0.1, 0.8, STONE, H.door, 0, hz1 + 0.4);
     always.box(1.0, 0.02, 0.6, 0x8a5c36, H.door, 0.05, hz1 - 0.55);
     always.box(0.3, 0.3, 0.06, 0xd9b24a, H.door + 1.0, 1.6, hz1 + 0.04); // house number
-    lamp.halo(H.door, 2.4, hz1 + 0.55, 0.5, 0xffd28a, 0.75);
-    lamp.pool(H.door, hz1 + 0.6, 1.2, 0xffcf92, { strength: 0.35 });
+    lamp.fixture(H.door, 2.4, hz1 + 0.55, 0.5, 0xffd28a, 4, 0.55);
     // a planter each side of the door
     for (const s of [-1, 1]) { M.plant(always.push(H.door + s * 1.25, 0, hz1 + 0.45), 0.9); always.pop(); }
     // collision: the walls, with the front door left open
@@ -512,7 +494,7 @@ export class Home {
     this.add(this.groups.always, always)!.receiveShadow = true;
     this.add(this.groups.groundCut, cut);
     this.add(this.groups.groundStub, stub);
-    this.glowGround = this.addGlow(this.groups.always, glow);
+    this.addGlow(this.groups.always, glow);
     this.groups.always.add(lamp.build());
   }
 
@@ -578,8 +560,7 @@ export class Home {
     b.cyl(0.18, 0.2, 0.04, DARK, -26.3, 0, -12.2, { seg: 10 });
     b.cyl(0.025, 0.025, 1.45, DARK, -26.3, 0, -12.2, { seg: 6 });
     b.cyl(0.18, 0.28, 0.34, 0xfff1d0, -26.3, 1.4, -12.2, { seg: 12 });
-    lamp.halo(-26.3, 1.55, -12.2, 0.55, 0xffd28a, 0.8);
-    lamp.pool(-26.0, -11.8, 1.6, 0xffcf92, { strength: 0.3 });
+    lamp.fixture(-26.3, 1.55, -12.2, 0.55, 0xffd28a, 4, 0.50);
     M.plant(b.push(-22.9, 0, -12.35), 1.2); b.pop();
     this.ground.push({ x0: -25.85, x1: -23.15, z0: -9.75, z1: -8.75 });
     this.ground.push({ x0: -25.2, x1: -23.8, z0: -11.1, z1: -10.3 });
@@ -604,7 +585,7 @@ export class Home {
     b.box(0.75, 2.05, 0.75, 0xe3e7ec, x1 - 0.38, 0, -11.0, { r: 0.05 }); // fridge
     b.box(0.03, 0.6, 0.04, 0x9aa4b0, x1 - 0.77, 1.1, -10.75);
     b.cyl(0.13, 0.11, 0.12, 0xf2b134, cx, 0.89, -7.2, { seg: 8 }); // a fruit bowl
-    lamp.pool(cx - 0.3, -7.6, 1.5, 0xffe2b0, { strength: 0.22 });
+    lamp.fixture(cx, 1.68, -8.3, 0.38, 0xffdda8, 3.6, 0.5);
     this.ground.push({ x0: x1 - 0.7, x1, z0: -11.4, z1: -5.0 });
   }
 
@@ -626,8 +607,7 @@ export class Home {
     // a pendant over the table
     b.cyl(0.01, 0.01, 0.75, DARK, x, 2.25, z, { seg: 4 });
     b.cone(0.32, 0.26, 0x2f7d6d, x, 2.0, z, { seg: 14 });
-    lamp.halo(x, 1.98, z, 0.6, 0xffd28a, 0.8);
-    lamp.pool(x, z, 1.7, 0xffcf92, { strength: 0.32 });
+    lamp.fixture(x, 1.98, z, 0.6, 0xffd28a, 4, 0.52);
     this.ground.push({ x0: x - 1.0, x1: x + 1.0, z0: z - 1.05, z1: z + 1.05 });
   }
 
@@ -697,7 +677,7 @@ export class Home {
     this.add(this.groups.upper, up)!.receiveShadow = true;
     this.add(this.groups.upperCut, cut);
     this.add(this.groups.upperStub, stub);
-    this.glowUpper = this.addGlow(this.groups.upper, glow);
+    this.addGlow(this.groups.upper, glow);
     this.groups.upper.add(lamp.build());
     this.buildRoof();
   }
@@ -941,8 +921,7 @@ export class Home {
     b.box(G.x1 - G.x0 - 0.4, 0.03, -G.z1 - 0.1, 0x9aa1ac, cx, 0.005, G.z1 / 2);
     for (let z = G.z1 + 0.6; z < -0.2; z += 0.6) b.box(G.x1 - G.x0 - 0.4, 0.005, 0.03, 0x878e99, cx, 0.035, z);
     const night = new NightBuilder();
-    night.halo(G.x1 - 0.35, 2.15, G.z1 + 0.15, 0.4, 0xffd28a, 0.7);
-    night.pool(cx, G.z1 + 1.0, 1.4, 0xffcf92, { strength: 0.3 });
+    night.fixture(G.x1 - 0.35, 2.15, G.z1 + 0.15, 0.4, 0xffd28a, 3.5, 0.50);
     this.ground.push({ x0: G.x0, x1: G.x1, z0: G.z0, z1: G.z1 + 0.06 });
     if (this.has('car')) {
       const car = M.carMesh(0xd62f3a);
@@ -965,8 +944,7 @@ export class Home {
         b.box(0.08, 0.7, 0.08, DARK, x, 0, z);
         b.box(0.2, 0.24, 0.2, 0xfff1c4, x, 0.7, z, { r: 0.04 });
         b.box(0.24, 0.05, 0.24, DARK, x, 0.94, z);
-        night.halo(x, 0.82, z, 0.45, 0xffd28a, 0.8);
-        night.pool(x, z, 0.9, 0xffcf92, { strength: 0.3 });
+        night.fixture(x, 0.82, z, 0.45, 0xffd28a, 3.5, 0.50);
       }
     }
     // strings of bulbs from the house to posts over the lawn
@@ -981,9 +959,8 @@ export class Home {
         const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
         const y = 2.55 - sag;
         b.sphere(0.06, 0xfff1c4, x, y, z, { seg: 6 });
-        night.halo(x, y, z, 0.32, 0xffd99a, 0.75);
+        night.fixture(x, y, z, 0.32, 0xffd99a, 3.5, 0.13);
       }
-      night.pool((x0 + x1) / 2, (z0 + z1) / 2, 1.4, 0xffcf92, { strength: 0.14 });
     }
     this.add(this.groups.always, b);
     this.groups.always.add(night.build());

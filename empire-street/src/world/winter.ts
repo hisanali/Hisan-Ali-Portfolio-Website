@@ -16,7 +16,7 @@ const STEEL = 0x8b939e;
 const GLASS = 0x2a3a4c;
 const SNOWY = 0xf7f9fc;
 
-/** Amber beacons on the cab roofs, shared by every winter vehicle so they flash together. */
+/** Steady amber marker lamps on the cab roofs. */
 const BEACON = new THREE.MeshBasicMaterial({ color: 0xffa21a });
 
 /** The lanes, speeds and where each vehicle clears. */
@@ -194,7 +194,6 @@ export class Winter {
   sweeper: Sweeper;
   private snowmen = new THREE.Group();
   private snowmenBuilt = false;
-  private flash = 0;
   private sprayAcc = 0;
 
   constructor(private scene: THREE.Scene, private snow: Snow, private particles: Particles, private ctx: WinterCtx) {
@@ -245,8 +244,6 @@ export class Winter {
     const showMen = cover > 0.55;
     if (showMen && !this.snowmenBuilt) this.buildSnowmen();
     this.snowmen.visible = showMen;
-    this.flash += dt;
-    BEACON.color.setHex(Math.sin(this.flash * 9) > 0.1 ? 0xffb52e : 0x7a4108);
     this.sprayAcc += dt;
     const spray = this.sprayAcc > 0.05;
     if (spray) this.sprayAcc = 0;

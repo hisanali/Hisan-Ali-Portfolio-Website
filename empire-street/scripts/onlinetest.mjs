@@ -157,6 +157,27 @@ try {
   await wait(bob, () => window.sawStaffReach && window.sawFoodPass && window.sawCarriedItem);
   await wait(alice, n => window.__es.sites[0].services[0].sales > n, sales);
   console.log('PASS staffed food handover, customer carrying the order, and completed sale across both devices');
+  // Empty windows must run themselves, even with no food runner hired.
+  await bob.evaluate(() => {
+    window.carryingClerks = new Set();
+    window.__es.room.entry.socket.addEventListener('message', ({ data }) => {
+      const packet = JSON.parse(data);
+      if (packet.type !== 'scene') return;
+      for (const [, , , , look, pose] of packet.scene.chars) {
+        if (look.shirt === 0xffc23d && look.apron && pose.heldItem === 'burger' && pose.stride > 0.2)
+          window.carryingClerks.add(look.hatColor);
+      }
+    });
+  });
+  await alice.evaluate(() => {
+    const site = window.__es.sites[0];
+    for (const id of ['grill2', 'takeaway', 'drive', 'takeawayClerk', 'driveClerk']) site.unlock(id);
+    for (const grill of site.producers.filter(p => p.mesh)) grill.out.setCount(5);
+  });
+  await wait(bob, () => window.carryingClerks.has(0xe8503a) && window.carryingClerks.has(0x2f3542));
+  await alice.waitForFunction(() => ['takeaway', 'drive'].every(id =>
+    window.__es.sites[0].services.find(s => s.def.id === id).sales > 0), null, { timeout: 70000 });
+  console.log('PASS both window clerks fetch burgers, visibly carry them on the guest screen, and complete sales');
   if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/street.png' });
   assert.equal(await alice.evaluate(() => localStorage.getItem('empire-street-save')), null);
   await alice.close();

@@ -116,7 +116,7 @@ export class Stage {
   constructor(private container: HTMLElement) {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.coarse = coarse;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || window.devicePixelRatio < 2.5, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.ratio = Math.min(this.maxRatio, coarse ? 1.5 : 2);
     this.renderer.setPixelRatio(this.ratio);
@@ -161,9 +161,11 @@ export class Stage {
   resize() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    this.width = w;
-    this.height = h;
-    this.renderer.setSize(w, h, false);
+    if (w !== this.width || h !== this.height) {
+      this.width = w;
+      this.height = h;
+      this.renderer.setSize(w, h, false);
+    }
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.camera.aspect = w / h;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MAT } from './builder';
+import { lightStreetSurfaces } from './night';
 
 // Winter's snow, drawn by the material every street mesh already shares (MAT.solid): any surface
 // that faces up turns white as the snow settles, so roofs, pavements, the road, tree tops, café
@@ -185,8 +186,9 @@ float snowNoise(vec2 p) {
     diffuseColor.rgb *= 1.0 - 0.28 * wet * uSnow * up;
     diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor * (0.94 + 0.06 * grain), f);
   }`);
+    lightStreetSurfaces(shader);
   };
-  mat.customProgramCacheKey = () => 'snow1';
+  mat.customProgramCacheKey = () => 'snow-and-lamp-spill';
   mat.needsUpdate = true;
 }
 
