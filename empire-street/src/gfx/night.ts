@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Builder } from './builder';
+import { Builder, MAT } from './builder';
 
 // Night lighting without real lights. Every lamp, headlight, candle and machine pilot light is
 // faked with two cheap pieces that cost nothing by day:
@@ -108,6 +108,89 @@ const mats = (kind: Kind) => {
   return m;
 };
 
+// Each fixture lights only its own counter or equipment. Its direction is stored in
+// mesh-local space so moving a shop or upgrading a machine needs no per-frame light search.
+const taskLevel = { value: 0 };
+const taskMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+taskMaterial.onBeforeCompile = (shader, renderer) => {
+  MAT.solid.onBeforeCompile(shader, renderer);
+  shader.uniforms.uTaskLevel = taskLevel;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 taskLight; varying vec4 vTaskLight; varying vec3 vTaskNormal;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTaskLight = taskLight; vTaskNormal = normal;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uTaskLevel; varying vec4 vTaskLight; varying vec3 vTaskNormal;')
+    .replace('#include <opaque_fragment>', `
+      float reach = length(vTaskLight.xyz);
+      float fade = max(0.0, 1.0 - reach / vTaskLight.w);
+      float facing = max(0.0, dot(normalize(vTaskNormal), vTaskLight.xyz / max(0.01, reach)));
+      outgoingLight += uTaskLevel * diffuseColor.rgb * vec3(1.0, 0.80, 0.53) * (0.24 + facing) * fade * fade * 1.35;
+      #include <opaque_fragment>`);
+};
+taskMaterial.customProgramCacheKey = () => 'task-light-' + MAT.solid.customProgramCacheKey();
+
+export function lightWorkSurface(mesh: THREE.Mesh, x: number, y: number, z: number, radius: number) {
+  const position = mesh.geometry.getAttribute('position');
+  const light = new Float32Array(position.count * 4);
+  for (let i = 0; i < position.count; i++) {
+    light[i * 4] = x - position.getX(i);
+    light[i * 4 + 1] = y - position.getY(i);
+    light[i * 4 + 2] = z - position.getZ(i);
+    light[i * 4 + 3] = radius;
+  }
+  mesh.geometry.setAttribute('taskLight', new THREE.BufferAttribute(light, 4));
+  mesh.material = taskMaterial;
+}
+
+// People and carried items share instanced meshes. Bake the spill from fixtures
+// into one small street map when the shop layout changes, then sample it at each instance.
+const spillSources = new Map<THREE.BufferGeometry, [number, number]>();
+const spillMap = { value: new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat) };
+const spillBounds = { value: new THREE.Vector4(0, 0, 1, 1) };
+let spillDirty = true;
+export function registerWorkLamp(body: THREE.Mesh, x: number, z: number) {
+  const geometry = body.geometry;
+  spillSources.set(geometry, [x, z]);
+  spillDirty = true;
+  geometry.addEventListener('dispose', () => { spillSources.delete(geometry); spillDirty = true; });
+}
+
+function bakeSpill() {
+  const lamps = [...spillSources.values()];
+  const x0 = Math.floor(Math.min(0, ...lamps.map(([x]) => x))) - 5;
+  const z0 = Math.floor(Math.min(0, ...lamps.map(([, z]) => z))) - 5;
+  const width = Math.ceil(Math.max(0, ...lamps.map(([x]) => x))) - x0 + 5;
+  const depth = Math.ceil(Math.max(0, ...lamps.map(([, z]) => z))) - z0 + 5;
+  const data = new Uint8Array(width * depth);
+  for (const [x, z] of lamps) {
+    const lx = x - x0, lz = z - z0;
+    for (let j = Math.floor(lz - 4); j <= Math.ceil(lz + 4); j++)
+      for (let i = Math.floor(lx - 4); i <= Math.ceil(lx + 4); i++) {
+        const strength = Math.max(0, 1 - Math.hypot(i + 0.5 - lx, j + 0.5 - lz) / 4);
+        data[j * width + i] = Math.max(data[j * width + i], 255 * strength * strength);
+      }
+  }
+  spillMap.value.dispose();
+  const map = new THREE.DataTexture(data, width, depth, THREE.RedFormat);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  spillMap.value = map;
+  spillBounds.value.set(x0, z0, 1 / width, 1 / depth);
+  spillDirty = false;
+}
+
+MAT.instancedVC.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: taskLevel });
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; varying float vSpill;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      vSpill = 0.0;
+      if (uNightSpill > 0.0) vSpill = uNightSpill * texture2D(uSpill, (instanceMatrix[3].xz - uBounds.xy) * uBounds.zw).r;`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vSpill;')
+    .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.80, 0.53) * vSpill;\n#include <opaque_fragment>');
+};
+
 /** How dark it is (0 by day, 1 at midnight), as last given to setNight. */
 export let nightLevel = 0;
 
@@ -119,6 +202,8 @@ export function setNight(night: number, time: number, scale: number) {
   // Lamps come on in the evening, a little before it is fully dark, and go off at dawn.
   const k = Math.max(0, Math.min(1, (night - 0.25) / 0.45));
   nightLevel = k;
+  taskLevel.value = k;
+  if (k > 0 && spillDirty) bakeSpill();
   if (k > 0.15 && neonSince < 0) neonSince = time;
   if (k < 0.05) neonSince = -1;
   for (const kind of Object.keys(MATS) as Kind[]) {

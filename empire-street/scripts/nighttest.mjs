@@ -64,6 +64,24 @@ await page.evaluate(() => {
 });
 for (const id of ['burger', 'coffee', 'pizza', 'bakery', 'supermarket', 'fashion']) await buildOut(id);
 
+const stations = await page.evaluate(() => {
+  const g = window.__es;
+  const burger = g.sites[0], grill = burger.producers.find(p => p.def.model === 'grill');
+  const checkout = g.sites.find(s => s.def.id === 'supermarket').services.find(s => s.def.model === 'till');
+  const litParts = (station) => {
+    let n = 0;
+    station.mesh.traverse(o => { if (o.geometry?.getAttribute('taskLight')) n++; });
+    return n;
+  };
+  const basic = litParts(grill);
+  const upgrade = burger.def.upgrades.find(u => u.effect === 'prodSpeed').id;
+  burger.save.upgrades[upgrade] = 3;
+  burger.applyUpgrades();
+  return { basic, hood: litParts(grill), counter: litParts(burger.services[0]), checkout: litParts(checkout) };
+});
+check('the counter, cash mat, checkout lane and both grill designs receive work light',
+  stations.basic === 1 && stations.hood === 1 && stations.counter === 2 && stations.checkout === 2, JSON.stringify(stations));
+
 // ---- 1. opening hours -----------------------------------------------------------------------
 const hours = await page.evaluate(() => {
   const g = window.__es;
@@ -122,6 +140,7 @@ await shot('n-neon');
 // ---- 4. music: a tune for each district, softer at night --------------------------------------
 const music = await page.evaluate(async () => {
   const g = window.__es;
+  g.save.clock = 0.02;
   const out = {};
   for (const [id, x] of [['burger', 0], ['supermarket', 0], ['fashion', 0]]) {
     g.travel(id);

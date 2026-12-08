@@ -9,7 +9,7 @@ import type {
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
-import { NightBuilder, vehicleLamps } from '../gfx/night';
+import { lightWorkSurface, NightBuilder, registerWorkLamp, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
 import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
@@ -271,7 +271,7 @@ const MACHINE_LIGHT: Record<string, number> = {
   grill: HOT, fryer: HOT, oven: HOT, pizzaoven: HOT, wok: HOT,
   espresso: WARM, mixer: WARM, softserve: COOL, blender: WARM, teabar: WARM, popper: WARM, fountain: COOL, washer: COOL,
   bench: COOL, printer: COOL, saw: WARM, joinery: WARM, upholstery: WARM, keys: WARM,
-  press: COOL, assembly: COOL, cnc: COOL, robotcell: COOL, sorter: COOL, carousel: COOL,
+  press: COOL, assembly: COOL, cnc: COOL, robotcell: COOL, sorter: COOL, carousel: COOL, tank: WARM,
 };
 
 const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12, bay: 8 };
@@ -656,7 +656,6 @@ export class Site {
     g.add(body);
     const light = MACHINE_LIGHT[p.def.model ?? ''];
     if (light !== undefined) {
-      // a pilot light on top at night, and the machine's glow on the floor around it
       body.geometry.computeBoundingBox();
       const box = body.geometry.boundingBox!;
       const night = new NightBuilder();
@@ -672,7 +671,26 @@ export class Site {
         led.box(0.05, 0.03, 0.05, light, lx, ly + 0.05, lz);
         night.halo(lx, ly + 0.07, lz, 0.3, light, 1.0);
       }
-      if (!led.empty) g.add(led.mesh(MAT.glow, false));
+      // The upgraded grill has a hood to mount the strip under. Other machines
+      // carry their own bracket so the light stays with them through upgrades.
+      const grill = p.def.model === 'grill';
+      const hood = grill && p.tier >= 1;
+      const x = grill ? -0.28 : (box.min.x + box.max.x) / 2;
+      const z = grill ? 0.28 : box.max.z - 0.12;
+      const y = hood ? 1.96 : box.max.y + 0.34;
+      const width = Math.min(1.45, (box.max.x - box.min.x) * 0.66);
+      if (!hood) {
+        const back = grill ? -0.46 : box.min.z + 0.08;
+        const base = grill ? 1.43 : 0;
+        led.box(0.065, y - base + 0.11, 0.065, 0x525b62, x, base, back);
+        led.box(0.065, 0.06, z - back, 0x525b62, x, y + 0.05, (z + back) / 2);
+      }
+      led.box(width, 0.08, 0.2, 0x53616a, x, y + 0.025, z);
+      led.box(width - 0.07, 0.04, 0.18, 0xffe2ad, x, y, z + 0.014);
+      g.add(led.mesh(MAT.glow, false));
+      night.halo(x, y + 0.01, z + 0.11, 0.55, 0xffdeb0, 0.75);
+      lightWorkSurface(body, x, y, z, Math.max(3.5, y + width));
+      registerWorkLamp(body, this.wx(p.def.x) + x, p.def.z + z);
       const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.45 + 0.3;
       night.pool((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2 + 0.45, r, light, { strength: 0.22 });
       g.add(night.build());
@@ -688,12 +706,39 @@ export class Site {
     else if (d.kind === 'counter') M.counter(b, 4, this.theme);
     else if (d.kind === 'drive') M.driveWindow(b, this.theme);
     else M.windowCounter(b, this.theme);
-    // cash mat
+    const cashX = d.cash[0] - d.x, cashZ = d.cash[1] - d.z;
     const mat = new Builder();
-    mat.box(1.15, 0.03, 1.0, 0x2f7d67, d.cash[0] - d.x, 0, d.cash[1] - d.z, { r: 0.012 });
-    mat.box(0.95, 0.032, 0.8, 0x3c9a7f, d.cash[0] - d.x, 0, d.cash[1] - d.z, { r: 0.012 });
+    mat.box(1.15, 0.03, 1.0, 0x2f7d67, cashX, 0, cashZ, { r: 0.012 });
+    mat.box(0.95, 0.032, 0.8, 0x3c9a7f, cashX, 0, cashZ, { r: 0.012 });
+    const cashMat = mat.mesh(MAT.solid, false);
     const g = new THREE.Group();
-    g.add(b.mesh(), mat.mesh(MAT.solid, false));
+    if (d.kind === 'bay') {
+      g.add(b.mesh());
+    } else {
+      const night = new NightBuilder();
+      let x = 0, y = 2.36, z = 0;
+      if (d.kind === 'counter') {
+        const lane = d.model === 'till';
+        const top = lane ? 0.91 : 0.99;
+        const baseZ = lane ? -0.79 : -0.34;
+        x = lane ? 0.29 : -0.24;
+        M.counterLamp(b, x, top, baseZ);
+        y = top + 0.75;
+        z = baseZ + 0.32;
+      } else {
+        // The service window's crossbar carries the same warm light.
+        const drive = d.kind === 'drive';
+        night.tube(x, y, z, drive ? 0.1 : 1.55, 0.04, drive ? 1.55 : 0.1, 0xffe2ad);
+      }
+      const counter = b.mesh();
+      lightWorkSurface(counter, x, y, z, 5.2);
+      registerWorkLamp(counter, this.wx(d.x) + x, d.z + z);
+      lightWorkSurface(cashMat, x, y, z, 5.2);
+      night.halo(x, y - 0.015, z, 0.68, 0xffdeaa, 0.85);
+      night.pool(cashX, cashZ, 0.90, 0xffdcaa, { y: 0.037, strength: 0.20 });
+      g.add(counter, night.build());
+    }
+    g.add(cashMat);
     this.setMesh(s, g, d.x, d.z);
   }
 
@@ -1281,7 +1326,7 @@ export class Site {
         if (e.timer >= xfer) {
           e.timer = 0;
           src.pile.topPos(v1);
-          if (src.pile.take()) e.give(src.product, src.kind, v1);
+          if (src.pile.take()) { e.reachToward(v1.x, v1.z); e.give(src.product, src.kind, v1); }
         }
         return;
       }
@@ -1307,6 +1352,7 @@ export class Site {
     if (!kind) return false;
     sink.pile.incoming++;
     sink.pile.nextPos(v2);
+    if (a instanceof Employee) a.reachToward(v2.x, v2.z);
     this.ctx.flights.launch(kind, v1, v2.clone(), () => { sink.pile.incoming--; sink.pile.add(1); }, 0.22, 0.6);
     return true;
   }
@@ -2267,21 +2313,35 @@ export class Site {
             const product = line.product;
             const ln = line;
             const target = front;
-            if (target instanceof Customer) {
-              this.ctx.flights.launch(kind, v1, () => target.stackTop(v2), () => { ln.got++; target.stackTop(v2); target.give(product, kind, v2); target.hop = 0.5; }, 0.24, 0.7);
+            const destination = () => target instanceof Customer ? target.stackTop(v2) : v2.set(target.x, 1, target.z);
+            const received = () => {
+              ln.got++;
+              if (target instanceof Customer) {
+                target.give(product, kind, target.stackTop(v2));
+                target.hop = 0.25;
+              } else if (s.def.kind === 'bay' && s.def.model !== 'pump' && this.active) {
+                for (let k = 0; k < 3; k++) this.ctx.particles.burst(target.x + rand(-0.6, 0.6), 0.9 + k * 0.3, target.z + rand(-1.2, 1.2), [0xffffff, 0xdff1fb, 0x9fd4f2], 6, 1.4, 0.13);
+              }
+            };
+            const server = s.server;
+            if (server?.atPost && s.def.kind !== 'bay') {
+              server.reachToward(target.x, target.z);
+              if (target instanceof Customer) target.reachToward(server.x, server.z, 0.14);
+              const dir = Math.atan2(target.x - server.x, target.z - server.z);
+              const scale = server.look.scale;
+              const hand = new THREE.Vector3(server.x + 0.51 * scale * Math.sin(dir), server.y + scale * 1.02, server.z + 0.51 * scale * Math.cos(dir));
+              this.ctx.flights.handover(kind, v1, hand, destination, received);
             } else {
-              const bay = s.def.kind === 'bay' && s.def.model !== 'pump';
-              this.ctx.flights.launch(kind, v1, () => v2.set(target.x, 1.0, target.z), () => {
-                ln.got++;
-                // Suds over the car as each bucket lands.
-                if (bay && this.active) for (let k = 0; k < 3; k++) this.ctx.particles.burst(target.x + rand(-0.6, 0.6), 0.9 + k * 0.3, target.z + rand(-1.2, 1.2), [0xffffff, 0xdff1fb, 0x9fd4f2], 6, 1.4, 0.13);
-              }, 0.3, 0.9);
+              this.ctx.flights.launch(kind, v1, destination, received, target instanceof Customer ? 0.24 : 0.3, target instanceof Customer ? 0.7 : 0.9);
             }
             if (this.active) this.ctx.audio.drop(line.sent);
             if (s.server) this.gainXp(s.server);
           }
         } else if (!pending && front.remaining === 0) {
           progressed = true;
+          if (s.payTimer === 0 && s.server?.atPost && s.def.kind === 'counter') {
+            s.server.reachToward(this.wx(s.def.x) + (s.def.model === 'till' ? 0.2 : 1.25), s.def.z);
+          }
           s.payTimer += dt * work;
           if (s.payTimer >= cfg.payTime * this.checkoutMult) {
             s.payTimer = 0;
@@ -2897,6 +2957,8 @@ export class Site {
       if (c.lying) { bubbles.draw(c.x + 0.5, 1.75, c.z - 1.3, 'zzz', 0, false, 0.62 + Math.sin(c.phase * 0.5) * 0.04); continue; }
       if (c.mood === 'angry') bubbles.draw(c.x, 2.45, c.z, 'angry', 0);
       else if (front && c.remaining > 0) {
+        // Keep the space over the counter clear while the player watches the pass.
+        if (c.service.server?.atPost && c.order.some(o => o.sent > o.got)) continue;
         const line = c.order.find((o) => o.got < o.need)!;
         const urgent = c.patience < 12 ? 1 + Math.sin(c.phase * 3) * 0.06 : 1;
         bubbles.draw(c.x, 2.5, c.z, this.products.get(line.product)!.item, line.need - line.got, c.vip, urgent);

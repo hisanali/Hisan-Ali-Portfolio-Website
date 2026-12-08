@@ -18,6 +18,8 @@ export class Input {
   private base: HTMLElement;
   private knob: HTMLElement;
   onFirstGesture: (() => void) | null = null;
+  onTap?: (x: number, y: number) => void;
+  private tapStarted = -Infinity;
   /** Called with a factor for the camera distance: below 1 moves in, above 1 moves out. */
   onZoom: ((factor: number) => void) | null = null;
   private fingers = new Map<number, { x: number; y: number }>();
@@ -38,6 +40,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const k = e.key.toLowerCase();
+      if (e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       this.keys.add(k);
       this.gesture();
@@ -74,6 +77,7 @@ export class Input {
     }
     if (!this.enabled || this.pointerId !== null || this.pinch) return;
     this.pointerId = e.pointerId;
+    this.tapStarted = e.button === 0 ? performance.now() : -Infinity;
     this.originX = e.clientX;
     this.originY = e.clientY;
     this.joyX = 0;
@@ -99,6 +103,7 @@ export class Input {
     let dx = e.clientX - this.originX;
     let dy = e.clientY - this.originY;
     const len = Math.hypot(dx, dy);
+    if (len > 8) this.tapStarted = -Infinity;
     if (len > RADIUS) {
       // Drag the base along so the thumb never runs out of travel.
       const over = len - RADIUS;
@@ -120,7 +125,10 @@ export class Input {
   private up(e: PointerEvent) {
     if (this.fingers.delete(e.pointerId) && this.fingers.size < 2) this.pinch = 0;
     if (e.pointerId !== this.pointerId) return;
+    const tapped = this.enabled && e.type === 'pointerup' && performance.now() - this.tapStarted < 500 &&
+      Math.hypot(e.clientX - this.originX, e.clientY - this.originY) <= 8;
     this.release();
+    if (tapped) this.onTap?.(e.clientX, e.clientY);
   }
 
   release() {

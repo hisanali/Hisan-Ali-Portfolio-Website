@@ -640,6 +640,18 @@ export function tillLane(b: Builder, theme: ThemeDef) {
   b.box(0.04, 0.1, 2.3, theme.accent2, -0.47, 0.5, 0);
 }
 
+/** Enamel counter lamp on a short brass arm, mounted behind the register. */
+export function counterLamp(b: Builder, x: number, top: number, z: number) {
+  b.cyl(0.14, 0.18, 0.06, 0x856442, x, top, z, { seg: 12 });
+  b.cyl(0.047, 0.055, 1.07, 0xb78a52, x, top + 0.05, z, { seg: 8 });
+  b.box(0.08, 0.075, 0.39, 0xb78a52, x, top + 1.07, z + 0.16);
+  b.cyl(0.08, 0.09, 0.12, 0x967044, x, top + 0.98, z + 0.32, { seg: 10 });
+  b.lathe([[0.35, 0], [0.35, 0.045], [0.26, 0.11], [0.12, 0.20], [0.075, 0.21]],
+    0x356459, x, top + 0.79, z + 0.32, { seg: 16 });
+  b.cyl(0.35, 0.34, 0.035, 0xe3b677, x, top + 0.775, z + 0.32, { seg: 16 });
+  b.cyl(0.31, 0.30, 0.032, 0xffe7b6, x, top + 0.75, z + 0.32, { seg: 16 });
+}
+
 /** Straight service counter of the given length with a till. */
 export function counter(b: Builder, len: number, theme: ThemeDef) {
   b.box(len, 0.9, 0.9, theme.counter, 0, 0, 0, { r: 0.07 });

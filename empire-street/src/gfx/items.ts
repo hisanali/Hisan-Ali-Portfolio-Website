@@ -522,11 +522,13 @@ interface Flight {
   done: (() => void) | null;
   active: boolean;
   delay: number;
+  hand?: THREE.Vector3;
 }
 
 /** Items hopping from one place to another along an arc. Flights are pooled. */
 export class Flights {
   private list: Flight[] = [];
+  onHandover?: (kind: ItemKind, from: THREE.Vector3, hand: THREE.Vector3, to: THREE.Vector3) => void;
 
   constructor(private pool: ItemPool) {}
 
@@ -553,7 +555,17 @@ export class Flights {
     f.arc = arc;
     f.done = done;
     f.delay = delay;
+    f.hand = undefined;
     f.active = true;
+    return f;
+  }
+
+  /** Bring the item to the server's hands, hold it for a beat, then pass it across. */
+  handover(kind: ItemKind, from: THREE.Vector3, hand: THREE.Vector3,
+    to: THREE.Vector3 | (() => THREE.Vector3), done: (() => void) | null) {
+    const f = this.launch(kind, from, to, done, 0.5, 0.2);
+    f.hand = hand.clone();
+    this.onHandover?.(kind, f.from, f.hand, f.to);
   }
 
   update(dt: number) {
@@ -572,12 +584,16 @@ export class Flights {
         if (done) done();
         continue;
       }
-      const t = f.t;
+      let t = f.t, from = f.from, to = f.to;
+      if (f.hand) {
+        if (t < 0.44) { to = f.hand; t = Math.min(1, t / 0.34); }
+        else { from = f.hand; t = (t - 0.44) / 0.56; }
+      }
       const e = t * t * (3 - 2 * t);
-      const x = f.from.x + (f.to.x - f.from.x) * e;
-      const z = f.from.z + (f.to.z - f.from.z) * e;
-      const y = f.from.y + (f.to.y - f.from.y) * e + Math.sin(t * Math.PI) * f.arc;
-      this.pool.set(f.kind, f.slot, x, y, z, t * 5, 1, 0);
+      const x = from.x + (to.x - from.x) * e;
+      const z = from.z + (to.z - from.z) * e;
+      const y = from.y + (to.y - from.y) * e + Math.sin(t * Math.PI) * f.arc;
+      this.pool.set(f.kind, f.slot, x, y, z, f.hand ? 0 : t * 5, 1, 0);
     }
   }
 }

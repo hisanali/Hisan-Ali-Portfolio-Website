@@ -1,4 +1,5 @@
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
+import { isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
 // inventory even after the last socket closes. Exactly one live socket runs the simulation.
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -45,8 +46,10 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose } = s.deserializeAttachment();
-      return { number, profile, pose, state: this.playerState(number) };
+      const { number, profile, pose, reaction } = s.deserializeAttachment();
+      const remaining = reaction ? reaction.until - Date.now() : 0;
+      return { number, profile, pose, state: this.playerState(number),
+        reaction: remaining > 0 ? { id: reaction.id, remaining } : undefined };
     });
   }
   playerState(n) {
@@ -123,6 +126,9 @@ export class EmpireRoom {
       const { x, y, z, rot, stride } = m.pose;
       const pose = { x, y, z, rot, stride };
       this.broadcast({ type: 'pose', number: a.number, pose }, s);
+    } else if (m.type === 'reaction' && isReaction(m.id)) {
+      s.serializeAttachment({ ...a, reaction: { id: m.id, until: Date.now() + REACTION_MS } });
+      this.broadcast({ type: 'reaction', number: a.number, id: m.id }, s);
     } else if (m.type === 'action' && !a.host && typeof m.action === 'string' && m.action.length < 20) {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       if (host)
@@ -132,6 +138,9 @@ export class EmpireRoom {
           id: String(m.id).slice(0, 50),
           scope: String(m.scope).slice(0, 50),
         });
+    } else if (a.host && m.type === 'handover' && typeof m.item === 'string' && /^[a-zA-Z0-9_-]{1,35}$/.test(m.item) &&
+      [m.from, m.hand, m.to].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) {
+      this.broadcast({ type: 'handover', item: m.item, from: m.from, hand: m.hand, to: m.to }, s);
     } else if (a.host && m.type === 'cash' && validCashUpdate(m)) {
       this.broadcast({ type: 'cash', balance: m.balance, lifetime: m.lifetime, pickups: m.pickups }, s);
     } else if (a.host && m.type === 'scene' && validScene(m.scene)) {

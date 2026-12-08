@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Game } from '../core/game';
 import type { SaveData } from '../core/state';
-import { ITEM_HEIGHT, type ItemPool } from '../gfx/items';
+import { ITEM_HEIGHT, type Flights, type ItemPool } from '../gfx/items';
+import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
 import { carMesh, truckMesh, scooterMesh, vanMesh } from '../gfx/models';
@@ -9,6 +10,8 @@ import { vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
 import { resumeRoom, type Entry } from './lobby';
+import { ReactionPicker } from './reaction-picker';
+import { isReaction, REACTIONS, REACTION_MS, type Reaction } from './reactions';
 import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
 
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride });
@@ -32,7 +35,8 @@ export class OnlineRoom {
   readonly code: string;
   private game!: Game;
   private pool!: ItemPool;
-  private members = new Map<number, { actor: Player; info: Member; label: HTMLElement; target: Position; poseTimeLeft: number }>();
+  private members = new Map<number, { actor: Player; info: Member; tag: HTMLElement; bubble: HTMLElement; timer?: number; target: Position; poseTimeLeft: number }>();
+  private picker?: ReactionPicker;
   friends: Player[] = [];
   private chip!: HTMLButtonElement;
   private panel!: HTMLDialogElement;
@@ -41,6 +45,7 @@ export class OnlineRoom {
   private characterIds = new WeakMap<Look, number>();
   private nextCharacterId = 1;
   private displayed = new Map<number, SceneCharacter>();
+  private held = new Map<number, { kind: ItemKind; slot: number }>();
   private blendTimeLeft = 0;
   private lastSceneAt = 0;
   private cars = new Map<number, THREE.Mesh>();
@@ -60,9 +65,12 @@ export class OnlineRoom {
     this.code = entry.code;
   }
 
-  attach(game: Game, pool: ItemPool) {
+  attach(game: Game, pool: ItemPool, flights: Flights) {
     this.game = game;
     this.pool = pool;
+    if (this.host) flights.onHandover = (item, from, hand, to) => {
+      if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() });
+    };
     for (const m of this.entry.welcome.players) this.add(m);
     const socket = this.entry.socket;
     socket.onmessage = (e) => {
@@ -77,9 +85,12 @@ export class OnlineRoom {
         if (this.host) game.persist(true);
         const member = this.members.get(m.number);
         member?.actor.stack.clear();
-        member?.label.remove();
+        clearTimeout(member?.timer);
+        member?.tag.remove();
         this.members.delete(m.number);
         this.updateRoster();
+      } else if (m.type === 'reaction' && isReaction(m.id)) {
+        this.showReaction(m.number, m.id);
       } else if (m.type === 'pose') {
         const member = this.members.get(m.number);
         if (member) {
@@ -87,6 +98,9 @@ export class OnlineRoom {
           member.poseTimeLeft = POSE_INTERVAL / 1000;
           if (m.final) Object.assign(member.actor, m.pose);
         }
+      } else if (m.type === 'handover' && !this.host && Object.prototype.hasOwnProperty.call(ITEM_HEIGHT, m.item)) {
+        flights.handover(m.item, new THREE.Vector3().fromArray(m.from), new THREE.Vector3().fromArray(m.hand),
+          new THREE.Vector3().fromArray(m.to), null);
       } else if (m.type === 'cash' && !this.host) {
         game.save.cash = m.balance;
         game.save.lifetime = m.lifetime;
@@ -222,13 +236,38 @@ export class OnlineRoom {
     };
     Object.assign(actor, pose);
     if (info.state) syncCarry(actor, info.state.carry);
-    const label = document.createElement('span');
+    const tag = document.createElement('div');
+    tag.className = 'player-tag';
+    const label = document.createElement(me ? 'button' : 'span');
     label.className = 'player-name';
     label.style.setProperty('--accent', OUTFITS[info.profile.outfit].color);
     label.textContent = info.profile.name + ' · ' + info.number;
-    document.getElementById('float-layer')!.append(label);
-    this.members.set(info.number, { actor, info, label, target: pose, poseTimeLeft: 0 });
+    const bubble = document.createElement('span');
+    bubble.className = 'player-reaction';
+    bubble.setAttribute('role', 'img');
+    bubble.hidden = true;
+    tag.append(label, bubble);
+    document.getElementById('float-layer')!.append(tag);
+    this.members.set(info.number, { actor, info, tag, bubble, target: pose, poseTimeLeft: 0 });
+    if (info.reaction && isReaction(info.reaction.id)) this.showReaction(info.number, info.reaction.id, info.reaction.remaining);
+    if (label instanceof HTMLButtonElement) {
+      this.picker = new ReactionPicker(this.game, label, (id) => {
+        if (!this.connected) return;
+        this.showReaction(info.number, id);
+        this.send({ type: 'reaction', id });
+      });
+    }
     this.updateRoster();
+  }
+
+  private showReaction(number: number, id: Reaction, duration = REACTION_MS) {
+    const member = this.members.get(number);
+    if (!member) return;
+    clearTimeout(member.timer);
+    member.bubble.textContent = REACTIONS[id].emoji;
+    member.bubble.setAttribute('aria-label', member.info.profile.name + ' · ' + REACTIONS[id].label);
+    member.bubble.hidden = false;
+    member.timer = window.setTimeout(() => { member.bubble.hidden = true; }, duration);
   }
 
   get connected() {
@@ -402,12 +441,15 @@ export class OnlineRoom {
       for (const args of this.scene.bubbles) bubbles.draw(...args);
     }
     const stage = this.game.stage;
-    for (const [n, { actor, label }] of this.members) {
+    for (const [n, { actor, tag }] of this.members) {
       if (n !== this.entry.welcome.number) actor.draw(chars, dt);
       point.set(actor.x, actor.y + 1.9, actor.z).project(stage.camera);
-      label.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
-      if (!label.hidden)
-        label.style.transform = `translate(${((point.x + 1) * stage.width) / 2}px,${((1 - point.y) * stage.height) / 2}px) translate(-50%,-100%)`;
+      tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
+      if (!tag.hidden) {
+        const x = (point.x + 1) * stage.width / 2, y = (1 - point.y) * stage.height / 2;
+        tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+        if (n === this.entry.welcome.number) this.picker?.position(x, y);
+      }
     }
   }
   private receiveScene(scene: StreetScene) {
@@ -421,12 +463,17 @@ export class OnlineRoom {
       const [x, y, z, rot, look, pose] = scene.chars[i];
       const prior = previous.get(id);
       if (prior && Math.hypot(x - prior[0], z - prior[2]) < 4) {
-        const { phase, stride, hop } = prior[5];
-        this.displayed.set(id, [prior[0], prior[1], prior[2], prior[3], look, { ...pose, phase, stride, hop }]);
+        const { phase, stride, hop, reach } = prior[5];
+        this.displayed.set(id, [prior[0], prior[1], prior[2], prior[3], look, { ...pose, phase, stride, hop, reach }]);
       } else {
         this.displayed.set(id, [x, y, z, rot, look, { ...pose }]);
       }
     });
+    for (const [id, { kind, slot }] of this.held) {
+      if (this.displayed.get(id)?.[5].heldItem === kind) continue;
+      this.pool.release(kind, slot);
+      this.held.delete(id);
+    }
     this.applyCars(scene);
   }
 
@@ -444,7 +491,20 @@ export class OnlineRoom {
       pose.phase += (target[5].phase - pose.phase) * k;
       pose.stride += (target[5].stride - pose.stride) * k;
       pose.hop += (target[5].hop - pose.hop) * k;
+      if (pose.reach || target[5].reach) {
+        const reach = pose.reach ?? 0;
+        pose.reach = reach + ((target[5].reach ?? 0) - reach) * k;
+      }
       chars.draw(...shown);
+      const kind = pose.heldItem;
+      if (kind && Object.prototype.hasOwnProperty.call(ITEM_HEIGHT, kind)) {
+        const id = scene.charIds![i];
+        let item = this.held.get(id);
+        if (!item) { item = { kind, slot: this.pool.alloc(kind) }; this.held.set(id, item); }
+        const [x, y, z, rot, look] = shown;
+        const front = look.scale * 0.46;
+        this.pool.set(kind, item.slot, x + Math.sin(rot) * front, y + look.scale * (pose.sitting ? 0.68 : 0.74), z + Math.cos(rot) * front, rot);
+      }
     }
     for (const car of scene.cars) {
       const mesh = this.cars.get(car.id)!;

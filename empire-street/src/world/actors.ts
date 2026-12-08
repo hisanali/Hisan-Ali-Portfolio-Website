@@ -27,6 +27,8 @@ export class Actor {
   phase = Math.random() * 6;
   stride = 0;
   hop = 0;
+  private reachTime = 0;
+  private reachAngle = 0;
   sitting = false;
   /** Running on the spot (a treadmill). */
   jog = false;
@@ -58,6 +60,11 @@ export class Actor {
 
   stop() { this.path = []; this.arrived = true; }
 
+  reachToward(x: number, z: number, delay = 0) {
+    this.reachAngle = Math.atan2(x - this.x, z - this.z);
+    this.reachTime = 0.5 + delay;
+  }
+
   /** Advance along the current path. */
   step(dt: number) {
     let moving = false;
@@ -84,7 +91,8 @@ export class Actor {
       }
       if (this.pathIdx >= this.path.length) this.arrived = true;
     }
-    if (this.arrived && this.faceAfter !== null) this.rot = angleLerp(this.rot, this.faceAfter, dt * 10);
+    const facing = this.reachTime > 0 ? this.reachAngle : this.faceAfter;
+    if (this.arrived && facing !== null) this.rot = angleLerp(this.rot, facing, dt * 12);
     this.animate(dt, moving || this.jog ? 1 : 0, this.speed);
   }
 
@@ -92,6 +100,7 @@ export class Actor {
     this.stride += (target - this.stride) * Math.min(1, dt * 12);
     this.phase += dt * (4.2 + speed * 1.9) * (0.25 + this.stride);
     this.hop = Math.max(0, this.hop - dt * 4);
+    this.reachTime = Math.max(0, this.reachTime - dt);
   }
 
   stackBase(out: THREE.Vector3): THREE.Vector3 {
@@ -112,6 +121,8 @@ export class Actor {
       pose.phase = this.phase;
       pose.stride = this.stride;
       pose.carrying = this.stack.count > 0;
+      pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
+      pose.heldItem = chars.recording ? this.stack.items[0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
       pose.hop = this.hop;

@@ -255,7 +255,7 @@ export class Game {
     // Every way a page can go away: closed, swiped off, put to sleep by the system.
     window.addEventListener('pagehide', () => { if (this.hasStarted) this.persist(true, true); });
     document.addEventListener('freeze', () => { if (this.hasStarted) this.persist(true, true); });
-    room?.attach(this, this.items);
+    room?.attach(this, this.items, this.flights);
     if (room) {
       if (this.player.y > HOME.storey / 2) this.home.level = 'upper';
       this.stage.snapTo(this.player.x,this.player.z);

@@ -3,6 +3,7 @@ import type { SaveData } from '../core/state';
 import type { CharacterRenderer } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
 import type { Profile } from './avatar';
+import type { Reaction } from './reactions';
 
 export interface Position {
   x: number;
@@ -19,6 +20,7 @@ export interface Member {
   number: number;
   profile: Profile;
   state: PlayerState | null;
+  reaction?: { id: Reaction; remaining: number };
 }
 export interface Welcome {
   number: number;

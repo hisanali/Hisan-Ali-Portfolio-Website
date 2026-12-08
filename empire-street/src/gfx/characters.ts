@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
+import type { ItemKind } from '../config/types';
 
 // Everyone in the game is a small jointed figure: a shaped body, a head with a face, arms that
 // bend at the elbow, legs that bend at the knee, hands and shoes, one of several haircuts, and
@@ -288,6 +289,8 @@ export interface Pose {
   /** 0 = standing still, 1 = full stride. */
   stride: number;
   carrying: boolean;
+  reach?: number;
+  heldItem?: ItemKind;
   sitting: boolean;
   /** Extra squash for a quick "hop" when reacting. */
   hop: number;
@@ -362,7 +365,8 @@ export class CharacterRenderer {
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
-    const lean = riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11);
+    const reach = pose.reach ?? 0;
+    const lean = riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : -sw * 0.16 * st;
     xform(body, root, 0, HIP, 0, lean, twist, 0);
     this.add('torso', look.shirt, body);
@@ -453,6 +457,12 @@ export class CharacterRenderer {
           elbow += (-0.25 - elbow) * up;
           splay += side * 0.35 * up;
         }
+      }
+      if (reach && !sitting) {
+        const weight = side > 0 ? reach : reach * 0.78;
+        upper += (-1.8 - upper) * weight;
+        elbow += (-0.28 - elbow) * weight;
+        splay += (-side * 0.35 - splay) * weight;
       }
       xform(joint, body, side * SHOULDER_X, SHOULDER_Y, 0, upper, 0, splay);
       this.add('armU', look.shirt, joint);

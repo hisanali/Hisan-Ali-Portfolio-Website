@@ -87,6 +87,8 @@ export function validScene(scene) {
         object(v[4]) &&
         ['skin', 'hair', 'shirt', 'pants', 'hatColor', 'scale'].every((k) => num(v[4][k])) &&
         object(v[5]) &&
+        (v[5].reach === undefined || (num(v[5].reach) && v[5].reach >= 0 && v[5].reach <= 1)) &&
+        (v[5].heldItem === undefined || id(v[5].heldItem)) &&
         num(v[5].phase) &&
         num(v[5].stride),
     ) &&

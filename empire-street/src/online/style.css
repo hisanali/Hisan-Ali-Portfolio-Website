@@ -239,10 +239,13 @@ button.online-chip {
   border-radius: 50%;
   background: var(--accent, #8de6ab);
 }
-.player-name {
+.player-tag {
   position: absolute;
   top: 0;
   left: 0;
+  display: flex;
+}
+.player-name {
   background: #26293dea;
   color: white;
   display: inline-flex;
@@ -258,6 +261,52 @@ button.online-chip {
 .room-details li:before {
   border: 1px solid #ffffff99;
 }
+button.player-name { pointer-events: auto; }
+button.player-name:after { content: '☺'; color: #ffda89; font: 15px/10px system-ui; }
+.player-reaction {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border-radius: 15px;
+  color: #33283d;
+  background: #fff9ed;
+  box-shadow: 0 2px 5px #22172950;
+  font: 24px/1.15 system-ui;
+}
+.player-reaction:after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 4px);
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+#reaction-picker {
+  --tray-width: min(284px, calc(100% - 16px));
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: var(--tray-width);
+  pointer-events: auto;
+  padding: 4px;
+  border-radius: 18px;
+  background: #fff9ed;
+  box-shadow: 0 3px 0 #ac794e, 0 5px 16px #21152755;
+}
+#reaction-picker button {
+  min-height: 44px;
+  border-radius: 13px;
+  padding: 0;
+  background: transparent;
+  font: 24px/1 system-ui;
+}
+#reaction-picker button:is(:hover, :focus-visible) { background: #f9e2bd; }
+button.player-name:focus-visible, #reaction-picker button:focus-visible { outline: 2px solid #267263; }
 .room-details {
   max-width: calc(100vw - 30px);
   color: var(--ink);

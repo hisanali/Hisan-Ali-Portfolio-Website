@@ -71,6 +71,33 @@ try {
   await bob.keyboard.up('d');
   await wait(alice, (initial) => window.__es.room.friends[0].x > initial + 1, x);
   console.log('PASS two identities, outfits, labels and live movement');
+  const actorPoint = (p) => p.evaluate(() => {
+    const { player, stage } = window.__es;
+    const v = stage.camera.position.clone().set(player.x, player.y + 0.85, player.z).project(stage.camera);
+    return { x: (1 + v.x) * stage.width / 2, y: (1 - v.y) * stage.height / 2 };
+  });
+  const clickActor = async (p, touch = false) => {
+    const { x, y } = await actorPoint(p);
+    if (touch) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.getByRole('group', { name: 'Choose a reaction' }).waitFor();
+  };
+  const { x: ax, y: ay } = await actorPoint(alice);
+  await alice.mouse.move(ax, ay);
+  await alice.mouse.down();
+  await alice.mouse.move(ax + 50, ay, { steps: 5 });
+  await alice.mouse.up();
+  assert.equal(await alice.locator('#reaction-picker').isVisible(), false);
+  await clickActor(alice);
+  await alice.getByRole('button', { name: 'Wave', exact: true }).click();
+  for (const p of [alice, bob]) await p.getByRole('img', { name: 'Ali · Wave' }).waitFor();
+  await clickActor(bob, true);
+  if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/reaction-picker.png' });
+  await bob.getByRole('button', { name: 'Love', exact: true }).tap();
+  for (const p of [alice, bob]) await p.getByRole('img', { name: 'Mia · Love' }).waitFor();
+  if (process.env.ES_SHOTS) await alice.screenshot({ path: process.env.ES_SHOTS + '/room-reactions.png' });
+  for (const p of [alice, bob]) await p.getByRole('img', { name: 'Mia · Love' }).waitFor({ state: 'hidden' });
+  console.log('PASS desktop and touch avatar reactions reach both devices and expire, dragging keeps movement');
   await moveTo(bob, 'grill');
   for (const p of [alice, bob]) await wait(p, () => window.__es.sites[0].save.unlocked.grill1);
   console.log('PASS guest built the grill on both devices');
@@ -111,6 +138,25 @@ try {
   await wait(alice, () => window.__es.save.flags['@cash']);
   await wait(bob, () => window.__es.save.lifetime > 0);
   const life = await bob.evaluate(() => window.__es.save.lifetime);
+  await bob.evaluate(() => {
+    const g = window.__es;
+    g.room.entry.socket.addEventListener('message', ({ data }) => {
+      const m = JSON.parse(data);
+      if (m.type === 'scene' && m.scene.chars.some(c => c[5].reach > 0.25 && c[4].apron)) window.sawStaffReach = true;
+      if (m.type === 'handover' && m.item === 'burger' && g.flights.list.some(f => f.active && f.hand && f.kind === 'burger')) window.sawFoodPass = true;
+      if (g.room.held.size > 0) window.sawCarriedItem = true;
+    });
+  });
+  const sales = await alice.evaluate(() => {
+    const g = window.__es, s = g.sites[0];
+    s.unlock('table1');
+    s.unlock('cashier');
+    s.services[0].stock.get('burger').setCount(16);
+    return s.services[0].sales;
+  });
+  await wait(bob, () => window.sawStaffReach && window.sawFoodPass && window.sawCarriedItem);
+  await wait(alice, n => window.__es.sites[0].services[0].sales > n, sales);
+  console.log('PASS staffed food handover, customer carrying the order, and completed sale across both devices');
   if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/street.png' });
   assert.equal(await alice.evaluate(() => localStorage.getItem('empire-street-save')), null);
   await alice.close();
