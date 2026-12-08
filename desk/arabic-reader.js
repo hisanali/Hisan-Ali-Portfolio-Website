@@ -35,7 +35,7 @@
   }
 
   async function json(name) {
-    const response = await fetch('/desk/locale/ar/' + name + '.json?v=1');
+    const response = await fetch('/desk/locale/ar/' + name + '.json?v=2');
     if (!response.ok) throw new Error('Arabic language file unavailable');
     return response.json();
   }
