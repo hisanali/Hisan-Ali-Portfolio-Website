@@ -69,4 +69,6 @@ markets = (('<a class="d-chip" href="/ar/' + path + '/">' + label + '</a>')
            for path, label in (('social-media-oman', 'عُمان'), ('uae', 'الإمارات'), ('ksa', 'السعودية'), ('qatar', 'قطر'), ('bahrain', 'البحرين'), ('kuwait', 'الكويت')))
 main = main.replace('class="h-topics"', 'id="gcc-markets" class="h-topics"')
 main = main.replace('GCC markets</a>', 'GCC markets</a>' + ''.join(markets))
+for section, bookmark in (("builds", "ar-free-tools"), ("insights", "ar-guides"), ("services", "ar-s1")):
+    main = re.sub(r'(<section [^>]*id="' + section + r'"[^>]*>)', r'\1<span id="' + bookmark + '"></span>', main, count=1)
 Localize().feed(main)
