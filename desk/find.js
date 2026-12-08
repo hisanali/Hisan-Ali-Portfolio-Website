@@ -19,7 +19,7 @@
 
   let entries = null;
   let loading = null;
-  const load = () => loading || (loading = fetch(`/desk/find.json`, { cache: 'no-cache' }).then((response) => {
+  const load = () => loading || (loading = fetch(arabic ? "/desk/locale/ar/find.json" : "/desk/find.json", { cache: 'no-cache' }).then((response) => {
     if (!response.ok) throw new Error(response.status);
     return response.json();
   }).then((list) => {

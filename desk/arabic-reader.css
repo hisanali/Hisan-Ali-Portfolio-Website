@@ -1,0 +1,4 @@
+@font-face{font-family:PortfolioArabic;src:url('/desk/fonts/noto-kufi-arabic.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF}
+html[lang="ar"] :where(body,button,input,select,textarea,h1,h2,h3,p,.d-mono,.d-btn,.d-h1,.d-h2,.tp-h1){font-family:PortfolioArabic,system-ui,sans-serif;letter-spacing:normal}
+html[lang="ar"] :is(.tp-h1,.d-h1,.d-h2){line-height:1.4}
+html[lang="ar"] :is(input[type=email],input[type=url],input[type=tel]){direction:ltr}

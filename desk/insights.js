@@ -37,7 +37,8 @@
   const index = new Map(cards.map((card) => [card, fold(`${card.querySelector('.in-card-txt').textContent} ${card.dataset.t.split(' ').map((key) => names.get(key) || '').join(' ')}`)]));
 
   const keep = () => {
-    const next = new URLSearchParams();
+    const next = new URLSearchParams(location.search);
+    for (const key of ['q', 'topic', 'local', 'sort']) next.delete(key);
     if (state.q) next.set('q', state.q);
     if (state.topic) next.set('topic', state.topic);
     if (state.local) next.set('local', '1');
@@ -51,7 +52,7 @@
     let match = cards.filter((card) => {
       if (state.topic && !card.dataset.t.split(' ').includes(state.topic)) return false;
       if (state.local && !card.hasAttribute('data-l')) return false;
-      const text = index.get(card);
+      const text = document.documentElement.lang === 'ar' ? index.get(card) + ' ' + card.textContent.toLowerCase() : index.get(card);
       return terms.every((term) => text.includes(term));
     });
     const skipLatest = !state.q && !state.topic && !state.local && state.sort === 'new' && latest.size > 0;

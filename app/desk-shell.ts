@@ -8,7 +8,7 @@ import { fillInsights } from './insights-catalog.ts';
 import { fillRecent } from './recent.ts';
 import { fillTemplates, templates } from './templates-catalog.ts';
 
-const version = '20261214-1';
+const version = '20261214-2';
 
 export function isDeskPage(html: string) {
   return /<html\b[^>]*\bdata-shell=["']desk["']/i.test(html);
@@ -119,50 +119,125 @@ export const sections: Section[] = [
 ];
 
 // Arabic pages: the same desk in Arabic. Services and the Gulf menu lead to Arabic pages;
-// the rest of the site is in English, so those links say so.
+// Other sections use their page-specific Arabic reading mode.
 const arSections: Section[] = [
-  { key: 'services', label: 'الخدمات', href: '/ar/', note: 'سيو وإعلانات ووسائل تواصل', icon: 'services', color: '#2343ee', menu: [
+  { key: 'services', label: 'الخدمات', href: '/services/?lang=ar', note: 'سيو وإعلانات ووسائل تواصل', icon: 'services', color: '#2343ee', menu: [
     { label: 'تحسين محركات البحث في عُمان', href: '/ar/seo-oman/' },
     { label: 'إعلانات جوجل في عُمان', href: '/ar/google-ads-oman/' },
     { label: 'إدارة وسائل التواصل في عُمان', href: '/ar/social-media-oman/' },
     'rule',
-    { label: 'كل الخدمات', href: '/services/', hint: 'English' }
+    { label: 'كل الخدمات', href: '/services/?lang=ar' }
   ] },
-  { key: 'gcc', label: 'الخليج', href: '/ar/uae/', note: 'التسويق في دول الخليج', icon: 'globe', color: '#14b886', ink: '#0d1122', menu: [
+  { key: 'gcc', label: 'الخليج', href: '/ar/#gcc-markets', note: 'التسويق في دول الخليج', icon: 'globe', color: '#14b886', ink: '#0d1122', menu: [
     { label: 'الإمارات', href: '/ar/uae/' },
     { label: 'السعودية', href: '/ar/ksa/' },
     { label: 'قطر', href: '/ar/qatar/' },
     { label: 'البحرين', href: '/ar/bahrain/' },
     { label: 'الكويت', href: '/ar/kuwait/' },
     'rule',
-    { label: 'أسواق الخليج', href: '/gcc/', hint: 'English' }
+    { label: 'أسواق الخليج', href: '/gcc/?lang=ar' }
   ] },
-  { key: 'work', label: 'الأعمال', href: '/work/', note: 'مواقع العملاء والدراسات', icon: 'work', color: '#0d1122', menu: [
-    { label: 'المواقع', href: '/work/#client-sites', hint: 'English' },
-    { label: 'الدراسات والأبحاث', href: '/work/#studies', hint: 'English' }
+  { key: 'work', label: 'الأعمال', href: '/work/?lang=ar', note: 'مواقع العملاء والدراسات', icon: 'work', color: '#0d1122', menu: [
+    { label: 'المواقع', href: '/work/?lang=ar#client-sites' },
+    { label: 'الدراسات والأبحاث', href: '/work/?lang=ar#studies' }
   ] },
-  { key: 'tools', label: 'الأدوات', href: '/tools/', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
+  { key: 'templates', label: 'القوالب', href: '/templates/?lang=ar', note: 'نماذج مواقع ومتاجر وتطبيقات', icon: 'templates', color: '#8b7bff', menu: [
+    { label: 'المتاجر الإلكترونية', href: '/templates/?type=shop&amp;lang=ar#all' },
+    { label: 'التطبيقات', href: '/templates/?type=app&amp;lang=ar#all' },
+    { label: 'المواقع ثلاثية الأبعاد', href: '/templates/?style=3d&amp;lang=ar#all' }
+  ] },
+  { key: 'play', label: 'الألعاب', href: '/games/?lang=ar', note: 'ألعاب وعوالم تفاعلية', icon: 'play', color: '#ff4a26' },
+  { key: 'tools', label: 'الأدوات', href: '/tools/?lang=ar', note: 'مجانية وخاصة في متصفحك', icon: 'tools', color: '#ffc531', ink: '#0d1122', menu: [
     { label: 'حاسبة ميزانية إعلانات جوجل', href: '/ar/tools/google-ads-calculator/' },
     { label: 'مولّد روابط واتساب', href: '/ar/tools/whatsapp-link-generator/' },
     { label: 'مولّد رموز QR', href: '/ar/tools/qr-code-generator/' },
     { label: 'الكلمات المفتاحية والوسوم', href: '/ar/tools/keyword-hashtag-builder/' },
     { label: 'تحويل الصور إلى PDF', href: '/ar/tools/image-to-pdf/' },
     'rule',
-    { label: 'فحص النمو في 3 دقائق', href: '/growth-diagnostic/', hint: 'English' },
-    { label: 'اختبار سرعة الصفحة', href: '/speed-test/', hint: 'English' },
-    { label: 'كل الأدوات', href: '/tools/', hint: 'English' }
+    { label: 'فحص النمو في 3 دقائق', href: '/growth-diagnostic/?lang=ar' },
+    { label: 'اختبار سرعة الصفحة', href: '/speed-test/?lang=ar' },
+    { label: 'كل الأدوات', href: '/tools/?lang=ar' }
   ] },
-  { key: 'insights', label: 'المقالات', href: '/ar/#ar-guides', note: 'أدلة لعُمان والخليج', icon: 'insights', color: '#ff4a26', menu: [
+  { key: 'insights', label: 'المقالات', href: '/blog/?lang=ar', note: 'أدلة لعُمان والخليج', icon: 'insights', color: '#ff4a26', menu: [
     { label: 'خدمات التسويق الرقمي', href: '/ar/blog/digital-marketing-services-oman/' },
     { label: 'خدمات توليد العملاء المحتملين', href: '/ar/blog/lead-generation-services-oman/' },
     { label: 'ملف النشاط التجاري على جوجل', href: '/ar/blog/google-business-profile-oman/' },
     { label: 'اختيار وكالة التسويق الرقمي', href: '/ar/blog/digital-marketing-agency-oman/' },
     { label: 'التسويق عبر فيسبوك', href: '/ar/blog/facebook-marketing-oman-2026/' },
     'rule',
-    { label: 'كل المقالات', href: '/blog/', hint: 'English' }
+    { label: 'كل المقالات', href: '/blog/?lang=ar' }
   ] },
-  { key: 'about', label: 'نبذة عني', href: '/about/', note: 'من أنا', icon: 'about', color: '#59607a' }
+  { key: 'about', label: 'نبذة عني', href: '/about/?lang=ar', note: 'من أنا', icon: 'about', color: '#59607a' }
 ];
+
+// Share the English menu destinations and retain the additional regional Arabic links.
+const menuLabels: Record<string, string> = {
+  "Websites": "المواقع الإلكترونية",
+  "Bella Bathwares": "بيلا باثوريس",
+  "Research and studies": "البحوث والدراسات",
+  "All work": "جميع الأعمال",
+  "3D websites": "مواقع ثلاثية الأبعاد",
+  "Animated websites": "مواقع بتصاميم متحركة",
+  "Online shops": "المتاجر الإلكترونية",
+  "Apps": "التطبيقات",
+  "All templates": "جميع القوالب",
+  "Get found": "الظهور في نتائج البحث",
+  "SEO and local search": "تحسين محركات البحث والبحث المحلي",
+  "Google Ads": "إعلانات جوجل",
+  "Meta, TikTok and LinkedIn ads": "إعلانات ميتا وتيك توك ولينكدإن",
+  "Social media management": "إدارة حسابات التواصل الاجتماعي",
+  "Build": "التصميم والتطوير",
+  "Websites and landing pages": "المواقع الإلكترونية وصفحات الهبوط",
+  "Creative and design": "الإبداع والتصميم",
+  "Video and reels": "الفيديو ومقاطع الريلز",
+  "AI and automation": "الذكاء الاصطناعي والأتمتة",
+  "Plan and measure": "التخطيط والقياس",
+  "Strategy and growth": "الاستراتيجية والنمو",
+  "Analytics and CRO": "التحليلات وتحسين معدل التحويل",
+  "Free 3-minute check-up": "تقييم تسويقي مجاني في ٣ دقائق",
+  "Typing Trainer": "مدرّب الطباعة",
+  "PDF Editor": "محرّر PDF",
+  "Packaging Studio": "استوديو التغليف",
+  "Canvas Studio": "استوديو الرسم الحر",
+  "Cube Studio": "استوديو المكعبات",
+  "Page Speed Test": "اختبار سرعة الصفحة",
+  "Growth Check-up": "تقييم الأداء التسويقي",
+  "All tools": "جميع الأدوات",
+  "Games": "الألعاب",
+  "Afterdark": "Afterdark",
+  "Evermile": "إيفرميل",
+  "Night Drift": "Night Drift",
+  "Football": "كرة القدم",
+  "Chess": "الشطرنج",
+  "3D worlds": "عوالم ثلاثية الأبعاد",
+  "Tideworn": "Tideworn",
+  "Eight Worlds": "ثمانية عوالم",
+  "Noctiluca": "Noctiluca",
+  "Foundry": "Foundry",
+  "Quick games": "ألعاب سريعة",
+  "All games": "جميع الألعاب",
+  "SEO strategy hub": "دليل استراتيجيات تحسين محركات البحث",
+  "Google Ads guides": "أدلة إعلانات جوجل",
+  "Meta and social": "ميتا ومنصات التواصل",
+  "Start a business in Oman": "تأسيس مشروع في عُمان",
+  "Oman in Numbers 2026": "عُمان بالأرقام 2026",
+  "The Oman Marketing Year 2027": "عام التسويق في عُمان 2027",
+  "All insights": "جميع المقالات"
+};
+
+for (const section of arSections) {
+  const source = sections.find(item => item.key === section.key);
+  if (!source?.menu) continue;
+  const entries: Item[] = source.menu.map(item => {
+    if (item === 'rule') return item;
+    if ('heading' in item) return { heading: menuLabels[item.heading] };
+    const url = new URL(item.href, 'https://hisanali.com');
+    url.searchParams.set('lang', 'ar');
+    return { label: menuLabels[item.label], href: url.pathname + url.search + url.hash };
+  });
+  const regional = section.menu?.filter(item => typeof item === 'object' && 'href' in item && item.href.startsWith('/ar/')) || [];
+  section.menu = regional.length ? [...regional, 'rule', ...entries] : entries;
+}
 
 function activeKeyAr(pathname: string) {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
@@ -256,7 +331,7 @@ export function deskHeaderAr(pathname: string, english: string) {
     const id = `d-sub-${section.key}`;
     return `<li><div class="d-sheet-row"><a href="${section.href}"${section.key === here ? ' aria-current="page"' : ''}><s style="--c:${section.color};--k:${section.ink || '#fff'}">${icon(section.icon)}</s><span>${section.label}<br><small>${section.note}</small></span></a>${links.length ? `<button type="button" aria-expanded="false" aria-controls="${id}" aria-label="روابط ${section.label}" data-d-sub>${icon('down')}</button>` : ''}</div>${links.length ? `<div class="d-sheet-sub" id="${id}" hidden>${links.map((link) => `<a href="${link.href}">${label(link)}</a>`).join('')}</div>` : ''}</li>`;
   }).join('');
-  const dock = arSections.filter((section) => section.key !== 'about' && section.key !== 'work').map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
+  const dock = arSections.filter((section) => !['about', 'work', 'templates', 'gcc'].includes(section.key)).map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
   const chat = 'https://wa.me/96896110846?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%20%D8%AD%D8%B3%D8%A7%D9%86%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A8%D8%AF%D8%A1%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9.';
 
   return `${sprite}
@@ -303,7 +378,7 @@ export const deskFooterAr = `<footer class="d-foot">
       </div>
       <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a><a href="/ar/tools/keyword-hashtag-builder/">الوسوم</a><a href="/ar/tools/image-to-pdf/">الصور إلى PDF</a><a href="/ar/#ar-guides">أدلة بالعربية</a></nav>
       <nav aria-label="دول الخليج"><h2>دول الخليج</h2><a href="/ar/uae/">الإمارات</a><a href="/ar/ksa/">السعودية</a><a href="/ar/qatar/">قطر</a><a href="/ar/bahrain/">البحرين</a><a href="/ar/kuwait/">الكويت</a></nav>
-      <nav aria-label="English" lang="en"><h2>English</h2><a href="/" hreflang="en">Home</a><a href="/work/" hreflang="en">Work</a><a href="/services/" hreflang="en">Services</a><a href="/blog/" hreflang="en">Insights</a><a href="/tools/" hreflang="en">Tools</a><a href="/games/" hreflang="en">Play</a><a href="/about/" hreflang="en">About</a></nav>
+      <nav aria-label="تصفّح الموقع"><h2>تصفّح الموقع</h2><a href="/work/?lang=ar">الأعمال</a><a href="/templates/?lang=ar">القوالب</a><a href="/services/?lang=ar">الخدمات</a><a href="/blog/?lang=ar">المقالات</a><a href="/tools/?lang=ar">الأدوات</a><a href="/games/?lang=ar">الألعاب</a><a href="/about/?lang=ar">نبذة عني</a><a href="/ar/contact/">تواصل معي</a></nav>
     </div>
     <div class="d-foot-low">
       <span>© 2026 حسان علي · مسقط، عُمان</span>
@@ -354,7 +429,7 @@ export function applyDeskShell(html: string, pathname: string) {
   const arabic = /<html\b[^>]*\blang=["']ar\b/i.test(html);
   const english = arabic ? (html.match(/<link rel="alternate" hreflang="en" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || '/') : '';
   // an English page with an Arabic twin sends its العربية button there
-  const arabicTwin = arabic ? '' : (html.match(/<link rel="alternate" hreflang="ar" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || '/ar/');
+  const arabicTwin = arabic ? '' : (html.match(/<link rel="alternate" hreflang="ar" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || (pathname === '/' ? '/ar/' : pathname + '?lang=ar'));
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname, arabicTwin), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));

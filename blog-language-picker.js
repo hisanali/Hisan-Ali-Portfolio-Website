@@ -101,6 +101,13 @@
     function apply(language, announce) {
         if (!supported.includes(language)) language = "en";
         var localized = config.translations[language];
+        const selected = new URL(location.href).searchParams.get("lang");
+        if (language === "ar" && selected !== "ar" || announce && selected === "ar" && language !== "ar") {
+            const url = new URL(location.href);
+            url.searchParams.set("lang", language);
+            location.assign(url.href);
+            return;
+        }
         document.documentElement.lang = language;
         document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
         currentLabel.textContent = names[language];
@@ -120,21 +127,21 @@
         setText(".blog-post-header .blog-category", copy.category);
         setText(".blog-post-header h1", copy.heading);
         metaRow.querySelectorAll("span").forEach(function (item, index) {
-            var value = original.meta[index];
+            var value = copy.meta?.[index] || original.meta[index];
             if (value != null && !/data-key|[<>]|ZXQ|ZXZ/i.test(String(value))) {
                 item.innerHTML = value;
             }
         });
         article.innerHTML = safeArticle(copy.article);
-        setText(".author-card h3", original.authorName);
-        setText(".author-card .author-title", original.authorTitle);
-        setText(".author-card > p:last-of-type", original.authorBio);
-        setText(".related-posts h3", original.relatedHeading);
-        setList(".related-post-item h4", original.relatedTitles);
-        setList(".related-post-item .meta", original.relatedMeta);
-        setText(".cta-content h2", original.ctaHeading);
-        setText(".cta-content > p", original.ctaText);
-        setText(".cta-content .btn-primary span", original.ctaButton);
+        setText(".author-card h3", copy.authorName);
+        setText(".author-card .author-title", copy.authorTitle);
+        setText(".author-card > p:last-of-type", copy.authorBio);
+        setText(".related-posts h3", copy.relatedHeading);
+        setList(".related-post-item h4", copy.relatedTitles);
+        setList(".related-post-item .meta", copy.relatedMeta);
+        setText(".cta-content h2", copy.ctaHeading);
+        setText(".cta-content > p", copy.ctaText);
+        setText(".cta-content .btn-primary span", copy.ctaButton);
 
         var url = new URL(window.location.href);
         if (language === "en") url.searchParams.delete("lang");
