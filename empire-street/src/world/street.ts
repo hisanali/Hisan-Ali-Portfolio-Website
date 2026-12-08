@@ -16,6 +16,12 @@ import type { AABB } from './nav';
 // east end of the street is built lazily when the player first walks toward it.
 
 export const SIDEWALK_Z = 3.3;
+const ALLEY_BACK = -18.9;
+const ALLEY_FRONT = -13.5;
+// West of the drive-through the home occupies part of the alley strip. Use the
+// centre of the remaining asphalt so the whole car clears the garden fence.
+export const DRIVE_EXIT_Z = (ALLEY_BACK + HOME.z0) / 2;
+
 /** Tyres follow the dropped kerb and descend onto the service road behind the shops. */
 export function vehicleGround(z: number) {
   const street = THREE.MathUtils.smoothstep(z, SIDEWALK_Z - 0.3, SIDEWALK_Z + 0.4);
@@ -233,7 +239,7 @@ export class Street {
     b.box(L, 0.14, SIDEWALK_Z, PAVING, cx, -0.16, SIDEWALK_Z / 2);
     kerb(b, SIDEWALK_Z + 0.15, 1, [...CROSSWALKS, ...DRIVEWAYS]);
     b.box(L, 0.14, 3.0, PAVING, cx, -0.16, 14.1);
-    b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
+    b.box(L, 0.1, ALLEY_FRONT - ALLEY_BACK, 0x6a7080, cx, -0.22, (ALLEY_FRONT + ALLEY_BACK) / 2);
     const nearPavement = pavedStrip(L, SIDEWALK_Z, 2, PAVING, PAVING_D, true);
     nearPavement.position.set(cx, 0, SIDEWALK_Z / 2);
     const farPavement = pavedStrip(L, 3, 2.5, PAVING, PAVING_D);
@@ -357,10 +363,7 @@ export class Street {
       if (DRIVEWAYS.some(([a, b]) => x + 1 > a - 0.3 && x + 1 < b + 0.3)) continue;
       if (CROSSINGS.some(c => Math.abs(x + 1 - c) < 1.8)) continue;
       if (GATES.some((g) => Math.abs(x + 1 - g.x) < 4.7)) continue;
-      M.lampPost(b.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); b.pop();
-      M.lampGlow(glow.push(x + 1, 0, SIDEWALK_Z - 0.35, -Math.PI / 2)); glow.pop();
-      // the lamp's head hangs out over the kerb: a warm pool on the road and the pavement under it
-      night.fixture(x + 1, 3.62, SIDEWALK_Z + 0.4, 0.7, 0xffc878, 6.4, 0.83);
+      M.streetLamp(b, glow, night, x + 1, SIDEWALK_Z - 0.35, 1);
       this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
     }
     // street furniture along the kerb, between the lamps
@@ -383,9 +386,7 @@ export class Street {
     }
     for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
-      M.lampPost(b.push(x, -0.16, 12.85, Math.PI / 2)); b.pop();
-      M.lampGlow(glow.push(x, -0.16, 12.85, Math.PI / 2)); glow.pop();
-      night.fixture(x, 3.46, 12.1, 0.7, 0xffc878, 6.4, 0.83);
+      M.streetLamp(b, glow, night, x, 12.85, -1);
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;

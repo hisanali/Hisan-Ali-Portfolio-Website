@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carGroundShadow } from './car-shadow';
+import type { NightBuilder } from './night';
 import { canopy } from './decor';
 import type { ThemeDef } from '../config/types';
 import { Builder, MAT, shade } from './builder';
@@ -816,15 +817,47 @@ export function bush(b: Builder, s = 1) {
   b.sphere(0.36 * s, 0x4aa35c, -0.38 * s, 0.28 * s, -0.05, { seg: 7 });
 }
 
-export function lampPost(b: Builder) {
-  b.cyl(0.14, 0.18, 0.3, 0x39404d, 0, 0, 0, { seg: 8 });
-  b.cyl(0.06, 0.07, 3.6, 0x39404d, 0, 0.3, 0, { seg: 8 });
-  b.box(0.9, 0.08, 0.1, 0x39404d, 0.4, 3.82, 0);
-  b.box(0.5, 0.1, 0.24, 0x39404d, 0.75, 3.74, 0, { r: 0.04 });
-}
+// The swept arm is shared by the lamps on both pavements. Local +z points into the road.
+const streetLampArm = new THREE.TubeGeometry(new THREE.CubicBezierCurve3(
+  new THREE.Vector3(0, 3.40, 0), new THREE.Vector3(0, 4.38, 0),
+  new THREE.Vector3(0, 4.48, 0.64), new THREE.Vector3(0, 4.22, 1.19),
+), 9, 0.062, 7, false);
+const lanternZ = 1.19;
+const glassBase = 3.53;
+const glassHeight = 0.48;
+const glassBottom = 0.18;
+const glassTop = 0.26;
+const lanternSides = { seg: 6 };
 
-export function lampGlow(b: Builder) {
-  b.box(0.42, 0.05, 0.18, 0xfff2b8, 0.75, 3.7, 0);
+export function streetLamp(b: Builder, glow: Builder, night: NightBuilder, x: number, z: number, side: 1 | -1) {
+  const yaw = side === 1 ? 0 : Math.PI;
+  const iron = 0x374b4b, edge = 0x576a66;
+  b.push(x, 0, z, yaw);
+  // Cast pedestal, tapered shaft and an inset service cover on the pavement side.
+  b.lathe([[0.22, 0], [0.22, 0.085], [0.18, 0.12], [0.15, 0.19], [0.14, 0.57], [0.105, 0.65],
+    [0.081, 0.68], [0.059, 3.45]], iron, 0, 0, 0, { seg: 10 });
+  b.cyl(0.134, 0.146, 0.045, edge, 0, 0.576, 0, { seg: 10 });
+  b.box(0.116, 0.27, 0.026, edge, 0, 0.22, -0.134, { r: 0.01 });
+  b.custom(streetLampArm.clone(), iron, 0, 0, 0);
+  // The hood shades the top while the six opal panes remain visible from the player's camera.
+  const top = glassBase + glassHeight;
+  b.lathe([[0.28, 0], [0.356, 0.025], [0.356, 0.066], [0.25, 0.102], [0.11, 0.18], [0.053, 0.20]],
+    iron, 0, top, lanternZ, lanternSides);
+  b.cyl(0.098, 0.067, 0.11, edge, 0, top + 0.163, lanternZ, lanternSides);
+  b.cyl(glassTop, glassBottom, glassHeight, 0xc7d1c7, 0, glassBase, lanternZ, lanternSides);
+  b.lathe([[0.04, -0.13], [0.09, -0.098], [0.19, -0.056], [0.21, -0.01], [0.20, 0.036]],
+    iron, 0, glassBase, lanternZ, lanternSides);
+  const flare = glassTop - glassBottom;
+  const ribLength = Math.hypot(glassHeight, flare);
+  for (let i = 0; i < 6; i++) {
+    b.push(0, glassBase, lanternZ, i * Math.PI / 3);
+    b.cyl(0.018, 0.016, ribLength, edge, 0, (glassHeight - ribLength) / 2,
+      (glassTop + glassBottom) / 2, { rx: Math.atan2(flare, glassHeight), seg: 5 });
+    b.pop();
+  }
+  b.pop();
+  glow.push(x, 0, z, yaw).cyl(glassTop, glassBottom, glassHeight, 0xffe0ab, 0, glassBase, lanternZ, lanternSides).pop();
+  night.streetFixture(x, glassBase + glassHeight / 2, z + side * lanternZ, side);
 }
 
 /** A candle in a little glass jar, in the middle of a dining table. */

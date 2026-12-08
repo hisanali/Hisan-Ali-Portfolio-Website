@@ -18,7 +18,7 @@ import * as M from '../gfx/models';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
-import { vehicleGround } from './street';
+import { DRIVE_EXIT_Z, vehicleGround } from './street';
 import { buildShell, type Shell } from './shell';
 
 export interface Ctx {
@@ -2596,8 +2596,9 @@ export class Site {
     if (car.service.def.kind === 'delivery') return [car.x + 2.5, 5.7, car.x + 6, 7.2, this.x0 + 46, 7.3];
     // Washed cars leave by the back of the bay and turn east down the service road.
     if (car.service.def.kind === 'bay') return [car.x, -this.depth - 1.4, car.x + 2.6, -this.depth - 3.6, this.x0 + 50, -this.depth - 3.6];
-    const lx = this.x0 - 2.8;
-    return [lx, -this.depth - 1.5, lx - 2.5, -this.depth - 3.6, this.x0 - 44, -this.depth - 3.6];
+    // Stay in the window lane until the rear axle is clear of the house plot.
+    // setCarRoute rounds the turn into the westbound service road.
+    return [car.x, DRIVE_EXIT_Z, this.x0 - 44, DRIVE_EXIT_Z];
   }
 
   private setCarRoute(car: Car, pts: number[]) {

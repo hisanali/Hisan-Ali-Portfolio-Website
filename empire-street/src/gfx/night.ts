@@ -132,7 +132,7 @@ export function lightWorkSurface(mesh: THREE.Mesh, x: number, y: number, z: numb
   mesh.material = taskMaterial;
 }
 
-interface LampSpill { x: number; z: number; radius: number; power: number }
+interface LampSpill { x: number; z: number; radius: number; power: number; crossStreetRadius?: number }
 
 const spillSources = new Map<THREE.BufferGeometry, LampSpill[]>();
 const spillMap = { value: new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat) };
@@ -159,11 +159,11 @@ function bakeSpill() {
   const width = Math.ceil(Math.max(0, ...lamps.map(l => l.x + l.radius))) - x0 + 2;
   const depth = Math.ceil(Math.max(0, ...lamps.map(l => l.z + l.radius))) - z0 + 2;
   const data = new Uint8Array(width * depth);
-  for (const { x, z, radius, power } of lamps) {
+  for (const { x, z, radius, power, crossStreetRadius = radius } of lamps) {
     const lx = x - x0, lz = z - z0;
-    for (let j = Math.floor(lz - radius); j <= Math.ceil(lz + radius); j++) {
+    for (let j = Math.floor(lz - crossStreetRadius); j <= Math.ceil(lz + crossStreetRadius); j++) {
       for (let i = Math.floor(lx - radius); i <= Math.ceil(lx + radius); i++) {
-        const r2 = ((i + 0.5 - lx) ** 2 + (j + 0.5 - lz) ** 2) / (radius * radius);
+        const r2 = ((i + 0.5 - lx) / radius) ** 2 + ((j + 0.5 - lz) / crossStreetRadius) ** 2;
         if (r2 >= 1) continue;
         const index = j * width + i;
         // Blend overlapping glow smoothly, keeping some headroom at clustered fixtures.
@@ -275,6 +275,12 @@ export class NightBuilder {
   fixture(x: number, y: number, z: number, size: number, color: number, radius: number, power: number) {
     this.halo(x, y, z, size, color, 0.8);
     this.spill.push({ x, z, radius, power });
+  }
+
+  /** Road optics spread the light along the street, with the brightest area just beyond the lens. */
+  streetFixture(x: number, y: number, z: number, side: 1 | -1) {
+    this.halo(x, y, z, 0.40, 0xffe1ae, 0.67);
+    this.spill.push({ x, z: z + side * 0.32, radius: 7.45, crossStreetRadius: 5.45, power: 0.93 });
   }
 
   build(worldX = 0, worldZ = 0, yaw = 0): THREE.Group {
