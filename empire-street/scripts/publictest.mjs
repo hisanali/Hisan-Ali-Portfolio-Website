@@ -304,6 +304,40 @@ const sun = await page.evaluate(() => {
 });
 check('the shadow box only moves in whole texels, so shadow edges hold still', sun.worst < 0.01, JSON.stringify(sun));
 
+// A wide view used to extend beyond the shadow map. As the player walked, entire shadows
+// could switch on or off inside the visible area even with the texel grid held steady.
+const originalViewport = page.viewportSize();
+await page.setViewportSize({ width: 1280, height: 600 });
+const coverage = await page.evaluate(() => {
+  const st = window.__es.stage;
+  const oldView = st.yaw === 0 ? 'straight' : st.yaw < 0 ? 'left' : 'right';
+  const oldZoom = st.zoom;
+  let worst = 0;
+  for (const view of ['left', 'straight', 'right']) {
+    st.setView(view);
+    for (const zoom of [0.85, 1.8]) {
+      st.setZoom(zoom, true);
+      st.follow(8, -2, 1 / 30);
+      st.camera.updateMatrixWorld();
+      st.sun.updateMatrixWorld();
+      st.sun.shadow.updateMatrices(st.sun);
+      for (const x of [-1, 1]) for (const y of [-1, 1]) {
+        const eye = st.camera.position;
+        const ray = eye.clone().set(x, y, 0).unproject(st.camera).sub(eye);
+        for (const h of [0, 3.6]) {
+          const corner = eye.clone().addScaledVector(ray, (h - eye.y) / ray.y).project(st.sun.shadow.camera);
+          worst = Math.max(worst, Math.abs(corner.x), Math.abs(corner.y), Math.abs(corner.z));
+        }
+      }
+    }
+  }
+  st.setView(oldView);
+  st.setZoom(oldZoom, true);
+  return worst;
+});
+await page.setViewportSize(originalViewport);
+check('shadows cover the visible floor and shop walls at both zoom limits on a wide screen', coverage < 1, String(coverage));
+
 // ---- the gates: nothing stands in front of a district's billboard, from any camera angle ----
 await goTo(421, 1.6);
 await gameWait(0.5);

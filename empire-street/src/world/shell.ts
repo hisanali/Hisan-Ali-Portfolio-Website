@@ -4,7 +4,8 @@ import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
-import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, floorFinish, type FloorStyle, framedArt, wallFinish, wallShelf, type WallStyle, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
+import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
+import { shopSurfaces, type FloorStyle, type WallStyle } from '../gfx/surfaces';
 import type { AABB } from './nav';
 
 // The building itself: floor, cut-away walls, doorway, sign and fixed decor. Built in
@@ -120,26 +121,14 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const SIDE_H = 1.8;
   const FRONT_H = 0.72;
 
-  // floor: base colour with a checker of inset tiles
-  b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.13, -D / 2);
-  b.box(W, 0.1, D, t.floorA, W / 2, -0.1, -D / 2);
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
-  floorFinish(b, inside.floor, W, D, t.floorA, t.floorB, hash(def.id));
-  // a border of darker tiles round the edge of the floor
-  const edge = shade(t.floorA, -0.14);
-  b.box(W, 0.014, 0.28, edge, W / 2, 0, -0.14 - 0.02);
-  b.box(W, 0.014, 0.28, edge, W / 2, 0, -D + 0.14);
-  b.box(0.28, 0.014, D, edge, 0.14, 0, -D / 2);
-  b.box(0.28, 0.014, D, edge, W - 0.14, 0, -D / 2);
-  // kitchen / work area floor strip along the back wall
-  b.box(Math.min(W, sh.w) - 0.2, 0.021, 2.3, shade(t.floorB, -0.12), Math.min(W, sh.w) / 2, 0, -D + 1.25);
+  b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
 
   // back wall
   b.box(W + WALL_T * 2, BACK_H, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
   b.box(W + WALL_T * 2 + 0.1, 0.22, WALL_T + 0.1, t.wallTrim, W / 2, BACK_H, -D - WALL_T / 2);
   b.box(W, 0.5, 0.06, t.wallTrim, W / 2, 0, -D + 0.03);
   b.box(W, 0.1, 0.05, shade(t.wall, -0.1), W / 2, 1.6, -D + 0.03);
-  wallFinish(b, inside.wall, 0, W, 1.66, BACK_H, -D + 0.02, t.wall, hash(def.id));
   // panelling below the dado rail
   b.box(W, 0.06, 0.07, shade(t.wallTrim, -0.08), W / 2, 1.1, -D + 0.04);
   for (let x = 0.55; x < W - 0.3; x += 1.1) b.box(0.05, 0.6, 0.06, shade(t.wall, -0.09), x, 0.5, -D + 0.035);
@@ -307,6 +296,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   group.add(b.mesh());
+  group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor, inside.wall, t, hash(def.id)));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
   if (!bulbs.empty) {
     const fixtures = bulbs.build(def.lotX);

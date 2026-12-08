@@ -53,9 +53,9 @@ export const ZOOMS: { id: number; name: string }[] = [
 const SUN_DIR = new THREE.Vector3(12, -26, -11).normalize();
 const SUN_DIST = Math.hypot(12, 26, 11);
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
-const SUN_X = new THREE.Vector3();
-const SUN_Y = new THREE.Vector3();
-const SUN_Z = new THREE.Vector3();
+const SUN_Z = SUN_DIR.clone().negate();
+const SUN_X = new THREE.Vector3().crossVectors(WORLD_UP, SUN_Z).normalize();
+const SUN_Y = new THREE.Vector3().crossVectors(SUN_Z, SUN_X);
 const SUN_P = new THREE.Vector3();
 
 export class Stage {
@@ -89,6 +89,7 @@ export class Stage {
   private frameAvg = 16;
   private ratioTimer = 0;
   private shadowAge = Infinity;
+  private cameraMoving = false;
   /**
    * Seconds before the resolution may go back up. Every drop makes the next wait longer, so a
    * device that sits near the limit settles on one resolution instead of see-sawing (each
@@ -182,6 +183,7 @@ export class Stage {
     const flat = Math.cos(this.pitch) * dist;
     this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(this.pitch) * dist, Math.cos(this.yaw) * flat);
     this.camera.fov = aspect < 1 ? 46 : 34;
+    this.camera.near = Math.min(4, dist * 0.1);
     this.camera.far = 120 + dist;
     this.camera.updateProjectionMatrix();
     this.shadowAge = Infinity;
@@ -189,7 +191,20 @@ export class Stage {
     const fog = this.scene.fog as THREE.Fog;
     fog.near = dist + 20;
     fog.far = dist + 84;
-    const half = 17 * Math.max(1, z);
+    // Cover the visible floor and walls in light space, including the far corners on wide screens.
+    const forward = new THREE.Vector3(0, 0.6, 0).sub(this.camOffset).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, WORLD_UP).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward);
+    const slope = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    let half = 17 * Math.max(1, z);
+    for (const x of [-1, 1]) for (const y of [-1, 1]) {
+      const ray = forward.clone().addScaledVector(right, x * slope * aspect).addScaledVector(up, y * slope);
+      for (const height of [0, 3.6]) {
+        const hit = this.camOffset.clone().addScaledVector(ray, (height - this.camOffset.y) / ray.y);
+        hit.z += 2; // the sun follows two metres behind the camera's focus
+        half = Math.max(half, Math.abs(hit.dot(SUN_X)) + 1, Math.abs(hit.dot(SUN_Y)) + 1);
+      }
+    }
     const sc = this.sun.shadow.camera;
     sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half;
     sc.updateProjectionMatrix();
@@ -232,6 +247,7 @@ export class Stage {
       this.place();
     }
     this.lead(this.aim, x, z);
+    this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || this.zoomNow !== this.zoom;
     this.focus.x += (this.aim.x - this.focus.x) * k;
     this.focus.z += (this.aim.z - this.focus.z) * k;
     this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -250,14 +266,13 @@ export class Stage {
   private placeSun() {
     const sc = this.sun.shadow.camera;
     const texel = (sc.right - sc.left) / this.sun.shadow.mapSize.x;
-    // the sun's own axes: it looks along SUN_DIR, with up as near world-up as it can be
-    SUN_Z.copy(SUN_DIR).negate();
-    SUN_X.crossVectors(WORLD_UP, SUN_Z).normalize();
-    SUN_Y.crossVectors(SUN_Z, SUN_X);
-    SUN_P.set(this.focus.x, 0, this.focus.z - 2);
+    SUN_P.set(this.focus.x, this.focusY, this.focus.z - 2);
     const u = Math.round(SUN_P.dot(SUN_X) / texel) * texel;
     const v = Math.round(SUN_P.dot(SUN_Y) / texel) * texel;
-    const w = SUN_P.dot(SUN_Z);
+    // Keep static casters at the same depth between updates. Each step is also an
+    // integer number of depth values on a 16-bit shadow buffer.
+    const depthStep = (sc.far - sc.near) * 1024 / 65535;
+    const w = Math.round(SUN_P.dot(SUN_Z) / depthStep) * depthStep;
     SUN_P.copy(SUN_X).multiplyScalar(u).addScaledVector(SUN_Y, v).addScaledVector(SUN_Z, w);
     this.sun.target.position.copy(SUN_P);
     this.sun.position.copy(SUN_P).addScaledVector(SUN_DIR, -SUN_DIST);
@@ -371,7 +386,7 @@ export class Stage {
         next = Math.max(0.7, Math.round(target * 10) / 10);
         this.drops++;
         this.raiseHold = Math.min(120, 8 * 2 ** this.drops);
-      } else if (this.frameAvg < 17.2 && this.raiseHold <= 0 && this.ratio < this.maxRatio) {
+      } else if (!this.cameraMoving && this.frameAvg < 17.2 && this.raiseHold <= 0 && this.ratio < this.maxRatio) {
         next = Math.min(this.maxRatio, Math.round((this.ratio + 0.1) * 10) / 10);
         this.raiseHold = 6;
       }

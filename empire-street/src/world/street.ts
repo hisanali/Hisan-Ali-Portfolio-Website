@@ -2,6 +2,7 @@ import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { pavedStrip } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
@@ -177,15 +178,17 @@ export class Street {
     const cx = (GROUND_END - 80) / 2;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
     b.box(L, 0.1, 9.2, ASPHALT, cx, -0.22, 8.0);
-    b.box(L, 0.16, 3.4, PAVING, cx, -0.16, SIDEWALK_Z / 2);
+    b.box(L, 0.14, SIDEWALK_Z, PAVING, cx, -0.16, SIDEWALK_Z / 2);
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, SIDEWALK_Z + 0.15);
-    b.box(L, 0.16, 3.0, PAVING, cx, -0.16, 14.1);
+    b.box(L, 0.14, 3.0, PAVING, cx, -0.16, 14.1);
     b.box(L, 0.1, 5.4, 0x6a7080, cx, -0.22, -16.2);
-    for (let x = -60; x <= GROUND_END - 20; x += 2) { const q = at(x); q.box(0.05, 0.004, 3.3, PAVING_D, x, 0, SIDEWALK_Z / 2); }
-    b.box(L, 0.004, 0.05, PAVING_D, cx, 0, 1.65);
-    // the parking lane in warm setts, and a green cycle lane along the far side
-    b.box(L, 0.006, 2.3, 0x6c6866, cx, -0.123, SIDEWALK_Z + 1.25);
-    for (let x = -60; x <= GROUND_END - 20; x += 1.1) { const q = at(x); q.box(0.03, 0.007, 2.3, 0x625e5c, x, -0.123, SIDEWALK_Z + 1.25); }
+    const nearPavement = pavedStrip(L, SIDEWALK_Z, 2, PAVING, PAVING_D, true);
+    nearPavement.position.set(cx, 0, SIDEWALK_Z / 2);
+    const farPavement = pavedStrip(L, 3, 2.5, PAVING, PAVING_D);
+    farPavement.position.set(cx, 0, 14.1);
+    const parking = pavedStrip(L, 2.3, 1.1, 0x6c6866, 0x625e5c);
+    parking.position.set(cx, -0.117, SIDEWALK_Z + 1.25);
+    this.stage.scene.add(nearPavement, farPavement, parking);
     b.box(L, 0.006, 0.8, 0x3f8f6a, cx, -0.122, 11.62);
     b.box(L, 0.006, 0.08, 0xf4f1e6, cx, -0.121, 11.18);
     for (let x = -50; x <= GROUND_END - 20; x += 18) {
@@ -196,13 +199,10 @@ export class Street {
       q.cyl(0.1, 0.1, 0.008, 0x3f8f6a, x + 0.24, -0.118, 11.62, { seg: 10 });
       q.box(0.5, 0.008, 0.04, 0xf4f1e6, x, -0.117, 11.58, { ry: 0.3 });
     }
-    // a band of darker setts along the kerb, the far pavement's kerb, and gutters on the road
-    b.box(L, 0.006, 0.6, PAVING_D, cx, -0.002, SIDEWALK_Z - 0.3);
-    for (let x = -60; x <= GROUND_END - 20; x += 1) { const q = at(x); q.box(0.04, 0.008, 0.6, 0xb9b3a6, x + 0.5, -0.002, SIDEWALK_Z - 0.3); }
+    // the far pavement's kerb and gutters on the road
     b.box(L, 0.2, 0.3, 0xb9b3a6, cx, -0.2, 12.45);
     b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, SIDEWALK_Z + 0.45);
     b.box(L, 0.006, 0.3, 0x4e535f, cx, -0.12, 12.15);
-    for (let x = -60; x <= GROUND_END - 20; x += 2.5) { const q = at(x); q.box(0.04, 0.004, 3.0, PAVING_D, x, 0, 14.1); }
     // road details: manholes, drains at the kerb, patches of newer asphalt
     for (let x = -52; x <= GROUND_END - 20; x += 23) {
       const q = at(x);
@@ -230,7 +230,7 @@ export class Street {
       q.box(1.8, 0.005, 0.16, 0xf4f1e6, x, -0.12, 9.2);
     }
     b.box(L, 0.005, 0.12, 0xf4f1e6, cx, -0.12, 5.75);
-    for (let x = -60; x <= GROUND_END - 20; x += 6.2) { const q = at(x); q.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.12, 4.6); }
+    for (let x = -60; x <= GROUND_END - 20; x += 6.2) { const q = at(x); q.box(0.12, 0.005, 2.2, 0xf4f1e6, x, -0.112, 4.6); }
     // park across the street
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
       const q = at(x);
