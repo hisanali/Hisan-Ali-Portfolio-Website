@@ -312,7 +312,10 @@ export class Home {
   }
 
   private addGlow(group: THREE.Group, b: Builder) {
-    if (!b.empty) group.add(b.mesh(nightLens, false));
+    if (b.empty) return;
+    const windows = b.mesh(nightLens, false);
+    windows.name = 'home-window-glow';
+    group.add(windows);
   }
 
   /** The plot: its lawn and fence, and a sale board until it is bought. */

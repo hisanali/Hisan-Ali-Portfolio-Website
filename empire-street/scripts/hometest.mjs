@@ -215,13 +215,23 @@ const pool = await walkTo(-31.5, -9.0, 4);
 check('the pool is solid: no walking on the water', !pool.arrived && pool.z > -6.0, JSON.stringify(pool));
 await page.evaluate(() => { window.__es.save.clock = 0.04; });
 await gameWait(1.5);
-const lit = await home(`return { ground: !!h.glowGround?.visible, upper: !!h.glowUpper?.visible };`);
+const windowLights = () => home(`
+  const lit = group => {
+    const pane = group.getObjectByName('home-window-glow');
+    return !!(group.visible && pane?.visible && pane.material.visible && pane.material.opacity > 0);
+  };
+  return { ground: lit(h.groups.always), upper: lit(h.groups.upper) };
+`);
+const lit = await windowLights();
 check('after dark the windows of the house are lit', lit.ground && lit.upper, JSON.stringify(lit));
 await page.evaluate(() => { window.__es.setView('right'); window.__es.stage.setZoom(1.8, true); });
 await put(-20, 1.5);
 await gameWait(1);
 await shot('h5-night');
 await page.evaluate(() => { window.__es.save.clock = 0.45; });
+await gameWait(0.3);
+const daylight = await windowLights();
+check('the same windows stop glowing in daylight', !daylight.ground && !daylight.upper, JSON.stringify(daylight));
 
 // ---- 7. the map and a reload ---------------------------------------------------------------------
 await put(200, 1.7);
