@@ -1,5 +1,6 @@
 /* Home page: the desk hero and the builds folder. */
 (() => {
+  const arabic = document.documentElement.lang === 'ar';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wide = matchMedia('(min-width: 981px)');
   const one = (selector, scope = document) => scope.querySelector(selector);
@@ -77,11 +78,11 @@
       accuracy.textContent = `${Math.round(position / Math.max(1, position + errors) * 100)}%`;
     };
     const press = (character) => {
-      if (finished) { position = 0; errors = 0; started = 0; finished = false; note.textContent = 'Keep going'; paint(); stats(); return; }
-      if (!started) { started = performance.now(); note.textContent = 'Keep going'; }
+      if (finished) { position = 0; errors = 0; started = 0; finished = false; note.textContent = arabic ? 'واصل الكتابة' : 'Keep going'; paint(); stats(); return; }
+      if (!started) { started = performance.now(); note.textContent = arabic ? 'واصل الكتابة' : 'Keep going'; }
       if (character.toLowerCase() === text[position]) {
         position += 1;
-        if (position === text.length) { finished = true; note.textContent = 'Done. Any key to go again'; }
+        if (position === text.length) { finished = true; note.textContent = arabic ? 'أحسنت. اضغط أي مفتاح للمحاولة مجددًا' : 'Done. Any key to go again'; }
       } else {
         errors += 1;
         letters[position].classList.add('bad');
@@ -93,7 +94,7 @@
       stats();
     };
     input.addEventListener('input', () => { const value = input.value; input.value = ''; if (value) press(value[value.length - 1]); });
-    input.addEventListener('focus', () => { if (!started) note.textContent = 'Start typing'; });
+    input.addEventListener('focus', () => { if (!started) note.textContent = arabic ? 'ابدأ الكتابة' : 'Start typing'; });
     paint();
   }
 
@@ -105,8 +106,8 @@
     const run = () => {
       const budget = +field('budget').value, cpc = +field('cpc').value, rate = +field('rate').value / 100;
       const clicks = budget / cpc, leads = clicks * rate;
-      out('budget').textContent = `OMR ${budget.toLocaleString('en')}`;
-      out('cpc').textContent = `OMR ${cpc.toFixed(3)}`;
+      out('budget').textContent = arabic ? `${budget} ر.ع.` : `OMR ${budget.toLocaleString('en')}`;
+      out('cpc').textContent = arabic ? `${cpc.toFixed(3)} ر.ع.` : `OMR ${cpc.toFixed(3)}`;
       out('rate').textContent = `${+field('rate').value}%`;
       out('clicks').textContent = Math.round(clicks).toLocaleString('en');
       out('leads').textContent = Math.round(leads).toLocaleString('en');
@@ -156,7 +157,7 @@
       const rest = document.createElement('button');
       rest.type = 'button';
       rest.className = 'h-files-rest';
-      rest.textContent = `Show ${shown - 8} more`;
+      rest.textContent = arabic ? `عرض ${shown - 8} أعمال إضافية` : `Show ${shown - 8} more`;
       box.after(rest);
       rest.addEventListener('click', () => {
         box.classList.remove('is-short');

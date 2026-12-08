@@ -325,13 +325,14 @@ export function deskHeaderAr(pathname: string, english: string) {
   };
   const label = (item: { label: string; hint?: string }) => `${item.label}${item.hint ? `<small lang="en">${item.hint}</small>` : ''}`;
   const menu = (items: Item[]) => items.map((item) => item === 'rule' ? '<hr>' : 'heading' in item ? `<p class="d-mono">${item.heading}</p>` : `<a href="${item.href}"${item.href === pathname ? ' aria-current="page"' : ''}>${label(item)}</a>`).join('');
-  const nav = arSections.map((section) => `<div class="d-nav-item"><a href="${section.href}"${current(section)}>${section.label}</a>${section.menu ? `<div class="d-menu">${menu(section.menu)}</div>` : ''}</div>`).join('');
-  const sheetRows = arSections.map((section) => {
+  const menuSections = pathname === '/ar/' ? sections.map(item => arSections.find(local => local.key === item.key)!) : arSections;
+  const nav = menuSections.map((section) => `<div class="d-nav-item"><a href="${section.href}"${current(section)}>${section.label}</a>${section.menu ? `<div class="d-menu">${menu(section.menu)}</div>` : ''}</div>`).join('');
+  const sheetRows = menuSections.map((section) => {
     const links = (section.menu || []).filter((item): item is { label: string; href: string; hint?: string } => typeof item === 'object' && 'href' in item && item.href !== section.href);
     const id = `d-sub-${section.key}`;
     return `<li><div class="d-sheet-row"><a href="${section.href}"${section.key === here ? ' aria-current="page"' : ''}><s style="--c:${section.color};--k:${section.ink || '#fff'}">${icon(section.icon)}</s><span>${section.label}<br><small>${section.note}</small></span></a>${links.length ? `<button type="button" aria-expanded="false" aria-controls="${id}" aria-label="روابط ${section.label}" data-d-sub>${icon('down')}</button>` : ''}</div>${links.length ? `<div class="d-sheet-sub" id="${id}" hidden>${links.map((link) => `<a href="${link.href}">${label(link)}</a>`).join('')}</div>` : ''}</li>`;
   }).join('');
-  const dock = arSections.filter((section) => !['about', 'work', 'templates', 'gcc'].includes(section.key)).map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
+  const dock = menuSections.filter((section) => !['about', 'templates', 'gcc'].includes(section.key) && (pathname === '/ar/' || section.key !== 'work')).map((section) => `<a href="${section.href}" style="--c:${section.color};--k:${section.ink || '#fff'}"${section.key === here ? ' aria-current="true"' : ''}>${icon(section.icon)}<span>${section.label}</span></a>`).join('');
   const chat = 'https://wa.me/96896110846?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%20%D8%AD%D8%B3%D8%A7%D9%86%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A8%D8%AF%D8%A1%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9.';
 
   return `${sprite}
