@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
-import { rounded } from './labels';
 
 // Fixed lamps share a baked street light map. Small point sprites soften the emitters,
 // while moving headlamps and raised surfaces use a feathered projection.
@@ -62,33 +61,20 @@ export const nightLens = new THREE.MeshBasicMaterial({
 
 export const apartmentLights = [nightLens.clone(), nightLens.clone()];
 
-function signGlowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 576;
-  canvas.height = 192;
-  const ctx = canvas.getContext('2d')!;
-  ctx.strokeStyle = '#fff';
-  ctx.shadowColor = '#fff';
-  ctx.shadowBlur = 9;
-  ctx.lineWidth = 2;
-  rounded(ctx, 32, 32, 512, 128, 26);
-  ctx.stroke();
-  return new THREE.CanvasTexture(canvas);
-}
+const litSigns = new Set<THREE.MeshBasicMaterial>();
 
-const signGlow = new THREE.MeshBasicMaterial({
-  map: signGlowTexture(), vertexColors: true, transparent: true, opacity: 0, depthWrite: false,
-  blending: THREE.AdditiveBlending, fog: false,
-});
-
-export function signBacklight(width: number, color: THREE.Color) {
-  const geo = new THREE.PlaneGeometry(width * 576 / 512, width * 192 / 512);
-  const colors = new Float32Array(12);
-  for (let i = 0; i < 4; i++) color.toArray(colors, i * 3);
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const mesh = new THREE.Mesh(geo, signGlow);
-  mesh.renderOrder = 2;
+export function signBacklight(width: number, height: number, map: THREE.Texture) {
+  const mat = new THREE.MeshBasicMaterial({
+    map, transparent: true, opacity: nightLens.opacity, depthWrite: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  });
+  mat.userData.ownTexture = true;
+  mat.visible = mat.opacity > 0;
+  litSigns.add(mat);
+  mat.addEventListener('dispose', () => litSigns.delete(mat));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
   mesh.name = 'sign-backlight';
+  mesh.renderOrder = 2;
   return mesh;
 }
 
@@ -216,9 +202,12 @@ export function setNight(night: number, scale: number) {
   });
   taskLevel.value = k;
   if (k > 0 && spillDirty) bakeSpill();
-  signGlow.opacity = lights.pool.opacity = lights.tube.opacity = lights.halo.uniforms.opacity.value = k;
+  if (k !== lights.tube.opacity) {
+    for (const mat of litSigns) { mat.opacity = k; mat.visible = k > 0; }
+  }
+  lights.pool.opacity = lights.tube.opacity = lights.halo.uniforms.opacity.value = k;
   lights.halo.uniforms.scale.value = scale;
-  signGlow.visible = lights.pool.visible = lights.halo.visible = lights.tube.visible = k > 0;
+  lights.pool.visible = lights.halo.visible = lights.tube.visible = k > 0;
 }
 
 const tmpC = new THREE.Color();

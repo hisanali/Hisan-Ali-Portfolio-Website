@@ -51,7 +51,7 @@ export const PIZZA: BusinessDef = {
     { type: 'table', id: 'ptable1', name: 'Table', x: 10.3, z: -2.6, unlock: { cost: 6000, label: 'Dining Table', after: ['oven1'], pad: [10.3, -2.6] } },
     { type: 'table', id: 'ptable2', name: 'Table', x: 10.3, z: -5.4, unlock: { cost: 10_000, label: 'Dining Table', after: ['ptable1'], pad: [10.3, -5.4] } },
     { type: 'table', id: 'ptable3', name: 'Table', x: 10.3, z: -8.6, unlock: { cost: 18_000, label: 'Dining Table', after: ['ptable2'], pad: [10.3, -8.6] } },
-    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'counter', x: 10.65, z: 1.05 },
+    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'counter', x: 10.65, z: 0.4 },
   ],
   staff: [
     { id: 'cashier', title: 'Cashier', role: 'server', station: 'counter', home: [6.4, -6.75], wage: 140,

@@ -1,3 +1,4 @@
+import { shopSign } from '../gfx/shop-signs';
 import type { Vehicle } from '../online/types';
 import * as THREE from 'three';
 import { STYLES } from '../config/businesses';
@@ -67,6 +68,8 @@ export interface Ctx {
 
 interface Zone { x: number; z: number; r: number }
 
+// Diners approach the wall-side chairs from the clear aisle in front of them.
+const PATIO_AISLE = 0.85;
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 const v3 = new THREE.Vector3();
@@ -785,8 +788,8 @@ export class Site {
       const u = t.def.unit!;
       M.tenantUnit(b, this.theme, u.shop, u.color);
       const g = new THREE.Group();
-      const sign = signMesh(u.sign, '#' + u.color.toString(16).padStart(6, '0'), '#ffffff', 2.9, 0.5);
-      sign.position.set(0, 2.93, 0.005);
+      const sign = shopSign(u.shop, u.sign, '', '#' + u.color.toString(16).padStart(6, '0'), '#fff5de', 3.08, 0.77, false);
+      sign.position.set(0, 2.97, 0.035);
       g.add(b.mesh(), sign);
       this.setMesh(t, g, t.def.x, t.def.z);
       return;
@@ -956,7 +959,8 @@ export class Site {
         add(x + 1.26, z - 1.2, x + 1.34, z - 0.16);
         continue;
       }
-      add(x - 0.58, z - 0.58, x + 0.58, z + 0.58);
+      if (t.def.model === 'patio') add(x - 0.67, z - 0.385, x + 0.67, z + 0.315);
+      else add(x - 0.58, z - 0.58, x + 0.58, z + 0.58);
       add(x - 1.3, z - 0.27, x - 0.76, z + 0.27);
       add(x + 0.76, z - 0.27, x + 1.3, z + 0.27);
     }
@@ -2000,13 +2004,16 @@ export class Site {
     return [west ? this.x0 - 11 : this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 11, rand(1.2, 2.8)];
   }
 
-  private leave(c: Customer) {
+  private leave(c: Customer, fromPatio = false) {
     c.mealTray = false;
     const [x, z] = this.exitPoint(c);
     c.faceAfter = null;
     c.sitting = false;
     c.y = 0;
-    c.goTo(this.nav, x, z);
+    if (fromPatio) {
+      const aisleZ = c.z + PATIO_AISLE;
+      c.followPath([c.x, aisleZ, ...this.nav.findPath(c.x, aisleZ, x, z)]);
+    } else c.goTo(this.nav, x, z);
     c.state = 'leave';
   }
 
@@ -2091,7 +2098,7 @@ export class Site {
             c.seat!.who = null;
             c.table = null;
             c.seat = null;
-            this.leave(c);
+            this.leave(c, t.def.model === 'patio');
           }
           break;
         case 'board':
@@ -2572,7 +2579,10 @@ export class Site {
         who.seat = seat.seat;
         who.mealTray = !seat.table.def.model || seat.table.def.model === 'patio';
         who.faceAfter = seat.seat.rot;
-        who.goTo(this.nav, seat.seat.x, seat.seat.z);
+        const { x, z } = seat.seat;
+        if (seat.table.def.model === 'patio') {
+          who.followPath([...this.nav.findPath(who.x, who.z, x, z + PATIO_AISLE), x, z]);
+        } else who.goTo(this.nav, x, z);
         who.state = 'seat';
       } else {
         // Wanted to eat in but every free table was dirty or taken.

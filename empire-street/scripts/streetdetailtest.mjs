@@ -81,6 +81,64 @@ try {
     walk(0, 1, 60);
     return { shadows, idle, flow, basinStop, behindBasin, wallStop: player.z };
   });
+  const terraces = await page.evaluate(() => {
+    const g = window.__es, player = g.player, checks = [];
+    g.persist = () => {};
+    for (const site of g.sites) {
+      const patio = site.tables.find(t => t.def.model === 'patio');
+      if (!patio) continue;
+      if (!site.owned) site.unlock('@buy');
+      for (const p of site.producers) if (p.def.unlock) site.unlock(p.def.id);
+      const counter = site.services.find(s => s.def.id === patio.def.for);
+      counter.def.dineChance = 1;
+      for (const t of site.tables) if (t !== patio) t.trash.setCount(1);
+      for (let i = 0; i < 2; i++) {
+        site.spawnWalker(counter, false);
+        const diner = site.customers.at(-1);
+        [diner.x, diner.z] = site.slotPos(counter, 0);
+        site.completeSale(counter, diner);
+      }
+      const door = site.def.shell.door.map(x => site.x0 + x);
+      const usesDoor = site.customers.slice(-2).every(diner => {
+        let x = diner.x, z = diner.z;
+        for (let i = 0; i < diner.path.length; i += 2) {
+          const nx = diner.path[i], nz = diner.path[i + 1];
+          if (z < 0 && nz >= 0) {
+            const crossing = x + (nx - x) * -z / (nz - z);
+            return crossing >= door[0] && crossing <= door[1];
+          }
+          x = nx; z = nz;
+        }
+        return false;
+      });
+      for (let frame = 0; frame < 900 && !patio.seats.every(s => s.who?.sitting); frame++) {
+        site.updateCustomers(1 / 60);
+      }
+      const eating = patio.seats.every(({ who, x, z }) => who?.mealTray && who.sitting && who.x === x && who.z === z);
+      g.rebuildCollision();
+      const lane = 1.47;
+      const passes = [-1, 1].map(direction => {
+        player.x = patio.x - direction * 1.65; player.z = lane;
+        player.vx = player.vz = 0;
+        for (let frame = 0; frame < 120 && direction * (player.x - patio.x) < 1.65; frame++) {
+          player.move(1 / 60, { x: direction, y: 0 }, 0, g.playerObstacles(), 0);
+          if (Math.abs(player.z - lane) > 0.01) return false;
+        }
+        return direction * (player.x - patio.x) >= 1.65;
+      });
+      const diners = patio.seats.map(s => s.who);
+      for (const diner of diners) if (diner) diner.eatT = 0;
+      site.updateCustomers(1 / 60);
+      const leavesStreetSide = diners.every(d => d?.state === 'leave' && d.path.every((v, i) => i % 2 === 0 || v > 0));
+      checks.push({ shop: site.def.id, usesDoor, eating, passes, leavesStreetSide });
+    }
+    return checks;
+  });
+  assert.equal(terraces.length, 5);
+  for (const t of terraces) {
+    assert.ok(t.usesDoor && t.eating && t.leavesStreetSide && t.passes.every(Boolean), JSON.stringify(t));
+  }
+  console.log('PASS both diners reach each terrace through the door and the player walks straight past in both directions');
   assert.deepEqual(errors, []);
   assert.ok(result.shadows.every(n => n > 100), 'visible moving-car shadow at each heading and quality: ' + result.shadows);
   assert.equal(result.idle, 0, 'frozen fountain remains still');

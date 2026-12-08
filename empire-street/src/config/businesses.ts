@@ -77,7 +77,7 @@ const BURGER: BusinessDef = {
     { type: 'table', id: 'table6', name: 'Table', x: 16.3, z: -3.2, unlock: { cost: 1100, label: 'Dining Table', after: ['table5'], pad: [16.3, -3.2] } },
     { type: 'table', id: 'table7', name: 'Table', x: 19.8, z: -9.6, unlock: { cost: 1400, label: 'Dining Table', after: ['table6'], pad: [19.8, -9.6] } },
     { type: 'table', id: 'table8', name: 'Table', x: 19.8, z: -6.4, unlock: { cost: 1800, label: 'Dining Table', after: ['table7'], pad: [19.8, -6.4] } },
-    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'counter', x: 12.6, z: 1.05 },
+    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'counter', x: 12.6, z: 0.4 },
   ],
   staff: [
     { id: 'cashier', title: 'Cashier', role: 'server', station: 'counter', home: [7.4, -7.65], wage: 20,
@@ -177,7 +177,7 @@ const COFFEE: BusinessDef = {
       interval: 4.2, orderMin: 1, orderMax: 2, priceMult: 1, dineIn: true },
     { type: 'table', id: 'ctable1', name: 'Table', x: 10.3, z: -2.1, unlock: { cost: 1500, label: 'Cafe Table', after: ['espresso1'], pad: [10.3, -2.1] } },
     { type: 'table', id: 'ctable2', name: 'Table', x: 10.3, z: -4.6, unlock: { cost: 3000, label: 'Cafe Table', after: ['ctable1'], pad: [10.3, -4.6] } },
-    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'bar', x: 2.35, z: 1.05 },
+    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'bar', x: 2.35, z: 0.4 },
   ],
   staff: [
     { id: 'cashier', title: 'Cashier', role: 'server', station: 'bar', home: [6.9, -6.5], wage: 60,

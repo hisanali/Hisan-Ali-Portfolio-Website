@@ -1,8 +1,8 @@
-import { apartmentLights, NightBuilder, signBacklight } from '../gfx/night';
+import { apartmentLights, NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
-import { signMesh } from '../gfx/labels';
+import { shopSign } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
 import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallStyle } from '../gfx/surfaces';
@@ -255,7 +255,9 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
+    const patios = def.stations.filter(st => st.type === 'table' && st.model === 'patio');
     const clear = (x: number, r: number) => x > 0.4 && x < W - 0.4
+      && !patios.some(st => Math.abs(st.x - x) < 1.34 + r)
       && !front.some((fx) => Math.abs(fx - x) < r + 1.3)
       && !(sh.frontWindows ?? []).some(([a, c]) => x > a - r - 0.3 && x < c + r + 0.3);
     const pots: number[] = [d1 + 0.75].filter((x) => clear(x, 0.35));
@@ -313,29 +315,16 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     group.add(fixtures);
   }
 
-  // sign above the back wall
-  const signW = Math.min(7.5, sh.w * 0.6);
-  const frame = new Builder();
-  frame.box(signW + 0.3, 1.75, 0.22, owned ? shade(t.accent, -0.2) : 0x8a93a0, sh.w / 2, BACK_H + 0.12, -D - 0.12, { r: 0.1 });
-  frame.box(0.16, 0.5, 0.16, 0x5a6270, sh.w / 2 - signW * 0.3, BACK_H, -D - 0.12);
-  frame.box(0.16, 0.5, 0.16, 0x5a6270, sh.w / 2 + signW * 0.3, BACK_H, -D - 0.12);
-  group.add(frame.mesh());
-  const sign = owned
-    ? signMesh(t.sign, t.signBg, t.signFg, signW, signW / 4, def.kind.toUpperCase())
-    : signMesh('FOR SALE', '#f4f1ea', '#c0392b', signW, signW / 4, def.kind.toUpperCase());
-  sign.position.set(sh.w / 2, BACK_H + 1.0, -D + 0.01);
-  group.add(sign);
-  if (owned) {
-    // The neon follows the perimeter of the sign.
-    // a dark sign glows in the colour of its lettering; either way the glow is a full, bright hue
-    const c = new THREE.Color(t.signBg);
-    if (c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.12) c.set(t.signFg);
-    c.multiplyScalar(1 / Math.max(0.01, c.r, c.g, c.b));
-    const rim = signBacklight(signW, c);
-    rim.position.copy(sign.position);
-    rim.position.z += 0.015;
-    group.add(rim);
+  const signW = Math.min(8.2, sh.w * 0.71);
+  const supports = new Builder();
+  for (const side of [-1, 1]) {
+    supports.box(0.13, 1.13, 0.16, 0x53545a, sh.w / 2 + side * signW * 0.29, BACK_H - 0.1, -D - 0.12);
   }
+  group.add(supports.mesh());
+  const sign = shopSign(def.id, owned ? t.sign : 'FOR SALE', def.kind,
+    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, signW * 0.27, owned);
+  sign.position.set(sh.w / 2, BACK_H + 1.04, -D + 0.06);
+  group.add(sign);
 
   return { group, obstacles, width: W };
 }

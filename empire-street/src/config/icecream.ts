@@ -52,7 +52,7 @@ export const ICECREAM: BusinessDef = {
 
     { type: 'table', id: 'itable1', name: 'Table', x: 9.1, z: -1.7, unlock: { cost: 120_000, label: 'Parlour Table', after: ['softserve1'], pad: [9.1, -1.7] } },
     { type: 'table', id: 'itable2', name: 'Table', x: 9.1, z: -4.3, unlock: { cost: 200_000, label: 'Parlour Table', after: ['itable1'], pad: [9.1, -4.3] } },
-    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'bar', x: 9.65, z: 1.05 },
+    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'bar', x: 9.65, z: 0.4 },
   ],
   staff: [
     { id: 'cashier', title: 'Cashier', role: 'server', station: 'bar', home: [5.4, -5.75], wage: 2600,

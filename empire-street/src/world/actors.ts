@@ -48,7 +48,11 @@ export class Actor {
   }
 
   goTo(nav: NavGrid, x: number, z: number) {
-    this.path = nav.findPath(this.x, this.z, x, z);
+    this.followPath(nav.findPath(this.x, this.z, x, z));
+  }
+
+  followPath(waypoints: number[]) {
+    this.path = waypoints;
     this.pathIdx = 0;
     this.arrived = false;
     this.sitting = false;

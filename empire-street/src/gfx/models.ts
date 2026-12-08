@@ -697,10 +697,21 @@ export function driveWindow(b: Builder, theme: ThemeDef) {
 }
 
 export function table(b: Builder, theme: ThemeDef, shop: string, patio: boolean) {
-  b.cyl(0.62, 0.62, 0.07, theme.counterTop, 0, 0.7, 0, { seg: 18 });
-  b.cyl(0.6, 0.6, 0.03, theme.accent2, 0, 0.67, 0, { seg: 18 });
-  b.cyl(0.07, 0.09, 0.66, STEEL_D, 0, 0.02, 0, { seg: 8 });
-  b.cyl(0.3, 0.34, 0.04, STEEL_D, 0, 0, 0, { seg: 12 });
+  if (patio) {
+    // The wall shelf reaches both place settings without extending into the walking lane.
+    for (const x of [-0.48, 0.48]) {
+      b.box(0.06, 0.41, 0.07, STEEL_D, x, 0.27, -0.34);
+      b.box(0.06, 0.055, 0.66, STEEL_D, x, 0.62, -0.03);
+      b.box(0.05, 0.055, 0.63, STEEL_D, x, 0.45, -0.07, { rx: -0.55 });
+    }
+    b.box(1.32, 0.045, 0.68, theme.accent2, 0, 0.665, -0.035, { r: 0.018 });
+    b.box(1.34, 0.065, 0.70, theme.counterTop, 0, 0.705, -0.035, { r: 0.025 });
+  } else {
+    b.cyl(0.62, 0.62, 0.07, theme.counterTop, 0, 0.7, 0, { seg: 18 });
+    b.cyl(0.6, 0.6, 0.03, theme.accent2, 0, 0.67, 0, { seg: 18 });
+    b.cyl(0.07, 0.09, 0.66, STEEL_D, 0, 0.02, 0, { seg: 8 });
+    b.cyl(0.3, 0.34, 0.04, STEEL_D, 0, 0, 0, { seg: 12 });
+  }
   const timber = shop === 'coffee' || shop === 'pizza' || shop === 'bakery';
   const frame = timber ? (shop === 'coffee' ? 0x664737 : 0x9c6741) : 0x929b9c;
   for (const side of [-1, 1]) {
@@ -727,12 +738,6 @@ export function table(b: Builder, theme: ThemeDef, shop: string, patio: boolean)
       }
     }
     b.pop();
-  }
-  if (patio) {
-    // The parasol stands behind the chairs, leaving the diners and their food visible.
-    b.cyl(0.035, 0.04, 1.92, 0x816047, 0, 0, -0.64, { seg: 6 });
-    b.cone(0.63, 0.23, theme.accent2, 0, 1.91, -0.64, { seg: 8 });
-    b.sphere(0.045, 0x8d6346, 0, 2.15, -0.64, { seg: 6 });
   }
 }
 
@@ -1442,9 +1447,9 @@ export function tenantUnit(b: Builder, theme: ThemeDef, shop: string, color: num
     b.box(0.1, 2.7, 2.6, wall, x, 0, -1.3);
     b.box(0.14, 0.1, 2.62, theme.accent2, x, 2.7, -1.3);
   }
-  // fascia for the sign
-  b.box(3.22, 0.62, 0.14, color, 0, 2.62, -0.07, { r: 0.04 });
-  b.box(3.24, 0.06, 0.16, theme.accent2, 0, 2.58, -0.07);
+  // A slim lintel holds the tenant's cutout sign between the two uprights.
+  b.box(3.19, 0.14, 0.15, shade(color, -0.55), 0, 2.71, -0.08);
+  for (const x of [-1, 1]) b.box(0.065, 0.25, 0.075, STEEL_D, x, 2.78, -0.06);
   // counter
   b.box(2.1, 0.92, 0.56, shade(color, -0.2), -0.25, 0, -0.32, { r: 0.04 });
   b.box(2.16, 0.06, 0.62, theme.counterTop, -0.25, 0.92, -0.32, { r: 0.02 });

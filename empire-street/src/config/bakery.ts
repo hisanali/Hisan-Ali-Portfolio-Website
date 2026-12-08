@@ -52,7 +52,7 @@ export const BAKERY: BusinessDef = {
         { shelf: 'croShelf', chance: 0.6, max: 2 },
       ],
       interval: 3.8, orderMin: 0, orderMax: 0, priceMult: 1, dineIn: true },
-    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'till', x: 2.15, z: 1.05 },
+    { type: 'table', model: 'patio', id: 'patio', name: 'Pavement Table', for: 'till', x: 2.15, z: 0.4 },
   ],
   staff: [
     { id: 'cashier', title: 'Cashier', role: 'server', station: 'till', home: [6.4, -7.35], wage: 300,
