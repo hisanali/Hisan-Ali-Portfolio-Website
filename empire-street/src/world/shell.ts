@@ -188,22 +188,22 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(0.44, SIDE_H + 0.3, 0.44, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.05 });
   }
 
-  // front wall: low, so the camera sees inside
-  const frontCuts: [number, number][] = owned ? [sh.door, ...(sh.frontWindows ?? [])] : [];
-  for (const [a, c] of ranges([0, W], frontCuts)) {
+  // Only the doorway opens at pavement level. The same low wall becomes the sill
+  // below a service counter when the player builds it.
+  for (const [a, c] of ranges([0, W], owned ? [sh.door] : [])) {
     b.box(c - a, FRONT_H, WALL_T, t.wall, (a + c) / 2, 0, -WALL_T / 2);
     b.box(c - a, 0.1, WALL_T + 0.1, t.wallTrim, (a + c) / 2, FRONT_H, -WALL_T / 2);
     obstacles.push({ x0: a, x1: c, z0: -WALL_T, z1: 0 });
-    // a box of flowers along the top of the wall
-    if (owned && c - a > 1.0) { flowerBox(b.push((a + c) / 2, FRONT_H + 0.1, -WALL_T / 2), c - a - 0.5, hash(def.id) + Math.round(a)); b.pop(); }
   }
-  for (const [a, c] of owned ? (sh.frontWindows ?? []) : []) {
-    obstacles.push({ x0: a, x1: c, z0: -WALL_T, z1: 0 });
-  }
-
   const glow = new Builder();
   const bulbs = new NightBuilder();
   if (owned) {
+    for (const [a, c] of ranges([0, W], [sh.door, ...(sh.frontWindows ?? [])])) {
+      if (c - a <= 1.0) continue;
+      flowerBox(b.push((a + c) / 2, FRONT_H + 0.1, -WALL_T / 2), c - a - 0.5, hash(def.id) + Math.round(a));
+      b.pop();
+    }
+
     // doorway arch and welcome mat
     const [d0, d1] = sh.door;
     // (each pillar laps 2 cm past the wall's end and stands proud of both faces, so no face is shared)
