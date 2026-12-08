@@ -49,6 +49,7 @@ async function renderDirectory(directory) {
 }
 
 await renderDirectory(projectRoot);
+execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-interiors.py')]);
 console.log(`Generated shared static shell for ${renderedPages} pages`);
 
 // Every article folder should be listed in app/insights-catalog.ts, or the hub will not show it.
