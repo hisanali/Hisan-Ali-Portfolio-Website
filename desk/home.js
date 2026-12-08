@@ -50,6 +50,7 @@
       item.style.animation = 'none';
       item.classList.add('is-lifted');
       item.setPointerCapture(event.pointerId);
+      item.closest('[data-h-board]')?.dispatchEvent(new Event('h-dragged'));
     });
     item.addEventListener('pointermove', (event) => {
       if (!held) return;
@@ -60,42 +61,6 @@
     item.addEventListener('pointerup', release);
     item.addEventListener('pointercancel', release);
   });
-
-  /* typing demo: a wrong key does not advance, as in the full trainer */
-  const type = one('[data-h-type]');
-  if (type) {
-    const line = one('[data-h-type-line]', type), input = one('[data-h-type-input]', type);
-    const wpm = one('[data-h-wpm]', type), accuracy = one('[data-h-acc]', type), note = one('[data-h-type-note]', type);
-    const text = type.dataset.text;
-    let position = 0, errors = 0, started = 0, finished = false;
-    line.textContent = '';
-    const letters = [...text].map((character) => { const span = document.createElement('span'); span.textContent = character; line.append(span); return span; });
-    const paint = () => letters.forEach((span, index) => { span.className = index < position ? 'ok' : index === position && !finished ? 'at' : ''; });
-    const stats = () => {
-      const minutes = started ? (performance.now() - started) / 60000 : 0;
-      wpm.textContent = minutes > 0 ? Math.round(position / 5 / minutes) : 0;
-      accuracy.textContent = `${Math.round(position / Math.max(1, position + errors) * 100)}%`;
-    };
-    const press = (character) => {
-      if (finished) { position = 0; errors = 0; started = 0; finished = false; note.textContent = 'Keep going'; paint(); stats(); return; }
-      if (!started) { started = performance.now(); note.textContent = 'Keep going'; }
-      if (character.toLowerCase() === text[position]) {
-        position += 1;
-        if (position === text.length) { finished = true; note.textContent = 'Done. Any key to go again'; }
-      } else {
-        errors += 1;
-        letters[position].classList.add('bad');
-        setTimeout(paint, 160);
-        stats();
-        return;
-      }
-      paint();
-      stats();
-    };
-    input.addEventListener('input', () => { const value = input.value; input.value = ''; if (value) press(value[value.length - 1]); });
-    input.addEventListener('focus', () => { if (!started) note.textContent = 'Start typing'; });
-    paint();
-  }
 
   /* Google Ads calculator */
   const calc = one('[data-h-calc]');
@@ -116,30 +81,117 @@
     run();
   }
 
-  /* cube: turns slowly on its own while in view, drag to spin it */
-  const cubeWrap = one('[data-h-cube]');
-  if (cubeWrap) {
-    const cube = one('.h-cube', cubeWrap);
-    let tiltX = -24, tiltY = 38, held = false, lastX = 0, lastY = 0, idle = true, visible = true;
-    const set = () => { cube.style.setProperty('--cx', `${tiltX}deg`); cube.style.setProperty('--cy', `${tiltY}deg`); };
-    cubeWrap.addEventListener('pointerdown', (event) => { held = true; idle = false; lastX = event.clientX; lastY = event.clientY; cubeWrap.setPointerCapture(event.pointerId); event.stopPropagation(); });
-    cubeWrap.addEventListener('pointermove', (event) => {
-      if (!held) return;
-      tiltY += (event.clientX - lastX) * .7;
-      tiltX = Math.max(-80, Math.min(80, tiltX - (event.clientY - lastY) * .7));
-      lastX = event.clientX;
-      lastY = event.clientY;
-      set();
+  /* campaign results: the figures count up as the window lands */
+  const counts = all('[data-h-count]');
+  if (counts.length && wide.matches && !reduce) {
+    counts.forEach((node) => {
+      const [, number, unit = ''] = node.dataset.hCount.match(/^([\d.]+)(\D*)$/) || [];
+      if (!number) return;
+      const target = +number, places = (number.split('.')[1] || '').length;
+      const begin = performance.now() + 250;
+      const tick = (now) => {
+        const t = Math.min(1, Math.max(0, (now - begin) / 1300));
+        node.textContent = `${(target * (1 - (1 - t) ** 3)).toFixed(places)}${unit}`;
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      node.textContent = `${(0).toFixed(places)}${unit}`;
+      requestAnimationFrame(tick);
     });
-    const release = () => { held = false; setTimeout(() => { if (!held) idle = true; }, 1800); };
-    cubeWrap.addEventListener('pointerup', release);
-    cubeWrap.addEventListener('pointercancel', release);
-    set();
+  }
+
+  /* websites window: one site at a time, changes on its own while in view, dots to choose */
+  const sites = one('[data-h-sites]');
+  if (sites) {
+    const slides = all(':scope > a', sites), url = one('[data-h-site-url]'), dots = one('[data-h-site-dots]', sites);
+    let current = 0, paused = false, visible = true;
+    const show = (index) => {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, n) => {
+        const on = n === current;
+        slide.classList.toggle('is-on', on);
+        if (on) { slide.removeAttribute('tabindex'); slide.removeAttribute('aria-hidden'); }
+        else { slide.tabIndex = -1; slide.setAttribute('aria-hidden', 'true'); }
+      });
+      if (url) url.textContent = slides[current].dataset.url;
+      all('button', dots).forEach((dot, n) => dot.setAttribute('aria-pressed', String(n === current)));
+    };
+    slides.forEach((slide, n) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Show ${one('span', slide).lastChild.textContent.trim()}`);
+      dot.addEventListener('click', () => { paused = true; show(n); });
+      dots.append(dot);
+    });
+    dots.hidden = false;
+    show(0);
+    sites.addEventListener('pointerenter', () => { paused = true; });
+    sites.addEventListener('pointerleave', () => { paused = false; });
+    sites.addEventListener('focusin', () => { paused = true; });
     if (!reduce) {
-      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(cubeWrap);
-      const spin = () => { if (idle && visible && !document.hidden) { tiltY += .25; set(); } requestAnimationFrame(spin); };
-      requestAnimationFrame(spin);
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(sites);
+      setInterval(() => { if (!paused && visible && !document.hidden && wide.matches) show(current + 1); }, 3600);
     }
+  }
+
+  /* first visit on a wide screen: a cursor picks up the results window, moves it and puts it back,
+     so people see that the windows can be dragged. Shown once; skipped if they already dragged one. */
+  const board = one('[data-h-board]');
+  const demoWin = one('.h-w-res');
+  const seenKey = 'h-drag-seen';
+  const seen = () => { try { return localStorage.getItem(seenKey) === '1'; } catch { return true; } };
+  const markSeen = () => { try { localStorage.setItem(seenKey, '1'); } catch {} };
+  if (board && demoWin) board.addEventListener('h-dragged', markSeen);
+  if (board && demoWin && wide.matches && !reduce && !seen()) {
+    let stop = false;
+    const cancel = () => { stop = true; };
+    board.addEventListener('pointerdown', cancel, { once: true });
+    addEventListener('scroll', () => { if (scrollY > 240) cancel(); }, { passive: true });
+    const hand = document.createElement('div');
+    hand.className = 'h-hand';
+    hand.setAttribute('aria-hidden', 'true');
+    hand.innerHTML = '<svg viewBox="0 0 26 26"><path d="M5 3.5v17.2l4.6-4.4 3 6.6 3.2-1.4-3-6.5 6.4-.3z" fill="#fff" stroke="#0d1122" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Drag me</span>';
+    board.append(hand);
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    const place = (x, y) => { hand.style.transform = `translate(${x}px, ${y}px)`; };
+    const glide = (ms, step) => new Promise((done) => {
+      const begin = performance.now();
+      const frame = (now) => {
+        if (stop) return done();
+        const t = Math.min(1, (now - begin) / ms);
+        step(ease(t));
+        if (t < 1) requestAnimationFrame(frame); else done();
+      };
+      requestAnimationFrame(frame);
+    });
+    (async () => {
+      await wait(1700);
+      if (stop || document.hidden || seen()) return hand.remove();
+      /* the bar of the results window, in board pixels */
+      const barX = demoWin.offsetLeft + 300, barY = demoWin.offsetTop + 20;
+      const fromX = barX + 70, fromY = barY + 110;
+      place(fromX, fromY);
+      hand.classList.add('is-on');
+      await glide(650, (t) => place(fromX + (barX - fromX) * t, fromY + (barY - fromY) * t));
+      if (stop) return hand.remove();
+      hand.classList.add('is-down');
+      demoWin.style.zIndex = ++top;
+      demoWin.classList.add('is-lifted');
+      await wait(260);
+      const moveX = -70, moveY = 46;
+      const drag = (x, y) => { demoWin.style.setProperty('--dx', `${x}px`); demoWin.style.setProperty('--dy', `${y}px`); place(barX + x, barY + y); };
+      await glide(800, (t) => drag(moveX * t, moveY * t));
+      if (!stop) await wait(500);
+      if (!stop) { await glide(700, (t) => drag(moveX * (1 - t), moveY * (1 - t))); drag(0, 0); }
+      demoWin.classList.remove('is-lifted');
+      hand.classList.remove('is-down');
+      markSeen();
+      if (stop) return hand.remove();
+      await wait(900);
+      hand.classList.remove('is-on');
+      await wait(400);
+      hand.remove();
+    })();
   }
 
   /* builds folder filter */

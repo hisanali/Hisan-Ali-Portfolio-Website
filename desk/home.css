@@ -16,7 +16,7 @@ html[data-theme="dark"] .h-desk::before { background: radial-gradient(60% 55% at
 .h-pick b:nth-of-type(2) { right: -5px; top: calc(.02em - 5px); }
 .h-pick b:nth-of-type(3) { left: -5px; bottom: calc(-.02em - 5px); }
 .h-pick b:nth-of-type(4) { right: -5px; bottom: calc(-.02em - 5px); }
-.h-pick::after { content: "try the windows"; position: absolute; left: 100%; top: 100%; margin: 2px 0 0 2px; padding: 4px 9px; border-radius: 3px 10px 10px 10px; background: var(--cobalt); color: #fff; font: 500 12px/1 var(--f-body); letter-spacing: 0; white-space: nowrap; animation: h-nudge 3.6s ease-in-out infinite; }
+.h-pick::after { content: "drag the windows"; position: absolute; left: 100%; top: 100%; margin: 2px 0 0 2px; padding: 4px 9px; border-radius: 3px 10px 10px 10px; background: var(--cobalt); color: #fff; font: 500 12px/1 var(--f-body); letter-spacing: 0; white-space: nowrap; animation: h-nudge 3.6s ease-in-out infinite; }
 @keyframes h-nudge { 50% { transform: translate(7px, 5px); } }
 .h-intro .d-lede { margin-top: 30px; max-width: 30em; }
 .h-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
@@ -26,28 +26,47 @@ html[data-theme="dark"] .h-desk::before { background: radial-gradient(60% 55% at
 .h-board .d-win.is-lifted { box-shadow: var(--shadow-3); transition: box-shadow .2s; }
 .h-board .d-win-bar { cursor: grab; user-select: none; -webkit-user-select: none; }
 .h-board .is-lifted .d-win-bar { cursor: grabbing; }
+/* a grip on every window bar says "you can pick this up" */
+.h-board [data-drag] .d-win-bar::after { content: ""; flex: none; width: 11px; height: 16px; margin-inline-start: auto; background: radial-gradient(circle, currentColor 1.4px, transparent 1.7px) 0 0 / 5.5px 5.5px; color: var(--faint); transition: color .2s; }
+.h-board [data-drag] .d-win-bar:has(> a)::after, .h-board [data-drag] .d-win-bar:has(> em)::after { margin-inline-start: 8px; }
+.h-board [data-drag] .d-win-bar { transition: background .2s; }
+@media (hover: hover) and (min-width: 981px) {
+  .h-board [data-drag] .d-win-bar:hover { background: var(--cobalt-wash); }
+  .h-board [data-drag] .d-win-bar:hover::after, .h-board .is-lifted .d-win-bar::after { color: var(--cobalt-ink); }
+}
+/* first visit: a cursor picks up a window to show that it moves */
+.h-hand { position: absolute; z-index: 60; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.h-hand.is-on { opacity: 1; }
+.h-hand svg { display: block; width: 26px; height: 26px; filter: drop-shadow(0 3px 4px rgba(13, 17, 34, .35)); transform-origin: 6px 4px; transition: transform .15s; }
+.h-hand.is-down svg { transform: scale(.86); }
+.h-hand::before { content: ""; position: absolute; left: -8px; top: -9px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--cobalt); opacity: 0; }
+.h-hand.is-down::before { animation: h-press .5s ease-out; }
+@keyframes h-press { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.4); } }
+.h-hand span { position: absolute; left: 22px; top: 22px; padding: 5px 10px; border-radius: 3px 10px 10px 10px; background: var(--cobalt); color: #fff; font: 600 12.5px/1 var(--f-body); white-space: nowrap; }
 
-/* typing window */
-.h-type { position: relative; cursor: text; }
-.h-type-line { font: 500 clamp(1.05rem, 2.6vw, 1.5rem)/1.5 var(--f-mono); color: var(--faint); overflow-wrap: anywhere; }
-.h-type-line .ok { color: var(--ink); }
-.h-type-line .at { background: var(--cobalt); color: #fff; border-radius: 4px; }
-.h-type-line .bad { background: var(--tomato); color: #fff; border-radius: 4px; }
-.h-type-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line-2); color: var(--soft); }
-.h-type-stats b { font: 800 26px/1 var(--f-display); color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.h-type-note { margin-left: auto; color: var(--cobalt-ink); }
-.h-type input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; font-size: 16px; }
-.h-type:focus-within { box-shadow: inset 0 0 0 2px var(--cobalt-ink); }
+/* campaign results window: real Bella Bathwares figures from the Work page */
+.h-res { display: grid; gap: 14px; }
+.h-res-big { display: flex; align-items: flex-end; gap: 16px; }
+.h-res-big > b { flex: none; font: 800 64px/.86 var(--f-display); letter-spacing: -.05em; color: var(--cobalt-ink); font-variant-numeric: tabular-nums; }
+.h-res-big span { padding-bottom: 2px; color: var(--soft); font-size: 14px; line-height: 1.35; }
+.h-res-big small { display: block; margin-bottom: 5px; color: var(--faint); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+.h-res-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.h-res-tiles li { padding: 10px 12px 11px; border-radius: 10px; background: var(--well); color: var(--soft); font-size: 12px; line-height: 1.3; }
+.h-res-tiles b { display: block; margin-bottom: 3px; font: 800 24px/1 var(--f-display); letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* game window */
-.h-game { position: relative; display: block; aspect-ratio: 16 / 10; }
-.h-game img { width: 100%; height: 100%; object-fit: cover; }
-.h-game::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(13, 17, 34, .78), transparent 55%); }
-.h-game span { position: absolute; z-index: 1; left: 14px; bottom: 12px; color: #fff; font: 800 22px/1 var(--f-display); letter-spacing: -.02em; }
-.h-game small { display: block; margin-bottom: 6px; font: 500 10px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-.h-game b { position: absolute; z-index: 1; right: 14px; bottom: 12px; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--sun); color: #0d1122; transition: transform .25s var(--ease); }
-.h-game:hover b { transform: scale(1.12); }
-.h-game b svg { width: 16px; height: 16px; margin-left: 2px; }
+/* websites window: client and own sites, one at a time */
+.h-w-sites .d-win-bar > em { flex: 1; min-width: 0; margin: 0 2px 0 8px; padding: 4px 10px; border-radius: 6px; background: var(--sheet); border: 1px solid var(--line); color: var(--soft); font: 400 11.5px/1.3 var(--f-mono); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-sites { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--well); }
+.h-sites > a { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility 0s .6s; }
+.h-sites > a.is-on { opacity: 1; visibility: visible; transition: opacity .6s var(--ease); }
+.h-sites img { width: 100%; height: 100%; object-fit: cover; }
+.h-sites > a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(13, 17, 34, .92), rgba(13, 17, 34, .55) 30%, transparent 58%); }
+.h-sites span { position: absolute; z-index: 1; left: 14px; bottom: 12px; color: #fff; font: 800 21px/1 var(--f-display); letter-spacing: -.02em; }
+.h-sites small { display: block; margin-bottom: 6px; font: 500 10px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.h-sites-dots { position: absolute; z-index: 2; right: 12px; bottom: 14px; display: flex; gap: 2px; }
+.h-sites-dots button { width: 18px; height: 18px; display: grid; place-items: center; }
+.h-sites-dots button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .5); transition: background .2s, transform .2s; }
+.h-sites-dots button[aria-pressed="true"]::before { background: var(--sun); transform: scale(1.3); }
 
 /* calculator window */
 .h-calc label { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font-size: 13px; color: var(--soft); }
@@ -63,34 +82,30 @@ html[data-theme="dark"] .h-desk::before { background: radial-gradient(60% 55% at
 .h-calc p { margin-top: 10px; font-size: 11.5px; color: var(--faint); }
 .h-calc p a { color: var(--cobalt-ink); font-weight: 600; }
 
-/* cube window */
-.h-cube-wrap { display: grid; place-items: center; height: 172px; perspective: 700px; cursor: grab; touch-action: none; background: radial-gradient(circle at 50% 60%, var(--sheet), var(--well)); }
-.h-cube { --s: 84px; position: relative; width: var(--s); height: var(--s); transform-style: preserve-3d; transform: rotateX(var(--cx, -24deg)) rotateY(var(--cy, 38deg)); }
-.h-face { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; background: #0d1122; border-radius: 6px; }
-.h-face i { border-radius: 4px; background: var(--c); }
-.h-face:nth-child(1) { --c: #fff; transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
-.h-face:nth-child(2) { --c: var(--sun); transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
-.h-face:nth-child(3) { --c: var(--tomato); transform: translateZ(calc(var(--s) / 2)); }
-.h-face:nth-child(4) { --c: #ff8a1f; transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
-.h-face:nth-child(5) { --c: #2343ee; transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
-.h-face:nth-child(6) { --c: var(--mint); transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+/* clients window */
+.h-clients { display: grid; gap: 7px; padding: 13px 14px 4px; }
+.h-clients li { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.h-clients li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
+.h-clients-more { display: inline-flex; align-items: center; gap: 4px; margin: 6px 14px 12px; color: var(--cobalt-ink); font: 600 12px/1 var(--f-body); }
+.h-clients-more .d-i { width: 11px; height: 11px; }
 
 /* phone, note, photo */
 .h-phone { background: #0d1122; border-radius: 30px; padding: 9px; box-shadow: var(--shadow-2); color: #0d1122; }
 html[data-theme="dark"] .h-phone { box-shadow: var(--shadow-2), 0 0 0 1px rgba(238, 240, 248, .2); }
 .h-phone-in { border-radius: 22px; background: #f4f6fb; padding: 26px 13px 14px; display: flex; flex-direction: column; gap: 9px; height: 100%; position: relative; }
 .h-phone-in::before { content: ""; position: absolute; top: 8px; left: 50%; width: 54px; height: 12px; margin-left: -27px; border-radius: 8px; background: #0d1122; }
-.h-phone h3 { font: 800 17px/1.1 var(--f-display); letter-spacing: -.02em; }
-.h-phone small { color: #555c76; font-size: 10.5px; }
-.h-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.h-tiles div { padding: 8px 7px; border-radius: 9px; background: #fff; border: 1px solid rgba(13, 17, 34, .12); font-size: 9.5px; color: #555c76; }
-.h-tiles i { display: block; height: 22px; margin-bottom: 5px; border-radius: 5px; background: linear-gradient(0deg, #2343ee var(--h), #e4e8f5 0); }
-.h-race { display: flex; flex-direction: column; gap: 6px; padding: 9px; border-radius: 11px; background: #fff; border: 1px solid rgba(13, 17, 34, .12); }
-.h-race div { display: flex; align-items: center; gap: 7px; }
-.h-race s { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--sun); }
-.h-race div:nth-child(3) s { background: #cfd5e8; }
-.h-race div:nth-child(4) s { background: #e9b58a; }
-.h-race u { text-decoration: none; height: 6px; border-radius: 3px; background: #2343ee; }
+.h-ad { gap: 7px; padding: 24px 9px 10px; }
+.h-ad-head { display: flex; align-items: center; gap: 7px; }
+.h-ad-head i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0d1122; color: #fff; font: 800 11px/1 var(--f-display); font-style: normal; }
+.h-ad-head span { display: grid; min-width: 0; }
+.h-ad-head b { font: 700 11px/1.15 var(--f-body); color: #0d1122; white-space: nowrap; }
+.h-ad-head small { font-size: 9.5px; line-height: 1.2; color: #555c76; }
+.h-ad img { width: 100%; aspect-ratio: 1; border-radius: 4px; object-fit: cover; }
+.h-ad-cta { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px; border-radius: 7px; background: #25d366; color: #0d1122; font: 700 10px/1 var(--f-body); white-space: nowrap; }
+.h-ad-cta .d-i { width: 12px; height: 12px; }
+.h-ad-res { position: absolute; z-index: 1; right: calc(100% - 18px); top: 40px; width: 164px; padding: 10px 12px 11px; border-radius: 4px 14px 14px 14px; background: var(--sheet); border: 1px solid var(--line); box-shadow: var(--shadow-2); color: var(--soft); font-size: 11.5px; line-height: 1.35; rotate: 4deg; transition: border-color .2s; }
+.h-ad-res b { display: block; margin-bottom: 3px; color: var(--ink); font: 800 16px/1.1 var(--f-display); letter-spacing: -.02em; }
+.h-ad-res:hover { border-color: var(--cobalt-ink); }
 .h-note { padding: 16px 16px 18px; background: var(--sun); color: #0d1122; box-shadow: 0 18px 30px -18px rgba(13, 17, 34, .5); font: 600 17px/1.25 var(--f-display); letter-spacing: -.01em; cursor: grab; }
 .h-note small { display: block; margin-top: 8px; font: 500 10px/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
 .h-photo { padding: 8px 8px 10px; background: #fff; color: #555c76; box-shadow: var(--shadow-2); cursor: grab; }
@@ -107,13 +122,11 @@ html[data-theme="dark"] .h-phone { box-shadow: var(--shadow-2), 0 0 0 1px rgba(2
   .h-row, .h-row > div:not([data-drag]) { display: contents; }
   .h-board .h-intro, .h-board .d-win, .h-board .h-phone, .h-board .h-note, .h-board .h-photo, .h-board .h-tip { position: absolute; }
   .h-intro { left: 0; top: 18px; width: 600px; }
-  .h-w-type { left: 648px; top: 6px; width: 560px; --r: -.6deg; }
-  .h-w-game { left: 626px; top: 244px; width: 336px; --r: 1.2deg; }
+  .h-w-res { left: 648px; top: 6px; width: 560px; --r: -.6deg; }
+  .h-w-sites { left: 626px; top: 244px; width: 336px; --r: 1.2deg; }
   .h-w-calc { left: 990px; top: 232px; width: 290px; --r: -1.2deg; }
-  .h-w-cube { left: 826px; top: 524px; width: 160px; --r: 2deg; }
-  .h-w-cube .h-cube-wrap { height: 150px; }
-  .h-w-cube .h-cube { --s: 70px; }
-  .h-w-phone { left: 636px; top: 516px; width: 174px; height: 264px; --r: -3deg; }
+  .h-w-clients { left: 832px; top: 530px; width: 158px; --r: 2deg; }
+  .h-w-phone { left: 646px; top: 512px; width: 174px; height: 268px; --r: -3deg; }
   .h-w-note { left: 226px; top: 606px; width: 178px; --r: 3deg; }
   .h-w-photo { left: 30px; top: 556px; width: 168px; --r: -4deg; }
   .h-w-tip { left: 428px; top: 654px; width: 190px; }
@@ -270,7 +283,7 @@ html[data-theme="dark"] .h-phone { box-shadow: var(--shadow-2), 0 0 0 1px rgba(2
 }
 
 /* ---------- phones and tablets: who I am and what I do first ----------
-   The desk windows (typing test, game, calculator, cube) are a desktop showpiece. Stacked on a phone or
+   The desk windows (campaign results, websites, calculator, the ad, clients) are a desktop showpiece. Stacked on a phone or
    tablet they pushed the services several screens down, so below 981px the hero is a profile card
    (photo, name, one-line pitch, Start a project and WhatsApp), four service tiles and a card that leads
    down to the tools and games. The windows are hidden at that width. */
