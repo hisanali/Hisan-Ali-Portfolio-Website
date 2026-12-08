@@ -34,6 +34,14 @@ export type Vehicle = {
   z: number;
   rot: number;
 };
+export interface CashPickup {
+  player: number;
+  site: string;
+  station: string;
+  amount: number;
+  remaining: number;
+}
+
 export type SceneCharacter = Parameters<CharacterRenderer['draw']>;
 export interface StreetScene {
   chars: SceneCharacter[];

@@ -197,6 +197,7 @@ export class Game {
       friends: room ? () => room.friends : undefined,
       streetObstacles: this.street.obstacles,
       addCash: (a, x, z, quiet) => this.addCash(a, x, z, quiet),
+      onCashPickup: room ? (player, site, station, amount, remaining) => room.collectedCash(player, site, station, amount, remaining) : undefined,
       addXp: (n) => this.addXp(n),
       track: (type, n) => this.track(type, n),
       setFlag: (key) => { if (!this.save.flags[key]) { this.save.flags[key] = true; this.goalTimer = 0; } },
@@ -273,13 +274,15 @@ export class Game {
       this.incomeWindow += amount;
       this.track('earn', amount);
     }
-    if (!quiet) {
-      this.floatAcc += amount;
-      this.coinIdx++;
-      this.coinTimer = 0.6;
-      this.audio.coin(this.coinIdx);
-      this.audio.haptic(5);
-    }
+    if (!quiet) this.cashFeedback(amount);
+  }
+
+  cashFeedback(amount: number) {
+    this.floatAcc += amount;
+    this.coinIdx++;
+    this.coinTimer = 0.6;
+    this.audio.coin(this.coinIdx);
+    this.audio.haptic(5);
   }
 
   spend(amount: number): boolean {
@@ -1337,6 +1340,14 @@ export class Game {
   private step(dt: number) {
     if (this.room && !this.room.connected) return;
     this.room?.advance(dt);
+    if (this.coinTimer > 0) { this.coinTimer -= dt; if (this.coinTimer <= 0) this.coinIdx = 0; }
+    this.floatTimer -= dt;
+    if (this.floatAcc > 0 && this.floatTimer <= 0) {
+      this.floats.show(this.player.x, 2.3, this.player.z, '+' + formatCash(this.floatAcc), 'cash');
+      this.floatAcc = 0;
+      this.floatTimer = 0.28;
+    }
+
     if (this.room && !this.room.host) {
       this.time += dt;
       this.input.update();
@@ -1376,13 +1387,6 @@ export class Game {
     this.street.update(dt, this.player.x, this.stage.night);
     setNight(this.stage.night, this.time, this.stage.haloScale);
 
-    if (this.coinTimer > 0) { this.coinTimer -= dt; if (this.coinTimer <= 0) this.coinIdx = 0; }
-    this.floatTimer -= dt;
-    if (this.floatAcc > 0 && this.floatTimer <= 0) {
-      this.floats.show(this.player.x, 2.3, this.player.z, '+' + formatCash(this.floatAcc), 'cash');
-      this.floatAcc = 0;
-      this.floatTimer = 0.28;
-    }
     this.incomeTimer += dt;
     if (this.incomeTimer >= 5) {
       this.incomeRate = this.incomeRate * 0.7 + (this.incomeWindow / this.incomeTimer) * 0.3;

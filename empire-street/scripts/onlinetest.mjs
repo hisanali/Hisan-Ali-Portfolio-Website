@@ -92,7 +92,22 @@ try {
     g.player.x = c.x;
     g.player.z = c.z;
   };
-  await alice.evaluate('(' + gotoCash + ')(window.__es)');
+  // A guest pickup must reach their HUD and till together on the live pickup message.
+  // Waiting only for a checkpoint also passed when the guest's balance lagged behind.
+  await bob.evaluate(() => {
+    const g = window.__es;
+    g.room.entry.socket.addEventListener('message', ({data}) => {
+      const m = JSON.parse(data);
+      if (m.type !== 'cash') return;
+      const service = g.sites[0].services[0];
+      const pickup = m.pickups.filter(p => p.player === g.room.entry.welcome.number &&
+        p.site === g.sites[0].def.id && p.station === service.def.id).pop();
+      if (pickup) window.liveCashApplied = g.save.cash === m.balance && service.cash.amount === pickup.remaining;
+    });
+  });
+  await bob.evaluate('(' + gotoCash + ')(window.__es)');
+  await wait(bob, () => window.liveCashApplied === true);
+  console.log('PASS guest cash pickup updates the shared balance and till before the next checkpoint');
   await wait(alice, () => window.__es.save.flags['@cash']);
   await wait(bob, () => window.__es.save.lifetime > 0);
   const life = await bob.evaluate(() => window.__es.save.lifetime);

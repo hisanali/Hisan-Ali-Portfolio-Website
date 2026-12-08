@@ -1,4 +1,4 @@
-import { poseOK, validWorld, validScene, validPlayers } from './empire-protocol.mjs';
+import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
 // inventory even after the last socket closes. Exactly one live socket runs the simulation.
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -132,6 +132,8 @@ export class EmpireRoom {
           id: String(m.id).slice(0, 50),
           scope: String(m.scope).slice(0, 50),
         });
+    } else if (a.host && m.type === 'cash' && validCashUpdate(m)) {
+      this.broadcast({ type: 'cash', balance: m.balance, lifetime: m.lifetime, pickups: m.pickups }, s);
     } else if (a.host && m.type === 'scene' && validScene(m.scene)) {
       this.broadcast({ type: 'scene', scene: m.scene }, s);
     } else if (a.host && m.type === 'save' && validWorld(m.world) && validPlayers(m.players)) {

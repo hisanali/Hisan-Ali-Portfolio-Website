@@ -9,7 +9,7 @@ import { vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
 import { resumeRoom, type Entry } from './lobby';
-import type { Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
+import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
 
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride });
 const state = (p: Player): PlayerState => ({ pose: pos(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
@@ -48,6 +48,8 @@ export class OnlineRoom {
   private lastPose = '';
   private nextScene = 0;
   private nextSave = 0;
+  private pickups: CashPickup[] = [];
+  private nextPickup = 0;
   private live = true;
   private leaving = false;
   private heartbeat = 0;
@@ -85,6 +87,17 @@ export class OnlineRoom {
           member.poseTimeLeft = POSE_INTERVAL / 1000;
           if (m.final) Object.assign(member.actor, m.pose);
         }
+      } else if (m.type === 'cash' && !this.host) {
+        game.save.cash = m.balance;
+        game.save.lifetime = m.lifetime;
+        let mine = 0;
+        for (const pickup of m.pickups as CashPickup[]) {
+          const collector = this.members.get(pickup.player)?.actor;
+          const site = game.sites.find(s => s.def.id === pickup.site);
+          site?.showRoomPickup(pickup.station, pickup.remaining, collector);
+          if (collector === game.player) mine += pickup.amount;
+        }
+        if (mine > 0) game.cashFeedback(mine);
       } else if (m.type === 'save' && !this.host) {
         game.applyRoomSave(m.world);
         this.applyPlayers(m.players);
@@ -276,11 +289,29 @@ export class OnlineRoom {
       if (m) syncCarry(m.actor, value.carry);
     }
   }
+  collectedCash(player: Player, site: string, station: string, amount: number, remaining: number) {
+    if (!this.host || !this.friends.length) return;
+    for (const [number, member] of this.members) {
+      if (member.actor !== player) continue;
+      this.pickups.push({ player: number, site, station, amount, remaining });
+      return;
+    }
+  }
+
+  private sendPickups() {
+    if (!this.pickups.length) return;
+    const { cash, lifetime } = this.game.save;
+    this.send({ type: 'cash', balance: cash, lifetime, pickups: this.pickups });
+    this.pickups.length = 0;
+    this.nextPickup = performance.now() + 65;
+  }
+
   checkpoint(world: SaveData, restart = false) {
     if (!this.host) {
       this.sendPose(true);
       return;
     }
+    this.sendPickups(); // Keep live pickups and full checkpoints in simulation order.
     world.lastSeen = Date.now();
     this.send({ type: 'save', world, players: this.players(), restart });
   }
@@ -334,6 +365,7 @@ export class OnlineRoom {
 
   draw(chars: CharacterRenderer, bubbles: Bubbles, dt: number, drawSites: () => void) {
     if (this.host) {
+      if (this.pickups.length && performance.now() >= this.nextPickup) this.sendPickups();
       const capture =
         this.members.size > 1 && performance.now() >= this.nextScene && this.entry.socket.bufferedAmount < 100000;
       if (capture) {

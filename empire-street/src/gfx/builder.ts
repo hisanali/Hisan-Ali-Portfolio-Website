@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 // Every prop is assembled from primitives into ONE vertex-coloured geometry, so a whole
@@ -19,6 +19,30 @@ const tmpQuat = new THREE.Quaternion();
 const tmpEuler = new THREE.Euler();
 const tmpPos = new THREE.Vector3();
 const tmpScale = new THREE.Vector3();
+
+// Reuse indexed corners and normals across props. A narrow bevel needs just one
+// segment around the corner at the distance of the street camera.
+function boxTemplate(segments: number) {
+  const unit = new RoundedBoxGeometry(1, 1, 1, segments, 0.25);
+  unit.deleteAttribute('uv');
+  return new THREE.BufferGeometry().copy(mergeVertices(unit));
+}
+
+const smallBevel = boxTemplate(1);
+const wideBevel = boxTemplate(2);
+
+function roundedBox(w: number, h: number, d: number, r: number) {
+  const geometry = (r <= 0.07 ? smallBevel : wideBevel).clone();
+  const pos = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(i,
+      Math.sign(pos.getX(i)) * (w / 2 - r) + normal.getX(i) * r,
+      Math.sign(pos.getY(i)) * (h / 2 - r) + normal.getY(i) * r,
+      Math.sign(pos.getZ(i)) * (d / 2 - r) + normal.getZ(i) * r);
+  }
+  return geometry;
+}
 
 export interface PartOpts {
   /** Corner radius (boxes only). */
@@ -55,16 +79,15 @@ export class Builder {
   }
 
   private add(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    let g = geo.index ? geo.toNonIndexed() : geo;
-    if (g === geo) g = geo.clone();
-    g.deleteAttribute('uv');
+    geo.deleteAttribute('uv');
+    const g = geo.index ? geo : mergeVertices(geo);
+    if (g !== geo) geo.dispose();
     tmpMat.compose(
       tmpPos.set(x, y, z),
       tmpQuat.setFromEuler(tmpEuler.set(o?.rx ?? 0, o?.ry ?? 0, o?.rz ?? 0)),
       tmpScale.set(o?.sx ?? 1, o?.sy ?? 1, o?.sz ?? 1),
     );
-    g.applyMatrix4(tmpMat);
-    g.applyMatrix4(this.cur);
+    g.applyMatrix4(tmpMat.premultiply(this.cur));
     const n = g.getAttribute('position').count;
     const colors = new Float32Array(n * 3);
     tmpColor.set(color);
@@ -82,7 +105,7 @@ export class Builder {
   box(w: number, h: number, d: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
     const r = o?.r ?? 0;
     const geo = r > 0
-      ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2))
+      ? roundedBox(w, h, d, Math.min(r, w / 2, h / 2, d / 2))
       : new THREE.BoxGeometry(w, h, d);
     return this.add(geo, color, x, y + h / 2, z, o);
   }
@@ -128,9 +151,7 @@ export class Builder {
 
   /** Any geometry, centred at (x, y, z) before the frame is applied. The geometry is consumed. */
   custom(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    this.add(geo, color, x, y, z, o);
-    geo.dispose();
-    return this;
+    return this.add(geo, color, x, y, z, o);
   }
 
   /**

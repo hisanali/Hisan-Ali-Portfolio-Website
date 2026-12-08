@@ -353,8 +353,11 @@ export class Stage {
     // Under load, reuse the last shadow map between updates. Movement and input still run every frame.
     const shadow = this.sun.shadow;
     this.shadowAge += frameMs;
-    shadow.autoUpdate = this.quality !== 'auto' || this.frameAvg < 22;
-    if (shadow.autoUpdate || this.shadowAge >= Math.min(80, 2 * this.frameAvg) || !shadow.map) {
+    // Resume full-rate shadows only after the renderer has sustained enough headroom.
+    // Otherwise every cheap frame around the threshold can trigger another expensive one.
+    if (this.quality !== 'auto' || this.frameAvg < 17.5) shadow.autoUpdate = true;
+    else if (this.frameAvg > 21) shadow.autoUpdate = false;
+    if (shadow.autoUpdate || this.shadowAge >= 1000 / 15 || !shadow.map) {
       shadow.needsUpdate = true;
       this.shadowAge = 0;
     }

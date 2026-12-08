@@ -144,6 +144,7 @@ export class Hud {
       </div>`);
     this.root.appendChild(hud);
     this.cashWrap = hud.querySelector('.cash')!;
+    this.cashWrap.addEventListener('animationend', () => this.cashWrap.classList.remove('bump'));
     this.cashEl = hud.querySelector('.cash-val')!;
     this.lvlEl = hud.querySelector('.lvl-badge span')!;
     this.rankEl = hud.querySelector('.rank')!;
@@ -203,8 +204,6 @@ export class Hud {
       this.cashEl.textContent = formatCash(cash);
     }
     if (cash > this.lastCash + 0.5) {
-      this.cashWrap.classList.remove('bump');
-      void this.cashWrap.offsetWidth;
       this.cashWrap.classList.add('bump');
     }
     this.lastCash = cash;

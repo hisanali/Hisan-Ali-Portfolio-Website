@@ -44,6 +44,12 @@ export const poseOK = (p) =>
   Object.keys(p).length === 5 &&
   ['x', 'y', 'z', 'rot', 'stride'].every((k) => num(p[k]) && Math.abs(p[k]) < 2000);
 const id = (value) => typeof value === 'string' && /^[\w-]{1,35}$/.test(value) && safeKey(value);
+export function validCashUpdate(m) {
+  return num(m.balance) && m.balance >= 0 && num(m.lifetime) && m.lifetime >= 0 &&
+    Array.isArray(m.pickups) && m.pickups.length > 0 && m.pickups.length <= 128 &&
+    m.pickups.every(p => object(p) && Number.isSafeInteger(p.player) && p.player > 0 &&
+      id(p.site) && id(p.station) && num(p.amount) && p.amount > 0 && num(p.remaining) && p.remaining >= 0);
+}
 export function validPlayers(players) {
   return (
     object(players) &&

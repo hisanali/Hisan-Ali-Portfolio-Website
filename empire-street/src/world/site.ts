@@ -34,6 +34,7 @@ export interface Ctx {
   friends?: () => Player[];
   streetObstacles: AABB[];
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
+  onCashPickup?(player: Player, site: string, station: string, amount: number, remaining: number): void;
   addXp(n: number): void;
   track(type: string, n: number, site: string): void;
   setFlag(key: string): void;
@@ -2505,14 +2506,17 @@ export class Site {
     pl.transferTimer -= dt;
 
     // cash collection
-    const collect = (c: CashPile, tip: boolean) => {
+    const collect = (c: CashPile, station: string, tip: boolean) => {
       if (c.amount <= 0 || pl.transferTimer > 0) return false;
       pl.transferTimer = 0.035;
       c.pile.topPos(v1);
       const chunk = c.takeChunk();
       const from = v1.clone();
-      const bank = () => ctx.addCash(chunk, pl.x, pl.z);
-      if (ctx.friends) bank(); // A room checkpoint can land while the cash animation is still in flight.
+      const bank = () => ctx.addCash(chunk, pl.x, pl.z, pl !== ctx.player);
+      if (ctx.friends) {
+        bank(); // Bank before a room checkpoint can capture this pile.
+        ctx.onCashPickup?.(pl, this.def.id, station, chunk, c.amount);
+      }
       ctx.flights.launch('cash', from, () => v2.set(pl.x, 1.1, pl.z), ctx.friends ? null : bank, 0.2, 0.9);
       ctx.setFlag('@cash');
       if (tip && c.amount <= 0) ctx.track('tips', 1, this.def.id);
@@ -2520,7 +2524,7 @@ export class Site {
     };
     for (const s of this.services) {
       if (!this.stationOpen(s.def)) continue;
-      if (Math.hypot(pl.x - s.cash.x, pl.z - s.cash.z) < 1.15 && collect(s.cash, false)) return;
+      if (Math.hypot(pl.x - s.cash.x, pl.z - s.cash.z) < 1.15 && collect(s.cash, s.def.id, false)) return;
     }
     for (const p of this.producers) {
       if (!p.jammed || !this.stationOpen(p.def)) continue;
@@ -2531,7 +2535,7 @@ export class Site {
     }
     for (const t of this.tables) {
       if (!this.stationOpen(t.def) || !inZone(pl, t.zone)) continue;
-      if (collect(t.tip, true)) { if (t.def.unit) ctx.setFlag('@rent'); return; }
+      if (collect(t.tip, t.def.id, true)) { if (t.def.unit) ctx.setFlag('@rent'); return; }
       if (t.trash.count > 0 && t.seats.every((s) => !s.who || s.who.state !== 'eat')) {
         t.cleanT += dt;
         if (t.cleanT > 0.45) this.cleanTable(t, true);
@@ -2932,6 +2936,14 @@ export class Site {
 
   roomCars(): Vehicle[] {
     return this.cars.map(c => ({id:c.mesh.id, ...c.mesh.userData.vehicle, x:c.x, z:c.z, rot:c.rot}));
+  }
+
+  showRoomPickup(station: string, remaining: number, collector?: Player) {
+    const pile = this.services.find(s => s.def.id === station)?.cash ?? this.tables.find(t => t.def.id === station)?.tip;
+    if (!pile) return;
+    pile.pile.topPos(v1);
+    pile.set(remaining);
+    if (collector) this.ctx.flights.launch('cash', v1, () => v2.set(collector.x, collector.y + 1.1, collector.z), null, 0.2, 0.9);
   }
 
   applyRoomSave(next: SiteSave) {
