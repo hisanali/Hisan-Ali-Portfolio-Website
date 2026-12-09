@@ -4,7 +4,7 @@ import { Builder, shade } from './builder';
 
 type Finish = 'enamel' | 'joinery' | 'brick' | 'fluted';
 const finishes: Record<string, Finish | undefined> = {
-  burger: 'enamel', coffee: 'joinery', pizza: 'brick', bakery: 'brick', fashion: 'fluted',
+  burger: 'enamel', supermarket: 'joinery', coffee: 'joinery', pizza: 'brick', bakery: 'brick', fashion: 'fluted',
 };
 
 function mix(a: number, b: number, amount: number) {

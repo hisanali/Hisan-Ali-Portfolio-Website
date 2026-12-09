@@ -91,6 +91,7 @@ export function validScene(scene) {
         object(v[5]) &&
         (v[5].reach === undefined || (num(v[5].reach) && v[5].reach >= 0 && v[5].reach <= 1)) &&
         (v[5].mealTray === undefined || typeof v[5].mealTray === 'boolean') &&
+        (v[5].groceryBasket === undefined || typeof v[5].groceryBasket === 'boolean') &&
         (v[5].wiping === undefined || typeof v[5].wiping === 'boolean') &&
         (v[5].heldItem === undefined || id(v[5].heldItem)) &&
         num(v[5].phase) &&

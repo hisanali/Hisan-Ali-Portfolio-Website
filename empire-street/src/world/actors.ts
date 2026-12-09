@@ -31,6 +31,7 @@ export class Actor {
   protected reachAngle = 0;
   sitting = false;
   mealTray = false;
+  groceryBasket = false;
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
@@ -120,25 +121,26 @@ export class Actor {
   /** Where a newly received item should land (top of the carried stack). */
   stackTop(out: THREE.Vector3): THREE.Vector3 {
     this.stackBase(out);
-    return this.stack.top(out.x, out.y, out.z, out);
+    return this.groceryBasket ? out : this.stack.top(out.x, out.y, out.z, out);
   }
 
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       pose.phase = this.phase;
+      pose.groceryBasket = this.groceryBasket || undefined;
       pose.mealTray = this.mealTray || undefined;
       pose.wiping = this.wiping || undefined;
       pose.stride = this.stride;
-      pose.carrying = this.stack.count > 0;
+      pose.carrying = this.groceryBasket || this.stack.count > 0;
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
-      pose.heldItem = chars.recording ? this.stack.items[0]?.kind : undefined;
+      pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
       pose.hop = this.hop;
       chars.draw(this.x, this.y, this.z, this.rot, this.look, pose);
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible, this.groceryBasket);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {

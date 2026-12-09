@@ -4,8 +4,8 @@ import { MAT, shade } from './builder';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet';
-export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'market';
+export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
   ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
@@ -45,6 +45,19 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
       }
       break;
     }
+    case 'market':
+      // One continuous walking aisle. Queue markers are inlaid in the same floor texture.
+      rect(ctx, 0.27, 3.35, 2.03, 5.0, 0xd5e1db);
+      for (const y of [4.23, 7.73]) rect(ctx, 3.23, y, 5.75, 1.39, b);
+      grid(ctx, w, d, 1.25, 1.25, 0.028, 0xd5cbb6);
+      for (let i = 0; i < w * d * 0.45; i++) {
+        rotated(ctx, random()*w, random()*d, 0.043, 0.025, random()*3, 0xd6c9ab);
+      }
+      for (const x of [9.08, 10.92]) rect(ctx, x, 0.97, 0.06, d - 3.55, 0x81a38a);
+      for (const x of [11.5, 14.2, 16.9]) for (let y = 3.86; y < 7.0; y += 0.95) {
+        for (const side of [-1, 1]) rect(ctx, x + side*0.32, y, 0.13, 0.065, 0xaf9b79);
+      }
+      break;
     case 'tile':
       grid(ctx, w, d, 0.5, 0.5, 0.02, b);
       break;
@@ -84,7 +97,28 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
 function paintWall(ctx: CanvasRenderingContext2D, style: WallStyle, w: number, h: number, wall: number, seed: number) {
   const base = style === 'brick' ? 0xc0735a : style === 'wood' ? 0xb98a5e : style === 'tiles' ? 0xfbfbf8 : wall;
   rect(ctx, 0, 0, w, h, base);
-  if (style === 'brick') {
+  if (style === 'market') {
+    // Continuous orchard illustration, printed into the existing back-wall texture.
+    ctx.save();
+    ctx.scale(w / 20, h / 1.74);
+    const field = (color: string, path: string) => { ctx.fillStyle = color; ctx.fill(new Path2D(path)); };
+    const oval = (x: number, y: number, rx: number, ry: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    };
+    rect(ctx, 0, 0, 20, 1.74, 0xeedab1);
+    oval(12.4, 0.96, 0.54, 0.54, '#e4a35d');
+    field('#b4be96','M0 .56 Q2.6 1.6 5.9 .89 T12.2 .8 Q15.6 1.85 20 .94 V0 H0Z');
+    field('#82a28a','M0 .33 Q3.8 .9 7 .55 T14.3 .62 Q17 1.2 20 .66 V0 H0Z');
+    field('#527c66','M0 .29 Q3.6 .21 6 .44 T13.7 .31 Q18 .64 20 .34 V0 H0Z');
+    for (const [x,y,size] of [[1.2,.24,1.23],[2.26,.30,.84],[3.12,.35,.62],[14.1,.32,.58],[15,.33,.75],[16.2,.30,.99],[18.1,.27,1.21]]) {
+      rect(ctx, x-.046, y, .092, .40*size, 0x745b42);
+      oval(x,y+.65*size,.40*size,.39*size,'#48775b');
+      oval(x-.18*size,y+.60*size,.31*size,.26*size,'#658962');
+      for (const [dx,dy] of [[-.19,.6],[.09,.79],[.21,.56]]) oval(x+dx*size,y+dy*size,.063*size,.063*size,'#e9ac59');
+    }
+    ctx.restore();
+  } else if (style === 'brick') {
     const random = rng(seed);
     const rows = Math.ceil(h / 0.17);
     for (let i = 0; i < w * 1.2; i++) {

@@ -3,13 +3,13 @@
 
 export type ItemKind =
   | 'burger' | 'coffee' | 'beans' | 'croissant' | 'dough' | 'pizza' | 'bread' | 'donut'
-  | 'produce' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
+  | 'produce' | 'fruit' | 'milk' | 'snack' | 'icecream' | 'shake' | 'soap' | 'wax'
   | 'fuel' | 'oil' | 'tee' | 'jeans' | 'sneakers' | 'parts' | 'phone' | 'laptop'
   | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
   | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
-  | 'cash' | 'trash' | 'paperbag' | 'wastebag';
+  | 'cash' | 'trash' | 'paperbag' | 'grocerybag' | 'wastebag';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'snow';
 

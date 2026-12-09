@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { marketBasket } from './fresh-basket';
 import { Builder, MAT } from './builder';
 import type { ItemKind, StaffRole } from '../config/types';
 import { toque, wardrobeGeometry, type Attire, type WardrobePart } from './wardrobe';
@@ -144,7 +145,7 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'cloth';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
@@ -159,7 +160,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'overshirt', per: 1, shadow: true }, { name: 'cook', per: 1, shadow: true },
   { name: 'headscarf', per: 1, shadow: true }, { name: 'visor', per: 1, shadow: true }, { name: 'beanie', per: 1, shadow: true },
   { name: 'waistApron', per: 1, shadow: false }, { name: 'tabard', per: 1, shadow: false },
-  { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'mealTray', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
+  { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'groceryBasket', per: 1, shadow: false }, { name: 'mealTray', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
 ];
 const partSpecs = new Map(PARTS.map(part => [part.name, part] as const));
 
@@ -208,6 +209,7 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.box(0.1, 0.045, 0.04, W, -0.065, 0.44, 0.14, { rz: -0.5 });
       b.box(0.1, 0.045, 0.04, W, 0.065, 0.44, 0.14, { rz: 0.5 });
       break;
+    case 'groceryBasket': marketBasket(b, true); break;
     case 'mealTray':
       b.box(0.68, 0.044, 0.48, 0x347572, 0, -0.052, 0, { r: 0.02 });
       b.box(0.56, 0.01, 0.37, 0xfff0ce, 0, -0.009, 0);
@@ -330,6 +332,7 @@ export interface Pose {
   reach?: number;
   heldItem?: ItemKind;
   mealTray?: boolean;
+  groceryBasket?: boolean;
   wiping?: boolean;
   sitting: boolean;
   /** Extra squash for a quick "hop" when reacting. */
@@ -405,6 +408,10 @@ export class CharacterRenderer {
     if (pose.lying) root.compose(p.set(x, y, z), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
+    if (pose.groceryBasket) {
+      xform(joint, root, 0, 0.54 - drop, 0.46, 0, 0, 0);
+      this.add('groceryBasket', 0xffffff, joint);
+    }
     if (pose.mealTray) {
       xform(joint, root, 0, (sitting ? (TRAY_TABLE_Y - y) / sc : 0.74) - drop, sitting ? 0.68 / sc : 0.46, 0, 0, 0);
       this.add('mealTray', 0xffffff, joint);

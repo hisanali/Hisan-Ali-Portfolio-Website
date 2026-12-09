@@ -85,3 +85,24 @@ export function raisedTitle(ctx: CanvasRenderingContext2D, text: string, x: numb
   title.name = 'raised-shop-name';
   return title;
 }
+
+/** Flat, centred capitals batched into small signs on fixtures. */
+export function flatLetters(text: string, width: number, height: number) {
+  const glyphs = Array.from(text, c => sans[c] ?? sans['?']);
+  const spacing = 7;
+  const advance = glyphs.reduce((sum, glyph) => sum + glyph.advance + spacing, -spacing);
+  const scale = Math.min(width / advance, height / 100);
+  const points: number[] = [], indices: number[] = [];
+  let pen = -advance / 2;
+  for (const glyph of glyphs) {
+    const first = points.length / 3;
+    for (let i = 0; i < glyph.points.length; i += 2)
+      points.push((pen + glyph.points[i]) * scale, glyph.points[i + 1] * scale, 0);
+    for (const index of glyph.triangles) indices.push(first + index);
+    pen += glyph.advance + spacing;
+  }
+  const letters = new THREE.BufferGeometry();
+  letters.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  letters.setIndex(indices); letters.computeVertexNormals();
+  return letters;
+}

@@ -109,6 +109,11 @@ export function shopCanopy(b: Builder, night: NightBuilder, id: string, x: numbe
       awningCloth(b, w, 0.85, t.accent, cream, true);
       b.box(w + 0.035, 0.074, 0.084, 0x675b52, 0, -0.035, -0.035);
       break;
+    case 'supermarket':
+      wallArms(b, w, 0.75, -0.174, 0x826347);
+      awningCloth(b, w + 0.08, 0.91, t.accent, 0xe9ddbd, true);
+      b.box(w + 0.13, 0.097, 0.106, 0xc8a074, 0, -0.024, -0.026);
+      break;
     case 'cinema': case 'hotel': marquee(b, night, x, w, t); break;
     default: metal(b, w, t);
   }

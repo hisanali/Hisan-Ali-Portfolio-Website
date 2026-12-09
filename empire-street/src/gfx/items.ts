@@ -7,13 +7,13 @@ import { Builder, MAT } from './builder';
 
 export const ITEM_HEIGHT: Record<ItemKind, number> = {
   burger: 0.2, coffee: 0.3, beans: 0.25, croissant: 0.17, dough: 0.15, pizza: 0.075, bread: 0.19, donut: 0.13,
-  produce: 0.22, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31, soap: 0.26, wax: 0.16,
+  produce: 0.22, fruit: 0.17, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31, soap: 0.26, wax: 0.16,
   fuel: 0.36, oil: 0.31, tee: 0.085, jeans: 0.11, sneakers: 0.16, parts: 0.15, phone: 0.075, laptop: 0.06,
   ticket: 0.04, popcorn: 0.3, soda: 0.32, towel: 0.1, smoothie: 0.33, water: 0.3,
   timber: 0.17, plank: 0.11, chair: 0.14, sidetable: 0.14, sofa: 0.19, keycard: 0.04, tray: 0.17, bottle: 0.36,
   coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
   handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
-  paperbag: 0.43, wastebag: 0.37, cash: 0.085, trash: 0.14,
+  paperbag: 0.43, grocerybag: 0.51, wastebag: 0.37, cash: 0.085, trash: 0.14,
 };
 
 export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
@@ -24,6 +24,15 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.box(0.38, 0.09, 0.16, 0xe7b879, 0, 0.33, 0);
       b.box(0.40, 0.045, 0.10, 0xb7834f, 0, 0.41, 0);
       b.box(0.105, 0.13, 0.246, 0xb84a37, 0, 0.12, 0);
+      break;
+    case 'grocerybag':
+      b.box(0.405, 0.345, 0.235, 0xbc8d54, 0, 0, 0);
+      for (const side of [-1, 1]) {
+        b.box(0.42, 0.043, 0.023, 0xe6bc83, 0, 0.317, side * 0.12);
+        for (const x of [-0.085, 0.085]) b.box(0.022, 0.14, 0.021, 0x956d44, x, 0.353, side * 0.081);
+        b.box(0.19, 0.022, 0.021, 0x956d44, 0, 0.488, side * 0.081);
+        b.fin([[-0.074, 0.015], [-0.01, 0.095], [0.085, 0.12], [0.052, 0.032], [-0.02, 0]], 0.009, 0x3e6e50, 0, 0.114, side * 0.119, { ry: side < 0 ? Math.PI : 0 });
+      }
       break;
     case 'wastebag':
       b.lathe([[0.10, 0], [0.18, 0.04], [0.21, 0.15], [0.16, 0.26], [0.046, 0.32], [0.065, 0.37]], 0x394952, 0, 0, 0, { seg: 8, sz: 0.9 });
@@ -70,6 +79,12 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
     case 'donut':
       b.torus(0.115, 0.06, 0xd9a05b, 0, 0.055, 0, { rx: Math.PI / 2, seg: 12 });
       b.torus(0.115, 0.05, 0xf28ab2, 0, 0.078, 0, { rx: Math.PI / 2, seg: 12 });
+      break;
+    case 'fruit':
+      for (const [x, z, color] of [[-0.083, 0.04, 0xd3543c], [0.068, 0.045, 0xe9ae45], [0, -0.068, 0x8da24c]]) {
+        b.sphere(0.083, color, x, 0.07, z, { seg: 8, rings: 5, sy: 0.91 });
+        b.cyl(0.01, 0.012, 0.03, 0x69533a, x, 0.136, z, { seg: 5 });
+      }
       break;
     case 'produce':
       b.box(0.38, 0.13, 0.28, 0xc9a26b, 0, 0, 0, { r: 0.02 });
@@ -341,10 +356,10 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
 
 const CAPACITY: Record<ItemKind, number> = {
   burger: 360, coffee: 200, beans: 120, croissant: 200, dough: 140, pizza: 220, bread: 140, donut: 160,
-  produce: 260, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
+  produce: 260, fruit: 96, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
   timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160,
   coil: 140, panel: 200, gearbox: 160, appliance: 160, robot: 120, freight: 140, parcel: 260,
-  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, wastebag: 32, cash: 640, trash: 60,
+  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, grocerybag: 40, wastebag: 32, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -665,7 +680,7 @@ export class CarryStack {
     return out.set(baseX, y, baseZ);
   }
 
-  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean) {
+  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean, basket = false) {
     let y = baseY;
     let px = baseX;
     let pz = baseZ;
@@ -685,10 +700,14 @@ export class CarryStack {
         it.y = from.y + (y - from.y) * e + 0.32 * Math.sin(t * Math.PI);
         if (t === 1) it.pass = undefined;
       }
-      px = it.x;
-      pz = it.z;
-      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, visible ? 1 : 0);
-      y += ITEM_HEIGHT[it.kind];
+      // The latest pick is visible above the basket rim; the rest remain in the order.
+      if (!basket) {
+        px = it.x;
+        pz = it.z;
+        y += ITEM_HEIGHT[it.kind];
+      }
+      const shown = visible && (!basket || i === this.items.length - 1);
+      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, shown ? 1 : 0);
     }
   }
 

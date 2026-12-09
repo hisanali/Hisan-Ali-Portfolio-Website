@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { flowerBox } from '../gfx/flower-boxes';
+import { marketEntrance } from '../gfx/fresh-basket';
 import { shopCanopy } from '../gfx/shop-canopies';
 import { pavementSign } from '../gfx/pavement-signs';
 import { shopSign } from '../gfx/shop-signs';
@@ -39,7 +40,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   coffee: { floor: 'plank', wall: 'brick', deco: ['jars', 'plants'] },
   pizza: { floor: 'tile', wall: 'brick', deco: ['bottles', 'plants'] },
   bakery: { floor: 'plank', wall: 'tiles', deco: ['jars', 'art'] },
-  supermarket: { floor: 'tile', wall: 'plain', deco: ['art', 'plants'] },
+  supermarket: { floor: 'market', wall: 'market', deco: [] },
   icecream: { floor: 'checker', wall: 'stripes', deco: ['art', 'jars'] },
   carwash: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
   petrol: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
@@ -135,6 +136,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     else b.box(w, height, d, t.wallTrim, x, y, z);
   }
 
+  const market = owned && def.id === 'supermarket';
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
   b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
 
@@ -169,10 +171,15 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  const stripes = Math.round(W);
-  for (let i = 0; i < stripes; i++) {
-    if (sh.screen && (i + .5)*W/stripes > sh.screen[0]-.7 && (i+.5)*W/stripes < sh.screen[1]+.7) continue;
-    b.box(W / stripes, 0.08, 0.66, i % 2 ? 0xfffaf0 : t.accent, (i + 0.5) * (W / stripes), 3.02, -D + 0.3, { rx: 0.38 });
+  if (market) {
+    b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
+    b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
+  } else {
+    const stripes = Math.round(W);
+    for (let i = 0; i < stripes; i++) {
+      if (sh.screen && (i + .5)*W/stripes > sh.screen[0]-.7 && (i+.5)*W/stripes < sh.screen[1]+.7) continue;
+      b.box(W / stripes, 0.08, 0.66, i % 2 ? 0xfffaf0 : t.accent, (i + 0.5) * (W / stripes), 3.02, -D + 0.3, { rx: 0.38 });
+    }
   }
 
   // side walls
@@ -277,8 +284,13 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     bulbs.fixture(entrance, 2.56, -WALL_T / 2 + 0.12, 0.46, 0xffd99a, 4.6, 0.56);
 
     // decor
-    menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
-    menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
+    if (market) {
+      marketEntrance(b, t);
+      obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
+    } else {
+      menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
+      menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
+    }
     // shelves and pictures in the back corners, above the machines; plants on the floor there
     const spots: [number, number][] = [[0.45, sh.w * 0.32 - 1.35], [sh.w * 0.68 + 1.35, sh.w - 0.45]];
     spots.forEach(([a, c], i) => {
@@ -302,7 +314,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!market && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
@@ -368,7 +380,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     glass.name = 'shop-window-glass';
     group.add(glass);
   }
-  group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor, inside.wall, t, hash(def.id),
+  group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor === 'market' && !owned ? 'tile' : inside.floor,
+    inside.wall === 'market' && !owned ? 'plain' : inside.wall, t, hash(def.id),
     finish ? { palette: finish, runs, height: SIDE_H } : undefined));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
   if (!bulbs.empty) {

@@ -134,6 +134,30 @@ await page.evaluate(() => {
   window.__before = { served: sm.save.stats.served, revenue: sm.save.stats.revenue };
   for (const s of sm.services) s.sales = 0;
 });
+const facings = await page.evaluate(() => {
+  const market = window.__es.sites.find(s => s.def.id === 'supermarket');
+  return market.shelves.every(s => {
+    const display = s.mesh?.getObjectByName('shelf-stock-' + s.def.product);
+    if (!display?.isInstancedMesh) return false;
+    const old = s.pile.count;
+    display.updateWorldMatrix(true, false);
+    try {
+      for (let n = 0; n <= s.def.cap; n++) {
+        s.pile.setCount(n);
+        if (display.count !== n || display.visible !== (n > 0)) return false;
+        if (n === 0) continue;
+        const matrix = display.matrix.clone();
+        display.getMatrixAt(n - 1, matrix);
+        const facing = display.position.clone().setFromMatrixPosition(matrix).applyMatrix4(display.matrixWorld);
+        if (s.pile.topPos(facing.clone()).distanceTo(facing) > 0.005) return false;
+      }
+      return true;
+    } finally {
+      s.pile.setCount(old);
+    }
+  });
+});
+check('each grocery shelf shows its real inventory and pickups start at the displayed product', facings);
 await gameWait(120);
 await shot('c-supermarket');
 const full = await page.evaluate(() => {

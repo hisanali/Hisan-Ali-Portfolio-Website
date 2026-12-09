@@ -121,6 +121,17 @@ function poster(def: BusinessDef, theme: BusinessDef['theme']) {
     case 'burger': diner(c); break;
     case 'coffee': chalkMenu(c, false); break;
     case 'bakery': chalkMenu(c, true); break;
+    case 'supermarket':
+      wash(c, '#f3e5c6');
+      type(c, 'Fresh Basket', 39, 'bold italic 24px Georgia', '#345c46');
+      fill(c, '#53774f', 'M15 77Q20 46 56 56Q49 79 20 81Z M67 74Q83 42 113 53Q102 77 73 81Z');
+      for (const [x,y,r,tint] of [[40,91,21,'#c85541'],[74,84,22,'#ecac41'],[103,96,21,'#a4ab55']] as const) {
+        c.fillStyle = tint; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+      }
+      fill(c, '#aa7851', 'M14 103L131 103L121 139H25Z');
+      fill(c, '#d2a775', 'M18 107H128L126 113H20Z M22 122H124L122 129H24Z');
+      type(c, 'PRODUCE', 169, '900 24px Arial', '#345c46');
+      break;
     case 'fashion': boutique(c); break;
     case 'cinema': cinema(c); break;
     default:
@@ -139,7 +150,7 @@ function poster(def: BusinessDef, theme: BusinessDef['theme']) {
 
 /** The panels lean towards a shared hinge. Both printed sides share one draw call. */
 export function pavementSign(b: Builder, def: BusinessDef, theme: BusinessDef['theme'], x: number) {
-  const timber = def.id === 'coffee' || def.id === 'bakery';
+  const timber = ['coffee', 'bakery', 'supermarket'].includes(def.id);
   const frame = timber ? 0x926844 : def.id === 'fashion' ? 0xa28a60 : 0x536063;
   const slope = 0.165, yaw = -0.2, z = 0.32;
   const depth = (y: number) => 0.184 - Math.tan(slope) * y;

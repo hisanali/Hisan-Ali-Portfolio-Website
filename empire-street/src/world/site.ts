@@ -20,6 +20,7 @@ import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
 import { type Bubbles, PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
+import { laneFurniture, receivingPallet } from '../gfx/fresh-basket';
 import { checkoutLane, pickupWindow, serviceCounter } from '../gfx/counters';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
@@ -656,6 +657,7 @@ export class Site {
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
+    else if (p.def.model === 'pallet' && this.def.id === 'supermarket') receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven') M.oven(b, p.tier);
@@ -689,7 +691,10 @@ export class Site {
     const glass = new Builder();
     let light: M.WorkLight | undefined;
     if (d.kind === 'bay') (d.model === 'pump' ? M.fuelBay : M.washBay)(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
-    else if (d.model === 'till') light = checkoutLane(b, this.theme, this.def.id);
+    else if (d.model === 'till') {
+      light = checkoutLane(b, this.theme, this.def.id);
+      if (this.def.id === 'supermarket') laneFurniture(b, this.services.indexOf(s) + 1, this.theme);
+    }
     else if (d.kind === 'counter') light = serviceCounter(b, glass, this.def.id, this.theme, d);
     else light = pickupWindow(b, this.theme, d);
     const cashX = d.cash[0] - d.x, cashZ = d.cash[1] - d.z;
@@ -719,7 +724,7 @@ export class Site {
   }
 
   private buildShelfMesh(s: ShelfRT) {
-    const display = retailDisplay(s.def, this.theme, s.pile.kind);
+    const display = retailDisplay(s.def, this.theme, s.pile.kind, this.def.id);
     if (display) {
       s.pile.showSample(display.stock);
       this.setMesh(s, display.group, s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
@@ -1917,6 +1922,7 @@ export class Site {
       for (const p of plan) p.want = Math.max(p.want, 2);
     }
     c.plan = plan;
+    c.groceryBasket = this.def.id === 'supermarket';
     if (c.vip) c.look = vipLook();
     c.speed = ECON.customers.walkSpeed * rand(0.9, 1.15);
     const fromWest = Math.random() < 0.5;
@@ -1994,6 +2000,7 @@ export class Site {
 
   private leave(c: Customer, fromPatio = false) {
     c.mealTray = false;
+    if (c.groceryBasket) { c.stack.clear(); c.groceryBasket = false; }
     const [x, z] = this.exitPoint(c);
     c.faceAfter = null;
     c.sitting = false;
@@ -2025,8 +2032,12 @@ export class Site {
               br.t = 0;
               br.shelf.pile.topPos(v1);
               br.shelf.pile.take();
+              if (c.groceryBasket) c.reachToward(v1.x, v1.z);
               const product = br.shelf.def.product;
-              c.give(product, br.shelf.def.model === 'plinth' ? 'ticket' : br.shelf.pile.kind, v1);
+              let item = br.shelf.pile.kind;
+              if (br.shelf.def.model === 'plinth') item = 'ticket';
+              if (c.groceryBasket && item === 'produce') item = 'fruit';
+              c.give(product, item, v1);
               const ex = c.extras.find((e) => e.product === product);
               if (ex) ex.count++; else c.extras.push({ product, count: 1 });
               br.want--;
@@ -2597,6 +2608,13 @@ export class Site {
         // Wanted to eat in but every free table was dirty or taken.
         if (s.def.dineIn && this.tables.some((t) => this.stationOpen(t.def) && t.trash.count > 0 && this.serves(t, s))) {
           this.save.rating = Math.max(1, this.save.rating - ECON.rating.noSeatLoss);
+        }
+        if (who.groceryBasket) {
+          who.groceryBasket = false;
+          who.stack.clear();
+          v1.set(this.wx(s.def.x) - 0.08, 0.94, s.def.z + 0.65);
+          who.give('@grocerybag', 'grocerybag', v1);
+          who.stack.animatePass(v1);
         }
         this.leave(who);
       }

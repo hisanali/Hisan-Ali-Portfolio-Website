@@ -1,6 +1,5 @@
 import { Builder, shade } from './builder';
-import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { sans } from 'virtual:shop-typefaces';
+import { flatLetters } from './shop-letters';
 import { canopy } from './decor';
 import type { ServiceDef, ThemeDef } from '../config/types';
 import type { WorkLight } from './models';
@@ -257,24 +256,8 @@ export function checkoutLane(b: Builder, theme: ThemeDef, shop: string): WorkLig
 
 /** Use the shop sign's existing typeface and batch the lettering into the counter mesh. */
 function pickupPlaque(b: Builder, loading: boolean, frame: number) {
-  const glyphs = Array.from(loading ? 'DISPATCH' : 'PICK UP', c => sans[c]);
-  const spacing = 7;
-  const advance = glyphs.reduce((sum, glyph) => sum + glyph.advance + spacing, -spacing);
-  const scale = Math.min(1.06 / advance, 0.00176);
-  const points: number[] = [], indices: number[] = [];
-  let pen = -advance / 2;
-  for (const glyph of glyphs) {
-    const first = points.length / 3;
-    for (let i = 0; i < glyph.points.length; i += 2)
-      points.push((pen + glyph.points[i]) * scale, glyph.points[i + 1] * scale, 0);
-    for (const index of glyph.triangles) indices.push(first + index);
-    pen += glyph.advance + spacing;
-  }
-  const letters = new BufferGeometry();
-  letters.setAttribute('position', new Float32BufferAttribute(points, 3));
-  letters.setIndex(indices); letters.computeVertexNormals();
   b.box(1.23, 0.29, 0.066, frame, 0, 0.45, 0.030, { r: 0.028 });
-  b.custom(letters, IVORY, 0, 0.526, 0.067);
+  b.custom(flatLetters(loading ? 'DISPATCH' : 'PICK UP', 1.06, 0.176), IVORY, 0, 0.526, 0.067);
 }
 
 /** Build the pass facing +z; on the west wall the same joinery turns toward the driver. */
