@@ -9,10 +9,22 @@ async function api(url, options = {}) {
   assert(response.ok && data.success, `Cloudflare route request failed: ${response.status}`);
   return data.result;
 }
-const current = (await api(base)).find(r => r.pattern === route.pattern && r.script === config.name);
-assert(current, 'Production route is missing');
-await api(`${base}/${current.id}`, {method: 'PUT', body: JSON.stringify({pattern: current.pattern, script: config.name, request_limit_fail_open: true})});
-assert((await api(`${base}/${current.id}`)).request_limit_fail_open, 'Vercel fallback is not enabled');
+// A deployment can replace the route a moment before this runs, so a route id from the list may already be gone; look it up again and retry.
+let fallbackError;
+for (let attempt = 0; attempt < 6; attempt++) {
+  try {
+    const current = (await api(base)).find(r => r.pattern === route.pattern && r.script === config.name);
+    assert(current, 'Production route is missing');
+    await api(`${base}/${current.id}`, {method: 'PUT', body: JSON.stringify({pattern: current.pattern, script: config.name, request_limit_fail_open: true})});
+    assert((await api(`${base}/${current.id}`)).request_limit_fail_open, 'Vercel fallback is not enabled');
+    fallbackError = null;
+    break;
+  } catch (error) {
+    fallbackError = error;
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+}
+if (fallbackError) throw fallbackError;
 // Compare deployed content with this build; retry while edge caches converge.
 for (const path of ['empire-street/index.html', 'empire-street/sw.js', 'empire-street/manifest.webmanifest', 'site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/find.js', 'desk/find.css', 'desk/find.json', 'desk/offline.json', 'desk/offline.js', 'desk/offline.css', 'sw.js', 'manifest.webmanifest', 'desk/home.js', 'desk/home.css', 'desk/hero.js', 'desk/hero.css', '_vercel/insights/script.js', '_vercel/speed-insights/script.js', 'tools/shared/tool-kit.css', 'tools/shared/tool-kit-rtl.css', 'tools/shared/tool-kit.js', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'games/tic-online.bundle.js', 'games/multiplayer.bundle.js', 'games/supabase.bundle.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js', 'ar/ar.css', 'desk/legal.css', 'desk/legal.js', 'desk/market.css', 'desk/speed.css', 'desk/lab.css', 'desk/diagnostic.css', 'desk/error.css', 'resources/resource.css', 'games/neon.css']) {
   const expected = await readFile(`.vercel/site-static/${path}`, 'utf8');
