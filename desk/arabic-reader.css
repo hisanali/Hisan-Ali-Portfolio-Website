@@ -11,3 +11,14 @@ html[lang="ar"] .ed-page .ed-figures .fe-num { white-space:normal; overflow-wrap
   html[lang="ar"] .ed-page .ed-figures > div,
   html[lang="ar"] .ed-page .ed-figures > div + div { padding-inline:0; border-inline-start:0; }
 }
+
+html[lang="ar"] :is(.av-guide .av-row,.cb-guide .cb-row) {
+  grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+}
+html[lang="ar"] :is(.av-guide .av-row,.cb-guide .cb-row) strong {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+@media (max-width:560px) {
+  html[lang="ar"] :is(.av-guide .av-row,.cb-guide .cb-row) { grid-template-columns:minmax(0,1fr); }
+}
