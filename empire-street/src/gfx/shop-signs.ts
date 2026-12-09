@@ -95,6 +95,12 @@ function logo(ctx: Paint, mark: string, x: number, y: number, size: number, colo
   ctx.stroke(new Path2D(mark)); ctx.restore();
 }
 
+/** The same trade mark identifies the business on its building and pavement sign. */
+export function paintTradeMark(ctx: Paint, id: string, x: number, y: number, size: number, color: string) {
+  const design = designs[id];
+  if (design) logo(ctx, design.mark, x, y, size, color);
+}
+
 function titleCase(name: string) {
   return name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 }

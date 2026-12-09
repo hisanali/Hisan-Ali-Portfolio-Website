@@ -2,9 +2,10 @@ import { apartmentLights, NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
+import { pavementSign } from '../gfx/pavement-signs';
 import { shopSign } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
-import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
+import { bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
 import { storefrontCoping, storefrontPalette, storefrontPier } from '../gfx/storefront-walls';
 import { glazedWindow, windowGlass, windowWidth, WINDOW_HEAD, WINDOW_SILL } from '../gfx/shop-windows';
@@ -328,7 +329,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     }
     const ax = d1 + 1.9;
     if (clear(ax, 0.35)) {
-      aBoard(b.push(ax, 0, 0.34, -0.2), t.wallTrim === 0xffffff ? 0x8a5c36 : shade(t.wallTrim, -0.35), t.accent); b.pop();
+      group.add(pavementSign(b, def, t, ax));
       obstacles.push({ x0: ax - 0.34, x1: ax + 0.34, z0: 0, z1: 0.56 });
     }
     plant(b.push(W - 0.6, 0, -0.75)); b.pop();

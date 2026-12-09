@@ -163,16 +163,6 @@ export function planter(b: Builder, color: number, seed: number) {
   }
 }
 
-/** A chalkboard A-board standing on the pavement, its face to +z. */
-export function aBoard(b: Builder, frame: number, accent: number) {
-  for (const s of [-1, 1]) {
-    b.box(0.6, 0.86, 0.04, frame, 0, 0, s * 0.14, { rx: s * 0.2 });
-  }
-  b.box(0.48, 0.66, 0.02, 0x2b2e38, 0, 0.1, 0.17, { rx: 0.2 });
-  b.box(0.34, 0.08, 0.02, accent, 0, 0.58, 0.23, { rx: 0.2 });
-  for (let i = 0; i < 3; i++) b.box(0.3 - i * 0.05, 0.03, 0.02, WHITE, 0, 0.42 - i * 0.12, 0.22 - i * 0.02, { rx: 0.2 });
-}
-
 /** A short bollard. */
 export function bollard(b: Builder, color = DARK) {
   b.cyl(0.09, 0.1, 0.62, color, 0, 0, 0, { seg: 8 });
