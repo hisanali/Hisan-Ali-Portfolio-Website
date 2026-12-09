@@ -112,6 +112,7 @@
   }
   setSwitches('en');
   visit(document.body);
+  document.dispatchEvent(new Event('portfolio:arabic-ready'));
   const observer = new MutationObserver(records => {
     for (const record of records) {
       if (record.type === 'childList') record.addedNodes.forEach(visit);

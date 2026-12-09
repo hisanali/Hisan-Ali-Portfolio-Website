@@ -13,23 +13,26 @@
   const total = cards.length;
   let group = 'all';
 
+  const arabic = new URLSearchParams(location.search).get('lang') === 'ar';
+  const fold = value => value.toLowerCase().normalize('NFKD').replace(/\p{M}|ـ/gu, '');
   const plural = (n) => `${n} tool${n === 1 ? '' : 's'}`;
 
   function apply() {
-    const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const words = fold(input.value).trim().split(/\s+/).filter(Boolean);
     let shown = 0, utilities = 0;
     cards.forEach((card) => {
-      const match = (group === 'all' || card.dataset.g === group) && words.every((word) => card.dataset.k.includes(word));
+      const match = (group === 'all' || card.dataset.g === group) && words.every((word) => fold(card.dataset.k + ' ' + card.textContent).includes(word));
       card.hidden = !match;
       if (match) { shown += 1; if (card.dataset.g !== 'studio') utilities += 1; }
     });
     sections.forEach((section) => { section.hidden = !section.querySelector('[data-k]:not([hidden])'); });
     if (library) library.hidden = utilities === 0;
-    if (count) count.textContent = plural(utilities);
+    if (count) count.textContent = arabic ? `عدد الأدوات: ${utilities}` : plural(utilities);
     empty.hidden = shown > 0;
-    status.textContent = shown === total ? '' : `${plural(shown)} shown`;
+    status.textContent = shown === total ? '' : arabic ? `عدد النتائج: ${shown}` : `${plural(shown)} shown`;
   }
 
+  document.addEventListener('portfolio:arabic-ready', apply, {once:true});
   input.addEventListener('input', apply);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
@@ -46,7 +49,7 @@
     apply();
   });
   document.querySelectorAll('[data-q]').forEach((button) => {
-    button.addEventListener('click', () => { input.value = button.dataset.q; apply(); input.focus(); });
+    button.addEventListener('click', () => { input.value = arabic ? button.textContent.trim() : button.dataset.q; apply(); input.focus(); });
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) {

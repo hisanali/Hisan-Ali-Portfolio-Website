@@ -4,6 +4,7 @@
    On /offline/: the lists of tools and pages saved on this device.
    The saving itself is done by /sw.js; progress arrives on the 'desk-offline' channel. */
 (() => {
+  const arabic = new URLSearchParams(location.search).get('lang') === 'ar' || document.documentElement.lang === 'ar';
   const supported = 'serviceWorker' in navigator && 'caches' in window;
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('desk-offline') : null;
@@ -68,25 +69,25 @@
       save.disabled = false;
       markCards(meta);
       if (!meta) {
-        show('Not saved', '', `Save all <b>${count || 'the'} tools</b>${size ? ` (about ${size})` : ''} to this device. They will open and work with no connection.`);
+        show('Not saved', '', arabic ? `احفظ الأدوات على هذا الجهاز لتستخدمها دون إنترنت. حجم التنزيل التقريبي: ${size}.` : `Save all <b>${count || 'the'} tools</b>${size ? ` (about ${size})` : ''} to this device. They will open and work with no connection.`);
         save.textContent = 'Save tools for offline';
         save.hidden = false;
         remove.hidden = true;
         return;
       }
-      const when = new Date(meta.savedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      const when = new Date(meta.savedAt).toLocaleDateString(arabic ? 'ar-OM' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       remove.hidden = false;
       if (list && list.version !== meta.version) {
-        show('Update ready', '', `The tools have changed since you saved them on ${when}. <b>Update</b> to get the latest versions; only changed files download.`);
+        show('Update ready', '', arabic ? `يتوفر تحديث للأدوات المحفوظة بتاريخ ${when}. سيجري تنزيل الملفات التي تغيّرت فقط.` : `The tools have changed since you saved them on ${when}. <b>Update</b> to get the latest versions; only changed files download.`);
         save.textContent = 'Update saved tools';
         save.hidden = false;
       } else if (meta.failed?.length) {
-        show('Partly saved', '', `${plural(meta.failed.length, 'file')} did not come through. <b>Try again</b> while you are online to finish saving.`);
+        show('Partly saved', '', arabic ? `تعذّر حفظ ${meta.failed.length} من الملفات. أعد المحاولة عند الاتصال بالإنترنت.` : `${plural(meta.failed.length, 'file')} did not come through. <b>Try again</b> while you are online to finish saving.`);
         save.textContent = 'Try again';
         save.hidden = false;
       } else {
         const used = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
-        show('Saved', 'ok', `<b>All ${plural(toolsOf(meta).length, 'tool')}</b> are saved on this device and work offline. Saved ${when}${used?.usage ? `, using ${mb(used.usage)}` : ''}.`);
+        show('Saved', 'ok', arabic ? `أصبحت الأدوات متاحة على جهازك دون اتصال. تاريخ الحفظ: ${when}.` : `<b>All ${plural(toolsOf(meta).length, 'tool')}</b> are saved on this device and work offline. Saved ${when}${used?.usage ? `, using ${mb(used.usage)}` : ''}.`);
         save.hidden = true;
       }
     }
@@ -114,7 +115,7 @@
         save.disabled = true;
         save.textContent = 'Saving…';
         progress(data.done, data.total);
-        message.textContent = `Saving ${data.done} of ${data.total} files…`;
+        message.textContent = arabic ? `جارٍ حفظ الملفات: ${data.done} من ${data.total}` : `Saving ${data.done} of ${data.total} files…`;
       } else if (data.type === 'saved') {
         saving = false;
         render(await readMeta());

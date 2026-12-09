@@ -105,3 +105,18 @@ for market in ('contact', 'uae', 'ksa', 'qatar', 'kuwait', 'bahrain'):
             return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
         ar = re.sub(r'<script type="application/ld\+json">(.*?)</script>', update_schema, ar, flags=re.S)
     path.write_text(ar)
+
+# The calculator uses the same controls, styles and calculations in both languages.
+source = 'tools/google-ads-calculator'
+en = (root / source / 'index.html').read_text()
+path = root / 'ar' / source / 'index.html'
+ar = re.sub(r'<!--calculator-assets-->.*?<!--/calculator-assets-->', '', path.read_text(), flags=re.S)
+words = shared | json.loads((locale / 'pages/tools--google-ads-calculator.json').read_text())
+main = re.search(r'<main\b.*?</main>', en, re.S)[0]
+ar = re.sub(r'<main\b.*?</main>', lambda _: localized(main, words), ar, count=1, flags=re.S)
+styles = re.findall(r'<link rel="stylesheet" href="/tools/[^"]+">', en)
+styles.append('<link rel="stylesheet" href="/tools/shared/tool-kit-rtl.css">')
+scripts = re.findall(r'<script src="/tools/[^"]+"[^>]*></script>', en)
+ar = ar.replace('</head>', '<!--calculator-assets-->' + ''.join(styles) + '<!--/calculator-assets--></head>')
+ar = ar.replace('</body>', '<!--calculator-assets-->' + ''.join(scripts) + '<!--/calculator-assets--></body>')
+path.write_text(ar)
