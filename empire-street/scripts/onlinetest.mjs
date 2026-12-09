@@ -70,6 +70,15 @@ try {
   await wait(alice, () => window.__es.room.friends.length === 1);
   await wait(bob, () => window.__es.room.friends.length === 1);
   for (const p of [alice, bob]) await checkRoster(p, code, ['Ali', 'Mia']);
+  const markerStyle = el => {
+    const style = getComputedStyle(el, '::before');
+    return [style.backgroundColor, style.transform];
+  };
+  const rosterRows = bob.locator('.online-roster li');
+  for (const [index, selector] of ['span.player-name', 'button.player-name'].entries()) {
+    assert.deepEqual(await rosterRows.nth(index).evaluate(markerStyle), await bob.locator(selector).evaluate(markerStyle));
+  }
+  assert.equal(await bob.locator('.online-room').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   const roomButton = bob.getByRole('button', { name: 'Room ' + code + ', open room details' });
   await roomButton.tap();
   assert.equal(await bob.locator('.room-details[open] .invite-code strong').innerText(), code);

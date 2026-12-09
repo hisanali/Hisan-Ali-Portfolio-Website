@@ -358,7 +358,7 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
     column-gap: 8px; align-items: start;
   }
   .hud:has(.online-room) .hud-top { display: contents; }
-  .top-left:has(.online-room) { grid-area: 1 / 1 / 4 / 2; max-width: min(132px, 36vw); }
+  .top-left:has(.online-room) { grid-area: 1 / 1 / 4 / 2; max-width: min(165px, 40vw); }
   .hud:has(.online-room) .top-right { grid-area: 1 / 2; }
   .hud:has(.online-room) > .goal { grid-area: 2 / 2; max-width: 100%; margin-inline: auto 0; }
   .hud:has(.online-room) .toasts { grid-area: 3 / 2; align-items: flex-end; }

@@ -251,8 +251,8 @@ export class OnlineRoom {
       const name = document.createElement('bdi');
       name.textContent = profile.name;
       row.append(ordinal, name);
-      this.roster.append(row.cloneNode(true));
       row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
+      this.roster.append(row.cloneNode(true));
       if (number === this.entry.welcome.number) row.append(' (you)');
       list.append(row);
     }

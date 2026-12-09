@@ -217,52 +217,51 @@
   margin: 10px 0;
 }
 .online-room {
-  max-width: min(132px, 36vw);
-  border-radius: 13px;
-  background: #303345ed;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: min(165px, 40vw);
   color: #fffaf1;
 }
 button.online-chip {
   pointer-events: auto;
-  background: transparent;
+  background: #303345ed;
   color: inherit;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  width: 100%;
-  border-radius: inherit;
+  border-radius: 999px;
   padding: 4px 10px;
   font: 800 13px/1 ui-monospace, monospace;
   letter-spacing: 0.065em;
 }
-.online-chip:before,
-.room-details li:before {
+.online-chip:before {
   content: '';
   display: inline-block;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent, #8de6ab);
+  background: #8de6ab;
 }
 .online-roster {
-  margin: 0 8px;
-  padding: 4px 0 6px;
-  border-top: 1px solid #ffffff2e;
-  font-size: 12px;
-  line-height: 1.35;
+  margin: 0;
+  padding: 1px 2px 0 4px;
+  max-width: 100%;
+  font: 800 12px/1.4 var(--font);
 }
 .online-roster:empty { display: none; }
-.online-roster li, .room-details li { display: flex; align-items: baseline; gap: 4px; }
+.online-roster li, .room-details li { display: flex; align-items: center; gap: 5px; }
 .roster-number { flex: none; order: -1; font-variant-numeric: tabular-nums; }
-.online-roster .roster-number { color: #d1d3df; }
+.online-roster .roster-number { color: #f1e9db; }
 .online-roster bdi {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.room-status { display: block; padding: 2px 9px 6px; font-size: 11px; }
+.room-status { font-size: 11px; }
 .player-tag {
   position: absolute;
   top: 0;
@@ -283,14 +282,17 @@ button.online-chip {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.player-name bdi, .online-roster, .room-status {
   -webkit-text-stroke: 2.4px #362c34;
   paint-order: stroke fill;
   text-shadow: 0 1px 2px #362c34;
 }
-.player-name::before {
+.player-name::before, .online-roster li::before, .room-details li::before {
   content: '';
   width: 6px;
   height: 6px;
+  flex: none;
   border-radius: 1.5px;
   background: var(--accent);
   border: 1px solid #fff6e8;
@@ -399,7 +401,6 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.room-details li:before { align-self: center; flex: none; }
 .room-details .saved-note {
   font-size: 12px;
 }
