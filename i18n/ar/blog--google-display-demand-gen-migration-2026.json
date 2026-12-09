@@ -41,7 +41,7 @@
  "Display · Remarketing": "Display · إعادة الاستهداف",
  "Display · Awareness": "Display · التوعية",
  "Display · Competitors": "Display · المنافسون",
- "Demand Gen": "Demand Gen",
+ "Demand Gen": "الطلب",
  "Display · YouTube · Discover · Gmail": "Display · يوتيوب · Discover · Gmail",
  "Animation, illustrative. The Display Network now sits inside Demand Gen.": "رسم متحرك توضيحي. الشبكة الإعلانية أصبحت الآن داخل Demand Gen.",
  "List what you run": "اكتب قائمة بما تديره",
@@ -108,5 +108,6 @@
  "Ready to migrate": "جاهز للترحيل",
  "Use the migration tool now, before Google moves the campaigns for you.": "استخدم أداة الترحيل الآن، قبل أن تنقل جوجل الحملات بدلًا منك.",
  "re:^Migrate in (\\d+) batches, keep campaigns on Display only, and compare results after two weeks\\.$": "انقل الحملات على $1 دفعات، وأبقِها على الشبكة الإعلانية (Display) فقط، ثم قارن النتائج بعد أسبوعين.",
- "re:^(\\d+) campaigns use Manual CPC\\. Set a Target CPC close to each one’s current average cost per click\\.$": "عدد الحملات التي تستخدم تكلفة النقرة اليدوية (Manual CPC): $1. اضبط تكلفة النقرة المستهدفة (Target CPC) قريبة من متوسط تكلفة النقرة الحالي لكل حملة."
+ "re:^(\\d+) campaigns use Manual CPC\\. Set a Target CPC close to each one’s current average cost per click\\.$": "عدد الحملات التي تستخدم تكلفة النقرة اليدوية (Manual CPC): $1. اضبط تكلفة النقرة المستهدفة (Target CPC) قريبة من متوسط تكلفة النقرة الحالي لكل حملة.",
+ "Why Advertisers in Oman Should Move Before Google Does": "لماذا يجدر بالمعلنين في عُمان الانتقال قبل أن تُجري جوجل التغيير؟"
 }

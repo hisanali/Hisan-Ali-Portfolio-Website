@@ -107,5 +107,6 @@
  "No risky phrases found": "لم يُعثر على عبارات خطرة",
  "1 phrase to rewrite": "عبارة واحدة تحتاج إلى إعادة صياغة",
  "Nothing from the advisory’s list. Still check that every claim is true and the service has any approvals it needs.": "لا شيء من قائمة التعميم. مع ذلك، تأكد من صحة كل ادعاء ومن حصول الخدمة على أي موافقات تحتاجها.",
- "re:^(\\d+) phrases to rewrite$": "$1 عبارات تحتاج إلى إعادة صياغة"
+ "re:^(\\d+) phrases to rewrite$": "$1 عبارات تحتاج إلى إعادة صياغة",
+ "Oman Warns Health Advertisers Against Misleading Claims.": "عُمان تحذّر المعلنين في القطاع الصحي من الادعاءات المضلّلة"
 }

@@ -26,11 +26,11 @@
  "Removed; Google matches language automatically": "أُزيل؛ وتطابق جوجل اللغة تلقائيًا",
  "AI Max for Search": "AI Max لحملات البحث",
  "Removed": "أُزيل",
- "Performance Max": "Performance Max",
+ "Performance Max": "الأداء",
  "Removed for Search inventory only": "أُزيل من مخزون البحث فقط",
  "Display, Demand Gen, Video": "الشبكة الإعلانية (Display)، Demand Gen، الفيديو",
  "Unchanged": "دون تغيير",
- "Google Ads API": "Google Ads API",
+ "Google Ads API": "إعلانات جوجل API",
  "Language criteria no longer affect Search targeting": "لم تعد معايير اللغة تؤثر في استهداف البحث",
  "Sources: Search Engine Journal and PPC Land.<0/><1/>": "المصادر: Search Engine Journal وPPC Land.<0/><1/>",
  "Why it matters in Oman": "لماذا يهمّ هذا في عُمان",
@@ -94,5 +94,6 @@
  "re:^(\\d+) Arabic lines?$": "أسطر بالعربية: $1",
  "re:^(\\d+) mixed lines?$": "أسطر مختلطة: $1",
  "re:^(\\d+)% of lines are in English\\.$": "$1% من الأسطر بالإنجليزية.",
- "re:^(\\d+)% of lines are in Arabic\\.$": "$1% من الأسطر بالعربية."
+ "re:^(\\d+)% of lines are in Arabic\\.$": "$1% من الأسطر بالعربية.",
+ "How to Keep Arabic and English Campaigns Clean in Oman": "كيف تنظّم حملاتك بالعربية والإنجليزية في عُمان؟"
 }
