@@ -597,24 +597,6 @@ export function displayTable(b: Builder, theme: ThemeDef) {
   b.box(2.24, 0.16, 0.1, theme.accent, 0, 1.86, -0.38, { r: 0.04 });
 }
 
-/** Workbench where parts are put together: parts tray on the left, finished goods on the right. */
-export function workbench(b: Builder, tier: number) {
-  b.box(2.2, 0.82, 0.9, 0x4f5d6b, 0, 0, 0, { r: 0.04 });
-  b.box(2.3, 0.08, 1.0, WOOD, 0, 0.82, 0, { r: 0.03 });
-  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x3a4250, x, 0.36, 0.455);
-  for (const x of [-0.55, 0.55]) b.box(0.3, 0.04, 0.04, 0xcfd6dd, x, 0.58, 0.47);
-  // pegboard with tools
-  b.box(2.3, 0.95, 0.06, 0xe6ebf0, 0, 0.9, -0.47);
-  for (let i = 0; i < 6; i++) b.box(0.07, 0.3 + (i % 3) * 0.08, 0.03, [0xe24a3b, 0x4c8df6, 0xffc23d, 0x57c785][i % 4], -0.9 + i * 0.36, 1.3, -0.43);
-  b.box(2.34, 0.08, 0.1, tier >= 2 ? GOLD : 0x3457d5, 0, 1.85, -0.47, { r: 0.03 });
-  // anti-static mat, a board under repair and a magnifier lamp
-  b.box(0.62, 0.012, 0.5, 0x2f9e5b, 0, 0.9, 0.05);
-  b.box(0.3, 0.02, 0.2, 0x22262e, 0, 0.912, 0.05);
-  b.box(0.05, 0.42, 0.05, 0x9aa4b0, 0.34, 0.9, -0.3);
-  b.box(0.3, 0.04, 0.05, 0x9aa4b0, 0.22, 1.3, -0.3, { rz: 0.3 });
-  b.cyl(0.11, 0.11, 0.04, tier >= 2 ? GOLD : 0xfdfdf8, 0.08, 1.24, -0.3, { seg: 10 });
-}
-
 /** Supermarket gondola: a tall back panel with one working shelf at hand height and stock below. */
 export function gondola(b: Builder, theme: ThemeDef) {
   b.box(2.24, 0.16, 0.84, 0x9aa4b0, 0, 0, 0, { r: 0.02 });

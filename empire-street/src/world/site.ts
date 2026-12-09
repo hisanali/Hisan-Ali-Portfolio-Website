@@ -1,6 +1,7 @@
 import { Dispenser, motorStore, pumpIsland, type PumpTicket } from '../gfx/turbo-fuel';
 import { chemicalStation, washGantry, WashEquipment, type WashPhase } from '../gfx/sparkle-bay';
 import { CinemaFilm } from '../gfx/cinema-film';
+import { testBench, BenchDiagnostics, partsDelivery } from '../gfx/volt-house';
 import { retailDisplay } from '../gfx/retail-shelves';
 import { ParlourMotion, shakeMixer, twistFreezer } from '../gfx/polar-scoop';
 import { CookingEffects } from '../gfx/kitchen';
@@ -133,7 +134,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -290,7 +291,6 @@ class Car {
 const MACHINE_BULBS: Record<string, [number, number, number, number][]> = {
   cnc: [[0.38, 2.51, -0.38, 0xe8503a], [0.38, 2.6, -0.38, 0xffc23d], [0.38, 2.68, -0.38, 0x57c785]],
   inbound: [[1.04, 3.04, -0.35, 0x57c785], [1.16, 3.04, -0.35, 0xe8503a]],
-  bench: [[0.08, 1.22, -0.3, 0xfff1c9]],
 };
 const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12, bay: 8 };
 
@@ -650,7 +650,7 @@ export class Site {
     else if (p.def.model === 'softserve') light = twistFreezer(b, this.theme, p.tier);
     else if (p.def.model === 'blender' && this.def.id === 'icecream') light = shakeMixer(b, this.theme, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
-    else if (p.def.model === 'bench') M.workbench(b, p.tier);
+    else if (p.def.model === 'bench') light = testBench(b, p.def.product === 'laptop', p.tier);
     else if (p.def.model === 'printer') M.ticketPrinter(b, p.tier);
     else if (p.def.model === 'popper') M.popcornMachine(b, p.tier);
     else if (p.def.model === 'fountain') M.sodaFountain(b, p.tier);
@@ -668,6 +668,7 @@ export class Site {
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
+    else if (p.def.model === 'pallet' && this.def.id === 'electronics') partsDelivery(b);
     else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol', 'fashion'].includes(this.def.id)) receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank' && this.def.id === 'carwash') {
@@ -680,8 +681,9 @@ export class Site {
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
     else M.crates(b);
     if (p.heat instanceof CookingEffects) p.heat.release();
-    p.heat = this.def.id === 'icecream' && (p.def.model === 'softserve' || p.def.model === 'blender')
-      ? new ParlourMotion(p.def.model) : CookingEffects.forMachine(p.def.model);
+    if (p.def.model === 'bench') p.heat = new BenchDiagnostics(p.def.product === 'laptop');
+    else if (this.def.id === 'icecream' && (p.def.model === 'softserve' || p.def.model === 'blender')) p.heat = new ParlourMotion(p.def.model);
+    else p.heat = CookingEffects.forMachine(p.def.model);
     if (p.heat) g.add(p.heat);
     const body = b.mesh();
     g.add(body);
@@ -2059,7 +2061,7 @@ export class Site {
               br.t = 0;
               br.shelf.pile.topPos(v1);
               br.shelf.pile.take();
-              if (c.groceryBasket || this.def.id === 'fashion') c.reachToward(v1.x, v1.z);
+              if (c.groceryBasket || this.def.id === 'fashion' || this.def.id === 'electronics') c.reachToward(v1.x, v1.z);
               const product = br.shelf.def.product;
               let item = br.shelf.pile.kind;
               if (br.shelf.def.model === 'plinth') item = 'ticket';
@@ -3288,7 +3290,7 @@ export class Site {
     for (const p of this.producers) {
       if (!p.heat) continue;
       const active = powered && (remote ? !!p.roomHeat : this.live && p.working);
-      if (p.heat instanceof ParlourMotion) {
+      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics) {
         const duration = p.def.time * this.prodTimeMult;
         const phase = (remote ? (time + p.def.x) % duration : p.timer) / duration;
         p.heat.update(active, time + p.def.x, phase);

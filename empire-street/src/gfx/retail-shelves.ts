@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT, shade } from './builder';
+import { showroomTable, deviceStock, deviceFacing } from './volt-house';
 import { teeRail, hangingTee, denimBench, sneakerGallery, FashionWindow } from './thread-co';
 import { roadSnacks } from './turbo-fuel';
 import { marketFacing, marketGoods, packShelf, produceIsland } from './fresh-basket';
@@ -372,11 +373,18 @@ function setStockPosition(pose: THREE.Object3D, kind: ItemKind, i: number, capac
 export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, shop: string) {
   const market = shop === 'supermarket';
   const fashion = shop === 'fashion';
+  const volt = shop === 'electronics' && shelf.model === 'display';
   const kiosk = shop === 'petrol' && kind === 'snack';
-  if (!market && !kiosk && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
+  if (!market && !kiosk && !volt && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
   const b = new Builder();
   let goods: THREE.BufferGeometry;
   switch (kind) {
+    case 'phone':
+    case 'laptop':
+      if (!volt) return null;
+      showroomTable(b, kind === 'laptop');
+      goods = deviceStock(kind === 'laptop');
+      break;
     case 'produce': case 'milk': case 'snack':
       if (!market && !kiosk) return null;
       if (kiosk) roadSnacks(b, theme);
@@ -420,6 +428,7 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
   const fabrics = kind === 'jeans' ? [0x7896ae, 0x435d80, 0x313840] : [shelf.tint ?? 0x328e83, 0xe6be79, 0xa25d72];
   for (let i = 0; i < shelf.cap; i++) {
     if (market || kiosk) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
+    else if (volt) deviceFacing(pose, kind === 'laptop', i);
     else if (fashion && kind === 'tee') {
       pose.position.set(((i + 0.5) / shelf.cap - 0.5) * 1.85, 1.095, 0);
       pose.rotation.y = 1.13;

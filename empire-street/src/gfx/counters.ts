@@ -1,4 +1,5 @@
 import { Builder, shade } from './builder';
+import { setupDesk } from './volt-house';
 import { wrappingDesk } from './thread-co';
 import { flatLetters } from './shop-letters';
 import { canopy } from './decor';
@@ -251,17 +252,20 @@ export function checkoutLane(b: Builder, theme: ThemeDef, shop: string): WorkLig
     }
   }
   worktop(b, 0.99, 2.37, 0.13, 0.82, 0.09, theme.counterTop);
-  if (shop === 'fashion') wrappingDesk(b);
+  if (shop === 'electronics') setupDesk(b);
   else {
-    b.box(0.65, 0.023, 1.13, boutique ? 0xa4886d : 0x323a3a, -0.081, 0.909, -0.54, { r: 0.011 });
-    for (const x of [-0.408, 0.247]) b.box(0.028, 0.042, 1.14, STEEL, x, 0.907, -0.54);
+    if (shop === 'fashion') wrappingDesk(b);
+    else {
+      b.box(0.65, 0.023, 1.13, boutique ? 0xa4886d : 0x323a3a, -0.081, 0.909, -0.54, { r: 0.011 });
+      for (const x of [-0.408, 0.247]) b.box(0.028, 0.042, 1.14, STEEL, x, 0.907, -0.54);
+    }
+    b.box(0.60, 0.032, 0.22, STEEL, -0.09, 0.911, 0.132);
+    b.box(0.37, 0.014, 0.153, 0x284340, -0.09, 0.941, 0.132);
+    b.box(0.24, 0.006, 0.016, 0xb8c9b5, -0.09, 0.956, 0.132, { ry: 0.26 });
+    b.box(0.65, 0.018, 0.71, boutique ? 0xba9c7d : 0x9ba8a7, -0.08, 0.91, 0.70);
+    for (const x of [-0.40, 0.24]) b.box(0.026, 0.074, 0.73, STEEL, x, 0.917, 0.70);
+    b.box(0.67, 0.074, 0.028, STEEL, -0.08, 0.917, 1.055);
   }
-  b.box(0.60, 0.032, 0.22, STEEL, -0.09, 0.911, 0.132);
-  b.box(0.37, 0.014, 0.153, 0x284340, -0.09, 0.941, 0.132);
-  b.box(0.24, 0.006, 0.016, 0xb8c9b5, -0.09, 0.956, 0.132, { ry: 0.26 });
-  b.box(0.65, 0.018, 0.71, boutique ? 0xba9c7d : 0x9ba8a7, -0.08, 0.91, 0.70);
-  for (const x of [-0.40, 0.24]) b.box(0.026, 0.074, 0.73, STEEL, x, 0.917, 0.70);
-  b.box(0.67, 0.074, 0.028, STEEL, -0.08, 0.917, 1.055);
   till(b.push(0.33, 0.91, 0.32, -Math.PI / 2, 0.72), 0); b.pop();
   return [0.35, 1.066, 0.31];
 }
