@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
-import { canopy } from './decor';
 import type { ThemeDef } from '../config/types';
 import { Builder, MAT, shade } from './builder';
 
@@ -723,72 +722,6 @@ export function fridge(b: Builder, theme: ThemeDef) {
   b.box(2.2, 0.05, 0.05, 0x9fd4f2, 0, 1.94, 0.12);
   for (const x of [-1.1, 1.1]) b.box(0.06, 2.0, 0.84, 0xfdfdf8, x, 0, 0);
   b.box(2.2, 0.1, 0.04, theme.accent2, 0, 0.3, 0.425);
-}
-
-/** Checkout lane: a conveyor running front to back, with the register on the cashier's side (east). */
-export function tillLane(b: Builder, theme: ThemeDef) {
-  b.box(0.9, 0.84, 2.3, theme.counter, 0, 0, 0, { r: 0.06 });
-  b.box(0.98, 0.07, 2.38, theme.counterTop, 0, 0.84, 0, { r: 0.03 });
-  b.box(0.6, 0.02, 1.2, DARK, -0.08, 0.915, -0.45);
-  b.box(0.7, 0.03, 0.06, 0xcfd6dd, -0.08, 0.915, 0.19);
-  b.box(0.66, 0.14, 0.6, 0xdfe6ee, -0.06, 0.91, 0.72, { r: 0.03 });
-  b.box(0.4, 0.2, 0.34, DARK, 0.2, 0.91, 0.1, { r: 0.03 });
-  b.box(0.34, 0.26, 0.04, 0x7cc7ea, 0.26, 1.14, 0.1, { ry: -Math.PI / 2 });
-  b.box(0.06, 0.9, 0.06, 0x9aa4b0, -0.4, 0.91, -1.08);
-  b.box(0.3, 0.3, 0.08, theme.accent, -0.4, 1.7, -1.08, { r: 0.04 });
-  b.box(0.04, 0.1, 2.3, theme.accent2, -0.47, 0.5, 0);
-}
-
-/** Enamel counter lamp on a short brass arm, mounted behind the register. */
-export function counterLamp(b: Builder, x: number, top: number, z: number) {
-  b.cyl(0.14, 0.18, 0.06, 0x856442, x, top, z, { seg: 12 });
-  b.cyl(0.047, 0.055, 1.07, 0xb78a52, x, top + 0.05, z, { seg: 8 });
-  b.box(0.08, 0.075, 0.39, 0xb78a52, x, top + 1.07, z + 0.16);
-  b.cyl(0.08, 0.09, 0.12, 0x967044, x, top + 0.98, z + 0.32, { seg: 10 });
-  b.lathe([[0.35, 0], [0.35, 0.045], [0.26, 0.11], [0.12, 0.20], [0.075, 0.21]],
-    0x356459, x, top + 0.79, z + 0.32, { seg: 16 });
-  b.cyl(0.35, 0.34, 0.035, 0xe3b677, x, top + 0.775, z + 0.32, { seg: 16 });
-  b.cyl(0.31, 0.30, 0.032, 0xffe7b6, x, top + 0.75, z + 0.32, { seg: 16 });
-}
-
-/** Straight service counter of the given length with a till. */
-export function counter(b: Builder, len: number, theme: ThemeDef) {
-  b.box(len, 0.9, 0.9, theme.counter, 0, 0, 0, { r: 0.07 });
-  b.box(len + 0.12, 0.09, 1.02, theme.counterTop, 0, 0.9, 0, { r: 0.035 });
-  b.box(len - 0.3, 0.1, 0.04, theme.accent2, 0, 0.55, 0.455);
-  // till
-  const tx = len / 2 - 0.75;
-  b.box(0.5, 0.24, 0.42, DARK, tx, 0.99, -0.05, { r: 0.04 });
-  b.box(0.42, 0.3, 0.05, 0x55c2f0, tx, 1.2, -0.2, { rx: -0.35, r: 0.02 });
-  b.box(0.1, 0.12, 0.1, STEEL, tx, 1.0, 0.22);
-  // stock mat
-  b.box(1.05, 0.02, 0.72, shade(theme.counterTop, -0.12), -len / 2 + 1.0, 0.99, 0, { r: 0.01 });
-}
-
-export function windowCounter(b: Builder, theme: ThemeDef) {
-  // shelf inside, awning outside
-  b.box(1.9, 0.86, 0.7, theme.counter, 0, 0, -0.8, { r: 0.06 });
-  b.box(2.0, 0.08, 0.8, theme.counterTop, 0, 0.86, -0.8, { r: 0.03 });
-  b.box(1.9, 0.08, 0.5, theme.counterTop, 0, 0.9, 0.1, { r: 0.03 });
-  b.box(0.14, 2.5, 0.16, WHITE, -0.95, 0, 0);
-  b.box(0.14, 2.5, 0.16, WHITE, 0.95, 0, 0);
-  b.box(2.04, 0.14, 0.16, WHITE, 0, 2.4, 0);
-  canopy(b.push(0, 2.51, 0.02), 2.04, 0.42, theme.accent); b.pop();
-}
-
-export function driveWindow(b: Builder, theme: ThemeDef) {
-  // Sits on the west wall: +x is inside the shop.
-  b.box(0.7, 0.86, 1.9, theme.counter, 0.85, 0, 0, { r: 0.06 });
-  b.box(0.8, 0.08, 2.0, theme.counterTop, 0.85, 0.86, 0, { r: 0.03 });
-  b.box(0.5, 0.08, 1.8, theme.counterTop, -0.1, 0.92, 0, { r: 0.03 });
-  b.box(0.16, 2.5, 0.12, WHITE, 0, 0, -0.96);
-  b.box(0.16, 2.5, 0.12, WHITE, 0, 0, 0.96);
-  b.box(0.16, 0.14, 2.04, WHITE, 0, 2.4, 0);
-  canopy(b.push(-0.02, 2.51, 0, -Math.PI / 2), 2.04, 0.42, theme.accent2); b.pop();
-  // menu board and order post beside the lane
-  b.box(0.14, 1.5, 0.14, DARK, -0.45, 0, 2.6);
-  b.box(0.16, 1.1, 1.3, theme.accent, -0.45, 1.3, 2.6, { r: 0.05 });
-  b.box(0.04, 0.8, 1.0, 0xfff6e0, -0.54, 1.45, 2.6);
 }
 
 export function table(b: Builder, theme: ThemeDef, shop: string, patio: boolean) {

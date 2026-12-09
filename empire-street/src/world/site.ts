@@ -19,6 +19,7 @@ import type { FloatText, Particles } from '../gfx/fx';
 import { type Flights, type ItemPool, Pile } from '../gfx/items';
 import { type Bubbles, PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
+import { checkoutLane, pickupWindow, serviceCounter } from '../gfx/counters';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
@@ -684,41 +685,33 @@ export class Site {
     }
     const b = new Builder();
     const d = s.def;
-    if (d.model === 'till') M.tillLane(b, this.theme);
-    else if (d.kind === 'bay') (d.model === 'pump' ? M.fuelBay : M.washBay)(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
-    else if (d.kind === 'counter') M.counter(b, 4, this.theme);
-    else if (d.kind === 'drive') M.driveWindow(b, this.theme);
-    else M.windowCounter(b, this.theme);
+    const glass = new Builder();
+    let light: M.WorkLight | undefined;
+    if (d.kind === 'bay') (d.model === 'pump' ? M.fuelBay : M.washBay)(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
+    else if (d.model === 'till') light = checkoutLane(b, this.theme, this.def.id);
+    else if (d.kind === 'counter') light = serviceCounter(b, glass, this.def.id, this.theme, d);
+    else light = pickupWindow(b, this.theme, d);
     const cashX = d.cash[0] - d.x, cashZ = d.cash[1] - d.z;
     const mat = new Builder();
     mat.box(1.15, 0.03, 1.0, 0x2f7d67, cashX, 0, cashZ, { r: 0.012 });
     mat.box(0.95, 0.032, 0.8, 0x3c9a7f, cashX, 0, cashZ, { r: 0.012 });
     const cashMat = mat.mesh(MAT.solid, false);
     const g = new THREE.Group();
-    if (d.kind === 'bay') {
-      g.add(b.mesh());
-    } else {
+    const counter = b.mesh();
+    g.add(counter);
+    if (!glass.empty) g.add(glass.mesh(MAT.glass, false));
+    if (light) {
+      const [x, y, z] = light;
       const night = new NightBuilder();
-      let x = 0, y = 2.36, z = 0;
-      if (d.kind === 'counter') {
-        const lane = d.model === 'till';
-        const top = lane ? 0.91 : 0.99;
-        const baseZ = lane ? -0.79 : -0.34;
-        x = lane ? 0.29 : -0.24;
-        M.counterLamp(b, x, top, baseZ);
-        y = top + 0.75;
-        z = baseZ + 0.32;
-      } else {
-        // The service window's crossbar carries the same warm light.
+      if (d.kind !== 'counter') {
         const drive = d.kind === 'drive';
-        night.tube(x, y, z, drive ? 0.1 : 1.55, 0.04, drive ? 1.55 : 0.1, 0xffe2ad);
+        night.tube(x, y - 0.007, z, drive ? 0.064 : 1.54, 0.012, drive ? 1.54 : 0.064, 0xffe5bd);
       }
-      const counter = b.mesh();
       lightWorkSurface(counter, x, y, z, 5.2);
-      registerWorkLamp(counter, this.wx(d.x) + x, d.z + z);
+      registerWorkLamp(counter, this.wx(d.x) + x, d.z + z, 4.8, 0.73);
       lightWorkSurface(cashMat, x, y, z, 5.2);
-      night.halo(x, y - 0.015, z, 0.68, 0xffdeaa, 0.85);
-      g.add(counter, night.build());
+      night.halo(x, y - 0.014, z, 0.24, 0xffdeb1, 0.48);
+      g.add(night.build());
     }
     g.add(cashMat);
     this.setMesh(s, g, d.x, d.z);
