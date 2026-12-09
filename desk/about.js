@@ -20,7 +20,7 @@
   });
 })();
 
-/* About hero: the name badge hangs on a lanyard. It swings like a weight on a rope, can be dragged, and flips over. */
+/* About hero: the name badge hangs on a lanyard. It swings like a weight on a stretchy strap, can be pulled and let go, and flips over. */
 (() => {
   const stage = document.querySelector('[data-ab-stage]');
   if (!stage) return;
@@ -52,11 +52,12 @@
     if (document.activeElement === button || document.activeElement === document.body) next.focus({ preventScroll: true });
   }));
 
-  // geometry, in stage pixels: A is where the strap is fixed, L its length, (px, py) the clip on the badge
-  const G = 2600, ARM = 170;
-  let W = 0, ax = 0, ay = 0, L = 100, spread = 24, restY = 26;
+  // geometry, in stage pixels: A is where the strap is fixed, L its length at rest, (px, py) the clip on the badge.
+  // The strap is elastic: SPRING pulls it back, RUB calms the bounce, GIVE is how far a hand can stretch it.
+  const G = 2600, ARM = 170, SPRING = 230, RUB = 7, GIVE = 96;
+  let W = 0, ax = 0, ay = 0, L = 100, slackAt = 90, spread = 24, restY = 26;
   let px = 0, py = 0, vx = 0, vy = 0, phi = 0, spin = 0, gx = 0, gy = 0;
-  let held = false, tx = 0, ty = 0, grabX = 0, grabY = 0, travel = 0, downAt = 0;
+  let held = false, locked = false, tx = 0, ty = 0, grabX = 0, grabY = 0, travel = 0, downAt = 0;
   let hoverX = 0, hoverY = 0, rx = 0, ry = 0;
   let last = 0, raf = 0, seen = true, nudgeAt = 0, drawn = '';
 
@@ -67,23 +68,26 @@
     const lift = narrow.matches ? 0 : Math.max(0, box.top - hero.getBoundingClientRect().top) + 24;
     spread = narrow.matches ? 15 : 24;
     ax = W / 2; ay = -lift; L = restY + lift;
+    slackAt = L - G / SPRING; // unstretched length, so the badge's weight brings it to exactly L
     if (!held) { px = ax + (px - ax) * .2; py = ay + L; }
   };
 
   const draw = () => {
     const sin = Math.sin(phi), cos = Math.cos(phi);
     const ex = px + sin * 8, ey = py + cos * 8;
-    const slack = Math.max(0, L - Math.hypot(px - ax, py - ay));
+    const reach = Math.hypot(px - ax, py - ay), slack = Math.max(0, L - reach);
+    const thin = (13 * Math.max(.66, Math.min(1, Math.sqrt(L / reach)))).toFixed(2); // a stretched strap narrows
     const lag = Math.max(-26, Math.min(26, -vx * .016));
     const d = [-1, 1].map((side) => {
       const sx = ax + side * spread;
       const cx = (sx + ex) / 2 + lag + side * slack * .3, cy = (ay + ey) / 2 + slack * .85;
       return `M${sx.toFixed(1)} ${ay.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
     });
-    const key = d[0] + d[1] + phi.toFixed(4) + rx.toFixed(2) + ry.toFixed(2);
+    const key = d[0] + d[1] + thin + phi.toFixed(4) + rx.toFixed(2) + ry.toFixed(2);
     if (key === drawn) return;
     drawn = key;
     paths[0].setAttribute('d', d[0]); paths[1].setAttribute('d', d[1]);
+    paths[0].style.strokeWidth = paths[1].style.strokeWidth = thin;
     paths[2].setAttribute('d', d[0]); paths[3].setAttribute('d', d[1]);
     badge.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) rotate(${(-phi).toFixed(4)}rad)`;
     tilt.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
@@ -94,22 +98,23 @@
   const step = (dt) => {
     const ox = vx, oy = vy;
     if (held) {
-      // the clip follows the hand, but the strap cannot stretch
-      let nx = px + (tx - px) * (1 - Math.exp(-dt * 34)), ny = py + (ty - py) * (1 - Math.exp(-dt * 34));
-      const dx = nx - ax, dy = ny - ay, far = Math.hypot(dx, dy);
-      if (far > L) { nx = ax + dx / far * L; ny = ay + dy / far * L; }
+      // the clip follows the hand; past its length the strap gives a little, like rubber, and resists more the further it goes
+      let mx = tx, my = ty;
+      const dx = mx - ax, dy = my - ay, far = Math.hypot(dx, dy);
+      if (far > L) { const len = L + GIVE * (1 - Math.exp(-(far - L) / (GIVE * 1.5))); mx = ax + dx / far * len; my = ay + dy / far * len; }
+      const nx = px + (mx - px) * (1 - Math.exp(-dt * 34)), ny = py + (my - py) * (1 - Math.exp(-dt * 34));
       vx = (nx - px) / dt; vy = (ny - py) / dt; px = nx; py = ny;
     } else {
       vy += G * dt;
+      // a stretched strap pulls back toward its fixing; a slack one does nothing
+      const dx = px - ax, dy = py - ay, far = Math.hypot(dx, dy) || 1;
+      if (far > slackAt) {
+        const ux = dx / far, uy = dy / far, pull = Math.max(0, SPRING * (far - slackAt) + RUB * (vx * ux + vy * uy)) * dt;
+        vx -= pull * ux; vy -= pull * uy;
+      }
       const drag = Math.exp(-dt * .95);
       vx *= drag; vy *= drag;
       px += vx * dt; py += vy * dt;
-      const dx = px - ax, dy = py - ay, far = Math.hypot(dx, dy);
-      if (far > L) {
-        const ux = dx / far, uy = dy / far, out = vx * ux + vy * uy;
-        px = ax + ux * L; py = ay + uy * L;
-        if (out > 0) { vx -= out * ux; vy -= out * uy; }
-      }
     }
     // what the card feels as "down" is gravity minus the clip's own acceleration
     const cap = 9000, mix = 1 - Math.exp(-dt * 40);
@@ -129,7 +134,7 @@
     const ease = 1 - Math.exp(-gap * 9);
     rx += (wantX - rx) * ease; ry += (wantY - ry) * ease;
     draw();
-    const quiet = !held && Math.abs(vx) + Math.abs(vy) < 2 && Math.abs(spin) < .01 && Math.abs(px - ax) < .4 && Math.abs(phi) < .003 && Math.abs(wantX - rx) + Math.abs(wantY - ry) < .05;
+    const quiet = !held && Math.abs(vx) + Math.abs(vy) < 2 && Math.abs(spin) < .01 && Math.abs(px - ax) < .4 && Math.abs(py - ay - L) < .4 && Math.abs(phi) < .003 && Math.abs(wantX - rx) + Math.abs(wantY - ry) < .05;
     if (quiet && now > nudgeAt) {
       // a small breath of air, so it never hangs dead still
       if (!hoverX && !hoverY) vx += (Math.random() < .5 ? -1 : 1) * (36 + Math.random() * 26);
@@ -156,7 +161,7 @@
   const local = (event) => { const box = stage.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   const release = (event, tapped) => {
     if (!held) return;
-    held = false;
+    held = locked = false;
     badge.classList.remove('is-held');
     if (badge.hasPointerCapture(event.pointerId)) badge.releasePointerCapture(event.pointerId);
     const speed = Math.hypot(vx, vy), top = 2600;
@@ -187,6 +192,11 @@
     }
     wake();
   });
+  // on a touch screen a quick swipe still scrolls the page; holding for a moment first takes hold of the badge, in any direction
+  badge.addEventListener('touchmove', (event) => {
+    if (!held) return;
+    if (locked || performance.now() - downAt > 140) { locked = true; if (event.cancelable) event.preventDefault(); }
+  }, { passive: false });
   badge.addEventListener('pointerup', (event) => release(event, true));
   badge.addEventListener('pointercancel', (event) => release(event, false));
   badge.addEventListener('lostpointercapture', (event) => release(event, false));
@@ -197,6 +207,7 @@
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; wake(); }, { rootMargin: '120px' }).observe(stage);
   document.addEventListener('visibilitychange', wake);
 
+  if (hint && matchMedia('(pointer: coarse)').matches) hint.lastChild.textContent = 'Hold and pull the badge · tap to flip';
   // it arrives already swinging, as if just hung up
   vx = 560; nudgeAt = performance.now() + 9000;
   draw();
