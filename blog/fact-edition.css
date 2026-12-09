@@ -128,3 +128,12 @@ html.theme-dark .fe-page .fe-fact { background:var(--fe-raised); border:1px soli
 html.theme-dark body.fe-page.page-blog-article .blog-post-content .fe-fact p { color:var(--fe-ink) !important; }
 html body.fe-page.page-blog-article .blog-post-content blockquote.fe-quote { margin:34px 0 !important; padding:4px 0 4px 24px !important; border:0 !important; border-left:6px solid var(--fe-accent) !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
 html body.fe-page.page-blog-article .blog-post-content blockquote.fe-quote::before, html body.fe-page.page-blog-article .blog-post-content blockquote.fe-quote::after { display:none !important; content:none !important; }
+
+/* Long option labels must not set the minimum width of an Arabic form column. */
+html[lang="ar"] .fe-page .fe-tool :is(form,label,select,input) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+html[lang="ar"] .fe-page .fe-tool label { overflow-wrap:anywhere; }
+html[lang="ar"] .fe-page select { overflow:clip; text-overflow:ellipsis; }

@@ -4,7 +4,7 @@
  "Deepfakes need visible disclosure, AI public-interest text needs a label, chatbots must say so. The four duties, valid labels and a decision tool.": "التزييف العميق يحتاج إفصاحًا مرئيًا، والنصوص المولّدة بالذكاء الاصطناعي في الشأن العام تحتاج وسمًا، وروبوتات المحادثة يجب أن تُعرّف بنفسها. الالتزامات الأربعة، والوسوم الصحيحة، وأداة لاتخاذ القرار.",
  "Compliance": "الامتثال",
  "“Made With AI” Is Now a Legal Label: <0/>What the EU AI Act Asks of Marketers": "«صُنع بالذكاء الاصطناعي» أصبح وسمًا قانونيًا: <0/>ما الذي يطلبه قانون الذكاء الاصطناعي الأوروبي من المسوّقين",
- "Since 2 August 2026, the EU AI Act’s transparency rules apply. Deepfake-style images, audio and video must be disclosed, AI-written text on matters of public interest must be labelled, and the tools themselves must mark what they generate. Which of your content is caught, what a valid label looks like, and a decision tool that answers “do I need to label this?”": "منذ 2 أغسطس 2026، تسري قواعد الشفافية في قانون الذكاء الاصطناعي الأوروبي. يجب الإفصاح عن الصور والصوتيات والفيديوهات من نوع التزييف العميق، ووسم النصوص التي يكتبها الذكاء الاصطناعي في مسائل الشأن العام، كما يجب على الأدوات نفسها أن تُعلّم ما تولّده. أيّ من محتواك يشمله ذلك، وكيف يبدو الوسم الصحيح، وأداة قرار تجيب عن سؤال «هل أحتاج إلى وسم هذا؟»",
+ "Since 2 August 2026, the EU AI Act’s transparency rules apply. Deepfake-style images, audio and video must be disclosed, AI-written text on matters of public interest must be labelled, and the tools themselves must mark what they generate. Which of your content is caught, what a valid label looks like, and a decision tool that answers “do I need to label this?”": "يتناول الدليل قواعد الشفافية التي بدأ تطبيقها في الاتحاد الأوروبي في ٢ أغسطس ٢٠٢٦. ويشرح متى يلزم الإفصاح عن الصور والتسجيلات الصوتية ومقاطع الفيديو التي تحاكي الواقع، ومتى ينبغي وسم نص مولّد يتناول مسألة تهمّ الجمهور، وما مسؤولية الأداة التي أنتجته. جرّب أداة القرار لمعرفة ما إذا كان محتواك يحتاج إلى وسم وكيف تعرضه للقارئ.",
  "In force since 2 August": "ساري المفعول منذ 2 أغسطس",
  "Marking rule: 2 December for older tools": "قاعدة التعليم: 2 ديسمبر للأدوات الأقدم",
  "6 min read + label decider": "قراءة 6 دقائق + أداة قرار الوسم",
@@ -26,10 +26,10 @@
  "People must be told when they are <0>talking to a chatbot</0>, unless it is obvious.": "يجب إخبار الناس عندما <0>يتحدثون مع روبوت محادثة</0>، ما لم يكن ذلك واضحًا.",
  "It applies to anyone <0>deploying AI in the EU</0> or reaching EU audiences. Platforms are adding their own labels too.": "ينطبق على كل من <0>يستخدم الذكاء الاصطناعي داخل الاتحاد الأوروبي</0> أو يصل إلى جماهير فيه. والمنصات تضيف وسومها الخاصة أيضًا.",
  "The four duties": "الالتزامات الأربعة",
- "What a valid label looks like": "كيف يبدو الوسم الصحيح",
+ "What a valid label looks like": "كيف تعرض الإفصاح بوضوح؟",
  "Do I need to label this?": "هل أحتاج إلى وسم هذا؟",
- "Marketing cases": "حالات تسويقية",
- "A labelling routine": "روتين للوسم",
+ "Marketing cases": "أمثلة من حملات تسويقية",
+ "A labelling routine": "خطوات مراجعة المحتوى قبل النشر",
  "<0>Checked 28 October 2026.</0> This is a marketer’s summary of Article 50 of the EU AI Act and the Commission’s guidelines and FAQ, as reported by law firms. It is not legal advice; definitions such as “deepfake” and “public interest” are interpreted case by case. Ask a lawyer for anything regulated or political.": "<0>تمت المراجعة في 28 أكتوبر 2026.</0> هذا ملخص للمسوّقين عن المادة 50 من قانون الذكاء الاصطناعي الأوروبي وإرشادات المفوضية وأسئلتها الشائعة، كما أوردتها مكاتب المحاماة. وليس استشارة قانونية؛ فتعريفات مثل «التزييف العميق» و«الشأن العام» تُفسَّر حالةً بحالة. استشر محاميًا في كل ما هو خاضع للتنظيم أو ذو طابع سياسي.",
  "<0/>The four duties": "<0/>الالتزامات الأربعة",
  "The four transparency duties": "التزامات الشفافية الأربعة",
@@ -149,5 +149,9 @@
  "Cloned or imitated voices need disclosure even with the person’s consent.": "الأصوات المستنسخة أو المقلَّدة تتطلب الإفصاح حتى مع موافقة صاحبها.",
  "Usually no, but platforms may ask": "عادةً لا، لكن المنصات قد تطلب ذلك",
  "Clearly stylised or obviously artificial content is generally outside the deepfake rule. Meta, TikTok and YouTube may still require an AI label on synthetic media.": "المحتوى ذو الطابع الفني الواضح أو المصطنع بشكل جليّ يقع عمومًا خارج قاعدة التزييف العميق. لكن ميتا وتيك توك ويوتيوب قد تشترط مع ذلك وسم الذكاء الاصطناعي على الوسائط المصطنعة.",
- "re:^AI\\-(.+?) (.+?) that could be mistaken for real people, places or events is a deepfake under the Act\\. The deployer who publishes it must disclose that, in a way people can see, near the content\\.$": "يُعدّ $2 المُنشأ/المعدَّل بالذكاء الاصطناعي ($1) والذي قد يُظن أنه أشخاص أو أماكن أو أحداث حقيقية تزييفًا عميقًا بموجب القانون. ويجب على الجهة التي تنشره الإفصاح عن ذلك بطريقة مرئية بالقرب من المحتوى."
+ "re:^AI\\-(.+?) (.+?) that could be mistaken for real people, places or events is a deepfake under the Act\\. The deployer who publishes it must disclose that, in a way people can see, near the content\\.$": "يُعدّ $2 المُنشأ/المعدَّل بالذكاء الاصطناعي ($1) والذي قد يُظن أنه أشخاص أو أماكن أو أحداث حقيقية تزييفًا عميقًا بموجب القانون. ويجب على الجهة التي تنشره الإفصاح عن ذلك بطريقة مرئية بالقرب من المحتوى.",
+ "“Made With AI” Is Now a Legal Label:": "وسم «صُنع بالذكاء الاصطناعي»",
+ "What the EU AI Act Asks of Marketers": "ماذا يطلب قانون الذكاء الاصطناعي الأوروبي من المسوّقين؟",
+ "Method & sources": "المنهج والمصادر",
+ "Common questions": "أسئلة شائعة"
 }
