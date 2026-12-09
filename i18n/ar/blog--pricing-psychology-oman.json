@@ -123,5 +123,6 @@
  "re:^about OMR (.+?) a day$": "نحو $1 ر.ع. يوميًا",
  "re:^Show it next to the full (.+?) price, never instead of it\\.$": "اعرضه بجانب السعر الكامل $1، وليس بدلًا منه أبدًا.",
  "run two ad versions with different price framing (OMR 120/year vs “under 330 baisa a day”) and compare cost per lead, then check which leads actually pay.": "اختبر إعلانين يعرضان السعر بصيغتين: «١٢٠ ريالًا عُمانيًا سنويًا» و«أقل من ٣٣٠ بيسة في اليوم». قارن تكلفة الاستفسار ثم تحقّق ممّن أتمّ الدفع فعلًا.",
- "Pricing Psychology for Oman Brands": "كيف يؤثّر عرض الأسعار في قرارات عملاء العلامات التجارية في عُمان؟"
+ "Pricing Psychology for Oman Brands": "كيف يؤثّر عرض الأسعار في قرارات عملاء العلامات التجارية في عُمان؟",
+ "If the Arabic menu says ٩٫٩٠٠ and the English one says 10, customers notice, and they don’t assume it was an accident.": "إذا ظهر السعر في القائمة العربية ٩٫٩٠٠ وفي الإنجليزية ١٠، فسيلحظ العملاء الفرق وقد يظنّون أنه مقصود."
 }
