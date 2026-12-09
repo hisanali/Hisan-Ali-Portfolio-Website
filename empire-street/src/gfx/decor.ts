@@ -248,32 +248,43 @@ export function bistroSet(b: Builder, chair: number, shade_: number, seed: numbe
   }
 }
 
-/** A striped canopy over a doorway, `w` wide, sticking out `d` towards +z, its top edge at y = 0. */
-export function canopy(b: Builder, w: number, d: number, a: number, c2 = 0xfffaf0) {
-  const n = Math.max(3, Math.round(w / 0.34));
-  // The cloth runs from the wall rail, over its nose and down into the valance.
-  // All stripes use the same cross-section [depth, height], including the fold.
-  const section = [[-0.045, 0], [d * 0.52, -d * 0.11], [d * 0.95, -d * 0.27],
-    [d, -d * 0.32], [d, -d * 0.32 - 0.14]];
+/** The same cloth wraps over the nose and into the hem. Shopfronts can have a curved, scalloped cut. */
+export function awningCloth(b: Builder, w: number, d: number, a: number, c2: number, scalloped = false) {
+  const n = scalloped ? 2 * Math.max(2, Math.round(w / 0.86)) + 1 : Math.max(3, Math.round(w / 0.34));
+  const section = scalloped
+    ? [[-0.055, 0.035], [d * 0.36, 0.012], [d * 0.66, -0.044], [d * 0.87, -0.124],
+       [d * 0.98, -0.204], [d, -0.262], [d, -0.324]]
+    : [[-0.045, 0], [d * 0.52, -d * 0.11], [d * 0.95, -d * 0.27], [d, -d * 0.32], [d, -d * 0.32 - 0.14]];
   const thick = 0.025;
   for (let i = 0; i < n; i++) {
-    const left = -w / 2 + w * i / n, right = -w / 2 + w * (i + 1) / n;
     const vertices: number[] = [];
     const quad = (a: number[], b: number[], c: number[], e: number[]) => vertices.push(...a, ...b, ...c, ...a, ...c, ...e);
     for (let j = 1; j < section.length; j++) {
       const [az, ay] = section[j - 1], [bz, by] = section[j];
-      const cz = bz - thick, cy = by - thick, ez = az - thick, ey = ay - thick;
-      quad([left, ay, az], [left, by, bz], [right, by, bz], [right, ay, az]);
-      quad([left, ey, ez], [right, ey, ez], [right, cy, cz], [left, cy, cz]);
-      if (!i) quad([left, ay, az], [left, ey, ez], [left, cy, cz], [left, by, bz]);
-      if (i === n - 1) quad([right, ay, az], [right, by, bz], [right, cy, cz], [right, ey, ez]);
-      if (j === section.length - 1) quad([left, by, bz], [left, cy, cz], [right, cy, cz], [right, by, bz]);
+      const hem = j === section.length - 1;
+      const steps = scalloped && hem ? 6 : 1;
+      for (let k = 0; k < steps; k++) {
+        const u = k / steps, v = (k + 1) / steps;
+        const left = -w / 2 + w * (i + u) / n, right = -w / 2 + w * (i + v) / n;
+        const yl = by - (steps > 1 ? 0.095 * Math.sin(Math.PI * u) : 0);
+        const yr = by - (steps > 1 ? 0.095 * Math.sin(Math.PI * v) : 0);
+        quad([left, ay, az], [left, yl, bz], [right, yr, bz], [right, ay, az]);
+        quad([left, ay-thick, az-thick], [right, ay-thick, az-thick], [right, yr-thick, bz-thick], [left, yl-thick, bz-thick]);
+        if (i === 0 && k === 0) quad([left, ay, az], [left, ay-thick, az-thick], [left, yl-thick, bz-thick], [left, yl, bz]);
+        if (i === n-1 && k === steps-1) quad([right, ay, az], [right, yr, bz], [right, yr-thick, bz-thick], [right, ay-thick, az-thick]);
+        if (hem) quad([left, yl, bz], [left, yl-thick, bz-thick], [right, yr-thick, bz-thick], [right, yr, bz]);
+      }
     }
     const stripe = new BufferGeometry();
     stripe.setAttribute('position', new Float32BufferAttribute(vertices, 3));
     stripe.computeVertexNormals();
     b.custom(stripe, i % 2 ? c2 : a, 0, 0, 0);
   }
+}
+
+/** Striped service-window canopy, facing +z, with its attachment at y = 0. */
+export function canopy(b: Builder, w: number, d: number, a: number, c2 = 0xfffaf0) {
+  awningCloth(b, w, d, a, c2);
   b.box(w + 0.05, 0.09, 0.10, DARK, 0, -0.065, -0.025);
   for (const side of [-1, 1]) {
     const x = side * (w / 2 - 0.09);

@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { flowerBox } from '../gfx/flower-boxes';
+import { shopCanopy } from '../gfx/shop-canopies';
 import { pavementSign } from '../gfx/pavement-signs';
 import { shopSign } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
-import { bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, rng, planter, sideWindow, wallClock } from '../gfx/decor';
+import { bistroSet, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, rng, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
 import { storefrontCoping, storefrontPalette, storefrontPier } from '../gfx/storefront-walls';
 import { glazedWindow, windowGlass, windowWidth, WINDOW_HEAD, WINDOW_SILL } from '../gfx/shop-windows';
@@ -267,7 +268,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     // (each pillar laps 2 cm past the wall's end and stands proud of both faces, so no face is shared)
     b.box(0.26, 2.7, 0.34, t.wallTrim, d0 - 0.11, 0, -WALL_T / 2, { r: 0.05 });
     b.box(0.26, 2.7, 0.34, t.wallTrim, d1 + 0.11, 0, -WALL_T / 2, { r: 0.05 });
-    b.box(d1 - d0 + 0.6, 0.26, 0.38, t.wallTrim, (d0 + d1) / 2, 2.6, -WALL_T / 2, { r: 0.06 });
+    b.box(d1 - d0 + 0.6, 0.185, 0.36, t.wallTrim, (d0 + d1) / 2, 2.6, -WALL_T / 2, { r: 0.033 });
     b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.6, { r: 0.008 });
     obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
 
@@ -317,7 +318,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
     }
     // a canopy over the door
-    canopy(b.push((d0 + d1) / 2, 2.75, 0.045), d1 - d0 + 0.7, 0.85, t.accent); b.pop();
+    shopCanopy(b, bulbs, def.id, entrance, d1 - d0 + 0.7, t);
     // café tables on the pavement outside the places that sell food and drink
     if (CAFE.has(def.id)) {
       for (const x of [d0 - 2.7, d1 + 3.4, d0 - 4.6]) {
