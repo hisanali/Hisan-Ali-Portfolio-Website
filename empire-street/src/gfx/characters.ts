@@ -136,8 +136,8 @@ export const PLAYER_LOOK: Look = {
 const HIP = 0.56;
 const HIP_X = 0.1;
 const THIGH = 0.26;
-const SHOULDER_X = 0.265;
-const SHOULDER_Y = 0.4;
+const SHOULDER_X = 0.22;
+const SHOULDER_Y = 0.38;
 const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
@@ -238,14 +238,40 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
 
     // ---- limbs: each hangs down from its joint ----
     case 'armU':
-      b.capsule(0.074, UPPER - 0.02, W, 0, -UPPER / 2 + 0.01, 0, { seg: 7, rings: 2 });
+      // Round the shoulder around its pivot and leave room for the elbow to turn inside the hem.
+      b.lathe([[0, -UPPER - .015], [.051, -UPPER - .009], [.064, -.198],
+        [.076, -.093], [.082, -.017], [.073, .031], [.047, .055], [0, .066]],
+        W, 0, 0, 0, { seg: 10, sz: .96 });
       break;
     case 'armL':
-      b.capsule(0.06, 0.15, W, 0, -0.085, 0, { seg: 7, rings: 2 });
+      // The long sleeve wraps the forearm and ends in a fitted cuff at the wrist.
+      b.lathe([[0, -.169], [.044, -.169], [.047, -.165], [.048, -.145],
+        [.055, -.137], [.066, -.067], [.063, -.013], [.051, .026], [0, .042]],
+        W, 0, 0, 0, { seg: 10 });
       break;
-    case 'hand':
-      b.sphere(0.07, W, 0, -0.215, 0.005, { seg: 7, rings: 5, sx: 0.92 });
+    case 'hand': {
+      // A single skin surface runs from the elbow to the fingertips. The palm is broader
+      // front to back than it is through the knuckles, with the thumb at its forward edge.
+      const sections = [
+        // height, half thickness, half width, forward offset
+        [-.267, 0, 0, .013], [-.260, .022, .032, .012], [-.244, .032, .047, .008],
+        [-.218, .036, .053, .006], [-.193, .035, .046, .003], [-.174, .033, .035, 0],
+        [-.150, .035, .036, 0], [-.103, .047, .046, -.002], [-.060, .054, .051, -.004],
+        [-.020, .053, .050, -.003], [.010, .047, .045, 0], [.031, .033, .031, 0], [.043, 0, 0, 0],
+      ];
+      const sides = 10;
+      const skin = new THREE.LatheGeometry(sections.map(([y, radius]) => new THREE.Vector2(radius, y)), sides);
+      const vertices = skin.getAttribute('position');
+      for (let i = 0; i < vertices.count; i++) {
+        const [, thickness, width, forward] = sections[i % sections.length];
+        const offset = thickness ? vertices.getZ(i) * width / thickness : 0;
+        vertices.setZ(i, offset + forward);
+      }
+      skin.computeVertexNormals();
+      b.custom(skin, W, 0, 0, 0);
+      b.sphere(.026, W, 0, -.208, .042, { seg: 8, rings: 5, sx: .77, sy: 1.42, sz: .82, rx: -.55 });
       break;
+    }
     case 'legU':
       b.capsule(0.088, THIGH - 0.04, W, 0, -THIGH / 2, 0, { seg: 7, rings: 2 });
       return gradient(b.geometry(), -THIGH, 0, 1, 0.86);
@@ -427,7 +453,9 @@ export class CharacterRenderer {
     const sitting = pose.sitting || riding || !!pose.passenger;
 
     // The body sinks a little at each end of a stride, when both feet are apart.
-    const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -0.06 * st * sw * sw + 0.007 * breathe * still;
+    // A loaded shopper keeps their upper body level with the tray or basket as they step.
+    const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? 0.016 : 0.06;
+    const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
@@ -537,7 +565,6 @@ export class CharacterRenderer {
     }
 
     // ---- arms ----
-    const sleeve = look.sleeves ? look.shirt : look.skin;
     for (let side = -1; side <= 1; side += 2) {
       let upper: number;
       let elbow: number;
@@ -546,7 +573,7 @@ export class CharacterRenderer {
         // With the torso leaning forward, bend the elbows back to meet the short city-bike grips.
         upper = -0.45;
         elbow = -2.18;
-        splay = -side * 0.05;
+        splay = side * 0.25;
       } else if (pose.passenger) {
         upper = -0.66;
         elbow = -1.16;
@@ -566,15 +593,20 @@ export class CharacterRenderer {
         upper = -0.75 - 0.35 * bite;
         elbow = -0.75 - 1.25 * bite;
         splay = side * (0.1 - 0.3 * bite);
-      } else if (pose.carrying) {
-        upper = -0.62 + 0.03 * sw * st;
-        elbow = -0.42;
-        splay = -side * 0.1;
+      } else if (pose.groceryBasket) {
+        upper = -1.05;
+        elbow = -1.02;
+        splay = -side * 0.06;
+      } else if (pose.mealTray || pose.carrying) {
+        // Hold a tray from below its side edges; bring the palms in around loose items.
+        upper = (pose.mealTray ? -0.69 : -0.75) + 0.022 * sw * st;
+        elbow = pose.mealTray ? -0.59 : -0.70;
+        splay = side * (pose.mealTray ? 0.30 : -0.20);
       } else {
         const f = side * sw;
         upper = -0.6 * f * st + 0.03 * breathe * still;
         elbow = -(0.16 + 0.3 * st + 0.35 * Math.max(0, f) * st);
-        splay = side * (0.11 + 0.02 * breathe * still);
+        splay = side * (0.17 + 0.02 * breathe * still);
         // A happy hop throws both arms up.
         if (pose.hop > 0) {
           const up = Math.min(1, pose.hop * 1.6);
@@ -598,8 +630,13 @@ export class CharacterRenderer {
       xform(joint, body, side * SHOULDER_X, SHOULDER_Y, 0, upper, 0, splay);
       this.add('armU', look.shirt, joint);
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
-      this.add('armL', sleeve, lower);
-      this.add('hand', look.skin, lower);
+      if (look.sleeves) this.add('armL', look.shirt, lower);
+      // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
+      let palmTurn = -side * 0.46 * reach;
+      if (pose.wiping && side > 0) palmTurn = 1.08;
+      else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
+      if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
+      this.add('hand', look.skin, palmTurn ? joint : lower);
       if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
       if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }
