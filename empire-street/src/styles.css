@@ -131,11 +131,11 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 
 .side { position: absolute; right: calc(10px + var(--safe-r)); top: 50%; transform: translateY(-58%); display: flex; flex-direction: column; gap: 9px; align-items: flex-end; }
 .side-btn {
-  pointer-events: auto; position: relative; width: 52px; height: 52px; border-radius: 16px; background: rgba(255, 250, 240, 0.95);
+  pointer-events: auto; position: relative; width: 52px; height: 52px; border-radius: 16px; background: rgba(255, 250, 240, 0.78);
   box-shadow: var(--shadow), inset 0 -3px 0 rgba(43, 45, 66, 0.08); display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 1px; font-size: 22px; color: var(--ink); transition: transform 0.08s;
 }
-.side-btn em { font-style: normal; font-size: 8.5px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink-soft); }
+.side-btn em { font-style: normal; font-size: 8.5px; letter-spacing: 0.02em; text-transform: uppercase; color: #494b60; }
 .side-btn:active { transform: scale(0.93); }
 .side-btn.small { width: 40px; height: 40px; border-radius: 13px; font-size: 19px; margin-top: 4px; }
 .side-btn .dot { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: var(--coral); border: 2px solid #fff; animation: pulse 1.2s infinite; }
