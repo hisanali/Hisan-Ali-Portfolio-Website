@@ -114,10 +114,18 @@
   precision highp float; in vec2 aPos; uniform vec2 uRes; uniform vec4 uRect; out vec2 vUv; out vec2 vPx;
   void main() { vUv = aPos; vPx = uRect.xy + aPos * uRect.zw; gl_Position = vec4((vPx / uRes * 2. - 1.) * vec2(1., -1.), 0., 1.); }`;
   const FS_Q = `#version 300 es
-  precision mediump float; in vec2 vUv; in vec2 vPx; uniform sampler2D uTex; uniform vec2 uMouse; uniform float uForce, uRadius, uScroll, uReveal; out vec4 o;
+  precision mediump float; in vec2 vUv; in vec2 vPx; uniform sampler2D uTex, uLids; uniform vec2 uMouse; uniform vec4 uLidRect; uniform float uForce, uRadius, uScroll, uReveal, uBlink; out vec4 o;
   void main() {
     float hole = uForce * (1. - smoothstep(uRadius * .3, uRadius, distance(vPx, uMouse)));
-    o = texture(uTex, vUv) * uReveal * (1. - smoothstep(0., .85, hole)) * (1. - smoothstep(0., .12, uScroll));
+    vec4 c = texture(uTex, vUv);
+    /* a blink: the closed lids are a small strip laid over the eyes, wiped in from the top */
+    vec2 l = (vUv - uLidRect.xy) / uLidRect.zw;
+    if (uBlink > 0. && l.x > 0. && l.x < 1. && l.y > 0. && l.y < 1.) {
+      vec4 lid = texture(uLids, l);
+      float shut = clamp(uBlink * 2. - (l.y - .25) / .46, 0., 1.);
+      c.rgb = c.rgb * (1. - shut * lid.a) + lid.rgb * shut * c.a;
+    }
+    o = c * uReveal * (1. - smoothstep(0., .85, hole)) * (1. - smoothstep(0., .12, uScroll));
   }`;
   const build = (vs, fs) => {
     const p = gl.createProgram();
@@ -162,6 +170,21 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+    /* the closed-eyes strip loads on its own; until it arrives the portrait simply does not blink */
+    const lidTex = gl.createTexture(), lids = new Image(); let canBlink = false, blinkAt = 0, blinkTwice = false;
+    lids.onload = () => {
+      if (lost) return;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lidTex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lids);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0); canBlink = true;
+    };
+    if (img.dataset.hqLids) lids.src = img.dataset.hqLids;
+    /* where the strip sits in the photo, and how far shut the eyes are at a moment of a blink: down fast, a short hold, up slower */
+    const LIDS = [280 / 744, 188 / 1144, 192 / 744, 48 / 1144];
+    const lidAt = (s) => s < 0 || s > .3 ? 0 : s < .075 ? s / .075 : s < .135 ? 1 : 1 - (s - .135) / .165;
 
     /* ---- layout and theme ---- */
     let W = 1, H = 1, dpr = 1, rect = [0, 0, 1, 1], radius = 100, scrollFrom = 0, colors = {};
@@ -213,8 +236,14 @@
       smx += (mx - smx) * .2; smy += (my - smy) * .2;
       force += (wanted - force) * (wanted > force ? .16 : .045);
       const reveal = Math.min(1, Math.max(0, (T - 2.1) / .8)), shed = Math.min(1, Math.max(0, (T - 2.7) / 1.3));
+      if (!blinkAt) blinkAt = 4.6;
+      let blink = canBlink ? lidAt(T - blinkAt) : 0;
+      if (T - blinkAt > .3) { blinkAt = blinkTwice ? T + .12 : T + 2.6 + Math.random() * 3.8; blinkTwice = !blinkTwice && Math.random() < .22; }
+      blink = blink * blink * (3 - 2 * blink);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(quad.p); gl.bindVertexArray(qvao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lidTex); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(quad.u.uLids, 1); gl.uniform4f(quad.u.uLidRect, ...LIDS); gl.uniform1f(quad.u.uBlink, blink);
       gl.uniform1i(quad.u.uTex, 0); gl.uniform2f(quad.u.uRes, W, H); gl.uniform4f(quad.u.uRect, ...rect); gl.uniform2f(quad.u.uMouse, smx, smy);
       gl.uniform1f(quad.u.uForce, force); gl.uniform1f(quad.u.uRadius, radius); gl.uniform1f(quad.u.uScroll, scroll); gl.uniform1f(quad.u.uReveal, reveal * reveal * (3 - 2 * reveal));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
