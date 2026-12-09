@@ -546,7 +546,7 @@ export class Hud {
                 : site.unattendedRate() > 0 ? `<span class="status idle">Staff keep it open while you are away · ${formatCash(site.unattendedRate() * 60)}/min waits in the till · a manager sends more, straight to you</span>`
                 : `<span class="status idle">Closed while you are away · needs staff at the till, or a manager</span>`;
               html += `<div class="row tall"><div class="row-ico">${icon}</div>
-                <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv" title="Customer satisfaction">${ICON.star}<span class="sr-only">Customer satisfaction </span>${site.save.rating.toFixed(1)}</span></div>
+                <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv" role="img" aria-label="Customer satisfaction ${site.save.rating.toFixed(1)} out of 5" title="Customer satisfaction">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
                   <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served</div>
                   ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
                   ${def.membership ? `<div class="row-sub">${site.members} of ${site.memberCap()} members · each pays ${formatCash(site.memberFee())} a day</div>` : ''}
