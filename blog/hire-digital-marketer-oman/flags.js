@@ -15,13 +15,14 @@
   if (!stage) return;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let i = 0, right = 0, answered = null;
+  const arabic = () => document.documentElement.lang === 'ar' || new URLSearchParams(location.search).get('lang') === 'ar';
   function card() {
     const c = CARDS[i];
     stage.innerHTML = `<div class="hd-card${answered ? ` is-${c.flag}` : ''}">
-      <div class="hd-prog">Answer ${i + 1} of ${CARDS.length}<span>${right} right so far</span></div>
+      <div class="hd-prog">${arabic() ? `الإجابة ${i + 1} من ${CARDS.length}` : `Answer ${i + 1} of ${CARDS.length}`}<span>${arabic() ? `الإجابات الصحيحة حتى الآن: ${right}` : `${right} right so far`}</span></div>
       <div class="hd-q"><span>You ask</span>${esc(c.q)}</div>
       <div class="hd-a"><span>They answer</span>${esc(c.a)}</div>
-      ${answered ? `<div class="hd-res"><b>${answered === c.flag ? 'Correct' : 'Not quite'}: ${c.flag === 'green' ? '🟢 green flag' : '🔴 red flag'}</b><span>${esc(c.why)}</span><button type="button" class="hd-next" data-next>${i < CARDS.length - 1 ? 'Next answer →' : 'See result →'}</button></div>`
+      ${answered ? `<div class="hd-res"><b>${arabic() ? (answered === c.flag ? 'إجابة صحيحة' : 'راجع التوضيح') : (answered === c.flag ? 'Correct' : 'Not quite')}: ${arabic() ? (c.flag === 'green' ? 'إشارة مطمئنة' : 'إشارة تستدعي الحذر') : (c.flag === 'green' ? '🟢 green flag' : '🔴 red flag')}</b><span>${esc(c.why)}</span><button type="button" class="hd-next" data-next>${i < CARDS.length - 1 ? 'Next answer →' : 'See result →'}</button></div>`
       : `<div class="hd-btns"><button type="button" class="hd-flag hd-green" data-f="green">🟢 Green flag</button><button type="button" class="hd-flag hd-red" data-f="red">🔴 Red flag</button></div>`}
     </div>`;
   }

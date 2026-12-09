@@ -36,7 +36,7 @@
       <span class="fa-k">Your best fit today</span>
       <div class="fa-r-t">${esc(r.t)}</div>
       <div class="fa-bars">${[['f', 'Freelancer'], ['a', 'Agency'], ['i', 'In-house']].map(([k, l]) => `<div class="${k === top ? 'is-top' : ''}"><span>${l}</span><i style="width:${Math.round((pts[k] / total) * 100)}%"></i></div>`).join('')}</div>
-      <div class="fa-r-b">${esc(r.b)}${close ? ` <strong>It was close with ${esc(RESULTS[second].t.toLowerCase())}, so a hybrid could work well.</strong>` : ''}</div>
+      <div class="fa-r-b">${esc(r.b)}${close ? ` <strong>${document.documentElement.lang === 'ar' ? 'تقاربت نتيجتك مع خيار ' + ({ f: 'المستقل', a: 'الوكالة', i: 'الموظف الداخلي' })[second] + '، وقد يناسبك الجمع بين الخيارين.' : 'It was close with ' + esc(RESULTS[second].t.toLowerCase()) + ', so a hybrid could work well.'}</strong>` : ''}</div>
       <a class="fa-link" href="${r.link[0]}">${esc(r.link[1])} →</a>
       <button type="button" class="fa-again" data-again>Start again</button>
     </div>`;
