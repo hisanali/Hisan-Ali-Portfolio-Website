@@ -105,6 +105,11 @@ for (const name of ['upgrades', 'staff', 'missions', 'map', 'settings']) {
   });
   check(`${name} sheet opens`, info.open && info.rows > 0 && info.bottom <= 845 && !info.overflowX, `"${info.title}", ${info.rows} rows`);
   await shot(page, 'sheet-' + name);
+  if (name === 'missions') {
+    const goal = page.locator('.mission-goal .row-title');
+    check('the phone keeps the current objective in Missions', await goal.isVisible() && await goal.textContent() === await page.locator('.goal-text').textContent());
+    check('the phone clears secondary readouts above the street', await page.locator('.hud .lvl:visible, .hud .stars:visible, .hud .clock:visible, .hud .goal:visible, .hud .away:visible').count() === 0);
+  }
   if (name === 'settings') {
     const before = (await state(page)).settings.music;
     await page.tap('[data-act="toggle"][data-id="music"]');

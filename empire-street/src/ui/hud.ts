@@ -48,7 +48,6 @@ export class Hud {
   private lvlEl!: HTMLElement;
   private rankEl!: HTMLElement;
   private xpEl!: HTMLElement;
-  private starsEl!: HTMLElement;
   private clockEl!: HTMLElement;
   private goalEl!: HTMLElement;
   private goalText!: HTMLElement;
@@ -68,6 +67,12 @@ export class Hud {
   private lastCash = 0;
   private slow = 0;
   private lastGoal = '';
+  private readonly mapClock = el('<div class="section map-clock"></div>');
+  private readonly missionGoal = el(`
+    <div class="mission-goal" hidden>
+      <div class="section">Next goal</div>
+      <div class="row"><span class="row-main row-title"></span><b class="price"></b></div>
+    </div>`);
   private confirmReset = false;
   /** Recovery code section of the settings sheet. */
   private recovery = { code: '', note: '', paste: '', error: '', found: '', gift: '', busy: false };
@@ -133,7 +138,6 @@ export class Hud {
           <div class="top-right">
             <div class="pill cash">${ICON.coin}<span class="cash-val">$0</span></div>
             <div class="sub-row">
-              <span class="chip stars">${ICON.star}<b></b></span>
               <span class="chip clock"></span>
             </div>
             <div class="chip away" hidden></div>
@@ -156,7 +160,6 @@ export class Hud {
     this.lvlEl = hud.querySelector('.lvl-badge span')!;
     this.rankEl = hud.querySelector('.rank')!;
     this.xpEl = hud.querySelector('.xpbar i')!;
-    this.starsEl = hud.querySelector('.stars b')!;
     this.clockEl = hud.querySelector('.clock')!;
     this.goalEl = hud.querySelector('.goal')!;
     this.goalText = hud.querySelector('.goal-text')!;
@@ -222,14 +225,21 @@ export class Hud {
     this.lvlEl.textContent = String(save.level);
     this.rankEl.textContent = g.rank.title;
     this.xpEl.style.width = Math.min(100, (save.xp / xpForLevel(save.level)) * 100).toFixed(1) + '%';
-    this.starsEl.textContent = g.activeSite.save.rating.toFixed(1);
-    const hour = (save.clock * 24 + 0) % 24;
+    const hour = (save.clock * 24) % 24;
     const hh = Math.floor(hour);
     const mm = Math.floor((hour - hh) * 6) * 10;
     const night = save.clock < 0.26 || save.clock > 0.86;
     const sky = WEATHER[g.weather];
-    this.clockEl.title = g.isWinter ? `Winter · ${sky.name}` : sky.name;
-    this.clockEl.innerHTML = `${g.weather === 'sunny' ? (night ? ICON.moon : ICON.sun) : ICON[sky.icon]}<b>Day ${save.day}</b> ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    const time = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    const weather = g.isWinter ? `Winter · ${sky.name}` : sky.name;
+    const mapTime = `Day ${save.day} · ${time} · ${weather}`;
+    const icon = g.weather === 'sunny' ? (night ? 'moon' : 'sun') : sky.icon;
+    if (this.mapClock.textContent !== mapTime || this.clockEl.dataset.icon !== icon) {
+      this.mapClock.textContent = mapTime;
+      this.clockEl.title = weather;
+      this.clockEl.dataset.icon = icon;
+      this.clockEl.innerHTML = `${ICON[icon]}<b>Day ${save.day}</b> ${time}`;
+    }
     this.clockEl.classList.toggle('rush', g.isRush());
 
     const away = g.awayIncome();
@@ -249,16 +259,20 @@ export class Hud {
     this.lastEvent = ev ? ev.kind : '';
 
     const goal = g.goal;
-    const key = goal ? goal.key + goal.cost : '';
+    const key = goal ? `${goal.text}|${goal.cost}` : '';
     if (key !== this.lastGoal) {
       this.lastGoal = key;
       this.goalEl.hidden = !goal;
+      this.missionGoal.hidden = !goal;
       if (goal) {
         this.goalText.textContent = goal.text;
         this.goalCost.textContent = goal.cost > 0 ? formatCash(goal.cost) : '';
         this.goalCost.hidden = goal.cost <= 0;
+        this.missionGoal.querySelector('.row-title')!.textContent = goal.text;
+        this.missionGoal.querySelector('.price')!.textContent = this.goalCost.textContent;
       }
     }
+    this.goalEl.classList.toggle('intro', save.stats.playTime < 8 && save.level === 1);
     if (goal && goal.cost > 0) this.goalEl.classList.toggle('ready', cash >= goal.cost);
     this.updateBadges();
     if (this.open && this.open !== 'settings') this.refreshAffordable();
@@ -380,6 +394,8 @@ export class Hud {
     } else if (this.open === 'staff') {
       const site = g.activeSite;
       title = `Staff · ${site.def.name}`;
+      const income = g.awayIncome();
+      if (income > 0) html += `<div class="section split"><span>Manager income</span><span>+${formatCash(income * 60)}/min</span></div>`;
       const hired = site.def.staff.filter((s) => site.isUnlocked(s.id));
       if (hired.length === 0) html += `<div class="empty">No staff yet. Hire your first employee from the glowing pads on the shop floor.</div>`;
       for (const s of hired) {
@@ -465,6 +481,7 @@ export class Hud {
           <div class="bar gold"><i style="width:${Math.min(100, frac * 100)}%"></i></div>
           <div class="row-sub">${rank.next ? `${formatCash(total)} / ${formatCash(rank.next.at)} lifetime earnings → ${esc(rank.next.title)}` : 'Top of the world.'}</div>
           <div class="grid">
+            <div><b>Level ${save.level}</b><span>${Math.floor(save.xp)} / ${xpForLevel(save.level)} XP</span></div>
             <div><b>${save.stats.served.toLocaleString('en-US')}</b><span>customers served</span></div>
             <div><b>${formatCash(total)}</b><span>earned in total</span></div>
             <div><b>${g.sites.filter((s) => s.owned).length}</b><span>businesses owned</span></div>
@@ -529,7 +546,7 @@ export class Hud {
                 : site.unattendedRate() > 0 ? `<span class="status idle">Staff keep it open while you are away · ${formatCash(site.unattendedRate() * 60)}/min waits in the till · a manager sends more, straight to you</span>`
                 : `<span class="status idle">Closed while you are away · needs staff at the till, or a manager</span>`;
               html += `<div class="row tall"><div class="row-ico">${icon}</div>
-                <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
+                <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv" title="Customer satisfaction">${ICON.star}<span class="sr-only">Customer satisfaction </span>${site.save.rating.toFixed(1)}</span></div>
                   <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served</div>
                   ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
                   ${def.membership ? `<div class="row-sub">${site.members} of ${site.memberCap()} members · each pays ${formatCash(site.memberFee())} a day</div>` : ''}
@@ -669,6 +686,8 @@ export class Hud {
     }
     this.sheetTitle.textContent = title;
     this.sheetBody.innerHTML = html;
+    if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
+    if (this.open === 'map') this.sheetBody.prepend(this.mapClock);
     this.sheetBody.scrollTop = scroll;
     this.refreshAffordable();
   }

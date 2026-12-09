@@ -61,6 +61,12 @@ try {
   await enter(bob, code);
   await wait(alice, () => window.__es.room.friends.length === 1);
   await wait(bob, () => window.__es.room.friends.length === 1);
+  const roomButton = bob.getByRole('button', { name: 'Room details' });
+  assert.equal(await roomButton.innerText(), 'Room');
+  await roomButton.tap();
+  assert.equal(await bob.locator('.room-details[open] .invite-code strong').innerText(), code);
+  assert.equal(await bob.locator('.room-details[open] li').count(), 2);
+  await bob.locator('.room-details button[aria-label="Close"]').tap();
   assert.equal(await bob.locator('span.player-name').innerText(), 'Ali');
   assert.equal(await bob.getByRole('button', { name: 'Choose a reaction for Mia' }).innerText(), '');
   assert.equal(await bob.locator('button.player-name').evaluate(el => getComputedStyle(el, '::after').content), '""');

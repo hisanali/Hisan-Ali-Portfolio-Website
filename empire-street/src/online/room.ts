@@ -170,6 +170,7 @@ export class OnlineRoom {
     this.chip = document.createElement('button');
     this.chip.className = 'online-chip';
     this.chip.setAttribute('aria-label', 'Room details');
+    this.chip.setAttribute('aria-haspopup', 'dialog');
     document.querySelector('.top-left')!.append(this.chip);
     this.panel = document.createElement('dialog');
     this.panel.className = 'room-details';
@@ -216,7 +217,13 @@ export class OnlineRoom {
   private updateRoster() {
     this.friends = [...this.members].filter(([n]) => n !== this.entry.welcome.number).map(([, v]) => v.actor);
     if (!this.chip) return;
-    this.chip.textContent = this.code + ' · ' + this.members.size + '/6';
+    const details = document.createElement('span');
+    details.className = 'room-code-label';
+    details.textContent = this.code + ' · ' + this.members.size + '/6';
+    const label = document.createElement('span');
+    label.className = 'room-short-label';
+    label.textContent = 'Room';
+    this.chip.replaceChildren(details, label);
     const list = this.panel.querySelector('ul')!;
     list.replaceChildren();
     for (const [n, { info }] of this.members) {
