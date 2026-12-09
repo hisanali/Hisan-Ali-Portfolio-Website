@@ -98,6 +98,9 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      collapse if it leans too far, glaze and fire it, then book a class with the pot.
    - Nagham Keys, a music school: a piano you can play. Six synthesised sounds, sustain, echo, scale
      lights, one-key chords, drum beats, metronome, recording with loop, and four tunes it teaches.
+   - Fanoos Home, a smart home app: 3D you control. A cut-away villa where every room's lights, AC
+     and TV answer the app, a day/night clock with moving sun and automations, scenes, energy against
+     solar, a gate camera with a door bell, and an install quote with a home visit booking.
    - Still to come: a law firm, a hospital, a jewellery shop, a real estate app.
 5. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
 6. **Taste report** — a monthly count of Start with this style clicks per template from

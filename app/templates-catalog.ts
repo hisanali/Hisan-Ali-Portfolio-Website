@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'fanoos-home',
+    name: 'Fanoos Home',
+    type: 'app',
+    business: 'software',
+    kind: 'Smart home app',
+    look: 'Live 3D villa you control',
+    style: '3d',
+    tags: ['App', '3D home you control', 'Day and night'],
+    line: 'A smart home app where the whole villa lights up, cools down and locks in 3D as you tap.',
+    text: 'The app is the house. A cut-away villa sits in the middle of the screen in real 3D: tap a room to fly into it, then dim its lights, warm or cool their colour, set the AC and watch the room temperature follow. Scrub the clock and the sun crosses the sky, shadows turn, windows glow at dusk and the garden lights come on by themselves. Scenes like Movie night or Bedtime ripple through the house one room at a time. The energy screen charts the day against the solar carport, and the security screen has a drawn gate camera where a courier rings and you open the gate from your phone. It ends with an install quote in OMR and a home visit booking. On a phone it is an app with a tab bar; on a laptop it becomes a three-column control room.',
+    features: ['A cut-away 3D villa: drag to turn it, tap any room to fly in', 'Lights with brightness and warm-to-cool colour, AC with a live room temperature', 'A time of day slider and a play button: the sun moves, shadows turn, windows glow at night', 'Five scenes and four automations that run themselves as the day plays', 'Energy screen with use against solar, top consumers and a bill estimate', 'Gate camera, door bell, locks and a three-mode alarm', 'Install planner with an OMR quote and a home visit booking'],
+    sections: ['Home', 'Scenes', 'Energy', 'Security', 'Get Fanoos'],
+    palette: [['#0c111d', 'Night blue'], ['#ffb547', 'Lantern amber'], ['#5fd0ff', 'AC cyan'], ['#5be3a8', 'Solar mint']],
+    fonts: [['Space Grotesk', 'Headings and numbers'], ['Figtree', 'App text']],
+    tone: '#0c111d',
+    ink: '#ffb547',
+  },
+  {
     slug: 'nagham-keys',
     name: 'Nagham Keys',
     type: 'website',
@@ -849,7 +867,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['fanoos-home', 'nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];
