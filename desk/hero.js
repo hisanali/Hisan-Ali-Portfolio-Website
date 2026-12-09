@@ -2,12 +2,64 @@
    and breaks into dots under the pointer. Plain WebGL2, no library. */
 (() => {
   const root = document.querySelector('[data-hq]'); if (!root) return;
-  /* the seal's lettering is sized to close the circle exactly, in either language */
-  const seal = root.querySelector('[data-hq-seal]');
-  if (seal) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-    const length = seal.getComputedTextLength(), size = parseFloat(getComputedStyle(seal).fontSize);
-    if (length > 0) seal.style.fontSize = (size * (2 * Math.PI * 49) / (length + size * .35)).toFixed(2) + 'px';
-  });
+  /* websites circle the portrait: each card rides a tilted ring, passing behind the shoulders and across the chest */
+  const orbit = root.querySelector('[data-hq-orbit]');
+  if (orbit) {
+    const fig = orbit.parentElement, cards = [...orbit.querySelectorAll('a')], n = cards.length, TAU = Math.PI * 2;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, dir = document.documentElement.dir === 'rtl' ? -1 : 1;
+    const born = performance.now();
+    let W = 0, H = 0, rx = 0, angle = .5, speed = 1, held = false, seen = true, last = 0, frame = 0;
+    /* the ring the cards ride on, as two dotted halves: one behind the portrait, one in front */
+    const lines = [0, 3].map((z) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS(svg.namespaceURI, 'path');
+      svg.setAttribute('class', 'hq-path'); svg.setAttribute('aria-hidden', 'true'); svg.style.zIndex = z; svg.appendChild(path); orbit.appendChild(svg);
+      return [svg, path];
+    });
+    const spot = (a, open) => { const sin = Math.sin(a), cos = Math.cos(a); return [sin * rx * open, H * .5 + cos * H * .14 * open + sin * dir * W * .07 * open, sin, cos]; };
+    const measure = () => {
+      const box = fig.getBoundingClientRect(), wide = root.getBoundingClientRect();
+      W = box.width; H = box.height;
+      const room = Math.min(box.left + W / 2 - wide.left, wide.right - box.left - W / 2) - W * .42 * .8 / 2 - 6;
+      rx = Math.max(W * .4, Math.min(W * .66, room));
+      lines.forEach(([, path], half) => {
+        let d = '';
+        for (let k = 0; k <= 40; k++) { const [x, y] = spot((half ? -.5 : .5) * Math.PI + k / 40 * Math.PI, 1); d += (k ? 'L' : 'M') + (W / 2 + x).toFixed(1) + ' ' + y.toFixed(1); }
+        path.setAttribute('d', d);
+      });
+    };
+    const place = (open) => {
+      for (let i = 0; i < n; i++) {
+        const [x, y, sin, cos] = spot(angle + i / n * TAU, open), depth = (cos + 1) / 2;
+        const card = cards[i];
+        card.style.transform = `perspective(1100px) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotateY(${(-sin * 32).toFixed(1)}deg) scale(${((.46 + .54 * depth) * (.6 + .4 * open)).toFixed(3)})`;
+        card.style.zIndex = cos > 0 ? 4 : 0;
+        card.style.opacity = open.toFixed(2);
+        card.style.pointerEvents = open > .9 && depth > .22 ? 'auto' : 'none';
+        card.style.setProperty('--shade', ((1 - depth) * .42).toFixed(2));
+      }
+      lines[0][0].style.opacity = lines[1][0].style.opacity = open.toFixed(2);
+    };
+    const tick = (now) => {
+      frame = 0;
+      const gap = Math.min(now - (last || now), 400), dt = Math.min(gap, 60); last = now;
+      const t = Math.min(Math.max((now - born - 2500) / 1500, 0), 1), open = 1 - Math.pow(1 - t, 3);
+      speed += ((held ? 0 : 1) - speed) * (1 - Math.exp(-gap / 170));
+      if (held && speed < .004) speed = 0;
+      angle = (angle + dt * TAU / 34000 * speed * dir) % TAU;
+      place(open);
+      if (seen && !document.hidden) frame = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!still && !frame && seen && !document.hidden) { last = 0; frame = requestAnimationFrame(tick); } };
+    measure();
+    if (still) place(1); else run();
+    new ResizeObserver(() => { measure(); if (still) place(1); }).observe(root);
+    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; run(); }, { rootMargin: '80px' }).observe(root);
+    document.addEventListener('visibilitychange', run);
+    orbit.addEventListener('pointerover', () => { held = true; });
+    orbit.addEventListener('pointerout', () => { held = false; });
+    orbit.addEventListener('focusin', () => { held = true; });
+    orbit.addEventListener('focusout', () => { held = false; });
+  }
   const canvas = root.querySelector('canvas'), img = root.querySelector('[data-hq-photo]'), note = root.querySelector('[data-hq-note]');
   if (!canvas || !img || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fail = () => { root.classList.remove('is-live'); root.classList.add('hq-nogl'); };
