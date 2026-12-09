@@ -27,6 +27,7 @@ export interface Member {
   pose?: Position;
   bikeSeats?: boolean;
   driver?: number;
+  braking?: boolean;
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {

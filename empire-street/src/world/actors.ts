@@ -42,6 +42,7 @@ export class Actor {
   cycling = false;
   pedal = 0;
   wheel = 0;
+  brakeLight = 0;
   steer = 0;
   bank = 0;
 
@@ -159,6 +160,7 @@ export class Actor {
       pose.wheel = this.cycling ? this.wheel : undefined;
       pose.steer = this.cycling ? this.steer : undefined;
       pose.bank = this.cycling || this.passenger ? this.bank : undefined;
+      pose.brakeLight = this.cycling && this.brakeLight > .01 ? this.brakeLight : undefined;
       pose.pedal = this.cycling ? this.pedal : undefined;
       pose.groceryBasket = this.groceryBasket || undefined;
       pose.mealTray = this.mealTray || undefined;
@@ -187,6 +189,8 @@ export class Player extends Actor {
   vz = 0;
   transferTimer = 0;
   bikeSelected = false;
+  braking = false;
+  private brakeHold = 0;
   private stepDist = 0;
   onStep: (() => void) | null = null;
 
@@ -197,8 +201,12 @@ export class Player extends Actor {
   capacity(level: number) { return playerCarry(level); }
 
   move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = []) {
+    this.cycling = !this.passenger && this.bikeSelected && this.z >= 0;
+    if (!this.cycling) {
+      this.brakeHold = 0;
+      this.updateBrakeLight(dt, false);
+    }
     if (this.passenger) return;
-    this.cycling = this.bikeSelected && this.z >= 0;
     const max = playerSpeed(speedLevel) * (this.cycling ? 1.72 : 1);
     // "Up" on the stick walks into the screen whichever way the camera is turned.
     const cos = Math.cos(yaw);
@@ -273,11 +281,22 @@ export class Player extends Actor {
     const actual = dt > 0 ? distance / dt : 0;
     this.vx = actual * dx;
     this.vz = actual * dz;
+    // Sense actual deceleration, including slowing at an obstruction. Hold through the last part of a stop.
+    if (speed > .75 && speed - actual > 2.5 * dt) this.brakeHold = .55;
+    else if (actual > .75 && actual - speed > 1.5 * dt) this.brakeHold = 0;
+    else this.brakeHold = Math.max(0, this.brakeHold - dt);
+    this.updateBrakeLight(dt, this.brakeHold > 0);
     const effort = pedaling && target >= speed - .12 ? 1 : 0;
     this.rollBicycle(dt, distance, this.rot - oldHeading, effort);
     this.rot = Math.atan2(Math.sin(this.rot), Math.cos(this.rot));
     this.speed = max;
     this.animate(dt, effort * Math.min(1, actual / max), max);
+  }
+
+  updateBrakeLight(dt: number, applied: boolean) {
+    this.braking = this.cycling && !this.passenger && applied;
+    if (!this.cycling || this.passenger) this.brakeLight = 0;
+    else this.brakeLight = THREE.MathUtils.damp(this.brakeLight, this.braking ? 1 : 0, this.braking ? 24 : 10, dt);
   }
 
   get moving() { return Math.hypot(this.vx, this.vz) > 0.8; }

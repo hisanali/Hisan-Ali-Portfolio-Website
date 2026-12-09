@@ -55,9 +55,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction, driver, bikeSeats } = s.deserializeAttachment();
+      const { number, profile, pose, reaction, driver, bikeSeats, braking } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, driver, bikeSeats, state: this.playerState(number),
+      return { number, profile, pose, driver, bikeSeats, braking, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -137,22 +137,24 @@ export class EmpireRoom {
         send(s, { type: 'seatUnavailable' });
         return;
       }
-      s.serializeAttachment({ ...a, driver: driver.number });
+      s.serializeAttachment({ ...a, driver: driver.number, braking: undefined });
       this.broadcast({ type: 'bikeSeat', passenger: a.number, driver: driver.number });
     } else if (m.type === 'depart' && poseOK(m.pose)) {
       const saved = this.playerState(a.number) || { carry: [] };
       saved.pose = m.pose;
       this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(saved), a.number);
       this.releaseSeats(a.number);
-      s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose });
+      s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose, braking: undefined });
       this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
       const pose = { x, y, z, rot, stride, ...(m.pose.cycling ? { cycling: true } : {}) };
       if (a.pose?.cycling && !a.driver && (!pose.cycling || pose.z < 0 || friendDistance(a.pose, pose) > 6))
         this.releaseSeats(a.number);
-      s.serializeAttachment({ ...a, pose });
-      this.broadcast({ type: 'pose', number: a.number, pose }, s);
+      // Transient light state belongs to this connection, separate from the saved position.
+      const braking = pose.cycling && !a.driver && m.braking === true || undefined;
+      s.serializeAttachment({ ...a, pose, braking });
+      this.broadcast({ type: 'pose', number: a.number, pose, braking }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
       let match, nearest = Infinity;

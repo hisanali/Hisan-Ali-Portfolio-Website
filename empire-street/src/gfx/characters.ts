@@ -389,6 +389,7 @@ export interface Pose {
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   riding?: boolean;
   pedal?: number;
+  brakeLight?: number;
   wheel?: number;
   steer?: number;
   bank?: number;
@@ -409,6 +410,10 @@ export class CharacterRenderer {
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
     const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : MAT.instancedVC, this.capacity * part.per);
+    if (name === 'bikeLamp') {
+      const levels = new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1);
+      mesh.geometry.setAttribute('brakeGlow', levels.setUsage(THREE.DynamicDrawUsage));
+    }
     mesh.castShadow = part.shadow;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -436,12 +441,17 @@ export class CharacterRenderer {
     }
   }
 
-  private add(name: PartName, color: number, m: THREE.Matrix4) {
+  private add(name: PartName, color: number, m: THREE.Matrix4, brakeGlow = 0) {
     const mesh = this.meshes.get(name) ?? this.createBatch(name);
     const i = mesh.count;
     if (i >= mesh.instanceMatrix.count) return;
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, col.set(color));
+    if (name === 'bikeLamp') {
+      const levels = mesh.geometry.getAttribute('brakeGlow');
+      levels.setX(i, brakeGlow);
+      levels.needsUpdate = true;
+    }
     mesh.count = i + 1;
   }
 
@@ -474,8 +484,8 @@ export class CharacterRenderer {
       root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
       this.add('bicycle', 0xffffff, root);
       xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
-      joint.scale(s.set(.078, .033, .016));
-      this.add('bikeLamp', 0xd83829, joint);
+      joint.scale(s.set(.096, .034, .018));
+      this.add('bikeLamp', 0xb32d29, joint, pose.brakeLight);
       const spin = pose.wheel ?? pose.pedal! * 2;
       xform(joint, root, 0, WHEEL_HEIGHT, AXLES[0], spin, 0, 0);
       this.add('bikeWheel', 0xffffff, joint);

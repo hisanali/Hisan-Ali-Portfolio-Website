@@ -16,9 +16,16 @@ export const REAR_LAMP = { y: .628, z: -.679 };
 export const bicycleLens = new THREE.MeshLambertMaterial({ vertexColors: true });
 bicycleLens.onBeforeCompile = shader => {
   shader.uniforms.uLampNight = nightIntensity;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float brakeGlow; varying vec2 vBrakeLens;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrakeLens = vec2(brakeGlow, position.x);');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uLampNight;')
-    .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * 1.7 * uLampNight;\n#include <opaque_fragment>');
+    .replace('#include <common>', '#include <common>\nuniform float uLampNight; varying vec2 vBrakeLens;')
+    .replace('#include <opaque_fragment>', `
+      outgoingLight += diffuseColor.rgb * 1.7 * uLampNight;
+      float core = 1.0 - smoothstep(0.15, 0.9, abs(vBrakeLens.y));
+      outgoingLight += vBrakeLens.x * (vec3(1.45, 0.035, 0.025) + core * vec3(0.75, 0.16, 0.11));
+      #include <opaque_fragment>`);
 };
 
 // There are at most six riders in a room. The road and both pavements share this list.
@@ -93,7 +100,7 @@ export function bicycleFrame(b: Builder) {
   b.box(0.29, 0.024, 0.22, steel, 0, 0.915, 0.50, { r: 0.008 });
   for (const side of [-1, 1]) tube(b, [side*0.05, 0.60, 0.43], [side*0.12, 0.915, 0.54], 0.012, steel);
   // Reflector housing on the rear edge of the rack, below the passenger cushion.
-  b.box(.18, .083, .069, tyre, 0, REAR_LAMP.y - .042, REAR_LAMP.z + .036, { r: .014 });
+  b.box(.214, .083, .069, tyre, 0, REAR_LAMP.y - .042, REAR_LAMP.z + .036, { r: .014 });
   b.box(0.26, 0.062, 0.37, 0x53453a, 0, 0.646, -0.47, { r: 0.028 });
   tube(b, [-0.215, 0.26, -0.33], [0.215, 0.26, -0.33], 0.024, steel);
   b.cyl(0.091, 0.091, 0.035, steel, 0.05, 0.3225, 0.075, { rz: Math.PI / 2, seg: 12 });

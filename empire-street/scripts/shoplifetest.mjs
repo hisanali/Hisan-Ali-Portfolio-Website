@@ -51,6 +51,20 @@ try {
       assert.ok(seat.height > 0 && seat.behind > .35);
       await host.getByRole('button', { name: 'Hop off', exact: true }).click();
       await guest.waitForFunction(() => !window.__es.room.friends[0]?.passenger);
+      await guest.evaluate(() => {
+        const g = window.__es;
+        g.setView('straight');
+        g.player.x = 6; g.player.z = 7.4; g.player.rot = Math.PI / 2;
+      });
+      await guest.keyboard.down('ArrowRight');
+      try {
+        await guest.waitForFunction(() => window.__es.player.vx > 5);
+      } finally {
+        await guest.keyboard.up('ArrowRight');
+      }
+      await host.waitForFunction(() => window.__es.room.friends[0].brakeLight > .65);
+      await host.waitForFunction(() => window.__es.room.friends[0].brakeLight < .08);
+      console.log('PASS a rider slowing to a stop brightens and releases the rear lamp on their friend’s screen');
     }
   }
   console.log('PASS a friend can switch between bicycle and walking while standing on the street');

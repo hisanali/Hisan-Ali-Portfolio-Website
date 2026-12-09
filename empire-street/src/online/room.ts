@@ -140,6 +140,7 @@ export class OnlineRoom {
         const member = this.members.get(m.number);
         if (member) {
           member.target = m.pose;
+          member.info.braking = m.braking === true;
           member.poseTimeLeft = POSE_INTERVAL / 1000;
           if (m.final) Object.assign(member.actor, m.pose);
         }
@@ -520,10 +521,11 @@ export class OnlineRoom {
   }
   private sendPose(force: boolean) {
     const pose = pos(this.game.player);
-    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '');
+    const braking = pose.cycling && this.game.player.braking || undefined;
+    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '');
     if (force || serial !== this.lastPose) {
       this.lastPose = serial;
-      this.send({ type: 'pose', pose });
+      this.send({ type: 'pose', pose, braking });
     }
   }
   advance(dt: number) {
@@ -540,6 +542,7 @@ export class OnlineRoom {
       actor.y += (target.y - actor.y) * k;
       actor.rot = angleLerp(actor.rot, target.rot, k);
       actor.cycling = !!target.cycling;
+      actor.updateBrakeLight(dt, member.info.braking === true);
       if (actor.cycling) {
         const distance = Math.hypot(actor.x - oldX, actor.z - oldZ);
         if (distance < 3) actor.rollBicycle(dt, distance, actor.rot - oldRot, target.stride > .08 ? 1 : 0);
