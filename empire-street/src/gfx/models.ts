@@ -570,41 +570,6 @@ export function tank(b: Builder, tint: number, tier: number) {
   b.box(1.0, 0.3, 0.04, tint, 0.5, 0.2, 0.5, { r: 0.02 });
 }
 
-/** Drive-through wash arch standing over a lane that runs front to back, with a supply cart beside it. */
-export function washBay(b: Builder, theme: ThemeDef, cartX: number, cartZ: number) {
-  const span = 1.45;
-  for (const z of [-1.5, 1.5]) {
-    for (const x of [-span, span]) {
-      b.box(0.3, 0.16, 0.3, 0x4f5d6b, x, 0, z);
-      b.box(0.2, 3.1, 0.2, theme.accent, x, 0.16, z, { r: 0.04 });
-    }
-    b.box(span * 2 + 0.36, 0.3, 0.3, theme.accent, 0, 3.2, z, { r: 0.06 });
-  }
-  for (const x of [-span, span]) b.box(0.18, 0.22, 3.2, theme.accent, x, 3.24, 0, { r: 0.05 });
-  // open slatted roof, so the car underneath stays in view
-  for (const z of [-1.0, -0.33, 0.33, 1.0]) b.box(span * 2 + 0.2, 0.08, 0.14, 0xf5fbff, 0, 3.46, z);
-  b.box(span * 2 + 0.56, 0.16, 0.2, theme.accent2, 0, 3.46, 1.7, { r: 0.05 });
-  // hanging cloth strips and side rollers
-  for (let i = 0; i < 9; i++) b.box(0.2, 1.25, 0.07, [0x4c8df6, 0xfdfdff, 0xf28ab2][i % 3], -1.04 + i * 0.26, 1.95, -0.2 + (i % 2) * 0.4);
-  for (const x of [-span + 0.24, span - 0.24]) {
-    b.cyl(0.2, 0.2, 1.7, 0x4c8df6, x, 0.25, -0.9, { seg: 10 });
-    b.cyl(0.21, 0.21, 0.24, 0xfdfdff, x, 0.7, -0.9, { seg: 10 });
-    b.cyl(0.21, 0.21, 0.24, 0xfdfdff, x, 1.3, -0.9, { seg: 10 });
-  }
-  for (const x of [-0.9, 0, 0.9]) b.box(0.08, 0.14, 0.08, 0x9aa4b0, x, 3.06, 1.5);
-  // wet floor with a drain down the middle
-  b.box(span * 2 - 0.4, 0.012, 4.4, 0x7f96a8, 0, 0.012, 0);
-  b.box(0.3, 0.014, 3.6, 0x4f5d6b, 0, 0.014, 0);
-  // supply cart
-  b.box(0.9, 0.06, 0.7, 0xcfd6dd, cartX, 0.72, cartZ, { r: 0.02 });
-  b.box(0.9, 0.05, 0.7, 0xcfd6dd, cartX, 0.3, cartZ, { r: 0.02 });
-  for (const x of [-0.4, 0.4]) for (const z of [-0.3, 0.3]) {
-    b.box(0.05, 0.7, 0.05, 0x9aa4b0, cartX + x, 0.08, cartZ + z);
-    b.sphere(0.06, DARK, cartX + x, 0.06, cartZ + z, { seg: 6, rings: 4 });
-  }
-  b.box(0.06, 0.4, 0.7, theme.accent, cartX + 0.45, 0.72, cartZ);
-}
-
 /** Clothes rail: folded stock on a table, with a rail of hanging garments behind it. */
 export function clothesRail(b: Builder, theme: ThemeDef, tint: number) {
   b.box(2.2, 0.1, 0.8, 0xfdfdf8, 0, 0.76, 0, { r: 0.03 });

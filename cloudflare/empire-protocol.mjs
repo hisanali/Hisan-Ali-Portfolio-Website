@@ -118,6 +118,8 @@ export function validScene(scene) {
         (v.pickup === undefined || (v.kind === 'van' && typeof v.pickup === 'boolean')) &&
         (v.cargo === undefined || (v.pickup && Array.isArray(v.cargo) && v.cargo.length <= 2 && v.cargo.every(k => ['chair','sidetable','sofa'].includes(k)))) &&
         (v.loading === undefined || (v.pickup && v.loading && ['chair','sidetable','sofa'].includes(v.loading.kind) && num(v.loading.progress) && v.loading.progress >= 0 && v.loading.progress <= 1)) &&
+        (v.wash === undefined || (v.kind === 'car' && v.wash && ['bay1', 'bay2'].includes(v.wash.bay) &&
+          ['hold', 'soap', 'wax', 'rinse'].includes(v.wash.phase))) &&
         (v.indicator === undefined || typeof v.indicator === 'boolean') &&
         (v.brakes === undefined || (num(v.brakes) && v.brakes >= 0 && v.brakes <= 1)) &&
         ['id', 'x', 'z', 'rot', 'color'].every((k) => num(v[k])),

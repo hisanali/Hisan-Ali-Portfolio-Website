@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { flowerBox } from '../gfx/flower-boxes';
+import { washPlantWall, washPylon } from '../gfx/sparkle-bay';
 import { marketEntrance } from '../gfx/fresh-basket';
 import { shopCanopy } from '../gfx/shop-canopies';
 import { pavementSign } from '../gfx/pavement-signs';
@@ -42,7 +43,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   bakery: { floor: 'plank', wall: 'tiles', deco: ['jars', 'art'] },
   supermarket: { floor: 'market', wall: 'market', deco: [] },
   icecream: { floor: 'parlour', wall: 'parlour', deco: [] },
-  carwash: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
+  carwash: { floor: 'tile', wall: 'tiles', deco: [] },
   petrol: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
   fashion: { floor: 'terrazzo', wall: 'stripes', deco: ['art', 'plants'] },
   electronics: { floor: 'tile', wall: 'plain', deco: ['art', 'books'] },
@@ -78,7 +79,8 @@ function ranges(total: [number, number], cuts: [number, number][]): [number, num
 }
 
 /** The open yard west of the building where cars are served: paving, lanes, fences and a roadside sign. */
-function buildForecourt(b: Builder, sh: BusinessDef['shell'], D: number, owned: boolean, t: BusinessDef['theme'], obstacles: AABB[]) {
+function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean, t: BusinessDef['theme'], obstacles: AABB[]) {
+  const sh = def.shell;
   const F = sh.forecourt!;
   const lanes = sh.lanes ?? [];
   b.box(F + 0.3, 0.12, D + 0.56, 0x6f7886, -F / 2 - 0.15, -0.135, -D / 2);
@@ -86,9 +88,10 @@ function buildForecourt(b: Builder, sh: BusinessDef['shell'], D: number, owned: 
   for (const lx of lanes) {
     // The lane carries on out the back to the service road.
     b.box(2.5, 0.012, D + 1.8, 0x7b8492, lx, 0, -D / 2 - 0.9);
+    const chevron = def.id === 'carwash' ? -0.50 : 0.50;
     for (const z of [-1.2, -3.4]) {
-      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx - 0.22, 0.014, z, { ry: 0.5 });
-      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx + 0.22, 0.014, z, { ry: -0.5 });
+      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx - 0.22, 0.014, z, { ry: chevron });
+      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx + 0.22, 0.014, z, { ry: -chevron });
     }
     for (const x of [lx - 1.25, lx + 1.25]) b.box(0.08, 0.006, D - 0.4, 0xf4f1e6, x, 0.014, -D / 2);
   }
@@ -106,12 +109,16 @@ function buildForecourt(b: Builder, sh: BusinessDef['shell'], D: number, owned: 
   }
   // roadside price totem between the lanes
   const tx = lanes.length > 1 ? (lanes[0] + lanes[1]) / 2 : -F + 0.8;
+  obstacles.push({ x0: tx - 0.3, x1: tx + 0.3, z0: -0.9, z1: -0.3 });
+  if (def.id === 'carwash') {
+    washPylon(b, tx);
+    return;
+  }
   b.box(0.5, 0.2, 0.5, 0x4f5d6b, tx, 0, -0.6);
   b.box(0.2, 3.0, 0.2, 0x9aa4b0, tx, 0.2, -0.6);
   b.box(1.5, 1.1, 0.18, t.accent, tx, 2.5, -0.6, { r: 0.08 });
   b.box(1.2, 0.3, 0.24, t.accent2, tx, 2.62, -0.6, { r: 0.05 });
   for (let i = 0; i < 3; i++) b.box(1.0, 0.1, 0.2, 0xfdfdff, tx, 3.02 + i * 0.16, -0.6, { r: 0.03 });
-  obstacles.push({ x0: tx - 0.3, x1: tx + 0.3, z0: -0.9, z1: -0.3 });
 }
 
 export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
@@ -137,6 +144,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   const market = owned && def.id === 'supermarket';
+  const wash = owned && def.id === 'carwash';
   const parlour = owned && def.id === 'icecream';
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
   b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
@@ -172,7 +180,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market || parlour) {
+  if (market || parlour || wash) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -237,7 +245,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(0.36, 0.24, c - a + 0.5, t.wallTrim, -WALL_T / 2, 2.4, (a + c) / 2, { r: 0.06 });
     b.box(0.9, 0.02, c - a - 0.3, t.accent, -0.2, 0.005, (a + c) / 2, { r: 0.008 });
   }
-  if (sh.forecourt) buildForecourt(b, sh, D, owned, t, obstacles);
+  if (sh.forecourt) buildForecourt(b, def, D, owned, t, obstacles);
   sideSection(W + WALL_T / 2, -D, 0, true);
   obstacles.push({ x0: W, x1: W + WALL_T, z0: -D, z1: 0 });
   // corner pillars
@@ -288,6 +296,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (market) {
       marketEntrance(b, t);
       obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
+    } else if (wash) {
+      washPlantWall(b, D);
     } else if (!parlour) {
       menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
       menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();

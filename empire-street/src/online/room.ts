@@ -662,6 +662,7 @@ export class OnlineRoom {
     }
     const hot = new Set(scene.kitchens ?? []);
     for (const s of this.game.sites) s.applyKitchenScene(hot);
+    this.game.sites.find(s => s.def.id === 'carwash')?.applyWashScene(scene.cars);
     this.applyCars(scene);
   }
 

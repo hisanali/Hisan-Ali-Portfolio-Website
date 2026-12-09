@@ -31,9 +31,9 @@ export const CARWASH: BusinessDef = {
   weather: { sunny: 1.15, rain: 0.4, snow: 0.55 },
   buy: { cost: 9_000_000, label: 'Buy Car Wash', pad: [3.5, 1.5], requires: 'icecream:scoopWindow' },
   theme: {
-    wall: 0xeaf6fd, wallTrim: 0x2f8fd0, floorA: 0xe3edf3, floorB: 0xd3e2ec,
-    accent: 0x2f8fd0, accent2: 0xffd23f, counter: 0x3b6f95, counterTop: 0xf5fbff,
-    sign: 'SPARKLE BAY', signBg: '#2f8fd0', signFg: '#ffffff', uniform: 0x2f8fd0,
+    wall: 0xeaf6fd, wallTrim: 0x297782, floorA: 0xe3edf3, floorB: 0xd3e2ec,
+    accent: 0x148c99, accent2: 0xffbd55, counter: 0x3b6f95, counterTop: 0xf5fbff,
+    sign: 'SPARKLE BAY', signBg: '#246574', signFg: '#ffffff', uniform: 0x2f8fd0,
   },
   shell: { w: 7, d: 12, door: [2.5, 4.5], westDoor: [-8.4, -6.4], forecourt: 9.2, lanes: [-3.0, -7.2] },
   products: [

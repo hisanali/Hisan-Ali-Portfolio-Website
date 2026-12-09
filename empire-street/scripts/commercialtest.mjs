@@ -241,6 +241,15 @@ await page.evaluate(() => {
   w.unlock('@buy');
   for (let pass = 0; pass < 60 && w.pads.length > 0; pass++) for (const p of [...w.pads]) w.unlock(p.id);
   g.travel('carwash');
+  // Guests can join during a wash or reconnect to a host that omits wash phases.
+  const [first, second] = w.services;
+  const drawGuest = () => w.drawEquipment(g.time, 0, true);
+  w.applyWashScene([{ wash: { bay: first.def.id, phase: 'soap' } }, { wash: { bay: second.def.id, phase: 'rinse' } }]);
+  drawGuest();
+  const inUse = first.wash.foam.visible && !first.wash.water.visible && second.wash.water.visible && !second.wash.ready.visible;
+  w.applyWashScene([{}]);
+  drawGuest();
+  window.__washSync = inUse && w.services.every(s => s.wash.ready.visible && !s.wash.foam.visible && !s.wash.water.visible);
   window.__washed = g.save.stats.washes;
   window.__lane = { min: 0, east: 0 };
   // Watch where the cars go: in over the forecourt, out by the lane behind the building.
@@ -257,11 +266,12 @@ const wash = await page.evaluate(() => {
   const g = window.__es;
   const w = g.sites.find((s) => s.def.id === 'carwash');
   window.__stopLane();
-  return { pads: w.pads.length, manager: w.hasManager, served: w.save.stats.served, washes: g.save.stats.washes - window.__washed, bays: w.services.map((s) => s.sales),
+  return { roomEquipment: window.__washSync, pads: w.pads.length, manager: w.hasManager, served: w.save.stats.served, washes: g.save.stats.washes - window.__washed, bays: w.services.map((s) => s.sales),
     est: Math.round(w.estimateProfit() * 60), angry: w.save.stats.angry, rating: +w.save.rating.toFixed(2), lane: window.__lane, depth: w.def.shell.d,
     active: g.activeSite.def.id, wide: w.left < w.x0 - 8 };
 });
 check('the car wash can be fully built and washes cars', wash.pads === 0 && wash.manager && wash.served >= 8 && wash.washes === wash.served, JSON.stringify(wash));
+check('guests see each bay run its own wash and stop on a cleared scene', wash.roomEquipment);
 check('both wash bays take cars', wash.bays.length === 2 && wash.bays.every((n) => n >= 3), JSON.stringify(wash.bays));
 check('washed cars leave by the lane behind the building', wash.lane.min < -wash.depth - 1 && wash.lane.east > 8, JSON.stringify(wash.lane));
 check('the forecourt counts as part of the car wash', wash.wide && wash.active === 'carwash', wash.active);

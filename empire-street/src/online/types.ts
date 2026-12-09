@@ -1,3 +1,4 @@
+import type { WashPhase } from '../gfx/sparkle-bay';
 import type { FurniturePiece, LoadState } from '../gfx/furniture-pickup';
 import type { ItemKind } from '../config/types';
 import type { SaveData } from '../core/state';
@@ -33,6 +34,7 @@ export interface Welcome {
 export type Vehicle = {
   id: number;
   pickup?: boolean;
+  wash?: { bay: string; phase: WashPhase };
   cargo?: FurniturePiece[];
   loading?: LoadState;
   indicator?: boolean;

@@ -1,3 +1,4 @@
+import { chemicalStation, washGantry, WashEquipment, type WashPhase } from '../gfx/sparkle-bay';
 import { CinemaFilm } from '../gfx/cinema-film';
 import { retailDisplay } from '../gfx/retail-shelves';
 import { ParlourMotion, shakeMixer, twistFreezer } from '../gfx/polar-scoop';
@@ -147,6 +148,8 @@ interface ServiceRT {
   expected: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
   zone: Zone; mesh: THREE.Object3D | null;
   dockHand?: Look;
+  wash?: WashEquipment;
+  roomWash?: WashPhase;
   /** Sales rung up here since the game was loaded. */
   sales: number;
 }
@@ -265,6 +268,7 @@ class Car {
   express = false;
   age = 0;
 
+  washPhase?: WashPhase;
   loader?: Look;
   cargo: FurniturePiece[] = [];
   loading?: LoadState & { line: OrderLine };
@@ -661,6 +665,10 @@ export class Site {
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet' && (this.def.id === 'supermarket' || this.def.id === 'icecream')) receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
+    else if (p.def.model === 'tank' && this.def.id === 'carwash') {
+      chemicalStation(b, p.def.product === 'wax', p.tier);
+      light = [0.54, 1.24, -0.15];
+    }
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven') M.oven(b, p.tier);
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
@@ -693,7 +701,12 @@ export class Site {
     const d = s.def;
     const glass = new Builder();
     let light: M.WorkLight | undefined;
-    if (d.kind === 'bay') (d.model === 'pump' ? M.fuelBay : M.washBay)(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
+    if (d.kind === 'bay' && d.model === 'pump') M.fuelBay(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
+    else if (d.kind === 'bay') {
+      washGantry(b, this.services.indexOf(s) + 1, d.stock[0] - d.x, d.stock[1] - d.z);
+      s.wash = new WashEquipment();
+      light = [0, 2.555, 1.55];
+    }
     else if (d.model === 'till') {
       light = checkoutLane(b, this.theme, this.def.id);
       if (this.def.id === 'supermarket') laneFurniture(b, this.services.indexOf(s) + 1, this.theme);
@@ -722,6 +735,7 @@ export class Site {
       night.halo(x, y - 0.014, z, 0.24, 0xffdeb1, 0.48);
       g.add(night.build());
     }
+    if (s.wash) g.add(s.wash);
     g.add(cashMat);
     this.setMesh(s, g, d.x, d.z);
   }
@@ -2393,6 +2407,8 @@ export class Site {
         ? (s.cars[0]?.atSlot && s.cars[0].slot === 0 ? s.cars[0] : undefined)
         : (s.queue[0]?.arrived && s.queue[0].slot === 0 ? s.queue[0] : undefined);
       if (!front) continue;
+      const washCar = s.wash && front instanceof Car ? front : undefined;
+      if (washCar) washCar.washPhase = 'hold';
       if (front instanceof Car && front.loading) {
         const job = front.loading;
         job.progress = Math.min(1, job.progress + dt / LOAD_SECONDS);
@@ -2413,6 +2429,11 @@ export class Site {
           if (o.sent < o.need && (s.stock.get(o.product)?.count ?? 0) > reserved) { line = o; break; }
         }
         const pending = front.order.some((o) => o.sent < o.need);
+        if (washCar) {
+          const supply = front.order.find(o => o.sent > o.got) ?? line;
+          if (supply) washCar.washPhase = supply.product === 'wax' ? 'wax' : 'soap';
+          else if (!pending && front.remaining === 0) washCar.washPhase = 'rinse';
+        }
         if (line) {
           progressed = true;
           s.handTimer += dt * work * (this.ctx.powerOut() ? ECON.events.powercut.checkout : 1);
@@ -2440,14 +2461,16 @@ export class Site {
               if (target instanceof Customer) {
                 if (!needsPacking || packed) target.give(product, kind, target.stackTop(v2));
                 target.hop = 0.25;
-              } else if (s.def.kind === 'bay' && s.def.model !== 'pump' && this.active) {
-                for (let k = 0; k < 3; k++) this.ctx.particles.burst(target.x + rand(-0.6, 0.6), 0.9 + k * 0.3, target.z + rand(-1.2, 1.2), [0xffffff, 0xdff1fb, 0x9fd4f2], 6, 1.4, 0.13);
               }
             };
             const server = s.server;
             if (target instanceof Car && target.loader && isFurniture(kind)) {
               server?.reachToward(target.x, target.z);
               target.loading = { kind, progress: 0, line: ln };
+            } else if (washCar) {
+              const feedX = this.wx(s.def.x) + 1.45, feedZ = s.def.z + 1.50;
+              if (server?.atPost) server.reachToward(feedX, feedZ);
+              this.ctx.flights.launch(kind, v1, v2.set(feedX, 0.91, feedZ), received, 0.30, 0.32);
             } else if (needsPacking && !packed) {
               // This item goes into the order at the packing ledge. The completed order crosses the window together.
               this.ctx.flights.launch(kind, v1, v2.set(this.wx(s.def.x), 1.04, s.def.z), received, 0.24, 0.14);
@@ -3221,6 +3244,13 @@ export class Site {
   drawEquipment(time: number, seconds: number, remote: boolean) {
     if (!this.owned || this.ctx.player.x < this.x0 - 25 || this.ctx.player.x > this.x1 + 25) return;
     const powered = !this.ctx.powerOut();
+    if (this.def.id === 'carwash') {
+      for (const s of this.services) {
+        const car = s.cars[0];
+        const phase = car?.atSlot && car.slot === 0 ? car.washPhase ?? 'hold' : undefined;
+        s.wash?.update(remote ? s.roomWash : phase, time);
+      }
+    }
     const show = this.def.shows;
     if (this.film && show) this.film.update(seconds % show.every, show.doors, powered);
     for (const p of this.producers) {
@@ -3234,9 +3264,14 @@ export class Site {
     }
   }
 
+  applyWashScene(cars: Vehicle[]) {
+    for (const s of this.services) s.roomWash = cars.find(c => c.wash?.bay === s.def.id)?.wash?.phase;
+  }
+
   roomCars(): Vehicle[] {
     return this.cars.map(c => ({
       id: c.mesh.id, ...c.mesh.userData.vehicle, x: c.x, z: c.z, rot: c.rot,
+      wash: c.service.wash && c.atSlot && c.slot === 0 ? { bay: c.service.def.id, phase: c.washPhase ?? 'hold' } : undefined,
       cargo: c.loader ? c.cargo : undefined,
       loading: c.loading ? { kind: c.loading.kind, progress: Math.round(c.loading.progress * 1000) / 1000 } : undefined,
       indicator: c.indicator || undefined, brakes: c.brakes > 0.03 ? Math.round(c.brakes * 100) / 100 : undefined,
