@@ -148,6 +148,18 @@ const menu = await page.evaluate(() => {
 });
 check('with the machines in, customers add popcorn and soda to their ticket', menu.tickets === 400 && menu.seen.popcorn > 100 && menu.seen.soda > 80 && menu.rows === 6 && menu.manager, JSON.stringify(menu));
 
+const programme = await page.evaluate(() => {
+  const g = window.__es, s = g.sites.find(site => site.def.id === 'cinema'), board = s.shell.cinemaProgramme;
+  return [0, 24, 80, 160, 184, 240].map(seconds => {
+    s.drawEquipment(g.time, seconds, false);
+    const visible = name => board.getObjectByName(name).visible;
+    return [s.film.feature, visible('title-coast'), visible('title-express'), visible('doors-open'), visible('in-session')];
+  });
+});
+const coastOpen = ['coast', true, false, true, false], expressOpen = ['express', false, true, true, false];
+check('the lobby and screen agree for both matinees, the evening feature and the next day',
+  JSON.stringify(programme) === JSON.stringify([coastOpen, ['coast', true, false, false, true], coastOpen, expressOpen, ['express', false, true, false, true], coastOpen]), JSON.stringify(programme));
+
 // ---- 4. cinema: showtimes ------------------------------------------------------
 const shows = await page.evaluate(() => {
   const g = window.__es;

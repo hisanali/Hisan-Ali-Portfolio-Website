@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { flowerBox } from '../gfx/flower-boxes';
+import { CinemaProgramme } from '../gfx/starlight';
+import { voltWall } from '../gfx/volt-house';
 import { fashionWindow } from '../gfx/retail-shelves';
 import { atelierWall, type FashionWindow } from '../gfx/thread-co';
 import { fuelPylon, roadMartWall } from '../gfx/turbo-fuel';
@@ -27,6 +29,7 @@ export interface Shell {
   obstacles: AABB[];
   width: number;
   fashionDisplay?: FashionWindow;
+  cinemaProgramme?: CinemaProgramme;
 }
 
 /** How the floors above each district's shops are built, and the colours they come in. */
@@ -50,8 +53,8 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   carwash: { floor: 'tile', wall: 'tiles', deco: [] },
   petrol: { floor: 'tile', wall: 'tiles', deco: [] },
   fashion: { floor: 'terrazzo', wall: 'stripes', deco: [] },
-  electronics: { floor: 'tile', wall: 'plain', deco: ['art', 'books'] },
-  cinema: { floor: 'carpet', wall: 'plain', deco: ['art', 'art'] },
+  electronics: { floor: 'tile', wall: 'plain', deco: [] },
+  cinema: { floor: 'auditorium', wall: 'plain', deco: [] },
   gym: { floor: 'concrete', wall: 'wood', deco: ['plants', 'bottles'] },
   furniture: { floor: 'plank', wall: 'brick', deco: ['books', 'plants'] },
   hotel: { floor: 'carpet', wall: 'wood', deco: ['art', 'books'] },
@@ -142,6 +145,9 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const market = owned && def.id === 'supermarket';
   const petrol = owned && def.id === 'petrol';
   const wash = owned && def.id === 'carwash';
+  const cinema = owned && def.id === 'cinema';
+  let cinemaProgramme: CinemaProgramme | undefined;
+  const electronics = owned && def.id === 'electronics';
   const fashion = owned && def.id === 'fashion';
   let fashionDisplay: FashionWindow | undefined;
   const parlour = owned && def.id === 'icecream';
@@ -179,7 +185,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market || parlour || wash || petrol || fashion) {
+  if (market || parlour || wash || petrol || fashion || electronics || cinema) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -295,6 +301,13 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (market) {
       marketEntrance(b, t);
       obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
+    } else if (cinema) {
+      cinemaProgramme = new CinemaProgramme();
+      cinemaProgramme.position.set(4.65, 1.87, -D + 0.13);
+      cinemaProgramme.scale.y = 0.82;
+      group.add(cinemaProgramme);
+    } else if (electronics) {
+      voltWall(b, D);
     } else if (fashion) {
       atelierWall(b, D);
       fashionDisplay = fashionWindow();
@@ -333,7 +346,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (!market && !parlour && !petrol && !fashion && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!market && !parlour && !petrol && !fashion && !electronics && !cinema && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
@@ -420,5 +433,5 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   sign.position.set(sh.w / 2, BACK_H + 1.04, -D + 0.06);
   group.add(sign);
 
-  return { group, obstacles, width: W, fashionDisplay };
+  return { group, obstacles, width: W, fashionDisplay, cinemaProgramme };
 }

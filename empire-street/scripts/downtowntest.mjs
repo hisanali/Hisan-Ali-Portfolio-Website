@@ -259,6 +259,25 @@ const idle = await page.evaluate(() => {
 });
 check('a workbench makes nothing until parts are carried to it', idle.phones === 0 && idle.parts > 0, JSON.stringify(idle));
 await buildOut('electronics');
+const equipment = await page.evaluate(() => {
+  const g = window.__es, e = g.sites.find(s => s.def.id === 'electronics');
+  const benches = e.producers.filter(p => p.def.model === 'bench');
+  e.applyKitchenScene(new Set(['electronics:laptopBench']));
+  e.drawEquipment(1, 0, true);
+  const busy = benches.filter(p => p.mesh.getObjectByName('diagnostic-trace')?.visible).map(p => p.def.id);
+  e.applyKitchenScene(new Set());
+  e.drawEquipment(2, 0, true);
+  const idle = benches.every(p => !p.mesh.getObjectByName('diagnostic-trace').visible);
+  const tables = e.shelves.map(sh => {
+    const stock = sh.mesh.getObjectByName('shelf-stock-' + sh.def.product), previous = sh.pile.count;
+    sh.pile.setCount(3); sh.pile.take(); const count = stock?.count;
+    sh.pile.setCount(previous); return count;
+  });
+  return { busy, idle, tables };
+});
+check('only the running remote bench shows a diagnostic trace and a quiet scene clears it', equipment.busy.join() === 'laptopBench' && equipment.idle, JSON.stringify(equipment.busy));
+check('both phone docks and both notebook trays reflect a pickup', equipment.tables.length === 4 && equipment.tables.every(n => n === 2), JSON.stringify(equipment.tables));
+
 await page.evaluate(() => { window.__es.timeScale = 3; });
 await stand('electronics');
 await gameWait(200);

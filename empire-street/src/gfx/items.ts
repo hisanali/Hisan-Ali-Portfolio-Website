@@ -1,3 +1,4 @@
+import { deviceCarton } from './volt-house';
 import { boutiqueBag } from './thread-co';
 import * as THREE from 'three';
 import type { ItemKind } from '../config/types';
@@ -182,13 +183,8 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       for (const x of [-0.06, 0.06]) b.box(0.015, 0.03, 0.09, 0xffc23d, x, 0.125, 0);
       break;
     case 'phone':
-      b.box(0.17, 0.065, 0.3, 0xfdfdf8, 0, 0, 0, { r: 0.02 });
-      b.box(0.11, 0.068, 0.21, 0x22262e, 0, 0, 0, { r: 0.01 });
-      b.box(0.09, 0.07, 0.17, 0x7ee0ff, 0, 0, 0);
-      break;
     case 'laptop':
-      b.box(0.38, 0.05, 0.27, 0xcfd6dd, 0, 0, 0, { r: 0.015 });
-      b.box(0.1, 0.053, 0.06, 0x9aa4b0, 0, 0, 0);
+      deviceCarton(b, kind === 'laptop');
       break;
     case 'ticket':
       b.box(0.32, 0.03, 0.17, 0xffd166, 0, 0, 0);
