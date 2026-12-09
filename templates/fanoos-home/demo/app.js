@@ -33,7 +33,7 @@
     hour: Math.round(muscatNow() * 4) / 4,
     live: true,
     season: monthNow >= 3 && monthNow <= 9 ? 'summer' : 'winter',
-    pool: { light: false, colour: '#4fd4ff', pump: false },
+    pool: { light: false, colour: '#6cc3c8', pump: false },
     garden: { on: false },
     gateOpen: false,
     security: { mode: 'off', locks: [{ id: 'front', name: 'Front door', locked: true }, { id: 'kitchen', name: 'Kitchen door', locked: true }, { id: 'store', name: 'Garden store', locked: false }] },
@@ -170,7 +170,7 @@
   });
   $$('.season button').forEach((b) => b.addEventListener('click', () => {
     F.season = b.dataset.season;
-    toast(F.season === 'summer' ? 'Summer: 44° at three in the afternoon. Watch the ACs work.' : 'Winter: cool mornings, warm afternoons.');
+    toast(F.season === 'summer' ? 'July: 44° by three in the afternoon. Watch the ACs earn their keep.' : 'December: cool mornings, soft afternoons, windows open.');
     render();
   }));
 
@@ -213,6 +213,41 @@
   $('#c-down').addEventListener('click', () => { const r = sel(); if (r) { r.ac.set = clamp(r.ac.set - 1, 16, 30); r.ac.on = true; render(); } });
   $('#c-up').addEventListener('click', () => { const r = sel(); if (r) { r.ac.set = clamp(r.ac.set + 1, 16, 30); r.ac.on = true; render(); } });
   $('#c-tv').addEventListener('click', () => { const r = sel(); if (r) { r.tv = !r.tv; render(); } });
+  /* the thermostat dial: 16° to 30° over 270 degrees; drag round it or use the arrow keys */
+  const dial = $('#c-dial'), knob = $('#knob');
+  {
+    const NS = 'http://www.w3.org/2000/svg', svg = dial.querySelector('.ticks');
+    for (let t = 16; t <= 30; t++) {
+      const a = (-135 + ((t - 16) / 14) * 270) * Math.PI / 180, r1 = t % 2 ? 52 : 49, r2 = 57;
+      const l = document.createElementNS(NS, 'line');
+      Object.entries({ x1: 60 + Math.sin(a) * r1, y1: 60 - Math.cos(a) * r1, x2: 60 + Math.sin(a) * r2, y2: 60 - Math.cos(a) * r2, 'data-t': t }).forEach(([k, v]) => l.setAttribute(k, v));
+      svg.append(l);
+    }
+  }
+  function setDial(r) {
+    const deg = -135 + ((r.ac.set - 16) / 14) * 270;
+    knob.style.transform = `rotate(${deg}deg)`;
+    dial.setAttribute('aria-valuenow', r.ac.set);
+    dial.setAttribute('aria-valuetext', `${r.ac.set} degrees${r.ac.on ? '' : ', AC off'}`);
+    dial.classList.toggle('off', !r.ac.on);
+    dial.querySelectorAll('line').forEach((l) => l.classList.toggle('lit', r.ac.on && +l.dataset.t <= r.ac.set));
+  }
+  const dialTo = (e) => {
+    const r = sel(); if (!r) return;
+    const box = dial.getBoundingClientRect();
+    let a = Math.atan2(e.clientX - (box.left + box.width / 2), -(e.clientY - (box.top + box.height / 2))) * 180 / Math.PI;
+    a = clamp(a, -135, 135);
+    const t = Math.round(16 + ((a + 135) / 270) * 14);
+    if (t !== r.ac.set || !r.ac.on) { r.ac.set = t; r.ac.on = true; render(); }
+  };
+  dial.addEventListener('pointerdown', (e) => { dial.setPointerCapture(e.pointerId); dialTo(e); });
+  dial.addEventListener('pointermove', (e) => { if (dial.hasPointerCapture(e.pointerId)) dialTo(e); });
+  dial.addEventListener('keydown', (e) => {
+    const r = sel(); if (!r) return;
+    const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault(); r.ac.set = clamp(r.ac.set + step, 16, 30); r.ac.on = true; render();
+  });
   $('#rc-close').addEventListener('click', () => F.select(null));
   $('#whole').addEventListener('click', () => F.select(null));
   $('#all-off').addEventListener('click', () => { stagger(rooms.filter((r) => r.light.on).map((r) => () => { r.light.on = false; })); toast('All lights off'); });
@@ -231,7 +266,7 @@
   });
 
   /* outside */
-  const poolColours = [['#4fd4ff', 'Lagoon'], ['#7b6cff', 'Violet'], ['#ff7aa8', 'Rose'], ['#ffc65a', 'Gold'], ['#5bf0a8', 'Mint']];
+  const poolColours = [['#6cc3c8', 'Lagoon'], ['#9d8fd6', 'Lilac'], ['#e39aa3', 'Rose'], ['#e8b04f', 'Lantern'], ['#9fc48c', 'Sage']];
   const pc = $('#pool-colours');
   poolColours.forEach(([c, n]) => {
     const b = document.createElement('button');
@@ -260,17 +295,19 @@
   const L = (id, on, dim, warm) => () => Object.assign(byId[id].light, { on, ...(dim != null && { dim }), ...(warm != null && { warm }) });
   const A = (id, on, set) => () => Object.assign(byId[id].ac, { on, ...(set != null && { set }) });
   const scenes = [
-    { id: 'morning', name: 'Good morning', note: 'Cool white light in the kitchen, bedrooms bright, ACs off', ico: '☀\uFE0E', run: () => [L('kitchen', true, 100, 20), L('master', true, 60, 40), L('kids', true, 60, 40), A('master', false), A('kids', false), L('living', true, 50, 45), () => { byId.living.tv = false; F.garden.on = false; F.security.mode = 'off'; }] },
-    { id: 'guests', name: 'Guests in the majlis', note: 'Majlis warm and cool, gate open, garden and pool lit', ico: '☕\uFE0E', run: () => [L('majlis', true, 100, 85), A('majlis', true, 22), L('living', true, 70, 75), () => { F.garden.on = true; F.pool.light = true; F.pool.colour = '#ffc65a'; F.security.mode = 'off'; }, () => setGate(true, 'Gate opened for guests')] },
-    { id: 'movie', name: 'Movie night', note: 'Living room dim and warm, TV on, the rest off', ico: '▶\uFE0E', run: () => [...rooms.filter((r) => r.id !== 'living').map((r) => L(r.id, false)), L('living', true, 14, 95), A('living', true, 23), () => { byId.living.tv = true; }] },
-    { id: 'bed', name: 'Bedtime', note: 'Night lights, bedrooms at 24°, doors locked, alarm on Night', ico: '☾\uFE0E', run: () => [...rooms.filter((r) => !['master', 'kids'].includes(r.id)).map((r) => L(r.id, false)), L('master', true, 8, 100), L('kids', true, 5, 100), A('master', true, 24), A('kids', true, 24), A('living', false), A('majlis', false), () => { rooms.forEach((r) => (r.tv = false)); F.security.locks.forEach((l) => (l.locked = true)); F.security.mode = 'home'; F.gateOpen = false; F.pool.light = false; }] },
-    { id: 'away', name: 'Away', note: 'Everything off, all locked, alarm on Away', ico: '✈\uFE0E', run: () => [...rooms.map((r) => L(r.id, false)), ...rooms.map((r) => A(r.id, false)), () => { rooms.forEach((r) => (r.tv = false)); F.security.locks.forEach((l) => (l.locked = true)); F.security.mode = 'away'; F.gateOpen = false; F.pool.light = false; F.garden.on = false; }] },
+    { id: 'morning', name: 'Getting up', note: 'Kitchen in bright cool light for the coffee, bedrooms up, night ACs off.', run: () => [L('kitchen', true, 100, 20), L('master', true, 60, 40), L('kids', true, 60, 40), A('master', false), A('kids', false), L('living', true, 50, 45), () => { byId.living.tv = false; F.garden.on = false; F.security.mode = 'off'; }] },
+    { id: 'guests', name: 'Guests for the majlis', note: 'Majlis warm and cool at 22°, gate open, garden and pool lit gold.', run: () => [L('majlis', true, 100, 85), A('majlis', true, 22), L('living', true, 70, 75), () => { F.garden.on = true; F.pool.light = true; F.pool.colour = '#e8b04f'; F.security.mode = 'off'; }, () => setGate(true, 'Gate opened for guests')] },
+    { id: 'movie', name: 'Film on', note: 'Living room down low, TV on, every other room dark.', run: () => [...rooms.filter((r) => r.id !== 'living').map((r) => L(r.id, false)), L('living', true, 14, 95), A('living', true, 23), () => { byId.living.tv = true; }] },
+    { id: 'bed', name: 'Lights out', note: 'A glow in the kids room, bedrooms at 24°, doors locked, alarm on Night.', run: () => [...rooms.filter((r) => !['master', 'kids'].includes(r.id)).map((r) => L(r.id, false)), L('master', true, 8, 100), L('kids', true, 5, 100), A('master', true, 24), A('kids', true, 24), A('living', false), A('majlis', false), () => { rooms.forEach((r) => (r.tv = false)); F.security.locks.forEach((l) => (l.locked = true)); F.security.mode = 'home'; F.gateOpen = false; F.pool.light = false; }] },
+    { id: 'away', name: 'Off to the airport', note: 'Everything off, everything locked, alarm on Away.', run: () => [...rooms.map((r) => L(r.id, false)), ...rooms.map((r) => A(r.id, false)), () => { rooms.forEach((r) => (r.tv = false)); F.security.locks.forEach((l) => (l.locked = true)); F.security.mode = 'away'; F.gateOpen = false; F.pool.light = false; F.garden.on = false; }] },
   ];
   const scenesEl = $('#scenes');
   scenes.forEach((s) => {
+    const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'scene'; b.dataset.scene = s.id;
-    b.innerHTML = `<i aria-hidden="true">${s.ico}</i><b></b><span></span>`;
+    b.innerHTML = `<em aria-hidden="true">${String(scenes.indexOf(s) + 1).padStart(2, '0')}</em><b></b><span></span><i aria-hidden="true">Run</i>`;
+    li.append(b);
     b.querySelector('b').textContent = s.name;
     b.querySelector('span').textContent = s.note;
     b.addEventListener('click', () => {
@@ -280,7 +317,7 @@
       log(`Scene: ${s.name}`);
       toast(`${s.name} is on`);
     });
-    scenesEl.append(b);
+    scenesEl.append(li);
   });
   const autos = [
     ['garden', 'Garden and pool lights at sunset', 'On at sunset, off after sunrise'],
@@ -302,7 +339,7 @@
   });
   const autoTry = document.createElement('p');
   autoTry.className = 'small';
-  autoTry.textContent = 'Press play under the house to watch them run through a day.';
+  autoTry.textContent = 'Press play under the model and watch them do it.';
   autosEl.after(autoTry);
 
   /* ---------- security ---------- */
@@ -414,6 +451,9 @@
 
   /* ---------- energy chart ---------- */
   const chart = $('#chart'), ch = chart.getContext('2d');
+  /* the solar area is hatched like a drawing */
+  let hatch = null;
+  { const t = document.createElement('canvas'); t.width = t.height = 8; const c = t.getContext('2d'); c.strokeStyle = 'rgba(123,138,58,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 8); c.lineTo(8, 0); c.stroke(); hatch = ch.createPattern(t, 'repeat'); }
   const dayCurve = () => {
     const now = load(), pts = [];
     for (let h = 0; h <= 24; h += 0.25) {
@@ -446,12 +486,12 @@
     const pts = dayCurve();
     const max = Math.max(4000, ...pts.map((p) => Math.max(p.use, p.sol))) * 1.1;
     const X = (h) => 28 + (h / 24) * (W - 36), Y = (w) => H - 22 - (w / max) * (H - 34);
-    ch.font = '11px Figtree, sans-serif'; ch.fillStyle = 'rgba(220,228,245,.5)'; ch.strokeStyle = 'rgba(220,228,245,.08)'; ch.lineWidth = 1;
+    ch.font = '10.5px "IBM Plex Mono", monospace'; ch.fillStyle = 'rgba(30,27,22,.55)'; ch.strokeStyle = 'rgba(30,27,22,.1)'; ch.lineWidth = 1;
     for (let k = 0; k <= max; k += 2000) { ch.beginPath(); ch.moveTo(28, Y(k)); ch.lineTo(W - 8, Y(k)); ch.stroke(); ch.fillText(`${k / 1000}`, 4, Y(k) + 4); }
     for (const h of [0, 6, 12, 18, 24]) ch.fillText(h === 24 ? '24' : `${h}:00`, X(h) - (h === 24 ? 10 : h ? 14 : 0), H - 5);
     // solar
     ch.beginPath(); ch.moveTo(X(0), Y(0)); pts.forEach((p) => ch.lineTo(X(p.h), Y(p.sol))); ch.lineTo(X(24), Y(0)); ch.closePath();
-    ch.fillStyle = 'rgba(255,205,86,.28)'; ch.fill();
+    ch.fillStyle = hatch || 'rgba(123,138,58,.25)'; ch.fill(); ch.strokeStyle = '#7b8a3a'; ch.lineWidth = 1; ch.stroke();
     // used: solid up to now, dashed after
     const line = (filter, dash, colour) => {
       ch.setLineDash(dash); ch.strokeStyle = colour; ch.lineWidth = 2.2; ch.beginPath();
@@ -459,10 +499,10 @@
       pts.forEach((p, i) => { if (!filter(p, i)) return; if (!started) { ch.moveTo(X(p.h), Y(p.use)); started = true; } else ch.lineTo(X(p.h), Y(p.use)); });
       ch.stroke(); ch.setLineDash([]);
     };
-    line((p) => p.past || p.h - F.hour < 0.25, [], '#ff8f5a');
-    line((p) => p.h >= F.hour - 0.25, [5, 5], 'rgba(255,143,90,.7)');
-    ch.strokeStyle = 'rgba(255,255,255,.55)'; ch.beginPath(); ch.moveTo(X(F.hour), 10); ch.lineTo(X(F.hour), H - 22); ch.stroke();
-    ch.fillStyle = '#fff'; ch.fillText('now', clamp(X(F.hour) - 10, 28, W - 30), 10);
+    line((p) => p.past || p.h - F.hour < 0.25, [], '#c4542b');
+    line((p) => p.h >= F.hour - 0.25, [4, 4], 'rgba(196,84,43,.65)');
+    ch.strokeStyle = '#1e1b16'; ch.lineWidth = 1; ch.beginPath(); ch.moveTo(X(F.hour), 10); ch.lineTo(X(F.hour), H - 22); ch.stroke();
+    ch.fillStyle = '#1e1b16'; ch.fillText('now', clamp(X(F.hour) - 10, 28, W - 30), 10);
     return pts;
   };
 
@@ -532,15 +572,15 @@
     planSvg.innerHTML = '';
     const add = (tag, attrs, parent = planSvg) => { const el = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); parent.append(el); return el; };
     // the plan is drawn from above with the street at the bottom: y = 11 - z
-    add('rect', { x: -0.6, y: -0.2, width: 17.2, height: 20.4, fill: '#cdb995', rx: 0.3 });
-    add('rect', { x: -0.4, y: 11.2, width: 11.6, height: 8.8, fill: '#6f9a4e' });
+    add('rect', { x: -0.6, y: -0.2, width: 17.2, height: 20.4, fill: '#ddd2bf', rx: 0.3 });
+    add('rect', { x: -0.4, y: 11.2, width: 11.6, height: 8.8, fill: '#a3ab7c' });
     add('rect', { x: 0.9, y: 14.3, width: 7.4, height: 3.8, fill: F.pool.light ? F.pool.colour : '#3fa7c9', rx: 0.2, opacity: 0.9 });
     add('rect', { x: 11.5, y: 20.05, width: 4.9, height: 0.3, fill: F.gateOpen ? 'none' : '#3a3f4a', stroke: '#3a3f4a', 'stroke-width': 0.08, 'stroke-dasharray': F.gateOpen ? '0.2 0.2' : 'none' });
     for (const r of rooms) {
       const lvl = r.light.on ? r.light.dim / 100 : 0;
       const g = add('g', { 'data-room': r.id, style: 'cursor:pointer' });
-      add('rect', { x: r.x, y: 11 - r.z - r.d, width: r.w, height: r.d, fill: lvl ? `hsl(${38 - (100 - r.light.warm) * 0.2} ${40 + r.light.warm * 0.5}% ${55 + lvl * 25}%)` : '#2a3348', stroke: F.selected === r.id ? '#ffb547' : '#0c111d', 'stroke-width': F.selected === r.id ? 0.18 : 0.12 }, g);
-      const t = add('text', { x: r.x + r.w / 2, y: 11 - r.z - r.d / 2, 'text-anchor': 'middle', 'font-size': 0.62, fill: lvl ? '#1a1206' : '#dfe6f5', 'font-family': 'Figtree, sans-serif' }, g);
+      add('rect', { x: r.x, y: 11 - r.z - r.d, width: r.w, height: r.d, fill: lvl ? `hsl(${38 - (100 - r.light.warm) * 0.2} ${40 + r.light.warm * 0.5}% ${55 + lvl * 25}%)` : '#f4efe6', stroke: F.selected === r.id ? '#c4542b' : '#1e1b16', 'stroke-width': F.selected === r.id ? 0.18 : 0.12 }, g);
+      const t = add('text', { x: r.x + r.w / 2, y: 11 - r.z - r.d / 2, 'text-anchor': 'middle', 'font-size': 0.62, fill: '#1e1b16', 'font-family': 'IBM Plex Sans, sans-serif' }, g);
       t.textContent = `${r.name} · ${r.temp.toFixed(0)}°`;
       g.addEventListener('click', () => F.select(F.selected === r.id ? null : r.id));
     }
@@ -565,7 +605,7 @@
   }
 
   /* ---------- render ---------- */
-  const greet = (h) => (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
+  const greet = (h) => (h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 20 ? 'Evening' : 'Night');
   function render() {
     const h = F.hour, r = sel();
     hourIn.value = h; hourOut.textContent = fmtHour(h);
@@ -576,23 +616,23 @@
     $('#out-sky').textContent = F.darkness(h) > 0.5 ? 'Clear night' : out > 40 ? 'Very hot' : out > 33 ? 'Hot and sunny' : 'Sunny';
     $('#sunrise').textContent = fmtHour(rise); $('#sunset').textContent = fmtHour(set);
     const lightsOn = rooms.filter((x) => x.light.on).length, acs = rooms.filter((x) => x.ac.on).length;
-    $('#hello').textContent = greet(h);
-    $('#summary').textContent = `${lightsOn} light${lightsOn === 1 ? '' : 's'} on · ${acs} AC${acs === 1 ? '' : 's'} running · alarm ${F.security.mode === 'off' ? 'off' : F.security.mode === 'home' ? 'on Night' : 'on Away'}`;
+    $('#hello').innerHTML = ''; $('#hello').append(`${greet(h)} at Villa 14, `, Object.assign(document.createElement('em'), { textContent: fmtHour(h) }));
+    $('#summary').textContent = `${lightsOn ? `${lightsOn} room${lightsOn === 1 ? '' : 's'} lit` : 'All dark'}, ${acs ? `${acs} AC${acs === 1 ? '' : 's'} on` : 'no AC on'}, alarm ${F.security.mode === 'off' ? 'off' : F.security.mode === 'home' ? 'on Night' : 'on Away'}.`;
     const use = load(), sol = solarAt(h);
     $('#m-use').textContent = kw(use); $('#m-solar').textContent = kw(sol);
     document.documentElement.style.setProperty('--dark', F.darkness(h).toFixed(2));
 
     // the room card
     $('#rc-room').hidden = !r; $('#rc-all').hidden = !!r; $('#rc-close').hidden = !r;
-    $('#rc-kick').textContent = r ? `${r.w * r.d} m² · ${r.temp.toFixed(1)}° now` : 'Whole home';
-    $('#rc-name').textContent = r ? r.name : `${greet(h)}`;
+    $('#rc-kick').textContent = r ? `${String(rooms.indexOf(r) + 1).padStart(2, '0')} · ${r.w * r.d} m² · ${r.temp.toFixed(1)}° now` : '01 · The house';
+    $('#rc-name').textContent = r ? r.name : 'Everything, at a glance';
     if (r) {
       sw($('#c-light'), r.light.on);
       $('#c-dim').value = r.light.dim; $('#o-dim').textContent = `${r.light.dim}%`;
       $('#c-warm').value = r.light.warm; $('#o-warm').textContent = r.light.warm > 66 ? 'Warm' : r.light.warm > 33 ? 'Neutral' : 'Cool white';
       $('#c-ac').closest('.ctl').hidden = !r.hasAc;
       sw($('#c-ac'), r.ac.on);
-      $('#o-set').textContent = `${r.ac.set}°`; $('#o-now').textContent = `${r.temp.toFixed(1)}°`;
+      $('#o-set').textContent = `${r.ac.set}°`; setDial(r); $('#o-now').textContent = `${r.temp.toFixed(1)}°`;
       $('#tv-ctl').hidden = !r.hasTv; sw($('#c-tv'), r.tv);
       $('#room-card').classList.toggle('lit', r.light.on);
     } else $('#room-card').classList.remove('lit');
@@ -607,9 +647,9 @@
     $$('#pool-colours button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.c === F.pool.colour)));
     $('#c-pump').checked = F.pool.pump;
     sw($('#c-garden'), F.garden.on);
-    $('#garden-note').textContent = F.autos.garden ? 'They also come on by themselves at sunset.' : 'Turn on the sunset automation in Scenes to light them by themselves.';
-    $('#c-gate').textContent = F.gateOpen ? 'Close' : 'Open';
-    $('#gate-note').textContent = F.gateOpen ? 'Open. It closes by itself after 40 seconds.' : 'Closed and locked.';
+    $('#garden-note').textContent = F.autos.garden ? 'They come on at sunset by themselves.' : 'Turn on the sunset rule under Moods and they will light themselves.';
+    $('#c-gate').textContent = F.gateOpen ? 'Shut' : 'Open';
+    $('#gate-note').textContent = F.gateOpen ? 'Open. It shuts itself after 40 seconds.' : 'Shut and locked.';
 
     // scenes and automations
     $$('[data-auto]').forEach((b) => sw(b, F.autos[b.dataset.auto]));
@@ -680,5 +720,5 @@
   render();
   let seen = false;
   try { seen = !!sessionStorage.getItem('fanoos-hi'); sessionStorage.setItem('fanoos-hi', '1'); } catch (_) { /* private mode */ }
-  if (!seen && !document.documentElement.classList.contains('is-embedded')) setTimeout(() => toast('This is a working demo. Tap a room, or press play to run the day.'), 1200);
+  if (!seen && !document.documentElement.classList.contains('is-embedded')) setTimeout(() => toast('It all works. Tap a room, or press play and watch a day go by.'), 1200);
 })();

@@ -41,17 +41,18 @@ function build() {
 
   /* ---------- materials ---------- */
   const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...extra });
+  /* a white plaster model: pale walls, light timber, a few quiet colours */
   const M = {
-    ground: mat('#cdb995'), lawn: mat('#6f9a4e', { roughness: 1 }), road: mat('#8d8a86'), paver: mat('#e4d6bd'),
-    wallOut: mat('#f1e6d4'), wallIn: mat('#fbf6ee'), wallTop: mat('#d9c9ad'),
-    oak: mat('#c79a68'), walnut: mat('#7a5238'), tile: mat('#e9e4da', { roughness: 0.5 }), marble: mat('#f4f1ec', { roughness: 0.3 }),
-    rug: mat('#a5473b'), rug2: mat('#30496b'), sofa: mat('#e8dcc7'), sofa2: mat('#56627a'), cushion: mat('#d98d3b'),
-    bed: mat('#f6f2ea'), blanket: mat('#7f9ab8'), blanket2: mat('#e4a3a0'), dark: mat('#2b2f38'), steel: mat('#b9bec7', { metalness: 0.6, roughness: 0.35 }),
-    leaf: mat('#3f7a3a'), trunk: mat('#8a6a48'), pot: mat('#b86b45'), glassTop: mat('#9fc9d8', { roughness: 0.1, transparent: true, opacity: 0.55 }),
-    car: mat('#e8e9ec', { metalness: 0.5, roughness: 0.3 }), tyre: mat('#1c1d21'), panel: mat('#1d2b4a', { metalness: 0.4, roughness: 0.25 }),
-    gate: mat('#3a3f4a', { metalness: 0.5, roughness: 0.45 }), majlis: mat('#9b3b2f'), gold: mat('#d6a54a', { metalness: 0.7, roughness: 0.3 }),
+    ground: mat('#d9cdb8'), lawn: mat('#8f9a63', { roughness: 1 }), road: mat('#a29b90'), paver: mat('#e8dfcf'),
+    wallOut: mat('#f4efe6'), wallIn: mat('#fbf8f2'), wallTop: mat('#e3d9c8'),
+    oak: mat('#d4b48c'), walnut: mat('#8c6a4f'), tile: mat('#ece7de', { roughness: 0.5 }), marble: mat('#f4f1ec', { roughness: 0.3 }),
+    rug: mat('#b4644a'), rug2: mat('#6d7a80'), sofa: mat('#ece3d3'), sofa2: mat('#9b9183'), cushion: mat('#c4542b'),
+    bed: mat('#f8f5ef'), blanket: mat('#a9b4b0'), blanket2: mat('#d9a58f'), dark: mat('#3a352e'), steel: mat('#c5c2bb', { metalness: 0.4, roughness: 0.4 }),
+    leaf: mat('#6f7d45'), trunk: mat('#9a7d5c'), pot: mat('#c27a55'), glassTop: mat('#b9cfcf', { roughness: 0.1, transparent: true, opacity: 0.55 }),
+    car: mat('#efece6', { metalness: 0.3, roughness: 0.35 }), tyre: mat('#2a2722'), panel: mat('#2d3440', { metalness: 0.4, roughness: 0.3 }),
+    gate: mat('#3a352e', { metalness: 0.4, roughness: 0.5 }), majlis: mat('#b0563b'), gold: mat('#c99a4e', { metalness: 0.6, roughness: 0.35 }),
   };
-  const floorMat = { majlis: mat('#e3d3b6'), living: M.oak.clone(), kitchen: M.tile.clone(), master: mat('#b8875a'), kids: mat('#d7b98f'), bath: mat('#dfe7ea', { roughness: 0.4 }), study: mat('#a77c55') };
+  const floorMat = { majlis: mat('#e9dcc4'), living: M.oak.clone(), kitchen: M.tile.clone(), master: mat('#cfae86'), kids: mat('#e2cba8'), bath: mat('#e6e6e0', { roughness: 0.4 }), study: mat('#bf9e78') };
 
   const box = (w, h, d, m, x, y, z, parent = root, cast = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -96,7 +97,7 @@ function build() {
 
   // pool with its own light
   box(7.4, 0.3, 3.8, M.marble, 4.6, 0.02, -5.2, root, false);
-  const waterMat = new THREE.MeshStandardMaterial({ color: '#3fa7c9', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.9, emissive: new THREE.Color('#000000') });
+  const waterMat = new THREE.MeshStandardMaterial({ color: '#7fb6b5', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.9, emissive: new THREE.Color('#000000') });
   box(6.8, 0.06, 3.2, waterMat, 4.6, 0.18, -5.2, root, false);
   const poolLight = new THREE.PointLight('#4fd4ff', 0, 9, 2);
   poolLight.position.set(4.6, 0.6, -5.2);
@@ -150,7 +151,7 @@ function build() {
     const f = box(r.w, 0.12, r.d, floorMat[r.id], r.x + r.w / 2, 0.06, r.z + r.d / 2, root, false);
     f.userData.room = r.id;
     floors.push(f);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(r.w - 0.3, r.d - 0.3), new THREE.MeshBasicMaterial({ color: '#ffb547', transparent: true, opacity: 0, depthWrite: false }));
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(r.w - 0.3, r.d - 0.3), new THREE.MeshBasicMaterial({ color: '#f0a43a', transparent: true, opacity: 0, depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.set(r.x + r.w / 2, 0.125, r.z + r.d / 2);
     root.add(glow);
     const light = new THREE.PointLight('#ffd39a', 0, Math.max(r.w, r.d) * 1.6, 1.6);
@@ -299,7 +300,7 @@ function build() {
   root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fencePts), alarmMat));
 
   /* ---------- sky, sun, stars ---------- */
-  const hemi = new THREE.HemisphereLight('#cfe6ff', '#b59a74', 0.6);
+  const hemi = new THREE.HemisphereLight('#f3ece0', '#b59a74', 0.6);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff2dc', 2.4);
   sun.castShadow = true;
@@ -320,10 +321,10 @@ function build() {
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.5, transparent: true, opacity: 0, depthWrite: false });
   scene.add(new THREE.Points(starGeo, starMat));
-  scene.fog = new THREE.Fog('#bfe3ff', 45, 110);
+  scene.fog = new THREE.Fog('#efe9dd', 45, 110);
 
   const skyStops = [ // hour → sky colour
-    [0, '#0a0f1e'], [5.3, '#121a33'], [6.3, '#e9a17a'], [7.4, '#a9d3f1'], [12, '#9fd2f5'], [16.6, '#aad2ef'], [17.6, '#f0a06e'], [18.4, '#3a2f55'], [19.4, '#0d1428'], [24, '#0a0f1e'],
+    [0, '#14161c'], [5.3, '#1d1f27'], [6.3, '#e8b48f'], [7.4, '#ece4d4'], [12, '#efe9dd'], [16.6, '#ece2cf'], [17.6, '#e9a27a'], [18.4, '#4a3a3a'], [19.4, '#1c1d24'], [24, '#14161c'],
   ].map(([h, c]) => [h, new THREE.Color(c)]);
   const sky = new THREE.Color();
   const skyAt = (h) => {
@@ -397,7 +398,8 @@ function build() {
   for (const r of F.rooms) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.dataset.room = r.id;
-    b.innerHTML = '<i aria-hidden="true"></i><span></span><b></b>';
+    b.innerHTML = '<em></em><span></span><b></b><i aria-hidden="true"></i>';
+    b.querySelector('em').textContent = String(F.rooms.indexOf(r) + 1).padStart(2, '0');
     b.querySelector('span').textContent = r.name;
     b.addEventListener('click', () => F.select(F.selected === r.id ? null : r.id));
     labels.append(b);
@@ -445,7 +447,7 @@ function build() {
     sun.color.set(s.el < 0.25 ? '#ffc48a' : '#fff4e2');
     sun.castShadow = s.el > 0.02;
     hemi.intensity = 0.16 + 0.5 * (1 - dark);
-    hemi.color.set(dark > 0.6 ? '#4058a0' : '#cfe6ff');
+    hemi.color.set(dark > 0.6 ? '#4a4f6a' : '#f3ece0');
     moon.intensity = 0.35 * dark;
     starMat.opacity = Math.max(0, dark - 0.35) * 1.4;
     skyAt(hr);
@@ -463,7 +465,7 @@ function build() {
       b.light.intensity = b.level * (14 + dark * 22);
       b.glow.material.color.copy(col);
       b.glow.material.opacity = b.level * (0.05 + dark * 0.2) + (F.selected === r.id ? 0.14 : 0);
-      if (F.selected === r.id && !r.light.on) b.glow.material.color.set('#7fa8ff');
+      if (F.selected === r.id && !r.light.on) b.glow.material.color.set('#c4542b');
       if (b.ac) {
       b.acOn += ((r.ac.on ? 1 : 0) - b.acOn) * k;
       b.ac.strip.emissiveIntensity = b.acOn * 2.2;
@@ -479,10 +481,10 @@ function build() {
         b.tv.material.emissive.setHSL((t * 0.03) % 1, 0.55, 0.55);
       }
       // the chip over the room
-      tmp.set(r.x + r.w / 2, 1.7, r.z + r.d / 2).add(root.position).project(camera);
+      tmp.set(r.x + r.w / 2, 0.2, r.z + r.d / 2).add(root.position).project(camera);
       const chip = chips[r.id];
       const x = (tmp.x * 0.5 + 0.5) * stage.clientWidth, y = (-tmp.y * 0.5 + 0.5) * stage.clientHeight;
-      chip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+      chip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       chip.classList.toggle('on', r.light.on);
       chip.classList.toggle('cool', r.ac.on);
       chip.classList.toggle('sel', F.selected === r.id);
@@ -505,7 +507,7 @@ function build() {
     const armed = F.security.mode !== 'off';
     alarmA += ((armed ? 1 : 0) - alarmA) * k;
     alarmMat.opacity = alarmA * (still ? 0.8 : 0.45 + Math.sin(t * 2.4) * 0.35);
-    alarmMat.color.set(F.security.mode === 'away' ? '#ff5d6c' : '#ffb547');
+    alarmMat.color.set(F.security.mode === 'away' ? '#c4542b' : '#f0a43a');
 
     renderer.render(scene, camera);
   };
