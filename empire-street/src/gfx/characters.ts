@@ -387,6 +387,8 @@ export interface Pose {
   /** Extra squash for a quick "hop" when reacting. */
   hop: number;
   /** Seated on a scooter: leaning forward with both hands on the bars. */
+  water?: 'jump' | 'swim' | 'climb';
+  carSeat?: 'driver' | 'guest';
   riding?: boolean;
   pedal?: number;
   brakeLight?: number;
@@ -470,7 +472,7 @@ export class CharacterRenderer {
     const breathe = Math.sin(pose.phase * 0.9 + own);
     const cycling = pose.pedal !== undefined;
     const riding = cycling || !!pose.riding;
-    const sitting = pose.sitting || riding || !!pose.passenger;
+    const sitting = pose.sitting || riding || !!pose.passenger || !!pose.carSeat;
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
@@ -480,6 +482,12 @@ export class CharacterRenderer {
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
+    if (pose.water === 'swim') {
+      // Pivot at the hips, so the feet trail behind while the chin stays above the surface.
+      const pitch = .18 + .90 * st;
+      root.compose(p.set(x, y + HIP*sc, z), q.setFromEuler(e.set(pitch, ry, .07*sw*st, 'YXZ')), s.set(sc,sc,sc));
+      xform(root, root, 0, -HIP, 0, 0, 0, 0);
+    }
     if (cycling) {
       root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
       this.add('bicycle', 0xffffff, root);
@@ -534,7 +542,8 @@ export class CharacterRenderer {
     // ---- head: nods with each step, looks around when idle ----
     let glance = Math.sin(pose.phase * 0.23 + own) * 0.4 * still;
     let nod = -lean * 0.6 + Math.abs(sw) * 0.05 * st;
-    if (riding) { glance = 0; nod = -0.3; }
+    if (pose.water) { glance = .16 * sw; nod = pose.water === 'swim' ? -.70*st : -.1; }
+    else if (riding) { glance = 0; nod = -0.3; }
     else if (sitting) { glance = Math.sin(pose.phase * 0.31 + own) * 0.22; nod = 0.1 + Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.14; }
     xform(headM, body, 0, HEAD_Y + 0.004 * breathe * still, 0, nod, glance - twist * 0.7, 0);
     this.add(pose.lying ? 'sleepingHead' : 'head', look.skin, headM);
@@ -571,6 +580,9 @@ export class CharacterRenderer {
         const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
         thigh = -Math.atan2(forward, down) - bend;
         knee = 2 * bend;
+      } else if (pose.water) {
+        thigh = pose.water === 'swim' ? side * sw * .37 : -.53;
+        knee = pose.water === 'swim' ? .25 + .22 * (1-side*cw) : 1.0;
       } else if (pose.passenger) {
         thigh = -1.09;
         knee = 1.74;
@@ -613,6 +625,20 @@ export class CharacterRenderer {
         const armDown = UPPER + forearm * Math.cos(elbow);
         splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
         upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
+      } else if (pose.water === 'swim') {
+        const stroke = pose.phase + (side > 0 ? Math.PI : 0);
+        upper = -.48 - .25 * sw * side + st * (-.55 - 1.65 * Math.cos(stroke));
+        elbow = -.55 - .65 * Math.max(0, Math.sin(stroke)) * st;
+        splay = side * (.68 + .28 * Math.sin(stroke));
+      } else if (pose.water) {
+        const lift = THREE.MathUtils.clamp((y + .75) / .85, 0, 1);
+        upper = pose.water === 'jump' ? -2.35 : -1.72 + 1.8 * lift;
+        elbow = pose.water === 'jump' ? -.28 : -.45 - .8 * Math.sin(lift*Math.PI);
+        splay = side * .32;
+      } else if (pose.carSeat) {
+        upper = pose.carSeat === 'driver' ? -1.01 : -.30;
+        elbow = pose.carSeat === 'driver' ? -.66 : -1.12;
+        splay = side * .08;
       } else if (pose.passenger) {
         upper = -0.66;
         elbow = -1.16;

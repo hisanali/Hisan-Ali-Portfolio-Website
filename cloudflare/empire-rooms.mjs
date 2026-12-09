@@ -1,3 +1,4 @@
+import { DRIVE, nearCar, atHome } from '../empire-street/src/online/home-car.ts';
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
@@ -36,6 +37,8 @@ export class EmpireRoom {
   constructor(ctx) {
     this.ctx = ctx;
     this.sql = ctx.storage.sql;
+    // Only bridge a forced host change. A normal room entry always starts with the car at home.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, world TEXT)');
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS players (number INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, state TEXT)',
@@ -53,11 +56,45 @@ export class EmpireRoom {
       }
     }
   }
+  updateCar(ownerSocket, car) {
+    const a = ownerSocket.deserializeAttachment();
+    ownerSocket.serializeAttachment({ ...a, car });
+    this.broadcast({ type: 'homeCar', owner: a.number, car });
+  }
+  releaseCarGuest(number) {
+    for (const peer of this.sockets()) {
+      const car = peer.deserializeAttachment().car;
+      if (car?.guest === number) this.updateCar(peer, { ...car, guest: undefined });
+    }
+  }
+  carAction(s, a, m) {
+    const sockets = this.sockets(), all = sockets.map(peer => peer.deserializeAttachment());
+    const peer = sockets.find(peer => peer.deserializeAttachment().number === m.owner);
+    if (!peer || !a.homeCars || !a.pose) return;
+    const owner = peer.deserializeAttachment();
+    const car = owner.car || { ...DRIVE, driving: false };
+    const occupied = all.some(p => p.driver === a.number || p.car?.guest === a.number);
+    let next;
+    if (m.action === 'drive' && a.number === owner.number && !car.driving && !a.driver && !occupied &&
+        nearCar(a.pose, car) && (!atHome(car) || !all.some(p => p.number !== a.number && p.car && !atHome(p.car) && nearCar(p.car, car, 3.5)))) {
+      const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
+      if (world && JSON.parse(world).home?.built?.car) next = { ...car, driving: true };
+    } else if (m.action === 'park' && a.number === owner.number && car.driving) {
+      next = { ...car, driving: false, guest: undefined };
+    } else if (m.action === 'join' && a.number !== owner.number && car.driving && !car.guest &&
+        !occupied && !a.car?.driving && !a.driver && nearCar(a.pose,car)) {
+      next = { ...car, guest: a.number };
+    } else if (m.action === 'exit' && car.guest === a.number) {
+      next = { ...car, guest: undefined };
+    }
+    if (next) this.updateCar(peer,next);
+    else send(s,{type:'carUnavailable'});
+  }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction, driver, bikeSeats, braking } = s.deserializeAttachment();
+      const { number, profile, pose, reaction, driver, bikeSeats, braking, car, water } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, driver, bikeSeats, braking, state: this.playerState(number),
+      return { number, profile, pose, driver, bikeSeats, braking, car, water, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -112,13 +149,17 @@ export class EmpireRoom {
       const { number } = this.sql.exec('SELECT number FROM players WHERE token=?', m.token).one();
       if (online.some((ws) => ws.deserializeAttachment().number === number))
         return s.close(4000, 'Your player is already here in another tab.');
+      const resume = m.resume === true && m.homeCars === true &&
+        this.sql.exec('SELECT spot FROM car_handoff WHERE number=? AND until_ms>?', number, Date.now()).toArray()[0];
+      this.sql.exec('DELETE FROM car_handoff WHERE number=? OR until_ms<=?', number, Date.now());
+      const car = resume ? JSON.parse(resume.spot) : undefined;
       const host = !online.length;
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, car, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       send(s, { type: 'welcome', number, host, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
-      this.broadcast({ type: 'joined', member: { number, profile, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
+      this.broadcast({ type: 'joined', member: { number, profile, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       return;
     }
     if (!a.number) return;
@@ -126,11 +167,13 @@ export class EmpireRoom {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       if (!host || Date.now() - host.deserializeAttachment().seen > 35000) this.restart();
       else send(s, { type: 'pong' });
+    } else if (m.type === 'homeCar') {
+      this.carAction(s,a,m);
     } else if (m.type === 'bikeSeat' && a.bikeSeats) {
       if (m.driver === null) { this.releaseSeats(a.number); return; }
       const online = this.sockets().map(ws => ws.deserializeAttachment());
       const driver = online.find(member => member.number === m.driver);
-      if (!online.some(member => member.host && member.bikeSeats) || !driver?.bikeSeats ||
+      if (!online.some(member => member.host && member.bikeSeats) || !driver?.bikeSeats || a.car?.driving || driver.car?.driving || online.some(p => p.car?.guest === a.number || p.car?.guest === m.driver) ||
           driver.number === a.number || driver.driver || a.driver || !driver.pose?.cycling ||
           !a.pose || a.pose.z < 0 || driver.pose.z < 0 || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
           online.some(member => member.driver === driver.number || member.driver === a.number)) {
@@ -153,8 +196,10 @@ export class EmpireRoom {
         this.releaseSeats(a.number);
       // Transient light state belongs to this connection, separate from the saved position.
       const braking = pose.cycling && !a.driver && m.braking === true || undefined;
-      s.serializeAttachment({ ...a, pose, braking });
-      this.broadcast({ type: 'pose', number: a.number, pose, braking }, s);
+      const water = ['swim','jump','climb'].includes(m.water) ? m.water : undefined;
+      const car = a.car?.driving ? {...a.car,x,z,rot} : a.car;
+      s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car });
+      this.broadcast({ type: 'pose', number: a.number, pose, braking, water }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
       let match, nearest = Infinity;
@@ -209,14 +254,20 @@ export class EmpireRoom {
         m.players[m.pass.from] && m.players[m.pass.to]?.carry.length ? { from: m.pass.from, to: m.pass.to } : undefined;
       this.broadcast({ type: 'save', world: m.world, players: m.players, pass }, s);
       send(s, { type: 'saved' });
-      if (m.restart) this.restart();
+      if (m.restart) this.restart(a.number);
     } else if (a.host && m.type === 'save') {
       send(s, { type: 'saveError' });
     }
   }
-  restart() {
+  restart(leaving) {
     // Fence every old socket before electing a new simulation from the saved checkpoint.
     for (const ws of this.sockets()) {
+      const a = ws.deserializeAttachment();
+      if (a.number !== leaving && a.car) {
+        const { x,z,rot } = a.car;
+        this.sql.exec('INSERT OR REPLACE INTO car_handoff VALUES (?,?,?)', a.number,
+          JSON.stringify({x,z,rot,driving:false}), Date.now()+90000);
+      }
       ws.serializeAttachment({ retired: true });
       ws.close(4010, 'Resuming your street');
     }
@@ -228,6 +279,7 @@ export class EmpireRoom {
     }
     const data = s.deserializeAttachment();
     if (!data?.number) return;
+    this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);
     s.serializeAttachment({ retired: true });
     if (data.host) this.restart();

@@ -1175,6 +1175,8 @@ export class Street {
     this.plough = x;
   }
 
+  homeCarLimit?: (x: number) => number;
+
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
     if (!this.eastBuilt && playerX > 30) this.buildEast();
@@ -1198,7 +1200,7 @@ export class Street {
     this.traffic.sort((a, b) => a.x - b.x);
     let ahead = -Infinity;
     for (const t of this.traffic) {
-      let limit = ahead + 5.3;
+      let limit = Math.max(ahead + 5.3, this.homeCarLimit?.(t.x) ?? -Infinity);
       if (this.plough !== null && t.x >= this.plough - 4) limit = Math.max(limit, this.plough + 6.6);
       limit = Math.max(limit, yieldingLimit(t.x, rider));
       if (friends) for (const friend of friends) limit = Math.max(limit, yieldingLimit(t.x, friend));

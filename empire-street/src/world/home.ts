@@ -82,6 +82,7 @@ export class Home {
     roof: new THREE.Group(),
   };
   private pads: HomePad[] = [];
+  private wet = new WeakSet<Player>();
   private view = '';
   private entry?: THREE.Mesh;
   private slider?: THREE.Mesh;
@@ -136,6 +137,7 @@ export class Home {
   /** Back to the ground, for a jump across the map. */
   leave() {
     this.level = 'ground';
+    this.ctx.player.waterPose = undefined;
     this.ctx.player.y = 0;
   }
 
@@ -150,11 +152,27 @@ export class Home {
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
   update(dt: number, time: number, replica = false) {
-    this.climb();
+    if (!this.ctx.player.waterPose && !this.ctx.player.carSeat) this.climb();
     this.updateDoors(dt);
-    if (this.has('pool') && Math.abs(this.ctx.player.x - HOME.water.x1) < 30) setPoolTime(time);
+    if (this.has('pool') && Math.abs(this.ctx.player.x - HOME.water.x1) < 30) {
+      const friends = this.ctx.friends?.() ?? [];
+      setPoolTime(time, this.ctx.player, friends);
+      this.splash(this.ctx.player);
+      for (const friend of friends) this.splash(friend);
+    }
     if (!replica) this.updatePads(dt, time);
     this.updateView();
+  }
+
+  private splash(p: Player) {
+    if (p.waterPose !== 'swim') { this.wet.delete(p); return; }
+    if (this.wet.has(p)) return;
+    this.wet.add(p);
+    if (Math.hypot(this.ctx.player.x-p.x,this.ctx.player.z-p.z)<10) this.ctx.audio.poolSplash();
+    for (let i=0; i<12; i++) {
+      const a = i*Math.PI/6 + Math.random()*.3, v = 1.2 + Math.random()*.9;
+      this.ctx.particles.spawn(p.x,.17,p.z,Math.sin(a)*v,1.3+Math.random()*1.8,Math.cos(a)*v,.45,.055,0xc8eeef);
+    }
   }
 
   private updateDoors(dt: number) {
@@ -240,7 +258,7 @@ export class Home {
     for (const pad of this.pads) {
       const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
       pad.mesh.scale.set(s, s, 1);
-      const near = (p: Player) => !p.passenger && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
+      const near = (p: Player) => !p.unavailable && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
       const pl = onFloor === pad.piece.floor && near(this.ctx.player) ? this.ctx.player
         : this.ctx.friends?.().find(p => near(p) && Math.abs(p.y - pad.piece.floor * HOME.storey) < 0.2);
       if (!pl) { pad.dwell = 0; continue; }
@@ -987,7 +1005,6 @@ export class Home {
     b.box(1.95, 1.91, 0.055, bronze, -33.0, 0.12, -12.57);
     for (let i = 0; i < 7; i++) b.box(0.12, 1.84, 0.065, cedar, -33.85 + i * 0.16, 0.14, -12.52);
     b.box(0.73, 1.77, 0.028, 0x83a6a0, -32.50, 0.19, -12.53);
-    this.ground.push({ x0: W.x0 - 0.1, x1: W.x1 + 0.1, z0: W.z0 - 0.1, z1: W.z1 + 0.1 });
     this.ground.push({ x0: -36.0, x1: -31.2, z0: -5.5, z1: -3.7 });
     this.ground.push({ x0: -34.4, x1: -31.6, z0: H.z0, z1: -12.5 });
     const m = this.add(this.groups.always, b)!;
@@ -1019,12 +1036,6 @@ export class Home {
     const night = new NightBuilder();
     night.fixture(G.x1 - 0.27, 2.00, front + 0.13, 0.4, 0xffd28a, 3.5, 0.50);
     this.ground.push({ x0: G.x0, x1: G.x1, z0: G.z0, z1: G.z1 + 0.06 });
-    if (this.has('car')) {
-      const car = M.carMesh(0xd62f3a);
-      car.position.set(cx, 0.10, -2.4);
-      this.groups.always.add(car);
-      this.ground.push({ x0: cx - 1.0, x1: cx + 1.0, z0: -4.3, z1: -0.5 });
-    }
     this.add(this.groups.always, b);
     this.groups.always.add(night.build());
   }

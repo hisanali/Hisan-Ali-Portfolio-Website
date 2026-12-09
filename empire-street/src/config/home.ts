@@ -83,9 +83,9 @@ export const HOME_PIECES: HomePiece[] = [
   { id: 'garage', name: 'Garage', label: 'Build a Garage', cost: 60_000_000, after: ['ground'], pad: [-10.0, -2.2], floor: 0, comfort: 1,
     done: 'The garage is built' },
   { id: 'car', name: 'Sports Car', label: 'Buy a Car', cost: 250_000_000, after: ['garage'], pad: [-10.0, -2.2], floor: 0, comfort: 2,
-    done: 'A sports car on the drive' },
+    done: 'Your car is on the drive. Walk up and tap to drive.' },
   { id: 'pool', name: 'Swimming Pool', label: 'Swimming Pool', cost: 500_000_000, after: ['garden'], pad: [-33.0, -2.0], floor: 0, comfort: 3,
-    done: 'The pool is filled' },
+    done: 'Walk into the pool to jump in. Swim to an edge to climb out.' },
   { id: 'lights', name: 'Garden Lights', label: 'Garden Lights', cost: 100_000_000, after: ['garden'], pad: [-28.6, -1.6], floor: 0, comfort: 1,
     done: 'Lanterns along the path and lights over the garden for the evenings' },
 ];

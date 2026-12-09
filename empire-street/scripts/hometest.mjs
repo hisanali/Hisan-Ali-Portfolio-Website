@@ -224,7 +224,10 @@ check('a finished home: sixteen pieces, +21% on every price, and both home achie
   all.built.length === 16 && all.pads.length === 0 && all.comfort === 21 && Math.abs(all.price / priceBefore - 1.21) < 1e-6 && ach.one && ach.all, JSON.stringify({ all, ach }));
 await put(-29.8, -5.0);
 const pool = await walkTo(-31.5, -9.0, 4);
-check('the pool is solid: no walking on the water', !pool.arrived && pool.z > -6.0, JSON.stringify(pool));
+check('stepping over the coping jumps into the pool and swims below the waterline',
+  pool.arrived && pool.y < -.35 && pool.maxY > .15 && await home("return g.player.waterPose === 'swim'"), JSON.stringify(pool));
+const climbOut = await walkTo(-28.8,-9,5);
+check('swimming into the wall climbs onto dry decking', climbOut.arrived && climbOut.y === 0 && await home('return !g.player.waterPose'), JSON.stringify(climbOut));
 await page.evaluate(() => { window.__es.save.clock = 0.04; });
 await gameWait(1.5);
 const windowLights = () => home(`

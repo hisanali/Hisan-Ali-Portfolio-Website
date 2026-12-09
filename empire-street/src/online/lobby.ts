@@ -46,7 +46,7 @@ export function resumeRoom(code: string) {
   sessionValue('es-reconnect', code);
   location.reload();
 }
-function connect(code: string, profile: Profile): Promise<Entry> {
+function connect(code: string, profile: Profile, resume: boolean): Promise<Entry> {
   const token = identity();
   return new Promise((resolve, reject) => {
     const url = new URL(PREFIX + '/' + code, location.href);
@@ -56,7 +56,7 @@ function connect(code: string, profile: Profile): Promise<Entry> {
       socket.close();
       reject(Error('The room took too long to answer. Try again.'));
     }, 15000);
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, foodPass: true, bikeSeats: true }));
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, foodPass: true, bikeSeats: true, homeCars: true }));
     socket.onclose = (e) => {
       clearTimeout(timeout);
       reject(Error(e.reason || 'Could not reach the room. Check your connection and try again.'));
@@ -139,7 +139,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     };
   });
   pictures();
-  const join = async () => {
+  const join = async (resume = false) => {
     if (submit.disabled || !gender || !outfit) return;
     const profile = { name: name.value.trim(), gender, outfit };
     if (!profile.name) {
@@ -169,7 +169,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         setMode(true);
       }
       remember('profile', JSON.stringify(profile));
-      const entry = await connect(code.value, profile);
+      const entry = await connect(code.value, profile, resume);
       remember('profile-' + entry.code, JSON.stringify(profile));
       remember('room', entry.code);
       history.replaceState(null, '', '?room=' + entry.code);
@@ -190,6 +190,6 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
   };
   if (invite && sessionValue('es-reconnect') === invite) {
     sessionValue('es-reconnect', '');
-    await join();
+    await join(true);
   }
 }

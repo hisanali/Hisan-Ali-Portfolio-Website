@@ -16,6 +16,8 @@ import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
 import { resolveCircle, type AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
+import { PoolSwim } from '../world/swimming';
+import { HomeCars } from '../world/home-cars';
 import { eastLimit, EXCHANGE, GATES, Street, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
 import { HOME, type HomePiece } from '../config/home';
@@ -66,6 +68,8 @@ export function testCodeAmount(text: string): number {
 }
 
 export class Game {
+  readonly homeCars: HomeCars;
+  private readonly poolSwim = new PoolSwim();
   stage: Stage;
   save: SaveData;
   private lightClock: number;
@@ -192,6 +196,9 @@ export class Game {
       friends: room ? () => room.friends : undefined,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
+    this.homeCars = new HomeCars(this,floatLayer);
+    this.input.onTap = (x,y) => this.homeCars.tap(x,y);
+    this.street.homeCarLimit = x => this.homeCars.trafficLimit(x);
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.44, 0.54, 40).rotateX(-Math.PI / 2),
@@ -893,6 +900,7 @@ export class Game {
   }
 
   travel(siteId: string) {
+    this.homeCars.leave();
     this.room?.leaveBicycle();
     this.home.leave();
     if (siteId === 'home') {
@@ -945,6 +953,7 @@ export class Game {
   }
 
   selectBicycle(on: boolean) {
+    this.homeCars.leave();
     this.room?.leaveBicycle();
     this.player.bikeSelected = on;
     this.player.cycling = on && this.player.z >= 0;
@@ -1181,6 +1190,23 @@ export class Game {
   }
 
   /** What the player bumps into where they are now: on the street, or on the home's stairs or upper floor. */
+  roadObstacles(): AABB[] {
+    if (this.homeVersion !== this.home.version) this.rebuildCollision();
+    return this.collisionRoad;
+  }
+
+  private movePlayer(dt: number) {
+    const p = this.player;
+    if (this.homeCars.move(dt)) return;
+    if (p.waterPose) { this.poolSwim.move(p,dt,this.input,this.stage.yaw); return; }
+    const x = p.x, z = p.z;
+    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),this.stage.yaw,this.street.vehiclesNear(p));
+    if (!p.passenger && this.home.level === 'ground') {
+      this.homeCars.pushWalker(p);
+      if (this.home.has('pool')) this.poolSwim.enter(p,x,z);
+    }
+  }
+
   private playerObstacles(): AABB[] {
     if (this.home.level !== 'ground') return this.home.obstacles();
     if (this.homeVersion !== this.home.version) this.rebuildCollision();
@@ -1385,7 +1411,7 @@ export class Game {
     if (this.room && !this.room.host) {
       this.time += dt;
       this.input.update();
-      this.player.move(dt, this.input, this.save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw, this.street.vehiclesNear(this.player));
+      this.movePlayer(dt);
       this.home.update(dt, this.time, true);
       this.room.placePassengers();
       this.pickActiveSite();
@@ -1412,7 +1438,7 @@ export class Game {
 
     this.input.update();
     if (this.bot) this.bot(dt);
-    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw, this.street.vehiclesNear(this.player));
+    this.movePlayer(dt);
     this.home.update(dt, this.time);
     this.room?.placePassengers();
     this.pickActiveSite();
@@ -1469,6 +1495,8 @@ export class Game {
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    this.homeCars.render();
+    this.ring.visible = !this.player.carSeat && !this.player.waterPose;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();

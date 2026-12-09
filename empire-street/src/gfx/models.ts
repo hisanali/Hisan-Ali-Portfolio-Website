@@ -914,8 +914,9 @@ function carCabin(color: number, rear: number, roofRear: number, roofFront: numb
 }
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
-export function carGeometry(color: number): THREE.BufferGeometry {
-  const hit = carCache.get(color);
+export function carGeometry(color: number, open = false): THREE.BufferGeometry {
+  const key = open ? -color : color;
+  const hit = carCache.get(key);
   if (hit) return hit;
   const b = new Builder();
   const index = CAR_COLORS.indexOf(color);
@@ -945,6 +946,25 @@ export function carGeometry(color: number): THREE.BufferGeometry {
   b.box(0.87, 0.11, 0.06, trim, 0, 0.455, 1.852, { r: 0.025 });
   b.box(1.47, 0.1, 0.115, trim, 0, 0.335, -1.82, { r: 0.035 });
   b.box(0.36, 0.115, 0.035, 0xf2e6cb, 0, 0.51, -1.858);
+  if (open) {
+    // Two leather bucket seats inside a low beltline leave both players visible from above.
+    b.box(1.48,.065,1.55,0x302c2d,0,.80,-.15,{r:.04});
+    for (const side of [-1,1]) {
+      b.box(.57,.14,.60,0xc58d60,side*.415,.82,-.08,{r:.06});
+      b.box(.54,.40,.13,0x986344,side*.415,.84,-.38,{rx:-.13,r:.06});
+      b.box(.29,.17,.11,0xbe8b65,side*.415,1.20,-.41,{r:.04});
+      b.box(.075,.47,.07,trim,side*.73,.85,.57,{rx:-.27});
+      b.box(.11,.105,1.46,color,side*.80,.79,-.15,{r:.04});
+    }
+    b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
+    b.box(1.40,.045,.065,trim,0,1.28,.50);
+    b.custom(new THREE.TorusGeometry(.15,.025,6,16),trim,-.415,1.02,.38,{rx:-.37});
+    b.box(.035,.21,.04,trim,-.415,.89,.39,{rx:-.37});
+    b.box(1.45,.15,.72,color,0,.80,-1.31,{r:.06});
+    const geometry = b.geometry();
+    carCache.set(key, geometry);
+    return geometry;
+  }
   const body = b.geometry();
   const cabin = carCabin(color, rear, roofRear, roofFront, height);
   const geometry = mergeGeometries([body, cabin])!;
@@ -983,8 +1003,15 @@ export function scooterMesh(color: number): THREE.Mesh {
   return m;
 }
 
-export function carMesh(color: number): THREE.Mesh {
-  const m = new THREE.Mesh(carGeometry(color), MAT.solid);
+const roadsterGlass = new THREE.BoxGeometry(1.38, .40, .025);
+
+export function carMesh(color: number, open = false): THREE.Mesh {
+  const m = new THREE.Mesh(carGeometry(color, open), MAT.solid);
+  if (open) {
+    const windshield = new THREE.Mesh(roadsterGlass, MAT.glass);
+    windshield.position.set(0,1.08,.555); windshield.rotation.x = -.27;
+    m.add(windshield);
+  }
   m.receiveShadow = true;
   m.add(carGroundShadow());
   return m;

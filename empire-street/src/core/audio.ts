@@ -129,6 +129,11 @@ export class AudioSystem {
   deny() { this.tone(160, 0.12, 'square', 0.06); }
   clean() { this.hiss(0.18, 0.12, 2400); this.tone(700, 0.1, 'sine', 0.06, 0.05, 1100); }
   tap() { this.tone(660, 0.05, 'sine', 0.1); }
+  poolSplash() {
+    this.hiss(.26,.13,1050);
+    this.hiss(.19,.07,2700,.045);
+    this.tone(180,.11,'sine',.09,0,82);
+  }
   honk() { this.tone(392, 0.14, 'square', 0.035); this.tone(494, 0.14, 'square', 0.035); }
 
   step() {

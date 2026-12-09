@@ -25,6 +25,7 @@
     "test:public": "node scripts/publictest.mjs",
     "test:night": "node scripts/nighttest.mjs",
     "test:winter": "node scripts/wintertest.mjs",
+    "test:home-play": "node scripts/homeplaytest.mjs",
     "test:home": "node scripts/hometest.mjs",
     "test:recovery": "node scripts/recoverytest.mjs",
     "test:save": "node scripts/savetest.mjs",

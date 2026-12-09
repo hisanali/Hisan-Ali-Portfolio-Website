@@ -1079,7 +1079,7 @@ export class Site {
     for (const pad of this.pads) {
       const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
       pad.mesh.scale.set(s, s, 1);
-      const onPad = (p: Player) => !p.passenger && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
+      const onPad = (p: Player) => !p.unavailable && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
       const pl = onPad(this.ctx.player) ? this.ctx.player : this.ctx.friends?.().find(onPad);
       if (!pl) { pad.dwell = 0; continue; }
       pad.dwell += dt;
@@ -1866,7 +1866,7 @@ export class Site {
 
   /** Is somebody there to serve at this checkout: its cashier, or the player standing in? */
   private onCounter(s: ServiceRT): boolean {
-    return (this.active && !this.ctx.player.passenger && inZone(this.ctx.player, s.zone)) || !!this.ctx.friends?.().some(p => !p.passenger && inZone(p, s.zone));
+    return (this.active && !this.ctx.player.unavailable && inZone(this.ctx.player, s.zone)) || !!this.ctx.friends?.().some(p => !p.unavailable && inZone(p, s.zone));
   }
 
   private staffed(s: ServiceRT): boolean {
@@ -2577,7 +2577,7 @@ export class Site {
               const shelfY = dir === 0 ? 0.988 : 1.009;
               const hand = new THREE.Vector3(windowX + dir * 0.32, shelfY, s.def.z + forward * 0.32);
               v1.set(windowX - dir * 1.25, 0.95, s.def.z - forward * 1.25);
-              const clerk = server?.atPost ? server : [this.ctx.player, ...(this.ctx.friends?.() ?? [])].find(actor => !actor.passenger && inZone(actor, s.zone));
+              const clerk = server?.atPost ? server : [this.ctx.player, ...(this.ctx.friends?.() ?? [])].find(actor => !actor.unavailable && inZone(actor, s.zone));
               clerk?.reachToward(target.x, target.z);
               if (target instanceof Customer) target.reachToward(windowX, s.def.z, 0.2);
               const to = target instanceof Car
@@ -2831,7 +2831,7 @@ export class Site {
         // Brake for the player crossing in front.
         const ax = car.x + Math.sin(car.rot) * 2.4;
         const az = car.z + Math.cos(car.rot) * 2.4;
-        const crossing = (p: Player) => !p.passenger && Math.hypot(p.x - ax, p.z - az) < 1.7;
+        const crossing = (p: Player) => !p.unavailable && Math.hypot(p.x - ax, p.z - az) < 1.7;
         if (crossing(pl) || this.ctx.friends?.().some(crossing)) target = 0;
         car.v += (target - car.v) * Math.min(1, dt * 4);
         const stepLen = car.v * dt;
@@ -2872,7 +2872,7 @@ export class Site {
   // ---- player interaction -------------------------------------------------
 
   private playerInteract(dt: number, pl: Player) {
-    if (pl.passenger) return;
+    if (pl.unavailable) return;
     const ctx = this.ctx;
     const save = ctx.save;
     pl.transferTimer -= dt;

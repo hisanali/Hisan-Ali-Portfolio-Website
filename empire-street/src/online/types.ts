@@ -28,6 +28,8 @@ export interface Member {
   bikeSeats?: boolean;
   driver?: number;
   braking?: boolean;
+  car?: import('./home-car').HomeCarState;
+  water?: import('../world/swimming').WaterPose;
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {

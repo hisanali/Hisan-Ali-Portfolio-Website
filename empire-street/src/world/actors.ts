@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { WaterPose } from './swimming';
 import { ECON, playerCarry, playerSpeed } from '../config/economy';
 import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
@@ -37,6 +38,9 @@ export class Actor {
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
+  waterPose?: WaterPose;
+  carSeat?: 'driver' | 'guest';
+  get unavailable() { return !!(this.passenger || this.carSeat || this.waterPose); }
   passenger = false;
   rearOccupied = false;
   cycling = false;
@@ -156,6 +160,8 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       pose.phase = this.phase;
+      pose.water = this.waterPose;
+      pose.carSeat = this.carSeat;
       pose.passenger = this.passenger || undefined;
       pose.wheel = this.cycling ? this.wheel : undefined;
       pose.steer = this.cycling ? this.steer : undefined;
@@ -173,10 +179,11 @@ export class Actor {
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
       pose.hop = this.hop;
-      chars.draw(this.x, this.y, this.z, this.rot, this.look, pose);
+      const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
+      chars.draw(this.x + side * Math.cos(this.rot), this.y + (side ? .43 : 0), this.z - side * Math.sin(this.rot), this.rot, this.look, pose);
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible, this.groceryBasket);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.carSeat && !this.waterPose, this.groceryBasket);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {

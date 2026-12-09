@@ -1,3 +1,4 @@
+import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { ECON } from '../config/economy';
 import { TRAY_TABLE_Y } from '../gfx/characters';
@@ -82,6 +83,14 @@ export class OnlineRoom {
     this.code = entry.code;
   }
 
+  get myNumber() { return this.entry.welcome.number; }
+  actorFor(n: number) { return this.members.get(n)?.actor; }
+  nameFor(n: number) { return this.members.get(n)?.info.profile.name; }
+  carAction(action: CarAction, owner: number) {
+    this.sendPose(true);
+    this.send({type:'homeCar', action, owner});
+  }
+
   attach(game: Game, pool: ItemPool, flights: Flights) {
     this.game = game;
     this.pool = pool;
@@ -89,6 +98,7 @@ export class OnlineRoom {
       if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() });
     };
     for (const m of this.entry.welcome.players) this.add(m);
+    for (const m of this.entry.welcome.players) if (m.car) game.homeCars.apply(m.number,m.car);
     this.hopOff.type = 'button';
     this.hopOff.className = 'bike-hop-off';
     this.hopOff.textContent = 'Hop off';
@@ -97,7 +107,7 @@ export class OnlineRoom {
     document.getElementById('float-layer')!.append(this.hopOff);
     this.placePassengers();
     game.input.onTap = (x, y) => {
-      if (!this.picker) return;
+      if (game.homeCars.tap(x,y) || !this.picker) return;
       let nearest = Infinity, target: number | undefined;
       for (const [number, member] of this.members) {
         const score = this.picker.hitDistance(member.actor, x, y);
@@ -112,6 +122,7 @@ export class OnlineRoom {
       const m = JSON.parse(e.data);
       if (m.type === 'joined') {
         this.add(m.member);
+        if (m.member.car) game.homeCars.apply(m.member.number,m.member.car);
         this.sendPose(true);
         if (this.host) game.persist(true);
       } else if (m.type === 'left') {
@@ -119,11 +130,16 @@ export class OnlineRoom {
         if (this.host) game.persist(true);
         for (const [n, peer] of this.members) if (peer.info.driver === m.number) this.seat(n, null);
         const member = this.members.get(m.number);
+        game.homeCars.remove(m.number);
         member?.actor.stack.clear();
         clearTimeout(member?.timer);
         member?.tag.remove();
         this.members.delete(m.number);
         this.updateRoster();
+      } else if (m.type === 'homeCar') {
+        game.homeCars.apply(m.owner,m.car);
+      } else if (m.type === 'carUnavailable') {
+        bus.emit('toast',{text:'Move beside an available car to get in.', kind:'blue'});
       } else if (m.type === 'bikeSeat') {
         this.seat(m.passenger, m.driver);
       } else if (m.type === 'seatUnavailable') {
@@ -140,6 +156,7 @@ export class OnlineRoom {
         const member = this.members.get(m.number);
         if (member) {
           member.target = m.pose;
+          member.actor.waterPose = m.water;
           member.info.braking = m.braking === true;
           member.poseTimeLeft = POSE_INTERVAL / 1000;
           if (m.final) Object.assign(member.actor, m.pose);
@@ -310,6 +327,7 @@ export class OnlineRoom {
       stride: 0,
     };
     Object.assign(actor, pose);
+    actor.waterPose = info.water;
     if (info.state) syncCarry(actor, info.state.carry);
     const tag = document.createElement('div');
     tag.className = 'player-tag';
@@ -413,6 +431,8 @@ export class OnlineRoom {
 
   private tapFriend(number: number) {
     const other = this.members.get(number);
+    if (this.game.homeCars.join(number)) return;
+    if (this.game.player.carSeat || this.game.player.waterPose) return;
     if (this.game.player.passenger && this.members.get(this.entry.welcome.number)?.info.driver === number) {
       this.leaveBicycle();
     } else if (other?.actor.cycling && this.entry.welcome.bikeSeats && other.info.bikeSeats) {
@@ -465,6 +485,7 @@ export class OnlineRoom {
       actor.y = rider.y + Math.cos(rider.bank) * (0.71 * scale - 0.56 * actor.look.scale);
     }
     this.hopOff.hidden = !this.game.player.passenger;
+    this.game.homeCars.follow();
   }
 
   private passTo(to: number) {
@@ -522,16 +543,16 @@ export class OnlineRoom {
   private sendPose(force: boolean) {
     const pose = pos(this.game.player);
     const braking = pose.cycling && this.game.player.braking || undefined;
-    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '');
+    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '') + (this.game.player.waterPose ?? '');
     if (force || serial !== this.lastPose) {
       this.lastPose = serial;
-      this.send({ type: 'pose', pose, braking });
+      this.send({ type: 'pose', pose, braking, water:this.game.player.waterPose });
     }
   }
   advance(dt: number) {
     for (const [n, member] of this.members) {
       if (n === this.entry.welcome.number) continue;
-      if (member.info.driver) continue;
+      if (member.info.driver || member.actor.carSeat === 'guest') continue;
       const { actor, target } = member;
       const snap = member.poseTimeLeft <= dt || Math.hypot(target.x - actor.x, target.z - actor.z) > 3;
       const k = snap ? 1 : dt / member.poseTimeLeft;
@@ -695,18 +716,18 @@ export class OnlineRoom {
     const stage = this.game.stage;
     for (const [n, { actor, tag, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) actor.draw(chars, dt);
-      point.set(actor.x, actor.y + 1.9, actor.z).project(stage.camera);
+      point.set(actor.x, actor.y + (actor.waterPose ? 1.53 : 1.9), actor.z).project(stage.camera);
       tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
       if (!tag.hidden) {
         if (n !== this.entry.welcome.number) {
           const label = tag.firstElementChild as HTMLButtonElement;
           const name = this.members.get(n)!.info.profile.name;
-          const hint = actor.cycling && this.entry.welcome.bikeSeats && this.members.get(n)!.info.bikeSeats
+          const hint = actor.carSeat === 'driver' ? 'Ride with ' + name : actor.cycling && this.entry.welcome.bikeSeats && this.members.get(n)!.info.bikeSeats
             ? 'Ride with ' + name : 'Pass food to ' + name;
           if (label.title !== hint) { label.title = hint; label.setAttribute('aria-label', hint); }
         }
         if (reply) reply.hidden = !canReply(reaction) || friendDistance(this.game.player, actor) > FRIEND_REACH;
-        const x = (point.x + 1) * stage.width / 2 + (actor.passenger ? -14 : actor.rearOccupied ? 14 : 0), y = (1 - point.y) * stage.height / 2;
+        const x = (point.x + 1) * stage.width / 2 + (actor.carSeat === 'driver' ? -25 : actor.carSeat === 'guest' ? 25 : actor.passenger ? -14 : actor.rearOccupied ? 14 : 0), y = (1 - point.y) * stage.height / 2;
         tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
         if (n === this.entry.welcome.number) this.picker?.position(x, y);
       }

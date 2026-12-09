@@ -396,3 +396,10 @@ body .journey-privacy {
   bottom: calc(10px + var(--safe-b));
   left: calc(12px + var(--safe-l));
 }
+
+.parked-car-label {
+  position: absolute; top: 0; left: 0; pointer-events: auto; touch-action: none;
+  padding: 3px 8px; border: 1px solid #fff6; border-radius: 9px;
+  color: #fff8ef; background: #29343bcf; line-height: 1.15; font-family: inherit;
+  font-size: 11px; font-weight: 650; white-space: nowrap;
+}
