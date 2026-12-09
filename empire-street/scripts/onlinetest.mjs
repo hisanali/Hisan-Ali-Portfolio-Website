@@ -18,8 +18,8 @@ const checkRoster = async (page, code, names) => {
   assert.equal(await page.getByRole('button', { name: 'Room ' + code + ', open room details' }).innerText(), code);
   const roster = page.locator('.online-roster');
   await wait(page, count => document.querySelector('.online-roster')?.children.length === count, names.length);
-  assert.deepEqual(await roster.locator('bdi').allTextContents(), names);
-  assert.deepEqual(await roster.locator('.roster-number').allInnerTexts(), names.map((_, i) => (i + 1) + '.'));
+  assert.deepEqual(await roster.locator('li').allTextContents(), names);
+  assert.equal(await roster.evaluate(el => getComputedStyle(el).listStyleType), 'none');
 };
 const open = async (ctx) => {
   const p = await ctx.newPage();
@@ -82,7 +82,7 @@ try {
   const roomButton = bob.getByRole('button', { name: 'Room ' + code + ', open room details' });
   await roomButton.tap();
   assert.equal(await bob.locator('.room-details[open] .invite-code strong').innerText(), code);
-  assert.deepEqual(await bob.locator('.room-details[open] li').allTextContents(), ['1.Ali', '2.Mia (you)']);
+  assert.deepEqual(await bob.locator('.room-details[open] li').allTextContents(), ['Ali', 'Mia (you)']);
   await bob.locator('.room-details button[aria-label="Close"]').tap();
   assert.equal(await bob.locator('span.player-name').innerText(), 'Ali');
   assert.equal(await bob.getByRole('button', { name: 'Choose a reaction for Mia' }).innerText(), '');
@@ -277,9 +277,9 @@ try {
   await reopened.locator('.online-chip').click();
   await fresh.close();
   await checkRoster(reopened, code, ['Ali', 'Mia']);
-  assert.deepEqual(await reopened.locator('.room-details[open] li').allTextContents(), ['1.Ali (you)', '2.Mia']);
+  assert.deepEqual(await reopened.locator('.room-details[open] li').allTextContents(), ['Ali (you)', 'Mia']);
   await reopened.locator('.room-details button[aria-label="Close"]').click();
-  console.log('PASS numbered online roster stays in order across join, leave and rejoin');
+  console.log('PASS online roster stays in order across join, leave and rejoin');
   assert.ok(
     await again.evaluate((carry) => {
       const g = window.__es;

@@ -43,7 +43,7 @@ export class OnlineRoom {
   private picker?: ReactionPicker;
   friends: Player[] = [];
   private chip!: HTMLButtonElement;
-  private roster!: HTMLOListElement;
+  private roster!: HTMLUListElement;
   private roomStatus!: HTMLElement;
   private panel!: HTMLDialogElement;
   private scene?: StreetScene;
@@ -179,7 +179,7 @@ export class OnlineRoom {
     this.chip.textContent = this.code;
     this.chip.setAttribute('aria-label', 'Room ' + this.code + ', open room details');
     this.chip.setAttribute('aria-haspopup', 'dialog');
-    this.roster = document.createElement('ol');
+    this.roster = document.createElement('ul');
     this.roster.className = 'online-roster';
     this.roster.setAttribute('role', 'list');
     this.roster.setAttribute('aria-label', 'Online players');
@@ -193,7 +193,7 @@ export class OnlineRoom {
     this.panel.className = 'room-details';
     this.panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
       <p>Share this code to play together or reopen this street.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
-      <h3 id="room-players">Online players <small></small></h3><ol role="list" aria-labelledby="room-players"></ol>
+      <h3 id="room-players">Online players <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
       <p class="saved-note" role="status">Saving the street…</p><button class="leave-room">Leave room</button>`;
     document.body.append(this.panel);
     this.panel.querySelector('strong')!.textContent = this.code;
@@ -236,21 +236,18 @@ export class OnlineRoom {
   private updateRoster() {
     this.friends = [...this.members].filter(([n]) => n !== this.entry.welcome.number).map(([, v]) => v.actor);
     if (!this.roster) return;
-    const list = this.panel.querySelector('ol')!;
+    const list = this.panel.querySelector('ul')!;
     this.panel.querySelector('#room-players small')!.textContent = this.live ? this.members.size + '/6' : '';
     list.replaceChildren();
     this.roster.replaceChildren();
     if (!this.live) return;
-    // Returning players keep their room identity. Display only those here now, numbered from one.
+    // Keep the same order on every screen, even when an earlier player rejoins.
     const online = [...this.members.values()].map(m => m.info).sort((a, b) => a.number - b.number);
-    for (const [index, { number, profile }] of online.entries()) {
+    for (const { number, profile } of online) {
       const row = document.createElement('li');
-      const ordinal = document.createElement('span');
-      ordinal.className = 'roster-number';
-      ordinal.textContent = (index + 1) + '.';
       const name = document.createElement('bdi');
       name.textContent = profile.name;
-      row.append(ordinal, name);
+      row.append(name);
       row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
       this.roster.append(row.cloneNode(true));
       if (number === this.entry.welcome.number) row.append(' (you)');
