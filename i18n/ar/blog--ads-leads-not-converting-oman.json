@@ -144,5 +144,7 @@
  "Not available": "غير متاح",
  "There is no advertising spend to recover in this scenario.": "لا يوجد إنفاق إعلاني لاسترداده في هذا السيناريو.",
  "With zero contribution per customer, additional customers cannot recover this ad spend.": "مع هامش مساهمة صفري لكل عميل، لا يمكن للعملاء الإضافيين استرداد هذا الإنفاق الإعلاني.",
- "re:^(.+?) customers needed to cover this ad spend at (.+?) contribution each\\.$": "تحتاج إلى $1 عميل لتغطية هذا الإنفاق الإعلاني، بمساهمة $2 من كل عميل."
+ "re:^(.+?) customers needed to cover this ad spend at (.+?) contribution each\\.$": "تحتاج إلى $1 عميل لتغطية هذا الإنفاق الإعلاني، بمساهمة $2 من كل عميل.",
+ "Your Ads Bring Leads.": "إعلاناتك تجلب استفسارات.",
+ "— describes first-party matching for offline lead outcomes.": "— يشرح كيف تربط بيانات العملاء التي تجمعها مباشرة بنتائج الاستفسارات التي تُتابَع خارج الموقع."
 }
