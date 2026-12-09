@@ -61,7 +61,7 @@ export interface StreetScene {
   charIds?: number[];
   bubbles: Parameters<Bubbles['draw']>[];
   cars: Vehicle[];
-  /** Active machines and occupied gym stations, keyed by site and station ID. */
+  /** Active machines, workouts and hotel bedding states, keyed by site and station ID. */
   kitchens?: string[];
   screenClock?: number;
   players: Record<number, PlayerState>;

@@ -144,13 +144,14 @@ export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
-  | WardrobePart | 'torso' | 'hips' | 'head' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
+  { name: 'sleepingHead', per: 1, shadow: true },
   { name: 'armU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
   { name: 'legU', per: 2, shadow: true }, { name: 'legL', per: 2, shadow: true }, { name: 'shoe', per: 2, shadow: false },
   { name: 'scalp', per: 1, shadow: true }, { name: 'fringe', per: 1, shadow: false }, { name: 'bob', per: 1, shadow: true },
@@ -253,14 +254,19 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       break;
 
     // ---- head and everything on it: measured from the centre of the head ----
+    case 'sleepingHead':
     case 'head':
       b.sphere(0.24, W, 0, 0, 0, { seg: 14, rings: 10 });
       b.cyl(0.07, 0.078, 0.11, 0xe8e8e8, 0, -0.28, 0, { seg: 8 });
       b.sphere(0.055, W, -0.232, -0.01, 0, { seg: 6, rings: 4, sx: 0.5 });
       b.sphere(0.055, W, 0.232, -0.01, 0, { seg: 6, rings: 4, sx: 0.5 });
       for (const side of [-1, 1]) {
-        b.sphere(0.04, 0x1a1a20, side * 0.09, 0.012, 0.208, { seg: 7, rings: 5, sy: 1.22, sz: 0.6, ry: side * 0.38 });
-        b.box(0.016, 0.016, 0.01, W, side * 0.08, 0.027, 0.238);
+        if (name === 'sleepingHead') {
+          b.box(0.064, 0.013, 0.018, 0x55413b, side * 0.09, 0.012, 0.221, { ry: side * 0.38 });
+        } else {
+          b.sphere(0.04, 0x1a1a20, side * 0.09, 0.012, 0.208, { seg: 7, rings: 5, sy: 1.22, sz: 0.6, ry: side * 0.38 });
+          b.box(0.016, 0.016, 0.01, W, side * 0.08, 0.027, 0.238);
+        }
         b.box(0.058, 0.012, 0.016, 0x5a463a, side * 0.092, 0.092, 0.212, { rz: side * 0.1, ry: side * 0.4 });
         b.sphere(0.045, 0xf3a5a5, side * 0.152, -0.058, 0.172, { seg: 6, rings: 3, sz: 0.35, ry: side * 0.7 });
       }
@@ -411,7 +417,8 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     const drop = sitting ? SIT_DROP : -0.06 * st * sw * sw + 0.007 * breathe * still;
-    if (pose.lying) root.compose(p.set(x, y, z), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
+    // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
+    if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     if (pose.groceryBasket) {
@@ -429,17 +436,19 @@ export class CharacterRenderer {
     const twist = sitting || pose.carrying ? 0 : -sw * 0.16 * st;
     xform(body, root, 0, HIP, 0, lean, twist, 0);
     const cut = look.attire;
-    const top = cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
-    this.add(top, look.shirt, body);
-    if (cut === 'overshirt') this.add('shirtfront', 0xffefd9, body);
-    if (look.apron) {
-      const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
-      this.add(apron, look.apron, body);
-    }
-    if (look.bag) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
-    if (look.hat === 'tie') {
-      this.add('front', 0xffffff, body);
-      this.add('tie', look.hatColor, body);
+    if (!pose.lying) {
+      const top = cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
+      this.add(top, look.shirt, body);
+      if (cut === 'overshirt') this.add('shirtfront', 0xffefd9, body);
+      if (look.apron) {
+        const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
+        this.add(apron, look.apron, body);
+      }
+      if (look.bag) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
+      if (look.hat === 'tie') {
+        this.add('front', 0xffffff, body);
+        this.add('tie', look.hatColor, body);
+      }
     }
 
     // ---- head: nods with each step, looks around when idle ----
@@ -448,16 +457,17 @@ export class CharacterRenderer {
     if (riding) { glance = 0; nod = -0.3; }
     else if (sitting) { glance = Math.sin(pose.phase * 0.31 + own) * 0.22; nod = 0.1 + Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.14; }
     xform(headM, body, 0, HEAD_Y + 0.004 * breathe * still, 0, nod, glance - twist * 0.7, 0);
-    this.add('head', look.skin, headM);
+    this.add(pose.lying ? 'sleepingHead' : 'head', look.skin, headM);
     const style = (look.hairStyle ?? SHORT) % HAIR_STYLES;
     const visor = look.hat === 'cap' && cut === 'cashier';
-    const hatted = (look.hat === 'cap' && !visor) || look.hat === 'chef' || look.hat === 'beanie';
+    const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'chef' || look.hat === 'beanie');
     this.add('scalp', look.hair, headM);
     if (style === BOB) this.add('bob', look.hair, headM);
     else if (style === PONYTAIL) this.add('tail', look.hair, headM);
     // Whatever stands up on top of the head does not fit under a hat.
     if (!hatted) this.add(style === BUN ? 'bun' : style === CURLY ? 'curls' : style === QUIFF ? 'quiff' : 'fringe', look.hair, headM);
     if (!hatted && style === BUN) this.add('fringe', look.hair, headM);
+    if (pose.lying) return; // The guest has put aside their hat and the duvet covers their body.
     if (look.hat === 'cap') {
       const headwear = visor ? 'visor' : cut === 'utility' ? 'headscarf' : 'cap';
       this.add(headwear, look.hatColor, headM);

@@ -253,10 +253,11 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.cyl(0.03, 0.03, 0.01, 0x6b3a1e, 0.11, 0.088, 0.04, { seg: 8 });
       break;
     case 'bottle':
-      b.cyl(0.06, 0.06, 0.2, 0x1f5a3c, 0, 0, 0, { seg: 10 });
+      b.cyl(0.06, 0.057, 0.06, 0x1f5a3c, 0, 0, 0, { seg: 10 });
+      b.cyl(0.06, 0.06, 0.07, 0xfaf3e3, 0, 0.06, 0, { seg: 10 });
+      b.cyl(0.058, 0.06, 0.07, 0x1f5a3c, 0, 0.13, 0, { seg: 10 });
       b.cyl(0.025, 0.058, 0.08, 0x1f5a3c, 0, 0.2, 0, { seg: 10 });
       b.cyl(0.03, 0.03, 0.08, 0xe2b857, 0, 0.27, 0, { seg: 8 });
-      b.cyl(0.062, 0.062, 0.07, 0xfaf3e3, 0, 0.06, 0, { seg: 10 });
       break;
     case 'coil':
       // a roll of sheet steel lying on its side

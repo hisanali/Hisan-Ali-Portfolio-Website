@@ -141,6 +141,7 @@ export interface ShelfDef extends StationBase {
 }
 
 export interface TableDef extends StationBase {
+  roomNumber?: number;
   type: 'table';
   /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom. */
   model?: 'patio' | 'seats' | 'treadmill' | 'weights' | 'room' | 'unit';

@@ -242,9 +242,9 @@ const asleep = await page.evaluate(() => {
   const s = window.__es.sites.find((x) => x.def.id === 'hotel');
   const c = s.customers.find((x) => x.state === 'eat');
   const others = s.customers.filter((x) => x !== c && x.state !== 'leave').length;
-  return { lying: c.lying, y: c.y, holding: c.stack.count, left: c.eatT, onBed: Math.abs(c.x - s.tables[0].x) < 0.01, ready: s.seatsReady(), others };
+  return { covered: s.tables[0].suite.getObjectByName('duvet-occupied').visible, lying: c.lying, y: c.y, holding: c.stack.count, left: c.eatT, onBed: Math.abs(c.x - s.tables[0].x) < 0.01, ready: s.seatsReady(), others };
 });
-check('a guest lies down on the bed and sleeps', asleep.lying && asleep.y > 0.5 && asleep.holding === 0 && asleep.left > 5 && asleep.onBed, JSON.stringify(asleep));
+check('a guest lies down on the bed and sleeps', asleep.covered && asleep.lying && asleep.y > 0.5 && asleep.holding === 0 && asleep.left > 5 && asleep.onBed, JSON.stringify(asleep));
 check('while the only room is taken, nobody else is sent to reception', asleep.ready === 0 && asleep.others === 0, JSON.stringify({ ready: asleep.ready, others: asleep.others }));
 await shot('l-asleep');
 await page.waitForFunction(() => window.__es.save.stats.guests >= 1, null, { timeout: 240_000, polling: 100 });
@@ -253,9 +253,9 @@ await gameWait(12);
 const dirty = await page.evaluate(() => {
   const g = window.__es;
   const s = g.sites.find((x) => x.def.id === 'hotel');
-  return { guests: g.save.stats.guests, laundry: s.tables[0].trash.count, tip: s.tables[0].tip.amount, ready: s.seatsReady(), coming: s.customers.filter((c) => c.state !== 'leave').length, sales: s.services[0].sales };
+  return { used: s.tables[0].suite.getObjectByName('duvet-used').visible, guests: g.save.stats.guests, laundry: s.tables[0].trash.count, tip: s.tables[0].tip.amount, ready: s.seatsReady(), coming: s.customers.filter((c) => c.state !== 'leave').length, sales: s.services[0].sales };
 });
-check('the guest leaves laundry on the floor and a tip on the bedside table', dirty.guests === 1 && dirty.laundry === 1 && dirty.tip > 0, JSON.stringify(dirty));
+check('the guest leaves laundry on the floor and a tip on the bedside table', dirty.used && dirty.guests === 1 && dirty.laundry === 1 && dirty.tip > 0, JSON.stringify(dirty));
 check('a room that has not been cleaned takes no guests', dirty.ready === 0 && dirty.coming === 0 && dirty.sales === 1, JSON.stringify(dirty));
 await page.evaluate(() => { const s = window.__es.sites.find((x) => x.def.id === 'hotel'); s.cleanTable(s.tables[0], true); });
 await page.waitForFunction(() => window.__es.sites.find((x) => x.def.id === 'hotel').services[0].sales >= 2, null, { timeout: 240_000, polling: 100 });

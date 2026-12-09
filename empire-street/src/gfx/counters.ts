@@ -176,6 +176,7 @@ function lobbyDesk(b: Builder, t: ThemeDef, cinema: boolean) {
       b.box(1.12, 0.62, 0.032, BRASS, x, 0.16, 0.457);
       b.box(1.06, 0.55, 0.025, shade(t.counter, 0.045), x, 0.195, 0.481);
     }
+    b.custom(flatLetters('RECEPTION',0.96,0.18),IVORY,0,0.49,0.508);
     b.cyl(0.155, 0.168, 0.032, INK, 1.66, 0.99, -0.01, { seg: 16 });
     b.dome(0.137, BRASS, 1.66, 1.022, -0.01, Math.PI / 2, { sy: 0.68, seg: 14 });
     b.cyl(0.035, 0.023, 0.032, BRASS, 1.66, 1.11, -0.01, { seg: 8 });

@@ -6,7 +6,7 @@ import type { BusinessDef, TableDef } from './types';
 // and a tip on the bedside table, and the room earns nothing until housekeeping has been.
 
 function room(n: number, x: number, z: number, extra: Partial<TableDef> = {}): TableDef {
-  return { type: 'table', id: 'room' + n, name: 'Room ' + n, model: 'room', stay: [20, 26], x, z, ...extra };
+  return { type: 'table', id: 'room' + n, name: 'Room ' + n, model: 'room', roomNumber: n, stay: [20, 26], x, z, ...extra };
 }
 
 const BACK = -10.3;
