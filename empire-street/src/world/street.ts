@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
 import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
+import { newspaperBox } from '../gfx/newspaper-boxes';
 import { bikeRack } from '../gfx/bicycles';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
@@ -375,10 +376,15 @@ export class Street {
       const r = k === 1 ? 0.95 : 0.4;
       if (!kerbClear(x, r)) continue;
       const z = SIDEWALK_Z - 0.38;
-      if (k === 0 || k === 3) D.planter(b.push(x, 0, z), k === 0 ? 0xe9e1d3 : 0x8b919c, x);
-      else if (k === 1) bikeRack(b.push(x, 0, z), x);
-      else if (k === 2) D.newsBox(b.push(x, 0, z), [0x4c8df6, 0xe8503a, 0x57c785][Math.abs(x) % 3]);
-      else { b.push(x, 0, z); for (const dx of [-0.5, 0, 0.5]) { D.bollard(b.push(dx, 0, 0)); b.pop(); } }
+      b.push(x, 0, z);
+      if (k === 0 || k === 3) D.planter(b, k === 0 ? 0xe9e1d3 : 0x8b919c, x);
+      else if (k === 1) bikeRack(b, x);
+      else if (k === 2) {
+        const edition = x < GATES[0].x ? 'maple' : x >= GATES[2].x && x < GATES[3].x ? 'coast' : 'city';
+        const box = newspaperBox(b, edition);
+        box.position.set(x, 0, z);
+        this.stage.scene.add(box);
+      } else for (const dx of [-0.5, 0, 0.5]) { D.bollard(b.push(dx, 0, 0)); b.pop(); }
       b.pop();
       this.obstacles.push({ x0: x - r, x1: x + r, z0: z - 0.32, z1: z + 0.32 });
     }

@@ -157,14 +157,6 @@ export function bollard(b: Builder, color = DARK) {
   b.cyl(0.1, 0.1, 0.05, 0xf2c230, 0, 0.46, 0, { seg: 8 });
 }
 
-/** A newspaper box. */
-export function newsBox(b: Builder, color: number) {
-  b.box(0.46, 0.08, 0.4, DARK, 0, 0, 0);
-  b.box(0.42, 0.82, 0.38, color, 0, 0.08, 0, { r: 0.03 });
-  b.box(0.3, 0.26, 0.02, 0xdfe8ef, 0, 0.5, 0.2);
-  b.box(0.36, 0.06, 0.03, WHITE, 0, 0.32, 0.2);
-}
-
 /** A round wall clock facing +z, its centre at the origin. */
 export function wallClock(b: Builder, rim: number) {
   b.cyl(0.34, 0.34, 0.06, rim, 0, 0, 0, { rx: Math.PI / 2, seg: 18 });
