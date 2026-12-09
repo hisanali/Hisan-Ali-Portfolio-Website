@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
 import { Builder, shade } from './builder';
+import { flowerBox } from './flower-boxes';
 import { tree, floweringTree, palm } from './trees';
 
 // Street furniture and building dressing shared by the shops and the street: the upper floors
@@ -78,7 +79,7 @@ export function facade(b: Builder, w: number, h: number, d: number, color: numbe
       b.box(ww + 0.24, 0.06, 0.16, shade(trim, -0.08), x, y - 0.1, 0.1);
       const k = r();
       if (style === 'classic' || (style === 'stucco' && k < 0.45)) {
-        flowerBox(b.push(x, y - 0.04, 0.16), ww + 0.1, Math.floor(k * 1000)); b.pop();
+        flowerBox(b.push(x, y - 0.04, 0.16), ww + 0.1, rng(Math.floor(k * 1000))); b.pop();
       } else if (style === 'stucco' || style === 'brick') {
         for (const s of [-1, 1]) b.box(0.22, wh, 0.04, k < 0.7 ? shade(trim, -0.3) : 0x4f8f6a, x + s * (ww / 2 + 0.14), y, 0.04);
       }
@@ -105,20 +106,6 @@ export function facade(b: Builder, w: number, h: number, d: number, color: numbe
     const x = -w / 2 + 0.8 + r() * (w - 1.6);
     b.box(0.6, 1.1, 0.6, style === 'brick' ? 0x9a4e3a : shade(body, -0.2), x, h, -d * 0.5);
     b.box(0.7, 0.12, 0.7, DARK, x, h + 1.1, -d * 0.5);
-  }
-}
-
-/** A window box of flowers, `len` long, centred on the origin with its base at y = 0. */
-export function flowerBox(b: Builder, len: number, seed: number, trough = 0x8a5c36) {
-  const r = rng(seed + 7);
-  b.box(len, 0.16, 0.2, trough, 0, 0, 0);
-  b.box(len - 0.06, 0.08, 0.16, LEAF[seed % LEAF.length], 0, 0.14, 0);
-  const n = Math.max(2, Math.round(len / 0.16));
-  for (let i = 0; i < n; i++) {
-    const x = -len / 2 + 0.06 + (len - 0.12) * (i / (n - 1));
-    const sz = 0.08 + r() * 0.04;
-    if (r() < 0.6) b.box(sz, sz, sz, BLOOM[Math.floor(r() * BLOOM.length)], x, 0.2 + r() * 0.05, (r() - 0.5) * 0.1, { ry: r() });
-    else b.box(0.1, 0.1, 0.1, LEAF[(i + seed) % LEAF.length], x, 0.18, (r() - 0.5) * 0.1, { ry: r() });
   }
 }
 

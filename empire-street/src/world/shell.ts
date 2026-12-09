@@ -2,10 +2,11 @@ import { apartmentLights, NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
+import { flowerBox } from '../gfx/flower-boxes';
 import { pavementSign } from '../gfx/pavement-signs';
 import { shopSign } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
-import { bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
+import { bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, rng, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
 import { storefrontCoping, storefrontPalette, storefrontPier } from '../gfx/storefront-walls';
 import { glazedWindow, windowGlass, windowWidth, WINDOW_HEAD, WINDOW_SILL } from '../gfx/shop-windows';
@@ -257,7 +258,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   if (owned) {
     for (const [a, c] of ranges([0, W], [sh.door, ...(sh.frontWindows ?? [])])) {
       if (c - a <= 1.0) continue;
-      flowerBox(b.push((a + c) / 2, FRONT_H + 0.1, -WALL_T / 2), c - a - 0.5, hash(def.id) + Math.round(a));
+      flowerBox(b.push((a + c) / 2, FRONT_H + 0.1, -WALL_T / 2), c - a - 0.5, rng(hash(def.id) + Math.round(a)), def.id);
       b.pop();
     }
 
