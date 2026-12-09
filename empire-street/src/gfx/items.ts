@@ -214,8 +214,9 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.box(0.02, 0.16, 0.02, 0xf28a2e, 0.02, 0.2, 0);
       break;
     case 'water':
-      b.cyl(0.075, 0.075, 0.2, 0x9fd4f2, 0, 0, 0, { seg: 10 });
-      b.cyl(0.077, 0.077, 0.07, 0xfdfdf8, 0, 0.07, 0, { seg: 10 });
+      b.cyl(0.075, 0.073, 0.07, 0x9fd4f2, 0, 0, 0, { seg: 10 });
+      b.cyl(0.075, 0.075, 0.07, 0xfdfdf8, 0, 0.07, 0, { seg: 10 });
+      b.cyl(0.070, 0.075, 0.06, 0x9fd4f2, 0, 0.14, 0, { seg: 10 });
       b.cyl(0.035, 0.07, 0.06, 0x9fd4f2, 0, 0.2, 0, { seg: 10 });
       b.cyl(0.04, 0.04, 0.035, 0x4c8df6, 0, 0.26, 0, { seg: 8 });
       break;

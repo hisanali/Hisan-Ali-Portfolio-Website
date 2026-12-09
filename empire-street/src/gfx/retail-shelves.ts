@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT, shade } from './builder';
+import { waterCooler } from './iron-tide';
 import { showroomTable, deviceStock, deviceFacing } from './volt-house';
 import { teeRail, hangingTee, denimBench, sneakerGallery, FashionWindow } from './thread-co';
 import { roadSnacks } from './turbo-fuel';
@@ -374,11 +375,17 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
   const market = shop === 'supermarket';
   const fashion = shop === 'fashion';
   const volt = shop === 'electronics' && shelf.model === 'display';
+  const gymWater = shop === 'gym' && kind === 'water' && shelf.model === 'fridge';
   const kiosk = shop === 'petrol' && kind === 'snack';
-  if (!market && !kiosk && !volt && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
+  if (!market && !kiosk && !volt && !gymWater && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
   const b = new Builder();
   let goods: THREE.BufferGeometry;
   switch (kind) {
+    case 'water':
+      if (!gymWater) return null;
+      waterCooler(b);
+      goods = itemGeometry(kind);
+      break;
     case 'phone':
     case 'laptop':
       if (!volt) return null;
@@ -428,6 +435,10 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
   const fabrics = kind === 'jeans' ? [0x7896ae, 0x435d80, 0x313840] : [shelf.tint ?? 0x328e83, 0xe6be79, 0xa25d72];
   for (let i = 0; i < shelf.cap; i++) {
     if (market || kiosk) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
+    else if (gymWater) {
+      pose.position.set((i % 5 - 2) * 0.305, 0.42 + Math.floor(i / 5) * 0.53, 0.15);
+      pose.scale.setScalar(1.42);
+    }
     else if (volt) deviceFacing(pose, kind === 'laptop', i);
     else if (fashion && kind === 'tee') {
       pose.position.set(((i + 0.5) / shelf.cap - 0.5) * 1.85, 1.095, 0);

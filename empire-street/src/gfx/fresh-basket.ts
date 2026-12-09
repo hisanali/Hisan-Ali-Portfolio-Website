@@ -192,7 +192,7 @@ const APPAREL_LABELS: Record<string, [string, number]> = { tee: ['TEES', 0xaa716
 
 export function receivingPallet(b: Builder, kind: string) {
   const apparel = APPAREL_LABELS[kind];
-  const tote = apparel ? apparel[1] : kind === 'produce' ? 0x498c65 : kind === 'milk' ? cold : 0xb98c5d;
+  const tote = apparel ? apparel[1] : ['produce', 'fruit'].includes(kind) ? 0x498c65 : ['milk', 'water'].includes(kind) ? cold : 0xb98c5d;
   for (const x of [-0.79, 0, 0.79]) b.box(0.135, 0.12, 1.38, endGrain, x, 0, 0);
   for (let i = 0; i < 6; i++) b.box(1.92, 0.076, 0.198, birch, 0, 0.12, -0.56 + i * 0.225);
   // Deliveries wait behind the low sorting tray where the gameplay output pile lands.
