@@ -7,6 +7,7 @@ import { bin, fence, menuBoard, plant } from '../gfx/models';
 import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
 import { storefrontCoping, storefrontPalette, storefrontPier } from '../gfx/storefront-walls';
+import { glazedWindow, windowGlass, windowWidth, WINDOW_HEAD, WINDOW_SILL } from '../gfx/shop-windows';
 import type { AABB } from './nav';
 
 // The building itself: floor, cut-away walls, doorway, sign and fixed decor. Built in
@@ -126,10 +127,6 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const runs: WallRun[] = [];
   // Stand proud of the structural face, behind window frames and sill projections.
   const facing = 0.014;
-  function westFacing(a: number, c: number, height: number) {
-    runs.push({ from: [-WALL_T - facing, a], to: [-WALL_T - facing, c], height },
-      { from: [facing, c], to: [facing, a], height });
-  }
   function coping(x: number, y: number, z: number, w: number, d: number, height: number) {
     if (finish) storefrontCoping(b, x, y, z, w, d, finish);
     else b.box(w, height, d, t.wallTrim, x, y, z);
@@ -178,15 +175,51 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   // side walls
   const westWindows = owned ? (sh.westWindows ?? []) : [];
   const westDoor: [number, number][] = owned && sh.westDoor ? [sh.westDoor] : [];
-  for (const [a, c] of ranges([-D, 0], [...westWindows, ...westDoor])) {
-    b.box(WALL_T, SIDE_H, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
-    coping(-WALL_T / 2, SIDE_H, (a + c) / 2, WALL_T + 0.08, c - a, 0.12);
-    if (finish) westFacing(a, c, SIDE_H);
+  const glazing = new Builder();
+  const opening = windowWidth(finish?.finish ?? 'simple');
+  function wallPiece(x: number, a: number, c: number, bottom: number, top: number) {
+    if (a >= c) return;
+    b.box(WALL_T, top - bottom, c - a, t.wall, x, bottom, (a + c) / 2);
+    if (finish) {
+      const left = x - WALL_T / 2 - facing,
+        right = x + WALL_T / 2 + facing;
+      runs.push(
+        { from: [left, a], to: [left, c], bottom, height: top },
+        { from: [right, c], to: [right, a], bottom, height: top },
+      );
+    }
   }
-  for (const [a, c] of westWindows) {
-    b.box(WALL_T, 0.9, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
-    if (finish) westFacing(a, c, 0.9);
+  function sideSection(x: number, a: number, c: number, east: boolean) {
+    // Keep a jamb at the building ends and beside every door and service hatch.
+    const start = a + (a === -D ? 0.6 : 0.5),
+      end = c - (c === 0 ? 0.6 : 0.5);
+    const count = Math.max(0, Math.floor((end - start - 1.2) / 3.2));
+    let edge = a;
+    for (let i = 0; i < count; i++) {
+      const z = start + ((end - start) * (i + 0.5)) / count;
+      if (!owned) {
+        sideWindow(b.push(x, 0.78, z), 1.5, 0.8, WALL_T, t.wallTrim);
+        b.pop();
+        continue;
+      }
+      const left = z - opening / 2,
+        right = z + opening / 2;
+      wallPiece(x, edge, left, 0, SIDE_H);
+      wallPiece(x, left, right, 0, WINDOW_SILL);
+      wallPiece(x, left, right, WINDOW_HEAD, SIDE_H);
+      const angle = east ? Math.PI / 2 : -Math.PI / 2;
+      b.push(x, WINDOW_SILL, z, angle);
+      glazing.push(x, WINDOW_SILL, z, angle);
+      glazedWindow(b, glazing, opening, WALL_T, finish?.frame ?? t.wallTrim, finish, c === 0 && i === count - 1);
+      glazing.pop();
+      b.pop();
+      edge = right;
+    }
+    wallPiece(x, edge, c, 0, SIDE_H);
+    coping(x, SIDE_H, (a + c) / 2, WALL_T + 0.08, c - a, 0.12);
   }
+  for (const [a, c] of ranges([-D, 0], [...westWindows, ...westDoor])) sideSection(-WALL_T / 2, a, c, false);
+  for (const [a, c] of westWindows) wallPiece(-WALL_T / 2, a, c, 0, 0.9);
   for (const [a, c] of ranges([-D, 0], westDoor)) obstacles.push({ x0: -WALL_T, x1: 0, z0: a, z1: c });
   for (const [a, c] of westDoor) {
     for (const z of [a - 0.1, c + 0.1]) b.box(0.34, 2.5, 0.24, t.wallTrim, -WALL_T / 2, 0, z, { r: 0.05 });
@@ -194,24 +227,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(0.9, 0.02, c - a - 0.3, t.accent, -0.2, 0.005, (a + c) / 2, { r: 0.008 });
   }
   if (sh.forecourt) buildForecourt(b, sh, D, owned, t, obstacles);
-  // windows along the side walls, where the wall is long enough
-  const sideWindows = (x: number, segs: [number, number][]) => {
-    for (const [a, c] of segs) {
-      const n = Math.floor((c - a - 1.2) / 3.2);
-      for (let i = 0; i < n; i++) {
-        const z = a + (c - a) * ((i + 0.5) / n);
-        sideWindow(b.push(x, 0.78, z), 1.5, 0.8, WALL_T, finish?.frame ?? t.wallTrim); b.pop();
-      }
-    }
-  };
-  sideWindows(-WALL_T / 2, ranges([-D + 0.6, -0.6], [...westWindows, ...westDoor].map(([a, c]) => [a - 0.5, c + 0.5] as [number, number])));
-  sideWindows(W + WALL_T / 2, [[-D + 0.6, -0.6]]);
-  b.box(WALL_T, SIDE_H, D, t.wall, W + WALL_T / 2, 0, -D / 2);
-  coping(W + WALL_T / 2, SIDE_H, -D / 2, WALL_T + 0.08, D, 0.12);
-  if (finish) runs.push(
-    { from: [W + WALL_T + facing, 0], to: [W + WALL_T + facing, -D], height: SIDE_H },
-    { from: [W - facing, -D], to: [W - facing, 0], height: SIDE_H },
-  );
+  sideSection(W + WALL_T / 2, -D, 0, true);
   obstacles.push({ x0: W, x1: W + WALL_T, z0: -D, z1: 0 });
   // corner pillars
   for (const x of [-WALL_T / 2, W + WALL_T / 2]) {
@@ -344,6 +360,11 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   group.add(b.mesh());
+  if (!glazing.empty) {
+    const glass = glazing.mesh(windowGlass, false);
+    glass.name = 'shop-window-glass';
+    group.add(glass);
+  }
   group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor, inside.wall, t, hash(def.id),
     finish ? { palette: finish, runs, height: SIDE_H } : undefined));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));

@@ -120,6 +120,7 @@ function surfaceMaterial(canvas: HTMLCanvasElement) {
 export interface WallRun {
   from: [number, number];
   to: [number, number];
+  bottom?: number;
   height: number;
 }
 interface Storefront {
@@ -183,13 +184,14 @@ export function shopSurfaces(w: number, d: number, workWidth: number, wallTop: n
   ];
   const indices = [0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7];
   if (storefront) {
-    for (const { from: [x0, z0], to: [x1, z1], height } of storefront.runs) {
+    for (const { from: [x0, z0], to: [x1, z1], bottom = 0, height } of storefront.runs) {
       const vertex = positions.length / 3;
       const alongX = x0 !== x1;
       const u0 = (alongX ? x0 : z0 + d) / stripWidth, u1 = (alongX ? x1 : z1 + d) / stripWidth;
+      const v0 = bottom / storefront.height * stripPixels / canvas.height;
       const v1 = height / storefront.height * stripPixels / canvas.height;
-      positions.push(x0, 0, z0, x1, 0, z1, x0, height, z0, x1, height, z1);
-      uv.push(u0, 0, u1, 0, u0, v1, u1, v1);
+      positions.push(x0, bottom, z0, x1, bottom, z1, x0, height, z0, x1, height, z1);
+      uv.push(u0, v0, u1, v0, u0, v1, u1, v1);
       indices.push(vertex, vertex + 1, vertex + 2, vertex + 2, vertex + 1, vertex + 3);
     }
   }
