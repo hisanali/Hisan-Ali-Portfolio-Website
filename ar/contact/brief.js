@@ -3,6 +3,7 @@
   const status = document.querySelector('#brief-status');
   const button = form.querySelector('button');
   const service = form.elements.service;
+  form.elements.message.closest('label').before(window.portfolioEnquiry.marketField());
   const requested = new URLSearchParams(location.search).get('service');
   if ([...service.options].some(option => option.value === requested)) service.value = requested;
   const params = new URLSearchParams(location.search);
@@ -26,10 +27,11 @@
     status.textContent = 'جارٍ إرسال طلبك…';
     try {
       const response = await fetch('/api/contact-enquiry/', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...data, id})
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...data, ...window.portfolioEnquiry.context(), id})
       });
       const receipt = response.ok && await response.json();
       if (!receipt.received || receipt.id !== id) throw new Error('Missing receipt');
+      if (!receipt.is_test) document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
     } catch {
       status.textContent = 'تعذّر تأكيد استلام طلبك. حاول مرة أخرى أو راسلني عبر واتساب.';
       button.disabled = false;
@@ -38,6 +40,5 @@
     form.hidden = true;
     status.textContent = 'شكرًا لك. وصلني ملخص مشروعك وسأرد عليك خلال يوم إلى يومي عمل.';
     status.focus();
-    document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
   });
 })();

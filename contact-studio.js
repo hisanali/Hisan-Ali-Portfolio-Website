@@ -5,6 +5,25 @@
   const $ = (selector, root = page) => root.querySelector(selector);
   const $$ = (selector, root = page) => [...root.querySelectorAll(selector)];
   const ar = document.documentElement.lang === 'ar';
+  const context = () => {
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    return {language: ar ? 'ar' : 'en', source_page: ref?.origin === location.origin ? ref.pathname : ''};
+  };
+  const marketField = (value = '') => {
+    const label = document.createElement('label');
+    label.textContent = ar ? 'السوق المستهدف (اختياري) ' : 'Target market (optional) ';
+    const select = document.createElement('select');
+    select.name = 'market';
+    for (const [code, en, arabic] of [
+      ['', 'Select a market', 'اختر السوق'], ['OM','Oman','عُمان'], ['AE','United Arab Emirates','الإمارات'],
+      ['SA','Saudi Arabia','السعودية'], ['QA','Qatar','قطر'], ['KW','Kuwait','الكويت'],
+      ['BH','Bahrain','البحرين'], ['GCC','Multiple GCC countries','عدة دول خليجية'], ['other','Other','سوق آخر']
+    ]) select.add(new Option(ar ? arabic : en, code));
+    select.value = value;
+    label.append(select);
+    return label;
+  };
+  window.portfolioEnquiry = {context, marketField};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const data = JSON.parse($('#ct-data')?.textContent || '{"services":[],"goals":[],"budgets":[],"colors":{}}');
   const t = text => data.copy?.[text] ?? text;
@@ -418,7 +437,9 @@
     const linkChoice = document.createElement('label');linkChoice.className='ct-send-note';linkChoice.setAttribute('data-analytics-private','');
     linkChoice.innerHTML='<input type="checkbox" id="ct-link-journey"> ' + t('Optional: include my anonymous page journey with this brief to help Hisan understand my project.');
     if(!window.portfolioJourney?.session())linkChoice.hidden=true;
-    composer.append(linkChoice,send, note, error);
+    const market = marketField(state.market);
+    market.onchange = () => {state.market = market.querySelector("select").value; persist();};
+    composer.append(market, linkChoice,send, note, error);
     send.focus({ preventScroll: true });
   };
 
@@ -428,9 +449,10 @@
     button.textContent = t('Sending…');
     error.hidden = true;
     try {
-      const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:ar ? state.reply : labels.reply,link_journey:!!document.querySelector('#ct-link-journey')?.checked,session_id:window.portfolioJourney?.session() || null }) });
+      const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...context(), market:state.market, id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:ar ? state.reply : labels.reply,link_journey:!!document.querySelector('#ct-link-journey')?.checked,session_id:window.portfolioJourney?.session() || null }) });
       const receipt = response.ok ? await response.json() : null;
       if (receipt?.received !== true || receipt.id !== submissionId) throw new Error('Unable to confirm enquiry.');
+      if (!receipt.is_test) document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
     } catch (_) {
       button.disabled = false;
       button.innerHTML = t('Try again') + ' <svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
@@ -438,7 +460,6 @@
       error.hidden = false;
       return;
     }
-    document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
     store.clear();
     clearComposer();
     restart.hidden = true;

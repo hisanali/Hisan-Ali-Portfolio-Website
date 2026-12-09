@@ -6,10 +6,17 @@ const headers = { 'Cache-Control':'private, no-store', 'X-Content-Type-Options':
 const limits = new Map<string,{count:number;expires:number}>();
 const uuid = (v:unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 const text = (v:unknown,max:number) => String(v||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').trim().slice(0,max);
+export function isTestEnquiry(details:Record<string,string>) {
+ return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || '') || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || '');
+}
 export function enquiryFields(value:Record<string,unknown>) {
  const details:Record<string,string>={};
  for (const [key,max] of [['name',100],['email',254],['phone',50],['service',100],['budget',100],['message',5000],['website',300],['goal',1000],['reply',100]] as const) details[key]=text(value[key],max);
  if(!details.name || !details.message || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) && !/\d{6}/.test(details.phone.replace(/\D/g,'')))) throw new Error('Please include your name, message and a valid email or phone number.');
+ details.language = ['ar','en'].includes(String(value.language)) ? String(value.language) : '';
+ details.market = ['OM','AE','SA','QA','KW','BH','GCC','other'].includes(String(value.market)) ? String(value.market) : '';
+ const path = text(value.source_page,400);
+ details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : '';
  return details;
 }
 export async function enquiryStore(path:string,method='GET',body?:object,prefer?:string){
@@ -35,7 +42,7 @@ export async function collectEnquiry(request:Request){
   let details;try{details=enquiryFields(input);}catch(error){return json({error:(error as Error).message},400);}
   const rows=await enquiryStore('?on_conflict=id','POST',{id:input.id,details,session_id:input.link_journey===true&&uuid(input.session_id)?input.session_id:null},'resolution=ignore-duplicates,return=representation');
   if(rows.length){
-   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.service&&`Service: ${details.service}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`].filter(Boolean).join('\n\n')});
+   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`].filter(Boolean).join('\n\n')});
    const services:Record<string,string>={'seo':'SEO Optimization','google-ads':'Google ADS management','meta-ads':'Social Media Marketing','social-media':'Social Media Marketing','content':'Graphic Design','analytics':'Consultation','strategy':'Consultation','consultation':'Consultation','other':'Other'};
    if(services[details.service])body.set('entry.427941684',services[details.service]);
    let delivery='unconfirmed';
@@ -43,10 +50,10 @@ export async function collectEnquiry(request:Request){
    // Inbox receipt is authoritative; Google Form HTTP acceptance is separately labelled.
    try{await enquiryStore(`?id=eq.${input.id}`,'PATCH',{sheet_delivery:delivery});}catch{}
   }
-  return json({received:true,id:input.id},202);
+  return json({received:true,id:input.id,is_test:isTestEnquiry(details)},202);
  }catch(error){return json({error:error instanceof SyntaxError?'Invalid enquiry.':'Could not save your enquiry. Please retry or contact Hisan directly.'},error instanceof SyntaxError?400:503);}
 }
-export async function loadEnquiries(){return{generatedAt:new Date().toISOString(),source:'Private website inbox',rows:await enquiryStore('?select=*&order=created_at.desc&limit=500'),limit:500,sheetUrl:SHEET_URL};}
+export async function loadEnquiries(){return{generatedAt:new Date().toISOString(),source:'Private website inbox',rows:(await enquiryStore('?select=*&order=created_at.desc&limit=500')).filter((row:{details:Record<string,string>})=>!isTestEnquiry(row.details||{})),limit:500,sheetUrl:SHEET_URL};}
 export async function updateEnquiry(input:Record<string,unknown>){
  if(!uuid(input.id)||!['new','read','contacted','qualified','won','lost','spam'].includes(String(input.status)))throw new Error('Invalid enquiry update.');
  return enquiryStore(`?id=eq.${input.id}`,'PATCH',{status:input.status,notes:text(input.notes,2000),updated_at:new Date().toISOString()},'return=representation');
