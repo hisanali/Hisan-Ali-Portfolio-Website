@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'dawwar-clay',
+    name: 'Dawwar',
+    type: 'website',
+    business: 'leisure',
+    kind: 'Pottery studio',
+    look: '3D pottery wheel',
+    style: '3d',
+    tags: ['3D you shape yourself', 'Class booking', 'Arabic switch'],
+    line: 'Throw a pot on a spinning 3D wheel, glaze it, fire it, then book a class with it.',
+    text: 'The page opens on a potter\'s wheel with wet clay turning on it. Drag the wall in or out, pull the rim up, and the pot changes under your hands while its height, width and volume are measured live. Lean it out too far and it collapses, as real clay does. Pick a glaze, fire it in three seconds and take the finished pot into a class booking.',
+    features: ['A 3D wheel where visitors shape the clay by dragging it', 'Live measurements: height, width, how much it holds, clay weight', 'Wet clay that wobbles and collapses if it leans too far', 'Six glazes with a kiln firing, and the pot shrinks as real stoneware does', 'Class booking in OMR that carries the visitor\'s own pot', 'English and Arabic switch, and a drawn version where 3D is not available'],
+    sections: ['The wheel', 'How it goes', 'Classes', 'Shapes to try', 'Book', 'Visit'],
+    palette: [['#1d1815', 'Studio dark'], ['#c2613a', 'Terracotta'], ['#f2a03d', 'Kiln glow'], ['#a8cdb6', 'Celadon glaze']],
+    fonts: [['Petrona', 'Headings'], ['Hanken Grotesk', 'Text'], ['Reem Kufi', 'Arabic headings'], ['IBM Plex Sans Arabic', 'Arabic text']],
+    tone: '#3a2418',
+    ink: '#f2a03d',
+  },
+  {
     slug: 'lujain-reef',
     name: 'Lujain Reef',
     type: 'website',
@@ -813,7 +831,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];

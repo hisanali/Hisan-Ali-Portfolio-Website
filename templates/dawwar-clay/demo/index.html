@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dawwar — pottery studio with a 3D wheel you can throw on (template demo)</title>
+<meta name="description" content="A website style for a pottery studio: shape wet clay on a spinning 3D wheel, glaze it, fire it and book a class with the pot you made. Fictional demo, prices in OMR.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/dawwar-clay/">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#1d1815">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;family=Petrona:ital,wght@0,400..700;1,400..600&amp;family=Reem+Kufi:wght@500..700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/dawwar-clay/demo/style.css">
+<script src="/templates/demo-bar.js" data-slug="dawwar-clay" data-name="Dawwar" data-look="3D pottery wheel" data-kind="studio" defer></script>
+<script src="/templates/dawwar-clay/demo/pot.js" defer></script>
+<script src="/templates/dawwar-clay/demo/i18n.js" defer></script>
+<script src="/templates/dawwar-clay/demo/app.js" defer></script>
+<script type="module" src="/templates/dawwar-clay/demo/wheel.js"></script>
+<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><a class="skip" href="#classes" data-i="skip">Skip to classes</a>
+
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <a class="brand" href="#top" aria-label="Dawwar, back to the top">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><ellipse cx="16" cy="25" rx="12" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 24c-1.500-4-2-8 0-12 .8-1.600.4-3.400-.4-5h10.800c-.8 1.600-1.200 3.400-.4 5 2 4 1.500 8 0 12z" fill="#c2613a"/><path d="M10.600 7h10.800" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Dawwar</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#wheel" data-i="nWheel">The wheel</a>
+      <a href="#how" data-i="nHow">How it goes</a>
+      <a href="#classes" data-i="nClasses">Classes</a>
+      <a href="#shapes" data-i="nShapes">Shapes</a>
+      <a href="#visit" data-i="nVisit">Visit</a>
+    </nav>
+    <div class="hd-r">
+      <button class="lang" id="lang" type="button" aria-label="Switch language to Arabic"><span id="lang-t" lang="ar">العربية</span></button>
+      <a class="btn btn-fire btn-s hd-cta" href="#book" data-i="cBook">Book a class</a>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open the menu" data-ia="aMenu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="studio" id="wheel" aria-labelledby="h-wheel">
+  <div class="studio-in">
+    <div class="copy">
+      <p class="eyebrow" data-i="eyebrow">Pottery studio · Muscat</p>
+      <h1 id="h-wheel" data-i="h1">Throw your first pot <em>before you book.</em></h1>
+      <p class="lede" data-i="lede">The wheel is turning and the clay is wet. Push it, pull it, see what it becomes. Then come and make it for real.</p>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <canvas id="flat" aria-hidden="true"></canvas>
+      <div class="glow" aria-hidden="true"></div>
+      <p class="touch" id="touch"><span data-i="hint">Drag the clay sideways to shape it. Pull the rim up to make it taller.</span></p>
+      <div class="read" id="read" role="status" aria-live="polite">
+        <b id="read-kind">A cup</b>
+        <span id="read-size">11.0 cm tall · 9.2 cm wide</span>
+        <span id="read-holds">Holds about 510 ml</span>
+        <span id="read-extra">370 g of clay</span>
+      </div>
+      <p class="warn" id="warn" role="alert" hidden></p>
+      <div class="flop" id="flop" hidden>
+        <b data-i="flopT">It flopped.</b>
+        <p data-i="flopP">Wet clay can only lean out so far before it gives way. Every potter's first one does this.</p>
+        <button class="btn btn-fire" type="button" id="again-flop" data-i="again">Start again</button>
+      </div>
+    </div>
+
+    <div class="bench" id="bench">
+      <fieldset class="row">
+        <legend data-i="lStart">Start from</legend>
+        <div class="chips" id="shapes-row">
+          <button type="button" data-shape="cylinder" aria-pressed="true" data-i="sCylinder">Cylinder</button>
+          <button type="button" data-shape="bowl" aria-pressed="false" data-i="sBowl">Bowl</button>
+          <button type="button" data-shape="cup" aria-pressed="false" data-i="sCup">Cup</button>
+          <button type="button" data-shape="vase" aria-pressed="false" data-i="sVase">Vase</button>
+          <button type="button" data-shape="jar" aria-pressed="false" data-i="sJar">Jar</button>
+          <button type="button" data-shape="bottle" aria-pressed="false" data-i="sBottle">Bottle</button>
+        </div>
+      </fieldset>
+      <div class="row sliders" id="sliders">
+        <label><span data-i="lHeight">Height</span><input type="range" id="s-height" min="4" max="28" step="0.5" value="11"><output id="o-height">11 cm</output></label>
+        <label><span data-i="lBelly">Belly</span><input type="range" id="s-belly" min="3" max="25" step="0.5" value="9"><output id="o-belly">9 cm</output></label>
+        <label><span data-i="lRim">Rim</span><input type="range" id="s-rim" min="3" max="25" step="0.5" value="9"><output id="o-rim">9 cm</output></label>
+      </div>
+      <fieldset class="row">
+        <legend><span data-i="lGlaze">Glaze</span> <b id="glaze-name">Celadon</b></legend>
+        <div class="glazes" id="glazes"></div>
+      </fieldset>
+      <div class="acts" id="acts-wet">
+        <button class="btn btn-fire" type="button" id="fire"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .2 1.600 1 2.500 2 2.500 0-3-1-5 1-9z" fill="currentColor"/></svg><span data-i="fire">Glaze and fire it</span></button>
+        <button class="btn btn-line" type="button" id="again" data-i="again">Start again</button>
+      </div>
+      <div class="acts" id="acts-fired" hidden>
+        <a class="btn btn-fire" href="#book" id="keep" data-i="keep">Book a class with this pot</a>
+        <button class="btn btn-line" type="button" id="another" data-i="another">Make another</button>
+      </div>
+      <p class="small" data-i="benchNote">On the real wheel the glaze goes on after a first firing, about a week later. Here it takes three seconds.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how" aria-labelledby="h-how">
+  <div class="wrap">
+    <p class="eyebrow" data-i="howE">How it goes</p>
+    <h2 id="h-how" data-i="howH">From a lump of clay to your kitchen shelf</h2>
+    <ol class="steps">
+      <li><b data-i="st1">Wedge</b><p data-i="st1p">Knead about 500 g of stoneware until there is no air left in it.</p></li>
+      <li><b data-i="st2">Centre</b><p data-i="st2p">Press it true on the spinning wheel. This is the hard part, and we stand beside you for it.</p></li>
+      <li><b data-i="st3">Open and pull</b><p data-i="st3p">Thumbs in, then draw the wall up between your fingers. Three pulls and it is a pot.</p></li>
+      <li><b data-i="st4">Trim</b><p data-i="st4p">Next day, when it is leather-hard, we turn the foot and add handles.</p></li>
+      <li><b data-i="st5">Bisque</b><p data-i="st5p">A first firing to 1,000 °C makes it hard enough to dip in glaze.</p></li>
+      <li><b data-i="st6">Glaze fire</b><p data-i="st6p">A second firing to 1,240 °C. It comes out about 12% smaller, glassy and food-safe.</p></li>
+    </ol>
+    <p class="note" data-i="howNote">Your pieces are ready to collect about three weeks after your class.</p>
+  </div>
+</section>
+
+<section class="sec sec-alt" id="classes" aria-labelledby="h-classes">
+  <div class="wrap">
+    <p class="eyebrow" data-i="clE">Classes</p>
+    <h2 id="h-classes" data-i="clH">Pick how deep you want to go</h2>
+    <div class="cards">
+      <article class="card">
+        <p class="tag" data-i="c1tag">Most people start here</p>
+        <h3 data-i="c1h">Wheel taster</h3>
+        <p data-i="c1p">Ninety minutes at the wheel. You throw two or three pots and keep the best one, glazed and fired.</p>
+        <ul><li data-i="c1a">90 minutes</li><li data-i="c1b">Up to 6 people</li><li data-i="c1c">One fired piece each</li></ul>
+        <p class="price"><b>OMR 14</b> <span data-i="perPerson">per person</span></p>
+        <a class="btn btn-ink" href="#book" data-pick="taster" data-i="bookThis">Book this</a>
+      </article>
+      <article class="card">
+        <h3 data-i="c2h">Four-week course</h3>
+        <p data-i="c2p">One evening a week. Centring, pulling, trimming and glazing, in that order, until your hands remember.</p>
+        <ul><li data-i="c2a">4 sessions of 2 hours</li><li data-i="c2b">Up to 6 people</li><li data-i="c2c">Clay and firings included</li></ul>
+        <p class="price"><b>OMR 52</b> <span data-i="perPerson">per person</span></p>
+        <a class="btn btn-ink" href="#book" data-pick="course" data-i="bookThis">Book this</a>
+      </article>
+      <article class="card">
+        <h3 data-i="c3h">Saturday clay for kids</h3>
+        <p data-i="c3p">Pinch pots, coil animals and a lot of mess, for ages 6 to 12. No wheel, all hands.</p>
+        <ul><li data-i="c3a">75 minutes</li><li data-i="c3b">Ages 6 to 12</li><li data-i="c3c">One painted piece each</li></ul>
+        <p class="price"><b>OMR 9</b> <span data-i="perChild">per child</span></p>
+        <a class="btn btn-ink" href="#book" data-pick="kids" data-i="bookThis">Book this</a>
+      </article>
+      <article class="card">
+        <h3 data-i="c4h">Private wheel for two</h3>
+        <p data-i="c4p">The studio after hours, two wheels side by side and a teacher to yourselves.</p>
+        <ul><li data-i="c4a">2 hours</li><li data-i="c4b">Two people</li><li data-i="c4c">Two fired pieces each</li></ul>
+        <p class="price"><b>OMR 16</b> <span data-i="perPerson">per person</span></p>
+        <a class="btn btn-ink" href="#book" data-pick="pair" data-i="bookThis">Book this</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="shapes" aria-labelledby="h-shapes">
+  <div class="wrap">
+    <p class="eyebrow" data-i="shE">Shapes to try</p>
+    <h2 id="h-shapes" data-i="shH">Six pots our students make in their first month</h2>
+    <div class="shelf" id="shelf"></div>
+  </div>
+</section>
+
+<section class="sec sec-dark" id="book" aria-labelledby="h-book">
+  <div class="wrap book">
+    <div>
+      <p class="eyebrow" data-i="bkE">Book</p>
+      <h2 id="h-book" data-i="bkH">Save your place at the wheel</h2>
+      <p class="lede" data-i="bkP">Tell us which class and when. We hold your place for 24 hours while you confirm.</p>
+      <div class="mine" id="mine" hidden>
+        <canvas id="mine-pic" width="220" height="220" aria-hidden="true"></canvas>
+        <div><b data-i="mineT">Your pot is coming with you</b><p id="mine-text"></p><button type="button" class="link" id="mine-drop" data-i="mineDrop">Leave it off the booking</button></div>
+      </div>
+    </div>
+    <form class="form" id="form" novalidate>
+      <label class="f"><span data-i="fClass">Class</span>
+        <select id="f-class" name="class">
+          <option value="taster" data-i="c1h">Wheel taster</option>
+          <option value="course" data-i="c2h">Four-week course</option>
+          <option value="kids" data-i="c3h">Saturday clay for kids</option>
+          <option value="pair" data-i="c4h">Private wheel for two</option>
+        </select>
+      </label>
+      <div class="f2">
+        <label class="f"><span data-i="fDate">Date</span><input type="date" id="f-date" name="date" required></label>
+        <label class="f"><span data-i="fTime">Time</span>
+          <select id="f-time" name="time"><option>10:00</option><option>13:00</option><option selected>16:30</option><option>19:00</option></select>
+        </label>
+      </div>
+      <div class="f2">
+        <label class="f"><span data-i="fPeople">People</span><input type="number" id="f-people" name="people" min="1" max="6" value="2" inputmode="numeric"></label>
+        <label class="f"><span data-i="fName">Your name</span><input type="text" id="f-name" name="name" autocomplete="name" required></label>
+      </div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="total"><span data-i="total">Total</span><b id="total">OMR 28</b></div>
+      <button class="btn btn-fire btn-wide" type="submit" data-i="send">Hold my place</button>
+      <p class="small" data-i="formNote">This is a demo. Nothing is sent and no payment is taken.</p>
+    </form>
+    <div class="done" id="done" hidden tabindex="-1">
+      <b data-i="doneT">Your place is held.</b>
+      <p id="done-text"></p>
+      <p class="small" data-i="doneNote">On a live site this would reach the studio by WhatsApp or email. Here, nothing was sent.</p>
+      <button class="btn btn-line" type="button" id="done-back" data-i="doneBack">Book another</button>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="visit" aria-labelledby="h-visit">
+  <div class="wrap visit">
+    <div>
+      <p class="eyebrow" data-i="viE">Visit</p>
+      <h2 id="h-visit" data-i="viH">A small room with six wheels and one very hot kiln</h2>
+      <p data-i="viP">Come by for a look before you book. There is usually tea, and always something coming out of the kiln.</p>
+    </div>
+    <dl class="facts">
+      <div><dt data-i="viWhere">Where</dt><dd data-i="viWhereV">Lane 12, Al Fakhar Quarter, Muscat</dd></div>
+      <div><dt data-i="viOpen">Open</dt><dd data-i="viOpenV">Tuesday to Sunday, 10 am to 9 pm</dd></div>
+      <div><dt data-i="viClosed">Closed</dt><dd data-i="viClosedV">Mondays, when the kiln cools</dd></div>
+      <div><dt data-i="viWear">Wear</dt><dd data-i="viWearV">Something you do not mind getting clay on. Short nails help.</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="ft">
+  <div class="wrap ft-in">
+    <p><b>Dawwar</b> <span data-i="ftLine">Clay, water, a wheel and some patience.</span></p>
+    <p>Dawwar is a fictional studio, made to show a website style. © 2026 · <a href="/templates/">More templates</a></p>
+  </div>
+</footer>
+</body>
+</html>
