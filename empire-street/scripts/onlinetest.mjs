@@ -251,7 +251,7 @@ try {
     const g = window.__es;
     g.room.entry.socket.addEventListener('message', ({ data }) => {
       const m = JSON.parse(data);
-      if (m.type === 'scene' && m.scene.chars.some(c => c[5].reach > 0.25 && c[4].apron)) window.sawStaffReach = true;
+      if (m.type === 'scene' && m.scene.chars.some(c => c[5].reach > 0.25 && c[4].attire === 'cashier' && c[4].apron)) window.sawStaffReach = true;
       if (m.type === 'handover' && m.item === 'burger' && g.flights.list.some(f => f.active && f.hand && f.kind === 'burger')) window.sawFoodPass = true;
       if (g.room.held.size > 0) window.sawCarriedItem = true;
     });
@@ -280,8 +280,8 @@ try {
         if (car.indicator) window.streetLife.add('signal');
         if (car.brakes > 0.9) window.streetLife.add('stop');
       }
-      for (const [, , z, , , pose] of packet.scene.chars) {
-        if (pose.wiping) window.streetLife.add('wipe');
+      for (const [, , z, , look, pose] of packet.scene.chars) {
+        if (pose.wiping && look.attire === 'utility') window.streetLife.add('wipe');
         if (pose.heldItem === 'wastebag' && pose.stride > 0.2) window.streetLife.add('carriedWaste');
         if (pose.mealTray && pose.sitting && z > 0) window.streetLife.add('patio');
       }

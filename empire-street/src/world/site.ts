@@ -217,7 +217,7 @@ class Employee extends Actor {
   rig: THREE.Mesh | null = null;
 
   constructor(pool: ItemPool, public def: StaffDef, seed: number) {
-    super(pool, staffLook(def.outfit, seed));
+    super(pool, staffLook(def.outfit, seed, def.role));
   }
 
   /** A forklift carries its load on the forks, low down in front. */

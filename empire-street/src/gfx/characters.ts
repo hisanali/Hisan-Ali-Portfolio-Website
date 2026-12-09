@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
-import type { ItemKind } from '../config/types';
+import type { ItemKind, StaffRole } from '../config/types';
+import { toque, wardrobeGeometry, type Attire, type WardrobePart } from './wardrobe';
 
 // Everyone in the game is a small jointed figure: a shaped body, a head with a face, arms that
 // bend at the elbow, legs that bend at the knee, hands and shoes, one of several haircuts, and
@@ -13,7 +14,8 @@ export interface Look {
   hair: number;
   shirt: number;
   pants: number;
-  hat: 'none' | 'cap' | 'chef' | 'tie';
+  hat: 'none' | 'cap' | 'chef' | 'tie' | 'beanie';
+  attire?: Attire;
   hatColor: number;
   scale: number;
   /** Which haircut, 0..HAIR_STYLES-1. */
@@ -48,7 +50,7 @@ const BUN = 3;
 const CURLY = 4;
 const QUIFF = 5;
 
-function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
+function pick<T>(arr: readonly T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
 export function randomLook(): Look {
   const look: Look = {
@@ -66,6 +68,24 @@ export function randomLook(): Look {
   }
   if (Math.random() < 0.14) { look.hat = 'cap'; look.hatColor = pick(CAPS); }
   if (Math.random() < 0.2) look.bag = pick(BAGS);
+  const cut = pick(['plain', 'plain', 'hoodie', 'knit', 'overshirt'] as const);
+  if (cut === 'plain') return look;
+  look.attire = cut;
+  look.sleeves = true;
+  look.shoes = pick([0xf1e4cf, 0x54443d, 0x44515c]);
+  look.shorts = false;
+  if (cut === 'hoodie') {
+    look.shirt = pick([0xb56c51, 0x5a857c, 0x9585a6, 0xcb995f]);
+    look.bag = 0;
+  } else if (cut === 'knit') {
+    look.shirt = pick([0xfff0d6, 0xe1eddd, 0xf4d9bc]);
+    look.hat = 'beanie';
+    look.hatColor = pick([0xb66b3e, 0x527e79, 0xbc9151, 0x914e58]);
+    look.bag = 0;
+  } else {
+    look.shirt = pick([0x647e95, 0x708569, 0xae7959]);
+    look.bag = pick([0xb57e47, 0x9e5f42, 0xd2a266]);
+  }
   return look;
 }
 
@@ -80,13 +100,16 @@ function light(color: number): boolean {
   return ((color >> 16) & 255) * 0.3 + ((color >> 8) & 255) * 0.59 + (color & 255) * 0.11 > 190;
 }
 
-export function staffLook(outfit: { shirt: number; pants: number; hat: Look['hat']; hatColor?: number }, seed: number): Look {
+export function staffLook(outfit: { shirt: number; pants: number; hat: Look['hat']; hatColor?: number }, seed: number, role?: StaffRole): Look {
   const hatColor = outfit.hatColor ?? 0xffffff;
   // Floor staff and cooks wear an apron that stands out against the shirt; managers wear a tie instead.
   let apron = 0;
   if (outfit.hat !== 'tie') apron = light(outfit.shirt) ? (light(hatColor) ? 0x3a4250 : hatColor) : 0xfff3df;
+  const attire = role === 'cleaner' ? 'utility' : outfit.hat === 'chef' ? 'cook'
+    : role === 'server' && outfit.hat === 'cap' ? 'cashier' : undefined;
+  if (attire === 'utility') apron = 0xc7d8ad;
   return {
-    skin: SKINS[seed % SKINS.length], hair: HAIRS[(seed * 3) % HAIRS.length],
+    attire, skin: SKINS[seed % SKINS.length], hair: HAIRS[(seed * 3) % HAIRS.length],
     shirt: outfit.shirt, pants: outfit.pants, hat: outfit.hat, hatColor, scale: 1,
     hairStyle: [SHORT, PONYTAIL, BOB, SHORT, QUIFF, BUN][seed % 6], sleeves: outfit.hat !== 'cap', shorts: false, skirt: 0,
     shoes: 0x26262c, apron, bag: 0,
@@ -119,7 +142,7 @@ export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
-  | 'torso' | 'hips' | 'head' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | WardrobePart | 'torso' | 'hips' | 'head' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'cloth';
 
@@ -132,8 +155,13 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'quiff', per: 1, shadow: false },
   { name: 'cap', per: 1, shadow: true }, { name: 'chef', per: 1, shadow: true }, { name: 'tie', per: 1, shadow: false },
   { name: 'front', per: 1, shadow: false }, { name: 'apron', per: 1, shadow: false }, { name: 'skirt', per: 1, shadow: true },
-  { name: 'bag', per: 1, shadow: true }, { name: 'mealTray', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
+  { name: 'shirtfront', per: 1, shadow: false }, { name: 'hoodie', per: 1, shadow: true }, { name: 'knit', per: 1, shadow: true },
+  { name: 'overshirt', per: 1, shadow: true }, { name: 'cook', per: 1, shadow: true },
+  { name: 'headscarf', per: 1, shadow: true }, { name: 'visor', per: 1, shadow: true }, { name: 'beanie', per: 1, shadow: true },
+  { name: 'waistApron', per: 1, shadow: false }, { name: 'tabard', per: 1, shadow: false },
+  { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'mealTray', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
 ];
+const partSpecs = new Map(PARTS.map(part => [part.name, part] as const));
 
 /** Darkens a part toward one end, which reads as soft shading where parts meet. */
 function gradient(geo: THREE.BufferGeometry, y0: number, y1: number, k0: number, k1: number) {
@@ -212,8 +240,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.capsule(0.074, 0.17, W, 0, -0.115, 0, { seg: 7, rings: 2 });
       break;
     case 'shoe':
-      b.sphere(0.085, W, 0, -0.238, 0.04, { seg: 8, rings: 5, sx: 0.92, sy: 0.7, sz: 1.5 });
-      b.box(0.14, 0.03, 0.245, 0x8a8a8a, 0, -0.3, 0.04);
+      b.slab([[-0.067,-0.053],[-0.043,-0.077],[0.046,-0.077],[0.067,-0.052],[0.079,0.088],
+        [0.066,0.145],[0.032,0.17],[-0.034,0.17],[-0.066,0.146],[-0.080,0.089]], 0.024,0xadaba7,0,-0.30,0);
+      b.sphere(0.086, W, 0, -0.236, 0.044, { seg: 8, rings: 5, sx: 0.91, sy: 0.76, sz: 1.43, rx: 0.18 });
       break;
 
     // ---- head and everything on it: measured from the centre of the head ----
@@ -266,10 +295,10 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.sphere(0.03, 0xdedede, 0, 0.272, -0.03, { seg: 5, rings: 3 });
       break;
     case 'chef':
-      b.cyl(0.244, 0.25, 0.13, 0xe9e9e9, 0, 0.11, -0.01, { seg: 14 });
-      b.sphere(0.27, W, 0, 0.36, -0.01, { seg: 12, sy: 0.6 });
-      for (const [x, z] of [[-0.14, 0.09], [0.14, 0.09], [-0.13, -0.12], [0.13, -0.12]]) b.sphere(0.14, W, x, 0.4, z, { seg: 7 });
+      toque(b);
       break;
+    default:
+      return wardrobeGeometry(name);
   }
   return b.geometry();
 }
@@ -312,22 +341,23 @@ export interface Pose {
 }
 
 export class CharacterRenderer {
-  private meshes = {} as Record<PartName, THREE.InstancedMesh>;
-  private counts = {} as Record<PartName, number>;
+  private meshes = new Map<PartName, THREE.InstancedMesh>();
 
-  constructor(scene: THREE.Scene, private capacity = 128) {
-    for (const part of PARTS) {
-      const mesh = new THREE.InstancedMesh(partGeometry(part.name), MAT.instancedVC, capacity * part.per);
-      mesh.castShadow = part.shadow;
-      mesh.frustumCulled = false;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.setColorAt(0, col.set(0xffffff));
-      mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
-      mesh.count = 0;
-      this.meshes[part.name] = mesh;
-      this.counts[part.name] = 0;
-      scene.add(mesh);
-    }
+  constructor(private scene: THREE.Scene, private capacity = 128) {}
+
+  /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
+  private createBatch(name: PartName) {
+    const part = partSpecs.get(name)!;
+    const mesh = new THREE.InstancedMesh(partGeometry(name), MAT.instancedVC, this.capacity * part.per);
+    mesh.castShadow = part.shadow;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.setColorAt(0, col.set(0xffffff));
+    mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+    mesh.count = 0;
+    this.meshes.set(name, mesh);
+    this.scene.add(mesh);
+    return mesh;
   }
 
   recording: Parameters<CharacterRenderer['draw']>[] | null = null;
@@ -338,7 +368,7 @@ export class CharacterRenderer {
   private cull = false;
 
   begin(camera?: THREE.Camera) {
-    for (const part of PARTS) this.counts[part.name] = 0;
+    for (const mesh of this.meshes.values()) mesh.count = 0;
     this.cull = !!camera;
     if (camera) {
       camera.updateMatrixWorld();
@@ -347,12 +377,12 @@ export class CharacterRenderer {
   }
 
   private add(name: PartName, color: number, m: THREE.Matrix4) {
-    const mesh = this.meshes[name];
-    const i = this.counts[name];
+    const mesh = this.meshes.get(name) ?? this.createBatch(name);
+    const i = mesh.count;
     if (i >= mesh.instanceMatrix.count) return;
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, col.set(color));
-    this.counts[name] = i + 1;
+    mesh.count = i + 1;
   }
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose) {
@@ -385,9 +415,15 @@ export class CharacterRenderer {
     const lean = pose.wiping ? 0.34 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : -sw * 0.16 * st;
     xform(body, root, 0, HIP, 0, lean, twist, 0);
-    this.add('torso', look.shirt, body);
-    if (look.apron) this.add('apron', look.apron, body);
-    if (look.bag) this.add('bag', look.bag, body);
+    const cut = look.attire;
+    const top = cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
+    this.add(top, look.shirt, body);
+    if (cut === 'overshirt') this.add('shirtfront', 0xffefd9, body);
+    if (look.apron) {
+      const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
+      this.add(apron, look.apron, body);
+    }
+    if (look.bag) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
     if (look.hat === 'tie') {
       this.add('front', 0xffffff, body);
       this.add('tie', look.hatColor, body);
@@ -401,14 +437,18 @@ export class CharacterRenderer {
     xform(headM, body, 0, HEAD_Y + 0.004 * breathe * still, 0, nod, glance - twist * 0.7, 0);
     this.add('head', look.skin, headM);
     const style = (look.hairStyle ?? SHORT) % HAIR_STYLES;
-    const hatted = look.hat === 'cap' || look.hat === 'chef';
+    const visor = look.hat === 'cap' && cut === 'cashier';
+    const hatted = (look.hat === 'cap' && !visor) || look.hat === 'chef' || look.hat === 'beanie';
     this.add('scalp', look.hair, headM);
     if (style === BOB) this.add('bob', look.hair, headM);
     else if (style === PONYTAIL) this.add('tail', look.hair, headM);
     // Whatever stands up on top of the head does not fit under a hat.
     if (!hatted) this.add(style === BUN ? 'bun' : style === CURLY ? 'curls' : style === QUIFF ? 'quiff' : 'fringe', look.hair, headM);
     if (!hatted && style === BUN) this.add('fringe', look.hair, headM);
-    if (look.hat === 'cap') this.add('cap', look.hatColor, headM);
+    if (look.hat === 'cap') {
+      const headwear = visor ? 'visor' : cut === 'utility' ? 'headscarf' : 'cap';
+      this.add(headwear, look.hatColor, headM);
+    } else if (look.hat === 'beanie') this.add('beanie', look.hatColor, headM);
     else if (look.hat === 'chef') this.add('chef', look.hatColor, headM);
 
     // ---- hips and legs ----
@@ -496,10 +536,8 @@ export class CharacterRenderer {
   }
 
   end() {
-    for (const part of PARTS) {
-      const mesh = this.meshes[part.name];
-      const n = this.counts[part.name];
-      mesh.count = n;
+    for (const mesh of this.meshes.values()) {
+      const n = mesh.count;
       mesh.visible = n > 0;
       if (!n) continue;
       for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!]) {
