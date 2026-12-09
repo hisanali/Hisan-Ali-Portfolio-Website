@@ -24,12 +24,16 @@ export interface Member {
   number: number;
   profile: Profile;
   state: PlayerState | null;
+  pose?: Position;
+  bikeSeats?: boolean;
+  driver?: number;
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
   number: number;
   host: boolean;
   foodPass?: boolean;
+  bikeSeats?: boolean;
   world: SaveData | null;
   players: Member[];
 }

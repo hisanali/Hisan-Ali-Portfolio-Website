@@ -143,8 +143,7 @@ export function inboundDoor(b: Builder) {
   // the frame and the shutter, partly rolled up
   for (const x of [-1.25, 1.25]) b.box(0.16, 2.7, 0.24, 0x5a6472, x, 0, -0.5);
   b.box(2.66, 0.36, 0.3, 0x5a6472, 0, 2.6, -0.5, { r: 0.04 });
-  for (let i = 0; i < 6; i++) b.box(2.34, 0.15, 0.06, i % 2 ? 0xc9d1da : 0xb5bec8, 0, 1.55 + i * 0.17, -0.55);
-  b.box(2.34, 1.55, 0.04, 0x2b2f36, 0, 0, -0.6);
+  b.box(2.34, 2.65, 0.04, 0x2b3439, 0, 0, -0.6);
   for (const x of [-1.05, 1.05]) b.box(0.24, 0.32, 0.2, 0x26282f, x, 0.15, -0.36, { r: 0.04 });
   // signal light
   b.box(0.24, 0.12, 0.12, DARK, 1.1, 2.98, -0.42);
@@ -168,8 +167,10 @@ export function parcelSorter(b: Builder, tier: number) {
   for (const z of [-0.36, 0.26]) b.box(0.08, 0.7, 0.08, DARK, 0.0, 0.82, z);
   b.box(0.12, 0.12, 0.7, trim, 0.0, 1.52, -0.05, { r: 0.03 });
   b.box(0.02, 0.02, 0.5, 0xe8503a, 0.0, 1.45, -0.05);
-  // a parcel on the belt and the screen
-  b.box(0.26, 0.15, 0.2, 0xc9a26b, 0.32, 0.845, -0.05, { r: 0.01 });
+  // Loading rollers lead into the scanner. The moving carton belongs to DepotMotion.
+  for (let i = 0; i < 5; i++) b.cyl(.033, .033, .45, STEEL, -.41 + i*.23, .594, -.05, {rx: Math.PI/2, seg: 8});
+  b.box(.61, .22, .045, trim, .68, .42, .365);
+  b.box(.46, .035, .014, 0xf5d584, .68, .514, .396);
   b.box(0.36, 0.26, 0.05, DARK, 1.15, 1.1, -0.42, { r: 0.02 });
   b.box(0.3, 0.2, 0.01, 0x7cc7ea, 1.15, 1.13, -0.39);
   b.box(0.05, 0.3, 0.05, STEEL_D, 1.15, 0.82, -0.42);

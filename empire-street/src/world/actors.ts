@@ -35,6 +35,8 @@ export class Actor {
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
+  passenger = false;
+  rearOccupied = false;
   cycling = false;
   pedal = 0;
   curling = false;
@@ -117,6 +119,8 @@ export class Actor {
     const s = this.look.scale;
     // Level with the hands; a seated customer's food sits on the table instead.
     if (this.mealTray && this.sitting) return out.set(this.x + Math.sin(this.rot) * 0.68, TRAY_TABLE_Y, this.z + Math.cos(this.rot) * 0.68);
+    if (this.passenger) return out.set(this.x, this.y + 0.81*s, this.z);
+    if (this.cycling && this.rearOccupied) return out.set(this.x + Math.sin(this.rot)*.50*s, this.y+.94*s, this.z + Math.cos(this.rot)*.50*s);
     if (this.cycling) return out.set(this.x - Math.sin(this.rot)*0.43*s, this.y + 0.64*s, this.z - Math.cos(this.rot)*0.43*s);
     const h = this.sitting ? 0.68 : 0.74;
     return out.set(this.x + Math.sin(this.rot) * 0.46 * s, this.y + h * s, this.z + Math.cos(this.rot) * 0.46 * s);
@@ -131,6 +135,7 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       pose.phase = this.phase;
+      pose.passenger = this.passenger || undefined;
       pose.pedal = this.cycling ? this.pedal : undefined;
       pose.groceryBasket = this.groceryBasket || undefined;
       pose.mealTray = this.mealTray || undefined;
@@ -169,6 +174,7 @@ export class Player extends Actor {
   capacity(level: number) { return playerCarry(level); }
 
   move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0) {
+    if (this.passenger) return;
     this.cycling = this.bikeSelected && this.z >= 0;
     const max = playerSpeed(speedLevel) * (this.cycling ? 1.72 : 1);
     // "Up" on the stick walks into the screen whichever way the camera is turned.

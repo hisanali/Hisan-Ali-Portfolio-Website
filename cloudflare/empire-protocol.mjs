@@ -96,6 +96,9 @@ export function validScene(scene) {
         (v[5].groceryBasket === undefined || typeof v[5].groceryBasket === 'boolean') &&
         (v[5].curling === undefined || typeof v[5].curling === 'boolean') &&
         (v[5].wiping === undefined || typeof v[5].wiping === 'boolean') &&
+        (v[5].forklift === undefined || (['forklift1','forklift2'].includes(v[5].forklift) &&
+          Number.isInteger(v[5].forkCount) && v[5].forkCount >= 0 && v[5].forkCount <= 256 &&
+          (v[5].forkItem === undefined || ['freight','parcel'].includes(v[5].forkItem)))) &&
         (v[5].heldItem === undefined || id(v[5].heldItem)) &&
         num(v[5].phase) &&
         num(v[5].stride),

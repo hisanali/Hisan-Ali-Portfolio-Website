@@ -1,3 +1,4 @@
+import { DepotMotion, receivingHeader } from '../gfx/northgate';
 import { FactoryMotion } from '../gfx/cogwell';
 import { breakfastKitchen, concierge, GuestSuite, HotelServiceMotion, type BedState } from '../gfx/gilded-key';
 import { WorkoutStation, GymUtilityMotion, gymUtility } from '../gfx/iron-tide';
@@ -138,7 +139,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion | HotelServiceMotion | FactoryMotion; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion | HotelServiceMotion | FactoryMotion | DepotMotion; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -247,7 +248,11 @@ class Employee extends Actor {
     this.rig.visible = visible;
     this.rig.position.set(this.x, 0, this.z);
     this.rig.rotation.y = this.rot;
-    if (visible) chars.draw(this.x - Math.sin(this.rot) * 0.32, 0.54, this.z - Math.cos(this.rot) * 0.32, this.rot, this.look, RIDING);
+    if (visible) {
+      const item = this.stack.items[0]?.kind;
+      chars.draw(this.x - Math.sin(this.rot) * 0.32, 0.54, this.z - Math.cos(this.rot) * 0.32, this.rot, this.look,
+        { ...RIDING, forklift: this.def.id, forkItem: item === 'parcel' || item === 'freight' ? item : undefined, forkCount: this.stack.count });
+    }
     this.stackBase(v3);
     this.stack.update(dt, v3.x, v3.y, v3.z, this.rot, visible);
   }
@@ -674,7 +679,7 @@ export class Site {
     else if (p.def.model === 'assembly') M.assemblyLine(b, p.tier);
     else if (p.def.model === 'cnc') M.cncMill(b, p.tier);
     else if (p.def.model === 'robotcell') M.robotCell(b, p.tier);
-    else if (p.def.model === 'inbound') M.inboundDoor(b);
+    else if (p.def.model === 'inbound') { M.inboundDoor(b); receivingHeader(b, p.def.id === 'inbound2'); }
     else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
@@ -693,6 +698,7 @@ export class Site {
     else M.crates(b);
     if (p.heat instanceof CookingEffects) p.heat.release();
     if (p.def.model === 'press' || p.def.model === 'assembly' || p.def.model === 'cnc' || p.def.model === 'robotcell') p.heat = new FactoryMotion(p.def.model, p.tier);
+    else if (p.def.model === 'inbound' || p.def.model === 'sorter') p.heat = new DepotMotion(p.def.model);
     else if (this.def.id === 'hotel' && (p.def.model === 'keys' || p.def.model === 'grill')) p.heat = new HotelServiceMotion(p.def.model);
     else if (this.def.id === 'gym' && (p.def.model === 'washer' || p.def.model === 'blender')) p.heat = new GymUtilityMotion(p.def.model);
     else if (concession) p.heat = concession;
@@ -1072,7 +1078,7 @@ export class Site {
     for (const pad of this.pads) {
       const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
       pad.mesh.scale.set(s, s, 1);
-      const onPad = (p: Player) => Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
+      const onPad = (p: Player) => !p.passenger && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
       const pl = onPad(this.ctx.player) ? this.ctx.player : this.ctx.friends?.().find(onPad);
       if (!pl) { pad.dwell = 0; continue; }
       pad.dwell += dt;
@@ -1209,6 +1215,7 @@ export class Site {
     const e = new Employee(this.ctx.items, def, this.staff.length + def.id.length);
     if (def.vehicle === 'forklift') {
       const rig = M.forkliftMesh();
+      rig.visible = false;
       e.rig = rig;
       this.ctx.stage.scene.add(rig);
     }
@@ -1858,7 +1865,7 @@ export class Site {
 
   /** Is somebody there to serve at this checkout: its cashier, or the player standing in? */
   private onCounter(s: ServiceRT): boolean {
-    return (this.active && inZone(this.ctx.player, s.zone)) || !!this.ctx.friends?.().some(p => inZone(p, s.zone));
+    return (this.active && !this.ctx.player.passenger && inZone(this.ctx.player, s.zone)) || !!this.ctx.friends?.().some(p => !p.passenger && inZone(p, s.zone));
   }
 
   private staffed(s: ServiceRT): boolean {
@@ -2568,7 +2575,7 @@ export class Site {
               const shelfY = dir === 0 ? 0.988 : 1.009;
               const hand = new THREE.Vector3(windowX + dir * 0.32, shelfY, s.def.z + forward * 0.32);
               v1.set(windowX - dir * 1.25, 0.95, s.def.z - forward * 1.25);
-              const clerk = server?.atPost ? server : [this.ctx.player, ...(this.ctx.friends?.() ?? [])].find(actor => inZone(actor, s.zone));
+              const clerk = server?.atPost ? server : [this.ctx.player, ...(this.ctx.friends?.() ?? [])].find(actor => !actor.passenger && inZone(actor, s.zone));
               clerk?.reachToward(target.x, target.z);
               if (target instanceof Customer) target.reachToward(windowX, s.def.z, 0.2);
               const to = target instanceof Car
@@ -2862,6 +2869,7 @@ export class Site {
   // ---- player interaction -------------------------------------------------
 
   private playerInteract(dt: number, pl: Player) {
+    if (pl.passenger) return;
     const ctx = this.ctx;
     const save = ctx.save;
     pl.transferTimer -= dt;
@@ -3403,7 +3411,7 @@ export class Site {
     for (const p of this.producers) {
       if (!p.heat) continue;
       const active = powered && (remote ? !!p.roomHeat : this.live && p.working);
-      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics || p.heat instanceof ConcessionMotion || p.heat instanceof HotelServiceMotion || p.heat instanceof FactoryMotion) {
+      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics || p.heat instanceof ConcessionMotion || p.heat instanceof HotelServiceMotion || p.heat instanceof FactoryMotion || p.heat instanceof DepotMotion) {
         const duration = p.def.time * this.prodTimeMult;
         const phase = (remote ? (time + p.def.x) % duration : p.timer) / duration;
         p.heat.update(active, time + p.def.x, phase);
@@ -3422,6 +3430,23 @@ export class Site {
 
   applyPumpScene(cars: Vehicle[]) {
     for (const s of this.services) s.roomPump = cars.find(c => c.pump?.id === s.def.id)?.pump;
+  }
+
+  drawRoomForklift(id: string, item: 'freight' | 'parcel' | undefined, count: number, x: number, z: number, rot: number, dt: number) {
+    const driver = this.staff.find(e => e.def.id === id);
+    if (!driver?.rig) return;
+    driver.x = x + Math.sin(rot) * .32;
+    driver.z = z + Math.cos(rot) * .32;
+    driver.rot = rot;
+    driver.rig.visible = true;
+    driver.rig.position.set(driver.x, 0, driver.z);
+    driver.rig.rotation.y = rot;
+    driver.stackBase(v3);
+    if (driver.stack.count !== count || driver.stack.items[0]?.kind !== item) {
+      driver.stack.clear();
+      if (item) for (let i = 0; i < count; i++) driver.stack.push(item, item, v3.x, v3.y, v3.z);
+    }
+    driver.stack.update(dt, v3.x, v3.y, v3.z, rot, true);
   }
 
   roomCars(): Vehicle[] {

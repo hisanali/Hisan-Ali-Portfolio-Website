@@ -436,3 +436,9 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
     padding: 14px 18px;
   }
 }
+
+.bike-hop-off {
+  position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  border: 1px solid #ffffff70; border-radius: 1.2rem; padding: .58em 1.1em; background: #263841ed;
+  color: white; font: inherit; font-weight: 700; pointer-events: auto; touch-action: manipulation;
+}

@@ -5,7 +5,7 @@ import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'works' | 'hotel' | 'training' | 'market' | 'parlour';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'depot' | 'works' | 'hotel' | 'training' | 'market' | 'parlour';
 export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market' | 'parlour';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
@@ -60,6 +60,15 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
       for (const x of [0.45, w - 0.52]) rect(ctx, x, 0.44, 0.071, d - 2.12, 0x8ab1a5);
       break;
     }
+    case 'depot':
+      rect(ctx, 0, 0, w, d, 0xa9afa9);
+      grid(ctx, w, d, 2.4, 2.4, .025, 0x969d99);
+      // Mark the forklift aisle and the pedestrian crossing directly in the floor finish.
+      for (const y of [7.85, 9.35]) rect(ctx, .4, y, w-.8, .077, 0xe1b760);
+      for (let y=7.98; y<9.32; y+=.31) rect(ctx, 9.82, y, 1.51, .16, 0xe4e2cc);
+      for (const x of [9.83,11.26]) rect(ctx,x,.5,.066,4.88,0x5e8079);
+      for (const y of [1.62,2.62,3.62,4.62]) rect(ctx,10.28,y,.55,.075,0xe4e2cc);
+      break;
     case 'works':
       rect(ctx,0,0,w,d,0xa5acaa);
       grid(ctx,w,d,2.1,2.1,.029,0x949b97);

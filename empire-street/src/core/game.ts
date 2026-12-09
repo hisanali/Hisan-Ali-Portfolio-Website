@@ -13,7 +13,7 @@ import { Flights, ItemPool } from '../gfx/items';
 import { Bubbles } from '../gfx/labels';
 import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
-import type { AABB } from '../world/nav';
+import { resolveCircle, type AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
 import { eastLimit, EXCHANGE, GATES, Street, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
@@ -886,6 +886,7 @@ export class Game {
   }
 
   travel(siteId: string) {
+    this.room?.leaveBicycle();
     this.home.leave();
     if (siteId === 'home') {
       this.player.x = HOME.door;
@@ -925,7 +926,19 @@ export class Game {
     if (save) this.persist();
   }
 
+  stepOffBicycle() {
+    const player = this.player, obstacles = this.playerObstacles();
+    for (const side of [1, -1]) {
+      const beside = { x: player.x + side * .64 * Math.cos(player.rot), z: player.z - side * .64 * Math.sin(player.rot) };
+      if (beside.z >= 0 && !resolveCircle(beside, .38, obstacles)) {
+        player.x = beside.x; player.z = beside.z; return;
+      }
+    }
+    resolveCircle(player, .38, obstacles);
+  }
+
   selectBicycle(on: boolean) {
+    this.room?.leaveBicycle();
     this.player.bikeSelected = on;
     this.player.cycling = on && this.player.z >= 0;
     try { localStorage.setItem('empire-street-travel', on ? 'bicycle' : 'walk'); } catch {}
@@ -1364,6 +1377,7 @@ export class Game {
       this.input.update();
       this.player.move(dt, this.input, this.save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
       this.home.update(dt, this.time, true);
+      this.room.placePassengers();
       this.pickActiveSite();
       for (const s of this.sites) s.animateProps(dt);
       this.particles.update(dt);
@@ -1390,6 +1404,7 @@ export class Game {
     if (this.bot) this.bot(dt);
     this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
     this.home.update(dt, this.time);
+    this.room?.placePassengers();
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
     this.flights.update(dt);

@@ -357,6 +357,10 @@ export interface Pose {
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   riding?: boolean;
   pedal?: number;
+  passenger?: boolean;
+  forklift?: string;
+  forkItem?: 'freight' | 'parcel';
+  forkCount?: number;
   /** Flat on the back with the head toward -z (asleep in a bed); `ry` is ignored. */
   lying?: boolean;
 }
@@ -420,10 +424,10 @@ export class CharacterRenderer {
     const breathe = Math.sin(pose.phase * 0.9 + own);
     const cycling = pose.pedal !== undefined;
     const riding = cycling || !!pose.riding;
-    const sitting = pose.sitting || riding;
+    const sitting = pose.sitting || riding || !!pose.passenger;
 
     // The body sinks a little at each end of a stride, when both feet are apart.
-    const drop = sitting ? SIT_DROP : -0.06 * st * sw * sw + 0.007 * breathe * still;
+    const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -0.06 * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
@@ -509,6 +513,9 @@ export class CharacterRenderer {
         const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
         thigh = -Math.atan2(forward, down) - bend;
         knee = 2 * bend;
+      } else if (pose.passenger) {
+        thigh = -1.09;
+        knee = 1.74;
       } else if (riding) {
         thigh = -1.3;
         knee = 1.15;
@@ -540,6 +547,10 @@ export class CharacterRenderer {
         upper = -0.45;
         elbow = -2.18;
         splay = -side * 0.05;
+      } else if (pose.passenger) {
+        upper = -0.66;
+        elbow = -1.16;
+        splay = -side * 0.11;
       } else if (riding) {
         upper = -1.72;
         elbow = -0.2;

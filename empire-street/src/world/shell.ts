@@ -1,3 +1,4 @@
+import { depotWall } from '../gfx/northgate';
 import { factoryWall } from '../gfx/cogwell';
 import { apartmentLights, NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
@@ -62,7 +63,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   furniture: { floor: 'plank', wall: 'brick', deco: ['books', 'plants'] },
   hotel: { floor: 'hotel', wall: 'plain', deco: [] },
   factory: { floor: 'works', wall: 'brick', deco: [] },
-  warehouse: { floor: 'concrete', wall: 'plain', deco: ['art', 'books'] },
+  warehouse: { floor: 'depot', wall: 'plain', deco: [] },
   mall: { floor: 'terrazzo', wall: 'plain', deco: ['plants', 'art'] },
   airport: { floor: 'terrazzo', wall: 'plain', deco: ['art', 'plants'] },
 };
@@ -148,6 +149,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const market = owned && def.id === 'supermarket';
   const petrol = owned && def.id === 'petrol';
   const wash = owned && def.id === 'carwash';
+  const warehouse = owned && def.id === 'warehouse';
   const factory = owned && def.id === 'factory';
   const hotel = owned && def.id === 'hotel';
   const gym = owned && def.id === 'gym';
@@ -191,7 +193,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market || parlour || wash || petrol || fashion || electronics || cinema || gym || hotel || factory) {
+  if (market || parlour || wash || petrol || fashion || electronics || cinema || gym || hotel || factory || warehouse) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -307,6 +309,9 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (market) {
       marketEntrance(b, t);
       obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
+    } else if (warehouse) {
+      depotWall(b, D);
+      obstacles.push({x0: 15.37, x1: 19.34, z0: -D, z1: -D + 0.85});
     } else if (factory) {
       factoryWall(b,D);
     } else if (hotel) {
@@ -360,7 +365,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (!market && !parlour && !petrol && !fashion && !electronics && !cinema && !gym && !hotel && !factory && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!market && !parlour && !petrol && !fashion && !electronics && !cinema && !gym && !hotel && !factory && !warehouse && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
