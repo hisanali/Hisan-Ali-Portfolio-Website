@@ -79,6 +79,24 @@ try {
     const behindBasin = player.z < water.position.z - 0.8;
     player.x = water.position.x + 2.5; player.z = 1;
     walk(0, 1, 60);
+    const wallStop = player.z;
+    const lane = [[1.12,-2.46], [1.90,-3.55], [2.02,-4.85], [1.77,-5.96], [1.02,-6.81]];
+    const circuits = [-1, 1].map(side => {
+      player.x = water.position.x;
+      player.z = 0.9;
+      player.vx = player.vz = 0;
+      const route = [[0,-1.4], ...lane.map(([x,z]) => [side*x,z]), [0,-7.10],
+        ...lane.slice().reverse().map(([x,z]) => [-side*x,z]), [0,-1.4], [0,0.9]];
+      return route.every(([x,z]) => {
+        for (let frame = 0; frame < 130; frame++) {
+          const dx = water.position.x + x - player.x, dz = z - player.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance < 0.11) return true;
+          player.move(1/60, { x: dx/distance, y: -dz/distance }, 0, g.playerObstacles(), 0);
+        }
+        return false;
+      });
+    });
     // The sign face must move relative to its backing from both sides of the street,
     // even with real-time shadows off. A word painted on the board would give zero.
     const board = g.sites[0].shell.group.getObjectByName('shop-sign-burger');
@@ -95,7 +113,7 @@ try {
       letters.scale.z = 1;
       relief.push(different(flat, pixels()));
     }
-    return { shadows, idle, flow, basinStop, behindBasin, wallStop: player.z, relief };
+    return { shadows, idle, flow, basinStop, behindBasin, wallStop, circuits, relief };
   });
   const terraces = await page.evaluate(() => {
     const g = window.__es, player = g.player, checks = [];
@@ -158,6 +176,7 @@ try {
   assert.ok(result.relief.every(n => n > 100), 'raised lettering moves against the backing in both views: ' + result.relief);
   assert.deepEqual(errors, []);
   assert.ok(result.shadows.every(n => n > 100), 'visible moving-car shadow at each heading and quality: ' + result.shadows);
+  assert.ok(result.circuits.every(Boolean), 'walk a full loop in each direction and exit the garden gate');
   assert.equal(result.idle, 0, 'frozen fountain remains still');
   assert.ok(result.flow > 100, 'visible fountain flow: ' + result.flow);
   assert.ok(result.basinStop > 1.30 && result.basinStop < 1.85 && result.behindBasin && result.wallStop > 0.3,
