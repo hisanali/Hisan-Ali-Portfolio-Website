@@ -1,4 +1,5 @@
 import { Builder, shade } from './builder';
+import { wrappingDesk } from './thread-co';
 import { flatLetters } from './shop-letters';
 import { canopy } from './decor';
 import type { ServiceDef, ThemeDef } from '../config/types';
@@ -250,8 +251,11 @@ export function checkoutLane(b: Builder, theme: ThemeDef, shop: string): WorkLig
     }
   }
   worktop(b, 0.99, 2.37, 0.13, 0.82, 0.09, theme.counterTop);
-  b.box(0.65, 0.023, 1.13, boutique ? 0xa4886d : 0x323a3a, -0.081, 0.909, -0.54, { r: 0.011 });
-  for (const x of [-0.408, 0.247]) b.box(0.028, 0.042, 1.14, STEEL, x, 0.907, -0.54);
+  if (shop === 'fashion') wrappingDesk(b);
+  else {
+    b.box(0.65, 0.023, 1.13, boutique ? 0xa4886d : 0x323a3a, -0.081, 0.909, -0.54, { r: 0.011 });
+    for (const x of [-0.408, 0.247]) b.box(0.028, 0.042, 1.14, STEEL, x, 0.907, -0.54);
+  }
   b.box(0.60, 0.032, 0.22, STEEL, -0.09, 0.911, 0.132);
   b.box(0.37, 0.014, 0.153, 0x284340, -0.09, 0.941, 0.132);
   b.box(0.24, 0.006, 0.016, 0xb8c9b5, -0.09, 0.956, 0.132, { ry: 0.26 });

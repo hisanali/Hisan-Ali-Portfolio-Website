@@ -1,3 +1,4 @@
+import { boutiqueBag } from './thread-co';
 import * as THREE from 'three';
 import type { ItemKind } from '../config/types';
 import { softTwist, waferCone } from './polar-scoop';
@@ -14,7 +15,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   timber: 0.17, plank: 0.11, chair: 0.14, sidetable: 0.14, sofa: 0.19, keycard: 0.04, tray: 0.17, bottle: 0.36,
   coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
   handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
-  paperbag: 0.43, dessertbox: 0.34, grocerybag: 0.51, wastebag: 0.37, cash: 0.085, trash: 0.14,
+  paperbag: 0.43, dessertbox: 0.34, grocerybag: 0.51, boutiquebag: 0.46, wastebag: 0.37, cash: 0.085, trash: 0.14,
 };
 
 export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
@@ -36,6 +37,9 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
         b.panel(0.047, 0.044, Math.PI, 0xd48b8e, 0, 0.118, side * 0.148, { ry: side < 0 ? Math.PI : 0, seg: 8, sz: 0.26 });
       }
       b.box(0.205, 0.03, 0.035, 0xc09d72, 0, 0.312, 0, { r: 0.009 });
+      break;
+    case 'boutiquebag':
+      boutiqueBag(b);
       break;
     case 'grocerybag':
       b.box(0.405, 0.345, 0.235, 0xbc8d54, 0, 0, 0);
@@ -372,7 +376,7 @@ const CAPACITY: Record<ItemKind, number> = {
   produce: 260, fruit: 96, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
   timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160,
   coil: 140, panel: 200, gearbox: 160, appliance: 160, robot: 120, freight: 140, parcel: 260,
-  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, dessertbox: 36, grocerybag: 40, wastebag: 32, cash: 640, trash: 60,
+  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, dessertbox: 36, grocerybag: 40, boutiquebag: 40, wastebag: 32, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);

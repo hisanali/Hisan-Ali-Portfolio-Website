@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { flowerBox } from '../gfx/flower-boxes';
+import { fashionWindow } from '../gfx/retail-shelves';
+import { atelierWall, type FashionWindow } from '../gfx/thread-co';
 import { fuelPylon, roadMartWall } from '../gfx/turbo-fuel';
 import { washPlantWall, washPylon } from '../gfx/sparkle-bay';
 import { marketEntrance } from '../gfx/fresh-basket';
@@ -24,6 +26,7 @@ export interface Shell {
   /** Local-space collision boxes. */
   obstacles: AABB[];
   width: number;
+  fashionDisplay?: FashionWindow;
 }
 
 /** How the floors above each district's shops are built, and the colours they come in. */
@@ -46,7 +49,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   icecream: { floor: 'parlour', wall: 'parlour', deco: [] },
   carwash: { floor: 'tile', wall: 'tiles', deco: [] },
   petrol: { floor: 'tile', wall: 'tiles', deco: [] },
-  fashion: { floor: 'terrazzo', wall: 'stripes', deco: ['art', 'plants'] },
+  fashion: { floor: 'terrazzo', wall: 'stripes', deco: [] },
   electronics: { floor: 'tile', wall: 'plain', deco: ['art', 'books'] },
   cinema: { floor: 'carpet', wall: 'plain', deco: ['art', 'art'] },
   gym: { floor: 'concrete', wall: 'wood', deco: ['plants', 'bottles'] },
@@ -139,6 +142,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const market = owned && def.id === 'supermarket';
   const petrol = owned && def.id === 'petrol';
   const wash = owned && def.id === 'carwash';
+  const fashion = owned && def.id === 'fashion';
+  let fashionDisplay: FashionWindow | undefined;
   const parlour = owned && def.id === 'icecream';
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
   b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
@@ -174,7 +179,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market || parlour || wash || petrol) {
+  if (market || parlour || wash || petrol || fashion) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -290,6 +295,13 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (market) {
       marketEntrance(b, t);
       obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
+    } else if (fashion) {
+      atelierWall(b, D);
+      fashionDisplay = fashionWindow();
+      b.box(2.16, 0.46, 0.79, 0x725040, 4.52, 0, -0.91, { r: 0.035 });
+      fashionDisplay.position.set(4.52, 0.45, -0.91);
+      group.add(fashionDisplay);
+      obstacles.push({ x0: 3.40, x1: 5.64, z0: -1.33, z1: -0.49 });
     } else if (petrol) {
       roadMartWall(b, D, t);
     } else if (wash) {
@@ -321,7 +333,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (!market && !parlour && !petrol && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!market && !parlour && !petrol && !fashion && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
@@ -408,5 +420,5 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   sign.position.set(sh.w / 2, BACK_H + 1.04, -D + 0.06);
   group.add(sign);
 
-  return { group, obstacles, width: W };
+  return { group, obstacles, width: W, fashionDisplay };
 }

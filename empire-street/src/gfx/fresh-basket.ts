@@ -188,8 +188,11 @@ export function marketFacing(p: Object3D, kind: string, i: number) {
   return kind === 'milk' ? 0xffffff : [0xff9c58, 0xb6cb88, 0xf6cd59, 0xe6a293][col];
 }
 
+const APPAREL_LABELS: Record<string, [string, number]> = { tee: ['TEES', 0xaa7168], jeans: ['DENIM', 0x52687b], sneakers: ['SHOES', 0x6b7b72] };
+
 export function receivingPallet(b: Builder, kind: string) {
-  const tote = kind === 'produce' ? 0x498c65 : kind === 'milk' ? cold : 0xb98c5d;
+  const apparel = APPAREL_LABELS[kind];
+  const tote = apparel ? apparel[1] : kind === 'produce' ? 0x498c65 : kind === 'milk' ? cold : 0xb98c5d;
   for (const x of [-0.79, 0, 0.79]) b.box(0.135, 0.12, 1.38, endGrain, x, 0, 0);
   for (let i = 0; i < 6; i++) b.box(1.92, 0.076, 0.198, birch, 0, 0.12, -0.56 + i * 0.225);
   // Deliveries wait behind the low sorting tray where the gameplay output pile lands.
@@ -197,7 +200,9 @@ export function receivingPallet(b: Builder, kind: string) {
     for (const y of [0.2, 0.51]) {
       b.box(0.86, 0.27, 0.48, tote, x, y, -0.42, { r: 0.021 });
       b.box(0.89, 0.041, 0.51, shade(tote, -0.14), x, y + 0.255, -0.42);
-      if (kind === 'snack') {
+      if (apparel) {
+        plate(b, apparel[0], x, y + 0.036, -0.166, 0.54, 0.16, 0x51423e);
+      } else if (kind === 'snack') {
         b.box(0.084, 0.014, 0.51, cream, x, y + 0.293, -0.42);
         b.box(0.084, 0.24, 0.016, cream, x, y + 0.02, -0.174);
       } else for (let j = 0; j < 4; j++) b.box(0.1, 0.048, 0.019, shade(tote, -0.48), x + (j - 1.5) * 0.17, y + 0.118, -0.173);

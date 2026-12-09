@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT, shade } from './builder';
+import { teeRail, hangingTee, denimBench, sneakerGallery, FashionWindow } from './thread-co';
 import { roadSnacks } from './turbo-fuel';
 import { marketFacing, marketGoods, packShelf, produceIsland } from './fresh-basket';
 import { itemGeometry } from './items';
@@ -237,6 +238,10 @@ function displaySneaker() {
   return b.geometry();
 }
 
+export function fashionWindow() {
+  return new FashionWindow(foldedGarment(true), displaySneaker());
+}
+
 function breadBaskets(b: Builder, theme: ThemeDef) {
   b.box(2.04, 0.1, 0.7, DARK_OAK, 0, 0.07, 0);
   b.box(1.98, 0.47, 0.64, theme.accent, 0, 0.17, 0);
@@ -366,6 +371,7 @@ function setStockPosition(pose: THREE.Object3D, kind: ItemKind, i: number, capac
 /** One stock draw per fixture; the pile reveals its occupied positions as stock changes. */
 export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, shop: string) {
   const market = shop === 'supermarket';
+  const fashion = shop === 'fashion';
   const kiosk = shop === 'petrol' && kind === 'snack';
   if (!market && !kiosk && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
   const b = new Builder();
@@ -389,11 +395,18 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
       break;
     case 'tee':
     case 'jeans':
-      clothingTable(b, theme);
-      goods = foldedGarment(kind === 'jeans');
+      if (fashion && kind === 'tee') {
+        teeRail(b);
+        goods = hangingTee();
+      } else {
+        if (fashion) denimBench(b);
+        else clothingTable(b, theme);
+        goods = foldedGarment(kind === 'jeans');
+      }
       break;
     case 'sneakers':
-      shoeSteps(b, theme);
+      if (fashion) sneakerGallery(b);
+      else shoeSteps(b, theme);
       goods = displaySneaker();
       break;
     default:
@@ -407,7 +420,10 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
   const fabrics = kind === 'jeans' ? [0x7896ae, 0x435d80, 0x313840] : [shelf.tint ?? 0x328e83, 0xe6be79, 0xa25d72];
   for (let i = 0; i < shelf.cap; i++) {
     if (market || kiosk) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
-    else setStockPosition(pose, kind, i, shelf.cap);
+    else if (fashion && kind === 'tee') {
+      pose.position.set(((i + 0.5) / shelf.cap - 0.5) * 1.85, 1.095, 0);
+      pose.rotation.y = 1.13;
+    } else setStockPosition(pose, kind, i, shelf.cap);
     pose.updateMatrix();
     stock.setMatrixAt(i, pose.matrix);
     if (kind === 'tee' || kind === 'jeans') stock.setColorAt(i, tint.setHex(fabrics[i % 3]));

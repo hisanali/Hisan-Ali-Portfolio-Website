@@ -192,17 +192,22 @@ await page.evaluate(() => { window.__es.sites.find((s) => s.def.id === 'fashion'
 const oneLine = await page.evaluate(() => window.__es.sites.find((s) => s.def.id === 'fashion').trending);
 check('with one clothing line there is nothing to be in fashion', oneLine === null, String(oneLine));
 await buildOut('fashion');
+await stand('fashion');
 const trend = await page.evaluate(() => {
   const g = window.__es;
   const f = g.sites.find((s) => s.def.id === 'fashion');
   const till = f.services[0].def;
   const day0 = g.save.day;
   const seen = [];
+  const windowPicks = [];
   const price = {};
   for (let d = 0; d < 6; d++) {
     g.save.day = day0 + d;
     const t = f.trending;
     seen.push(t);
+    f.drawEquipment(g.time, 0, false);
+    const samples = f.shell.fashionDisplay.children.filter(m => m.name.startsWith('window-') && m.visible);
+    windowPicks.push(samples.map(m => m.name.slice(7)).join());
     for (const p of f.def.products) (price[p.id] ??= new Set()).add(Math.round(f.priceOf(p.id, till) / p.price * 100) / 100);
   }
   g.save.day = day0;
@@ -212,10 +217,11 @@ const trend = await page.evaluate(() => {
   f.def.trend = undefined;
   const flat = f.estimateProfit();
   f.def.trend = def;
-  return { seen, lines: [...new Set(seen)].length, price: Object.fromEntries(Object.entries(price).map(([k, v]) => [k, [...v].sort()])), now, lift: base / flat,
+  return { seen, windowPicks, lines: [...new Set(seen)].length, price: Object.fromEntries(Object.entries(price).map(([k, v]) => [k, [...v].sort()])), now, lift: base / flat,
     chance: f.browseChance({ chance: 0.5 }, now), other: f.browseChance({ chance: 0.5 }, f.def.products.find((p) => p.id !== now).id) };
 });
 check('a different line is in fashion on different days', trend.lines === 3 && trend.seen.every((t, i) => i === 0 || t !== trend.seen[i - 1]), trend.seen.join(' '));
+check('the physical window shows only the line featured that day', trend.seen.every((id, i) => trend.windowPicks[i] === id), trend.windowPicks.join(' '));
 check('the line in fashion sells for 60% more, the others at list price', Object.values(trend.price).every((v) => v.join() === '1,1.6'), JSON.stringify(trend.price));
 check('nearly every shopper picks up what is in fashion', trend.chance >= 0.95 && trend.other === 0.5, JSON.stringify({ chance: trend.chance, other: trend.other }));
 check('the trend lifts what the store is expected to earn', trend.lift > 1.1, `×${trend.lift.toFixed(2)}`);

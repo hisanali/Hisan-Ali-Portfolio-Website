@@ -46,7 +46,7 @@ export const FASHION: BusinessDef = {
     accent: 0xc2457a, accent2: 0xf4d58d, counter: 0x3a2f3a, counterTop: 0xfdf6f0,
     sign: 'THREAD & CO.', signBg: '#c2457a', signFg: '#fff3e0', uniform: 0xc2457a,
   },
-  shell: { w: 17, d: 12, door: [7.5, 9.5] },
+  shell: { w: 17, d: 12, door: [7.5, 9.5], frontWindows: [[3.25, 5.8]] },
   products: [
     { id: 'tee', name: 'T-Shirts', item: 'tee', price: 17_000, cost: 4_800 },
     { id: 'jeans', name: 'Jeans', item: 'jeans', price: 24_000, cost: 7_000 },

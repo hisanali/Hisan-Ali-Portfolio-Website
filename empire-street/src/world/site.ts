@@ -668,7 +668,7 @@ export class Site {
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
-    else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol'].includes(this.def.id)) receivingPallet(b, p.def.product);
+    else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol', 'fashion'].includes(this.def.id)) receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank' && this.def.id === 'carwash') {
       chemicalStation(b, p.def.product === 'wax', p.tier);
@@ -2059,7 +2059,7 @@ export class Site {
               br.t = 0;
               br.shelf.pile.topPos(v1);
               br.shelf.pile.take();
-              if (c.groceryBasket) c.reachToward(v1.x, v1.z);
+              if (c.groceryBasket || this.def.id === 'fashion') c.reachToward(v1.x, v1.z);
               const product = br.shelf.def.product;
               let item = br.shelf.pile.kind;
               if (br.shelf.def.model === 'plinth') item = 'ticket';
@@ -2663,11 +2663,13 @@ export class Site {
         if (s.def.dineIn && this.tables.some((t) => this.stationOpen(t.def) && t.trash.count > 0 && this.serves(t, s))) {
           this.save.rating = Math.max(1, this.save.rating - ECON.rating.noSeatLoss);
         }
-        if (who.groceryBasket) {
+        const boutique = this.def.id === 'fashion' && units > 0;
+        if (who.groceryBasket || boutique) {
           who.groceryBasket = false;
           who.stack.clear();
           v1.set(this.wx(s.def.x) - 0.08, 0.94, s.def.z + 0.65);
-          who.give('@grocerybag', 'grocerybag', v1);
+          const kind = boutique ? 'boutiquebag' : 'grocerybag';
+          who.give('@' + kind, kind, v1);
           who.stack.animatePass(v1);
         }
         this.leave(who);
@@ -3212,7 +3214,7 @@ export class Site {
         bubbles.draw(c.x, 2.5, c.z, this.products.get(line.product)!.item, line.need - line.got, c.vip, urgent);
       } else if (c.mood === 'happy' && c.state !== 'queue') bubbles.draw(c.x, 2.4, c.z, 'happy', 0, false, 0.75);
     }
-    const trend = this.trending;
+    const trend = this.shell?.fashionDisplay ? null : this.trending;
     for (const sh of this.shelves) {
       if (sh.warn) bubbles.draw(this.wx(sh.def.x), 2.35, sh.def.z, 'stale', 0, false, 0.7);
       else if (trend && sh.def.product === trend && this.stationOpen(sh.def)) bubbles.draw(this.wx(sh.def.x), 2.7, sh.def.z, 'trend', 0, false, 0.7);
@@ -3270,6 +3272,7 @@ export class Site {
   drawEquipment(time: number, seconds: number, remote: boolean) {
     if (!this.owned || this.ctx.player.x < this.x0 - 25 || this.ctx.player.x > this.x1 + 25) return;
     const powered = !this.ctx.powerOut();
+    this.shell?.fashionDisplay?.show(this.trending);
     if (this.def.id === 'carwash') {
       for (const s of this.services) {
         const car = s.cars[0];
