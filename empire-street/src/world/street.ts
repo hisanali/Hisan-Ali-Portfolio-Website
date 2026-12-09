@@ -2,6 +2,7 @@ import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
 import { bikeRack } from '../gfx/bicycles';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
@@ -395,7 +396,8 @@ export class Street {
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
-      if (Math.abs(Math.round(x / 24)) % 3 === 0) { D.busShelter(b.push(x, -0.16, 15.4, Math.PI), 0x2fa66a); b.pop(); }
+      const stop = streetStops.get(x);
+      if (stop) this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
       else { M.bench(b.push(x, -0.16, 15.25, Math.PI)); b.pop(); M.bench(b.push(x + 2.4, -0.16, 15.25, Math.PI)); b.pop(); }
     }
     for (let x = Math.ceil(x0 / 12) * 12; x < x1; x += 12) {
@@ -994,11 +996,8 @@ export class Street {
       for (let i = 0; i < 6; i++) b.box(x1 - x0, 0.006, 0.08, TERRAZZO_D, cx, 0.02, -1 - i * 2);
     }
     // a bus stop for the airport shuttle
-    const bx = ax1 + 2.6;
-    b.box(3.4, 0.08, 1.2, 0x39404d, bx, 2.5, -2.2);
-    for (const x of [bx - 1.5, bx + 1.5]) b.box(0.1, 2.5, 0.1, 0x6b7280, x, 0, -2.7);
-    b.box(3.2, 1.8, 0.05, 0xcfe8f7, bx, 0.5, -2.75);
-    M.bench(b.push(bx, 0, -2.3)); b.pop();
+    const runway = new NightBuilder();
+    this.stage.scene.add(busShelter(b, glow, runway, airportShuttle, ax1 + 2.6, 0.022, -2.2, 0));
     // apron behind the terminal, from the square to the end of the ground
     const x0 = FINANCIAL_END;
     const x1 = GROUND_END;
@@ -1009,7 +1008,6 @@ export class Street {
     b.box(0.16, 0.006, 8, 0xf4d35e, ax0 + 31, -0.105, -27);
     b.box(3.4, 0.006, 0.22, 0xe8503a, ax0 + 41.6, -0.105, -27);
     // the runway, further back, with blue edge lights
-    const runway = new NightBuilder();
     b.box(x1 - x0, 0.04, 9, 0x5a6070, (x0 + x1) / 2, -0.15, -52);
     for (let x = x0 + 4; x < x1 - 2; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, -52);
     for (const z of [-47.9, -56.1]) b.box(x1 - x0, 0.006, 0.2, 0xfdfdf8, (x0 + x1) / 2, -0.105, z);

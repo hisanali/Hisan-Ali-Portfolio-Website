@@ -165,23 +165,6 @@ export function newsBox(b: Builder, color: number) {
   b.box(0.36, 0.06, 0.03, WHITE, 0, 0.32, 0.2);
 }
 
-/** A bus shelter facing +z: a glass back, a roof, a bench and a timetable. */
-export function busShelter(b: Builder, accent: number) {
-  b.box(3.2, 0.08, 1.3, 0x5d6b79, 0, 2.3, 0, { r: 0.03 });
-  b.box(3.0, 0.05, 1.1, accent, 0, 2.38, 0);
-  for (const x of [-1.5, 1.5]) for (const z of [-0.5, 0.5]) b.box(0.08, 2.3, 0.08, 0x8b919c, x, 0, z);
-  b.box(3.0, 1.7, 0.04, 0xbfdbee, 0, 0.45, -0.5);
-  b.box(0.04, 1.7, 0.9, 0xbfdbee, 1.5, 0.45, 0);
-  b.box(0.9, 1.3, 0.06, 0xfbf8f2, -1.0, 0.7, -0.46);
-  b.box(0.8, 1.2, 0.02, accent, -1.0, 0.75, -0.42);
-  b.box(2.0, 0.08, 0.4, 0x8a5c36, 0.4, 0.46, -0.24, { r: 0.02 });
-  for (const x of [-0.4, 1.2]) b.box(0.06, 0.46, 0.3, DARK, x, 0, -0.24);
-  // the stop sign on its pole
-  b.cyl(0.04, 0.04, 2.6, 0x8b919c, -1.9, 0, 0.4, { seg: 6 });
-  b.cyl(0.28, 0.28, 0.05, accent, -1.9, 2.5, 0.4, { rx: Math.PI / 2, seg: 14 });
-  b.box(0.3, 0.12, 0.02, WHITE, -1.9, 2.44, 0.44);
-}
-
 /** A round wall clock facing +z, its centre at the origin. */
 export function wallClock(b: Builder, rim: number) {
   b.cyl(0.34, 0.34, 0.06, rim, 0, 0, 0, { rx: Math.PI / 2, seg: 18 });
