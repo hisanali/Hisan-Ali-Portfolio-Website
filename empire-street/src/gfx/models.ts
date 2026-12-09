@@ -78,8 +78,7 @@ export function steelPress(b: Builder, tier: number) {
   for (const x of [-0.42, 0.42]) b.box(0.16, 1.55, 0.5, trim, x, 0.92, -0.18, { r: 0.03 });
   b.box(1.1, 0.42, 0.62, trim, 0, 2.42, -0.15, { r: 0.05 });
   b.box(0.9, 0.08, 0.5, HAZARD, 0, 2.84, -0.15);
-  b.cyl(0.09, 0.09, 0.5, STEEL, 0, 1.92, -0.12, { seg: 10 });
-  b.box(0.66, 0.24, 0.46, 0x3a3e4a, 0, 1.68, -0.12, { r: 0.03 });
+  b.cyl(0.113, 0.113, 0.33, STEEL_D, 0, 2.12, -0.12, { seg: 12 });
   b.box(0.66, 0.1, 0.46, STEEL, 0, 0.92, -0.12);
   // a light curtain and the two-hand buttons
   for (const x of [-0.36, 0.36]) b.box(0.04, 0.55, 0.04, 0xe8503a, x, 1.02, 0.2);
@@ -96,9 +95,6 @@ export function assemblyLine(b: Builder, tier: number) {
   // gantry with a hanging tool head
   for (const x of [-0.5, 0.5]) b.box(0.1, 1.55, 0.1, trim, x, 0.92, -0.38);
   b.box(1.16, 0.14, 0.14, trim, 0, 2.47, -0.38);
-  b.box(0.22, 0.2, 0.62, ORANGE, 0.1, 2.3, -0.12, { r: 0.03 });
-  b.box(0.08, 0.5, 0.08, STEEL_D, 0.1, 1.82, 0.12);
-  b.box(0.2, 0.08, 0.16, DARK, 0.1, 1.76, 0.12);
   // an appliance half way through, its drum showing
   b.box(0.42, 0.44, 0.4, WHITE, 0, 0.94, 0.02, { r: 0.02 });
   b.cyl(0.13, 0.13, 0.02, 0x2a3a4c, 0, 1.15, 0.225, { rx: Math.PI / 2, seg: 12 });
@@ -112,13 +108,11 @@ export function assemblyLine(b: Builder, tier: number) {
 export function cncMill(b: Builder, tier: number) {
   const body = tier >= 2 ? 0x2b3e52 : 0x3c5a78;
   machineBase(b, 2.4, 1.1, ORANGE);
-  b.box(1.0, 1.25, 0.9, body, 0, 0.92, -0.08, { r: 0.06 });
-  b.box(0.62, 0.62, 0.03, 0x9fd4ef, -0.08, 1.24, 0.375);
-  b.box(0.68, 0.06, 0.04, STEEL, -0.08, 1.88, 0.38);
-  b.box(0.06, 0.62, 0.04, STEEL, 0.28, 1.24, 0.38);
-  // spindle visible through the window
-  b.cyl(0.06, 0.06, 0.36, STEEL, -0.08, 1.38, 0.1, { seg: 8 });
-  b.box(0.36, 0.06, 0.26, DARK, -0.08, 1.26, 0.1);
+  b.box(1.07,1.21,.12,body,0,.94,-.42);
+  for(const x of [-.475,.475]) b.box(.108,1.24,.82,body,x,.93,-.04,{r:.022});
+  b.box(1.08,.15,.87,body,0,2.02,-.04,{r:.025});
+  b.box(.84,.11,.52,STEEL_D,-.016,1.20,.044);
+  b.box(.33,.075,.22,STEEL,0,1.31,.06);
   // screen and buttons
   b.box(0.2, 0.42, 0.06, DARK, 0.44, 1.32, 0.42, { r: 0.02 });
   b.box(0.15, 0.13, 0.015, 0x57c785, 0.44, 1.56, 0.455);
@@ -130,14 +124,8 @@ export function cncMill(b: Builder, tier: number) {
 
 /** Robot cell: an orange arm on a turntable behind a low safety rail. */
 export function robotCell(b: Builder, tier: number) {
-  const arm = tier >= 2 ? GOLD : ORANGE;
-  machineBase(b, 2.6, 1.1, 0x3c5a78);
+  machineBase(b, 2.6, 1.1, tier >= 2 ? GOLD : 0x3c5a78);
   b.cyl(0.26, 0.3, 0.14, DARK, 0, 0.92, -0.18, { seg: 14 });
-  b.cyl(0.16, 0.18, 0.22, arm, 0, 1.06, -0.18, { seg: 12 });
-  b.box(0.18, 0.72, 0.18, arm, 0.1, 1.24, -0.18, { rz: -0.4, r: 0.04 });
-  b.sphere(0.12, DARK, 0.25, 1.86, -0.18, { seg: 10 });
-  b.box(0.62, 0.15, 0.15, arm, 0.52, 1.8, -0.12, { rz: -0.35, ry: -0.3, r: 0.04 });
-  b.box(0.1, 0.18, 0.18, DARK, 0.82, 1.62, 0.0);
   // safety rail behind and to the sides
   for (const x of [-1.25, -0.4, 0.4, 1.25]) b.box(0.05, 1.0, 0.05, HAZARD, x, 0.92, -0.5);
   b.box(2.55, 0.05, 0.05, HAZARD, 0, 1.86, -0.5);

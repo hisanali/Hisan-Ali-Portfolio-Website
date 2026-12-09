@@ -506,6 +506,11 @@ export class Hud {
       }
       html += `</div>`;
     } else if (this.open === 'map') {
+      html += `<div class="section">Street travel</div><div class="tabs views">
+        <button class="tab ${g.player.bikeSelected ? '' : 'on'}" data-act="transport" data-id="walk" aria-pressed="${!g.player.bikeSelected}">Walk</button>
+        <button class="tab ${g.player.bikeSelected ? 'on' : ''}" data-act="transport" data-id="bicycle" aria-pressed="${g.player.bikeSelected}">Bicycle</button></div>
+        ${g.player.bikeSelected ? '<div class="note">Use the usual movement controls to ride outside. You walk indoors.</div>' : ''}`;
+
       title = 'World Map';
       {
         // the player's home, at the west end of the street
@@ -544,10 +549,10 @@ export class Hud {
               const status = site.active ? `<span class="status live">You are here</span>`
                 : site.hasManager ? `<span class="status auto">Automated · ${formatCash(est * g.awayEfficiency(def) * 60)}/min</span>`
                 : site.unattendedRate() > 0 ? `<span class="status idle">Staff keep it open while you are away · ${formatCash(site.unattendedRate() * 60)}/min waits in the till · a manager sends more, straight to you</span>`
-                : `<span class="status idle">Closed while you are away · needs staff at the till, or a manager</span>`;
+                : `<span class="status idle">Customers can visit · hire staff to serve them while you are away</span>`;
               html += `<div class="row tall"><div class="row-ico">${icon}</div>
                 <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv" role="img" aria-label="Customer satisfaction ${site.save.rating.toFixed(1)} out of 5" title="Customer satisfaction">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
-                  <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served</div>
+                  <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served<span data-waiting="${def.id}"></span></div>
                   ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
                   ${def.membership ? `<div class="row-sub">${site.members} of ${site.memberCap()} members · each pays ${formatCash(site.memberFee())} a day</div>` : ''}
                   ${def.shows ? `<div class="row-sub">${site.showCountdown() === 0 ? 'Doors are open for the next show' : `Doors open in ${Math.ceil(site.showCountdown())} s`}</div>` : ''}
@@ -694,6 +699,13 @@ export class Hud {
 
   private refreshAffordable() {
     const cash = this.game.save.cash;
+    if (this.open === 'map') this.sheetBody.querySelectorAll<HTMLElement>('[data-waiting]').forEach(el => {
+      const site = this.game.sites.find(s => s.def.id === el.dataset.waiting);
+      if (!site) return;
+      const n = this.game.room && !this.game.room.host ? site.save.waiting ?? 0 : site.waitingCustomers;
+      const text = n ? ` · ${n} waiting` : '';
+      if (el.textContent !== text) el.textContent = text;
+    });
     this.sheetBody.querySelectorAll<HTMLButtonElement>('button[data-cost]').forEach((b) => {
       b.classList.toggle('poor', Number(b.dataset.cost) > cash);
     });
@@ -719,6 +731,7 @@ export class Hud {
       case 'branch': g.openBranch(id); break;
       case 'regional': g.hireRegional(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
+      case 'transport': g.selectBicycle(id === 'bicycle'); this.closeSheet(); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'exchange': g.audio.tap(); this.showExchange(); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;

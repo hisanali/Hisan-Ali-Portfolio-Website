@@ -35,6 +35,8 @@ export class Actor {
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
+  cycling = false;
+  pedal = 0;
   curling = false;
   /** Asleep on a bed: drawn flat on the back. */
   lying = false;
@@ -115,6 +117,7 @@ export class Actor {
     const s = this.look.scale;
     // Level with the hands; a seated customer's food sits on the table instead.
     if (this.mealTray && this.sitting) return out.set(this.x + Math.sin(this.rot) * 0.68, TRAY_TABLE_Y, this.z + Math.cos(this.rot) * 0.68);
+    if (this.cycling) return out.set(this.x - Math.sin(this.rot)*0.43*s, this.y + 0.64*s, this.z - Math.cos(this.rot)*0.43*s);
     const h = this.sitting ? 0.68 : 0.74;
     return out.set(this.x + Math.sin(this.rot) * 0.46 * s, this.y + h * s, this.z + Math.cos(this.rot) * 0.46 * s);
   }
@@ -128,6 +131,7 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       pose.phase = this.phase;
+      pose.pedal = this.cycling ? this.pedal : undefined;
       pose.groceryBasket = this.groceryBasket || undefined;
       pose.mealTray = this.mealTray || undefined;
       pose.curling = this.curling || undefined;
@@ -154,6 +158,7 @@ export class Player extends Actor {
   vx = 0;
   vz = 0;
   transferTimer = 0;
+  bikeSelected = false;
   private stepDist = 0;
   onStep: (() => void) | null = null;
 
@@ -164,7 +169,8 @@ export class Player extends Actor {
   capacity(level: number) { return playerCarry(level); }
 
   move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0) {
-    const max = playerSpeed(speedLevel);
+    this.cycling = this.bikeSelected && this.z >= 0;
+    const max = playerSpeed(speedLevel) * (this.cycling ? 1.72 : 1);
     // "Up" on the stick walks into the screen whichever way the camera is turned.
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
@@ -176,20 +182,27 @@ export class Player extends Actor {
     this.vx += (tx - this.vx) * k;
     this.vz += (tz - this.vz) * k;
     const sp = Math.hypot(this.vx, this.vz);
+    let strideSpeed = sp;
     if (sp > 0.05) {
+      const startX = this.x, startZ = this.z;
       this.x += this.vx * dt;
       this.z += this.vz * dt;
       resolveCircle(this, 0.38, obstacles);
       if (sp > 0.6) this.rot = angleLerp(this.rot, Math.atan2(this.vx, this.vz), dt * 14);
+      if (this.cycling) {
+        const distance = Math.hypot(this.x - startX, this.z - startZ);
+        this.pedal = (this.pedal + distance * 1.8) % (Math.PI * 2);
+        strideSpeed = dt > 0 ? distance / dt : 0;
+      }
       this.stepDist += sp * dt;
-      if (this.stepDist > 1.25) { this.stepDist = 0; this.onStep?.(); }
+      if (this.stepDist > 1.25) { this.stepDist = 0; if (!this.cycling) this.onStep?.(); }
     } else {
       this.vx = 0;
       this.vz = 0;
       if (this.reachTime > 0) this.rot = angleLerp(this.rot, this.reachAngle, dt * 14);
     }
     this.speed = max;
-    this.animate(dt, Math.min(1, sp / max), max);
+    this.animate(dt, Math.min(1, strideSpeed / max), max);
   }
 
   get moving() { return Math.hypot(this.vx, this.vz) > 0.8; }

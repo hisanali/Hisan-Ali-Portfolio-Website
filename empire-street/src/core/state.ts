@@ -36,6 +36,8 @@ export interface MissionState {
 }
 
 export interface SiteSave {
+  /** Latest queue size for other players viewing the map. */
+  waiting?: number;
   owned: boolean;
   unlocked: Record<string, boolean>;
   paid: Record<string, number>;

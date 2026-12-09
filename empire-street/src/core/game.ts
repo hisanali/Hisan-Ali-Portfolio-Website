@@ -41,9 +41,9 @@ const SEA_FROM = { x0: 244, x1: 300.4, z: -24.5 };
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
-/** A managed shop comes alive within this many metres of the player, and stops beyond the second. */
-const LIVE_NEAR = 16;
-const LIVE_LEAVE = 22;
+/** Use full simulation around every player, with a wider exit threshold to avoid restarting a street at its boundary. */
+const LIVE_NEAR = 23;
+const LIVE_LEAVE = 30;
 /** How close the player has to come to a shop's waste bin to tip everything they carry into it. */
 const BIN_REACH = 0.65;
 /** Seconds the player stands on the Stock Exchange pad before it opens. */
@@ -159,6 +159,7 @@ export class Game {
     this.audio.hapticsOn = this.save.settings.haptics;
 
     this.player = new Player(this.items);
+    try { this.player.bikeSelected = localStorage.getItem('empire-street-travel') === 'bicycle'; } catch {}
     this.openGates = this.countGates();
     this.player.x = Math.min(eastLimit(this.openGates) - 1, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
@@ -924,6 +925,12 @@ export class Game {
     if (save) this.persist();
   }
 
+  selectBicycle(on: boolean) {
+    this.player.bikeSelected = on;
+    this.player.cycling = on && this.player.z >= 0;
+    try { localStorage.setItem('empire-street-travel', on ? 'bicycle' : 'walk'); } catch {}
+  }
+
   setSetting(key: 'music' | 'sfx' | 'haptics', on: boolean) {
     this.save.settings[key] = on;
     this.audio.sfxOn = this.save.settings.sfx;
@@ -1191,11 +1198,12 @@ export class Game {
       for (const s of this.sites) s.setActive(s === best);
       bus.emit('change');
     }
-    // Managed shops on screen keep running in full, so walking out of one never freezes it.
+    const friends = this.room?.friends;
     for (const s of this.sites) {
-      const d = this.player.x < s.left ? s.left - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0;
-      const visiting = this.room?.friends.some(p => p.x >= s.left-2 && p.x <= s.x1+2);
-      s.setLive(s === best || (s.owned && !!visiting) || (s.owned && s.hasManager && d < (s.live ? LIVE_LEAVE : LIVE_NEAR)));
+      const margin = s.live ? LIVE_LEAVE : LIVE_NEAR;
+      const left = s.left - margin, right = s.x1 + margin;
+      const nearby = (this.player.x >= left && this.player.x <= right) || friends?.some(p => p.x >= left && p.x <= right);
+      s.setLive(s.owned && (s === best || !!nearby));
     }
   }
 
