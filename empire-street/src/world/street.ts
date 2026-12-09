@@ -5,6 +5,7 @@ import { Builder, disposeObject, MAT } from '../gfx/builder';
 import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
 import { newspaperBox } from '../gfx/newspaper-boxes';
 import { bikeRack } from '../gfx/bicycles';
+import { lightBicycleRoute } from '../gfx/bicycle';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
@@ -352,9 +353,14 @@ export class Street {
     }
     for (let x = -46; x <= GROUND_END - 28; x += 11) { const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop(); }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
-    const m = this.add(b, false);
-    m.receiveShadow = true;
-    for (const c of chunks.values()) this.add(c, false).receiveShadow = true;
+    // The same beam reaches paint, drains and kerbs as it passes across the textured asphalt.
+    const roadDetails = MAT.solid.clone();
+    lightBicycleRoute(roadDetails);
+    for (const part of [b, ...chunks.values()]) {
+      const mesh = part.mesh(roadDetails, false);
+      mesh.receiveShadow = true;
+      this.stage.scene.add(mesh);
+    }
   }
 
   /** Burger shop driveway and the neighbour to the west. */

@@ -1,4 +1,5 @@
 import type { OnlineRoom } from '../online/room';
+import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
@@ -1457,6 +1458,7 @@ export class Game {
     for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
+    beginBicycleLights();
     this.chars.begin(stage.camera);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);

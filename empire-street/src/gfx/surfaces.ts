@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ThemeDef } from '../config/types';
+import { lightBicycleRoute } from './bicycle';
 import { MAT, shade } from './builder';
 import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
@@ -358,6 +359,7 @@ export function roadSurface(length: number, nearZ: number, farZ: number) {
 
 function repeatingStrip(canvas: HTMLCanvasElement, length: number, width: number, period: number) {
   const material = surfaceMaterial(canvas);
+  lightBicycleRoute(material);
   material.map!.wrapS = THREE.RepeatWrapping;
   material.map!.repeat.x = length / period;
   const geometry = new THREE.PlaneGeometry(length, width);

@@ -1,4 +1,4 @@
-import { AXLES, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
+import { AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
@@ -147,10 +147,10 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
-  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
+  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
@@ -188,6 +188,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   switch (name) {
     // ---- body: measured from the hip joint ----
     case 'bicycle': bicycleFrame(b); break;
+    case 'bikeLamp':
+      b.sphere(1, W, 0, 0, 0, { seg: 12, rings: 8 });
+      break;
     case 'bikeFork':
       bicycleFork(b);
       return b.geometry().translate(0, 0, -STEER_Z);
@@ -405,7 +408,7 @@ export class CharacterRenderer {
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
-    const mesh = new THREE.InstancedMesh(partGeometry(name), MAT.instancedVC, this.capacity * part.per);
+    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : MAT.instancedVC, this.capacity * part.per);
     mesh.castShadow = part.shadow;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -444,6 +447,7 @@ export class CharacterRenderer {
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
+    this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
     this.bounds.center.set(x, y + 1, z);
     if (this.cull && !this.frustum.intersectsSphere(this.bounds)) return;
     const sc = look.scale;
@@ -469,11 +473,18 @@ export class CharacterRenderer {
     if (cycling) {
       root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
       this.add('bicycle', 0xffffff, root);
+      xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
+      joint.scale(s.set(.078, .033, .016));
+      this.add('bikeLamp', 0xd83829, joint);
       const spin = pose.wheel ?? pose.pedal! * 2;
       xform(joint, root, 0, WHEEL_HEIGHT, AXLES[0], spin, 0, 0);
       this.add('bikeWheel', 0xffffff, joint);
       xform(joint, root, 0, 0, STEER_Z, 0, pose.steer ?? 0, 0);
       this.add('bikeFork', 0xffffff, joint);
+      xform(lower, joint, 0, FRONT_LAMP.y, FRONT_LAMP.z - STEER_Z, 0, 0, 0);
+      aimBicycleLight(lower);
+      lower.scale(s.set(.065, .065, .022));
+      this.add('bikeLamp', 0xffe8bf, lower);
       xform(lower, joint, 0, WHEEL_HEIGHT, AXLES[1] - STEER_Z, spin, 0, 0);
       this.add('bikeWheel', 0xffffff, lower);
       xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
