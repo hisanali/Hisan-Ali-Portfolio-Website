@@ -574,6 +574,7 @@
   else synth.onvoiceschanged = refresh;
   refresh();
   setTimeout(refresh, 600);
+  document.addEventListener('portfolio:arabic-ready', refresh);
   document.addEventListener('site-language-change', () => { refresh(); if (playing) { chunks = buildScript(); speakFrom(0); } });
   // The article picker swaps the body in place; rebuild the script when it does.
   new MutationObserver(() => { if (!player.hidden) { const wasPlaying = playing; chunks = buildScript(); if (wasPlaying) speakFrom(0); } updateLauncherVoice(); })
