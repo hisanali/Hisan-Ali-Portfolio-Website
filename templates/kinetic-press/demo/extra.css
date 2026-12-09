@@ -71,3 +71,84 @@
   [data-play] u { animation: none; }
   .kx-odo i, .kx-rail a i, .kx-rail a span { transition: none; }
 }
+
+/* ---- second pass on the workshop, direction desk and screens chapters ---- */
+.kx body { font-variant-emoji: text; }
+.kx-dev-note, .kx-spec { display: none; }
+.kx #workshop .copy h2 { font-size: clamp(26px, 3.5vw, 60px); margin: 0 0 .5em; }
+.kx #workshop .mock { background: #171719; color: #f5f5f7; border: 0; padding: 8px; border-radius: 14px; box-shadow: 0 34px 70px -34px #15151988; }
+.kx #workshop .mock canvas { border-radius: 8px; display: block; }
+.kx #workshop .mockbar { padding: 8px 8px 14px; }
+.kx #workshop .mockbar span { color: #ecff59; }
+.kx #workshop .track { background: none; padding: 12px 8px 10px; }
+.kx #workshop .track small { color: #a5a5ad; }
+.kx #workshop .track i { background: linear-gradient(to right, #f14d2b var(--play, 0%), #3b3b41 0); border-radius: 3px; }
+.kx #workshop .film { border-radius: 6px; background-color: #26262a; background-repeat: no-repeat;
+  background-image: linear-gradient(to right, transparent var(--play, 0%), #ecff59 var(--play, 0%), #ecff59 calc(var(--play, 0%) + 2px), transparent 0), url(print-0.webp), url(print-1.webp), url(print-2.webp), url(print-3.webp), url(print-4.webp), url(print-5.webp), url(print-6.webp), url(print-7.webp), url(print-8.webp);
+  background-size: auto, auto 100%, auto 100%, auto 100%, auto 100%, auto 100%, auto 100%, auto 100%, auto 100%, auto 100%;
+  background-position: 0, 0, 12.5%, 25%, 37.5%, 50%, 62.5%, 75%, 87.5%, 100%; }
+
+.kx #direction .cues { display: grid; gap: 6px; max-width: 26em; margin-top: 1.3em; }
+.kx #direction .cues button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8em; width: 100%; margin: 0; padding: .72em .95em .72em .72em; text-align: left; align-self: auto; border-radius: 12px; background: #fff; border: 1px solid #dcdce1; color: #171719; font-size: 15px; transition: background .25s, color .25s, border-color .25s; }
+.kx #direction .cues b { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 7px; background: #efeff3; color: #171719; font-size: 12px; font-weight: 500; }
+.kx #direction .cues small { font-size: 12px; color: #6a6a72; }
+.kx #direction .cues button:hover { border-color: #171719; }
+.kx #direction .cues button[aria-pressed=true] { background: #171719; border-color: #171719; color: #fff; }
+.kx #direction .cues [aria-pressed=true] b { background: #ecff59; }
+.kx #direction .cues [aria-pressed=true] small { color: #c9c9d0; }
+.kx #reply { margin: 1.1em 0 0; font-size: 13px; max-width: none; }
+.kx #reply:empty { display: none; }
+.kx #reply::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: .6em; border-radius: 50%; background: #f14d2b; }
+.kx .monitor { border-color: #171719; border-radius: 16px; }
+.kx .cue-strip { display: flex; justify-content: space-between; }
+.kx .cue-strip::after { content: "REC"; color: #d63a1a; letter-spacing: .08em; }
+
+.kx .device::before, .kx .device::after { position: absolute; left: 14px; z-index: 1; color: #fff; mix-blend-mode: difference; font-size: 11px; pointer-events: none; }
+.kx .device::before { content: "Kinetic Press"; top: 11px; }
+.kx .device::after { content: "Laptop 16:10"; bottom: 11px; }
+.kx .device.tablet::after { content: "Tablet 4:3"; }
+.kx .device.phone::after { content: "Phone 9:16"; }
+
+@media (min-width: 701px) {
+  .kx #workshop .split { grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); }
+  .kx #workshop .mock { margin-left: 4.4vw; }
+  .kx #workshop .mock canvas { height: min(58svh, 62vw); }
+  .kx #workshop .film { height: 52px; }
+  .kx #workshop .copy { padding: 0 7vw 0 5vw; }
+  .kx .steps { counter-reset: kxs; margin: 0 0 1.7em; border-bottom: 1px solid #d6d6dc; }
+  .kx .steps > div, .kx .steps > div.active { transform: none; }
+  .kx .steps > div { counter-increment: kxs; position: relative; display: grid; grid-template-columns: 3.1em 1fr; padding: .85em 0 .9em; border-top: 1px solid #d6d6dc; opacity: 1; color: #6a6a72; transition: color .35s; }
+  .kx .steps > div::before { content: "0" counter(kxs); grid-row: 1 / 3; padding-top: .55em; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .kx .steps > div::after { content: ""; position: absolute; left: 0; top: -1px; width: 0; height: 2px; background: #f14d2b; transition: width .55s cubic-bezier(.16, 1, .3, 1); }
+  .kx .steps > div.active { color: #171719; }
+  .kx .steps > div.active::before { color: #d63a1a; }
+  .kx .steps > div.active::after { width: 100%; }
+  .kx .steps h3 { margin: 0; font-size: clamp(20px, 2vw, 32px); }
+  .kx .steps p { margin: .2em 0 0; max-width: 32ch; font-size: clamp(13px, 1.05vw, 17px); color: inherit; }
+
+  .kx #direction .copy.directing { width: min(90%, max(600px, 31vw)); padding: 30px !important; border-radius: 18px; box-shadow: 0 34px 70px -40px #15151966, 0 0 0 1px #e4e4e9; }
+  .kx #direction .directing h2 { font-size: clamp(34px, 3.8vw, 62px); margin: 0 0 18px; }
+  .kx #direction .directing .cues { max-width: none; }
+  .kx #direction .directing > p { font-size: clamp(14px, .95vw, 21px); }
+  .kx #direction .cues button { font-size: clamp(15px, 1vw, 22px); }
+  .kx #direction .cues small, .kx #direction .cues b { font-size: clamp(12px, .8vw, 17px); }
+  .kx .monitor { height: 56svh; margin-top: 14svh; border-width: 12px; }
+
+  .kx .devices .stage { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto auto auto auto 1fr; place-items: initial; align-content: stretch; gap: 0 2vw; padding: 0 4.4vw; }
+  .kx .devices h2 { position: static; grid-column: 1; grid-row: 2; font-size: clamp(44px, 5.9vw, 110px); }
+  .kx-dev-note { display: block; grid-column: 1; grid-row: 3; max-width: 30ch; margin: 1.5em 0 1.4em; font-size: clamp(14px, 1.12vw, 19px); }
+  .kx .devices .device-controls { position: static; transform: none; grid-column: 1; grid-row: 4; justify-self: start; }
+  .kx-spec { display: block; grid-column: 1; grid-row: 5; margin: 1em 0 0 .4em; font-size: 13px; color: #55555c; }
+  .kx .devices .device { grid-column: 2; grid-row: 1 / -1; place-self: center; margin: 0; width: min(54vw, 100svh); height: min(33.75vw, 62.5svh); border-radius: 14px; }
+  .kx .devices .device.tablet { width: min(40vw, 54svh); height: min(53.3vw, 72svh); border-radius: 20px; }
+  .kx .devices .device.phone { width: min(26vw, 35svh); height: min(56vw, 76svh); border-radius: 34px; }
+}
+@media (max-width: 700px) {
+  .kx #workshop .copy h2 { display: none; }
+  .kx #direction .cues button { font-size: 13px; padding: .5em .7em .5em .5em; }
+  .kx #direction .cues { gap: 4px; margin-top: .7em; }
+  .kx #direction .directing > p:not(#reply), .kx #direction .directing .cue-heading small { display: none; }
+  .kx #direction .directing h2 { margin: 0 0 8px; }
+  .kx #reply { margin-top: .6em; font-size: 12px; }
+}
+@media (max-width: 360px) { .kx #direction .cues small { display: none; } .kx #direction .cues button { grid-template-columns: auto 1fr; } }

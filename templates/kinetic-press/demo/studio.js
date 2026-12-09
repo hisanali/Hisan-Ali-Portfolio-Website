@@ -205,12 +205,12 @@ $('#crop').onchange=sizeEditor;$('#res').onchange=sizeEditor;
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const src=URL.createObjectURL(f),im=new Image();im.src=src;
   try{await im.decode();const i=images.push(im)-1;$('#art').add(new Option(f.name,i));chooseArt(i);$('output').textContent='Image added.'}catch{$('output').textContent='Choose an image your browser can open.'}finally{URL.revokeObjectURL(src)}
 };
-function setPause(){const b=$('#pause');b.textContent=paused?'▶':'Ⅱ';b.setAttribute('aria-label',paused?'Play motion':'Pause motion')}
+function setPause(){const b=$('#pause');b.textContent=paused?'▶︎':'Ⅱ';b.setAttribute('aria-label',paused?'Play motion':'Pause motion')}
 $('#pause').onclick=()=>{paused=!paused;setPause()};setPause();
 all('[data-cue]').forEach((b,i)=>b.onclick=()=>{chooseScore([4,1,6][i]);state.speed=[1.35,.55,1][i];state.paper=['#f6ece2','#eef2de','#111112'][i];$('#paper').value=state.paper;$('#speed').value=state.speed*100;$('#reply').textContent=['Field score · warm paper','Spiral score · half speed','Trail score · black stock'][i]});
 all('[data-device]').forEach((b,i)=>b.onclick=()=>{$('.device').className='device '+b.dataset.device;mark($('.device-controls'),i)});mark($('.device-controls'),0);
 [['Wall print','1:1','Square artwork for an album sleeve or a printed edition.'],['Story cut','9:16','A vertical motion study for handheld screens.'],['Wide release','16:9','A landscape frame for a title sequence or a projection.']].forEach(([name,ratio,desc],i)=>{
-  const card=document.createElement('article');card.innerHTML='<small>'+name+'</small><b>'+ratio+'</b><p>'+desc+'</p>';button(card,'Use this format ↗',()=>{$('#crop').selectedIndex=i;openStudio()});$('.plans').append(card)
+  const card=document.createElement('article');card.innerHTML='<small>'+name+'</small><b>'+ratio+'</b><p>'+desc+'</p>';button(card,'Use this format ↗︎',()=>{$('#crop').selectedIndex=i;openStudio()});$('.plans').append(card)
 });
 function download(blob,ext){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(state.title.trim()||'kinetic-edition')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}
 $('#png').onclick=()=>{drawEditor(time);editor.toBlob(blob=>{if(blob){download(blob,'png');$('output').textContent='PNG exported.'}})};

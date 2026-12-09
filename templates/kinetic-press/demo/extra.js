@@ -126,3 +126,16 @@
   }
   requestAnimationFrame(frame);
 })();
+
+/* direction cues: mark the chosen one, 1-3 on the keyboard; screens: say what each frame is for */
+(function(){
+  var cues=[].slice.call(document.querySelectorAll('[data-cue]'));
+  cues.forEach(function(b){b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){cues.forEach(function(c){c.setAttribute('aria-pressed',c===b?'true':'false')})})});
+  addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    var i='123'.indexOf(e.key),d=document.getElementById('direction');if(i<0||!d||!cues[i])return;
+    var r=d.getBoundingClientRect();if(r.top<=0&&r.bottom>=innerHeight)cues[i].click();
+  });
+  var spec=document.getElementById('kx-spec'),says={laptop:'Laptop, 16:10. For websites and screens in the shop.',tablet:'Tablet, 4:3. For counters, stands and lookbooks.',phone:'Phone, 9:16. For stories and reels.'};
+  [].forEach.call(document.querySelectorAll('[data-device]'),function(b){b.addEventListener('click',function(){if(spec)spec.textContent=says[b.dataset.device]})});
+})();
