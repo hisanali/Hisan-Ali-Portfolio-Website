@@ -1,0 +1,71 @@
+/* About hero: a name badge on a lanyard. It hangs from the top bar, swings, can be dragged and flips over. Moved by desk/about.js. */
+.ab-hero { position: relative; overflow-x: clip; }
+.ab-hero .pg-hero-in { align-items: stretch; }
+.ab-hero .pg-hero-in > div:first-child { align-self: end; }
+.ab-stage { --card: 300px; --rest: 26px; position: relative; min-height: calc(var(--rest) + var(--card) * 1.78 + 58px); touch-action: pan-y; }
+.ab-strap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ab-strap path { fill: none; stroke: var(--cobalt); stroke-width: 13; stroke-linecap: butt; }
+.ab-strap path + path { stroke: #1a34c9; }
+.ab-strap path.ab-stitch { stroke: rgba(255, 255, 255, .5); stroke-width: 1.2; stroke-dasharray: 5 6; }
+
+.ab-badge { position: relative; width: var(--card); margin: var(--rest) auto 0; transform-origin: 50% 0; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+/* once the script takes over, the badge is placed by its swing */
+.ab-stage.is-live .ab-badge { position: absolute; left: 0; top: 0; margin: 0 0 0 calc(var(--card) / -2); will-change: transform; cursor: grab; }
+.ab-stage.is-live .ab-badge.is-held { cursor: grabbing; }
+/* the metal clip between strap and card */
+.ab-clip { position: relative; display: block; width: 34px; height: 40px; margin: 0 auto -10px; z-index: 2; border-radius: 7px 7px 11px 11px; background: linear-gradient(90deg, #8f96a8, #eef0f6 38%, #b9bfcd 62%, #7d8497); box-shadow: 0 6px 10px -4px rgba(13, 17, 34, .5), 0 0 0 1px rgba(13, 17, 34, .18); }
+.ab-clip::before { content: ""; position: absolute; left: 50%; top: 7px; width: 14px; height: 5px; translate: -50% 0; border-radius: 3px; background: rgba(13, 17, 34, .45); }
+.ab-clip::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 9px; height: 9px; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8d94a6 70%); box-shadow: 0 0 0 1px rgba(13, 17, 34, .25); }
+
+.ab-card { perspective: 1200px; }
+.ab-tilt, .ab-flip { transform-style: preserve-3d; }
+.ab-tilt { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.ab-flip { position: relative; transition: transform .8s var(--ease); }
+.ab-stage.is-flipped .ab-flip { transform: rotateY(180deg); }
+.ab-face { margin: 0; border-radius: 22px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 40px 70px -34px rgba(13, 17, 34, .6), 0 12px 24px -14px rgba(13, 17, 34, .35), 0 1px 0 rgba(255, 255, 255, .7) inset; -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden; }
+.ab-front { position: relative; padding: 14px 14px 12px; }
+.ab-back { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; flex-direction: column; padding: 22px 20px 14px; background: #0d1122; color: #eef0f8; border-color: rgba(238, 240, 248, .14); }
+/* a soft band of light that slides across the card as it tilts */
+.ab-front::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .28) 46%, rgba(255, 255, 255, .06) 54%, transparent 66%); background-size: 240% 100%; background-position: var(--shine, 50%) 0; mix-blend-mode: soft-light; }
+
+.ab-slot { display: block; width: 58px; height: 11px; margin: 2px auto 12px; border-radius: 6px; background: var(--desk); box-shadow: 0 1px 2px rgba(13, 17, 34, .35) inset; }
+.ab-top { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; color: var(--soft); font: 500 10.5px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; }
+.ab-top b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--cobalt); color: #fff; font: 800 12px/1 var(--f-display); letter-spacing: 0; }
+.ab-top span:last-child { margin-left: auto; }
+.ab-front img { display: block; width: 100%; aspect-ratio: 1 / .94; object-fit: cover; object-position: 50% 14%; border-radius: 13px; background: var(--well); pointer-events: none; }
+.ab-front figcaption { display: grid; gap: 5px; padding: 14px 4px 0; }
+.ab-front strong { font: 800 34px/1 var(--f-display); letter-spacing: -.045em; color: var(--ink); }
+.ab-front figcaption span { color: var(--soft); font-size: 14px; }
+.ab-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 11px 4px 0; border-top: 1px dashed var(--line-2); }
+.ab-bars { flex: 1; height: 26px; opacity: .8; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 9px, var(--ink) 9px 12px, transparent 12px 14px, var(--ink) 14px 15px, transparent 15px 17px); }
+.ab-turn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: inherit; font: 600 12.5px/1 var(--f-display); cursor: pointer; transition: background .2s, color .2s; }
+.ab-turn::before { content: ""; width: 11px; height: 11px; border: 1.8px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.ab-turn:hover { background: var(--ink); color: var(--sheet); }
+.ab-back .ab-turn { align-self: flex-start; margin-top: auto; border-color: rgba(238, 240, 248, .3); }
+.ab-back .ab-turn:hover { background: #eef0f8; color: #0d1122; }
+
+.ab-back > p { margin: 0; color: #a9b0c9; font: 500 10.5px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; }
+.ab-back ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
+.ab-back li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(238, 240, 248, .12); font: 600 19px/1.1 var(--f-display); letter-spacing: -.02em; }
+.ab-back li::before { content: counter(ab, decimal-leading-zero); counter-increment: ab; color: var(--sun); font: 500 10.5px/1 var(--f-mono); letter-spacing: .08em; }
+.ab-back ul { counter-reset: ab; }
+.ab-links { display: grid; gap: 8px; margin: 16px 0 12px; }
+.ab-links a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; border-radius: 12px; font: 600 14px/1 var(--f-display); transition: translate .2s var(--ease); }
+.ab-links a:hover { translate: 0 -1px; }
+.ab-links a:first-child { background: var(--sun); color: #0d1122; }
+.ab-links a:last-child { border: 1px solid rgba(238, 240, 248, .3); color: #eef0f8; }
+.ab-links .d-i { width: 16px; height: 16px; }
+
+.ab-hint { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; text-align: center; color: var(--faint); font: 500 11px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .6s ease 1.6s; pointer-events: none; }
+.ab-stage.is-ready .ab-hint { opacity: 1; }
+.ab-stage.is-used .ab-hint { opacity: 0; transition-delay: 0s; }
+.ab-hint i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--cobalt); box-shadow: 0 0 0 4px rgba(35, 67, 238, .18); }
+
+@media (max-width: 1200px) and (min-width: 981px) { .ab-stage { --card: 272px; } .ab-front strong { font-size: 30px; } }
+@media (max-width: 980px) {
+  /* on one column the badge hangs from a rail under the numbers */
+  .ab-stage { --card: 264px; --rest: 84px; margin-top: 26px; border-top: 1px solid var(--line-2); }
+  .ab-stage::before { content: ""; position: absolute; left: 50%; top: -6px; width: 64px; height: 11px; translate: -50% 0; border-radius: 6px; background: var(--ink); }
+  .ab-front strong { font-size: 30px; } .ab-back li { font-size: 17px; padding: 7px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ab-flip { transition: none; } }
