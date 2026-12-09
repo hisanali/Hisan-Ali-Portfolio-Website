@@ -139,10 +139,29 @@ await page.evaluate(() => {
   window.__fills = g.save.stats.fills; window.__washes = g.save.stats.washes;
   window.__lane = { min: 0 };
   const seen = setInterval(() => { for (const c of p.cars) window.__lane.min = Math.min(window.__lane.min, c.z); }, 100);
+  const shelf = p.shelves.find(s => s.def.id === 'kioskShelf');
+  const savedStock = shelf.pile.count;
+  shelf.pile.setCount(8);
+  const stocked = shelf.pile.sample?.count === 8;
+  shelf.pile.take();
+  window.__snacksMatch = stocked && shelf.pile.sample.count === 7;
+  shelf.pile.setCount(savedStock);
   window.__stopLane = () => clearInterval(seen);
   g.timeScale = 3;
 });
 await stand('petrol');
+const remotePump = await page.evaluate(() => {
+  const g = window.__es, p = g.sites.find(s => s.def.id === 'petrol');
+  const first = p.services[0].dispenser, second = p.services[1].dispenser;
+  p.applyPumpScene([{ pump: { id: 'pump1', dispensing: 'fuel', units: 6 } }, { pump: { id: 'pump2', dispensing: 'oil', units: 0 } }]);
+  p.drawEquipment(g.time + 1, 0, true);
+  const filled = first.extension > 0.9 && first.digits[6].visible && first.amberLens.visible;
+  const oil = second.extension < 0.1 && second.digits[0].visible && second.amberLens.visible;
+  p.applyPumpScene([{}]);
+  p.drawEquipment(g.time + 2, 0, true);
+  return filled && oil && first.extension < 0.1 && first.greenLens.visible && first.digits[0].visible;
+});
+check('guest dispensers show real bulk units, holster for oil, and clear on legacy scenes', remotePump);
 await gameWait(200);
 await page.evaluate(() => { const g = window.__es; g.timeScale = 1; const p = g.sites.find((s) => s.def.id === 'petrol'); g.player.x = p.x0 - 5; g.player.z = -4.4; g.stage.snapTo(g.player.x, -4.4); });
 await page.waitForTimeout(900);
@@ -153,12 +172,13 @@ const petrol = await page.evaluate(() => {
   window.__stopLane();
   const till = p.services.find((s) => s.def.id === 'till');
   return { pads: p.pads.length, manager: p.hasManager, fills: g.save.stats.fills - window.__fills, washes: g.save.stats.washes - window.__washes,
-    pumps: p.services.filter((s) => s.def.model === 'pump').map((s) => s.sales), kiosk: till.sales, served: p.save.stats.served,
+    snackStock: window.__snacksMatch, pumps: p.services.filter((s) => s.def.model === 'pump').map((s) => s.sales), kiosk: till.sales, served: p.save.stats.served,
     est: Math.round(p.estimateProfit() * 60), wash: Math.round(g.sites.find((s) => s.def.id === 'carwash').estimateProfit() * 60),
     angry: p.save.stats.angry, rating: +p.save.rating.toFixed(2), lane: window.__lane.min, depth: p.def.shell.d, active: g.activeSite.def.id };
 });
 check('the petrol station can be fully built', petrol.pads === 0 && petrol.manager, JSON.stringify(petrol));
 check('all three pumps fill cars, and fill-ups are counted apart from washes', petrol.pumps.length === 3 && petrol.pumps.every((n) => n >= 3) && petrol.fills === petrol.pumps.reduce((a, b) => a + b, 0) && petrol.washes === 0, JSON.stringify({ pumps: petrol.pumps, fills: petrol.fills, washes: petrol.washes }));
+check('the road snack display tracks the shelf inventory', petrol.snackStock);
 check('people on foot shop at the kiosk', petrol.kiosk >= 5 && petrol.served === petrol.fills + petrol.kiosk, JSON.stringify({ kiosk: petrol.kiosk, served: petrol.served }));
 check('filled cars leave by the lane behind the building', petrol.lane < -petrol.depth - 1, `min z ${petrol.lane.toFixed(1)}`);
 check('the forecourt counts as part of the petrol station', petrol.active === 'petrol', petrol.active);

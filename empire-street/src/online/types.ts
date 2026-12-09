@@ -1,3 +1,4 @@
+import type { PumpTicket } from '../gfx/turbo-fuel';
 import type { WashPhase } from '../gfx/sparkle-bay';
 import type { FurniturePiece, LoadState } from '../gfx/furniture-pickup';
 import type { ItemKind } from '../config/types';
@@ -34,6 +35,7 @@ export interface Welcome {
 export type Vehicle = {
   id: number;
   pickup?: boolean;
+  pump?: PumpTicket;
   wash?: { bay: string; phase: WashPhase };
   cargo?: FurniturePiece[];
   loading?: LoadState;

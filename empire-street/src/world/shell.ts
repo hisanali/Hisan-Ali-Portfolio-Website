@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { flowerBox } from '../gfx/flower-boxes';
+import { fuelPylon, roadMartWall } from '../gfx/turbo-fuel';
 import { washPlantWall, washPylon } from '../gfx/sparkle-bay';
 import { marketEntrance } from '../gfx/fresh-basket';
 import { shopCanopy } from '../gfx/shop-canopies';
@@ -44,7 +45,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   supermarket: { floor: 'market', wall: 'market', deco: [] },
   icecream: { floor: 'parlour', wall: 'parlour', deco: [] },
   carwash: { floor: 'tile', wall: 'tiles', deco: [] },
-  petrol: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
+  petrol: { floor: 'tile', wall: 'tiles', deco: [] },
   fashion: { floor: 'terrazzo', wall: 'stripes', deco: ['art', 'plants'] },
   electronics: { floor: 'tile', wall: 'plain', deco: ['art', 'books'] },
   cinema: { floor: 'carpet', wall: 'plain', deco: ['art', 'art'] },
@@ -88,10 +89,9 @@ function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean,
   for (const lx of lanes) {
     // The lane carries on out the back to the service road.
     b.box(2.5, 0.012, D + 1.8, 0x7b8492, lx, 0, -D / 2 - 0.9);
-    const chevron = def.id === 'carwash' ? -0.50 : 0.50;
     for (const z of [-1.2, -3.4]) {
-      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx - 0.22, 0.014, z, { ry: chevron });
-      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx + 0.22, 0.014, z, { ry: -chevron });
+      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx - 0.22, 0.014, z, { ry: -0.5 });
+      b.box(0.14, 0.006, 0.8, 0xf4d35e, lx + 0.22, 0.014, z, { ry: 0.5 });
     }
     for (const x of [lx - 1.25, lx + 1.25]) b.box(0.08, 0.006, D - 0.4, 0xf4f1e6, x, 0.014, -D / 2);
   }
@@ -110,15 +110,8 @@ function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean,
   // roadside price totem between the lanes
   const tx = lanes.length > 1 ? (lanes[0] + lanes[1]) / 2 : -F + 0.8;
   obstacles.push({ x0: tx - 0.3, x1: tx + 0.3, z0: -0.9, z1: -0.3 });
-  if (def.id === 'carwash') {
-    washPylon(b, tx);
-    return;
-  }
-  b.box(0.5, 0.2, 0.5, 0x4f5d6b, tx, 0, -0.6);
-  b.box(0.2, 3.0, 0.2, 0x9aa4b0, tx, 0.2, -0.6);
-  b.box(1.5, 1.1, 0.18, t.accent, tx, 2.5, -0.6, { r: 0.08 });
-  b.box(1.2, 0.3, 0.24, t.accent2, tx, 2.62, -0.6, { r: 0.05 });
-  for (let i = 0; i < 3; i++) b.box(1.0, 0.1, 0.2, 0xfdfdff, tx, 3.02 + i * 0.16, -0.6, { r: 0.03 });
+  if (def.id === 'petrol') fuelPylon(b, tx, t);
+  else washPylon(b, tx);
 }
 
 export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
@@ -144,6 +137,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   const market = owned && def.id === 'supermarket';
+  const petrol = owned && def.id === 'petrol';
   const wash = owned && def.id === 'carwash';
   const parlour = owned && def.id === 'icecream';
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
@@ -180,7 +174,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market || parlour || wash) {
+  if (market || parlour || wash || petrol) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -296,6 +290,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (market) {
       marketEntrance(b, t);
       obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
+    } else if (petrol) {
+      roadMartWall(b, D, t);
     } else if (wash) {
       washPlantWall(b, D);
     } else if (!parlour) {
@@ -325,7 +321,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (!market && !parlour && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!market && !parlour && !petrol && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);

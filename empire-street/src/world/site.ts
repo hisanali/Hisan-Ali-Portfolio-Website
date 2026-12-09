@@ -1,3 +1,4 @@
+import { Dispenser, motorStore, pumpIsland, type PumpTicket } from '../gfx/turbo-fuel';
 import { chemicalStation, washGantry, WashEquipment, type WashPhase } from '../gfx/sparkle-bay';
 import { CinemaFilm } from '../gfx/cinema-film';
 import { retailDisplay } from '../gfx/retail-shelves';
@@ -150,6 +151,8 @@ interface ServiceRT {
   dockHand?: Look;
   wash?: WashEquipment;
   roomWash?: WashPhase;
+  dispenser?: Dispenser;
+  roomPump?: PumpTicket;
   /** Sales rung up here since the game was loaded. */
   sales: number;
 }
@@ -269,6 +272,8 @@ class Car {
   age = 0;
 
   washPhase?: WashPhase;
+  dispensing?: PumpTicket['dispensing'];
+  fuelFlow?: { readyAt: number; line: OrderLine }[];
   loader?: Look;
   cargo: FurniturePiece[] = [];
   loading?: LoadState & { line: OrderLine };
@@ -663,12 +668,13 @@ export class Site {
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
-    else if (p.def.model === 'pallet' && (this.def.id === 'supermarket' || this.def.id === 'icecream')) receivingPallet(b, p.def.product);
+    else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol'].includes(this.def.id)) receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank' && this.def.id === 'carwash') {
       chemicalStation(b, p.def.product === 'wax', p.tier);
       light = [0.54, 1.24, -0.15];
     }
+    else if (p.def.model === 'tank' && this.def.id === 'petrol') motorStore(b, p.def.product === 'oil', p.tier, this.theme);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven') M.oven(b, p.tier);
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
@@ -701,8 +707,11 @@ export class Site {
     const d = s.def;
     const glass = new Builder();
     let light: M.WorkLight | undefined;
-    if (d.kind === 'bay' && d.model === 'pump') M.fuelBay(b, this.theme, d.stock[0] - d.x, d.stock[1] - d.z);
-    else if (d.kind === 'bay') {
+    if (d.model === 'pump') {
+      pumpIsland(b, this.theme, this.services.indexOf(s) + 1, d.stock[0] - d.x, d.stock[1] - d.z);
+      s.dispenser = new Dispenser();
+      light = [0.78, 2.969, -1.19];
+    } else if (d.kind === 'bay') {
       washGantry(b, this.services.indexOf(s) + 1, d.stock[0] - d.x, d.stock[1] - d.z);
       s.wash = new WashEquipment();
       light = [0, 2.555, 1.55];
@@ -736,6 +745,7 @@ export class Site {
       g.add(night.build());
     }
     if (s.wash) g.add(s.wash);
+    if (s.dispenser) g.add(s.dispenser);
     g.add(cashMat);
     this.setMesh(s, g, d.x, d.z);
   }
@@ -2409,6 +2419,8 @@ export class Site {
       if (!front) continue;
       const washCar = s.wash && front instanceof Car ? front : undefined;
       if (washCar) washCar.washPhase = 'hold';
+      const pumpCar = s.dispenser && front instanceof Car ? front : undefined;
+      if (pumpCar) pumpCar.dispensing = undefined;
       if (front instanceof Car && front.loading) {
         const job = front.loading;
         job.progress = Math.min(1, job.progress + dt / LOAD_SECONDS);
@@ -2429,10 +2441,13 @@ export class Site {
           if (o.sent < o.need && (s.stock.get(o.product)?.count ?? 0) > reserved) { line = o; break; }
         }
         const pending = front.order.some((o) => o.sent < o.need);
-        if (washCar) {
+        if (washCar || pumpCar) {
           const supply = front.order.find(o => o.sent > o.got) ?? line;
-          if (supply) washCar.washPhase = supply.product === 'wax' ? 'wax' : 'soap';
-          else if (!pending && front.remaining === 0) washCar.washPhase = 'rinse';
+          if (washCar) {
+            if (supply) washCar.washPhase = supply.product === 'wax' ? 'wax' : 'soap';
+            else if (!pending && front.remaining === 0) washCar.washPhase = 'rinse';
+          }
+          if (pumpCar && (supply?.product === 'fuel' || supply?.product === 'oil')) pumpCar.dispensing = supply.product;
         }
         if (line) {
           progressed = true;
@@ -2467,6 +2482,16 @@ export class Site {
             if (target instanceof Car && target.loader && isFurniture(kind)) {
               server?.reachToward(target.x, target.z);
               target.loading = { kind, progress: 0, line: ln };
+            } else if (pumpCar) {
+              if (product === 'fuel') {
+                // A metered unit arrives through the hose after the same transfer time as a handoff.
+                (pumpCar.fuelFlow ??= []).push({ readyAt: pumpCar.age + 0.30, line: ln });
+                if (server?.atPost) server.reachToward(pumpCar.x + 0.90, pumpCar.z + 0.69);
+              } else {
+                const hoodX = this.wx(s.def.x) + 0.76, hoodZ = s.def.z - 1.45;
+                if (server?.atPost) server.reachToward(hoodX, hoodZ);
+                this.ctx.flights.launch(kind, v1, v2.set(hoodX, 0.86, hoodZ), received, 0.30, 0.28);
+              }
             } else if (washCar) {
               const feedX = this.wx(s.def.x) + 1.45, feedZ = s.def.z + 1.50;
               if (server?.atPost) server.reachToward(feedX, feedZ);
@@ -2708,6 +2733,7 @@ export class Site {
       const car = this.cars[i];
       const s = car.service;
       car.age += dt;
+      while (car.fuelFlow?.length && car.fuelFlow[0].readyAt <= car.age) car.fuelFlow.shift()!.line.got++;
       if (car.state !== 'exit') {
         const idx = s.cars.indexOf(car);
         if (idx !== car.slot) {
@@ -3251,6 +3277,9 @@ export class Site {
         s.wash?.update(remote ? s.roomWash : phase, time);
       }
     }
+    if (this.def.id === 'petrol') {
+      for (const s of this.services) s.dispenser?.update(remote ? s.roomPump : this.pumpTicket(s.cars[0]), time);
+    }
     const show = this.def.shows;
     if (this.film && show) this.film.update(seconds % show.every, show.doors, powered);
     for (const p of this.producers) {
@@ -3268,10 +3297,20 @@ export class Site {
     for (const s of this.services) s.roomWash = cars.find(c => c.wash?.bay === s.def.id)?.wash?.phase;
   }
 
+  private pumpTicket(c?: Car): PumpTicket | undefined {
+    if (!c?.service.dispenser || !c.atSlot || c.slot !== 0) return;
+    return { id: c.service.def.id, dispensing: c.dispensing, units: c.order.find(o => o.product === 'fuel')?.got ?? 0 };
+  }
+
+  applyPumpScene(cars: Vehicle[]) {
+    for (const s of this.services) s.roomPump = cars.find(c => c.pump?.id === s.def.id)?.pump;
+  }
+
   roomCars(): Vehicle[] {
     return this.cars.map(c => ({
       id: c.mesh.id, ...c.mesh.userData.vehicle, x: c.x, z: c.z, rot: c.rot,
       wash: c.service.wash && c.atSlot && c.slot === 0 ? { bay: c.service.def.id, phase: c.washPhase ?? 'hold' } : undefined,
+      pump: this.pumpTicket(c),
       cargo: c.loader ? c.cargo : undefined,
       loading: c.loading ? { kind: c.loading.kind, progress: Math.round(c.loading.progress * 1000) / 1000 } : undefined,
       indicator: c.indicator || undefined, brakes: c.brakes > 0.03 ? Math.round(c.brakes * 100) / 100 : undefined,

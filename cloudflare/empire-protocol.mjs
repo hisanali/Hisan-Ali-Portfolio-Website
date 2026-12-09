@@ -118,6 +118,9 @@ export function validScene(scene) {
         (v.pickup === undefined || (v.kind === 'van' && typeof v.pickup === 'boolean')) &&
         (v.cargo === undefined || (v.pickup && Array.isArray(v.cargo) && v.cargo.length <= 2 && v.cargo.every(k => ['chair','sidetable','sofa'].includes(k)))) &&
         (v.loading === undefined || (v.pickup && v.loading && ['chair','sidetable','sofa'].includes(v.loading.kind) && num(v.loading.progress) && v.loading.progress >= 0 && v.loading.progress <= 1)) &&
+        (v.pump === undefined || (v.kind === 'car' && v.pump && ['pump1', 'pump2', 'pump3'].includes(v.pump.id) &&
+          (v.pump.dispensing === undefined || ['fuel', 'oil'].includes(v.pump.dispensing)) &&
+          Number.isInteger(v.pump.units) && v.pump.units >= 0 && v.pump.units <= 9)) &&
         (v.wash === undefined || (v.kind === 'car' && v.wash && ['bay1', 'bay2'].includes(v.wash.bay) &&
           ['hold', 'soap', 'wax', 'rinse'].includes(v.wash.phase))) &&
         (v.indicator === undefined || typeof v.indicator === 'boolean') &&

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT, shade } from './builder';
+import { roadSnacks } from './turbo-fuel';
 import { marketFacing, marketGoods, packShelf, produceIsland } from './fresh-basket';
 import { itemGeometry } from './items';
 import type { ItemKind, ShelfDef, ThemeDef } from '../config/types';
@@ -365,13 +366,15 @@ function setStockPosition(pose: THREE.Object3D, kind: ItemKind, i: number, capac
 /** One stock draw per fixture; the pile reveals its occupied positions as stock changes. */
 export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, shop: string) {
   const market = shop === 'supermarket';
-  if (!market && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
+  const kiosk = shop === 'petrol' && kind === 'snack';
+  if (!market && !kiosk && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
   const b = new Builder();
   let goods: THREE.BufferGeometry;
   switch (kind) {
     case 'produce': case 'milk': case 'snack':
-      if (!market) return null;
-      if (kind === 'produce') produceIsland(b);
+      if (!market && !kiosk) return null;
+      if (kiosk) roadSnacks(b, theme);
+      else if (kind === 'produce') produceIsland(b);
       else packShelf(b, kind === 'milk', theme);
       goods = marketGoods(kind);
       break;
@@ -403,7 +406,7 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
     tint = new THREE.Color();
   const fabrics = kind === 'jeans' ? [0x7896ae, 0x435d80, 0x313840] : [shelf.tint ?? 0x328e83, 0xe6be79, 0xa25d72];
   for (let i = 0; i < shelf.cap; i++) {
-    if (market) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
+    if (market || kiosk) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
     else setStockPosition(pose, kind, i, shelf.cap);
     pose.updateMatrix();
     stock.setMatrixAt(i, pose.matrix);
