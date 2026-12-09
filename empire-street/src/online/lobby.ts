@@ -1,3 +1,4 @@
+import { PLAYER_CONNECTED } from './session';
 import { OUTFITS, wardrobePhotos, type Profile, type Outfit } from './avatar';
 import type { Welcome } from './types';
 
@@ -46,7 +47,15 @@ export function resumeRoom(code: string) {
   sessionValue('es-reconnect', code);
   location.reload();
 }
-function connect(code: string, profile: Profile, resume: boolean): Promise<Entry> {
+export function returnToLobby(code: string) {
+  sessionValue('es-reconnect', '');
+  sessionValue('es-moved', code);
+  location.replace(location.pathname + '?room=' + encodeURIComponent(code));
+}
+
+class PlayerConnected extends Error {}
+
+function connect(code: string, profile: Profile, resume: boolean, takeover: boolean): Promise<Entry> {
   const token = identity();
   return new Promise((resolve, reject) => {
     const url = new URL(PREFIX + '/' + code, location.href);
@@ -56,10 +65,11 @@ function connect(code: string, profile: Profile, resume: boolean): Promise<Entry
       socket.close();
       reject(Error('The room took too long to answer. Try again.'));
     }, 15000);
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, foodPass: true, bikeSeats: true, homeCars: true }));
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, takeover, foodPass: true, bikeSeats: true, homeCars: true }));
     socket.onclose = (e) => {
       clearTimeout(timeout);
-      reject(Error(e.reason || 'Could not reach the room. Check your connection and try again.'));
+      if (e.code === PLAYER_CONNECTED) reject(new PlayerConnected());
+      else reject(Error(e.reason || 'Could not reach the room. Check your connection and try again.'));
     };
     socket.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -99,11 +109,10 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
   const status = form.querySelector<HTMLElement>('[role=status]')!;
   name.value = prior.name || '';
   code.value = invite || last;
-  code.oninput = () => {
-    code.value = code.value.toUpperCase().replace(/\s/g, '');
-  };
+  let moveRoom = '';
   const setMode = (join: boolean) => {
     joining = join;
+    moveRoom = '';
     code.required = joining;
     code.disabled = !joining;
     form.querySelector<HTMLElement>('.code-field')!.hidden = !joining;
@@ -116,7 +125,15 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
   form
     .querySelectorAll<HTMLButtonElement>('[data-mode]')
     .forEach((b) => (b.onclick = () => setMode(b.dataset.mode === 'join')));
+  code.oninput = () => {
+    code.value = code.value.toUpperCase().replace(/\s/g, '');
+    if (moveRoom) setMode(joining);
+  };
   setMode(joining);
+  if (invite && sessionValue('es-moved') === invite) {
+    sessionValue('es-moved', '');
+    status.textContent = 'You continued playing in another window.';
+  }
   const gallery = new Map<string, Record<string, string>>();
   const pictures = () => {
     const g = gender || 'male';
@@ -152,7 +169,9 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
       code.focus();
       return;
     }
+    const takeover = !resume && joining && moveRoom === code.value;
     submit.disabled = true;
+    code.readOnly = true;
     status.textContent = 'Opening your street…';
     try {
       const res = joining
@@ -169,7 +188,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         setMode(true);
       }
       remember('profile', JSON.stringify(profile));
-      const entry = await connect(code.value, profile, resume);
+      const entry = await connect(code.value, profile, resume, takeover);
       remember('profile-' + entry.code, JSON.stringify(profile));
       remember('room', entry.code);
       history.replaceState(null, '', '?room=' + entry.code);
@@ -180,7 +199,12 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         throw error;
       }
     } catch (e) {
-      status.textContent = e instanceof Error ? e.message : 'Could not open the room.';
+      if (e instanceof PlayerConnected) {
+        moveRoom = code.value;
+        submit.textContent = 'Continue here';
+        status.textContent = 'Your previous session is still connected. Continue here to use this player on this screen.';
+      } else status.textContent = e instanceof Error ? e.message : 'Could not open the room.';
+      code.readOnly = false;
       submit.disabled = false;
     }
   };
