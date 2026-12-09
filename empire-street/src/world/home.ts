@@ -238,7 +238,7 @@ export class Home {
     for (const pad of this.pads) {
       const s = 1 + Math.sin(time * 4 + pad.x) * 0.03;
       pad.mesh.scale.set(s, s, 1);
-      const near = (p: Player) => Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
+      const near = (p: Player) => !p.passenger && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
       const pl = onFloor === pad.piece.floor && near(this.ctx.player) ? this.ctx.player
         : this.ctx.friends?.().find(p => near(p) && Math.abs(p.y - pad.piece.floor * HOME.storey) < 0.2);
       if (!pl) { pad.dwell = 0; continue; }

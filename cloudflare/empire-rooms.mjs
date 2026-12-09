@@ -44,11 +44,20 @@ export class EmpireRoom {
   sockets() {
     return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && s.deserializeAttachment()?.number);
   }
+  releaseSeats(number) {
+    for (const peer of this.sockets()) {
+      const member = peer.deserializeAttachment();
+      if (member.driver && (member.number === number || member.driver === number)) {
+        peer.serializeAttachment({ ...member, driver: null });
+        this.broadcast({ type: 'bikeSeat', passenger: member.number, driver: null });
+      }
+    }
+  }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction } = s.deserializeAttachment();
+      const { number, profile, pose, reaction, driver, bikeSeats } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, state: this.playerState(number),
+      return { number, profile, pose, driver, bikeSeats, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -105,11 +114,11 @@ export class EmpireRoom {
         return s.close(4000, 'Your player is already here in another tab.');
       const host = !online.length;
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
-      send(s, { type: 'welcome', number, host, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
-      this.broadcast({ type: 'joined', member: { number, profile, state: this.playerState(number) } }, s);
+      send(s, { type: 'welcome', number, host, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      this.broadcast({ type: 'joined', member: { number, profile, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       return;
     }
     if (!a.number) return;
@@ -117,17 +126,32 @@ export class EmpireRoom {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       if (!host || Date.now() - host.deserializeAttachment().seen > 35000) this.restart();
       else send(s, { type: 'pong' });
+    } else if (m.type === 'bikeSeat' && a.bikeSeats) {
+      if (m.driver === null) { this.releaseSeats(a.number); return; }
+      const online = this.sockets().map(ws => ws.deserializeAttachment());
+      const driver = online.find(member => member.number === m.driver);
+      if (!online.some(member => member.host && member.bikeSeats) || !driver?.bikeSeats ||
+          driver.number === a.number || driver.driver || a.driver || !driver.pose?.cycling ||
+          !a.pose || a.pose.z < 0 || driver.pose.z < 0 || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
+          online.some(member => member.driver === driver.number || member.driver === a.number)) {
+        send(s, { type: 'seatUnavailable' });
+        return;
+      }
+      s.serializeAttachment({ ...a, driver: driver.number });
+      this.broadcast({ type: 'bikeSeat', passenger: a.number, driver: driver.number });
     } else if (m.type === 'depart' && poseOK(m.pose)) {
       const saved = this.playerState(a.number) || { carry: [] };
       saved.pose = m.pose;
       this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(saved), a.number);
-      s.serializeAttachment({ ...a, finalPose: m.pose });
+      this.releaseSeats(a.number);
+      s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose });
       this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
       const pose = { x, y, z, rot, stride, ...(m.pose.cycling ? { cycling: true } : {}) };
-      if (a.reaction?.until > Date.now() && !a.reaction.paired && canReply(a.reaction.id))
-        s.serializeAttachment({ ...a, pose });
+      if (a.pose?.cycling && !a.driver && (!pose.cycling || pose.z < 0 || friendDistance(a.pose, pose) > 6))
+        this.releaseSeats(a.number);
+      s.serializeAttachment({ ...a, pose });
       this.broadcast({ type: 'pose', number: a.number, pose }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
@@ -202,6 +226,7 @@ export class EmpireRoom {
     }
     const data = s.deserializeAttachment();
     if (!data?.number) return;
+    this.releaseSeats(data.number);
     s.serializeAttachment({ retired: true });
     if (data.host) this.restart();
     else this.broadcast({ type: 'left', number: data.number });

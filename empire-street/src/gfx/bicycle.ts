@@ -38,6 +38,10 @@ export function bicycleFrame(b: Builder) {
   for (const side of [-1, 1]) tube(b, [side * 0.244, 1.01, 0.34], [side * 0.244, 1.012, 0.255], 0.025, tyre);
   b.box(0.22, 0.027, 0.4, steel, 0, 0.618, -0.43, { r: 0.009 });
   for (const side of [-1, 1]) tube(b, [side * 0.07, 0.31, -0.45], [side * 0.09, 0.61, -0.55], 0.011, steel);
+  b.box(0.29, 0.024, 0.22, steel, 0, 0.915, 0.50, { r: 0.008 });
+  for (const side of [-1, 1]) tube(b, [side*0.05, 0.60, 0.43], [side*0.12, 0.915, 0.54], 0.012, steel);
+  b.box(0.26, 0.062, 0.37, 0x53453a, 0, 0.646, -0.47, { r: 0.028 });
+  tube(b, [-0.215, 0.26, -0.33], [0.215, 0.26, -0.33], 0.024, steel);
   b.cyl(0.091, 0.091, 0.035, steel, 0.05, 0.3225, 0.075, { rz: Math.PI / 2, seg: 12 });
 }
 

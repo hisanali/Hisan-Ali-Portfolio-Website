@@ -40,6 +40,18 @@ try {
     await guest.locator('[data-open=map]').click();
     await guest.getByRole('button', { name: mode, exact: true }).click();
     await host.waitForFunction(riding => window.__es.room.friends[0]?.cycling === riding, mode === 'Bicycle');
+    if (mode === 'Bicycle') {
+      await host.getByRole('button', { name: 'Ride with Friend', exact: true }).click();
+      await guest.waitForFunction(() => window.__es.room.friends[0]?.passenger);
+      const seat = await host.evaluate(() => {
+        const g = window.__es, driver = g.room.friends[0], passenger = g.player;
+        return { height: passenger.y - driver.y, behind: (driver.x - passenger.x) * Math.sin(driver.rot) +
+          (driver.z - passenger.z) * Math.cos(driver.rot) };
+      });
+      assert.ok(seat.height > 0 && seat.behind > .35);
+      await host.getByRole('button', { name: 'Hop off', exact: true }).click();
+      await guest.waitForFunction(() => !window.__es.room.friends[0]?.passenger);
+    }
   }
   console.log('PASS a friend can switch between bicycle and walking while standing on the street');
   await host.evaluate(() => {

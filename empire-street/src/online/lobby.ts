@@ -56,7 +56,7 @@ function connect(code: string, profile: Profile): Promise<Entry> {
       socket.close();
       reject(Error('The room took too long to answer. Try again.'));
     }, 15000);
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, foodPass: true }));
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, foodPass: true, bikeSeats: true }));
     socket.onclose = (e) => {
       clearTimeout(timeout);
       reject(Error(e.reason || 'Could not reach the room. Check your connection and try again.'));
