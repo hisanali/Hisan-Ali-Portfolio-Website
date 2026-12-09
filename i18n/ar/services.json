@@ -305,5 +305,6 @@
  "re:^Services I'm interested in: (.+?)$": "الخدمات التي تهمني: $1",
  "re:^Timeline: (.+?)$": "الجدول الزمني: $1",
  "re:^(.+?) service(.+?) in brief$": "$1 خدمات في الملخص",
- "re:^Remove (.+?) from brief$": "إزالة $1 من الملخص"
+ "re:^Remove (.+?) from brief$": "إزالة $1 من الملخص",
+ "Explore SEO for Muscat interior design studios": "كيف نحسّن ظهور مكاتب التصميم الداخلي في مسقط؟"
 }
