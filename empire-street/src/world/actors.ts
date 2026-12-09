@@ -27,8 +27,8 @@ export class Actor {
   phase = Math.random() * 6;
   stride = 0;
   hop = 0;
-  private reachTime = 0;
-  private reachAngle = 0;
+  protected reachTime = 0;
+  protected reachAngle = 0;
   sitting = false;
   mealTray = false;
   wiping = false;
@@ -182,6 +182,7 @@ export class Player extends Actor {
     } else {
       this.vx = 0;
       this.vz = 0;
+      if (this.reachTime > 0) this.rot = angleLerp(this.rot, this.reachAngle, dt * 14);
     }
     this.speed = max;
     this.animate(dt, Math.min(1, sp / max), max);

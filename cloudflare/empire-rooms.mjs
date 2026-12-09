@@ -1,5 +1,5 @@
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
-import { isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
+import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
 // inventory even after the last socket closes. Exactly one live socket runs the simulation.
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -49,7 +49,7 @@ export class EmpireRoom {
       const { number, profile, pose, reaction } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
       return { number, profile, pose, state: this.playerState(number),
-        reaction: remaining > 0 ? { id: reaction.id, remaining } : undefined };
+        reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
   playerState(n) {
@@ -105,9 +105,10 @@ export class EmpireRoom {
         return s.close(4000, 'Your player is already here in another tab.');
       const host = !online.length;
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
-      send(s, { type: 'welcome', number, host, world: world ? JSON.parse(world) : null, players: this.roster() });
+      const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
+      send(s, { type: 'welcome', number, host, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, state: this.playerState(number) } }, s);
       return;
     }
@@ -125,10 +126,35 @@ export class EmpireRoom {
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
       const pose = { x, y, z, rot, stride };
+      if (a.reaction?.until > Date.now() && !a.reaction.paired && canReply(a.reaction.id))
+        s.serializeAttachment({ ...a, pose });
       this.broadcast({ type: 'pose', number: a.number, pose }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
-      s.serializeAttachment({ ...a, reaction: { id: m.id, until: Date.now() + REACTION_MS } });
+      const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
+      let match, nearest = Infinity;
+      if (pose && canReply(m.id)) {
+        for (const peer of this.sockets()) {
+          const other = peer.deserializeAttachment(), prior = other.reaction;
+          if (peer === s || other.number === a.number || (m.replyTo != null && m.replyTo !== other.number) ||
+              !other.pose || prior?.id !== m.id || prior.until <= now || prior.paired) continue;
+          const distance = friendDistance(pose, other.pose);
+          if (distance <= FRIEND_REACH && distance < nearest) { match = peer; nearest = distance; }
+        }
+      }
+      s.serializeAttachment({ ...a, pose, reaction: { id: m.id, until: now + REACTION_MS, paired: !!match } });
       this.broadcast({ type: 'reaction', number: a.number, id: m.id }, s);
+      if (match) {
+        const other = match.deserializeAttachment();
+        match.serializeAttachment({ ...other, reaction: { ...other.reaction, paired: true } });
+        this.broadcast({ type: 'reactionPair', id: m.id, first: other.number, second: a.number });
+      }
+    } else if (m.type === 'passFood' && !a.host && Number.isSafeInteger(m.to) && m.to !== a.number &&
+        Number.isInteger(m.count) && m.count > 0 && m.count <= 256 && typeof m.product === 'string' && /^[\w-]{1,35}$/.test(m.product)) {
+      const host = this.sockets().find(ws => ws.deserializeAttachment().host);
+      if (host) send(host, { type: 'passFood', from: a.number, to: m.to, count: m.count, product: m.product });
+    } else if (m.type === 'passMissed' && a.host && Number.isSafeInteger(m.to)) {
+      const peer = this.sockets().find(ws => ws.deserializeAttachment().number === m.to);
+      if (peer) send(peer, { type: 'passMissed' });
     } else if (m.type === 'action' && !a.host && typeof m.action === 'string' && m.action.length < 20) {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       if (host)
@@ -153,7 +179,9 @@ export class EmpireRoom {
           this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(state), Number(id));
         }
       });
-      this.broadcast({ type: 'save', world: m.world, players: m.players }, s);
+      const pass = m.pass && m.pass.from !== m.pass.to && Number.isSafeInteger(m.pass.from) && Number.isSafeInteger(m.pass.to) &&
+        m.players[m.pass.from] && m.players[m.pass.to]?.carry.length ? { from: m.pass.from, to: m.pass.to } : undefined;
+      this.broadcast({ type: 'save', world: m.world, players: m.players, pass }, s);
       send(s, { type: 'saved' });
       if (m.restart) this.restart();
     } else if (a.host && m.type === 'save') {

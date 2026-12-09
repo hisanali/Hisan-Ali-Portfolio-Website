@@ -75,7 +75,7 @@ try {
     return [style.backgroundColor, style.transform];
   };
   const rosterRows = bob.locator('.online-roster li');
-  for (const [index, selector] of ['span.player-name', 'button.player-name'].entries()) {
+  for (const [index, selector] of ['.friend-name', '.self-name'].entries()) {
     assert.deepEqual(await rosterRows.nth(index).evaluate(markerStyle), await bob.locator(selector).evaluate(markerStyle));
   }
   assert.equal(await bob.locator('.online-room').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
@@ -84,9 +84,9 @@ try {
   assert.equal(await bob.locator('.room-details[open] .invite-code strong').innerText(), code);
   assert.deepEqual(await bob.locator('.room-details[open] li').allTextContents(), ['Ali', 'Mia (you)']);
   await bob.locator('.room-details button[aria-label="Close"]').tap();
-  assert.equal(await bob.locator('span.player-name').innerText(), 'Ali');
+  assert.equal(await bob.locator('.friend-name').innerText(), 'Ali');
   assert.equal(await bob.getByRole('button', { name: 'Choose a reaction for Mia' }).innerText(), '');
-  assert.equal(await bob.locator('button.player-name').evaluate(el => getComputedStyle(el, '::after').content), '""');
+  assert.equal(await bob.locator('.self-name').evaluate(el => getComputedStyle(el, '::after').content), '""');
   assert.equal(await bob.locator('.player-reaction:visible').count(), 0);
   const looks = await bob.evaluate(() => [window.__es.player.look, window.__es.room.friends[0].look]);
   assert.notEqual(looks[0].shirt, looks[1].shirt);
@@ -129,6 +129,84 @@ try {
   if (process.env.ES_SHOTS) await alice.screenshot({ path: process.env.ES_SHOTS + '/room-reactions.png' });
   for (const p of [alice, bob]) await p.getByRole('img', { name: 'Mia · Love' }).waitFor({ state: 'hidden' });
   console.log('PASS desktop and touch avatar reactions reach both devices and expire, dragging keeps movement');
+  // Both browsers see the same nearby replies, including when the guest initiates.
+  const stand = async (page, x) => page.evaluate(x => {
+    const g = window.__es; g.player.x = x; g.player.z = 1.8; g.stage.snapTo(x, 1.8);
+    g.room.sendPose(true);
+  }, x);
+  await stand(alice, 8); await stand(bob, 9.8);
+  await wait(alice, () => Math.abs(window.__es.room.friends[0].x - 9.8) < .15);
+  await wait(bob, () => Math.abs(window.__es.room.friends[0].x - 8) < .15);
+  const react = async (page, id) => {
+    await page.locator('.self-name').click();
+    await page.locator('#reaction-picker').getByRole('button', { name: id, exact: true }).click();
+  };
+  await react(bob, 'Love');
+  await alice.getByRole('button', {name:'Send a heart back to Mia'}).click();
+  for (const p of [alice, bob]) await p.getByRole('img', {name:'Mia and Ali shared hearts'}).waitFor();
+  if (process.env.ES_SHOTS) await bob.screenshot({path:process.env.ES_SHOTS + '/paired-hearts.png'});
+  await react(alice, 'Wave');
+  await bob.getByRole('button', {name:'Wave back to Ali'}).tap();
+  for (const p of [alice, bob]) await p.getByRole('img', {name:'Ali and Mia waved back'}).waitFor();
+  await bob.getByRole('img', {name:'Ali and Mia waved back'}).waitFor({state:'hidden'});
+  await stand(bob, 14);
+  await wait(alice, () => window.__es.room.friends[0].x > 13.7);
+  await react(alice, 'Love'); await react(bob, 'Love');
+  await wait(alice, () => document.querySelector('.friend-name')?.parentElement.querySelector('.player-reaction')?.textContent === '❤️');
+  assert.equal(await bob.locator('.reaction-reply:visible').count(), 0);
+  await bob.getByRole('img', {name:'Mia · Love'}).waitFor();
+  assert.equal(await alice.locator('.paired-reaction:visible').count(), 0);
+  assert.equal(await bob.locator('.paired-reaction:visible').count(), 0);
+  console.log('PASS mutual hearts and wave replies on both screens, with a proximity check');
+
+  // Start with a mixed stack. A guest can hand off exactly its top product and the host can return it.
+  await alice.evaluate(() => {
+    const g = window.__es, guest = g.room.friends[0];
+    guest.stack.push('coffee', 'coffee', guest.x, 1, guest.z);
+    guest.stack.push('burger', 'burger', guest.x, 1.2, guest.z);
+    g.persist(true);
+  });
+  await wait(bob, () => window.__es.player.stack.count === 2);
+  await bob.getByRole('button', {name:'Pass food to Ali'}).tap();
+  await bob.getByText('Move closer to pass food.', {exact:true}).waitFor();
+  await stand(bob, 9.8);
+  await wait(alice, () => Math.abs(window.__es.room.friends[0].x - 9.8) < .15);
+  await bob.evaluate(() => {
+    const r = window.__es.room;
+    r.entry.socket.addEventListener('message', ({data}) => {
+      const m = JSON.parse(data);
+      if (m.type === 'save' && m.pass) window.lastPass = {
+        from:m.pass.from, to:m.pass.to, moving:!!r.members.get(m.pass.to)?.actor.stack.items.at(-1)?.pass,
+        stacks:[m.players[1].carry, m.players[2].carry],
+      };
+    });
+  });
+  await bob.getByRole('button', {name:'Pass food to Ali'}).tap();
+  await wait(bob, () => window.lastPass?.from === 2);
+  const checkpoint = await bob.evaluate(() => window.lastPass);
+  assert.deepEqual(checkpoint, {from:2, to:1, moving:true, stacks:[[['burger','burger']],[['coffee','coffee']]]});
+  const friendBody = await alice.evaluate(() => {
+    const g=window.__es, actor=g.room.friends[0];
+    const v=g.stage.camera.position.clone().set(actor.x,actor.y+.85,actor.z).project(g.stage.camera);
+    return {x:(1+v.x)*g.stage.width/2,y:(1-v.y)*g.stage.height/2};
+  });
+  await alice.mouse.click(friendBody.x, friendBody.y);
+  await wait(bob, () => window.lastPass?.from === 1);
+  assert.deepEqual((await bob.evaluate(() => window.lastPass)).stacks,[[],[['coffee','coffee'],['burger','burger']]]);
+  await alice.getByRole('button',{name:'Pass food to Mia'}).click();
+  await alice.getByText('Carry food on top of your stack to pass it.',{exact:true}).waitFor();
+  await alice.evaluate(() => {
+    const g=window.__es, guest=g.room.friends[0];
+    while(guest.stack.count < guest.capacity(g.save.playerUp.playerCarry ?? 0)) guest.stack.push('burger','burger',guest.x,1,guest.z);
+    g.player.stack.push('coffee','coffee',g.player.x,1,g.player.z); g.persist(true);
+  });
+  await alice.getByRole('button',{name:'Pass food to Mia'}).click();
+  await alice.getByText('Their hands are full.',{exact:true}).waitFor();
+  assert.equal(await alice.evaluate(() => window.__es.player.stack.count),1);
+  await alice.evaluate(() => {
+    const g=window.__es; g.player.stack.clear(); g.room.friends[0].stack.clear(); g.persist(true);
+  });
+  console.log('PASS guest and host taps move one top food, animate it and persist both stacks; empty, full and distant passes leave inventory intact');
   await moveTo(bob, 'grill');
   for (const p of [alice, bob]) await wait(p, () => window.__es.sites[0].save.unlocked.grill1);
   console.log('PASS guest built the grill on both devices');

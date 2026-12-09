@@ -611,7 +611,8 @@ export class Flights {
 
 /** The wobbly tower of goods a character carries in front of them. */
 export class CarryStack {
-  items: { product: string; kind: ItemKind; slot: number; x: number; y: number; z: number }[] = [];
+  items: { product: string; kind: ItemKind; slot: number; x: number; y: number; z: number;
+    pass?: { origin: THREE.Vector3; elapsed: number } }[] = [];
 
   constructor(private pool: ItemPool) {}
 
@@ -625,6 +626,12 @@ export class CarryStack {
 
   push(product: string, kind: ItemKind, x: number, y: number, z: number) {
     this.items.push({ product, kind, slot: this.pool.alloc(kind), x, y, z });
+  }
+
+  /** Animate the item the receiver already owns, so a checkpoint mid-pass is complete. */
+  animatePass(origin: THREE.Vector3) {
+    const item = this.items[this.count - 1];
+    if (item) item.pass = { origin: origin.clone(), elapsed: 0 };
   }
 
   /** Remove the top-most item of a product. Returns its last drawn position. */
@@ -658,6 +665,15 @@ export class CarryStack {
       it.x += (px - it.x) * k;
       it.z += (pz - it.z) * k;
       it.y += (y - it.y) * Math.min(1, dt * 22);
+      if (it.pass) {
+        it.pass.elapsed += dt;
+        const t = Math.min(1, it.pass.elapsed / 0.42), from = it.pass.origin;
+        const e = t * t * (3 - 2 * t);
+        it.x = from.x + (px - from.x) * e;
+        it.z = from.z + (pz - from.z) * e;
+        it.y = from.y + (y - from.y) * e + 0.32 * Math.sin(t * Math.PI);
+        if (t === 1) it.pass = undefined;
+      }
       px = it.x;
       pz = it.z;
       this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, visible ? 1 : 0);

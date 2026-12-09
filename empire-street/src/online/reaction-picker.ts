@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../core/game';
+import type { Player } from '../world/actors';
 import { isReaction, REACTIONS, type Reaction } from './reactions';
 
 /** A short tap on the avatar or its name opens the tray. Dragging still moves the player. */
@@ -31,12 +32,9 @@ export class ReactionPicker {
     trigger.setAttribute('aria-controls', tray.id);
     trigger.setAttribute('aria-expanded', 'false');
     trigger.onclick = (e) => this.toggle(e.detail === 0);
-    game.input.onTap = (x, y) => {
-      if (this.hit(x, y)) this.toggle(false);
-    };
     document.addEventListener('pointerdown', (e) => {
       if (tray.hidden || !(e.target instanceof Element) || tray.contains(e.target) || trigger.contains(e.target)) return;
-      if (e.target.closest('#game') && this.hit(e.clientX, e.clientY)) return;
+      if (e.target.closest('#game') && this.hitDistance(game.player, e.clientX, e.clientY) < Infinity) return;
       this.close();
     });
     document.addEventListener('keydown', (e) => {
@@ -47,18 +45,19 @@ export class ReactionPicker {
     });
   }
 
-  private hit(x: number, y: number) {
-    const { player, stage } = this.game;
+  hitDistance(player: Player, x: number, y: number): number {
+    const { stage } = this.game;
     const screen = (height: number) => this.point.set(player.x, player.y + height, player.z).project(stage.camera);
     const head = screen(1.8);
-    if (head.z < 0 || head.z > 1) return false;
+    if (head.z < 0 || head.z > 1) return Infinity;
     const centerX = (head.x + 1) * stage.width / 2;
     const top = (1 - head.y) * stage.height / 2;
     const feet = (1 - screen(0).y) * stage.height / 2;
-    return Math.abs(x - centerX) <= Math.max(22, (feet - top) * 0.34) && y >= top - 5 && y <= feet + 5;
+    if (Math.abs(x - centerX) > Math.max(22, (feet - top) * 0.34) || y < top - 5 || y > feet + 5) return Infinity;
+    return Math.hypot(x - centerX, y - (top + feet) / 2);
   }
 
-  private toggle(keyboard: boolean) {
+  toggle(keyboard: boolean) {
     if (!this.tray.hidden) { this.close(); return; }
     if (!this.game.input.enabled || !this.game.room?.connected) return;
     this.tray.hidden = false;

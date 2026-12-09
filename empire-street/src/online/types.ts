@@ -21,11 +21,12 @@ export interface Member {
   number: number;
   profile: Profile;
   state: PlayerState | null;
-  reaction?: { id: Reaction; remaining: number };
+  reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
   number: number;
   host: boolean;
+  foodPass?: boolean;
   world: SaveData | null;
   players: Member[];
 }

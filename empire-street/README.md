@@ -37,7 +37,9 @@ committed.
 
 ## Play online
 
-Select **Play online**, enter a name, choose Male or Female and pick an outfit. Create a room and tap its six-character code in the HUD to copy it. Up to six people can build, stock and serve together with one shared balance. Your avatar has a small outfit-colored diamond. Friends show a diamond and a short first name. The room roster shows full names and player numbers.
+Select **Play online**, enter a name, choose Male or Female and pick an outfit. Tap the six-character room code and choose **Copy** to invite a friend. Up to six people can build, stock and serve together with one shared balance. The colored diamond beside each online name matches the one above their avatar.
+
+Tap a nearby friend or their name to pass the food or drink on top of your stack. They need space to carry it. Tap your own avatar to react, or tap a nearby friend's wave or heart to reply. Matching waves and hearts briefly appear between the two players for everyone in the room.
 
 The room stores its business progress on the server. Anyone with the code can return, including after every player has closed the game. The same browser recognises its player and restores their position and carried goods. A fresh browser joins the existing street as a new player. Solo progress uses its own save.
 

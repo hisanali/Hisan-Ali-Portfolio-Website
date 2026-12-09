@@ -19,6 +19,7 @@ export class Input {
   private knob: HTMLElement;
   onFirstGesture: (() => void) | null = null;
   onTap?: (x: number, y: number) => void;
+  private targetTap?: () => void;
   private tapStarted = -Infinity;
   /** Called with a factor for the camera distance: below 1 moves in, above 1 moves out. */
   onZoom: ((factor: number) => void) | null = null;
@@ -63,7 +64,13 @@ export class Input {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  private down(e: PointerEvent) {
+  /** An avatar label can be tapped or used as the starting point of a walking drag. */
+  bindTapTarget(button: HTMLButtonElement, action: () => void) {
+    button.addEventListener('pointerdown', e => this.down(e, action));
+    button.addEventListener('click', e => { if (e.detail === 0 && this.enabled) action(); });
+  }
+
+  private down(e: PointerEvent, targetTap?: () => void) {
     this.gesture();
     if (this.enabled && e.pointerType === 'touch') {
       this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -77,6 +84,7 @@ export class Input {
     }
     if (!this.enabled || this.pointerId !== null || this.pinch) return;
     this.pointerId = e.pointerId;
+    this.targetTap = targetTap;
     this.tapStarted = e.button === 0 ? performance.now() : -Infinity;
     this.originX = e.clientX;
     this.originY = e.clientY;
@@ -127,11 +135,16 @@ export class Input {
     if (e.pointerId !== this.pointerId) return;
     const tapped = this.enabled && e.type === 'pointerup' && performance.now() - this.tapStarted < 500 &&
       Math.hypot(e.clientX - this.originX, e.clientY - this.originY) <= 8;
+    const targetTap = this.targetTap;
     this.release();
-    if (tapped) this.onTap?.(e.clientX, e.clientY);
+    if (tapped) {
+      if (targetTap) targetTap();
+      else this.onTap?.(e.clientX, e.clientY);
+    }
   }
 
   release() {
+    this.targetTap = undefined;
     this.pointerId = null;
     this.joyX = 0;
     this.joyY = 0;
