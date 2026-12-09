@@ -73,14 +73,27 @@ const stations = await page.evaluate(() => {
     station.mesh.traverse(o => { if (o.geometry?.getAttribute('taskLight')) n++; });
     return n;
   };
-  const basic = litParts(grill);
+  // Look straight down on the grate. Fixed equipment above it would hide food in the phone view.
+  const grateIsClear = () => {
+    for (const part of grill.mesh.children) {
+      if (!part.isMesh) continue;
+      const pos = part.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getY(i) > 1.25 && pos.getX(i) >= -1.03 && pos.getX(i) <= 0.20 && pos.getZ(i) > -0.33) return false;
+      }
+    }
+    return true;
+  };
+  const basic = litParts(grill), basicClear = grateIsClear();
   const upgrade = burger.def.upgrades.find(u => u.effect === 'prodSpeed').id;
   burger.save.upgrades[upgrade] = 3;
   burger.applyUpgrades();
-  return { basic, hood: litParts(grill), counter: litParts(burger.services[0]), checkout: litParts(checkout) };
+  return { basic, basicClear, upgradedClear: grateIsClear(), upgraded: litParts(grill), counter: litParts(burger.services[0]), checkout: litParts(checkout) };
 });
 check('the counter, cash mat, checkout lane and both grill designs receive work light',
-  stations.basic === 1 && stations.hood === 1 && stations.counter === 2 && stations.checkout === 2, JSON.stringify(stations));
+  stations.basic === 1 && stations.upgraded === 1 && stations.counter === 2 && stations.checkout === 2, JSON.stringify(stations));
+
+check('the work light leaves the grate open on starter and upgraded grills', stations.basicClear && stations.upgradedClear);
 
 // ---- 1. opening hours -----------------------------------------------------------------------
 const hours = await page.evaluate(() => {

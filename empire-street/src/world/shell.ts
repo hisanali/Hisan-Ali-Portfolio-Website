@@ -295,11 +295,15 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       // wall art strip in the new wing
       for (let i = 0; i < 3; i++) b.box(0.9, 0.9, 0.05, [t.accent, t.accent2, 0x57c785][i], sh.w + 1.6 + i * 2.2, 0.6, -D + 0.065, { r: 0.05 });
     }
-    // glowing window strip + sign lights
-    for (let i = 0; i < Math.floor(W / 2); i++) {
-      if (sh.screen && 1+i*2 > sh.screen[0]-.6 && 1+i*2 < sh.screen[1]+.6) continue;
-      glow.sphere(0.09, 0xfff2b8, 1 + i * 2, 2.84, -D + 0.62, { seg: 6 });
-      bulbs.fixture(1 + i * 2, 2.84, -D + 0.62, 0.42, 0xffd99a, 6, 0.32);
+    // Shielded downlights mount flush to the back wall and wash the equipment below.
+    for (let x = 1.4; x < W - 0.45; x += 3.4) {
+      if (sh.screen && x > sh.screen[0] - 0.6 && x < sh.screen[1] + 0.6) continue;
+      const z = -D + 0.065;
+      b.box(0.27, 0.23, 0.12, 0x525c5c, x, 2.73, z, { r: 0.025 });
+      b.box(0.34, 0.13, 0.24, 0x636e6e, x, 2.82, z + 0.085, { r: 0.025 });
+      b.box(0.25, 0.020, 0.12, 0xe2d8bd, x, 2.805, z + 0.10);
+      bulbs.tube(x, 2.800, z + 0.10, 0.23, 0.009, 0.095, 0xffe6ba);
+      bulbs.fixture(x, 2.795, z + 0.11, 0.19, 0xffdeb1, 7.0, 0.56);
     }
   } else {
     // shuttered and fenced until purchased

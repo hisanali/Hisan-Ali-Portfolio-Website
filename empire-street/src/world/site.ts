@@ -273,21 +273,12 @@ class Car {
   }
 }
 
-/** The colour of a machine's pilot light and the glow it casts at night, by model. */
-const HOT = 0xff8a3d, WARM = 0xffd28a, COOL = 0x5fd4ff;
 /** Machines with signal lamps of their own: where each bulb is, and its colour. */
 const MACHINE_BULBS: Record<string, [number, number, number, number][]> = {
   cnc: [[0.38, 2.51, -0.38, 0xe8503a], [0.38, 2.6, -0.38, 0xffc23d], [0.38, 2.68, -0.38, 0x57c785]],
-  robotcell: [[1.04, 3.04, -0.35, 0x57c785], [1.16, 3.04, -0.35, 0xe8503a]],
+  inbound: [[1.04, 3.04, -0.35, 0x57c785], [1.16, 3.04, -0.35, 0xe8503a]],
   bench: [[0.08, 1.22, -0.3, 0xfff1c9]],
 };
-const MACHINE_LIGHT: Record<string, number> = {
-  grill: HOT, fryer: HOT, oven: HOT, pizzaoven: HOT, wok: HOT,
-  espresso: WARM, mixer: WARM, softserve: COOL, blender: WARM, teabar: WARM, popper: WARM, fountain: COOL, washer: COOL,
-  bench: COOL, printer: COOL, saw: WARM, joinery: WARM, upholstery: WARM, keys: WARM,
-  press: COOL, assembly: COOL, cnc: COOL, robotcell: COOL, sorter: COOL, carousel: COOL, tank: WARM,
-};
-
 const SERVICE_STOCK_CAP = { counter: 16, window: 12, drive: 12, delivery: 12, bay: 8 };
 
 export class Site {
@@ -638,10 +629,11 @@ export class Site {
   private buildProducerMesh(p: ProducerRT) {
     const b = new Builder();
     const g = new THREE.Group();
-    if (p.def.model === 'grill') M.grill(b, p.tier);
-    else if (p.def.model === 'espresso') M.espresso(b, p.tier);
+    let light: M.WorkLight | undefined;
+    if (p.def.model === 'grill') light = M.grill(b, p.tier);
+    else if (p.def.model === 'espresso') light = M.espresso(b, p.tier);
     else if (p.def.model === 'mixer') M.mixer(b, p.tier);
-    else if (p.def.model === 'fryer') M.fryer(b, p.tier);
+    else if (p.def.model === 'fryer') light = M.fryer(b, p.tier);
     else if (p.def.model === 'softserve') M.softServe(b, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
     else if (p.def.model === 'bench') M.workbench(b, p.tier);
@@ -659,7 +651,7 @@ export class Site {
     else if (p.def.model === 'robotcell') M.robotCell(b, p.tier);
     else if (p.def.model === 'inbound') M.inboundDoor(b);
     else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
-    else if (p.def.model === 'wok') M.wokStation(b, p.tier);
+    else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
@@ -672,43 +664,15 @@ export class Site {
     if (p.heat) g.add(p.heat);
     const body = b.mesh();
     g.add(body);
-    const light = MACHINE_LIGHT[p.def.model ?? ''];
-    if (light !== undefined) {
-      body.geometry.computeBoundingBox();
-      const box = body.geometry.boundingBox!;
+    if (light) {
+      const [x, y, z] = light;
+      lightWorkSurface(body, x, y, z, 3.5);
+      registerWorkLamp(body, this.wx(p.def.x) + x, p.def.z + z, 3.8, 0.56);
+    }
+    const bulbs = MACHINE_BULBS[p.def.model];
+    if (bulbs) {
       const night = new NightBuilder();
-      const led = new Builder();
-      const bulbs = MACHINE_BULBS[p.def.model ?? ''];
-      if (bulbs) {
-        // the machine's own signal lamps
-        for (const [x, y, z, c] of bulbs) night.halo(x, y, z, 0.36, c, 1.0);
-      } else {
-        // a small pilot lamp on top, lit at night
-        const lx = box.max.x - 0.18, ly = box.max.y, lz = box.max.z - 0.14;
-        led.box(0.08, 0.05, 0.08, 0x39404d, lx, ly, lz);
-        led.box(0.05, 0.03, 0.05, light, lx, ly + 0.05, lz);
-        night.halo(lx, ly + 0.07, lz, 0.3, light, 1.0);
-      }
-      // The upgraded grill has a hood to mount the strip under. Other machines
-      // carry their own bracket so the light stays with them through upgrades.
-      const grill = p.def.model === 'grill';
-      const hood = grill && p.tier >= 1;
-      const x = grill ? -0.28 : (box.min.x + box.max.x) / 2;
-      const z = grill ? 0.28 : box.max.z - 0.12;
-      const y = hood ? 1.96 : box.max.y + 0.34;
-      const width = Math.min(1.45, (box.max.x - box.min.x) * 0.66);
-      if (!hood) {
-        const back = grill ? -0.46 : box.min.z + 0.08;
-        const base = grill ? 1.43 : 0;
-        led.box(0.065, y - base + 0.11, 0.065, 0x525b62, x, base, back);
-        led.box(0.065, 0.06, z - back, 0x525b62, x, y + 0.05, (z + back) / 2);
-      }
-      led.box(width, 0.08, 0.2, 0x53616a, x, y + 0.025, z);
-      led.box(width - 0.07, 0.04, 0.18, 0xffe2ad, x, y, z + 0.014);
-      g.add(led.mesh(MAT.glow, false));
-      night.halo(x, y + 0.01, z + 0.11, 0.55, 0xffdeb0, 0.75);
-      lightWorkSurface(body, x, y, z, Math.max(3.5, y + width));
-      registerWorkLamp(body, this.wx(p.def.x) + x, p.def.z + z);
+      for (const [x, y, z, color] of bulbs) night.halo(x, y, z, 0.16, color, 0.55);
       g.add(night.build());
     }
     this.setMesh(p, g, p.def.x, p.def.z);

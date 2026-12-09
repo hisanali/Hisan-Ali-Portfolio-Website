@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
+import { heatPilots } from './models';
 import type { ProducerDef } from '../config/types';
 
 // Source positions sit at the grate, steam wand or flue of the actual equipment.
@@ -85,11 +86,11 @@ export class CookingEffects extends THREE.Group {
     if (model === 'grill' || model === 'pizzaoven' || model === 'wok') {
       const wood = model === 'pizzaoven',
         wok = model === 'wok';
-      this.flames = fireMaterial(wood, wood ? 4.5 : wok ? 3 : 8);
-      const height = wood ? 0.27 : wok ? 0.13 : 0.115;
+      this.flames = fireMaterial(wood, wood ? 4.5 : wok ? 3 : 11);
+      const height = wood ? 0.27 : wok ? 0.13 : 0.080;
       for (const x of wok ? [-0.72, -0.18] : [wood ? -0.05 : -0.43]) {
         const fire = new THREE.Mesh(new THREE.PlaneGeometry(wood ? 0.62 : wok ? 0.33 : 1.09, height), this.flames);
-        fire.position.set(x, (wood ? 1.077 : wok ? 0.984 : 0.974) + height / 2, wood ? 0.683 : wok ? 0.1 : 0.322);
+        fire.position.set(x, (wood ? 1.077 : wok ? 0.984 : 0.989) + height / 2, wood ? 0.683 : wok ? 0.1 : 0.245);
         this.burner.add(fire);
       }
     } else if (model === 'espresso') {
@@ -102,14 +103,23 @@ export class CookingEffects extends THREE.Group {
         }
       this.burner.add(b.mesh(MAT.glow, false));
     }
+    if (model === 'grill' || model === 'fryer' || model === 'oven') {
+      const [x, y, z] = heatPilots[model];
+      const lens = new Builder();
+      lens.cyl(0.028, 0.028, 0.008, 0xf8ba5f, x, y - 0.004, z + 0.027, { rx: Math.PI / 2, seg: 10 });
+      this.burner.add(lens.mesh(MAT.glow, false));
+    }
     this.add(this.burner);
     if (model === 'grill') {
       const food = new Builder();
       for (let i = 0; i < 3; i++) {
-        const x = -0.77 + (i % 2) * 0.5,
-          z = -0.18 + Math.floor(i / 2) * 0.32;
-        food.cyl(0.143, 0.14, 0.046, 0x995834, x, 1.14, z, { seg: 12 });
-        for (const dx of [-0.058, 0, 0.058]) food.box(0.016, 0.006, 0.16, 0x57382a, x + dx, 1.187, z, { ry: 0.14 });
+        const x = -0.77 + (i % 2) * 0.50, z = -0.18 + Math.floor(i / 2) * 0.32;
+        food.push(x, 1.14, z, i * 0.47);
+        food.lathe([[0.121, 0], [0.148, 0.014], [0.143, 0.042], [0.121, 0.055], [0, 0.055]],
+          i === 1 ? 0x9e613f : 0x8c5135, 0, 0, 0, { seg: 13, sz: 0.91 });
+        for (const dx of [-0.055, 0.014, 0.071])
+          food.box(0.013, 0.004, dx > 0.06 ? 0.10 : 0.15, 0x64412e, dx, 0.055, 0.004);
+        food.pop();
       }
       this.add(food.mesh());
     }
