@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ThemeDef } from '../config/types';
 import { MAT, shade } from './builder';
 import { rng } from './decor';
+import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
 export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet';
 export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes';
@@ -116,44 +117,85 @@ function surfaceMaterial(canvas: HTMLCanvasElement) {
   return material;
 }
 
+export interface WallRun {
+  from: [number, number];
+  to: [number, number];
+  height: number;
+}
+interface Storefront {
+  palette: StorefrontPalette;
+  runs: WallRun[];
+  height: number;
+}
+
 /** Fine joints share the face they colour, so distance filtering also applies while walking. */
-export function shopSurfaces(w: number, d: number, workWidth: number, wallTop: number, floor: FloorStyle, wall: WallStyle, theme: ThemeDef, seed: number) {
+export function shopSurfaces(w: number, d: number, workWidth: number, wallTop: number, floor: FloorStyle, wall: WallStyle, theme: ThemeDef, seed: number, storefront?: Storefront) {
   const wallBottom = 1.66;
   const h = wallTop - wallBottom;
   const canvas = document.createElement('canvas');
   canvas.width = Math.min(1024, Math.ceil(w * 40));
   const scale = canvas.width / w;
   const floorPixels = Math.ceil(d * scale), wallPixels = Math.ceil(h * scale), gap = 16;
-  canvas.height = floorPixels + gap + wallPixels;
+  const stripWidth = Math.max(w, d);
+  const stripPixels = storefront ? Math.ceil(storefront.height * scale) : 0;
+  const backEnd = floorPixels + gap + wallPixels;
+  canvas.height = backEnd + (storefront ? gap + stripPixels : 0);
   const ctx = canvas.getContext('2d')!;
   ctx.save();
   ctx.scale(scale, floorPixels / d);
   paintFloor(ctx, floor, w, d, workWidth, theme, seed);
   ctx.restore();
   ctx.save();
-  ctx.translate(0, canvas.height);
+  ctx.translate(0, backEnd);
   ctx.scale(scale, -wallPixels / h);
   ctx.beginPath();
   ctx.rect(0, 0, w, h);
   ctx.clip();
   paintWall(ctx, wall, w, h, theme.wall, seed);
   ctx.restore();
+  if (storefront) {
+    ctx.save();
+    ctx.translate(0, canvas.height);
+    ctx.scale(canvas.width / stripWidth, -stripPixels / storefront.height);
+    ctx.beginPath();
+    ctx.rect(0, 0, stripWidth, storefront.height);
+    ctx.clip();
+    paintStorefront(ctx, stripWidth, storefront.height, storefront.palette);
+    ctx.restore();
+    ctx.drawImage(canvas, 0, backEnd - 1, canvas.width, 1, 0, backEnd, canvas.width, gap / 2);
+    ctx.drawImage(canvas, 0, backEnd + gap, canvas.width, 1, 0, backEnd + gap / 2, canvas.width, gap / 2);
+  }
   // Extend both edges into the gutter for the coarser mip levels.
   ctx.drawImage(canvas, 0, floorPixels - 1, canvas.width, 1, 0, floorPixels, canvas.width, gap / 2);
   ctx.drawImage(canvas, 0, floorPixels + gap, canvas.width, 1, 0, floorPixels + gap / 2, canvas.width, gap / 2);
 
   const surfaceY = 0.009, wallZ = -d + 0.029;
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+  const positions = [
     0, surfaceY, 0,  w, surfaceY, 0,  0, surfaceY, -d,  w, surfaceY, -d,
     0, wallBottom, wallZ,  w, wallBottom, wallZ,  0, wallTop, wallZ,  w, wallTop, wallZ,
-  ], 3));
-  const floorBack = 1 - floorPixels / canvas.height, wallUpper = wallPixels / canvas.height;
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute([
+  ];
+  const floorBack = 1 - floorPixels / canvas.height;
+  const wallLower = 1 - backEnd / canvas.height, wallUpper = wallLower + wallPixels / canvas.height;
+  const uv = [
     0, 1,  1, 1,  0, floorBack,  1, floorBack,
-    0, 0,  1, 0,  0, wallUpper,  1, wallUpper,
-  ], 2));
-  geometry.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7]);
+    0, wallLower,  1, wallLower,  0, wallUpper,  1, wallUpper,
+  ];
+  const indices = [0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7];
+  if (storefront) {
+    for (const { from: [x0, z0], to: [x1, z1], height } of storefront.runs) {
+      const vertex = positions.length / 3;
+      const alongX = x0 !== x1;
+      const u0 = (alongX ? x0 : z0 + d) / stripWidth, u1 = (alongX ? x1 : z1 + d) / stripWidth;
+      const v1 = height / storefront.height * stripPixels / canvas.height;
+      positions.push(x0, 0, z0, x1, 0, z1, x0, height, z0, x1, height, z1);
+      uv.push(u0, 0, u1, 0, u0, v1, u1, v1);
+      indices.push(vertex, vertex + 1, vertex + 2, vertex + 2, vertex + 1, vertex + 3);
+    }
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry, surfaceMaterial(canvas));
   mesh.receiveShadow = true;

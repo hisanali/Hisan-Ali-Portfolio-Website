@@ -5,7 +5,8 @@ import { Builder, MAT, shade } from '../gfx/builder';
 import { shopSign } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
 import { aBoard, bistroSet, canopy, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, flowerBox, planter, sideWindow, wallClock } from '../gfx/decor';
-import { shopSurfaces, type FloorStyle, type WallStyle } from '../gfx/surfaces';
+import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
+import { storefrontCoping, storefrontPalette, storefrontPier } from '../gfx/storefront-walls';
 import type { AABB } from './nav';
 
 // The building itself: floor, cut-away walls, doorway, sign and fixed decor. Built in
@@ -121,6 +122,19 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const SIDE_H = 1.8;
   const FRONT_H = 0.72;
 
+  const finish = owned ? storefrontPalette(def.id, t) : undefined;
+  const runs: WallRun[] = [];
+  // Stand proud of the structural face, behind window frames and sill projections.
+  const facing = 0.014;
+  function westFacing(a: number, c: number, height: number) {
+    runs.push({ from: [-WALL_T - facing, a], to: [-WALL_T - facing, c], height },
+      { from: [facing, c], to: [facing, a], height });
+  }
+  function coping(x: number, y: number, z: number, w: number, d: number, height: number) {
+    if (finish) storefrontCoping(b, x, y, z, w, d, finish);
+    else b.box(w, height, d, t.wallTrim, x, y, z);
+  }
+
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
   b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
 
@@ -166,9 +180,13 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const westDoor: [number, number][] = owned && sh.westDoor ? [sh.westDoor] : [];
   for (const [a, c] of ranges([-D, 0], [...westWindows, ...westDoor])) {
     b.box(WALL_T, SIDE_H, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
-    b.box(WALL_T + 0.08, 0.12, c - a, t.wallTrim, -WALL_T / 2, SIDE_H, (a + c) / 2);
+    coping(-WALL_T / 2, SIDE_H, (a + c) / 2, WALL_T + 0.08, c - a, 0.12);
+    if (finish) westFacing(a, c, SIDE_H);
   }
-  for (const [a, c] of westWindows) b.box(WALL_T, 0.9, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
+  for (const [a, c] of westWindows) {
+    b.box(WALL_T, 0.9, c - a, t.wall, -WALL_T / 2, 0, (a + c) / 2);
+    if (finish) westFacing(a, c, 0.9);
+  }
   for (const [a, c] of ranges([-D, 0], westDoor)) obstacles.push({ x0: -WALL_T, x1: 0, z0: a, z1: c });
   for (const [a, c] of westDoor) {
     for (const z of [a - 0.1, c + 0.1]) b.box(0.34, 2.5, 0.24, t.wallTrim, -WALL_T / 2, 0, z, { r: 0.05 });
@@ -182,17 +200,26 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       const n = Math.floor((c - a - 1.2) / 3.2);
       for (let i = 0; i < n; i++) {
         const z = a + (c - a) * ((i + 0.5) / n);
-        sideWindow(b.push(x, 0.78, z), 1.5, 0.8, WALL_T, t.wallTrim); b.pop();
+        sideWindow(b.push(x, 0.78, z), 1.5, 0.8, WALL_T, finish?.frame ?? t.wallTrim); b.pop();
       }
     }
   };
   sideWindows(-WALL_T / 2, ranges([-D + 0.6, -0.6], [...westWindows, ...westDoor].map(([a, c]) => [a - 0.5, c + 0.5] as [number, number])));
   sideWindows(W + WALL_T / 2, [[-D + 0.6, -0.6]]);
   b.box(WALL_T, SIDE_H, D, t.wall, W + WALL_T / 2, 0, -D / 2);
-  b.box(WALL_T + 0.08, 0.12, D, t.wallTrim, W + WALL_T / 2, SIDE_H, -D / 2);
+  coping(W + WALL_T / 2, SIDE_H, -D / 2, WALL_T + 0.08, D, 0.12);
+  if (finish) runs.push(
+    { from: [W + WALL_T + facing, 0], to: [W + WALL_T + facing, -D], height: SIDE_H },
+    { from: [W - facing, -D], to: [W - facing, 0], height: SIDE_H },
+  );
   obstacles.push({ x0: W, x1: W + WALL_T, z0: -D, z1: 0 });
   // corner pillars
   for (const x of [-WALL_T / 2, W + WALL_T / 2]) {
+    if (finish) {
+      storefrontPier(b, x, -D - WALL_T / 2, BACK_H + 0.2, finish);
+      storefrontPier(b, x, -WALL_T / 2, SIDE_H + 0.3, finish);
+      continue;
+    }
     b.box(0.44, BACK_H + 0.2, 0.44, t.wallTrim, x, 0, -D - WALL_T / 2, { r: 0.05 });
     b.box(0.44, SIDE_H + 0.3, 0.44, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.05 });
   }
@@ -201,7 +228,11 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   // below a service counter when the player builds it.
   for (const [a, c] of ranges([0, W], owned ? [sh.door] : [])) {
     b.box(c - a, FRONT_H, WALL_T, t.wall, (a + c) / 2, 0, -WALL_T / 2);
-    b.box(c - a, 0.1, WALL_T + 0.1, t.wallTrim, (a + c) / 2, FRONT_H, -WALL_T / 2);
+    coping((a + c) / 2, FRONT_H, -WALL_T / 2, c - a, WALL_T + 0.1, 0.1);
+    if (finish) runs.push(
+      { from: [a, facing], to: [c, facing], height: FRONT_H },
+      { from: [c, -WALL_T - facing], to: [a, -WALL_T - facing], height: FRONT_H },
+    );
     obstacles.push({ x0: a, x1: c, z0: -WALL_T, z1: 0 });
   }
   const glow = new Builder();
@@ -313,7 +344,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   group.add(b.mesh());
-  group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor, inside.wall, t, hash(def.id)));
+  group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor, inside.wall, t, hash(def.id),
+    finish ? { palette: finish, runs, height: SIDE_H } : undefined));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
   if (!bulbs.empty) {
     const fixtures = bulbs.build(def.lotX);
