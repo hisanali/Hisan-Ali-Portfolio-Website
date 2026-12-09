@@ -1,4 +1,4 @@
-import { AXLES, bicycleCrank, bicycleFrame, bicycleWheel, SADDLE_LIFT, WHEEL_HEIGHT } from './bicycle';
+import { AXLES, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
@@ -147,10 +147,10 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeWheel' | 'bikeCrank';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
-  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
+  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
@@ -188,6 +188,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   switch (name) {
     // ---- body: measured from the hip joint ----
     case 'bicycle': bicycleFrame(b); break;
+    case 'bikeFork':
+      bicycleFork(b);
+      return b.geometry().translate(0, 0, -STEER_Z);
     case 'bikeCrank': bicycleCrank(b); break;
     case 'bikeWheel': bicycleWheel(b); break;
     case 'dumbbell':
@@ -383,6 +386,9 @@ export interface Pose {
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   riding?: boolean;
   pedal?: number;
+  wheel?: number;
+  steer?: number;
+  bank?: number;
   passenger?: boolean;
   forklift?: string;
   forkItem?: 'freight' | 'parcel';
@@ -458,16 +464,19 @@ export class CharacterRenderer {
     const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
-    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
+    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     if (cycling) {
-      root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc, sc));
+      root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
       this.add('bicycle', 0xffffff, root);
-      for (const axle of AXLES) {
-        xform(joint, root, 0, WHEEL_HEIGHT, axle, pose.pedal! * 2, 0, 0);
-        this.add('bikeWheel', 0xffffff, joint);
-      }
-      xform(joint, root, 0, .34, .075, -pose.pedal!, 0, 0);
+      const spin = pose.wheel ?? pose.pedal! * 2;
+      xform(joint, root, 0, WHEEL_HEIGHT, AXLES[0], spin, 0, 0);
+      this.add('bikeWheel', 0xffffff, joint);
+      xform(joint, root, 0, 0, STEER_Z, 0, pose.steer ?? 0, 0);
+      this.add('bikeFork', 0xffffff, joint);
+      xform(lower, joint, 0, WHEEL_HEIGHT, AXLES[1] - STEER_Z, spin, 0, 0);
+      this.add('bikeWheel', 0xffffff, lower);
+      xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
       this.add('bikeCrank', 0xffffff, joint);
       xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
     }
@@ -536,7 +545,7 @@ export class CharacterRenderer {
       let knee: number;
       if (cycling) {
         const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
-        const down = HIP + SADDLE_LIFT - (0.34 + Math.sin(phase) * 0.10);
+        const down = HIP + SADDLE_LIFT - (0.34 - Math.sin(phase) * 0.10);
         const forward = 0.13 + Math.cos(phase) * 0.10;
         const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
         thigh = -Math.atan2(forward, down) - bend;
@@ -570,10 +579,19 @@ export class CharacterRenderer {
       let elbow: number;
       let splay: number;
       if (cycling) {
-        // With the torso leaning forward, bend the elbows back to meet the short city-bike grips.
-        upper = -0.45;
-        elbow = -2.18;
-        splay = side * 0.25;
+        // Solve the two arm segments to the moving grip in shoulder coordinates.
+        const steer = pose.steer ?? 0;
+        const gripX = side * .244 * Math.cos(steer) - .082 * Math.sin(steer) - side * SHOULDER_X;
+        const gripZ = STEER_Z - side * .244 * Math.sin(steer) - .082 * Math.cos(steer) + .055;
+        const gripY = 1.011 - HIP - SADDLE_LIFT;
+        const forward = -gripY * Math.sin(lean) + gripZ * Math.cos(lean);
+        const up = gripY * Math.cos(lean) + gripZ * Math.sin(lean) - SHOULDER_Y;
+        const distance2 = gripX * gripX + forward * forward + up * up;
+        const forearm = .218;
+        elbow = -Math.acos(THREE.MathUtils.clamp((distance2 - UPPER * UPPER - forearm * forearm) / (2 * UPPER * forearm), -1, 1));
+        const armDown = UPPER + forearm * Math.cos(elbow);
+        splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
+        upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
       } else if (pose.passenger) {
         upper = -0.66;
         elbow = -1.16;

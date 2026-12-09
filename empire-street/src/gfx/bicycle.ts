@@ -7,6 +7,7 @@ const paint = 0x2d9187,
 export const WHEEL_HEIGHT = 0.302;
 export const AXLES = [-0.45, 0.49] as const;
 export const SADDLE_LIFT = 0.18;
+export const STEER_Z = 0.38;
 
 function tube(b: Builder, from: number[], to: number[], radius: number, color: number) {
   const start = new THREE.Vector3(...from),
@@ -21,7 +22,7 @@ function tube(b: Builder, from: number[], to: number[], radius: number, color: n
 export function bicycleFrame(b: Builder) {
   const hub = [0, 0.34, 0.075],
     saddle = [0, 0.665, -0.06],
-    stem = [0, 0.73, 0.38];
+    stem = [0, 0.73, STEER_Z];
   tube(b, hub, saddle, 0.029, paint);
   tube(b, hub, stem, 0.032, paint);
   tube(b, saddle, stem, 0.024, paint);
@@ -29,13 +30,9 @@ export function bicycleFrame(b: Builder) {
     const rear = [side * 0.055, WHEEL_HEIGHT, AXLES[0]];
     tube(b, hub, rear, 0.018, paint);
     tube(b, saddle, rear, 0.017, paint);
-    tube(b, stem, [side * 0.051, WHEEL_HEIGHT, AXLES[1]], 0.021, paint);
   }
   tube(b, saddle, [0, 0.735, -0.09], 0.02, steel);
   b.box(0.19, 0.054, 0.25, tyre, 0, 0.715, -0.08, { r: 0.025 });
-  tube(b, stem, [0, 1.01, 0.34], 0.022, steel);
-  tube(b, [-0.25, 1.01, 0.34], [0.25, 1.01, 0.34], 0.017, steel);
-  for (const side of [-1, 1]) tube(b, [side * 0.244, 1.01, 0.34], [side * 0.244, 1.012, 0.255], 0.025, tyre);
   b.box(0.22, 0.027, 0.4, steel, 0, 0.618, -0.43, { r: 0.009 });
   for (const side of [-1, 1]) tube(b, [side * 0.07, 0.31, -0.45], [side * 0.09, 0.61, -0.55], 0.011, steel);
   b.box(0.29, 0.024, 0.22, steel, 0, 0.915, 0.50, { r: 0.008 });
@@ -43,6 +40,15 @@ export function bicycleFrame(b: Builder) {
   b.box(0.26, 0.062, 0.37, 0x53453a, 0, 0.646, -0.47, { r: 0.028 });
   tube(b, [-0.215, 0.26, -0.33], [0.215, 0.26, -0.33], 0.024, steel);
   b.cyl(0.091, 0.091, 0.035, steel, 0.05, 0.3225, 0.075, { rz: Math.PI / 2, seg: 12 });
+}
+
+/** The fork and grips turn together around the head tube. */
+export function bicycleFork(b: Builder) {
+  const stem = [0, 0.73, STEER_Z];
+  for (const side of [-1, 1]) tube(b, stem, [side * 0.051, WHEEL_HEIGHT, AXLES[1]], 0.021, paint);
+  tube(b, stem, [0, 1.01, 0.34], 0.022, steel);
+  tube(b, [-0.25, 1.01, 0.34], [0.25, 1.01, 0.34], 0.017, steel);
+  for (const side of [-1, 1]) tube(b, [side * 0.244, 1.01, 0.34], [side * 0.244, 1.012, 0.255], 0.025, tyre);
 }
 
 export function bicycleWheel(b: Builder) {

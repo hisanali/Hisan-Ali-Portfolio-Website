@@ -456,10 +456,12 @@ export class OnlineRoom {
       actor.passenger = true;
       actor.cycling = false;
       actor.rot = rider.rot;
+      actor.bank = rider.bank;
       actor.vx = actor.vz = actor.stride = 0;
-      actor.x = rider.x - Math.sin(rider.rot) * 0.48 * scale;
-      actor.z = rider.z - Math.cos(rider.rot) * 0.48 * scale;
-      actor.y = rider.y + 0.71 * scale - 0.56 * actor.look.scale;
+      const seatSide = -Math.sin(rider.bank) * (.71 * scale - .56 * actor.look.scale);
+      actor.x = rider.x - Math.sin(rider.rot) * 0.48 * scale + Math.cos(rider.rot) * seatSide;
+      actor.z = rider.z - Math.cos(rider.rot) * 0.48 * scale - Math.sin(rider.rot) * seatSide;
+      actor.y = rider.y + Math.cos(rider.bank) * (0.71 * scale - 0.56 * actor.look.scale);
     }
     this.hopOff.hidden = !this.game.player.passenger;
   }
@@ -532,12 +534,16 @@ export class OnlineRoom {
       const snap = member.poseTimeLeft <= dt || Math.hypot(target.x - actor.x, target.z - actor.z) > 3;
       const k = snap ? 1 : dt / member.poseTimeLeft;
       member.poseTimeLeft = Math.max(0, member.poseTimeLeft - dt);
+      const oldX = actor.x, oldZ = actor.z, oldRot = actor.rot;
       actor.x += (target.x - actor.x) * k;
       actor.z += (target.z - actor.z) * k;
       actor.y += (target.y - actor.y) * k;
       actor.rot = angleLerp(actor.rot, target.rot, k);
       actor.cycling = !!target.cycling;
-      if (actor.cycling) actor.pedal = (actor.pedal + dt * target.stride * 12) % (Math.PI * 2);
+      if (actor.cycling) {
+        const distance = Math.hypot(actor.x - oldX, actor.z - oldZ);
+        if (distance < 3) actor.rollBicycle(dt, distance, actor.rot - oldRot, target.stride > .08 ? 1 : 0);
+      }
       actor.animate(dt, target.stride, 4);
     }
     const now = performance.now();
@@ -808,6 +814,7 @@ export class OnlineRoom {
         mesh = car.pickup ? pickupMesh(car.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
         mesh.add(vehicleLamps(car.pickup ? 'pickup' : car.kind, 0.025));
         this.game.stage.scene.add(mesh);
+        this.game.street.trackRoadVehicle(mesh);
         this.cars.set(car.id, mesh);
         mesh.position.set(car.x, vehicleGround(car.z), car.z);
         mesh.rotation.y = car.rot;

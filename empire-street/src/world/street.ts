@@ -106,7 +106,17 @@ const TERRAZZO = 0xf1e4e8;
 const TERRAZZO_D = 0xe2cfd5;
 const TARMAC = 0x737a87;
 
-interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
+interface Traffic { mesh: THREE.Mesh; x: number; speed: number; bounds: AABB }
+interface RoadUser { x: number; z: number; passenger: boolean }
+
+function carBounds(x: number, z: number): AABB {
+  return { x0: x - 1.85, x1: x + 1.85, z0: z - .94, z1: z + .94 };
+}
+
+function yieldingLimit(x: number, user?: RoadUser) {
+  if (!user || user.passenger || Math.abs(user.z - 10.25) > 1.55 || user.x > x) return -Infinity;
+  return Math.min(x, user.x + 3.8);
+}
 
 /**
  * Stretches of the near pavement's kerb that street furniture keeps clear of: shop doors, street
@@ -172,6 +182,11 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 
 export class Street {
   obstacles: AABB[] = [];
+  /** Walking stays on the shop pavement. A dismounted rider can walk back from the road. */
+  readonly walkKerb: AABB = { x0: -80, x1: GROUND_END - 10, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 };
+  private roadVehicles: AABB[] = [];
+  private serviceVehicles = new Map<THREE.Mesh, AABB>();
+  private nearRoad: AABB[] = [];
   private traffic: Traffic[] = [];
   private fountain = gardenWater();
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
@@ -190,7 +205,7 @@ export class Street {
   private open = 0;
   private requires: string[] = [];
   private gateMesh: (THREE.Group | null)[] = GATES.map(() => null);
-  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -3, z1: 6 };
+  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -3, z1: 14 };
   private yard: THREE.Object3D | null = null;
 
   /** The Stock Exchange's ticker board, and the line it shows. */
@@ -208,11 +223,41 @@ export class Street {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
       mesh.add(vehicleLamps('car', 0.01));
-      const t = { mesh, x: -30 + i * 42, speed: 5.5 + i * 0.7 };
+      const x = -30 + i * 42;
+      const t = { mesh, x, speed: 5.5 + i * 0.7, bounds: carBounds(x, 10.25) };
+      this.roadVehicles.push(t.bounds);
       mesh.position.set(t.x, -0.12, 10.25);
       this.traffic.push(t);
       stage.scene.add(mesh);
     }
+  }
+
+  trackRoadVehicle(mesh: THREE.Mesh) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    this.serviceVehicles.set(mesh, {x0: 0, x1: 0, z0: 0, z1: 0});
+    mesh.addEventListener('removed', () => this.serviceVehicles.delete(mesh));
+  }
+
+  vehiclesNear(player: {x: number; z: number}): AABB[] {
+    if (player.z < 2.5) return this.roadVehicles;
+    const nearby = this.nearRoad;
+    nearby.length = 0;
+    nearby.push(...this.roadVehicles);
+    for (const [mesh, box] of this.serviceVehicles) {
+      const {x, z} = mesh.position;
+      if (!mesh.visible || Math.abs(x - player.x) > 8 || Math.abs(z - player.z) > 8) continue;
+      const bounds = mesh.geometry.boundingBox!;
+      const co = Math.cos(mesh.rotation.y), si = Math.sin(mesh.rotation.y);
+      const halfX = (bounds.max.x - bounds.min.x) * .5, halfZ = (bounds.max.z - bounds.min.z) * .5;
+      const midX = bounds.min.x + halfX, midZ = bounds.min.z + halfZ;
+      const cx = x + co * midX + si * midZ, cz = z - si * midX + co * midZ;
+      const rx = Math.abs(co) * halfX + Math.abs(si) * halfZ;
+      const rz = Math.abs(si) * halfX + Math.abs(co) * halfZ;
+      box.x0 = cx - rx; box.x1 = cx + rx;
+      box.z0 = cz - rz; box.z1 = cz + rz;
+      nearby.push(box);
+    }
+    return nearby;
   }
 
   private add(b: Builder, shadows = true): THREE.Mesh {
@@ -431,6 +476,7 @@ export class Street {
       if (x < x0 || x >= x1 || !canPark(x)) continue;
       const car = M.carMesh(M.CAR_COLORS[c]);
       car.position.set(x, -0.12, 4.65);
+      this.roadVehicles.push(carBounds(x, 4.65));
       car.rotation.y = Math.PI / 2;
       this.stage.scene.add(car);
     }
@@ -1064,8 +1110,9 @@ export class Street {
   /** Static collision for everything that is not a shop. */
   private buildCollision() {
     const o = this.obstacles;
-    o.push({ x0: -80, x1: GROUND_END - 10, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
-    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
+    o.push(this.walkKerb);
+    o.push({ x0: -80, x1: GROUND_END, z0: 12.57, z1: 14 }); // far edge of the cycle lane
+    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 14 });
     o.push(this.eastWall);
     // frontage that is not a shop: driveway mouth, plaza, gaps and future lots (the home plot has its own fence)
     o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
@@ -1122,7 +1169,7 @@ export class Street {
     this.plough = x;
   }
 
-  update(dt: number, playerX: number) {
+  update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
@@ -1147,7 +1194,11 @@ export class Street {
     for (const t of this.traffic) {
       let limit = ahead + 5.3;
       if (this.plough !== null && t.x >= this.plough - 4) limit = Math.max(limit, this.plough + 6.6);
+      limit = Math.max(limit, yieldingLimit(t.x, rider));
+      if (friends) for (const friend of friends) limit = Math.max(limit, yieldingLimit(t.x, friend));
       t.x = Math.max(t.x - t.speed * dt, limit);
+      t.bounds.x0 = t.x - 1.85;
+      t.bounds.x1 = t.x + 1.85;
       ahead = t.x;
       t.mesh.position.set(t.x, -0.12, 10.25);
     }
