@@ -11,8 +11,8 @@ const MENU: ServiceDef['menu'] = [
   { product: 'soda', weight: 4 },
 ];
 
-function row(id: string, x: number, z: number, extra: Partial<TableDef> = {}): TableDef {
-  return { type: 'table', id, name: 'Row of Seats', model: 'seats', stay: [13, 18], x, z, ...extra };
+function row(id: string, rowLetter: string, x: number, z: number, extra: Partial<TableDef> = {}): TableDef {
+  return { type: 'table', id, name: 'Row of Seats', model: 'seats', rowLetter, stay: [13, 18], x, z, ...extra };
 }
 
 export const CINEMA: BusinessDef = {
@@ -55,12 +55,12 @@ export const CINEMA: BusinessDef = {
       interval: 7.5, orderMin: 0, orderMax: 2, priceMult: 1.1, dineIn: true,
       unlock: { cost: 135_000_000, label: 'Street Window', after: ['rowA2'], pad: [2.5, -2.9] } },
 
-    row('rowA1', 11.9, -8.3),
-    row('rowB1', 15.5, -8.3, { unlock: { cost: 45_000_000, label: 'Second Row', after: ['cashier1'], pad: [15.5, -9.6] } }),
-    row('rowA2', 11.9, -6.0, { unlock: { cost: 75_000_000, label: 'Third Row', after: ['usher'], pad: [11.9, -7.3] } }),
-    row('rowB2', 15.5, -6.0, { unlock: { cost: 105_000_000, label: 'Fourth Row', after: ['cashier2'], pad: [15.5, -7.3] } }),
-    row('rowA3', 11.9, -3.7, { unlock: { cost: 135_000_000, label: 'Fifth Row', after: ['runner2'], pad: [11.9, -5.0] } }),
-    row('rowB3', 15.5, -3.7, { unlock: { cost: 165_000_000, label: 'Sixth Row', after: ['rowA3'], pad: [15.5, -5.0] } }),
+    row('rowA1', 'A', 11.9, -8.3),
+    row('rowB1', 'A', 15.5, -8.3, { unlock: { cost: 45_000_000, label: 'Second Row', after: ['cashier1'], pad: [15.5, -9.6] } }),
+    row('rowA2', 'B', 11.9, -6.0, { unlock: { cost: 75_000_000, label: 'Third Row', after: ['usher'], pad: [11.9, -7.3] } }),
+    row('rowB2', 'B', 15.5, -6.0, { unlock: { cost: 105_000_000, label: 'Fourth Row', after: ['cashier2'], pad: [15.5, -7.3] } }),
+    row('rowA3', 'C', 11.9, -3.7, { unlock: { cost: 135_000_000, label: 'Fifth Row', after: ['runner2'], pad: [11.9, -5.0] } }),
+    row('rowB3', 'C', 15.5, -3.7, { unlock: { cost: 165_000_000, label: 'Sixth Row', after: ['rowA3'], pad: [15.5, -5.0] } }),
   ],
   staff: [
     { id: 'cashier1', title: 'Box Office Clerk', role: 'server', station: 'boxoffice', home: [6.1, -7.45], wage: 260_000,

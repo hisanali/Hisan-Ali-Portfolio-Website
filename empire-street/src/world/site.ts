@@ -1,5 +1,6 @@
 import { Dispenser, motorStore, pumpIsland, type PumpTicket } from '../gfx/turbo-fuel';
 import { chemicalStation, washGantry, WashEquipment, type WashPhase } from '../gfx/sparkle-bay';
+import { auditoriumRow, concessionMachine, ConcessionMotion, screenSurround } from '../gfx/starlight';
 import { CinemaFilm } from '../gfx/cinema-film';
 import { testBench, BenchDiagnostics, partsDelivery } from '../gfx/volt-house';
 import { retailDisplay } from '../gfx/retail-shelves';
@@ -134,7 +135,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -643,6 +644,7 @@ export class Site {
     const b = new Builder();
     const g = new THREE.Group();
     let light: M.WorkLight | undefined;
+    let concession: ConcessionMotion | undefined;
     if (p.def.model === 'grill') light = M.grill(b, p.tier);
     else if (p.def.model === 'espresso') light = M.espresso(b, p.tier);
     else if (p.def.model === 'mixer') M.mixer(b, p.tier);
@@ -651,9 +653,10 @@ export class Site {
     else if (p.def.model === 'blender' && this.def.id === 'icecream') light = shakeMixer(b, this.theme, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
     else if (p.def.model === 'bench') light = testBench(b, p.def.product === 'laptop', p.tier);
-    else if (p.def.model === 'printer') M.ticketPrinter(b, p.tier);
-    else if (p.def.model === 'popper') M.popcornMachine(b, p.tier);
-    else if (p.def.model === 'fountain') M.sodaFountain(b, p.tier);
+    else if (this.def.id === 'cinema' && (p.def.model === 'printer' || p.def.model === 'popper' || p.def.model === 'fountain')) {
+      light = concessionMachine(b, p.def.model, p.tier);
+      concession = new ConcessionMotion(p.def.model);
+    } else if (p.def.model === 'printer') M.ticketPrinter(b, p.tier);
     else if (p.def.model === 'washer') M.towelWasher(b, p.tier);
     else if (p.def.model === 'saw') M.sawmill(b, p.tier);
     else if (p.def.model === 'joinery') M.joineryBench(b, p.tier);
@@ -681,7 +684,8 @@ export class Site {
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
     else M.crates(b);
     if (p.heat instanceof CookingEffects) p.heat.release();
-    if (p.def.model === 'bench') p.heat = new BenchDiagnostics(p.def.product === 'laptop');
+    if (concession) p.heat = concession;
+    else if (p.def.model === 'bench') p.heat = new BenchDiagnostics(p.def.product === 'laptop');
     else if (this.def.id === 'icecream' && (p.def.model === 'softserve' || p.def.model === 'blender')) p.heat = new ParlourMotion(p.def.model);
     else p.heat = CookingEffects.forMachine(p.def.model);
     if (p.heat) g.add(p.heat);
@@ -793,7 +797,8 @@ export class Site {
 
   private buildTableMesh(t: TableRT) {
     const b = new Builder();
-    if (t.def.model === 'seats') M.seatRow(b, this.theme);
+    if (t.def.model === 'seats' && t.def.rowLetter) auditoriumRow(b, this.theme, t.def.rowLetter);
+    else if (t.def.model === 'seats') M.seatRow(b, this.theme);
     else if (t.def.model === 'treadmill') M.treadmill(b, this.theme);
     else if (t.def.model === 'weights') M.weightsBench(b, this.theme);
     else if (t.def.model === 'room') {
@@ -853,7 +858,7 @@ export class Site {
     const screen = this.def.shell.screen;
     if (screen && this.owned) {
       const b = new Builder();
-      M.cinemaScreen(b, screen[1] - screen[0], this.theme);
+      screenSurround(b, screen[1] - screen[0], this.theme);
       this.film = new CinemaFilm(screen[1] - screen[0]);
       const g = new THREE.Group();
       g.add(b.mesh(), this.film);
@@ -3286,11 +3291,17 @@ export class Site {
       for (const s of this.services) s.dispenser?.update(remote ? s.roomPump : this.pumpTicket(s.cars[0]), time);
     }
     const show = this.def.shows;
-    if (this.film && show) this.film.update(seconds % show.every, show.doors, powered);
+    if (this.film && show) {
+      const dayTime = seconds % ECON.day.length;
+      const phase = dayTime % show.every;
+      const feature = dayTime - phase >= ECON.day.length * 2 / 3 ? 'express' : 'coast';
+      this.film.update(phase, show.doors, powered, feature);
+      this.shell?.cinemaProgramme?.update(feature, phase < show.doors, powered);
+    }
     for (const p of this.producers) {
       if (!p.heat) continue;
       const active = powered && (remote ? !!p.roomHeat : this.live && p.working);
-      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics) {
+      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics || p.heat instanceof ConcessionMotion) {
         const duration = p.def.time * this.prodTimeMult;
         const phase = (remote ? (time + p.def.x) % duration : p.timer) / duration;
         p.heat.update(active, time + p.def.x, phase);

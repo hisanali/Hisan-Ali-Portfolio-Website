@@ -1017,41 +1017,6 @@ export function ticketPrinter(b: Builder, tier: number) {
   b.box(1.7, 0.55, 0.06, trim, 0, 0.94, -0.47, { r: 0.03 });
 }
 
-/** Popcorn machine: a lit glass cabinet with a kettle, on a striped cart. */
-export function popcornMachine(b: Builder, tier: number) {
-  const trim = tier >= 2 ? GOLD : 0xd9412f;
-  b.box(2.1, 0.86, 1.0, 0xfdf6ee, 0, 0, 0, { r: 0.06 });
-  for (let i = 0; i < 5; i++) b.box(0.2, 0.7, 0.02, 0xd9412f, -0.84 + i * 0.42, 0.08, 0.5);
-  b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
-  // the glass box
-  b.box(1.0, 0.06, 0.8, trim, -0.48, 0.94, -0.06);
-  for (const x of [-0.95, -0.01]) for (const z of [-0.43, 0.31]) b.box(0.05, 0.8, 0.05, trim, x, 1.0, z);
-  b.box(0.92, 0.76, 0.02, 0xfdf3dc, -0.48, 1.0, -0.42);
-  b.dome(0.4, 0xffe38a, -0.48, 1.0, -0.06, Math.PI / 2, { sy: 0.55, seg: 10 });
-  b.sphere(0.12, 0xfff3c4, -0.3, 1.2, 0.05, { seg: 6 });
-  b.sphere(0.1, 0xfff3c4, -0.62, 1.18, -0.16, { seg: 6 });
-  b.cyl(0.16, 0.12, 0.16, 0x9aa4b0, -0.48, 1.5, -0.06, { seg: 10 });
-  b.box(1.1, 0.16, 0.9, trim, -0.48, 1.8, -0.06, { r: 0.05 });
-  b.box(0.7, 0.12, 0.03, 0xffd166, -0.48, 1.82, 0.4);
-}
-
-/** Soda fountain: a dispenser with three taps and a drip tray. */
-export function sodaFountain(b: Builder, tier: number) {
-  const trim = tier >= 2 ? GOLD : 0x4c8df6;
-  b.box(2.1, 0.86, 1.0, 0x3a2f4a, 0, 0, 0, { r: 0.06 });
-  b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
-  b.box(2.12, 0.1, 0.04, trim, 0, 0.62, 0.5);
-  b.box(1.1, 0.7, 0.55, 0xe6ebf0, -0.46, 0.94, -0.16, { r: 0.05 });
-  b.box(1.12, 0.2, 0.57, trim, -0.46, 1.45, -0.16, { r: 0.04 });
-  [0xe24a3b, 0xffc23d, 0x57c785].forEach((c, i) => {
-    const x = -0.8 + i * 0.34;
-    b.box(0.16, 0.16, 0.04, c, x, 1.22, 0.125);
-    b.box(0.06, 0.14, 0.08, 0x39404d, x, 1.06, 0.16);
-  });
-  b.box(1.1, 0.03, 0.3, 0x9aa4b0, -0.46, 0.945, 0.26);
-  b.cyl(0.07, 0.055, 0.34, 0xfdfdf8, 0.2, 0.94, -0.3, { seg: 8 });
-}
-
 /** A row of three cinema seats facing the back wall. */
 export function seatRow(b: Builder, theme: ThemeDef) {
   b.box(2.5, 0.06, 0.7, 0x22262e, 0, 0, 0);
@@ -1066,16 +1031,6 @@ export function seatRow(b: Builder, theme: ThemeDef) {
     b.box(0.08, 0.42, 0.5, 0x39404d, x, 0.06, 0.02, { r: 0.02 });
     b.box(0.1, 0.05, 0.46, theme.accent2, x, 0.48, 0.02, { r: 0.02 });
   }
-}
-
-/** The screen and its curtains, built against the back wall. `w` is the width of the screen. */
-export function cinemaScreen(b: Builder, w: number, theme: ThemeDef) {
-  b.box(w + 0.5, 2.5, 0.12, 0x16131f, 0, 0.9, 0);
-  b.box(w + 0.9, 0.2, 0.3, theme.accent2, 0, 3.4, 0.06, { r: 0.05 });
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) b.cyl(0.14, 0.16, 2.6, i % 2 ? shade(theme.accent, -0.12) : theme.accent, side * (w / 2 + 0.5 - i * 0.22), 0.85, 0.16, { seg: 7 });
-  }
-  b.box(w + 1.4, 0.5, 0.5, 0x22262e, 0, 0, 0.2);
 }
 
 // ---- gym ------------------------------------------------------------------------------------

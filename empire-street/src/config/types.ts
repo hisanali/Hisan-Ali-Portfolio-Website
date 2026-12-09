@@ -144,6 +144,8 @@ export interface TableDef extends StationBase {
   type: 'table';
   /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom. */
   model?: 'patio' | 'seats' | 'treadmill' | 'weights' | 'room' | 'unit';
+  /** Letter printed on a cinema row's aisle seat. */
+  rowLetter?: string;
   /** Seconds a customer stays. Left out = the usual time it takes to eat. */
   stay?: [number, number];
   /** Only customers of this service (or this bank of checkout lanes) come here. Left out = anyone who dines in. */

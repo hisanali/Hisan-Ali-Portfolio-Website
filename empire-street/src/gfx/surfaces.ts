@@ -5,7 +5,7 @@ import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'market' | 'parlour';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'market' | 'parlour';
 export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market' | 'parlour';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
@@ -92,6 +92,16 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
       }
       grid(ctx, w, d, 1.5, 1.5, 0.025, shade(a, -0.08));
       for (let x = 1.5; x < w; x += 3) for (let y = 1.5; y < d; y += 3) rotated(ctx, x, y, 0.3, 0.3, Math.PI / 4, b);
+      break;
+    }
+    case 'auditorium': {
+      // Printed into the carpet atlas so the central runner and aisle lines stay flush with the floor.
+      rect(ctx, 10.1, 0.8, w - 10.8, d - 2.0, 0x513343);
+      rect(ctx, 13.18, 1.27, 1.04, d - 2.7, 0x7d4950);
+      for (const x of [13.23, 14.11]) rect(ctx, x, 1.3, 0.055, d - 2.77, 0xb38a68);
+      for (const y of [3.15, 5.45, 7.75]) {
+        for (const x of [10.58, 16.99]) rotated(ctx, x, y, 0.16, 0.16, Math.PI / 4, 0xa57860);
+      }
       break;
     }
     case 'carpet': {
