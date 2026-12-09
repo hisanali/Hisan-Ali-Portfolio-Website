@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 svg { width: 1em; height: 1em; display: block; flex: none; }
 [hidden] { display: none !important; }
 
-.room-short-label, .mission-goal .price:empty { display: none; }
+.mission-goal .price:empty { display: none; }
 
 /* ---- joystick ---- */
 .joy-base {
@@ -141,6 +141,7 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 .side-btn .dot { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: var(--coral); border: 2px solid #fff; animation: pulse 1.2s infinite; }
 
 .toasts { position: absolute; left: 0; right: 0; top: calc(132px + var(--safe-t)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hud:has(.online-room) .toasts { position: static; margin-top: 8px; }
 .toast {
   background: var(--paper); color: var(--ink); padding: 8px 14px; border-radius: 12px; font-size: 13.5px; box-shadow: var(--shadow);
   animation: toast-in 0.25s cubic-bezier(0.2, 1.4, 0.4, 1); border-left: 5px solid var(--ink-soft); max-width: 84vw; text-align: center;
@@ -343,17 +344,25 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
   .hud-top .cash svg { width: 21px; height: 21px; }
   .top-left { gap: 0; }
   .top-left .event { position: absolute; top: 38px; left: 0; }
-  .hud .online-chip {
-    position: relative; min-height: 32px; padding: 4px 11px; letter-spacing: 0; font-size: 13px;
-  }
+  .top-left:has(.online-room) .event { position: static; order: 1; margin-top: 5px; }
+  .hud .online-chip { position: relative; }
   .online-chip::after { content: ''; position: absolute; inset: -6px -2px; border-radius: inherit; }
-  .room-code-label { display: none; }
-  .room-short-label { display: inline; }
   .hud > .goal.intro { margin-top: 8px; }
   .hud:has(.event:not([hidden])) > .goal.intro { visibility: hidden; }
   .toasts { top: calc(54px + var(--safe-t)); }
   .toasts .toast:not(:last-child) { display: none; }
   .hud:has(.event:not([hidden])) .toasts, .hud:has(.goal.intro:not([hidden])) .toasts { top: calc(95px + var(--safe-t)); }
+  /* Give the roster its own column so six names cannot push a prompt into the side buttons. */
+  .hud:has(.online-room) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr;
+    column-gap: 8px; align-items: start;
+  }
+  .hud:has(.online-room) .hud-top { display: contents; }
+  .top-left:has(.online-room) { grid-area: 1 / 1 / 4 / 2; max-width: min(132px, 36vw); }
+  .hud:has(.online-room) .top-right { grid-area: 1 / 2; }
+  .hud:has(.online-room) > .goal { grid-area: 2 / 2; max-width: 100%; margin-inline: auto 0; }
+  .hud:has(.online-room) .toasts { grid-area: 3 / 2; align-items: flex-end; }
+  .hud:has(.online-room) .toast { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .goal-dot, .side-btn .dot, .buy.claim:not(:disabled), .chip.event { animation: none; }

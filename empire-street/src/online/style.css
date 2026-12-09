@@ -216,18 +216,25 @@
   color: #92352b;
   margin: 10px 0;
 }
+.online-room {
+  max-width: min(132px, 36vw);
+  border-radius: 13px;
+  background: #303345ed;
+  color: #fffaf1;
+}
 button.online-chip {
   pointer-events: auto;
-  background: #303345ed;
-  color: white;
+  background: transparent;
+  color: inherit;
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
-  border-radius: 20px;
-  padding: 5px 10px;
-  font-size: 11px;
-  letter-spacing: 0.05em;
+  min-height: 32px;
+  width: 100%;
+  border-radius: inherit;
+  padding: 4px 10px;
+  font: 800 13px/1 ui-monospace, monospace;
+  letter-spacing: 0.065em;
 }
 .online-chip:before,
 .room-details li:before {
@@ -238,6 +245,24 @@ button.online-chip {
   border-radius: 50%;
   background: var(--accent, #8de6ab);
 }
+.online-roster {
+  margin: 0 8px;
+  padding: 4px 0 6px;
+  border-top: 1px solid #ffffff2e;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.online-roster:empty { display: none; }
+.online-roster li, .room-details li { display: flex; align-items: baseline; gap: 4px; }
+.roster-number { flex: none; order: -1; font-variant-numeric: tabular-nums; }
+.online-roster .roster-number { color: #d1d3df; }
+.online-roster bdi {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.room-status { display: block; padding: 2px 9px 6px; font-size: 11px; }
 .player-tag {
   position: absolute;
   top: 0;
@@ -285,7 +310,6 @@ button.player-name::after {
   position: absolute;
   inset: -12px -8px 0;
 }
-.room-details li:before { border: 1px solid #ffffff99; }
 .player-reaction {
   position: absolute;
   left: 50%;
@@ -362,17 +386,20 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
   border-radius: 9px;
   padding: 10px 13px;
 }
-.room-details ul {
-  list-style: none;
+.room-details h3 {
+  font-size: 15px;
+  margin: 16px 0 4px;
+}
+.room-details ol {
+  margin: 0 0 12px;
   padding: 0;
 }
 .room-details li {
-  display: flex;
-  gap: 8px;
-  align-items: center;
   padding: 4px 0;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
+.room-details li:before { align-self: center; flex: none; }
 .room-details .saved-note {
   font-size: 12px;
 }

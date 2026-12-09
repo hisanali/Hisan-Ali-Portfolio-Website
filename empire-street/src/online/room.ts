@@ -43,6 +43,8 @@ export class OnlineRoom {
   private picker?: ReactionPicker;
   friends: Player[] = [];
   private chip!: HTMLButtonElement;
+  private roster!: HTMLOListElement;
+  private roomStatus!: HTMLElement;
   private panel!: HTMLDialogElement;
   private scene?: StreetScene;
   // Each simulated person owns a look object for their lifetime, including staff and vehicle riders.
@@ -130,7 +132,8 @@ export class OnlineRoom {
         game.persist(true);
       } else if (m.type === 'saved') this.saved();
       else if (m.type === 'saveError') {
-        this.chip.textContent = 'Room save failed';
+        this.roomStatus.textContent = 'Room save failed';
+        this.roomStatus.hidden = false;
         this.panel.querySelector('.saved-note')!.textContent =
           'The street could not be saved. Keep the room open and retry.';
       }
@@ -139,7 +142,9 @@ export class OnlineRoom {
       this.live = false;
       game.input.release();
       if (this.leaving) return;
-      this.chip.textContent = 'Reconnecting…';
+      this.roomStatus.textContent = 'Reconnecting…';
+      this.roomStatus.hidden = false;
+      this.updateRoster();
       const reconnect = () => {
         if (!document.hidden) resumeRoom(this.code);
       };
@@ -167,16 +172,29 @@ export class OnlineRoom {
   }
 
   mount() {
+    const summary = document.createElement('div');
+    summary.className = 'online-room';
     this.chip = document.createElement('button');
     this.chip.className = 'online-chip';
-    this.chip.setAttribute('aria-label', 'Room details');
+    this.chip.textContent = this.code;
+    this.chip.setAttribute('aria-label', 'Room ' + this.code + ', open room details');
     this.chip.setAttribute('aria-haspopup', 'dialog');
-    document.querySelector('.top-left')!.append(this.chip);
+    this.roster = document.createElement('ol');
+    this.roster.className = 'online-roster';
+    this.roster.setAttribute('role', 'list');
+    this.roster.setAttribute('aria-label', 'Online players');
+    this.roomStatus = document.createElement('span');
+    this.roomStatus.className = 'room-status';
+    this.roomStatus.setAttribute('role', 'status');
+    this.roomStatus.hidden = true;
+    summary.append(this.chip, this.roster, this.roomStatus);
+    document.querySelector('.top-left')!.append(summary);
     this.panel = document.createElement('dialog');
     this.panel.className = 'room-details';
-    this.panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Your room</h2>
+    this.panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
       <p>Share this code to play together or reopen this street.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
-      <ul></ul><p class="saved-note" role="status">Saving the street…</p><button class="leave-room">Leave room</button>`;
+      <h3 id="room-players">Online players <small></small></h3><ol role="list" aria-labelledby="room-players"></ol>
+      <p class="saved-note" role="status">Saving the street…</p><button class="leave-room">Leave room</button>`;
     document.body.append(this.panel);
     this.panel.querySelector('strong')!.textContent = this.code;
     const copy = this.panel.querySelector<HTMLButtonElement>('.invite-code button')!;
@@ -213,24 +231,30 @@ export class OnlineRoom {
   private saved() {
     const note = this.panel?.querySelector('.saved-note');
     if (note) note.textContent = 'Progress saved to this room.';
+    if (this.roomStatus && this.live) this.roomStatus.hidden = true;
   }
   private updateRoster() {
     this.friends = [...this.members].filter(([n]) => n !== this.entry.welcome.number).map(([, v]) => v.actor);
-    if (!this.chip) return;
-    const details = document.createElement('span');
-    details.className = 'room-code-label';
-    details.textContent = this.code + ' · ' + this.members.size + '/6';
-    const label = document.createElement('span');
-    label.className = 'room-short-label';
-    label.textContent = 'Room';
-    this.chip.replaceChildren(details, label);
-    const list = this.panel.querySelector('ul')!;
+    if (!this.roster) return;
+    const list = this.panel.querySelector('ol')!;
+    this.panel.querySelector('#room-players small')!.textContent = this.live ? this.members.size + '/6' : '';
     list.replaceChildren();
-    for (const [n, { info }] of this.members) {
-      const li = document.createElement('li');
-      li.style.setProperty('--accent', OUTFITS[info.profile.outfit].color);
-      li.textContent = info.profile.name + ' · ' + n + (n === this.entry.welcome.number ? ' (you)' : '');
-      list.append(li);
+    this.roster.replaceChildren();
+    if (!this.live) return;
+    // Returning players keep their room identity. Display only those here now, numbered from one.
+    const online = [...this.members.values()].map(m => m.info).sort((a, b) => a.number - b.number);
+    for (const [index, { number, profile }] of online.entries()) {
+      const row = document.createElement('li');
+      const ordinal = document.createElement('span');
+      ordinal.className = 'roster-number';
+      ordinal.textContent = (index + 1) + '.';
+      const name = document.createElement('bdi');
+      name.textContent = profile.name;
+      row.append(ordinal, name);
+      this.roster.append(row.cloneNode(true));
+      row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
+      if (number === this.entry.welcome.number) row.append(' (you)');
+      list.append(row);
     }
   }
   private add(info: Member) {

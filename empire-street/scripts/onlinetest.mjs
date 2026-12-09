@@ -14,6 +14,13 @@ const context = async (opts) => {
 };
 const timeout = { timeout: 30000 };
 const wait = (page, fn, arg) => page.waitForFunction(fn, arg, timeout);
+const checkRoster = async (page, code, names) => {
+  assert.equal(await page.getByRole('button', { name: 'Room ' + code + ', open room details' }).innerText(), code);
+  const roster = page.locator('.online-roster');
+  await wait(page, count => document.querySelector('.online-roster')?.children.length === count, names.length);
+  assert.deepEqual(await roster.locator('bdi').allTextContents(), names);
+  assert.deepEqual(await roster.locator('.roster-number').allInnerTexts(), names.map((_, i) => (i + 1) + '.'));
+};
 const open = async (ctx) => {
   const p = await ctx.newPage();
   await p.goto(url);
@@ -54,6 +61,7 @@ try {
   await outfit(alice, 'Ali', 'male', 'courier');
   await enter(alice);
   const code = await alice.evaluate(() => window.__es.room.code);
+  await checkRoster(alice, code, ['Ali']);
   console.log('Testing room', code);
   const bob = await open(b);
   await outfit(bob, 'Mia', 'female', 'midnight');
@@ -61,11 +69,11 @@ try {
   await enter(bob, code);
   await wait(alice, () => window.__es.room.friends.length === 1);
   await wait(bob, () => window.__es.room.friends.length === 1);
-  const roomButton = bob.getByRole('button', { name: 'Room details' });
-  assert.equal(await roomButton.innerText(), 'Room');
+  for (const p of [alice, bob]) await checkRoster(p, code, ['Ali', 'Mia']);
+  const roomButton = bob.getByRole('button', { name: 'Room ' + code + ', open room details' });
   await roomButton.tap();
   assert.equal(await bob.locator('.room-details[open] .invite-code strong').innerText(), code);
-  assert.equal(await bob.locator('.room-details[open] li').count(), 2);
+  assert.deepEqual(await bob.locator('.room-details[open] li').allTextContents(), ['1.Ali', '2.Mia (you)']);
   await bob.locator('.room-details button[aria-label="Close"]').tap();
   assert.equal(await bob.locator('span.player-name').innerText(), 'Ali');
   assert.equal(await bob.getByRole('button', { name: 'Choose a reaction for Mia' }).innerText(), '');
@@ -221,6 +229,7 @@ try {
   assert.equal(await alice.evaluate(() => localStorage.getItem('empire-street-save')), null);
   await alice.close();
   await wait(bob, () => window.__es?.room?.host && window.__es.room.connected);
+  await checkRoster(bob, code, ['Mia']);
   assert.ok(await bob.evaluate(() => window.__es.save.sites.burger.unlocked.grill1));
   console.log('PASS guest takes over when original host closes');
   await bob.evaluate(() => {
@@ -255,6 +264,13 @@ try {
   const bAgain = await context({ storageState: returningDevice });
   const again = await open(bAgain);
   await enter(again, code);
+  for (const p of [reopened, fresh, again]) await checkRoster(p, code, ['Ali', 'Mia', 'Noor']);
+  await reopened.locator('.online-chip').click();
+  await fresh.close();
+  await checkRoster(reopened, code, ['Ali', 'Mia']);
+  assert.deepEqual(await reopened.locator('.room-details[open] li').allTextContents(), ['1.Ali (you)', '2.Mia']);
+  await reopened.locator('.room-details button[aria-label="Close"]').click();
+  console.log('PASS numbered online roster stays in order across join, leave and rejoin');
   assert.ok(
     await again.evaluate((carry) => {
       const g = window.__es;
