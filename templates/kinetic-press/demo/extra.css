@@ -139,9 +139,6 @@
   .kx-dev-note { display: block; grid-column: 1; grid-row: 3; max-width: 30ch; margin: 1.5em 0 1.4em; font-size: clamp(14px, 1.12vw, 19px); }
   .kx .devices .device-controls { position: static; transform: none; grid-column: 1; grid-row: 4; justify-self: start; }
   .kx-spec { display: block; grid-column: 1; grid-row: 5; margin: 1em 0 0 .4em; font-size: 13px; color: #55555c; }
-  .kx .devices .device { grid-column: 2; grid-row: 1 / -1; place-self: center; margin: 0; width: min(54vw, 100svh); height: min(33.75vw, 62.5svh); border-radius: 14px; }
-  .kx .devices .device.tablet { width: min(40vw, 54svh); height: min(53.3vw, 72svh); border-radius: 20px; }
-  .kx .devices .device.phone { width: min(26vw, 35svh); height: min(56vw, 76svh); border-radius: 34px; }
 }
 @media (max-width: 700px) {
   .kx #workshop .copy h2 { display: none; }
@@ -152,3 +149,38 @@
   .kx #reply { margin-top: .6em; font-size: 12px; }
 }
 @media (max-width: 360px) { .kx #direction .cues small { display: none; } .kx #direction .cues button { grid-template-columns: auto 1fr; } }
+
+/* ---- real-looking laptop, tablet and phone ---- */
+.kx-keys, .kx-side, .kx-cam { display: none; }
+.kx .kx-rig { position: relative; display: grid; justify-items: center; margin-top: 9vh; }
+.kx .devices .device { margin: 0; border: 0; overflow: visible; padding: 20px 12px 14px; border-radius: 16px 16px 4px 4px; background: linear-gradient(#1b1b1e, #0c0c0e); box-shadow: 0 0 0 1.5px #9a9da5, 0 0 0 3px #2a2a2e, 0 30px 60px -28px #15151980; transition: width .7s cubic-bezier(.2, .7, .2, 1), height .7s cubic-bezier(.2, .7, .2, 1), border-radius .7s, padding .7s; }
+.kx .devices .device canvas { display: block; width: 100%; height: 100%; border-radius: 3px; transition: border-radius .7s; }
+.kx .kx-cam { display: block; position: absolute; left: 50%; top: 7px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #4a5672, #15171d 60%); box-shadow: 0 0 0 1.5px #050506; transition: top .7s, width .7s, height .7s, margin .7s, border-radius .7s; z-index: 2; }
+.kx .device::before, .kx .device::after { left: 26px; }
+.kx .device::before { top: 32px; }
+.kx .device::after { bottom: 26px; }
+/* laptop deck */
+.kx .kx-keys { display: block; position: relative; width: 118%; height: 15px; border-radius: 2px 2px 14px 14px / 2px 2px 12px 12px; background: linear-gradient(#e6e7ea, #b9bbc1 45%, #8b8e96); box-shadow: 0 1px 0 #fff8 inset, 0 22px 30px -16px #15151966; transition: width .7s cubic-bezier(.2, .7, .2, 1), height .5s, opacity .4s; }
+.kx .kx-keys::before { content: ""; position: absolute; left: 50%; top: 0; width: 17%; height: 6px; margin-left: -8.5%; border-radius: 0 0 8px 8px; background: linear-gradient(#9c9fa7, #c9cbd0); }
+.kx .kx-rig:not([data-kind=laptop]) .kx-keys { width: 60%; height: 0; opacity: 0; }
+/* tablet */
+.kx .devices .device.tablet { padding: 20px; border-radius: 30px; }
+.kx .device.tablet canvas { border-radius: 10px; }
+.kx .device.tablet::before { top: 34px; left: 34px; } .kx .device.tablet::after { bottom: 34px; left: 34px; }
+/* phone */
+.kx .devices .device.phone { padding: 9px; border-radius: 46px; }
+.kx .device.phone canvas { border-radius: 37px; }
+.kx .device.phone .kx-cam { top: 19px; width: 78px; height: 22px; margin-left: -39px; border-radius: 12px; background: #050506; box-shadow: none; }
+.kx .device.phone::before { top: 56px; left: 30px; } .kx .device.phone::after { bottom: 34px; left: 30px; }
+/* side buttons on tablet and phone */
+.kx .kx-side { display: block; position: absolute; right: -5px; top: 22%; width: 3px; height: 13%; border-radius: 0 2px 2px 0; background: #6f727a; opacity: 0; transition: opacity .3s; }
+.kx .kx-side::before { content: ""; position: absolute; right: calc(100% + 0px); top: -40%; width: 3px; height: 60%; border-radius: 2px 0 0 2px; background: #6f727a; box-shadow: 0 0 0 0 transparent; }
+.kx .kx-rig[data-kind=phone] .kx-side { opacity: 1; transition-delay: .55s; }
+.kx .kx-rig[data-kind=phone] .kx-side::before { right: auto; left: 0; }
+@media (min-width: 701px) {
+  .kx .kx-rig { grid-column: 2; grid-row: 1 / -1; place-self: center; margin: 0; }
+  .kx .devices .device { width: min(50vw, 96svh); height: min(31.5vw, 60svh); }
+  .kx .devices .device.tablet { width: min(40vw, 54svh); height: min(53.3vw, 72svh); }
+  .kx .devices .device.phone { width: min(26vw, 35.5svh); height: min(56vw, 76svh); }
+}
+@media (max-width: 700px) { .kx .kx-keys { width: 110%; height: 11px; } .kx .devices .device { padding: 14px 8px 10px; } .kx .devices .device.tablet { padding: 14px; border-radius: 22px; } .kx .devices .device.phone { padding: 7px; border-radius: 36px; } .kx .device.phone canvas { border-radius: 29px; } .kx .device.phone .kx-cam { top: 14px; width: 56px; height: 16px; margin-left: -28px; } .kx .device::before { top: 22px; left: 18px; } .kx .device::after { bottom: 18px; left: 18px; } .kx .device.phone::before { top: 40px; left: 22px; } .kx .device.phone::after { bottom: 24px; left: 22px; } }

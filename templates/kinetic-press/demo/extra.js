@@ -137,5 +137,5 @@
     var r=d.getBoundingClientRect();if(r.top<=0&&r.bottom>=innerHeight)cues[i].click();
   });
   var spec=document.getElementById('kx-spec'),says={laptop:'Laptop, 16:10. For websites and screens in the shop.',tablet:'Tablet, 4:3. For counters, stands and lookbooks.',phone:'Phone, 9:16. For stories and reels.'};
-  [].forEach.call(document.querySelectorAll('[data-device]'),function(b){b.addEventListener('click',function(){if(spec)spec.textContent=says[b.dataset.device]})});
+  [].forEach.call(document.querySelectorAll('[data-device]'),function(b){b.addEventListener('click',function(){if(spec)spec.textContent=says[b.dataset.device];var r=document.querySelector('.kx-rig');if(r)r.dataset.kind=b.dataset.device})});
 })();
