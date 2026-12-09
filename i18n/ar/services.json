@@ -306,5 +306,6 @@
  "re:^Timeline: (.+?)$": "الجدول الزمني: $1",
  "re:^(.+?) service(.+?) in brief$": "$1 خدمات في الملخص",
  "re:^Remove (.+?) from brief$": "إزالة $1 من الملخص",
- "Explore SEO for Muscat interior design studios": "كيف نحسّن ظهور مكاتب التصميم الداخلي في مسقط؟"
+ "Explore SEO for Muscat interior design studios": "كيف نحسّن ظهور مكاتب التصميم الداخلي في مسقط؟",
+ "SEO for commercial photography portfolios in Muscat": "تحسين ظهور معارض أعمال المصوّرين التجاريين في مسقط"
 }
