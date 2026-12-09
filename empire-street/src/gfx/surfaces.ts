@@ -5,7 +5,7 @@ import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'hotel' | 'training' | 'market' | 'parlour';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'works' | 'hotel' | 'training' | 'market' | 'parlour';
 export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market' | 'parlour';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
@@ -60,6 +60,16 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
       for (const x of [0.45, w - 0.52]) rect(ctx, x, 0.44, 0.071, d - 2.12, 0x8ab1a5);
       break;
     }
+    case 'works':
+      rect(ctx,0,0,w,d,0xa5acaa);
+      grid(ctx,w,d,2.1,2.1,.029,0x949b97);
+      for(const x of [4.8,8.2,11.6,15.0]) {
+        rect(ctx,x-1.45,10.05,2.90,1.9,0x667572);
+        for(const dx of [-1.45,1.385]) rect(ctx,x+dx,10.05,.065,1.9,0xdfb764);
+        rect(ctx,x-1.45,10.05,2.90,.067,0xdfb764);
+      }
+      for(const z of [7.72,8.65]) rect(ctx,.35,z,w-.70,.055,0xe9d6a4);
+      break;
     case 'hotel': {
       rect(ctx, 0, 0, w, d, 0xccbb9e);
       grid(ctx, w, d, 1.35, 1.35, 0.023, 0xbba98c);

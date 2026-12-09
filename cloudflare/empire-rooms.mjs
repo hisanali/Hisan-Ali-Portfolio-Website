@@ -125,7 +125,7 @@ export class EmpireRoom {
       this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
-      const pose = { x, y, z, rot, stride };
+      const pose = { x, y, z, rot, stride, ...(m.pose.cycling ? { cycling: true } : {}) };
       if (a.reaction?.until > Date.now() && !a.reaction.paired && canReply(a.reaction.id))
         s.serializeAttachment({ ...a, pose });
       this.broadcast({ type: 'pose', number: a.number, pose }, s);

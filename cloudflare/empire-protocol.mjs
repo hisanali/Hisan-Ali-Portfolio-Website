@@ -25,7 +25,8 @@ function conforms(value, sample, field) {
   return (
     keys.every((k) => conforms(value[k], sample[k], k)) &&
     Object.keys(value).every(
-      (k) => Object.hasOwn(sample, k) || ((k === 'members' || k === 'mult') && num(value[k])),
+      (k) => Object.hasOwn(sample, k) || ((k === 'members' || k === 'mult') && num(value[k])) ||
+        (k === 'waiting' && Object.hasOwn(template.sites, field) && Number.isSafeInteger(value[k]) && value[k] >= 0),
     )
   );
 }
@@ -41,7 +42,8 @@ export function validWorld(world) {
 }
 export const poseOK = (p) =>
   object(p) &&
-  Object.keys(p).length === 5 &&
+  Object.keys(p).length === (p.cycling === undefined ? 5 : 6) &&
+  (p.cycling === undefined || typeof p.cycling === 'boolean') &&
   ['x', 'y', 'z', 'rot', 'stride'].every((k) => num(p[k]) && Math.abs(p[k]) < 2000);
 const id = (value) => typeof value === 'string' && /^[\w-]{1,35}$/.test(value) && safeKey(value);
 export function validCashUpdate(m) {

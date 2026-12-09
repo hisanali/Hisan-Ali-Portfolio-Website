@@ -14,6 +14,7 @@ export interface Position {
   z: number;
   rot: number;
   stride: number;
+  cycling?: boolean;
 }
 export interface PlayerState {
   pose: Position;

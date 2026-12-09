@@ -282,6 +282,19 @@ const status = await page.evaluate(() => document.querySelector('.sheet-body').t
 check('the map says the staff keep it open and the takings wait in the till', /Staff keep it open while you are away/.test(status), (status.match(/Crust.{0,200}/) ?? [''])[0]);
 await page.click('.sheet-close');
 
+// Move into sight of the pizza shop while it is still a short walk away.
+const approaching = await page.evaluate(() => {
+  const g = window.__es;
+  const pizza = g.sites.find(s => s.def.id === 'pizza');
+  const demand = pizza.waitingCustomers;
+  g.player.x = pizza.left - 12;
+  g.player.z = 1.7;
+  g.pickActiveSite(true);
+  return { demand, inside: pizza.active, live: pizza.live, walkers: pizza.customers.length };
+});
+check('an unmanaged shop already has arriving customers before the player enters',
+  approaching.demand > 0 && !approaching.inside && approaching.live && approaching.walkers > 0, JSON.stringify(approaching));
+
 // ---- the sun's shadows move in whole texels ---------------------------------------------
 const sun = await page.evaluate(() => {
   const g = window.__es;

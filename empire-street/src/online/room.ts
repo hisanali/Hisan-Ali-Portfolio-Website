@@ -19,7 +19,7 @@ import { ReactionPicker } from './reaction-picker';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTIONS, REACTION_MS, type Reaction } from './reactions';
 import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
 
-const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride });
+const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride, cycling: p.cycling || undefined });
 const state = (p: Player): PlayerState => ({ pose: pos(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
 const point = new THREE.Vector3();
 const POSE_INTERVAL = 85;
@@ -451,7 +451,7 @@ export class OnlineRoom {
   }
   private sendPose(force: boolean) {
     const pose = pos(this.game.player);
-    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/');
+    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '');
     if (force || serial !== this.lastPose) {
       this.lastPose = serial;
       this.send({ type: 'pose', pose });
@@ -468,6 +468,8 @@ export class OnlineRoom {
       actor.z += (target.z - actor.z) * k;
       actor.y += (target.y - actor.y) * k;
       actor.rot = angleLerp(actor.rot, target.rot, k);
+      actor.cycling = !!target.cycling;
+      if (actor.cycling) actor.pedal = (actor.pedal + dt * target.stride * 12) % (Math.PI * 2);
       actor.animate(dt, target.stride, 4);
     }
     const now = performance.now();

@@ -1,3 +1,4 @@
+import { AXLES, bicycleCrank, bicycleFrame, bicycleWheel, SADDLE_LIFT, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
@@ -146,9 +147,10 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
+  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
@@ -185,6 +187,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   const W = 0xffffff;
   switch (name) {
     // ---- body: measured from the hip joint ----
+    case 'bicycle': bicycleFrame(b); break;
+    case 'bikeCrank': bicycleCrank(b); break;
+    case 'bikeWheel': bicycleWheel(b); break;
     case 'dumbbell':
       handWeight(b.push(0, -0.215, 0.005)); b.pop();
       break;
@@ -351,6 +356,7 @@ export interface Pose {
   hop: number;
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   riding?: boolean;
+  pedal?: number;
   /** Flat on the back with the head toward -z (asleep in a bed); `ry` is ignored. */
   lying?: boolean;
 }
@@ -412,7 +418,8 @@ export class CharacterRenderer {
     // Nobody shares a rhythm: the scale doubles as a per-person offset.
     const own = sc * 61.7;
     const breathe = Math.sin(pose.phase * 0.9 + own);
-    const riding = !!pose.riding;
+    const cycling = pose.pedal !== undefined;
+    const riding = cycling || !!pose.riding;
     const sitting = pose.sitting || riding;
 
     // The body sinks a little at each end of a stride, when both feet are apart.
@@ -421,6 +428,17 @@ export class CharacterRenderer {
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
+    if (cycling) {
+      root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc, sc));
+      this.add('bicycle', 0xffffff, root);
+      for (const axle of AXLES) {
+        xform(joint, root, 0, WHEEL_HEIGHT, axle, pose.pedal! * 2, 0, 0);
+        this.add('bikeWheel', 0xffffff, joint);
+      }
+      xform(joint, root, 0, .34, .075, -pose.pedal!, 0, 0);
+      this.add('bikeCrank', 0xffffff, joint);
+      xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
+    }
     if (pose.groceryBasket) {
       xform(joint, root, 0, 0.54 - drop, 0.46, 0, 0, 0);
       this.add('groceryBasket', 0xffffff, joint);
@@ -484,7 +502,14 @@ export class CharacterRenderer {
     for (let side = -1; side <= 1; side += 2) {
       let thigh: number;
       let knee: number;
-      if (riding) {
+      if (cycling) {
+        const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
+        const down = HIP + SADDLE_LIFT - (0.34 + Math.sin(phase) * 0.10);
+        const forward = 0.13 + Math.cos(phase) * 0.10;
+        const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
+        thigh = -Math.atan2(forward, down) - bend;
+        knee = 2 * bend;
+      } else if (riding) {
         thigh = -1.3;
         knee = 1.15;
       } else if (sitting) {
@@ -510,7 +535,12 @@ export class CharacterRenderer {
       let upper: number;
       let elbow: number;
       let splay: number;
-      if (riding) {
+      if (cycling) {
+        // With the torso leaning forward, bend the elbows back to meet the short city-bike grips.
+        upper = -0.45;
+        elbow = -2.18;
+        splay = -side * 0.05;
+      } else if (riding) {
         upper = -1.72;
         elbow = -0.2;
         splay = side * 0.04;

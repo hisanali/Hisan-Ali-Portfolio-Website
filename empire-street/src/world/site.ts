@@ -1,3 +1,4 @@
+import { FactoryMotion } from '../gfx/cogwell';
 import { breakfastKitchen, concierge, GuestSuite, HotelServiceMotion, type BedState } from '../gfx/gilded-key';
 import { WorkoutStation, GymUtilityMotion, gymUtility } from '../gfx/iron-tide';
 import { Dispenser, motorStore, pumpIsland, type PumpTicket } from '../gfx/turbo-fuel';
@@ -137,7 +138,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion | HotelServiceMotion; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion | HotelServiceMotion | FactoryMotion; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -150,6 +151,7 @@ interface OrderLine { product: string; need: number; got: number; sent: number }
 
 interface ServiceRT {
   def: ServiceDef; stock: Map<string, Pile>; cap: number; cash: CashPile; queue: Customer[]; cars: Car[];
+  awayAges: number[];
   expected: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
   zone: Zone; mesh: THREE.Object3D | null;
   dockHand?: Look;
@@ -331,6 +333,7 @@ export class Site {
   private extras = new Map<string, THREE.Object3D>();
   private beltMeshes = new Map<string, THREE.Object3D>();
   private passiveAcc = 0;
+  private arrivalElapsed = 0;
   /** Takings of an unmanaged shop's staff while the player is away, not yet in the till. */
   private tillAcc = 0;
   /** estimateProfit() for a shop that is not live, refreshed once a second. */
@@ -497,7 +500,7 @@ export class Site {
         const restock: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.0 };
         const s: ServiceRT = {
           def: d, stock, cap, cash: new CashPile(pool, this.wx(d.cash[0]), 0.03, d.cash[1], baseUnit),
-          queue: [], cars: [], expected: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null, sales: 0,
+          queue: [], cars: [], awayAges: [], expected: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null, sales: 0,
         };
         d.menu.forEach((m, i) => {
           const kind = this.products.get(m.product)!.item;
@@ -689,7 +692,8 @@ export class Site {
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
     else M.crates(b);
     if (p.heat instanceof CookingEffects) p.heat.release();
-    if (this.def.id === 'hotel' && (p.def.model === 'keys' || p.def.model === 'grill')) p.heat = new HotelServiceMotion(p.def.model);
+    if (p.def.model === 'press' || p.def.model === 'assembly' || p.def.model === 'cnc' || p.def.model === 'robotcell') p.heat = new FactoryMotion(p.def.model, p.tier);
+    else if (this.def.id === 'hotel' && (p.def.model === 'keys' || p.def.model === 'grill')) p.heat = new HotelServiceMotion(p.def.model);
     else if (this.def.id === 'gym' && (p.def.model === 'washer' || p.def.model === 'blender')) p.heat = new GymUtilityMotion(p.def.model);
     else if (concession) p.heat = concession;
     else if (p.def.model === 'bench') p.heat = new BenchDiagnostics(p.def.product === 'laptop');
@@ -1883,34 +1887,70 @@ export class Site {
       s.spawnTimer -= dt * rate;
       if (s.spawnTimer > 0) continue;
       s.spawnTimer = s.def.interval * rand(0.65, 1.35);
-      if (vehicular(s.def)) {
-        if (s.cars.length >= s.def.carSlots!.length) continue;
-        const { order, vip } = this.makeOrder(s);
-        const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
-        const van = !!s.def.vehicle;
-        const pickup = s.def.vehicle === 'pickup' && order.reduce((units, line) => units + line.need, 0) <= 2;
-        const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
-        const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
-        mesh.add(vehicleLamps(pickup ? 'pickup' : kind, 0.025));
-        mesh.userData.vehicle = { kind, color, pickup: pickup || undefined };
-        const car = new Car(s, mesh);
-        if (pickup) car.loader = s.dockHand;
-        car.express = !!s.def.express && Math.random() < s.def.express.chance;
-        car.x = this.x0 - 38;
-        car.z = 7.3;
-        car.order = order;
-        car.vip = vip;
-        if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
-        car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
-        this.ctx.stage.scene.add(car.mesh);
-        s.cars.push(car);
-        this.cars.push(car);
-        continue;
-      }
-      if (this.queueFull(s)) continue;
-      // Nobody is sent to a full hotel: every guest on the way has a clean room waiting.
-      if (s.def.needsSeat && this.seatsReady() <= this.seatsPromised()) continue;
-      this.spawnWalker(s, false);
+      this.admitVisitor(s, 0);
+    }
+  }
+
+  /** A distant arrival joins the same queue, with its journey already in progress. */
+  private admitVisitor(s: ServiceRT, age: number) {
+    if (vehicular(s.def)) {
+      if (s.cars.length >= s.def.carSlots!.length) return;
+      const { order, vip } = this.makeOrder(s);
+      const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
+      const van = !!s.def.vehicle;
+      const pickup = s.def.vehicle === 'pickup' && order.reduce((units, line) => units + line.need, 0) <= 2;
+      const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
+      const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
+      mesh.add(vehicleLamps(pickup ? 'pickup' : kind, 0.025));
+      mesh.userData.vehicle = { kind, color, pickup: pickup || undefined };
+      const car = new Car(s, mesh);
+      if (pickup) car.loader = s.dockHand;
+      car.express = !!s.def.express && Math.random() < s.def.express.chance;
+      car.x = this.x0 - 38;
+      car.z = 7.3;
+      car.order = order;
+      car.vip = vip;
+      if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
+      this.ctx.stage.scene.add(car.mesh);
+      s.cars.push(car);
+      this.cars.push(car);
+      if (age >= 8) {
+        car.slot = s.cars.length - 1;
+        const [x, z] = s.def.carSlots![car.slot];
+        car.x = this.wx(x); car.z = z; car.age = age;
+        car.atSlot = true; car.state = 'wait';
+        const route = this.routeToSlot({ x: this.x0 - 38, z: 7.3 }, car.slot, s);
+        const last = route.length - 2;
+        car.rot = Math.atan2(route[last] - route[last-2], route[last+1] - route[last-1]);
+      } else car.x += age * 3;
+      car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
+      car.mesh.rotation.y = car.rot;
+      return;
+    }
+    if (this.queueFull(s) || (s.def.needsSeat && this.seatsReady() <= this.seatsPromised())) return;
+    const walker = this.spawnWalker(s, false);
+    if (walker && age > 0) walker.step(age);
+  }
+
+  /** Only keep arrival ages outside everyone's view. The existing away-income ledger handles turnover. */
+  private updateAwayVisitors(dt: number) {
+    this.arrivalElapsed += dt;
+    if (this.arrivalElapsed < 1) return;
+    const elapsed = this.arrivalElapsed;
+    this.arrivalElapsed = 0;
+    const traffic = this.trafficRate();
+    for (const s of this.services) {
+      if (!this.stationOpen(s.def) || !this.canProduce(s)) continue;
+      const ages = s.awayAges;
+      const dwell = s.server && this.estCache > 0 ? Math.max(9, s.def.interval * 1.7) : ECON.customers.patience;
+      for (let i = 0; i < ages.length; i++) ages[i] += elapsed;
+      while (ages.length && ages[0] > dwell) ages.shift();
+      s.spawnTimer -= elapsed * traffic;
+      if (s.spawnTimer > 0) continue;
+      s.spawnTimer = s.def.interval * rand(0.65, 1.35);
+      let capacity = vehicular(s.def) ? s.def.carSlots!.length : s.def.queue.max;
+      if (s.def.needsSeat) capacity = Math.min(capacity, this.seatsReady());
+      if (ages.length < capacity) ages.push(0);
     }
   }
 
@@ -1979,6 +2019,7 @@ export class Site {
     } else {
       this.joinQueue(c);
     }
+    return c;
   }
 
   private nextBrowse(c: Customer): boolean {
@@ -2734,7 +2775,7 @@ export class Site {
     car.route = route;
   }
 
-  private routeToSlot(car: Car, slot: number, s: ServiceRT): number[] {
+  private routeToSlot(car: Pick<Car, 'z' | 'x'>, slot: number, s: ServiceRT): number[] {
     const [sx, sz] = s.def.carSlots![slot];
     const tx = this.wx(sx);
     if (s.def.kind === 'delivery') {
@@ -3074,12 +3115,23 @@ export class Site {
     if (this.live === on) return;
     this.live = on;
     this.flightT = -1;
-    if (!on) {
+    this.arrivalElapsed = 0;
+    if (on) {
+      for (const s of this.services) {
+        for (const age of s.awayAges) this.admitVisitor(s, age);
+        s.awayAges.length = 0;
+      }
+    } else {
+      for (const s of this.services) {
+        // Retain demand across the boundary, including people still walking to a shelf.
+        const count = vehicular(s.def) ? s.cars.length : s.queue.length + s.expected;
+        s.awayAges = Array.from({length: count}, (_, i) => Math.max(1, 10 - i));
+      }
       for (const c of this.customers) { c.dead = true; c.stack.clear(); if (c.seat) c.seat.who = null; }
       this.customers = [];
       for (const car of this.cars) car.mesh.removeFromParent();
       this.cars = [];
-      for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; s.spawnTimer = 1.5; }
+      for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; }
       for (const t of this.tables) { t.claimed = null; for (const seat of t.seats) seat.who = null; }
       for (const p of this.producers) { p.claimed = null; p.fixT = 0; }
       for (const e of this.staff) {
@@ -3136,6 +3188,7 @@ export class Site {
     if (!this.live) {
       this.estT -= dt;
       if (this.estT <= 0) { this.estT = 1; this.estCache = this.estimateProfit(); }
+      this.updateAwayVisitors(dt);
       if (this.hasManager) {
         this.passiveAcc += this.estCache * this.ctx.awayEfficiency(this.def) * dt;
         if (this.passiveAcc >= 1) {
@@ -3188,6 +3241,10 @@ export class Site {
     till.cash.add(whole);
     this.save.stats.revenue += whole;
     this.save.stats.dayRevenue += whole;
+  }
+
+  get waitingCustomers() {
+    return this.services.reduce((sum, s) => sum + (this.live ? s.queue.length + s.expected + s.cars.length : s.awayAges.length), 0);
   }
 
   /** What an unmanaged shop's staff take while the player is elsewhere, in $/s (0 with a manager). */
@@ -3346,7 +3403,7 @@ export class Site {
     for (const p of this.producers) {
       if (!p.heat) continue;
       const active = powered && (remote ? !!p.roomHeat : this.live && p.working);
-      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics || p.heat instanceof ConcessionMotion || p.heat instanceof HotelServiceMotion) {
+      if (p.heat instanceof ParlourMotion || p.heat instanceof BenchDiagnostics || p.heat instanceof ConcessionMotion || p.heat instanceof HotelServiceMotion || p.heat instanceof FactoryMotion) {
         const duration = p.def.time * this.prodTimeMult;
         const phase = (remote ? (time + p.def.x) % duration : p.timer) / duration;
         p.heat.update(active, time + p.def.x, phase);
@@ -3433,6 +3490,7 @@ export class Site {
       if (t.tip.amount > 0) cash[t.def.id] = t.tip.amount;
       if ((this.ctx.friends || t.def.model === 'room') && t.trash.count) st[t.def.id + ':trash'] = t.trash.count;
     }
+    this.save.waiting = this.waitingCustomers;
     this.save.stock = st;
     this.save.cashPiles = cash;
   }

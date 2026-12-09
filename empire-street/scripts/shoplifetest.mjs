@@ -36,6 +36,12 @@ async function visit(page, id) {
 try {
   const host = await enter('Host');
   const guest = await enter('Friend', await host.evaluate(() => window.__es.room.code));
+  for (const mode of ['Bicycle', 'Walk']) {
+    await guest.locator('[data-open=map]').click();
+    await guest.getByRole('button', { name: mode, exact: true }).click();
+    await host.waitForFunction(riding => window.__es.room.friends[0]?.cycling === riding, mode === 'Bicycle');
+  }
+  console.log('PASS a friend can switch between bicycle and walking while standing on the street');
   await host.evaluate(() => {
     const g = window.__es;
     g.sites[0].unlock('grill1');
