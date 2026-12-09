@@ -300,7 +300,7 @@ export class Street {
     // park across the street
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
       const q = at(x);
-      M.tree(q.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.1 + ((x * 3) % 4) * 0.1, Math.abs(x) % 4); q.pop();
+      M.tree(q.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
     }
     for (let x = -46; x <= GROUND_END - 28; x += 11) { const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop(); }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
@@ -382,7 +382,10 @@ export class Street {
     // the far pavement: trees in pits, lamps facing the road, benches, bus stops, a hedge to the park
     for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2.4)) continue;
-      D.treePit(b.push(x, -0.16, 12.95), 0.95 + (Math.abs(x) % 3) * 0.08, Math.abs(x)); b.pop();
+      const species = x >= GATES[2].x && x < GATES[3].x ? 'palm'
+        : Math.abs(x - GARDEN_X) < 13 ? 'flowering' : 'shade';
+      // Plant the whole grate on the paved side of the kerb, behind the cycle lane.
+      D.treePit(b.push(x, 0, 13.24), 0.94 + Math.abs(Math.sin(x)) * 0.12, x, species); b.pop();
     }
     for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
@@ -401,7 +404,7 @@ export class Street {
     // plaza between the burger wing and the coffee shop
     if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles);
     if (x0 < 44 && x1 > 44) {
-      M.tree(b.push(44, 0, -3), 1.2, 0); b.pop();
+      M.floweringTree(b.push(44, 0, -3), 1.12, 2); b.pop();
       M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
       M.fence(b.push(44, 0, -0.1), 3.6, 0xf2efe6); b.pop();
       M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
@@ -1085,7 +1088,7 @@ export class Street {
     const cx = x0 + ex.w / 2;
     b.box(ex.w - 0.3, 0.02, 11, GRASS_D, cx, 0, -6);
     M.fence(b.push(cx, 0, -0.1), ex.w - 0.4, 0xf2efe6); b.pop();
-    M.tree(b.push(cx + 1.5, 0, -8), 1.25, 2); b.pop();
+    M.floweringTree(b.push(cx + 1.5, 0, -8), 1.17, 5); b.pop();
     M.bush(b.push(cx - 2.2, 0, -3), 1.2); b.pop();
     M.bush(b.push(cx + 2.4, 0, -4.4), 1.0); b.pop();
     b.box(0.14, 1.5, 0.14, 0x6b7280, cx - 1.5, 0, -1.3);

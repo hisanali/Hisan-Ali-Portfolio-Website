@@ -4,6 +4,7 @@ import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
 import { Builder, MAT, shade } from './builder';
+export { tree, floweringTree, palm } from './trees';
 
 // Procedural low-poly props. Every function draws into a Builder at the local origin;
 // models face +z (toward the street and the camera).
@@ -834,16 +835,6 @@ export function menuBoard(b: Builder, theme: ThemeDef, w = 2.2) {
   }
 }
 
-export function tree(b: Builder, s = 1, hue = 0) {
-  const leaf = [0x58b368, 0x6cc47a, 0x4aa35c, 0x7fcf7a, 0xf3a65a][hue % 5];
-  b.push(0, 0, 0, hue, s);
-  b.cyl(0.16, 0.22, 1.5, 0x8a5c36, 0, 0, 0, { seg: 7 });
-  b.sphere(1.0, leaf, 0, 2.3, 0, { seg: 9 });
-  b.sphere(0.72, shade(leaf, 0.12), 0.55, 2.9, 0.2, { seg: 8 });
-  b.sphere(0.68, shade(leaf, -0.1), -0.55, 2.7, -0.2, { seg: 8 });
-  b.pop();
-}
-
 export function bush(b: Builder, s = 1) {
   b.sphere(0.5 * s, 0x58b368, 0, 0.35 * s, 0, { seg: 8 });
   b.sphere(0.38 * s, 0x6cc47a, 0.4 * s, 0.3 * s, 0.1, { seg: 7 });
@@ -1230,19 +1221,6 @@ export function weightsBench(b: Builder, theme: ThemeDef) {
 }
 
 // ---- beachfront -----------------------------------------------------------------------------
-
-export function palm(b: Builder, s = 1, lean = 0) {
-  b.push(0, 0, 0, lean * 2.1, s);
-  for (let i = 0; i < 5; i++) b.cyl(0.13 - i * 0.012, 0.16 - i * 0.012, 0.72, i % 2 ? 0x9a6b3f : 0x8a5c36, lean * i * 0.14, i * 0.68, 0, { seg: 7 });
-  const tx = lean * 0.7;
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    b.box(1.5, 0.05, 0.42, i % 2 ? 0x4aa35c : 0x58b368, tx + Math.cos(a) * 0.68, 3.36, Math.sin(a) * 0.68, { ry: -a, rz: -0.38, r: 0.02 });
-  }
-  b.sphere(0.2, 0x6b4a2a, tx, 3.42, 0, { seg: 7 });
-  b.sphere(0.11, 0x7a5230, tx + 0.16, 3.28, 0.1, { seg: 6 });
-  b.pop();
-}
 
 export function parasol(b: Builder, color: number) {
   b.cyl(0.03, 0.03, 2.1, 0xf4f1e6, 0, 0, 0, { seg: 6 });

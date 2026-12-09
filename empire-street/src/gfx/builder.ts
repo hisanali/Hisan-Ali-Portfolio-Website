@@ -78,7 +78,7 @@ export class Builder {
     return this;
   }
 
-  private add(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+  private add(geo: THREE.BufferGeometry, color: number | null, x: number, y: number, z: number, o?: PartOpts): this {
     geo.deleteAttribute('uv');
     const g = geo.index ? geo : mergeVertices(geo);
     if (g !== geo) geo.dispose();
@@ -88,15 +88,17 @@ export class Builder {
       tmpScale.set(o?.sx ?? 1, o?.sy ?? 1, o?.sz ?? 1),
     );
     g.applyMatrix4(tmpMat.premultiply(this.cur));
-    const n = g.getAttribute('position').count;
-    const colors = new Float32Array(n * 3);
-    tmpColor.set(color);
-    for (let i = 0; i < n; i++) {
-      colors[i * 3] = tmpColor.r;
-      colors[i * 3 + 1] = tmpColor.g;
-      colors[i * 3 + 2] = tmpColor.b;
+    if (color !== null) {
+      const n = g.getAttribute('position').count;
+      const colors = new Float32Array(n * 3);
+      tmpColor.set(color);
+      for (let i = 0; i < n; i++) {
+        colors[i * 3] = tmpColor.r;
+        colors[i * 3 + 1] = tmpColor.g;
+        colors[i * 3 + 2] = tmpColor.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     }
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     this.parts.push(g);
     return this;
   }
@@ -149,8 +151,8 @@ export class Builder {
     return this.add(new THREE.CylinderGeometry(r, r, h, o?.seg ?? 8, 1, true, -arc / 2, arc), color, x, y + h / 2, z, o);
   }
 
-  /** Any geometry, centred at (x, y, z) before the frame is applied. The geometry is consumed. */
-  custom(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, o?: PartOpts): this {
+  /** Any geometry, centred at (x, y, z) before the frame is applied. The geometry is consumed; pass null to keep its vertex colours. */
+  custom(geo: THREE.BufferGeometry, color: number | null, x: number, y: number, z: number, o?: PartOpts): this {
     return this.add(geo, color, x, y, z, o);
   }
 

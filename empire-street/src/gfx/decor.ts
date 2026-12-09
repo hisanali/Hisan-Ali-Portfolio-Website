@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
 import { Builder, shade } from './builder';
+import { tree, floweringTree, palm } from './trees';
 
 // Street furniture and building dressing shared by the shops and the street: the upper floors
 // above each shop, flower boxes, planters, pavement signs, bike racks, bus shelters and wall
@@ -277,17 +278,18 @@ export function drain(b: Builder) {
   for (let i = 0; i < 6; i++) b.box(0.05, 0.016, 0.28, 0x22262e, -0.3 + i * 0.12, 0, 0);
 }
 
-/** A square tree pit with an iron grate and a tree in it. */
-export function treePit(b: Builder, s: number, hue: number) {
-  b.box(1.1, 0.02, 1.1, 0x5d6470, 0, 0, 0);
-  b.box(0.9, 0.024, 0.9, 0x6b4a33, 0, 0, 0);
-  for (let i = 0; i < 4; i++) b.box(0.88, 0.03, 0.04, 0x39404d, 0, 0, -0.33 + i * 0.22);
-  const leaf = [0x58b368, 0x6cc47a, 0x4aa35c, 0x7fcf7a][hue % 4];
-  b.push(0, 0, 0, hue, s);
-  b.cyl(0.11, 0.15, 1.9, 0x7a5236, 0, 0, 0, { seg: 7 });
-  b.sphere(0.85, leaf, 0, 2.55, 0, { seg: 9 });
-  b.sphere(0.6, shade(leaf, 0.1), 0.45, 3.05, 0.15, { seg: 8 });
-  b.sphere(0.55, shade(leaf, -0.1), -0.45, 2.85, -0.2, { seg: 8 });
+/** Flush iron edging and a split grate leave a real soil opening around the trunk. */
+export function treePit(b: Builder, scale: number, seed: number, species: 'shade' | 'flowering' | 'palm' = 'shade') {
+  b.box(1.04, 0.018, 1.04, 0x796a53, 0, 0.004, 0);
+  for (const side of [-1, 1]) {
+    b.box(0.054, 0.042, 1.12, 0x515952, side * 0.534, 0, 0);
+    b.box(1.014, 0.042, 0.054, 0x515952, 0, 0, side * 0.534);
+    for (const z of [-0.31, 0, 0.31]) b.box(0.29, 0.026, 0.052, 0x545c54, side * 0.36, 0.010, z);
+  }
+  b.push(0, 0.02, 0);
+  if (species === 'palm') palm(b, scale, Math.sin(seed) * 0.62);
+  else if (species === 'flowering') floweringTree(b, scale, seed);
+  else tree(b, scale, seed);
   b.pop();
 }
 

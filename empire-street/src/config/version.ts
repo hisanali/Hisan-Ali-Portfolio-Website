@@ -2,5 +2,5 @@
 // compared without reading the version name.
 
 export const VERSION = '0.23';
-export const BUILD = 48;
+export const BUILD = 49;
 export const RELEASED = '9 December 2026';
