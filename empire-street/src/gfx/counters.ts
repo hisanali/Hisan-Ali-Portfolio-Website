@@ -130,7 +130,7 @@ function pizzeria(b: Builder, t: ThemeDef) {
   }
 }
 
-function scoopBar(b: Builder, t: ThemeDef) {
+function scoopBar(b: Builder, glass: Builder, t: ThemeDef) {
   worktop(b, 3.96, 0.93, 0.34, 0.10, 0.767, t.counter);
   // Enamel scallops under the lip and three stainless gelato pans at the register end.
   for (let i = 0; i < 11; i++) {
@@ -139,14 +139,22 @@ function scoopBar(b: Builder, t: ThemeDef) {
   }
   worktop(b, 4.025, 0.973, 0.35, 0.846, 0.064, STEEL);
   worktop(b, 4.07, 1.006, 0.35, 0.91, 0.08, t.counterTop);
-  for (let i = 0; i < 3; i++) {
-    const x = 0.46 + i * 0.22;
-    const flavor = [0xe9a0ac, 0xe7ca97, 0x94b99e][i];
-    b.box(0.211, 0.030, 0.41, STEEL, x, 0.99, -0.16, { r: 0.014 });
-    b.box(0.174, 0.012, 0.362, INK, x, 1.019, -0.16);
-    for (const dz of [-0.077, 0.073])
-      b.dome(0.080, flavor, x, 1.030, -0.16 + dz, Math.PI / 2, { sy: 0.67, sz: 1.18, seg: 10 });
+  const flavors = [0xe39b9e, 0x9d6955, 0x93b897, 0xf2d69e];
+  for (const [i, flavor] of flavors.entries()) {
+    const x = 0.15 + i * 0.279;
+    b.box(0.265, 0.043, 0.56, STEEL, x, 0.99, 0.015, { r: 0.020 });
+    b.box(0.224, 0.014, 0.504, INK, x, 1.028, 0.015);
+    for (const z of [-0.123, 0.056, 0.19])
+      b.dome(0.10, flavor, x, 1.039, z, Math.PI / 2, { sy: 0.74, sz: 1.22, seg: 10 });
   }
+  for (const x of [0.002, 1.139]) {
+    b.box(0.032, 0.31, 0.038, STEEL, x, 1.001, 0.314, { rx: -0.25 });
+    b.box(0.041, 0.032, 0.36, STEEL, x, 1.300, 0.105);
+  }
+  b.box(1.18, 0.034, 0.037, STEEL, 0.57, 1.304, 0.276);
+  glass.box(1.12, 0.284, 0.013, IVORY, 0.57, 1.019, 0.314, { rx: -0.25 });
+  glass.box(1.11, 0.011, 0.319, IVORY, 0.57, 1.315, 0.097);
+  b.custom(flatLetters('POLAR SCOOP', 1.80, 0.225), IVORY, 0, 0.40, 0.478);
 }
 
 function lobbyDesk(b: Builder, t: ThemeDef, cinema: boolean) {
@@ -212,7 +220,7 @@ export function serviceCounter(b: Builder, glass: Builder, shop: string, theme: 
     case 'coffee': coffeeBar(b, theme); break;
     case 'bakery': pastryCounter(b, glass, theme); break;
     case 'pizza': pizzeria(b, theme); break;
-    case 'icecream': scoopBar(b, theme); break;
+    case 'icecream': scoopBar(b, glass, theme); break;
     case 'cinema': case 'hotel': lobbyDesk(b, theme, shop === 'cinema'); break;
     default: utilityDesk(b, theme, shop);
   }
@@ -255,13 +263,13 @@ export function checkoutLane(b: Builder, theme: ThemeDef, shop: string): WorkLig
 }
 
 /** Use the shop sign's existing typeface and batch the lettering into the counter mesh. */
-function pickupPlaque(b: Builder, loading: boolean, frame: number) {
+function pickupPlaque(b: Builder, label: string, frame: number) {
   b.box(1.23, 0.29, 0.066, frame, 0, 0.45, 0.030, { r: 0.028 });
-  b.custom(flatLetters(loading ? 'DISPATCH' : 'PICK UP', 1.06, 0.176), IVORY, 0, 0.526, 0.067);
+  b.custom(flatLetters(label, 1.06, 0.176), IVORY, 0, 0.526, 0.067);
 }
 
 /** Build the pass facing +z; on the west wall the same joinery turns toward the driver. */
-export function pickupWindow(b: Builder, t: ThemeDef, d: ServiceDef): WorkLight {
+export function pickupWindow(b: Builder, t: ThemeDef, d: ServiceDef, shop: string): WorkLight {
   const drive = d.kind === 'drive';
   const loading = d.vehicle === 'pickup' || d.vehicle === 'truck';
   const frame = loading ? 0x606c70 : shade(t.counter, -0.43);
@@ -286,7 +294,7 @@ export function pickupWindow(b: Builder, t: ThemeDef, d: ServiceDef): WorkLight 
   b.box(2.03, 0.16, 0.20, frame, 0, 2.35, 0);
   b.box(1.60, 0.021, 0.08, IVORY, 0, 2.333, 0.038);
   canopy(b.push(0, 2.51, 0.02), 2.04, 0.42, drive ? t.accent2 : t.accent); b.pop();
-  pickupPlaque(b, loading, frame);
+  pickupPlaque(b, loading ? 'DISPATCH' : shop === 'icecream' ? 'SCOOPS' : 'PICK UP', frame);
   b.pop();
   if (drive) {
     b.box(0.16, 1.47, 0.16, INK, 2.6, 0, 0.45);

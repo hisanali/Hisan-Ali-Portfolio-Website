@@ -1,4 +1,5 @@
 import type { ThemeDef } from '../config/types';
+import { softTwist, waferCone } from './polar-scoop';
 import { Builder, shade } from './builder';
 import { awningCloth } from './decor';
 import type { NightBuilder } from './night';
@@ -108,6 +109,12 @@ export function shopCanopy(b: Builder, night: NightBuilder, id: string, x: numbe
       wallArms(b, w, 0.70, -0.161, 0x62534b);
       awningCloth(b, w, 0.85, t.accent, cream, true);
       b.box(w + 0.035, 0.074, 0.084, 0x675b52, 0, -0.035, -0.035);
+      if (id === 'icecream') {
+        const x = w * 0.32;
+        b.cyl(0.095, 0.14, 0.12, chrome, x, 0.015, 0.025, { seg: 12 });
+        b.push(x, 0.112, 0.025, 0, 2.4);
+        waferCone(b); b.custom(softTwist(), null, 0, 0.174, 0); b.pop();
+      }
       break;
     case 'supermarket':
       wallArms(b, w, 0.75, -0.174, 0x826347);

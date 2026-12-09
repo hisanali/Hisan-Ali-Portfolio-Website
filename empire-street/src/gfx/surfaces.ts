@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { ThemeDef } from '../config/types';
 import { MAT, shade } from './builder';
+import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'market';
-export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'market' | 'parlour';
+export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market' | 'parlour';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
   ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
@@ -43,6 +44,20 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
           x += length;
         }
       }
+      break;
+    }
+    case 'parlour': {
+      // Terrazzo with a two-colour border. The centre stays calm under the queue and floor pads.
+      grid(ctx, w, d, 1.15, 1.15, 0.023, b);
+      for (let i = 0; i < w * d * 2.2; i++) {
+        const size = 0.035 + random() * 0.04;
+        rotated(ctx, random() * w, random() * d, size, size * 0.58, random() * 3, i % 2 ? 0xd6c4aa : 0xc3d4c7);
+      }
+      for (const y of [0.44, d - 2.57]) {
+        rect(ctx, 0.45, y, w - 0.9, 0.071, 0x8ab1a5);
+        for (let x = 0.78; x < w - 0.45; x += 0.67) rotated(ctx, x, y + 0.14, 0.12, 0.12, Math.PI / 4, 0xc98f8b);
+      }
+      for (const x of [0.45, w - 0.52]) rect(ctx, x, 0.44, 0.071, d - 2.12, 0x8ab1a5);
       break;
     }
     case 'market':
@@ -97,7 +112,9 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
 function paintWall(ctx: CanvasRenderingContext2D, style: WallStyle, w: number, h: number, wall: number, seed: number) {
   const base = style === 'brick' ? 0xc0735a : style === 'wood' ? 0xb98a5e : style === 'tiles' ? 0xfbfbf8 : wall;
   rect(ctx, 0, 0, w, h, base);
-  if (style === 'market') {
+  if (style === 'parlour') {
+    parlourMenu(ctx, w, h);
+  } else if (style === 'market') {
     // Continuous orchard illustration, printed into the existing back-wall texture.
     ctx.save();
     ctx.scale(w / 20, h / 1.74);

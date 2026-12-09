@@ -1,5 +1,6 @@
 import { CinemaFilm } from '../gfx/cinema-film';
 import { retailDisplay } from '../gfx/retail-shelves';
+import { ParlourMotion, shakeMixer, twistFreezer } from '../gfx/polar-scoop';
 import { CookingEffects } from '../gfx/kitchen';
 import { furniture, isFurniture, LOAD_SECONDS, pickupMesh, showPickup, type FurniturePiece, type LoadState } from '../gfx/furniture-pickup';
 import { shopSign } from '../gfx/shop-signs';
@@ -130,7 +131,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -637,7 +638,8 @@ export class Site {
     else if (p.def.model === 'espresso') light = M.espresso(b, p.tier);
     else if (p.def.model === 'mixer') M.mixer(b, p.tier);
     else if (p.def.model === 'fryer') light = M.fryer(b, p.tier);
-    else if (p.def.model === 'softserve') M.softServe(b, p.tier);
+    else if (p.def.model === 'softserve') light = twistFreezer(b, this.theme, p.tier);
+    else if (p.def.model === 'blender' && this.def.id === 'icecream') light = shakeMixer(b, this.theme, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
     else if (p.def.model === 'bench') M.workbench(b, p.tier);
     else if (p.def.model === 'printer') M.ticketPrinter(b, p.tier);
@@ -657,14 +659,15 @@ export class Site {
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
-    else if (p.def.model === 'pallet' && this.def.id === 'supermarket') receivingPallet(b, p.def.product);
+    else if (p.def.model === 'pallet' && (this.def.id === 'supermarket' || this.def.id === 'icecream')) receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank') M.tank(b, p.def.tint ?? 0x4c8df6, p.tier);
     else if (p.def.model === 'oven') M.oven(b, p.tier);
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
     else M.crates(b);
-    p.heat?.release();
-    p.heat = CookingEffects.forMachine(p.def.model);
+    if (p.heat instanceof CookingEffects) p.heat.release();
+    p.heat = this.def.id === 'icecream' && (p.def.model === 'softserve' || p.def.model === 'blender')
+      ? new ParlourMotion(p.def.model) : CookingEffects.forMachine(p.def.model);
     if (p.heat) g.add(p.heat);
     const body = b.mesh();
     g.add(body);
@@ -696,7 +699,7 @@ export class Site {
       if (this.def.id === 'supermarket') laneFurniture(b, this.services.indexOf(s) + 1, this.theme);
     }
     else if (d.kind === 'counter') light = serviceCounter(b, glass, this.def.id, this.theme, d);
-    else light = pickupWindow(b, this.theme, d);
+    else light = pickupWindow(b, this.theme, d, this.def.id);
     const cashX = d.cash[0] - d.x, cashZ = d.cash[1] - d.z;
     const mat = new Builder();
     mat.box(1.15, 0.03, 1.0, 0x2f7d67, cashX, 0, cashZ, { r: 0.012 });
@@ -2422,8 +2425,11 @@ export class Site {
             if (!(front instanceof Car && front.loader)) pile.take();
             line.sent++;
             const takeaway = (s.def.kind === 'window' && !s.def.dineIn) || s.def.kind === 'drive';
-            const packed = takeaway && front.order.every(o => o.sent === o.need);
-            const kind = packed ? 'paperbag' : pile.kind;
+            const dessertBox = this.def.id === 'icecream' && (front.order.length > 1 || line.need > 1);
+            const needsPacking = takeaway && (this.def.id !== 'icecream' || dessertBox);
+            const packed = needsPacking && front.order.every(o => o.sent === o.need);
+            const packageKind = dessertBox ? 'dessertbox' : 'paperbag';
+            const kind = packed ? packageKind : pile.kind;
             const product = line.product;
             const ln = line;
             const target = front;
@@ -2432,7 +2438,7 @@ export class Site {
               if (target.dead) return;
               ln.got++;
               if (target instanceof Customer) {
-                if (!takeaway || packed) target.give(product, kind, target.stackTop(v2));
+                if (!needsPacking || packed) target.give(product, kind, target.stackTop(v2));
                 target.hop = 0.25;
               } else if (s.def.kind === 'bay' && s.def.model !== 'pump' && this.active) {
                 for (let k = 0; k < 3; k++) this.ctx.particles.burst(target.x + rand(-0.6, 0.6), 0.9 + k * 0.3, target.z + rand(-1.2, 1.2), [0xffffff, 0xdff1fb, 0x9fd4f2], 6, 1.4, 0.13);
@@ -2442,8 +2448,8 @@ export class Site {
             if (target instanceof Car && target.loader && isFurniture(kind)) {
               server?.reachToward(target.x, target.z);
               target.loading = { kind, progress: 0, line: ln };
-            } else if (takeaway && !packed) {
-              // This item goes into the order at the packing ledge. Only the full bag crosses the window.
+            } else if (needsPacking && !packed) {
+              // This item goes into the order at the packing ledge. The completed order crosses the window together.
               this.ctx.flights.launch(kind, v1, v2.set(this.wx(s.def.x), 1.04, s.def.z), received, 0.24, 0.14);
             } else if (packed) {
               const windowX = this.wx(s.def.x) + (s.def.kind === 'window' ? 0.32 : 0);
@@ -3217,7 +3223,15 @@ export class Site {
     const powered = !this.ctx.powerOut();
     const show = this.def.shows;
     if (this.film && show) this.film.update(seconds % show.every, show.doors, powered);
-    for (const p of this.producers) p.heat?.update(powered && (remote ? !!p.roomHeat : this.live && p.working), time + p.def.x);
+    for (const p of this.producers) {
+      if (!p.heat) continue;
+      const active = powered && (remote ? !!p.roomHeat : this.live && p.working);
+      if (p.heat instanceof ParlourMotion) {
+        const duration = p.def.time * this.prodTimeMult;
+        const phase = (remote ? (time + p.def.x) % duration : p.timer) / duration;
+        p.heat.update(active, time + p.def.x, phase);
+      } else p.heat.update(active, time + p.def.x);
+    }
   }
 
   roomCars(): Vehicle[] {

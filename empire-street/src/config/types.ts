@@ -9,7 +9,7 @@ export type ItemKind =
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
   | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
-  | 'cash' | 'trash' | 'paperbag' | 'grocerybag' | 'wastebag';
+  | 'cash' | 'trash' | 'paperbag' | 'dessertbox' | 'grocerybag' | 'wastebag';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'snow';
 

@@ -133,6 +133,15 @@ function poster(def: BusinessDef, theme: BusinessDef['theme']) {
       type(c, 'PRODUCE', 169, '900 24px Arial', '#345c46');
       break;
     case 'fashion': boutique(c); break;
+    case 'icecream':
+      wash(c, '#f6e8cf');
+      type(c, 'Polar Scoop', 34, 'italic bold 23px Georgia', '#92495a');
+      fill(c,'#87b3a4','M8 46H136V151H8Z');
+      fill(c,'#cf9456','M48 100H95L76 143Z');
+      fill(c,'#ac7553','M56 105L80 130L77 136L54 110Z M63 103L84 124L87 119L71 103Z');
+      fill(c,'#db8b96','M42 97Q34 88 51 78Q44 67 59 61Q69 57 67 48Q84 49 85 65Q99 69 92 79Q108 94 94 102Q69 111 42 97Z');
+      fill(c,'#fff1d9','M44 85Q75 94 91 80Q101 90 83 94Q61 101 41 93Z M53 74Q73 78 83 65Q87 79 66 81Z');
+      type(c,'SOFT SERVE',178,'bold 18px Arial','#485e58'); break;
     case 'cinema': cinema(c); break;
     default:
       wash(c, '#f4e9d3');

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ItemKind } from '../config/types';
+import { softTwist, waferCone } from './polar-scoop';
 import { Builder, MAT } from './builder';
 
 // Instanced, pooled rendering for every small physical object: products on trays,
@@ -13,7 +14,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   timber: 0.17, plank: 0.11, chair: 0.14, sidetable: 0.14, sofa: 0.19, keycard: 0.04, tray: 0.17, bottle: 0.36,
   coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
   handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
-  paperbag: 0.43, grocerybag: 0.51, wastebag: 0.37, cash: 0.085, trash: 0.14,
+  paperbag: 0.43, dessertbox: 0.34, grocerybag: 0.51, wastebag: 0.37, cash: 0.085, trash: 0.14,
 };
 
 export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
@@ -24,6 +25,17 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.box(0.38, 0.09, 0.16, 0xe7b879, 0, 0.33, 0);
       b.box(0.40, 0.045, 0.10, 0xb7834f, 0, 0.41, 0);
       b.box(0.105, 0.13, 0.246, 0xb84a37, 0, 0.12, 0);
+      break;
+    case 'dessertbox':
+      // Folded insulated takeaway carton with a locking handle and the parlour's berry band.
+      b.box(0.47, 0.205, 0.31, 0xffebd0, 0, 0, 0, { r: 0.01 });
+      b.box(0.474, 0.049, 0.315, 0xb95e70, 0, 0.047, 0);
+      b.box(0.485, 0.029, 0.323, 0x85afa1, 0, 0.20, 0, { r: 0.01 });
+      for (const side of [-1, 1]) {
+        b.box(0.031, 0.103, 0.033, 0xc09d72, side * 0.10, 0.222, 0, { rz: side * 0.17 });
+        b.panel(0.047, 0.044, Math.PI, 0xd48b8e, 0, 0.118, side * 0.148, { ry: side < 0 ? Math.PI : 0, seg: 8, sz: 0.26 });
+      }
+      b.box(0.205, 0.03, 0.035, 0xc09d72, 0, 0.312, 0, { r: 0.009 });
       break;
     case 'grocerybag':
       b.box(0.405, 0.345, 0.235, 0xbc8d54, 0, 0, 0);
@@ -94,11 +106,12 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       }
       break;
     case 'milk':
-      b.box(0.17, 0.2, 0.17, 0xfdfdf8, 0, 0, 0, { r: 0.015 });
-      b.box(0.172, 0.07, 0.172, 0x4c8df6, 0, 0.06, 0);
-      b.box(0.17, 0.09, 0.03, 0xfdfdf8, 0, 0.2, 0);
-      b.box(0.17, 0.07, 0.09, 0xeef1f6, 0, 0.2, -0.04, { rx: 0.55 });
-      b.box(0.17, 0.07, 0.09, 0xeef1f6, 0, 0.2, 0.04, { rx: -0.55 });
+      b.box(0.17, 0.061, 0.17, 0xfff4dc, 0, 0, 0);
+      b.box(0.17, 0.067, 0.17, 0x52859d, 0, 0.061, 0);
+      b.box(0.17, 0.072, 0.17, 0xfff4dc, 0, 0.128, 0);
+      b.fin([[-0.085, 0.20], [0.085, 0.20], [0.012, 0.277], [-0.012, 0.277]],
+        0.17, 0xebe3ce, 0, 0, 0, { ry: -Math.PI / 2 });
+      b.box(0.174, 0.021, 0.024, 0x52859d, 0, 0.277, 0);
       break;
     case 'snack':
       b.box(0.34, 0.12, 0.24, 0xf28a2e, 0, 0, 0, { r: 0.05 });
@@ -107,16 +120,16 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.box(0.02, 0.122, 0.245, 0xd96a1a, 0.16, -0.001, 0);
       break;
     case 'icecream':
-      b.cyl(0.085, 0.02, 0.17, 0xd9a05b, 0, 0, 0, { seg: 8 });
-      b.sphere(0.1, 0xf7a8c4, 0, 0.2, 0, { seg: 9, rings: 6 });
-      b.sphere(0.075, 0xfdf3dc, 0.01, 0.3, 0, { seg: 8, rings: 5 });
-      b.sphere(0.03, 0xe2334a, 0.01, 0.37, 0, { seg: 6, rings: 4 });
+      waferCone(b);
+      b.custom(softTwist(), null, 0, 0.173, 0);
       break;
     case 'shake':
-      b.cyl(0.1, 0.075, 0.24, 0xf9d7e3, 0, 0, 0, { seg: 10 });
-      b.cyl(0.098, 0.088, 0.09, 0xf28ab2, 0, 0.06, 0, { seg: 10 });
-      b.dome(0.1, 0xfdfdf8, 0, 0.24, 0, Math.PI / 2, { sy: 0.6, seg: 10 });
-      b.box(0.025, 0.2, 0.025, 0x4c8df6, 0.03, 0.22, 0, { rz: -0.2 });
+      b.lathe([[0.062, 0], [0.082, 0.021], [0.11, 0.234], [0.113, 0.245]], 0xf5c2b3, 0, 0, 0, { seg: 12 });
+      b.cyl(0.105, 0.094, 0.067, 0xad5560, 0, 0.10, 0, { seg: 12 });
+      b.cyl(0.119, 0.119, 0.02, 0xffeed8, 0, 0.24, 0, { seg: 12 });
+      b.dome(0.106, 0xffe7d6, 0, 0.26, 0, Math.PI / 2, { sy: 0.45, seg: 12 });
+      for (let i = 0; i < 4; i++)
+        b.cyl(0.015, 0.015, 0.041, i % 2 ? 0xffefd4 : 0x518b82, 0.028+i*0.007, 0.271+i*0.036, 0, { seg: 7, rz: -0.19 });
       break;
     case 'soap':
       b.cyl(0.15, 0.12, 0.2, 0x4c8df6, 0, 0, 0, { seg: 10 });
@@ -359,7 +372,7 @@ const CAPACITY: Record<ItemKind, number> = {
   produce: 260, fruit: 96, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
   timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160,
   coil: 140, panel: 200, gearbox: 160, appliance: 160, robot: 120, freight: 140, parcel: 260,
-  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, grocerybag: 40, wastebag: 32, cash: 640, trash: 60,
+  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, dessertbox: 36, grocerybag: 40, wastebag: 32, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -474,10 +487,8 @@ export class Pile {
   slotPos(i: number, out: THREE.Vector3): THREE.Vector3 {
     if (this.sample instanceof THREE.InstancedMesh) {
       this.sample.getMatrixAt(Math.min(i, this.sample.instanceMatrix.count - 1), shelfMatrix);
-      out.setFromMatrixPosition(shelfMatrix);
-      const { x, z } = out, c = Math.cos(this.ry), s = Math.sin(this.ry);
-      // The display mesh is local to the fixture; pickups and deliveries fly in world space.
-      return out.set(this.x + x * c + z * s, out.y, this.z - x * s + z * c);
+      // A newly built fixture scales into place. Pick up from the facing as it is drawn this frame.
+      return this.sample.localToWorld(out.setFromMatrixPosition(shelfMatrix));
     }
     const per = this.cols * this.rows;
     const layer = Math.floor(i / per);
@@ -599,7 +610,7 @@ export class Flights {
   /** Bring the item to the server's hands, hold it for a beat, then pass it across. */
   handover(kind: ItemKind, from: THREE.Vector3, hand: THREE.Vector3,
     to: THREE.Vector3 | (() => THREE.Vector3), done: (() => void) | null) {
-    const bag = kind === 'paperbag';
+    const bag = kind === 'paperbag' || kind === 'dessertbox';
     const f = this.launch(kind, from, to, done, bag ? 0.76 : 0.5, bag ? 0.02 : 0.2);
     f.hand = hand.clone();
     this.onHandover?.(kind, f.from, f.hand, f.to);

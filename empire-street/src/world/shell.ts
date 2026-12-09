@@ -41,7 +41,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   pizza: { floor: 'tile', wall: 'brick', deco: ['bottles', 'plants'] },
   bakery: { floor: 'plank', wall: 'tiles', deco: ['jars', 'art'] },
   supermarket: { floor: 'market', wall: 'market', deco: [] },
-  icecream: { floor: 'checker', wall: 'stripes', deco: ['art', 'jars'] },
+  icecream: { floor: 'parlour', wall: 'parlour', deco: [] },
   carwash: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
   petrol: { floor: 'tile', wall: 'tiles', deco: ['bottles', 'art'] },
   fashion: { floor: 'terrazzo', wall: 'stripes', deco: ['art', 'plants'] },
@@ -137,6 +137,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
 
   const market = owned && def.id === 'supermarket';
+  const parlour = owned && def.id === 'icecream';
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
   b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
 
@@ -171,7 +172,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market) {
+  if (market || parlour) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -287,7 +288,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     if (market) {
       marketEntrance(b, t);
       obstacles.push({ x0: 7.96, x1: 8.64, z0: 0.01, z1: 0.52 });
-    } else {
+    } else if (!parlour) {
       menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
       menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
     }
@@ -314,7 +315,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (!market && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!market && !parlour && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
@@ -380,8 +381,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     glass.name = 'shop-window-glass';
     group.add(glass);
   }
-  group.add(shopSurfaces(W, D, sh.w, BACK_H, inside.floor === 'market' && !owned ? 'tile' : inside.floor,
-    inside.wall === 'market' && !owned ? 'plain' : inside.wall, t, hash(def.id),
+  group.add(shopSurfaces(W, D, sh.w, BACK_H, !owned && (inside.floor === 'market' || inside.floor === 'parlour') ? 'tile' : inside.floor,
+    !owned && (inside.wall === 'market' || inside.wall === 'parlour') ? 'plain' : inside.wall, t, hash(def.id),
     finish ? { palette: finish, runs, height: SIDE_H } : undefined));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
   if (!bulbs.empty) {

@@ -136,6 +136,7 @@ await page.evaluate(() => {
 });
 const facings = await page.evaluate(() => {
   const market = window.__es.sites.find(s => s.def.id === 'supermarket');
+  market.animateProps(0.06); // Include the purchase animation in the stock-to-world transform.
   return market.shelves.every(s => {
     const display = s.mesh?.getObjectByName('shelf-stock-' + s.def.product);
     if (!display?.isInstancedMesh) return false;

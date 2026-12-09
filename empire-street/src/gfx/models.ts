@@ -540,22 +540,6 @@ export function pallet(b: Builder, tint: number) {
   b.box(0.94, 0.03, 0.86, tint, 0.4, 0.2, 0.2);
 }
 
-/** Soft-serve machine on a cabinet, with two taps and a cone rack. */
-export function softServe(b: Builder, tier: number) {
-  const body = tier >= 2 ? GOLD : 0xf7a8c4;
-  b.box(2.1, 0.86, 1.0, 0xfdf6ee, 0, 0, 0, { r: 0.06 });
-  b.box(2.16, 0.08, 1.06, 0xdfe6ee, 0, 0.86, 0, { r: 0.03 });
-  b.box(0.95, 0.78, 0.7, body, -0.48, 0.94, -0.08, { r: 0.08 });
-  b.box(0.8, 0.22, 0.04, 0xfdfdf8, -0.48, 1.38, 0.275, { r: 0.02 });
-  for (const x of [-0.7, -0.26]) {
-    b.cyl(0.05, 0.05, 0.14, 0xcfd6dd, x, 1.08, 0.32, { seg: 8 });
-    b.box(0.05, 0.12, 0.05, DARK, x, 1.22, 0.36);
-  }
-  b.box(0.8, 0.03, 0.26, 0xcfd6dd, -0.48, 0.95, 0.38);
-  if (tier >= 1) b.sphere(0.2, 0xfdf3dc, -0.48, 1.86, -0.08, { seg: 9, rings: 6 });
-  if (tier >= 1) b.cyl(0.16, 0.03, 0.26, 0xd9a05b, -0.48, 1.62, -0.08, { seg: 8, rx: Math.PI });
-}
-
 /** Milkshake bench: a row of blenders, with a bay on the left for milk. */
 export function blender(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0x4c8df6;
@@ -755,8 +739,12 @@ export function table(b: Builder, theme: ThemeDef, shop: string, patio: boolean)
       b.box(0.55, 0.22, 0.08, theme.accent, 0, 0.66, -0.205, { r: 0.035 });
       b.box(0.49, 0.032, 0.085, 0xffecd0, 0, 0.705, -0.205);
     } else if (shop === 'icecream') {
-      b.cyl(0.29, 0.27, 0.075, theme.accent2, 0, 0.285, 0, { seg: 12 });
-      b.torus(0.20, 0.027, theme.accent, 0, 0.68, -0.20, { seg: 12 });
+      // Scalloped vinyl backrest and matching piped cushion on the existing seated anchor.
+      b.cyl(0.282, 0.27, 0.04, frame, 0, 0.275, 0, { seg: 14 });
+      b.cyl(0.28, 0.282, 0.055, theme.accent, 0, 0.312, 0, { seg: 14 });
+      b.fin([[-0.227,0],[-0.24,0.114],[-0.17,0.205],[-0.07,0.236],[0.07,0.236],[0.17,0.205],[0.24,0.114],[0.227,0]],
+        0.066, theme.accent, 0, 0.589, -0.207);
+      for (const dx of [-0.11,0,0.11]) b.box(0.012,0.135,0.016,theme.accent2,dx,0.627,-0.169);
     } else {
       b.box(0.53, 0.078, 0.48, timber ? 0xbd9167 : theme.accent, 0, 0.283, 0, { r: 0.018 });
       if (shop === 'coffee') {
