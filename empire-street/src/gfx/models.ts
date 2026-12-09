@@ -1107,27 +1107,6 @@ export function upholsteryBench(b: Builder, tier: number) {
   b.box(0.5, 0.012, 0.34, 0x4f7396, -0.2, 0.972, 0.02, { ry: 0.15 });
 }
 
-/** Concierge cabinet: pigeonholes with a key in each, and the card encoder on the top. */
-export function keyDesk(b: Builder, tier: number) {
-  const gold = tier >= 2 ? GOLD : 0xe2b857;
-  b.box(1.8, 0.86, 0.9, 0x2c2238, 0, 0, 0, { r: 0.05 });
-  b.box(1.86, 0.08, 0.96, 0xfaf3e3, 0, 0.86, 0, { r: 0.03 });
-  b.box(1.7, 0.06, 0.03, gold, 0, 0.5, 0.455);
-  b.box(1.8, 1.0, 0.08, 0x3b2c22, 0, 0.94, -0.42);
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) {
-    const x = -0.68 + i * 0.34;
-    const y = 1.1 + r * 0.4;
-    b.box(0.26, 0.3, 0.03, 0x241c2e, x, y, -0.375);
-    b.box(0.045, 0.13, 0.02, gold, x, y + 0.08, -0.355);
-  }
-  b.box(1.86, 0.1, 0.14, gold, 0, 1.94, -0.42, { r: 0.03 });
-  b.box(0.3, 0.1, 0.22, DARK, -0.5, 0.94, 0.06, { r: 0.02 });
-  b.box(0.2, 0.012, 0.03, 0x57c785, -0.5, 1.04, 0.1);
-  // the bell
-  b.cyl(0.09, 0.09, 0.02, 0x3b2c22, -0.08, 0.94, 0.24, { seg: 10 });
-  b.dome(0.07, gold, -0.08, 0.96, 0.24, Math.PI / 2, { seg: 10 });
-}
-
 /** A low showroom stage with a room-set wall behind it: the furniture stands on the rug. */
 export function showroomStage(b: Builder, theme: ThemeDef) {
   b.box(2.24, 0.065, 0.88, WOOD_D, 0, 0, 0, { r: 0.03 });
@@ -1141,46 +1120,6 @@ export function showroomStage(b: Builder, theme: ThemeDef) {
   b.box(0.53, 0.12, 0.04, 0x8fd17a, -0.5, 1.07, -0.345);
   b.cyl(0.018, 0.018, 1.24, 0x3b2c22, 0.96, 0.09, -0.27, { seg: 6 });
   b.cyl(0.09, 0.15, 0.2, 0xf4e3b0, 0.96, 1.33, -0.27, { seg: 10 });
-}
-
-/** Lobby bar: a dark cabinet with bottles on a glass shelf behind. */
-export function lobbyBar(b: Builder, theme: ThemeDef) {
-  b.box(2.24, 0.82, 0.84, theme.counter, 0, 0, 0, { r: 0.04 });
-  b.box(2.28, 0.06, 0.88, theme.counterTop, 0, 0.82, 0, { r: 0.02 });
-  b.box(2.2, 0.06, 0.03, theme.accent2, 0, 0.4, 0.425);
-  b.box(2.2, 1.14, 0.08, 0x3b2c22, 0, 0.88, -0.38);
-  b.box(2.1, 0.04, 0.3, 0xcfe8f7, 0, 1.5, -0.2);
-  for (let i = 0; i < 6; i++) {
-    const x = -0.9 + i * 0.36;
-    b.cyl(0.05, 0.05, 0.2, [0x1f5a3c, 0x7b2f45, 0x2c2238][i % 3], x, 1.54, -0.2, { seg: 8 });
-    b.cyl(0.02, 0.02, 0.1, theme.accent2, x, 1.74, -0.2, { seg: 6 });
-  }
-  b.box(2.28, 0.12, 0.16, theme.accent2, 0, 2.02, -0.36, { r: 0.04 });
-}
-
-/** A hotel bedroom: bed against a back wall, a bedside table with a lamp, low walls either side. */
-export function hotelRoom(b: Builder, theme: ThemeDef) {
-  // carpet, back wall and the stub walls that divide the rooms
-  b.box(2.5, 0.02, 2.3, shade(theme.accent, 0.72), 0, 0, -0.08);
-  b.box(2.6, 1.55, 0.12, shade(theme.wall, -0.05), 0, 0, -1.2);
-  b.box(2.6, 0.08, 0.14, theme.accent2, 0, 1.55, -1.2);
-  for (const x of [-1.3, 1.3]) {
-    b.box(0.08, 1.0, 1.05, shade(theme.wall, -0.05), x, 0, -0.68);
-    b.box(0.1, 0.05, 1.07, theme.accent2, x, 1.0, -0.68);
-  }
-  // bed
-  b.box(1.22, 0.3, 2.0, theme.counter, 0, 0, -0.05, { r: 0.04 });
-  b.box(1.14, 0.2, 1.92, WHITE, 0, 0.3, -0.05, { r: 0.06 });
-  b.box(1.18, 0.07, 1.05, theme.accent, 0, 0.45, 0.42, { r: 0.03 });
-  b.box(1.18, 0.075, 0.16, theme.accent2, 0, 0.45, -0.12, { r: 0.03 });
-  b.box(0.72, 0.12, 0.36, 0xf3ecf7, 0, 0.5, -0.78, { r: 0.05 });
-  b.box(1.32, 0.95, 0.1, theme.counter, 0, 0.3, -1.08, { r: 0.04 });
-  b.box(1.1, 0.5, 0.03, shade(theme.accent, 0.2), 0, 0.62, -1.02, { r: 0.02 });
-  // bedside table and lamp
-  b.box(0.4, 0.45, 0.4, theme.counter, -0.94, 0, -0.86, { r: 0.03 });
-  b.box(0.34, 0.03, 0.02, theme.accent2, -0.94, 0.3, -0.655);
-  b.cyl(0.025, 0.05, 0.2, theme.accent2, -0.94, 0.45, -0.96, { seg: 8 });
-  b.cyl(0.07, 0.12, 0.16, 0xfff0c2, -0.94, 0.63, -0.96, { seg: 10 });
 }
 
 // ---- financial district -----------------------------------------------------------------

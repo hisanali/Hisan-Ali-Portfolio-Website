@@ -5,7 +5,7 @@ import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'training' | 'market' | 'parlour';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'hotel' | 'training' | 'market' | 'parlour';
 export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market' | 'parlour';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
@@ -58,6 +58,22 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
         for (let x = 0.78; x < w - 0.45; x += 0.67) rotated(ctx, x, y + 0.14, 0.12, 0.12, Math.PI / 4, 0xc98f8b);
       }
       for (const x of [0.45, w - 0.52]) rect(ctx, x, 0.44, 0.071, d - 2.12, 0x8ab1a5);
+      break;
+    }
+    case 'hotel': {
+      rect(ctx, 0, 0, w, d, 0xccbb9e);
+      grid(ctx, w, d, 1.35, 1.35, 0.023, 0xbba98c);
+      // Inlaid oak in the lobby, a woven runner to each wing.
+      for (let y=0.67; y<d; y+=1.35) for (let x=0.67; x<w; x+=1.35)
+        rotated(ctx,x,y,.115,.115,Math.PI/4,0xa89273);
+      rect(ctx,8.90,0,w-8.90,d,0x89746b);
+      for (const y of [2.1,7.35]) {
+        rect(ctx,8.90,y,w-8.90,1.29,0x783d49);
+        for (const edge of [.10,1.13]) rect(ctx,8.90,y+edge,w-8.90,.045,0xc7996b);
+        for (let x=9.28; x<w; x+=.75) rotated(ctx,x,y+.65,.15,.15,Math.PI/4,0xaa7365);
+      }
+      rect(ctx,6.70,0,1.80,3.2,0x783d49);
+      for(const x of [6.81,8.31]) rect(ctx,x,0,.05,3.2,0xc7996b);
       break;
     }
     case 'training': {
