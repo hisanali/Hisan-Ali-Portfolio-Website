@@ -157,23 +157,6 @@ export function bollard(b: Builder, color = DARK) {
   b.cyl(0.1, 0.1, 0.05, 0xf2c230, 0, 0.46, 0, { seg: 8 });
 }
 
-/** Three hoop bike stands along x, with a bicycle in one of them. */
-export function bikeRack(b: Builder, seed: number) {
-  for (let i = 0; i < 3; i++) {
-    const x = -0.6 + i * 0.6;
-    b.box(0.05, 0.7, 0.05, 0x8b919c, x, 0, -0.25);
-    b.box(0.05, 0.7, 0.05, 0x8b919c, x, 0, 0.25);
-    b.box(0.05, 0.05, 0.55, 0x8b919c, x, 0.68, 0);
-  }
-  const c = BLOOM[seed % BLOOM.length];
-  const x = -0.6 + (seed % 3) * 0.6 + 0.12;
-  for (const z of [-0.45, 0.45]) b.cyl(0.3, 0.3, 0.04, DARK, x, 0.3, z, { rz: Math.PI / 2, seg: 14 });
-  b.box(0.04, 0.05, 0.92, c, x, 0.52, 0);
-  b.box(0.04, 0.4, 0.05, c, x, 0.3, -0.2, { rx: 0.4 });
-  b.box(0.04, 0.05, 0.2, DARK, x, 0.74, -0.18);
-  b.box(0.3, 0.04, 0.05, DARK, x, 0.84, 0.4);
-}
-
 /** A newspaper box. */
 export function newsBox(b: Builder, color: number) {
   b.box(0.46, 0.08, 0.4, DARK, 0, 0, 0);

@@ -2,6 +2,7 @@ import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { bikeRack } from '../gfx/bicycles';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
@@ -368,12 +369,13 @@ export class Street {
     }
     // street furniture along the kerb, between the lamps
     for (let x = Math.ceil(x0 / 8) * 8 + 5; x < x1; x += 8) {
-      const k = Math.abs(Math.round(x / 8)) % 5;
+      // A bicycle stand beside the fountain serves the first shops.
+      const k = x === GARDEN_X + 3 ? 1 : Math.abs(Math.round(x / 8)) % 5;
       const r = k === 1 ? 0.95 : 0.4;
       if (!kerbClear(x, r)) continue;
       const z = SIDEWALK_Z - 0.38;
       if (k === 0 || k === 3) D.planter(b.push(x, 0, z), k === 0 ? 0xe9e1d3 : 0x8b919c, x);
-      else if (k === 1) D.bikeRack(b.push(x, 0, z), x);
+      else if (k === 1) bikeRack(b.push(x, 0, z), x);
       else if (k === 2) D.newsBox(b.push(x, 0, z), [0x4c8df6, 0xe8503a, 0x57c785][Math.abs(x) % 3]);
       else { b.push(x, 0, z); for (const dx of [-0.5, 0, 0.5]) { D.bollard(b.push(dx, 0, 0)); b.pop(); } }
       b.pop();
