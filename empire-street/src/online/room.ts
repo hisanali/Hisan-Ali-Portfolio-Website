@@ -15,7 +15,8 @@ import { carMesh, truckMesh, scooterMesh, vanMesh } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
 import { avatarLook, OUTFITS } from './avatar';
-import { resumeRoom, type Entry } from './lobby';
+import { SESSION_MOVED, SESSION_TIMEOUT_MS } from './session';
+import { resumeRoom, returnToLobby, type Entry } from './lobby';
 import { ReactionPicker } from './reaction-picker';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTIONS, REACTION_MS, type Reaction } from './reactions';
 import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
@@ -197,10 +198,15 @@ export class OnlineRoom {
           'The street could not be saved. Keep the room open and retry.';
       }
     };
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       this.live = false;
       game.input.release();
       if (this.leaving) return;
+      if (event.code === SESSION_MOVED) {
+        this.leaving = true;
+        returnToLobby(this.code);
+        return;
+      }
       this.roomStatus.textContent = 'Reconnecting…';
       this.roomStatus.hidden = false;
       this.updateRoster();
@@ -573,7 +579,7 @@ export class OnlineRoom {
     const now = performance.now();
     if (now >= this.heartbeat) {
       this.heartbeat = now + 8000;
-      if (now - this.lastReceived > 35000) {
+      if (now - this.lastReceived > SESSION_TIMEOUT_MS) {
         this.entry.socket.close(4001, 'Reconnecting');
         return;
       }

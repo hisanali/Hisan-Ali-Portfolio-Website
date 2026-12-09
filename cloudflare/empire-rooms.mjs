@@ -1,3 +1,4 @@
+import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
 import { DRIVE, nearCar, atHome } from '../empire-street/src/online/home-car.ts';
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
@@ -143,29 +144,45 @@ export class EmpireRoom {
       ) {
         return s.close(4000, 'Update the game and choose your character again.');
       }
+      const known = this.sql.exec('SELECT number FROM players WHERE token=?', m.token).toArray()[0];
       const online = this.sockets();
-      if (online.length >= 6) return s.close(4000, 'This room already has six players.');
-      this.sql.exec('INSERT OR IGNORE INTO players(token) VALUES (?)', m.token);
-      const { number } = this.sql.exec('SELECT number FROM players WHERE token=?', m.token).one();
-      if (online.some((ws) => ws.deserializeAttachment().number === number))
-        return s.close(4000, 'Your player is already here in another tab.');
+      const previous = known && online.find(ws => ws.deserializeAttachment().number === known.number);
+      const others = online.filter(ws => ws !== previous);
+      if (others.length >= 6) return s.close(4000, 'This room already has six players.');
+      const prior = previous?.deserializeAttachment();
+      if (prior) {
+        const recentlyActive = !prior.finalPose && Date.now() - (prior.lastPing ?? prior.seen) < SESSION_TIMEOUT_MS;
+        // Build 75 already distinguishes a manual entry from its automatic reconnect.
+        const manualMove = m.resume !== true && (m.takeover === true || (m.takeover === undefined && m.resume === false));
+        if (recentlyActive && !manualMove)
+          return s.close(PLAYER_CONNECTED, 'Your player is still connected. You can continue in this window.');
+        // Fence first. Delayed saves and close events from this socket must not affect its successor.
+        previous.serializeAttachment({ retired: true });
+        previous.close(SESSION_MOVED, 'You continued in another window.');
+        this.releaseCarGuest(known.number);
+        this.releaseSeats(known.number);
+        this.broadcast({ type: 'left', number: known.number });
+      }
+      const number = known?.number ?? this.sql.exec('INSERT INTO players(token) VALUES (?) RETURNING number', m.token).one().number;
       const resume = m.resume === true && m.homeCars === true &&
         this.sql.exec('SELECT spot FROM car_handoff WHERE number=? AND until_ms>?', number, Date.now()).toArray()[0];
       this.sql.exec('DELETE FROM car_handoff WHERE number=? OR until_ms<=?', number, Date.now());
       const car = resume ? JSON.parse(resume.spot) : undefined;
-      const host = !online.length;
+      const host = !others.some(ws => ws.deserializeAttachment().host);
+      const pose = prior?.finalPose ?? prior?.pose;
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, car, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, pose, car, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       send(s, { type: 'welcome', number, host, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
-      this.broadcast({ type: 'joined', member: { number, profile, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
+      this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       return;
     }
     if (!a.number) return;
     if (m.type === 'ping') {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
-      if (!host || Date.now() - host.deserializeAttachment().seen > 35000) this.restart();
+      s.serializeAttachment({ ...a, lastPing: Date.now() });
+      if (!host || Date.now() - host.deserializeAttachment().seen > SESSION_TIMEOUT_MS) this.restart();
       else send(s, { type: 'pong' });
     } else if (m.type === 'homeCar') {
       this.carAction(s,a,m);
@@ -279,10 +296,13 @@ export class EmpireRoom {
     }
     const data = s.deserializeAttachment();
     if (!data?.number) return;
+    // A closing socket can disappear from the live set before its close callback runs.
+    const remaining = this.sockets().filter(peer => peer !== s);
+    s.serializeAttachment({ retired: true });
+    if (remaining.some(peer => peer.deserializeAttachment().number === data.number)) return;
     this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);
-    s.serializeAttachment({ retired: true });
-    if (data.host) this.restart();
+    if (data.host && !remaining.some(peer => peer.deserializeAttachment().host)) this.restart();
     else this.broadcast({ type: 'left', number: data.number });
   }
   webSocketError(s) {
