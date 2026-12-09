@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ECON } from '../config/economy';
+import { vehicleGround } from './street';
 import { HOME, HOME_COMFORT_MAX, HOME_PIECES, type HomePiece } from '../config/home';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData } from '../core/state';
@@ -185,7 +186,8 @@ export class Home {
     } else if (pl.x < s.x0 - 0.02) this.level = 'ground';
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
     if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
-    else pl.y = this.level === 'upper' ? HOME.storey : 0;
+    else if (this.level === 'upper') pl.y = HOME.storey;
+    else pl.y = pl.z > 0 ? vehicleGround(pl.z) : 0;
   }
 
   private updateView() {

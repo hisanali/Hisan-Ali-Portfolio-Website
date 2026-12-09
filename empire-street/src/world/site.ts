@@ -50,6 +50,7 @@ export interface Ctx {
   player: Player;
   friends?: () => Player[];
   streetObstacles: AABB[];
+  trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
   onCashPickup?(player: Player, site: string, station: string, amount: number, remaining: number): void;
   addXp(n: number): void;
@@ -1909,6 +1910,7 @@ export class Site {
       const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
       const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
       mesh.add(vehicleLamps(pickup ? 'pickup' : kind, 0.025));
+      this.ctx.trackRoadVehicle(mesh);
       mesh.userData.vehicle = { kind, color, pickup: pickup || undefined };
       const car = new Car(s, mesh);
       if (pickup) car.loader = s.dockHand;
@@ -2829,7 +2831,8 @@ export class Site {
         // Brake for the player crossing in front.
         const ax = car.x + Math.sin(car.rot) * 2.4;
         const az = car.z + Math.cos(car.rot) * 2.4;
-        if (Math.hypot(pl.x - ax, pl.z - az) < 1.7) target = 0;
+        const crossing = (p: Player) => !p.passenger && Math.hypot(p.x - ax, p.z - az) < 1.7;
+        if (crossing(pl) || this.ctx.friends?.().some(crossing)) target = 0;
         car.v += (target - car.v) * Math.min(1, dt * 4);
         const stepLen = car.v * dt;
         if (d <= Math.max(0.12, stepLen)) {

@@ -1,4 +1,4 @@
-import { AXLES, bicycleCrank, bicycleFrame, bicycleWheel, SADDLE_LIFT, WHEEL_HEIGHT } from './bicycle';
+import { AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
@@ -136,8 +136,8 @@ export const PLAYER_LOOK: Look = {
 const HIP = 0.56;
 const HIP_X = 0.1;
 const THIGH = 0.26;
-const SHOULDER_X = 0.265;
-const SHOULDER_Y = 0.4;
+const SHOULDER_X = 0.22;
+const SHOULDER_Y = 0.38;
 const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
@@ -147,10 +147,10 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeWheel' | 'bikeCrank';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
-  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
+  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
@@ -188,6 +188,12 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   switch (name) {
     // ---- body: measured from the hip joint ----
     case 'bicycle': bicycleFrame(b); break;
+    case 'bikeLamp':
+      b.sphere(1, W, 0, 0, 0, { seg: 12, rings: 8 });
+      break;
+    case 'bikeFork':
+      bicycleFork(b);
+      return b.geometry().translate(0, 0, -STEER_Z);
     case 'bikeCrank': bicycleCrank(b); break;
     case 'bikeWheel': bicycleWheel(b); break;
     case 'dumbbell':
@@ -238,14 +244,40 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
 
     // ---- limbs: each hangs down from its joint ----
     case 'armU':
-      b.capsule(0.074, UPPER - 0.02, W, 0, -UPPER / 2 + 0.01, 0, { seg: 7, rings: 2 });
+      // Round the shoulder around its pivot and leave room for the elbow to turn inside the hem.
+      b.lathe([[0, -UPPER - .015], [.051, -UPPER - .009], [.064, -.198],
+        [.076, -.093], [.082, -.017], [.073, .031], [.047, .055], [0, .066]],
+        W, 0, 0, 0, { seg: 10, sz: .96 });
       break;
     case 'armL':
-      b.capsule(0.06, 0.15, W, 0, -0.085, 0, { seg: 7, rings: 2 });
+      // The long sleeve wraps the forearm and ends in a fitted cuff at the wrist.
+      b.lathe([[0, -.169], [.044, -.169], [.047, -.165], [.048, -.145],
+        [.055, -.137], [.066, -.067], [.063, -.013], [.051, .026], [0, .042]],
+        W, 0, 0, 0, { seg: 10 });
       break;
-    case 'hand':
-      b.sphere(0.07, W, 0, -0.215, 0.005, { seg: 7, rings: 5, sx: 0.92 });
+    case 'hand': {
+      // A single skin surface runs from the elbow to the fingertips. The palm is broader
+      // front to back than it is through the knuckles, with the thumb at its forward edge.
+      const sections = [
+        // height, half thickness, half width, forward offset
+        [-.267, 0, 0, .013], [-.260, .022, .032, .012], [-.244, .032, .047, .008],
+        [-.218, .036, .053, .006], [-.193, .035, .046, .003], [-.174, .033, .035, 0],
+        [-.150, .035, .036, 0], [-.103, .047, .046, -.002], [-.060, .054, .051, -.004],
+        [-.020, .053, .050, -.003], [.010, .047, .045, 0], [.031, .033, .031, 0], [.043, 0, 0, 0],
+      ];
+      const sides = 10;
+      const skin = new THREE.LatheGeometry(sections.map(([y, radius]) => new THREE.Vector2(radius, y)), sides);
+      const vertices = skin.getAttribute('position');
+      for (let i = 0; i < vertices.count; i++) {
+        const [, thickness, width, forward] = sections[i % sections.length];
+        const offset = thickness ? vertices.getZ(i) * width / thickness : 0;
+        vertices.setZ(i, offset + forward);
+      }
+      skin.computeVertexNormals();
+      b.custom(skin, W, 0, 0, 0);
+      b.sphere(.026, W, 0, -.208, .042, { seg: 8, rings: 5, sx: .77, sy: 1.42, sz: .82, rx: -.55 });
       break;
+    }
     case 'legU':
       b.capsule(0.088, THIGH - 0.04, W, 0, -THIGH / 2, 0, { seg: 7, rings: 2 });
       return gradient(b.geometry(), -THIGH, 0, 1, 0.86);
@@ -357,6 +389,9 @@ export interface Pose {
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   riding?: boolean;
   pedal?: number;
+  wheel?: number;
+  steer?: number;
+  bank?: number;
   passenger?: boolean;
   forklift?: string;
   forkItem?: 'freight' | 'parcel';
@@ -373,7 +408,7 @@ export class CharacterRenderer {
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
-    const mesh = new THREE.InstancedMesh(partGeometry(name), MAT.instancedVC, this.capacity * part.per);
+    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : MAT.instancedVC, this.capacity * part.per);
     mesh.castShadow = part.shadow;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -412,6 +447,7 @@ export class CharacterRenderer {
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
+    this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
     this.bounds.center.set(x, y + 1, z);
     if (this.cull && !this.frustum.intersectsSphere(this.bounds)) return;
     const sc = look.scale;
@@ -427,19 +463,31 @@ export class CharacterRenderer {
     const sitting = pose.sitting || riding || !!pose.passenger;
 
     // The body sinks a little at each end of a stride, when both feet are apart.
-    const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -0.06 * st * sw * sw + 0.007 * breathe * still;
+    // A loaded shopper keeps their upper body level with the tray or basket as they step.
+    const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? 0.016 : 0.06;
+    const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
-    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
+    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     if (cycling) {
-      root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sc, sc, sc));
+      root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
       this.add('bicycle', 0xffffff, root);
-      for (const axle of AXLES) {
-        xform(joint, root, 0, WHEEL_HEIGHT, axle, pose.pedal! * 2, 0, 0);
-        this.add('bikeWheel', 0xffffff, joint);
-      }
-      xform(joint, root, 0, .34, .075, -pose.pedal!, 0, 0);
+      xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
+      joint.scale(s.set(.078, .033, .016));
+      this.add('bikeLamp', 0xd83829, joint);
+      const spin = pose.wheel ?? pose.pedal! * 2;
+      xform(joint, root, 0, WHEEL_HEIGHT, AXLES[0], spin, 0, 0);
+      this.add('bikeWheel', 0xffffff, joint);
+      xform(joint, root, 0, 0, STEER_Z, 0, pose.steer ?? 0, 0);
+      this.add('bikeFork', 0xffffff, joint);
+      xform(lower, joint, 0, FRONT_LAMP.y, FRONT_LAMP.z - STEER_Z, 0, 0, 0);
+      aimBicycleLight(lower);
+      lower.scale(s.set(.065, .065, .022));
+      this.add('bikeLamp', 0xffe8bf, lower);
+      xform(lower, joint, 0, WHEEL_HEIGHT, AXLES[1] - STEER_Z, spin, 0, 0);
+      this.add('bikeWheel', 0xffffff, lower);
+      xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
       this.add('bikeCrank', 0xffffff, joint);
       xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
     }
@@ -508,7 +556,7 @@ export class CharacterRenderer {
       let knee: number;
       if (cycling) {
         const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
-        const down = HIP + SADDLE_LIFT - (0.34 + Math.sin(phase) * 0.10);
+        const down = HIP + SADDLE_LIFT - (0.34 - Math.sin(phase) * 0.10);
         const forward = 0.13 + Math.cos(phase) * 0.10;
         const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
         thigh = -Math.atan2(forward, down) - bend;
@@ -537,16 +585,24 @@ export class CharacterRenderer {
     }
 
     // ---- arms ----
-    const sleeve = look.sleeves ? look.shirt : look.skin;
     for (let side = -1; side <= 1; side += 2) {
       let upper: number;
       let elbow: number;
       let splay: number;
       if (cycling) {
-        // With the torso leaning forward, bend the elbows back to meet the short city-bike grips.
-        upper = -0.45;
-        elbow = -2.18;
-        splay = -side * 0.05;
+        // Solve the two arm segments to the moving grip in shoulder coordinates.
+        const steer = pose.steer ?? 0;
+        const gripX = side * .244 * Math.cos(steer) - .082 * Math.sin(steer) - side * SHOULDER_X;
+        const gripZ = STEER_Z - side * .244 * Math.sin(steer) - .082 * Math.cos(steer) + .055;
+        const gripY = 1.011 - HIP - SADDLE_LIFT;
+        const forward = -gripY * Math.sin(lean) + gripZ * Math.cos(lean);
+        const up = gripY * Math.cos(lean) + gripZ * Math.sin(lean) - SHOULDER_Y;
+        const distance2 = gripX * gripX + forward * forward + up * up;
+        const forearm = .218;
+        elbow = -Math.acos(THREE.MathUtils.clamp((distance2 - UPPER * UPPER - forearm * forearm) / (2 * UPPER * forearm), -1, 1));
+        const armDown = UPPER + forearm * Math.cos(elbow);
+        splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
+        upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
       } else if (pose.passenger) {
         upper = -0.66;
         elbow = -1.16;
@@ -566,15 +622,20 @@ export class CharacterRenderer {
         upper = -0.75 - 0.35 * bite;
         elbow = -0.75 - 1.25 * bite;
         splay = side * (0.1 - 0.3 * bite);
-      } else if (pose.carrying) {
-        upper = -0.62 + 0.03 * sw * st;
-        elbow = -0.42;
-        splay = -side * 0.1;
+      } else if (pose.groceryBasket) {
+        upper = -1.05;
+        elbow = -1.02;
+        splay = -side * 0.06;
+      } else if (pose.mealTray || pose.carrying) {
+        // Hold a tray from below its side edges; bring the palms in around loose items.
+        upper = (pose.mealTray ? -0.69 : -0.75) + 0.022 * sw * st;
+        elbow = pose.mealTray ? -0.59 : -0.70;
+        splay = side * (pose.mealTray ? 0.30 : -0.20);
       } else {
         const f = side * sw;
         upper = -0.6 * f * st + 0.03 * breathe * still;
         elbow = -(0.16 + 0.3 * st + 0.35 * Math.max(0, f) * st);
-        splay = side * (0.11 + 0.02 * breathe * still);
+        splay = side * (0.17 + 0.02 * breathe * still);
         // A happy hop throws both arms up.
         if (pose.hop > 0) {
           const up = Math.min(1, pose.hop * 1.6);
@@ -598,8 +659,13 @@ export class CharacterRenderer {
       xform(joint, body, side * SHOULDER_X, SHOULDER_Y, 0, upper, 0, splay);
       this.add('armU', look.shirt, joint);
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
-      this.add('armL', sleeve, lower);
-      this.add('hand', look.skin, lower);
+      if (look.sleeves) this.add('armL', look.shirt, lower);
+      // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
+      let palmTurn = -side * 0.46 * reach;
+      if (pose.wiping && side > 0) palmTurn = 1.08;
+      else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
+      if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
+      this.add('hand', look.skin, palmTurn ? joint : lower);
       if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
       if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }

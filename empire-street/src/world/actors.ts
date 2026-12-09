@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ECON, playerCarry, playerSpeed } from '../config/economy';
 import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
+import { AXLES, WHEEL_HEIGHT } from '../gfx/bicycle';
 import { PLAYER_LOOK, TRAY_TABLE_Y } from '../gfx/characters';
 import { CarryStack, ItemPool } from '../gfx/items';
 import type { Input } from '../core/input';
@@ -16,6 +17,7 @@ export function angleLerp(a: number, b: number, k: number): number {
 
 const pose: Pose = { phase: 0, stride: 0, carrying: false, sitting: false, hop: 0 };
 const tmp = new THREE.Vector3();
+const hub = { x: 0, z: 0 };
 
 /** Anything that walks: customers, staff and the player share this. */
 export class Actor {
@@ -39,6 +41,10 @@ export class Actor {
   rearOccupied = false;
   cycling = false;
   pedal = 0;
+  wheel = 0;
+  steer = 0;
+  bank = 0;
+
   curling = false;
   /** Asleep on a bed: drawn flat on the back. */
   lying = false;
@@ -51,6 +57,20 @@ export class Actor {
 
   constructor(pool: ItemPool, public look: Look) {
     this.stack = new CarryStack(pool);
+  }
+
+  rollBicycle(dt: number, distance: number, turn: number, effort: number) {
+    if (dt <= 0) return;
+    const speed = distance / dt;
+    const scale = this.look.scale;
+    this.wheel = (this.wheel + distance / (WHEEL_HEIGHT * scale)) % (2 * Math.PI);
+    this.pedal = (this.pedal + distance * 1.5 * effort / scale) % (2 * Math.PI);
+    // The wheel points into the curve. The faster the bicycle travels, the more it banks.
+    const yawRate = turn / dt;
+    const steer = THREE.MathUtils.clamp(Math.atan2(yawRate * 0.94 * scale, Math.max(1, speed)), -0.36, 0.36);
+    const bank = THREE.MathUtils.clamp(-yawRate * speed * 0.012, -0.17, 0.17);
+    this.steer = THREE.MathUtils.damp(this.steer, steer, 11, dt);
+    this.bank = THREE.MathUtils.damp(this.bank, bank, 8, dt);
   }
 
   goTo(nav: NavGrid, x: number, z: number) {
@@ -136,6 +156,9 @@ export class Actor {
     if (visible) {
       pose.phase = this.phase;
       pose.passenger = this.passenger || undefined;
+      pose.wheel = this.cycling ? this.wheel : undefined;
+      pose.steer = this.cycling ? this.steer : undefined;
+      pose.bank = this.cycling || this.passenger ? this.bank : undefined;
       pose.pedal = this.cycling ? this.pedal : undefined;
       pose.groceryBasket = this.groceryBasket || undefined;
       pose.mealTray = this.mealTray || undefined;
@@ -173,7 +196,7 @@ export class Player extends Actor {
 
   capacity(level: number) { return playerCarry(level); }
 
-  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0) {
+  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = []) {
     if (this.passenger) return;
     this.cycling = this.bikeSelected && this.z >= 0;
     const max = playerSpeed(speedLevel) * (this.cycling ? 1.72 : 1);
@@ -182,33 +205,79 @@ export class Player extends Actor {
     const sin = Math.sin(yaw);
     const tx = (input.x * cos - input.y * sin) * max;
     const tz = (-input.x * sin - input.y * cos) * max;
+    if (this.cycling) {
+      this.ride(dt, tx, tz, max, obstacles, roadVehicles);
+      return;
+    }
     // Snappy acceleration, slightly softer stop: feels responsive under a thumb.
     const accel = (tx !== 0 || tz !== 0) ? 16 : 13;
     const k = Math.min(1, dt * accel);
     this.vx += (tx - this.vx) * k;
     this.vz += (tz - this.vz) * k;
     const sp = Math.hypot(this.vx, this.vz);
-    let strideSpeed = sp;
+
     if (sp > 0.05) {
-      const startX = this.x, startZ = this.z;
       this.x += this.vx * dt;
       this.z += this.vz * dt;
       resolveCircle(this, 0.38, obstacles);
+      if (this.z > 2.8) resolveCircle(this, 0.38, roadVehicles);
       if (sp > 0.6) this.rot = angleLerp(this.rot, Math.atan2(this.vx, this.vz), dt * 14);
-      if (this.cycling) {
-        const distance = Math.hypot(this.x - startX, this.z - startZ);
-        this.pedal = (this.pedal + distance * 1.8) % (Math.PI * 2);
-        strideSpeed = dt > 0 ? distance / dt : 0;
-      }
       this.stepDist += sp * dt;
-      if (this.stepDist > 1.25) { this.stepDist = 0; if (!this.cycling) this.onStep?.(); }
+      if (this.stepDist > 1.25) { this.stepDist = 0; this.onStep?.(); }
     } else {
       this.vx = 0;
       this.vz = 0;
       if (this.reachTime > 0) this.rot = angleLerp(this.rot, this.reachAngle, dt * 14);
     }
     this.speed = max;
-    this.animate(dt, Math.min(1, strideSpeed / max), max);
+    this.animate(dt, Math.min(1, sp / max), max);
+  }
+
+  private ride(dt: number, tx: number, tz: number, max: number, obstacles: AABB[], roadVehicles: AABB[]) {
+    const inputSpeed = Math.hypot(tx, tz);
+    const speed = Math.hypot(this.vx, this.vz);
+    const oldHeading = this.rot;
+    const pedaling = inputSpeed > 0.05;
+    let target = 0;
+    if (pedaling) {
+      const desired = Math.atan2(tx, tz);
+      const delta = Math.atan2(Math.sin(desired - this.rot), Math.cos(desired - this.rot));
+      // Tight manoeuvres at walking pace, broader arcs at speed. Opposite input brakes into a U-turn.
+      const maxTurn = (5.8 - 3.5 * Math.min(1, speed / max)) * dt;
+      this.rot += THREE.MathUtils.clamp(delta, -maxTurn, maxTurn);
+      target = inputSpeed * (0.20 + 0.80 * Math.max(0, Math.cos(delta)));
+    }
+    const rate = !pedaling ? 4.8 : target < speed ? 11 : 5.8;
+    const next = speed + THREE.MathUtils.clamp(target - speed, -rate * dt, rate * dt);
+    const startX = this.x, startZ = this.z;
+    const dx = Math.sin(this.rot), dz = Math.cos(this.rot);
+    this.x += dx * next * dt;
+    this.z += dz * next * dt;
+    resolveCircle(this, .38, obstacles);
+    if (this.z > 2.6) {
+      // Keep the tyres, including their overhang in a turn, clear of car bodywork.
+      let hitCar = false;
+      for (const axle of AXLES) {
+        const offset = axle * this.look.scale;
+        hub.x = this.x + dx * offset;
+        hub.z = this.z + dz * offset;
+        if (resolveCircle(hub, .32, roadVehicles)) {
+          hitCar = true;
+          this.x = hub.x - dx * offset;
+          this.z = hub.z - dz * offset;
+        }
+      }
+      if (hitCar) resolveCircle(this, .38, obstacles);
+    }
+    const distance = Math.min(next * dt, Math.max(0, (this.x - startX) * dx + (this.z - startZ) * dz));
+    const actual = dt > 0 ? distance / dt : 0;
+    this.vx = actual * dx;
+    this.vz = actual * dz;
+    const effort = pedaling && target >= speed - .12 ? 1 : 0;
+    this.rollBicycle(dt, distance, this.rot - oldHeading, effort);
+    this.rot = Math.atan2(Math.sin(this.rot), Math.cos(this.rot));
+    this.speed = max;
+    this.animate(dt, effort * Math.min(1, actual / max), max);
   }
 
   get moving() { return Math.hypot(this.vx, this.vz) > 0.8; }

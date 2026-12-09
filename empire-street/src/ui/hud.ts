@@ -509,7 +509,7 @@ export class Hud {
       html += `<div class="section">Street travel</div><div class="tabs views">
         <button class="tab ${g.player.bikeSelected ? '' : 'on'}" data-act="transport" data-id="walk" aria-pressed="${!g.player.bikeSelected}">Walk</button>
         <button class="tab ${g.player.bikeSelected ? 'on' : ''}" data-act="transport" data-id="bicycle" aria-pressed="${g.player.bikeSelected}">Bicycle</button></div>
-        ${g.player.bikeSelected ? '<div class="note">Use the usual movement controls to ride outside. You walk indoors.</div>' : ''}`;
+        ${g.player.bikeSelected ? '<div class="note">Steer onto the road or follow the marked cycle lane. Release to coast. You walk indoors.</div>' : ''}`;
 
       title = 'World Map';
       {

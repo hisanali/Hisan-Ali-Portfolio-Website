@@ -1,4 +1,5 @@
 import type { OnlineRoom } from '../online/room';
+import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
@@ -112,6 +113,7 @@ export class Game {
   private collision: AABB[] = [];
   /** The street's obstacles and the home's ground-level ones together. */
   private collisionGround: AABB[] = [];
+  private collisionRoad: AABB[] = [];
   private homeVersion = -1;
   home!: Home;
   private marker: THREE.Mesh;
@@ -171,7 +173,10 @@ export class Game {
     this.walkers = new Walkers();
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
-      roadBusy: (x0, x1, z0, z1) => this.sites.some((s) => s.occupied(x0, x1, z0, z1, true)),
+      roadBusy: (x0, x1, z0, z1) => {
+        const inLane = (p: Player) => !p.passenger && p.x > x0 - .5 && p.x < x1 + .5 && p.z > z0 - .5 && p.z < z1 + .5;
+        return inLane(this.player) || !!this.room?.friends.some(inLane) || this.sites.some(s => s.occupied(x0, x1, z0, z1, true));
+      },
       walkBusy: (x0, x1, z0, z1) => {
         const p = this.player;
         if (p.y < 0.5 && p.x > x0 - 0.35 && p.x < x1 + 0.35 && p.z > z0 - 0.35 && p.z < z1 + 0.35) return true;
@@ -180,6 +185,7 @@ export class Game {
       convoy: (x) => this.street.setPlough(x),
       eastLimit: () => eastLimit(this.openGates),
     });
+    for (const plough of this.winter.ploughs) this.street.trackRoadVehicle(plough.mesh);
     this.home = new Home({
       stage: this.stage, save: this.save, player: this.player, flights: this.flights, particles: this.particles, audio: this.audio,
       toast: (text, kind) => bus.emit('toast', { text, kind }),
@@ -199,6 +205,7 @@ export class Game {
       chars: this.chars, bubbles: this.bubbles, audio: this.audio, save: this.save, player: this.player,
       friends: room ? () => room.friends : undefined,
       streetObstacles: this.street.obstacles,
+      trackRoadVehicle: mesh => this.street.trackRoadVehicle(mesh),
       addCash: (a, x, z, quiet) => this.addCash(a, x, z, quiet),
       onCashPickup: room ? (player, site, station, amount, remaining) => room.collectedCash(player, site, station, amount, remaining) : undefined,
       addXp: (n) => this.addXp(n),
@@ -930,7 +937,7 @@ export class Game {
     const player = this.player, obstacles = this.playerObstacles();
     for (const side of [1, -1]) {
       const beside = { x: player.x + side * .64 * Math.cos(player.rot), z: player.z - side * .64 * Math.sin(player.rot) };
-      if (beside.z >= 0 && !resolveCircle(beside, .38, obstacles)) {
+      if (beside.z >= 0 && !resolveCircle(beside, .38, obstacles) && !resolveCircle(beside, .38, this.street.vehiclesNear(beside))) {
         player.x = beside.x; player.z = beside.z; return;
       }
     }
@@ -1169,6 +1176,7 @@ export class Game {
     this.collision = [...this.street.obstacles];
     for (const s of this.sites) this.collision.push(...s.obstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
+    this.collisionRoad = this.collisionGround.filter(box => box !== this.street.walkKerb);
     this.homeVersion = this.home.version;
   }
 
@@ -1176,6 +1184,8 @@ export class Game {
   private playerObstacles(): AABB[] {
     if (this.home.level !== 'ground') return this.home.obstacles();
     if (this.homeVersion !== this.home.version) this.rebuildCollision();
+    const p = this.player;
+    if (p.bikeSelected || p.z > this.street.walkKerb.z0 - 0.38) return this.collisionRoad;
     return this.collisionGround;
   }
 
@@ -1375,14 +1385,14 @@ export class Game {
     if (this.room && !this.room.host) {
       this.time += dt;
       this.input.update();
-      this.player.move(dt, this.input, this.save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
+      this.player.move(dt, this.input, this.save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw, this.street.vehiclesNear(this.player));
       this.home.update(dt, this.time, true);
       this.room.placePassengers();
       this.pickActiveSite();
       for (const s of this.sites) s.animateProps(dt);
       this.particles.update(dt);
       this.flights.update(dt);
-      this.street.update(dt, this.player.x);
+      this.street.update(dt, this.player.x, this.player, this.room?.friends);
       this.updateSeason(dt);
       return;
     }
@@ -1402,14 +1412,14 @@ export class Game {
 
     this.input.update();
     if (this.bot) this.bot(dt);
-    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw);
+    this.player.move(dt, this.input, save.playerUp.playerSpeed ?? 0, this.playerObstacles(), this.stage.yaw, this.street.vehiclesNear(this.player));
     this.home.update(dt, this.time);
     this.room?.placePassengers();
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
     this.flights.update(dt);
     this.particles.update(dt);
-    this.street.update(dt, this.player.x);
+    this.street.update(dt, this.player.x, this.player, this.room?.friends);
 
     this.incomeTimer += dt;
     if (this.incomeTimer >= 5) {
@@ -1448,6 +1458,7 @@ export class Game {
     for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
+    beginBicycleLights();
     this.chars.begin(stage.camera);
     this.bubbles.begin();
     this.player.draw(this.chars, dt);
