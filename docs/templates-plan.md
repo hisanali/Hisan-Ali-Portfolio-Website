@@ -96,6 +96,8 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      plate itself.
    - Dawwar, a pottery studio: 3D you shape yourself. Drag wet clay on a spinning wheel, watch it
      collapse if it leans too far, glaze and fire it, then book a class with the pot.
+   - Nagham Keys, a music school: a piano you can play. Six synthesised sounds, sustain, echo, scale
+     lights, one-key chords, drum beats, metronome, recording with loop, and four tunes it teaches.
    - Still to come: a law firm, a hospital, a jewellery shop, a real estate app.
 5. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
 6. **Taste report** — a monthly count of Start with this style clicks per template from

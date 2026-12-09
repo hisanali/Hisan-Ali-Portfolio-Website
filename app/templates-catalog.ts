@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'nagham-keys',
+    name: 'Nagham Keys',
+    type: 'website',
+    business: 'education',
+    kind: 'Music school',
+    look: 'Playable piano studio',
+    style: 'playful',
+    tags: ['A piano you can play', 'Records and teaches', 'Six instrument sounds'],
+    line: 'A real piano on the page: six sounds, drum beats, recording, and tunes it teaches you key by key.',
+    text: 'The page is an instrument. Visitors play it with the mouse, the computer keyboard or several fingers on a phone, and every sound is made in the browser with no audio files to load. They can change the instrument, hold the sustain pedal, add room echo, light up a scale, turn one key into a chord, play over a drum beat, record a take and loop it, or let the page teach them a tune one glowing key at a time. Lessons and prices sit right under the keys.',
+    features: ['A piano played by mouse, computer keyboard or many fingers at once', 'Six sounds: grand piano, electric piano, organ, soft strings, music box, plucked', 'Sustain pedal, room echo, octave shift and volume', 'Scale lights (including Hijaz), one-key chords and key names', 'Four drum beats, a metronome and a tempo slider', 'Record, play back and loop, plus four tunes it can teach or play'],
+    sections: ['The piano', 'Lessons', 'Visit'],
+    palette: [['#15111b', 'Recital dark'], ['#f4ecdc', 'Ivory'], ['#e0a63c', 'Brass'], ['#e8697a', 'Rose']],
+    fonts: [['Fraunces', 'Headings'], ['Onest', 'Text']],
+    tone: '#2b2337',
+    ink: '#e0a63c',
+  },
+  {
     slug: 'dawwar-clay',
     name: 'Dawwar',
     type: 'website',
@@ -831,7 +849,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];

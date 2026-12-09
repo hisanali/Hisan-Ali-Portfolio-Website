@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nagham Keys — playable piano studio for a music school (template demo)</title>
+<meta name="description" content="A website style for a music school: a piano you can really play, with six sounds, sustain, reverb, scales, chords, drum beats, a metronome, recording and songs it teaches you. Fictional demo.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/nagham-keys/">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#15111b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&amp;family=Onest:wght@400..700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/nagham-keys/demo/style.css">
+<script src="/templates/demo-bar.js" data-slug="nagham-keys" data-name="Nagham Keys" data-look="Playable piano studio" data-kind="music school" defer></script>
+<script src="/templates/nagham-keys/demo/app.js" defer></script>
+<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
+<a class="skip" href="#lessons">Skip to lessons</a>
+<header class="hd">
+  <a class="brand" href="#top" aria-label="Nagham Keys, back to the top">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="4" fill="#f4ecdc"/><path d="M9.500 7v18M16 7v18M22.500 7v18" stroke="#15111b" stroke-width="1.200"/><rect x="7.500" y="7" width="4" height="10" rx="1" fill="#15111b"/><rect x="14" y="7" width="4" height="10" rx="1" fill="#15111b"/><rect x="20.500" y="7" width="4" height="10" rx="1" fill="#e0a63c"/></svg>
+    <span>Nagham Keys</span>
+  </a>
+  <nav class="nav" aria-label="Main"><a href="#studio">The piano</a><a href="#lessons">Lessons</a><a href="#visit">Visit</a></nav>
+  <a class="btn btn-brass btn-s" href="#lessons">Book a trial lesson</a>
+</header>
+
+<main>
+<section class="hero">
+  <p class="eyebrow">Piano school · Muscat</p>
+  <h1>Play first. <em>Then decide.</em></h1>
+  <p class="lede">This is a real instrument. Click the keys, use your keyboard, or put your fingers on the screen. If you like how it feels, we teach the rest.</p>
+</section>
+
+<section class="studio" id="studio" aria-label="Piano">
+  <div class="deck">
+    <fieldset class="grp">
+      <legend>Sound</legend>
+      <div class="chips" id="voices">
+        <button type="button" data-voice="piano" aria-pressed="true">Grand piano</button>
+        <button type="button" data-voice="epiano" aria-pressed="false">Electric piano</button>
+        <button type="button" data-voice="organ" aria-pressed="false">Organ</button>
+        <button type="button" data-voice="pad" aria-pressed="false">Soft strings</button>
+        <button type="button" data-voice="box" aria-pressed="false">Music box</button>
+        <button type="button" data-voice="pluck" aria-pressed="false">Plucked</button>
+      </div>
+    </fieldset>
+    <fieldset class="grp">
+      <legend>Feel</legend>
+      <div class="ctl">
+        <label><span>Volume</span><input type="range" id="vol" min="0" max="100" value="75"></label>
+        <label><span>Room echo</span><input type="range" id="verb" min="0" max="100" value="28"></label>
+        <label><span>Octave</span><span class="step"><button type="button" id="oct-down" aria-label="Octave down">−</button><output id="oct">C3</output><button type="button" id="oct-up" aria-label="Octave up">+</button></span></label>
+        <button type="button" class="tog" id="sustain" aria-pressed="false">Sustain pedal <kbd>Space</kbd></button>
+      </div>
+    </fieldset>
+    <fieldset class="grp">
+      <legend>Help me play</legend>
+      <div class="ctl">
+        <label><span>Scale</span><span class="pair"><select id="root" aria-label="Scale root"></select><select id="scale" aria-label="Scale type"><option value="">Off</option><option value="major">Major</option><option value="minor">Minor</option><option value="penta">Pentatonic</option><option value="blues">Blues</option><option value="hijaz">Hijaz</option></select></span></label>
+        <label><span>One key plays</span><select id="chord"><option value="">One note</option><option value="maj">Major chord</option><option value="min">Minor chord</option><option value="seven">Seventh chord</option><option value="oct">Octaves</option></select></label>
+        <label><span>Key names</span><select id="labels"><option value="note">Notes</option><option value="key">Computer keys</option><option value="">Hidden</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset class="grp">
+      <legend>Rhythm</legend>
+      <div class="ctl">
+        <label><span>Tempo</span><input type="range" id="bpm" min="50" max="180" value="96"><output id="bpm-o">96</output></label>
+        <label><span>Drum beat</span><select id="beat"><option value="">None</option><option value="pop">Pop</option><option value="waltz">Waltz</option><option value="khaleeji">Khaleeji</option><option value="bossa">Bossa nova</option></select></label>
+        <button type="button" class="tog" id="click" aria-pressed="false">Metronome</button>
+      </div>
+    </fieldset>
+    <fieldset class="grp">
+      <legend>Record</legend>
+      <div class="ctl row">
+        <button type="button" class="tog rec" id="rec" aria-pressed="false"><i></i><span>Record</span></button>
+        <button type="button" class="tog" id="play" disabled>Play back</button>
+        <button type="button" class="tog" id="loop" aria-pressed="false">Loop</button>
+        <button type="button" class="tog" id="wipe" disabled>Clear</button>
+        <p class="tiny" id="rec-info" role="status">Nothing recorded yet.</p>
+      </div>
+    </fieldset>
+    <fieldset class="grp">
+      <legend>Learn a tune</legend>
+      <div class="ctl row">
+        <select id="song" aria-label="Tune"><option value="twinkle">Twinkle, Twinkle</option><option value="ode">Ode to Joy</option><option value="elise">Für Elise (opening)</option><option value="birthday">Happy Birthday</option></select>
+        <button type="button" class="tog" id="teach" aria-pressed="false">Teach me</button>
+        <button type="button" class="tog" id="auto" aria-pressed="false">Play it for me</button>
+        <p class="tiny" id="song-info" role="status">Teach me lights the next key and waits for you.</p>
+      </div>
+    </fieldset>
+  </div>
+  <div class="bed">
+    <canvas id="roll" aria-hidden="true"></canvas>
+    <p class="start" id="start">Press any key to begin. Sound starts with your first touch.</p>
+    <div class="keys" id="keys" role="group" aria-label="Piano keys"></div>
+  </div>
+</section>
+
+<section class="sec" id="lessons">
+  <div class="wrap">
+    <p class="eyebrow">Lessons</p>
+    <h2>Three ways to learn with us</h2>
+    <div class="cards">
+      <article class="card"><h3>Trial lesson</h3><p>Thirty minutes at a real grand piano with a teacher. Come with no experience at all.</p><p class="price"><b>OMR 5</b> once</p></article>
+      <article class="card"><h3>Weekly lessons</h3><p>One 45-minute lesson a week for children or adults, with a practice plan you can follow at home.</p><p class="price"><b>OMR 38</b> per month</p></article>
+      <article class="card"><h3>Group keys</h3><p>Four students, four keyboards, one hour. Chords, rhythm and playing songs together.</p><p class="price"><b>OMR 22</b> per month</p></article>
+    </div>
+  </div>
+</section>
+<section class="sec sec-d" id="visit">
+  <div class="wrap two">
+    <div><p class="eyebrow">Visit</p><h2>Two practice rooms and a small recital hall</h2></div>
+    <dl class="facts"><div><dt>Where</dt><dd>Lane 7, Al Nagham Quarter, Muscat</dd></div><div><dt>Open</dt><dd>Saturday to Thursday, 2 pm to 9 pm</dd></div><div><dt>Ages</dt><dd>From 5 years old, and any adult</dd></div></dl>
+  </div>
+</section>
+</main>
+<footer class="ft"><div class="wrap"><p>Nagham Keys is a fictional music school, made to show a website style. © 2026 · <a href="/templates/">More templates</a></p></div></footer>
+</body>
+</html>
