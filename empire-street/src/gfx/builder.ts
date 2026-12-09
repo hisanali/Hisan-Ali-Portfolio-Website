@@ -211,6 +211,7 @@ export class Builder {
 export function disposeObject(obj: THREE.Object3D) {
   obj.traverse((o) => {
     const m = o as THREE.Mesh;
+    if (m instanceof THREE.InstancedMesh) m.dispose();
     if (m.geometry) m.geometry.dispose();
     const mat = m.material as THREE.Material | undefined;
     const tex = (mat as any)?.map as THREE.Texture | undefined;

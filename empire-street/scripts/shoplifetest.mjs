@@ -7,6 +7,8 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 const errors = [];
 async function enter(name, code) {
   const page = await browser.newPage({ viewport: { width: 460, height: 670 } });
+  // Two software-rendered clients can take longer than the default timeout to advance a full sale.
+  page.setDefaultTimeout(120_000);
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(process.env.ES_URL || 'http://localhost:5183/');
   await page.locator('.boot-online').click();
@@ -146,6 +148,54 @@ try {
   assert.ok(paid.cash > 0);
   assert.deepEqual([paid.sales, paid.chair, paid.sofa], [1, 2, 2]);
   console.log('PASS full-size showroom, interrupted pickup retains stock, guest sees loader and both pieces drive away after one sale');
+  const code = await host.evaluate(() => window.__es.room.code);
+  await host.evaluate(() => {
+    const g = window.__es, site = g.sites.find(s => s.def.id === 'bakery');
+    site.unlock('@buy');
+    site.unlock('breadOven');
+    site.shelves[0].pile.setCount(1);
+    g.persist(true);
+  });
+  await visit(host, 'bakery');
+  await host.evaluate(() => { window.__es.sites.find(s => s.def.id === 'bakery').services[0].spawnTimer = 10000; });
+  await visit(guest, 'bakery');
+  const breadOnDisplay = expected => {
+    const s = window.__es.sites.find(s => s.def.id === 'bakery');
+    const shelf = s.shelves.find(sh => sh.def.id === 'breadShelf');
+    const stock = shelf.mesh?.getObjectByName('shelf-stock-bread');
+    return stock?.count === expected && stock.visible === (expected > 0) && shelf.pile.count === expected;
+  };
+  await guest.waitForFunction(breadOnDisplay, 1);
+  await host.evaluate(() => {
+    const g = window.__es, s = g.sites.find(s => s.def.id === 'bakery');
+    const till = s.services[0];
+    s.spawnWalker(till, false);
+    s.customers.at(-1).browse.want = 1;
+  });
+  await host.waitForFunction(() => {
+    const s = window.__es.sites.find(s => s.def.id === 'bakery');
+    return s.customers.some(c => c.extras.some(line => line.product === 'bread' && line.count === 1));
+  });
+  await guest.waitForFunction(breadOnDisplay, 0);
+  const landedAtSlot = await host.evaluate(() => {
+    const g = window.__es, s = g.sites.find(s => s.def.id === 'bakery');
+    const shelf = s.shelves.find(sh => sh.def.id === 'breadShelf'), stock = shelf.mesh.getObjectByName('shelf-stock-bread');
+    stock.updateWorldMatrix(true, false);
+    const m = stock.matrix.clone();
+    stock.getMatrixAt(0, m);
+    const onShelf = stock.localToWorld(stock.position.clone().setFromMatrixPosition(m));
+    const at = shelf.pile.nextPos(onShelf.clone());
+    g.player.stack.push('bread', 'bread', g.player.x, 1, g.player.z);
+    [g.player.x, g.player.z] = [s.x0 + shelf.def.restock[0], shelf.def.restock[1]];
+    return at.distanceTo(onShelf) < 0.001;
+  });
+  assert.ok(landedAtSlot, 'restock targets the rotated basket slot');
+  await guest.waitForFunction(breadOnDisplay, 1);
+  await guest.close();
+  await host.close();
+  const returning = await enter('Returning player', code);
+  await returning.waitForFunction(breadOnDisplay, 1);
+  console.log('PASS both screens see the last loaf picked up, the player restocks the empty basket, and the room reopens with that loaf');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

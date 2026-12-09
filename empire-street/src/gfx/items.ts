@@ -16,7 +16,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   paperbag: 0.43, wastebag: 0.37, cash: 0.085, trash: 0.14,
 };
 
-function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
+export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
   const b = new Builder();
   switch (kind) {
     case 'paperbag':
@@ -457,6 +457,13 @@ export class Pile {
   ) {}
 
   slotPos(i: number, out: THREE.Vector3): THREE.Vector3 {
+    if (this.sample instanceof THREE.InstancedMesh) {
+      this.sample.getMatrixAt(Math.min(i, this.sample.instanceMatrix.count - 1), shelfMatrix);
+      out.setFromMatrixPosition(shelfMatrix);
+      const { x, z } = out, c = Math.cos(this.ry), s = Math.sin(this.ry);
+      // The display mesh is local to the fixture; pickups and deliveries fly in world space.
+      return out.set(this.x + x * c + z * s, out.y, this.z - x * s + z * c);
+    }
     const per = this.cols * this.rows;
     const layer = Math.floor(i / per);
     const j = i % per;
@@ -498,7 +505,10 @@ export class Pile {
   }
 
   private sync() {
-    if (this.sample) this.sample.visible = this.visible && this.count > 0;
+    if (this.sample) {
+      this.sample.visible = this.visible && this.count > 0;
+      if (this.sample instanceof THREE.InstancedMesh) this.sample.count = Math.min(this.count, this.sample.instanceMatrix.count);
+    }
     const want = this.visible && !this.sample ? Math.min(this.count, this.maxVisible) : 0;
     const p = tmp;
     while (this.slots.length > want) this.pool.release(this.kind, this.slots.pop()!);
@@ -519,6 +529,7 @@ export class Pile {
 }
 
 const tmp = new THREE.Vector3();
+const shelfMatrix = new THREE.Matrix4();
 
 interface Flight {
   kind: ItemKind;

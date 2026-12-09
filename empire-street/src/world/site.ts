@@ -1,4 +1,5 @@
 import { CinemaFilm } from '../gfx/cinema-film';
+import { retailDisplay } from '../gfx/retail-shelves';
 import { CookingEffects } from '../gfx/kitchen';
 import { furniture, isFurniture, LOAD_SECONDS, pickupMesh, showPickup, type FurniturePiece, type LoadState } from '../gfx/furniture-pickup';
 import { shopSign } from '../gfx/shop-signs';
@@ -718,6 +719,12 @@ export class Site {
   }
 
   private buildShelfMesh(s: ShelfRT) {
+    const display = retailDisplay(s.def, this.theme, s.pile.kind);
+    if (display) {
+      s.pile.showSample(display.stock);
+      this.setMesh(s, display.group, s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
+      return;
+    }
     const b = new Builder();
     if (s.def.model === 'rack') M.displayRack(b, this.theme);
     else if (s.def.model === 'gondola') M.gondola(b, this.theme);

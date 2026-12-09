@@ -208,7 +208,10 @@ MAT.instancedVC.onBeforeCompile = (shader) => {
     .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; varying float vSpill;')
     .replace('#include <project_vertex>', `#include <project_vertex>
       vSpill = 0.0;
-      if (uNightSpill > 0.0) vSpill = uNightSpill * texture2D(uSpill, (instanceMatrix[3].xz - uBounds.xy) * uBounds.zw).r;`);
+      if (uNightSpill > 0.0) {
+        vec2 worldXZ = (modelMatrix * instanceMatrix[3]).xz;
+        vSpill = uNightSpill * texture2D(uSpill, (worldXZ - uBounds.xy) * uBounds.zw).r;
+      }`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying float vSpill;')
     .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.80, 0.53) * vSpill;\n#include <opaque_fragment>');
