@@ -21,7 +21,9 @@
   // the newest guides already have their own section above, so the unfiltered, newest-first list starts after them
   const latest = new Set([...document.querySelectorAll('.in-latest-grid a.in-card')].map((card) => card.getAttribute('href')));
 
+  const latestCards = new Set(cards.filter(card => latest.has(card.getAttribute('href'))));
   const params = new URLSearchParams(location.search);
+  const arabic = params.get('lang') === 'ar';
   state.q = (params.get('q') || '').slice(0, 80);
   state.topic = names.has(params.get('topic')) ? params.get('topic') : '';
   state.local = params.get('local') === '1';
@@ -31,7 +33,7 @@
   sort.value = state.sort;
   tools.hidden = false;
 
-  const fold = (text) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const fold = (text) => text.toLowerCase().normalize('NFKD').replace(/\p{M}|ـ/gu, '');
   const words = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   // what search matches: the card's own words plus its subject names
   const index = new Map(cards.map((card) => [card, fold(`${card.querySelector('.in-card-txt').textContent} ${card.dataset.t.split(' ').map((key) => names.get(key) || '').join(' ')}`)]));
@@ -52,11 +54,11 @@
     let match = cards.filter((card) => {
       if (state.topic && !card.dataset.t.split(' ').includes(state.topic)) return false;
       if (state.local && !card.hasAttribute('data-l')) return false;
-      const text = document.documentElement.lang === 'ar' ? index.get(card) + ' ' + card.textContent.toLowerCase() : index.get(card);
+      const text = document.documentElement.lang === 'ar' ? index.get(card) + ' ' + fold(card.textContent) : index.get(card);
       return terms.every((term) => text.includes(term));
     });
     const skipLatest = !state.q && !state.topic && !state.local && state.sort === 'new' && latest.size > 0;
-    if (skipLatest) match = match.filter((card) => !latest.has(card.getAttribute('href')));
+    if (skipLatest) match = match.filter((card) => !latestCards.has(card));
     const by = {
       new: (a, b) => b.dataset.d.localeCompare(a.dataset.d) || order.get(a) - order.get(b),
       old: (a, b) => a.dataset.d.localeCompare(b.dataset.d) || order.get(a) - order.get(b),
@@ -80,6 +82,10 @@
     empty.hidden = match.length > 0;
     more.hidden = match.length <= state.shown;
     if (!more.hidden) more.textContent = `Show ${Math.min(page, match.length - state.shown)} more of ${match.length - state.shown}`;
+    if (arabic) {
+      status.textContent = match.length ? `عرض ${visible.size} من ${match.length} دليلًا${skipLatest ? ' · أحدث ثلاثة أدلة في أعلى الصفحة' : ''}` : '';
+      if (!more.hidden) more.textContent = `عرض ${Math.min(page, match.length - state.shown)} دليلًا إضافيًا`;
+    }
     keep();
   };
 
@@ -124,6 +130,7 @@
     input.scrollIntoView({block: 'nearest'});
   });
 
+  document.addEventListener('portfolio:arabic-ready', render, {once:true});
   render();
   // a shared, filtered link opens at the list
   if ((state.q || state.topic || state.local) && !location.hash) {

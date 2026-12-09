@@ -1,0 +1,133 @@
+import type { BusinessDef } from './types';
+
+// Manufacturing factory: steel coils go through the press into panels, and the panels become
+// washing machines and robot arms; coils also feed a CNC mill that cuts gearboxes. Two things
+// make it play differently from a shop. Machines jam every so often and stand idle until
+// somebody fixes them, and overhead conveyors can be bought to carry goods from one machine to
+// the next by themselves. Lorries collect most of the output from the loading bay; trade
+// buyers on foot pick up the rest at the counter.
+
+const EAST = Math.PI / 2;
+
+export const FACTORY: BusinessDef = {
+  id: 'factory',
+  name: 'Cogwell Works',
+  kind: 'Manufacturing Factory',
+  blurb: 'Steel in, machines out. Keep the line running and the lorries loaded.',
+  icon: 'gear',
+  district: 'industrial',
+  lotX: 365,
+  rent: 20_000_000,
+  buy: { cost: 25_000_000_000, label: 'Buy Factory', pad: [11, 1.5], requires: 'hotel:room6' },
+  theme: {
+    wall: 0xe4e7eb, wallTrim: 0x2f3a48, floorA: 0x9aa3ad, floorB: 0x8e97a2,
+    accent: 0xf2a51e, accent2: 0x2f3a48, counter: 0x2f3a48, counterTop: 0xf4f1e6,
+    sign: 'COGWELL WORKS', signBg: '#2f3a48', signFg: '#f2a51e', uniform: 0x2f5f8f,
+  },
+  shell: { w: 22, d: 12, door: [16.4, 18.4], frontWindows: [[2.9, 4.7]] },
+  products: [
+    { id: 'coil', name: 'Steel Coils', item: 'coil', price: 0, cost: 0 },
+    { id: 'panel', name: 'Steel Panels', item: 'panel', price: 0, cost: 0 },
+    { id: 'appliance', name: 'Washing Machines', item: 'appliance', price: 60_000_000, cost: 16_000_000 },
+    { id: 'gearbox', name: 'Gearboxes', item: 'gearbox', price: 42_000_000, cost: 12_000_000 },
+    { id: 'robot', name: 'Robot Arms', item: 'robot', price: 140_000_000, cost: 38_000_000 },
+  ],
+  stations: [
+    { type: 'producer', id: 'coilRack', name: 'Steel Delivery', model: 'pallet', tint: 0x8d99a6, x: 1.6, z: -11.1, product: 'coil', time: 1.1, cap: 8,
+      belts: [
+        { id: 'beltPress', to: 'press', time: 1.4, unlock: { cost: 2_800_000_000, label: 'Conveyor to the Press', after: ['lineHand'], pad: [3.2, -8.9] } },
+        { id: 'beltCnc', to: 'cnc', time: 1.8, unlock: { cost: 5_500_000_000, label: 'Conveyor to the CNC Mill', after: ['robotCell'], pad: [9.1, -8.9] } },
+      ] },
+    { type: 'producer', id: 'press', name: 'Steel Press', model: 'press', x: 4.8, z: -11.05, product: 'panel', time: 1.2, cap: 9,
+      input: { product: 'coil', yield: 3, cap: 6 }, jamEvery: 18,
+      belts: [
+        { id: 'beltLine', to: 'applianceLine', time: 1.6, unlock: { cost: 4_400_000_000, label: 'Conveyor to the Line', after: ['dispatcher'], pad: [6.5, -8.9] } },
+      ] },
+    { type: 'producer', id: 'applianceLine', name: 'Appliance Line', model: 'assembly', x: 8.2, z: -11.05, product: 'appliance', time: 4.2, cap: 6,
+      input: { product: 'panel', yield: 1, cap: 6 }, jamEvery: 12 },
+    { type: 'producer', id: 'cnc', name: 'CNC Mill', model: 'cnc', x: 11.6, z: -11.05, product: 'gearbox', time: 3.6, cap: 6,
+      input: { product: 'coil', yield: 1, cap: 6 }, jamEvery: 12,
+      unlock: { cost: 3_200_000_000, label: 'CNC Mill', after: ['beltPress'], pad: [11.6, -8.9] } },
+    { type: 'producer', id: 'robotCell', name: 'Robot Cell', model: 'robotcell', x: 15.0, z: -11.05, product: 'robot', time: 6.5, cap: 4,
+      input: { product: 'panel', yield: 1, cap: 6 }, jamEvery: 9,
+      unlock: { cost: 5_000_000_000, label: 'Robot Cell', after: ['beltLine'], pad: [15.0, -8.9] } },
+
+    { type: 'service', id: 'tradeCounter', name: 'Trade Counter', kind: 'counter', x: 16.4, z: -6.3,
+      menu: [{ product: 'appliance', weight: 2 }, { product: 'gearbox', weight: 1 }],
+      server: [17.3, -7.45], stock: [15.6, -6.3], restock: [15.6, -7.45], cash: [19.5, -7.3],
+      queue: { start: [17.3, -5.1], step: [0, 1], max: 5 },
+      interval: 7.5, orderMin: 1, orderMax: 2, priceMult: 1 },
+    { type: 'service', id: 'truckBay', name: 'Loading Bay', kind: 'delivery', vehicle: 'truck', x: 3.8, z: 0,
+      menu: [{ product: 'appliance', weight: 3 }, { product: 'robot', weight: 2 }, { product: 'gearbox', weight: 2 }],
+      server: [3.8, -1.95], stock: [3.8, -0.8], restock: [2.75, -1.95], cash: [5.8, -1.1],
+      queue: { start: [3.8, 1.0], step: [1, 0], max: 2 },
+      carSlots: [[3.8, 4.55, EAST], [-3.6, 4.55, EAST]],
+      interval: 16, orderMin: 2, orderMax: 4, priceMult: 1.25,
+      unlock: { cost: 3_800_000_000, label: 'Loading Bay', after: ['loader'], pad: [3.8, -2.3] } },
+  ],
+  staff: [
+    { id: 'clerk', title: 'Trade Clerk', role: 'server', station: 'tradeCounter', home: [17.3, -7.45], wage: 9_000_000,
+      outfit: { shirt: 0x2f5f8f, pants: 0x2b2f36, hat: 'cap', hatColor: 0xf2a51e },
+      unlock: { cost: 2_000_000_000, label: 'Hire Trade Clerk', pad: [20.2, -4.6] } },
+    { id: 'mechanic', title: 'Mechanic', role: 'mechanic', home: [10.0, -6.2], wage: 11_000_000,
+      outfit: { shirt: 0xe8503a, pants: 0x2f3a48, hat: 'cap', hatColor: 0x2f3a48 },
+      unlock: { cost: 2_400_000_000, label: 'Hire Mechanic', after: ['clerk'], pad: [5.5, -6.0] } },
+    { id: 'lineHand', title: 'Line Hand', role: 'hauler', home: [3.0, -9.0], wage: 10_000_000, baseCarry: 6,
+      routes: [
+        { product: 'coil', from: ['coilRack'], to: ['press', 'cnc'] },
+        { product: 'panel', from: ['press'], to: ['applianceLine', 'robotCell'] },
+      ],
+      outfit: { shirt: 0xf2a51e, pants: 0x2f3a48, hat: 'cap', hatColor: 0x2f5f8f },
+      unlock: { cost: 2_600_000_000, label: 'Hire Line Hand', after: ['mechanic'], pad: [2.5, -6.0] } },
+    { id: 'loader', title: 'Loader', role: 'hauler', home: [13.2, -8.6], wage: 10_000_000, baseCarry: 6,
+      routes: [
+        { product: 'appliance', from: ['applianceLine'], to: ['truckBay', 'tradeCounter'] },
+        { product: 'gearbox', from: ['cnc'], to: ['truckBay', 'tradeCounter'] },
+        { product: 'robot', from: ['robotCell'], to: ['truckBay'] },
+      ],
+      outfit: { shirt: 0x2f5f8f, pants: 0x2b2f36, hat: 'cap', hatColor: 0xfdfdf8 },
+      unlock: { cost: 3_400_000_000, label: 'Hire Loader', after: ['cnc'], pad: [8.5, -6.0] } },
+    { id: 'dispatcher', title: 'Bay Dispatcher', role: 'server', station: 'truckBay', home: [3.8, -1.95], wage: 10_000_000,
+      outfit: { shirt: 0xf2a51e, pants: 0x2b2f36, hat: 'cap', hatColor: 0x2f3a48 },
+      unlock: { cost: 4_000_000_000, label: 'Hire Bay Dispatcher', after: ['truckBay'], pad: [6.6, -1.8] } },
+    { id: 'loader2', title: 'Loader', role: 'hauler', home: [12.0, -6.4], wage: 11_000_000, baseCarry: 6,
+      routes: [
+        { product: 'robot', from: ['robotCell'], to: ['truckBay'] },
+        { product: 'panel', from: ['press'], to: ['robotCell', 'applianceLine'] },
+        { product: 'gearbox', from: ['cnc'], to: ['tradeCounter', 'truckBay'] },
+        { product: 'appliance', from: ['applianceLine'], to: ['tradeCounter', 'truckBay'] },
+      ],
+      outfit: { shirt: 0x57c785, pants: 0x2b2f36, hat: 'cap', hatColor: 0x2f3a48 },
+      unlock: { cost: 6_000_000_000, label: 'Hire Second Loader', after: ['robotCell'], pad: [11.5, -6.0] } },
+    { id: 'manager', title: 'Plant Manager', role: 'manager', home: [20.4, -10.6], wage: 45_000_000,
+      outfit: { shirt: 0x34495e, pants: 0x22262e, hat: 'tie', hatColor: 0xf2a51e },
+      unlock: { cost: 30_000_000_000, label: 'Hire Plant Manager', after: ['beltCnc', 'loader2'], pad: [19.8, -9.0] } },
+  ],
+  upgrades: [
+    { id: 'price', name: 'Quality Control', desc: '+12% prices', icon: 'tag', effect: 'price', base: 3_000_000_000, growth: 1.5 },
+    { id: 'prodSpeed', name: 'Faster Tooling', desc: 'The press, the line and the mills run faster', icon: 'bolt', effect: 'prodSpeed', base: 2_500_000_000, growth: 1.55 },
+    { id: 'prodCap', name: 'Bigger Output Bins', desc: '+2 machine capacity', icon: 'tray', effect: 'prodCap', base: 2_000_000_000, growth: 1.5 },
+    { id: 'traffic', name: 'Trade Catalogue', desc: '+12% buyers', icon: 'megaphone', effect: 'traffic', base: 4_000_000_000, growth: 1.6 },
+    { id: 'checkout', name: 'Barcode Dispatch', desc: 'Quicker loading', icon: 'register', effect: 'checkout', base: 3_000_000_000, growth: 1.55, after: 'clerk' },
+    { id: 'staff', name: 'Safety Training', desc: '+7% staff speed', icon: 'whistle', effect: 'staff', base: 4_500_000_000, growth: 1.6, after: 'clerk' },
+  ],
+  goals: [
+    ['@coil', 'Carry steel coils to the press'],
+    ['@panel', 'Carry panels to the appliance line'],
+    ['@appliance', 'Carry washing machines to the trade counter'],
+    ['clerk', 'Hire a trade clerk'],
+    ['@repair', 'A jammed machine stops: stand next to it to fix it'],
+    ['mechanic', 'Hire a mechanic to fix jams'],
+    ['lineHand', 'Hire a line hand'],
+    ['beltPress', 'Buy a conveyor to the press'],
+    ['cnc', 'Set up the CNC mill'],
+    ['loader', 'Hire a loader'],
+    ['truckBay', 'Open the loading bay for lorries'],
+    ['dispatcher', 'Hire a bay dispatcher'],
+    ['beltLine', 'Buy a conveyor to the appliance line'],
+    ['robotCell', 'Set up the robot cell'],
+    ['beltCnc', 'Buy a conveyor to the CNC mill'],
+    ['loader2', 'Hire a second loader'],
+    ['manager', 'Hire a plant manager'],
+  ],
+};

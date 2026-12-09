@@ -1,0 +1,212 @@
+import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
+import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
+// One Durable Object per invitation code. SQLite keeps the street and each visitor's
+// inventory even after the last socket closes. Exactly one live socket runs the simulation.
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const roomPattern = /^[A-HJ-NP-Z2-9]{6}$/;
+const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const outfits = ['courier', 'varsity', 'bistro', 'midnight'];
+const response = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const send = (socket, message) => {
+  if (socket.readyState === 1) socket.send(JSON.stringify(message));
+};
+
+export async function empireRooms(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/$/, '');
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return response({ error: 'Open the game on the same site.' }, 403);
+  const rooms = env.EMPIRE_ROOMS;
+  if (path === '/api/empire/rooms' && request.method === 'POST') {
+    for (let i = 0; i < 4; i++) {
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % 32]).join('');
+      const stub = rooms.get(rooms.idFromName(code));
+      const created = await stub.fetch('https://room/create', { method: 'POST' });
+      if (created.ok) return response({ code }, 201);
+    }
+    return response({ error: 'Try creating your room again.' }, 503);
+  }
+  const code = path.split('/').pop();
+  if (!roomPattern.test(code) || path !== '/api/empire/rooms/' + code)
+    return response({ error: 'Invalid room code.' }, 404);
+  return rooms.get(rooms.idFromName(code)).fetch(request);
+}
+
+export class EmpireRoom {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, world TEXT)');
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS players (number INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, state TEXT)',
+    );
+  }
+  sockets() {
+    return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && s.deserializeAttachment()?.number);
+  }
+  roster() {
+    return this.sockets().map((s) => {
+      const { number, profile, pose, reaction } = s.deserializeAttachment();
+      const remaining = reaction ? reaction.until - Date.now() : 0;
+      return { number, profile, pose, state: this.playerState(number),
+        reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
+    });
+  }
+  playerState(n) {
+    const row = this.sql.exec('SELECT state FROM players WHERE number=?', n).toArray()[0];
+    return row?.state ? JSON.parse(row.state) : null;
+  }
+  broadcast(message, except) {
+    for (const s of this.sockets()) if (s !== except) send(s, message);
+  }
+  async fetch(request) {
+    const row = this.sql.exec('SELECT id FROM room WHERE id=1').toArray()[0];
+    if (new URL(request.url).pathname === '/create') {
+      if (row) return response({}, 409);
+      this.sql.exec('INSERT INTO room (id) VALUES (1)');
+      return response({});
+    }
+    if (!row) return response({ error: 'Room not found. Check the six characters.' }, 404);
+    if (request.headers.get('Upgrade') !== 'websocket') return response({ exists: true });
+    const [client, socket] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(socket);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  webSocketMessage(s, raw) {
+    if (typeof raw !== 'string' || raw.length > 500000) return s.close(1009, 'Message too large');
+    let m;
+    try {
+      m = JSON.parse(raw);
+    } catch {
+      return s.close(1007, 'Invalid message');
+    }
+    if (!m || typeof m !== 'object') return;
+    const a = s.deserializeAttachment();
+    if (!a) {
+      const p = m.profile;
+      if (
+        m.type !== 'hello' ||
+        m.protocol !== 1 ||
+        !uuid.test(m.token) ||
+        !p ||
+        typeof p.name !== 'string' ||
+        !p.name.trim() ||
+        p.name.length > 18 ||
+        !['male', 'female'].includes(p.gender) ||
+        !outfits.includes(p.outfit)
+      ) {
+        return s.close(4000, 'Update the game and choose your character again.');
+      }
+      const online = this.sockets();
+      if (online.length >= 6) return s.close(4000, 'This room already has six players.');
+      this.sql.exec('INSERT OR IGNORE INTO players(token) VALUES (?)', m.token);
+      const { number } = this.sql.exec('SELECT number FROM players WHERE token=?', m.token).one();
+      if (online.some((ws) => ws.deserializeAttachment().number === number))
+        return s.close(4000, 'Your player is already here in another tab.');
+      const host = !online.length;
+      const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
+      s.serializeAttachment({ number, profile, host, foodPass: m.foodPass === true, seen: Date.now() });
+      const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
+      const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
+      send(s, { type: 'welcome', number, host, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      this.broadcast({ type: 'joined', member: { number, profile, state: this.playerState(number) } }, s);
+      return;
+    }
+    if (!a.number) return;
+    if (m.type === 'ping') {
+      const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
+      if (!host || Date.now() - host.deserializeAttachment().seen > 35000) this.restart();
+      else send(s, { type: 'pong' });
+    } else if (m.type === 'depart' && poseOK(m.pose)) {
+      const saved = this.playerState(a.number) || { carry: [] };
+      saved.pose = m.pose;
+      this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(saved), a.number);
+      s.serializeAttachment({ ...a, finalPose: m.pose });
+      this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
+    } else if (m.type === 'pose' && poseOK(m.pose)) {
+      const { x, y, z, rot, stride } = m.pose;
+      const pose = { x, y, z, rot, stride };
+      if (a.reaction?.until > Date.now() && !a.reaction.paired && canReply(a.reaction.id))
+        s.serializeAttachment({ ...a, pose });
+      this.broadcast({ type: 'pose', number: a.number, pose }, s);
+    } else if (m.type === 'reaction' && isReaction(m.id)) {
+      const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
+      let match, nearest = Infinity;
+      if (pose && canReply(m.id)) {
+        for (const peer of this.sockets()) {
+          const other = peer.deserializeAttachment(), prior = other.reaction;
+          if (peer === s || other.number === a.number || (m.replyTo != null && m.replyTo !== other.number) ||
+              !other.pose || prior?.id !== m.id || prior.until <= now || prior.paired) continue;
+          const distance = friendDistance(pose, other.pose);
+          if (distance <= FRIEND_REACH && distance < nearest) { match = peer; nearest = distance; }
+        }
+      }
+      s.serializeAttachment({ ...a, pose, reaction: { id: m.id, until: now + REACTION_MS, paired: !!match } });
+      this.broadcast({ type: 'reaction', number: a.number, id: m.id }, s);
+      if (match) {
+        const other = match.deserializeAttachment();
+        match.serializeAttachment({ ...other, reaction: { ...other.reaction, paired: true } });
+        this.broadcast({ type: 'reactionPair', id: m.id, first: other.number, second: a.number });
+      }
+    } else if (m.type === 'passFood' && !a.host && Number.isSafeInteger(m.to) && m.to !== a.number &&
+        Number.isInteger(m.count) && m.count > 0 && m.count <= 256 && typeof m.product === 'string' && /^[\w-]{1,35}$/.test(m.product)) {
+      const host = this.sockets().find(ws => ws.deserializeAttachment().host);
+      if (host) send(host, { type: 'passFood', from: a.number, to: m.to, count: m.count, product: m.product });
+    } else if (m.type === 'passMissed' && a.host && Number.isSafeInteger(m.to)) {
+      const peer = this.sockets().find(ws => ws.deserializeAttachment().number === m.to);
+      if (peer) send(peer, { type: 'passMissed' });
+    } else if (m.type === 'action' && !a.host && typeof m.action === 'string' && m.action.length < 20) {
+      const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
+      if (host)
+        send(host, {
+          type: 'action',
+          action: m.action,
+          id: String(m.id).slice(0, 50),
+          scope: String(m.scope).slice(0, 50),
+        });
+    } else if (a.host && m.type === 'handover' && typeof m.item === 'string' && /^[a-zA-Z0-9_-]{1,35}$/.test(m.item) &&
+      [m.from, m.hand, m.to].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) {
+      this.broadcast({ type: 'handover', item: m.item, from: m.from, hand: m.hand, to: m.to }, s);
+    } else if (a.host && m.type === 'cash' && validCashUpdate(m)) {
+      this.broadcast({ type: 'cash', balance: m.balance, lifetime: m.lifetime, pickups: m.pickups }, s);
+    } else if (a.host && m.type === 'scene' && validScene(m.scene)) {
+      this.broadcast({ type: 'scene', scene: m.scene }, s);
+    } else if (a.host && m.type === 'save' && validWorld(m.world) && validPlayers(m.players)) {
+      s.serializeAttachment({ ...a, seen: Date.now() });
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec('UPDATE room SET world=? WHERE id=1', JSON.stringify(m.world));
+        for (const [id, state] of Object.entries(m.players)) {
+          this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(state), Number(id));
+        }
+      });
+      const pass = m.pass && m.pass.from !== m.pass.to && Number.isSafeInteger(m.pass.from) && Number.isSafeInteger(m.pass.to) &&
+        m.players[m.pass.from] && m.players[m.pass.to]?.carry.length ? { from: m.pass.from, to: m.pass.to } : undefined;
+      this.broadcast({ type: 'save', world: m.world, players: m.players, pass }, s);
+      send(s, { type: 'saved' });
+      if (m.restart) this.restart();
+    } else if (a.host && m.type === 'save') {
+      send(s, { type: 'saveError' });
+    }
+  }
+  restart() {
+    // Fence every old socket before electing a new simulation from the saved checkpoint.
+    for (const ws of this.sockets()) {
+      ws.serializeAttachment({ retired: true });
+      ws.close(4010, 'Resuming your street');
+    }
+  }
+  webSocketClose(s, code, reason) {
+    if (s.readyState === WebSocket.CLOSING && code !== 1006) {
+      if (code === 1000 || (code >= 3000 && code < 5000)) s.close(code, reason);
+      else s.close();
+    }
+    const data = s.deserializeAttachment();
+    if (!data?.number) return;
+    s.serializeAttachment({ retired: true });
+    if (data.host) this.restart();
+    else this.broadcast({ type: 'left', number: data.number });
+  }
+  webSocketError(s) {
+    this.webSocketClose(s);
+  }
+}

@@ -8,7 +8,7 @@ Create a Cloudflare API token for this account with Account / Workers Scripts / 
 
 ## Build and deployment
 
-Node 24 is required for the build scripts' TypeScript imports. The build bundles the games and avatar, generates the static site and API bundles, optimizes the two oversized models, and validates Cloudflare's 25 MiB asset limit. Only public assets are packaged. The Worker continues using the existing production backend.
+Node 24 is required for the build scripts' TypeScript imports. The build bundles the games and avatar, builds Empire Street from `empire-street/` (its own `npm ci` and Vite build, served at `/empire-street/`), generates the static site and API bundles, optimizes the two oversized models, and validates Cloudflare's 25 MiB asset limit. Only public assets are packaged. The Worker continues using the existing production backend.
 
 Deployment targets only `wrangler.production.jsonc` and `hisan-portfolio`. The verification step restores the existing route's request-limit fail-open setting (Wrangler resets it), verifies that setting, and checks that live scripts match the build. The separate www/HTTP redirect Worker is unchanged.
 

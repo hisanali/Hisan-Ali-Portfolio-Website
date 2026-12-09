@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  const ar = document.documentElement.lang === 'ar';
   const { $, $$, icon, esc, copy, segmented, steps } = window.TK;
 
   // Rough GCC starting points (CPC in USD, conversion %, close %, sale value USD). Labelled as estimates in the UI.
@@ -52,15 +53,15 @@
     if (mode.value === 'target') {
       const wanted = num(el.target);
       budget = cvr > 0 ? (wanted / cvr) * cpc : 0;
-      el.need.innerHTML = cvr > 0 && cpc > 0 ? `To get <b>${int(wanted)} leads</b> a month you need about <b>${money(budget)}</b> in ad spend.` : 'Enter a cost per click and conversion rate.';
+      el.need.innerHTML = ar ? (cvr > 0 && cpc > 0 ? `للحصول على ${int(wanted)} استفسارًا شهريًا، تبلغ الميزانية التقديرية ${money(budget)}.` : 'أدخل تكلفة النقرة ومعدل التحويل.') : cvr > 0 && cpc > 0 ? `To get <b>${int(wanted)} leads</b> a month you need about <b>${money(budget)}</b> in ad spend.` : 'Enter a cost per click and conversion rate.';
     }
     const ready = cpc > 0 && cvr > 0 && cvr <= 1 && close <= 1 && Number.isFinite(budget) && budget > 0 &&
       [el.cpc, el.cvr, el.close, el.value, mode.value === 'target' ? el.target : el.budget].every(input => input.validity.valid);
     const link = $('#gaBrief');
     link.hidden = !ready;
     if (ready) {
-      const brief = `I’d like help planning a Google Ads campaign. Monthly ad spend: ${cur} ${budget.toFixed(CURRENCY[cur].dp)}. Assumptions: ${money(cpc)} per click and ${num(el.cvr)}% of clicks become enquiries. Estimated monthly enquiries: ${int(budget / cpc * cvr)}.`;
-      link.href = '/contact/?' + new URLSearchParams({service:'google-ads', draft:brief}) + '#brief';
+      const brief = ar ? `أرغب في مناقشة حملة إعلانات جوجل. الميزانية الشهرية: ${money(budget)}. تكلفة النقرة: ${money(cpc)}. معدل التحويل: ${num(el.cvr)}٪. عدد الاستفسارات المتوقع: ${int(budget / cpc * cvr)}.` : `I’d like help planning a Google Ads campaign. Monthly ad spend: ${cur} ${budget.toFixed(CURRENCY[cur].dp)}. Assumptions: ${money(cpc)} per click and ${num(el.cvr)}% of clicks become enquiries. Estimated monthly enquiries: ${int(budget / cpc * cvr)}.`;
+      link.href = (ar ? '/ar/contact/?' : '/contact/?') + new URLSearchParams({service:'google-ads', draft:brief}) + '#brief';
     } else link.removeAttribute('href');
     const clicks = ready ? budget / cpc : 0;
     const leads = clicks * cvr;
@@ -78,13 +79,20 @@
     el.profit.parentElement.classList.toggle('is-neg', profit < 0);
 
     const max = Math.max(clicks, 1);
-    el.funnel.innerHTML = [['Clicks', clicks], ['Leads', leads], ['Customers', customers]].map(([k, v]) => `<div class="ga-bar"><span>${k}</span><i style="--w:${Math.max(2, (v / max) * 100)}%"></i><b>${v >= 10 ? int(v) : v.toFixed(1)}</b></div>`).join('');
+    el.funnel.innerHTML = [['Clicks', clicks], ['Leads', leads], ['Customers', customers]].map(([k, v]) => `<div class="ga-bar"><span>${ar ? {Clicks:'النقرات',Leads:'الاستفسارات',Customers:'العملاء'}[k] : k}</span><i style="--w:${Math.max(2, (v / max) * 100)}%"></i><b>${v >= 10 ? int(v) : v.toFixed(1)}</b></div>`).join('');
 
     let tone = '';
     let msg = 'Enter your numbers — or pick an industry to start from typical figures.';
     if (ready && value > 0) {
       if (roas >= 4) { tone = 'is-ok'; msg = `Healthy: every ${cur} 1 in ads brings back about ${cur} ${roas.toFixed(1)} in sales.`; } else if (roas >= 1) { tone = 'is-warn'; msg = `Break-even zone: revenue covers ad spend, but margins and other costs may not be covered. Improving conversion rate is usually the fastest fix.`; } else { tone = 'is-err'; msg = 'At these numbers the campaign loses money. Raise the conversion rate, the close rate or the sale value before increasing budget.'; }
     } else if (ready) { tone = ''; msg = 'Add an average sale value to see revenue and return on ad spend.'; }
+    if (ar) {
+      if (!ready) msg = 'أدخل ميزانية وتكلفة نقرة موجبتين، وتحقّق من نسب التحويل.';
+      else if (!value) msg = 'أضف متوسط قيمة البيع لحساب الإيرادات والعائد على الإنفاق الإعلاني.';
+      else if (roas >= 4) msg = `الإيرادات المقدّرة تعادل ${roas.toFixed(1)} أضعاف الإنفاق الإعلاني قبل خصم التكاليف الأخرى.`;
+      else if (roas >= 1) msg = 'الإيرادات المقدّرة تغطي الإنفاق الإعلاني. راجع هامش الربح وبقية التكاليف.';
+      else msg = 'الإيرادات المقدّرة أقل من تكلفة الإعلانات. راجع نسب التحويل وقيمة البيع.';
+    }
     el.verdict.className = `tk-note ${tone}`;
     el.verdict.innerHTML = `${icon(tone === 'is-ok' ? 'checkc' : tone ? 'alert' : 'info')}<span>${esc(msg)}</span>`;
     el.copyBtn.disabled = !ready;
@@ -100,7 +108,13 @@
       `Customers: ${el.customers.textContent} · Revenue: ${el.revenue.textContent} · ROAS: ${el.roas.textContent}`,
       'Made with hisanali.com/tools/google-ads-calculator/'
     ];
-    copy(lines.join('\n'), 'Summary copied');
+    const summary = ar ? [
+      `تقدير إعلانات جوجل (${cur})`, `النقرات: ${el.clicks.textContent} · الاستفسارات: ${el.leads.textContent} · تكلفة الاستفسار: ${el.cpl.textContent}`,
+      `العملاء: ${el.customers.textContent} · الإيرادات: ${el.revenue.textContent} · العائد: ${el.roas.textContent}`,
+      $('#gaBrief').href && new URL($('#gaBrief').href).searchParams.get('draft'),
+      'hisanali.com/ar/tools/google-ads-calculator/'
+    ] : lines;
+    copy(summary.join('\n'), ar ? 'تم نسخ الملخص' : 'Summary copied');
   });
 
   $$('#gaInputs input').forEach((i) => i.addEventListener('input', calc));

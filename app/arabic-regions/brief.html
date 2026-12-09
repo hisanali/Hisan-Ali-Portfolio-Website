@@ -1,0 +1,10 @@
+<form id="project-brief" method="post" action="/api/contact-enquiry/" novalidate>
+<label>اسمك<input name="name" autocomplete="name" maxlength="100" required></label>
+<label>البريد الإلكتروني<input name="email" type="email" dir="ltr" autocomplete="email" maxlength="254" required></label>
+<label>رقم الهاتف (اختياري)<input type="tel" name="phone" dir="ltr" autocomplete="tel" maxlength="50"></label>
+<label>الخدمة المطلوبة<select name="service">
+<option value="consultation">أحتاج إلى استشارة</option><option value="seo">تحسين محركات البحث والظهور المحلي</option><option value="google-ads">إعلانات جوجل</option><option value="meta-ads">إعلانات منصات التواصل</option><option value="social-media">إدارة حسابات التواصل الاجتماعي</option><option value="analytics">التحليلات وتتبّع الاستفسارات</option><option value="strategy">استراتيجية التسويق</option><option value="content">التصميم والمحتوى والفيديو</option><option value="other">موقع إلكتروني أو مشروع آخر</option></select></label>
+<label>ماذا تريد أن تحقق؟<textarea name="message" rows="4" maxlength="5000" required></textarea></label>
+<button type="submit" class="d-btn d-btn-ink" disabled>أرسل ملخص المشروع</button></form>
+<noscript>يتطلب إرسال النموذج تفعيل جافاسكريبت. يمكنك التواصل عبر واتساب أو البريد الإلكتروني أعلاه.</noscript>
+<p id="brief-status" role="status" tabindex="-1"></p>

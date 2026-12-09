@@ -4,9 +4,35 @@
 
   const $ = (selector, root = page) => root.querySelector(selector);
   const $$ = (selector, root = page) => [...root.querySelectorAll(selector)];
+  const ar = document.documentElement.lang === 'ar';
+  const context = () => {
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    return {language: ar ? 'ar' : 'en', source_page: ref?.origin === location.origin ? ref.pathname : ''};
+  };
+  const marketField = (value = '') => {
+    const label = document.createElement('label');
+    label.textContent = ar ? 'السوق المستهدف (اختياري) ' : 'Target market (optional) ';
+    const select = document.createElement('select');
+    select.name = 'market';
+    for (const [code, en, arabic] of [
+      ['', 'Select a market', 'اختر السوق'], ['OM','Oman','عُمان'], ['AE','United Arab Emirates','الإمارات'],
+      ['SA','Saudi Arabia','السعودية'], ['QA','Qatar','قطر'], ['KW','Kuwait','الكويت'],
+      ['BH','Bahrain','البحرين'], ['GCC','Multiple GCC countries','عدة دول خليجية'], ['other','Other','سوق آخر']
+    ]) select.add(new Option(ar ? arabic : en, code));
+    select.value = value;
+    label.append(select);
+    return label;
+  };
+  window.portfolioEnquiry = {context, marketField};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const data = JSON.parse($('#ct-data')?.textContent || '{"services":[],"goals":[],"budgets":[],"colors":{}}');
-  const DRAFT_KEY = 'ct-chat-v1';
+  const t = text => data.copy?.[text] ?? text;
+  const DRAFT_KEY = ar ? 'ct-chat-ar-v1' : 'ct-chat-v1';
+  const shortForm = $('[data-direct-brief]');
+  if (shortForm && ['draft', 'brief', 'service', 'diagnostic'].some(key => new URLSearchParams(location.search).has(key))) {
+    shortForm.open = true;
+    $('[data-ct-chat]').hidden = true;
+  }
   const store = {
     get: () => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) { return null; } },
     set: (value) => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(value)); } catch (_) { /* storage unavailable */ } },
@@ -76,8 +102,8 @@
     if (clock) clock.textContent = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     status?.classList.toggle('is-closed', !open);
     presence?.classList.toggle('is-away', !open);
-    if (statusLabel) statusLabel.textContent = open ? 'Open now' : day >= 5 ? 'Weekend in Muscat' : 'After hours';
-    if (presenceText) presenceText.textContent = open ? 'Online now · replies within 1–2 days' : 'Away · replies within 1–2 days';
+    if (statusLabel) statusLabel.textContent = ar ? (open ? 'ضمن ساعات العمل' : day >= 5 ? 'عطلة نهاية الأسبوع في مسقط' : 'خارج ساعات العمل') : (open ? 'Open now' : day >= 5 ? 'Weekend in Muscat' : 'After hours');
+    if (presenceText) presenceText.textContent = ar ? 'أردّ عادةً خلال يوم إلى يومي عمل' : open ? 'Online now · replies within 1–2 days' : 'Away · replies within 1–2 days';
     weekDays.forEach((item) => item.classList.toggle('is-today', Number(item.dataset.day) === day));
     if (second < lastSecond) secondTurns += 1;
     lastSecond = second;
@@ -97,8 +123,8 @@
       try {
         await navigator.clipboard.writeText(button.dataset.ctCopy);
         button.classList.add('is-copied');
-        if (label) label.textContent = 'Copied';
-        setTimeout(() => { button.classList.remove('is-copied'); if (label) label.textContent = 'Copy'; }, 1800);
+        if (label) label.textContent = ar ? 'تم النسخ' : 'Copied';
+        setTimeout(() => { button.classList.remove('is-copied'); if (label) label.textContent = ar ? 'نسخ' : 'Copy'; }, 1800);
       } catch (_) {
         location.href = `mailto:${button.dataset.ctCopy}`;
       }
@@ -123,7 +149,7 @@
   const log = $('[data-ct-log]');
   const composer = $('[data-ct-composer]');
   const restart = $('[data-ct-restart]');
-  if (!chat || !log || !composer) return;
+  if (!chat || chat.hidden || !log || !composer) return;
 
   const icon = (key) => key.startsWith('#')
     ? `<span class="ct-logo ct-logo-line"><svg class="ct-i" aria-hidden="true"><use href="${key}"/></svg></span>`
@@ -143,21 +169,21 @@
     { id: 'service', type: 'choice', options: data.services, iconKey: 'icon',
       ask: () => ['What can I help you with?'] },
     { id: 'goal', type: 'choice', options: data.goals, skippable: true,
-      ask: (s) => [`${reactions[s.service] || 'Got it.'} What’s the main outcome you’re after?`] },
+      ask: (s) => [ar ? 'ما الهدف الرئيسي الذي تريد تحقيقه؟' : `${reactions[s.service] || 'Got it.'} What’s the main outcome you’re after?`] },
     { id: 'message', type: 'text', multiline: true, min: 8, placeholder: 'e.g. We run a dental clinic in Al Khuwair and enquiries dropped this spring…',
       nudges: [['What you sell', 'We sell '], ['What’s happening now', 'Right now, '], ['Where you want to be', 'In three months I’d like '], ['Any deadline', 'The deadline is ']],
       ask: () => ['Tell me a little about the business — and what’s getting in the way right now.'] },
     { id: 'website', type: 'text', inputType: 'url', skippable: true, placeholder: 'https://', autocomplete: 'url',
       ask: () => ['Is there a website I can look at before I reply?'] },
-    { id: 'budget', type: 'choice', options: data.budgets, skippable: true, prefix: 'OMR ',
+    { id: 'budget', type: 'choice', options: data.budgets, skippable: true, prefix: ar ? 'ر.ع. ' : 'OMR ',
       ask: () => ['Roughly what monthly budget should I plan around? It’s fine to skip this.'] },
     { id: 'name', type: 'text', min: 1, placeholder: 'Your name', autocomplete: 'name',
       ask: () => ['Really helpful, thank you. What’s your name?'] },
     { id: 'email', type: 'text', inputType: 'email', placeholder: 'you@company.com', autocomplete: 'email', validate: emailOk, error: 'That email doesn’t look quite right — mind checking it?',
-      ask: (s) => [`Nice to meet you, ${escapeHtml(firstName(s.name))}. What’s the best email to reply to?`] },
+      ask: (s) => [ar ? `تشرفت بمعرفتك، ${escapeHtml(firstName(s.name))}. ما البريد المناسب للرد عليك؟` : `Nice to meet you, ${escapeHtml(firstName(s.name))}. What’s the best email to reply to?`] },
     { id: 'phone', type: 'text', inputType: 'tel', skippable: true, placeholder: '+968', autocomplete: 'tel',
       ask: () => ['And a phone or WhatsApp number? Totally optional.'] },
-    { id: 'reply', type: 'choice', skippable: true, options: [{ value: 'Email', label: 'Email' }, { value: 'WhatsApp', label: 'WhatsApp' }, { value: 'A call', label: 'A call' }],
+    { id: 'reply', type: 'choice', skippable: true, options: [{ value: 'Email', label: t('Email') }, { value: 'WhatsApp', label: t('WhatsApp') }, { value: 'A call', label: t('A call') }],
       ask: () => ['Last one — how would you like me to get back to you?'] }
   ];
   const stepIndex = Object.fromEntries(STEPS.map((step, index) => [step.id, index]));
@@ -196,7 +222,7 @@
   const say = async (lines, step) => {
     for (const line of lines) {
       await typing(Math.min(1300, 450 + line.length * 12));
-      addBubble(line, 'them', { step, className: 'ct-q' });
+      addBubble(t(line), 'them', { step, className: 'ct-q' });
     }
   };
 
@@ -208,7 +234,7 @@
     const wrap = document.createElement('div');
     wrap.className = `ct-quick${step.iconKey ? ' ct-quick-tiles' : ''}`;
     wrap.setAttribute('role', 'group');
-    wrap.setAttribute('aria-label', 'Choose an answer');
+    wrap.setAttribute('aria-label', t('Choose an answer'));
     step.options.forEach((option) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -222,7 +248,7 @@
       const skip = document.createElement('button');
       skip.type = 'button';
       skip.className = 'ct-quick-btn ct-quick-skip';
-      skip.textContent = 'Skip';
+      skip.textContent = t('Skip');
       skip.addEventListener('click', () => answer(step, '', ''));
       wrap.append(skip);
     }
@@ -239,7 +265,7 @@
     const field = document.createElement(step.multiline ? 'textarea' : 'input');
     field.id = id;
     field.className = 'ct-type-field';
-    field.placeholder = step.placeholder || '';
+    field.placeholder = t(step.placeholder || '');
     if (!step.multiline) field.type = step.inputType || 'text';
     else { field.rows = 3; field.maxLength = MAX_MESSAGE; }
     if (step.autocomplete) field.autocomplete = step.autocomplete;
@@ -250,11 +276,11 @@
     const label = document.createElement('label');
     label.className = 'ct-sr';
     label.htmlFor = id;
-    label.textContent = step.placeholder || step.id;
+    label.textContent = t(step.placeholder || step.id);
     const send = document.createElement('button');
     send.type = 'submit';
     send.className = 'ct-send';
-    send.setAttribute('aria-label', 'Send reply');
+    send.setAttribute('aria-label', t('Send reply'));
     send.innerHTML = '<svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
     const row = document.createElement('div');
     row.className = 'ct-type-row';
@@ -267,14 +293,14 @@
     if (step.nudges) {
       const nudges = document.createElement('div');
       nudges.className = 'ct-nudges';
-      nudges.innerHTML = '<span>Need a nudge?</span>';
+      nudges.innerHTML = '<span>' + t('Need a nudge?') + '</span>';
       step.nudges.forEach(([text, starter]) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = text;
+        button.textContent = t(text);
         button.addEventListener('click', () => {
           const joiner = !field.value ? '' : /\n$/.test(field.value) ? '' : '\n';
-          field.value = `${field.value}${joiner}${starter}`.slice(0, MAX_MESSAGE);
+          field.value = `${field.value}${joiner}${t(starter)}`.slice(0, MAX_MESSAGE);
           field.focus();
           field.setSelectionRange(field.value.length, field.value.length);
           grow();
@@ -288,14 +314,14 @@
       const skip = document.createElement('button');
       skip.type = 'button';
       skip.className = 'ct-type-skip';
-      skip.textContent = 'Skip this';
+      skip.textContent = t('Skip this');
       skip.addEventListener('click', () => answer(step, '', ''));
       form.append(skip);
     }
     if (step.multiline) {
       const tip = document.createElement('p');
       tip.className = 'ct-type-tip';
-      tip.innerHTML = '<kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line';
+      tip.innerHTML = ar ? 'اضغط Enter للإرسال وShift + Enter لسطر جديد' : '<kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line';
       form.append(tip);
     }
     const grow = () => {
@@ -312,7 +338,7 @@
       const value = field.value.trim();
       if (!value && step.skippable) { answer(step, '', ''); return; }
       if (value.length < (step.min || 1) || (step.validate && !step.validate(value))) {
-        error.textContent = step.error || (step.id === 'message' ? 'A sentence or two helps me reply usefully.' : 'This one’s needed so I can reply.');
+        error.textContent = t(step.error || (step.id === 'message' ? 'A sentence or two helps me reply usefully.' : 'This one’s needed so I can reply.'));
         error.hidden = false;
         field.focus();
         return;
@@ -336,7 +362,7 @@
   };
 
   const answerHtml = (step, label) => {
-    if (!label) return '<span class="ct-skipped">Skipped</span>';
+    if (!label) return '<span class="ct-skipped">' + t('Skipped') + '</span>';
     const option = step.options?.find((item) => item.label === label);
     const text = escapeHtml(step.prefix && !/under/i.test(label) ? `${step.prefix}${label}` : label).replace(/\n/g, '<br>');
     return `${option && step.iconKey ? icon(option[step.iconKey]) : ''}<span>${text}</span>`;
@@ -348,7 +374,7 @@
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'ct-edit';
-    edit.setAttribute('aria-label', `Change your answer: ${label || 'skipped'}`);
+    edit.setAttribute('aria-label', ar ? 'تعديل إجابتك' : `Change your answer: ${label || 'skipped'}`);
     edit.innerHTML = '<svg class="ct-i" aria-hidden="true"><use href="#ct-edit"/></svg>';
     edit.addEventListener('click', () => rewind(step.id));
     bubble.append(edit);
@@ -390,15 +416,15 @@
       ['Need', [labels.service, labels.goal].filter(Boolean).join(' · ')],
       ['Context', state.message],
       ['Website', state.website],
-      ['Budget', labels.budget ? (/under/i.test(labels.budget) ? `${labels.budget} OMR` : `OMR ${labels.budget}`) + ' / month' : ''],
-      ['Reply to', [state.name, state.email, state.phone, labels.reply ? `prefers ${labels.reply === 'WhatsApp' ? 'WhatsApp' : labels.reply.toLowerCase()}` : ''].filter(Boolean).join(' · ')]
+      ['Budget', labels.budget ? (/under/i.test(labels.budget) ? `${labels.budget} OMR` : `OMR ${labels.budget}`) + t(' / month') : ''],
+      ['Reply to', [state.name, state.email, state.phone, labels.reply ? `${ar ? 'يفضّل' : 'prefers'} ${labels.reply === 'WhatsApp' ? 'WhatsApp' : labels.reply.toLowerCase()}` : ''].filter(Boolean).join(' · ')]
     ].filter(([, value]) => value);
-    const card = addBubble(`<p class="ct-card-title">Project brief</p><dl class="ct-card">${rows.map(([term, value]) => `<div><dt>${term}</dt><dd>${escapeHtml(value).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl><p class="ct-card-note">Tap any of your answers above to change it.</p>`, 'them', { className: 'ct-bubble-card' });
+    const card = addBubble(`<p class="ct-card-title">${t('Project brief')}</p><dl class="ct-card">${rows.map(([term, value]) => `<div><dt>${t(term)}</dt><dd>${escapeHtml(value).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl><p class="ct-card-note">${t('Tap any of your answers above to change it.')}</p>`, 'them', { className: 'ct-bubble-card' });
     composer.dataset.kind = 'send';
     const send = document.createElement('button');
     send.type = 'button';
     send.className = 'ct-btn ct-btn-primary ct-send-brief';
-    send.innerHTML = 'Send brief <svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
+    send.innerHTML = t('Send brief') + ' <svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
     const note = document.createElement('p');
     note.className = 'ct-send-note';
     note.innerHTML = '<svg class="ct-i" aria-hidden="true"><use href="#ct-lock"/></svg>Read personally — never shared or added to a mailing list.';
@@ -407,50 +433,52 @@
     error.setAttribute('role', 'alert');
     error.hidden = true;
     send.addEventListener('click', () => submit(send, error, card));
-    note.textContent = 'Your brief is saved in my private enquiry inbox and existing Google response sheet. Never added to a mailing list.';
+    note.textContent = t('Your brief is saved in my private enquiry inbox and existing Google response sheet. Never added to a mailing list.');
     const linkChoice = document.createElement('label');linkChoice.className='ct-send-note';linkChoice.setAttribute('data-analytics-private','');
-    linkChoice.innerHTML='<input type="checkbox" id="ct-link-journey"> Optional: include my anonymous page journey with this brief to help Hisan understand my project.';
+    linkChoice.innerHTML='<input type="checkbox" id="ct-link-journey"> ' + t('Optional: include my anonymous page journey with this brief to help Hisan understand my project.');
     if(!window.portfolioJourney?.session())linkChoice.hidden=true;
-    composer.append(linkChoice,send, note, error);
+    const market = marketField(state.market);
+    market.onchange = () => {state.market = market.querySelector("select").value; persist();};
+    composer.append(market, linkChoice,send, note, error);
     send.focus({ preventScroll: true });
   };
 
   const submit = async (button, error, card) => {
     if (button.disabled) return;
     button.disabled = true;
-    button.textContent = 'Sending…';
+    button.textContent = t('Sending…');
     error.hidden = true;
     try {
-      const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:labels.reply,link_journey:!!document.querySelector('#ct-link-journey')?.checked,session_id:window.portfolioJourney?.session() || null }) });
+      const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...context(), market:state.market, id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:ar ? state.reply : labels.reply,link_journey:!!document.querySelector('#ct-link-journey')?.checked,session_id:window.portfolioJourney?.session() || null }) });
       const receipt = response.ok ? await response.json() : null;
       if (receipt?.received !== true || receipt.id !== submissionId) throw new Error('Unable to confirm enquiry.');
+      if (!receipt.is_test) document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
     } catch (_) {
       button.disabled = false;
-      button.innerHTML = 'Try again <svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
-      error.textContent = 'That didn’t go through. Try again, or email workhisan@gmail.com directly.';
+      button.innerHTML = t('Try again') + ' <svg class="ct-i" aria-hidden="true"><use href="#ct-send"/></svg>';
+      error.textContent = t('That didn’t go through. Try again, or email workhisan@gmail.com directly.');
       error.hidden = false;
       return;
     }
-    document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
     store.clear();
     clearComposer();
     restart.hidden = true;
     $$('.ct-edit', log).forEach((edit) => edit.remove());
     card.classList.add('is-sent');
-    addBubble('<span>Sent the brief</span>', 'me', { className: 'is-read' });
+    addBubble('<span>' + t('Sent the brief') + '</span>', 'me', { className: 'is-read' });
     const name = firstName(state.name);
-    await say([`Thank you${name ? `, ${escapeHtml(name)}` : ''}! It’s with me now — I’ll read it personally and reply within one to two days.`, 'If it’s time-sensitive, WhatsApp is the fastest way to reach me.'], 'done');
+    await say([ar ? `شكرًا لك${name ? '، ' + escapeHtml(name) : ''}. وصلني طلبك وسأردّ خلال يوم إلى يومي عمل.` : `Thank you${name ? `, ${escapeHtml(name)}` : ''}! It’s with me now — I’ll read it personally and reply within one to two days.`, 'If it’s time-sensitive, WhatsApp is the fastest way to reach me.'], 'done');
     composer.dataset.kind = 'done';
     const wa = document.createElement('a');
     wa.className = 'ct-btn ct-btn-primary';
     wa.target = '_blank';
     wa.rel = 'noopener';
-    wa.href = `https://wa.me/96896110846?text=${encodeURIComponent(`Hi Hisan, it's ${state.name} — I just sent a project brief through your website.`)}`;
-    wa.innerHTML = 'Continue on WhatsApp <svg class="ct-i" aria-hidden="true"><use href="#ct-arrow"/></svg>';
+    wa.href = `https://wa.me/96896110846?text=${encodeURIComponent(ar ? `مرحبًا حسان، أنا ${state.name}. أرسلت إليك تفاصيل مشروعي من الموقع.` : `Hi Hisan, it's ${state.name} — I just sent a project brief through your website.`)}`;
+    wa.innerHTML = t('Continue on WhatsApp') + ' <svg class="ct-i" aria-hidden="true"><use href="#ct-arrow"/></svg>';
     const read = document.createElement('a');
     read.className = 'ct-btn ct-btn-ghost';
-    read.href = '/blog/';
-    read.textContent = 'Read while you wait';
+    read.href = ar ? '/blog/?lang=ar' : '/blog/';
+    read.textContent = t('Read while you wait');
     composer.append(wa, read);
   };
 
@@ -459,7 +487,7 @@
   const replay = () => {
     // Rebuild the visible conversation from saved answers without the typing delays.
     STEPS.slice(0, current).forEach((step) => {
-      addBubble(step.ask(state).join(' '), 'them', { step: step.id, className: 'ct-q' });
+      addBubble(step.ask(state).map(t).join(' '), 'them', { step: step.id, className: 'ct-q' });
       addAnswer(step, labels[step.id] || '');
     });
   };
@@ -536,12 +564,12 @@
       composer.dataset.kind = 'choice';
       const wrap = document.createElement('div');
       wrap.className = 'ct-quick';
-      [['Continue', async () => { clearComposer(); addBubble('<span>Continue</span>', 'me'); if (current >= STEPS.length) await review(); else await ask(current); }],
+      [['Continue', async () => { clearComposer(); addBubble('<span>' + t('Continue') + '</span>', 'me'); if (current >= STEPS.length) await review(); else await ask(current); }],
         ['Start over', async () => { clearComposer(); store.clear(); await start(true); }]].forEach(([text, fn]) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'ct-quick-btn';
-        button.textContent = text;
+        button.textContent = t(text);
         button.addEventListener('click', fn);
         wrap.append(button);
       });

@@ -8,7 +8,7 @@ type Big = {
   name: string;
   kind: string;
   text: string;
-  group: 'drive' | 'match' | 'world';
+  group: 'drive' | 'build' | 'match' | 'world';
   img: string;
   w: number;
   h: number;
@@ -33,6 +33,7 @@ export const bigGames: Big[] = [
   { href: '/nightdrift/', name: 'Night Drift', kind: 'Racing · 3 laps', text: 'Race three laps through a rain-soaked night city. Hold the handbrake to drift the corners and chase the fastest lap.', group: 'drive', img: '/games/thumbs/sm/nightdrift.webp', w: 560, h: 420, tags: ['Racing', 'Drift points'], tone: '#ff4fa3' },
   { href: '/duneglider/', name: 'Dune Glider', kind: 'Flying · Golden hour', text: 'Soar a hang glider over desert dunes. Dive for speed, climb the ridges, fly eighteen pylon gates and find the oasis.', group: 'drive', img: '/games/thumbs/sm/duneglider.webp', w: 560, h: 420, tags: ['Flying', 'Air race'], tone: '#ffb347' },
   { href: '/reefdive/', name: 'Reef Dive', kind: 'Exploration · Underwater', text: 'Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish and watch your air.', group: 'drive', img: '/games/thumbs/sm/reefdive.webp', w: 560, h: 420, tags: ['Underwater', 'Pearls'], tone: '#3fd8ff' },
+  { href: '/empire-street/', name: 'Empire Street', kind: 'Tycoon · 3D city', text: 'Start with one burger grill and build a business empire: coffee shops, cinemas, hotels and an airport across nine districts, and a home of your own. Day and night, a snowy winter and calm music. Play solo or share a room code with up to five friends to build and return to the same street.', group: 'build', img: '/games/thumbs/empire-street.webp', w: 1000, h: 750, tags: ['Online co-op', 'Saves progress', 'Phone first'], tone: '#ef5b45' },
   { href: '/football/', name: 'Football', kind: 'Football · 5, 7 or 11 a side', text: 'A full 3D match: dribble, pass, shoot and tackle against computer teams in a packed stadium.', group: 'match', img: '/games/thumbs/sm/football.webp', w: 560, h: 420, tags: ['Full match'], tone: '#0f7a3e' },
   { href: '/penalty/', name: 'Penalty', kind: 'Football · Shootout', text: 'Swipe to curl your shot past the keeper, then dive to save theirs. Five kicks each, then sudden death.', group: 'match', img: '/games/thumbs/sm/penalty.webp', w: 560, h: 420, tags: ['Swipe to shoot'], tone: '#2bd17e' },
   { href: '/chess/', name: 'Chess', kind: 'Board · 3D', text: 'A 3D board with glossy pieces. Play the computer at four levels, pass and play, or a friend online.', group: 'match', img: '/games/thumbs/sm/chess.webp', w: 560, h: 420, tags: ['Online', '4 levels'], tone: '#d4ad62' },
@@ -71,9 +72,9 @@ export const onlineCount = bigGames.filter((game) => game.tags.includes('Online'
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-right"/></svg>';
 
-function bigCard(game: Big, lead = false) {
+function bigCard(game: Big, lead = false, eager = lead) {
   return `<a class="p-big${lead ? ' is-lead' : ''}" href="${game.href}" style="--tone:${game.tone}">`
-    + `<span class="p-big-img"><img src="${game.img}"${game.img.startsWith('/desk/img/device-') ? ` srcset="${game.img.replace('.webp', '-480.webp')} 480w, ${game.img} 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 300px"` : ''} alt="" width="${game.w}" height="${game.h}"${lead ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></span>`
+    + `<span class="p-big-img"><img src="${game.img}"${game.img.startsWith('/desk/img/device-') ? ` srcset="${game.img.replace('.webp', '-480.webp')} 480w, ${game.img} 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 300px"` : ''} alt="" width="${game.w}" height="${game.h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></span>`
     + `<span class="p-big-txt"><small class="d-mono">${esc(game.kind)}</small><b>${esc(game.name)}</b><span>${esc(game.text)}</span>`
     + `<span class="p-tags">${game.tags.map((tag) => `<i${tag === 'Online' ? ' class="is-live"' : ''}>${esc(tag)}</i>`).join('')}</span></span>`
     + `<span class="p-go">${game.group === 'world' ? 'Enter' : 'Play'}${arrow}</span></a>`;
@@ -109,6 +110,7 @@ export function fillPlay(html: string) {
     bigcount: () => String(bigGames.length),
     lead: () => bigCard(drive[0], true),
     drive: () => drive.slice(1).map((game) => bigCard(game)).join(''),
+    build: () => bigGames.filter((game) => game.group === 'build').map((game) => bigCard(game, true, false)).join(''),
     match: () => match.map((game) => bigCard(game)).join(''),
     filters: filterRow,
     quick: () => quickGames.map(quickCard).join(''),

@@ -138,5 +138,6 @@
  "Needs work": "يحتاج إلى تحسين",
  "Not ready": "غير جاهز",
  "re:^(.+?)% text: the image stays legible and matchable\\.$": "نص بنسبة $1%: تبقى الصورة واضحة وقابلة للمطابقة.",
- "re:^(.+?)% text turns the Pin into a graphic\\. Remove most of it\\.$": "نص بنسبة $1% يحوّل الـ Pin إلى تصميم جرافيكي. احذف معظمه."
+ "re:^(.+?)% text turns the Pin into a graphic\\. Remove most of it\\.$": "نص بنسبة $1% يحوّل الـ Pin إلى تصميم جرافيكي. احذف معظمه.",
+ "Visual Search Ads Explained": "كيف تعمل إعلانات البحث بالصور؟"
 }

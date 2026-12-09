@@ -1,0 +1,414 @@
+import * as THREE from 'three';
+import { Builder, MAT } from './builder';
+
+// Fixed lamps share a baked street light map. Small point sprites soften the emitters,
+// while moving headlamps and raised surfaces use a feathered projection.
+function poolTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (let i = 0; i <= 16; i++) {
+    const r = i / 16;
+    const a = (1 - r * r) ** 3;
+    grad.addColorStop(r, `rgba(255,255,255,${a})`);
+  }
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
+
+function poolMaterial(): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    map: poolTexture(), vertexColors: true, transparent: true, opacity: 0, depthWrite: false,
+    blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+}
+
+function haloMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { opacity: { value: 0 }, scale: { value: 400 } },
+    vertexShader: /* glsl */ `
+      attribute float size;
+      varying vec3 vColor;
+      uniform float scale;
+      void main() {
+        vColor = color;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        // Centre the sprite on the near face of the emitting lens to avoid depth fighting.
+        mv.z += size * 0.20;
+        gl_PointSize = max(3.0, size * 2.4 * scale / -mv.z);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float opacity;
+      varying vec3 vColor;
+      void main() {
+        vec2 d = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(d, d);
+        float glow = exp(-5.5 * r2) * (1.0 - smoothstep(0.55, 1.0, r2));
+        gl_FragColor = vec4(vColor, glow * opacity * 0.72);
+      }`,
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+}
+
+export const nightLens = new THREE.MeshBasicMaterial({
+  vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false,
+  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+});
+
+export const apartmentLights = [nightLens.clone(), nightLens.clone()];
+
+// A low, uneven wash suggests light coming from within the room. The glass
+// remains transparent enough to see furniture and the silhouette of its curtains.
+function homeWindowWash() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 32;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = 'rgba(255,255,255,0.17)';
+  g.fillRect(0, 0, 64, 32);
+  const spread = g.createRadialGradient(19, 20, 2, 19, 20, 41);
+  spread.addColorStop(0, 'rgba(255,255,255,0.91)');
+  spread.addColorStop(0.47, 'rgba(255,255,255,0.62)');
+  spread.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = spread;
+  g.fillRect(0, 0, 64, 32);
+  return new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(canvas), transparent: true, opacity: 0,
+    vertexColors: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+  });
+}
+export const homeWindowLight = homeWindowWash();
+
+const litSigns = new Set<THREE.MeshBasicMaterial>();
+
+export function signBacklight(width: number, height: number, map: THREE.Texture) {
+  const mat = new THREE.MeshBasicMaterial({
+    map, transparent: true, opacity: nightLens.opacity, depthWrite: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  });
+  mat.userData.ownTexture = true;
+  mat.visible = mat.opacity > 0;
+  litSigns.add(mat);
+  mat.addEventListener('dispose', () => litSigns.delete(mat));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+  mesh.name = 'sign-backlight';
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+const lights = {
+  pool: poolMaterial(),
+  halo: haloMaterial(),
+  tube: nightLens,
+};
+
+// Each fixture lights only its own counter or equipment. Its direction is stored in
+// mesh-local space so moving a shop or upgrading a machine needs no per-frame light search.
+export const nightIntensity = { value: 0 };
+const taskMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+taskMaterial.onBeforeCompile = (shader, renderer) => {
+  MAT.solid.onBeforeCompile(shader, renderer);
+  shader.uniforms.uTaskLevel = nightIntensity;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 taskLight; varying vec4 vTaskLight; varying vec3 vTaskNormal;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTaskLight = taskLight; vTaskNormal = normal;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uTaskLevel; varying vec4 vTaskLight; varying vec3 vTaskNormal;')
+    .replace('#include <opaque_fragment>', `
+      float reach = length(vTaskLight.xyz);
+      float fade = max(0.0, 1.0 - reach / vTaskLight.w);
+      float facing = max(0.0, dot(normalize(vTaskNormal), vTaskLight.xyz / max(0.01, reach)));
+      outgoingLight += uTaskLevel * diffuseColor.rgb * vec3(1.0, 0.80, 0.53) * (0.24 + facing) * fade * fade * 1.35;
+      #include <opaque_fragment>`);
+};
+taskMaterial.customProgramCacheKey = () => 'task-light-' + MAT.solid.customProgramCacheKey();
+
+export function lightWorkSurface(mesh: THREE.Mesh, x: number, y: number, z: number, radius: number) {
+  const position = mesh.geometry.getAttribute('position');
+  const light = new Float32Array(position.count * 4);
+  for (let i = 0; i < position.count; i++) {
+    light[i * 4] = x - position.getX(i);
+    light[i * 4 + 1] = y - position.getY(i);
+    light[i * 4 + 2] = z - position.getZ(i);
+    light[i * 4 + 3] = radius;
+  }
+  mesh.geometry.setAttribute('taskLight', new THREE.BufferAttribute(light, 4));
+  mesh.material = taskMaterial;
+}
+
+interface LampSpill { x: number; z: number; radius: number; power: number; crossStreetRadius?: number }
+
+const spillSources = new Map<THREE.BufferGeometry, LampSpill[]>();
+const spillMap = { value: new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat) };
+const spillBounds = { value: new THREE.Vector4(0, 0, 1, 1) };
+let spillDirty = true;
+
+function registerLamp(geometry: THREE.BufferGeometry, lamp: LampSpill) {
+  if (!spillSources.has(geometry)) {
+    spillSources.set(geometry, []);
+    geometry.addEventListener('dispose', () => { spillSources.delete(geometry); spillDirty = true; });
+  }
+  spillSources.get(geometry)!.push(lamp);
+  spillDirty = true;
+}
+
+export function registerWorkLamp(body: THREE.Mesh, x: number, z: number, radius = 5, power = 0.85) {
+  registerLamp(body.geometry, { x, z, radius, power });
+}
+
+function bakeSpill() {
+  const lamps = Array.from(spillSources.values()).flat();
+  const x0 = Math.floor(Math.min(0, ...lamps.map(l => l.x - l.radius))) - 1;
+  const z0 = Math.floor(Math.min(0, ...lamps.map(l => l.z - l.radius))) - 1;
+  const width = Math.ceil(Math.max(0, ...lamps.map(l => l.x + l.radius))) - x0 + 2;
+  const depth = Math.ceil(Math.max(0, ...lamps.map(l => l.z + l.radius))) - z0 + 2;
+  const data = new Uint8Array(width * depth);
+  for (const { x, z, radius, power, crossStreetRadius = radius } of lamps) {
+    const lx = x - x0, lz = z - z0;
+    for (let j = Math.floor(lz - crossStreetRadius); j <= Math.ceil(lz + crossStreetRadius); j++) {
+      for (let i = Math.floor(lx - radius); i <= Math.ceil(lx + radius); i++) {
+        const r2 = ((i + 0.5 - lx) / radius) ** 2 + ((j + 0.5 - lz) / crossStreetRadius) ** 2;
+        if (r2 >= 1) continue;
+        const index = j * width + i;
+        // Blend overlapping glow smoothly, keeping some headroom at clustered fixtures.
+        data[index] += Math.round((255 - data[index]) * power * (1 - r2) ** 3);
+      }
+    }
+  }
+  spillMap.value.dispose();
+  const map = new THREE.DataTexture(data, width, depth, THREE.RedFormat);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  spillMap.value = map;
+  spillBounds.value.set(x0, z0, 1 / width, 1 / depth);
+  spillDirty = false;
+}
+
+// Static world meshes already provide their world position and normal for snow shading.
+export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUniforms) {
+  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill;')
+    .replace('#include <opaque_fragment>', `
+      if (uNightSpill > 0.0 && vSnowW.y < 5.0) {
+        float spill = texture2D(uSpill, (vSnowW.xz - uBounds.xy) * uBounds.zw).r;
+        float heightFade = 1.0 - smoothstep(2.5, 5.0, vSnowW.y);
+        float facing = smoothstep(-0.85, 0.25, normalize(vSnowN).y);
+        outgoingLight += diffuseColor.rgb * vec3(1.06, 0.71, 0.41) * spill * uNightSpill * heightFade * facing;
+      }
+      #include <opaque_fragment>`);
+}
+
+MAT.instancedVC.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; varying float vSpill;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      vSpill = 0.0;
+      if (uNightSpill > 0.0) {
+        vec2 worldXZ = (modelMatrix * instanceMatrix[3]).xz;
+        vSpill = uNightSpill * texture2D(uSpill, (worldXZ - uBounds.xy) * uBounds.zw).r;
+      }`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vSpill;')
+    .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.80, 0.53) * vSpill;\n#include <opaque_fragment>');
+};
+
+/** Fade every emitter and its reflected light together through sunset and sunrise. */
+export function setNight(night: number, scale: number) {
+  const k = THREE.MathUtils.smoothstep(night, 0.25, 0.7);
+  homeWindowLight.opacity = 0.56 * k;
+  homeWindowLight.visible = k > 0;
+  apartmentLights.forEach((material, i) => {
+    material.opacity = THREE.MathUtils.smoothstep(night, 0.24 + i * 0.25, 0.52 + i * 0.25);
+    material.visible = material.opacity > 0;
+  });
+  nightIntensity.value = k;
+  if (k > 0 && spillDirty) bakeSpill();
+  if (k !== lights.tube.opacity) {
+    for (const mat of litSigns) { mat.opacity = k; mat.visible = k > 0; }
+  }
+  lights.pool.opacity = lights.tube.opacity = lights.halo.uniforms.opacity.value = k;
+  lights.halo.uniforms.scale.value = scale;
+  lights.pool.visible = lights.halo.visible = lights.tube.visible = k > 0;
+}
+
+const tmpC = new THREE.Color();
+
+export class NightBuilder {
+  private pos: number[] = [];
+  private uv: number[] = [];
+  private col: number[] = [];
+  private idx: number[] = [];
+  private hPos: number[] = [];
+  private hCol: number[] = [];
+  private hSize: number[] = [];
+  private spill: LampSpill[] = [];
+  private tubes = new Builder();
+
+  get empty() { return this.pos.length === 0 && this.hPos.length === 0 && this.tubes.empty; }
+
+  /** A glowing tube (a neon outline), a thin box from one corner to the other. */
+  tube(x: number, y: number, z: number, w: number, h: number, d: number, color: number) {
+    this.tubes.box(w, h, d, color, x, y, z);
+  }
+
+  /**
+   * A disc of light on a surface at height `y`, `r` metres across its radius. `sx`/`sz` stretch it
+   * (a headlight beam is a long, narrow pool) and `ry` turns it. `strength` scales the colour.
+   */
+  pool(x: number, z: number, r: number, color: number, o: { y?: number; sx?: number; sz?: number; ry?: number; strength?: number; taper?: number } = {}) {
+    const y = o.y ?? 0.03;
+    const hx = r * (o.sx ?? 1);
+    const hz = r * (o.sz ?? 1);
+    const c = Math.cos(o.ry ?? 0);
+    const s = Math.sin(o.ry ?? 0);
+    tmpC.setHex(color).multiplyScalar(o.strength ?? 1);
+    const base = this.pos.length / 3;
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+      const lx = (u * 2 - 1) * hx * (1 - (o.taper ?? 0) * (1 - v));
+      const lz = (v * 2 - 1) * hz;
+      this.pos.push(x + lx * c + lz * s, y, z - lx * s + lz * c);
+      this.uv.push(u, v);
+      this.col.push(tmpC.r, tmpC.g, tmpC.b);
+    }
+    this.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  }
+
+  /** A glow around a bulb, `size` metres across. */
+  halo(x: number, y: number, z: number, size: number, color: number, strength = 1) {
+    tmpC.setHex(color).multiplyScalar(strength);
+    this.hPos.push(x, y, z);
+    this.hCol.push(tmpC.r, tmpC.g, tmpC.b);
+    this.hSize.push(size);
+  }
+
+  /** Register reflected light relative to this group's origin. */
+  fixture(x: number, y: number, z: number, size: number, color: number, radius: number, power: number) {
+    this.halo(x, y, z, size, color, 0.8);
+    this.spill.push({ x, z, radius, power });
+  }
+
+  /** Road optics spread the light along the street, with the brightest area just beyond the lens. */
+  streetFixture(x: number, y: number, z: number, side: 1 | -1) {
+    this.halo(x, y, z, 0.40, 0xffe1ae, 0.67);
+    this.spill.push({ x, z: z + side * 0.32, radius: 7.45, crossStreetRadius: 5.45, power: 0.93 });
+  }
+
+  build(worldX = 0, worldZ = 0, yaw = 0): THREE.Group {
+    const g = new THREE.Group();
+    if (this.pos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+      geo.setIndex(this.idx);
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, lights.pool);
+      mesh.renderOrder = 2;
+      g.add(mesh);
+    }
+    if (!this.tubes.empty) {
+      const mesh = new THREE.Mesh(this.tubes.geometry(), lights.tube);
+      mesh.name = 'night-tube';
+      mesh.renderOrder = 2;
+      g.add(mesh);
+    }
+    if (this.hPos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(this.hPos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(this.hCol, 3));
+      geo.setAttribute('size', new THREE.Float32BufferAttribute(this.hSize, 1));
+      geo.computeBoundingSphere();
+      if (geo.boundingSphere) geo.boundingSphere.radius += Math.max(...this.hSize);
+      for (const lamp of this.spill) {
+        registerLamp(geo, { ...lamp, x: worldX + lamp.x * Math.cos(yaw) + lamp.z * Math.sin(yaw),
+          z: worldZ - lamp.x * Math.sin(yaw) + lamp.z * Math.cos(yaw) });
+      }
+      const pts = new THREE.Points(geo, lights.halo);
+      pts.renderOrder = 3;
+      g.add(pts);
+    }
+    return g;
+  }
+}
+
+// ---- vehicles ----------------------------------------------------------------------------
+
+export interface LampLayout {
+  /** Half the distance between the two headlamps (0 for a single lamp), their height and how far forward. */
+  hx: number; y: number; front: number;
+  /** The same for the tail lamps. */
+  tx: number; ty: number; back: number;
+  /** How long the beam on the road is. */
+  beam: number;
+}
+
+export const LAMPS: Record<'car' | 'van' | 'truck' | 'scooter' | 'pickup', LampLayout> = {
+  car: { hx: 0.58, y: 0.56, front: 1.88, tx: 0.58, ty: 0.58, back: -1.88, beam: 3.2 },
+  pickup: { hx: 0.68, y: 0.94, front: 2.30, tx: 0.82, ty: 1.02, back: -2.26, beam: 3.4 },
+  van: { hx: 0.6, y: 0.56, front: 2.14, tx: 0.6, ty: 0.6, back: -2.2, beam: 3.4 },
+  truck: { hx: 0.75, y: 0.95, front: 3.26, tx: 0.9, ty: 0.9, back: -3.41, beam: 4.0 },
+  scooter: { hx: 0, y: 0.96, front: 0.66, tx: 0, ty: 0.8, back: -0.7, beam: 2.2 },
+};
+
+const lampCache = new Map<string, THREE.Group>();
+
+/**
+ * Headlamps, their beam on the road and red tail lamps, for a vehicle that faces +z and sits
+ * with its wheels at y = 0. `ground` is where the road is in the vehicle's own frame.
+ * Returns a group to add as a child of the vehicle; the geometry is shared between vehicles.
+ */
+export function vehicleLamps(kind: keyof typeof LAMPS, ground = 0.02): THREE.Group {
+  const key = kind + ground;
+  const hit = lampCache.get(key);
+  if (hit) {
+    const g = new THREE.Group();
+    for (const c of hit.children) g.add((c as THREE.Mesh).clone());
+    return g;
+  }
+  const L = LAMPS[kind];
+  const n = new NightBuilder();
+  const heads = L.hx > 0 ? [-L.hx, L.hx] : [0];
+  const tails = L.tx > 0 ? [-L.tx, L.tx] : [0];
+  for (const x of heads) n.halo(x, L.y, L.front, 0.5, 0xffe7b0, 0.9);
+  for (const x of tails) n.halo(x, L.ty, L.back, 0.36, 0xff3b30, 0.75);
+  for (const x of heads) {
+    n.pool(x, L.front + L.beam * 0.50, L.beam * 0.55, 0xffe2a8,
+      { y: ground, sx: 0.72, taper: 0.68, strength: 0.18 });
+  }
+  const g = n.build();
+  lampCache.set(key, g);
+  const out = new THREE.Group();
+  for (const c of g.children) out.add((c as THREE.Mesh).clone());
+  return out;
+}
+
+// Day-visible lenses. Geometry and brightness levels are shared by every drive-through car.
+const indicators = new Builder();
+for (const z of [-1.84, 1.84]) indicators.box(0.15, 0.135, 0.13, 0xffffff, 0.75, 0.56, z);
+const indicatorLens = indicators.geometry();
+const amber = new THREE.MeshBasicMaterial({ color: 0xffb327 });
+const stops = new Builder();
+for (const x of [-0.55, 0.55]) stops.box(0.32, 0.125, 0.085, 0xffffff, x, 0.55, -1.86);
+stops.box(0.28, 0.055, 0.045, 0xffffff, 0, 0.825, -1.57);
+const stopLens = stops.geometry();
+const brakeLevels = Array.from({ length: 9 }, (_, i) => new THREE.MeshBasicMaterial({
+  color: new THREE.Color(0x9f3830).lerp(new THREE.Color(0xff5140), i / 8),
+}));
+
+export function setCarSignals(car: THREE.Mesh, blink: boolean, braking: number) {
+  let lamps = car.userData.signals as { turn: THREE.Mesh; stop: THREE.Mesh } | undefined;
+  if (!lamps) {
+    if (!blink && braking <= 0) return;
+    lamps = { turn: new THREE.Mesh(indicatorLens, amber), stop: new THREE.Mesh(stopLens, brakeLevels[0]) };
+    car.add(lamps.turn, lamps.stop);
+    car.userData.signals = lamps;
+  }
+  lamps.turn.visible = blink;
+  lamps.stop.visible = braking > 0.03;
+  lamps.stop.material = brakeLevels[Math.round(THREE.MathUtils.clamp(braking, 0, 1) * 8)];
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Empire Street</title>
+    <meta name="description" content="Empire Street: a 3D arcade idle tycoon. Start with one burger grill and build a business empire." />
+    <meta name="theme-color" content="#ef5b45" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Empire Street" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="float-layer"></div>
+    <div id="ui"></div>
+    <div id="fade"></div>
+    <div id="boot">
+      <div>
+        <div class="boot-logo">Empire<span>Street</span></div>
+        <p class="boot-tag">Build a business empire, one burger at a time.</p>
+        <button class="boot-play" disabled>Loading…</button>
+        <a class="boot-online" href="?online">Play online</a>
+        <p class="boot-hint">Drag anywhere to move · WASD or arrow keys on desktop</p>
+        <p class="boot-version"></p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

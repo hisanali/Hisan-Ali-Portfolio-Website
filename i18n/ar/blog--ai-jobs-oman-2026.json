@@ -123,5 +123,7 @@
  "Most of your week depends on presence and trust. Use AI to cut admin so you have more time for the human part.": "معظم أسبوعك يعتمد على الحضور والثقة. استخدم الذكاء الاصطناعي لتقليل الأعمال الإدارية فيتبقى لك وقت أطول للجانب الإنساني.",
  "Your week is mostly judgement work. AI makes you faster here, as long as you stay the one who checks and decides.": "أسبوعك في معظمه عمل يحتاج إلى حُسن تقدير. الذكاء الاصطناعي يجعلك أسرع هنا، ما دمت أنت من يراجع ويقرّر.",
  "re:^AI does it (.+?)%, AI drafts (.+?)%, stays human (.+?)%$": "ينفّذه الذكاء الاصطناعي $1%، يصوغ مسودته الذكاء الاصطناعي $2%، يبقى بشريًا $3%",
- "re:^AI does it: (.+?)% · AI drafts, you decide: (.+?)% · Stays human: (.+?)%\\. (.+?)$": "ينفّذه الذكاء الاصطناعي: $1% · يصوغ الذكاء الاصطناعي المسودة وأنت تقرر: $2% · يبقى بشريًا: $3%. $4"
+ "re:^AI does it: (.+?)% · AI drafts, you decide: (.+?)% · Stays human: (.+?)%\\. (.+?)$": "ينفّذه الذكاء الاصطناعي: $1% · يصوغ الذكاء الاصطناعي المسودة وأنت تقرر: $2% · يبقى بشريًا: $3%. $4",
+ "As AI produces more, the scarce skill is knowing whether the output is right. Deep knowledge of your field is worth more, not less.": "مع ازدياد ما يُنتجه الذكاء الاصطناعي، تزداد قيمة من يستطيع التحقّق من صحته. وهنا تصبح خبرتك الدقيقة في مجالك أكثر أهمية.",
+ "Models read screenshots, PDFs and charts, and talk in real time. AI answers appear on top of Google.": "تستطيع النماذج قراءة لقطات الشاشة وملفات PDF والرسوم البيانية، وإجراء محادثة مباشرة. وتظهر إجابات مولّدة بالذكاء الاصطناعي أعلى بعض نتائج بحث جوجل."
 }

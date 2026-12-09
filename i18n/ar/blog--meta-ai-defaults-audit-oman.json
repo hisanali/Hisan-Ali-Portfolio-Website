@@ -124,5 +124,6 @@
  "Next: Read your Ads Manager notifications · Review Advantage+ creative enhancements per ad": "التالي: اقرأ إشعارات مدير الإعلانات · راجع تحسينات Advantage+ creative لكل إعلان",
  "Next:": "التالي:",
  "All done. Repeat the audit monthly, or whenever Meta announces a new default.": "اكتمل كل شيء. كرّر التدقيق شهريًا، أو كلما أعلنت ميتا عن إعداد افتراضي جديد.",
- "re:^(.+?) of (.+?) checks done$": "تم $1 من $2 من الفحوصات"
+ "re:^(.+?) of (.+?) checks done$": "تم $1 من $2 من الفحوصات",
+ "Meta’s AI Is Editing Your Ads:": "هل يعدّل الذكاء الاصطناعي في ميتا إعلاناتك؟"
 }

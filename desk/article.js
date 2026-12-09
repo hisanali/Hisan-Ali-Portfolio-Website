@@ -4,7 +4,7 @@
   const content = document.querySelector('.blog-post-content');
   const sidebar = document.querySelector('.blog-sidebar');
   if (!content) return;
-  const ar = document.documentElement.lang === 'ar';
+  const ar = document.documentElement.lang === 'ar' || new URLSearchParams(location.search).get('lang') === 'ar';
   const t = ar
     ? {toc: 'في هذا المقال', share: 'شارك هذا المقال', copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', failed: 'تعذّر النسخ', more: 'المزيد'}
     : {toc: 'In this article', share: 'Share this article', copy: 'Copy link', copied: 'Link copied', failed: 'Copy failed', more: 'More'};

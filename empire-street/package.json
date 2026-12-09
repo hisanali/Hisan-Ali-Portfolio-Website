@@ -1,0 +1,45 @@
+{
+  "name": "empire-street",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "dev:rooms": "npx --yes wrangler@4.158.0 dev --local --config wrangler.local.jsonc --ip 127.0.0.1 --port 8794",
+    "test:online": "node scripts/onlinetest.mjs",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "build:single": "npm run build && node scripts/build-single.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "test:play": "node scripts/playtest.mjs",
+    "test:ui": "node scripts/uitest.mjs",
+    "test:phase3": "node scripts/phase3test.mjs",
+    "test:commercial": "node scripts/commercialtest.mjs",
+    "test:downtown": "node scripts/downtowntest.mjs",
+    "test:beach": "node scripts/beachtest.mjs",
+    "test:luxury": "node scripts/luxurytest.mjs",
+    "test:industrial": "node scripts/industrialtest.mjs",
+    "test:financial": "node scripts/financialtest.mjs",
+    "test:international": "node scripts/internationaltest.mjs",
+    "test:public": "node scripts/publictest.mjs",
+    "test:night": "node scripts/nighttest.mjs",
+    "test:winter": "node scripts/wintertest.mjs",
+    "test:home": "node scripts/hometest.mjs",
+    "test:recovery": "node scripts/recoverytest.mjs",
+    "test:save": "node scripts/savetest.mjs",
+    "test:driveway": "node scripts/drivewaytest.mjs",
+    "test:shop-life": "node scripts/shoplifetest.mjs",
+    "test:street-details": "node scripts/streetdetailtest.mjs",
+    "test:flicker": "node scripts/flickertest.mjs",
+    "test:version": "node scripts/versiontest.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "typescript": "^5.5.0",
+    "vite": "^6.0.0"
+  }
+}

@@ -10,7 +10,7 @@ await build({entryPoints: ['scripts/portfolio-admin-entry.ts'], outfile: 'api/po
 await build({entryPoints: ['scripts/site-activity-entry.ts'], outfile: 'api/site-activity.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node24'});
 await build({entryPoints: ['scripts/contact-enquiry-entry.ts'], outfile: 'api/contact-enquiry.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node24'});
 const output = path.join(root, '.vercel', 'site-static');
-const internal = new Set(['app', 'components', 'api', 'server', 'scripts', 'node_modules', 'docs', 'tests', 'cloudflare']);
+const internal = new Set(['app', 'components', 'api', 'server', 'scripts', 'node_modules', 'docs', 'tests', 'cloudflare', 'empire-street']);
 await rm(output, { recursive: true, force: true });
 let count = 0;
 async function copy(directory, relative = '') {
@@ -26,7 +26,21 @@ async function copy(directory, relative = '') {
   }
 }
 await copy(root);
+// Empire Street is built from empire-street/ (see build-cloudflare-production.sh) and served as an
+// installable app at /empire-street/. The single-file copies made for other hosts are left out.
+async function copyBuilt(directory, relative) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const name = path.join(relative, entry.name);
+    if (entry.isDirectory()) { await copyBuilt(path.join(directory, entry.name), name); continue; }
+    if (!entry.isFile() || /^empire-street(?:\.fragment)?\.html$/.test(entry.name) || !isPublicAsset(name.split(path.sep))) continue;
+    await mkdir(path.dirname(path.join(output, name)), { recursive: true });
+    if (entry.name.endsWith('.html')) await writeFile(path.join(output, name), withSiteActivity(await readFile(path.join(directory, entry.name), 'utf8')));
+    else await copyFile(path.join(directory, entry.name), path.join(output, name));
+    count++;
+  }
+}
+await copyBuilt(path.join(root, 'empire-street', 'dist'), 'empire-street');
 // Existing /public/... URLs stay available; admin assets also use the standard root URLs.
 await copy(path.join(root, 'public', 'insights'), 'insights');
-for (const required of ['index.html', 'gcc/index.html', 'ar/index.html', 'sitemap.xml', 'insights/dashboard.js', 'insights/dashboard.css']) await access(path.join(output, required));
+for (const required of ['index.html', 'gcc/index.html', 'ar/index.html', 'sitemap.xml', 'insights/dashboard.js', 'insights/dashboard.css', 'empire-street/index.html', 'empire-street/sw.js', 'empire-street/manifest.webmanifest']) await access(path.join(output, required));
 console.log(`Prepared ${count} public files; server code and credentials are excluded.`);

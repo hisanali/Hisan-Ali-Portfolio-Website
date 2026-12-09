@@ -36,6 +36,21 @@
   };
   const BLANK = 'MARKETING BRIEF\n\nProject:\nBackground (why now, what changed):\nObjective (one result, a number, a date):\nAudience (who, where, what they believe today):\nKey message (one sentence):\nProof (why believe it):\nDeliverables (formats, sizes, languages):\nBudget & timing:\nApprovals (names, turnaround):\nAvoid / must include:\nReferences (2–3 you like, 1 you don’t):\n';
 
+  const arabicBlank = `موجز الحملة التسويقية
+
+المشروع:
+الخلفية (ما الذي تغيّر؟ ولماذا نطلق الحملة الآن؟):
+الهدف (نتيجة واحدة، ورقم مستهدف، وموعد محدّد):
+الجمهور (من نخاطب؟ وأين يعيشون؟ وما انطباعهم اليوم؟):
+الرسالة الأساسية (جملة واحدة):
+ما يدعم الرسالة (لماذا يصدّقها العميل؟):
+المواد المطلوبة (الأنواع والمقاسات واللغات):
+الميزانية والجدول الزمني:
+الموافقات (الأسماء والمهلة المتاحة للرد):
+ما يجب تجنّبه وما يجب تضمينه:
+أمثلة مرجعية (مثالان أو ثلاثة تعجبك ومثال واحد لا يعجبك):
+`;
+
   const paper = document.getElementById('mb-paper');
   const notes = document.getElementById('mb-notes');
   if (!paper || !notes) return;
@@ -65,7 +80,7 @@
   });
   const copyBtn = document.getElementById('mb-copy');
   copyBtn?.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(BLANK); copyBtn.textContent = 'Copied ✓'; }
+    try { await navigator.clipboard.writeText(new URLSearchParams(location.search).get('lang') === 'ar' ? arabicBlank : BLANK); copyBtn.textContent = 'Copied ✓'; }
     catch (err) { copyBtn.textContent = 'Copy failed'; }
     setTimeout(() => { copyBtn.textContent = 'Copy template'; }, 1800);
   });

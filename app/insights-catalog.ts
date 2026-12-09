@@ -264,7 +264,8 @@ const topicName = (key: string) => insightTopics.find((topic) => topic.key === k
 export const articleCount = articles.length;
 
 function card(article: Article, eager = false, lead = false) {
-  return `<a class="in-card${lead ? ' is-lead' : ''}" href="/blog/${article.slug}/" data-t="${article.topics.join(' ')}"${article.local ? ' data-l' : ''} data-d="${article.date}" data-r="${article.read}">`
+  const path = ['best-digital-marketer-oman', 'freelance-digital-marketer-oman', 'seo-expert-oman'].includes(article.slug) ? `/${article.slug}/` : `/blog/${article.slug}/`;
+  return `<a class="in-card${lead ? ' is-lead' : ''}" href="${path}" data-t="${article.topics.join(' ')}"${article.local ? ' data-l' : ''} data-d="${article.date}" data-r="${article.read}">`
     + `<span class="in-card-img"><img src="${esc(article.img)}" alt="${esc(article.alt)}" width="640" height="360" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${lead ? ' fetchpriority="high"' : ''}></span>`
     + `<span class="in-card-txt"><small class="d-mono">${esc(article.cat)}</small><b>${esc(article.title)}</b><span class="in-card-p">${esc(article.text)}</span>`
     + `<span class="in-card-meta d-mono"><time datetime="${article.date}">${shortDate(article.date)}</time><span>${article.read} min read</span></span></span></a>`;

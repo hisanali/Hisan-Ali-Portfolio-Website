@@ -35,7 +35,7 @@
   }
 
   async function json(name) {
-    const response = await fetch('/desk/locale/ar/' + name + '.json?v=1');
+    const response = await fetch('/desk/locale/ar/' + name + '.json?v=2');
     if (!response.ok) throw new Error('Arabic language file unavailable');
     return response.json();
   }
@@ -112,6 +112,7 @@
   }
   setSwitches('en');
   visit(document.body);
+  document.dispatchEvent(new Event('portfolio:arabic-ready'));
   const observer = new MutationObserver(records => {
     for (const record of records) {
       if (record.type === 'childList') record.addedNodes.forEach(visit);

@@ -407,6 +407,9 @@ var SHEET_ID = "1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA";
 var SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=599293004`;
 var uuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 var text = (v, max) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
+function isTestEnquiry(details) {
+  return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || "") || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || "");
+}
 async function enquiryStore(path, method = "GET", body, prefer) {
   const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error("Enquiry storage is not configured.");
@@ -415,7 +418,7 @@ async function enquiryStore(path, method = "GET", body, prefer) {
   return result.status === 204 ? null : result.json();
 }
 async function loadEnquiries() {
-  return { generatedAt: (/* @__PURE__ */ new Date()).toISOString(), source: "Private website inbox", rows: await enquiryStore("?select=*&order=created_at.desc&limit=500"), limit: 500, sheetUrl: SHEET_URL };
+  return { generatedAt: (/* @__PURE__ */ new Date()).toISOString(), source: "Private website inbox", rows: (await enquiryStore("?select=*&order=created_at.desc&limit=500")).filter((row) => !isTestEnquiry(row.details || {})), limit: 500, sheetUrl: SHEET_URL };
 }
 async function updateEnquiry(input) {
   if (!uuid(input.id) || !["new", "read", "contacted", "qualified", "won", "lost", "spam"].includes(String(input.status))) throw new Error("Invalid enquiry update.");

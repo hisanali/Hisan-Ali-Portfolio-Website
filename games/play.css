@@ -72,11 +72,21 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 .p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .p-worlds .p-big-img { aspect-ratio: 16 / 10; }
 
+/* one featured game: the picture beside the words */
+.p-build .p-big { flex-direction: row; }
+.p-build .p-big.is-lead .p-big-img { flex: 0 0 56%; aspect-ratio: 4 / 3; min-height: 0; }
+.p-build .p-big.is-lead .p-big-txt { flex: 1; align-content: center; padding: 26px 28px; }
+
 @media (max-width: 1100px) {
   .p-drive { grid-template-columns: 1fr; }
   .p-big.is-lead .p-big-img { aspect-ratio: 16 / 9; min-height: 0; }
   .p-stack { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .p-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .p-build .p-big { flex-direction: column; }
+  .p-build .p-big.is-lead .p-big-img { flex: none; }
+  .p-build .p-big.is-lead .p-big-txt { padding: 18px 20px 20px; }
 }
 @media (max-width: 860px) { .p-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) {

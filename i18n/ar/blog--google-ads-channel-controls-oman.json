@@ -122,5 +122,6 @@
  "Monthly at that ceiling": "شهريًا عند هذا الحد الأقصى",
  "Roughly the most that could flow to Low-priority channels in a month.": "تقريبًا أقصى ما يمكن أن يتدفق إلى القنوات ذات الأولوية المنخفضة في شهر.",
  "re:^(.+?) (.+?) budget before anything else\\.$": "$1 $2 الميزانية قبل أي شيء آخر.",
- "re:^Daily budget (.+?): at least (.+?) for High priority, up to (.+?) for Low priority$": "الميزانية اليومية $1: $2 على الأقل للأولوية العالية، وحتى $3 للأولوية المنخفضة"
+ "re:^Daily budget (.+?): at least (.+?) for High priority, up to (.+?) for Low priority$": "الميزانية اليومية $1: $2 على الأقل للأولوية العالية، وحتى $3 للأولوية المنخفضة",
+ ", so you can compare cost per lead before and after.": "، حتى تقارن تكلفة الاستفسار قبل التعديل وبعده."
 }

@@ -1,0 +1,671 @@
+# Empire Street
+
+A mobile-first 3D arcade idle tycoon. You walk around a real 3D street, cook, carry, serve,
+collect cash and reinvest it: first into one burger grill, then staff, a drive-through, a bigger
+restaurant, a manager who runs it without you, and then three more businesses along the street,
+each with its own workflow: a coffee shop, a pizzeria with scooter deliveries and a bakery whose
+stock goes stale. Past the gate at the end of the street is Commercial Street: a supermarket with
+checkout lanes, an ice cream shop that lives and dies by the weather, and a car wash where the
+customers are cars. Past a second gate is Downtown: a petrol station with a kiosk, a fashion
+store whose customers follow the trend of the day, and an electronics store that builds what it
+sells. Past a third is the Beachfront: a cinema that fills up every time the doors open, and a
+gym whose members pay every morning. Past a fourth is the Luxury District: a furniture store that
+saws its own timber and sends delivery vans out, and a hotel that can only take a guest when a
+clean room is waiting. Past a fifth is the Industrial Zone: a factory whose machines are linked
+by conveyors and jam when nobody looks after them, and a logistics warehouse with forklifts,
+lorries and express couriers who pay double if they leave on time. Past a sixth is the Financial
+District: a shopping mall with a department store, a row of shop units it leases out (every
+shopper who drops in leaves the mall its rent) and a food court. Past the seventh and last is the
+International Hub: an airport where passengers check in and drop a suitcase, wait at the gate,
+and pay their fare when the plane leaves on time, less if their bag was not loaded into the hold.
+Once the whole street is yours, ring the bell at the **Stock Exchange** and take the company
+public: you sell every business and start again from one burger grill, but keep shares that make
+everything you earn from then on worth more, for good.
+
+Built with TypeScript, Vite and Three.js. Every model, texture, sound and piece of music is
+generated in code, so there are no asset files to license or load.
+
+## Play it
+
+Empire Street is live at https://hisanali.com/empire-street/ and listed in the site's Game
+Center (`/games/`). The game saves in the browser as you play (every five seconds, after every
+purchase and whenever the page is hidden or closed), so a player who closes the tab and comes
+back later carries on with the same game. The site's Cloudflare build
+(`scripts/build-cloudflare-production.sh`) runs `npm ci` and `npm run build` here and serves
+`dist/` at `/empire-street/` as an installable app with offline support; nothing built is
+committed.
+
+## Play online
+
+Select **Play online**, enter a name, choose Male or Female and pick an outfit. Tap the six-character room code and choose **Copy** to invite a friend. Up to six people can build, stock and serve together with one shared balance. The colored diamond beside each online name matches the one above their avatar.
+
+Tap a nearby friend or their name to pass the food or drink on top of your stack. They need space to carry it. Tap your own avatar to react, or tap a nearby friend's wave or heart to reply. Matching waves and hearts briefly appear between the two players for everyone in the room.
+
+The room stores its business progress on the server. Anyone with the code can return, including after every player has closed the game. The same browser recognises its player and restores their position and carried goods. A fresh browser joins the existing street as a new player. Solo progress uses its own save.
+
+For local multiplayer, run `npm run dev:rooms` and `npm run dev` from this directory in separate terminals. Vite forwards the room API and WebSocket to the local Cloudflare Worker. Room checkpoints persist in Wrangler's local SQLite storage across restarts. With both servers running, `npm run test:online` exercises two browsers working the same counter and reopening the room. Like the existing UI tests, it uses a locally available Playwright installation.
+
+## Run it
+
+```bash
+cd empire-street
+npm install
+npm run dev
+```
+
+Open http://localhost:5183 (the dev server also listens on your LAN address, so a phone on the
+same Wi-Fi can open `http://<your-computer-ip>:5183`).
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm run build:single` | Also write `dist/empire-street.html`, one self-contained file that runs from disk |
+| `npm run test:ui` | Drive touch, keyboard, HUD, save and offline earnings in headless Chromium (dev server must be running) |
+| `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
+| `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
+| `npm run test:downtown` | Check Downtown: the second gate, the petrol station's pumps and kiosk, fashion trends, the electronics workbenches, the Downtown contracts and branches (dev server must be running) |
+| `npm run test:beach` | Check the Beachfront: the third gate, cinema tickets, showtimes and seats, gym machines and members, regional managers (dev server must be running) |
+| `npm run test:luxury` | Check the Luxury District: the fourth gate, the furniture store's sawmill, workshops and delivery vans, hotel rooms and housekeeping, reputation tiers (dev server must be running) |
+| `npm run test:industrial` | Check the Industrial Zone: the fifth gate, the factory's press, assembly line, conveyors, jams and mechanic, lorries, the warehouse's sorters, forklifts and express couriers (dev server must be running) |
+| `npm run test:financial` | Check the Financial District: the sixth gate, the mall's handbag displays and checkouts, the leased shop units and their rent, the food court, and the mall's contracts (dev server must be running) |
+| `npm run test:international` | Check the International Hub: the seventh gate, the airport's check-in desks, the bag belt and the hold, the gate lounge, departures and fares, the duty-free shop, and the airport's contracts (dev server must be running) |
+| `npm run test:public` | Check going public: the Stock Exchange and its offer, the listing and what it keeps and sells, the share bonus on every price, a second listing, waste bins, shops that keep running while the player is elsewhere, the steady shadows, a gate billboard that nothing stands in front of, and the night lights (dev server must be running) |
+| `npm run test:home` | Check the player's home: the plot and its fence, buying and building each piece, the walls and the cutaway view, the stairs and the first floor, collision on each floor, upstairs pads, the comfort bonus on prices, the bedroom's offline hours, garden lights at night, the map entry and reloading inside the house (dev server must be running) |
+| `npm run test:winter` | Check the snow season: winter on days 7 and 8 of every eight, the snow settling and staying out of the shops, the house and the sea, winter weather and trade, the ploughs clearing both lanes with the traffic queueing behind, the pavement sweeper waiting for people, a reload in winter and the thaw (dev server must be running) |
+| `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs fading in at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
+| `npm run test:flicker` | Build the shops and home, then measure overlapping surfaces and check the wall tops and door frames for flicker (dev server must be running) |
+| `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
+| `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
+| `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
+| `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
+| `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
+
+## Controls
+
+The camera looks at the street from an angle (a three-quarter view from the right). "Up" on the
+stick always walks into the screen. **Camera angle** in Settings switches between the view from
+the right, from the left, and straight on. **Zoom** in Settings picks Close, Medium or Far; pinching
+with two fingers or turning the mouse wheel zooms while playing. **Graphics** picks Auto (as
+sharp as the screen allows, softened by itself when the game slows down), Low (no shadows, a
+softer picture and fewer passers-by, for older phones and a longer battery) or High (the
+sharpest picture and finest shadows, never softened). All three choices are saved.
+
+- **Touch:** press anywhere and drag; a floating joystick appears under your thumb.
+- **Desktop:** WASD or arrow keys (click-and-drag also works).
+- Everything else is automatic: stand in a zone to pick up, drop off, serve, collect or pay.
+- Every business you own has a **waste bin** just inside the door. Walk past it with your hands
+  full and everything you carry goes in, so you never have to wait for a counter to free up
+  before going on to the next shop.
+
+## How the game plays
+
+1. Stand on the glowing pad to build a grill. It cooks burgers onto a tray.
+2. Walk to the tray to stack burgers in your hands, carry them to the counter.
+3. Stand behind the counter to serve the queue. Cash lands on the green mat; walk over it.
+4. Spend on more pads: tables (dine-in tips, but they need cleaning), a cashier, a chef who
+   hauls burgers, a cleaner, a takeaway window, a drive-through with real cars, a bigger dining
+   room, and finally a manager who banks the cash for you. Takeaway and drive-through clerks
+   fetch food from a working machine when their window runs out, then return to serve.
+5. With a manager the restaurant keeps earning while you are down the street, or away from the
+   game entirely (offline earnings are capped at 3 hours). A managed business next to the one
+   you are in carries on in full on screen; further off it earns 60% of its estimate straight to
+   you. A business with no manager but staff at the till stays open too: it takes 30% of its
+   estimate, which waits in the till (up to fifteen minutes of takings) until you come back.
+6. Buy **Bean Scene**, the coffee shop. It works differently: beans go from crates into espresso
+   machines, coffee goes to the bar, and a pastry case is self-service.
+7. Buy **Crust & Co.**, the pizzeria. The mixer makes dough, dough goes into the ovens, pizzas
+   come out. Its delivery hatch faces the street: scooter riders pull into the kerbside bay and
+   collect large orders at a premium.
+8. Buy **Golden Crumb**, the bakery. Ovens finish whole trays at once, customers fill a basket
+   from several racks and only pay at the till, and anything left on a rack too long goes stale
+   and is thrown away at cost. Overstocking is a real mistake here.
+9. Earn $250,000 in total and the gate past the bakery opens onto **Commercial Street**. Buy
+   **Fresh Basket**, the supermarket: pallets in the stock room, aisles and chillers on the
+   floor, and up to three checkout lanes. Shoppers join the shortest lane that has a cashier.
+10. Buy **Polar Scoop**, the ice cream shop. Soft-serve machines, blenders that turn milk into
+    shakes, a counter and a walk-up window on the pavement. A heat wave nearly doubles its
+    customers and rain halves them.
+11. Buy **Sparkle Bay**, the car wash. Cars pull onto the forecourt, queue for a bay, are washed
+    with soap and wax carried from the tanks, and drive out by the lane behind the building.
+12. Earn $100,000,000 in total and the gate past the car wash opens onto **Downtown**. Buy
+    **Turbo Fuel**, the petrol station: three pumps on the forecourt, filled from cans of fuel and
+    oil carried out of the store room, and a snack kiosk inside for people on foot.
+13. Buy **Thread & Co.**, the fashion store. T-shirts, jeans and sneakers go from the stock room
+    to the rails. Each game day one line is **in fashion** (a star floats over its rail): nearly
+    every shopper picks it up and pays 60% more for it, so that is the rail to keep full.
+14. Buy **Volt House**, the electronics store. Nothing arrives ready to sell: crates of parts
+    are carried to the workbenches, which turn them into phones and laptops for the display
+    tables. Few sales, big tickets.
+15. Earn $1,500,000,000 in total and the gate past the electronics store opens onto the
+    **Beachfront**. Buy **Starlight Cinema**. Everybody buys a ticket, most add popcorn or a
+    soda, and then they sit through the film in rows facing the screen and leave their rubbish
+    for the usher. The crowd comes in waves: a show starts three times a day, and while the
+    doors are open customers arrive more than four times as fast as between shows. Stock the
+    counter during the lull.
+16. Buy **Iron Tide Gym**. A day pass comes with a fresh towel from the laundry. Visitors run
+    on the treadmills or lift on the benches and leave the towel behind, and some of them enjoy
+    it enough to **join**. Members pay a fee every morning whether they turn up or not, every
+    machine on the floor makes room for ten more of them, and a rating below three stars
+    drives a tenth of them away each day. A juice window sells smoothies to the pavement.
+17. Earn $20,000,000,000 in total and the gate past the gym opens onto the **Luxury District**,
+    across a marble square with a fountain. Buy **Oak & Ember**, the furniture store. It is the
+    longest supply chain so far: logs go to the sawmill, each log is sawn into three planks, and
+    the planks go to the workshops that build chairs, side tables and sofas for the showroom.
+    Shoppers pick one piece and pay at a sales desk, and delivery **vans** pull up at the loading
+    dock for larger orders at a premium.
+18. Buy **The Gilded Key**, the hotel. Every guest checks in at reception for a key card, goes to
+    a room and sleeps, then leaves a tip on the bedside table and towels on the floor. A guest is
+    only sent when a clean room is free, so the rooms and the housekeepers set the pace, not the
+    queue. Breakfast trays are sold at reception and champagne at the lobby bar.
+19. Earn $150,000,000,000 in total and the gate past the hotel opens onto the **Industrial
+    Zone**, across a works yard with a water tower. Buy **Cogwell Works**, the factory. Steel
+    coils go to the press, which stamps three panels out of each; panels become washing machines
+    on the assembly line and robot arms in the robot cell, and coils become gearboxes in the CNC
+    mill. Machines **jam** after a run of work: stand next to a jammed machine for a moment to
+    fix it, or hire a **mechanic** to do it. Overhead **conveyors** move goods from one machine
+    to the next by themselves. Trade customers buy at the counter, and **lorries** back up to
+    the loading bay for big orders.
+20. Buy **Northgate Logistics**, the warehouse. Lorries drop whole pallets at the inbound doors,
+    **forklift** drivers carry them eight at a time, and the sorters break each pallet into six
+    parcels. Parcels go to the collection point and to couriers on scooters. Some couriers are
+    on an **express** run with a timer over their head: loaded before it runs out, they pay
+    double. Outbound lorries buy whole pallets.
+21. Earn $3,000,000,000,000 in total and the gate past the warehouse opens onto the **Financial
+    District**, a granite square with a bronze bull and glass towers behind. Once the warehouse
+    has its second forklift, buy **Grand Arcade**, the shopping mall. Carry handbags and perfume
+    from the stock room to the displays; shoppers help themselves and pay at the checkouts. Along
+    the back wall are five **shop units** to lease: a florist, a games shop, a watchmaker, a
+    sweet shop and a bookshop. Shoppers who have paid wander into one, and each visit leaves the
+    mall its **rent** on the unit's counter, to collect by hand or by the manager. Every unit
+    that opens also brings more people into the mall. The **food court** cooks noodles and
+    bubble tea for diners at its tables.
+22. Earn $20,000,000,000,000 in total and the last gate, past the mall, opens onto the
+    **International Hub**: a square with a globe and the flags of the world, and an apron and a
+    runway behind. Once the mall has leased its fifth unit, buy **Skyline International**, the
+    airport. Carry boarding passes from the printer to the check-in desk. Each passenger takes a
+    pass and drops a **suitcase** on the bag belt, then waits in the **gate lounge**. A plane
+    leaves on a timetable, with a countdown over the boarding door, whether the lounge is full
+    or not. Boarding is called twelve seconds before it leaves: the seated passengers walk out
+    through the door and onto the plane while it is still at the bridge, each paying the
+    **fare**, but only half of it if their suitcase is still on the belt. The door closes when
+    the plane pushes back; anyone who has not made it waits for the next flight. Carry the bags
+    to the **plane's hold** in time, or hire baggage handlers. The airliner, with its swept
+    wings, engines under them and blinking navigation lights, taxis off and takes off, and the
+    next one lands at the stand. More rows
+    of seats fill more of each flight, and a **duty-free** shop sells souvenirs and chocolates
+    on the way to the desks.
+23. Once the Financial District is open, the square at its gate holds the **Stock Exchange**.
+    Stand on the gilt bell in front of it to see the offer: the exchange lists a company that has
+    earned $3 trillion since its last listing, and pays for it in **shares**, the square root of
+    those earnings in billions ($9T earns 94 shares, $100T earns 316). Each share adds 1% to
+    every sale, fee, fare and rent for good. **Going public** sells every business with its
+    upgrades, staff, cash, contracts, branches and regional managers, and you start again in the
+    burger shop with $50. You keep your home, level, reputation, achievements, stats, shop styles and
+    shares, and every gate closes again until the new company earns its way through. A second
+    listing adds to the shares you already hold. The ticker over the exchange shows them.
+24. **Your home**: after a few minutes a message points to the plot for sale at the west end of
+    the street, past the burger shop. Buy it for $20,000 and build a house on it pad by pad, the
+    same way as a shop: the ground floor, a garden, a kitchen, a living room and a dining table;
+    then a staircase and a whole **first floor** with a bedroom, a bathroom, a study and a
+    balcony over the front door; then a garage, a sports car, garden lights and a swimming pool.
+    Sixteen pieces in all. Walk in through the front door and up the stairs: the roof and the
+    walls nearest the camera lift away so you can see inside, and upstairs pads can only be
+    built from upstairs. Every piece adds **comfort**, and each point of comfort adds 1% to
+    every price on the street, up to 21% for a finished home. The bedroom lets offline earnings
+    run for 2 more hours. The map has a **Your home** entry to walk straight there, and the home
+    is kept when the company goes public.
+
+Around the shops:
+
+- **Weather** (once Commercial Street is open): sun, cloud, rain and heat waves come and go, and
+  each business reacts in its own way. Rain is good for coffee and bad for ice cream and car
+  washes.
+- **Winter** (days 7 and 8 of every eight-day year, once Commercial Street is open): the snow
+  comes. It falls for real, settles over about half a minute and covers the whole city: roofs,
+  pavements, the road, tree tops, hedges, café tables and the roofs of parked and passing cars.
+  It stays out of the shops, the house and off the sea. Winter weather is snow, cloud or clear
+  frosty sun, never rain or a heat wave. Snow is good for the coffee shop (+45%), the cinema, the
+  hotel, the mall, the pizzeria and warm coats at the fashion store, and bad for ice cream (a
+  third of the trade) and the car wash. The council's vehicles come out:
+  - two snowploughs, one each way. Their angled blades throw the snow to the side and push it
+    into a ridge, they spread salt from a spinner at the back, and they flash amber beacons. The
+    lane behind them turns to dark, wet road, and slowly fills in again while it keeps snowing.
+    The westbound plough holds up the traffic, which queues behind it. Both wait for a customer's
+    car turning in or out of a shop.
+  - a little pavement sweeper with a spinning brush. It clears a strip of the near pavement, and
+    stops for anyone in its way.
+
+  Snowmen in scarves and hats stand along the far pavement. In spring (day 9) the snow melts
+  within a minute.
+- **Supply contracts** (on the map): one of your businesses supplies another, and the one being
+  supplied gets cheaper goods, better prices or more customers for good. The bakery can bake the
+  burger buns and the ice cream cones; the supermarket can supply the pizzeria and the ice cream
+  shop and hand out car wash vouchers. Downtown adds three more: wash coupons with every full
+  tank, company vans for the fashion store, and pay-at-the-pump terminals from the electronics
+  store. The Beachfront adds four: movie snacks and smoothie fruit from the supermarket, lobby
+  screens from the electronics store and club kit from the fashion store. The Luxury District
+  adds four more: smart home sets from the electronics store and fabrics from the fashion store
+  for the furniture store, breakfast pastries from the bakery and furnished suites from the
+  furniture store for the hotel. The Industrial Zone adds five: components for the electronics
+  store and steel frames for the furniture store from the factory, and overnight restocking for
+  the supermarket, next-day delivery for the fashion store and just-in-time steel for the
+  factory from the warehouse. The Financial District adds three, all for the mall: a flagship
+  store from the fashion store, a gadget kiosk from the electronics store and deliveries straight
+  from the warehouse. The International Hub adds three for the airport: a shuttle bus from the
+  hotel, a duty-free range from the mall and air freight from the warehouse. The supplier needs a
+  manager.
+- **Reputation** (on the map): every district has its own reputation with its customers. Each
+  customer served adds a point, a VIP adds three, and one who walks out angry takes two away.
+  At 150, 600, 2,000 and 6,000 points the district becomes Well Known, Popular, Famous and
+  Legendary: prices there rise by 3%, 6%, 10% and 15%, and VIPs turn up 1.25 to 2.5 times as
+  often. A tier once reached is never lost. Managed businesses keep earning a little reputation
+  each day while you are elsewhere, and more with a regional manager.
+- **Regional managers** (on the map): once every business in a district has a manager of its
+  own, a director can be hired for the whole district. Its businesses then earn 90% instead of
+  60% of their estimated profit while you are somewhere else, and 70% instead of 45% while the
+  game is closed.
+- **Branches** (on the map): any business that has a manager can be opened again in another
+  town, up to five times. A branch is never visited; it simply pays half of what the original
+  earns, all day, wherever you are. The first costs half the price of that business's manager
+  and each one after costs twice the last.
+- **Power cuts**: machines stop and the tills crawl. Run to the breaker cabinet by the shop door
+  to bring the power back and earn a bonus. A manager gets to it eventually; without one the
+  wait is longer.
+- **Weekly challenges** run Monday to Sunday: three bigger jobs whose rewards grow with your
+  business, and a bonus chest for finishing all three.
+
+- **The street**: every shop has upper floors above it, in a style for its district (painted
+  stucco with flower boxes and shutters, red brick, glass and steel Downtown, white classical
+  fronts in the Luxury District, corrugated sheds in the Industrial Zone), with water tanks,
+  chimneys and air-conditioning units on the roofs. Inside there is panelling, a clock and
+  windows in the side walls; outside, a striped canopy over the door, flower boxes along the
+  shop front, planters, a chalkboard and, at the cafés and restaurants, tables on the pavement.
+  The road has a parking lane in setts, a green cycle lane, zebra crossings, manholes and
+  drains; the kerb has planters, bike racks, newspaper boxes and bollards; the far pavement has
+  trees, lamps, benches, bus shelters and a hedge along the park.
+- **Shop interiors**: every business has its own floor and back wall: black-and-white checks and
+  tiles at the burger shop, planks and brick at the coffee shop and furniture store, terracotta
+  and brick at the pizzeria, terrazzo and stripes in the fashion boutique, carpet and wood at the
+  hotel, bare concrete at the factory and warehouse. The walls carry shelves of jars, bottles,
+  plants or books, framed pictures, and plants in the corners.
+- **Beachfront and skyline**: the beach shops have roof terraces with decking, sun loungers under
+  parasols, potted palms and bunting. The city behind the street has shopfronts with awnings on
+  its ground floors, pilasters, balconies or glass walls above, and water towers and aerials on
+  top; its windows light up at night. The gate squares are strung with festoon lights.
+- **Day and night**: the sun sets on every game day. After dark the street lamps throw warm
+  light across the pavement, cars drive with headlights and red tail lights, every dining
+  table has a glowing candle, machines show a pilot light (orange for anything hot, blue
+  for the factory floor), and the businesses you own are lit from inside, so you can tell yours
+  from the ones still for sale. Neon sign edges and nearby surfaces brighten gradually at dusk.
+  Every bulb glows: the strings of bulbs over the shop fronts, the airport runway
+  lights and the control tower beacon, the signal lamps on factory machines, the workbench
+  lamp, hotel bedside lamps and showroom lamps.
+- **Opening hours**: the burger shop, the pizzeria and the petrol station get a late-night rush;
+  the coffee shop and the bakery a morning rush, and they go quiet after dark; the supermarket,
+  fashion and electronics stores, the furniture store and the mall are busier by day and quiet
+  at night. A message says so at nightfall and in the morning, naming your businesses. Fewer
+  people stroll the pavements late at night.
+- **Music**: a calm, cosy soundtrack made up as it plays. Every district has its own slow tune
+  in its own key, on an electric piano, a soft felt piano or a harp, over a warm pad, a round
+  bass and a little room reverb: lazy swung jazz chords for Downtown, a bright harp by the sea,
+  a hushed felt piano in the Luxury District. Home has a quiet tune of its own. The melody wanders up and
+  settles back, and rests every third time round. After dark the music slows a little, plays
+  fewer notes and turns softer and darker; in winter music-box bells join in. It sits under the
+  sound effects.
+- **Street events** (from level 4): a festival brings a crowd, payday makes customers pay more,
+  and a food critic's visit moves your rating up or down depending on how fast you serve them.
+- **Daily challenges** follow the real calendar. Finish all three to build a streak that raises
+  challenge rewards by 10% a day, up to double.
+- **Achievements** pay a one-off bonus for milestones.
+- **Shop styles** repaint any business you own. New colour schemes unlock as you level up.
+
+The Upgrade, Staff, Missions and Map buttons on the right cover levelled upgrades with no cap,
+shop styles, per-employee training, daily and weekly challenges, rotating missions,
+achievements, lifetime stats, the rank ladder, supply contracts and travel between businesses.
+
+## Project layout
+
+```
+src/
+  config/      economy.ts    every balancing number and cost curve
+               businesses.ts burger and coffee shops, the business list, styles, districts
+               pizza.ts      the pizzeria
+               bakery.ts     the bakery
+               supermarket.ts, icecream.ts, carwash.ts   Commercial Street
+               petrol.ts, fashion.ts, electronics.ts     Downtown
+               cinema.ts, gym.ts                         Beachfront
+               furniture.ts, hotel.ts                    Luxury District
+               factory.ts, warehouse.ts                  Industrial Zone
+               mall.ts                                   Financial District
+               airport.ts                                International Hub
+               home.ts       the player's home: the plot, the house and its sixteen pieces
+               version.ts    version name, build number and release date
+               contracts.ts  supply contracts between businesses
+               meta.ts       achievements, regional managers, the daily and weekly challenge pools
+               types.ts      the schema a business definition must follow
+  core/        game.ts       main loop, wallet, XP, missions, events, travel, offline earnings
+               daily.ts      real-calendar daily and weekly challenges, streaks
+               weather.ts    kinds of weather, how one follows another, and the winter calendar
+               state.ts      save format, versioning and migrations
+               release.ts    asks whether a newer release has been published
+               input.ts      floating joystick + keyboard
+               audio.ts      synthesized sound effects, haptics, volume
+               music.ts      the generative soundtrack: tunes, instruments, reverb
+               missions.ts   renewable mission templates
+  world/       site.ts       one running business: stations, customers, staff AI, sales
+               street.ts     road, sidewalks, traffic, scenery, district gates (built lazily going east)
+               shell.ts      building exterior and interior
+               nav.ts        grid A* pathfinding and player collision
+               actors.ts     shared walking/carrying behaviour
+               walkers.ts    passers-by on the pavements
+               winter.ts     snowploughs, the pavement sweeper and snowmen
+               home.ts       the player's home: build pads, the two floors, stairs, cutaway view
+  gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
+               snow.ts       snow settling on every surface that faces up, cleared lanes, falling flakes
+               night.ts      night lights: pools of light and glowing halos, headlights
+               builder.ts    merged vertex-colour geometry helper
+               models.ts     procedural props (grills, counters, cars, trees ...)
+               decor.ts      shop upper floors and interiors, roof terraces, street furniture, festoon lights
+               items.ts      instanced item pool, stacks and flying items
+               characters.ts jointed, instanced people: looks, haircuts, outfits, poses
+               fx.ts, labels.ts
+  ui/          hud.ts        HUD, sheets and modals
+  debug/bot.ts               AI player used by the automated playtest (loaded only with ?bot=1)
+```
+
+### Adding a business
+
+A business is data. Write a `BusinessDef` (see `src/config/pizza.ts` for a compact example) and
+list it in `BUSINESSES` in `src/config/businesses.ts`. It is assembled from four station types, which is what makes each industry play
+differently rather than being a recolour:
+
+- `producer`: makes a product on a timer, optionally consuming an input product (supply chain)
+  and optionally finishing a whole `batch` at once.
+- `service`: a counter, walk-up window, drive-through lane, kerbside delivery hatch or wash bay
+  where queued customers (or vehicles) are served. An empty `menu` makes it a checkout-only
+  till, and services that share a `lane` name are parallel checkouts that shoppers choose
+  between.
+- `shelf`: self-service stock that customers take from and pay for at a service. A customer
+  can visit several shelves. `staleAfter` gives the stock a shelf life.
+- `table`: seating that earns tips and needs cleaning. Its `model` can also be a row of
+  cinema `seats`, a `treadmill` or a `weights` bench, and `stay` sets how long a customer uses it.
+
+Staff are declared with a role (`server`, `hauler` with product routes, `cleaner`, `manager`),
+and every station, hire and expansion carries an `unlock` with a cost and its prerequisites.
+New station models go in `src/gfx/models.ts`.
+
+A business can also name the `district` it stands in (it cannot be bought or travelled to until
+that district opens), give a `weather` table that multiplies its customers by kind of weather,
+and ask the shell for a `forecourt` with a side door and vehicle lanes. A supply contract is one
+line in `src/config/contracts.ts`: who supplies whom, what it costs, and what the buyer gains.
+
+Districts are separated by gates. `GATES` in `src/world/street.ts` lists them from west to east:
+where the arch stands, where the pavement is closed until the district opens, and what the
+billboard says. A district opens when the total earned reaches its `requires` in `DISTRICTS`.
+A business with a `trend` has one shelf product "in fashion" each game day, and a service with
+`model: 'pump'` is a bay that looks and counts as a fuel pump instead of a wash arch.
+A menu entry marked `every` is bought once by every customer (a ticket, a day pass) on top of
+whatever they choose by weight. `shows` gives a business showtimes: a cycle length, how long the
+doors stay open, and how much faster or slower customers arrive in each part of it. `membership`
+lets customers who have used a machine join: the fee, the chance, and how many members each
+machine makes room for. Regional managers are listed in `REGIONAL` in `src/config/meta.ts`.
+A producer's input can `yield` several outputs (one log, three planks). A delivery service with
+`vehicle: 'van'` is visited by vans instead of scooters. A service marked `needsSeat` only draws
+a customer when a clean table is free for them, and its estimated income is capped by how fast
+the tables turn over; with the table model `room` the customer lies down to sleep and leaves
+laundry instead of rubbish. Shelf models `plinth` and `bar` are a showroom stage and a lobby bar.
+A producer's `belts` are conveyors, each bought like a pad, that move its output to another
+machine's input on a timer with nobody carrying it. A producer with `jamEvery` jams after about
+that many units and stands idle until the player or a staff member with the role `mechanic`
+fixes it; how long it is expected to wait is in `ECON.jam`. A delivery service with
+`vehicle: 'truck'` is visited by lorries, and one with `express` sends some couriers on a timer
+who pay a bonus if they are loaded in time. A hauler with `vehicle: 'forklift'` drives one.
+A table with the model `unit` is a shop unit leased to a tenant: `unit` gives its sign, colour
+and kind of shop, the `rent` each visiting shopper leaves on its counter, and how much it `draw`s
+more customers to the whole business. A table's `for` limits it to the customers of one service
+or bank of checkout lanes, and a service's `dineChance` sets how many of its customers go on to
+a table or a unit.
+A business with `departures` has flights: a plane leaves every `every` seconds, and for the last
+`Site.BOARDING` seconds before it does, everyone seated at a table marked `waitFor: 'flight'`
+walks to the boarding door and pays `fee`, or half of it if no
+suitcase of theirs is in the shelf named by `hold`. A service with `drops` leaves one item on a
+producer's output for every customer it serves (a suitcase on the bag belt), and a producer
+with `fed: true` makes nothing by itself.
+Reputation tiers and what they are worth are in `ECON.reputation` in `src/config/economy.ts`.
+
+### Tuning the economy
+
+Change numbers in `src/config/economy.ts` and prices in `src/config/businesses.ts`, then run
+`npm run test:play` to see how the unlock timeline moves. The current curve, measured with the
+AI player from a fresh save:
+
+| Milestone | Game time |
+| --- | --- |
+| First grill, table, cashier, second table | 0:11 to 1:30 |
+| Chef, third table, cleaner, second grill | 2:00 to 5:15 |
+| Takeaway window and clerk | about 8 min |
+| Drive-through and clerk | about 15 to 17 min |
+| Restaurant expansion and five more tables | about 24 to 31 min |
+| Third grill, line cook, manager | about 29 to 38 min |
+| Coffee shop bought, first coffee staff | about 47 to 56 min |
+| Coffee shop manager | about 66 min |
+| Pizzeria bought, kitchen staff, three tables | about 86 to 95 min |
+| Delivery hatch, dispatcher, second oven | about 102 to 111 min |
+| Pizzeria manager | about 2 h 03 min |
+| Bakery bought, donut fryer and rack | about 2 h 35 to 2 h 41 min |
+| Croissant oven and rack, bakers | about 2 h 46 to 2 h 54 min |
+| Bakery manager (all four businesses run themselves) | about 3 h 10 min |
+| Supermarket bought (Commercial Street opens well before, at $250,000 earned) | about 3 h 50 min |
+| Aisles, chillers, second and third checkout lanes | about 3 h 51 to 3 h 58 min |
+| Supermarket manager | about 4 h 15 min |
+| Ice cream shop bought, shakes, walk-up window | about 4 h 32 to 4 h 43 min |
+| Ice cream shop manager | about 4 h 53 min |
+| Car wash bought, second bay, wax | about 5 h 27 to 5 h 41 min |
+| Car wash manager (all seven businesses run themselves) | about 6 h 19 min |
+| Petrol station bought (Downtown opens shortly before, at $100,000,000 earned) | about 6 h 39 min |
+| Second pump, kiosk, third pump | about 6 h 43 to 6 h 52 min |
+| Petrol station manager | about 7 h 02 min |
+| Fashion store bought | about 7 h 54 min |
+| Fashion store manager | about 8 h 30 min |
+| Electronics store bought | about 9 h 03 min |
+| Electronics store manager (all ten businesses run themselves) | about 9 h 38 min |
+
+The AI player spends freely on upgrades between purchases, signs supply contracts and opens
+branches as soon as they are comfortably affordable; a player who saves instead reaches each new
+business sooner. By the end of that run it had earned about $1.4 billion in total, just short of
+the $1.5 billion that opens the Beachfront.
+
+The Beachfront was measured the same way, carrying on from a saved game in which the electronics
+store had just hired its manager:
+
+| Milestone | Time after the electronics store manager |
+| --- | --- |
+| Cinema bought | about 1 h 19 min |
+| Cinema fully fitted out (six rows, both counters, all staff) | about 1 h 47 min |
+| Cinema manager | about 2 h 19 min |
+| Gym bought | about 2 h 54 min |
+| Gym fully fitted out (seven machines, juice window, all staff) | about 3 h 12 min |
+| Gym manager (all twelve businesses run themselves) | about 3 h 42 min |
+
+In that stretch the AI player also hired three regional managers, signed three of the four new contracts
+and opened fourteen more branches, which is where much of the waiting went. It finished with
+about $15.6 billion earned in total and an income of about $87 million a minute.
+
+The Luxury District was measured from that same point, the moment the gym hired its manager:
+
+| Milestone | Time after the gym manager |
+| --- | --- |
+| Furniture store bought (the Luxury District opens shortly before, at $20 billion earned) | about 1 h 20 min |
+| Furniture store fully fitted out (six displays, loading dock, all staff) | about 1 h 41 min |
+| Furniture store manager | about 2 h 12 min |
+| Hotel bought | about 2 h 48 min |
+| Hotel fully fitted out (eight rooms, bar, all staff) | about 3 h 02 min |
+| Hotel manager (all fourteen businesses run themselves) | about 3 h 27 min |
+
+It finished with about $111 billion earned in total and an income of about $900 million a
+minute. No customer left angry at either Luxury business during the run.
+
+The Industrial Zone was measured from that same point, the moment the hotel hired its manager:
+
+| Milestone | Time after the hotel manager |
+| --- | --- |
+| Industrial Zone opens (at $150 billion earned) | about 35 min |
+| Factory bought | about 1 h 20 min |
+| Factory fully fitted out (five machines, three conveyors, all staff) | about 1 h 40 min |
+| Factory manager | about 1 h 53 min |
+| Warehouse bought | about 3 h 44 min |
+| Warehouse fully fitted out (two doors, two sorters, both bays, all staff) | about 3 h 55 min |
+| Warehouse manager (all sixteen businesses run themselves) | about 4 h 17 min |
+
+Most of the wait for the warehouse went on factory branches and upgrades. The AI player
+finished with about $2.2 trillion earned in total and an income of about $20 billion a minute.
+
+The Financial District was measured on from there:
+
+| Milestone | Time after the warehouse manager |
+| --- | --- |
+| Financial District opens (at $3 trillion earned) | about 20 min |
+| Shopping mall bought | about 57 min |
+| Mall fully fitted out (five shop units, food court, all staff) | about 1 h 36 min |
+| Mall manager (all seventeen businesses run themselves) | about 2 h 32 min |
+
+The AI player finished with about $12.5 trillion earned in total and an income of about $140
+billion a minute; the fitted mall alone was estimated at about $78 billion a minute, rent from
+the shop units included.
+
+The International Hub was measured on from there:
+
+| Milestone | Time after the mall manager |
+| --- | --- |
+| International Hub opens (at $20 trillion earned) | about 40 min |
+| Airport bought | about 1 h 24 min |
+| Airport fully fitted out (two desks, six rows of gate seats, duty-free, all staff) | about 1 h 47 min |
+| Airport manager (all eighteen businesses run themselves) | about 2 h 18 min |
+
+The AI player finished with about $67 trillion earned in total and an income of about $980
+billion a minute; the fitted airport alone was estimated at about $800 billion a minute, fares
+included. No passenger left angry during the run.
+
+Going public was measured from that end point: the AI player listed the company with about
+$67.5 trillion earned (259 shares, so every price ×3.59) and started again in the burger shop.
+
+| Milestone | Second company | First company |
+| --- | --- | --- |
+| Takeaway window and clerk | about 30 s | about 8 min |
+| Drive-through and clerk | about 2 min 30 s | about 15 to 17 min |
+| Burger restaurant manager | about 8 min | about 29 to 38 min |
+| Coffee shop bought | about 10 min | about 47 to 56 min |
+| Coffee shop manager | about 15 min | about 66 min |
+
+The second climb runs four to five times faster, which is what a listing should buy: the same
+street, played again with a head start, and a third listing (from $3 trillion more) worth
+another hundred or so shares.
+
+Shares and the listing threshold are `ECON.ipo` in `src/config/economy.ts`; `ipoShares()` and
+`shareMult()` beside it turn earnings into shares and shares into the price multiplier, which
+every business applies through `Site.priceMult`.
+
+Wages and rent accrue through the day and are settled out of at most half of each sale, so a
+business can never be driven into a state the player cannot recover from.
+
+### Saves
+
+Progress is stored in `localStorage` under `empire-street-save`, written every 5 seconds, after
+every purchase, and whenever the page is hidden, closed or frozen. A second copy
+(`empire-street-save-backup`) is refreshed once a minute and is used if the main one is missing
+or cannot be read. `SAVE_VERSION` (currently 2) and the `MIGRATIONS` table in
+`src/core/state.ts` upgrade old saves; new fields and new businesses get defaults automatically.
+Reset lives in Settings and needs two taps.
+
+**Cloud save** (`src/core/cloud.ts`). When the game runs as a claude.ai artifact published with
+the `db` and `user` capabilities, the game is mirrored to a private document per signed-in
+viewer (`data/users/<id>/game`): about every 20 seconds while playing, within a few seconds of a
+purchase, and at once when the page is hidden or closed. Some embedded web views keep no local
+data at all between visits, so there the account copy is the only save, and the rules around it
+are strict:
+
+- Every game carries an `id`, set when it is started. The account's game is only ever written
+  over by a later moment of the same game. An untouched game is never uploaded.
+- On start the game asks the account before anything is built: up to 5 seconds if this device
+  has a save, up to 20 if it has none. An untouched or older local game gives way to the
+  account's one. If the answer arrives after play has begun, the same decision is made then.
+- If the device and the account hold different games that both have progress, nothing is
+  uploaded and the player is asked which one to play. The other is kept in a second document
+  (`previous`) and Settings can swap it back in. "Start over" and restoring a recovery code
+  keep the replaced game there too.
+- Before uploading, the game looks at the account again (at most once a minute), so a save made
+  meanwhile by another device is noticed rather than overwritten.
+- A game saved by a build from before ids (document `save`) is read once and carried over.
+
+`judge()` in `cloud.ts` is the whole decision, and `npm run test:save` covers each case,
+including a browser that stores nothing. Everywhere outside claude.ai there is no such store and
+the feature stays off.
+
+### Which version am I playing?
+
+The top of **Settings** shows the version, the build number and the release date, and the
+loading screen shows the version too. They come from `src/config/version.ts`; bump `VERSION`,
+`BUILD` and `RELEASED` there with every release.
+
+When the game runs as a claude.ai artifact, the artifact's database holds one shared document,
+`meta/release` (`{ build, version }`), written after each publish. The game compares its own
+build number with it on start, whenever Settings is opened and when **Check for update** is
+pressed, and says either "Up to date" or that a newer version is out and the game should be
+closed and opened again. Anywhere else there is nothing to compare with and only the version is
+shown.
+
+**Recovery codes** (`src/core/recovery.ts`). Settings can turn the whole save into a code:
+the JSON, deflated, in URL-safe base64, with a checksum (`ES1.<data>.<check>`, roughly 1,100 to
+2,400 characters). Pasting it on any device shows what it holds and, after a confirmation,
+replaces that device's game. A code is a snapshot of the moment it was made.
+
+**Tester codes.** Typing `ES`, an amount and `K` into the same box adds that many thousand
+dollars on every tap of the button: `ES5K` adds $5,000, `ES250K` adds $250,000. `M` means
+millions (`ES2M`, `ES1.5M`), `B` billions (`ES50B`) and `T` trillions (`ES1T`). They let a tester reach later businesses without playing up to
+them. The pattern is `TEST_CODE` in `src/core/game.ts`; remove it before a public release.
+
+### Performance notes
+
+All static scenery is merged into a handful of meshes sharing one material; items and
+characters are instanced; particles, flying items and floating text are pooled. One shadowed
+light is used. The business you are standing in is fully simulated, and so is any managed
+business within 16 m of you (it stays live until you are 22 m away, so walking along the
+pavement never makes a neighbour flicker on and off). The rest are estimated: a managed one
+pays `ECON.automation` of its estimate straight to the wallet, and one with staff but no
+manager fills its till at `ECON.automation.unattended` of its estimate, up to `unattendedCap`
+seconds of takings. Night lights are not real lights: `src/gfx/night.ts` fakes each one with a
+soft additive disc on the floor and a glowing point sprite at the bulb, merged so that a whole
+street of lamps is two draw calls, and switched off entirely by day. The shadow camera moves in whole texels of its shadow map, so shadow edges
+do not shimmer as the player walks, and the pixel ratio waits longer before rising again each
+time it has had to drop, so it does not see-saw. `Stage.setQuality()` applies the Graphics
+setting; only Auto adapts. Opening hours are `ECON.hours` in `src/config/economy.ts`: when night
+and the morning commute fall, three profiles (late, early, retail) and which business follows
+which. The tunes are `THEMES` in `src/core/music.ts`: eight bars of chord names, a tempo, an
+instrument, a broken-chord pattern and a seed each. `prepare()` voices the chords smoothly in the
+middle of the keyboard (never two notes a semitone apart) and writes an eight-bar pentatonic
+melody from the seed, landing on chord tones on the strong beats. The `Music` class schedules
+eighth notes a little ahead on the audio clock; the tune is chosen by `Game.districtHere()` (or
+`home` inside the house) and switched on a bar line. The renderer lowers its pixel ratio if frames get slow and pauses when the tab is
+hidden. A late-game frame is about 60 draw calls.
+
+### Characters
+
+People are built in `src/gfx/characters.ts` from about twenty kinds of part (body, head with a
+face, upper and lower arms, hands, thighs, shins, shoes, a shared cap of hair plus six haircuts,
+cap, chef's hat, apron, tie, skirt, backpack). Each kind is one instanced mesh, and a part's
+vertex colours shade the colour its owner gives it, so one geometry serves every skin tone and
+outfit. A `Look` says what a person wears; a `Pose` says what they are doing. `draw()` places
+the parts from a small skeleton: knees bend through each stride, shoulders turn against the
+legs, idle people breathe and look around, seated customers eat, scooter riders hold the bars,
+and a happy hop throws both arms up. People too far along the street to be on screen are skipped.
+
+### Packaging
+
+`vite.config.ts` uses relative asset paths, so `dist/` can be dropped into any static host or
+wrapped with Capacitor (`npx cap init`, `webDir: 'dist'`) without code changes. The web app
+manifest and service worker in `public/` make it installable and playable offline when served
+over HTTPS.
+
+See [ROADMAP.md](./ROADMAP.md) for what is built and what comes next.

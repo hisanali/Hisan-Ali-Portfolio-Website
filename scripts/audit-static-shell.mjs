@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
-const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules']);
+const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street']);
 const pages = [];
 
 async function collect(directory) {

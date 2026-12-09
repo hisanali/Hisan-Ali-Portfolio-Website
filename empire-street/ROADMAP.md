@@ -1,0 +1,391 @@
+# Empire Street roadmap
+
+Status key: **Done** is playable now and covered by the automated tests. **Partial** works but is
+deliberately small. **Planned** is designed for in the data model but has no gameplay yet.
+
+## Phase 1: the burger restaurant (done)
+
+- 3D movement with floating joystick, keyboard, collisions and a follow camera
+- Grill production, visible stacks, carrying, counter service, physical cash
+- Customer AI: enter, queue, order, wait, lose patience, pay, dine in, leave
+- Dining tables with tips and trash, bulk orders, VIP customers, rush hours
+- Staff with their own pathfinding and jobs: cashier, chef, line cook, cleaner, window clerks
+- Staff training (speed, work rate, wage) and experience ranks earned on the job
+- Uncapped upgrades for the player and for each business, with visible grill tiers
+- Star rating that responds to service speed and drives customer traffic
+- HUD, upgrade/staff/mission/map/settings sheets, guided first-run goals
+- Autosave with versioned migrations, synthesized audio, haptics, day and night
+
+## Phase 2: growth (done, except where noted)
+
+- Takeaway window and a drive-through with cars that queue on the driveway
+- Restaurant expansion: the building physically grows a second dining room
+- Manager: banks cash, keeps the business earning while you are elsewhere
+- Offline earnings (45% of estimated profit, capped at 3 hours)
+- Second business, Bean Scene: bean crates feed espresso machines (a supply chain), a
+  self-service pastry case, its own staff, upgrades and manager
+- World map with eight districts, business status, and travel between owned businesses
+- Renewable missions, lifetime statistics, seven-step rank ladder
+- **Partial:** districts beyond Maple Neighborhood are listed with unlock thresholds but have no
+  street to walk yet.
+
+## Phase 3: a full first street (done, except where noted)
+
+- Crust & Co., the pizzeria: a two-step kitchen (mixer makes dough, ovens turn it into pizza),
+  dine-in tables, and a delivery hatch where scooter riders queue in a kerbside bay
+- Golden Crumb, the bakery: batch ovens and a fryer, three self-service racks that customers
+  shop from in one visit, a checkout-only till, and stock that goes stale and is charged as
+  waste (with a "Glass Domes" upgrade that extends shelf life)
+- Street events from level 4: festival (more customers), payday (higher prices), food critic
+  (a rating swing and a cash bonus that depend on how they are served)
+- Daily challenges on the real calendar, with a streak that raises rewards
+- 27 achievements built on the recorded statistics, each with a one-off cash bonus
+- Shop styles: six colour schemes per business, unlocked by player level
+- Save format v2 with a migration from v1; `npm run test:phase3` covers all of the above
+- **Partial:** styles recolour trim, awning, counters and sign as one scheme; choosing floor,
+  wall and uniform colours separately is not built.
+
+## Phase 3b: Commercial Street (done, except where noted)
+
+- Commercial Street, a second walkable district behind a gate at the east end of the first
+  street. It opens at $250,000 earned and is built on demand as the player walks towards it.
+- Fresh Basket, the supermarket: stock-room pallets, aisles and chillers, and three checkout
+  lanes that shoppers choose between by queue length.
+- Polar Scoop, the ice cream shop: soft serve, shakes blended from milk, a counter and a
+  walk-up window on the pavement.
+- Sparkle Bay, the car wash: a forecourt, two wash bays that cars queue for and drive through,
+  soap and wax tanks, and an exit lane behind the building.
+- Weather: sun, cloud, rain and heat waves, shown in the sky and on the clock, with a different
+  effect on each business.
+- Supply contracts: six one-off deals in which one owned business supplies another (cheaper
+  goods, better prices or more customers for the one supplied). The supplier needs a manager.
+- Weekly challenges, Monday to Sunday, with rewards that follow the size of the business and a
+  bonus chest for finishing all three.
+- Power cut street event: machines stop and tills slow until the breaker by the shop door is
+  reset, by the player for a bonus or by the manager after a wait.
+- Six more achievements (33 in all); `npm run test:commercial` covers all of the above.
+- **Partial:** a contract is a permanent bonus paid for once. Goods are not physically carried
+  from the supplier to the buyer, and there is no running price to renegotiate.
+
+## Phase 4a: Downtown (done)
+
+- District gates are a list, so the street keeps growing east. Downtown opens at $100,000,000
+  earned, behind a second gate and a square past the car wash. Later districts were re-priced to
+  follow the real pace of the game (Beachfront $1.5B, Luxury $20B, Industrial $250B, Financial
+  $3T, International $20T).
+- Turbo Fuel, the petrol station: three pumps on a forecourt, fuel and oil carried from the
+  store room, and a snack kiosk with its own till and staff.
+- Thread & Co., the fashion store: three clothing lines, two tills, and a line that is in fashion
+  each game day (sells for 60% more and nearly every shopper wants it).
+- Volt House, the electronics store: parts are assembled into phones and laptops on workbenches
+  before they reach the display tables.
+- Branches: a managed business can be opened again in another town up to five times; each branch
+  pays half of what the original earns.
+- Three more supply contracts (nine in all) and four more achievements (37 in all).
+- The version, build number and release date are shown in Settings and on the loading screen,
+  with a check for a newer release.
+- `npm run test:downtown` covers all of the above.
+
+## Phase 4b, part one: the Beachfront (done)
+
+- The Beachfront opens at $1,500,000,000 earned, behind a third gate and a promenade past the
+  electronics store. Sand, palms and the sea replace the towers behind the shops.
+- Starlight Cinema: a ticket for every customer plus popcorn and soda, six rows of seats facing
+  a screen, an usher, a ticket window on the street, and showtimes: three shows a game day, with
+  a rush while the doors are open and a lull in between.
+- Iron Tide Gym: day passes with towels from the laundry, three treadmills and four weights
+  benches, a smoothie bar with a juice window, and members who pay a fee every morning.
+- Regional managers: one per district, hired from the map once every business there has its
+  own manager. The district then earns 90% instead of 60% while the player is away and 70%
+  instead of 45% while the game is closed.
+- Four more supply contracts (13 in all) and five more achievements (42 in all).
+- New engine pieces any later business can use: menu items every customer buys, seating with
+  its own model and length of stay, showtime traffic cycles, and memberships.
+
+## Phase 4b, part two: the Luxury District (done)
+
+- The Luxury District opens at $20,000,000,000 earned, behind a fourth gate and a marble square
+  with a fountain past the gym. Clipped trees and pale stone replace the sand.
+- Oak & Ember, the furniture store: timber, a sawmill that cuts three planks from a log, three
+  workshops, six showroom displays, two sales desks and a loading dock served by delivery vans.
+- The Gilded Key, the hotel: key cards at reception, eight rooms where guests sleep, two
+  housekeepers, breakfast from the kitchen and champagne at the lobby bar. Guests only arrive
+  when a clean room is free.
+- Reputation tiers per district (Local, Well Known, Popular, Famous, Legendary): earned by
+  serving customers, never lost once reached, worth up to 15% on prices and 2.5 times the VIPs.
+  Games saved before this start each district with a point for every customer already served.
+- A fifth regional manager, four more supply contracts (17 in all) and five more achievements
+  (47 in all).
+- New engine pieces any later business can use: delivery vans, services that wait for a free
+  table, and tables where the customer lies down.
+- `npm run test:luxury` covers all of the above.
+
+## Phase 4b, part three: the Industrial Zone (done)
+
+- The Industrial Zone opens at $150,000,000,000 earned, behind a fifth gate and a works yard
+  with a water tower past the hotel. Containers and chimneys stand behind the works.
+- Cogwell Works, the factory: a steel delivery, a press that stamps three panels from a coil,
+  an assembly line for washing machines, a CNC mill for gearboxes and a robot cell for robot
+  arms. Three overhead conveyors move goods between machines by themselves. Machines jam after a
+  run of work and stand idle until the player or a mechanic fixes them. Trade customers buy at
+  the counter and lorries load at the bay.
+- Northgate Logistics, the warehouse: two inbound doors where lorries drop pallets, two sorters
+  that break each pallet into six parcels, forklift drivers, a collection point, a courier hatch
+  where some couriers are on an express run and pay double if loaded in time, and an outbound
+  bay for lorries.
+- A sixth regional manager, five more supply contracts (22 in all) and four more achievements
+  (51 in all).
+- New engine pieces any later business can use: conveyors, machines that jam, mechanics,
+  lorries, express orders with a deadline and forklift drivers.
+- Tester codes take `B` and `T` as well as `K` and `M`.
+- `npm run test:industrial` covers all of the above.
+
+## Phase 4b, part four: the Financial District (done)
+
+- The Financial District opens at $3,000,000,000,000 earned, behind a sixth gate past the
+  warehouse: a granite square with a bronze bull and flags, glass towers behind, and a bank at
+  the end of the street.
+- Grand Arcade, the shopping mall: a department store with handbag displays, perfume counters
+  and two checkout lanes; five shop units along the back wall, leased to a florist, a games
+  shop, a watchmaker, a sweet shop and a bookshop, each with its tenant behind the counter; and
+  a food court with a noodle wok, a bubble tea bar and four tables.
+- Shoppers who have paid drop in at a unit, and each visit leaves the mall rent on that unit's
+  counter. Every open unit draws more shoppers to the mall. Away income counts the rent, as far
+  as the displays are stocked.
+- A seventh regional manager, three more supply contracts (25 in all) and three more
+  achievements (54 in all).
+- New engine pieces: leased units, tables kept for the customers of one service, and a chance
+  per service of going on to a table.
+- `npm run test:financial` covers all of the above.
+
+## Phase 4b, part five: the International Hub (done)
+
+- The International Hub opens at $20,000,000,000,000 earned, behind a seventh and last gate past
+  the mall: a square with a globe and seven flags, the airport's apron and runway behind it with
+  a control tower and a hangar, and a multi-storey car park closing off the end of the street.
+- Skyline International, the airport: a boarding pass printer, two check-in desks, a bag belt
+  and the plane's hold, a duty-free shop with souvenirs and chocolates, and six rows of gate
+  seats behind a window wall onto the apron.
+- Passengers check in, drop a suitcase on the belt and wait at the gate. A plane leaves every 50
+  seconds with everyone seated: each pays the fare, or half of it if their suitcase did not make
+  it into the hold, and walks out through the boarding door. A countdown hangs over the door.
+- The plane is a model of its own: the jet bridge pulls back, it taxis off and takes off, and
+  the next one glides in over the rooftops, lands at the stand and the bridge goes out again.
+- Away income counts the fares, as far as there are boarding passes and seats for everyone.
+- An eighth regional manager, three more supply contracts (28 in all) and three more
+  achievements (57 in all).
+- New engine pieces: departures on a timetable, seats that hold their customers until the
+  flight leaves, services that leave something behind on a producer, and producers fed only by
+  customers.
+- `npm run test:international` covers all of the above.
+
+## Phase 5, part one: going public (done)
+
+- The Stock Exchange stands in the Financial District's square, behind the bronze bull: steps,
+  six columns, a stepped pediment, two flags and a green ticker board. Standing on the gilt bell
+  in front of it opens the offer; walking across it does not.
+- The exchange lists a company that has earned $3 trillion since its last listing, for
+  floor(√(earnings in billions)) shares. Each share adds 1% to every sale, fee, fare, rent and
+  estimate, for good. The offer shows the shares held, the shares on offer, the multiplier
+  before and after, and exactly what is sold and what is kept. Listing needs a second tap.
+- A listing sells every business with its upgrades, staff, cash, contracts, branches and
+  regional managers, and closes every gate again. Level, XP, reputation, achievements, stats,
+  daily and weekly challenges, shop styles, settings and the game's id are kept, so the account
+  save treats it as the same game moving on. The new company opens with a "The bell rings!"
+  welcome, shown once.
+- Ranks and achievements count everything ever earned, across listings. Three new achievements
+  (60 in all): Opening Bell, Serial Founder (three listings) and Blue Chip (1,000 shares). The
+  map has a Stock market section, and the empire card shows the shares held.
+- Measured with the AI player: the second company reaches the coffee shop manager in about 15
+  minutes, against 66 the first time.
+- `npm run test:public` covers all of the above.
+
+Alongside it, from player reports:
+
+- Shops no longer stop when the player walks away. Managed businesses within 16 m keep running
+  in full on screen. A business with staff at the till but no manager stays open: 30% of its
+  estimate waits in the till, up to fifteen minutes of takings. Managed ones still pay 60% (90%
+  with a regional manager) straight to the wallet.
+- Every owned business has a waste bin just inside the door. Walking past it with full hands
+  tips everything in, so the player never waits for a counter to free up.
+- Flicker: the shadow camera now moves in whole shadow-map texels, so shadow edges no longer
+  shimmer while walking, and the adaptive resolution waits longer before rising again after each
+  drop instead of see-sawing.
+- Every station was checked against the walls of its building from all three camera angles.
+  The only things that reach outside are the service windows built to: the drive-through, the
+  takeaway, delivery, walk-up and juice windows, docks and truck bays.
+
+## Night and the gates (done)
+
+- The district gates were redesigned after a player could not read the Financial District's
+  sign: the pole of the old arch stood in front of the billboard in every camera view. The
+  billboard now stands between two pylons in the district's colour with pennants along the top,
+  the pavement is marked by two low lantern pillars instead, and no street lamp stands in front
+  of a gate. The Stock Exchange sign is larger and sits below the billboard, clear of the buttons.
+  A test casts rays from the camera to the billboard in all three views.
+- Nights are darker and lit for a cosy feel rather than flooded: small warm pools under the
+  street lamps and the gate lanterns, headlights and tail lights on every car, van, lorry and
+  scooter, a flickering candle on every dining table, pilot lights on machines, and warm
+  downlights inside the businesses you own. All of it fades in at dusk and costs nothing by day.
+
+## Living night and phone polish (done)
+
+- Opening hours: a late-night rush at the burger shop, the pizzeria and the petrol station, a
+  morning rush at the coffee shop and the bakery, and shops that are busier by day and quiet at
+  night. Nightfall and the morning rush are announced, naming the player's own businesses.
+- Neon signs: every owned business's sign has a neon tube round it that stutters on at dusk, in
+  three groups so the street lights up one shop after another, with a glow above and a little
+  colour on the floor below.
+- Every lamp gives light: the bulb strings over the shop fronts, the runway lights and the tower
+  beacon, machine signal lamps, the workbench lamp, hotel bedside lamps and showroom lamps all
+  glow and light the ground around them, instead of showing as plain dots.
+- Fewer passers-by late at night.
+- Music: a tune for each of the eight districts, each in its own key, tempo and feel, changing
+  on a bar line as the player walks through a gate. After dark it is quieter, lower and sparser.
+- Graphics setting: Auto (adaptive, as before), Low (no shadows, pixel ratio at most 1.25, fewer
+  passers-by) and High (pixel ratio up to 2.5, a 2048 shadow map, never lowered). Saved.
+- `npm run test:night` covers all of the above.
+
+## Your home, and a new airliner (done)
+
+- The player's own home on a plot at the west end of the street, past the burger shop, where an
+  empty laundromat used to stand: a fenced plot with a FOR SALE board, built pad by pad.
+- Sixteen pieces from $20,000 to $500,000,000: the plot, the ground floor, a garden, a kitchen,
+  a living room, a dining table, a staircase, the first floor, a bedroom, a bathroom, a study, a
+  balcony, a garage, a sports car, garden lights and a swimming pool.
+- Two real floors: the player walks in through the front door and up a fourteen-step staircase
+  to the first floor, with collision on each floor, a rail round the stairwell and a door onto
+  the balcony once it is built. The camera rises with the player.
+- A cutaway view: from outside the house has its roof; inside the ground floor, the upper floor
+  and the walls nearest the camera are hidden; upstairs, only the roof and the near walls go.
+- Comfort: every piece adds 1 to 3 points, each worth 1% on every price on the street (21% for
+  the finished home). The bedroom adds 2 hours of offline earnings.
+- Windows glow at night; garden lights along the path and over the garden.
+- A one-time message pointing to the plot, a Your home entry on the map with travel, two new
+  achievements (Home Sweet Home and Dream Home), and the home is kept on going public.
+- The airliner rebuilt: a rounded fuselage with a proper nose, windscreen and tail cone,
+  swept wings joined to the body with flaps and winglets, engines on pylons under the wings, a
+  tail fin and tailplanes, a belly fairing, landing gear, doors, and red, green and white
+  navigation lights with a red beacon.
+- Boarding fixed: passengers used to walk to the plane after it had pushed back. Boarding is now
+  called twelve seconds before departure, while the plane is at the bridge; each passenger pays
+  as they go through the door, and the door closes when the plane leaves.
+- `npm run test:home` covers the home; `npm run test:international` checks that nobody boards
+  after the door closes.
+
+## Phase 5, part two: the wider empire (planned)
+
+- A second city: a new street reached from the International Hub, with its own districts.
+- Investors: a board that sets a goal for each listing and pays extra shares for meeting it.
+- Progress is never reset except by a listing the player confirms.
+
+## Flicker while walking (done)
+
+- Separated overlapping faces on shop signs, door frames, planters, shelves, tills and home windows.
+- Trimmed the last skyline building in each district to fit its lot.
+- Shop floors, wall finishes and pavement use distance-filtered textures. The shadow camera covers the visible floor and walls through the supported zoom range.
+- `npm run test:flicker` measures overlapping faces in the built city and checks shop wall tops and door frames. Its thresholds allow for small residual overlaps.
+
+## Cosy music (done)
+
+- A new soundtrack, made up as it plays from the chords of each tune: an electric piano, a felt
+  piano or a harp over a warm pad and a round bass, with a soft room reverb.
+- Nine tunes: one for each of the eight districts and a quiet one at home.
+- Smooth chord voicings and a wandering eight-bar melody that rests every third time round.
+- Slower, sparser, softer and darker at night; music-box bells in winter.
+- Mixed under the sound effects.
+- `npm run test:night` plays every tune offline (never silent, never clipping, quieter at night,
+  bells in winter); `npm run test:home` checks the home tune.
+
+## The snow season (done)
+
+- Winter on the last two days of every eight-day game year, once Commercial Street is open, with
+  messages when it arrives and when spring comes.
+- Snow settles on every surface that faces up, drawn by the shared street material, so the whole
+  city turns white without building anything twice. Strips of texture along the street keep it
+  out of every shop, the house and the pool, and off the sea, and record what has been cleared.
+- Falling snowflakes, a paler winter sky and light bouncing up off the snow.
+- Winter weather (snow, cloud or sun), a snow column in every business's weather table, and a
+  snowflake on the clock.
+- Two snowploughs with blades, salt spinners and amber beacons, one each way; the traffic queues
+  behind the westbound one; ploughed lanes are dark and wet and fill in again while it snows.
+- A pavement sweeper with a spinning brush that waits for people in its way.
+- Snowmen on the far pavement, and in the little plaza by the coffee shop.
+- `npm run test:winter` covers the calendar, the settling and thaw, where snow lies, the weather
+  and trade, the ploughs, the traffic queue, the sweeper and a reload in winter.
+
+## The city makeover, part one (done)
+
+- Upper floors over every shop, in a style for each district, with windows, flower boxes or
+  shutters, a cornice and roof clutter. Not at the Beachfront or the airport, where the view
+  behind is the point.
+- Shop dressing: a tiled border, panelling, a clock, side windows, flower boxes on the front
+  wall, planters and a chalkboard by the door, a striped door canopy and café tables outside the
+  burger shop, coffee shop, pizzeria, bakery, ice cream parlour, gym and hotel. All of it stands
+  against the shop front, so the pavement stays clear to walk along.
+- The street: a parking lane in setts, a green cycle lane, zebra crossings at the plaza and every
+  gate, manholes, drains, kerb furniture (planters, bike racks, newspaper boxes, bollards), and a
+  far pavement with trees in pits, lamps, benches, bus shelters and a hedge.
+- The camera looks a little further into the shops, so less of the screen is road.
+- The repeated ground detail is split into 40 m chunks so only what is on screen is drawn: the
+  street draws fewer triangles than before the makeover.
+- Part two followed straight after (below).
+
+## The city makeover, part two (done)
+
+- Interiors per business: a floor (checks, planks, tiles, terrazzo, concrete or carpet) with a
+  darker border, a back wall finish (brick, tiles, wood, stripes or plain paint) above the
+  panelling, and wall shelves of jars, bottles, plants or books, or framed pictures, in the
+  corners. Corner plants stand where they block no station, pad or door.
+- The Beachfront: each shop you own there gets a roof terrace with decking, a white rail, loungers
+  under parasols, potted palms and a line of flags, instead of upper floors.
+- The skyline: four kinds of backdrop building (plain, pilastered, with balconies, glass curtain
+  wall), tall ones stepping back near the top, a ground floor of shops with an awning band, and
+  water towers, aerials or air-conditioning units on the roof. Night windows line up with the new
+  window grid.
+- The gate squares: festoon lights strung from the gate posts to two poles at the back of each
+  square, glowing after dark (not at the Financial District gate).
+
+## Look and feel pass (done)
+
+- Characters rebuilt as jointed figures: shaped bodies, faces, elbows and knees, hands, shoes,
+  six haircuts, skirts, shorts, backpacks, aprons for staff, a shirt front and tie for managers.
+- Walk, idle, carry, sit-and-eat, ride and cheer poses.
+- Passers-by on both pavements; delivery scooters have a real rider.
+- Camera zoom: three levels in Settings, pinch and mouse wheel, saved with the game. The default
+  view stands further back than before, with a ring on the ground under the player.
+- Chairs lowered to fit seated customers.
+
+## Save safety (done)
+
+A player lost their game: their app kept no local data between visits, the account was slow to
+answer, a new game started, and once it had been open as long as the saved one it was uploaded
+over it. Saves are now tied to a game id instead of compared by play time.
+
+- The account's game is only replaced by a later moment of the same game.
+- The start screen waits for the account when the device has no save.
+- Two different games with progress are put to the player; the one not chosen is kept as the
+  previous game and can be brought back from Settings.
+- Settings shows when the account was last saved and has a Save now button.
+
+## Platform and polish backlog
+
+- Capacitor wrapper for iOS and Android, native haptics and status-bar handling
+- Localization: all player-facing text already lives in config and `ui/hud.ts`
+
+## Monetization
+
+None is implemented, and nothing in the game is balanced around it. If it is ever added, the
+natural hooks already exist as single functions: opt-in rewarded boosts would call
+`Game.addCash(..., bonus = true)` or set a timed multiplier, and cosmetic purchases would write
+to the business theme. There will be no forced ads and no paywalled progression.
+
+## Engineering rules for future phases
+
+- A new industry should be a new `BusinessDef` plus models. If it needs a mechanic the four
+  station types cannot express, add an option or a station type rather than special-casing a
+  business (delivery hatches, batches and shelf life were all added this way).
+- Balance changes go in `src/config/economy.ts` and are checked with `npm run test:play`.
+- A change to the save shape that is not just a new field with a default bumps `SAVE_VERSION`
+  and adds a migration (new fields are filled in by `migrate()`).
+- Keep a frame at a few dozen draw calls: merge static geometry, instance anything repeated.

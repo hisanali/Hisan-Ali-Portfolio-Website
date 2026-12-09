@@ -1,0 +1,67 @@
+import type { PumpTicket } from '../gfx/turbo-fuel';
+import type { WashPhase } from '../gfx/sparkle-bay';
+import type { FurniturePiece, LoadState } from '../gfx/furniture-pickup';
+import type { ItemKind } from '../config/types';
+import type { SaveData } from '../core/state';
+import type { CharacterRenderer } from '../gfx/characters';
+import type { Bubbles } from '../gfx/labels';
+import type { Profile } from './avatar';
+import type { Reaction } from './reactions';
+
+export interface Position {
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  stride: number;
+}
+export interface PlayerState {
+  pose: Position;
+  carry: [string, ItemKind][];
+}
+export interface Member {
+  number: number;
+  profile: Profile;
+  state: PlayerState | null;
+  reaction?: { id: Reaction; remaining: number; paired?: boolean };
+}
+export interface Welcome {
+  number: number;
+  host: boolean;
+  foodPass?: boolean;
+  world: SaveData | null;
+  players: Member[];
+}
+export type Vehicle = {
+  id: number;
+  pickup?: boolean;
+  pump?: PumpTicket;
+  wash?: { bay: string; phase: WashPhase };
+  cargo?: FurniturePiece[];
+  loading?: LoadState;
+  indicator?: boolean;
+  brakes?: number;
+  kind: 'truck' | 'van' | 'scooter' | 'car';
+  color: number;
+  x: number;
+  z: number;
+  rot: number;
+};
+export interface CashPickup {
+  player: number;
+  site: string;
+  station: string;
+  amount: number;
+  remaining: number;
+}
+
+export type SceneCharacter = Parameters<CharacterRenderer['draw']>;
+export interface StreetScene {
+  chars: SceneCharacter[];
+  charIds?: number[];
+  bubbles: Parameters<Bubbles['draw']>[];
+  cars: Vehicle[];
+  kitchens?: string[];
+  screenClock?: number;
+  players: Record<number, PlayerState>;
+}

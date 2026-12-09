@@ -146,5 +146,6 @@
  "re:^(.+?)s is above the 30\\-second limit guides cite for ads\\. Cut it down\\.$": "$1 ثانية أطول من حد الـ 30 ثانية الذي تذكره الأدلة للإعلانات. اختصره.",
  "re:^(.+?)s is allowed, but completion drops fast after 10–15 seconds\\. Try a 6–10s cut\\.$": "$1 ثانية مسموح بها، لكن نسبة المشاهدة الكاملة تنخفض بسرعة بعد 10–15 ثانية. جرّب نسخة من 6–10 ثوانٍ.",
  "re:^(.+?)s: short enough to finish\\.$": "$1 ثانية: قصير بما يكفي لمشاهدته حتى النهاية.",
- "re:^(.+?) problem(.+?) the Status interface or viewer behaviour would expose\\.$": "$1 مشكلات ستكشفها واجهة الحالة أو سلوك المشاهدين."
+ "re:^(.+?) problem(.+?) the Status interface or viewer behaviour would expose\\.$": "$1 مشكلات ستكشفها واجهة الحالة أو سلوك المشاهدين.",
+ "The 24-Hour Placement Most Brands Haven’t Tried": "فرصة إعلانية تدوم ٢٤ ساعة ولم تجرّبها معظم العلامات التجارية"
 }

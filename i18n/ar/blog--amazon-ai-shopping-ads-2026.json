@@ -124,5 +124,6 @@
  "Prompt click, vs +$0.38 standard. Prompt clicks earn more per click if the lift holds.": "نقرة اقتراح، مقابل +$0.38 للنقرة العادية. تربح نقرات الاقتراحات أكثر لكل نقرة إذا صمدت الزيادة.",
  "vs 3.75× on standard clicks.": "مقابل 3.75× في النقرات العادية.",
  "re:^Prompt click, vs (.+?) on a standard click\\.$": "للنقرة من الطلب النصي، مقابل $1 للنقرة العادية.",
- "re:^vs (.+?)× on standard clicks\\.$": "مقابل $1× للنقرات العادية."
+ "re:^vs (.+?)× on standard clicks\\.$": "مقابل $1× للنقرات العادية.",
+ "Inside Sponsored Prompts": "كيف تظهر الإعلانات ضمن الاقتراحات المموّلة؟"
 }

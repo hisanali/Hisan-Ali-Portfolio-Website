@@ -39,13 +39,27 @@
   const cards = new Map($$('[data-sv-card]').map((card) => [card.dataset.svCard, card]));
   const logo = (key) => `<span class="s-logo" style="--brand:${data.colors[key] || '#333'}"><svg aria-hidden="true"><use href="#sv-l-${key}"/></svg></span>`;
 
+  const arabic = new URLSearchParams(location.search).get('lang') === 'ar';
+  const serviceNames = { strategy: 'الاستراتيجية والنمو', websites: 'المواقع وصفحات الهبوط', creative: 'التصميم الإبداعي', 'google-ads': 'إعلانات جوجل', 'meta-ads': 'إعلانات منصات التواصل', 'social-media': 'إدارة منصات التواصل', video: 'الفيديو والريلز', ai: 'الذكاء الاصطناعي والأتمتة', seo: 'تحسين محركات البحث', analytics: 'التحليلات والتتبّع' };
+  const goalNames = { leads: 'زيادة الاستفسارات', launch: 'إطلاق مشروع جديد', sales: 'زيادة المبيعات الإلكترونية', found: 'تحسين الظهور في جوجل', social: 'تطوير الحضور على منصات التواصل', clarity: 'معرفة القنوات التي تحقّق نتائج', automate: 'توفير الوقت باستخدام الذكاء الاصطناعي' };
+  const timeline = { 'As soon as possible': 'في أقرب وقت', 'Within a month': 'خلال شهر', 'This quarter': 'خلال هذا الربع', 'Just exploring': 'ما زلت أستكشف الخيارات' };
+
   const contactUrl = () => {
     const ids = picked();
-    if (!ids.length && !state.goal && !state.when) return '/contact/';
-    const url = new URL('/contact/', location.origin);
+    if (!ids.length && !state.goal && !state.when) return arabic ? '/ar/contact/' : '/contact/';
+    const url = new URL(arabic ? '/ar/contact/' : '/contact/', location.origin);
     const goal = state.goal ? data.goals[state.goal] : null;
     url.searchParams.set('service', ids.length === 1 ? data.services[ids[0]].contact : 'consultation');
     if (goal?.goal) url.searchParams.set('goal', goal.goal);
+    if (arabic) {
+      const lines = ['مرحبًا حسان،', ''];
+      if (state.goal) lines.push('هدفي: ' + goalNames[state.goal]);
+      if (ids.length) lines.push('الخدمات التي أحتاج إليها: ' + ids.map(id => serviceNames[id]).join('، '));
+      if (state.when && timeline[state.when]) lines.push('الموعد المناسب: ' + timeline[state.when]);
+      lines.push('', 'نبذة عن مشروعي والتحدي الذي أواجهه: ');
+      url.searchParams.set('draft', lines.join('\n'));
+      return url.pathname + url.search + '#brief';
+    }
     const lines = ['Hi Hisan,', ''];
     if (goal) lines.push(`What I need: ${goal.label.replace('’', "'")}`);
     if (ids.length) lines.push(`Services I'm interested in: ${ids.map((id) => data.services[id].name).join(', ')}`);
@@ -195,13 +209,13 @@
       tray.hidden = ids.length === 0;
       document.documentElement.classList.toggle('has-brief', ids.length > 0);
       trayCount.textContent = ids.length;
-      if (traySummary) traySummary.textContent = `${ids.length} service${ids.length === 1 ? '' : 's'} in brief`;
+      if (traySummary) traySummary.textContent = arabic ? `عدد الخدمات المختارة: ${ids.length}` : `${ids.length} service${ids.length === 1 ? '' : 's'} in brief`;
       trayList.replaceChildren(...ids.map((id) => {
         const item = document.createElement('li');
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.dataset.svRemove = id;
-        remove.setAttribute('aria-label', `Remove ${data.services[id].name} from brief`);
+        remove.setAttribute('aria-label', arabic ? 'إزالة ' + serviceNames[id] + ' من الطلب' : `Remove ${data.services[id].name} from brief`);
         remove.innerHTML = `${data.services[id].short}${CLOSE}`;
         item.append(remove);
         return item;

@@ -1,0 +1,1155 @@
+import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
+import * as THREE from 'three';
+import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
+import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
+import { newspaperBox } from '../gfx/newspaper-boxes';
+import { bikeRack } from '../gfx/bicycles';
+import { pavedStrip, roadSurface } from '../gfx/surfaces';
+import { signMesh } from '../gfx/labels';
+import * as M from '../gfx/models';
+import * as D from '../gfx/decor';
+import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
+import { HOME } from '../config/home';
+import type { Stage } from '../gfx/stage';
+import type { AABB } from './nav';
+
+// The neighbourhood around the shops: road, sidewalks, trees, parked cars, backdrop
+// buildings and ambient traffic. Static geometry is merged into a few meshes; the far
+// east end of the street is built lazily when the player first walks toward it.
+
+export const SIDEWALK_Z = 3.3;
+const ALLEY_BACK = -18.9;
+const ALLEY_FRONT = -13.5;
+// West of the drive-through the home occupies part of the alley strip. Use the
+// centre of the remaining asphalt so the whole car clears the garden fence.
+export const DRIVE_EXIT_Z = (ALLEY_BACK + HOME.z0) / 2;
+
+/** Tyres follow the dropped kerb and descend onto the service road behind the shops. */
+export function vehicleGround(z: number) {
+  const street = THREE.MathUtils.smoothstep(z, SIDEWALK_Z - 0.3, SIDEWALK_Z + 0.4);
+  const alley = 1 - THREE.MathUtils.smoothstep(z, -15.4, -13.0);
+  return -0.12 * Math.max(street, alley);
+}
+
+export const WORLD_X0 = -41;
+
+export interface GateDef {
+  district: string;
+  /** Where the arch stands. */
+  x: number;
+  /** Where the pavement is closed off until the district opens. */
+  wall: number;
+  sign: string; bg: string; fg: string; post: number;
+  /** Said once, when the district opens. */
+  opened: string;
+}
+
+/** District gates along the street, west to east. */
+export const GATES: GateDef[] = [
+  { district: 'commercial', x: 81, wall: 77, sign: 'COMMERCIAL STREET', bg: '#f2a65a', fg: '#3a2a05', post: 0xf2a65a,
+    opened: 'Commercial Street is open! Walk east past the bakery' },
+  { district: 'downtown', x: 153.6, wall: 150, sign: 'DOWNTOWN', bg: '#4c8df6', fg: '#ffffff', post: 0x4c8df6,
+    opened: 'Downtown is open! Walk east past the car wash' },
+  { district: 'beach', x: 236.6, wall: 233, sign: 'BEACHFRONT', bg: '#29b6c9', fg: '#ffffff', post: 0x29b6c9,
+    opened: 'The Beachfront is open! Walk east past the electronics store' },
+  { district: 'luxury', x: 293.6, wall: 290, sign: 'LUXURY DISTRICT', bg: '#a36bf2', fg: '#ffffff', post: 0xa36bf2,
+    opened: 'The Luxury District is open! Walk east past the gym' },
+  { district: 'industrial', x: 354.6, wall: 351, sign: 'INDUSTRIAL ZONE', bg: '#7b8794', fg: '#ffffff', post: 0x7b8794,
+    opened: 'The Industrial Zone is open! Walk east past the hotel' },
+  { district: 'financial', x: 420.6, wall: 417, sign: 'FINANCIAL DISTRICT', bg: '#2fa66a', fg: '#ffffff', post: 0x2fa66a,
+    opened: 'The Financial District is open! Walk east past the warehouse' },
+  { district: 'international', x: 474.6, wall: 471, sign: 'INTERNATIONAL HUB', bg: '#e2507a', fg: '#ffffff', post: 0xe2507a,
+    opened: 'The International Hub is open! Walk east past the mall' },
+];
+/** East end of the street once every gate has opened. */
+export const WORLD_END = 531;
+/** Where the Industrial Zone ends and the Financial District's square begins. */
+const INDUSTRIAL_END = 413.9;
+/** Where the Financial District ends and the International Hub's square begins. */
+const FINANCIAL_END = 467.9;
+/** How far the ground, the road and the park run east. */
+const GROUND_END = 620;
+/** Where the Luxury District's avenue ends and the Industrial Zone's square begins. */
+const LUXURY_END = 347.9;
+/** Where the beach behind the shops gives way to the Luxury District's avenue. */
+const BEACH_END = 300.4;
+
+/**
+ * The Stock Exchange's pad on the pavement at the Financial District's gate: standing on it opens
+ * the exchange, where the player can take the company public.
+ */
+export const EXCHANGE = { x: GATES[5].x + 3.4, z: 1.3, r: 0.85 };
+
+/** How far east the player can walk when the first `open` gates are open. */
+export function eastLimit(open: number): number {
+  return open < GATES.length ? GATES[open].wall : WORLD_END;
+}
+
+const ASPHALT = 0x5b6170;
+const PAVING = 0xd9d4c8;
+const PAVING_D = 0xc7c1b3;
+const GRASS = 0x8fd17a;
+const GRASS_D = 0x7cc46a;
+const SAND = 0xf0e2bd;
+const SAND_D = 0xe4d3a6;
+const SEA = 0x3fb6d8;
+const MARBLE = 0xf4efe6;
+const MARBLE_D = 0xe3dccf;
+const GILT = 0xd9b24a;
+const CONCRETE = 0xc9ccd1;
+const CONCRETE_D = 0xb5b9bf;
+const HAZARD = 0xf2c230;
+const GRANITE = 0xd8dde2;
+const GRANITE_D = 0xc3cad1;
+const TERRAZZO = 0xf1e4e8;
+const TERRAZZO_D = 0xe2cfd5;
+const TARMAC = 0x737a87;
+
+interface Traffic { mesh: THREE.Mesh; x: number; speed: number }
+
+/**
+ * Stretches of the near pavement's kerb that street furniture keeps clear of: shop doors, street
+ * windows and delivery hatches, forecourts and driveways, the home's gate and drive, the
+ * pizzeria's scooter bay and every district gate.
+ */
+const KERB_CLEAR: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  for (const b of BUSINESSES) {
+    const sh = b.shell;
+    out.push([b.lotX + sh.door[0] - 1.2, b.lotX + sh.door[1] + 1.2]);
+    for (const st of b.stations) if (st.type === 'service' && st.z > -0.6) out.push([b.lotX + st.x - 2.8, b.lotX + st.x + 2.8]);
+    for (const [a, c] of sh.frontWindows ?? []) out.push([b.lotX + a - 1.5, b.lotX + c + 1.5]);
+    if (sh.forecourt) out.push([b.lotX - sh.forecourt - 1, b.lotX + 1]);
+    if (b.driveway) out.push([b.lotX + b.driveway.x0 - 1, b.lotX + b.driveway.x1 + 1]);
+  }
+  out.push([HOME.gate[0] - 1, HOME.gate[1] + 1], [HOME.garage.x0 - 0.5, HOME.garage.x1 + 0.5], [40, 50.5]);
+  for (const g of GATES) out.push([g.x - 5.5, g.x + 5.5]);
+  return out;
+})();
+const kerbClear = (x: number, r: number) => !KERB_CLEAR.some(([a, c]) => x + r > a && x - r < c);
+/** Where the zebra crossings are: in front of the first street's plaza and at every district gate. */
+const CROSSINGS = [26, ...GATES.map((g) => g.x)];
+
+type StreetSpan = [number, number];
+
+const DRIVEWAYS: StreetSpan[] = [[HOME.garage.x0, HOME.garage.x1]];
+const LOADING_BAYS: StreetSpan[] = [];
+for (const site of BUSINESSES) {
+  if (site.driveway) DRIVEWAYS.push([site.lotX + site.driveway.x0, site.lotX + site.driveway.x1]);
+  if (site.shell.forecourt) DRIVEWAYS.push([site.lotX - site.shell.forecourt, site.lotX]);
+  for (const station of site.stations) {
+    if (station.type !== 'service' || station.kind !== 'delivery') continue;
+    const slots = station.carSlots!.map(([x]) => site.lotX + x);
+    const half = station.vehicle === 'truck' ? 3.6 : station.vehicle === 'van' ? 2.4 : 1.2;
+    LOADING_BAYS.push([Math.min(...slots) - half, Math.max(...slots) + half]);
+  }
+}
+const CROSSWALKS: StreetSpan[] = CROSSINGS.map(x => [x - 1.55, x + 1.55]);
+const PARKING_CLEAR = [...CROSSWALKS, ...DRIVEWAYS, ...LOADING_BAYS];
+const BAY_LENGTH = 6.2;
+const bayCentre = (index: number) => -0.4 + index * BAY_LENGTH;
+const canPark = (x: number) => !PARKING_CLEAR.some(([a, b]) => x + BAY_LENGTH / 2 > a - 0.3 && x - BAY_LENGTH / 2 < b + 0.3);
+
+/** Level kerbs at crossings and vehicle entrances. The dropped section slopes down to the asphalt. */
+function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
+  let from = -80;
+  const solid = (a: number, end: number) => {
+    if (end > a) b.box(end - a, 0.2, 0.3, 0xb9b3a6, (a + end) / 2, -0.2, z);
+  };
+  for (const [a, end] of [...openings].sort((left, right) => left[0] - right[0])) {
+    solid(from, a);
+    const start = Math.max(a, from);
+    if (end <= start) continue;
+    // The pavement is level at the inside lip and the outside lip meets the road.
+    const drop = 0.112, width = 0.3;
+    b.box(end - start, 0.025, Math.hypot(width, drop), 0xc4beb1,
+      (start + end) / 2, -drop / 2 - 0.025, z, { rx: roadSide * Math.atan2(drop, width) });
+    from = end;
+  }
+  solid(from, GROUND_END);
+}
+
+export class Street {
+  obstacles: AABB[] = [];
+  private traffic: Traffic[] = [];
+  private fountain = gardenWater();
+  /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
+  private plough: number | null = null;
+
+  private eastBuilt = false;
+  private commercialBuilt = false;
+  private downtownBuilt = false;
+  private beachBuilt = false;
+  private luxuryBuilt = false;
+  private industrialBuilt = false;
+  private financialBuilt = false;
+  private internationalBuilt = false;
+  private exchangeBuilt = false;
+  /** How many gates are open, counting from the west. */
+  private open = 0;
+  private requires: string[] = [];
+  private gateMesh: (THREE.Group | null)[] = GATES.map(() => null);
+  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -3, z1: 6 };
+  private yard: THREE.Object3D | null = null;
+
+  /** The Stock Exchange's ticker board, and the line it shows. */
+  private ticker: THREE.Mesh | null = null;
+  private tickerLine = '';
+
+  constructor(private stage: Stage) {
+    this.buildGround();
+    this.buildWest();
+    this.buildBackdrop(-56, 60, 1);
+    this.buildProps(-44, 46);
+    stage.scene.add(this.fountain.mesh);
+    this.buildCollision();
+    for (let i = 0; i < 4; i++) {
+      const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
+      mesh.rotation.y = -Math.PI / 2;
+      mesh.add(vehicleLamps('car', 0.01));
+      const t = { mesh, x: -30 + i * 42, speed: 5.5 + i * 0.7 };
+      mesh.position.set(t.x, -0.12, 10.25);
+      this.traffic.push(t);
+      stage.scene.add(mesh);
+    }
+  }
+
+  private add(b: Builder, shadows = true): THREE.Mesh {
+    const m = b.mesh(MAT.solid, shadows);
+    this.stage.scene.add(m);
+    return m;
+  }
+
+  private buildGround() {
+    const b = new Builder();
+    // The long strips are one mesh; everything repeated along the street goes into 40 m chunks
+    // so that the camera only draws the chunks it can see.
+    const chunks = new Map<number, Builder>();
+    const at = (x: number) => {
+      const k = Math.floor((x + 80) / 40);
+      let c = chunks.get(k);
+      if (!c) { c = new Builder(); chunks.set(k, c); }
+      return c;
+    };
+    // grass, road, sidewalks, alley
+    const L = GROUND_END + 80;
+    const cx = (GROUND_END - 80) / 2;
+    b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
+    const asphalt = roadSurface(L, SIDEWALK_Z, 12.6);
+    asphalt.position.set(cx, -0.12, (SIDEWALK_Z + 12.6) / 2);
+    this.stage.scene.add(asphalt);
+    b.box(L, 0.14, SIDEWALK_Z, PAVING, cx, -0.16, SIDEWALK_Z / 2);
+    kerb(b, SIDEWALK_Z + 0.15, 1, [...CROSSWALKS, ...DRIVEWAYS]);
+    b.box(L, 0.14, 3.0, PAVING, cx, -0.16, 14.1);
+    b.box(L, 0.1, ALLEY_FRONT - ALLEY_BACK, 0x6a7080, cx, -0.22, (ALLEY_FRONT + ALLEY_BACK) / 2);
+    const nearPavement = pavedStrip(L, SIDEWALK_Z, 2, PAVING, PAVING_D, true);
+    nearPavement.position.set(cx, 0, SIDEWALK_Z / 2);
+    const farPavement = pavedStrip(L, 3, 2.5, PAVING, PAVING_D);
+    farPavement.position.set(cx, 0, 14.1);
+    this.stage.scene.add(nearPavement, farPavement);
+    for (let x = -50; x <= GROUND_END - 20; x += 18) {
+      const q = at(x);
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
+      // A bicycle seen side-on and stencilled onto the cycle lane.
+      for (const dx of [-0.26, 0.26]) q.torus(0.125, 0.023, 0xe2e3d2, x + dx, -0.101, 11.69, { rx: -Math.PI / 2, seg: 12, rings: 4 });
+      const stroke = (x0: number, z0: number, x1: number, z1: number) =>
+        q.box(Math.hypot(x1 - x0, z1 - z0), 0.006, 0.04, 0xe2e3d2,
+          x + (x0 + x1) / 2, -0.108, 11.69 + (z0 + z1) / 2, { ry: Math.atan2(z0 - z1, x1 - x0) });
+      stroke(-0.26, 0, -0.09, -0.15); stroke(-0.09, -0.15, 0, 0);
+      stroke(-0.26, 0, 0, 0); stroke(0, 0, 0.14, -0.17); stroke(0.14, -0.17, 0.26, 0);
+      stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
+    }
+    kerb(b, 12.45, -1, CROSSWALKS);
+    // road details: manholes, drains at the kerb, patches of newer asphalt
+    for (let x = -52; x <= GROUND_END - 20; x += 23) {
+      const q = at(x);
+      const k = Math.abs(Math.round(x * 13)) % 7;
+      D.manhole(q.push(x + k, -0.12, 6.6 + (k % 3) * 1.6)); q.pop();
+      if (k % 3 === 0) q.box(2.2 + k * 0.3, 0.004, 1.4, 0x535967, x + 9, -0.121, 7.4 + (k % 2) * 2.6);
+    }
+    for (let x = -55; x <= GROUND_END - 20; x += 16) {
+      const q = at(x);
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
+      D.drain(q.push(x, -0.12, SIDEWALK_Z + 0.35)); q.pop();
+      D.drain(q.push(x + 8, -0.12, 12.25)); q.pop();
+    }
+    const paint = 0xe4dfcf;
+    // Leave the crossing and its approaches free of parking and centre-line paint.
+    for (const c of CROSSINGS) {
+      const q = at(c);
+      for (let z = 3.83; z < 12.2; z += 0.88) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
+      q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, 7.26);
+      q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, 10.01);
+    }
+    for (let x = -76; x < GROUND_END - 2; x += 5.2) {
+      if (CROSSINGS.some(c => Math.abs(c - x) < 3.8)) continue;
+      at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, 8.79);
+    }
+    for (let i = -12; bayCentre(i) + BAY_LENGTH / 2 < GROUND_END; i++) {
+      const x = bayCentre(i);
+      if (!canPark(x)) continue;
+      const q = at(x);
+      // Short L-shaped corners leave more of the kerb visible than a full white grid.
+      for (const side of [-1, 1]) {
+        const edge = x + side * (BAY_LENGTH / 2 - 0.17);
+        q.box(0.09, 0.006, 0.58, paint, edge, -0.114, 5.35);
+        q.box(0.56, 0.006, 0.09, paint, edge - side * 0.325, -0.114, 5.595);
+      }
+    }
+    for (let x = -77; x < GROUND_END - 1; x += 2.6) {
+      if (!CROSSINGS.some(c => Math.abs(c - x) < 2.7)) at(x).box(1.65, 0.005, 0.09, paint, x, -0.115, 11.22);
+    }
+    // park across the street
+    for (let x = -50; x <= GROUND_END - 28; x += 7) {
+      const q = at(x);
+      M.tree(q.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
+    }
+    for (let x = -46; x <= GROUND_END - 28; x += 11) { const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop(); }
+    b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
+    const m = this.add(b, false);
+    m.receiveShadow = true;
+    for (const c of chunks.values()) this.add(c, false).receiveShadow = true;
+  }
+
+  /** Burger shop driveway and the neighbour to the west. */
+  private buildWest() {
+    const b = new Builder();
+    const burger = BUSINESSES[0];
+    const dw = burger.driveway!;
+    const cx = (dw.x0 + dw.x1) / 2;
+    b.box(dw.x1 - dw.x0, 0.012, 16.6, ASPHALT, cx, 0, -5.0);
+    b.box(dw.x1 - dw.x0, 0.2, 13.5, ASPHALT, cx, -0.2, -6.9);
+    for (const z of [0.8, -9.6]) {
+      b.slab([[-0.14, 0.68], [0.14, 0.68], [0.14, -0.02], [0.46, -0.02],
+        [0, -0.72], [-0.46, -0.02], [-0.14, -0.02]], 0.006, 0xe7d4a5, cx, 0.017, z);
+    }
+    b.box(0.2, 0.16, 12.6, 0xe8e2d2, dw.x0 - 0.1, 0, -6.3);
+    // far west, past the home plot
+    M.backdropBuilding(b.push(-49, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
+    this.add(b);
+  }
+
+  private buildBackdrop(x0: number, x1: number, seed: number, tall = 1, colors = [0xf6c8a8, 0xbfd9f2, 0xf7e3a1, 0xc9e4c5, 0xe8c6ee, 0xf2b8b0, 0xcfd8e6]) {
+    const b = new Builder();
+    const glow = new Builder();
+    let x = x0;
+    let i = seed;
+    while (x < x1) {
+      let w = 7 + ((i * 5) % 4) * 1.5;
+      // the last one is cut to fit, so it never stands inside the next stretch's first building
+      if (x + w > x1) { w = x1 - x; if (w < 4) break; }
+      const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
+      M.backdropBuilding(b.push(x + w / 2, -0.16, -24.5), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
+      // a few always-lit windows that only read at night
+      // (in the building's own window grid, see backdropBuilding)
+      const bw = w - 0.6;
+      const cols = Math.max(2, Math.floor(bw / 1.7));
+      const rows = Math.max(1, Math.floor(((h > 12 && i % 4 !== 3 ? h * 0.78 : h) - 2.4) / 1.6));
+      for (let k = 0; k < 3; k++) {
+        const c = (i + k * 2) % cols, r = (i * 3 + k) % rows;
+        glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + w / 2 - bw / 2 + (bw / cols) * (c + 0.5), -0.16 + 2.3 + r * 1.6 + 0.05, -20.42);
+      }
+      x += w;
+      i++;
+    }
+    b.addSpatialMeshes(this.stage.scene, 16);
+    this.stage.scene.add(glow.mesh(nightLens, false));
+  }
+
+  private buildProps(x0: number, x1: number) {
+    const b = new Builder();
+    const glow = new Builder();
+    const night = new NightBuilder();
+    // lamps and street trees along the kerb (none in front of a gate's billboard)
+    for (let x = Math.ceil(x0 / 8) * 8; x < x1; x += 8) {
+      if (DRIVEWAYS.some(([a, b]) => x + 1 > a - 0.3 && x + 1 < b + 0.3)) continue;
+      if (CROSSINGS.some(c => Math.abs(x + 1 - c) < 1.8)) continue;
+      if (GATES.some((g) => Math.abs(x + 1 - g.x) < 4.7)) continue;
+      M.streetLamp(b, glow, night, x + 1, SIDEWALK_Z - 0.35, 1);
+      this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
+    }
+    // street furniture along the kerb, between the lamps
+    for (let x = Math.ceil(x0 / 8) * 8 + 5; x < x1; x += 8) {
+      // A bicycle stand beside the fountain serves the first shops.
+      const k = x === GARDEN_X + 3 ? 1 : Math.abs(Math.round(x / 8)) % 5;
+      const r = k === 1 ? 0.95 : 0.4;
+      if (!kerbClear(x, r)) continue;
+      const z = SIDEWALK_Z - 0.38;
+      b.push(x, 0, z);
+      if (k === 0 || k === 3) D.planter(b, k === 0 ? 0xe9e1d3 : 0x8b919c, x);
+      else if (k === 1) bikeRack(b, x);
+      else if (k === 2) {
+        const edition = x < GATES[0].x ? 'maple' : x >= GATES[2].x && x < GATES[3].x ? 'coast' : 'city';
+        const box = newspaperBox(b, edition);
+        box.position.set(x, 0, z);
+        this.stage.scene.add(box);
+      } else for (const dx of [-0.5, 0, 0.5]) { D.bollard(b.push(dx, 0, 0)); b.pop(); }
+      b.pop();
+      this.obstacles.push({ x0: x - r, x1: x + r, z0: z - 0.32, z1: z + 0.32 });
+    }
+    // the far pavement: trees in pits, lamps facing the road, benches, bus stops, a hedge to the park
+    for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 2.4)) continue;
+      const species = x >= GATES[2].x && x < GATES[3].x ? 'palm'
+        : Math.abs(x - GARDEN_X) < 13 ? 'flowering' : 'shade';
+      // Plant the whole grate on the paved side of the kerb, behind the cycle lane.
+      D.treePit(b.push(x, 0, 13.24), 0.94 + Math.abs(Math.sin(x)) * 0.12, x, species); b.pop();
+    }
+    for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
+      M.streetLamp(b, glow, night, x, 12.85, -1);
+    }
+    for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
+      if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
+      const stop = streetStops.get(x);
+      if (stop) this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
+      else { M.bench(b.push(x, -0.16, 15.25, Math.PI)); b.pop(); M.bench(b.push(x + 2.4, -0.16, 15.25, Math.PI)); b.pop(); }
+    }
+    for (let x = Math.ceil(x0 / 12) * 12; x < x1; x += 12) {
+      if (CROSSINGS.some((c) => Math.abs(c - x - 6) < 2.5)) continue;
+      b.box(10.6, 0.62, 0.55, 0x4f9a55, x + 6, -0.16, 15.95, { r: 0.12 });
+      b.box(10.4, 0.16, 0.45, 0x5fb066, x + 6, 0.38, 15.95, { r: 0.06 });
+    }
+    // plaza between the burger wing and the coffee shop
+    if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles);
+    if (x0 < 44 && x1 > 44) {
+      M.floweringTree(b.push(44, 0, -3), 1.12, 2); b.pop();
+      M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
+      M.fence(b.push(44, 0, -0.1), 3.6, 0xf2efe6); b.pop();
+      M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
+    }
+    // parked cars
+    // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
+    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [68, 1], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
+    if (x0 <= 46 && x1 > 46) {
+      for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
+      for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
+    }
+    for (const [nearX, c] of parked) {
+      const x = bayCentre(Math.round((nearX + 0.4) / BAY_LENGTH));
+      if (x < x0 || x >= x1 || !canPark(x)) continue;
+      const car = M.carMesh(M.CAR_COLORS[c]);
+      car.position.set(x, -0.12, 4.65);
+      car.rotation.y = Math.PI / 2;
+      this.stage.scene.add(car);
+    }
+    if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, 2.7)); b.pop(); }
+    b.addSpatialMeshes(this.stage.scene, 16);
+    if (!night.empty) this.stage.scene.add(night.build());
+    if (!glow.empty) this.stage.scene.add(glow.mesh(nightLens, false));
+  }
+
+  /** The east end of the first street and the gate to Commercial Street. Built on first approach. */
+  private buildEast() {
+    this.eastBuilt = true;
+    const b = new Builder();
+    M.tree(b.push(60, 0, -4), 1.2, 3); b.pop();
+    M.bush(b.push(60.2, 0, -1.4), 1.1); b.pop();
+    M.fence(b.push(60, 0, -0.1), 3.6, 0xf2efe6); b.pop();
+    // gate plaza between the bakery and the supermarket
+    // (the lot pavings stop a centimetre short of the shop walls and run a centimetre onto the
+    // pavement, so their edges never lie in the same plane as a wall's face)
+    b.box(13.38, 0.02, 12.01, 0xe6dccb, 81, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, 0xd6cab6, 81, 0.02, -1 - i * 2);
+    M.tree(b.push(76.4, 0, -5), 1.3, 1); b.pop();
+    M.tree(b.push(85.6, 0, -8.4), 1.2, 2); b.pop();
+    M.tree(b.push(77.2, 0, -10), 1.05, 4); b.pop();
+    M.bench(b.push(78.2, 0, -6.6, Math.PI / 2)); b.pop();
+    M.bench(b.push(84.2, 0, -4.2, -Math.PI / 2)); b.pop();
+    M.bush(b.push(75.2, 0, -1.3), 1.1); b.pop();
+    M.bush(b.push(86.8, 0, -1.3), 1.1); b.pop();
+    b.cyl(1.5, 1.6, 0.36, 0xcfd6dd, 81, 0, -7.6, { seg: 16 });
+    b.cyl(1.32, 1.32, 0.05, GRASS_D, 81, 0.34, -7.6, { seg: 16 });
+    M.tree(b.push(81, 0.3, -7.6), 0.95, 0); b.pop();
+    this.arch(b, GATES[0]);
+    this.add(b);
+    this.buildBackdrop(60, 124, 9);
+    this.buildProps(46, 88);
+    this.buildGate(0);
+  }
+
+  /**
+   * A district gate: a big billboard between two pylons in the district's colour, standing back from
+   * the pavement so that nothing is ever in front of it, and a pair of low lantern pillars either
+   * side of the pavement that the player walks between.
+   */
+  private arch(b: Builder, gate: GateDef) {
+    const gx = gate.x;
+    const night = new NightBuilder();
+    for (const z of [-0.45, 3.62]) {
+      b.box(0.62, 0.22, 0.62, 0x4f5d6b, gx, 0, z, { r: 0.03 });
+      b.box(0.42, 1.2, 0.42, gate.post, gx, 0.22, z, { r: 0.05 });
+      b.box(0.54, 0.1, 0.54, 0x39404d, gx, 1.42, z);
+      for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as [number, number][]) b.box(0.05, 0.34, 0.05, 0x39404d, gx + dx, 1.52, z + dz);
+      b.box(0.32, 0.3, 0.32, 0xffe6a8, gx, 1.54, z);
+      b.box(0.54, 0.08, 0.54, 0x39404d, gx, 1.86, z);
+      b.cone(0.3, 0.2, 0x39404d, gx, 1.94, z, { seg: 4, ry: Math.PI / 4 });
+      night.fixture(gx, 1.7, z, 0.55, 0xffc878, 4.2, 0.59);
+    }
+    // the billboard
+    for (const s of [-1, 1]) {
+      const x = gx + s * 3.98;
+      b.box(0.66, 0.26, 0.66, 0x4f5d6b, x, 0, -2.3, { r: 0.03 });
+      b.box(0.46, 3.9, 0.46, gate.post, x, 0.26, -2.3, { r: 0.06 });
+      b.box(0.58, 0.12, 0.58, 0x39404d, x, 4.16, -2.3);
+      b.sphere(0.26, 0xffc23d, x, 4.5, -2.3, { seg: 10, rings: 6 });
+      night.fixture(x, 4.5, -2.3, 0.7, 0xffc878, 4.2, 0.59);
+    }
+    b.box(7.54, 2.26, 0.18, 0x39404d, gx, 1.42, -2.3, { r: 0.06 });
+    b.box(7.54, 0.14, 0.4, gate.post, gx, 3.62, -2.25, { r: 0.04 });
+    // a row of pennants along the top of the frame, above the sign
+    for (let i = 0; i < 9; i++) b.cone(0.16, 0.3, [0xe8503a, 0xffc23d, 0x4c8df6, 0x57c785][i % 4], gx - 3.4 + i * 0.85, 3.76, -2.25, { seg: 3 });
+    // festoon lights over the square behind, from the billboard's pylons to two poles at the back
+    // (not in the Financial District, whose square is the Stock Exchange's)
+    if (gate.district !== 'financial') {
+      const bulb = (x: number, y: number, z: number) => night.halo(x, y, z, 0.32, 0xffd08a, 0.7);
+      const back = -11.4;
+      for (const s of [-1, 1]) {
+        const x = gx + s * 5.2;
+        b.box(0.4, 0.2, 0.4, 0x4f5d6b, x, 0, back, { r: 0.03 });
+        b.cyl(0.07, 0.08, 4.5, 0x39404d, x, 0.2, back, { seg: 8 });
+        b.sphere(0.1, gate.post, x, 4.72, back, { seg: 6 });
+        this.obstacles.push({ x0: x - 0.25, x1: x + 0.25, z0: back - 0.25, z1: back + 0.25 });
+        D.festoon(b, gx + s * 3.98, 4.3, -2.3, x, 4.5, back, 0.45, bulb);
+      }
+      for (let i = 0; i < 4; i++) {
+        const t0 = (i + 0.5) / 4, t1 = (i + 1) / 4;
+        const z0 = -2.3 + (back + 2.3) * t0, z1 = -2.3 + (back + 2.3) * t1;
+        D.festoon(b, gx - 3.98 - 1.22 * t0, 4.3, z0, gx + 3.98 + 1.22 * t1, 4.3, z1, 0.6, bulb);
+      }
+    }
+    this.stage.scene.add(night.build());
+  }
+
+  /** The sign on a gate's billboard and, while its district is closed, the barrier across the pavement. */
+  private buildGate(i: number) {
+    const gate = GATES[i];
+    const old = this.gateMesh[i];
+    if (old) disposeObject(old);
+    const open = i < this.open;
+    const g = new THREE.Group();
+    const sign = signMesh(gate.sign, gate.bg, gate.fg, 7.2, 1.98, open ? 'NOW OPEN · THIS WAY' : this.requires[i] ?? '');
+    sign.position.set(gate.x, 2.55, -2.2);
+    g.add(sign);
+    if (!open) {
+      const b = new Builder();
+      const x = gate.wall + 0.9;
+      for (const z of [0.15, 3.1]) {
+        b.box(0.34, 0.14, 0.34, 0x39404d, x, 0, z);
+        b.box(0.14, 1.0, 0.14, 0xf4f1e6, x, 0.14, z);
+      }
+      for (let i = 0; i < 8; i++) b.box(0.13, 0.16, 0.37, i % 2 ? 0xf4f1e6 : 0xe8503a, x, 0.92, 0.33 + i * 0.37);
+      b.cone(0.2, 0.55, 0xff8c42, x - 0.9, 0, 0.5, { seg: 8 });
+      b.cone(0.2, 0.55, 0xff8c42, x - 0.9, 0, 2.7, { seg: 8 });
+      g.add(b.mesh());
+    }
+    this.stage.scene.add(g);
+    this.gateMesh[i] = g;
+  }
+
+  /** Opens the first `open` gates. `requires` holds the line each billboard shows while its gate is closed. */
+  setGates(open: number, requires: string[]) {
+    this.open = open;
+    this.requires = requires;
+    // Mutate in place: the game keeps a reference to this box.
+    this.eastWall.x0 = eastLimit(open);
+    this.eastWall.x1 = this.eastWall.x0 + 3;
+    if (this.eastBuilt) this.buildGate(0);
+    if (this.commercialBuilt) this.buildGate(1);
+    if (this.downtownBuilt) this.buildGate(2);
+    if (this.beachBuilt) this.buildGate(3);
+    if (this.luxuryBuilt) this.buildGate(4);
+    if (this.industrialBuilt) this.buildGate(5);
+    if (this.financialBuilt) this.buildGate(6);
+  }
+
+  /** Commercial Street itself: the gaps between its shops, the lot under construction and the far end. */
+  private buildCommercial() {
+    this.commercialBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX >= GATES[1].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      b.box(0.18, 2.4, 0.18, 0x6b7280, cx - 2, 0, -1.2);
+      b.box(0.18, 2.4, 0.18, 0x6b7280, cx + 2, 0, -1.2);
+      b.box(4.8, 1.5, 0.14, 0x39404d, cx, 1.3, -1.2, { r: 0.05 });
+      // construction clutter
+      b.box(1.6, 0.5, 1.0, 0xb9824f, cx - 3.5, 0, -5, { ry: 0.3 });
+      b.box(1.2, 0.5, 0.9, 0xb9824f, cx - 3.2, 0.5, -5.1, { ry: -0.2 });
+      b.cone(0.22, 0.6, 0xff8c42, cx + 3.2, 0, -3.5, { seg: 8 });
+      b.cone(0.22, 0.6, 0xff8c42, cx + 4.1, 0, -4.4, { seg: 8 });
+      b.cyl(0.5, 0.5, 1.2, 0x9aa4b0, cx + 2.5, 0, -7, { rz: Math.PI / 2, seg: 10 });
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // green gaps between the shops
+    for (const x of [110.5, 126.4]) {
+      b.box(4.2, 0.02, 10, GRASS_D, x, 0, -5.2);
+      M.tree(b.push(x, 0, -3.4), 1.2, x > 120 ? 3 : 0); b.pop();
+      M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
+      M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
+      M.fence(b.push(x, 0, -0.1), 4.4, 0xf2efe6); b.pop();
+    }
+    M.hydrant(b.push(109.4, 0, 2.7)); b.pop();
+    // the square at the far end, and the gate to Downtown
+    const px = GATES[1].x;
+    b.box(13.38, 0.02, 12.01, 0xdfe3ea, px, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, 0xcdd3dc, px, 0.02, -1 - i * 2);
+    M.tree(b.push(px - 4.8, 0, -8.6), 1.25, 3); b.pop();
+    M.tree(b.push(px + 4.9, 0, -5.2), 1.15, 1); b.pop();
+    M.bench(b.push(px - 3.2, 0, -5.0, Math.PI / 2)); b.pop();
+    M.bench(b.push(px + 3.2, 0, -8.4, -Math.PI / 2)); b.pop();
+    M.bush(b.push(px - 5.8, 0, -1.3), 1.1); b.pop();
+    M.bush(b.push(px + 5.8, 0, -1.3), 1.1); b.pop();
+    // a clock on a column in the middle of the square
+    b.cyl(1.2, 1.3, 0.3, 0xcfd6dd, px, 0, -7.4, { seg: 16 });
+    b.box(0.5, 3.2, 0.5, 0x4f5d6b, px, 0.3, -7.4, { r: 0.05 });
+    b.box(1.0, 1.0, 0.6, 0x39404d, px, 3.5, -7.4, { r: 0.08 });
+    b.cyl(0.38, 0.38, 0.62, 0xfdfdf8, px, 4.0, -7.71, { seg: 16, rx: Math.PI / 2 });
+    b.box(0.05, 0.26, 0.03, 0x22262e, px, 4.0, -7.08);
+    b.box(0.2, 0.05, 0.03, 0x22262e, px + 0.09, 4.0, -7.08);
+    this.arch(b, GATES[1]);
+    this.add(b);
+    this.buildBackdrop(124, 196, 23);
+    this.buildProps(88, 152);
+    this.buildGate(1);
+  }
+
+  /** Downtown: the gaps between its shops, taller towers behind them, and the far end. */
+  private buildDowntown() {
+    this.downtownBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX < GATES[1].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      b.box(0.18, 2.4, 0.18, 0x6b7280, cx - 2, 0, -1.2);
+      b.box(0.18, 2.4, 0.18, 0x6b7280, cx + 2, 0, -1.2);
+      b.box(4.8, 1.5, 0.14, 0x39404d, cx, 1.3, -1.2, { r: 0.05 });
+      b.box(1.6, 0.5, 1.0, 0xb9824f, cx - 3.5, 0, -5, { ry: 0.3 });
+      b.cone(0.22, 0.6, 0xff8c42, cx + 3.2, 0, -3.5, { seg: 8 });
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // strip of grass between the square and the petrol station
+    b.box(1.88, 0.02, 12.01, GRASS_D, 161.4, 0, -5.995);
+    M.bush(b.push(161.4, 0, -1.4), 1.0); b.pop();
+    M.bush(b.push(161.4, 0, -6.2), 1.2); b.pop();
+    // green gaps between the shops
+    for (const x of [187.5, 209.5]) {
+      b.box(4.2, 0.02, 10, GRASS_D, x, 0, -5.2);
+      M.tree(b.push(x, 0, -3.4), 1.2, x > 200 ? 3 : 0); b.pop();
+      M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
+      M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
+      M.fence(b.push(x, 0, -0.1), 4.4, 0xf2efe6); b.pop();
+    }
+    // the promenade at the far end, and the gate to the Beachfront
+    const px = GATES[2].x;
+    b.box(13.38, 0.02, 12.01, SAND, px, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, SAND_D, px, 0.02, -1 - i * 2);
+    M.palm(b.push(px - 4.9, 0, -8.4), 1.15, 0.5); b.pop();
+    M.palm(b.push(px + 4.8, 0, -5.0), 1.05, -0.6); b.pop();
+    M.palm(b.push(px + 2.4, 0, -10.2), 0.95, 0.3); b.pop();
+    M.parasol(b.push(px - 2.2, 0, -5.6, 0.4), 0xe8503a); b.pop();
+    M.parasol(b.push(px + 0.8, 0, -8.2, -0.5), 0x29b6c9); b.pop();
+    M.bush(b.push(px - 5.8, 0, -1.3), 1.1); b.pop();
+    M.bush(b.push(px + 5.8, 0, -1.3), 1.1); b.pop();
+    // surfboards leaning on a rack
+    b.box(2.4, 0.08, 0.08, 0x8a5c36, px - 4.2, 1.1, -3.0);
+    for (const x of [-1.1, 1.1]) b.box(0.08, 1.1, 0.08, 0x8a5c36, px - 4.2 + x, 0, -3.0);
+    [0xe8503a, 0xffc23d, 0x29b6c9, 0xfdfdf8].forEach((c, i) => b.box(0.42, 1.9, 0.07, c, px - 5.0 + i * 0.55, 0.05, -2.86, { r: 0.03, rx: 0.14 }));
+    this.arch(b, GATES[2]);
+    this.add(b);
+    this.buildBackdrop(196, 244, 31, 1.7);
+    this.buildProps(152, 232);
+    this.buildGate(2);
+  }
+
+  /** The Beachfront: sand and sea behind the shops instead of towers, palms in the gaps. */
+  private buildBeach() {
+    this.beachBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX < GATES[2].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // the beach itself, behind everything
+    const x0 = 244;
+    const x1 = BEACH_END;
+    const w = x1 - x0;
+    const cx = (x0 + x1) / 2;
+    b.box(w, 0.1, 12, SAND, cx, -0.2, -18.8);
+    b.box(w, 0.1, 60, SEA, cx, -0.25, -54);
+    b.box(w, 0.1, 0.7, 0xf4fbfd, cx, -0.245, -24.9);
+    b.box(w, 0.1, 0.4, 0x8fd8ea, cx, -0.247, -27.4);
+    for (let x = x0 + 3; x < x1 - 2; x += 6.5) {
+      const k = Math.round(x * 7) % 5;
+      M.palm(b.push(x + k * 0.5, -0.1, -15.2 - k * 0.8), 1.0 + k * 0.07, (k - 2) * 0.3); b.pop();
+      if (k % 2 === 0) { M.parasol(b.push(x + 2.6, -0.1, -19.6 - k * 0.4, k), [0xe8503a, 0xffc23d, 0x29b6c9, 0xf2a65a, 0xc2457a][k]); b.pop(); }
+    }
+    // a couple of sails out on the water
+    for (const [x, z, c] of [[258, -40, 0xfdfdf8], [279, -52, 0xffc23d], [291, -44, 0xe8503a]] as [number, number, number][]) {
+      b.box(2.2, 0.3, 0.7, 0xfdfdf8, x, -0.15, z, { r: 0.1 });
+      b.box(0.08, 3.0, 0.08, 0x8a5c36, x, 0.1, z);
+      b.box(1.5, 2.2, 0.04, c, x + 0.8, 0.6, z, { rz: -0.12 });
+    }
+    // sandy gaps between the shops
+    for (const x of [245.2, 267]) {
+      const gw = x < 250 ? 3.2 : 3.6;
+      b.box(gw, 0.02, 10, SAND, x, 0, -5.2);
+      M.palm(b.push(x, 0, -3.6), 1.05, x > 260 ? 0.4 : -0.4); b.pop();
+      M.bush(b.push(x + 0.6, 0, -1.5), 1.0); b.pop();
+      M.fence(b.push(x, 0, -0.1), gw + 0.2, 0xf2efe6); b.pop();
+    }
+    b.box(1.88, 0.02, 12.01, SAND, 285.95, 0, -5.995);
+    M.bush(b.push(285.95, 0, -1.4), 1.0); b.pop();
+    // the marble square at the far end, and the gate to the Luxury District
+    const px = GATES[3].x;
+    b.box(13.38, 0.02, 12.01, MARBLE, px, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, MARBLE_D, px, 0.02, -1 - i * 2);
+    for (let i = 0; i < 5; i++) b.box(0.08, 0.006, 12, MARBLE_D, px - 5.2 + i * 2.6, 0.02, -6);
+    b.box(13.4, 0.008, 0.16, GILT, px, 0.02, -0.2);
+    M.fountain(b.push(px, 0, -7.0)); b.pop();
+    for (const [x, z, s] of [[-5.4, -10.4, 1.15], [5.4, -10.4, 1.15], [-5.6, -4.2, 1.0], [5.6, -4.2, 1.0]] as [number, number, number][]) {
+      M.topiary(b.push(px + x, 0, z), s); b.pop();
+    }
+    M.bench(b.push(px - 3.6, 0, -3.0, Math.PI)); b.pop();
+    M.bench(b.push(px + 3.6, 0, -3.0, Math.PI)); b.pop();
+    // a red carpet under the arch
+    b.box(2.4, 0.012, 3.4, 0x8f2f45, px, 0.004, SIDEWALK_Z / 2);
+    for (const z of [0.12, SIDEWALK_Z - 0.12]) b.box(2.4, 0.014, 0.1, GILT, px, 0.004, z);
+    this.arch(b, GATES[3]);
+    this.add(b);
+    this.buildProps(232, 290);
+    this.buildGate(3);
+  }
+
+  /** The Luxury District: a marble avenue, clipped trees between the shops, pale towers behind. */
+  private buildLuxury() {
+    this.luxuryBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX < GATES[3].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // marble gaps between the shops, each with clipped trees and a gilded rail
+    for (const [x, gw] of [[302.2, 3.2], [324, 3.6]] as [number, number][]) {
+      b.box(gw, 0.02, 10, MARBLE, x, 0, -5.2);
+      M.topiary(b.push(x, 0, -3.4), 1.1); b.pop();
+      M.topiary(b.push(x, 0, -7.6), 0.95); b.pop();
+      M.fence(b.push(x, 0, -0.1), gw + 0.2, GILT); b.pop();
+    }
+    b.box(1.88, 0.02, 12.01, MARBLE, 346.95, 0, -5.995);
+    M.topiary(b.push(346.95, 0, -1.6), 0.8); b.pop();
+    // a long lawn with hedges behind the shops, in front of the towers
+    const lawn = LUXURY_END - BEACH_END;
+    b.box(lawn, 0.06, 5, 0x6fbf73, BEACH_END + lawn / 2, -0.16, -19);
+    for (let x = 303; x < LUXURY_END - 1; x += 5.5) { M.topiary(b.push(x, -0.12, -18.2 - (Math.round(x) % 2) * 1.4), 1.25); b.pop(); }
+    // the works yard at the far end, and the gate to the Industrial Zone
+    const px = GATES[4].x;
+    b.box(13.38, 0.02, 12.01, CONCRETE, px, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, CONCRETE_D, px, 0.02, -1 - i * 2);
+    for (const x of [-6.5, 6.5]) b.box(0.16, 0.008, 12, HAZARD, px + x, 0.02, -6);
+    for (let i = 0; i < 8; i++) b.box(0.7, 0.008, 0.16, HAZARD, px - 2.45 + i * 0.7, 0.02, -4.2, { ry: 0.6 });
+    // a shipping container on each side, and pallets
+    for (const [x, c] of [[px - 5.0, 0x1f6f78], [px + 5.0, 0xe8503a]] as [number, number][]) {
+      b.box(2.0, 1.9, 3.6, c, x, 0, -9.6, { r: 0.04 });
+      for (let i = 0; i < 4; i++) b.box(2.04, 1.7, 0.06, c, x, 0.1, -11.0 + i * 0.95);
+    }
+    for (const [x, z] of [[px - 5.0, -3.6], [px - 3.8, -3.2], [px + 3.6, -4.6]] as [number, number][]) {
+      b.box(1.0, 0.14, 1.0, 0xb9824f, x, 0, z);
+      b.box(0.9, 0.6, 0.9, 0xc9a26b, x, 0.14, z, { r: 0.02 });
+    }
+    // a water tower behind the arch
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as [number, number][]) b.box(0.18, 6.4, 0.18, 0x5a6472, px + x * 1.0, 0, -9.0 + z * 1.0);
+    b.box(2.4, 0.14, 2.4, 0x5a6472, px, 6.3, -9.0);
+    b.cyl(1.3, 1.3, 2.0, 0x9aa4b0, px, 6.44, -9.0, { seg: 16 });
+    b.cone(1.4, 0.8, 0x7b8794, px, 8.44, -9.0, { seg: 16 });
+    for (const x of [-6.0, 6.0]) { b.cyl(0.12, 0.12, 0.9, HAZARD, px + x, 0, -0.6, { seg: 8 }); }
+    this.arch(b, GATES[4]);
+    this.add(b);
+    this.buildBackdrop(BEACH_END, LUXURY_END, 47, 2.1, [0xf3ead8, 0xe6d7f2, 0xfaf3e3, 0xd9cfe8, 0xf0e0c0, 0xdfe3ea]);
+    this.buildProps(290, LUXURY_END);
+    this.buildGate(4);
+  }
+
+  /** The Industrial Zone: concrete yards between the works, chimneys and sheds behind. */
+  private buildIndustrial() {
+    this.industrialBuilt = true;
+    const b = new Builder();
+    const square = GATES[4].x + 6.7;
+    const factory = BUSINESSES.find((x) => x.id === 'factory');
+    const warehouse = BUSINESSES.find((x) => x.id === 'warehouse');
+    const fx0 = factory ? factory.lotX : 365;
+    const fx1 = factory ? factory.lotX + factory.shell.w : 387;
+    const wx0 = warehouse ? warehouse.lotX : 391;
+    const wx1 = warehouse ? warehouse.lotX + warehouse.shell.w : 413;
+    // concrete strips between the square, the works and the end of the street
+    for (const [x0, x1] of [[square, fx0], [fx1, wx0]] as [number, number][]) {
+      const w = x1 - x0;
+      const cx = (x0 + x1) / 2;
+      b.box(w - 0.02, 0.02, 12.01, CONCRETE, cx, 0, -5.995);
+      b.box(0.12, 0.008, 11, HAZARD, cx, 0.02, -6.5);
+      for (const x of [x0 + 0.6, x1 - 0.6]) b.cyl(0.11, 0.11, 0.9, HAZARD, x, 0, -0.6, { seg: 8 });
+      b.box(0.9, 0.14, 0.9, 0xb9824f, cx, 0, -9.5);
+      b.box(0.8, 0.5, 0.8, 0x1f6f78, cx, 0.14, -9.5, { r: 0.02 });
+    }
+    // a yard of containers behind the works
+    const x0 = LUXURY_END;
+    const x1 = Math.max(wx1, INDUSTRIAL_END);
+    b.box(x1 - x0, 0.06, 5, 0x9aa0a8, (x0 + x1) / 2, -0.16, -19);
+    const colors = [0x1f6f78, 0xe8503a, 0xf2a51e, 0x3c5a78, 0x57a773];
+    for (let x = x0 + 3, i = 0; x < x1 - 3; x += 6.6, i++) {
+      b.box(6.0, 2.4, 2.3, colors[i % colors.length], x, -0.13, -19.4, { r: 0.04 });
+      if (i % 2 === 0) b.box(6.0, 2.4, 2.3, colors[(i + 2) % colors.length], x + 0.3, 2.27, -19.4, { r: 0.04 });
+    }
+    // chimneys
+    for (const [x, h] of [[372, 15], [386, 18], [398, 14], [409, 16]] as [number, number][]) {
+      b.cyl(0.9, 1.2, h, 0xb07a63, x, -0.1, -27, { seg: 12 });
+      b.cyl(0.95, 0.95, 0.5, 0xf4f1e6, x, h - 2.1, -27, { seg: 12 });
+      b.cyl(0.95, 0.95, 0.5, 0xe8503a, x, h - 1.4, -27, { seg: 12 });
+    }
+    // the square at the far end, and the gate to the Financial District
+    const px = GATES[5].x;
+    b.box(13.38, 0.02, 12.01, GRANITE, px, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, GRANITE_D, px, 0.02, -1 - i * 2);
+    for (let i = 0; i < 7; i++) b.box(0.08, 0.006, 12, GRANITE_D, px - 6 + i * 2, 0.02, -6);
+    // a bronze bull on a plinth, and a row of flagpoles behind it
+    b.box(2.6, 0.7, 1.6, 0x39404d, px, 0, -7.2, { r: 0.05 });
+    b.box(2.7, 0.08, 1.7, GILT, px, 0.7, -7.2);
+    b.box(1.6, 0.62, 0.66, 0x8a5a2c, px, 1.12, -7.2, { r: 0.18 });
+    b.box(0.6, 0.5, 0.5, 0x8a5a2c, px + 0.95, 1.36, -7.2, { r: 0.14, rz: -0.25 });
+    for (const [x, z] of [[-0.6, -0.22], [-0.6, 0.22], [0.55, -0.22], [0.55, 0.22]] as [number, number][]) b.box(0.16, 0.42, 0.16, 0x7a4f26, px + x, 0.78, -7.2 + z);
+    for (const s of [-1, 1]) b.cone(0.07, 0.42, 0xf4f1e6, px + 1.25, 1.62, -7.2 + s * 0.2, { rz: -1.0, seg: 6 });
+    b.box(0.1, 0.36, 0.1, 0x7a4f26, px - 0.86, 1.2, -7.2, { rz: 0.7 });
+    this.buildExchange(b, px);
+    M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
+    M.topiary(b.push(px + 5.6, 0, -3.0), 1.1); b.pop();
+    M.bench(b.push(px - 4.0, 0, -6.0, Math.PI / 2)); b.pop();
+    M.bench(b.push(px + 4.0, 0, -6.0, -Math.PI / 2)); b.pop();
+    this.arch(b, GATES[5]);
+    this.add(b);
+    this.buildBackdrop(LUXURY_END, INDUSTRIAL_END, 61, 1.3, [0xbfc5cc, 0xd5d9de, 0xa9b3bd, 0xcfc6b8, 0xb8c4cf, 0xd9d2c4]);
+    this.buildProps(LUXURY_END, INDUSTRIAL_END);
+    this.buildGate(5);
+  }
+
+  /**
+   * The Stock Exchange at the back of the square behind the bull: steps, a portico of columns
+   * under a pediment, a ticker board in front, and the pad on the pavement where a company lists.
+   */
+  private buildExchange(b: Builder, px: number) {
+    // steps up to the podium
+    b.box(12.6, 0.16, 1.5, MARBLE_D, px, 0, -11.35);
+    b.box(12.0, 0.16, 1.1, MARBLE, px, 0.16, -11.55);
+    b.box(11.4, 0.16, 0.7, MARBLE_D, px, 0.32, -11.75);
+    b.box(11.4, 0.48, 8.4, MARBLE_D, px, 0, -16.2);
+    // the hall, its doors and tall windows
+    b.box(10.2, 6.4, 6.6, MARBLE, px, 0.48, -16.8);
+    b.box(1.7, 3.3, 0.06, 0x39404d, px, 0.48, -13.5, { r: 0.04 });
+    b.box(1.9, 0.18, 0.08, GILT, px, 3.78, -13.48);
+    for (const s of [-1, 1]) {
+      b.box(1.1, 2.6, 0.05, 0x9fcde8, px + s * 3.1, 1.6, -13.5);
+      b.box(1.2, 0.12, 0.08, MARBLE_D, px + s * 3.1, 1.5, -13.46);
+    }
+    // the portico
+    for (let i = 0; i < 6; i++) {
+      const x = px - 4.5 + i * 1.8;
+      b.box(0.8, 0.2, 0.8, MARBLE_D, x, 0.48, -12.6);
+      b.cyl(0.29, 0.33, 5.2, MARBLE, x, 0.68, -12.6, { seg: 12 });
+      b.box(0.82, 0.22, 0.82, MARBLE_D, x, 5.88, -12.6);
+    }
+    b.box(11.4, 0.9, 2.0, MARBLE, px, 6.1, -12.95);
+    b.box(11.6, 0.16, 2.1, MARBLE_D, px, 6.96, -12.95);
+    // the pediment: stepped infill under two sloping cornices
+    for (const [y, w] of [[7.12, 8.6], [7.6, 5.6], [8.08, 2.6]] as [number, number][]) b.box(w, 0.48, 0.5, MARBLE, px, y, -12.3);
+    for (const s of [-1, 1]) b.box(6.1, 0.24, 0.8, MARBLE_D, px + s * 2.85, 7.95, -12.3, { rz: -s * 0.322 });
+    b.sphere(0.32, GILT, px, 7.62, -12.0, { seg: 10 });
+    // a flag either side of the steps
+    for (const s of [-1, 1]) {
+      b.cyl(0.07, 0.07, 6.6, 0xdfe3ea, px + s * 6.0, 0, -10.9, { seg: 6 });
+      b.box(1.2, 0.72, 0.03, s < 0 ? 0x2fa66a : 0xffc23d, px + s * 6.0 + 0.62, 5.6, -10.9);
+    }
+    // the ticker board's posts and frame (the line itself is setTicker's)
+    for (const s of [-1, 1]) b.box(0.14, 2.3, 0.14, 0x39404d, px + s * 3.4, 0, -9.7);
+    b.box(7.2, 0.9, 0.14, 0x22262e, px, 2.05, -9.72, { r: 0.04 });
+    // the pad on the pavement, and its sign
+    const ex = EXCHANGE;
+    b.cyl(ex.r, ex.r, 0.03, 0x2fa66a, ex.x, 0.0, ex.z, { seg: 24 });
+    b.torus(ex.r, 0.06, GILT, ex.x, 0.04, ex.z, { rx: Math.PI / 2, seg: 24 });
+    b.cyl(0.16, 0.26, 0.3, GILT, ex.x, 0.03, ex.z, { seg: 10 });
+    b.sphere(0.06, GILT, ex.x, 0.36, ex.z, { seg: 6 });
+    // its sign stands on the square just behind the pad, clear of the gate's billboard
+    const sx = ex.x - 0.9;
+    for (const d of [-1.3, 1.3]) b.box(0.12, 1.15, 0.12, 0x39404d, sx + d, 0, -0.62);
+    b.box(2.86, 1.0, 0.1, GILT, sx, 1.0, -0.66, { r: 0.04 });
+    const sign = signMesh('STOCK EXCHANGE', '#1f7a4c', '#ffffff', 2.74, 0.9, 'STAND ON THE BELL');
+    sign.position.set(sx, 1.5, -0.6);
+    this.stage.scene.add(sign);
+    const night = new NightBuilder();
+    night.fixture(ex.x, 0.4, ex.z, 0.5, 0xffd27a, 2.6, 0.58);
+    this.stage.scene.add(night.build());
+    this.exchangeBuilt = true;
+    this.setTicker(this.tickerLine);
+  }
+
+  /** What the Stock Exchange's ticker board shows. */
+  setTicker(line: string) {
+    this.tickerLine = line;
+    if (!this.exchangeBuilt) return;
+    if (this.ticker) disposeObject(this.ticker);
+    this.ticker = signMesh(line, '#0f1a14', '#3df58a', 6.9, 0.66);
+    this.ticker.position.set(GATES[5].x, 2.5, -9.63);
+    this.stage.scene.add(this.ticker);
+  }
+
+  /** The Financial District: granite plazas, glass towers behind the shops, and the gate to the International Hub. */
+  private buildFinancial() {
+    this.financialBuilt = true;
+    const b = new Builder();
+    const glow = new Builder();
+    const mall = BUSINESSES.find((x) => x.id === 'mall');
+    const mx0 = mall ? mall.lotX : 431;
+    const mx1 = mall ? mall.lotX + mall.shell.w : 467;
+    // granite between the square and the mall, and from the mall to the next square
+    for (const [x0, x1] of [[GATES[5].x + 6.7, mx0], [mx1, FINANCIAL_END]] as [number, number][]) {
+      if (x1 - x0 < 2) continue;
+      const w = x1 - x0;
+      const cx = (x0 + x1) / 2;
+      b.box(w - 0.02, 0.02, 12.01, GRANITE, cx, 0, -5.995);
+      for (let i = 0; i < 6; i++) b.box(w, 0.006, 0.08, GRANITE_D, cx, 0.02, -1 - i * 2);
+      M.topiary(b.push(cx, 0, -3.2), 1.0); b.pop();
+      M.topiary(b.push(cx, 0, -8.6), 1.15); b.pop();
+    }
+    // glass towers well behind the shops, clear of the planes coming in to land at the airport
+    const towers: [number, number, number, number][] = [
+      [418, 9, 30, 0x7fb4d2], [429, 8, 38, 0x9cc8e0], [440, 10, 26, 0x6aa3c4], [452, 9, 44, 0x8fc3df], [463, 9, 34, 0x7aaecb],
+    ];
+    for (const [x, w, h, c] of towers) {
+      const z = -46;
+      b.box(w, h, 9, c, x, -0.16, z);
+      // mullions and floor bands
+      for (let k = 1; k < 4; k++) b.box(0.18, h, 0.06, 0xe9f2f8, x - w / 2 + (w * k) / 4, -0.16, z + 4.53);
+      for (let y = 3; y < h - 1; y += 3) b.box(w + 0.04, 0.16, 0.06, 0xdfe9f0, x, y, z + 4.54);
+      b.box(w - 1.2, 1.2, 7.6, 0x5a6472, x, h - 0.16, z);
+      b.box(w + 0.2, 0.3, 9.2, 0xe9f2f8, x, h - 0.3, z);
+      for (let k = 0; k < 4; k++) glow.box(1.1, 0.8, 0.05, 0xffe9a8, x - w / 2 + 1.4 + ((k * 3 + Math.round(x)) % 5) * 1.5, 2 + ((k * 7 + Math.round(h)) % 6) * 3, z + 4.6);
+    }
+    // the square at the far end, and the gate to the International Hub
+    const px = GATES[6].x;
+    b.box(13.38, 0.02, 12.01, TERRAZZO, px, 0, -5.995);
+    for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, TERRAZZO_D, px, 0.02, -1 - i * 2);
+    // a globe on a plinth, ringed by flags
+    b.cyl(1.3, 1.45, 0.6, 0x39404d, px, 0, -7.2, { seg: 16 });
+    b.cyl(1.36, 1.36, 0.06, GILT, px, 0.6, -7.2, { seg: 16 });
+    b.cyl(0.12, 0.16, 0.7, GILT, px, 0.66, -7.2, { seg: 8 });
+    b.sphere(1.0, 0x3f8fd8, px, 2.3, -7.2, { seg: 16 });
+    for (const [x, y, z, s] of [[-0.35, 2.6, 0.55, 0.42], [0.45, 2.1, 0.62, 0.36], [-0.1, 1.8, 0.7, 0.3], [0.2, 2.9, 0.4, 0.3]] as [number, number, number, number][]) {
+      b.sphere(s, 0x57c785, px + x, y, -7.2 + z, { seg: 8, sz: 0.5 });
+    }
+    b.torus(1.2, 0.05, GILT, px, 2.3, -7.2, { rx: Math.PI / 2 - 0.4, seg: 24 });
+    const flags = [0xe2507a, 0xffc23d, 0x4c8df6, 0x2fa66a, 0xe8503a, 0xa36bf2, 0x29b6c9];
+    for (let i = 0; i < 7; i++) {
+      const x = px - 6 + i * 2;
+      b.cyl(0.07, 0.07, 6.2, 0xdfe3ea, x, 0, -11.2, { seg: 6 });
+      b.box(1.1, 0.68, 0.03, flags[i], x + 0.58, 5.2, -11.2);
+      b.box(1.12, 0.16, 0.035, 0xffffff, x + 0.58, 5.46, -11.2);
+    }
+    M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
+    M.topiary(b.push(px + 5.6, 0, -3.0), 1.1); b.pop();
+    M.bench(b.push(px - 4.0, 0, -6.0, Math.PI / 2)); b.pop();
+    M.bench(b.push(px + 4.0, 0, -6.0, -Math.PI / 2)); b.pop();
+    this.arch(b, GATES[6]);
+    this.add(b);
+    this.stage.scene.add(glow.mesh(nightLens, false));
+    this.buildBackdrop(INDUSTRIAL_END, FINANCIAL_END, 83, 1.6, [0xdfe3ea, 0xc9d6e3, 0xf1ece0, 0xb8c4cf, 0xe6e9ee]);
+    this.buildProps(INDUSTRIAL_END, FINANCIAL_END);
+    this.buildGate(6);
+  }
+
+  /**
+   * The International Hub: the airport's apron and runway behind the terminal, a control tower,
+   * a hangar, and a car park closing off the end of the street.
+   */
+  private buildInternational() {
+    this.internationalBuilt = true;
+    const b = new Builder();
+    const glow = new Builder();
+    const airport = BUSINESSES.find((x) => x.id === 'airport');
+    const ax0 = airport ? airport.lotX : 485;
+    const ax1 = airport ? airport.lotX + airport.shell.w : 525;
+    // terrazzo either side of the terminal
+    for (const [x0, x1] of [[GATES[6].x + 6.7, ax0], [ax1, WORLD_END]] as [number, number][]) {
+      if (x1 - x0 < 1) continue;
+      const cx = (x0 + x1) / 2;
+      b.box(x1 - x0 - 0.02, 0.02, 12.01, TERRAZZO, cx, 0, -5.995);
+      for (let i = 0; i < 6; i++) b.box(x1 - x0, 0.006, 0.08, TERRAZZO_D, cx, 0.02, -1 - i * 2);
+    }
+    // a bus stop for the airport shuttle
+    const runway = new NightBuilder();
+    this.stage.scene.add(busShelter(b, glow, runway, airportShuttle, ax1 + 2.6, 0.022, -2.2, 0));
+    // apron behind the terminal, from the square to the end of the ground
+    const x0 = FINANCIAL_END;
+    const x1 = GROUND_END;
+    b.box(x1 - x0, 0.04, 26, TARMAC, (x0 + x1) / 2, -0.15, -27);
+    b.box(x1 - x0, 0.006, 0.18, 0xf4d35e, (x0 + x1) / 2, -0.105, -27);
+    for (let x = ax0 + 2; x < x1; x += 3) b.box(1.6, 0.006, 0.14, 0xfdfdf8, x, -0.105, -19.2);
+    // the stand: a lead-in line and a stop bar
+    b.box(0.16, 0.006, 8, 0xf4d35e, ax0 + 31, -0.105, -27);
+    b.box(3.4, 0.006, 0.22, 0xe8503a, ax0 + 41.6, -0.105, -27);
+    // the runway, further back, with blue edge lights
+    b.box(x1 - x0, 0.04, 9, 0x5a6070, (x0 + x1) / 2, -0.15, -52);
+    for (let x = x0 + 4; x < x1 - 2; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, -52);
+    for (const z of [-47.9, -56.1]) b.box(x1 - x0, 0.006, 0.2, 0xfdfdf8, (x0 + x1) / 2, -0.105, z);
+    for (let x = x0; x < x1; x += 6) for (const z of [-47.3, -56.7]) {
+      b.cyl(0.1, 0.1, 0.12, 0xfdfdf8, x, -0.12, z, { seg: 6 });
+      glow.sphere(0.12, 0x7ee0ff, x, 0.06, z, { seg: 6 });
+      runway.halo(x, 0.1, z, 0.7, 0x7ee0ff, 0.9);
+      runway.pool(x, z, 0.9, 0x7ee0ff, { y: -0.09, strength: 0.25 });
+    }
+    // control tower and a hangar behind the apron
+    const tx = ax1 + 26;
+    b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, -42, { seg: 14 });
+    b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, -42, { seg: 14 });
+    b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, -42, { seg: 14 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.box(0.12, 2.2, 0.12, 0x39404d, tx + Math.cos(a) * 2.68, 16.6, -42 + Math.sin(a) * 2.68);
+    }
+    b.cyl(2.9, 2.9, 0.4, 0x39404d, tx, 18.8, -42, { seg: 14 });
+    b.cyl(0.08, 0.08, 2.4, 0xdfe3ea, tx, 19.2, -42, { seg: 6 });
+    glow.sphere(0.2, 0xff5a4a, tx, 21.7, -42, { seg: 8 });
+    runway.halo(tx, 21.7, -42, 1.4, 0xff5a4a, 1.0);
+    this.stage.scene.add(runway.build());
+    glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, -39.3);
+    const hx = ax1 + 52;
+    b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, -45);
+    b.box(22.4, 1.6, 14.4, 0xb5bcc6, hx, 8.2, -45, { r: 0.6 });
+    b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, -37.95);
+    for (let i = 1; i < 6; i++) b.box(0.12, 7, 0.14, 0x9aa4b0, hx - 8 + i * (16 / 6), -0.16, -37.9);
+    // the far end: a multi-storey car park across the end of the street
+    const ex = WORLD_END + 8.5;
+    b.box(12, 0.5, 12, TERRAZZO_D, ex, 0, -6.5);
+    b.box(11, 7.4, 10, 0xd5d9de, ex, 0.5, -7.2);
+    for (let k = 0; k < 3; k++) {
+      b.box(11.1, 0.5, 10.1, 0xb5bcc6, ex, 0.5 + 2.3 * k + 1.7, -7.2);
+      b.box(10.4, 1.3, 0.05, 0x3a3e4a, ex, 0.5 + 2.3 * k + 0.4, -2.17);
+      for (let i = 0; i < 3; i++) glow.box(1.4, 0.3, 0.05, 0xffe9a8, ex - 3.5 + i * 3.5, 0.5 + 2.3 * k + 1.0, -2.1);
+    }
+    b.box(11.4, 0.3, 10.4, 0xe2507a, ex, 7.9, -7.2);
+    this.add(b);
+    this.stage.scene.add(glow.mesh(nightLens, false));
+    this.buildProps(FINANCIAL_END, WORLD_END + 4);
+    const sign = signMesh('AIRPORT PARKING', '#e2507a', '#ffffff', 7, 1.0);
+    sign.position.set(ex, 7.2, -2.0);
+    this.stage.scene.add(sign);
+  }
+
+  /** Static collision for everything that is not a shop. */
+  private buildCollision() {
+    const o = this.obstacles;
+    o.push({ x0: -80, x1: GROUND_END - 10, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 }); // kerb
+    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 6 });
+    o.push(this.eastWall);
+    // frontage that is not a shop: driveway mouth, plaza, gaps and future lots (the home plot has its own fence)
+    o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
+    let x = HOME.x1 + 0.2;
+    for (const lot of [...BUSINESSES].sort((a, b) => a.lotX - b.lotX)) {
+      const end = lot.lotX - (lot.shell.forecourt ?? 0) - 0.3;
+      if (x < GARDEN_X && end > GARDEN_X) {
+        o.push({ x0: x, x1: GARDEN_X - GATE_HALF_WIDTH, z0: -0.32, z1: 0.02 },
+          { x0: GARDEN_X + GATE_HALF_WIDTH, x1: end, z0: -0.32, z1: 0.02 });
+      } else o.push({ x0: x, x1: end, z0: -1, z1: 0.02 });
+      x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
+    }
+    o.push({ x0: x, x1: GROUND_END - 10, z0: -1, z1: 0.02 });
+  }
+
+  /** The fenced yard east of the burger shop, replaced by the wing when it is built. */
+  setYard(expanded: boolean) {
+    const burger = BUSINESSES[0];
+    const ex = burger.shell.expand!;
+    const x0 = burger.lotX + burger.shell.w + 0.3;
+    // Mutate in place: sites hold a reference to this array.
+    for (let i = this.obstacles.length - 1; i >= 0; i--) if ((this.obstacles[i] as any).yard) this.obstacles.splice(i, 1);
+    if (this.yard) { this.yard.traverse((n) => (n as THREE.Mesh).geometry?.dispose()); this.yard.removeFromParent(); this.yard = null; }
+    if (expanded) return;
+    const b = new Builder();
+    const cx = x0 + ex.w / 2;
+    b.box(ex.w - 0.3, 0.02, 11, GRASS_D, cx, 0, -6);
+    M.fence(b.push(cx, 0, -0.1), ex.w - 0.4, 0xf2efe6); b.pop();
+    M.floweringTree(b.push(cx + 1.5, 0, -8), 1.17, 5); b.pop();
+    M.bush(b.push(cx - 2.2, 0, -3), 1.2); b.pop();
+    M.bush(b.push(cx + 2.4, 0, -4.4), 1.0); b.pop();
+    b.box(0.14, 1.5, 0.14, 0x6b7280, cx - 1.5, 0, -1.3);
+    b.box(2.6, 0.9, 0.1, 0x39404d, cx - 1.5, 1.1, -1.3, { r: 0.04 });
+    const g = new THREE.Group();
+    g.add(b.mesh());
+    const sign = signMesh('EXPANSION', '#39404d', '#ffc23d', 2.4, 0.6, 'YOUR NEXT WING');
+    sign.position.set(cx - 1.5, 1.55, -1.24);
+    g.add(sign);
+    this.stage.scene.add(g);
+    this.yard = g;
+    const box: AABB & { yard?: boolean } = { x0: x0 - 0.3, x1: x0 + ex.w, z0: -1, z1: 0.02 };
+    box.yard = true;
+    this.obstacles.push(box);
+  }
+
+  /**
+   * The westbound plough's position, or null when it is off the road. A car that would sit on top
+   * of it as it pulls out is moved back behind it, out of sight.
+   */
+  setPlough(x: number | null) {
+    if (x !== null && this.plough === null) {
+      for (const t of this.traffic) if (t.x > x - 5 && t.x < x + 7) t.x = x + 9 + Math.random() * 6;
+    }
+    this.plough = x;
+  }
+
+  update(dt: number, playerX: number) {
+    this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
+    if (!this.eastBuilt && playerX > 30) this.buildEast();
+    if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
+    if (!this.downtownBuilt && playerX > 132) this.buildDowntown();
+    if (!this.beachBuilt && playerX > 212) this.buildBeach();
+    if (!this.luxuryBuilt && playerX > 268) this.buildLuxury();
+    if (!this.industrialBuilt && playerX > 330) this.buildIndustrial();
+    if (!this.financialBuilt && playerX > 392) this.buildFinancial();
+    if (!this.internationalBuilt && playerX > 450) this.buildInternational();
+    // nose to tail, each car keeps its distance from the one in front (and from a plough)
+    let entry = playerX + 72;
+    for (const t of this.traffic) {
+      if (t.x >= playerX - 70 && t.x <= playerX + 140) continue;
+      // Wrap off camera into a clear stretch, including straight after fast travel.
+      while (this.traffic.some(other => other !== t && Math.abs(other.x - entry) < 7)) entry += 9;
+      t.x = entry;
+      t.speed = 5 + Math.random() * 3;
+      entry += 14 + Math.random() * 10;
+    }
+    this.traffic.sort((a, b) => a.x - b.x);
+    let ahead = -Infinity;
+    for (const t of this.traffic) {
+      let limit = ahead + 5.3;
+      if (this.plough !== null && t.x >= this.plough - 4) limit = Math.max(limit, this.plough + 6.6);
+      t.x = Math.max(t.x - t.speed * dt, limit);
+      ahead = t.x;
+      t.mesh.position.set(t.x, -0.12, 10.25);
+    }
+  }
+}

@@ -1,0 +1,414 @@
+import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
+import { Builder, shade } from './builder';
+import { flowerBox } from './flower-boxes';
+import { tree, floweringTree, palm } from './trees';
+
+// Street furniture and building dressing shared by the shops and the street: the upper floors
+// above each shop, flower boxes, planters, pavement signs, bike racks, bus shelters and wall
+// decorations. Everything is drawn into a Builder at its current transform, with y = 0 the ground.
+
+const DARK = 0x39404d;
+const WHITE = 0xfbf8f2;
+const GLASS = 0x9fc7e6;
+const LEAF = [0x4aa35c, 0x58b368, 0x3f8f52, 0x6cc47a];
+const BLOOM = [0xe8503a, 0xf2a65a, 0xffc23d, 0xe85d9a, 0xffffff, 0xa97bf0];
+
+/** A small seeded random number generator so the dressing looks the same every time it is built. */
+export function rng(seed: number) {
+  let s = (seed * 2654435761) >>> 0 || 1;
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+/** Facade styles for the floors above the shops. */
+export type FacadeStyle = 'stucco' | 'brick' | 'modern' | 'industrial' | 'classic';
+
+/**
+ * The upper floors of a shop's building, standing on top of its back wall: a front with rows of
+ * windows facing the street, a cornice, and a roof with a few things on it. `w` is the width,
+ * `h` the height above the wall, `d` how deep the roof runs back. The front face is at z = 0.
+ */
+export function facade(b: Builder, w: number, h: number, d: number, color: number, trim: number, seed: number, style: FacadeStyle, panes: Builder[]) {
+  const r = rng(seed);
+  const body = style === 'brick' ? 0xb8614a : color;
+  // the walls, set back a touch from the cornice line
+  b.box(w, h, d, shade(body, -0.04), 0, 0, -d / 2);
+  b.box(w + 0.16, 0.26, 0.3, trim, 0, 0, 0.05);
+  // brick coursing or panel lines on the front
+  if (style === 'brick') {
+    for (let y = 0.45; y < h - 0.4; y += 0.32) b.box(w - 0.02, 0.025, 0.02, shade(body, -0.16), 0, y, 0.005);
+  } else if (style === 'modern' || style === 'industrial') {
+    const step = style === 'industrial' ? 0.5 : 1.6;
+    for (let x = -w / 2 + step; x < w / 2 - 0.05; x += step) b.box(0.03, h - 0.3, 0.02, shade(body, -0.1), x, 0.22, 0.005);
+  } else {
+    b.box(w - 0.02, 0.08, 0.04, shade(body, -0.1), 0, h * 0.42, 0.02);
+  }
+  // windows, one row per floor
+  const floors = Math.max(1, Math.round((h - 0.6) / 2.1));
+  const fh = (h - 0.5) / floors;
+  const bay = style === 'modern' ? 1.6 : style === 'industrial' ? 2.4 : 1.9;
+  const cols = Math.max(2, Math.floor((w - 0.6) / bay));
+  const step = (w - 0.6) / cols;
+  for (let f = 0; f < floors; f++) {
+    const y = 0.5 + f * fh + fh * 0.22;
+    const wh = Math.min(1.35, fh * 0.58);
+    for (let c = 0; c < cols; c++) {
+      const x = -w / 2 + 0.3 + step * (c + 0.5);
+      const occupancy = r();
+      const ww = style === 'modern' ? step - 0.18 : style === 'industrial' ? step * 0.7 : Math.min(1.0, step * 0.55);
+      const modern = style === 'modern';
+      if (occupancy < 0.40) {
+        const early = occupancy < 0.20;
+        panes[early ? 0 : 1].custom(new PlaneGeometry(ww - 0.025, wh + (modern ? 0.18 : -0.025)),
+          early ? 0xffdf9b : 0xffbd7b, x, y + wh / 2, modern ? 0.052 : 0.082);
+      }
+      if (modern) {
+        b.box(ww, wh + 0.2, 0.05, 0x8db8d8, x, y - 0.1, 0.02);
+        b.box(0.04, wh + 0.22, 0.07, DARK, x - ww / 2, y - 0.11, 0.03);
+        continue;
+      }
+      b.box(ww + 0.16, wh + 0.16, 0.06, trim, x, y - 0.08, 0.02);
+      b.box(ww, wh, 0.05, GLASS, x, y, 0.05);
+      b.box(0.04, wh - 0.02, 0.07, trim, x, y + 0.01, 0.06);
+      if (style !== 'industrial') b.box(ww - 0.02, 0.04, 0.07, trim, x, y + wh * 0.62, 0.06);
+      // sill, and now and then a box of flowers or a pair of shutters
+      b.box(ww + 0.24, 0.06, 0.16, shade(trim, -0.08), x, y - 0.1, 0.1);
+      const k = r();
+      if (style === 'classic' || (style === 'stucco' && k < 0.45)) {
+        flowerBox(b.push(x, y - 0.04, 0.16), ww + 0.1, rng(Math.floor(k * 1000))); b.pop();
+      } else if (style === 'stucco' || style === 'brick') {
+        for (const s of [-1, 1]) b.box(0.22, wh, 0.04, k < 0.7 ? shade(trim, -0.3) : 0x4f8f6a, x + s * (ww / 2 + 0.14), y, 0.04);
+      }
+    }
+  }
+  // cornice and parapet
+  b.box(w + 0.3, 0.16, 0.42, trim, 0, h, 0.1);
+  b.box(w + 0.2, 0.26, 0.2, shade(trim, -0.06), 0, h + 0.16, 0.0);
+  b.box(w - 0.04, 0.04, d - 0.04, 0x8b919c, 0, h - 0.02, -d / 2 - 0.02);
+  // rooftop: a water tank, air-conditioning units or a chimney
+  const roof = r();
+  if (roof < 0.35) {
+    const x = (r() - 0.5) * (w - 2);
+    for (const sx of [-0.4, 0.4]) for (const sz of [-0.4, 0.4]) b.box(0.08, 0.9, 0.08, 0x6b4a33, x + sx, h, -d * 0.55 + sz);
+    b.cyl(0.62, 0.62, 1.0, 0x8a5c36, x, h + 0.9, -d * 0.55, { seg: 12 });
+    b.cone(0.68, 0.4, 0x5a3e2a, x, h + 1.9, -d * 0.55, { seg: 12 });
+  } else if (roof < 0.75) {
+    for (let i = 0; i < 2; i++) {
+      const x = -w / 2 + 1 + r() * (w - 2);
+      b.box(0.9, 0.55, 0.7, 0xd6dbe1, x, h, -d * 0.6, { r: 0.04 });
+      b.cyl(0.24, 0.24, 0.04, 0x6b7280, x, h + 0.55, -d * 0.6, { seg: 10 });
+    }
+  } else {
+    const x = -w / 2 + 0.8 + r() * (w - 1.6);
+    b.box(0.6, 1.1, 0.6, style === 'brick' ? 0x9a4e3a : shade(body, -0.2), x, h, -d * 0.5);
+    b.box(0.7, 0.12, 0.7, DARK, x, h + 1.1, -d * 0.5);
+  }
+}
+
+export function gardenBorder(b: Builder, length: number, seed: number) {
+  const r = rng(seed);
+  const petals = seed % 2 ? [0xf7c493, 0xffdfae, 0xe78879] : [0xa09bce, 0xe1bedb, 0xffe8ba];
+  b.box(length, 0.145, 0.86, 0xc4b499, 0, 0, 0, { r: 0.07 });
+  b.box(length - 0.12, 0.045, 0.73, 0x75563e, 0, 0.14, 0);
+  const groups = Math.max(2, Math.ceil(length / 0.49));
+  for (let i = 0; i < groups; i++) {
+    const x = ((i + 0.5) / groups - 0.5) * (length - 0.2);
+    const z = (r() - 0.5) * 0.16;
+    b.dome(0.22, 0x678d66, x - 0.13, 0.176, z - 0.13, Math.PI / 2, { seg: 6, sy: 0.66 });
+    b.dome(0.32, LEAF[i % 4], x, 0.17, z, Math.PI / 2, { seg: 6, sy: 0.68 });
+    if (i % 3 === 0) {
+      for (const side of [-1, 0, 1]) b.cone(0.068, 0.38 + r() * 0.18, 0x749a6d, x + side * 0.09, 0.21, z, { rz: side * 0.26, seg: 4 });
+    } else {
+      for (let j = 0; j < 3; j++) {
+        const px = x + (j - 1) * 0.11, pz = z + (r() - 0.5) * 0.20, h = 0.12 + r() * 0.14;
+        b.cyl(0.015, 0.018, h, 0x47704d, px, 0.28, pz, { seg: 4 });
+        b.dome(0.11, petals[i % 3], px, 0.28 + h, pz, Math.PI / 2, { seg: 6, sy: 0.72 });
+      }
+    }
+  }
+}
+
+/** A square planter on the pavement with a clipped shrub or flowers in it. */
+export function planter(b: Builder, color: number, seed: number) {
+  const r = rng(seed);
+  b.box(0.62, 0.48, 0.62, color, 0, 0, 0, { r: 0.04 });
+  b.box(0.68, 0.06, 0.68, shade(color, -0.15), 0, 0.46, 0);
+  b.box(0.54, 0.04, 0.54, 0x5a3e2a, 0, 0.47, 0);
+  if (r() < 0.5) {
+    b.sphere(0.34, LEAF[seed % 4], 0, 0.86, 0, { seg: 9 });
+    b.sphere(0.2, shade(LEAF[seed % 4], 0.1), 0.1, 1.12, 0.05, { seg: 7 });
+  } else {
+    b.sphere(0.3, LEAF[(seed + 1) % 4], 0, 0.7, 0, { seg: 8 });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      b.box(0.11, 0.11, 0.11, BLOOM[(seed + i) % BLOOM.length], Math.cos(a) * 0.22, 0.78 + (i % 2) * 0.1, Math.sin(a) * 0.22, { ry: a });
+    }
+  }
+}
+
+/** A short bollard. */
+export function bollard(b: Builder, color = DARK) {
+  b.cyl(0.09, 0.1, 0.62, color, 0, 0, 0, { seg: 8 });
+  b.sphere(0.09, color, 0, 0.62, 0, { seg: 8 });
+  b.cyl(0.1, 0.1, 0.05, 0xf2c230, 0, 0.46, 0, { seg: 8 });
+}
+
+/** A round wall clock facing +z, its centre at the origin. */
+export function wallClock(b: Builder, rim: number) {
+  b.cyl(0.34, 0.34, 0.06, rim, 0, 0, 0, { rx: Math.PI / 2, seg: 18 });
+  b.cyl(0.29, 0.29, 0.03, WHITE, 0, 0, 0.035, { rx: Math.PI / 2, seg: 18 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    b.box(0.03, 0.03, 0.02, DARK, Math.sin(a) * 0.24, Math.cos(a) * 0.24 - 0.015, 0.05);
+  }
+  b.box(0.03, 0.18, 0.02, DARK, 0.04, -0.02, 0.06, { rz: -0.6 });
+  b.box(0.025, 0.13, 0.02, DARK, -0.04, -0.02, 0.065, { rz: 1.1 });
+}
+
+/** A framed picture on a wall, facing +z, its base at y = 0. A few simple scenes in the frame. */
+export function framedArt(b: Builder, w: number, h: number, frame: number, seed: number) {
+  const r = rng(seed);
+  b.box(w, h, 0.05, frame, 0, 0, 0);
+  b.box(w - 0.12, h - 0.12, 0.02, 0xf4efe6, 0, 0.06, 0.03);
+  const kind = seed % 3;
+  if (kind === 0) {
+    // a landscape: sky, hills, sun
+    b.box(w - 0.2, (h - 0.2) * 0.55, 0.02, 0x9fd3ee, 0, 0.1 + (h - 0.2) * 0.45, 0.045);
+    b.box(w - 0.2, (h - 0.2) * 0.45, 0.02, 0x7cc46a, 0, 0.1, 0.045);
+    b.sphere(0.07, 0xffc23d, w * 0.2, h * 0.72, 0.05, { seg: 6 });
+  } else if (kind === 1) {
+    // blocks of colour
+    for (let i = 0; i < 3; i++) b.box((w - 0.24) / 3 - 0.03, h - 0.24 - r() * 0.2, 0.02, BLOOM[(seed + i) % BLOOM.length], -w / 2 + 0.12 + ((w - 0.24) / 3) * (i + 0.5), 0.12, 0.045);
+  } else {
+    // a still life: a vase of flowers
+    b.box(w - 0.2, h - 0.2, 0.02, 0xe9dcc6, 0, 0.1, 0.045);
+    b.box(0.12, 0.2, 0.02, 0x4c8df6, 0, 0.14, 0.055);
+    for (let i = 0; i < 4; i++) b.sphere(0.05, BLOOM[(seed + i) % BLOOM.length], -0.08 + i * 0.055, 0.4 + (i % 2) * 0.06, 0.06, { seg: 5 });
+  }
+}
+
+/** A window set into a wall that runs along z: a frame on both faces and glass, `len` along z, `h` tall. */
+export function sideWindow(b: Builder, len: number, h: number, thick: number, frame: number) {
+  b.box(thick + 0.06, h + 0.14, len + 0.14, frame, 0, -0.07, 0);
+  b.box(thick + 0.08, h, len, GLASS, 0, 0, 0);
+  b.box(thick + 0.1, h - 0.02, 0.05, frame, 0, 0.01, 0);
+  b.box(thick + 0.1, 0.05, len - 0.02, frame, 0, h * 0.55, 0);
+  b.box(thick + 0.22, 0.06, len + 0.2, shade(frame, -0.1), 0, -0.1, 0);
+}
+
+/** A manhole cover set into the road. */
+export function manhole(b: Builder) {
+  b.cyl(0.42, 0.42, 0.012, 0x4a4f5a, 0, 0, 0, { seg: 16 });
+  b.cyl(0.34, 0.34, 0.014, 0x555b67, 0, 0, 0, { seg: 16 });
+  for (let i = -2; i <= 2; i++) b.box(0.5 - Math.abs(i) * 0.08, 0.016, 0.03, 0x444955, 0, 0, i * 0.1);
+}
+
+/** A drain grate at the kerb. */
+export function drain(b: Builder) {
+  b.box(0.8, 0.012, 0.34, 0x3d424c, 0, 0, 0);
+  for (let i = 0; i < 6; i++) b.box(0.05, 0.016, 0.28, 0x22262e, -0.3 + i * 0.12, 0, 0);
+}
+
+/** Flush iron edging and a split grate leave a real soil opening around the trunk. */
+export function treePit(b: Builder, scale: number, seed: number, species: 'shade' | 'flowering' | 'palm' = 'shade') {
+  b.box(1.04, 0.018, 1.04, 0x796a53, 0, 0.004, 0);
+  for (const side of [-1, 1]) {
+    b.box(0.054, 0.042, 1.12, 0x515952, side * 0.534, 0, 0);
+    b.box(1.014, 0.042, 0.054, 0x515952, 0, 0, side * 0.534);
+    for (const z of [-0.31, 0, 0.31]) b.box(0.29, 0.026, 0.052, 0x545c54, side * 0.36, 0.010, z);
+  }
+  b.push(0, 0.02, 0);
+  if (species === 'palm') palm(b, scale, Math.sin(seed) * 0.62);
+  else if (species === 'flowering') floweringTree(b, scale, seed);
+  else tree(b, scale, seed);
+  b.pop();
+}
+
+/** A café table for two on the pavement: a round table, two chairs and a little parasol. */
+export function bistroSet(b: Builder, chair: number, shade_: number, seed: number) {
+  b.cyl(0.05, 0.05, 0.7, DARK, 0, 0, 0, { seg: 6 });
+  b.cyl(0.2, 0.22, 0.04, DARK, 0, 0, 0, { seg: 10 });
+  b.cyl(0.34, 0.34, 0.04, 0xf4efe6, 0, 0.7, 0, { seg: 14 });
+  b.cyl(0.05, 0.05, 0.08, 0xfbf8f2, 0.08, 0.74, 0.05, { seg: 6 });
+  for (const s of [-1, 1]) {
+    b.push(s * 0.55, 0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    b.box(0.38, 0.04, 0.38, chair, 0, 0.44, 0, { r: 0.02 });
+    b.box(0.38, 0.38, 0.04, chair, 0, 0.48, -0.18, { r: 0.02 });
+    for (const x of [-0.16, 0.16]) for (const z of [-0.16, 0.16]) b.box(0.03, 0.44, 0.03, DARK, x, 0, z);
+    b.pop();
+  }
+  if (seed % 2 === 0) {
+    b.cyl(0.025, 0.025, 1.35, 0xe9e1d3, 0, 0.72, 0, { seg: 5 });
+    b.cone(0.78, 0.3, shade_, 0, 2.05, 0, { seg: 8 });
+    b.cone(0.8, 0.05, 0xfbf8f2, 0, 2.03, 0, { seg: 8 });
+  }
+}
+
+/** The same cloth wraps over the nose and into the hem. Shopfronts can have a curved, scalloped cut. */
+export function awningCloth(b: Builder, w: number, d: number, a: number, c2: number, scalloped = false) {
+  const n = scalloped ? 2 * Math.max(2, Math.round(w / 0.86)) + 1 : Math.max(3, Math.round(w / 0.34));
+  const section = scalloped
+    ? [[-0.055, 0.035], [d * 0.36, 0.012], [d * 0.66, -0.044], [d * 0.87, -0.124],
+       [d * 0.98, -0.204], [d, -0.262], [d, -0.324]]
+    : [[-0.045, 0], [d * 0.52, -d * 0.11], [d * 0.95, -d * 0.27], [d, -d * 0.32], [d, -d * 0.32 - 0.14]];
+  const thick = 0.025;
+  for (let i = 0; i < n; i++) {
+    const vertices: number[] = [];
+    const quad = (a: number[], b: number[], c: number[], e: number[]) => vertices.push(...a, ...b, ...c, ...a, ...c, ...e);
+    for (let j = 1; j < section.length; j++) {
+      const [az, ay] = section[j - 1], [bz, by] = section[j];
+      const hem = j === section.length - 1;
+      const steps = scalloped && hem ? 6 : 1;
+      for (let k = 0; k < steps; k++) {
+        const u = k / steps, v = (k + 1) / steps;
+        const left = -w / 2 + w * (i + u) / n, right = -w / 2 + w * (i + v) / n;
+        const yl = by - (steps > 1 ? 0.095 * Math.sin(Math.PI * u) : 0);
+        const yr = by - (steps > 1 ? 0.095 * Math.sin(Math.PI * v) : 0);
+        quad([left, ay, az], [left, yl, bz], [right, yr, bz], [right, ay, az]);
+        quad([left, ay-thick, az-thick], [right, ay-thick, az-thick], [right, yr-thick, bz-thick], [left, yl-thick, bz-thick]);
+        if (i === 0 && k === 0) quad([left, ay, az], [left, ay-thick, az-thick], [left, yl-thick, bz-thick], [left, yl, bz]);
+        if (i === n-1 && k === steps-1) quad([right, ay, az], [right, yr, bz], [right, yr-thick, bz-thick], [right, ay-thick, az-thick]);
+        if (hem) quad([left, yl, bz], [left, yl-thick, bz-thick], [right, yr-thick, bz-thick], [right, yr, bz]);
+      }
+    }
+    const stripe = new BufferGeometry();
+    stripe.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    stripe.computeVertexNormals();
+    b.custom(stripe, i % 2 ? c2 : a, 0, 0, 0);
+  }
+}
+
+/** Striped service-window canopy, facing +z, with its attachment at y = 0. */
+export function canopy(b: Builder, w: number, d: number, a: number, c2 = 0xfffaf0) {
+  awningCloth(b, w, d, a, c2);
+  b.box(w + 0.05, 0.09, 0.10, DARK, 0, -0.065, -0.025);
+  for (const side of [-1, 1]) {
+    const x = side * (w / 2 - 0.09);
+    const rise = 0.23, run = d * 0.89;
+    b.box(0.052, 0.052, Math.hypot(run, rise), DARK, x, -d * 0.27 - rise / 2 - 0.07,
+      run / 2, { rx: -Math.atan2(rise, run) });
+  }
+}
+
+// ---- interiors ---------------------------------------------------------------------------------
+
+/** A wall shelf facing +z, `w` long, with jars, bottles, tins or plants on it. */
+export function wallShelf(b: Builder, w: number, wood: number, seed: number, kind: 'jars' | 'bottles' | 'plants' | 'books') {
+  const r = rng(seed);
+  b.box(w, 0.05, 0.26, wood, 0, 0, 0.13);
+  for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) b.box(0.04, 0.16, 0.2, DARK, x, -0.16, 0.08);
+  let x = -w / 2 + 0.12;
+  while (x < w / 2 - 0.12) {
+    if (kind === 'plants') {
+      b.cyl(0.07, 0.06, 0.12, 0xe9e1d3, x + 0.08, 0.05, 0.13, { seg: 8 });
+      b.box(0.16, 0.14, 0.12, LEAF[Math.floor(r() * 4)], x + 0.08, 0.17, 0.13, { ry: r() });
+      x += 0.32;
+    } else if (kind === 'books') {
+      const t = 0.04 + r() * 0.04, h = 0.18 + r() * 0.1;
+      b.box(t, h, 0.18, BLOOM[Math.floor(r() * BLOOM.length)], x + t / 2, 0.05, 0.13);
+      x += t + 0.005;
+    } else if (kind === 'bottles') {
+      const h = 0.18 + r() * 0.12;
+      b.cyl(0.035, 0.04, h, [0x3f8f52, 0x8a5c36, 0xd9b24a, 0xe8503a][Math.floor(r() * 4)], x + 0.04, 0.05, 0.13, { seg: 6 });
+      x += 0.1;
+    } else {
+      const h = 0.14 + r() * 0.08;
+      b.cyl(0.06, 0.06, h, 0xf4efe6, x + 0.06, 0.05, 0.13, { seg: 8 });
+      b.cyl(0.066, 0.066, 0.03, [0x8a5c36, 0xe8503a, 0x3f8f52, 0xd9b24a][Math.floor(r() * 4)], x + 0.06, 0.05 + h, 0.13, { seg: 8 });
+      x += 0.16;
+    }
+  }
+}
+
+/** A potted plant for a corner indoors: a tall pot with a leafy palm-like plant in it. */
+export function cornerPlant(b: Builder, pot: number, seed: number) {
+  const r = rng(seed);
+  b.cyl(0.24, 0.18, 0.5, pot, 0, 0, 0, { seg: 10 });
+  b.cyl(0.25, 0.25, 0.05, shade(pot, -0.15), 0, 0.48, 0, { seg: 10 });
+  b.cyl(0.03, 0.04, 0.6, 0x6b4a33, 0, 0.5, 0, { seg: 5 });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + r();
+    b.box(0.5, 0.03, 0.14, LEAF[i % 4], Math.cos(a) * 0.24, 1.0 + r() * 0.25, Math.sin(a) * 0.24, { ry: -a, rz: -0.5 });
+  }
+  b.sphere(0.16, LEAF[seed % 4], 0, 1.1, 0, { seg: 7 });
+}
+
+/**
+ * A roof terrace for a beach-front building, standing on top of its back wall: decking, a white
+ * rail, sun loungers under parasols, potted palms and a line of flags. `w` wide, `d` deep, the front
+ * edge at z = 0.
+ */
+export function roofTerrace(b: Builder, w: number, d: number, accent: number, seed: number) {
+  const r = rng(seed);
+  b.box(w, 0.16, d, 0xd8c7a6, 0, 0, -d / 2);
+  for (let x = -w / 2 + 0.25; x < w / 2; x += 0.25) b.box(0.02, 0.01, d, 0xc2ae8a, x, 0.16, -d / 2);
+  // the rail: posts and two bars along the front and down the sides
+  for (let x = -w / 2 + 0.1; x <= w / 2; x += 1.0) b.box(0.06, 0.8, 0.06, WHITE, x, 0.16, -0.06);
+  b.box(w, 0.06, 0.08, WHITE, 0, 0.92, -0.06);
+  b.box(w, 0.04, 0.05, WHITE, 0, 0.55, -0.06);
+  for (const s of [-1, 1]) {
+    b.box(0.08, 0.06, d, WHITE, s * (w / 2 - 0.04), 0.92, -d / 2);
+    for (let z = -0.06; z > -d; z -= 1.0) b.box(0.06, 0.8, 0.06, WHITE, s * (w / 2 - 0.04), 0.16, z);
+  }
+  const cols = [accent, 0xffc23d, 0x29b6c9, 0xe8503a, 0xfbf8f2];
+  for (let x = -w / 2 + 2; x < w / 2 - 1.5; x += 3.4) {
+    const c = cols[Math.floor(r() * cols.length)];
+    // two loungers under a parasol
+    for (const s of [-0.45, 0.45]) {
+      b.box(0.55, 0.1, 1.5, WHITE, x + s, 0.36, -d * 0.55, { r: 0.03 });
+      b.box(0.55, 0.06, 1.3, c, x + s, 0.46, -d * 0.55);
+      b.box(0.55, 0.45, 0.08, c, x + s, 0.46, -d * 0.55 - 0.68, { rx: -0.5 });
+      for (const z of [-0.6, 0.6]) b.box(0.05, 0.22, 0.05, DARK, x + s, 0.16, -d * 0.55 + z);
+    }
+    b.cyl(0.03, 0.03, 1.9, 0xe9e1d3, x, 0.16, -d * 0.55, { seg: 5 });
+    b.cone(1.0, 0.38, c, x, 2.0, -d * 0.55, { seg: 8 });
+    b.cone(1.02, 0.06, WHITE, x, 1.98, -d * 0.55, { seg: 8 });
+  }
+  // potted palms at the corners
+  for (const s of [-1, 1]) {
+    const x = s * (w / 2 - 0.5);
+    b.cyl(0.24, 0.2, 0.42, 0xd9b24a, x, 0.16, -d + 0.5, { seg: 8 });
+    b.cyl(0.06, 0.08, 1.3, 0x8a5c36, x, 0.56, -d + 0.5, { seg: 6 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      b.box(0.8, 0.03, 0.2, LEAF[i % 4], x + Math.cos(a) * 0.36, 1.82, -d + 0.5 + Math.sin(a) * 0.36, { ry: -a, rz: -0.45 });
+    }
+  }
+  // a line of little flags across the terrace
+  const n = Math.floor(w / 0.6);
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + 0.3 + i * (w - 0.6) / (n - 1);
+    const sag = Math.sin((i / (n - 1)) * Math.PI) * 0.35;
+    b.cone(0.12, 0.22, cols[i % cols.length], x, 2.2 - sag - 0.22, -d + 0.3, { rx: Math.PI, seg: 3 });
+  }
+  b.box(w - 0.6, 0.015, 0.015, DARK, 0, 2.2 - 0.17, -d + 0.3);
+}
+
+/**
+ * A string of festoon bulbs hung between two points, sagging in the middle. Bulbs go into `b`;
+ * every few bulbs a glow is handed to `glow(x, y, z)` for the night.
+ */
+export function festoon(b: Builder, ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, glow: (x: number, y: number, z: number) => void) {
+  const len = Math.hypot(bx - ax, bz - az);
+  const n = Math.max(3, Math.round(len / 0.55));
+  let px = ax, py = ay, pz = az;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+    const y = ay + (by - ay) * t - Math.sin(t * Math.PI) * sag;
+    // the wire from the last point to this one
+    const dx = x - px, dy = y - py, dz = z - pz;
+    const l = Math.hypot(dx, dy, dz);
+    b.box(0.015, 0.015, l, DARK, (x + px) / 2, (y + py) / 2 - 0.0075, (z + pz) / 2, { ry: Math.atan2(dx, dz), rx: -Math.atan2(dy, Math.hypot(dx, dz)) });
+    if (i < n) {
+      b.box(0.02, 0.06, 0.02, DARK, x, y - 0.06, z);
+      b.sphere(0.055, 0xfff0c2, x, y - 0.1, z, { seg: 5, rings: 3 });
+      if (i % 3 === 1) glow(x, y - 0.1, z);
+    }
+    px = x; py = y; pz = z;
+  }
+}
