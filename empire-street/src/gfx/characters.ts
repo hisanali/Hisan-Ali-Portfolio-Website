@@ -1,3 +1,4 @@
+import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
 import { Builder, MAT } from './builder';
@@ -145,9 +146,10 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth';
+  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
+  { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
   { name: 'armU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
   { name: 'legU', per: 2, shadow: true }, { name: 'legL', per: 2, shadow: true }, { name: 'shoe', per: 2, shadow: false },
@@ -182,6 +184,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   const W = 0xffffff;
   switch (name) {
     // ---- body: measured from the hip joint ----
+    case 'dumbbell':
+      handWeight(b.push(0, -0.215, 0.005)); b.pop();
+      break;
     case 'torso':
       b.lathe([[0.2, -0.07], [0.2, 0.03], [0.2, 0.13], [0.214, 0.24], [0.224, 0.32], [0.212, 0.39], [0.165, 0.45], [0.09, 0.485], [0.07, 0.5]],
         W, 0, 0, 0, { seg: 12, sz: 0.74 });
@@ -334,6 +339,7 @@ export interface Pose {
   mealTray?: boolean;
   groceryBasket?: boolean;
   wiping?: boolean;
+  curling?: boolean;
   sitting: boolean;
   /** Extra squash for a quick "hop" when reacting. */
   hop: number;
@@ -498,6 +504,11 @@ export class CharacterRenderer {
         upper = -1.72;
         elbow = -0.2;
         splay = side * 0.04;
+      } else if (pose.curling && sitting) {
+        const rep = (1 + side * Math.sin(pose.phase * 1.35)) / 2;
+        upper = -0.13 - 0.24 * rep;
+        elbow = -0.2 - 1.97 * rep;
+        splay = side * 0.17;
       } else if (sitting) {
         // One hand goes to the mouth and back; the other rests on the table.
         const bite = side > 0 ? Math.max(0, Math.sin(pose.phase * 0.7 + own)) : 0;
@@ -538,6 +549,7 @@ export class CharacterRenderer {
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
       this.add('armL', sleeve, lower);
       this.add('hand', look.skin, lower);
+      if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
       if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }
   }

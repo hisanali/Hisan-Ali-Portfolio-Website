@@ -251,9 +251,9 @@ await shot('b-gym');
 await stockUp('gym');
 await page.waitForFunction(() => {
   const s = window.__es.sites.find((x) => x.def.id === 'gym');
-  return s.customers.some((c) => c.state === 'eat' && c.sitting && c.table?.def.model === 'weights');
+  return s.customers.some((c) => c.state === 'eat' && c.curling && c.sitting && c.table?.def.model === 'weights' && !c.table.workout.moving.visible);
 }, null, { timeout: 240_000, polling: 100 });
-check('another sits down on a weights bench', true);
+check('a seated lifter takes the dumbbells off the rack while curling', true);
 
 // ---- 7. gym: members -----------------------------------------------------------
 await stockUp('gym');

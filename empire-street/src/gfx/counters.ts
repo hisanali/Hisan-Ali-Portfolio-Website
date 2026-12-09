@@ -226,6 +226,12 @@ export function serviceCounter(b: Builder, glass: Builder, shop: string, theme: 
     case 'cinema': case 'hotel': lobbyDesk(b, theme, shop === 'cinema'); break;
     default: utilityDesk(b, theme, shop);
   }
+  if (shop === 'gym') {
+    b.custom(flatLetters('CHECK IN', 1.37, 0.22), 0xeee5c8, 0.73, 0.52, 0.479);
+    // Member card reader on the customer's side of the till.
+    b.box(0.28, 0.068, 0.23, INK, 1.52, 0.991, 0.22, { r: 0.017 });
+    b.box(0.19, 0.014, 0.12, 0x78b9aa, 1.52, 1.061, 0.21);
+  }
   if (d.menu.length) {
     // Align the pass with the real rows of stock, including multi-product counters.
     const width = Math.min(3.25, 0.91 + (d.menu.length - 1) * 0.9);
@@ -302,7 +308,7 @@ export function pickupWindow(b: Builder, t: ThemeDef, d: ServiceDef, shop: strin
   b.box(2.03, 0.16, 0.20, frame, 0, 2.35, 0);
   b.box(1.60, 0.021, 0.08, IVORY, 0, 2.333, 0.038);
   canopy(b.push(0, 2.51, 0.02), 2.04, 0.42, drive ? t.accent2 : t.accent); b.pop();
-  pickupPlaque(b, loading ? 'DISPATCH' : shop === 'icecream' ? 'SCOOPS' : 'PICK UP', frame);
+  pickupPlaque(b, loading ? 'DISPATCH' : shop === 'icecream' ? 'SCOOPS' : shop === 'gym' ? 'JUICE' : 'PICK UP', frame);
   b.pop();
   if (drive) {
     b.box(0.16, 1.47, 0.16, INK, 2.6, 0, 0.45);

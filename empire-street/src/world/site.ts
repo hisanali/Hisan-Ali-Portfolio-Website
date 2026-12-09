@@ -1,3 +1,4 @@
+import { WorkoutStation, GymUtilityMotion, gymUtility } from '../gfx/iron-tide';
 import { Dispenser, motorStore, pumpIsland, type PumpTicket } from '../gfx/turbo-fuel';
 import { chemicalStation, washGantry, WashEquipment, type WashPhase } from '../gfx/sparkle-bay';
 import { auditoriumRow, concessionMachine, ConcessionMotion, screenSurround } from '../gfx/starlight';
@@ -135,7 +136,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -167,6 +168,7 @@ interface ShelfRT {
 
 interface Seat { x: number; z: number; rot: number; who: Customer | null }
 interface TableRT {
+  workout?: WorkoutStation; roomWorkout?: boolean;
   def: TableDef; seats: Seat[]; trash: Pile; tip: CashPile; cleanT: number; claimed: Employee | null;
   zone: Zone; mesh: THREE.Object3D | null; x: number; z: number;
 }
@@ -651,13 +653,13 @@ export class Site {
     else if (p.def.model === 'fryer') light = M.fryer(b, p.tier);
     else if (p.def.model === 'softserve') light = twistFreezer(b, this.theme, p.tier);
     else if (p.def.model === 'blender' && this.def.id === 'icecream') light = shakeMixer(b, this.theme, p.tier);
+    else if (this.def.id === 'gym' && (p.def.model === 'washer' || p.def.model === 'blender')) gymUtility(b, p.def.model, p.tier);
     else if (p.def.model === 'blender') M.blender(b, p.tier);
     else if (p.def.model === 'bench') light = testBench(b, p.def.product === 'laptop', p.tier);
     else if (this.def.id === 'cinema' && (p.def.model === 'printer' || p.def.model === 'popper' || p.def.model === 'fountain')) {
       light = concessionMachine(b, p.def.model, p.tier);
       concession = new ConcessionMotion(p.def.model);
     } else if (p.def.model === 'printer') M.ticketPrinter(b, p.tier);
-    else if (p.def.model === 'washer') M.towelWasher(b, p.tier);
     else if (p.def.model === 'saw') M.sawmill(b, p.tier);
     else if (p.def.model === 'joinery') M.joineryBench(b, p.tier);
     else if (p.def.model === 'upholstery') M.upholsteryBench(b, p.tier);
@@ -672,7 +674,7 @@ export class Site {
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet' && this.def.id === 'electronics') partsDelivery(b);
-    else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol', 'fashion'].includes(this.def.id)) receivingPallet(b, p.def.product);
+    else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol', 'fashion', 'gym'].includes(this.def.id)) receivingPallet(b, p.def.product);
     else if (p.def.model === 'pallet') M.pallet(b, p.def.tint ?? 0x57c785);
     else if (p.def.model === 'tank' && this.def.id === 'carwash') {
       chemicalStation(b, p.def.product === 'wax', p.tier);
@@ -684,7 +686,8 @@ export class Site {
     else if (p.def.model === 'pizzaoven') M.pizzaOven(b, p.tier);
     else M.crates(b);
     if (p.heat instanceof CookingEffects) p.heat.release();
-    if (concession) p.heat = concession;
+    if (this.def.id === 'gym' && (p.def.model === 'washer' || p.def.model === 'blender')) p.heat = new GymUtilityMotion(p.def.model);
+    else if (concession) p.heat = concession;
     else if (p.def.model === 'bench') p.heat = new BenchDiagnostics(p.def.product === 'laptop');
     else if (this.def.id === 'icecream' && (p.def.model === 'softserve' || p.def.model === 'blender')) p.heat = new ParlourMotion(p.def.model);
     else p.heat = CookingEffects.forMachine(p.def.model);
@@ -799,8 +802,11 @@ export class Site {
     const b = new Builder();
     if (t.def.model === 'seats' && t.def.rowLetter) auditoriumRow(b, this.theme, t.def.rowLetter);
     else if (t.def.model === 'seats') M.seatRow(b, this.theme);
-    else if (t.def.model === 'treadmill') M.treadmill(b, this.theme);
-    else if (t.def.model === 'weights') M.weightsBench(b, this.theme);
+    else if (t.def.model === 'treadmill' || t.def.model === 'weights') {
+      t.workout = new WorkoutStation(t.def.model);
+      this.setMesh(t, t.workout, t.def.x, t.def.z);
+      return;
+    }
     else if (t.def.model === 'room') {
       M.hotelRoom(b, this.theme);
       const night = new NightBuilder();
@@ -2066,7 +2072,7 @@ export class Site {
               br.t = 0;
               br.shelf.pile.topPos(v1);
               br.shelf.pile.take();
-              if (c.groceryBasket || this.def.id === 'fashion' || this.def.id === 'electronics') c.reachToward(v1.x, v1.z);
+              if (c.groceryBasket || this.def.id === 'fashion' || this.def.id === 'electronics' || this.def.id === 'gym') c.reachToward(v1.x, v1.z);
               const product = br.shelf.def.product;
               let item = br.shelf.pile.kind;
               if (br.shelf.def.model === 'plinth') item = 'ticket';
@@ -2097,7 +2103,7 @@ export class Site {
             c.state = 'eat';
             c.rot = c.seat!.rot;
             if (td.model === 'treadmill') { c.jog = true; c.y = 0.14; c.stack.clear(); }
-            else if (td.model === 'weights') { c.sitting = true; c.y = 0.13; c.stack.clear(); }
+            else if (td.model === 'weights') { c.sitting = true; c.curling = true; c.y = 0.13; c.stack.clear(); }
             else if (td.model === 'room') { c.lying = true; c.y = 0.64; c.rot = 0; c.stack.clear(); }
             else if (td.model !== 'unit') { c.sitting = true; c.y = 0.1; }
             const stay = td.stay ?? cfg.eatSeconds;
@@ -2124,6 +2130,7 @@ export class Site {
             t.tip.add(tip);
             t.trash.add(1);
             c.jog = false;
+            c.curling = false;
             c.lying = false;
             if (t.def.model === 'room') this.ctx.save.stats.guests++;
             if (this.def.shows) this.ctx.save.stats.films++;
@@ -3269,16 +3276,27 @@ export class Site {
   }
 
   workingKitchens(): string[] {
-    return this.live && this.owned ? this.producers.filter(p => p.heat && p.working).map(p => this.def.id + ':' + p.def.id) : [];
+    if (!this.live || !this.owned) return [];
+    const active = this.producers.filter(p => p.heat && p.working).map(p => this.def.id + ':' + p.def.id);
+    if (this.def.id === 'gym') {
+      for (const t of this.tables) if (t.workout && t.seats[0]?.who?.state === 'eat') active.push(this.def.id + ':' + t.def.id);
+    }
+    return active;
   }
 
   applyKitchenScene(hot: Set<string>) {
+    if (this.def.id === 'gym') {
+      for (const t of this.tables) if (t.workout) t.roomWorkout = hot.has(this.def.id + ':' + t.def.id);
+    }
     for (const p of this.producers) if (p.heat) p.roomHeat = hot.has(this.def.id + ':' + p.def.id);
   }
 
   drawEquipment(time: number, seconds: number, remote: boolean) {
     if (!this.owned || this.ctx.player.x < this.x0 - 25 || this.ctx.player.x > this.x1 + 25) return;
     const powered = !this.ctx.powerOut();
+    if (this.def.id === 'gym') {
+      for (const t of this.tables) t.workout?.update(remote ? !!t.roomWorkout : this.live && t.seats[0]?.who?.state === 'eat', powered, time);
+    }
     this.shell?.fashionDisplay?.show(this.trending);
     if (this.def.id === 'carwash') {
       for (const s of this.services) {

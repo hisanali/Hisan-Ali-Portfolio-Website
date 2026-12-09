@@ -1033,53 +1033,6 @@ export function seatRow(b: Builder, theme: ThemeDef) {
   }
 }
 
-// ---- gym ------------------------------------------------------------------------------------
-
-/** Laundry: a washer and a dryer side by side, with a folding shelf where clean towels pile up. */
-export function towelWasher(b: Builder, tier: number) {
-  const trim = tier >= 2 ? GOLD : 0x12a3a8;
-  for (const x of [-0.56]) {
-    b.box(0.94, 0.9, 0.92, 0xfdfdf8, x, 0, 0, { r: 0.05 });
-    b.cyl(0.29, 0.29, 0.05, 0x9aa4b0, x, 0.14, 0.45, { seg: 14, rx: Math.PI / 2 });
-    b.cyl(0.22, 0.22, 0.06, 0x9fd4f2, x, 0.135, 0.46, { seg: 14, rx: Math.PI / 2 });
-    b.box(0.8, 0.12, 0.03, trim, x, 0.74, 0.46);
-    b.box(0.12, 0.06, 0.035, 0x22262e, x + 0.26, 0.77, 0.47);
-  }
-  b.box(1.0, 0.86, 0.92, 0xe6ebf0, 0.52, 0, 0, { r: 0.05 });
-  b.box(1.06, 0.08, 0.98, STEEL, 0.52, 0.86, 0, { r: 0.03 });
-  b.box(0.9, 0.3, 0.02, 0xcfd6dd, 0.52, 0.3, 0.465);
-  b.box(2.06, 0.6, 0.06, trim, 0, 0.94, -0.46, { r: 0.03 });
-  b.box(0.5, 0.3, 0.3, 0xfdfdf8, -0.56, 0.9, -0.2, { r: 0.06 });
-}
-
-/** Treadmill, pointing at the back wall. The runner stands in the middle of the belt. */
-export function treadmill(b: Builder, theme: ThemeDef) {
-  b.box(0.86, 0.12, 1.7, 0x2b3038, 0, 0, 0, { r: 0.04 });
-  b.box(0.62, 0.02, 1.4, 0x16181d, 0, 0.12, 0.06);
-  for (const x of [-0.4, 0.4]) {
-    b.box(0.07, 0.07, 1.7, theme.accent, x, 0.1, 0, { r: 0.02 });
-    b.box(0.06, 1.05, 0.06, 0x9aa4b0, x, 0.12, -0.72, { rx: 0.14 });
-    b.box(0.05, 0.05, 0.6, 0x9aa4b0, x, 1.02, -0.5);
-  }
-  b.box(0.86, 0.3, 0.1, 0x22262e, 0, 1.08, -0.84, { r: 0.04, rx: -0.4 });
-  b.box(0.5, 0.18, 0.02, theme.accent2, 0, 1.15, -0.78, { rx: -0.4 });
-}
-
-/** Weights bench with a barbell on its rack and a few plates on the floor. */
-export function weightsBench(b: Builder, theme: ThemeDef) {
-  b.box(0.5, 0.12, 1.25, theme.accent, 0, 0.26, 0, { r: 0.04 });
-  for (const z of [-0.5, 0.5]) b.box(0.44, 0.26, 0.08, 0x39404d, 0, 0, z);
-  for (const x of [-0.42, 0.42]) {
-    b.box(0.07, 1.0, 0.07, 0x9aa4b0, x, 0, -0.62);
-    b.box(0.07, 0.07, 0.16, 0x9aa4b0, x, 0.92, -0.56);
-  }
-  b.cyl(0.03, 0.03, 1.5, 0xcfd6dd, 0, 0.26, -0.56, { seg: 8, rz: Math.PI / 2 });
-  for (const x of [-0.62, 0.62]) {
-    b.cyl(0.2, 0.2, 0.07, 0x22262e, x, 0.975, -0.56, { seg: 14, rz: Math.PI / 2 });
-    b.cyl(0.14, 0.14, 0.06, theme.accent2, x + Math.sign(x) * 0.07, 0.98, -0.56, { seg: 12, rz: Math.PI / 2 });
-  }
-}
-
 // ---- beachfront -----------------------------------------------------------------------------
 
 export function parasol(b: Builder, color: number) {

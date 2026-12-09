@@ -35,6 +35,7 @@ export class Actor {
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
+  curling = false;
   /** Asleep on a bed: drawn flat on the back. */
   lying = false;
   stack: CarryStack;
@@ -129,6 +130,7 @@ export class Actor {
       pose.phase = this.phase;
       pose.groceryBasket = this.groceryBasket || undefined;
       pose.mealTray = this.mealTray || undefined;
+      pose.curling = this.curling || undefined;
       pose.wiping = this.wiping || undefined;
       pose.stride = this.stride;
       pose.carrying = this.groceryBasket || this.stack.count > 0;
