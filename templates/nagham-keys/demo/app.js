@@ -8,7 +8,7 @@
   var BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
   var SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], penta: [0, 2, 4, 7, 9], blues: [0, 3, 5, 6, 7, 10], hijaz: [0, 1, 4, 5, 7, 8, 10] };
   var CHORDS = { maj: [0, 4, 7], min: [0, 3, 7], seven: [0, 4, 7, 10], oct: [0, 12] };
-  var HUES = { piano: '#e0a63c', epiano: '#6fc3d8', organ: '#e8697a', pad: '#a98be8', box: '#8fd6a0', pluck: '#f08a4b' };
+  var HUES = { piano: '#f5c518', epiano: '#5ab4e6', organ: '#ef5b3f', pad: '#b497f0', box: '#7fd18f', pluck: '#ff9a3d' };
   var TYPE = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
 
   var voice = 'piano', octs = 3, base = 3, sustain = false, latch = false;
@@ -19,7 +19,7 @@
   /* ---------- sound ---------- */
   var ac = null, master, dry, send, wet, noise;
   function boot() {
-    bed.classList.add('is-live');
+    document.body.classList.add('is-live');
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -152,36 +152,31 @@
     if ((!on || !ac) && clock) { clearInterval(clock); clock = null; }
   }
 
-  /* ---------- falling-light strip above the keys ---------- */
-  var ctx = roll.getContext('2d'), bars = [], raf = 0, last = 0, RW = 0, RH = 0;
+  /* ---------- the LCD's scrolling note strip: time runs right to left, pitch runs up ---------- */
+  var ctx = roll.getContext('2d'), bars = [], raf = 0, RW = 0, RH = 0, SPAN = 5000;
   function sizeRoll() {
-    var r = roll.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-    RW = r.width; RH = r.height; roll.width = Math.round(RW * d); roll.height = Math.round(RH * d);
-    ctx.setTransform(d, 0, 0, d, 0, 0);
+    var r = roll.getBoundingClientRect();
+    RW = Math.round(r.width / 3); RH = Math.round(r.height / 3); roll.width = RW; roll.height = RH;
   }
   function frame(now) {
-    var dt = Math.min(0.05, (now - last) / 1000); last = now;
     ctx.clearRect(0, 0, RW, RH);
+    ctx.fillStyle = '#1c2a17';
     bars = bars.filter(function (b) {
-      if (b.on) b.h += 110 * dt; else b.y += 110 * dt;
-      if (b.y > RH) return false;
-      var k = b.k, x = k.offsetLeft + 2, w = k.offsetWidth - 4, top = RH - b.y - b.h;
-      if (w <= 0) return false;
-      ctx.globalAlpha = Math.max(0.15, 1 - b.y / RH);
-      ctx.fillStyle = b.c;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, top, w, b.h, Math.min(5, w / 2)); else ctx.rect(x, top, w, b.h);
-      ctx.fill();
+      if (!b.on && !b.t1) b.t1 = now;
+      var x0 = RW - (now - b.t0) / SPAN * RW, x1 = b.t1 ? RW - (now - b.t1) / SPAN * RW : RW;
+      if (x1 < 0) return false;
+      var y = RH - 2 - Math.round((b.m - 36) / 60 * (RH - 3));
+      ctx.fillRect(Math.round(x0), y, Math.max(1, Math.round(x1 - x0)), 2);
       return true;
     });
-    ctx.globalAlpha = 1;
     raf = bars.length ? requestAnimationFrame(frame) : 0;
   }
   function barOn(m) {
-    if (calm || !keyOf[m]) return null;
-    var b = { k: keyOf[m], h: 3, y: 0, on: true, c: HUES[voice] };
+    $('lcd-note').textContent = NAMES[m % 12] + (Math.floor(m / 12) - 1);
+    if (calm) return null;
+    var b = { m: m, t0: performance.now(), t1: 0, on: true };
     bars.push(b);
-    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    if (!raf) raf = requestAnimationFrame(frame);
     return b;
   }
 
@@ -329,6 +324,7 @@
     voice = b.dataset.voice;
     [].forEach.call(this.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
     document.documentElement.style.setProperty('--hue', HUES[voice]);
+    $('lcd-voice').textContent = b.textContent;
     boot(); var h = sound(60, 0.7); setTimeout(function () { h.stop(); }, 380);
   });
   $('vol').addEventListener('input', levels);
@@ -424,7 +420,7 @@
   $('teach').addEventListener('click', function () {
     endAuto();
     if (toggle(this)) { reach(); at = 0; mark(); songInfo('Note 1 of ' + song().length + '. Press the glowing key.'); }
-    else { endTeach(); songInfo('Teach me lights the next key and waits for you.'); }
+    else { endTeach(); songInfo('Teach lights the next key and waits for you.'); }
   });
   $('auto').addEventListener('click', function () {
     var was = this.getAttribute('aria-pressed') === 'true';
@@ -440,7 +436,7 @@
     });
     autoT.push(setTimeout(function () { endAuto(); songInfo('That was the tune. Try Teach me next.'); }, t * 1000 + 100));
   });
-  $('song').addEventListener('change', function () { endAuto(); endTeach(); songInfo('Teach me lights the next key and waits for you.'); });
+  $('song').addEventListener('change', function () { endAuto(); endTeach(); songInfo('Teach lights the next key and waits for you.'); });
 
   base = window.innerWidth < 600 ? 4 : 3;
   fit();
