@@ -2,6 +2,12 @@
    and breaks into dots under the pointer. Plain WebGL2, no library. */
 (() => {
   const root = document.querySelector('[data-hq]'); if (!root) return;
+  /* the seal's lettering is sized to close the circle exactly, in either language */
+  const seal = root.querySelector('[data-hq-seal]');
+  if (seal) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    const length = seal.getComputedTextLength(), size = parseFloat(getComputedStyle(seal).fontSize);
+    if (length > 0) seal.style.fontSize = (size * (2 * Math.PI * 49) / (length + size * .35)).toFixed(2) + 'px';
+  });
   const canvas = root.querySelector('canvas'), img = root.querySelector('[data-hq-photo]'), note = root.querySelector('[data-hq-note]');
   if (!canvas || !img || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fail = () => { root.classList.remove('is-live'); root.classList.add('hq-nogl'); };
