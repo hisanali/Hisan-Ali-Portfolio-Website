@@ -30,7 +30,7 @@ export async function* alertRows({since, followups, now}) {
   if (!matches.length) return;
   query.set('or', '(' + matches.join(',') + ')');
   query.set('status','neq.spam');
-  query.set('select','id,created_at,due_on,status');
+  query.set('select','id,created_at,due_on,status,source_type:details->>source_type');
   query.set('order','id.asc');
   query.set('limit','200');
   for (;;) {

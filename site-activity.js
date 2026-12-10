@@ -38,7 +38,7 @@
     const params = new URLSearchParams(location.search);
     if(!entry){entry=read('portfolio-journey-entry') || {referrer,source:params.get('utm_source')||'',medium:params.get('utm_medium')||'',campaign:params.get('utm_campaign')||''};if(session)try{sessionStorage.setItem('portfolio-journey-entry',JSON.stringify(entry));}catch{}}
     return { state:document.hidden ? 'away' : Date.now()-lastInteraction>60000 ? 'idle' : 'active',
-      browser:/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Other',
+      browser:/Edg(?:A|iOS)?\//i.test(ua)?'Edge':/(?:Firefox|FxiOS)\//i.test(ua)?'Firefox':/(?:Chrome|CriOS)\//i.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Other',
       os,
       language:navigator.language, ...entry };
   };

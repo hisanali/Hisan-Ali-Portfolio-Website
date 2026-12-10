@@ -1,200 +1,5 @@
-// app/insights/visit-worker.ts
-var visitWorker = `
-self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
-const enquiryId = value => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
-const notices = {
-  visit: ['New website visit','Someone opened hisanali.com. Tap to see live activity.'],
-  enquiry: ['New website enquiry','Tap to open the enquiry in Admin.'],
-  followup: ['Follow-up due','Tap to open the enquiry and its next action.'],
-  test: ['Admin alerts are working','This device can receive Admin notifications.']
-};
-self.addEventListener('push', event => {
-  let data = {};
-  try { data = event.data?.json() || {}; } catch {}
-  const kind = Object.hasOwn(notices,data.kind) ? data.kind : 'visit';
-  const [title,body] = notices[kind];
-  event.waitUntil(self.registration.showNotification(title, {
-    body, icon:'/insights/admin-192.png',
-    tag:kind + '-' + (data.id || Date.now()) + (kind === 'followup' ? '-' + (data.due || '') : ''),
-    data:{kind, id:enquiryId(data.id) ? data.id : null}
-  }));
-});
-self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  const {kind,id} = event.notification.data || {};
-  let path = '/admin/?view=report&report=live';
-  if (kind === 'enquiry' || kind === 'followup') path = '/admin/?view=enquiries' + (enquiryId(id) ? '&receipt=' + id : '');
-  if (kind === 'test') path = '/admin/#visit-alerts';
-  const destination = new URL(path, self.location.origin).href;
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
-    for (const page of windows) {
-      const url = new URL(page.url);
-      if (url.origin !== self.location.origin || (url.pathname !== '/admin' && !url.pathname.startsWith('/admin/'))) continue;
-      try {
-        const target = page.url === destination ? page : await page.navigate(destination);
-        if (target) { await target.focus(); return; }
-      } catch {}
-    }
-    await self.clients.openWindow(destination);
-  })());
-});
-`;
-
-// app/insights/report-directory.ts
-var reportGroups = [
-  {
-    title: "Traffic & audience",
-    icon: "region",
-    items: [
-      ["overview", "Traffic overview"],
-      ["traffic", "Acquisition"],
-      ["audience", "Audience & map"]
-    ]
-  },
-  {
-    title: "Content & discovery",
-    icon: "insight",
-    items: [
-      ["pages", "Content engagement"],
-      ["seo", "Search performance"],
-      ["insights", "Trends & insights"]
-    ]
-  },
-  {
-    title: "Contact & visits",
-    icon: "diagnostic",
-    items: [
-      ["leads", "Contact actions"],
-      ["live", "Live activity"],
-      ["journeys", "Consented journeys"]
-    ]
-  }
-];
-var reportItems = new Map(
-  reportGroups.flatMap((group) => group.items.map(([id, name]) => [id, name]))
-);
-function reportHref(id, demo, days) {
-  return "/admin/?" + new URLSearchParams({
-    view: "report",
-    report: id,
-    ...demo ? { demo: "1" } : {},
-    ...days ? { days: String(days) } : {}
-  }).toString().replaceAll("&", "&amp;");
-}
-
-// app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
-var destinations = [
-  ["overview", "Overview", '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'],
-  ["enquiries", "Enquiries", '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
-  ["followups", "Follow-ups", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
-  ["live", "Live activity", '<path d="M2 12h5l3-7 4 14 3-7h5"/>']
-];
-function mobileNavigation(demo, current) {
-  const home = "/admin/" + (demo ? "?demo=1" : "");
-  const links = destinations.map(([id, label, shape]) => {
-    const href = id === "overview" ? home : id === "live" ? reportHref("live", demo) : "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
-    return `<a href="${href}"${current === id ? ' aria-current="page"' : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shape}</svg><span>${label}</span></a>`;
-  });
-  return `<nav class="mobile-destinations" aria-label="Quick navigation">${links.join("")}</nav>`;
-}
-
-// app/insights/security.ts
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
-var SESSION_COOKIE = "hisan_admin";
-var STATE_COOKIE = "hisan_oauth";
-var SESSION_SECONDS = 8 * 60 * 60;
-function configuration() {
-  const clientId = process.env.GOOGLE_CLIENT_ID || "";
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
-  const secret = process.env.ADMIN_SESSION_SECRET || "";
-  const origin = process.env.ADMIN_ORIGIN || "http://localhost:4318";
-  const email = (process.env.ADMIN_EMAIL || "hisanali73@gmail.com").trim().toLowerCase();
-  const validOrigin = /^https:\/\/[^/?#]+$/.test(origin) || process.env.NODE_ENV !== "production" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
-  return { clientId, clientSecret, secret, origin, email, ready: !!(clientId && clientSecret && secret.length >= 32 && validOrigin), property: process.env.GA4_PROPERTY_ID || "515896463", site: "https://hisanali.com/" };
-}
-function seal(value, purpose, secret = configuration().secret) {
-  if (secret.length < 32) throw new Error("Session secret is not configured.");
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), iv);
-  cipher.setAAD(Buffer.from(purpose));
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
-}
-function unseal(value, purpose, secret = configuration().secret) {
-  try {
-    if (!value || value.length > 6e3 || secret.length < 32) return null;
-    const data = Buffer.from(value, "base64url");
-    const decipher = createDecipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), data.subarray(0, 12));
-    decipher.setAAD(Buffer.from(purpose));
-    decipher.setAuthTag(data.subarray(12, 28));
-    const result = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8"));
-    return Number.isFinite(result.expires) && result.expires > Date.now() ? result : null;
-  } catch {
-    return null;
-  }
-}
-function cookieValue(request, name) {
-  return request.headers.get("cookie")?.split(";").map((value) => value.trim()).find((value) => value.startsWith(name + "="))?.slice(name.length + 1);
-}
-function getSession(request) {
-  const session = unseal(cookieValue(request, SESSION_COOKIE), SESSION_COOKIE);
-  return configuration().ready && session?.email === configuration().email && typeof session.accessToken === "string" ? session : null;
-}
-function cookie(name, value, maxAge) {
-  return `${name}=${value}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${configuration().origin.startsWith("https:") ? "; Secure" : ""}`;
-}
-function equal(a, b) {
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-function localPreview(request) {
-  return process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
-}
-function responseHeaders(contentType = "application/json; charset=utf-8") {
-  return {
-    "Content-Type": contentType,
-    "Cache-Control": "private, no-store, max-age=0",
-    "X-Robots-Tag": "noindex, nofollow, noarchive",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "same-origin",
-    "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-  };
-}
-
-// app/insights/account.ts
-var escapeHtml = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-function accountMenu(demo) {
-  const suffix = demo ? "&amp;demo=1" : "";
-  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/portrait-sm.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=sources${suffix}">Connections</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
-}
-
-// app/insights/workspace-shell.ts
-function workspaceStart(mode, view) {
-  const demo = mode === "demo";
-  const name = {
-    content: "Content",
-    enquiries: "Enquiries",
-    followups: "Follow-ups",
-    overview: "Overview",
-    connections: "Connections",
-    sheet: "Response sheet"
-  }[view];
-  const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
-  const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
-  const asset = view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
-<body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
-<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
-<div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
-${mobileNavigation(demo, view)}
-<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
-`;
-}
+// app/insights/manual-enquiry.ts
+import { createHash } from "node:crypto";
 
 // app/insights/enquiry-storage.ts
 var qaName = /^Website QA(?:$|\s*[-–—:])/i;
@@ -1185,15 +990,344 @@ async function loadSheet(token) {
   return sheetSnapshot(await readSheetValues(token, "A1:H5000"));
 }
 
+// app/insights/followups.ts
+var uuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var scheduleViews = ["due", "overdue", "today", "upcoming", "scheduled"];
+function muscatDate(now = /* @__PURE__ */ new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Muscat",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(now);
+}
+var WorkflowError = class extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+};
+var invalid = (message) => {
+  throw new WorkflowError(400, message);
+};
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const stamp = Date.parse(value + "T12:00:00Z");
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value;
+}
+function timestamp(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) && validDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+async function saveWorkflow(input) {
+  if (!input || !uuid2.test(String(input.id)) || !uuid2.test(String(input.requestId)) || !timestamp(input.expectedUpdatedAt))
+    invalid("Invalid enquiry or version.");
+  const raw = input.action;
+  if (!raw || typeof raw !== "object") invalid("Choose an action.");
+  let action;
+  switch (raw.kind) {
+    case "schedule": {
+      const text2 = typeof raw.action === "string" ? raw.action.trim() : "";
+      if (!text2 || text2.length > 200 || !validDate(raw.due_on)) invalid("Enter a next action and a valid date.");
+      action = { kind: "schedule", action: text2, due_on: raw.due_on };
+      break;
+    }
+    case "update": {
+      if (!["new", "read", "contacted", "qualified", "won", "lost", "spam"].includes(String(raw.status)) || typeof raw.note !== "string" || raw.note.length > 2e3)
+        invalid("Choose a status and keep the note within 2,000 characters.");
+      action = { kind: "update", status: raw.status, note: String(raw.note).trim() };
+      break;
+    }
+    case "reply":
+      if (!["Email", "WhatsApp", "Phone", "Other"].includes(String(raw.channel)) || raw.sent_at != null && !timestamp(raw.sent_at))
+        invalid("Choose a reply channel and valid sent time.");
+      action = { kind: "reply", channel: raw.channel, sent_at: raw.sent_at ?? null };
+      break;
+    case "complete":
+      action = { kind: "complete" };
+      break;
+    default:
+      return invalid("Unknown action.");
+  }
+  const response = await portfolioRestResponse("rpc/portfolio_apply_enquiry_action", "POST", {
+    p_id: input.id,
+    p_request: input.requestId,
+    p_expected: input.expectedUpdatedAt,
+    p_action: action
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    if (["PT400", "PT409"].includes(error.code)) throw new WorkflowError(response.status, error.message);
+    if (error.code === "P0002") throw new WorkflowError(404, "Enquiry no longer available.");
+    throw new WorkflowError(503, "The change could not be confirmed. Retry to check it.");
+  }
+  const data = await response.json();
+  return { row: Array.isArray(data) ? data[0] : data };
+}
+async function enquiryHistory(url) {
+  const id = url.searchParams.get("id") || "", before = url.searchParams.get("before");
+  if (!uuid2.test(id) || before !== null && !/^[1-9]\d{0,17}$/.test(before))
+    invalid("Invalid enquiry history request.");
+  const query = new URLSearchParams({
+    select: "id,recorded_at,changes",
+    enquiry_id: "eq." + id,
+    order: "id.desc",
+    limit: "26"
+  });
+  if (before) query.set("id", "lt." + before);
+  const response = await portfolioRestResponse("portfolio_enquiry_events?" + query);
+  if (!response.ok) throw new WorkflowError(503, "History could not be loaded.");
+  const rows = await response.json();
+  return { rows: rows.slice(0, 25), next: rows.length > 25 ? String(rows[24].id) : null };
+}
+
+// app/insights/manual-enquiry.ts
+var manualChannels = ["WhatsApp", "Instagram", "Call", "Referral"];
+function field(value, limit, label, required = false) {
+  if (value == null) value = "";
+  if (typeof value !== "string" || value.length > limit || value.includes("\0") || required && !value.trim())
+    throw new WorkflowError(400, "Check the " + label + " field.");
+  return value.trim();
+}
+function manualEnquiry(input) {
+  if (!input || typeof input.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.id))
+    throw new WorkflowError(400, "Invalid enquiry ID.");
+  const channel = manualChannels.find((option) => option === input.channel);
+  if (!channel) throw new WorkflowError(400, "Choose an enquiry channel.");
+  const name = field(input.name, 100, "name", true);
+  const message = field(input.message, 2e3, "request", true);
+  const contact = field(input.contact, 254, "contact");
+  const next_action = field(input.next_action, 200, "next action") || null;
+  const due_on = field(input.due_on, 10, "due date") || null;
+  if (Boolean(next_action) !== Boolean(due_on) || due_on && !validDate(due_on))
+    throw new WorkflowError(400, "Enter both a follow-up action and a valid due date.");
+  const details = { name, message, source_type: "manual", source_name: channel };
+  if (contact) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) details.email = contact;
+    else if (/^[+\d\s().-]+$/.test(contact) && contact.replace(/\D/g, "").length >= 6) details.phone = contact;
+    else details.manual_contact = contact;
+  }
+  details.manual_request_key = createHash("sha256").update(JSON.stringify([details, next_action, due_on])).digest("hex");
+  return { id: input.id.toLowerCase(), details, next_action, due_on };
+}
+async function saveManualEnquiry(row) {
+  const inserted = await enquiryResponse("?on_conflict=id&select=id", "POST", row, "resolution=ignore-duplicates,return=representation");
+  if (!inserted.ok) throw new WorkflowError(503, "Save could not be confirmed. Retry to check it.");
+  if (!(await inserted.json()).length) {
+    const check = await enquiryResponse("?id=eq." + row.id + "&select=request_key:details->>manual_request_key");
+    if (!check.ok) throw new WorkflowError(503, "Save could not be confirmed. Retry to check it.");
+    if ((await check.json())[0]?.request_key !== row.details.manual_request_key)
+      throw new WorkflowError(409, "An enquiry already exists with this receipt. Open the inbox to check it.");
+  }
+  return { id: row.id };
+}
+
+// app/insights/visit-worker.ts
+var visitWorker = `
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+const enquiryId = value => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const notices = {
+  visit: ['New website visit','Someone opened hisanali.com. Tap to see live activity.'],
+  enquiry: ['New website enquiry','Tap to open the enquiry in Admin.'],
+  followup: ['Follow-up due','Tap to open the enquiry and its next action.'],
+  test: ['Admin alerts are working','This device can receive Admin notifications.']
+};
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data?.json() || {}; } catch {}
+  const kind = Object.hasOwn(notices,data.kind) ? data.kind : 'visit';
+  const [title,body] = notices[kind];
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon:'/insights/admin-192.png',
+    tag:kind + '-' + (data.id || Date.now()) + (kind === 'followup' ? '-' + (data.due || '') : ''),
+    data:{kind, id:enquiryId(data.id) ? data.id : null}
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const {kind,id} = event.notification.data || {};
+  let path = '/admin/?view=report&report=live';
+  if (kind === 'enquiry' || kind === 'followup') path = '/admin/?view=enquiries' + (enquiryId(id) ? '&receipt=' + id : '');
+  if (kind === 'test') path = '/admin/#visit-alerts';
+  const destination = new URL(path, self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    for (const page of windows) {
+      const url = new URL(page.url);
+      if (url.origin !== self.location.origin || (url.pathname !== '/admin' && !url.pathname.startsWith('/admin/'))) continue;
+      try {
+        const target = page.url === destination ? page : await page.navigate(destination);
+        if (target) { await target.focus(); return; }
+      } catch {}
+    }
+    await self.clients.openWindow(destination);
+  })());
+});
+`;
+
+// app/insights/report-directory.ts
+var reportGroups = [
+  {
+    title: "Traffic & audience",
+    icon: "region",
+    items: [
+      ["overview", "Traffic overview"],
+      ["traffic", "Acquisition"],
+      ["audience", "Audience & map"]
+    ]
+  },
+  {
+    title: "Content & discovery",
+    icon: "insight",
+    items: [
+      ["pages", "Content engagement"],
+      ["seo", "Search performance"],
+      ["insights", "Trends & insights"]
+    ]
+  },
+  {
+    title: "Contact & visits",
+    icon: "diagnostic",
+    items: [
+      ["leads", "Contact actions"],
+      ["live", "Live activity"],
+      ["journeys", "Consented journeys"]
+    ]
+  }
+];
+var reportItems = new Map(
+  reportGroups.flatMap((group) => group.items.map(([id, name]) => [id, name]))
+);
+function reportHref(id, demo, days) {
+  return "/admin/?" + new URLSearchParams({
+    view: "report",
+    report: id,
+    ...demo ? { demo: "1" } : {},
+    ...days ? { days: String(days) } : {}
+  }).toString().replaceAll("&", "&amp;");
+}
+
+// app/insights/admin-app.ts
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
+var destinations = [
+  ["overview", "Overview", '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'],
+  ["enquiries", "Enquiries", '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
+  ["followups", "Follow-ups", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
+  ["live", "Live activity", '<path d="M2 12h5l3-7 4 14 3-7h5"/>']
+];
+function mobileNavigation(demo, current) {
+  const home = "/admin/" + (demo ? "?demo=1" : "");
+  const links = destinations.map(([id, label, shape]) => {
+    const href = id === "overview" ? home : id === "live" ? reportHref("live", demo) : "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
+    return `<a href="${href}"${current === id ? ' aria-current="page"' : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shape}</svg><span>${label}</span></a>`;
+  });
+  return `<nav class="mobile-destinations" aria-label="Quick navigation">${links.join("")}</nav>`;
+}
+
+// app/insights/security.ts
+import { createCipheriv, createDecipheriv, createHash as createHash2, randomBytes, timingSafeEqual } from "node:crypto";
+var SESSION_COOKIE = "hisan_admin";
+var STATE_COOKIE = "hisan_oauth";
+var SESSION_SECONDS = 8 * 60 * 60;
+function configuration() {
+  const clientId = process.env.GOOGLE_CLIENT_ID || "";
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
+  const secret = process.env.ADMIN_SESSION_SECRET || "";
+  const origin = process.env.ADMIN_ORIGIN || "http://localhost:4318";
+  const email = (process.env.ADMIN_EMAIL || "hisanali73@gmail.com").trim().toLowerCase();
+  const validOrigin = /^https:\/\/[^/?#]+$/.test(origin) || process.env.NODE_ENV !== "production" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+  return { clientId, clientSecret, secret, origin, email, ready: !!(clientId && clientSecret && secret.length >= 32 && validOrigin), property: process.env.GA4_PROPERTY_ID || "515896463", site: "https://hisanali.com/" };
+}
+function seal(value, purpose, secret = configuration().secret) {
+  if (secret.length < 32) throw new Error("Session secret is not configured.");
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", createHash2("sha256").update(secret).digest(), iv);
+  cipher.setAAD(Buffer.from(purpose));
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
+}
+function unseal(value, purpose, secret = configuration().secret) {
+  try {
+    if (!value || value.length > 6e3 || secret.length < 32) return null;
+    const data = Buffer.from(value, "base64url");
+    const decipher = createDecipheriv("aes-256-gcm", createHash2("sha256").update(secret).digest(), data.subarray(0, 12));
+    decipher.setAAD(Buffer.from(purpose));
+    decipher.setAuthTag(data.subarray(12, 28));
+    const result = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8"));
+    return Number.isFinite(result.expires) && result.expires > Date.now() ? result : null;
+  } catch {
+    return null;
+  }
+}
+function cookieValue(request, name) {
+  return request.headers.get("cookie")?.split(";").map((value) => value.trim()).find((value) => value.startsWith(name + "="))?.slice(name.length + 1);
+}
+function getSession(request) {
+  const session = unseal(cookieValue(request, SESSION_COOKIE), SESSION_COOKIE);
+  return configuration().ready && session?.email === configuration().email && typeof session.accessToken === "string" ? session : null;
+}
+function cookie(name, value, maxAge) {
+  return `${name}=${value}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${configuration().origin.startsWith("https:") ? "; Secure" : ""}`;
+}
+function equal(a, b) {
+  const left = Buffer.from(a), right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+function localPreview(request) {
+  return process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
+}
+function responseHeaders(contentType = "application/json; charset=utf-8") {
+  return {
+    "Content-Type": contentType,
+    "Cache-Control": "private, no-store, max-age=0",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  };
+}
+
+// app/insights/account.ts
+var escapeHtml = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function accountMenu(demo) {
+  const suffix = demo ? "&amp;demo=1" : "";
+  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/portrait-sm.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=sources${suffix}">Connections</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
+}
+
+// app/insights/workspace-shell.ts
+function workspaceStart(mode, view) {
+  const demo = mode === "demo";
+  const name = {
+    content: "Content",
+    enquiries: "Enquiries",
+    followups: "Follow-ups",
+    overview: "Overview",
+    connections: "Connections",
+    sheet: "Response sheet"
+  }[view];
+  const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
+  const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
+  const asset = view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
+<body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
+<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
+<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
+${mobileNavigation(demo, view)}
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
+`;
+}
+
 // app/insights/google.ts
-import { createHash as createHash2, randomBytes as randomBytes2 } from "node:crypto";
+import { createHash as createHash3, randomBytes as randomBytes2 } from "node:crypto";
 var scopes = ["openid", "email", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/spreadsheets.readonly"];
 function authorization() {
   const config = configuration();
   const state = randomBytes2(32).toString("base64url");
   const verifier = randomBytes2(48).toString("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.origin + "/admin/callback/", response_type: "code", scope: scopes.join(" "), state, code_challenge: createHash2("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", access_type: "offline", prompt: "consent", login_hint: config.email }).toString();
+  url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.origin + "/admin/callback/", response_type: "code", scope: scopes.join(" "), state, code_challenge: createHash3("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", access_type: "offline", prompt: "consent", login_hint: config.email }).toString();
   return { url: url.toString(), state, verifier, expires: Date.now() + 10 * 60 * 1e3 };
 }
 async function tokenRequest(fields) {
@@ -1377,101 +1511,34 @@ async function loadReports(accessToken, filters, summaryOnly = false) {
   return { mode: "live", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), filters, periods: { ga: gaPeriod, search: searchPeriod }, datasets: Object.fromEntries([...entries2, ...searchEntries]) };
 }
 
-// app/insights/followups.ts
-var uuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-var scheduleViews = ["due", "overdue", "today", "upcoming", "scheduled"];
-function muscatDate(now = /* @__PURE__ */ new Date()) {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Muscat",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(now);
-}
-var WorkflowError = class extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-};
-var invalid = (message) => {
-  throw new WorkflowError(400, message);
-};
-function validDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const stamp = Date.parse(value + "T12:00:00Z");
-  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value;
-}
-function timestamp(value) {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) && validDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
-}
-async function saveWorkflow(input) {
-  if (!input || !uuid2.test(String(input.id)) || !uuid2.test(String(input.requestId)) || !timestamp(input.expectedUpdatedAt))
-    invalid("Invalid enquiry or version.");
-  const raw = input.action;
-  if (!raw || typeof raw !== "object") invalid("Choose an action.");
-  let action;
-  switch (raw.kind) {
-    case "schedule": {
-      const text2 = typeof raw.action === "string" ? raw.action.trim() : "";
-      if (!text2 || text2.length > 200 || !validDate(raw.due_on)) invalid("Enter a next action and a valid date.");
-      action = { kind: "schedule", action: text2, due_on: raw.due_on };
-      break;
-    }
-    case "update": {
-      if (!["new", "read", "contacted", "qualified", "won", "lost", "spam"].includes(String(raw.status)) || typeof raw.note !== "string" || raw.note.length > 2e3)
-        invalid("Choose a status and keep the note within 2,000 characters.");
-      action = { kind: "update", status: raw.status, note: String(raw.note).trim() };
-      break;
-    }
-    case "reply":
-      if (!["Email", "WhatsApp", "Phone", "Other"].includes(String(raw.channel)) || raw.sent_at != null && !timestamp(raw.sent_at))
-        invalid("Choose a reply channel and valid sent time.");
-      action = { kind: "reply", channel: raw.channel, sent_at: raw.sent_at ?? null };
-      break;
-    case "complete":
-      action = { kind: "complete" };
-      break;
-    default:
-      return invalid("Unknown action.");
-  }
-  const response = await portfolioRestResponse("rpc/portfolio_apply_enquiry_action", "POST", {
-    p_id: input.id,
-    p_request: input.requestId,
-    p_expected: input.expectedUpdatedAt,
-    p_action: action
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    if (["PT400", "PT409"].includes(error.code)) throw new WorkflowError(response.status, error.message);
-    if (error.code === "P0002") throw new WorkflowError(404, "Enquiry no longer available.");
-    throw new WorkflowError(503, "The change could not be confirmed. Retry to check it.");
-  }
-  const data = await response.json();
-  return { row: Array.isArray(data) ? data[0] : data };
-}
-async function enquiryHistory(url) {
-  const id = url.searchParams.get("id") || "", before = url.searchParams.get("before");
-  if (!uuid2.test(id) || before !== null && !/^[1-9]\d{0,17}$/.test(before))
-    invalid("Invalid enquiry history request.");
-  const query = new URLSearchParams({
-    select: "id,recorded_at,changes",
-    enquiry_id: "eq." + id,
-    order: "id.desc",
-    limit: "26"
-  });
-  if (before) query.set("id", "lt." + before);
-  const response = await portfolioRestResponse("portfolio_enquiry_events?" + query);
-  if (!response.ok) throw new WorkflowError(503, "History could not be loaded.");
-  const rows = await response.json();
-  return { rows: rows.slice(0, 25), next: rows.length > 25 ? String(rows[24].id) : null };
-}
-
 // app/insights/journey-demo.ts
 function demoJourneys(visit) {
   const now = Date.now(), id = "10101010-1010-4010-8010-101010101010", other = "20202020-2020-4020-8020-202020202020";
   const events = [["page_view", "/gcc/", "Page opened", 18e4], ["scroll_depth", "/gcc/", "75% of page", 15e4], ["cta_contact", "/gcc/", "Start a conversation", 1e5], ["page_view", "/contact/", "Page opened", 95e3], ["lead_form", "/contact/", "Contact brief sent", 15e3]].map(([event_name, page, label, age], i) => ({ id: String(i), session_id: id, event_name, page, label, target: "", received_at: new Date(now - Number(age)).toISOString() }));
   return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), sessions: [{ session_id: id, started_at: new Date(now - 18e4).toISOString(), last_seen: new Date(now - 1e3).toISOString(), current_page: "/contact/", last_action: "lead_form", device: "mobile", context: { state: "active", browser: "Safari", os: "iOS", language: "en-OM", city: "Muscat", country: "OM", source: "google", medium: "organic" }, page_views: 2, clicks: 4, leads: 1, frustration: 0, active_seconds: 125, max_scroll: 75 }, { session_id: other, started_at: new Date(now - 4e5).toISOString(), last_seen: new Date(now - 4e4).toISOString(), current_page: "/seo-expert-oman/", last_action: "site_click", device: "desktop", context: { state: "idle", browser: "Chrome", os: "Windows", language: "en", city: "Seeb", country: "OM", source: "linkedin", medium: "social" }, page_views: 3, clicks: 8, leads: 0, frustration: 1, active_seconds: 230, max_scroll: 100 }], events: visit === id ? events : [], popular: [{ page: "/gcc/", label: "Start a conversation", target: "/contact/", clicks: 4 }] };
+}
+function demoActivity() {
+  const { sessions, generatedAt } = demoJourneys(null);
+  const [mobile, desktop] = sessions;
+  const mobileEvents = demoJourneys(mobile.session_id).events.map((event) => ({
+    ...event,
+    device: mobile.device,
+    metadata: mobile.context,
+    area: "content"
+  }));
+  const desktopEvent = {
+    id: "sample-desktop",
+    session_id: desktop.session_id,
+    device: desktop.device,
+    metadata: desktop.context,
+    received_at: desktop.last_seen,
+    event_name: "site_click",
+    page: desktop.current_page,
+    label: "View services",
+    target: "/services/",
+    area: "content"
+  };
+  return { mode: "demo", generatedAt, rows: [...mobileEvents, desktopEvent].sort((a, b) => b.received_at.localeCompare(a.received_at)), counts: [] };
 }
 function demoEnquiries() {
   const examples = [
@@ -1584,7 +1651,7 @@ async function checkConnections(ids, token, demo) {
       const states = ["accepted", "pending", "unconfirmed"];
       const numbers = await Promise.all(
         states.map(
-          (state) => demo ? demoEnquiries().rows.filter((r) => r.sheet_delivery === state).length : exactReceipts({ sheet_delivery: "eq." + state, created_at: "gte." + mirrorStart + "T00:00:00+04:00" })
+          (state) => demo ? demoEnquiries().rows.filter((r) => r.sheet_delivery === state).length : exactReceipts({ or: "(details->>source_type.is.null,details->>source_type.neq.manual)", sheet_delivery: "eq." + state, created_at: "gte." + mirrorStart + "T00:00:00+04:00" })
         )
       );
       const [accepted, pending2, unconfirmed] = numbers;
@@ -1697,7 +1764,17 @@ function overviewShell(mode) {
   ).join("");
   const metric = (key, label, report) => `<a class="signal-metric" data-investigate href="${reportHref(report, demo)}"><span>${label} <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span><strong data-google="${key}">\u2014</strong><small data-change="${key}"></small></a>`;
   return workspaceStart(mode, "overview") + `
-<div class="reports-head"><h1>Overview</h1><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
+<div class="reports-head"><h1>Overview</h1><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4v12M4 10h12"/></svg>Enquiry</button><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
+<p id="enquiry-saved" role="status" hidden>Enquiry saved. <a id="open-saved">Open enquiry</a></p>
+<dialog id="capture-dialog" aria-labelledby="capture-title"><form id="capture-form">
+<header><h2 id="capture-title">New enquiry</h2><button type="button" id="capture-close" aria-label="Close new enquiry"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
+<fieldset class="capture-channels"><legend>Channel</legend>${manualChannels.map((channel, index) => `<label><input type="radio" name="channel" value="${channel}" ${index === 0 ? "checked" : ""}><span><i data-icon="${channel}"></i>${channel}</span></label>`).join("")}</fieldset>
+<label>Name or handle<input name="name" dir="auto" maxlength="100" required autocomplete="off"></label>
+<label>Request<textarea name="message" dir="auto" rows="2" maxlength="2000" required></textarea></label>
+<label>Contact (optional)<input name="contact" dir="auto" maxlength="254" placeholder="Phone, email or @handle" autocomplete="off"></label>
+<details id="capture-plan"><summary>Add a follow-up</summary><label>Next action<input name="next_action" dir="auto" maxlength="200"></label><label>Due date<input name="due_on" type="date"></label></details>
+<p id="capture-error" role="alert"></p><footer><button class="primary" type="submit">Save enquiry</button></footer>
+</form></dialog>
 <div class="glance-grid" aria-label="Current enquiries and traffic">
 <a class="glance-card replies" href="/admin/?view=enquiries&amp;filter=needs-reply${suffix}"><span><i data-icon="inbox"></i> Enquiries</span><strong data-metric="unanswered">\u2014</strong><small>Awaiting first reply</small></a>
 <a class="glance-card live-card" href="${reportHref("live", demo)}"><span><i data-icon="diagnostic"></i> Live visitors</span><strong id="live-users">\u2014</strong><small id="live-note">Last 30 min \xB7 GA4</small></a>
@@ -1722,7 +1799,7 @@ function overviewShell(mode) {
 <section aria-labelledby="top-pages-title"><div class="report-subhead"><h2 id="top-pages-title">Pages bringing enquiries</h2></div><div id="top-pages-list" class="overview-list" aria-busy="true"><p>Loading pages\u2026</p></div><p class="list-footnote" id="top-pages-note"></p></section>
 </div>
 <section aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
-<div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Submitted briefs <span data-ui-arrow="out" aria-hidden="true"></span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
+<div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Enquiries received <span data-ui-arrow="out" aria-hidden="true"></span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
 <section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><small>Latest status change per brief in this period.</small></section>
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
@@ -2331,12 +2408,12 @@ function demoReports(filters) {
     date.setUTCDate(date.getUTCDate() + i);
     return { date: date.toISOString().slice(0, 10).replaceAll("-", ""), sessions: Math.round(Number(row.sessions) / 1.19) };
   }));
-  const breakdown = (id, field, labels, shares2, extra = () => ({})) => {
+  const breakdown = (id, field2, labels, shares2, extra = () => ({})) => {
     const counts2 = split(sessions, shares2);
-    add(id, counts2.map((count, i) => ({ [field]: labels[i], ...extra(i), sessions: count, activeUsers: Math.round(count * 0.83), engagementRate: 0.54 + i * 0.035 })));
+    add(id, counts2.map((count, i) => ({ [field2]: labels[i], ...extra(i), sessions: count, activeUsers: Math.round(count * 0.83), engagementRate: 0.54 + i * 0.035 })));
     return counts2;
   };
-  const previousOf = (id, field, labels, counts2, extra = () => ({})) => add(id, counts2.map((count, i) => ({ [field]: labels[i], ...extra(i), sessions: Math.round(count / growth[i % growth.length]) })));
+  const previousOf = (id, field2, labels, counts2, extra = () => ({})) => add(id, counts2.map((count, i) => ({ [field2]: labels[i], ...extra(i), sessions: Math.round(count / growth[i % growth.length]) })));
   const channelLabels = ["Organic Search", "Direct", "Organic Social", "Referral", "Paid Search"];
   previousOf("channelsPrevious", "sessionDefaultChannelGroup", channelLabels, breakdown("channels", "sessionDefaultChannelGroup", channelLabels, [0.48, 0.24, 0.14, 0.09, 0.05]));
   const sourceLabels = ["google / organic", "(direct) / (none)", "instagram / social", "linkedin.com / referral", "google / cpc", "chatgpt.com / referral"];
@@ -2391,11 +2468,11 @@ function demoReports(filters) {
     date.setUTCDate(date.getUTCDate() + i);
     return { date: date.toISOString().slice(0, 10), clicks: count, impressions: Math.round(count / 0.047) };
   }));
-  const searchRows = (field, labels, previous = false) => labels.map((label, i) => {
+  const searchRows = (field2, labels, previous = false) => labels.map((label, i) => {
     const position = [3.1, 6.8, 1.2, 9.4, 14.2, 7.6, 18.5, 11.3, 4.4, 22.8][i % 10], ctr = [0.12, 0.028, 0.41, 0.018, 9e-3, 0.022, 6e-3, 0.011, 0.07, 4e-3][i % 10];
     const shown = Math.round(impressions * [0.08, 0.14, 0.02, 0.12, 0.09, 0.07, 0.1, 0.06, 0.04, 0.05][i % 10]), count = Math.round(shown * ctr);
     const factor = previous ? growth[(i + 4) % growth.length] : 1;
-    return { [field]: label, clicks: Math.round(count / factor), impressions: Math.round(shown / factor), ctr, position: previous ? position + 2.4 - i % 3 : position };
+    return { [field2]: label, clicks: Math.round(count / factor), impressions: Math.round(shown / factor), ctr, position: previous ? position + 2.4 - i % 3 : position };
   });
   const queries = ["digital marketing consultant oman", "seo expert oman", "hisan ali", "digital marketer muscat", "gcc digital marketing", "google ads agency oman", "social media marketing oman", "freelance marketer muscat", "oman marketing calendar 2027", "website design oman"];
   add("queries", searchRows("query", queries));
@@ -2504,6 +2581,7 @@ var searchFields = [
   "source_page",
   "source_path",
   "source_name",
+  "manual_contact",
   "source_id",
   "service_name",
   "service_mix",
@@ -2635,6 +2713,7 @@ async function attentionRows(today, order = "priority") {
     status,
     first_replied_at,
     details: {
+      ...details?.source_type === "manual" ? { source_type: "manual", source_name: details.source_name } : {},
       name: details?.name,
       service: details?.service,
       service_name: details?.service_name,
@@ -2941,7 +3020,7 @@ async function GET(request, { params }) {
     }
   }
   if (route === "activity") {
-    if (demo) return json({ mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), rows: [], counts: [] });
+    if (demo) return json(demoActivity());
     try {
       return json(await loadActivity());
     } catch {
@@ -3011,6 +3090,23 @@ function workflowFailure(error) {
   return error instanceof WorkflowError ? json({ error: error.message }, error.status) : json({ error: "The enquiry service is unavailable." }, 503);
 }
 async function POST(request, { params }) {
+  if ((params.path || []).join("/") === "manual-enquiry") {
+    const demo = localPreview(request) && new URL(request.url).searchParams.get("demo") === "1";
+    if (!demo && !getSession(request)) return json({ error: "Sign in to add an enquiry." }, 401);
+    const url = new URL(request.url);
+    const localHost = request.headers.get("host") || url.host;
+    const origin = demo && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(localHost) ? url.protocol + "//" + localHost : configuration().origin;
+    if (request.headers.get("origin") !== origin) return json({ error: "Invalid request origin." }, 403);
+    if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return json({ error: "Send a JSON enquiry." }, 415);
+    try {
+      const body = await request.text();
+      if (body.length > 8e3) return json({ error: "Enquiry too large." }, 413);
+      const row = manualEnquiry(JSON.parse(body));
+      return json(demo ? { id: row.id, row } : await saveManualEnquiry(row));
+    } catch (error) {
+      return error instanceof SyntaxError ? json({ error: "Invalid enquiry." }, 400) : workflowFailure(error);
+    }
+  }
   if ((params.path || []).join("/") === "workflow") {
     if (!getSession(request)) return json({ error: "Sign in to manage enquiries." }, 401);
     if (request.headers.get("origin") !== configuration().origin) return json({ error: "Invalid request origin." }, 403);

@@ -85,7 +85,7 @@ export async function checkConnections(ids: ConnectionId[], token: string | null
         states.map((state) =>
           demo
             ? demoEnquiries().rows.filter((r) => r.sheet_delivery === state).length
-            : exactReceipts({ sheet_delivery: 'eq.' + state, created_at: 'gte.' + mirrorStart + 'T00:00:00+04:00' }),
+            : exactReceipts({ or: '(details->>source_type.is.null,details->>source_type.neq.manual)', sheet_delivery: 'eq.' + state, created_at: 'gte.' + mirrorStart + 'T00:00:00+04:00' }),
         ),
       );
       const [accepted, pending, unconfirmed] = numbers;

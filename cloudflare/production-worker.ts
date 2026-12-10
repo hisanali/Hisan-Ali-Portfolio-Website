@@ -26,12 +26,13 @@ export default {
   }
   if (url.pathname.startsWith('/api/empire/rooms')) return empireRooms(request, env);
   if (url.pathname.startsWith('/api/lawha/designs')) return lawhaDesigns(request, env);
+  const geo = (request as Request & {cf?: {city?:string; region?:string; country?:string}}).cf ?? {};
   const headers=new Headers(request.headers);
   headers.set('x-forwarded-for',request.headers.get('cf-connecting-ip')||'unknown');
   request=new Request(request,{headers});
   let response:Response;
   if(/^\/api\/multiplayer\/config\/?$/.test(url.pathname))response=Response.json(realtime,{headers:{'Cache-Control':'no-store'}});
-  else if(/^\/api\/site-activity\/?$/.test(url.pathname))response=request.method==='POST'?await collectActivityAndNotify(request, ids => ctx.waitUntil(recordVisits(env, ids))):new Response('Method not allowed',{status:405});
+  else if(/^\/api\/site-activity\/?$/.test(url.pathname))response=request.method==='POST'?await collectActivityAndNotify(request, ids => ctx.waitUntil(recordVisits(env, ids)), geo):new Response('Method not allowed',{status:405});
   else if(/^\/api\/contact-enquiry\/?$/.test(url.pathname))response=request.method==='POST'?await collectEnquiry(request):new Response('Method not allowed',{status:405});
   else if(/^\/admin\/visit-alerts\/?$/.test(url.pathname))response=await ownerAlertRequest(request, env);
   else if(/^\/admin(?:\/|$)/.test(url.pathname))response=request.method==='GET'?await GET(request):request.method==='POST'?await POST(request):new Response('Method not allowed',{status:405});

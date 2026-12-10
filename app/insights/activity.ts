@@ -43,7 +43,7 @@ export async function database(rpc: string, body: object) {
 export function collectActivity(request: Request) {
   return collectActivityAndNotify(request);
 }
-export async function collectActivityAndNotify(request: Request, onVisits?: (ids: string[]) => void) {
+export async function collectActivityAndNotify(request: Request, onVisits?: (ids: string[]) => void, edgeLocation?: Partial<Record<'city'|'country'|'region', string>>) {
   const origin = request.headers.get('origin'), ownOrigin = new URL(request.url).origin;
   const allowed = origin === 'https://hisanali.com' || origin === 'https://www.hisanali.com' || (process.env.NODE_ENV !== 'production' && origin === ownOrigin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || ''));
   const response = (data: object, status: number) => Response.json(data, { status, headers });
@@ -69,12 +69,15 @@ export async function collectActivityAndNotify(request: Request, onVisits?: (ids
       return row;
     }).filter(Boolean);
     if (!events.length) return response({ error: 'No valid events.' }, 400);
-    // Vercel supplies these approximate location headers; client-provided city data is discarded.
+    // Use the hosting provider's approximate location only for linked visits.
     for (const event of events) if (event) {
       event.metadata.environment = origin?.startsWith('http://') ? 'local-preview' : 'production';
       if (!event.session_id) continue;
-      for (const [field, header] of [['city','x-vercel-ip-city'],['country','x-vercel-ip-country'],['region','x-vercel-ip-country-region']]) {
-        let value = request.headers.get(header) || ''; try { value = decodeURIComponent(value); } catch { value = ''; }
+      for (const [field, header] of [['city','x-vercel-ip-city'],['country','x-vercel-ip-country'],['region','x-vercel-ip-country-region']] as const) {
+        let value = edgeLocation?.[field] || '';
+        if (!edgeLocation) {
+          try { value = decodeURIComponent(request.headers.get(header) || ''); } catch { value = ''; }
+        }
         event.metadata[field] = cleanText(value,80);
       }
     }

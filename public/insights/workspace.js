@@ -5,6 +5,10 @@
     video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.8l3.5 2"/>',
     overview: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="12" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/><path d="M14 19h7"/>',
+    WhatsApp: '<path d="M20 11.5a8.5 8.5 0 0 1-12.5 7.6L3 20.5l1.3-4.4A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8 8.3c.2 3.7 3.4 6.6 6.7 7l1.1-1.6-2.4-1.3-.9 1a8 8 0 0 1-3-3l.8-1.1L9.2 7Z"/>',
+    Instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".8" fill="currentColor"/>',
+    Call: '<path d="M5 4h4l2 5-2.4 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+    Referral: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m0-10h6m-3-3 3 3-3 3"/>',
     inbox: '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>',
     pages: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 0v11"/>',
     chart: '<path d="M4 4v15h16M8 15v-4m5 4V7m5 8v-6"/>',
@@ -27,7 +31,7 @@
     insight: '<path d="M4 5h6l2 2 2-2h6v13h-6l-2 2-2-2H4zM12 7v13"/>',
     other: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   };
-  const icon = (name) => '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + icons[name] + '</svg>';
+  const icon = (name) => '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + (Object.hasOwn(icons, name) ? icons[name] : icons.inbox) + '</svg>';
   document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
   function closeMenu() {
     $('sidebar').classList.remove('open');

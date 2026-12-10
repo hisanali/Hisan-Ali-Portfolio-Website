@@ -44,7 +44,7 @@ async function database(rpc, body) {
 function collectActivity(request) {
   return collectActivityAndNotify(request);
 }
-async function collectActivityAndNotify(request, onVisits) {
+async function collectActivityAndNotify(request, onVisits, edgeLocation) {
   const origin = request.headers.get("origin"), ownOrigin = new URL(request.url).origin;
   const allowed = origin === "https://hisanali.com" || origin === "https://www.hisanali.com" || process.env.NODE_ENV !== "production" && origin === ownOrigin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || "");
   const response = (data, status) => Response.json(data, { status, headers });
@@ -83,11 +83,13 @@ async function collectActivityAndNotify(request, onVisits) {
       event.metadata.environment = origin?.startsWith("http://") ? "local-preview" : "production";
       if (!event.session_id) continue;
       for (const [field, header] of [["city", "x-vercel-ip-city"], ["country", "x-vercel-ip-country"], ["region", "x-vercel-ip-country-region"]]) {
-        let value = request.headers.get(header) || "";
-        try {
-          value = decodeURIComponent(value);
-        } catch {
-          value = "";
+        let value = edgeLocation?.[field] || "";
+        if (!edgeLocation) {
+          try {
+            value = decodeURIComponent(request.headers.get(header) || "");
+          } catch {
+            value = "";
+          }
         }
         event.metadata[field] = cleanText(value, 80);
       }

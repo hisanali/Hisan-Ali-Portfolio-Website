@@ -156,7 +156,7 @@ export class VisitAlerts {
     const since = audience.first === null ? null : Math.max(audience.first, checked - 5*MINUTE);
     for await (const row of alertRows({since, followups:Boolean(audience.followups), now})) {
       const created = Date.parse(row.created_at);
-      if (since !== null && created >= since)
+      if (row.source_type !== 'manual' && since !== null && created >= since)
         this.queueInbox('enquiry:' + row.id, 'enquiries', created, now);
       if (audience.followups && eligibleFollowup(row,now))
         this.queueInbox('followup:' + row.due_on + ':' + row.id,'followups',Date.parse(row.due_on + 'T23:59:59.999+04:00'),now);

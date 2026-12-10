@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';import {build} from 'esbuild';import{mkdtemp,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{pathToFileURL}from'node:url';import assert from'node:assert/strict';
 const dir=await mkdtemp(join(tmpdir(),'journey-tests-'));
 try{
- await build({entryPoints:{followups:'app/insights/followups.ts',queue:'app/insights/inbox.ts',activity:'app/insights/activity.ts',enquiries:'app/insights/enquiries.ts',route:'app/admin/[[...path]]/route.ts'},outdir:dir,bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'}});
+ await build({entryPoints:{manual:'app/insights/manual-enquiry.ts',followups:'app/insights/followups.ts',queue:'app/insights/inbox.ts',activity:'app/insights/activity.ts',enquiries:'app/insights/enquiries.ts',route:'app/admin/[[...path]]/route.ts'},outdir:dir,bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'}});
  const activity=await import(pathToFileURL(join(dir,'activity.mjs'))),inbox=await import(pathToFileURL(join(dir,'enquiries.mjs')));
  const id='11111111-1111-4111-8111-111111111111';const base={id,event:'site_click',page:'/gcc/?email=test@example.com',label:'hello test@example.com +968 96110846',session_id:id,page_id:id,metadata:{password:'secret',latitude:23,longitude:58,accuracy:4,location_consent:true,active_seconds:999,scroll:200}};
  const basic=activity.sanitizeEvent(base);assert.equal(basic.session_id,null);assert.deepEqual(basic.metadata,{});assert.equal(basic.page,'/gcc/');assert(!basic.label.includes('test@example.com'));
@@ -40,6 +40,27 @@ try{
  assert.equal((await inbox.collectEnquiry(new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}))).status,403);
  const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet','workflow','content','content-metrics','overview','connections','attention','top-pages','recent-views'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
  assert.equal((await route.POST(new Request('https://hisanali.com/admin/enquiries/',{method:'POST',body:'{}'}),{params:{path:['enquiries']}})).status,401);
+ const createRoute={params:{path:['manual-enquiry']}};
+ assert.equal((await route.POST(new Request('https://hisanali.com/admin/manual-enquiry/?demo=1',{method:'POST',body:'{}'}),createRoute)).status,401);
+ const {manualEnquiry,saveManualEnquiry}=await import(pathToFileURL(join(dir,'manual.mjs')));
+ const manualInput={id,name:'Studio',channel:'Instagram',message:'Bilingual catalogue',contact:'@studio',next_action:'Send quote',due_on:'2026-12-12'};
+ const record=manualEnquiry(manualInput);
+ assert.equal(record.details.manual_contact,'@studio');
+ assert.equal(record.details.source_name,'Instagram');
+ assert.throws(()=>manualEnquiry({...manualInput,due_on:'2026-02-30'}));
+ assert.throws(()=>manualEnquiry({...manualInput,channel:'Other'}));
+ let stored;
+ globalThis.fetch=async(url,options)=>{
+   assert.equal(new URL(url).pathname,'/rest/v1/portfolio_enquiries');
+   if(options.method==='GET')return Response.json([{request_key:stored.details.manual_request_key}]);
+   assert.equal(options.headers.Prefer,'resolution=ignore-duplicates,return=representation');
+   if(stored)return Response.json([]);
+   stored=JSON.parse(options.body);
+   return Response.json([{id}]);
+ };
+ assert.deepEqual(await saveManualEnquiry(record),{id});
+ assert.deepEqual(await saveManualEnquiry(record),{id});
+ await assert.rejects(()=>saveManualEnquiry(manualEnquiry({...manualInput,name:'Another enquiry'})),{status:409});
  const queue = await import(pathToFileURL(join(dir,'queue.mjs')));
  const filters = queue.inboxFilters(new URL('https://example.test/?page=22&filter=open&q=مريم'));
  let requested;

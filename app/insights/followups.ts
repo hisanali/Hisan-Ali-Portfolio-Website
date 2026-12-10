@@ -21,7 +21,7 @@ export class WorkflowError extends Error {
 const invalid = (message: string): never => {
   throw new WorkflowError(400, message);
 };
-function validDate(value: unknown) {
+export function validDate(value: unknown) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const stamp = Date.parse(value + 'T12:00:00Z');
   return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value;

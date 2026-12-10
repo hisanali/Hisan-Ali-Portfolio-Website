@@ -252,12 +252,12 @@
       const link = element('a');
       link.href = adminLink({view: 'enquiries', receipt: row.id});
       const art = element('span', null, 'queue-symbol');
-      art.innerHTML = window.portfolioWorkspace.icon(serviceIcons.get(d.service) || 'inbox');
+      art.innerHTML = window.portfolioWorkspace.icon(d.source_type === 'manual' ? d.source_name : serviceIcons.get(d.service) || 'inbox');
       const text = element('span', null, 'row-copy');
       const service = d.service_name || (d.service || '').replaceAll('-', ' ');
       const subject = element('b', (d.subject || d.message || d.goal || service || 'Project enquiry').split('\n')[0].slice(0, 100));
       subject.dir = 'auto';
-      const sender = element('small', [d.name || 'Sender unknown', service].filter(Boolean).join(' · '));
+      const sender = element('small', [d.name || 'Sender unknown', d.source_type === 'manual' ? d.source_name : service].filter(Boolean).join(' · '));
       sender.dir = 'auto';
       text.append(subject, sender);
       const age = compactAge(Date.now() - Date.parse(row.created_at));
@@ -441,7 +441,7 @@
       $('period-label').textContent =
         shortDate(period.start, period.start.slice(0, 4) !== period.end.slice(0, 4)) + ' – ' + shortDate(period.end, true) + ' · Muscat';
       $('reply-coverage').textContent =
-        count.format(summary.replied) + ' of ' + count.format(summary.submitted) + ' briefs have a logged reply.';
+        count.format(summary.replied) + ' of ' + count.format(summary.submitted) + ' enquiries have a logged reply.';
       $('plot-start').textContent = shortDate(period.start);
       $('plot-end').textContent = shortDate(period.end);
       setLinks(period);
@@ -468,6 +468,62 @@
     u.searchParams.set('days', $('report-days').value);
     history.pushState({}, '', u);
     load();
+  };
+  const capture = $('capture-dialog'), form = $('capture-form');
+  let draftId, saving = false;
+  $('add-enquiry').onclick = () => {
+    draftId ||= crypto.randomUUID();
+    capture.showModal();
+  };
+  $('capture-close').onclick = () => capture.close();
+  capture.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+  function requirePlan() {
+    const planned = Boolean(form.elements.next_action.value.trim() || form.elements.due_on.value);
+    form.elements.next_action.required = planned;
+    form.elements.due_on.required = planned;
+  }
+  form.oninput = () => { requirePlan(); $('capture-error').textContent = ''; };
+  form.addEventListener('invalid', event => {
+    if (event.target.closest('#capture-plan')) $('capture-plan').open = true;
+  }, true);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (saving) return;
+    const payload = {id:draftId, ...Object.fromEntries(new FormData(form))};
+    const controls = [...form.querySelectorAll('input,textarea,button')];
+    saving = true;
+    controls.forEach(control => { control.disabled = true; });
+    const submit = form.querySelector('[type=submit]');
+    submit.textContent = 'Saving…';
+    try {
+      const response = await fetch('/admin/manual-enquiry/' + (demo ? '?demo=1' : ''), {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload), signal:AbortSignal.timeout(18000),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not save. Try again.');
+      if (demo) {
+        const seed = await fetch('/admin/enquiries/?demo=1').then(response => response.json());
+        const day = dayFormat.format(new Date()), now = new Date().toISOString();
+        const records = previewRows(seed.rows, day).filter(row => row.id !== result.id);
+        records.unshift({...result.row, status:'new', created_at:now, updated_at:now, notes:'', history:[], first_replied_at:null});
+        sessionStorage.setItem('portfolio-enquiries-demo-v3', JSON.stringify({day, rows:records}));
+      }
+      $('open-saved').href = adminLink({view:'enquiries', receipt:result.id});
+      $('enquiry-saved').hidden = false;
+      draftId = null;
+      form.reset();
+      requirePlan();
+      $('capture-plan').open = false;
+      capture.close();
+      load();
+    } catch (error) {
+      $('capture-error').textContent = error.name === 'TimeoutError' || error instanceof TypeError
+        ? 'Save could not be confirmed. Your entry is here. Retry to check it.' : error.message;
+    } finally {
+      saving = false;
+      controls.forEach(control => { control.disabled = false; });
+      submit.textContent = 'Save enquiry';
+    }
   };
   $('refresh-overview').onclick = load;
   window.addEventListener('popstate', load);

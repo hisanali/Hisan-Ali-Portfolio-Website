@@ -32,7 +32,7 @@ function fixture(t) {
     assert.match(q.get('and'),/not\.imatch/);
     if(q.get('select')==='id') return Response.json(rows.filter(r=>q.get('id')==='eq.'+r.id && q.get('due_on')==='eq.'+r.due_on && ['new','read','contacted','qualified'].includes(r.status)));
     assert.equal(q.get('status'),'neq.spam');
-    assert.equal(q.get('select'),'id,created_at,due_on,status');
+    assert.equal(q.get('select'),'id,created_at,due_on,status,source_type:details->>source_type');
     return Response.json(rows.filter(r=>r.status!=='spam'));
   });
   return {store,db,call,configure,rows,sent,set,scheduled};
@@ -67,6 +67,17 @@ test('independent device settings, existing visit subscriptions, due-day boundar
   await configure('follow',{});await configure('inbox',{});
   assert.equal(db.prepare('SELECT count(*) AS n FROM inbox_poll').get().n,0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM notified').get().n,0);
+});
+
+test('manual entries can trigger a due follow-up without sending a new-enquiry alert',async t=>{
+  useFixtureDb(t);
+  const {store,configure,rows,sent,set}=fixture(t);
+  set('2026-12-10T08:55:00');
+  await configure('phone',{enquiries:true,followups:true});
+  const id=crypto.randomUUID();
+  rows.push({id,source_type:'manual',created_at:'2026-12-10T08:56:00+04:00',status:'new',due_on:'2026-12-10'});
+  set('2026-12-10T09:00:00');await store.alarm();
+  assert.deepEqual(sent,[{endpoint:'phone',kind:'followup',id,due:'2026-12-10'}]);
 });
 
 test('quiet hours, cancelled and rescheduled follow-ups, opt-out and retry',async t=>{

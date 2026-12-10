@@ -33,6 +33,7 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', up: '<path d="M7 17 17 7M9 7h8v8"/>', down: '<path d="M7 7l10 10M17 9v8H9"/>', flat: '<path d="M5 12h14"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',
     device: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', check: '<path d="m5 12 5 5 9-10"/>', out: '<path d="M7 17 17 7M8 7h9v9"/>', analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   };
   const icon = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
@@ -274,10 +275,10 @@
     data = data.slice().sort((a,b) => (typeof a[preference.sort] === 'number' ? Number(a[preference.sort] || 0) - Number(b[preference.sort] || 0) : String(a[preference.sort] || '').localeCompare(String(b[preference.sort] || ''))) * (preference.desc ? -1 : 1));
     state.exporting.push(...data.map(row => ({ section: title, ...row })));
     if (id === 'websiteActivity') state.tables[id] = preference;
-    if (id === 'websiteActivity' && compactActivity.matches) return panel(title, subtitle, mobileActivity(data, preference, columns, title), 'activity-panel');
+    if (id === 'websiteActivity' && compactActivity.matches) return panel(title, subtitle, mobileActivity(data, preference, columns, title), 'activity-panel', options.controls);
     const barKey = columns.find(c => c.format === number)?.key, barMax = barKey ? Math.max(0, ...data.map(row => Number(row[barKey] || 0))) : 0;
     const body = errorFor(id) || `<div class="table-scroll"><table><thead><tr>${columns.map(c => `<th scope="col" aria-sort="${preference.sort === c.key ? preference.desc ? 'descending' : 'ascending' : 'none'}"><button data-sort="${e(c.key)}" data-table="${id}">${e(c.label)}<span class="sort" aria-hidden="true" data-ui-arrow="${preference.sort === c.key ? preference.desc ? 'chevron-down' : 'chevron-up' : 'sort'}"></span></button></th>`).join('')}</tr></thead><tbody>${data.slice(0,100).map(row => `<tr>${columns.map(c => `<td ${c.format ? 'class="numeric"' : ''} title="${e(c.tooltip ? c.tooltip(row[c.key]) : eventLabels[row[c.key]] || row[c.key])}">${cell(row, c, barMax, barKey)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length}" class="no-results">No matching rows. Try another search, filter or period.</td></tr>`}</tbody></table></div><div class="table-foot"><span>${data.length > 100 ? 'Showing 100 of ' : ''}${number(data.length)} rows${data.length > 100 ? ' · CSV includes all matching rows' : ''}</span><span>${options.note || ''}${coverage(id)}</span></div>`;
-    return panel(title, subtitle, body, options.className || '', `<label class="search">${icon('search')}<input type="search" aria-label="Search ${e(title)}" placeholder="Search" data-search="${id}" value="${e(preference.query)}"></label>`);
+    return panel(title, subtitle, body, options.className || '', (options.controls || '') + `<label class="search">${icon('search')}<input type="search" aria-label="Search ${e(title)}" placeholder="Search" data-search="${id}" value="${e(preference.query)}"></label>`);
   }
   function eventCards() {
     const ready=!!state.activity&&!state.activityError;
@@ -450,6 +451,61 @@
   // ───────── Tracking health ─────────
   const todayCount = name => dataset('eventsToday')?.status === 'ok' ? Number(rows('eventsToday').find(r => r.eventName === name)?.eventCount || 0) : null;
   const actionTime = value => value ? window.portfolioFormat.eventStamp(value) : 'Not observed';
+  let activityMode = 'visits';
+  const activityModeControl = () => '<select id="activity-layout" aria-label="Activity layout">' +
+    ['visits','events'].map(mode => '<option value="' + mode + '"' + (mode === activityMode ? ' selected' : '') + '>' + (mode === 'visits' ? 'By visit' : 'All events') + '</option>').join('') + '</select>';
+  const regionNames = new Intl.DisplayNames(['en'], {type:'region'});
+  function visitPlace(metadata) {
+    let country = metadata.country || '';
+    if (/^[A-Z]{2}$/.test(country)) country = regionNames.of(country) || country;
+    return [...new Set([metadata.city, metadata.region, country].filter(Boolean))].join(', ');
+  }
+  const eventStamp = row => row.metadata?.occurred_at || row.received_at;
+  function visitActivity(rows, status) {
+    const preference = state.tables.visits || {query:'', sort:'newest'};
+    const opened = new Set(Array.from(document.querySelectorAll('.visit-feed details[open]'), el => el.dataset.event));
+    const groups = new Map();
+    for (const row of rows) {
+      const key = row.session_id || 'unlinked';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    const needle = preference.query.trim().toLowerCase();
+    const visits = [];
+    for (const [key, events] of groups) {
+      events.sort((a,b) => Date.parse(eventStamp(b)) - Date.parse(eventStamp(a)) || Date.parse(b.received_at) - Date.parse(a.received_at));
+      const linked = key !== 'unlinked';
+      const context = events.find(row => row.metadata?.os) || events[0];
+      const place = linked ? visitPlace(events.find(row => row.metadata?.city || row.metadata?.country || row.metadata?.region)?.metadata || {}) : '';
+      const browser = linked ? events.find(row => row.metadata?.browser)?.metadata.browser || '' : '';
+      const title = linked ? context.deviceSystem : 'Unlinked activity';
+      const matchGroup = [title, place, browser, linked ? key.slice(-4) : ''].join(' ').toLowerCase().includes(needle);
+      const matches = events.filter(row => matchGroup || [row.page,row.action,row.label,row.target,row.area,row.deviceSystem].join(' ').toLowerCase().includes(needle));
+      if (!matches.length) continue;
+      for (const row of matches) state.exporting.push({ section:'Website click stream', ...row, city:row.metadata?.city || '', country:row.metadata?.country || '', browser:row.metadata?.browser || '' });
+      const timeline = linked ? events : matches;
+      visits.push({key, linked, title, place, browser, timeline, last:timeline[0], time:Date.parse(eventStamp(timeline[0]))});
+    }
+    visits.sort((a,b) => preference.sort === 'oldest' ? a.time-b.time : preference.sort === 'actions' ? b.timeline.length-a.timeline.length || b.time-a.time : b.time-a.time);
+    const controls = `<div class="visit-tools"><label class="search">${icon('search')}<input type="search" data-search="visits" aria-label="Search visits and actions" placeholder="Search visits or actions" value="${e(preference.query)}"></label><select id="visit-order" aria-label="Sort visits">${[['newest','Latest first'],['oldest','Oldest first'],['actions','Most actions']].map(([key,text])=>`<option value="${key}"${(preference.sort || 'newest') === key ? ' selected' : ''}>${text}</option>`).join('')}</select></div>`;
+    const visible = visits.slice(0,visibleEvents);
+    const list = visible.map(({key,linked,title,place,browser,timeline,last}) => {
+      const glyph = !linked ? 'users' : last.device === 'desktop' ? 'desktop' : 'device';
+      const context = linked ? [place || 'Location unavailable', browser].filter(Boolean).join(' · ') : 'These actions may come from different visits.';
+      const count = timeline.length + (timeline.length === 1 ? ' action' : ' actions');
+      const timelineRows = (linked ? timeline.slice().reverse() : timeline).map(row => {
+        const action = actionNames[row.event_name] || row.action;
+        const label = row.label && row.label.toLowerCase() !== action.toLowerCase() ? row.label : '';
+        const destination = row.target && row.target !== row.page ? ' → ' + row.target : '';
+        return `<li><time datetime="${e(eventStamp(row))}">${e(window.portfolioFormat.timeSeconds(eventStamp(row)))}</time><span><b>${e(action)}</b>${label ? ' · ' + e(label) : ''}<small dir="auto">${e(row.page + destination)}${!linked ? ' · ' + e(row.deviceSystem) : ''}</small></span></li>`;
+      }).join('');
+      const visitUrl = '/admin/?' + new URLSearchParams({view:'report', report:'journeys', visit:key, ...(document.body.dataset.mode === 'demo' ? {demo:'1'} : {})});
+      return `<li><details data-event="${e(key)}"${opened.has(key) ? ' open' : ''}><summary><span class="visit-symbol">${icon(glyph)}</span><span class="visit-copy"><strong>${e(title)}</strong><small>${e(context)}</small></span><span class="visit-count"><b>${count}</b><time>${e(window.portfolioFormat.time(eventStamp(last)))}</time></span><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="visit-detail">${linked ? `<p>Visit ${e(key.slice(-4).toUpperCase())} · ${e(activityDate.format(new Date(eventStamp(last))))} · Oman time</p>` : ''}<ol class="visit-actions">${timelineRows}</ol>${linked ? `<a href="${e(visitUrl)}">Open full journey <i data-ui-arrow="right" aria-hidden="true"></i></a>` : ''}</div></details></li>`;
+    }).join('');
+    const empty = !state.activity ? state.activityError ? 'Website activity is unavailable.' : 'Loading website activity…' : needle ? 'No visits or actions match this search.' : 'No website activity in the last 24 hours.';
+    const foot = `<div class="visit-foot"><span>Latest 300 events · Last 24 hours</span>${visible.length < visits.length ? '<button id="more-events" type="button">Show more activity</button>' : ''}</div>`;
+    return panel('Website visits',status,controls + (list ? '<ol class="event-feed visit-feed">' + list + '</ol>' : '<p class="feed-empty" role="status">' + e(empty) + '</p>') + foot,'activity-panel',activityModeControl());
+  }
   function activityFeed(leadsOnly = false) {
     const data = state.activity;
     const activityRows = (data?.rows || []).filter(row => !leadsOnly || eventLabels[row.event_name]).map(row => ({ ...row, deviceSystem: window.portfolioFormat.deviceLabel(row.device, row.metadata?.os), action: eventLabels[row.event_name] || ({ page_view: 'Page opened', site_click: 'Click', control_change: 'Control changed', form_submit: 'Form submit attempt' }[row.event_name]) || row.event_name }));
@@ -462,9 +518,10 @@
         ? `${source} ${window.portfolioFormat.timeSeconds(data.generatedAt)} · every 5s · Oman`
         : `${source} ${actionTime(data.generatedAt)} · refreshes every 5s`;
     }
+    if (!leadsOnly && activityMode === 'visits') return visitActivity(activityRows, status);
     return table('websiteActivity', leadsOnly ? 'Live contact actions' : 'Website click stream', status,
       [col('deviceSystem','Device / OS'),{key:'received_at', label:'Time · Oman', format:actionTime, tooltip:actionTime},col('action','Action'),col('page','Page'),col('label','Control'),col('target','Destination'),col('area','Area')],
-      { rows: activityRows, sort: 'received_at', note: 'Direct website events · latest 300 events from 24h · no visitor identities. Historical filters do not apply.' }) + `<div class="note">${icon('shield')}<span>${leadsOnly ? 'Contact actions indicate intent; a click does not confirm a conversation or sale.' : 'Links, buttons, menus, downloads, form actions and tool controls appear here. Typed text and personal form details are excluded.'} Times are in Oman time. Google reports below are separate and can arrive later.</span></div>`;
+      { rows: activityRows, controls: leadsOnly ? '' : activityModeControl(), sort: 'received_at', note: 'Direct website events · latest 300 events from 24h · no visitor identities. Historical filters do not apply.' }) + `<div class="note">${icon('shield')}<span>${leadsOnly ? 'Contact actions indicate intent; a click does not confirm a conversation or sale.' : 'Links, buttons, menus, downloads, form actions and tool controls appear here. Typed text and personal form details are excluded.'} Times are in Oman time. Google reports below are separate and can arrive later.</span></div>`;
   }
   function dataQualityNotes(){
     const setup=rows('leadSources').filter(r=>/tagassistant\.google\.com|\.vercel\.app/.test(String(r.sessionSourceMedium)));
@@ -808,7 +865,7 @@
   document.addEventListener('input', event => {
     if (!event.target.dataset.search) return;
     const id = event.target.dataset.search, query = event.target.value, position = event.target.selectionStart;
-    if (id === 'websiteActivity') visibleEvents = 5;
+    if (id === 'websiteActivity' || id === 'visits') visibleEvents = 5;
     state.tables[id] = { ...(state.tables[id] || {sort:'',desc:true}), query }; render();
     const input = document.querySelector(`[data-search="${id}"]`); input.focus(); try { input.setSelectionRange(position,position); } catch {}
   });
@@ -819,6 +876,15 @@
   });
   compactActivity.addEventListener('change', () => { if (['live','leads'].includes(state.view)) render(); });
   document.addEventListener('change', event => {
+    if (['activity-layout','visit-order'].includes(event.target.id)) {
+      const id = event.target.id;
+      if (id === 'activity-layout') activityMode = event.target.value;
+      else state.tables.visits = {...(state.tables.visits || {query:''}), sort:event.target.value};
+      visibleEvents = 5;
+      render();
+      $('#' + id)?.focus({preventScroll:true});
+      return;
+    }
     if (event.target.id !== 'event-order') return;
     const [sort, direction] = event.target.value.split(':');
     Object.assign(state.tables.websiteActivity, {sort, desc:direction === 'desc'});

@@ -45,6 +45,7 @@
     other: 'Other',
   };
   const groups = {
+    manual: ['Enquiry channel', 'inbox'],
     template: ['Template', 'pages'],
     work: ['Work', 'work'],
     service: ['Service', 'service'],
@@ -55,6 +56,7 @@
     other: ['Source', 'other'],
   };
   function source(d) {
+    if (d.source_type === 'manual') return {kind:'manual', name:d.source_name || 'Manual entry', image:''};
     const verified = d.source_id && Object.hasOwn(groups, d.source_type);
     const path = String(verified ? d.source_path : d.source_page || '');
     if (!/^\/(?:[a-z0-9-]+\/)*(?:#[a-z0-9-]+)?$/i.test(path))
@@ -102,7 +104,7 @@
     return letters.length > 68 ? letters.slice(0, 65).join('').trimEnd() + '…' : text;
   }
   function art(s) {
-    const fallback = icon(groups[s.kind][1]);
+    const fallback = icon(s.kind === 'manual' ? s.name : groups[s.kind][1]);
     return s.image ? '<img alt="" src="' + escape(s.image) + '">' + fallback : fallback;
   }
   const address = new URLSearchParams(location.search);
@@ -238,7 +240,7 @@
       '"></i><b>' +
       escape(label(r.status)) +
       '</b> / ' +
-      escape(s.name === 'Source unknown' ? s.name : groups[s.kind][0]) +
+      escape(s.kind === 'manual' || s.name === 'Source unknown' ? s.name : groups[s.kind][0]) +
       '</span>' +
       (followups ? '' : dueChip(r.due_on)) +
       '</span>' +
@@ -302,6 +304,7 @@
       s = source(d),
       sourceName = groups[s.kind][0];
     const fields = [
+      ['Contact', d.manual_contact],
       ['Service', d.service_name || services[d.service] || d.service],
       [
         'Original service mix',
@@ -382,10 +385,10 @@
       ' Muscat</p>' +
       origin +
       path +
-      '<p>Google Form mirror · ' +
+      (s.kind === 'manual' ? '<p>Saved in Admin' : '<p>Google Form mirror · ' +
       (r.sheet_delivery === 'accepted'
         ? 'HTTP accepted, sheet row unverified'
-        : escape(label(r.sheet_delivery || 'unknown'))) +
+        : escape(label(r.sheet_delivery || 'unknown')))) +
       '</p><p>Receipt ID · ' +
       escape(r.id) +
       ' <button type="button" class="text-btn" data-copy="id">Copy receipt ID</button></p></details></div>'
@@ -964,6 +967,7 @@
         'company',
         'email',
         'phone',
+        'manual_contact',
         'service',
         'budget',
         'message',
@@ -981,7 +985,7 @@
         'service_name',
         'service_mix',
       ];
-      const lines = [fields, ...Array.from(records.values(), (r) => fields.map((k) => r[k] ?? r.details?.[k]))];
+      const lines = [fields, ...Array.from(records.values(), (r) => fields.map((k) => k === 'sheet_delivery' && r.details?.source_type === 'manual' ? 'not_applicable' : r[k] ?? r.details?.[k]))];
       window.portfolioWorkspace.downloadCsv('portfolio-enquiries-' + p.filter + '.csv', lines);
       toast('Exported ' + records.size + (records.size === 1 ? ' matching enquiry.' : ' matching enquiries.'));
     } catch (error) {

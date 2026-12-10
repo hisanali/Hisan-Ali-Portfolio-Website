@@ -6,6 +6,16 @@ export function demoJourneys(visit:string|null){
  const events=[['page_view','/gcc/','Page opened',180000],['scroll_depth','/gcc/','75% of page',150000],['cta_contact','/gcc/','Start a conversation',100000],['page_view','/contact/','Page opened',95000],['lead_form','/contact/','Contact brief sent',15000]].map(([event_name,page,label,age],i)=>({id:String(i),session_id:id,event_name,page,label,target:'',received_at:new Date(now-Number(age)).toISOString()}));
  return{mode:'demo',generatedAt:new Date().toISOString(),sessions:[{session_id:id,started_at:new Date(now-180000).toISOString(),last_seen:new Date(now-1000).toISOString(),current_page:'/contact/',last_action:'lead_form',device:'mobile',context:{state:'active',browser:'Safari',os:'iOS',language:'en-OM',city:'Muscat',country:'OM',source:'google',medium:'organic'},page_views:2,clicks:4,leads:1,frustration:0,active_seconds:125,max_scroll:75},{session_id:other,started_at:new Date(now-400000).toISOString(),last_seen:new Date(now-40000).toISOString(),current_page:'/seo-expert-oman/',last_action:'site_click',device:'desktop',context:{state:'idle',browser:'Chrome',os:'Windows',language:'en',city:'Seeb',country:'OM',source:'linkedin',medium:'social'},page_views:3,clicks:8,leads:0,frustration:1,active_seconds:230,max_scroll:100}],events:visit===id?events:[],popular:[{page:'/gcc/',label:'Start a conversation',target:'/contact/',clicks:4}]};
 }
+export function demoActivity() {
+  const {sessions, generatedAt} = demoJourneys(null);
+  const [mobile, desktop] = sessions;
+  const mobileEvents = demoJourneys(mobile.session_id).events.map(event => ({
+    ...event, device:mobile.device, metadata:mobile.context, area:'content',
+  }));
+  const desktopEvent = {id:'sample-desktop', session_id:desktop.session_id, device:desktop.device, metadata:desktop.context,
+    received_at:desktop.last_seen, event_name:'site_click', page:desktop.current_page, label:'View services', target:'/services/', area:'content'};
+  return {mode:'demo', generatedAt, rows:[...mobileEvents, desktopEvent].sort((a,b) => b.received_at.localeCompare(a.received_at)), counts:[]};
+}
 export function demoEnquiries() {
  const examples = [
   ['Alya N.','Kinetic Press for our studio','We’re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?','/templates/kinetic-press/','websites','OM','en','new'],

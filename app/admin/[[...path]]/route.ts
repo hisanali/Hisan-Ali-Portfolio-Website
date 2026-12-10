@@ -1,3 +1,4 @@
+import { manualEnquiry, saveManualEnquiry } from '../../insights/manual-enquiry';
 import { visitWorker } from '../../insights/visit-worker';
 import { connectionsShell, sheetShell } from '../../insights/manage-shell';
 import { checkConnections, connectionSelection, demoSheet, needsGoogle } from '../../insights/connections';
@@ -12,7 +13,7 @@ import { authorization, exchange, freshSession } from '../../insights/google';
 import { filtersFrom, loadReports, loadRealtime } from '../../insights/reports';
 import { demoReports, demoRealtime } from '../../insights/demo';
 import { loadJourneys, loadActivity } from '../../insights/activity';
-import { demoJourneys, demoEnquiries } from '../../insights/journey-demo';
+import { demoActivity, demoJourneys, demoEnquiries } from '../../insights/journey-demo';
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
 import { muscatDate, enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
 import { inboxShell } from '../../insights/inbox-shell';
@@ -191,7 +192,7 @@ export async function GET(request: Request, { params }: Params) {
     }catch(error){return json({error:error instanceof Error?error.message:'Could not read the sheet.'},503);}
   }
   if (route === 'activity') {
-    if (demo) return json({ mode: 'demo', generatedAt: new Date().toISOString(), rows: [], counts: [] });
+    if (demo) return json(demoActivity());
     try { return json(await loadActivity()); }
     catch { return json({ error: 'Website activity is unavailable. Check storage connectivity; Google reports are separate.' }, 503); }
   }
@@ -236,6 +237,25 @@ function workflowFailure(error:unknown) {
   return error instanceof WorkflowError ? json({error:error.message},error.status) : json({error:'The enquiry service is unavailable.'},503);
 }
 export async function POST(request: Request, { params }: Params) {
+  if ((params.path || []).join('/') === 'manual-enquiry') {
+    const demo = localPreview(request) && new URL(request.url).searchParams.get('demo') === '1';
+    if (!demo && !getSession(request)) return json({error:'Sign in to add an enquiry.'}, 401);
+    const url = new URL(request.url);
+    // Next normalizes loopback URLs internally. Match the browser-facing host for the local demo.
+    const localHost = request.headers.get('host') || url.host;
+    const origin = demo && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(localHost)
+      ? url.protocol + '//' + localHost : configuration().origin;
+    if (request.headers.get('origin') !== origin) return json({error:'Invalid request origin.'}, 403);
+    if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return json({error:'Send a JSON enquiry.'}, 415);
+    try {
+      const body = await request.text();
+      if (body.length > 8000) return json({error:'Enquiry too large.'}, 413);
+      const row = manualEnquiry(JSON.parse(body));
+      return json(demo ? { id: row.id, row } : await saveManualEnquiry(row));
+    } catch (error) {
+      return error instanceof SyntaxError ? json({error:'Invalid enquiry.'}, 400) : workflowFailure(error);
+    }
+  }
   if((params.path || []).join('/')==='workflow') {
     if(!getSession(request))return json({error:'Sign in to manage enquiries.'},401);
     if(request.headers.get('origin')!==configuration().origin)return json({error:'Invalid request origin.'},403);

@@ -27,6 +27,7 @@ const searchFields = [
   'source_page',
   'source_path',
   'source_name',
+  'manual_contact',
   'source_id',
   'service_name',
   'service_mix',
@@ -171,6 +172,7 @@ export async function attentionRows(today: string, order: 'priority' | 'latest' 
     return true;
   }).slice(0, 3).map(({id, created_at, due_on, status, first_replied_at, details}) => ({
     id, created_at, due_on, status, first_replied_at, details: {
+      ...(details?.source_type === 'manual' ? {source_type: 'manual', source_name: details.source_name} : {}),
       name: details?.name, service: details?.service, service_name: details?.service_name,
       subject: (details?.subject || details?.message || details?.goal || '').split('\n')[0].slice(0, 100),
     },
