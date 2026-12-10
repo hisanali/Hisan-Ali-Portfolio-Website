@@ -7,9 +7,9 @@ window.LawhaInteractions = function mountInteractions(root, options) {
   var reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
   var cleanups = [];
 
-  root.querySelectorAll('.story-reel').forEach(function (reel) {
+  root.querySelectorAll('.story-reel, .testimonial-reel').forEach(function (reel) {
     var slides = Array.from(reel.querySelectorAll('.reel-slide'));
-    var section = reel.closest('.s-hero');
+    var section = reel.closest('.s');
     var count = reel.querySelector('.reel-count');
     var track = reel.querySelector('.reel-track');
     var play = reel.querySelector('[data-reel-play]');

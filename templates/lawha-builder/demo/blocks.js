@@ -12,16 +12,23 @@
       (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
   }
   var AR = { 'About': 'من نحن', 'Services': 'خدماتنا', 'Work': 'أعمالنا', 'Prices': 'الأسعار', 'Contact': 'تواصل معنا', 'Call': 'اتصل', 'Write': 'راسلنا', 'Visit': 'زرنا', 'Hours': 'ساعات العمل',
-    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Reveal the first picture': 'إظهار الصورة الأولى' };
+    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Testimonials': 'شهادات العملاء', 'Previous testimonial': 'الشهادة السابقة', 'Next testimonial': 'الشهادة التالية', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Reveal the first picture': 'إظهار الصورة الأولى' };
   var rtl = false;   // set while a right-to-left site is being drawn
   var W = function (w) { return rtl && AR[w] ? AR[w] : w; };
   var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
   var escA = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   var SAMPLES = {
+    maker: { y: 21, name: 'Accra portrait', src: '/templates/lawha-builder/demo/photos/maker.webp', alt: 'A woman in a rust linen shirt in a sunlit living room', ar: 'امرأة بقميص كتاني بلون الطين في غرفة جلوس مضيئة' },
+    reader: { y: 16, name: 'Singapore portrait', src: '/templates/lawha-builder/demo/photos/reader.webp', alt: 'A man wearing glasses in a plant-filled apartment', ar: 'رجل بنظارات في شقة تملؤها النباتات' },
+    designer: { y: 25, name: 'São Paulo portrait', src: '/templates/lawha-builder/demo/photos/designer.webp', alt: 'A woman with wavy hair seated beside an indoor garden', ar: 'امرأة بشعر مموج تجلس بجوار حديقة داخلية' },
+    terrace: { y: 43, name: 'Terrace portrait', src: '/templates/lawha-builder/demo/photos/terrace.webp', alt: 'A smiling man seated on a shaded terrace', ar: 'رجل مبتسم يجلس في شرفة مظللة' },
+    atelier: { y: 39, name: 'Window portrait', src: '/templates/lawha-builder/demo/photos/atelier.webp', alt: 'A woman in a sage hijab seated by a window', ar: 'امرأة تجلس قرب نافذة وترتدي حجابًا أخضر' },
+    library: { y: 47, name: 'Library portrait', src: '/templates/lawha-builder/demo/photos/library.webp', alt: 'A man in a teal shirt seated near bookshelves', ar: 'رجل بقميص أخضر مزرق يجلس قرب رفوف الكتب' },
     courtyard: { name: 'Courtyard', src: '/templates/lawha-builder/demo/photos/courtyard.webp', alt: 'A sunlit stone arch opening onto a courtyard garden', ar: 'قوس حجري تضيئه الشمس ويفتح على حديقة الفناء' },
     studio: { name: 'Studio interior', src: '/templates/lawha-builder/demo/photos/studio.webp', alt: 'A timber desk and olive branches beside a sunlit studio window', ar: 'مكتب خشبي وأغصان زيتون بجوار نافذة الاستوديو المضيئة' }
   };
+  var PORTRAITS = ['maker', 'terrace', 'reader', 'designer', 'atelier', 'library'];
   function sampleOf(v) { return Object.prototype.hasOwnProperty.call(SAMPLES, v.sample) ? SAMPLES[v.sample] : null; }
   function pictureSource(v) {
     var sample = sampleOf(v);
@@ -234,7 +241,7 @@
   function thumb(parts, illustrated) {
     var fill = { l: '#d7d9df', d: '#8c919e', a: 'var(--ui-accent)', b: '#c3c7d1', w: '#fff' };
     return '<svg viewBox="0 0 120 72" aria-hidden="true">' + parts.map(function (q) {
-      if (q[0] === 'courtyard' || q[0] === 'studio') return '<image href="' + SAMPLES[q[0]].src + '" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" preserveAspectRatio="xMidYMid slice"/>';
+      if (Object.hasOwn(SAMPLES, q[0])) return '<image href="' + SAMPLES[q[0]].src + '" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" preserveAspectRatio="xMidYMid slice"/>';
       if (illustrated && q[0] === 'b') return '<svg style="width:' + q[3] + 'px;height:' + q[4] + 'px" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">' + ARTS[0] + '</svg>';
       return '<rect x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" rx="' + (q[5] == null ? 2 : q[5]) + '" fill="' + fill[q[0]] + '"/>';
     }).join('') + '</svg>';
@@ -268,6 +275,13 @@
       t('p', 'note', p.note, 'fine', { plain: 1 });
   }
   function isSlideshow(variant) { return variant === 'slideshow' || variant === 'cinema'; }
+  function reelNav(length, previous, next, autoplay) {
+    return '<div class="reel-nav"><span class="reel-count" aria-live="polite" aria-atomic="true"><b>01</b> / ' + pad2(length - 1) + '</span>' +
+      '<button type="button" data-reel-step="-1" aria-label="' + W(previous) + '"><span aria-hidden="true">←</span></button>' +
+      '<button type="button" data-reel-step="1" aria-label="' + W(next) + '"><span aria-hidden="true">→</span></button>' +
+      (autoplay ? '<button type="button" data-reel-play data-play-label="' + W('Play slideshow') + '" data-pause-label="' + W('Pause slideshow') + '" hidden></button>' : '') +
+      '</div>';
+  }
   function heroSlideshow(p, c) {
     var slides = [p].concat(p.slides || []);
     return '<div class="wrap story-reel" role="region" aria-label="' + W('Slideshow') + '"' + (p.autoplay ? ' data-autoplay' : '') + '>' +
@@ -276,11 +290,7 @@
         return '<div class="reel-slide" role="group" aria-label="' + W('Slide') + ' ' + (i + 1) + ' / ' + slides.length + '"' + (i ? ' inert' : '') + '>' +
           pic(key + 'pic', slide.pic, 'reel-photo') + '<div class="reel-copy">' + heroHeading(slide, key, i ? 'h2' : 'h1') + '</div></div>';
       }) + '</div></div><div class="reel-footer"><div class="reel-links">' + heroLinks(p, c) + '</div>' +
-      '<div class="reel-nav"><span class="reel-count" aria-live="polite" aria-atomic="true"><b>01</b> / ' + pad2(slides.length - 1) + '</span>' +
-      '<button type="button" data-reel-step="-1" aria-label="' + W('Previous slide') + '"><span aria-hidden="true">←</span></button>' +
-      '<button type="button" data-reel-step="1" aria-label="' + W('Next slide') + '"><span aria-hidden="true">→</span></button>' +
-      (p.autoplay ? '<button type="button" data-reel-play data-play-label="' + W('Play slideshow') + '" data-pause-label="' + W('Pause slideshow') + '" hidden></button>' : '') +
-      '</div></div></div>';
+      reelNav(slides.length, 'Previous slide', 'Next slide', p.autoplay) + '</div></div>';
   }
   var heroLayouts = [
     ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
@@ -461,28 +471,61 @@
     }
   });
 
+  var quoteMark = '<svg class="qm" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V13C0 5 4 1 12 0v5c-4 1-6 3-6 7h6v12zm18 0V13c0-8 4-12 12-13v5c-4 1-6 3-6 7h6v12z"/></svg>';
+  function samplePicture(key) { return SAMPLES[key].y == null ? { sample: key } : { sample: key, y: SAMPLES[key].y }; }
+  function quotePortrait(i) { return samplePicture(PORTRAITS[i % PORTRAITS.length]); }
+  function prepareQuotes(p) {
+    if (!p.backdrop) p.backdrop = { sample: 'studio' };
+    (p.items || []).forEach(function (item, i) { if (!item.portrait) item.portrait = quotePortrait(i); });
+    return p;
+  }
+  function quoteItem(it, i, variant) {
+    var key = 'items.' + i + '.';
+    var quote = t('blockquote', key + 'quote', it.quote, '', { multi: 1 });
+    var byline = '<p class="who">' + t('b', key + 'name', it.name, '', { plain: 1 }) + t('span', key + 'role', it.role, '', { plain: 1 }) + '</p>';
+    if (variant === 'cards' || variant === 'big') return quoteMark + quote + byline;
+    var portrait = pic(key + 'portrait', it.portrait || quotePortrait(i), 'quote-portrait');
+    return portrait + '<div class="quote-body">' + quoteMark + quote + byline + '</div>';
+  }
   def('quotes', {
-    name: 'Testimonials', group: 'Proof', about: 'What clients say about you',
-    variants: [{ id: 'cards', name: 'Cards' }, { id: 'big', name: 'One big quote' }],
+    name: 'Testimonials', group: 'Proof', about: 'Customer quotes, portraits and stories',
+    variants: [
+      { id: 'cards', name: 'Cards', thumb: thumb([['w',5,10,35,51],['a',9,15,6,5],['l',9,27,26,4],['l',9,35,21,3],['w',44,10,35,51],['a',48,15,6,5],['l',48,27,25,4],['w',83,10,31,51],['l',87,28,21,4]]) },
+      { id: 'big', name: 'Large quotes', thumb: thumb([['a',10,11,7,6],['d',24,12,80,5],['l',24,24,65,4],['l',24,34,25,3],['a',10,45,7,6],['d',24,45,71,5],['l',24,56,49,3]]) },
+      { id: 'portrait-slider', name: 'Portrait carousel', thumb: thumb([['maker',6,6,42,58],['a',57,13,7,5],['d',58,24,54,5],['d',58,32,45,5],['l',58,45,29,3],['a',96,57,6,6,3],['a',105,57,6,6,3]]) },
+      { id: 'portraits', name: 'Portrait cards', thumb: thumb([['maker',5,8,33,30],['terrace',43,8,33,30],['reader',81,8,33,30],['d',5,44,27,4],['l',5,54,32,3],['d',43,44,27,4],['l',43,54,32,3],['d',81,44,27,4],['l',81,54,32,3]]) },
+      { id: 'spotlight', name: 'Featured quote', thumb: thumb([['maker',6,6,36,35],['d',49,9,59,5],['d',49,18,51,5],['l',49,31,30,3],['terrace',8,48,14,16],['l',26,49,24,4],['reader',65,48,14,16],['l',83,49,26,4]]) },
+      { id: 'journal', name: 'Client journal', thumb: thumb([['d',6,11,32,5],['d',6,20,28,5],['maker',48,5,16,16],['l',70,8,41,4],['terrace',48,27,16,16],['l',70,30,37,4],['reader',48,49,16,16],['l',70,52,39,4]]) },
+      { id: 'guestbook', name: 'Guestbook', thumb: thumb([['studio',3,4,114,41],['w',11,23,54,5],['w',9,39,30,28],['w',45,39,30,28],['w',81,39,30,28],['l',12,47,23,3],['l',48,47,23,3],['l',84,47,23,3]]) }
+    ],
     thumb: thumb([['a', 10, 12, 8, 8, 2], ['d', 10, 26, 100, 6], ['d', 10, 36, 74, 6], ['b', 10, 52, 10, 10, 5], ['l', 24, 53, 30, 3], ['l', 24, 59, 20, 3]]),
     min: 1, max: 6,
-    item: function () { return { quote: 'Write what the client said, in their own words.', name: 'Client name', role: 'Project · Place' }; },
+    item: function (i, site) {
+      var ar = site && site.theme.dir === 'rtl';
+      return { quote: ar ? 'اكتب هنا كلمات العميل.' : 'Write what the client said, in their own words.', name: ar ? 'اسم العميل' : 'Client name', role: ar ? 'المشروع · المكان' : 'Project · Place', portrait: quotePortrait(i) };
+    },
     defaults: function () {
-      return {
+      return prepareQuotes({
         eyebrow: 'Clients', title: 'Said by the people who live there',
         items: [
-          { quote: 'They finished two days early and the final bill matched the quote to the baisa. I did not think that was possible in construction.', name: 'Khalid Al Balushi', role: 'Villa renovation · Al Khoudh' },
-          { quote: 'Maha asked how we actually use the majlis before drawing anything. It shows. Guests never want to leave.', name: 'Aisha Al Harthy', role: 'Majlis and dining · Nizwa' },
-          { quote: 'The Thursday report meant I could follow the whole build from Doha without a single surprise.', name: 'Rashid Al Maskari', role: 'Apartment fit-out · Shatti' }
+          { quote: 'We used to move the chairs every time everyone came over. Now Sunday lunch fits around one table.', name: 'Ama Mensah', role: 'Family living room · Accra, Ghana' },
+          { quote: 'They finished two days early and the final bill matched the quote to the baisa. I did not think that was possible in construction.', name: 'Khalid Al Balushi', role: 'Villa renovation · Muscat, Oman' },
+          { quote: 'We spread the drawings across our kitchen table in Singapore. Our contractor knew exactly where the new shelves had to go.', name: 'Daniel Tan', role: 'Remote design · Singapore' },
+          { quote: 'The new plan kept my grandmother’s cabinet. It’s the first thing people notice when they walk in.', name: 'Marina Costa', role: 'Apartment refresh · São Paulo, Brazil' }
         ]
-      };
+      });
     },
-    render: function (p) {
-      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ul class="quotes" data-stack="items">' + each(p.items, function (it, i) {
-        var k = 'items.' + i + '.';
-        return '<li data-i="' + i + '"><svg class="qm" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V13C0 5 4 1 12 0v5c-4 1-6 3-6 7h6v12zm18 0V13c0-8 4-12 12-13v5c-4 1-6 3-6 7h6v12z"/></svg>' +
-          t('blockquote', k + 'quote', it.quote, '', { multi: 1 }) + '<p class="who">' + t('b', k + 'name', it.name, '', { plain: 1 }) + t('span', k + 'role', it.role, '', { plain: 1 }) + '</p></li>';
-      }) + '</ul></div>';
+    render: function (p, c, s) {
+      var variant = s.variant, heading = head(p, { noText: 1 }), items = p.items || [];
+      var sliding = variant === 'portrait-slider' && items.length > 1;
+      var list = '<ul class="' + (sliding ? 'reel-track ' : '') + (variant === 'cards' || variant === 'big' ? 'quotes' : 'quote-stories') + '" data-stack="items">' +
+        each(items, function (it, i) {
+          return '<li data-i="' + i + '"' + (sliding ? ' class="reel-slide"' + (i ? ' inert' : '') : '') + '>' + quoteItem(it, i, variant) + '</li>';
+        }) + '</ul>';
+      if (sliding) list = '<div class="testimonial-reel" role="region" aria-label="' + W('Testimonials') + '"><div class="reel-window">' + list + '</div>' +
+        reelNav(items.length, 'Previous testimonial', 'Next testimonial', false) + '</div>';
+      if (variant === 'guestbook') heading = '<div class="guestbook-cover">' + pic('backdrop', p.backdrop || { sample: 'studio' }, 'guestbook-photo') + heading + '</div>';
+      return '<div class="wrap testimonial-in">' + heading + list + '</div>';
     }
   });
 
@@ -819,7 +862,7 @@
       pages: [{
         id: 'home', name: 'Home', sections: [
           make('header'), showcaseHero(), make('stats', { pad: 's' }), make('about'),
-          make('services', { tone: 'tint' }), make('gallery', { variant: 'mosaic' }), make('quotes', { tone: 'dark' }),
+          make('services', { tone: 'tint' }), make('gallery', { variant: 'mosaic' }), make('quotes', { tone: 'dark', variant: 'portraits' }),
           make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact', { variant: 'enquiry' }), make('footer', { tone: 'dark' })
         ]
       }]
@@ -862,6 +905,6 @@
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
     templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();

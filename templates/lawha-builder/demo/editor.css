@@ -410,3 +410,6 @@ body.is-preview #done-open { display: none; }
 .looks button[aria-pressed=true] { border-color: var(--ui-accent); background: var(--wash); }
 .layout-options .opt svg { --sand: #dec7a5; --clay: #c98a6b; --sage: #849e91; --dark: #253e37; --paper: #f8f4ec; --brass: #d6a348; }
 .lib-search { margin: 0 0 15px; }
+
+.quote-photo-list { display: grid; gap: 5px; }
+.quote-photo-list .btn2 { justify-content: flex-start; text-align: start; }

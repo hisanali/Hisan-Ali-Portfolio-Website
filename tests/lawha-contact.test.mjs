@@ -14,6 +14,7 @@ test('Contact export bundles each visible sample once and preserves older form l
   const blocks = window.LawhaBlocks;
   const site = blocks.starter();
   const contact = site.pages[0].sections.find(section => section.type === 'contact');
+  site.pages[0].sections = [contact];
   const copy = blocks.make('contact', { variant: 'postcard' });
   const hidden = blocks.make('contact', { variant: 'spread', hidden: true });
   site.pages.push({ id: 'visit', name: 'Visit', sections: [copy, hidden] });
