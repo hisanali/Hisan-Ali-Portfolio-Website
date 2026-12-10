@@ -111,6 +111,10 @@ export class Mirror {
     const bubbles = Object.create(ctx.bubbles) as Ctx['bubbles'];
     bubbles.draw = (x, y, z, kind, count, vip, scale) => ctx.bubbles.draw(m.sx - x, y, m.sz - z, kind, count, vip, scale);
     const out = Object.create(ctx) as Ctx;
+    out.trafficEntry = (x,side) => {
+      const worldX = m.x(x), entry = ctx.trafficEntry(worldX,-side);
+      return entry === worldX ? x : m.x(entry);
+    };
     Object.defineProperties(out, {
       items: { value: pool },
       flights: { value: flights },

@@ -2,6 +2,7 @@ import type { GardenPaving } from '../gfx/garden-paving';
 import * as THREE from 'three';
 import type { AABB } from './nav';
 import { Builder } from '../gfx/builder';
+import { rng } from '../gfx/decor';
 import { PLAYER_LOOK, type CharacterRenderer } from '../gfx/characters';
 import { NightBuilder, nightIntensity } from '../gfx/night';
 import { fountainShow } from './fountain-show';
@@ -161,14 +162,47 @@ function fountainFireflies(scene: THREE.Scene) {
   };
 }
 
+/** Wind ripples and a little gravel are baked once, so the sand needs no animated shader. */
+function playSand(outline: [number,number][]) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d')!, random = rng(8231);
+  ctx.fillStyle = '#ecd5a9';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i=0; i<1800; i++) {
+    ctx.fillStyle = i%3 ? 'rgba(152,114,72,.17)' : 'rgba(255,246,209,.58)';
+    ctx.fillRect(random()*128, random()*128, 1+random()*1.8, .7+random());
+  }
+  ctx.strokeStyle = 'rgba(185,145,93,.22)';
+  for (let y=0; y<128; y+=16) {
+    ctx.beginPath();
+    for (let x=0;x<=128;x+=2) {
+      const z = y + 2.8 * Math.sin(x*Math.PI/32 + y*Math.PI/32);
+      if (x===0) ctx.moveTo(x,z); else ctx.lineTo(x,z);
+    }
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(.48,.48);
+  const shape = new THREE.Shape(outline.map(([x,z]) => new THREE.Vector2(x,-z)));
+  const geo = new THREE.ShapeGeometry(shape).rotateX(-Math.PI/2);
+  const mesh = new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex}));
+  mesh.position.y = -.024;
+  mesh.receiveShadow = true;
+  mesh.name = 'Playground sand';
+  return mesh;
+}
+
 // Merge stationary furniture by area so off-screen parts can be culled together.
 export function gardenLife(scene: THREE.Scene, paving: GardenPaving) {
   const b = new Builder(),
     night = new NightBuilder();
-  paving.rect(-10, 27.25, 19, 2.15);
-  paving.rect(80, 27.25, 18, 2.15);
-  paving.rect(-12, 23, 2, 7);
-  paving.rect(82.8, 23.2, 8.8, 5.95);
+  paving.rect(-10, 27.25, 19, 1.62);
+  paving.rect(80, 27.25, 18, 1.62);
+  paving.rect(-11.8, 26.1, 1.25, 2.3);
+  paving.rect(83, 25.82, 1.35, 2.9);
   b.box(7, 0.045, 8, 0xc58d63, 21.4, -0.075, 20.8);
   b.box(9, 0.046, 2.12, 0xd5af82, 53.5, -0.07, 25.05);
   for (const x of noodle) {
@@ -202,7 +236,19 @@ export function gardenLife(scene: THREE.Scene, paving: GardenPaving) {
     night.fixture(x, 2.33, 19.7, 0.28, 0xffbe78, 2.6, 0.46);
   }
   // Play area opens on the garden side. The low roadside fence keeps its entrance legible.
-  b.box(13, 0.07, 8.1, 0xa8be98, -10, -0.065, 21.2, { r: 0.22 });
+  // A loose sand bed runs continuously beneath the slide, both swings and the children's loop.
+  const bed: [number, number][] = [[-16.4,18.15],[-15.9,17.65],[-5.2,17.65],[-4.3,18.25],
+    [-4.15,21.9],[-4.7,23.75],[-7,24.25],[-12.55,24.6],[-15.85,24.75],[-16.45,23.95]];
+  b.slab(bed, .09, 0xc8ae7b, 0, -.145, 0);
+  scene.add(playSand(bed.map(([x,z]) => [-10+(x+10)*.992,21.2+(z-21.2)*.985])));
+  // Low sand at the slide exit, heel marks beneath the swings and scattered pebbles at the edge.
+  for (const [x,z,sx,sz] of [[-14.2,21.3,.66,.44],[-9.4,21,.32,.73],[-7.6,21,.32,.73]]) {
+    b.cyl(1,1,.012,0xd9be8e,x,-.019,z,{sx,sz,seg:14});
+  }
+  for (let i=0;i<9;i++) {
+    const t=i/8, x=-14+1.38*t, z=21.6-2.68*t;
+    b.sphere(.075,0xcdb488,x+(i%2?.095:-.095),-.017,z,{sx:.64,sy:.13,sz:1.18,seg:6,rings:3});
+  }
   M.fence(b.push(-10, 0, 17.3), 13, cream);
   b.pop();
   b.box(3.3, 0.12, 2.7, wood, -14.2, 0.015, 23, { r: 0.12 });
@@ -235,8 +281,7 @@ export function gardenLife(scene: THREE.Scene, paving: GardenPaving) {
   b.box(0.82, 0.09, 2.45, 0xe9ac55, -14.2, 0.77, 20.28, { rx: 0.57 });
   for (const x of [-14.66, -13.74]) b.box(0.08, 0.17, 2.45, rose, x, 0.83, 20.28, { rx: 0.57 });
   // Rear arcade courtyard connects across the cycle strip.
-  paving.rect(38, 32, 3, 5);
-  paving.rect(38, 34.5, 12, 6);
+  paving.rect(38, 33.4, 1.35, 3.4);
   for (const x of [34, 42]) b.box(2.7, 0.14, 1.75, x === 34 ? teal : wood, x, 0.72, 35, { r: 0.09 });
   for (const x of [34, 42]) for (const dx of [-1, 1]) b.box(0.14, 0.72, 0.8, wood, x + dx, 0, 35);
   for (const dx of [-0.65, 0, 0.65]) b.cyl(0.055, 0.09, 0.51, cream, 34 + dx, 0.86, 35, { seg: 10 });

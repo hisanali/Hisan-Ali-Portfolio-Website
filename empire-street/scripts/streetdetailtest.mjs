@@ -119,7 +119,7 @@ try {
     const g = window.__es, player = g.player, checks = [];
     g.persist = () => {};
     for (const site of g.sites) {
-      const patio = site.tables.find(t => t.def.model === 'patio');
+      const patio = site.tables.find(t => t.def.id === 'patio' && t.def.model === 'patio');
       if (!patio) continue;
       if (!site.owned) site.unlock('@buy');
       for (const p of site.producers) if (p.def.unlock) site.unlock(p.def.id);

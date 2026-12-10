@@ -1,3 +1,4 @@
+import { ROAD } from '../config/road';
 import * as THREE from 'three';
 import { Builder, MAT } from '../gfx/builder';
 import { vehicleLamps } from '../gfx/night';
@@ -21,7 +22,7 @@ const BEACON = new THREE.MeshBasicMaterial({ color: 0xffa21a });
 
 /** The lanes, speeds and where each vehicle clears. */
 export const WINTER = {
-  plough: { speed: 4.2, nearZ: 7.5, farZ: 10.25, gap: [8, 22] as [number, number], reach: 48 },
+  plough: { speed: 4.2, nearZ: ROAD.eastbound, farZ: ROAD.westbound, gap: [8, 22] as [number, number], reach: 48 },
   sweeper: { speed: 1.8, z: 1.5, gap: [6, 16] as [number, number], reach: 34, wait: 3 },
   /** Snow refills a cleared lane in this many seconds while it is still snowing. */
   refill: 150,
@@ -177,11 +178,13 @@ interface Sweeper {
 }
 
 export interface WinterCtx {
+  trafficEntry(x: number, side: number): number;
+  ploughBlocked(mesh: THREE.Mesh, x: number, z: number, spawning: boolean): boolean;
   /** True when a car stands in the box (world coordinates). */
   roadBusy(x0: number, x1: number, z0: number, z1: number): boolean;
   /** True when someone stands in the box on the pavement. */
   walkBusy(x0: number, x1: number, z0: number, z1: number): boolean;
-  /** Moves westbound traffic out of the way where the plough joins the road, and keeps it queued behind. */
+  /** Keeps following westbound traffic queued behind the plough. */
   convoy(x: number | null): void;
   /** How far east the pavement is open. */
   eastLimit(): number;
@@ -259,16 +262,24 @@ export class Winter {
       if (!on) return;
       p.wait -= dt;
       if (p.wait > 0) return;
+      const upstream = -p.dir;
+      let start = this.ctx.trafficEntry(playerX + upstream*P.reach,upstream);
+      // Choose a gap with room for the blade and the following car's stopping distance.
+      const blocked = (x: number) => [x-3,x,x+3].some(cx => this.ctx.ploughBlocked(p.mesh,cx,p.z,true));
+      for (let i=0; i<8 && blocked(start); i++) start = this.ctx.trafficEntry(start+upstream*9,upstream);
+      if (blocked(start)) { p.wait = 1; return; }
       p.active = true;
-      p.x = playerX - p.dir * P.reach;
+      p.x = start;
+      p.mesh.position.set(p.x,-.11,p.z);
       p.mesh.visible = true;
     }
     // once the snow has gone a plough out of sight simply goes home
-    if (!on && Math.abs(p.x - playerX) > 18) { this.retire(p); return; }
+    if (!on && this.ctx.trafficEntry(p.x,p.dir) === p.x) { this.retire(p); return; }
     // stop behind a customer's car turning in or out of a shop
     const ahead0 = p.x + p.dir * 3.9;
     const ahead1 = p.x + p.dir * 7.5;
-    const blocked = this.ctx.roadBusy(Math.min(ahead0, ahead1), Math.max(ahead0, ahead1), p.z - 1.4, p.z + 1.4);
+    const blocked = this.ctx.roadBusy(Math.min(ahead0, ahead1), Math.max(ahead0, ahead1), p.z - 1.4, p.z + 1.4)
+      || this.ctx.ploughBlocked(p.mesh,p.x+p.dir*P.speed*dt,p.z,false);
     const prev = p.x;
     if (!blocked) p.x += p.dir * P.speed * dt;
     if (p.dir < 0) this.ctx.convoy(p.x);
@@ -286,7 +297,7 @@ export class Winter {
       this.particles.spawn(sx, 0.3, p.z, Math.cos(a) * 2.4, rand(0.4, 1.2), Math.sin(a) * 2.4, 0.4, 0.05, 0xd9dde3);
     }
     const gone = p.dir > 0 ? p.x > playerX + P.reach + 4 : p.x < playerX - P.reach - 4;
-    if (gone) {
+    if (gone && this.ctx.trafficEntry(p.x,p.dir) === p.x) {
       this.retire(p);
       p.wait = rand(P.gap[0], P.gap[1]) * (snowing ? 1 : 1.8);
     }

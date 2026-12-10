@@ -1,3 +1,4 @@
+import { ROAD } from '../config/road';
 import * as THREE from 'three';
 import { MAT } from './builder';
 import { lightStreetSurfaces } from './night';
@@ -18,9 +19,9 @@ const N = Math.round(SPAN / STEP);
 /** Bands of the road and pavement, across the street (z). */
 export const SNOW_BANDS = {
   /** The near driving lane, cleared by the plough heading east. */
-  near: [5.85, 9.2] as [number, number],
+  near: [ROAD.parkingEdge, ROAD.centre] as [number, number],
   /** The far driving lane and the cycle lane, cleared by the plough heading west with the traffic. */
-  far: [9.2, 12.15] as [number, number],
+  far: [ROAD.centre, ROAD.far] as [number, number],
   /** The strip of the near pavement the sweeper brushes. */
   walk: [0.7, 2.05] as [number, number],
 };
@@ -177,17 +178,17 @@ float snowNoise(vec2 p) {
         wet = cl.r * (1.0 - ridge);
       } else if (z >= ${SNOW_BANDS.far[0].toFixed(2)} && z < ${SNOW_BANDS.far[1].toFixed(2)}) {
         // traffic wears two dark ruts into the lane until the plough comes
-        float rut = 1.0 - 0.6 * (1.0 - smoothstep(0.12, 0.3, abs(abs(z - 10.25) - 0.82)));
+        float rut = 1.0 - 0.6 * (1.0 - smoothstep(0.12, 0.3, abs(abs(z - ${ROAD.westbound.toFixed(2)}) - 0.82)));
         float ridge = 1.0 - smoothstep(0.0, 0.4, ${SNOW_BANDS.far[1].toFixed(2)} - z);
         lie *= mix(rut, ridge, cl.g);
         wet = max(cl.g * (1.0 - ridge), 1.0 - rut);
       } else if (z > ${SNOW_BANDS.walk[0].toFixed(2)} && z < ${SNOW_BANDS.walk[1].toFixed(2)}) {
         lie *= 1.0 - 0.85 * cl.b;
         wet = 0.9 * cl.b;
-      } else if (z > 2.05 && z < 2.75) {
+      } else if (z > 1.7 && z < ${ROAD.near.toFixed(2)}) {
         lie *= 0.72; // the trodden path where people walk
         wet = 0.35;
-      } else if (z > 13.3 && z < 14.8) {
+      } else if (z > ${(ROAD.far + .15).toFixed(2)} && z < ${(ROAD.far + 1.55).toFixed(2)}) {
         lie *= 0.75;
       }
     }

@@ -18,29 +18,15 @@ function groundShape(b: Builder, shape: THREE.Shape, height: number, color: numb
 }
 
 function fountainWalk(b: Builder, scene: THREE.Scene) {
-  const path = new THREE.Shape();
-  path.moveTo(-0.96, 0);
-  path.bezierCurveTo(-0.85, 1.48, -1.10, 2.25, -2.50, 2.95);
-  path.bezierCurveTo(-3.46, 3.47, -3.53, 4.15, -3.40, 5.35);
-  path.bezierCurveTo(-3.27, 6.21, -2.21, 6.12, -1.65, 6.85);
-  path.bezierCurveTo(-0.58, 8.23, 1.08, 7.62, 1.84, 6.66);
-  path.bezierCurveTo(2.83, 5.50, 2.78, 3.56, 1.73, 2.61);
-  path.bezierCurveTo(0.98, 1.94, 0.83, 1.04, 0.96, 0);
-  path.closePath();
   const paving = new GardenPaving();
-  paving.polygon(path.getPoints(9).map(p => [GARDEN_X + p.x, -p.y]));
-  scene.add(paving.mesh(.052));
-
-  // Individual kerbstones follow the bends; the last straight edge is the open gate.
-  const edge = path.getSpacedPoints(64);
-  for (let i = 1; i < edge.length; i++) {
-    const a = edge[i - 1], c = edge[i];
-    if (a.y < 0.08 && c.y < 0.08) continue;
-    const dx = c.x - a.x, dz = a.y - c.y, len = a.distanceTo(c);
-    const x = (a.x + c.x) / 2, z = -(a.y + c.y) / 2;
-    b.box(len * 0.97, 0.053, 0.10, i % 4 === 0 ? 0xbba78b : 0xc7b497,
-      x, 0.032, z, { ry: -Math.atan2(dz, dx) });
+  const ring: [number,number][] = [];
+  for (let i=0;i<=48;i++) {
+    const angle = i*Math.PI/24;
+    ring.push([GARDEN_X + 2.08*Math.sin(angle), BASIN_Z + 2.1*Math.cos(angle)]);
   }
+  paving.ribbon(ring, .54);
+  paving.ribbon([[GARDEN_X,0],[GARDEN_X,-1.5],[GARDEN_X,BASIN_Z+2.1]], .63);
+  scene.add(paving.mesh(.052));
   b.box(1.95, 0.048, 0.27, 0xcab89d, 0, 0.035, -0.13);
 }
 
@@ -166,6 +152,7 @@ export function buildFountainGarden(b: Builder, night: NightBuilder, obstacles: 
     const half = (3.72 - GATE_HALF_WIDTH) / 2;
     b.box(half * 2, 0.32, 0.24, 0xb9a48a, edge, 0.03, -0.17);
     b.box(half * 2 + 0.035, 0.08, 0.29, 0xe6d6b9, edge, 0.35, -0.17);
+    solid(edge, -.17, half, .145);
     const post = side * (GATE_HALF_WIDTH + 0.13);
     b.box(0.26, 0.80, 0.28, 0xc1ad91, post, 0.04, -0.17);
     b.box(0.29, 0.07, 0.30, 0xf1dfc1, post, 0.84, -0.17);

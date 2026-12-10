@@ -3,7 +3,8 @@ import { GardenGames } from '../ui/garden-games';
 import { MUSIC } from '../gfx/garden-promenade';
 import { drawPlayground, gardenSeats, seatedInGarden } from '../world/garden-life';
 import { setSwimTime } from '../gfx/swim-water';
-import { BEACH_LANE, BEACH_SWIM } from '../world/beach';
+import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
+import { beachCarObstacles } from '../world/beach-life';
 import { beachSeats, bedSpots, toiletSpot, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
@@ -28,6 +29,7 @@ import { SwimArea } from '../world/swimming';
 import { HomeCars } from '../world/home-cars';
 import { eastLimit, EXCHANGE, FAR_FRONT, GATES, Street, WORLD_END, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
+import { ROAD } from '../config/road';
 import { HOME, type HomePiece } from '../config/home';
 import { Walkers } from '../world/walkers';
 import { inSeason, isWinterDay, nextWeather, WEATHER, WEATHER_SECONDS } from './weather';
@@ -48,7 +50,7 @@ export type EventKind = 'festival' | 'payday' | 'critic' | 'powercut';
 export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
 
 /** Snow never lies on the sea behind the Beachfront. */
-const SEA_FROM = { x0: 244, x1: 300.4, z: -24.5 };
+const SEA_FROM = { x0: SHORE.left, x1: SHORE.right, z: -24.5 };
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
@@ -134,6 +136,7 @@ export class Game {
   /** The street's obstacles and the home's ground-level ones together. */
   private collisionGround: AABB[] = [];
   private collisionRoad: AABB[] = [];
+  private streetObstacleCount = 0;
   private homeVersion = -1;
   home!: Home;
   private marker: THREE.Mesh;
@@ -193,6 +196,8 @@ export class Game {
     this.walkers = new Walkers();
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
+      trafficEntry: this.trafficEntry,
+      ploughBlocked: (mesh,x,z,spawning) => this.vehicleBlocked(mesh,x,z,mesh.rotation.y,spawning),
       roadBusy: (x0, x1, z0, z1) => {
         const inLane = (p: Player) => !p.passenger && p.x > x0 - .5 && p.x < x1 + .5 && p.z > z0 - .5 && p.z < z1 + .5;
         return inLane(this.player) || !!this.room?.friends.some(inLane) || this.sites.some(s => s.occupied(x0, x1, z0, z1, true));
@@ -254,6 +259,7 @@ export class Game {
       chars: this.chars, bubbles: this.bubbles, audio: this.audio, save: this.save, player: this.player,
       friends: room ? () => room.friends : undefined,
       streetObstacles: this.street.obstacles,
+      trafficEntry: this.trafficEntry,
       vehicleBlocked: this.vehicleBlocked,
       trackRoadVehicle: mesh => this.street.trackRoadVehicle(mesh),
       addCash: (a, x, z, quiet) => this.addCash(a, x, z, quiet),
@@ -1246,19 +1252,37 @@ export class Game {
     this.collision = [...this.street.obstacles];
     for (const s of this.sites) this.collision.push(...s.worldObstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
-    this.collisionRoad = this.collisionGround;
+    this.streetObstacleCount = this.street.obstacles.length;
+    this.collisionRoad = [...this.collisionGround, ...beachCarObstacles];
+    for (const site of this.sites) {
+      // A person fits the shop doors. The forecourts and the side service lanes stay open to cars.
+      const z0 = site.south ? FAR_FRONT : -site.depth;
+      this.collisionRoad.push({ x0: site.x0, x1: site.x1, z0, z1: z0 + site.depth });
+    }
+    if (this.home.has('ground')) this.collisionRoad.push({ x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 });
+    if (this.home.has('pool')) this.collisionRoad.push(HOME.water);
+    this.collisionRoad.push({ x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: BEACH_SWIM.z0 - 1, z1: BEACH_SWIM.z1 });
     this.homeVersion = this.home.version;
   }
 
   /** What the player bumps into where they are now: on the street, or on the home's stairs or upper floor. */
+  private trafficEntry = (x: number, side: number) => this.street.trafficEntry(x,side,this.player.x,this.room?.friends);
+  private trafficInView = (x: number) => this.trafficEntry(x,1) !== x;
+
   private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning = false) => {
     const next = meshBody(mesh,x,z,rot);
     const from = spawning ? undefined : meshBody(mesh,mesh.position.x,mesh.position.z,mesh.rotation.y);
     return this.street.blocksVehicle(next,from,mesh) || this.homeCars.blocksVehicle(next,from);
   };
 
+  groundObstacles(): AABB[] {
+    if (this.homeVersion !== this.home.version || this.streetObstacleCount !== this.street.obstacles.length)
+      this.rebuildCollision();
+    return this.collisionGround;
+  }
+
   roadObstacles(): AABB[] {
-    if (this.homeVersion !== this.home.version) this.rebuildCollision();
+    this.groundObstacles();
     return this.collisionRoad;
   }
 
@@ -1340,9 +1364,7 @@ export class Game {
   }
 
   private playerObstacles(): AABB[] {
-    if (this.home.level !== 'ground') return this.home.obstacles();
-    if (this.homeVersion !== this.home.version) this.rebuildCollision();
-    return this.collisionGround;
+    return this.home.level === 'ground' ? this.groundObstacles() : this.home.obstacles();
   }
 
   /** The arcade, while the player stands at its claw machine and may play; else null. */
@@ -1447,7 +1469,7 @@ export class Game {
       const margin = s.live ? LIVE_LEAVE : LIVE_NEAR;
       const left = s.left - margin, right = s.x1 + margin;
       const nearby = (this.player.x >= left && this.player.x <= right) || friends?.some(p => p.x >= left && p.x <= right);
-      s.setLive(s.owned && (s === best || !!nearby));
+      s.setLive(s.owned && (s === best || !!nearby || (s.live && s.hasTrafficInView())));
     }
   }
 
@@ -1690,8 +1712,8 @@ export class Game {
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
     const visitTime = Date.now();
-    this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked);
-    this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,4.65),visitTime,this.vehicleBlocked);
+    this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked,this.trafficInView);
+    this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);

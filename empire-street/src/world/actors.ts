@@ -257,7 +257,7 @@ export class Player extends Actor {
       this.x += this.vx * dt;
       this.z += this.vz * dt;
       resolveCircle(this, 0.38, obstacles);
-      if (this.z > 2.8) resolveCircle(this, 0.38, roadVehicles);
+      resolveCircle(this, 0.38, roadVehicles);
       if (sp > 0.6) this.rot = angleLerp(this.rot, Math.atan2(this.vx, this.vz), dt * 14);
       this.stepDist += sp * dt;
       if (this.stepDist > 1.25) { this.stepDist = 0; this.onStep?.(); }
@@ -291,7 +291,7 @@ export class Player extends Actor {
     this.x += dx * next * dt;
     this.z += dz * next * dt;
     resolveCircle(this, .38, obstacles);
-    if (this.z > 2.6) {
+    if (roadVehicles.length) {
       // Keep the tyres, including their overhang in a turn, clear of car bodywork.
       let hitCar = false;
       for (const axle of AXLES) {

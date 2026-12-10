@@ -168,6 +168,28 @@ try {
   await wait(guest, () => window.__es.player.z > 2.6);
   await guest.keyboard.up('ArrowDown');
   await wait(guest, () => Math.abs(window.__es.homeCars.speed) < 0.12);
+  // Keep receiving real driver packets but hold their playback until the passenger is
+  // over four metres behind. Measure every movement step as the connection catches up.
+  await host.evaluate(() => {
+    const r = window.__es.room, advance = r.advance;
+    const driver = [...r.members.values()].find(m => m.actor.carSeat === 'driver');
+    let backlog = 0, elapsed = 0, peak = 0;
+    r.advance = function(dt) {
+      const x = driver.actor.x, z = driver.actor.z;
+      if (!backlog) {
+        const gap = Math.hypot(driver.target.x-x,driver.target.z-z);
+        if (gap < 4.5) return;
+        backlog = gap;
+      }
+      advance.call(this,dt);
+      if (dt > 0) peak = Math.max(peak, Math.hypot(driver.actor.x-x,driver.actor.z-z)/dt);
+      elapsed += dt;
+      if (elapsed >= .8) {
+        this.advance = advance;
+        window.__carCatchup = {backlog, peak};
+      }
+    };
+  });
   await guest.keyboard.down('ArrowRight');
   await wait(guest, () => window.__es.player.x > -3);
   await guest.keyboard.up('ArrowRight');
@@ -175,6 +197,10 @@ try {
     host,
     () => Math.abs(window.__es.player.x - window.__es.room.friends[0].x) < 0.12 && window.__es.player.x > -4,
   );
+  await wait(host, () => !!window.__carCatchup);
+  const recovery = await host.evaluate(() => window.__carCatchup);
+  assert(recovery.backlog >= 4.5 && recovery.peak > 0 && recovery.peak <= 15.01, JSON.stringify(recovery));
+  console.log('PASS a delayed car on the passenger screen catches up smoothly', recovery);
   await shot(guest, 'two-in-car');
   await action(host, 'Get out');
   await seats(guest, 'driver', null);

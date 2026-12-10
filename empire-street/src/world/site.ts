@@ -37,6 +37,7 @@ import { checkoutLane, pickupWindow, serviceCounter } from '../gfx/counters';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
+import { ROAD } from '../config/road';
 import { DRIVE_EXIT_Z, FAR_FRONT, vehicleGround } from './street';
 import { Mirror } from './mirror';
 import { buildShell, type Shell } from './shell';
@@ -54,6 +55,7 @@ export interface Ctx {
   player: Player;
   friends?: () => Player[];
   streetObstacles: AABB[];
+  trafficEntry(x: number, side: number): number;
   vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean): boolean;
   trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
@@ -2042,23 +2044,29 @@ export class Site {
       const car = new Car(s, mesh);
       if (pickup) car.loader = s.dockHand;
       car.express = !!s.def.express && Math.random() < s.def.express.chance;
-      car.x = this.x0 - 38;
-      car.z = 7.3;
+      const entry = this.x0 - 38;
+      car.x = this.ctx.trafficEntry(entry + Math.min(age, 7) * 3, -1);
+      car.z = ROAD.eastbound;
       car.order = order;
       car.vip = vip;
       if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
       this.ctx.stage.scene.add(car.mesh);
       s.cars.push(car);
       this.cars.push(car);
-      if (age >= 8) {
+      const slotX = this.wx(s.def.carSlots![s.cars.length - 1][0]);
+      if (age >= 8 && this.ctx.trafficEntry(slotX, -1) === slotX) {
         car.slot = s.cars.length - 1;
         const [x, z] = s.def.carSlots![car.slot];
         car.x = this.wx(x); car.z = z; car.age = age;
         car.atSlot = true; car.state = 'wait';
-        const route = this.routeToSlot({ x: this.x0 - 38, z: 7.3 }, car.slot, s);
+        const route = this.routeToSlot({ x: this.x0 - 38, z: ROAD.eastbound }, car.slot, s);
         const last = route.length - 2;
         car.rot = Math.atan2(route[last] - route[last-2], route[last+1] - route[last-1]);
-      } else car.x += age * 3;
+      } else {
+        // Rehydrated demand approaches in order. A waiting car cannot be created in sight.
+        for (let i = 0; i < 6 && this.ctx.vehicleBlocked(mesh,car.x,car.z,car.rot,true); i++)
+          car.x = this.ctx.trafficEntry(car.x - 8,-1);
+      }
       if (this.ctx.vehicleBlocked(mesh,car.x,car.z,car.rot,true)) {
         s.cars.pop();
         this.cars.pop();
@@ -2894,9 +2902,9 @@ export class Site {
 
   private exitRoute(car: Car): number[] {
     // Scooters pull out of the kerb bay and carry on east along the road.
-    if (car.service.def.kind === 'delivery') return [car.x + 2.5, 5.7, car.x + 6, 7.2, this.x0 + 46, 7.3];
+    if (car.service.def.kind === 'delivery') return [car.x + 2.5, ROAD.parkingEdge, car.x + 6, ROAD.eastbound, this.x0 + 46, ROAD.eastbound];
     // Washed cars leave by the back of the bay and turn east down the service road.
-    if (car.service.def.kind === 'bay') return [car.x, -this.depth - 1.4, car.x + 2.6, -this.depth - 3.6, this.x0 + 50, -this.depth - 3.6];
+    if (car.service.def.kind === 'bay') return [car.x, -this.depth - 1.4, car.x + 2.6, DRIVE_EXIT_Z, this.x0 + 50, DRIVE_EXIT_Z];
     // Stay in the window lane until the rear axle is clear of the house plot.
     // setCarRoute rounds the turn into the westbound service road.
     return [car.x, DRIVE_EXIT_Z, this.x0 - 44, DRIVE_EXIT_Z];
@@ -2926,13 +2934,13 @@ export class Site {
     const tx = this.wx(sx);
     if (s.def.kind === 'delivery') {
       if (car.z <= 5.6) return [tx, sz];
-      return [tx - 4.5, 6.9, tx - 2, sz, tx, sz];
+      return [tx - 4.5, ROAD.eastbound, tx - 2, sz, tx, sz];
     }
-    if (s.def.kind === 'bay') return car.z > 3.2 ? [tx - 5, 6.9, tx - 1.2, 5.4, tx, 2.6, tx, sz] : [tx, sz];
+    if (s.def.kind === 'bay') return car.z > 3.2 ? [tx - 5, ROAD.eastbound, tx - 1.2, 5.4, tx, 2.6, tx, sz] : [tx, sz];
     if (car.z > 3.2) {
-      if (slot === 2) return [tx - 5, 6.6, tx - 1.8, sz, tx, sz];
+      if (slot === 2) return [tx - 5, ROAD.eastbound, tx - 1.8, sz, tx, sz];
       const lane = this.x0 - 2.8;
-      return [lane - 5, 6.9, lane - 1.2, 5.4, lane, 2.6, tx, sz];
+      return [lane - 5, ROAD.eastbound, lane - 1.2, 5.4, lane, 2.6, tx, sz];
     }
     return [tx, sz];
   }
@@ -2983,7 +2991,12 @@ export class Site {
           car.z = tz;
           car.route.splice(0, 2);
           if (car.route.length === 0) {
-            if (car.state === 'exit') car.dead = true;
+            if (car.state === 'exit') {
+              const side = Math.sin(car.rot) >= 0 ? 1 : -1;
+              const end = this.ctx.trafficEntry(car.x,side);
+              if (end === car.x) car.dead = true;
+              else car.route.push(end + side*8, car.z);
+            }
             else { car.atSlot = true; car.state = 'wait'; car.v = 0; }
           }
         } else {
@@ -3256,6 +3269,10 @@ export class Site {
   }
 
   // ---- lifecycle ----------------------------------------------------------
+
+  hasTrafficInView() {
+    return this.cars.some(car => this.ctx.trafficEntry(car.x,1) !== car.x);
+  }
 
   setActive(on: boolean) {
     this.active = on;

@@ -61,7 +61,12 @@ try {
         if (!condition()) throw Error('Queue or exit failed to advance');
       };
       for (const srv of site.services) srv.spawnTimer = 1e6;
-      for (let i = 0; i < 3; i++) { service.spawnTimer = 0; site.spawnCustomers(dt); }
+      // Each arrival must clear the common spawn point before the next car can use it.
+      for (let i = 0; i < 3; i++) {
+        service.spawnTimer = 0;
+        site.spawnCustomers(dt);
+        until(() => service.cars.length === i + 1 && service.cars[i].x > site.x0 - 32);
+      }
       until(() => service.cars.length === 3 && service.cars.every(c => c.atSlot));
       for (let i = 0; i < 3; i++) {
         const front = service.cars[0];

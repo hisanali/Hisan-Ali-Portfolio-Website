@@ -117,8 +117,9 @@ function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean,
   for (const [a, c] of ranges([-F, 0], lanes.map((lx) => [lx - 1.4, lx + 1.4] as [number, number]))) {
     if (c - a < 0.4) continue;
     fence(b.push((a + c) / 2, 0, -D), c - a, 0xf2efe6); b.pop();
+    obstacles.push({ x0: a, x1: c, z0: -D - .16, z1: -D + .05 });
   }
-  obstacles.push({ x0: -F - 0.3, x1: -F, z0: -D, z1: 0 }, { x0: -F, x1: 0, z0: -D - 0.3, z1: -D });
+  obstacles.push({ x0: -F - 0.3, x1: -F, z0: -D, z1: 0 });
   if (!owned) {
     fence(b.push(-F / 2, 0, 0.12), F, 0xf2efe6); b.pop();
     obstacles.push({ x0: -F, x1: 0, z0: -0.3, z1: 0 });
@@ -178,10 +179,10 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   let fashionDisplay: FashionWindow | undefined;
   const parlour = owned && def.id === 'icecream';
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
-  b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
+  b.box(W + .6, .15, D + .6, shade(t.floorA, -.25), W / 2, -.18, -D / 2);
 
   // back wall
-  b.box(W + WALL_T * 2, BACK_H, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
+  b.box(W + WALL_T * 2, BACK_H + .04, WALL_T, t.wall, W / 2, -.04, -D - WALL_T / 2);
   b.box(W + WALL_T * 2 + 0.1, 0.22, WALL_T + 0.1, t.wallTrim, W / 2, BACK_H, -D - WALL_T / 2);
   b.box(W, 0.5, 0.06, t.wallTrim, W / 2, 0, -D + 0.03);
   b.box(W, 0.1, 0.05, shade(t.wall, -0.1), W / 2, 1.6, -D + 0.03);
@@ -190,11 +191,24 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   for (let x = 0.55; x < W - 0.3; x += 1.1) b.box(0.05, 0.6, 0.06, shade(t.wall, -0.09), x, 0.5, -D + 0.035);
   // the floors above, facing the street (not at the beach or the airport, where the view behind matters)
   const fac = FACADES[def.district ?? ''];
+  const rearDepth = fac && !def.departures ? 3.2 : def.district === 'beach' && owned ? 3 : 0;
+  if (rearDepth) {
+    // Carry the full upper storey or terrace down to the service alley, including its end faces.
+    const width = W + WALL_T * 2, rear = -D - WALL_T - rearDepth;
+    const center = rear + rearDepth / 2, body = shade(t.wall, -.13);
+    b.box(width, BACK_H + .17, rearDepth, body, W / 2, -.17, center);
+    b.box(width + .12, .32, rearDepth + .10, shade(body, -.17), W / 2, -.17, center);
+    for (const x of [0, W]) b.box(.3, BACK_H - .18, .09, shade(body, .07), x, .15, rear - .035);
+    const doorX = W * .74;
+    b.box(1.12, 2.14, .055, shade(body, -.28), doorX, .015, rear - .042);
+    b.box(.84, .1, .07, shade(t.wallTrim, -.2), doorX, .87, rear - .085);
+    obstacles.push({ x0: -WALL_T - .06, x1: W + WALL_T + .06, z0: rear - .05, z1: -D - WALL_T });
+  }
   if (fac && !def.departures) {
     const k = hash(def.id);
     const tall = 2 + (k % 3) * 1.1 + (W > 24 ? 1.2 : 0);
     const panes = apartmentLights.map(() => new Builder());
-    facade(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2 + 0.2, tall + 1.4, 3.2,
+    facade(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2 + 0.2, tall + 1.4, rearDepth,
       fac.colors[k % fac.colors.length], fac.trim, k, fac.style[k % fac.style.length], panes);
     b.pop();
     panes.forEach((pane, i) => {
@@ -206,7 +220,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     });
   } else if (def.district === 'beach' && owned) {
     // at the beach, a roof terrace instead, low enough to keep the sea in view
-    roofTerrace(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2, 3.0, t.accent, hash(def.id));
+    roofTerrace(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2, rearDepth, t.accent, hash(def.id));
     b.pop();
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
@@ -229,7 +243,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const opening = windowWidth(finish?.finish ?? 'simple');
   function wallPiece(x: number, a: number, c: number, bottom: number, top: number) {
     if (a >= c) return;
-    b.box(WALL_T, top - bottom, c - a, t.wall, x, bottom, (a + c) / 2);
+    const foot = bottom === 0 ? -.04 : bottom;
+    b.box(WALL_T, top - foot, c - a, t.wall, x, foot, (a + c) / 2);
     if (finish) {
       const left = x - WALL_T / 2 - facing,
         right = x + WALL_T / 2 + facing;
@@ -503,10 +518,10 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   const WALL_T = 0.3, LOW = 0.72, SIDE_H = 1.8, SILL = 0.72, FASCIA = 2.36, TOP = 2.86;
   const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
   const [d0, d1] = sh.door;
-  b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
+  b.box(W + .6, .15, D + .6, shade(t.floorA, -.25), W / 2, -.18, -D / 2);
 
   // the back wall, nearest the camera: low, with flowers along the top once the shop is open
-  b.box(W + WALL_T * 2, LOW, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
+  b.box(W + WALL_T * 2, LOW + .04, WALL_T, t.wall, W / 2, -.04, -D - WALL_T / 2);
   b.box(W + WALL_T * 2 + 0.1, 0.1, WALL_T + 0.1, t.wallTrim, W / 2, LOW, -D - WALL_T / 2);
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   if (owned && def.id === 'arcade') {
@@ -521,7 +536,7 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
 
   // side walls, as tall as the near side's
   for (const x of [-WALL_T / 2, W + WALL_T / 2]) {
-    b.box(WALL_T, SIDE_H, D, t.wall, x, 0, -D / 2);
+    b.box(WALL_T, SIDE_H + .04, D, t.wall, x, -.04, -D / 2);
     b.box(WALL_T + 0.08, 0.12, D, t.wallTrim, x, SIDE_H, -D / 2);
     // (piers lap past both faces of the walls they meet, so no face is shared)
     b.box(0.44, SIDE_H + 0.3, 0.44, t.wallTrim, x, 0, -D - WALL_T / 2, { r: 0.05 });
