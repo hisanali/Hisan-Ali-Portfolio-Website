@@ -320,7 +320,7 @@ await page.waitForTimeout(450);
 const mapRows = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => ({ id: b.dataset.id, text: b.textContent.trim(), off: b.disabled }));
   const d = [...document.querySelectorAll('.district')].find((e) => /Beachfront/.test(e.querySelector('b').textContent));
-  return { rows, all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked'), members: /43 of 70 members/.test(d.textContent), doors: /Doors (are open|open in)/.test(d.textContent) };
+  return { rows, all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')).filter((n) => n !== 'Beach entrance'), locked: d.classList.contains('locked'), members: /43 of 70 members/.test(d.textContent), doors: /Doors (are open|open in)/.test(d.textContent) };
 });
 check('the map lists four regional managers, the Beachfront one hired', mapRows.rows.length === 4 && /Hired/.test(mapRows.rows.find((r) => r.id === 'beach').text) && /Hire/.test(mapRows.rows[0].text) && !mapRows.rows[0].off, JSON.stringify(mapRows.rows));
 check('the map lists the cinema and the gym, with showtimes and members', mapRows.all === 21 && !mapRows.locked && mapRows.here.join() === 'Starlight Cinema,Iron Tide Gym' && mapRows.members && mapRows.doors, JSON.stringify({ all: mapRows.all, here: mapRows.here, members: mapRows.members, doors: mapRows.doors }));
