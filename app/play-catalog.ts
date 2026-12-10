@@ -87,10 +87,25 @@ function quickCard(game: Quick) {
     + `<span class="p-q-foot">${game.online ? '<i class="is-live">Online</i>' : '<i>Solo</i>'}<em>Play${arrow}</em></span></button>`;
 }
 
-/* one-tap launchers in the Play hero: they open the quick game in the player */
-const launchKeys = ['snake', 'tic', 'reaction', 'memory', 'word', 'draw'];
-function launchRow() {
-  return launchKeys.map((key) => quickGames.find((game) => game.key === key)!).map((game) => `<button class="p-launch-btn" type="button" data-open-game="${game.key}" style="--tone:${game.tone}"><img src="${game.cover}" alt="" width="560" height="420" decoding="async"><span><b>${esc(game.name)}</b><small class="d-mono">${esc(game.kind.split(' · ')[1] || game.kind)}</small></span></button>`).join('');
+/* the handheld console in the Play hero: one screen per game, flicked with the d-pad or a swipe.
+   3D games link to their own page; quick games open in the player through data-open-game. */
+const consoleKeys = ['/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', 'flight', '/nightdrift/', '/penalty/', 'pong'];
+const consoleImg: Record<string, [string, number, number]> = {
+  '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp', 720, 405],
+};
+function consoleSlides() {
+  return consoleKeys.map((key, index) => {
+    const big = bigGames.find((game) => game.href === key);
+    const quick = quickGames.find((game) => game.key === key)!;
+    const [img, w, h] = big ? consoleImg[key] || [big.img, big.w, big.h] : [quick.cover, 560, 420];
+    const tags = big ? [...big.kind.split(' · '), '3D'] : quick.kind.split(' · ');
+    const name = big ? big.name : quick.name;
+    const open = big ? `<a class="cx-slide${index ? '' : ' is-on'}" href="${big.href}"` : `<button class="cx-slide${index ? '' : ' is-on'}" type="button" data-open-game="${quick.key}"`;
+    return `${open} style="--tone:${big ? big.tone : quick.tone}"${index ? ' tabindex="-1" aria-hidden="true"' : ''}>`
+      + `<img src="${img}" alt="" width="${w}" height="${h}"${index ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`
+      + `<span class="cx-info"><span class="cx-tags">${[...new Set(tags)].map((tag) => `<small>${esc(tag)}</small>`).join('')}</span><b>${esc(name)}</b></span>`
+      + (big ? '</a>' : '</button>');
+  }).join('');
 }
 
 const filters: [string, string][] = [['all', 'All'], ['online', 'Online'], ['strategy', 'Strategy'], ['arcade', 'Arcade'], ['focus', 'Focus'], ['creative', 'Creative']];
@@ -115,7 +130,8 @@ export function fillPlay(html: string) {
     filters: filterRow,
     quick: () => quickGames.map(quickCard).join(''),
     places: () => worlds.map((game) => bigCard(game)).join(''),
-    launch: launchRow,
+    console: consoleSlides,
+    consolecount: () => String(consoleKeys.length),
   };
   return html.replace(/<!--play:([a-z]+)-->[\s\S]*?<!--\/play:\1-->/g, (match, name: string) => (blocks[name] ? `<!--play:${name}-->${blocks[name]()}<!--/play:${name}-->` : match));
 }
