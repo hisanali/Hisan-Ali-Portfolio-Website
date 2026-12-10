@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const icons = {
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.8l3.5 2"/>',
+    overview: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="12" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/><path d="M14 19h7"/>',
     inbox: '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>',
     pages: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 0v11"/>',
     chart: '<path d="M4 4v15h16M8 15v-4m5 4V7m5 8v-6"/>',
@@ -35,6 +36,11 @@
   };
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#menu,#sidebar')) closeMenu();
+  });
+  const reportsJump = document.querySelector('#sidebar a[href="#investigate"]');
+  reportsJump?.addEventListener('click', () => {
+    closeMenu();
+    $('investigate').focus();
   });
   $('theme').onclick = () => {
     const root = document.documentElement,

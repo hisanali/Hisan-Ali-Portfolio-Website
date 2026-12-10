@@ -93,9 +93,10 @@ export const realtimeDefinitions = [
   { id: 'liveCities', dimensions: ['city', 'country', 'countryId'], metrics: ['activeUsers'] },
   { id: 'liveDevices', dimensions: ['deviceCategory'], metrics: ['activeUsers'] },
 ];
-export async function loadRealtime(accessToken: string) {
+export async function loadRealtime(accessToken: string, summaryOnly = false) {
   const deadline = AbortSignal.timeout(18000);
-  const entries = await limited(realtimeDefinitions.map(definition => async () => [definition.id, await safe(async () => gaRows(await googlePost(
+  const selected = summaryOnly ? realtimeDefinitions.filter(item => item.id === 'realtime') : realtimeDefinitions;
+  const entries = await limited(selected.map(definition => async () => [definition.id, await safe(async () => gaRows(await googlePost(
     `https://analyticsdata.googleapis.com/v1beta/properties/${configuration().property}:runRealtimeReport`,
     { dimensions: definition.dimensions.map(name => ({ name })), metrics: definition.metrics.map(name => ({ name })), minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }], limit: 100, returnPropertyQuota: true },
     accessToken, deadline,
@@ -117,13 +118,15 @@ async function limited<T>(jobs: (() => Promise<T>)[], concurrency = 3): Promise<
   await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, async () => { while (cursor < jobs.length) { const index = cursor++; results[index] = await jobs[index](); } }));
   return results;
 }
-export async function loadReports(accessToken: string, filters: Filters) {
+export async function loadReports(accessToken: string, filters: Filters, summaryOnly = false) {
   const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
   const deadline = AbortSignal.timeout(42000);
   // GA4 and Search Console have separate quotas, so both run side by side.
-  const gaWork: Promise<[string, Dataset][]> = limited(definitions.map(definition => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))] as [string, Dataset]), 4);
+  const gaDefinitions = summaryOnly ? definitions.filter(item => item.id === 'summary' || item.id === 'previous') : definitions;
+  const gaWork: Promise<[string, Dataset][]> = limited(gaDefinitions.map(definition => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))] as [string, Dataset]), 4);
   const searchDefinitions: [string, string[], boolean?][] = [['searchSummary', []], ['searchPrevious', [], true], ['searchDaily', ['date']], ['queries', ['query']], ['queriesPrevious', ['query'], true], ['searchPages', ['page']], ['searchPagesPrevious', ['page'], true], ['searchCountries', ['country']], ['searchDevices', ['device']]];
-  const searchWork = limited(searchDefinitions.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
+  const selectedSearch = summaryOnly ? searchDefinitions.filter(([id]) => id === 'searchSummary' || id === 'searchPrevious') : searchDefinitions;
+  const searchWork = limited(selectedSearch.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
     const result = await googlePost(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.site)}/searchAnalytics/query`, searchRequest(dimensions, filters, searchPeriod, previous), accessToken, deadline);
     return { status: 'ok', rows: (result.rows || []).map((row: any) => ({ ...Object.fromEntries(dimensions.map((key, index) => [key, row.keys[index]])), clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position })), limited: result.rows?.length === 250 };
   })] as [string, Dataset]));

@@ -31,7 +31,7 @@
 }
 .work-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 12px;
 }
 .work-card {
@@ -83,17 +83,6 @@
 }
 .work-card:hover small {
   text-decoration: underline;
-}
-.period-head {
-  align-items: center;
-}
-.period-head select {
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 8px;
-  min-height: 38px;
 }
 .performance-grid {
   display: grid;
@@ -322,7 +311,79 @@
   .reply-box > strong {
     font-size: 33px;
   }
-  .report-subhead select {
-    font-size: 12px;
-  }
+  #results-title + span { text-align: end; }
+}
+
+.overview-controls, .signal-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.overview-controls select {
+  padding: 8px 10px;
+  min-height: 42px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.overview-controls button { min-height: 42px; }
+.section-link { color: var(--blue); font-weight: 550; text-decoration: none; }
+.section-link:hover { text-decoration: underline; }
+.live-card { background: var(--panel); }
+.live-card .work-icon { color: var(--blue); }
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.signal-panel {
+  min-width: 0;
+  padding: 18px 20px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.signal-panel h3 { margin: 0; font: 600 17px/1.2 var(--display); }
+.signal-panel h3 .icon { color: var(--blue); }
+.signal-readings {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  margin: 14px 0;
+}
+.signal-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.signal-metric + .signal-metric { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
+.signal-metric > span { color: var(--muted); font-size: 13px; }
+.signal-metric [data-ui-arrow] { font-size: 10px; }
+.signal-metric:hover > span { color: var(--blue); text-decoration: underline; }
+.signal-metric strong { font: 600 clamp(25px,2.8vw,42px)/1.08 var(--display); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.signal-metric small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.signal-metric small:empty { display: none; }
+.signal-period { padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+@media (max-width: 735px) {
+  .overview-controls { gap: 6px; }
+  .overview-controls button { width: 42px; padding: 0; justify-content: center; }
+  .overview-controls button span { display: none; }
+  .overview-controls select { font-size: 13px; padding-inline: 6px; }
+  .work-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .work-card { min-height: 102px; }
+  .work-card.live-card { grid-column: 1/-1; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 50px; }
+  .live-card .work-icon { position: static; }
+  .live-card strong { font-size: 25px; }
+  .live-card small { margin: 0 0 0 auto; }
+  .live-card > span:not(.work-icon) { padding: 0; }
+  .signal-grid { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .signal-panel { padding: 12px 14px 9px; }
+  .signal-readings { margin: 8px 0; }
+  .signal-metric strong { font-size: 29px; }
+  .signal-panel h3 { font-size: 15px; }
+  .signal-period { padding-top: 6px; font-size: 11px; }
 }

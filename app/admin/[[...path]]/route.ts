@@ -54,7 +54,8 @@ export async function GET(request: Request, { params }: Params) {
     if (mode !== 'login' && (view === 'content' || view === 'pages')) {
       return new Response(contentShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
-    if (mode !== 'login' && (view === 'overview' || view === 'reports')) {
+    const inboxLink = ['filter', 'source', 'report'].some(key => url.searchParams.has(key));
+    if (mode !== 'login' && (view === 'overview' || view === 'reports' || (!view && !inboxLink))) {
       return new Response(overviewShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
     const requestedReport = view === 'report' ? url.searchParams.get('report') : view;
@@ -63,7 +64,7 @@ export async function GET(request: Request, { params }: Params) {
     if (mode !== 'login' && view === 'report' && !report) return json({ error: 'Unknown report.' }, 400);
     let scope;
     try {
-      if (mode !== 'login' && !view) scope = inboxScope(url);
+      if (mode !== 'login' && (!view || view === 'enquiries')) scope = inboxScope(url);
     } catch {
       return json({ error: 'Invalid content link.' }, 400);
     }
@@ -174,14 +175,15 @@ export async function GET(request: Request, { params }: Params) {
     try { return json(await loadActivity()); }
     catch { return json({ error: 'Website activity is unavailable. Check storage connectivity; Google reports are separate.' }, 503); }
   }
+  const summaryOnly = url.searchParams.get('scope') === 'overview';
   if (route === 'realtime') {
     if (demo) return json(demoRealtime());
     try {
       const refreshed = await freshSession(session!);
-      const key = JSON.stringify([refreshed.email, config.property]);
+      const key = JSON.stringify([refreshed.email, config.property, summaryOnly]);
       if (!liveCache || liveCache.key !== key || liveCache.expires < Date.now()) {
         let work = livePending.get(key);
-        if (!work) { work = loadRealtime(refreshed.accessToken); livePending.set(key, work); }
+        if (!work) { work = loadRealtime(refreshed.accessToken, summaryOnly); livePending.set(key, work); }
         try { liveCache = { key, value: await work, expires: Date.now() + 25000 }; } finally { livePending.delete(key); }
       }
       const response = json(liveCache.value);
@@ -194,11 +196,11 @@ export async function GET(request: Request, { params }: Params) {
   if (demo) return json(demoReports(filters));
   try {
     const refreshed = await freshSession(session!);
-    const key = JSON.stringify([refreshed.email, config.property, filters]);
+    const key = JSON.stringify([refreshed.email, config.property, filters, summaryOnly]);
     let report = cache.get(key);
     if (!report || report.expires < Date.now()) {
       let work = pending.get(key);
-      if (!work) { work = loadReports(refreshed.accessToken, filters); pending.set(key, work); }
+      if (!work) { work = loadReports(refreshed.accessToken, filters, summaryOnly); pending.set(key, work); }
       let value;
       try { value = await work; } finally { pending.delete(key); }
       report = { value, expires: Date.now() + 5 * 60 * 1000 };

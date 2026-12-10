@@ -76,19 +76,19 @@ function workspaceStart(mode, view) {
     content: "Content",
     enquiries: "Enquiries",
     followups: "Follow-ups",
-    reports: "Reports",
+    overview: "Overview",
     connections: "Connections",
     sheet: "Response sheet"
   }[view];
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
-  const asset = view === "connections" || view === "sheet" ? "manage" : view === "reports" ? "overview" : view === "content" ? "content" : "inbox";
+  const asset = view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a ${active("enquiries")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a ${active("reports")} href="${link("overview")}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
-<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "reports" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
 `;
 }
 
@@ -1208,9 +1208,10 @@ var realtimeDefinitions = [
   { id: "liveCities", dimensions: ["city", "country", "countryId"], metrics: ["activeUsers"] },
   { id: "liveDevices", dimensions: ["deviceCategory"], metrics: ["activeUsers"] }
 ];
-async function loadRealtime(accessToken) {
+async function loadRealtime(accessToken, summaryOnly = false) {
   const deadline = AbortSignal.timeout(18e3);
-  const entries2 = await limited(realtimeDefinitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(
+  const selected = summaryOnly ? realtimeDefinitions.filter((item) => item.id === "realtime") : realtimeDefinitions;
+  const entries2 = await limited(selected.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(
     `https://analyticsdata.googleapis.com/v1beta/properties/${configuration().property}:runRealtimeReport`,
     { dimensions: definition.dimensions.map((name) => ({ name })), metrics: definition.metrics.map((name) => ({ name })), minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }], limit: 100, returnPropertyQuota: true },
     accessToken,
@@ -1242,12 +1243,14 @@ async function limited(jobs, concurrency = 3) {
   }));
   return results;
 }
-async function loadReports(accessToken, filters) {
+async function loadReports(accessToken, filters, summaryOnly = false) {
   const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
   const deadline = AbortSignal.timeout(42e3);
-  const gaWork = limited(definitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))]), 4);
+  const gaDefinitions = summaryOnly ? definitions.filter((item) => item.id === "summary" || item.id === "previous") : definitions;
+  const gaWork = limited(gaDefinitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))]), 4);
   const searchDefinitions = [["searchSummary", []], ["searchPrevious", [], true], ["searchDaily", ["date"]], ["queries", ["query"]], ["queriesPrevious", ["query"], true], ["searchPages", ["page"]], ["searchPagesPrevious", ["page"], true], ["searchCountries", ["country"]], ["searchDevices", ["device"]]];
-  const searchWork = limited(searchDefinitions.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
+  const selectedSearch = summaryOnly ? searchDefinitions.filter(([id]) => id === "searchSummary" || id === "searchPrevious") : searchDefinitions;
+  const searchWork = limited(selectedSearch.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
     const result = await googlePost(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.site)}/searchAnalytics/query`, searchRequest(dimensions, filters, searchPeriod, previous), accessToken, deadline);
     return { status: "ok", rows: (result.rows || []).map((row) => ({ ...Object.fromEntries(dimensions.map((key, index) => [key, row.keys[index]])), clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position })), limited: result.rows?.length === 250 };
   })]));
@@ -1543,7 +1546,7 @@ async function checkConnections(ids, token, demo) {
 
 // app/insights/manage-shell.ts
 var sources = {
-  inbox: ["inbox", "Private inbox", "Enquiry storage", "Enquiries", ""],
+  inbox: ["inbox", "Private inbox", "Enquiry storage", "Enquiries", "enquiries"],
   mirror: ["link", "Form mirror", "Delivery receipts", "Review response sheet", "sheet"],
   sheet: ["sheet", "Response sheet", "Historical Google Forms responses", "Browse responses", "sheet"],
   ga: ["chart", "Google Analytics", "Website traffic and engagement", "Open traffic report", "report&report=traffic"],
@@ -1615,21 +1618,26 @@ function overviewShell(mode) {
   const groups = reportGroups.map(
     (group) => `<section class="report-group"><h3><i data-icon="${group.icon}"></i>${group.title}</h3>${group.items.map(([id, name]) => `<a data-investigate href="${reportHref(id, demo)}">${name}<span data-ui-arrow="out" aria-hidden="true"></span></a>`).join("")}</section>`
   ).join("");
-  return workspaceStart(mode, "reports") + `
-<div class="reports-head"><h1>Reports</h1><button class="secondary" id="refresh-overview"><i data-icon="refresh"></i>Refresh</button></div>
-<p id="report-error" role="status" hidden></p>
-<section aria-labelledby="work-title"><div class="report-subhead"><h2 id="work-title">Needs attention</h2><span>Open work today \xB7 Muscat</span></div>
+  const metric = (key, label, report) => `<a class="signal-metric" data-investigate href="${reportHref(report, demo)}"><span>${label} <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span><strong data-google="${key}">\u2014</strong><small data-change="${key}"></small></a>`;
+  return workspaceStart(mode, "overview") + `
+<div class="reports-head"><h1>Overview</h1><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
+<section aria-labelledby="work-title"><div class="report-subhead"><h2 id="work-title">Right now</h2><a class="section-link" href="/admin/?view=enquiries${suffix}">Open inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
 <div class="work-grid">
-<a class="work-card replies" href="/admin/?filter=needs-reply${suffix}"><span class="work-icon"><i data-icon="inbox"></i></span><span>Awaiting first reply</span><strong data-metric="unanswered">\u2014</strong><small>Open enquiries <i data-ui-arrow="right" aria-hidden="true"></i></small></a>
+<a class="work-card replies" href="/admin/?view=enquiries&amp;filter=needs-reply${suffix}"><span class="work-icon"><i data-icon="inbox"></i></span><span>Awaiting first reply</span><strong data-metric="unanswered">\u2014</strong><small>Open enquiries <i data-ui-arrow="right" aria-hidden="true"></i></small></a>
 <a class="work-card due" href="/admin/?view=followups${suffix}"><span class="work-icon"><i data-icon="clock"></i></span><span>Follow-ups due</span><strong data-metric="due">\u2014</strong><small>Today and overdue <i data-ui-arrow="right" aria-hidden="true"></i></small></a>
+<a class="work-card live-card" href="${reportHref("live", demo)}"><span class="work-icon"><i data-icon="diagnostic"></i></span><span>Live visitors</span><strong id="live-users">\u2014</strong><small id="live-note">GA4 \xB7 last 30 minutes</small></a>
 </div></section>
-<section aria-labelledby="results-title"><div class="report-subhead period-head"><div><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
-<label><span class="sr">Reporting period</span><select id="report-days"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label></div>
+<p id="report-error" role="status" hidden></p>
+<section aria-labelledby="website-title"><div class="report-subhead"><h2 id="website-title">Website performance</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-grid">
+<section class="signal-panel"><h3><i data-icon="chart"></i>Google Analytics</h3><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
+<section class="signal-panel"><h3><i data-icon="search"></i>Search Console</h3><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
+</div></section>
+<section aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
 <div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Submitted briefs <span data-ui-arrow="out" aria-hidden="true"></span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
 <section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><small>Latest status change per brief in this period.</small></section>
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
-<section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate">Explore reports</h2></div><div class="report-directory">${groups}</div></section>
+<section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
 <span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
 }
 
@@ -2317,7 +2325,7 @@ function inboxShell(mode, followups = false, scope) {
     ...demo ? { demo: "1" } : {}
   }) : "";
   return workspaceStart(mode, followups ? "followups" : "enquiries") + `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Reports" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Overview" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
 <div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
@@ -2489,10 +2497,10 @@ var google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path f
 function login(options) {
   const next = options.returnQuery ? "?" + escapeHtml(options.returnQuery) : "";
   return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
- <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to manage enquiries and follow-ups.</p>
+ <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
  ${options.error ? `<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>` : ""}
  ${options.ready ? `<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>` : '<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
- ${options.preview ? '<a class="preview-signin" href="/admin/?demo=1">Explore with fictional enquiries <i data-ui-arrow="right" aria-hidden="true"></i></a>' : ""}</section>
+ ${options.preview ? '<a class="preview-signin" href="/admin/?demo=1">Preview the overview <i data-ui-arrow="right" aria-hidden="true"></i></a>' : ""}</section>
  <figure class="signin-portrait"><img src="/desk/img/portrait-hero.webp" alt=""><figcaption>Hisan Ali <span>hisanali.com</span></figcaption></figure></div></main>`;
 }
 function app(options) {
@@ -2503,7 +2511,7 @@ function app(options) {
 <aside class="sidebar" aria-label="Admin navigation">
   <a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
   <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? "Preview workspace" : "Connected workspace"}</small></span>${svg(icons.out)}</a>
-  ${options.report ? `<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "All reports"}</a>` : '<p class="nav-label">Reports</p>'}
+  ${options.report ? `<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Overview"}</a>` : '<p class="nav-label">Reports</p>'}
   <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
   <div class="side-foot">
     <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">\u2014</b> GA4 \xB7 last 30 min</span></div>
@@ -2523,7 +2531,7 @@ function app(options) {
   </header>
   ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data \u2014 these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ""}
   <main id="main">
-    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "All reports"}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report === "sources" ? '<option value="sources" selected>Tracking diagnostics</option>' : ""}${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
+    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Overview"}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report === "sources" ? '<option value="sources" selected>Tracking diagnostics</option>' : ""}${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
       <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export report CSV</span></button></div>
@@ -2587,7 +2595,8 @@ async function GET(request, { params }) {
     if (mode !== "login" && (view === "content" || view === "pages")) {
       return new Response(contentShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     }
-    if (mode !== "login" && (view === "overview" || view === "reports")) {
+    const inboxLink = ["filter", "source", "report"].some((key) => url.searchParams.has(key));
+    if (mode !== "login" && (view === "overview" || view === "reports" || !view && !inboxLink)) {
       return new Response(overviewShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     }
     const requestedReport = view === "report" ? url.searchParams.get("report") : view;
@@ -2596,7 +2605,7 @@ async function GET(request, { params }) {
     if (mode !== "login" && view === "report" && !report) return json({ error: "Unknown report." }, 400);
     let scope;
     try {
-      if (mode !== "login" && !view) scope = inboxScope(url);
+      if (mode !== "login" && (!view || view === "enquiries")) scope = inboxScope(url);
     } catch {
       return json({ error: "Invalid content link." }, 400);
     }
@@ -2743,15 +2752,16 @@ async function GET(request, { params }) {
       return json({ error: "Website activity is unavailable. Check storage connectivity; Google reports are separate." }, 503);
     }
   }
+  const summaryOnly = url.searchParams.get("scope") === "overview";
   if (route === "realtime") {
     if (demo) return json(demoRealtime());
     try {
       const refreshed = await freshSession(session);
-      const key = JSON.stringify([refreshed.email, config.property]);
+      const key = JSON.stringify([refreshed.email, config.property, summaryOnly]);
       if (!liveCache || liveCache.key !== key || liveCache.expires < Date.now()) {
         let work = livePending.get(key);
         if (!work) {
-          work = loadRealtime(refreshed.accessToken);
+          work = loadRealtime(refreshed.accessToken, summaryOnly);
           livePending.set(key, work);
         }
         try {
@@ -2776,12 +2786,12 @@ async function GET(request, { params }) {
   if (demo) return json(demoReports(filters));
   try {
     const refreshed = await freshSession(session);
-    const key = JSON.stringify([refreshed.email, config.property, filters]);
+    const key = JSON.stringify([refreshed.email, config.property, filters, summaryOnly]);
     let report = cache.get(key);
     if (!report || report.expires < Date.now()) {
       let work = pending.get(key);
       if (!work) {
-        work = loadReports(refreshed.accessToken, filters);
+        work = loadReports(refreshed.accessToken, filters, summaryOnly);
         pending.set(key, work);
       }
       let value;

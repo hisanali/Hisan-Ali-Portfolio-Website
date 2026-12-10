@@ -56,7 +56,7 @@ Run `node scripts/test-content.mjs` to check catalogue addresses and report beha
 
 ## Reports overview
 
-Reports opens at `/admin/?view=overview`. Apply `supabase/migrations/20261210180000_portfolio_reporting.sql` after the content and workflow migrations. The overview reads the private receipt store independently of Google. Local preview is available with `&demo=1`.
+Signing in at `/admin/` opens Overview. Enquiries opens at `/admin/?view=enquiries`. Overview shows GA4 sessions and page views, Search Console clicks and impressions, and GA4 active users in the last 30 minutes. Each source displays its reporting window. Select a metric to open its detailed report. Apply `supabase/migrations/20261210180000_portfolio_reporting.sql` after the content and workflow migrations. The overview reads the private receipt store independently of Google. Local preview is available with `&demo=1`.
 
 Awaiting first reply and due follow-ups show the current queues across all receipt dates. The period picker applies to submitted briefs, reply coverage and recorded outcomes. Submitted briefs use the same Muscat date boundaries and spam/test exclusions as Content. Median first reply uses the earliest explicit sent time for each brief received in that period, including replies logged later. Coverage gives the number of measured briefs and the full eligible receipt count.
 

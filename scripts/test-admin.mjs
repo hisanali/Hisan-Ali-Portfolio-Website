@@ -132,3 +132,27 @@ test('partial source failure preserves independent reports and distinguishes fai
     assert.equal(Object.keys(report.datasets).length,47);
   } finally { global.fetch = original; }
 });
+
+test('the home overview fetches only the displayed historical and realtime aggregates', async () => {
+  const original = global.fetch;
+  const bodies = [];
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    bodies.push(body);
+    if (String(url).includes('webmasters')) return new Response('{}', {status: 403});
+    return Response.json({dimensionHeaders: [], metricHeaders: body.metrics, rows: []});
+  };
+  try {
+    const filters = {days: 28, country: '', device: ''};
+    const report = await loadReports('test', filters, true);
+    const realtime = await loadRealtime('test', true);
+    assert.deepEqual(Object.keys(report.datasets).sort(), ['previous', 'searchPrevious', 'searchSummary', 'summary']);
+    assert.deepEqual(Object.keys(realtime.datasets), ['realtime']);
+    assert.equal(report.datasets.summary.status, 'ok');
+    assert.equal(report.datasets.searchSummary.status, 'error');
+    assert.equal(bodies.length, 5);
+    assert.ok(bodies.every(body => body.dimensions.length === 0));
+  } finally {
+    global.fetch = original;
+  }
+});

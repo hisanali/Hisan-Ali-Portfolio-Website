@@ -3,7 +3,7 @@ import { SHEET_URL } from './enquiries';
 import { connectionIds } from './connections';
 
 const sources = {
-  inbox: ['inbox', 'Private inbox', 'Enquiry storage', 'Enquiries', ''],
+  inbox: ['inbox', 'Private inbox', 'Enquiry storage', 'Enquiries', 'enquiries'],
   mirror: ['link', 'Form mirror', 'Delivery receipts', 'Review response sheet', 'sheet'],
   sheet: ['sheet', 'Response sheet', 'Historical Google Forms responses', 'Browse responses', 'sheet'],
   ga: ['chart', 'Google Analytics', 'Website traffic and engagement', 'Open traffic report', 'report&report=traffic'],

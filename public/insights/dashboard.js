@@ -705,7 +705,7 @@
       return;
     }
     if (view === 'enquiries') {
-      location.assign('/admin/' + (document.body.dataset.mode === 'demo' ? '?demo=1' : ''));
+      location.assign('/admin/?view=enquiries' + suffix);
       return;
     }
     if (!views[view]) return;

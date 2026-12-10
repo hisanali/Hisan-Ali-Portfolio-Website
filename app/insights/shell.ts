@@ -14,10 +14,10 @@ const google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path
 function login(options: {ready:boolean;preview:boolean;error?:string;returnQuery?:string}) {
  const next=options.returnQuery?'?'+escapeHtml(options.returnQuery):'';
  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
- <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to manage enquiries and follow-ups.</p>
+ <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
  ${options.error?`<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>`:''}
  ${options.ready?`<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>`:'<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
- ${options.preview?'<a class="preview-signin" href="/admin/?demo=1">Explore with fictional enquiries <i data-ui-arrow="right" aria-hidden="true"></i></a>':''}</section>
+ ${options.preview?'<a class="preview-signin" href="/admin/?demo=1">Preview the overview <i data-ui-arrow="right" aria-hidden="true"></i></a>':''}</section>
  <figure class="signin-portrait"><img src="/desk/img/portrait-hero.webp" alt=""><figcaption>Hisan Ali <span>hisanali.com</span></figcaption></figure></div></main>`;
 }
 
@@ -29,7 +29,7 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
 <aside class="sidebar" aria-label="Admin navigation">
   <a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
   <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? 'Preview workspace' : 'Connected workspace'}</small></span>${svg(icons.out)}</a>
-  ${options.report?`<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'All reports'}</a>`:'<p class="nav-label">Reports</p>'}
+  ${options.report?`<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'Overview'}</a>`:'<p class="nav-label">Reports</p>'}
   <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
   <div class="side-foot">
     <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">—</b> GA4 · last 30 min</span></div>
@@ -49,7 +49,7 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
   </header>
   ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data — these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ''}
   <main id="main">
-    ${options.report?`<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'All reports'}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report==='sources'?'<option value="sources" selected>Tracking diagnostics</option>':''}${reportGroups.map(group=>'<optgroup label="'+group.title+'">'+group.items.map(([id,name])=>'<option value="'+id+'"'+(options.report===id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('')}</select></label></nav>`:''}
+    ${options.report?`<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'Overview'}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report==='sources'?'<option value="sources" selected>Tracking diagnostics</option>':''}${reportGroups.map(group=>'<optgroup label="'+group.title+'">'+group.items.map(([id,name])=>'<option value="'+id+'"'+(options.report===id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('')}</select></label></nav>`:''}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
       <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export report CSV</span></button></div>

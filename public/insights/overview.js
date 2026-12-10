@@ -121,11 +121,88 @@
           ...(demo ? { demo: '1' } : {}),
         });
     }
+  }
+  function setReportLinks(days, through) {
     for (const link of document.querySelectorAll('[data-investigate]')) {
       const u = new URL(link.href);
-      u.searchParams.set('days', period.days);
-      u.searchParams.set('through', period.end);
+      u.searchParams.set('days', days);
+      if (through) u.searchParams.set('through', through);
+      else u.searchParams.delete('through');
       link.href = u;
+    }
+  }
+  const sources = [
+    { id: 'ga', current: 'summary', previous: 'previous', keys: ['sessions', 'screenPageViews'] },
+    { id: 'search', current: 'searchSummary', previous: 'searchPrevious', keys: ['clicks', 'impressions'] },
+  ];
+  function reading(dataset, key) {
+    if (dataset?.status !== 'ok') return null;
+    if (dataset.rows.length === 0) return 0;
+    const value = dataset.rows[0][key];
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  }
+  function change(value, previous) {
+    if (value === null || previous === null) return '';
+    if (previous === 0) return value > 0 ? 'Previously 0' : 'No change';
+    const diff = (value - previous) / previous;
+    if (!diff) return 'No change';
+    return diff.toLocaleString('en-GB', {style: 'percent', maximumFractionDigits: 1, signDisplay: 'always'});
+  }
+  async function loadWebsite(days, controller) {
+    const query = new URLSearchParams({scope: 'overview', days, ...(demo ? {demo: '1'} : {})});
+    $('comparison-label').textContent = 'vs previous ' + days + ' days';
+    for (const source of sources) {
+      $(source.id + '-period').textContent = 'Loading…';
+      for (const key of source.keys) {
+        document.querySelector('[data-google="' + key + '"]').textContent = '—';
+        document.querySelector('[data-change="' + key + '"]').textContent = '';
+      }
+    }
+    try {
+      const response = await fetch('/admin/data/?' + query, {
+        cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(22000)]),
+      });
+      if (!response.ok) throw new Error(response.status === 401 ? 'Sign in again to see Google data.' : 'Data unavailable. Refresh to retry.');
+      const {datasets, periods} = await response.json();
+      if (controller.signal.aborted) return;
+      for (const source of sources) {
+        const current = datasets[source.current];
+        const range = periods[source.id];
+        const periodLabel = $(source.id + '-period');
+        if (current?.status !== 'ok') {
+          periodLabel.textContent = 'Data unavailable. Refresh to retry.';
+          continue;
+        }
+        for (const key of source.keys) {
+          const value = reading(current, key);
+          document.querySelector('[data-google="' + key + '"]').textContent = value === null ? '—' : count.format(value);
+          document.querySelector('[data-change="' + key + '"]').textContent = change(value, reading(datasets[source.previous], key));
+        }
+        periodLabel.textContent = shortDate(range.startDate) + ' – ' + shortDate(range.endDate, true) + (current.thresholded ? ' · Limited data' : '');
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      for (const source of sources) $(source.id + '-period').textContent = error.message.startsWith('Sign in') ? error.message : 'Data unavailable. Refresh to retry.';
+    }
+  }
+  let liveRequest;
+  async function loadLive() {
+    if (document.hidden || liveRequest) return;
+    liveRequest = true;
+    try {
+      const query = new URLSearchParams({scope: 'overview', ...(demo ? {demo: '1'} : {})});
+      const response = await fetch('/admin/realtime/?' + query, {cache: 'no-store', signal: AbortSignal.timeout(20000)});
+      if (!response.ok) throw new Error();
+      const {datasets} = await response.json();
+      const visitors = reading(datasets.realtime, 'activeUsers');
+      if (visitors === null) throw new Error();
+      $('live-users').textContent = count.format(visitors);
+      $('live-note').textContent = 'GA4 · last 30 minutes';
+    } catch {
+      $('live-users').textContent = '—';
+      $('live-note').textContent = 'Live data unavailable';
+    } finally {
+      liveRequest = false;
     }
   }
   let active;
@@ -134,7 +211,10 @@
     const controller = new AbortController();
     active = controller;
     const params = new URLSearchParams(location.search);
-    const days = params.get('days') || '28';
+    const days = ['7', '28', '90'].includes(params.get('days')) ? params.get('days') : '28';
+    setReportLinks(days, params.get('through'));
+    loadWebsite(days, controller);
+    loadLive();
     $('report-days').value = days;
     $('report-error').hidden = true;
     $('report-status').textContent = 'Loading reports…';
@@ -172,14 +252,14 @@
         el.textContent = key === 'median' ? duration(summary.medianSeconds) : count.format(summary[key]);
       }
       $('period-label').textContent =
-        shortDate(period.start, true) + ' – ' + shortDate(period.end, true) + ' · Muscat';
+        shortDate(period.start, period.start.slice(0, 4) !== period.end.slice(0, 4)) + ' – ' + shortDate(period.end, true) + ' · Muscat';
       $('reply-coverage').textContent =
         count.format(summary.replied) + ' of ' + count.format(summary.submitted) + ' briefs have a logged reply.';
       $('plot-start').textContent = shortDate(period.start);
       $('plot-end').textContent = shortDate(period.end);
       setLinks(period);
       drawVolume(period, summary.daily);
-      $('report-status').textContent = 'Reports updated.';
+      $('report-status').textContent = 'Enquiry totals updated.';
     } catch (err) {
       if (controller !== active) return;
       $('report-error').textContent =
@@ -200,5 +280,7 @@
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) load();
   });
+  setInterval(loadLive, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); });
   load();
 })();
