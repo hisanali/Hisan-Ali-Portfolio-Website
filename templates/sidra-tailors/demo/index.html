@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sidra Tailors — design your dishdasha or abaya (template demo)</title>
+<meta name="description" content="A made-to-measure designer for a tailor: choose the cut, cloth, collar, embroidery and measurements of a dishdasha or abaya and watch it change on the hanger. Fictional demo.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://hisanali.com/templates/sidra-tailors/">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#e9e4da">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Noto+Naskh+Arabic:wght@500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/templates/sidra-tailors/demo/style.css">
+<script src="/templates/demo-bar.js" data-slug="sidra-tailors" data-name="Sidra Tailors" data-look="Made-to-measure designer" data-kind="tailoring business" defer></script>
+<script src="/templates/sidra-tailors/demo/garment.js" defer></script>
+<script src="/templates/sidra-tailors/demo/app.js" defer></script>
+<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div class="app" id="app">
+
+  <section class="stage" id="stage" aria-label="Your design">
+    <header class="stage-top">
+      <a class="brand" href="#top" aria-label="Sidra Tailors"><b>Sidra</b><span lang="ar" dir="rtl">سدرة للخياطة</span><small>Tailors · Muscat · since 1994</small></a>
+      <div class="switch" role="radiogroup" aria-label="What are we making">
+        <button type="button" role="radio" data-g="dishdasha" aria-checked="true">Dishdasha</button>
+        <button type="button" role="radio" data-g="abaya" aria-checked="false">Abaya</button>
+      </div>
+    </header>
+    <svg class="garment" id="garment" viewBox="0 0 600 880" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="caption"></svg>
+    <div class="stage-foot">
+      <p class="caption" id="caption"></p>
+      <div class="views" role="group" aria-label="Look closer">
+        <button type="button" data-view="full" aria-pressed="true">Whole</button>
+        <button type="button" data-view="collar" aria-pressed="false">Neck</button>
+        <button type="button" data-view="cuff" aria-pressed="false">Sleeve</button>
+        <button type="button" data-view="hem" aria-pressed="false">Hem</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Design it">
+    <nav class="steps" aria-label="Steps"><ol id="steps"></ol></nav>
+    <div class="body" id="body" tabindex="-1"></div>
+    <footer class="bar">
+      <div class="total"><span id="t-label">One dishdasha</span><b id="t-price">OMR 0.000</b></div>
+      <button type="button" class="btn ghost" id="back">Back</button>
+      <button type="button" class="btn" id="next">Next</button>
+    </footer>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
