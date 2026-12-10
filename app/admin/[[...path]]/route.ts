@@ -5,6 +5,8 @@ import { demoReports, demoRealtime } from '../../insights/demo';
 import { loadJourneys, loadActivity } from '../../insights/activity';
 import { demoJourneys, demoEnquiries } from '../../insights/journey-demo';
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
+import { inboxShell } from '../../insights/inbox-shell';
+import { inboxFilters, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
 
 export const runtime = 'nodejs';
@@ -24,7 +26,13 @@ function redirect(path: string, cookies: string[] = []) {
 export async function GET(request: Request, { params }: Params) {
   const route = (params.path || []).join('/'), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get('demo') === '1';
-  if (!route) return new Response(shell({ mode: demo ? 'demo' : session ? 'live' : 'login', ready: config.ready, preview, error: url.searchParams.get('error')?.slice(0, 200) }), { headers: responseHeaders('text/html; charset=utf-8') });
+  if (!route) {
+    const mode = demo ? 'demo' : session ? 'live' : 'login';
+    const reports = ['overview','pages','sources','sheet','journeys'].includes(url.searchParams.get('view') || '');
+    const html = mode !== 'login' && !reports ? inboxShell(mode) :
+      shell({mode, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
+    return new Response(html, {headers:responseHeaders('text/html; charset=utf-8')});
+  }
   if (route === 'login') {
     if (!config.ready) return redirect('/admin/?error=Google+sign-in+is+not+configured+yet.');
     const auth = authorization();
@@ -39,8 +47,15 @@ export async function GET(request: Request, { params }: Params) {
       return redirect('/admin/', [clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)]);
     } catch (error) { return redirect('/admin/?error=' + encodeURIComponent(error instanceof Error ? error.message : 'Unable to sign in.'), [clear]); }
   }
-  if (route !== 'data' && route !== 'realtime' && route !== 'activity' && route !== 'journeys' && route !== 'enquiries' && route !== 'sheet') return json({ error: 'Not found.' }, 404);
+  if (route !== 'data' && route !== 'realtime' && route !== 'activity' && route !== 'journeys' && route !== 'enquiries' && route !== 'sheet' && route !== 'inbox') return json({ error: 'Not found.' }, 404);
   if (!session && !demo) return json({ error: 'Sign in to view analytics.' }, 401);
+  if (route === 'inbox') {
+    let filters;
+    try { filters = inboxFilters(url); } catch { return json({error:'Invalid enquiry filters.'},400); }
+    if (!session) return json({error:'Sign in to read the private inbox.'},401);
+    try { return json(await loadInboxPage(filters)); }
+    catch { return json({error:'The private inbox could not be read. Try refreshing.'},503); }
+  }
   if (route === 'journeys' || route === 'enquiries') {
     if (demo) return json(route==='journeys'?demoJourneys(url.searchParams.get('id')):demoEnquiries());
     try { return json(route === 'journeys' ? await loadJourneys(url.searchParams.get('id')) : await loadEnquiries()); }
@@ -97,7 +112,7 @@ export async function POST(request: Request, { params }: Params) {
   if ((params.path || []).join('/') === 'enquiries') {
     if(!getSession(request))return json({error:'Sign in to manage enquiries.'},401);
     if(request.headers.get('origin')!==configuration().origin)return json({error:'Invalid request origin.'},403);
-    try{ const body=await request.text();if(body.length>6000)return json({error:'Update too large.'},413);return json({rows:await updateEnquiry(JSON.parse(body))}); }
+    try{ const body=await request.text();if(body.length>6000)return json({error:'Update too large.'},413);const rows=await updateEnquiry(JSON.parse(body));return rows.length?json({rows}):json({error:'This enquiry changed. Refresh it before editing again.'},409); }
     catch{return json({error:'Could not update the enquiry.'},400);}
   }
   if ((params.path || []).join('/') !== 'logout') return json({ error: 'Not found.' }, 404);

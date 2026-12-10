@@ -4,4 +4,21 @@ export function demoJourneys(visit:string|null){
  const events=[['page_view','/gcc/','Page opened',180000],['scroll_depth','/gcc/','75% of page',150000],['cta_contact','/gcc/','Start a conversation',100000],['page_view','/contact/','Page opened',95000],['lead_form','/contact/','Contact brief sent',15000]].map(([event_name,page,label,age],i)=>({id:String(i),session_id:id,event_name,page,label,target:'',received_at:new Date(now-Number(age)).toISOString()}));
  return{mode:'demo',generatedAt:new Date().toISOString(),sessions:[{session_id:id,started_at:new Date(now-180000).toISOString(),last_seen:new Date(now-1000).toISOString(),current_page:'/contact/',last_action:'lead_form',device:'mobile',context:{state:'active',browser:'Safari',os:'iOS',language:'en-OM',city:'Muscat',country:'OM',source:'google',medium:'organic'},page_views:2,clicks:4,leads:1,frustration:0,active_seconds:125,max_scroll:75},{session_id:other,started_at:new Date(now-400000).toISOString(),last_seen:new Date(now-40000).toISOString(),current_page:'/seo-expert-oman/',last_action:'site_click',device:'desktop',context:{state:'idle',browser:'Chrome',os:'Windows',language:'en',city:'Seeb',country:'OM',source:'linkedin',medium:'social'},page_views:3,clicks:8,leads:0,frustration:1,active_seconds:230,max_scroll:100}],events:visit===id?events:[],popular:[{page:'/gcc/',label:'Start a conversation',target:'/contact/',clicks:4}]};
 }
-export function demoEnquiries(){return{mode:'demo',generatedAt:new Date().toISOString(),rows:[{id:'30303030-3030-4030-8030-303030303030',created_at:new Date().toISOString(),details:{name:'Sample enquiry (fictional)',email:'sample@example.com',phone:'',service:'SEO and local SEO',budget:'Sample budget',message:'This is a fictional preview brief. No message was sent and no real customer is shown.',website:'https://example.com',goal:'More enquiries',reply:'Email'},status:'new',notes:'',sheet_delivery:'accepted',session_id:'10101010-1010-4010-8010-101010101010'}]};}
+export function demoEnquiries() {
+ const examples = [
+  ['Alya N.','Kinetic Press for our studio','We’re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?','/templates/kinetic-press/','other','OM','en','new'],
+  ['Omar S.','Google Ads for clinic bookings','We want more appointment bookings. Could you review our search campaigns before we increase spend?','/google-ads-oman/','google-ads','OM','en','new'],
+  ['مريم ع.','متابعة خطة التسويق','أكملت فحص التسويق وأرغب في مناقشة أولويات الشهر القادم. أفضّل أن نبدأ بتحسين تجربة الموقع.','/ar/growth-diagnostic/','strategy','AE','ar','contacted'],
+  ['Ravi K.','A reporting app for our shops','We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?','/work/showroom-staff-app/','other','OM','en','qualified'],
+  ['Hana A.','Saudi launch campaign','We are launching a new line in Riyadh and would like help with our first four weeks of paid social.','/gcc/ksa/','meta-ads','SA','en','new'],
+  ['Sam P.','Local search for a new branch','We would like our new branch to show up in map searches before opening week.','','seo','','en','won']
+ ];
+ const now = Date.now();
+ const rows = examples.map(([name,subject,message,source_page,service,market,language,status],i) => {
+  const timestamp = new Date(now - (i * 690 + 15) * 60000).toISOString();
+  return {id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:timestamp,
+   details:{name,subject,message,source_page,service,market,language,email:['alya','omar','maryam','ravi','hana','sam'][i]+'@example.com',phone:'',reply:'Email',budget:i===0?'OMR 800–1,200':''},
+   status,notes:'',sheet_delivery:i===4?'unconfirmed':'accepted', session_id:i===0?'10101010-1010-4010-8010-101010101010':null};
+ });
+ return {mode:'demo',generatedAt:new Date().toISOString(),rows};
+}

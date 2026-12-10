@@ -6,8 +6,10 @@ const headers = { 'Cache-Control':'private, no-store', 'X-Content-Type-Options':
 const limits = new Map<string,{count:number;expires:number}>();
 const uuid = (v:unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 const text = (v:unknown,max:number) => String(v||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').trim().slice(0,max);
+export const qaName = /^Website QA(?:$|\s*[-–—:])/i;
+export const qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 export function isTestEnquiry(details:Record<string,string>) {
- return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || '') || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || '');
+ return qaName.test(details.name || '') || qaMessage.test(details.message || '');
 }
 export function enquiryFields(value:Record<string,unknown>) {
  const details:Record<string,string>={};
@@ -19,10 +21,13 @@ export function enquiryFields(value:Record<string,unknown>) {
  details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : '';
  return details;
 }
-export async function enquiryStore(path:string,method='GET',body?:object,prefer?:string){
+export async function enquiryResponse(path:string,method='GET',body?:object,prefer?:string){
  const base=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!base||!key)throw new Error('Enquiry storage is not configured.');
- const result=await fetch(`${base}/rest/v1/portfolio_enquiries${path}`,{method,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
+ return fetch(`${base}/rest/v1/portfolio_enquiries${path}`,{method,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
+}
+export async function enquiryStore(path:string,method='GET',body?:object,prefer?:string){
+ const result=await enquiryResponse(path,method,body,prefer);
  if(!result.ok)throw new Error('Enquiry storage is temporarily unavailable.');
  return result.status===204?null:result.json();
 }
@@ -56,7 +61,13 @@ export async function collectEnquiry(request:Request){
 export async function loadEnquiries(){return{generatedAt:new Date().toISOString(),source:'Private website inbox',rows:(await enquiryStore('?select=*&order=created_at.desc&limit=500')).filter((row:{details:Record<string,string>})=>!isTestEnquiry(row.details||{})),limit:500,sheetUrl:SHEET_URL};}
 export async function updateEnquiry(input:Record<string,unknown>){
  if(!uuid(input.id)||!['new','read','contacted','qualified','won','lost','spam'].includes(String(input.status)))throw new Error('Invalid enquiry update.');
- return enquiryStore(`?id=eq.${input.id}`,'PATCH',{status:input.status,notes:text(input.notes,2000),updated_at:new Date().toISOString()},'return=representation');
+ const query=new URLSearchParams({id:'eq.'+input.id});
+ if(input.expectedUpdatedAt!==undefined){
+  const version=String(input.expectedUpdatedAt);
+  if(!/^\d{4}-\d{2}-\d{2}T[0-9:.+-]+Z?$/.test(version)||!Number.isFinite(Date.parse(version)))throw new Error('Invalid enquiry version.');
+  query.set('updated_at','eq.'+version);
+ }
+ return enquiryStore('?'+query,'PATCH',{status:input.status,notes:text(input.notes,2000),updated_at:new Date().toISOString()},'return=representation');
 }
 export async function loadSheet(token:string){
  const range=encodeURIComponent("'Form responses 1'!A1:H5000");

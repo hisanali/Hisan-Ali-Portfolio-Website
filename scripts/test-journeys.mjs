@@ -1,7 +1,7 @@
 import {build} from 'esbuild';import{mkdtemp,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{pathToFileURL}from'node:url';import assert from'node:assert/strict';
 const dir=await mkdtemp(join(tmpdir(),'journey-tests-'));
 try{
- await build({entryPoints:{activity:'app/insights/activity.ts',enquiries:'app/insights/enquiries.ts',route:'app/admin/[[...path]]/route.ts'},outdir:dir,bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'}});
+ await build({entryPoints:{queue:'app/insights/inbox.ts',activity:'app/insights/activity.ts',enquiries:'app/insights/enquiries.ts',route:'app/admin/[[...path]]/route.ts'},outdir:dir,bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'}});
  const activity=await import(pathToFileURL(join(dir,'activity.mjs'))),inbox=await import(pathToFileURL(join(dir,'enquiries.mjs')));
  const id='11111111-1111-4111-8111-111111111111';const base={id,event:'site_click',page:'/gcc/?email=test@example.com',label:'hello test@example.com +968 96110846',session_id:id,page_id:id,metadata:{password:'secret',latitude:23,longitude:58,accuracy:4,location_consent:true,active_seconds:999,scroll:200}};
  const basic=activity.sanitizeEvent(base);assert.equal(basic.session_id,null);assert.deepEqual(basic.metadata,{});assert.equal(basic.page,'/gcc/');assert(!basic.label.includes('test@example.com'));
@@ -18,7 +18,30 @@ try{
  assert.equal((await inbox.collectEnquiry(fresh())).status,202);assert.equal(calls.filter(x=>String(x.url).includes('formResponse')).length,1);assert.equal(JSON.parse(calls[0].options.body).session_id,null);assert.equal(JSON.parse(calls.at(-1).options.body).sheet_delivery,'accepted');
  globalThis.fetch=async(url,options)=>{if(String(url).includes('formResponse'))throw new Error('offline');if(options.method==='POST')return Response.json([{id}]);return new Response(null,{status:204});};assert.equal((await inbox.collectEnquiry(fresh())).status,202);
  assert.equal((await inbox.collectEnquiry(new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}))).status,403);
- const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','sheet'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
+ const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
  assert.equal((await route.POST(new Request('https://hisanali.com/admin/enquiries/',{method:'POST',body:'{}'}),{params:{path:['enquiries']}})).status,401);
- console.log('PASS: consent gating, GPS rejection, private-field redaction, no duplicate Google Form forwarding, origin checks, and owner-only APIs.');
+ const queue = await import(pathToFileURL(join(dir,'queue.mjs')));
+ const filters = queue.inboxFilters(new URL('https://example.test/?page=22&filter=open&q=مريم'));
+ let requested;
+ globalThis.fetch = async (url, options) => {
+   requested = new URL(url);
+   assert.equal(options.headers.Prefer,'count=exact');
+   return Response.json([{id}],{headers:{'Content-Range':'525-525/526'}});
+ };
+ const result = await queue.loadInboxPage(filters);
+ assert.equal(requested.searchParams.get('offset'),'525');
+ assert.equal(requested.searchParams.get('order'),'created_at.desc,id.desc');
+ assert.match(requested.searchParams.get('and'),/not\.imatch/);
+ assert.ok(requested.searchParams.get('or').includes('مريم'));
+ assert.equal(result.total,526);
+ assert.equal(result.rows[0].id,id);
+ assert.throws(()=>queue.inboxFilters(new URL('https://example.test/?filter=constructor')));
+ globalThis.fetch = async () => Response.json([]);
+ await assert.rejects(queue.loadInboxPage(filters),/count unavailable/);
+ globalThis.fetch = async (url) => {
+   assert.equal(new URL(url).searchParams.get('updated_at'),'eq.2026-12-10T12:00:00.000Z');
+   return Response.json([]);
+ };
+ assert.deepEqual(await inbox.updateEnquiry({id,status:'read',notes:'Updated',expectedUpdatedAt:'2026-12-10T12:00:00.000Z'}),[]);
+ console.log('PASS: consent gating, GPS rejection, private-field redaction, no duplicate Google Form forwarding, origin checks, owner-only APIs, full-history paging, exact counts and version-checked updates.');
 }finally{await rm(dir,{recursive:true,force:true});}

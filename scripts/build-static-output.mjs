@@ -42,5 +42,5 @@ async function copyBuilt(directory, relative) {
 await copyBuilt(path.join(root, 'empire-street', 'dist'), 'empire-street');
 // Existing /public/... URLs stay available; admin assets also use the standard root URLs.
 await copy(path.join(root, 'public', 'insights'), 'insights');
-for (const required of ['index.html', 'gcc/index.html', 'ar/index.html', 'sitemap.xml', 'insights/dashboard.js', 'insights/dashboard.css', 'empire-street/index.html', 'empire-street/sw.js', 'empire-street/manifest.webmanifest']) await access(path.join(output, required));
+for (const required of ['index.html', 'gcc/index.html', 'ar/index.html', 'sitemap.xml', 'insights/dashboard.js', 'insights/dashboard.css', 'insights/inbox.js', 'insights/inbox.css', 'empire-street/index.html', 'empire-street/sw.js', 'empire-street/manifest.webmanifest']) await access(path.join(output, required));
 console.log(`Prepared ${count} public files; server code and credentials are excluded.`);

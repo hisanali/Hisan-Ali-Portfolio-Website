@@ -7,8 +7,10 @@ var headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": 
 var limits = /* @__PURE__ */ new Map();
 var uuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 var text = (v, max) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
+var qaName = /^Website QA(?:$|\s*[-–—:])/i;
+var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 function isTestEnquiry(details) {
-  return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || "") || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || "");
+  return qaName.test(details.name || "") || qaMessage.test(details.message || "");
 }
 function enquiryFields(value) {
   const details = {};
@@ -20,10 +22,13 @@ function enquiryFields(value) {
   details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : "";
   return details;
 }
-async function enquiryStore(path, method = "GET", body, prefer) {
+async function enquiryResponse(path, method = "GET", body, prefer) {
   const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  const result = await fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+  return fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+async function enquiryStore(path, method = "GET", body, prefer) {
+  const result = await enquiryResponse(path, method, body, prefer);
   if (!result.ok) throw new Error("Enquiry storage is temporarily unavailable.");
   return result.status === 204 ? null : result.json();
 }

@@ -52,7 +52,7 @@
   const eventMeta = { lead_whatsapp: ['whatsapp', 'mint'], lead_email: ['mail', 'sky'], lead_phone: ['phone', 'peach'], lead_form: ['form', 'lilac'], cta_contact: ['cursor', 'lime'], file_download: ['download', 'pink'] };
   const state = { view: 'overview', days: 28, report: null, live: null, liveBusy: false, liveError: '', activity: null, activityBusy: false, activityError: '', compare: true, request: 0, controller: null, tables: {}, exporting: [], busy: false, charts: {}, animate: true };
 
-  state.journey=null;state.inbox=null;state.sheet=null;state.visit=null;state.journeyError='';state.inboxError='';state.sheetError='';state.enquiry=null;state.inboxMode='inbox';state.statusFilter='';state.actionWindow='today';state.journeyVisit=null;state.enquiryDirty=false;
+  state.journey=null;state.sheet=null;state.visit=null;state.journeyError='';state.sheetError='';state.actionWindow='today';state.journeyVisit=null;
   const stamp = value => value ? new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Muscat',hour12:false}) : '—';
   function journeyStatus(row){ return Date.now()-Date.parse(row.last_seen)>45000 ? 'Recent' : row.context?.state==='away' ? 'Away' : row.context?.state==='idle' ? 'Idle' : 'Active now'; }
   function journeys(){
@@ -70,19 +70,11 @@
     html+=table('journeyPopular','Most-clicked controls','Opted-in journeys · latest 24 hours',[{key:'page',label:'Page'},{key:'label',label:'Control'},{key:'target',label:'Destination'},{key:'clicks',label:'Clicks',format:number}],{rows:state.journey?.popular||[]});
     return html;
   }
-  function enquiries(){
-    const all=state.inbox?.rows||[], filtered=all.filter(x=>!state.statusFilter||x.status===state.statusFilter), selected=all.find(x=>x.id===state.enquiry);
-    let html=`<div class="panel"><div class="panel-head"><div><h2>Your enquiry workspace</h2><p>Private inbox plus your existing Google Form response sheet. Historical sheet rows and new inbox receipts are separate sources.</p></div><a class="btn btn-soft" href="https://docs.google.com/spreadsheets/d/1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA/edit#gid=599293004" target="_blank" rel="noopener noreferrer">Open original sheet ${icon('out')}</a></div><div class="enquiry-toolbar"><button class="btn ${state.inboxMode==='inbox'?'btn-primary':'btn-soft'}" data-inbox-mode="inbox">Enquiry inbox · ${all.length}</button><button class="btn ${state.inboxMode==='sheet'?'btn-primary':'btn-soft'}" data-inbox-mode="sheet">Google response sheet</button><button class="btn btn-soft" data-enquiry-refresh>Refresh</button>${state.inboxMode==='inbox'?`<label>Status <select id="enquiry-status-filter"><option value="">All statuses</option>${['new','read','contacted','qualified','won','lost','spam'].map(x=>`<option ${state.statusFilter===x?'selected':''}>${x}</option>`).join('')}</select></label>`:''}</div></div>`;
-    if(state.inboxMode==='sheet'){
-      if(state.sheetError)html+=`<div class="note warning">${e(state.sheetError)} <a class="btn btn-soft" href="/admin/login/?sheets=1">Connect Google Sheets</a></div>`;
-      html+=table('sheetInbox','Original response spreadsheet',state.sheet?`Read-only · retrieved ${stamp(state.sheet.generatedAt)} · first 4,999 responses maximum`:'Connect read-only Google Sheets to display historical responses here.',(state.sheet?.headers?.length?state.sheet.headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message']).map((label,i)=>({key:'column'+i,label})),{sort:'sheetRow',rows:(state.sheet?.rows||[]).map((row,rowIndex)=>({sheetRow:rowIndex+2,...Object.fromEntries(row.map((value,i)=>['column'+i,value]))}))});return html;
-    }
-    if(state.inboxError)html+=`<div class="note warning">${e(state.inboxError)}</div>`;
-    html+=`<div class="journey-summary"><article><small>New</small><strong>${all.filter(x=>x.status==='new').length}</strong></article><article><small>Qualified</small><strong>${all.filter(x=>x.status==='qualified').length}</strong></article><article><small>Won</small><strong>${all.filter(x=>x.status==='won').length}</strong></article><article><small>Sheet delivery unconfirmed</small><strong>${all.filter(x=>x.sheet_delivery!=='accepted').length}</strong></article></div>`;
-    html+=table('enquiryInbox','Submitted enquiries',`Latest 500 inbox receipts · retrieved ${state.inbox?stamp(state.inbox.generatedAt):'—'} · search and export available`,[{key:'received',label:'Received'},{key:'name',label:'Name'},{key:'email',label:'Email'},{key:'phone',label:'Phone'},{key:'service',label:'Service'},{key:'budget',label:'Budget'},{key:'status',label:'Status'},{key:'sheet',label:'Google Form delivery'}],{sort:'created_at',rows:filtered.map(x=>({...x.details,created_at:x.created_at,received:stamp(x.created_at),status:x.status,sheet:x.sheet_delivery==='accepted'?'HTTP accepted (sheet not checked)':x.sheet_delivery}))});
-    html+=`<section class="panel"><div class="panel-head"><div><h2>Manage enquiries</h2><p>Select a brief to read the message, set a status and save private notes.</p></div></div><div class="enquiry-picker">${filtered.map(x=>`<button class="btn ${x.id===state.enquiry?'btn-primary':'btn-soft'}" data-enquiry="${e(x.id)}">${e(x.details.name)} · ${e(x.status)} · ${e(stamp(x.created_at))}</button>`).join('')||empty(state.inbox?'No enquiries match this status.':'Loading private enquiries…')}</div>`;
-    if(selected){const d=selected.details;html+=`<div class="enquiry-detail"><h3>${e(d.name)}</h3><dl>${Object.entries(d).filter(([key,value])=>key!=='message'&&value).map(([key,value])=>`<div><dt>${e(key)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl><p class="enquiry-message">${e(d.message)}</p>${selected.session_id?`<button class="btn btn-soft" data-linked-visit="${e(selected.session_id)}">Open consented visitor journey</button>`:'<p>No visitor journey linked to this enquiry.</p>'}<label>Status <select id="enquiry-edit-status">${['new','read','contacted','qualified','won','lost','spam'].map(x=>`<option ${selected.status===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Private notes<textarea id="enquiry-notes" maxlength="2000" rows="4">${e(selected.notes)}</textarea></label><button class="btn btn-primary" data-save-enquiry="${e(selected.id)}">Save status & notes</button><p id="enquiry-save-status" role="status"></p></div>`;}
-    return html+'</section>';
+  function responseSheet() {
+    let html = `<div class="panel-actions"><button class="btn btn-soft" data-view="enquiries">Back to enquiries</button><a class="btn btn-soft" href="https://docs.google.com/spreadsheets/d/1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA/edit#gid=599293004" target="_blank" rel="noopener noreferrer">Open original sheet ${icon('out')}</a></div>`;
+    if (state.sheetError) html += `<div class="note warning">${e(state.sheetError)} <a class="btn btn-soft" href="/admin/login/?sheets=1">Connect Google Sheets</a></div>`;
+    if (!state.sheet) return html + (state.sheetError ? '' : empty('Loading historical responses…'));
+    html+=table('sheetInbox','Original response spreadsheet',state.sheet?`Read-only · retrieved ${stamp(state.sheet.generatedAt)} · first 4,999 responses maximum`:'Connect read-only Google Sheets to display historical responses here.',(state.sheet?.headers?.length?state.sheet.headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message']).map((label,i)=>({key:'column'+i,label})),{sort:'sheetRow',rows:(state.sheet?.rows||[]).map((row,rowIndex)=>({sheetRow:rowIndex+2,...Object.fromEntries(row.map((value,i)=>['column'+i,value]))}))});return html;
   }
   async function loadJourneys(){
     if(document.hidden)return;
@@ -93,24 +85,28 @@
     catch(error){if(error.name!=='AbortError'&&state.visit===visit)state.journeyError=error.message;}
     finally{if(state.journeyController===controller){state.journeyBusy=false;if(state.view==='journeys'&&!document.activeElement?.matches('input,select,textarea'))render();}}
   }
-  async function loadInbox(sheet=false){
-    const key=sheet?'sheet':'inbox';if(state[key+'Busy'])return;if(!sheet&&state.enquiryDirty)return;state[key+'Busy']=true;
-    try{const response=await fetch('/admin/'+(sheet?'sheet':'enquiries')+'/'+(document.body.dataset.mode==='demo'?'?demo=1':''),{cache:'no-store',signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok)throw new Error(data.error);state[key]=data;state[key+'Error']='';}
-    catch(error){state[key+'Error']=error.message;}finally{state[key+'Busy']=false;if(state.view==='enquiries'&&!state.enquiryDirty&&!document.activeElement?.matches('input,select,textarea'))render();}
-  }
-  document.addEventListener('click',async event=>{
-    const visit=event.target.closest('[data-visit],[data-linked-visit]');if(visit){state.visit=visit.dataset.visit||visit.dataset.linkedVisit;go('journeys');loadJourneys();}
-    const mode=event.target.closest('[data-inbox-mode]');if(mode){if(state.enquiryDirty){toast('Save your private notes before switching views.');return;}state.inboxMode=mode.dataset.inboxMode;render();loadInbox(state.inboxMode==='sheet');}
-    const enquiry=event.target.closest('[data-enquiry]');if(enquiry){if(state.enquiryDirty){toast('Save your private notes before selecting another enquiry.');return;}state.enquiry=enquiry.dataset.enquiry;render();}
-    if(event.target.closest('[data-enquiry-refresh]'))loadInbox(state.inboxMode==='sheet');
-    const save=event.target.closest('[data-save-enquiry]');if(save){
-      if(document.body.dataset.mode==='demo'){toast('Preview only — no real enquiry was changed.');return;}
-      const status=$('#enquiry-edit-status').value,notes=$('#enquiry-notes').value;save.disabled=true;
-      try{const response=await fetch('/admin/enquiries/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:save.dataset.saveEnquiry,status,notes})});const data=await response.json();if(!response.ok)throw new Error(data.error);state.enquiryDirty=false;state.inbox.rows=state.inbox.rows.map(x=>x.id===save.dataset.saveEnquiry?data.rows[0]:x);render();toast('Private status and notes saved.');}catch(error){$('#enquiry-save-status').textContent=error.message;save.disabled=false;}
+  async function loadResponseSheet() {
+    if (state.sheetBusy) return;
+    state.sheetBusy = true;
+    try {
+      const url = '/admin/sheet/' + (document.body.dataset.mode === 'demo' ? '?demo=1' : '');
+      const response = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(20000)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      state.sheet = data;
+      state.sheetError = '';
+    } catch (error) { state.sheetError = error.message; }
+    finally {
+      state.sheetBusy = false;
+      if (state.view === 'enquiries' && !document.activeElement?.matches('input,select,textarea')) render();
     }
+  }
+  document.addEventListener('click', event => {
+    const visit=event.target.closest('[data-visit],[data-linked-visit]');if(visit){state.visit=visit.dataset.visit||visit.dataset.linkedVisit;go('journeys');loadJourneys();}
   });
-  document.addEventListener('input',event=>{if(['enquiry-notes','enquiry-edit-status'].includes(event.target.id))state.enquiryDirty=true;});
-  document.addEventListener('change',event=>{if(event.target.id==='action-window'){state.actionWindow=event.target.value;render();}if(event.target.id==='enquiry-edit-status')state.enquiryDirty=true;if(event.target.id==='enquiry-status-filter'){state.statusFilter=event.target.value;render();}});
+  document.addEventListener('change', event => {
+    if (event.target.id === 'action-window') {state.actionWindow=event.target.value;render();}
+  });
 
   const shortNames = { overview: 'Overview', live: 'Live', insights: 'Insights', audience: 'Audience', traffic: 'Traffic', leads: 'Leads', seo: 'Search', pages: 'Pages', sources: 'Settings',journeys:'Journeys',enquiries:'Inbox' };
   function navMarkup(short = false) {
@@ -571,7 +567,7 @@
     renderNav();
   }
   function render() {
-    const [title, description, eyebrow] = views[state.view];
+    const [title, description, eyebrow] = state.view === 'enquiries' ? ['Response sheet','Historical Google Form responses.','Private · Google Sheets'] : views[state.view];
     $('#view-title').textContent = title; $('#view-description').textContent = description; $('#breadcrumb').textContent = title; $('#view-eyebrow').textContent = eyebrow;
     document.title = `${title} · Hisan Ali admin`;
     renderNav();
@@ -582,7 +578,7 @@
     $('#country').closest('.select').classList.toggle('is-active', !!$('#country').value);
     $('#device').closest('.select').classList.toggle('is-active', !!$('#device').value);
     $('#reset').hidden = !$('#country').value && !$('#device').value;
-    if (['journeys','enquiries'].includes(state.view)) { state.exporting=[];$('#content').innerHTML=state.view==='journeys'?journeys():enquiries();$('#content').setAttribute('aria-busy','false');$('#export').disabled=false;$('#freshness').textContent='Website data is independent of Google reporting · Oman time';return; }
+    if (['journeys','enquiries'].includes(state.view)) { state.exporting=[];$('#content').innerHTML=state.view==='journeys'?journeys():responseSheet();$('#content').setAttribute('aria-busy','false');$('#export').disabled=false;$('#freshness').textContent='Website data is independent of Google reporting · Oman time';return; }
     if (!state.report) { if (['live','leads'].includes(state.view)) { state.exporting = []; $('#content').innerHTML = (state.view==='leads'?eventCards():'')+activityFeed(state.view==='leads'); $('#content').setAttribute('aria-busy','false'); } return; }
     state.exporting = []; state.charts = {};
     const failures = Object.values(state.view === 'live' ? state.live?.datasets || {} : state.report.datasets).filter(data => data.status === 'error').length;
@@ -675,7 +671,7 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load reports.');
       if (sequence !== state.request) return;
-      state.report = data; state.animate = !silent; if(!(state.view==='enquiries'&&state.enquiryDirty)&&!(['journeys','enquiries'].includes(state.view) && document.activeElement?.matches('input,select,textarea')))render();
+      state.report = data; state.animate = !silent; if(!(['journeys','enquiries'].includes(state.view) && document.activeElement?.matches('input,select,textarea')))render();
     } catch (error) {
       if (error.name === 'AbortError') return;
       if(['journeys','enquiries','live'].includes(state.view))return;
@@ -685,10 +681,13 @@
     } finally { if (sequence === state.request) { state.busy = false; $('#refresh').disabled = false; $('#refresh').classList.remove('is-spinning'); $('#export').disabled = !state.report && !['journeys','enquiries'].includes(state.view); } }
   }
   function go(view) {
+    if (view === 'enquiries') {
+      location.assign('/admin/' + (document.body.dataset.mode === 'demo' ? '?demo=1' : ''));
+      return;
+    }
     if (!views[view]) return;
-    if(state.view==='enquiries'&&state.enquiryDirty&&view!==state.view){toast('Save your private notes before leaving the inbox.');return;}
     const changed = view !== state.view;
-    state.view = view; if(view==='journeys')loadJourneys();if(view==='enquiries')loadInbox(state.inboxMode==='sheet'); if (view === 'live' && !state.live) loadLive();
+    state.view = view; if(view==='journeys')loadJourneys();if (view === 'live' && !state.live) loadLive();
     state.animate = changed; render();
     if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -721,7 +720,7 @@
   ['#country','#device'].forEach(selector => $(selector).addEventListener('change', () => { render(); load(); }));
   $('#reset').addEventListener('click', () => { $('#country').value = ''; $('#device').value = ''; render(); load(); });
   $('#compare').addEventListener('change',event => { state.compare = event.target.checked; render(); });
-  $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadInbox(state.inboxMode==='sheet');return;}loadActivity(); loadLive(); if(state.view !== 'live') load(true); else toast('Live activity refreshed');});
+  $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadResponseSheet();return;}loadActivity(); loadLive(); if(state.view !== 'live') load(true); else toast('Live activity refreshed');});
   $('#theme').addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = dark ? 'light' : 'dark';
@@ -738,9 +737,18 @@
     const a = document.createElement('a'); a.href = url; a.download = `hisanali-${state.view}-${state.report.mode}-${state.report.periods.ga.endDate}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
     toast(`Exported ${number(rows.length)} rows to CSV`);
   });
-  render(); load(); loadLive(); loadActivity();loadJourneys();loadInbox();
+  const initial = new URLSearchParams(location.search);
+  const requested = initial.get('view');
+  if (requested === 'sheet') {
+    state.view = 'enquiries';
+    loadResponseSheet();
+  } else if (Object.hasOwn(views, requested) && requested !== 'enquiries') {
+    state.view = requested;
+    if (requested === 'journeys') state.visit = initial.get('visit');
+  }
+  render(); load(); loadLive(); loadActivity();loadJourneys();
   setInterval(loadJourneys,5000);
-  setInterval(()=>{if(!document.hidden&&state.view==='enquiries'&&!state.enquiryDirty&&!document.activeElement?.matches('input,select,textarea'))loadInbox(state.inboxMode==='sheet');},30000);
+  setInterval(()=>{if(!document.hidden&&state.view==='enquiries'&&!document.activeElement?.matches('input,select,textarea'))loadResponseSheet();},30000);
   setInterval(loadActivity,5000);
   setInterval(loadLive,30000);
   setInterval(()=>{if(!document.hidden && !state.busy && state.view !== 'live') load(true);},300000);

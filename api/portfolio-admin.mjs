@@ -399,7 +399,29 @@ function demoJourneys(visit) {
   return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), sessions: [{ session_id: id, started_at: new Date(now - 18e4).toISOString(), last_seen: new Date(now - 1e3).toISOString(), current_page: "/contact/", last_action: "lead_form", device: "mobile", context: { state: "active", browser: "Safari", os: "iOS", language: "en-OM", city: "Muscat", country: "OM", source: "google", medium: "organic" }, page_views: 2, clicks: 4, leads: 1, frustration: 0, active_seconds: 125, max_scroll: 75 }, { session_id: other, started_at: new Date(now - 4e5).toISOString(), last_seen: new Date(now - 4e4).toISOString(), current_page: "/seo-expert-oman/", last_action: "site_click", device: "desktop", context: { state: "idle", browser: "Chrome", os: "Windows", language: "en", city: "Seeb", country: "OM", source: "linkedin", medium: "social" }, page_views: 3, clicks: 8, leads: 0, frustration: 1, active_seconds: 230, max_scroll: 100 }], events: visit === id ? events : [], popular: [{ page: "/gcc/", label: "Start a conversation", target: "/contact/", clicks: 4 }] };
 }
 function demoEnquiries() {
-  return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), rows: [{ id: "30303030-3030-4030-8030-303030303030", created_at: (/* @__PURE__ */ new Date()).toISOString(), details: { name: "Sample enquiry (fictional)", email: "sample@example.com", phone: "", service: "SEO and local SEO", budget: "Sample budget", message: "This is a fictional preview brief. No message was sent and no real customer is shown.", website: "https://example.com", goal: "More enquiries", reply: "Email" }, status: "new", notes: "", sheet_delivery: "accepted", session_id: "10101010-1010-4010-8010-101010101010" }] };
+  const examples = [
+    ["Alya N.", "Kinetic Press for our studio", "We\u2019re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?", "/templates/kinetic-press/", "other", "OM", "en", "new"],
+    ["Omar S.", "Google Ads for clinic bookings", "We want more appointment bookings. Could you review our search campaigns before we increase spend?", "/google-ads-oman/", "google-ads", "OM", "en", "new"],
+    ["\u0645\u0631\u064A\u0645 \u0639.", "\u0645\u062A\u0627\u0628\u0639\u0629 \u062E\u0637\u0629 \u0627\u0644\u062A\u0633\u0648\u064A\u0642", "\u0623\u0643\u0645\u0644\u062A \u0641\u062D\u0635 \u0627\u0644\u062A\u0633\u0648\u064A\u0642 \u0648\u0623\u0631\u063A\u0628 \u0641\u064A \u0645\u0646\u0627\u0642\u0634\u0629 \u0623\u0648\u0644\u0648\u064A\u0627\u062A \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0642\u0627\u062F\u0645. \u0623\u0641\u0636\u0651\u0644 \u0623\u0646 \u0646\u0628\u062F\u0623 \u0628\u062A\u062D\u0633\u064A\u0646 \u062A\u062C\u0631\u0628\u0629 \u0627\u0644\u0645\u0648\u0642\u0639.", "/ar/growth-diagnostic/", "strategy", "AE", "ar", "contacted"],
+    ["Ravi K.", "A reporting app for our shops", "We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?", "/work/showroom-staff-app/", "other", "OM", "en", "qualified"],
+    ["Hana A.", "Saudi launch campaign", "We are launching a new line in Riyadh and would like help with our first four weeks of paid social.", "/gcc/ksa/", "meta-ads", "SA", "en", "new"],
+    ["Sam P.", "Local search for a new branch", "We would like our new branch to show up in map searches before opening week.", "", "seo", "", "en", "won"]
+  ];
+  const now = Date.now();
+  const rows = examples.map(([name, subject, message, source_page, service, market, language, status], i) => {
+    const timestamp = new Date(now - (i * 690 + 15) * 6e4).toISOString();
+    return {
+      id: "30303030-3030-4030-8030-" + String(303030303030 + i),
+      created_at: timestamp,
+      updated_at: timestamp,
+      details: { name, subject, message, source_page, service, market, language, email: ["alya", "omar", "maryam", "ravi", "hana", "sam"][i] + "@example.com", phone: "", reply: "Email", budget: i === 0 ? "OMR 800\u20131,200" : "" },
+      status,
+      notes: "",
+      sheet_delivery: i === 4 ? "unconfirmed" : "accepted",
+      session_id: i === 0 ? "10101010-1010-4010-8010-101010101010" : null
+    };
+  });
+  return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), rows };
 }
 
 // app/insights/enquiries.ts
@@ -407,13 +429,18 @@ var SHEET_ID = "1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA";
 var SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=599293004`;
 var uuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 var text = (v, max) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
+var qaName = /^Website QA(?:$|\s*[-–—:])/i;
+var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 function isTestEnquiry(details) {
-  return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || "") || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || "");
+  return qaName.test(details.name || "") || qaMessage.test(details.message || "");
 }
-async function enquiryStore(path, method = "GET", body, prefer) {
+async function enquiryResponse(path, method = "GET", body, prefer) {
   const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  const result = await fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+  return fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+async function enquiryStore(path, method = "GET", body, prefer) {
+  const result = await enquiryResponse(path, method, body, prefer);
   if (!result.ok) throw new Error("Enquiry storage is temporarily unavailable.");
   return result.status === 204 ? null : result.json();
 }
@@ -422,7 +449,13 @@ async function loadEnquiries() {
 }
 async function updateEnquiry(input) {
   if (!uuid(input.id) || !["new", "read", "contacted", "qualified", "won", "lost", "spam"].includes(String(input.status))) throw new Error("Invalid enquiry update.");
-  return enquiryStore(`?id=eq.${input.id}`, "PATCH", { status: input.status, notes: text(input.notes, 2e3), updated_at: (/* @__PURE__ */ new Date()).toISOString() }, "return=representation");
+  const query = new URLSearchParams({ id: "eq." + input.id });
+  if (input.expectedUpdatedAt !== void 0) {
+    const version = String(input.expectedUpdatedAt);
+    if (!/^\d{4}-\d{2}-\d{2}T[0-9:.+-]+Z?$/.test(version) || !Number.isFinite(Date.parse(version))) throw new Error("Invalid enquiry version.");
+    query.set("updated_at", "eq." + version);
+  }
+  return enquiryStore("?" + query, "PATCH", { status: input.status, notes: text(input.notes, 2e3), updated_at: (/* @__PURE__ */ new Date()).toISOString() }, "return=representation");
 }
 async function loadSheet(token) {
   const range = encodeURIComponent("'Form responses 1'!A1:H5000");
@@ -430,6 +463,108 @@ async function loadSheet(token) {
   if (!response.ok) throw new Error(response.status === 403 ? "Google Sheets read access is not connected. Enable the Sheets API and approve read-only Sheets access when reconnecting." : response.status === 401 ? "Sign in again to read the response sheet." : "The response sheet could not be read. Try again later.");
   const data = await response.json();
   return { generatedAt: (/* @__PURE__ */ new Date()).toISOString(), source: "Contacts Us 2 (Responses)", sheetUrl: SHEET_URL, headers: data.values?.[0] || [], rows: (data.values || []).slice(1).filter((row) => row.some((value) => String(value ?? "").trim() !== "")), limit: 4999 };
+}
+
+// app/insights/inbox-shell.ts
+function inboxShell(mode) {
+  const demo = mode === "demo";
+  const link = (view) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Enquiries \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><script src="/insights/theme.js"></script><script defer src="/insights/inbox.js"></script></head>
+<body data-mode="${mode}"><a class="skip" href="#main">Skip to enquiries</a><div class="workspace">
+<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
+<nav aria-label="Workspace"><p>Workspace</p><a class="active" aria-current="page" href="#main"><i data-icon="inbox"></i>Enquiries</a><p>Performance</p><a href="${link("pages")}"><i data-icon="pages"></i>Content</a><a href="${link("overview")}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a href="${link("sources")}"><i data-icon="link"></i>Connections</a><a href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>Enquiries</b></span><div class="tools"><span class="mode">${demo ? "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${demo ? "" : '<form action="/admin/logout/" method="post"><button title="Sign out" aria-label="Sign out"><i data-icon="logout"></i></button></form>'}</div></header>
+<div class="heading"><div><h1>Enquiries</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+<p id="warning" role="status" hidden></p>
+<div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search enquiries" aria-label="Search enquiries" autocomplete="off"></label>
+<div class="filters" aria-label="Filter enquiries">${["Open", "New", "Closed", "All"].map((s) => `<button type="button" data-filter="${s.toLowerCase()}" aria-pressed="${s === "Open"}">${s}</button>`).join("")}<label class="specific"><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
+<div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
+<section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
+<footer><span id="fresh"></span><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
+<dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label>Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label>Private notes<textarea id="notes" maxlength="2000" rows="5"></textarea></label><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div></body></html>`;
+}
+
+// app/insights/inbox.ts
+var inboxPageSize = 25;
+var statuses = {
+  open: "in.(new,read,contacted,qualified)",
+  new: "eq.new",
+  closed: "in.(won,lost,spam)",
+  read: "eq.read",
+  contacted: "eq.contacted",
+  qualified: "eq.qualified",
+  won: "eq.won",
+  lost: "eq.lost",
+  spam: "eq.spam"
+};
+var searchFields = [
+  "name",
+  "email",
+  "phone",
+  "subject",
+  "company",
+  "service",
+  "message",
+  "goal",
+  "source_page",
+  "market",
+  "language",
+  "website",
+  "budget",
+  "reply"
+];
+function quoted(value) {
+  return '"' + value.replace(/["\\]/g, "\\$&") + '"';
+}
+function visibleEnquiries() {
+  const tests = [
+    ["name", qaName.source],
+    ["message", qaMessage.source.replace("\\b", "\\y")]
+  ];
+  const clauses = tests.map(
+    ([key, pattern]) => `or(details->>${key}.is.null,details->>${key}.not.imatch.${quoted(pattern)})`
+  );
+  return new URLSearchParams({ and: "(" + clauses.join(",") + ")" });
+}
+function exactCount(response) {
+  const count = response.headers.get("content-range")?.match(/\/(\d+)$/);
+  if (!count) throw new Error("Inbox count unavailable");
+  return Number(count[1]);
+}
+function inboxFilters(url) {
+  const page = Number(url.searchParams.get("page") || "1");
+  const filter = url.searchParams.get("filter") || "open";
+  const q = (url.searchParams.get("q") || "").trim();
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && !Object.hasOwn(statuses, filter) || q.length > 100)
+    throw new Error("Invalid inbox filters");
+  return { page, filter, q };
+}
+async function loadInboxPage({ page, filter, q }) {
+  const query = visibleEnquiries();
+  if (filter !== "all") query.set("status", statuses[filter]);
+  if (q) {
+    const literal = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const fields = searchFields.map((key) => {
+      const pattern = ["source_page", "service"].includes(key) ? literal.replace(/\s+/g, "[- /]+") : literal;
+      return `details->>${key}.imatch.${quoted(pattern)}`;
+    });
+    query.set("or", "(" + fields.join(",") + ")");
+  }
+  query.set("order", "created_at.desc,id.desc");
+  query.set("limit", String(inboxPageSize));
+  query.set("offset", String((page - 1) * inboxPageSize));
+  const response = await enquiryResponse("?" + query, "GET", void 0, "count=exact");
+  if (!response.ok && response.status !== 416) throw new Error("Inbox unavailable");
+  const total = exactCount(response);
+  return {
+    rows: response.ok ? await response.json() : [],
+    total,
+    page,
+    pageSize: inboxPageSize,
+    generatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
 }
 
 // app/insights/shell.ts
@@ -550,7 +685,12 @@ function redirect(path, cookies = []) {
 async function GET(request, { params }) {
   const route = (params.path || []).join("/"), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get("demo") === "1";
-  if (!route) return new Response(shell({ mode: demo ? "demo" : session ? "live" : "login", ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) }), { headers: responseHeaders("text/html; charset=utf-8") });
+  if (!route) {
+    const mode = demo ? "demo" : session ? "live" : "login";
+    const reports = ["overview", "pages", "sources", "sheet", "journeys"].includes(url.searchParams.get("view") || "");
+    const html = mode !== "login" && !reports ? inboxShell(mode) : shell({ mode, ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
+    return new Response(html, { headers: responseHeaders("text/html; charset=utf-8") });
+  }
   if (route === "login") {
     if (!config.ready) return redirect("/admin/?error=Google+sign-in+is+not+configured+yet.");
     const auth = authorization();
@@ -567,8 +707,22 @@ async function GET(request, { params }) {
       return redirect("/admin/?error=" + encodeURIComponent(error instanceof Error ? error.message : "Unable to sign in."), [clear]);
     }
   }
-  if (route !== "data" && route !== "realtime" && route !== "activity" && route !== "journeys" && route !== "enquiries" && route !== "sheet") return json({ error: "Not found." }, 404);
+  if (route !== "data" && route !== "realtime" && route !== "activity" && route !== "journeys" && route !== "enquiries" && route !== "sheet" && route !== "inbox") return json({ error: "Not found." }, 404);
   if (!session && !demo) return json({ error: "Sign in to view analytics." }, 401);
+  if (route === "inbox") {
+    let filters2;
+    try {
+      filters2 = inboxFilters(url);
+    } catch {
+      return json({ error: "Invalid enquiry filters." }, 400);
+    }
+    if (!session) return json({ error: "Sign in to read the private inbox." }, 401);
+    try {
+      return json(await loadInboxPage(filters2));
+    } catch {
+      return json({ error: "The private inbox could not be read. Try refreshing." }, 503);
+    }
+  }
   if (route === "journeys" || route === "enquiries") {
     if (demo) return json(route === "journeys" ? demoJourneys(url.searchParams.get("id")) : demoEnquiries());
     try {
@@ -661,7 +815,8 @@ async function POST(request, { params }) {
     try {
       const body = await request.text();
       if (body.length > 6e3) return json({ error: "Update too large." }, 413);
-      return json({ rows: await updateEnquiry(JSON.parse(body)) });
+      const rows = await updateEnquiry(JSON.parse(body));
+      return rows.length ? json({ rows }) : json({ error: "This enquiry changed. Refresh it before editing again." }, 409);
     } catch {
       return json({ error: "Could not update the enquiry." }, 400);
     }

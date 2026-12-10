@@ -1,0 +1,94 @@
+import { enquiryResponse, qaName, qaMessage } from './enquiries';
+
+const inboxPageSize = 25;
+const statuses: Record<string, string> = {
+  open: 'in.(new,read,contacted,qualified)',
+  new: 'eq.new',
+  closed: 'in.(won,lost,spam)',
+  read: 'eq.read',
+  contacted: 'eq.contacted',
+  qualified: 'eq.qualified',
+  won: 'eq.won',
+  lost: 'eq.lost',
+  spam: 'eq.spam',
+};
+const searchFields = [
+  'name',
+  'email',
+  'phone',
+  'subject',
+  'company',
+  'service',
+  'message',
+  'goal',
+  'source_page',
+  'market',
+  'language',
+  'website',
+  'budget',
+  'reply',
+];
+
+function quoted(value: string) {
+  return '"' + value.replace(/["\\]/g, '\\$&') + '"';
+}
+
+function visibleEnquiries() {
+  // Postgres uses \y for the word boundary in the existing QA marker.
+  const tests = [
+    ['name', qaName.source],
+    ['message', qaMessage.source.replace('\\b', '\\y')],
+  ];
+  const clauses = tests.map(
+    ([key, pattern]) => `or(details->>${key}.is.null,details->>${key}.not.imatch.${quoted(pattern)})`,
+  );
+  return new URLSearchParams({ and: '(' + clauses.join(',') + ')' });
+}
+
+function exactCount(response: Response) {
+  const count = response.headers.get('content-range')?.match(/\/(\d+)$/);
+  if (!count) throw new Error('Inbox count unavailable');
+  return Number(count[1]);
+}
+
+export function inboxFilters(url: URL) {
+  const page = Number(url.searchParams.get('page') || '1');
+  const filter = url.searchParams.get('filter') || 'open';
+  const q = (url.searchParams.get('q') || '').trim();
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(page * inboxPageSize) ||
+    (filter !== 'all' && !Object.hasOwn(statuses, filter)) ||
+    q.length > 100
+  )
+    throw new Error('Invalid inbox filters');
+  return { page, filter, q };
+}
+
+export async function loadInboxPage({ page, filter, q }: ReturnType<typeof inboxFilters>) {
+  const query = visibleEnquiries();
+  if (filter !== 'all') query.set('status', statuses[filter]);
+  if (q) {
+    const literal = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const fields = searchFields.map((key) => {
+      // Treat spaces in a template name as path separators when searching a source slug.
+      const pattern = ['source_page', 'service'].includes(key) ? literal.replace(/\s+/g, '[- /]+') : literal;
+      return `details->>${key}.imatch.${quoted(pattern)}`;
+    });
+    query.set('or', '(' + fields.join(',') + ')');
+  }
+  query.set('order', 'created_at.desc,id.desc');
+  query.set('limit', String(inboxPageSize));
+  query.set('offset', String((page - 1) * inboxPageSize));
+  const response = await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
+  if (!response.ok && response.status !== 416) throw new Error('Inbox unavailable');
+  const total = exactCount(response);
+  return {
+    rows: response.ok ? await response.json() : [],
+    total,
+    page,
+    pageSize: inboxPageSize,
+    generatedAt: new Date().toISOString(),
+  };
+}
