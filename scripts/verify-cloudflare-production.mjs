@@ -94,7 +94,15 @@ for (const [path, lang, otherPath, otherLang] of [[muscatGuidePath, 'en', arabic
   assert.equal(page.status, 200, `Muscat guide returned ${page.status} for ${lang}`);
   const html = await page.text();
   assert(html.includes(`rel="canonical" href="https://hisanali.com${path}"`) && html.includes(`hreflang="${otherLang}" href="https://hisanali.com${otherPath}"`), `Muscat guide canonical or alternate missing for ${lang}`);
-  assert(html.includes('id="restaurant-maps-audit"') && html.includes(`href="${lang === 'ar' ? '/ar' : ''}/contact/?service=seo#brief"`), `Restaurant audit or enquiry missing for ${lang}`);
+  assert(html.includes('id="restaurant-maps-audit"') && html.includes('id="shop-seo-audit"'), `Muscat audit example anchors missing for ${lang}`);
+  const contactPath = lang === 'ar' ? '/ar/contact/' : '/contact/';
+  const siteOrigin = new URL(page.url).origin;
+  const guideBriefs = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)]
+    .map(match => new URL(match[1].replaceAll('&amp;', '&'), page.url))
+    .filter(link => link.origin === siteOrigin && link.pathname === contactPath && link.hash === '#brief' && link.searchParams.get('service') === 'seo');
+  for (const fragment of ['#restaurant-maps-audit', '#shop-seo-audit', '']) {
+    assert(guideBriefs.some(link => link.searchParams.get('from') === path + fragment), `Missing ${lang} SEO enquiry source for ${path}${fragment}`);
+  }
 }
 const missing = await fetch(`https://hisanali.com/no-such-page-${Date.now()}/`);
 assert(missing.status === 404 && (await missing.text()).includes('/desk/error.css'), `Missing pages return ${missing.status} without the error page`);

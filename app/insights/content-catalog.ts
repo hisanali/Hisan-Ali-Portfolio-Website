@@ -3,6 +3,7 @@ import { articles } from '../insights-catalog';
 import { bigGames, quickGames, worlds } from '../play-catalog';
 import { periods } from './reports';
 import { muscatDate } from './followups';
+import { muscatAuditExamples, muscatGuidePaths } from './enquiry-sources';
 
 export const sectionNames = {
   services: 'Services & offers',
@@ -77,6 +78,10 @@ export const contentItems = new Map(entries.map((item) => [item.path, item]));
 // Source aliases refer to the same editorial item. Offers on shared pages retain their fragments.
 export const contentPaths: Record<string, string> = Object.fromEntries(entries.map((item) => [item.path, item.path]));
 for (const item of entries) if (item.kind === 'Template') contentPaths[item.path + 'demo/'] = item.path;
+// The inbox keeps the example, while page totals include every brief started in that language's guide.
+for (const path of muscatGuidePaths) {
+  for (const id of Object.keys(muscatAuditExamples)) contentPaths[path + '#' + id] = path;
+}
 Object.assign(contentPaths, {
   '/work/#app-staff': '/work/showroom-staff-app/',
   '/work/#site-bella': '/work/#bella-bathwares',

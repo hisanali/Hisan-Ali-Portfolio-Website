@@ -19,6 +19,29 @@ try{
  for(const [key,offer] of Object.entries(offers)){assert.equal(key,offer.contact);assert.ok(choices.includes(key));}
  const fields=(extra={})=>inbox.enquiryFields({name:'Sample',message:'تفاصيل المشروع',email:'sample@example.com',...extra});
  for(const service of choices)assert.ok(fields({service}).service_name);
+ for (const language of ['en', 'ar']) {
+   const guide = (language === 'ar' ? '/ar' : '') + '/blog/local-seo-muscat-businesses/';
+   for (const id of ['restaurant-maps-audit', 'shop-seo-audit']) {
+     const item = guide + '#' + id;
+     const receipt = fields({language, service:'seo', market:'OM', source_item:item});
+     assert.equal(receipt.source_type, 'insight');
+     assert.equal(receipt.source_basis, 'handoff');
+     assert.equal(receipt.source_id, id);
+     assert.equal(receipt.source_path, item);
+     assert.equal(receipt.source_page, '');
+     const switched = fields({language:language === 'en' ? 'ar' : 'en', source_page:'/contact/', source_item:item});
+     assert.equal(switched.source_path, item);
+     assert.equal(switched.source_basis, 'handoff');
+     assert.equal(switched.source_page, '');
+   }
+   for (const source_item of ['', guide + '#untracked-section', guide]) {
+     const receipt = fields({language, source_page:guide, source_item});
+     assert.equal(receipt.source_id, 'local-seo-muscat-businesses');
+     assert.equal(receipt.source_path, guide);
+     assert.equal(receipt.source_basis, source_item === guide ? 'handoff' : 'referrer');
+   }
+ }
+ assert.equal(fields({source_page:'/ar/gcc/oman/'}).source_id, 'oman');
  for(const [path,type,source] of [['/templates/kinetic-press/','template','kinetic-press'],['/work/#app-kanakku','work','kanakku'],['/ar/work/bella-oman-national-day/','work','bella-oman-national-day'],['/growth-diagnostic/','diagnostic','growth-diagnostic'],['/services/#creative','service','creative'],['/ar/qatar/','region','qatar']]){
    const row=fields({source_item:path,source_page:'/blog/',market:'AE',language:'ar',message:'تفاصيل المشروع'});
    assert.equal(row.source_type,type);assert.equal(row.source_id,source);assert.equal(row.source_basis,'handoff');assert.equal(row.source_page,'/blog/');assert.equal(row.market,'AE');assert.equal(row.language,'ar');assert.equal(row.message,'تفاصيل المشروع');

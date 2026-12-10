@@ -50,6 +50,13 @@ try {
   assert.equal(contentPaths[path + 'demo/'], path);
   assert.equal(contentPaths['/work/#app-staff'], '/work/showroom-staff-app/');
   assert.equal(contentPaths['/ar/qatar/'], '/ar/qatar/');
+  for (const prefix of ['', '/ar']) {
+    const guide = prefix + '/blog/local-seo-muscat-businesses/';
+    assert.equal(contentItems.get(guide).section, 'insights');
+    assert.equal(contentPaths[guide], guide);
+    for (const id of ['restaurant-maps-audit', 'shop-seo-audit'])
+      assert.equal(contentPaths[guide + '#' + id], guide);
+  }
   const work = await readFile('work/index.html', 'utf8');
   for (const [alias, key] of Object.entries(contentPaths)) {
     assert.ok(contentItems.has(key), key);

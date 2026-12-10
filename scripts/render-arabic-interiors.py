@@ -20,6 +20,11 @@ def local_link(value):
     if url.scheme or url.netloc or url.path not in routes:
         return value
     query = dict(parse_qsl(url.query))
+    if url.path == '/contact/' and 'from' in query:
+        source = urlsplit(query['from'])
+        native_guide = routes.get(source.path)
+        if not (source.scheme or source.netloc) and native_guide and native_guide.startswith('/ar/blog/'):
+            query['from'] = urlunsplit(source._replace(path=native_guide))
     twin = routes[url.path]
     if not twin:
         query['lang'] = 'ar'

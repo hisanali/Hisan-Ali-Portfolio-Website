@@ -894,6 +894,15 @@ register(
 );
 register("work", "foundry", "Foundry", "/work/foundry/");
 register("work", "noctiluca", "Noctiluca", "/work/noctiluca/");
+var muscatGuideSlug = "local-seo-muscat-businesses";
+var muscatGuidePaths = [`/blog/${muscatGuideSlug}/`, `/ar/blog/${muscatGuideSlug}/`];
+var muscatAuditExamples = {
+  "restaurant-maps-audit": "Muscat restaurant Google Maps audit",
+  "shop-seo-audit": "Muscat jewellery shop SEO audit"
+};
+register("insight", muscatGuideSlug, "Muscat local SEO guide", ...muscatGuidePaths);
+for (const [id, name] of Object.entries(muscatAuditExamples))
+  register("insight", id, name, ...muscatGuidePaths.map((path) => path + "#" + id));
 register("diagnostic", "growth-diagnostic", "Growth check-up", "/growth-diagnostic/");
 register(
   "tool",
@@ -912,7 +921,7 @@ for (const [id, name] of Object.entries({
   bahrain: "Bahrain"
 })) {
   register("region", id, name, "/gcc/" + id + "/");
-  if (id !== "oman") register("region", id, name, "/ar/" + id + "/");
+  register("region", id, name, id === "oman" ? "/ar/gcc/oman/" : "/ar/" + id + "/");
 }
 function sourceFields(input, referrer) {
   const handoff = typeof input.source_item === "string" ? catalogue.get(input.source_item) : void 0;
