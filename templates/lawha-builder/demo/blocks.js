@@ -11,6 +11,10 @@
       (o.multi ? ' data-multi' : '') + (o.plain ? ' data-plain' : '') +
       (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
   }
+  var AR = { 'About': 'من نحن', 'Services': 'خدماتنا', 'Work': 'أعمالنا', 'Prices': 'الأسعار', 'Contact': 'تواصل معنا', 'Call': 'اتصل', 'Write': 'راسلنا', 'Visit': 'زرنا', 'Hours': 'ساعات العمل',
+    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة' };
+  var rtl = false;   // set while a right-to-left site is being drawn
+  var W = function (w) { return rtl && AR[w] ? AR[w] : w; };
   var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
   var escA = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
@@ -226,7 +230,7 @@
       return '<div class="wrap hd">' + logo(p, c, 'a', 'href="#top"') +
         '<nav class="nav" aria-label="Sections">' + links(menu(p, c)) + '</nav>' +
         (p.showCta === false ? '<span class="hd-gap"></span>' : t('a', 'cta', p.cta, 'btn btn-s', { plain: 1, attrs: 'href="' + href(p.ctaTo || '#contact', c) + '"' })) +
-        '<button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></div>';
+        '<button class="burger" type="button" aria-label="' + W('Menu') + '" aria-expanded="false"><i></i><i></i></button></div>';
     }
   });
 
@@ -472,9 +476,9 @@
     render: function (p) {
       var row = function (label, key, val, multi) { return '<div><dt>' + label + '</dt>' + t('dd', key, val, '', multi ? { multi: 1 } : { plain: 1 }) + '</div>'; };
       return '<div class="wrap contact-in"><div class="contact-copy">' + head(p) + '<dl class="reach">' +
-        row('Call', 'phone', p.phone) + row('Write', 'email', p.email) + row('Visit', 'address', p.address, 1) + row('Hours', 'hours', p.hours, 1) + '</dl></div>' +
-        '<form class="form" novalidate><label>Your name<input type="text" name="n" autocomplete="off"></label><label>Mobile<input type="tel" name="m" autocomplete="off"></label>' +
-        '<label>What are you planning?<textarea name="t" rows="4"></textarea></label><button class="btn" type="submit">' + t('span', 'send', p.send, '', { plain: 1 }) + '</button><p class="form-note" aria-live="polite"></p></form>' +
+        row(W('Call'), 'phone', p.phone) + row(W('Write'), 'email', p.email) + row(W('Visit'), 'address', p.address, 1) + row(W('Hours'), 'hours', p.hours, 1) + '</dl></div>' +
+        '<form class="form" novalidate><label>' + W('Your name') + '<input type="text" name="n" autocomplete="off"></label><label>' + W('Mobile') + '<input type="tel" name="m" autocomplete="off"></label>' +
+        '<label>' + W('What are you planning?') + '<textarea name="t" rows="4"></textarea></label><button class="btn" type="submit">' + t('span', 'send', p.send, '', { plain: 1 }) + '</button><p class="form-note" aria-live="polite"></p></form>' +
         '<div class="map"><svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="320" fill="var(--tint)"/>' +
         '<path d="M0 236c70-26 120 10 190-14s120-52 210-30v128H0z" fill="var(--sage)" opacity=".55"/>' +
         '<path d="M-10 96h420M-10 178h250M150-10v340M286-10v200M60 60l300 210M240 178l170 70" stroke="var(--paper)" stroke-width="12" fill="none"/>' +
@@ -556,7 +560,7 @@
     var n = parseInt(String(hex).replace('#', ''), 16), f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
   }
-  function theme0() { return { palette: 'olive', accent: null, fonts: 'fraunces', shape: 'round', space: 'm', size: 'm' }; }
+  function theme0() { return { palette: 'olive', accent: null, fonts: 'fraunces', shape: 'round', space: 'm', size: 'm', dir: 'ltr' }; }
   // The whole look of a site as one line of CSS variables.
   function themeCSS(th) {
     th = Object.assign(theme0(), th || {});
@@ -565,10 +569,14 @@
     var acc = /^#[0-9a-f]{6}$/i.test(th.accent || '') ? th.accent : pal.c[5];
     if (acc !== pal.c[5]) out.push('--accent:' + acc, '--pop-s:color-mix(in srgb, ' + acc + ' 78%, #000)', '--pop-d:color-mix(in srgb, ' + acc + ' 45%, #fff)');
     out.push('--on-accent:' + (lum(acc) > 0.42 ? '#161616' : '#fffaf2'));
-    out.push('--display:' + f.d, '--body:' + f.b, '--hw:' + f.w, '--hls:' + f.ls, '--r:' + sh[0], '--rb:' + sh[1], '--arch:' + sh[2], '--sp:' + (SPACE[th.space] || 1), '--fs:' + (SIZE[th.size] || SIZE.m)[0], '--fk:' + (SIZE[th.size] || SIZE.m)[1]);
+    var ar = th.dir === 'rtl', sans = /sans-serif$/.test(f.d);
+    out.push('--display:' + (ar ? (sans ? "'Readex Pro', " : "'El Messiri', ") : '') + f.d, '--body:' + (ar ? "'IBM Plex Sans Arabic', " : '') + f.b, '--hw:' + (ar ? (sans ? 600 : 600) : f.w), '--hls:' + (ar ? '0' : f.ls), '--r:' + sh[0], '--rb:' + sh[1], '--arch:' + sh[2], '--sp:' + (SPACE[th.space] || 1), '--fs:' + (SIZE[th.size] || SIZE.m)[0], '--fk:' + (SIZE[th.size] || SIZE.m)[1]);
     return out.join(';');
   }
-  function fontURL(th) { return 'https://fonts.googleapis.com/css2?' + by(FONTS, (th || {}).fonts).q + '&display=swap'; }
+  function fontURL(th) {
+    var f = by(FONTS, (th || {}).fonts), ar = (th || {}).dir === 'rtl' ? '&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=' + (/sans-serif$/.test(f.d) ? 'Readex+Pro:wght@500;600' : 'El+Messiri:wght@500;600;700') : '';
+    return 'https://fonts.googleapis.com/css2?' + f.q + ar + '&display=swap';
+  }
 
   /* ── pages ── */
   var PAGE_KINDS = [
@@ -603,6 +611,7 @@
   function html(s, ctx) {
     var d = DEFS[s.type];
     if (!d) return '';
+    rtl = !!ctx.rtl;
     var tag = s.type === 'header' ? 'header' : s.type === 'footer' ? 'footer' : 'section';
     return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + s.tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (s.hidden ? ' hidden' : '') + '>' +
       d.render(s.props, ctx, s) + (d.pinned || s.type === 'custom' ? '' : '<div class="wrap extra">' + stack('extra', s.props.extra || [], ctx) + '</div>') + '</' + tag + '>';
@@ -615,12 +624,13 @@
       var a = d.anchor;
       if (!a || used[a] || s.hidden) { ids[s.id] = s.id; return; }
       used[a] = 1; ids[s.id] = a;
-      if (d.nav) nav.push({ id: a, label: d.nav });
+      if (d.nav) nav.push({ id: a, label: W(d.nav) });
     });
     return { ids: ids, nav: nav };
   }
   // With one page the menu lists its sections; with several it lists the pages.
   function context(site, at) {
+    rtl = (site.theme || {}).dir === 'rtl';
     var pg = site.pages[at || 0] || site.pages[0], a = anchors(pg.sections), pages = {}, far = {};
     site.pages.forEach(function (q) {
       pages[q.id] = q.name;
@@ -629,7 +639,7 @@
       q.sections.forEach(function (s) { if (!DEFS[s.type].pinned) far[s.id] = [q.id, b.ids[s.id]]; });
     });
     var nav = site.pages.length > 1 ? site.pages.map(function (q) { return { label: escT(q.name), href: '#page=' + q.id, on: q === pg }; }) : a.nav;
-    return { ids: a.ids, nav: nav, logo: site.logo, pages: pages, far: far, page: pg.id };
+    return { ids: a.ids, nav: nav, logo: site.logo, pages: pages, far: far, page: pg.id, rtl: rtl };
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 

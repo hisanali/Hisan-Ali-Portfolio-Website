@@ -209,6 +209,8 @@
   function applyTheme() {
     var css = ':root{' + B.themeCSS(site.theme) + '}', u = B.fontURL(site.theme);
     if (themeEl.textContent !== css) themeEl.textContent = css;
+    var ar = site.theme.dir === 'rtl', de = doc.documentElement;
+    if (de.dir !== (ar ? 'rtl' : 'ltr')) { de.dir = ar ? 'rtl' : 'ltr'; de.lang = ar ? 'ar' : 'en'; }
     if (fontEl.getAttribute('href') !== u) { fontEl.setAttribute('href', u); fontEl.onload = function () { if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(chrome); }; }
   }
   // A smooth scroll that survives the page being redrawn while it is still moving.
@@ -839,7 +841,9 @@
     }).join('') + '</div></div>';
     h += seg('Corners', 'shape', [['sharp', 'Sharp'], ['soft', 'Soft'], ['round', 'Round']], th.shape, 'data-th') +
       seg('Spacing', 'space', [['s', 'Compact'], ['m', 'Regular'], ['l', 'Airy']], th.space, 'data-th') +
-      seg('Text size', 'size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], th.size, 'data-th');
+      seg('Text size', 'size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], th.size, 'data-th') +
+      seg('Language and direction', 'dir', [['ltr', 'English'], ['rtl', '\u0627\u0644\u0639\u0631\u0628\u064a\u0629']], th.dir || 'ltr', 'data-th') +
+      '<p class="hint">Arabic turns the whole site right to left and loads Arabic fonts. Your words stay as you typed them.</p>';
     var box = $('#style');
     if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
   }
@@ -1268,7 +1272,7 @@
       tplBuilt = true;
       $('#tpl-grid').innerHTML = B.templates.map(function (t) {
         var d = t.build(), c = B.context(d, 0);
-        var page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="' + escA(B.fontURL(d.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css">' +
+        var page = '<!doctype html><html lang="' + (d.theme.dir === 'rtl' ? 'ar" dir="rtl' : 'en') + '"><head><meta charset="utf-8"><link rel="stylesheet" href="' + escA(B.fontURL(d.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css">' +
           '<style>:root{' + B.themeCSS(d.theme) + '}html{overflow:hidden}</style></head><body>' + d.pages[0].sections.slice(0, 4).map(function (x) { return B.html(x, c); }).join('') + '</body></html>';
         return '<article class="tpl-card' + (t.id === site.tpl ? ' is-on' : '') + '"><div class="tpl-shot"><iframe tabindex="-1" aria-hidden="true" scrolling="no" srcdoc="' + escA(page) + '"></iframe></div>' +
           '<div class="tpl-meta"><div><h3>' + t.name + '</h3><p>' + t.kind + ' \u00b7 ' + d.pages.length + (d.pages.length === 1 ? ' page' : ' pages') + '</p></div>' +
@@ -1297,6 +1301,43 @@
     if (c) b = $('[data-tpl]', c.parentNode);
     if (b) tplUse(b.dataset.tpl);
   });
+  /* finishing: download the files, or hand the design over */
+  var doneEl = $('#done');
+  function brief() {
+    var t = B.template(site.tpl), th = site.theme, pal = B.palettes.filter(function (x) { return x.id === th.palette; })[0] || B.palettes[0], f = B.fonts.filter(function (x) { return x.id === th.fonts; })[0] || B.fonts[0];
+    return 'I designed a site in the Lawha builder and would like it built and launched.\n\n' +
+      'Site name: ' + (site.name || 'not named yet') + '\nStarted from: ' + t.name + ' (' + t.kind + ')\n' +
+      'Pages: ' + site.pages.map(function (p) { return B.strip(p.name); }).join(', ') + '\n' +
+      'Look: ' + pal.name + (th.accent ? ' with accent ' + th.accent : '') + ', ' + f.name + ' ' + f.sub + ', ' + (th.dir === 'rtl' ? 'Arabic, right to left' : 'English, left to right') + '\n\n' +
+      'I can send the downloaded files.\n\nAbout my business: ';
+  }
+  function doneOpen() {
+    flush(); sheet(null);
+    var n = site.pages.length, files = window.LawhaExport.slugs(site), pics = Object.keys(B.media).filter(function (id) { return JSON.stringify(site).indexOf('"' + id + '"') > -1; }).length;
+    $('#done-sum').textContent = (site.name || 'Your site') + ': ' + n + (n === 1 ? ' page' : ' pages') + (pics ? ', ' + pics + (pics === 1 ? ' uploaded picture' : ' uploaded pictures') : '') + '.';
+    $('#done-files').innerHTML = site.pages.map(function (p) { return '<li><code>' + files[p.id] + '</code><span>' + esc(B.strip(p.name)) + '</span></li>'; }).join('');
+    var b = brief();
+    $('#done-send').href = '/contact/?service=other&brief=' + encodeURIComponent(b);
+    $('#done-wa').href = 'https://wa.me/96896110846?text=' + encodeURIComponent(b);
+    if (doneEl.showModal) doneEl.showModal(); else doneEl.setAttribute('open', '');
+  }
+  function doneClose() { if (doneEl.close) doneEl.close(); else doneEl.removeAttribute('open'); }
+  var lastZip = null;
+  function download() {
+    var btn = $('#done-zip'); btn.disabled = true; btn.textContent = 'Packing\u2026';
+    return window.LawhaExport.build(site).then(function (z) {
+      lastZip = z;
+      var name = (B.strip(site.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-site') + '.zip';
+      var a = document.createElement('a'), u = URL.createObjectURL(z.blob);
+      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      btn.textContent = 'Downloaded \u2713'; setTimeout(function () { btn.disabled = false; btn.textContent = 'Download .zip'; }, 1800);
+    }, function () { btn.disabled = false; btn.textContent = 'Download .zip'; toast('The files could not be packed. Check your connection and try again.'); });
+  }
+  $('#done-open').addEventListener('click', doneOpen);
+  $('#done-x').addEventListener('click', doneClose);
+  $('#done-zip').addEventListener('click', download);
+  doneEl.addEventListener('click', function (e) { if (e.target === doneEl) doneClose(); });
+
   $('#site-name').addEventListener('input', function (e) { site.name = e.target.value.trim(); soon(); if (!sel) inspector(); });
   $('#site-name').addEventListener('blur', function () { flush(); syncName(); });
   $('#site-name').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.blur(); });
@@ -1344,5 +1385,5 @@
     list.forEach(function (m) { if (used.indexOf('"' + m[0] + '"') > -1) B.media[m[0]] = URL.createObjectURL(m[1]); else Media.drop(m[0]); });
   }).then(boot, boot);
 
-  window.Lawha = { get site() { return site; }, get sel() { return sel; }, get selB() { return selB; }, get scale() { return scale; }, get page() { return cur; }, goPage: goPage, useTemplate: tplUse, setPic: setPic, setLogo: setLogo };
+  window.Lawha = { get site() { return site; }, get sel() { return sel; }, get selB() { return selB; }, get scale() { return scale; }, get page() { return cur; }, goPage: goPage, useTemplate: tplUse, get lastZip() { return lastZip; }, setPic: setPic, setLogo: setLogo };
 })();

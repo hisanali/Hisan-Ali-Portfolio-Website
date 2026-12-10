@@ -16,6 +16,7 @@
 <script src="/templates/demo-bar.js" data-slug="lawha-builder" data-name="Lawha" data-look="Drag-and-drop website builder" data-kind="website builder" defer></script>
 <script src="/templates/lawha-builder/demo/blocks.js" defer></script>
 <script src="/templates/lawha-builder/demo/templates.js" defer></script>
+<script src="/templates/lawha-builder/demo/export.js" defer></script>
 <script src="/templates/lawha-builder/demo/editor.js" defer></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
 <body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div class="app" id="app">
@@ -37,6 +38,7 @@
       <button type="button" class="ib" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4.5 4.5L16 14"/><path d="M20 9.5H10a6 6 0 0 0 0 12h3"/></svg><span class="sr">Redo</span></button>
       <button type="button" class="tb" id="tpl-open">Templates</button>
       <button type="button" class="tb" id="reset">Start again</button>
+      <button type="button" class="tb tb-go" id="done-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 19.500h14"/></svg><span>Finish</span></button>
       <button type="button" class="tb tb-main" id="preview" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><span>Preview</span></button>
     </div>
   </header>
@@ -49,7 +51,7 @@
       <button type="button" class="sheet-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="pane" id="pane-add" role="tabpanel" aria-labelledby="tab-add">
-      <button type="button" class="tpl-link" id="tpl-open2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M3.500 9.500h17M9.500 9.500v10"/></svg><span><b>Start from a template</b><small>Four ready-made sites to make your own</small></span></button>
+      <button type="button" class="tpl-link" id="tpl-open2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M3.500 9.500h17M9.500 9.500v10"/></svg><span><b>Start from a template</b><small>Ready-made sites to make your own</small></span></button>
       <p class="pane-tip" id="add-tip">Drag a section onto the page, or click to add it.</p>
       <div id="library"></div>
     </div>
@@ -82,6 +84,14 @@
   </nav>
   <div class="scrim" id="scrim" data-close></div>
   <dialog class="tpl" id="tpl" aria-labelledby="tpl-h"><div class="tpl-top"><div><h2 id="tpl-h">Start from a template</h2><p>Pick one, then change anything: words, pictures, pages, colours and fonts.</p></div><button type="button" class="ib" id="tpl-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="tpl-grid" id="tpl-grid"></div><p class="tpl-note">A template replaces the site you have now. You can undo that straight away.</p></dialog>
+  <dialog class="tpl done" id="done" aria-labelledby="done-h"><div class="tpl-top"><div><h2 id="done-h">Finish your site</h2><p id="done-sum"></p></div><button type="button" class="ib" id="done-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="done-grid">
+      <section class="done-card"><h3>Download the website</h3><p>A zip with every page as an HTML file, the stylesheet and your pictures. Upload it to any web host.</p><ul id="done-files"></ul>
+        <button type="button" class="tb tb-main" id="done-zip">Download .zip</button><p class="done-fine">The contact form opens the visitor’s email app until it is connected to a mailbox.</p></section>
+      <section class="done-card done-hisan"><h3>Have Hisan build and launch it</h3><p>Send this design as a brief. Hisan Ali takes it from here: domain and hosting, a contact form that reaches you, and anything this builder cannot do.</p>
+        <div class="done-btns"><a class="tb tb-main" id="done-send" target="_blank" rel="noopener">Send this design</a><a class="tb" id="done-wa" target="_blank" rel="noopener">WhatsApp</a></div>
+        <p class="done-fine">Your design is saved only in this browser, so the message carries a summary of it. Attach the zip when Hisan replies.</p></section>
+    </div></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
 </body>

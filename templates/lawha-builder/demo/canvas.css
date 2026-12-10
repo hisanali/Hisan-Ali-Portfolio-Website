@@ -86,3 +86,7 @@ html.lw-edit .pic.is-over { outline: 3px solid var(--lw); outline-offset: 3px; }
 html.lw-edit .pic.is-over::before { content: 'Drop to use this picture'; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(36, 87, 245, 0.78); color: #fff; font: 600 15px/1 'Instrument Sans', system-ui, sans-serif; }
 html.lw-edit .logo-img { cursor: pointer; }
 html.lw-edit .burger { pointer-events: none; }
+
+/* the editor's own controls read left to right even on an Arabic page */
+.lw-ui { direction: ltr; text-align: left; font-style: normal; }
+[dir='rtl'] .lw-ui, [dir='rtl'] .lw-ui * { letter-spacing: normal !important; }
