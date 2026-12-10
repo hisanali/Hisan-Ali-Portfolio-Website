@@ -1,0 +1,140 @@
+.signin {
+  max-width: 1100px;
+  margin: auto;
+  min-height: 100dvh;
+  padding: 0 clamp(18px, 5vw, 64px) 40px;
+  display: flex;
+  flex-direction: column;
+}
+.signin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 78px;
+  border-bottom: 1px solid var(--line);
+}
+.signin-bar a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.signin-bar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+.signin-bar .mark {
+  background: #273470;
+  color: white;
+}
+.signin-stage {
+  margin: auto 0;
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 4vw;
+  align-items: center;
+  padding: 38px 0;
+}
+.signin-form {
+  max-width: 410px;
+}
+.signin h1 {
+  font: 650 clamp(45px, 6vw, 82px)/0.98 var(--display);
+  letter-spacing: -0.065em;
+  margin: 0 0 22px;
+}
+.signin-form p {
+  color: var(--muted);
+  font-size: 16px;
+  max-width: 34ch;
+}
+.google-signin,
+.preview-signin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 13px 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.google-signin {
+  background: white;
+  color: #202124;
+  border: 1px solid #a5a6aa;
+  margin-top: 24px;
+}
+.google-signin .g-logo {
+  height: 21px;
+  width: 21px;
+}
+.preview-signin {
+  background: var(--wash);
+  color: var(--blue);
+  margin-top: 10px;
+}
+.signin-alert {
+  border-inline-start: 3px solid #ac8757;
+  padding: 9px 12px;
+  background: var(--well);
+}
+.signin-portrait {
+  position: relative;
+  isolation: isolate;
+  height: clamp(315px, 46vw, 500px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #c8d1ee;
+  margin: 0;
+}
+.signin-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.signin-portrait figcaption {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: #202330ed;
+  color: #fff;
+  font-weight: 600;
+}
+.signin-portrait figcaption span {
+  font-weight: 400;
+  color: #d5d8e4;
+}
+@media (max-width: 700px) {
+  .signin-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 460px;
+    padding: 28px 0;
+  }
+  .signin-portrait {
+    height: 190px;
+  }
+  .signin-portrait img {
+    object-fit: contain;
+  }
+  .signin-form {
+    max-width: none;
+  }
+  .signin h1 {
+    font-size: 45px;
+  }
+  .signin-bar {
+    min-height: 60px;
+  }
+}

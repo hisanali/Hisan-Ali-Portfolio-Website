@@ -26,7 +26,9 @@ try {
   assert.ok(validWorld(played), 'a played save must pass the room validator');
   console.log('PASS a played save, with plush toys, missions and tasks, passes the room validator');
 
+  for (const picnic of ['packed','served']) assert.ok(validWorld({...world(),picnic}), 'stored picnic '+picnic);
   for (const [name, bad] of [
+    ['an invalid picnic state', (w) => { w.picnic = 'other'; }],
     ['a plush count that is not a number', (w) => { w.plushies[0] = 'x'; }],
     ['an oversized plush list', (w) => { w.plushies = Array(65).fill(0); }],
     ['a plush list that is not a list', (w) => { w.plushies = { 0: 1 }; }],

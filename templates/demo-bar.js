@@ -7,8 +7,8 @@
   const embedded = window.self !== window.top || new URLSearchParams(location.search).has('embed');
   if (embedded) { document.documentElement.classList.add('is-embedded'); return; }
   const { slug = '', name = '', look = '', kind = '' } = me.dataset;
-  const brief = `I like the ${name} template (${look.toLowerCase()}) and would like a website in this style for my ${kind || 'business'}.\n\nAbout my business: `;
-  const enquire = `/contact/?service=other&brief=${encodeURIComponent(brief)}`;
+  const brief = `I like the ${name} template (${look.toLowerCase()}) and would like ${me.dataset.type === 'app' ? 'an app' : 'a website'} in this style for my ${kind || 'business'}.\n\nAbout my business: `;
+  const enquire = `/contact/?service=${me.dataset.type === 'app' ? 'apps' : 'websites'}&from=/templates/${encodeURIComponent(slug)}/&brief=${encodeURIComponent(brief)}`;
 
   const css = `
 .tdb{position:relative;z-index:2147483000;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));color:#f3f4f8;background:#0d1122;font:500 13px/1.2 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;text-align:left}

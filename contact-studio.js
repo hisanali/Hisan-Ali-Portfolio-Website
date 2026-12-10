@@ -5,9 +5,15 @@
   const $ = (selector, root = page) => root.querySelector(selector);
   const $$ = (selector, root = page) => [...root.querySelectorAll(selector)];
   const ar = document.documentElement.lang === 'ar';
+  const entryParams = new URLSearchParams(location.search);
   const context = () => {
     const ref = document.referrer ? new URL(document.referrer) : null;
-    return {language: ar ? 'ar' : 'en', source_page: ref?.origin === location.origin ? ref.pathname : ''};
+    return {
+      language: ar ? 'ar' : 'en',
+      source_page: ref?.origin === location.origin ? ref.pathname : '',
+      source_item: entryParams.get('from') || '',
+      service_mix: entryParams.get('mix') || ''
+    };
   };
   const marketField = (value = '') => {
     const label = document.createElement('label');
@@ -160,7 +166,7 @@
 
   const reactions = {
     seo: 'Good choice — search compounds.', 'google-ads': 'Nice — intent is the best place to spend.', 'meta-ads': 'Great — let’s make the creative work harder.',
-    'social-media': 'Love it — consistency wins on social.', content: 'Good — strong creative makes every channel cheaper.', analytics: 'Smart — good decisions start with good numbers.',
+    'social-media': 'Love it — consistency wins on social.', creative: 'Good — strong creative makes every channel cheaper.', analytics: 'Smart — good decisions start with good numbers.',
     other: 'Got it.', strategy: 'Perfect — direction first saves a lot of budget.', consultation: 'No problem — that’s exactly what the first chat is for.'
   };
 
@@ -193,7 +199,9 @@
   let current = -1;
   let busy = false;
   let submissionId = crypto.randomUUID();
-  const persist = () => store.set({ state, labels, current, submissionId });
+  const entryKey = ['from','service','mix','draft','brief','diagnostic','goal','website'].map(key => entryParams.get(key) || '');
+  let entryContext = context();
+  const persist = () => store.set({ state, labels, current, submissionId, entryContext, entryKey });
 
   const scrollLog = () => { log.scrollTo({ top: log.scrollHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth' }); };
 
@@ -449,7 +457,8 @@
     button.textContent = t('Sending…');
     error.hidden = true;
     try {
-      const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...context(), market:state.market, id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:ar ? state.reply : labels.reply,link_journey:!!document.querySelector('#ct-link-journey')?.checked,session_id:window.portfolioJourney?.session() || null }) });
+      const linkedSession = document.querySelector('#ct-link-journey')?.checked ? window.portfolioJourney?.session() : null;
+      const response = await fetch('/api/contact-enquiry/', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...entryContext, market:state.market, id:submissionId, name:state.name,email:state.email,phone:state.phone,service:state.service,budget:state.budget,message:state.message,website:state.website,goal:state.goal,reply:ar ? state.reply : labels.reply,link_journey:!!linkedSession,session_id:linkedSession || null }) });
       const receipt = response.ok ? await response.json() : null;
       if (receipt?.received !== true || receipt.id !== submissionId) throw new Error('Unable to confirm enquiry.');
       if (!receipt.is_test) document.dispatchEvent(new CustomEvent('portfolio:lead-submitted'));
@@ -494,35 +503,23 @@
 
   const start = async (fromScratch) => {
     submissionId = crypto.randomUUID();
+    entryContext = fromScratch ? {language: ar ? 'ar' : 'en', source_page:'', source_item:'', service_mix:''} : context();
     state = {};
     labels = {};
     $$('.ct-bubble', log).forEach((bubble) => bubble.remove());
     const params = new URLSearchParams(location.search);
     const brief = !fromScratch && (params.get('brief') || (params.get('diagnostic') ? `I completed the Growth Diagnostic. Result: ${params.get('diagnostic')}\n\nI would like help deciding what to prioritize first.` : ''));
     await say(['Hi — I’m Hisan. Thanks for stopping by.']);
-    const draft = !fromScratch && params.get('draft');
-    if (draft) {
+    const initialMessage = !fromScratch && (params.get('draft') || brief);
+    if (initialMessage) {
       const service = data.services.find(item => item.value === params.get('service'));
-      if (service) {
-        state.service = service.value;
-        labels.service = service.label;
-        state.message = draft.slice(0, MAX_MESSAGE);
-        await ask(stepIndex.message);
-        return;
-      }
-    }
-    if (brief) {
-      const service = data.services.find((item) => item.value === params.get('service'));
-      const goal = data.goals.find((item) => item.value === params.get('goal'));
+      const goal = data.goals.find(item => item.value === params.get('goal'));
       if (service) { state.service = service.value; labels.service = service.label; }
       if (goal) { state.goal = goal.value; labels.goal = goal.label; }
-      state.message = brief.slice(0, MAX_MESSAGE);
-      labels.message = state.message;
       if (params.get('website')) { state.website = params.get('website').slice(0, 300); labels.website = state.website; }
-      addBubble(`<span class="ct-attach-label">Your brief</span>${escapeHtml(state.message).replace(/\n/g, '<br>')}`, 'me', { className: 'ct-bubble-attach' });
+      state.message = initialMessage.slice(0, MAX_MESSAGE);
       restart.hidden = false;
-      await say(['Thanks for sending that over — it gives me a great head start. Just a few details so I can reply.']);
-      await ask(state.service ? stepIndex.budget : stepIndex.service);
+      await ask(service ? stepIndex.message : stepIndex.service);
       return;
     }
     await ask(0);
@@ -536,14 +533,14 @@
     clearComposer();
     restart.hidden = true;
     history.replaceState(null, '', location.pathname);
+    entryKey.fill('');
     await start(true);
   });
 
   const saved = store.get();
-  const entryParams = new URLSearchParams(location.search);
   const requestedService = data.services.find(item => item.value === entryParams.get('service'));
-  const differentService = requestedService && requestedService.value !== saved?.state?.service;
-  const hasParams = differentService || ['draft', 'brief', 'diagnostic'].some(key => entryParams.has(key));
+  const newEntry = entryKey.some(Boolean) && JSON.stringify(entryKey) !== JSON.stringify(saved?.entryKey);
+  const hasParams = newEntry || (requestedService && !saved?.entryKey && requestedService.value !== saved?.state?.service);
   const beginWhenVisible = (fn) => {
     // Start the conversation when the chat scrolls into view, so the typing is actually seen.
     if (!('IntersectionObserver' in window)) { fn(); return; }
@@ -559,6 +556,11 @@
     }
     state = saved.state || {};
     labels = saved.labels || {};
+    entryContext = saved.entryContext || context();
+    if (['other', 'content'].includes(state.service)) {
+      const original = data.services.find(option => option.label === labels.service);
+      if (original) state.service = original.value;
+    }
     current = Math.min(saved.current, STEPS.length);
     replay();
     restart.hidden = false;

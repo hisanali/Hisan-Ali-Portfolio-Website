@@ -207,6 +207,8 @@ export interface ShellDef {
   door: Vec2; // x range of the doorway on the front wall
   /** Where the breaker cabinet stands on the front wall. Defaults to just right of the door. */
   meter?: number;
+  /** Position along the shopfront for the outdoor waste bin. */
+  bin?: number;
   /** Optional wing that extends the building east. */
   expand?: { id: string; w: number; unlock: UnlockDef };
   /** Openings in the front wall for service windows: x ranges. */

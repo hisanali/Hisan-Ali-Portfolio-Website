@@ -1,3 +1,5 @@
+import { picnicPickup } from '../gfx/beach-picnic';
+import { picnicShelf } from '../config/picnic';
 import { ROAD } from '../config/road';
 import { GardenPaving } from '../gfx/garden-paving';
 import { blocksMove, boxBody, meshBody, type Body } from './vehicle-contact';
@@ -606,6 +608,7 @@ export class Street {
   /** The east end of the first street and the gate to Commercial Street. Built on first approach. */
   private buildEast() {
     this.eastBuilt = true;
+    picnicPickup(this.stage.scene);
     const b = new Builder();
     M.tree(b.push(60, 0, -4), 1.2, 3); b.pop();
     M.bush(b.push(60.2, 0, -1.4), 1.1); b.pop();
@@ -1319,6 +1322,7 @@ export class Street {
   /** Static collision for everything that is not a shop. */
   private buildCollision() {
     const o = this.obstacles;
+    o.push({x0:picnicShelf.x-.78,x1:picnicShelf.x+.78,z0:picnicShelf.z-.28,z1:picnicShelf.z+.28});
     o.push(...gardenFurnitureObstacles(),...lawnObstacles,...beachFurnitureObstacles);
     o.push({ x0: -16.5, x1: -3.5, z0: 17.22, z1: 17.4 },
       { x0: 81.8, x1: 84.2, z0: 21.65, z1: 23.95 },

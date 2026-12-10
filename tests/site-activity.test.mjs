@@ -80,3 +80,24 @@ test('no cookie banner on template demos',()=>{
  const {listeners}=browser('/templates/fanoos-home/demo/');
  assert.doesNotThrow(()=>listeners.DOMContentLoaded()); // returns before touching the page
 });
+
+test('diagnostic sharing and other recipients never produce owner-contact events',async()=>{
+ const b=browser('/growth-diagnostic/');await new Promise(setImmediate);
+ async function click(href,attr) {
+   const el={...anchor(href),hasAttribute:key=>key===attr};
+   b.listeners.click({target:{closest:()=>el}});await new Promise(setImmediate);
+   return b.events.at(-1);
+ }
+ for(const [href,attribute] of [['https://wa.me/?text=private','data-gx-wa'],['mailto:?subject=private','data-gx-mail'],['#','data-gx-link']]){
+   assert.equal((await click(href,attribute)).event,'share');
+ }
+ for(const href of ['https://wa.me/11111111111','mailto:another@example.test','tel:+11111111111','https://wa.me/?text=private'])
+   assert.equal((await click(href)).event,'site_click');
+ assert.deepEqual(b.win.dataLayer.map(e=>e.event),['share','share','share']);
+ for(const [href,event] of [['https://api.whatsapp.com/send?phone=96896110846','lead_whatsapp'],['tel:+96896110846','lead_phone'],['mailto:workhisan@gmail.com','lead_email']]){
+   const receipt=await click(href);
+   assert.equal(receipt.event,event);
+   assert.equal(sanitizeEvent(receipt).metadata.contact_scope,'owner');
+ }
+ assert.ok(!JSON.stringify(b.win.dataLayer).includes('private'));
+});

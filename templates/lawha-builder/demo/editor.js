@@ -1391,7 +1391,7 @@
   function send(wa) {
     var w = window.open('', '_blank');
     var go = function (url) {
-      var b = brief(url), to = wa ? 'https://wa.me/96896110846?text=' + encodeURIComponent(b) : '/contact/?service=other&brief=' + encodeURIComponent(b);
+      var b = brief(url), to = wa ? 'https://wa.me/96896110846?text=' + encodeURIComponent(b) : '/contact/?service=websites&from=/templates/lawha-builder/&brief=' + encodeURIComponent(b);
       if (w) { try { w.opener = null; } catch (e) {} w.location.href = to; } else location.href = to;
       linkUI();
     };

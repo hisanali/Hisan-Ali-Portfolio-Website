@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import vm f
 function dashboard(fetch=()=>{}){
  const body={dataset:{mode:'live'}},element={addEventListener:()=>{}};
  const source=readFileSync('public/insights/dashboard.js','utf8');
- const code=source.slice(0,source.indexOf('  render(); load(); loadLive(); loadActivity();loadJourneys();loadInbox();'))+'window.qa={state,eventCards,loadJourneys,loadInbox,seconds,journeyStatus,facts};})();';
+ const code=source.slice(0,source.indexOf('  const initial = new URLSearchParams(location.search);'))+'window.qa={state,eventCards,loadJourneys,loadResponseSheet,seconds,journeyStatus,facts};})();';
  const window={addEventListener:()=>{}},document={body,hidden:false,activeElement:null,addEventListener:()=>{},querySelector:()=>element};
  vm.runInNewContext(code,{window,document,Intl,URLSearchParams,Date,Number,AbortController,AbortSignal,fetch});return window.qa;
 }
@@ -19,13 +19,14 @@ test('a late timeline response cannot overwrite the newly selected visit',async(
  pending[0].resolve(Response.json({sessions:[],events:[{id:'a'}]}));await first;
  assert.equal(q.state.journeyVisit,'visit-b');assert.equal(q.state.journey.events[0].id,'b');
 });
-test('loading the inbox does not block an independent response-sheet request',async()=>{
- const pending=[];const q=dashboard(url=>new Promise(resolve=>pending.push({url,resolve})));
- const inbox=q.loadInbox(),sheet=q.loadInbox(true);assert.equal(pending.length,2);assert.match(pending[1].url,/\/sheet\//);
- pending[0].resolve(Response.json({rows:[]}));pending[1].resolve(Response.json({rows:[['row']]}));await Promise.all([inbox,sheet]);assert.equal(q.state.sheet.rows.length,1);
+test('historical responses load independently of reports without downloading the private inbox',async()=>{
+ const urls=[];const q=dashboard(async url=>{urls.push(url);return Response.json({rows:[['row']]});});
+ await q.loadResponseSheet();
+ assert.deepEqual(urls,['/admin/sheet/']);
+ assert.equal(q.state.sheet.rows.length,1);
 });
-test('private enquiry edits are protected from polling and failed reports do not create false referral insights',async()=>{
- let calls=0;const q=dashboard(()=>{calls++;});q.state.enquiryDirty=true;await q.loadInbox();assert.equal(calls,0);
+test('failed reports do not create false referral insights',()=>{
+ const q=dashboard();
  q.state.report={datasets:{sources:{status:'error',rows:[]}}};assert.equal(q.facts().find(x=>x.label==='AI assistant referrals'),undefined);
  assert.equal(q.seconds(59.9),'1m 0s');
 });

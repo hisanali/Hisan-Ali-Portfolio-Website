@@ -10,8 +10,8 @@
   const share = (value, total) => total ? Math.round(value / total * 100) + '%' : '';
   const dateValue = value => /^\d{8}$/.test(value) ? value.slice(0,4) + '-' + value.slice(4,6) + '-' + value.slice(6,8) : value;
   const humanDate = value => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dateValue(value) + 'T12:00:00Z'));
-  const contactNames = ['lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form'];
-  const eventLabels = { lead_whatsapp: 'WhatsApp clicks', lead_email: 'Email clicks', lead_phone: 'Phone clicks', lead_form: 'Form submissions', cta_contact: 'Contact CTA clicks', file_download: 'File downloads' };
+  const contactNames = ['lead_whatsapp', 'lead_email', 'lead_phone'];
+  const eventLabels = { lead_whatsapp: 'WhatsApp clicks', lead_email: 'Email clicks', lead_phone: 'Phone clicks', lead_form: 'Form confirmation events', cta_contact: 'Contact CTA clicks', file_download: 'File downloads', share: 'Result share clicks' };
   const paths = {
     overview: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
     live: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', traffic: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
@@ -49,10 +49,10 @@
     enquiries: ['Enquiry inbox', 'Read website briefs, manage follow-up and browse your existing private response sheet.', 'Private · contact submissions'],
     sources: ['Sources & settings', 'Connection status, reporting coverage, and the meaning behind each metric.', 'Configuration'],
   };
-  const eventMeta = { lead_whatsapp: ['whatsapp', 'mint'], lead_email: ['mail', 'sky'], lead_phone: ['phone', 'peach'], lead_form: ['form', 'lilac'], cta_contact: ['cursor', 'lime'], file_download: ['download', 'pink'] };
+  const eventMeta = { lead_whatsapp: ['whatsapp', 'mint'], lead_email: ['mail', 'sky'], lead_phone: ['phone', 'peach'], lead_form: ['form', 'lilac'], cta_contact: ['cursor', 'lime'], file_download: ['download', 'pink'], share: ['cursor', 'sky'] };
   const state = { view: 'overview', days: 28, report: null, live: null, liveBusy: false, liveError: '', activity: null, activityBusy: false, activityError: '', compare: true, request: 0, controller: null, tables: {}, exporting: [], busy: false, charts: {}, animate: true };
 
-  state.journey=null;state.inbox=null;state.sheet=null;state.visit=null;state.journeyError='';state.inboxError='';state.sheetError='';state.enquiry=null;state.inboxMode='inbox';state.statusFilter='';state.actionWindow='today';state.journeyVisit=null;state.enquiryDirty=false;
+  state.journey=null;state.sheet=null;state.visit=null;state.journeyError='';state.sheetError='';state.actionWindow='today';state.journeyVisit=null;
   const stamp = value => value ? new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Muscat',hour12:false}) : '—';
   function journeyStatus(row){ return Date.now()-Date.parse(row.last_seen)>45000 ? 'Recent' : row.context?.state==='away' ? 'Away' : row.context?.state==='idle' ? 'Idle' : 'Active now'; }
   function journeys(){
@@ -70,19 +70,11 @@
     html+=table('journeyPopular','Most-clicked controls','Opted-in journeys · latest 24 hours',[{key:'page',label:'Page'},{key:'label',label:'Control'},{key:'target',label:'Destination'},{key:'clicks',label:'Clicks',format:number}],{rows:state.journey?.popular||[]});
     return html;
   }
-  function enquiries(){
-    const all=state.inbox?.rows||[], filtered=all.filter(x=>!state.statusFilter||x.status===state.statusFilter), selected=all.find(x=>x.id===state.enquiry);
-    let html=`<div class="panel"><div class="panel-head"><div><h2>Your enquiry workspace</h2><p>Private inbox plus your existing Google Form response sheet. Historical sheet rows and new inbox receipts are separate sources.</p></div><a class="btn btn-soft" href="https://docs.google.com/spreadsheets/d/1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA/edit#gid=599293004" target="_blank" rel="noopener noreferrer">Open original sheet ${icon('out')}</a></div><div class="enquiry-toolbar"><button class="btn ${state.inboxMode==='inbox'?'btn-primary':'btn-soft'}" data-inbox-mode="inbox">Enquiry inbox · ${all.length}</button><button class="btn ${state.inboxMode==='sheet'?'btn-primary':'btn-soft'}" data-inbox-mode="sheet">Google response sheet</button><button class="btn btn-soft" data-enquiry-refresh>Refresh</button>${state.inboxMode==='inbox'?`<label>Status <select id="enquiry-status-filter"><option value="">All statuses</option>${['new','read','contacted','qualified','won','lost','spam'].map(x=>`<option ${state.statusFilter===x?'selected':''}>${x}</option>`).join('')}</select></label>`:''}</div></div>`;
-    if(state.inboxMode==='sheet'){
-      if(state.sheetError)html+=`<div class="note warning">${e(state.sheetError)} <a class="btn btn-soft" href="/admin/login/?sheets=1">Connect Google Sheets</a></div>`;
-      html+=table('sheetInbox','Original response spreadsheet',state.sheet?`Read-only · retrieved ${stamp(state.sheet.generatedAt)} · first 4,999 responses maximum`:'Connect read-only Google Sheets to display historical responses here.',(state.sheet?.headers?.length?state.sheet.headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message']).map((label,i)=>({key:'column'+i,label})),{sort:'sheetRow',rows:(state.sheet?.rows||[]).map((row,rowIndex)=>({sheetRow:rowIndex+2,...Object.fromEntries(row.map((value,i)=>['column'+i,value]))}))});return html;
-    }
-    if(state.inboxError)html+=`<div class="note warning">${e(state.inboxError)}</div>`;
-    html+=`<div class="journey-summary"><article><small>New</small><strong>${all.filter(x=>x.status==='new').length}</strong></article><article><small>Qualified</small><strong>${all.filter(x=>x.status==='qualified').length}</strong></article><article><small>Won</small><strong>${all.filter(x=>x.status==='won').length}</strong></article><article><small>Sheet delivery unconfirmed</small><strong>${all.filter(x=>x.sheet_delivery!=='accepted').length}</strong></article></div>`;
-    html+=table('enquiryInbox','Submitted enquiries',`Latest 500 inbox receipts · retrieved ${state.inbox?stamp(state.inbox.generatedAt):'—'} · search and export available`,[{key:'received',label:'Received'},{key:'name',label:'Name'},{key:'email',label:'Email'},{key:'phone',label:'Phone'},{key:'service',label:'Service'},{key:'budget',label:'Budget'},{key:'status',label:'Status'},{key:'sheet',label:'Google Form delivery'}],{sort:'created_at',rows:filtered.map(x=>({...x.details,created_at:x.created_at,received:stamp(x.created_at),status:x.status,sheet:x.sheet_delivery==='accepted'?'HTTP accepted (sheet not checked)':x.sheet_delivery}))});
-    html+=`<section class="panel"><div class="panel-head"><div><h2>Manage enquiries</h2><p>Select a brief to read the message, set a status and save private notes.</p></div></div><div class="enquiry-picker">${filtered.map(x=>`<button class="btn ${x.id===state.enquiry?'btn-primary':'btn-soft'}" data-enquiry="${e(x.id)}">${e(x.details.name)} · ${e(x.status)} · ${e(stamp(x.created_at))}</button>`).join('')||empty(state.inbox?'No enquiries match this status.':'Loading private enquiries…')}</div>`;
-    if(selected){const d=selected.details;html+=`<div class="enquiry-detail"><h3>${e(d.name)}</h3><dl>${Object.entries(d).filter(([key,value])=>key!=='message'&&value).map(([key,value])=>`<div><dt>${e(key)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl><p class="enquiry-message">${e(d.message)}</p>${selected.session_id?`<button class="btn btn-soft" data-linked-visit="${e(selected.session_id)}">Open consented visitor journey</button>`:'<p>No visitor journey linked to this enquiry.</p>'}<label>Status <select id="enquiry-edit-status">${['new','read','contacted','qualified','won','lost','spam'].map(x=>`<option ${selected.status===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Private notes<textarea id="enquiry-notes" maxlength="2000" rows="4">${e(selected.notes)}</textarea></label><button class="btn btn-primary" data-save-enquiry="${e(selected.id)}">Save status & notes</button><p id="enquiry-save-status" role="status"></p></div>`;}
-    return html+'</section>';
+  function responseSheet() {
+    let html = `<div class="panel-actions"><button class="btn btn-soft" data-view="enquiries">Back to enquiries</button><a class="btn btn-soft" href="https://docs.google.com/spreadsheets/d/1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA/edit#gid=599293004" target="_blank" rel="noopener noreferrer">Open original sheet ${icon('out')}</a></div>`;
+    if (state.sheetError) html += `<div class="note warning">${e(state.sheetError)} <a class="btn btn-soft" href="/admin/login/?sheets=1">Connect Google Sheets</a></div>`;
+    if (!state.sheet) return html + (state.sheetError ? '' : empty('Loading historical responses…'));
+    html+=table('sheetInbox','Original response spreadsheet',state.sheet?`Read-only · retrieved ${stamp(state.sheet.generatedAt)} · first 4,999 responses maximum`:'Connect read-only Google Sheets to display historical responses here.',(state.sheet?.headers?.length?state.sheet.headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message']).map((label,i)=>({key:'column'+i,label})),{sort:'sheetRow',rows:(state.sheet?.rows||[]).map((row,rowIndex)=>({sheetRow:rowIndex+2,...Object.fromEntries(row.map((value,i)=>['column'+i,value]))}))});return html;
   }
   async function loadJourneys(){
     if(document.hidden)return;
@@ -93,24 +85,28 @@
     catch(error){if(error.name!=='AbortError'&&state.visit===visit)state.journeyError=error.message;}
     finally{if(state.journeyController===controller){state.journeyBusy=false;if(state.view==='journeys'&&!document.activeElement?.matches('input,select,textarea'))render();}}
   }
-  async function loadInbox(sheet=false){
-    const key=sheet?'sheet':'inbox';if(state[key+'Busy'])return;if(!sheet&&state.enquiryDirty)return;state[key+'Busy']=true;
-    try{const response=await fetch('/admin/'+(sheet?'sheet':'enquiries')+'/'+(document.body.dataset.mode==='demo'?'?demo=1':''),{cache:'no-store',signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok)throw new Error(data.error);state[key]=data;state[key+'Error']='';}
-    catch(error){state[key+'Error']=error.message;}finally{state[key+'Busy']=false;if(state.view==='enquiries'&&!state.enquiryDirty&&!document.activeElement?.matches('input,select,textarea'))render();}
-  }
-  document.addEventListener('click',async event=>{
-    const visit=event.target.closest('[data-visit],[data-linked-visit]');if(visit){state.visit=visit.dataset.visit||visit.dataset.linkedVisit;go('journeys');loadJourneys();}
-    const mode=event.target.closest('[data-inbox-mode]');if(mode){if(state.enquiryDirty){toast('Save your private notes before switching views.');return;}state.inboxMode=mode.dataset.inboxMode;render();loadInbox(state.inboxMode==='sheet');}
-    const enquiry=event.target.closest('[data-enquiry]');if(enquiry){if(state.enquiryDirty){toast('Save your private notes before selecting another enquiry.');return;}state.enquiry=enquiry.dataset.enquiry;render();}
-    if(event.target.closest('[data-enquiry-refresh]'))loadInbox(state.inboxMode==='sheet');
-    const save=event.target.closest('[data-save-enquiry]');if(save){
-      if(document.body.dataset.mode==='demo'){toast('Preview only — no real enquiry was changed.');return;}
-      const status=$('#enquiry-edit-status').value,notes=$('#enquiry-notes').value;save.disabled=true;
-      try{const response=await fetch('/admin/enquiries/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:save.dataset.saveEnquiry,status,notes})});const data=await response.json();if(!response.ok)throw new Error(data.error);state.enquiryDirty=false;state.inbox.rows=state.inbox.rows.map(x=>x.id===save.dataset.saveEnquiry?data.rows[0]:x);render();toast('Private status and notes saved.');}catch(error){$('#enquiry-save-status').textContent=error.message;save.disabled=false;}
+  async function loadResponseSheet() {
+    if (state.sheetBusy) return;
+    state.sheetBusy = true;
+    try {
+      const url = '/admin/sheet/' + (document.body.dataset.mode === 'demo' ? '?demo=1' : '');
+      const response = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(20000)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      state.sheet = data;
+      state.sheetError = '';
+    } catch (error) { state.sheetError = error.message; }
+    finally {
+      state.sheetBusy = false;
+      if (state.view === 'enquiries' && !document.activeElement?.matches('input,select,textarea')) render();
     }
+  }
+  document.addEventListener('click', event => {
+    const visit=event.target.closest('[data-visit],[data-linked-visit]');if(visit){state.visit=visit.dataset.visit||visit.dataset.linkedVisit;go('journeys');loadJourneys();}
   });
-  document.addEventListener('input',event=>{if(['enquiry-notes','enquiry-edit-status'].includes(event.target.id))state.enquiryDirty=true;});
-  document.addEventListener('change',event=>{if(event.target.id==='action-window'){state.actionWindow=event.target.value;render();}if(event.target.id==='enquiry-edit-status')state.enquiryDirty=true;if(event.target.id==='enquiry-status-filter'){state.statusFilter=event.target.value;render();}});
+  document.addEventListener('change', event => {
+    if (event.target.id === 'action-window') {state.actionWindow=event.target.value;render();}
+  });
 
   const shortNames = { overview: 'Overview', live: 'Live', insights: 'Insights', audience: 'Audience', traffic: 'Traffic', leads: 'Leads', seo: 'Search', pages: 'Pages', sources: 'Settings',journeys:'Journeys',enquiries:'Inbox' };
   function navMarkup(short = false) {
@@ -121,7 +117,7 @@
     if (key === 'leads' && state.report && totalContacts() != null) return `<span class="nav-badge">${compact(totalContacts())}</span>`;
     return '';
   }
-  function renderNav() { $('#nav').innerHTML = navMarkup(); $('#tabbar').innerHTML = navMarkup(true); }
+  function renderNav() { if(document.body.dataset.report)return; $('#nav').innerHTML = navMarkup(); $('#tabbar').innerHTML = navMarkup(true); }
 
   function dataset(id) { if (id === 'websiteActivity') return { status: state.activityError ? 'error' : 'ok', error: state.activityError, rows: state.activity?.rows || [] }; return id === 'realtime' || id.startsWith('live') ? state.live?.datasets[id] : state.report?.datasets[id]; }
   function rows(id) { return dataset(id)?.status === 'ok' ? dataset(id).rows : []; }
@@ -245,7 +241,7 @@
     data = data.slice().sort((a,b) => (typeof a[preference.sort] === 'number' ? Number(a[preference.sort] || 0) - Number(b[preference.sort] || 0) : String(a[preference.sort] || '').localeCompare(String(b[preference.sort] || ''))) * (preference.desc ? -1 : 1));
     state.exporting.push(...data.map(row => ({ section: title, ...row })));
     const barKey = columns.find(c => c.format === number)?.key, barMax = barKey ? Math.max(0, ...data.map(row => Number(row[barKey] || 0))) : 0;
-    const body = errorFor(id) || `<div class="table-scroll"><table><thead><tr>${columns.map(c => `<th scope="col" aria-sort="${preference.sort === c.key ? preference.desc ? 'descending' : 'ascending' : 'none'}"><button data-sort="${e(c.key)}" data-table="${id}">${e(c.label)}<span class="sort" aria-hidden="true">${preference.sort === c.key ? preference.desc ? '▼' : '▲' : '▲▼'}</span></button></th>`).join('')}</tr></thead><tbody>${data.slice(0,100).map(row => `<tr>${columns.map(c => `<td ${c.format ? 'class="numeric"' : ''} title="${e(eventLabels[row[c.key]] || row[c.key])}">${cell(row, c, barMax, barKey)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length}" class="no-results">No matching rows. Try another search, filter or period.</td></tr>`}</tbody></table></div><div class="table-foot"><span>${data.length > 100 ? 'Showing 100 of ' : ''}${number(data.length)} rows${data.length > 100 ? ' · CSV includes all matching rows' : ''}</span><span>${options.note || ''}${coverage(id)}</span></div>`;
+    const body = errorFor(id) || `<div class="table-scroll"><table><thead><tr>${columns.map(c => `<th scope="col" aria-sort="${preference.sort === c.key ? preference.desc ? 'descending' : 'ascending' : 'none'}"><button data-sort="${e(c.key)}" data-table="${id}">${e(c.label)}<span class="sort" aria-hidden="true" data-ui-arrow="${preference.sort === c.key ? preference.desc ? 'chevron-down' : 'chevron-up' : 'sort'}"></span></button></th>`).join('')}</tr></thead><tbody>${data.slice(0,100).map(row => `<tr>${columns.map(c => `<td ${c.format ? 'class="numeric"' : ''} title="${e(eventLabels[row[c.key]] || row[c.key])}">${cell(row, c, barMax, barKey)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length}" class="no-results">No matching rows. Try another search, filter or period.</td></tr>`}</tbody></table></div><div class="table-foot"><span>${data.length > 100 ? 'Showing 100 of ' : ''}${number(data.length)} rows${data.length > 100 ? ' · CSV includes all matching rows' : ''}</span><span>${options.note || ''}${coverage(id)}</span></div>`;
     return panel(title, subtitle, body, options.className || '', `<label class="search">${icon('search')}<input type="search" aria-label="Search ${e(title)}" placeholder="Search" data-search="${id}" value="${e(preference.query)}"></label>`);
   }
   function eventCards() {
@@ -400,7 +396,7 @@
     });
     const rising = all.filter(m => m.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, 7), falling = all.filter(m => m.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 7);
     state.exporting.push(...[...rising, ...falling].map(m => ({ section: 'What changed', type: m.kind, name: m.name, current: m.now, previous: m.before, difference: m.diff })));
-    const item = m => `<li><span class="kind">${m.kind}</span><span class="name" title="${e(m.name)}">${e(m.name)}</span><span class="move ${m.diff > 0 ? 'up' : 'down'}">${m.diff > 0 ? '+' : '−'}${number(Math.abs(m.diff))}<small>${e(m.unit)}</small></span><small class="was">${number(m.before)} → ${number(m.now)}</small></li>`;
+    const item = m => `<li><span class="kind">${m.kind}</span><span class="name" title="${e(m.name)}">${e(m.name)}</span><span class="move ${m.diff > 0 ? 'up' : 'down'}">${m.diff > 0 ? '+' : '−'}${number(Math.abs(m.diff))}<small>${e(m.unit)}</small></span><small class="was">${number(m.before)} to ${number(m.now)}</small></li>`;
     if (!all.length) return empty('Not enough history to compare yet.');
     return `<div class="movers"><div><h3 class="movers-title up">${icon('up')}Rising</h3>${rising.length ? `<ul>${rising.map(item).join('')}</ul>` : '<p class="muted">Nothing grew this period.</p>'}</div><div><h3 class="movers-title down">${icon('down')}Falling</h3>${falling.length ? `<ul>${falling.map(item).join('')}</ul>` : '<p class="muted">Nothing declined — nice.</p>'}</div></div>`;
   }
@@ -451,7 +447,7 @@
   function overview() {
     const daily = rows('daily'), live = liveCityList();
     const topFacts = state.report ? facts().slice(0, 3) : [];
-    return `${hero()}<div class="metrics">${metric({ label: 'Active visitors', value: summary('summary','activeUsers'), previous: summary('previous','activeUsers'), help: 'Distinct active GA4 users across the full period. Daily user counts are not added together.', series: daily.map(row => row.activeUsers), tone: 'sky', glyph: 'users' })}${metric({ label: 'Sessions', value: summary('summary','sessions'), previous: summary('previous','sessions'), help: 'Visits reported by GA4 for the selected period and filters.', series: daily.map(row => row.sessions), tone: 'mint', glyph: 'session' })}${metric({ label: 'Contact actions', value: totalContacts(), previous: totalContacts('eventsPrevious'), help: 'WhatsApp + email + phone + form events. Repeated actions count; these are not unique or qualified leads.', series: rows('leadDaily').map(row => row.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Search clicks', value: summary('searchSummary','clicks'), previous: summary('searchPrevious','clicks'), help: 'Search Console web-search clicks. Reporting dates end three days ago.', series: rows('searchDaily').map(row => row.clicks), tone: 'pink', glyph: 'seo' })}</div>
+    return `${hero()}<div class="metrics">${metric({ label: 'Active visitors', value: summary('summary','activeUsers'), previous: summary('previous','activeUsers'), help: 'Distinct active GA4 users across the full period. Daily user counts are not added together.', series: daily.map(row => row.activeUsers), tone: 'sky', glyph: 'users' })}${metric({ label: 'Sessions', value: summary('summary','sessions'), previous: summary('previous','sessions'), help: 'Visits reported by GA4 for the selected period and filters.', series: daily.map(row => row.sessions), tone: 'mint', glyph: 'session' })}${metric({ label: 'Contact actions', value: totalContacts(), previous: totalContacts('eventsPrevious'), help: 'WhatsApp, email and phone clicks. Each click counts.', series: rows('leadDaily').map(row => row.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Search clicks', value: summary('searchSummary','clicks'), previous: summary('searchPrevious','clicks'), help: 'Search Console web-search clicks. Reporting dates end three days ago.', series: rows('searchDaily').map(row => row.clicks), tone: 'pink', glyph: 'seo' })}</div>
     <section class="panel map-panel"><div class="panel-head"><div><h2>Where visits came from</h2><p>Countries shaded by sessions · pulsing dots show GA4 activity in the last 30 minutes</p></div><button class="text-btn" data-view="audience">Full audience ${icon('arrow')}</button></div><div class="map-layout">${worldMap({ countries: countryList(), live, unit: 'sessions' })}<div class="map-side"><h3>Top countries</h3>${topCountries(7)}</div></div></section>
     ${topFacts.length ? `<div class="section-title"><div><h2>Did you know?</h2><p>Facts worked out from your data this period.</p></div><button class="text-btn" data-view="insights">All insights ${icon('arrow')}</button></div><div class="facts facts-3">${topFacts.map(factCard).join('')}</div>` : ''}
     <div class="grid grid-wide">${panel('Traffic over time', `Daily sessions · ${humanDate(state.report.periods.ga.startDate)} – ${humanDate(state.report.periods.ga.endDate)}`, lineChart('daily','sessions','dailyPrevious'), '', tag('GA4'))}${panel('Traffic sources', 'Sessions by acquisition channel', bars('channels','sessionDefaultChannelGroup'), '', `<button class="text-btn" data-view="traffic">Explore ${icon('arrow')}</button>`)}</div>
@@ -476,7 +472,7 @@
     const side = liveCountries.length ? `<ol class="rank-list">${liveCountries.sort((a, b) => b.value - a.value).map((c, i) => `<li><span class="rank-n">${i + 1}</span><span class="flag">${flag(c.id)}</span><span class="name">${e(c.name)}</span><b>${number(c.value)}</b><small>${share(c.value, liveTotal)}</small></li>`).join('')}</ol>` : errorFor('liveCountries') || empty('No GA4 users reported in the last 30 minutes.');
     return `${activityFeed()}<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small></div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
     <section class="panel map-panel"><div class="panel-head"><div><h2>Recent activity map</h2><p>Each pulse is a city with visitors in the last 30 minutes</p></div>${tag('Realtime')}</div><div class="map-layout">${worldMap({ countries: liveCountries, live: liveCityList(), unit: 'GA4 users · 30 min' })}<div class="map-side"><h3>Visitors by country</h3>${side}</div></div></section>
-    <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email, phone and form events. Repeated actions count.', tone: 'peach', glyph: 'leads' })}</div>
+    <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email and phone clicks. Each click counts.', tone: 'peach', glyph: 'leads' })}</div>
     <div class="note">${icon('info')}<span>Realtime always covers <b>all visitors</b> in the last 30 minutes. Google never shares who an individual visitor is — locations are approximate, city-level and come from Google. Filters apply to historical views only.</span></div>
     <div class="grid grid-2">${table('livePages','Pages viewed · last 30 minutes','Page titles reported in the last 30 minutes',[col('unifiedScreenName','Page title'),col('screenPageViews','Views',number),col('activeUsers','Users',number)])}${table('liveCities','Live locations','Approximate city-level reporting from Google',[col('city','City'),col('country','Country'),col('activeUsers','Users',number)])}${table('liveEvents','Recent events','Event totals, including your lead tracking',[col('eventName','Event'),col('eventCount','Events',number)])}${panel('Live devices','Distinct active users by device',donut('liveDevices','deviceCategory','activeUsers','visitors'))}</div>`;
   }
@@ -490,7 +486,7 @@
   function audience() {
     const nr = rows('newReturning'), nrTotal = nr.reduce((s, r) => s + Number(r.activeUsers), 0), returning = nr.find(r => r.newVsReturning === 'returning');
     const languages = rows('languages').slice().sort((a, b) => b.activeUsers - a.activeUsers);
-    const demographicsHint = 'Demographics need Google signals: GA4 Admin → Data collection → turn on Google signals. Google also hides small groups to protect privacy.';
+    const demographicsHint = 'Demographic reports require Google signals. In GA4 Admin, open Data collection and turn on Google signals. Google also hides small groups to protect privacy.';
     const demo = (id, body) => dataset(id)?.status === 'error' || (dataset(id)?.status === 'ok' && !rows(id).length) ? `<div class="empty-state">${icon('info')}<b>Not available yet</b><span>${e(demographicsHint)}</span></div>` : body;
     const regions = rows('regions');
     return `<div class="metrics">${metric({ label: 'Countries reached', value: rows('countries').length || null, tone: 'mint', glyph: 'globe', previous: dataset('countriesPrevious')?.status === 'ok' ? rows('countriesPrevious').length : null })}${metric({ label: 'Cities', value: rows('cities').filter(r => r.city !== '(not set)').length || null, tone: 'sky', glyph: 'pin', help: 'Cities in the top 250 rows returned by Google.' })}${metric({ label: 'Returning visitors', value: nrTotal ? Number(returning?.activeUsers || 0) / nrTotal : null, format: pct, tone: 'lilac', glyph: 'refresh', help: 'Share of active users who had visited before.' })}${metric({ label: 'New users', value: summary('summary','newUsers'), previous: summary('previous','newUsers'), tone: 'peach', glyph: 'userPlus' })}</div>
@@ -513,16 +509,16 @@
     <div class="metrics">${metric({ label: 'Pages / session', value: summary('summary','screenPageViewsPerSession'), previous: summary('previous','screenPageViewsPerSession'), format: decimal, tone: 'peach', glyph: 'pages' })}${metric({ label: 'Bounce rate', value: summary('summary','bounceRate'), previous: summary('previous','bounceRate'), format: pct, inverse: true, help: 'Sessions that were not engaged. Lower is better.', tone: 'pink', glyph: 'out' })}${metric({ label: 'Page views', value: summary('summary','screenPageViews'), previous: summary('previous','screenPageViews'), series: daily.map(row => row.screenPageViews), tone: 'sky', glyph: 'eye' })}${metric({ label: 'Engaged sessions', value: summary('summary','engagedSessions'), previous: summary('previous','engagedSessions'), tone: 'mint', glyph: 'check' })}</div>
     ${panel('Sessions over time','Daily visits with the previous period aligned by day',lineChart('daily','sessions','dailyPrevious','Sessions',1200),'',tag('GA4'))}
     <div class="grid grid-wide">${table('channels','Channels','How visitors found you this period',[col('sessionDefaultChannelGroup','Channel'),col('sessions','Sessions',number),...ch,col('engagementRate','Engaged',pct)],{ rows: channels })}${panel('Channel mix','Share of sessions',donut('channels','sessionDefaultChannelGroup'))}</div>
-    ${table('journeys','Visitor journeys','Where people came from → the first page they saw',[col('sessionSourceMedium','Came from'),col('landingPage','Landed on'),col('sessions','Sessions',number),col('engagementRate','Engaged',pct)])}
+    ${table('journeys','Visitor journeys','Where visitors came from and which page they saw first',[col('sessionSourceMedium','Came from'),col('landingPage','Landed on'),col('sessions','Sessions',number),col('engagementRate','Engaged',pct)])}
     <div class="grid grid-2">${table('sources','Sources & media','Session acquisition, not first-user attribution',[col('sessionSourceMedium','Source / medium'),col('sessions','Sessions',number),...ch,col('engagementRate','Engaged',pct)],{ rows: sourcesRows })}${table('referrers','Referring websites','External pages that linked people to you',[col('site','Website'),col('activeUsers','People',number),col('screenPageViews','Views',number)],{ rows: referrers })}${table('firstSources','How new people first found you','First-user source — the very first visit',[col('firstUserSourceMedium','First source'),col('newUsers','New users',number),col('activeUsers','Active',number)])}${table('campaigns','Campaigns','Campaign labels reported by GA4',[col('sessionCampaignName','Campaign'),col('sessions','Sessions',number),col('engagementRate','Engaged',pct)])}</div>`;
   }
   function leads() {
     const sessions = summary('summary','sessions'), contacts = totalContacts(), previousSessions = summary('previous','sessions'), previousContacts = totalContacts('eventsPrevious');
-    return `${eventCards()}${dataQualityNotes()}<div class="note">${icon('info')}<span><b>GA4 historical contact actions.</b> Repeat clicks are counted. Downloads and contact CTA clicks are tracked separately. The website action counts above refresh every 5 seconds; Google reports can arrive later.</span></div>
-    <div class="metrics">${metric({ label: 'GA4 contact actions', value: contacts, previous: previousContacts, series: rows('leadDaily').map(r => r.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Actions per 100 sessions', value: sessions && contacts != null ? contacts / sessions : null, previous: previousSessions && previousContacts != null ? previousContacts / previousSessions : null, format: value=>value==null?'—':decimal(value*100), help: 'GA4 contact action events per 100 sessions. Repeat clicks can make this exceed 100; this is not a unique visitor conversion rate.', tone: 'lime', glyph: 'target' })}${metric({ label: 'WhatsApp share', value: contacts ? Number(rows('events').find(r => r.eventName === 'lead_whatsapp')?.eventCount || 0) / contacts : null, format: pct, help: 'WhatsApp clicks as a share of all contact actions.', tone: 'mint', glyph: 'whatsapp' })}${metric({ label: 'Visits per action', value: contacts ? sessions / contacts : null, format: decimal, inverse: true, help: 'Average number of sessions for each contact action. Lower is better.', tone: 'sky', glyph: 'session', id: 'vpa' })}</div>
+    return `${eventCards()}${dataQualityNotes()}<div class="note">${icon('info')}<span><b>GA4 historical contact clicks.</b> Repeat clicks are counted. Submitted briefs are counted in Reports from saved receipts. The website action counts above refresh every 5 seconds; Google reports can arrive later.</span></div>
+    <div class="metrics">${metric({ label: 'GA4 contact clicks', value: contacts, previous: previousContacts, series: rows('leadDaily').map(r => r.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Actions per 100 sessions', value: sessions && contacts != null ? contacts / sessions : null, previous: previousSessions && previousContacts != null ? previousContacts / previousSessions : null, format: value=>value==null?'—':decimal(value*100), help: 'GA4 contact action events per 100 sessions. Repeat clicks can make this exceed 100; this is not a unique visitor conversion rate.', tone: 'lime', glyph: 'target' })}${metric({ label: 'Contacts via WhatsApp', value: contacts ? Number(rows('events').find(r => r.eventName === 'lead_whatsapp')?.eventCount || 0) / contacts : null, format: pct, help: 'WhatsApp clicks as a share of all contact actions.', tone: 'mint', glyph: 'whatsapp' })}${metric({ label: 'Visits per action', value: contacts ? sessions / contacts : null, format: decimal, inverse: true, help: 'Average number of sessions for each contact action. Lower is better.', tone: 'sky', glyph: 'session', id: 'vpa' })}</div>
     ${activityFeed(true)}${panel('Tracking health', 'Receipts from your website, alongside Google reporting.', trackingHealth(), '', `<button class="text-btn" id="health-refresh">${icon('refresh')}Check now</button>`)}
 
-    ${panel('Contact activity over time','WhatsApp, email, phone and form actions',lineChart('leadDaily','eventCount',null,'Contact actions',1200),'',tag('GA4'))}
+    ${panel('Contact activity over time','Older totals can include diagnostic shares and links to other recipients.',lineChart('leadDaily','eventCount',null,'Contact actions',1200),'',tag('GA4'))}
     <div class="grid grid-2">${table('leadPages','Where contact actions happen','Page path when the contact event fired',[col('pagePath','Page'),col('eventName','Action'),col('eventCount','Events',number)])}${table('leadSources','Sources behind contact actions','Session acquisition associated with the event',[col('sessionSourceMedium','Source / medium'),col('eventName','Action'),col('eventCount','Events',number)])}</div>
     <div class="grid grid-2">${table('events','Tracked actions','Event volume and the number of people triggering each',[col('eventName','Action'),col('eventCount','Events',number),col('totalUsers','Users',number)],{note:'Users can overlap between actions. '})}${table('allEvents','Every event on the site','All GA4 events, including scrolls, clicks and first visits',[col('eventName','Event'),col('eventCount','Events',number),col('totalUsers','Users',number)])}</div>
     <div class="note subtle">${icon('info')}<span>The lead_location parameter needs a registered GA4 custom dimension before it can be reported by location. This dashboard does not change your tracking configuration.</span></div>`;
@@ -546,7 +542,7 @@
   function pages() {
     const content = withChange(rows('pages'), 'pagesPrevious', 'pagePath', 'screenPageViews').map(row => ({ ...row, engagementPerUser: row.activeUsers ? Number(row.userEngagementDuration) / Number(row.activeUsers) : null }));
     const ch = state.compare ? [col('change','Change',changeCell)] : [];
-    return `${table('pages','Content performance','Page-level activity from Google Analytics',[col('pagePath','Page'),col('screenPageViews','Views',number),...ch,col('activeUsers','Active users',number),col('engagementPerUser','Engagement / user',seconds)],{ rows:content, note:'Engagement duration ÷ active users; users may visit multiple pages. ' })}${table('landing','Landing pages','The first page in a session',[col('landingPage','Landing page'),col('sessions','Sessions',number),col('engagementRate','Engagement rate',pct),col('bounceRate','Bounce rate',pct)])}${table('leadPages','Pages generating contact actions','WhatsApp, email, phone and form events only',[col('pagePath','Page'),col('eventName','Action'),col('eventCount','Events',number)])}`;
+    return `${table('pages','Content performance','Page-level activity from Google Analytics',[col('pagePath','Page'),col('screenPageViews','Views',number),...ch,col('activeUsers','Active users',number),col('engagementPerUser','Engagement / user',seconds)],{ rows:content, note:'Engagement duration ÷ active users; users may visit multiple pages. ' })}${table('landing','Landing pages','The first page in a session',[col('landingPage','Landing page'),col('sessions','Sessions',number),col('engagementRate','Engagement rate',pct),col('bounceRate','Bounce rate',pct)])}${table('leadPages','Pages generating contact actions','WhatsApp, email and phone clicks',[col('pagePath','Page'),col('eventName','Action'),col('eventCount','Events',number)])}`;
   }
   function sources() {
     const isDemo = state.report.mode === 'demo';
@@ -554,8 +550,8 @@
     const status = isDemo ? `<span class="status idle"><i class="dot"></i>Preview only</span>` : `<span class="status ok"><i class="dot"></i>Connected</span>`;
     const source = (name, sub, tone, glyph, details, link, label) => `<section class="panel source-card"><div class="panel-head"><div class="source-title"><span class="source-logo tone-${tone}">${icon(glyph)}</span><div><h2>${name}</h2><p>${sub}</p></div></div>${status}</div><dl class="details">${details.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><div class="panel-actions"><a class="btn btn-soft" href="${link}" target="_blank" rel="noopener noreferrer">${label} ${icon('out')}</a></div></section>`;
     const access = isDemo ? 'Preview only — not connected' : 'Read-only, authorized Google account';
-    const definitions = [['Active visitors','Distinct active users in the full date range. Daily or category user counts are not added together.'],['Contact actions','Event counts for lead_whatsapp, lead_email, lead_phone and lead_form. These measure intent, not verified sales or unique enquiries.'],['Engagement rate','Engaged sessions divided by sessions, as reported by Google Analytics.'],['Search CTR & position','Read from the aggregate Search Console report. They are not averages of the displayed query rows.'],['Previous period','The immediately preceding equal-length date range, using each source’s reporting dates.'],['Data freshness','GA4 ends yesterday; Search Console ends three days ago. Historical reports refresh every five minutes while open. Google realtime refreshes every 30 seconds and covers the last 30 minutes. The private website click stream refreshes every five seconds.'],['Privacy & tracking','Google provides aggregate analytics. The separate private click stream stores page, control, action and receipt time for 30 days, with no form values. Optional journeys link events with a random visit ID after analytics consent; city is approximate and GPS access is not requested.']];
-    return `${panel('Website activity', 'Direct, private click tracking', `<p>${state.activityError ? e(state.activityError) : state.activity ? 'Connected · last checked ' + e(actionTime(state.activity.generatedAt)) : 'Checking connection…'}</p><p>Supabase storage · owner-only read access · five-second refresh · 30-day retention. Last 24 hours, up to 300 newest events, in the click stream.</p><button class="btn btn-soft" data-view="live">Open click stream</button>`)}<div class="grid grid-2">${source('Google Analytics 4','Traffic, content and lead activity','sky','analytics',[['Property','hisanali.com · 515896463'],['Website coverage','hisanali.com + www only (preview hosts excluded)'],['Measurement ID','G-DDNBW2YBFL'],['Access',access],['Period',`${e(state.report.periods.ga.startDate)} → ${e(state.report.periods.ga.endDate)}`],['Timezone','API property timezone; periods selected in Asia/Muscat']],'https://analytics.google.com/analytics/web/#/a377276860p515896463/admin/events','Open Google Analytics')}${source('Google Search Console','Organic search visibility','pink','seo',[['Property','https://hisanali.com/'],['Search type','Web · final data'],['Access',access],['Period',`${e(state.report.periods.search.startDate)} → ${e(state.report.periods.search.endDate)}`],['Timezone','Search Console reports use Pacific Time']],'https://search.google.com/search-console?resource_id=https%3A%2F%2Fhisanali.com%2F','Open Search Console')}</div>
+    const definitions = [['Active visitors','Distinct active users in the full date range. Daily or category user counts are not added together.'],['Contact actions','WhatsApp, email and phone click events. Form confirmations are counted separately. These measure intent, not verified sales or unique enquiries.'],['Engagement rate','Engaged sessions divided by sessions, as reported by Google Analytics.'],['Search CTR & position','Read from the aggregate Search Console report. They are not averages of the displayed query rows.'],['Previous period','The immediately preceding equal-length date range, using each source’s reporting dates.'],['Data freshness','GA4 ends yesterday; Search Console ends three days ago. Historical reports refresh every five minutes while open. Google realtime refreshes every 30 seconds and covers the last 30 minutes. The private website click stream refreshes every five seconds.'],['Privacy & tracking','Google provides aggregate analytics. The separate private click stream stores page, control, action and receipt time for 30 days, with no form values. Optional journeys link events with a random visit ID after analytics consent; city is approximate and GPS access is not requested.']];
+    return `${panel('Website activity', 'Direct, private click tracking', `<p>${state.activityError ? e(state.activityError) : state.activity ? 'Connected · last checked ' + e(actionTime(state.activity.generatedAt)) : 'Checking connection…'}</p><p>Supabase storage · owner-only read access · five-second refresh · 30-day retention. Last 24 hours, up to 300 newest events, in the click stream.</p><button class="btn btn-soft" data-view="live">Open click stream</button>`)}<div class="grid grid-2">${source('Google Analytics 4','Traffic, content and lead activity','sky','analytics',[['Property','hisanali.com · 515896463'],['Website coverage','hisanali.com + www only (preview hosts excluded)'],['Measurement ID','G-DDNBW2YBFL'],['Access',access],['Period',`${e(state.report.periods.ga.startDate)} to ${e(state.report.periods.ga.endDate)}`],['Timezone','API property timezone; periods selected in Asia/Muscat']],'https://analytics.google.com/analytics/web/#/a377276860p515896463/admin/events','Open Google Analytics')}${source('Google Search Console','Organic search visibility','pink','seo',[['Property','https://hisanali.com/'],['Search type','Web · final data'],['Access',access],['Period',`${e(state.report.periods.search.startDate)} to ${e(state.report.periods.search.endDate)}`],['Timezone','Search Console reports use Pacific Time']],'https://search.google.com/search-console?resource_id=https%3A%2F%2Fhisanali.com%2F','Open Search Console')}</div>
     ${panel('Reporting coverage','Every report has its own status; missing data is never shown as zero.',`<div class="coverage-grid">${Object.entries(state.report.datasets).map(([id,data]) => `<div class="coverage-item"><i class="dot ${isDemo ? 'demo' : data.status === 'ok' ? 'ok' : 'err'}"></i><div><b>${e(id)}</b><span class="${data.status === 'ok' ? 'good-text' : 'error-text'}" title="${e(data.error || '')}">${isDemo ? 'Sample data' : data.status === 'ok' ? data.rows.length ? `${number(data.rows.length)} rows` : 'No rows returned' : e(data.error)}</span></div>${coverage(id)}</div>`).join('')}</div>`)}
     ${panel('Metric definitions','How to read the dashboard',`<dl class="definitions">${definitions.map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="panel-actions"><a class="btn btn-soft" href="/admin/">${isDemo ? 'Set up Google connection' : 'Admin home'}</a>${isDemo ? '' : `<a class="btn btn-soft" href="/admin/login/">Reconnect Google ${icon('out')}</a>`}</div>`)}`;
   }
@@ -571,9 +567,10 @@
     renderNav();
   }
   function render() {
-    const [title, description, eyebrow] = views[state.view];
-    $('#view-title').textContent = title; $('#view-description').textContent = description; $('#breadcrumb').textContent = title; $('#view-eyebrow').textContent = eyebrow;
-    document.title = `${title} · Hisan Ali admin`;
+    const [title, description, eyebrow] = state.view === 'enquiries' ? ['Response sheet','Historical Google Form responses.','Private · Google Sheets'] : views[state.view];
+    const reportTitle = document.body.dataset.report ? ({overview:'Traffic overview',pages:'Content engagement',traffic:'Acquisition',insights:'Trends & insights',leads:'Contact actions',journeys:'Consented journeys',sources:'Tracking diagnostics'}[state.view] || title) : title;
+    $('#view-title').textContent = reportTitle; $('#view-description').textContent = description; $('#breadcrumb').textContent = reportTitle; $('#view-eyebrow').textContent = eyebrow;
+    document.title = `${reportTitle} · Hisan Ali admin`;
     renderNav();
     const websiteOnly=['live','journeys','enquiries'].includes(state.view);
     $('#toolbar').classList.toggle('is-disabled', websiteOnly);
@@ -582,7 +579,7 @@
     $('#country').closest('.select').classList.toggle('is-active', !!$('#country').value);
     $('#device').closest('.select').classList.toggle('is-active', !!$('#device').value);
     $('#reset').hidden = !$('#country').value && !$('#device').value;
-    if (['journeys','enquiries'].includes(state.view)) { state.exporting=[];$('#content').innerHTML=state.view==='journeys'?journeys():enquiries();$('#content').setAttribute('aria-busy','false');$('#export').disabled=false;$('#freshness').textContent='Website data is independent of Google reporting · Oman time';return; }
+    if (['journeys','enquiries'].includes(state.view)) { state.exporting=[];$('#content').innerHTML=state.view==='journeys'?journeys():responseSheet();$('#content').setAttribute('aria-busy','false');$('#export').disabled=false;$('#freshness').textContent='Website data is independent of Google reporting · Oman time';return; }
     if (!state.report) { if (['live','leads'].includes(state.view)) { state.exporting = []; $('#content').innerHTML = (state.view==='leads'?eventCards():'')+activityFeed(state.view==='leads'); $('#content').setAttribute('aria-busy','false'); } return; }
     state.exporting = []; state.charts = {};
     const failures = Object.values(state.view === 'live' ? state.live?.datasets || {} : state.report.datasets).filter(data => data.status === 'error').length;
@@ -675,7 +672,7 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load reports.');
       if (sequence !== state.request) return;
-      state.report = data; state.animate = !silent; if(!(state.view==='enquiries'&&state.enquiryDirty)&&!(['journeys','enquiries'].includes(state.view) && document.activeElement?.matches('input,select,textarea')))render();
+      state.report = data; state.animate = !silent; if(!(['journeys','enquiries'].includes(state.view) && document.activeElement?.matches('input,select,textarea')))render();
     } catch (error) {
       if (error.name === 'AbortError') return;
       if(['journeys','enquiries','live'].includes(state.view))return;
@@ -684,11 +681,36 @@
       $('#content').setAttribute('aria-busy','false');
     } finally { if (sequence === state.request) { state.busy = false; $('#refresh').disabled = false; $('#refresh').classList.remove('is-spinning'); $('#export').disabled = !state.report && !['journeys','enquiries'].includes(state.view); } }
   }
+  function reportAddress(view) {
+    const query=new URLSearchParams({view:'report',report:view,days:String(state.days)});
+    const through=new URLSearchParams(location.search).get('through');
+    if(through)query.set('through',through);
+    if(document.body.dataset.mode==='demo')query.set('demo','1');
+    if($('#country').value)query.set('country',$('#country').value);
+    if($('#device').value)query.set('device',$('#device').value);
+    if(!state.compare)query.set('compare','0');
+    if(view==='journeys'&&state.visit)query.set('visit',state.visit);
+    return '/admin/?'+query;
+  }
   function go(view) {
+    const suffix=document.body.dataset.mode==='demo'?'&demo=1':'';
+    if(view==='overview'){location.assign('/admin/?view=overview'+suffix);return;}
+    if(document.body.dataset.report && view===state.view)return;
+    if(view==='sources'){location.assign('/admin/?view=sources'+suffix);return;}
+    if(Object.hasOwn(views,view) && !['enquiries','pages'].includes(view)){
+      location.assign(reportAddress(view));return;
+    }
+    if (view === 'pages') {
+      location.assign('/admin/?view=content' + (document.body.dataset.mode === 'demo' ? '&demo=1' : ''));
+      return;
+    }
+    if (view === 'enquiries') {
+      location.assign('/admin/' + (document.body.dataset.mode === 'demo' ? '?demo=1' : ''));
+      return;
+    }
     if (!views[view]) return;
-    if(state.view==='enquiries'&&state.enquiryDirty&&view!==state.view){toast('Save your private notes before leaving the inbox.');return;}
     const changed = view !== state.view;
-    state.view = view; if(view==='journeys')loadJourneys();if(view==='enquiries')loadInbox(state.inboxMode==='sheet'); if (view === 'live' && !state.live) loadLive();
+    state.view = view; if(view==='journeys')loadJourneys();if (view === 'live' && !state.live) loadLive();
     state.animate = changed; render();
     if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -721,7 +743,7 @@
   ['#country','#device'].forEach(selector => $(selector).addEventListener('change', () => { render(); load(); }));
   $('#reset').addEventListener('click', () => { $('#country').value = ''; $('#device').value = ''; render(); load(); });
   $('#compare').addEventListener('change',event => { state.compare = event.target.checked; render(); });
-  $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadInbox(state.inboxMode==='sheet');return;}loadActivity(); loadLive(); if(state.view !== 'live') load(true); else toast('Live activity refreshed');});
+  $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadResponseSheet();return;}loadActivity(); loadLive(); if(!['live','journeys'].includes(state.view)) load(true); else toast('Live activity refreshed');});
   $('#theme').addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = dark ? 'light' : 'dark';
@@ -738,11 +760,32 @@
     const a = document.createElement('a'); a.href = url; a.download = `hisanali-${state.view}-${state.report.mode}-${state.report.periods.ga.endDate}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
     toast(`Exported ${number(rows.length)} rows to CSV`);
   });
-  render(); load(); loadLive(); loadActivity();loadJourneys();loadInbox();
-  setInterval(loadJourneys,5000);
-  setInterval(()=>{if(!document.hidden&&state.view==='enquiries'&&!state.enquiryDirty&&!document.activeElement?.matches('input,select,textarea'))loadInbox(state.inboxMode==='sheet');},30000);
-  setInterval(loadActivity,5000);
-  setInterval(loadLive,30000);
-  setInterval(()=>{if(!document.hidden && !state.busy && state.view !== 'live') load(true);},300000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden) { loadLive(); loadActivity(); }});
+  const initial = new URLSearchParams(location.search);
+  const report=document.body.dataset.report;
+  const requested = report || initial.get('view');
+  if(report){
+    const days=Number(initial.get('days'));
+    if([7,28,90,180,365].includes(days)){state.days=days;$('#period').value=String(days);}
+    for(const id of ['country','device']){
+      const select=$('#'+id),value=initial.get(id)||'';if([...select.options].some(o=>o.value===value))select.value=value;
+    }
+    state.compare=initial.get('compare')!=='0';$('#compare').checked=state.compare;
+    $('#report-switch').onchange=e=>location.assign(reportAddress(e.target.value));
+    document.querySelectorAll('[data-report-target]').forEach(a=>a.addEventListener('click',()=>{a.href=reportAddress(a.dataset.reportTarget)}));
+    document.querySelectorAll('[data-return-reports]').forEach(a=>a.addEventListener('click',()=>{const u=new URL(a.href);if([7,28,90].includes(state.days))u.searchParams.set('days',state.days);if(initial.has('through'))u.searchParams.set('through',initial.get('through'));a.href=u;}));
+  }
+  if (requested === 'sheet') {
+    state.view = 'enquiries';
+    loadResponseSheet();
+  } else if (Object.hasOwn(views, requested) && requested !== 'enquiries') {
+    state.view = requested;
+    if (requested === 'journeys') state.visit = initial.get('visit');
+  }
+  render(); if(state.view!=='journeys')load(); if(state.view!=='journeys')loadLive(); if(['live','leads','overview','sources'].includes(state.view))loadActivity(); if(state.view==='journeys')loadJourneys();
+  setInterval(()=>{if(state.view==='journeys')loadJourneys();},5000);
+  setInterval(()=>{if(!document.hidden&&state.view==='enquiries'&&!document.activeElement?.matches('input,select,textarea'))loadResponseSheet();},30000);
+  setInterval(()=>{if(['live','leads','overview','sources'].includes(state.view))loadActivity();},5000);
+  setInterval(()=>{if(state.view!=='journeys')loadLive();},30000);
+  setInterval(()=>{if(!document.hidden && !state.busy && !['live','journeys'].includes(state.view)) load(true);},300000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden && state.view!=='journeys') { loadLive(); if(['live','leads','overview','sources'].includes(state.view))loadActivity(); }});
 })();

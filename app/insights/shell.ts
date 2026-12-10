@@ -1,4 +1,5 @@
-function escape(value: string) { return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!)); }
+import { accountMenu, escapeHtml } from './account';
+import { reportGroups, reportHref } from './report-directory';
 const svg = (path: string, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const icons = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M19 12H5M11 18l-6-6 6-6"/>', out: '<path d="M7 17 17 7M8 7h9v9"/>',
@@ -10,41 +11,26 @@ const icons = {
 };
 const google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
-function login(options: { ready: boolean; preview: boolean; error?: string }) {
-  return `<main class="login" id="main">
-  <section class="login-art" aria-hidden="true">
-    <div class="art-glow"></div>
-    <a class="login-logo" href="/" tabindex="-1"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio admin</small></span></a>
-    <div class="art-copy"><span class="pill">${svg(icons.sparkle)}Private analytics workspace</span><p class="art-title">Your growth,<br><em>in focus.</em></p><p>Traffic, enquiries and search visibility for hisanali.com — gathered into one calm, private place.</p></div>
-    <svg class="art-chart" viewBox="0 0 600 220" preserveAspectRatio="none"><defs><linearGradient id="art-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfff63" stop-opacity=".35"/><stop offset="1" stop-color="#dfff63" stop-opacity="0"/></linearGradient></defs><path d="M0 180 C60 170 90 120 150 130 S250 160 300 110 S400 60 450 80 S540 40 600 20 V220 H0Z" fill="url(#art-fill)"/><path class="art-line" d="M0 180 C60 170 90 120 150 130 S250 160 300 110 S400 60 450 80 S540 40 600 20" fill="none" stroke="#dfff63" stroke-width="3" stroke-linecap="round"/><path d="M0 200 C80 195 120 170 190 175 S300 190 360 160 S470 130 600 110" fill="none" stroke="#9dd4ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="6 8"/></svg>
-    <ul class="art-tags"><li><i class="dot c-sky"></i>Traffic</li><li><i class="dot c-peach"></i>Leads</li><li><i class="dot c-pink"></i>Search</li><li><i class="dot c-mint"></i>Realtime</li></ul>
-  </section>
-  <section class="login-panel">
-    <div class="login-card">
-      <span class="mark mark-lg" aria-hidden="true">h.</span>
-      <p class="eyebrow">Welcome back</p>
-      <h1>Sign in to your dashboard</h1>
-      <p class="lead">Only the verified owner account can open these reports.</p>
-      ${options.error ? `<div class="alert" role="alert">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>')}<span>${escape(options.error)}</span></div>` : ''}
-      ${options.ready
-        ? `<a class="btn btn-google" href="/admin/login/">${google}<span>Continue with Google</span>${svg(icons.arrow)}</a>`
-        : `<div class="callout">${svg(icons.lock)}<div><b>Google connection needed</b><p>The dashboard is ready. Add the Google OAuth client and session secret to enable private sign-in.</p></div></div>`}
-      ${options.preview ? `<a class="btn btn-ghost" href="/admin/?demo=1">${svg(icons.eye)}<span>Explore the local preview</span>${svg(icons.arrow)}</a><p class="fine">The preview uses clearly labelled sample data.</p>` : ''}
-      <ul class="trust"><li>${svg(icons.shield)}Owner-only</li><li>${svg(icons.lock)}Encrypted session</li><li>${svg(icons.eye)}Read-only access</li></ul>
-    </div>
-    <a class="back-site" href="/">${svg(icons.back)}Back to hisanali.com</a>
-  </section>
-</main>`;
+function login(options: {ready:boolean;preview:boolean;error?:string;returnQuery?:string}) {
+ const next=options.returnQuery?'?'+escapeHtml(options.returnQuery):'';
+ return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
+ <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to manage enquiries and follow-ups.</p>
+ ${options.error?`<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>`:''}
+ ${options.ready?`<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>`:'<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
+ ${options.preview?'<a class="preview-signin" href="/admin/?demo=1">Explore with fictional enquiries <i data-ui-arrow="right" aria-hidden="true"></i></a>':''}</section>
+ <figure class="signin-portrait"><img src="/desk/img/portrait-hero.webp" alt=""><figcaption>Hisan Ali <span>hisanali.com</span></figcaption></figure></div></main>`;
 }
 
-function app(options: { mode: 'demo' | 'live' }) {
+function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
   const demo = options.mode === 'demo';
+  const back='/admin/?view='+(options.report==='sources'?'sources':'overview')+(demo?'&amp;demo=1':'');
+  const reportNav=options.report?reportGroups.map(group=>`<p>${group.title}</p>${group.items.map(([id,name])=>`<a class="nav-item" data-report-target="${id}" href="${reportHref(id,demo)}" ${id===options.report?'aria-current="page"':''}>${name}</a>`).join('')}`).join(''):'';
   return `<div class="app">
 <aside class="sidebar" aria-label="Admin navigation">
   <a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
   <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? 'Preview workspace' : 'Connected workspace'}</small></span>${svg(icons.out)}</a>
-  <p class="nav-label">Reports</p>
-  <nav id="nav" aria-label="Analytics views"></nav>
+  ${options.report?`<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'All reports'}</a>`:'<p class="nav-label">Reports</p>'}
+  <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
   <div class="side-foot">
     <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">—</b> GA4 · last 30 min</span></div>
     <p class="shortcut">Press <kbd>1</kbd>–<kbd>9</kbd> to switch views</p>
@@ -58,15 +44,15 @@ function app(options: { mode: 'demo' | 'live' }) {
       <button class="live-chip" id="live-chip" data-view="live" title="GA4 active users in the last 30 minutes"><span class="pulse"></span><b id="live-chip-count">—</b><span class="live-label">GA4 · 30m</span></button>
       <span class="mode-chip ${demo ? 'is-demo' : ''}">${demo ? 'Sample data' : `${svg(icons.lock)}Private`}</span>
       <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Toggle theme">${svg(icons.moon, 'i i-moon')}${svg(icons.sun, 'i i-sun')}</button>
-      <span class="avatar" title="Hisan Ali · Administrator">HA</span>
-      ${options.mode === 'live' ? `<form action="/admin/logout/" method="post"><button class="icon-btn" aria-label="Sign out" title="Sign out">${svg(icons.logout)}</button></form>` : ''}
+      ${accountMenu(demo)}
     </div>
   </header>
   ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data — these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ''}
   <main id="main">
+    ${options.report?`<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'All reports'}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report==='sources'?'<option value="sources" selected>Tracking diagnostics</option>':''}${reportGroups.map(group=>'<optgroup label="'+group.title+'">'+group.items.map(([id,name])=>'<option value="'+id+'"'+(options.report===id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('')}</select></label></nav>`:''}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
-      <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export CSV</span></button></div>
+      <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export report CSV</span></button></div>
     </div>
     <section class="toolbar" id="toolbar" aria-label="Report filters">
       <div class="segmented" role="radiogroup" aria-label="Reporting period" id="period-group">
@@ -78,6 +64,7 @@ function app(options: { mode: 'demo' | 'live' }) {
       <button class="text-btn" id="reset" hidden>Clear filters</button>
       <label class="switch"><input type="checkbox" id="compare" checked><span class="track"><span class="thumb"></span></span>Compare with previous period</label>
     </section>
+    <p class="report-export-scope">${options.report==='journeys'?'CSV includes listed visits and the selected timeline.':'CSV includes this report’s retrieved data and matching table rows.'}</p>
     <div id="content" aria-live="polite" aria-busy="true"></div>
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>
@@ -88,7 +75,7 @@ function app(options: { mode: 'demo' | 'live' }) {
 </div>`;
 }
 
-export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="preload" href="/insights/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/insights/dashboard.css"><script src="/insights/theme.js"></script></head>
-<body data-mode="${options.mode}"><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
+export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string; report?: string|null; returnQuery?:string }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css">':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script></head>
+<body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ''}><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode, report:options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }

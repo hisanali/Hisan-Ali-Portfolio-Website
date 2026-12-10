@@ -1,0 +1,156 @@
+import { portfolioRestResponse, enquiryResponse, qaName, qaMessage } from './enquiries';
+
+import { contentScope, contentPaths, contentPeriod } from './content-catalog';
+import { muscatDate, scheduleViews } from './followups';
+
+const inboxPageSize = 25;
+const statuses: Record<string, string> = {
+  open: 'in.(new,read,contacted,qualified)',
+  new: 'eq.new',
+  closed: 'in.(won,lost,spam)',
+  read: 'eq.read',
+  contacted: 'eq.contacted',
+  qualified: 'eq.qualified',
+  won: 'eq.won',
+  lost: 'eq.lost',
+  spam: 'eq.spam',
+};
+const searchFields = [
+  'name',
+  'email',
+  'phone',
+  'subject',
+  'company',
+  'service',
+  'message',
+  'goal',
+  'source_page',
+  'source_path',
+  'source_name',
+  'source_id',
+  'service_name',
+  'service_mix',
+  'market',
+  'language',
+  'website',
+  'budget',
+  'reply',
+];
+
+function quoted(value: string) {
+  return '"' + value.replace(/["\\]/g, '\\$&') + '"';
+}
+
+function visibleEnquiries() {
+  // Postgres uses \y for the word boundary in the existing QA marker.
+  const tests = [
+    ['name', qaName.source],
+    ['message', qaMessage.source.replace('\\b', '\\y')],
+  ];
+  const clauses = tests.map(
+    ([key, pattern]) => `or(details->>${key}.is.null,details->>${key}.not.imatch.${quoted(pattern)})`,
+  );
+  return new URLSearchParams({ and: '(' + clauses.join(',') + ')' });
+}
+
+function exactCount(response: Response) {
+  const count = response.headers.get('content-range')?.match(/\/(\d+)$/);
+  if (!count) throw new Error('Inbox count unavailable');
+  return Number(count[1]);
+}
+
+export function inboxScope(url: URL) {
+  const content = contentScope(url);
+  if (content) return { ...content, report: undefined };
+  if (!url.searchParams.has('report')) return undefined;
+  const report = url.searchParams.get('report');
+  if (report !== 'receipts' && report !== 'won' && report !== 'lost') throw new Error('Invalid report selection');
+  return { ...contentPeriod(url), report, source: undefined };
+}
+
+export function inboxFilters(url: URL) {
+  const page = Number(url.searchParams.get('page') || '1');
+  const scope = inboxScope(url);
+  const filter = url.searchParams.get('filter') || (scope ? 'all' : 'open');
+  const q = (url.searchParams.get('q') || '').trim();
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(page * inboxPageSize) ||
+    (filter !== 'all' &&
+      filter !== 'needs-reply' &&
+      !scheduleViews.includes(filter) &&
+      !Object.hasOwn(statuses, filter)) ||
+    q.length > 100
+  )
+    throw new Error('Invalid inbox filters');
+  return { page, filter, q, ...(scope ? { scope } : {}) };
+}
+
+export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeof inboxFilters>) {
+  const query = visibleEnquiries();
+  const scheduled = scheduleViews.includes(filter);
+  const today = muscatDate();
+  if (scheduled) {
+    query.set('status', statuses.open);
+    const dates: Record<string, string> = {
+      due: 'lte.' + today,
+      overdue: 'lt.' + today,
+      today: 'eq.' + today,
+      upcoming: 'gt.' + today,
+      scheduled: 'not.is.null',
+    };
+    query.set('due_on', dates[filter]);
+  } else if (filter === 'needs-reply') {
+    query.set('status', 'in.(new,read)');
+    query.set('first_replied_at', 'is.null');
+  } else if (filter !== 'all') query.set('status', statuses[filter]);
+  if (q) {
+    const literal = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const fields = searchFields.map((key) => {
+      // Treat spaces in a template name as path separators when searching a source slug.
+      const pattern = ['source_page', 'source_path', 'source_id', 'service'].includes(key)
+        ? literal.replace(/\s+/g, '[- /]+')
+        : literal;
+      return `details->>${key}.imatch.${quoted(pattern)}`;
+    });
+    if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(q)) fields.push('id.eq.' + q);
+    if (scheduled) fields.push('next_action.imatch.' + quoted(literal));
+    query.set('or', '(' + fields.join(',') + ')');
+  }
+  query.set('order', scheduled ? 'due_on.asc,created_at.desc,id.desc' : 'created_at.desc,id.desc');
+  query.set('limit', String(inboxPageSize));
+  query.set('offset', String((page - 1) * inboxPageSize));
+  let response: Response;
+  if (scope) {
+    const args = { p_start: scope.start, p_end: scope.end };
+    if (scope.source) {
+      response = await portfolioRestResponse(
+        'rpc/portfolio_content_inbox?' + query,
+        'POST',
+        { ...args, p_catalogue: contentPaths, p_source: scope.source },
+        'count=exact',
+      );
+    } else if (scope.report === 'receipts') {
+      response = await portfolioRestResponse('rpc/portfolio_content_eligible?' + query, 'POST', args, 'count=exact');
+    } else {
+      response = await portfolioRestResponse(
+        'rpc/portfolio_outcome_inbox?' + query,
+        'POST',
+        { ...args, p_outcome: scope.report },
+        'count=exact',
+      );
+    }
+  } else {
+    response = await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
+  }
+  if (!response.ok && response.status !== 416) throw new Error('Inbox unavailable');
+  const total = exactCount(response);
+  return {
+    rows: response.ok ? await response.json() : [],
+    total,
+    page,
+    pageSize: inboxPageSize,
+    generatedAt: new Date().toISOString(),
+  };
+}

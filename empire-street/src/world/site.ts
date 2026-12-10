@@ -428,9 +428,9 @@ export class Site {
     return { x: this.wx(this.def.shell.meter ?? this.def.shell.door[1] + 1.0), z: 0.36 };
   }
 
-  /** Where the waste bin stands, on the pavement just west of the door. */
+  /** Where players and cleaners can reach the outdoor waste bin. */
   get bin(): { x: number; z: number } {
-    return { x: this.wx(this.def.shell.door[0] - 0.75), z: 0.4 };
+    return { x: this.wx(this.def.shell.bin ?? this.def.shell.door[0] - 0.75), z: 0.4 };
   }
 
   get left() { return this.x0 - (this.def.shell.forecourt ?? 0); }

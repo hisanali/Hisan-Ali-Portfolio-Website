@@ -1,3 +1,4 @@
+import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
 import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
@@ -43,6 +44,8 @@ export class EmpireRoom {
     this.sql = ctx.storage.sql;
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS beach_picnics (player INTEGER PRIMARY KEY, served INTEGER NOT NULL)');
+    this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS one_beach_spread ON beach_picnics(served) WHERE served=1');
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_matches (kind TEXT PRIMARY KEY, data TEXT, seen INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, world TEXT)');
     this.sql.exec(
@@ -51,6 +54,30 @@ export class EmpireRoom {
   }
   sockets() {
     return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && s.deserializeAttachment()?.number);
+  }
+  picnicState() {
+    // Bags survive leaving the room. Only people currently here need to be sent to a renderer.
+    const members = this.sockets().map(s => s.deserializeAttachment().number);
+    const visible = members.length ? ' OR player IN (' + members.map(() => '?').join(',') + ')' : '';
+    const rows = this.sql.exec('SELECT player,served FROM beach_picnics WHERE served=1' + visible, ...members).toArray();
+    return { packed:rows.filter(r=>!r.served).map(r=>r.player), served:rows.some(r=>!!r.served) };
+  }
+  picnicAction(socket, player, action) {
+    const state = this.picnicState();
+    const members = this.sockets().map(peer => peer.deserializeAttachment());
+    const occupied = members.some(p => restById(p.rest)?.kind === 'picnic');
+    if (!player.pose || player.pose.cycling || player.rest || player.water || player.driver || player.car?.driving ||
+        members.some(p=>p.car?.guest === player.number) || !['collect','serve','tidy'].includes(action) ||
+        (action==='serve' && members.some(p=>p.car && blocksMove(picnicFootprint,carBody(p.car.x,p.car.z,p.car.rot)))) ||
+        picnicPrompt(player.pose,state.packed.includes(player.number),state.served,occupied) !== action) {
+      send(socket,{ type:'picnic', state });
+      return;
+    }
+    // A synchronous write completes before the next socket's action can claim the same blanket.
+    if (action === 'collect') this.sql.exec('INSERT INTO beach_picnics(player,served) VALUES(?,0)', player.number);
+    else if (action === 'serve') this.sql.exec('UPDATE beach_picnics SET served=1 WHERE player=? AND served=0', player.number);
+    else this.sql.exec('DELETE FROM beach_picnics WHERE served=1');
+    this.broadcast({type:'picnic',state:this.picnicState(),by:player.number,action});
   }
   gardenGame(socket, player, event) {
     const kind = event.kind;
@@ -152,7 +179,11 @@ export class EmpireRoom {
     if (event.id !== null) {
       if (!requested || !player.pose || player.driver || player.car?.driving || player.water ||
           !canReachSpot(player.pose, requested)) return send(socket,{type:'restBusy', request:event.request});
-      if (requested.kind !== 'beach') {
+      if (requested.kind === 'picnic') {
+        if (!this.picnicState().served || player.pose.cycling ||
+            this.sockets().some(p => p.deserializeAttachment().car?.guest === player.number))
+          return send(socket,{type:'restBusy', request:event.request});
+      } else if (requested.kind !== 'beach') {
         const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
         const built = world && JSON.parse(world).home?.built;
         if (!built?.[requested.kind === 'bed' ? 'bedroom' : 'bathroom'])
@@ -261,11 +292,14 @@ export class EmpireRoom {
       s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
-      send(s, { type: 'welcome', number, host, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      const picnic = this.picnicState();
+      send(s, { type: 'welcome', number, host, picnic, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
+      if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
     if (!a.number) return;
+    if (m.type === 'picnic') { this.picnicAction(s,a,m.action); return; }
     if (m.type === 'garden') { this.gardenGame(s,a,m); return; }
     if (m.type === 'ping') {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);

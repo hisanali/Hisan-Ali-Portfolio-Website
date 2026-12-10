@@ -1,3 +1,919 @@
+// app/templates-catalog.ts
+var templates = [
+  {
+    slug: "lawha-builder",
+    name: "Website Builder",
+    type: "app",
+    business: "software",
+    kind: "Online tool",
+    look: "Build your own site by drag and drop",
+    style: "minimal",
+    tags: ["Tool", "Drag and drop", "Saves online"],
+    line: "A website builder that runs in the browser: drag sections and blocks onto the page, type straight on it, add pages, restyle everything, then download the site or share it by link.",
+    text: "The page being built sits in the middle on a real phone, tablet or laptop frame, with sections and blocks to drag in on the left and settings on the right. Click any text to rewrite it where it stands, with bold, italic and links. Fourteen section types (hero, about, services, steps, gallery, reviews, numbers, questions, prices, contact and more) each come in a few layouts, and a blank section takes headings, text, buttons, pictures and lists in up to three columns. Pictures upload from the device and can be moved and zoomed inside their frame; a logo, the menu and the footer are shared by every page. A site can have up to eight pages that link to each other, and one Style panel changes colours, fonts, corners, spacing and text size everywhere, including a right-to-left Arabic mode. Five ready-made sites give a head start. Everything undoes, and the work is kept in the browser. When it is done, the site downloads as plain HTML files, or is saved online behind a private link that opens the same design on another device.",
+    features: ["Drag sections and blocks onto the page, and reorder them by their handles", "Edit any text in place, with bold, italic and links", "Fourteen section types with several layouts each, plus free-form columns", "Upload pictures and a logo; move and zoom photos inside their frames", "Up to eight pages with a shared header, menu and footer", "Seven colour palettes, nine font pairs, corners, spacing and text size", "Arabic, right to left, with Arabic fonts", "Five ready-made sites to start from", "Preview on phone, tablet and laptop; undo and redo for everything", "Download as HTML files, or save online and share by link"],
+    sections: ["Add", "Pages", "Style", "Templates", "Preview", "Finish"],
+    palette: [["#f1f1ee", "Workbench"], ["#14171f", "Ink"], ["#2457f5", "Signal blue"], ["#ffffff", "Panel"]],
+    fonts: [["Instrument Sans", "The editor"], ["Fraunces", "Default headings"], ["Figtree", "Default text"]],
+    tone: "#f1f1ee",
+    ink: "#2457f5"
+  },
+  {
+    slug: "sidra-tailors",
+    name: "Sidra Tailors",
+    type: "app",
+    business: "retail",
+    kind: "Tailor shop",
+    look: "Made-to-measure designer in 3D",
+    style: "3d",
+    tags: ["Tool", "Live 3D garment", "Live price"],
+    line: "A dishdasha and abaya designer: pick the style, cloth and details, enter your measurements, and watch a 3D garment and the price change as you go.",
+    text: "The garment stands on a tailor's form in a 3D tailor's shop (walnut shelves of folded cloth, a brass rail of finished pieces, a wool rug, window light through a carved screen) on one side and the order book sits on the other. Drag to turn it round. Every choice rebuilds it straight away: four dishdasha styles (Omani, Emirati, Saudi, Kuwaiti) and three abaya cuts, seven cloths, the colour, the embroidery and its thread, the tassel, cuffs, buttons and pockets, or sleeves, lace, crystals and a matching sheila. The camera moves in close to the part you are changing, and the cloth is cut to the numbers: real folds, real shadows, a woven surface. Measurements start from your height and build, then you fine-tune each one while a ruler shows where it is taken and the cut follows the numbers. The last step is a tailor's order slip with every line priced in OMR, a discount for three or more, express stitching, ready dates that skip Friday, and collection or delivery. The design is saved in the page link, so a customer can send it to the family before ordering.",
+    features: ["A 3D garment built live from your choices, on a tailor's form you can turn", "Four dishdasha styles and three abaya cuts", "Cloth, colour, embroidery, tassel, cuffs, buttons, trims and a matching kumma or sheila", "Zooms to the neck, sleeve or hem as you change it", "Measurements from your height, then fine-tuned in cm or inches with a ruler on the garment", "A priced order slip in OMR with ready dates, express and delivery", "A link that brings the same design back", "Works on a phone with the garment pinned at the top"],
+    sections: ["Style", "Cloth", "Details", "Fit", "Order"],
+    palette: [["#e9e4da", "Plaster"], ["#1f1d1a", "Ink"], ["#1e4a3b", "Bottle green"], ["#8a6a3a", "Brass"]],
+    fonts: [["Newsreader", "Headings"], ["Hanken Grotesk", "Everything else"], ["Noto Naskh Arabic", "Arabic name"]],
+    tone: "#e9e4da",
+    ink: "#1e4a3b"
+  },
+  {
+    slug: "fanoos-home",
+    name: "Fanoos Home",
+    type: "app",
+    business: "software",
+    kind: "Smart home app",
+    look: "Phone app beside a live 3D villa",
+    style: "3d",
+    tags: ["App", "Live 3D villa", "Day and night"],
+    line: "A real-feeling smart home app on a phone, next to a 3D villa that changes the moment you tap.",
+    text: "On a laptop the app sits in a phone beside a live 3D model of the villa; on a phone it is the whole screen, with the villa at the top of Home. The house is built like an architectural model: plaster walls with windows and linen curtains, oak and marble floors, a majlis with low seating and brass lanterns, beds, a kitchen, a sunken pool, a pergola, palms and a solar carport. Walls between you and the room you are looking at drop to a low section, so you can always see in. The app works like the one on your phone: device tiles you tap to switch and press to open, bottom sheets with a tall brightness slider, warm-to-daylight colour, an AC dial and curtain control, and scenes like Film or Goodnight that ripple through the house. Scrub the time of day and the sun moves, shadows turn, windows glow at dusk and the garden lights itself. Energy charts the day against the solar panels, Security has a drawn gate camera where a courier rings, and Install ends with an OMR quote and a home visit booking.",
+    features: ["A live 3D villa: drag to look around, tap a room to go in", "Device tiles: tap to switch, press for a bottom sheet", "A tall brightness slider, light colour from candle to daylight, an AC dial with fan modes and curtains you open by the percent", "Scenes and five automations that run as the day plays", "A time of day control: the sun moves, shadows turn, rooms glow at night", "Energy against solar with the biggest users and a bill estimate", "Gate camera with a courier at the bell, door locks and a three-mode alarm", "Install planner with an OMR quote and a home visit booking"],
+    sections: ["Home", "Automations", "Energy", "Security", "Install"],
+    palette: [["#f3f2ef", "Warm white"], ["#1c1c1e", "Ink"], ["#d9761c", "Lantern orange"], ["#0a84ff", "Cool blue"]],
+    fonts: [["Inter", "Everything in the app"]],
+    tone: "#f3f2ef",
+    ink: "#d9761c"
+  },
+  {
+    slug: "nagham-keys",
+    name: "Nagham Keys",
+    type: "website",
+    business: "education",
+    kind: "Music school",
+    look: "Toy keyboard you can play",
+    style: "playful",
+    tags: ["A piano you can play", "Records and teaches", "Six instrument sounds"],
+    line: "A real piano on the page: six sounds, drum beats, recording, and tunes it teaches you key by key.",
+    text: "The page is a chunky plastic school keyboard on a yellow poster, with a small green screen, faders and rubber buttons. Visitors play it with the mouse, the computer keyboard or several fingers on a phone, and every sound is made in the browser with no audio files to load. They can change the instrument, hold the sustain pedal, add room echo, light up a scale, turn one key into a chord, play over a drum beat, record a take and loop it, or let the page teach them a tune one glowing key at a time. Lessons and prices sit right under the keys.",
+    features: ["A piano played by mouse, computer keyboard or many fingers at once", "Six sounds: grand piano, electric piano, organ, soft strings, music box, plucked", "Sustain pedal, room echo, octave shift and volume", "Scale lights (including Hijaz), one-key chords and key names", "Four drum beats, a metronome and a tempo slider", "Record, play back and loop, plus four tunes it can teach or play"],
+    sections: ["The piano", "Lessons", "Visit"],
+    palette: [["#f5c518", "Poster yellow"], ["#141414", "Ink"], ["#e9e6dc", "Keyboard plastic"], ["#d8361f", "Felt red"]],
+    fonts: [["Bricolage Grotesque", "Headings"], ["Instrument Sans", "Text"], ["VT323", "Screen"], ["Caveat", "Handwritten notes"]],
+    tone: "#f5c518",
+    ink: "#141414"
+  },
+  {
+    slug: "dawwar-clay",
+    name: "Dawwar",
+    type: "website",
+    business: "leisure",
+    kind: "Pottery studio",
+    look: "3D pottery wheel",
+    style: "3d",
+    tags: ["3D you shape yourself", "Class booking", "Arabic switch"],
+    line: "Throw a pot on a spinning 3D wheel, glaze it, fire it, then book a class with it.",
+    text: "The page opens on a potter's wheel with wet clay turning on it. Drag the wall in or out, pull the rim up, and the pot changes under your hands while its height, width and volume are measured live. Lean it out too far and it collapses, as real clay does. Pick a glaze, fire it in three seconds and take the finished pot into a class booking.",
+    features: ["A 3D wheel where visitors shape the clay by dragging it", "Live measurements: height, width, how much it holds, clay weight", "Wet clay that wobbles and collapses if it leans too far", "Six glazes with a kiln firing, and the pot shrinks as real stoneware does", "Class booking in OMR that carries the visitor's own pot", "English and Arabic switch, and a drawn version where 3D is not available"],
+    sections: ["The wheel", "How it goes", "Classes", "Shapes to try", "Book", "Visit"],
+    palette: [["#1d1815", "Studio dark"], ["#dfe9df", "Celadon page"], ["#2440b8", "Cobalt"], ["#f2a03d", "Kiln glow"]],
+    fonts: [["Familjen Grotesk", "Headings and text"], ["Courier Prime", "Kiln tags"], ["IBM Plex Sans Arabic", "Arabic"]],
+    tone: "#3a2418",
+    ink: "#f2a03d"
+  },
+  {
+    slug: "lujain-reef",
+    name: "Lujain Reef",
+    type: "website",
+    business: "hospitality",
+    kind: "Dive resort",
+    look: "Cinematic 3D dive",
+    style: "cinematic",
+    tags: ["3D scroll film", "Pick your table", "Arabic switch"],
+    line: "Dive from an island resort to a glass dome on the seabed, then pick your table.",
+    text: "Scroll from golden hour above a turquoise lagoon, past the jetty and dive boat, down through the surface and along a living reef to a glass-domed restaurant fourteen metres down. Tap any table to sit at it and see its real view through the glass, then book dinner, dives and courses.",
+    features: ["A 3D scroll film from above the island to a restaurant on the seabed", "A living reef with schools of fish, rays and light from the surface", "Tap a table in 3D and see its real view through the glass", "Dinner booking with sittings, menus and a live OMR total", "Dives and courses, villas, a dive site map and conditions by month", "English and Arabic switch"],
+    sections: ["The dive", "Dine below", "Dives and courses", "Villas", "Dive sites", "Conditions"],
+    palette: [["#04192b", "Abyss navy"], ["#2ec4c0", "Lagoon turquoise"], ["#f0a868", "Golden-hour coral"], ["#f4ede1", "Pearl sand"]],
+    fonts: [["Gloock", "Headings"], ["Mulish", "Text"], ["El Messiri", "Arabic headings"], ["Vazirmatn", "Arabic text"]],
+    tone: "#0b3a52",
+    ink: "#2ec4c0"
+  },
+  {
+    slug: "saat-atelier",
+    name: "Saat Atelier",
+    type: "shop",
+    business: "retail",
+    kind: "Watchmaker",
+    look: "3D watch film and configurator",
+    style: "3d",
+    tags: ["Online shop", "3D configurator", "Arabic switch"],
+    line: "Scroll in through the crystal to the ticking movement, then build your own watch.",
+    text: "A watch rests on a leather tray under a spotlight. Scroll and the camera circles the case, pushes in through the sapphire crystal, lifts the dial to show the movement ticking, takes every layer apart and turns to the engraved rotor. Then build your own in 3D and check out.",
+    features: ["A 3D scroll film from the case to the beating movement", "An exploded view of every part, layer by layer", "Build your watch in 3D: metal, dial, numerals, hands, strap", "Caseback engraving drawn onto the 3D watch, and a wrist view", "Shop, bag and checkout with boutique pickup and fitting", "English and Arabic switch, with Arabic-Indic numerals"],
+    sections: ["The film", "Collection", "Build yours", "Calibre", "Servicing", "Visit"],
+    palette: [["#0e0d0c", "Obsidian"], ["#efe7d8", "Parchment"], ["#c9a56a", "Champagne gold"], ["#16233f", "Midnight dial"]],
+    fonts: [["Gilda Display", "Headings and numerals"], ["Work Sans", "Text"], ["Amiri", "Arabic"]],
+    tone: "#1c1a17",
+    ink: "#c9a56a"
+  },
+  {
+    slug: "husn-noor",
+    name: "Husn Al Noor",
+    type: "website",
+    business: "culture",
+    kind: "Heritage museum",
+    look: "3D heritage walk-through",
+    style: "3d",
+    tags: ["3D walk-through", "Timed tickets", "Arabic switch"],
+    line: "Walk into a fort at golden hour and pick a piece of the collection up.",
+    text: "Scroll across the oasis road as the light turns gold, through a carved teak gate that swings open, across the courtyard and up into a lantern-lit tower. Lift any piece out of its case and turn it in your hands, then climb to the roof as night falls and book a timed ticket.",
+    features: ["A 3D walk from the desert approach to the rooftop at night", "Carved gate doors that swing open as you scroll", "Lift five objects out of their cases and turn them in 3D", "Timed tickets with guided tour or audio guide", "Events, school visits and a plan-your-visit guide", "English and Arabic switch, written for both"],
+    sections: ["The walk", "Tickets", "Collection", "What's on", "Story", "Visit"],
+    palette: [["#e8d2ae", "Sarooj plaster"], ["#9a4a26", "Fort clay"], ["#f2a93b", "Lantern amber"], ["#141833", "Night indigo"]],
+    fonts: [["Alegreya", "Headings"], ["Alegreya Sans", "Text"], ["Amiri", "Arabic headings"], ["Noto Naskh Arabic", "Arabic text"]],
+    tone: "#4a2a18",
+    ink: "#f2a93b"
+  },
+  {
+    slug: "tannour-table",
+    name: "Tannour",
+    type: "website",
+    business: "food",
+    kind: "Chef's table restaurant",
+    look: "3D fire-lit kitchen",
+    style: "cinematic",
+    tags: ["3D scroll film", "3D tasting menu", "Seat booking"],
+    line: "Walk from the street into a fire-lit kitchen, then watch each course plate itself.",
+    text: "Scroll from a quiet Muscat street through a glowing door, across the dining room and past the pass to a clay tannour oven, where the first course plates itself. Step through a seven-course menu in 3D that changes for dietary needs, pick a seat at the ten-seat counter and reserve.",
+    features: ["A 3D scroll film from the street to the open kitchen", "A seven-course tasting menu in 3D you can turn", "Dishes that change for vegetarian, no nuts or no shellfish", "Pick your seat at the ten-seat counter in 3D", "Reservation with sittings, pairings and a live OMR total", "English and Arabic switch"],
+    sections: ["The film", "Tasting menu", "Reserve", "The tannour", "Private room", "Gift cards"],
+    palette: [["#121315", "Basalt"], ["#f2ebe0", "Linen"], ["#a9482b", "Clay"], ["#c9a05a", "Brass"]],
+    fonts: [["Gloock", "Headings"], ["Schibsted Grotesk", "Text"], ["Markazi Text", "Arabic"]],
+    tone: "#2a1610",
+    ink: "#e8833a"
+  },
+  {
+    slug: "falak-air",
+    name: "Falak Airways",
+    type: "website",
+    business: "travel",
+    kind: "Airline",
+    look: "Cinematic 3D flight",
+    style: "3d",
+    tags: ["3D scroll film", "Seat selection", "Booking flow"],
+    line: "Scroll from the sky through a window into the cabin, then pick your seat.",
+    text: "Scroll and the camera flies alongside the aircraft at dusk, glides in through a window and walks the Business and Economy cabins. In the cutaway cabin any seat can be tapped to open it in 3D, from flat bed to tray table, and the chosen seat carries into a four-step booking that ends in a boarding pass.",
+    features: ["A 3D scroll film from above the clouds, through a window, into the cabin", "72 seats you can open in 3D or pick on an accessible seat plan", "Window, aisle, extra legroom and Business filters", "Booking with fares, passengers, review and a drawn boarding pass", "Route map, cabin experience, loyalty club and flight status", "English and Arabic switch"],
+    sections: ["The film", "Book", "Destinations", "Experience", "Falak Club", "Flight status"],
+    palette: [["#0a1030", "Midnight"], ["#1b2a6b", "Twilight"], ["#f4efe6", "Pearl"], ["#d8b97f", "Champagne"]],
+    fonts: [["Encode Sans Expanded", "Headings"], ["Outfit", "Text"], ["Red Hat Mono", "Codes and prices"], ["Almarai", "Arabic"]],
+    tone: "#1b2a6b",
+    ink: "#d8b97f"
+  },
+  {
+    slug: "manara-heights",
+    name: "Manara Heights",
+    type: "website",
+    business: "property",
+    kind: "Apartment building",
+    look: "3D walk-in apartments",
+    style: "3d",
+    tags: ["3D walk-through", "Live availability", "Arabic switch"],
+    line: "A glowing tower you scroll up, then walk into an apartment.",
+    text: "Lit windows are homes still for sale. Scroll up the building at blue hour, glide through a lit window and walk room to room inside a furnished apartment, switching lights, finishes and day or night as you go. Then floor plans, a floor picker, a payment plan and viewing booking.",
+    features: ["3D tower where lit windows are apartments for sale", "Scroll through the glass into a furnished apartment", "Light switches, day and night, curtains and three finishes", "Five apartment types with drawn floor plans and a floor picker", "Payment plan calculator and viewing booking", "English and Arabic switch"],
+    sections: ["The tour", "Apartments", "Floors", "Payment plan", "Location", "Book a viewing"],
+    palette: [["#0c1730", "Dusk navy"], ["#ede4d3", "Sand"], ["#1f6d69", "Lagoon teal"], ["#ffc47a", "Window glow"]],
+    fonts: [["Outfit", "Headings"], ["Readex Pro", "Text and Arabic"]],
+    tone: "#1a2a4a",
+    ink: "#ffc47a"
+  },
+  {
+    slug: "sahra-retreat",
+    name: "Sahra Retreat",
+    type: "website",
+    business: "hospitality",
+    kind: "Desert resort",
+    look: "Cinematic and immersive",
+    style: "cinematic",
+    tags: ["3D scroll film", "Arabic switch", "Live booking"],
+    line: "A desert camp site that plays like a film, from sunset to stars.",
+    text: "Scroll and the sun sets over real-time 3D dunes, the stars come out and the camera glides into camp. Guests pick a tent or villa, add experiences, explore tonight\u2019s sky and book with a live price, in English or Arabic.",
+    features: ["3D dunes that turn from sunset to starry night as you scroll", "Tent and villa picker with nightly rates and what\u2019s included", "Experiences and spa treatments you add to your stay", "Live star map of tonight\u2019s sky with Arabic star names", "Booking with a date calendar, availability and a live OMR total", "English and Arabic switch with right-to-left layout"],
+    sections: ["The film", "Tents and villas", "Experiences", "Tonight\u2019s sky", "Dining", "Spa", "Booking"],
+    palette: [["#f3a86f", "Apricot dusk"], ["#1d1a4a", "Indigo night"], ["#0b0a22", "Midnight"], ["#f7f0e3", "Starlight"]],
+    fonts: [["Italiana", "Headings"], ["Albert Sans", "Text"], ["Reem Kufi", "Arabic headings"], ["Tajawal", "Arabic text"]],
+    tone: "#3a2440",
+    ink: "#f3a86f"
+  },
+  {
+    slug: "lulu-salon",
+    name: "Lulu",
+    type: "app",
+    business: "beauty",
+    kind: "Salon booking app",
+    look: "Soft 3D clay",
+    style: "clay",
+    tags: ["App", "Try a look", "Booking"],
+    line: "A squishy pastel salon app where you try a look, then book it.",
+    text: "Clients try nail shapes, hair colours and lip shades on a drawn hand and face, then book that look in one tap with the right stylist and time. Glossy 3D clay shapes squish when tapped, and on a laptop it becomes a full web app.",
+    features: ["Try a look: nails, hair, lips and brows that change live", "Book a saved look in one tap with the right stylist", "Services, stylists, a 14-day strip and real time slots", "Visits with reschedule, cancel and book again", "Loyalty pearls and a gift card designer", "3D clay shapes that squish when tapped"],
+    sections: ["Welcome", "Home", "Book", "Try a look", "Visits", "Profile"],
+    palette: [["#c8b4f4", "Lilac clay"], ["#ffc4a3", "Peach clay"], ["#b2e8d2", "Mint clay"], ["#fcf8f5", "Pearl"]],
+    fonts: [["Bagel Fat One", "Headings and numbers"], ["Rubik", "App text"]],
+    tone: "#e6dcfb",
+    ink: "#6a4bd1"
+  },
+  {
+    slug: "kinetic-press",
+    name: "Kinetic Press",
+    type: "app",
+    business: "design",
+    kind: "Motion studio",
+    look: "Kinetic poster archive",
+    style: "motion",
+    tags: ["Poster archive", "Motion editor", "Video export"],
+    line: "Turn a still print into a moving edition.",
+    text: "Browse nine original poster editions, direct seven motion scores, import your own artwork and export a still or a four-second loop.",
+    features: ["Nine original prints and seven motion scores", "Scroll-driven print archive and interactive optical effects", "Local image import, titles, paper colours and playback speed", "Square, portrait and widescreen PNG or motion exports", "Counting loader, chapter rail, and headings whose letters scatter and assemble", "Prices that roll like a counter when you switch quantity"],
+    sections: ["Archive", "Motion scores", "Cutting table", "Direction desk", "Output room", "Prices"],
+    palette: [["#f5f5f7", "Stock"], ["#171719", "Ink"], ["#ecff59", "Acid"]],
+    fonts: [["Geist", "Display and interface"]],
+    tone: "#f5f5f7",
+    ink: "#171719"
+  },
+  {
+    slug: "qamar-motors",
+    name: "Qamar Motors",
+    type: "website",
+    business: "automotive",
+    kind: "Car rental",
+    look: "3D showroom",
+    style: "3d",
+    tags: ["3D configurator", "Rental builder", "Lease calculator"],
+    line: "A night showroom where you spec a 3D car, then rent it.",
+    text: "A real-time 3D car you can turn, repaint, change the wheels and switch the lights on. Below it, a fleet with compare, a step-by-step rental builder that totals the price in OMR as you go, and a lease calculator with an animated chart.",
+    features: ["3D car you can turn, repaint and light up", "Wheels, interior and four camera views", "Fleet filters and a side-by-side compare", "Rental builder with insurance, extras and a live OMR total", "Lease calculator with an animated chart", "Branches with open-now status and a chat button"],
+    sections: ["3D showroom", "Fleet and compare", "Rent", "Lease", "Branches", "Questions"],
+    palette: [["#0b0d10", "Graphite"], ["#2a3038", "Gunmetal"], ["#d5dbe3", "Chrome silver"], ["#ff5b2e", "Ignition orange"]],
+    fonts: [["Michroma", "Headings and prices"], ["Titillium Web", "Text"], ["Azeret Mono", "Specs and labels"]],
+    tone: "#2a3038",
+    ink: "#ff5b2e"
+  },
+  {
+    slug: "mirage-fest",
+    name: "Mirage Fest",
+    type: "shop",
+    business: "events",
+    kind: "Music festival",
+    look: "Psychedelic and generative",
+    style: "psychedelic",
+    tags: ["Visuals that react to music", "Tickets", "Merch"],
+    line: "A festival shop where the whole site pulses to the music.",
+    text: "A liquid chrome background follows your pointer and pulses to a music loop made live in the browser. Preview any act to change the sound, star sets to build your schedule, then buy tickets, add-ons and merch through a full checkout with an e-ticket.",
+    features: ["Moving background that reacts to the pointer and the music", "A music loop made in the browser, with a preview for every act", "Timetable that builds My schedule and warns about clashes", "Tickets with stock bars, add-ons and a merch shop", "Checkout with promo codes and an e-ticket", "Festival map with tappable pins"],
+    sections: ["Hero and countdown", "The festival", "Line-up and timetable", "Tickets", "Merch", "Map and questions"],
+    palette: [["#0b0618", "Midnight ink"], ["#3ef2d0", "Mirage teal"], ["#c9b8ff", "Chrome lilac"], ["#ff4fb8", "Sunset magenta"]],
+    fonts: [["Unbounded", "Headings"], ["Space Grotesk", "Text"], ["Syne Mono", "Labels and times"]],
+    tone: "#2a0f3a",
+    ink: "#3ef2d0"
+  },
+  {
+    slug: "forma-studio",
+    name: "Forma",
+    type: "website",
+    business: "design",
+    kind: "Architecture studio",
+    look: "Architectural monochrome",
+    style: "monochrome",
+    tags: ["3D build on scroll", "Before and after", "Fee estimator"],
+    line: "An architect\u2019s site where a house builds itself as you scroll.",
+    text: "Scrolling assembles a 3D courtyard house, from blueprint lines to a lit building at dusk, with markers that explain how it stays cool. Then a project index with before and after views, a process timeline and a fee estimator that leads into a consultation.",
+    features: ["3D house that builds itself as you scroll", "Markers that explain shade, airflow and the courtyard", "Project index with drawn plans and a before and after slider", "Fee estimator in OMR that leads into a consultation", "Process timeline, team and journal"],
+    sections: ["The build", "Studio", "Projects", "Process", "Plan your project", "Team", "Journal"],
+    palette: [["#f2f0eb", "Chalk"], ["#d6d2ca", "Concrete"], ["#151514", "Graphite"], ["#b4532a", "Terracotta"]],
+    fonts: [["Epilogue", "Headings and numerals"], ["Albert Sans", "Text"], ["Azeret Mono", "Blueprint labels"]],
+    tone: "#d6d2ca",
+    ink: "#151514"
+  },
+  {
+    slug: "side-a",
+    name: "Side A",
+    type: "app",
+    business: "leisure",
+    kind: "Record studio",
+    look: "Independent record workshop",
+    style: "retro",
+    tags: ["Beat machine", "Cover designer", "WAV export"],
+    line: "Make a beat, design the sleeve and take the record home.",
+    text: "Build a sixteen-step beat, audition it on a moving turntable, design a record sleeve and download your audio and cover artwork.",
+    features: ["Four instruments and sixteen editable steps", "Three original starting grooves and sleeve illustrations", "Editable tempo, release title and artist", "Local session saving, WAV and PNG exports"],
+    sections: ["Turntable", "Record crate", "Beat desk", "Pressing room"],
+    palette: [["#f4f0df", "Paper"], ["#f05a31", "Persimmon"], ["#222620", "Vinyl"]],
+    fonts: [["Geist", "Interface"], ["Georgia", "Display accent"]],
+    tone: "#e4d4ae",
+    ink: "#b13820"
+  },
+  {
+    slug: "bloom-bay",
+    name: "Bloom & Bay",
+    type: "shop",
+    business: "retail",
+    kind: "Florist",
+    look: "Organic and hand-made",
+    style: "organic",
+    tags: ["Bouquet builder", "Same-day slots", "Subscriptions"],
+    line: "A florist shop where you build your own bouquet, stem by stem.",
+    text: "Hand-drawn flowers that sway. Visitors build a bouquet by picking and dragging stems, choose paper, ribbon and size, and write the card, then check out with a same-day delivery slot. A full shop, weekly subscriptions and a care guide complete it.",
+    features: ["Bouquet studio: pick, drag and arrange swaying flowers", "Card message with a live handwritten preview", "Shop with filters, search, wishlist and quick view", "Same-day delivery slots with a 2pm cut-off", "Checkout with cash or card on delivery", "Weekly flower subscriptions"],
+    sections: ["Hero", "Occasions", "Shop", "Bouquet studio", "Subscriptions", "Care guide", "Visit"],
+    palette: [["#f7f0e6", "Rice paper"], ["#f3d4c8", "Blush petal"], ["#46604a", "Deep sage"], ["#9c4327", "Terracotta"]],
+    fonts: [["Young Serif", "Headings and prices"], ["Caveat", "Handwritten notes"], ["Karla", "Text"]],
+    tone: "#f3d4c8",
+    ink: "#9c4327"
+  },
+  {
+    slug: "harf-learn",
+    name: "Harf",
+    type: "app",
+    business: "education",
+    kind: "Kids learning app",
+    look: "Gamified and joyful",
+    style: "gamified",
+    tags: ["App", "Letter tracing", "Arabic and English"],
+    line: "A learning app where kids trace letters and collect stickers.",
+    text: "Kids trace Arabic letters and get stars for accuracy, match pictures to words and pick what they hear, along a winding lesson map. XP, streaks, a friendly league and a sticker book keep them coming back, and parents get progress and time limits.",
+    features: ["Trace Arabic letters with a finger, scored with stars", "Matching and listening games in Arabic and English", "Lesson map, XP, daily streak and quests", "League, sticker book and a mascot that reacts", "Parents area with progress, time limits and plans"],
+    sections: ["Welcome", "Learn", "Practice", "League", "Rewards", "Parents"],
+    palette: [["#36a9f4", "Sky blue"], ["#ffc93c", "Sunflower"], ["#5bc94b", "Grass green"], ["#ff6f5b", "Coral"]],
+    fonts: [["Lilita One", "Headings and buttons"], ["Lexend", "Text"], ["Lalezar", "Arabic letters"]],
+    tone: "#cfeafd",
+    ink: "#1c2b4b"
+  },
+  {
+    slug: "orbit-audio",
+    name: "Orbit Audio",
+    type: "website",
+    business: "retail",
+    kind: "Product launch",
+    look: "3D and futuristic",
+    style: "3d",
+    tags: ["Real-time 3D", "Colour configurator", "Pre-order"],
+    line: "A product launch where the product turns in your hand.",
+    text: "Headphones built in real-time 3D that you can drag around. As you scroll, the camera flies to each feature, the finish changes colour live, and the page ends in a pre-order.",
+    features: ["3D product you can drag and turn", "Scroll story that flies to each feature", "Finish picker that recolours the 3D model live", "Pre-order with Muscat delivery areas and a live total", "Specs, comparison table and questions", "Drawn fallback when 3D is not available"],
+    sections: ["3D hero", "Feature story", "Finishes", "In the box", "Specs", "Questions", "Pre-order"],
+    palette: [["#0c0d10", "Graphite"], ["#191c22", "Carbon"], ["#6ae4ff", "Ion"], ["#e9ecf1", "Mist"]],
+    fonts: [["Sora", "Headings"], ["Inter Tight", "Text"], ["JetBrains Mono", "Labels and specs"]],
+    tone: "#1c2a33",
+    ink: "#6ae4ff"
+  },
+  {
+    slug: "mawj-eats",
+    name: "Mawj Eats",
+    type: "app",
+    business: "food",
+    kind: "Food delivery app",
+    look: "Vibrant app",
+    style: "vibrant",
+    tags: ["App", "Live tracking", "Basket"],
+    line: "A delivery app with a rider you can watch on the map.",
+    text: "A full food delivery app: restaurants, menus with options, a basket and checkout, then a live map with the rider on the way. On a phone it is the app with a tab bar; on a laptop it becomes a three-column web app.",
+    features: ["Phone app with a bottom tab bar and swipe-down sheets", "Restaurants with filters, menus and item options", "Basket with tips, notes, scheduling and promo codes", "Live map with the rider moving and an arrival countdown", "Order history, favourites and a working dark mode"],
+    sections: ["Home feed", "Restaurant and menu", "Basket and checkout", "Live tracking", "Orders", "Favourites", "Profile"],
+    palette: [["#ff5a3c", "Tomato"], ["#3b0f45", "Deep plum"], ["#ffb627", "Mango"], ["#fff5ef", "Cream"]],
+    fonts: [["Gabarito", "Headings"], ["Onest", "App text"]],
+    tone: "#ff5a3c",
+    ink: "#3b0f45"
+  },
+  {
+    slug: "loudhouse-studio",
+    name: "Loudhouse Studio",
+    type: "website",
+    business: "agency",
+    kind: "Creative agency",
+    look: "Kinetic and loud",
+    style: "motion",
+    tags: ["Kinetic type", "Custom cursor", "Case studies"],
+    line: "A studio site where the letters move towards your cursor.",
+    text: "Giant letters that stretch towards the pointer, marquees that follow your scroll and a cursor that turns into \u201CView\u201D over the work. Visitors filter the projects, open full case studies and send a brief.",
+    features: ["Headline letters that stretch towards the pointer", "Custom cursor that grows over the work", "Project filter with full-screen case studies", "Scroll-lit manifesto and a sideways services section", "Brief form with budget chips"],
+    sections: ["Kinetic hero", "Selected work", "Manifesto", "What we make", "Services and prices", "Process", "Brief form"],
+    palette: [["#f1eee6", "Paper"], ["#0d0d0d", "Ink"], ["#c6ff1a", "Volt"], ["#57544c", "Graphite"]],
+    fonts: [["Anybody", "Moving headings"], ["Instrument Sans", "Text"], ["Space Mono", "Labels"]],
+    tone: "#c6ff1a",
+    ink: "#0d0d0d"
+  },
+  {
+    slug: "souq-fresh",
+    name: "Souq Fresh",
+    type: "shop",
+    business: "retail",
+    kind: "Grocery store",
+    look: "Fresh and friendly",
+    style: "fresh",
+    tags: ["Online shop", "Delivery slots", "Recipes"],
+    line: "A grocery shop that delivers in 30 minutes.",
+    text: "A cheerful grocery store with drawn produce, steppers on every card and items that fly into the basket. Shoppers pick their Muscat area, choose a delivery slot, add whole recipes in one tap and follow the order to the door.",
+    features: ["Delivery area picker that updates time and fee", "Quantity steppers and fly-to-basket on every product", "Recipes that add all their ingredients in one tap", "Weekly basket builder with a saving", "Four-step checkout and an animated order tracker"],
+    sections: ["Hero with delivery area", "Aisles", "Deals of the day", "Shop", "Weekly basket", "Recipes", "How it works"],
+    palette: [["#ffffff", "Crisp white"], ["#1e7f45", "Leaf green"], ["#ffc23d", "Mango"], ["#e6452e", "Tomato"]],
+    fonts: [["Bricolage Grotesque", "Headings"], ["Figtree", "Text"], ["Baloo Bhaijaan 2", "Arabic labels"]],
+    tone: "#e3f3e6",
+    ink: "#1e7f45"
+  },
+  {
+    slug: "jelly-jump",
+    name: "Jelly Jump",
+    type: "website",
+    business: "leisure",
+    kind: "Family attraction",
+    look: "Playful and fun",
+    style: "playful",
+    tags: ["Mini-game", "Party builder", "Tickets"],
+    line: "A family fun site with a game that wins a discount.",
+    text: "Bouncy jelly characters that giggle when tapped, and a 20-second catch game whose prize code works at checkout. Families plan a birthday party with a live price and book tickets for a time slot.",
+    features: ["Characters that react when tapped", "Built-in game with a discount code prize", "Birthday party builder with a live OMR total", "Ticket booking by day and time slot", "Play zones filtered by age"],
+    sections: ["Bouncy hero", "Play zones", "Bounce Catch game", "Party builder", "Tickets", "For parents", "Questions and visit"],
+    palette: [["#ff5fa2", "Bubblegum"], ["#6a2cd8", "Grape"], ["#ffd23f", "Lemon"], ["#33d6a6", "Mint"]],
+    fonts: [["Fredoka", "Headings and buttons"], ["Nunito", "Text"]],
+    tone: "#ffd23f",
+    ink: "#2b1650"
+  },
+  {
+    "slug": "offset-press",
+    "name": "Offset Press",
+    "type": "app",
+    "business": "design",
+    "kind": "Poster studio",
+    "look": "Two-ink print workshop",
+    "style": "brutalist",
+    "tags": [
+      "Generative art",
+      "Ink mixing",
+      "PNG export"
+    ],
+    "line": "Pull a two-colour optical print of your own.",
+    "text": "Choose a pair of inks, change the spacing of the optical waves and pull a poster-sized PNG from the press.",
+    "features": [
+      "Three two-colour ink pairs",
+      "Continuously adjustable wave spacing",
+      "Full-resolution PNG artwork",
+      "Illustrated proof archive with loadable ink recipes"
+    ],
+    "sections": [
+      "Print bench",
+      "Print archive",
+      "Press notes"
+    ],
+    "palette": [
+      [
+        "#f5ecd4",
+        "Newsprint"
+      ],
+      [
+        "#21221e",
+        "Carbon"
+      ],
+      [
+        "#f45336",
+        "Vermilion"
+      ],
+      [
+        "#3143a8",
+        "Cobalt"
+      ]
+    ],
+    "fonts": [
+      [
+        "Geist",
+        "Studio interface"
+      ],
+      [
+        "Monospace",
+        "Print marks"
+      ]
+    ],
+    "tone": "#f5ecd4",
+    "ink": "#21221e"
+  },
+  {
+    slug: "falaj-pay",
+    name: "Falaj Pay",
+    type: "app",
+    business: "finance",
+    kind: "Finance app",
+    look: "Glass and fluid",
+    style: "glass",
+    tags: ["App", "3D card", "Charts"],
+    line: "A money app made of frosted glass.",
+    text: "Frosted glass panels over a slow aurora. People check their balance, tilt their virtual card, slide to send money, fill savings goals and read their spending charts. A phone app on small screens, a dashboard on large ones.",
+    features: ["Virtual card that tilts in 3D, freezes and changes colour", "Slide-to-send payments that update the balance", "Savings goals with progress rings", "Spending charts, a category donut and budget alerts", "Bill splitter"],
+    sections: ["Home", "Cards", "Send", "Goals", "Insights"],
+    palette: [["#5b3fd6", "Violet"], ["#0d9488", "Lagoon teal"], ["#fb9a6b", "Aurora peach"], ["#15193a", "Midnight ink"]],
+    fonts: [["Urbanist", "Headings and numbers"], ["Figtree", "App text"]],
+    tone: "#dcd6ff",
+    ink: "#5b3fd6"
+  },
+  {
+    slug: "wadi-trails",
+    name: "Wadi Trails",
+    type: "website",
+    business: "travel",
+    kind: "Tour company",
+    look: "Adventurous and immersive",
+    style: "3d",
+    tags: ["3D landscape", "Route map", "Trip builder"],
+    line: "A tour site that flies you through a 3D wadi.",
+    text: "A live 3D canyon with palms and turquoise pools opens the page. Travellers filter the tours, watch each route draw itself on the map, read the day-by-day plan and price their trip in rials.",
+    features: ["Live 3D wadi landscape that follows the pointer", "Tour filters by landscape, effort and length", "Route map that draws each trip with its stops", "Day-by-day itineraries", "Trip builder with a live OMR price and group saving"],
+    sections: ["3D hero", "Tours", "Route map", "Itinerary", "Trip builder", "Safety and packing", "Reviews"],
+    palette: [["#1c140e", "Basalt"], ["#f2e5cf", "Dune sand"], ["#e07a3c", "Ochre"], ["#3fcfc1", "Wadi turquoise"]],
+    fonts: [["Big Shoulders Display", "Headings"], ["Instrument Serif", "Accent words"], ["Hanken Grotesk", "Text"]],
+    tone: "#3a2216",
+    ink: "#e07a3c"
+  },
+  {
+    slug: "oud-amber",
+    name: "Oud & Amber",
+    type: "shop",
+    business: "retail",
+    kind: "Perfume shop",
+    look: "Luxury and sensual",
+    style: "luxury",
+    tags: ["Online shop", "Real-time 3D", "Scent finder"],
+    line: "A perfume house with a 3D bottle you can turn.",
+    text: "Candle-lit oxblood and gold, drifting smoke and a glass bottle in real-time 3D. Shoppers find their scent with a short quiz, engrave a gift with a live label preview and check out in four steps.",
+    features: ["3D glass bottle you can turn, refilled when you pick a scent", "Scent finder quiz that adds its matches to the bag", "Shop with scent families, sizes and a scent pyramid", "Engraving and gift wrap with a live preview", "Bag with promo codes and a four-step checkout"],
+    sections: ["3D hero", "Collections", "Shop", "Scent finder", "Gift studio", "Craft", "Boutique"],
+    palette: [["#260910", "Oxblood"], ["#6a1a2c", "Wine"], ["#f0a64a", "Amber light"], ["#d9b36c", "Gold leaf"]],
+    fonts: [["DM Serif Display", "Headings"], ["Jost", "Text"], ["Marcellus", "Engraved labels"]],
+    tone: "#3a1018",
+    ink: "#d9b36c"
+  },
+  {
+    slug: "circuit-lab",
+    name: "Circuit Lab",
+    type: "shop",
+    business: "retail",
+    kind: "Electronics store",
+    look: "Brutalist and techy",
+    style: "brutalist",
+    tags: ["Online shop", "Compare", "Setup builder"],
+    line: "A loud electronics shop that reads like a spec sheet.",
+    text: "Thick borders, hard shadows and every device drawn in code. Shoppers filter by real specs, compare three products side by side, build a desk setup for a bundle price and check out.",
+    features: ["Product drop with a live countdown and stock bar", "Filters by brand, price and specs, with search as you type", "Compare up to three products, differences highlighted", "Desk setup builder with bundle discounts", "Product options, delivery dates and warranty add-ons"],
+    sections: ["Drop hero", "Categories", "Catalog", "Desk builder", "The lab", "Visit"],
+    palette: [["#efede6", "Paper"], ["#0e0e10", "Ink"], ["#ff5b14", "Signal orange"], ["#2433ff", "Electric blue"]],
+    fonts: [["Archivo", "Headings"], ["IBM Plex Mono", "Specs and prices"]],
+    tone: "#ff5b14",
+    ink: "#0e0e10"
+  },
+  {
+    slug: "karak-club",
+    name: "Karak Club",
+    type: "website",
+    business: "food",
+    kind: "Caf\xE9",
+    look: "Retro and fun",
+    style: "retro",
+    tags: ["Drink builder", "Order ahead", "Stamp card"],
+    line: "A retro caf\xE9 where you mix your own karak.",
+    text: "Sunbursts, stickers and little retro computer windows. Guests mix their own karak and watch the cup change colour, spin for a daily deal, collect stamps and order ahead for pickup with a code.",
+    features: ["Animated pouring-karak hero", "Build-your-karak mixer with a live price", "Order ahead for pickup with branch hours in Muscat time", "Stamp card and a deal wheel", "Events with seat saving"],
+    sections: ["Hero", "Menu", "Build your karak", "The club", "Order ahead", "Events", "Branches"],
+    palette: [["#351707", "Brew brown"], ["#f7931e", "Saffron"], ["#8db64a", "Cardamom"], ["#fff4de", "Cream"]],
+    fonts: [["Shrikhand", "Headings"], ["DM Sans", "Text"], ["Silkscreen", "Retro labels"]],
+    tone: "#f7931e",
+    ink: "#351707"
+  },
+  {
+    "slug": "meridian-house",
+    "name": "Meridian House",
+    "type": "website",
+    "business": "retail",
+    "kind": "Clock atelier",
+    "look": "Horological editorial",
+    "style": "luxury",
+    "tags": [
+      "World time",
+      "Dial collection",
+      "Live movement"
+    ],
+    "line": "Explore three working dials, each keeping time in a different city.",
+    "text": "Travel between Muscat, Kyoto and Z\xFCrich through a collection of analog clocks. Each dial has its own finish, engraving and local time.",
+    "features": [
+      "Three custom instrument faces",
+      "City-local date and digital time",
+      "Keyboard-accessible collection selector",
+      "Illustrated dial catalogue with movement notes"
+    ],
+    "sections": [
+      "The atelier",
+      "Dial collection",
+      "Movement notes"
+    ],
+    "palette": [
+      [
+        "#29281f",
+        "Olive black"
+      ],
+      [
+        "#e4cfa1",
+        "Champagne"
+      ],
+      [
+        "#8c542f",
+        "Bronze"
+      ],
+      [
+        "#ede6d6",
+        "Ivory"
+      ]
+    ],
+    "fonts": [
+      [
+        "Georgia",
+        "Collection titles"
+      ],
+      [
+        "Geist",
+        "Navigation"
+      ]
+    ],
+    "tone": "#29281f",
+    "ink": "#e4cfa1"
+  },
+  {
+    slug: "atelier-noon",
+    name: "Atelier Noon",
+    type: "website",
+    business: "retail",
+    kind: "Fashion boutique",
+    look: "Editorial and minimal",
+    style: "editorial",
+    tags: ["Lookbook", "Shop and bag", "Appointments"],
+    line: "A boutique that reads like a fashion magazine.",
+    text: "Fine serif type, drawn garments and lots of quiet space. The lookbook moves sideways as you scroll, the shop has quick view and a bag, and clients can book a private styling appointment.",
+    features: ["Lookbook that scrolls sideways", "Shop with filters, sorting and colour swatches", "Quick view with sizes and sold-out sizes", "Bag with OMR totals and a free-delivery bar", "Private styling booking"],
+    sections: ["Editorial hero", "Lookbook", "Shop", "The atelier", "Private styling", "Newsletter"],
+    palette: [["#f4efe6", "Ivory"], ["#161412", "Ink"], ["#8b4a3a", "Clay"], ["#e8dfd0", "Sand"]],
+    fonts: [["Bodoni Moda", "Headings"], ["Hanken Grotesk", "Text"]],
+    tone: "#e8dfd0",
+    ink: "#8b4a3a"
+  },
+  {
+    slug: "tally-desk",
+    name: "Tally Desk",
+    type: "website",
+    business: "software",
+    kind: "Software company",
+    look: "Clean Swiss minimal",
+    style: "minimal",
+    tags: ["Product demo", "Pricing", "Arabic switch"],
+    line: "A software site with the product working in the hero.",
+    text: "A strict grid, lots of white and one red accent. Visitors build a real invoice in the hero, switch the top of the page to Arabic, find their plan with a slider and work out the time they would save.",
+    features: ["Invoice builder in the hero with VAT and Draft, Sent and Paid", "Arabic and English switch with right-to-left layout", "Pricing finder slider and comparison table", "Time-saved calculator", "Free trial and book-a-demo forms"],
+    sections: ["Hero with live product", "Features", "Time saved", "Pricing", "Integrations", "What\u2019s new", "Questions", "Get started"],
+    palette: [["#ffffff", "Paper white"], ["#111113", "Ink"], ["#d9230f", "Signal red"], ["#f4f4f1", "Fog"]],
+    fonts: [["Geist", "Headings and text"], ["Geist Mono", "Labels and figures"], ["IBM Plex Sans Arabic", "Arabic"]],
+    tone: "#f4f4f1",
+    ink: "#d9230f"
+  },
+  {
+    slug: "pulse-yard",
+    name: "Pulse Yard",
+    type: "website",
+    business: "fitness",
+    kind: "Gym",
+    look: "Neon and energetic",
+    style: "neon",
+    tags: ["Live timetable", "Goal quiz", "Free trial"],
+    line: "A gym site with a heartbeat and a class starting soon.",
+    text: "Glowing neon on black, a live heartbeat and countdowns to the next classes in Muscat time. Members filter the week\u2019s timetable, reserve a spot, take a goal quiz and claim a free trial day.",
+    features: ["Classes starting soon with live countdowns", "Weekly timetable with filters and reservations", "Three-question quiz that suggests a plan", "Monthly and yearly prices with a compare table", "Free trial day booking"],
+    sections: ["Neon hero", "Timetable", "Find your plan", "Membership", "Coaches", "How busy it is", "Free trial", "Visit"],
+    palette: [["#07080a", "Night floor"], ["#c6ff1a", "Acid lime"], ["#ff2e88", "Hot magenta"], ["#22e3ff", "Volt cyan"]],
+    fonts: [["Big Shoulders Display", "Headings"], ["Barlow", "Text"], ["JetBrains Mono", "Times and labels"]],
+    tone: "#1a1f0a",
+    ink: "#c6ff1a"
+  },
+  {
+    slug: "ember-saffron",
+    name: "Ember & Saffron",
+    type: "website",
+    business: "food",
+    kind: "Restaurant",
+    look: "Bold and warm",
+    style: "bold",
+    tags: ["Menu filters", "WhatsApp booking"],
+    line: "A charcoal grill with a menu that does the selling.",
+    text: "Big, hungry type, drawn dishes and a menu you can filter. Guests pick a date, time and party size, and the booking lands in WhatsApp ready to send.",
+    features: ["Menu tabs with vegetarian and spicy filters", "Open now status in Muscat time", "Table booking that ends in WhatsApp", "Opening hours with today highlighted", "Moving dish ticker"],
+    sections: ["Hero with tonight\u2019s hours", "Signature dishes", "Full menu", "Story and the room", "Booking", "Hours and map"],
+    palette: [["#1b1512", "Charcoal"], ["#f6ead7", "Cream"], ["#f2a516", "Saffron"], ["#d9431e", "Ember"]],
+    fonts: [["Fraunces", "Headings"], ["Manrope", "Text"]],
+    tone: "#f2a516",
+    ink: "#1b1512"
+  },
+  {
+    "slug": "tideline-radio",
+    "name": "Tideline Radio",
+    "type": "app",
+    "business": "leisure",
+    "kind": "Ambient sound mixer",
+    "look": "Coastal field instrument",
+    "style": "organic",
+    "tags": [
+      "Web Audio",
+      "Three stations",
+      "Live mixing"
+    ],
+    "line": "Build a coastal soundscape from surf, wind and a distant buoy.",
+    "text": "Choose a listening station, balance three synthesized layers and watch a contour drawing change with the mix. Audio starts when you press Listen.",
+    "features": [
+      "Three coastal presets",
+      "Independent surf, wind and buoy levels",
+      "User-controlled audio playback",
+      "Station field notes with one-click tuning"
+    ],
+    "sections": [
+      "Listening station",
+      "Mixing desk",
+      "Station guide",
+      "Inside the mix"
+    ],
+    "palette": [
+      [
+        "#0b3439",
+        "Deep teal"
+      ],
+      [
+        "#bdf4d5",
+        "Sea glass"
+      ],
+      [
+        "#f2ad75",
+        "Buoy orange"
+      ],
+      [
+        "#174c55",
+        "Open water"
+      ]
+    ],
+    "fonts": [
+      [
+        "Geist",
+        "Station titles"
+      ],
+      [
+        "Monospace",
+        "Instrument labels"
+      ]
+    ],
+    "tone": "#0b3439",
+    "ink": "#bdf4d5"
+  },
+  {
+    slug: "calma-dental",
+    name: "Calma Dental",
+    type: "website",
+    business: "health",
+    kind: "Dental clinic",
+    look: "Clean and calm",
+    style: "calm",
+    tags: ["Online booking", "Price list"],
+    line: "A clinic site that puts nervous patients at ease.",
+    text: "Soft colours, plenty of space and prices shown up front. Patients book in three short steps and see the next free slot before they scroll.",
+    features: ["Three-step booking with taken slots greyed out", "Next free slot in the hero", "Treatments with \u201Cfrom\u201D prices", "Team cards with languages spoken", "Questions that open and close"],
+    sections: ["Hero with next free slot", "Treatments and prices", "Why choose us", "The team", "Booking", "Questions", "Visit"],
+    palette: [["#f4faf8", "Mist"], ["#e3f3ee", "Mint"], ["#0f5c5a", "Deep teal"], ["#ff8a6b", "Coral"]],
+    fonts: [["Plus Jakarta Sans", "Headings and text"]],
+    tone: "#cdeae1",
+    ink: "#0f5c5a"
+  },
+  {
+    slug: "sablon-residences",
+    name: "Sablon Residences",
+    type: "website",
+    business: "property",
+    kind: "Real estate",
+    look: "Dark and luxurious",
+    style: "dark",
+    tags: ["Floor plans", "Unit filters"],
+    line: "A launch site for homes that sell on the view.",
+    text: "Night colours, gold details and slow, quiet motion. Buyers filter the residences, explore each floor plan room by room, and request a private viewing.",
+    features: ["Residences filtered by bedrooms and view", "Floor plans you explore room by room", "Payment plan by construction milestone", "Private viewing form linked to each home", "Drawn sunset skyline"],
+    sections: ["Hero at sunset", "The idea", "Residences", "Floor plans", "Amenities", "Payment plan", "Location", "Private viewing"],
+    palette: [["#0c0b0a", "Night"], ["#1c1915", "Stone"], ["#c9a96e", "Champagne"], ["#ece5d8", "Ivory"]],
+    fonts: [["Cormorant", "Headings"], ["Manrope", "Text"]],
+    tone: "#2a2420",
+    ink: "#c9a96e"
+  }
+];
+var templateCount = templates.length;
+
+// app/insights/enquiry-sources.ts
+var services = {
+  seo: ["SEO & local search", "SEO Optimization"],
+  "google-ads": ["Google Ads", "Google ADS management"],
+  "meta-ads": ["Meta & social ads", "Social Media Marketing"],
+  "social-media": ["Social media", "Social Media Marketing"],
+  creative: ["Design & content", "Graphic Design"],
+  video: ["Video & reels", "Other"],
+  websites: ["Website", "Other"],
+  analytics: ["Analytics & tracking", "Consultation"],
+  ai: ["AI & automation", "Other"],
+  strategy: ["Strategy", "Consultation"],
+  consultation: ["Consultation", "Consultation"],
+  apps: ["Apps & internal tools", "Other"],
+  "other-project": ["Other project", "Other"],
+  content: ["Design or video \xB7 legacy", "Graphic Design"],
+  other: ["Unspecified / legacy", "Other"]
+};
+var serviceInfo = (id) => Object.hasOwn(services, id) ? services[id] : void 0;
+var catalogue = /* @__PURE__ */ new Map();
+function register(type, id, name, ...paths) {
+  for (const path of paths)
+    catalogue.set(path, { source_type: type, source_id: id, source_name: name, source_path: path });
+}
+for (const template of templates) {
+  const path = "/templates/" + template.slug + "/";
+  register("template", template.slug, template.name, path);
+  catalogue.set(path + "demo/", catalogue.get(path));
+}
+register("template", "templates", "Template gallery", "/templates/");
+register("work", "work", "Work portfolio", "/work/");
+var offers = [
+  "strategy",
+  "websites",
+  "creative",
+  "google-ads",
+  "meta-ads",
+  "social-media",
+  "video",
+  "ai",
+  "seo",
+  "analytics"
+];
+for (const id of offers) register("service", id, services[id][0], "/services/#" + id);
+register("service", "services", "Services", "/services/");
+register("service", "seo", services.seo[0], "/seo-expert-oman/", "/ar/seo-oman/");
+for (const id of ["google-ads", "social-media"])
+  register("service", id, services[id][0], "/" + id + "-oman/", "/ar/" + id + "-oman/");
+register("work", "kanakku", "Kanakku", "/work/#app-kanakku");
+register("work", "showroom-staff-app", "Showroom staff app", "/work/showroom-staff-app/", "/work/#app-staff");
+register(
+  "work",
+  "bella-oman-national-day",
+  "Bella Oman National Day",
+  "/work/bella-oman-national-day/",
+  "/ar/work/bella-oman-national-day/"
+);
+register("work", "foundry", "Foundry", "/work/foundry/");
+register("work", "noctiluca", "Noctiluca", "/work/noctiluca/");
+register("diagnostic", "growth-diagnostic", "Growth check-up", "/growth-diagnostic/");
+register(
+  "tool",
+  "google-ads-calculator",
+  "Google Ads calculator",
+  "/tools/google-ads-calculator/",
+  "/ar/tools/google-ads-calculator/"
+);
+register("region", "gcc", "GCC guides", "/gcc/", "/ar/gcc/");
+for (const [id, name] of Object.entries({
+  oman: "Oman",
+  uae: "United Arab Emirates",
+  ksa: "Saudi Arabia",
+  qatar: "Qatar",
+  kuwait: "Kuwait",
+  bahrain: "Bahrain"
+})) {
+  register("region", id, name, "/gcc/" + id + "/");
+  if (id !== "oman") register("region", id, name, "/ar/" + id + "/");
+}
+function sourceFields(input, referrer) {
+  const handoff = typeof input.source_item === "string" ? catalogue.get(input.source_item) : void 0;
+  const source = handoff ?? catalogue.get(referrer);
+  const result = source ? { ...source, source_basis: handoff ? "handoff" : "referrer" } : { source_type: "unknown" };
+  if (source?.source_type === "service" && source.source_id === "services" && typeof input.service_mix === "string") {
+    const ids = [...new Set(input.service_mix.split(","))];
+    if (ids.length > 1 && ids.length <= offers.length && ids.every((id) => offers.includes(id)))
+      result.service_mix = ids.join(",");
+  }
+  return result;
+}
+
 // app/insights/enquiries.ts
 import { createHash } from "node:crypto";
 var SHEET_ID = "1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA";
@@ -7,8 +923,10 @@ var headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": 
 var limits = /* @__PURE__ */ new Map();
 var uuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 var text = (v, max) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
+var qaName = /^Website QA(?:$|\s*[-–—:])/i;
+var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 function isTestEnquiry(details) {
-  return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || "") || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || "");
+  return qaName.test(details.name || "") || qaMessage.test(details.message || "");
 }
 function enquiryFields(value) {
   const details = {};
@@ -16,14 +934,24 @@ function enquiryFields(value) {
   if (!details.name || !details.message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) && !/\d{6}/.test(details.phone.replace(/\D/g, ""))) throw new Error("Please include your name, message and a valid email or phone number.");
   details.language = ["ar", "en"].includes(String(value.language)) ? String(value.language) : "";
   details.market = ["OM", "AE", "SA", "QA", "KW", "BH", "GCC", "other"].includes(String(value.market)) ? String(value.market) : "";
-  const path = text(value.source_page, 400);
+  const rawPath = text(value.source_page, 400);
+  const path = rawPath && !rawPath.endsWith("/") ? rawPath + "/" : rawPath;
   details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : "";
+  Object.assign(details, sourceFields(value, details.source_page));
+  const choice = serviceInfo(details.service);
+  if (choice) details.service_name = choice[0];
   return details;
 }
-async function enquiryStore(path, method = "GET", body, prefer) {
+async function portfolioRestResponse(resource, method = "GET", body, prefer) {
   const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  const result = await fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+function enquiryResponse(path, method = "GET", body, prefer) {
+  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
+}
+async function enquiryStore(path, method = "GET", body, prefer) {
+  const result = await enquiryResponse(path, method, body, prefer);
   if (!result.ok) throw new Error("Enquiry storage is temporarily unavailable.");
   return result.status === 204 ? null : result.json();
 }
@@ -64,9 +992,9 @@ async function collectEnquiry(request) {
     }
     const rows = await enquiryStore("?on_conflict=id", "POST", { id: input.id, details, session_id: input.link_journey === true && uuid(input.session_id) ? input.session_id : null }, "resolution=ignore-duplicates,return=representation");
     if (rows.length) {
-      const body = new URLSearchParams({ "entry.975940308": details.name, "entry.974041241": details.email, "entry.1031713771": details.phone, "entry.406911209": isTestEnquiry(details) ? "Website QA" : "", "entry.1629603893": details.budget, "entry.1936083772": [details.message, details.language && `Language: ${details.language}`, details.market && `Market: ${details.market}`, details.source_page && `Source page: ${details.source_page}`, details.service && `Service: ${details.service}`, details.website && `Website: ${details.website}`, details.goal && `Primary goal: ${details.goal}`, details.reply && `Preferred reply: ${details.reply}`].filter(Boolean).join("\n\n") });
-      const services = { "seo": "SEO Optimization", "google-ads": "Google ADS management", "meta-ads": "Social Media Marketing", "social-media": "Social Media Marketing", "content": "Graphic Design", "analytics": "Consultation", "strategy": "Consultation", "consultation": "Consultation", "other": "Other" };
-      if (services[details.service]) body.set("entry.427941684", services[details.service]);
+      const body = new URLSearchParams({ "entry.975940308": details.name, "entry.974041241": details.email, "entry.1031713771": details.phone, "entry.406911209": isTestEnquiry(details) ? "Website QA" : "", "entry.1629603893": details.budget, "entry.1936083772": [details.message, details.language && `Language: ${details.language}`, details.market && `Market: ${details.market}`, details.source_page && `Source page: ${details.source_page}`, details.service && `Service: ${details.service_name || details.service} (${details.service})`, details.service_mix && `Original service mix: ${details.service_mix}`, details.source_id && `Source item: ${details.source_type} / ${details.source_id} \xB7 ${details.source_name}`, details.source_path && `Source link: ${details.source_path}`, details.website && `Website: ${details.website}`, details.goal && `Primary goal: ${details.goal}`, details.reply && `Preferred reply: ${details.reply}`, `Receipt ID: ${input.id}`].filter(Boolean).join("\n\n") });
+      const choice = serviceInfo(details.service);
+      if (choice) body.set("entry.427941684", choice[1]);
       let delivery = "unconfirmed";
       try {
         const response = await fetch(FORM, { method: "POST", body, signal: AbortSignal.timeout(8e3) });

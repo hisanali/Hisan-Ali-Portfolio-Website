@@ -1,3 +1,5 @@
+import { picnicBag } from './beach-picnic';
+import { itemGeometry } from './items';
 import { AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
@@ -147,7 +149,7 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
+  | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
@@ -166,6 +168,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'overshirt', per: 1, shadow: true }, { name: 'cook', per: 1, shadow: true },
   { name: 'headscarf', per: 1, shadow: true }, { name: 'visor', per: 1, shadow: true }, { name: 'beanie', per: 1, shadow: true },
   { name: 'waistApron', per: 1, shadow: false }, { name: 'tabard', per: 1, shadow: false },
+  { name:'picnicBag', per:1, shadow:true }, { name:'picnicPastry', per:1, shadow:false },
   { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'groceryBasket', per: 1, shadow: false }, { name: 'mealTray', per: 1, shadow: false }, { name: 'gymTowel', per: 1, shadow: false }, { name: 'paperParcel', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
 ];
 const partSpecs = new Map(PARTS.map(part => [part.name, part] as const));
@@ -233,6 +236,8 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.box(0.56, 0.01, 0.37, 0xfff0ce, 0, -0.009, 0);
       for (const z of [-0.225, 0.225]) b.box(0.65, 0.036, 0.028, 0x488c85, 0, -0.018, z);
       break;
+    case 'picnicBag': picnicBag(b); break;
+    case 'picnicPastry': return itemGeometry('croissant').scale(.50,.50,.50);
     case 'paperParcel':
       b.box(0.29, 0.28, 0.2, 0xc7945c, 0, -0.49, 0.025);
       b.box(0.30, 0.065, 0.12, 0xe5bf87, 0, -0.22, 0.025);
@@ -404,6 +409,8 @@ export interface Pose {
   reach?: number;
   heldItem?: ItemKind;
   paperParcel?: boolean;
+  picnicBag?: boolean;
+  picnicSnack?: boolean;
   gymTowel?: boolean;
   mealTray?: boolean;
   groceryBasket?: boolean;
@@ -717,6 +724,8 @@ export class CharacterRenderer {
         upper = -1.05;
         elbow = -1.02;
         splay = -side * 0.06;
+      } else if (pose.picnicBag && side < 0) {
+        upper = -.13 + .17*sw*st; elbow = -.18; splay = -.32;
       } else if (pose.mealTray || pose.carrying) {
         // Hold a tray from below its side edges; bring the palms in around loose items.
         upper = (pose.mealTray ? -0.69 : -0.75) + 0.022 * sw * st;
@@ -759,6 +768,15 @@ export class CharacterRenderer {
       this.add('hand', look.skin, palmTurn ? joint : lower);
       if (rightHand && side > 0) rightHand.set(0, -.211, .014).applyMatrix4(lower);
       if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
+      if (pose.picnicBag && side < 0) {
+        p.set(0,-.21,.02).applyMatrix4(lower);
+        joint.compose(p,q.setFromEuler(e.set(.08*sw*st,ry,0,'YXZ')),s.setScalar(sc));
+        this.add('picnicBag',0xffffff,joint);
+      }
+      if (pose.picnicSnack && side > 0) {
+        xform(joint,lower,0,-.235,.015,.9,0,.16);
+        this.add('picnicPastry',0xffffff,joint);
+      }
       if (pose.paperParcel && side > 0) this.add('paperParcel', 0xffffff, lower);
       if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }

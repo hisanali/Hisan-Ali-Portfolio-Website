@@ -58,13 +58,13 @@ export function demoReports(filters: Filters) {
   add('pages', pageViews.map((count, i) => ({ pagePath: paths[i], screenPageViews: count, activeUsers: Math.round(count / 1.4), userEngagementDuration: count * (39 + i * 7) })));
   add('pagesPrevious', pageViews.map((count, i) => ({ pagePath: paths[i], screenPageViews: Math.round(count / growth[(i + 2) % growth.length]) })));
   add('landing', split(sessions, shares).map((count, i) => ({ landingPage: paths[i], sessions: count, engagementRate: .61 + i * .025, bounceRate: .39 - i * .025 })));
-  const counts = [Math.round(sessions * .021), Math.round(sessions * .007), Math.round(sessions * .004), Math.round(sessions * .003), Math.round(sessions * .024), Math.round(sessions * .016)];
+  const counts = [Math.round(sessions * .021), Math.round(sessions * .007), Math.round(sessions * .004), Math.round(sessions * .003), Math.round(sessions * .024), Math.round(sessions * .016), Math.round(sessions * .009)];
   add('events', trackedEvents.map((eventName, i) => ({ eventName, eventCount: counts[i], totalUsers: Math.round(counts[i] * .84) })));
   add('eventsPrevious', trackedEvents.map((eventName, i) => ({ eventName, eventCount: Math.round(counts[i] * .78) })));
   add('allEvents', [['page_view', views], ['user_engagement', Math.round(sessions * 1.4)], ['session_start', sessions], ['scroll', Math.round(views * .46)], ['first_visit', summary.newUsers], ['click', Math.round(sessions * .21)], ...trackedEvents.map((name, i) => [name, counts[i]] as [string, number])].map(([eventName, eventCount]) => ({ eventName, eventCount, totalUsers: Math.round(Number(eventCount) * .7) })).sort((a, b) => Number(b.eventCount) - Number(a.eventCount)));
   add('eventsToday', [{ eventName: 'lead_whatsapp', eventCount: 2 }, { eventName: 'cta_contact', eventCount: 3 }, { eventName: 'file_download', eventCount: 1 }]);
   add('eventsLastSeen', trackedEvents.filter(name => name !== 'lead_phone').map((eventName, i) => ({ eventName, date: ga.endDate.replaceAll('-', ''), eventCount: 1 + i })));
-  const leadCount = counts.slice(0, 4).reduce((a, b) => a + b, 0);
+  const leadCount = counts.slice(0, contacts.length).reduce((a, b) => a + b, 0);
   add('leadDaily', split(leadCount, daily.map(row => row.sessions / sessions)).map((eventCount, i) => ({ date: daily[i].date, eventCount })));
   add('leadPages', contacts.flatMap((eventName, i) => split(counts[i], shares).map((eventCount, j) => ({ pagePath: paths[j], eventName, eventCount }))));
   add('leadSources', contacts.flatMap((eventName, i) => split(counts[i], [.52, .28, .2]).map((eventCount, j) => ({ sessionSourceMedium: ['google / organic', '(direct) / (none)', 'instagram / social'][j], eventName, eventCount }))));

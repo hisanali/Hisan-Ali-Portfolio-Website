@@ -1,0 +1,152 @@
+@font-face {
+  font-family: DeskDisplay;
+  src: url(/desk/fonts/funnel-display.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: DeskBody;
+  src: url(/desk/fonts/geist.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+body[data-report] {
+  --font: DeskBody, Arial, sans-serif;
+  --serif: DeskDisplay, Arial, sans-serif;
+  --bg: light-dark(#f5f5f0, #161719);
+  --surface: light-dark(#fff, #202125);
+  --surface-2: light-dark(#f3f4f0, #292a30);
+  --surface-3: light-dark(#ebede8, #34353a);
+  --line: light-dark(#dedfda, #404146);
+  --line-2: light-dark(#c7c9c4, #555760);
+  --ink: light-dark(#191b23, #f4f4f5);
+  --ink-2: light-dark(#353942, #d2d4db);
+  --muted: light-dark(#575e68, #b3b6bf);
+  --accent: light-dark(#2441c9, #bec7ff);
+  --accent-soft: light-dark(#edf0ff, #30344a);
+  --chart: var(--accent);
+  --chart-fill: var(--accent);
+  --forest: #20232c;
+  --forest-2: #191b23;
+  --lime: #c6ceff;
+  --lime-ink: #202746;
+  --radius: 12px;
+  --side: 210px;
+  font-family: var(--font);
+}
+.sidebar {
+  background: #1d2028;
+  padding: 20px 14px;
+  overflow-y: auto;
+}
+.sidebar .workspace,
+.sidebar .shortcut,
+.demo-banner,
+.tabbar {
+  display: none;
+}
+.sidebar .brand .mark,
+.brand-mobile .mark {
+  background: #c6ceff;
+  font: 700 25px DeskDisplay;
+  color: #273263;
+  border-radius: 9px;
+}
+.sidebar .brand > span:last-child {
+  display: block;
+}
+.sidebar .brand {
+  align-self: flex-start;
+}
+.report-back {
+  margin: 22px 0 8px;
+  padding: 8px;
+  color: #fff;
+  font-weight: 650;
+}
+#nav p {
+  font-size: 11px;
+  font-weight: 550;
+  color: #b8bcc8;
+  margin: 14px 8px 4px;
+}
+#nav .nav-item {
+  font-size: 13px;
+  padding: 8px;
+  border-radius: 6px;
+  color: #dcdfeb;
+  justify-content: flex-start;
+}
+#nav .nav-item[aria-current] {
+  background: #414760;
+  color: #fff;
+}
+#nav .nav-item[aria-current]::before {
+  display: none;
+}
+.page-head h1 {
+  font: 650 clamp(34px, 4vw, 55px)/1.04 DeskDisplay;
+  letter-spacing: -0.045em;
+}
+.page-head .eyebrow {
+  display: none;
+}
+.report-local {
+  display: none;
+}
+.side-foot {
+  margin-top: auto;
+}
+.topbar .crumbs {
+  color: var(--muted);
+}
+.report-local a {
+  color: var(--accent);
+  font-weight: 650;
+}
+@media (max-width: 1020px) {
+  .sidebar {
+    display: none;
+  }
+  .main-wrap {
+    margin-left: 0;
+    padding-bottom: 24px;
+  }
+  .report-local {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 14px;
+  }
+  .report-local select {
+    max-width: 170px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px;
+  }
+  .tabbar {
+    display: none;
+  }
+}
+@media (max-width: 735px) {
+  .page-head {
+    align-items: flex-start;
+  }
+  .toolbar.is-disabled {
+    display: none;
+  }
+  .topbar .live-label {
+    display: none;
+  }
+  .page-head h1 {
+    overflow-wrap: anywhere;
+  }
+  .metric-value {
+    font-family: DeskDisplay, Arial, sans-serif;
+  }
+}
+
+.report-export-scope{margin:8px 0 12px;color:var(--muted);font-size:12px}

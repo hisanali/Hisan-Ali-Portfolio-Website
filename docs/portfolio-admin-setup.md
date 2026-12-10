@@ -1,10 +1,10 @@
 # Portfolio analytics admin
 
-Private route: `/admin/`. Uses the same authenticated handler in local Next.js and a Vercel Node function alongside the existing static website. No tracking scripts are loaded in the admin HTML.
+Private route: `/admin/`. Local Next.js, the production Cloudflare Worker and the Vercel fallback use the same admin handler. No tracking scripts are loaded in the admin HTML.
 
 ## Connect Google
 
-1. In a Google Cloud project you own, enable **Google Analytics Data API** and **Google Search Console API**.
+1. In a Google Cloud project you own, enable **Google Analytics Data API**, **Google Search Console API** and **Google Sheets API**.
 2. Configure the Google OAuth consent application. For a personal/testing application, add `hisanali73@gmail.com` as a test user. Google may expire testing refresh tokens; signing in again restores access.
 3. Create an OAuth client of type **Web application** with these authorized redirect URIs:
    - Local: `http://localhost:4318/admin/callback/`
@@ -22,7 +22,7 @@ GA4_PROPERTY_ID=515896463
 
 For production, set `ADMIN_ORIGIN=https://hisanali.com`. Generate the session secret using a secure password manager or `openssl rand -hex 32`; store it privately. Changing the secret invalidates existing sessions.
 
-5. Open `/admin/`, sign in with the allowed account, and approve read-only access to Analytics and Search Console. The Google account must already have access to both properties. Verify live report results before publication. Browser sign-in from a previous task does not itself authorize this new app or provide API credentials.
+5. Open `/admin/`, sign in with the allowed account, and approve read-only access to Analytics, Search Console and Sheets. The owner needs access to both reporting properties and the form’s response sheet. Verify live report results before publication. Browser sign-in from a previous task does not itself authorize this new app or provide API credentials.
 
 ## Preview and validation
 
@@ -32,16 +32,65 @@ Run `npx next dev --hostname 127.0.0.1 --port 4318`, then open `http://localhost
 - `npx tsc --noEmit`
 - `npm run build`
 
+## Enquiry follow-ups
+
+Apply `supabase/migrations/20261210150000_portfolio_enquiry_followups.sql` to the existing enquiry database before releasing the updated admin. It preserves existing notes as legacy entries with an unknown date. Visit `/admin/?view=followups` to open the due list. Dates use Asia/Muscat. Recording a reply logs its channel and sent time. Marking a brief Won, Lost or Spam clears its scheduled action and records the outcome in its history.
+
+The local sample is at `/admin/?demo=1&view=followups`. Sample edits persist within that browser tab for the current Muscat date. Run `node scripts/test-journeys.mjs` for filter, timezone and access checks. In a local migrated test database, run `psql -v ON_ERROR_STOP=1 -f tests/enquiry-followups.sql` to exercise save retries, stale versions and legacy edits.
+
+## Contact capture and attribution
+
+New receipts keep the selected service, form language and optional target market. The inbox records a supported source item from a contact link or a same-site referring page. Its type and ID are independent of the visitor’s editable message. For example, an Arabic brief can come from the Qatar guide and request work in Oman. The Google Form mirror uses its existing radio choices and includes the precise service and source in the message. Older `content` and `other` values retain their original codes and have legacy labels in the inbox.
+
+Apply `supabase/migrations/20261210160000_portfolio_share_activity.sql` before releasing the updated tracker. WhatsApp, email and copy-link controls on the diagnostic emit `share`. Owner-directed WhatsApp, email and phone clicks carry `contact_scope=owner`. A completed enquiry has its own `lead_form` event. Historical click totals can include shares or other recipients. The first private receipt with the owner marker establishes the start of observed coverage. To forward diagnostic shares to GA4, the GTM container must forward the `share` event with its `method` and `content_type` parameters.
+
+## Content performance
+
+Open Content in the private workspace or use the local preview at `/admin/?demo=1&view=content`. Search the public catalogue by title or path. Each item opens its matching enquiries with the same date range, including won and lost briefs. The inbox filters and CSV export respect that selection. Unassigned opens receipts whose recorded source does not match the catalogue.
+
+Apply `supabase/migrations/20261210170000_portfolio_content_attribution.sql` before release. Both counts and drilldowns use one eligibility rule covering 7, 28 or 90 Muscat calendar days through the selected day. Spam and marked QA receipts are excluded. Each eligible receipt belongs to one item or to Unassigned. An explicit source path takes priority over the original referring page. Template demos count with their template, and language-specific pages retain separate totals.
+
+Page views, landing-page sessions and WhatsApp, email and phone clicks come from GA4 through yesterday at the latest. Search landing clicks use Search Console final web-search data through three days ago at the latest. Both start on the selected start date. GA4 uses its property timezone and Search Console uses Pacific Time. Fragment-only items share a page and have no separate traffic report. Missing, partial and failed reports carry coverage labels. Historical contact-click totals can include shares recorded before the tracker update.
+
+Run `node scripts/test-content.mjs` to check catalogue addresses and report behavior. On a migrated disposable PostgreSQL database, run `psql -v ON_ERROR_STOP=1 -f tests/content-attribution.sql` to verify attribution, reconciliation, date boundaries and permissions.
+
+## Reports overview
+
+Reports opens at `/admin/?view=overview`. Apply `supabase/migrations/20261210180000_portfolio_reporting.sql` after the content and workflow migrations. The overview reads the private receipt store independently of Google. Local preview is available with `&demo=1`.
+
+Awaiting first reply and due follow-ups show the current queues across all receipt dates. The period picker applies to submitted briefs, reply coverage and recorded outcomes. Submitted briefs use the same Muscat date boundaries and spam/test exclusions as Content. Median first reply uses the earliest explicit sent time for each brief received in that period, including replies logged later. Coverage gives the number of measured briefs and the full eligible receipt count.
+
+Won and lost use each eligible brief’s latest recorded status change within the selected window, regardless of its original receipt date. Reopening a brief in the same window removes its previous outcome from that window. A legacy status without dated history contributes no recorded outcome. The submitted, won and lost links open their exact selection in the private inbox and CSV export.
+
+Nine detailed reports retain the existing provider filters, tables, charts and exports. Open `/admin/?view=report&report=pages` for aggregate content engagement, or use Content to investigate one catalogue item. The detailed Google reports use their own completed reporting windows. A linked consented journey can be opened independently of Google.
+
+On a disposable migrated database, run `psql -v ON_ERROR_STOP=1 -f tests/report-overview.sql` for date boundaries, large receipt counts, replies, outcomes and repeat-click isolation.
+
 ## Reporting semantics
 
 - Traffic: GA4 property 515896463, measurement G-DDNBW2YBFL. Date presets are 7, 28 and 90 completed days, ending yesterday. Date boundaries are selected in Asia/Muscat; GA4 applies its configured property timezone.
 - SEO: URL-prefix property `https://hisanali.com/`, final web-search data, ending three days ago. Search Console uses Pacific Time. Each source has its own equal-length previous period.
 - Country and device filters apply to all historical API requests; realtime deliberately remains all visitors and is labelled accordingly.
-- Contact actions count `lead_whatsapp`, `lead_email`, `lead_phone` and `lead_form`. Downloads and contact CTA clicks are separate. Counts are repeated actions, not unique leads or sales.
+- GA4 contact clicks count WhatsApp, email and phone events. Form confirmations, downloads and contact CTA clicks have separate counts. Reports counts submitted briefs by saved receipt ID.
 - Full-period distinct visitors and Search Console aggregate CTR/position are queried directly, never summed/averaged from detail rows.
 - Data failures remain unavailable, distinct from a successful report with zero activity. Daily charts plot returned dates; search query tables omit privacy-hidden queries. Tables show top 100 GA4 rows (250 for pages) and top 250 Search Console rows, with truncation notices. CSV includes the current view's searched rows, displayed trend series, filter values and source dates.
 - `lead_location` is not queried until a GA4 custom dimension is registered. Existing Google settings are not changed by this app.
 - No sales revenue, exact-person journeys, session recordings or visitor identities are inferred.
+
+## Connections and receipt reconciliation
+
+Connections checks the private inbox across all dates and the form delivery states for receipts from the last 28 Muscat dates. These operational counts include spam and marked tests. Google Analytics and Search Console each show the dates requested and the latest day with a reported row. The sheet check reads the response header. Each source can be checked again independently.
+
+For a new website enquiry, open **Receipt details** and copy its receipt ID. Search that ID in **Connections → Response sheet** and compare the original message. A successful Google Form request is recorded as accepted. The matching sheet row confirms that the response reached the sheet. Older mirrors can lack an ID. Compare their original fields manually and keep ambiguous rows unresolved.
+
+Search and export the inbox with the appropriate status filter, including **All** for closed receipts. Inbox CSV includes the receipt ID, private notes and contact details across all matching pages. The sheet CSV includes original worksheet row numbers and all matches in A1:H5000, up to 4,999 response rows. Open the original spreadsheet to check responses beyond that range. Sheet-only responses belong to the historical archive.
+
+## Redesign release check
+
+1. In staging, apply the enquiry follow-up, share-activity, content attribution and reporting migrations from 10 December 2026 in filename order. Check the deployed migration history before applying any to production. Phase 6 adds no migration.
+2. Open a private admin destination while signed out. Sign in as the allowed owner, verify the return destination, compare a known receipt across inbox, response sheet and both CSVs, save a follow-up and sign out. Verify a signed-out request to the private inbox returns 401. Repeat the navigation and editor checks on a phone.
+3. Keep the previous Worker and static asset version available. To restore the previous interface, restore its Worker and assets together and retain the additive database schema. Compare the same receipt and its history before and after the switch. Older interfaces show only the workflow fields they supported.
+4. After release approval, follow [the Cloudflare release procedure](./cloudflare-deployment.md) and verify the owner workflow on the production domain.
 
 ## Security and operations
 

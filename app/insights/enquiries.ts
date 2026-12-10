@@ -1,3 +1,4 @@
+import { serviceInfo, sourceFields } from './enquiry-sources';
 import { createHash } from 'node:crypto';
 export const SHEET_ID = '1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA';
 export const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=599293004`;
@@ -6,8 +7,10 @@ const headers = { 'Cache-Control':'private, no-store', 'X-Content-Type-Options':
 const limits = new Map<string,{count:number;expires:number}>();
 const uuid = (v:unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 const text = (v:unknown,max:number) => String(v||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').trim().slice(0,max);
+export const qaName = /^Website QA(?:$|\s*[-–—:])/i;
+export const qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 export function isTestEnquiry(details:Record<string,string>) {
- return /^Website QA(?:$|\s*[-–—:])/i.test(details.name || '') || /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i.test(details.message || '');
+ return qaName.test(details.name || '') || qaMessage.test(details.message || '');
 }
 export function enquiryFields(value:Record<string,unknown>) {
  const details:Record<string,string>={};
@@ -15,14 +18,24 @@ export function enquiryFields(value:Record<string,unknown>) {
  if(!details.name || !details.message || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) && !/\d{6}/.test(details.phone.replace(/\D/g,'')))) throw new Error('Please include your name, message and a valid email or phone number.');
  details.language = ['ar','en'].includes(String(value.language)) ? String(value.language) : '';
  details.market = ['OM','AE','SA','QA','KW','BH','GCC','other'].includes(String(value.market)) ? String(value.market) : '';
- const path = text(value.source_page,400);
+ const rawPath = text(value.source_page,400);
+ const path = rawPath && !rawPath.endsWith('/') ? rawPath+'/' : rawPath;
  details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : '';
+ Object.assign(details,sourceFields(value,details.source_page));
+ const choice=serviceInfo(details.service);
+ if(choice) details.service_name=choice[0];
  return details;
 }
-export async function enquiryStore(path:string,method='GET',body?:object,prefer?:string){
+export async function portfolioRestResponse(resource:string,method='GET',body?:object,prefer?:string){
  const base=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!base||!key)throw new Error('Enquiry storage is not configured.');
- const result=await fetch(`${base}/rest/v1/portfolio_enquiries${path}`,{method,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
+ return fetch(`${base}/rest/v1/${resource}`,{method,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
+}
+export function enquiryResponse(path:string,method='GET',body?:object,prefer?:string){
+ return portfolioRestResponse('portfolio_enquiries'+path,method,body,prefer);
+}
+export async function enquiryStore(path:string,method='GET',body?:object,prefer?:string){
+ const result=await enquiryResponse(path,method,body,prefer);
  if(!result.ok)throw new Error('Enquiry storage is temporarily unavailable.');
  return result.status===204?null:result.json();
 }
@@ -42,9 +55,9 @@ export async function collectEnquiry(request:Request){
   let details;try{details=enquiryFields(input);}catch(error){return json({error:(error as Error).message},400);}
   const rows=await enquiryStore('?on_conflict=id','POST',{id:input.id,details,session_id:input.link_journey===true&&uuid(input.session_id)?input.session_id:null},'resolution=ignore-duplicates,return=representation');
   if(rows.length){
-   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`].filter(Boolean).join('\n\n')});
-   const services:Record<string,string>={'seo':'SEO Optimization','google-ads':'Google ADS management','meta-ads':'Social Media Marketing','social-media':'Social Media Marketing','content':'Graphic Design','analytics':'Consultation','strategy':'Consultation','consultation':'Consultation','other':'Other'};
-   if(services[details.service])body.set('entry.427941684',services[details.service]);
+   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service_name || details.service} (${details.service})`,details.service_mix&&`Original service mix: ${details.service_mix}`,details.source_id&&`Source item: ${details.source_type} / ${details.source_id} · ${details.source_name}`,details.source_path&&`Source link: ${details.source_path}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`,`Receipt ID: ${input.id}`].filter(Boolean).join('\n\n')});
+   const choice=serviceInfo(details.service);
+   if(choice) body.set('entry.427941684',choice[1]);
    let delivery='unconfirmed';
    try{const response=await fetch(FORM,{method:'POST',body,signal:AbortSignal.timeout(8000)});if(response.ok)delivery='accepted';}catch{}
    // Inbox receipt is authoritative; Google Form HTTP acceptance is separately labelled.
@@ -56,11 +69,25 @@ export async function collectEnquiry(request:Request){
 export async function loadEnquiries(){return{generatedAt:new Date().toISOString(),source:'Private website inbox',rows:(await enquiryStore('?select=*&order=created_at.desc&limit=500')).filter((row:{details:Record<string,string>})=>!isTestEnquiry(row.details||{})),limit:500,sheetUrl:SHEET_URL};}
 export async function updateEnquiry(input:Record<string,unknown>){
  if(!uuid(input.id)||!['new','read','contacted','qualified','won','lost','spam'].includes(String(input.status)))throw new Error('Invalid enquiry update.');
- return enquiryStore(`?id=eq.${input.id}`,'PATCH',{status:input.status,notes:text(input.notes,2000),updated_at:new Date().toISOString()},'return=representation');
+ const query=new URLSearchParams({id:'eq.'+input.id});
+ if(input.expectedUpdatedAt!==undefined){
+  const version=String(input.expectedUpdatedAt);
+  if(!/^\d{4}-\d{2}-\d{2}T[0-9:.+-]+Z?$/.test(version)||!Number.isFinite(Date.parse(version)))throw new Error('Invalid enquiry version.');
+  query.set('updated_at','eq.'+version);
+ }
+ return enquiryStore('?'+query,'PATCH',{status:input.status,notes:text(input.notes,2000),updated_at:new Date().toISOString()},'return=representation');
 }
-export async function loadSheet(token:string){
- const range=encodeURIComponent("'Form responses 1'!A1:H5000");
+export async function readSheetValues(token:string,cells:'A1:H1'|'A1:H5000'):Promise<string[][]>{
+ const range=encodeURIComponent("'Form responses 1'!"+cells);
  const response=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:AbortSignal.timeout(15000)});
- if(!response.ok)throw new Error(response.status===403?'Google Sheets read access is not connected. Enable the Sheets API and approve read-only Sheets access when reconnecting.':response.status===401?'Sign in again to read the response sheet.':'The response sheet could not be read. Try again later.');
- const data=await response.json();return{generatedAt:new Date().toISOString(),source:'Contacts Us 2 (Responses)',sheetUrl:SHEET_URL,headers:data.values?.[0]||[],rows:(data.values||[]).slice(1).filter((row:unknown[])=>row.some(value=>String(value??'').trim()!=='')),limit:4999};
+ if(!response.ok)throw new Error(response.status===403?'Check the Sheets API and read access to the response sheet, then reconnect Google.':response.status===401?'Sign in again to read the response sheet.':'The response sheet could not be read. Try again later.');
+ const data=await response.json();
+ if(!data.range&&!Array.isArray(data.values))throw new Error('Google Sheets returned an incomplete response.');
+ return data.values||[];
 }
+export function sheetSnapshot(values:string[][]){
+ const rows:string[][]=[],rowNumbers:number[]=[];
+ values.slice(1).forEach((row,i)=>{if(row.some(value=>String(value??'').trim()!=='')){rows.push(row);rowNumbers.push(i+2);}});
+ return {generatedAt:new Date().toISOString(),source:'Contacts Us 2 (Responses)',sheetUrl:SHEET_URL,headers:values[0]||[],rows,rowNumbers,limit:4999,range:'A1:H5000'};
+}
+export async function loadSheet(token:string){return sheetSnapshot(await readSheetValues(token,'A1:H5000'));}

@@ -1,0 +1,32 @@
+import { accountMenu } from './account';
+export function workspaceStart(
+  mode: 'live' | 'demo',
+  view: 'content' | 'enquiries' | 'followups' | 'reports' | 'connections' | 'sheet',
+) {
+  const demo = mode === 'demo';
+  const name = {
+    content: 'Content',
+    enquiries: 'Enquiries',
+    followups: 'Follow-ups',
+    reports: 'Reports',
+    connections: 'Connections',
+    sheet: 'Response sheet',
+  }[view];
+  const link = (view: string) => '/admin/?' + (demo ? 'demo=1&amp;' : '') + 'view=' + view;
+  const active = (destination: string) => (destination === view ? 'class="active" aria-current="page"' : '');
+  const asset =
+    view === 'connections' || view === 'sheet'
+      ? 'manage'
+      : view === 'reports'
+        ? 'overview'
+        : view === 'content'
+          ? 'content'
+          : 'inbox';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} · Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== 'inbox' ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ''}<script defer src="/insights/${asset}.js"></script></head>
+<body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
+<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
+<nav aria-label="Workspace"><p>Workspace</p><a ${active('enquiries')} href="/admin/${demo ? '?demo=1' : ''}"><i data-icon="inbox"></i>Enquiries</a><a ${active('followups')} href="${link('followups')}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active('content')} href="${link('content')}"><i data-icon="pages"></i>Content</a><a ${active('reports')} href="${link('overview')}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a ${active('connections')} href="${link('sources')}"><i data-icon="link"></i>Connections</a><a ${active('sheet')} href="${link('sheet')}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? (view === 'content' || view === 'reports' ? 'Fictional metrics' : view === 'connections' || view === 'sheet' ? 'Fictional data' : 'Fictional enquiries') : 'Private workspace'}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
+`;
+}

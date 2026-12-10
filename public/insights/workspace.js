@@ -1,0 +1,97 @@
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const icons = {
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.8l3.5 2"/>',
+    inbox: '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>',
+    pages: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 0v11"/>',
+    chart: '<path d="M4 4v15h16M8 15v-4m5 4V7m5 8v-6"/>',
+    link: '<path d="m10 7 2-2a4 4 0 0 1 6 6l-3 3M14 17l-2 2a4 4 0 0 1-6-6l3-3m0 6 6-6"/>',
+    sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    theme: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>',
+    logout: '<path d="M9 4H4v16h5m0-8h12m-4-4 4 4-4 4"/>',
+    refresh: '<path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/>',
+    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+    back: '<path d="m13 5-7 7 7 7M6 12h14"/>',
+    play: '<path d="M8 8h8c2 0 3 1 4 5l1 4c.5 2-2 3-3.5 1L15 15H9l-2.5 3c-1.5 2-4 1-3.5-1l1-4c1-4 2-5 4-5Z"/><path d="M6.5 11.5h4m-2-2v4m6.7-1.5h.1m2-2h.1"/>',
+    service: '<path d="m4 17 5-6 4 3 7-9m-6 0h6v6"/>',
+    diagnostic: '<path d="M2 12h5l3-7 4 14 3-7h5"/>',
+    region: '<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="4" ry="8"/><path d="M4 12h16"/>',
+    work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3"/>',
+    insight: '<path d="M4 5h6l2 2 2-2h6v13h-6l-2 2-2-2H4zM12 7v13"/>',
+    other: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  };
+  const icon = (name) => '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + icons[name] + '</svg>';
+  document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
+  function closeMenu() {
+    $('sidebar').classList.remove('open');
+    $('menu').setAttribute('aria-expanded', 'false');
+  }
+  $('menu').onclick = () => {
+    const v = $('sidebar').classList.toggle('open');
+    $('menu').setAttribute('aria-expanded', String(v));
+    if (v) $('sidebar').querySelector('nav a').focus();
+  };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#menu,#sidebar')) closeMenu();
+  });
+  $('theme').onclick = () => {
+    const root = document.documentElement,
+      dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try {
+      localStorage.setItem('admin-theme', root.dataset.theme);
+    } catch {}
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]') && $('sidebar').classList.contains('open')) {
+      closeMenu();
+      $('menu').focus();
+      e.stopImmediatePropagation();
+    }
+  });
+  const muscatDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Muscat' });
+  function recordedOutcome(row, start, end) {
+    // The workflow prepends events, including changes made at the same timestamp.
+    return (row.history || [])
+      .filter((event) => event.recorded_at && event.changes.status_to)
+      .filter((event) => {
+        const day = muscatDay.format(new Date(event.recorded_at));
+        return day >= start && day <= end;
+      })
+      .sort((a, b) => Date.parse(b.recorded_at) - Date.parse(a.recorded_at))[0]?.changes.status_to;
+  }
+  function matchesDemoScope(row, scope) {
+    const day = muscatDay.format(new Date(row.created_at));
+    const start = new Date(scope.through + 'T12:00:00Z');
+    start.setUTCDate(start.getUTCDate() + 1 - Number(scope.days));
+    if (scope.report && scope.report !== 'receipts')
+      return (
+        row.status !== 'spam' &&
+        recordedOutcome(row, start.toISOString().slice(0, 10), scope.through) === scope.report
+      );
+    return (
+      row.status !== 'spam' &&
+      day >= start.toISOString().slice(0, 10) &&
+      day <= scope.through &&
+      (scope.report === 'receipts' ||
+        (row.content_bucket || row.details.source_path || row.details.source_page || 'unassigned') === scope.source)
+    );
+  }
+  function downloadCsv(filename, lines) {
+    function cell(value) {
+      let text = String(value ?? '');
+      if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    }
+    const csv = '\ufeff' + lines.map(line => line.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  window.portfolioWorkspace = { icon, closeMenu, matchesDemoScope, recordedOutcome, downloadCsv };
+})();

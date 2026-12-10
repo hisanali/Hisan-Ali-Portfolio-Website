@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, readFile, access } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+
+const dir = await mkdtemp(join(tmpdir(), 'portfolio-content-test-'));
+const originalFetch = globalThis.fetch;
+try {
+  await build({
+    entryPoints: {
+      content: 'app/insights/content.ts',
+      catalogue: 'app/insights/content-catalog.ts',
+      queue: 'app/insights/inbox.ts',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outdir: dir,
+    outExtension: { '.js': '.mjs' },
+  });
+  const { contentLibrary, itemMetrics } = await import(pathToFileURL(join(dir, 'content.mjs')));
+  const { contentPeriod, contentScope, contentItems, contentPaths } = await import(
+    pathToFileURL(join(dir, 'catalogue.mjs'))
+  );
+  const { inboxFilters } = await import(pathToFileURL(join(dir, 'queue.mjs')));
+  const path = '/templates/kinetic-press/',
+    url = (q) => new URL('https://example.test/admin/?' + q);
+  const period = contentPeriod(url('days=7&through=2020-04-28'));
+  assert.deepEqual(period, { days: 7, start: '2020-04-22', end: '2020-04-28' });
+  for (const q of ['days=8', 'through=2020-02-30', 'through=9999-01-01']) assert.throws(() => contentPeriod(url(q)));
+  assert.throws(() => contentScope(url('source=/retired-item/')));
+  assert.equal(inboxFilters(url('source=unassigned')).filter, 'all');
+  for (const [page, section] of [
+    ['/services/#creative', 'services'],
+    ['/work/#app-kanakku', 'work'],
+    [path, 'templates'],
+    ['/blog/', 'insights'],
+    ['/ar/qatar/', 'guides'],
+    ['/gcc/qatar/', 'guides'],
+    ['/growth-diagnostic/', 'tools'],
+    ['/work/noctiluca/', 'play'],
+    ['/games/#draw', 'play'],
+    ['/contact/', 'other'],
+  ]) {
+    assert.equal(contentItems.get(page)?.section, section, page);
+  }
+  assert.equal(contentPaths[path + 'demo/'], path);
+  assert.equal(contentPaths['/work/#app-staff'], '/work/showroom-staff-app/');
+  assert.equal(contentPaths['/ar/qatar/'], '/ar/qatar/');
+  const work = await readFile('work/index.html', 'utf8');
+  for (const [alias, key] of Object.entries(contentPaths)) {
+    assert.ok(contentItems.has(key), key);
+    if (alias.startsWith('/work/#')) assert.ok(work.includes('id="' + alias.split('#')[1] + '"'), alias);
+  }
+  for (const { image } of contentItems.values()) if (image) await access('.' + image);
+  globalThis.fetch = async () => {
+    throw Error('Offline fixture');
+  };
+  assert.equal((await contentLibrary(period, false)).counts, null);
+  assert.ok((await contentLibrary(period, true)).items.length >= 300);
+  let calls = 0;
+  globalThis.fetch = async (address, { body }) => {
+    calls++;
+    const request = JSON.parse(body);
+    if (String(address).includes('searchAnalytics')) {
+      assert.deepEqual(request.dimensions, []);
+      const re = new RegExp(request.dimensionFilterGroups[0].filters[0].expression);
+      assert.ok(re.test('https://hisanali.com' + path + 'demo/'));
+      assert.ok(!re.test('https://hisanali.com' + path + 'other/'));
+      return Response.json({});
+    }
+    const filter = request.dimensionFilter.andGroup.expressions.map((x) => x.filter);
+    assert.deepEqual(filter[0].inListFilter.values, ['hisanali.com', 'www.hisanali.com']);
+    assert.ok(filter[1].inListFilter.values.includes(path + 'demo/'));
+    const name = request.metrics[0].name;
+    if (name === 'sessions') {
+      assert.equal(filter[1].fieldName, 'landingPage');
+      return Response.json({ metricHeaders: [{ name }] });
+    }
+    assert.equal(filter[1].fieldName, 'pagePath');
+    if (name === 'eventCount') {
+      assert.deepEqual(filter[2].inListFilter.values, ['lead_whatsapp', 'lead_email', 'lead_phone']);
+      return new Response(null, { status: 403 });
+    }
+    return Response.json({ metadata: { subjectToThresholding: true }, rows: [{ metricValues: [{ value: '37' }] }] });
+  };
+  const { metrics } = await itemMetrics(period, path, 'local-fixture', false);
+  assert.equal(calls, 4);
+  assert.deepEqual(metrics, {
+    views: { value: 37, status: 'partial' },
+    entries: { value: 0, status: 'reported' },
+    contacts: { value: null, status: 'unavailable' },
+    search: { value: null, status: 'unreported' },
+  });
+  const shared = await itemMetrics(period, '/services/#creative', 'local-fixture', false);
+  assert.equal(calls, 4);
+  assert.ok(Object.values(shared.metrics).every((m) => m.status === 'shared' && m.value === null));
+  globalThis.fetch = async () => Response.json({});
+  assert.equal((await itemMetrics(period, path, 'local-fixture', false)).metrics.views.status, 'unavailable');
+  console.log('Passed catalogue, dates, source aliases, report coverage and independent provider failures.');
+} finally {
+  globalThis.fetch = originalFetch;
+  await rm(dir, { recursive: true, force: true });
+}

@@ -1,0 +1,35 @@
+/* Directional icons use the surrounding text colour without relying on a device font. */
+[data-ui-arrow] {
+  --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h15m-7-7 7 7-7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.12em;
+  background-color: currentColor;
+  -webkit-mask: var(--arrow-mask) center / contain no-repeat;
+  mask: var(--arrow-mask) center / contain no-repeat;
+}
+[data-ui-arrow='out'] {
+  transform: rotate(-45deg);
+}
+[data-ui-arrow='left'] {
+  transform: rotate(180deg);
+}
+[data-ui-arrow^='chevron'] {
+  --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 5 7 7-7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+[data-ui-arrow='chevron-down'] {
+  transform: rotate(90deg);
+}
+[data-ui-arrow='chevron-up'] {
+  transform: rotate(-90deg);
+}
+[data-ui-arrow='sort'] {
+  --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 9 5-5 5 5m-10 6 5 5 5-5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) {
+  [data-ui-arrow] {
+    forced-color-adjust: none;
+  }
+}

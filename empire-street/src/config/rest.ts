@@ -1,9 +1,10 @@
 import { HOME } from './home';
+import { picnicMat } from './picnic';
 
 export interface RestSpot {
   id: string;
   group: string;
-  kind: 'beach' | 'bed' | 'toilet';
+  kind: 'beach' | 'picnic' | 'bed' | 'toilet';
   label: string;
   x: number;
   y: number;
@@ -29,6 +30,12 @@ export const beachSeats: RestSpot[] = beachBenches.flatMap((x, i) =>
     exitZ: beachBenchZ + 0.85,
   })),
 );
+export const picnicSeats: RestSpot[] = [-1, 1].map(side => ({
+  id: side < 0 ? 'picnic-left' : 'picnic-right', group: 'shore-picnic', kind: 'picnic',
+  label: 'Sit for a picnic', x: picnicMat.x + side*.60, y: 0, z: picnicMat.z + .13,
+  rot: Math.PI + side * .91,
+  exitX: picnicMat.x + side * .55, exitZ: picnicMat.z + 1.28,
+}));
 export const bedX = -24.2,
   bedPillowZ = HOME.hz0 + 0.57;
 export const bedSpots: RestSpot[] = [-1, 1].map((side) => ({
@@ -55,14 +62,15 @@ export const toiletSpot: RestSpot = {
   exitX: HOME.hx1 - 1.78,
   exitZ: -8.35,
 };
-export const sharedSpots = [...beachSeats, ...bedSpots, toiletSpot];
+export const sharedSpots = [...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot];
 export const restById = (id: unknown) => sharedSpots.find((spot) => spot.id === id);
 export const onBeachSeat = (x: number, z: number) =>
   Math.abs(z - beachBenchZ) < 0.035 && beachSeats.some((seat) => Math.abs(seat.x - x) < 0.035);
 
-export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'beach' ? 0 : HOME.storey, z: s.exitZ });
+export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'beach' || s.kind === 'picnic' ? 0 : HOME.storey, z: s.exitZ });
 
 export function canReachSpot(p: { x: number; y: number; z: number }, s: RestSpot) {
+  if (s.kind === 'picnic') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
   if (s.kind === 'beach') return Math.abs(p.y) < 0.5 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
   if (p.y < HOME.storey - 0.24 || p.y > HOME.storey + 0.9) return false;
   if (s.kind === 'bed' && p.x >= -22.31) return false;
