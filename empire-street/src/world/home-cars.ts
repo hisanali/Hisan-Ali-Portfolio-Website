@@ -6,7 +6,8 @@ import { vehicleLamps } from '../gfx/night';
 import { DRIVE, nearCar, atHome, type CarAction, type CarLocation, type HomeCarState } from '../online/home-car';
 import { type Player } from './actors';
 import { resolveCircle, type AABB } from './nav';
-import { vehicleGround } from './street';
+import { SIDEWALK_Z, vehicleGround } from './street';
+import { GARDEN_X } from './fountain-garden';
 
 interface Car extends HomeCarState {
   owner: number;
@@ -46,6 +47,11 @@ export class HomeCars {
   private button = document.createElement('button');
   private target?: Car;
   private action?: CarAction;
+  private destination?: Car;
+  private guide = document.createElement('div');
+  private arrow = document.createElement('i');
+  private instruction = document.createElement('bdi');
+  private distance = document.createElement('span');
 
   constructor(
     private game: Game,
@@ -57,7 +63,12 @@ export class HomeCars {
     this.button.onclick = () => {
       if (this.action && this.target) this.request(this.action, this.target);
     };
-    layer.append(this.button);
+    this.guide.className = 'car-guide';
+    this.guide.hidden = true;
+    this.arrow.textContent = '↑';
+    this.arrow.setAttribute('aria-hidden', 'true');
+    this.guide.append(this.arrow, this.instruction, this.distance);
+    layer.append(this.button, this.guide);
   }
 
   private get me() {
@@ -65,6 +76,77 @@ export class HomeCars {
   }
   private actor(n: number) {
     return n === this.me ? this.game.player : this.game.room?.actorFor(n);
+  }
+
+  get finding() {
+    return this.destination?.owner;
+  }
+
+  private atCar(car: Car) {
+    return this.game.home.level === 'ground' && nearCar(this.game.player, car);
+  }
+
+  private landmark(c: Car) {
+    if (atHome(c)) return 'Home driveway';
+    if (c.x < HOME.x1) return 'By the house';
+    if (Math.abs(c.x - GARDEN_X) < 5) return 'By the fountain garden';
+    let name = 'Street', closest = Infinity;
+    for (const site of this.game.sites) {
+      const distance = Math.max(0, site.left - c.x, c.x - site.x1);
+      if (distance < closest) {
+        closest = distance;
+        name = site.owned ? site.def.name : site.def.name + ' lot';
+      }
+    }
+    return name;
+  }
+
+  parkedCars() {
+    if (!this.game.home.has('car') || this.current()) return [];
+    return [...this.cars.values()]
+      .filter(c => !c.driving && c.mesh.visible)
+      .sort((a, b) => Number(b.owner === this.me) - Number(a.owner === this.me) || a.owner - b.owner)
+      .map(c => ({
+        owner: c.owner, name: c.label.textContent!, landmark: this.landmark(c),
+        nearby: this.atCar(c), distance: Math.round(Math.hypot(this.game.player.x - c.x, this.game.player.z - c.z)),
+      }));
+  }
+
+  toggleFinder(owner: number) {
+    const car = this.cars.get(owner);
+    this.destination = car && car !== this.destination && !car.driving && car.mesh.visible
+      && !this.atCar(car) && !this.current() ? car : undefined;
+  }
+
+  private updateGuide() {
+    const car = this.destination;
+    if (!car || car.driving || !car.mesh.visible || this.current() || this.atCar(car)) {
+      this.destination = undefined;
+      this.guide.hidden = true;
+      return;
+    }
+    this.guide.hidden = !this.game.input.enabled;
+    if (this.guide.hidden) return;
+    const { player: p, stage, street } = this.game;
+    let { x, z } = car;
+    let name = car.label.textContent!;
+    if (!p.bikeSelected && p.z < SIDEWALK_Z + 0.6 && z > SIDEWALK_Z + 0.6) {
+      const access = street.roadAccess(p, car);
+      x = access.x;
+      z = Math.abs(p.x - x) < access.halfWidth - 0.5 ? SIDEWALK_Z + 1.1 : SIDEWALK_Z - 1;
+      name = access.name;
+    } else if (atHome(car) && p.z >= 0 && Math.abs(p.x - DRIVE.x) > 1.8) {
+      x = DRIVE.x;
+      z = Math.min(Math.max(p.z, 1), SIDEWALK_Z - 1);
+      name = 'Driveway';
+    }
+    const dx = x - p.x, dz = z - p.z;
+    const cos = Math.cos(stage.yaw), sin = Math.sin(stage.yaw);
+    const angle = Math.atan2(dx * cos - dz * sin, -(dx * sin + dz * cos) * Math.sin(stage.pitch));
+    this.arrow.style.transform = 'rotate(' + angle.toFixed(2) + 'rad)';
+    const meters = Math.max(1, Math.round(Math.hypot(dx, dz))) + ' m';
+    if (this.instruction.textContent !== name) this.instruction.textContent = name;
+    if (this.distance.textContent !== meters) this.distance.textContent = meters;
   }
 
   private add(owner: number) {
@@ -168,6 +250,7 @@ export class HomeCars {
     const c = this.cars.get(owner);
     if (!c) return;
     this.apply(owner, { ...c, driving: false, guest: undefined });
+    if (this.destination === c) this.destination = undefined;
     c.label.remove();
     c.mesh.removeFromParent();
     this.cars.delete(owner);
@@ -334,6 +417,8 @@ export class HomeCars {
   render() {
     const { player: p, stage } = this.game;
     if (!this.game.home.has('car')) {
+      this.destination = undefined;
+      this.guide.hidden = true;
       this.button.hidden = true;
       return;
     }
@@ -375,6 +460,7 @@ export class HomeCars {
         best = d;
       }
     }
+    this.updateGuide();
     if (current) {
       this.target = current;
       this.action = current.owner === this.me ? 'park' : 'exit';

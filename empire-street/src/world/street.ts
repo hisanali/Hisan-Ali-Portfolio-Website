@@ -157,6 +157,10 @@ for (const site of BUSINESSES) {
   }
 }
 const CROSSWALKS: StreetSpan[] = CROSSINGS.map(x => [x - 1.55, x + 1.55]);
+const WALK_ACCESSES = [
+  { x: (HOME.garage.x0 + HOME.garage.x1) / 2, halfWidth: (HOME.garage.x1 - HOME.garage.x0) / 2, name: 'Driveway' },
+  ...CROSSINGS.map(x => ({ x, halfWidth: 1.55, name: 'Crosswalk' })),
+];
 const PARKING_CLEAR = [...CROSSWALKS, ...DRIVEWAYS, ...LOADING_BAYS];
 const BAY_LENGTH = 6.2;
 const bayCentre = (index: number) => -0.4 + index * BAY_LENGTH;
@@ -598,6 +602,21 @@ export class Street {
     }
     this.stage.scene.add(g);
     this.gateMesh[i] = g;
+  }
+
+  canWalkOntoRoad(x: number) {
+    return WALK_ACCESSES.some(access => Math.abs(x - access.x) <= access.halfWidth - 0.38);
+  }
+
+  roadAccess(from: { x: number; z: number }, to: { x: number; z: number }) {
+    let best = WALK_ACCESSES[0], shortest = Infinity;
+    for (const access of WALK_ACCESSES) {
+      if (access.x >= this.eastWall.x0) continue;
+      const distance = Math.hypot(from.x - access.x, from.z - SIDEWALK_Z)
+        + Math.hypot(to.x - access.x, to.z - SIDEWALK_Z);
+      if (distance < shortest) { best = access; shortest = distance; }
+    }
+    return best;
   }
 
   /** Opens the first `open` gates. `requires` holds the line each billboard shows while its gate is closed. */

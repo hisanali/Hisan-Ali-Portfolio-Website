@@ -67,6 +67,7 @@ export class Hud {
   private lastCash = 0;
   private slow = 0;
   private lastGoal = '';
+  private carRows = '';
   private readonly mapClock = el('<div class="section map-clock"></div>');
   private readonly missionGoal = el(`
     <div class="mission-goal" hidden>
@@ -511,6 +512,8 @@ export class Hud {
         <button class="tab ${g.player.bikeSelected ? 'on' : ''}" data-act="transport" data-id="bicycle" aria-pressed="${g.player.bikeSelected}">Bicycle</button></div>
         ${g.player.bikeSelected ? '<div class="note">Steer onto the road or follow the marked cycle lane. Release to coast. You walk indoors.</div>' : ''}`;
 
+      html += '<div data-parked-cars></div>';
+      this.carRows = '';
       title = 'World Map';
       {
         // the player's home, at the west end of the street
@@ -699,6 +702,7 @@ export class Hud {
 
   private refreshAffordable() {
     const cash = this.game.save.cash;
+    if (this.open === 'map') this.refreshParkedCars();
     if (this.open === 'map') this.sheetBody.querySelectorAll<HTMLElement>('[data-waiting]').forEach(el => {
       const site = this.game.sites.find(s => s.def.id === el.dataset.waiting);
       if (!site) return;
@@ -709,6 +713,21 @@ export class Hud {
     this.sheetBody.querySelectorAll<HTMLButtonElement>('button[data-cost]').forEach((b) => {
       b.classList.toggle('poor', Number(b.dataset.cost) > cash);
     });
+  }
+
+  private refreshParkedCars() {
+    const cars = this.game.homeCars;
+    const rows = cars.parkedCars().map(c => {
+      const action = cars.finding === c.owner ? 'Stop' : 'Find';
+      return `<div class="row parked-car-row"><span class="parking-sign" aria-hidden="true">P</span>
+        <div class="row-main"><div class="row-title" dir="auto">${esc(c.name)}</div>
+        <div class="row-sub">${esc(c.landmark)} · ${c.nearby ? 'Nearby' : c.distance + ' m'}</div></div>
+        <button class="buy" data-act="find-car" data-id="${c.owner}" aria-label="${action} directions to ${esc(c.name)}"
+          ${c.nearby ? 'disabled' : ''}>${action}</button></div>`;
+    }).join('');
+    if (rows === this.carRows) return;
+    this.carRows = rows;
+    this.sheetBody.querySelector<HTMLElement>('[data-parked-cars]')!.innerHTML = rows;
   }
 
   private onAction(e: Event) {
@@ -731,6 +750,7 @@ export class Hud {
       case 'branch': g.openBranch(id); break;
       case 'regional': g.hireRegional(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
+      case 'find-car': g.homeCars.toggleFinder(Number(id)); this.closeSheet(); break;
       case 'transport': g.selectBicycle(id === 'bicycle'); this.closeSheet(); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'exchange': g.audio.tap(); this.showExchange(); break;

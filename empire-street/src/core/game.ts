@@ -1211,7 +1211,7 @@ export class Game {
     if (this.home.level !== 'ground') return this.home.obstacles();
     if (this.homeVersion !== this.home.version) this.rebuildCollision();
     const p = this.player;
-    if (p.bikeSelected || p.z > this.street.walkKerb.z0 - 0.38) return this.collisionRoad;
+    if (p.bikeSelected || p.z > this.street.walkKerb.z0 - 0.38 || this.street.canWalkOntoRoad(p.x)) return this.collisionRoad;
     return this.collisionGround;
   }
 
@@ -1505,7 +1505,7 @@ export class Game {
     this.audio.setEquipment(this.activeSite.equipmentNoise());
 
     // objective marker + off-screen pointer
-    const g = this.goal;
+    const g = this.homeCars.finding ? null : this.goal;
     if (g) {
       this.marker.visible = true;
       this.marker.position.set(g.x, 2.3 + Math.sin(this.time * 5) * 0.22, g.z);
