@@ -160,6 +160,7 @@
     const signals = [AbortSignal.timeout(20000)];
     if (options.signal) signals.push(options.signal);
     const response = await fetch(url, { cache: 'no-store', ...options, signal: AbortSignal.any(signals) });
+    if (!demo && response.status === 401) location.reload();
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'The inbox could not be read.');
     return data;
@@ -193,7 +194,7 @@
     const needle = p.q.toLowerCase();
     const filtered = state.demoRows.filter((r) => {
       if (scope && !window.portfolioWorkspace.matchesDemoScope(r, scope)) return false;
-      const values = Object.values(r.details).concat(source(r.details).name, label(r.details.service));
+      const values = Object.values(r.details).concat(r.id, source(r.details).name, label(r.details.service));
       if (followups) values.push(r.next_action || '');
       if (!values.some((v) => String(v).toLowerCase().includes(needle))) return false;
       if (followups) {
@@ -387,7 +388,7 @@
         : escape(label(r.sheet_delivery || 'unknown'))) +
       '</p><p>Receipt ID · ' +
       escape(r.id) +
-      '</p></details></div>'
+      ' <button type="button" class="text-btn" data-copy="id">Copy receipt ID</button></p></details></div>'
     );
   }
   function applyImages() {
@@ -447,6 +448,12 @@
     }
     $('fresh').textContent = r ? 'Retrieved ' + dates.format(new Date(r.generatedAt)) + ' · Muscat' : '';
     $('export').disabled = state.loading || !!state.error || !r?.total || state.exporting;
+    if (!state.exporting) {
+      $('export').textContent = r
+        ? 'Export ' + r.total + ' matching ' + (r.total === 1 ? 'enquiry' : 'enquiries')
+        : 'Export matching enquiries';
+    }
+    $('export').title = 'All matching pages in the current search and filters, including private notes and contact details.';
     $('refresh').disabled = state.loading;
     document
       .querySelectorAll('[data-filter]')
@@ -569,10 +576,11 @@
     if (!r) return;
     if (b.dataset.copy) {
       try {
-        await navigator.clipboard.writeText(r.details[b.dataset.copy]);
-        toast('Contact copied.');
+        const receipt = b.dataset.copy === 'id';
+        await navigator.clipboard.writeText(receipt ? r.id : r.details[b.dataset.copy]);
+        toast(receipt ? 'Receipt ID copied.' : 'Contact copied.');
       } catch {
-        toast('Select the contact to copy it.');
+        toast('Select the text to copy it.');
       }
       return;
     }
@@ -828,11 +836,6 @@
       $('menu').focus();
     } else if (document.body.classList.contains('reading')) back();
   });
-  function csvCell(v) {
-    let text = String(v ?? '');
-    if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
-    return '"' + text.replaceAll('"', '""') + '"';
-  }
   $('export').onclick = async () => {
     if (!state.result || state.exporting) return;
     const p = params(),
@@ -882,19 +885,14 @@
         'service_mix',
       ];
       const lines = [fields, ...Array.from(records.values(), (r) => fields.map((k) => r[k] ?? r.details?.[k]))];
-      const csv = '\ufeff' + lines.map((line) => line.map(csvCell).join(',')).join('\r\n');
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'portfolio-enquiries-' + p.filter + '.csv';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      window.portfolioWorkspace.downloadCsv('portfolio-enquiries-' + p.filter + '.csv', lines);
+      toast('Exported ' + records.size + (records.size === 1 ? ' matching enquiry.' : ' matching enquiries.'));
     } catch (error) {
       toast(error.message);
     } finally {
       state.exporting = false;
       $('export').disabled = state.loading || !!state.error || !state.result?.total;
-      $('export').textContent = 'Export matching enquiries';
+      render();
     }
   };
   window.addEventListener('pageshow', (event) => {

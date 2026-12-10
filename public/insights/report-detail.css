@@ -148,3 +148,5 @@ body[data-report] {
     font-family: DeskDisplay, Arial, sans-serif;
   }
 }
+
+.report-export-scope{margin:8px 0 12px;color:var(--muted);font-size:12px}

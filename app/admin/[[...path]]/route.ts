@@ -1,3 +1,5 @@
+import { connectionsShell, sheetShell } from '../../insights/manage-shell';
+import { checkConnections, connectionSelection, demoSheet, needsGoogle } from '../../insights/connections';
 import { overviewShell } from '../../insights/overview-shell';
 import { reportOverview } from '../../insights/report-overview';
 import { reportItems } from '../../insights/report-directory';
@@ -30,12 +32,25 @@ function redirect(path: string, cookies: string[] = []) {
   cookies.forEach(value => headers.append('Set-Cookie', value));
   return new Response(null, { status: 303, headers });
 }
+function returnQuery(url: URL) {
+  // Always return to /admin/. Carry only workspace selections through the OAuth round trip.
+  const selection = new URLSearchParams();
+  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'filter', 'visit']) {
+    const value = url.searchParams.get(key);
+    if (value && value.length <= 240) selection.set(key, value);
+  }
+  return selection.toString();
+}
 export async function GET(request: Request, { params }: Params) {
   const route = (params.path || []).join('/'), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get('demo') === '1';
   if (!route) {
     const mode = demo ? 'demo' : session ? 'live' : 'login';
     const view = url.searchParams.get('view');
+    if (mode !== 'login' && ['sources', 'connections', 'sheet'].includes(view || '')) {
+      const html = view === 'sheet' ? sheetShell(mode) : connectionsShell(mode);
+      return new Response(html, { headers: responseHeaders('text/html; charset=utf-8') });
+    }
     if (mode !== 'login' && (view === 'content' || view === 'pages')) {
       return new Response(contentShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
@@ -43,7 +58,8 @@ export async function GET(request: Request, { params }: Params) {
       return new Response(overviewShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
     const requestedReport = view === 'report' ? url.searchParams.get('report') : view;
-    const report = mode !== 'login' && reportItems.has(requestedReport || '') ? requestedReport : null;
+    const knownReport = reportItems.has(requestedReport || '') || (view === 'report' && requestedReport === 'sources');
+    const report = mode !== 'login' && knownReport ? requestedReport : null;
     if (mode !== 'login' && view === 'report' && !report) return json({ error: 'Unknown report.' }, 400);
     let scope;
     try {
@@ -51,25 +67,52 @@ export async function GET(request: Request, { params }: Params) {
     } catch {
       return json({ error: 'Invalid content link.' }, 400);
     }
-    const reports = Boolean(report) || ['sources', 'sheet'].includes(view || '');
+    const reports = Boolean(report);
     const html = mode !== 'login' && !reports
       ? inboxShell(mode, view === 'followups', scope)
-      : shell({mode, report, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
+      : shell({ mode, report, returnQuery: returnQuery(url), ready: config.ready, preview, error: url.searchParams.get('error')?.slice(0, 200) });
     return new Response(html, {headers:responseHeaders('text/html; charset=utf-8')});
   }
   if (route === 'login') {
     if (!config.ready) return redirect('/admin/?error=Google+sign-in+is+not+configured+yet.');
     const auth = authorization();
-    return redirect(auth.url, [cookie(STATE_COOKIE, seal({ state: auth.state, verifier: auth.verifier, expires: auth.expires }, STATE_COOKIE), 600)]);
+    return redirect(auth.url, [cookie(STATE_COOKIE, seal({ state: auth.state, verifier: auth.verifier, next: returnQuery(url), expires: auth.expires }, STATE_COOKIE), 600)]);
   }
   if (route === 'callback') {
-    const state = unseal<{ state: string; verifier: string; expires: number }>(cookieValue(request, STATE_COOKIE), STATE_COOKIE);
+    const state = unseal<{ state: string; verifier: string; expires: number; next?: string }>(cookieValue(request, STATE_COOKIE), STATE_COOKIE);
     const clear = cookie(STATE_COOKIE, '', 0);
-    if (!state || !equal(state.state, url.searchParams.get('state') || '') || !url.searchParams.get('code')) return redirect('/admin/?error=Sign-in+was+cancelled+or+expired.+Please+try+again.', [clear]);
+    const validState = state && equal(state.state, url.searchParams.get('state') || '');
+    const selection = new URLSearchParams(validState ? state.next : '');
+    const failed = (message: string) => {
+      selection.set('error', message);
+      return redirect('/admin/?' + selection, [clear]);
+    };
+    if (!validState || !url.searchParams.get('code')) return failed('Sign-in was cancelled or expired. Please try again.');
     try {
       const authenticated = await exchange(url.searchParams.get('code')!, state.verifier);
-      return redirect('/admin/', [clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)]);
-    } catch (error) { return redirect('/admin/?error=' + encodeURIComponent(error instanceof Error ? error.message : 'Unable to sign in.'), [clear]); }
+      return redirect('/admin/' + (state.next ? '?' + state.next : ''), [
+        clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS),
+      ]);
+    } catch (error) {
+      return failed(error instanceof Error ? error.message : 'Unable to sign in.');
+    }
+  }
+  if (route === 'connections') {
+    if (!demo && !session) return json({ error: 'Sign in again to check sources.' }, 401);
+    let ids;
+    try { ids = connectionSelection(url.searchParams.get('source')); }
+    catch { return json({ error: 'Unknown source check.' }, 400); }
+    let refreshed = session;
+    if (!demo && session && needsGoogle(ids)) {
+      try { refreshed = await freshSession(session); }
+      catch { refreshed = null; }
+    }
+    const response = json({ sources: await checkConnections(ids, refreshed?.accessToken || null, demo) });
+    if (refreshed && refreshed !== session) {
+      const remaining = Math.max(0, Math.floor((refreshed.expires - Date.now()) / 1000));
+      response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
+    }
+    return response;
   }
   if (route === 'overview') {
     if (!demo && !session) return json({ error: 'Sign in to view reports.' }, 401);
@@ -121,7 +164,7 @@ export async function GET(request: Request, { params }: Params) {
     catch { return json({error:'Private website data is temporarily unavailable.'},503); }
   }
   if (route === 'sheet') {
-    if(demo)return json({mode:'demo',generatedAt:new Date().toISOString(),headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message'],rows:[]});
+    if(demo)return json(demoSheet());
     try { const refreshed=await freshSession(session!);const response=json(await loadSheet(refreshed.accessToken));
       if(refreshed!==session)response.headers.append('Set-Cookie',cookie(SESSION_COOKIE,seal(refreshed,SESSION_COOKIE),Math.max(0,Math.floor((refreshed.expires-Date.now())/1000))));return response;
     }catch(error){return json({error:error instanceof Error?error.message:'Could not read the sheet.'},503);}

@@ -1,10 +1,10 @@
 # Portfolio analytics admin
 
-Private route: `/admin/`. Uses the same authenticated handler in local Next.js and a Vercel Node function alongside the existing static website. No tracking scripts are loaded in the admin HTML.
+Private route: `/admin/`. Local Next.js, the production Cloudflare Worker and the Vercel fallback use the same admin handler. No tracking scripts are loaded in the admin HTML.
 
 ## Connect Google
 
-1. In a Google Cloud project you own, enable **Google Analytics Data API** and **Google Search Console API**.
+1. In a Google Cloud project you own, enable **Google Analytics Data API**, **Google Search Console API** and **Google Sheets API**.
 2. Configure the Google OAuth consent application. For a personal/testing application, add `hisanali73@gmail.com` as a test user. Google may expire testing refresh tokens; signing in again restores access.
 3. Create an OAuth client of type **Web application** with these authorized redirect URIs:
    - Local: `http://localhost:4318/admin/callback/`
@@ -22,7 +22,7 @@ GA4_PROPERTY_ID=515896463
 
 For production, set `ADMIN_ORIGIN=https://hisanali.com`. Generate the session secret using a secure password manager or `openssl rand -hex 32`; store it privately. Changing the secret invalidates existing sessions.
 
-5. Open `/admin/`, sign in with the allowed account, and approve read-only access to Analytics and Search Console. The Google account must already have access to both properties. Verify live report results before publication. Browser sign-in from a previous task does not itself authorize this new app or provide API credentials.
+5. Open `/admin/`, sign in with the allowed account, and approve read-only access to Analytics, Search Console and Sheets. The owner needs access to both reporting properties and the form’s response sheet. Verify live report results before publication. Browser sign-in from a previous task does not itself authorize this new app or provide API credentials.
 
 ## Preview and validation
 
@@ -76,6 +76,21 @@ On a disposable migrated database, run `psql -v ON_ERROR_STOP=1 -f tests/report-
 - Data failures remain unavailable, distinct from a successful report with zero activity. Daily charts plot returned dates; search query tables omit privacy-hidden queries. Tables show top 100 GA4 rows (250 for pages) and top 250 Search Console rows, with truncation notices. CSV includes the current view's searched rows, displayed trend series, filter values and source dates.
 - `lead_location` is not queried until a GA4 custom dimension is registered. Existing Google settings are not changed by this app.
 - No sales revenue, exact-person journeys, session recordings or visitor identities are inferred.
+
+## Connections and receipt reconciliation
+
+Connections checks the private inbox across all dates and the form delivery states for receipts from the last 28 Muscat dates. These operational counts include spam and marked tests. Google Analytics and Search Console each show the dates requested and the latest day with a reported row. The sheet check reads the response header. Each source can be checked again independently.
+
+For a new website enquiry, open **Receipt details** and copy its receipt ID. Search that ID in **Connections → Response sheet** and compare the original message. A successful Google Form request is recorded as accepted. The matching sheet row confirms that the response reached the sheet. Older mirrors can lack an ID. Compare their original fields manually and keep ambiguous rows unresolved.
+
+Search and export the inbox with the appropriate status filter, including **All** for closed receipts. Inbox CSV includes the receipt ID, private notes and contact details across all matching pages. The sheet CSV includes original worksheet row numbers and all matches in A1:H5000, up to 4,999 response rows. Open the original spreadsheet to check responses beyond that range. Sheet-only responses belong to the historical archive.
+
+## Redesign release check
+
+1. In staging, apply the enquiry follow-up, share-activity, content attribution and reporting migrations from 10 December 2026 in filename order. Check the deployed migration history before applying any to production. Phase 6 adds no migration.
+2. Open a private admin destination while signed out. Sign in as the allowed owner, verify the return destination, compare a known receipt across inbox, response sheet and both CSVs, save a follow-up and sign out. Verify a signed-out request to the private inbox returns 401. Repeat the navigation and editor checks on a phone.
+3. Keep the previous Worker and static asset version available. To restore the previous interface, restore its Worker and assets together and retain the additive database schema. Compare the same receipt and its history before and after the switch. Older interfaces show only the workflow fields they supported.
+4. After release approval, follow [the Cloudflare release procedure](./cloudflare-deployment.md) and verify the owner workflow on the production domain.
 
 ## Security and operations
 

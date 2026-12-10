@@ -114,6 +114,7 @@ export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeo
         : literal;
       return `details->>${key}.imatch.${quoted(pattern)}`;
     });
+    if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(q)) fields.push('id.eq.' + q);
     if (scheduled) fields.push('next_action.imatch.' + quoted(literal));
     query.set('or', '(' + fields.join(',') + ')');
   }

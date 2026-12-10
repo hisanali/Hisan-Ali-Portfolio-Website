@@ -568,7 +568,7 @@
   }
   function render() {
     const [title, description, eyebrow] = state.view === 'enquiries' ? ['Response sheet','Historical Google Form responses.','Private · Google Sheets'] : views[state.view];
-    const reportTitle = document.body.dataset.report ? ({overview:'Traffic overview',pages:'Content engagement',traffic:'Acquisition',insights:'Trends & insights',leads:'Contact actions',journeys:'Consented journeys'}[state.view] || title) : title;
+    const reportTitle = document.body.dataset.report ? ({overview:'Traffic overview',pages:'Content engagement',traffic:'Acquisition',insights:'Trends & insights',leads:'Contact actions',journeys:'Consented journeys',sources:'Tracking diagnostics'}[state.view] || title) : title;
     $('#view-title').textContent = reportTitle; $('#view-description').textContent = description; $('#breadcrumb').textContent = reportTitle; $('#view-eyebrow').textContent = eyebrow;
     document.title = `${reportTitle} · Hisan Ali admin`;
     renderNav();

@@ -79,5 +79,19 @@
         (row.content_bucket || row.details.source_path || row.details.source_page || 'unassigned') === scope.source)
     );
   }
-  window.portfolioWorkspace = { icon, closeMenu, matchesDemoScope, recordedOutcome };
+  function downloadCsv(filename, lines) {
+    function cell(value) {
+      let text = String(value ?? '');
+      if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    }
+    const csv = '\ufeff' + lines.map(line => line.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  window.portfolioWorkspace = { icon, closeMenu, matchesDemoScope, recordedOutcome, downloadCsv };
 })();

@@ -55,7 +55,7 @@ export async function collectEnquiry(request:Request){
   let details;try{details=enquiryFields(input);}catch(error){return json({error:(error as Error).message},400);}
   const rows=await enquiryStore('?on_conflict=id','POST',{id:input.id,details,session_id:input.link_journey===true&&uuid(input.session_id)?input.session_id:null},'resolution=ignore-duplicates,return=representation');
   if(rows.length){
-   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service_name || details.service} (${details.service})`,details.service_mix&&`Original service mix: ${details.service_mix}`,details.source_id&&`Source item: ${details.source_type} / ${details.source_id} · ${details.source_name}`,details.source_path&&`Source link: ${details.source_path}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`].filter(Boolean).join('\n\n')});
+   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service_name || details.service} (${details.service})`,details.service_mix&&`Original service mix: ${details.service_mix}`,details.source_id&&`Source item: ${details.source_type} / ${details.source_id} · ${details.source_name}`,details.source_path&&`Source link: ${details.source_path}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`,`Receipt ID: ${input.id}`].filter(Boolean).join('\n\n')});
    const choice=serviceInfo(details.service);
    if(choice) body.set('entry.427941684',choice[1]);
    let delivery='unconfirmed';
@@ -77,9 +77,17 @@ export async function updateEnquiry(input:Record<string,unknown>){
  }
  return enquiryStore('?'+query,'PATCH',{status:input.status,notes:text(input.notes,2000),updated_at:new Date().toISOString()},'return=representation');
 }
-export async function loadSheet(token:string){
- const range=encodeURIComponent("'Form responses 1'!A1:H5000");
+export async function readSheetValues(token:string,cells:'A1:H1'|'A1:H5000'):Promise<string[][]>{
+ const range=encodeURIComponent("'Form responses 1'!"+cells);
  const response=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:AbortSignal.timeout(15000)});
- if(!response.ok)throw new Error(response.status===403?'Google Sheets read access is not connected. Enable the Sheets API and approve read-only Sheets access when reconnecting.':response.status===401?'Sign in again to read the response sheet.':'The response sheet could not be read. Try again later.');
- const data=await response.json();return{generatedAt:new Date().toISOString(),source:'Contacts Us 2 (Responses)',sheetUrl:SHEET_URL,headers:data.values?.[0]||[],rows:(data.values||[]).slice(1).filter((row:unknown[])=>row.some(value=>String(value??'').trim()!=='')),limit:4999};
+ if(!response.ok)throw new Error(response.status===403?'Check the Sheets API and read access to the response sheet, then reconnect Google.':response.status===401?'Sign in again to read the response sheet.':'The response sheet could not be read. Try again later.');
+ const data=await response.json();
+ if(!data.range&&!Array.isArray(data.values))throw new Error('Google Sheets returned an incomplete response.');
+ return data.values||[];
 }
+export function sheetSnapshot(values:string[][]){
+ const rows:string[][]=[],rowNumbers:number[]=[];
+ values.slice(1).forEach((row,i)=>{if(row.some(value=>String(value??'').trim()!=='')){rows.push(row);rowNumbers.push(i+2);}});
+ return {generatedAt:new Date().toISOString(),source:'Contacts Us 2 (Responses)',sheetUrl:SHEET_URL,headers:values[0]||[],rows,rowNumbers,limit:4999,range:'A1:H5000'};
+}
+export async function loadSheet(token:string){return sheetSnapshot(await readSheetValues(token,'A1:H5000'));}

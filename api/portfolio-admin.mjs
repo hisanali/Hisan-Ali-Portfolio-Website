@@ -1,83 +1,95 @@
-// app/insights/report-directory.ts
-var reportGroups = [
-  {
-    title: "Traffic & audience",
-    icon: "region",
-    items: [
-      ["overview", "Traffic overview"],
-      ["traffic", "Acquisition"],
-      ["audience", "Audience & map"]
-    ]
-  },
-  {
-    title: "Content & discovery",
-    icon: "insight",
-    items: [
-      ["pages", "Content engagement"],
-      ["seo", "Search performance"],
-      ["insights", "Trends & insights"]
-    ]
-  },
-  {
-    title: "Contact & visits",
-    icon: "diagnostic",
-    items: [
-      ["leads", "Contact actions"],
-      ["live", "Live activity"],
-      ["journeys", "Consented journeys"]
-    ]
+// app/insights/security.ts
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+var SESSION_COOKIE = "hisan_admin";
+var STATE_COOKIE = "hisan_oauth";
+var SESSION_SECONDS = 8 * 60 * 60;
+function configuration() {
+  const clientId = process.env.GOOGLE_CLIENT_ID || "";
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
+  const secret = process.env.ADMIN_SESSION_SECRET || "";
+  const origin = process.env.ADMIN_ORIGIN || "http://localhost:4318";
+  const email = (process.env.ADMIN_EMAIL || "hisanali73@gmail.com").trim().toLowerCase();
+  const validOrigin = /^https:\/\/[^/?#]+$/.test(origin) || process.env.NODE_ENV !== "production" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+  return { clientId, clientSecret, secret, origin, email, ready: !!(clientId && clientSecret && secret.length >= 32 && validOrigin), property: process.env.GA4_PROPERTY_ID || "515896463", site: "https://hisanali.com/" };
+}
+function seal(value, purpose, secret = configuration().secret) {
+  if (secret.length < 32) throw new Error("Session secret is not configured.");
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), iv);
+  cipher.setAAD(Buffer.from(purpose));
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
+}
+function unseal(value, purpose, secret = configuration().secret) {
+  try {
+    if (!value || value.length > 6e3 || secret.length < 32) return null;
+    const data = Buffer.from(value, "base64url");
+    const decipher = createDecipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), data.subarray(0, 12));
+    decipher.setAAD(Buffer.from(purpose));
+    decipher.setAuthTag(data.subarray(12, 28));
+    const result = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8"));
+    return Number.isFinite(result.expires) && result.expires > Date.now() ? result : null;
+  } catch {
+    return null;
   }
-];
-var reportItems = new Map(
-  reportGroups.flatMap((group) => group.items.map(([id, name]) => [id, name]))
-);
-function reportHref(id, demo, days) {
-  return "/admin/?" + new URLSearchParams({
-    view: "report",
-    report: id,
-    ...demo ? { demo: "1" } : {},
-    ...days ? { days: String(days) } : {}
-  }).toString().replaceAll("&", "&amp;");
+}
+function cookieValue(request, name) {
+  return request.headers.get("cookie")?.split(";").map((value) => value.trim()).find((value) => value.startsWith(name + "="))?.slice(name.length + 1);
+}
+function getSession(request) {
+  const session = unseal(cookieValue(request, SESSION_COOKIE), SESSION_COOKIE);
+  return configuration().ready && session?.email === configuration().email && typeof session.accessToken === "string" ? session : null;
+}
+function cookie(name, value, maxAge) {
+  return `${name}=${value}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${configuration().origin.startsWith("https:") ? "; Secure" : ""}`;
+}
+function equal(a, b) {
+  const left = Buffer.from(a), right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+function localPreview(request) {
+  return process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
+}
+function responseHeaders(contentType = "application/json; charset=utf-8") {
+  return {
+    "Content-Type": contentType,
+    "Cache-Control": "private, no-store, max-age=0",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  };
+}
+
+// app/insights/account.ts
+var escapeHtml = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function accountMenu(demo) {
+  const suffix = demo ? "&amp;demo=1" : "";
+  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/portrait-sm.webp"><span aria-hidden="true">\u2304</span></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=sources${suffix}">Connections</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
 }
 
 // app/insights/workspace-shell.ts
 function workspaceStart(mode, view) {
   const demo = mode === "demo";
-  const name = { content: "Content", enquiries: "Enquiries", followups: "Follow-ups", reports: "Reports" }[view];
+  const name = {
+    content: "Content",
+    enquiries: "Enquiries",
+    followups: "Follow-ups",
+    reports: "Reports",
+    connections: "Connections",
+    sheet: "Response sheet"
+  }[view];
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
-  const asset = view === "reports" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script></head>
+  const asset = view === "connections" || view === "sheet" ? "manage" : view === "reports" ? "overview" : view === "content" ? "content" : "inbox";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a ${active("enquiries")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a ${active("reports")} href="${link("overview")}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a href="${link("sources")}"><i data-icon="link"></i>Connections</a><a href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<nav aria-label="Workspace"><p>Workspace</p><a ${active("enquiries")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a ${active("reports")} href="${link("overview")}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
-<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "reports" ? "Fictional metrics" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${demo ? "" : '<form action="/admin/logout/" method="post"><button title="Sign out" aria-label="Sign out"><i data-icon="logout"></i></button></form>'}</div></header>
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "reports" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
 `;
-}
-
-// app/insights/overview-shell.ts
-function overviewShell(mode) {
-  const demo = mode === "demo", suffix = demo ? "&amp;demo=1" : "";
-  const groups = reportGroups.map(
-    (group) => `<section class="report-group"><h3><i data-icon="${group.icon}"></i>${group.title}</h3>${group.items.map(([id, name]) => `<a data-investigate href="${reportHref(id, demo)}">${name}<span aria-hidden="true">\u2197</span></a>`).join("")}</section>`
-  ).join("");
-  return workspaceStart(mode, "reports") + `
-<div class="reports-head"><h1>Reports</h1><button class="secondary" id="refresh-overview"><i data-icon="refresh"></i>Refresh</button></div>
-<p id="report-error" role="status" hidden></p>
-<section aria-labelledby="work-title"><div class="report-subhead"><h2 id="work-title">Needs attention</h2><span>Open work today \xB7 Muscat</span></div>
-<div class="work-grid">
-<a class="work-card replies" href="/admin/?filter=needs-reply${suffix}"><span class="work-icon"><i data-icon="inbox"></i></span><span>Awaiting first reply</span><strong data-metric="unanswered">\u2014</strong><small>Open enquiries \u2192</small></a>
-<a class="work-card due" href="/admin/?view=followups${suffix}"><span class="work-icon"><i data-icon="clock"></i></span><span>Follow-ups due</span><strong data-metric="due">\u2014</strong><small>Today and overdue \u2192</small></a>
-</div></section>
-<section aria-labelledby="results-title"><div class="report-subhead period-head"><div><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
-<label><span class="sr">Reporting period</span><select id="report-days"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label></div>
-<div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Submitted briefs <span aria-hidden="true">\u2197</span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
-<section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span aria-hidden="true">\u2197</span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span aria-hidden="true">\u2197</span></a><small>Latest status change per brief in this period.</small></section>
-<section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
-<p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
-<section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate">Explore reports</h2></div><div class="report-directory">${groups}</div></section>
-<span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
 }
 
 // app/templates-catalog.ts
@@ -1032,12 +1044,215 @@ async function updateEnquiry(input) {
   }
   return enquiryStore("?" + query, "PATCH", { status: input.status, notes: text(input.notes, 2e3), updated_at: (/* @__PURE__ */ new Date()).toISOString() }, "return=representation");
 }
-async function loadSheet(token) {
-  const range = encodeURIComponent("'Form responses 1'!A1:H5000");
+async function readSheetValues(token, cells) {
+  const range = encodeURIComponent("'Form responses 1'!" + cells);
   const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(15e3) });
-  if (!response.ok) throw new Error(response.status === 403 ? "Google Sheets read access is not connected. Enable the Sheets API and approve read-only Sheets access when reconnecting." : response.status === 401 ? "Sign in again to read the response sheet." : "The response sheet could not be read. Try again later.");
+  if (!response.ok) throw new Error(response.status === 403 ? "Check the Sheets API and read access to the response sheet, then reconnect Google." : response.status === 401 ? "Sign in again to read the response sheet." : "The response sheet could not be read. Try again later.");
   const data = await response.json();
-  return { generatedAt: (/* @__PURE__ */ new Date()).toISOString(), source: "Contacts Us 2 (Responses)", sheetUrl: SHEET_URL, headers: data.values?.[0] || [], rows: (data.values || []).slice(1).filter((row) => row.some((value) => String(value ?? "").trim() !== "")), limit: 4999 };
+  if (!data.range && !Array.isArray(data.values)) throw new Error("Google Sheets returned an incomplete response.");
+  return data.values || [];
+}
+function sheetSnapshot(values) {
+  const rows = [], rowNumbers = [];
+  values.slice(1).forEach((row, i) => {
+    if (row.some((value) => String(value ?? "").trim() !== "")) {
+      rows.push(row);
+      rowNumbers.push(i + 2);
+    }
+  });
+  return { generatedAt: (/* @__PURE__ */ new Date()).toISOString(), source: "Contacts Us 2 (Responses)", sheetUrl: SHEET_URL, headers: values[0] || [], rows, rowNumbers, limit: 4999, range: "A1:H5000" };
+}
+async function loadSheet(token) {
+  return sheetSnapshot(await readSheetValues(token, "A1:H5000"));
+}
+
+// app/insights/google.ts
+import { createHash as createHash2, randomBytes as randomBytes2 } from "node:crypto";
+var scopes = ["openid", "email", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/spreadsheets.readonly"];
+function authorization() {
+  const config = configuration();
+  const state = randomBytes2(32).toString("base64url");
+  const verifier = randomBytes2(48).toString("base64url");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.origin + "/admin/callback/", response_type: "code", scope: scopes.join(" "), state, code_challenge: createHash2("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", access_type: "offline", prompt: "consent", login_hint: config.email }).toString();
+  return { url: url.toString(), state, verifier, expires: Date.now() + 10 * 60 * 1e3 };
+}
+async function tokenRequest(fields) {
+  const config = configuration();
+  const response = await fetch("https://oauth2.googleapis.com/token", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(15e3), headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, ...fields }) });
+  if (!response.ok) throw new Error("Google sign-in expired or could not be completed. Please reconnect.");
+  const value = await response.json();
+  if (typeof value.access_token !== "string") throw new Error("Google did not return an access token.");
+  return value;
+}
+async function exchange(code, verifier) {
+  const token = await tokenRequest({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: configuration().origin + "/admin/callback/" });
+  const response = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${token.access_token}` }, cache: "no-store", signal: AbortSignal.timeout(15e3) });
+  if (!response.ok) throw new Error("Unable to verify the Google account.");
+  const user = await response.json();
+  if (user.email_verified !== true || user.email?.toLowerCase() !== configuration().email) throw new Error("This Google account is not authorized for the admin dashboard.");
+  return { email: configuration().email, accessToken: token.access_token, refreshToken: token.refresh_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1e3, expires: Date.now() + 8 * 60 * 60 * 1e3 };
+}
+async function freshSession(session) {
+  if (session.tokenExpires > Date.now() + 6e4) return session;
+  if (!session.refreshToken) throw new Error("Your Google session has expired. Please reconnect.");
+  const token = await tokenRequest({ refresh_token: session.refreshToken, grant_type: "refresh_token" });
+  return { ...session, accessToken: token.access_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1e3 };
+}
+async function googlePost(url, body, accessToken, deadline) {
+  const signal = deadline ? AbortSignal.any([deadline, AbortSignal.timeout(15e3)]) : AbortSignal.timeout(15e3);
+  const response = await fetch(url, { method: "POST", cache: "no-store", signal, headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) {
+    if (response.status === 403) throw new Error("Access unavailable. Check the enabled API and your property permissions.");
+    if (response.status === 401) throw new Error("Google authorization expired. Reconnect your account.");
+    if (response.status === 429) throw new Error("Google quota reached. Please try again later.");
+    if (response.status === 400) throw new Error("This report is unavailable for the property. Check its dimensions and configuration.");
+    throw new Error("Google could not load this report. Please try again later.");
+  }
+  return response.json();
+}
+
+// app/insights/reports.ts
+var contacts = ["lead_whatsapp", "lead_email", "lead_phone"];
+var trackedEvents = [...contacts, "lead_form", "cta_contact", "file_download", "share"];
+var countryCodes = { OM: "omn", AE: "are", SA: "sau", QA: "qat", KW: "kwt", BH: "bhr", IN: "ind" };
+var periodOptions = [7, 28, 90, 180, 365];
+function filtersFrom(url) {
+  const days = Number(url.searchParams.get("days") || 28), country = url.searchParams.get("country") || "", device = url.searchParams.get("device") || "";
+  if (!periodOptions.includes(days) || country && !Object.prototype.hasOwnProperty.call(countryCodes, country) || !["", "desktop", "mobile", "tablet"].includes(device)) throw new Error("Invalid report filters.");
+  return { days, country, device };
+}
+function periods(days, delay, now = /* @__PURE__ */ new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Muscat", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const end = /* @__PURE__ */ new Date(today + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() - delay);
+  const shift = (value, amount) => {
+    const result = new Date(value);
+    result.setUTCDate(result.getUTCDate() + amount);
+    return result.toISOString().slice(0, 10);
+  };
+  return { startDate: shift(end, 1 - days), endDate: shift(end, 0), previousStart: shift(end, 1 - 2 * days), previousEnd: shift(end, -days) };
+}
+var summaryMetrics = ["activeUsers", "newUsers", "sessions", "engagedSessions", "screenPageViews", "engagementRate", "userEngagementDuration", "averageSessionDuration", "screenPageViewsPerSession", "bounceRate"];
+var trafficMetrics = ["sessions", "activeUsers", "engagementRate"];
+var definitions = [
+  { id: "summary", dimensions: [], metrics: summaryMetrics },
+  { id: "previous", dimensions: [], metrics: summaryMetrics, previous: true },
+  { id: "daily", dimensions: ["date"], metrics: ["sessions", "activeUsers", "screenPageViews"] },
+  { id: "dailyPrevious", dimensions: ["date"], metrics: ["sessions"], previous: true },
+  { id: "channels", dimensions: ["sessionDefaultChannelGroup"], metrics: trafficMetrics },
+  { id: "channelsPrevious", dimensions: ["sessionDefaultChannelGroup"], metrics: ["sessions"], previous: true },
+  { id: "sources", dimensions: ["sessionSourceMedium"], metrics: trafficMetrics },
+  { id: "sourcesPrevious", dimensions: ["sessionSourceMedium"], metrics: ["sessions"], previous: true },
+  { id: "countries", dimensions: ["country", "countryId"], metrics: trafficMetrics, limit: 250 },
+  { id: "countriesPrevious", dimensions: ["country", "countryId"], metrics: ["sessions"], previous: true, limit: 250 },
+  { id: "regions", dimensions: ["region", "country"], metrics: trafficMetrics },
+  { id: "cities", dimensions: ["city", "country", "countryId"], metrics: trafficMetrics, limit: 250 },
+  { id: "devices", dimensions: ["deviceCategory"], metrics: trafficMetrics },
+  { id: "browsers", dimensions: ["browser"], metrics: trafficMetrics },
+  { id: "os", dimensions: ["operatingSystem"], metrics: trafficMetrics },
+  { id: "languages", dimensions: ["language"], metrics: ["activeUsers", "sessions"] },
+  { id: "newReturning", dimensions: ["newVsReturning"], metrics: ["activeUsers", "sessions", "engagementRate"] },
+  { id: "hourly", dimensions: ["dayOfWeek", "hour"], metrics: ["sessions"], limit: 200 },
+  // Demographics need Google signals in GA4; each report fails independently when unavailable or thresholded.
+  { id: "ageGroups", dimensions: ["userAgeBracket"], metrics: ["activeUsers"] },
+  { id: "genders", dimensions: ["userGender"], metrics: ["activeUsers"] },
+  { id: "interests", dimensions: ["brandingInterest"], metrics: ["activeUsers"], limit: 20 },
+  { id: "brands", dimensions: ["mobileDeviceBranding"], metrics: ["sessions", "activeUsers"] },
+  { id: "screens", dimensions: ["screenResolution"], metrics: ["sessions"], limit: 20 },
+  { id: "firstSources", dimensions: ["firstUserSourceMedium"], metrics: ["newUsers", "activeUsers"] },
+  { id: "referrers", dimensions: ["pageReferrer"], metrics: ["screenPageViews", "activeUsers"], limit: 150 },
+  { id: "journeys", dimensions: ["sessionSourceMedium", "landingPage"], metrics: ["sessions", "engagementRate"], limit: 150 },
+  { id: "campaigns", dimensions: ["sessionCampaignName"], metrics: trafficMetrics },
+  { id: "pages", dimensions: ["pagePath"], metrics: ["screenPageViews", "activeUsers", "userEngagementDuration"], limit: 250 },
+  { id: "pagesPrevious", dimensions: ["pagePath"], metrics: ["screenPageViews"], previous: true, limit: 250 },
+  { id: "landing", dimensions: ["landingPage"], metrics: ["sessions", "engagementRate", "bounceRate"], limit: 250 },
+  { id: "events", dimensions: ["eventName"], metrics: ["eventCount", "totalUsers"], eventFilter: trackedEvents },
+  { id: "eventsPrevious", dimensions: ["eventName"], metrics: ["eventCount"], eventFilter: trackedEvents, previous: true },
+  { id: "allEvents", dimensions: ["eventName"], metrics: ["eventCount", "totalUsers"], limit: 60 },
+  { id: "eventsToday", dimensions: ["eventName"], metrics: ["eventCount"], eventFilter: trackedEvents, range: "today", unfiltered: true },
+  { id: "eventsLastSeen", dimensions: ["eventName", "date"], metrics: ["eventCount"], eventFilter: trackedEvents, range: "year", unfiltered: true, limit: 500 },
+  { id: "leadDaily", dimensions: ["date"], metrics: ["eventCount"], eventFilter: contacts },
+  { id: "leadPages", dimensions: ["pagePath", "eventName"], metrics: ["eventCount"], eventFilter: contacts, limit: 250 },
+  { id: "leadSources", dimensions: ["sessionSourceMedium", "eventName"], metrics: ["eventCount"], eventFilter: contacts }
+];
+function gaRequest(definition, filters, period) {
+  const expressions = [{ filter: { fieldName: "hostName", inListFilter: { values: ["hisanali.com", "www.hisanali.com"] } } }];
+  if (filters.country && !definition.unfiltered) expressions.push({ filter: { fieldName: "countryId", stringFilter: { value: filters.country, matchType: "EXACT" } } });
+  if (filters.device && !definition.unfiltered) expressions.push({ filter: { fieldName: "deviceCategory", stringFilter: { value: filters.device, matchType: "EXACT" } } });
+  if (definition.eventFilter) expressions.push({ filter: { fieldName: "eventName", inListFilter: { values: definition.eventFilter } } });
+  return {
+    dateRanges: [definition.range === "today" ? { startDate: "today", endDate: "today" } : definition.range === "year" ? { startDate: "365daysAgo", endDate: "today" } : { startDate: definition.previous ? period.previousStart : period.startDate, endDate: definition.previous ? period.previousEnd : period.endDate }],
+    dimensions: definition.dimensions.map((name) => ({ name })),
+    metrics: definition.metrics.map((name) => ({ name })),
+    ...expressions.length ? { dimensionFilter: { andGroup: { expressions } } } : {},
+    orderBys: definition.dimensions.includes("date") ? [{ dimension: { dimensionName: "date" }, desc: definition.range === "year" }] : [{ metric: { metricName: definition.metrics[0] }, desc: true }],
+    limit: definition.limit || 100,
+    returnPropertyQuota: true
+  };
+}
+function gaRows(result) {
+  const dimensions = result.dimensionHeaders || [], metrics = result.metricHeaders || [];
+  const rows = (result.rows || []).map((row) => Object.fromEntries([
+    ...dimensions.map((header, index) => [header.name, row.dimensionValues[index].value]),
+    ...metrics.map((header, index) => [header.name, Number(row.metricValues[index].value)])
+  ]));
+  return { rows, status: "ok", totalRows: result.rowCount || rows.length, limited: result.rowCount > rows.length, thresholded: result.metadata?.subjectToThresholding || !!result.metadata?.samplingMetadatas?.length || result.metadata?.dataLossFromOtherRow };
+}
+var realtimeDefinitions = [
+  { id: "realtime", dimensions: [], metrics: ["activeUsers", "screenPageViews", "eventCount"] },
+  { id: "liveMinutes", dimensions: ["minutesAgo"], metrics: ["activeUsers", "eventCount"] },
+  { id: "livePages", dimensions: ["unifiedScreenName"], metrics: ["screenPageViews", "activeUsers"] },
+  { id: "liveEvents", dimensions: ["eventName"], metrics: ["eventCount"] },
+  { id: "liveCountries", dimensions: ["country", "countryId"], metrics: ["activeUsers"] },
+  { id: "liveCities", dimensions: ["city", "country", "countryId"], metrics: ["activeUsers"] },
+  { id: "liveDevices", dimensions: ["deviceCategory"], metrics: ["activeUsers"] }
+];
+async function loadRealtime(accessToken) {
+  const deadline = AbortSignal.timeout(18e3);
+  const entries2 = await limited(realtimeDefinitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(
+    `https://analyticsdata.googleapis.com/v1beta/properties/${configuration().property}:runRealtimeReport`,
+    { dimensions: definition.dimensions.map((name) => ({ name })), metrics: definition.metrics.map((name) => ({ name })), minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }], limit: 100, returnPropertyQuota: true },
+    accessToken,
+    deadline
+  )))]));
+  return { mode: "live", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), datasets: Object.fromEntries(entries2) };
+}
+function searchRequest(dimensions, filters, period, previous = false) {
+  const rules = [];
+  if (filters.country) rules.push({ dimension: "country", operator: "equals", expression: countryCodes[filters.country] });
+  if (filters.device) rules.push({ dimension: "device", operator: "equals", expression: filters.device.toUpperCase() });
+  return { startDate: previous ? period.previousStart : period.startDate, endDate: previous ? period.previousEnd : period.endDate, dimensions, type: "web", dataState: "final", rowLimit: 250, ...rules.length ? { dimensionFilterGroups: [{ filters: rules }] } : {} };
+}
+async function safe(run) {
+  try {
+    return await run();
+  } catch (error) {
+    return { rows: [], status: "error", error: error instanceof Error ? error.message : "Report unavailable." };
+  }
+}
+async function limited(jobs, concurrency = 3) {
+  let cursor = 0;
+  const results = [];
+  await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
+    while (cursor < jobs.length) {
+      const index = cursor++;
+      results[index] = await jobs[index]();
+    }
+  }));
+  return results;
+}
+async function loadReports(accessToken, filters) {
+  const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
+  const deadline = AbortSignal.timeout(42e3);
+  const gaWork = limited(definitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))]), 4);
+  const searchDefinitions = [["searchSummary", []], ["searchPrevious", [], true], ["searchDaily", ["date"]], ["queries", ["query"]], ["queriesPrevious", ["query"], true], ["searchPages", ["page"]], ["searchPagesPrevious", ["page"], true], ["searchCountries", ["country"]], ["searchDevices", ["device"]]];
+  const searchWork = limited(searchDefinitions.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
+    const result = await googlePost(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.site)}/searchAnalytics/query`, searchRequest(dimensions, filters, searchPeriod, previous), accessToken, deadline);
+    return { status: "ok", rows: (result.rows || []).map((row) => ({ ...Object.fromEntries(dimensions.map((key, index) => [key, row.keys[index]])), clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position })), limited: result.rows?.length === 250 };
+  })]));
+  const [entries2, searchEntries] = await Promise.all([gaWork, searchWork]);
+  return { mode: "live", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), filters, periods: { ga: gaPeriod, search: searchPeriod }, datasets: Object.fromEntries([...entries2, ...searchEntries]) };
 }
 
 // app/insights/followups.ts
@@ -1173,6 +1388,249 @@ function demoEnquiries() {
     };
   });
   return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), rows };
+}
+
+// app/insights/connections.ts
+var connectionIds = ["inbox", "mirror", "sheet", "ga", "search"];
+var googleIds = ["sheet", "ga", "search"];
+function connectionSelection(value) {
+  if (value === "storage") return ["inbox", "mirror"];
+  if (value === "google") return googleIds;
+  if (connectionIds.includes(value)) return [value];
+  throw new Error("Unknown source.");
+}
+var needsGoogle = (ids) => ids.some((id) => googleIds.includes(id));
+var format = (n) => n.toLocaleString("en-GB");
+async function exactReceipts(filters) {
+  const q = new URLSearchParams({ select: "id", limit: "1", ...filters });
+  const res = await enquiryResponse("?" + q, "HEAD", void 0, "count=exact");
+  const match = res.headers.get("content-range")?.match(/\/(\d+)$/);
+  if (!res.ok || !match) throw new Error("Receipt storage could not return a count. Check the Supabase connection.");
+  return Number(match[1]);
+}
+function demoSheet() {
+  const headers = [
+    "Timestamp",
+    "Your Name",
+    "Email Address",
+    "Phone Number",
+    "Service Interested in",
+    "Subject",
+    "Estimated Budget",
+    "Your Message"
+  ];
+  const sample = demoEnquiries().rows.filter((row) => row.sheet_delivery === "accepted").map((row) => [
+    row.created_at,
+    row.details.name,
+    row.details.email,
+    row.details.phone,
+    row.details.service_name || row.details.service,
+    row.details.subject,
+    row.details.budget,
+    row.details.message + "\n\nReceipt ID: " + row.id
+  ]);
+  return {
+    ...sheetSnapshot([
+      headers,
+      [
+        "2025-05-12",
+        "Example Studio",
+        "studio@example.test",
+        "",
+        "Design",
+        "Catalogue design",
+        "",
+        "Please review our bilingual catalogue."
+      ],
+      ...sample
+    ]),
+    mode: "demo"
+  };
+}
+async function checkConnections(ids, token, demo) {
+  const { startDate: mirrorStart } = periods(28, 0);
+  async function read(id) {
+    if (id === "inbox") {
+      const n = demo ? demoEnquiries().rows.length : await exactReceipts({});
+      return {
+        status: n ? "ready" : "empty",
+        detail: format(n) + " stored receipts",
+        coverage: "All dates, including spam and marked tests."
+      };
+    }
+    if (id === "mirror") {
+      const states = ["accepted", "pending", "unconfirmed"];
+      const numbers = await Promise.all(
+        states.map(
+          (state) => demo ? demoEnquiries().rows.filter((r) => r.sheet_delivery === state).length : exactReceipts({ sheet_delivery: "eq." + state, created_at: "gte." + mirrorStart + "T00:00:00+04:00" })
+        )
+      );
+      const [accepted, pending2, unconfirmed] = numbers;
+      return {
+        status: pending2 || unconfirmed ? "attention" : accepted ? "ready" : "empty",
+        detail: format(accepted) + " accepted \xB7 " + format(pending2) + " pending \xB7 " + format(unconfirmed) + " unconfirmed",
+        coverage: "Receipts since " + mirrorStart + " \xB7 Muscat. Confirm accepted requests by finding the receipt ID in the response sheet."
+      };
+    }
+    if (!demo && !token) throw new Error("Reconnect the owner Google account to check this source.");
+    if (id === "sheet") {
+      const header = demo ? demoSheet().headers : (await readSheetValues(token, "A1:H1"))[0] || [];
+      return {
+        status: header.some(Boolean) ? "ready" : "empty",
+        detail: header.some(Boolean) ? "Response header readable" : "Empty response header",
+        coverage: "Form responses 1 \xB7 columns A\u2013H. The archive reads up to 4,999 responses."
+      };
+    }
+    const window = periods(7, id === "ga" ? 1 : 3);
+    const coverage = window.startDate + " \u2013 " + window.endDate + (id === "ga" ? " \xB7 GA4 property time" : " \xB7 final web search, Pacific time");
+    function reportedDay(date, empty, partial = false) {
+      const earlier = Boolean(date && date < window.endDate);
+      return {
+        status: partial ? "partial" : earlier ? "earlier" : date ? "ready" : "empty",
+        detail: date ? "Latest reported day " + date : empty,
+        coverage: coverage + (earlier ? " \xB7 Later days have no reported rows." : "")
+      };
+    }
+    if (demo) return { status: "ready", detail: "Latest reported day " + window.endDate, coverage };
+    if (id === "ga") {
+      const result2 = await googlePost(
+        "https://analyticsdata.googleapis.com/v1beta/properties/" + configuration().property + ":runReport",
+        {
+          dateRanges: [{ startDate: window.startDate, endDate: window.endDate }],
+          dimensions: [{ name: "date" }],
+          metrics: [{ name: "sessions" }],
+          dimensionFilter: {
+            filter: { fieldName: "hostName", inListFilter: { values: ["hisanali.com", "www.hisanali.com"] } }
+          },
+          orderBys: [{ dimension: { dimensionName: "date" }, desc: true }],
+          limit: 1
+        },
+        token
+      );
+      if (!Array.isArray(result2.metricHeaders))
+        throw new Error("GA4 returned an incomplete report. Retry the check.");
+      const raw = result2.rows?.[0]?.dimensionValues?.[0]?.value;
+      const date = typeof raw === "string" && /^\d{8}$/.test(raw) ? raw.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") : null;
+      const partial = result2.metadata?.subjectToThresholding || result2.metadata?.samplingMetadatas?.length || result2.metadata?.dataLossFromOtherRow;
+      return reportedDay(date || void 0, "No reported sessions in this window", Boolean(partial));
+    }
+    const result = await googlePost(
+      "https://www.googleapis.com/webmasters/v3/sites/" + encodeURIComponent(configuration().site) + "/searchAnalytics/query",
+      searchRequest(["date"], { days: 7, country: "", device: "" }, window),
+      token
+    );
+    const dates = (result.rows || []).map((r) => r.keys?.[0]).filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    return reportedDay(dates.at(-1), "No reported search rows in this window");
+  }
+  return Promise.all(
+    ids.map(async (id) => {
+      let data;
+      try {
+        data = await read(id);
+      } catch (error) {
+        const fallback = googleIds.includes(id) ? "Check Google access and retry." : "Check inbox storage and retry.";
+        const message = error instanceof Error && !["TypeError", "TimeoutError", "AbortError"].includes(error.name) ? error.message : fallback;
+        data = {
+          status: "unavailable",
+          detail: message,
+          coverage: id === "inbox" ? "All stored receipts" : id === "mirror" ? "Last 28 Muscat days" : id === "sheet" ? "Form responses 1 \xB7 A1:H1" : "Seven completed reporting days"
+        };
+      }
+      return { id, ...data, checkedAt: (/* @__PURE__ */ new Date()).toISOString() };
+    })
+  );
+}
+
+// app/insights/manage-shell.ts
+var sources = {
+  inbox: ["inbox", "Private inbox", "Enquiry storage", "Enquiries", ""],
+  mirror: ["link", "Form mirror", "Delivery receipts", "Review response sheet", "sheet"],
+  sheet: ["sheet", "Response sheet", "Historical Google Forms responses", "Browse responses", "sheet"],
+  ga: ["chart", "Google Analytics", "Website traffic and engagement", "Open traffic report", "report&report=traffic"],
+  search: ["search", "Search Console", "Google Search visibility", "Open search report", "report&report=seo"]
+};
+function connectionsShell(mode) {
+  const demo = mode === "demo", suffix = demo ? "&amp;demo=1" : "";
+  const cards = connectionIds.map((id) => {
+    const [icon, title, subtitle, action, view] = sources[id];
+    return `<article class="connection" data-source="${id}"><header><span class="source-mark ${id}"><i data-icon="${icon}"></i></span><div><h2>${title}</h2><small>${subtitle}</small></div><span class="source-state">Checking</span></header><strong class="reading">Checking source\u2026</strong><p class="coverage"></p><small class="checked"></small><div class="source-actions"><a href="/admin/?${view ? "view=" + view.replaceAll("&", "&amp;") : ""}${suffix}">${action} \u2197</a><button type="button" data-retry="${id}" aria-label="Check ${title} again">Check again</button></div></article>`;
+  }).join("");
+  return workspaceStart(mode, "connections") + `<div class="manage-head"><div><h1>Connections</h1><p>Source status and reporting coverage.</p></div><button class="secondary" id="check-all"><i data-icon="refresh"></i>Check all</button></div><div class="connections-grid">${cards}</div><div class="connection-links"><a href="/admin/?view=report&amp;report=sources${suffix}">Tracking diagnostics &amp; metric definitions</a>${demo ? "" : '<a class="manage-reconnect" href="/admin/login/?view=sources">Reconnect owner Google account</a>'}</div><p id="manage-status" role="status" class="sr"></p></main></div></body></html>`;
+}
+function sheetShell(mode) {
+  const demo = mode === "demo";
+  return workspaceStart(mode, "sheet") + `<div class="manage-head"><div><a class="back-link" href="/admin/?view=sources${demo ? "&amp;demo=1" : ""}">\u2190 Connections</a><h1>Response sheet</h1><p>Historical Google Forms responses \xB7 read only.</p></div><button class="secondary" id="sheet-refresh"><i data-icon="refresh"></i>Refresh</button></div>
+<p class="source-warning" id="sheet-warning" role="status" hidden></p>
+<div class="archive-tools"><label class="search"><i data-icon="search"></i><input id="sheet-search" maxlength="160" type="search" aria-label="Search all retrieved responses" placeholder="Find a name, brief or receipt ID"></label><button id="sheet-export" type="button" class="secondary" disabled>Export matching rows</button></div>
+<p id="sheet-count" role="status">Loading responses\u2026</p><div class="sheet-list" id="sheet-list" aria-busy="true"></div><div class="archive-pager" id="sheet-pager" hidden><button id="sheet-prev" class="secondary">Previous</button><span id="sheet-page"></span><button id="sheet-next" class="secondary">Next</button></div>
+<div class="archive-coverage"><span id="sheet-fresh"></span><span>Columns A\u2013H \xB7 first 4,999 response rows. CSV includes all matching rows in this range.</span>${demo ? "" : `<a href="${SHEET_URL}" target="_blank" rel="noopener">Open original spreadsheet \u2197</a><a href="/admin/login/?view=sheet" hidden id="sheet-reconnect">Reconnect Google</a>`}</div>
+<dialog id="sheet-detail" aria-labelledby="response-title"><button id="close-response" class="secondary" autofocus>Close</button><p id="response-row"></p><h2 dir="auto" id="response-title"></h2><dl id="response-fields"></dl></dialog></main></div></body></html>`;
+}
+
+// app/insights/report-directory.ts
+var reportGroups = [
+  {
+    title: "Traffic & audience",
+    icon: "region",
+    items: [
+      ["overview", "Traffic overview"],
+      ["traffic", "Acquisition"],
+      ["audience", "Audience & map"]
+    ]
+  },
+  {
+    title: "Content & discovery",
+    icon: "insight",
+    items: [
+      ["pages", "Content engagement"],
+      ["seo", "Search performance"],
+      ["insights", "Trends & insights"]
+    ]
+  },
+  {
+    title: "Contact & visits",
+    icon: "diagnostic",
+    items: [
+      ["leads", "Contact actions"],
+      ["live", "Live activity"],
+      ["journeys", "Consented journeys"]
+    ]
+  }
+];
+var reportItems = new Map(
+  reportGroups.flatMap((group) => group.items.map(([id, name]) => [id, name]))
+);
+function reportHref(id, demo, days) {
+  return "/admin/?" + new URLSearchParams({
+    view: "report",
+    report: id,
+    ...demo ? { demo: "1" } : {},
+    ...days ? { days: String(days) } : {}
+  }).toString().replaceAll("&", "&amp;");
+}
+
+// app/insights/overview-shell.ts
+function overviewShell(mode) {
+  const demo = mode === "demo", suffix = demo ? "&amp;demo=1" : "";
+  const groups = reportGroups.map(
+    (group) => `<section class="report-group"><h3><i data-icon="${group.icon}"></i>${group.title}</h3>${group.items.map(([id, name]) => `<a data-investigate href="${reportHref(id, demo)}">${name}<span aria-hidden="true">\u2197</span></a>`).join("")}</section>`
+  ).join("");
+  return workspaceStart(mode, "reports") + `
+<div class="reports-head"><h1>Reports</h1><button class="secondary" id="refresh-overview"><i data-icon="refresh"></i>Refresh</button></div>
+<p id="report-error" role="status" hidden></p>
+<section aria-labelledby="work-title"><div class="report-subhead"><h2 id="work-title">Needs attention</h2><span>Open work today \xB7 Muscat</span></div>
+<div class="work-grid">
+<a class="work-card replies" href="/admin/?filter=needs-reply${suffix}"><span class="work-icon"><i data-icon="inbox"></i></span><span>Awaiting first reply</span><strong data-metric="unanswered">\u2014</strong><small>Open enquiries \u2192</small></a>
+<a class="work-card due" href="/admin/?view=followups${suffix}"><span class="work-icon"><i data-icon="clock"></i></span><span>Follow-ups due</span><strong data-metric="due">\u2014</strong><small>Today and overdue \u2192</small></a>
+</div></section>
+<section aria-labelledby="results-title"><div class="report-subhead period-head"><div><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
+<label><span class="sr">Reporting period</span><select id="report-days"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label></div>
+<div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Submitted briefs <span aria-hidden="true">\u2197</span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
+<section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span aria-hidden="true">\u2197</span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span aria-hidden="true">\u2197</span></a><small>Latest status change per brief in this period.</small></section>
+<section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
+<p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
+<section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate">Explore reports</h2></div><div class="report-directory">${groups}</div></section>
+<span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
 }
 
 // app/insights/report-overview.ts
@@ -1459,259 +1917,6 @@ var quickGames = [
 var gameCount = bigGames.length + quickGames.length;
 var worldCount = worlds.length;
 var onlineCount = bigGames.filter((game) => game.tags.includes("Online")).length + quickGames.filter((game) => game.online).length;
-
-// app/insights/security.ts
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
-var SESSION_COOKIE = "hisan_admin";
-var STATE_COOKIE = "hisan_oauth";
-var SESSION_SECONDS = 8 * 60 * 60;
-function configuration() {
-  const clientId = process.env.GOOGLE_CLIENT_ID || "";
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
-  const secret = process.env.ADMIN_SESSION_SECRET || "";
-  const origin = process.env.ADMIN_ORIGIN || "http://localhost:4318";
-  const email = (process.env.ADMIN_EMAIL || "hisanali73@gmail.com").trim().toLowerCase();
-  const validOrigin = /^https:\/\/[^/?#]+$/.test(origin) || process.env.NODE_ENV !== "production" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
-  return { clientId, clientSecret, secret, origin, email, ready: !!(clientId && clientSecret && secret.length >= 32 && validOrigin), property: process.env.GA4_PROPERTY_ID || "515896463", site: "https://hisanali.com/" };
-}
-function seal(value, purpose, secret = configuration().secret) {
-  if (secret.length < 32) throw new Error("Session secret is not configured.");
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), iv);
-  cipher.setAAD(Buffer.from(purpose));
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
-}
-function unseal(value, purpose, secret = configuration().secret) {
-  try {
-    if (!value || value.length > 6e3 || secret.length < 32) return null;
-    const data = Buffer.from(value, "base64url");
-    const decipher = createDecipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), data.subarray(0, 12));
-    decipher.setAAD(Buffer.from(purpose));
-    decipher.setAuthTag(data.subarray(12, 28));
-    const result = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8"));
-    return Number.isFinite(result.expires) && result.expires > Date.now() ? result : null;
-  } catch {
-    return null;
-  }
-}
-function cookieValue(request, name) {
-  return request.headers.get("cookie")?.split(";").map((value) => value.trim()).find((value) => value.startsWith(name + "="))?.slice(name.length + 1);
-}
-function getSession(request) {
-  const session = unseal(cookieValue(request, SESSION_COOKIE), SESSION_COOKIE);
-  return configuration().ready && session?.email === configuration().email && typeof session.accessToken === "string" ? session : null;
-}
-function cookie(name, value, maxAge) {
-  return `${name}=${value}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${configuration().origin.startsWith("https:") ? "; Secure" : ""}`;
-}
-function equal(a, b) {
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-function localPreview(request) {
-  return process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
-}
-function responseHeaders(contentType = "application/json; charset=utf-8") {
-  return {
-    "Content-Type": contentType,
-    "Cache-Control": "private, no-store, max-age=0",
-    "X-Robots-Tag": "noindex, nofollow, noarchive",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-  };
-}
-
-// app/insights/google.ts
-import { createHash as createHash2, randomBytes as randomBytes2 } from "node:crypto";
-var scopes = ["openid", "email", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/spreadsheets.readonly"];
-function authorization() {
-  const config = configuration();
-  const state = randomBytes2(32).toString("base64url");
-  const verifier = randomBytes2(48).toString("base64url");
-  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.origin + "/admin/callback/", response_type: "code", scope: scopes.join(" "), state, code_challenge: createHash2("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", access_type: "offline", prompt: "consent", login_hint: config.email }).toString();
-  return { url: url.toString(), state, verifier, expires: Date.now() + 10 * 60 * 1e3 };
-}
-async function tokenRequest(fields) {
-  const config = configuration();
-  const response = await fetch("https://oauth2.googleapis.com/token", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(15e3), headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, ...fields }) });
-  if (!response.ok) throw new Error("Google sign-in expired or could not be completed. Please reconnect.");
-  const value = await response.json();
-  if (typeof value.access_token !== "string") throw new Error("Google did not return an access token.");
-  return value;
-}
-async function exchange(code, verifier) {
-  const token = await tokenRequest({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: configuration().origin + "/admin/callback/" });
-  const response = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${token.access_token}` }, cache: "no-store", signal: AbortSignal.timeout(15e3) });
-  if (!response.ok) throw new Error("Unable to verify the Google account.");
-  const user = await response.json();
-  if (user.email_verified !== true || user.email?.toLowerCase() !== configuration().email) throw new Error("This Google account is not authorized for the admin dashboard.");
-  return { email: configuration().email, accessToken: token.access_token, refreshToken: token.refresh_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1e3, expires: Date.now() + 8 * 60 * 60 * 1e3 };
-}
-async function freshSession(session) {
-  if (session.tokenExpires > Date.now() + 6e4) return session;
-  if (!session.refreshToken) throw new Error("Your Google session has expired. Please reconnect.");
-  const token = await tokenRequest({ refresh_token: session.refreshToken, grant_type: "refresh_token" });
-  return { ...session, accessToken: token.access_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1e3 };
-}
-async function googlePost(url, body, accessToken, deadline) {
-  const signal = deadline ? AbortSignal.any([deadline, AbortSignal.timeout(15e3)]) : AbortSignal.timeout(15e3);
-  const response = await fetch(url, { method: "POST", cache: "no-store", signal, headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!response.ok) {
-    if (response.status === 403) throw new Error("Access unavailable. Check the enabled API and your property permissions.");
-    if (response.status === 401) throw new Error("Google authorization expired. Reconnect your account.");
-    if (response.status === 429) throw new Error("Google quota reached. Please try again later.");
-    if (response.status === 400) throw new Error("This report is unavailable for the property. Check its dimensions and configuration.");
-    throw new Error("Google could not load this report. Please try again later.");
-  }
-  return response.json();
-}
-
-// app/insights/reports.ts
-var contacts = ["lead_whatsapp", "lead_email", "lead_phone"];
-var trackedEvents = [...contacts, "lead_form", "cta_contact", "file_download", "share"];
-var countryCodes = { OM: "omn", AE: "are", SA: "sau", QA: "qat", KW: "kwt", BH: "bhr", IN: "ind" };
-var periodOptions = [7, 28, 90, 180, 365];
-function filtersFrom(url) {
-  const days = Number(url.searchParams.get("days") || 28), country = url.searchParams.get("country") || "", device = url.searchParams.get("device") || "";
-  if (!periodOptions.includes(days) || country && !Object.prototype.hasOwnProperty.call(countryCodes, country) || !["", "desktop", "mobile", "tablet"].includes(device)) throw new Error("Invalid report filters.");
-  return { days, country, device };
-}
-function periods(days, delay, now = /* @__PURE__ */ new Date()) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Muscat", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-  const end = /* @__PURE__ */ new Date(today + "T00:00:00Z");
-  end.setUTCDate(end.getUTCDate() - delay);
-  const shift = (value, amount) => {
-    const result = new Date(value);
-    result.setUTCDate(result.getUTCDate() + amount);
-    return result.toISOString().slice(0, 10);
-  };
-  return { startDate: shift(end, 1 - days), endDate: shift(end, 0), previousStart: shift(end, 1 - 2 * days), previousEnd: shift(end, -days) };
-}
-var summaryMetrics = ["activeUsers", "newUsers", "sessions", "engagedSessions", "screenPageViews", "engagementRate", "userEngagementDuration", "averageSessionDuration", "screenPageViewsPerSession", "bounceRate"];
-var trafficMetrics = ["sessions", "activeUsers", "engagementRate"];
-var definitions = [
-  { id: "summary", dimensions: [], metrics: summaryMetrics },
-  { id: "previous", dimensions: [], metrics: summaryMetrics, previous: true },
-  { id: "daily", dimensions: ["date"], metrics: ["sessions", "activeUsers", "screenPageViews"] },
-  { id: "dailyPrevious", dimensions: ["date"], metrics: ["sessions"], previous: true },
-  { id: "channels", dimensions: ["sessionDefaultChannelGroup"], metrics: trafficMetrics },
-  { id: "channelsPrevious", dimensions: ["sessionDefaultChannelGroup"], metrics: ["sessions"], previous: true },
-  { id: "sources", dimensions: ["sessionSourceMedium"], metrics: trafficMetrics },
-  { id: "sourcesPrevious", dimensions: ["sessionSourceMedium"], metrics: ["sessions"], previous: true },
-  { id: "countries", dimensions: ["country", "countryId"], metrics: trafficMetrics, limit: 250 },
-  { id: "countriesPrevious", dimensions: ["country", "countryId"], metrics: ["sessions"], previous: true, limit: 250 },
-  { id: "regions", dimensions: ["region", "country"], metrics: trafficMetrics },
-  { id: "cities", dimensions: ["city", "country", "countryId"], metrics: trafficMetrics, limit: 250 },
-  { id: "devices", dimensions: ["deviceCategory"], metrics: trafficMetrics },
-  { id: "browsers", dimensions: ["browser"], metrics: trafficMetrics },
-  { id: "os", dimensions: ["operatingSystem"], metrics: trafficMetrics },
-  { id: "languages", dimensions: ["language"], metrics: ["activeUsers", "sessions"] },
-  { id: "newReturning", dimensions: ["newVsReturning"], metrics: ["activeUsers", "sessions", "engagementRate"] },
-  { id: "hourly", dimensions: ["dayOfWeek", "hour"], metrics: ["sessions"], limit: 200 },
-  // Demographics need Google signals in GA4; each report fails independently when unavailable or thresholded.
-  { id: "ageGroups", dimensions: ["userAgeBracket"], metrics: ["activeUsers"] },
-  { id: "genders", dimensions: ["userGender"], metrics: ["activeUsers"] },
-  { id: "interests", dimensions: ["brandingInterest"], metrics: ["activeUsers"], limit: 20 },
-  { id: "brands", dimensions: ["mobileDeviceBranding"], metrics: ["sessions", "activeUsers"] },
-  { id: "screens", dimensions: ["screenResolution"], metrics: ["sessions"], limit: 20 },
-  { id: "firstSources", dimensions: ["firstUserSourceMedium"], metrics: ["newUsers", "activeUsers"] },
-  { id: "referrers", dimensions: ["pageReferrer"], metrics: ["screenPageViews", "activeUsers"], limit: 150 },
-  { id: "journeys", dimensions: ["sessionSourceMedium", "landingPage"], metrics: ["sessions", "engagementRate"], limit: 150 },
-  { id: "campaigns", dimensions: ["sessionCampaignName"], metrics: trafficMetrics },
-  { id: "pages", dimensions: ["pagePath"], metrics: ["screenPageViews", "activeUsers", "userEngagementDuration"], limit: 250 },
-  { id: "pagesPrevious", dimensions: ["pagePath"], metrics: ["screenPageViews"], previous: true, limit: 250 },
-  { id: "landing", dimensions: ["landingPage"], metrics: ["sessions", "engagementRate", "bounceRate"], limit: 250 },
-  { id: "events", dimensions: ["eventName"], metrics: ["eventCount", "totalUsers"], eventFilter: trackedEvents },
-  { id: "eventsPrevious", dimensions: ["eventName"], metrics: ["eventCount"], eventFilter: trackedEvents, previous: true },
-  { id: "allEvents", dimensions: ["eventName"], metrics: ["eventCount", "totalUsers"], limit: 60 },
-  { id: "eventsToday", dimensions: ["eventName"], metrics: ["eventCount"], eventFilter: trackedEvents, range: "today", unfiltered: true },
-  { id: "eventsLastSeen", dimensions: ["eventName", "date"], metrics: ["eventCount"], eventFilter: trackedEvents, range: "year", unfiltered: true, limit: 500 },
-  { id: "leadDaily", dimensions: ["date"], metrics: ["eventCount"], eventFilter: contacts },
-  { id: "leadPages", dimensions: ["pagePath", "eventName"], metrics: ["eventCount"], eventFilter: contacts, limit: 250 },
-  { id: "leadSources", dimensions: ["sessionSourceMedium", "eventName"], metrics: ["eventCount"], eventFilter: contacts }
-];
-function gaRequest(definition, filters, period) {
-  const expressions = [{ filter: { fieldName: "hostName", inListFilter: { values: ["hisanali.com", "www.hisanali.com"] } } }];
-  if (filters.country && !definition.unfiltered) expressions.push({ filter: { fieldName: "countryId", stringFilter: { value: filters.country, matchType: "EXACT" } } });
-  if (filters.device && !definition.unfiltered) expressions.push({ filter: { fieldName: "deviceCategory", stringFilter: { value: filters.device, matchType: "EXACT" } } });
-  if (definition.eventFilter) expressions.push({ filter: { fieldName: "eventName", inListFilter: { values: definition.eventFilter } } });
-  return {
-    dateRanges: [definition.range === "today" ? { startDate: "today", endDate: "today" } : definition.range === "year" ? { startDate: "365daysAgo", endDate: "today" } : { startDate: definition.previous ? period.previousStart : period.startDate, endDate: definition.previous ? period.previousEnd : period.endDate }],
-    dimensions: definition.dimensions.map((name) => ({ name })),
-    metrics: definition.metrics.map((name) => ({ name })),
-    ...expressions.length ? { dimensionFilter: { andGroup: { expressions } } } : {},
-    orderBys: definition.dimensions.includes("date") ? [{ dimension: { dimensionName: "date" }, desc: definition.range === "year" }] : [{ metric: { metricName: definition.metrics[0] }, desc: true }],
-    limit: definition.limit || 100,
-    returnPropertyQuota: true
-  };
-}
-function gaRows(result) {
-  const dimensions = result.dimensionHeaders || [], metrics = result.metricHeaders || [];
-  const rows = (result.rows || []).map((row) => Object.fromEntries([
-    ...dimensions.map((header, index) => [header.name, row.dimensionValues[index].value]),
-    ...metrics.map((header, index) => [header.name, Number(row.metricValues[index].value)])
-  ]));
-  return { rows, status: "ok", totalRows: result.rowCount || rows.length, limited: result.rowCount > rows.length, thresholded: result.metadata?.subjectToThresholding || !!result.metadata?.samplingMetadatas?.length || result.metadata?.dataLossFromOtherRow };
-}
-var realtimeDefinitions = [
-  { id: "realtime", dimensions: [], metrics: ["activeUsers", "screenPageViews", "eventCount"] },
-  { id: "liveMinutes", dimensions: ["minutesAgo"], metrics: ["activeUsers", "eventCount"] },
-  { id: "livePages", dimensions: ["unifiedScreenName"], metrics: ["screenPageViews", "activeUsers"] },
-  { id: "liveEvents", dimensions: ["eventName"], metrics: ["eventCount"] },
-  { id: "liveCountries", dimensions: ["country", "countryId"], metrics: ["activeUsers"] },
-  { id: "liveCities", dimensions: ["city", "country", "countryId"], metrics: ["activeUsers"] },
-  { id: "liveDevices", dimensions: ["deviceCategory"], metrics: ["activeUsers"] }
-];
-async function loadRealtime(accessToken) {
-  const deadline = AbortSignal.timeout(18e3);
-  const entries2 = await limited(realtimeDefinitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(
-    `https://analyticsdata.googleapis.com/v1beta/properties/${configuration().property}:runRealtimeReport`,
-    { dimensions: definition.dimensions.map((name) => ({ name })), metrics: definition.metrics.map((name) => ({ name })), minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }], limit: 100, returnPropertyQuota: true },
-    accessToken,
-    deadline
-  )))]));
-  return { mode: "live", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), datasets: Object.fromEntries(entries2) };
-}
-function searchRequest(dimensions, filters, period, previous = false) {
-  const rules = [];
-  if (filters.country) rules.push({ dimension: "country", operator: "equals", expression: countryCodes[filters.country] });
-  if (filters.device) rules.push({ dimension: "device", operator: "equals", expression: filters.device.toUpperCase() });
-  return { startDate: previous ? period.previousStart : period.startDate, endDate: previous ? period.previousEnd : period.endDate, dimensions, type: "web", dataState: "final", rowLimit: 250, ...rules.length ? { dimensionFilterGroups: [{ filters: rules }] } : {} };
-}
-async function safe(run) {
-  try {
-    return await run();
-  } catch (error) {
-    return { rows: [], status: "error", error: error instanceof Error ? error.message : "Report unavailable." };
-  }
-}
-async function limited(jobs, concurrency = 3) {
-  let cursor = 0;
-  const results = [];
-  await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
-    while (cursor < jobs.length) {
-      const index = cursor++;
-      results[index] = await jobs[index]();
-    }
-  }));
-  return results;
-}
-async function loadReports(accessToken, filters) {
-  const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
-  const deadline = AbortSignal.timeout(42e3);
-  const gaWork = limited(definitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))]), 4);
-  const searchDefinitions = [["searchSummary", []], ["searchPrevious", [], true], ["searchDaily", ["date"]], ["queries", ["query"]], ["queriesPrevious", ["query"], true], ["searchPages", ["page"]], ["searchPagesPrevious", ["page"], true], ["searchCountries", ["country"]], ["searchDevices", ["device"]]];
-  const searchWork = limited(searchDefinitions.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
-    const result = await googlePost(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.site)}/searchAnalytics/query`, searchRequest(dimensions, filters, searchPeriod, previous), accessToken, deadline);
-    return { status: "ok", rows: (result.rows || []).map((row) => ({ ...Object.fromEntries(dimensions.map((key, index) => [key, row.keys[index]])), clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position })), limited: result.rows?.length === 250 };
-  })]));
-  const [entries2, searchEntries] = await Promise.all([gaWork, searchWork]);
-  return { mode: "live", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), filters, periods: { ga: gaPeriod, search: searchPeriod }, datasets: Object.fromEntries([...entries2, ...searchEntries]) };
-}
 
 // app/insights/content-catalog.ts
 var sectionNames = {
@@ -2119,7 +2324,7 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '">\u2190 
 <div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
-<footer><span id="fresh"></span><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
+<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
 <label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date \xB7 Muscat<input id="due-on" type="date"></label>
 <label id="channel-field" hidden>Reply channel<select id="reply-channel">${["Email", "WhatsApp", "Phone", "Other"].map((v) => `<option>${v}</option>`).join("")}</select></label>
@@ -2220,6 +2425,7 @@ async function loadInboxPage({ page, filter, q, scope }) {
       const pattern = ["source_page", "source_path", "source_id", "service"].includes(key) ? literal.replace(/\s+/g, "[- /]+") : literal;
       return `details->>${key}.imatch.${quoted(pattern)}`;
     });
+    if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(q)) fields.push("id.eq." + q);
     if (scheduled) fields.push("next_action.imatch." + quoted(literal));
     query.set("or", "(" + fields.join(",") + ")");
   }
@@ -2261,9 +2467,6 @@ async function loadInboxPage({ page, filter, q, scope }) {
 }
 
 // app/insights/shell.ts
-function escape(value) {
-  return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-}
 var svg = (path, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 var icons = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -2284,38 +2487,23 @@ var icons = {
 };
 var google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function login(options) {
-  return `<main class="login" id="main">
-  <section class="login-art" aria-hidden="true">
-    <div class="art-glow"></div>
-    <a class="login-logo" href="/" tabindex="-1"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio admin</small></span></a>
-    <div class="art-copy"><span class="pill">${svg(icons.sparkle)}Private analytics workspace</span><p class="art-title">Your growth,<br><em>in focus.</em></p><p>Traffic, enquiries and search visibility for hisanali.com \u2014 gathered into one calm, private place.</p></div>
-    <svg class="art-chart" viewBox="0 0 600 220" preserveAspectRatio="none"><defs><linearGradient id="art-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfff63" stop-opacity=".35"/><stop offset="1" stop-color="#dfff63" stop-opacity="0"/></linearGradient></defs><path d="M0 180 C60 170 90 120 150 130 S250 160 300 110 S400 60 450 80 S540 40 600 20 V220 H0Z" fill="url(#art-fill)"/><path class="art-line" d="M0 180 C60 170 90 120 150 130 S250 160 300 110 S400 60 450 80 S540 40 600 20" fill="none" stroke="#dfff63" stroke-width="3" stroke-linecap="round"/><path d="M0 200 C80 195 120 170 190 175 S300 190 360 160 S470 130 600 110" fill="none" stroke="#9dd4ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="6 8"/></svg>
-    <ul class="art-tags"><li><i class="dot c-sky"></i>Traffic</li><li><i class="dot c-peach"></i>Leads</li><li><i class="dot c-pink"></i>Search</li><li><i class="dot c-mint"></i>Realtime</li></ul>
-  </section>
-  <section class="login-panel">
-    <div class="login-card">
-      <span class="mark mark-lg" aria-hidden="true">h.</span>
-      <p class="eyebrow">Welcome back</p>
-      <h1>Sign in to your dashboard</h1>
-      <p class="lead">Only the verified owner account can open these reports.</p>
-      ${options.error ? `<div class="alert" role="alert">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>')}<span>${escape(options.error)}</span></div>` : ""}
-      ${options.ready ? `<a class="btn btn-google" href="/admin/login/">${google}<span>Continue with Google</span>${svg(icons.arrow)}</a>` : `<div class="callout">${svg(icons.lock)}<div><b>Google connection needed</b><p>The dashboard is ready. Add the Google OAuth client and session secret to enable private sign-in.</p></div></div>`}
-      ${options.preview ? `<a class="btn btn-ghost" href="/admin/?demo=1">${svg(icons.eye)}<span>Explore the local preview</span>${svg(icons.arrow)}</a><p class="fine">The preview uses clearly labelled sample data.</p>` : ""}
-      <ul class="trust"><li>${svg(icons.shield)}Owner-only</li><li>${svg(icons.lock)}Encrypted session</li><li>${svg(icons.eye)}Read-only access</li></ul>
-    </div>
-    <a class="back-site" href="/">${svg(icons.back)}Back to hisanali.com</a>
-  </section>
-</main>`;
+  const next = options.returnQuery ? "?" + escapeHtml(options.returnQuery) : "";
+  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio \u2197</a></div><div class="signin-stage">
+ <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to manage enquiries and follow-ups.</p>
+ ${options.error ? `<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>` : ""}
+ ${options.ready ? `<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>` : '<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
+ ${options.preview ? '<a class="preview-signin" href="/admin/?demo=1">Explore with fictional enquiries \u2192</a>' : ""}</section>
+ <figure class="signin-portrait"><img src="/desk/img/portrait-hero.webp" alt=""><figcaption>Hisan Ali <span>hisanali.com</span></figcaption></figure></div></main>`;
 }
 function app(options) {
   const demo = options.mode === "demo";
-  const back = "/admin/?view=overview" + (demo ? "&amp;demo=1" : "");
+  const back = "/admin/?view=" + (options.report === "sources" ? "sources" : "overview") + (demo ? "&amp;demo=1" : "");
   const reportNav = options.report ? reportGroups.map((group) => `<p>${group.title}</p>${group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${name}</a>`).join("")}`).join("") : "";
   return `<div class="app">
 <aside class="sidebar" aria-label="Admin navigation">
   <a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
   <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? "Preview workspace" : "Connected workspace"}</small></span>${svg(icons.out)}</a>
-  ${options.report ? `<a class="report-back" data-return-reports href="${back}">\u2190 All reports</a>` : '<p class="nav-label">Reports</p>'}
+  ${options.report ? `<a class="report-back" data-return-reports href="${back}">\u2190 ${options.report === "sources" ? "Connections" : "All reports"}</a>` : '<p class="nav-label">Reports</p>'}
   <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
   <div class="side-foot">
     <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">\u2014</b> GA4 \xB7 last 30 min</span></div>
@@ -2330,16 +2518,15 @@ function app(options) {
       <button class="live-chip" id="live-chip" data-view="live" title="GA4 active users in the last 30 minutes"><span class="pulse"></span><b id="live-chip-count">\u2014</b><span class="live-label">GA4 \xB7 30m</span></button>
       <span class="mode-chip ${demo ? "is-demo" : ""}">${demo ? "Sample data" : `${svg(icons.lock)}Private`}</span>
       <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Toggle theme">${svg(icons.moon, "i i-moon")}${svg(icons.sun, "i i-sun")}</button>
-      <span class="avatar" title="Hisan Ali \xB7 Administrator">HA</span>
-      ${options.mode === "live" ? `<form action="/admin/logout/" method="post"><button class="icon-btn" aria-label="Sign out" title="Sign out">${svg(icons.logout)}</button></form>` : ""}
+      ${accountMenu(demo)}
     </div>
   </header>
   ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data \u2014 these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ""}
   <main id="main">
-    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}">\u2190 All reports</a><label><span class="sr">Switch report</span><select id="report-switch">${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
+    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}">\u2190 ${options.report === "sources" ? "Connections" : "All reports"}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report === "sources" ? '<option value="sources" selected>Tracking diagnostics</option>' : ""}${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
-      <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export CSV</span></button></div>
+      <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export report CSV</span></button></div>
     </div>
     <section class="toolbar" id="toolbar" aria-label="Report filters">
       <div class="segmented" role="radiogroup" aria-label="Reporting period" id="period-group">
@@ -2351,6 +2538,7 @@ function app(options) {
       <button class="text-btn" id="reset" hidden>Clear filters</button>
       <label class="switch"><input type="checkbox" id="compare" checked><span class="track"><span class="thumb"></span></span>Compare with previous period</label>
     </section>
+    <p class="report-export-scope">${options.report === "journeys" ? "CSV includes listed visits and the selected timeline." : "CSV includes this report\u2019s retrieved data and matching table rows."}</p>
     <div id="content" aria-live="polite" aria-busy="true"></div>
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>
@@ -2361,8 +2549,8 @@ function app(options) {
 </div>`;
 }
 function shell(options) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="preload" href="/insights/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/insights/dashboard.css">${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script></head>
-<body data-mode="${options.mode}" ${options.report ? `data-report="${escape(options.report)}"` : ""}><a class="skip" href="#main">Skip to content</a>${options.mode === "login" ? login(options) : `${app({ mode: options.mode, report: options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png">${options.mode === "login" ? '<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css">' : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script></head>
+<body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ""}><a class="skip" href="#main">Skip to content</a>${options.mode === "login" ? login(options) : `${app({ mode: options.mode, report: options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
 
 // app/admin/[[...path]]/route.ts
@@ -2378,12 +2566,24 @@ function redirect(path, cookies = []) {
   cookies.forEach((value) => headers.append("Set-Cookie", value));
   return new Response(null, { status: 303, headers });
 }
+function returnQuery(url) {
+  const selection = new URLSearchParams();
+  for (const key of ["view", "report", "item", "source", "section", "days", "through", "filter", "visit"]) {
+    const value = url.searchParams.get(key);
+    if (value && value.length <= 240) selection.set(key, value);
+  }
+  return selection.toString();
+}
 async function GET(request, { params }) {
   const route = (params.path || []).join("/"), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get("demo") === "1";
   if (!route) {
     const mode = demo ? "demo" : session ? "live" : "login";
     const view = url.searchParams.get("view");
+    if (mode !== "login" && ["sources", "connections", "sheet"].includes(view || "")) {
+      const html2 = view === "sheet" ? sheetShell(mode) : connectionsShell(mode);
+      return new Response(html2, { headers: responseHeaders("text/html; charset=utf-8") });
+    }
     if (mode !== "login" && (view === "content" || view === "pages")) {
       return new Response(contentShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     }
@@ -2391,7 +2591,8 @@ async function GET(request, { params }) {
       return new Response(overviewShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     }
     const requestedReport = view === "report" ? url.searchParams.get("report") : view;
-    const report = mode !== "login" && reportItems.has(requestedReport || "") ? requestedReport : null;
+    const knownReport = reportItems.has(requestedReport || "") || view === "report" && requestedReport === "sources";
+    const report = mode !== "login" && knownReport ? requestedReport : null;
     if (mode !== "login" && view === "report" && !report) return json({ error: "Unknown report." }, 400);
     let scope;
     try {
@@ -2399,25 +2600,57 @@ async function GET(request, { params }) {
     } catch {
       return json({ error: "Invalid content link." }, 400);
     }
-    const reports = Boolean(report) || ["sources", "sheet"].includes(view || "");
-    const html = mode !== "login" && !reports ? inboxShell(mode, view === "followups", scope) : shell({ mode, report, ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
+    const reports = Boolean(report);
+    const html = mode !== "login" && !reports ? inboxShell(mode, view === "followups", scope) : shell({ mode, report, returnQuery: returnQuery(url), ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
     return new Response(html, { headers: responseHeaders("text/html; charset=utf-8") });
   }
   if (route === "login") {
     if (!config.ready) return redirect("/admin/?error=Google+sign-in+is+not+configured+yet.");
     const auth = authorization();
-    return redirect(auth.url, [cookie(STATE_COOKIE, seal({ state: auth.state, verifier: auth.verifier, expires: auth.expires }, STATE_COOKIE), 600)]);
+    return redirect(auth.url, [cookie(STATE_COOKIE, seal({ state: auth.state, verifier: auth.verifier, next: returnQuery(url), expires: auth.expires }, STATE_COOKIE), 600)]);
   }
   if (route === "callback") {
     const state = unseal(cookieValue(request, STATE_COOKIE), STATE_COOKIE);
     const clear = cookie(STATE_COOKIE, "", 0);
-    if (!state || !equal(state.state, url.searchParams.get("state") || "") || !url.searchParams.get("code")) return redirect("/admin/?error=Sign-in+was+cancelled+or+expired.+Please+try+again.", [clear]);
+    const validState = state && equal(state.state, url.searchParams.get("state") || "");
+    const selection = new URLSearchParams(validState ? state.next : "");
+    const failed = (message) => {
+      selection.set("error", message);
+      return redirect("/admin/?" + selection, [clear]);
+    };
+    if (!validState || !url.searchParams.get("code")) return failed("Sign-in was cancelled or expired. Please try again.");
     try {
       const authenticated = await exchange(url.searchParams.get("code"), state.verifier);
-      return redirect("/admin/", [clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)]);
+      return redirect("/admin/" + (state.next ? "?" + state.next : ""), [
+        clear,
+        cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)
+      ]);
     } catch (error) {
-      return redirect("/admin/?error=" + encodeURIComponent(error instanceof Error ? error.message : "Unable to sign in."), [clear]);
+      return failed(error instanceof Error ? error.message : "Unable to sign in.");
     }
+  }
+  if (route === "connections") {
+    if (!demo && !session) return json({ error: "Sign in again to check sources." }, 401);
+    let ids;
+    try {
+      ids = connectionSelection(url.searchParams.get("source"));
+    } catch {
+      return json({ error: "Unknown source check." }, 400);
+    }
+    let refreshed = session;
+    if (!demo && session && needsGoogle(ids)) {
+      try {
+        refreshed = await freshSession(session);
+      } catch {
+        refreshed = null;
+      }
+    }
+    const response = json({ sources: await checkConnections(ids, refreshed?.accessToken || null, demo) });
+    if (refreshed && refreshed !== session) {
+      const remaining = Math.max(0, Math.floor((refreshed.expires - Date.now()) / 1e3));
+      response.headers.append("Set-Cookie", cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
+    }
+    return response;
   }
   if (route === "overview") {
     if (!demo && !session) return json({ error: "Sign in to view reports." }, 401);
@@ -2492,7 +2725,7 @@ async function GET(request, { params }) {
     }
   }
   if (route === "sheet") {
-    if (demo) return json({ mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), headers: ["Timestamp", "Your Name", "Email Address", "Phone Number", "Service Interested in", "Subject", "Estimated Budget", "Your Message"], rows: [] });
+    if (demo) return json(demoSheet());
     try {
       const refreshed = await freshSession(session);
       const response = json(await loadSheet(refreshed.accessToken));

@@ -57,7 +57,7 @@ export function responseHeaders(contentType = 'application/json; charset=utf-8')
   return {
     'Content-Type': contentType, 'Cache-Control': 'private, no-store, max-age=0',
     'X-Robots-Tag': 'noindex, nofollow, noarchive', 'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   };
 }
