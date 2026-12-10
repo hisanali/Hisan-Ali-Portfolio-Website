@@ -349,7 +349,7 @@ const map = await page.evaluate(() => {
   };
 });
 check('the map shows each district\'s reputation tier, its bonus and the way to the next one', map.reps === 5 && map.tier === 'Well Known' && /\+3% prices/.test(map.line) && /to Popular/.test(map.line), JSON.stringify({ reps: map.reps, line: map.line }));
-check('the map lists the furniture store and the hotel, and nothing in the Luxury District is "coming soon"', map.all === 18 && !map.locked && !map.soon && map.here.join() === 'Oak & Ember,The Gilded Key', JSON.stringify({ all: map.all, here: map.here, soon: map.soon }));
+check('the map lists the furniture store and the hotel, and nothing in the Luxury District is "coming soon"', map.all === 21 && !map.locked && !map.soon && map.here.join() === 'Oak & Ember,The Gilded Key', JSON.stringify({ all: map.all, here: map.here, soon: map.soon }));
 check('there are five regional managers while the Industrial Zone is closed, the Luxury one hired', map.rows.length === 5 && /Hired/.test(map.rows.find((r) => r.id === 'luxury').text), JSON.stringify(map.rows));
 await page.evaluate(() => { const b = document.querySelector('.sheet-body'); const d = [...b.querySelectorAll('.district')].find((e) => /Luxury/.test(e.querySelector('b').textContent)); b.scrollTop = d.offsetTop - 60; });
 await shot('l-map');

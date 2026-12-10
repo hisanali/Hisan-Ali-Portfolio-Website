@@ -368,6 +368,33 @@ over it. Saves are now tied to a game id instead of compared by play time.
   previous game and can be brought back from Settings.
 - Settings shows when the account was last saved and has a Save now button.
 
+## Across the street, part one (done)
+
+- The far side of Maple Street gets shops of its own, facing the four the player starts with.
+  The camera stays put: a shop across the road is drawn turned round, with a low back wall
+  towards the camera and a shopfront, glazing and sign on the road side, so the camera looks
+  straight into it. The shopfront is kept low enough that nobody on the far pavement is hidden.
+- Under the hood a far shop simulates exactly like a near one and only its boundaries are
+  turned: positions, paths, collision, piles, flying items, particles, bubbles, lamps and snow.
+- **Lucky Noodle** (opposite Patty Palace): wok ranges in the shop window, a counter, four
+  tables, a wok cook, a cashier, a cleaner and a manager.
+- **Pixel Arcade** (opposite Bean Scene): token machines, a token counter and four arcade
+  cabinets that customers play standing until their tokens run out. A **claw machine** the
+  player plays: $500 a go, always a prize, eight plush toys of differing rarity, a prize shelf
+  that fills up, and a collection kept in the save.
+- **Pearl Tea** (opposite Crust & Co.): a tea bar in the window and a walk-up window with its
+  queue on the far pavement, then a counter and tables inside.
+- Each goes on sale once its neighbour has grown, with a message pointing across the road.
+- New achievements: Both Sides of the Street, Grabby Hands and Claw Master. Global Empire now
+  means owning every business. The map tags the three *across the road*. The regional manager
+  counts them only once they are owned.
+- `npm run test:across` covers them; `npm run test:flicker` now scans them too.
+
+## Across the street, later parts (planned)
+
+- Shops across the road in Commercial Street, Downtown and the districts beyond.
+- More things to do yourself, like the claw machine: a photo booth, a shooting gallery.
+
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling

@@ -21,6 +21,8 @@ import type { AABB } from './nav';
 // east end of the street is built lazily when the player first walks toward it.
 
 export const SIDEWALK_Z = 3.3;
+/** Where the front walls of the shops across the road stand: the inner edge of the far pavement. */
+export const FAR_FRONT = 15.9;
 const ALLEY_BACK = -18.9;
 const ALLEY_FRONT = -13.5;
 // West of the drive-through the home occupies part of the alley strip. Use the
@@ -125,9 +127,17 @@ function yieldingLimit(x: number, user?: RoadUser) {
  * windows and delivery hatches, forecourts and driveways, the home's gate and drive, the
  * pizzeria's scooter bay and every district gate.
  */
+/** The shops on the near side of the road, which every street-side rule below is about. */
+const NEAR = BUSINESSES.filter((b) => b.side !== 'south');
+/** The lots across the road, from the west wall to the east wall, with a little room either side. */
+export const FAR_LOTS: [number, number][] = BUSINESSES.filter((b) => b.side === 'south')
+  .map((b) => [b.lotX - 0.6, b.lotX + b.shell.w + 0.6]);
+/** Does [a, c] overlap a lot across the road, widened by `pad`? */
+const onFarLot = (a: number, c: number, pad = 0) => FAR_LOTS.some(([x0, x1]) => c > x0 - pad && a < x1 + pad);
+
 const KERB_CLEAR: [number, number][] = (() => {
   const out: [number, number][] = [];
-  for (const b of BUSINESSES) {
+  for (const b of NEAR) {
     const sh = b.shell;
     out.push([b.lotX + sh.door[0] - 1.2, b.lotX + sh.door[1] + 1.2]);
     for (const st of b.stations) if (st.type === 'service' && st.z > -0.6) out.push([b.lotX + st.x - 2.8, b.lotX + st.x + 2.8]);
@@ -148,7 +158,7 @@ type StreetSpan = [number, number];
 
 const DRIVEWAYS: StreetSpan[] = [[BEACH_LANE - beachLaneWidth(SIDEWALK_Z), BEACH_LANE + beachLaneWidth(SIDEWALK_Z)], [HOME.garage.x0, HOME.garage.x1]];
 const LOADING_BAYS: StreetSpan[] = [];
-for (const site of BUSINESSES) {
+for (const site of NEAR) {
   if (site.driveway) DRIVEWAYS.push([site.lotX + site.driveway.x0, site.lotX + site.driveway.x1]);
   if (site.shell.forecourt) DRIVEWAYS.push([site.lotX - site.shell.forecourt, site.lotX]);
   for (const station of site.stations) {
@@ -355,11 +365,17 @@ export class Street {
       if (!CROSSINGS.some(c => Math.abs(c - x) < 2.7)) at(x).box(1.65, 0.005, 0.09, paint, x, -0.115, 11.22);
     }
     // park across the street
+    // (none where a shop stands across the road: the trees there would grow through its floor)
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
+      const tx = x + (x % 3);
+      if (onFarLot(tx, tx, 2.6)) continue;
       const q = at(x);
-      M.tree(q.push(x + (x % 3), -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
+      M.tree(q.push(tx, -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
     }
-    for (let x = -46; x <= GROUND_END - 28; x += 11) { const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop(); }
+    for (let x = -46; x <= GROUND_END - 28; x += 11) {
+      if (onFarLot(x, x, 1)) continue;
+      const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop();
+    }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     // The same beam reaches paint, drains and kerbs as it passes across the textured asphalt.
     const roadDetails = MAT.solid.clone();
@@ -450,6 +466,8 @@ export class Street {
     // the far pavement: trees in pits, lamps facing the road, benches, bus stops, a hedge to the park
     for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2.4)) continue;
+      // (a canopy in front of a shop across the road would hide its name)
+      if (onFarLot(x, x, 1.5)) continue;
       const species = x >= GATES[2].x && x < GATES[3].x ? 'palm'
         : Math.abs(x - GARDEN_X) < 13 ? 'flowering' : 'shade';
       // Plant the whole grate on the paved side of the kerb, behind the cycle lane.
@@ -461,14 +479,21 @@ export class Street {
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
+      if (onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
       if (stop) this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
       else { M.bench(b.push(x, -0.16, 15.25, Math.PI)); b.pop(); M.bench(b.push(x + 2.4, -0.16, 15.25, Math.PI)); b.pop(); }
     }
     for (let x = Math.ceil(x0 / 12) * 12; x < x1; x += 12) {
       if (CROSSINGS.some((c) => Math.abs(c - x - 6) < 2.5)) continue;
-      b.box(10.6, 0.62, 0.55, 0x4f9a55, x + 6, -0.16, 15.95, { r: 0.12 });
-      b.box(10.4, 0.16, 0.45, 0x5fb066, x + 6, 0.38, 15.95, { r: 0.06 });
+      // The hedge stops at the shops across the road, which stand on its line.
+      let runs: [number, number][] = [[x + 0.7, x + 11.3]];
+      for (const [a, c] of FAR_LOTS) runs = runs.flatMap(([p, q]): [number, number][] => c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]]);
+      for (const [p, q] of runs) {
+        if (q - p < 0.8) continue;
+        b.box(q - p, 0.62, 0.55, 0x4f9a55, (p + q) / 2, -0.16, 15.95, { r: 0.12 });
+        b.box(q - p - 0.2, 0.16, 0.45, 0x5fb066, (p + q) / 2, 0.38, 15.95, { r: 0.06 });
+      }
     }
     // plaza between the burger wing and the coffee shop
     if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles);
@@ -1189,7 +1214,7 @@ export class Street {
     // frontage that is not a shop: driveway mouth, plaza, gaps and future lots (the home plot has its own fence)
     o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
     let x = HOME.x1 + 0.2;
-    for (const lot of [...BUSINESSES].sort((a, b) => a.lotX - b.lotX)) {
+    for (const lot of [...NEAR].sort((a, b) => a.lotX - b.lotX)) {
       const end = lot.lotX - (lot.shell.forecourt ?? 0) - 0.3;
       if (x < GARDEN_X && end > GARDEN_X) {
         o.push({ x0: x, x1: GARDEN_X - GATE_HALF_WIDTH, z0: -0.32, z1: 0.02 },

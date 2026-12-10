@@ -1,0 +1,81 @@
+import type { BusinessDef } from './types';
+
+// Amusement arcade across the road from Bean Scene. Token machines in the window fill trays of
+// tokens, the counter sells them, and players stand at the cabinets until their tokens run out.
+// The claw machine at the back is the player's own: they pay for a go and keep what it picks up.
+
+export const ARCADE: BusinessDef = {
+  id: 'arcade',
+  name: 'Pixel Arcade',
+  kind: 'Amusement Arcade',
+  blurb: 'Tokens over the counter, high scores on every screen.',
+  icon: 'arcade',
+  lotX: 30,
+  side: 'south',
+  rent: 420,
+  weather: { rain: 1.4, snow: 1.3, heat: 1.15, sunny: 0.9 },
+  buy: { cost: 150_000, label: 'Buy Arcade', pad: [8, 1.5], requires: 'pizza:oven1' },
+  theme: {
+    wall: 0xf3efff, wallTrim: 0x6d28d9, floorA: 0x2b2340, floorB: 0x3d3359,
+    accent: 0x6d28d9, accent2: 0x22d3ee, counter: 0x3a2f5c, counterTop: 0xf5f3ff,
+    sign: 'PIXEL ARCADE', signBg: '#6d28d9', signFg: '#a5f3fc', uniform: 0x6d28d9,
+  },
+  shell: { w: 16, d: 10, door: [7, 9] },
+  products: [{ id: 'token', name: 'Tokens', item: 'token', price: 220, cost: 40 }],
+  stations: [
+    { type: 'producer', id: 'changer1', name: 'Token Machine', model: 'changer', x: 2.6, z: -1.4, rot: 2, product: 'token', time: 2.2, cap: 8,
+      unlock: { cost: 9000, label: 'Token Machine', pad: [2.6, -3.4] } },
+    { type: 'producer', id: 'changer2', name: 'Second Token Machine', model: 'changer', x: 13.4, z: -1.4, rot: 2, product: 'token', time: 2.2, cap: 8,
+      unlock: { cost: 70_000, label: 'Second Token Machine', after: ['runner'], pad: [13.4, -3.4] } },
+
+    { type: 'service', id: 'counter', name: 'Token Counter', kind: 'counter', x: 8, z: -4.6,
+      menu: [{ product: 'token', weight: 1 }],
+      server: [8.4, -5.75], stock: [7.0, -4.6], restock: [7.0, -5.75], cash: [10.9, -5.8],
+      queue: { start: [8.4, -3.4], step: [0, 1], max: 3 },
+      interval: 4.2, orderMin: 2, orderMax: 4, priceMult: 1, dineIn: true, dineChance: 0.92 },
+
+    { type: 'table', model: 'cabinet', id: 'cab1', name: 'Arcade Cabinet', for: 'counter', x: 1.5, z: -7.9, stay: [9, 15],
+      unlock: { cost: 6000, label: 'Arcade Cabinet', after: ['changer1'], pad: [1.5, -6.2] } },
+    { type: 'table', model: 'cabinet', id: 'cab2', name: 'Arcade Cabinet', for: 'counter', x: 3.8, z: -7.9, stay: [9, 15],
+      unlock: { cost: 12_000, label: 'Arcade Cabinet', after: ['cashier'], pad: [3.8, -6.2] } },
+    { type: 'table', model: 'cabinet', id: 'cab3', name: 'Arcade Cabinet', for: 'counter', x: 6.1, z: -7.9, stay: [9, 15],
+      unlock: { cost: 24_000, label: 'Arcade Cabinet', after: ['cab2'], pad: [6.1, -6.9] } },
+    { type: 'table', model: 'cabinet', id: 'cab4', name: 'Arcade Cabinet', for: 'counter', x: 8.4, z: -7.9, stay: [9, 15],
+      unlock: { cost: 40_000, label: 'Arcade Cabinet', after: ['cab3'], pad: [10.6, -7.3] } },
+  ],
+  staff: [
+    { id: 'cashier', title: 'Cashier', role: 'server', station: 'counter', home: [8.4, -5.75], wage: 260,
+      outfit: { shirt: 0x6d28d9, pants: 0x1f2330, hat: 'cap', hatColor: 0x22d3ee },
+      unlock: { cost: 15_000, label: 'Hire Cashier', after: ['cab1'], pad: [5.2, -3.6] } },
+    { id: 'runner', title: 'Token Runner', role: 'hauler', home: [4.6, -2.6], wage: 300,
+      routes: [{ product: 'token', from: ['changer1', 'changer2'], to: ['counter'] }],
+      outfit: { shirt: 0x22d3ee, pants: 0x1f2330, hat: 'cap', hatColor: 0x6d28d9 },
+      unlock: { cost: 26_000, label: 'Hire Token Runner', after: ['cashier'], pad: [11.2, -3.6] } },
+    { id: 'cleaner', title: 'Floor Attendant', role: 'cleaner', home: [11.6, -6.8], wage: 180,
+      outfit: { shirt: 0x3fb8a9, pants: 0x1f2330, hat: 'cap', hatColor: 0x3fb8a9 },
+      unlock: { cost: 18_000, label: 'Hire Floor Attendant', after: ['cab2'], pad: [12.6, -5.6] } },
+    { id: 'manager', title: 'Manager', role: 'manager', home: [1.4, -5.0], wage: 1300,
+      outfit: { shirt: 0x34495e, pants: 0x22262e, hat: 'tie', hatColor: 0x22d3ee },
+      unlock: { cost: 280_000, label: 'Hire Manager', after: ['runner', 'changer2', 'cab4'], pad: [13.0, -6.8] } },
+  ],
+  upgrades: [
+    { id: 'price', name: 'Bonus Rounds', desc: '+12% token price', icon: 'tag', effect: 'price', base: 18_000, growth: 1.5 },
+    { id: 'prodSpeed', name: 'Faster Hoppers', desc: 'Token machines fill faster', icon: 'flame', effect: 'prodSpeed', base: 15_000, growth: 1.55 },
+    { id: 'prodCap', name: 'Bigger Trays', desc: '+2 tray capacity', icon: 'tray', effect: 'prodCap', base: 11_000, growth: 1.5 },
+    { id: 'tips', name: 'High-Score Board', desc: '+20% tips at the cabinets', icon: 'chair', effect: 'tips', base: 16_000, growth: 1.55, after: 'cab1' },
+    { id: 'traffic', name: 'Neon in the Window', desc: '+12% customers', icon: 'megaphone', effect: 'traffic', base: 26_000, growth: 1.6 },
+    { id: 'checkout', name: 'Card Readers', desc: 'Quicker checkout', icon: 'register', effect: 'checkout', base: 21_000, growth: 1.55, after: 'cashier' },
+    { id: 'staff', name: 'Floor Walkers', desc: '+7% staff speed', icon: 'whistle', effect: 'staff', base: 30_000, growth: 1.6, after: 'cashier' },
+  ],
+  goals: [
+    ['changer1', 'Switch on the token machine'],
+    ['@stock', 'Carry tokens to the counter and serve'],
+    ['cab1', 'Put in an arcade cabinet'],
+    ['@claw', 'Have a go on the claw machine'],
+    ['cashier', 'Hire a cashier'],
+    ['cab2', 'Add another cabinet'],
+    ['runner', 'Hire a token runner'],
+    ['changer2', 'Add a second token machine'],
+    ['manager', 'Hire a manager'],
+  ],
+};

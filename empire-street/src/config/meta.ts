@@ -1,6 +1,7 @@
 import { HOME_PIECES } from './home';
 import type { SaveData } from '../core/state';
 import { tierIndex } from './economy';
+import { BUSINESSES } from './businesses';
 
 // Long-term goals that sit on top of the shop loop: one-off achievements and the pool of
 // daily challenges. Both read plain numbers out of the save, so adding one is a single line.
@@ -31,6 +32,8 @@ const earned = (save: SaveData) => save.lifetime + (save.prestige?.earned ?? 0);
 
 const sites = (save: SaveData) => Object.values(save.sites);
 const owned = (save: SaveData) => sites(save).filter((s) => s.owned).length;
+/** Businesses owned on the far side of the road. */
+const across = (save: SaveData) => BUSINESSES.filter((b) => b.side === 'south' && save.sites[b.id]?.owned).length;
 const managers = (save: SaveData) => sites(save).filter((s) => s.owned && s.unlocked.manager).length;
 const staff = (save: SaveData) => sites(save).reduce((n, s) => n + Object.keys(s.staff).length, 0);
 const bestTier = (save: SaveData) => Math.max(0, ...Object.values(save.reputation).map((p) => tierIndex(p)));
@@ -46,7 +49,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'earn10m', name: 'Tycoon', desc: 'Earn $10,000,000 in total', icon: 'coin', target: 10_000_000, reward: 300_000, value: earned, money: true },
   { id: 'own2', name: 'Side Hustle', desc: 'Own 2 businesses', icon: 'shop', target: 2, reward: 3000, value: owned },
   { id: 'own3', name: 'Chain Reaction', desc: 'Own 3 businesses', icon: 'shop', target: 3, reward: 15_000, value: owned },
-  { id: 'own4', name: 'Street Owner', desc: 'Own every business on Maple Street', icon: 'shop', target: 4, reward: 60_000, value: owned },
+  { id: 'own4', name: 'Street Owner', desc: 'Own 4 businesses', icon: 'shop', target: 4, reward: 60_000, value: owned },
   { id: 'manager1', name: 'Hands Off', desc: 'Hire your first manager', icon: 'whistle', target: 1, reward: 3000, value: managers },
   { id: 'manager4', name: 'Chairman', desc: 'Put a manager in 4 businesses', icon: 'whistle', target: 4, reward: 300_000, value: managers },
   { id: 'staff10', name: 'Big Team', desc: 'Employ 10 people', icon: 'staff', target: 10, reward: 8000, value: staff },
@@ -85,7 +88,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'own17', name: 'Mall Magnate', desc: 'Own 17 businesses', icon: 'shop', target: 17, reward: 300_000_000_000, value: owned },
   { id: 'visits500', name: 'Landlord', desc: 'Have shoppers visit your leased shop units 500 times', icon: 'bag', target: 500, reward: 120_000_000_000, value: (s) => s.stats.visits },
   { id: 'earn10t', name: 'Ten Trillion', desc: 'Earn $10,000,000,000,000 in total', icon: 'coin', target: 10_000_000_000_000, reward: 400_000_000_000, value: earned, money: true },
-  { id: 'own18', name: 'Global Empire', desc: 'Own 18 businesses', icon: 'shop', target: 18, reward: 3_000_000_000_000, value: owned },
+  { id: 'own18', name: 'Global Empire', desc: 'Own every business in the game', icon: 'shop', target: BUSINESSES.length, reward: 3_000_000_000_000, value: owned },
+  { id: 'across3', name: 'Both Sides of the Street', desc: 'Own all three shops across the road on Maple Street', icon: 'shop', target: 3, reward: 2_000_000, value: across },
+  { id: 'claw1', name: 'Grabby Hands', desc: 'Win a plush toy on the claw machine', icon: 'arcade', target: 1, reward: 20_000, value: (s) => s.plushies.filter((n) => n > 0).length },
+  { id: 'plush8', name: 'Claw Master', desc: 'Win every one of the 8 plush toys', icon: 'arcade', target: 8, reward: 3_000_000, value: (s) => s.plushies.filter((n) => n > 0).length },
   { id: 'home1', name: 'Home Sweet Home', desc: 'Build the ground floor of your home', icon: 'home', target: 1, reward: 20_000, value: (s) => (s.home.built.ground ? 1 : 0) },
   { id: 'homeAll', name: 'Dream Home', desc: 'Build every part of your home', icon: 'home', target: HOME_PIECES.length, reward: 500_000_000, value: (s) => Object.values(s.home.built).filter(Boolean).length },
   { id: 'flyers1000', name: 'Frequent Flyer', desc: 'Fly 1,000 passengers', icon: 'plane', target: 1000, reward: 1_500_000_000_000, value: (s) => s.stats.passengers },

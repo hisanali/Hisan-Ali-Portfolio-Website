@@ -34,7 +34,8 @@
     "test:shop-life": "node scripts/shoplifetest.mjs",
     "test:street-details": "node scripts/streetdetailtest.mjs",
     "test:flicker": "node scripts/flickertest.mjs",
-    "test:version": "node scripts/versiontest.mjs"
+    "test:version": "node scripts/versiontest.mjs",
+    "test:across": "node scripts/acrosstest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

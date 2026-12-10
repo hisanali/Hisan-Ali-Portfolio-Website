@@ -7,6 +7,7 @@ import { BUSINESSES, DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/busine
 import { type ContractDef, CONTRACTS } from '../config/contracts';
 import { ECON, ipoShares, shareMult, tierIndex, formatCash, rankFor, upgradeCost, xpForLevel } from '../config/economy';
 import { ACHIEVEMENTS, REGIONAL, type RegionalDef } from '../config/meta';
+import { PLUSHIES } from '../gfx/pixel-arcade';
 import type { BusinessDef, UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import { MAT } from '../gfx/builder';
 import { CharacterRenderer } from '../gfx/characters';
@@ -19,7 +20,7 @@ import { resolveCircle, type AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
 import { PoolSwim } from '../world/swimming';
 import { HomeCars } from '../world/home-cars';
-import { eastLimit, EXCHANGE, GATES, Street, WORLD_END, WORLD_X0 } from '../world/street';
+import { eastLimit, EXCHANGE, FAR_FRONT, GATES, Street, WORLD_END, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
 import { HOME, type HomePiece } from '../config/home';
 import { Walkers } from '../world/walkers';
@@ -47,9 +48,13 @@ function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
 /** Use full simulation around every player, with a wider exit threshold to avoid restarting a street at its boundary. */
 const LIVE_NEAR = 23;
+/** The middle of Maple Street: a player south of it is on the far side of the road. */
+const ROAD_MID = 7.95;
 const LIVE_LEAVE = 30;
 /** How close the player has to come to a shop's waste bin to tip everything they carry into it. */
 const BIN_REACH = 0.65;
+/** What one go on the arcade's claw machine costs. */
+const CLAW_PRICE = 500;
 /** Seconds the player stands on the Stock Exchange pad before it opens. */
 const EXCHANGE_DWELL = 0.45;
 const vBin = new THREE.Vector3();
@@ -70,6 +75,7 @@ export function testCodeAmount(text: string): number {
 
 export class Game {
   private beachButton = document.createElement('button');
+  private clawButton = document.createElement('button');
   readonly homeCars: HomeCars;
   private readonly poolSwim = new PoolSwim();
   stage: Stage;
@@ -209,6 +215,10 @@ export class Game {
         sitting: !stand, bikeSelected: false, cycling: false, vx: 0, vz: 0, stride: 0 });
     };
     floatLayer.append(this.beachButton);
+    this.clawButton.className = 'bike-hop-off';
+    this.clawButton.hidden = true;
+    this.clawButton.onclick = () => this.playClaw();
+    floatLayer.append(this.clawButton);
     this.homeCars = new HomeCars(this,floatLayer);
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
     this.street.homeCarLimit = x => this.homeCars.trafficLimit(x);
@@ -498,7 +508,8 @@ export class Game {
    * district would bring in while the player is elsewhere.
    */
   regionalState(r: RegionalDef): { hired: boolean; ready: boolean; owned: number; managed: number; total: number; gain: number } {
-    const sites = this.sites.filter((s) => (s.def.district ?? 'neighborhood') === r.district);
+    // The shops across the road are optional buys: they count once owned.
+    const sites = this.sites.filter((s) => (s.def.district ?? 'neighborhood') === r.district && (!s.south || s.owned));
     const owned = sites.filter((s) => s.owned).length;
     const managed = sites.filter((s) => s.owned && s.hasManager).length;
     const hired = !!this.save.regional[r.district];
@@ -608,7 +619,8 @@ export class Game {
       this.addCash(bonus, this.player.x, this.player.z, false, true);
       this.addXp(4);
       this.audio.levelUp();
-      this.particles.burst(site.meter.x, 1.5, site.meter.z, [0xffc93c, 0xffffff, 0x57c785], 24, 3.4, 0.12);
+      const meter = site.worldMeter();
+      this.particles.burst(meter.x, 1.5, meter.z, [0xffc93c, 0xffffff, 0x57c785], 24, 3.4, 0.12);
       bus.emit('toast', { text: `Power restored! +${formatCash(bonus)}`, kind: 'gold' });
     } else {
       bus.emit('toast', { text: site?.hasManager ? 'Your manager reset the breaker. The power is back' : 'The power is back on', kind: 'blue' });
@@ -639,14 +651,14 @@ export class Game {
     if (this.event) {
       this.event.t -= dt;
       if (this.event.kind === 'powercut') {
-        const box = this.powerSite!.meter;
+        const box = this.powerSite!.worldMeter(), stand = this.powerSite!.worldMeter(0.7);
         this.sparkT -= dt;
         if (this.sparkT <= 0) {
           this.sparkT = rand(0.25, 0.6);
           this.particles.burst(box.x + rand(-0.2, 0.2), 1.35, box.z, [0xffe066, 0xffffff, 0x8fd3ff], 4, 2.4, 0.07);
         }
         // Standing at the cabinet for a moment resets the breaker.
-        const atBox = (p: Player) => Math.hypot(p.x-box.x, p.z-(box.z+0.7)) < 1.25;
+        const atBox = (p: Player) => Math.hypot(p.x-stand.x, p.z-stand.z) < 1.25;
         const near = atBox(this.player) || this.room?.friends.some(atBox);
         this.fixT = near ? this.fixT + dt : 0;
         if (this.fixT >= ECON.events.powercut.fixSeconds) { this.restorePower(true); return; }
@@ -706,10 +718,12 @@ export class Game {
 
   /** Where snow does not settle: inside every shop, inside the house and in the pool. */
   private snowShelters(): SnowShelter[] {
-    const out: SnowShelter[] = BUSINESSES.map((b) => ({
-      x0: b.lotX - 0.05, z0: -b.shell.d - 0.35, z1: 0.05, top: 3.05,
-      x1: b.lotX + b.shell.w + (b.shell.expand && this.save.sites[b.id]?.unlocked[b.shell.expand.id] ? b.shell.expand.w : 0) + 0.05,
-    }));
+    const out: SnowShelter[] = BUSINESSES.map((b) => b.side === 'south'
+      ? { x0: b.lotX - 0.05, x1: b.lotX + b.shell.w + 0.05, z0: FAR_FRONT - 0.05, z1: FAR_FRONT + b.shell.d + 0.35, top: 2.8 }
+      : {
+        x0: b.lotX - 0.05, z0: -b.shell.d - 0.35, z1: 0.05, top: 3.05,
+        x1: b.lotX + b.shell.w + (b.shell.expand && this.save.sites[b.id]?.unlocked[b.shell.expand.id] ? b.shell.expand.w : 0) + 0.05,
+      });
     out.push({ x0: HOME.hx0 - 0.1, x1: HOME.hx1 + 0.1, z0: HOME.hz0 - 0.1, z1: HOME.hz1 + 0.1, top: HOME.storey * 2 - 0.4 });
     out.push({ x0: HOME.water.x0, x1: HOME.water.x1, z0: HOME.water.z0, z1: HOME.water.z1, top: 0.4 });
     return out;
@@ -780,7 +794,7 @@ export class Game {
       if (!visitor.stack.count) continue;
       for (const s of this.sites) {
         if (!s.owned) continue;
-        const b = s.bin;
+        const b = s.toWorld(s.bin);
         if (Math.hypot(visitor.x - b.x, visitor.z - b.z) < BIN_REACH) { this.binAll(b,visitor); break; }
       }
     }
@@ -936,12 +950,12 @@ export class Game {
     }
     const site = this.sites.find((s) => s.def.id === siteId);
     if (!site || !this.districtOpen(site.def.district)) return;
-    const door = site.def.shell.door;
-    this.player.x = site.x0 + (door[0] + door[1]) / 2;
-    this.player.z = 1.7;
+    const front = site.doorFront();
+    this.player.x = front.x;
+    this.player.z = front.z;
     this.player.vx = 0;
     this.player.vz = 0;
-    this.player.rot = Math.PI;
+    this.player.rot = front.rot;
     this.stage.snapTo(this.player.x, this.player.z);
     this.pickActiveSite(true);
     this.goalTimer = 0;
@@ -1203,7 +1217,7 @@ export class Game {
 
   private rebuildCollision() {
     this.collision = [...this.street.obstacles];
-    for (const s of this.sites) this.collision.push(...s.obstacles);
+    for (const s of this.sites) this.collision.push(...s.worldObstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
     this.collisionRoad = [...this.collisionGround, this.street.vehicleKerb];
     this.homeVersion = this.home.version;
@@ -1237,6 +1251,69 @@ export class Game {
     return this.collisionGround;
   }
 
+  /** The arcade, while the player stands at its claw machine and may play; else null. */
+  private clawSite(): Site | null {
+    if (!this.input.enabled || this.player.unavailable || this.player.carSeat || (this.room && !this.room.host)) return null;
+    const site = this.sites.find((s) => s.claw);
+    const spot = site?.clawSpot();
+    if (!site || !spot || Math.hypot(this.player.x - spot.x, this.player.z - spot.z) > 1.5) return null;
+    return site;
+  }
+
+  private updateClawButton() {
+    const site = this.clawSite();
+    this.clawButton.hidden = !site;
+    if (!site) return;
+    const busy = site.claw!.busy;
+    const title = busy ? 'Grabbing…' : `Play the claw · ${formatCash(CLAW_PRICE)}`;
+    if (this.clawButton.textContent !== title) this.clawButton.textContent = title;
+    this.clawButton.disabled = busy;
+  }
+
+  /** One go on the arcade's claw machine: it always wins a plush toy, rarer ones less often. */
+  playClaw(): boolean {
+    const site = this.clawSite();
+    const claw = site?.claw;
+    if (!site || !claw || claw.busy || !this.spend(CLAW_PRICE)) return false;
+    const total = PLUSHIES.reduce((a, p) => a + p.weight, 0);
+    let roll = Math.random() * total, prize = 0;
+    while (prize < PLUSHIES.length - 1 && roll >= PLUSHIES[prize].weight) roll -= PLUSHIES[prize++].weight;
+    const spot = site.clawSpot()!;
+    // turn to the machine, which stands between the player and the road
+    this.player.rot = Math.PI;
+    this.audio.tap();
+    this.save.stats.claws++;
+    this.save.flags['@claw'] = true;
+    this.goalTimer = 0;
+    claw.play(prize, () => {
+      const plushies = this.save.plushies;
+      const fresh = plushies[prize] === 0;
+      plushies[prize]++;
+      site.refreshPrizes();
+      const have = plushies.filter((n) => n > 0).length;
+      const name = PLUSHIES[prize].name;
+      this.audio.sale();
+      this.particles.burst(spot.x, 1.6, spot.z - 0.9, [0xf472b6, 0xfacc15, 0x22d3ee], 16, 2.6, 0.1);
+      bus.emit('toast', { text: fresh ? `You won a ${name} plush! (${have}/${PLUSHIES.length})` : `Another ${name} plush (you have ${plushies[prize]})`, kind: fresh ? 'gold' : 'blue' });
+      this.checkAchievements();
+      bus.emit('change');
+      this.persist();
+    });
+    bus.emit('change');
+    return true;
+  }
+
+  /** Each shop across the road is pointed out once, when it can first be bought. */
+  private acrossHint() {
+    for (const site of this.sites) {
+      const key = `@across:${site.def.id}`;
+      if (!site.south || site.owned || this.save.flags[key] || !site.buyAvailable()) continue;
+      this.save.flags[key] = true;
+      bus.emit('toast', { text: `${site.def.name} is for sale across the road: cross at the zebra crossing`, kind: 'blue' });
+      return;
+    }
+  }
+
   /** Once the first shop is doing well, the home plot is pointed out. */
   private homeHint() {
     if (this.save.flags['@homeHint'] || this.home.has('plot') || this.save.lifetime < 8_000) return;
@@ -1258,7 +1335,9 @@ export class Game {
     let bestDist = Infinity;
     for (const s of this.sites) {
       if (!s.owned) continue;
-      const d = this.player.x < s.left ? s.left - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0;
+      const d = (this.player.x < s.left ? s.left - this.player.x : this.player.x > s.x1 ? this.player.x - s.x1 : 0)
+        // Across the road counts as far: the shop on the player's own side wins at the same x.
+        + Math.max(0, s.south ? ROAD_MID - this.player.z : this.player.z - ROAD_MID);
       // Hysteresis: stay with the current site until clearly closer to another.
       const bias = s === this.activeSite ? -3 : 0;
       if (d + bias < bestDist) { bestDist = d + bias; best = s; }
@@ -1282,8 +1361,8 @@ export class Game {
     this.goal = null;
     // A power cut outranks everything: the arrow goes to the breaker.
     if (this.event?.kind === 'powercut' && this.powerSite) {
-      const box = this.powerSite.meter;
-      this.goal = { key: '@power', text: 'Reset the breaker', cost: 0, x: box.x, z: box.z + 0.7, site: this.powerSite };
+      const box = this.powerSite.worldMeter(0.7);
+      this.goal = { key: '@power', text: 'Reset the breaker', cost: 0, x: box.x, z: box.z, site: this.powerSite };
       return;
     }
     for (const site of this.sites) {
@@ -1482,7 +1561,7 @@ export class Game {
     this.updateSeason(dt);
     this.updateStreetSpots(dt);
     this.metaTimer -= dt;
-    if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); this.homeHint(); }
+    if (this.metaTimer <= 0) { this.metaTimer = 1.5; this.checkAchievements(); this.homeHint(); this.acrossHint(); }
     this.dateTimer -= dt / this.timeScale;
     if (this.dateTimer <= 0) {
       this.dateTimer = 20;
@@ -1513,7 +1592,7 @@ export class Game {
     if (this.room) this.room.draw(this.chars,this.bubbles,dt, () => { for (const s of this.sites) s.draw(dt); });
     else for (const s of this.sites) s.draw(dt);
     if (this.event?.kind === 'powercut' && this.powerSite) {
-      const box = this.powerSite.meter;
+      const box = this.powerSite.worldMeter();
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
@@ -1524,6 +1603,7 @@ export class Game {
       const title = this.player.sitting ? 'Stand up' : 'Sit by the sea';
       if (this.beachButton.textContent !== title) this.beachButton.textContent = title;
     } else this.beachButton.hidden = true;
+    this.updateClawButton();
     this.ring.visible = !this.player.carSeat && !this.player.waterPose;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);

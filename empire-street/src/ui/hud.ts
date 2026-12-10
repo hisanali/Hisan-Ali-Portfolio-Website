@@ -557,7 +557,7 @@ export class Hud {
                 : site.unattendedRate() > 0 ? `<span class="status idle">Staff keep it open while you are away · ${formatCash(site.unattendedRate() * 60)}/min waits in the till · a manager sends more, straight to you</span>`
                 : `<span class="status idle">Customers can visit · hire staff to serve them while you are away</span>`;
               html += `<div class="row tall"><div class="row-ico">${icon}</div>
-                <div class="row-main"><div class="row-title">${esc(def.name)} <span class="lv" role="img" aria-label="Customer satisfaction ${site.save.rating.toFixed(1)} out of 5" title="Customer satisfaction">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
+                <div class="row-main"><div class="row-title">${esc(def.name)}${site.south ? ' <span class="across">across the road</span>' : ''} <span class="lv" role="img" aria-label="Customer satisfaction ${site.save.rating.toFixed(1)} out of 5" title="Customer satisfaction">${ICON.star}${site.save.rating.toFixed(1)}</span></div>
                   <div class="row-sub">${esc(def.kind)} · ${site.staff.length} staff · ${site.save.stats.served.toLocaleString('en-US')} served<span data-waiting="${def.id}"></span></div>
                   ${status}${site.uncollected() > 0 ? `<span class="status cashy">${formatCash(site.uncollected())} waiting in the tray</span>` : ''}
                   ${def.membership ? `<div class="row-sub">${site.members} of ${site.memberCap()} members · each pays ${formatCash(site.memberFee())} a day</div>` : ''}
@@ -569,7 +569,7 @@ export class Hud {
             } else {
               const ready = site.buyAvailable();
               html += `<div class="row tall muted"><div class="row-ico">${icon}</div>
-                <div class="row-main"><div class="row-title">${esc(def.name)}</div><div class="row-sub">${esc(def.kind)} · ${esc(def.blurb)}</div>
+                <div class="row-main"><div class="row-title">${esc(def.name)}${site.south ? ' <span class="across">across the road</span>' : ''}</div><div class="row-sub">${esc(def.kind)} · ${esc(def.blurb)}</div>
                 <span class="status idle">${ready ? `For sale · ${formatCash(def.buy!.cost)}` : esc(open ? requirementText(def) : `Locked · opens with ${d.name}`)}</span></div>
                 <button class="buy go" data-act="travel" data-id="${def.id}" ${open ? '' : 'disabled'}>${ICON.go}</button></div>`;
             }

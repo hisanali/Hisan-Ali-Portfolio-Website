@@ -8,7 +8,7 @@ export type ItemKind =
   | 'ticket' | 'popcorn' | 'soda' | 'towel' | 'smoothie' | 'water'
   | 'timber' | 'plank' | 'chair' | 'sidetable' | 'sofa' | 'keycard' | 'tray' | 'bottle'
   | 'coil' | 'panel' | 'gearbox' | 'appliance' | 'robot' | 'freight' | 'parcel'
-  | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
+  | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'token' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
   | 'cash' | 'trash' | 'paperbag' | 'dessertbox' | 'grocerybag' | 'boutiquebag' | 'wastebag';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'snow';
@@ -48,7 +48,7 @@ export interface ProducerDef extends StationBase {
   type: 'producer';
   model: 'grill' | 'espresso' | 'oven' | 'crates' | 'mixer' | 'pizzaoven' | 'fryer' | 'pallet' | 'softserve' | 'blender' | 'tank' | 'bench'
     | 'printer' | 'popper' | 'fountain' | 'washer' | 'saw' | 'joinery' | 'upholstery' | 'keys'
-    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter' | 'wok' | 'teabar' | 'carousel';
+    | 'press' | 'assembly' | 'cnc' | 'robotcell' | 'inbound' | 'sorter' | 'wok' | 'teabar' | 'carousel' | 'changer';
   /** pallet and tank: the colour of the boxes or the liquid. */
   tint?: number;
   product: string;
@@ -143,8 +143,11 @@ export interface ShelfDef extends StationBase {
 export interface TableDef extends StationBase {
   roomNumber?: number;
   type: 'table';
-  /** Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom. */
-  model?: 'patio' | 'seats' | 'treadmill' | 'weights' | 'room' | 'unit';
+  /**
+   * Left out = a dining table with two chairs. 'seats' is a row of cinema seats; two are gym machines; 'room' is a hotel bedroom;
+   * 'cabinet' is an arcade game, its screen to the back of the shop (towards the camera across the road), played standing.
+   */
+  model?: 'patio' | 'seats' | 'treadmill' | 'weights' | 'room' | 'unit' | 'cabinet';
   /** Letter printed on a cinema row's aisle seat. */
   rowLetter?: string;
   /** Seconds a customer stays. Left out = the usual time it takes to eat. */
@@ -244,6 +247,11 @@ export interface BusinessDef {
   icon: string;
   /** World X of the lot's west edge. */
   lotX: number;
+  /**
+   * Which side of the road the business stands on. A `south` one faces north across the road,
+   * built as a near-side shop turned half a circle, and is walk-in only (no cars, no wing).
+   */
+  side?: 'north' | 'south';
   /** The district the lot is in. Left out for the first street. */
   district?: string;
   /** How each kind of weather multiplies the number of customers. Left out = weather makes no difference. */

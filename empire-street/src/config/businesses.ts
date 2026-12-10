@@ -13,6 +13,9 @@ import { ICECREAM } from './icecream';
 import { PETROL } from './petrol';
 import { WAREHOUSE } from './warehouse';
 import { PIZZA } from './pizza';
+import { NOODLES } from './noodles';
+import { ARCADE } from './arcade';
+import { BOBA } from './boba';
 import { SUPERMARKET } from './supermarket';
 import type { BusinessDef, DistrictDef, PlannedBusiness, StyleDef, UpgradeDef } from './types';
 
@@ -226,8 +229,8 @@ const COFFEE: BusinessDef = {
   ],
 };
 
-/** In street order, west to east. */
-export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL, FACTORY, WAREHOUSE, MALL, AIRPORT];
+/** Along the street, west to east: Maple Street's shops, then the ones across the road from them, then the rest. */
+export const BUSINESSES: BusinessDef[] = [BURGER, COFFEE, PIZZA, BAKERY, NOODLES, ARCADE, BOBA, SUPERMARKET, ICECREAM, CARWASH, PETROL, FASHION, ELECTRONICS, CINEMA, GYM, FURNITURE, HOTEL, FACTORY, WAREHOUSE, MALL, AIRPORT];
 
 export const PLAYER_UPGRADES: UpgradeDef[] = [
   { id: 'playerSpeed', name: 'Running Shoes', desc: 'Move faster', icon: 'shoe', effect: 'playerSpeed', base: 35, growth: 1.6 },

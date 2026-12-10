@@ -4,7 +4,9 @@ A mobile-first 3D arcade idle tycoon. You walk around a real 3D street, cook, ca
 collect cash and reinvest it: first into one burger grill, then staff, a drive-through, a bigger
 restaurant, a manager who runs it without you, and then three more businesses along the street,
 each with its own workflow: a coffee shop, a pizzeria with scooter deliveries and a bakery whose
-stock goes stale. Past the gate at the end of the street is Commercial Street: a supermarket with
+stock goes stale. Across the road from them stand three more: a noodle bar, an amusement arcade
+with a claw machine you play yourself, and a bubble tea bar that serves through a window onto the
+pavement. Past the gate at the end of the street is Commercial Street: a supermarket with
 checkout lanes, an ice cream shop that lives and dies by the weather, and a car wash where the
 customers are cars. Past a second gate is Downtown: a petrol station with a kiosk, a fashion
 store whose customers follow the trend of the day, and an electronics store that builds what it
@@ -76,6 +78,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:winter` | Check the snow season: winter on days 7 and 8 of every eight, the snow settling and staying out of the shops, the house and the sea, winter weather and trade, the ploughs clearing both lanes with the traffic queueing behind, the pavement sweeper waiting for people, a reload in winter and the thaw (dev server must be running) |
 | `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs fading in at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:flicker` | Build the shops and home, then measure overlapping surfaces and check the wall tops and door frames for flicker (dev server must be running) |
+| `npm run test:across` | Check the shops across the road: crossing over, buying Lucky Noodle on its pad, carrying noodles and serving customers who come along the far pavement, staff in all three, travel from the map, the shop the camera follows switching with the side of the road, the claw machine and the plush collection, the map tags, the shops never hiding the player from the camera, and a reload (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
@@ -121,45 +124,58 @@ sharpest picture and finest shadows, never softened). All three choices are save
 8. Buy **Golden Crumb**, the bakery. Ovens finish whole trays at once, customers fill a basket
    from several racks and only pay at the till, and anything left on a rack too long goes stale
    and is thrown away at cost. Overstocking is a real mistake here.
-9. Earn $250,000 in total and the gate past the bakery opens onto **Commercial Street**. Buy
+9. **Across the road.** Three businesses stand on the far side of Maple Street, facing the
+   shops you already have. Walk over the zebra crossing (or across the road anywhere) to reach
+   them; the camera stays where it is and looks into them over their low back walls. A message
+   tells you when each one goes on sale. **Lucky Noodle** (once Bean Scene has its espresso
+   machine) cooks noodles on wok ranges in the shop window; bowls go over the counter and most
+   people sit down to eat. **Pixel Arcade** (once Crust & Co. has its oven) sells tokens over the
+   counter, and players stand at the cabinets until their tokens run out. At the back is a **claw
+   machine you play yourself**: stand at it and tap *Play the claw* ($500). It always wins one of
+   eight plush toys, the rare ones less often; each new one goes on the prize shelf, and winning
+   all eight is an achievement. **Pearl Tea** (once Golden Crumb has its bread oven) starts as a
+   window onto the pavement where the queue forms along the shopfront; a counter and tables
+   inside open later. The map tags these three *across the road*. They are optional: Maple
+   Street's regional manager counts them only once you own them.
+10. Earn $250,000 in total and the gate past the bakery opens onto **Commercial Street**. Buy
    **Fresh Basket**, the supermarket: pallets in the stock room, aisles and chillers on the
    floor, and up to three checkout lanes. Shoppers join the shortest lane that has a cashier.
-10. Buy **Polar Scoop**, the ice cream shop. Soft-serve machines, blenders that turn milk into
+11. Buy **Polar Scoop**, the ice cream shop. Soft-serve machines, blenders that turn milk into
     shakes, a counter and a walk-up window on the pavement. A heat wave nearly doubles its
     customers and rain halves them.
-11. Buy **Sparkle Bay**, the car wash. Cars pull onto the forecourt, queue for a bay, are washed
+12. Buy **Sparkle Bay**, the car wash. Cars pull onto the forecourt, queue for a bay, are washed
     with soap and wax carried from the tanks, and drive out by the lane behind the building.
-12. Earn $100,000,000 in total and the gate past the car wash opens onto **Downtown**. Buy
+13. Earn $100,000,000 in total and the gate past the car wash opens onto **Downtown**. Buy
     **Turbo Fuel**, the petrol station: three pumps on the forecourt, filled from cans of fuel and
     oil carried out of the store room, and a snack kiosk inside for people on foot.
-13. Buy **Thread & Co.**, the fashion store. T-shirts, jeans and sneakers go from the stock room
+14. Buy **Thread & Co.**, the fashion store. T-shirts, jeans and sneakers go from the stock room
     to the rails. Each game day one line is **in fashion** (a star floats over its rail): nearly
     every shopper picks it up and pays 60% more for it, so that is the rail to keep full.
-14. Buy **Volt House**, the electronics store. Nothing arrives ready to sell: crates of parts
+15. Buy **Volt House**, the electronics store. Nothing arrives ready to sell: crates of parts
     are carried to the workbenches, which turn them into phones and laptops for the display
     tables. Few sales, big tickets.
-15. Earn $1,500,000,000 in total and the gate past the electronics store opens onto the
+16. Earn $1,500,000,000 in total and the gate past the electronics store opens onto the
     **Beachfront**. Buy **Starlight Cinema**. Everybody buys a ticket, most add popcorn or a
     soda, and then they sit through the film in rows facing the screen and leave their rubbish
     for the usher. The crowd comes in waves: a show starts three times a day, and while the
     doors are open customers arrive more than four times as fast as between shows. Stock the
     counter during the lull.
-16. Buy **Iron Tide Gym**. A day pass comes with a fresh towel from the laundry. Visitors run
+17. Buy **Iron Tide Gym**. A day pass comes with a fresh towel from the laundry. Visitors run
     on the treadmills or lift on the benches and leave the towel behind, and some of them enjoy
     it enough to **join**. Members pay a fee every morning whether they turn up or not, every
     machine on the floor makes room for ten more of them, and a rating below three stars
     drives a tenth of them away each day. A juice window sells smoothies to the pavement.
-17. Earn $20,000,000,000 in total and the gate past the gym opens onto the **Luxury District**,
+18. Earn $20,000,000,000 in total and the gate past the gym opens onto the **Luxury District**,
     across a marble square with a fountain. Buy **Oak & Ember**, the furniture store. It is the
     longest supply chain so far: logs go to the sawmill, each log is sawn into three planks, and
     the planks go to the workshops that build chairs, side tables and sofas for the showroom.
     Shoppers pick one piece and pay at a sales desk, and delivery **vans** pull up at the loading
     dock for larger orders at a premium.
-18. Buy **The Gilded Key**, the hotel. Every guest checks in at reception for a key card, goes to
+19. Buy **The Gilded Key**, the hotel. Every guest checks in at reception for a key card, goes to
     a room and sleeps, then leaves a tip on the bedside table and towels on the floor. A guest is
     only sent when a clean room is free, so the rooms and the housekeepers set the pace, not the
     queue. Breakfast trays are sold at reception and champagne at the lobby bar.
-19. Earn $150,000,000,000 in total and the gate past the hotel opens onto the **Industrial
+20. Earn $150,000,000,000 in total and the gate past the hotel opens onto the **Industrial
     Zone**, across a works yard with a water tower. Buy **Cogwell Works**, the factory. Steel
     coils go to the press, which stamps three panels out of each; panels become washing machines
     on the assembly line and robot arms in the robot cell, and coils become gearboxes in the CNC
@@ -167,12 +183,12 @@ sharpest picture and finest shadows, never softened). All three choices are save
     fix it, or hire a **mechanic** to do it. Overhead **conveyors** move goods from one machine
     to the next by themselves. Trade customers buy at the counter, and **lorries** back up to
     the loading bay for big orders.
-20. Buy **Northgate Logistics**, the warehouse. Lorries drop whole pallets at the inbound doors,
+21. Buy **Northgate Logistics**, the warehouse. Lorries drop whole pallets at the inbound doors,
     **forklift** drivers carry them eight at a time, and the sorters break each pallet into six
     parcels. Parcels go to the collection point and to couriers on scooters. Some couriers are
     on an **express** run with a timer over their head: loaded before it runs out, they pay
     double. Outbound lorries buy whole pallets.
-21. Earn $3,000,000,000,000 in total and the gate past the warehouse opens onto the **Financial
+22. Earn $3,000,000,000,000 in total and the gate past the warehouse opens onto the **Financial
     District**, a granite square with a bronze bull and glass towers behind. Once the warehouse
     has its second forklift, buy **Grand Arcade**, the shopping mall. Carry handbags and perfume
     from the stock room to the displays; shoppers help themselves and pay at the checkouts. Along
@@ -181,7 +197,7 @@ sharpest picture and finest shadows, never softened). All three choices are save
     mall its **rent** on the unit's counter, to collect by hand or by the manager. Every unit
     that opens also brings more people into the mall. The **food court** cooks noodles and
     bubble tea for diners at its tables.
-22. Earn $20,000,000,000,000 in total and the last gate, past the mall, opens onto the
+23. Earn $20,000,000,000,000 in total and the last gate, past the mall, opens onto the
     **International Hub**: a square with a globe and the flags of the world, and an apron and a
     runway behind. Once the mall has leased its fifth unit, buy **Skyline International**, the
     airport. Carry boarding passes from the printer to the check-in desk. Each passenger takes a
@@ -196,7 +212,7 @@ sharpest picture and finest shadows, never softened). All three choices are save
     next one lands at the stand. More rows
     of seats fill more of each flight, and a **duty-free** shop sells souvenirs and chocolates
     on the way to the desks.
-23. Once the Financial District is open, the square at its gate holds the **Stock Exchange**.
+24. Once the Financial District is open, the square at its gate holds the **Stock Exchange**.
     Stand on the gilt bell in front of it to see the offer: the exchange lists a company that has
     earned $3 trillion since its last listing, and pays for it in **shares**, the square root of
     those earnings in billions ($9T earns 94 shares, $100T earns 316). Each share adds 1% to
@@ -205,7 +221,7 @@ sharpest picture and finest shadows, never softened). All three choices are save
     burger shop with $50. You keep your home, level, reputation, achievements, stats, shop styles and
     shares, and every gate closes again until the new company earns its way through. A second
     listing adds to the shares you already hold. The ticker over the exchange shows them.
-24. **Your home**: after a few minutes a message points to the plot for sale at the west end of
+25. **Your home**: after a few minutes a message points to the plot for sale at the west end of
     the street, past the burger shop. Buy it for $20,000 and build a house on it pad by pad, the
     same way as a shop: the ground floor, a garden, a kitchen, a living room and a dining table;
     then a staircase and a whole **first floor** with a bedroom, a bathroom, a study and a
@@ -333,6 +349,7 @@ src/
                businesses.ts burger and coffee shops, the business list, styles, districts
                pizza.ts      the pizzeria
                bakery.ts     the bakery
+               noodles.ts, arcade.ts, boba.ts           across the road on Maple Street
                supermarket.ts, icecream.ts, carwash.ts   Commercial Street
                petrol.ts, fashion.ts, electronics.ts     Downtown
                cinema.ts, gym.ts                         Beachfront
@@ -356,6 +373,7 @@ src/
                missions.ts   renewable mission templates
   world/       site.ts       one running business: stations, customers, staff AI, sales
                street.ts     road, sidewalks, traffic, scenery, district gates (built lazily going east)
+               mirror.ts     turns a shop round to face the road from the far side
                shell.ts      building exterior and interior
                nav.ts        grid A* pathfinding and player collision
                actors.ts     shared walking/carrying behaviour
@@ -367,6 +385,7 @@ src/
                night.ts      night lights: pools of light and glowing halos, headlights
                builder.ts    merged vertex-colour geometry helper
                models.ts     procedural props (grills, counters, cars, trees ...)
+               pixel-arcade.ts token machines, arcade cabinets, the claw machine, plushies and the prize shelf
                decor.ts      shop upper floors and interiors, roof terraces, street furniture, festoon lights
                items.ts      instanced item pool, stacks and flying items
                characters.ts jointed, instanced people: looks, haircuts, outfits, poses
@@ -400,6 +419,14 @@ A business can also name the `district` it stands in (it cannot be bought or tra
 that district opens), give a `weather` table that multiplies its customers by kind of weather,
 and ask the shell for a `forecourt` with a side door and vehicle lanes. A supply contract is one
 line in `src/config/contracts.ts`: who supplies whom, what it costs, and what the buyer gains.
+
+`side: 'south'` puts a business across the road. It is written exactly like one on the near side
+(door at z 0, the inside at negative z) and `Site` turns it round to face the road: a `Mirror`
+(`src/world/mirror.ts`) maps its positions to and from the world, the shell is drawn with a low
+back wall towards the camera and the shopfront and sign on the road side, and producers can take
+`rot: 2` to face into the room from the shop window. Shops over there are walk-in only: no
+expansion, forecourt, drive-through, deliveries or vehicles. Keep their lots (with 0.6 m either
+side) clear of anything else on the far pavement.
 
 Districts are separated by gates. `GATES` in `src/world/street.ts` lists them from west to east:
 where the arch stands, where the pavement is closed until the district opens, and what the
@@ -542,7 +569,7 @@ The International Hub was measured on from there:
 | International Hub opens (at $20 trillion earned) | about 40 min |
 | Airport bought | about 1 h 24 min |
 | Airport fully fitted out (two desks, six rows of gate seats, duty-free, all staff) | about 1 h 47 min |
-| Airport manager (all eighteen businesses run themselves) | about 2 h 18 min |
+| Airport manager (all eighteen main-street businesses run themselves) | about 2 h 18 min |
 
 The AI player finished with about $67 trillion earned in total and an income of about $980
 billion a minute; the fitted airport alone was estimated at about $800 billion a minute, fares

@@ -243,7 +243,7 @@ const map = await page.evaluate(() => {
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows, icon: !!d.querySelector('.row-ico svg'),
   };
 });
-check('the map lists the mall in the Financial District, and nothing there is "coming soon"', map.all === 18 && !map.locked && !map.soon && map.here.join() === 'Grand Arcade' && map.icon, JSON.stringify(map));
+check('the map lists the mall in the Financial District, and nothing there is "coming soon"', map.all === 21 && !map.locked && !map.soon && map.here.join() === 'Grand Arcade' && map.icon, JSON.stringify(map));
 check('there are seven regional managers, one for the Financial District', map.rows.length === 7 && map.rows.includes('financial'), JSON.stringify(map.rows));
 await page.click('.sheet-close');
 const deals = await page.evaluate(() => {

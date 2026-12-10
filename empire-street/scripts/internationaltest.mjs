@@ -95,7 +95,7 @@ await page.evaluate(() => {
   g.save.weather = { kind: 'sunny', t: 90000 };
   g.timeScale = 3;
 });
-for (const id of ['burger', 'coffee', 'pizza', 'bakery', 'supermarket', 'icecream', 'carwash', 'petrol', 'fashion', 'electronics', 'cinema', 'gym', 'furniture', 'hotel', 'factory', 'warehouse']) await buildOut(id);
+for (const id of ['burger', 'coffee', 'pizza', 'bakery', 'noodles', 'arcade', 'boba', 'supermarket', 'icecream', 'carwash', 'petrol', 'fashion', 'electronics', 'cinema', 'gym', 'furniture', 'hotel', 'factory', 'warehouse']) await buildOut(id);
 await buildOut('mall', ['unit5', 'manager']);
 await gameWait(1);
 const closed = await page.evaluate(() => {
@@ -305,7 +305,7 @@ const map = await page.evaluate(() => {
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows, icon: !!d.querySelector('.row-ico svg'), sub,
   };
 });
-check('the map lists the airport in the International Hub, and nothing anywhere is "coming soon"', map.all === 18 && !map.locked && !map.soon && map.here.join() === 'Skyline International' && map.icon, JSON.stringify(map));
+check('the map lists the airport in the International Hub, and nothing anywhere is "coming soon"', map.all === 21 && !map.locked && !map.soon && map.here.join() === 'Skyline International' && map.icon, JSON.stringify(map));
 check('the airport\'s row on the map shows when the next flight leaves', /Next flight in \d+ s/.test(map.sub), map.sub);
 check('there are eight regional managers, one for the International Hub', map.rows.length === 8 && map.rows.includes('international'), JSON.stringify(map.rows));
 await page.click('.sheet-close');
@@ -323,7 +323,7 @@ check('three new supply contracts make the airport busier, dearer and cheaper to
 await page.evaluate(() => { const g = window.__es; g.save.stats.passengers = Math.max(1000, g.save.stats.passengers); g.save.lifetime = Math.max(g.save.lifetime, 100_000_000_000_000); });
 await page.waitForFunction(() => { const a = window.__es.save.achievements; return a.own18 && a.flyers1000 && a.earn100t; }, null, { timeout: 120_000, polling: 250 }).catch(() => {});
 const ach = await page.evaluate(() => { const a = window.__es.save.achievements; return { own18: !!a.own18, flyers1000: !!a.flyers1000, earn100t: !!a.earn100t }; });
-check('owning eighteen businesses, 1,000 passengers and $100T earned are achievements', ach.own18 && ach.flyers1000 && ach.earn100t, JSON.stringify(ach));
+check('owning every business, 1,000 passengers and $100T earned are achievements', ach.own18 && ach.flyers1000 && ach.earn100t, JSON.stringify(ach));
 
 // Fares waiting at the gate, the bags in the hold and the flight count survive a reload.
 await page.evaluate(() => {
@@ -345,7 +345,7 @@ const re = await page.evaluate(() => {
     hold: s.shelves.find((x) => x.def.id === 'hold').pile.count, flights: g.save.stats.flights, plane: !!s.plane };
 });
 check('the International Hub, the fares at the gate, the hold and the flight count survive a reload',
-  re.owned === 18 && re.open && re.wall && re.active === 'airport' && re.rows === 6 && re.fare === 9_000_000_000 && re.hold === 7 && re.flights === flightsSaved && re.plane, JSON.stringify(re));
+  re.owned === 21 && re.open && re.wall && re.active === 'airport' && re.rows === 6 && re.fare === 9_000_000_000 && re.hold === 7 && re.flights === flightsSaved && re.plane, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);

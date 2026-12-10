@@ -5,8 +5,9 @@ import { lightStreetSurfaces } from './night';
 // Winter's snow, drawn by the material every street mesh already shares (MAT.solid): any surface
 // that faces up turns white as the snow settles, so roofs, pavements, the road, tree tops, café
 // tables and the roofs of passing cars are all covered without building anything twice.
-// Two strips of texture along the street tell the shader where snow cannot lie (inside the shops,
-// the house and on the sea) and where the ploughs and the sweeper have cleared it.
+// Strips of texture along the street tell the shader where snow cannot lie (inside the shops on
+// either side of the road, the house and on the sea) and where the ploughs and the sweeper have
+// cleared it.
 
 /** The strips cover the street from X0 to X0 + SPAN metres, a texel every STEP metres. */
 const X0 = -80;
@@ -27,6 +28,9 @@ export const SNOW_BANDS = {
 /** Somewhere snow does not settle: inside a building (below `top`) or on water. */
 export interface SnowShelter { x0: number; x1: number; z0: number; z1: number; top: number }
 
+/** Where the second row of shelters starts counting: the middle of the road. */
+const FAR_FROM = 8;
+
 const enc = (v: number, lo: number, step: number) => Math.max(0, Math.min(255, Math.round((v - lo) / step)));
 
 export class Snow {
@@ -37,7 +41,8 @@ export class Snow {
     uClear: { value: null as THREE.DataTexture | null },
     uStrip: { value: new THREE.Vector2(X0, 1 / SPAN) },
   };
-  private shelter = new Uint8Array(N * 4);
+  /** Two rows: the near side of the road (and the sea) first, then the shops across the road. */
+  private shelter = new Uint8Array(N * 4 * 2);
   private clearData = new Uint8Array(N * 4);
   private shelterTex: THREE.DataTexture;
   private clearTex: THREE.DataTexture;
@@ -45,7 +50,7 @@ export class Snow {
   private decayAcc = 0;
 
   constructor() {
-    this.shelterTex = new THREE.DataTexture(this.shelter, N, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    this.shelterTex = new THREE.DataTexture(this.shelter, N, 2, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.shelterTex.magFilter = THREE.NearestFilter;
     this.shelterTex.minFilter = THREE.NearestFilter;
     this.shelterTex.needsUpdate = true;
@@ -63,18 +68,21 @@ export class Snow {
   set cover(v: number) { this.uniforms.uSnow.value = v; }
 
   /**
-   * Where snow does not settle. Each texel along the street holds one stretch across it (the
-   * building there), plus how far out the sea starts at the Beachfront.
+   * Where snow does not settle. Each texel along the street holds one stretch across it on each
+   * side of the road (the building there), plus how far out the sea starts at the Beachfront.
    */
   setShelters(list: SnowShelter[], seaFrom?: { x0: number; x1: number; z: number }) {
     this.shelter.fill(0);
     for (const s of list) {
       const i0 = Math.max(0, Math.floor((s.x0 - X0) / STEP));
       const i1 = Math.min(N - 1, Math.ceil((s.x1 - X0) / STEP));
+      // Across the road the second row holds it, counted from the middle of the road.
+      const far = s.z0 > FAR_FROM;
+      const lo = far ? FAR_FROM : -40;
       for (let i = i0; i <= i1; i++) {
-        const j = i * 4;
-        this.shelter[j] = enc(s.z1, -40, 0.25);
-        this.shelter[j + 1] = enc(s.z0, -40, 0.25);
+        const j = (far ? N + i : i) * 4;
+        this.shelter[j] = enc(s.z1, lo, 0.25);
+        this.shelter[j + 1] = enc(s.z0, lo, 0.25);
         this.shelter[j + 2] = enc(s.top, 0, 0.1);
       }
     }
@@ -149,12 +157,14 @@ float snowNoise(vec2 p) {
     float up = smoothstep(0.42, 0.8, n.y);
     vec3 w = vSnowW;
     float u = (w.x - uStrip.x) * uStrip.y;
-    vec4 sh = texture2D(uShelter, vec2(u, 0.5));
+    vec4 sh = texture2D(uShelter, vec2(u, 0.25));
     float zFront = sh.r * 255.0 * 0.25 - 40.0;
     float zBack = sh.g * 255.0 * 0.25 - 40.0;
     float top = sh.b * 255.0 * 0.1;
     float lie = uSnow;
     if (w.z < zFront && w.z > zBack && w.y < top) lie = 0.0;
+    vec4 far = texture2D(uShelter, vec2(u, 0.75));
+    if (far.b > 0.0 && w.z < far.r * 255.0 * 0.25 + ${FAR_FROM.toFixed(1)} && w.z > far.g * 255.0 * 0.25 + ${FAR_FROM.toFixed(1)} && w.y < far.b * 255.0 * 0.1) lie = 0.0;
     if (sh.a > 0.5 / 255.0 && w.z < sh.a * 255.0 * 0.25 - 40.0) lie = 0.0;
     float wet = 0.0;
     if (w.y < 0.06 && lie > 0.0) {

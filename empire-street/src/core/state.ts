@@ -122,7 +122,11 @@ export interface SaveData {
     flights: number; passengers: number;
     /** Items the player has tipped into a waste bin. */
     binned: number;
+    /** Goes the player has had on the arcade's claw machine. */
+    claws: number;
   };
+  /** Plush toys won on the claw machine, counted per kind (see PLUSHIES). */
+  plushies: number[];
   /** `quality`: 'auto' lets the renderer trade sharpness for speed by itself; 'low' and 'high' fix it. */
   settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number; quality: 'auto' | 'low' | 'high' };
   day: number;
@@ -177,8 +181,9 @@ export function freshSave(): SaveData {
     prestige: { listings: 0, shares: 0, earned: 0, fresh: false },
     stats: {
       served: 0, collected: 0, carried: 0, cleaned: 0, vip: 0, playTime: 0, upgrades: 0, deliveries: 0, events: 0, critics: 0, dailies: 0,
-      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0, flights: 0, passengers: 0, binned: 0,
+      washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0, flights: 0, passengers: 0, binned: 0, claws: 0,
     },
+    plushies: [0, 0, 0, 0, 0, 0, 0, 0],
     settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28, quality: 'auto' },
     day: 1,
     clock: ECON.day.startAt,

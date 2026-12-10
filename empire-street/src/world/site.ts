@@ -12,6 +12,7 @@ import { ParlourMotion, shakeMixer, twistFreezer } from '../gfx/polar-scoop';
 import { CookingEffects } from '../gfx/kitchen';
 import { furniture, isFurniture, LOAD_SECONDS, pickupMesh, showPickup, type FurniturePiece, type LoadState } from '../gfx/furniture-pickup';
 import { shopSign } from '../gfx/shop-signs';
+import { arcadeCabinet, CLAW, ClawMachine, PRIZE_SHELF, prizeShelf, tokenMachine } from '../gfx/pixel-arcade';
 import type { Vehicle } from '../online/types';
 import * as THREE from 'three';
 import { STYLES } from '../config/businesses';
@@ -34,7 +35,8 @@ import { checkoutLane, pickupWindow, serviceCounter } from '../gfx/counters';
 import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
-import { DRIVE_EXIT_Z, vehicleGround } from './street';
+import { DRIVE_EXIT_Z, FAR_FRONT, vehicleGround } from './street';
+import { Mirror } from './mirror';
 import { buildShell, type Shell } from './shell';
 
 export interface Ctx {
@@ -95,6 +97,9 @@ function inZone(a: { x: number; z: number }, zn: Zone): boolean {
   const dz = a.z - zn.z;
   return dx * dx + dz * dz < zn.r * zn.r;
 }
+
+/** 1 for a machine that faces the street, -1 for one turned round to face the back (rot 2). */
+function facing(d: { rot?: number }): number { return d.rot === 2 ? -1 : 1; }
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 /** Services whose customers arrive in vehicles and wait in fixed slots. */
@@ -364,6 +369,8 @@ export class Site {
   staffMult = 1;
   tipsMult = 1;
   private film?: CinemaFilm;
+  /** The arcade's claw machine, which the player plays themselves. */
+  claw: ClawMachine | null = null;
   /** A place with showtimes: were the doors open on the last frame? */
   private doorsOpen = true;
   /** Seconds into the current departure cycle at the last update, to see when a plane leaves. */
@@ -374,11 +381,28 @@ export class Site {
   private bridge: { tunnel: THREE.Mesh; cab: THREE.Mesh } | null = null;
   freshMult = 1;
 
+  /**
+   * A shop across the road runs in a frame of its own, laid out like one on this side; the mirror
+   * turns what it shows and what it is shown. Null for a shop on the near side.
+   */
+  readonly mirror: Mirror | null = null;
+  private tickMirror?: (dt: number) => void;
+
   constructor(public def: BusinessDef, private ctx: Ctx) {
     this.save = ctx.save.sites[def.id];
     this.x0 = def.lotX;
     this.depth = def.shell.d;
-    this.group.position.set(def.lotX, 0, 0);
+    if (def.side === 'south') {
+      const walkIn = !def.shell.expand && !def.shell.forecourt && !def.shell.westDoor && !def.driveway && !def.departures
+        && def.stations.every((d) => d.type !== 'service' || !vehicular(d)) && def.staff.every((d) => !d.vehicle);
+      if (!walkIn) throw new Error(`${def.id}: a shop across the road is walk-in only`);
+      this.mirror = new Mirror(def.lotX, def.shell.w, FAR_FRONT);
+      const view = this.mirror.wrap(ctx);
+      this.ctx = view.ctx;
+      this.tickMirror = view.tick;
+      this.group.position.set(def.lotX + def.shell.w, 0, FAR_FRONT);
+      this.group.rotation.y = Math.PI;
+    } else this.group.position.set(def.lotX, 0, 0);
     ctx.stage.scene.add(this.group);
     for (const p of def.products) this.products.set(p.id, p);
     this.applyUpgrades();
@@ -404,6 +428,41 @@ export class Site {
   }
 
   get left() { return this.x0 - (this.def.shell.forecourt ?? 0); }
+  /** The breaker cabinet on the street, or a spot `out` metres in front of it. */
+  worldMeter(out = 0): { x: number; z: number } {
+    const m = this.meter;
+    return this.toWorld({ x: m.x, z: m.z + out });
+  }
+
+  /** Which side of the road the shop is on. */
+  get south() { return !!this.mirror; }
+
+  /** A point in the shop's own frame, on the street (the same point on this side of the road). */
+  toWorld(p: { x: number; z: number }): { x: number; z: number } {
+    return this.mirror ? this.mirror.pt(p) : { x: p.x, z: p.z };
+  }
+
+  /** What stands in the player's way, on the street. */
+  get worldObstacles(): AABB[] {
+    const m = this.mirror;
+    return m ? this.obstacles.map((o) => m.box(o)) : this.obstacles;
+  }
+
+  /** A walking route inside the shop between two points on the street, as [x, z, x, z…]. */
+  findPath(x: number, z: number, tx: number, tz: number): number[] {
+    const m = this.mirror;
+    if (!m) return this.nav.findPath(x, z, tx, tz);
+    const path = this.nav.findPath(m.x(x), m.z(z), m.x(tx), m.z(tz));
+    for (let i = 0; i < path.length; i += 2) { path[i] = m.x(path[i]); path[i + 1] = m.z(path[i + 1]); }
+    return path;
+  }
+
+  /** Where someone arriving at the shop stands: on the pavement, facing the door. */
+  doorFront(): { x: number; z: number; rot: number } {
+    const door = this.def.shell.door;
+    const p = this.toWorld({ x: this.wx((door[0] + door[1]) / 2), z: 1.7 });
+    return { ...p, rot: this.mirror ? 0 : Math.PI };
+  }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
 
@@ -433,6 +492,12 @@ export class Site {
   }
 
   private wx(x: number) { return this.x0 + x; }
+
+  /** Where a light at a point in the shop's frame shines on the street: [x, z, facing]. */
+  private lamp(x: number, z: number, yaw = 0): [number, number, number] {
+    const m = this.mirror;
+    return m ? [m.x(x), m.z(z), m.rot(yaw)] : [x, z, yaw];
+  }
 
   upgradeLevel(id: string) { return this.save.upgrades[id] ?? 0; }
 
@@ -476,13 +541,15 @@ export class Site {
       if (d.type === 'producer') {
         const lay = M.PRODUCER_LAYOUT[d.model];
         const kind = this.products.get(d.product)!.item;
-        const out = new Pile(pool, kind, this.wx(d.x + lay.out[0]), lay.out[1], d.z + lay.out[2], 2, 2, 0.38, 0.38);
+        // A machine turned round (rot 2) is worked from its north side.
+        const f = facing(d);
+        const out = new Pile(pool, kind, this.wx(d.x + f * lay.out[0]), lay.out[1], d.z + f * lay.out[2], 2, 2, 0.38, 0.38);
         let inp: Pile | null = null;
         if (d.input && lay.in) {
-          inp = new Pile(pool, this.products.get(d.input.product)!.item, this.wx(d.x + lay.in[0]), lay.in[1], d.z + lay.in[2], 1, 2, 0.4, 0.32);
+          inp = new Pile(pool, this.products.get(d.input.product)!.item, this.wx(d.x + f * lay.in[0]), lay.in[1], d.z + f * lay.in[2], 1, 2, 0.4, 0.32);
         }
         const p: ProducerRT = {
-          def: d, timer: 0, buffer: 0, out, inp, zone: { x: this.wx(d.x), z: d.z + lay.d / 2 + 0.85, r: 1.2 },
+          def: d, timer: 0, buffer: 0, out, inp, zone: { x: this.wx(d.x), z: d.z + f * (lay.d / 2 + 0.85), r: 1.2 },
           mesh: null, tier: Math.min(2, Math.floor(this.upgradeLevel('prodSpeed') / 3)), smoke: 0, working: false,
           jammed: !!this.save.stock[d.id + ':jam'], made: 0, jamAt: (d.jamEvery ?? 0) * rand(0.7, 1.3), fixT: 0, claimed: null,
           beltT: (d.belts ?? []).map(() => 0),
@@ -490,12 +557,12 @@ export class Site {
         out.setCount(this.save.stock[d.id + ':out'] ?? 0);
         inp?.setCount(this.save.stock[d.id + ':in'] ?? 0);
         this.producers.push(p);
-        this.sources.push({ machine: p, station: d.id, product: d.product, kind, pile: out, stand: [p.zone.x, p.zone.z - 0.1], zone: p.zone });
+        this.sources.push({ machine: p, station: d.id, product: d.product, kind, pile: out, stand: [p.zone.x, p.zone.z - f * 0.1], zone: p.zone });
         if (inp && d.input) {
           const inputDef = d.input;
           this.sinks.push({
             station: d.id, product: inputDef.product, kind: inp.kind, pile: inp, cap: () => inputDef.cap,
-            stand: [p.zone.x - 0.5, p.zone.z - 0.1], zones: [p.zone], isService: false,
+            stand: [p.zone.x - f * 0.5, p.zone.z - f * 0.1], zones: [p.zone], isService: false,
             urgency: () => (inp!.count === 0 && p.buffer <= 0 ? 2 : 0),
           });
         }
@@ -568,6 +635,11 @@ export class Site {
           seats = [{ x, z: z + 1.26, rot: 0, who: null }];
           left = [0.93, 0.03, 0.35];
           tipAt = [-0.94, 0.46, -0.76];
+        } else if (d.model === 'cabinet') {
+          // The player of an arcade game stands at its controls, on the screen side.
+          seats = [{ x, z: z - 0.8, rot: 0, who: null }];
+          left = [0.66, 0.03, -0.55];
+          tipAt = [0.3, 1.04, -0.42];
         } else if (d.model === 'unit') {
           // Shoppers stand at the counter; the rent is left on the counter top.
           seats = [{ x: x - 0.75, z: z + 0.95, rot: Math.PI, who: null }, { x: x + 0.45, z: z + 0.95, rot: Math.PI, who: null }];
@@ -586,7 +658,7 @@ export class Site {
           def: d, x, z, seats,
           trash: new Pile(pool, linen ? 'towel' : 'trash', x + left[0], left[1], z + left[2], 2, 1, 0.4, 0.3, 0.3, 2),
           tip: new CashPile(pool, x + tipAt[0], tipAt[1], z + tipAt[2], baseUnit * 0.6, true),
-          cleanT: 0, claimed: null, zone: d.model === 'unit' ? { x, z: z + 1.0, r: 1.6 } : { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
+          cleanT: 0, claimed: null, zone: d.model === 'unit' ? { x, z: z + 1.0, r: 1.6 } : d.model === 'cabinet' ? { x, z: z - 0.8, r: 1.3 } : { x, z, r: d.model === 'seats' ? 1.9 : 1.75 }, mesh: null,
         };
         t.trash.setCount(this.save.stock[d.id + ':trash'] ?? 0);
         t.tip.set(this.save.cashPiles[d.id] ?? 0);
@@ -684,6 +756,7 @@ export class Site {
     else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
     else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
+    else if (p.def.model === 'changer') tokenMachine(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet' && this.def.id === 'electronics') partsDelivery(b);
     else if (p.def.model === 'pallet' && ['supermarket', 'icecream', 'petrol', 'fashion', 'gym', 'hotel'].includes(this.def.id)) receivingPallet(b, p.def.product);
@@ -712,7 +785,9 @@ export class Site {
     if (light) {
       const [x, y, z] = light;
       lightWorkSurface(body, x, y, z, 3.5);
-      registerWorkLamp(body, this.wx(p.def.x) + x, p.def.z + z, 3.8, 0.56);
+      const f = facing(p.def);
+      const [lx, lz] = this.lamp(this.wx(p.def.x) + f * x, p.def.z + f * z);
+      registerWorkLamp(body, lx, lz, 3.8, 0.56);
     }
     const bulbs = MACHINE_BULBS[p.def.model];
     if (bulbs) {
@@ -720,7 +795,7 @@ export class Site {
       for (const [x, y, z, color] of bulbs) night.halo(x, y, z, 0.16, color, 0.55);
       g.add(night.build());
     }
-    this.setMesh(p, g, p.def.x, p.def.z);
+    this.setMesh(p, g, p.def.x, p.def.z, facing(p.def) < 0 ? Math.PI : 0);
   }
 
   private buildServiceMesh(s: ServiceRT) {
@@ -763,7 +838,8 @@ export class Site {
         night.tube(x, y - 0.007, z, drive ? 0.064 : 1.54, 0.012, drive ? 1.54 : 0.064, 0xffe5bd);
       }
       lightWorkSurface(counter, x, y, z, 5.2);
-      registerWorkLamp(counter, this.wx(d.x) + x, d.z + z, 4.8, 0.73);
+      const [lx, lz] = this.lamp(this.wx(d.x) + x, d.z + z);
+      registerWorkLamp(counter, lx, lz, 4.8, 0.73);
       lightWorkSurface(cashMat, x, y, z, 5.2);
       night.halo(x, y - 0.014, z, 0.24, 0xffdeb1, 0.48);
       g.add(night.build());
@@ -796,7 +872,7 @@ export class Site {
       night.fixture(0.96, 1.42, -0.27, 0.45, 0xffd99a, 3.1, 0.55);
       const g = new THREE.Group();
       const yaw = (s.def.rot ?? 0) * Math.PI / 2;
-      g.add(b.mesh(), night.build(this.wx(s.def.x), s.def.z, yaw));
+      g.add(b.mesh(), night.build(...this.lamp(this.wx(s.def.x), s.def.z, yaw)));
       if (isFurniture(s.pile.kind)) {
         const furnishing = new Builder();
         furniture(furnishing, s.pile.kind);
@@ -825,8 +901,16 @@ export class Site {
       t.suite = new GuestSuite(t.def.roomNumber!, this.theme);
       const night = new NightBuilder();
       night.fixture(-0.94, 0.72, -0.96, 0.45, 0xffd99a, 2.9, 0.53);
-      t.suite.add(night.build(this.wx(t.def.x), t.def.z));
+      t.suite.add(night.build(...this.lamp(this.wx(t.def.x), t.def.z)));
       this.setMesh(t, t.suite, t.def.x, t.def.z);
+      return;
+    }
+    else if (t.def.model === 'cabinet') {
+      const glow = new Builder();
+      arcadeCabinet(b, glow, Math.round(t.def.x * 3 + t.def.z));
+      const g = new THREE.Group();
+      g.add(b.mesh(), glow.mesh(MAT.glow, false));
+      this.setMesh(t, g, t.def.x, t.def.z, Math.PI);
       return;
     }
     else if (t.def.model === 'unit') {
@@ -848,7 +932,7 @@ export class Site {
       const table = b.mesh();
       lightWorkSurface(table, 0, 1.02, 0, 1.3);
       const g = new THREE.Group();
-      g.add(table, night.build(this.wx(t.def.x), t.def.z));
+      g.add(table, night.build(...this.lamp(this.wx(t.def.x), t.def.z)));
       this.setMesh(t, g, t.def.x, t.def.z);
       return;
     }
@@ -943,7 +1027,34 @@ export class Site {
       this.group.add(m);
       this.extras.set('bin', m);
     }
+    if (this.def.id === 'arcade' && this.owned) {
+      if (!this.claw) {
+        this.claw = new ClawMachine();
+        // it faces the back of the shop, where the player stands to play, in view of the camera
+        this.claw.position.set(CLAW.x, 0, CLAW.z);
+        this.claw.rotation.y = Math.PI;
+        this.group.add(this.claw);
+      }
+      this.refreshPrizes();
+    }
     this.rebuildCollision();
+  }
+
+  /** Rebuilds the arcade's prize shelf from the plushies won so far. */
+  refreshPrizes() {
+    if (!this.claw) return;
+    const old = this.extras.get('prizes');
+    if (old) { disposeObject(old); this.extras.delete('prizes'); }
+    const g = prizeShelf(this.ctx.save.plushies, this.theme.accent);
+    g.position.set(PRIZE_SHELF.x, 0, PRIZE_SHELF.z);
+    g.rotation.y = -Math.PI / 2;
+    this.group.add(g);
+    this.extras.set('prizes', g);
+  }
+
+  /** Where the player stands to play the claw machine, in world space; null until the arcade is owned. */
+  clawSpot(): { x: number; z: number } | null {
+    return this.claw ? this.toWorld({ x: this.x0 + CLAW.spot[0], z: CLAW.spot[1] }) : null;
   }
 
   private rebuildCollision() {
@@ -989,6 +1100,7 @@ export class Site {
       if (!this.stationOpen(t.def)) continue;
       const { x, z } = t.def;
       if (t.def.model === 'seats') { add(x - 1.25, z - 0.3, x + 1.25, z + 0.4); continue; }
+      if (t.def.model === 'cabinet') { add(x - 0.48, z - 0.4, x + 0.48, z + 0.46); continue; }
       // A shop unit: its walls, counter and shelves; shoppers stand in front of the counter.
       if (t.def.model === 'unit') { add(x - 1.6, z - 2.6, x + 1.6, z + 0.02); continue; }
       // Only the console end of a treadmill blocks the way: the belt is walked on.
@@ -1007,6 +1119,10 @@ export class Site {
       else add(x - 0.58, z - 0.58, x + 0.58, z + 0.58);
       add(x - 1.3, z - 0.27, x - 0.76, z + 0.27);
       add(x + 0.76, z - 0.27, x + 1.3, z + 0.27);
+    }
+    if (this.claw) {
+      add(CLAW.x - CLAW.w / 2, CLAW.z - CLAW.d / 2, CLAW.x + CLAW.w / 2, CLAW.z + CLAW.d / 2);
+      add(PRIZE_SHELF.x - 0.2, PRIZE_SHELF.z - 1.16, PRIZE_SHELF.x + 0.2, PRIZE_SHELF.z + 1.16);
     }
     const mgr = this.def.staff.find((s) => s.role === 'manager');
     if (mgr && this.isUnlocked(mgr.id)) add(mgr.home[0] - 0.8, mgr.home[1] + 0.35, mgr.home[0] + 0.8, mgr.home[1] + 1.15);
@@ -1063,6 +1179,8 @@ export class Site {
       const mat = new THREE.MeshBasicMaterial({ map: label.texture, transparent: true, depthWrite: false });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
       mesh.rotation.x = -Math.PI / 2;
+      // Across the road the shop is turned round: turn the writing back to face the camera.
+      if (this.mirror) mesh.rotation.z = Math.PI;
       mesh.position.set(def.pad[0], 0.035, def.pad[1]);
       mesh.renderOrder = 2;
       this.group.add(mesh);
@@ -2159,6 +2277,7 @@ export class Site {
             else if (td.model === 'room') {
               c.lying = true; c.y = 0.64; c.z = c.table!.z + 0.84; c.rot = 0; c.stack.clear();
             }
+            else if (td.model === 'cabinet') c.reachToward(c.table!.x, c.table!.z, 0);
             else if (td.model !== 'unit') { c.sitting = true; c.y = 0.1; }
             const stay = td.stay ?? cfg.eatSeconds;
             c.eatT = td.waitFor ? Infinity : rand(stay[0], stay[1]);
@@ -2167,6 +2286,8 @@ export class Site {
           break;
         case 'eat':
           c.eatT -= dt;
+          // a game in full swing: hands on the stick and the buttons
+          if (c.table!.def.model === 'cabinet' && Math.random() < dt * 2.2) c.reachToward(c.table!.x + rand(-0.25, 0.25), c.table!.z);
           if (c.table!.def.waitFor) {
             // waits for the boarding call, then walks down the jet bridge to the plane
             if (this.boardingOpen()) this.startBoarding(c);
@@ -3181,6 +3302,8 @@ export class Site {
   }
 
   update(dt: number, time: number) {
+    this.tickMirror?.(dt);
+    this.claw?.update(dt);
     this.animateProps(dt);
     this.updatePads(dt, time);
     if (!this.owned) return;
@@ -3468,7 +3591,8 @@ export class Site {
     if (!pile) return;
     pile.pile.topPos(v1);
     pile.set(remaining);
-    if (collector) this.ctx.flights.launch('cash', v1, () => v2.set(collector.x, collector.y + 1.1, collector.z), null, 0.2, 0.9);
+    const who = collector && this.mirror ? this.mirror.actor(collector) : collector;
+    if (who) this.ctx.flights.launch('cash', v1, () => v2.set(who.x, who.y + 1.1, who.z), null, 0.2, 0.9);
   }
 
   applyRoomSave(next: SiteSave) {
@@ -3525,6 +3649,11 @@ export class Site {
 
   /** World position the tutorial arrow should point at for a goal key. */
   goalTarget(key: string): { x: number; z: number } | null {
+    const p = this.goalLocal(key);
+    return p && this.toWorld(p);
+  }
+
+  private goalLocal(key: string): { x: number; z: number } | null {
     if (key === '@carry') { const p = this.producers.find((x) => this.stationOpen(x.def) && x.def.model !== 'crates'); return p ? { x: p.zone.x, z: p.zone.z } : null; }
     if (key === '@beans') { const p = this.producers.find((x) => x.def.model === 'crates'); return p ? { x: p.zone.x, z: p.zone.z } : null; }
     if (key === '@stock' || key === '@serve') { const s = this.services[0]; return { x: s.zone.x, z: s.zone.z }; }
@@ -3539,6 +3668,7 @@ export class Site {
       return src ? { x: src.zone.x, z: src.zone.z } : null;
     }
     if (key === '@cash') { const s = this.services[0]; return { x: s.cash.x, z: s.cash.z }; }
+    if (key === '@claw') return this.claw ? { x: this.x0 + CLAW.spot[0], z: CLAW.spot[1] } : null;
     if (key === '@repair') {
       const p = this.producers.find((x) => x.jammed && this.stationOpen(x.def)) ?? this.producers.find((x) => x.def.jamEvery && this.stationOpen(x.def));
       return p ? { x: p.zone.x, z: p.zone.z } : null;
@@ -3578,6 +3708,13 @@ export class Site {
 
   /** Snapshot of everything interactive, for the automated playtest bot. */
   debugTargets() {
+    const t = this.localTargets();
+    const m = this.mirror;
+    if (m) for (const list of Object.values(t)) if (Array.isArray(list)) for (const p of list) if (typeof p === 'object') m.v(p);
+    return t;
+  }
+
+  private localTargets() {
     const open = (id: string) => this.isOpenId(id);
     return {
       pads: this.pads.map((p) => ({ id: p.id, x: p.x, z: p.z, remaining: p.def.cost - (this.save.paid[p.id] ?? 0) })),
@@ -3605,6 +3742,7 @@ export class Site {
 
   /** True when one of this business's customers' vehicles (`cars`) or customers on foot stands in the box. */
   occupied(x0: number, x1: number, z0: number, z1: number, cars: boolean): boolean {
+    if (this.mirror) ({ x0, x1, z0, z1 } = this.mirror.box({ x0, x1, z0, z1 }));
     if (cars) {
       for (const c of this.cars) if (c.x > x0 - 2 && c.x < x1 + 2 && c.z > z0 && c.z < z1) return true;
       return false;
