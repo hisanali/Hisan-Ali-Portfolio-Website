@@ -139,3 +139,93 @@
   }
 })();
 
+
+/* The newspaper in the hero. Hold a page and drag it across to turn it: the page follows the
+   finger or mouse, folding over from the spine, and lands on the next page or springs back.
+   Dragging the other way pulls the last turned page back. The arrows and arrow keys turn too.
+   In Arabic the paper opens the other way. */
+(() => {
+  const root = document.querySelector('[data-np]');
+  if (!root) return;
+  const book = root.querySelector('[data-np-book]');
+  const pages = [...root.querySelectorAll('[data-np-page]')];
+  const num = root.querySelector('[data-np-n]');
+  const [prev, next] = root.querySelectorAll('[data-np-go]');
+  if (!book || pages.length < 2) return;
+  const rtl = () => document.documentElement.dir === 'rtl';
+  let at = 0;
+  pages.forEach((page, index) => { page.style.zIndex = String(pages.length - index); });
+
+  const show = (target) => {
+    at = Math.max(0, Math.min(pages.length - 1, target));
+    pages.forEach((page, index) => {
+      const on = index === at;
+      page.style.removeProperty('--turn');
+      page.classList.remove('is-dragging');
+      page.classList.toggle('is-turned', index < at);
+      page.inert = !on;
+      if (on) page.removeAttribute('aria-hidden'); else page.setAttribute('aria-hidden', 'true');
+      page.querySelectorAll('a, [data-np-to]').forEach((link) => { if (on) link.removeAttribute('tabindex'); else link.tabIndex = -1; });
+    });
+    if (num) num.textContent = String(at + 1);
+    prev.disabled = at === 0;
+    next.disabled = at === pages.length - 1;
+    book.classList.toggle('is-last', at === pages.length - 1);
+  };
+  prev.addEventListener('click', () => show(at - 1));
+  next.addEventListener('click', () => show(at + 1));
+  // the back page's index jumps to a subject's page
+  root.querySelectorAll('[data-np-to]').forEach((button) => button.addEventListener('click', () => show(Number(button.dataset.npTo) - 1)));
+  root.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: rtl() ? -1 : 1, ArrowLeft: rtl() ? 1 : -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    show(at + step);
+  });
+
+  // hold and drag: the page's angle follows the pointer, from flat (0) to folded over (1)
+  let drag = null;
+  let moved = false;
+  book.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    drag = { x: event.clientX, y: event.clientY, w: book.getBoundingClientRect().width, page: null, dir: 0, t: performance.now(), last: 0 };
+    moved = false;
+  });
+  book.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const dx = (event.clientX - drag.x) * (rtl() ? -1 : 1);
+    if (!drag.page) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - drag.y)) return;
+      drag.dir = dx < 0 ? 1 : -1;
+      const index = drag.dir > 0 ? at : at - 1;
+      if (index < 0 || index >= pages.length - 1) { drag = null; return; }
+      drag.page = pages[index];
+      drag.page.classList.add('is-dragging');
+      drag.page.inert = false;
+      try { book.setPointerCapture(event.pointerId); } catch (_) {}
+      moved = true;
+    }
+    // forward: dragging towards the spine folds the page; back: dragging away unfolds it
+    const share = Math.max(0, Math.min(1, (drag.dir > 0 ? -dx : dx) / (drag.w * 1.1)));
+    const turn = drag.dir > 0 ? share : 1 - share;
+    drag.page.style.setProperty('--turn', turn.toFixed(3));
+    drag.speed = (turn - drag.last) / Math.max(1, performance.now() - drag.t);
+    drag.last = turn;
+    drag.t = performance.now();
+  });
+  const release = () => {
+    if (!drag) return;
+    const { page, dir, last, speed = 0 } = drag;
+    drag = null;
+    if (!page) return;
+    const flung = Math.abs(speed) > .0025;
+    const done = dir > 0 ? (flung ? speed > 0 : last > .45) : (flung ? speed < 0 : last < .55);
+    show(done ? at + dir : at);
+  };
+  book.addEventListener('pointerup', release);
+  book.addEventListener('pointercancel', release);
+  book.addEventListener('lostpointercapture', release);
+  book.addEventListener('click', (event) => { if (moved) { event.preventDefault(); event.stopPropagation(); moved = false; } }, true);
+  book.addEventListener('dragstart', (event) => event.preventDefault());
+  show(0);
+})();

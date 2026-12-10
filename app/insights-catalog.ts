@@ -293,43 +293,71 @@ function mapCards() {
   return insightMaps.map((map) => `<a class="in-map is-${map.tint}" href="${map.href}"><small class="d-mono">Roadmap · ${map.count} guides</small><b>${esc(map.name)}</b><span>${esc(map.line)}</span><em>Open the roadmap ${arrow}</em></a>`).join('');
 }
 
-/* the newspaper front page in the Insights hero: the newest guide as the lead story with a photo
-   and its opening paragraphs, the next two in columns, and an index of subjects. It regenerates with
-   every new guide. A guide without an entry in frontPhotos prints its card image instead. */
+/* the newspaper in the Insights hero: a front page with the newest guide, one page per subject
+   with its newest guide and more headlines, and a back page with the index. desk/insights.js turns
+   the pages. It regenerates with every new guide. A guide without an entry in frontPhotos prints
+   its card image instead. */
 const frontPhotos: Record<string, { src: string; w: number; h: number; caption: string }> = {
-  'delivery-apps-vs-own-orders-muscat-restaurants': { src: '/blog-photos/delivery-apps-vs-own-orders-muscat-restaurants.webp', w: 960, h: 640, caption: 'A rider collects an app order at a Muscat restaurant counter. Every order that comes through an app pays its commission, even from a regular.' },
+  'delivery-apps-vs-own-orders-muscat-restaurants': { src: '/blog-photos/delivery-apps-vs-own-orders-muscat-restaurants.webp', w: 960, h: 640, caption: 'A rider collects an app order at a Muscat restaurant counter.' },
   'meta-lead-form-or-whatsapp-oman': { src: '/blog-photos/meta-lead-form-or-whatsapp-oman.webp', w: 640, h: 480, caption: 'A showroom owner answers an enquiry that came in from an ad.' },
   'batch-reels-shoot-day-oman': { src: '/blog-photos/batch-reels-shoot-day-oman.webp', w: 640, h: 480, caption: 'One morning, one table, a month of short videos.' },
 };
-let frontExcerpts: Record<string, string[]> = {};
-/* the generator passes the opening paragraphs of the newest guides, read from their pages */
-export function setFrontExcerpts(map: Record<string, string[]>) { frontExcerpts = map; }
 const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const articlePath = (article: Article) => (['best-digital-marketer-oman', 'freelance-digital-marketer-oman', 'seo-expert-oman'].includes(article.slug) ? `/${article.slug}/` : `/blog/${article.slug}/`);
-function frontPhoto(article: Article, lead: boolean) {
+const shortHead = (title: string) => {
+  const q = title.indexOf('? ');
+  if (q > 0) return title.slice(0, q + 1);
+  const c = title.indexOf(': ');
+  return c > 0 ? title.slice(0, c) : title;
+};
+function npPhoto(article: Article, first: boolean) {
   const photo = frontPhotos[article.slug];
-  const img = photo ? `<img src="${photo.src}" alt="" width="${photo.w}" height="${photo.h}"${lead ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">` : `<img src="${esc(article.img)}" alt="" width="640" height="360"${lead ? '' : ' loading="lazy"'} decoding="async">`;
-  return `<figure class="np-photo${photo ? '' : ' is-card'}">${img}${lead && photo ? `<figcaption>${esc(photo.caption)} <small>Photo illustration</small></figcaption>` : ''}</figure>`;
+  const img = photo ? `<img src="${photo.src}" alt="" width="${photo.w}" height="${photo.h}"${first ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">` : `<img src="${esc(article.img)}" alt="" width="640" height="360" loading="lazy" decoding="async">`;
+  return `<span class="np-photo${photo ? '' : ' is-card'}">${img}${photo ? `<small>${esc(photo.caption)} <span>Photo illustration</span></small>` : ''}</span>`;
 }
-function frontPage() {
-  const [lead, ...rest] = articles.filter((article) => !article.pinned).slice(0, 3);
+const npArrow = arrow;
+function newspaper() {
+  const fresh = articles.filter((article) => !article.pinned);
+  const [lead, ...also] = fresh.slice(0, 3);
   const [y, m, d] = lead.date.split('-').map(Number);
   const day = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const today = articles.filter((article) => article.date === lead.date).length;
   const hours = Math.round(articles.reduce((sum, article) => sum + article.read, 0) / 60);
-  const body = (frontExcerpts[lead.slug] || []).length ? frontExcerpts[lead.slug] : [lead.text];
-  const fresh = articles.filter((article) => article.date === lead.date).length;
-  const story = (article: Article) => `<a class="np-story" href="${articlePath(article)}">${frontPhoto(article, false)}<small>${esc(article.cat.split(' · ').pop() || article.cat)}</small><b dir="auto">${esc(article.title)}</b><span dir="auto">${esc(article.text)}</span><em><span>${article.read} min read</span> ${arrow}</em></a>`;
-  return '<p class="np-strap"><span>Oman and GCC edition</span><span>Practical marketing, every week</span></p>'
+  const used = new Set([lead, ...also].map((article) => article.slug));
+  const total = insightTopics.length + 2;
+  const folio = (page: number, section: string) => `<p class="np-folio"><span translate="no" lang="en">The Growth Journal</span><span>${esc(section)}</span><span><span>Page</span> ${page}</span></p>`;
+  const front = '<section class="np-page" data-np-page><div class="np-face">'
+    + '<p class="np-strap"><span>Oman and GCC edition</span><span><span>No.</span> ' + articles.length + '</span></p>'
     + '<div class="np-head">'
-    + `<p class="np-ear"><span>Today</span><b>${fresh}</b><span>new ${fresh === 1 ? 'guide' : 'guides'}</span></p>`
+    + `<p class="np-ear"><b>${today}</b><span>new today</span></p>`
     + '<p class="np-mast" translate="no" lang="en">The Growth Journal</p>'
-    + `<p class="np-ear"><span>Archive</span><b>${articles.length}</b><span>guides</span></p></div>`
-    + `<p class="np-date"><span><span>Muscat</span> · <span>${day}</span>, <span>${fullMonths[m - 1]}</span> ${d}, ${y}</span><span><span>No.</span> ${articles.length}</span><span><span>${hours}</span> <span>hours of reading</span></span></p>`
-    + `<a class="np-lead" href="${articlePath(lead)}"><small>${esc(lead.cat)}</small><b dir="auto">${esc(lead.title)}</b>`
-    + `<span class="np-lead-grid">${frontPhoto(lead, true)}<span class="np-body"><span class="np-by"><span>By</span> <span translate="no">Hisan Ali</span></span>${body.map((text) => `<span class="np-p" dir="auto">${esc(text)}</span>`).join('')}<em><span>Continued in the full guide</span> · <span>${lead.read} min read</span> ${arrow}</em></span></span></a>`
-    + `<div class="np-cols">${rest.map(story).join('')}`
-    + `<div class="np-index"><p>Inside</p><ul>${insightTopics.map((topic) => `<li><a href="/blog/?topic=${topic.key}#articles"><span>${esc(topic.name)}</span><i></i><b>${articles.filter((article) => article.topics.includes(topic.key)).length}</b></a></li>`).join('')}</ul></div></div>`;
+    + `<p class="np-ear"><b>${articles.length}</b><span>guides</span></p></div>`
+    + `<p class="np-date"><span><span>Muscat</span> · <span>${day}</span>, <span>${fullMonths[m - 1]}</span> ${d}, ${y}</span><span><span>${hours}</span> <span>hours of reading</span></span></p>`
+    + `<a class="np-lead" href="${articlePath(lead)}"><small class="np-kick">${esc(lead.cat)}</small><b dir="auto">${esc(lead.title)}</b>${npPhoto(lead, true)}<span class="np-dek" dir="auto">${esc(lead.text)}</span><em><span>Read the guide</span> · <span>${lead.read} min read</span> ${npArrow}</em></a>`
+    + `<div class="np-also">${also.map((article) => `<a href="${articlePath(article)}"><small class="np-kick">${esc(article.cat.split(' · ').pop() || article.cat)}</small><b dir="auto">${esc(article.title)}</b></a>`).join('')}</div>`
+    + '<p class="np-turn" aria-hidden="true"><span>Inside: one page per subject</span> →</p>'
+    + '</div><i class="np-back" aria-hidden="true"></i></section>';
+  const sections = insightTopics.map((topic, index) => {
+    const list = articles.filter((article) => article.topics.includes(topic.key) && !used.has(article.slug));
+    const [top, ...more] = list;
+    if (!top) return '';
+    return '<section class="np-page" data-np-page aria-hidden="true"><div class="np-face">'
+      + folio(index + 2, topic.name)
+      + `<h3 class="np-sec"><span>${esc(topic.name)}</span></h3><p class="np-sec-line">${esc(topic.line)}</p>`
+      + `<a class="np-lead is-sec" href="${articlePath(top)}" tabindex="-1"><small class="np-kick">${esc(top.cat)}</small><b dir="auto">${esc(top.title)}</b>${frontPhotos[top.slug] ? npPhoto(top, false) : ''}<span class="np-dek" dir="auto">${esc(top.text)}</span><em><span>${top.read} min read</span> ${npArrow}</em></a>`
+      + `<ul class="np-more">${more.slice(0, frontPhotos[top.slug] ? 3 : 7).map((article) => `<li><a href="${articlePath(article)}" tabindex="-1"><b dir="auto">${esc(shortHead(article.title))}</b><span>${article.read} min</span></a></li>`).join('')}</ul>`
+      + `<a class="np-all" href="/blog/?topic=${topic.key}#articles" tabindex="-1"><span>Every guide on this subject</span> · ${articles.filter((article) => article.topics.includes(topic.key)).length} ${npArrow}</a>`
+      + '</div><i class="np-back" aria-hidden="true"></i></section>';
+  }).join('');
+  const back = '<section class="np-page is-back" data-np-page aria-hidden="true"><div class="np-face">'
+    + folio(total, 'Index')
+    + '<h3 class="np-sec"><span>Inside this edition</span></h3>'
+    + `<ul class="np-index">${insightTopics.map((topic, index) => `<li><button type="button" data-np-to="${index + 2}" tabindex="-1"><span>${esc(topic.name)}</span><i></i><b>${index + 2}</b></button></li>`).join('')}</ul>`
+    + `<dl class="np-stats"><div><dt>Guides</dt><dd>${articles.length}</dd></div><div><dt>Hours of reading</dt><dd>${hours}</dd></div><div><dt>For Oman and the GCC</dt><dd>${articles.filter((article) => article.local).length}</dd></div></dl>`
+    + `<a class="np-all is-big" href="#articles" tabindex="-1"><span>Browse every guide</span> ${npArrow}</a>`
+    + '</div><i class="np-back" aria-hidden="true"></i></section>';
+  return front + sections + back;
 }
 
 /* fills <!--ins:name-->…<!--/ins:name--> blocks on any page */
@@ -344,7 +372,8 @@ export function fillInsights(html: string) {
     shelves: topicShelves,
     chips: topicChips,
     cards: () => articles.map((article) => card(article)).join(''),
-    front: frontPage,
+    newspaper,
+    pages: () => String(insightTopics.length + 2),
   };
   return html.replace(/<!--ins:([a-z]+)-->[\s\S]*?<!--\/ins:\1-->/g, (match, name: string) => (blocks[name] ? `<!--ins:${name}-->${blocks[name]()}<!--/ins:${name}-->` : match));
 }

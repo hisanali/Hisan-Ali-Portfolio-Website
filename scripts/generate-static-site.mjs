@@ -4,28 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applyDeskShell } from '../app/desk-shell.ts';
 import { prepareInteriorPage } from '../app/page-renderer.ts';
-import { articles, insightMaps, setFrontExcerpts } from '../app/insights-catalog.ts';
+import { articles, insightMaps } from '../app/insights-catalog.ts';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
 const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street']);
 
 const sourceHome = await readFile(path.join(projectRoot, 'home-desk.html'), 'utf8');
-// The Insights front page prints the opening paragraphs of the newest guides; read them from the guides.
-{
-  const excerpts = {};
-  for (const article of articles.filter((item) => !item.pinned).slice(0, 3)) {
-    try {
-      const page = await readFile(path.join(projectRoot, 'blog', article.slug, 'index.html'), 'utf8');
-      const body = page.slice(Math.max(0, page.indexOf('<article')));
-      excerpts[article.slug] = [...body.matchAll(/<p>([\s\S]*?)<\/p>/g)]
-        .map((match) => match[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim())
-        .filter((text) => text.length > 80).slice(0, 2);
-    } catch { /* a guide without its own page keeps its summary */ }
-  }
-  setFrontExcerpts(excerpts);
-}
-
 await writeFile(path.join(projectRoot, 'index.html'), applyDeskShell(sourceHome, '/'), 'utf8');
 // Both languages use the same rendered home sections and interactive controls.
 const arabicMain = execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-home.py')], { encoding: 'utf8' });
