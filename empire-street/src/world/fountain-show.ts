@@ -62,10 +62,23 @@ export function fountainShow(scene: THREE.Scene) {
     scene.add(mesh);
     return { mesh, frequency, pressed: false };
   });
+  const rippleGeometry = new THREE.RingGeometry(0.91, 1, 36);
+  const duetRipples = [0, 1].map(() => {
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const ripple = new THREE.Mesh(rippleGeometry, material);
+    ripple.name = 'Fountain duet ripple';
+    ripple.rotation.x = -Math.PI / 2;
+    ripple.position.set(83, 0.45, 22.8);
+    ripple.visible = false;
+    scene.add(ripple);
+    return ripple;
+  });
   let lift = 0;
+  let lastBeat = -1;
   return (dt: number, listener: Visitor, friends: readonly Visitor[], play: (frequency: number) => void) => {
     if (Math.abs(listener.x - 83) > 32 || Math.abs(listener.z - 24) > 32) {
       for (const pad of pads) pad.pressed = false;
+      for (const ripple of duetRipples) ripple.visible = false;
       lift = 0;
       return;
     }
@@ -85,6 +98,29 @@ export function fountainShow(scene: THREE.Scene) {
     const phase = seconds / 8;
     const i = Math.floor(phase);
     water.uniforms.tint.value.copy(palette[i]).lerp(palette[(i + 1) % palette.length], THREE.MathUtils.smoothstep(phase - i, 0, 1));
+    // Two occupied stones form a duet. Both clients use the same musical beat,
+    // including a friend who walks up halfway through a phrase.
+    const beatTime = Date.now() / 750;
+    const beat = Math.floor(beatTime);
+    const duet = active >= 2;
+    if (duet && beat !== lastBeat && Math.hypot(listener.x - 83, listener.z - 25) < 10) {
+      let selected = beat % active;
+      for (const pad of pads) {
+        if (pad.pressed && selected-- === 0) {
+          play(pad.frequency * 2);
+          break;
+        }
+      }
+    }
+    lastBeat = beat;
+    for (const [index, ripple] of duetRipples.entries()) {
+      ripple.visible = duet;
+      if (!duet) continue;
+      const travel = (beatTime / 2 + index * 0.5) % 1;
+      ripple.scale.setScalar(0.5 + 0.72 * travel);
+      ripple.material.color.copy(water.uniforms.tint.value);
+      ripple.material.opacity = 0.68 * Math.sin(Math.PI * travel);
+    }
     water.uniforms.flow.value = seconds * Math.PI;
     // Scale the upper spray while keeping its outlet and touchdown height fixed.
     plume.morphTargetInfluences![0] = 0.25 + 0.18 * Math.sin(seconds * Math.PI / 5) + lift;
