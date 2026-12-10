@@ -235,11 +235,46 @@
     if (/^(pagePath|landingPage|page)$/.test(c.key) && value) { const m = String(value).match(/^(https?:\/\/[^/]+)(.*)$/); return m ? `<span class="path"><span class="host">${e(m[1].replace(/^https?:\/\//, ''))}</span>${e(m[2] || '/')}</span>` : `<span class="path">${e(value)}</span>`; }
     return e(value || '(not set)');
   }
+  const compactActivity = matchMedia('(max-width: 880px)');
+  let visibleEvents = 5;
+  const activityDate = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Muscat', day:'numeric', month:'short'});
+  const actionNames = {
+    page_view:'Page opened', site_click:'Click', control_change:'Control changed', form_submit:'Form attempted',
+    lead_whatsapp:'WhatsApp click', lead_email:'Email click', lead_phone:'Phone click', lead_form:'Form confirmation',
+    cta_contact:'Contact button click', file_download:'File download', share:'Share click',
+  };
+  function mobileActivity(data, preference, columns, title) {
+    const opened = new Set(Array.from(document.querySelectorAll('.event-feed details[open]'), el => el.dataset.event));
+    const visible = data.slice(0, visibleEvents);
+    const items = visible.map(row => {
+      const key = row.id || JSON.stringify([row.received_at, row.event_name, row.page, row.label, row.target]);
+      const glyph = eventMeta[row.event_name]?.[0] || (row.event_name === 'page_view' ? 'pages' : 'cursor');
+      const label = row.event_name === 'site_click' && row.label ? row.label : actionNames[row.event_name] || row.action;
+      const date = new Date(row.received_at);
+      const fields = [['Action', row.action !== label ? row.action : ''], ['Control', row.label !== label ? row.label : ''], ['Destination', row.target], ['Area', row.area], ['Received in Oman', actionTime(row.received_at)]];
+      return `<li><details data-event="${e(key)}"${opened.has(key) ? ' open' : ''}><summary>
+        <span class="event-mark${(row.event_name.startsWith('lead_') || row.event_name === 'cta_contact') ? ' contact-mark' : ''}">${icon(glyph)}</span>
+        <span class="event-copy"><b dir="auto">${e(label)}</b><span class="event-path" dir="auto">${e(row.page || 'Page unavailable')}</span><small>${e(row.deviceSystem)}</small></span>
+        <span class="event-when"><time datetime="${e(row.received_at)}">${e(window.portfolioFormat.time(row.received_at))}</time><small>${Number.isNaN(date.valueOf()) ? '' : e(activityDate.format(date))}</small><i data-ui-arrow="chevron-down" aria-hidden="true"></i></span>
+      </summary><dl>${fields.filter(([,value])=>value).map(([name,value])=>`<dt>${e(name)}</dt><dd dir="auto">${e(value)}</dd>`).join('')}</dl></details></li>`;
+    }).join('');
+    const order = columns.map(c => {
+      const choices = c.key === 'received_at' ? [['desc','Newest first'],['asc','Oldest first']] : [['asc','A–Z'],['desc','Z–A']];
+      return `<optgroup label="${e(c.label)}">${choices.map(([dir,label])=>`<option value="${c.key}:${dir}"${preference.sort === c.key && preference.desc === (dir === 'desc') ? ' selected' : ''}>${c.key === 'received_at' ? label : e(c.label) + ' · ' + label}</option>`).join('')}</optgroup>`;
+    }).join('');
+    const controls = `<div class="event-tools"><label class="search">${icon('search')}<input type="search" data-search="websiteActivity" aria-label="Search ${e(title)}" placeholder="Search events" value="${e(preference.query)}"></label><select id="event-order" aria-label="Sort events">${order}</select></div>`;
+    let message = preference.query ? 'No events match this search.' : (state.view === 'leads' ? 'No contact actions in the last 24 hours.' : 'No website events in the last 24 hours.');
+    if (!state.activity) message = state.activityError ? 'Website activity is unavailable.' : 'Loading website activity…';
+    const more = visible.length < data.length ? '<button type="button" id="more-events">Show more events</button>' : '';
+    return controls + (items ? `<ol class="event-feed">${items}</ol><div class="event-foot"><span>${visible.length} of ${data.length} events · Last 24h</span>${more}</div>` : `<p class="feed-empty" role="status">${e(message)}</p>`);
+  }
   function table(id, title, subtitle, columns, options = {}) {
     const preference = state.tables[id] || { query: '', sort: options.sort || columns.find(c => c.format)?.key || columns[0].key, desc: true };
     let data = (options.rows || rows(id)).filter(row => columns.some(c => String(row[c.key] ?? '').toLowerCase().includes(preference.query.toLowerCase())));
     data = data.slice().sort((a,b) => (typeof a[preference.sort] === 'number' ? Number(a[preference.sort] || 0) - Number(b[preference.sort] || 0) : String(a[preference.sort] || '').localeCompare(String(b[preference.sort] || ''))) * (preference.desc ? -1 : 1));
     state.exporting.push(...data.map(row => ({ section: title, ...row })));
+    if (id === 'websiteActivity') state.tables[id] = preference;
+    if (id === 'websiteActivity' && compactActivity.matches) return panel(title, subtitle, mobileActivity(data, preference, columns, title), 'activity-panel');
     const barKey = columns.find(c => c.format === number)?.key, barMax = barKey ? Math.max(0, ...data.map(row => Number(row[barKey] || 0))) : 0;
     const body = errorFor(id) || `<div class="table-scroll"><table><thead><tr>${columns.map(c => `<th scope="col" aria-sort="${preference.sort === c.key ? preference.desc ? 'descending' : 'ascending' : 'none'}"><button data-sort="${e(c.key)}" data-table="${id}">${e(c.label)}<span class="sort" aria-hidden="true" data-ui-arrow="${preference.sort === c.key ? preference.desc ? 'chevron-down' : 'chevron-up' : 'sort'}"></span></button></th>`).join('')}</tr></thead><tbody>${data.slice(0,100).map(row => `<tr>${columns.map(c => `<td ${c.format ? 'class="numeric"' : ''} title="${e(c.tooltip ? c.tooltip(row[c.key]) : eventLabels[row[c.key]] || row[c.key])}">${cell(row, c, barMax, barKey)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length}" class="no-results">No matching rows. Try another search, filter or period.</td></tr>`}</tbody></table></div><div class="table-foot"><span>${data.length > 100 ? 'Showing 100 of ' : ''}${number(data.length)} rows${data.length > 100 ? ' · CSV includes all matching rows' : ''}</span><span>${options.note || ''}${coverage(id)}</span></div>`;
     return panel(title, subtitle, body, options.className || '', `<label class="search">${icon('search')}<input type="search" aria-label="Search ${e(title)}" placeholder="Search" data-search="${id}" value="${e(preference.query)}"></label>`);
@@ -418,7 +453,15 @@
   function activityFeed(leadsOnly = false) {
     const data = state.activity;
     const activityRows = (data?.rows || []).filter(row => !leadsOnly || eventLabels[row.event_name]).map(row => ({ ...row, deviceSystem: window.portfolioFormat.deviceLabel(row.device, row.metadata?.os), action: eventLabels[row.event_name] || ({ page_view: 'Page opened', site_click: 'Click', control_change: 'Control changed', form_submit: 'Form submit attempt' }[row.event_name]) || row.event_name }));
-    const status = data?.mode === 'demo' ? 'Preview · website receipts appear here after connection' : state.activityError ? 'Connection interrupted · retrying automatically' : data ? `Updated ${actionTime(data.generatedAt)} · refreshes every 5s` : 'Connecting to website activity…';
+    let status = 'Connecting to website activity…';
+    if (state.activityError) {
+      status = 'Connection interrupted · retrying automatically';
+    } else if (data) {
+      const source = data.mode === 'demo' ? 'Sample' : 'Updated';
+      status = compactActivity.matches
+        ? `${source} ${window.portfolioFormat.timeSeconds(data.generatedAt)} · every 5s · Oman`
+        : `${source} ${actionTime(data.generatedAt)} · refreshes every 5s`;
+    }
     return table('websiteActivity', leadsOnly ? 'Live contact actions' : 'Website click stream', status,
       [col('deviceSystem','Device / OS'),{key:'received_at', label:'Time · Oman', format:actionTime, tooltip:actionTime},col('action','Action'),col('page','Page'),col('label','Control'),col('target','Destination'),col('area','Area')],
       { rows: activityRows, sort: 'received_at', note: 'Direct website events · latest 300 events from 24h · no visitor identities. Historical filters do not apply.' }) + `<div class="note">${icon('shield')}<span>${leadsOnly ? 'Contact actions indicate intent; a click does not confirm a conversation or sale.' : 'Links, buttons, menus, downloads, form actions and tool controls appear here. Typed text and personal form details are excluded.'} Times are in Oman time. Google reports below are separate and can arrive later.</span></div>`;
@@ -457,6 +500,7 @@
   function liveStatus() {
     if (state.liveError) return `<span class="error-text">${e(state.liveError)}</span>`;
     if (!state.live) return 'Connecting to realtime reports…';
+    if (compactActivity.matches) return `${state.live.mode === 'demo' ? 'Sample' : 'Updated'} ${window.portfolioFormat.time(state.live.generatedAt)} · every 30s`;
     return `${state.live.mode === 'demo' ? 'Sample activity' : 'Updated'} ${window.portfolioFormat.timeSeconds(state.live.generatedAt)} · refreshes every 30s`;
   }
   function minuteChart() {
@@ -471,7 +515,7 @@
     const cutoff = Date.now() - 30 * 60000;
     const view = state.activity?.rows?.find(row => row.event_name === 'page_view' && Date.parse(row.received_at) >= cutoff);
     if (!view) return '';
-    return `<p class="latest-device">Latest website page view<br><b>${e(window.portfolioFormat.deviceLabel(view.device, view.metadata?.os))}</b> · ${e(window.portfolioFormat.time(view.received_at))}</p>`;
+    return `<p class="latest-device">Latest page view<br><b>${e(window.portfolioFormat.deviceLabel(view.device, view.metadata?.os))}</b> · ${e(window.portfolioFormat.time(view.received_at))}</p>`;
   }
   function live() {
     if (!state.live) {
@@ -481,8 +525,10 @@
     const leadData = dataset('liveEvents'), contactCount = leadData?.status === 'ok' ? rows('liveEvents').filter(row => contactNames.includes(row.eventName)).reduce((sum,row) => sum + Number(row.eventCount), 0) : null;
     const liveCountries = rows('liveCountries').map(row => ({ id: row.countryId, name: row.country, value: Number(row.activeUsers) })), liveTotal = liveCountries.reduce((s, c) => s + c.value, 0);
     const side = liveCountries.length ? `<ol class="rank-list">${liveCountries.sort((a, b) => b.value - a.value).map((c, i) => `<li><span class="rank-n">${i + 1}</span><span class="flag">${flag(c.id)}</span><span class="name">${e(c.name)}</span><b>${number(c.value)}</b><small>${share(c.value, liveTotal)}</small></li>`).join('')}</ol>` : errorFor('liveCountries') || empty('No GA4 users reported in the last 30 minutes.');
-    return `<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small>${latestDevice()}</div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
-    ${activityFeed()}
+    const summaryCard = `<div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 min</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small>${latestDevice()}</div>`;
+    const chart = panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('GA4'));
+    const top = compactActivity.matches ? summaryCard + activityFeed() + chart : `<div class="live-hero">${summaryCard}${chart}</div>` + activityFeed();
+    return `${top}
     <section class="panel map-panel"><div class="panel-head"><div><h2>Recent activity map</h2><p>Each pulse is a city with visitors in the last 30 minutes</p></div>${tag('Realtime')}</div><div class="map-layout">${worldMap({ countries: liveCountries, live: liveCityList(), unit: 'GA4 users · 30 min' })}<div class="map-side"><h3>Visitors by country</h3>${side}</div></div></section>
     <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email and phone clicks. Each click counts.', tone: 'peach', glyph: 'leads' })}</div>
     <div class="note">${icon('info')}<span>Realtime always covers <b>all visitors</b> in the last 30 minutes. Google never shares who an individual visitor is — locations are approximate, city-level and come from Google. Filters apply to historical views only.</span></div>
@@ -583,6 +629,10 @@
     const reportTitle = document.body.dataset.report ? ({overview:'Traffic overview',pages:'Content engagement',traffic:'Acquisition',insights:'Trends & insights',leads:'Contact actions',journeys:'Consented journeys',sources:'Tracking diagnostics'}[state.view] || title) : title;
     $('#view-title').textContent = reportTitle; $('#view-description').textContent = description; $('#breadcrumb').textContent = reportTitle; $('#view-eyebrow').textContent = eyebrow;
     document.title = `${reportTitle} · Hisan Ali admin`;
+    const eventFocus = document.activeElement?.closest('.event-feed summary')?.parentElement.dataset.event;
+    function restoreEventFocus() {
+      if (eventFocus) document.querySelector(`details[data-event="${CSS.escape(eventFocus)}"] > summary`)?.focus({preventScroll:true});
+    }
     renderNav();
     const websiteOnly=['live','journeys','enquiries'].includes(state.view);
     $('#toolbar').classList.toggle('is-disabled', websiteOnly);
@@ -592,14 +642,16 @@
     $('#device').closest('.select').classList.toggle('is-active', !!$('#device').value);
     $('#reset').hidden = !$('#country').value && !$('#device').value;
     if (['journeys','enquiries'].includes(state.view)) { state.exporting=[];$('#content').innerHTML=state.view==='journeys'?journeys():responseSheet();$('#content').setAttribute('aria-busy','false');$('#export').disabled=false;$('#freshness').textContent='Website data is independent of Google reporting · Oman time';return; }
-    if (!state.report && state.view !== 'live') { if (state.view === 'leads') { state.exporting = []; $('#content').innerHTML = eventCards()+activityFeed(true); $('#content').setAttribute('aria-busy','false'); } return; }
+    if (!state.report && state.view !== 'live') { if (state.view === 'leads') { state.exporting = []; $('#content').innerHTML = eventCards()+activityFeed(true); restoreEventFocus(); $('#content').setAttribute('aria-busy','false'); } return; }
     state.exporting = []; state.charts = {};
     const failures = Object.values(state.view === 'live' ? state.live?.datasets || {} : state.report.datasets).filter(data => data.status === 'error').length;
     const content = $('#content');
+    if (state.view === 'live') content.setAttribute('aria-live','off');
     content.classList.toggle('animate', state.animate);
     content.innerHTML = (failures ? `<div class="note warning" role="status">${icon('alert')}<span>${failures} report${failures > 1 ? 's are' : ' is'} unavailable. Other reports remain usable. <button data-view="sources" class="text-btn">View source status ${icon('arrow')}</button></span></div>` : '') + ({overview,live,insights,audience,traffic,leads,seo,pages,sources}[state.view])();
     content.setAttribute('aria-busy','false');
     hydrate();
+    restoreEventFocus();
     if (state.animate) { state.animate = false; clearTimeout(state.animateTimer); state.animateTimer = setTimeout(() => content.classList.remove('animate'), 1600); }
     if (state.view === 'live') {
       $('#export').disabled = !state.exporting.length;
@@ -735,6 +787,12 @@
   document.addEventListener('click', event => {
     const nav = event.target.closest('[data-view]');
     if (nav) go(nav.dataset.view);
+    if (event.target.closest('#more-events')) {
+      const firstNew = visibleEvents;
+      visibleEvents += 10;
+      render();
+      document.querySelectorAll('.event-feed summary')[firstNew]?.focus({preventScroll:true});
+    }
     const sort = event.target.closest('[data-sort]');
     if (sort) { const old = state.tables[sort.dataset.table] || {query:'',sort:'',desc:true}; state.tables[sort.dataset.table] = {...old,sort:sort.dataset.sort,desc:old.sort === sort.dataset.sort ? !old.desc : true}; render(); }
     if (event.target.closest('#retry')) load();
@@ -750,6 +808,7 @@
   document.addEventListener('input', event => {
     if (!event.target.dataset.search) return;
     const id = event.target.dataset.search, query = event.target.value, position = event.target.selectionStart;
+    if (id === 'websiteActivity') visibleEvents = 5;
     state.tables[id] = { ...(state.tables[id] || {sort:'',desc:true}), query }; render();
     const input = document.querySelector(`[data-search="${id}"]`); input.focus(); try { input.setSelectionRange(position,position); } catch {}
   });
@@ -757,6 +816,15 @@
     if (event.metaKey || event.ctrlKey || event.altKey || event.target.matches('input,select,textarea')) return;
     const index = Number(event.key) - 1, keys = Object.keys(views);
     if (index >= 0 && index < keys.length) { event.preventDefault(); go(keys[index]); }
+  });
+  compactActivity.addEventListener('change', () => { if (['live','leads'].includes(state.view)) render(); });
+  document.addEventListener('change', event => {
+    if (event.target.id !== 'event-order') return;
+    const [sort, direction] = event.target.value.split(':');
+    Object.assign(state.tables.websiteActivity, {sort, desc:direction === 'desc'});
+    visibleEvents = 5;
+    render();
+    $('#event-order')?.focus({preventScroll:true});
   });
   ['#country','#device'].forEach(selector => $(selector).addEventListener('change', () => { render(); load(); }));
   $('#reset').addEventListener('click', () => { $('#country').value = ''; $('#device').value = ''; render(); load(); });

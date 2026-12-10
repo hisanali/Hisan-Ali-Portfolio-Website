@@ -161,7 +161,7 @@ export async function loadInboxPage({ page, filter, q, scope, receipt }: ReturnT
 export async function attentionRows(today: string, order: 'priority' | 'latest' = 'priority') {
   async function read(group: 'due' | 'reply' | 'latest') {
     const query = visibleEnquiries();
-    query.set('select', 'id,created_at,due_on,details');
+    query.set('select', 'id,created_at,due_on,status,first_replied_at,details');
     if (group === 'latest') {
       query.set('status', 'neq.spam');
       query.set('order', 'created_at.desc,id.desc');
@@ -177,7 +177,7 @@ export async function attentionRows(today: string, order: 'priority' | 'latest' 
     query.set('limit', '3');
     const response = await enquiryResponse('?' + query);
     if (!response.ok) throw new Error('Priority enquiries unavailable');
-    return await response.json() as {id: string; created_at: string; due_on: string | null; details: Record<string,string>}[];
+    return await response.json() as {id: string; created_at: string; due_on: string | null; status: string; first_replied_at: string | null; details: Record<string,string>}[];
   }
   const rows = order === 'latest' ? await read('latest') : (await Promise.all([read('due'), read('reply')])).flat();
   const seen = new Set<string>();
@@ -185,8 +185,8 @@ export async function attentionRows(today: string, order: 'priority' | 'latest' 
     if (seen.has(row.id)) return false;
     seen.add(row.id);
     return true;
-  }).slice(0, 3).map(({id, created_at, due_on, details}) => ({
-    id, created_at, due_on, details: {
+  }).slice(0, 3).map(({id, created_at, due_on, status, first_replied_at, details}) => ({
+    id, created_at, due_on, status, first_replied_at, details: {
       name: details?.name, service: details?.service, service_name: details?.service_name,
       subject: (details?.subject || details?.message || details?.goal || '').split('\n')[0].slice(0, 100),
     },

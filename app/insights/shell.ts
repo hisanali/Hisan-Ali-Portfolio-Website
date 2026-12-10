@@ -53,7 +53,7 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
     ${options.report?`<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'Overview'}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report==='sources'?'<option value="sources" selected>Tracking diagnostics</option>':''}${reportGroups.map(group=>'<optgroup label="'+group.title+'">'+group.items.map(([id,name])=>'<option value="'+id+'"'+(options.report===id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('')}</select></label></nav>`:''}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
-      <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export report CSV</span></button></div>
+      <div class="page-actions"><button id="refresh" class="btn btn-soft" title="Refresh report" aria-label="Refresh report">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary" title="Export report CSV" aria-label="Export report CSV" aria-describedby="export-scope">${svg(icons.download)}<span>Export report CSV</span></button></div>
     </div>
     <section class="toolbar" id="toolbar" aria-label="Report filters">
       <div class="segmented" role="radiogroup" aria-label="Reporting period" id="period-group">
@@ -65,7 +65,7 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
       <button class="text-btn" id="reset" hidden>Clear filters</button>
       <label class="switch"><input type="checkbox" id="compare" checked><span class="track"><span class="thumb"></span></span>Compare with previous period</label>
     </section>
-    <p class="report-export-scope">${options.report==='journeys'?'CSV includes listed visits and the selected timeline.':'CSV includes this report’s retrieved data and matching table rows.'}</p>
+    <p id="export-scope" class="report-export-scope">${options.report==='journeys'?'CSV includes listed visits and the selected timeline.':'CSV includes this report’s retrieved data and matching table rows.'}</p>
     <div id="content" aria-live="polite" aria-busy="true"></div>
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>

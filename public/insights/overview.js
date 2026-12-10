@@ -261,13 +261,22 @@
       sender.dir = 'auto';
       text.append(subject, sender);
       const age = compactAge(Date.now() - Date.parse(row.created_at));
-      let when = latest ? age + ' ago' : 'Waiting ' + age;
-      if (!latest && row.due_on && row.due_on <= data.today) {
+      const timing = element('span', null, 'queue-timing');
+      const due = ['new','read','contacted','qualified'].includes(row.status) && row.due_on && row.due_on <= data.today;
+      let tone = 'neutral', status = row.status ? row.status[0].toUpperCase() + row.status.slice(1) : 'Received', detail = age + ' ago';
+      if (due) {
         const days = Math.round((Date.parse(data.today) - Date.parse(row.due_on)) / 86400000);
-        when = days ? days + 'd overdue' : 'Due today';
-        art.setAttribute('data-urgent', '');
+        tone = days ? 'overdue' : 'today';
+        status = days ? 'Overdue' : 'Due today';
+        detail = days ? days + (days === 1 ? ' day late' : ' days late') : 'Follow-up';
+      } else if (['new','read'].includes(row.status) && !row.first_replied_at) {
+        tone = 'reply';
+        status = 'To reply';
       }
-      link.append(art, text, element('span', when, 'row-timing'));
+      link.dataset.attention = tone;
+      const badge = element('b', status, 'queue-badge');
+      timing.append(badge, element('small', detail));
+      link.append(art, text, timing);
       list.append(link);
     }
     if (!rows.length) list.append(element('p',latest ? 'No enquiries received yet.' : 'No replies or follow-ups due.'));
