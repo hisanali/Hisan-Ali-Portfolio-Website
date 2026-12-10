@@ -1,0 +1,42 @@
+// The room Worker rejects any checkpoint its validator does not recognise, and a room whose
+// saves are all rejected restarts every 35 seconds, reloading every player. Check that the
+// game's own save shape, fresh and after play, passes that validator. No browser or server.
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const server = await createServer({ root, logLevel: 'error', appType: 'custom',
+  optimizeDeps: { noDiscovery: true, include: [] },
+  server: { middlewareMode: true, hmr: false, fs: { allow: [fileURLToPath(new URL('../..', import.meta.url))] } } });
+try {
+  const { freshSave } = await server.ssrLoadModule('/src/core/state.ts');
+  const { validWorld } = await server.ssrLoadModule(fileURLToPath(new URL('../../cloudflare/empire-protocol.mjs', import.meta.url)));
+  const world = () => Object.assign(freshSave(), { id: 'abcdefghijk1' });
+
+  assert.ok(validWorld(world()), 'a fresh save must pass the room validator');
+  console.log('PASS a fresh save passes the room validator');
+
+  const played = world();
+  played.plushies[2] = 3;
+  played.missions.active.push({ id: 1, type: 'sell', site: 'burger', target: 10, progress: 4, reward: 100, xp: 5, text: 'Sell 10 burgers' });
+  played.daily.tasks.push({ type: 'serve', target: 5, progress: 5, reward: 50, claimed: true, text: 'Serve 5 customers' });
+  played.sites.burger.unlocked.grill1 = true;
+  played.sites.burger.waiting = 2;
+  assert.ok(validWorld(played), 'a played save must pass the room validator');
+  console.log('PASS a played save, with plush toys, missions and tasks, passes the room validator');
+
+  for (const [name, bad] of [
+    ['a plush count that is not a number', (w) => { w.plushies[0] = 'x'; }],
+    ['an oversized plush list', (w) => { w.plushies = Array(65).fill(0); }],
+    ['a plush list that is not a list', (w) => { w.plushies = { 0: 1 }; }],
+    ['an unknown top-level field', (w) => { w.extra = 1; }],
+  ]) {
+    const w = world();
+    bad(w);
+    assert.equal(validWorld(w), false, `${name} must be rejected`);
+  }
+  console.log('PASS malformed plush lists and unknown fields are still rejected');
+} finally {
+  await server.close();
+}

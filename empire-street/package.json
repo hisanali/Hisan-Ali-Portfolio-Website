@@ -9,6 +9,7 @@
     "dev:rooms": "npx --yes wrangler@4.158.0 dev --local --config wrangler.local.jsonc --ip 127.0.0.1 --port 8794",
     "test:online": "node scripts/onlinetest.mjs",
     "test:rejoin": "node scripts/rejointest.mjs",
+    "test:protocol": "node scripts/protocoltest.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "build:single": "npm run build && node scripts/build-single.mjs",
