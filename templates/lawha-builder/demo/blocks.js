@@ -156,7 +156,48 @@
     '<path d="M84 104a26 34 0 0 1 52 0z" fill="var(--dark)"/><path d="M168 86a32 38 0 0 1 64 0z" fill="var(--brass)"/><path d="M264 104a26 34 0 0 1 52 0z" fill="var(--dark)"/>' +
     '<rect x="70" y="182" width="260" height="14" rx="4" fill="var(--dark)"/><path d="M104 196l-14 70h10l18-70zM296 196l14 70h-10l-18-70z" fill="var(--dark)"/>' +
     '<path d="M180 182c-6-12-2-26 20-26s26 14 20 26z" fill="var(--clay)"/><rect x="120" y="172" width="34" height="10" rx="5" fill="var(--paper)"/><rect x="248" y="172" width="34" height="10" rx="5" fill="var(--paper)"/>' +
-    '<rect x="30" y="170" width="34" height="80" rx="8" fill="var(--clay)"/><rect x="336" y="170" width="34" height="80" rx="8" fill="var(--clay)"/>'
+    '<rect x="30" y="170" width="34" height="80" rx="8" fill="var(--clay)"/><rect x="336" y="170" width="34" height="80" rx="8" fill="var(--clay)"/>',
+    // 8 clay oven and fire
+    '<rect width="400" height="300" fill="var(--dark)"/><rect y="236" width="400" height="64" fill="var(--clay)" opacity=".5"/>' +
+    '<path d="M96 236V150a104 104 0 0 1 208 0v86z" fill="var(--clay)"/><path d="M136 236v-74a64 64 0 0 1 128 0v74z" fill="var(--dark)"/>' +
+    '<path d="M200 236c-30 0-44-20-36-44 4 10 10 12 14 8-6-22 8-40 22-52 0 22 30 30 30 60 0 18-12 28-30 28z" fill="var(--brass)"/>' +
+    '<path d="M200 236c-14 0-20-10-16-22 6 6 10 0 14-14 8 8 16 14 16 24 0 8-6 12-14 12z" fill="var(--paper)" opacity=".85"/>' +
+    '<circle cx="48" cy="60" r="3" fill="var(--brass)"/><circle cx="350" cy="92" r="2" fill="var(--brass)"/><circle cx="322" cy="40" r="2.500" fill="var(--sand)" opacity=".6"/>',
+    // 9 plate from above
+    '<rect width="400" height="300" fill="var(--sand)"/><circle cx="200" cy="150" r="118" fill="var(--paper)"/><circle cx="200" cy="150" r="84" fill="var(--tint)"/>' +
+    '<circle cx="178" cy="138" r="30" fill="var(--clay)"/><path d="M206 176c18-6 40 0 44 18-16 10-38 6-44-18z" fill="var(--sage)"/><circle cx="232" cy="128" r="14" fill="var(--brass)"/><circle cx="212" cy="108" r="6" fill="var(--sage)"/>' +
+    '<rect x="44" y="70" width="7" height="160" rx="3.500" fill="var(--dark)"/><rect x="349" y="70" width="7" height="160" rx="3.500" fill="var(--dark)"/><path d="M340 70h25v44a12.500 12.500 0 0 1-25 0z" fill="var(--dark)"/>',
+    // 10 bread and bowls
+    '<rect width="400" height="300" fill="var(--clay)"/><circle cx="150" cy="160" r="96" fill="var(--sand)"/>' +
+    '<circle cx="120" cy="130" r="9" fill="var(--brass)" opacity=".7"/><circle cx="176" cy="190" r="12" fill="var(--brass)" opacity=".7"/><circle cx="184" cy="120" r="6" fill="var(--brass)" opacity=".7"/><circle cx="110" cy="196" r="7" fill="var(--brass)" opacity=".7"/>' +
+    '<circle cx="306" cy="104" r="52" fill="var(--dark)"/><circle cx="306" cy="104" r="38" fill="var(--brass)"/><circle cx="318" cy="226" r="40" fill="var(--paper)"/><circle cx="318" cy="226" r="28" fill="var(--sage)"/>',
+    // 11 tooth and glass
+    '<rect width="400" height="300" fill="var(--tint)"/><circle cx="170" cy="150" r="112" fill="var(--sage)" opacity=".55"/>' +
+    '<path transform="translate(20 -4)" d="M150 70C120 55 85 75 88 120c2 30 12 50 16 80 3 22 8 40 18 40 14 0 10-50 28-50s14 50 28 50c10 0 15-18 18-40 4-30 14-50 16-80 3-45-32-65-62-50z" fill="var(--paper)"/>' +
+    '<path d="M296 150h56l-6 86a8 8 0 0 1-8 7h-28a8 8 0 0 1-8-7z" fill="var(--paper)" opacity=".7"/><path d="M299 190h50l-3 46a8 8 0 0 1-8 7h-28a8 8 0 0 1-8-7z" fill="var(--sage)"/>' +
+    '<path d="M318 58l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="var(--brass)"/><rect y="243" width="400" height="57" fill="var(--sand)" opacity=".7"/>',
+    // 12 a smile
+    '<rect width="400" height="300" fill="var(--sage)"/><circle cx="200" cy="150" r="104" fill="var(--paper)"/>' +
+    '<circle cx="166" cy="126" r="9" fill="var(--dark)"/><circle cx="234" cy="126" r="9" fill="var(--dark)"/><path d="M152 166a50 50 0 0 0 96 0" fill="none" stroke="var(--dark)" stroke-width="9" stroke-linecap="round"/>' +
+    '<circle cx="58" cy="62" r="18" fill="var(--brass)"/><circle cx="346" cy="244" r="26" fill="var(--clay)"/>',
+    // 13 waiting room
+    '<rect width="400" height="300" fill="var(--sand)"/><rect y="220" width="400" height="80" fill="var(--tint)"/>' +
+    '<circle cx="300" cy="84" r="30" fill="var(--paper)"/><path d="M300 66v18l12 8" fill="none" stroke="var(--dark)" stroke-width="4" stroke-linecap="round"/>' +
+    '<rect x="40" y="150" width="190" height="70" rx="14" fill="var(--sage)"/><rect x="28" y="176" width="214" height="52" rx="12" fill="var(--dark)"/><rect x="44" y="228" width="8" height="22" fill="var(--dark)"/><rect x="218" y="228" width="8" height="22" fill="var(--dark)"/>' +
+    '<rect x="296" y="196" width="50" height="54" rx="8" fill="var(--clay)"/><path d="M321 196c-4-40-30-56-44-60 6 26 20 44 44 60zM321 196c2-44 26-64 40-70-2 30-14 52-40 70zM321 196c-2-30 0-56 4-76 8 22 6 50-4 76z" fill="var(--sage)"/>',
+    // 14 mountains and a wadi pool
+    '<rect width="400" height="300" fill="var(--sand)"/><circle cx="300" cy="74" r="34" fill="var(--brass)"/>' +
+    '<path d="M0 220l90-130 70 90 60-70 180 110z" fill="var(--clay)"/><path d="M0 240l130-110 80 80 70-50 120 80z" fill="var(--dark)"/>' +
+    '<rect y="236" width="400" height="64" fill="var(--dark)"/><path d="M60 300c20-40 120-52 200-44s110 30 120 44z" fill="var(--sage)"/><path d="M130 274h90M240 284h60" stroke="var(--paper)" stroke-width="3" stroke-linecap="round" opacity=".6"/>',
+    // 15 camp under the stars
+    '<rect width="400" height="300" fill="var(--dark)"/><circle cx="312" cy="66" r="26" fill="var(--brass)"/><circle cx="324" cy="58" r="24" fill="var(--dark)"/>' +
+    '<g fill="var(--paper)" opacity=".8"><circle cx="50" cy="40" r="2"/><circle cx="120" cy="80" r="1.500"/><circle cx="190" cy="34" r="2"/><circle cx="250" cy="110" r="1.500"/><circle cx="84" cy="130" r="1.500"/><circle cx="368" cy="140" r="2"/></g>' +
+    '<path d="M0 240c80-40 160-30 240-6s110 10 160-8v74H0z" fill="var(--clay)"/><path d="M130 250l64-92 64 92z" fill="var(--sand)"/><path d="M194 158l22 92h-44z" fill="var(--dark)" opacity=".75"/>' +
+    '<circle cx="300" cy="246" r="9" fill="var(--brass)"/>',
+    // 16 a marked trail
+    '<rect width="400" height="300" fill="var(--tint)"/><path d="M0 300V190l110-90 80 70 70-100 140 130v100z" fill="var(--sage)"/><path d="M260 70l34 32-26 8-22-12z" fill="var(--paper)"/>' +
+    '<path d="M60 290c40-30 110-20 120-50s-60-30-40-60 100-20 118-70" fill="none" stroke="var(--brass)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>' +
+    '<rect x="256" y="42" width="4" height="34" fill="var(--dark)"/><path d="M260 42l26 9-26 9z" fill="var(--clay)"/><circle cx="60" cy="290" r="8" fill="var(--dark)"/>'
   ];
   function art(n) {
     n = ((n % ARTS.length) + ARTS.length) % ARTS.length;
@@ -492,6 +533,7 @@
     { id: 'mono', name: 'Stone and black', c: ['#f6f5f2', '#eceae5', '#141414', '#63615c', '#161616', '#141414', '#ffffff', '#dcdad3', '#141414', '#d6d2c8', '#a8a39a', '#bdbab2', '#77736b'] },
     { id: 'rose', name: 'Rose and plum', c: ['#fbf6f4', '#f4e8e4', '#2b1a22', '#6d5a62', '#3b1f2b', '#9c3f5b', '#f0b3a8', '#ecd5d8', '#7d2c46', '#e8cfc0', '#d98f86', '#c9a9b6', '#d9a441'] },
     { id: 'sea', name: 'Sea and sand', c: ['#f5f8f7', '#e5eeec', '#10262b', '#52666a', '#0f3440', '#0d6f7a', '#7fd6cf', '#cfe3e0', '#0a5660', '#d9d3bd', '#e39b6c', '#8fbdb8', '#e6b84f'] },
+    { id: 'ember', name: 'Linen and ember', c: ['#f4eee4', '#e8dfcf', '#231a15', '#5c4f46', '#1a1817', '#a9482b', '#e2c084', '#dccdb4', '#8a3920', '#e1d3bb', '#c4693f', '#a39b78', '#c9a05a'] },
     { id: 'sunset', name: 'Sunset', c: ['#fff8f0', '#fdebd8', '#2a1a12', '#735c4f', '#3a1d10', '#c23f18', '#ffb45c', '#f8d9b8', '#a53310', '#f1cf9f', '#e8855a', '#c7b27c', '#f2a93b'] }
   ];
   var PVARS = ['paper', 'tint', 'ink', 'muted', 'dark', 'accent', 'pop-d', 'tone3', 'pop-s', 'sand', 'clay', 'sage', 'brass'];
@@ -502,6 +544,9 @@
     { id: 'bricolage', name: 'Bricolage', sub: 'with Figtree', d: "'Bricolage Grotesque', system-ui, sans-serif", b: "'Figtree', system-ui, sans-serif", w: 600, ls: '-0.035em', q: 'family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Figtree:wght@400;500;600' },
     { id: 'playfair', name: 'Playfair', sub: 'with Source Sans', d: "'Playfair Display', Georgia, serif", b: "'Source Sans 3', system-ui, sans-serif", w: 500, ls: '-0.015em', q: 'family=Playfair+Display:ital,wght@0,500;1,500&family=Source+Sans+3:wght@400;500;600' },
     { id: 'sora', name: 'Sora', sub: 'with Manrope', d: "'Sora', system-ui, sans-serif", b: "'Manrope', system-ui, sans-serif", w: 600, ls: '-0.04em', q: 'family=Manrope:wght@400;500;600&family=Sora:wght@500;600' },
+    { id: 'gloock', name: 'Gloock', sub: 'with Schibsted', d: "'Gloock', Georgia, serif", b: "'Schibsted Grotesk', system-ui, sans-serif", w: 400, ls: '-0.015em', q: 'family=Gloock&family=Schibsted+Grotesk:wght@400;500;600' },
+    { id: 'jakarta', name: 'Jakarta', sub: 'one family', d: "'Plus Jakarta Sans', system-ui, sans-serif", b: "'Plus Jakarta Sans', system-ui, sans-serif", w: 700, ls: '-0.035em', q: 'family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,700' },
+    { id: 'shoulders', name: 'Big Shoulders', sub: 'with Hanken', d: "'Big Shoulders Display', Impact, sans-serif", b: "'Hanken Grotesk', system-ui, sans-serif", w: 800, ls: '0', q: 'family=Big+Shoulders+Display:wght@700;800&family=Hanken+Grotesk:wght@400;500;600' },
     { id: 'cormorant', name: 'Cormorant', sub: 'with Jost', d: "'Cormorant Garamond', Georgia, serif", b: "'Jost', system-ui, sans-serif", w: 500, ls: '-0.01em', q: 'family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500;600' }
   ];
   var SHAPES = { sharp: ['2px', '2px', '0px'], soft: ['10px', '10px', '120px'], round: ['14px', '999px', '200px'] };
@@ -589,5 +634,5 @@
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
   window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
-    palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page };
+    templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page };
 })();

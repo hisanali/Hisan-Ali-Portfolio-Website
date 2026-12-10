@@ -91,7 +91,7 @@ a { color: inherit; }
 .v-cover .hero-in { grid-template-columns: minmax(0, 1fr); position: static; }
 .v-cover .hero-copy { position: relative; z-index: 2; max-width: 780px; }
 .v-cover .hero-pic { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
-.v-cover .hero-pic::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgba(18, 30, 26, 0.9) 8%, rgba(18, 30, 26, 0.45) 55%, rgba(18, 30, 26, 0.2)); }
+.v-cover .hero-pic::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, color-mix(in srgb, var(--dark) 92%, #000 0%) 0%, color-mix(in srgb, var(--dark) 88%, transparent) 10%, color-mix(in srgb, var(--dark) 45%, transparent) 55%, color-mix(in srgb, var(--dark) 18%, transparent)); }
 .v-cover .btn { color: var(--on-pop-d); }
 .v-cover .btn-ghost { color: var(--fg); }
 

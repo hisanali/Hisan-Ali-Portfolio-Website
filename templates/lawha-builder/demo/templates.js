@@ -1,0 +1,120 @@
+/* Lawha — ready-made sites to start from. Each one is plain data built from the same sections
+   as everything else, so every word, picture, page and colour can be changed afterwards.
+   Three follow designs from the showroom (Tannour, Calma Dental, Wadi Trails). All businesses are fictional. */
+(function () {
+  'use strict';
+  var B = window.LawhaBlocks;
+  function S(type, o, props) { var s = B.make(type, o || {}); Object.keys(props || {}).forEach(function (k) { s.props[k] = props[k]; }); return s; }
+  function pics(list) { return list.map(function (x) { return { pic: { art: x[0] }, title: x[1], meta: x[2] }; }); }
+  function pairs(a, b, list) { return list.map(function (x) { var o = {}; o[a] = x[0]; o[b] = x[1]; return o; }); }
+  function quotes(list) { return list.map(function (x) { return { quote: x[0], name: x[1], role: x[2] }; }); }
+  function price(name, amount, per, text, points, cta, key) { return { name: name, price: amount, per: per, text: text, points: points.join('<br>'), cta: cta, key: !!key }; }
+  function site(id, name, theme, head, foot, pages) {
+    var h = S('header', head.o, head.p), f = S('footer', foot.o, foot.p);
+    return {
+      v: 1, tpl: id, name: name, logo: { img: null, h: 40 }, theme: Object.assign(B.theme0(), theme),
+      pages: pages.map(function (p, i) { return { id: i ? 'p' + B.uid().slice(1) : 'home', name: p[0], sections: [h].concat(p[1], [f]) }; })
+    };
+  }
+  var soc = [{ k: 'instagram', u: 'https://instagram.com/' }, { k: 'whatsapp', u: 'https://wa.me/96800000000' }];
+
+  B.templates.push({
+    id: 'sahab', name: 'Sahab Interiors', kind: 'Interior design studio', from: '',
+    about: 'One long page with services, a gallery, prices and a contact form.',
+    build: function () {
+      return site('sahab', 'Sahab Interiors', {}, {}, { o: { tone: 'dark' } }, [['Home', [
+        S('hero', { tone: 'tint' }), S('stats', { pad: 's' }), S('about'), S('services', { tone: 'tint' }), S('gallery', { variant: 'mosaic' }),
+        S('quotes', { tone: 'dark' }), S('prices'), S('faq', { tone: 'tint', variant: 'aside' }), S('contact')
+      ]]]);
+    }
+  });
+
+  B.templates.push({
+    id: 'tannour', name: 'Tannour', kind: 'Restaurant', from: 'Tannour',
+    about: 'A ten-seat fire kitchen: home, menu and a page for booking.',
+    build: function () {
+      return site('tannour', 'Tannour', { palette: 'ember', fonts: 'gloock', shape: 'sharp' },
+        { p: { logo: 'Tannour', cta: 'Book a seat' } },
+        { o: { tone: 'dark' }, p: { logo: 'Tannour', line: 'Ten seats around one clay oven, Muttrah.', small: '© 2026 Tannour Table LLC · CR 1234567', reach: '+968 2400 0000 · table@tannour.example', social: soc } },
+        [['Home', [
+          S('hero', { variant: 'cover', tone: 'dark' }, { eyebrow: 'Fire kitchen · Muttrah', title: 'Ten seats. <i>One fire.</i>', text: 'Everything on the menu passes through a clay oven we light at noon. You sit at the counter and watch it happen.', cta: 'Book a seat', cta2: 'See the place', pic: { art: 8 }, note: 'Two sittings a night · Tuesday to Sunday' }),
+          S('stats', { pad: 's' }, { items: pairs('num', 'label', [['10', 'Seats at the counter'], ['7', 'Courses each evening'], ['480°', 'Heat of the oven floor'], ['2019', 'Fire first lit']]) }),
+          S('about', { variant: 'left' }, { eyebrow: 'The kitchen', title: 'A menu that follows the boats and the farms, not a printed card.', text: 'Chef Salim Al Harthy grew up baking bread in his grandmother’s tannour in Nizwa. The restaurant is that oven, made bigger, with a counter built around it.', text2: 'Fish comes from the Muttrah market each morning. Vegetables come from two farms in Barka. When something runs out, the course changes.', name: 'Salim Al Harthy', role: 'Chef and owner', pic: { art: 10 } }),
+          S('services', { tone: 'tint', variant: 'rows' }, { eyebrow: 'Tonight', title: 'Three things the oven does best', text: 'The full menu changes weekly. These rarely leave.', items: pairs('title', 'text', [['Bread, straight from the wall', 'Slapped onto the oven wall and served in under a minute, with smoked butter and date vinegar.'], ['Kingfish over coals', 'Line-caught, salted for an hour, cooked on the embers and finished with dried lime.'], ['Lamb shoulder, eight hours', 'Wrapped in banana leaf and buried at the back of the oven from early morning.']]) }),
+          S('gallery', { variant: 'strip' }, { eyebrow: 'The room', title: 'Counter, fire and not much else', items: pics([[8, 'The oven', 'Built by hand in 2019'], [9, 'Course four', 'Kingfish, dried lime'], [10, 'Bread and dips', 'Every sitting'], [7, 'The counter', 'Ten seats'], [0, 'The courtyard', 'For coffee after'], [6, 'The pantry', 'Pickles and vinegars']]) }),
+          S('quotes', { tone: 'dark', variant: 'big' }, { eyebrow: 'Guests', title: 'What people say on the way out', items: quotes([['The best bread I have eaten in Oman, and I watched it being made half a metre away.', 'Noor Al Zadjali', 'Dinner for two'], ['No menu to read, no decisions to make. We just sat down and were looked after.', 'James Whitfield', 'Visiting from Dubai'], ['We booked the whole counter for my father’s birthday. He still talks about the lamb.', 'Aisha Al Kindi', 'Private evening']]) }),
+          S('cta', {}, { title: 'Seats go quickly at the weekend', text: 'Book up to four weeks ahead. Tell us about allergies and we will cook around them.', cta: 'Book a seat' })
+        ]], ['Menu', [
+          S('title', { tone: 'tint' }, { eyebrow: 'Menu', title: 'One menu, cooked for everyone at once', text: 'Seven courses, about two and a half hours. Prices are per guest in Omani rial.' }),
+          S('prices', { variant: 'list' }, { eyebrow: 'This week', title: 'Choose a sitting', text: 'Service and water are included.', items: [
+            price('Early sitting', 'OMR 24', 'per guest, 6:30 pm', 'Five courses, home by nine.', ['Bread and three dips', 'Fish or lamb as the main', 'Dessert from the cooling oven'], 'Book early'),
+            price('Full fire', 'OMR 32', 'per guest, 8:45 pm', 'The whole menu at an easy pace.', ['Seven courses', 'Fish and lamb', 'Omani coffee and dates to finish'], 'Book full fire', true),
+            price('Whole counter', 'OMR 290', 'up to ten guests', 'The restaurant to yourselves.', ['Menu planned with the chef', 'Any evening except Friday', 'Cake and flowers arranged on request'], 'Ask about a date')] }),
+          S('faq', { tone: 'tint' }, { eyebrow: 'Before you come', title: 'Good to know', items: pairs('q', 'a', [['Can you cook for vegetarians?', 'Yes, with two days’ notice. The oven is just as good to aubergine and pumpkin as it is to lamb.'], ['Is there a children’s menu?', 'The early sitting welcomes children over eight, at half price for five smaller courses.'], ['Do you serve alcohol?', 'No. We make our own drinks: smoked laban, hibiscus and a cold-brewed karak.'], ['Where do I park?', 'There is free parking behind the fish market, a three-minute walk from the door.']]) })
+        ]], ['Book', [
+          S('contact', {}, { eyebrow: 'Book', title: 'Reserve a seat at the counter', text: 'Send a date and the number of guests. We reply the same day to confirm.', phone: '+968 2400 0000', email: 'table@tannour.example', address: 'Lane 12, behind the fish market<br>Muttrah, Muscat', hours: 'Tuesday to Sunday<br>Sittings at 6:30 and 8:45 pm', send: 'Ask for a table', place: 'Tannour' })
+        ]]]);
+    }
+  });
+
+  B.templates.push({
+    id: 'calma', name: 'Calma Dental', kind: 'Dental clinic', from: 'Calma Dental',
+    about: 'A friendly clinic: home, treatments with prices, the team and booking.',
+    build: function () {
+      return site('calma', 'Calma Dental', { palette: 'sea', fonts: 'jakarta', shape: 'round' },
+        { p: { logo: 'Calma', cta: 'Book a check-up' } },
+        { o: { tone: 'dark', variant: 'center' }, p: { logo: 'Calma', line: 'Family dentistry in Al Khuwair, Muscat.', small: '© 2026 Calma Dental Clinic LLC · MOH licence 0000', reach: '+968 2400 0000 · hello@calma.example', social: soc } },
+        [['Home', [
+          S('hero', { tone: 'tint' }, { eyebrow: 'Family dental clinic · Al Khuwair', title: 'Calm, gentle dentistry <i>for the whole family.</i>', text: 'Unhurried appointments, clear prices and dentists who explain before they start. Most new patients are seen within the week.', cta: 'Book a check-up', cta2: 'See the clinic', pic: { art: 12 }, note: 'Open six days · Evening appointments' }),
+          S('stats', { pad: 's' }, { items: pairs('num', 'label', [['12 yrs', 'Looking after Muscat families'], ['9,400', 'Patients on our books'], ['4.9', 'Average rating from 800 reviews'], ['Same day', 'Appointments for toothache']]) }),
+          S('services', {}, { eyebrow: 'Treatments', title: 'Most of what a family needs, under one roof', text: 'For anything unusual we refer you to a specialist we trust.', items: pairs('title', 'text', [['Check-ups and cleaning', 'A full look, X-rays when needed and a proper clean. Forty unhurried minutes.'], ['Fillings and repairs', 'Tooth-coloured fillings, crowns and root canal care, numbed properly first.'], ['Braces and aligners', 'Clear aligners and fixed braces for teenagers and adults, with a price for the whole course.']]) }),
+          S('steps', { tone: 'tint' }, { eyebrow: 'First visit', title: 'What happens when you come in', items: pairs('title', 'text', [['Tell us what hurts', 'A few questions at the desk. No forms to fill in on a clipboard.'], ['A careful look', 'Your dentist checks every tooth and shows you the pictures on screen.'], ['A written plan', 'What needs doing, what can wait and what each part costs.'], ['Only then, treatment', 'Nothing starts until you have said yes to the plan.']]) }),
+          S('quotes', {}, { eyebrow: 'Patients', title: 'From people who used to dread the dentist', items: quotes([['My daughter asked when she could go back. I never thought I would write that about a dentist.', 'Fatma Al Riyami', 'Mother of two'], ['They told me the price before starting and it did not change. The filling was painless.', 'Rahul Menon', 'Patient since 2021'], ['I had avoided dentists for ten years. Dr Huda took an hour just to talk it through first.', 'Sultan Al Habsi', 'Nervous patient']]) }),
+          S('cta', { tone: 'dark' }, { title: 'Toothache today?', text: 'Call before noon and we will see you the same day. Check-ups can be booked online at any hour.', cta: 'Book a check-up' })
+        ]], ['Treatments', [
+          S('title', { tone: 'tint' }, { eyebrow: 'Treatments and prices', title: 'Know the cost before you sit down', text: 'Prices in Omani rial. Most insurers are accepted; bring your card and we handle the claim.' }),
+          S('prices', {}, { eyebrow: 'Common visits', title: 'Three places to start', text: 'A full price list is at the front desk and sent with every plan.', items: [
+            price('Check-up', 'OMR 15', 'per visit', 'For anyone new, or due a look.', ['Full examination', 'X-rays if needed', 'Written plan and prices'], 'Book a check-up'),
+            price('Check-up and clean', 'OMR 32', 'about 40 minutes', 'What most people need twice a year.', ['Everything in a check-up', 'Scale and polish', 'Advice you can actually follow'], 'Book this visit', true),
+            price('Whitening', 'OMR 120', 'full course', 'Done at home with trays made for you.', ['Moulds taken in clinic', 'Two weeks of gel', 'Review visit included'], 'Ask about whitening')] }),
+          S('faq', { tone: 'tint', variant: 'aside' }, { eyebrow: 'Questions', title: 'Asked at the front desk', items: pairs('q', 'a', [['Do you treat children?', 'From the first tooth. Children under six have a short, playful first visit at no charge.'], ['I am nervous. What can you do?', 'Tell us when you book. We allow extra time, explain each step and stop whenever you raise a hand.'], ['Which insurers do you accept?', 'Most of the large ones in Oman. Call with your card and we will check in two minutes.'], ['Can I pay in parts?', 'For braces, aligners and larger plans, yes: monthly, with no interest.']]) })
+        ]], ['Team', [
+          S('title', {}, { eyebrow: 'The team', title: 'Four dentists, one way of working', text: 'Explain first, treat second, and never rush.' }),
+          S('about', {}, { eyebrow: 'Our lead dentist', title: 'A clinic started by someone who was afraid of dentists.', text: 'Dr Huda Al Maskari opened Calma in 2014 with one chair and a rule: nobody is treated until they understand the plan. The clinic now has four dentists and the same rule.', text2: 'Every room has a screen so you can see what we see, and a ceiling worth looking at.', name: 'Dr Huda Al Maskari', role: 'Founder and lead dentist', pic: { art: 13 } }),
+          S('gallery', { tone: 'tint', variant: 'grid' }, { eyebrow: 'The clinic', title: 'A look around before you visit', items: pics([[13, 'Waiting room', 'Quiet, with good tea'], [11, 'Treatment room 2', 'Screens at every chair'], [12, 'Children’s corner', 'Books and a fish tank'], [3, 'Morning light', 'East-facing rooms'], [1, 'Front desk', 'Open from 8'], [4, 'The entrance', 'Ground floor, step-free']]) })
+        ]], ['Book', [
+          S('contact', {}, { eyebrow: 'Book', title: 'Book a visit', text: 'Send a preferred day and we will call to confirm a time.', phone: '+968 2400 0000', email: 'hello@calma.example', address: 'Building 41, Dohat Al Adab Street<br>Al Khuwair, Muscat', hours: 'Saturday to Thursday, 8 to 8<br>Friday closed', send: 'Request an appointment', place: 'Calma Dental' })
+        ]]]);
+    }
+  });
+
+  B.templates.push({
+    id: 'wadi', name: 'Wadi Trails', kind: 'Adventure tours', from: 'Wadi Trails',
+    about: 'Guided hikes and camps: home, trips with prices and a contact page.',
+    build: function () {
+      return site('wadi', 'Wadi Trails', { palette: 'sunset', fonts: 'shoulders', shape: 'soft', size: 'l' },
+        { o: { variant: 'split' }, p: { logo: 'Wadi Trails', cta: 'Plan a trip' } },
+        { o: { tone: 'dark' }, p: { logo: 'Wadi Trails', line: 'Small-group hikes, swims and camps across Oman.', small: '© 2026 Wadi Trails LLC · Tourism licence 0000', reach: '+968 9000 0000 · go@waditrails.example', social: soc } },
+        [['Home', [
+          S('hero', { variant: 'cover', tone: 'dark' }, { eyebrow: 'Guided trips · Oman', title: 'Where the mountains hide the <i>water.</i>', text: 'Day hikes, canyon swims and nights under the stars, led by guides who grew up in these valleys. Eight people at most.', cta: 'Plan a trip', cta2: 'See the trips', pic: { art: 14 }, note: 'October to April · Pick-up from Muscat' }),
+          S('stats', { pad: 's' }, { items: pairs('num', 'label', [['8', 'People at most per group'], ['23', 'Routes we know by heart'], ['11', 'Local guides, all first-aid trained'], ['0', 'Bags of rubbish left behind']]) }),
+          S('services', { tone: 'tint' }, { eyebrow: 'Ways to go', title: 'Pick how far you want to walk', text: 'Every trip includes transport, food, water and the right kit.', items: pairs('title', 'text', [['Wadi day', 'An easy walk and a long swim. Good for families and first-timers; back in Muscat for dinner.'], ['Ridge hike', 'A full day on the old donkey paths of Jebel Akhdar, with lunch in a mountain village.'], ['Two-day camp', 'Hike in, cook on a fire, sleep on the plateau and wake up above the clouds.']]) }),
+          S('gallery', { variant: 'mosaic' }, { eyebrow: 'Out there', title: 'Places we keep going back to', items: pics([[14, 'Wadi Shab', 'Swim to the hidden cave'], [15, 'Jebel Shams', 'Camp on the rim'], [16, 'Balcony walk', 'Four hours, big views'], [5, 'Misfat Al Abriyeen', 'Village and falaj'], [0, 'Wahiba edge', 'Sunset dune walk'], [4, 'Bimmah', 'Sinkhole stop']]) }),
+          S('steps', { tone: 'tint', variant: 'line' }, { eyebrow: 'How it works', title: 'From message to mountain', items: pairs('title', 'text', [['Tell us your dates', 'And how fit the group is. We suggest two or three routes.'], ['We sort the rest', 'Permits, 4x4s, food and kit. You get a short packing list.'], ['Pick-up at dawn', 'From your door in Muscat, with coffee already in the car.'], ['Photos the next day', 'Your guide carries a camera so you can leave yours behind.']]) }),
+          S('quotes', { tone: 'dark' }, { eyebrow: 'Trip reports', title: 'Told around the fire', items: quotes([['Our guide Hamed knew every family in the village. It felt like visiting with a friend, not a tour.', 'Laura Brandt', 'Ridge hike'], ['The kids swam into the cave and have not stopped talking about it. Perfectly paced for them.', 'Yousuf Al Lawati', 'Wadi day, family of five'], ['Waking up on the rim of Jebel Shams was the best morning of our year in Oman.', 'Priya Nair', 'Two-day camp']]) }),
+          S('cta', {}, { title: 'The season is short. Dates fill up.', text: 'Tell us when you are free and how far you like to walk. We answer within a day.', cta: 'Plan a trip' })
+        ]], ['Trips', [
+          S('title', { tone: 'tint' }, { eyebrow: 'Trips and prices', title: 'Three trips, all-inclusive', text: 'Prices per person in Omani rial, for groups of four or more. Smaller groups are welcome; ask for a quote.' }),
+          S('prices', {}, { eyebrow: 'This season', title: 'Choose your distance', text: 'Transport, food, water, kit and a guide are always included.', items: [
+            price('Wadi day', 'OMR 35', 'per person', 'Easy. Ages six and up.', ['Pick-up at 7 am', 'Two-hour walk, long swim', 'Picnic lunch by the pools'], 'Ask about dates'),
+            price('Ridge hike', 'OMR 48', 'per person', 'Moderate. Six hours on foot.', ['Pick-up at 5:30 am', 'Village lunch', 'Back by sunset'], 'Ask about dates', true),
+            price('Two-day camp', 'OMR 110', 'per person', 'Moderate. One night out.', ['Tents, mats and sleeping bags', 'Dinner and breakfast on the fire', 'Sunrise on the rim'], 'Ask about dates')] }),
+          S('faq', {}, { eyebrow: 'Before you book', title: 'Fair questions', items: pairs('q', 'a', [['How fit do I need to be?', 'For a wadi day, able to walk for two hours. For the ridge and the camp, comfortable with a long day on uneven ground.'], ['What if it rains?', 'Wadis flood quickly, so we never take the risk. We move the date or refund you in full.'], ['Do you run private trips?', 'Yes. Most of our trips are private groups: families, offices and friends visiting.'], ['What should I bring?', 'Shoes that can get wet, a hat and a change of clothes. We bring everything else.']]) })
+        ]], ['Contact', [
+          S('contact', {}, { eyebrow: 'Contact', title: 'Plan a trip', text: 'Dates, group size and how far you like to walk. That is all we need to start.', phone: '+968 9000 0000', email: 'go@waditrails.example', address: 'Meet-up point: Al Mouj car park<br>Muscat, Oman', hours: 'Messages answered daily, 7 to 9<br>Trips run October to April', send: 'Send trip request', place: 'Wadi Trails meet-up point' })
+        ]]]);
+    }
+  });
+
+  B.starter = function () { return B.templates[0].build(); };
+})();

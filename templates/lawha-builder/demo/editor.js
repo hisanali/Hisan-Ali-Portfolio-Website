@@ -77,6 +77,7 @@
   function upgrade(d) {
     if (!d.logo) d.logo = { img: null, h: 40 };
     d.theme = Object.assign(B.theme0(), d.theme || {});
+    if (!d.tpl) d.tpl = 'sahab';
     d.pages.forEach(function (p) {
       if (!p.name) p.name = 'Page';
       p.sections.forEach(function (x) {
@@ -745,6 +746,7 @@
     flush();
     var first = site.pages.length === 1, p = B.page(kind, site);
     p.name = freeName(kind === 'blank' ? 'New page' : p.name);
+    p.sections.forEach(function (x) { if (x.type === 'title' && x.props.eyebrow === 'Sahab Interiors') x.props.eyebrow = esc(site.name || p.name); });
     site.pages.push(p); commit();
     $('#kinds').hidden = true; $('#page-new').setAttribute('aria-expanded', 'false');
     goPage(site.pages.length - 1);
@@ -1256,8 +1258,44 @@
   $('#redo').addEventListener('click', function () { step(1); });
   $('#preview').addEventListener('click', function () { setMode(mode === 'edit' ? 'preview' : 'edit'); });
   $('#reset').addEventListener('click', function () {
-    flush(); site = B.starter(); cur = 0; renaming = null; sel = null; selB = selPic = null; commit(); render(); syncName(); win.scrollTo(0, 0);
+    flush(); site = B.template(site.tpl).build(); cur = 0; renaming = null; sel = null; selB = selPic = null; goal = null; commit(); render(); syncName(); win.scrollTo(0, 0);
     toast('Back to the starting site', 'Undo', function () { step(-1); });
+  });
+  /* templates: a small live preview of each, drawn with the real sections */
+  var tplEl = $('#tpl'), tplBuilt = false;
+  function tplOpen() {
+    if (!tplBuilt) {
+      tplBuilt = true;
+      $('#tpl-grid').innerHTML = B.templates.map(function (t) {
+        var d = t.build(), c = B.context(d, 0);
+        var page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="' + escA(B.fontURL(d.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css">' +
+          '<style>:root{' + B.themeCSS(d.theme) + '}html{overflow:hidden}</style></head><body>' + d.pages[0].sections.slice(0, 4).map(function (x) { return B.html(x, c); }).join('') + '</body></html>';
+        return '<article class="tpl-card' + (t.id === site.tpl ? ' is-on' : '') + '"><div class="tpl-shot"><iframe tabindex="-1" aria-hidden="true" scrolling="no" srcdoc="' + escA(page) + '"></iframe></div>' +
+          '<div class="tpl-meta"><div><h3>' + t.name + '</h3><p>' + t.kind + ' \u00b7 ' + d.pages.length + (d.pages.length === 1 ? ' page' : ' pages') + '</p></div>' +
+          '<button type="button" class="tb tb-main" data-tpl="' + t.id + '">Use this<span class="sr"> template: ' + t.name + '</span></button></div><p class="tpl-about">' + t.about + (t.from ? ' Follows the ' + t.from + ' design in the showroom.' : '') + '</p></article>';
+      }).join('');
+    }
+    $$('.tpl-card', tplEl).forEach(function (c) { c.classList.toggle('is-on', $('[data-tpl]', c).dataset.tpl === site.tpl); });
+    sheet(null);
+    if (tplEl.showModal) tplEl.showModal(); else tplEl.setAttribute('open', '');
+  }
+  function tplClose() { if (tplEl.close) tplEl.close(); else tplEl.removeAttribute('open'); }
+  function tplUse(id) {
+    var t = B.template(id);
+    flush(); if (mode !== 'edit') setMode('edit');
+    site = t.build(); cur = 0; renaming = null; sel = null; selB = selPic = null; goal = null;
+    commit(); render(); syncName(); win.scrollTo(0, 0); tplClose(); dismissCoach();
+    $('#dock-inspect').disabled = true;
+    toast(t.name + ' is ready to edit', 'Undo', function () { step(-1); });
+  }
+  $('#tpl-open').addEventListener('click', tplOpen);
+  $('#tpl-open2').addEventListener('click', tplOpen);
+  $('#tpl-x').addEventListener('click', tplClose);
+  tplEl.addEventListener('click', function (e) {
+    if (e.target === tplEl) { tplClose(); return; }   // a click on the backdrop
+    var b = e.target.closest('[data-tpl]'), c = !b && e.target.closest('.tpl-shot');
+    if (c) b = $('[data-tpl]', c.parentNode);
+    if (b) tplUse(b.dataset.tpl);
   });
   $('#site-name').addEventListener('input', function (e) { site.name = e.target.value.trim(); soon(); if (!sel) inspector(); });
   $('#site-name').addEventListener('blur', function () { flush(); syncName(); });
@@ -1306,5 +1344,5 @@
     list.forEach(function (m) { if (used.indexOf('"' + m[0] + '"') > -1) B.media[m[0]] = URL.createObjectURL(m[1]); else Media.drop(m[0]); });
   }).then(boot, boot);
 
-  window.Lawha = { get site() { return site; }, get sel() { return sel; }, get selB() { return selB; }, get scale() { return scale; }, get page() { return cur; }, goPage: goPage, setPic: setPic, setLogo: setLogo };
+  window.Lawha = { get site() { return site; }, get sel() { return sel; }, get selB() { return selB; }, get scale() { return scale; }, get page() { return cur; }, goPage: goPage, useTemplate: tplUse, setPic: setPic, setLogo: setLogo };
 })();
