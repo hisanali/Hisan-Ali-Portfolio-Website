@@ -9,6 +9,7 @@
     "dev:rooms": "npx --yes wrangler@4.158.0 dev --local --config wrangler.local.jsonc --ip 127.0.0.1 --port 8794",
     "test:online": "node scripts/onlinetest.mjs",
     "test:rejoin": "node scripts/rejointest.mjs",
+    "test:protocol": "node scripts/protocoltest.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "build:single": "npm run build && node scripts/build-single.mjs",
@@ -34,7 +35,8 @@
     "test:shop-life": "node scripts/shoplifetest.mjs",
     "test:street-details": "node scripts/streetdetailtest.mjs",
     "test:flicker": "node scripts/flickertest.mjs",
-    "test:version": "node scripts/versiontest.mjs"
+    "test:version": "node scripts/versiontest.mjs",
+    "test:across": "node scripts/acrosstest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

@@ -16,6 +16,7 @@ export class AudioSystem {
   musicOn = true;
   hapticsOn = true;
   private lastStep = 0;
+  private nextTrickle = 0;
   private pendingTheme = 'neighborhood';
   private night = false;
   private winter = false;
@@ -124,6 +125,11 @@ export class AudioSystem {
     [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.16, i * 0.09));
     this.haptic(40);
   }
+  gardenNote(frequency: number) {
+    this.tone(frequency, 0.65, 'sine', 0.14);
+    this.tone(frequency * 2, 0.32, 'sine', 0.04);
+  }
+
   chime() { this.tone(988, 0.25, 'sine', 0.07); this.tone(1319, 0.3, 'sine', 0.05, 0.09); }
   angry() { this.tone(300, 0.2, 'sawtooth', 0.05, 0, 170); }
   deny() { this.tone(160, 0.12, 'square', 0.06); }
@@ -142,6 +148,15 @@ export class AudioSystem {
     if (ctx.currentTime - this.lastStep < 0.2) return;
     this.lastStep = ctx.currentTime;
     this.hiss(0.05, 0.035, 900 + Math.random() * 300);
+  }
+
+  gardenWater(distance: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || distance >= 8 || ctx.currentTime < this.nextTrickle) return;
+    this.nextTrickle = ctx.currentTime + .35 + Math.random() * .45;
+    const volume = (1 - distance / 8) * .055;
+    this.hiss(.32, volume, 1900 + 500 * Math.random());
+    this.tone(820 + Math.random()*150, .095, 'sine', volume*.3, .06, 630);
   }
 
   private startSizzle() {

@@ -310,6 +310,15 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, kind: BubbleKind | '
       ctx.fillStyle = '#2b1d16';
       for (const [x, y] of [[-10, 34], [2, 36], [13, 33], [-4, 26], [8, 25]]) { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }
       break;
+    case 'token':
+      ctx.fillStyle = '#c98a16'; ctx.beginPath(); ctx.ellipse(6, 22, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f2b731'; ctx.beginPath(); ctx.arc(0, -6, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(0, -6, 25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c98a16';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 15; const a = -Math.PI / 2 + (i * Math.PI) / 5; ctx.lineTo(Math.cos(a) * r, -6 + Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill();
+      break;
     case 'boardingpass':
       ctx.fillStyle = '#fdfdf8'; rounded(ctx, -44, -26, 88, 52, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(40,40,60,0.25)'; ctx.lineWidth = 3; rounded(ctx, -44, -26, 88, 52, 7); ctx.stroke();

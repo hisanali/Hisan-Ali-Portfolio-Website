@@ -240,7 +240,9 @@ interface Storefront {
 /** Fine joints share the face they colour, so distance filtering also applies while walking. */
 export function shopSurfaces(w: number, d: number, workWidth: number, wallTop: number, floor: FloorStyle, wall: WallStyle, theme: ThemeDef, seed: number, storefront?: Storefront) {
   const wallBottom = 1.66;
-  const h = wallTop - wallBottom;
+  // A wall top below the panelling (0) leaves the back wall bare: a floor only.
+  const bare = wallTop <= wallBottom;
+  const h = bare ? 0.1 : wallTop - wallBottom;
   const canvas = document.createElement('canvas');
   canvas.width = Math.min(1024, Math.ceil(w * 40));
   const scale = canvas.width / w;
@@ -290,7 +292,7 @@ export function shopSurfaces(w: number, d: number, workWidth: number, wallTop: n
     0, 1,  1, 1,  0, floorBack,  1, floorBack,
     0, wallLower,  1, wallLower,  0, wallUpper,  1, wallUpper,
   ];
-  const indices = [0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7];
+  const indices = bare ? [0, 1, 2, 2, 1, 3] : [0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7];
   if (storefront) {
     for (const { from: [x0, z0], to: [x1, z1], bottom = 0, height } of storefront.runs) {
       const vertex = positions.length / 3;

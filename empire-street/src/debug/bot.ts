@@ -27,7 +27,7 @@ export function installBot(game: Game) {
     if (key === goalKey && path.length) return true;
     goalKey = key;
     (window as any).__botState = key;
-    path = site.nav.findPath(game.player.x, game.player.z, x, z);
+    path = site.findPath(game.player.x, game.player.z, x, z);
     idx = 0;
     stuck = 0; // time spent standing idle must not count against the new target
     return true;
@@ -61,13 +61,14 @@ export function installBot(game: Game) {
     let pad: { site: Site; id: string; x: number; z: number; remaining: number } | null = null;
     for (const s of game.sites) for (const p of s.pads) {
       const remaining = p.def.cost - (s.save.paid[p.id] ?? 0);
-      if (remaining <= save.cash && (!pad || remaining < pad.remaining)) pad = { site: s, id: p.id, x: p.x, z: p.z, remaining };
+      if (remaining <= save.cash && (!pad || remaining < pad.remaining)) pad = { site: s, id: p.id, ...s.toWorld(p), remaining };
     }
     // Hands full is no reason to wait when there is nowhere to put the goods down anyway.
     const carried = new Set(pl.stack.items.map((i) => i.product));
     const canDrop = t.sinks.some((s) => carried.has(s.product) && s.space > 0);
     if (pad && (carry === 0 || !canDrop)) {
-      if (pad.site !== site && Math.abs(pl.x - pad.x) > 12) { game.travel(pad.site.def.id); path = []; goalKey = ''; return; }
+      // A pad in another shop, or across the road, is reached by travelling there.
+      if (pad.site !== site && (Math.abs(pl.x - pad.x) > 12 || pad.site.south !== site.south)) { game.travel(pad.site.def.id); path = []; goalKey = ''; return; }
       if (go(pad.site, pad.x, pad.z, 'pad:' + pad.id)) return;
     }
 

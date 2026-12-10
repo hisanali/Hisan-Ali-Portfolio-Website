@@ -111,6 +111,7 @@ const headings: Record<string, string> = {
   supermarket: 'Market', electronics: 'Electronics', gym: 'Day passes', furniture: 'Furniture',
   hotel: 'Reception', carwash: 'Car wash', petrol: 'Fuel', factory: 'Works', warehouse: 'Freight',
   mall: 'Arcade', airport: 'Departures', pizza: 'Pizza', icecream: 'Ice cream',
+  noodles: 'Noodles', arcade: 'Tokens', boba: 'Bubble tea',
 };
 
 function poster(def: BusinessDef, theme: BusinessDef['theme']) {

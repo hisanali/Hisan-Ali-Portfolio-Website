@@ -23,6 +23,7 @@ import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../
 import { storefrontCoping, storefrontPalette, storefrontPier } from '../gfx/storefront-walls';
 import { glazedWindow, windowGlass, windowWidth, WINDOW_HEAD, WINDOW_SILL } from '../gfx/shop-windows';
 import type { AABB } from './nav';
+import { FAR_FRONT } from './street';
 
 // The building itself: floor, cut-away walls, doorway, sign and fixed decor. Built in
 // site-local coordinates and rebuilt whenever the business is bought or expanded.
@@ -66,6 +67,9 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   warehouse: { floor: 'depot', wall: 'plain', deco: [] },
   mall: { floor: 'terrazzo', wall: 'plain', deco: ['plants', 'art'] },
   airport: { floor: 'terrazzo', wall: 'plain', deco: ['art', 'plants'] },
+  noodles: { floor: 'tile', wall: 'plain', deco: [] },
+  arcade: { floor: 'checker', wall: 'plain', deco: [] },
+  boba: { floor: 'plank', wall: 'plain', deco: [] },
 };
 
 /** Businesses with café tables out on the pavement. */
@@ -125,6 +129,7 @@ function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean,
 }
 
 export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
+  if (def.side === 'south') return buildFarShell(def, owned, theme);
   const t = theme;
   const sh = def.shell;
   const W = sh.w + (expanded && sh.expand ? sh.expand.w : 0);
@@ -453,4 +458,125 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   group.add(sign);
 
   return { group, obstacles, width: W, fashionDisplay, cinemaProgramme };
+}
+
+/**
+ * A shop across the road, in its own frame (front wall at z 0 facing the road, rooms at
+ * negative z). The camera looks at it from behind, so the walls are built the other way
+ * round: the wall nearest the camera (the back) is low, and the shopfront on the road is
+ * glass between slim piers under a fascia that carries the name, facing into the shop and
+ * up at the camera. Nothing hangs out over the pavement, where it would hide the player.
+ */
+function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']): Shell {
+  const sh = def.shell;
+  const W = sh.w, D = sh.d;
+  const group = new THREE.Group();
+  const obstacles: AABB[] = [];
+  const b = new Builder();
+  const glazing = new Builder();
+  const glow = new Builder();
+  const bulbs = new NightBuilder();
+  // The fascia stays low enough that the camera, looking over it, still sees someone on the far pavement.
+  const WALL_T = 0.3, LOW = 0.72, SIDE_H = 1.8, SILL = 0.72, FASCIA = 2.36, TOP = 2.86;
+  const inside = INTERIOR[def.id] ?? { floor: 'checker', wall: 'plain', deco: [] };
+  const [d0, d1] = sh.door;
+  b.box(W + 0.6, 0.12, D + 0.6, shade(t.floorA, -0.25), W / 2, -0.15, -D / 2);
+
+  // the back wall, nearest the camera: low, with flowers along the top once the shop is open
+  b.box(W + WALL_T * 2, LOW, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
+  b.box(W + WALL_T * 2 + 0.1, 0.1, WALL_T + 0.1, t.wallTrim, W / 2, LOW, -D - WALL_T / 2);
+  obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
+  if (owned) {
+    flowerBox(b.push(W / 2, LOW + 0.1, -D - WALL_T / 2), W - 1.2, rng(hash(def.id) + 5), def.id);
+    b.pop();
+  }
+
+  // side walls, as tall as the near side's
+  for (const x of [-WALL_T / 2, W + WALL_T / 2]) {
+    b.box(WALL_T, SIDE_H, D, t.wall, x, 0, -D / 2);
+    b.box(WALL_T + 0.08, 0.12, D, t.wallTrim, x, SIDE_H, -D / 2);
+    // (piers lap past both faces of the walls they meet, so no face is shared)
+    b.box(0.44, SIDE_H + 0.3, 0.44, t.wallTrim, x, 0, -D - WALL_T / 2, { r: 0.05 });
+    b.box(0.44, TOP + 0.12, 0.44, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.05 });
+  }
+  obstacles.push({ x0: -WALL_T, x1: 0, z0: -D, z1: 0 }, { x0: W, x1: W + WALL_T, z0: -D, z1: 0 });
+
+  // The shopfront: a low wall, glass above it, piers at the door, and the fascia over all.
+  const openings: [number, number][] = owned ? [sh.door, ...(sh.frontWindows ?? [])] : [];
+  for (const [a, c] of ranges([0, W], openings)) {
+    b.box(c - a, SILL, WALL_T, t.wall, (a + c) / 2, 0, -WALL_T / 2);
+    b.box(c - a - 0.02, 0.08, WALL_T + 0.08, t.wallTrim, (a + c) / 2, SILL, -WALL_T / 2);
+    obstacles.push({ x0: a, x1: c, z0: -WALL_T, z1: 0 });
+    // mullions every couple of metres, and the glass between them
+    const n = Math.max(1, Math.round((c - a) / 2.2));
+    for (let i = 0; i < n; i++) {
+      const x0 = a + ((c - a) * i) / n, x1 = a + ((c - a) * (i + 1)) / n;
+      glazing.box(x1 - x0 - 0.1, FASCIA - SILL - 0.1, 0.03, 0xd6ecf2, (x0 + x1) / 2, SILL + 0.08, -WALL_T / 2);
+      if (i > 0) b.box(0.07, FASCIA - SILL - 0.08, 0.12, t.wallTrim, x0, SILL + 0.08, -WALL_T / 2);
+    }
+  }
+  for (const [a, c] of owned ? sh.frontWindows ?? [] : []) {
+    // a service window: the counter sill, with the glass lifted clear above it
+    b.box(c - a, 0.98, WALL_T, t.wall, (a + c) / 2, 0, -WALL_T / 2);
+    glazing.box(c - a - 0.1, FASCIA - 2.1, 0.03, 0xd6ecf2, (a + c) / 2, 2.06, -WALL_T / 2);
+  }
+  b.box(W + 0.2, TOP - FASCIA, WALL_T + 0.12, t.wallTrim, W / 2, FASCIA, -WALL_T / 2);
+  b.box(W + 0.26, 0.06, WALL_T + 0.08, shade(t.wallTrim, -0.18), W / 2, TOP, -WALL_T / 2 - 0.02);
+  if (owned) {
+    for (const x of [d0 - 0.11, d1 + 0.11]) b.box(0.26, FASCIA, 0.36, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.04 });
+    obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
+    b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.75, { r: 0.008 });
+    // planters either side of the door, tight to the glass
+    for (const x of [d0 - 0.75, d1 + 0.75]) {
+      if (x < 0.5 || x > W - 0.5 || (sh.frontWindows ?? []).some(([a, c]) => x > a - 0.6 && x < c + 0.6)) continue;
+      planter(b.push(x, 0, 0.3, 0, 0.72), shade(t.wallTrim, -0.05), hash(def.id) + Math.round(x * 10)); b.pop();
+      obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
+    }
+    // Inside: menu boards hung in the windows and lamps under the fascia, all facing the camera.
+    for (const f of [0.26, 0.74]) {
+      const x = W * f;
+      if (x > d0 - 1.3 && x < d1 + 1.3) continue;
+      if ((sh.frontWindows ?? []).some(([a, c]) => x > a - 1.3 && x < c + 1.3)) continue;
+      menuBoard(b.push(x, 1.55, -WALL_T - 0.1, Math.PI), t, Math.min(2.2, W * 0.2)); b.pop();
+    }
+    for (let x = 1.3; x < W - 0.6; x += 3.2) {
+      const z = -WALL_T - 0.07;
+      b.box(0.3, 0.12, 0.16, 0x525c5c, x, FASCIA - 0.12, z, { r: 0.025 });
+      bulbs.fixture(x, FASCIA - 0.14, z - 0.04, 0.19, 0xffdeb1, 6.0, 0.56);
+    }
+    const entrance = (d0 + d1) / 2;
+    glow.box(0.8, 0.04, 0.12, 0xffdda6, entrance, FASCIA - 0.06, -WALL_T - 0.08);
+    bulbs.fixture(entrance, FASCIA - 0.06, -WALL_T - 0.1, 0.46, 0xffd99a, 4.6, 0.56);
+    // corner plants on the camera side, where no station stands
+    const spots = def.stations.flatMap((st) => [[st.x, st.z], ...(st.unlock ? [st.unlock.pad] : [])] as [number, number][]);
+    for (const [px, pz] of [[0.6, -D + 0.6], [W - 0.6, -D + 0.6]] as [number, number][]) {
+      if (spots.some(([x, z]) => Math.hypot(x - px, z - pz) < 1.9)) continue;
+      cornerPlant(b.push(px, 0, pz), shade(t.wallTrim, 0.15), hash(def.id) + Math.round(pz));
+      b.pop();
+      obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
+    }
+  } else {
+    // empty and to let: a fence along the pavement
+    fence(b.push(W / 2, 0, 0.12), W, 0xf2efe6); b.pop();
+  }
+
+  group.add(b.mesh());
+  const glass = glazing.mesh(windowGlass, false);
+  glass.name = 'shop-window-glass';
+  group.add(glass);
+  group.add(shopSurfaces(W, D, sh.w, 0, owned ? inside.floor : 'tile', 'plain', t, hash(def.id)));
+  if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
+  if (!bulbs.empty) {
+    const fixtures = bulbs.build(def.lotX + W, FAR_FRONT, Math.PI);
+    fixtures.name = 'shop-fixtures';
+    group.add(fixtures);
+  }
+  // The name on the fascia, facing into the shop so the camera reads it over the roofline.
+  const signW = Math.min(6.4, W * 0.62);
+  const sign = shopSign(def.id, owned ? t.sign : 'FOR SALE', def.kind,
+    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, 0.44, owned);
+  sign.position.set(W / 2, (FASCIA + TOP) / 2, -WALL_T - 0.08);
+  sign.rotation.y = Math.PI;
+  group.add(sign);
+  return { group, obstacles, width: W };
 }

@@ -41,7 +41,7 @@ assert(home.ok, `Homepage returned ${home.status}`);
 const homeHtml = await home.text();
 assert(homeHtml.includes('/desk/desk.js'), 'Homepage is missing the Open Desk shell');
 assert(homeHtml.includes('class="hq-lede"') && homeHtml.includes('data-hq-photo') && homeHtml.includes('/desk/hero.js'), 'Homepage is missing the portrait hero and its introduction');
-assert(homeHtml.includes('class="h-site-stat"') && homeHtml.includes('87.4M'), 'Homepage is missing the Bella campaign highlight');
+assert(!homeHtml.includes('87.4M'), 'Homepage exposes a private campaign figure');
 assert(homeHtml.includes('<b>700+</b><span>projects handled</span>') && homeHtml.includes('<b>250+</b><span>campaigns managed</span>'), 'Homepage is missing the confirmed personal stats');
 assert(homeHtml.includes('thumb-foundry.webp') && homeHtml.includes('thumb-bella-app.webp') && homeHtml.includes('thumb-empire-street-app.webp') && homeHtml.includes('device-bella.webp'), 'Homepage is missing the interactive sites and apps tiles');
 assert(!homeHtml.includes('project slots open'), 'Homepage still shows the outdated project slots claim');
@@ -55,7 +55,7 @@ assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play 
 assert(playHtml.includes('href="/empire-street/"'), 'Play hub is missing Empire Street');
 const empireScript = (await readFile('.vercel/site-static/empire-street/index.html', 'utf8')).match(/src="\.\/(assets\/[^"]+\.js)"/)?.[1];
 assert(empireScript && (await fetch(`https://hisanali.com/empire-street/${empireScript}`)).ok, 'Empire Street game script is not live');
-for (const [path, marker] of [['work/', 'device-scoot.webp'], ['work/', '"@id": "https://hisanali.com/work/#bella-bathwares"'], ['work/', 'id="bella-results"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'bella-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
+for (const [path, marker] of [['work/', 'device-scoot.webp'], ['work/', 'id="bella-bathwares"'], ['work/', 'id="bella-results"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'bella-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();

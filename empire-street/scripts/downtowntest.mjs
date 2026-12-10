@@ -96,7 +96,7 @@ const closed = await page.evaluate(() => {
 });
 check('Downtown is closed while Commercial Street is open', closed.commercial && !closed.open && closed.pads === 0 && !closed.buy && !closed.moved, JSON.stringify(closed));
 const stopped = await walkEast(147, 4);
-check('the second barrier stops the player past the car wash', stopped < 150.05 && stopped > 148, `x ${stopped.toFixed(2)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 153, `x ${stopped.toFixed(2)}`);
 await shot('d-gate-closed');
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
@@ -326,7 +326,7 @@ const br = await page.evaluate(() => {
   return { rows: rows.length, cost: st.cost, manager: burger.def.staff.find((s) => s.role === 'manager').unlock.cost, count: g.save.branches.burger, paid: cash0 - g.save.cash,
     next: st1.cost, gain: g.awayIncome() - away0, each: st.each, tooDear: rows.find((b) => b.dataset.id === 'electronics').classList.contains('poor') };
 });
-check('every managed business can open a branch from the map', br.rows === 12 && br.tooDear, JSON.stringify({ rows: br.rows, tooDear: br.tooDear }));
+check('every managed business can open a branch from the map', br.rows === 15 && br.tooDear, JSON.stringify({ rows: br.rows, tooDear: br.tooDear }));
 check('the first branch costs half a manager, the next twice that', br.cost === br.manager / 2 && br.paid === br.cost && br.count === 1 && br.next === br.cost * 2, JSON.stringify(br));
 check('a branch pays half of what the business earns, even while the player is in it', Math.abs(br.gain - br.each) < 1e-6 && br.each > 0, JSON.stringify({ gain: br.gain, each: br.each }));
 check('opening a branch is announced', await seenToast(/Patty Palace opened branch 1/));
@@ -350,9 +350,9 @@ await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Downtown/.test(e.querySelector('b').textContent));
-  return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked') };
+  return { all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked') };
 });
-check('the map lists the three shops of Downtown', map.all === 18 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
+check('the map lists the three shops of Downtown', map.all === 21 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
 await shot('d-map');
 await page.click('.sheet-close');
 await page.evaluate(() => { const g = window.__es; g.travel('electronics'); delete g.persist; g.persist(); });
@@ -363,7 +363,7 @@ const re = await page.evaluate(() => {
     wall: g.street.obstacles.some((o) => o.x0 === 233 && o.z1 === 6), contracts: ['fillshine', 'fleet', 'paypump'].every((id) => g.save.contracts[id]), fills: g.save.stats.fills,
     active: g.activeSite.def.id };
 });
-check('Downtown, its shops, contracts and branches survive a reload', re.owned === 12 && re.open && re.wall && re.x > 200 && re.branches === 5 && re.contracts && re.fills > 0 && re.active === 'electronics', JSON.stringify(re));
+check('Downtown, its shops, contracts and branches survive a reload', re.owned === 15 && re.open && re.x > 200 && re.branches === 5 && re.contracts && re.fills > 0 && re.active === 'electronics', JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);

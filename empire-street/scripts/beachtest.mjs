@@ -91,9 +91,9 @@ const closed = await page.evaluate(() => {
   const cinema = g.sites.find((x) => x.def.id === 'cinema');
   return { open: g.districtOpen('beach'), wall: g.street.obstacles.some((o) => o.x0 === 233 && o.z1 === 6), label: g.gateLabels()[2], buy: cinema.buyAvailable(), owned: cinema.owned };
 });
-check('the Beachfront is closed at first, behind a third gate', !closed.open && closed.wall && /1\.50?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the Beachfront is closed at first, behind a third gate', !closed.open && /1\.50?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(228, 5);
-check('the barrier past the electronics store stops the player', stopped < 233, `x=${stopped.toFixed(1)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 236, `x=${stopped.toFixed(1)}`);
 
 // ---- 2. it opens at $1.5B ------------------------------------------------------
 await page.evaluate(() => { window.__es.save.lifetime = 1_500_000_000; });
@@ -103,7 +103,7 @@ const opened = await page.evaluate(() => {
   const cinema = g.sites.find((x) => x.def.id === 'cinema');
   return { open: g.districtOpen('beach'), wall: g.street.obstacles.some((o) => o.x0 === 290 && o.z1 === 6), buy: cinema.buyAvailable() };
 });
-check('earning $1.5B opens the Beachfront', opened.open && opened.wall && await seenToast(/Beachfront is open/), JSON.stringify(opened));
+check('earning $1.5B opens the Beachfront', opened.open && await seenToast(/Beachfront is open/), JSON.stringify(opened));
 check('the cinema is not for sale until the electronics store has a laptop table', !opened.buy);
 const through = await walkEast(230, 5);
 check('the player can now walk through the gate', through > 238, `x=${through.toFixed(1)}`);
@@ -320,10 +320,10 @@ await page.waitForTimeout(450);
 const mapRows = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => ({ id: b.dataset.id, text: b.textContent.trim(), off: b.disabled }));
   const d = [...document.querySelectorAll('.district')].find((e) => /Beachfront/.test(e.querySelector('b').textContent));
-  return { rows, all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked'), members: /43 of 70 members/.test(d.textContent), doors: /Doors (are open|open in)/.test(d.textContent) };
+  return { rows, all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')).filter((n) => n !== 'Beach entrance'), locked: d.classList.contains('locked'), members: /43 of 70 members/.test(d.textContent), doors: /Doors (are open|open in)/.test(d.textContent) };
 });
 check('the map lists four regional managers, the Beachfront one hired', mapRows.rows.length === 4 && /Hired/.test(mapRows.rows.find((r) => r.id === 'beach').text) && /Hire/.test(mapRows.rows[0].text) && !mapRows.rows[0].off, JSON.stringify(mapRows.rows));
-check('the map lists the cinema and the gym, with showtimes and members', mapRows.all === 18 && !mapRows.locked && mapRows.here.join() === 'Starlight Cinema,Iron Tide Gym' && mapRows.members && mapRows.doors, JSON.stringify({ all: mapRows.all, here: mapRows.here, members: mapRows.members, doors: mapRows.doors }));
+check('the map lists the cinema and the gym, with showtimes and members', mapRows.all === 21 && !mapRows.locked && mapRows.here.join() === 'Starlight Cinema,Iron Tide Gym' && mapRows.members && mapRows.doors, JSON.stringify({ all: mapRows.all, here: mapRows.here, members: mapRows.members, doors: mapRows.doors }));
 await page.evaluate(() => { const b = document.querySelector('.sheet-body'); const sec = [...b.querySelectorAll('.section')].find((x) => x.textContent.includes('Regional')); if (sec) b.scrollTop = sec.offsetTop - 60; });
 await shot('b-map');
 await page.evaluate(() => document.querySelector('[data-act="regional"][data-id="downtown"]').click());
@@ -355,7 +355,7 @@ const re = await page.evaluate(() => {
   return { owned: g.sites.filter((s) => s.owned).length, open: g.districtOpen('beach'), x: Math.round(g.player.x), members: gym.members, regional: g.save.regional,
     wall: g.street.obstacles.some((o) => o.x0 === 290 && o.z1 === 6), films: g.save.stats.films, active: g.activeSite.def.id, away: g.awayEfficiency(gym.def) };
 });
-check('the Beachfront, its members and its regional manager survive a reload', re.owned === 12 && re.open && re.wall && re.x > 260 && re.members === 50 && re.regional.beach && re.regional.downtown && re.films >= 300 && re.active === 'gym' && re.away === 0.9, JSON.stringify(re));
+check('the Beachfront, its members and its regional manager survive a reload', re.owned === 12 && re.open && re.x > 260 && re.members === 50 && re.regional.beach && re.regional.downtown && re.films >= 300 && re.active === 'gym' && re.away === 0.9, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);

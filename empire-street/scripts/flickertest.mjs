@@ -128,6 +128,15 @@ ok('no single overlap bigger than 0.2 m²', worst.area < 0.2, `${worst.area.toFi
 const near = (h, x0, x1, y0, y1, z0, z1) => h.at[0] >= x0 && h.at[0] <= x1 && h.at[1] >= y0 && h.at[1] <= y1 && h.at[2] >= z0 && h.at[2] <= z1;
 ok('nothing fights along the tops of the shop walls', !seen.some((h) => near(h, -1, 560, 3.3, 3.9, -16, -8) && h.area > 0.02));
 ok('nothing fights round the shop doors', !seen.some((h) => near(h, -1, 560, 0, 2.9, -0.4, 0.4) && h.n[2] > 0.9 && h.area > 0.05));
+// The shops across the road, from the far pavement to their back walls.
+const farLots = await page.evaluate(() => window.__es.sites.filter((s) => s.south).map((s) => [s.def.lotX - 0.5, s.def.lotX + s.def.shell.w + 0.5]));
+const far = r.hits.filter((h) => h.at[1] > -0.05 && h.at[2] > 12.6 && h.at[2] < 26.6 && farLots.some(([a, c]) => h.at[0] > a && h.at[0] < c));
+const farTotal = far.reduce((s, h) => s + h.area, 0);
+const farWorst = far.reduce((m, h) => (h.area > m.area ? h : m), { area: 0 });
+if (process.env.FLICKER_LIST) for (const h of [...far].sort((p, q) => q.area - p.area).slice(0, +process.env.FLICKER_LIST)) console.log('far', JSON.stringify(h));
+ok('the shops across the road were scanned too', farLots.length === 3, JSON.stringify(farLots));
+ok('across the road, coplanar overlap stays under 0.15 m², none bigger than 0.02 m²', farTotal < 0.15 && farWorst.area < 0.02,
+  `${farTotal.toFixed(3)} m², worst ${farWorst.area.toFixed(3)} at ${JSON.stringify(farWorst.at)} ${farWorst.a ?? ''} / ${farWorst.b ?? ''}`);
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 console.log(bad ? `${bad} checks FAILED` : 'ALL PASS');
 await browser.close();

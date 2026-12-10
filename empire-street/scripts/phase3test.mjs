@@ -79,7 +79,7 @@ await page.evaluate(() => {
   g.eventTimer = 1e9; // events are started by hand below
 });
 const built = await page.evaluate(() => window.__es.sites.filter((s) => !s.def.district).map((s) => ({ id: s.def.id, owned: s.owned, pads: s.pads.length, manager: s.hasManager })));
-check('all four businesses can be bought and fully built', built.length === 4 && built.every((s) => s.owned && s.pads === 0 && s.manager), JSON.stringify(built));
+check('all seven businesses on Maple Street, both sides of the road, can be bought and fully built', built.length === 7 && built.every((s) => s.owned && s.pads === 0 && s.manager), JSON.stringify(built));
 
 // ---- 3. pizzeria: dough -> oven chain and scooter deliveries ---------------
 await page.evaluate(() => window.__es.travel('pizza'));
@@ -222,7 +222,10 @@ await page.waitForTimeout(350);
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => [...document.querySelectorAll('.district .row .row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')));
-check('world map lists the four businesses of the first street', ['Patty Palace', 'Bean Scene', 'Crust & Co.', 'Golden Crumb'].every((n, i) => map[i]?.startsWith(n)) && map.length === 18, JSON.stringify(map));
+const shops = map.filter((n) => n !== 'Beach entrance');
+check('world map lists the businesses of the first street, the far side tagged "across the road"',
+  ['Patty Palace', 'Bean Scene', 'Crust & Co.', 'Golden Crumb', 'Lucky Noodle across the road', 'Pixel Arcade across the road', 'Pearl Tea across the road'].every((n, i) => shops[i]?.startsWith(n))
+  && shops.length === 21, JSON.stringify(map));
 await shot('p3-map');
 await page.click('.sheet-close');
 await page.evaluate(() => window.__es.persist());
@@ -231,7 +234,7 @@ const re = await page.evaluate(() => {
   const g = window.__es;
   return { owned: g.sites.filter((s) => s.owned).length, style: g.sites.find((x) => x.def.id === 'bakery').save.style, ach: Object.keys(g.save.achievements).length, v: g.save.v };
 });
-check('everything survives a reload', re.owned === 4 && re.style === 2 && re.ach >= 5 && re.v === 2, JSON.stringify(re));
+check('everything survives a reload', re.owned === 7 && re.style === 2 && re.ach >= 5 && re.v === 2, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);

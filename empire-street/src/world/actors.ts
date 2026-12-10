@@ -1,3 +1,4 @@
+import { seatedInGarden, swingAngle } from './garden-life';
 import * as THREE from 'three';
 import type { WaterPose } from './swimming';
 import { ECON, playerCarry, playerSpeed } from '../config/economy';
@@ -180,7 +181,9 @@ export class Actor {
       pose.lying = this.lying;
       pose.hop = this.hop;
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
-      chars.draw(this.x + side * Math.cos(this.rot), this.y + (side ? .43 : 0), this.z - side * Math.sin(this.rot), this.rot, this.look, pose);
+      const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
+      const angle = swing === undefined ? 0 : swingAngle(swing);
+      chars.draw(this.x + side * Math.cos(this.rot), this.y + (side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose);
     }
     this.stackBase(tmp);
     this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.carSeat && !this.waterPose, this.groceryBasket);

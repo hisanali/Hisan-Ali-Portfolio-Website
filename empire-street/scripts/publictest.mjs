@@ -101,7 +101,7 @@ await page.evaluate((life) => {
   g.save.regional.neighborhood = true;
   g.save.reputation.neighborhood = 7000;
 }, lifetime);
-for (const id of ['burger', 'coffee', 'pizza', 'bakery', 'supermarket', 'icecream', 'carwash', 'petrol', 'fashion', 'electronics', 'cinema', 'gym', 'furniture', 'hotel', 'factory', 'warehouse', 'mall', 'airport']) await buildOut(id);
+for (const id of ['burger', 'coffee', 'pizza', 'bakery', 'noodles', 'arcade', 'boba', 'supermarket', 'icecream', 'carwash', 'petrol', 'fashion', 'electronics', 'cinema', 'gym', 'furniture', 'hotel', 'factory', 'warehouse', 'mall', 'airport']) await buildOut(id);
 await page.evaluate(() => { const g = window.__es; g.setStyle('pizza', 1); g.save.sites.pizza.style = 1; g.home.build('plot'); });
 await gameWait(1);
 const before = await page.evaluate(() => {
@@ -130,12 +130,12 @@ await page.waitForTimeout(900);
 const opened = await modalOpen();
 await shot('p-exchange');
 check('standing on the bell opens the Stock Exchange', /Stock Exchange/.test(opened) && /258 new shares/.test(opened) && /\+258%/.test(opened), opened.slice(0, 160));
-check('the exchange lists what is sold and what is kept', /You sell18 businesses/.test(opened) && /You keepYour home, level, reputation, achievements/.test(opened), opened.slice(0, 400));
+check('the exchange lists what is sold and what is kept', /You sell21 businesses/.test(opened) && /You keepYour home, level, reputation, achievements/.test(opened), opened.slice(0, 400));
 await page.click('[data-ipo="close"]');
 await page.waitForTimeout(200);
 const shut = await modalOpen();
 const stillHere = await page.evaluate(() => window.__es.sites.filter((s) => s.owned).length);
-check('"Not now" closes it and nothing is sold', !shut && stillHere === 18, `${stillHere} owned`);
+check('"Not now" closes it and nothing is sold', !shut && stillHere === 21, `${stillHere} owned`);
 // the map's stock market row opens it too
 await page.click('[data-open="map"]');
 await page.waitForTimeout(300);

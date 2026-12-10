@@ -55,6 +55,7 @@ try {
   await original.evaluate(() => {
     const g = window.__es;
     g.save.cash = 87654;
+    g.save.plushies[3] = 2;
     g.home.build('plot');
     g.player.stack.push('burger', 'burger', g.player.x, 1, g.player.z);
     g.persist(true);
@@ -75,7 +76,7 @@ try {
       return (
         g.room.host &&
         g.room.myNumber === n &&
-        g.save.cash === 87654 &&
+        g.save.cash === 87654 && g.save.plushies[3] === 2 &&
         g.home.has('plot') &&
         g.player.stack.count === 1
       );

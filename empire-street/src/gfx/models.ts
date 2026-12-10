@@ -47,6 +47,7 @@ export const PRODUCER_LAYOUT: Record<string, { out: [number, number, number]; in
   sorter: { out: [1.0, 0.81, 0.1], in: [-0.95, 0.04, 0.3], w: 2.8, d: 1.0 },
   wok: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
   teabar: { out: [0.66, 0.96, 0.05], w: 2.1, d: 1.0 },
+  changer: { out: [0.62, 0.96, 0.05], w: 2.1, d: 1.0 },
   carousel: { out: [0.55, 0.6, 0.05], w: 2.6, d: 1.0 },
 };
 

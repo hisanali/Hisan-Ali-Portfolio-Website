@@ -97,9 +97,9 @@ const closed = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'furniture');
   return { open: g.districtOpen('luxury'), wall: g.street.obstacles.some((o) => o.x0 === 290 && o.z1 === 6), label: g.gateLabels()[3], buy: shop.buyAvailable(), owned: shop.owned };
 });
-check('the Luxury District is closed at first, behind a fourth gate', !closed.open && closed.wall && /20\.0?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the Luxury District is closed at first, behind a fourth gate', !closed.open && /20\.0?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(285, 5);
-check('the barrier past the gym stops the player', stopped < 290, `x=${stopped.toFixed(1)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 293, `x=${stopped.toFixed(1)}`);
 
 // ---- 2. it opens at $20B --------------------------------------------------------
 await page.evaluate(() => { window.__es.save.lifetime = 20_000_000_000; });
@@ -109,7 +109,7 @@ const opened = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'furniture');
   return { open: g.districtOpen('luxury'), wall: g.street.obstacles.some((o) => o.x0 === 351 && o.z1 === 6), buy: shop.buyAvailable() };
 });
-check('earning $20B opens the Luxury District', opened.open && opened.wall && await seenToast(/Luxury District is open/), JSON.stringify(opened));
+check('earning $20B opens the Luxury District', opened.open && await seenToast(/Luxury District is open/), JSON.stringify(opened));
 check('the furniture store is not for sale until the gym has its juice window', !opened.buy);
 const through = await walkEast(287, 5);
 check('the player can now walk through the gate', through > 295, `x=${through.toFixed(1)}`);
@@ -325,6 +325,7 @@ const passive = await page.evaluate(() => {
   g.travel('burger');
   g.save.reputation.luxury = 200;
   g.save.reputation.neighborhood = 0;
+  const away = g.sites.filter(s => s.owned && s.hasManager && !s.live && !s.def.district).length;
   g.newDay();
   const managed = g.save.reputation.luxury;
   const here = g.save.reputation.neighborhood;
@@ -333,10 +334,10 @@ const passive = await page.evaluate(() => {
   const spent = cash - g.save.cash;
   g.save.reputation.luxury = 200;
   g.newDay();
-  return { managed, here, spent, regional: g.save.reputation.luxury, active: g.activeSite.def.id };
+  return { managed, here, away, spent, regional: g.save.reputation.luxury, active: g.activeSite.def.id };
 });
 check('managed businesses earn reputation each day while the player is elsewhere, more with a regional manager',
-  passive.managed === 216 && passive.regional === 224 && passive.spent === 9_000_000_000 && passive.here === 24, JSON.stringify(passive));
+  passive.managed === 216 && passive.regional === 224 && passive.spent === 9_000_000_000 && passive.away >= 2 && passive.here === 8 * passive.away, JSON.stringify(passive));
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
@@ -344,12 +345,12 @@ const map = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => ({ id: b.dataset.id, text: b.textContent.trim() }));
   return {
     reps: document.querySelectorAll('.rep').length, tier: d.querySelector('.rep-tier')?.textContent.trim(), line: d.querySelector('.rep-line')?.textContent.replace(/\s+/g, ' ').trim(),
-    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: document.querySelectorAll('.district .row .row-title').length,
+    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length,
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows,
   };
 });
 check('the map shows each district\'s reputation tier, its bonus and the way to the next one', map.reps === 5 && map.tier === 'Well Known' && /\+3% prices/.test(map.line) && /to Popular/.test(map.line), JSON.stringify({ reps: map.reps, line: map.line }));
-check('the map lists the furniture store and the hotel, and nothing in the Luxury District is "coming soon"', map.all === 18 && !map.locked && !map.soon && map.here.join() === 'Oak & Ember,The Gilded Key', JSON.stringify({ all: map.all, here: map.here, soon: map.soon }));
+check('the map lists the furniture store and the hotel, and nothing in the Luxury District is "coming soon"', map.all === 21 && !map.locked && !map.soon && map.here.join() === 'Oak & Ember,The Gilded Key', JSON.stringify({ all: map.all, here: map.here, soon: map.soon }));
 check('there are five regional managers while the Industrial Zone is closed, the Luxury one hired', map.rows.length === 5 && /Hired/.test(map.rows.find((r) => r.id === 'luxury').text), JSON.stringify(map.rows));
 await page.evaluate(() => { const b = document.querySelector('.sheet-body'); const d = [...b.querySelectorAll('.district')].find((e) => /Luxury/.test(e.querySelector('b').textContent)); b.scrollTop = d.offsetTop - 60; });
 await shot('l-map');
@@ -390,7 +391,7 @@ const re = await page.evaluate(() => {
     wall: g.street.obstacles.some((o) => o.x0 === 351 && o.z1 === 6), active: g.activeSite.def.id, luxury: g.save.reputation.luxury, tier: g.reputationState('luxury').name,
     downtown: g.save.reputation.downtown, downtownTier: g.reputationState('downtown').name, price: hotel.priceMult, rooms: hotel.tables.filter((t) => hotel.stationOpen(t.def)).length };
 });
-check('the Luxury District, its rooms and its reputation survive a reload', re.owned === 14 && re.open && re.wall && re.x > 320 && re.guests >= 200 && re.regional && re.active === 'hotel' && re.rooms === 8 && Math.abs(re.luxury - served.luxury) < 1e-6 && re.tier === 'Famous', JSON.stringify(re));
+check('the Luxury District, its rooms and its reputation survive a reload', re.owned === 14 && re.open && re.x > 320 && re.guests >= 200 && re.regional && re.active === 'hotel' && re.rooms === 8 && Math.abs(re.luxury - served.luxury) < 1e-6 && re.tier === 'Famous', JSON.stringify(re));
 check('an older game starts each district with a point for every customer it has served there', re.downtown === served.sum && re.downtown >= 420 && re.downtownTier === 'Well Known', JSON.stringify({ want: served.sum, got: re.downtown, tier: re.downtownTier }));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));

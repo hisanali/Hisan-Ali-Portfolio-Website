@@ -13,6 +13,8 @@ function conforms(value, sample, field) {
   if (typeof sample === 'string') return text(value);
   if (typeof sample === 'boolean') return typeof value === 'boolean';
   if (Array.isArray(sample)) {
+    // A list of counts, such as the plush toys won per kind. Other lists hold missions or tasks.
+    if (typeof sample[0] === 'number') return Array.isArray(value) && value.length <= 64 && value.every(num);
     const entry = field === 'active' ? mission : task;
     return Array.isArray(value) && value.length <= 16 && value.every((v) => conforms(v, entry, 'task'));
   }

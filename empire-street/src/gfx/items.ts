@@ -15,7 +15,7 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   ticket: 0.04, popcorn: 0.3, soda: 0.32, towel: 0.1, smoothie: 0.33, water: 0.3,
   timber: 0.17, plank: 0.11, chair: 0.14, sidetable: 0.14, sofa: 0.19, keycard: 0.04, tray: 0.17, bottle: 0.36,
   coil: 0.27, panel: 0.05, gearbox: 0.21, appliance: 0.33, robot: 0.36, freight: 0.33, parcel: 0.17,
-  handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
+  handbag: 0.3, perfume: 0.27, noodles: 0.27, boba: 0.33, token: 0.07, boardingpass: 0.035, suitcase: 0.22, souvenir: 0.28, chocolate: 0.1,
   paperbag: 0.43, dessertbox: 0.34, grocerybag: 0.51, boutiquebag: 0.46, wastebag: 0.37, cash: 0.085, trash: 0.14,
 };
 
@@ -329,6 +329,11 @@ export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
       b.cyl(0.11, 0.11, 0.02, 0xfdfdf8, 0, 0.25, 0, { seg: 10 });
       b.box(0.025, 0.14, 0.025, 0x1f7a5a, 0.02, 0.24, 0);
       break;
+    case 'token':
+      // a little stack of arcade tokens
+      for (let i = 0; i < 3; i++) b.cyl(0.075, 0.075, 0.021, i === 2 ? 0xffd34d : 0xf2b731, (i % 2) * 0.014 - 0.007, i * 0.023, (i === 1 ? 0.01 : 0), { seg: 12 });
+      b.cyl(0.045, 0.045, 0.004, 0xc98a16, -0.007, 0.069, 0, { seg: 10 });
+      break;
     case 'boardingpass':
       b.box(0.34, 0.025, 0.16, 0xfdfdf8, 0, 0, 0);
       b.box(0.1, 0.027, 0.162, 0x2f6fb5, -0.12, 0, 0);
@@ -374,7 +379,7 @@ const CAPACITY: Record<ItemKind, number> = {
   produce: 260, fruit: 96, milk: 260, snack: 260, icecream: 200, shake: 160, soap: 120, wax: 80, fuel: 120, oil: 80, tee: 200, jeans: 200, sneakers: 200, parts: 120, phone: 200, laptop: 200, ticket: 220, popcorn: 200, soda: 200, towel: 260, smoothie: 200, water: 220,
   timber: 120, plank: 160, chair: 200, sidetable: 200, sofa: 200, keycard: 160, tray: 160, bottle: 160,
   coil: 140, panel: 200, gearbox: 160, appliance: 160, robot: 120, freight: 140, parcel: 260,
-  handbag: 200, perfume: 200, noodles: 200, boba: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, dessertbox: 36, grocerybag: 40, boutiquebag: 40, wastebag: 32, cash: 640, trash: 60,
+  handbag: 200, perfume: 200, noodles: 200, boba: 200, token: 200, boardingpass: 200, suitcase: 220, souvenir: 200, chocolate: 200, paperbag: 96, dessertbox: 36, grocerybag: 40, boutiquebag: 40, wastebag: 32, cash: 640, trash: 60,
 };
 const dummy = new THREE.Object3D();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -441,6 +446,9 @@ export class ItemPool {
     this.dirty[kind] = true;
   }
 
+  /** A position read off the scene, in the frame this pool draws in (the street's own here). */
+  fromWorld(out: THREE.Vector3): THREE.Vector3 { return out; }
+
   flush() {
     for (const kind of Object.keys(this.meshes) as ItemKind[]) {
       if (!this.dirty[kind]) continue;
@@ -490,7 +498,7 @@ export class Pile {
     if (this.sample instanceof THREE.InstancedMesh) {
       this.sample.getMatrixAt(Math.min(i, this.sample.instanceMatrix.count - 1), shelfMatrix);
       // A newly built fixture scales into place. Pick up from the facing as it is drawn this frame.
-      return this.sample.localToWorld(out.setFromMatrixPosition(shelfMatrix));
+      return this.pool.fromWorld(this.sample.localToWorld(out.setFromMatrixPosition(shelfMatrix)));
     }
     const per = this.cols * this.rows;
     const layer = Math.floor(i / per);
