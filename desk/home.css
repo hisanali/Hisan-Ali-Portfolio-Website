@@ -497,3 +497,6 @@ html[data-theme="dark"] .h-rail-all b { color: #fff; }
   .h-rail-head { flex-wrap: wrap; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .h-rail-card, .h-rail-img img, .h-index-list .h-tab { transition: none; } }
+
+/* Builds folder: template files keep their description to two lines */
+@media (min-width: 640px) { .h-files .d-file-txt p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }

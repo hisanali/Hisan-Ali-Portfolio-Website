@@ -435,5 +435,13 @@ export function applyDeskShell(html: string, pathname: string) {
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname, arabicTwin), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
-  return ensureTracking(fillRecent(fillInsights(fillPlay(fillTemplates(fillTools(page, pathname), pathname)))));
+  return ensureTracking(fillRecent(fillInsights(fillBuilds(fillPlay(fillTemplates(fillTools(page, pathname), pathname))))));
+}
+
+// The home Builds folder's "Everything" count: the sum of the other folders, filled after their own counts
+function fillBuilds(html: string) {
+  const side = html.match(/<div class="h-side"[\s\S]*?<\/div>/)?.[0];
+  if (!side || !side.includes('<!--builds:all-->')) return html;
+  const total = [...side.matchAll(/data-f="(?!all")[^"]+"[^>]*>[^<]*<small>(?:<!--[a-z:]+-->)?(\d+)/g)].reduce((sum, match) => sum + Number(match[1]), 0);
+  return html.replace(/<!--builds:all-->\d*<!--\/builds:all-->/, `<!--builds:all-->${total}<!--/builds:all-->`);
 }

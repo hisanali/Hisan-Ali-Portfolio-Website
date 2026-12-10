@@ -918,6 +918,15 @@ export const templateCount = templates.length;
 /* the home page's "Websites and apps" section: everything I built, so its totals add the
    client sites, 3D sites and apps listed there by hand to the showroom's own count */
 const onHome = { sites: 10, apps: 3 };
+/* the Builds folder on the home page: hand-picked client sites and apps, before the templates */
+const onFolder = { sites: 6, apps: 2 };
+const isSite = (t: Template) => t.type !== 'app';
+/* every template as a file in the Builds folder; hidden until its Websites or Apps folder is opened */
+function files() {
+  return templates.map((t) => `<a class="d-file" data-extra hidden data-k="${isSite(t) ? 'site' : 'app'}" href="/templates/${t.slug}/">`
+    + `<div class="d-file-img"><img src="/desk/img/device-tpl-${t.slug}.webp" srcset="/desk/img/device-tpl-${t.slug}-480.webp 480w, /desk/img/device-tpl-${t.slug}.webp 880w" sizes="(max-width: 639px) 46vw, (max-width: 980px) 31vw, 260px" alt="" width="880" height="550" loading="lazy" decoding="async"></div>`
+    + `<div class="d-file-txt"><small class="d-mono">${typeName[t.type]}<span> · ${esc(t.kind)}</span></small><b translate="no">${esc(t.name)}</b><p>${esc(t.line)}</p></div></a>`).join('');
+}
 const ofType = (...kinds: Template['type'][]) => templates.filter((t) => kinds.includes(t.type)).length;
 const typeName: Record<Template['type'], string> = { website: 'Website', shop: 'Online shop', app: 'App' };
 function rail() {
@@ -940,6 +949,11 @@ export function fillTemplates(html: string, pathname: string) {
     homesites: () => String(onHome.sites + ofType('website', 'shop')),
     homeapps: () => String(onHome.apps + ofType('app')),
     rail,
+    files,
+    foldersites: () => String(onFolder.sites + ofType('website', 'shop')),
+    folderapps: () => String(onFolder.apps + ofType('app')),
   };
-  return html.replace(/<!--templates:([a-z]+)-->[\s\S]*?<!--\/templates:\1-->/g, (match, name: string) => (blocks[name] ? `<!--templates:${name}-->${blocks[name]()}<!--/templates:${name}-->` : match));
+  /* the Arabic home is translated from the filled English home, so its cards are already in Arabic: keep them */
+  const translated = pathname.startsWith('/ar/') ? ['rail', 'files'] : [];
+  return html.replace(/<!--templates:([a-z]+)-->[\s\S]*?<!--\/templates:\1-->/g, (match, name: string) => (blocks[name] && !translated.includes(name) ? `<!--templates:${name}-->${blocks[name]()}<!--/templates:${name}-->` : match));
 }
