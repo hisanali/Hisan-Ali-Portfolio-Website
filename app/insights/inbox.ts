@@ -1,5 +1,6 @@
-import { enquiryResponse, qaName, qaMessage } from './enquiries';
+import { portfolioRestResponse, enquiryResponse, qaName, qaMessage } from './enquiries';
 
+import { contentScope, contentPaths } from './content-catalog';
 import { muscatDate, scheduleViews } from './followups';
 
 const inboxPageSize = 25;
@@ -24,6 +25,7 @@ const searchFields = [
   'message',
   'goal',
   'source_page',
+  'source_path',
   'source_name',
   'source_id',
   'service_name',
@@ -59,7 +61,8 @@ function exactCount(response: Response) {
 
 export function inboxFilters(url: URL) {
   const page = Number(url.searchParams.get('page') || '1');
-  const filter = url.searchParams.get('filter') || 'open';
+  const scope = contentScope(url);
+  const filter = url.searchParams.get('filter') || (scope ? 'all' : 'open');
   const q = (url.searchParams.get('q') || '').trim();
   if (
     !Number.isSafeInteger(page) ||
@@ -72,10 +75,10 @@ export function inboxFilters(url: URL) {
     q.length > 100
   )
     throw new Error('Invalid inbox filters');
-  return { page, filter, q };
+  return { page, filter, q, ...(scope ? { scope } : {}) };
 }
 
-export async function loadInboxPage({ page, filter, q }: ReturnType<typeof inboxFilters>) {
+export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeof inboxFilters>) {
   const query = visibleEnquiries();
   const scheduled = scheduleViews.includes(filter);
   const today = muscatDate();
@@ -97,7 +100,7 @@ export async function loadInboxPage({ page, filter, q }: ReturnType<typeof inbox
     const literal = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const fields = searchFields.map((key) => {
       // Treat spaces in a template name as path separators when searching a source slug.
-      const pattern = ['source_page', 'service'].includes(key) ? literal.replace(/\s+/g, '[- /]+') : literal;
+      const pattern = ['source_page', 'source_path', 'source_id', 'service'].includes(key) ? literal.replace(/\s+/g, '[- /]+') : literal;
       return `details->>${key}.imatch.${quoted(pattern)}`;
     });
     if (scheduled) fields.push('next_action.imatch.' + quoted(literal));
@@ -106,7 +109,19 @@ export async function loadInboxPage({ page, filter, q }: ReturnType<typeof inbox
   query.set('order', scheduled ? 'due_on.asc,created_at.desc,id.desc' : 'created_at.desc,id.desc');
   query.set('limit', String(inboxPageSize));
   query.set('offset', String((page - 1) * inboxPageSize));
-  const response = await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
+  const response = scope
+    ? await portfolioRestResponse(
+        'rpc/portfolio_content_inbox?' + query,
+        'POST',
+        {
+          p_start: scope.start,
+          p_end: scope.end,
+          p_catalogue: contentPaths,
+          p_source: scope.source,
+        },
+        'count=exact',
+      )
+    : await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
   if (!response.ok && response.status !== 416) throw new Error('Inbox unavailable');
   const total = exactCount(response);
   return {

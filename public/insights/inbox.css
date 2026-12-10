@@ -164,17 +164,17 @@ dd {
   font-size: 11px;
   color: #b9bec9;
 }
-nav {
+#sidebar nav {
   margin-top: 26px;
 }
-nav p {
+#sidebar nav p {
   font: 10px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: #aab0ba;
   margin: 22px 12px 6px;
 }
-nav a {
+#sidebar nav a {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -184,10 +184,10 @@ nav a {
   color: #d6d9e3;
   font-weight: 520;
 }
-nav a:hover {
+#sidebar nav a:hover {
   background: #2e323d;
 }
-nav a.active {
+#sidebar nav a.active {
   background: #414760;
   box-shadow: inset 3px 0 #a9b6ff;
   color: #fff;
@@ -1011,3 +1011,5 @@ body[data-view='followups'] .row {
     min-height: 42px;
   }
 }
+.source-scope { margin:18px 0 0; font-size:13px; color:var(--muted); }
+.source-scope a { font-weight:650; }

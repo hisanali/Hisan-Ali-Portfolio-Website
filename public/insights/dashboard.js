@@ -681,6 +681,10 @@
     } finally { if (sequence === state.request) { state.busy = false; $('#refresh').disabled = false; $('#refresh').classList.remove('is-spinning'); $('#export').disabled = !state.report && !['journeys','enquiries'].includes(state.view); } }
   }
   function go(view) {
+    if (view === 'pages') {
+      location.assign('/admin/?view=content' + (document.body.dataset.mode === 'demo' ? '&demo=1' : ''));
+      return;
+    }
     if (view === 'enquiries') {
       location.assign('/admin/' + (document.body.dataset.mode === 'demo' ? '?demo=1' : ''));
       return;

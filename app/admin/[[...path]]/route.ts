@@ -1,3 +1,6 @@
+import { contentItems, contentPeriod, contentScope } from '../../insights/content-catalog';
+import { contentLibrary, itemMetrics } from '../../insights/content';
+import { contentShell } from '../../insights/content-shell';
 import { configuration, cookie, cookieValue, equal, getSession, localPreview, responseHeaders, seal, SESSION_COOKIE, SESSION_SECONDS, STATE_COOKIE, unseal } from '../../insights/security';
 import { authorization, exchange, freshSession } from '../../insights/google';
 import { filtersFrom, loadReports, loadRealtime } from '../../insights/reports';
@@ -29,9 +32,20 @@ export async function GET(request: Request, { params }: Params) {
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get('demo') === '1';
   if (!route) {
     const mode = demo ? 'demo' : session ? 'live' : 'login';
-    const reports = ['overview','pages','sources','sheet','journeys'].includes(url.searchParams.get('view') || '');
-    const html = mode !== 'login' && !reports ? inboxShell(mode, url.searchParams.get('view')==='followups') :
-      shell({mode, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
+    const view = url.searchParams.get('view');
+    if (mode !== 'login' && (view === 'content' || view === 'pages')) {
+      return new Response(contentShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
+    }
+    let scope;
+    try {
+      if (mode !== 'login' && !view) scope = contentScope(url);
+    } catch {
+      return json({ error: 'Invalid content link.' }, 400);
+    }
+    const reports = ['overview', 'sources', 'sheet', 'journeys'].includes(view || '');
+    const html = mode !== 'login' && !reports
+      ? inboxShell(mode, view === 'followups', scope)
+      : shell({mode, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
     return new Response(html, {headers:responseHeaders('text/html; charset=utf-8')});
   }
   if (route === 'login') {
@@ -47,6 +61,29 @@ export async function GET(request: Request, { params }: Params) {
       const authenticated = await exchange(url.searchParams.get('code')!, state.verifier);
       return redirect('/admin/', [clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)]);
     } catch (error) { return redirect('/admin/?error=' + encodeURIComponent(error instanceof Error ? error.message : 'Unable to sign in.'), [clear]); }
+  }
+  if (route === 'content' || route === 'content-metrics') {
+    if (!demo && !session) return json({ error: 'Sign in to view content.' }, 401);
+    let period;
+    try {
+      period = contentPeriod(url);
+    } catch {
+      return json({ error: 'Invalid content period.' }, 400);
+    }
+    if (route === 'content') return json(await contentLibrary(period, demo));
+    const item = url.searchParams.get('item') || '';
+    if (!contentItems.has(item)) return json({ error: 'Unknown content item.' }, 400);
+    let refreshed = session;
+    if (!demo && session) {
+      try { refreshed = await freshSession(session); }
+      catch { refreshed = null; }
+    }
+    const response = json(await itemMetrics(period, item, refreshed?.accessToken || null, demo));
+    if (refreshed && refreshed !== session) {
+      const remaining = Math.max(0, Math.floor((refreshed.expires - Date.now()) / 1000));
+      response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
+    }
+    return response;
   }
   if (route !== 'data' && route !== 'realtime' && route !== 'activity' && route !== 'journeys' && route !== 'enquiries' && route !== 'sheet' && route !== 'inbox' && route !== 'workflow') return json({ error: 'Not found.' }, 404);
   if (!session && !demo) return json({ error: 'Sign in to view analytics.' }, 401);

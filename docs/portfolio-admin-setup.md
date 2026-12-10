@@ -44,6 +44,16 @@ New receipts keep the selected service, form language and optional target market
 
 Apply `supabase/migrations/20261210160000_portfolio_share_activity.sql` before releasing the updated tracker. WhatsApp, email and copy-link controls on the diagnostic emit `share`. Owner-directed WhatsApp, email and phone clicks carry `contact_scope=owner`. A completed enquiry has its own `lead_form` event. Historical click totals can include shares or other recipients. The first private receipt with the owner marker establishes the start of observed coverage. To forward diagnostic shares to GA4, the GTM container must forward the `share` event with its `method` and `content_type` parameters.
 
+## Content performance
+
+Open Content in the private workspace or use the local preview at `/admin/?demo=1&view=content`. Search the public catalogue by title or path. Each item opens its matching enquiries with the same date range, including won and lost briefs. The inbox filters and CSV export respect that selection. Unassigned opens receipts whose recorded source does not match the catalogue.
+
+Apply `supabase/migrations/20261210170000_portfolio_content_attribution.sql` before release. Both counts and drilldowns use one eligibility rule covering 7, 28 or 90 Muscat calendar days through the selected day. Spam and marked QA receipts are excluded. Each eligible receipt belongs to one item or to Unassigned. An explicit source path takes priority over the original referring page. Template demos count with their template, and language-specific pages retain separate totals.
+
+Page views, landing-page sessions and WhatsApp, email and phone clicks come from GA4 through yesterday at the latest. Search landing clicks use Search Console final web-search data through three days ago at the latest. Both start on the selected start date. GA4 uses its property timezone and Search Console uses Pacific Time. Fragment-only items share a page and have no separate traffic report. Missing, partial and failed reports carry coverage labels. Historical contact-click totals can include shares recorded before the tracker update.
+
+Run `node scripts/test-content.mjs` to check catalogue addresses and report behavior. On a migrated disposable PostgreSQL database, run `psql -v ON_ERROR_STOP=1 -f tests/content-attribution.sql` to verify attribution, reconciliation, date boundaries and permissions.
+
 ## Reporting semantics
 
 - Traffic: GA4 property 515896463, measurement G-DDNBW2YBFL. Date presets are 7, 28 and 90 completed days, ending yesterday. Date boundaries are selected in Asia/Muscat; GA4 applies its configured property timezone.
