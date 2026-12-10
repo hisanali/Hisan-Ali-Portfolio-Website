@@ -123,30 +123,17 @@ function meadow(
   }
 }
 
-function parkGrass(scene: THREE.Scene) {
-  // Blend the worn grass beside the walks into the existing street turf along all four edges.
-  const geo = new THREE.PlaneGeometry(118, 21, 59, 12).rotateX(-Math.PI / 2).translate(35, -0.136, 39.5);
-  const color = new THREE.Color(),
-    original = new THREE.Color(0x8fd17a);
-  const base = new THREE.Color(0x9abb7d),
-    shade = new THREE.Color(0x83aa75);
-  const pos = geo.getAttribute('position'),
-    rgb = [];
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      edge = Math.min(x + 24, 94 - x, z - 29, 50 - z);
-    color
-      .copy(base)
-      .lerp(shade, 0.5 + 0.25 * Math.sin(x * 0.83 + z * 0.32) + 0.22 * Math.cos(z * 1.61 - x * 0.28));
-    color.lerp(original, 1 - THREE.MathUtils.smoothstep(edge, 0, 2.7));
-    rgb.push(color.r, color.g, color.b);
+/** The turf islands finish under the front path and the winding walk. Each is a solid
+ * piece of lawn with its boundary at the brickwork. The rest of the park uses the street turf. */
+function pathLawns(b: Builder) {
+  const spurs = [-12,0,9,26,38,55,70,83];
+  for (let i=1; i<spurs.length; i++) {
+    const left=spurs[i-1], right=spurs[i];
+    const outline: [number,number][] = [[left,27.25],[right,27.25],[right,walkZ(right)]];
+    for (let x=right-1; x>left; x--) outline.push([x,walkZ(x)]);
+    outline.push([left,walkZ(left)]);
+    b.slab(outline,.023,i%2 ? 0x87bf76 : 0x8ac178,0,-.156,0);
   }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
-  const turf = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  turf.name = 'Maple walking lawns';
-  turf.receiveShadow = true;
-  scene.add(turf);
 }
 
 function pavedEdge(b: Builder, x: number, z: number, w: number, d: number) {
@@ -376,7 +363,7 @@ export function wateringCan(b: Builder) {
 export function buildPromenade(scene: THREE.Scene, paving: GardenPaving) {
   const b = new Builder(),
     lights = new NightBuilder();
-  parkGrass(scene);
+  pathLawns(b);
   const plant = gardenPlants();
   const trunk: [number, number][] = [];
   for (let x = -17; x <= 89; x += 2) trunk.push([x, walkZ(x)]);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BeachTyreTracks } from '../gfx/beach-tyre-tracks';
 import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { ballCourt, beachFamilies, buildBeachfront, lookout, sandcastle } from '../gfx/beachfront';
@@ -71,6 +72,7 @@ export const beachCarObstacles: AABB[] = [
 ];
 
 export class BeachLife {
+  readonly tyreTracks: BeachTyreTracks;
   readonly bathers = Array.from({ length: 4 }, () => ({ x: 0, z: 0, rot: 0, stride: 0, waterPose: 'swim' }));
   private picnicCups: THREE.Mesh[];
   private ball: THREE.Mesh;
@@ -84,6 +86,7 @@ export class BeachLife {
   private handB = new THREE.Vector3();
 
   constructor(scene: THREE.Scene) {
+    this.tyreTracks = new BeachTyreTracks(scene);
     buildBeachfront(scene);
     this.picnicCups = beachFamilies.map((f) => {
       const cup = new Builder();

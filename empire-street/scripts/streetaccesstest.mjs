@@ -151,6 +151,43 @@ try {
         edge.push([position.getX(i),position.getY(i),color.getX(i),color.getY(i),color.getZ(i)]);
       return edge.sort((a,b)=>a[0]-b[0]);
     };
+    // Sample the highest triangle at the former square joins. A lower asphalt face
+    // can let a triangular patch of sand show through even when movement still works.
+    const ground=land.geometry, pos=ground.attributes.position, rgb=ground.attributes.color;
+    function topMaterial(x,z,elevation=false) {
+      let top=-Infinity, hex=-1;
+      for (let i=0;i<ground.index.count;i+=3) {
+        const a=ground.index.getX(i), b=ground.index.getX(i+1), c=ground.index.getX(i+2);
+        const ax=pos.getX(a), az=pos.getZ(a), bx=pos.getX(b)-ax, bz=pos.getZ(b)-az;
+        const cx=pos.getX(c)-ax, cz=pos.getZ(c)-az, area=bx*cz-bz*cx;
+        if (Math.abs(area)<1e-8) continue;
+        const u=((x-ax)*cz-(z-az)*cx)/area, v=(bx*(z-az)-bz*(x-ax))/area;
+        if (u<0 || v<0 || u+v>1) continue;
+        const y=(1-u-v)*pos.getY(a)+u*pos.getY(b)+v*pos.getY(c);
+        if (y<=top) continue;
+        top=y;
+        const color=g.stage.sun.color.clone().fromBufferAttribute(rgb,a);
+        if (!color.equals(g.stage.sun.color.clone().fromBufferAttribute(rgb,b)) ||
+          !color.equals(g.stage.sun.color.clone().fromBufferAttribute(rgb,c)))
+          throw Error('Terrain finish interpolates across a material boundary at '+[x,z]);
+        hex=color.getHex();
+      }
+      return elevation ? top : hex;
+    }
+    for (const x of [230.5,233,234.43,235.57,237.6,305.3,306.5,307.8])
+      for (const z of [-13.9,-15.75,-17.53,-18.55])
+        if (topMaterial(x,z)!==0x6a7080) throw Error('Sand breaks through the service alley at '+[x,z]);
+    const westSetts=new Set(),eastTimber=new Set();
+    for (let z=-.68;z>-18.7;z-=.36) {
+      westSetts.add(topMaterial(244.32,z)); eastTimber.add(topMaterial(288.54,z));
+    }
+    if (westSetts.size<5 || eastTimber.size<5 || westSetts.has(-1) || eastTimber.has(-1) ||
+      [...westSetts].some(c=>eastTimber.has(c))) throw Error('Beach entries are missing their distinct finishes');
+    for (const [x,z] of [[243.9,-9.5],[241,-15.9],[244.15,-18.75],[288.45,-12.2],[289.3,-17.45]]) {
+      Object.assign(car,{x,z,driving:true}); h.render();
+      if (Math.abs(car.mesh.position.y-topMaterial(x,z,true))>.024) throw Error('Wheels miss the ramp at '+[x,z]);
+    }
+    results.push('clear asphalt and distinct stone and timber finishes that support the wheels');
     const dry = join(land), wet = join(surf);
     if (dry.length<2 || wet.length<2 || Math.abs(dry[0][0]-wet[0][0])>.001 ||
       Math.abs(dry.at(-1)[0]-wet.at(-1)[0])>.001 ||

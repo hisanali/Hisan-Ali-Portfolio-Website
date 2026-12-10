@@ -12,7 +12,7 @@ import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
 import { newspaperBox } from '../gfx/newspaper-boxes';
 import { bikeRack } from '../gfx/bicycles';
 import { lightBicycleRoute } from '../gfx/bicycle';
-import { beachGround, dryBeach } from '../gfx/beach-ground';
+import { beachGround } from '../gfx/beach-ground';
 import { swimWaterMaterial } from '../gfx/swim-water';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
@@ -22,7 +22,10 @@ import { buildFountainGarden, gardenWater, GARDEN_X } from './fountain-garden';
 import { gardenFurnitureObstacles, gardenLife, seatedInGarden, swingAngle } from './garden-life';
 import { buildGardenAccess, gardenBay, gardenClearances, gardenGates } from './maple-garden';
 import { beachBenches, beachBenchZ } from '../config/rest';
-import { BEACH_ACCESSES, BEACH_LANE, BEACH_SWIM, BEACH_TURN, SHORE, beachLaneWidth } from './beach';
+import {
+  ALLEY_BACK, ALLEY_FRONT, BEACH_ACCESSES, BEACH_LANE, BEACH_SWIM, BEACH_TURN, SHORE,
+  beachCourt, beachLaneWidth, beachRampLights, dryBeach, shorelineDepth,
+} from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -34,8 +37,6 @@ import type { AABB } from './nav';
 export const SIDEWALK_Z = ROAD.near;
 /** Where the front walls of the shops across the road stand: the inner edge of the far pavement. */
 export const FAR_FRONT = 15.9;
-const ALLEY_BACK = -18.9;
-const ALLEY_FRONT = -13.5;
 // West of the drive-through the home occupies part of the alley strip. Use the
 // centre of the remaining asphalt so the whole car clears the garden fence.
 export const DRIVE_EXIT_Z = (ALLEY_BACK + HOME.z0) / 2;
@@ -351,9 +352,7 @@ export class Street {
     for (const [a, end] of [[-80, dryBeach.left], [dryBeach.right, GROUND_END]]) {
       b.box(end-a, .1, ALLEY_FRONT-ALLEY_BACK, 0x6a7080, (a+end)/2, -.22, (ALLEY_FRONT+ALLEY_BACK)/2);
     }
-    this.stage.scene.add(beachGround(ALLEY_BACK, ALLEY_FRONT, [
-      {x: GATES[2].x, color: new THREE.Color(SAND)}, {x: GATES[3].x, color: new THREE.Color(MARBLE)},
-    ]));
+    this.stage.scene.add(beachGround(ALLEY_BACK, ALLEY_FRONT));
     const nearPavement = pavedStrip(L, SIDEWALK_Z, 2, PAVING, PAVING_D, true);
     nearPavement.position.set(cx, 0, SIDEWALK_Z / 2);
     const farPavement = pavedStrip(L, farWidth, 2.5, PAVING, PAVING_D);
@@ -436,7 +435,6 @@ export class Street {
       if (gardenClearances.some(([a,c]) => x > a-1 && x < c+1) || onFarLot(x, x, 1)) continue;
       const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop();
     }
-    b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     // The same beam reaches paint, drains and kerbs as it passes across the textured asphalt.
     const roadDetails = MAT.solid.clone();
     lightBicycleRoute(roadDetails);
@@ -864,7 +862,7 @@ export class Street {
       [-26, 0x79d2c7], [-30, 0x54b6bc], [-36.5, 0x399eaf], [-42.5, 0x398ba2], [-49, SEA]];
     for (let i = 0; i <= 40; i++) {
       const x = x0 + w * i / 40;
-      const inlet = .46 * Math.sin(i * .37) + .19 * Math.cos(i * .81);
+      const inlet = 24.1 - shorelineDepth(x);
       for (const [z, tint] of bands) {
         const coast = THREE.MathUtils.smoothstep(-z, -dryBeach.waterJoin, 23.5);
         vertices.push(x, -.096 + .021 * THREE.MathUtils.smoothstep(-z, 23, 24.1), z + inlet * coast);
@@ -909,13 +907,13 @@ export class Street {
       b.sphere(.22,0xe58252,x,.12,cove.z0,{sy:1.15});
       b.cyl(.18,.20,.06,0xffe3b2,x,.17,cove.z0,{seg:12});
     }
-    for (const lane of BEACH_ACCESSES) {
-      const lip = lane.x === BEACH_LANE ? beachLaneWidth(SIDEWALK_Z) : lane.halfWidth + .45;
+    {
+      const lip = beachLaneWidth(SIDEWALK_Z), half = beachLaneWidth(0);
       const apron = new THREE.BufferGeometry();
       apron.setAttribute('position', new THREE.Float32BufferAttribute([
-        lane.x-lip, -.105, SIDEWALK_Z+.5, lane.x+lip, -.105, SIDEWALK_Z+.5,
-        lane.x-lane.halfWidth, .045, 0, lane.x+lane.halfWidth, .045, 0,
-        lane.x-lip, .045, SIDEWALK_Z-.25, lane.x+lip, .045, SIDEWALK_Z-.25,
+        BEACH_LANE-lip, -.105, SIDEWALK_Z+.5, BEACH_LANE+lip, -.105, SIDEWALK_Z+.5,
+        BEACH_LANE-half, .045, 0, BEACH_LANE+half, .045, 0,
+        BEACH_LANE-lip, .045, SIDEWALK_Z-.25, BEACH_LANE+lip, .045, SIDEWALK_Z-.25,
       ], 3));
       apron.setIndex([0,1,4,1,5,4,4,5,2,5,3,2]);
       apron.computeVertexNormals();
@@ -925,11 +923,19 @@ export class Street {
     // A road marking points through the dropped kerb towards the sea.
     b.box(.17,.012,1.1,0xfff4cf,BEACH_LANE,.064,1.8);
     for (const side of [-1,1]) b.box(.15,.012,.68,0xfff4cf,BEACH_LANE+side*.19,.065,1.44,{ry:side*.65});
-    b.box(neck * 2, .04, -BEACH_TURN.front, 0xcfb68d, BEACH_LANE, .012, BEACH_TURN.front / 2);
-    for (let i = 0; -.3 - i * .79 > BEACH_TURN.front; i++)
-      b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
-    const turnX = (BEACH_TURN.left + BEACH_TURN.right) / 2, turnZ = (BEACH_TURN.front + BEACH_TURN.back) / 2;
-    b.box(BEACH_TURN.right - BEACH_TURN.left, .04, BEACH_TURN.front - BEACH_TURN.back, 0xbfaa8e, turnX, .012, turnZ);
+    const {front, back} = BEACH_TURN, turnZ = (front+back)/2;
+    // One clipped gravel court carries the middle lane into its parking pocket.
+    b.slab(beachCourt,.037,0xc3b091,0,.015,0);
+    for (const side of [-1,1]) {
+      const x=BEACH_LANE+side*(neck-.10);
+      for (let z=-.58; z>front+.75; z-=1.15)
+        b.box(.20,.020,1.11,0xa99c86,x,.046,z);
+    }
+    // Small variations in the exposed aggregate sit between the wheel paths.
+    for (let i=0;i<42;i++) {
+      const x=BEACH_LANE+Math.sin(i*27.21)*1.48, z=-.45-(i*.79%12.15);
+      b.box(.07+(i%3)*.025,.006,.051,i%3 ? 0xb5a285 : 0xd2c2a2,x,.054,z,{ry:i*.84});
+    }
     // The single marked bay leaves the through lane free for the next driver.
     const bayX = BEACH_TURN.left + 2.55;
     for (const dz of [-1.28, 1.28]) b.box(4.55,.009,.075,0xf3e2be,bayX,.056,turnZ+dz);
@@ -961,14 +967,6 @@ export class Street {
       b.fin([[0,0],[1.02,0],[0,1.98]],.024,dye,-.075,.69,0);
       b.fin([[-.94,0],[0,.15],[0,1.56]],.022,0xf5ecd9,-.17,.66,-.024);
       b.pop();
-    }
-    // Firm sand through the outer shop gaps tapers into the beach without a fence or kerb.
-    for (const lane of BEACH_ACCESSES.filter(access => access.x !== BEACH_LANE)) {
-      const half = lane.halfWidth;
-      for (const side of [-1,1]) {
-        for (let z=-1.15; z > -10; z-=2.1)
-          b.box(.11,.016,.82,0xf0ddbb,lane.x+side*(half-.19),.052,z);
-      }
     }
     // the marble square at the far end, and the gate to the Luxury District
     const px = GATES[3].x;
@@ -1330,6 +1328,8 @@ export class Street {
       const x = gate.x + side * 3.98;
       o.push({ x0: x - .33, x1: x + .33, z0: -2.63, z1: -1.97 });
     }
+    for (const {x,z} of beachRampLights)
+      o.push({x0:x-.16,x1:x+.16,z0:z-.16,z1:z+.16});
     // Land stays continuous around shop corners and along the entire dry shoreline.
     // The water outside the marked swimming cove and the actual map edges are solid.
     o.push({ x0: SHORE.left, x1: BEACH_SWIM.x0, z0: -70, z1: BEACH_SWIM.z1 },
