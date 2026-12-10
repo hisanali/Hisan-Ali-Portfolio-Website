@@ -1,6 +1,8 @@
 // The public beach lane runs between the cinema and gym.
 export const BEACH_LANE = 267;
-export const beachLane = (x: number, z: number) => Math.abs(x - BEACH_LANE) < 1.85 && z >= -18.9;
+// The gap between buildings stays narrow; the apron fans out across the pavement.
+export const beachLaneWidth = (z: number) => 1.85 + Math.max(0, Math.min(1, z / 3.3)) * 3.2;
+export const beachLane = (x: number, z: number) => Math.abs(x - BEACH_LANE) < beachLaneWidth(z) && z >= -18.9;
 const benchX = 272, benchZ = -21.5;
 export const beachBenches = [benchX, benchX + 1.8, benchX + 3.6];
 export function beachSeat(number: number) {

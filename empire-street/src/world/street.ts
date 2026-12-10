@@ -11,7 +11,7 @@ import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
 import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
-import { BEACH_LANE, beachBenches, beachSeat } from './beach';
+import { BEACH_LANE, beachLaneWidth, beachBenches, beachSeat } from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -135,6 +135,7 @@ const KERB_CLEAR: [number, number][] = (() => {
     if (sh.forecourt) out.push([b.lotX - sh.forecourt - 1, b.lotX + 1]);
     if (b.driveway) out.push([b.lotX + b.driveway.x0 - 1, b.lotX + b.driveway.x1 + 1]);
   }
+  out.push([BEACH_LANE - beachLaneWidth(SIDEWALK_Z), BEACH_LANE + beachLaneWidth(SIDEWALK_Z)]);
   out.push([HOME.gate[0] - 1, HOME.gate[1] + 1], [HOME.garage.x0 - 0.5, HOME.garage.x1 + 0.5], [40, 50.5]);
   for (const g of GATES) out.push([g.x - 5.5, g.x + 5.5]);
   return out;
@@ -145,7 +146,7 @@ const CROSSINGS = [26, ...GATES.map((g) => g.x)];
 
 type StreetSpan = [number, number];
 
-const DRIVEWAYS: StreetSpan[] = [[BEACH_LANE - 1.85, BEACH_LANE + 1.85], [HOME.garage.x0, HOME.garage.x1]];
+const DRIVEWAYS: StreetSpan[] = [[BEACH_LANE - beachLaneWidth(SIDEWALK_Z), BEACH_LANE + beachLaneWidth(SIDEWALK_Z)], [HOME.garage.x0, HOME.garage.x1]];
 const LOADING_BAYS: StreetSpan[] = [];
 for (const site of BUSINESSES) {
   if (site.driveway) DRIVEWAYS.push([site.lotX + site.driveway.x0, site.lotX + site.driveway.x1]);
@@ -160,6 +161,7 @@ for (const site of BUSINESSES) {
 const CROSSWALKS: StreetSpan[] = CROSSINGS.map(x => [x - 1.55, x + 1.55]);
 const WALK_ACCESSES = [
   { x: (HOME.garage.x0 + HOME.garage.x1) / 2, halfWidth: (HOME.garage.x1 - HOME.garage.x0) / 2, name: 'Driveway' },
+  { x: BEACH_LANE, halfWidth: beachLaneWidth(SIDEWALK_Z), name: 'Beach lane' },
   ...CROSSINGS.map(x => ({ x, halfWidth: 1.55, name: 'Crosswalk' })),
 ];
 const PARKING_CLEAR = [...CROSSWALKS, ...DRIVEWAYS, ...LOADING_BAYS];
@@ -794,6 +796,19 @@ export class Street {
         x, -.065, -24.8 - (i % 4) * 1.55 + Math.sin(i * 2.1) * .45, { ry: Math.sin(i) * .16 });
     }
     this.tide = this.add(foam, false);
+    const apron = new THREE.BufferGeometry();
+    const lip = beachLaneWidth(SIDEWALK_Z), neck = beachLaneWidth(0);
+    apron.setAttribute('position', new THREE.Float32BufferAttribute([
+      BEACH_LANE-lip, -.105, SIDEWALK_Z+.5, BEACH_LANE+lip, -.105, SIDEWALK_Z+.5,
+      BEACH_LANE-neck, .045, 0, BEACH_LANE+neck, .045, 0,
+      BEACH_LANE-lip, .045, SIDEWALK_Z-.25, BEACH_LANE+lip, .045, SIDEWALK_Z-.25,
+    ], 3));
+    apron.setIndex([0,1,4,1,5,4,4,5,2,5,3,2]);
+    apron.computeVertexNormals();
+    this.stage.scene.add(new THREE.Mesh(apron, new THREE.MeshLambertMaterial({ color: 0xcfb68d })));
+    // A road marking points through the dropped kerb towards the sea.
+    b.box(.17,.012,1.1,0xfff4cf,BEACH_LANE,.064,1.8);
+    for (const side of [-1,1]) b.box(.15,.012,.68,0xfff4cf,BEACH_LANE+side*.19,.065,1.44,{ry:side*.65});
     b.box(3.68, .04, 19.2, 0xcfb68d, BEACH_LANE, .012, -9.45);
     for (let i = 0; i < 24; i++) b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
     const sign = signMesh('BEACH', '#236e70', '#fff7db', 2.1, .64, 'PARK & WALK');
