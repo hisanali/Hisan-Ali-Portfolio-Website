@@ -14,6 +14,14 @@ export default {
   if(url.hostname==='www.hisanali.com'){
    url.hostname='hisanali.com';return Response.redirect(url.toString(),308);
   }
+  if (url.pathname === '/gcc/oman/' && env.ASSETS) {
+   if (url.searchParams.get('lang') === 'ar') {
+    url.pathname = '/ar/gcc/oman/';
+    url.searchParams.delete('lang');
+    return Response.redirect(url.toString(), 301);
+   }
+   return env.ASSETS.fetch(request);
+  }
   if (url.pathname.startsWith('/api/empire/rooms')) return empireRooms(request, env);
   if (url.pathname.startsWith('/api/lawha/designs')) return lawhaDesigns(request, env);
   const headers=new Headers(request.headers);

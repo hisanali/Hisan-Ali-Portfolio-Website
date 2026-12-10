@@ -13,6 +13,7 @@
     "directory": ".vercel/site-static",
     "binding": "ASSETS",
     "run_worker_first": [
+      "/gcc/oman/",
       "/admin",
       "/admin/*",
       "/api/*"

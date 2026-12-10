@@ -540,7 +540,10 @@
   });
 
   const saved = store.get();
-  const hasParams = new URLSearchParams(location.search).has('draft') || new URLSearchParams(location.search).has('brief') || new URLSearchParams(location.search).has('diagnostic');
+  const entryParams = new URLSearchParams(location.search);
+  const requestedService = data.services.find(item => item.value === entryParams.get('service'));
+  const differentService = requestedService && requestedService.value !== saved?.state?.service;
+  const hasParams = differentService || ['draft', 'brief', 'diagnostic'].some(key => entryParams.has(key));
   const beginWhenVisible = (fn) => {
     // Start the conversation when the chat scrolls into view, so the typing is actually seen.
     if (!('IntersectionObserver' in window)) { fn(); return; }
