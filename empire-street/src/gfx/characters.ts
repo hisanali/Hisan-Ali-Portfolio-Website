@@ -17,7 +17,7 @@ export interface Look {
   hair: number;
   shirt: number;
   pants: number;
-  hat: 'none' | 'cap' | 'chef' | 'tie' | 'beanie';
+  hat: 'none' | 'cap' | 'chef' | 'tie' | 'beanie' | 'sunhat' | 'swimcap';
   attire?: Attire;
   hatColor: number;
   scale: number;
@@ -147,12 +147,13 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
+  | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
+  { name: 'sunhat', per: 1, shadow: true }, { name: 'swimcap', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
   { name: 'armU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
   { name: 'legU', per: 2, shadow: true }, { name: 'legL', per: 2, shadow: true }, { name: 'shoe', per: 2, shadow: false },
@@ -165,7 +166,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'overshirt', per: 1, shadow: true }, { name: 'cook', per: 1, shadow: true },
   { name: 'headscarf', per: 1, shadow: true }, { name: 'visor', per: 1, shadow: true }, { name: 'beanie', per: 1, shadow: true },
   { name: 'waistApron', per: 1, shadow: false }, { name: 'tabard', per: 1, shadow: false },
-  { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'groceryBasket', per: 1, shadow: false }, { name: 'mealTray', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
+  { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'groceryBasket', per: 1, shadow: false }, { name: 'mealTray', per: 1, shadow: false }, { name: 'gymTowel', per: 1, shadow: false }, { name: 'paperParcel', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
 ];
 const partSpecs = new Map(PARTS.map(part => [part.name, part] as const));
 
@@ -231,6 +232,17 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.box(0.68, 0.044, 0.48, 0x347572, 0, -0.052, 0, { r: 0.02 });
       b.box(0.56, 0.01, 0.37, 0xfff0ce, 0, -0.009, 0);
       for (const z of [-0.225, 0.225]) b.box(0.65, 0.036, 0.028, 0x488c85, 0, -0.018, z);
+      break;
+    case 'paperParcel':
+      b.box(0.29, 0.28, 0.2, 0xc7945c, 0, -0.49, 0.025);
+      b.box(0.30, 0.065, 0.12, 0xe5bf87, 0, -0.22, 0.025);
+      break;
+    case 'gymTowel':
+      for (const side of [-1, 1]) {
+        b.box(0.11, 0.30, 0.045, 0xe6e8df, side * 0.115, 0.12, 0.163);
+        b.box(0.112, 0.026, 0.049, 0x52796e, side * 0.115, 0.15, 0.163);
+      }
+      b.box(0.32, 0.085, 0.19, 0xe6e8df, 0, 0.37, 0.085, {r: 0.035});
       break;
     case 'cloth':
       b.box(0.17, 0.055, 0.17, 0x75d6cd, 0, -0.262, 0.02, { r: 0.016 });
@@ -339,6 +351,18 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.sphere(0.115, W, 0, 0.215, 0.115, { seg: 8, sx: 1.4, sy: 0.85, sz: 0.95, rx: -0.35 });
       b.sphere(0.09, W, 0, 0.245, 0, { seg: 8, sx: 1.5, sy: 0.7, sz: 1.3 });
       break;
+    case 'sunhat':
+      b.lathe([[0,.04],[.25,.045],[.34,.012],[.37,.025],[.34,.06],[.24,.10],[.20,.23],[.15,.25],[0,.25]], W, 0,.055,0, {seg:16});
+      b.cyl(.215,.236,.04,0x8a6954,0,.15,0,{seg:16});
+      break;
+    case 'swimcap':
+      b.dome(.268,W,0,.025,0,1.64,{seg:14});
+      b.cyl(.245,.246,.029,0x526974,0,.012,0,{seg:14});
+      for (const side of [-1,1]) {
+        b.sphere(.076,0xe9eadc,side*.092,.017,.216,{seg:9,rings:5,sy:.73,sz:.62,ry:side*.32});
+        b.sphere(.062,0x465e70,side*.092,.019,.237,{seg:9,rings:5,sy:.66,sz:.50,ry:side*.32});
+      }
+      break;
     case 'cap':
       b.dome(0.262, W, 0, 0.012, 0, 1.5, { seg: 12, rx: -0.12 });
       b.cyl(0.175, 0.175, 0.026, 0xdedede, 0, 0.035, 0.2, { seg: 12, sz: 1.12, rx: 0.14 });
@@ -379,11 +403,15 @@ export interface Pose {
   carrying: boolean;
   reach?: number;
   heldItem?: ItemKind;
+  paperParcel?: boolean;
+  gymTowel?: boolean;
   mealTray?: boolean;
   groceryBasket?: boolean;
   wiping?: boolean;
   curling?: boolean;
+  gesture?: 'strum' | 'clap' | 'pour' | 'watch';
   sitting: boolean;
+  groundSit?: boolean;
   /** Extra squash for a quick "hop" when reacting. */
   hop: number;
   /** Seated on a scooter: leaning forward with both hands on the bars. */
@@ -401,6 +429,7 @@ export interface Pose {
   forkCount?: number;
   /** Flat on the back with the head toward -z (asleep in a bed); `ry` is ignored. */
   lying?: boolean;
+  lap?: boolean;
 }
 
 export class CharacterRenderer {
@@ -457,11 +486,15 @@ export class CharacterRenderer {
     mesh.count = i + 1;
   }
 
-  draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose) {
+  draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
     this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
     this.bounds.center.set(x, y + 1, z);
-    if (this.cull && !this.frustum.intersectsSphere(this.bounds)) return;
+    if (this.cull && !this.frustum.intersectsSphere(this.bounds)) {
+      // An edge-of-screen prop can be visible a frame before the figure carrying it.
+      rightHand?.set(x, y + .75 * look.scale, z);
+      return;
+    }
     const sc = look.scale;
     const st = pose.stride;
     const sw = Math.sin(pose.phase);
@@ -509,6 +542,7 @@ export class CharacterRenderer {
       this.add('bikeCrank', 0xffffff, joint);
       xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
     }
+    if (pose.gymTowel) this.add('gymTowel', 0xffffff, body);
     if (pose.groceryBasket) {
       xform(joint, root, 0, 0.54 - drop, 0.46, 0, 0, 0);
       this.add('groceryBasket', 0xffffff, joint);
@@ -532,7 +566,7 @@ export class CharacterRenderer {
         const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
         this.add(apron, look.apron, body);
       }
-      if (look.bag) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
+      if (look.bag && !pose.water) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
       if (look.hat === 'tie') {
         this.add('front', 0xffffff, body);
         this.add('tie', look.hatColor, body);
@@ -549,8 +583,8 @@ export class CharacterRenderer {
     this.add(pose.lying ? 'sleepingHead' : 'head', look.skin, headM);
     const style = (look.hairStyle ?? SHORT) % HAIR_STYLES;
     const visor = look.hat === 'cap' && cut === 'cashier';
-    const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'chef' || look.hat === 'beanie');
-    this.add('scalp', look.hair, headM);
+    const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'chef' || look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap');
+    if (look.hat !== 'swimcap' || pose.lying) this.add('scalp', look.hair, headM);
     if (style === BOB) this.add('bob', look.hair, headM);
     else if (style === PONYTAIL) this.add('tail', look.hair, headM);
     // Whatever stands up on top of the head does not fit under a hat.
@@ -560,7 +594,7 @@ export class CharacterRenderer {
     if (look.hat === 'cap') {
       const headwear = visor ? 'visor' : cut === 'utility' ? 'headscarf' : 'cap';
       this.add(headwear, look.hatColor, headM);
-    } else if (look.hat === 'beanie') this.add('beanie', look.hatColor, headM);
+    } else if (look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap') this.add(look.hat, look.hatColor, headM);
     else if (look.hat === 'chef') this.add('chef', look.hatColor, headM);
 
     // ---- hips and legs ----
@@ -589,6 +623,9 @@ export class CharacterRenderer {
       } else if (riding) {
         thigh = -1.3;
         knee = 1.15;
+      } else if (pose.groundSit) {
+        thigh = -1.34;
+        knee = 1.8;
       } else if (sitting) {
         thigh = -1.5;
         knee = 1.42 + Math.sin(pose.phase * 0.5 + own + side) * 0.12;
@@ -599,9 +636,9 @@ export class CharacterRenderer {
         thigh = -0.62 * f * st - 0.2 * lift * st;
         knee = (0.08 + 1.05 * lift + 0.18 * Math.max(0, -f)) * st;
       }
-      xform(joint, root, side * HIP_X, HIP, 0, thigh, 0, 0);
+      xform(joint, root, side * HIP_X, HIP, 0, thigh, pose.groundSit ? side * .62 : 0, pose.groundSit ? side * .32 : 0);
       this.add('legU', thighColor, joint);
-      xform(lower, joint, 0, -THIGH, 0, knee, 0, 0);
+      xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
       this.add('legL', shinColor, lower);
       this.add('shoe', shoes, lower);
     }
@@ -647,6 +684,24 @@ export class CharacterRenderer {
         upper = -1.72;
         elbow = -0.2;
         splay = side * 0.04;
+      } else if (pose.lap) {
+        upper = -.59; elbow = -.85; splay = -side*.18;
+      } else if (pose.gesture === 'strum') {
+        upper = side > 0 ? -.72 + .20 * sw : -1.08;
+        elbow = side > 0 ? -.95 + .33 * sw : -.94;
+        splay = side > 0 ? -.23 : -.41;
+      } else if (pose.gesture === 'clap') {
+        upper = -.88;
+        elbow = -1.26;
+        splay = -side * (.31 + .46 * cw);
+      } else if (pose.gesture === 'pour') {
+        upper = side > 0 ? -1.02 - .26 * sw : -.40;
+        elbow = side > 0 ? -.76 - .17 * sw : -.64;
+        splay = side * .16;
+      } else if (pose.gesture === 'watch') {
+        upper = -1.16;
+        elbow = -1.98;
+        splay = -side * .18;
       } else if (pose.curling && sitting) {
         const rep = (1 + side * Math.sin(pose.phase * 1.35)) / 2;
         upper = -0.13 - 0.24 * rep;
@@ -702,7 +757,9 @@ export class CharacterRenderer {
       else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
       if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
       this.add('hand', look.skin, palmTurn ? joint : lower);
+      if (rightHand && side > 0) rightHand.set(0, -.211, .014).applyMatrix4(lower);
       if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
+      if (pose.paperParcel && side > 0) this.add('paperParcel', 0xffffff, lower);
       if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }
   }

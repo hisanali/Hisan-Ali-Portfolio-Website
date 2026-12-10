@@ -4,6 +4,8 @@ import { apartmentLights, NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { Builder, MAT, shade } from '../gfx/builder';
+import { itemGeometry } from '../gfx/items';
+import { dressForm } from '../gfx/shop-windows';
 import { flowerBox } from '../gfx/flower-boxes';
 import { CinemaProgramme } from '../gfx/starlight';
 import { voltWall } from '../gfx/volt-house';
@@ -126,6 +128,16 @@ function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean,
   obstacles.push({ x0: tx - 0.3, x1: tx + 0.3, z0: -0.9, z1: -0.3 });
   if (def.id === 'petrol') fuelPylon(b, tx, t);
   else washPylon(b, tx);
+}
+
+function entryReveal(b: Builder, door: [number, number], height: number, trim: number) {
+  const [left, right] = door;
+  for (const x of [left - 0.10, right + 0.10]) {
+    b.box(0.16, height, 0.45, shade(trim, -0.25), x, 0, -0.37);
+    b.box(0.105, height, 0.06, shade(trim, 0.28), x, 0, -0.61);
+  }
+  b.box(right - left + 0.36, 0.10, 0.45, trim, (left + right) / 2, height - 0.1, -0.37);
+  b.box(right - left, 0.035, 0.24, 0xcab99d, (left + right) / 2, 0.012, 0.035);
 }
 
 export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
@@ -297,6 +309,14 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
     }
 
+    if (def.id === 'bakery') {
+      b.push(2.6, 0.85, -0.46);
+      b.box(2.15, 0.10, 0.68, 0x965d3e, 0, 0, 0, { rx: 0.16 });
+      for (const [i, kind] of (['bread', 'croissant', 'donut'] as const).entries())
+        b.custom(itemGeometry(kind), null, (i - 1) * 0.64, 0.14, 0, { sx: 1.25, sy: 1.25, sz: 1.25 });
+      b.pop();
+    }
+    entryReveal(b, sh.door, 2.65, t.wallTrim);
     // doorway arch and welcome mat
     const [d0, d1] = sh.door;
     // (each pillar laps 2 cm past the wall's end and stands proud of both faces, so no face is shared)
@@ -334,6 +354,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       voltWall(b, D);
     } else if (fashion) {
       atelierWall(b, D);
+      dressForm(b.push(5.72, 0.48, -0.76, 0.16, 1.95));
+      b.pop();
       fashionDisplay = fashionWindow();
       b.box(2.16, 0.46, 0.79, 0x725040, 4.52, 0, -0.91, { r: 0.035 });
       fashionDisplay.position.set(4.52, 0.45, -0.91);
@@ -523,6 +545,15 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   b.box(W + 0.2, TOP - FASCIA, WALL_T + 0.12, t.wallTrim, W / 2, FASCIA, -WALL_T / 2);
   b.box(W + 0.26, 0.06, WALL_T + 0.08, shade(t.wallTrim, -0.18), W / 2, TOP, -WALL_T / 2 - 0.02);
   if (owned) {
+    entryReveal(b, sh.door, FASCIA, t.wallTrim);
+    if (def.id === 'boba') {
+      b.box(1.8, 0.13, 0.48, 0x508b76, 6.8, 0.84, -0.42);
+      for (const dx of [-0.54, 0, 0.54]) {
+        const rise = dx === 0 ? 0.25 : 0;
+        if (rise) b.cyl(0.22, 0.24, rise, 0xe7c69b, 6.8, 0.97, -0.42);
+        b.custom(itemGeometry('boba'), null, 6.8 + dx, 0.97 + rise, -0.42, { sx: 1.55, sy: 1.55, sz: 1.55 });
+      }
+    }
     for (const x of [d0 - 0.11, d1 + 0.11]) b.box(0.26, FASCIA, 0.36, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.04 });
     obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
     b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.75, { r: 0.008 });

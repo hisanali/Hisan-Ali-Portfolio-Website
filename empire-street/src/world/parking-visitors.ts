@@ -20,6 +20,8 @@ export class ParkingVisit {
   private tangent = new THREE.Vector3();
   private cycle = -1;
   private skip = false;
+  private delayMs = 0;
+  private lastTime = 0;
 
   constructor(scene: THREE.Scene, private garden: boolean, private bayX: number) {
     const x = bayX;
@@ -54,7 +56,23 @@ export class ParkingVisit {
     for (let i=1;i<route.length;i++) this.walk.add(new THREE.LineCurve3(vec(route[i-1]),vec(route[i])));
   }
 
-  draw(chars: CharacterRenderer, playerX: number, opened: boolean, bayOccupied: boolean, now: number) {
+  draw(chars: CharacterRenderer, playerX: number, opened: boolean, bayOccupied: boolean, now: number,
+    blocked?: (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning: boolean) => boolean) {
+    const elapsed = this.lastTime ? Math.max(0,now-this.lastTime) : 0;
+    this.lastTime = now;
+    const wasVisible = this.car.visible;
+    this.drawAt(chars,playerX,opened,bayOccupied,now-this.delayMs,(x,z,rot) => {
+      if (!blocked?.(this.car,x,z,rot,!wasVisible)) return false;
+      if (wasVisible) {
+        this.delayMs += elapsed;
+        this.drawAt(chars,playerX,opened,bayOccupied,now-this.delayMs);
+      } else this.car.visible = false;
+      return true;
+    });
+  }
+
+  private drawAt(chars: CharacterRenderer, playerX: number, opened: boolean, bayOccupied: boolean, now: number,
+    wait?: (x: number,z: number,rot: number) => boolean) {
     const clock = now / 1000 + (this.garden ? 0 : 48);
     const cycle = Math.floor(clock / 112);
     const t = clock % 112;
@@ -81,6 +99,7 @@ export class ParkingVisit {
         angle = Math.atan2(-4 * Math.sin(turn), 8.65 * Math.cos(turn));
       }
     }
+    if (wait?.(this.point.x,this.point.z,angle)) return;
     this.car.position.set(this.point.x, garden ? -.12 + .18 * smooth(this.point.z,12,16) : -.12, this.point.z);
     this.car.rotation.y = angle;
     const open = smooth(t,14,15)-smooth(t,16.8,17.8)+smooth(t,65,66)-smooth(t,68,69);
@@ -101,6 +120,7 @@ export class ParkingVisit {
     }
     chars.draw(this.point.x,y,this.point.z,facing,this.look,{
       phase:t*7, stride: !inCar && progress>0 && progress<1 ? 1 : 0,
+      paperParcel: !garden && !inCar && t >= 52,
       carrying:false, sitting:inCar, hop:0,
     });
   }

@@ -77,10 +77,15 @@ for market in ('contact', 'uae', 'ksa', 'qatar', 'kuwait', 'bahrain'):
         for anchor, target in zip(range(1, 6), ('platforms', 'dates', 'law', 'work', 'faq')):
             main = re.sub(r'(<(?:section|h2)\b[^>]*\bid="' + target + r'"[^>]*>)', r'\1<span id="ar-s' + str(anchor) + '"></span>', main, count=1)
         # Keep existing Arabic campaign examples and their bookmarked URLs.
+        market_links = '<div class="gc-links"><a href="/gcc/">'
         for section in re.findall(r'<section class="ar-sec" id="([^"]+)">', extra):
             if f'id="{section}"' in main:
-                main = re.sub(r'<h3 id="' + re.escape(section) + r'">.*?(?=<div class="gc-links">)', '', main, count=1, flags=re.S)
-        main = main.replace('<div class="gc-links">', extra + '<div class="gc-links">', 1)
+                main = re.sub(r'<h3 id="' + re.escape(section) + r'">.*?(?=' + re.escape(market_links) + ')', '', main, count=1, flags=re.S)
+        main = main.replace(market_links, extra + market_links, 1)
+        main = main.replace(
+            f'<a rel="alternate" href="/ar/{market}/" lang="ar" hreflang="ar">العربية</a>',
+            f'<a rel="alternate" href="/gcc/{market}/" lang="en" hreflang="en">English</a>',
+        )
         main = main.replace(f'<a href="/ar/{market}/" lang="ar">', f'<a href="/gcc/{market}/" lang="en" hreflang="en">')
         main = re.sub(r'(<a href="/gcc/' + market + r'/" lang="en" hreflang="en">).*?</a>', r'\1Read in English</a>', main)
 

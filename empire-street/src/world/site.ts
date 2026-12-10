@@ -52,6 +52,7 @@ export interface Ctx {
   player: Player;
   friends?: () => Player[];
   streetObstacles: AABB[];
+  vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean): boolean;
   trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
   onCashPickup?(player: Player, site: string, station: string, amount: number, remaining: number): void;
@@ -2050,6 +2051,12 @@ export class Site {
         const last = route.length - 2;
         car.rot = Math.atan2(route[last] - route[last-2], route[last+1] - route[last-1]);
       } else car.x += age * 3;
+      if (this.ctx.vehicleBlocked(mesh,car.x,car.z,car.rot,true)) {
+        s.cars.pop();
+        this.cars.pop();
+        mesh.removeFromParent();
+        return;
+      }
       car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
       car.mesh.rotation.y = car.rot;
       return;
@@ -2131,6 +2138,7 @@ export class Site {
       for (const p of plan) p.want = Math.max(p.want, 2);
     }
     c.plan = plan;
+    c.gymTowel = this.def.id === 'gym';
     c.groceryBasket = this.def.id === 'supermarket';
     if (c.vip) c.look = vipLook();
     c.speed = ECON.customers.walkSpeed * rand(0.9, 1.15);
@@ -2654,7 +2662,7 @@ export class Site {
             line.sent++;
             const takeaway = (s.def.kind === 'window' && !s.def.dineIn) || s.def.kind === 'drive';
             const dessertBox = this.def.id === 'icecream' && (front.order.length > 1 || line.need > 1);
-            const needsPacking = takeaway && (this.def.id !== 'icecream' || dessertBox);
+            const needsPacking = takeaway && !(this.def.id === 'boba' && line.need === 1 && front.order.length === 1) && (this.def.id !== 'icecream' || dessertBox);
             const packed = needsPacking && front.order.every(o => o.sent === o.need);
             const packageKind = dessertBox ? 'dessertbox' : 'paperbag';
             const kind = packed ? packageKind : pile.kind;
@@ -2956,7 +2964,13 @@ export class Site {
         if (crossing(pl) || this.ctx.friends?.().some(crossing)) target = 0;
         car.v += (target - car.v) * Math.min(1, dt * 4);
         const stepLen = car.v * dt;
-        if (d <= Math.max(0.12, stepLen)) {
+        const snap = d <= Math.max(0.12, stepLen);
+        const fraction = snap ? 1 : stepLen/d;
+        const diff = Math.atan2(Math.sin(Math.atan2(dx,dz)-car.rot),Math.cos(Math.atan2(dx,dz)-car.rot));
+        const nextRot = snap ? car.rot : car.rot + diff * Math.min(1,dt*5);
+        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot)) {
+          target = car.v = 0;
+        } else if (snap) {
           car.x = tx;
           car.z = tz;
           car.route.splice(0, 2);
@@ -2967,10 +2981,7 @@ export class Site {
         } else {
           car.x += (dx / d) * stepLen;
           car.z += (dz / d) * stepLen;
-          let diff = Math.atan2(dx, dz) - car.rot;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          car.rot += diff * Math.min(1, dt * 5);
+          car.rot = nextRot;
         }
       }
       if (s.def.kind === 'drive') {

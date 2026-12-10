@@ -47,6 +47,8 @@ export const HOME = {
   balcony: { x0: -23.2, x1: -16.8, z1: -2.2 },
   /** The garage, east of the house, and its door to the driveway. */
   garage: { x0: -12.4, x1: -7.6, z0: -11, z1: -4.6, h: 2.8 },
+  /** The open parking court in front of the garage and beside its exit lane. */
+  driveway: { x0: -15.8, x1: -7.8, back: -4.05 },
   /** The pool deck and the water in it, west of the house. */
   deck: { x0: -37.6, x1: -28.4, z0: -12.4, z1: -3.4 },
   water: { x0: -36.6, x1: -29.4, z0: -11.2, z1: -6.4 },
@@ -82,8 +84,8 @@ export const HOME_PIECES: HomePiece[] = [
     done: 'The balcony is open: a view over the street' },
   { id: 'garage', name: 'Garage', label: 'Build a Garage', cost: 60_000_000, after: ['ground'], pad: [-10.0, -2.2], floor: 0, comfort: 1,
     done: 'The garage is built' },
-  { id: 'car', name: 'Sports Car', label: 'Buy a Car', cost: 250_000_000, after: ['garage'], pad: [-10.0, -2.2], floor: 0, comfort: 2,
-    done: 'Your car is on the drive. Walk up and tap to drive.' },
+  { id: 'car', name: 'House Cars', label: 'Buy House Cars', cost: 250_000_000, after: ['garage'], pad: [-10.0, -2.2], floor: 0, comfort: 2,
+    done: 'Your two cars are home. Walk up to the garage shutter or the outside bay.' },
   { id: 'pool', name: 'Swimming Pool', label: 'Swimming Pool', cost: 500_000_000, after: ['garden'], pad: [-33.0, -2.0], floor: 0, comfort: 3,
     done: 'Walk into the pool to jump in. Swim to an edge to climb out.' },
   { id: 'lights', name: 'Garden Lights', label: 'Garden Lights', cost: 100_000_000, after: ['garden'], pad: [-28.6, -1.6], floor: 0, comfort: 1,

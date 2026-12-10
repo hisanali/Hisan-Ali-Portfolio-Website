@@ -4,6 +4,7 @@ import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer } from '../gfx/characters';
 import { NightBuilder, nightIntensity } from '../gfx/night';
 import { fountainShow } from './fountain-show';
+import { musicBench, picnicBench } from '../gfx/garden-promenade';
 import * as M from '../gfx/models';
 
 type Seat = { x: number; z: number; rot: number; label: string; swing?: number };
@@ -27,8 +28,12 @@ for (const x of [-6.4, -5.6]) gardenSeats.push({ x, z: 24.9, rot: Math.PI, label
 for (const x of [80.6, 81.4, 84.6, 85.4])
   gardenSeats.push({ x, z: 25.6, rot: Math.PI, label: 'Sit by the fountain' });
 
+for (const bench of [picnicBench, musicBench])
+  for (const side of [-1, 1])
+    gardenSeats.push({ x: bench.x + side * .41, z: bench.z, rot: Math.PI, label: bench.label });
+
 export function seatedInGarden(x: number, z: number) {
-  if (z < 21 || z > 26) return;
+  if (z < 21 || z > 40) return;
   return gardenSeats.find((s) => Math.abs(s.x - x) < 0.035 && Math.abs(s.z - z) < 0.035);
 }
 export function swingAngle(index: number) {
@@ -94,6 +99,11 @@ function chair(b: Builder, x: number, z: number, rot: number, color: number) {
   b.pop();
 }
 
+const gardenTrees = [
+  { x: 88.7, z: 19.6, kind: 'willow' }, { x: -16.8, z: 19.2, kind: 'shade' },
+  { x: 47.5, z: 25.2, kind: 'flower' }, { x: 58.8, z: 25.1, kind: 'flower' },
+] as const;
+
 export function gardenFurnitureObstacles(): AABB[] {
   const boxes: AABB[] = [];
   const box = (x: number, z: number, w: number, d: number) =>
@@ -103,6 +113,7 @@ export function gardenFurnitureObstacles(): AABB[] {
   for (const x of [49.3, 57.7]) for (const z of [24.2, 25.85]) box(x, z, 0.11, 0.11);
   box(-14.2, 20, 1.05, 2.95);
   for (const x of [-10.6, -6.4]) box(x, 22.4, 0.14, 1.1);
+  for (const tree of gardenTrees) box(tree.x, tree.z, 0.45, 0.45);
   return boxes;
 }
 
@@ -317,6 +328,37 @@ export function gardenLife(scene: THREE.Scene) {
       b.sphere(0.09, cream, x + 0.26, y - 0.13, 36.7);
       night.fixture(x + 0.26, y - 0.13, 36.7, 0.24, 0xffcc80, 3, 0.39);
     }
+  }
+  // World-anchored leaf shade also reads on phones with sun shadows disabled.
+  const shadeGeometry = new THREE.PlaneGeometry(3.4, 2.7).rotateX(-Math.PI / 2);
+  const leafShade = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { night: nightIntensity },
+    vertexShader: `varying vec2 leafUv; void main() {leafUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader: `varying vec2 leafUv; uniform float night;
+      void main() {
+        vec2 p=leafUv*2.0-1.0;
+        float lobes=0.065*cos(5.0*atan(p.y,p.x));
+        float cover=1.0-smoothstep(0.40,0.95,length(p)+lobes);
+        gl_FragColor=vec4(0.12,0.17,0.13,cover*0.24*(1.0-night));
+      }`,
+  });
+  for (const { x, z, kind } of gardenTrees) {
+    const shade = new THREE.Mesh(shadeGeometry, leafShade);
+    shade.position.set(x + 0.32, 0.012, z + 0.19);
+    shade.rotation.y = x;
+    scene.add(shade);
+    b.push(x, 0, z);
+    if (kind === 'flower') M.floweringTree(b, 0.87, Math.round(x));
+    else M.tree(b, kind === 'willow' ? 1.33 : 1.22, 4, 'park');
+    if (kind === 'willow') {
+      for (let i = 0; i < 14; i++) {
+        const a = i * Math.PI / 7;
+        const dx = Math.cos(a), dz = Math.sin(a);
+        b.sphere(0.5, i % 2 ? 0x749963 : 0x63885b, dx * 1.12, 2.85 + 0.15 * dz, dz * 0.83,
+          { sx: 0.62, sy: 1.8 + 0.35 * dx, sz: 0.61 });
+      }
+    }
+    b.pop();
   }
   b.addSpatialMeshes(scene, 14);
   scene.add(night.build());

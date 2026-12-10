@@ -1,6 +1,10 @@
+import { meshBody } from '../world/vehicle-contact';
 import { GardenGames } from '../ui/garden-games';
+import { MUSIC } from '../gfx/garden-promenade';
 import { drawPlayground, gardenSeats, seatedInGarden } from '../world/garden-life';
-import { BEACH_LANE, beachSeat, onBeachSeat } from '../world/beach';
+import { setSwimTime } from '../gfx/swim-water';
+import { BEACH_LANE, BEACH_SWIM } from '../world/beach';
+import { beachSeats, bedSpots, toiletSpot, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -20,7 +24,7 @@ import { type CameraView, Stage } from '../gfx/stage';
 import { Player } from '../world/actors';
 import { resolveCircle, type AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
-import { PoolSwim } from '../world/swimming';
+import { SwimArea } from '../world/swimming';
 import { HomeCars } from '../world/home-cars';
 import { eastLimit, EXCHANGE, FAR_FRONT, GATES, Street, WORLD_END, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
@@ -77,10 +81,11 @@ export function testCodeAmount(text: string): number {
 
 export class Game {
   readonly gardenGames: GardenGames;
-  private beachButton = document.createElement('button');
+  private restButton = document.createElement('button');
   private clawButton = document.createElement('button');
   readonly homeCars: HomeCars;
-  private readonly poolSwim = new PoolSwim();
+  private readonly poolSwim = new SwimArea(HOME.water);
+  private readonly seaSwim = new SwimArea(BEACH_SWIM,true);
   stage: Stage;
   save: SaveData;
   private lightClock: number;
@@ -205,20 +210,30 @@ export class Game {
       stage: this.stage, save: this.save, player: this.player, flights: this.flights, particles: this.particles, audio: this.audio,
       toast: (text, kind) => bus.emit('toast', { text, kind }),
       friends: room ? () => room.friends : undefined,
+      garageDoorOccupied: () => this.homeCars?.inGarageDoor() ?? false,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
     this.gardenGames = new GardenGames(this,floatLayer);
-    this.beachButton.className = 'bike-hop-off';
-    this.beachButton.hidden = true;
-    this.beachButton.onclick = () => {
-      if (!this.input.enabled || this.player.unavailable) return;
-      const seat = this.nearGardenSeat() ?? beachSeat(this.room?.myNumber ?? 1);
-      if (Math.hypot(this.player.x - seat.x, this.player.z - seat.z) > 3) return;
+    this.restButton.className = 'bike-hop-off';
+    this.restButton.hidden = true;
+    this.restButton.onclick = () => {
+      if (!this.input.enabled) return;
+      if (this.player.restSpot) { this.leaveRest(); return; }
+      if (this.player.unavailable || this.room?.restPending) return;
+      const spot = this.nearSharedSpot();
+      if (spot) {
+        if (this.player.rearOccupied) this.room?.leaveBicycle();
+        if (this.room) this.room.requestRest(spot);
+        else this.applySharedRest(spot);
+        return;
+      }
+      const seat = this.nearGardenSeat();
+      if (!seat) return;
       const stand = this.player.sitting;
-      Object.assign(this.player, { x: seat.x, z: seat.z + (stand ? .85 : 0), rot: 'rot' in seat ? Number(seat.rot) : Math.PI,
-        sitting: !stand, bikeSelected: false, cycling: false, vx: 0, vz: 0, stride: 0 });
+      Object.assign(this.player, {x:seat.x, z:seat.z+(stand ? .85 : 0), rot:seat.rot,
+        sitting:!stand, bikeSelected:false, cycling:false, vx:0, vz:0, stride:0});
     };
-    floatLayer.append(this.beachButton);
+    floatLayer.append(this.restButton);
     this.clawButton.className = 'bike-hop-off';
     this.clawButton.hidden = true;
     this.clawButton.onclick = () => this.playClaw();
@@ -239,6 +254,7 @@ export class Game {
       chars: this.chars, bubbles: this.bubbles, audio: this.audio, save: this.save, player: this.player,
       friends: room ? () => room.friends : undefined,
       streetObstacles: this.street.obstacles,
+      vehicleBlocked: this.vehicleBlocked,
       trackRoadVehicle: mesh => this.street.trackRoadVehicle(mesh),
       addCash: (a, x, z, quiet) => this.addCash(a, x, z, quiet),
       onCashPickup: room ? (player, site, station, amount, remaining) => room.collectedCash(player, site, station, amount, remaining) : undefined,
@@ -930,7 +946,8 @@ export class Game {
     bus.emit('change');
   }
 
-  travel(siteId: string) {
+  travel(siteId: string, meet?: {x:number; z:number}) {
+    this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
     this.home.leave();
@@ -939,7 +956,12 @@ export class Game {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
       if (benches) {
-        const seat = beachSeat(this.room?.myNumber ?? 1);
+        const friend = meet ?? this.room?.friends.find(f => f.restSpot?.kind === 'beach');
+        const partner = friend && beachSeats.find(s => Math.hypot(s.x-friend.x,s.z-friend.z)<.05);
+        const onBench = partner && beachSeats.filter(s => s.group === partner.group);
+        const near = friend ?? beachSeats[0];
+        const seat = (onBench && closestSpot(onBench,near.x,near.z,this.spotTaken)) ??
+          closestSpot(beachSeats,near.x,near.z,this.spotTaken) ?? beachSeats[0];
         this.player.x = seat.x;
         this.player.z = seat.z + 1.2;
         this.player.bikeSelected = false;
@@ -991,6 +1013,7 @@ export class Game {
   }
 
   selectBicycle(on: boolean) {
+    this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
     this.player.bikeSelected = on;
@@ -1228,14 +1251,56 @@ export class Game {
   }
 
   /** What the player bumps into where they are now: on the street, or on the home's stairs or upper floor. */
+  private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning = false) => {
+    const next = meshBody(mesh,x,z,rot);
+    const from = spawning ? undefined : meshBody(mesh,mesh.position.x,mesh.position.z,mesh.rotation.y);
+    return this.street.blocksVehicle(next,from,mesh) || this.homeCars.blocksVehicle(next,from);
+  };
+
   roadObstacles(): AABB[] {
     if (this.homeVersion !== this.home.version) this.rebuildCollision();
     return this.collisionRoad;
   }
 
+  private spotTaken = (spot: RestSpot) => !!this.room?.friends.some(f =>
+    f.restSpot?.id === spot.id || (spot.kind==='beach' && f.sitting && Math.hypot(f.x-spot.x,f.z-spot.z)<.05));
+
+  spotBeside(friend: Player) {
+    const p=this.player;
+    if (!this.input.enabled || p.unavailable || this.room?.restPending) return;
+    const occupied=friend.restSpot;
+    if (!occupied || occupied.kind==='toilet') return;
+    const spots=occupied.kind==='bed' ? bedSpots : beachSeats;
+    return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
+  }
+
+  private nearSharedSpot() {
+    const p = this.player;
+    if (this.home.level === 'upper') {
+      if (this.home.has('bathroom') && canReachSpot(p,toiletSpot) && !this.spotTaken(toiletSpot)) return toiletSpot;
+      if (this.home.has('bedroom'))
+        return closestSpot(bedSpots,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
+    } else if (p.z< -18 && p.x>268 && p.x<279) {
+      return closestSpot(beachSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
+    }
+  }
+
+  applySharedRest(spot?: RestSpot) {
+    const p=this.player;
+    p.restAt(spot);
+    p.vx=p.vz=0;
+    if (spot) p.bikeSelected=false;
+  }
+
+  private leaveRest() {
+    if (!this.player.restSpot && !this.room?.restPending) return;
+    if (this.room) this.room.requestRest();
+    else this.applySharedRest();
+  }
+
   private nearGardenSeat() {
     const p=this.player;
-    if(p.z<20 || p.z>29) return;
+    if (p.z < 20 || p.z > 41) return;
     let best, distance=1.85;
     for(const seat of gardenSeats) {
       const d=Math.hypot(p.x-seat.x,p.z-seat.z);
@@ -1247,21 +1312,30 @@ export class Game {
 
   private movePlayer(dt: number) {
     const p = this.player;
+    if (p.restSpot || this.room?.restPending) {
+      if (!this.input.x && !this.input.y) return;
+      this.leaveRest();
+    }
     if (p.sitting && seatedInGarden(p.x,p.z) && this.room &&
         this.room.friends.some(f => f.sitting && Math.hypot(f.x-p.x,f.z-p.z)<.05 && this.room!.numberForActor(f)<this.room!.myNumber)) {
       p.sitting=false;p.z+=.82;
     }
     if (p.sitting) {
-      if ((onBeachSeat(p.x, p.z, this.room?.myNumber ?? 1) || seatedInGarden(p.x,p.z)) && !this.input.x && !this.input.y && !p.unavailable) return;
+      if (seatedInGarden(p.x,p.z) && !this.input.x && !this.input.y && !p.unavailable) return;
       p.sitting = false;
     }
     if (this.homeCars.move(dt)) return;
-    if (p.waterPose) { this.poolSwim.move(p,dt,this.input,this.stage.yaw); return; }
+    if (p.waterPose) {
+      const area = this.seaSwim.contains(p.x,p.z) || p.z <= BEACH_SWIM.z1 ? this.seaSwim : this.poolSwim;
+      area.move(p,dt,this.input,this.stage.yaw);
+      return;
+    }
     const x = p.x, z = p.z;
     p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),this.stage.yaw,this.street.vehiclesNear(p));
     if (!p.passenger && this.home.level === 'ground') {
       this.homeCars.pushWalker(p);
-      if (this.home.has('pool')) this.poolSwim.enter(p,x,z);
+      if (this.seaSwim.contains(p.x,p.z)) this.seaSwim.enter(p,x,z);
+      else if (this.home.has('pool')) this.poolSwim.enter(p,x,z);
     }
   }
 
@@ -1616,26 +1690,31 @@ export class Game {
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
     const visitTime = Date.now();
-    this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime);
-    this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,4.65),visitTime);
+    this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked);
+    this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,4.65),visitTime,this.vehicleBlocked);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
+    const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);
+    if (bathers || (this.home.has('pool') && Math.abs(this.player.x - HOME.water.x1) < 30))
+      setSwimTime(this.time, this.player, this.room?.friends ?? [], bathers);
     if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
     this.homeCars.render();
-    const gardenSeat = this.nearGardenSeat();
-    if ((gardenSeat || this.player.z < -18) && !this.player.unavailable) {
-      const seat = gardenSeat ?? beachSeat(this.room?.myNumber ?? 1);
-      this.beachButton.hidden = !this.input.enabled || Math.hypot(this.player.x-seat.x, this.player.z-seat.z) > 3;
-      const title = this.player.sitting ? 'Stand up' : gardenSeat?.label ?? 'Sit by the sea';
-      if (this.beachButton.textContent !== title) this.beachButton.textContent = title;
-    } else this.beachButton.hidden = true;
+    const activeRest = this.player.restSpot;
+    const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
+    this.restButton.hidden = !seat || !this.input.enabled || (!activeRest && this.player.unavailable);
+    if (seat && !this.restButton.hidden) {
+      const title = activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : seat.label;
+      if (this.restButton.textContent!==title) this.restButton.textContent=title;
+    }
     this.gardenGames.update();
     this.updateClawButton();
-    this.ring.visible = !this.player.carSeat && !this.player.waterPose;
+    this.ring.visible = !this.player.carSeat && !this.player.waterPose && !activeRest;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();
     this.bubbles.end();
     this.items.flush();
+    this.audio.gardenGuitar(this.player.x - MUSIC, this.player.z - 35.45, filmTime);
     this.audio.gardenWater(Math.hypot(this.player.x - 83, this.player.z - 22.8));
     this.audio.setEquipment(this.activeSite.equipmentNoise());
 

@@ -145,7 +145,7 @@ function cafeCurtains(b: Builder, width: number) {
   }
 }
 
-function dressForm(b: Builder) {
+export function dressForm(b: Builder) {
   const x = -0.33,
     z = -0.115;
   b.box(0.58, 0.025, 0.22, 0xc8b596, x, 0.027, z);

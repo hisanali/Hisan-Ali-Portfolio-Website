@@ -1,5 +1,5 @@
 import { seatedInGarden } from '../world/garden-life';
-import { onBeachSeat } from '../world/beach';
+import { onBeachSeat, restById, restExit, type RestSpot } from '../config/rest';
 import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { ECON } from '../config/economy';
@@ -24,7 +24,10 @@ import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTIONS, REACTION
 import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetScene } from './types';
 
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride, cycling: p.cycling || undefined });
-const state = (p: Player): PlayerState => ({ pose: pos(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
+const standingPose = (p: Player): Position => p.restSpot
+  ? {...restExit(p.restSpot),rot:p.rot,stride:0}
+  : pos(p);
+const state = (p: Player): PlayerState => ({ pose: standingPose(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
 const point = new THREE.Vector3();
 const POSE_INTERVAL = 85;
 const SCENE_INTERVAL = 150;
@@ -52,6 +55,8 @@ export class OnlineRoom {
   private game!: Game;
   private pool!: ItemPool;
   private members = new Map<number, RoomPlayer>();
+  private restRequest = 0;
+  restPending = false;
   private currentPass?: FoodPass;
   private pairs = new Map<HTMLElement, [number, number]>();
   private picker?: ReactionPicker;
@@ -86,6 +91,7 @@ export class OnlineRoom {
     this.code = entry.code;
   }
 
+  get houseBays() { return this.entry.welcome.houseBays === true; }
   get myNumber() { return this.entry.welcome.number; }
   actorFor(n: number) { return this.members.get(n)?.actor; }
   numberForActor(actor:Player) {
@@ -161,12 +167,35 @@ export class OnlineRoom {
         if (!this.transferFood(m.from, m.to, m.product, m.count)) this.send({ type: 'passMissed', to: m.from });
       } else if (m.type === 'passMissed') {
         bus.emit('toast', { text: 'Food pass missed. Try again nearby.', kind: 'blue' });
+      } else if (m.type === 'restBusy') {
+        if (m.request === this.restRequest) {
+          this.restPending = false;
+          bus.emit('toast',{text:'This spot is in use.',kind:'blue'});
+        }
+      } else if (m.type === 'rest') {
+        const member = this.members.get(m.number);
+        if (member && (m.number !== this.myNumber || this.restRequest === m.request)) {
+          const spot = restById(m.id);
+          member.info.rest = spot?.id;
+          if (m.pose) member.target = m.pose;
+          if (m.number === this.myNumber) {
+            this.restPending = false;
+            this.game.applySharedRest(spot);
+          } else {
+            member.actor.restAt(spot);
+          }
+          this.updateRoster();
+        }
       } else if (m.type === 'pose') {
         const member = this.members.get(m.number);
         if (member) {
-          const wasSeated = onBeachSeat(member.target.x, member.target.z, m.number);
+          const wasSeated = onBeachSeat(member.target.x, member.target.z);
           member.target = m.pose;
-          if (this.panel?.open && wasSeated !== onBeachSeat(m.pose.x, m.pose.z, m.number)) this.updateRoster();
+          if (member.info.rest !== m.rest) {
+            member.info.rest = m.rest;
+            member.actor.restAt(restById(m.rest));
+          }
+          if (this.panel?.open && wasSeated !== onBeachSeat(m.pose.x, m.pose.z)) this.updateRoster();
           member.actor.waterPose = m.water;
           member.info.braking = m.braking === true;
           member.poseTimeLeft = POSE_INTERVAL / 1000;
@@ -330,15 +359,15 @@ export class OnlineRoom {
       if (number === this.entry.welcome.number) row.append(' (you)');
       const member = this.members.get(number)!;
       if (number !== this.myNumber &&
-          onBeachSeat(member.target.x, member.target.z, number) && !this.game.player.sitting) {
+          onBeachSeat(member.target.x, member.target.z) && !this.game.player.sitting) {
         const join = document.createElement('button');
         join.className = 'meet-beach';
         join.textContent = 'Meet at beach';
         join.setAttribute('aria-label', 'Meet ' + profile.name + ' at the beach');
         join.onclick = () => {
-          if (!this.live || !onBeachSeat(member.target.x, member.target.z, number)) return;
+          if (!this.live || !onBeachSeat(member.target.x, member.target.z)) return;
           this.panel.close();
-          this.game.travel('beach-benches');
+          this.game.travel('beach-benches',member.target);
         };
         row.append(join);
       }
@@ -359,6 +388,7 @@ export class OnlineRoom {
     };
     Object.assign(actor, pose);
     actor.waterPose = info.water;
+    if (info.rest) actor.restAt(restById(info.rest));
     if (info.state) syncCarry(actor, info.state.carry);
     const tag = document.createElement('div');
     tag.className = 'player-tag';
@@ -472,6 +502,8 @@ export class OnlineRoom {
 
   private tapFriend(number: number) {
     const other = this.members.get(number);
+    const nearby = other && this.game.spotBeside(other.actor);
+    if (nearby) { this.requestRest(nearby); return; }
     if (this.game.homeCars.join(number)) return;
     if (this.game.player.carSeat || this.game.player.waterPose) return;
     if (this.game.player.passenger && this.members.get(this.entry.welcome.number)?.info.driver === number) {
@@ -579,13 +611,26 @@ export class OnlineRoom {
     if (action === 'join') this.sendPose(true);
     this.send({type:'garden',kind,action,revision,value,from});
   }
+  requestRest(spot?: RestSpot) {
+    if (!this.connected) return;
+    if (!this.entry.welcome.sharedRest) {
+      this.game.applySharedRest(spot);
+      this.sendPose(true);
+      return;
+    }
+    if (spot) this.sendPose(true);
+    else this.game.applySharedRest(undefined);
+    this.restPending = !!spot;
+    this.send({ type:'rest', id:spot?.id ?? null, request:++this.restRequest });
+  }
   private send(message: object) {
     if (this.connected) this.entry.socket.send(JSON.stringify(message));
   }
   private depart() {
-    this.send({ type: 'depart', pose: pos(this.game.player) });
+    this.send({ type: 'depart', pose: standingPose(this.game.player) });
   }
   private sendPose(force: boolean) {
+    if (this.restPending) return;
     const pose = pos(this.game.player);
     const braking = pose.cycling && this.game.player.braking || undefined;
     const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '') + (this.game.player.waterPose ?? '');
@@ -761,10 +806,12 @@ export class OnlineRoom {
     const stage = this.game.stage;
     for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) {
-        actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z, n) || !!seatedInGarden(actor.x,actor.z));
+        if (!actor.restSpot) actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
         actor.draw(chars, dt);
       }
-      point.set(actor.x, actor.y + (actor.waterPose ? 1.53 : 1.9), actor.z).project(stage.camera);
+      const asleep = actor.restSpot?.kind==='bed';
+      point.set(actor.x, actor.y + (asleep ? .62 : actor.waterPose ? 1.53 : actor.sitting ? 1.53 : 1.9),
+        actor.z - (asleep ? 1.47 : 0)).project(stage.camera);
       tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
       if (arrow) {
         arrow.hidden = !tag.hidden || !this.game.input.enabled;
@@ -786,7 +833,8 @@ export class OnlineRoom {
         if (n !== this.entry.welcome.number) {
           const label = tag.firstElementChild as HTMLButtonElement;
           const name = this.members.get(n)!.info.profile.name;
-          const hint = actor.carSeat === 'driver' ? 'Ride with ' + name : actor.cycling && this.entry.welcome.bikeSeats && this.members.get(n)!.info.bikeSeats
+          const beside = this.game.spotBeside(actor);
+          const hint = beside ? (beside.kind==='bed' ? 'Lie beside ' : 'Sit beside ') + name : actor.carSeat === 'driver' ? 'Ride with ' + name : actor.cycling && this.entry.welcome.bikeSeats && this.members.get(n)!.info.bikeSeats
             ? 'Ride with ' + name : 'Pass food to ' + name;
           if (label.title !== hint) { label.title = hint; label.setAttribute('aria-label', hint); }
         }
