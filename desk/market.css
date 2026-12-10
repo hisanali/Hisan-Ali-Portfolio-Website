@@ -17,6 +17,15 @@
 .mk-sectors > div { display: grid; gap: 8px; padding: 22px; }
 .mk-sectors b { font: 800 22px/1.1 var(--f-display); letter-spacing: -.03em; }
 .mk-sectors span { color: var(--soft); }
+.mk-example {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-block-start: 18px;
+  padding: clamp(18px, 3vw, 32px);
+}
+.mk-example > p { max-inline-size: 72ch; color: var(--soft); line-height: 1.7; }
+.mk-example > .d-link { max-inline-size: 100%; white-space: normal; }
 .mk-more { margin-top: 22px; }
 .mk-markets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .mk-markets a { display: grid; gap: 4px; height: 100%; padding: 18px 20px; transition: transform .2s var(--ease), box-shadow .2s; }
