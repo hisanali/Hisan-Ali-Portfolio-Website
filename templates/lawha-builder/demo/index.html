@@ -17,6 +17,7 @@
 <script src="/templates/lawha-builder/demo/blocks.js" defer></script>
 <script src="/templates/lawha-builder/demo/templates.js" defer></script>
 <script src="/templates/lawha-builder/demo/safe.js" defer></script>
+<script src="/templates/lawha-builder/demo/interactions.js" defer></script>
 <script src="/templates/lawha-builder/demo/export.js" defer></script>
 <script src="/templates/lawha-builder/demo/editor.js" defer></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
@@ -53,8 +54,10 @@
     </div>
     <div class="pane" id="pane-add" role="tabpanel" aria-labelledby="tab-add">
       <button type="button" class="tpl-link" id="tpl-open2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M3.500 9.500h17M9.500 9.500v10"/></svg><span><b>Start from a template</b><small>Ready-made sites to make your own</small></span></button>
+      <button type="button" id="hero-layouts" disabled class="hero-shortcut"><span>Hero layouts</span><span aria-hidden="true">→</span></button>
       <p class="pane-tip" id="add-tip">Drag a section onto the page, or click to add it.</p>
-      <div id="library"></div>
+      <input id="library-search" disabled class="inp lib-search" type="search" aria-label="Find a section or block" placeholder="Find a section or block">
+      <div id="library"></div><p class="pane-tip" id="library-empty" role="status" hidden>No matching sections or blocks.</p>
     </div>
     <div class="pane" id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
       <div class="pane-h"><h3>Pages</h3><button type="button" class="addrow" id="page-new" aria-expanded="false" aria-controls="kinds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New page</button></div>

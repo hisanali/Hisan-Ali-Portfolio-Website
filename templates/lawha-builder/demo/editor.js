@@ -83,6 +83,7 @@
       p.sections.forEach(function (x) {
         var f = B.defs[x.type];
         if (f.pinned) x.props = Object.assign(f.defaults(), x.props);
+        if (x.type === 'hero') prepareHero(x, x.variant, d);
         if (!f.variants.some(function (v) { return v.id === x.variant; })) x.variant = f.variants[0].id;
       });
     });
@@ -197,10 +198,16 @@
   function histUI() { $('#undo').disabled = hist.i <= 0; $('#redo').disabled = hist.i >= hist.s.length - 1; }
 
   /* ── drawing the page ──────────────────────────────────────── */
+  var slidePositions = {}, previewPositions = {}, unmountControls;
   function draw() {
+    if (unmountControls) unmountControls();
     var ctx = B.context(site, cur), y = goal && performance.now() - goal.t < 800 ? goal.y : win.scrollY;
     applyTheme();
     root.innerHTML = secs().map(function (s) { return B.html(s, ctx); }).join('');
+    unmountControls = window.LawhaInteractions(root, {
+      edit: mode === 'edit', positions: mode === 'edit' ? slidePositions : previewPositions,
+      changed: function (id) { if (mode === 'edit') select(id); }
+    });
     decorate();
     win.scrollTo(0, y);
     chrome();
@@ -294,11 +301,12 @@
   var reduced = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
   /* ── changes to sections ───────────────────────────────────── */
-  function add(type, at) {
+  function add(type, at, variant) {
     var r = range(), l = secs();
     if (at == null) at = sel && !defOf(byId(sel)).pinned ? indexOf(sel) + 1 : sel && indexOf(sel) === 0 ? r[0] : r[1];
     at = Math.max(r[0], Math.min(r[1], at));
     var prev = l[at - 1], s = B.fresh(type, site);
+    if (variant) { s.variant = variant; if (type === 'hero') prepareHero(s, variant, site); }
     // alternate the background with the section above, so a new one is easy to tell apart
     s.tone = prev && prev.tone === 'paper' && type !== 'stats' ? 'tint' : 'paper';
     l.splice(at, 0, s);
@@ -331,6 +339,33 @@
     $('#dock-inspect').disabled = !sel;
   }
   function hide(id) { var s = byId(id); if (!s) return; s.hidden = !s.hidden; commit(); render(); }
+  function makeSlide(design, i) {
+    var gallery = B.fresh('gallery', design).props;
+    var item = gallery.items[i % gallery.items.length];
+    return { eyebrow: gallery.eyebrow, title: item.title, text: item.meta, pic: clone(item.pic) };
+  }
+  // Keep the opening slide in the original hero fields, so any layout can reuse it.
+  function prepareHero(s, variant, design) {
+    if (B.isSlideshow(variant)) {
+      var extra = Array.isArray(s.props.slides) ? s.props.slides.filter(function (p) { return p && typeof p === 'object' && !Array.isArray(p); }).slice(0, 7) : [];
+      s.props.slides = extra.length ? extra : [makeSlide(design, 0), makeSlide(design, 1)];
+    }
+    if (variant === 'diptych' && !s.props.secondPic) s.props.secondPic = makeSlide(design, 1).pic;
+  }
+  function editSlides(s, action) {
+    var p = s.props, opening = { eyebrow: p.eyebrow, title: p.title, text: p.text, pic: p.pic };
+    var all = [opening].concat(p.slides), i = slidePositions[s.id] || 0;
+    if (action === 'add' && all.length < 8) { all.push(makeSlide(site, all.length - 1)); i = all.length - 1; }
+    else if (action === 'remove' && all.length > 2) { all.splice(i, 1); i = Math.min(i, all.length - 1); }
+    else if (action === 'earlier' && i > 0) { all.splice(i - 1, 0, all.splice(i, 1)[0]); i--; }
+    else if (action === 'later' && i < all.length - 1) { all.splice(i + 1, 0, all.splice(i, 1)[0]); i++; }
+    else return;
+    Object.assign(p, all.shift());
+    p.slides = all;
+    slidePositions[s.id] = i;
+    selB = selPic = null;
+    commit(); render();
+  }
   function patch(id, k, v) {
     var s = byId(id); if (!s || s[k] === v) return;
     if (s.type === 'custom' && k === 'variant') {   // fewer columns: fold the extra ones into the last that stays
@@ -339,12 +374,13 @@
       while (c.length < 3) c.push([]);
       selB = null;
     }
+    if (s.type === 'hero' && k === 'variant') { prepareHero(s, v, site); selB = selPic = null; }
     s[k] = v; commit(); render();
   }
   function items(id, d) {
     var s = byId(id), f = defOf(s), l = s.props.items;
     if (!f.item || !l) return;
-    if (d > 0 && l.length < f.max) l.push(f.item(l.length));
+    if (d > 0 && l.length < f.max) l.push(f.item(l.length, site));
     else if (d < 0 && l.length > f.min) l.pop();
     else return;
     selB = null; commit(); render();
@@ -355,14 +391,14 @@
   // [fewest, most, how to make a new one]
   function limits(s, path) {
     var d = defOf(s);
-    if (path === 'items') return [d.min || 1, d.max || 12, function (i) { return d.item(i); }];
+    if (path === 'items') return [d.min || 1, d.max || 12, function (i) { return d.item(i, site); }];
     if (/\.rows$/.test(path)) return [1, 12, function () { return { t: B.word(site, 'New point') }; }];
     return [0, 40, null];
   }
   function itemName(s, path, i) {
     if (isBlockStack(path)) { var b = (getPath(s.props, path) || [])[i]; return b && B.blocks[b.type] ? B.blocks[b.type].name : 'Block'; }
     if (/\.rows$/.test(path)) return 'Point';
-    return { services: 'Service', steps: 'Step', stats: 'Number', gallery: 'Picture', prices: 'Package', quotes: 'Quote', faq: 'Question' }[s.type] || 'Item';
+    return { services: 'Service', steps: 'Step', stats: 'Number', gallery: 'Picture', prices: 'Package', quotes: 'Quote', faq: 'Question', team: 'Person', schedule: 'Session' }[s.type] || 'Item';
   }
   // The block a selection belongs to (a list row belongs to its list).
   function selBlock() {
@@ -671,7 +707,7 @@
         edgeStop(); ghost.remove(); dropShow(null); slotShow(null);
         document.body.classList.remove('is-dragging'); card.classList.remove('is-lifted');
         if (!cancel && over && blockType && to) { putBlock(B.block(blockType, site), to); dismissCoach(); }
-        else if (!cancel && over && !blockType && at != null) { add(type, at); dismissCoach(); }
+        else if (!cancel && over && !blockType && at != null) { add(type, at, card.dataset.variant); dismissCoach(); }
         else chrome();
       }
     });
@@ -699,6 +735,15 @@
   }
 
   /* ── panels ────────────────────────────────────────────────── */
+  $('#hero-layouts').addEventListener('click', function () {
+    var s = sel && byId(sel);
+    if (!s || s.type !== 'hero' || s.hidden) s = secs().find(function (x) { return x.type === 'hero' && !x.hidden; });
+    if (!s) s = add('hero', range()[0]);
+    select(s.id, { show: true }); dismissCoach();
+    if (window.innerWidth <= 900) sheet('inspect');
+    $('#inspector').scrollTop = 0;
+    refocus('[data-k="variant"][aria-checked="true"]');
+  });
   function library() {
     var groups = {}, order = [];
     B.order.forEach(function (t) { var g = B.defs[t].group; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(t); });
@@ -711,16 +756,34 @@
         return '<button type="button" class="card" data-type="' + t + '" title="' + escA(d.about) + '">' + d.thumb + '<span>' + d.name + '</span></button>';
       }).join('') + '</div></div>';
     }).join('');
-    $$('.card').forEach(function (c) {
+    $$('#library .card').forEach(function (c) {
       c.addEventListener('pointerdown', cardDown);
       c.addEventListener('click', function () {
         if (dragged) return;
         if (c.dataset.block) { var home = blockHome(); if (home) putBlock(B.block(c.dataset.block, site), home); else toast('Add a section first, then drop blocks into it'); }
-        else add(c.dataset.type, insertAt);
+        else add(c.dataset.type, insertAt, c.dataset.variant);
         dismissCoach(); if (document.body.dataset.sheet) sheet(null);
       });
     });
   }
+  var search = $('#library-search');
+  search.addEventListener('input', function () {
+    var query = search.value.toLowerCase().trim(), found = 0, sections = 0;
+    var slideTerms = ['carousel', 'slider', 'sliding', 'slideshow'];
+    $$('#library .card').forEach(function (card) {
+      var d = card.dataset.type ? B.defs[card.dataset.type] : B.blocks[card.dataset.block];
+      var variants = d.variants || [];
+      var words = [d.name, d.about || ''].concat(variants.map(function (v) { return v.name; }));
+      if (d.type === 'hero') words = words.concat(slideTerms);
+      var match = query && variants.find(function (v) { return v.name.toLowerCase() === query; });
+      card.dataset.variant = match ? match.id : d.type === 'hero' && slideTerms.includes(query) ? 'slideshow' : '';
+      card.hidden = !words.join(' ').toLowerCase().includes(query);
+      if (!card.hidden) { found++; if (card.dataset.type) sections++; }
+    });
+    $$('#library .lib-group').forEach(function (group) { group.hidden = !group.querySelector('.card:not([hidden])'); });
+    $('#library .lib-rule').hidden = !sections;
+    $('#library-empty').hidden = !!found;
+  });
   // "Add" can be aimed at one exact gap in the page (from the + button on a section).
   function setTarget(at) {
     insertAt = at;
@@ -829,9 +892,21 @@
   });
 
   /* style: one look for the whole site */
+  var looks = [
+    { id: 'editorial', name: 'Editorial', settings: { palette: 'mono', fonts: 'gloock', shape: 'sharp', space: 'l' } },
+    { id: 'modern', name: 'Modern', settings: { palette: 'cobalt', fonts: 'jakarta', shape: 'soft', space: 'm' } },
+    { id: 'botanical', name: 'Botanical', settings: { palette: 'grove', fonts: 'cormorant', shape: 'round', space: 'l' } },
+    { id: 'boutique', name: 'Boutique', settings: { palette: 'orchid', fonts: 'dm', shape: 'round', space: 'm' } }
+  ];
   function styleUI() {
     var th = site.theme, pal = B.palettes.filter(function (x) { return x.id === th.palette; })[0] || B.palettes[0];
-    var h = '<div class="field"><h3 id="st-pal">Colours</h3><div class="pals" role="radiogroup" aria-labelledby="st-pal">' + B.palettes.map(function (q) {
+    var h = '<div class="field"><h3 id="st-look">Style presets</h3><div class="looks" aria-labelledby="st-look">' + looks.map(function (look) {
+      var palette = B.palettes.find(function (p) { return p.id === look.settings.palette; });
+      var font = B.fonts.find(function (f) { return f.id === look.settings.fonts; });
+      var on = Object.keys(look.settings).every(function (k) { return th[k] === look.settings[k]; }) && !th.accent;
+      return '<button type="button" data-look="' + look.id + '" aria-pressed="' + on + '"><i style="background:' + palette.c[7] + ';color:' + palette.c[5] + ';font-family:' + escA(font.d) + '">Aa</i><span>' + look.name + '</span></button>';
+    }).join('') + '</div></div>';
+    h += '<div class="field"><h3 id="st-pal">Colours</h3><div class="pals" role="radiogroup" aria-labelledby="st-pal">' + B.palettes.map(function (q) {
       return '<button type="button" class="pal" role="radio" data-th="palette" data-v="' + q.id + '" aria-checked="' + (q.id === th.palette) + '"><span class="dots">' +
         [0, 1, 7, 5, 4].map(function (k) { return '<i style="background:' + q.c[k] + '"></i>'; }).join('') + '</span><b>' + q.name + '</b></button>';
     }).join('') + '</div><div class="accent"><label for="th-accent">Accent colour</label>' + (th.accent ? '<button type="button" class="linkb" data-th="accent" data-v="">Reset</button>' : '') +
@@ -848,6 +923,12 @@
     if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
   }
   $('#style').addEventListener('click', function (e) {
+    var preset = e.target.closest('[data-look]');
+    if (preset) {
+      var look = looks.find(function (item) { return item.id === preset.dataset.look; });
+      Object.assign(site.theme, look.settings, { accent: null }); commit(); render();
+      $('#style [data-look="' + look.id + '"]').focus({ preventScroll: true }); return;
+    }
     var b = e.target.closest('[data-th]'); if (!b) return;
     var k = b.dataset.th, v = b.dataset.v || null;
     if (site.theme[k] === v) return;
@@ -949,6 +1030,8 @@
 
   function inspector() {
     var box = $('#inspector'), s = sel && byId(sel), keepY = box.scrollTop;
+    var linksOpen = s && box.dataset.section === s.id && box.querySelector('.hero-targets[open]');
+    box.dataset.section = s ? s.id : '';
     if (!s) {
       box.innerHTML = '<div class="empty"><h2>' + esc(site.name || 'Your site') + '</h2><p>' + secs().filter(function (x) { return !x.hidden; }).length + ' sections on ' + (site.pages.length > 1 ? 'the \u201c' + esc(site.pages[cur].name) + '\u201d page' : 'this page') + '. Select one to change its layout.</p><ul class="tips">' +
         '<li><i>' + I.text + '</i><div><b>Click any text</b><span>Type straight on the page. Select words for bold, italic or a link.</span></div></li>' +
@@ -965,9 +1048,20 @@
     if (h) h = '<div class="in-focus">' + h + '</div>';
     h = '<div class="in-top">' + X + '</div>' + h + '<div class="in-head"><div><h2>' + d.name + '</h2><p>' + (d.about || (d.pinned === 'top' ? 'Stays at the top of every page' : 'Stays at the bottom of every page')) + '</p></div></div>';
     if (d.pinned) h += logoField();
-    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
-      return '<button type="button" class="opt" role="radio" data-k="variant" data-v="' + v.id + '" aria-checked="' + (s.variant === v.id) + '">' + v.name + '</button>';
+    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' ? ' hero-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
+      return '<button type="button" class="opt" role="radio" data-k="variant" data-v="' + v.id + '" aria-checked="' + (s.variant === v.id) + '">' + (v.thumb || '') + v.name + '</button>';
     }).join('') + '</div></div>';
+    if (s.type === 'hero' && B.isSlideshow(s.variant)) {
+      var active = slidePositions[s.id] || 0, list = [p].concat(p.slides);
+      h += '<div class="field slide-settings"><h3>Slides</h3><div class="slide-list">' + list.map(function (slide, i) {
+        return '<button type="button" data-slide="' + i + '" aria-pressed="' + (active === i) + '"><small>' + String(i + 1).padStart(2, '0') + '</small><span>' + esc(B.strip(slide.title) || 'Untitled slide') + '</span></button>';
+      }).join('') + '</div><div class="slide-actions"><button type="button" data-slides="add"' + (list.length >= 8 ? ' disabled' : '') + '>' + I.plus + 'Add slide</button>' +
+        '<button type="button" data-slides="earlier" aria-label="Move slide earlier"' + (!active ? ' disabled' : '') + '>' + I.up + '</button>' +
+        '<button type="button" data-slides="later" aria-label="Move slide later"' + (active === list.length - 1 ? ' disabled' : '') + '>' + I.down + '</button>' +
+        '<button type="button" data-slides="remove" aria-label="Remove selected slide"' + (list.length <= 2 ? ' disabled' : '') + '>' + I.del + '</button></div>' +
+        tog('Auto-advance', 'autoplay', p.autoplay, 'Every 6 seconds in Preview and on the website') + '</div>';
+    }
+    if (s.type === 'comparison') h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="beforePic">First picture</button><button type="button" class="btn2" data-picture-key="afterPic">Second picture</button></div></div>';
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
     h += '<div class="field"><h3 id="f-bg">Background</h3><div class="swatches" role="radiogroup" aria-labelledby="f-bg">' + B.tones.map(function (t) {
       return '<button type="button" class="sw" role="radio" data-k="tone" data-v="' + t.id + '" aria-checked="' + (s.tone === t.id) + '"><i style="background:' + tone[t.id] + '"></i>' + t.name + '</button>';
@@ -978,6 +1072,7 @@
     if (d.item && n != null) h += '<div class="field"><h3>Items in this section</h3><div class="stepper"><span>' + n + (n === 1 ? ' item' : ' items') + '</span><div>' +
       '<button type="button" data-items="-1" aria-label="Remove the last item"' + (n <= d.min ? ' disabled' : '') + '>' + I.minus + '</button>' +
       '<button type="button" data-items="1" aria-label="Add an item"' + (n >= d.max ? ' disabled' : '') + '>' + I.plus + '</button></div></div></div>';
+    if (s.type === 'hero') h += '<details class="field hero-targets"' + (linksOpen ? ' open' : '') + '><summary>Button destinations</summary><h3>First button</h3>' + target(p.ctaTo || '#contact', 'ctaTo') + '<h3>Second button</h3>' + target(p.secondaryTo || '#work', 'secondaryTo') + '</details>';
     if (s.type === 'header') h += '<div class="field"><h3>Button</h3>' + tog('Show the button', 'showCta', p.showCta !== false) + (p.showCta !== false ? target(p.ctaTo || '#contact', 'ctaTo') : '') + '</div>' +
       '<div class="field"><h3>Menu</h3>' + menuRows(s) + '</div><div class="field">' + tog('Stay at the top while scrolling', 'sticky', p.sticky, 'Seen in Preview') + '</div>';
     if (s.type === 'footer') h += '<div class="field"><h3>Menu</h3>' + tog('Show the menu', 'showNav', p.showNav !== false) + (p.showNav !== false ? menuRows(s) : '') + '</div>' +
@@ -1003,7 +1098,11 @@
   $('#inspector').addEventListener('click', function (e) {
     var b = e.target.closest('button'), s = sel && byId(sel); if (!b || !s) return;
     var id = sel, D = b.dataset, p = s.props, q = null;
-    if (D.k) { patch(id, D.k, D.v); q = '[data-k="' + D.k + '"][data-v="' + D.v + '"]'; }
+    if (D.slide !== undefined) {
+      slidePositions[id] = Number(D.slide); selPic = selB = null; draw(); inspector(); q = '[data-slide="' + D.slide + '"]';
+    } else if (D.slides) { editSlides(s, D.slides); q = '[data-slide="' + slidePositions[id] + '"]'; }
+    else if (D.pictureKey) { select(id, { pic: D.pictureKey }); $('#inspector').scrollTop = 0; q = '[data-pic="up"]'; }
+    else if (D.k) { patch(id, D.k, D.v); q = '[data-k="' + D.k + '"][data-v="' + D.v + '"]'; }
     else if (D.bk) { var blk = selBlock(); if (blk && blk.b[D.bk] !== D.v) { blk.b[D.bk] = D.v; commit(); render(); } q = '[data-bk="' + D.bk + '"][data-v="' + D.v + '"]'; }
     else if (D.tog) {
       var on = b.getAttribute('aria-checked') !== 'true';
@@ -1118,7 +1217,7 @@
     fit(); requestAnimationFrame(chrome);
   }
   function setMode(m) {
-    flush(); mode = m;
+    flush(); mode = m; if (m === 'preview') previewPositions = {};
     document.body.classList.toggle('is-preview', m === 'preview');
     doc.documentElement.classList.toggle('lw-edit', m === 'edit');
     var p = $('#preview'); p.setAttribute('aria-pressed', m === 'preview'); $('span', p).textContent = m === 'preview' ? 'Back to editing' : 'Preview';
@@ -1183,7 +1282,19 @@
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('paste', onPaste);
     doc.addEventListener('selectionchange', txtShow);
-    doc.addEventListener('focusout', function (e) { if (e.target.closest && e.target.closest('[data-edit]')) flush(); });
+    doc.addEventListener('focusout', function (e) {
+      var field = e.target.closest && e.target.closest('[data-edit]');
+      if (!field) return;
+      flush();
+      if (field.classList.contains('h1') && field.closest('.reel-slide') && sel) {
+        var label = $('#inspector [data-slide="' + (slidePositions[sel] || 0) + '"] span');
+        if (label) label.textContent = field.textContent.trim() || 'Untitled slide';
+      }
+      if (field.closest('.people') && field.dataset.edit.endsWith('.name')) {
+        var words = field.textContent.trim().split(/\s+/);
+        field.closest('li').querySelector('.monogram').textContent = words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '');
+      }
+    });
     doc.addEventListener('focusin', function (e) {
       var s = e.target.closest && e.target.closest('[data-sid]'); if (!s || mode !== 'edit' || !e.target.closest('[data-edit]')) return;
       var it = e.target.closest('[data-i]'), b = it ? { path: it.closest('[data-stack]').dataset.stack, i: +it.dataset.i } : null;
@@ -1252,6 +1363,7 @@
 
     hist.s = [JSON.stringify(site)]; hist.i = 0;
     library(); setTarget(null); syncName(); fit(); render(); histUI();
+    $('#hero-layouts').disabled = search.disabled = false;
     try { if (!localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
     if (window.innerWidth <= 900) $('#coach p').innerHTML = '<b>Tap any text</b> to rewrite it. Use <b>Add</b> below for new sections.';
     document.documentElement.classList.add('lw-ready');

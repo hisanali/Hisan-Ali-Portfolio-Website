@@ -90,3 +90,5 @@ html.lw-edit .burger { pointer-events: none; }
 /* the editor's own controls read left to right even on an Arabic page */
 .lw-ui { direction: ltr; text-align: left; font-style: normal; }
 [dir='rtl'] .lw-ui, [dir='rtl'] .lw-ui * { letter-spacing: normal !important; }
+/* Leave both pictures selectable above and below the drag handle while editing. */
+.lw-edit .compare-range { top: calc(50% - 22px); height: 44px; }

@@ -12,7 +12,7 @@
       (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
   }
   var AR = { 'About': 'من نحن', 'Services': 'خدماتنا', 'Work': 'أعمالنا', 'Prices': 'الأسعار', 'Contact': 'تواصل معنا', 'Call': 'اتصل', 'Write': 'راسلنا', 'Visit': 'زرنا', 'Hours': 'ساعات العمل',
-    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة' };
+    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Reveal the first picture': 'إظهار الصورة الأولى' };
   var rtl = false;   // set while a right-to-left site is being drawn
   var W = function (w) { return rtl && AR[w] ? AR[w] : w; };
   var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
@@ -29,7 +29,7 @@
   }
   // where a link goes: a page, a section (on this page or another), the top, or a web address
   function href(to, c) {
-    if (!to) return '#';
+    if (typeof to !== 'string' || !to) return '#';
     if (to.indexOf('page:') === 0) return c.pages && c.pages[to.slice(5)] ? '#page=' + to.slice(5) : '#';
     if (to.indexOf('sec:') === 0) {
       var id = to.slice(4), a = c.ids[id];
@@ -110,7 +110,7 @@
   var pad2 = function (n) { return (n < 9 ? '0' : '') + (n + 1); };
 
   /* ── pictures, drawn in code ───────────────────────────────── */
-  // Eight interior scenes painted with the site's own colours, so they follow the theme.
+  // Scenes painted with the site's own colours, so they follow the theme.
   var ARTS = [
     // 0 arch and afternoon sun
     '<rect width="400" height="300" fill="var(--sand)"/><rect y="222" width="400" height="78" fill="var(--clay)"/>' +
@@ -204,7 +204,12 @@
     // 16 a marked trail
     '<rect width="400" height="300" fill="var(--tint)"/><path d="M0 300V190l110-90 80 70 70-100 140 130v100z" fill="var(--sage)"/><path d="M260 70l34 32-26 8-22-12z" fill="var(--paper)"/>' +
     '<path d="M60 290c40-30 110-20 120-50s-60-30-40-60 100-20 118-70" fill="none" stroke="var(--brass)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>' +
-    '<rect x="256" y="42" width="4" height="34" fill="var(--dark)"/><path d="M260 42l26 9-26 9z" fill="var(--clay)"/><circle cx="60" cy="290" r="8" fill="var(--dark)"/>'
+    '<rect x="256" y="42" width="4" height="34" fill="var(--dark)"/><path d="M260 42l26 9-26 9z" fill="var(--clay)"/><circle cx="60" cy="290" r="8" fill="var(--dark)"/>',
+    // 17 the unfurnished room, with the same horizon as the armchair scene (2)
+    '<rect width="400" height="300" fill="var(--tint)"/><rect y="214" width="400" height="86" fill="var(--dark)"/>' +
+    '<rect y="207" width="400" height="7" fill="var(--sand)"/><path d="M52 0v207M0 146h52" stroke="var(--sand)" stroke-width="2" opacity=".65"/>' +
+    '<rect x="88" y="68" width="20" height="29" fill="var(--sage)" opacity=".8"/><rect x="112" y="69" width="20" height="27" fill="var(--clay)" opacity=".65"/>' +
+    '<rect x="290" y="180" width="20" height="11" rx="2" fill="var(--paper)"/><path d="M296 184v3m7-3v3" stroke="var(--dark)" stroke-width="1.5"/>'
   ];
   function art(n) {
     n = ((n % ARTS.length) + ARTS.length) % ARTS.length;
@@ -213,9 +218,10 @@
 
   /* ── library thumbnails ────────────────────────────────────── */
   // Tiny wireframes: l = light bar, d = dark bar, a = accent, b = image block.
-  function thumb(parts) {
+  function thumb(parts, illustrated) {
     var fill = { l: '#d7d9df', d: '#8c919e', a: 'var(--ui-accent)', b: '#c3c7d1', w: '#fff' };
     return '<svg viewBox="0 0 120 72" aria-hidden="true">' + parts.map(function (q) {
+      if (illustrated && q[0] === 'b') return '<svg style="width:' + q[3] + 'px;height:' + q[4] + 'px" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">' + ARTS[0] + '</svg>';
       return '<rect x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" rx="' + (q[5] == null ? 2 : q[5]) + '" fill="' + fill[q[0]] + '"/>';
     }).join('') + '</svg>';
   }
@@ -237,9 +243,45 @@
     }
   });
 
+  function heroHeading(p, prefix, tag) {
+    return t('p', prefix + 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) +
+      t(tag, prefix + 'title', p.title, 'h1') +
+      t('p', prefix + 'text', p.text, 'lede', { multi: 1 });
+  }
+  function heroLinks(p, c) {
+    return '<div class="row">' + t('a', 'cta', p.cta, 'btn', { plain: 1, attrs: 'href="' + href(p.ctaTo || '#contact', c) + '"' }) +
+      t('a', 'cta2', p.cta2, 'btn btn-ghost', { plain: 1, attrs: 'href="' + href(p.secondaryTo || '#work', c) + '"' }) + '</div>' +
+      t('p', 'note', p.note, 'fine', { plain: 1 });
+  }
+  function isSlideshow(variant) { return variant === 'slideshow' || variant === 'cinema'; }
+  function heroSlideshow(p, c) {
+    var slides = [p].concat(p.slides || []);
+    return '<div class="wrap story-reel" role="region" aria-label="' + W('Slideshow') + '"' + (p.autoplay ? ' data-autoplay' : '') + '>' +
+      '<div class="reel-window"><div class="reel-track">' + each(slides, function (slide, i) {
+        var key = i ? 'slides.' + (i - 1) + '.' : '';
+        return '<div class="reel-slide" role="group" aria-label="' + W('Slide') + ' ' + (i + 1) + ' / ' + slides.length + '"' + (i ? ' inert' : '') + '>' +
+          pic(key + 'pic', slide.pic, 'reel-photo') + '<div class="reel-copy">' + heroHeading(slide, key, i ? 'h2' : 'h1') + '</div></div>';
+      }) + '</div></div><div class="reel-footer"><div class="reel-links">' + heroLinks(p, c) + '</div>' +
+      '<div class="reel-nav"><span class="reel-count" aria-live="polite" aria-atomic="true"><b>01</b> / ' + pad2(slides.length - 1) + '</span>' +
+      '<button type="button" data-reel-step="-1" aria-label="' + W('Previous slide') + '"><span aria-hidden="true">←</span></button>' +
+      '<button type="button" data-reel-step="1" aria-label="' + W('Next slide') + '"><span aria-hidden="true">→</span></button>' +
+      (p.autoplay ? '<button type="button" data-reel-play data-play-label="' + W('Play slideshow') + '" data-pause-label="' + W('Pause slideshow') + '" hidden></button>' : '') +
+      '</div></div></div>';
+  }
+  var heroLayouts = [
+    ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
+    ['slideshow', 'Slideshow', [['b',8,9,54,43],['d',68,18,40,5],['d',68,26,30,5],['l',68,37,36,3],['a',8,57,21,5],['d',91,55,8,8,4],['d',103,55,8,8,4]]],
+    ['center', 'Centred', [['d',35,10,50,5],['l',26,20,68,3],['a',50,27,20,5],['b',15,38,90,26]]],
+    ['cover', 'Full picture', [['b',6,6,108,60],['d',15,31,62,7],['w',15,43,53,3],['a',15,53,20,6]]],
+    ['masthead', 'Masthead', [['d',9,9,98,8],['d',9,20,77,8],['b',9,36,60,27],['l',75,36,37,3],['l',75,42,30,3],['a',75,53,21,6]]],
+    ['diptych', 'Two pictures', [['d',9,20,37,6],['d',9,29,31,6],['a',9,46,19,6],['b',54,10,33,48],['l',90,24,22,39]]],
+    ['cinema', 'Cover slides', [['b',6,6,108,60],['d',12,27,52,6],['w',12,37,46,3],['a',12,48,18,5],['w',87,53,8,8,4],['w',99,53,8,8,4]]],
+    ['poster', 'Inset poster', [['b',6,6,108,60],['w',54,19,53,41],['d',60,26,39,5],['d',60,34,28,5],['a',60,47,20,5]]]
+  ].map(function (layout) { return { id: layout[0], name: layout[1], thumb: thumb(layout[2], true) }; });
+
   def('hero', {
     name: 'Hero', group: 'Story', about: 'The first thing people see',
-    variants: [{ id: 'split', name: 'Side by side' }, { id: 'center', name: 'Centred' }, { id: 'cover', name: 'Full picture' }],
+    variants: heroLayouts,
     thumb: thumb([['d', 10, 16, 44, 7], ['d', 10, 27, 34, 7], ['l', 10, 40, 40, 3], ['l', 10, 46, 30, 3], ['a', 10, 55, 20, 7, 3.5], ['b', 66, 10, 44, 52, 4]]),
     defaults: function () {
       return {
@@ -250,13 +292,14 @@
         note: 'Free first visit · Reply within a day'
       };
     },
-    render: function (p) {
-      return '<div class="wrap hero-in"><div class="hero-copy">' +
+    render: function (p, c, s) {
+      if (isSlideshow(s.variant)) return heroSlideshow(p, c);
+      var image = pic('pic', p.pic, 'hero-pic');
+      if (s.variant === 'diptych') image = '<div class="hero-pair">' + image + pic('secondPic', p.secondPic, 'hero-second') + '</div>';
+      if (s.variant === 'masthead') return '<div class="wrap masthead">' +
         t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h1', 'title', p.title, 'h1') +
-        t('p', 'text', p.text, 'lede', { multi: 1 }) +
-        '<div class="row">' + t('a', 'cta', p.cta, 'btn', { plain: 1, attrs: 'href="#contact"' }) +
-        t('a', 'cta2', p.cta2, 'btn btn-ghost', { plain: 1, attrs: 'href="#work"' }) + '</div>' +
-        t('p', 'note', p.note, 'fine', { plain: 1 }) + '</div>' + pic('pic', p.pic, 'hero-pic') + '</div>';
+        '<div class="masthead-body">' + image + '<div>' + t('p', 'text', p.text, 'lede', { multi: 1 }) + heroLinks(p, c) + '</div></div></div>';
+      return '<div class="wrap hero-in"><div class="hero-copy">' + heroHeading(p, '', 'h1') + heroLinks(p, c) + '</div>' + image + '</div>';
     }
   });
 
@@ -506,6 +549,72 @@
     }
   });
 
+  def('project', {
+    name: 'Featured project', group: 'Proof', about: 'Tell the story behind one piece of work',
+    variants: [{ id: 'spread', name: 'Editorial spread' }, { id: 'banner', name: 'Wide image' }],
+    thumb: thumb([['b',8,9,55,54],['l',71,15,24,3],['d',71,23,37,6],['d',71,32,28,6],['l',71,46,38,3],['a',71,56,21,3]]),
+    defaults: function () { return { eyebrow: 'Featured project', title: 'The courtyard house', text: 'A shaded courtyard gives three generations a place to gather. Sliding timber screens let the family open the living room to the garden each evening.', meta: 'Residential · Al Mouj', pic: { art: 5 } }; },
+    render: function (p) {
+      return '<article class="wrap project-spread">' + pic('pic', p.pic, 'project-photo') + '<div class="project-story">' + head(p) +
+        t('p', 'meta', p.meta, 'project-meta', { plain: 1 }) + '</div></article>';
+    }
+  });
+
+  def('comparison', {
+    name: 'Before & after', group: 'Proof', about: 'Compare two pictures with a movable divider',
+    variants: [{ id: 'wipe', name: 'Drag to compare' }, { id: 'pair', name: 'Side by side' }],
+    thumb: thumb([['d',10,9,56,5],['b',10,21,50,40],['l',60,21,50,40],['w',59,21,2,40],['a',54,36,12,12,6]]),
+    defaults: function () { return { eyebrow: 'Before & after', title: 'A different use of the same space', left: 'Before', right: 'After', beforePic: { art: 17 }, afterPic: { art: 2 } }; },
+    render: function (p, c, s) {
+      var wipe = s.variant === 'wipe';
+      return '<div class="wrap">' + head(p) + '<div class="compare-pictures">' +
+        pic('beforePic', p.beforePic, 'compare-before') + pic('afterPic', p.afterPic, 'compare-after') +
+        (wipe ? '<div class="compare-divider" aria-hidden="true"><i>↔</i></div><input class="compare-range" type="range" min="0" max="100" value="50" aria-label="' + W('Reveal the first picture') + '">' : '') +
+        '</div><div class="compare-labels">' + t('span', 'left', p.left, '', { plain: 1 }) + t('span', 'right', p.right, '', { plain: 1 }) + '</div></div>';
+    }
+  });
+
+  def('team', {
+    name: 'Team', group: 'Story', about: 'Introduce the people behind the work',
+    variants: [{ id: 'profiles', name: 'Profiles' }, { id: 'directory', name: 'Directory' }],
+    thumb: thumb([['d',9,9,48,6],['a',10,24,12,12,6],['b',46,24,12,12,6],['b',82,24,12,12,6],['d',10,42,28,4],['d',46,42,28,4],['d',82,42,26,4],['l',10,51,25,3],['l',46,51,25,3],['l',82,51,22,3]]),
+    min: 1, max: 8,
+    item: function (i, site) { return { name: word(site, 'Team member'), role: word(site, 'Role'), text: word(site, 'Introduce this person and their work.') }; },
+    defaults: function () { return { eyebrow: 'The team', title: 'People you’ll work with', items: [
+      { name: 'Maha Al Lawati', role: 'Studio director', text: 'Leads the first conversation and helps shape the brief.' },
+      { name: 'Sami Haddad', role: 'Project lead', text: 'Works out the details and keeps everyone on the same page.' },
+      { name: 'Noor Said', role: 'Client coordinator', text: 'Looks after bookings, updates and the next steps.' }
+    ] }; },
+    render: function (p) {
+      return '<div class="wrap">' + head(p) + '<ul class="people" data-stack="items">' + each(p.items, function (it, i) {
+        var k = 'items.' + i + '.', names = strip(it.name).split(/\s+/);
+        var initials = names[0].charAt(0) + (names.length > 1 ? names[names.length - 1].charAt(0) : '');
+        return '<li data-i="' + i + '"><span class="monogram" aria-hidden="true">' + escA(initials) + '</span><div>' + t('h3', k + 'name', it.name, 'h3', { plain: 1 }) +
+          t('p', k + 'role', it.role, 'person-role', { plain: 1 }) + '</div>' + t('p', k + 'text', it.text, 'person-bio', { multi: 1 }) + '</li>';
+      }) + '</ul></div>';
+    }
+  });
+
+  def('schedule', {
+    name: 'Schedule', group: 'Sell', about: 'List events, sessions or appointment times',
+    variants: [{ id: 'agenda', name: 'Agenda' }, { id: 'cards', name: 'Session cards' }],
+    thumb: thumb([['d',10,8,42,6],['a',10,25,16,4],['d',34,24,61,5],['l',34,32,74,3],['a',10,47,16,4],['d',34,46,53,5],['l',34,54,67,3]]),
+    min: 1, max: 12,
+    item: function (i, site) { return { time: '12:00', title: word(site, 'New session'), text: word(site, 'Location and details') }; },
+    defaults: function () { return { eyebrow: 'Open studio', title: 'A morning in the studio', items: [
+      { time: '09:00', title: 'Coffee in the courtyard', text: 'Meet the team and pick up a programme.' },
+      { time: '10:00', title: 'At the materials table', text: 'Handle samples and see how the finishes work together.' },
+      { time: '11:30', title: 'Bring your plans', text: 'Sit down for an informal conversation about your space.' }
+    ] }; },
+    render: function (p) {
+      return '<div class="wrap">' + head(p) + '<ol class="agenda" data-stack="items">' + each(p.items, function (it, i) {
+        var k = 'items.' + i + '.';
+        return '<li data-i="' + i + '">' + t('span', k + 'time', it.time, 'agenda-time', { plain: 1 }) + '<div>' +
+          t('h3', k + 'title', it.title, 'h3') + t('p', k + 'text', it.text, 'agenda-note', { multi: 1 }) + '</div></li>';
+      }) + '</ol></div>';
+    }
+  });
+
   def('custom', {
     name: 'Blank section', group: 'Own', about: 'Columns you fill with your own blocks',
     variants: [{ id: 'two', name: 'Two columns' }, { id: 'one', name: 'One column' }, { id: 'three', name: 'Three columns' }],
@@ -525,7 +634,7 @@
   /* ── tones and spacing shared by every section ─────────────── */
   var TONES = [{ id: 'paper', name: 'Paper' }, { id: 'tint', name: 'Soft' }, { id: 'sage', name: 'Colour' }, { id: 'dark', name: 'Dark' }];
   var PADS = [{ id: 's', name: 'Tight' }, { id: 'm', name: 'Regular' }, { id: 'l', name: 'Roomy' }];
-  var ORDER = ['custom', 'hero', 'title', 'about', 'services', 'steps', 'gallery', 'quotes', 'stats', 'faq', 'prices', 'contact', 'cta'];
+  var ORDER = ['custom', 'hero', 'title', 'about', 'services', 'steps', 'team', 'gallery', 'project', 'comparison', 'quotes', 'stats', 'faq', 'prices', 'schedule', 'contact', 'cta'];
 
   function make(type, o) {
     var d = DEFS[type];
@@ -563,7 +672,10 @@
     { id: 'rose', name: 'Rose and plum', c: ['#fbf6f4', '#f4e8e4', '#2b1a22', '#6d5a62', '#3b1f2b', '#9c3f5b', '#f0b3a8', '#ecd5d8', '#7d2c46', '#e8cfc0', '#d98f86', '#c9a9b6', '#d9a441'] },
     { id: 'sea', name: 'Sea and sand', c: ['#f5f8f7', '#e5eeec', '#10262b', '#52666a', '#0f3440', '#0d6f7a', '#7fd6cf', '#cfe3e0', '#0a5660', '#d9d3bd', '#e39b6c', '#8fbdb8', '#e6b84f'] },
     { id: 'ember', name: 'Linen and ember', c: ['#f4eee4', '#e8dfcf', '#231a15', '#5c4f46', '#1a1817', '#a9482b', '#e2c084', '#dccdb4', '#8a3920', '#e1d3bb', '#c4693f', '#a39b78', '#c9a05a'] },
-    { id: 'sunset', name: 'Sunset', c: ['#fff8f0', '#fdebd8', '#2a1a12', '#735c4f', '#3a1d10', '#c23f18', '#ffb45c', '#f8d9b8', '#a53310', '#f1cf9f', '#e8855a', '#c7b27c', '#f2a93b'] }
+    { id: 'sunset', name: 'Sunset', c: ['#fff8f0', '#fdebd8', '#2a1a12', '#735c4f', '#3a1d10', '#c23f18', '#ffb45c', '#f8d9b8', '#a53310', '#f1cf9f', '#e8855a', '#c7b27c', '#f2a93b'] },
+    { id: 'cobalt', name: 'Cobalt and ice', c: ['#f7f9ff', '#e8eef9', '#111e3b', '#4c5973', '#132344', '#2349bb', '#abcaff', '#d0dff6', '#203f96', '#c8d9ef', '#7397ce', '#92b8cf', '#ffa763'] },
+    { id: 'orchid', name: 'Orchid and ink', c: ['#fcf7fb', '#f3e7f3', '#2a1b30', '#67586c', '#35203e', '#804085', '#edb5fa', '#ead5e9', '#67306d', '#e5cfe0', '#b481a7', '#aaa6c8', '#dca86b'] },
+    { id: 'grove', name: 'Moss and lime', c: ['#f7f8ef', '#eaf0de', '#1a281b', '#56614d', '#203425', '#386333', '#c6e48d', '#d6e4bb', '#32552c', '#d8d4b0', '#b4946d', '#92ac82', '#dbbb59'] }
   ];
   var PVARS = ['paper', 'tint', 'ink', 'muted', 'dark', 'accent', 'pop-d', 'tone3', 'pop-s', 'sand', 'clay', 'sage', 'brass'];
   // display face, body face, heading weight, heading tracking, Google Fonts families
@@ -627,13 +739,22 @@
     });
   }
 
+  function showcaseHero() {
+    var s = make('hero', { variant: 'slideshow', tone: 'tint' });
+    s.props.slides = [
+      { eyebrow: 'Selected work · Al Mouj', title: 'An open door to the <i>courtyard.</i>', text: 'A family villa arranged around one shaded room outdoors, with a clear view of the garden from the breakfast table.', pic: { art: 5 } },
+      { eyebrow: 'Selected work · Qurum', title: 'A place for one <i>more chair.</i>', text: 'A long oak table, three pools of light and space for everyone who stays for dinner.', pic: { art: 7 } }
+    ];
+    return s;
+  }
+
   // The site people start from.
   function starter() {
     return {
-      v: 1, name: 'Sahab Interiors', logo: { img: null, h: 40 }, theme: theme0(),
+      v: 1, tpl: 'sahab', name: 'Sahab Interiors', logo: { img: null, h: 40 }, theme: theme0(),
       pages: [{
         id: 'home', name: 'Home', sections: [
-          make('header'), make('hero', { tone: 'tint' }), make('stats', { pad: 's' }), make('about'),
+          make('header'), showcaseHero(), make('stats', { pad: 's' }), make('about'),
           make('services', { tone: 'tint' }), make('gallery', { variant: 'mosaic' }), make('quotes', { tone: 'dark' }),
           make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact'), make('footer', { tone: 'dark' })
         ]
@@ -677,6 +798,6 @@
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
     templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();

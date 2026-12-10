@@ -70,6 +70,13 @@
   if (frame) {
     const screen = $('.tp-screen', frame);
     const iframe = $('iframe', frame);
+    // The builder has its own bottom toolbar inside the phone and tablet previews.
+    const dock = document.querySelector('[data-d-dock]');
+    if (dock && iframe.getAttribute('src')?.startsWith('/templates/lawha-builder/demo/')) {
+      new IntersectionObserver(([entry]) => {
+        dock.style.visibility = entry.isIntersecting ? 'hidden' : '';
+      }, { rootMargin: '-50px 0px -45px' }).observe(screen);
+    }
     const sizes = { laptop: [1280, 800], tablet: [820, 1180], phone: [390, 844] };
     const buttons = $$('[data-tp-size]');
     const fit = () => {

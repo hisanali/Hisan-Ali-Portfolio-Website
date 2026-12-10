@@ -6,7 +6,7 @@
   'use strict';
   var WORD = /^[\w-]{0,40}$/, LINK = /^(https?:\/\/|mailto:|tel:|#|\/(?!\/))[^\s"'<>`\\]*$/i, TARGET = /^(page|sec):[\w-]{1,40}$/;
   var WORDS = { id: 1, type: 1, variant: 1, tone: 1, pad: 1, align: 1, size: 1, look: 1, ratio: 1, k: 1, tpl: 1, palette: 1, fonts: 1, shape: 1, space: 1, dir: 1, img: 1 };
-  var LINKS = { to: 1, u: 1, ctaTo: 1 };
+  var LINKS = { to: 1, u: 1, ctaTo: 1, secondaryTo: 1 };
   var NUMS = { x: 1, y: 1, z: 1, h: 1, art: 1 };
   var BAD = { __proto__: 1, constructor: 1, prototype: 1 };
   function text(s) {

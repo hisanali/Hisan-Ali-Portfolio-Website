@@ -21,12 +21,7 @@
   B.templates.push({
     id: 'sahab', name: 'Sahab Interiors', kind: 'Interior design studio', from: '',
     about: 'One long page with services, a gallery, prices and a contact form.',
-    build: function () {
-      return site('sahab', 'Sahab Interiors', {}, {}, { o: { tone: 'dark' } }, [['Home', [
-        S('hero', { tone: 'tint' }), S('stats', { pad: 's' }), S('about'), S('services', { tone: 'tint' }), S('gallery', { variant: 'mosaic' }),
-        S('quotes', { tone: 'dark' }), S('prices'), S('faq', { tone: 'tint', variant: 'aside' }), S('contact')
-      ]]]);
-    }
+    build: B.starter
   });
 
   B.templates.push({
@@ -127,7 +122,7 @@
     },
     blocks: { heading: { text: 'عنوان جديد' }, text: { text: 'اكتب بضعة أسطر هنا. انقر لتبدأ الكتابة.' }, button: { text: 'تواصل معنا' }, list: { rows: [{ t: 'النقطة الأولى' }, { t: 'النقطة الثانية' }, { t: 'النقطة الثالثة' }] } },
     pages: { blank: ['صفحة جديدة', 'عنوان هذه الصفحة', 'سطر أو سطران يوضّحان ما سيجده الزائر هنا.'], about: ['من نحن', 'الفريق الذي يقف خلف العمل', 'من نحن، وكيف نعمل، وماذا يقول عملاؤنا.'], services: ['خدماتنا', 'ما الذي نستطيع أن نقدّمه لك', 'خذ الرحلة كاملة، أو الجزء الذي تحتاجه فقط.'], work: ['أعمالنا', 'مشاريع نعتزّ بها', 'نماذج من أحدث ما أنجزناه. اطلب منا المزيد مما يشبه مشروعك.'], contact: ['تواصل معنا', '', ''] },
-    words: { 'New point': 'نقطة جديدة', 'New link': 'رابط جديد', 'New page': 'صفحة جديدة' },
+    words: { 'New point': 'نقطة جديدة', 'New link': 'رابط جديد', 'New page': 'صفحة جديدة', 'Team member': 'عضو في الفريق', 'Role': 'الدور', 'Introduce this person and their work.': 'اكتب نبذة عن عضو الفريق وعمله.', 'New session': 'جلسة جديدة', 'Location and details': 'المكان والتفاصيل' },
     id: 'sahab-ar', name: 'سحاب', kind: 'Arabic · right to left', from: '',
     about: 'The interior studio site written in Arabic, laid out right to left.',
     build: function () {
@@ -152,5 +147,42 @@
     }
   });
 
-  B.starter = function () { return B.templates[0].build(); };
+  // Sample sections use the people, places and vocabulary of the chosen starter.
+  var libraryCopy = {
+    tannour: {
+      project: ['From the kitchen', 'A clay oven built by hand', 'Clay from Bahla, a slow first firing and a wall thick enough to hold heat until morning. This is where every sitting begins.', 'Muttrah · The kitchen', 8],
+      comparison: ['At the counter', 'From the oven to the plate', 'At the fire', 'At the table', 8, 9],
+      team: ['The kitchen', 'Behind the counter', [['Salim Al Harthy', 'Chef and owner', 'Lights the oven and chooses the day’s fish.'], ['Noor Said', 'Host', 'Welcomes each sitting and looks after the counter.']]],
+      schedule: ['An evening here', 'Two sittings around the fire', [['18:00', 'First sitting', 'Bread from the oven, followed by the first catch.'], ['20:30', 'Second sitting', 'The late menu, followed by coffee in the courtyard.']]]
+    },
+    calma: {
+      project: ['Inside the practice', 'A quieter place for a first visit', 'Daylight, a clear view of the room and time to ask questions help patients settle into the chair.', 'Calma Dental · The practice', 13],
+      comparison: ['The practice', 'Two views of the clinic', 'Reception', 'Dental care', 13, 11],
+      team: ['Our people', 'Meet your care team', [['Dr Huda Al Maskari', 'Lead dentist', 'Talks through each step and answers questions before treatment.'], ['Noor Said', 'Patient coordinator', 'Arranges visits and helps patients prepare.']]],
+      schedule: ['Visit the clinic', 'Your first appointment', [['09:00', 'Welcome and check-in', 'Meet your coordinator at reception.'], ['09:15', 'Meet the dentist', 'Discuss your concerns and the options for your visit.']]]
+    },
+    wadi: {
+      project: ['Field notes', 'A morning at the pools', 'Our guides follow the shade into the canyon, stopping at quiet ledges along the water before the return walk.', 'Wadi Trails · Oman', 14],
+      comparison: ['Trail guide', 'From the ridge to the water', 'On the ridge', 'At the pools', 16, 14],
+      team: ['Guides', 'The people who know the trail', [['Salim Al Balushi', 'Lead guide', 'Chooses the route and sets a comfortable pace.'], ['Maha Said', 'Trip coordinator', 'Arranges the meeting point and answers kit questions.']]],
+      schedule: ['Itinerary', 'A day on the trail', [['06:30', 'Meet at the trailhead', 'Coffee, kit checks and a short briefing.'], ['08:00', 'Reach the pools', 'A guided walk with time for a rest by the water.'], ['11:30', 'Return to base', 'Lunch and the drive back.']]]
+    },
+    'sahab-ar': {
+      project: ['مشروع مميز', 'بيت الفناء', 'يجمع الفناء المظلّل ثلاثة أجيال حول مائدة واحدة. وتفتح الحواجز الخشبية غرفة الجلوس على الحديقة كل مساء.', 'تصميم سكني · الموج', 5],
+      comparison: ['قبل وبعد', 'مساحة واحدة بتصميمين', 'قبل', 'بعد', 17, 2],
+      team: ['فريقنا', 'تعرّف على فريق المشروع', [['مها اللواتية', 'مديرة الاستوديو', 'ترافقك من اللقاء الأول وتساعدك في تحديد احتياجاتك.'], ['سامي حداد', 'مدير المشروع', 'ينسّق التفاصيل مع فريق التصميم والتنفيذ.']]],
+      schedule: ['زيارة الاستوديو', 'صباح في الاستوديو', [['٩:٠٠', 'قهوة في الفناء', 'لقاء مع الفريق والتعرّف على برنامج الزيارة.'], ['١٠:٠٠', 'جولة بين الخامات', 'شاهد العيّنات وقارن الألوان والملمس.'], ['١١:٣٠', 'مراجعة المخططات', 'جلسة قصيرة لمناقشة أفكارك واحتياجات بيتك.']]]
+    }
+  };
+  B.templates.forEach(function (template) {
+    var data = libraryCopy[template.id];
+    if (!data) return;
+    var project = data.project, compare = data.comparison, team = data.team, schedule = data.schedule;
+    Object.assign(template.extra || (template.extra = {}), {
+      project: { eyebrow: project[0], title: project[1], text: project[2], meta: project[3], pic: { art: project[4] } },
+      comparison: { eyebrow: compare[0], title: compare[1], left: compare[2], right: compare[3], beforePic: { art: compare[4] }, afterPic: { art: compare[5] } },
+      team: { eyebrow: team[0], title: team[1], items: team[2].map(function (p) { return { name: p[0], role: p[1], text: p[2] }; }) },
+      schedule: { eyebrow: schedule[0], title: schedule[1], items: schedule[2].map(function (p) { return { time: p[0], title: p[1], text: p[2] }; }) }
+    });
+  });
 })();
