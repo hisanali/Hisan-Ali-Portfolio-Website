@@ -293,23 +293,41 @@ function mapCards() {
   return insightMaps.map((map) => `<a class="in-map is-${map.tint}" href="${map.href}"><small class="d-mono">Roadmap · ${map.count} guides</small><b>${esc(map.name)}</b><span>${esc(map.line)}</span><em>Open the roadmap ${arrow}</em></a>`).join('');
 }
 
-/* the newspaper front page in the Insights hero: the newest guide as the lead story, the next
-   two in columns and an index of subjects. It regenerates with every new guide. */
+/* the newspaper front page in the Insights hero: the newest guide as the lead story with a photo
+   and its opening paragraphs, the next two in columns, and an index of subjects. It regenerates with
+   every new guide. A guide without an entry in frontPhotos prints its card image instead. */
+const frontPhotos: Record<string, { src: string; w: number; h: number; caption: string }> = {
+  'delivery-apps-vs-own-orders-muscat-restaurants': { src: '/blog-photos/delivery-apps-vs-own-orders-muscat-restaurants.webp', w: 960, h: 640, caption: 'A rider collects an app order at a Muscat restaurant counter. Every order that comes through an app pays its commission, even from a regular.' },
+  'meta-lead-form-or-whatsapp-oman': { src: '/blog-photos/meta-lead-form-or-whatsapp-oman.webp', w: 640, h: 480, caption: 'A showroom owner answers an enquiry that came in from an ad.' },
+  'batch-reels-shoot-day-oman': { src: '/blog-photos/batch-reels-shoot-day-oman.webp', w: 640, h: 480, caption: 'One morning, one table, a month of short videos.' },
+};
+let frontExcerpts: Record<string, string[]> = {};
+/* the generator passes the opening paragraphs of the newest guides, read from their pages */
+export function setFrontExcerpts(map: Record<string, string[]>) { frontExcerpts = map; }
 const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const articlePath = (article: Article) => (['best-digital-marketer-oman', 'freelance-digital-marketer-oman', 'seo-expert-oman'].includes(article.slug) ? `/${article.slug}/` : `/blog/${article.slug}/`);
+function frontPhoto(article: Article, lead: boolean) {
+  const photo = frontPhotos[article.slug];
+  const img = photo ? `<img src="${photo.src}" alt="" width="${photo.w}" height="${photo.h}"${lead ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">` : `<img src="${esc(article.img)}" alt="" width="640" height="360"${lead ? '' : ' loading="lazy"'} decoding="async">`;
+  return `<figure class="np-photo${photo ? '' : ' is-card'}">${img}${lead && photo ? `<figcaption>${esc(photo.caption)} <small>Photo illustration</small></figcaption>` : ''}</figure>`;
+}
 function frontPage() {
   const [lead, ...rest] = articles.filter((article) => !article.pinned).slice(0, 3);
   const [y, m, d] = lead.date.split('-').map(Number);
   const day = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   const hours = Math.round(articles.reduce((sum, article) => sum + article.read, 0) / 60);
-  const story = (article: Article) => `<a class="np-story" href="${articlePath(article)}"><small>${esc(article.cat.split(' · ').pop() || article.cat)}</small><b dir="auto">${esc(article.title)}</b><span dir="auto">${esc(article.text)}</span></a>`;
-  return '<div class="np-head">'
-    + `<p class="np-ear"><b>${articles.length}</b><span>guides</span></p>`
+  const body = (frontExcerpts[lead.slug] || []).length ? frontExcerpts[lead.slug] : [lead.text];
+  const fresh = articles.filter((article) => article.date === lead.date).length;
+  const story = (article: Article) => `<a class="np-story" href="${articlePath(article)}">${frontPhoto(article, false)}<small>${esc(article.cat.split(' · ').pop() || article.cat)}</small><b dir="auto">${esc(article.title)}</b><span dir="auto">${esc(article.text)}</span><em><span>${article.read} min read</span> ${arrow}</em></a>`;
+  return '<p class="np-strap"><span>Oman and GCC edition</span><span>Practical marketing, every week</span></p>'
+    + '<div class="np-head">'
+    + `<p class="np-ear"><span>Today</span><b>${fresh}</b><span>new ${fresh === 1 ? 'guide' : 'guides'}</span></p>`
     + '<p class="np-mast" translate="no" lang="en">The Growth Journal</p>'
-    + `<p class="np-ear"><b>${hours}</b><span>hours of reading</span></p></div>`
-    + `<p class="np-date"><span><span>Muscat</span> · <span>${day}</span> <span>${fullMonths[m - 1]}</span> ${d}, ${y}</span><span><span>No.</span> ${articles.length}</span><span>Free</span></p>`
-    + `<a class="np-lead" href="${articlePath(lead)}"><small>${esc(lead.cat)}</small><b dir="auto">${esc(lead.title)}</b><span dir="auto">${esc(lead.text)}</span><em><span>By</span> <span translate="no">Hisan Ali</span> · <span>${lead.read} min read</span> ${arrow}</em></a>`
+    + `<p class="np-ear"><span>Archive</span><b>${articles.length}</b><span>guides</span></p></div>`
+    + `<p class="np-date"><span><span>Muscat</span> · <span>${day}</span>, <span>${fullMonths[m - 1]}</span> ${d}, ${y}</span><span><span>No.</span> ${articles.length}</span><span><span>${hours}</span> <span>hours of reading</span></span></p>`
+    + `<a class="np-lead" href="${articlePath(lead)}"><small>${esc(lead.cat)}</small><b dir="auto">${esc(lead.title)}</b>`
+    + `<span class="np-lead-grid">${frontPhoto(lead, true)}<span class="np-body"><span class="np-by"><span>By</span> <span translate="no">Hisan Ali</span></span>${body.map((text) => `<span class="np-p" dir="auto">${esc(text)}</span>`).join('')}<em><span>Continued in the full guide</span> · <span>${lead.read} min read</span> ${arrow}</em></span></span></a>`
     + `<div class="np-cols">${rest.map(story).join('')}`
     + `<div class="np-index"><p>Inside</p><ul>${insightTopics.map((topic) => `<li><a href="/blog/?topic=${topic.key}#articles"><span>${esc(topic.name)}</span><i></i><b>${articles.filter((article) => article.topics.includes(topic.key)).length}</b></a></li>`).join('')}</ul></div></div>`;
 }
