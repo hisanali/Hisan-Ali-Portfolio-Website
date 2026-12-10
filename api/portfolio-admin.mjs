@@ -1,5 +1,61 @@
+// app/insights/report-directory.ts
+var reportGroups = [
+  {
+    title: "Traffic & audience",
+    icon: "region",
+    items: [
+      ["overview", "Traffic overview"],
+      ["traffic", "Acquisition"],
+      ["audience", "Audience & map"]
+    ]
+  },
+  {
+    title: "Content & discovery",
+    icon: "insight",
+    items: [
+      ["pages", "Content engagement"],
+      ["seo", "Search performance"],
+      ["insights", "Trends & insights"]
+    ]
+  },
+  {
+    title: "Contact & visits",
+    icon: "diagnostic",
+    items: [
+      ["leads", "Contact actions"],
+      ["live", "Live activity"],
+      ["journeys", "Consented journeys"]
+    ]
+  }
+];
+var reportItems = new Map(
+  reportGroups.flatMap((group) => group.items.map(([id, name]) => [id, name]))
+);
+function reportHref(id, demo, days) {
+  return "/admin/?" + new URLSearchParams({
+    view: "report",
+    report: id,
+    ...demo ? { demo: "1" } : {},
+    ...days ? { days: String(days) } : {}
+  }).toString().replaceAll("&", "&amp;");
+}
+
 // app/insights/admin-app.ts
 var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png">`;
+var destinations = [
+  ["overview", "Overview", '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'],
+  ["enquiries", "Enquiries", '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
+  ["followups", "Follow-ups", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
+  ["live", "Live activity", '<path d="M2 12h5l3-7 4 14 3-7h5"/>']
+];
+function mobileNavigation(demo, current) {
+  const home = "/admin/" + (demo ? "?demo=1" : "");
+  const links = destinations.map(([id, label, shape]) => {
+    const href = id === "overview" ? home : id === "live" ? reportHref("live", demo) : "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
+    return `<a href="${href}"${current === id ? ' aria-current="page"' : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shape}</svg><span>${label}</span></a>`;
+  });
+  return `<nav class="mobile-destinations" aria-label="Quick navigation">${links.join("")}</nav>`;
+}
 
 // app/insights/security.ts
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -91,6 +147,7 @@ function workspaceStart(mode, view) {
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
 <nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
+${mobileNavigation(demo, view)}
 <main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
 `;
 }
@@ -1573,48 +1630,6 @@ function sheetShell(mode) {
 <dialog id="sheet-detail" aria-labelledby="response-title"><button id="close-response" class="secondary" autofocus>Close</button><p id="response-row"></p><h2 dir="auto" id="response-title"></h2><dl id="response-fields"></dl></dialog></main></div></body></html>`;
 }
 
-// app/insights/report-directory.ts
-var reportGroups = [
-  {
-    title: "Traffic & audience",
-    icon: "region",
-    items: [
-      ["overview", "Traffic overview"],
-      ["traffic", "Acquisition"],
-      ["audience", "Audience & map"]
-    ]
-  },
-  {
-    title: "Content & discovery",
-    icon: "insight",
-    items: [
-      ["pages", "Content engagement"],
-      ["seo", "Search performance"],
-      ["insights", "Trends & insights"]
-    ]
-  },
-  {
-    title: "Contact & visits",
-    icon: "diagnostic",
-    items: [
-      ["leads", "Contact actions"],
-      ["live", "Live activity"],
-      ["journeys", "Consented journeys"]
-    ]
-  }
-];
-var reportItems = new Map(
-  reportGroups.flatMap((group) => group.items.map(([id, name]) => [id, name]))
-);
-function reportHref(id, demo, days) {
-  return "/admin/?" + new URLSearchParams({
-    view: "report",
-    report: id,
-    ...demo ? { demo: "1" } : {},
-    ...days ? { days: String(days) } : {}
-  }).toString().replaceAll("&", "&amp;");
-}
-
 // app/insights/overview-shell.ts
 function overviewShell(mode) {
   const demo = mode === "demo", suffix = demo ? "&amp;demo=1" : "";
@@ -2358,7 +2373,7 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
 <div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
-<section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
+<span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
 <footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
 <label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date \xB7 Muscat<input id="due-on" type="date"></label>
@@ -2611,7 +2626,7 @@ function app(options) {
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>
 </div>
-<nav class="tabbar" id="tabbar" aria-label="Analytics views"></nav>
+${options.report ? mobileNavigation(demo, options.report === "live" ? "live" : null) : '<nav class="tabbar" id="tabbar" aria-label="Analytics views"></nav>'}
 <div class="tooltip" id="tooltip" role="presentation" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>`;

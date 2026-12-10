@@ -1,4 +1,4 @@
-import { adminAppHead } from './admin-app';
+import { adminAppHead, mobileNavigation } from './admin-app';
 import { accountMenu, escapeHtml } from './account';
 import { reportGroups, reportHref } from './report-directory';
 const svg = (path: string, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -70,7 +70,7 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>
 </div>
-<nav class="tabbar" id="tabbar" aria-label="Analytics views"></nav>
+${options.report ? mobileNavigation(demo, options.report === 'live' ? 'live' : null) : '<nav class="tabbar" id="tabbar" aria-label="Analytics views"></nav>'}
 <div class="tooltip" id="tooltip" role="presentation" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>`;

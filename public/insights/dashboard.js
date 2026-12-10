@@ -467,10 +467,15 @@
     return `<div class="minute-chart"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Active users by minute, from 29 minutes ago to the current minute">${Array.from({length:30},(_,i)=>{ const ago = 29 - i, row = minuteRows.find(row => Number(row.minutesAgo) === ago), value = row?.activeUsers, bh = value ? Math.max(6, Number(value) / max * (base - 8)) : 4; return `<rect class="bar ${value ? '' : 'empty'}" x="${(i * slot + 3).toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${(slot - 6).toFixed(1)}" height="${bh.toFixed(1)}" rx="4" data-tip="${ago === 0 ? 'This minute' : ago + ' min ago'}" data-tip-sub="${value == null ? 'No row returned' : number(value) + ' active users'}"></rect>${[29,20,10,0].includes(ago) ? `<text x="${(i * slot + slot / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle">${ago === 0 ? 'Now' : '-' + ago + 'm'}</text>` : ''}`; }).join('')}</svg></div><p class="chart-note">Unique users in each minute. The same visitor may appear in several minutes. Empty minutes have no returned row.</p>`;
   }
   function live() {
+    if (!state.live) {
+      const message = state.liveError ? 'Google realtime unavailable. ' + state.liveError : 'Connecting to Google realtime…';
+      return `<p class="note" role="status">${e(message)}</p>` + activityFeed();
+    }
     const leadData = dataset('liveEvents'), contactCount = leadData?.status === 'ok' ? rows('liveEvents').filter(row => contactNames.includes(row.eventName)).reduce((sum,row) => sum + Number(row.eventCount), 0) : null;
     const liveCountries = rows('liveCountries').map(row => ({ id: row.countryId, name: row.country, value: Number(row.activeUsers) })), liveTotal = liveCountries.reduce((s, c) => s + c.value, 0);
     const side = liveCountries.length ? `<ol class="rank-list">${liveCountries.sort((a, b) => b.value - a.value).map((c, i) => `<li><span class="rank-n">${i + 1}</span><span class="flag">${flag(c.id)}</span><span class="name">${e(c.name)}</span><b>${number(c.value)}</b><small>${share(c.value, liveTotal)}</small></li>`).join('')}</ol>` : errorFor('liveCountries') || empty('No GA4 users reported in the last 30 minutes.');
-    return `${activityFeed()}<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small></div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
+    return `<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small></div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
+    ${activityFeed()}
     <section class="panel map-panel"><div class="panel-head"><div><h2>Recent activity map</h2><p>Each pulse is a city with visitors in the last 30 minutes</p></div>${tag('Realtime')}</div><div class="map-layout">${worldMap({ countries: liveCountries, live: liveCityList(), unit: 'GA4 users · 30 min' })}<div class="map-side"><h3>Visitors by country</h3>${side}</div></div></section>
     <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email and phone clicks. Each click counts.', tone: 'peach', glyph: 'leads' })}</div>
     <div class="note">${icon('info')}<span>Realtime always covers <b>all visitors</b> in the last 30 minutes. Google never shares who an individual visitor is — locations are approximate, city-level and come from Google. Filters apply to historical views only.</span></div>
@@ -580,7 +585,7 @@
     $('#device').closest('.select').classList.toggle('is-active', !!$('#device').value);
     $('#reset').hidden = !$('#country').value && !$('#device').value;
     if (['journeys','enquiries'].includes(state.view)) { state.exporting=[];$('#content').innerHTML=state.view==='journeys'?journeys():responseSheet();$('#content').setAttribute('aria-busy','false');$('#export').disabled=false;$('#freshness').textContent='Website data is independent of Google reporting · Oman time';return; }
-    if (!state.report) { if (['live','leads'].includes(state.view)) { state.exporting = []; $('#content').innerHTML = (state.view==='leads'?eventCards():'')+activityFeed(state.view==='leads'); $('#content').setAttribute('aria-busy','false'); } return; }
+    if (!state.report && state.view !== 'live') { if (state.view === 'leads') { state.exporting = []; $('#content').innerHTML = eventCards()+activityFeed(true); $('#content').setAttribute('aria-busy','false'); } return; }
     state.exporting = []; state.charts = {};
     const failures = Object.values(state.view === 'live' ? state.live?.datasets || {} : state.report.datasets).filter(data => data.status === 'error').length;
     const content = $('#content');
@@ -589,6 +594,11 @@
     content.setAttribute('aria-busy','false');
     hydrate();
     if (state.animate) { state.animate = false; clearTimeout(state.animateTimer); state.animateTimer = setTimeout(() => content.classList.remove('animate'), 1600); }
+    if (state.view === 'live') {
+      $('#export').disabled = !state.exporting.length;
+      $('#freshness').textContent = 'Website clicks refresh every 5 seconds · Google realtime every 30 seconds';
+      return;
+    }
     const p = state.report.periods.ga;
     $('#freshness').textContent = `${state.report.mode === 'demo' ? 'Sample data' : 'Retrieved'} ${new Date(state.report.generatedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · Traffic ${humanDate(p.startDate)}–${humanDate(p.endDate)} · Search ends ${humanDate(state.report.periods.search.endDate)}`;
   }
@@ -662,6 +672,7 @@
   }
   // A silent reload keeps the current report on screen until fresh data arrives.
   async function load(silent = false) {
+    if (state.view === 'live') return;
     state.controller?.abort(); state.controller = new AbortController(); const sequence = ++state.request;
     state.busy = true; $('#export').disabled = true; $('#refresh').disabled = true; $('#refresh').classList.add('is-spinning');
     if ((!silent || !state.report) && !['journeys','enquiries','live'].includes(state.view)) { state.report = null; $('#content').setAttribute('aria-busy','true'); $('#content').innerHTML = skeleton(); }
@@ -751,13 +762,25 @@
   });
   $('#export').addEventListener('click',() => {
     if (['journeys','enquiries'].includes(state.view)) { const rows=state.exporting,keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+(/^[=+@\-\t\r]/.test(String(v??''))?"'":'')+String(v??'').replaceAll('"','""')+'"';const csv='﻿'+[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='hisanali-'+state.view+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
-    if (!state.report || state.busy) return;
-    const rows = state.exporting.map(row => ({ mode:state.report.mode, retrievedAt:state.view === 'live' ? state.live?.generatedAt || '' : state.report.generatedAt, country:state.view === 'live' ? 'All' : $('#country').value || 'All', device:state.view === 'live' ? 'All' : $('#device').value || 'All', realtimeWindow:state.view === 'live' ? 'Last 30 minutes' : '', gaStart:state.report.periods.ga.startDate, gaEnd:state.report.periods.ga.endDate, searchStart:state.report.periods.search.startDate, searchEnd:state.report.periods.search.endDate, ...row }));
+    const isLive = state.view === 'live';
+    if (state.busy || (isLive ? !state.exporting.length : !state.report)) return;
+    const mode = document.body.dataset.mode;
+    const period = state.report?.periods;
+    const rows = state.exporting.map(row => {
+      const website = isLive && row.section === 'Website click stream';
+      return {
+        mode, retrievedAt: isLive ? (website ? state.activity?.generatedAt : state.live?.generatedAt) : state.report.generatedAt,
+        country: isLive ? 'All' : $('#country').value || 'All', device: isLive ? 'All' : $('#device').value || 'All',
+        realtimeWindow: isLive ? (website ? 'Last 24 hours' : 'Last 30 minutes') : '',
+        gaStart: period?.ga.startDate || '', gaEnd: period?.ga.endDate || '',
+        searchStart: period?.search.startDate || '', searchEnd: period?.search.endDate || '', ...row,
+      };
+    });
     const keys = [...new Set(rows.flatMap(row => Object.keys(row)))];
     const cell = value => { let text = String(value ?? ''); if (/^[=+@\-\t\r]/.test(text)) text = "'" + text; return '"' + text.replaceAll('"','""') + '"'; };
     const csv = '﻿' + [keys.map(cell).join(','),...rows.map(row => keys.map(key => cell(row[key])).join(','))].join('\r\n');
     const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-    const a = document.createElement('a'); a.href = url; a.download = `hisanali-${state.view}-${state.report.mode}-${state.report.periods.ga.endDate}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+    const a = document.createElement('a'); a.href = url; a.download = `hisanali-${state.view}-${mode}-${isLive ? new Date().toISOString().slice(0,10) : period.ga.endDate}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
     toast(`Exported ${number(rows.length)} rows to CSV`);
   });
   const initial = new URLSearchParams(location.search);
@@ -781,7 +804,7 @@
     state.view = requested;
     if (requested === 'journeys') state.visit = initial.get('visit');
   }
-  render(); if(state.view!=='journeys')load(); if(state.view!=='journeys')loadLive(); if(['live','leads','overview','sources'].includes(state.view))loadActivity(); if(state.view==='journeys')loadJourneys();
+  render(); if(!['journeys','live'].includes(state.view))load(); if(state.view!=='journeys')loadLive(); if(['live','leads','overview','sources'].includes(state.view))loadActivity(); if(state.view==='journeys')loadJourneys();
   setInterval(()=>{if(state.view==='journeys')loadJourneys();},5000);
   setInterval(()=>{if(!document.hidden&&state.view==='enquiries'&&!document.activeElement?.matches('input,select,textarea'))loadResponseSheet();},30000);
   setInterval(()=>{if(['live','leads','overview','sources'].includes(state.view))loadActivity();},5000);

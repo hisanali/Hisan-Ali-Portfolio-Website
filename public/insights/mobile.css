@@ -45,3 +45,51 @@ body {
   #theme, #back { min-width: 44px; justify-content: center; }
   .top .tools { gap: 4px; }
 }
+
+.mobile-destinations { display: none; }
+@media (max-width: 880px) {
+  body:has(.mobile-destinations) {
+    --mobile-nav-height: 60px;
+    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--mobile-nav-height);
+  }
+  html:has(.mobile-destinations) {
+    scroll-padding-block: calc(60px + env(safe-area-inset-top)) calc(66px + env(safe-area-inset-bottom));
+  }
+  .mobile-destinations {
+    position: fixed;
+    z-index: 16;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--line);
+    background: var(--panel, var(--surface));
+  }
+  .mobile-destinations a {
+    display: flex;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: var(--mobile-nav-height);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 550;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .mobile-destinations svg { width: 42px; height: 24px; padding: 2px 10px; box-sizing: border-box; }
+  .mobile-destinations a[aria-current="page"] { font-weight: 700; color: var(--blue, var(--accent)); }
+  .mobile-destinations a[aria-current="page"] svg { background: var(--wash, var(--accent-soft)); border-radius: 9px; }
+  .mobile-destinations a:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  #sidebar.open { height: calc(100dvh - 56px - var(--mobile-nav-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  body:has(.mobile-destinations) #toast { bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 8px); }
+  body:has(dialog[open]) .mobile-destinations { visibility: hidden; }
+  @media (pointer: coarse) {
+    body:has(input:not([type="checkbox"], [type="radio"], [type="hidden"]):focus, textarea:focus, [contenteditable="true"]:focus) .mobile-destinations { display: none; }
+  }
+}

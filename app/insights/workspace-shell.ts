@@ -1,4 +1,4 @@
-import { adminAppHead } from './admin-app';
+import { adminAppHead, mobileNavigation } from './admin-app';
 import { accountMenu } from './account';
 export function workspaceStart(
   mode: 'live' | 'demo',
@@ -28,6 +28,7 @@ export function workspaceStart(
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
 <nav aria-label="Workspace"><p>Workspace</p><a ${active('overview')} href="/admin/${demo ? '?demo=1' : ''}"><i data-icon="overview"></i>Overview</a><a ${active('enquiries')} href="${link('enquiries')}"><i data-icon="inbox"></i>Enquiries</a><a ${active('followups')} href="${link('followups')}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active('content')} href="${link('content')}"><i data-icon="pages"></i>Content</a><a href="${view === 'overview' ? '' : link('overview')}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active('connections')} href="${link('sources')}"><i data-icon="link"></i>Connections</a><a ${active('sheet')} href="${link('sheet')}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
+${mobileNavigation(demo, view)}
 <main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? (view === 'content' || view === 'overview' ? 'Fictional metrics' : view === 'connections' || view === 'sheet' ? 'Fictional data' : 'Fictional enquiries') : 'Private workspace'}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
 `;
 }

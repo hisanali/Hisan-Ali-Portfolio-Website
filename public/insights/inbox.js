@@ -145,6 +145,7 @@
     demoRows: null,
     exporting: false,
   };
+  let stepRequest;
   let readRequest,
     inputTimer,
     toastTimer,
@@ -299,6 +300,17 @@
       : '';
     return `<section class="next-step"><div class="plan-title"><span>${icon('clock')} Next action</span>${dueChip(r.due_on)}</div><p dir="auto">${escape(r.next_action || 'Unscheduled')}</p>${controls}</section>`;
   }
+  function briefControls(id) {
+    const result = state.result;
+    if (receipt || !result || result.total < 2) return '';
+    const index = result.rows.findIndex(row => row.id === id);
+    if (index < 0) return '';
+    const position = (result.page - 1) * result.pageSize + index + 1;
+    return `<div class="brief-controls" role="group" aria-label="Browse matching enquiries">
+      <button type="button" data-step="-1" aria-label="Previous enquiry" ${position === 1 ? 'disabled' : ''}><i aria-hidden="true" data-ui-arrow="left"></i></button>
+      <span>${position} of ${result.total}</span>
+      <button type="button" data-step="1" aria-label="Next enquiry" ${position >= result.total ? 'disabled' : ''}><i aria-hidden="true" data-ui-arrow="right"></i></button></div>`;
+  }
   function detail(r) {
     if (!r) return '<p class="empty">Select an enquiry to read its brief.</p>';
     const d = r.details || {},
@@ -340,15 +352,15 @@
           ? '<p>Only the referring page was recorded.</p>'
           : '';
     return (
-      '<div class="record-top"><button id="back" aria-label="Back to results">' +
+      '<div class="record-top"><button type="button" id="back" aria-label="' + (receipt ? 'Open inbox' : 'Back to results') + '">' +
       icon('back') +
-      '</button><span class="eyebrow">Enquiry / ' +
+      (receipt ? 'Inbox' : 'List') + '</button><span class="eyebrow">Enquiry / ' +
       escape(r.id.slice(-8)) +
       '</span><span class="pill"><i class="dot ' +
       escape(r.status) +
       '"></i>' +
       escape(label(r.status)) +
-      '</span></div><div class="detail-body"><h2 dir="auto">' +
+      '</span>' + briefControls(r.id) + '</div><div class="detail-body"><h2 dir="auto">' +
       escape(title(d)) +
       '</h2><p class="person" dir="auto">' +
       escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
@@ -467,6 +479,7 @@
     applyImages();
   }
   async function load() {
+    cancelStep();
     readRequest?.abort();
     const request = new AbortController();
     readRequest = request;
@@ -552,18 +565,72 @@
     load();
   };
   $('refresh').onclick = load;
+  function cancelStep() {
+    stepRequest?.abort();
+    stepRequest = null;
+    $('detail').removeAttribute('aria-busy');
+  }
   function returnToList() {
+    cancelStep();
     document.body.classList.remove('reading');
     document.querySelector('.row[aria-pressed=true]')?.focus({ preventScroll: true });
     window.scrollTo(0, listScroll);
   }
+  function selectBrief(id) {
+    state.selected = id;
+    for (const item of document.querySelectorAll('#rows .row')) {
+      item.setAttribute('aria-pressed', String(item.dataset.id === id));
+    }
+    $('detail').innerHTML = detail(selected());
+    applyImages();
+  }
+  async function stepBrief(direction) {
+    const result = state.result;
+    if (!result || state.loading || stepRequest || receipt || !phone.matches || !document.body.classList.contains('reading')) return;
+    const current = result.rows.findIndex(row => row.id === state.selected);
+    if (current < 0) return;
+    let row = result.rows[current + direction];
+    if (!row) {
+      const page = result.page + direction;
+      if (page < 1 || (page - 1) * result.pageSize >= result.total) return;
+      const request = new AbortController();
+      stepRequest = request;
+      $('detail').setAttribute('aria-busy', 'true');
+      try {
+        const next = await getPage({...params(), page}, request.signal);
+        if (request !== stepRequest || !phone.matches) return;
+        const anchor = next.rows.findIndex(item => item.id === state.selected);
+        row = anchor >= 0 ? next.rows[anchor + direction] : direction > 0 ? next.rows[0] : next.rows.at(-1);
+        if (!row) {
+          toast('The list changed. Refreshing enquiries.');
+          await load();
+          return;
+        }
+        state.page = page;
+        state.result = next;
+        state.key = key(params());
+        state.selected = row.id;
+        listScroll = 0;
+        render();
+      } catch {
+        if (!request.signal.aborted) toast('Could not load that enquiry. Try again.');
+        return;
+      } finally {
+        if (request === stepRequest) cancelStep();
+      }
+    } else {
+      selectBrief(row.id);
+    }
+    $('reader-status').textContent = title(row.details || {});
+    const controls = $('detail').querySelector('.brief-controls');
+    const target = controls?.querySelector('[data-step="' + direction + '"]:enabled') || controls?.querySelector('button:enabled') || $('back');
+    window.scrollTo(0, 0);
+    target?.focus({preventScroll: true});
+  }
   $('rows').addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]');
     if (!b) return;
-    state.selected = b.dataset.id;
-    document.querySelectorAll('.row').forEach((item) => item.setAttribute('aria-pressed', String(item === b)));
-    $('detail').innerHTML = detail(selected());
-    applyImages();
+    selectBrief(b.dataset.id);
     if (phone.matches) {
       listScroll = scrollY;
       history.pushState({ inboxDetail: true }, '');
@@ -579,6 +646,7 @@
     } else returnToList();
   });
   function back() {
+    cancelStep();
     if (receipt) {
       location.replace('/admin/?view=enquiries' + (demo ? '&demo=1' : ''));
       return;
@@ -589,6 +657,10 @@
   $('detail').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.step) {
+      await stepBrief(Number(b.dataset.step));
+      return;
+    }
     if (b.id === 'back') {
       back();
       return;
@@ -605,7 +677,10 @@
       }
       return;
     }
-    if (b.dataset.action) openEditor(b.dataset.action, r, b);
+    if (b.dataset.action) {
+      cancelStep();
+      openEditor(b.dataset.action, r, b);
+    }
     if (b.hasAttribute('data-history-more')) await showHistory(b.closest('.timeline'), r, b.dataset.historyMore);
   });
 
@@ -916,6 +991,7 @@
       render();
     }
   };
+  window.addEventListener('pagehide', cancelStep);
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       state.demoRows = null;
