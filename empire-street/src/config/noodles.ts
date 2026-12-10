@@ -16,9 +16,9 @@ export const NOODLES: BusinessDef = {
   weather: { rain: 1.3, snow: 1.35, heat: 0.9 },
   buy: { cost: 36_000, label: 'Buy Noodle Bar', pad: [7, 1.5], requires: 'coffee:espresso1' },
   theme: {
-    wall: 0xfff4e4, wallTrim: 0xc8302c, floorA: 0xe8d2b4, floorB: 0xd9bf9b,
-    accent: 0xc8302c, accent2: 0xf2c14e, counter: 0x7a2a22, counterTop: 0xfbf1e1,
-    sign: 'LUCKY NOODLE', signBg: '#c8302c', signFg: '#ffe9b0', uniform: 0xc8302c,
+    wall: 0xeed8ad, wallTrim: 0x704133, floorA: 0xe9d2af, floorB: 0xd5be9e,
+    accent: 0xb94432, accent2: 0xdaae69, counter: 0x884239, counterTop: 0xc78b5e,
+    sign: 'LUCKY NOODLE', signBg: '#96382c', signFg: '#ffe8b4', uniform: 0xc8302c,
   },
   shell: { w: 14, d: 10, door: [6, 8] },
   products: [{ id: 'noodles', name: 'Noodles', item: 'noodles', price: 70, cost: 17 }],

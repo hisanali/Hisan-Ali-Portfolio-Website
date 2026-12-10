@@ -7,6 +7,7 @@ import { Builder, MAT, shade } from '../gfx/builder';
 import { itemGeometry } from '../gfx/items';
 import { dressForm } from '../gfx/shop-windows';
 import { flowerBox } from '../gfx/flower-boxes';
+import { mapleStorefront } from '../gfx/maple-storefronts';
 import { CinemaProgramme } from '../gfx/starlight';
 import { voltWall } from '../gfx/volt-house';
 import { fashionWindow } from '../gfx/retail-shelves';
@@ -69,9 +70,9 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   warehouse: { floor: 'depot', wall: 'plain', deco: [] },
   mall: { floor: 'terrazzo', wall: 'plain', deco: ['plants', 'art'] },
   airport: { floor: 'terrazzo', wall: 'plain', deco: ['art', 'plants'] },
-  noodles: { floor: 'tile', wall: 'plain', deco: [] },
-  arcade: { floor: 'checker', wall: 'plain', deco: [] },
-  boba: { floor: 'plank', wall: 'plain', deco: [] },
+  noodles: { floor: 'noodle', wall: 'plain', deco: [] },
+  arcade: { floor: 'arcade', wall: 'plain', deco: [] },
+  boba: { floor: 'teahouse', wall: 'plain', deco: [] },
 };
 
 /** Businesses with café tables out on the pavement. */
@@ -508,7 +509,12 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   b.box(W + WALL_T * 2, LOW, WALL_T, t.wall, W / 2, 0, -D - WALL_T / 2);
   b.box(W + WALL_T * 2 + 0.1, 0.1, WALL_T + 0.1, t.wallTrim, W / 2, LOW, -D - WALL_T / 2);
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
-  if (owned) {
+  if (owned && def.id === 'arcade') {
+    for (let x = .7; x < W-.3; x += .78) {
+      b.box(.52,.06,.22,0xa9a6b1,x,LOW+.11,-D-WALL_T/2);
+      b.box(.32,.026,.16,0x45445c,x,LOW+.17,-D-WALL_T/2);
+    }
+  } else if (owned) {
     flowerBox(b.push(W / 2, LOW + 0.1, -D - WALL_T / 2), W - 1.2, rng(hash(def.id) + 5), def.id);
     b.pop();
   }
@@ -544,16 +550,9 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   }
   b.box(W + 0.2, TOP - FASCIA, WALL_T + 0.12, t.wallTrim, W / 2, FASCIA, -WALL_T / 2);
   b.box(W + 0.26, 0.06, WALL_T + 0.08, shade(t.wallTrim, -0.18), W / 2, TOP, -WALL_T / 2 - 0.02);
+  mapleStorefront(b, bulbs, def.id, W, D, owned);
   if (owned) {
     entryReveal(b, sh.door, FASCIA, t.wallTrim);
-    if (def.id === 'boba') {
-      b.box(1.8, 0.13, 0.48, 0x508b76, 6.8, 0.84, -0.42);
-      for (const dx of [-0.54, 0, 0.54]) {
-        const rise = dx === 0 ? 0.25 : 0;
-        if (rise) b.cyl(0.22, 0.24, rise, 0xe7c69b, 6.8, 0.97, -0.42);
-        b.custom(itemGeometry('boba'), null, 6.8 + dx, 0.97 + rise, -0.42, { sx: 1.55, sy: 1.55, sz: 1.55 });
-      }
-    }
     for (const x of [d0 - 0.11, d1 + 0.11]) b.box(0.26, FASCIA, 0.36, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.04 });
     obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
     b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.75, { r: 0.008 });
@@ -562,18 +561,6 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
       if (x < 0.5 || x > W - 0.5 || (sh.frontWindows ?? []).some(([a, c]) => x > a - 0.6 && x < c + 0.6)) continue;
       planter(b.push(x, 0, 0.3, 0, 0.72), shade(t.wallTrim, -0.05), hash(def.id) + Math.round(x * 10)); b.pop();
       obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
-    }
-    // Inside: menu boards hung in the windows and lamps under the fascia, all facing the camera.
-    for (const f of [0.26, 0.74]) {
-      const x = W * f;
-      if (x > d0 - 1.3 && x < d1 + 1.3) continue;
-      if ((sh.frontWindows ?? []).some(([a, c]) => x > a - 1.3 && x < c + 1.3)) continue;
-      menuBoard(b.push(x, 1.55, -WALL_T - 0.1, Math.PI), t, Math.min(2.2, W * 0.2)); b.pop();
-    }
-    for (let x = 1.3; x < W - 0.6; x += 3.2) {
-      const z = -WALL_T - 0.07;
-      b.box(0.3, 0.12, 0.16, 0x525c5c, x, FASCIA - 0.12, z, { r: 0.025 });
-      bulbs.fixture(x, FASCIA - 0.14, z - 0.04, 0.19, 0xffdeb1, 6.0, 0.56);
     }
     const entrance = (d0 + d1) / 2;
     glow.box(0.8, 0.04, 0.12, 0xffdda6, entrance, FASCIA - 0.06, -WALL_T - 0.08);
@@ -603,10 +590,10 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
     group.add(fixtures);
   }
   // The name on the fascia, facing into the shop so the camera reads it over the roofline.
-  const signW = Math.min(6.4, W * 0.62);
+  const signW = Math.min(6.5, W * 0.58);
   const sign = shopSign(def.id, owned ? t.sign : 'FOR SALE', def.kind,
-    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, 0.44, owned);
-  sign.position.set(W / 2, (FASCIA + TOP) / 2, -WALL_T - 0.08);
+    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, 1.08, owned);
+  sign.position.set(W / 2, 2.43, -0.63);
   sign.rotation.y = Math.PI;
   group.add(sign);
   return { group, obstacles, width: W };

@@ -1143,41 +1143,56 @@ export function showroomStage(b: Builder, theme: ThemeDef) {
 
 /** Noodle station: two flaming woks on a steel range, takeaway boxes stack up on the right. */
 export function wokStation(b: Builder, tier: number) {
-  const trim = tier >= 2 ? GOLD : 0xd9412f;
+  const trim = tier >= 2 ? GOLD : 0xbb7754;
   b.box(2.1, 0.86, 1.0, DARK, 0, 0, 0, { r: 0.06 });
   b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
   b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
-  for (const x of [-0.72, -0.18]) {
-    b.cyl(0.2, 0.2, 0.05, 0x26282f, x, 0.94, -0.05, { seg: 10 });
-    b.cyl(0.16, 0.13, 0.04, 0x454149, x, 0.96, -0.05, { seg: 10 });
-    b.dome(0.24, 0x2f3542, x, 1.15, -0.05, Math.PI / 2, { sy: 0.45, rx: Math.PI, seg: 12 });
-    b.box(0.32, 0.03, 0.04, 0x3b2c22, x + 0.3, 1.1, -0.05);
+  for (const [index, x] of [-0.72, -0.18].entries()) {
+    b.cyl(0.215, 0.2, 0.064, 0x3b3734, x, 0.94, -0.05, { seg: 12 });
+    // The inner skin returns to the bottom of the pan, so the food sits inside the bowl.
+    b.lathe(
+      [
+        [0.061, 0],
+        [0.13, 0.024],
+        [0.2, 0.078],
+        [0.25, 0.157],
+        [0.242, 0.17],
+        [0.226, 0.156],
+        [0.177, 0.084],
+        [0.113, 0.045],
+        [0.01, 0.034],
+      ],
+      0x3f4441,
+      x,
+      1.005,
+      -0.05,
+      { seg: 16 }
+    );
+    b.box(0.052, 0.038, 0.18, 0x79766a, x, 1.135, 0.235, { rx: -0.23 });
+    b.box(0.073, 0.056, 0.187, 0x73503a, x, 1.163, 0.37, { rx: -0.23, r: 0.015 });
+    for (let i = 0; i < 3; i++) {
+      b.torus(
+        0.079 + i * 0.014,
+        0.014,
+        i % 2 ? 0xe6ac56 : 0xf0c572,
+        x + (i - 1) * 0.026,
+        1.071 + i * 0.013,
+        -0.053 + (i % 2) * 0.032,
+        { rx: Math.PI / 2 + 0.14 * i, ry: 0.21 * i, seg: 10, rings: 4 }
+      );
+    }
+    for (const [j, dx] of [-0.105, 0.055, 0.123].entries())
+      b.box(0.052, 0.032, 0.04, (j + index) % 2 ? 0x74a061 : 0xe1764e, x + dx, 1.12, -0.077 + j * 0.024, { ry: j + 0.5 });
   }
+  for (let i = 0; i < 2; i++) {
+    b.cyl(0.153, 0.151, 0.081, 0xc59461, 0.14, 0.941 + 0.08 * i, -0.303, { seg: 12 });
+    b.cyl(0.159, 0.159, 0.02, 0xe4bf82, 0.14, 1.0 + 0.08 * i, -0.303, { seg: 12 });
+  }
+  b.cyl(0.149, 0.157, 0.032, 0xd9b175, 0.14, 1.103, -0.303, { seg: 12 });
+  for (const dz of [-0.059, 0, 0.059]) b.box(0.23, 0.012, 0.018, 0xb48a52, 0.14, 1.134, -0.303 + dz);
   b.box(0.72, 0.035, 0.74, STEEL_D, 0.62, 0.94, 0.05, { r: 0.015 });
   for (const x of [-0.72, -0.18]) controlKnob(b, x, 0.735, 0.526);
   return rangeBackguard(b, -0.44, 1.25, tier);
-}
-
-/** Bubble tea bar: tea urns and a shaker, with a tray of cups to the right. */
-export function teaBar(b: Builder, tier: number) {
-  const trim = tier >= 2 ? GOLD : 0x1f7a5a;
-  b.box(2.1, 0.86, 1.0, 0xf4ead9, 0, 0, 0, { r: 0.06 });
-  b.box(2.16, 0.08, 1.06, 0x1f5c46, 0, 0.86, 0, { r: 0.03 });
-  b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
-  for (const [x, c] of [[-0.78, 0xb7794a], [-0.38, 0x8fd16a], [0.02, 0xf0b8dc]] as [number, number][]) {
-    b.cyl(0.15, 0.15, 0.48, STEEL, x, 0.94, -0.22, { seg: 10 });
-    b.cyl(0.156, 0.156, 0.2, c, x, 1.08, -0.22, { seg: 10 });
-    b.cyl(0.03, 0.03, 0.08, DARK, x, 1.0, -0.05, { rx: Math.PI / 2, seg: 6 });
-  }
-  b.cyl(0.07, 0.06, 0.22, STEEL, -0.38, 0.94, 0.2, { seg: 8 });
-  b.box(0.72, 0.035, 0.74, 0xfdfdf8, 0.66, 0.94, 0.05, { r: 0.015 });
-  b.box(2.1, 0.62, 0.08, 0x1f5c46, 0, 0.94, -0.46);
-  b.box(0.9, 0.3, 0.03, 0xfdfdf8, 0, 1.24, -0.41);
-  if (tier >= 1) {
-    b.cyl(0.15, 0.15, 0.48, STEEL, 0.42, 0.94, -0.22, { seg: 10 });
-    b.cyl(0.152, 0.152, 0.2, 0xe3c29a, 0.42, 1.08, -0.22, { seg: 10 });
-  }
-  if (tier >= 2) b.box(2.12, 0.07, 0.1, GOLD, 0, 1.56, -0.46, { r: 0.03 });
 }
 
 /** Perfume counter: a low glass-edged cabinet with tester bottles on a mirrored back. */

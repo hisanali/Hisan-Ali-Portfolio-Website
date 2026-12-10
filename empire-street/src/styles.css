@@ -410,6 +410,7 @@ body .journey-privacy {
   color: #fff; background: #26716b; font-size: 19px; font-weight: 800;
 }
 .parked-car-row .buy { min-width: 54px; min-height: 44px; }
+.parked-car-row [data-act="return-car"] { padding-inline: 10px; font-size: 13px; color: var(--ink); background: var(--paper-2); box-shadow: 0 2px 0 var(--line); }
 .parked-car-row .row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .car-guide {
   position: absolute; left: 50%; bottom: calc(64px + var(--safe-b)); transform: translateX(-50%);

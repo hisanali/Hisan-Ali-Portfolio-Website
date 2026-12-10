@@ -729,9 +729,10 @@ export class Hud {
       const action = cars.finding === c.owner ? 'Stop' : 'Find';
       return `<div class="row parked-car-row"><span class="parking-sign" aria-hidden="true">P</span>
         <div class="row-main"><div class="row-title" dir="auto">${esc(c.name)}</div>
-        <div class="row-sub">${esc(c.landmark)} · ${c.nearby ? 'Nearby' : c.distance + ' m'}</div></div>
+        <div class="row-sub">${esc(c.landmark)} · ${c.nearby ? 'Nearby' : c.distance + '&nbsp;m'}</div></div>
         <button class="buy" data-act="find-car" data-id="${c.owner}" aria-label="${action} directions to ${esc(c.name)}"
-          ${c.nearby ? 'disabled' : ''}>${action}</button></div>`;
+          ${c.nearby ? 'disabled' : ''}>${action}</button>
+        ${c.canReturn ? `<button class="buy" data-act="return-car" data-id="${c.owner}" aria-label="Return ${esc(c.name)} home">Return home</button>` : ''}</div>`;
     }).join('');
     if (rows === this.carRows) return;
     this.carRows = rows;
@@ -759,6 +760,7 @@ export class Hud {
       case 'regional': g.hireRegional(id); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'find-car': g.homeCars.toggleFinder(Number(id)); this.closeSheet(); break;
+      case 'return-car': g.homeCars.returnParked(Number(id)); this.refreshParkedCars(); break;
       case 'transport': g.selectBicycle(id === 'bicycle'); this.closeSheet(); break;
       case 'travel': this.closeSheet(); this.fadeTravel(id); break;
       case 'exchange': g.audio.tap(); this.showExchange(); break;

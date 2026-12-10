@@ -177,6 +177,44 @@ await page.evaluate(() => {
 });
 const staffed = await page.evaluate(() => window.__es.sites.filter((s) => s.south).map((s) => ({ id: s.def.id, staff: s.staff.length, manager: s.hasManager, pads: s.pads.length })));
 check('every far shop can be built out: staff hired, a manager in each, no pads left', staffed.every((s) => s.staff >= 4 && s.manager && s.pads === 0), JSON.stringify(staffed));
+const equipment = await page.evaluate(() => {
+  const g = window.__es;
+  g.travel('arcade');
+  const arcade = g.sites.find(s => s.def.id === 'arcade');
+  const screens = arcade.tables.map(t => t.screen);
+  const readUV = (axis) => screens.map(s => s.geometry.attributes.uv[axis](0));
+  const powerOut = arcade.ctx.powerOut;
+  try {
+    arcade.ctx.powerOut = () => false;
+    arcade.drawEquipment(0, 0, false);
+    const first = readUV('getX');
+    const games = new Set(readUV('getY')).size;
+    const textures = new Set(screens.map(s => s.material.map)).size;
+    arcade.drawEquipment(0, .5, true);
+    const animated = readUV('getX').every((x, i) => x !== first[i]);
+    arcade.ctx.powerOut = () => true;
+    arcade.drawEquipment(0, .5, true);
+    const dark = screens.every(s => !s.visible);
+    arcade.ctx.powerOut = () => false;
+    arcade.drawEquipment(0, .5, true);
+    const relit = screens.every(s => s.visible);
+    const tea = g.sites.find(s => s.def.id === 'boba');
+    const shaker = tea.producers.find(p => p.def.model === 'teabar').heat.children[0];
+    tea.applyKitchenScene(new Set(['boba:teabar1']));
+    tea.drawEquipment(.04, 0, true);
+    const a = shaker.rotation.z;
+    tea.drawEquipment(.14, 0, true);
+    const shaken = Math.abs(a - shaker.rotation.z) > .01;
+    tea.applyKitchenScene(new Set());
+    tea.drawEquipment(.15, 0, true);
+    return { games, textures, animated, dark, relit, shaken, rested: shaker.rotation.z === 0 };
+  } finally {
+    arcade.ctx.powerOut = powerOut;
+  }
+});
+check('the four cabinets show four distinct animated demos on a shared texture', equipment.games === 4 && equipment.textures === 1 && equipment.animated);
+check('a power cut blanks the cabinet screens and restoring power brings them back', equipment.dark && equipment.relit);
+check('the tea shaker responds to the working and idle states sent to a friend', equipment.shaken && equipment.rested);
 for (const id of ['noodles', 'arcade', 'boba']) {
   await page.evaluate((id) => window.__es.travel(id), id);
   await page.waitForTimeout(300);

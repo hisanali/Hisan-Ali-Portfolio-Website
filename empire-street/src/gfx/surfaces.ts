@@ -6,7 +6,7 @@ import { parlourMenu } from './polar-scoop';
 import { rng } from './decor';
 import { paintStorefront, type StorefrontPalette } from './storefront-walls';
 
-export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'depot' | 'works' | 'hotel' | 'training' | 'market' | 'parlour';
+export type FloorStyle = 'checker' | 'plank' | 'tile' | 'concrete' | 'terrazzo' | 'carpet' | 'auditorium' | 'depot' | 'works' | 'hotel' | 'training' | 'market' | 'parlour' | 'noodle' | 'arcade' | 'teahouse';
 export type WallStyle = 'plain' | 'brick' | 'tiles' | 'wood' | 'stripes' | 'market' | 'parlour';
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: number) {
@@ -32,6 +32,54 @@ function paintFloor(ctx: CanvasRenderingContext2D, style: FloorStyle, w: number,
   const random = rng(seed);
   rect(ctx, 0, 0, w, d, a);
   switch (style) {
+    case 'noodle':
+      grid(ctx, w, d, 1.14, 1.14, 0.025, b);
+      for (const inset of [0.33, 0.58]) {
+        const c = inset < 0.5 ? 0xaf7655 : 0xb4936a;
+        for (const x of [inset, w - inset - 0.065]) rect(ctx, x, inset, 0.065, d - 2 * inset, c);
+        for (const y of [inset, d - inset - 0.065]) rect(ctx, inset, y, w - 2 * inset, 0.065, c);
+      }
+      // A darker quarry-tile strip marks the two working cook bays.
+      for (const x of [0.65, w - 4.4]) {
+        rect(ctx, x, 0.66, 3.75, 1.85, 0xba8c72);
+        for (let i = 1; i < 6; i++) rect(ctx, x + i * 0.625, 0.66, 0.024, 1.85, 0xcfab8d);
+        rect(ctx, x, 1.57, 3.75, 0.027, 0xcfab8d);
+      }
+      break;
+    case 'arcade':
+      for (let i = 0; i < w * d * 1.4; i++) {
+        const x = random() * w,
+          y = random() * d;
+        rect(ctx, x, y, 0.085, 0.042, i % 3 ? 0x75677d : 0xa99183);
+        if (i % 5 === 0) rect(ctx, x + 0.025, y - 0.025, 0.036, 0.1, 0x99869a);
+      }
+      // Geometric inlay around the cabinet row ends outside the walking aisle.
+      for (const [offset, color] of [
+        [0, 0xa68b82],
+        [0.17, 0x759599],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(0.55, d - 3.15 + offset);
+        ctx.lineTo(w - 2.65, d - 3.15 + offset);
+        ctx.lineTo(w - 1.66, d - 4.14 + offset);
+        ctx.lineTo(w - 0.53, d - 4.14 + offset);
+        ctx.strokeStyle = '#' + color.toString(16);
+        ctx.lineWidth = 0.068;
+        ctx.stroke();
+        for (const x of [0.34, w - 0.44]) rect(ctx, x + offset, 0.45, 0.06, d - 0.9, color);
+      }
+      break;
+    case 'teahouse':
+      for (let i = 0; i < w * d * 3; i++) {
+        const s = 0.035 + random() * 0.065;
+        rotated(ctx, random() * w, random() * d, s * 1.4, s, random() * 3, [0xc7b49d, 0xb1bfad, 0xdfb29a][i % 3]);
+      }
+      for (const y of [0.39, d - 0.52]) {
+        rect(ctx, 0.39, y, w - 0.78, 0.095, 0x80a696);
+        for (let x = 0.65; x < w - 0.4; x += 0.6) rotated(ctx, x, y + 0.05, 0.13, 0.13, Math.PI / 4, 0xc48f74);
+      }
+      for (const x of [0.39, w - 0.49]) rect(ctx, x, 0.39, 0.095, d - 0.83, 0x80a696);
+      break;
     case 'checker':
       for (let y = 0; y < d; y++) for (let x = y % 2; x < w; x += 2) rect(ctx, x + 0.02, y + 0.02, 0.96, 0.96, b);
       break;

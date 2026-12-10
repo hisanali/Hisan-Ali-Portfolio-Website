@@ -11,7 +11,7 @@ export interface HomeCarState extends CarLocation {
   driving: boolean;
   guest?: number;
 }
-export type CarAction = 'drive' | 'park' | 'join' | 'exit';
+export type CarAction = 'drive' | 'park' | 'join' | 'exit' | 'return';
 export const DRIVE: CarLocation = { x: (HOME.garage.x0 + HOME.garage.x1) / 2, z: -2.42, rot: 0 };
 export const HOUSE_BAYS = ['garage', 'driveway'] as const;
 export type HomeBay = typeof HOUSE_BAYS[number];
@@ -20,6 +20,8 @@ export const HOME_PARKING: Record<HomeBay, CarLocation> = {
   driveway: { x: -14.1, z: -1.94, rot: 0 },
 };
 export const homeCar = (bay: HomeBay): HomeCarState => ({ ...HOME_PARKING[bay], bay, driving: false });
+export const homeParkingFor = (car: HomeCarState): HomeCarState =>
+  car.bay ? homeCar(car.bay) : { ...DRIVE, driving: false };
 export const CAR_REACH = 3.15;
 export const nearCar = (a: CarLocation | { x: number; z: number }, b: CarLocation, reach = CAR_REACH) =>
   Math.hypot(a.x - b.x, a.z - b.z) <= reach;

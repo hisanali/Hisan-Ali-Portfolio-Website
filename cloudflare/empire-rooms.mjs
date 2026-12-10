@@ -1,7 +1,8 @@
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
 import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
-import { DRIVE, nearCar, atHome, besideCar, homeCar, HOUSE_BAYS } from '../empire-street/src/online/home-car.ts';
+import { DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS } from '../empire-street/src/online/home-car.ts';
+import { carBody, blocksMove } from '../empire-street/src/world/vehicle-contact.ts';
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
@@ -116,6 +117,17 @@ export class EmpireRoom {
     if (owner.houseBays && !owner.car) return send(s,{type:'carUnavailable'});
     const car = owner.car || { ...DRIVE, driving: false };
     const occupied = all.some(p => p.driver === a.number || p.car?.guest === a.number);
+    if (m.action === 'return') {
+      if (a.number !== owner.number || !owner.car || car.driving || car.guest || occupied || a.driver)
+        return send(s, {type:'carReturn', ok:false});
+      const home = homeParkingFor(car);
+      const bay = carBody(home.x, home.z, home.rot);
+      const blocked = all.some(p => p.number !== owner.number && p.car &&
+        blocksMove(bay, carBody(p.car.x, p.car.z, p.car.rot)));
+      if (blocked) return send(s, {type:'carReturn', ok:false, reason:'blocked'});
+      if (!atHome(car)) this.updateCar(peer, home);
+      return send(s, {type:'carReturn', ok:true});
+    }
     let next;
     if (m.action === 'drive' && a.number === owner.number && !car.driving && !a.driver && !occupied &&
         besideCar(a.pose, car) && (!atHome(car) || !all.some(p => p.number !== a.number && p.car && !atHome(p.car) && nearCar(p.car, car, 3.5)))) {
@@ -249,7 +261,7 @@ export class EmpireRoom {
       s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
-      send(s, { type: 'welcome', number, host, houseBays, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      send(s, { type: 'welcome', number, host, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       return;
     }

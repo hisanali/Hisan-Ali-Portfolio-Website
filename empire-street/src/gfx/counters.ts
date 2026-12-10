@@ -217,9 +217,83 @@ function shadedLamp(b: Builder, x: number, z: number, color: number): WorkLight 
   return [x, 1.245, z];
 }
 
+function noodlePass(b: Builder, theme: ThemeDef) {
+  worktop(b, 3.91, 0.92, 0.12, 0.11, 0.73, theme.counter);
+  for (const side of [-1, 1]) {
+    b.box(3.82, 0.077, 0.05, 0x56382c, 0, 0.22, side * 0.46);
+    for (let i = 0; i < 15; i++) b.box(0.092, 0.44, 0.042, 0xab6448, -1.74 + i * 0.25, 0.34, side * 0.463);
+    b.box(3.84, 0.04, 0.04, 0xe2b36b, 0, 0.78, side * 0.463);
+  }
+  worktop(b, 4.04, 1.01, 0.13, 0.842, 0.148, theme.counterTop);
+  // Bowls are ready for the cook at the right-hand end of the timber pass.
+  for (let i = 0; i < 4; i++)
+    b.lathe(
+      [
+        [0.085, 0],
+        [0.14, 0.042],
+        [0.19, 0.13],
+        [0.176, 0.132],
+        [0.08, 0.04],
+      ],
+      i % 2 ? 0xf9e8c7 : 0x698e91,
+      1.66,
+      0.991 + i * 0.054,
+      -0.09,
+      { seg: 12 }
+    );
+}
+
+function tokenBooth(b: Builder, theme: ThemeDef) {
+  worktop(b, 3.93, 0.94, 0.2, 0.11, 0.74, theme.counter);
+  for (const side of [-1, 1]) {
+    b.push(0, 0, 0, side < 0 ? Math.PI : 0);
+    for (let i = 0; i < 3; i++)
+      for (const s of [-1, 1]) {
+        b.fin(
+          [
+            [-0.56, 0],
+            [0.37, 0],
+            [0.55, 0.09],
+            [-0.4, 0.09],
+          ],
+          0.025,
+          [0x86c9c3, 0xb58aac, 0xf0ae79][i],
+          s * 1.09,
+          0.33 + i * 0.14,
+          0.48
+        );
+      }
+    b.cyl(0.24, 0.24, 0.064, 0xd39e61, 0, 0.45, 0.49, { rx: Math.PI / 2, seg: 16 });
+    b.cyl(0.185, 0.185, 0.037, 0xf0c47c, 0, 0.462, 0.539, { rx: Math.PI / 2, seg: 16 });
+    b.box(0.15, 0.15, 0.025, 0xa67450, 0, 0.414, 0.571, { rz: Math.PI / 4 });
+    b.pop();
+  }
+  worktop(b, 4.03, 1.01, 0.21, 0.845, 0.058, 0xe0af78);
+  worktop(b, 4.05, 1.015, 0.21, 0.904, 0.086, theme.counterTop);
+  b.box(0.31, 0.24, 0.25, 0x45495b, 1.67, 0.99, 0.01, { r: 0.027 });
+  b.box(0.21, 0.035, 0.018, 0x171d2d, 1.67, 1.12, 0.145);
+  b.box(0.164, 0.023, 0.22, 0xf1b386, 1.67, 1.074, 0.23, { rx: 0.33 });
+}
+
+function teaCounter(b: Builder, theme: ThemeDef) {
+  worktop(b, 3.91, 0.92, 0.35, 0.115, 0.73, theme.counter);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 18; i++) b.box(0.047, 0.6, 0.034, 0xa6bba3, -1.53 + i * 0.18, 0.194, side * 0.462);
+    b.box(3.25, 0.045, 0.05, 0xd3ab78, 0, 0.77, side * 0.47);
+  }
+  worktop(b, 4.03, 1.02, 0.38, 0.845, 0.055, 0xc89b76);
+  worktop(b, 4.02, 1.01, 0.38, 0.902, 0.088, theme.counterTop);
+  for (let i = 0; i < 4; i++) b.cyl(0.095, 0.064, 0.145, 0xf5d6b0, 1.62, 0.99 + i * 0.043, -0.06, { seg: 12 });
+  b.cyl(0.087, 0.075, 0.14, 0x799b8e, 1.63, 0.99, 0.19, { seg: 10 });
+  for (const dx of [-0.03, 0.012, 0.04]) b.box(0.021, 0.21, 0.021, 0xb7766e, 1.63 + dx, 1.08, 0.19, { rz: dx * 3 });
+}
+
 export function serviceCounter(b: Builder, glass: Builder, shop: string, theme: ThemeDef, d: ServiceDef): WorkLight {
   worktop(b, 3.78, 0.78, 0.20, 0.006, 0.115, shade(theme.counter, -0.52));
   switch (shop) {
+    case 'noodles': noodlePass(b, theme); break;
+    case 'arcade': tokenBooth(b, theme); break;
+    case 'boba': teaCounter(b, theme); break;
     case 'warehouse': collectionDesk(b); break;
     case 'burger': diner(b, theme); break;
     case 'coffee': coffeeBar(b, theme); break;
@@ -296,6 +370,19 @@ export function pickupWindow(b: Builder, t: ThemeDef, d: ServiceDef, shop: strin
   b.box(1.91, 0.78, 0.70, t.counter, 0, 0.086, back, { r: 0.045 });
   b.box(1.78, 0.095, 0.57, frame, 0, 0, back);
   b.box(2.0, 0.081, 0.80, t.counterTop, 0, 0.86, back, { r: 0.027 });
+  if (shop === 'boba') {
+    // Cup stacks and syrup pumps sit at the two ends, clear of the actual pickup pile.
+    for (let i=0; i<4; i++)
+      b.cyl(.096,.064,.15,0xffddb5,-.73,.942+i*.046,back+.10,{seg:12});
+    for (const [i,c] of [0xc28869,0xe1b994].entries()) {
+      const x=.54+i*.24;
+      b.lathe([[.07,0],[.089,.03],[.089,.21],[.06,.245],[.04,.25]],c,x,.943,back-.07,{seg:10});
+      b.cyl(.028,.028,.10,0x6e7669,x,1.19,back-.07,{seg:8});
+      b.box(.104,.034,.04,0x597266,x-.035,1.27,back-.07);
+    }
+    for(let i=0;i<12;i++) b.box(.038,.59,.025,0xa8c0a9,-.81+i*.147,.15,back-.36);
+    b.box(1.76,.026,.042,0xddb68d,0,.79,back-.36);
+  }
   // Service coordinates meet the inner face of the west wall and the outer face of the front wall.
   const wallFace = drive ? 0.30 : 0;
   b.push(0, 0, wallFace);
@@ -314,7 +401,7 @@ export function pickupWindow(b: Builder, t: ThemeDef, d: ServiceDef, shop: strin
     b.box(2.09, .09, .58, frame, 0, 2.512, .058);
     b.box(2.06, .15, .046, loading ? 0x3d5158 : 0x2b6e70, 0, 2.49, .36);
     for (const x of [-.88,-.74,.74,.88]) b.box(.069,.09,.016,0xe6b352,x,2.52,.39);
-  } else { canopy(b.push(0, 2.51, 0.02), 2.04, 0.42, drive ? t.accent2 : t.accent); b.pop(); }
+  } else if (shop !== 'boba') { canopy(b.push(0, 2.51, 0.02), 2.04, 0.42, drive ? t.accent2 : t.accent); b.pop(); }
   pickupPlaque(b, shop === 'warehouse' ? (loading ? 'FREIGHT' : 'COURIER') : loading ? 'DISPATCH' : shop === 'icecream' ? 'SCOOPS' : shop === 'gym' ? 'JUICE' : 'PICK UP', frame);
   b.pop();
   if (drive) {

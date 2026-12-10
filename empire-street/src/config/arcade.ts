@@ -16,9 +16,9 @@ export const ARCADE: BusinessDef = {
   weather: { rain: 1.4, snow: 1.3, heat: 1.15, sunny: 0.9 },
   buy: { cost: 150_000, label: 'Buy Arcade', pad: [8, 1.5], requires: 'pizza:oven1' },
   theme: {
-    wall: 0xf3efff, wallTrim: 0x6d28d9, floorA: 0x2b2340, floorB: 0x3d3359,
-    accent: 0x6d28d9, accent2: 0x22d3ee, counter: 0x3a2f5c, counterTop: 0xf5f3ff,
-    sign: 'PIXEL ARCADE', signBg: '#6d28d9', signFg: '#a5f3fc', uniform: 0x6d28d9,
+    wall: 0x646079, wallTrim: 0x373951, floorA: 0x46435e, floorB: 0x4b4964,
+    accent: 0xd98a76, accent2: 0x73d9d1, counter: 0x47425c, counterTop: 0x879d9b,
+    sign: 'PIXEL ARCADE', signBg: '#37445d', signFg: '#9ef5e4', uniform: 0x6d28d9,
   },
   shell: { w: 16, d: 10, door: [7, 9] },
   products: [{ id: 'token', name: 'Tokens', item: 'token', price: 220, cost: 40 }],
