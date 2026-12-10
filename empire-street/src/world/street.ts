@@ -11,6 +11,7 @@ import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
 import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
+import { BEACH_LANE, beachBenches, beachSeat } from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -144,7 +145,7 @@ const CROSSINGS = [26, ...GATES.map((g) => g.x)];
 
 type StreetSpan = [number, number];
 
-const DRIVEWAYS: StreetSpan[] = [[HOME.garage.x0, HOME.garage.x1]];
+const DRIVEWAYS: StreetSpan[] = [[BEACH_LANE - 1.85, BEACH_LANE + 1.85], [HOME.garage.x0, HOME.garage.x1]];
 const LOADING_BAYS: StreetSpan[] = [];
 for (const site of BUSINESSES) {
   if (site.driveway) DRIVEWAYS.push([site.lotX + site.driveway.x0, site.lotX + site.driveway.x1]);
@@ -200,6 +201,7 @@ export class Street {
   private eastBuilt = false;
   private commercialBuilt = false;
   private downtownBuilt = false;
+  private tide?: THREE.Mesh;
   private beachBuilt = false;
   private luxuryBuilt = false;
   private industrialBuilt = false;
@@ -762,8 +764,43 @@ export class Street {
     const cx = (x0 + x1) / 2;
     b.box(w, 0.1, 12, SAND, cx, -0.2, -18.8);
     b.box(w, 0.1, 60, SEA, cx, -0.25, -54);
-    b.box(w, 0.1, 0.7, 0xf4fbfd, cx, -0.245, -24.9);
-    b.box(w, 0.1, 0.4, 0x8fd8ea, cx, -0.247, -27.4);
+    // A single vertex-coloured surface blends the wet sand into clear shallows.
+    const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
+    const bands = [[-23.8, 0xe5d6ac], [-24.1, 0xe3f3df], [-24.45, 0xa0decc],
+      [-26, 0x75cfc5], [-30, 0x48b3b6], [-35, SEA]];
+    for (let i = 0; i <= 40; i++) {
+      const x = x0 + w * i / 40;
+      const inlet = .46 * Math.sin(i * .37) + .19 * Math.cos(i * .81);
+      for (const [z, tint] of bands) {
+        vertices.push(x, -.075, z + inlet);
+        const color = new THREE.Color(tint);
+        colors.push(color.r, color.g, color.b);
+      }
+      if (i) for (let j = 0; j < bands.length - 1; j++) {
+        const a = (i - 1) * bands.length + j, c = a + bands.length;
+        indices.push(a, c, c+1, a, c+1, a+1);
+      }
+    }
+    const surf = new THREE.BufferGeometry();
+    surf.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    surf.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    surf.setIndex(indices);
+    surf.computeVertexNormals();
+    this.stage.scene.add(new THREE.Mesh(surf, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const foam = new Builder();
+    for (let i = 0; i < 40; i++) {
+      const x = x0 + 1 + (i * 7.31) % (w - 2);
+      foam.box(.65 + (i % 4) * .35, .018, .08 + (i % 3) * .025, 0xd9f6ed,
+        x, -.065, -24.8 - (i % 4) * 1.55 + Math.sin(i * 2.1) * .45, { ry: Math.sin(i) * .16 });
+    }
+    this.tide = this.add(foam, false);
+    b.box(3.68, .04, 19.2, 0xcfb68d, BEACH_LANE, .012, -9.45);
+    for (let i = 0; i < 24; i++) b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
+    const sign = signMesh('BEACH', '#236e70', '#fff7db', 2.1, .64, 'PARK & WALK');
+    sign.position.set(BEACH_LANE - 1.72, 1.45, -.6);
+    this.stage.scene.add(sign);
+    for (const x of beachBenches) { M.bench(b.push(x, 0, beachSeat(1).z, Math.PI)); b.pop(); }
+
     for (let x = x0 + 3; x < x1 - 2; x += 6.5) {
       const k = Math.round(x * 7) % 5;
       M.palm(b.push(x + k * 0.5, -0.1, -15.2 - k * 0.8), 1.0 + k * 0.07, (k - 2) * 0.3); b.pop();
@@ -776,7 +813,7 @@ export class Street {
       b.box(1.5, 2.2, 0.04, c, x + 0.8, 0.6, z, { rz: -0.12 });
     }
     // sandy gaps between the shops
-    for (const x of [245.2, 267]) {
+    for (const x of [245.2]) {
       const gw = x < 250 ? 3.2 : 3.6;
       b.box(gw, 0.02, 10, SAND, x, 0, -5.2);
       M.palm(b.push(x, 0, -3.6), 1.05, x > 260 ? 0.4 : -0.4); b.pop();
@@ -1136,6 +1173,10 @@ export class Street {
   private buildCollision() {
     const o = this.obstacles;
     o.push(this.walkKerb);
+    o.push({ x0: 243, x1: 300.5, z0: -26, z1: -24 },
+      { x0: 243, x1: 244, z0: -25, z1: -12 }, { x0: 299, x1: 300.5, z0: -25, z1: -12 },
+      { x0: 243, x1: BEACH_LANE - 1.85, z0: -13, z1: -12.5 },
+      { x0: BEACH_LANE + 1.85, x1: 300.5, z0: -13, z1: -12.5 });
     o.push({ x0: -80, x1: GROUND_END, z0: 12.57, z1: 14 }); // far edge of the cycle lane
     o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 14 });
     o.push(this.eastWall);
@@ -1147,6 +1188,8 @@ export class Street {
       if (x < GARDEN_X && end > GARDEN_X) {
         o.push({ x0: x, x1: GARDEN_X - GATE_HALF_WIDTH, z0: -0.32, z1: 0.02 },
           { x0: GARDEN_X + GATE_HALF_WIDTH, x1: end, z0: -0.32, z1: 0.02 });
+      } else if (x < BEACH_LANE && end > BEACH_LANE) {
+        // Open the signed lane between the cinema and the gym.
       } else o.push({ x0: x, x1: end, z0: -1, z1: 0.02 });
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
     }
@@ -1198,6 +1241,7 @@ export class Street {
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
+    if (this.tide) this.tide.position.z = .36 * Math.sin(this.fountain.time.value * .8);
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
     if (!this.downtownBuilt && playerX > 132) this.buildDowntown();

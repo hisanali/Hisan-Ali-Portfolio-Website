@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../core/game';
+import { beachLane } from './beach';
 import { HOME } from '../config/home';
 import { carMesh } from '../gfx/models';
 import { vehicleLamps } from '../gfx/night';
@@ -304,7 +305,7 @@ export class HomeCars {
       for (const end of [-1.86, 1.86]) {
         const px = x + side * co + end * si,
           pz = z - side * si + end * co;
-        if (pz < 2.85 && (px < g.x0 + 0.16 || px > g.x1 - 0.16 || pz < g.z1 + 0.1)) return false;
+        if (pz < 2.85 && !beachLane(px, pz) && (px < g.x0 + 0.16 || px > g.x1 - 0.16 || pz < g.z1 + 0.1)) return false;
       }
     const nearby = this.game.street.vehiclesNear({ x, z });
     for (const boxes of [this.game.roadObstacles(), nearby])

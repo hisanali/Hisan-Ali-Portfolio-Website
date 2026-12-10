@@ -1,3 +1,4 @@
+import { onBeachSeat } from '../world/beach';
 import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { ECON } from '../config/economy';
@@ -732,7 +733,10 @@ export class OnlineRoom {
     }
     const stage = this.game.stage;
     for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
-      if (n !== this.entry.welcome.number) actor.draw(chars, dt);
+      if (n !== this.entry.welcome.number) {
+        actor.sitting = !actor.unavailable && onBeachSeat(actor.x, actor.z, n);
+        actor.draw(chars, dt);
+      }
       point.set(actor.x, actor.y + (actor.waterPose ? 1.53 : 1.9), actor.z).project(stage.camera);
       tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
       if (arrow) {

@@ -535,6 +535,9 @@ export class Hud {
         html += `<div class="district ${open ? '' : 'locked'}" style="--c:${d.color}">
           <div class="district-head"><span class="district-dot"></span><div><b>${esc(d.name)}</b><em>${esc(d.blurb)}</em></div>${open ? '' : `<span class="lockchip">${ICON.lock}${formatCash(d.requires)}</span>`}</div>`;
         const here = g.sites.filter((x) => (x.def.district ?? 'neighborhood') === d.id);
+        if (open && d.id === 'beach') html += `<div class="row"><div class="row-main"><div class="row-title">Beach entrance</div>
+          <div class="row-sub">Park by the sand or walk to the seaside benches.</div></div>
+          <button class="buy go" data-act="travel" data-id="beach-lane" aria-label="Visit beach entrance">${ICON.go}</button></div>`;
         if (!open) html += `<div class="bar thin"><i style="width:${Math.min(100, (save.lifetime / d.requires) * 100)}%"></i></div>`;
         if (open && here.some((x) => x.owned)) {
           const rep = g.reputationState(d.id);
