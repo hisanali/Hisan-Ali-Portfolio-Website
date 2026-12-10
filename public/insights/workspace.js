@@ -2,6 +2,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const icons = {
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.8l3.5 2"/>',
     overview: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="12" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/><path d="M14 19h7"/>',
     inbox: '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>',

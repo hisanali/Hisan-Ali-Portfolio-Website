@@ -1,3 +1,6 @@
+// app/insights/admin-app.ts
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png">`;
+
 // app/insights/security.ts
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 var SESSION_COOKIE = "hisan_admin";
@@ -58,7 +61,7 @@ function responseHeaders(contentType = "application/json; charset=utf-8") {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
   };
 }
 
@@ -83,7 +86,7 @@ function workspaceStart(mode, view) {
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
   const asset = view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
 <nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
@@ -1632,6 +1635,10 @@ function overviewShell(mode) {
 <section class="signal-panel"><h3><i data-icon="chart"></i>Google Analytics</h3><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
 <section class="signal-panel"><h3><i data-icon="search"></i>Search Console</h3><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
 </div></section>
+<div class="overview-lists">
+<section aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Next enquiries</h2></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div></section>
+<section aria-labelledby="top-pages-title"><div class="report-subhead"><h2 id="top-pages-title">Pages bringing enquiries</h2></div><div id="top-pages-list" class="overview-list" aria-busy="true"><p>Loading pages\u2026</p></div><p class="list-footnote" id="top-pages-note"></p></section>
+</div>
 <section aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
 <div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Submitted briefs <span data-ui-arrow="out" aria-hidden="true"></span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
 <section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><small>Latest status change per brief in this period.</small></section>
@@ -2026,7 +2033,7 @@ var receiptArgs = (period) => ({
   p_end: period.end,
   p_catalogue: contentPaths
 });
-async function contentLibrary(period, demo) {
+async function receiptCounts(period, demo) {
   let counts = null;
   if (demo) {
     const examples = demoEnquiries().rows;
@@ -2046,6 +2053,10 @@ async function contentLibrary(period, demo) {
     } catch {
     }
   }
+  return counts;
+}
+async function contentLibrary(period, demo) {
+  const counts = await receiptCounts(period, demo);
   return {
     period,
     items: [...contentItems.values()],
@@ -2060,7 +2071,7 @@ function cutoff(period, lag) {
   date.setUTCDate(date.getUTCDate() - lag);
   return [period.end, date.toISOString().slice(0, 10)].sort()[0];
 }
-async function itemMetrics(period, path, token, demo) {
+async function itemMetrics(period, path, token, demo, selected = keys) {
   const gaEnd = cutoff(period, 1), searchEnd = cutoff(period, 3);
   const paths = Object.entries(contentPaths).filter(([alias, key]) => key === path && !alias.includes("#")).map(([key]) => key);
   const variants = [...new Set(paths.flatMap((p) => p === "/" ? [p] : [p, p.slice(0, -1)]))];
@@ -2140,13 +2151,29 @@ async function itemMetrics(period, path, token, demo) {
       return { value: null, status: "unavailable" };
     }
   }
-  const results = await Promise.all(keys.map(metric));
+  const results = await Promise.all(selected.map(metric));
   return {
-    metrics: Object.fromEntries(keys.map((key, i) => [key, results[i]])),
+    metrics: Object.fromEntries(selected.map((key, i) => [key, results[i]])),
     gaEnd,
     searchEnd,
     start: period.start,
     paths
+  };
+}
+async function topEnquiryPages(period, token, demo) {
+  const counts = await receiptCounts(period, demo);
+  if (!counts) throw new Error("Page attribution unavailable");
+  const ranked = Object.entries(counts).filter(([path, total]) => contentItems.has(path) && total > 0).sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+  const pages = await Promise.all((demo ? ranked : ranked.slice(0, 3)).map(async ([path, total]) => {
+    const { metrics } = await itemMetrics(period, path, token, demo, ["views"]);
+    return { path, title: contentItems.get(path).title, total, views: metrics.views };
+  }));
+  return {
+    period,
+    gaEnd: cutoff(period, 1),
+    pages,
+    unassigned: counts.unassigned || 0,
+    ...demo ? { aliases: contentPaths } : {}
   };
 }
 
@@ -2404,13 +2431,15 @@ function inboxFilters(url) {
   const page = Number(url.searchParams.get("page") || "1");
   const scope = inboxScope(url);
   const filter = url.searchParams.get("filter") || (scope ? "all" : "open");
+  const receipt = url.searchParams.get("receipt");
   const q = (url.searchParams.get("q") || "").trim();
-  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && filter !== "needs-reply" && !scheduleViews.includes(filter) && !Object.hasOwn(statuses, filter) || q.length > 100)
+  if (receipt !== null && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(receipt) || !Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && filter !== "needs-reply" && !scheduleViews.includes(filter) && !Object.hasOwn(statuses, filter) || q.length > 100)
     throw new Error("Invalid inbox filters");
-  return { page, filter, q, ...scope ? { scope } : {} };
+  return { page, filter, q, ...receipt ? { receipt } : {}, ...scope ? { scope } : {} };
 }
-async function loadInboxPage({ page, filter, q, scope }) {
+async function loadInboxPage({ page, filter, q, scope, receipt }) {
   const query = visibleEnquiries();
+  if (receipt) query.set("id", "eq." + receipt);
   const scheduled = scheduleViews.includes(filter);
   const today = muscatDate();
   if (scheduled) {
@@ -2472,6 +2501,37 @@ async function loadInboxPage({ page, filter, q, scope }) {
     pageSize: inboxPageSize,
     generatedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
+}
+async function attentionRows(today) {
+  async function read(due2) {
+    const query = visibleEnquiries();
+    query.set("select", "id,created_at,due_on,first_replied_at,status,details");
+    query.set("status", due2 ? statuses.open : "in.(new,read)");
+    if (due2) query.set("due_on", "lte." + today);
+    else query.set("first_replied_at", "is.null");
+    query.set("order", (due2 ? "due_on.asc," : "") + "created_at.asc,id.asc");
+    query.set("limit", "3");
+    const response = await enquiryResponse("?" + query);
+    if (!response.ok) throw new Error("Priority enquiries unavailable");
+    return await response.json();
+  }
+  const [due, replies] = await Promise.all([read(true), read(false)]);
+  const seen = /* @__PURE__ */ new Set();
+  return [...due, ...replies].filter((row) => {
+    if (seen.has(row.id)) return false;
+    seen.add(row.id);
+    return true;
+  }).slice(0, 3).map(({ id, created_at, due_on, details }) => ({
+    id,
+    created_at,
+    due_on,
+    details: {
+      name: details?.name,
+      service: details?.service,
+      service_name: details?.service_name,
+      subject: (details?.subject || details?.message || details?.goal || "").split("\n")[0].slice(0, 100)
+    }
+  }));
 }
 
 // app/insights/shell.ts
@@ -2557,7 +2617,7 @@ function app(options) {
 </div>`;
 }
 function shell(options) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? '<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css">' : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? '<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css">' : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ""}><a class="skip" href="#main">Skip to content</a>${options.mode === "login" ? login(options) : `${app({ mode: options.mode, report: options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
 
@@ -2576,7 +2636,7 @@ function redirect(path, cookies = []) {
 }
 function returnQuery(url) {
   const selection = new URLSearchParams();
-  for (const key of ["view", "report", "item", "source", "section", "days", "through", "filter", "visit"]) {
+  for (const key of ["view", "report", "item", "source", "section", "days", "through", "filter", "visit", "receipt"]) {
     const value = url.searchParams.get(key);
     if (value && value.length <= 240) selection.set(key, value);
   }
@@ -2595,7 +2655,7 @@ async function GET(request, { params }) {
     if (mode !== "login" && (view === "content" || view === "pages")) {
       return new Response(contentShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     }
-    const inboxLink = ["filter", "source", "report"].some((key) => url.searchParams.has(key));
+    const inboxLink = ["filter", "source", "report", "receipt"].some((key) => url.searchParams.has(key));
     if (mode !== "login" && (view === "overview" || view === "reports" || !view && !inboxLink)) {
       return new Response(overviewShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     }
@@ -2661,6 +2721,15 @@ async function GET(request, { params }) {
     }
     return response;
   }
+  if (route === "attention") {
+    if (!demo && !session) return json({ error: "Sign in to see priority enquiries." }, 401);
+    const today = muscatDate();
+    try {
+      return json({ today, rows: demo ? demoEnquiries().rows : await attentionRows(today) });
+    } catch {
+      return json({ error: "Priority enquiries are unavailable." }, 503);
+    }
+  }
   if (route === "overview") {
     if (!demo && !session) return json({ error: "Sign in to view reports." }, 401);
     let period;
@@ -2675,7 +2744,7 @@ async function GET(request, { params }) {
       return json({ error: "Enquiry totals are unavailable." }, 503);
     }
   }
-  if (route === "content" || route === "content-metrics") {
+  if (route === "content" || route === "content-metrics" || route === "top-pages") {
     if (!demo && !session) return json({ error: "Sign in to view content." }, 401);
     let period;
     try {
@@ -2685,7 +2754,7 @@ async function GET(request, { params }) {
     }
     if (route === "content") return json(await contentLibrary(period, demo));
     const item = url.searchParams.get("item") || "";
-    if (!contentItems.has(item)) return json({ error: "Unknown content item." }, 400);
+    if (route === "content-metrics" && !contentItems.has(item)) return json({ error: "Unknown content item." }, 400);
     let refreshed = session;
     if (!demo && session) {
       try {
@@ -2694,7 +2763,13 @@ async function GET(request, { params }) {
         refreshed = null;
       }
     }
-    const response = json(await itemMetrics(period, item, refreshed?.accessToken || null, demo));
+    const token = refreshed?.accessToken || null;
+    let response;
+    try {
+      response = json(route === "top-pages" ? await topEnquiryPages(period, token, demo) : await itemMetrics(period, item, token, demo));
+    } catch {
+      return json({ error: "Page figures are unavailable." }, 503);
+    }
     if (refreshed && refreshed !== session) {
       const remaining = Math.max(0, Math.floor((refreshed.expires - Date.now()) / 1e3));
       response.headers.append("Set-Cookie", cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));

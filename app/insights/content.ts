@@ -11,7 +11,7 @@ const receiptArgs = (period: Period) => ({
   p_end: period.end,
   p_catalogue: contentPaths,
 });
-export async function contentLibrary(period: Period, demo: boolean) {
+async function receiptCounts(period: Period, demo: boolean) {
   let counts: Record<string, number> | null = null;
   if (demo) {
     const examples = demoEnquiries().rows;
@@ -32,6 +32,10 @@ export async function contentLibrary(period: Period, demo: boolean) {
       /* The catalogue remains available offline from receipt storage. */
     }
   }
+  return counts;
+}
+export async function contentLibrary(period: Period, demo: boolean) {
+  const counts = await receiptCounts(period, demo);
   return {
     period,
     items: [...contentItems.values()],
@@ -49,7 +53,7 @@ function cutoff(period: Period, lag: number) {
   date.setUTCDate(date.getUTCDate() - lag);
   return [period.end, date.toISOString().slice(0, 10)].sort()[0];
 }
-export async function itemMetrics(period: Period, path: string, token: string | null, demo: boolean) {
+export async function itemMetrics(period: Period, path: string, token: string | null, demo: boolean, selected: MetricKey[] = keys) {
   const gaEnd = cutoff(period, 1),
     searchEnd = cutoff(period, 3);
   const paths = Object.entries(contentPaths)
@@ -139,12 +143,29 @@ export async function itemMetrics(period: Period, path: string, token: string | 
       return { value: null, status: 'unavailable' };
     }
   }
-  const results = await Promise.all(keys.map(metric));
+  const results = await Promise.all(selected.map(metric));
   return {
-    metrics: Object.fromEntries(keys.map((key, i) => [key, results[i]])),
+    metrics: Object.fromEntries(selected.map((key, i) => [key, results[i]])),
     gaEnd,
     searchEnd,
     start: period.start,
     paths,
+  };
+}
+
+export async function topEnquiryPages(period: Period, token: string | null, demo: boolean) {
+  const counts = await receiptCounts(period, demo);
+  if (!counts) throw new Error('Page attribution unavailable');
+  const ranked = Object.entries(counts)
+    .filter(([path, total]) => contentItems.has(path) && total > 0)
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+  // The local preview can edit its sample receipts in session storage.
+  const pages = await Promise.all((demo ? ranked : ranked.slice(0, 3)).map(async ([path, total]) => {
+    const { metrics } = await itemMetrics(period, path, token, demo, ['views']);
+    return { path, title: contentItems.get(path)!.title, total, views: metrics.views };
+  }));
+  return {
+    period, gaEnd: cutoff(period, 1), pages, unassigned: counts.unassigned || 0,
+    ...(demo ? { aliases: contentPaths } : {}),
   };
 }

@@ -72,8 +72,10 @@ export function inboxFilters(url: URL) {
   const page = Number(url.searchParams.get('page') || '1');
   const scope = inboxScope(url);
   const filter = url.searchParams.get('filter') || (scope ? 'all' : 'open');
+  const receipt = url.searchParams.get('receipt');
   const q = (url.searchParams.get('q') || '').trim();
   if (
+    (receipt !== null && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(receipt)) ||
     !Number.isSafeInteger(page) ||
     page < 1 ||
     !Number.isSafeInteger(page * inboxPageSize) ||
@@ -84,11 +86,12 @@ export function inboxFilters(url: URL) {
     q.length > 100
   )
     throw new Error('Invalid inbox filters');
-  return { page, filter, q, ...(scope ? { scope } : {}) };
+  return { page, filter, q, ...(receipt ? { receipt } : {}), ...(scope ? { scope } : {}) };
 }
 
-export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeof inboxFilters>) {
+export async function loadInboxPage({ page, filter, q, scope, receipt }: ReturnType<typeof inboxFilters>) {
   const query = visibleEnquiries();
+  if (receipt) query.set('id', 'eq.' + receipt);
   const scheduled = scheduleViews.includes(filter);
   const today = muscatDate();
   if (scheduled) {
@@ -153,4 +156,31 @@ export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeo
     pageSize: inboxPageSize,
     generatedAt: new Date().toISOString(),
   };
+}
+
+export async function attentionRows(today: string) {
+  async function read(due: boolean) {
+    const query = visibleEnquiries();
+    query.set('select', 'id,created_at,due_on,first_replied_at,status,details');
+    query.set('status', due ? statuses.open : 'in.(new,read)');
+    if (due) query.set('due_on', 'lte.' + today);
+    else query.set('first_replied_at', 'is.null');
+    query.set('order', (due ? 'due_on.asc,' : '') + 'created_at.asc,id.asc');
+    query.set('limit', '3');
+    const response = await enquiryResponse('?' + query);
+    if (!response.ok) throw new Error('Priority enquiries unavailable');
+    return await response.json() as {id: string; created_at: string; due_on: string | null; details: Record<string,string>}[];
+  }
+  const [due, replies] = await Promise.all([read(true), read(false)]);
+  const seen = new Set<string>();
+  return [...due, ...replies].filter(row => {
+    if (seen.has(row.id)) return false;
+    seen.add(row.id);
+    return true;
+  }).slice(0, 3).map(({id, created_at, due_on, details}) => ({
+    id, created_at, due_on, details: {
+      name: details?.name, service: details?.service, service_name: details?.service_name,
+      subject: (details?.subject || details?.message || details?.goal || '').split('\n')[0].slice(0, 100),
+    },
+  }));
 }

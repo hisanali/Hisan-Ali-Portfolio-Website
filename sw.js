@@ -19,7 +19,7 @@ const LIBS = 'desk-libs-v1';
 const META = '/__desk-offline';
 const OFFLINE = '/offline/';
 const LIBRARY = /^https:\/\/(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
-const NEVER = /^\/(?:api|_vercel|cdn-cgi)\/|\/datasheets\/ocr\//;
+const NEVER = /^\/admin(?:\/|$)|^\/insights\/[^/]+\.(?:css|js|json|png|webmanifest)$|^\/(?:api|_vercel|cdn-cgi)\/|\/datasheets\/ocr\//;
 // large media is saved only when it is on the offline list, never just because a page used it
 const LARGE = /\.(?:glb|gltf|bin|hdr|mp4|webm|mov|mp3|wav|ogg|m4a|zip|wasm|traineddata(?:\.gz)?)$/i;
 const RUNTIME_PAGES = 60;

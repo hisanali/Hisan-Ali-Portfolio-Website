@@ -4,7 +4,7 @@ import { overviewShell } from '../../insights/overview-shell';
 import { reportOverview } from '../../insights/report-overview';
 import { reportItems } from '../../insights/report-directory';
 import { contentItems, contentPeriod } from '../../insights/content-catalog';
-import { contentLibrary, itemMetrics } from '../../insights/content';
+import { contentLibrary, itemMetrics, topEnquiryPages } from '../../insights/content';
 import { contentShell } from '../../insights/content-shell';
 import { configuration, cookie, cookieValue, equal, getSession, localPreview, responseHeaders, seal, SESSION_COOKIE, SESSION_SECONDS, STATE_COOKIE, unseal } from '../../insights/security';
 import { authorization, exchange, freshSession } from '../../insights/google';
@@ -13,9 +13,9 @@ import { demoReports, demoRealtime } from '../../insights/demo';
 import { loadJourneys, loadActivity } from '../../insights/activity';
 import { demoJourneys, demoEnquiries } from '../../insights/journey-demo';
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
-import { enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
+import { muscatDate, enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
 import { inboxShell } from '../../insights/inbox-shell';
-import { inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
+import { attentionRows, inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
 
 export const runtime = 'nodejs';
@@ -35,7 +35,7 @@ function redirect(path: string, cookies: string[] = []) {
 function returnQuery(url: URL) {
   // Always return to /admin/. Carry only workspace selections through the OAuth round trip.
   const selection = new URLSearchParams();
-  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'filter', 'visit']) {
+  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'filter', 'visit', 'receipt']) {
     const value = url.searchParams.get(key);
     if (value && value.length <= 240) selection.set(key, value);
   }
@@ -54,7 +54,7 @@ export async function GET(request: Request, { params }: Params) {
     if (mode !== 'login' && (view === 'content' || view === 'pages')) {
       return new Response(contentShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
-    const inboxLink = ['filter', 'source', 'report'].some(key => url.searchParams.has(key));
+    const inboxLink = ['filter', 'source', 'report', 'receipt'].some(key => url.searchParams.has(key));
     if (mode !== 'login' && (view === 'overview' || view === 'reports' || (!view && !inboxLink))) {
       return new Response(overviewShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
@@ -115,6 +115,12 @@ export async function GET(request: Request, { params }: Params) {
     }
     return response;
   }
+  if (route === 'attention') {
+    if (!demo && !session) return json({ error: 'Sign in to see priority enquiries.' }, 401);
+    const today = muscatDate();
+    try { return json({ today, rows: demo ? demoEnquiries().rows : await attentionRows(today) }); }
+    catch { return json({ error: 'Priority enquiries are unavailable.' }, 503); }
+  }
   if (route === 'overview') {
     if (!demo && !session) return json({ error: 'Sign in to view reports.' }, 401);
     let period;
@@ -123,7 +129,7 @@ export async function GET(request: Request, { params }: Params) {
     try { return json(await reportOverview(period, demo)); }
     catch { return json({ error: 'Enquiry totals are unavailable.' }, 503); }
   }
-  if (route === 'content' || route === 'content-metrics') {
+  if (route === 'content' || route === 'content-metrics' || route === 'top-pages') {
     if (!demo && !session) return json({ error: 'Sign in to view content.' }, 401);
     let period;
     try {
@@ -133,13 +139,17 @@ export async function GET(request: Request, { params }: Params) {
     }
     if (route === 'content') return json(await contentLibrary(period, demo));
     const item = url.searchParams.get('item') || '';
-    if (!contentItems.has(item)) return json({ error: 'Unknown content item.' }, 400);
+    if (route === 'content-metrics' && !contentItems.has(item)) return json({ error: 'Unknown content item.' }, 400);
     let refreshed = session;
     if (!demo && session) {
       try { refreshed = await freshSession(session); }
       catch { refreshed = null; }
     }
-    const response = json(await itemMetrics(period, item, refreshed?.accessToken || null, demo));
+    const token = refreshed?.accessToken || null;
+    let response;
+    try {
+      response = json(route === 'top-pages' ? await topEnquiryPages(period, token, demo) : await itemMetrics(period, item, token, demo));
+    } catch { return json({ error: 'Page figures are unavailable.' }, 503); }
     if (refreshed && refreshed !== session) {
       const remaining = Math.max(0, Math.floor((refreshed.expires - Date.now()) / 1000));
       response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));

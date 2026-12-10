@@ -23,11 +23,15 @@
       (Math.floor((minutes % 1440) / 60) ? ' ' + Math.floor((minutes % 1440) / 60) + 'h' : '')
     );
   }
-  function sampleSummary({ rows, period, today }) {
+  function previewRows(rows, today) {
     try {
       const saved = JSON.parse(sessionStorage.getItem('portfolio-enquiries-demo-v3'));
-      if (saved?.day === today && Array.isArray(saved.rows)) rows = saved.rows;
+      if (saved?.day === today && Array.isArray(saved.rows)) return saved.rows;
     } catch {}
+    return rows;
+  }
+  function sampleSummary({ rows, period, today }) {
+    rows = previewRows(rows, today);
     const summary = {
         unanswered: 0,
         due: 0,
@@ -205,6 +209,123 @@
       liveRequest = false;
     }
   }
+  function element(tag, text, className) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  }
+  function adminLink(values) {
+    return '/admin/?' + new URLSearchParams({ ...values, ...(demo ? {demo: '1'} : {}) });
+  }
+  function compactAge(milliseconds) {
+    const minutes = Math.max(0, Math.floor(milliseconds / 60000));
+    if (minutes < 1) return '<1 min';
+    if (minutes < 60) return minutes + ' min';
+    if (minutes < 1440) return Math.floor(minutes / 60) + 'h';
+    return Math.floor(minutes / 1440) + 'd';
+  }
+  function previewAttention(data) {
+    const due = row => row.due_on && row.due_on <= data.today ? row.due_on : '9999';
+    return previewRows(data.rows, data.today)
+      .filter(row => ['new','read','contacted','qualified'].includes(row.status))
+      .filter(row => due(row) !== '9999' || (['new','read'].includes(row.status) && !row.first_replied_at))
+      .sort((a,b) => due(a).localeCompare(due(b)) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+      .slice(0,3);
+  }
+  const serviceIcons = new Map(Object.entries({
+    seo: 'search', 'google-ads': 'service', 'meta-ads': 'service', 'social-media': 'region',
+    creative: 'insight', content: 'insight', video: 'video', analytics: 'chart', ai: 'diagnostic',
+    strategy: 'work', consultation: 'other', websites: 'pages', apps: 'overview',
+  }));
+  function renderAttention(data) {
+    const list = $('attention-list');
+    const rows = demo ? previewAttention(data) : data.rows;
+    list.replaceChildren();
+    for (const row of rows) {
+      const d = row.details || {};
+      const link = element('a');
+      link.href = adminLink({view: 'enquiries', receipt: row.id});
+      const art = element('span', null, 'queue-symbol');
+      art.innerHTML = window.portfolioWorkspace.icon(serviceIcons.get(d.service) || 'inbox');
+      const text = element('span', null, 'row-copy');
+      const service = d.service_name || (d.service || '').replaceAll('-', ' ');
+      const subject = element('b', (d.subject || d.message || d.goal || service || 'Project enquiry').split('\n')[0].slice(0, 100));
+      subject.dir = 'auto';
+      const sender = element('small', [d.name || 'Sender unknown', service].filter(Boolean).join(' · '));
+      sender.dir = 'auto';
+      text.append(subject, sender);
+      let when = 'Waiting ' + compactAge(Date.now() - Date.parse(row.created_at));
+      if (row.due_on && row.due_on <= data.today) {
+        const days = Math.round((Date.parse(data.today) - Date.parse(row.due_on)) / 86400000);
+        when = days ? days + 'd overdue' : 'Due today';
+        art.setAttribute('data-urgent', '');
+      }
+      link.append(art, text, element('span', when, 'row-timing'));
+      list.append(link);
+    }
+    if (!rows.length) list.append(element('p','No replies or follow-ups due.'));
+  }
+  async function loadList(id, endpoint, params, controller, render, errorText) {
+    const list = $(id);
+    list.setAttribute('aria-busy', 'true');
+    list.replaceChildren(element('p','Loading…'));
+    try {
+      const response = await fetch('/admin/' + endpoint + '/?' + params, {
+        cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
+      });
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (!controller.signal.aborted) render(data);
+    } catch {
+      if (!controller.signal.aborted) list.replaceChildren(element('p', errorText));
+    } finally {
+      if (!controller.signal.aborted) list.setAttribute('aria-busy', 'false');
+    }
+  }
+  function renderPages(data) {
+    const list = $('top-pages-list');
+    list.replaceChildren();
+    let pages = data.pages;
+    let unassigned = data.unassigned;
+    if (demo) {
+      const saved = previewRows(null, dayFormat.format(new Date()));
+      if (saved) {
+        const totals = new Map();
+        for (const row of saved) {
+          const day = dayFormat.format(new Date(row.created_at));
+          if (row.status === 'spam' || day < data.period.start || day > data.period.end) continue;
+          const path = data.aliases[row.details.source_path || row.details.source_page] || 'unassigned';
+          totals.set(path, (totals.get(path) || 0) + 1);
+        }
+        unassigned = totals.get('unassigned') || 0;
+        pages = pages.map(page => ({...page, total: totals.get(page.path) || 0}))
+          .filter(page => page.total).sort((a,b) => b.total - a.total || a.path.localeCompare(b.path));
+      }
+    }
+    for (const page of pages.slice(0,3)) {
+      const link = element('a');
+      link.href = adminLink({view:'content', item:page.path, days:String(data.period.days), through:data.period.end});
+      const title = element('span', null, 'row-copy');
+      const name = element('b', page.title);
+      name.dir = 'auto';
+      title.append(name, element('small', page.path));
+      const figures = element('span', null, 'row-figure');
+      let views = 'Views unavailable';
+      if (Number.isFinite(page.views.value)) views = count.format(page.views.value) + ' views' + (page.views.status === 'partial' ? ' (limited)' : '');
+      else if (page.views.status === 'shared') views = 'Shared page views';
+      else if (page.views.status === 'unreported') views = 'Views pending';
+      else if (page.views.status === 'partial') views = 'Views limited';
+      figures.append(element('b', count.format(page.total) + (page.total === 1 ? ' enquiry' : ' enquiries')), element('small', views));
+      link.append(title, figures);
+      list.append(link);
+    }
+    if (!list.childElementCount) list.append(element('p','No enquiries attributed to a page in this period.'));
+    const notes = [];
+    if (pages.length && data.gaEnd >= data.period.start) notes.push('GA4 views through ' + shortDate(data.gaEnd));
+    if (unassigned) notes.push(count.format(unassigned) + ' without a matched page');
+    $('top-pages-note').textContent = notes.join(' · ');
+  }
   let active;
   async function load() {
     active?.abort();
@@ -230,6 +351,9 @@
       ...(params.has('through') ? { through: params.get('through') } : {}),
       ...(demo ? { demo: '1' } : {}),
     });
+    $('top-pages-note').textContent = '';
+    loadList('attention-list', 'attention', new URLSearchParams(demo ? {demo: '1'} : {}), controller, renderAttention, 'Priority enquiries unavailable. Refresh to retry.');
+    loadList('top-pages-list', 'top-pages', query, controller, renderPages, 'Page attribution unavailable. Refresh to retry.');
     try {
       const response = await fetch('/admin/overview/?' + query, {
         cache: 'no-store',

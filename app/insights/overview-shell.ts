@@ -27,6 +27,10 @@ export function overviewShell(mode: 'demo' | 'live') {
 <section class="signal-panel"><h3><i data-icon="chart"></i>Google Analytics</h3><div class="signal-readings">${metric('sessions', 'Sessions', 'traffic')}${metric('screenPageViews', 'Page views', 'pages')}</div><p id="ga-period" class="signal-period">Loading traffic…</p></section>
 <section class="signal-panel"><h3><i data-icon="search"></i>Search Console</h3><div class="signal-readings">${metric('clicks', 'Search clicks', 'seo')}${metric('impressions', 'Impressions', 'seo')}</div><p id="search-period" class="signal-period">Loading search…</p></section>
 </div></section>
+<div class="overview-lists">
+<section aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Next enquiries</h2></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries…</p></div></section>
+<section aria-labelledby="top-pages-title"><div class="report-subhead"><h2 id="top-pages-title">Pages bringing enquiries</h2></div><div id="top-pages-list" class="overview-list" aria-busy="true"><p>Loading pages…</p></div><p class="list-footnote" id="top-pages-note"></p></section>
+</div>
 <section aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
 <div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Submitted briefs <span data-ui-arrow="out" aria-hidden="true"></span></a><strong data-metric="submitted">—</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
 <section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">—</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">—</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><small>Latest status change per brief in this period.</small></section>

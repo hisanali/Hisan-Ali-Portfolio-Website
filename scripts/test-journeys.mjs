@@ -38,7 +38,7 @@ try{
  const mirror=calls.find(call=>String(call.url).includes('formResponse')).options.body;assert.equal(mirror.get('entry.427941684'),'Other');assert.match(mirror.get('entry.1936083772'),/Video & reels \(video\)/);assert.match(mirror.get('entry.1936083772'),/service \/ video/);assert.ok(mirror.get('entry.1936083772').endsWith('Receipt ID: '+id));assert.equal(JSON.parse(calls.at(-1).options.body).sheet_delivery,'accepted');
  globalThis.fetch=async(url,options)=>{if(String(url).includes('formResponse'))throw new Error('offline');if(options.method==='POST')return Response.json([{id}]);return new Response(null,{status:204});};assert.equal((await inbox.collectEnquiry(fresh())).status,202);
  assert.equal((await inbox.collectEnquiry(new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}))).status,403);
- const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet','workflow','content','content-metrics','overview','connections'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
+ const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet','workflow','content','content-metrics','overview','connections','attention','top-pages'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
  assert.equal((await route.POST(new Request('https://hisanali.com/admin/enquiries/',{method:'POST',body:'{}'}),{params:{path:['enquiries']}})).status,401);
  const queue = await import(pathToFileURL(join(dir,'queue.mjs')));
  const filters = queue.inboxFilters(new URL('https://example.test/?page=22&filter=open&q=مريم'));
@@ -79,5 +79,26 @@ try{
    return Response.json([]);
  };
  assert.deepEqual(await inbox.updateEnquiry({id,status:'read',notes:'Updated',expectedUpdatedAt:'2026-12-10T12:00:00.000Z'}),[]);
+ const direct = queue.inboxFilters(new URL('https://example.test/?filter=all&receipt='+id));
+ assert.equal(direct.receipt,id);
+ globalThis.fetch = async url => { requested = new URL(url); return Response.json([],{headers:{'Content-Range':'*/0'}}); };
+ await queue.loadInboxPage(direct);
+ assert.equal(requested.searchParams.get('id'),'eq.'+id);
+ assert.throws(()=>queue.inboxFilters(new URL('https://example.test/?receipt=bad')));
+ const makeRow = id => ({id,created_at:'2026-12-01',details:{subject:'Sample',email:'private',service:'seo'}});
+ globalThis.fetch = async url => {
+   const params = new URL(url).searchParams;
+   assert.equal(params.get('limit'),'3');
+   assert.match(params.get('and'),/not\.imatch/);
+   if (params.has('due_on')) {
+     assert.equal(params.get('due_on'),'lte.2026-12-10');
+     return Response.json([makeRow('due')]);
+   }
+   assert.equal(params.get('first_replied_at'),'is.null');
+   return Response.json(['due','old','new'].map(makeRow));
+ };
+ const attention = await queue.attentionRows('2026-12-10');
+ assert.deepEqual(attention.map(row=>row.id),['due','old','new']);
+ assert.equal(attention[0].details.email,undefined);
  console.log('PASS: consent gating, GPS rejection, private-field redaction, no duplicate Google Form forwarding, origin checks, owner-only APIs, full-history paging, exact counts and version-checked updates.');
 }finally{await rm(dir,{recursive:true,force:true});}

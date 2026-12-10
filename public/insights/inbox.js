@@ -121,6 +121,8 @@
     return s.image ? '<img alt="" src="' + escape(s.image) + '">' + fallback : fallback;
   }
   const address = new URLSearchParams(location.search);
+  let receipt = !followups ? address.get('receipt') : null;
+  let openLinkedReceipt = Boolean(receipt);
   const scope =
     !followups && (address.has('source') || address.has('report'))
       ? {
@@ -132,7 +134,7 @@
         }
       : null;
   const state = {
-    filter: followups ? 'due' : scope ? 'all' : address.get('filter') === 'needs-reply' ? 'needs-reply' : 'open',
+    filter: followups ? 'due' : (scope || receipt) ? 'all' : address.get('filter') === 'needs-reply' ? 'needs-reply' : 'open',
     q: '',
     page: 1,
     selected: null,
@@ -149,8 +151,8 @@
     editRecord,
     saving = false,
     listScroll = 0;
-  const params = () => ({ filter: state.filter, q: state.q, page: state.page });
-  const key = (p) => JSON.stringify([p.filter, p.q, p.page]);
+  const params = () => ({ ...(receipt ? { receipt } : {}), filter: state.filter, q: state.q, page: state.page });
+  const key = (p) => JSON.stringify([p.filter, p.q, p.page, p.receipt]);
   function toast(message) {
     $('toast').textContent = message;
     clearTimeout(toastTimer);
@@ -185,7 +187,7 @@
   async function getPage(p, signal) {
     if (!demo)
       return json(
-        '/admin/inbox/?' + new URLSearchParams({ ...scope, filter: p.filter, q: p.q, page: String(p.page) }),
+        '/admin/inbox/?' + new URLSearchParams({ ...scope, ...p, page: String(p.page) }),
         {
           signal,
         },
@@ -193,6 +195,7 @@
     if (!state.demoRows) state.demoRows = await demoRecords(signal);
     const needle = p.q.toLowerCase();
     const filtered = state.demoRows.filter((r) => {
+      if (p.receipt && r.id !== p.receipt) return false;
       if (scope && !window.portfolioWorkspace.matchesDemoScope(r, scope)) return false;
       const values = Object.values(r.details).concat(r.id, source(r.details).name, label(r.details.service));
       if (followups) values.push(r.next_action || '');
@@ -433,7 +436,7 @@
         ? 'Could not load the inbox. Use Refresh to try again.'
         : !r
           ? 'Loading enquiries…'
-          : state.q
+          : receipt ? 'This enquiry is no longer available.' : state.q
             ? 'No enquiries match this search.'
             : followups
               ? 'No follow-ups in this view.'
@@ -490,6 +493,10 @@
         if (document.body.classList.contains('reading')) back();
         state.selected = data.rows[0]?.id || null;
       }
+      if (openLinkedReceipt && receipt === state.selected) {
+        openLinkedReceipt = false;
+        if (phone.matches) document.body.classList.add('reading');
+      }
     } catch (error) {
       if (readRequest !== request) return;
       state.error = error.message || 'Connection unavailable.';
@@ -500,7 +507,16 @@
       }
     }
   }
+  function clearReceipt() {
+    if (!receipt) return;
+    receipt = null;
+    openLinkedReceipt = false;
+    const url = new URL(location.href);
+    url.searchParams.delete('receipt');
+    history.replaceState({}, '', url);
+  }
   function changeFilter(filter) {
+    clearReceipt();
     clearTimeout(inputTimer);
     state.filter = filter;
     state.q = $('search').value.trim();
@@ -509,6 +525,7 @@
     load();
   }
   $('search').addEventListener('input', () => {
+    clearReceipt();
     clearTimeout(inputTimer);
     readRequest?.abort();
     readRequest = null;
@@ -562,6 +579,10 @@
     } else returnToList();
   });
   function back() {
+    if (receipt) {
+      location.replace('/admin/?view=enquiries' + (demo ? '&demo=1' : ''));
+      return;
+    }
     if (history.state?.inboxDetail) history.back();
     else returnToList();
   }

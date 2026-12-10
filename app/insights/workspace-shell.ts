@@ -1,3 +1,4 @@
+import { adminAppHead } from './admin-app';
 import { accountMenu } from './account';
 export function workspaceStart(
   mode: 'live' | 'demo',
@@ -22,7 +23,7 @@ export function workspaceStart(
         : view === 'content'
           ? 'content'
           : 'inbox';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} · Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== 'inbox' ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ''}<script defer src="/insights/${asset}.js"></script></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} · Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== 'inbox' ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ''}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
 <nav aria-label="Workspace"><p>Workspace</p><a ${active('overview')} href="/admin/${demo ? '?demo=1' : ''}"><i data-icon="overview"></i>Overview</a><a ${active('enquiries')} href="${link('enquiries')}"><i data-icon="inbox"></i>Enquiries</a><a ${active('followups')} href="${link('followups')}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active('content')} href="${link('content')}"><i data-icon="pages"></i>Content</a><a href="${view === 'overview' ? '' : link('overview')}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active('connections')} href="${link('sources')}"><i data-icon="link"></i>Connections</a><a ${active('sheet')} href="${link('sheet')}"><i data-icon="sheet"></i>Response sheet</a></nav>

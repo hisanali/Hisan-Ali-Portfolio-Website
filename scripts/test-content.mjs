@@ -20,7 +20,7 @@ try {
     outdir: dir,
     outExtension: { '.js': '.mjs' },
   });
-  const { contentLibrary, itemMetrics } = await import(pathToFileURL(join(dir, 'content.mjs')));
+  const { contentLibrary, itemMetrics, topEnquiryPages } = await import(pathToFileURL(join(dir, 'content.mjs')));
   const { contentPeriod, contentScope, contentItems, contentPaths } = await import(
     pathToFileURL(join(dir, 'catalogue.mjs'))
   );
@@ -99,6 +99,24 @@ try {
   assert.ok(Object.values(shared.metrics).every((m) => m.status === 'shared' && m.value === null));
   globalThis.fetch = async () => Response.json({});
   assert.equal((await itemMetrics(period, path, 'local-fixture', false)).metrics.views.status, 'unavailable');
+  process.env.SUPABASE_URL = 'https://receipts.example.test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture';
+  let reads = 0;
+  globalThis.fetch = async (url, options) => {
+    if (String(url).includes('/rpc/portfolio_content_counts'))
+      return Response.json({[path]: 8, '/ar/qatar/': 5, '/growth-diagnostic/': 2, '/blog/': 1, unassigned: 20});
+    reads++;
+    assert.deepEqual(JSON.parse(options.body).metrics, [{name: 'screenPageViews'}]);
+    return Response.json({metricHeaders: [{name: 'screenPageViews'}], rows: []});
+  };
+  const ranked = await topEnquiryPages(period, 'fixture', false);
+  assert.deepEqual(ranked.pages.map(p => p.total), [8, 5, 2]);
+  assert.equal(ranked.unassigned, 20);
+  assert.equal(reads, 3);
+  assert.deepEqual(ranked.pages[0].views, {value: 0, status: 'reported'});
+  const withoutGoogle = await topEnquiryPages(period, null, false);
+  assert.equal(withoutGoogle.pages[0].total, 8);
+  assert.equal(withoutGoogle.pages[0].views.status, 'unavailable');
   console.log('Passed catalogue, dates, source aliases, report coverage and independent provider failures.');
 } finally {
   globalThis.fetch = originalFetch;
