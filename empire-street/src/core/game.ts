@@ -916,9 +916,16 @@ export class Game {
     this.homeCars.leave();
     this.room?.leaveBicycle();
     this.home.leave();
-    if (siteId === 'home' || (siteId === 'beach-lane' && this.districtOpen('beach'))) {
+    const benches = siteId === 'beach-benches';
+    if (siteId === 'home' || ((siteId === 'beach-lane' || benches) && this.districtOpen('beach'))) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
+      if (benches) {
+        const seat = beachSeat(this.room?.myNumber ?? 1);
+        this.player.x = seat.x;
+        this.player.z = seat.z + 1.2;
+        this.player.bikeSelected = false;
+      }
       this.player.vx = 0;
       this.player.vz = 0;
       this.player.rot = Math.PI;

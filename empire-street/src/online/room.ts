@@ -158,7 +158,9 @@ export class OnlineRoom {
       } else if (m.type === 'pose') {
         const member = this.members.get(m.number);
         if (member) {
+          const wasSeated = onBeachSeat(member.target.x, member.target.z, m.number);
           member.target = m.pose;
+          if (this.panel?.open && wasSeated !== onBeachSeat(m.pose.x, m.pose.z, m.number)) this.updateRoster();
           member.actor.waterPose = m.water;
           member.info.braking = m.braking === true;
           member.poseTimeLeft = POSE_INTERVAL / 1000;
@@ -287,6 +289,7 @@ export class OnlineRoom {
     this.chip.onclick = () => {
       this.game.input.release();
       this.game.input.enabled = false;
+      this.updateRoster();
       this.panel.showModal();
     };
     this.panel.onclose = () => {
@@ -319,6 +322,20 @@ export class OnlineRoom {
       row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
       this.roster.append(row.cloneNode(true));
       if (number === this.entry.welcome.number) row.append(' (you)');
+      const member = this.members.get(number)!;
+      if (number !== this.myNumber && this.game.districtOpen('beach') &&
+          onBeachSeat(member.target.x, member.target.z, number) && !this.game.player.sitting) {
+        const join = document.createElement('button');
+        join.className = 'meet-beach';
+        join.textContent = 'Meet at beach';
+        join.setAttribute('aria-label', 'Meet ' + profile.name + ' at the beach');
+        join.onclick = () => {
+          if (!this.live || !onBeachSeat(member.target.x, member.target.z, number)) return;
+          this.panel.close();
+          this.game.travel('beach-benches');
+        };
+        row.append(join);
+      }
       list.append(row);
     }
   }
