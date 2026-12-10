@@ -326,7 +326,7 @@ const br = await page.evaluate(() => {
   return { rows: rows.length, cost: st.cost, manager: burger.def.staff.find((s) => s.role === 'manager').unlock.cost, count: g.save.branches.burger, paid: cash0 - g.save.cash,
     next: st1.cost, gain: g.awayIncome() - away0, each: st.each, tooDear: rows.find((b) => b.dataset.id === 'electronics').classList.contains('poor') };
 });
-check('every managed business can open a branch from the map', br.rows === 12 && br.tooDear, JSON.stringify({ rows: br.rows, tooDear: br.tooDear }));
+check('every managed business can open a branch from the map', br.rows === 15 && br.tooDear, JSON.stringify({ rows: br.rows, tooDear: br.tooDear }));
 check('the first branch costs half a manager, the next twice that', br.cost === br.manager / 2 && br.paid === br.cost && br.count === 1 && br.next === br.cost * 2, JSON.stringify(br));
 check('a branch pays half of what the business earns, even while the player is in it', Math.abs(br.gain - br.each) < 1e-6 && br.each > 0, JSON.stringify({ gain: br.gain, each: br.each }));
 check('opening a branch is announced', await seenToast(/Patty Palace opened branch 1/));
