@@ -259,7 +259,7 @@
       </summary><dl>${fields.filter(([,value])=>value).map(([name,value])=>`<dt>${e(name)}</dt><dd dir="auto">${e(value)}</dd>`).join('')}</dl></details></li>`;
     }).join('');
     const order = columns.map(c => {
-      const choices = c.key === 'received_at' ? [['desc','Newest first'],['asc','Oldest first']] : [['asc','A–Z'],['desc','Z–A']];
+      const choices = c.key === 'received_at' ? [['desc','Newest'],['asc','Oldest']] : [['asc','A–Z'],['desc','Z–A']];
       return `<optgroup label="${e(c.label)}">${choices.map(([dir,label])=>`<option value="${c.key}:${dir}"${preference.sort === c.key && preference.desc === (dir === 'desc') ? ' selected' : ''}>${c.key === 'received_at' ? label : e(c.label) + ' · ' + label}</option>`).join('')}</optgroup>`;
     }).join('');
     const controls = `<div class="event-tools"><label class="search">${icon('search')}<input type="search" data-search="websiteActivity" aria-label="Search ${e(title)}" placeholder="Search events" value="${e(preference.query)}"></label><select id="event-order" aria-label="Sort events">${order}</select></div>`;

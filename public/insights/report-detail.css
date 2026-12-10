@@ -153,6 +153,7 @@ body[data-report] {
 
 @media (max-width: 880px) {
   body[data-report="live"] .page-head { flex-direction: row; align-items: center; gap: 8px; margin: 0 0 12px; }
+  body[data-report="live"] .report-local select { min-height: 44px; }
   body[data-report="live"] .page-actions { flex: none; gap: 6px; }
   body[data-report="live"] .page-actions .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
   body[data-report="live"] :is(.page-actions .btn span, #view-description, .report-export-scope, .toolbar) { display: none; }
