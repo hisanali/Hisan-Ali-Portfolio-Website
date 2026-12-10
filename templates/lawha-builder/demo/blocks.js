@@ -23,10 +23,15 @@
     }
     return '<figure class="pic ' + (cls || '') + (v.img && MEDIA[v.img] ? ' has-img' : '') + '" data-pic="' + key + '">' + inner + '</figure>';
   }
-  // where a link goes: a section of this page, the top, or a web address
+  // where a link goes: a page, a section (on this page or another), the top, or a web address
   function href(to, c) {
     if (!to) return '#';
-    if (to.indexOf('sec:') === 0) { var a = c.ids[to.slice(4)]; return a ? '#' + a : '#'; }
+    if (to.indexOf('page:') === 0) return c.pages && c.pages[to.slice(5)] ? '#page=' + to.slice(5) : '#';
+    if (to.indexOf('sec:') === 0) {
+      var id = to.slice(4), a = c.ids[id];
+      if (a) return '#' + a;
+      return c.far && c.far[id] ? '#page=' + c.far[id][0] + ':' + c.far[id][1] : '#';
+    }
     return /^(https?:|mailto:|tel:|#|\/)/i.test(to) ? escA(to) : '#';
   }
   function logo(p, c, tag, attrs) {
@@ -35,11 +40,14 @@
     return t(tag, 'logo', p.logo, 'logo', { plain: 1, attrs: 'data-logo ' + attrs });
   }
   function menu(p, c) {
-    if (p.auto !== false || !p.menu) return c.nav.map(function (n) { return { label: n.label, href: '#' + n.id }; });
-    return p.menu.map(function (m, i) { return { label: m.label, href: href(m.to, c), key: 'menu.' + i + '.label' }; });
+    if (p.auto !== false || !p.menu) return c.nav.map(function (n) { return { label: n.label, href: n.href || '#' + n.id, on: n.on }; });
+    return p.menu.map(function (m, i) { return { label: m.label, href: href(m.to, c), key: 'menu.' + i + '.label', on: m.to === 'page:' + c.page }; });
   }
   function links(m) {
-    return each(m, function (n) { return n.key ? t('a', n.key, n.label, '', { plain: 1, attrs: 'href="' + n.href + '"' }) : '<a href="' + n.href + '">' + n.label + '</a>'; });
+    return each(m, function (n) {
+      var at = 'href="' + n.href + '"' + (n.on ? ' aria-current="page"' : '');
+      return n.key ? t('a', n.key, n.label, '', { plain: 1, attrs: at }) : '<a ' + at + '>' + n.label + '</a>';
+    });
   }
   var SOCIAL = {
     instagram: ['Instagram', '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6" fill="currentColor"/>'],
@@ -202,6 +210,14 @@
         t('a', 'cta2', p.cta2, 'btn btn-ghost', { plain: 1, attrs: 'href="#work"' }) + '</div>' +
         t('p', 'note', p.note, 'fine', { plain: 1 }) + '</div>' + pic('pic', p.pic, 'hero-pic') + '</div>';
     }
+  });
+
+  def('title', {
+    name: 'Page title', group: 'Story', about: 'A heading that opens an inner page',
+    variants: [{ id: 'left', name: 'Left' }, { id: 'center', name: 'Centred' }],
+    thumb: thumb([['l', 10, 20, 22, 3], ['d', 10, 28, 76, 8], ['d', 10, 40, 54, 8], ['l', 10, 54, 62, 3]]),
+    defaults: function () { return { eyebrow: 'Sahab Interiors', title: 'Name this page', text: 'One or two lines that say what people will find here.' }; },
+    render: function (p) { return '<div class="wrap">' + t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h1', 'title', p.title, 'h1') + t('p', 'text', p.text, 'lede', { multi: 1 }) + '</div>'; }
   });
 
   def('about', {
@@ -461,17 +477,73 @@
   /* ── tones and spacing shared by every section ─────────────── */
   var TONES = [{ id: 'paper', name: 'Paper' }, { id: 'tint', name: 'Soft' }, { id: 'sage', name: 'Colour' }, { id: 'dark', name: 'Dark' }];
   var PADS = [{ id: 's', name: 'Tight' }, { id: 'm', name: 'Regular' }, { id: 'l', name: 'Roomy' }];
-  var ORDER = ['custom', 'hero', 'about', 'services', 'steps', 'gallery', 'quotes', 'stats', 'faq', 'prices', 'contact', 'cta'];
+  var ORDER = ['custom', 'hero', 'title', 'about', 'services', 'steps', 'gallery', 'quotes', 'stats', 'faq', 'prices', 'contact', 'cta'];
 
   function make(type, o) {
     var d = DEFS[type];
     return Object.assign({ id: uid(), type: type, variant: d.variants[0].id, tone: 'paper', pad: 'm', hidden: false, props: d.defaults() }, o || {});
   }
 
+  /* ── style: palettes, type pairs and shapes for the whole site ── */
+  // paper, tint, ink, muted, dark, accent, accent-on-dark, colour tone, accent-on-colour, then the four paints the drawings use
+  var PALETTES = [
+    { id: 'olive', name: 'Olive and clay', c: ['#f8f5ef', '#efe9de', '#1b2622', '#5d6762', '#1d332d', '#a4502f', '#e3b866', '#cfd8c8', '#7c3a20', '#dcc9a8', '#c98a6b', '#9fae97', '#c79a3f'] },
+    { id: 'navy', name: 'Navy and saffron', c: ['#faf8f3', '#f0ebdf', '#151c2b', '#5a6272', '#16233a', '#b0620c', '#f0b64a', '#d5dde9', '#8a4d08', '#e3d3b0', '#d99a5b', '#9fb3cc', '#e0a730'] },
+    { id: 'mono', name: 'Stone and black', c: ['#f6f5f2', '#eceae5', '#141414', '#63615c', '#161616', '#141414', '#ffffff', '#dcdad3', '#141414', '#d6d2c8', '#a8a39a', '#bdbab2', '#77736b'] },
+    { id: 'rose', name: 'Rose and plum', c: ['#fbf6f4', '#f4e8e4', '#2b1a22', '#6d5a62', '#3b1f2b', '#9c3f5b', '#f0b3a8', '#ecd5d8', '#7d2c46', '#e8cfc0', '#d98f86', '#c9a9b6', '#d9a441'] },
+    { id: 'sea', name: 'Sea and sand', c: ['#f5f8f7', '#e5eeec', '#10262b', '#52666a', '#0f3440', '#0d6f7a', '#7fd6cf', '#cfe3e0', '#0a5660', '#d9d3bd', '#e39b6c', '#8fbdb8', '#e6b84f'] },
+    { id: 'sunset', name: 'Sunset', c: ['#fff8f0', '#fdebd8', '#2a1a12', '#735c4f', '#3a1d10', '#c23f18', '#ffb45c', '#f8d9b8', '#a53310', '#f1cf9f', '#e8855a', '#c7b27c', '#f2a93b'] }
+  ];
+  var PVARS = ['paper', 'tint', 'ink', 'muted', 'dark', 'accent', 'pop-d', 'tone3', 'pop-s', 'sand', 'clay', 'sage', 'brass'];
+  // display face, body face, heading weight, heading tracking, Google Fonts families
+  var FONTS = [
+    { id: 'fraunces', name: 'Fraunces', sub: 'with Figtree', d: "'Fraunces', Georgia, serif", b: "'Figtree', system-ui, sans-serif", w: 400, ls: '-0.022em', q: 'family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..500,0..100;1,9..144,400..500,0..100' },
+    { id: 'dm', name: 'DM Serif', sub: 'with DM Sans', d: "'DM Serif Display', Georgia, serif", b: "'DM Sans', system-ui, sans-serif", w: 400, ls: '-0.01em', q: 'family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1' },
+    { id: 'bricolage', name: 'Bricolage', sub: 'with Figtree', d: "'Bricolage Grotesque', system-ui, sans-serif", b: "'Figtree', system-ui, sans-serif", w: 600, ls: '-0.035em', q: 'family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Figtree:wght@400;500;600' },
+    { id: 'playfair', name: 'Playfair', sub: 'with Source Sans', d: "'Playfair Display', Georgia, serif", b: "'Source Sans 3', system-ui, sans-serif", w: 500, ls: '-0.015em', q: 'family=Playfair+Display:ital,wght@0,500;1,500&family=Source+Sans+3:wght@400;500;600' },
+    { id: 'sora', name: 'Sora', sub: 'with Manrope', d: "'Sora', system-ui, sans-serif", b: "'Manrope', system-ui, sans-serif", w: 600, ls: '-0.04em', q: 'family=Manrope:wght@400;500;600&family=Sora:wght@500;600' },
+    { id: 'cormorant', name: 'Cormorant', sub: 'with Jost', d: "'Cormorant Garamond', Georgia, serif", b: "'Jost', system-ui, sans-serif", w: 500, ls: '-0.01em', q: 'family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500;600' }
+  ];
+  var SHAPES = { sharp: ['2px', '2px', '0px'], soft: ['10px', '10px', '120px'], round: ['14px', '999px', '200px'] };
+  var SPACE = { s: 0.78, m: 1, l: 1.25 }, SIZE = { s: ['16px', 0.94], m: ['17px', 1], l: ['18.5px', 1.08] };
+  var by = function (list, id) { return list.filter(function (x) { return x.id === id; })[0] || list[0]; };
+  function lum(hex) {
+    var n = parseInt(String(hex).replace('#', ''), 16), f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
+  }
+  function theme0() { return { palette: 'olive', accent: null, fonts: 'fraunces', shape: 'round', space: 'm', size: 'm' }; }
+  // The whole look of a site as one line of CSS variables.
+  function themeCSS(th) {
+    th = Object.assign(theme0(), th || {});
+    var pal = by(PALETTES, th.palette), f = by(FONTS, th.fonts), sh = SHAPES[th.shape] || SHAPES.round, out = [];
+    PVARS.forEach(function (k, i) { out.push('--' + k + ':' + pal.c[i]); });
+    var acc = /^#[0-9a-f]{6}$/i.test(th.accent || '') ? th.accent : pal.c[5];
+    if (acc !== pal.c[5]) out.push('--accent:' + acc, '--pop-s:color-mix(in srgb, ' + acc + ' 78%, #000)', '--pop-d:color-mix(in srgb, ' + acc + ' 45%, #fff)');
+    out.push('--on-accent:' + (lum(acc) > 0.42 ? '#161616' : '#fffaf2'));
+    out.push('--display:' + f.d, '--body:' + f.b, '--hw:' + f.w, '--hls:' + f.ls, '--r:' + sh[0], '--rb:' + sh[1], '--arch:' + sh[2], '--sp:' + (SPACE[th.space] || 1), '--fs:' + (SIZE[th.size] || SIZE.m)[0], '--fk:' + (SIZE[th.size] || SIZE.m)[1]);
+    return out.join(';');
+  }
+  function fontURL(th) { return 'https://fonts.googleapis.com/css2?' + by(FONTS, (th || {}).fonts).q + '&display=swap'; }
+
+  /* ── pages ── */
+  var PAGE_KINDS = [
+    { id: 'blank', name: 'Blank page', about: 'A title and an empty section', build: function () { return [make('title'), make('custom', { variant: 'one', props: { cols: [[], [], []] } })]; } },
+    { id: 'about', name: 'About', about: 'Story, process, numbers and reviews', build: function () { return [titled('About', 'The people behind the work', 'Who we are, how we work and what clients say.'), make('about'), make('steps', { tone: 'tint' }), make('stats', { pad: 's' }), make('quotes', { tone: 'dark' }), make('cta')]; } },
+    { id: 'services', name: 'Services', about: 'What you offer, prices and questions', build: function () { return [titled('Services', 'What we can do for you', 'Take the whole journey or only the part you need.'), make('services', { variant: 'rows' }), make('prices', { tone: 'tint' }), make('faq'), make('cta', { tone: 'dark' })]; } },
+    { id: 'work', name: 'Work', about: 'A gallery with reviews', build: function () { return [titled('Work', 'Projects we are proud of', 'A few recent ones. Ask us for more like yours.'), make('gallery', { variant: 'grid' }), make('quotes', { tone: 'tint', variant: 'big' }), make('cta')]; } },
+    { id: 'contact', name: 'Contact', about: 'Details, a form and questions', build: function () { return [make('contact'), make('faq', { tone: 'tint' })]; } }
+  ];
+  function titled(eyebrow, title, text) { var s = make('title', { tone: 'tint' }); s.props.eyebrow = eyebrow; s.props.title = title; s.props.text = text; return s; }
+  // A new page shares the site's header and footer (the very same objects).
+  function page(kind, site, name) {
+    var k = by(PAGE_KINDS, kind), first = site.pages[0].sections;
+    return { id: 'p' + uid().slice(1), name: name || k.name, sections: [first[0]].concat(k.build(), [first[first.length - 1]]) };
+  }
+
   // The site people start from.
   function starter() {
     return {
-      v: 1, name: 'Sahab Interiors', logo: { img: null, h: 40 },
+      v: 1, name: 'Sahab Interiors', logo: { img: null, h: 40 }, theme: theme0(),
       pages: [{
         id: 'home', name: 'Home', sections: [
           make('header'), make('hero', { tone: 'tint' }), make('stats', { pad: 's' }), make('about'),
@@ -490,8 +562,8 @@
     return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + s.tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (s.hidden ? ' hidden' : '') + '>' +
       d.render(s.props, ctx, s) + (d.pinned || s.type === 'custom' ? '' : '<div class="wrap extra">' + stack('extra', s.props.extra || [], ctx) + '</div>') + '</' + tag + '>';
   }
-  function context(site) {
-    var sections = site.pages[0].sections, ids = {}, nav = [], used = {};
+  function anchors(sections) {
+    var ids = {}, nav = [], used = {};
     sections.forEach(function (s) {
       var d = DEFS[s.type];
       if (!d) return;
@@ -500,8 +572,22 @@
       used[a] = 1; ids[s.id] = a;
       if (d.nav) nav.push({ id: a, label: d.nav });
     });
-    return { ids: ids, nav: nav, logo: site.logo };
+    return { ids: ids, nav: nav };
   }
+  // With one page the menu lists its sections; with several it lists the pages.
+  function context(site, at) {
+    var pg = site.pages[at || 0] || site.pages[0], a = anchors(pg.sections), pages = {}, far = {};
+    site.pages.forEach(function (q) {
+      pages[q.id] = q.name;
+      if (q === pg) return;
+      var b = anchors(q.sections);
+      q.sections.forEach(function (s) { if (!DEFS[s.type].pinned) far[s.id] = [q.id, b.ids[s.id]]; });
+    });
+    var nav = site.pages.length > 1 ? site.pages.map(function (q) { return { label: escT(q.name), href: '#page=' + q.id, on: q === pg }; }) : a.nav;
+    return { ids: a.ids, nav: nav, logo: site.logo, pages: pages, far: far, page: pg.id };
+  }
+  var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip };
+  window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+    palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page };
 })();
