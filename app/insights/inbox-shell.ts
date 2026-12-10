@@ -38,7 +38,7 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
   return (
     workspaceStart(mode, followups ? 'followups' : 'enquiries') +
     `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '">← ' + escaped(scope?.report ? 'Reports' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Reports' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
 <div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>

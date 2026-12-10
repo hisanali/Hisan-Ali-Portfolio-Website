@@ -157,7 +157,10 @@
       name.dir = 'auto';
       brief.dir = 'auto';
       body.append(name, brief);
-      btn.append(num, body, node('time', r.cells[0] || ''), node('span', '›'));
+      const chevron = node('span');
+      chevron.dataset.uiArrow = 'chevron-right';
+      chevron.setAttribute('aria-hidden', 'true');
+      btn.append(num, body, node('time', r.cells[0] || ''), chevron);
       btn.onclick = () => detail(r);
       list.append(btn);
     }

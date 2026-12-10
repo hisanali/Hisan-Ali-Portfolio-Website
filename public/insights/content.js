@@ -157,7 +157,7 @@
       '</b><span>Eligible enquiries</span></div><div><b>' +
       number(total === null ? null : total - unknown) +
       '</b><span>Attributed to content</span></div>' +
-      link({ item: 'unassigned' }, '<b>' + number(unknown) + '</b><span>Unassigned ↗</span>') +
+      link({ item: 'unassigned' }, '<b>' + number(unknown) + '</b><span>Unassigned <i data-ui-arrow="out" aria-hidden="true"></i></span>') +
       '</div>';
     return (
       '<h2 class="sr">Content sections</h2><div class="catalog-grid">' +
@@ -171,7 +171,7 @@
               artwork(sectionArt[id], id) +
               '</span><span class="section-copy"><strong>' +
               escape(title) +
-              '<em aria-hidden="true">↗</em></strong><small>' +
+              '<em data-ui-arrow="out" aria-hidden="true"></em></strong><small>' +
               plural(items.length, 'item') +
               ' · ' +
               plural(count, 'enquiry', 'enquiries') +
@@ -206,7 +206,7 @@
             escape(i.path) +
             '</small></span><span class="row-total">' +
             plural(countFor(i.path), 'brief') +
-            ' ›</span>',
+            ' <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span>',
           'library-row',
         ),
       )
@@ -222,13 +222,13 @@
         : '<p class="empty">No content matches this search.</p>') +
       (pages > 1
         ? '<nav class="library-pager" aria-label="Catalogue pages">' +
-          (page > 1 ? link({ section, q, page: page - 1 }, '← Previous') : '') +
+          (page > 1 ? link({ section, q, page: page - 1 }, '<i data-ui-arrow="left" aria-hidden="true"></i> Previous') : '') +
           '<span>' +
           page +
           ' / ' +
           pages +
           '</span>' +
-          (page < pages ? link({ section, q, page: page + 1 }, 'Next →') : '') +
+          (page < pages ? link({ section, q, page: page + 1 }, 'Next <i data-ui-arrow="right" aria-hidden="true"></i>') : '') +
           '</nav>'
         : '')
     );
@@ -237,7 +237,7 @@
     const path = item?.path || 'unassigned',
       count = countFor(path);
     const related =
-      '<a class="primary" href="' + escape(url({ source: path }, true)) + '">Open matching enquiries →</a>';
+      '<a class="primary" href="' + escape(url({ source: path }, true)) + '">Open matching enquiries <i data-ui-arrow="right" aria-hidden="true"></i></a>';
     return (
       '<div class="item-summary"><div class="item-briefs"><h2>' +
       (item ? 'Attributed enquiries' : 'Unassigned enquiries') +
@@ -251,7 +251,7 @@
           artwork(item.image, item.section) +
           '<a href="' +
           escape(item.path) +
-          '" target="_blank" rel="noopener">Open public page ↗</a></div>'
+          '" target="_blank" rel="noopener">Open public page <i data-ui-arrow="out" aria-hidden="true"></i></a></div>'
         : '') +
       '</div>' +
       (item

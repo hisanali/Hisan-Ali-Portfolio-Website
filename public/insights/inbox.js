@@ -592,7 +592,7 @@
     const c = entry.changes,
       lines = [];
     if (c.channel) lines.push('Reply via ' + c.channel + ' · sent ' + dates.format(new Date(c.sent_at)) + ' Muscat');
-    if (c.status_to) lines.push(label(c.status_from) + ' → ' + label(c.status_to));
+    if (c.status_to) lines.push(label(c.status_from) + ' to ' + label(c.status_to));
     if (c.next_action)
       lines.push(
         (c.previous_due ? 'Rescheduled' : 'Scheduled') +

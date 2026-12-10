@@ -15,7 +15,7 @@ export function connectionsShell(mode: 'live' | 'demo') {
   const cards = connectionIds
     .map((id) => {
       const [icon, title, subtitle, action, view] = sources[id];
-      return `<article class="connection" data-source="${id}"><header><span class="source-mark ${id}"><i data-icon="${icon}"></i></span><div><h2>${title}</h2><small>${subtitle}</small></div><span class="source-state">Checking</span></header><strong class="reading">Checking source…</strong><p class="coverage"></p><small class="checked"></small><div class="source-actions"><a href="/admin/?${view ? 'view=' + view.replaceAll('&', '&amp;') : ''}${suffix}">${action} ↗</a><button type="button" data-retry="${id}" aria-label="Check ${title} again">Check again</button></div></article>`;
+      return `<article class="connection" data-source="${id}"><header><span class="source-mark ${id}"><i data-icon="${icon}"></i></span><div><h2>${title}</h2><small>${subtitle}</small></div><span class="source-state">Checking</span></header><strong class="reading">Checking source…</strong><p class="coverage"></p><small class="checked"></small><div class="source-actions"><a href="/admin/?${view ? 'view=' + view.replaceAll('&', '&amp;') : ''}${suffix}">${action} <i data-ui-arrow="out" aria-hidden="true"></i></a><button type="button" data-retry="${id}" aria-label="Check ${title} again">Check again</button></div></article>`;
     })
     .join('');
   return (
@@ -28,11 +28,11 @@ export function sheetShell(mode: 'live' | 'demo') {
   const demo = mode === 'demo';
   return (
     workspaceStart(mode, 'sheet') +
-    `<div class="manage-head"><div><a class="back-link" href="/admin/?view=sources${demo ? '&amp;demo=1' : ''}">← Connections</a><h1>Response sheet</h1><p>Historical Google Forms responses · read only.</p></div><button class="secondary" id="sheet-refresh"><i data-icon="refresh"></i>Refresh</button></div>
+    `<div class="manage-head"><div><a class="back-link" href="/admin/?view=sources${demo ? '&amp;demo=1' : ''}"><i data-ui-arrow="left" aria-hidden="true"></i> Connections</a><h1>Response sheet</h1><p>Historical Google Forms responses · read only.</p></div><button class="secondary" id="sheet-refresh"><i data-icon="refresh"></i>Refresh</button></div>
 <p class="source-warning" id="sheet-warning" role="status" hidden></p>
 <div class="archive-tools"><label class="search"><i data-icon="search"></i><input id="sheet-search" maxlength="160" type="search" aria-label="Search all retrieved responses" placeholder="Find a name, brief or receipt ID"></label><button id="sheet-export" type="button" class="secondary" disabled>Export matching rows</button></div>
 <p id="sheet-count" role="status">Loading responses…</p><div class="sheet-list" id="sheet-list" aria-busy="true"></div><div class="archive-pager" id="sheet-pager" hidden><button id="sheet-prev" class="secondary">Previous</button><span id="sheet-page"></span><button id="sheet-next" class="secondary">Next</button></div>
-<div class="archive-coverage"><span id="sheet-fresh"></span><span>Columns A–H · first 4,999 response rows. CSV includes all matching rows in this range.</span>${demo ? '' : `<a href="${SHEET_URL}" target="_blank" rel="noopener">Open original spreadsheet ↗</a><a href="/admin/login/?view=sheet" hidden id="sheet-reconnect">Reconnect Google</a>`}</div>
+<div class="archive-coverage"><span id="sheet-fresh"></span><span>Columns A–H · first 4,999 response rows. CSV includes all matching rows in this range.</span>${demo ? '' : `<a href="${SHEET_URL}" target="_blank" rel="noopener">Open original spreadsheet <i data-ui-arrow="out" aria-hidden="true"></i></a><a href="/admin/login/?view=sheet" hidden id="sheet-reconnect">Reconnect Google</a>`}</div>
 <dialog id="sheet-detail" aria-labelledby="response-title"><button id="close-response" class="secondary" autofocus>Close</button><p id="response-row"></p><h2 dir="auto" id="response-title"></h2><dl id="response-fields"></dl></dialog></main></div></body></html>`
   );
 }
