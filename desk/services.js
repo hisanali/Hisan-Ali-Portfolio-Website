@@ -69,7 +69,7 @@
   const cards = new Map($$('[data-sv-card]').map((card) => [card.dataset.svCard, card]));
   const logo = (key) => `<span class="s-logo" style="--brand:${data.colors[key] || '#333'}"><svg aria-hidden="true"><use href="#sv-l-${key}"/></svg></span>`;
 
-  const arabic = new URLSearchParams(location.search).get('lang') === 'ar';
+  const arabic = document.documentElement.lang === 'ar' || new URLSearchParams(location.search).get('lang') === 'ar';
   const serviceNames = { strategy: 'الاستراتيجية والنمو', websites: 'المواقع وصفحات الهبوط', creative: 'التصميم الإبداعي', 'google-ads': 'إعلانات جوجل', 'meta-ads': 'إعلانات منصات التواصل', 'social-media': 'إدارة منصات التواصل', video: 'الفيديو والريلز', ai: 'الذكاء الاصطناعي والأتمتة', seo: 'تحسين محركات البحث', analytics: 'التحليلات والتتبّع' };
   const goalNames = { leads: 'زيادة الاستفسارات', launch: 'إطلاق مشروع جديد', sales: 'زيادة المبيعات الإلكترونية', found: 'تحسين الظهور في جوجل', social: 'تطوير الحضور على منصات التواصل', clarity: 'معرفة القنوات التي تحقّق نتائج', automate: 'توفير الوقت باستخدام الذكاء الاصطناعي' };
   const timeline = { 'As soon as possible': 'في أقرب وقت', 'Within a month': 'خلال شهر', 'This quarter': 'خلال هذا الربع', 'Just exploring': 'ما زلت أستكشف الخيارات' };
@@ -132,7 +132,11 @@
       return item;
     }));
     if (why) why.textContent = goal.why;
-    if (assemblyLabel) assemblyLabel.textContent = state.committed ? 'Your team · tap to adjust' : 'The team for that';
+    if (assemblyLabel) {
+      const suggested = arabic ? 'الخدمات المناسبة لهدفك' : 'The team for that';
+      const selected = arabic ? 'خدمات مشروعك · اضغط للتعديل' : 'Your team · tap to adjust';
+      assemblyLabel.textContent = state.committed ? selected : suggested;
+    }
     if (commitButton) commitButton.hidden = state.committed;
     if (heroSend) heroSend.hidden = !state.committed;
   };
@@ -232,7 +236,10 @@
         button.setAttribute('aria-pressed', String(on));
         button.querySelector('svg')?.remove();
         button.insertAdjacentHTML('afterbegin', on ? CHECK : PLUS);
-        $('span', button).textContent = on ? 'Added' : 'Add';
+        const add = arabic ? 'أضف' : 'Add';
+        const added = arabic ? 'تمت الإضافة' : 'Added';
+        $('span', button).textContent = on ? added : add;
+        if (arabic) button.setAttribute('aria-label', on ? 'إزالة ' + serviceNames[id] + ' من ملخص المشروع' : 'إضافة ' + serviceNames[id] + ' إلى ملخص المشروع');
       }
     });
     $$('.s-tile[data-sv-add]').forEach((tile) => tile.setAttribute('aria-pressed', String(ids.includes(tile.dataset.svAdd))));
@@ -287,8 +294,8 @@
       $$('.s-stack').forEach((item) => item.classList.toggle('is-used', item.contains(stack)));
       const label = stack.firstChild;
       if (label?.nodeType === Node.TEXT_NODE) {
-        label.textContent = 'Added to your brief ';
-        setTimeout(() => { label.textContent = 'Use this mix '; }, 2200);
+        label.textContent = arabic ? 'أُضيفت إلى ملخص مشروعك ' : 'Added to your brief ';
+        setTimeout(() => { label.textContent = arabic ? 'أضف هذه الخدمات ' : 'Use this mix '; }, 2200);
       }
       render();
       return;

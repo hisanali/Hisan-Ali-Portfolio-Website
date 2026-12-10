@@ -76,6 +76,13 @@ for (const [path, markers] of [['ar/uae/', ['dir="rtl"', 'class="d-bar"', '/ar/a
   const html = await page.text();
   assert(markers.every((marker) => html.includes(marker)) && !html.includes('class="ua-header'), `/${path} is not on the Open Desk page system`);
 }
+const legacyServices = await fetch('https://hisanali.com/services/?lang=ar&service=seo', {redirect: 'manual'});
+assert([301, 308].includes(legacyServices.status), 'Legacy Arabic Services must permanently redirect');
+const servicesLocation = new URL(legacyServices.headers.get('location'), legacyServices.url);
+assert(servicesLocation.pathname === '/ar/services/' && servicesLocation.searchParams.get('service') === 'seo' && !servicesLocation.searchParams.has('lang'), 'Arabic Services redirect lost its destination or enquiry context');
+const arabicServices = await fetch('https://hisanali.com/ar/services/');
+const servicesHtml = await arabicServices.text();
+assert(arabicServices.ok && servicesHtml.includes('rel="canonical" href="https://hisanali.com/ar/services/"') && servicesHtml.includes('hreflang="en" href="https://hisanali.com/services/"') && servicesHtml.includes('dir="rtl"') && servicesHtml.includes('data-sv-add'), 'Arabic Services catalogue is missing from the live HTML');
 const missing = await fetch(`https://hisanali.com/no-such-page-${Date.now()}/`);
 assert(missing.status === 404 && (await missing.text()).includes('/desk/error.css'), `Missing pages return ${missing.status} without the error page`);
 console.log('Production assets verified; Vercel fallback enabled.');

@@ -1,6 +1,7 @@
 """Build Arabic market guides and contact from their English page bodies."""
 import json
 import re
+import sys
 from html import escape, unescape
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
@@ -46,6 +47,68 @@ def localized(markup, words):
             return re.sub(r'\b(href|title|aria-label|placeholder|alt)="([^"]*)"', attribute, raw)
         return text(match)
     return re.sub(r'<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>|<[^>]+>|[^<]+', token, markup, flags=re.S)
+
+
+
+def render_services():
+    """Use the English catalogue, including its brief-builder data, as the source."""
+    words = shared | json.loads((locale / 'pages/services.json').read_text())
+    source = (root / 'services/index.html').read_text()
+    en_url = 'https://hisanali.com/services/'
+    ar_url = 'https://hisanali.com/ar/services/'
+    source = source.replace('<html lang="en"', '<html lang="ar" dir="rtl"', 1)
+    source = source.replace(f'<link rel="canonical" href="{en_url}">', f'<link rel="canonical" href="{ar_url}">', 1)
+    source = re.sub(r'<title>(.*?)</title>', lambda m: '<title>' + escape(words[unescape(m[1])]) + '</title>', source, count=1)
+
+    def meta(match):
+        field, value = match[1], unescape(match[2])
+        if field in ('og:url', 'twitter:url'):
+            value = ar_url
+        elif field in ('description', 'og:title', 'og:description', 'og:site_name', 'twitter:title', 'twitter:description'):
+            value = words[value]
+        else:
+            return match[0]
+        return match[0].replace('content="' + match[2] + '"', 'content="' + escape(value, quote=True) + '"')
+    source = re.sub(r'<meta (?:name|property)="([^"]+)" content="([^"]*)">', meta, source)
+    source = source.replace('</head>', '<meta property="og:locale" content="ar_OM"><link rel="stylesheet" href="/desk/arabic-reader.css"></head>', 1)
+
+    def schema(value, key=''):
+        if isinstance(value, dict):
+            return {name: schema(item, name) for name, item in value.items()}
+        if isinstance(value, list):
+            return [schema(item) for item in value]
+        if isinstance(value, str):
+            if key == 'item' and value == 'https://hisanali.com/':
+                return 'https://hisanali.com/ar/'
+            if value.startswith(en_url):
+                return ar_url + value[len(en_url):]
+            if key in ('name', 'description', 'text', 'serviceType'):
+                return words[value]
+        return value
+
+    def script(opening, data):
+        return opening + json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c') + '</script>'
+
+    source = re.sub(r'(<script type="application/ld\+json">)(.*?)</script>',
+                    lambda m: script(m[1], schema(json.loads(m[2]))), source, flags=re.S)
+    main = re.search(r'<main\b.*?</main>', source, re.S)
+    body = localized(main[0], words)
+
+    def brief_builder(match):
+        data = json.loads(match[2])
+        # Keep service IDs, contact slugs and goal values identical in both languages.
+        for group, fields in [('services', ('name', 'short', 'stage')), ('goals', ('label', 'phrase', 'why'))]:
+            for item in data[group].values():
+                for field in fields:
+                    item[field] = words[item[field]]
+        return script(match[1], data)
+    body = re.sub(r'(<script type="application/json" id="sv-data">)(.*?)</script>', brief_builder, body, flags=re.S)
+    return source[:main.start()] + body + source[main.end():]
+
+
+if '--services' in sys.argv[1:]:
+    sys.stdout.write(render_services())
+    sys.exit(0)
 
 
 for market in ('contact', 'uae', 'ksa', 'qatar', 'kuwait', 'bahrain'):

@@ -121,12 +121,12 @@ export const sections: Section[] = [
 // Arabic pages: the same desk in Arabic. Services and the Gulf menu lead to Arabic pages;
 // Other sections use their page-specific Arabic reading mode.
 const arSections: Section[] = [
-  { key: 'services', label: 'الخدمات', href: '/services/?lang=ar', note: 'سيو وإعلانات ووسائل تواصل', icon: 'services', color: '#2343ee', menu: [
+  { key: 'services', label: 'الخدمات', href: '/ar/services/', note: 'سيو وإعلانات ووسائل تواصل', icon: 'services', color: '#2343ee', menu: [
     { label: 'تحسين محركات البحث في عُمان', href: '/ar/seo-oman/' },
     { label: 'إعلانات جوجل في عُمان', href: '/ar/google-ads-oman/' },
     { label: 'إدارة وسائل التواصل في عُمان', href: '/ar/social-media-oman/' },
     'rule',
-    { label: 'كل الخدمات', href: '/services/?lang=ar' }
+    { label: 'كل الخدمات', href: '/ar/services/' }
   ] },
   { key: 'gcc', label: 'الخليج', href: '/ar/#gcc-markets', note: 'التسويق في دول الخليج', icon: 'globe', color: '#14b886', ink: '#0d1122', menu: [
     { label: 'الإمارات', href: '/ar/uae/' },
@@ -232,7 +232,8 @@ for (const section of arSections) {
     if (item === 'rule') return item;
     if ('heading' in item) return { heading: menuLabels[item.heading] };
     const url = new URL(item.href, 'https://hisanali.com');
-    url.searchParams.set('lang', 'ar');
+    if (url.pathname === '/services/') url.pathname = '/ar/services/';
+    else url.searchParams.set('lang', 'ar');
     return { label: menuLabels[item.label], href: url.pathname + url.search + url.hash };
   });
   const regional = section.menu?.filter(item => typeof item === 'object' && 'href' in item && item.href.startsWith('/ar/')) || [];
@@ -242,7 +243,7 @@ for (const section of arSections) {
 function activeKeyAr(pathname: string) {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   if (/^\/ar\/(uae|ksa|qatar|bahrain|kuwait)\//.test(path)) return 'gcc';
-  if (/^\/ar\/(seo|google-ads|social-media)-oman\//.test(path)) return 'services';
+  if (path === '/ar/services/' || /^\/ar\/(seo|google-ads|social-media)-oman\//.test(path)) return 'services';
   if (path.startsWith('/ar/tools/')) return 'tools';
   if (path.startsWith('/ar/blog/')) return 'insights';
   return '';
@@ -380,7 +381,7 @@ export const deskFooterAr = `<footer class="d-foot">
       </div>
       <nav aria-label="صفحات عربية"><h2>بالعربية</h2><a href="/ar/">الرئيسية</a><a href="/ar/seo-oman/">السيو في عُمان</a><a href="/ar/google-ads-oman/">إعلانات جوجل</a><a href="/ar/social-media-oman/">وسائل التواصل</a><a href="/ar/tools/whatsapp-link-generator/">رابط واتساب</a><a href="/ar/tools/qr-code-generator/">رمز QR</a><a href="/ar/tools/keyword-hashtag-builder/">الوسوم</a><a href="/ar/tools/image-to-pdf/">الصور إلى PDF</a><a href="/ar/#ar-guides">أدلة بالعربية</a></nav>
       <nav aria-label="دول الخليج"><h2>دول الخليج</h2><a href="/ar/uae/">الإمارات</a><a href="/ar/ksa/">السعودية</a><a href="/ar/qatar/">قطر</a><a href="/ar/bahrain/">البحرين</a><a href="/ar/kuwait/">الكويت</a></nav>
-      <nav aria-label="تصفّح الموقع"><h2>تصفّح الموقع</h2><a href="/work/?lang=ar">الأعمال</a><a href="/templates/?lang=ar">القوالب</a><a href="/services/?lang=ar">الخدمات</a><a href="/blog/?lang=ar">المقالات</a><a href="/tools/?lang=ar">الأدوات</a><a href="/games/?lang=ar">الألعاب</a><a href="/about/?lang=ar">نبذة عني</a><a href="/ar/contact/">تواصل معي</a></nav>
+      <nav aria-label="تصفّح الموقع"><h2>تصفّح الموقع</h2><a href="/work/?lang=ar">الأعمال</a><a href="/templates/?lang=ar">القوالب</a><a href="/ar/services/">الخدمات</a><a href="/blog/?lang=ar">المقالات</a><a href="/tools/?lang=ar">الأدوات</a><a href="/games/?lang=ar">الألعاب</a><a href="/about/?lang=ar">نبذة عني</a><a href="/ar/contact/">تواصل معي</a></nav>
     </div>
     <div class="d-foot-low">
       <span>© 2026 حسان علي · مسقط، عُمان</span>

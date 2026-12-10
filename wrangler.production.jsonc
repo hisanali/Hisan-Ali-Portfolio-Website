@@ -14,6 +14,7 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/gcc/oman/",
+      "/services/",
       "/admin",
       "/admin/*",
       "/api/*"

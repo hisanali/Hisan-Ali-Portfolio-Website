@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,12 @@ await writeFile(path.join(projectRoot, 'ar/index.html'), applyDeskShell(arabicHo
 // the error page: served for any address with no page, by the Cloudflare Worker and by Vercel
 const sourceMissing = await readFile(path.join(projectRoot, '404-desk.html'), 'utf8');
 await writeFile(path.join(projectRoot, '404.html'), applyDeskShell(sourceMissing, '/404'), 'utf8');
+
+// Render the native Arabic catalogue before the directory pass applies its Arabic shell.
+const servicesDirectory = path.join(projectRoot, 'ar', 'services');
+const arabicServices = execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-interiors.py'), '--services'], { encoding: 'utf8' });
+await mkdir(servicesDirectory, { recursive: true });
+await writeFile(path.join(servicesDirectory, 'index.html'), arabicServices, 'utf8');
 
 let renderedPages = 1;
 

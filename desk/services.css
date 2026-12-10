@@ -69,3 +69,13 @@
 [dir="rtl"] .ba-layer.is-before .ba-tag { left: auto; right: 16px; }
 [dir="rtl"] .ba-layer.is-after .ba-tag { right: auto; left: 16px; }
 [dir="rtl"] .ba-k, [dir="rtl"] .ba-bar em, [dir="rtl"] .ba-cap small, [dir="rtl"] .ba-tag { letter-spacing: 0; font-family: var(--f-body); }
+
+/* Give Arabic letterforms room between lines and align list markers with the text. */
+[dir="rtl"] .s-page :is(.pg-h1, .d-h2, .s-card h3, .s-cat-head h3) {
+  line-height: 1.38;
+  letter-spacing: normal;
+}
+[dir="rtl"] .s-page .pg-list li { padding-inline: 26px 0; }
+[dir="rtl"] .s-page .pg-list li::before { left: auto; inset-inline-start: 2px; }
+/* The reveal handle tracks a physical percentage from the left in either language. */
+[dir="rtl"] .ba-range { direction: ltr; }

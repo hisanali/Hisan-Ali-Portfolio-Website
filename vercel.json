@@ -23,6 +23,12 @@
   ],
   "redirects": [
     {
+      "source": "/services/",
+      "has": [{ "type": "query", "key": "lang", "value": "ar" }],
+      "destination": "/ar/services/",
+      "permanent": true
+    },
+    {
       "source": "/home/",
       "destination": "/",
       "permanent": true
