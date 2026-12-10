@@ -11,6 +11,7 @@ try {
   await build({
     entryPoints: {
       content: 'app/insights/content.ts',
+      overview: 'app/insights/report-overview.ts',
       catalogue: 'app/insights/content-catalog.ts',
       queue: 'app/insights/inbox.ts',
     },
@@ -117,6 +118,25 @@ try {
   const withoutGoogle = await topEnquiryPages(period, null, false);
   assert.equal(withoutGoogle.pages[0].total, 8);
   assert.equal(withoutGoogle.pages[0].views.status, 'unavailable');
+  const { recentPageViews } = await import(pathToFileURL(join(dir, 'overview.mjs')));
+  const stamp = new Date().toISOString();
+  globalThis.fetch = async url => {
+    const endpoint = new URL(url), params = endpoint.searchParams;
+    assert.ok(endpoint.pathname.endsWith('/portfolio_activity'));
+    assert.equal(params.get('select'),'page,device,received_at');
+    assert.equal(params.get('event_name'),'eq.page_view');
+    assert.equal(params.get('or'),'(metadata->>environment.is.null,metadata->>environment.neq.local-preview)');
+    assert.equal(params.get('order'),'received_at.desc,id.desc');
+    assert.equal(params.get('limit'),'3');
+    assert.ok(Math.abs(Date.now() - Date.parse(params.get('received_at').slice(4)) - 1800000) < 2000);
+    return Response.json([{page:'/contact/', device:'mobile', received_at:stamp, session_id:'private'}]);
+  };
+  const recent = await recentPageViews(false);
+  assert.deepEqual(Object.keys(recent.rows[0]).sort(), ['device','page','received_at','title']);
+  assert.equal(recent.rows[0].page,'/contact/');
+  globalThis.fetch = async () => new Response('Unavailable',{status:503});
+  await assert.rejects(recentPageViews(false));
+  assert.equal((await recentPageViews(true)).rows.length,3);
   console.log('Passed catalogue, dates, source aliases, report coverage and independent provider failures.');
 } finally {
   globalThis.fetch = originalFetch;

@@ -158,22 +158,30 @@ export async function loadInboxPage({ page, filter, q, scope, receipt }: ReturnT
   };
 }
 
-export async function attentionRows(today: string) {
-  async function read(due: boolean) {
+export async function attentionRows(today: string, order: 'priority' | 'latest' = 'priority') {
+  async function read(group: 'due' | 'reply' | 'latest') {
     const query = visibleEnquiries();
-    query.set('select', 'id,created_at,due_on,first_replied_at,status,details');
-    query.set('status', due ? statuses.open : 'in.(new,read)');
-    if (due) query.set('due_on', 'lte.' + today);
-    else query.set('first_replied_at', 'is.null');
-    query.set('order', (due ? 'due_on.asc,' : '') + 'created_at.asc,id.asc');
+    query.set('select', 'id,created_at,due_on,details');
+    if (group === 'latest') {
+      query.set('status', 'neq.spam');
+      query.set('order', 'created_at.desc,id.desc');
+    } else if (group === 'due') {
+      query.set('status', statuses.open);
+      query.set('due_on', 'lte.' + today);
+      query.set('order', 'due_on.asc,created_at.asc,id.asc');
+    } else {
+      query.set('status', 'in.(new,read)');
+      query.set('first_replied_at', 'is.null');
+      query.set('order', 'created_at.asc,id.asc');
+    }
     query.set('limit', '3');
     const response = await enquiryResponse('?' + query);
     if (!response.ok) throw new Error('Priority enquiries unavailable');
     return await response.json() as {id: string; created_at: string; due_on: string | null; details: Record<string,string>}[];
   }
-  const [due, replies] = await Promise.all([read(true), read(false)]);
+  const rows = order === 'latest' ? await read('latest') : (await Promise.all([read('due'), read('reply')])).flat();
   const seen = new Set<string>();
-  return [...due, ...replies].filter(row => {
+  return rows.filter(row => {
     if (seen.has(row.id)) return false;
     seen.add(row.id);
     return true;

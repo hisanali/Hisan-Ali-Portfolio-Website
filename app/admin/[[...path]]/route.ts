@@ -2,7 +2,7 @@ import { visitWorker } from '../../insights/visit-worker';
 import { connectionsShell, sheetShell } from '../../insights/manage-shell';
 import { checkConnections, connectionSelection, demoSheet, needsGoogle } from '../../insights/connections';
 import { overviewShell } from '../../insights/overview-shell';
-import { reportOverview } from '../../insights/report-overview';
+import { recentPageViews, reportOverview } from '../../insights/report-overview';
 import { reportItems } from '../../insights/report-directory';
 import { contentItems, contentPeriod } from '../../insights/content-catalog';
 import { contentLibrary, itemMetrics, topEnquiryPages } from '../../insights/content';
@@ -36,7 +36,7 @@ function redirect(path: string, cookies: string[] = []) {
 function returnQuery(url: URL) {
   // Always return to /admin/. Carry only workspace selections through the OAuth round trip.
   const selection = new URLSearchParams();
-  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'filter', 'visit', 'receipt']) {
+  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'filter', 'visit', 'receipt', 'queue']) {
     const value = url.searchParams.get(key);
     if (value && value.length <= 240) selection.set(key, value);
   }
@@ -120,9 +120,16 @@ export async function GET(request: Request, { params }: Params) {
   }
   if (route === 'attention') {
     if (!demo && !session) return json({ error: 'Sign in to see priority enquiries.' }, 401);
+    const order = url.searchParams.get('order') ?? 'priority';
+    if (order !== 'priority' && order !== 'latest') return json({error:'Unknown enquiry order.'}, 400);
     const today = muscatDate();
-    try { return json({ today, rows: demo ? demoEnquiries().rows : await attentionRows(today) }); }
-    catch { return json({ error: 'Priority enquiries are unavailable.' }, 503); }
+    try { return json({today, rows: demo ? demoEnquiries().rows : await attentionRows(today, order)}); }
+    catch { return json({error:'Enquiries are unavailable.'}, 503); }
+  }
+  if (route === 'recent-views') {
+    if (!demo && !session) return json({error:'Sign in to see recent page views.'}, 401);
+    try { return json(await recentPageViews(demo)); }
+    catch { return json({error:'Recent page views are unavailable.'}, 503); }
   }
   if (route === 'overview') {
     if (!demo && !session) return json({ error: 'Sign in to view reports.' }, 401);

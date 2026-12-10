@@ -227,8 +227,12 @@
   }
   function previewAttention(data) {
     const due = row => row.due_on && row.due_on <= data.today ? row.due_on : '9999';
-    return previewRows(data.rows, data.today)
-      .filter(row => ['new','read','contacted','qualified'].includes(row.status))
+    const rows = previewRows(data.rows, data.today);
+    if ($('enquiry-order').value === 'latest') {
+      return rows.filter(row => row.status !== 'spam')
+        .sort((a,b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)).slice(0,3);
+    }
+    return rows.filter(row => ['new','read','contacted','qualified'].includes(row.status))
       .filter(row => due(row) !== '9999' || (['new','read'].includes(row.status) && !row.first_replied_at))
       .sort((a,b) => due(a).localeCompare(due(b)) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
       .slice(0,3);
@@ -241,6 +245,7 @@
   function renderAttention(data) {
     const list = $('attention-list');
     const rows = demo ? previewAttention(data) : data.rows;
+    const latest = $('enquiry-order').value === 'latest';
     list.replaceChildren();
     for (const row of rows) {
       const d = row.details || {};
@@ -255,8 +260,9 @@
       const sender = element('small', [d.name || 'Sender unknown', service].filter(Boolean).join(' · '));
       sender.dir = 'auto';
       text.append(subject, sender);
-      let when = 'Waiting ' + compactAge(Date.now() - Date.parse(row.created_at));
-      if (row.due_on && row.due_on <= data.today) {
+      const age = compactAge(Date.now() - Date.parse(row.created_at));
+      let when = latest ? age + ' ago' : 'Waiting ' + age;
+      if (!latest && row.due_on && row.due_on <= data.today) {
         const days = Math.round((Date.parse(data.today) - Date.parse(row.due_on)) / 86400000);
         when = days ? days + 'd overdue' : 'Due today';
         art.setAttribute('data-urgent', '');
@@ -264,7 +270,7 @@
       link.append(art, text, element('span', when, 'row-timing'));
       list.append(link);
     }
-    if (!rows.length) list.append(element('p','No replies or follow-ups due.'));
+    if (!rows.length) list.append(element('p',latest ? 'No enquiries received yet.' : 'No replies or follow-ups due.'));
   }
   async function loadList(id, endpoint, params, controller, render, errorText) {
     const list = $(id);
@@ -282,6 +288,54 @@
     } finally {
       if (!controller.signal.aborted) list.setAttribute('aria-busy', 'false');
     }
+  }
+  let queueRequest;
+  function loadQueue() {
+    queueRequest?.abort();
+    queueRequest = new AbortController();
+    const order = $('enquiry-order').value;
+    const params = new URLSearchParams({order, ...(demo ? {demo: '1'} : {})});
+    return loadList('attention-list', 'attention', params, queueRequest, renderAttention, 'Enquiries unavailable. Refresh to retry.');
+  }
+
+  const muscatTime = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', timeZone:'Asia/Muscat'});
+  const deviceLabels = {mobile:'Mobile', tablet:'Tablet', desktop:'Desktop'};
+  let recentRequest;
+  async function loadRecent() {
+    if (document.hidden || recentRequest) return;
+    recentRequest = true;
+    const list = $('recent-page-list');
+    list.setAttribute('aria-busy', 'true');
+    try {
+      const result = await fetch('/admin/recent-views/' + (demo ? '?demo=1' : ''), {cache:'no-store', signal:AbortSignal.timeout(12000)});
+      if (!result.ok) throw Error();
+      const {rows} = await result.json();
+      const items = rows.map(row => {
+        const item = element('li');
+        const symbol = element('span', null, 'view-device');
+        const device = Object.hasOwn(deviceLabels,row.device) ? row.device : null;
+        symbol.innerHTML = window.portfolioWorkspace.icon(device || 'pages');
+        const copy = element('span', null, 'row-copy');
+        const title = element('b', row.title || row.page);
+        title.dir = 'auto';
+        const note = row.title ? (deviceLabels[device] || 'Device unknown') + ' · ' + row.page : (deviceLabels[device] || 'Device unknown');
+        copy.append(title, element('small', note));
+        const time = element('time', muscatTime.format(new Date(row.received_at)));
+        time.dateTime = row.received_at;
+        item.append(symbol, copy, time);
+        return item;
+      });
+      list.replaceChildren(...(items.length ? items : [element('li','No page views recorded in the last 30 minutes.')]));
+    } catch {
+      list.replaceChildren(element('li','Page views unavailable. Retrying automatically.'));
+    } finally {
+      recentRequest = false;
+      list.setAttribute('aria-busy', 'false');
+    }
+  }
+  function refreshLiveActivity() {
+    loadLive();
+    loadRecent();
   }
   function renderPages(data) {
     const list = $('top-pages-list');
@@ -326,8 +380,9 @@
     if (unassigned) notes.push(count.format(unassigned) + ' without a matched page');
     $('top-pages-note').textContent = notes.join(' · ');
   }
-  let active;
+  let active, lastOverviewRefresh = 0;
   async function load() {
+    lastOverviewRefresh = Date.now();
     active?.abort();
     const controller = new AbortController();
     active = controller;
@@ -335,7 +390,8 @@
     const days = ['7', '28', '90'].includes(params.get('days')) ? params.get('days') : '28';
     setReportLinks(days, params.get('through'));
     loadWebsite(days, controller);
-    loadLive();
+    refreshLiveActivity();
+    $('enquiry-order').value = params.get('queue') === 'latest' ? 'latest' : 'priority';
     $('report-days').value = days;
     $('report-error').hidden = true;
     $('report-status').textContent = 'Loading reports…';
@@ -352,7 +408,7 @@
       ...(demo ? { demo: '1' } : {}),
     });
     $('top-pages-note').textContent = '';
-    loadList('attention-list', 'attention', new URLSearchParams(demo ? {demo: '1'} : {}), controller, renderAttention, 'Priority enquiries unavailable. Refresh to retry.');
+    loadQueue();
     loadList('top-pages-list', 'top-pages', query, controller, renderPages, 'Page attribution unavailable. Refresh to retry.');
     try {
       const response = await fetch('/admin/overview/?' + query, {
@@ -393,6 +449,13 @@
       $('report-status').textContent = '';
     }
   }
+  $('enquiry-order').onchange = () => {
+    const url = new URL(location.href);
+    if ($('enquiry-order').value === 'latest') url.searchParams.set('queue', 'latest');
+    else url.searchParams.delete('queue');
+    history.replaceState(history.state, '', url);
+    loadQueue();
+  };
   $('report-days').onchange = () => {
     const u = new URL(location.href);
     u.searchParams.set('days', $('report-days').value);
@@ -404,7 +467,11 @@
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) load();
   });
-  setInterval(loadLive, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); });
+  setInterval(refreshLiveActivity, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (Date.now() - lastOverviewRefresh >= 30000) load();
+    else refreshLiveActivity();
+  });
   load();
 })();

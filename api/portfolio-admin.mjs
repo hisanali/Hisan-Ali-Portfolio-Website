@@ -1677,8 +1677,10 @@ function overviewShell(mode) {
 <p id="report-error" role="status" hidden></p>
 <div class="overview-focus">
 <section class="traffic-summary signal-panel" aria-labelledby="traffic-title"><div class="traffic-head"><h2 id="traffic-title">Website traffic</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
-<section class="priority-enquiries" aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Next enquiries</h2><a class="section-link" href="/admin/?view=enquiries${suffix}">Inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
+<section class="priority-enquiries" aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Enquiry inbox</h2><select id="enquiry-order" aria-label="Enquiry order" aria-controls="attention-list"><option value="priority">Priority</option><option value="latest">Latest</option></select><a class="section-link" href="/admin/?view=enquiries${suffix}">Inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
 <a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a></section>
+<section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref("live", demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
+<p class="recent-window">Last 30 minutes \xB7 Oman time</p><ul id="recent-page-list" aria-busy="true"><li>Loading page views\u2026</li></ul></section>
 <details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Visit alerts<span>Manage</span></summary><div><p id="alerts-status" role="status">Get a notification on this device when a visit starts.</p><button class="secondary" id="alerts-toggle" type="button" hidden>Turn on alerts</button> <button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
 </div>
 <div class="overview-lists">
@@ -1692,18 +1694,6 @@ function overviewShell(mode) {
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
 <section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
 <span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js"></script></body></html>`;
-}
-
-// app/insights/report-overview.ts
-async function reportOverview(period, demo) {
-  const today = muscatDate();
-  if (demo) return { period, today, rows: demoEnquiries().rows };
-  const response = await portfolioRestResponse("rpc/portfolio_report_overview", "POST", {
-    p_start: period.start,
-    p_end: period.end
-  });
-  if (!response.ok) throw new Error("Report storage unavailable");
-  return { period, today, summary: await response.json() };
 }
 
 // desk/find.json
@@ -2071,6 +2061,47 @@ function contentScope(url) {
   const source = url.searchParams.get("source");
   if (source !== "unassigned" && !contentItems.has(source)) throw new Error("Unknown content item.");
   return { source, ...contentPeriod(url) };
+}
+
+// app/insights/report-overview.ts
+async function reportOverview(period, demo) {
+  const today = muscatDate();
+  if (demo) return { period, today, rows: demoEnquiries().rows };
+  const response = await portfolioRestResponse("rpc/portfolio_report_overview", "POST", {
+    p_start: period.start,
+    p_end: period.end
+  });
+  if (!response.ok) throw new Error("Report storage unavailable");
+  return { period, today, summary: await response.json() };
+}
+async function recentPageViews(demo) {
+  const now = Date.now();
+  let rows;
+  if (demo) {
+    rows = [
+      { page: "/contact/", device: "mobile", received_at: new Date(now - 95e3).toISOString() },
+      { page: "/gcc/", device: "mobile", received_at: new Date(now - 18e4).toISOString() },
+      { page: "/seo-expert-oman/", device: "desktop", received_at: new Date(now - 4e5).toISOString() }
+    ];
+  } else {
+    const query = new URLSearchParams({
+      select: "page,device,received_at",
+      event_name: "eq.page_view",
+      received_at: "gte." + new Date(now - 30 * 6e4).toISOString(),
+      or: "(metadata->>environment.is.null,metadata->>environment.neq.local-preview)",
+      order: "received_at.desc,id.desc",
+      limit: "3"
+    });
+    const response = await portfolioRestResponse("portfolio_activity?" + query);
+    if (!response.ok) throw new Error("Recent page views unavailable");
+    rows = await response.json();
+  }
+  return { rows: rows.map(({ page, device, received_at }) => ({
+    page,
+    device,
+    received_at,
+    title: contentItems.get(page)?.title || (page === "/" ? "Home" : "")
+  })) };
 }
 
 // app/insights/content.ts
@@ -2548,22 +2579,30 @@ async function loadInboxPage({ page, filter, q, scope, receipt }) {
     generatedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
-async function attentionRows(today) {
-  async function read(due2) {
+async function attentionRows(today, order = "priority") {
+  async function read(group) {
     const query = visibleEnquiries();
-    query.set("select", "id,created_at,due_on,first_replied_at,status,details");
-    query.set("status", due2 ? statuses.open : "in.(new,read)");
-    if (due2) query.set("due_on", "lte." + today);
-    else query.set("first_replied_at", "is.null");
-    query.set("order", (due2 ? "due_on.asc," : "") + "created_at.asc,id.asc");
+    query.set("select", "id,created_at,due_on,details");
+    if (group === "latest") {
+      query.set("status", "neq.spam");
+      query.set("order", "created_at.desc,id.desc");
+    } else if (group === "due") {
+      query.set("status", statuses.open);
+      query.set("due_on", "lte." + today);
+      query.set("order", "due_on.asc,created_at.asc,id.asc");
+    } else {
+      query.set("status", "in.(new,read)");
+      query.set("first_replied_at", "is.null");
+      query.set("order", "created_at.asc,id.asc");
+    }
     query.set("limit", "3");
     const response = await enquiryResponse("?" + query);
     if (!response.ok) throw new Error("Priority enquiries unavailable");
     return await response.json();
   }
-  const [due, replies] = await Promise.all([read(true), read(false)]);
+  const rows = order === "latest" ? await read("latest") : (await Promise.all([read("due"), read("reply")])).flat();
   const seen = /* @__PURE__ */ new Set();
-  return [...due, ...replies].filter((row) => {
+  return rows.filter((row) => {
     if (seen.has(row.id)) return false;
     seen.add(row.id);
     return true;
@@ -2682,7 +2721,7 @@ function redirect(path, cookies = []) {
 }
 function returnQuery(url) {
   const selection = new URLSearchParams();
-  for (const key of ["view", "report", "item", "source", "section", "days", "through", "filter", "visit", "receipt"]) {
+  for (const key of ["view", "report", "item", "source", "section", "days", "through", "filter", "visit", "receipt", "queue"]) {
     const value = url.searchParams.get(key);
     if (value && value.length <= 240) selection.set(key, value);
   }
@@ -2771,11 +2810,21 @@ async function GET(request, { params }) {
   }
   if (route === "attention") {
     if (!demo && !session) return json({ error: "Sign in to see priority enquiries." }, 401);
+    const order = url.searchParams.get("order") ?? "priority";
+    if (order !== "priority" && order !== "latest") return json({ error: "Unknown enquiry order." }, 400);
     const today = muscatDate();
     try {
-      return json({ today, rows: demo ? demoEnquiries().rows : await attentionRows(today) });
+      return json({ today, rows: demo ? demoEnquiries().rows : await attentionRows(today, order) });
     } catch {
-      return json({ error: "Priority enquiries are unavailable." }, 503);
+      return json({ error: "Enquiries are unavailable." }, 503);
+    }
+  }
+  if (route === "recent-views") {
+    if (!demo && !session) return json({ error: "Sign in to see recent page views." }, 401);
+    try {
+      return json(await recentPageViews(demo));
+    } catch {
+      return json({ error: "Recent page views are unavailable." }, 503);
     }
   }
   if (route === "overview") {
