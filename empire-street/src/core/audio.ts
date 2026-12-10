@@ -125,6 +125,21 @@ export class AudioSystem {
     [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.16, i * 0.09));
     this.haptic(40);
   }
+  private lastBuskerBeat = -1;
+  private buskerNotes = [196, 246.94, 293.66, 392, 164.81, 246.94, 329.63, 293.66,
+    130.81, 196, 261.63, 329.63, 146.83, 220, 293.66, 369.99];
+
+  gardenGuitar(x: number, z: number, seconds: number) {
+    if (!this.musicOn || !this.sfxOn || Math.abs(x) > 7 || Math.abs(z) > 7) return;
+    const volume = .075 * Math.max(0, 1 - Math.hypot(x, z) / 7);
+    const beat = Math.floor(seconds * 1.6);
+    if (!volume || beat === this.lastBuskerBeat) return;
+    this.lastBuskerBeat = beat;
+    const note = this.buskerNotes[beat % this.buskerNotes.length];
+    this.tone(note, .53, 'triangle', volume);
+    this.tone(note * 2, .16, 'sine', volume * .28, .008);
+  }
+
   gardenNote(frequency: number) {
     this.tone(frequency, 0.65, 'sine', 0.14);
     this.tone(frequency * 2, 0.32, 'sine', 0.04);

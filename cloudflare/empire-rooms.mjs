@@ -1,6 +1,7 @@
+import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
 import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
-import { DRIVE, nearCar, atHome } from '../empire-street/src/online/home-car.ts';
+import { DRIVE, nearCar, atHome, besideCar, homeCar, HOUSE_BAYS } from '../empire-street/src/online/home-car.ts';
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
@@ -77,6 +78,25 @@ export class EmpireRoom {
       }
     }
   }
+  // Allocate by live arrival order. Reserve spots during automatic host handover so
+  // the order in which the browsers reconnect cannot swap their cars.
+  freeBay(members) {
+    const used = new Set(members.map(p => p.car?.bay ?? (p.homeCars && !p.houseBays ? 'driveway' : undefined)));
+    for (const row of this.sql.exec('SELECT spot FROM car_handoff WHERE until_ms>?', Date.now()))
+      used.add(JSON.parse(row.spot).bay);
+    return HOUSE_BAYS.find(bay => !used.has(bay));
+  }
+  fillHouseBays() {
+    const sockets = this.sockets();
+    const members = sockets.map(ws => ws.deserializeAttachment());
+    const waiting = members.filter(p => p.houseBays && !p.car).sort((a,b) => a.bayOrder-b.bayOrder);
+    for (const member of waiting) {
+      const bay = this.freeBay(members);
+      if (!bay) break;
+      member.car = homeCar(bay);
+      this.updateCar(sockets[members.indexOf(member)], member.car);
+    }
+  }
   updateCar(ownerSocket, car) {
     const a = ownerSocket.deserializeAttachment();
     ownerSocket.serializeAttachment({ ...a, car });
@@ -93,17 +113,18 @@ export class EmpireRoom {
     const peer = sockets.find(peer => peer.deserializeAttachment().number === m.owner);
     if (!peer || !a.homeCars || !a.pose) return;
     const owner = peer.deserializeAttachment();
+    if (owner.houseBays && !owner.car) return send(s,{type:'carUnavailable'});
     const car = owner.car || { ...DRIVE, driving: false };
     const occupied = all.some(p => p.driver === a.number || p.car?.guest === a.number);
     let next;
     if (m.action === 'drive' && a.number === owner.number && !car.driving && !a.driver && !occupied &&
-        nearCar(a.pose, car) && (!atHome(car) || !all.some(p => p.number !== a.number && p.car && !atHome(p.car) && nearCar(p.car, car, 3.5)))) {
+        besideCar(a.pose, car) && (!atHome(car) || !all.some(p => p.number !== a.number && p.car && !atHome(p.car) && nearCar(p.car, car, 3.5)))) {
       const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       if (world && JSON.parse(world).home?.built?.car) next = { ...car, driving: true };
     } else if (m.action === 'park' && a.number === owner.number && car.driving) {
       next = { ...car, driving: false, guest: undefined };
     } else if (m.action === 'join' && a.number !== owner.number && car.driving && !car.guest &&
-        !occupied && !a.car?.driving && !a.driver && nearCar(a.pose,car)) {
+        !occupied && !a.car?.driving && !a.driver && besideCar(a.pose,car)) {
       next = { ...car, guest: a.number };
     } else if (m.action === 'exit' && car.guest === a.number) {
       next = { ...car, guest: undefined };
@@ -111,11 +132,39 @@ export class EmpireRoom {
     if (next) this.updateCar(peer,next);
     else send(s,{type:'carUnavailable'});
   }
+  takeRest(socket, player, event) {
+    if (!Number.isSafeInteger(event.request)) return;
+    const old = restById(player.rest);
+    const requested = restById(event.id);
+    let spot;
+    if (event.id !== null) {
+      if (!requested || !player.pose || player.driver || player.car?.driving || player.water ||
+          !canReachSpot(player.pose, requested)) return send(socket,{type:'restBusy', request:event.request});
+      if (requested.kind !== 'beach') {
+        const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
+        const built = world && JSON.parse(world).home?.built;
+        if (!built?.[requested.kind === 'bed' ? 'bedroom' : 'bathroom'])
+          return send(socket,{type:'restBusy', request:event.request});
+      }
+      const others = this.sockets().filter(peer => peer !== socket).map(peer => peer.deserializeAttachment());
+      const free = candidate => !others.some(p => p.rest === candidate.id ||
+        (candidate.kind==='beach' && !p.rest && p.pose && Math.hypot(p.pose.x-candidate.x,p.pose.z-candidate.z)<.035));
+      spot = free(requested) ? requested : sharedSpots.find(candidate =>
+        candidate.group===requested.group && free(candidate) && canReachSpot(player.pose,candidate));
+      if (!spot) return send(socket,{type:'restBusy',request:event.request});
+    }
+    const pose = spot ? {x:spot.x,y:spot.y,z:spot.z,rot:spot.rot,stride:0}
+      : old ? {...player.pose,...restExit(old),stride:0} : player.pose;
+    socket.serializeAttachment({...player, rest:spot?.id, pose});
+    this.broadcast({type:'rest',number:player.number,id:spot?.id ?? null,pose,request:event.request});
+    // Older clients still receive an ordinary position at the occupied seat.
+    if (pose) this.broadcast({type:'pose',number:player.number,pose,rest:spot?.id},socket);
+  }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction, driver, bikeSeats, braking, car, water } = s.deserializeAttachment();
+      const { number, profile, pose, reaction, driver, bikeSeats, braking, car, water, rest } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, driver, bikeSeats, braking, car, water, state: this.playerState(number),
+      return { number, profile, pose, driver, bikeSeats, braking, car, water, rest, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -187,14 +236,20 @@ export class EmpireRoom {
       const resume = m.resume === true && m.homeCars === true &&
         this.sql.exec('SELECT spot FROM car_handoff WHERE number=? AND until_ms>?', number, Date.now()).toArray()[0];
       this.sql.exec('DELETE FROM car_handoff WHERE number=? OR until_ms<=?', number, Date.now());
-      const car = resume ? JSON.parse(resume.spot) : undefined;
+      const houseBays = m.houseBays === true && m.homeCars === true;
+      const members = others.map(ws => ws.deserializeAttachment());
+      const restored = resume ? JSON.parse(resume.spot) : undefined;
+      const bay = houseBays && (restored?.bay || prior?.car?.bay || this.freeBay(members));
+      const car = bay ? { ...homeCar(bay), ...(restored || {}) } : houseBays ? undefined : restored;
+      const bayOrder = prior?.bayOrder ?? (1 + Math.max(0,...members.map(p => p.bayOrder || 0)));
       const host = !others.some(ws => ws.deserializeAttachment().host);
-      const pose = prior?.finalPose ?? prior?.pose;
+      const oldSpot = restById(prior?.rest);
+      const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, pose, car, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
-      send(s, { type: 'welcome', number, host, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      send(s, { type: 'welcome', number, host, houseBays, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       return;
     }
@@ -204,7 +259,12 @@ export class EmpireRoom {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       s.serializeAttachment({ ...a, lastPing: Date.now() });
       if (!host || Date.now() - host.deserializeAttachment().seen > SESSION_TIMEOUT_MS) this.restart();
-      else send(s, { type: 'pong' });
+      else {
+        if (a.houseBays && !a.car) this.fillHouseBays();
+        send(s, { type: 'pong' });
+      }
+    } else if (m.type === 'rest') {
+      this.takeRest(s,a,m);
     } else if (m.type === 'homeCar') {
       this.carAction(s,a,m);
     } else if (m.type === 'bikeSeat' && a.bikeSeats) {
@@ -225,7 +285,7 @@ export class EmpireRoom {
       saved.pose = m.pose;
       this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(saved), a.number);
       this.releaseSeats(a.number);
-      s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose, braking: undefined });
+      s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose, braking: undefined, rest: undefined });
       this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
@@ -236,8 +296,10 @@ export class EmpireRoom {
       const braking = pose.cycling && !a.driver && m.braking === true || undefined;
       const water = ['swim','jump','climb'].includes(m.water) ? m.water : undefined;
       const car = a.car?.driving ? {...a.car,x,z,rot} : a.car;
-      s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car });
-      this.broadcast({ type: 'pose', number: a.number, pose, braking, water }, s);
+      const spot = restById(a.rest);
+      const rest = spot && Math.hypot(x-spot.x,z-spot.z,y-spot.y)<.08 ? spot.id : undefined;
+      s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car, rest });
+      this.broadcast({ type: 'pose', number: a.number, pose, braking, water, rest }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
       let match, nearest = Infinity;
@@ -304,7 +366,7 @@ export class EmpireRoom {
       if (a.number !== leaving && a.car) {
         const { x,z,rot } = a.car;
         this.sql.exec('INSERT OR REPLACE INTO car_handoff VALUES (?,?,?)', a.number,
-          JSON.stringify({x,z,rot,driving:false}), Date.now()+90000);
+          JSON.stringify({x,z,rot,bay:a.car.bay,driving:false}), Date.now()+90000);
       }
       ws.serializeAttachment({ retired: true });
       ws.close(4010, 'Resuming your street');
@@ -325,7 +387,10 @@ export class EmpireRoom {
     this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);
     if (data.host && !remaining.some(peer => peer.deserializeAttachment().host)) this.restart();
-    else this.broadcast({ type: 'left', number: data.number });
+    else {
+      this.broadcast({ type: 'left', number: data.number });
+      this.fillHouseBays();
+    }
   }
   webSocketError(s) {
     this.webSocketClose(s);

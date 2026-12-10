@@ -1,14 +1,18 @@
+import { DoubleBedQuilt, ceramicToilet } from '../gfx/home-rest';
+import { bedSpots, bedX } from '../config/rest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ECON } from '../config/economy';
+import { HomeGarage } from './garage';
 import { vehicleGround } from './street';
+import { poolSurface } from '../gfx/swim-water';
 import { HOME, HOME_COMFORT_MAX, HOME_PIECES, type HomePiece } from '../config/home';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
 import type { Particles } from '../gfx/fx';
 import type { Flights } from '../gfx/items';
-import { balconySlider, boundary, bronze, cedar, frontDoor, frontElevation, limestone, loungeChair, loungeTable, mediaWall, plaster, poolSurface, setPoolTime, villaRoof, windowWash } from '../gfx/home-design';
+import { balconySlider, boundary, bronze, cedar, frontDoor, frontElevation, limestone, loungeChair, loungeTable, mediaWall, plaster, villaRoof, windowWash } from '../gfx/home-design';
 import { gardenBorder } from '../gfx/decor';
 import { PadLabel, signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
@@ -32,6 +36,7 @@ export interface HomeCtx {
   audio: AudioSystem;
   toast(text: string, kind?: string): void;
   /** A piece was just built: prices, collision and the save need to catch up. */
+  garageDoorOccupied(): boolean;
   onBuilt(piece: HomePiece): void;
 }
 
@@ -84,9 +89,12 @@ export class Home {
   private pads: HomePad[] = [];
   private wet = new WeakSet<Player>();
   private view = '';
+  private garage?: HomeGarage;
+  get garageRevealed() { return this.garage?.revealed ?? false; }
   private entry?: THREE.Mesh;
   private slider?: THREE.Mesh;
   private bedroomWall?: THREE.Mesh;
+  private quilt?: DoubleBedQuilt;
   private bathroomWall?: THREE.Mesh;
 
   constructor(private ctx: HomeCtx) {
@@ -152,14 +160,19 @@ export class Home {
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
   update(dt: number, time: number, replica = false) {
-    if (!this.ctx.player.waterPose && !this.ctx.player.carSeat) this.climb();
+    if (!this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.restSpot) this.climb();
     this.updateDoors(dt);
-    if (this.has('pool') && Math.abs(this.ctx.player.x - HOME.water.x1) < 30) {
-      const friends = this.ctx.friends?.() ?? [];
-      setPoolTime(time, this.ctx.player, friends);
-      this.splash(this.ctx.player);
-      for (const friend of friends) this.splash(friend);
+    const player = this.ctx.player, friends = this.ctx.friends?.() ?? [];
+    if (this.quilt && this.level === 'upper') {
+      let mask = 0;
+      for (let i=0;i<bedSpots.length;i++) {
+        const spot=bedSpots[i];
+        if (player.restSpot===spot || friends.some(f => f.restSpot===spot)) mask |= 1<<i;
+      }
+      this.quilt.setOccupancy(mask);
     }
+    this.splash(player);
+    for (const friend of friends) this.splash(friend);
     if (!replica) this.updatePads(dt, time);
     this.updateView();
   }
@@ -176,6 +189,11 @@ export class Home {
   }
 
   private updateDoors(dt: number) {
+    if (this.garage) {
+      const local = this.garage.nearby(this.ctx.player);
+      const occupied = local || !!this.ctx.friends?.().some(p => this.garage!.nearby(p)) || this.ctx.garageDoorOccupied();
+      if (this.garage.update(dt,occupied,local)) this.version++;
+    }
     if (!this.entry) return;
     const near = (p: Player, y: number) => Math.abs(p.y - y) < 1.1 &&
       Math.abs(p.x - HOME.door) < 1.5 && Math.abs(p.z - HOME.hz1) < 2.15;
@@ -329,9 +347,11 @@ export class Home {
     for (const g of Object.values(this.groups)) {
       for (const c of [...g.children]) { disposeObject(c); c.removeFromParent(); }
     }
+    this.garage = undefined;
     this.entry = undefined;
     this.slider = undefined;
     this.bedroomWall = this.bathroomWall = undefined;
+    this.quilt = undefined;
     this.ground.length = 0;
     this.stairs.length = 0;
     this.upper.length = 0;
@@ -339,7 +359,7 @@ export class Home {
     if (this.has('plot')) {
       if (this.has('garden')) this.buildGarden();
       if (this.has('pool')) this.buildPool();
-      if (this.has('garage')) this.buildGarage();
+      if (this.has('garage')) this.garage = new HomeGarage(this.groups.always,this.ground);
       if (this.has('lights')) this.buildLights();
       if (this.has('ground')) this.buildGroundFloor();
       else this.buildFootprint();
@@ -381,7 +401,7 @@ export class Home {
     this.add(this.groups.always, b, false);
     // the front fence, with a gate onto the path once the plot is the player's
     const gaps: [number, number][] = owned ? [H.gate] : [];
-    if (this.has('garage')) gaps.push([H.garage.x0 + 0.2, H.garage.x1 - 0.2]);
+    if (this.has('garage')) gaps.push([H.driveway.x0, H.driveway.x1]);
     gaps.sort((a, bb) => a[0] - bb[0]);
     let x = H.x0;
     for (const [g0, g1] of [...gaps, [H.x1, H.x1] as [number, number]]) {
@@ -774,16 +794,18 @@ export class Home {
   private buildBedroom(b: Builder, lamp: NightBuilder) {
     const y = HOME.storey;
     const z0 = HOME.hz0 + T;
-    const x = -24.2;
+    const x = bedX;
     b.box(3.0, 0.02, 2.4, 0xb2a28b, x, y + 0.024, -10.9, { r: 0.05 });
     // a double bed against the back wall
     b.box(1.9, 0.35, 2.15, OAK, x, y, z0 + 1.1, { r: 0.04 });
     b.box(1.8, 0.22, 2.0, 0xffffff, x, y + 0.35, z0 + 1.12, { r: 0.08 });
-    b.box(1.84, 0.1, 1.3, 0x97a89b, x, y + 0.52, z0 + 1.5, { r: 0.05 });
+    this.quilt = new DoubleBedQuilt();
+    this.groups.upper.add(this.quilt);
     for (const s of [-0.45, 0.45]) b.box(0.7, 0.16, 0.42, 0xf7f3ea, x + s, y + 0.57, z0 + 0.35, { r: 0.07 });
     b.box(2.0, 1.15, 0.12, OAK, x, y, z0 + 0.06, { r: 0.04 });
     for (const dx of [-0.65, 0, 0.65]) b.box(0.64, 0.63, 0.085, 0xb49c79, x + dx, y + 0.49, z0 + 0.14, { r: 0.034 });
-    b.box(1.86, 0.037, 0.41, 0xb57155, x, y + 0.623, z0 + 1.88, { r: 0.018 });
+    b.box(.27,.044,.18,0x6e8e86,x-1.27,y+.51,z0+.40,{ry:.18});
+    b.box(.24,.018,.17,0xf0ddbb,x-1.27,y+.556,z0+.40,{ry:.18});
     // A generous interior doorway leads to the bedroom from the upstairs landing.
     const screen = new Builder(), wallX = -22.12;
     for (const [a, c] of [[z0, -9.4], [-6.08, HOME.hz1 - T]]) {
@@ -834,12 +856,12 @@ export class Home {
     b.box(0.075, 1.48, 0.91, limestone, x1 - 0.031, y + 0.62, -7.4);
     b.cyl(0.33, 0.33, 0.045, bronze, x1 - 0.085, y + 1.60, -7.4, { seg: 22, rz: Math.PI / 2 });
     b.cyl(0.30, 0.30, 0.02, 0xb3cbc7, x1 - 0.116, y + 1.61, -7.4, { seg: 22, rz: Math.PI / 2 });
-    b.box(0.42, 0.38, 0.5, 0xffffff, x1 - 0.3, y, -8.35, { r: 0.08 });
-    b.box(0.2, 0.45, 0.45, 0xffffff, x1 - 0.1, y + 0.3, -8.35, { r: 0.05 });
+    ceramicToilet(b);
     M.plant(b.push(-15.5, y, -4.6), 0.7); b.pop();
     this.upper.push({ x0: -16.3, x1: -16.1, z0: -8.85, z1: -4.2 });
     this.upper.push({ x0: x1 - 0.9, x1, z0: -6.35, z1: -4.45 });
-    this.upper.push({ x0: x1 - 0.55, x1, z0: -8.65, z1: -7.15 });
+    this.upper.push({ x0: x1 - 0.91, x1, z0: -8.64, z1: -8.06 });
+    this.upper.push({ x0: x1 - 0.55, x1, z0: -7.85, z1: -7.02 });
   }
 
   private buildStudy(b: Builder, lamp: NightBuilder) {
@@ -919,7 +941,7 @@ export class Home {
     const H = HOME;
     const b = new Builder();
     // flower beds along the front fence either side of the gate
-    for (const [x0, x1] of [[H.x0 + 0.6, H.gate[0] - 0.4], [H.gate[1] + 0.4, H.garage.x0 - 0.4]] as [number, number][]) {
+    for (const [x0, x1] of [[H.x0 + 0.6, H.gate[0] - 0.4], [H.gate[1] + 0.4, (this.has('garage') ? H.driveway.x0 : H.garage.x0) - 0.4]] as [number, number][]) {
       if (x1 - x0 < 0.5) continue;
       if (this.has('pool') && x1 < H.deck.x1 + 0.5) continue;
       gardenBorder(b.push((x0 + x1) / 2, 0, -0.85), x1 - x0, Math.abs(Math.round(x0 * 10)));
@@ -1009,35 +1031,6 @@ export class Home {
     this.ground.push({ x0: -34.4, x1: -31.6, z0: H.z0, z1: -12.5 });
     const m = this.add(this.groups.always, b)!;
     m.receiveShadow = true;
-  }
-
-  private buildGarage() {
-    const G = HOME.garage;
-    const b = new Builder();
-    const cx = (G.x0 + G.x1) / 2, cz = (G.z0 + G.z1) / 2;
-    b.box(G.x1 - G.x0, G.h, G.z1 - G.z0, WALL, cx, 0, cz);
-    b.box(G.x1 - G.x0 + 0.3, 0.2, G.z1 - G.z0 + 0.3, ROOF, cx, G.h, cz);
-    b.box(G.x1 - G.x0 + 0.34, 0.08, 0.1, TRIM, cx, G.h - 0.02, G.z1 + 0.15);
-    const front = G.z1 + 0.05;
-    b.box(3.78, 2.30, 0.08, bronze, cx, 0.045, front);
-    for (let i = 0; i < 6; i++) {
-      const y = 0.10 + i * 0.365;
-      b.box(3.59, 0.344, 0.045, i % 3 === 0 ? 0x9f7857 : cedar, cx, y, front + 0.055);
-    }
-    for (let i = -1; i <= 1; i++) b.box(0.78, 0.15, 0.036, 0x566c6b, cx + i * 1.08, 2.00, front + 0.087);
-    b.box(0.17, 0.38, 0.10, bronze, G.x1 - 0.27, 1.82, front + 0.04);
-    b.box(0.11, 0.16, 0.028, 0xffdeb2, G.x1 - 0.27, 1.93, front + 0.104);
-    const width = G.x1 - G.x0 - 0.4;
-    b.box(width, 0.03, -G.z1 - 0.1, 0x7e8074, cx, 0.045, G.z1 / 2);
-    const depth = (-G.z1 - 0.16) / 4;
-    for (let row = 0; row < 4; row++) for (const side of [-1, 1]) {
-      b.box(width / 2 - 0.045, 0.025, depth - 0.045, row % 2 ? limestone : STONE, cx + side * width / 4, 0.076, G.z1 + 0.08 + (row + 0.5) * depth);
-    }
-    const night = new NightBuilder();
-    night.fixture(G.x1 - 0.27, 2.00, front + 0.13, 0.4, 0xffd28a, 3.5, 0.50);
-    this.ground.push({ x0: G.x0, x1: G.x1, z0: G.z0, z1: G.z1 + 0.06 });
-    this.add(this.groups.always, b);
-    this.groups.always.add(night.build());
   }
 
   /** Lanterns along the path and the fence, and strings of lights over the lawn. */

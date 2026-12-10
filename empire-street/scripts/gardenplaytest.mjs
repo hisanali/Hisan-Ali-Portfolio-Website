@@ -82,6 +82,8 @@ try {
     ['Sit at noodle table', 20, 22.5],
     ['Sit at tea table', 53.5, 25],
     ['Use swing', -8.5, 22.4],
+    ['Sit at the picnic', 22.45, 38.45],
+    ['Listen to the music', 56.35, 38.8],
     ['Sit by the fountain', 81, 25.6],
   ]) {
     await place(host, x - 0.82, z + 0.48);
@@ -142,6 +144,142 @@ try {
     await action(guest, 'Close');
     console.log('PASS', name, 'shared turns and close');
   }
+  await place(host,0,24.5);
+  await host.keyboard.down('ArrowDown');
+  await wait(host,()=>window.__es.player.z>32.4);
+  await host.keyboard.up('ArrowDown');
+  console.log('PASS walk from the shop garden across the cycle lane onto the rear promenade.');
+
+  // Sample the same actors and objects through the normal garden renderer on both screens.
+  // A bouquet travels from counter to bench. The ball rolls, the guitar strums, and the can pours.
+  for (const p of [host,guest]) {
+    const scenes = await p.evaluate(() => {
+      const g = window.__es, garden = g.street.lawn, scene = g.stage.scene;
+      const sample = (x, t, name) => {
+        g.stage.snapTo(x,38);
+        g.stage.follow(x,38,1);
+        g.stage.camera.updateMatrixWorld();
+        g.chars.begin(g.stage.camera);
+        garden.draw(g.chars,x,37,t);
+        const obj = scene.getObjectByName(name);
+        return { pos:obj.position.toArray(), turn:obj.rotation.z, visible:obj.visible };
+      };
+      return {
+        stall: sample(8.8,11,'Wrapped garden bouquet'),
+        gift: sample(8.8,25,'Wrapped garden bouquet'),
+        first: sample(23,.2,'Picnic ball'),
+        last: sample(23,2.6,'Picnic ball'),
+        guitar: sample(56,0,'Busker acoustic guitar'),
+        strum: sample(56,.3,'Busker acoustic guitar'),
+        pour: sample(75,3,'Water falling onto the herbs'),
+        carry: sample(75,8,'Water falling onto the herbs'),
+        birds: sample(-10,0,'Sparrows at the feeding table'),
+        distant: sample(270,5,'Picnic ball'),
+      };
+    });
+    assert(scenes.stall.pos[0] - scenes.gift.pos[0] > 2.8 && scenes.gift.pos[2] > scenes.stall.pos[2]+1);
+    assert(scenes.last.pos[0] - scenes.first.pos[0] > 2);
+    assert(scenes.guitar.visible && Math.abs(scenes.guitar.turn - scenes.strum.turn) > .025);
+    assert(scenes.pour.visible && !scenes.carry.visible && scenes.birds.visible && !scenes.distant.visible);
+  }
+  console.log('PASS flower handoff, rolling ball, musician, watering and orchard birds on both clients.');
+  // Walk from the main road, through the beach lane, onto the sand and into the new cove.
+  await place(host,267,1.7);
+  await place(guest,268.5,-23.4);
+  await host.keyboard.down('ArrowUp');
+  await wait(host,()=>window.__es.player.z < -22.4);
+  await guest.keyboard.down('ArrowUp');
+  for (const p of [host,guest]) {
+    await wait(p,()=>window.__es.player.z < -27 && window.__es.room.friends[0].waterPose==='swim');
+  }
+  await shot(host,'swim-cove');
+  await guest.keyboard.up('ArrowUp');
+  await wait(host,()=>window.__es.player.z<=-42.73);
+  await host.keyboard.up('ArrowUp');
+  await host.keyboard.down('ArrowLeft');
+  await wait(host,()=>window.__es.player.x<250.27);
+  assert(await host.evaluate(()=>window.__es.player.waterPose==='swim' && window.__es.player.z>=-43));
+  await host.keyboard.up('ArrowLeft');
+  await host.keyboard.down('ArrowRight');
+  await wait(host,()=>window.__es.player.x>291.53);
+  await host.keyboard.up('ArrowRight');
+  for (const p of [host,guest]) await p.keyboard.down('ArrowDown');
+  for (const p of [host,guest]) {
+    await wait(p,()=>!window.__es.player.waterPose && window.__es.player.z > -23.9);
+    await p.keyboard.up('ArrowDown');
+  }
+  await place(host,247.5,-23.1);
+  await host.keyboard.down('ArrowUp');
+  await host.waitForTimeout(600);
+  await host.keyboard.up('ArrowUp');
+  assert(await host.evaluate(()=>!window.__es.player.waterPose && window.__es.player.z>=-24));
+  console.log('PASS road to water, all three swim ropes, shared strokes and walk back onto the sand.');
+
+  const beachSamples=[];
+  for (const p of [host,guest]) {
+    const activity=await p.evaluate(()=>{
+      const g=window.__es, beach=g.street.beachLife, scene=g.stage.scene;
+      const sample=(time)=>{
+        g.chars.begin();
+        g.chars.recording=[];
+        try {
+          const water=beach.draw(g.chars,270,-22,time).map(b=>[b.x,b.z]);
+          const actors=g.chars.recording;
+          const position=name=>scene.getObjectByName(name).position.toArray();
+          return {
+            water, stroke:actors.filter(a=>a[5].water==='swim').length,
+            family:actors.filter(a=>a[5].groundSit && a[0]>256 && a[0]<260 || a[5].groundSit && a[0]>283).length,
+            pail:position('Sandcastle pail'), ball:position('Beach ball in play'),
+            tower:scene.getObjectByName('Sandcastle being built').scale.y,
+            pouring:scene.getObjectByName('Sand falling from the pail').visible,
+            float:position('Child swimming float'),
+          };
+        } finally { g.chars.recording=null; }
+      };
+      const base=sample(.10), toss=sample(1.75), pouring=sample(3.10), full=sample(4.75), atWater=sample(13);
+      return { base,toss,pouring,full,atWater };
+    });
+    const {base,toss,pouring,full,atWater}=activity;
+    assert.equal(base.stroke,5);
+    assert.equal(base.family,7);
+    for(const point of base.water) assert(point[0]>250 && point[0]<291.8 && point[1]>-43 && point[1]<-24.25);
+    assert(Math.abs(base.water[0][0]-full.water[0][0])>2 && Math.abs(base.float[0]-full.float[0])>.4);
+    assert(toss.ball[1]>base.ball[1]+.9 && Math.abs(full.ball[0]-base.ball[0])>1);
+    assert(pouring.pouring && !atWater.pouring && full.tower>base.tower+.8 && atWater.pail[2]<base.pail[2]-1.6);
+    beachSamples.push(base.water);
+  }
+  assert.deepEqual(beachSamples[0],beachSamples[1]);
+  console.log('PASS both clients see the same swimming circuits, float, two family circles, ball and sandcastle activity.');
+  // Choose the third bench on foot. Joining from the roster should land by that same bench.
+  await place(host,276.02,-20.3);
+  await action(host,'Sit by the sea');
+  await wait(guest,()=>window.__es.room.friends[0].restSpot?.id==='beach-2-right');
+  await guest.locator('.online-chip').click();
+  await action(guest,'Meet Alex at the beach');
+  await action(guest,'Sit beside Alex');
+  for (const p of [host,guest]) {
+    await wait(p,()=>window.__es.player.sitting && window.__es.room.friends[0].sitting);
+    const pair=await p.evaluate(()=>{
+      const g=window.__es,friend=g.room.friends[0];
+      return [g.player.restSpot.group,friend.restSpot.group,Math.abs(g.player.x-friend.x)];
+    });
+    assert(pair[0]==='bench-2' && pair[1]===pair[0] && Math.abs(pair[2]-.8)<.02);
+  }
+  await shot(host,'friends-on-beach-bench');
+  await action(host,'Stand up');
+  await action(guest,'Stand up');
+  await place(host,273.46,-20.4);
+  await place(guest,273.46,-20.4);
+  await Promise.all([host,guest].map(p=>action(p,'Sit by the sea')));
+  await wait(host,()=>{
+    const g=window.__es,s=g.player.restSpot,f=g.room.friends[0].restSpot;
+    return s?.group==='bench-1' && f?.group===s.group && s.id!==f.id;
+  });
+  await host.keyboard.down('ArrowDown');
+  await wait(host,()=>!window.__es.player.sitting && window.__es.player.z>-20.5);
+  await host.keyboard.up('ArrowDown');
+  await action(guest,'Stand up');
+  console.log('PASS friends meet on the same beach bench, share simultaneous taps, and stand or walk away.');
   assert(!(await host.locator('.room-status').textContent()).includes('failed'));
   assert.deepEqual(errors, []);
 } finally {

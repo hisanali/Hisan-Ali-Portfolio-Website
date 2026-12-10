@@ -21,6 +21,13 @@ export function buildGardenAccess(b: Builder) {
   }
   const bay = gardenBay, width = bay.right - bay.left, x = (bay.right + bay.left) / 2;
   b.box(width, .055, bay.back - bay.front, 0x596565, x, .002, (bay.back + bay.front) / 2);
+  // Paired rubber marks curve into the centre bay and fade before the crossing.
+  for (const offset of [-0.7, 0.7]) for (let i = 0; i < 6; i++) {
+    const turn = (i + 0.5) * 0.13;
+    const radius = 4 + offset;
+    b.box(0.13, 0.009, radius * 0.12, i < 3 ? 0x545f60 : 0x515d5e,
+      x + 4 - Math.cos(turn) * radius, 0.061, 16.85 - Math.sin(turn) * radius, { ry: -turn });
+  }
   // Footway crossing over the driveway; leave the turn and both sides of each car clear.
   for (let dx = -4.4; dx < 5; dx += .88) b.box(.46, .012, 1.55, 0xe2ddc5, x + dx, .064, 14.35);
   for (const dx of [-4.65, -1.55, 1.55, 4.65]) b.box(.09, .012, 4.8, 0xe2ddc5, x+dx, .064, 19);

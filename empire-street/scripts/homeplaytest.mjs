@@ -87,6 +87,60 @@ try {
     g.persist(true);
   });
   await wait(guest, () => window.__es.home.has('car'));
+
+  await host.evaluate(()=>{
+    const g=window.__es;
+    for(const id of ['stairs','upper','bedroom','bathroom']) g.home.build(id);
+    g.persist(true);
+  });
+  await wait(guest,()=>window.__es.home.has('bedroom') && window.__es.home.has('bathroom'));
+  // Walk from the foot of the stairs into the upstairs hall and through the bedroom doorway.
+  for (const p of [host,guest]) await place(p,-19.6,-12.14);
+  const walk = async (p,key,axis,threshold,direction=1) => {
+    await p.keyboard.down(key);
+    try { await wait(p,([axis,v,sign])=>window.__es.player[axis]*sign>=v*sign,[axis,threshold,direction]); }
+    finally { await p.keyboard.up(key); }
+  };
+  const together=(key,axis,v,dir=1)=>Promise.all([host,guest].map(p=>walk(p,key,axis,v,dir)));
+  await together('ArrowRight','x',-14.03);
+  await together('ArrowDown','z',-9.73);
+  await together('ArrowLeft','x',-20,-1);
+  await together('ArrowDown','z',-8.45);
+  await together('ArrowLeft','x',-24.35,-1);
+  await together('ArrowUp','z',-9.85,-1);
+  await Promise.all([host,guest].map(p=>action(p,'Lie down')));
+  for (const p of [host,guest]) {
+    await wait(p,()=>{
+      const g=window.__es,friend=g.room.friends[0];
+      return g.player.lying && friend.lying && g.player.restSpot.id!==friend.restSpot.id && g.home.quilt.children[3].visible;
+    });
+    assert(await p.evaluate(()=>window.__es.home.level==='upper' && window.__es.player.y>3.5));
+  }
+  await shot(host,'double-bed');
+  await action(guest,'Wake up');
+  await wait(host,()=>window.__es.player.lying && !window.__es.room.friends[0].lying && !window.__es.home.quilt.children[3].visible);
+  await action(host,'Wake up');
+  await wait(host,()=>!window.__es.player.lying && window.__es.player.z>-10.2);
+  const inBath = async p => {
+    await p.evaluate(()=>{const g=window.__es;Object.assign(g.player,{x:-14.78,z:-8.35,y:3,vx:0,vz:0});g.stage.snapTo(-14.78,-8.35);g.room.sendPose(true);});
+  };
+  await inBath(host); await inBath(guest);
+  await Promise.all([host,guest].map(p=>action(p,'Sit on the toilet')));
+  await wait(host,()=>{
+    const g=window.__es;return Number(g.player.sitting)+Number(g.room.friends[0].sitting)===1;
+  });
+  const first=(await host.evaluate(()=>window.__es.player.sitting)) ? host : guest;
+  const second=first===host ? guest : host;
+  await wait(second,()=>window.__es.room.friends[0].restSpot?.kind==='toilet');
+  await shot(first,'upstairs-bathroom');
+  await action(first,'Stand up');
+  await action(second,'Sit on the toilet');
+  await second.keyboard.down('ArrowLeft');
+  await wait(second,()=>!window.__es.player.sitting && window.__es.player.x<-14.78);
+  await second.keyboard.up('ArrowLeft');
+  for(const p of [host,guest]) await p.evaluate(()=>window.__es.travel('home'));
+  console.log('PASS walk upstairs, sleep side by side, wake independently, and take turns using the toilet.');
+
   await place(host, -30.4, -6.0);
   await place(guest, -28.9, -8.8);
   await host.keyboard.down('ArrowUp');
@@ -103,8 +157,8 @@ try {
   await wait(guest, () => !window.__es.room.friends[0].waterPose);
   console.log('PASS jump, idle tread, moving strokes and climb-out on two screens.');
   // Guest drives, host takes the spare seat; the guest can subsequently re-enter without migrating the room.
-  await place(guest, -11.42, -2.45);
-  await place(host, -8.55, -2.45);
+  await place(guest, -15.52, -1.94);
+  await place(host, -12.7, -1.94);
   await action(guest, 'Drive my car');
   await seats(guest, 'driver', null);
   await action(host, 'Ride along');
@@ -203,15 +257,20 @@ try {
     guest,
     (n) => {
       const c = window.__es.homeCars.cars.get(n);
-      return c && !c.driving && c.x === -10 && c.z === -2.42;
+      return c && !c.driving && c.bay === 'driveway' && c.x === -14.1 && c.z === -1.94;
     },
     gn,
   );
   assert(await guest.evaluate(() => window.__es.home.has('pool') && window.__es.home.has('car')));
-  await place(host, -11.55, -2.35);
+  // Walk in from the drive. The shutter and collision opening must agree on both screens.
+  await place(host,-11.45,-3.05);
+  await wait(host,()=>window.__es.home.garageRevealed);
+  await host.keyboard.down('ArrowUp');
+  await wait(host,()=>window.__es.player.z < -6.8);
+  await host.keyboard.up('ArrowUp');
   await action(host, 'Drive my car');
   await seats(guest, null, 'driver');
-  await place(guest, -8.6, -2.45);
+  await place(guest,-8.60,-7.8);
   await action(guest, 'Ride along');
   await seats(host, 'driver', 'guest');
   await action(host, 'Park & get out');
@@ -219,7 +278,7 @@ try {
   assert(await host.evaluate((n) => !window.__es.homeCars.cars.get(n).guest, hn));
   console.log('PASS leave, re-enter the same code with car at home, host drives and parks with guest aboard.');
   // Someone parking at the shared house must leave the driveway available to the other owner.
-  await place(guest, -11.5, -2.4);
+  await place(guest,-15.52,-1.94);
   await action(guest, 'Drive my car');
   await guest.keyboard.down('ArrowDown');
   await wait(guest, () => window.__es.player.z > 4.2);

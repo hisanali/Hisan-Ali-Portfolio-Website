@@ -1,3 +1,4 @@
+import { restExit, type RestSpot } from '../config/rest';
 import { seatedInGarden, swingAngle } from './garden-life';
 import * as THREE from 'three';
 import type { WaterPose } from './swimming';
@@ -34,6 +35,7 @@ export class Actor {
   protected reachTime = 0;
   protected reachAngle = 0;
   sitting = false;
+  gymTowel = false;
   mealTray = false;
   groceryBasket = false;
   wiping = false;
@@ -41,7 +43,8 @@ export class Actor {
   jog = false;
   waterPose?: WaterPose;
   carSeat?: 'driver' | 'guest';
-  get unavailable() { return !!(this.passenger || this.carSeat || this.waterPose); }
+  restSpot?: RestSpot;
+  get unavailable() { return !!(this.passenger || this.carSeat || this.waterPose || this.restSpot); }
   passenger = false;
   rearOccupied = false;
   cycling = false;
@@ -158,6 +161,20 @@ export class Actor {
     return this.groceryBasket ? out : this.stack.top(out.x, out.y, out.z, out);
   }
 
+  restAt(spot: RestSpot | undefined) {
+    const old = this.restSpot;
+    this.restSpot = spot;
+    this.lying = spot?.kind === 'bed';
+    this.sitting = !!spot && !this.lying;
+    if (spot) {
+      this.x = spot.x; this.y = spot.y; this.z = spot.z; this.rot = spot.rot;
+      this.stride = this.hop = 0;
+      this.cycling = false;
+    } else if (old) {
+      Object.assign(this,restExit(old));
+    }
+  }
+
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       pose.phase = this.phase;
@@ -170,6 +187,7 @@ export class Actor {
       pose.brakeLight = this.cycling && this.brakeLight > .01 ? this.brakeLight : undefined;
       pose.pedal = this.cycling ? this.pedal : undefined;
       pose.groceryBasket = this.groceryBasket || undefined;
+      pose.gymTowel = this.gymTowel || undefined;
       pose.mealTray = this.mealTray || undefined;
       pose.curling = this.curling || undefined;
       pose.wiping = this.wiping || undefined;
@@ -179,6 +197,7 @@ export class Actor {
       pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
+      pose.lap = this.restSpot?.kind === 'toilet';
       pose.hop = this.hop;
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
@@ -186,7 +205,7 @@ export class Actor {
       chars.draw(this.x + side * Math.cos(this.rot), this.y + (side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose);
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.carSeat && !this.waterPose, this.groceryBasket);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {

@@ -1,14 +1,17 @@
 import { MathUtils } from 'three';
 import type { Input } from '../core/input';
-import { HOME } from '../config/home';
+import type { AABB } from './nav';
 import { angleLerp, type Player } from './actors';
 
-const w = HOME.water;
-const inside = (x: number, z: number) => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1;
 const clamp = MathUtils.clamp;
 export type WaterPose = 'jump' | 'swim' | 'climb';
 
-export class PoolSwim {
+export class SwimArea {
+  constructor(private w: AABB, private shore = false) {}
+
+  contains(x: number, z: number) {
+    return x > this.w.x0 && x < this.w.x1 && z > this.w.z0 && z < this.w.z1;
+  }
   private t = 0;
   private ax = 0;
   private az = 0;
@@ -18,11 +21,12 @@ export class PoolSwim {
 
   /** Called after a walking step crosses the coping. A restored swimmer starts in the water. */
   enter(p: Player, oldX: number, oldZ: number) {
-    if (!inside(p.x, p.z) || p.carSeat || p.passenger) return;
+    const w = this.w;
+    if (!this.contains(p.x, p.z) || p.carSeat || p.passenger) return;
     p.cycling = false;
-    if (inside(oldX, oldZ)) {
+    if (this.shore || this.contains(oldX, oldZ)) {
       p.waterPose = 'swim';
-      p.y = -0.82;
+      p.y = this.shore ? this.seaHeight(p) : -0.82;
       return;
     }
     const dx = p.x - oldX,
@@ -48,7 +52,13 @@ export class PoolSwim {
     p.waterPose = pose;
   }
 
+  private seaHeight(p: Player) {
+    const depth = MathUtils.smoothstep(this.w.z1-p.z,0,1.25);
+    return -0.10 + depth * (-0.72 + 0.27*p.stride + 0.04*Math.sin(p.phase));
+  }
+
   move(p: Player, dt: number, input: Input, yaw: number) {
+    const w = this.w;
     if (p.waterPose !== 'swim') {
       const jump = p.waterPose === 'jump';
       this.t = Math.min(1, this.t + dt / (jump ? 0.5 : 0.64));
@@ -67,12 +77,22 @@ export class PoolSwim {
     const dz = -input.x * Math.sin(yaw) - input.y * Math.cos(yaw);
     p.vx = MathUtils.damp(p.vx, dx * 2.65, 6, dt);
     p.vz = MathUtils.damp(p.vz, dz * 2.65, 6, dt);
+    if (this.shore && p.z+p.vz*dt >= w.z1 && dz > 0) {
+      p.z = w.z1+.08;
+      p.y = 0;
+      p.waterPose = undefined;
+      return;
+    }
     p.x = clamp(p.x + p.vx * dt, w.x0 + 0.26, w.x1 - 0.26);
-    p.z = clamp(p.z + p.vz * dt, w.z0 + 0.26, w.z1 - 0.26);
+    p.z = clamp(p.z + p.vz * dt, w.z0 + 0.26, w.z1 - (this.shore ? 0 : 0.26));
     const effort = Math.hypot(p.vx, p.vz) / 2.65;
     if (effort > 0.09) p.rot = angleLerp(p.rot, Math.atan2(p.vx, p.vz), dt * 7);
     p.animate(dt, effort, 1.6);
     p.y = -0.82 + 0.31 * p.stride + 0.036 * Math.sin(p.phase);
+    if (this.shore) {
+      p.y = this.seaHeight(p);
+      return;
+    }
     const ex = dx < -0.2 && p.x <= w.x0 + 0.27 ? -1 : dx > 0.2 && p.x >= w.x1 - 0.27 ? 1 : 0;
     const ez = dz < -0.2 && p.z <= w.z0 + 0.27 ? -1 : dz > 0.2 && p.z >= w.z1 - 0.27 ? 1 : 0;
     if (ex || ez) {
