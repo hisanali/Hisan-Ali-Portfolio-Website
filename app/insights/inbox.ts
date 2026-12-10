@@ -1,4 +1,4 @@
-import { portfolioRestResponse, enquiryResponse, qaName, qaMessage } from './enquiries';
+import { portfolioRestResponse, enquiryResponse, quoted, visibleEnquiries } from './enquiry-storage';
 
 import { contentScope, contentPaths, contentPeriod } from './content-catalog';
 import { muscatDate, scheduleViews } from './followups';
@@ -36,22 +36,6 @@ const searchFields = [
   'budget',
   'reply',
 ];
-
-function quoted(value: string) {
-  return '"' + value.replace(/["\\]/g, '\\$&') + '"';
-}
-
-function visibleEnquiries() {
-  // Postgres uses \y for the word boundary in the existing QA marker.
-  const tests = [
-    ['name', qaName.source],
-    ['message', qaMessage.source.replace('\\b', '\\y')],
-  ];
-  const clauses = tests.map(
-    ([key, pattern]) => `or(details->>${key}.is.null,details->>${key}.not.imatch.${quoted(pattern)})`,
-  );
-  return new URLSearchParams({ and: '(' + clauses.join(',') + ')' });
-}
 
 function exactCount(response: Response) {
   const count = response.headers.get('content-range')?.match(/\/(\d+)$/);

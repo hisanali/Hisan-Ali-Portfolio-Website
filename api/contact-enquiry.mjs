@@ -1,3 +1,15 @@
+// app/insights/enquiry-storage.ts
+var qaName = /^Website QA(?:$|\s*[-–—:])/i;
+var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
+async function portfolioRestResponse(resource, method = "GET", body, prefer) {
+  const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!base || !key) throw new Error("Enquiry storage is not configured.");
+  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+function enquiryResponse(path, method = "GET", body, prefer) {
+  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
+}
+
 // app/templates-catalog.ts
 var templates = [
   {
@@ -923,8 +935,6 @@ var headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": 
 var limits = /* @__PURE__ */ new Map();
 var uuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 var text = (v, max) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
-var qaName = /^Website QA(?:$|\s*[-–—:])/i;
-var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 function isTestEnquiry(details) {
   return qaName.test(details.name || "") || qaMessage.test(details.message || "");
 }
@@ -941,14 +951,6 @@ function enquiryFields(value) {
   const choice = serviceInfo(details.service);
   if (choice) details.service_name = choice[0];
   return details;
-}
-async function portfolioRestResponse(resource, method = "GET", body, prefer) {
-  const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
-}
-function enquiryResponse(path, method = "GET", body, prefer) {
-  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
 }
 async function enquiryStore(path, method = "GET", body, prefer) {
   const result = await enquiryResponse(path, method, body, prefer);

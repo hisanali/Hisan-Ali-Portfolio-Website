@@ -2,29 +2,42 @@
 var visitWorker = `
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+const enquiryId = value => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const notices = {
+  visit: ['New website visit','Someone opened hisanali.com. Tap to see live activity.'],
+  enquiry: ['New website enquiry','Tap to open the enquiry in Admin.'],
+  followup: ['Follow-up due','Tap to open the enquiry and its next action.'],
+  test: ['Admin alerts are working','This device can receive Admin notifications.']
+};
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data?.json() || {}; } catch {}
-  const test = data.kind === 'test';
-  event.waitUntil(self.registration.showNotification(test ? 'Visit alerts are working' : 'New website visit', {
-    body: test ? 'This device can receive live activity alerts.' : 'Someone opened hisanali.com. Tap to see live activity.',
-    icon: '/insights/admin-192.png',
-    tag: test ? 'visit-alert-test' : 'visit-' + (data.id || Date.now())
+  const kind = Object.hasOwn(notices,data.kind) ? data.kind : 'visit';
+  const [title,body] = notices[kind];
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon:'/insights/admin-192.png',
+    tag:kind + '-' + (data.id || Date.now()) + (kind === 'followup' ? '-' + (data.due || '') : ''),
+    data:{kind, id:enquiryId(data.id) ? data.id : null}
   }));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const live = new URL('/admin/?view=report&report=live', self.location.origin).href;
+  const {kind,id} = event.notification.data || {};
+  let path = '/admin/?view=report&report=live';
+  if (kind === 'enquiry' || kind === 'followup') path = '/admin/?view=enquiries' + (enquiryId(id) ? '&receipt=' + id : '');
+  if (kind === 'test') path = '/admin/#visit-alerts';
+  const destination = new URL(path, self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     for (const page of windows) {
-      if (!page.url.startsWith(self.location.origin + '/admin/')) continue;
+      const url = new URL(page.url);
+      if (url.origin !== self.location.origin || (url.pathname !== '/admin' && !url.pathname.startsWith('/admin/'))) continue;
       try {
-        const target = page.url === live ? page : await page.navigate(live);
+        const target = page.url === destination ? page : await page.navigate(destination);
         if (target) { await target.focus(); return; }
       } catch {}
     }
-    await self.clients.openWindow(live);
+    await self.clients.openWindow(destination);
   })());
 });
 `;
@@ -181,6 +194,31 @@ function workspaceStart(mode, view) {
 ${mobileNavigation(demo, view)}
 <main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
 `;
+}
+
+// app/insights/enquiry-storage.ts
+var qaName = /^Website QA(?:$|\s*[-–—:])/i;
+var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
+function quoted(value) {
+  return '"' + value.replace(/["\\]/g, "\\$&") + '"';
+}
+function visibleEnquiries() {
+  const tests = [
+    ["name", qaName.source],
+    ["message", qaMessage.source.replace("\\b", "\\y")]
+  ];
+  const clauses = tests.map(
+    ([key, pattern]) => `or(details->>${key}.is.null,details->>${key}.not.imatch.${quoted(pattern)})`
+  );
+  return new URLSearchParams({ and: "(" + clauses.join(",") + ")" });
+}
+async function portfolioRestResponse(resource, method = "GET", body, prefer) {
+  const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!base || !key) throw new Error("Enquiry storage is not configured.");
+  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+function enquiryResponse(path, method = "GET", body, prefer) {
+  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
 }
 
 // app/templates-catalog.ts
@@ -1104,18 +1142,8 @@ var SHEET_ID = "1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA";
 var SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=599293004`;
 var uuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 var text = (v, max) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
-var qaName = /^Website QA(?:$|\s*[-–—:])/i;
-var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 function isTestEnquiry(details) {
   return qaName.test(details.name || "") || qaMessage.test(details.message || "");
-}
-async function portfolioRestResponse(resource, method = "GET", body, prefer) {
-  const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
-}
-function enquiryResponse(path, method = "GET", body, prefer) {
-  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
 }
 async function enquiryStore(path, method = "GET", body, prefer) {
   const result = await enquiryResponse(path, method, body, prefer);
@@ -1681,7 +1709,13 @@ function overviewShell(mode) {
 <a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a></section>
 <section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref("live", demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
 <p class="recent-window">Last 30 minutes \xB7 Oman time</p><ul id="recent-page-list" aria-busy="true"><li>Loading page views\u2026</li></ul></section>
-<details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Visit alerts<span>Manage</span></summary><div><p id="alerts-status" role="status">Get a notification on this device when a visit starts.</p><button class="secondary" id="alerts-toggle" type="button" hidden>Turn on alerts</button> <button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
+<details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Mobile notifications<span>Manage</span></summary><div><p id="alerts-status" role="status">Choose which alerts reach this device.</p>
+<fieldset id="alerts-options" hidden><legend class="sr">Notifications on this device</legend>
+<label><input type="checkbox" data-pref="enquiries"><span>New enquiries<small>Open the submitted brief.</small></span></label>
+<label><input type="checkbox" data-pref="followups"><span>Follow-ups due<small>From 9:00 AM on the due date, Oman time.</small></span></label>
+<label><input type="checkbox" data-pref="visits"><span>Website visits<small>Open Live Activity.</small></span></label>
+<label><input type="checkbox" data-pref="quiet"><span>Quiet hours<small>10:00 PM\u20138:00 AM Oman. Enquiry and follow-up alerts wait. Visit alerts are muted.</small></span></label></fieldset>
+<button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
 </div>
 <div class="overview-lists">
 <section class="signal-panel search-summary" aria-labelledby="search-title"><h2 id="search-title">Search Console</h2><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
@@ -1693,7 +1727,7 @@ function overviewShell(mode) {
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
 <section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
-<span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js"></script></body></html>`;
+<span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js?v=2"></script></body></html>`;
 }
 
 // desk/find.json
@@ -2479,19 +2513,6 @@ var searchFields = [
   "budget",
   "reply"
 ];
-function quoted(value) {
-  return '"' + value.replace(/["\\]/g, "\\$&") + '"';
-}
-function visibleEnquiries() {
-  const tests = [
-    ["name", qaName.source],
-    ["message", qaMessage.source.replace("\\b", "\\y")]
-  ];
-  const clauses = tests.map(
-    ([key, pattern]) => `or(details->>${key}.is.null,details->>${key}.not.imatch.${quoted(pattern)})`
-  );
-  return new URLSearchParams({ and: "(" + clauses.join(",") + ")" });
-}
 function exactCount(response) {
   const count = response.headers.get("content-range")?.match(/\/(\d+)$/);
   if (!count) throw new Error("Inbox count unavailable");
@@ -2734,7 +2755,7 @@ async function GET(request, { params }) {
   const route = (params.path || []).join("/"), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get("demo") === "1";
   if (route === "visit-worker.js") return new Response(visitWorker, { headers: responseHeaders("application/javascript; charset=utf-8") });
-  if (route === "visit-alerts") return json({ error: session ? "Visit alerts are available on the production website." : "Sign in to manage visit alerts." }, session ? 503 : 401);
+  if (route === "visit-alerts") return json({ error: session ? "Mobile notifications are available on the production website." : "Sign in to manage notifications." }, session ? 503 : 401);
   if (!route) {
     const mode = demo ? "demo" : session ? "live" : "login";
     const view = url.searchParams.get("view");

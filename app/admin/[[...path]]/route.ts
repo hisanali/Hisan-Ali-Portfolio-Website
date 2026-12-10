@@ -46,7 +46,7 @@ export async function GET(request: Request, { params }: Params) {
   const route = (params.path || []).join('/'), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get('demo') === '1';
   if (route === 'visit-worker.js') return new Response(visitWorker, { headers: responseHeaders('application/javascript; charset=utf-8') });
-  if (route === 'visit-alerts') return json({ error: session ? 'Visit alerts are available on the production website.' : 'Sign in to manage visit alerts.' }, session ? 503 : 401);
+  if (route === 'visit-alerts') return json({ error: session ? 'Mobile notifications are available on the production website.' : 'Sign in to manage notifications.' }, session ? 503 : 401);
   if (!route) {
     const mode = demo ? 'demo' : session ? 'live' : 'login';
     const view = url.searchParams.get('view');

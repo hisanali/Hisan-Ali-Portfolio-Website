@@ -27,7 +27,13 @@ export function overviewShell(mode: 'demo' | 'live') {
 <a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">—</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a></section>
 <section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref('live', demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
 <p class="recent-window">Last 30 minutes · Oman time</p><ul id="recent-page-list" aria-busy="true"><li>Loading page views…</li></ul></section>
-<details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Visit alerts<span>Manage</span></summary><div><p id="alerts-status" role="status">Get a notification on this device when a visit starts.</p><button class="secondary" id="alerts-toggle" type="button" hidden>Turn on alerts</button> <button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
+<details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Mobile notifications<span>Manage</span></summary><div><p id="alerts-status" role="status">Choose which alerts reach this device.</p>
+<fieldset id="alerts-options" hidden><legend class="sr">Notifications on this device</legend>
+<label><input type="checkbox" data-pref="enquiries"><span>New enquiries<small>Open the submitted brief.</small></span></label>
+<label><input type="checkbox" data-pref="followups"><span>Follow-ups due<small>From 9:00 AM on the due date, Oman time.</small></span></label>
+<label><input type="checkbox" data-pref="visits"><span>Website visits<small>Open Live Activity.</small></span></label>
+<label><input type="checkbox" data-pref="quiet"><span>Quiet hours<small>10:00 PM–8:00 AM Oman. Enquiry and follow-up alerts wait. Visit alerts are muted.</small></span></label></fieldset>
+<button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
 </div>
 <div class="overview-lists">
 <section class="signal-panel search-summary" aria-labelledby="search-title"><h2 id="search-title">Search Console</h2><div class="signal-readings">${metric('clicks', 'Search clicks', 'seo')}${metric('impressions', 'Impressions', 'seo')}</div><p id="search-period" class="signal-period">Loading search…</p></section>
@@ -39,6 +45,6 @@ export function overviewShell(mode: 'demo' | 'live') {
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">—</strong><span id="reply-coverage">Loading reply history…</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
 <section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
-<span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js"></script></body></html>`
+<span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js?v=2"></script></body></html>`
   );
 }

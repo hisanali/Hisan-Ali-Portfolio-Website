@@ -1,3 +1,5 @@
+import { qaName, qaMessage, enquiryResponse } from './enquiry-storage';
+export { portfolioRestResponse, enquiryResponse } from './enquiry-storage';
 import { serviceInfo, sourceFields } from './enquiry-sources';
 import { createHash } from 'node:crypto';
 export const SHEET_ID = '1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA';
@@ -7,8 +9,6 @@ const headers = { 'Cache-Control':'private, no-store', 'X-Content-Type-Options':
 const limits = new Map<string,{count:number;expires:number}>();
 const uuid = (v:unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
 const text = (v:unknown,max:number) => String(v||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').trim().slice(0,max);
-export const qaName = /^Website QA(?:$|\s*[-–—:])/i;
-export const qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic migration verification only|QA TEST ONLY\b)/i;
 export function isTestEnquiry(details:Record<string,string>) {
  return qaName.test(details.name || '') || qaMessage.test(details.message || '');
 }
@@ -25,14 +25,6 @@ export function enquiryFields(value:Record<string,unknown>) {
  const choice=serviceInfo(details.service);
  if(choice) details.service_name=choice[0];
  return details;
-}
-export async function portfolioRestResponse(resource:string,method='GET',body?:object,prefer?:string){
- const base=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
- if(!base||!key)throw new Error('Enquiry storage is not configured.');
- return fetch(`${base}/rest/v1/${resource}`,{method,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
-}
-export function enquiryResponse(path:string,method='GET',body?:object,prefer?:string){
- return portfolioRestResponse('portfolio_enquiries'+path,method,body,prefer);
 }
 export async function enquiryStore(path:string,method='GET',body?:object,prefer?:string){
  const result=await enquiryResponse(path,method,body,prefer);
