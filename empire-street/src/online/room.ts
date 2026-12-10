@@ -94,6 +94,7 @@ export class OnlineRoom {
     this.code = entry.code;
   }
 
+  get glassSalesAvailable() { return this.entry.welcome.glassSales === true; }
   get glassAvailable() { return !!this.entry.welcome.glassworks; }
   get railwayAvailable() { return !!this.entry.welcome.railway; }
   get houseBays() { return this.entry.welcome.houseBays === true; }

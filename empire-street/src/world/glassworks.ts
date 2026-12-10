@@ -2,6 +2,11 @@ import type { Game } from '../core/game';
 import { bus } from '../core/state';
 import {
   atGlassBench,
+  atGlassCounter,
+  buyerTimes,
+  canInvite,
+  creditGlass,
+  isGlassSale,
   freshGlass,
   glassBench,
   glassColors,
@@ -89,11 +94,27 @@ export class Glassworks {
   get available() {
     return !this.game.room || this.game.room.glassAvailable;
   }
+  get salesAvailable() {
+    return !this.game.room || this.game.room.glassSalesAvailable;
+  }
+  private selling() {
+    return (
+      this.salesAvailable &&
+      atGlassCounter(this.game.player) &&
+      (!atGlassBench(this.game.player) || !!this.state.shelf.length || !!this.state.market?.order)
+    );
+  }
   private now() {
     return this.serverClock ? this.serverClock.now + performance.now() - this.serverClock.at : Date.now();
   }
   private use() {
-    if (!this.game.input.enabled || !this.available || !atGlassBench(this.game.player)) return;
+    if (!this.game.input.enabled || !this.available) return;
+    if (this.selling()) {
+      const order = this.state.market?.order;
+      this.act(order && !order.paid ? 'wrap' : 'invite');
+      return;
+    }
+    if (!atGlassBench(this.game.player)) return;
     const phase = this.state.phase;
     if (phase === 'idle') {
       this.game.input.enabled = false;
@@ -107,7 +128,7 @@ export class Glassworks {
       !this.available ||
       this.game.player.unavailable ||
       this.game.player.cycling ||
-      !atGlassBench(this.game.player)
+      !(isGlassSale(a) ? this.salesAvailable && atGlassCounter(this.game.player) : atGlassBench(this.game.player))
     )
       return;
     if (this.game.room) {
@@ -116,13 +137,54 @@ export class Glassworks {
     }
     if (!makeGlass(this.state, a, Date.now())) return;
     this.game.save.glassworks = this.state;
+    this.bank();
     this.game.persist(true);
+    if (a === 'wrap') this.receipt();
     if (a === 'display') this.finish();
   }
-  private finish() {
-    bus.emit('toast', { text: glassColors[this.state.color].label + ' vase on the shelf.', kind: 'blue' });
+  private bank() {
+    if (this.game.room && !this.game.room.host) return 0;
+    const g = this.game;
+    const amount = creditGlass(g.save, this.state.market?.earned ?? 0, (due) =>
+      g.addCash(due, g.player.x, g.player.z, true),
+    );
+    if (amount) bus.emit('change');
+    return amount;
   }
-  receive(packet: { state: GlassState; now: number }) {
+  private receipt() {
+    const o = this.state.market?.order;
+    if (o)
+      bus.emit('toast', {
+        text: glassColors[o.color].label + ' vase sold · +$' + glassColors[o.color].price,
+        kind: 'gold',
+      });
+  }
+  private counterPrompt(now: number) {
+    const s = this.state,
+      o = s.market?.order;
+    if (o && !o.paid) {
+      if (now < o.opened + buyerTimes.pickup) return { label: 'Choosing a vase…', disabled: true };
+      if (now < o.opened + buyerTimes.counter) return { label: 'Bringing the vase…', disabled: true };
+      return { label: 'Wrap & sell · $' + glassColors[o.color].price, disabled: false };
+    }
+    if (o?.paid && now < o.paid + 2700) return { label: 'Wrapping…', disabled: true };
+    if (o?.paid && now < o.paid + buyerTimes.departure) return;
+    return {
+      label: s.shelf.length ? 'Invite a glass buyer' : 'Display a vase to sell',
+      disabled: !canInvite(s, now),
+    };
+  }
+  private finish() {
+    bus.emit('toast', {
+      text:
+        glassColors[this.state.color].label +
+        (this.salesAvailable
+          ? ' vase on the shelf. Visit the wrapping counter to sell it.'
+          : ' vase on the shelf.'),
+      kind: 'blue',
+    });
+  }
+  receive(packet: { state: GlassState; now: number; denied?: boolean }) {
     if (
       !validGlass(packet.state) ||
       !Number.isFinite(packet.now) ||
@@ -130,8 +192,13 @@ export class Glassworks {
     )
       return;
     const finished = !!this.serverClock && packet.state.made > this.state.made;
+    const sold = !!this.serverClock && (packet.state.market?.sold ?? 0) > (this.state.market?.sold ?? 0);
     this.state = packet.state;
     this.serverClock = { now: packet.now, at: performance.now() };
+    if (this.bank()) this.game.persist(true);
+    if (sold && (atGlassCounter(this.game.player) || atGlassBench(this.game.player))) this.receipt();
+    if (packet.denied && !sold && !this.state.market?.order.paid)
+      bus.emit('toast', { text: 'The workshop changed. Check the counter again.', kind: 'blue' });
     if (this.state.phase !== 'idle' && this.colors.open) this.colors.close();
     if (finished && atGlassBench(this.game.player)) this.finish();
   }
@@ -142,19 +209,26 @@ export class Glassworks {
       t = (now - s.since) / 1000;
     const visible = this.available && Math.abs(p.x - GLASSWORKS.x) < 47 && Math.abs(p.z - GLASSWORKS.z) < 39;
     if (this.model) this.model.group.visible = visible;
-    this.button.hidden = !visible || !this.game.input.enabled || p.unavailable || p.cycling || !atGlassBench(p);
+    const selling = visible && this.selling();
+    this.button.hidden =
+      !visible || !this.game.input.enabled || p.unavailable || p.cycling || (!selling && !atGlassBench(p));
     if (!this.button.hidden) {
       const waiting = now - s.since < glassTimes[s.phase];
-      const label = waiting ? working[s.phase] : labels[s.phase];
-      if (this.button.textContent !== label) this.button.textContent = label;
-      this.button.disabled = waiting;
+      const prompt = selling
+        ? this.counterPrompt(now)
+        : { label: waiting ? working[s.phase] : labels[s.phase], disabled: waiting };
+      if (prompt) {
+        if (this.button.textContent !== prompt.label) this.button.textContent = prompt.label;
+        this.button.disabled = prompt.disabled;
+      } else this.button.hidden = true;
     }
     if (!visible) return;
     if (!this.model) {
-      this.model = glassworksModel();
+      this.model = glassworksModel(this.salesAvailable);
       this.game.stage.scene.add(this.model.group);
     }
     this.model.animate(s, now);
+    this.model.counter?.draw(chars, s, now);
     const gather = s.phase === 'gather' ? Math.max(0, Math.min(1, t / 1.5)) : 1;
     const idle = s.phase === 'idle',
       f = idle ? 0.93 : gather;

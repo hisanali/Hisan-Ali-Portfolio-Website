@@ -1,4 +1,4 @@
-import { atGlassBench, freshGlass, makeGlass } from '../empire-street/src/config/glassworks.ts';
+import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
@@ -63,11 +63,30 @@ export class EmpireRoom {
   glassAction(socket,player,event) {
     if (!player.glassworks) return;
     const {state,now}=this.glassState();
-    if (!player.pose || !atGlassBench(player.pose) || player.pose.cycling || player.trainSeat || player.driver ||
-        player.rest || player.water || player.car?.driving || this.sockets().some(ws=>ws.deserializeAttachment().car?.guest===player.number) ||
-        event.revision!==state.revision || !makeGlass(state,event.action,now)) return send(socket,{type:'glassworks',state,now});
-    this.sql.exec('INSERT OR REPLACE INTO garden_glass VALUES(1,?)',JSON.stringify(state));
-    this.broadcast({type:'glassworks',state,now});
+    const sale=isGlassSale(event.action);
+    const members=this.sockets();
+    const salesOpen=player.glassSales && members.some(ws=>{const a=ws.deserializeAttachment();return a.host&&a.glassSales;});
+    const near=player.pose && (sale? atGlassCounter(player.pose) : atGlassBench(player.pose));
+    if (!near || sale&&!salesOpen || player.pose.cycling || player.trainSeat || player.driver || player.rest ||
+        player.water || player.car?.driving || members.some(ws=>ws.deserializeAttachment().car?.guest===player.number) ||
+        event.revision!==state.revision || !makeGlass(state,event.action,now)) {
+      return send(socket,{type:'glassworks',state:glassForClient(state,player.glassSales),now,denied:true});
+    }
+    this.ctx.storage.transactionSync(()=>{
+      this.sql.exec('INSERT OR REPLACE INTO garden_glass VALUES(1,?)',JSON.stringify(state));
+      if(event.action==='wrap'){
+        const {world}=this.sql.exec('SELECT world FROM room WHERE id=1').one();
+        if(world){
+          const save=JSON.parse(world);
+          if(creditGlass(save,state.market.earned))this.sql.exec('UPDATE room SET world=? WHERE id=1',JSON.stringify(save));
+        }
+      }
+    });
+    if(event.action==='wrap')this.glassEarnings=state.market.earned;
+    for(const ws of members){
+      const a=ws.deserializeAttachment();
+      if(a.glassworks)send(ws,{type:'glassworks',state:glassForClient(state,a.glassSales),now});
+    }
   }
   alarm() { this.railway.sync(); }
   sockets() {
@@ -308,11 +327,13 @@ export class EmpireRoom {
       const oldSpot = restById(prior?.rest);
       const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, glassworks:m.glassworks===true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, glassworks:m.glassworks===true, glassSales:m.glassSales===true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       const picnic = this.picnicState();
-      send(s, { type: 'welcome', number, host, picnic, glassworks: m.glassworks ? this.glassState() : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      const glass=m.glassworks?this.glassState():undefined;
+      const glassSales=!!(m.glassSales && hostInfo?.glassSales);
+      send(s, { type: 'welcome', number, host, picnic, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
@@ -416,8 +437,11 @@ export class EmpireRoom {
       this.ctx.storage.transactionSync(() => {
         // Older hosts can omit optional fields, particularly on a stock-market listing.
         // Once railway fares have reached the wallet, preserve the receipt across every host.
-        const banked = this.sql.exec("SELECT COALESCE(json_extract(world,'$.railwayPaid'),0) AS paid FROM room WHERE id=1").one().paid;
-        if (banked > (m.world.railwayPaid ?? 0)) m.world.railwayPaid = banked;
+        const prior = this.sql.exec("SELECT json_extract(world,'$.railwayPaid') AS rail, json_extract(world,'$.glassPaid') AS glass, json_extract(world,'$.prestige.listings') AS listings FROM room WHERE id=1").one();
+        if (prior.rail > (m.world.railwayPaid ?? 0)) m.world.railwayPaid = prior.rail;
+        if (m.world.prestige.listings > prior.listings && prior.glass > (m.world.glassPaid ?? 0)) m.world.glassPaid = prior.glass;
+        this.glassEarnings ??= this.glassState().state.market?.earned ?? 0;
+        creditGlass(m.world,this.glassEarnings);
         this.sql.exec('UPDATE room SET world=? WHERE id=1', JSON.stringify(m.world));
         for (const [id, state] of Object.entries(m.players)) {
           this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(state), Number(id));

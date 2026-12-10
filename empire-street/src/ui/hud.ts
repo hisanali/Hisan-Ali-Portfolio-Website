@@ -525,7 +525,7 @@ export class Hud {
       }
       if (g.glassworks.available) {
         html += `<div class="row"><div class="row-main"><div class="row-title">Ember Glassworks</div>
-          <div class="row-sub">Blow and colour glass in the garden opposite Turbo Fuel.</div></div>
+          <div class="row-sub">${g.glassworks.salesAvailable?'Blow a vase at the bench. Sell it at the wrapping counter on the right.':'Blow and colour glass in the garden opposite Turbo Fuel.'}</div></div>
           <button class="buy go" data-act="travel" data-id="ember-glassworks" aria-label="Visit Ember Glassworks">${ICON.go}</button></div>`;
       }
       this.carRows = '';

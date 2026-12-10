@@ -42,7 +42,8 @@
     "test:version": "node scripts/versiontest.mjs",
     "test:across": "node scripts/acrosstest.mjs",
     "test:railway": "node scripts/railwaytest.mjs",
-    "test:glassworks": "node scripts/glassworkstest.mjs"
+    "test:glassworks": "node scripts/glassworkstest.mjs",
+    "test:glass-sales": "node scripts/glassworkstest.mjs --sales"
   },
   "dependencies": {
     "three": "0.180.0"

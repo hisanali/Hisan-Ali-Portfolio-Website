@@ -920,6 +920,7 @@ export class Game {
     next.glassworks = old.glassworks;
     next.railway = old.railway;
     next.railwayPaid = old.railwayPaid;
+    next.glassPaid = old.glassPaid;
     next.home = old.home; // the player's own home is not the company's to list
     for (const id of Object.keys(next.sites)) next.sites[id].style = old.sites[id]?.style ?? 0;
     next.prestige = { listings: old.prestige.listings + 1, shares: old.prestige.shares + st.gain, earned: totalEarned(old), fresh: true };
@@ -1280,6 +1281,7 @@ export class Game {
     this.collision = [...this.street.obstacles];
     if (this.glassworks.available) {
       const {x,z}=GLASSWORKS;
+      if (this.glassworks.salesAvailable) this.collision.push({x0:x+3.91,x1:x+5.75,z0:z+1.12,z1:z+2.11});
       this.collision.push(
         {x0:x-4.72,x1:x-2.12,z0:z-1.63,z1:z+1.39}, {x0:x-1.68,x1:x+1.68,z0:z-.32,z1:z+1.30},
         {x0:x+1.95,x1:x+5.12,z0:z-1.82,z1:z-.27}, {x0:x+1.72,x1:x+3.22,z0:z+1.21,z1:z+2.49},

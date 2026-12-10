@@ -34,6 +34,7 @@ export interface Member {
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
+  glassSales?: boolean;
   glassworks?: {state: import('../config/glassworks').GlassState; now:number};
   railway?: {state: import('../config/railway').RailwayState; now:number};
   picnic?: import('../config/picnic').PicnicState;

@@ -86,6 +86,7 @@ export interface SaveData {
   picnic?: 'packed' | 'served';
   railway?: import('../config/railway').RailwayState; // Solo business. Rooms keep their own ledger.
   railwayPaid?: number;
+  glassPaid?: number;
   glassworks?: import('../config/glassworks').GlassState;
   /** Achievement id -> earned. */
   achievements: Record<string, boolean>;

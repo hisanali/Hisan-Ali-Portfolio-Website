@@ -1,8 +1,9 @@
+import { buildGlassCounter, shelfSpot } from './glass-counter';
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
 import { signMesh } from './labels';
 import { flowerDrift, grasses } from './garden-planting';
-import { glassColors, GLASSWORKS, type GlassColor, type GlassState } from '../config/glassworks';
+import { buyerTimes, glassColors, GLASSWORKS, type GlassColor, type GlassState } from '../config/glassworks';
 
 const iron = 0x283c3c,
   wood = 0x957047,
@@ -83,7 +84,7 @@ function arch(w: number, h: number) {
   return new THREE.ShapeGeometry(s, 14);
 }
 
-export function glassworksModel() {
+export function glassworksModel(withSales: boolean) {
   const group = new THREE.Group();
   group.name = 'Ember Glassworks';
   group.position.set(GLASSWORKS.x, -0.14, GLASSWORKS.z);
@@ -344,7 +345,8 @@ export function glassworksModel() {
   group.add(sample.mesh(glaze));
   const finished = new THREE.Group();
   group.add(finished);
-  let shelfKey = -1;
+  let shelfKey = '';
+  const counter = withSales ? buildGlassCounter(group, vase) : undefined;
   const working = new Map<GlassColor, THREE.Mesh>();
   for (const c of Object.keys(glassColors) as GlassColor[]) {
     const piece = new Builder();
@@ -357,7 +359,9 @@ export function glassworksModel() {
     const t = Math.max(0, (now - s.since) / 1000),
       wave = Math.sin(now / 230);
     const displaying = s.phase === 'idle' && s.made > 0 && t < 1.1;
-    const key = s.made * 2 + Number(displaying);
+    const order = s.market?.order;
+    const lifted = order && !order.paid && now >= order.opened + buyerTimes.pickup ? order.slot : -1;
+    const key = s.made + '/' + (s.market?.sold ?? 0) + '/' + Number(displaying) + '/' + lifted;
     if (key !== shelfKey) {
       for (const m of [...finished.children] as THREE.Mesh[]) {
         m.geometry.dispose();
@@ -365,8 +369,14 @@ export function glassworksModel() {
       }
       const shelf = new Builder(),
         visible = s.shelf.slice(0, s.shelf.length - Number(displaying));
-      visible.forEach((c, i) => vase(shelf, c, 2.44 + (i % 4) * 0.73, 1.27, -0.57 - Math.floor(i / 4) * 0.4, 0.74));
-      if (visible.length) finished.add(shelf.mesh(glaze));
+      let count = 0;
+      visible.forEach((c, i) => {
+        if (i === lifted) return;
+        const p = shelfSpot(i);
+        vase(shelf, c, p.x, p.y, p.z, 0.74);
+        count++;
+      });
+      if (count) finished.add(shelf.mesh(glaze));
       shelfKey = key;
     }
     fireMaterial.color.setHSL(0.046 + 0.006 * wave, 0.78, 0.28);
@@ -422,5 +432,5 @@ export function glassworksModel() {
       }
     });
   }
-  return { group, animate };
+  return { group, animate, counter };
 }

@@ -19,6 +19,8 @@ try {
 
   assert.ok(validWorld({...world(), railwayPaid:60}), 'a receipt can be saved with an older street');
   assert.equal(validWorld({...world(), railwayPaid:-1}),false,'a fare receipt cannot be negative');
+  assert.ok(validWorld({...world(),glassPaid:40}), 'the glass sales receipt passes the room validator');
+  assert.equal(validWorld({...world(),glassPaid:-20}),false,'a glass sales receipt cannot be negative');
   const played = world();
   played.plushies[2] = 3;
   played.missions.active.push({ id: 1, type: 'sell', site: 'burger', target: 10, progress: 4, reward: 100, xp: 5, text: 'Sell 10 burgers' });
