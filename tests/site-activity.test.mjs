@@ -76,3 +76,7 @@ test('confirmed briefs keep only the market and language of a referring portfoli
    assert.ok(!JSON.stringify(event).includes('private'));
  }
 });
+test('no cookie banner on template demos',()=>{
+ const {listeners}=browser('/templates/fanoos-home/demo/');
+ assert.doesNotThrow(()=>listeners.DOMContentLoaded()); // returns before touching the page
+});

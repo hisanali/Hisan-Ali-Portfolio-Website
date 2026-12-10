@@ -133,6 +133,9 @@
   window.portfolioJourney = { session: () => session };
   function beacon(){ if(queue.length && navigator.sendBeacon){const batch=queue.splice(0,20);if(!navigator.sendBeacon('/api/site-activity/',new Blob([JSON.stringify({events:batch})],{type:'application/json'})))queue.unshift(...batch);} }
   function privacyUI() {
+    // Template demos are shown to clients as finished products, often inside a preview frame:
+    // no cookie banner there. Analytics on them only runs if the visitor already agreed elsewhere.
+    if(window.self!==window.top||/^\/templates\/[^/]+\/demo\//.test(location.pathname))return;
     const style=document.createElement('link');style.rel='stylesheet';style.href='/journey-privacy.css?v=20261014';document.head.append(style);
     const box=document.createElement('section');box.className='journey-privacy';box.setAttribute('data-analytics-ignore','');const ar=document.documentElement.lang==='ar';
     const say=ar?{prefs:'إعدادات الخصوصية',title:'القليل من البيانات يساعدنا',body:'التحليلات اختيارية، وتساعدنا على تحسين الصفحات وفهم النقرات. وهي تستخدم تخزينًا مجهول الهوية للزيارة.',details:'تفاصيل ملفات تعريف الارتباط (بالإنجليزية)',basic:'الضرورية فقط',allow:'السماح بالتحليلات'}:{prefs:'Cookie preferences',title:'A little insight helps',body:'Optional analytics helps us improve pages and understand clicks. It uses anonymous visit storage.',details:'Cookie details',basic:'Essential only',allow:'Allow analytics'};
