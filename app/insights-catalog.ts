@@ -293,39 +293,25 @@ function mapCards() {
   return insightMaps.map((map) => `<a class="in-map is-${map.tint}" href="${map.href}"><small class="d-mono">Roadmap · ${map.count} guides</small><b>${esc(map.name)}</b><span>${esc(map.line)}</span><em>Open the roadmap ${arrow}</em></a>`).join('');
 }
 
-/* the magazine cover in the Insights hero: one issue per newest guide, the cover story's headline
-   big and the next guides as cover lines. Colours come from the guide's first topic. */
-const coverTint: Record<string, [string, string]> = {
-  ads: ['#1f2d5c', '#cfdcff'], search: ['#163b36', '#bfeee0'], social: ['#3a3119', '#ffe39a'], ai: ['#2d1f4d', '#dccfff'],
-  data: ['#173746', '#bfe8f0'], commerce: ['#5b2a22', '#ffd0c2'], business: ['#272b35', '#f1e3c8'],
-};
+/* the newspaper front page in the Insights hero: the newest guide as the lead story, the next
+   two in columns and an index of subjects. It regenerates with every new guide. */
 const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const articlePath = (article: Article) => (['best-digital-marketer-oman', 'freelance-digital-marketer-oman', 'seo-expert-oman'].includes(article.slug) ? `/${article.slug}/` : `/blog/${article.slug}/`);
-function splitTitle(title: string): [string, string] {
-  const q = title.indexOf('? ');
-  if (q > 0) return [title.slice(0, q + 1), title.slice(q + 2)];
-  const c = title.indexOf(': ');
-  if (c > 0) return [title.slice(0, c), title.slice(c + 2)];
-  const d = title.search(/\. [A-Z]/);
-  if (d > 0) return [title.slice(0, d), title.slice(d + 2)];
-  return [title, ''];
-}
-const coverCount = 5;
-function covers() {
-  const list = articles.filter((article) => !article.pinned);
-  return list.slice(0, coverCount).map((article, index) => {
-    const [bg, accent] = coverTint[article.topics[0]] || coverTint.business;
-    const [head, dek] = splitTitle(article.title);
-    const [y, m] = article.date.split('-').map(Number);
-    const lines = list.slice(index + 1, index + 4);
-    return `<article class="mg-cover${index ? '' : ' is-on'}" style="--bg:${bg};--ac:${accent}"${index ? ' aria-hidden="true"' : ''}>`
-      + `<p class="mg-top d-mono"><span><span>No.</span> ${articles.length - index}</span><span><span>${fullMonths[m - 1]}</span> ${y}</span><span>Free</span></p>`
-      + '<p class="mg-mast" translate="no">The Growth Journal</p>'
-      + `<a class="mg-story" href="${articlePath(article)}"${index ? ' tabindex="-1"' : ''}><small class="d-mono"><span>Cover story</span> · ${esc(article.cat)}</small><b dir="auto">${esc(head)}</b>${dek ? `<span dir="auto">${esc(dek)}</span>` : ''}<em class="d-mono">${article.read} min read ${arrow}</em></a>`
-      + `<ul class="mg-lines">${lines.map((line) => `<li><a href="${articlePath(line)}"${index ? ' tabindex="-1"' : ''}><small class="d-mono">${esc(line.cat.split(' · ').pop() || line.cat)}</small><span dir="auto">${esc(splitTitle(line.title)[0])}</span></a></li>`).join('')}</ul>`
-      + '<i class="mg-rings" aria-hidden="true"></i><i class="mg-code" aria-hidden="true"></i>'
-      + '</article>';
-  }).join('');
+function frontPage() {
+  const [lead, ...rest] = articles.filter((article) => !article.pinned).slice(0, 3);
+  const [y, m, d] = lead.date.split('-').map(Number);
+  const day = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const hours = Math.round(articles.reduce((sum, article) => sum + article.read, 0) / 60);
+  const story = (article: Article) => `<a class="np-story" href="${articlePath(article)}"><small>${esc(article.cat.split(' · ').pop() || article.cat)}</small><b dir="auto">${esc(article.title)}</b><span dir="auto">${esc(article.text)}</span></a>`;
+  return '<div class="np-head">'
+    + `<p class="np-ear"><b>${articles.length}</b><span>guides</span></p>`
+    + '<p class="np-mast" translate="no" lang="en">The Growth Journal</p>'
+    + `<p class="np-ear"><b>${hours}</b><span>hours of reading</span></p></div>`
+    + `<p class="np-date"><span><span>Muscat</span> · <span>${day}</span> <span>${fullMonths[m - 1]}</span> ${d}, ${y}</span><span><span>No.</span> ${articles.length}</span><span>Free</span></p>`
+    + `<a class="np-lead" href="${articlePath(lead)}"><small>${esc(lead.cat)}</small><b dir="auto">${esc(lead.title)}</b><span dir="auto">${esc(lead.text)}</span><em><span>By</span> <span translate="no">Hisan Ali</span> · <span>${lead.read} min read</span> ${arrow}</em></a>`
+    + `<div class="np-cols">${rest.map(story).join('')}`
+    + `<div class="np-index"><p>Inside</p><ul>${insightTopics.map((topic) => `<li><a href="/blog/?topic=${topic.key}#articles"><span>${esc(topic.name)}</span><i></i><b>${articles.filter((article) => article.topics.includes(topic.key)).length}</b></a></li>`).join('')}</ul></div></div>`;
 }
 
 /* fills <!--ins:name-->…<!--/ins:name--> blocks on any page */
@@ -340,8 +326,7 @@ export function fillInsights(html: string) {
     shelves: topicShelves,
     chips: topicChips,
     cards: () => articles.map((article) => card(article)).join(''),
-    covers,
-    covercount: () => String(coverCount),
+    front: frontPage,
   };
   return html.replace(/<!--ins:([a-z]+)-->[\s\S]*?<!--\/ins:\1-->/g, (match, name: string) => (blocks[name] ? `<!--ins:${name}-->${blocks[name]()}<!--/ins:${name}-->` : match));
 }
