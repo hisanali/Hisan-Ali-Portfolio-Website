@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'sidra-tailors',
+    name: 'Sidra Tailors',
+    type: 'app',
+    business: 'retail',
+    kind: 'Tailor shop',
+    look: 'Made-to-measure designer in 3D',
+    style: '3d',
+    tags: ['Tool', 'Live 3D garment', 'Live price'],
+    line: 'A dishdasha and abaya designer: pick the style, cloth and details, enter your measurements, and watch a 3D garment and the price change as you go.',
+    text: 'The garment stands on a tailor\'s form in 3D on one side and the order book sits on the other. Drag to turn it round. Every choice rebuilds it straight away: four dishdasha styles (Omani, Emirati, Saudi, Kuwaiti) and three abaya cuts, seven cloths, the colour, the embroidery and its thread, the tassel, cuffs, buttons and pockets, or sleeves, lace, crystals and a matching sheila. The camera moves in close to the part you are changing, and the cloth is cut to the numbers: real folds, real shadows, a woven surface. Measurements start from your height and build, then you fine-tune each one while a ruler shows where it is taken and the cut follows the numbers. The last step is a tailor\'s order slip with every line priced in OMR, a discount for three or more, express stitching, ready dates that skip Friday, and collection or delivery. The design is saved in the page link, so a customer can send it to the family before ordering.',
+    features: ['A 3D garment built live from your choices, on a tailor\'s form you can turn', 'Four dishdasha styles and three abaya cuts', 'Cloth, colour, embroidery, tassel, cuffs, buttons, trims and a matching kumma or sheila', 'Zooms to the neck, sleeve or hem as you change it', 'Measurements from your height, then fine-tuned in cm or inches with a ruler on the garment', 'A priced order slip in OMR with ready dates, express and delivery', 'A link that brings the same design back', 'Works on a phone with the garment pinned at the top'],
+    sections: ['Style', 'Cloth', 'Details', 'Fit', 'Order'],
+    palette: [['#e9e4da', 'Plaster'], ['#1f1d1a', 'Ink'], ['#1e4a3b', 'Bottle green'], ['#8a6a3a', 'Brass']],
+    fonts: [['Newsreader', 'Headings'], ['Hanken Grotesk', 'Everything else'], ['Noto Naskh Arabic', 'Arabic name']],
+    tone: '#e9e4da',
+    ink: '#1e4a3b',
+  },
+  {
     slug: 'fanoos-home',
     name: 'Fanoos Home',
     type: 'app',
@@ -867,7 +885,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['fanoos-home', 'nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['sidra-tailors', 'fanoos-home', 'nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];
