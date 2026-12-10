@@ -2,6 +2,7 @@ import { meshBody } from '../world/vehicle-contact';
 import { GardenGames } from '../ui/garden-games';
 import { MUSIC } from '../gfx/garden-promenade';
 import { drawPlayground, gardenSeats, seatedInGarden } from '../world/garden-life';
+import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
@@ -1698,6 +1699,7 @@ export class Game {
     } else this.lightClock = this.save.clock;
     stage.setTime(this.lightClock);
     const filmTime = this.room?.screenSeconds() ?? this.save.clock * ECON.day.length;
+    if (this.street.beachLife) setBeachTide(filmTime);
     for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
     stage.follow(this.player.x, this.player.z, dt, this.player.y);
@@ -1720,7 +1722,7 @@ export class Game {
     if (bathers || (this.home.has('pool') && Math.abs(this.player.x - HOME.water.x1) < 30))
       setSwimTime(this.time, this.player, this.room?.friends ?? [], bathers);
     if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
-    this.homeCars.render();
+    this.homeCars.render(this.time);
     const activeRest = this.player.restSpot;
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
     this.restButton.hidden = !seat || !this.input.enabled || (!activeRest && this.player.unavailable);

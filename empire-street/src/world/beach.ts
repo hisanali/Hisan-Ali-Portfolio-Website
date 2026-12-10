@@ -2,6 +2,9 @@ import { MathUtils } from 'three';
 import { ROAD } from '../config/road';
 
 export const SHORE = { left: 244, right: 300.4 };
+export const ALLEY_BACK = -18.9;
+export const ALLEY_FRONT = -13.5;
+export const dryBeach = { left: SHORE.left - 17, right: SHORE.right + 8, waterJoin: -21.8 };
 // The middle lane runs between the cinema and gym.
 export const BEACH_LANE = 267;
 const BEACH_WEST = 244.1;
@@ -101,3 +104,73 @@ export function beachRampHeight(x: number, z: number) {
 
 // The only break in the beach waterline. The buoy ropes mark its three offshore edges.
 export const BEACH_SWIM = { x0: 250, x1: 291.8, z0: -43, z1: -24.25 };
+
+export const drySandOutline: [number, number][] = [
+  [SHORE.left, dryBeach.waterJoin],
+  [SHORE.right, dryBeach.waterJoin],
+  [302.5, -21.24],
+  [304.6, -20.4],
+  [306.5, -19.0],
+  [306.9, -17.15],
+  [305.8, -14.6],
+  [303.4, -13.0],
+  [300.16, -11.86],
+  [293.4, -11.65],
+  [288.5, -11.85],
+  [280, -11.83],
+  [269, -12.1],
+  [257, -11.77],
+  [247, -11.7],
+  [240.2, -11.7],
+  [237.1, -12.0],
+  [234.45, -12.8],
+  [233.4, -14.05],
+  [233.8, -17.45],
+  [236, -18.95],
+  [239.15, -20.29],
+  [242.0, -21.35],
+];
+
+const throat = SHORE.right + 3.9;
+export const eastApron: [x: number, z: number, height: number][] = [
+  [throat, ALLEY_FRONT, -.068], [throat, ALLEY_BACK, -.068], [throat-1.8, -19.15, -.073],
+  [throat-3, -18.6, -.075], [throat-3.45, -17.35, -.075], [throat-3.21, -15.45, -.075],
+  [throat-2.1, -14.12, -.074],
+];
+const { left, right, front, back } = BEACH_TURN, neck = beachLaneWidth(0);
+export const beachCourt: [number, number][] = [
+  [BEACH_LANE-neck, 0], [BEACH_LANE+neck, 0], [BEACH_LANE+neck, front+.6],
+  [right, front-.12], [right, back+.75], [right-.70, back], [left+.82, back],
+  [left, back+.80], [left, front-.65], [left+.70, front], [BEACH_LANE-neck-.6, front], [BEACH_LANE-neck, front+.6],
+];
+
+function contains(points: number[][], x: number, z: number) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [ax, az] = points[j], [bx, bz] = points[i];
+    if ((az > z) !== (bz > z) && x < ax + (z - az) * (bx - ax) / (bz - az)) inside = !inside;
+  }
+  return inside;
+}
+
+/** Depth of the waterline, measured seaward, at a particular point along the strand. */
+export function shorelineDepth(x: number) {
+  const section = (x - SHORE.left) * 40 / (SHORE.right - SHORE.left);
+  return 24.1 - .46 * Math.sin(section * .37) - .19 * Math.cos(section * .81);
+}
+
+/** Exposed sand only. The shelf, ramps, gravel and asphalt use the outlines drawn above. */
+export function tyreSandHeight(x: number, z: number) {
+  if (z < dryBeach.waterJoin) {
+    if (x < SHORE.left || x > SHORE.right) return;
+    const shore = shorelineDepth(x);
+    if (-z > shore + .2) return;
+    const depth = -z + (24.1 - shore) * MathUtils.smoothstep(-z, -dryBeach.waterJoin, 23.5);
+    return -.096 + .021 * MathUtils.smoothstep(depth, 23, 24.1);
+  }
+  if (!contains(drySandOutline, x, z)) return;
+  if (beachRampHeight(x, z) !== undefined || contains(beachCourt, x, z)) return;
+  if (z >= ALLEY_BACK && z <= ALLEY_FRONT && (x <= BEACH_WEST - 5.65 || x >= throat)) return;
+  if (x >= throat - 3.45 && contains(eastApron, x, z)) return;
+  return -.096;
+}

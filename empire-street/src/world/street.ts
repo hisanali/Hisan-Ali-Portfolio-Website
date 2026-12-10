@@ -12,7 +12,7 @@ import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
 import { newspaperBox } from '../gfx/newspaper-boxes';
 import { bikeRack } from '../gfx/bicycles';
 import { lightBicycleRoute } from '../gfx/bicycle';
-import { beachGround, dryBeach } from '../gfx/beach-ground';
+import { beachGround } from '../gfx/beach-ground';
 import { swimWaterMaterial } from '../gfx/swim-water';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
@@ -22,7 +22,10 @@ import { buildFountainGarden, gardenWater, GARDEN_X } from './fountain-garden';
 import { gardenFurnitureObstacles, gardenLife, seatedInGarden, swingAngle } from './garden-life';
 import { buildGardenAccess, gardenBay, gardenClearances, gardenGates } from './maple-garden';
 import { beachBenches, beachBenchZ } from '../config/rest';
-import { BEACH_ACCESSES, BEACH_LANE, BEACH_SWIM, BEACH_TURN, SHORE, beachRampLights, beachLaneWidth } from './beach';
+import {
+  ALLEY_BACK, ALLEY_FRONT, BEACH_ACCESSES, BEACH_LANE, BEACH_SWIM, BEACH_TURN, SHORE,
+  beachCourt, beachLaneWidth, beachRampLights, dryBeach, shorelineDepth,
+} from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -34,8 +37,6 @@ import type { AABB } from './nav';
 export const SIDEWALK_Z = ROAD.near;
 /** Where the front walls of the shops across the road stand: the inner edge of the far pavement. */
 export const FAR_FRONT = 15.9;
-const ALLEY_BACK = -18.9;
-const ALLEY_FRONT = -13.5;
 // West of the drive-through the home occupies part of the alley strip. Use the
 // centre of the remaining asphalt so the whole car clears the garden fence.
 export const DRIVE_EXIT_Z = (ALLEY_BACK + HOME.z0) / 2;
@@ -861,7 +862,7 @@ export class Street {
       [-26, 0x79d2c7], [-30, 0x54b6bc], [-36.5, 0x399eaf], [-42.5, 0x398ba2], [-49, SEA]];
     for (let i = 0; i <= 40; i++) {
       const x = x0 + w * i / 40;
-      const inlet = .46 * Math.sin(i * .37) + .19 * Math.cos(i * .81);
+      const inlet = 24.1 - shorelineDepth(x);
       for (const [z, tint] of bands) {
         const coast = THREE.MathUtils.smoothstep(-z, -dryBeach.waterJoin, 23.5);
         vertices.push(x, -.096 + .021 * THREE.MathUtils.smoothstep(-z, 23, 24.1), z + inlet * coast);
@@ -922,13 +923,9 @@ export class Street {
     // A road marking points through the dropped kerb towards the sea.
     b.box(.17,.012,1.1,0xfff4cf,BEACH_LANE,.064,1.8);
     for (const side of [-1,1]) b.box(.15,.012,.68,0xfff4cf,BEACH_LANE+side*.19,.065,1.44,{ry:side*.65});
-    const {left, right, front, back} = BEACH_TURN, turnZ = (front+back)/2;
+    const {front, back} = BEACH_TURN, turnZ = (front+back)/2;
     // One clipped gravel court carries the middle lane into its parking pocket.
-    const court: [number,number][] = [[BEACH_LANE-neck,0],[BEACH_LANE+neck,0],
-      [BEACH_LANE+neck,front+.6],[right,front-.12],[right,back+.75],[right-.70,back],
-      [left+.82,back],[left,back+.80],[left,front-.65],[left+.70,front],
-      [BEACH_LANE-neck-.6,front],[BEACH_LANE-neck,front+.6]];
-    b.slab(court,.037,0xc3b091,0,.015,0);
+    b.slab(beachCourt,.037,0xc3b091,0,.015,0);
     for (const side of [-1,1]) {
       const x=BEACH_LANE+side*(neck-.10);
       for (let z=-.58; z>front+.75; z-=1.15)

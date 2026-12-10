@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import {
   BEACH_ACCESSES,
   SHORE,
+  dryBeach,
+  drySandOutline,
+  eastApron,
   beachRampLights,
   westShape,
   eastShape,
@@ -15,7 +18,6 @@ import { NightBuilder } from './night';
 
 type Point = [number, number, number];
 
-export const dryBeach = { left: SHORE.left - 17, right: SHORE.right + 8, waterJoin: -21.8 };
 const sand = 0xefdab0;
 const west = BEACH_ACCESSES[0],
   east = BEACH_ACCESSES[2];
@@ -76,33 +78,8 @@ export function beachGround(alleyBack: number, alleyFront: number) {
 
   // A continuous sand shelf with a shaped inland edge. Its offshore edge shares
   // the surf mesh's position, normal and sand colour.
-  const outline: [number, number][] = [
-    [SHORE.left, dryBeach.waterJoin],
-    [SHORE.right, dryBeach.waterJoin],
-    [302.5, -21.24],
-    [304.6, -20.4],
-    [306.5, -19.0],
-    [306.9, -17.15],
-    [305.8, -14.6],
-    [303.4, -13.0],
-    [300.16, -11.86],
-    [293.4, -11.65],
-    [288.5, -11.85],
-    [280, -11.83],
-    [269, -12.1],
-    [257, -11.77],
-    [247, -11.7],
-    [240.2, -11.7],
-    [237.1, -12.0],
-    [234.45, -12.8],
-    [233.4, -14.05],
-    [233.8, -17.45],
-    [236, -18.95],
-    [239.15, -20.29],
-    [242.0, -21.35],
-  ];
   face(
-    outline.map(([x, z]) => [x, -0.096, z]),
+    drySandOutline.map(([x, z]) => [x, -0.096, z]),
     sand,
   );
 
@@ -126,18 +103,7 @@ export function beachGround(alleyBack: number, alleyFront: number) {
   const eastThroat = SHORE.right + 3.9;
   roadSection(eastThroat, -0.068, -0.068, dryBeach.right - 0.65, -0.068, -0.068);
   roadSection(dryBeach.right - 0.65, -0.068, -0.068, dryBeach.right, -0.12, -0.12);
-  face(
-    [
-      [eastThroat, -0.068, alleyFront],
-      [eastThroat, -0.068, alleyBack],
-      [eastThroat - 1.8, -0.073, -19.15],
-      [eastThroat - 3.0, -0.075, -18.6],
-      [eastThroat - 3.45, -0.075, -17.35],
-      [eastThroat - 3.21, -0.075, -15.45],
-      [eastThroat - 2.1, -0.074, -14.12],
-    ],
-    0xc1af90,
-  );
+  face(eastApron.map(([x, z, y]) => [x, y, z]), 0xc1af90);
   for (let i = 0; i < 7; i++)
     detail.box(
       0.32,

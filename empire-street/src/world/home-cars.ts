@@ -492,7 +492,7 @@ export class HomeCars {
     return limit;
   }
 
-  render() {
+  render(time?: number) {
     const { player: p, stage } = this.game;
     if (!this.game.home.has('car')) {
       this.destination = undefined;
@@ -561,6 +561,7 @@ export class HomeCars {
         best = d;
       }
     }
+    if (time !== undefined) this.game.street.beachLife?.tyreTracks.update(this.cars.values(), time);
     this.updateGuide();
     if (current) {
       this.target = current;
