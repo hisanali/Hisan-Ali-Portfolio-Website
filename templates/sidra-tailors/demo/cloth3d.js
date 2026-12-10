@@ -183,7 +183,7 @@ function build() {
         const step = 1.5 * cmY; for (let y = y0 + step / 2; y < y1; y += step) { const k = pxcm(y); c.save(); c.translate(xAt(cm, y), y); c.rotate(Math.PI / 2); c.scale(1, k / cmX); motif(0, 0, wcm * cmX / 2, kind, col, step); c.restore(); }
       };
       const neckBand = (hcm, kind, col) => { const k = T / neckC, y0 = 0.5 * cmY, hh = hcm * cmY * 1.5, step = 1.5 * k; c.fillStyle = col; if (kind === 'piping') { c.fillRect(0, y0, T, 0.5 * cmY); return; } c.fillRect(0, y0, T, 0.2 * cmY); c.fillRect(0, y0 + hh, T, 0.2 * cmY); for (let x = step / 2; x < T; x += step) { c.save(); c.translate(x, y0 + hh / 2 + 0.1 * cmY); c.scale(k / cmX, 1.5); motif(0, 0, hcm * cmY / 2, kind, col, 1.5 * cmX); c.restore(); } };
-      seam(1, yoke * T, 1, T, faint); seam(T / 2, yoke * T, T / 2, T, faint); // side seams
+      const sideSeam = shade(colour, 0.035); seam(1, yoke * T, 1, T, sideSeam); seam(T / 2, yoke * T, T / 2, T, sideSeam); // side seams
       stitch(0, Y(hemY + 3), T, Y(hemY + 3), line); // hem
       seam(0, 0.004 * T, T, 0.004 * T, line, 0.5); // neck binding
       if (dd) {
@@ -237,29 +237,39 @@ function build() {
     });
     /* set-in sleeves: each starts as an armhole ring tucked into the shoulder, swings out over the shoulder
        point, then falls along the arm with a slight bend forward, round as if an arm were inside */
-    const top = [butterfly ? 15 : dd ? 8.6 : 9.2, butterfly ? 10 : 7.4], end = { dish: cuffKind === 'open' ? [6.2, 5.2] : [5, 4.4], straight: [8.4, 6.6], bell: [15.5, 9.5], cuffed: [4.3, 3.9], wing: [25, 9] }[sStyle];
-    const a0 = 47 * Math.PI / 180, d0 = [Math.cos(a0), -Math.sin(a0)], d1 = [Math.sin(lean), -Math.cos(lean)], capLen = butterfly ? 12 : 9;
-    const P0 = [hs + 0.8 - Math.sin(a0) * top[0], tipY + 0.1 - Math.cos(a0) * top[0]], P1 = [P0[0] + d0[0] * capLen, P0[1] + d0[1] * capLen], P2 = [P1[0] + d1[0] * (len - capLen * 0.8), P1[1] + d1[1] * (len - capLen * 0.8)];
+    const top = [butterfly ? 13 : dd ? 8.2 : 8.8, butterfly ? 7.5 : 6.6], end = { dish: cuffKind === 'open' ? [6.2, 5.2] : [5, 4.4], straight: [8.4, 6.6], bell: [15.5, 9.5], cuffed: [4.3, 3.9], wing: [25, 9] }[sStyle];
+    /* Each sleeve grows out of the body itself. Its first ring is an armhole traced on the body surface (from the
+       shoulder top down to the armpit, front to back), so cloth meets cloth along a seam with no gap or step.
+       The next rings stand upright just outside the shoulder, then turn to hang along the arm. */
+    const pitY = tipY - (butterfly ? 30 : 21), vTop = yoke * 0.6, vPit = yoke + (1 - yoke) * (tipY - pitY) / (tipY - hemY), du = butterfly ? 0.11 : 0.085;
+    const side = Math.max(hs, widthAt(pitY)[0]), C0 = [side - 0.6, (tipY + pitY) / 2 + 1], d1 = [Math.sin(lean), -Math.cos(lean)];
+    const P0 = C0, P1 = [C0[0] + d1[0] * 6 + 0.8, C0[1] + d1[1] * 6], P2 = [P1[0] + d1[0] * (len - 10), P1[1] + d1[1] * (len - 10)];
     const arm = (v) => { const w = 1 - v, x = w * w * P0[0] + 2 * w * v * P1[0] + v * v * P2[0], y = w * w * P0[1] + 2 * w * v * P1[1] + v * v * P2[1], tx = 2 * w * (P1[0] - P0[0]) + 2 * v * (P2[0] - P1[0]), ty = 2 * w * (P1[1] - P0[1]) + 2 * v * (P2[1] - P1[1]), l = Math.hypot(tx, ty); return { x, y, t: [tx / l, ty / l], n: [-ty / l, tx / l] }; };
     const radii = (v) => {
       const f = sStyle === 'bell' ? v ** 2.4 : sStyle === 'wing' ? v ** 1.3 : v;
       let rx = lerp(top[0], end[0], f), rz = lerp(top[1], end[1], f);
       if (sStyle === 'cuffed') { const base = [lerp(top[0], 8.4, v), lerp(top[1], 6.8, v)], puff = 1 + 0.22 * smooth(0.45, 0.84, v), g2 = smooth(0.85, 0.93, v); rx = lerp(base[0] * puff, end[0], g2); rz = lerp(base[1] * puff, end[1], g2); }
       if (dd && cuffKind !== 'open') { const g2 = smooth(1 - 9 / len, 1 - 6.5 / len, v); rx = lerp(lerp(top[0], 6.2, v), end[0], g2); rz = lerp(lerp(top[1], 5.4, v), end[1], g2); }
-      return [rx, rz];
+      const hTop = (tipY + 1.5 - pitY) / 2 + 0.2; // the opening is as tall as the armhole at the start
+      return [lerp(hTop, rx, smooth(0, 0.22, v)), lerp(Math.min(rz, 6.4), rz, smooth(0, 0.3, v))];
     };
+    const th = (ph) => ph;
     const cuffAt = [];
     for (const sg of [-1, 1]) {
+      const hole = (ph) => { const v = (vTop + vPit) / 2 - (vPit - vTop) / 2 * Math.cos(ph), du2 = du * Math.sin(ph) * (0.55 + 0.45 * smooth(-0.6, 0.6, -Math.cos(ph))), u = sg > 0 ? du2 : 0.5 - du2, q = skin(v, (u + 1) % 1); return q; };
       const tube = (v, u) => {
-        const th = u * TAU * sg, q = arm(v), [rx, rz] = radii(v), co = Math.cos(th), si = Math.sin(th);
-        const crease = 0.016 * smooth(0.3, 0.42, v) * (1 - smooth(0.6, 0.78, v)) * Math.sin(v * 46 + si * 2) * (0.6 - 0.4 * co); // soft creases at the elbow, deeper on the inside
-        const k = 1 + crease + 0.03 * smooth(0.15, 0.6, v) * (Math.cos(3 * th + sg) + 0.5 * Math.cos(5 * th + v * 5));
-        return [sg * (q.x + q.n[0] * co * rx * k), q.y + q.n[1] * co * rx * k, si * rz * k + 0.8 + 4 * v * v];
+        const ph = u * TAU * sg, q = arm(v), [rx, rz] = radii(v), co = Math.cos(ph), si = Math.sin(ph);
+        const w = smooth(0.02, 0.3, v), U = [lerp(0, q.n[0], w), lerp(1, q.n[1], w)], ul = Math.hypot(U[0], U[1]); // upright at the shoulder, across the arm lower down
+        const crease = 0.016 * smooth(0.3, 0.42, v) * (1 - smooth(0.6, 0.78, v)) * Math.sin(v * 46 + si * 2) * (0.6 - 0.4 * co);
+        const k = 1 + crease + 0.03 * smooth(0.15, 0.6, v) * (Math.cos(3 * th(ph) + sg) + 0.5 * Math.cos(5 * th(ph) + v * 5));
+        const out = [sg * (q.x + U[0] / ul * co * rx * k), q.y + U[1] / ul * co * rx * k, si * rz * k + 4 * v * v];
+        const b = smooth(0, 0.07, v); if (b >= 1) return out;
+        const h = hole(ph); return [lerp(h[0], out[0], b), lerp(h[1], out[1], b), lerp(h[2], out[2], b)];
       };
-      const sl = new THREE.Mesh(loft(texSize > 1024 ? 64 : 40, 56, tube), fabric(colour, o.tex, sleeveMap, 56, len));
+      const sl = new THREE.Mesh(loft(texSize > 1024 ? 72 : 44, 64, tube), fabric(colour, o.tex, sleeveMap, 56, len));
       sl.castShadow = sl.receiveShadow = true; group.add(sl);
-      const e = arm(1), s0 = arm(0.02);
-      cuffAt.push({ sg, x: sg * e.x, y: e.y, z: 4.8, top: [sg * (hs + 0.8), tipY + 0.1], end: [sg * (e.x + e.n[0] * end[0]), e.y + e.n[1] * end[0]], rx: end[0], rz: end[1], nor: [sg * e.n[0], e.n[1]], dir: [sg * e.t[0], e.t[1]] });
+      const e = arm(1);
+      cuffAt.push({ sg, x: sg * e.x, y: e.y, z: 4.8, top: [sg * (hs + 0.8), tipY + 0.1],  end: [sg * (e.x + e.n[0] * end[0]), e.y + e.n[1] * end[0]], rx: end[0], rz: end[1], nor: [sg * e.n[0], e.n[1]], dir: [sg * e.t[0], e.t[1]] });
     }
 
     /* the small real pieces */
