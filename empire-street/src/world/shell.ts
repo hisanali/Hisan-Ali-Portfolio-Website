@@ -69,7 +69,7 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
   factory: { floor: 'works', wall: 'brick', deco: [] },
   warehouse: { floor: 'depot', wall: 'plain', deco: [] },
   mall: { floor: 'terrazzo', wall: 'plain', deco: ['plants', 'art'] },
-  airport: { floor: 'terrazzo', wall: 'plain', deco: ['art', 'plants'] },
+  airport: { floor: 'terrazzo', wall: 'plain', deco: [] },
   noodles: { floor: 'noodle', wall: 'plain', deco: [] },
   arcade: { floor: 'arcade', wall: 'plain', deco: [] },
   boba: { floor: 'teahouse', wall: 'plain', deco: [] },
@@ -171,6 +171,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const warehouse = owned && def.id === 'warehouse';
   const factory = owned && def.id === 'factory';
   const hotel = owned && def.id === 'hotel';
+  const airport = owned && !!def.departures;
   const gym = owned && def.id === 'gym';
   const cinema = owned && def.id === 'cinema';
   let cinemaProgramme: CinemaProgramme | undefined;
@@ -182,13 +183,24 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   b.box(W + .6, .15, D + .6, shade(t.floorA, -.25), W / 2, -.18, -D / 2);
 
   // back wall
-  b.box(W + WALL_T * 2, BACK_H + .04, WALL_T, t.wall, W / 2, -.04, -D - WALL_T / 2);
+  if (airport) {
+    // The gate lounge really looks through to the aircraft. The sill, lintel and end pier carry the glazing.
+    const start = Math.min(...def.stations.filter(s => s.type === 'table' && s.waitFor).map(s => s.x)) - 2.2;
+    const end = W - .6, span = end - start, z = -D-WALL_T/2;
+    b.box(start+WALL_T, BACK_H+.04, WALL_T, t.wall, (start-WALL_T)/2, -.04, z);
+    const gx=def.departures!.door[0];
+    for(const [a,c] of [[start,gx-.83],[gx+.83,end]]) b.box(c-a,.94,WALL_T,t.wall,(a+c)/2,-.04,z);
+    b.box(span, BACK_H-2.76, WALL_T, t.wall, start+span/2, 2.76, z);
+    b.box(W+WALL_T-end, BACK_H+.04, WALL_T, t.wall, (W+WALL_T+end)/2, -.04, z);
+  } else b.box(W + WALL_T * 2, BACK_H + .04, WALL_T, t.wall, W / 2, -.04, -D - WALL_T / 2);
   b.box(W + WALL_T * 2 + 0.1, 0.22, WALL_T + 0.1, t.wallTrim, W / 2, BACK_H, -D - WALL_T / 2);
-  b.box(W, 0.5, 0.06, t.wallTrim, W / 2, 0, -D + 0.03);
-  b.box(W, 0.1, 0.05, shade(t.wall, -0.1), W / 2, 1.6, -D + 0.03);
-  // panelling below the dado rail
-  b.box(W, 0.06, 0.07, shade(t.wallTrim, -0.08), W / 2, 1.1, -D + 0.04);
-  for (let x = 0.55; x < W - 0.3; x += 1.1) b.box(0.05, 0.6, 0.06, shade(t.wall, -0.09), x, 0.5, -D + 0.035);
+  const rearWallRuns=airport ? ranges([0,W], [[def.departures!.door[0]-.83,def.departures!.door[0]+.83]]) : [[0,W]];
+  for(const [a,c] of rearWallRuns) {
+    b.box(c-a, .5, .06, t.wallTrim, (a+c)/2, 0, -D+.03);
+    b.box(c-a, .1, .05, shade(t.wall,-.1), (a+c)/2, 1.6, -D+.03);
+    b.box(c-a, .06, .07, shade(t.wallTrim,-.08), (a+c)/2, 1.1, -D+.04);
+    for(let x=a+.55;x<c-.3;x+=1.1)b.box(.05,.6,.06,shade(t.wall,-.09),x,.5,-D+.035);
+  }
   // the floors above, facing the street (not at the beach or the airport, where the view behind matters)
   const fac = FACADES[def.district ?? ''];
   const rearDepth = fac && !def.departures ? 3.2 : def.district === 'beach' && owned ? 3 : 0;
@@ -225,7 +237,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
   // striped awning under the roofline
-  if (market || parlour || wash || petrol || fashion || electronics || cinema || gym || hotel || factory || warehouse) {
+  if (airport || market || parlour || wash || petrol || fashion || electronics || cinema || gym || hotel || factory || warehouse) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);
     b.box(W - 0.05, 0.035, 0.045, 0xcaa275, W / 2, 3.11, -D + 0.317);
   } else {
@@ -381,7 +393,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       roadMartWall(b, D, t);
     } else if (wash) {
       washPlantWall(b, D);
-    } else if (!parlour) {
+    } else if (!parlour && !airport) {
       menuBoard(b.push(sh.w * 0.32, 1.85, -D + 0.08), t, 2.4); b.pop();
       menuBoard(b.push(sh.w * 0.68, 1.85, -D + 0.08), t, 2.4); b.pop();
     }
@@ -424,7 +436,11 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
     }
     // a canopy over the door
-    shopCanopy(b, bulbs, def.id, entrance, d1 - d0 + 0.7, t);
+    if (!airport) shopCanopy(b, bulbs, def.id, entrance, d1 - d0 + 0.7, t);
+    if (airport) {
+      for (const side of [-1,1]) obstacles.push({ x0: entrance+side*2.38-.11, x1: entrance+side*2.38+.11, z0:0, z1:.24 });
+      obstacles.push({ x0:35.79, x1:36.57, z0:-13.11, z1:-12.47 });
+    }
     // café tables on the pavement outside the places that sell food and drink
     if (CAFE.has(def.id)) {
       for (const x of [d0 - 2.7, d1 + 3.4, d0 - 4.6]) {
@@ -436,7 +452,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       }
     }
     const ax = d1 + 1.9;
-    if (clear(ax, 0.35)) {
+    if (!airport && clear(ax, 0.35)) {
       group.add(pavementSign(b, def, t, ax));
       obstacles.push({ x0: ax - 0.34, x1: ax + 0.34, z0: 0, z1: 0.56 });
     }
@@ -490,8 +506,10 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     supports.box(0.13, 1.13, 0.16, 0x53545a, sh.w / 2 + side * signW * 0.29, BACK_H - 0.1, -D - 0.12);
   }
   group.add(supports.mesh());
-  const sign = shopSign(def.id, owned ? t.sign : 'FOR SALE', def.kind,
-    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, signW * 0.27, owned);
+  const named = owned || !!def.departures;
+  const subtitle = def.departures && !owned ? 'Terminal for sale' : def.kind;
+  const sign = shopSign(def.id, named ? t.sign : 'FOR SALE', subtitle,
+    named ? t.signBg : '#685e5a', named ? t.signFg : '#fcf2dd', signW, signW * 0.27, named);
   sign.position.set(sh.w / 2, BACK_H + 1.04, -D + 0.06);
   group.add(sign);
 

@@ -46,7 +46,8 @@
     "test:glass-sales": "node scripts/glassworkstest.mjs --sales",
     "test:kites": "node scripts/kitemeadowtest.mjs",
     "test:boating": "node scripts/boatingtest.mjs",
-    "test:sunprint": "node scripts/sunprinttest.mjs"
+    "test:sunprint": "node scripts/sunprinttest.mjs",
+    "test:airport-terrace": "node scripts/airportterracetest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

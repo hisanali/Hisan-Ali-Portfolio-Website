@@ -1,3 +1,7 @@
+import { fitAirliner, planeMesh, PLANE_LIGHTS } from '../gfx/skyline-airliner';
+import { securityFootprints, SKYLINE } from '../config/airfield';
+import type { PlaneFrame } from '../gfx/airport-route';
+import { airportBench, checkinDetails } from '../gfx/airport-terminal';
 import { DepotMotion, receivingHeader } from '../gfx/northgate';
 import { FactoryMotion } from '../gfx/cogwell';
 import { breakfastKitchen, concierge, GuestSuite, HotelServiceMotion, type BedState } from '../gfx/gilded-key';
@@ -195,7 +199,7 @@ interface Pad {
   dwell: number; flyT: number; frac: number;
 }
 
-type CustomerState = 'walk' | 'browse' | 'queue' | 'seat' | 'eat' | 'board' | 'leave';
+type CustomerState = 'walk' | 'browse' | 'queue' | 'security' | 'screened' | 'seat' | 'eat' | 'board' | 'jetbridge' | 'leave';
 
 class Customer extends Actor {
   state: CustomerState = 'walk';
@@ -214,6 +218,7 @@ class Customer extends Actor {
   seat: Seat | null = null;
   eatT = 0;
   eatStep = 0;
+  checkTime = 0;
   bill = 0;
   dead = false;
   counted = false;
@@ -384,6 +389,13 @@ export class Site {
   /** Who has boarded the plane at the stand since the last departure, and what they paid. */
   private flight = { pax: 0, missing: 0, total: 0 };
   private plane: THREE.Mesh | null = null;
+  private gateDoors: THREE.Mesh[] = [];
+  private screeningLine: Customer[] = [];
+  get screeningProgress() {
+    const front = this.screeningLine[0];
+    return front?.arrived && front.checkTime > 0 ? Math.min(1, front.checkTime / SKYLINE.checkSeconds) : undefined;
+  }
+  private aircraftDetails?: ReturnType<typeof fitAirliner>;
   private bridge: { tunnel: THREE.Mesh; cab: THREE.Mesh } | null = null;
   freshMult = 1;
 
@@ -834,6 +846,7 @@ export class Site {
     mat.box(0.95, 0.032, 0.8, 0x3c9a7f, cashX, 0, cashZ, { r: 0.012 });
     const cashMat = mat.mesh(MAT.solid, false);
     const g = new THREE.Group();
+    if (this.def.departures && d.lane === 'checkin') checkinDetails(g, b, this.services.indexOf(s) + 1);
     const counter = b.mesh();
     g.add(counter);
     if (!glass.empty) g.add(glass.mesh(MAT.glass, false));
@@ -898,6 +911,7 @@ export class Site {
   private buildTableMesh(t: TableRT) {
     const b = new Builder();
     if (t.def.model === 'seats' && t.def.rowLetter) auditoriumRow(b, this.theme, t.def.rowLetter);
+    else if (t.def.waitFor === 'flight') airportBench(b, [-.8, 0, .8]);
     else if (t.def.model === 'seats') M.seatRow(b, this.theme);
     else if (t.def.model === 'treadmill' || t.def.model === 'weights') {
       t.workout = new WorkoutStation(t.def.model);
@@ -988,32 +1002,31 @@ export class Site {
       const rows = this.def.stations.filter((s) => s.type === 'table' && s.waitFor);
       const x0 = Math.min(...rows.map((s) => s.x)) - 2.2;
       const b = new Builder();
-      M.gateFixtures(b, this.theme, x0, this.def.shell.w - 0.6, dep.door[0], this.def.shell.d);
+      const glass = new Builder();
+      M.gateFixtures(b, glass, this.theme, x0, this.def.shell.w - 0.6, dep.door[0], this.def.shell.d);
       const g = new THREE.Group();
-      g.add(b.mesh());
-      const sign = signMesh('GATE 1', this.theme.signBg, this.theme.signFg, 1.5, 0.42);
-      sign.position.set(dep.door[0], 2.78, -this.def.shell.d + 0.17);
-      const board = signMesh('DEPARTURES', '#22262e', '#f2b134', 3.2, 0.55);
-      board.position.set(x0 - 3.4, 2.35, -this.def.shell.d + 0.08);
-      g.add(sign, board);
+      this.gateDoors = M.gateLeaves(dep.door[0], this.def.shell.d);
+      g.add(b.mesh(), glass.mesh(MAT.glass, false), ...this.gateDoors);
       this.group.add(g);
       this.extras.set('gate', g);
       if (!this.plane) {
-        this.plane = M.planeMesh(this.def.theme.accent);
+        this.plane = planeMesh(this.def.theme.accent);
         this.plane.position.set(dep.stand[0], 0, dep.stand[1]);
         // its navigation lights glow after dark: red to port, green to starboard, white at the tail
         const nav = new NightBuilder();
-        nav.halo(...M.PLANE_LIGHTS.port, 0.55, 0xff4a3d, 0.85);
-        nav.halo(...M.PLANE_LIGHTS.starboard, 0.55, 0x4be08a, 0.85);
-        nav.halo(...M.PLANE_LIGHTS.tail, 0.45, 0xffffff, 0.7);
-        nav.halo(...M.PLANE_LIGHTS.beacon, 0.6, 0xff4a3d, 0.8);
+        nav.halo(...PLANE_LIGHTS.port, 0.55, 0xff4a3d, 0.85);
+        nav.halo(...PLANE_LIGHTS.starboard, 0.55, 0x4be08a, 0.85);
+        nav.halo(...PLANE_LIGHTS.tail, 0.45, 0xffffff, 0.7);
+        nav.halo(...PLANE_LIGHTS.beacon, 0.6, 0xff4a3d, 0.8);
         this.plane.add(nav.build());
         this.group.add(this.plane);
         const tb = new Builder();
-        M.jetBridgeTunnel(tb, this.def.theme.accent);
+        const glazing = new Builder();
+        M.jetBridgeTunnel(tb, glazing, this.def.theme.accent);
         const cb = new Builder();
         M.jetBridgeCab(cb);
         this.bridge = { tunnel: tb.mesh(), cab: cb.mesh() };
+        this.bridge.tunnel.add(glazing.mesh(MAT.glass,false));
         this.bridge.tunnel.position.set(dep.door[0], 0, -this.def.shell.d - 0.25);
         this.group.add(this.bridge.tunnel, this.bridge.cab);
       }
@@ -1071,6 +1084,7 @@ export class Site {
   private rebuildCollision() {
     const obs: AABB[] = [];
     const add = (x0: number, z0: number, x1: number, z1: number) => obs.push({ x0: this.wx(x0), z0, x1: this.wx(x1), z1 });
+    if (this.def.departures && this.owned) obs.push(...securityFootprints(SKYLINE.terminalSecurity));
     for (const o of this.shell!.obstacles) add(o.x0, o.z0, o.x1, o.z1);
     for (const p of this.producers) {
       if (!this.stationOpen(p.def)) continue;
@@ -2291,6 +2305,31 @@ export class Site {
           }
           break;
         }
+        case 'security': {
+          const lane = SKYLINE.terminalSecurity;
+          const slot = this.screeningLine.indexOf(c);
+          if (slot !== c.slot) {
+            c.slot = slot;
+            c.goTo(this.nav, lane.x - Math.min(slot, 4) * 0.83, lane.z + Math.max(0, slot - 4) * 0.83);
+          }
+          if (slot || !c.arrived) break;
+          if (c.checkTime === 0) c.reachToward(lane.x - 0.48, lane.z + 0.84);
+          c.checkTime += dt;
+          if (c.checkTime >= SKYLINE.checkSeconds) {
+            this.screeningLine.shift();
+            c.state = 'screened';
+            c.faceAfter = Math.PI / 2;
+            c.goStraight(lane.x + 1.06, lane.z);
+          }
+          break;
+        }
+        case 'screened':
+          if (c.arrived) {
+            c.state = 'seat';
+            c.faceAfter = c.seat!.rot;
+            c.goTo(this.nav, c.seat!.x, c.seat!.z);
+          }
+          break;
         case 'seat':
           if (c.arrived) {
             const td = c.table!.def;
@@ -2344,8 +2383,16 @@ export class Site {
           }
           break;
         case 'board':
-          if (c.arrived) this.board(c);
+          // Close the scanner while there is still time for the last passenger to cross.
+          if (c.arrived && this.departureCountdown() >= 3.8) this.board(c);
           break;
+        case 'jetbridge': {
+          const dep = this.def.departures!;
+          const fraction = THREE.MathUtils.clamp((-this.depth - 0.25 - c.z) / (dep.door[1] - dep.stand[1] - 2.7), 0, 1);
+          c.y = 0.09 + 1.15 * fraction;
+          if (c.arrived) c.dead = true;
+          break;
+        }
         case 'leave':
           if (c.arrived) c.dead = true;
           break;
@@ -2434,7 +2481,7 @@ export class Site {
   /** Seconds into the current departure cycle. */
   private flightPhase(): number {
     const dep = this.def.departures!;
-    return (this.ctx.save.clock * ECON.day.length) % dep.every;
+    return ((this.ctx.save.day - 1 + this.ctx.save.clock) * ECON.day.length) % dep.every;
   }
 
   /** Seconds until the next plane leaves (0 when the business has no departures). */
@@ -2466,7 +2513,7 @@ export class Site {
    * Boarding opens this many seconds before a plane leaves: long enough for everybody at the gate
    * to walk down the jet bridge while the plane is still at the stand.
    */
-  static readonly BOARDING = 12;
+  static readonly BOARDING = SKYLINE.boarding;
 
   /** True while the plane at the stand is boarding: from the boarding call until its door closes. */
   boardingOpen(): boolean {
@@ -2510,8 +2557,15 @@ export class Site {
     c.seat!.who = null;
     c.table = null;
     c.seat = null;
-    c.state = 'leave';
-    c.dead = true;
+    if (c.state === 'board') {
+      c.state = 'jetbridge';
+      c.speed = Math.max(c.speed, 3.6);
+      c.faceAfter = null;
+      c.goStraight(this.wx(dep.door[0]), dep.stand[1] + 1.05);
+    } else {
+      c.state = 'leave';
+      c.dead = true;
+    }
   }
 
   /**
@@ -2522,6 +2576,7 @@ export class Site {
     const dep = this.def.departures!;
     const ctx = this.ctx;
     for (const c of this.customers) {
+      if (c.state === 'jetbridge') { c.dead = true; continue; }
       if (c.state !== 'board' || !c.seat) continue;
       c.state = 'seat';
       c.faceAfter = c.seat.rot;
@@ -2545,38 +2600,17 @@ export class Site {
     }
   }
 
-  /**
-   * After a departure the jet bridge pulls back, the plane taxis east and takes off, and the next
-   * one glides in from the west over the rooftops, lands at the stand and the bridge goes out.
-   */
-  private placePlane() {
+  /** Each viewer animates the same aircraft and bridge from the host's flight clock. */
+  placePlane(frame: PlaneFrame, phase: number) {
     const dep = this.def.departures;
     if (!dep || !this.plane || !this.bridge) return;
-    const t = this.flightPhase();
-    let dx = 0;
-    let y = 0;
-    let pitch = 0;
-    let shown = true;
-    // How far the jet bridge reaches towards the plane: 1 = docked, 0 = pulled back to the wall.
-    let reach = 1;
-    if (t < 2) reach = 1 - t / 2;
-    else if (t < 14) {
-      const u = t - 2;
-      reach = 0;
-      dx = 0.55 * u * u;
-      y = u > 6 ? (u - 6) * (u - 6) * 0.25 : 0;
-      pitch = u > 6 ? Math.min(0.22, (u - 6) * 0.05) : 0;
-      shown = u < 11.5;
-    } else if (t < 26) {
-      const s = (26 - t) / 12;
-      reach = 0;
-      dx = -s * 76;
-      y = s > 0.2 ? (44 * (s - 0.2)) / 0.8 : 0;
-      pitch = s > 0.2 ? 0.08 : 0;
-    } else if (t < 29) reach = (t - 26) / 3;
-    this.plane.visible = shown;
-    this.plane.position.set(dep.stand[0] + dx, y, dep.stand[1]);
-    this.plane.rotation.z = pitch;
+    this.aircraftDetails ??= fitAirliner(this.plane);
+    this.aircraftDetails(phase, this.ctx.stage.night);
+    this.plane.position.set(frame.x, frame.y, frame.z);
+    this.plane.rotation.set(0, frame.yaw, frame.pitch, 'YXZ');
+    const doorOpen = phase >= 38 ? THREE.MathUtils.smoothstep(phase,38,38.5) : phase < .55 ? 1-THREE.MathUtils.smoothstep(phase,0,.55) : 0;
+    this.gateDoors.forEach((leaf,i)=>{leaf.position.x=dep.door[0]+(i?1:-1)*(.405+.765*doorOpen);});
+    const reach = frame.bridge;
     // The cab meets the plane's door, at the fuselage's side.
     const wall = -this.def.shell.d - 0.25;
     const docked = dep.stand[1] + 1.55;
@@ -2870,10 +2904,16 @@ export class Site {
         who.mealTray = !seat.table.def.model || seat.table.def.model === 'patio';
         who.faceAfter = seat.seat.rot;
         const { x, z } = seat.seat;
-        if (seat.table.def.model === 'patio') {
-          who.followPath([...this.nav.findPath(who.x, who.z, x, z + PATIO_AISLE), x, z]);
-        } else who.goTo(this.nav, x, z);
-        who.state = 'seat';
+        if (seat.table.def.waitFor === 'flight') {
+          who.state = 'security';
+          who.slot = -1;
+          who.faceAfter = Math.PI / 2;
+          this.screeningLine.push(who);
+        } else {
+          who.state = 'seat';
+          if (seat.table.def.model === 'patio') who.followPath([...this.nav.findPath(who.x, who.z, x, z + PATIO_AISLE), x, z]);
+          else who.goTo(this.nav, x, z);
+        }
       } else {
         // Wanted to eat in but every free table was dirty or taken.
         if (s.def.dineIn && this.tables.some((t) => this.stationOpen(t.def) && t.trash.count > 0 && this.serves(t, s))) {
@@ -3297,6 +3337,7 @@ export class Site {
       }
       for (const c of this.customers) { c.dead = true; c.stack.clear(); if (c.seat) c.seat.who = null; }
       this.customers = [];
+      this.screeningLine.length = 0;
       for (const car of this.cars) car.mesh.removeFromParent();
       this.cars = [];
       for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; }
@@ -3436,7 +3477,6 @@ export class Site {
 
   draw(dt: number) {
     const { chars, bubbles } = this.ctx;
-    this.placePlane();
     for (const e of this.staff) e.draw(chars, dt, this.owned);
     for (const t of this.tables) {
       if (!t.def.unit || !this.stationOpen(t.def)) continue;
@@ -3470,12 +3510,6 @@ export class Site {
     for (const p of this.producers) {
       if (!p.jammed || !this.stationOpen(p.def)) continue;
       bubbles.draw(this.wx(p.def.x), 2.75, p.def.z + 0.3, 'wrench', 0, false, 0.78 + Math.sin(performance.now() / 160) * 0.05);
-    }
-    const dep = this.def.departures;
-    if (dep && this.owned) {
-      const left = Math.ceil(this.departureCountdown());
-      const soon = left <= 10 ? 1 + Math.sin(performance.now() / 120) * 0.06 : 1;
-      bubbles.draw(this.wx(dep.door[0]), 3.45, dep.door[1] + 0.5, 'plane', left, false, 0.8 * soon);
     }
     for (const dock of this.services) {
       if (!dock.dockHand) continue;

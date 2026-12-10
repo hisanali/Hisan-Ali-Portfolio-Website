@@ -491,3 +491,20 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
 .sunprint-dialog img { display: block; width: 100%; max-height: 68dvh; object-fit: contain; }
 .sunprint-dialog > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
 .sunprint-dialog a { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
+
+.airport-view {
+  position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+}
+.airport-view[hidden], .airport-view [hidden] { display: none; }
+.airport-view button {
+  min-height: 44px; pointer-events: auto; touch-action: manipulation; padding: .54em .92em;
+  font: inherit; font-weight: 750; background: #24444eef; color: #fff3db; border: 1px solid #dac59c; border-radius: 18px;
+}
+.airport-view button:last-child { background: #39494de8; border-color: #ffffff70; }
+.airport-view span {
+  position: absolute; bottom: calc(100% + 6px); padding: 5px 11px; background: #1b3039ed;
+  border-radius: 8px; color: #fce6bd; font: 650 12px system-ui, sans-serif; pointer-events: none;
+}
+body.airport-watching .hud, body.airport-watching .online-room, body.airport-watching .friend-direction,
+body.airport-watching .player-tag, body.airport-watching .edge-pointer { visibility: hidden; }

@@ -54,6 +54,7 @@ export class EmpireRoom {
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS terrace_handoff (number INTEGER PRIMARY KEY, spot TEXT UNIQUE, until_ms INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS beach_picnics (player INTEGER PRIMARY KEY, served INTEGER NOT NULL)');
     this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS one_beach_spread ON beach_picnics(served) WHERE served=1');
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_matches (kind TEXT PRIMARY KEY, data TEXT, seen INTEGER)');
@@ -248,8 +249,9 @@ export class EmpireRoom {
         if (!this.picnicState().served || player.pose.cycling ||
             this.sockets().some(p => p.deserializeAttachment().car?.guest === player.number))
           return send(socket,{type:'restBusy', request:event.request});
-      } else if (requested.kind === 'portrait') {
-        if (!player.sunprint || player.pose.cycling || player.kite ||
+      } else if (requested.kind === 'portrait' || requested.kind === 'terrace') {
+        const supported = requested.kind === 'portrait' ? player.sunprint : player.airportTerrace;
+        if (!supported || player.pose.cycling || player.kite ||
             this.sockets().some(p => p.deserializeAttachment().car?.guest === player.number))
           return send(socket,{type:'restBusy',request:event.request});
       } else if (requested.kind !== 'beach') {
@@ -259,7 +261,9 @@ export class EmpireRoom {
           return send(socket,{type:'restBusy', request:event.request});
       }
       const others = this.sockets().filter(peer => peer !== socket).map(peer => peer.deserializeAttachment());
-      const free = candidate => !others.some(p => p.rest === candidate.id ||
+      const reserved = requested.kind === 'terrace' ? this.sql.exec(
+        'SELECT spot FROM terrace_handoff WHERE number!=? AND until_ms>?', player.number, Date.now()).toArray() : [];
+      const free = candidate => !reserved.some(r => r.spot === candidate.id) && !others.some(p => p.rest === candidate.id ||
         (candidate.kind==='beach' && !p.rest && p.pose && Math.hypot(p.pose.x-candidate.x,p.pose.z-candidate.z)<.035));
       spot = free(requested) ? requested : sharedSpots.find(candidate =>
         candidate.group===requested.group && free(candidate) && canReachSpot(player.pose,candidate));
@@ -360,14 +364,19 @@ export class EmpireRoom {
       const bayOrder = prior?.bayOrder ?? (1 + Math.max(0,...members.map(p => p.bayOrder || 0)));
       const host = !others.some(ws => ws.deserializeAttachment().host);
       const oldSpot = restById(prior?.rest);
+      const claim = m.resume === true && m.airportTerrace === true && this.sql.exec(
+        'SELECT spot FROM terrace_handoff WHERE number=? AND until_ms>?', number, Date.now()).toArray()[0];
+      this.sql.exec('DELETE FROM terrace_handoff WHERE number=? OR until_ms<=?', number, Date.now());
+      const terrace = claim && !members.some(member => member.rest === claim.spot) ? restById(claim.spot) : undefined;
       const boating = m.boating === true;
       const boatSeat = !!known && this.boat.reclaim(number, m.resume === true && boating);
-      const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose) ??
+      const pose = terrace ? {x:terrace.x,y:terrace.y,z:terrace.z,rot:terrace.rot,stride:0} :
+        prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose) ??
         (boatSeat ? this.playerState(number)?.pose : undefined);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
-        number, profile, host, pose, car, houseBays, bayOrder, boatSeat, boating,
-        homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
+        number, profile, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
+        airportTerrace: m.airportTerrace === true, homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
         glassworks: m.glassworks === true, glassSales: m.glassSales === true,
         railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now()
       });
@@ -377,9 +386,9 @@ export class EmpireRoom {
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
       send(s, { type: 'welcome', number, host, picnic, boating: boating ? this.boat.sync() : undefined,
-        sunprint: m.sunprint === true ? this.studio.sync() : undefined,
+        airportTerrace: m.airportTerrace === true, sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
-      this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
+      this.broadcast({ type: 'joined', member: { number, profile, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
@@ -519,6 +528,9 @@ export class EmpireRoom {
     // Fence every old socket before electing a new simulation from the saved checkpoint.
     for (const ws of this.sockets()) {
       const a = ws.deserializeAttachment();
+      if (a.number !== leaving && !a.finalPose && restById(a.rest)?.kind === 'terrace') {
+        this.sql.exec('INSERT OR REPLACE INTO terrace_handoff VALUES (?,?,?)',a.number,a.rest,Date.now()+30000);
+      }
       if (a.boatSeat && a.number !== leaving && !a.finalPose) this.boat.reserve(a.number);
       if (a.number !== leaving && a.car) {
         const { x,z,rot } = a.car;

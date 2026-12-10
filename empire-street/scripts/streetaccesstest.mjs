@@ -75,6 +75,9 @@ try {
     follow('walk across the street and onto the Lily Landing pier',[[225.55,6.8],[225.55,16.4],[225.55,27],[225.55,31.28]],false);
     follow('drive to the Lily Landing bank',[[225.55,6.8],[225.55,16.4],[225.55,25.6]],true);
     follow('a car saved on the former lawn can drive back onto land',[[227.6,35.2],[237.6,35.2],[239.2,35.2]],true);
+    g.street.update(0, 481);
+    follow('walk through the International Hub along the sidewalk and onto the viewing terrace',[[465,1.7],[480.8,1.7],[480.8,-14.55]],false);
+    follow('drive the airport drop-off along the near side of the road',[[469,6.8],[480.8,6.8],[496,6.8]],true);
     follow('walk from the cinema crossing to the portrait marks',[[250.95,6.8],[250.95,16.4],[250.95,33.6],[254.61,33.6]],false);
     follow('drive up beside the open-air camera studio',[[250.95,6.8],[250.95,16.4],[250.95,31.4]],true);
     follow('open lawn beyond old garden edge',[[91.8,28],[91.8,38],[96.5,38]],true);

@@ -80,6 +80,7 @@ export class Stage {
   zoom = ZOOM_DEFAULT;
   private zoomNow = ZOOM_DEFAULT;
 
+  private observingRunway = false;
   private focus = new THREE.Vector3(8, 0, 0);
   private aim = new THREE.Vector3();
   private camOffset = new THREE.Vector3(0, 15, 12);
@@ -183,10 +184,13 @@ export class Stage {
     const z = this.zoomNow;
     // Keep roughly the same playable width in view on narrow portrait screens.
     // The angled view sees the shops on the diagonal, so it stands a little further back.
-    const dist = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * (this.yaw ? 1.07 : 1) * z;
-    const flat = Math.cos(this.pitch) * dist;
-    this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(this.pitch) * dist, Math.cos(this.yaw) * flat);
+    const normalDistance = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * (this.yaw ? 1.07 : 1) * z;
     this.camera.fov = aspect < 1 ? 46 : 34;
+    // Fit both wing tips and the full fuselage in portrait without changing the player's saved zoom.
+    const dist = this.observingRunway ? Math.max(normalDistance, 38 / (2 * aspect * Math.tan(this.camera.fov * Math.PI / 360))) : normalDistance;
+    const pitch = this.observingRunway ? .67 : this.pitch;
+    const flat = Math.cos(pitch) * dist;
+    this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(pitch) * dist, Math.cos(this.yaw) * flat);
     this.camera.near = Math.min(4, dist * 0.1);
     this.camera.far = 120 + dist;
     this.camera.updateProjectionMatrix();
@@ -245,7 +249,7 @@ export class Stage {
   /** How high the point the camera looks at is: the floor the player is standing on. */
   private focusY = 0;
 
-  follow(x: number, z: number, dt: number, y = 0) {
+  follow(x: number, z: number, dt: number, y = 0, centered = false) {
     const k = 1 - Math.exp(-dt * 5.5);
     this.focusY += (y - this.focusY) * (1 - Math.exp(-dt * 7));
     if (this.zoomNow !== this.zoom) {
@@ -253,7 +257,9 @@ export class Stage {
       if (Math.abs(this.zoom - this.zoomNow) < 0.002) this.zoomNow = this.zoom;
       this.place();
     }
-    this.lead(this.aim, x, z);
+    if (this.observingRunway !== centered) { this.observingRunway = centered; this.place(); }
+    if (centered) this.aim.set(x,0,z);
+    else this.lead(this.aim, x, z);
     this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || this.zoomNow !== this.zoom;
     this.focus.x += (this.aim.x - this.focus.x) * k;
     this.focus.z += (this.aim.z - this.focus.z) * k;

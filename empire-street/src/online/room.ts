@@ -98,6 +98,7 @@ export class OnlineRoom {
   get glassSalesAvailable() { return this.entry.welcome.glassSales === true; }
   get kitesAvailable() { return this.entry.welcome.kiteMeadow === true; }
   get boatingAvailable() { return !!this.entry.welcome.boating; }
+  get terraceAvailable() { return this.entry.welcome.airportTerrace === true; }
   get sunprintAvailable() { return !!this.entry.welcome.sunprint; }
   sunprintAction(action: 'start' | 'develop', revision: number, night?: boolean) {
     this.send({type:'sunprint',action,revision,night});
@@ -852,6 +853,8 @@ export class OnlineRoom {
             bubbles: bubbles.recording,
             kitchens: this.game.sites.flatMap(s => s.workingKitchens()),
             screenClock: this.game.save.clock,
+            screenDay: this.game.save.day,
+            airportCheck: this.game.airport.passengerCheck,
             cars: this.game.sites.flatMap((s) => s.roomCars()),
             players: this.players(),
             event: this.game.event,
@@ -918,6 +921,14 @@ export class OnlineRoom {
   screenSeconds() {
     if (this.host || this.scene?.screenClock === undefined) return this.game.save.clock * ECON.day.length;
     return this.scene.screenClock * ECON.day.length + Math.min(0.32, (performance.now() - this.lastSceneAt) / 1000);
+  }
+
+  get remoteAirportCheck() { return this.scene?.airportCheck; }
+
+  airportSeconds() {
+    // A host from before the terrace release still runs its departure cycle from time of day alone.
+    const day = this.host || this.scene?.screenClock === undefined ? this.game.save.day : this.scene.screenDay ?? 1;
+    return (day - 1) * ECON.day.length + this.screenSeconds();
   }
 
   private receiveScene(scene: StreetScene) {

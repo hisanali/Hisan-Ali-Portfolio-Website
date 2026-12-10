@@ -1,3 +1,4 @@
+import { SKYLINE } from './airfield';
 import { HOME } from './home';
 import { picnicMat } from './picnic';
 import { STUDIO, STUDIO_MARKS } from './sunprint';
@@ -5,7 +6,7 @@ import { STUDIO, STUDIO_MARKS } from './sunprint';
 export interface RestSpot {
   id: string;
   group: string;
-  kind: 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait';
+  kind: 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait' | 'terrace';
   label: string;
   x: number;
   y: number;
@@ -68,7 +69,12 @@ export const portraitSpots: RestSpot[] = STUDIO_MARKS.map((dx, i) => ({
   x: STUDIO.x + dx, z: STUDIO.z, y: 0, rot: -.11 * dx,
   exitX: STUDIO.x + dx, exitZ: STUDIO.z + 1.15,
 }));
-export const sharedSpots = [...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots];
+export const terraceSeats: RestSpot[] = SKYLINE.seats.map((offset, index) => ({
+  id: 'skyline-seat-' + index, group: 'skyline-deck', kind: 'terrace', label: 'Sit by the runway',
+  x: SKYLINE.terrace.x + offset, z: SKYLINE.terrace.z, y: .055, rot: Math.PI,
+  exitX: SKYLINE.terrace.x + offset, exitZ: SKYLINE.terrace.z + 1.15,
+}));
+export const sharedSpots = [...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots, ...terraceSeats];
 export const restById = (id: unknown) => sharedSpots.find((spot) => spot.id === id);
 export const onBeachSeat = (x: number, z: number) =>
   Math.abs(z - beachBenchZ) < 0.035 && beachSeats.some((seat) => Math.abs(seat.x - x) < 0.035);
@@ -78,7 +84,7 @@ export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'bed' || s
 export function canReachSpot(p: { x: number; y: number; z: number }, s: RestSpot) {
   if (s.kind === 'portrait') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.85;
   if (s.kind === 'picnic') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
-  if (s.kind === 'beach') return Math.abs(p.y) < 0.5 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
+  if (s.kind === 'terrace' || s.kind === 'beach') return Math.abs(p.y) < 0.5 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
   if (p.y < HOME.storey - 0.24 || p.y > HOME.storey + 0.9) return false;
   if (s.kind === 'bed' && p.x >= -22.31) return false;
   if (s.kind === 'toilet' && (p.x <= -16.02 || p.z < -9.56)) return false;

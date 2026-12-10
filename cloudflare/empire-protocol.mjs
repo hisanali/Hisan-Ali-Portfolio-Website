@@ -80,6 +80,8 @@ export function validScene(scene) {
         num(scene.event.t) &&
         num(scene.event.total))) &&
     (scene.kitchens === undefined || (Array.isArray(scene.kitchens) && scene.kitchens.length <= 128 && scene.kitchens.every(k => typeof k === 'string' && /^[a-zA-Z0-9_-]{1,40}:[a-zA-Z0-9_-]{1,40}$/.test(k)))) &&
+    (scene.airportCheck === undefined || (num(scene.airportCheck) && scene.airportCheck >= 0 && scene.airportCheck <= 1)) &&
+    (scene.screenDay === undefined || (Number.isSafeInteger(scene.screenDay) && scene.screenDay >= 1)) &&
     (scene.screenClock === undefined || (num(scene.screenClock) && scene.screenClock >= 0 && scene.screenClock <= 1)) &&
     validPlayers(scene.players) &&
     Array.isArray(scene.chars) &&

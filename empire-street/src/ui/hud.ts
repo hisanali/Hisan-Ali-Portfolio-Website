@@ -543,6 +543,14 @@ export class Hud {
           <div class="row-sub">Pose for a garden postcard opposite Starlight Cinema.</div></div>
           <button class="buy go" data-act="travel" data-id="sunprint-studio" aria-label="Visit Sunprint Studio">${ICON.go}</button></div>`;
       }
+      if (g.airport.available) {
+        html += `<div class="row"><div class="row-main"><div class="row-title">Airport Security</div>
+          <div class="row-sub">Walk through the visitor checkpoint beside Skyline International.</div></div>
+          <button class="buy go" data-act="travel" data-id="airport-security" aria-label="Visit Airport Security">${ICON.go}</button></div>
+          <div class="row"><div class="row-main"><div class="row-title">Airport Viewing Terrace</div>
+          <div class="row-sub">Follow the path beside Skyline International to watch planes together.</div></div>
+          <button class="buy go" data-act="travel" data-id="airport-terrace" aria-label="Visit Airport Viewing Terrace">${ICON.go}</button></div>`;
+      }
       this.carRows = '';
       title = 'World Map';
       {

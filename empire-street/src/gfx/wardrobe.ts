@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { Builder } from './builder';
 
-export type Attire = 'hoodie' | 'knit' | 'overshirt' | 'cashier' | 'cook' | 'utility';
+export type Attire = 'hoodie' | 'knit' | 'overshirt' | 'cashier' | 'cook' | 'utility' | 'security';
 export type WardrobePart =
   | 'hoodie'
   | 'knit'
   | 'overshirt'
   | 'cook'
+  | 'beret'
+  | 'securityTrim'
   | 'shirtfront'
   | 'beanie'
   | 'visor'
@@ -170,6 +172,16 @@ export function wardrobeGeometry(part: WardrobePart) {
         b.box(0.091, 0.021, 0.023, 0xececec, side * 0.111, 0.294, 0.145, { ry: side * 0.45 });
       }
       break;
+    case 'securityTrim': {
+      b.cyl(0.231, 0.228, 0.055, 0x343b32, 0, -0.055, 0, { seg: 12, sz: 0.79 });
+      b.box(0.078, 0.045, 0.019, 0xc4aa6c, 0, -0.047, 0.179, { r: 0.006 });
+      for (const side of [-1, 1])
+        b.box(0.08, 0.024, 0.108, 0x3b4735, side * 0.173, 0.393, -0.01, { rz: -side * 0.13 });
+      b.box(0.077, 0.038, 0.014, 0xdac788, -0.096, 0.326, 0.15, { ry: -0.4 });
+      b.box(0.075, 0.11, 0.045, 0x37413d, 0.116, 0.257, 0.144, { ry: 0.5, r: 0.008 });
+      b.box(0.013, 0.052, 0.012, 0x37413d, 0.13, 0.361, 0.145);
+      break;
+    }
     case 'shirtfront': {
       const rows = [
         [-0.135, 0.058, 0.173],
@@ -217,6 +229,11 @@ export function wardrobeGeometry(part: WardrobePart) {
       b.box(0.329, 0.118, 0.028, 0xe0d0ae, 0, 0.009, -0.095, { r: 0.012 });
       b.box(0.039, 0.044, 0.016, 0x746455, 0, 0.002, -0.117);
       b.pop();
+      break;
+    case 'beret':
+      b.cyl(.245,.24,.048,0x34342f,0,.085,-.009,{seg:14,sz:.96});
+      b.sphere(.278,0x864745,.039,.171,-.02,{sy:.38,sz:.89,rz:-.12,seg:16,rings:7});
+      b.sphere(.036,0xe2bd6c,-.075,.164,.214,{sx:.77,sy:1.13,sz:.25,seg:9,rings:6});
       break;
     case 'beanie':
       b.lathe(

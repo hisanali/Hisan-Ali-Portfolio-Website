@@ -1356,171 +1356,50 @@ export function bagCart(b: Builder, theme: ThemeDef) {
 }
 
 /** The gate: a window wall onto the apron, and a boarding door with a frame for its sign. */
-export function gateFixtures(b: Builder, theme: ThemeDef, x0: number, x1: number, doorX: number, D: number) {
+export function gateFixtures(b: Builder, glass: Builder, theme: ThemeDef, x0: number, x1: number, doorX: number, D: number) {
   const z = -D + 0.06;
   const glassW = x1 - x0;
-  b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 0.9, z);
-  b.box(glassW, 1.7, 0.03, 0x9fcde8, (x0 + x1) / 2, 1.0, z + 0.01);
+  for (const [a,c] of [[x0,doorX-.85],[doorX+.85,x1]]) {
+    if(c<=a)continue;
+    b.box(c-a,.10,.12,theme.counter,(a+c)/2,.9,z);
+    glass.custom(new THREE.PlaneGeometry(c-a,1.73),0xa1c9cc,(a+c)/2,1.855,z+.01);
+  }
   b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 2.7, z);
-  for (let x = x0; x <= x1 + 0.01; x += glassW / 6) b.box(0.08, 1.8, 0.1, theme.counter, x, 0.9, z);
-  // boarding door
-  b.box(1.7, 2.5, 0.14, theme.counter, doorX, 0, z + 0.02);
-  b.box(1.3, 2.2, 0.15, 0x22262e, doorX, 0, z + 0.03);
-  b.box(1.36, 0.1, 0.16, theme.accent2, doorX, 2.2, z + 0.03);
+  for (let x = x0; x <= x1 + 0.01; x += glassW / 6)
+    if(Math.abs(x-doorX)>.85)b.box(0.08, 1.8, 0.1, theme.counter, x, .9, z);
+  for(const side of [-1,1])b.box(.105,2.52,.16,theme.counter,doorX+side*.84,0,z+.025);
+  b.box(1.80,.13,.17,theme.accent2,doorX,2.39,z+.03);
 }
 
-/** One unit length of jet bridge tunnel, running from the origin to z = -1; stretched to fit. */
-export function jetBridgeTunnel(b: Builder, accent: number) {
-  b.box(1.9, 2.3, 1, 0xd5dbe2, 0, 1.2, -0.5);
-  b.box(1.94, 0.16, 1.01, accent, 0, 2.8, -0.5);
-  b.box(0.02, 0.5, 0.6, 0x9fcde8, 0.96, 2.0, -0.5);
+export function gateLeaves(doorX:number, depth:number) {
+  return [-1,1].map(side=>{
+    const b=new Builder(),glass=new Builder();
+    b.box(.82,.22,.073,STEEL_D,0,.02,0);
+    b.box(.82,.069,.075,STEEL,0,1.19,0);
+    for(const edge of [-1,1])b.box(.038,2.25,.07,STEEL,edge*.390,.16,0);
+    b.box(.82,.052,.07,STEEL,0,2.34,0);
+    glass.custom(new THREE.PlaneGeometry(.77,2.12),0xb4d4db,0,1.28,0);
+    const leaf=b.mesh();leaf.add(glass.mesh(MAT.glass,false));
+    leaf.position.set(doorX+side*.405,0,-depth+.18);return leaf;
+  });
 }
 
+/** A sloping, glazed passenger bridge. The unit geometry stretches from the scanner to the aircraft door. */
+export function jetBridgeTunnel(b:Builder, glass:Builder, accent:number) {
+  b.fin([[0,-.025],[-1,1.11],[-1,1.23],[0,.105]],1.82,0xaebbc0,0,0,0,{ry:-Math.PI/2});
+  for(const side of [-1,1]){
+    const x=side*.90;
+    b.fin([[0,.12],[-1,1.24],[-1,1.59],[0,.47]],.052,accent,x,0,0,{ry:-Math.PI/2});
+    glass.fin([[0,.46],[-1,1.58],[-1,3.16],[0,2.10]],.016,0xa1c5ce,x,0,0,{ry:-Math.PI/2});
+    b.fin([[0,2.1],[-1,3.16],[-1,3.24],[0,2.18]],.07,STEEL_D,x,0,0,{ry:-Math.PI/2});
+    for(let i=0;i<=6;i++) b.box(.052,2.05,.009,STEEL,x,.13+i*.177,-i/6);
+  }
+  for(let i=0;i<=6;i++) b.box(1.85,.067,.011,STEEL_D,0,2.13+i*.177,-i/6);
+}
 /** The cab at the end of a jet bridge, on its wheeled leg; it meets the plane's door at z = 0. */
 export function jetBridgeCab(b: Builder) {
   b.box(2.3, 2.6, 1.1, 0xb9c1cc, 0, 1.05, 0.55, { r: 0.1 });
   b.box(1.2, 1.9, 0.04, 0x22262e, 0, 1.25, 0.0);
   b.cyl(0.16, 0.2, 1.1, 0x5a6472, 0, 0, 1.6, { seg: 8 });
   for (const s of [-0.5, 0.5]) b.cyl(0.24, 0.24, 0.2, 0x22262e, s, 0.12, 1.6, { rz: Math.PI / 2, seg: 10 });
-}
-
-const planeCache = new Map<number, THREE.BufferGeometry>();
-
-/** The airliner (see planeGeometry), one shared geometry per livery colour. */
-export function planeMesh(livery: number): THREE.Mesh {
-  let g = planeCache.get(livery);
-  if (!g) g = planeGeometry(livery);
-  planeCache.set(livery, g);
-  const m = new THREE.Mesh(g, MAT.solid);
-  m.castShadow = true;
-  return m;
-}
-
-/** Where the plane's lights are, in the plane's own frame: wing tips, tail and the beacon on top. */
-export const PLANE_LIGHTS = {
-  port: [-3.6, 2.2, -9.05] as const,
-  starboard: [-3.6, 2.2, 9.05] as const,
-  tail: [-11.55, 3.3, 0] as const,
-  beacon: [0.5, 3.92, 0] as const,
-};
-
-/**
- * A narrow-body airliner, nose towards +x, its passenger door on the +z side at x = 6.5 where
- * the jet bridge meets it. A round body with a pointed nose and an upswept tail cone, swept low
- * wings with winglets, two engines on pylons under them, a tail fin and tailplanes.
- */
-function planeGeometry(livery: number): THREE.BufferGeometry {
-  const b = new Builder();
-  const WHITE = 0xfbfbf9;
-  const GREY = 0xd3d9e0;
-  const DARK = 0x253445;
-  const GOLD = 0xf2b134;
-  const Y = 2.4; // the body's axis
-  const R = 1.5;
-  const X0 = -6.5; // where the tail cone starts
-  const X1 = 7.6; // where the nose starts
-  const along = { rz: -Math.PI / 2 }; // a part made round the vertical axis, laid along x
-
-  // ---- body ---------------------------------------------------------------------------------
-  b.custom(new THREE.CylinderGeometry(R, R, X1 - X0, 24, 1, true), WHITE, (X0 + X1) / 2, Y, 0, along);
-  // the nose: half an egg, with the cockpit windscreen on it
-  b.sphere(R, WHITE, X1, Y, 0, { sx: 1.9, seg: 24, rings: 14 });
-  b.custom(new THREE.SphereGeometry(R * 1.012, 16, 4, Math.PI - 0.62, 1.24, 0.82, 0.36), DARK, X1, Y, 0, { sx: 1.9 });
-  // the tail cone, tapering and sweeping up towards the tail
-  const cone = new THREE.LatheGeometry([[0.0, -5.0], [0.32, -4.95], [0.62, -4.4], [0.95, -3.4], [1.22, -2.2], [1.42, -1.0], [R, 0]]
-    .map(([r, h]) => new THREE.Vector2(r, h)), 24);
-  cone.rotateZ(-Math.PI / 2); // its axis now runs along -x from the join
-  cone.applyMatrix4(new THREE.Matrix4().makeShear(-0.17, 0, 0, 0, 0, 0)); // y rises as x goes back
-  b.custom(cone, WHITE, X0, Y, 0);
-
-  // livery: the belly in the airline's colour, a cheat line under the windows and a gold pinstripe
-  const band = (theta: number, width: number, color: number, r: number) => {
-    b.custom(new THREE.CylinderGeometry(r, r, X1 - X0 - 0.2, 24, 1, true, theta - width / 2, width), color, (X0 + X1) / 2 - 0.1, Y, 0, along);
-  };
-  band(Math.PI / 2, 1.9, livery, R + 0.008);
-  for (const side of [0, Math.PI]) {
-    const down = side === 0 ? 1 : -1; // towards the belly on this side
-    band(side + down * 0.13, 0.1, livery, R + 0.01);
-    band(side + down * 0.23, 0.04, GOLD, R + 0.01);
-  }
-
-  // cabin windows, both sides, leaving room for the doors
-  const wy = 0.28;
-  const wz = Math.sqrt(R * R - wy * wy);
-  for (let i = 0; i < 20; i++) {
-    const x = -5.6 + i * 0.62;
-    if (Math.abs(x - 6.5) < 0.75 || Math.abs(x + 5.2) < 0.7) continue;
-    for (const s of [-1, 1]) b.box(0.24, 0.32, 0.06, DARK, x, Y + wy - 0.16, s * (wz - 0.015), { r: 0.06, rx: s * -0.19 });
-  }
-  // doors: a curved panel with a dark outline, front and back, on both sides
-  for (const x of [6.5, -5.2]) {
-    for (const s of [-1, 1]) {
-      const mid = s > 0 ? 0.07 : Math.PI - 0.07;
-      b.custom(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 0.9, 10, 1, true, mid - 0.56, 1.12), 0x9aa6b4, x, Y, 0, along);
-      b.custom(new THREE.CylinderGeometry(R + 0.026, R + 0.026, 0.78, 10, 1, true, mid - 0.5, 1.0), GREY, x, Y, 0, along);
-    }
-  }
-
-  // ---- wings --------------------------------------------------------------------------------
-  // Low wings, swept back, a little dihedral, joined to the belly; each ends in a winglet.
-  const WY = Y - 1.05; // underside of the wing root
-  const lead = (z: number) => 2.0 - 0.62 * z;
-  const trail = (z: number) => -2.4 - 0.29 * z;
-  const SPAN = 9.0;
-  const DIH = 0.07;
-  for (const s of [-1, 1]) {
-    const pts: [number, number][] = [[lead(0), 0], [lead(SPAN), s * SPAN], [trail(SPAN), s * SPAN], [trail(0), 0]];
-    b.slab(pts, 0.24, GREY, 0, WY, 0, { rx: -s * DIH });
-    // the flaps along the trailing edge, a shade darker
-    const fl: [number, number][] = [[trail(1.4) + 0.55, s * 1.4], [trail(6.2) + 0.5, s * 6.2], [trail(6.2) - 0.02, s * 6.2], [trail(1.4) - 0.02, s * 1.4]];
-    b.slab(fl, 0.25, 0xbcc4ce, 0, WY, 0, { rx: -s * DIH });
-    // winglet, standing at the tip
-    const tipY = WY + SPAN * Math.sin(DIH);
-    b.fin([[0, 0], [1.4, 0], [1.3, 0.3], [0.55, 1.15], [0.2, 1.15], [0.05, 0.25]], 0.12, livery, trail(SPAN), tipY + 0.1, s * (SPAN - 0.05), { rx: s * 0.18 });
-
-    // engine on a pylon under the wing
-    const ez = s * 3.5;
-    const wingAt = WY + 3.5 * Math.sin(DIH);
-    const ER = 0.56;
-    const ey = wingAt - 0.34 - ER;
-    const nacelle = new THREE.LatheGeometry([[0.38, 0], [0.46, 0.35], [ER, 1.0], [ER, 1.9], [0.52, 2.35], [0.5, 2.5]]
-      .map(([r, h]) => new THREE.Vector2(r, h)), 18);
-    b.custom(nacelle, 0xe9edf2, -0.85, ey, ez, along);
-    b.custom(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 18), DARK, 1.62, ey, ez, along); // the fan
-    b.custom(new THREE.ConeGeometry(0.16, 0.3, 12), 0xb7bfc9, 1.66, ey, ez, along); // spinner
-    b.custom(new THREE.TorusGeometry(0.51, 0.06, 6, 20), livery, 1.64, ey, ez, { ry: Math.PI / 2 }); // intake lip
-    b.custom(new THREE.ConeGeometry(0.3, 0.6, 14), 0x8a939e, -1.05, ey, ez, { rz: Math.PI / 2 }); // exhaust
-    b.box(1.7, wingAt - (ey + ER) + 0.1, 0.18, GREY, -0.1, ey + ER - 0.06, ez, { r: 0.05 }); // pylon
-  }
-
-  // the belly fairing where the wings meet the body
-  b.sphere(1, WHITE, -0.3, WY + 0.12, 0, { sx: 2.7, sy: 0.5, sz: 1.22, seg: 20, rings: 10 });
-
-  // ---- tail ---------------------------------------------------------------------------------
-  const finRoot = Y + 0.55;
-  b.fin([[-6.8, 0], [-10.9, 0.55], [-11.7, 3.75], [-10.3, 3.75]], 0.24, livery, 0, finRoot, 0);
-  b.fin([[-9.6, 1.6], [-10.75, 1.6], [-11.25, 3.0], [-10.25, 3.0]], 0.27, GOLD, 0, finRoot, 0); // the airline's mark
-  b.fin([[-6.8, 0], [-8.8, 0], [-8.8, 0.25], [-7.6, 0.25]], 0.36, livery, 0, finRoot - 0.08, 0); // dorsal fillet
-  const tpY = Y + 0.35;
-  for (const s of [-1, 1]) {
-    const lz = (z: number) => -8.7 - 0.55 * z;
-    const tz = (z: number) => -10.6 - 0.25 * z;
-    b.slab([[lz(0), 0], [lz(3.8), s * 3.8], [tz(3.8), s * 3.8], [tz(0), 0]], 0.16, GREY, 0, tpY, 0, { rx: -s * 0.1 });
-  }
-
-  // ---- lights (lit at night by the airport) --------------------------------------------------
-  b.sphere(0.1, 0xff3b30, ...PLANE_LIGHTS.port);
-  b.sphere(0.1, 0x37d67a, ...PLANE_LIGHTS.starboard);
-  b.sphere(0.09, 0xffffff, ...PLANE_LIGHTS.tail);
-  b.box(0.22, 0.12, 0.22, 0xff3b30, PLANE_LIGHTS.beacon[0], PLANE_LIGHTS.beacon[1] - 0.06, 0, { r: 0.05 });
-
-  // ---- landing gear -------------------------------------------------------------------------
-  const wheel = (x: number, z: number) => b.cyl(0.36, 0.36, 0.28, 0x22262e, x, 0.36 - 0.14, z, { rx: Math.PI / 2, seg: 14 });
-  b.box(0.14, Y - R - 0.2, 0.14, 0x9aa4b0, 8.0, 0.36, 0);
-  for (const z of [-0.2, 0.2]) wheel(8.0, z);
-  for (const s of [-1, 1]) {
-    b.box(0.18, WY - 0.36, 0.18, 0x9aa4b0, -1.2, 0.36, s * 1.7);
-    for (const dz of [-0.2, 0.2]) wheel(-1.2, s * 1.7 + dz);
-  }
-  return b.geometry();
 }

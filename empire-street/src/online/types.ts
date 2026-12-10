@@ -38,6 +38,7 @@ export interface Member {
 }
 export interface Welcome {
   boating?: { state: BoatState; now: number };
+  airportTerrace?: boolean;
   sunprint?: { state: StudioState; now: number };
   kiteMeadow?: boolean;
   glassSales?: boolean;
@@ -87,5 +88,7 @@ export interface StreetScene {
   /** Active machines, workouts and hotel bedding states, keyed by site and station ID. */
   kitchens?: string[];
   screenClock?: number;
+  screenDay?: number;
+  airportCheck?: number;
   players: Record<number, PlayerState>;
 }

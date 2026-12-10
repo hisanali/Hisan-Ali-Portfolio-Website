@@ -1,3 +1,5 @@
+import { apronLandscape, airfieldWindsock, runwayMarkings, taxiways } from '../gfx/airport-route';
+import { securityFootprints, SKYLINE } from '../config/airfield';
 import { picnicPickup } from '../gfx/beach-picnic';
 import { picnicShelf } from '../config/picnic';
 import { ROAD } from '../config/road';
@@ -241,6 +243,7 @@ export class Street {
   private industrialBuilt = false;
   private financialBuilt = false;
   private internationalBuilt = false;
+  private windsock?: THREE.Group;
   private exchangeBuilt = false;
   /** How many gates are open, counting from the west. */
   private open = 0;
@@ -643,16 +646,18 @@ export class Street {
   private arch(b: Builder, gate: GateDef) {
     const gx = gate.x;
     const night = new NightBuilder();
-    for (const z of [-.45, ROAD.near - .43]) {
-      this.obstacles.push({ x0: gx - .31, x1: gx + .31, z0: z - .31, z1: z + .31 });
-      b.box(0.62, 0.22, 0.62, 0x4f5d6b, gx, 0, z, { r: 0.03 });
-      b.box(0.42, 1.2, 0.42, gate.post, gx, 0.22, z, { r: 0.05 });
-      b.box(0.54, 0.1, 0.54, 0x39404d, gx, 1.42, z);
-      for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as [number, number][]) b.box(0.05, 0.34, 0.05, 0x39404d, gx + dx, 1.52, z + dz);
-      b.box(0.32, 0.3, 0.32, 0xffe6a8, gx, 1.54, z);
-      b.box(0.54, 0.08, 0.54, 0x39404d, gx, 1.86, z);
-      b.cone(0.3, 0.2, 0x39404d, gx, 1.94, z, { seg: 4, ry: Math.PI / 4 });
-      night.fixture(gx, 1.7, z, 0.55, 0xffc878, 4.2, 0.59);
+    const lamps = gate.district === 'international'
+      ? [[gx-2.65,-1.05],[gx+2.65,-1.05]] : [[gx,-.45],[gx,ROAD.near-.43]];
+    for (const [lx,z] of lamps) {
+      this.obstacles.push({ x0: lx - .31, x1: lx + .31, z0: z - .31, z1: z + .31 });
+      b.box(0.62, 0.22, 0.62, 0x4f5d6b, lx, 0, z, { r: 0.03 });
+      b.box(0.42, 1.2, 0.42, gate.post, lx, 0.22, z, { r: 0.05 });
+      b.box(0.54, 0.1, 0.54, 0x39404d, lx, 1.42, z);
+      for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as [number, number][]) b.box(0.05, 0.34, 0.05, 0x39404d, lx + dx, 1.52, z + dz);
+      b.box(0.32, 0.3, 0.32, 0xffe6a8, lx, 1.54, z);
+      b.box(0.54, 0.08, 0.54, 0x39404d, lx, 1.86, z);
+      b.cone(0.3, 0.2, 0x39404d, lx, 1.94, z, { seg: 4, ry: Math.PI / 4 });
+      night.fixture(lx, 1.7, z, 0.55, 0xffc878, 4.2, 0.59);
     }
     // the billboard
     for (const s of [-1, 1]) {
@@ -673,7 +678,11 @@ export class Street {
       const bulb = (x: number, y: number, z: number) => night.halo(x, y, z, 0.32, 0xffd08a, 0.7);
       const back = -11.4;
       // At the Luxury square the western pole follows the inside edge of the beach approach.
-      const rearSpan = (side: number) => gate.district === 'luxury' && side < 0 ? 3.0 : 5.2;
+      const rearSpan = (side: number) => {
+        if (gate.district === 'luxury' && side < 0) return 3;
+        if (gate.district === 'international' && side > 0) return 4.15;
+        return 5.2;
+      };
       for (const s of [-1, 1]) {
         const x = gx + s * rearSpan(s);
         b.box(0.4, 0.2, 0.4, 0x4f5d6b, x, 0, back, { r: 0.03 });
@@ -1200,7 +1209,7 @@ export class Street {
       [418, 9, 30, 0x7fb4d2], [429, 8, 38, 0x9cc8e0], [440, 10, 26, 0x6aa3c4], [452, 9, 44, 0x8fc3df], [463, 9, 34, 0x7aaecb],
     ];
     for (const [x, w, h, c] of towers) {
-      const z = -46;
+      const z = SKYLINE.runwayZ - 41 - 4 * Math.cos(x);
       b.box(w, h, 9, c, x, -0.16, z);
       // mullions and floor bands
       for (let k = 1; k < 4; k++) b.box(0.18, h, 0.06, 0xe9f2f8, x - w / 2 + (w * k) / 4, -0.16, z + 4.53);
@@ -1224,15 +1233,15 @@ export class Street {
     b.torus(1.2, 0.05, GILT, px, 2.3, -7.2, { rx: Math.PI / 2 - 0.4, seg: 24 });
     const flags = [0xe2507a, 0xffc23d, 0x4c8df6, 0x2fa66a, 0xe8503a, 0xa36bf2, 0x29b6c9];
     for (let i = 0; i < 7; i++) {
-      const x = px - 6 + i * 2;
+      const x = px - 6 + i * 1.52;
       b.cyl(0.07, 0.07, 6.2, 0xdfe3ea, x, 0, -11.2, { seg: 6 });
       b.box(1.1, 0.68, 0.03, flags[i], x + 0.58, 5.2, -11.2);
       b.box(1.12, 0.16, 0.035, 0xffffff, x + 0.58, 5.46, -11.2);
     }
     M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
-    M.topiary(b.push(px + 5.6, 0, -3.0), 1.1); b.pop();
+    M.topiary(b.push(SKYLINE.visitorSecurity.x + 2.39, 0, -3.1), 1.1); b.pop();
     M.bench(b.push(px - 4.0, 0, -6.0, Math.PI / 2)); b.pop();
-    M.bench(b.push(px + 4.0, 0, -6.0, -Math.PI / 2)); b.pop();
+    M.bench(b.push(px + 3.65, 0, -5.45, -Math.PI / 2)); b.pop();
     this.arch(b, GATES[6]);
     this.add(b);
     this.stage.scene.add(glow.mesh(nightLens, false));
@@ -1266,41 +1275,45 @@ export class Street {
     const x0 = FINANCIAL_END;
     const x1 = GROUND_END;
     b.box(x1 - x0, 0.04, 26, TARMAC, (x0 + x1) / 2, -0.15, -27);
-    b.box(x1 - x0, 0.006, 0.18, 0xf4d35e, (x0 + x1) / 2, -0.105, -27);
+    apronLandscape(b, runway);
+    taxiways(b, runway);
+    runwayMarkings(b, runway, x0, x1);
     for (let x = ax0 + 2; x < x1; x += 3) b.box(1.6, 0.006, 0.14, 0xfdfdf8, x, -0.105, -19.2);
     // the stand: a lead-in line and a stop bar
-    b.box(0.16, 0.006, 8, 0xf4d35e, ax0 + 31, -0.105, -27);
-    b.box(3.4, 0.006, 0.22, 0xe8503a, ax0 + 41.6, -0.105, -27);
-    // the runway, further back, with blue edge lights
+    b.box(0.135, 0.006, 2.4, 0xe3ba68, ax0 + SKYLINE.standX + 7.15, -.092, SKYLINE.standZ);
+    // the runway, with white edges and blue lights on the connecting taxiways
     b.box(x1 - x0, 0.04, 9, 0x5a6070, (x0 + x1) / 2, -0.15, -52);
-    for (let x = x0 + 4; x < x1 - 2; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, -52);
+    for (let x = x0 + 15; x < x1 - 14; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, -52);
     for (const z of [-47.9, -56.1]) b.box(x1 - x0, 0.006, 0.2, 0xfdfdf8, (x0 + x1) / 2, -0.105, z);
     for (let x = x0; x < x1; x += 6) for (const z of [-47.3, -56.7]) {
       b.cyl(0.1, 0.1, 0.12, 0xfdfdf8, x, -0.12, z, { seg: 6 });
-      glow.sphere(0.12, 0x7ee0ff, x, 0.06, z, { seg: 6 });
-      runway.halo(x, 0.1, z, 0.7, 0x7ee0ff, 0.9);
-      runway.pool(x, z, 0.9, 0x7ee0ff, { y: -0.09, strength: 0.25 });
+      glow.sphere(0.085, 0xfff0cd, x, 0.055, z, { seg: 6 });
+      runway.halo(x, 0.09, z, 0.56, 0xffefd6, 0.77);
+      runway.pool(x, z, 0.67, 0xf3deb5, { y: -0.085, strength: 0.13 });
     }
     // control tower and a hangar behind the apron
-    const tx = ax1 + 26;
-    b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, -42, { seg: 14 });
-    b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, -42, { seg: 14 });
-    b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, -42, { seg: 14 });
+    const windsock = airfieldWindsock();
+    this.stage.scene.add(windsock.group); this.windsock = windsock.sock;
+    b.box(37,.06,18,0x747e82,ax1+48,-.19,-72);
+    const tx = ax1 + 26, tz = -67;
+    b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, tz, { seg: 14 });
+    b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, tz, { seg: 14 });
+    b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, tz, { seg: 14 });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      b.box(0.12, 2.2, 0.12, 0x39404d, tx + Math.cos(a) * 2.68, 16.6, -42 + Math.sin(a) * 2.68);
+      b.box(0.12, 2.2, 0.12, 0x39404d, tx + Math.cos(a) * 2.68, 16.6, tz + Math.sin(a) * 2.68);
     }
-    b.cyl(2.9, 2.9, 0.4, 0x39404d, tx, 18.8, -42, { seg: 14 });
-    b.cyl(0.08, 0.08, 2.4, 0xdfe3ea, tx, 19.2, -42, { seg: 6 });
-    glow.sphere(0.2, 0xff5a4a, tx, 21.7, -42, { seg: 8 });
-    runway.halo(tx, 21.7, -42, 1.4, 0xff5a4a, 1.0);
+    b.cyl(2.9, 2.9, 0.4, 0x39404d, tx, 18.8, tz, { seg: 14 });
+    b.cyl(0.08, 0.08, 2.4, 0xdfe3ea, tx, 19.2, tz, { seg: 6 });
+    glow.sphere(0.2, 0xff5a4a, tx, 21.7, tz, { seg: 8 });
+    runway.halo(tx, 21.7, tz, 1.4, 0xff5a4a, 1.0);
     this.stage.scene.add(runway.build());
-    glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, -39.3);
-    const hx = ax1 + 52;
-    b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, -45);
-    b.box(22.4, 1.6, 14.4, 0xb5bcc6, hx, 8.2, -45, { r: 0.6 });
-    b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, -37.95);
-    for (let i = 1; i < 6; i++) b.box(0.12, 7, 0.14, 0x9aa4b0, hx - 8 + i * (16 / 6), -0.16, -37.9);
+    glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, tz+2.7);
+    const hx = ax1 + 52, hz = -74;
+    b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, hz);
+    b.box(22.4, 1.6, 14.4, 0xb5bcc6, hx, 8.2, hz, { r: 0.6 });
+    b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, hz+7.05);
+    for (let i = 1; i < 6; i++) b.box(0.12, 7, 0.14, 0x9aa4b0, hx - 8 + i * (16 / 6), -0.16, hz+7.1);
     // the far end: a multi-storey car park across the end of the street
     const ex = WORLD_END + 8.5;
     b.box(12, 0.5, 12, TERRAZZO_D, ex, 0, -6.5);
@@ -1323,6 +1336,13 @@ export class Street {
   private buildCollision() {
     const o = this.obstacles;
     o.push({x0:picnicShelf.x-.78,x1:picnicShelf.x+.78,z0:picnicShelf.z-.28,z1:picnicShelf.z+.28});
+    o.push(...securityFootprints(SKYLINE.visitorSecurity));
+    const deck = SKYLINE.terrace;
+    for (const side of [-1,1]) o.push({x0:deck.x+side*3.22-.055, x1:deck.x+side*3.22+.055, z0:deck.z-2.28, z1:deck.z+2.49});
+    o.push({x0:deck.x-3.22,x1:deck.x+3.22,z0:deck.z-2.33,z1:deck.z-2.23},
+      {x0:deck.x-2.02,x1:deck.x+2.02,z0:deck.z-.26,z1:deck.z+.33},
+      {x0:deck.x+2.0,x1:deck.x+2.58,z0:deck.z-1.32,z1:deck.z-.73},
+      {x0:deck.x-2.84,x1:deck.x-2.60,z0:deck.z+1.39,z1:deck.z+1.60});
     o.push(...gardenFurnitureObstacles(),...lawnObstacles,...beachFurnitureObstacles);
     o.push({ x0: -16.5, x1: -3.5, z0: 17.22, z1: 17.4 },
       { x0: 81.8, x1: 84.2, z0: 21.65, z1: 23.95 },
@@ -1401,6 +1421,10 @@ export class Street {
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
+    if (this.windsock && Math.abs(playerX-SKYLINE.lotX)<72) {
+      this.windsock.rotation.y=.33+.23*Math.sin(this.fountain.time.value*.6);
+      this.windsock.rotation.z=.08+.065*Math.sin(this.fountain.time.value*2.4);
+    }
     if (rider) this.garden.updateShow(dt, rider, friends ?? [], this.playGardenNote);
     this.garden.updateFireflies(this.fountain.time.value, playerX);
     if (playerX > -35 && playerX < 110) {

@@ -1,3 +1,5 @@
+import { SkylineAirport } from '../world/skyline';
+import { SKYLINE } from '../config/airfield';
 import { Glassworks } from '../world/glassworks';
 import { KiteMeadow } from '../world/kite-meadow';
 import { LilyLanding } from '../world/boating';
@@ -18,7 +20,7 @@ import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
-import { beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -100,6 +102,7 @@ export class Game {
   readonly kites: KiteMeadow;
   readonly boating: LilyLanding;
   readonly studio: SunprintStudio;
+  readonly airport: SkylineAirport;
   readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
@@ -148,7 +151,7 @@ export class Game {
   private items: ItemPool;
   private flights: Flights;
   private particles: Particles;
-  private floats: FloatText;
+  readonly floats: FloatText;
   private chars: CharacterRenderer;
   private bubbles: Bubbles;
   private collision: AABB[] = [];
@@ -312,6 +315,7 @@ export class Game {
     };
     this.street.setYard(!!this.save.sites.burger.unlocked.expand);
     for (const def of BUSINESSES) this.sites.push(new Site(def, ctx));
+    this.airport = new SkylineAirport(this, this.sites.find(s => !!s.def.departures)!, floatLayer);
     this.rebuildCollision();
     this.pickActiveSite(true);
     this.stage.setView(this.save.settings.view);
@@ -997,7 +1001,9 @@ export class Game {
     this.home.leave();
     const benches = siteId === 'beach-benches';
     let landmark: { x: number; z: number } | undefined;
-    if (siteId === 'sunprint-studio' && this.studio.available) landmark = STUDIO;
+    if (siteId === 'airport-security' && this.airport.available) landmark = SKYLINE.visitorSecurity;
+    else if (siteId === 'airport-terrace' && this.airport.available) landmark = SKYLINE.terrace;
+    else if (siteId === 'sunprint-studio' && this.studio.available) landmark = STUDIO;
     else if (siteId === 'lily-landing' && this.boating.available) landmark = DOCK;
     else if (siteId === 'windward-kites' && this.kites.available) landmark = KITE_CART;
     else if (siteId === 'ember-glassworks' && this.glassworks.available) landmark = glassBench;
@@ -1375,7 +1381,8 @@ export class Game {
     const occupied=friend.restSpot;
     if (!occupied || occupied.kind==='toilet') return;
     if (occupied.kind === 'portrait' && (!this.studio.available || p.cycling || p.stack.count || p.kite)) return;
-    const spots=occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
+    if (occupied.kind === 'terrace' && (!this.airport.available || p.cycling || p.kite)) return;
+    const spots=occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
     return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
   }
 
@@ -1387,6 +1394,8 @@ export class Game {
         return closestSpot(bedSpots,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
     } else if (this.picnic.served && Math.abs(p.x-picnicMat.x)<3.25 && Math.abs(p.z-picnicMat.z)<2.8) {
       return closestSpot(picnicSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
+    } else if (this.airport.available && Math.abs(p.x-SKYLINE.terrace.x)<4 && Math.abs(p.z-SKYLINE.terrace.z)<3 && !p.cycling && !p.kite) {
+      return closestSpot(terraceSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
     } else if (p.z< -18 && p.x>268 && p.x<279) {
       return closestSpot(beachSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
     }
@@ -1793,7 +1802,11 @@ export class Game {
     if (this.street.beachLife) setBeachTide(filmTime);
     for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
-    stage.follow(this.player.x, this.player.z, dt, this.player.y);
+    this.airport.update(this.room?.airportSeconds() ?? (this.save.day - 1 + this.save.clock) * ECON.day.length, dt);
+    if (this.airport.watching) {
+      const target = this.airport.focus;
+      stage.follow(target.x,target.z,dt,target.y,true);
+    } else stage.follow(this.player.x, this.player.z, dt, this.player.y);
     beginBicycleLights();
     this.chars.begin(stage.camera);
     this.bubbles.begin();
@@ -1813,6 +1826,7 @@ export class Game {
     this.kites.draw(this.chars, dt);
     this.boating.draw(this.chars);
     this.studio.draw(this.chars, dt);
+    this.airport.draw(this.chars);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);
@@ -1823,7 +1837,7 @@ export class Game {
     const activeRest = this.player.restSpot;
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
     const picnic = this.picnic.prompt();
-    this.restButton.hidden = activeRest?.kind === 'portrait' || (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
+    this.restButton.hidden = activeRest?.kind === 'terrace' || activeRest?.kind === 'portrait' || (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
     if (!this.restButton.hidden) {
       const title = activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
       if (this.restButton.textContent!==title) this.restButton.textContent=title;
@@ -1841,7 +1855,7 @@ export class Game {
     this.audio.setEquipment(this.activeSite.equipmentNoise());
 
     // objective marker + off-screen pointer
-    const g = this.homeCars.finding ? null : this.goal;
+    const g = this.homeCars.finding || this.airport.watching ? null : this.goal;
     if (g) {
       this.marker.visible = true;
       this.marker.position.set(g.x, 2.3 + Math.sin(this.time * 5) * 0.22, g.z);

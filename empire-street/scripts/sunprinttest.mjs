@@ -22,7 +22,7 @@ const browser = await webkit.launch(),
   errors = [];
 const url = process.env.ES_URL ?? 'http://127.0.0.1:5278/',
   shots = process.env.ES_SHOT_DIR;
-const phone = () => browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, acceptDownloads: true });
+const phone = (options = {}) => browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, acceptDownloads: true, ...options });
 const b = (p, name) => p.getByRole('button', { name, exact: true });
 const wait = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 35000 });
 async function enter(ctx, name, code, legacy = false) {
@@ -178,13 +178,16 @@ try {
   if (shots) await writeFile(join(shots, 'group-postcard.png'), group);
   await observer.close();
   if (process.env.ES_SUNPRINT_OLD_BUNDLE) {
-    const older = await enter(fifth, 'Noor', code, true);
+    // A production service worker can serve its current bundle before a page route sees the request.
+    const legacyPhone = await phone({ serviceWorkers: 'block' });
+    const older = await enter(legacyPhone, 'Noor', code, true);
     assert(await older.evaluate(() => !window.__es.studio));
     await b(older, 'World map').click();
     await b(older, 'Visit Lily Landing').click();
     await b(older, 'Board rowboat').click();
     await b(older, 'Step ashore').click();
     assert.equal(await older.evaluate(() => window.__es.save.cash), base);
+    await legacyPhone.close();
     console.log(
       'PASS the published build 98 enters the same room and uses its rowboat while the studio is occupied.',
     );

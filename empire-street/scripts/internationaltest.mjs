@@ -73,10 +73,12 @@ const air = (fn, arg) => page.evaluate(([src, arg]) => {
   return new Function('s', 'g', 'arg', src)(s, window.__es, arg);
 }, [fn, arg]);
 /** Waits until somebody is sitting at the gate, waiting for a flight. */
-const waitSeated = (n = 1) => page.waitForFunction((n) => {
+const waitSeated = async (n = 1) => (await page.waitForFunction((n) => {
   const s = window.__es.sites.find((x) => x.def.id === 'airport');
-  return s.customers.filter((c) => c.state === 'eat' && c.table?.def.waitFor).length >= n;
-}, n, { timeout: 240_000, polling: 250 }).catch(() => {});
+  if (s.boardingOpen()) return false;
+  const seated = s.customers.filter(c => c.state === 'eat' && c.table?.def.waitFor);
+  return seated.length >= n && seated.map(c => ({ sitting: c.sitting, waiting: c.eatT === Infinity, table: c.table.def.id }));
+}, n, { timeout: 240_000, polling: 120 })).jsonValue();
 
 // ---- 1. the International Hub is closed until $20T has been earned -------------------------
 await page.goto(url);
@@ -156,11 +158,15 @@ const checked = await air(`
   return { sales: d.sales, cash: d.cash.amount, bags: belt.out.count + belt.out.incoming, kind: belt.out.kind, toGate: gate.length };`);
 check('a passenger checks in, pays for the pass and leaves a suitcase on the bag belt', checked.sales > sold0 && checked.cash > 4_000_000_000 && checked.bags > 0 && checked.kind === 'suitcase', JSON.stringify(checked));
 check('the passenger goes on to a seat at the gate', checked.toGate > 0, JSON.stringify(checked));
-await waitSeated();
-const seated = await air(`
-  const c = s.customers.find((c) => c.state === 'eat' && c.table?.def.waitFor);
-  return { sitting: c.sitting, wait: c.eatT, table: c.table.def.id };`);
-check('seated passengers wait at the gate until their flight leaves', seated.sitting && seated.wait === Infinity && seated.table === 'row1', JSON.stringify(seated));
+const screening = await (await page.waitForFunction(() => {
+  const s = window.__es.sites.find(v => v.def.id === 'airport');
+  const c = s.customers.find(c => c.state === 'security' && c.checkTime > 0);
+  return c && { x: c.x - s.x0, z: c.z, seatHeld: !!c.seat, progress: s.screeningProgress };
+}, null, { timeout: 90000, polling: 75 })).jsonValue();
+check('a ticketed passenger stops at the staffed checkpoint before taking a gate seat',
+  Math.abs(screening.x - 21.7) < 0.16 && Math.abs(screening.z + 7.95) < 0.16 && screening.seatHeld && screening.progress > 0, JSON.stringify(screening));
+const [seated] = await waitSeated();
+check('seated passengers wait at the gate until their flight leaves', seated.sitting && seated.waiting && seated.table === 'row1', JSON.stringify(seated));
 const bagBelt = await air(`return s.producers.find((p) => p.def.id === 'bagbelt').out.count;`);
 await gameWait(6);
 check('the bag belt does not make suitcases by itself', await air(`return s.producers.find((p) => p.def.id === 'bagbelt').out.count;`) <= bagBelt + 2);
@@ -224,6 +230,14 @@ for (let i = 0; i < 400; i++) {
 }
 check('once the plane\'s door closes nobody is left walking to it, and boarding stays shut until the next plane is in',
   late.length >= 10 && late.every((l) => l.walking === 0 && !l.open), late.length + ' samples ' + JSON.stringify(late.filter((l) => l.walking > 0 || l.open).slice(0, 3)));
+
+const crossing = await (await page.waitForFunction(() => {
+  const s = window.__es.sites.find(v => v.def.id === 'airport');
+  const c = s.customers.find(c => c.state === 'jetbridge' && c.z < -17 && c.z > -24.9);
+  return c && { z: c.z, y: c.y, open: s.boardingOpen(), bridge: s.bridge.tunnel.scale.z };
+}, null, { timeout: 120000, polling: 75 })).jsonValue();
+check('screened passengers walk up the docked glass jet bridge to the aircraft',
+  crossing.y > 0.2 && crossing.open && crossing.bridge > 3, JSON.stringify(crossing));
 
 // ---- 7. without a suitcase in the hold a passenger pays half --------------------------------
 // Waits for someone at the gate while boarding is shut, then boards them in the same frame,
@@ -301,7 +315,8 @@ const map = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => b.dataset.id);
   const sub = [...document.querySelectorAll('.row-sub')].map((e) => e.textContent).find((t) => /Next flight/.test(t)) ?? '';
   return {
-    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length,
+    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: new Set([...document.querySelectorAll('.district .row [data-act="travel"]')]
+      .map(b => b.dataset.id).filter(id => window.__es.sites.some(s => s.def.id === id))).size,
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows, icon: !!d.querySelector('.row-ico svg'), sub,
   };
 });
@@ -326,17 +341,20 @@ const ach = await page.evaluate(() => { const a = window.__es.save.achievements;
 check('owning every business, 1,000 passengers and $100T earned are achievements', ach.own18 && ach.flyers1000 && ach.earn100t, JSON.stringify(ach));
 
 // Fares waiting at the gate, the bags in the hold and the flight count survive a reload.
-await page.evaluate(() => {
+const flightsSaved = await page.evaluate(() => {
   const g = window.__es;
   g.travel('airport');
+  g.running = false;
   const s = g.sites.find((x) => x.def.id === 'airport');
-  s.updateStaff = () => {};
   s.tables.find((t) => t.def.id === 'row4').tip.set(9_000_000_000);
   s.shelves.find((x) => x.def.id === 'hold').pile.setCount(7);
-  delete g.persist; g.persist();
+  delete g.persist;
+  g.persist(true);
+  return g.save.stats.flights;
 });
-const flightsSaved = await page.evaluate(() => window.__es.save.stats.flights);
-await start();
+// Read the restored inventory before the next shift deposits another real suitcase.
+await page.goto(url);
+await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 const re = await page.evaluate(() => {
   const g = window.__es;
   const s = g.sites.find((x) => x.def.id === 'airport');

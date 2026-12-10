@@ -19,7 +19,7 @@ export interface Look {
   hair: number;
   shirt: number;
   pants: number;
-  hat: 'none' | 'cap' | 'chef' | 'tie' | 'beanie' | 'sunhat' | 'swimcap';
+  hat: 'none' | 'cap' | 'beret' | 'chef' | 'tie' | 'beanie' | 'sunhat' | 'swimcap';
   attire?: Attire;
   hatColor: number;
   scale: number;
@@ -164,9 +164,9 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'quiff', per: 1, shadow: false },
   { name: 'cap', per: 1, shadow: true }, { name: 'chef', per: 1, shadow: true }, { name: 'tie', per: 1, shadow: false },
   { name: 'front', per: 1, shadow: false }, { name: 'apron', per: 1, shadow: false }, { name: 'skirt', per: 1, shadow: true },
-  { name: 'shirtfront', per: 1, shadow: false }, { name: 'hoodie', per: 1, shadow: true }, { name: 'knit', per: 1, shadow: true },
+  { name: 'securityTrim', per: 1, shadow: false }, { name: 'shirtfront', per: 1, shadow: false }, { name: 'hoodie', per: 1, shadow: true }, { name: 'knit', per: 1, shadow: true },
   { name: 'overshirt', per: 1, shadow: true }, { name: 'cook', per: 1, shadow: true },
-  { name: 'headscarf', per: 1, shadow: true }, { name: 'visor', per: 1, shadow: true }, { name: 'beanie', per: 1, shadow: true },
+  { name: 'beret', per: 1, shadow: true }, { name: 'headscarf', per: 1, shadow: true }, { name: 'visor', per: 1, shadow: true }, { name: 'beanie', per: 1, shadow: true },
   { name: 'waistApron', per: 1, shadow: false }, { name: 'tabard', per: 1, shadow: false },
   { name:'picnicBag', per:1, shadow:true }, { name:'picnicPastry', per:1, shadow:false },
   { name: 'satchel', per: 1, shadow: true }, { name: 'bag', per: 1, shadow: true }, { name: 'groceryBasket', per: 1, shadow: false }, { name: 'mealTray', per: 1, shadow: false }, { name: 'gymTowel', per: 1, shadow: false }, { name: 'paperParcel', per: 1, shadow: false }, { name: 'cloth', per: 1, shadow: false },
@@ -419,7 +419,7 @@ export interface Pose {
   groceryBasket?: boolean;
   wiping?: boolean;
   curling?: boolean;
-  gesture?: 'strum' | 'clap' | 'pour' | 'watch';
+  gesture?: 'strum' | 'clap' | 'pour' | 'watch' | 'marshal' | 'inspect';
   sitting: boolean;
   groundSit?: boolean;
   /** Extra squash for a quick "hop" when reacting. */
@@ -570,8 +570,9 @@ export class CharacterRenderer {
     xform(body, root, 0, HIP, 0, lean, twist, 0);
     const cut = look.attire;
     if (!pose.lying) {
-      const top = cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
+      const top = cut === 'security' ? 'overshirt' : cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
       this.add(top, look.shirt, body);
+      if (cut === 'security') this.add('securityTrim', 0xffffff, body);
       if (cut === 'overshirt') this.add('shirtfront', 0xffefd9, body);
       if (look.apron) {
         const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
@@ -594,7 +595,7 @@ export class CharacterRenderer {
     this.add(pose.lying ? 'sleepingHead' : 'head', look.skin, headM);
     const style = (look.hairStyle ?? SHORT) % HAIR_STYLES;
     const visor = look.hat === 'cap' && cut === 'cashier';
-    const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'chef' || look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap');
+    const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'beret' || look.hat === 'chef' || look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap');
     if (look.hat !== 'swimcap' || pose.lying) this.add('scalp', look.hair, headM);
     if (style === BOB) this.add('bob', look.hair, headM);
     else if (style === PONYTAIL) this.add('tail', look.hair, headM);
@@ -605,7 +606,8 @@ export class CharacterRenderer {
     if (look.hat === 'cap') {
       const headwear = visor ? 'visor' : cut === 'utility' ? 'headscarf' : 'cap';
       this.add(headwear, look.hatColor, headM);
-    } else if (look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap') this.add(look.hat, look.hatColor, headM);
+    } else if (look.hat === 'beret') this.add('beret', 0xffffff, headM);
+    else if (look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap') this.add(look.hat, look.hatColor, headM);
     else if (look.hat === 'chef') this.add('chef', look.hatColor, headM);
 
     // ---- hips and legs ----
@@ -707,6 +709,13 @@ export class CharacterRenderer {
         splay = side * 0.04;
       } else if (pose.lap) {
         upper = -.59; elbow = -.85; splay = -side*.18;
+      } else if (pose.gesture === 'inspect') {
+        upper = side > 0 ? -1.12 - 0.2 * sw : -0.62;
+        elbow = side > 0 ? -0.82 - 0.13 * cw : -1.46;
+        splay = -side * 0.18;
+      } else if (pose.gesture === 'marshal') {
+        const lift = .5 + .5 * Math.sin(pose.phase);
+        upper = -.85 - .46 * lift; elbow = -.97; splay = side * (.72 + .2 * lift);
       } else if (pose.gesture === 'strum') {
         upper = side > 0 ? -.72 + .20 * sw : -1.08;
         elbow = side > 0 ? -.95 + .33 * sw : -.94;

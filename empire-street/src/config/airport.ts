@@ -1,3 +1,4 @@
+import { SKYLINE } from './airfield';
 import type { BusinessDef, ServiceDef, ShelfDef, TableDef } from './types';
 
 // Airport: passengers pick up something from duty-free, check in for a boarding pass and drop
@@ -41,11 +42,11 @@ export const AIRPORT: BusinessDef = {
   blurb: 'Check them in, get their bags on board, and wave the plane off on time.',
   icon: 'plane',
   district: 'international',
-  lotX: 485,
+  lotX: SKYLINE.lotX,
   rent: 400_000_000,
   weather: { rain: 0.95, heat: 1.1, snow: 0.9 },
   buy: { cost: 4_000_000_000_000, label: 'Buy Airport', pad: [20, 1.5], requires: 'mall:unit5' },
-  departures: { every: 50, fee: 10_000_000_000, hold: 'hold', door: [37.5, -13.3], stand: [31, -27] },
+  departures: { every: SKYLINE.period, fee: 10_000_000_000, hold: 'hold', door: [37.5, -13.3], stand: [SKYLINE.standX, SKYLINE.standZ] },
   theme: {
     wall: 0xf4f7fa, wallTrim: 0x2f6fb5, floorA: 0xeef1f4, floorB: 0xe1e6eb,
     accent: 0x2f6fb5, accent2: 0xf2b134, counter: 0x2f4a6b, counterTop: 0xf8fafc,
