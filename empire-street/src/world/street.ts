@@ -191,7 +191,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 export class Street {
   obstacles: AABB[] = [];
   /** Walking stays on the shop pavement. A dismounted rider can walk back from the road. */
-  readonly walkKerb: AABB = { x0: -80, x1: GROUND_END - 10, z0: SIDEWALK_Z - 0.1, z1: SIDEWALK_Z + 3 };
+  readonly vehicleKerb: AABB = { x0: -80, x1: GROUND_END, z0: 12.57, z1: 14 };
   private roadVehicles: AABB[] = [];
   private serviceVehicles = new Map<THREE.Mesh, AABB>();
   private nearRoad: AABB[] = [];
@@ -214,7 +214,7 @@ export class Street {
   private open = 0;
   private requires: string[] = [];
   private gateMesh: (THREE.Group | null)[] = GATES.map(() => null);
-  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -3, z1: 14 };
+  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -28, z1: 32 };
   private yard: THREE.Object3D | null = null;
 
   /** The Stock Exchange's ticker board, and the line it shows. */
@@ -551,15 +551,15 @@ export class Street {
     for (const s of [-1, 1]) {
       const x = gx + s * 3.98;
       b.box(0.66, 0.26, 0.66, 0x4f5d6b, x, 0, -2.3, { r: 0.03 });
-      b.box(0.46, 3.9, 0.46, gate.post, x, 0.26, -2.3, { r: 0.06 });
-      b.box(0.58, 0.12, 0.58, 0x39404d, x, 4.16, -2.3);
-      b.sphere(0.26, 0xffc23d, x, 4.5, -2.3, { seg: 10, rings: 6 });
-      night.fixture(x, 4.5, -2.3, 0.7, 0xffc878, 4.2, 0.59);
+      b.box(0.46, 4.7, 0.46, gate.post, x, 0.26, -2.3, { r: 0.06 });
+      b.box(0.58, 0.12, 0.58, 0x39404d, x, 4.96, -2.3);
+      b.sphere(0.26, 0xffc23d, x, 5.3, -2.3, { seg: 10, rings: 6 });
+      night.fixture(x, 5.3, -2.3, 0.7, 0xffc878, 4.2, 0.59);
     }
-    b.box(7.54, 2.26, 0.18, 0x39404d, gx, 1.42, -2.3, { r: 0.06 });
-    b.box(7.54, 0.14, 0.4, gate.post, gx, 3.62, -2.25, { r: 0.04 });
+    b.box(7.54, 2.26, 0.18, 0x39404d, gx, 2.22, -2.3, { r: 0.06 });
+    b.box(7.54, 0.14, 0.4, gate.post, gx, 4.42, -2.25, { r: 0.04 });
     // a row of pennants along the top of the frame, above the sign
-    for (let i = 0; i < 9; i++) b.cone(0.16, 0.3, [0xe8503a, 0xffc23d, 0x4c8df6, 0x57c785][i % 4], gx - 3.4 + i * 0.85, 3.76, -2.25, { seg: 3 });
+    for (let i = 0; i < 9; i++) b.cone(0.16, 0.3, [0xe8503a, 0xffc23d, 0x4c8df6, 0x57c785][i % 4], gx - 3.4 + i * 0.85, 4.56, -2.25, { seg: 3 });
     // festoon lights over the square behind, from the billboard's pylons to two poles at the back
     // (not in the Financial District, whose square is the Stock Exchange's)
     if (gate.district !== 'financial') {
@@ -589,27 +589,11 @@ export class Street {
     if (old) disposeObject(old);
     const open = i < this.open;
     const g = new THREE.Group();
-    const sign = signMesh(gate.sign, gate.bg, gate.fg, 7.2, 1.98, open ? 'NOW OPEN · THIS WAY' : this.requires[i] ?? '');
-    sign.position.set(gate.x, 2.55, -2.2);
+    const sign = signMesh(gate.sign, gate.bg, gate.fg, 7.2, 1.98, open ? 'BUSINESSES OPEN' : this.requires[i] ?? '');
+    sign.position.set(gate.x, 3.35, -2.2);
     g.add(sign);
-    if (!open) {
-      const b = new Builder();
-      const x = gate.wall + 0.9;
-      for (const z of [0.15, 3.1]) {
-        b.box(0.34, 0.14, 0.34, 0x39404d, x, 0, z);
-        b.box(0.14, 1.0, 0.14, 0xf4f1e6, x, 0.14, z);
-      }
-      for (let i = 0; i < 8; i++) b.box(0.13, 0.16, 0.37, i % 2 ? 0xf4f1e6 : 0xe8503a, x, 0.92, 0.33 + i * 0.37);
-      b.cone(0.2, 0.55, 0xff8c42, x - 0.9, 0, 0.5, { seg: 8 });
-      b.cone(0.2, 0.55, 0xff8c42, x - 0.9, 0, 2.7, { seg: 8 });
-      g.add(b.mesh());
-    }
     this.stage.scene.add(g);
     this.gateMesh[i] = g;
-  }
-
-  canWalkOntoRoad(x: number) {
-    return WALK_ACCESSES.some(access => Math.abs(x - access.x) <= access.halfWidth - 0.38);
   }
 
   roadAccess(from: { x: number; z: number }, to: { x: number; z: number }) {
@@ -628,7 +612,7 @@ export class Street {
     this.open = open;
     this.requires = requires;
     // Mutate in place: the game keeps a reference to this box.
-    this.eastWall.x0 = eastLimit(open);
+    this.eastWall.x0 = WORLD_END;
     this.eastWall.x1 = this.eastWall.x0 + 3;
     if (this.eastBuilt) this.buildGate(0);
     if (this.commercialBuilt) this.buildGate(1);
@@ -812,7 +796,8 @@ export class Street {
     b.box(3.68, .04, 19.2, 0xcfb68d, BEACH_LANE, .012, -9.45);
     for (let i = 0; i < 24; i++) b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
     const sign = signMesh('BEACH', '#236e70', '#fff7db', 2.1, .64, 'PARK & WALK');
-    sign.position.set(BEACH_LANE - 1.72, 1.45, -.6);
+    sign.position.set(BEACH_LANE - 2.65, 1.65, 1.15);
+    b.box(.11, 1.65, .11, 0x376661, BEACH_LANE - 2.65, 0, 1.15);
     this.stage.scene.add(sign);
     for (const x of beachBenches) { M.bench(b.push(x, 0, beachSeat(1).z, Math.PI)); b.pop(); }
 
@@ -1187,14 +1172,20 @@ export class Street {
   /** Static collision for everything that is not a shop. */
   private buildCollision() {
     const o = this.obstacles;
-    o.push(this.walkKerb);
+    o.push({ x0: WORLD_X0 - 3, x1: WORLD_END + 3, z0: 30, z1: 32 },
+      { x0: WORLD_X0 - 3, x1: 244, z0: -21, z1: -19 },
+      { x0: 299, x1: WORLD_END + 3, z0: -21, z1: -19 });
+    for (const gate of GATES) for (const side of [-1, 1]) {
+      const x = gate.x + side * 3.98;
+      o.push({ x0: x - .33, x1: x + .33, z0: -2.63, z1: -1.97 });
+    }
     o.push({ x0: 243, x1: 300.5, z0: -26, z1: -24 },
       { x0: 243, x1: 244, z0: -25, z1: -12 }, { x0: 299, x1: 300.5, z0: -25, z1: -12 },
       { x0: 243, x1: BEACH_LANE - 1.85, z0: -13, z1: -12.5 },
-      { x0: BEACH_LANE + 1.85, x1: 300.5, z0: -13, z1: -12.5 });
-    o.push({ x0: -80, x1: GROUND_END, z0: 12.57, z1: 14 }); // far edge of the cycle lane
-    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -3, z1: 14 });
-    o.push(this.eastWall);
+      { x0: BEACH_LANE + 1.85, x1: GATES[3].x - 6, z0: -13, z1: -12.5 });
+
+    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -28, z1: 32 });
+    o.push(this.eastWall, { x0: GATES[3].x - 1.6, x1: GATES[3].x + 1.6, z0: -8.6, z1: -5.4 });
     // frontage that is not a shop: driveway mouth, plaza, gaps and future lots (the home plot has its own fence)
     o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
     let x = HOME.x1 + 0.2;
@@ -1205,7 +1196,15 @@ export class Street {
           { x0: GARDEN_X + GATE_HALF_WIDTH, x1: end, z0: -0.32, z1: 0.02 });
       } else if (x < BEACH_LANE && end > BEACH_LANE) {
         // Open the signed lane between the cinema and the gym.
-      } else o.push({ x0: x, x1: end, z0: -1, z1: 0.02 });
+      } else {
+        let start = x;
+        for (const gate of GATES) {
+          if (gate.x + 6 <= start || gate.x - 6 >= end) continue;
+          if (start < gate.x - 6) o.push({ x0: start, x1: gate.x - 6, z0: -1, z1: .02 });
+          start = gate.x + 6;
+        }
+        if (start < end) o.push({ x0: start, x1: end, z0: -1, z1: .02 });
+      }
       x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
     }
     o.push({ x0: x, x1: GROUND_END - 10, z0: -1, z1: 0.02 });

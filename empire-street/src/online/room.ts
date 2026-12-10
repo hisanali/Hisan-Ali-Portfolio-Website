@@ -323,7 +323,7 @@ export class OnlineRoom {
       this.roster.append(row.cloneNode(true));
       if (number === this.entry.welcome.number) row.append(' (you)');
       const member = this.members.get(number)!;
-      if (number !== this.myNumber && this.game.districtOpen('beach') &&
+      if (number !== this.myNumber &&
           onBeachSeat(member.target.x, member.target.z, number) && !this.game.player.sitting) {
         const join = document.createElement('button');
         join.className = 'meet-beach';
