@@ -392,38 +392,6 @@ async function loadJourneys(visit) {
   return database("portfolio_read_journeys", { visit });
 }
 
-// app/insights/journey-demo.ts
-function demoJourneys(visit) {
-  const now = Date.now(), id = "10101010-1010-4010-8010-101010101010", other = "20202020-2020-4020-8020-202020202020";
-  const events = [["page_view", "/gcc/", "Page opened", 18e4], ["scroll_depth", "/gcc/", "75% of page", 15e4], ["cta_contact", "/gcc/", "Start a conversation", 1e5], ["page_view", "/contact/", "Page opened", 95e3], ["lead_form", "/contact/", "Contact brief sent", 15e3]].map(([event_name, page, label, age], i) => ({ id: String(i), session_id: id, event_name, page, label, target: "", received_at: new Date(now - Number(age)).toISOString() }));
-  return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), sessions: [{ session_id: id, started_at: new Date(now - 18e4).toISOString(), last_seen: new Date(now - 1e3).toISOString(), current_page: "/contact/", last_action: "lead_form", device: "mobile", context: { state: "active", browser: "Safari", os: "iOS", language: "en-OM", city: "Muscat", country: "OM", source: "google", medium: "organic" }, page_views: 2, clicks: 4, leads: 1, frustration: 0, active_seconds: 125, max_scroll: 75 }, { session_id: other, started_at: new Date(now - 4e5).toISOString(), last_seen: new Date(now - 4e4).toISOString(), current_page: "/seo-expert-oman/", last_action: "site_click", device: "desktop", context: { state: "idle", browser: "Chrome", os: "Windows", language: "en", city: "Seeb", country: "OM", source: "linkedin", medium: "social" }, page_views: 3, clicks: 8, leads: 0, frustration: 1, active_seconds: 230, max_scroll: 100 }], events: visit === id ? events : [], popular: [{ page: "/gcc/", label: "Start a conversation", target: "/contact/", clicks: 4 }] };
-}
-function demoEnquiries() {
-  const examples = [
-    ["Alya N.", "Kinetic Press for our studio", "We\u2019re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?", "/templates/kinetic-press/", "other", "OM", "en", "new"],
-    ["Omar S.", "Google Ads for clinic bookings", "We want more appointment bookings. Could you review our search campaigns before we increase spend?", "/google-ads-oman/", "google-ads", "OM", "en", "new"],
-    ["\u0645\u0631\u064A\u0645 \u0639.", "\u0645\u062A\u0627\u0628\u0639\u0629 \u062E\u0637\u0629 \u0627\u0644\u062A\u0633\u0648\u064A\u0642", "\u0623\u0643\u0645\u0644\u062A \u0641\u062D\u0635 \u0627\u0644\u062A\u0633\u0648\u064A\u0642 \u0648\u0623\u0631\u063A\u0628 \u0641\u064A \u0645\u0646\u0627\u0642\u0634\u0629 \u0623\u0648\u0644\u0648\u064A\u0627\u062A \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0642\u0627\u062F\u0645. \u0623\u0641\u0636\u0651\u0644 \u0623\u0646 \u0646\u0628\u062F\u0623 \u0628\u062A\u062D\u0633\u064A\u0646 \u062A\u062C\u0631\u0628\u0629 \u0627\u0644\u0645\u0648\u0642\u0639.", "/ar/growth-diagnostic/", "strategy", "AE", "ar", "contacted"],
-    ["Ravi K.", "A reporting app for our shops", "We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?", "/work/showroom-staff-app/", "other", "OM", "en", "qualified"],
-    ["Hana A.", "Saudi launch campaign", "We are launching a new line in Riyadh and would like help with our first four weeks of paid social.", "/gcc/ksa/", "meta-ads", "SA", "en", "new"],
-    ["Sam P.", "Local search for a new branch", "We would like our new branch to show up in map searches before opening week.", "", "seo", "", "en", "won"]
-  ];
-  const now = Date.now();
-  const rows = examples.map(([name, subject, message, source_page, service, market, language, status], i) => {
-    const timestamp = new Date(now - (i * 690 + 15) * 6e4).toISOString();
-    return {
-      id: "30303030-3030-4030-8030-" + String(303030303030 + i),
-      created_at: timestamp,
-      updated_at: timestamp,
-      details: { name, subject, message, source_page, service, market, language, email: ["alya", "omar", "maryam", "ravi", "hana", "sam"][i] + "@example.com", phone: "", reply: "Email", budget: i === 0 ? "OMR 800\u20131,200" : "" },
-      status,
-      notes: "",
-      sheet_delivery: i === 4 ? "unconfirmed" : "accepted",
-      session_id: i === 0 ? "10101010-1010-4010-8010-101010101010" : null
-    };
-  });
-  return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), rows };
-}
-
 // app/insights/enquiries.ts
 var SHEET_ID = "1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA";
 var SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=599293004`;
@@ -434,10 +402,13 @@ var qaMessage = /^(Setup test for Hisan[’']s private enquiry inbox|Synthetic m
 function isTestEnquiry(details) {
   return qaName.test(details.name || "") || qaMessage.test(details.message || "");
 }
-async function enquiryResponse(path, method = "GET", body, prefer) {
+async function portfolioRestResponse(resource, method = "GET", body, prefer) {
   const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  return fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+function enquiryResponse(path, method = "GET", body, prefer) {
+  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
 }
 async function enquiryStore(path, method = "GET", body, prefer) {
   const result = await enquiryResponse(path, method, body, prefer);
@@ -465,24 +436,175 @@ async function loadSheet(token) {
   return { generatedAt: (/* @__PURE__ */ new Date()).toISOString(), source: "Contacts Us 2 (Responses)", sheetUrl: SHEET_URL, headers: data.values?.[0] || [], rows: (data.values || []).slice(1).filter((row) => row.some((value) => String(value ?? "").trim() !== "")), limit: 4999 };
 }
 
+// app/insights/followups.ts
+var uuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var scheduleViews = ["due", "overdue", "today", "upcoming", "scheduled"];
+function muscatDate(now = /* @__PURE__ */ new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Muscat",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(now);
+}
+var WorkflowError = class extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+};
+var invalid = (message) => {
+  throw new WorkflowError(400, message);
+};
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const stamp = Date.parse(value + "T12:00:00Z");
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value;
+}
+function timestamp(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) && validDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+async function saveWorkflow(input) {
+  if (!input || !uuid2.test(String(input.id)) || !uuid2.test(String(input.requestId)) || !timestamp(input.expectedUpdatedAt))
+    invalid("Invalid enquiry or version.");
+  const raw = input.action;
+  if (!raw || typeof raw !== "object") invalid("Choose an action.");
+  let action;
+  switch (raw.kind) {
+    case "schedule": {
+      const text2 = typeof raw.action === "string" ? raw.action.trim() : "";
+      if (!text2 || text2.length > 200 || !validDate(raw.due_on)) invalid("Enter a next action and a valid date.");
+      action = { kind: "schedule", action: text2, due_on: raw.due_on };
+      break;
+    }
+    case "update": {
+      if (!["new", "read", "contacted", "qualified", "won", "lost", "spam"].includes(String(raw.status)) || typeof raw.note !== "string" || raw.note.length > 2e3)
+        invalid("Choose a status and keep the note within 2,000 characters.");
+      action = { kind: "update", status: raw.status, note: String(raw.note).trim() };
+      break;
+    }
+    case "reply":
+      if (!["Email", "WhatsApp", "Phone", "Other"].includes(String(raw.channel)) || raw.sent_at != null && !timestamp(raw.sent_at))
+        invalid("Choose a reply channel and valid sent time.");
+      action = { kind: "reply", channel: raw.channel, sent_at: raw.sent_at ?? null };
+      break;
+    case "complete":
+      action = { kind: "complete" };
+      break;
+    default:
+      return invalid("Unknown action.");
+  }
+  const response = await portfolioRestResponse("rpc/portfolio_apply_enquiry_action", "POST", {
+    p_id: input.id,
+    p_request: input.requestId,
+    p_expected: input.expectedUpdatedAt,
+    p_action: action
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    if (["PT400", "PT409"].includes(error.code)) throw new WorkflowError(response.status, error.message);
+    if (error.code === "P0002") throw new WorkflowError(404, "Enquiry no longer available.");
+    throw new WorkflowError(503, "The change could not be confirmed. Retry to check it.");
+  }
+  const data = await response.json();
+  return { row: Array.isArray(data) ? data[0] : data };
+}
+async function enquiryHistory(url) {
+  const id = url.searchParams.get("id") || "", before = url.searchParams.get("before");
+  if (!uuid2.test(id) || before !== null && !/^[1-9]\d{0,17}$/.test(before))
+    invalid("Invalid enquiry history request.");
+  const query = new URLSearchParams({
+    select: "id,recorded_at,changes",
+    enquiry_id: "eq." + id,
+    order: "id.desc",
+    limit: "26"
+  });
+  if (before) query.set("id", "lt." + before);
+  const response = await portfolioRestResponse("portfolio_enquiry_events?" + query);
+  if (!response.ok) throw new WorkflowError(503, "History could not be loaded.");
+  const rows = await response.json();
+  return { rows: rows.slice(0, 25), next: rows.length > 25 ? String(rows[24].id) : null };
+}
+
+// app/insights/journey-demo.ts
+function demoJourneys(visit) {
+  const now = Date.now(), id = "10101010-1010-4010-8010-101010101010", other = "20202020-2020-4020-8020-202020202020";
+  const events = [["page_view", "/gcc/", "Page opened", 18e4], ["scroll_depth", "/gcc/", "75% of page", 15e4], ["cta_contact", "/gcc/", "Start a conversation", 1e5], ["page_view", "/contact/", "Page opened", 95e3], ["lead_form", "/contact/", "Contact brief sent", 15e3]].map(([event_name, page, label, age], i) => ({ id: String(i), session_id: id, event_name, page, label, target: "", received_at: new Date(now - Number(age)).toISOString() }));
+  return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), sessions: [{ session_id: id, started_at: new Date(now - 18e4).toISOString(), last_seen: new Date(now - 1e3).toISOString(), current_page: "/contact/", last_action: "lead_form", device: "mobile", context: { state: "active", browser: "Safari", os: "iOS", language: "en-OM", city: "Muscat", country: "OM", source: "google", medium: "organic" }, page_views: 2, clicks: 4, leads: 1, frustration: 0, active_seconds: 125, max_scroll: 75 }, { session_id: other, started_at: new Date(now - 4e5).toISOString(), last_seen: new Date(now - 4e4).toISOString(), current_page: "/seo-expert-oman/", last_action: "site_click", device: "desktop", context: { state: "idle", browser: "Chrome", os: "Windows", language: "en", city: "Seeb", country: "OM", source: "linkedin", medium: "social" }, page_views: 3, clicks: 8, leads: 0, frustration: 1, active_seconds: 230, max_scroll: 100 }], events: visit === id ? events : [], popular: [{ page: "/gcc/", label: "Start a conversation", target: "/contact/", clicks: 4 }] };
+}
+function demoEnquiries() {
+  const examples = [
+    ["Alya N.", "Kinetic Press for our studio", "We\u2019re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?", "/templates/kinetic-press/", "other", "OM", "en", "new"],
+    ["Omar S.", "Google Ads for clinic bookings", "We want more appointment bookings. Could you review our search campaigns before we increase spend?", "/google-ads-oman/", "google-ads", "OM", "en", "read"],
+    ["\u0645\u0631\u064A\u0645 \u0639.", "\u0645\u062A\u0627\u0628\u0639\u0629 \u062E\u0637\u0629 \u0627\u0644\u062A\u0633\u0648\u064A\u0642", "\u0623\u0643\u0645\u0644\u062A \u0641\u062D\u0635 \u0627\u0644\u062A\u0633\u0648\u064A\u0642 \u0648\u0623\u0631\u063A\u0628 \u0641\u064A \u0645\u0646\u0627\u0642\u0634\u0629 \u0623\u0648\u0644\u0648\u064A\u0627\u062A \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0642\u0627\u062F\u0645. \u0623\u0641\u0636\u0651\u0644 \u0623\u0646 \u0646\u0628\u062F\u0623 \u0628\u062A\u062D\u0633\u064A\u0646 \u062A\u062C\u0631\u0628\u0629 \u0627\u0644\u0645\u0648\u0642\u0639.", "/ar/growth-diagnostic/", "strategy", "AE", "ar", "contacted"],
+    ["Ravi K.", "A reporting app for our shops", "We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?", "/work/showroom-staff-app/", "other", "OM", "en", "qualified"],
+    ["Hana A.", "Saudi launch campaign", "We are launching a new line in Riyadh and would like help with our first four weeks of paid social.", "/gcc/ksa/", "meta-ads", "SA", "en", "new"],
+    ["Sam P.", "Local search for a new branch", "We would like our new branch to show up in map searches before opening week.", "", "seo", "", "en", "won"]
+  ];
+  const now = Date.now();
+  const plans = { 1: ["Send campaign estimate", 1], 2: ["\u0645\u0631\u0627\u062C\u0639\u0629 \u0623\u0648\u0644\u0648\u064A\u0627\u062A \u0627\u0644\u062A\u0633\u0648\u064A\u0642", 0], 3: ["Call about the shop reporting brief", -1] };
+  const rows = examples.map(([name, subject, message, source_page, service, market, language, status], i) => {
+    const timestamp2 = new Date(now - (i * 690 + 15) * 6e4).toISOString();
+    const plan = plans[i], due = plan ? muscatDate(new Date(now + plan[1] * 864e5)) : null;
+    const replied = [2, 3].includes(i) ? new Date(Date.parse(timestamp2) + 6e5).toISOString() : null;
+    const legacy = i === 1 ? "The clinic prefers an email estimate." : "";
+    const history = [];
+    if (plan) history.push({ recorded_at: new Date(Date.parse(timestamp2) + 9e5).toISOString(), changes: { next_action: plan[0], due_on: due, ...i === 3 ? { status_from: "contacted", status_to: "qualified" } : {} } });
+    if (replied) history.push({ recorded_at: replied, changes: { channel: "Email", sent_at: replied, status_from: "read", status_to: "contacted" } });
+    if (legacy) history.push({ recorded_at: null, changes: { legacy_note: legacy } });
+    return {
+      next_action: plan?.[0] || null,
+      due_on: due,
+      first_replied_at: replied,
+      history,
+      id: "30303030-3030-4030-8030-" + String(303030303030 + i),
+      created_at: timestamp2,
+      updated_at: history[0]?.recorded_at || timestamp2,
+      details: { name, subject, message, source_page, service, market, language, email: ["alya", "omar", "maryam", "ravi", "hana", "sam"][i] + "@example.com", phone: "", reply: "Email", budget: i === 0 ? "OMR 800\u20131,200" : "" },
+      status,
+      notes: legacy,
+      sheet_delivery: i === 4 ? "unconfirmed" : "accepted",
+      session_id: i === 0 ? "10101010-1010-4010-8010-101010101010" : null
+    };
+  });
+  return { mode: "demo", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), rows };
+}
+
 // app/insights/inbox-shell.ts
-function inboxShell(mode) {
+function inboxShell(mode, followups = false) {
   const demo = mode === "demo";
   const link = (view) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Enquiries \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><script src="/insights/theme.js"></script><script defer src="/insights/inbox.js"></script></head>
-<body data-mode="${mode}"><a class="skip" href="#main">Skip to enquiries</a><div class="workspace">
+  const name = followups ? "Follow-ups" : "Enquiries";
+  const filters = followups ? [
+    ["due", "Due now"],
+    ["overdue", "Overdue"],
+    ["today", "Today"],
+    ["upcoming", "Upcoming"],
+    ["scheduled", "All"]
+  ] : [
+    ["open", "Open"],
+    ["needs-reply", "Needs reply"],
+    ["new", "New"],
+    ["closed", "Closed"],
+    ["all", "All"]
+  ];
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><script src="/insights/theme.js"></script><script defer src="/insights/inbox.js"></script></head>
+<body data-mode="${mode}" data-view="${followups ? "followups" : "enquiries"}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a class="active" aria-current="page" href="#main"><i data-icon="inbox"></i>Enquiries</a><p>Performance</p><a href="${link("pages")}"><i data-icon="pages"></i>Content</a><a href="${link("overview")}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a href="${link("sources")}"><i data-icon="link"></i>Connections</a><a href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<nav aria-label="Workspace"><p>Workspace</p><a ${followups ? "" : 'class="active" aria-current="page"'} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="inbox"></i>Enquiries</a><a ${followups ? 'class="active" aria-current="page"' : ""} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a href="${link("pages")}"><i data-icon="pages"></i>Content</a><a href="${link("overview")}"><i data-icon="chart"></i>Reports</a><p>Manage</p><a href="${link("sources")}"><i data-icon="link"></i>Connections</a><a href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
-<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>Enquiries</b></span><div class="tools"><span class="mode">${demo ? "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${demo ? "" : '<form action="/admin/logout/" method="post"><button title="Sign out" aria-label="Sign out"><i data-icon="logout"></i></button></form>'}</div></header>
-<div class="heading"><div><h1>Enquiries</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${demo ? "" : '<form action="/admin/logout/" method="post"><button title="Sign out" aria-label="Sign out"><i data-icon="logout"></i></button></form>'}</div></header>
+<div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
-<div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search enquiries" aria-label="Search enquiries" autocomplete="off"></label>
-<div class="filters" aria-label="Filter enquiries">${["Open", "New", "Closed", "All"].map((s) => `<button type="button" data-filter="${s.toLowerCase()}" aria-pressed="${s === "Open"}">${s}</button>`).join("")}<label class="specific"><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
+<div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
+<div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
 <footer><span id="fresh"></span><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
-<dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label>Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label>Private notes<textarea id="notes" maxlength="2000" rows="5"></textarea></label><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>
+<dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
+<label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date \xB7 Muscat<input id="due-on" type="date"></label>
+<label id="channel-field" hidden>Reply channel<select id="reply-channel">${["Email", "WhatsApp", "Phone", "Other"].map((v) => `<option>${v}</option>`).join("")}</select></label>
+<label id="sent-field" hidden>Sent at \xB7 Muscat<input id="sent-at" type="datetime-local"><small>Leave blank to record the current time.</small></label><p id="dialog-hint"></p><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div></body></html>`;
 }
 
@@ -537,22 +659,38 @@ function inboxFilters(url) {
   const page = Number(url.searchParams.get("page") || "1");
   const filter = url.searchParams.get("filter") || "open";
   const q = (url.searchParams.get("q") || "").trim();
-  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && !Object.hasOwn(statuses, filter) || q.length > 100)
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && filter !== "needs-reply" && !scheduleViews.includes(filter) && !Object.hasOwn(statuses, filter) || q.length > 100)
     throw new Error("Invalid inbox filters");
   return { page, filter, q };
 }
 async function loadInboxPage({ page, filter, q }) {
   const query = visibleEnquiries();
-  if (filter !== "all") query.set("status", statuses[filter]);
+  const scheduled = scheduleViews.includes(filter);
+  const today = muscatDate();
+  if (scheduled) {
+    query.set("status", statuses.open);
+    const dates = {
+      due: "lte." + today,
+      overdue: "lt." + today,
+      today: "eq." + today,
+      upcoming: "gt." + today,
+      scheduled: "not.is.null"
+    };
+    query.set("due_on", dates[filter]);
+  } else if (filter === "needs-reply") {
+    query.set("status", "in.(new,read)");
+    query.set("first_replied_at", "is.null");
+  } else if (filter !== "all") query.set("status", statuses[filter]);
   if (q) {
     const literal = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const fields = searchFields.map((key) => {
       const pattern = ["source_page", "service"].includes(key) ? literal.replace(/\s+/g, "[- /]+") : literal;
       return `details->>${key}.imatch.${quoted(pattern)}`;
     });
+    if (scheduled) fields.push("next_action.imatch." + quoted(literal));
     query.set("or", "(" + fields.join(",") + ")");
   }
-  query.set("order", "created_at.desc,id.desc");
+  query.set("order", scheduled ? "due_on.asc,created_at.desc,id.desc" : "created_at.desc,id.desc");
   query.set("limit", String(inboxPageSize));
   query.set("offset", String((page - 1) * inboxPageSize));
   const response = await enquiryResponse("?" + query, "GET", void 0, "count=exact");
@@ -688,7 +826,7 @@ async function GET(request, { params }) {
   if (!route) {
     const mode = demo ? "demo" : session ? "live" : "login";
     const reports = ["overview", "pages", "sources", "sheet", "journeys"].includes(url.searchParams.get("view") || "");
-    const html = mode !== "login" && !reports ? inboxShell(mode) : shell({ mode, ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
+    const html = mode !== "login" && !reports ? inboxShell(mode, url.searchParams.get("view") === "followups") : shell({ mode, ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
     return new Response(html, { headers: responseHeaders("text/html; charset=utf-8") });
   }
   if (route === "login") {
@@ -707,8 +845,16 @@ async function GET(request, { params }) {
       return redirect("/admin/?error=" + encodeURIComponent(error instanceof Error ? error.message : "Unable to sign in."), [clear]);
     }
   }
-  if (route !== "data" && route !== "realtime" && route !== "activity" && route !== "journeys" && route !== "enquiries" && route !== "sheet" && route !== "inbox") return json({ error: "Not found." }, 404);
+  if (route !== "data" && route !== "realtime" && route !== "activity" && route !== "journeys" && route !== "enquiries" && route !== "sheet" && route !== "inbox" && route !== "workflow") return json({ error: "Not found." }, 404);
   if (!session && !demo) return json({ error: "Sign in to view analytics." }, 401);
+  if (route === "workflow") {
+    if (!session) return json({ error: "Sign in to read enquiry history." }, 401);
+    try {
+      return json(await enquiryHistory(url));
+    } catch (error) {
+      return workflowFailure(error);
+    }
+  }
   if (route === "inbox") {
     let filters2;
     try {
@@ -808,7 +954,21 @@ async function GET(request, { params }) {
     return json({ error: "Your Google session could not be refreshed. Please sign in again." }, 401);
   }
 }
+function workflowFailure(error) {
+  return error instanceof WorkflowError ? json({ error: error.message }, error.status) : json({ error: "The enquiry service is unavailable." }, 503);
+}
 async function POST(request, { params }) {
+  if ((params.path || []).join("/") === "workflow") {
+    if (!getSession(request)) return json({ error: "Sign in to manage enquiries." }, 401);
+    if (request.headers.get("origin") !== configuration().origin) return json({ error: "Invalid request origin." }, 403);
+    try {
+      const body = await request.text();
+      if (body.length > 6e3) return json({ error: "Update too large." }, 413);
+      return json(await saveWorkflow(JSON.parse(body)));
+    } catch (error) {
+      return error instanceof SyntaxError ? json({ error: "Invalid enquiry update." }, 400) : workflowFailure(error);
+    }
+  }
   if ((params.path || []).join("/") === "enquiries") {
     if (!getSession(request)) return json({ error: "Sign in to manage enquiries." }, 401);
     if (request.headers.get("origin") !== configuration().origin) return json({ error: "Invalid request origin." }, 403);

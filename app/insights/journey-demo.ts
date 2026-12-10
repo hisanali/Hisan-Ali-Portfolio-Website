@@ -1,3 +1,4 @@
+import { muscatDate } from './followups';
 // Local preview only. These fictional records never reach production storage or Google.
 export function demoJourneys(visit:string|null){
  const now=Date.now(),id='10101010-1010-4010-8010-101010101010',other='20202020-2020-4020-8020-202020202020';
@@ -7,18 +8,26 @@ export function demoJourneys(visit:string|null){
 export function demoEnquiries() {
  const examples = [
   ['Alya N.','Kinetic Press for our studio','We’re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?','/templates/kinetic-press/','other','OM','en','new'],
-  ['Omar S.','Google Ads for clinic bookings','We want more appointment bookings. Could you review our search campaigns before we increase spend?','/google-ads-oman/','google-ads','OM','en','new'],
+  ['Omar S.','Google Ads for clinic bookings','We want more appointment bookings. Could you review our search campaigns before we increase spend?','/google-ads-oman/','google-ads','OM','en','read'],
   ['مريم ع.','متابعة خطة التسويق','أكملت فحص التسويق وأرغب في مناقشة أولويات الشهر القادم. أفضّل أن نبدأ بتحسين تجربة الموقع.','/ar/growth-diagnostic/','strategy','AE','ar','contacted'],
   ['Ravi K.','A reporting app for our shops','We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?','/work/showroom-staff-app/','other','OM','en','qualified'],
   ['Hana A.','Saudi launch campaign','We are launching a new line in Riyadh and would like help with our first four weeks of paid social.','/gcc/ksa/','meta-ads','SA','en','new'],
   ['Sam P.','Local search for a new branch','We would like our new branch to show up in map searches before opening week.','','seo','','en','won']
  ];
  const now = Date.now();
+ const plans:Record<number,[string,number]>={1:['Send campaign estimate',1],2:['مراجعة أولويات التسويق',0],3:['Call about the shop reporting brief',-1]};
  const rows = examples.map(([name,subject,message,source_page,service,market,language,status],i) => {
   const timestamp = new Date(now - (i * 690 + 15) * 60000).toISOString();
-  return {id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:timestamp,
+  const plan=plans[i],due=plan?muscatDate(new Date(now+plan[1]*86400000)):null;
+  const replied=[2,3].includes(i)?new Date(Date.parse(timestamp)+600000).toISOString():null;
+  const legacy = i===1 ? 'The clinic prefers an email estimate.' : '';
+  const history:{recorded_at:string|null;changes:Record<string,unknown>}[]=[];
+  if(plan) history.push({recorded_at:new Date(Date.parse(timestamp)+900000).toISOString(),changes:{next_action:plan[0],due_on:due,...(i===3?{status_from:'contacted',status_to:'qualified'}:{})}});
+  if(replied) history.push({recorded_at:replied,changes:{channel:'Email',sent_at:replied,status_from:'read',status_to:'contacted'}});
+  if(legacy) history.push({recorded_at:null,changes:{legacy_note:legacy}});
+  return {next_action:plan?.[0]||null,due_on:due,first_replied_at:replied,history,id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:history[0]?.recorded_at||timestamp,
    details:{name,subject,message,source_page,service,market,language,email:['alya','omar','maryam','ravi','hana','sam'][i]+'@example.com',phone:'',reply:'Email',budget:i===0?'OMR 800–1,200':''},
-   status,notes:'',sheet_delivery:i===4?'unconfirmed':'accepted', session_id:i===0?'10101010-1010-4010-8010-101010101010':null};
+   status,notes:legacy,sheet_delivery:i===4?'unconfirmed':'accepted', session_id:i===0?'10101010-1010-4010-8010-101010101010':null};
  });
  return {mode:'demo',generatedAt:new Date().toISOString(),rows};
 }

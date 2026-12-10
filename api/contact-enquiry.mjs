@@ -22,10 +22,13 @@ function enquiryFields(value) {
   details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : "";
   return details;
 }
-async function enquiryResponse(path, method = "GET", body, prefer) {
+async function portfolioRestResponse(resource, method = "GET", body, prefer) {
   const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error("Enquiry storage is not configured.");
-  return fetch(`${base}/rest/v1/portfolio_enquiries${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+  return fetch(`${base}/rest/v1/${resource}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...prefer ? { Prefer: prefer } : {} }, body: body ? JSON.stringify(body) : void 0, cache: "no-store", signal: AbortSignal.timeout(1e4) });
+}
+function enquiryResponse(path, method = "GET", body, prefer) {
+  return portfolioRestResponse("portfolio_enquiries" + path, method, body, prefer);
 }
 async function enquiryStore(path, method = "GET", body, prefer) {
   const result = await enquiryResponse(path, method, body, prefer);

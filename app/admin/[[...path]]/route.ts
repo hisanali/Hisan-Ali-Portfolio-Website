@@ -5,6 +5,7 @@ import { demoReports, demoRealtime } from '../../insights/demo';
 import { loadJourneys, loadActivity } from '../../insights/activity';
 import { demoJourneys, demoEnquiries } from '../../insights/journey-demo';
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
+import { enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
 import { inboxShell } from '../../insights/inbox-shell';
 import { inboxFilters, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
@@ -29,7 +30,7 @@ export async function GET(request: Request, { params }: Params) {
   if (!route) {
     const mode = demo ? 'demo' : session ? 'live' : 'login';
     const reports = ['overview','pages','sources','sheet','journeys'].includes(url.searchParams.get('view') || '');
-    const html = mode !== 'login' && !reports ? inboxShell(mode) :
+    const html = mode !== 'login' && !reports ? inboxShell(mode, url.searchParams.get('view')==='followups') :
       shell({mode, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
     return new Response(html, {headers:responseHeaders('text/html; charset=utf-8')});
   }
@@ -47,8 +48,12 @@ export async function GET(request: Request, { params }: Params) {
       return redirect('/admin/', [clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)]);
     } catch (error) { return redirect('/admin/?error=' + encodeURIComponent(error instanceof Error ? error.message : 'Unable to sign in.'), [clear]); }
   }
-  if (route !== 'data' && route !== 'realtime' && route !== 'activity' && route !== 'journeys' && route !== 'enquiries' && route !== 'sheet' && route !== 'inbox') return json({ error: 'Not found.' }, 404);
+  if (route !== 'data' && route !== 'realtime' && route !== 'activity' && route !== 'journeys' && route !== 'enquiries' && route !== 'sheet' && route !== 'inbox' && route !== 'workflow') return json({ error: 'Not found.' }, 404);
   if (!session && !demo) return json({ error: 'Sign in to view analytics.' }, 401);
+  if(route === 'workflow') {
+    if(!session)return json({error:'Sign in to read enquiry history.'},401);
+    try{return json(await enquiryHistory(url));}catch(error){return workflowFailure(error);}
+  }
   if (route === 'inbox') {
     let filters;
     try { filters = inboxFilters(url); } catch { return json({error:'Invalid enquiry filters.'},400); }
@@ -108,7 +113,19 @@ export async function GET(request: Request, { params }: Params) {
     return response;
   } catch { return json({ error: 'Your Google session could not be refreshed. Please sign in again.' }, 401); }
 }
+function workflowFailure(error:unknown) {
+  return error instanceof WorkflowError ? json({error:error.message},error.status) : json({error:'The enquiry service is unavailable.'},503);
+}
 export async function POST(request: Request, { params }: Params) {
+  if((params.path || []).join('/')==='workflow') {
+    if(!getSession(request))return json({error:'Sign in to manage enquiries.'},401);
+    if(request.headers.get('origin')!==configuration().origin)return json({error:'Invalid request origin.'},403);
+    try {
+      const body=await request.text();
+      if(body.length>6000)return json({error:'Update too large.'},413);
+      return json(await saveWorkflow(JSON.parse(body)));
+    } catch(error) {return error instanceof SyntaxError?json({error:'Invalid enquiry update.'},400):workflowFailure(error);}
+  }
   if ((params.path || []).join('/') === 'enquiries') {
     if(!getSession(request))return json({error:'Sign in to manage enquiries.'},401);
     if(request.headers.get('origin')!==configuration().origin)return json({error:'Invalid request origin.'},403);

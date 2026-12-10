@@ -1,5 +1,7 @@
 import { enquiryResponse, qaName, qaMessage } from './enquiries';
 
+import { muscatDate, scheduleViews } from './followups';
+
 const inboxPageSize = 25;
 const statuses: Record<string, string> = {
   open: 'in.(new,read,contacted,qualified)',
@@ -59,7 +61,10 @@ export function inboxFilters(url: URL) {
     !Number.isSafeInteger(page) ||
     page < 1 ||
     !Number.isSafeInteger(page * inboxPageSize) ||
-    (filter !== 'all' && !Object.hasOwn(statuses, filter)) ||
+    (filter !== 'all' &&
+      filter !== 'needs-reply' &&
+      !scheduleViews.includes(filter) &&
+      !Object.hasOwn(statuses, filter)) ||
     q.length > 100
   )
     throw new Error('Invalid inbox filters');
@@ -68,7 +73,22 @@ export function inboxFilters(url: URL) {
 
 export async function loadInboxPage({ page, filter, q }: ReturnType<typeof inboxFilters>) {
   const query = visibleEnquiries();
-  if (filter !== 'all') query.set('status', statuses[filter]);
+  const scheduled = scheduleViews.includes(filter);
+  const today = muscatDate();
+  if (scheduled) {
+    query.set('status', statuses.open);
+    const dates: Record<string, string> = {
+      due: 'lte.' + today,
+      overdue: 'lt.' + today,
+      today: 'eq.' + today,
+      upcoming: 'gt.' + today,
+      scheduled: 'not.is.null',
+    };
+    query.set('due_on', dates[filter]);
+  } else if (filter === 'needs-reply') {
+    query.set('status', 'in.(new,read)');
+    query.set('first_replied_at', 'is.null');
+  } else if (filter !== 'all') query.set('status', statuses[filter]);
   if (q) {
     const literal = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const fields = searchFields.map((key) => {
@@ -76,9 +96,10 @@ export async function loadInboxPage({ page, filter, q }: ReturnType<typeof inbox
       const pattern = ['source_page', 'service'].includes(key) ? literal.replace(/\s+/g, '[- /]+') : literal;
       return `details->>${key}.imatch.${quoted(pattern)}`;
     });
+    if (scheduled) fields.push('next_action.imatch.' + quoted(literal));
     query.set('or', '(' + fields.join(',') + ')');
   }
-  query.set('order', 'created_at.desc,id.desc');
+  query.set('order', scheduled ? 'due_on.asc,created_at.desc,id.desc' : 'created_at.desc,id.desc');
   query.set('limit', String(inboxPageSize));
   query.set('offset', String((page - 1) * inboxPageSize));
   const response = await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');

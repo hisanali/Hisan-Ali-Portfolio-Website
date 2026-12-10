@@ -2,10 +2,12 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const demo = document.body.dataset.mode === 'demo';
+  const followups = document.body.dataset.view === 'followups';
   const phone = matchMedia('(max-width:735px)');
   const open = ['new', 'read', 'contacted', 'qualified'];
   const closed = ['won', 'lost', 'spam'];
   const icons = {
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.8l3.5 2"/>',
     inbox: '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>',
     pages: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 0v11"/>',
     chart: '<path d="M4 4v15h16M8 15v-4m5 4V7m5 8v-6"/>',
@@ -126,7 +128,7 @@
     return s.image ? '<img alt="" src="' + escape(s.image) + '">' + fallback : fallback;
   }
   const state = {
-    filter: 'open',
+    filter: followups ? 'due' : 'open',
     q: '',
     page: 1,
     selected: null,
@@ -158,21 +160,48 @@
     if (!response.ok) throw new Error(data.error || 'The inbox could not be read.');
     return data;
   }
+  const muscatDay = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Muscat',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const today = () => muscatDay.format(new Date());
+  const dueGroup = (date) => (date < today() ? 'Overdue' : date === today() ? 'Today' : 'Upcoming');
+  const dueDate = (value) => day.format(new Date(value + 'T12:00:00+04:00'));
+  const demoKey = 'portfolio-followups-demo-v2';
+  async function demoRecords(signal) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(demoKey));
+      if (saved?.day === today() && Array.isArray(saved.rows)) return saved.rows;
+    } catch {}
+    return (await json('/admin/enquiries/?demo=1', { signal })).rows;
+  }
   async function getPage(p, signal) {
     if (!demo)
       return json('/admin/inbox/?' + new URLSearchParams({ filter: p.filter, q: p.q, page: String(p.page) }), {
         signal,
       });
-    if (!state.demoRows) state.demoRows = (await json('/admin/enquiries/?demo=1', { signal })).rows;
+    if (!state.demoRows) state.demoRows = await demoRecords(signal);
     const needle = p.q.toLowerCase();
     const filtered = state.demoRows.filter((r) => {
-      const statuses = p.filter === 'open' ? open : p.filter === 'closed' ? closed : [p.filter];
       const values = Object.values(r.details).concat(source(r.details).name, label(r.details.service));
-      return (
-        (p.filter === 'all' || statuses.includes(r.status)) &&
-        values.some((v) => String(v).toLowerCase().includes(needle))
-      );
+      if (followups) values.push(r.next_action || '');
+      if (!values.some((v) => String(v).toLowerCase().includes(needle))) return false;
+      if (followups) {
+        if (!r.due_on || !open.includes(r.status)) return false;
+        const group = dueGroup(r.due_on).toLowerCase();
+        return p.filter === 'scheduled' || group === p.filter || (p.filter === 'due' && group !== 'upcoming');
+      }
+      if (p.filter === 'needs-reply') return ['new', 'read'].includes(r.status) && !r.first_replied_at;
+      const statuses = p.filter === 'open' ? open : p.filter === 'closed' ? closed : [p.filter];
+      return p.filter === 'all' || statuses.includes(r.status);
     });
+    if (followups)
+      filtered.sort(
+        (a, b) =>
+          a.due_on.localeCompare(b.due_on) || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
+      );
     return {
       rows: filtered.slice((p.page - 1) * 25, p.page * 25),
       total: filtered.length,
@@ -190,6 +219,9 @@
       day.format(date) === day.format(new Date()) && date.getUTCFullYear() === new Date().getUTCFullYear()
         ? time.format(date)
         : day.format(date);
+    const end = followups
+      ? calendar(r.due_on)
+      : '<span class="time" title="' + dates.format(date) + '">' + short + '</span>';
     return (
       '<button class="row" data-id="' +
       escape(r.id) +
@@ -200,20 +232,20 @@
       '">' +
       art(s) +
       '</span><span><b class="row-title" dir="auto">' +
-      escape(title(d)) +
+      escape(followups ? r.next_action : title(d)) +
       '</b><span class="byline" dir="auto">' +
-      escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
+      escape([d.name, followups ? title(d) : d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
       '</span><span class="row-status"><i class="dot ' +
       escape(r.status) +
       '"></i><b>' +
       escape(label(r.status)) +
       '</b> / ' +
       escape(s.name === 'Source unknown' ? s.name : groups[s.kind][0]) +
-      '</span></span><span class="time" title="' +
-      dates.format(date) +
-      '">' +
-      short +
-      '</span></button>'
+      '</span>' +
+      (followups ? '' : dueChip(r.due_on)) +
+      '</span>' +
+      end +
+      '</button>'
     );
   }
   function contact(d, field) {
@@ -236,6 +268,24 @@
       (field === 'phone' ? 'number' : 'email') +
       '</button></div>'
     );
+  }
+  function dueChip(date) {
+    if (!date) return '';
+    const group = dueGroup(date);
+    return '<span class="due-chip ' + group.toLowerCase() + '">' + group + ' · ' + escape(dueDate(date)) + '</span>';
+  }
+  function calendar(date) {
+    if (!date) return '';
+    const group = dueGroup(date);
+    const [number, month] = dueDate(date).split(' ');
+    return `<time datetime="${escape(date)}" class="calendar ${group.toLowerCase()}" title="${escape(date)} · Muscat"><b>${group}</b><span><strong>${escape(number)}</strong> ${escape(month)}</span></time>`;
+  }
+  function followupCard(r) {
+    const scheduled = !!r.due_on;
+    const controls = open.includes(r.status)
+      ? `<div class="plan-controls"><button class="text-btn" data-action="schedule">${scheduled ? 'Reschedule' : 'Plan follow-up'}</button>${scheduled ? '<button class="text-btn" data-action="complete">Complete</button>' : ''}</div>`
+      : '';
+    return `<section class="next-step"><div class="plan-title"><span>${icon('clock')} Next action</span>${dueChip(r.due_on)}</div><p dir="auto">${escape(r.next_action || 'Unscheduled')}</p>${controls}</section>`;
   }
   function detail(r) {
     if (!r) return '<p class="empty">Select an enquiry to read its brief.</p>';
@@ -272,7 +322,9 @@
       escape(title(d)) +
       '</h2><p class="person" dir="auto">' +
       escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
-      '</p><div class="art ' +
+      '</p>' +
+      followupCard(r) +
+      '<div class="art ' +
       s.kind +
       '"><div class="art-text"><small>' +
       sourceName +
@@ -290,12 +342,14 @@
         : '') +
       contact(d, 'email') +
       contact(d, 'phone') +
-      '<div class="actions"><button id="edit" class="primary">Update enquiry</button>' +
-      visit +
+      '<div class="reply-meta">' +
+      (r.first_replied_at
+        ? 'First reply · ' + escape(dates.format(new Date(r.first_replied_at))) + ' Muscat'
+        : 'No reply on record') +
       '</div>' +
-      (r.notes
-        ? '<details><summary>Private notes</summary><p dir="auto">' + escape(r.notes) + '</p></details>'
-        : '') +
+      '<div class="actions"><button class="primary" data-action="reply">Record reply</button><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' +
+      visit +
+      '</div><details class="activity-history"><summary>Activity history</summary><div class="timeline" aria-live="polite"></div></details>' +
       '<details><summary>Receipt details</summary><p>Received · ' +
       dates.format(new Date(r.created_at)) +
       ' Muscat</p>' +
@@ -322,12 +376,24 @@
     const r = state.result,
       active = selected();
     $('rows').setAttribute('aria-busy', String(state.loading));
+    const names = {
+      due: 'follow-ups due',
+      overdue: 'overdue follow-ups',
+      today: 'follow-ups due today',
+      upcoming: 'upcoming follow-ups',
+      scheduled: 'scheduled follow-ups',
+      'needs-reply': 'awaiting a first reply',
+    };
+    const countLabel = r
+      ? names[state.filter] ||
+        (state.filter === 'all' ? '' : state.filter + ' ') + (r.total === 1 ? 'enquiry' : 'enquiries')
+      : '';
     $('count').textContent = r
       ? r.total +
         ' ' +
-        (state.filter === 'all' ? '' : state.filter + ' ') +
-        (r.total === 1 ? 'enquiry' : 'enquiries') +
-        (state.q ? ' matching your search' : '')
+        (r.total === 1 ? countLabel.replace('follow-ups', 'follow-up') : countLabel) +
+        (state.q ? ' matching your search' : '') +
+        (followups ? ' · Muscat time' : '')
       : state.error
         ? 'Inbox unavailable'
         : 'Loading enquiries…';
@@ -341,7 +407,9 @@
           ? 'Loading enquiries…'
           : state.q
             ? 'No enquiries match this search.'
-            : 'No enquiries in this view.';
+            : followups
+              ? 'No follow-ups in this view.'
+              : 'No enquiries in this view.';
     $('rows').innerHTML = r?.rows.length ? r.rows.map(row).join('') : '<p class="empty">' + empty + '</p>';
     $('detail').innerHTML = detail(active);
     $('paging').hidden = !r || r.total <= r.pageSize;
@@ -356,7 +424,7 @@
     document
       .querySelectorAll('[data-filter]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)));
-    $('status-filter').value = ['all', 'open', 'closed'].includes(state.filter) ? '' : state.filter;
+    $('status-filter').value = ['all', 'open', 'closed', 'needs-reply'].includes(state.filter) ? '' : state.filter;
     $('status-filter').classList.toggle('has-filter', !!$('status-filter').value);
     if (!active) document.body.classList.remove('reading');
     applyImages();
@@ -481,17 +549,142 @@
       }
       return;
     }
-    if (b.id === 'edit') {
-      editRecord = r;
-      $('edit-person').textContent = r.details.name || title(r.details);
-      $('edit-status').value = r.status;
-      $('notes').value = r.notes || '';
-      $('edit-error').textContent = '';
-      $('editor').showModal();
-    }
+    if (b.dataset.action) openEditor(b.dataset.action, r, b);
+    if (b.hasAttribute('data-history-more')) await showHistory(b.closest('.timeline'), r, b.dataset.historyMore);
   });
-  const dirty = () =>
-    editRecord && ($('notes').value !== (editRecord.notes || '') || $('edit-status').value !== editRecord.status);
+
+  function eventItem(entry) {
+    const c = entry.changes,
+      lines = [];
+    if (c.channel) lines.push('Reply via ' + c.channel + ' · sent ' + dates.format(new Date(c.sent_at)) + ' Muscat');
+    if (c.status_to) lines.push(label(c.status_from) + ' → ' + label(c.status_to));
+    if (c.next_action)
+      lines.push(
+        (c.previous_due ? 'Rescheduled' : 'Scheduled') +
+          ' · ' +
+          c.next_action +
+          ' · ' +
+          c.due_on +
+          (c.previous_due ? ' (previously ' + c.previous_due + ')' : ''),
+      );
+    if (c.completed_action) lines.push('Completed · ' + c.completed_action);
+    if (c.cleared_action) lines.push('Follow-up closed · ' + c.cleared_action);
+    if (c.note) lines.push(c.note);
+    if ('legacy_note' in c) lines.push(c.legacy_note);
+    if ('edited_note' in c) lines.push(c.edited_note || 'Previous note cleared');
+    const tag =
+      'legacy_note' in c
+        ? 'Legacy note · date unknown'
+        : (c.note ? 'Private note · ' : '') + dates.format(new Date(entry.recorded_at)) + ' Muscat';
+    return `<li><time>${escape(tag)}</time>${lines.map((line) => '<p dir="auto">' + escape(line) + '</p>').join('')}</li>`;
+  }
+  async function showHistory(container, r, before = '') {
+    if (!container || container.dataset.busy) return;
+    container.dataset.busy = '1';
+    const toggle = container.querySelector('[data-history-more]');
+    if (toggle) toggle.disabled = true;
+    if (!before) container.innerHTML = '<p>Loading activity…</p>';
+    try {
+      const history = demo
+        ? { rows: r.history || [], next: null }
+        : await json('/admin/workflow/?' + new URLSearchParams({ id: r.id, ...(before ? { before } : {}) }));
+      if (!container.isConnected) return;
+      if (!before) container.innerHTML = '<ol></ol>';
+      container.querySelectorAll('button,.history-error').forEach((el) => el.remove());
+      const list = container.querySelector('ol');
+      list.insertAdjacentHTML('beforeend', history.rows.map(eventItem).join(''));
+      if (history.next)
+        container.insertAdjacentHTML(
+          'beforeend',
+          '<button class="text-btn" data-history-more="' + escape(history.next) + '">Earlier activity</button>',
+        );
+      else
+        list.insertAdjacentHTML(
+          'beforeend',
+          '<li><time>' + escape(dates.format(new Date(r.created_at))) + ' Muscat</time><p>Enquiry received</p></li>',
+        );
+      container.dataset.loaded = '1';
+    } catch {
+      if (!before) container.innerHTML = '';
+      container.querySelector('.history-error')?.remove();
+      container.insertAdjacentHTML('beforeend', '<p class="history-error">Activity could not be loaded.</p>');
+      if (toggle) toggle.disabled = false;
+      else container.insertAdjacentHTML('beforeend', '<button class="text-btn" data-history-more="">Retry</button>');
+    } finally {
+      delete container.dataset.busy;
+    }
+  }
+  $('detail').addEventListener(
+    'toggle',
+    (event) => {
+      const target = event.target;
+      if (!target.matches('.activity-history') || !target.open) return;
+      const timeline = target.querySelector('.timeline');
+      if (!timeline.dataset.loaded) showHistory(timeline, selected());
+    },
+    true,
+  );
+
+  let editKind, opener, requestId, lastPayload, baseline;
+  function actionValues() {
+    if (editKind === 'schedule')
+      return { kind: editKind, action: $('next-action').value.trim(), due_on: $('due-on').value };
+    if (editKind === 'reply') {
+      const local = $('sent-at').value;
+      return {
+        kind: editKind,
+        channel: $('reply-channel').value,
+        sent_at: local ? new Date(local + '+04:00').toISOString() : null,
+      };
+    }
+    if (editKind === 'complete') return { kind: editKind };
+    return { kind: 'update', status: $('edit-status').value, note: $('notes').value.trim() };
+  }
+  function openEditor(kind, r, button) {
+    editRecord = r;
+    editKind = kind;
+    opener = button;
+    requestId = crypto.randomUUID();
+    lastPayload = '';
+    $('edit-form').reset();
+    $('edit-status').value = r.status;
+    $('next-action').value = r.next_action || '';
+    $('due-on').value = r.due_on || today();
+    $('reply-channel').value = ['Email', 'WhatsApp', 'Phone'].includes(r.details.reply) ? r.details.reply : 'Other';
+    const fields = {
+      update: ['status-field', 'note-field'],
+      schedule: ['action-field', 'date-field'],
+      reply: ['channel-field', 'sent-field'],
+      complete: [],
+    };
+    for (const id of Object.values(fields).flat()) {
+      const field = $(id),
+        enabled = fields[kind].includes(id);
+      field.hidden = !enabled;
+      field.querySelector('input,select,textarea').disabled = !enabled;
+    }
+    $('next-action').required = kind === 'schedule';
+    $('due-on').required = kind === 'schedule';
+    $('editor-title').textContent = {
+      update: 'Status & note',
+      schedule: r.due_on ? 'Reschedule follow-up' : 'Plan follow-up',
+      reply: 'Record a reply',
+      complete: 'Complete follow-up',
+    }[kind];
+    $('save-edit').textContent = {
+      update: 'Save changes',
+      schedule: 'Save follow-up',
+      reply: 'Log reply',
+      complete: 'Mark complete',
+    }[kind];
+    $('dialog-hint').textContent =
+      kind === 'reply' ? 'Record a reply you already sent.' : kind === 'complete' ? r.next_action : '';
+    $('edit-person').textContent = r.details.name || title(r.details);
+    $('edit-error').textContent = '';
+    baseline = JSON.stringify(actionValues());
+    $('editor').showModal();
+  }
+  const dirty = () => editRecord && JSON.stringify(actionValues()) !== baseline;
   window.addEventListener('beforeunload', (e) => {
     if (dirty()) {
       e.preventDefault();
@@ -504,32 +697,88 @@
   });
   $('editor').addEventListener('close', () => {
     editRecord = null;
-    $('edit')?.focus({ preventScroll: true });
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
   });
+
+  function applyDemo(r, a) {
+    const now = new Date().toISOString(),
+      c = {};
+    let status = r.status;
+    if (a.kind === 'schedule') {
+      if (!a.action || !a.due_on) throw new Error('Enter a next action and a date.');
+      if (r.next_action !== a.action || r.due_on !== a.due_on) {
+        Object.assign(c, { next_action: a.action, due_on: a.due_on, previous_due: r.due_on });
+        r.next_action = a.action;
+        r.due_on = a.due_on;
+      }
+    } else if (a.kind === 'complete') {
+      c.completed_action = r.next_action;
+      r.next_action = null;
+      r.due_on = null;
+    } else if (a.kind === 'reply') {
+      const sent = a.sent_at || now;
+      if (Date.parse(sent) < Date.parse(r.created_at) || Date.parse(sent) > Date.now())
+        throw new Error('The reply time must be between receipt and now.');
+      Object.assign(c, { channel: a.channel, sent_at: sent });
+      if (!r.first_replied_at || Date.parse(sent) < Date.parse(r.first_replied_at)) r.first_replied_at = sent;
+      if (['new', 'read'].includes(r.status)) status = 'contacted';
+    } else {
+      status = a.status;
+      if (a.note) {
+        c.note = a.note;
+        r.notes = a.note;
+      }
+    }
+    if (status !== r.status) {
+      c.status_from = r.status;
+      c.status_to = status;
+      r.status = status;
+      if (closed.includes(status) && r.due_on) {
+        c.cleared_action = r.next_action;
+        r.next_action = null;
+        r.due_on = null;
+      }
+    }
+    if (!Object.keys(c).length) throw new Error('Make a change before saving.');
+    r.updated_at = now;
+    (r.history ||= []).unshift({ recorded_at: now, changes: c });
+    try {
+      sessionStorage.setItem(demoKey, JSON.stringify({ day: today(), rows: state.demoRows }));
+    } catch {}
+  }
   $('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!editRecord || saving) return;
     const r = editRecord,
-      status = $('edit-status').value,
-      notes = $('notes').value;
+      action = actionValues(),
+      payload = JSON.stringify(action);
+    if (lastPayload && lastPayload !== payload) requestId = crypto.randomUUID();
+    lastPayload = payload;
     saving = true;
     $('save-edit').disabled = true;
     $('cancel-edit').disabled = true;
     $('edit-error').textContent = '';
     try {
-      if (demo) {
-        Object.assign(r, { status, notes, updated_at: new Date().toISOString() });
-      } else {
-        const saved = await json('/admin/enquiries/', {
+      if (demo) applyDemo(r, action);
+      else {
+        const result = await json('/admin/workflow/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: r.id, status, notes, expectedUpdatedAt: r.updated_at }),
+          body: JSON.stringify({ id: r.id, requestId, expectedUpdatedAt: r.updated_at, action }),
         });
-        Object.assign(r, saved.rows[0]);
+        Object.assign(r, result.row);
       }
+      const savedAction = editKind;
       $('editor').close();
       await load();
-      toast(demo ? 'Saved in this preview session.' : 'Enquiry updated.');
+      const onBrief = state.selected === r.id && (!phone.matches || document.body.classList.contains('reading'));
+      const focusTarget = onBrief
+        ? document.querySelector('#detail [data-action="' + savedAction + '"]') ||
+          document.querySelector('#detail [data-action]')
+        : document.querySelector('.row[aria-pressed=true]') ||
+          document.querySelector('[data-filter][aria-pressed=true]');
+      focusTarget?.focus({ preventScroll: true });
+      toast(demo ? 'Saved in this preview.' : 'Activity saved.');
     } catch (error) {
       $('edit-error').textContent = error.message;
     } finally {
@@ -599,6 +848,9 @@
         'notes',
         'sheet_delivery',
         'updated_at',
+        'next_action',
+        'due_on',
+        'first_replied_at',
         'name',
         'subject',
         'company',
@@ -630,6 +882,12 @@
       $('export').textContent = 'Export matching enquiries';
     }
   };
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      state.demoRows = null;
+      load();
+    }
+  });
   load();
   setInterval(() => {
     if (

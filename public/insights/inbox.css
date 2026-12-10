@@ -836,3 +836,178 @@ dialog textarea {
 .art-image img + svg {
   display: none;
 }
+
+/* Scheduled work and the enquiry timeline share the list/detail navigation. */
+.next-step {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--well);
+}
+.plan-title,
+.plan-title > span:first-child,
+.plan-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.plan-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.plan-title > span:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.next-step > p {
+  margin: 7px 0 2px;
+  font: 620 18px/1.5 var(--display);
+  overflow-wrap: anywhere;
+}
+.plan-controls {
+  margin-top: 4px;
+}
+.plan-controls button {
+  padding-inline: 0;
+  margin-inline-end: 8px;
+}
+.due-chip {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 4px;
+  padding: 3px 6px;
+  color: var(--muted);
+  background: var(--bg);
+  font: 10px var(--mono);
+}
+.due-chip.overdue {
+  color: light-dark(#8c3b26, #ffd1bb);
+  background: light-dark(#f9e4d9, #4b3028);
+}
+.due-chip.today {
+  color: light-dark(#654b09, #ffde96);
+  background: light-dark(#f7eabd, #483d23);
+}
+.row .due-chip {
+  margin-top: 6px;
+}
+body[data-view='followups'] .row {
+  grid-template-columns: 45px minmax(0, 1fr) auto;
+  align-items: center;
+}
+.calendar {
+  justify-self: end;
+  min-width: 55px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  text-align: center;
+  line-height: 1;
+}
+.calendar > b {
+  display: block;
+  padding: 4px;
+  font:
+    600 10px/1.15 Geist,
+    sans-serif;
+  background: var(--well);
+}
+.calendar.overdue > b {
+  background: light-dark(#f9e4d9, #4b3028);
+  color: light-dark(#83351c, #ffd1bb);
+}
+.calendar.today > b {
+  background: light-dark(#f7eabd, #483d23);
+  color: light-dark(#634800, #ffde96);
+}
+.calendar > span {
+  display: block;
+  padding: 4px;
+  font:
+    11px Geist,
+    sans-serif;
+}
+.calendar strong {
+  font: 650 18px/1 var(--display);
+  color: var(--ink);
+}
+@media (max-width: 390px) {
+  body[data-view='followups'] .row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  body[data-view='followups'] .tile {
+    width: 38px;
+    height: 42px;
+  }
+}
+.reply-meta {
+  margin-top: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.reply-meta + .actions {
+  margin-top: 7px;
+}
+.timeline {
+  padding-top: 9px;
+}
+.timeline ol {
+  margin: 4px 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 14px 15px;
+  border-left: 1px solid var(--line);
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+  border-color: transparent;
+}
+.timeline li:before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: -4px;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.timeline time {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.detail .timeline p {
+  margin: 3px 0 0;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+#editor input {
+  min-width: 0;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--well);
+}
+#editor small,
+#dialog-hint {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+#dialog-hint:empty {
+  display: none;
+}
+@media (max-width: 735px) {
+  .plan-controls button {
+    min-height: 42px;
+  }
+}

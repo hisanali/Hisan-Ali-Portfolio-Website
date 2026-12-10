@@ -32,6 +32,12 @@ Run `npx next dev --hostname 127.0.0.1 --port 4318`, then open `http://localhost
 - `npx tsc --noEmit`
 - `npm run build`
 
+## Enquiry follow-ups
+
+Apply `supabase/migrations/20261210150000_portfolio_enquiry_followups.sql` to the existing enquiry database before releasing the updated admin. It preserves existing notes as legacy entries with an unknown date. Visit `/admin/?view=followups` to open the due list. Dates use Asia/Muscat. Recording a reply logs its channel and sent time. Marking a brief Won, Lost or Spam clears its scheduled action and records the outcome in its history.
+
+The local sample is at `/admin/?demo=1&view=followups`. Sample edits persist within that browser tab for the current Muscat date. Run `node scripts/test-journeys.mjs` for filter, timezone and access checks. In a local migrated test database, run `psql -v ON_ERROR_STOP=1 -f tests/enquiry-followups.sql` to exercise save retries, stale versions and legacy edits.
+
 ## Reporting semantics
 
 - Traffic: GA4 property 515896463, measurement G-DDNBW2YBFL. Date presets are 7, 28 and 90 completed days, ending yesterday. Date boundaries are selected in Asia/Muscat; GA4 applies its configured property timezone.
