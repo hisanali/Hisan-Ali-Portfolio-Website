@@ -1,6 +1,7 @@
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
 import { RoomRailway } from './empire-railway.mjs';
+import { RoomBoat } from './empire-boating.mjs';
 import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
@@ -46,6 +47,7 @@ export class EmpireRoom {
     this.ctx = ctx;
     this.sql = ctx.storage.sql;
     this.railway = new RoomRailway(this);
+    this.boat = new RoomBoat(this);
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
@@ -332,6 +334,7 @@ export class EmpireRoom {
         previous.serializeAttachment({ retired: true });
         previous.close(SESSION_MOVED, 'You continued in another window.');
         if (prior.railway) this.railway.sync();
+        if (prior.boatSeat) this.boat.sync();
         this.releaseCarGuest(known.number);
         this.releaseSeats(known.number);
         this.broadcast({ type: 'left', number: known.number });
@@ -348,20 +351,31 @@ export class EmpireRoom {
       const bayOrder = prior?.bayOrder ?? (1 + Math.max(0,...members.map(p => p.bayOrder || 0)));
       const host = !others.some(ws => ws.deserializeAttachment().host);
       const oldSpot = restById(prior?.rest);
-      const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose);
+      const boating = m.boating === true;
+      const boatSeat = !!known && this.boat.reclaim(number, m.resume === true && boating);
+      const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose) ??
+        (boatSeat ? this.playerState(number)?.pose : undefined);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, kiteMeadow:m.kiteMeadow===true, glassworks:m.glassworks===true, glassSales:m.glassSales===true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({
+        number, profile, host, pose, car, houseBays, bayOrder, boatSeat, boating,
+        homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true,
+        glassworks: m.glassworks === true, glassSales: m.glassSales === true,
+        railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now()
+      });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       const picnic = this.picnicState();
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
-      send(s, { type: 'welcome', number, host, picnic, kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      send(s, { type: 'welcome', number, host, picnic, boating: boating ? this.boat.sync() : undefined,
+        kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
     if (!a.number) return;
+    if (m.type === 'boating' && a.boating) return this.boat.act(s, m);
+    if (a.boatSeat && ['pose','railway','kite','glassworks','homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
     if (m.type === 'kite' && a.kiteMeadow) return this.kiteAction(s, a, m.action);
     if (m.type === 'glassworks') { this.glassAction(s,a,m); return; }
     if (m.type === 'railway') { this.railway.act(s,a,m); return; }
@@ -369,8 +383,11 @@ export class EmpireRoom {
     if (m.type === 'picnic') { this.picnicAction(s,a,m.action); return; }
     if (m.type === 'garden') { this.gardenGame(s,a,m); return; }
     if (m.type === 'ping') {
+      const now = Date.now();
+      if (now >= this.boat.nextExpiry || (a.boatSeat && now - (a.lastPing ?? a.seen) >= SESSION_TIMEOUT_MS))
+        this.boat.sync();
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
-      s.serializeAttachment({ ...a, lastPing: Date.now() });
+      s.serializeAttachment({ ...s.deserializeAttachment(), lastPing: now });
       if (a.railway && Date.now() - (a.lastPing ?? a.seen) >= SESSION_TIMEOUT_MS) this.railway.sync();
       if (!host || Date.now() - host.deserializeAttachment().seen > SESSION_TIMEOUT_MS) this.restart();
       else {
@@ -468,6 +485,10 @@ export class EmpireRoom {
         this.glassEarnings ??= this.glassState().state.market?.earned ?? 0;
         creditGlass(m.world,this.glassEarnings);
         this.sql.exec('UPDATE room SET world=? WHERE id=1', JSON.stringify(m.world));
+        for (const ws of this.sockets()) {
+          const p = ws.deserializeAttachment();
+          if (p.boatSeat && p.pose && m.players[p.number]) m.players[p.number].pose = p.pose;
+        }
         for (const [id, state] of Object.entries(m.players)) {
           this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(state), Number(id));
         }
@@ -485,6 +506,7 @@ export class EmpireRoom {
     // Fence every old socket before electing a new simulation from the saved checkpoint.
     for (const ws of this.sockets()) {
       const a = ws.deserializeAttachment();
+      if (a.boatSeat && a.number !== leaving && !a.finalPose) this.boat.reserve(a.number);
       if (a.number !== leaving && a.car) {
         const { x,z,rot } = a.car;
         this.sql.exec('INSERT OR REPLACE INTO car_handoff VALUES (?,?,?)', a.number,
@@ -494,6 +516,7 @@ export class EmpireRoom {
       ws.close(4010, 'Resuming your street');
     }
     this.railway.sync();
+    this.boat.sync();
   }
   webSocketClose(s, code, reason) {
     if (s.readyState === WebSocket.CLOSING && code !== 1006) {
@@ -507,6 +530,7 @@ export class EmpireRoom {
     s.serializeAttachment({ retired: true });
     if (remaining.some(peer => peer.deserializeAttachment().number === data.number)) return;
     if (data.railway) this.railway.sync();
+    if (data.boatSeat) this.boat.sync();
     for (const kind of ['rings','checkers']) this.gardenGame(s,data,{kind,action:'leave'});
     this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);

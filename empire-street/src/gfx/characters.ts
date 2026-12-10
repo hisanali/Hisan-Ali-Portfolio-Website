@@ -407,6 +407,8 @@ export interface Pose {
   stride: number;
   carrying: boolean;
   reach?: number;
+  row?: number;
+  rowSide?: number;
   heldItem?: ItemKind;
   paperParcel?: boolean;
   picnicBag?: boolean;
@@ -493,13 +495,14 @@ export class CharacterRenderer {
     mesh.count = i + 1;
   }
 
-  draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3) {
+  draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3, leftHand?: THREE.Vector3) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
     this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
     this.bounds.center.set(x, y + 1, z);
     if (this.cull && !this.frustum.intersectsSphere(this.bounds)) {
       // An edge-of-screen prop can be visible a frame before the figure carrying it.
       rightHand?.set(x, y + .75 * look.scale, z);
+      leftHand?.set(x, y + .75 * look.scale, z);
       return;
     }
     const sc = look.scale;
@@ -669,6 +672,11 @@ export class CharacterRenderer {
         const armDown = UPPER + forearm * Math.cos(elbow);
         splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
         upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
+      } else if (pose.row !== undefined) {
+        const outer = side === pose.rowSide;
+        upper = outer ? -1.28 + 1.94 * pose.row : -.56 + .25 * pose.row;
+        elbow = outer ? -.28 - 1.15 * pose.row : -.91;
+        splay = side * (outer ? -.25 : .12);
       } else if (pose.water === 'swim') {
         const stroke = pose.phase + (side > 0 ? Math.PI : 0);
         upper = -.48 - .25 * sw * side + st * (-.55 - 1.65 * Math.cos(stroke));
@@ -767,6 +775,7 @@ export class CharacterRenderer {
       if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
       this.add('hand', look.skin, palmTurn ? joint : lower);
       if (rightHand && side > 0) rightHand.set(0, -.211, .014).applyMatrix4(lower);
+      if (leftHand && side < 0) leftHand.set(0, -.211, .014).applyMatrix4(lower);
       if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
       if (pose.picnicBag && side < 0) {
         p.set(0,-.21,.02).applyMatrix4(lower);

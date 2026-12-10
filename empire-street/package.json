@@ -44,7 +44,8 @@
     "test:railway": "node scripts/railwaytest.mjs",
     "test:glassworks": "node scripts/glassworkstest.mjs",
     "test:glass-sales": "node scripts/glassworkstest.mjs --sales",
-    "test:kites": "node scripts/kitemeadowtest.mjs"
+    "test:kites": "node scripts/kitemeadowtest.mjs",
+    "test:boating": "node scripts/boatingtest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

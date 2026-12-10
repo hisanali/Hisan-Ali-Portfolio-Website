@@ -533,6 +533,11 @@ export class Hud {
           <div class="row-sub">Opposite Thread &amp; Co. Pick a reel at either end of the cart.</div></div>
           <button class="buy go" data-act="travel" data-id="windward-kites" aria-label="Visit Windward Kite Meadow">${ICON.go}</button></div>`;
       }
+      if (g.boating.available) {
+        html += `<div class="row"><div class="row-main"><div class="row-title">Lily Landing</div>
+          <div class="row-sub">Row together on the pond opposite Volt House.</div></div>
+          <button class="buy go" data-act="travel" data-id="lily-landing" aria-label="Visit Lily Landing">${ICON.go}</button></div>`;
+      }
       this.carRows = '';
       title = 'World Map';
       {

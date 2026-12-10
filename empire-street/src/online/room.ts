@@ -1,4 +1,5 @@
 import type { GlassAction } from '../config/glassworks';
+import type { BoatAction } from '../config/boating';
 import type { RailAction } from '../config/railway';
 import type { PicnicAction } from '../config/picnic';
 import { seatedInGarden } from '../world/garden-life';
@@ -29,7 +30,7 @@ import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetS
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride, cycling: p.cycling || undefined });
 const standingPose = (p: Player): Position => p.restSpot
   ? {...restExit(p.restSpot),rot:p.rot,stride:0}
-  : p.trainExit ?? pos(p);
+  : p.boatExit ?? p.trainExit ?? pos(p);
 const state = (p: Player): PlayerState => ({ pose: standingPose(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
 const point = new THREE.Vector3();
 const POSE_INTERVAL = 85;
@@ -96,6 +97,11 @@ export class OnlineRoom {
 
   get glassSalesAvailable() { return this.entry.welcome.glassSales === true; }
   get kitesAvailable() { return this.entry.welcome.kiteMeadow === true; }
+  get boatingAvailable() { return !!this.entry.welcome.boating; }
+  boatAction(action: BoatAction, heading?: number) {
+    if (action === 'board') this.sendPose(true);
+    this.send({ type: 'boating', action, heading });
+  }
   kiteAction(action: 'borrow' | 'return') {
     this.sendPose(true);
     this.send({type:'kite', action});
@@ -134,6 +140,7 @@ export class OnlineRoom {
       if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() });
     };
     for (const m of this.entry.welcome.players) this.add(m);
+    if (this.entry.welcome.boating) game.boating.receive(this.entry.welcome.boating);
     if (this.entry.welcome.glassworks) game.glassworks.receive(this.entry.welcome.glassworks);
     if (this.entry.welcome.railway) game.railway.receive(this.entry.welcome.railway);
     if (this.entry.welcome.picnic) game.picnic.receive(this.entry.welcome.picnic);
@@ -159,6 +166,7 @@ export class OnlineRoom {
     socket.onmessage = (e) => {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
+      if (m.type === 'boating') { game.boating.receive(m); return; }
       if (m.type === 'kite') {
         const actor = this.members.get(m.number)?.actor;
         if (actor) game.kites.receive(actor, m.kite ?? undefined, m.note);
@@ -668,7 +676,7 @@ export class OnlineRoom {
     this.send({ type: 'depart', pose: standingPose(this.game.player) });
   }
   private sendPose(force: boolean) {
-    if (this.restPending || (!force && this.game.player.trainExit)) return;
+    if (this.restPending || this.game.player.boatExit || (!force && this.game.player.trainExit)) return;
     const pose = pos(this.game.player);
     const braking = pose.cycling && this.game.player.braking || undefined;
     const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '') + (this.game.player.waterPose ?? '');
@@ -688,7 +696,7 @@ export class OnlineRoom {
   advance(dt: number) {
     for (const [n, member] of this.members) {
       if (n === this.entry.welcome.number) continue;
-      if (member.actor.trainExit || member.info.driver || member.actor.carSeat === 'guest') continue;
+      if (member.actor.trainExit || member.actor.boatExit || member.info.driver || member.actor.carSeat === 'guest') continue;
       const { actor, target } = member;
       const distance = Math.hypot(target.x-actor.x, target.z-actor.z);
       const snap = member.poseTimeLeft <= dt || distance > 3;
@@ -854,7 +862,7 @@ export class OnlineRoom {
     const stage = this.game.stage;
     for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) {
-        if (!actor.restSpot && !actor.trainExit) actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
+        if (!actor.restSpot && !actor.trainExit && !actor.boatExit) actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
         actor.draw(chars, dt);
       }
       const asleep = actor.restSpot?.kind==='bed';

@@ -24,6 +24,8 @@ const tmp = new THREE.Vector3();
 const hub = { x: 0, z: 0 };
 
 /** Anything that walks: customers, staff and the player share this. */
+type StandingPose = { x: number; y: number; z: number; rot: number; stride: number };
+
 export class Actor {
   x = 0;
   z = 0;
@@ -35,7 +37,11 @@ export class Actor {
   hop = 0;
   protected reachTime = 0;
   protected reachAngle = 0;
-  trainExit?: {x:number;y:number;z:number;rot:number;stride:number};
+  trainExit?: StandingPose;
+  boatExit?: StandingPose;
+  boatGrip?: THREE.Vector3;
+  boatSide = 0;
+  rowPull = 0;
   sitting = false;
   gymTowel = false;
   mealTray = false;
@@ -50,7 +56,7 @@ export class Actor {
   waterPose?: WaterPose;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
-  get unavailable() { return !!(this.trainExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
+  get unavailable() { return !!(this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
   passenger = false;
   rearOccupied = false;
   cycling = false;
@@ -214,14 +220,23 @@ export class Actor {
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
       pose.lap = !!this.trainExit || this.restSpot?.kind === 'toilet';
+      pose.row = this.boatExit ? this.rowPull : undefined;
+      pose.rowSide = this.boatSide;
       pose.hop = this.hop;
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
-      chars.draw(this.x + side * Math.cos(this.rot), this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose, holdingReel ? this.kiteHand : undefined);
+      chars.draw(
+        this.x + side * Math.cos(this.rot),
+        this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)),
+        this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot),
+        this.rot, this.look, pose,
+        holdingReel ? this.kiteHand : this.boatSide === 1 ? this.boatGrip : undefined,
+        this.boatSide === -1 ? this.boatGrip : undefined,
+      );
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.trainExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {

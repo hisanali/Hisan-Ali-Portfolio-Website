@@ -5,6 +5,7 @@ import type { ItemKind } from '../config/types';
 import type { SaveData } from '../core/state';
 import type { CharacterRenderer } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
+import type { BoatState } from '../config/boating';
 import type { Profile } from './avatar';
 import type { Reaction } from './reactions';
 
@@ -35,6 +36,7 @@ export interface Member {
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
+  boating?: { state: BoatState; now: number };
   kiteMeadow?: boolean;
   glassSales?: boolean;
   glassworks?: {state: import('../config/glassworks').GlassState; now:number};

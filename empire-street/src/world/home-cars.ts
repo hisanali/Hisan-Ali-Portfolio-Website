@@ -347,6 +347,7 @@ export class HomeCars {
     const next = carBody(x,z,rot);
     const from = current && carBody(current.x,current.z,current.rot);
     if (this.game.railway.blocksCar(next,from)) return false;
+    if (this.game.boating.blocksCar(next,from)) return false;
     if (this.game.picnic.served && blocksMove(next,picnicFootprint,from)) return false;
     for (const box of this.game.roadObstacles()) {
       if (x < box.x0-2.1 || x > box.x1+2.1 || z < box.z0-2.1 || z > box.z1+2.1) continue;

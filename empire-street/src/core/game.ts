@@ -1,5 +1,7 @@
 import { Glassworks } from '../world/glassworks';
 import { KiteMeadow } from '../world/kite-meadow';
+import { LilyLanding } from '../world/boating';
+import { DOCK } from '../config/boating';
 import { KITE_CART, KITE_MAST } from '../config/kites';
 import { GLASSWORKS, glassBench } from '../config/glassworks';
 import { GardenRailway } from '../world/railway';
@@ -94,6 +96,7 @@ export class Game {
   readonly gardenGames: GardenGames;
   readonly glassworks: Glassworks;
   readonly kites: KiteMeadow;
+  readonly boating: LilyLanding;
   readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
@@ -233,6 +236,7 @@ export class Game {
     });
     this.glassworks = new Glassworks(this,floatLayer);
     this.kites = new KiteMeadow(this,floatLayer);
+    this.boating = new LilyLanding(this, floatLayer);
     this.railway = new GardenRailway(this,floatLayer);
     this.picnic = new BeachPicnic(this);
     this.gardenGames = new GardenGames(this,floatLayer);
@@ -976,6 +980,10 @@ export class Game {
   }
 
   travel(siteId: string, meet?: {x:number; z:number}) {
+    if (this.player.boatExit) {
+      bus.emit('toast', { text: 'Dock the rowboat and step ashore to travel.', kind: 'blue' });
+      return;
+    }
     if (this.player.trainExit) {
       bus.emit('toast',{text:'Step off the train at the platform before travelling.',kind:'blue'}); return;
     }
@@ -984,7 +992,13 @@ export class Game {
     this.room?.leaveBicycle();
     this.home.leave();
     const benches = siteId === 'beach-benches';
-    const landmark = siteId === 'windward-kites' && this.kites.available ? KITE_CART : siteId === 'ember-glassworks' && this.glassworks.available ? glassBench : siteId === 'garden-railway' && this.railway.available ? this.railway.destination() : siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
+    let landmark: { x: number; z: number } | undefined;
+    if (siteId === 'lily-landing' && this.boating.available) landmark = DOCK;
+    else if (siteId === 'windward-kites' && this.kites.available) landmark = KITE_CART;
+    else if (siteId === 'ember-glassworks' && this.glassworks.available) landmark = glassBench;
+    else if (siteId === 'garden-railway' && this.railway.available) landmark = this.railway.destination();
+    else if (siteId === 'picnic-blanket') landmark = picnicMat;
+    else if (siteId === 'picnic-pickup') landmark = picnicShelf;
     if (siteId === 'home' || siteId === 'beach-lane' || benches || landmark) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
@@ -1283,6 +1297,8 @@ export class Game {
 
   private rebuildCollision() {
     this.collision = [...this.street.obstacles];
+    if (this.boating.available)
+      this.collision.push({ x0: DOCK.x - 3.72, x1: DOCK.x - 1.51, z0: 26.57, z1: 27.65 });
     if (this.kites.available) {
       const {x,z}=KITE_CART;
       this.collision.push({x0:x-1.41,x1:x+1.41,z0:z-.60,z1:z+.72},
@@ -1389,6 +1405,7 @@ export class Game {
 
   private movePlayer(dt: number) {
     const p = this.player;
+    if (this.boating.step()) return;
     if (p.trainExit) return;
     if (p.restSpot || this.room?.restPending) {
       if (!this.input.x && !this.input.y) return;
@@ -1413,6 +1430,7 @@ export class Game {
     if (!p.passenger && this.home.level === 'ground') {
       this.homeCars.pushWalker(p);
       this.railway.clearWalker(p);
+      this.boating.clearWalker(p, x, z);
       if (this.seaSwim.contains(p.x,p.z)) this.seaSwim.enter(p,x,z);
       else if (this.home.has('pool')) this.poolSwim.enter(p,x,z);
     }
@@ -1604,7 +1622,7 @@ export class Game {
   persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
     // Upstairs or on the stairs, the game reopens at the foot of the stairs.
-    const at = this.player.trainExit ?? this.home.restPosition();
+    const at = this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
     this.save.pos.x = at.x;
     this.save.pos.z = at.z;
     if (this.room) {
@@ -1687,6 +1705,7 @@ export class Game {
       this.movePlayer(dt);
       this.home.update(dt, this.time, true);
       this.railway.standOnPlatform(this.player);
+      this.boating.dockHeight(this.player);
       this.room.placePassengers();
       this.pickActiveSite();
       for (const s of this.sites) s.animateProps(dt);
@@ -1715,6 +1734,7 @@ export class Game {
     this.movePlayer(dt);
     this.home.update(dt, this.time);
     this.railway.standOnPlatform(this.player);
+    this.boating.dockHeight(this.player);
     this.room?.placePassengers();
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
@@ -1777,6 +1797,7 @@ export class Game {
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);
     this.kites.draw(this.chars, dt);
+    this.boating.draw(this.chars);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);
@@ -1794,7 +1815,7 @@ export class Game {
     }
     this.gardenGames.update();
     this.updateClawButton();
-    this.ring.visible = !this.player.trainExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
+    this.ring.visible = !this.player.trainExit && !this.player.boatExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();

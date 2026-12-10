@@ -72,6 +72,9 @@ try {
     follow('opposite sidewalk into garden',[[26,11.8],[26,16.4],[26,27.25]],true);
     for (const drive of [false,true]) follow(drive ? 'drive into Windward Kite Meadow' : 'walk to the kite cart',
       [[199.5,6.8],[199.5,16.4],[199.5,25.3],[199.5,30.5]],drive);
+    follow('walk across the street and onto the Lily Landing pier',[[225.55,6.8],[225.55,16.4],[225.55,27],[225.55,31.28]],false);
+    follow('drive to the Lily Landing bank',[[225.55,6.8],[225.55,16.4],[225.55,25.6]],true);
+    follow('a car saved on the former lawn can drive back onto land',[[227.6,35.2],[237.6,35.2],[239.2,35.2]],true);
     follow('open lawn beyond old garden edge',[[91.8,28],[91.8,38],[96.5,38]],true);
     const shop = g.sites.find(s => s.def.id === 'coffee');
     const block = (name,x,z,rot=0) => {
@@ -82,6 +85,7 @@ try {
     block('shop facade and interior',shop.x0 + shop.def.shell.door[0]+1,-2);
     block('shop rear base',shop.x0+5,-shop.depth-2);
     block('pool',-33,-8.8);
+    block('Lily Landing open pond',227.6,35.2);
     block('open water',275,-27);
     block('family picnic',258.2,-21.1);
     block('beach bench',273.8,-21.5);
