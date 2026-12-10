@@ -129,11 +129,11 @@ try{
  await queue.loadInboxPage(direct);
  assert.equal(requested.searchParams.get('id'),'eq.'+id);
  assert.throws(()=>queue.inboxFilters(new URL('https://example.test/?receipt=bad')));
- const makeRow = id => ({id,created_at:'2026-12-01',status:id==='due'?'contacted':'new',first_replied_at:id==='due'?'2026-12-02':null,details:{subject:'Sample',email:'private',service:'seo'}});
+ const makeRow = id => ({id,created_at:'2026-12-01',updated_at:'2026-12-09T12:00:00Z',due_on:id==='due'?'2026-12-10':null,next_action:id==='due'?'Call studio':null,status:id==='due'?'contacted':'new',first_replied_at:id==='due'?'2026-12-02':null,details:{subject:'Sample',email:'private',service:'seo'}});
  globalThis.fetch = async url => {
    const params = new URL(url).searchParams;
    assert.equal(params.get('limit'),'3');
-   assert.equal(params.get('select'),'id,created_at,due_on,status,first_replied_at,details');
+   assert.equal(params.get('select'),'id,created_at,updated_at,due_on,next_action,status,first_replied_at,details');
    assert.match(params.get('and'),/not\.imatch/);
    if (params.has('due_on')) {
      assert.equal(params.get('due_on'),'lte.2026-12-10');
@@ -146,6 +146,8 @@ try{
  assert.deepEqual(attention.map(row=>row.id),['due','old','new']);
  assert.equal(attention[0].details.email,undefined);
  assert.equal(attention[0].status,'contacted');
+ assert.equal(attention[0].next_action,'Call studio');
+ assert.equal(attention[0].updated_at,'2026-12-09T12:00:00Z');
  assert.equal(attention[0].first_replied_at,'2026-12-02');
  assert.equal(attention[1].first_replied_at,null);
  let latestReads = 0;
@@ -155,7 +157,7 @@ try{
    assert.equal(params.get('status'),'neq.spam');
    assert.equal(params.get('order'),'created_at.desc,id.desc');
    assert.equal(params.get('limit'),'3');
-   assert.equal(params.get('select'),'id,created_at,due_on,status,first_replied_at,details');
+   assert.equal(params.get('select'),'id,created_at,updated_at,due_on,next_action,status,first_replied_at,details');
    assert.match(params.get('and'),/not\.imatch/);
    assert.ok(!params.has('due_on') && !params.has('first_replied_at'));
    return Response.json(['newest','previous','older'].map(makeRow));

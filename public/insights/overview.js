@@ -275,12 +275,139 @@
       }
       link.dataset.attention = tone;
       const badge = element('b', status, 'queue-badge');
-      timing.append(badge, element('small', detail));
-      link.append(art, text, timing);
-      list.append(link);
+      if (due && row.next_action && row.updated_at) {
+        if (!latest) subject.textContent = row.next_action;
+        const item = element('div', null, 'attention-item');
+        const update = element('button', null, 'followup-update');
+        update.type = 'button';
+        update.setAttribute('aria-haspopup', 'dialog');
+        update.setAttribute('aria-label', 'Update follow-up for ' + (d.name || subject.textContent) + ', ' + status);
+        update.append(badge, element('small', 'Update'));
+        update.addEventListener('click', () => openFollowup(row, data));
+        link.append(art, text);
+        item.append(link, update);
+        list.append(item);
+      } else {
+        timing.append(badge, element('small', detail));
+        link.append(art, text, timing);
+        list.append(link);
+      }
     }
     if (!rows.length) list.append(element('p',latest ? 'No enquiries received yet.' : 'No replies or follow-ups due.'));
   }
+  const followupDialog = $('overview-followup');
+  const followupDate = $('followup-date');
+  let editingFollowup = null, savingFollowup = false;
+  function openFollowup(row, data) {
+    editingFollowup = {row, data, requestId:null, lastAction:null};
+    $('followup-result').textContent = '';
+    $('followup-error').textContent = '';
+    $('followup-person').textContent = row.details?.name || 'Sender unknown';
+    $('followup-task').textContent = row.next_action;
+    $('followup-due').textContent = 'Due ' + shortDate(row.due_on, true);
+    $('followup-enquiry').href = adminLink({view:'enquiries', receipt:row.id});
+    $('followup-actions').hidden = false;
+    $('followup-form').hidden = true;
+    for (const field of followupDialog.querySelectorAll('button,input')) field.disabled = false;
+    followupDialog.showModal();
+  }
+  $('followup-close').onclick = () => followupDialog.close();
+  followupDialog.addEventListener('cancel', event => { if (savingFollowup) event.preventDefault(); });
+  followupDialog.addEventListener('close', () => {
+    editingFollowup = null;
+    if (!document.activeElement || document.activeElement === document.body) $('enquiry-order').focus({preventScroll:true});
+  });
+  function updatePresets() {
+    const today = dayFormat.format(new Date());
+    followupDate.min = today;
+    for (const button of $('followup-form').querySelectorAll('[data-days]')) {
+      const date = new Date(today + 'T12:00:00Z');
+      date.setUTCDate(date.getUTCDate() + Number(button.dataset.days));
+      button.dataset.date = date.toISOString().slice(0, 10);
+      button.setAttribute('aria-pressed', String(followupDate.value === button.dataset.date));
+    }
+  }
+  $('followup-reschedule').onclick = () => {
+    $('followup-actions').hidden = true;
+    $('followup-form').hidden = false;
+    followupDate.value = '';
+    updatePresets();
+    $('followup-form').querySelector('button').focus();
+  };
+  $('followup-form').addEventListener('click', event => {
+    const preset = event.target.closest('[data-days]');
+    if (!preset) return;
+    updatePresets();
+    followupDate.value = preset.dataset.date;
+    updatePresets();
+  });
+  followupDate.addEventListener('input', updatePresets);
+
+  function previewFollowup(editing, action) {
+    const {row, data} = editing;
+    const rows = previewRows(data.rows, data.today);
+    const current = rows.find(item => item.id === row.id);
+    if (data.today !== dayFormat.format(new Date()) || !current || current.updated_at !== row.updated_at)
+      throw new Error('This follow-up changed. Refresh Overview and try again.');
+    const now = new Date().toISOString();
+    const changes = action.kind === 'complete'
+      ? {completed_action:current.next_action, previous_due:current.due_on}
+      : {next_action:current.next_action, due_on:action.due_on, previous_due:current.due_on, previous_action:current.next_action};
+    const updated = {...current, updated_at:now, due_on:action.due_on || null,
+      next_action:action.kind === 'complete' ? null : current.next_action,
+      history:[{recorded_at:now,changes}, ...(current.history || [])]};
+    sessionStorage.setItem('portfolio-enquiries-demo-v3', JSON.stringify({day:data.today, rows:rows.map(item => item.id === row.id ? updated : item)}));
+  }
+  async function saveFollowup(action) {
+    if (!editingFollowup || savingFollowup) return;
+    const editing = editingFollowup;
+    const payload = JSON.stringify(action);
+    if (payload !== editing.lastAction) {
+      editing.requestId = crypto.randomUUID();
+      editing.lastAction = payload;
+    }
+    const controls = followupDialog.querySelectorAll('button,input');
+    savingFollowup = true;
+    $('followup-enquiry').inert = true;
+    $('followup-error').textContent = '';
+    for (const field of controls) field.disabled = true;
+    let stale = false;
+    try {
+      if (demo) previewFollowup(editing, action);
+      else {
+        const res = await fetch('/admin/workflow/', {method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({id:editing.row.id, requestId:editing.requestId, expectedUpdatedAt:editing.row.updated_at, action}),
+          signal:AbortSignal.timeout(15000)});
+        const result = await res.json();
+        stale = res.status === 409 || res.status === 404;
+        if (!res.ok) throw new Error(stale ? 'This enquiry changed. Close this window and check its latest follow-up.' : result.error || 'Could not save. Try again.');
+        if (result.row?.id !== editing.row.id) throw new Error('Save could not be confirmed. Try again.');
+      }
+      followupDialog.close();
+      $('followup-result').textContent = (editing.row.details?.name || 'Enquiry') + ' · ' +
+        (action.kind === 'complete' ? 'Follow-up completed.' : 'Follow-up moved to ' + shortDate(action.due_on, true) + '.');
+      loadEnquiryPanels();
+      $('enquiry-order').focus({preventScroll:true});
+    } catch (error) {
+      $('followup-error').textContent = ['TypeError','TimeoutError'].includes(error.name) ? 'Save could not be confirmed. Try again.' : error.message;
+      if (stale) loadEnquiryPanels();
+    } finally {
+      savingFollowup = false;
+      $('followup-enquiry').inert = false;
+      for (const field of controls) field.disabled = stale && field.id !== 'followup-close';
+    }
+  }
+  $('followup-complete').onclick = () => saveFollowup({kind:'complete'});
+  $('followup-form').onsubmit = event => {
+    event.preventDefault();
+    updatePresets();
+    if (!followupDate.reportValidity()) return;
+    if (followupDate.value === editingFollowup.row.due_on) {
+      $('followup-error').textContent = 'Choose a different due date.';
+      return;
+    }
+    saveFollowup({kind:'schedule', action:editingFollowup.row.next_action, due_on:followupDate.value});
+  };
   function renderQuotes(data) {
     const { quoteValue, calendarDate, sortQuotes } = window.portfolioWorkspace;
     const rows = demo ? previewRows(data.rows, data.today).filter(r => r.quote_sent_on && ['new','read','contacted','qualified'].includes(r.status)).sort(sortQuotes) : data.rows;
@@ -429,8 +556,8 @@
     if (unassigned) notes.push(count.format(unassigned) + ' without a matched page');
     $('top-pages-note').textContent = notes.join(' · ');
   }
-  let active, lastOverviewRefresh = 0;
-  async function load() {
+  let active, enquiryRequest, enquiryQuery, lastOverviewRefresh = 0;
+  function load() {
     lastOverviewRefresh = Date.now();
     active?.abort();
     const controller = new AbortController();
@@ -442,6 +569,21 @@
     refreshLiveActivity();
     $('enquiry-order').value = params.get('queue') === 'latest' ? 'latest' : 'priority';
     $('report-days').value = days;
+    const query = new URLSearchParams({
+      days,
+      ...(params.has('through') ? { through: params.get('through') } : {}),
+      ...(demo ? { demo: '1' } : {}),
+    });
+    $('top-pages-note').textContent = '';
+    loadList('brief-funnel', 'brief-funnel', query, controller, renderFunnel, 'Contact funnel unavailable. Refresh to retry.');
+    loadList('top-pages-list', 'top-pages', query, controller, renderPages, 'Page attribution unavailable. Refresh to retry.');
+    enquiryQuery = query;
+    return loadEnquiryPanels();
+  }
+  async function loadEnquiryPanels() {
+    enquiryRequest?.abort();
+    const controller = new AbortController();
+    enquiryRequest = controller;
     $('report-error').hidden = true;
     $('report-status').textContent = 'Loading reports…';
     for (const el of document.querySelectorAll('[data-metric]')) el.textContent = '—';
@@ -451,19 +593,11 @@
     $('volume-plot').replaceChildren();
     $('plot-start').textContent = '';
     $('plot-end').textContent = '';
-    const query = new URLSearchParams({
-      days,
-      ...(params.has('through') ? { through: params.get('through') } : {}),
-      ...(demo ? { demo: '1' } : {}),
-    });
-    $('top-pages-note').textContent = '';
     loadQueue();
     $('quotes-all').textContent = 'View all';
     loadList('quote-list', 'quotes', demo ? 'demo=1' : '', controller, renderQuotes, 'Quotes unavailable. Refresh to retry.');
-    loadList('brief-funnel', 'brief-funnel', query, controller, renderFunnel, 'Contact funnel unavailable. Refresh to retry.');
-    loadList('top-pages-list', 'top-pages', query, controller, renderPages, 'Page attribution unavailable. Refresh to retry.');
     try {
-      const response = await fetch('/admin/overview/?' + query, {
+      const response = await fetch('/admin/overview/?' + enquiryQuery, {
         cache: 'no-store',
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(18000)]),
       });
@@ -476,7 +610,7 @@
               : 'Enquiry totals are unavailable. Refresh to retry.',
         );
       const data = await response.json();
-      if (controller !== active) return;
+      if (controller !== enquiryRequest) return;
       const { period } = data,
         summary = demo ? sampleSummary(data) : data.summary;
       for (const el of document.querySelectorAll('[data-metric]')) {
@@ -493,7 +627,7 @@
       drawVolume(period, summary.daily);
       $('report-status').textContent = 'Enquiry totals updated.';
     } catch (err) {
-      if (controller !== active) return;
+      if (controller !== enquiryRequest) return;
       $('report-error').textContent =
         err.name === 'TimeoutError' ? 'Enquiry totals timed out. Refresh to retry.' : err.message;
       $('report-error').hidden = false;

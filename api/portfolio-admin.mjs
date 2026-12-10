@@ -1814,6 +1814,15 @@ function overviewShell(mode) {
 <div class="overview-focus">
 <section class="traffic-summary signal-panel" aria-labelledby="traffic-title"><div class="traffic-head"><h2 id="traffic-title">Website traffic</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
 <section class="priority-enquiries" aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Enquiry inbox</h2><select id="enquiry-order" aria-label="Enquiry order" aria-controls="attention-list"><option value="priority">Priority</option><option value="latest">Latest</option></select><a class="section-link" href="/admin/?view=enquiries${suffix}">Inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
+<p id="followup-result" class="followup-result" role="status"></p>
+<dialog id="overview-followup" aria-labelledby="followup-heading">
+<header><h2 id="followup-heading">Follow-up</h2><button id="followup-close" autofocus type="button" class="secondary" aria-label="Close follow-up">Close</button></header>
+<p id="followup-person" dir="auto"></p><strong id="followup-task" dir="auto"></strong><p id="followup-due"></p>
+<div id="followup-actions"><button type="button" class="primary" id="followup-complete">Mark complete</button><button type="button" class="secondary" id="followup-reschedule">Reschedule</button></div>
+<form id="followup-form" hidden><label for="followup-date">New due date \xB7 Oman time</label>
+<div class="followup-presets" role="group" aria-label="Suggested dates"><button type="button" data-days="1">Tomorrow</button><button type="button" data-days="3">In 3 days</button><button type="button" data-days="7">In 1 week</button></div>
+<input type="date" id="followup-date" required><button class="primary" id="followup-save" type="submit">Save date</button></form>
+<p id="followup-error" role="alert"></p><a id="followup-enquiry">Open enquiry <i data-ui-arrow="right" aria-hidden="true"></i></a></dialog>
 <a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a>
 <section class="quote-queue" aria-labelledby="quotes-title"><div class="quote-heading"><h2 id="quotes-title">Quotes awaiting a decision</h2><a id="quotes-all" href="/admin/?view=enquiries&amp;filter=quotes${suffix}">View all</a></div><div id="quote-list" aria-busy="true"><p>Loading\u2026</p></div></section></section>
 <section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref("live", demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
@@ -2776,7 +2785,7 @@ async function loadInboxPage({ page, filter, q, scope, receipt }) {
 async function attentionRows(today, order = "priority") {
   async function read(group) {
     const query = visibleEnquiries();
-    query.set("select", "id,created_at,due_on,status,first_replied_at,details");
+    query.set("select", "id,created_at,updated_at,due_on,next_action,status,first_replied_at,details");
     if (group === "latest") {
       query.set("status", "neq.spam");
       query.set("order", "created_at.desc,id.desc");
@@ -2800,10 +2809,12 @@ async function attentionRows(today, order = "priority") {
     if (seen.has(row.id)) return false;
     seen.add(row.id);
     return true;
-  }).slice(0, 3).map(({ id, created_at, due_on, status, first_replied_at, details }) => ({
+  }).slice(0, 3).map(({ id, created_at, updated_at, due_on, next_action, status, first_replied_at, details }) => ({
     id,
     created_at,
+    updated_at,
     due_on,
+    next_action,
     status,
     first_replied_at,
     details: {
