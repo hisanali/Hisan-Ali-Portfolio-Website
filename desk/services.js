@@ -7,6 +7,36 @@
   const $ = (selector, root = page) => root.querySelector(selector);
   const $$ = (selector, root = page) => [...root.querySelectorAll(selector)];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  /* hero: before / after slider (a range input across the whole stage, so drag, tap and arrow keys all work) */
+  const ba = $('[data-ba]');
+  const baRange = ba && $('.ba-range', ba);
+  if (ba && baRange) {
+    const set = (value) => ba.style.setProperty('--ba', `${value}%`);
+    baRange.addEventListener('input', () => { ba.dataset.touched = '1'; set(baRange.value); });
+    /* a short sweep once it is on screen, to show that it moves */
+    if (!reducedMotion.matches && 'IntersectionObserver' in window) {
+      const sweep = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        sweep.disconnect();
+        const keys = [[0, 50], [700, 78], [1500, 26], [2300, 50]];
+        const startAt = performance.now();
+        const tick = (now) => {
+          if (ba.dataset.touched) return;
+          const t = now - startAt;
+          const i = keys.findIndex(([at]) => at > t);
+          if (i === -1) { set(50); return; }
+          const [t0, v0] = keys[i - 1], [t1, v1] = keys[i];
+          const k = (t - t0) / (t1 - t0), ease = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+          const value = v0 + (v1 - v0) * ease;
+          set(value); baRange.value = String(Math.round(value));
+          requestAnimationFrame(tick);
+        };
+        setTimeout(() => requestAnimationFrame(tick), 500);
+      }, { threshold: .5 });
+      sweep.observe(ba);
+    }
+  }
+
   const data = JSON.parse($('#sv-data')?.textContent || '{"goals":{},"services":{},"tools":{},"colors":{}}');
   const STORE_KEY = 'sv-brief-v1';
   const store = {
