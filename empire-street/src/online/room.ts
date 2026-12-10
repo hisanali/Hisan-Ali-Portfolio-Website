@@ -30,7 +30,7 @@ const food = new Set<ItemKind>(['burger','coffee','beans','croissant','dough','p
   'icecream','shake','popcorn','soda','smoothie','water','tray','bottle','noodles','boba','chocolate']);
 type FoodPass = { from: number; to: number };
 interface RoomPlayer {
-  actor: Player; info: Member; tag: HTMLElement; bubble: HTMLElement; reply?: HTMLButtonElement;
+  actor: Player; info: Member; tag: HTMLElement; arrow?: HTMLElement; bubble: HTMLElement; reply?: HTMLButtonElement;
   reaction?: Reaction; timer?: number; target: Position; poseTimeLeft: number;
 }
 function syncCarry(p: Player, items: PlayerState['carry']) {
@@ -135,6 +135,7 @@ export class OnlineRoom {
         member?.actor.stack.clear();
         clearTimeout(member?.timer);
         member?.tag.remove();
+        member?.arrow?.remove();
         this.members.delete(m.number);
         this.updateRoster();
       } else if (m.type === 'homeCar') {
@@ -368,7 +369,17 @@ export class OnlineRoom {
       tag.append(reply);
     }
     document.getElementById('float-layer')!.append(tag);
-    this.members.set(info.number, { actor, info, tag, bubble, reply, target: pose, poseTimeLeft: 0 });
+    let arrow: HTMLElement | undefined;
+    if (!me) {
+      arrow = document.createElement('span');
+      arrow.className = 'friend-direction';
+      arrow.style.color = OUTFITS[info.profile.outfit].color;
+      arrow.setAttribute('role', 'img');
+      arrow.setAttribute('aria-label', info.profile.name + ' is off screen');
+      arrow.hidden = true;
+      tag.after(arrow);
+    }
+    this.members.set(info.number, { actor, info, tag, arrow, bubble, reply, target: pose, poseTimeLeft: 0 });
     if (info.reaction && isReaction(info.reaction.id)) {
       this.showReaction(info.number, info.reaction.id, info.reaction.remaining);
       if (info.reaction.paired) this.members.get(info.number)!.reaction = undefined;
@@ -720,10 +731,26 @@ export class OnlineRoom {
       for (const args of this.scene.bubbles) bubbles.draw(...args);
     }
     const stage = this.game.stage;
-    for (const [n, { actor, tag, reply, reaction }] of this.members) {
+    for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) actor.draw(chars, dt);
       point.set(actor.x, actor.y + (actor.waterPose ? 1.53 : 1.9), actor.z).project(stage.camera);
       tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
+      if (arrow) {
+        arrow.hidden = !tag.hidden || !this.game.input.enabled;
+        if (!arrow.hidden) {
+          const dx = actor.x - this.game.player.x, dz = actor.z - this.game.player.z;
+          const cos = Math.cos(stage.yaw), sin = Math.sin(stage.yaw);
+          const right = dx * cos - dz * sin, down = (dx * sin + dz * cos) * Math.sin(stage.pitch);
+          // Reserve the right toolbar and leave room for several friends in the same direction.
+          const scale = Math.min((stage.width / 2 - (right > 0 ? 82 : 18)) / Math.max(Math.abs(right), 0.001),
+            (stage.height * 0.33) / Math.max(Math.abs(down), 0.001));
+          const horizontal = Math.abs(right * scale) > stage.width / 2 - (right > 0 ? 83 : 19);
+          const offset = (n - 3.5) * 13;
+          const x = stage.width / 2 + right * scale + (horizontal ? 0 : offset);
+          const y = stage.height / 2 + down * scale + (horizontal ? offset : 0);
+          arrow.style.transform = `translate(${Math.max(13, Math.min(stage.width - 13, x))}px,${y}px) translate(-50%,-50%) rotate(${Math.atan2(down, right)}rad)`;
+        }
+      }
       if (!tag.hidden) {
         if (n !== this.entry.welcome.number) {
           const label = tag.firstElementChild as HTMLButtonElement;
