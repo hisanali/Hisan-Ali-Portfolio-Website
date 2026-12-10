@@ -70,6 +70,8 @@ try {
       }
     }
     follow('opposite sidewalk into garden',[[26,11.8],[26,16.4],[26,27.25]],true);
+    for (const drive of [false,true]) follow(drive ? 'drive into Windward Kite Meadow' : 'walk to the kite cart',
+      [[199.5,6.8],[199.5,16.4],[199.5,25.3],[199.5,30.5]],drive);
     follow('open lawn beyond old garden edge',[[91.8,28],[91.8,38],[96.5,38]],true);
     const shop = g.sites.find(s => s.def.id === 'coffee');
     const block = (name,x,z,rot=0) => {

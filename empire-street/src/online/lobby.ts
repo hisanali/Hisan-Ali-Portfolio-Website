@@ -65,7 +65,7 @@ function connect(code: string, profile: Profile, resume: boolean, takeover: bool
       socket.close();
       reject(Error('The room took too long to answer. Try again.'));
     }, 15000);
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, takeover, glassworks:true, glassSales:true, railway: true, foodPass: true, bikeSeats: true, homeCars: true, houseBays: true }));
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, takeover, kiteMeadow:true, glassworks:true, glassSales:true, railway: true, foodPass: true, bikeSeats: true, homeCars: true, houseBays: true }));
     socket.onclose = (e) => {
       clearTimeout(timeout);
       if (e.code === PLAYER_CONNECTED) reject(new PlayerConnected());

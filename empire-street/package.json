@@ -43,7 +43,8 @@
     "test:across": "node scripts/acrosstest.mjs",
     "test:railway": "node scripts/railwaytest.mjs",
     "test:glassworks": "node scripts/glassworkstest.mjs",
-    "test:glass-sales": "node scripts/glassworkstest.mjs --sales"
+    "test:glass-sales": "node scripts/glassworkstest.mjs --sales",
+    "test:kites": "node scripts/kitemeadowtest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

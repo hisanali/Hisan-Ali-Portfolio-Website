@@ -95,6 +95,11 @@ export class OnlineRoom {
   }
 
   get glassSalesAvailable() { return this.entry.welcome.glassSales === true; }
+  get kitesAvailable() { return this.entry.welcome.kiteMeadow === true; }
+  kiteAction(action: 'borrow' | 'return') {
+    this.sendPose(true);
+    this.send({type:'kite', action});
+  }
   get glassAvailable() { return !!this.entry.welcome.glassworks; }
   get railwayAvailable() { return !!this.entry.welcome.railway; }
   get houseBays() { return this.entry.welcome.houseBays === true; }
@@ -154,6 +159,11 @@ export class OnlineRoom {
     socket.onmessage = (e) => {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
+      if (m.type === 'kite') {
+        const actor = this.members.get(m.number)?.actor;
+        if (actor) game.kites.receive(actor, m.kite ?? undefined, m.note);
+        return;
+      }
       if (m.type === 'glassworks') { game.glassworks.receive(m); return; }
       if (m.type === 'railway') { game.railway.receive(m); return; }
       if (m.type === 'picnic') { game.picnic.receive(m.state,m.by,m.action); return; }
@@ -415,6 +425,7 @@ export class OnlineRoom {
     };
     Object.assign(actor, pose);
     actor.waterPose = info.water;
+    actor.kite = info.kite;
     if (info.rest) actor.restAt(restById(info.rest));
     if (info.state) syncCarry(actor, info.state.carry);
     const tag = document.createElement('div');

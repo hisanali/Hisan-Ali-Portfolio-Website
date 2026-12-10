@@ -1,4 +1,5 @@
 import { restExit, type RestSpot } from '../config/rest';
+import type { BorrowedKite } from '../config/kites';
 import { seatedInGarden, swingAngle } from './garden-life';
 import * as THREE from 'three';
 import type { WaterPose } from './swimming';
@@ -40,6 +41,9 @@ export class Actor {
   mealTray = false;
   groceryBasket = false;
   picnicBag = false;
+  kite?: BorrowedKite;
+  kiteHand?: THREE.Vector3;
+  kiteLanding?: { kite: BorrowedKite; until: number };
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
@@ -200,6 +204,12 @@ export class Actor {
       pose.stride = this.stride;
       pose.carrying = this.groceryBasket || this.stack.count > 0;
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
+      if (this.kiteLanding && Date.now() >= this.kiteLanding.until) this.kiteLanding = undefined;
+      const holdingReel = !!(this.kite || this.kiteLanding);
+      if (holdingReel) {
+        pose.reach = 0.78 + 0.07 * Math.sin(this.phase);
+        this.kiteHand ??= new THREE.Vector3();
+      }
       pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
@@ -208,7 +218,7 @@ export class Actor {
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
-      chars.draw(this.x + side * Math.cos(this.rot), this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose);
+      chars.draw(this.x + side * Math.cos(this.rot), this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose, holdingReel ? this.kiteHand : undefined);
     }
     this.stackBase(tmp);
     this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.trainExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);

@@ -21,6 +21,7 @@ export interface PlayerState {
   carry: [string, ItemKind][];
 }
 export interface Member {
+  kite?: import('../config/kites').BorrowedKite;
   rest?: string;
   number: number;
   profile: Profile;
@@ -34,6 +35,7 @@ export interface Member {
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
+  kiteMeadow?: boolean;
   glassSales?: boolean;
   glassworks?: {state: import('../config/glassworks').GlassState; now:number};
   railway?: {state: import('../config/railway').RailwayState; now:number};

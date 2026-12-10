@@ -528,6 +528,11 @@ export class Hud {
           <div class="row-sub">${g.glassworks.salesAvailable?'Blow a vase at the bench. Sell it at the wrapping counter on the right.':'Blow and colour glass in the garden opposite Turbo Fuel.'}</div></div>
           <button class="buy go" data-act="travel" data-id="ember-glassworks" aria-label="Visit Ember Glassworks">${ICON.go}</button></div>`;
       }
+      if (g.kites.available) {
+        html += `<div class="row"><div class="row-main"><div class="row-title">Windward Kite Meadow</div>
+          <div class="row-sub">Opposite Thread &amp; Co. Pick a reel at either end of the cart.</div></div>
+          <button class="buy go" data-act="travel" data-id="windward-kites" aria-label="Visit Windward Kite Meadow">${ICON.go}</button></div>`;
+      }
       this.carRows = '';
       title = 'World Map';
       {

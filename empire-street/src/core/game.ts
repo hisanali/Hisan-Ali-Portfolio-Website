@@ -1,4 +1,6 @@
 import { Glassworks } from '../world/glassworks';
+import { KiteMeadow } from '../world/kite-meadow';
+import { KITE_CART, KITE_MAST } from '../config/kites';
 import { GLASSWORKS, glassBench } from '../config/glassworks';
 import { GardenRailway } from '../world/railway';
 import { RAIL } from '../config/railway';
@@ -91,6 +93,7 @@ export function testCodeAmount(text: string): number {
 export class Game {
   readonly gardenGames: GardenGames;
   readonly glassworks: Glassworks;
+  readonly kites: KiteMeadow;
   readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
@@ -229,6 +232,7 @@ export class Game {
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
     this.glassworks = new Glassworks(this,floatLayer);
+    this.kites = new KiteMeadow(this,floatLayer);
     this.railway = new GardenRailway(this,floatLayer);
     this.picnic = new BeachPicnic(this);
     this.gardenGames = new GardenGames(this,floatLayer);
@@ -980,7 +984,7 @@ export class Game {
     this.room?.leaveBicycle();
     this.home.leave();
     const benches = siteId === 'beach-benches';
-    const landmark = siteId === 'ember-glassworks' && this.glassworks.available ? glassBench : siteId === 'garden-railway' && this.railway.available ? this.railway.destination() : siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
+    const landmark = siteId === 'windward-kites' && this.kites.available ? KITE_CART : siteId === 'ember-glassworks' && this.glassworks.available ? glassBench : siteId === 'garden-railway' && this.railway.available ? this.railway.destination() : siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
     if (siteId === 'home' || siteId === 'beach-lane' || benches || landmark) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
@@ -1279,6 +1283,11 @@ export class Game {
 
   private rebuildCollision() {
     this.collision = [...this.street.obstacles];
+    if (this.kites.available) {
+      const {x,z}=KITE_CART;
+      this.collision.push({x0:x-1.41,x1:x+1.41,z0:z-.60,z1:z+.72},
+        {x0:KITE_MAST.x-.12,x1:KITE_MAST.x+.12,z0:KITE_MAST.z-.12,z1:KITE_MAST.z+.12});
+    }
     if (this.glassworks.available) {
       const {x,z}=GLASSWORKS;
       if (this.glassworks.salesAvailable) this.collision.push({x0:x+3.91,x1:x+5.75,z0:z+1.12,z1:z+2.11});
@@ -1767,6 +1776,7 @@ export class Game {
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);
+    this.kites.draw(this.chars, dt);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);

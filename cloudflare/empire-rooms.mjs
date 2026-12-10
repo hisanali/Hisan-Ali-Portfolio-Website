@@ -1,4 +1,5 @@
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
+import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
@@ -87,6 +88,28 @@ export class EmpireRoom {
       const a=ws.deserializeAttachment();
       if(a.glassworks)send(ws,{type:'glassworks',state:glassForClient(state,a.glassSales),now});
     }
+  }
+  setKite(socket, kite) {
+    const player = socket.deserializeAttachment();
+    socket.serializeAttachment({ ...player, kite });
+    this.broadcast({ type: 'kite', number: player.number, kite: kite ?? null });
+  }
+  kiteAction(socket, player, action) {
+    if (action === 'return') {
+      this.setKite(socket, undefined);
+      return;
+    }
+    if (action !== 'borrow') return;
+    const reply = note => send(socket, {type:'kite', number:player.number, kite:player.kite ?? null, note});
+    if (player.kite) return reply();
+    const members = this.sockets().map(ws => ws.deserializeAttachment());
+    if (!player.pose || !atKiteCart(player.pose) || player.pose.cycling || player.driver || player.rest ||
+        player.trainSeat || player.water || player.car?.driving || members.some(m => m.car?.guest === player.number)) {
+      return reply('Walk up to the kite cart.');
+    }
+    const style = nextKite(members.map(m => m.kite), player.pose.x);
+    if (!style) return reply('Both kites are out.');
+    this.setKite(socket, {style, launched:Date.now()});
   }
   alarm() { this.railway.sync(); }
   sockets() {
@@ -242,9 +265,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction, driver, bikeSeats, braking, car, water, rest } = s.deserializeAttachment();
+      const { number, profile, pose, reaction, driver, bikeSeats, braking, car, water, rest, kite } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, driver, bikeSeats, braking, car, water, rest, state: this.playerState(number),
+      return { number, profile, pose, driver, bikeSeats, braking, car, water, rest, kite, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -327,18 +350,19 @@ export class EmpireRoom {
       const oldSpot = restById(prior?.rest);
       const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, glassworks:m.glassworks===true, glassSales:m.glassSales===true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, kiteMeadow:m.kiteMeadow===true, glassworks:m.glassworks===true, glassSales:m.glassSales===true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       const picnic = this.picnicState();
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
-      send(s, { type: 'welcome', number, host, picnic, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      send(s, { type: 'welcome', number, host, picnic, kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
     if (!a.number) return;
+    if (m.type === 'kite' && a.kiteMeadow) return this.kiteAction(s, a, m.action);
     if (m.type === 'glassworks') { this.glassAction(s,a,m); return; }
     if (m.type === 'railway') { this.railway.act(s,a,m); return; }
     if (a.trainSeat && ['homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
@@ -389,6 +413,7 @@ export class EmpireRoom {
       const spot = restById(a.rest);
       const rest = spot && Math.hypot(x-spot.x,z-spot.z,y-spot.y)<.08 ? spot.id : undefined;
       s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car, rest });
+      if (a.kite && (!onKiteLawn(pose) || pose.cycling || water || car?.driving || rest)) this.setKite(s, undefined);
       this.broadcast({ type: 'pose', number: a.number, pose, braking, water, rest }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
