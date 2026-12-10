@@ -51,5 +51,6 @@
  "I can audit your affected clusters and prioritize fixes that impact visibility and leads.": "يمكنني تدقيق مجموعاتك المتأثرة وترتيب أولويات الإصلاحات التي تؤثر في الظهور والاستفسارات.",
  "Request Recovery Audit": "اطلب تدقيق التعافي",
  "Google Core Update Recovery Playbook: What to Fix First After <0>Ranking</0> <1>Drops</1>": "دليل التعافي من تحديثات جوجل الأساسية: ما الذي تصلحه أولًا بعد <1>تراجع</1> <0>الترتيب</0>",
- "Finished": "انتهيت"
+ "Finished": "انتهيت",
+ "Diagnose a Google ranking drop before you rewrite. Check search intent, overlapping pages and technical issues, then prioritise fixes and monitor affected pages.": "شخّص سبب تراجع ترتيب موقعك على جوجل قبل إعادة كتابة المحتوى. راجع نيّة البحث والصفحات المتشابهة والمشكلات التقنية، ثم رتّب الإصلاحات وتابع الصفحات المتأثرة."
 }

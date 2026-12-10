@@ -75,5 +75,7 @@
  "re:^(.+?) skipped — unsupported type\\.$": "تم تخطي $1، نوع غير مدعوم.",
  "re:^“(.+?)” isn’t a page number or range\\.$": "«$1» ليس رقم صفحة أو نطاقًا صحيحًا.",
  "re:^Page (.+?) doesn’t exist — this file has (.+?)\\.$": "الصفحة $1 غير موجودة، فهذا الملف يحتوي على $2.",
- "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2"
+ "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2",
+ "Batch Image Converter for JPG, PNG, WebP and AVIF": "تحويل صيغ الصور وتغيير حجمها دفعة واحدة",
+ "Resize a batch of images and compare file sizes before downloading. Save as JPG or PNG, or export to WebP and AVIF when your browser supports them.": "غيّر حجم مجموعة صور وقارن أحجام الملفات قبل تنزيلها. احفظ الصور بصيغة JPG أو PNG، أو اختر WebP وAVIF إذا كان متصفحك يدعمهما."
 }

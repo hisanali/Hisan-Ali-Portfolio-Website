@@ -63,5 +63,7 @@
  "re:^Ready to compress (.+?)\\.$": "جاهز لضغط $1.",
  "re:^Compressing page (.+?) of (.+?)$": "جارٍ ضغط الصفحة $1 من $2",
  "re:^Saved (.+?) — download started$": "تم توفير $1، وبدأ التنزيل",
- "re:^Compression failed: (.+?)$": "فشل الضغط: $1"
+ "re:^Compression failed: (.+?)$": "فشل الضغط: $1",
+ "Compress a PDF Online | Compare File Sizes Before Saving": "ضغط ملفات PDF ومقارنة حجم الملف قبل الحفظ",
+ "Reduce the size of a PDF for email or upload forms. Choose a compression level, compare the original and final sizes, and download the result.": "صغّر ملف PDF لإرساله بالبريد أو رفعه عبر النماذج. اختر مستوى الضغط، وقارن حجم الملف قبل الضغط وبعده، ثم نزّل النتيجة."
 }

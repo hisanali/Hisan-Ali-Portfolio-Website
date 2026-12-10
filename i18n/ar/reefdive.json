@@ -17,5 +17,7 @@
  "Out of air": "نفد الهواء",
  "Stung! Air -12": "لسعة! الهواء -12",
  "re:^Pearl \\+(.+?)(.+?)$": "لؤلؤة +$1$2",
- "re:^Every pearl with (.+?)% air to spare\\.$": "جمعت كل اللآلئ مع تبقي $1% من الهواء."
+ "re:^Every pearl with (.+?)% air to spare\\.$": "جمعت كل اللآلئ مع تبقي $1% من الهواء.",
+ "Reef Dive — Free 3D Browser Game | Hisan Ali": "لعبة الغوص بين الشعاب المرجانية | حسان علي",
+ "Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish, refill your air at the bubble vents and go deeper. A free 3D underwater game in your browser.": "قُد غواصة صغيرة واجمع اللآلئ بين الشعاب المرجانية. تفادَ قناديل البحر وجدّد الهواء عند الفقاعات لتغوص إلى أعماق أكبر."
 }

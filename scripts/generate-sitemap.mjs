@@ -1,8 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readSeoPages, indexablePages, escapeXml, projectRoot } from './seo-pages.mjs';
 
-const pages = indexablePages(await readSeoPages());
 // Use editorial dates from article data, never the build time or filesystem mtime.
 // Pages without a valid, non-future editorial date omit the optional lastmod.
 export function editorialLastModified(html, now = new Date()) {
@@ -25,9 +25,14 @@ export function editorialLastModified(html, now = new Date()) {
   }
   return dates.sort().at(-1);
 }
-const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page => {
-  const lastmod = editorialLastModified(page.html);
-  return `  <url><loc>${escapeXml(page.url)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
-}).join('\n')}\n</urlset>\n`;
-await writeFile(path.join(projectRoot, 'sitemap.xml'), xml);
-console.log(`Generated sitemap with ${pages.length} canonical, indexable pages`);
+export async function generateSitemap() {
+  const pages = indexablePages(await readSeoPages());
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page => {
+    const lastmod = editorialLastModified(page.html);
+    return `  <url><loc>${escapeXml(page.url)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
+  }).join('\n')}\n</urlset>\n`;
+  await writeFile(path.join(projectRoot, 'sitemap.xml'), xml);
+  console.log(`Generated sitemap with ${pages.length} canonical, indexable pages`);
+  return pages.map(page => new URL(page.url).pathname);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await generateSitemap();

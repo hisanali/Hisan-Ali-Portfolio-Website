@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile, copyFile, mkdir, rm, access } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
-import { isPublicAsset } from '../app/insights/security.ts';
+import { isPublicAsset, staticBuildExcludedDirectories } from '../app/insights/security.ts';
 
 import { withSiteActivity } from '../app/site-activity-shell.ts';
 
@@ -10,12 +10,11 @@ await build({entryPoints: ['scripts/portfolio-admin-entry.ts'], outfile: 'api/po
 await build({entryPoints: ['scripts/site-activity-entry.ts'], outfile: 'api/site-activity.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node24'});
 await build({entryPoints: ['scripts/contact-enquiry-entry.ts'], outfile: 'api/contact-enquiry.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node24'});
 const output = path.join(root, '.vercel', 'site-static');
-const internal = new Set(['app', 'components', 'api', 'server', 'scripts', 'node_modules', 'docs', 'tests', 'cloudflare', 'empire-street']);
 await rm(output, { recursive: true, force: true });
 let count = 0;
 async function copy(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || (!relative && directory === root && internal.has(entry.name))) continue;
+    if (entry.name.startsWith('.') || (!relative && directory === root && staticBuildExcludedDirectories.has(entry.name))) continue;
     const name = path.join(relative, entry.name);
     if (entry.isDirectory()) { await copy(path.join(directory, entry.name), name); continue; }
     if (!entry.isFile() || !isPublicAsset(name.split(path.sep)) || /(?:^|\.)config\.[cm]?js$/.test(entry.name)) continue;

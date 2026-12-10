@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
+import { parseSeoPage } from "./seo-pages.mjs";
 
 const root = process.cwd();
 const overrides = {
@@ -184,6 +185,10 @@ const authorSuffix = {
 const publishedKeys = new Set([
   "title",
   "description",
+  "ogTitle",
+  "twitterTitle",
+  "ogDescription",
+  "twitterDescription",
   "breadcrumb",
   "category",
   "heading",
@@ -198,14 +203,13 @@ for (const [slug, localizedOverrides] of Object.entries(overrides)) {
   const context = { window: {} };
   vm.runInNewContext(source, context);
   const config = context.window.blogLanguagePage;
-  const englishDescription =
-    /<meta\s+name="description"\s+content="([^"]*)"/i.exec(
-      await fs.readFile(htmlFile, "utf8"),
-    )?.[1] || "";
+  const { titles, descriptions } = parseSeoPage(await fs.readFile(htmlFile, "utf8"), "/blog/" + slug + "/");
+  const englishDescription = descriptions[0] || "";
+  const arabicCopy = JSON.parse(await fs.readFile(path.join(root, "desk/locale/ar/pages", "blog--" + slug + ".json"), "utf8"));
 
   for (const [locale, values] of Object.entries(localizedOverrides)) {
     Object.assign(config.translations[locale], values, {
-      title: values.heading + authorSuffix[locale],
+      title: (locale === "ar" && arabicCopy[titles[0]]) || values.heading + authorSuffix[locale],
       breadcrumb: values.category,
     });
     if (locale === "ml") {
@@ -221,6 +225,7 @@ for (const [slug, localizedOverrides] of Object.entries(overrides)) {
       );
     }
     const copy = config.translations[locale];
+    if (locale === "ar" && arabicCopy[englishDescription]) copy.description = arabicCopy[englishDescription];
     if (!copy.description) copy.description = englishDescription;
     for (const key of ["description", "authorName", "authorTitle", "authorBio", "relatedHeading", "ctaHeading", "ctaText", "ctaButton"]) {
       if (!copy[key] || /data-key=|ZXQ|ZXZ/.test(copy[key])) delete copy[key];
@@ -241,16 +246,6 @@ for (const [slug, localizedOverrides] of Object.entries(overrides)) {
     file,
     `window.blogLanguagePage = ${JSON.stringify(config, null, 2)};\n`,
   );
-
-  let html = await fs.readFile(htmlFile, "utf8");
-  if (!html.includes('hreflang="ar"')) {
-    html = html.replace(
-      /(<link rel="canonical" href="([^"]+)">)/,
-      (_, canonicalTag, canonicalUrl) =>
-        `${canonicalTag}\n    <link rel="alternate" hreflang="en" href="${canonicalUrl}">\n    <link rel="alternate" hreflang="ar" href="${canonicalUrl}?lang=ar">\n    <link rel="alternate" hreflang="ml" href="${canonicalUrl}?lang=ml">\n    <link rel="alternate" hreflang="hi" href="${canonicalUrl}?lang=hi">\n    <link rel="alternate" hreflang="x-default" href="${canonicalUrl}">`,
-    );
-    await fs.writeFile(htmlFile, html);
-  }
 }
 
 console.log(`Reviewed visible titles and terminology for ${Object.keys(overrides).length} blogs.`);

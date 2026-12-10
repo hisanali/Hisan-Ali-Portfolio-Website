@@ -101,8 +101,41 @@
     }
     for (const child of node.childNodes) visit(child);
   }
+  function localizeHead() {
+    const arabic = text => /[ء-ي]/.test(text);
+    const name = translate(document.title);
+    if (arabic(name)) {
+      document.title = name;
+      for (const tag of document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]')) tag.content = name;
+    }
+
+    let description = document.querySelector('meta[name="description"]');
+    if (!description) {
+      if (!page['@seoDescription']) return;
+      description = document.createElement('meta');
+      description.name = 'description';
+      document.head.append(description);
+    }
+    let summary = translate(description.content);
+    if (!arabic(summary) && page['@seoDescription']) summary = page['@seoDescription'];
+    if (!arabic(summary)) {
+      // The article intro is already translated. Use editorial text only, never form or visitor content.
+      const content = document.querySelector('.blog-post-content,main article');
+      for (const p of content?.querySelectorAll('p') || []) {
+        if (p.closest('aside,nav,footer,form,[contenteditable],.blog-post-meta')) continue;
+        const text = p.textContent.replace(/\s+/g, ' ').trim();
+        if (text.length < 32 || !arabic(text)) continue;
+        summary = text.match(/^.{32,200}?[.!؟](?:\s|$)/)?.[0].trim() || text;
+        break;
+      }
+    }
+    if (arabic(summary)) {
+      description.content = summary;
+      for (const tag of document.querySelectorAll('meta[property="og:description"],meta[name="twitter:description"]')) tag.content = summary;
+    }
+  }
+
   if (!native) {
-    document.title = translate(document.title);
     root.lang = 'ar';
     root.dir = 'rtl';
     const sheet = document.createElement('link');
@@ -112,6 +145,7 @@
   }
   setSwitches('en');
   visit(document.body);
+  if (!native) localizeHead();
   document.dispatchEvent(new Event('portfolio:arabic-ready'));
   const observer = new MutationObserver(records => {
     for (const record of records) {

@@ -62,5 +62,7 @@
  "re:^(.+?) skipped — unsupported type\\.$": "تم تخطي $1: نوع غير مدعوم.",
  "re:^“(.+?)” isn’t a page number or range\\.$": "«$1» ليس رقم صفحة أو نطاقًا صحيحًا.",
  "re:^Page (.+?) doesn’t exist — this file has (.+?)\\.$": "الصفحة $1 غير موجودة، فهذا الملف يحتوي على $2.",
- "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2"
+ "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2",
+ "PDF to Image Converter | Export Pages as PNG, JPG or WebP": "تحويل صفحات PDF إلى صور PNG أو JPG أو WebP",
+ "Convert selected PDF pages or an entire document into images. Choose the format and resolution, then download individual pages or a ZIP file.": "حوّل صفحات محددة من ملف PDF أو المستند كاملاً إلى صور. اختر الصيغة والدقة، ثم نزّل كل صورة على حدة أو اجمع الصور في ملف ZIP."
 }

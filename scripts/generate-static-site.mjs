@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applyDeskShell } from '../app/desk-shell.ts';
 import { prepareInteriorPage } from '../app/page-renderer.ts';
+import { generateSitemap } from './generate-sitemap.mjs';
 import { articles, insightMaps } from '../app/insights-catalog.ts';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -72,9 +73,9 @@ if (unlisted.length) console.warn(`Insights hub: add these articles to app/insig
 // The Ctrl/⌘ K site search reads desk/find.json; see app/find-index.ts.
 const { buildFindIndex } = await import('../app/find-index.ts');
 const { readFileSync } = await import('node:fs');
-const sitemapPaths = [...(await readFile(path.join(projectRoot, 'sitemap.xml'), 'utf8')).matchAll(/<loc>https:\/\/hisanali\.com(\/[^<]*)<\/loc>/g)].map((match) => match[1]);
+const sitemapPaths = await generateSitemap();
 const findIndex = buildFindIndex(sitemapPaths, (pathname) => {
-  try { return readFileSync(path.join(projectRoot, pathname, 'index.html'), 'utf8'); } catch { return ''; }
+  try { return readFileSync(path.join(projectRoot, pathname.endsWith('/') ? pathname + 'index.html' : pathname + '.html'), 'utf8'); } catch { return ''; }
 });
 await writeFile(path.join(projectRoot, 'desk', 'find.json'), findIndex, 'utf8');
 console.log(`Site search: ${JSON.parse(findIndex).length} entries, ${(findIndex.length / 1024).toFixed(0)} KB`);

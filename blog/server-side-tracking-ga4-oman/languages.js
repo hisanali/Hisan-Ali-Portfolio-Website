@@ -20,7 +20,7 @@ window.blogLanguagePage = {
     },
     "hi": {
       "title": "GA4 के लिए सर्वर-साइड ट्रैकिंग: ओमान के बिज़नेस के लिए ज़रूरी प्राइवेसी-फ़र्स्ट मेज़रमेंट अपग्रेड | हिसान अली",
-      "description": "Learn when server-side tagging and Consent Mode improve analytics quality, privacy controls, and ad measurement, and what Oman businesses should set up first.",
+      "description": "ओमान में GA4 के लिए सर्वर-साइड टैगिंग और Consent Mode की भूमिका समझें। देखें कि मापन की गुणवत्ता और गोपनीयता सेटिंग जाँचने की शुरुआत कहाँ करें।",
       "breadcrumb": "एनालिटिक्स और मेज़रमेंट",
       "category": "एनालिटिक्स और मेज़रमेंट",
       "heading": "GA4 के लिए सर्वर-साइड ट्रैकिंग: ओमान के बिज़नेस के लिए ज़रूरी प्राइवेसी-फ़र्स्ट मेज़रमेंट अपग्रेड",

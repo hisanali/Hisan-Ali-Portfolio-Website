@@ -20,7 +20,7 @@ window.blogLanguagePage = {
     },
     "hi": {
       "title": "ChatGPT, Gemini, Perplexity और Google AI Overviews में अपनी वेबसाइट को कैसे दिखाएँ | हिसान अली",
-      "description": "A practical guide to AI search visibility: what ChatGPT, Gemini, Perplexity, and Google AI Overviews notice, cite, and summarize from your website.",
+      "description": "जानें कि ChatGPT, Gemini, Perplexity और Google AI Overviews में आपकी सामग्री को खोजने और स्रोत के रूप में समझने में किन बातों से मदद मिलती है।",
       "breadcrumb": "AI सर्च विज़िबिलिटी",
       "category": "AI सर्च विज़िबिलिटी",
       "heading": "ChatGPT, Gemini, Perplexity और Google AI Overviews में अपनी वेबसाइट को कैसे दिखाएँ",

@@ -20,7 +20,7 @@ window.blogLanguagePage = {
     },
     "hi": {
       "title": "ओमान में मार्केटिंग डेटा गोपनीयता: सहमति, CRM, ईमेल और WhatsApp गाइड | हिसान अली",
-      "description": "A plain-English guide to Oman’s Personal Data Protection rules for marketers, covering written consent, privacy notices, opt-outs, CRM lists, forms, email and WhatsApp.",
+      "description": "ओमान में मार्केटिंग के लिए व्यक्तिगत डेटा का इस्तेमाल करते समय लिखित सहमति, गोपनीयता सूचना और ईमेल, CRM तथा WhatsApp में ग्राहक की पसंद दर्ज करने की प्रक्रिया समझें।",
       "breadcrumb": "डेटा गोपनीयता",
       "category": "डेटा गोपनीयता",
       "heading": "ओमान में मार्केटिंग डेटा गोपनीयता: सहमति, CRM, ईमेल और WhatsApp गाइड",

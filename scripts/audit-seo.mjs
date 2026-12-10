@@ -1,66 +1,38 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { readSeoPages, indexablePages, attributes, decode, projectRoot, siteOrigin } from './seo-pages.mjs';
+import { blocksIndexing, collectionErrors, crawlErrors, decode, indexablePages, pageErrors, projectRoot, readSeoPages, siteOrigin } from './seo-pages.mjs';
 
 const pages = await readSeoPages();
 const indexable = indexablePages(pages);
-const errors = [];
-const titles = new Map();
-const descriptions = new Map();
-const redirects = JSON.parse(await readFile(path.join(projectRoot, 'vercel.json'), 'utf8')).redirects;
+const errors = collectionErrors(indexable);
+const { redirects } = JSON.parse(await readFile(path.join(projectRoot, 'vercel.json'), 'utf8'));
+const redirectPaths = new Set(redirects.filter(rule => !rule.has && !rule.source.includes(':')).map(rule => rule.source.replace(/\/$/, '')));
+const images = new Set();
 for (const page of pages) {
-  const fail = message => errors.push(`${page.url}: ${message}`);
-  const redirected = redirects.some(rule => !rule.has && !rule.source.includes(':') && rule.source.replace(/\/$/, '') === new URL(page.url).pathname.replace(/\/$/, ''));
-  if (redirected || /\bnoindex\b/i.test(page.robots)) continue;
-  if (page.canonicals.length !== 1 || page.canonicals[0] !== page.url) fail('Expected one self-referencing canonical');
-  const titleTags = [...page.head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
-  const title = decode(titleTags[0]?.[1]?.trim());
-  const descriptionTags = page.metas.filter(meta => meta.name === 'description');
-  const description = descriptionTags[0]?.content?.trim();
-  if (titleTags.length !== 1 || !title) fail('Expected one nonempty title');
-  if (descriptionTags.length !== 1 || !description) fail('Expected one nonempty description');
-  for (const [value, seen, label] of [[title, titles, 'title'], [description, descriptions, 'description']]) {
-    if (value && seen.has(value)) fail(`Duplicate ${label} with ${seen.get(value)}`);
-    seen.set(value, page.url);
-  }
-  const visibleMarkup = page.html.replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, '').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
-  if ([...visibleMarkup.matchAll(/<h1\b/gi)].length !== 1) fail('Expected one main heading outside inactive templates');
-  for (const match of page.html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try { JSON.parse(match[1]); } catch { fail('Invalid JSON-LD'); }
-  }
-}
-// Dedicated Arabic URLs and their English counterparts must agree on both targets.
-const pagesByUrl = new Map(indexable.map(page => [page.url, page]));
-const arabicPages = indexable.filter(page => new URL(page.url).pathname.startsWith('/ar/'));
-function alternateUrls(page, language) {
-  return [...page.head.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0]))
-    .filter(tag => tag.rel === 'alternate' && tag.hreflang === language).map(tag => tag.href);
-}
-for (const arabic of arabicPages) {
-  const [englishUrl] = alternateUrls(arabic, 'en');
-  const english = pagesByUrl.get(englishUrl);
-  if (!english || english.url === arabic.url) {
-    errors.push(arabic.url + ': missing indexable English counterpart');
+  if (redirectPaths.has(new URL(page.url).pathname.replace(/\/$/, '')) || blocksIndexing(page.robots)) {
+    if (page.titles.length !== 1 || !page.titles[0]) errors.push(page.url + ': expected one nonempty title');
+    if (page.descriptions.length !== 1 || !page.descriptions[0]) errors.push(page.url + ': expected one nonempty description');
     continue;
   }
-  for (const page of [arabic, english]) {
-    for (const [lang, target] of [['ar', arabic.url], ['en', english.url]]) {
-      const urls = alternateUrls(page, lang);
-      if (urls.length !== 1 || urls[0] !== target) errors.push(page.url + ': incorrect ' + lang + ' alternate for ' + arabic.url);
-    }
-  }
+  for (const issue of pageErrors(page)) errors.push(page.url + ': ' + issue);
+  for (const image of page.images.filter(url => url.startsWith(siteOrigin + '/'))) images.add(image);
+}
+for (const image of images) {
+  const file = path.join(projectRoot, decodeURIComponent(new URL(image).pathname));
+  if (!(await stat(file).catch(() => null))?.isFile()) errors.push('Missing social preview image: ' + image);
 }
 const sitemap = await readFile(path.join(projectRoot, 'sitemap.xml'), 'utf8');
 const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => decode(match[1]));
-try {
-  assert.deepEqual([...urls].sort(), indexable.map(page => page.url).sort());
-  assert.equal(new Set(urls).size, urls.length);
-  for (const rule of redirects.filter(rule => !rule.has && !rule.source.includes(':'))) {
-    assert(!urls.some(url => new URL(url).pathname.replace(/\/$/, '') === rule.source.replace(/\/$/, '')), `Redirect in sitemap: ${rule.source}`);
-  }
-} catch (error) { errors.push(`Sitemap coverage: ${error.message}`); }
+const expected = new Set(indexable.map(page => page.url));
+const listed = new Set(urls);
+if (listed.size !== urls.length) errors.push('Duplicate URL in sitemap');
+for (const url of expected) if (!listed.has(url)) errors.push('Missing from sitemap: ' + url);
+for (const url of listed) {
+  if (!expected.has(url)) errors.push('Unexpected sitemap entry: ' + url);
+  if (redirectPaths.has(new URL(url).pathname.replace(/\/$/, ''))) errors.push('Redirect in sitemap: ' + url);
+}
 const robots = await readFile(path.join(projectRoot, 'robots.txt'), 'utf8');
-if (!robots.includes(`Sitemap: ${siteOrigin}/sitemap.xml`)) errors.push('robots.txt must reference the canonical sitemap');
+errors.push(...crawlErrors(robots, listed));
+if (!robots.includes('Sitemap: ' + siteOrigin + '/sitemap.xml')) errors.push('robots.txt must reference the canonical sitemap');
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-else console.log(`SEO checks passed: ${indexable.length} indexable pages; unique titles/descriptions, canonicals, headings, JSON-LD, and sitemap coverage.`);
+else console.log('SEO checks passed for ' + indexable.length + ' indexable pages, ' + images.size + ' social preview images and all public HTML exclusions.');

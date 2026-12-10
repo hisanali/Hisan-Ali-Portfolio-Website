@@ -20,7 +20,7 @@ window.blogLanguagePage = {
     },
     "hi": {
       "title": "ओमान में WhatsApp कॉमर्स 2026: चैट पूछताछ से मापने योग्य बिक्री तक | हिसान अली",
-      "description": "A practical WhatsApp commerce guide for Oman businesses covering catalogues, click-to-chat ads, AI assistance, human handoff, consent, order workflows and measurement.",
+      "description": "ओमान में WhatsApp से बिक्री के लिए कैटलॉग और क्लिक-टू-चैट विज्ञापन तैयार करें। जानें कि स्वचालित जवाब के बाद बातचीत कब कर्मचारी को सौंपें और कौन से नतीजे मापें।",
       "breadcrumb": "कन्वर्सेशनल कॉमर्स",
       "category": "कन्वर्सेशनल कॉमर्स",
       "heading": "ओमान में WhatsApp कॉमर्स 2026: चैट पूछताछ से मापने योग्य बिक्री तक",

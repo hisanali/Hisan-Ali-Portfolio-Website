@@ -22,6 +22,8 @@
     }
   ],
   "redirects": [
+    { "source": "/home-desk", "destination": "/", "permanent": true },
+    { "source": "/home-desk/", "destination": "/", "permanent": true },
     {
       "source": "/blog/local-seo-muscat-businesses/",
       "has": [{ "type": "query", "key": "lang", "value": "ar" }],
@@ -238,7 +240,7 @@
     }
   ],
   "framework": null,
-  "buildCommand": "npm run build:games && npm run build:evermile && npm run build:cube && node scripts/generate-static-site.mjs && npm run seo:sitemap && npm run seo:audit && node scripts/build-static-output.mjs",
+  "buildCommand": "npm run build:games && npm run build:evermile && npm run build:cube && npm ci --prefix empire-street --no-audit --no-fund && npm run --prefix empire-street build && node scripts/generate-static-site.mjs && npm run seo:audit && node scripts/build-static-output.mjs",
   "outputDirectory": ".vercel/site-static",
   "functions": {
     "api/portfolio-admin.mjs": {

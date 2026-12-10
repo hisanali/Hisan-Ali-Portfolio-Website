@@ -20,7 +20,7 @@ window.blogLanguagePage = {
     },
     "hi": {
       "title": "छोटे बिज़नेस के लिए Step-by-Step SEO Audit Checklist | हिसान अली",
-      "description": "A practical SEO audit checklist for small businesses covering crawlability, content, internal links, and local visibility.",
+      "description": "छोटे कारोबार की वेबसाइट के लिए जाँच-सूची। देखें कि सर्च इंजन किन पेजों तक पहुँच सकते हैं, सामग्री और अंदरूनी लिंक कैसे सुधारें और स्थानीय खोज में क्या जाँचें।",
       "breadcrumb": "SEO ऑडिट",
       "category": "SEO ऑडिट",
       "heading": "छोटे बिज़नेस के लिए Step-by-Step SEO Audit Checklist",

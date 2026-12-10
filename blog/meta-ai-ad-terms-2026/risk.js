@@ -1,11 +1,5 @@
 (() => {
   'use strict';
-  const days = document.getElementById('ma-days'), box = document.querySelector('.ma-count');
-  if (days && box) {
-    const left = Math.ceil((Date.parse(box.dataset.deadline) - Date.now()) / 864e5);
-    if (left > 0) days.textContent = left;
-    else { days.textContent = 'Now'; box.querySelector('.ma-count-l').textContent = 'The new terms apply. Keep auditing monthly.'; }
-  }
   const form = document.getElementById('ma-check');
   const out = document.getElementById('ma-check-result');
   if (!form || !out) return;

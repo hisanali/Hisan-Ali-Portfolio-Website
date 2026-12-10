@@ -74,5 +74,7 @@
  "re:^(.+?) skipped — only images can be added\\.$": "تم تخطي $1: يمكن إضافة الصور فقط.",
  "re:^Ready: (.+?), one image per page\\.$": "جاهز: $1، صورة واحدة في كل صفحة.",
  "re:^Adding image (.+?) of (.+?)$": "جارٍ إضافة الصورة $1 من $2",
- "re:^Couldn’t create the PDF: (.+?)$": "تعذّر إنشاء ملف PDF: $1"
+ "re:^Couldn’t create the PDF: (.+?)$": "تعذّر إنشاء ملف PDF: $1",
+ "Image to PDF Converter | Combine Photos into One PDF": "تحويل الصور إلى PDF | جمع الصور في ملف واحد",
+ "Combine photos, scans and screenshots into a single PDF. Arrange and rotate the images, set the page size and margins, then save the file on your device.": "اجمع الصور والمستندات الممسوحة ولقطات الشاشة في ملف PDF واحد. رتّب الصور ودوّرها، وحدّد حجم الصفحات وهوامشها، ثم احفظ الملف على جهازك."
 }

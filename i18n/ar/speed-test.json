@@ -41,5 +41,8 @@
  "<0>LCP:</0> Largest Contentful Paint - time until the main content is visible.": "<0>LCP:</0> أكبر عرض للمحتوى - الوقت حتى يظهر المحتوى الرئيسي.",
  "<0>CLS:</0> Cumulative Layout Shift - visual stability score (lower is better).": "<0>CLS:</0> الإزاحة التراكمية للتخطيط - درجة الثبات البصري (الأقل أفضل).",
  "<0>TBT:</0> Total Blocking Time - how long scripts block interaction.": "<0>TBT:</0> إجمالي وقت الحظر - المدة التي تعيق فيها السكربتات التفاعل.",
- "<0>Speed Index:</0> how quickly content is visually displayed.": "<0>مؤشر السرعة:</0> مدى سرعة عرض المحتوى بصريًا."
+ "<0>Speed Index:</0> how quickly content is visually displayed.": "<0>مؤشر السرعة:</0> مدى سرعة عرض المحتوى بصريًا.",
+ "Website Speed Test | Mobile and Desktop Lighthouse Scores": "اختبار سرعة الموقع | نتائج Lighthouse للهاتف والحاسوب",
+ "Run a PageSpeed Insights test for a URL. Compare mobile and desktop Lighthouse scores, loading times and layout shifts, then review suggested fixes.": "أدخل رابط الصفحة لفحصها بأداة PageSpeed Insights. قارن نتائج Lighthouse للهاتف والحاسوب، وراجع وقت التحميل وتغيّر التخطيط والإصلاحات المقترحة.",
+ "Enter a URL to compare mobile and desktop Lighthouse results.": "أدخل رابط الصفحة لمقارنة نتائج Lighthouse على الهاتف والحاسوب."
 }

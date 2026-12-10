@@ -75,5 +75,7 @@
  "re:^(.+?) skipped — unsupported type\\.$": "تم تخطي $1، نوع غير مدعوم.",
  "re:^“(.+?)” isn’t a page number or range\\.$": "«$1» ليس رقم صفحة أو نطاقًا صحيحًا.",
  "re:^Page (.+?) doesn’t exist — this file has (.+?)\\.$": "الصفحة $1 غير موجودة، فهذا الملف يحتوي على $2.",
- "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2"
+ "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2",
+ "Favicon Generator | Create ICO, App Icons and HTML Tags": "إنشاء أيقونة للموقع وملفات ICO وأيقونات التطبيقات",
+ "Turn a logo, letter or emoji into a favicon. Preview your icon, then download the ICO and app icons with the HTML tags for your website.": "حوّل شعاراً أو حرفاً أو رمزاً تعبيرياً إلى أيقونة لموقعك. عاين النتيجة ثم نزّل ملف ICO وأيقونات التطبيقات مع وسوم HTML اللازمة لإضافتها إلى موقعك."
 }

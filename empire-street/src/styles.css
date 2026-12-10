@@ -309,7 +309,7 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
   background: radial-gradient(120% 80% at 50% 20%, #ffd9a0 0%, #ff9f6b 45%, #ef5b45 100%); color: #fff; transition: opacity 0.35s;
 }
 #boot.out { opacity: 0; pointer-events: none; }
-.boot-logo { font-size: clamp(44px, 13vw, 76px); font-weight: 900; line-height: 0.92; letter-spacing: -0.02em; text-shadow: 0 5px 0 #b93c2a, 0 12px 26px rgba(90, 20, 10, 0.35); }
+.boot-logo { margin: 0; font-size: clamp(44px, 13vw, 76px); font-weight: 900; line-height: 0.92; letter-spacing: -0.02em; text-shadow: 0 5px 0 #b93c2a, 0 12px 26px rgba(90, 20, 10, 0.35); }
 .boot-logo span { display: block; color: #fff2c2; }
 .boot-tag { margin: 14px 0 26px; font-size: 15px; font-weight: 700; opacity: 0.95; }
 .boot-play {

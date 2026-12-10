@@ -68,5 +68,7 @@
  "re:^(.+?) skipped — unsupported type\\.$": "تم تخطي $1، نوع غير مدعوم.",
  "re:^“(.+?)” isn’t a page number or range\\.$": "«$1» ليس رقم صفحة أو نطاقًا صحيحًا.",
  "re:^Page (.+?) doesn’t exist — this file has (.+?)\\.$": "الصفحة $1 غير موجودة، فهذا الملف يحتوي على $2.",
- "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2"
+ "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2",
+ "Merge PDF Files Online | Select, Rotate and Reorder Pages": "دمج ملفات PDF وترتيب صفحاتها وتدويرها",
+ "Combine pages from several PDFs into one document. Choose the pages to keep, change their order and rotate scans before saving the merged PDF.": "اجمع صفحات من عدة ملفات PDF في مستند واحد. اختر الصفحات التي تريد الاحتفاظ بها، وغيّر ترتيبها ودوّر الصفحات الممسوحة قبل حفظ الملف."
 }

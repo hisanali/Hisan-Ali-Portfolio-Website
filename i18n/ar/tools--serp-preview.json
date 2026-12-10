@@ -70,5 +70,7 @@
  "re:^(.+?) skipped — unsupported type\\.$": "تم تخطي $1: نوع غير مدعوم.",
  "re:^“(.+?)” isn’t a page number or range\\.$": "«$1» ليس رقم صفحة أو نطاقًا صحيحًا.",
  "re:^Page (.+?) doesn’t exist — this file has (.+?)\\.$": "الصفحة $1 غير موجودة، فهذا الملف يحتوي على $2.",
- "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2"
+ "re:^Page (.+?) of (.+?)$": "الصفحة $1 من $2",
+ "Google Search Snippet Preview | Title and Description": "معاينة نتيجة بحث جوجل | عنوان الصفحة ووصفها",
+ "Preview a possible Google search result on mobile and desktop. Compare title and description widths, spot potential cutoffs and see highlighted keywords.": "شاهد كيف قد تبدو نتيجة صفحتك في بحث جوجل على الهاتف والحاسوب. قارن عرض العنوان والوصف، وتحقّق من مواضع اقتطاع النص والكلمات المميّزة."
 }

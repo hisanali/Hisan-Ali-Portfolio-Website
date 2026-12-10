@@ -402,5 +402,7 @@
  "re:^Round (.+?) / 10$": "الجولة $1 / 10",
  "re:^Not quite — it was “(.+?)”\\.$": "ليس تمامًا، الإجابة كانت «$1».",
  "re:^Skipped — the word was “(.+?)”\\.$": "تم التخطي، الكلمة كانت «$1».",
- "re:^The ink was (.+?)\\.$": "لون الحبر كان $1."
+ "re:^The ink was (.+?)\\.$": "لون الحبر كان $1.",
+ "Free Browser Games | Driving, Football, Chess and More": "ألعاب متصفح مجانية | قيادة وكرة قدم وشطرنج",
+ "Drive through the city in Afterdark, play a 3D football match or invite a friend to chess. Explore the arcade and interactive 3D worlds in your browser.": "تجوّل بالسيارة في مدينة أفتر دارك، أو العب مباراة كرة قدم ثلاثية الأبعاد، أو ادعُ صديقاً إلى لعبة شطرنج. اكتشف أيضاً ألعاب الأركيد والعوالم التفاعلية في متصفحك."
 }

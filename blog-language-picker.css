@@ -33,6 +33,10 @@
     font-size: 1rem;
 }
 
+.blog-post-hero:has(.language-picker-button[aria-expanded="true"]) {
+    z-index: 2;
+}
+
 .language-picker {
     position: relative;
     direction: ltr;

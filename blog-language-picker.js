@@ -117,12 +117,13 @@
         });
 
         var copy = language === "en" ? original : Object.assign({}, original, localized || {});
+        var social = localized || original;
         document.title = copy.title;
         setMeta('meta[name="description"]', copy.description);
-        setMeta('meta[property="og:title"]', copy.ogTitle || copy.heading);
-        setMeta('meta[property="og:description"]', copy.ogDescription || copy.description);
-        setMeta('meta[name="twitter:title"]', copy.twitterTitle || copy.heading);
-        setMeta('meta[name="twitter:description"]', copy.twitterDescription || copy.description);
+        setMeta('meta[property="og:title"]', social.ogTitle || copy.heading);
+        setMeta('meta[property="og:description"]', social.ogDescription || copy.description);
+        setMeta('meta[name="twitter:title"]', social.twitterTitle || social.ogTitle || copy.heading);
+        setMeta('meta[name="twitter:description"]', social.twitterDescription || copy.description);
         setText(".blog-post-header .breadcrumb span", copy.breadcrumb);
         setText(".blog-post-header .blog-category", copy.category);
         setText(".blog-post-header h1", copy.heading);

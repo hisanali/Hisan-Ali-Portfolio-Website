@@ -2,7 +2,7 @@ import { readFile, realpath } from 'fs/promises';
 import path from 'path';
 import { withSiteActivity } from '../site-activity-shell';
 import { prepareInteriorPage } from '../page-renderer';
-import { isPublicAsset } from '../insights/security';
+import { isPublicAsset, staticBuildExcludedDirectories } from '../insights/security';
 
 type Params = {
   params: {
@@ -18,7 +18,7 @@ function contentTypeFor(filePath: string): string {
   if (ext === '.js') return 'application/javascript; charset=utf-8';
   if (ext === '.json') return 'application/json; charset=utf-8';
   if (ext === '.xml') return 'application/xml; charset=utf-8';
-  if (ext === '.txt') return 'text/plain; charset=utf-8';
+  if (ext === '.txt' || ext === '.md') return 'text/plain; charset=utf-8';
   if (ext === '.svg') return 'image/svg+xml';
   if (ext === '.png') return 'image/png';
   if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
@@ -63,6 +63,9 @@ export async function GET(request: Request, { params }: Params) {
     path.join(root, ...cleanSegments, 'index.html'),
     path.join(root, ...cleanSegments)
   ];
+  if (!path.extname(cleanSegments[cleanSegments.length - 1]) && !staticBuildExcludedDirectories.has(cleanSegments[0])) {
+    candidates.push(path.join(root, ...cleanSegments) + '.html');
+  }
 
   for (const candidate of candidates) {
     const normalized = path.normalize(candidate);

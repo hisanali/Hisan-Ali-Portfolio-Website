@@ -163,6 +163,14 @@ for k in ORDER:
     page(path, c['title'], c['desc'], strip(c['h1']), body, f'{c["accent"]} gc-guide', ld, extra_head=alt)
 
 # ---------- Country calendars 2027 ----------
+CALENDAR_DESCRIPTIONS = {
+    'ksa': 'Plan 2027 campaigns in Saudi Arabia around Ramadan, Founding Day and Saudi National Day. See the preparation windows for offers, creative and media.',
+    'uae': 'Build a 2027 UAE campaign calendar around Dubai Shopping Festival, Ramadan and Eid Al Etihad. See when to prepare retail offers and launch ads.',
+    'qatar': 'Map out 2027 campaigns in Qatar around National Sport Day, Ramadan and Qatar National Day. Use the planning windows to prepare offers and schedule ads.',
+    'kuwait': 'Schedule Kuwait campaigns for Hala February, National Day, Liberation Day and Ramadan in 2027. See which retail offers to prepare and when to start.',
+    'bahrain': 'Plan 2027 campaigns in Bahrain around Ramadan, the Bahrain Grand Prix and National Day. Find preparation windows for retail promotions and event campaigns.',
+}
+
 QUARTERS = [('Q1', 'Jan–Mar', 'Ramadan (expected from ~8 February) and Eid al-Fitr (~10 March) dominate. Move ad schedules to evenings, plan Eid delivery cut-offs, and treat national days that fall in Ramadan with a calmer tone.'),
             ('Q2', 'Apr–Jun', 'A post-Eid reset in April, then Eid al-Adha (~16 May) and the start of summer. Good months for retention, reviews and testing new offers.'),
             ('Q3', 'Jul–Sep', 'Summer travel lowers activity in many cities; back to school in late August or September brings a sharp spike for retail, education and transport.'),
@@ -173,7 +181,7 @@ for k in ORDER:
     rows = ''.join(f'<tr><td><strong>{e(d)}</strong></td><td>{e(t)}</td><td>{e(w)}</td></tr>' for d, t, w in country_dates(c))
     qs = ''.join(f'<div class="gc-q"><span>{q}</span><b>{m}</b><small>{e(t)}</small></div>' for q, m, t in QUARTERS)
     title = f'{c["name"]} Marketing Calendar 2027: Key Dates & Campaign Planner | Hisan Ali'
-    desc = f'The {c["name"]} marketing calendar 2027: Ramadan, Eid, national days and the key sales moments in {c["the"]}, with when to start planning each campaign.'
+    desc = CALENDAR_DESCRIPTIONS[k]
     faq = [(f'When is Ramadan 2027 in {c["the"]}?', 'Ramadan 1448 is expected to begin around 8 February 2027, with Eid al-Fitr around 10 March 2027, subject to the official moon sighting.'),
            (f'What are the biggest marketing moments in {c["the"]} in 2027?', 'Ramadan and Eid al-Fitr in Q1, Eid al-Adha in May, back to school in late summer, and the November and December cluster of sales and national celebrations.'),
            ('How early should I plan GCC campaigns?', 'Plan Ramadan campaigns three to four months ahead, and other peaks about two to three months ahead, warming up audiences four to six weeks before each one.')]
@@ -255,6 +263,11 @@ body = hero(crumbs(items), 'GCC · Comparison', 'Digital Marketing in the GCC: <
 page('/blog/gcc-digital-marketing-comparison/', 'GCC Digital Marketing Compared: Oman, UAE, Saudi, Qatar, Bahrain, Kuwait | Hisan Ali', 'Compare digital marketing across the six GCC countries: platforms, Arabic and English, weekends, data protection laws and peak seasons, with an interactive country switcher.', 'Digital Marketing in the GCC: Six Countries Compared', body, 'fe-violet gc-guide', [{'@type': 'BlogPosting', 'headline': 'Digital Marketing in the GCC: Six Countries Compared', 'datePublished': '2026-10-07', 'dateModified': '2026-10-07', 'author': {'@type': 'Person', 'name': 'Hisan Ali', 'url': f'{SITE}/about/'}, 'mainEntityOfPage': f'{SITE}/blog/gcc-digital-marketing-comparison/', 'inLanguage': 'en', 'image': f'{SITE}/blog-gcc-digital-marketing-playbook.webp'}, faq_ld(cmp_faq), bc_ld(items)], js='/gcc/compare.js?v=1')
 
 # ---------- Arabic country pages ----------
+AR_SEARCH_METADATA = {
+    'ksa': ('التسويق الرقمي للشركات في السعودية | حسان علي', 'كيف تصل إلى جمهورك في السعودية؟ تعرّف على البحث المحلي في الرياض وجدة، واستخدام سناب شات وتيك توك، وتوقيت الحملات ليوم التأسيس واليوم الوطني.'),
+    'uae': ('التسويق الرقمي للشركات في الإمارات | حسان علي', 'خطّط للتسويق في الإمارات بالعربية والإنجليزية. تعرّف على البحث المحلي في دبي وأبوظبي، ودور واتساب في الحجوزات، ومواسم مثل مهرجان دبي للتسوق وعيد الاتحاد.'),
+}
+
 AR = {
  'uae': ('التسويق الرقمي في الإمارات', 'سوق دولي تنافسي، تقوده اللغة الإنجليزية في الأعمال، مع أهمية العربية للجمهور الإماراتي.', ['جوجل وخرائط جوجل للبحث المحلي في دبي وأبوظبي', 'إنستغرام ولينكدإن وتيك توك', 'واتساب لتحويل الاستفسارات إلى حجوزات'], 'قانون حماية البيانات الشخصية (المرسوم بقانون اتحادي رقم 45 لسنة 2021)', ['عيد الاتحاد 2–3 ديسمبر', 'مهرجان دبي للتسوق (ديسمبر–يناير)', 'الجمعة البيضاء في نوفمبر']),
  'ksa': ('التسويق الرقمي في السعودية', 'أكبر سوق خليجي وأصغرها سنًا، يكافئ المحتوى العربي أولًا والفيديو القصير.', ['سناب شات وتيك توك للعلامات الاستهلاكية', 'جوجل للبحث المحلي في الرياض وجدة والشرقية', 'إكس وإنستغرام وواتساب'], 'نظام حماية البيانات الشخصية (سدايا)، نافذ بالكامل منذ 14 سبتمبر 2024', ['يوم التأسيس 22 فبراير', 'اليوم الوطني 23 سبتمبر', 'موسم الرياض (من أكتوبر)']),
@@ -267,6 +280,8 @@ for k in ORDER:
     url = f'{SITE}/ar/{k}/'; en = f'{SITE}/gcc/{k}/'
     title = f'{t}: سيو، إعلانات جوجل ووسائل التواصل | حسان علي'
     desc = f'{t}: دليل عملي للشركات حول المنصات المناسبة، والمحتوى العربي، والبحث وإعلانات جوجل، وقوانين حماية البيانات، وأهم مواسم 2027.'
+    if k in AR_SEARCH_METADATA:
+        title, desc = AR_SEARCH_METADATA[k]
     wa = 'https://wa.me/96896110846?text=' + quote(f'مرحبًا حسان، أرغب في مناقشة التسويق الرقمي في {c["ar_name"]}.')
     faq = [(f'هل تعمل مع الشركات في {c["ar_name"]}؟', 'نعم، أعمل عن بُعد من مسقط مع الشركات في دول الخليج، بالعربية والإنجليزية، مع تقارير شهرية واضحة.'),
            ('هل أحتاج إلى محتوى عربي؟', 'غالبًا نعم، وبصفحات وإعلانات مكتوبة لعمليات البحث العربية في هذا البلد تحديدًا، لا بترجمة حرفية.'),

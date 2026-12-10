@@ -20,7 +20,7 @@ window.blogLanguagePage = {
     },
     "hi": {
       "title": "ऐसे Topic Hubs कैसे बनाएँ जो Google को आपकी वेबसाइट समझने में मदद करें | हिसान अली",
-      "description": "A practical topic hub guide for SEO. Choose a pillar, build the right cluster posts, and make internal links help both users and Google.",
+      "description": "एक मुख्य विषय चुनें, उसके लिए केंद्रीय पेज और सहायक लेख बनाएँ। जानें कि अंदरूनी लिंक पाठकों और सर्च इंजन को सही पेज तक कैसे पहुँचाते हैं।",
       "breadcrumb": "SEO स्ट्रक्चर",
       "category": "SEO स्ट्रक्चर",
       "heading": "ऐसे Topic Hubs कैसे बनाएँ जो Google को आपकी वेबसाइट समझने में मदद करें",
