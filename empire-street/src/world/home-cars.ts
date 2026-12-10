@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/game';
 import { bus } from '../core/state';
 import { gardenBay } from './maple-garden';
-import { BEACH_ACCESSES, BEACH_LANE, BEACH_TURN, SHORE } from './beach';
+import { BEACH_ACCESSES, BEACH_LANE, BEACH_TURN, SHORE, beachLaneWidth, beachRampHeight } from './beach';
 import { HOME } from '../config/home';
 import { ROAD } from '../config/road';
 import { carMesh } from '../gfx/models';
@@ -32,7 +32,9 @@ function ground(x: number, z: number) {
   if (z < 0 && x >= HOME.driveway.x0 && x <= HOME.driveway.x1 && z >= HOME.garage.z0)
     return .10 * (1 - THREE.MathUtils.smoothstep(z, -.35, .15));
   if (x >= BEACH_TURN.left && x <= BEACH_TURN.right && z >= BEACH_TURN.back && z <= BEACH_TURN.front) return .052;
-  if (BEACH_ACCESSES.some(lane => Math.abs(x-lane.x) <= lane.halfWidth) && z >= BEACH_TURN.front && z <= 0) return .045;
+  const ramp = beachRampHeight(x,z);
+  if (ramp !== undefined) return ramp;
+  if (Math.abs(x-BEACH_LANE) <= beachLaneWidth(0) && z >= BEACH_TURN.front && z <= 0) return .045;
   return vehicleGround(z);
 }
 
