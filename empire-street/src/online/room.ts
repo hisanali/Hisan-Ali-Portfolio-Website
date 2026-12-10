@@ -92,6 +92,7 @@ export class OnlineRoom {
   }
 
   get houseBays() { return this.entry.welcome.houseBays === true; }
+  get carRecovery() { return this.entry.welcome.carRecovery === true; }
   get myNumber() { return this.entry.welcome.number; }
   actorFor(n: number) { return this.members.get(n)?.actor; }
   numberForActor(actor:Player) {
@@ -153,6 +154,9 @@ export class OnlineRoom {
         this.updateRoster();
       } else if (m.type === 'homeCar') {
         game.homeCars.apply(m.owner,m.car);
+      } else if (m.type === 'carReturn') {
+        bus.emit('toast', { text: m.ok ? 'Your car is back at home.' :
+          m.reason === 'blocked' ? 'Another car is in your home parking space.' : 'Park and empty your car first.', kind: 'blue' });
       } else if (m.type === 'carUnavailable') {
         bus.emit('toast',{text:'Move beside an available car to get in.', kind:'blue'});
       } else if (m.type === 'bikeSeat') {

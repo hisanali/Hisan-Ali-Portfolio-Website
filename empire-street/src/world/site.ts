@@ -10,6 +10,8 @@ import { testBench, BenchDiagnostics, partsDelivery } from '../gfx/volt-house';
 import { retailDisplay } from '../gfx/retail-shelves';
 import { ParlourMotion, shakeMixer, twistFreezer } from '../gfx/polar-scoop';
 import { CookingEffects } from '../gfx/kitchen';
+import { CABINET_GAMES, CabinetScreen } from '../gfx/arcade-screens';
+import { mapleTable, teaEquipment, TeaShaker } from '../gfx/maple-furniture';
 import { furniture, isFurniture, LOAD_SECONDS, pickupMesh, showPickup, type FurniturePiece, type LoadState } from '../gfx/furniture-pickup';
 import { shopSign } from '../gfx/shop-signs';
 import { arcadeCabinet, CLAW, ClawMachine, PRIZE_SHELF, prizeShelf, tokenMachine } from '../gfx/pixel-arcade';
@@ -146,7 +148,7 @@ interface Sink {
 
 interface ProducerRT {
   def: ProducerDef; timer: number; buffer: number; out: Pile; inp: Pile | null;
-  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion | HotelServiceMotion | FactoryMotion | DepotMotion; roomHeat?: boolean;
+  zone: Zone; mesh: THREE.Object3D | null; tier: number; smoke: number; working: boolean; heat?: CookingEffects | ParlourMotion | BenchDiagnostics | ConcessionMotion | GymUtilityMotion | HotelServiceMotion | FactoryMotion | DepotMotion | TeaShaker; roomHeat?: boolean;
   /** A jammed machine makes nothing until it is fixed. `made` counts units towards the next jam at `jamAt`. */
   jammed: boolean; made: number; jamAt: number; fixT: number; claimed: Employee | null;
   /** Seconds since each of its conveyors last sent an item. */
@@ -179,6 +181,7 @@ interface ShelfRT {
 
 interface Seat { x: number; z: number; rot: number; who: Customer | null }
 interface TableRT {
+  screen?: CabinetScreen;
   suite?: GuestSuite; roomBed?: BedState;
   workout?: WorkoutStation; roomWorkout?: boolean;
   def: TableDef; seats: Seat[]; trash: Pile; tip: CashPile; cleanT: number; claimed: Employee | null;
@@ -756,7 +759,7 @@ export class Site {
     else if (p.def.model === 'inbound') { M.inboundDoor(b); receivingHeader(b, p.def.id === 'inbound2'); }
     else if (p.def.model === 'sorter') M.parcelSorter(b, p.tier);
     else if (p.def.model === 'wok') light = M.wokStation(b, p.tier);
-    else if (p.def.model === 'teabar') M.teaBar(b, p.tier);
+    else if (p.def.model === 'teabar') teaEquipment(b, p.tier);
     else if (p.def.model === 'changer') tokenMachine(b, p.tier);
     else if (p.def.model === 'carousel') M.bagCarousel(b, p.tier);
     else if (p.def.model === 'pallet' && this.def.id === 'electronics') partsDelivery(b);
@@ -778,6 +781,7 @@ export class Site {
     else if (this.def.id === 'gym' && (p.def.model === 'washer' || p.def.model === 'blender')) p.heat = new GymUtilityMotion(p.def.model);
     else if (concession) p.heat = concession;
     else if (p.def.model === 'bench') p.heat = new BenchDiagnostics(p.def.product === 'laptop');
+    else if (p.def.model === 'teabar') p.heat = new TeaShaker();
     else if (this.def.id === 'icecream' && (p.def.model === 'softserve' || p.def.model === 'blender')) p.heat = new ParlourMotion(p.def.model);
     else p.heat = CookingEffects.forMachine(p.def.model);
     if (p.heat) g.add(p.heat);
@@ -907,10 +911,11 @@ export class Site {
       return;
     }
     else if (t.def.model === 'cabinet') {
-      const glow = new Builder();
-      arcadeCabinet(b, glow, Math.round(t.def.x * 3 + t.def.z));
+      const game = this.tables.filter(table => table.def.model === 'cabinet').indexOf(t) % CABINET_GAMES.length;
+      arcadeCabinet(b, game);
+      t.screen = new CabinetScreen(game);
       const g = new THREE.Group();
-      g.add(b.mesh(), glow.mesh(MAT.glow, false));
+      g.add(b.mesh(), t.screen);
       this.setMesh(t, g, t.def.x, t.def.z, Math.PI);
       return;
     }
@@ -926,7 +931,10 @@ export class Site {
     }
     else {
       // a dining table, with a candle that is lit in the evening
-      M.table(b, this.theme, this.def.id, t.def.model === 'patio' && t.def.id !== 'gardenTable');
+      if (this.def.id === 'noodles' || this.def.id === 'boba') {
+        const upholstery = this.save.style > 0 ? this.theme.accent : undefined;
+        mapleTable(b, this.def.id === 'noodles', t.def.model === 'patio', upholstery);
+      } else M.table(b, this.theme, this.def.id, t.def.model === 'patio' && t.def.id !== 'gardenTable');
       M.tableCandle(b);
       const night = new NightBuilder();
       night.fixture(0, 0.93, 0, 0.34, 0xffbe68, 2.5, 0.48);
@@ -3516,6 +3524,7 @@ export class Site {
   drawEquipment(time: number, seconds: number, remote: boolean) {
     if (!this.owned || this.ctx.player.x < this.x0 - 25 || this.ctx.player.x > this.x1 + 25) return;
     const powered = !this.ctx.powerOut();
+    if (this.def.id === 'arcade') for (const t of this.tables) t.screen?.update(seconds, powered);
     if (this.def.id === 'gym') {
       for (const t of this.tables) t.workout?.update(remote ? !!t.roomWorkout : this.live && t.seats[0]?.who?.state === 'eat', powered, time);
     }

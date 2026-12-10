@@ -1,3 +1,4 @@
+import { GardenPaving } from '../gfx/garden-paving';
 import { blocksMove, boxBody, meshBody, type Body } from './vehicle-contact';
 import { BeachLife, beachFurnitureObstacles } from './beach-life';
 import { GardenLawn, lawnObstacles } from './garden-lawn';
@@ -19,7 +20,7 @@ import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './f
 import { gardenFurnitureObstacles, gardenLife, seatedInGarden, swingAngle } from './garden-life';
 import { buildGardenAccess, gardenBay, gardenClearances, gardenGates } from './maple-garden';
 import { beachBenches, beachBenchZ } from '../config/rest';
-import { BEACH_LANE, BEACH_SWIM, beachLaneWidth } from './beach';
+import { BEACH_LANE, BEACH_SWIM, BEACH_TURN, beachLaneWidth } from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -247,8 +248,10 @@ export class Street {
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
     this.trackRoadVehicle(this.gardenVisit.car);
     this.trackRoadVehicle(this.bakeryVisit.car);
-    this.lawn = new GardenLawn(stage.scene);
-    this.buildGround();
+    const paving = new GardenPaving();
+    this.lawn = new GardenLawn(stage.scene, paving);
+    this.buildGround(paving);
+    stage.scene.add(paving.mesh(-.051));
     this.buildWest();
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
@@ -313,7 +316,7 @@ export class Street {
     return m;
   }
 
-  private buildGround() {
+  private buildGround(paving: GardenPaving) {
     const b = new Builder();
     // The long strips are one mesh; everything repeated along the street goes into 40 m chunks
     // so that the camera only draws the chunks it can see.
@@ -353,8 +356,8 @@ export class Street {
       stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
     }
     kerb(b, 12.45, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
-    buildGardenAccess(b);
-    this.garden = gardenLife(this.stage.scene);
+    buildGardenAccess(b, paving);
+    this.garden = gardenLife(this.stage.scene, paving);
     const parkingSign = signMesh('GARDEN PARKING', '#24594f', '#fff4cd', 2.5, .78);
     parkingSign.position.set(gardenBay.right + 1, 1.9, 17);
     this.stage.scene.add(parkingSign);
@@ -538,7 +541,7 @@ export class Street {
       }
     }
     // plaza between the burger wing and the coffee shop
-    if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles);
+    if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles, this.stage.scene);
     if (x0 < 44 && x1 > 44) {
       M.floweringTree(b.push(44, 0, -3), 1.12, 2); b.pop();
       M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
@@ -882,8 +885,15 @@ export class Street {
     // A road marking points through the dropped kerb towards the sea.
     b.box(.17,.012,1.1,0xfff4cf,BEACH_LANE,.064,1.8);
     for (const side of [-1,1]) b.box(.15,.012,.68,0xfff4cf,BEACH_LANE+side*.19,.065,1.44,{ry:side*.65});
-    b.box(3.68, .04, 19.2, 0xcfb68d, BEACH_LANE, .012, -9.45);
-    for (let i = 0; i < 24; i++) b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
+    b.box(neck * 2, .04, -BEACH_TURN.front, 0xcfb68d, BEACH_LANE, .012, BEACH_TURN.front / 2);
+    for (let i = 0; -.3 - i * .79 > BEACH_TURN.front; i++)
+      b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
+    const turnX = (BEACH_TURN.left + BEACH_TURN.right) / 2, turnZ = (BEACH_TURN.front + BEACH_TURN.back) / 2;
+    b.box(BEACH_TURN.right - BEACH_TURN.left, .04, BEACH_TURN.front - BEACH_TURN.back, 0xbfaa8e, turnX, .012, turnZ);
+    // The single marked bay leaves the through lane free for the next driver.
+    const bayX = BEACH_TURN.left + 2.55;
+    for (const dz of [-1.28, 1.28]) b.box(4.55,.009,.075,0xf3e2be,bayX,.056,turnZ+dz);
+    b.box(.075,.009,2.63,0xf3e2be,bayX-2.275,.056,turnZ);
     const sign = signMesh('BEACH', '#236e70', '#fff7db', 2.1, .64, 'PARK & WALK');
     sign.position.set(BEACH_LANE - 2.65, 1.65, 1.15);
     b.box(.11, 1.65, .11, 0x376661, BEACH_LANE - 2.65, 0, 1.15);

@@ -1,48 +1,103 @@
 import * as THREE from 'three';
 import { Builder, disposeObject, MAT, shade } from './builder';
+import { CABINET_GAMES } from './arcade-screens';
+import { flatLetters } from './shop-letters';
 
 // Pixel Arcade: the token machine, the game cabinets, and the claw machine the player plays
 // themselves, with the plush toys it gives out and the shelf that shows the ones won so far.
 
 const PURPLE = 0x2b2340, PURPLE_L = 0x3d3359, INK = 0x15161c, CHROME = 0xc9d1d9;
 
-/** Token machine: a changer with a screen and a dome of tokens, and a tray of tokens to collect. */
+/** A freestanding brass change wheel feeds the real token tray on the right. */
 export function tokenMachine(b: Builder, tier: number) {
-  const trim = tier >= 2 ? 0xffc93c : 0x8b5cf6;
+  const trim = tier >= 2 ? 0xffce74 : 0xc99256;
   b.box(2.1, 0.86, 1.0, PURPLE, 0, 0, 0, { r: 0.06 });
   b.box(2.16, 0.08, 1.06, PURPLE_L, 0, 0.86, 0, { r: 0.03 });
   b.box(2.12, 0.1, 0.04, trim, 0, 0.62, 0.5);
   // the changer
   b.box(0.92, 1.22, 0.72, 0x3a2f5c, -0.48, 0.94, -0.1, { r: 0.06 });
-  b.box(0.7, 0.4, 0.03, 0x67e8f9, -0.48, 1.56, 0.27);
-  b.box(0.18, 0.18, 0.04, 0xffd34d, -0.48, 1.22, 0.27, { r: 0.03 });
-  b.box(0.52, 0.09, 0.22, INK, -0.48, 0.99, 0.3);
-  b.cyl(0.27, 0.27, 0.05, INK, -0.48, 2.16, -0.1, { seg: 14 });
-  b.dome(0.25, 0xd9f2ff, -0.48, 2.2, -0.1, Math.PI / 2, { seg: 14 });
-  for (let i = 0; i < 7; i++) b.cyl(0.05, 0.05, 0.02, 0xf2b731, -0.48 + Math.cos(i * 0.9) * 0.12, 2.22 + (i % 3) * 0.025, -0.1 + Math.sin(i * 0.9) * 0.12, { seg: 8, rx: 0.4 * (i % 2) });
+  b.cyl(0.455, 0.455, 0.2, trim, -0.48, 1.86, 0.12, { rx: Math.PI / 2, seg: 18 });
+  b.cyl(0.376, 0.376, 0.055, 0x724f42, -0.48, 1.94, 0.237, { rx: Math.PI / 2, seg: 18 });
+  b.cyl(0.303, 0.303, 0.065, 0xeac07c, -0.48, 1.936, 0.277, { rx: Math.PI / 2, seg: 18 });
+  b.fin(
+    [
+      [0, 0.19],
+      [0.064, 0.06],
+      [0.19, 0],
+      [0.064, -0.06],
+      [0, -0.19],
+      [-0.064, -0.06],
+      [-0.19, 0],
+      [-0.064, 0.06],
+    ],
+    0.037,
+    0x916446,
+    -0.48,
+    1.97,
+    0.327
+  );
+  b.box(0.66, 0.23, 0.08, INK, -0.48, 1.47, 0.285);
+  b.custom(flatLetters('TOKENS', 0.53, 0.135), 0xa6e2cc, -0.48, 1.516, 0.335);
+  b.box(0.45, 0.13, 0.1, 0x827688, -0.48, 1.15, 0.3);
+  b.box(0.32, 0.054, 0.018, INK, -0.48, 1.19, 0.36);
+  b.box(0.52, 0.064, 0.28, trim, -0.48, 1.03, 0.33);
   // the tray
   b.box(0.72, 0.035, 0.74, 0xfdfdf8, 0.62, 0.94, 0.05, { r: 0.015 });
   if (tier >= 1) for (const x of [0.32, 0.92]) b.cyl(0.03, 0.03, 0.34, CHROME, x, 0.94, -0.36, { seg: 6 });
   if (tier >= 1) b.box(0.74, 0.12, 0.05, trim, 0.62, 1.28, -0.36, { r: 0.02 });
 }
 
-const SCREENS = [0x5eead4, 0xf472b6, 0xfacc15, 0x60a5fa, 0xa78bfa, 0x4ade80];
-const BODIES = [0xe8503a, 0x2563eb, 0x7c3aed, 0x0f766e, 0xdb2777, 0xf59e0b];
-
-/** A stand-up game cabinet facing +z: marquee, tilted screen (in `glow`), stick and buttons. */
-export function arcadeCabinet(b: Builder, glow: Builder, seed: number) {
-  const body = BODIES[seed % BODIES.length], screen = SCREENS[(seed * 5 + 1) % SCREENS.length];
-  b.box(0.96, 0.1, 0.8, INK, 0, 0, 0);
-  b.box(0.9, 1.78, 0.68, body, 0, 0.1, -0.06, { r: 0.04 });
-  for (const x of [-0.47, 0.47]) b.box(0.04, 1.6, 0.72, shade(body, -0.25), x, 0.12, -0.04);
-  b.box(0.82, 0.58, 0.06, INK, 0, 1.12, 0.3, { rx: -0.22 });
-  glow.box(0.68, 0.44, 0.02, screen, 0, 1.19, 0.345, { rx: -0.22 });
-  b.box(0.9, 0.12, 0.42, 0x2b2d33, 0, 0.9, 0.36, { r: 0.03 });
-  b.cyl(0.018, 0.018, 0.1, INK, -0.2, 1.02, 0.42, { seg: 6 });
-  b.sphere(0.042, 0xe8503a, -0.2, 1.13, 0.42, { seg: 8 });
-  [0xfacc15, 0x60a5fa, 0x4ade80].forEach((c, i) => b.cyl(0.034, 0.034, 0.025, c, 0.04 + i * 0.11, 1.02, 0.42 - (i % 2) * 0.06, { seg: 8 }));
-  b.box(0.92, 0.26, 0.24, shade(body, 0.1), 0, 1.86, 0.17, { r: 0.03 });
-  glow.box(0.8, 0.17, 0.02, 0xfff4c2, 0, 1.905, 0.296);
+/** Side panels wrap around a tilted CRT, control shelf and overhanging marquee. */
+export function arcadeCabinet(b: Builder, game: number) {
+  const { body, trim, title } = CABINET_GAMES[game];
+  b.box(1.04, 0.1, 0.84, INK, 0, 0, -0.005);
+  b.box(0.9, 0.87, 0.64, body, 0, 0.1, -0.055);
+  b.box(0.87, 1.04, 0.46, INK, 0, 0.969, -0.13);
+  const cheek: [number, number][] = [
+    [-0.43, 0.07],
+    [0.35, 0.07],
+    [0.29, 0.77],
+    [0.53, 0.93],
+    [0.53, 1.07],
+    [0.31, 1.16],
+    [0.07, 1.82],
+    [0.41, 1.9],
+    [0.41, 2.14],
+    [-0.37, 2.14],
+    [-0.43, 1.97],
+  ];
+  for (const sign of [-1, 1]) {
+    b.fin(cheek, 0.066, body, sign * 0.479, 0, 0, { ry: -Math.PI / 2 });
+    b.fin(
+      [
+        [-0.37, 0.28],
+        [-0.08, 0.43],
+        [0.22, 0.71],
+        [0.21, 0.81],
+        [-0.1, 0.56],
+        [-0.37, 0.42],
+      ],
+      0.016,
+      trim,
+      sign * 0.52,
+      0,
+      0,
+      { ry: -Math.PI / 2 }
+    );
+  }
+  b.box(0.91, 0.68, 0.072, 0x111823, 0, 1.14, 0.23, { rx: -0.4 });
+  b.box(0.95, 0.13, 0.49, 0x37384a, 0, 0.975, 0.283, { rx: 0.1 });
+  b.box(0.94, 0.04, 0.042, trim, 0, 0.988, 0.515);
+  b.cyl(0.034, 0.044, 0.12, CHROME, -0.23, 1.1, 0.38, { seg: 8 });
+  b.sphere(0.074, trim, -0.23, 1.235, 0.38, { seg: 9 });
+  for (let i = 0; i < 3; i++)
+    b.cyl(0.047, 0.052, 0.036, i === 1 ? 0xffdf96 : trim, 0.045 + i * 0.106, 1.095, 0.36 + (i % 2) * 0.082, { seg: 9 });
+  b.box(0.32, 0.35, 0.06, 0x292d3a, 0, 0.25, 0.283);
+  b.box(0.15, 0.035, 0.025, 0xa0a3a1, 0, 0.49, 0.323);
+  b.box(0.92, 0.225, 0.35, INK, 0, 1.884, 0.22);
+  b.box(0.926, 0.054, 0.69, shade(body, -0.13), 0, 2.075, -0.031);
+  b.box(0.93, 0.044, 0.38, trim, 0, 2.101, 0.22);
+  b.custom(flatLetters(title, 0.8, 0.132), 0xffe7ac, 0, 1.935, 0.406);
 }
 
 /** The eight plush toys the claw machine gives out, from the commonest to the rarest. */

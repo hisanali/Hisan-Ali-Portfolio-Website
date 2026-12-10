@@ -204,6 +204,7 @@ try {
   await place(host, 22, 1.5);
   await action(host, 'World map');
   await host.locator('.sheet.on').waitFor();
+  assert.equal(await host.getByRole('button', { name: 'Return Maya’s car home' }).count(), 0);
   await shot(host, 'parked-car-map');
   await action(host, 'Find directions to Maya’s car');
   await host.locator('.car-guide').waitFor({ state: 'visible' });
@@ -277,6 +278,67 @@ try {
   await seats(guest, null, null);
   assert(await host.evaluate((n) => !window.__es.homeCars.cars.get(n).guest, hn));
   console.log('PASS leave, re-enter the same code with car at home, host drives and parks with guest aboard.');
+
+  // Recreate an older car wedged against the gym wall. Use the driving controls to free it.
+  const setDrivingPose = (page, x, z, rot) => page.evaluate(([x,z,rot]) => {
+    const g = window.__es;
+    Object.assign(g.homeCars.current(), {x,z,rot});
+    g.homeCars.speed = 0;
+    g.homeCars.reversing = false;
+    g.homeCars.move(0);
+    g.stage.snapTo(x,z);
+    g.room.sendPose(true);
+  }, [x,z,rot]);
+  await place(guest,-15.52,-1.94);
+  await action(guest, 'Drive my car');
+  await seats(guest, 'driver', null);
+  await setDrivingPose(guest,267,6.8,Math.PI);
+  const roundTrip = await guest.evaluate(() => {
+    const g = window.__es, car = g.homeCars.current();
+    const drive = (x, z, arrived) => {
+      const yaw = g.stage.yaw;
+      g.input.x = x * Math.cos(yaw) - z * Math.sin(yaw);
+      g.input.y = -x * Math.sin(yaw) - z * Math.cos(yaw);
+      for (let i = 0; i < 1000 && !arrived(); i++) g.homeCars.move(1/60);
+      return arrived();
+    };
+    const completed = drive(0,-.44,() => car.z < -13) && drive(-.5,0,() => car.x < 263.2)
+      && drive(.44,0,() => car.x > 266.8) && drive(0,.6,() => car.z > 4);
+    g.input.x = g.input.y = 0;
+    return completed;
+  });
+  assert(roundTrip, 'Drive from the road into the marked beach bay and back out through the gate');
+  await setDrivingPose(guest,267.82,-8,Math.PI + .50);
+  await walk(guest,'ArrowDown','z',-5);
+  await action(guest,'Park & get out');
+  await seats(guest,null,null);
+  const atBeach = await pos(guest);
+  assert(atBeach.z > -5 && atBeach.z < 2);
+  await place(host,-11.45,-8);
+  await action(host,'Drive my car');
+  await seats(host,'driver',null);
+  await setDrivingPose(host,-14.1,-1.94,0);
+  await action(host,'Park & get out');
+  await seats(host,null,null);
+  await action(guest,'World map');
+  const ownRow = guest.locator('.parked-car-row').filter({hasText:'My car'});
+  assert.match(await ownRow.innerText(), /Beach entrance/);
+  assert(await ownRow.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Recovery actions fit on a phone');
+  await shot(guest,'beach-car-recovery');
+  await action(guest,'Return My car home');
+  await guest.getByText('Another car is in your home parking space.',{exact:true}).waitFor();
+  assert.deepEqual(await pos(guest),atBeach);
+  await action(host,'World map');
+  await action(host,'Return My car home');
+  await host.locator('.parked-car-row').filter({hasText:'My car'}).getByText(/Home garage/).waitFor();
+  await action(guest,'Return My car home');
+  for (const page of [host,guest]) await wait(page, n => {
+    const car = window.__es.homeCars.cars.get(n);
+    return car.bay === 'driveway' && !car.driving && car.x === -14.1 && car.z === -1.94;
+  },gn);
+  await guest.getByRole('button',{name:'Return My car home'}).waitFor({state:'hidden'});
+  for (const page of [guest,host]) await action(page,'Close');
+  console.log('PASS reverse away from the beach wall, respect an occupied bay, return both cars home and sync both players.');
   // Someone parking at the shared house must leave the driveway available to the other owner.
   await place(guest,-15.52,-1.94);
   await action(guest, 'Drive my car');

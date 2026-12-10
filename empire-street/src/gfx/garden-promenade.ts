@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder } from './builder';
+import type { GardenPaving } from './garden-paving';
 import { signMesh } from './labels';
 import { bench, floweringTree, tree } from './models';
 import { NightBuilder } from './night';
@@ -55,22 +56,6 @@ export const lawnObstacles = [
 
 export function walkZ(x: number) {
   return 32.0 + 0.78 * Math.sin((x - 2) * 0.145) + 0.26 * Math.sin(x * 0.37);
-}
-
-// A single ribbon per reach gives the winding paths a continuous surface with no overlapping joints.
-function path(b: Builder, points: [number, number][], radius: number, color: number, y: number) {
-  const left: [number, number][] = [],
-    right: [number, number][] = [];
-  points.forEach(([x, z], i) => {
-    const a = points[Math.max(0, i - 1)],
-      c = points[Math.min(points.length - 1, i + 1)];
-    const dx = c[0] - a[0],
-      dz = c[1] - a[1],
-      k = radius / Math.hypot(dx, dz);
-    left.push([x - dz * k, z + dx * k]);
-    right.push([x + dz * k, z - dx * k]);
-  });
-  b.slab([...left, ...right.reverse()], 0.027, color, 0, y, 0);
 }
 
 function oval(b: Builder, x: number, z: number, w: number, d: number, color: number, y = -0.111) {
@@ -183,9 +168,9 @@ function pavedEdge(b: Builder, x: number, z: number, w: number, d: number) {
     }
 }
 
-function flowerStall(b: Builder, lights: NightBuilder, scene: THREE.Scene) {
+function flowerStall(b: Builder, lights: NightBuilder, scene: THREE.Scene, paving: GardenPaving) {
   const x = FLOWERS;
-  oval(b, x - 0.15, 35.9, 8.1, 4.65, 0xd6baa0, -0.085);
+  paving.oval(x - 0.15, 35.9, 8.1, 4.65);
   pavedEdge(b, x - 0.15, 35.9, 8.1, 4.65);
   b.push(x, 0, 35.55);
   // The deep canvas covers the stock behind the counter. Both people remain visible at the open end.
@@ -289,10 +274,10 @@ function picnicGround(b: Builder) {
   b.pop();
 }
 
-function musicStage(b: Builder, lights: NightBuilder) {
+function musicStage(b: Builder, lights: NightBuilder, paving: GardenPaving) {
   const x = MUSIC,
     z = 35.4;
-  oval(b, x, 36.3, 8.5, 5.7, 0xc5ad8c);
+  paving.oval(x, 36.3, 8.5, 5.7);
   pavedEdge(b, x, 36.3, 8.5, 5.7);
   b.push(x, 0, z);
   b.box(4.15, 0.18, 2.3, wood, 0, -0.015, 0, { r: 0.13 });
@@ -353,9 +338,9 @@ export function guitar(b: Builder) {
   for (const y of [-0.016, 0.005, 0.026]) b.box(0.78, 0.006, 0.008, cream, 0.208, y, 0.104);
 }
 
-function kitchenGarden(b: Builder) {
+function kitchenGarden(b: Builder, paving: GardenPaving) {
   const x = HERBS;
-  oval(b, x, 36.8, 9.8, 5.4, 0xc0aa85);
+  paving.oval(x, 36.8, 9.8, 5.4);
   for (const [j, offset] of [-2.2, 2].entries()) {
     b.box(2.9, 0.29, 1.28, paleWood, x + offset, -0.035, 36.25);
     b.box(2.7, 0.06, 1.08, 0x765d4a, x + offset, 0.22, 36.25);
@@ -388,41 +373,18 @@ export function wateringCan(b: Builder) {
   b.sphere(0.068, paleWood, 0, 0.045, 0.3, { seg: 6, sy: 0.7 });
 }
 
-export function buildPromenade(scene: THREE.Scene) {
+export function buildPromenade(scene: THREE.Scene, paving: GardenPaving) {
   const b = new Builder(),
     lights = new NightBuilder();
   parkGrass(scene);
   const plant = gardenPlants();
   const trunk: [number, number][] = [];
   for (let x = -17; x <= 89; x += 2) trunk.push([x, walkZ(x)]);
-  path(b, trunk, 1.04, 0xc4ab85, -0.105);
-  path(b, trunk, 0.93, 0xe1cbaa, -0.095);
+  paving.ribbon(trunk, 1.04);
   for (const x of [-12, 0, 9, 26, 38, 55, 70, 83]) {
     const back = walkZ(x);
-    path(
-      b,
-      [
-        [x, 27.1],
-        [x, 29.7],
-        [x - 0.17, (back + 30) / 2],
-        [x, back],
-      ],
-      0.78,
-      0xddc7a3,
-      -0.071,
-    );
-    if (x === 9 || x === 55 || x === 70 || x === 26)
-      path(
-        b,
-        [
-          [x, back],
-          [x + 0.45, back + 0.9],
-          [x + 0.63, 35],
-        ],
-        0.68,
-        0xd8c4a0,
-        -0.062,
-      );
+    paving.ribbon([[x,27.1], [x,29.7], [x-.17,(back+30)/2], [x,back]], .78);
+    if ([9,26,55,70].includes(x)) paving.ribbon([[x,back], [x+.45,back+.9], [x+.63,35]], .68);
   }
   for (const [x, z, w, d, seed] of [
     [-12.5, 35.3, 5.7, 2.5, 2],
@@ -489,10 +451,10 @@ export function buildPromenade(scene: THREE.Scene) {
   b.pop();
   bench(b.push(-8.15, 0, 36.7, -Math.PI / 2));
   b.pop();
-  flowerStall(b, lights, scene);
+  flowerStall(b, lights, scene, paving);
   picnicGround(b);
-  musicStage(b, lights);
-  kitchenGarden(b);
+  musicStage(b, lights, paving);
+  kitchenGarden(b, paving);
   b.addSpatialMeshes(scene, 12);
   scene.add(lights.build());
 }

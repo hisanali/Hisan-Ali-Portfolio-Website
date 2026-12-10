@@ -1,3 +1,4 @@
+import type { GardenPaving } from '../gfx/garden-paving';
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
@@ -118,8 +119,8 @@ export class GardenLawn {
   private canHand = new THREE.Vector3();
   private birdTransform = new THREE.Object3D();
 
-  constructor(scene: THREE.Scene) {
-    buildPromenade(scene);
+  constructor(scene: THREE.Scene, paving: GardenPaving) {
+    buildPromenade(scene, paving);
     this.flowers = prop(scene, 'Wrapped garden bouquet', bouquet);
     this.instrument = prop(scene, 'Busker acoustic guitar', guitar);
     this.instrument.scale.set(-1.16, 1.14, 1.05);

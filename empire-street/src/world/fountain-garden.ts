@@ -1,7 +1,7 @@
+import { GardenPaving } from '../gfx/garden-paving';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Builder } from '../gfx/builder';
-import { rng } from '../gfx/decor';
 import { flowerDrift, grasses } from '../gfx/garden-planting';
 import { NightBuilder, nightIntensity } from '../gfx/night';
 import type { AABB } from './nav';
@@ -17,7 +17,7 @@ function groundShape(b: Builder, shape: THREE.Shape, height: number, color: numb
   b.custom(new THREE.ShapeGeometry(shape, 7).rotateX(-Math.PI / 2), color, 0, height, 0);
 }
 
-function gravelWalk(b: Builder) {
+function fountainWalk(b: Builder, scene: THREE.Scene) {
   const path = new THREE.Shape();
   path.moveTo(-0.96, 0);
   path.bezierCurveTo(-0.85, 1.48, -1.10, 2.25, -2.50, 2.95);
@@ -27,11 +27,12 @@ function gravelWalk(b: Builder) {
   path.bezierCurveTo(2.83, 5.50, 2.78, 3.56, 1.73, 2.61);
   path.bezierCurveTo(0.98, 1.94, 0.83, 1.04, 0.96, 0);
   path.closePath();
-  groundShape(b, path, 0.052, 0xdac7a6);
+  const paving = new GardenPaving();
+  paving.polygon(path.getPoints(9).map(p => [GARDEN_X + p.x, -p.y]));
+  scene.add(paving.mesh(.052));
 
   // Individual kerbstones follow the bends; the last straight edge is the open gate.
   const edge = path.getSpacedPoints(64);
-  const random = rng(164);
   for (let i = 1; i < edge.length; i++) {
     const a = edge[i - 1], c = edge[i];
     if (a.y < 0.08 && c.y < 0.08) continue;
@@ -39,19 +40,6 @@ function gravelWalk(b: Builder) {
     const x = (a.x + c.x) / 2, z = -(a.y + c.y) / 2;
     b.box(len * 0.97, 0.053, 0.10, i % 4 === 0 ? 0xbba78b : 0xc7b497,
       x, 0.032, z, { ry: -Math.atan2(dz, dx) });
-    // Gather a few larger pebbles beside the kerb, where feet do not sweep the gravel.
-    if (i % 2 === 0) continue;
-    const inset = 0.16 + 0.22 * random();
-    const pebble = new THREE.CircleGeometry(0.045 + 0.025 * random(), 5).rotateX(-Math.PI / 2);
-    b.custom(pebble, i % 3 ? 0xcbba9d : 0xe4d5b9, x - dz / len * inset, 0.063, z + dx / len * inset, { sx: 1.5, ry: i });
-  }
-  for (let i = 0; i < 100; i++) {
-    const angle = random() * Math.PI * 2, radius = 1.49 + random() * 0.85;
-    const entry = i < 26;
-    const x = entry ? (random() - 0.5) * 1.47 : Math.cos(angle) * radius;
-    const z = entry ? -0.32 - random() * 2.5 : BASIN_Z + Math.sin(angle) * radius;
-    const grain = new THREE.CircleGeometry(0.027 + random() * 0.033, 4).rotateX(-Math.PI / 2);
-    b.custom(grain, i % 3 ? 0xcdba9a : 0xe6d7bb, x, 0.058 + random() * 0.003, z, { sx: 1.42, ry: angle });
   }
   b.box(1.95, 0.048, 0.27, 0xcab89d, 0, 0.035, -0.13);
 }
@@ -144,12 +132,12 @@ function gardenBorders(b: Builder) {
     grasses(b, x, z, 59 + i);
 }
 
-export function buildFountainGarden(b: Builder, night: NightBuilder, obstacles: AABB[]) {
+export function buildFountainGarden(b: Builder, night: NightBuilder, obstacles: AABB[], scene: THREE.Scene) {
   const solid = (x: number, z: number, halfW: number, halfD: number) =>
     obstacles.push({ x0: GARDEN_X + x - halfW, x1: GARDEN_X + x + halfW, z0: z - halfD, z1: z + halfD });
   b.push(GARDEN_X, 0, 0);
   b.box(7.55, 0.032, 9.28, 0x91a779, 0, -0.002, -4.64);
-  gravelWalk(b);
+  fountainWalk(b, scene);
   gardenBorders(b);
   shadeTree(b.push(-2.72, 0.045, -6.55)); b.pop();
   gardenSeat(b.push(-3.05, 0, -4.96, Math.PI / 2)); b.pop();

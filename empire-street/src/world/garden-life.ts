@@ -1,3 +1,4 @@
+import type { GardenPaving } from '../gfx/garden-paving';
 import * as THREE from 'three';
 import type { AABB } from './nav';
 import { Builder } from '../gfx/builder';
@@ -161,14 +162,13 @@ function fountainFireflies(scene: THREE.Scene) {
 }
 
 // Merge stationary furniture by area so off-screen parts can be culled together.
-export function gardenLife(scene: THREE.Scene) {
+export function gardenLife(scene: THREE.Scene, paving: GardenPaving) {
   const b = new Builder(),
     night = new NightBuilder();
-  const path = (x: number, z: number, w: number, d: number) => b.box(w, 0.036, d, 0xdcc8a2, x, -0.073, z);
-  path(-10, 27.25, 19, 2.15);
-  path(80, 27.25, 18, 2.15);
-  path(-12, 23, 2, 7);
-  path(82.8, 23.2, 8.8, 5.95);
+  paving.rect(-10, 27.25, 19, 2.15);
+  paving.rect(80, 27.25, 18, 2.15);
+  paving.rect(-12, 23, 2, 7);
+  paving.rect(82.8, 23.2, 8.8, 5.95);
   b.box(7, 0.045, 8, 0xc58d63, 21.4, -0.075, 20.8);
   b.box(9, 0.046, 2.12, 0xd5af82, 53.5, -0.07, 25.05);
   for (const x of noodle) {
@@ -235,8 +235,8 @@ export function gardenLife(scene: THREE.Scene) {
   b.box(0.82, 0.09, 2.45, 0xe9ac55, -14.2, 0.77, 20.28, { rx: 0.57 });
   for (const x of [-14.66, -13.74]) b.box(0.08, 0.17, 2.45, rose, x, 0.83, 20.28, { rx: 0.57 });
   // Rear arcade courtyard connects across the cycle strip.
-  path(38, 32, 3, 5);
-  path(38, 35, 12, 5);
+  paving.rect(38, 32, 3, 5);
+  paving.rect(38, 34.5, 12, 6);
   for (const x of [34, 42]) b.box(2.7, 0.14, 1.75, x === 34 ? teal : wood, x, 0.72, 35, { r: 0.09 });
   for (const x of [34, 42]) for (const dx of [-1, 1]) b.box(0.14, 0.72, 0.8, wood, x + dx, 0, 35);
   for (const dx of [-0.65, 0, 0.65]) b.cyl(0.055, 0.09, 0.51, cream, 34 + dx, 0.86, 35, { seg: 10 });

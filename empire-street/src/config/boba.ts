@@ -18,9 +18,9 @@ export const BOBA: BusinessDef = {
   weather: { heat: 1.6, sunny: 1.2, rain: 0.75, snow: 0.6 },
   buy: { cost: 420_000, label: 'Buy Bubble Tea Bar', pad: [4.5, 1.5], requires: 'bakery:breadOven' },
   theme: {
-    wall: 0xf1fbf6, wallTrim: 0x2f8f6b, floorA: 0xf6efe4, floorB: 0xe9dcc8,
-    accent: 0x2f8f6b, accent2: 0xf3a6c4, counter: 0x2f8f6b, counterTop: 0xfffaf3,
-    sign: 'PEARL TEA', signBg: '#2f8f6b', signFg: '#ffe4ef', uniform: 0x2f8f6b,
+    wall: 0xf0ddc4, wallTrim: 0x486e61, floorA: 0xf0dfcd, floorB: 0xdfcbbb,
+    accent: 0x548775, accent2: 0xe6b69b, counter: 0x6e998a, counterTop: 0xffeed3,
+    sign: 'PEARL TEA', signBg: '#365f54', signFg: '#ffead4', uniform: 0x2f8f6b,
   },
   shell: { w: 9, d: 8, door: [3.6, 5.4], frontWindows: [[0.6, 2.4]] },
   products: [{ id: 'boba', name: 'Bubble Tea', item: 'boba', price: 520, cost: 125 }],

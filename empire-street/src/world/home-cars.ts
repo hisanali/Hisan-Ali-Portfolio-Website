@@ -1,12 +1,13 @@
 import { blocksMove, boxBody, carBody, type Body } from './vehicle-contact';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
+import { bus } from '../core/state';
 import { gardenBay } from './maple-garden';
-import { beachLane } from './beach';
+import { BEACH_LANE, BEACH_TURN, beachRoadOverrun } from './beach';
 import { HOME } from '../config/home';
 import { carMesh } from '../gfx/models';
 import { vehicleLamps } from '../gfx/night';
-import { DRIVE, nearCar, atHome, besideCar, homeCar, HOUSE_BAYS, type HomeBay, type CarAction, type CarLocation, type HomeCarState } from '../online/home-car';
+import { DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS, type HomeBay, type CarAction, type CarLocation, type HomeCarState } from '../online/home-car';
 import { type Player } from './actors';
 import { resolveCircle, type AABB } from './nav';
 import { SIDEWALK_Z, vehicleGround } from './street';
@@ -18,6 +19,7 @@ interface Car extends HomeCarState {
   lamps: THREE.Group;
   label: HTMLButtonElement;
 }
+type SeatAction = Exclude<CarAction, 'return'>;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const projection = new THREE.Vector3();
@@ -28,10 +30,11 @@ export class HomeCars {
   private cars = new Map<number, Car>();
   private baysDirty = true;
   private speed = 0;
+  private reversing = false;
   private parking = false;
   private button = document.createElement('button');
   private target?: Car;
-  private action?: CarAction;
+  private action?: SeatAction;
   private destination?: Car;
   private guide = document.createElement('div');
   private arrow = document.createElement('i');
@@ -84,6 +87,7 @@ export class HomeCars {
   }
 
   private landmark(c: Car) {
+    if (Math.abs(c.x - BEACH_LANE) < 8 && c.z >= BEACH_TURN.back - 2 && c.z < 5) return 'Beach entrance';
     if (c.x >= gardenBay.left && c.x <= gardenBay.right && c.z > gardenBay.front) return 'Maple Street Garden';
     if (atHome(c)) return c.bay === 'garage' ? 'Home garage' : 'Home driveway';
     if (c.x < HOME.x1) return 'By the house';
@@ -107,6 +111,7 @@ export class HomeCars {
       .map(c => ({
         owner: c.owner, name: c.label.textContent!, landmark: this.landmark(c),
         nearby: this.atCar(c), distance: Math.round(Math.hypot(this.game.player.x - c.x, this.game.player.z - c.z)),
+        canReturn: this.mine(c.owner) && !c.guest && !atHome(c) && (!this.game.room || this.game.room.carRecovery),
       }));
   }
 
@@ -114,6 +119,22 @@ export class HomeCars {
     const car = this.cars.get(owner);
     this.destination = car && car !== this.destination && !car.driving && car.mesh.visible
       && !this.atCar(car) && !this.current() ? car : undefined;
+  }
+
+  returnParked(owner: number) {
+    const car = this.cars.get(owner);
+    if (!car || !this.mine(owner) || this.current() || car.driving || car.guest || atHome(car) || !this.game.home.has('car')) return;
+    if (this.game.room) {
+      if (this.game.room.carRecovery) this.game.room.carAction('return', owner);
+      return;
+    }
+    const home = homeParkingFor(car);
+    if (this.blocksVehicle(carBody(home.x, home.z, home.rot), undefined, owner)) {
+      bus.emit('toast', { text: 'Another car is in your home parking space.', kind: 'blue' });
+      return;
+    }
+    this.apply(owner, home);
+    bus.emit('toast', { text: 'Your car is back at home.', kind: 'blue' });
   }
 
   private updateGuide() {
@@ -172,7 +193,7 @@ export class HomeCars {
     return car;
   }
 
-  private request(action: CarAction, car: Car) {
+  private request(action: SeatAction, car: Car) {
     if (!this.game.input.enabled) return;
     const p = this.game.player;
     if (action === 'drive' || action === 'join') {
@@ -243,7 +264,10 @@ export class HomeCars {
     }
     if (c.driving && driver && !wasDriving) {
       this.place(driver, c, 'driver');
-      if (this.mine(owner)) this.speed = 0;
+      if (this.mine(owner)) {
+        this.speed = 0;
+        this.reversing = false;
+      }
     }
     if (c.guest) {
       const guest = this.actor(c.guest);
@@ -302,24 +326,35 @@ export class HomeCars {
     p.y = vehicleGround(p.z);
   }
 
-  private canDrive(x: number, z: number, rot: number, owner: number) {
+  private roadOverrun(x: number, z: number, rot: number) {
     const co = Math.cos(rot),
       si = Math.sin(rot),
-      g = HOME.garage;
+      g = HOME.garage, yard = HOME.driveway;
+    let overrun = 0;
     for (const side of [-0.92, 0.92])
       for (const end of [-1.86, 1.86]) {
         const px = x + side * co + end * si,
           pz = z - side * si + end * co;
-        if (pz > 12.55 && (px < gardenBay.left || px > gardenBay.right || pz > gardenBay.back - .35)) return false;
-        if (pz < 2.85 && !beachLane(px, pz)) {
-          const yard = HOME.driveway;
+        if (pz > 12.55 && (px < gardenBay.left || px > gardenBay.right || pz > gardenBay.back - .35)) return Infinity;
+        if (pz < 2.85) {
           const onApron = px >= yard.x0 && px <= yard.x1 && pz >= g.z1;
           const inGarage = px >= g.x0 + 0.16 && px <= g.x1 - 0.16 && pz >= g.z0 + 0.16;
-          if (!onApron && !inGarage) return false;
+          if (onApron || inGarage) continue;
+          if (Math.abs(px - BEACH_LANE) > 9 || pz < BEACH_TURN.back - 3) return Infinity;
+          overrun += Math.min(2.85 - pz, beachRoadOverrun(px, pz));
         }
       }
-    const next = carBody(x,z,rot);
+    return overrun;
+  }
+
+  private canDrive(x: number, z: number, rot: number, owner: number) {
     const current = this.cars.get(owner);
+    const overrun = this.roadOverrun(x, z, rot);
+    // A car parked across the old edge may need several frames to clear it.
+    // Each of those frames must move it closer to the legal surface.
+    if (!Number.isFinite(overrun) || (overrun > 1e-7 &&
+      (!current || overrun >= this.roadOverrun(current.x, current.z, current.rot) - 1e-8))) return false;
+    const next = carBody(x,z,rot);
     const from = current && carBody(current.x,current.z,current.rot);
     for (const box of this.game.roadObstacles()) {
       if (x < box.x0-2.1 || x > box.x1+2.1 || z < box.z0-2.1 || z > box.z1+2.1) continue;
@@ -334,6 +369,33 @@ export class HomeCars {
       if (blocksMove(next,carBody(c.x,c.z,c.rot),from)) return true;
     }
     return false;
+  }
+
+  private easeBackOntoBeachLane(c: Car, dz: number, distance: number, dt: number) {
+    if (c.z >= 3.5 || c.z < BEACH_TURN.back || c.x < BEACH_TURN.left || c.x > BEACH_TURN.right) return false;
+    const inPocket = c.z <= BEACH_TURN.front + .5;
+    // In the narrow lane this is only needed for an existing overlap with the old edge or wall.
+    if (!inPocket && this.canDrive(c.x, c.z, c.rot, c.owner)) return false;
+    const axis = (dz < 0) !== this.reversing ? Math.PI : 0;
+    const angle = Math.atan2(Math.sin(axis - c.rot), Math.cos(axis - c.rot));
+    let heading = c.rot + THREE.MathUtils.clamp(angle, -dt, dt);
+    const x = c.x + THREE.MathUtils.clamp(BEACH_LANE - c.x, -.7 * dt, .7 * dt);
+    let z = c.z + Math.sign(dz) * Math.min(Math.abs(distance), dt);
+    if (!this.canDrive(x, z, heading, c.owner)) {
+      // A corner can block the bumper before it swings round. Use the clear turning space.
+      if (!inPocket) return false;
+      const mid = (BEACH_TURN.front + BEACH_TURN.back) / 2;
+      z = c.z + THREE.MathUtils.clamp(mid - c.z, -dt, dt);
+      if (!this.canDrive(x, z, heading, c.owner)) {
+        heading = c.rot;
+        if ((x === c.x && z === c.z) || !this.canDrive(x, z, heading, c.owner)) return false;
+      }
+    }
+    c.x = x;
+    c.z = z;
+    c.rot = heading;
+    this.speed = THREE.MathUtils.clamp(this.speed, -1, 1);
+    return true;
   }
 
   move(dt: number) {
@@ -351,11 +413,12 @@ export class HomeCars {
     if (!this.parking && strength > 0.025) {
       let delta = Math.atan2(dx, dz) - c.rot;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      const reverse = Math.abs(delta) > 2.38;
-      if (reverse) delta -= Math.sign(delta) * Math.PI;
+      const reverseAngle = this.reversing ? Math.PI / 2 - 0.12 : Math.abs(this.speed) < 0.45 ? Math.PI / 2 + 0.12 : 2.38;
+      this.reversing = Math.abs(delta) > reverseAngle;
+      if (this.reversing) delta -= Math.sign(delta) * Math.PI;
       const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * 2.05 * dt;
       heading += THREE.MathUtils.clamp(delta, -turn, turn);
-      target = (reverse ? -3.7 : 10.7) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
+      target = (this.reversing ? -3.7 : 10.7) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     const braking = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
     this.speed += THREE.MathUtils.clamp(
@@ -377,10 +440,21 @@ export class HomeCars {
         c.x = x;
         c.z = z;
         c.rot = Math.atan2(Math.sin(heading), Math.cos(heading));
-      } else if (heading !== c.rot && this.canDrive(c.x, c.z, heading, c.owner)) {
-        c.rot = heading;
-        this.speed = 0;
-      } else this.speed = 0;
+      } else {
+        // Steering can swing the nose into a wall while the wheels still have a clear
+        // way backward. Try rolling with the current heading before turning in place.
+        const straightX = c.x + Math.sin(c.rot) * distance, straightZ = c.z + Math.cos(c.rot) * distance;
+        if (heading !== c.rot && this.canDrive(straightX, straightZ, c.rot, c.owner)) {
+          c.x = straightX;
+          c.z = straightZ;
+        } else {
+          const aimingAlongLane = target !== 0 && Math.abs(dz) > Math.abs(dx);
+          if (!(aimingAlongLane && this.easeBackOntoBeachLane(c, dz, distance, dt))) {
+            if (heading !== c.rot && this.canDrive(c.x, c.z, heading, c.owner)) c.rot = heading;
+            this.speed = 0;
+          }
+        }
+      }
     }
     this.place(p, c, 'driver');
     p.vx = Math.sin(c.rot) * this.speed;
