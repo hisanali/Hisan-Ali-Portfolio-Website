@@ -12,9 +12,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Noto+Naskh+Arabic:wght@500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/templates/sidra-tailors/demo/style.css">
-<script src="/templates/demo-bar.js" data-slug="sidra-tailors" data-name="Sidra Tailors" data-look="Made-to-measure designer" data-kind="tailoring business" defer></script>
+<script src="/templates/demo-bar.js" data-slug="sidra-tailors" data-name="Sidra Tailors" data-look="Made-to-measure designer in 3D" data-kind="tailoring business" defer></script>
 <script src="/templates/sidra-tailors/demo/garment.js" defer></script>
-<script src="/templates/sidra-tailors/demo/app.js" defer></script>
+<script type="module" src="/templates/sidra-tailors/demo/cloth3d.js"></script>
+<script type="module" src="/templates/sidra-tailors/demo/app.js"></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
 <body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div class="app" id="app">
 
@@ -26,6 +27,9 @@
         <button type="button" role="radio" data-g="abaya" aria-checked="false">Abaya</button>
       </div>
     </header>
+    <canvas class="gl" id="gl" tabindex="0" role="img" aria-labelledby="caption"></canvas>
+    <span class="dim" id="dim" hidden></span>
+    <p class="turn" aria-hidden="true">Drag to turn</p>
     <svg class="garment" id="garment" viewBox="0 0 600 880" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="caption"></svg>
     <div class="stage-foot">
       <p class="caption" id="caption"></p>

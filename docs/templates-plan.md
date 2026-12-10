@@ -104,8 +104,9 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      camera with a door bell, and an install quote with a home visit booking. All textures painted in code.
    - Sidra Tailors, a tailor shop: a tool the customer uses. Design a dishdasha (Omani, Emirati, Saudi,
      Kuwaiti) or an abaya (classic, open, butterfly): cloth, colour, embroidery, tassel, cuffs, trims,
-     measurements that reshape the drawing, and an order slip priced in OMR. The garment is drawn in SVG
-     from the choices, and the design is kept in the page link.
+     measurements that reshape the garment, and an order slip priced in OMR. The garment is built in 3D
+     (three.js) on a tailor's form you can turn, with painted stitching and trims; a flat SVG drawing is
+     the fallback without WebGL. The design is kept in the page link.
    - Still to come: a law firm, a hospital, a jewellery shop, a real estate app.
 5. **Arabic** — right-to-left versions of every demo with a language switch in the demo bar.
 6. **Taste report** — a monthly count of Start with this style clicks per template from

@@ -101,14 +101,31 @@
   const inch = (cm) => `${(cm / 2.54).toFixed(1)} in`;
   const unit = (cm) => (S.unit === 'cm' ? `${cm} cm` : inch(cm));
   const design = (o = cur(), g = S.g) => ({ ...o, tex: find(SHOP[g].fabric, o.fabric)[3] });
+  const G3 = window.Sidra3D && window.Sidra3D.ok ? window.Sidra3D : null;
+  let drawnKey = '';
   const draw = () => {
+    if (G3) {
+      const key = S.g + JSON.stringify(cur());
+      if (key !== drawnKey) { G3.set(design(), S.g); drawnKey = key; }
+      G3.dim(S.dim, S.dim ? unit(cur().m[S.dim]) : '');
+      go(S.view, true);
+      return;
+    }
     D.dimScale = clamp(620 / (svg.clientHeight || 620), 1, 2.2);
     const r = D[S.g](design(), { id: 'g', dim: S.dim, unit });
     svg.innerHTML = r.svg;
     views = r.views;
     go(S.view, true);
   };
+  let shown = '';
   const go = (name, keep) => {
+    if (G3) {
+      S.view = name;
+      $$('.views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
+      $('#stage').classList.toggle('zoomed', S.view !== 'full');
+      if (!keep || shown !== S.g + name) { G3.view(name, !shown); shown = S.g + name; }
+      return;
+    }
     S.view = views[name] ? name : 'full';
     goal = views[S.view];
     $('#stage').classList.toggle('zoomed', S.view !== 'full');
@@ -125,7 +142,10 @@
     raf = requestAnimationFrame(tick);
   };
   $$('.views button').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
-  const thumb = (o, view, id, g = S.g) => { const r = D[g]({ ...design(o, g), kumma: false, sheila: false }, { id, bare: true }); return `<svg viewBox="${r.views[view].join(' ')}" aria-hidden="true" preserveAspectRatio="${view === 'full' ? 'xMidYMin' : 'xMidYMid'} slice">${r.svg}</svg>`; };
+  const stills = new Map();
+  const thumb = (o, view, id, g = S.g, w = 220, h = 165) => {
+    if (G3) { const key = g + view + w + JSON.stringify(o); if (!stills.has(key)) stills.set(key, G3.snap(design(o, g), g, view, w, h)); return `<img src="${stills.get(key)}" alt="" width="${w}" height="${h}">`; }
+    const r = D[g]({ ...design(o, g), kumma: false, sheila: false }, { id, bare: true }); return `<svg viewBox="${r.views[view].join(' ')}" aria-hidden="true" preserveAspectRatio="${view === 'full' ? 'xMidYMin' : 'xMidYMid'} slice">${r.svg}</svg>`; };
 
   /* ---------- building blocks for the panel ---------- */
   let uid = 0, refreshers = [];
@@ -156,7 +176,7 @@
       const picked = options.find((x) => x[0] === v);
       $('legend em', fs).textContent = picked ? picked[1] : '';
       if (kind === 'thumb') $$('.pic', fs).forEach((pic) => { pic.innerHTML = thumb(variant(pic.dataset.id), view, `t${name}${pic.dataset.id}`); });
-      if (kind === 'card') $$('.cloth', fs).forEach((c) => { c.innerHTML = `<svg viewBox="270 330 60 60" aria-hidden="true" preserveAspectRatio="xMidYMid slice">${D[S.g](design({ ...cur(), fabric: c.dataset.id }), { id: `c${name}${c.dataset.id}`, bare: true }).svg}</svg>`; });
+      if (kind === 'card') $$('.cloth', fs).forEach((c) => { c.innerHTML = G3 ? thumb({ ...cur(), fabric: c.dataset.id }, 'swatch', '', S.g, 92, 92) : `<svg viewBox="270 330 60 60" aria-hidden="true" preserveAspectRatio="xMidYMid slice">${D[S.g](design({ ...cur(), fabric: c.dataset.id }), { id: `c${name}${c.dataset.id}`, bare: true }).svg}</svg>`; });
     });
     return fs;
   };
