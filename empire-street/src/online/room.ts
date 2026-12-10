@@ -1,3 +1,4 @@
+import type { RailAction } from '../config/railway';
 import type { PicnicAction } from '../config/picnic';
 import { seatedInGarden } from '../world/garden-life';
 import { onBeachSeat, restById, restExit, type RestSpot } from '../config/rest';
@@ -27,7 +28,7 @@ import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetS
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride, cycling: p.cycling || undefined });
 const standingPose = (p: Player): Position => p.restSpot
   ? {...restExit(p.restSpot),rot:p.rot,stride:0}
-  : pos(p);
+  : p.trainExit ?? pos(p);
 const state = (p: Player): PlayerState => ({ pose: standingPose(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
 const point = new THREE.Vector3();
 const POSE_INTERVAL = 85;
@@ -92,6 +93,7 @@ export class OnlineRoom {
     this.code = entry.code;
   }
 
+  get railwayAvailable() { return !!this.entry.welcome.railway; }
   get houseBays() { return this.entry.welcome.houseBays === true; }
   get carRecovery() { return this.entry.welcome.carRecovery === true; }
   get myNumber() { return this.entry.welcome.number; }
@@ -101,6 +103,10 @@ export class OnlineRoom {
     return Infinity;
   }
   nameFor(n: number) { return this.members.get(n)?.info.profile.name; }
+  railwayAction(action: RailAction, revision:number) {
+    this.sendPose(true);
+    this.send({type:'railway',action,revision});
+  }
   picnicAction(action: PicnicAction) {
     this.sendPose(true);
     this.send({type:'picnic',action});
@@ -117,6 +123,7 @@ export class OnlineRoom {
       if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() });
     };
     for (const m of this.entry.welcome.players) this.add(m);
+    if (this.entry.welcome.railway) game.railway.receive(this.entry.welcome.railway);
     if (this.entry.welcome.picnic) game.picnic.receive(this.entry.welcome.picnic);
     for (const m of this.entry.welcome.players) if (m.car) game.homeCars.apply(m.number,m.car);
     this.hopOff.type = 'button';
@@ -140,6 +147,7 @@ export class OnlineRoom {
     socket.onmessage = (e) => {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
+      if (m.type === 'railway') { game.railway.receive(m); return; }
       if (m.type === 'picnic') { game.picnic.receive(m.state,m.by,m.action); return; }
       if (m.type === 'garden') { game.gardenGames.receive(m.kind,m.match); return; }
       if (m.type === 'joined') {
@@ -641,7 +649,7 @@ export class OnlineRoom {
     this.send({ type: 'depart', pose: standingPose(this.game.player) });
   }
   private sendPose(force: boolean) {
-    if (this.restPending) return;
+    if (this.restPending || (!force && this.game.player.trainExit)) return;
     const pose = pos(this.game.player);
     const braking = pose.cycling && this.game.player.braking || undefined;
     const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '') + (this.game.player.waterPose ?? '');
@@ -661,7 +669,7 @@ export class OnlineRoom {
   advance(dt: number) {
     for (const [n, member] of this.members) {
       if (n === this.entry.welcome.number) continue;
-      if (member.info.driver || member.actor.carSeat === 'guest') continue;
+      if (member.actor.trainExit || member.info.driver || member.actor.carSeat === 'guest') continue;
       const { actor, target } = member;
       const distance = Math.hypot(target.x-actor.x, target.z-actor.z);
       const snap = member.poseTimeLeft <= dt || distance > 3;
@@ -827,7 +835,7 @@ export class OnlineRoom {
     const stage = this.game.stage;
     for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) {
-        if (!actor.restSpot) actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
+        if (!actor.restSpot && !actor.trainExit) actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
         actor.draw(chars, dt);
       }
       const asleep = actor.restSpot?.kind==='bed';

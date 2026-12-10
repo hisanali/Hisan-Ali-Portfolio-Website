@@ -40,7 +40,8 @@
     "test:street-details": "node scripts/streetdetailtest.mjs",
     "test:flicker": "node scripts/flickertest.mjs",
     "test:version": "node scripts/versiontest.mjs",
-    "test:across": "node scripts/acrosstest.mjs"
+    "test:across": "node scripts/acrosstest.mjs",
+    "test:railway": "node scripts/railwaytest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

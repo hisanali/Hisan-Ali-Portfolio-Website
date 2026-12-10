@@ -160,7 +160,7 @@ export class Home {
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
   update(dt: number, time: number, replica = false) {
-    if (!this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.restSpot) this.climb();
+    if (!this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.trainExit && !this.ctx.player.restSpot) this.climb();
     this.updateDoors(dt);
     const player = this.ctx.player, friends = this.ctx.friends?.() ?? [];
     if (this.quilt && this.level === 'upper') {

@@ -1,3 +1,5 @@
+import { GardenRailway } from '../world/railway';
+import { RAIL } from '../config/railway';
 import { BeachPicnic } from '../world/picnic';
 import { picnicLabels, picnicMat, picnicShelf } from '../config/picnic';
 import { meshBody } from '../world/vehicle-contact';
@@ -86,6 +88,7 @@ export function testCodeAmount(text: string): number {
 
 export class Game {
   readonly gardenGames: GardenGames;
+  readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
   private clawButton = document.createElement('button');
@@ -222,6 +225,7 @@ export class Game {
       garageDoorOccupied: () => this.homeCars?.inGarageDoor() ?? false,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
+    this.railway = new GardenRailway(this,floatLayer);
     this.picnic = new BeachPicnic(this);
     this.gardenGames = new GardenGames(this,floatLayer);
     this.restButton.className = 'bike-hop-off';
@@ -909,6 +913,8 @@ export class Game {
     next.clock = old.clock;
     next.weather = { kind: 'sunny', t: 0 };
     next.missions = { active: [], done: old.missions.done, nextId: old.missions.nextId };
+    next.railway = old.railway;
+    next.railwayPaid = old.railwayPaid;
     next.home = old.home; // the player's own home is not the company's to list
     for (const id of Object.keys(next.sites)) next.sites[id].style = old.sites[id]?.style ?? 0;
     next.prestige = { listings: old.prestige.listings + 1, shares: old.prestige.shares + st.gain, earned: totalEarned(old), fresh: true };
@@ -960,12 +966,15 @@ export class Game {
   }
 
   travel(siteId: string, meet?: {x:number; z:number}) {
+    if (this.player.trainExit) {
+      bus.emit('toast',{text:'Step off the train at the platform before travelling.',kind:'blue'}); return;
+    }
     this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
     this.home.leave();
     const benches = siteId === 'beach-benches';
-    const picnicStop = siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
+    const picnicStop = siteId === 'garden-railway' && this.railway.available ? this.railway.destination() : siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
     if (siteId === 'home' || siteId === 'beach-lane' || benches || picnicStop) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
@@ -1264,6 +1273,10 @@ export class Game {
 
   private rebuildCollision() {
     this.collision = [...this.street.obstacles];
+    if (this.railway.available) this.collision.push(
+      {x0:RAIL.x-7.22,x1:RAIL.x-4.05,z0:RAIL.z-7.57,z1:RAIL.z-5.91},
+      {x0:RAIL.x-1.72,x1:RAIL.x+.06,z0:RAIL.z-7.40,z1:RAIL.z-6.73},
+    );
     for (const s of this.sites) this.collision.push(...s.worldObstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
     this.streetObstacleCount = this.street.obstacles.length;
@@ -1352,6 +1365,7 @@ export class Game {
 
   private movePlayer(dt: number) {
     const p = this.player;
+    if (p.trainExit) return;
     if (p.restSpot || this.room?.restPending) {
       if (!this.input.x && !this.input.y) return;
       this.leaveRest();
@@ -1374,6 +1388,7 @@ export class Game {
     p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),this.stage.yaw,this.street.vehiclesNear(p));
     if (!p.passenger && this.home.level === 'ground') {
       this.homeCars.pushWalker(p);
+      this.railway.clearWalker(p);
       if (this.seaSwim.contains(p.x,p.z)) this.seaSwim.enter(p,x,z);
       else if (this.home.has('pool')) this.poolSwim.enter(p,x,z);
     }
@@ -1565,7 +1580,7 @@ export class Game {
   persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
     // Upstairs or on the stairs, the game reopens at the foot of the stairs.
-    const at = this.home.restPosition();
+    const at = this.player.trainExit ?? this.home.restPosition();
     this.save.pos.x = at.x;
     this.save.pos.z = at.z;
     if (this.room) {
@@ -1633,6 +1648,7 @@ export class Game {
   private step(dt: number) {
     if (this.room && !this.room.connected) return;
     this.room?.advance(dt);
+    this.railway.step();
     if (this.coinTimer > 0) { this.coinTimer -= dt; if (this.coinTimer <= 0) this.coinIdx = 0; }
     this.floatTimer -= dt;
     if (this.floatAcc > 0 && this.floatTimer <= 0) {
@@ -1646,6 +1662,7 @@ export class Game {
       this.input.update();
       this.movePlayer(dt);
       this.home.update(dt, this.time, true);
+      this.railway.standOnPlatform(this.player);
       this.room.placePassengers();
       this.pickActiveSite();
       for (const s of this.sites) s.animateProps(dt);
@@ -1673,6 +1690,7 @@ export class Game {
     if (this.bot) this.bot(dt);
     this.movePlayer(dt);
     this.home.update(dt, this.time);
+    this.railway.standOnPlatform(this.player);
     this.room?.placePassengers();
     this.pickActiveSite();
     for (const s of this.sites) s.update(dt, this.time);
@@ -1732,6 +1750,7 @@ export class Game {
     this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked,this.trafficInView);
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    this.railway.draw(this.chars);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);
@@ -1749,7 +1768,7 @@ export class Game {
     }
     this.gardenGames.update();
     this.updateClawButton();
-    this.ring.visible = !this.player.carSeat && !this.player.waterPose && !activeRest;
+    this.ring.visible = !this.player.trainExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();

@@ -1,3 +1,4 @@
+import { RoomRailway } from './empire-railway.mjs';
 import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
@@ -42,6 +43,7 @@ export class EmpireRoom {
   constructor(ctx) {
     this.ctx = ctx;
     this.sql = ctx.storage.sql;
+    this.railway = new RoomRailway(this);
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS beach_picnics (player INTEGER PRIMARY KEY, served INTEGER NOT NULL)');
@@ -52,6 +54,7 @@ export class EmpireRoom {
       'CREATE TABLE IF NOT EXISTS players (number INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, state TEXT)',
     );
   }
+  alarm() { this.railway.sync(); }
   sockets() {
     return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && s.deserializeAttachment()?.number);
   }
@@ -271,6 +274,7 @@ export class EmpireRoom {
         // Fence first. Delayed saves and close events from this socket must not affect its successor.
         previous.serializeAttachment({ retired: true });
         previous.close(SESSION_MOVED, 'You continued in another window.');
+        if (prior.railway) this.railway.sync();
         this.releaseCarGuest(known.number);
         this.releaseSeats(known.number);
         this.broadcast({ type: 'left', number: known.number });
@@ -289,21 +293,24 @@ export class EmpireRoom {
       const oldSpot = restById(prior?.rest);
       const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       const picnic = this.picnicState();
-      send(s, { type: 'welcome', number, host, picnic, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      send(s, { type: 'welcome', number, host, picnic, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
     if (!a.number) return;
+    if (m.type === 'railway') { this.railway.act(s,a,m); return; }
+    if (a.trainSeat && ['homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
     if (m.type === 'picnic') { this.picnicAction(s,a,m.action); return; }
     if (m.type === 'garden') { this.gardenGame(s,a,m); return; }
     if (m.type === 'ping') {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       s.serializeAttachment({ ...a, lastPing: Date.now() });
+      if (a.railway && Date.now() - (a.lastPing ?? a.seen) >= SESSION_TIMEOUT_MS) this.railway.sync();
       if (!host || Date.now() - host.deserializeAttachment().seen > SESSION_TIMEOUT_MS) this.restart();
       else {
         if (a.houseBays && !a.car) this.fillHouseBays();
@@ -318,7 +325,7 @@ export class EmpireRoom {
       const online = this.sockets().map(ws => ws.deserializeAttachment());
       const driver = online.find(member => member.number === m.driver);
       if (!online.some(member => member.host && member.bikeSeats) || !driver?.bikeSeats || a.car?.driving || driver.car?.driving || online.some(p => p.car?.guest === a.number || p.car?.guest === m.driver) ||
-          driver.number === a.number || driver.driver || a.driver || !driver.pose?.cycling ||
+          driver.trainSeat || driver.number === a.number || driver.driver || a.driver || !driver.pose?.cycling ||
           !a.pose || a.pose.z < 0 || driver.pose.z < 0 || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
           online.some(member => member.driver === driver.number || member.driver === a.number)) {
         send(s, { type: 'seatUnavailable' });
@@ -391,6 +398,10 @@ export class EmpireRoom {
     } else if (a.host && m.type === 'save' && validWorld(m.world) && validPlayers(m.players)) {
       s.serializeAttachment({ ...a, seen: Date.now() });
       this.ctx.storage.transactionSync(() => {
+        // Older hosts can omit optional fields, particularly on a stock-market listing.
+        // Once railway fares have reached the wallet, preserve the receipt across every host.
+        const banked = this.sql.exec("SELECT COALESCE(json_extract(world,'$.railwayPaid'),0) AS paid FROM room WHERE id=1").one().paid;
+        if (banked > (m.world.railwayPaid ?? 0)) m.world.railwayPaid = banked;
         this.sql.exec('UPDATE room SET world=? WHERE id=1', JSON.stringify(m.world));
         for (const [id, state] of Object.entries(m.players)) {
           this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(state), Number(id));
@@ -417,6 +428,7 @@ export class EmpireRoom {
       ws.serializeAttachment({ retired: true });
       ws.close(4010, 'Resuming your street');
     }
+    this.railway.sync();
   }
   webSocketClose(s, code, reason) {
     if (s.readyState === WebSocket.CLOSING && code !== 1006) {
@@ -429,6 +441,7 @@ export class EmpireRoom {
     const remaining = this.sockets().filter(peer => peer !== s);
     s.serializeAttachment({ retired: true });
     if (remaining.some(peer => peer.deserializeAttachment().number === data.number)) return;
+    if (data.railway) this.railway.sync();
     for (const kind of ['rings','checkers']) this.gardenGame(s,data,{kind,action:'leave'});
     this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);

@@ -518,6 +518,11 @@ export class Hud {
         ${g.player.bikeSelected ? '<div class="note">Steer onto the road or follow the marked cycle lane. Release to coast. You walk indoors.</div>' : ''}`;
 
       html += '<div data-parked-cars></div>';
+      if (g.railway.available) {
+        html += `<div class="row"><div class="row-main"><div class="row-title">Garden Railway</div>
+          <div class="row-sub">Steam train and ticket office opposite Polar Scoop.</div></div>
+          <button class="buy go" data-act="travel" data-id="garden-railway" aria-label="Visit Garden Railway">${ICON.go}</button></div>`;
+      }
       this.carRows = '';
       title = 'World Map';
       {

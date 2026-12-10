@@ -34,6 +34,7 @@ export class Actor {
   hop = 0;
   protected reachTime = 0;
   protected reachAngle = 0;
+  trainExit?: {x:number;y:number;z:number;rot:number;stride:number};
   sitting = false;
   gymTowel = false;
   mealTray = false;
@@ -45,7 +46,7 @@ export class Actor {
   waterPose?: WaterPose;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
-  get unavailable() { return !!(this.passenger || this.carSeat || this.waterPose || this.restSpot); }
+  get unavailable() { return !!(this.trainExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
   passenger = false;
   rearOccupied = false;
   cycling = false;
@@ -202,7 +203,7 @@ export class Actor {
       pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
-      pose.lap = this.restSpot?.kind === 'toilet';
+      pose.lap = !!this.trainExit || this.restSpot?.kind === 'toilet';
       pose.hop = this.hop;
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
@@ -210,7 +211,7 @@ export class Actor {
       chars.draw(this.x + side * Math.cos(this.rot), this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose);
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.trainExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {
