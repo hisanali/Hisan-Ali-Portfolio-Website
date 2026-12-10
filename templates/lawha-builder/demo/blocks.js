@@ -88,7 +88,10 @@
     space: { name: 'Space', make: function () { return { size: 'm' }; }, render: function (b) { return '<div class="b-sp sp-' + (b.size || 'm') + '" aria-hidden="true"></div>'; } }
   };
   var BLOCK_ORDER = ['heading', 'text', 'button', 'picture', 'list', 'divider', 'space'];
-  function block(type) { return Object.assign({ id: uid(), type: type, align: 'start' }, BLOCKS[type].make()); }
+  function block(type, site) {
+    var pk = site ? packOf(site) : null;
+    return Object.assign({ id: uid(), type: type, align: 'start' }, BLOCKS[type].make(), pk && pk.blocks && pk.blocks[type] ? copy(pk.blocks[type]) : {});
+  }
   function stack(path, list, c, cls) {
     return '<div class="stack ' + (cls || '') + '" data-stack="' + path + '" data-accept="block">' + each(list, function (b, i) {
       var d = BLOCKS[b.type]; if (!d) return '';
@@ -526,8 +529,30 @@
 
   function make(type, o) {
     var d = DEFS[type];
-    return Object.assign({ id: uid(), type: type, variant: d.variants[0].id, tone: 'paper', pad: 'm', hidden: false, props: d.defaults() }, o || {});
+    var props = d.defaults(), mine = packNow && packNow.sections[type];
+    if (mine) Object.keys(mine).forEach(function (k) { props[k] = copy(mine[k]); });
+    if (mine && props.cols) props.cols.forEach(function (c) { c.forEach(function (b) { b.id = uid(); }); });
+    return Object.assign({ id: uid(), type: type, variant: d.variants[0].id, tone: 'paper', pad: 'm', hidden: false, props: props }, o || {});
   }
+  /* New sections arrive with words that suit the site: each starting template lends its own text
+     (the first section of each kind it contains, plus anything it wrote for the kinds it lacks). */
+  var packNow = null, packs = {};
+  var copy = function (o) { return o == null ? o : JSON.parse(JSON.stringify(o)); };
+  function packOf(site) {
+    var t = window.LawhaBlocks.template((site || {}).tpl);
+    if (!t) return null;
+    if (packs[t.id]) return packs[t.id];
+    var keep = packNow, out = { sections: {}, blocks: t.blocks || {}, pages: t.pages || {}, words: t.words || {} };
+    packNow = null;
+    t.build().pages.forEach(function (p) { p.sections.forEach(function (x) { if (!DEFS[x.type].pinned && !out.sections[x.type]) { out.sections[x.type] = copy(x.props); delete out.sections[x.type].extra; } }); });
+    Object.keys(t.extra || {}).forEach(function (k) { out.sections[k] = t.extra[k]; });
+    packNow = keep;
+    return (packs[t.id] = out);
+  }
+  function withPack(site, fn) { var keep = packNow; packNow = packOf(site); try { return fn(); } finally { packNow = keep; } }
+  // A new section for this site.
+  function fresh(type, site, o) { return withPack(site, function () { return make(type, o); }); }
+  function word(site, w) { var pk = site ? packOf(site) : null; return pk && pk.words[w] ? pk.words[w] : w; }
 
   /* ── style: palettes, type pairs and shapes for the whole site ── */
   // paper, tint, ink, muted, dark, accent, accent-on-dark, colour tone, accent-on-colour, then the four paints the drawings use
@@ -586,11 +611,20 @@
     { id: 'work', name: 'Work', about: 'A gallery with reviews', build: function () { return [titled('Work', 'Projects we are proud of', 'A few recent ones. Ask us for more like yours.'), make('gallery', { variant: 'grid' }), make('quotes', { tone: 'tint', variant: 'big' }), make('cta')]; } },
     { id: 'contact', name: 'Contact', about: 'Details, a form and questions', build: function () { return [make('contact'), make('faq', { tone: 'tint' })]; } }
   ];
-  function titled(eyebrow, title, text) { var s = make('title', { tone: 'tint' }); s.props.eyebrow = eyebrow; s.props.title = title; s.props.text = text; return s; }
+  function titled(eyebrow, title, text) {
+    var s = make('title', { tone: 'tint' }), w = packNow && packNow.pages[kindNow];
+    s.props.eyebrow = w ? w[0] : eyebrow; s.props.title = w ? w[1] : title; s.props.text = w ? w[2] : text; return s;
+  }
+  var kindNow = '';
   // A new page shares the site's header and footer (the very same objects).
   function page(kind, site, name) {
     var k = by(PAGE_KINDS, kind), first = site.pages[0].sections;
-    return { id: 'p' + uid().slice(1), name: name || k.name, sections: [first[0]].concat(k.build(), [first[first.length - 1]]) };
+    return withPack(site, function () {
+      kindNow = k.id;
+      var w = packNow && packNow.pages[k.id], mid = k.build();
+      if (k.id === 'blank') { var g = DEFS.title.defaults(); mid[0].props.eyebrow = w ? w[0] : escT(site.name || g.eyebrow); mid[0].props.title = w ? w[1] : g.title; mid[0].props.text = w ? w[2] : g.text; }
+      return { id: 'p' + uid().slice(1), name: name || (w ? w[0] : k.name), sections: [first[0]].concat(mid, [first[first.length - 1]]) };
+    });
   }
 
   // The site people start from.
@@ -644,5 +678,5 @@
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
   window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
-    templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page };
+    templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();

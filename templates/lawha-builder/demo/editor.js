@@ -298,7 +298,7 @@
     var r = range(), l = secs();
     if (at == null) at = sel && !defOf(byId(sel)).pinned ? indexOf(sel) + 1 : sel && indexOf(sel) === 0 ? r[0] : r[1];
     at = Math.max(r[0], Math.min(r[1], at));
-    var prev = l[at - 1], s = B.make(type);
+    var prev = l[at - 1], s = B.fresh(type, site);
     // alternate the background with the section above, so a new one is easy to tell apart
     s.tone = prev && prev.tone === 'paper' && type !== 'stats' ? 'tint' : 'paper';
     l.splice(at, 0, s);
@@ -356,7 +356,7 @@
   function limits(s, path) {
     var d = defOf(s);
     if (path === 'items') return [d.min || 1, d.max || 12, function (i) { return d.item(i); }];
-    if (/\.rows$/.test(path)) return [1, 12, function () { return { t: 'New point' }; }];
+    if (/\.rows$/.test(path)) return [1, 12, function () { return { t: B.word(site, 'New point') }; }];
     return [0, 40, null];
   }
   function itemName(s, path, i) {
@@ -670,7 +670,7 @@
         dragged = true; setTimeout(function () { dragged = false; }, 0);
         edgeStop(); ghost.remove(); dropShow(null); slotShow(null);
         document.body.classList.remove('is-dragging'); card.classList.remove('is-lifted');
-        if (!cancel && over && blockType && to) { putBlock(B.block(blockType), to); dismissCoach(); }
+        if (!cancel && over && blockType && to) { putBlock(B.block(blockType, site), to); dismissCoach(); }
         else if (!cancel && over && !blockType && at != null) { add(type, at); dismissCoach(); }
         else chrome();
       }
@@ -715,7 +715,7 @@
       c.addEventListener('pointerdown', cardDown);
       c.addEventListener('click', function () {
         if (dragged) return;
-        if (c.dataset.block) { var home = blockHome(); if (home) putBlock(B.block(c.dataset.block), home); else toast('Add a section first, then drop blocks into it'); }
+        if (c.dataset.block) { var home = blockHome(); if (home) putBlock(B.block(c.dataset.block, site), home); else toast('Add a section first, then drop blocks into it'); }
         else add(c.dataset.type, insertAt);
         dismissCoach(); if (document.body.dataset.sheet) sheet(null);
       });
@@ -747,7 +747,7 @@
     if (site.pages.length >= MAXP) return;
     flush();
     var first = site.pages.length === 1, p = B.page(kind, site);
-    p.name = freeName(kind === 'blank' ? 'New page' : p.name);
+    p.name = freeName(kind === 'blank' ? B.word(site, 'New page') : p.name);
     p.sections.forEach(function (x) { if (x.type === 'title' && x.props.eyebrow === 'Sahab Interiors') x.props.eyebrow = esc(site.name || p.name); });
     site.pages.push(p); commit();
     $('#kinds').hidden = true; $('#page-new').setAttribute('aria-expanded', 'false');
@@ -1017,7 +1017,7 @@
     else if (D.items) { items(id, +D.items); q = '[data-items="' + D.items + '"]'; }
     else if (D.row) {
       var m = p.menu || (p.menu = []), i = +D.i;
-      if (D.row === 'add') m.push({ label: 'New link', to: '#top' }); else if (D.row === 'del') m.splice(i, 1); else if (D.row === 'up' && i > 0) m.splice(i - 1, 0, m.splice(i, 1)[0]);
+      if (D.row === 'add') m.push({ label: B.word(site, 'New link'), to: '#top' }); else if (D.row === 'del') m.splice(i, 1); else if (D.row === 'up' && i > 0) m.splice(i - 1, 0, m.splice(i, 1)[0]);
       commit(); render(); q = D.row === 'add' ? '.rows li:last-child input' : null;
     }
     else if (D.soc) { var so = p.social || (p.social = []); if (D.soc === 'add') so.push({ k: Object.keys(B.social).filter(function (k) { return !so.some(function (x) { return x.k === k; }); })[0] || 'instagram', u: '' }); else so.splice(+D.i, 1); commit(); render(); }

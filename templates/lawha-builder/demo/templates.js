@@ -30,6 +30,7 @@
   });
 
   B.templates.push({
+    extra: { steps: { eyebrow: 'An evening here', title: 'From the door to the last date', items: pairs('title', 'text', [['Arrive', 'A drink in the courtyard while the oven comes up to heat.'], ['Sit at the counter', 'Ten seats, all facing the fire. The chef talks you through the night.'], ['Seven courses', 'Bread first, fish and lamb in the middle, something cold to finish.'], ['Coffee outside', 'Omani coffee and dates under the tree, for as long as you like.']]) } },
     id: 'tannour', name: 'Tannour', kind: 'Restaurant', from: 'Tannour',
     about: 'A ten-seat fire kitchen: home, menu and a page for booking.',
     build: function () {
@@ -89,6 +90,7 @@
   });
 
   B.templates.push({
+    extra: { about: { eyebrow: 'Who we are', title: 'Guides who grew up swimming in these wadis.', text: 'Wadi Trails began in 2017 with one 4x4 and a cousin who knew every path on Jebel Akhdar. Today eleven of us lead trips, and all of us still live in the villages we walk through.', text2: 'We keep groups to eight, carry out everything we carry in, and pay the families whose land we cross.', name: 'Hamed Al Riyami', role: 'Founder and lead guide', pic: { art: 16 } } },
     id: 'wadi', name: 'Wadi Trails', kind: 'Adventure tours', from: 'Wadi Trails',
     about: 'Guided hikes and camps: home, trips with prices and a contact page.',
     build: function () {
@@ -117,6 +119,15 @@
   });
 
   B.templates.push({
+    extra: {
+      steps: { eyebrow: 'كيف نعمل', title: 'من الزيارة الأولى إلى يوم السكن', items: pairs('title', 'text', [['زيارة منزلية', 'نقيس ونصوّر ونستمع إليك. يصلك ملخّص مكتوب خلال ثلاثة أيام.'], ['التصميم', 'مخططات وخامات وألوان، نراجعها معك حتى ترضى عنها.'], ['التسعير', 'سعر واضح لكل بند قبل أن يبدأ أي عمل.'], ['التنفيذ والتسليم', 'نشرف على الموقع أسبوعيًا ونسلّمك البيت جاهزًا للسكن.']]) },
+      cta: { title: 'تفكّر في غرفة واحدة، أم في البيت كله؟', text: 'أخبرنا بما يدور في ذهنك. الزيارة الأولى مجانية ودون أي التزام.', cta: 'احجز زيارة منزلية' },
+      title: { eyebrow: 'سحاب للتصميم الداخلي', title: 'عنوان هذه الصفحة', text: 'سطر أو سطران يوضّحان ما سيجده الزائر هنا.' },
+      custom: { cols: [[{ type: 'heading', align: 'start', text: 'ابدأ من قسم فارغ', size: 'm' }, { type: 'text', align: 'start', text: 'اسحب العناصر من القائمة الجانبية: عناوين ونصوص وأزرار وصور وقوائم. كل عمود يرتّب ما تضعه فيه.', size: 'm' }, { type: 'button', align: 'start', text: 'تواصل معنا', to: '#contact', look: 'solid' }], [{ type: 'picture', align: 'start', pic: { art: 4 }, ratio: '4x3' }], []] }
+    },
+    blocks: { heading: { text: 'عنوان جديد' }, text: { text: 'اكتب بضعة أسطر هنا. انقر لتبدأ الكتابة.' }, button: { text: 'تواصل معنا' }, list: { rows: [{ t: 'النقطة الأولى' }, { t: 'النقطة الثانية' }, { t: 'النقطة الثالثة' }] } },
+    pages: { blank: ['صفحة جديدة', 'عنوان هذه الصفحة', 'سطر أو سطران يوضّحان ما سيجده الزائر هنا.'], about: ['من نحن', 'الفريق الذي يقف خلف العمل', 'من نحن، وكيف نعمل، وماذا يقول عملاؤنا.'], services: ['خدماتنا', 'ما الذي نستطيع أن نقدّمه لك', 'خذ الرحلة كاملة، أو الجزء الذي تحتاجه فقط.'], work: ['أعمالنا', 'مشاريع نعتزّ بها', 'نماذج من أحدث ما أنجزناه. اطلب منا المزيد مما يشبه مشروعك.'], contact: ['تواصل معنا', '', ''] },
+    words: { 'New point': 'نقطة جديدة', 'New link': 'رابط جديد', 'New page': 'صفحة جديدة' },
     id: 'sahab-ar', name: 'سحاب', kind: 'Arabic · right to left', from: '',
     about: 'The interior studio site written in Arabic, laid out right to left.',
     build: function () {
