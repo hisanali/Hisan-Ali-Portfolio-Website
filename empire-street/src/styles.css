@@ -403,3 +403,24 @@ body .journey-privacy {
   color: #fff8ef; background: #29343bcf; line-height: 1.15; font-family: inherit;
   font-size: 11px; font-weight: 650; white-space: nowrap;
 }
+
+.parking-sign {
+  flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 7px;
+  color: #fff; background: #26716b; font-size: 19px; font-weight: 800;
+}
+.parked-car-row .buy { min-width: 54px; min-height: 44px; }
+.parked-car-row .row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.car-guide {
+  position: absolute; left: 50%; bottom: calc(64px + var(--safe-b)); transform: translateX(-50%);
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  width: max-content; max-width: min(65%, 260px); pointer-events: none;
+  padding: 4px 10px 4px 5px; border: 1px solid #ffffff75; border-radius: 20px;
+  background: #183937ed; color: #fff; font-size: 13px; font-weight: 700;
+}
+.car-guide[hidden] { display: none; }
+.car-guide i {
+  width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
+  background: #acf0d1; color: #173730; font: 800 18px/1 system-ui;
+}
+.car-guide bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.car-guide span { padding-left: 6px; border-left: 1px solid #ffffff59; color: #d1f2df; font-variant-numeric: tabular-nums; }

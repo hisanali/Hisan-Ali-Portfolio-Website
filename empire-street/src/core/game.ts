@@ -1,3 +1,4 @@
+import { BEACH_LANE, beachSeat, onBeachSeat } from '../world/beach';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -68,6 +69,7 @@ export function testCodeAmount(text: string): number {
 }
 
 export class Game {
+  private beachButton = document.createElement('button');
   readonly homeCars: HomeCars;
   private readonly poolSwim = new PoolSwim();
   stage: Stage;
@@ -196,6 +198,17 @@ export class Game {
       friends: room ? () => room.friends : undefined,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
+    this.beachButton.className = 'bike-hop-off';
+    this.beachButton.hidden = true;
+    this.beachButton.onclick = () => {
+      if (!this.input.enabled || this.player.unavailable) return;
+      const seat = beachSeat(this.room?.myNumber ?? 1);
+      if (Math.hypot(this.player.x - seat.x, this.player.z - seat.z) > 3) return;
+      const stand = this.player.sitting;
+      Object.assign(this.player, { x: seat.x, z: seat.z + (stand ? .85 : 0), rot: Math.PI,
+        sitting: !stand, bikeSelected: false, cycling: false, vx: 0, vz: 0, stride: 0 });
+    };
+    floatLayer.append(this.beachButton);
     this.homeCars = new HomeCars(this,floatLayer);
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
     this.street.homeCarLimit = x => this.homeCars.trafficLimit(x);
@@ -903,9 +916,16 @@ export class Game {
     this.homeCars.leave();
     this.room?.leaveBicycle();
     this.home.leave();
-    if (siteId === 'home') {
-      this.player.x = HOME.door;
+    const benches = siteId === 'beach-benches';
+    if (siteId === 'home' || ((siteId === 'beach-lane' || benches) && this.districtOpen('beach'))) {
+      this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
+      if (benches) {
+        const seat = beachSeat(this.room?.myNumber ?? 1);
+        this.player.x = seat.x;
+        this.player.z = seat.z + 1.2;
+        this.player.bikeSelected = false;
+      }
       this.player.vx = 0;
       this.player.vz = 0;
       this.player.rot = Math.PI;
@@ -1197,6 +1217,10 @@ export class Game {
 
   private movePlayer(dt: number) {
     const p = this.player;
+    if (p.sitting) {
+      if (onBeachSeat(p.x, p.z, this.room?.myNumber ?? 1) && !this.input.x && !this.input.y && !p.unavailable) return;
+      p.sitting = false;
+    }
     if (this.homeCars.move(dt)) return;
     if (p.waterPose) { this.poolSwim.move(p,dt,this.input,this.stage.yaw); return; }
     const x = p.x, z = p.z;
@@ -1211,7 +1235,7 @@ export class Game {
     if (this.home.level !== 'ground') return this.home.obstacles();
     if (this.homeVersion !== this.home.version) this.rebuildCollision();
     const p = this.player;
-    if (p.bikeSelected || p.z > this.street.walkKerb.z0 - 0.38) return this.collisionRoad;
+    if (p.bikeSelected || p.z > this.street.walkKerb.z0 - 0.38 || this.street.canWalkOntoRoad(p.x)) return this.collisionRoad;
     return this.collisionGround;
   }
 
@@ -1496,6 +1520,12 @@ export class Game {
     }
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.homeCars.render();
+    if (this.player.z < -18 && !this.player.unavailable) {
+      const seat = beachSeat(this.room?.myNumber ?? 1);
+      this.beachButton.hidden = !this.input.enabled || Math.hypot(this.player.x-seat.x, this.player.z-seat.z) > 3;
+      const title = this.player.sitting ? 'Stand up' : 'Sit by the sea';
+      if (this.beachButton.textContent !== title) this.beachButton.textContent = title;
+    } else this.beachButton.hidden = true;
     this.ring.visible = !this.player.carSeat && !this.player.waterPose;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
@@ -1505,7 +1535,7 @@ export class Game {
     this.audio.setEquipment(this.activeSite.equipmentNoise());
 
     // objective marker + off-screen pointer
-    const g = this.goal;
+    const g = this.homeCars.finding ? null : this.goal;
     if (g) {
       this.marker.visible = true;
       this.marker.position.set(g.x, 2.3 + Math.sin(this.time * 5) * 0.22, g.z);

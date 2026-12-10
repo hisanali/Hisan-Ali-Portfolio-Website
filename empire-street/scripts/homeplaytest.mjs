@@ -1,4 +1,4 @@
-// Exercise swimming, driving, both seats and session parking on two independent mobile clients.
+// Exercise swimming, both car seats, parking and walking directions on two independent mobile clients.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { webkit, devices } = createRequire(import.meta.url)('playwright');
@@ -67,7 +67,7 @@ const seats = (page, mine, other) =>
     [mine, other],
   );
 const shot = async (page, name) => {
-  if (process.env.ES_SHOT_DIR) await page.screenshot({ path: process.env.ES_SHOT_DIR + '/' + name + '.png' });
+  if (process.env.ES_SHOT_DIR) await page.screenshot({ animations: 'disabled', path: process.env.ES_SHOT_DIR + '/' + name + '.png' });
 };
 
 try {
@@ -111,8 +111,9 @@ try {
   await seats(host, 'guest', 'driver');
   await seats(guest, 'driver', 'guest');
   await guest.keyboard.down('ArrowDown');
-  await wait(guest, () => window.__es.player.z > 5.0);
+  await wait(guest, () => window.__es.player.z > 2.6);
   await guest.keyboard.up('ArrowDown');
+  await wait(guest, () => Math.abs(window.__es.homeCars.speed) < 0.12);
   await guest.keyboard.down('ArrowRight');
   await wait(guest, () => window.__es.player.x > -3);
   await guest.keyboard.up('ArrowRight');
@@ -145,16 +146,59 @@ try {
   await guest.getByRole('button', { name: 'My car', exact: true }).waitFor({ state: 'visible' });
   await host.getByRole('button', { name: 'Maya’s car', exact: true }).waitFor({ state: 'visible' });
   await shot(guest, 'parked');
+  // A friend's finder is local. Parked cars are listed against a street landmark.
+  await place(host, 22, 1.5);
+  await action(host, 'World map');
+  await host.locator('.sheet.on').waitFor();
+  await shot(host, 'parked-car-map');
+  await action(host, 'Find directions to Maya’s car');
+  await host.locator('.car-guide').waitFor({ state: 'visible' });
+  assert(await guest.locator('.car-guide').isHidden());
+  await action(host, 'World map');
+  await action(host, 'Stop directions to Maya’s car');
+  await host.locator('.car-guide').waitFor({ state: 'hidden' });
+
+  // On foot, the raised kerb still stops you. Walk onto the road at the painted zebra.
+  await place(guest, 10, 2.4);
+  await guest.keyboard.down('ArrowDown');
+  await wait(guest, () => window.__es.player.z > 2.7);
+  const elapsed = await guest.evaluate(() => window.__es.time);
+  await wait(guest, t => window.__es.time > t + 0.5, elapsed);
+  await guest.keyboard.up('ArrowDown');
+  assert(await guest.evaluate(() => window.__es.player.z < 2.9));
+  await place(guest, 26, 1.5);
+  await action(guest, 'World map');
+  await action(guest, 'Find directions to My car');
+  await wait(guest, () => document.querySelector('.car-guide bdi').textContent.includes('Crosswalk'));
+  await guest.locator('.sheet').waitFor({ state: 'hidden' });
+  const leg = guest.locator('.car-guide bdi');
+  assert(await leg.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Crosswalk label fits on a phone');
+  await shot(guest, 'walk-to-crosswalk');
+  await guest.keyboard.down('ArrowDown');
+  await wait(guest, () => window.__es.player.z > 4.2);
+  await guest.keyboard.up('ArrowDown');
+  await wait(guest, () => document.querySelector('.car-guide bdi').textContent.includes('My car'));
+  await shot(guest, 'walk-to-car');
+  assert(await host.locator('.car-guide').isHidden());
+  await action(host, 'World map');
+  await action(host, 'Find directions to Maya’s car');
   await place(guest, parked.x + 5, parked.z);
   assert.deepEqual(await pos(guest), parked);
   await place(guest, parked.x + 1.4, parked.z);
+  await guest.locator('.car-guide').waitFor({ state: 'hidden' });
+  await wait(guest, () => !!window.__es.goal && window.__es.marker.visible);
   await action(guest, 'Drive my car');
   await seats(host, null, 'driver');
+  await host.locator('.car-guide').waitFor({ state: 'hidden' });
   await action(guest, 'Park & get out');
   await seats(guest, null, null);
+  console.log('PASS private map directions, cancellation, pedestrian crossing, arrival and a friend driving away.');
   console.log('PASS drive out, turn on the road, ride side by side, get out, park and reclaim the same car.');
+  await action(host, 'World map');
+  await action(host, 'Find directions to Maya’s car');
   await guest.close();
   await wait(host, (n) => !window.__es.homeCars.cars.has(n), gn);
+  await host.locator('.car-guide').waitFor({ state: 'hidden' });
   guest = await open(guestContext);
   await enter(guest, code);
   assert.equal(await number(guest), gn);
