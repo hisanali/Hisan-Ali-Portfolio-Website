@@ -1,4 +1,7 @@
-import { contentItems, contentPeriod, contentScope } from '../../insights/content-catalog';
+import { overviewShell } from '../../insights/overview-shell';
+import { reportOverview } from '../../insights/report-overview';
+import { reportItems } from '../../insights/report-directory';
+import { contentItems, contentPeriod } from '../../insights/content-catalog';
 import { contentLibrary, itemMetrics } from '../../insights/content';
 import { contentShell } from '../../insights/content-shell';
 import { configuration, cookie, cookieValue, equal, getSession, localPreview, responseHeaders, seal, SESSION_COOKIE, SESSION_SECONDS, STATE_COOKIE, unseal } from '../../insights/security';
@@ -10,7 +13,7 @@ import { demoJourneys, demoEnquiries } from '../../insights/journey-demo';
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
 import { enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
 import { inboxShell } from '../../insights/inbox-shell';
-import { inboxFilters, loadInboxPage } from '../../insights/inbox';
+import { inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
 
 export const runtime = 'nodejs';
@@ -36,16 +39,22 @@ export async function GET(request: Request, { params }: Params) {
     if (mode !== 'login' && (view === 'content' || view === 'pages')) {
       return new Response(contentShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
     }
+    if (mode !== 'login' && (view === 'overview' || view === 'reports')) {
+      return new Response(overviewShell(mode), { headers: responseHeaders('text/html; charset=utf-8') });
+    }
+    const requestedReport = view === 'report' ? url.searchParams.get('report') : view;
+    const report = mode !== 'login' && reportItems.has(requestedReport || '') ? requestedReport : null;
+    if (mode !== 'login' && view === 'report' && !report) return json({ error: 'Unknown report.' }, 400);
     let scope;
     try {
-      if (mode !== 'login' && !view) scope = contentScope(url);
+      if (mode !== 'login' && !view) scope = inboxScope(url);
     } catch {
       return json({ error: 'Invalid content link.' }, 400);
     }
-    const reports = ['overview', 'sources', 'sheet', 'journeys'].includes(view || '');
+    const reports = Boolean(report) || ['sources', 'sheet'].includes(view || '');
     const html = mode !== 'login' && !reports
       ? inboxShell(mode, view === 'followups', scope)
-      : shell({mode, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
+      : shell({mode, report, ready:config.ready, preview, error:url.searchParams.get('error')?.slice(0,200)});
     return new Response(html, {headers:responseHeaders('text/html; charset=utf-8')});
   }
   if (route === 'login') {
@@ -61,6 +70,14 @@ export async function GET(request: Request, { params }: Params) {
       const authenticated = await exchange(url.searchParams.get('code')!, state.verifier);
       return redirect('/admin/', [clear, cookie(SESSION_COOKIE, seal(authenticated, SESSION_COOKIE), SESSION_SECONDS)]);
     } catch (error) { return redirect('/admin/?error=' + encodeURIComponent(error instanceof Error ? error.message : 'Unable to sign in.'), [clear]); }
+  }
+  if (route === 'overview') {
+    if (!demo && !session) return json({ error: 'Sign in to view reports.' }, 401);
+    let period;
+    try { period = contentPeriod(url); }
+    catch { return json({ error: 'Invalid reporting period.' }, 400); }
+    try { return json(await reportOverview(period, demo)); }
+    catch { return json({ error: 'Enquiry totals are unavailable.' }, 503); }
   }
   if (route === 'content' || route === 'content-metrics') {
     if (!demo && !session) return json({ error: 'Sign in to view content.' }, 401);

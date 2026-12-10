@@ -51,16 +51,33 @@
       e.stopImmediatePropagation();
     }
   });
+  const muscatDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Muscat' });
+  function recordedOutcome(row, start, end) {
+    // The workflow prepends events, including changes made at the same timestamp.
+    return (row.history || [])
+      .filter((event) => event.recorded_at && event.changes.status_to)
+      .filter((event) => {
+        const day = muscatDay.format(new Date(event.recorded_at));
+        return day >= start && day <= end;
+      })
+      .sort((a, b) => Date.parse(b.recorded_at) - Date.parse(a.recorded_at))[0]?.changes.status_to;
+  }
   function matchesDemoScope(row, scope) {
-    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Muscat' }).format(new Date(row.created_at));
+    const day = muscatDay.format(new Date(row.created_at));
     const start = new Date(scope.through + 'T12:00:00Z');
     start.setUTCDate(start.getUTCDate() + 1 - Number(scope.days));
+    if (scope.report && scope.report !== 'receipts')
+      return (
+        row.status !== 'spam' &&
+        recordedOutcome(row, start.toISOString().slice(0, 10), scope.through) === scope.report
+      );
     return (
       row.status !== 'spam' &&
       day >= start.toISOString().slice(0, 10) &&
       day <= scope.through &&
-      (row.content_bucket || row.details.source_path || row.details.source_page || 'unassigned') === scope.source
+      (scope.report === 'receipts' ||
+        (row.content_bucket || row.details.source_path || row.details.source_page || 'unassigned') === scope.source)
     );
   }
-  window.portfolioWorkspace = { icon, closeMenu, matchesDemoScope };
+  window.portfolioWorkspace = { icon, closeMenu, matchesDemoScope, recordedOutcome };
 })();

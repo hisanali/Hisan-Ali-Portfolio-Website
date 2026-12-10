@@ -25,6 +25,7 @@ export function demoEnquiries() {
   const history:{recorded_at:string|null;changes:Record<string,unknown>}[]=[];
   if(plan) history.push({recorded_at:new Date(Date.parse(timestamp)+900000).toISOString(),changes:{next_action:plan[0],due_on:due,...(i===3?{status_from:'contacted',status_to:'qualified'}:{})}});
   if(replied) history.push({recorded_at:replied,changes:{channel:'Email',sent_at:replied,status_from:'read',status_to:'contacted'}});
+  if(status==='won') history.push({recorded_at:new Date(Date.parse(timestamp)+1800000).toISOString(),changes:{status_from:'qualified',status_to:'won'}});
   if(legacy) history.push({recorded_at:null,changes:{legacy_note:legacy}});
   return {next_action:plan?.[0]||null,due_on:due,first_replied_at:replied,history,id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:history[0]?.recorded_at||timestamp,
    details:{...sourceFields({source_item:i===0||i===2?source_page:''},source_page),service_name:serviceInfo(service)?.[0],name,subject,message,source_page,service,market,language,email:['alya','omar','maryam','ravi','hana','sam'][i]+'@example.com',phone:'',reply:'Email',budget:i===0?'OMR 800–1,200':''},

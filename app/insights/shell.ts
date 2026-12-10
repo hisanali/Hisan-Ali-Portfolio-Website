@@ -1,3 +1,4 @@
+import { reportGroups, reportHref } from './report-directory';
 function escape(value: string) { return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!)); }
 const svg = (path: string, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const icons = {
@@ -37,14 +38,16 @@ function login(options: { ready: boolean; preview: boolean; error?: string }) {
 </main>`;
 }
 
-function app(options: { mode: 'demo' | 'live' }) {
+function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
   const demo = options.mode === 'demo';
+  const back='/admin/?view=overview'+(demo?'&amp;demo=1':'');
+  const reportNav=options.report?reportGroups.map(group=>`<p>${group.title}</p>${group.items.map(([id,name])=>`<a class="nav-item" data-report-target="${id}" href="${reportHref(id,demo)}" ${id===options.report?'aria-current="page"':''}>${name}</a>`).join('')}`).join(''):'';
   return `<div class="app">
 <aside class="sidebar" aria-label="Admin navigation">
   <a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
   <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? 'Preview workspace' : 'Connected workspace'}</small></span>${svg(icons.out)}</a>
-  <p class="nav-label">Reports</p>
-  <nav id="nav" aria-label="Analytics views"></nav>
+  ${options.report?`<a class="report-back" data-return-reports href="${back}">← All reports</a>`:'<p class="nav-label">Reports</p>'}
+  <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
   <div class="side-foot">
     <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">—</b> GA4 · last 30 min</span></div>
     <p class="shortcut">Press <kbd>1</kbd>–<kbd>9</kbd> to switch views</p>
@@ -64,6 +67,7 @@ function app(options: { mode: 'demo' | 'live' }) {
   </header>
   ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data — these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ''}
   <main id="main">
+    ${options.report?`<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}">← All reports</a><label><span class="sr">Switch report</span><select id="report-switch">${reportGroups.map(group=>'<optgroup label="'+group.title+'">'+group.items.map(([id,name])=>'<option value="'+id+'"'+(options.report===id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('')}</select></label></nav>`:''}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
       <div class="page-actions"><button id="refresh" class="btn btn-soft">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary">${svg(icons.download)}<span>Export CSV</span></button></div>
@@ -88,7 +92,7 @@ function app(options: { mode: 'demo' | 'live' }) {
 </div>`;
 }
 
-export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="preload" href="/insights/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/insights/dashboard.css"><script src="/insights/theme.js"></script></head>
-<body data-mode="${options.mode}"><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
+export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string; report?: string|null }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="preload" href="/insights/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/insights/dashboard.css">${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script></head>
+<body data-mode="${options.mode}" ${options.report ? `data-report="${escape(options.report)}"` : ''}><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode, report:options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }

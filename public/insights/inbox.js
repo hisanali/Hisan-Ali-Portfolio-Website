@@ -122,9 +122,9 @@
   }
   const address = new URLSearchParams(location.search);
   const scope =
-    !followups && address.has('source')
+    !followups && (address.has('source') || address.has('report'))
       ? {
-          source: address.get('source'),
+          ...(address.has('source') ? { source: address.get('source') } : { report: address.get('report') }),
           days: address.get('days') || '28',
           through:
             address.get('through') ||
@@ -132,7 +132,7 @@
         }
       : null;
   const state = {
-    filter: followups ? 'due' : scope ? 'all' : 'open',
+    filter: followups ? 'due' : scope ? 'all' : address.get('filter') === 'needs-reply' ? 'needs-reply' : 'open',
     q: '',
     page: 1,
     selected: null,

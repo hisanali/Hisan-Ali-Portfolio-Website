@@ -55,6 +55,8 @@ test('sample additive metrics reconcile and contact totals exclude downloads and
     assert.equal(sum('daily','sessions'), d.summary.rows[0].sessions);
     assert.equal(sum('channels','sessions'), d.summary.rows[0].sessions);
     assert.equal(sum('pages','screenPageViews'), d.summary.rows[0].screenPageViews);
+    assert.ok(d.events.rows.some(row => row.eventName === 'lead_form' && row.eventCount > 0));
+    assert.deepEqual(contacts, ['lead_whatsapp','lead_email','lead_phone']);
     const contactTotal = d.events.rows.filter(row => contacts.includes(row.eventName)).reduce((total,row) => total + row.eventCount,0);
     assert.equal(sum('leadDaily','eventCount'),contactTotal);
     assert.equal(sum('leadPages','eventCount'),contactTotal);

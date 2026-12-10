@@ -1,6 +1,6 @@
 import { portfolioRestResponse, enquiryResponse, qaName, qaMessage } from './enquiries';
 
-import { contentScope, contentPaths } from './content-catalog';
+import { contentScope, contentPaths, contentPeriod } from './content-catalog';
 import { muscatDate, scheduleViews } from './followups';
 
 const inboxPageSize = 25;
@@ -59,9 +59,18 @@ function exactCount(response: Response) {
   return Number(count[1]);
 }
 
+export function inboxScope(url: URL) {
+  const content = contentScope(url);
+  if (content) return { ...content, report: undefined };
+  if (!url.searchParams.has('report')) return undefined;
+  const report = url.searchParams.get('report');
+  if (report !== 'receipts' && report !== 'won' && report !== 'lost') throw new Error('Invalid report selection');
+  return { ...contentPeriod(url), report, source: undefined };
+}
+
 export function inboxFilters(url: URL) {
   const page = Number(url.searchParams.get('page') || '1');
-  const scope = contentScope(url);
+  const scope = inboxScope(url);
   const filter = url.searchParams.get('filter') || (scope ? 'all' : 'open');
   const q = (url.searchParams.get('q') || '').trim();
   if (
@@ -100,7 +109,9 @@ export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeo
     const literal = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const fields = searchFields.map((key) => {
       // Treat spaces in a template name as path separators when searching a source slug.
-      const pattern = ['source_page', 'source_path', 'source_id', 'service'].includes(key) ? literal.replace(/\s+/g, '[- /]+') : literal;
+      const pattern = ['source_page', 'source_path', 'source_id', 'service'].includes(key)
+        ? literal.replace(/\s+/g, '[- /]+')
+        : literal;
       return `details->>${key}.imatch.${quoted(pattern)}`;
     });
     if (scheduled) fields.push('next_action.imatch.' + quoted(literal));
@@ -109,19 +120,29 @@ export async function loadInboxPage({ page, filter, q, scope }: ReturnType<typeo
   query.set('order', scheduled ? 'due_on.asc,created_at.desc,id.desc' : 'created_at.desc,id.desc');
   query.set('limit', String(inboxPageSize));
   query.set('offset', String((page - 1) * inboxPageSize));
-  const response = scope
-    ? await portfolioRestResponse(
+  let response: Response;
+  if (scope) {
+    const args = { p_start: scope.start, p_end: scope.end };
+    if (scope.source) {
+      response = await portfolioRestResponse(
         'rpc/portfolio_content_inbox?' + query,
         'POST',
-        {
-          p_start: scope.start,
-          p_end: scope.end,
-          p_catalogue: contentPaths,
-          p_source: scope.source,
-        },
+        { ...args, p_catalogue: contentPaths, p_source: scope.source },
         'count=exact',
-      )
-    : await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
+      );
+    } else if (scope.report === 'receipts') {
+      response = await portfolioRestResponse('rpc/portfolio_content_eligible?' + query, 'POST', args, 'count=exact');
+    } else {
+      response = await portfolioRestResponse(
+        'rpc/portfolio_outcome_inbox?' + query,
+        'POST',
+        { ...args, p_outcome: scope.report },
+        'count=exact',
+      );
+    }
+  } else {
+    response = await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
+  }
   if (!response.ok && response.status !== 416) throw new Error('Inbox unavailable');
   const total = exactCount(response);
   return {

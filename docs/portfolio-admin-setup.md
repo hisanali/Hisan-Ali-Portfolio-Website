@@ -54,12 +54,24 @@ Page views, landing-page sessions and WhatsApp, email and phone clicks come from
 
 Run `node scripts/test-content.mjs` to check catalogue addresses and report behavior. On a migrated disposable PostgreSQL database, run `psql -v ON_ERROR_STOP=1 -f tests/content-attribution.sql` to verify attribution, reconciliation, date boundaries and permissions.
 
+## Reports overview
+
+Reports opens at `/admin/?view=overview`. Apply `supabase/migrations/20261210180000_portfolio_reporting.sql` after the content and workflow migrations. The overview reads the private receipt store independently of Google. Local preview is available with `&demo=1`.
+
+Awaiting first reply and due follow-ups show the current queues across all receipt dates. The period picker applies to submitted briefs, reply coverage and recorded outcomes. Submitted briefs use the same Muscat date boundaries and spam/test exclusions as Content. Median first reply uses the earliest explicit sent time for each brief received in that period, including replies logged later. Coverage gives the number of measured briefs and the full eligible receipt count.
+
+Won and lost use each eligible brief’s latest recorded status change within the selected window, regardless of its original receipt date. Reopening a brief in the same window removes its previous outcome from that window. A legacy status without dated history contributes no recorded outcome. The submitted, won and lost links open their exact selection in the private inbox and CSV export.
+
+Nine detailed reports retain the existing provider filters, tables, charts and exports. Open `/admin/?view=report&report=pages` for aggregate content engagement, or use Content to investigate one catalogue item. The detailed Google reports use their own completed reporting windows. A linked consented journey can be opened independently of Google.
+
+On a disposable migrated database, run `psql -v ON_ERROR_STOP=1 -f tests/report-overview.sql` for date boundaries, large receipt counts, replies, outcomes and repeat-click isolation.
+
 ## Reporting semantics
 
 - Traffic: GA4 property 515896463, measurement G-DDNBW2YBFL. Date presets are 7, 28 and 90 completed days, ending yesterday. Date boundaries are selected in Asia/Muscat; GA4 applies its configured property timezone.
 - SEO: URL-prefix property `https://hisanali.com/`, final web-search data, ending three days ago. Search Console uses Pacific Time. Each source has its own equal-length previous period.
 - Country and device filters apply to all historical API requests; realtime deliberately remains all visitors and is labelled accordingly.
-- Contact actions count `lead_whatsapp`, `lead_email`, `lead_phone` and `lead_form`. Downloads and contact CTA clicks are separate. Counts are repeated actions, not unique leads or sales.
+- GA4 contact clicks count WhatsApp, email and phone events. Form confirmations, downloads and contact CTA clicks have separate counts. Reports counts submitted briefs by saved receipt ID.
 - Full-period distinct visitors and Search Console aggregate CTR/position are queried directly, never summed/averaged from detail rows.
 - Data failures remain unavailable, distinct from a successful report with zero activity. Daily charts plot returned dates; search query tables omit privacy-hidden queries. Tables show top 100 GA4 rows (250 for pages) and top 250 Search Console rows, with truncation notices. CSV includes the current view's searched rows, displayed trend series, filter values and source dates.
 - `lead_location` is not queried until a GA4 custom dimension is registered. Existing Google settings are not changed by this app.

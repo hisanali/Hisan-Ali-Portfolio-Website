@@ -38,7 +38,7 @@ try{
  const mirror=calls.find(call=>String(call.url).includes('formResponse')).options.body;assert.equal(mirror.get('entry.427941684'),'Other');assert.match(mirror.get('entry.1936083772'),/Video & reels \(video\)/);assert.match(mirror.get('entry.1936083772'),/service \/ video/);assert.equal(JSON.parse(calls.at(-1).options.body).sheet_delivery,'accepted');
  globalThis.fetch=async(url,options)=>{if(String(url).includes('formResponse'))throw new Error('offline');if(options.method==='POST')return Response.json([{id}]);return new Response(null,{status:204});};assert.equal((await inbox.collectEnquiry(fresh())).status,202);
  assert.equal((await inbox.collectEnquiry(new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}))).status,403);
- const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet','workflow','content','content-metrics'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
+ const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet','workflow','content','content-metrics','overview'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);
  assert.equal((await route.POST(new Request('https://hisanali.com/admin/enquiries/',{method:'POST',body:'{}'}),{params:{path:['enquiries']}})).status,401);
  const queue = await import(pathToFileURL(join(dir,'queue.mjs')));
  const filters = queue.inboxFilters(new URL('https://example.test/?page=22&filter=open&q=مريم'));

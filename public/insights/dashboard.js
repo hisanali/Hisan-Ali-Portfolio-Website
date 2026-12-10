@@ -10,8 +10,8 @@
   const share = (value, total) => total ? Math.round(value / total * 100) + '%' : '';
   const dateValue = value => /^\d{8}$/.test(value) ? value.slice(0,4) + '-' + value.slice(4,6) + '-' + value.slice(6,8) : value;
   const humanDate = value => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dateValue(value) + 'T12:00:00Z'));
-  const contactNames = ['lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form'];
-  const eventLabels = { lead_whatsapp: 'WhatsApp clicks', lead_email: 'Email clicks', lead_phone: 'Phone clicks', lead_form: 'Form submissions', cta_contact: 'Contact CTA clicks', file_download: 'File downloads', share: 'Result share clicks' };
+  const contactNames = ['lead_whatsapp', 'lead_email', 'lead_phone'];
+  const eventLabels = { lead_whatsapp: 'WhatsApp clicks', lead_email: 'Email clicks', lead_phone: 'Phone clicks', lead_form: 'Form confirmation events', cta_contact: 'Contact CTA clicks', file_download: 'File downloads', share: 'Result share clicks' };
   const paths = {
     overview: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
     live: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', traffic: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
@@ -117,7 +117,7 @@
     if (key === 'leads' && state.report && totalContacts() != null) return `<span class="nav-badge">${compact(totalContacts())}</span>`;
     return '';
   }
-  function renderNav() { $('#nav').innerHTML = navMarkup(); $('#tabbar').innerHTML = navMarkup(true); }
+  function renderNav() { if(document.body.dataset.report)return; $('#nav').innerHTML = navMarkup(); $('#tabbar').innerHTML = navMarkup(true); }
 
   function dataset(id) { if (id === 'websiteActivity') return { status: state.activityError ? 'error' : 'ok', error: state.activityError, rows: state.activity?.rows || [] }; return id === 'realtime' || id.startsWith('live') ? state.live?.datasets[id] : state.report?.datasets[id]; }
   function rows(id) { return dataset(id)?.status === 'ok' ? dataset(id).rows : []; }
@@ -447,7 +447,7 @@
   function overview() {
     const daily = rows('daily'), live = liveCityList();
     const topFacts = state.report ? facts().slice(0, 3) : [];
-    return `${hero()}<div class="metrics">${metric({ label: 'Active visitors', value: summary('summary','activeUsers'), previous: summary('previous','activeUsers'), help: 'Distinct active GA4 users across the full period. Daily user counts are not added together.', series: daily.map(row => row.activeUsers), tone: 'sky', glyph: 'users' })}${metric({ label: 'Sessions', value: summary('summary','sessions'), previous: summary('previous','sessions'), help: 'Visits reported by GA4 for the selected period and filters.', series: daily.map(row => row.sessions), tone: 'mint', glyph: 'session' })}${metric({ label: 'Contact actions', value: totalContacts(), previous: totalContacts('eventsPrevious'), help: 'WhatsApp + email + phone + form events. Repeated actions count; these are not unique or qualified leads.', series: rows('leadDaily').map(row => row.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Search clicks', value: summary('searchSummary','clicks'), previous: summary('searchPrevious','clicks'), help: 'Search Console web-search clicks. Reporting dates end three days ago.', series: rows('searchDaily').map(row => row.clicks), tone: 'pink', glyph: 'seo' })}</div>
+    return `${hero()}<div class="metrics">${metric({ label: 'Active visitors', value: summary('summary','activeUsers'), previous: summary('previous','activeUsers'), help: 'Distinct active GA4 users across the full period. Daily user counts are not added together.', series: daily.map(row => row.activeUsers), tone: 'sky', glyph: 'users' })}${metric({ label: 'Sessions', value: summary('summary','sessions'), previous: summary('previous','sessions'), help: 'Visits reported by GA4 for the selected period and filters.', series: daily.map(row => row.sessions), tone: 'mint', glyph: 'session' })}${metric({ label: 'Contact actions', value: totalContacts(), previous: totalContacts('eventsPrevious'), help: 'WhatsApp, email and phone clicks. Each click counts.', series: rows('leadDaily').map(row => row.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Search clicks', value: summary('searchSummary','clicks'), previous: summary('searchPrevious','clicks'), help: 'Search Console web-search clicks. Reporting dates end three days ago.', series: rows('searchDaily').map(row => row.clicks), tone: 'pink', glyph: 'seo' })}</div>
     <section class="panel map-panel"><div class="panel-head"><div><h2>Where visits came from</h2><p>Countries shaded by sessions · pulsing dots show GA4 activity in the last 30 minutes</p></div><button class="text-btn" data-view="audience">Full audience ${icon('arrow')}</button></div><div class="map-layout">${worldMap({ countries: countryList(), live, unit: 'sessions' })}<div class="map-side"><h3>Top countries</h3>${topCountries(7)}</div></div></section>
     ${topFacts.length ? `<div class="section-title"><div><h2>Did you know?</h2><p>Facts worked out from your data this period.</p></div><button class="text-btn" data-view="insights">All insights ${icon('arrow')}</button></div><div class="facts facts-3">${topFacts.map(factCard).join('')}</div>` : ''}
     <div class="grid grid-wide">${panel('Traffic over time', `Daily sessions · ${humanDate(state.report.periods.ga.startDate)} – ${humanDate(state.report.periods.ga.endDate)}`, lineChart('daily','sessions','dailyPrevious'), '', tag('GA4'))}${panel('Traffic sources', 'Sessions by acquisition channel', bars('channels','sessionDefaultChannelGroup'), '', `<button class="text-btn" data-view="traffic">Explore ${icon('arrow')}</button>`)}</div>
@@ -472,7 +472,7 @@
     const side = liveCountries.length ? `<ol class="rank-list">${liveCountries.sort((a, b) => b.value - a.value).map((c, i) => `<li><span class="rank-n">${i + 1}</span><span class="flag">${flag(c.id)}</span><span class="name">${e(c.name)}</span><b>${number(c.value)}</b><small>${share(c.value, liveTotal)}</small></li>`).join('')}</ol>` : errorFor('liveCountries') || empty('No GA4 users reported in the last 30 minutes.');
     return `${activityFeed()}<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small></div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
     <section class="panel map-panel"><div class="panel-head"><div><h2>Recent activity map</h2><p>Each pulse is a city with visitors in the last 30 minutes</p></div>${tag('Realtime')}</div><div class="map-layout">${worldMap({ countries: liveCountries, live: liveCityList(), unit: 'GA4 users · 30 min' })}<div class="map-side"><h3>Visitors by country</h3>${side}</div></div></section>
-    <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email, phone and form events. Repeated actions count.', tone: 'peach', glyph: 'leads' })}</div>
+    <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email and phone clicks. Each click counts.', tone: 'peach', glyph: 'leads' })}</div>
     <div class="note">${icon('info')}<span>Realtime always covers <b>all visitors</b> in the last 30 minutes. Google never shares who an individual visitor is — locations are approximate, city-level and come from Google. Filters apply to historical views only.</span></div>
     <div class="grid grid-2">${table('livePages','Pages viewed · last 30 minutes','Page titles reported in the last 30 minutes',[col('unifiedScreenName','Page title'),col('screenPageViews','Views',number),col('activeUsers','Users',number)])}${table('liveCities','Live locations','Approximate city-level reporting from Google',[col('city','City'),col('country','Country'),col('activeUsers','Users',number)])}${table('liveEvents','Recent events','Event totals, including your lead tracking',[col('eventName','Event'),col('eventCount','Events',number)])}${panel('Live devices','Distinct active users by device',donut('liveDevices','deviceCategory','activeUsers','visitors'))}</div>`;
   }
@@ -514,8 +514,8 @@
   }
   function leads() {
     const sessions = summary('summary','sessions'), contacts = totalContacts(), previousSessions = summary('previous','sessions'), previousContacts = totalContacts('eventsPrevious');
-    return `${eventCards()}${dataQualityNotes()}<div class="note">${icon('info')}<span><b>GA4 historical contact actions.</b> Repeat clicks are counted. Downloads and contact CTA clicks are tracked separately. The website action counts above refresh every 5 seconds; Google reports can arrive later.</span></div>
-    <div class="metrics">${metric({ label: 'GA4 contact actions', value: contacts, previous: previousContacts, series: rows('leadDaily').map(r => r.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Actions per 100 sessions', value: sessions && contacts != null ? contacts / sessions : null, previous: previousSessions && previousContacts != null ? previousContacts / previousSessions : null, format: value=>value==null?'—':decimal(value*100), help: 'GA4 contact action events per 100 sessions. Repeat clicks can make this exceed 100; this is not a unique visitor conversion rate.', tone: 'lime', glyph: 'target' })}${metric({ label: 'Contacts via WhatsApp', value: contacts ? Number(rows('events').find(r => r.eventName === 'lead_whatsapp')?.eventCount || 0) / contacts : null, format: pct, help: 'WhatsApp clicks as a share of all contact actions.', tone: 'mint', glyph: 'whatsapp' })}${metric({ label: 'Visits per action', value: contacts ? sessions / contacts : null, format: decimal, inverse: true, help: 'Average number of sessions for each contact action. Lower is better.', tone: 'sky', glyph: 'session', id: 'vpa' })}</div>
+    return `${eventCards()}${dataQualityNotes()}<div class="note">${icon('info')}<span><b>GA4 historical contact clicks.</b> Repeat clicks are counted. Submitted briefs are counted in Reports from saved receipts. The website action counts above refresh every 5 seconds; Google reports can arrive later.</span></div>
+    <div class="metrics">${metric({ label: 'GA4 contact clicks', value: contacts, previous: previousContacts, series: rows('leadDaily').map(r => r.eventCount), tone: 'peach', glyph: 'leads' })}${metric({ label: 'Actions per 100 sessions', value: sessions && contacts != null ? contacts / sessions : null, previous: previousSessions && previousContacts != null ? previousContacts / previousSessions : null, format: value=>value==null?'—':decimal(value*100), help: 'GA4 contact action events per 100 sessions. Repeat clicks can make this exceed 100; this is not a unique visitor conversion rate.', tone: 'lime', glyph: 'target' })}${metric({ label: 'Contacts via WhatsApp', value: contacts ? Number(rows('events').find(r => r.eventName === 'lead_whatsapp')?.eventCount || 0) / contacts : null, format: pct, help: 'WhatsApp clicks as a share of all contact actions.', tone: 'mint', glyph: 'whatsapp' })}${metric({ label: 'Visits per action', value: contacts ? sessions / contacts : null, format: decimal, inverse: true, help: 'Average number of sessions for each contact action. Lower is better.', tone: 'sky', glyph: 'session', id: 'vpa' })}</div>
     ${activityFeed(true)}${panel('Tracking health', 'Receipts from your website, alongside Google reporting.', trackingHealth(), '', `<button class="text-btn" id="health-refresh">${icon('refresh')}Check now</button>`)}
 
     ${panel('Contact activity over time','Older totals can include diagnostic shares and links to other recipients.',lineChart('leadDaily','eventCount',null,'Contact actions',1200),'',tag('GA4'))}
@@ -542,7 +542,7 @@
   function pages() {
     const content = withChange(rows('pages'), 'pagesPrevious', 'pagePath', 'screenPageViews').map(row => ({ ...row, engagementPerUser: row.activeUsers ? Number(row.userEngagementDuration) / Number(row.activeUsers) : null }));
     const ch = state.compare ? [col('change','Change',changeCell)] : [];
-    return `${table('pages','Content performance','Page-level activity from Google Analytics',[col('pagePath','Page'),col('screenPageViews','Views',number),...ch,col('activeUsers','Active users',number),col('engagementPerUser','Engagement / user',seconds)],{ rows:content, note:'Engagement duration ÷ active users; users may visit multiple pages. ' })}${table('landing','Landing pages','The first page in a session',[col('landingPage','Landing page'),col('sessions','Sessions',number),col('engagementRate','Engagement rate',pct),col('bounceRate','Bounce rate',pct)])}${table('leadPages','Pages generating contact actions','WhatsApp, email, phone and form events only',[col('pagePath','Page'),col('eventName','Action'),col('eventCount','Events',number)])}`;
+    return `${table('pages','Content performance','Page-level activity from Google Analytics',[col('pagePath','Page'),col('screenPageViews','Views',number),...ch,col('activeUsers','Active users',number),col('engagementPerUser','Engagement / user',seconds)],{ rows:content, note:'Engagement duration ÷ active users; users may visit multiple pages. ' })}${table('landing','Landing pages','The first page in a session',[col('landingPage','Landing page'),col('sessions','Sessions',number),col('engagementRate','Engagement rate',pct),col('bounceRate','Bounce rate',pct)])}${table('leadPages','Pages generating contact actions','WhatsApp, email and phone clicks',[col('pagePath','Page'),col('eventName','Action'),col('eventCount','Events',number)])}`;
   }
   function sources() {
     const isDemo = state.report.mode === 'demo';
@@ -550,7 +550,7 @@
     const status = isDemo ? `<span class="status idle"><i class="dot"></i>Preview only</span>` : `<span class="status ok"><i class="dot"></i>Connected</span>`;
     const source = (name, sub, tone, glyph, details, link, label) => `<section class="panel source-card"><div class="panel-head"><div class="source-title"><span class="source-logo tone-${tone}">${icon(glyph)}</span><div><h2>${name}</h2><p>${sub}</p></div></div>${status}</div><dl class="details">${details.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><div class="panel-actions"><a class="btn btn-soft" href="${link}" target="_blank" rel="noopener noreferrer">${label} ${icon('out')}</a></div></section>`;
     const access = isDemo ? 'Preview only — not connected' : 'Read-only, authorized Google account';
-    const definitions = [['Active visitors','Distinct active users in the full date range. Daily or category user counts are not added together.'],['Contact actions','Event counts for lead_whatsapp, lead_email, lead_phone and lead_form. These measure intent, not verified sales or unique enquiries.'],['Engagement rate','Engaged sessions divided by sessions, as reported by Google Analytics.'],['Search CTR & position','Read from the aggregate Search Console report. They are not averages of the displayed query rows.'],['Previous period','The immediately preceding equal-length date range, using each source’s reporting dates.'],['Data freshness','GA4 ends yesterday; Search Console ends three days ago. Historical reports refresh every five minutes while open. Google realtime refreshes every 30 seconds and covers the last 30 minutes. The private website click stream refreshes every five seconds.'],['Privacy & tracking','Google provides aggregate analytics. The separate private click stream stores page, control, action and receipt time for 30 days, with no form values. Optional journeys link events with a random visit ID after analytics consent; city is approximate and GPS access is not requested.']];
+    const definitions = [['Active visitors','Distinct active users in the full date range. Daily or category user counts are not added together.'],['Contact actions','WhatsApp, email and phone click events. Form confirmations are counted separately. These measure intent, not verified sales or unique enquiries.'],['Engagement rate','Engaged sessions divided by sessions, as reported by Google Analytics.'],['Search CTR & position','Read from the aggregate Search Console report. They are not averages of the displayed query rows.'],['Previous period','The immediately preceding equal-length date range, using each source’s reporting dates.'],['Data freshness','GA4 ends yesterday; Search Console ends three days ago. Historical reports refresh every five minutes while open. Google realtime refreshes every 30 seconds and covers the last 30 minutes. The private website click stream refreshes every five seconds.'],['Privacy & tracking','Google provides aggregate analytics. The separate private click stream stores page, control, action and receipt time for 30 days, with no form values. Optional journeys link events with a random visit ID after analytics consent; city is approximate and GPS access is not requested.']];
     return `${panel('Website activity', 'Direct, private click tracking', `<p>${state.activityError ? e(state.activityError) : state.activity ? 'Connected · last checked ' + e(actionTime(state.activity.generatedAt)) : 'Checking connection…'}</p><p>Supabase storage · owner-only read access · five-second refresh · 30-day retention. Last 24 hours, up to 300 newest events, in the click stream.</p><button class="btn btn-soft" data-view="live">Open click stream</button>`)}<div class="grid grid-2">${source('Google Analytics 4','Traffic, content and lead activity','sky','analytics',[['Property','hisanali.com · 515896463'],['Website coverage','hisanali.com + www only (preview hosts excluded)'],['Measurement ID','G-DDNBW2YBFL'],['Access',access],['Period',`${e(state.report.periods.ga.startDate)} → ${e(state.report.periods.ga.endDate)}`],['Timezone','API property timezone; periods selected in Asia/Muscat']],'https://analytics.google.com/analytics/web/#/a377276860p515896463/admin/events','Open Google Analytics')}${source('Google Search Console','Organic search visibility','pink','seo',[['Property','https://hisanali.com/'],['Search type','Web · final data'],['Access',access],['Period',`${e(state.report.periods.search.startDate)} → ${e(state.report.periods.search.endDate)}`],['Timezone','Search Console reports use Pacific Time']],'https://search.google.com/search-console?resource_id=https%3A%2F%2Fhisanali.com%2F','Open Search Console')}</div>
     ${panel('Reporting coverage','Every report has its own status; missing data is never shown as zero.',`<div class="coverage-grid">${Object.entries(state.report.datasets).map(([id,data]) => `<div class="coverage-item"><i class="dot ${isDemo ? 'demo' : data.status === 'ok' ? 'ok' : 'err'}"></i><div><b>${e(id)}</b><span class="${data.status === 'ok' ? 'good-text' : 'error-text'}" title="${e(data.error || '')}">${isDemo ? 'Sample data' : data.status === 'ok' ? data.rows.length ? `${number(data.rows.length)} rows` : 'No rows returned' : e(data.error)}</span></div>${coverage(id)}</div>`).join('')}</div>`)}
     ${panel('Metric definitions','How to read the dashboard',`<dl class="definitions">${definitions.map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="panel-actions"><a class="btn btn-soft" href="/admin/">${isDemo ? 'Set up Google connection' : 'Admin home'}</a>${isDemo ? '' : `<a class="btn btn-soft" href="/admin/login/">Reconnect Google ${icon('out')}</a>`}</div>`)}`;
@@ -568,8 +568,9 @@
   }
   function render() {
     const [title, description, eyebrow] = state.view === 'enquiries' ? ['Response sheet','Historical Google Form responses.','Private · Google Sheets'] : views[state.view];
-    $('#view-title').textContent = title; $('#view-description').textContent = description; $('#breadcrumb').textContent = title; $('#view-eyebrow').textContent = eyebrow;
-    document.title = `${title} · Hisan Ali admin`;
+    const reportTitle = document.body.dataset.report ? ({overview:'Traffic overview',pages:'Content engagement',traffic:'Acquisition',insights:'Trends & insights',leads:'Contact actions',journeys:'Consented journeys'}[state.view] || title) : title;
+    $('#view-title').textContent = reportTitle; $('#view-description').textContent = description; $('#breadcrumb').textContent = reportTitle; $('#view-eyebrow').textContent = eyebrow;
+    document.title = `${reportTitle} · Hisan Ali admin`;
     renderNav();
     const websiteOnly=['live','journeys','enquiries'].includes(state.view);
     $('#toolbar').classList.toggle('is-disabled', websiteOnly);
@@ -680,7 +681,25 @@
       $('#content').setAttribute('aria-busy','false');
     } finally { if (sequence === state.request) { state.busy = false; $('#refresh').disabled = false; $('#refresh').classList.remove('is-spinning'); $('#export').disabled = !state.report && !['journeys','enquiries'].includes(state.view); } }
   }
+  function reportAddress(view) {
+    const query=new URLSearchParams({view:'report',report:view,days:String(state.days)});
+    const through=new URLSearchParams(location.search).get('through');
+    if(through)query.set('through',through);
+    if(document.body.dataset.mode==='demo')query.set('demo','1');
+    if($('#country').value)query.set('country',$('#country').value);
+    if($('#device').value)query.set('device',$('#device').value);
+    if(!state.compare)query.set('compare','0');
+    if(view==='journeys'&&state.visit)query.set('visit',state.visit);
+    return '/admin/?'+query;
+  }
   function go(view) {
+    const suffix=document.body.dataset.mode==='demo'?'&demo=1':'';
+    if(view==='overview'){location.assign('/admin/?view=overview'+suffix);return;}
+    if(document.body.dataset.report && view===state.view)return;
+    if(view==='sources'){location.assign('/admin/?view=sources'+suffix);return;}
+    if(Object.hasOwn(views,view) && !['enquiries','pages'].includes(view)){
+      location.assign(reportAddress(view));return;
+    }
     if (view === 'pages') {
       location.assign('/admin/?view=content' + (document.body.dataset.mode === 'demo' ? '&demo=1' : ''));
       return;
@@ -724,7 +743,7 @@
   ['#country','#device'].forEach(selector => $(selector).addEventListener('change', () => { render(); load(); }));
   $('#reset').addEventListener('click', () => { $('#country').value = ''; $('#device').value = ''; render(); load(); });
   $('#compare').addEventListener('change',event => { state.compare = event.target.checked; render(); });
-  $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadResponseSheet();return;}loadActivity(); loadLive(); if(state.view !== 'live') load(true); else toast('Live activity refreshed');});
+  $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadResponseSheet();return;}loadActivity(); loadLive(); if(!['live','journeys'].includes(state.view)) load(true); else toast('Live activity refreshed');});
   $('#theme').addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = dark ? 'light' : 'dark';
@@ -742,7 +761,19 @@
     toast(`Exported ${number(rows.length)} rows to CSV`);
   });
   const initial = new URLSearchParams(location.search);
-  const requested = initial.get('view');
+  const report=document.body.dataset.report;
+  const requested = report || initial.get('view');
+  if(report){
+    const days=Number(initial.get('days'));
+    if([7,28,90,180,365].includes(days)){state.days=days;$('#period').value=String(days);}
+    for(const id of ['country','device']){
+      const select=$('#'+id),value=initial.get(id)||'';if([...select.options].some(o=>o.value===value))select.value=value;
+    }
+    state.compare=initial.get('compare')!=='0';$('#compare').checked=state.compare;
+    $('#report-switch').onchange=e=>location.assign(reportAddress(e.target.value));
+    document.querySelectorAll('[data-report-target]').forEach(a=>a.addEventListener('click',()=>{a.href=reportAddress(a.dataset.reportTarget)}));
+    document.querySelectorAll('[data-return-reports]').forEach(a=>a.addEventListener('click',()=>{const u=new URL(a.href);if([7,28,90].includes(state.days))u.searchParams.set('days',state.days);if(initial.has('through'))u.searchParams.set('through',initial.get('through'));a.href=u;}));
+  }
   if (requested === 'sheet') {
     state.view = 'enquiries';
     loadResponseSheet();
@@ -750,11 +781,11 @@
     state.view = requested;
     if (requested === 'journeys') state.visit = initial.get('visit');
   }
-  render(); load(); loadLive(); loadActivity();loadJourneys();
-  setInterval(loadJourneys,5000);
+  render(); if(state.view!=='journeys')load(); if(state.view!=='journeys')loadLive(); if(['live','leads','overview','sources'].includes(state.view))loadActivity(); if(state.view==='journeys')loadJourneys();
+  setInterval(()=>{if(state.view==='journeys')loadJourneys();},5000);
   setInterval(()=>{if(!document.hidden&&state.view==='enquiries'&&!document.activeElement?.matches('input,select,textarea'))loadResponseSheet();},30000);
-  setInterval(loadActivity,5000);
-  setInterval(loadLive,30000);
-  setInterval(()=>{if(!document.hidden && !state.busy && state.view !== 'live') load(true);},300000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden) { loadLive(); loadActivity(); }});
+  setInterval(()=>{if(['live','leads','overview','sources'].includes(state.view))loadActivity();},5000);
+  setInterval(()=>{if(state.view!=='journeys')loadLive();},30000);
+  setInterval(()=>{if(!document.hidden && !state.busy && !['live','journeys'].includes(state.view)) load(true);},300000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden && state.view!=='journeys') { loadLive(); if(['live','leads','overview','sources'].includes(state.view))loadActivity(); }});
 })();

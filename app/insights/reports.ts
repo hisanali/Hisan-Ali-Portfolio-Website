@@ -4,8 +4,8 @@ import { googlePost } from './google.ts';
 export type Row = Record<string, string | number>;
 export type Dataset = { rows: Row[]; status: 'ok' | 'error'; error?: string; totalRows?: number; limited?: boolean; thresholded?: boolean };
 export type Filters = { days: number; country: string; device: string };
-export const contacts = ['lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form'];
-export const trackedEvents = [...contacts, 'cta_contact', 'file_download', 'share'];
+export const contacts = ['lead_whatsapp', 'lead_email', 'lead_phone'];
+export const trackedEvents = [...contacts, 'lead_form', 'cta_contact', 'file_download', 'share'];
 const countryCodes: Record<string, string> = { OM: 'omn', AE: 'are', SA: 'sau', QA: 'qat', KW: 'kwt', BH: 'bhr', IN: 'ind' };
 export const periodOptions = [7, 28, 90, 180, 365];
 export function filtersFrom(url: URL): Filters {

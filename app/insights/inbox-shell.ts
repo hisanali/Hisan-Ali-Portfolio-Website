@@ -1,6 +1,7 @@
 import { workspaceStart } from './workspace-shell';
-import { contentItems, contentScope } from './content-catalog';
-export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: ReturnType<typeof contentScope>) {
+import { contentItems } from './content-catalog';
+import type { inboxScope } from './inbox';
+export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: ReturnType<typeof inboxScope>) {
   const demo = mode === 'demo';
   const name = followups ? 'Follow-ups' : 'Enquiries';
   const filters = followups
@@ -18,14 +19,17 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
         ['closed', 'Closed'],
         ['all', 'All'],
       ];
-  const scopeName = scope?.source === 'unassigned' ? 'Unassigned' : contentItems.get(scope?.source || '')?.title;
+  const scopeName = scope?.report
+    ? { receipts: 'Submitted briefs', won: 'Recorded wins', lost: 'Recorded losses' }[scope.report]
+    : scope?.source === 'unassigned'
+      ? 'Unassigned'
+      : contentItems.get(scope?.source || '')?.title;
   const escaped = (text: string) =>
     text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
   const sourceLink = scope
     ? '/admin/?' +
       new URLSearchParams({
-        view: 'content',
-        item: scope.source,
+        ...(scope.source ? { view: 'content', item: scope.source } : { view: 'overview' }),
         days: String(scope.days),
         through: scope.end,
         ...(demo ? { demo: '1' } : {}),
@@ -34,7 +38,7 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
   return (
     workspaceStart(mode, followups ? 'followups' : 'enquiries') +
     `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '">← ' + escaped(scopeName || 'Content') + '</a> · ' + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '">← ' + escaped(scope?.report ? 'Reports' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
 <div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
