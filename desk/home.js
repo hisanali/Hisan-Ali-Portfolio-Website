@@ -15,6 +15,9 @@
     if (!builds || lead.some((section) => !section)) return;
     if (phone.matches) lead.forEach((section) => builds.before(section));
     else lead.forEach((section) => builds.after(section));
+    /* the website builder spot always sits straight under the builds folder */
+    const maker = one('.h-maker');
+    if (maker) builds.after(maker);
   };
   order();
   phone.addEventListener('change', order);
