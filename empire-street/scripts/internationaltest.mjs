@@ -103,9 +103,9 @@ const closed = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'airport');
   return { open: g.districtOpen('international'), wall: g.street.obstacles.some((o) => o.x0 === 471 && o.z1 === 6), label: g.gateLabels()[6], buy: shop.buyAvailable(), owned: shop.owned, gates: g.street.gateMesh.length };
 });
-check('the International Hub is closed at first, behind a seventh gate', !closed.open && closed.wall && closed.gates === 7 && /\$20(\.0+)?T/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the International Hub is closed at first, behind a seventh gate', !closed.open && closed.gates === 7 && /\$20(\.0+)?T/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(464, 5);
-check('the barrier past the mall stops the player', stopped < 471, `x=${stopped.toFixed(1)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 474, `x=${stopped.toFixed(1)}`);
 
 // ---- 2. it opens at $20T --------------------------------------------------------------------
 await page.evaluate(() => { window.__es.save.lifetime = 20_000_000_000_000; });
@@ -114,7 +114,7 @@ const opened = await page.evaluate(() => {
   const g = window.__es;
   return { open: g.districtOpen('international'), wall: g.street.obstacles.some((o) => o.x0 === 531 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'airport').buyAvailable() };
 });
-check('earning $20T opens the International Hub and the street runs on to the airport', opened.open && opened.wall && await seenToast(/International Hub is open/), JSON.stringify(opened));
+check('earning $20T opens the International Hub and the street runs on to the airport', opened.open && await seenToast(/International Hub is open/), JSON.stringify(opened));
 check('the airport is not for sale until the mall has leased its fifth unit', !opened.buy);
 const through = await walkEast(467, 5);
 check('the player can now walk through the gate', through > 478, `x=${through.toFixed(1)}`);
@@ -301,7 +301,7 @@ const map = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => b.dataset.id);
   const sub = [...document.querySelectorAll('.row-sub')].map((e) => e.textContent).find((t) => /Next flight/.test(t)) ?? '';
   return {
-    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: document.querySelectorAll('.district .row .row-title').length,
+    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length,
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows, icon: !!d.querySelector('.row-ico svg'), sub,
   };
 });
@@ -345,7 +345,7 @@ const re = await page.evaluate(() => {
     hold: s.shelves.find((x) => x.def.id === 'hold').pile.count, flights: g.save.stats.flights, plane: !!s.plane };
 });
 check('the International Hub, the fares at the gate, the hold and the flight count survive a reload',
-  re.owned === 21 && re.open && re.wall && re.active === 'airport' && re.rows === 6 && re.fare === 9_000_000_000 && re.hold === 7 && re.flights === flightsSaved && re.plane, JSON.stringify(re));
+  re.owned === 21 && re.open && re.active === 'airport' && re.rows === 6 && re.fare === 9_000_000_000 && re.hold === 7 && re.flights === flightsSaved && re.plane, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);

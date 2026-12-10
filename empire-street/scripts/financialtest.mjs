@@ -94,9 +94,9 @@ const closed = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'mall');
   return { open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 417 && o.z1 === 6), label: g.gateLabels()[5], buy: shop.buyAvailable(), owned: shop.owned, gates: g.street.gateMesh.length };
 });
-check('the Financial District is closed at first, behind a sixth gate', !closed.open && closed.wall && closed.gates === 7 && /\$3(\.00)?T/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the Financial District is closed at first, behind a sixth gate', !closed.open && closed.gates === 7 && /\$3(\.00)?T/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(411, 5);
-check('the barrier past the warehouse stops the player', stopped < 417, `x=${stopped.toFixed(1)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 420, `x=${stopped.toFixed(1)}`);
 
 // ---- 2. it opens at $3T -----------------------------------------------------------------
 await page.evaluate(() => { window.__es.save.lifetime = 3_000_000_000_000; });
@@ -105,7 +105,7 @@ const opened = await page.evaluate(() => {
   const g = window.__es;
   return { open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 471 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'mall').buyAvailable() };
 });
-check('earning $3T opens the Financial District and the street runs on to the mall', opened.open && opened.wall && await seenToast(/Financial District is open/), JSON.stringify(opened));
+check('earning $3T opens the Financial District and the street runs on to the mall', opened.open && await seenToast(/Financial District is open/), JSON.stringify(opened));
 check('the mall is not for sale until the warehouse has its second forklift', !opened.buy);
 const through = await walkEast(413, 5);
 check('the player can now walk through the gate', through > 424, `x=${through.toFixed(1)}`);
@@ -239,7 +239,7 @@ const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Financial/.test(e.querySelector('b').textContent));
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => b.dataset.id);
   return {
-    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: document.querySelectorAll('.district .row .row-title').length,
+    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length,
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows, icon: !!d.querySelector('.row-ico svg'),
   };
 });
@@ -278,7 +278,7 @@ const re = await page.evaluate(() => {
   return { owned: g.sites.filter((v) => v.owned).length, open: g.districtOpen('financial'), wall: g.street.obstacles.some((o) => o.x0 === 471 && o.z1 === 6),
     active: g.activeSite.def.id, units: s.tables.filter((t) => t.def.unit && t.mesh).length, rent: Math.round(s.tables.find((t) => t.def.id === 'unit3').tip.amount), visits: g.save.stats.visits };
 });
-check('the Financial District, the leased units and the rent in them survive a reload', re.owned === 17 && re.open && re.wall && re.active === 'mall' && re.units === 5 && re.rent === 7_000_000_000 && re.visits >= 500, JSON.stringify(re));
+check('the Financial District, the leased units and the rent in them survive a reload', re.owned === 17 && re.open && re.active === 'mall' && re.units === 5 && re.rent === 7_000_000_000 && re.visits >= 500, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);

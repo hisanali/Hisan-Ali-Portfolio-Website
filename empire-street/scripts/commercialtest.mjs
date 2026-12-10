@@ -77,7 +77,7 @@ check('Commercial Street is closed on a new game', !closed.open && closed.pads =
 check('travelling to a closed district does nothing', !closed.moved);
 check('there is no weather before the district opens', closed.weather === 'sunny');
 const stopped = await walkEast(74, 4);
-check('the barrier stops the player at the end of the first street', stopped < 77.05 && stopped > 75, `x ${stopped.toFixed(2)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 80, `x ${stopped.toFixed(2)}`);
 await shot('c-gate-closed');
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
@@ -440,7 +440,7 @@ await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Commercial Street/.test(e.textContent));
-  return { all: document.querySelectorAll('.district .row .row-title').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
+  return { all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
     locked: d.classList.contains('locked'), chips: [...d.querySelectorAll('.chips span')].map((e) => e.textContent) };
 });
 check('the map lists the three shops of Commercial Street', map.all === 21 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));
@@ -457,7 +457,7 @@ const re = await page.evaluate(() => {
     wall: g.street.obstacles.some((o) => o.x0 === 150 && o.z1 === 6), contracts: Object.keys(g.save.contracts).sort().join(), cut: ice.costMult,
     weekly: g.save.weekly.tasks.length, weeks: g.save.stats.weeks, breakers: g.save.stats.breakers };
 });
-check('the district, its shops and the weather survive a reload', re.owned === 7 && re.weather === 'heat' && re.open && re.wall && re.x > 100, JSON.stringify(re));
+check('the district, its shops and the weather survive a reload', re.owned === 10 && re.weather === 'heat' && re.open && re.x > 100, JSON.stringify(re));
 check('contracts, weekly challenges and their records survive a reload', re.contracts === 'dairy,voucher' && Math.abs(re.cut - 0.6) < 1e-9 && re.weekly === 3 && re.weeks === 1 && re.breakers === 1, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));

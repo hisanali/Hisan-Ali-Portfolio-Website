@@ -97,9 +97,9 @@ const closed = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'furniture');
   return { open: g.districtOpen('luxury'), wall: g.street.obstacles.some((o) => o.x0 === 290 && o.z1 === 6), label: g.gateLabels()[3], buy: shop.buyAvailable(), owned: shop.owned };
 });
-check('the Luxury District is closed at first, behind a fourth gate', !closed.open && closed.wall && /20\.0?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the Luxury District is closed at first, behind a fourth gate', !closed.open && /20\.0?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(285, 5);
-check('the barrier past the gym stops the player', stopped < 290, `x=${stopped.toFixed(1)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 293, `x=${stopped.toFixed(1)}`);
 
 // ---- 2. it opens at $20B --------------------------------------------------------
 await page.evaluate(() => { window.__es.save.lifetime = 20_000_000_000; });
@@ -109,7 +109,7 @@ const opened = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'furniture');
   return { open: g.districtOpen('luxury'), wall: g.street.obstacles.some((o) => o.x0 === 351 && o.z1 === 6), buy: shop.buyAvailable() };
 });
-check('earning $20B opens the Luxury District', opened.open && opened.wall && await seenToast(/Luxury District is open/), JSON.stringify(opened));
+check('earning $20B opens the Luxury District', opened.open && await seenToast(/Luxury District is open/), JSON.stringify(opened));
 check('the furniture store is not for sale until the gym has its juice window', !opened.buy);
 const through = await walkEast(287, 5);
 check('the player can now walk through the gate', through > 295, `x=${through.toFixed(1)}`);
@@ -344,7 +344,7 @@ const map = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => ({ id: b.dataset.id, text: b.textContent.trim() }));
   return {
     reps: document.querySelectorAll('.rep').length, tier: d.querySelector('.rep-tier')?.textContent.trim(), line: d.querySelector('.rep-line')?.textContent.replace(/\s+/g, ' ').trim(),
-    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: document.querySelectorAll('.district .row .row-title').length,
+    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length,
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows,
   };
 });
@@ -390,7 +390,7 @@ const re = await page.evaluate(() => {
     wall: g.street.obstacles.some((o) => o.x0 === 351 && o.z1 === 6), active: g.activeSite.def.id, luxury: g.save.reputation.luxury, tier: g.reputationState('luxury').name,
     downtown: g.save.reputation.downtown, downtownTier: g.reputationState('downtown').name, price: hotel.priceMult, rooms: hotel.tables.filter((t) => hotel.stationOpen(t.def)).length };
 });
-check('the Luxury District, its rooms and its reputation survive a reload', re.owned === 14 && re.open && re.wall && re.x > 320 && re.guests >= 200 && re.regional && re.active === 'hotel' && re.rooms === 8 && Math.abs(re.luxury - served.luxury) < 1e-6 && re.tier === 'Famous', JSON.stringify(re));
+check('the Luxury District, its rooms and its reputation survive a reload', re.owned === 14 && re.open && re.x > 320 && re.guests >= 200 && re.regional && re.active === 'hotel' && re.rooms === 8 && Math.abs(re.luxury - served.luxury) < 1e-6 && re.tier === 'Famous', JSON.stringify(re));
 check('an older game starts each district with a point for every customer it has served there', re.downtown === served.sum && re.downtown >= 420 && re.downtownTier === 'Well Known', JSON.stringify({ want: served.sum, got: re.downtown, tier: re.downtownTier }));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));

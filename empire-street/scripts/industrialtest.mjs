@@ -107,9 +107,9 @@ const closed = await page.evaluate(() => {
   const shop = g.sites.find((x) => x.def.id === 'factory');
   return { open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 351 && o.z1 === 6), label: g.gateLabels()[4], buy: shop.buyAvailable(), owned: shop.owned };
 });
-check('the Industrial Zone is closed at first, behind a fifth gate', !closed.open && closed.wall && /\$150(\.0)?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
+check('the Industrial Zone is closed at first, behind a fifth gate', !closed.open && /\$150(\.0)?B/.test(closed.label) && !closed.buy && !closed.owned, JSON.stringify(closed));
 const stopped = await walkEast(345, 5);
-check('the barrier past the hotel stops the player', stopped < 351, `x=${stopped.toFixed(1)}`);
+check('the pavement runs on past the closed gate on foot; only the shops there stay shut', stopped > 354, `x=${stopped.toFixed(1)}`);
 
 // ---- 2. it opens at $150B --------------------------------------------------------------
 await page.evaluate(() => { window.__es.save.lifetime = 150_000_000_000; });
@@ -118,7 +118,7 @@ const opened = await page.evaluate(() => {
   const g = window.__es;
   return { open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 417 && o.z1 === 6), buy: g.sites.find((x) => x.def.id === 'factory').buyAvailable() };
 });
-check('earning $150B opens the Industrial Zone', opened.open && opened.wall && await seenToast(/Industrial Zone is open/), JSON.stringify(opened));
+check('earning $150B opens the Industrial Zone', opened.open && await seenToast(/Industrial Zone is open/), JSON.stringify(opened));
 check('the factory is not for sale until the hotel has six rooms', !opened.buy);
 const through = await walkEast(347, 5);
 check('the player can now walk through the gate', through > 357, `x=${through.toFixed(1)}`);
@@ -442,7 +442,7 @@ const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Industrial/.test(e.querySelector('b').textContent));
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => ({ id: b.dataset.id, text: b.textContent.trim() }));
   return {
-    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: document.querySelectorAll('.district .row .row-title').length,
+    here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length,
     locked: d.classList.contains('locked'), soon: d.querySelector('.chips') !== null, rows: rows.map((r) => r.id),
   };
 });
@@ -483,7 +483,7 @@ const re = await page.evaluate(() => {
   return { owned: g.sites.filter((v) => v.owned).length, open: g.districtOpen('industrial'), wall: g.street.obstacles.some((o) => o.x0 === 417 && o.z1 === 6),
     active: g.activeSite.def.id, cnc: s.producers.find((p) => p.def.id === 'cnc').jammed, belts: s.beltMeshes.size, repairs: g.save.stats.repairs };
 });
-check('the Industrial Zone, its conveyors and a jammed machine survive a reload', re.owned === 16 && re.open && re.wall && re.active === 'factory' && re.cnc && re.belts === 3 && re.repairs >= 100, JSON.stringify(re));
+check('the Industrial Zone, its conveyors and a jammed machine survive a reload', re.owned === 16 && re.open && re.active === 'factory' && re.cnc && re.belts === 3 && re.repairs >= 100, JSON.stringify(re));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);
