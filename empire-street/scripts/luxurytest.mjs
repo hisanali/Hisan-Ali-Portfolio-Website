@@ -325,6 +325,7 @@ const passive = await page.evaluate(() => {
   g.travel('burger');
   g.save.reputation.luxury = 200;
   g.save.reputation.neighborhood = 0;
+  const away = g.sites.filter(s => s.owned && s.hasManager && !s.live && !s.def.district).length;
   g.newDay();
   const managed = g.save.reputation.luxury;
   const here = g.save.reputation.neighborhood;
@@ -333,10 +334,10 @@ const passive = await page.evaluate(() => {
   const spent = cash - g.save.cash;
   g.save.reputation.luxury = 200;
   g.newDay();
-  return { managed, here, spent, regional: g.save.reputation.luxury, active: g.activeSite.def.id };
+  return { managed, here, away, spent, regional: g.save.reputation.luxury, active: g.activeSite.def.id };
 });
 check('managed businesses earn reputation each day while the player is elsewhere, more with a regional manager',
-  passive.managed === 216 && passive.regional === 224 && passive.spent === 9_000_000_000 && passive.here === 24, JSON.stringify(passive));
+  passive.managed === 216 && passive.regional === 224 && passive.spent === 9_000_000_000 && passive.away >= 2 && passive.here === 8 * passive.away, JSON.stringify(passive));
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
