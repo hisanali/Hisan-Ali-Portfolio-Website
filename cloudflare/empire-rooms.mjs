@@ -1,3 +1,4 @@
+import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
 import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
 import { DRIVE, nearCar, atHome } from '../empire-street/src/online/home-car.ts';
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
@@ -40,6 +41,7 @@ export class EmpireRoom {
     this.sql = ctx.storage.sql;
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS garden_matches (kind TEXT PRIMARY KEY, data TEXT, seen INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, world TEXT)');
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS players (number INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, state TEXT)',
@@ -47,6 +49,24 @@ export class EmpireRoom {
   }
   sockets() {
     return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && s.deserializeAttachment()?.number);
+  }
+  gardenGame(socket, player, event) {
+    const kind = event.kind;
+    if (kind !== 'rings' && kind !== 'checkers') return;
+    const saved = this.sql.exec('SELECT data, seen FROM garden_matches WHERE kind=?', kind).toArray()[0];
+    let match = saved && Date.now()-saved.seen < 30*60_000 ? JSON.parse(saved.data) : freshMatch();
+    const update = () => ({ type:'garden',kind,match });
+    if (event.action === 'read') { send(socket, update()); return; }
+    if (event.action === 'leave') {
+      if (!match.players.includes(player.number)) return;
+      match = freshMatch();
+    } else {
+      if (!player.pose || Math.hypot(player.pose.x-court[kind].x, player.pose.z-court[kind].z)>4 ||
+          (event.action !== 'join' && event.revision !== match.revision) ||
+          !playGarden(match,kind,player.number,event.action,event.value,event.from)) { send(socket, update()); return; }
+    }
+    this.sql.exec('INSERT OR REPLACE INTO garden_matches(kind,data,seen) VALUES(?,?,?)',kind,JSON.stringify(match),Date.now());
+    this.broadcast(update());
   }
   releaseSeats(number) {
     for (const peer of this.sockets()) {
@@ -179,6 +199,7 @@ export class EmpireRoom {
       return;
     }
     if (!a.number) return;
+    if (m.type === 'garden') { this.gardenGame(s,a,m); return; }
     if (m.type === 'ping') {
       const host = this.sockets().find((ws) => ws.deserializeAttachment().host);
       s.serializeAttachment({ ...a, lastPing: Date.now() });
@@ -300,6 +321,7 @@ export class EmpireRoom {
     const remaining = this.sockets().filter(peer => peer !== s);
     s.serializeAttachment({ retired: true });
     if (remaining.some(peer => peer.deserializeAttachment().number === data.number)) return;
+    for (const kind of ['rings','checkers']) this.gardenGame(s,data,{kind,action:'leave'});
     this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);
     if (data.host && !remaining.some(peer => peer.deserializeAttachment().host)) this.restart();

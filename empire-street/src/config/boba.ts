@@ -40,6 +40,7 @@ export const BOBA: BusinessDef = {
       interval: 5.2, orderMin: 1, orderMax: 3, priceMult: 1.1, dineIn: true, dineChance: 0.7,
       unlock: { cost: 160_000, label: 'Tea Counter', after: ['barista'], pad: [5.0, -3.0] } },
 
+    { type: 'table', model: 'patio', id: 'gardenTable', name: 'Garden Table', for: 'bar', x: 10.4, z: -3.8 },
     { type: 'table', id: 'btable1', name: 'Table', x: 2.2, z: -7.0, unlock: { cost: 90_000, label: 'Tea Table', after: ['bar'], pad: [2.2, -7.0] } },
     { type: 'table', id: 'btable2', name: 'Table', x: 6.6, z: -7.0, unlock: { cost: 140_000, label: 'Tea Table', after: ['btable1'], pad: [6.6, -7.0] } },
   ],

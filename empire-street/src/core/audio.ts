@@ -16,6 +16,7 @@ export class AudioSystem {
   musicOn = true;
   hapticsOn = true;
   private lastStep = 0;
+  private nextTrickle = 0;
   private pendingTheme = 'neighborhood';
   private night = false;
   private winter = false;
@@ -142,6 +143,15 @@ export class AudioSystem {
     if (ctx.currentTime - this.lastStep < 0.2) return;
     this.lastStep = ctx.currentTime;
     this.hiss(0.05, 0.035, 900 + Math.random() * 300);
+  }
+
+  gardenWater(distance: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || distance >= 8 || ctx.currentTime < this.nextTrickle) return;
+    this.nextTrickle = ctx.currentTime + .35 + Math.random() * .45;
+    const volume = (1 - distance / 8) * .055;
+    this.hiss(.32, volume, 1900 + 500 * Math.random());
+    this.tone(820 + Math.random()*150, .095, 'sine', volume*.3, .06, 630);
   }
 
   private startSizzle() {

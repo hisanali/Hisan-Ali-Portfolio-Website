@@ -1,3 +1,4 @@
+import { seatedInGarden } from '../world/garden-life';
 import { onBeachSeat } from '../world/beach';
 import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
@@ -87,6 +88,10 @@ export class OnlineRoom {
 
   get myNumber() { return this.entry.welcome.number; }
   actorFor(n: number) { return this.members.get(n)?.actor; }
+  numberForActor(actor:Player) {
+    for (const [n,m] of this.members) if(m.actor===actor)return n;
+    return Infinity;
+  }
   nameFor(n: number) { return this.members.get(n)?.info.profile.name; }
   carAction(action: CarAction, owner: number) {
     this.sendPose(true);
@@ -122,6 +127,7 @@ export class OnlineRoom {
     socket.onmessage = (e) => {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
+      if (m.type === 'garden') { game.gardenGames.receive(m.kind,m.match); return; }
       if (m.type === 'joined') {
         this.add(m.member);
         if (m.member.car) game.homeCars.apply(m.member.number,m.member.car);
@@ -569,6 +575,10 @@ export class OnlineRoom {
   get connected() {
     return this.live && this.entry.socket.readyState === WebSocket.OPEN;
   }
+  gardenAction(kind:string, action:string, revision:number, value?:number, from?:number) {
+    if (action === 'join') this.sendPose(true);
+    this.send({type:'garden',kind,action,revision,value,from});
+  }
   private send(message: object) {
     if (this.connected) this.entry.socket.send(JSON.stringify(message));
   }
@@ -751,7 +761,7 @@ export class OnlineRoom {
     const stage = this.game.stage;
     for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) {
-        actor.sitting = !actor.unavailable && onBeachSeat(actor.x, actor.z, n);
+        actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z, n) || !!seatedInGarden(actor.x,actor.z));
         actor.draw(chars, dt);
       }
       point.set(actor.x, actor.y + (actor.waterPose ? 1.53 : 1.9), actor.z).project(stage.camera);

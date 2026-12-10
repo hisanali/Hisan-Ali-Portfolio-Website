@@ -34,6 +34,7 @@ export const NOODLES: BusinessDef = {
       queue: { start: [7.4, -3.5], step: [0, 1], max: 3 },
       interval: 4.4, orderMin: 1, orderMax: 2, priceMult: 1, dineIn: true, dineChance: 0.8 },
 
+    { type: 'table', model: 'patio', id: 'gardenTable', name: 'Garden Table', for: 'counter', x: -3, z: -2.8 },
     { type: 'table', id: 'ntable1', name: 'Table', x: 2.3, z: -8.3, unlock: { cost: 4000, label: 'Dining Table', after: ['wok1'], pad: [2.3, -8.3] } },
     { type: 'table', id: 'ntable2', name: 'Table', x: 5.5, z: -8.3, unlock: { cost: 7000, label: 'Dining Table', after: ['ntable1'], pad: [5.5, -8.3] } },
     { type: 'table', id: 'ntable3', name: 'Table', x: 8.7, z: -8.3, unlock: { cost: 12_000, label: 'Dining Table', after: ['cashier'], pad: [8.7, -8.3] } },

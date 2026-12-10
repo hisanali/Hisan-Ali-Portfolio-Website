@@ -1,3 +1,5 @@
+import { GardenGames } from '../ui/garden-games';
+import { drawPlayground, gardenSeats, seatedInGarden } from '../world/garden-life';
 import { BEACH_LANE, beachSeat, onBeachSeat } from '../world/beach';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
@@ -74,6 +76,7 @@ export function testCodeAmount(text: string): number {
 }
 
 export class Game {
+  readonly gardenGames: GardenGames;
   private beachButton = document.createElement('button');
   private clawButton = document.createElement('button');
   readonly homeCars: HomeCars;
@@ -204,14 +207,15 @@ export class Game {
       friends: room ? () => room.friends : undefined,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
+    this.gardenGames = new GardenGames(this,floatLayer);
     this.beachButton.className = 'bike-hop-off';
     this.beachButton.hidden = true;
     this.beachButton.onclick = () => {
       if (!this.input.enabled || this.player.unavailable) return;
-      const seat = beachSeat(this.room?.myNumber ?? 1);
+      const seat = this.nearGardenSeat() ?? beachSeat(this.room?.myNumber ?? 1);
       if (Math.hypot(this.player.x - seat.x, this.player.z - seat.z) > 3) return;
       const stand = this.player.sitting;
-      Object.assign(this.player, { x: seat.x, z: seat.z + (stand ? .85 : 0), rot: Math.PI,
+      Object.assign(this.player, { x: seat.x, z: seat.z + (stand ? .85 : 0), rot: 'rot' in seat ? Number(seat.rot) : Math.PI,
         sitting: !stand, bikeSelected: false, cycling: false, vx: 0, vz: 0, stride: 0 });
     };
     floatLayer.append(this.beachButton);
@@ -1229,10 +1233,26 @@ export class Game {
     return this.collisionRoad;
   }
 
+  private nearGardenSeat() {
+    const p=this.player;
+    if(p.z<20 || p.z>29) return;
+    let best, distance=1.85;
+    for(const seat of gardenSeats) {
+      const d=Math.hypot(p.x-seat.x,p.z-seat.z);
+      if(d>=distance || this.room?.friends.some(f=>Math.hypot(f.x-seat.x,f.z-seat.z)<.12)) continue;
+      best=seat; distance=d;
+    }
+    return best;
+  }
+
   private movePlayer(dt: number) {
     const p = this.player;
+    if (p.sitting && seatedInGarden(p.x,p.z) && this.room &&
+        this.room.friends.some(f => f.sitting && Math.hypot(f.x-p.x,f.z-p.z)<.05 && this.room!.numberForActor(f)<this.room!.myNumber)) {
+      p.sitting=false;p.z+=.82;
+    }
     if (p.sitting) {
-      if (onBeachSeat(p.x, p.z, this.room?.myNumber ?? 1) && !this.input.x && !this.input.y && !p.unavailable) return;
+      if ((onBeachSeat(p.x, p.z, this.room?.myNumber ?? 1) || seatedInGarden(p.x,p.z)) && !this.input.x && !this.input.y && !p.unavailable) return;
       p.sitting = false;
     }
     if (this.homeCars.move(dt)) return;
@@ -1596,13 +1616,16 @@ export class Game {
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
     this.homeCars.render();
-    if (this.player.z < -18 && !this.player.unavailable) {
-      const seat = beachSeat(this.room?.myNumber ?? 1);
+    const gardenSeat = this.nearGardenSeat();
+    if ((gardenSeat || this.player.z < -18) && !this.player.unavailable) {
+      const seat = gardenSeat ?? beachSeat(this.room?.myNumber ?? 1);
       this.beachButton.hidden = !this.input.enabled || Math.hypot(this.player.x-seat.x, this.player.z-seat.z) > 3;
-      const title = this.player.sitting ? 'Stand up' : 'Sit by the sea';
+      const title = this.player.sitting ? 'Stand up' : gardenSeat?.label ?? 'Sit by the sea';
       if (this.beachButton.textContent !== title) this.beachButton.textContent = title;
     } else this.beachButton.hidden = true;
+    this.gardenGames.update();
     this.updateClawButton();
     this.ring.visible = !this.player.carSeat && !this.player.waterPose;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
@@ -1610,6 +1633,7 @@ export class Game {
     this.chars.end();
     this.bubbles.end();
     this.items.flush();
+    this.audio.gardenWater(Math.hypot(this.player.x - 83, this.player.z - 22.8));
     this.audio.setEquipment(this.activeSite.equipmentNoise());
 
     // objective marker + off-screen pointer

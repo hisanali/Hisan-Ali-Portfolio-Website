@@ -925,7 +925,7 @@ export class Site {
     }
     else {
       // a dining table, with a candle that is lit in the evening
-      M.table(b, this.theme, this.def.id, t.def.model === 'patio');
+      M.table(b, this.theme, this.def.id, t.def.model === 'patio' && t.def.id !== 'gardenTable');
       M.tableCandle(b);
       const night = new NightBuilder();
       night.fixture(0, 0.93, 0, 0.34, 0xffbe68, 2.5, 0.48);

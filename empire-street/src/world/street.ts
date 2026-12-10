@@ -11,6 +11,7 @@ import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
 import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
+import { gardenFurnitureObstacles, gardenLife, seatedInGarden, swingAngle } from './garden-life';
 import { buildGardenAccess, gardenBay, gardenClearances, gardenGates } from './maple-garden';
 import { BEACH_LANE, beachLaneWidth, beachBenches, beachSeat } from './beach';
 import { HOME } from '../config/home';
@@ -213,6 +214,7 @@ export class Street {
   private eastBuilt = false;
   private commercialBuilt = false;
   private downtownBuilt = false;
+  private garden!: ReturnType<typeof gardenLife>;
   private tide?: THREE.Mesh;
   private beachBuilt = false;
   private luxuryBuilt = false;
@@ -326,6 +328,7 @@ export class Street {
     }
     kerb(b, 12.45, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
     buildGardenAccess(b);
+    this.garden = gardenLife(this.stage.scene);
     const parkingSign = signMesh('GARDEN PARKING', '#24594f', '#fff4cd', 2.5, .78);
     parkingSign.position.set(gardenBay.right + 1, 1.9, 17);
     this.stage.scene.add(parkingSign);
@@ -373,6 +376,7 @@ export class Street {
     // (none where a shop stands across the road: the trees there would grow through its floor)
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
       const tx = x + (x % 3);
+      if ((tx > -18 && tx < -2) || (tx > 76 && tx < 90) || (tx > 18 && tx < 25)) continue;
       if (gardenClearances.some(([a,c]) => tx > a-2 && tx < c+2) || onFarLot(tx, tx, 2.6)) continue;
       const q = at(x);
       M.tree(q.push(tx, -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
@@ -1205,7 +1209,13 @@ export class Street {
   /** Static collision for everything that is not a shop. */
   private buildCollision() {
     const o = this.obstacles;
-    o.push({ x0: WORLD_X0 - 3, x1: WORLD_END + 3, z0: 30, z1: 32 },
+    o.push(...gardenFurnitureObstacles());
+    o.push({ x0: WORLD_X0 - 3, x1: 31, z0: 30, z1: 40 },
+      { x0: 45, x1: WORLD_END + 3, z0: 30, z1: 40 }, { x0: 31, x1: 45, z0: 38, z1: 40 },
+      { x0: -16.5, x1: -3.5, z0: 17.22, z1: 17.4 },
+      { x0: 81.8, x1: 84.2, z0: 21.65, z1: 23.95 },
+      { x0: 32.65, x1: 35.35, z0: 34.125, z1: 35.875 },
+      { x0: 40.65, x1: 43.35, z0: 34.125, z1: 35.875 },
       { x0: WORLD_X0 - 3, x1: 244, z0: -21, z1: -19 },
       { x0: 299, x1: WORLD_END + 3, z0: -21, z1: -19 });
     for (const gate of GATES) for (const side of [-1, 1]) {
@@ -1288,6 +1298,13 @@ export class Street {
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
+    if (playerX > -35 && playerX < 110) {
+      for (const [i,arm] of this.garden.swings.entries()) {
+        const occupied = (p: RoadUser) => seatedInGarden(p.x,p.z)?.swing === i;
+        arm.rotation.x = (rider && occupied(rider)) || friends?.some(occupied) ? swingAngle(i) : 0;
+      }
+      this.garden.spill.scale.y = 1 + .055 * Math.sin(this.fountain.time.value * 4);
+    }
     if (this.tide) this.tide.position.z = .36 * Math.sin(this.fountain.time.value * .8);
     if (!this.eastBuilt && playerX > 30) this.buildEast();
     if (!this.commercialBuilt && playerX > 66) this.buildCommercial();

@@ -425,3 +425,16 @@ body .journey-privacy {
 }
 .car-guide bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .car-guide span { padding-left: 6px; border-left: 1px solid #ffffff59; color: #d1f2df; font-variant-numeric: tabular-nums; }
+
+.garden-match { width:min(340px,92vw); max-height:90dvh; overflow:auto; border:0; border-radius:18px; padding:18px; color:var(--ink); background:var(--paper); }
+.garden-match::backdrop { background:#13232f78 }
+.garden-match h2 { margin:4px 0 14px; font-size:20px }
+.garden-match button { background:#25665d; color:white; border-radius:9px; min-height:40px; padding:6px 12px }
+.garden-match .garden-close { float:right; background:#e9e0d0; color:var(--ink) }
+.garden-board { display:grid; grid-template-columns:repeat(6,1fr); margin:12px 0; overflow:hidden; border-radius:8px }
+.garden-board button { border-radius:0; background:#f2deb4; padding:0; font-size:25px; aspect-ratio:1 }
+.garden-board .dark { background:#809f91 }
+.garden-board .target,.garden-board .chosen { box-shadow:inset 0 0 0 3px #dd802d }
+.toss-lane { height:36px; margin:12px 0; position:relative; border-radius:18px; background:linear-gradient(90deg,#dfcba4 0% 44%,#72a882 44% 56%,#dfcba4 56%) }
+.toss-lane i { position:absolute; top:5px; left:0; width:26px; height:26px; border:4px solid #a44738; border-radius:50%; animation:garden-aim .85s ease-in-out infinite alternate }
+@keyframes garden-aim { to { left:calc(100% - 26px) } }
