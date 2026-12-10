@@ -27,7 +27,9 @@ function conforms(value, sample, field) {
   return (
     keys.every((k) => conforms(value[k], sample[k], k)) &&
     Object.keys(value).every(
-      (k) => Object.hasOwn(sample, k) || ((k === 'members' || k === 'mult') && num(value[k])) ||
+      (k) => Object.hasOwn(sample, k) ||
+        (field === 'world' && k === 'picnic' && ['packed', 'served'].includes(value[k])) ||
+        ((k === 'members' || k === 'mult') && num(value[k])) ||
         (k === 'waiting' && Object.hasOwn(template.sites, field) && Number.isSafeInteger(value[k]) && value[k] >= 0),
     )
   );

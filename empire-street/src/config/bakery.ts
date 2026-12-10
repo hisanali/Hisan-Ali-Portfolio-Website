@@ -19,7 +19,7 @@ export const BAKERY: BusinessDef = {
     accent: 0xd9668a, accent2: 0xffd08a, counter: 0xb5704a, counterTop: 0xfff6ea,
     sign: 'GOLDEN CRUMB', signBg: '#d9668a', signFg: '#fff6e6', uniform: 0xd9668a,
   },
-  shell: { w: 12, d: 10, door: [5.4, 7.4] },
+  shell: { w: 12, d: 10, door: [5.4, 7.4], bin: 0.46 },
   products: [
     { id: 'bread', name: 'Bread', item: 'bread', price: 420, cost: 100 },
     { id: 'donut', name: 'Donut', item: 'donut', price: 300, cost: 70 },

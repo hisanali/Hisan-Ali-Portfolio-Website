@@ -1,3 +1,5 @@
+import { BeachPicnic } from '../world/picnic';
+import { picnicLabels, picnicMat, picnicShelf } from '../config/picnic';
 import { meshBody } from '../world/vehicle-contact';
 import { GardenGames } from '../ui/garden-games';
 import { MUSIC } from '../gfx/garden-promenade';
@@ -6,7 +8,7 @@ import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
-import { beachSeats, bedSpots, toiletSpot, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { beachSeats, picnicSeats, bedSpots, toiletSpot, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -84,6 +86,7 @@ export function testCodeAmount(text: string): number {
 
 export class Game {
   readonly gardenGames: GardenGames;
+  readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
   private clawButton = document.createElement('button');
   readonly homeCars: HomeCars;
@@ -219,6 +222,7 @@ export class Game {
       garageDoorOccupied: () => this.homeCars?.inGarageDoor() ?? false,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
+    this.picnic = new BeachPicnic(this);
     this.gardenGames = new GardenGames(this,floatLayer);
     this.restButton.className = 'bike-hop-off';
     this.restButton.hidden = true;
@@ -226,6 +230,8 @@ export class Game {
       if (!this.input.enabled) return;
       if (this.player.restSpot) { this.leaveRest(); return; }
       if (this.player.unavailable || this.room?.restPending) return;
+      const picnic = this.picnic.prompt();
+      if (picnic) { this.picnic.act(picnic); return; }
       const spot = this.nearSharedSpot();
       if (spot) {
         if (this.player.rearOccupied) this.room?.leaveBicycle();
@@ -959,9 +965,16 @@ export class Game {
     this.room?.leaveBicycle();
     this.home.leave();
     const benches = siteId === 'beach-benches';
-    if (siteId === 'home' || (siteId === 'beach-lane' || benches)) {
+    const picnicStop = siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
+    if (siteId === 'home' || siteId === 'beach-lane' || benches || picnicStop) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
+      if (picnicStop) {
+        this.player.x = picnicStop.x;
+        this.player.z = picnicStop.z + 1.26;
+        this.player.bikeSelected = false;
+        this.player.cycling = false;
+      }
       if (benches) {
         const friend = meet ?? this.room?.friends.find(f => f.restSpot?.kind === 'beach');
         const partner = friend && beachSeats.find(s => Math.hypot(s.x-friend.x,s.z-friend.z)<.05);
@@ -1295,7 +1308,7 @@ export class Game {
     if (!this.input.enabled || p.unavailable || this.room?.restPending) return;
     const occupied=friend.restSpot;
     if (!occupied || occupied.kind==='toilet') return;
-    const spots=occupied.kind==='bed' ? bedSpots : beachSeats;
+    const spots=occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : beachSeats;
     return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
   }
 
@@ -1305,6 +1318,8 @@ export class Game {
       if (this.home.has('bathroom') && canReachSpot(p,toiletSpot) && !this.spotTaken(toiletSpot)) return toiletSpot;
       if (this.home.has('bedroom'))
         return closestSpot(bedSpots,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
+    } else if (this.picnic.served && Math.abs(p.x-picnicMat.x)<3.25 && Math.abs(p.z-picnicMat.z)<2.8) {
+      return closestSpot(picnicSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
     } else if (p.z< -18 && p.x>268 && p.x<279) {
       return closestSpot(beachSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
     }
@@ -1718,6 +1733,7 @@ export class Game {
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
+    this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);
     if (bathers || (this.home.has('pool') && Math.abs(this.player.x - HOME.water.x1) < 30))
       setSwimTime(this.time, this.player, this.room?.friends ?? [], bathers);
@@ -1725,9 +1741,10 @@ export class Game {
     this.homeCars.render(this.time);
     const activeRest = this.player.restSpot;
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
-    this.restButton.hidden = !seat || !this.input.enabled || (!activeRest && this.player.unavailable);
-    if (seat && !this.restButton.hidden) {
-      const title = activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : seat.label;
+    const picnic = this.picnic.prompt();
+    this.restButton.hidden = (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
+    if (!this.restButton.hidden) {
+      const title = activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
       if (this.restButton.textContent!==title) this.restButton.textContent=title;
     }
     this.gardenGames.update();

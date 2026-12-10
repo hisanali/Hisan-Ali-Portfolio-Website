@@ -38,6 +38,7 @@ export class Actor {
   gymTowel = false;
   mealTray = false;
   groceryBasket = false;
+  picnicBag = false;
   wiping = false;
   /** Running on the spot (a treadmill). */
   jog = false;
@@ -177,6 +178,10 @@ export class Actor {
 
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
+      const atPicnic = this.restSpot?.kind === 'picnic';
+      if (atPicnic) this.phase += dt*1.55;
+      pose.groundSit = pose.picnicSnack = atPicnic || undefined;
+      pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;
       pose.phase = this.phase;
       pose.water = this.waterPose;
       pose.carSeat = this.carSeat;
@@ -202,7 +207,7 @@ export class Actor {
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
-      chars.draw(this.x + side * Math.cos(this.rot), this.y + (side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose);
+      chars.draw(this.x + side * Math.cos(this.rot), this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)), this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot), this.rot, this.look, pose);
     }
     this.stackBase(tmp);
     this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);

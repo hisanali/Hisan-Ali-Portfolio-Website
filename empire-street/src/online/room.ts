@@ -1,3 +1,4 @@
+import type { PicnicAction } from '../config/picnic';
 import { seatedInGarden } from '../world/garden-life';
 import { onBeachSeat, restById, restExit, type RestSpot } from '../config/rest';
 import type { CarAction } from './home-car';
@@ -100,6 +101,10 @@ export class OnlineRoom {
     return Infinity;
   }
   nameFor(n: number) { return this.members.get(n)?.info.profile.name; }
+  picnicAction(action: PicnicAction) {
+    this.sendPose(true);
+    this.send({type:'picnic',action});
+  }
   carAction(action: CarAction, owner: number) {
     this.sendPose(true);
     this.send({type:'homeCar', action, owner});
@@ -112,6 +117,7 @@ export class OnlineRoom {
       if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() });
     };
     for (const m of this.entry.welcome.players) this.add(m);
+    if (this.entry.welcome.picnic) game.picnic.receive(this.entry.welcome.picnic);
     for (const m of this.entry.welcome.players) if (m.car) game.homeCars.apply(m.number,m.car);
     this.hopOff.type = 'button';
     this.hopOff.className = 'bike-hop-off';
@@ -134,6 +140,7 @@ export class OnlineRoom {
     socket.onmessage = (e) => {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
+      if (m.type === 'picnic') { game.picnic.receive(m.state,m.by,m.action); return; }
       if (m.type === 'garden') { game.gardenGames.receive(m.kind,m.match); return; }
       if (m.type === 'joined') {
         this.add(m.member);
@@ -824,7 +831,8 @@ export class OnlineRoom {
         actor.draw(chars, dt);
       }
       const asleep = actor.restSpot?.kind==='bed';
-      point.set(actor.x, actor.y + (asleep ? .62 : actor.waterPose ? 1.53 : actor.sitting ? 1.53 : 1.9),
+      const headHeight = asleep ? .62 : actor.restSpot?.kind === 'picnic' ? 1.30 : actor.waterPose || actor.sitting ? 1.53 : 1.9;
+      point.set(actor.x, actor.y + headHeight,
         actor.z - (asleep ? 1.47 : 0)).project(stage.camera);
       tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
       if (arrow) {
