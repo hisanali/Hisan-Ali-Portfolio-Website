@@ -25,8 +25,13 @@ def destination(href):
     return urlunsplit(("", "", native or url.path, urlencode(query), url.fragment))
 
 
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
 class Localize(HTMLParser):
     raw = False
+    # names marked translate="no" (template and brand names) stay as they are
+    keep = []
 
     def handle_starttag(self, tag, attrs):
         source = self.get_starttag_text()
@@ -41,13 +46,19 @@ class Localize(HTMLParser):
                 source = re.sub(r'(\s' + re.escape(key) + r'=)"[^"]*"', lambda m: m[1] + '"' + escape(new, quote=True) + '"', source, count=1)
         sys.stdout.write(source)
         self.raw = tag in ("script", "style")
+        if tag not in VOID and (self.keep or ("translate", "no") in attrs):
+            self.keep = self.keep + [tag]
 
     def handle_startendtag(self, tag, attrs):
+        depth = len(self.keep)
         self.handle_starttag(tag, attrs)
+        self.keep = self.keep[:depth]
 
     def handle_endtag(self, tag):
         sys.stdout.write(f"</{tag}>")
         self.raw = False
+        if self.keep and self.keep[-1] == tag:
+            self.keep = self.keep[:-1]
 
     def handle_comment(self, text):
         sys.stdout.write(f"<!--{text}-->")
@@ -56,6 +67,8 @@ class Localize(HTMLParser):
         key = " ".join(data.split())
         if self.raw:
             sys.stdout.write(data)
+        elif self.keep:
+            sys.stdout.write(escape(data, quote=False))
         elif re.search("[A-Za-z]", key):
             sys.stdout.write(escape(data.replace(data.strip(), copy[key]), quote=False))
         else:

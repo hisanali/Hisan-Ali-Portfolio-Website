@@ -915,6 +915,19 @@ function switcher() {
 
 export const templateCount = templates.length;
 
+/* the home page's "Websites and apps" section: everything I built, so its totals add the
+   client sites, 3D sites and apps listed there by hand to the showroom's own count */
+const onHome = { sites: 10, apps: 3 };
+const ofType = (...kinds: Template['type'][]) => templates.filter((t) => kinds.includes(t.type)).length;
+const typeName: Record<Template['type'], string> = { website: 'Website', shop: 'Online shop', app: 'App' };
+function rail() {
+  const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 12);
+  return picks.map((t) => `<a class="h-rail-card" href="/templates/${t.slug}/" style="--tone:${t.tone}">`
+    + `<span class="h-rail-img"><img src="/desk/img/device-tpl-${t.slug}-480.webp" alt="" width="480" height="300" loading="lazy" decoding="async"></span>`
+    + `<span class="h-rail-txt"><b translate="no">${esc(t.name)}</b><small>${typeName[t.type]}</small></span></a>`).join('')
+    + `<a class="h-rail-card h-rail-all" href="/templates/"><b>${templates.length}</b><span>See every template</span></a>`;
+}
+
 export function fillTemplates(html: string, pathname: string) {
   const blocks: Record<string, () => string> = {
     count: () => String(templateCount),
@@ -922,6 +935,11 @@ export function fillTemplates(html: string, pathname: string) {
     filters: filterRow,
     detail: () => detail(pathname),
     switch: switcher,
+    sites: () => String(ofType('website', 'shop')),
+    apps: () => String(ofType('app')),
+    homesites: () => String(onHome.sites + ofType('website', 'shop')),
+    homeapps: () => String(onHome.apps + ofType('app')),
+    rail,
   };
   return html.replace(/<!--templates:([a-z]+)-->[\s\S]*?<!--\/templates:\1-->/g, (match, name: string) => (blocks[name] ? `<!--templates:${name}-->${blocks[name]()}<!--/templates:${name}-->` : match));
 }
