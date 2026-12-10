@@ -11,8 +11,77 @@
       (o.multi ? ' data-multi' : '') + (o.plain ? ' data-plain' : '') +
       (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
   }
+  var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
+  var escA = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   function pic(key, v, cls) {
-    return '<figure class="pic ' + (cls || '') + '" data-pic="' + key + '">' + art((v && v.art) || 0) + '</figure>';
+    v = v || {};
+    var inner = art(v.art || 0);
+    if (v.img && MEDIA[v.img]) {
+      var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1;
+      inner = '<img src="' + MEDIA[v.img] + '" alt="' + escA(v.alt || '') + '" draggable="false" style="object-position:' + x + '% ' + y + '%;' + (z > 1 ? 'transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%' : '') + '">';
+    }
+    return '<figure class="pic ' + (cls || '') + (v.img && MEDIA[v.img] ? ' has-img' : '') + '" data-pic="' + key + '">' + inner + '</figure>';
+  }
+  // where a link goes: a section of this page, the top, or a web address
+  function href(to, c) {
+    if (!to) return '#';
+    if (to.indexOf('sec:') === 0) { var a = c.ids[to.slice(4)]; return a ? '#' + a : '#'; }
+    return /^(https?:|mailto:|tel:|#|\/)/i.test(to) ? escA(to) : '#';
+  }
+  function logo(p, c, tag, attrs) {
+    var L = c.logo;
+    if (L && L.img && MEDIA[L.img]) return '<' + tag + ' class="logo logo-img" data-logo ' + attrs + '><img src="' + MEDIA[L.img] + '" alt="' + escA(strip(p.logo)) + '" draggable="false" style="height:' + (L.h || 40) + 'px"></' + tag + '>';
+    return t(tag, 'logo', p.logo, 'logo', { plain: 1, attrs: 'data-logo ' + attrs });
+  }
+  function menu(p, c) {
+    if (p.auto !== false || !p.menu) return c.nav.map(function (n) { return { label: n.label, href: '#' + n.id }; });
+    return p.menu.map(function (m, i) { return { label: m.label, href: href(m.to, c), key: 'menu.' + i + '.label' }; });
+  }
+  function links(m) {
+    return each(m, function (n) { return n.key ? t('a', n.key, n.label, '', { plain: 1, attrs: 'href="' + n.href + '"' }) : '<a href="' + n.href + '">' + n.label + '</a>'; });
+  }
+  var SOCIAL = {
+    instagram: ['Instagram', '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6" fill="currentColor"/>'],
+    whatsapp: ['WhatsApp', '<path d="M4 20l1.3-4.2A8 8 0 1 1 8.3 18.7z"/><path d="M9.3 9.2c0 2.800 2.700 5.500 5.500 5.500"/>'],
+    facebook: ['Facebook', '<path d="M14.5 8.5H17V5h-2.5A3.5 3.5 0 0 0 11 8.5V11H8.5v3.5H11V20h3.5v-5.5H17l.5-3.5h-3V9a.5.5 0 0 1 .5-.5z"/>'],
+    x: ['X', '<path d="M5 4.5l14 15M19 4.5l-14 15"/>'],
+    linkedin: ['LinkedIn', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-3a2.200 2.200 0 0 1 4.500 0v3M11.5 10.5V16"/>'],
+    youtube: ['YouTube', '<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.7l4 2.3-4 2.3z"/>'],
+    tiktok: ['TikTok', '<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.3 2.600 2 4.300 4.500 4.500"/>']
+  };
+  function social(p) {
+    var l = (p.social || []).filter(function (x) { return SOCIAL[x.k]; });
+    if (!l.length) return '';
+    return '<ul class="social">' + each(l, function (x) {
+      return '<li><a href="' + href(x.u, { ids: {} }) + '" aria-label="' + SOCIAL[x.k][0] + '" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">' + SOCIAL[x.k][1] + '</svg></a></li>';
+    }) + '</ul>';
+  }
+
+  /* ── blocks: small pieces that can be dropped into any section ── */
+  var BLOCKS = {
+    heading: { name: 'Heading', make: function () { return { text: 'A new heading', size: 'm' }; },
+      render: function (b, k) { return t(b.size === 's' ? 'h3' : 'h2', k + '.text', b.text, 'b-h b-h-' + (b.size || 'm')); } },
+    text: { name: 'Text', make: function () { return { text: 'Write a few lines here. Click to start typing.', size: 'm' }; },
+      render: function (b, k) { return t('p', k + '.text', b.text, 'b-t b-t-' + (b.size || 'm'), { multi: 1 }); } },
+    button: { name: 'Button', make: function () { return { text: 'Get in touch', to: '#contact', look: 'solid' }; },
+      render: function (b, k, c) { return t('a', k + '.text', b.text, 'btn' + (b.look === 'line' ? ' btn-line' : b.look === 'text' ? ' btn-text' : ''), { plain: 1, attrs: 'href="' + href(b.to, c) + '"' }); } },
+    picture: { name: 'Picture', make: function () { return { pic: { art: 4 }, ratio: '4x3' }; },
+      render: function (b, k) { return pic(k + '.pic', b.pic, 'b-pic r-' + (b.ratio || '4x3')); } },
+    list: { name: 'List', make: function () { return { look: 'check', rows: [{ t: 'First point' }, { t: 'Second point' }, { t: 'Third point' }] }; },
+      render: function (b, k) {
+        return '<ul class="b-list l-' + (b.look || 'check') + '" data-stack="' + k + '.rows">' + each(b.rows, function (r, i) { return '<li data-i="' + i + '">' + t('span', k + '.rows.' + i + '.t', r.t, '') + '</li>'; }) + '</ul>';
+      } },
+    divider: { name: 'Line', make: function () { return {}; }, render: function () { return '<hr class="b-hr">'; } },
+    space: { name: 'Space', make: function () { return { size: 'm' }; }, render: function (b) { return '<div class="b-sp sp-' + (b.size || 'm') + '" aria-hidden="true"></div>'; } }
+  };
+  var BLOCK_ORDER = ['heading', 'text', 'button', 'picture', 'list', 'divider', 'space'];
+  function block(type) { return Object.assign({ id: uid(), type: type, align: 'start' }, BLOCKS[type].make()); }
+  function stack(path, list, c, cls) {
+    return '<div class="stack ' + (cls || '') + '" data-stack="' + path + '" data-accept="block">' + each(list, function (b, i) {
+      var d = BLOCKS[b.type]; if (!d) return '';
+      return '<div class="blk blk-' + b.type + (b.align === 'center' ? ' al-c' : b.align === 'end' ? ' al-e' : '') + '" data-i="' + i + '">' + d.render(b, path + '.' + i, c) + '</div>';
+    }) + '</div>';
   }
   function head(p, o) {
     o = o || {};
@@ -22,6 +91,7 @@
       (p.text != null && !o.noText ? t('p', 'text', p.text, 'lede', { multi: 1 }) : '') + '</div>';
   }
   function each(items, fn) { return (items || []).map(fn).join(''); }
+  var uid = function () { return 's' + Math.random().toString(36).slice(2, 8); };
   var pad2 = function (n) { return (n < 9 ? '0' : '') + (n + 1); };
 
   /* ── pictures, drawn in code ───────────────────────────────── */
@@ -99,13 +169,15 @@
   function def(type, d) { d.type = type; DEFS[type] = d; }
 
   def('header', {
-    name: 'Header', pinned: 'top', variants: [{ id: 'bar', name: 'Bar' }],
-    defaults: function () { return { logo: 'Sahab', cta: 'Book a visit' }; },
+    name: 'Header', pinned: 'top',
+    variants: [{ id: 'bar', name: 'Logo left' }, { id: 'center', name: 'Logo centred' }, { id: 'split', name: 'Logo in the middle' }],
+    cls: function (p) { return p.sticky ? ' is-sticky' : ''; },
+    defaults: function () { return { logo: 'Sahab', cta: 'Book a visit', ctaTo: '#contact', showCta: true, sticky: false, auto: true, menu: null }; },
     render: function (p, c) {
-      return '<div class="wrap hd">' + t('a', 'logo', p.logo, 'logo', { plain: 1, attrs: 'href="#top"' }) +
-        '<nav class="nav" aria-label="Sections">' + each(c.nav, function (n) { return '<a href="#' + n.id + '">' + n.label + '</a>'; }) + '</nav>' +
-        t('a', 'cta', p.cta, 'btn btn-s', { plain: 1, attrs: 'href="#contact"' }) +
-        '<span class="burger" aria-hidden="true"><i></i><i></i></span></div>';
+      return '<div class="wrap hd">' + logo(p, c, 'a', 'href="#top"') +
+        '<nav class="nav" aria-label="Sections">' + links(menu(p, c)) + '</nav>' +
+        (p.showCta === false ? '<span class="hd-gap"></span>' : t('a', 'cta', p.cta, 'btn btn-s', { plain: 1, attrs: 'href="' + href(p.ctaTo || '#contact', c) + '"' })) +
+        '<button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></div>';
     }
   });
 
@@ -170,8 +242,8 @@
       };
     },
     render: function (p) {
-      return '<div class="wrap svc-in">' + head(p) + '<ul class="svc">' + each(p.items, function (it, i) {
-        return '<li><span class="num">' + pad2(i) + '</span>' + t('h3', 'items.' + i + '.title', it.title, 'h3') + t('p', 'items.' + i + '.text', it.text, '', { multi: 1 }) + '</li>';
+      return '<div class="wrap svc-in">' + head(p) + '<ul class="svc" data-stack="items">' + each(p.items, function (it, i) {
+        return '<li data-i="' + i + '"><span class="num">' + pad2(i) + '</span>' + t('h3', 'items.' + i + '.title', it.title, 'h3') + t('p', 'items.' + i + '.text', it.text, '', { multi: 1 }) + '</li>';
       }) + '</ul></div>';
     }
   });
@@ -194,8 +266,8 @@
       };
     },
     render: function (p) {
-      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ol class="steps">' + each(p.items, function (it, i) {
-        return '<li><span class="dot">' + (i + 1) + '</span>' + t('h3', 'items.' + i + '.title', it.title, 'h3') + t('p', 'items.' + i + '.text', it.text, '', { multi: 1 }) + '</li>';
+      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ol class="steps" data-stack="items">' + each(p.items, function (it, i) {
+        return '<li data-i="' + i + '"><span class="dot">' + (i + 1) + '</span>' + t('h3', 'items.' + i + '.title', it.title, 'h3') + t('p', 'items.' + i + '.text', it.text, '', { multi: 1 }) + '</li>';
       }) + '</ol></div>';
     }
   });
@@ -210,8 +282,8 @@
       return { items: [{ num: '140+', label: 'Homes finished since 2014' }, { num: '11', label: 'People in the studio' }, { num: '4.9', label: 'Average client rating' }, { num: '6 wks', label: 'Typical single-room project' }] };
     },
     render: function (p) {
-      return '<div class="wrap"><ul class="stats">' + each(p.items, function (it, i) {
-        return '<li>' + t('b', 'items.' + i + '.num', it.num, 'stat-n', { plain: 1 }) + t('span', 'items.' + i + '.label', it.label, '', { plain: 1 }) + '</li>';
+      return '<div class="wrap"><ul class="stats" data-stack="items">' + each(p.items, function (it, i) {
+        return '<li data-i="' + i + '">' + t('b', 'items.' + i + '.num', it.num, 'stat-n', { plain: 1 }) + t('span', 'items.' + i + '.label', it.label, '', { plain: 1 }) + '</li>';
       }) + '</ul></div>';
     }
   });
@@ -236,8 +308,8 @@
       };
     },
     render: function (p) {
-      return '<div class="wrap">' + head(p) + '</div><div class="wrap gal-wrap"><ul class="gal">' + each(p.items, function (it, i) {
-        return '<li>' + pic('items.' + i + '.pic', it.pic) + '<div class="cap">' + t('b', 'items.' + i + '.title', it.title, '', { plain: 1 }) + t('span', 'items.' + i + '.meta', it.meta, '', { plain: 1 }) + '</div></li>';
+      return '<div class="wrap">' + head(p) + '</div><div class="wrap gal-wrap"><ul class="gal" data-stack="items">' + each(p.items, function (it, i) {
+        return '<li data-i="' + i + '">' + pic('items.' + i + '.pic', it.pic) + '<div class="cap">' + t('b', 'items.' + i + '.title', it.title, '', { plain: 1 }) + t('span', 'items.' + i + '.meta', it.meta, '', { plain: 1 }) + '</div></li>';
       }) + '</ul></div>';
     }
   });
@@ -253,15 +325,15 @@
         eyebrow: 'Prices', title: 'Clear fees, agreed before we start', text: 'All prices in Omani rial. Furniture and building work are quoted separately.',
         items: [
           { name: 'Consultation', price: 'OMR 45', per: 'two hours at your home', text: 'For a second opinion or a quick fix.', points: 'Walk-through with a designer<br>Written notes and a shopping list<br>Fee refunded if you book a project', cta: 'Book a visit' },
-          { name: 'Single room', price: 'OMR 480', per: 'per room', text: 'Our most booked package.', points: 'Layout and lighting plan<br>Two 3D views and a sample box<br>Furniture ordering and styling day', cta: 'Start a room' },
+          { key: true, name: 'Single room', price: 'OMR 480', per: 'per room', text: 'Our most booked package.', points: 'Layout and lighting plan<br>Two 3D views and a sample box<br>Furniture ordering and styling day', cta: 'Start a room' },
           { name: 'Whole home', price: 'OMR 9', per: 'per square metre', text: 'New builds and full renovations.', points: 'Complete drawing set for your contractor<br>Kitchen, bathroom and joinery design<br>Weekly site visits until handover', cta: 'Plan a home' }
         ]
       };
     },
     render: function (p) {
-      return '<div class="wrap">' + head(p) + '<ul class="plans">' + each(p.items, function (it, i) {
+      return '<div class="wrap">' + head(p) + '<ul class="plans" data-stack="items">' + each(p.items, function (it, i) {
         var k = 'items.' + i + '.';
-        return '<li' + (i === 1 ? ' class="is-key"' : '') + '><div class="plan-top">' + t('h3', k + 'name', it.name, 'h3', { plain: 1 }) + t('p', k + 'text', it.text, 'plan-for') + '</div>' +
+        return '<li data-i="' + i + '"' + (it.key ? ' class="is-key"' : '') + '><div class="plan-top">' + t('h3', k + 'name', it.name, 'h3', { plain: 1 }) + t('p', k + 'text', it.text, 'plan-for') + '</div>' +
           '<p class="price">' + t('b', k + 'price', it.price, '', { plain: 1 }) + t('span', k + 'per', it.per, '', { plain: 1 }) + '</p>' +
           t('p', k + 'points', it.points, 'points', { multi: 1 }) + t('a', k + 'cta', it.cta, 'btn btn-line', { plain: 1, attrs: 'href="#contact"' }) + '</li>';
       }) + '</ul></div>';
@@ -285,9 +357,9 @@
       };
     },
     render: function (p) {
-      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ul class="quotes">' + each(p.items, function (it, i) {
+      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ul class="quotes" data-stack="items">' + each(p.items, function (it, i) {
         var k = 'items.' + i + '.';
-        return '<li><svg class="qm" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V13C0 5 4 1 12 0v5c-4 1-6 3-6 7h6v12zm18 0V13c0-8 4-12 12-13v5c-4 1-6 3-6 7h6v12z"/></svg>' +
+        return '<li data-i="' + i + '"><svg class="qm" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V13C0 5 4 1 12 0v5c-4 1-6 3-6 7h6v12zm18 0V13c0-8 4-12 12-13v5c-4 1-6 3-6 7h6v12z"/></svg>' +
           t('blockquote', k + 'quote', it.quote, '', { multi: 1 }) + '<p class="who">' + t('b', k + 'name', it.name, '', { plain: 1 }) + t('span', k + 'role', it.role, '', { plain: 1 }) + '</p></li>';
       }) + '</ul></div>';
     }
@@ -311,9 +383,9 @@
       };
     },
     render: function (p) {
-      return '<div class="wrap faq-in">' + head(p) + '<div class="faq">' + each(p.items, function (it, i) {
+      return '<div class="wrap faq-in">' + head(p) + '<div class="faq" data-stack="items">' + each(p.items, function (it, i) {
         var k = 'items.' + i + '.';
-        return '<details' + (i === 0 ? ' open' : '') + '><summary>' + t('span', k + 'q', it.q, '', { plain: 1 }) + '<i aria-hidden="true"></i></summary>' + t('p', k + 'a', it.a, '', { multi: 1 }) + '</details>';
+        return '<details data-i="' + i + '"' + (i === 0 ? ' open' : '') + '><summary>' + t('span', k + 'q', it.q, '', { plain: 1 }) + '<i aria-hidden="true"></i></summary>' + t('p', k + 'a', it.a, '', { multi: 1 }) + '</details>';
       }) + '</div></div>';
     }
   });
@@ -357,21 +429,40 @@
   });
 
   def('footer', {
-    name: 'Footer', pinned: 'bottom', variants: [{ id: 'bar', name: 'Bar' }],
-    defaults: function () { return { logo: 'Sahab', line: 'Interior design and build supervision, Muscat.', small: '© 2026 Sahab Interiors LLC · CR 1234567', reach: '+968 2400 0000 · hello@sahab.example' }; },
+    name: 'Footer', pinned: 'bottom',
+    variants: [{ id: 'bar', name: 'Three columns' }, { id: 'center', name: 'Centred' }, { id: 'line', name: 'One line' }],
+    defaults: function () {
+      return { logo: 'Sahab', line: 'Interior design and build supervision, Muscat.', small: '© 2026 Sahab Interiors LLC · CR 1234567', reach: '+968 2400 0000 · hello@sahab.example',
+        showNav: true, auto: true, menu: null, social: [{ k: 'instagram', u: 'https://instagram.com/' }, { k: 'whatsapp', u: 'https://wa.me/96800000000' }] };
+    },
     render: function (p, c) {
-      return '<div class="wrap ft"><div class="ft-a">' + t('span', 'logo', p.logo, 'logo', { plain: 1 }) + t('p', 'line', p.line, '') + '</div>' +
-        '<nav class="ft-nav" aria-label="Footer">' + each(c.nav, function (n) { return '<a href="#' + n.id + '">' + n.label + '</a>'; }) + '</nav>' +
-        '<div class="ft-b">' + t('p', 'reach', p.reach, '', { plain: 1 }) + t('p', 'small', p.small, 'fine', { plain: 1 }) + '</div></div>';
+      return '<div class="wrap ft"><div class="ft-a">' + logo(p, c, 'span', '') + t('p', 'line', p.line, '') + '</div>' +
+        (p.showNav === false ? '' : '<nav class="ft-nav" aria-label="Footer">' + links(menu(p, c)) + '</nav>') +
+        '<div class="ft-b">' + social(p) + t('p', 'reach', p.reach, '', { plain: 1 }) + t('p', 'small', p.small, 'fine', { plain: 1 }) + '</div></div>';
+    }
+  });
+
+  def('custom', {
+    name: 'Blank section', group: 'Own', about: 'Columns you fill with your own blocks',
+    variants: [{ id: 'two', name: 'Two columns' }, { id: 'one', name: 'One column' }, { id: 'three', name: 'Three columns' }],
+    thumb: thumb([['w', 10, 10, 47, 52, 3], ['w', 63, 10, 47, 52, 3], ['d', 15, 16, 30, 5], ['l', 15, 26, 36, 3], ['l', 15, 32, 28, 3], ['a', 15, 42, 18, 6, 3], ['b', 68, 15, 37, 42, 3]]),
+    defaults: function () {
+      var h = block('heading'), x = block('text'), b = block('button'), i = block('picture');
+      h.text = 'Start with a blank section'; x.text = 'Drag blocks in from the left: headings, text, buttons, pictures and lists. Each column stacks whatever you drop into it.';
+      return { cols: [[h, x, b], [i], []] };
+    },
+    render: function (p, c, s) {
+      var n = s.variant === 'one' ? 1 : s.variant === 'three' ? 3 : 2, out = '';
+      for (var k = 0; k < n; k++) out += stack('cols.' + k, p.cols[k] || [], c, 'col');
+      return '<div class="wrap cols cols-' + n + '">' + out + '</div>';
     }
   });
 
   /* ── tones and spacing shared by every section ─────────────── */
   var TONES = [{ id: 'paper', name: 'Paper' }, { id: 'tint', name: 'Soft' }, { id: 'sage', name: 'Colour' }, { id: 'dark', name: 'Dark' }];
   var PADS = [{ id: 's', name: 'Tight' }, { id: 'm', name: 'Regular' }, { id: 'l', name: 'Roomy' }];
-  var ORDER = ['hero', 'about', 'services', 'steps', 'gallery', 'quotes', 'stats', 'faq', 'prices', 'contact', 'cta'];
+  var ORDER = ['custom', 'hero', 'about', 'services', 'steps', 'gallery', 'quotes', 'stats', 'faq', 'prices', 'contact', 'cta'];
 
-  var uid = function () { return 's' + Math.random().toString(36).slice(2, 8); };
   function make(type, o) {
     var d = DEFS[type];
     return Object.assign({ id: uid(), type: type, variant: d.variants[0].id, tone: 'paper', pad: 'm', hidden: false, props: d.defaults() }, o || {});
@@ -380,7 +471,7 @@
   // The site people start from.
   function starter() {
     return {
-      v: 1, name: 'Sahab Interiors',
+      v: 1, name: 'Sahab Interiors', logo: { img: null, h: 40 },
       pages: [{
         id: 'home', name: 'Home', sections: [
           make('header'), make('hero', { tone: 'tint' }), make('stats', { pad: 's' }), make('about'),
@@ -391,26 +482,26 @@
     };
   }
 
-  // One section as HTML. `ctx.nav` is the menu, worked out from the page.
+  // One section as HTML. `ctx` carries the menu, the anchors and the logo, worked out from the page.
   function html(s, ctx) {
     var d = DEFS[s.type];
     if (!d) return '';
     var tag = s.type === 'header' ? 'header' : s.type === 'footer' ? 'footer' : 'section';
-    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + s.tone + ' pad-' + s.pad + '" data-sid="' + s.id + '"' +
-      (ctx.ids[s.id] ? ' id="' + ctx.ids[s.id] + '"' : '') + (s.hidden ? ' hidden' : '') + '>' + d.render(s.props, ctx) + '</' + tag + '>';
+    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + s.tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (s.hidden ? ' hidden' : '') + '>' +
+      d.render(s.props, ctx, s) + (d.pinned || s.type === 'custom' ? '' : '<div class="wrap extra">' + stack('extra', s.props.extra || [], ctx) + '</div>') + '</' + tag + '>';
   }
-  function context(sections) {
-    var ids = {}, nav = [], used = {};
+  function context(site) {
+    var sections = site.pages[0].sections, ids = {}, nav = [], used = {};
     sections.forEach(function (s) {
       var d = DEFS[s.type];
-      if (!d || !d.anchor || s.hidden) return;
+      if (!d) return;
       var a = d.anchor;
-      if (used[a]) return;
+      if (!a || used[a] || s.hidden) { ids[s.id] = s.id; return; }
       used[a] = 1; ids[s.id] = a;
       if (d.nav) nav.push({ id: a, label: d.nav });
     });
-    return { ids: ids, nav: nav };
+    return { ids: ids, nav: nav, logo: site.logo };
   }
 
-  window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid };
+  window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip };
 })();

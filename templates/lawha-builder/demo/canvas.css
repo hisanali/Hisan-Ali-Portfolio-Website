@@ -56,3 +56,33 @@ html:not(.lw-small) .lw-set { display: none; }
 .lw-swap:hover { background: var(--lw); }
 .v-cover .hero-pic .lw-swap { top: 14px; bottom: auto; left: 14px; z-index: 3; transform-origin: 0 0; }
 @media (prefers-reduced-motion: reduce) { .s.is-new { animation: none; } }
+
+/* ── phase 2: items, blocks and pictures ── */
+html.lw-edit [data-i] { position: relative; }
+html.lw-edit .s.is-sel [data-i]:hover { outline: 1.5px dashed rgba(36, 87, 245, 0.45); outline-offset: 5px; }
+html.lw-edit [data-i].is-blk, html.lw-edit .s.is-sel [data-i].is-blk:hover { outline: 2px solid var(--lw); outline-offset: 5px; }
+html.lw-edit [data-i].is-moving { opacity: 0.3; }
+html.lw-edit .blk.is-new, html.lw-edit li.is-new { animation: lw-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lw-ibar { right: auto; padding: 3px; border-radius: 9px; background: var(--lw); transform-origin: 0 100%; transform: translateY(-100%) scale(var(--inv)); box-shadow: 0 6px 18px rgba(36, 87, 245, 0.35); }
+.lw-ibar button { width: 28px; height: 28px; border-radius: 6px; color: #e3eaff; }
+.lw-ibar button:hover, .lw-ibar button:focus-visible { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.lw-ibar .lw-grip { padding: 0 8px 0 5px; }
+.lw-ibar .lw-grip svg { fill: #b9c8ff; }
+.lw-ibar i { background: rgba(255, 255, 255, 0.28); height: 16px; }
+.lw-ibar .lw-del:hover { background: #c23a2b; }
+.lw-ibar svg { width: 15px; height: 15px; }
+.lw-dropb { position: absolute; z-index: 46; border-radius: 2px; background: var(--lw); box-shadow: 0 0 0 3px rgba(36, 87, 245, 0.2); pointer-events: none; }
+
+html.lw-edit .stack.col:empty { align-self: stretch; min-height: 150px; border: 1.5px dashed rgba(36, 87, 245, 0.4); border-radius: 12px; background: rgba(36, 87, 245, 0.04); }
+html.lw-edit .stack.col:empty::before { content: 'Drop blocks here'; margin: auto; font: 500 14px/1 'Instrument Sans', system-ui, sans-serif; color: var(--lw); opacity: 0.8; }
+html.lw-edit .b-sp { border-radius: 6px; background: repeating-linear-gradient(-45deg, rgba(36, 87, 245, 0.1) 0 6px, transparent 6px 12px); }
+html.lw-edit .b-hr { padding-block: 8px; background: none; background-clip: content-box; }
+html.lw-edit .btn:empty, html.lw-edit .fine:empty, html.lw-edit .lede:empty, html.lw-edit .plan-for:empty, html.lw-edit .cap span:empty { display: inline-flex; }
+html.lw-edit .lede:empty, html.lw-edit .fine:empty, html.lw-edit .plan-for:empty { display: block; }
+html.lw-edit .s-header.is-sticky { position: relative; }
+html.lw-edit .pic { cursor: pointer; }
+html.lw-edit .pic.is-pic { outline: 2px solid var(--lw); outline-offset: 3px; }
+html.lw-edit .pic.is-over { outline: 3px solid var(--lw); outline-offset: 3px; }
+html.lw-edit .pic.is-over::before { content: 'Drop to use this picture'; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(36, 87, 245, 0.78); color: #fff; font: 600 15px/1 'Instrument Sans', system-ui, sans-serif; }
+html.lw-edit .logo-img { cursor: pointer; }
+html.lw-edit .burger { pointer-events: none; }
