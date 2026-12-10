@@ -1,0 +1,416 @@
+/* Lawha — the section library. Every section is plain data plus a render function,
+   so the editor, the saved file and (later) the exported site all draw from one place. */
+(function () {
+  'use strict';
+
+  /* ── small helpers ─────────────────────────────────────────── */
+  // t(): an editable piece of text. `key` is the path into the section's props.
+  function t(tag, key, val, cls, o) {
+    o = o || {};
+    return '<' + tag + (cls ? ' class="' + cls + '"' : '') + ' data-edit="' + key + '"' +
+      (o.multi ? ' data-multi' : '') + (o.plain ? ' data-plain' : '') +
+      (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
+  }
+  function pic(key, v, cls) {
+    return '<figure class="pic ' + (cls || '') + '" data-pic="' + key + '">' + art((v && v.art) || 0) + '</figure>';
+  }
+  function head(p, o) {
+    o = o || {};
+    return '<div class="head' + (o.cls ? ' ' + o.cls : '') + '">' +
+      t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) +
+      t('h2', 'title', p.title, 'h2') +
+      (p.text != null && !o.noText ? t('p', 'text', p.text, 'lede', { multi: 1 }) : '') + '</div>';
+  }
+  function each(items, fn) { return (items || []).map(fn).join(''); }
+  var pad2 = function (n) { return (n < 9 ? '0' : '') + (n + 1); };
+
+  /* ── pictures, drawn in code ───────────────────────────────── */
+  // Eight interior scenes painted with the site's own colours, so they follow the theme.
+  var ARTS = [
+    // 0 arch and afternoon sun
+    '<rect width="400" height="300" fill="var(--sand)"/><rect y="222" width="400" height="78" fill="var(--clay)"/>' +
+    '<path d="M70 222V118a62 62 0 0 1 124 0v104z" fill="var(--sage)"/><circle cx="132" cy="150" r="26" fill="var(--brass)"/>' +
+    '<path d="M194 222l92 48H138l-68-48z" fill="var(--paper)" opacity=".34"/>' +
+    '<rect x="252" y="176" width="96" height="46" rx="6" fill="var(--dark)"/><rect x="262" y="222" width="6" height="18" fill="var(--dark)"/><rect x="332" y="222" width="6" height="18" fill="var(--dark)"/>' +
+    '<rect x="246" y="160" width="108" height="22" rx="11" fill="var(--paper)"/>' +
+    '<path d="M322 160c-4-30 6-52 22-66M322 160c2-24-6-40-20-50M322 160c0-18 12-30 26-34" stroke="var(--dark)" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    // 1 console, vase and branches
+    '<rect width="400" height="300" fill="var(--tint)"/><rect y="236" width="400" height="64" fill="var(--sand)"/>' +
+    '<circle cx="286" cy="92" r="46" fill="var(--clay)"/><circle cx="286" cy="92" r="30" fill="var(--tint)"/>' +
+    '<rect x="60" y="190" width="280" height="14" rx="3" fill="var(--dark)"/><rect x="76" y="204" width="8" height="52" fill="var(--dark)"/><rect x="316" y="204" width="8" height="52" fill="var(--dark)"/>' +
+    '<path d="M128 190c-22-8-26-44-8-58 6-5 8-12 8-20h28c0 8 2 15 8 20 18 14 14 50-8 58z" fill="var(--brass)"/>' +
+    '<path d="M142 112c-2-34-14-56-34-74M142 112c2-40 14-60 34-80M142 112c-1-28 0-52 4-84" stroke="var(--dark)" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="104" cy="40" rx="9" ry="5" fill="var(--sage)" transform="rotate(-40 104 40)"/><ellipse cx="180" cy="32" rx="9" ry="5" fill="var(--sage)" transform="rotate(40 180 32)"/><ellipse cx="148" cy="26" rx="9" ry="5" fill="var(--sage)" transform="rotate(-80 148 26)"/><ellipse cx="120" cy="66" rx="8" ry="4.5" fill="var(--sage)" transform="rotate(-30 120 66)"/><ellipse cx="166" cy="62" rx="8" ry="4.5" fill="var(--sage)" transform="rotate(30 166 62)"/>' +
+    '<rect x="214" y="170" width="72" height="8" rx="2" fill="var(--paper)"/><rect x="222" y="162" width="60" height="8" rx="2" fill="var(--sage)"/><rect x="218" y="178" width="66" height="12" rx="2" fill="var(--clay)"/>',
+    // 2 armchair and floor lamp
+    '<rect width="400" height="300" fill="var(--sage)"/><rect y="214" width="400" height="86" fill="var(--dark)"/>' +
+    '<ellipse cx="206" cy="256" rx="170" ry="26" fill="var(--sand)" opacity=".9"/>' +
+    '<rect x="92" y="60" width="118" height="92" rx="4" fill="var(--paper)" opacity=".5"/><rect x="104" y="72" width="94" height="68" fill="var(--clay)" opacity=".8"/>' +
+    '<path d="M150 236v-62a26 26 0 0 1 26-26h60a26 26 0 0 1 26 26v62z" fill="var(--paper)"/>' +
+    '<rect x="132" y="190" width="30" height="52" rx="14" fill="var(--tint)"/><rect x="250" y="190" width="30" height="52" rx="14" fill="var(--tint)"/><rect x="158" y="206" width="96" height="24" rx="10" fill="var(--tint)"/>' +
+    '<rect x="326" y="88" width="4" height="158" fill="var(--paper)"/><path d="M300 88l10-40h36l10 40z" fill="var(--brass)"/><ellipse cx="328" cy="248" rx="22" ry="5" fill="var(--paper)"/>',
+    // 3 window light
+    '<rect width="400" height="300" fill="var(--dark)"/><rect y="230" width="400" height="70" fill="var(--sage)" opacity=".5"/>' +
+    '<rect x="64" y="44" width="124" height="150" fill="var(--brass)"/><path d="M126 44v150M64 119h124" stroke="var(--dark)" stroke-width="6"/>' +
+    '<path d="M188 194l150 96H120l-56-96z" fill="var(--brass)" opacity=".3"/>' +
+    '<rect x="238" y="170" width="110" height="60" rx="8" fill="var(--clay)"/><rect x="232" y="150" width="122" height="30" rx="14" fill="var(--sand)"/>' +
+    '<circle cx="300" cy="80" r="28" fill="none" stroke="var(--sand)" stroke-width="3"/>',
+    // 4 arches, colour study
+    '<rect width="400" height="300" fill="var(--paper)"/>' +
+    '<path d="M40 300V150a80 80 0 0 1 160 0v150z" fill="var(--clay)"/><path d="M120 300V180a70 70 0 0 1 140 0v120z" fill="var(--sage)" opacity=".92"/>' +
+    '<path d="M214 300V130a74 74 0 0 1 148 0v170z" fill="var(--dark)"/><circle cx="288" cy="132" r="30" fill="var(--brass)"/><rect y="282" width="400" height="18" fill="var(--sand)"/>',
+    // 5 stair and doorway
+    '<rect width="400" height="300" fill="var(--clay)"/>' +
+    '<path d="M236 300V96a54 54 0 0 1 108 0v204z" fill="var(--dark)"/><path d="M252 300V100a38 38 0 0 1 76 0v200z" fill="var(--brass)" opacity=".85"/>' +
+    '<path d="M0 300v-40h56v-34h56v-34h56v-34h56v142z" fill="var(--paper)"/><path d="M0 260h56v-34h56v-34h56v-34h56" stroke="var(--sand)" stroke-width="4" fill="none"/>' +
+    '<circle cx="92" cy="78" r="34" fill="var(--sand)" opacity=".7"/>',
+    // 6 shelves
+    '<rect width="400" height="300" fill="var(--sand)"/>' +
+    '<rect x="40" y="96" width="320" height="8" fill="var(--dark)"/><rect x="40" y="196" width="320" height="8" fill="var(--dark)"/>' +
+    '<rect x="64" y="40" width="18" height="56" fill="var(--sage)"/><rect x="84" y="50" width="14" height="46" fill="var(--paper)"/><rect x="100" y="34" width="20" height="62" fill="var(--clay)"/><rect x="122" y="56" width="12" height="40" fill="var(--dark)"/>' +
+    '<path d="M196 96c-16-6-18-30-6-38h44c12 8 10 32-6 38z" fill="var(--brass)"/><circle cx="302" cy="66" r="30" fill="var(--paper)"/><circle cx="302" cy="66" r="14" fill="var(--sand)"/>' +
+    '<path d="M70 196c0-22 16-40 36-40s36 18 36 40z" fill="var(--paper)"/><rect x="176" y="150" width="64" height="46" fill="var(--sage)"/><rect x="186" y="160" width="44" height="26" fill="var(--sand)"/>' +
+    '<rect x="282" y="176" width="60" height="8" rx="2" fill="var(--clay)"/><rect x="288" y="168" width="48" height="8" rx="2" fill="var(--dark)"/><rect x="286" y="184" width="54" height="12" rx="2" fill="var(--paper)"/>' +
+    '<rect y="262" width="400" height="38" fill="var(--clay)" opacity=".55"/>',
+    // 7 dining table and pendants
+    '<rect width="400" height="300" fill="var(--tint)"/><rect y="226" width="400" height="74" fill="var(--sage)"/>' +
+    '<path d="M110 0v70M200 0v48M290 0v70" stroke="var(--dark)" stroke-width="3"/>' +
+    '<path d="M84 104a26 34 0 0 1 52 0z" fill="var(--dark)"/><path d="M168 86a32 38 0 0 1 64 0z" fill="var(--brass)"/><path d="M264 104a26 34 0 0 1 52 0z" fill="var(--dark)"/>' +
+    '<rect x="70" y="182" width="260" height="14" rx="4" fill="var(--dark)"/><path d="M104 196l-14 70h10l18-70zM296 196l14 70h-10l-18-70z" fill="var(--dark)"/>' +
+    '<path d="M180 182c-6-12-2-26 20-26s26 14 20 26z" fill="var(--clay)"/><rect x="120" y="172" width="34" height="10" rx="5" fill="var(--paper)"/><rect x="248" y="172" width="34" height="10" rx="5" fill="var(--paper)"/>' +
+    '<rect x="30" y="170" width="34" height="80" rx="8" fill="var(--clay)"/><rect x="336" y="170" width="34" height="80" rx="8" fill="var(--clay)"/>'
+  ];
+  function art(n) {
+    n = ((n % ARTS.length) + ARTS.length) % ARTS.length;
+    return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + ARTS[n] + '</svg>';
+  }
+
+  /* ── library thumbnails ────────────────────────────────────── */
+  // Tiny wireframes: l = light bar, d = dark bar, a = accent, b = image block.
+  function thumb(parts) {
+    var fill = { l: '#d7d9df', d: '#8c919e', a: 'var(--ui-accent)', b: '#c3c7d1', w: '#fff' };
+    return '<svg viewBox="0 0 120 72" aria-hidden="true">' + parts.map(function (q) {
+      return '<rect x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" rx="' + (q[5] == null ? 2 : q[5]) + '" fill="' + fill[q[0]] + '"/>';
+    }).join('') + '</svg>';
+  }
+
+  /* ── the sections ──────────────────────────────────────────── */
+  var DEFS = {};
+  function def(type, d) { d.type = type; DEFS[type] = d; }
+
+  def('header', {
+    name: 'Header', pinned: 'top', variants: [{ id: 'bar', name: 'Bar' }],
+    defaults: function () { return { logo: 'Sahab', cta: 'Book a visit' }; },
+    render: function (p, c) {
+      return '<div class="wrap hd">' + t('a', 'logo', p.logo, 'logo', { plain: 1, attrs: 'href="#top"' }) +
+        '<nav class="nav" aria-label="Sections">' + each(c.nav, function (n) { return '<a href="#' + n.id + '">' + n.label + '</a>'; }) + '</nav>' +
+        t('a', 'cta', p.cta, 'btn btn-s', { plain: 1, attrs: 'href="#contact"' }) +
+        '<span class="burger" aria-hidden="true"><i></i><i></i></span></div>';
+    }
+  });
+
+  def('hero', {
+    name: 'Hero', group: 'Story', about: 'The first thing people see',
+    variants: [{ id: 'split', name: 'Side by side' }, { id: 'center', name: 'Centred' }, { id: 'cover', name: 'Full picture' }],
+    thumb: thumb([['d', 10, 16, 44, 7], ['d', 10, 27, 34, 7], ['l', 10, 40, 40, 3], ['l', 10, 46, 30, 3], ['a', 10, 55, 20, 7, 3.5], ['b', 66, 10, 44, 52, 4]]),
+    defaults: function () {
+      return {
+        eyebrow: 'Interior design studio · Muscat',
+        title: 'Rooms that feel like <i>you</i> live there.',
+        text: 'Sahab designs calm, practical homes across Oman. We plan the space, choose every finish and manage the build, so you move in without the headaches.',
+        cta: 'Book a home visit', cta2: 'See our work', pic: { art: 0 },
+        note: 'Free first visit · Reply within a day'
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap hero-in"><div class="hero-copy">' +
+        t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h1', 'title', p.title, 'h1') +
+        t('p', 'text', p.text, 'lede', { multi: 1 }) +
+        '<div class="row">' + t('a', 'cta', p.cta, 'btn', { plain: 1, attrs: 'href="#contact"' }) +
+        t('a', 'cta2', p.cta2, 'btn btn-ghost', { plain: 1, attrs: 'href="#work"' }) + '</div>' +
+        t('p', 'note', p.note, 'fine', { plain: 1 }) + '</div>' + pic('pic', p.pic, 'hero-pic') + '</div>';
+    }
+  });
+
+  def('about', {
+    name: 'About', group: 'Story', nav: 'About', anchor: 'about', about: 'Your story beside a picture',
+    variants: [{ id: 'right', name: 'Picture right' }, { id: 'left', name: 'Picture left' }, { id: 'plain', name: 'Words only' }],
+    thumb: thumb([['b', 10, 10, 44, 52, 4], ['l', 64, 14, 18, 3], ['d', 64, 22, 44, 6], ['d', 64, 31, 32, 6], ['l', 64, 43, 46, 3], ['l', 64, 49, 46, 3], ['l', 64, 55, 30, 3]]),
+    defaults: function () {
+      return {
+        eyebrow: 'The studio', title: 'A small team that stays with your project from first sketch to last cushion.',
+        text: 'We started Sahab in 2014 after years of fixing other people’s half-finished villas. Every project still gets one lead designer, one site manager and one clear price.',
+        text2: 'We work with joiners, stone yards and upholsterers we have known for a decade, most of them within an hour of Muscat.',
+        name: 'Maha Al Lawati', role: 'Founder and lead designer', pic: { art: 1 }
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap about-in"><div class="about-copy">' +
+        t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h2', 'title', p.title, 'h2') +
+        '<div class="about-text">' + t('p', 'text', p.text, '', { multi: 1 }) + t('p', 'text2', p.text2, '', { multi: 1 }) + '</div>' +
+        '<p class="sign">' + t('b', 'name', p.name, '', { plain: 1 }) + t('span', 'role', p.role, '', { plain: 1 }) + '</p></div>' +
+        pic('pic', p.pic, 'about-pic') + '</div>';
+    }
+  });
+
+  def('services', {
+    name: 'Services', group: 'Story', nav: 'Services', anchor: 'services', about: 'What you offer, as cards or a list',
+    variants: [{ id: 'cards', name: 'Cards' }, { id: 'rows', name: 'Numbered list' }, { id: 'aside', name: 'Title beside' }],
+    thumb: thumb([['l', 10, 10, 16, 3], ['d', 10, 17, 50, 6], ['w', 10, 32, 30, 30, 3], ['w', 45, 32, 30, 30, 3], ['w', 80, 32, 30, 30, 3], ['a', 14, 37, 8, 3], ['a', 49, 37, 8, 3], ['a', 84, 37, 8, 3], ['l', 14, 45, 20, 3], ['l', 49, 45, 20, 3], ['l', 84, 45, 20, 3], ['l', 14, 51, 14, 3], ['l', 49, 51, 14, 3], ['l', 84, 51, 14, 3]]),
+    min: 2, max: 8,
+    item: function (i) { return { title: 'Another service', text: 'Say what is included and who it suits, in a sentence or two.' }; },
+    defaults: function () {
+      return {
+        eyebrow: 'What we do', title: 'Three ways to work with us', text: 'Take the whole journey or only the part you need.',
+        items: [
+          { title: 'Full home design', text: 'Layouts, lighting, joinery and every finish for a new build or a full renovation, drawn and priced before work starts.' },
+          { title: 'One room, done well', text: 'A majlis, kitchen or bedroom redesigned in four to six weeks, including furniture ordering and styling.' },
+          { title: 'Build supervision', text: 'Weekly site visits and a written report, so the contractor builds what was drawn and you know where the money goes.' }
+        ]
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap svc-in">' + head(p) + '<ul class="svc">' + each(p.items, function (it, i) {
+        return '<li><span class="num">' + pad2(i) + '</span>' + t('h3', 'items.' + i + '.title', it.title, 'h3') + t('p', 'items.' + i + '.text', it.text, '', { multi: 1 }) + '</li>';
+      }) + '</ul></div>';
+    }
+  });
+
+  def('steps', {
+    name: 'How it works', group: 'Story', about: 'Your process, step by step',
+    variants: [{ id: 'line', name: 'In a row' }, { id: 'stack', name: 'Stacked' }],
+    thumb: thumb([['d', 10, 12, 46, 6], ['a', 10, 30, 8, 8, 4], ['a', 46, 30, 8, 8, 4], ['a', 82, 30, 8, 8, 4], ['l', 20, 33, 24, 2], ['l', 56, 33, 24, 2], ['d', 10, 44, 22, 4], ['d', 46, 44, 22, 4], ['d', 82, 44, 22, 4], ['l', 10, 52, 28, 3], ['l', 46, 52, 28, 3], ['l', 82, 52, 28, 3], ['l', 10, 58, 18, 3], ['l', 46, 58, 18, 3], ['l', 82, 58, 18, 3]]),
+    min: 2, max: 6,
+    item: function () { return { title: 'Next step', text: 'Explain what happens here and how long it takes.' }; },
+    defaults: function () {
+      return {
+        eyebrow: 'How it works', title: 'From first visit to moving in',
+        items: [
+          { title: 'Home visit', text: 'We measure, photograph and listen. You get a written brief within three days.' },
+          { title: 'Design and price', text: 'Plans, 3D views and samples, with a fixed fee and an itemised budget.' },
+          { title: 'Build', text: 'Our site manager runs the trades and sends you a short report every Thursday.' },
+          { title: 'Handover', text: 'Furniture placed, curtains hung, snag list closed. Then the keys are yours.' }
+        ]
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ol class="steps">' + each(p.items, function (it, i) {
+        return '<li><span class="dot">' + (i + 1) + '</span>' + t('h3', 'items.' + i + '.title', it.title, 'h3') + t('p', 'items.' + i + '.text', it.text, '', { multi: 1 }) + '</li>';
+      }) + '</ol></div>';
+    }
+  });
+
+  def('stats', {
+    name: 'Numbers', group: 'Proof', about: 'A few figures people remember',
+    variants: [{ id: 'row', name: 'In a row' }, { id: 'boxes', name: 'Boxes' }],
+    thumb: thumb([['d', 12, 24, 20, 10], ['d', 50, 24, 20, 10], ['d', 88, 24, 20, 10], ['l', 12, 40, 24, 3], ['l', 50, 40, 24, 3], ['l', 88, 40, 20, 3]]),
+    min: 2, max: 5,
+    item: function () { return { num: '24', label: 'Describe this number' }; },
+    defaults: function () {
+      return { items: [{ num: '140+', label: 'Homes finished since 2014' }, { num: '11', label: 'People in the studio' }, { num: '4.9', label: 'Average client rating' }, { num: '6 wks', label: 'Typical single-room project' }] };
+    },
+    render: function (p) {
+      return '<div class="wrap"><ul class="stats">' + each(p.items, function (it, i) {
+        return '<li>' + t('b', 'items.' + i + '.num', it.num, 'stat-n', { plain: 1 }) + t('span', 'items.' + i + '.label', it.label, '', { plain: 1 }) + '</li>';
+      }) + '</ul></div>';
+    }
+  });
+
+  def('gallery', {
+    name: 'Gallery', group: 'Proof', nav: 'Work', anchor: 'work', about: 'Projects, products or photos',
+    variants: [{ id: 'grid', name: 'Even grid' }, { id: 'mosaic', name: 'Mosaic' }, { id: 'strip', name: 'Sliding strip' }],
+    thumb: thumb([['d', 10, 10, 40, 6], ['b', 10, 24, 31, 38, 3], ['b', 45, 24, 31, 38, 3], ['b', 80, 24, 30, 38, 3]]),
+    min: 2, max: 9,
+    item: function (i) { return { pic: { art: (i * 3 + 2) % 8 }, title: 'Project name', meta: 'Place · Year' }; },
+    defaults: function () {
+      return {
+        eyebrow: 'Recent work', title: 'Homes we handed over this year', text: null,
+        items: [
+          { pic: { art: 2 }, title: 'Courtyard villa', meta: 'Al Mouj · 2026' },
+          { pic: { art: 7 }, title: 'Family dining room', meta: 'Qurum · 2026' },
+          { pic: { art: 3 }, title: 'Sea-view apartment', meta: 'Shatti · 2025' },
+          { pic: { art: 6 }, title: 'Library wall', meta: 'Madinat Qaboos · 2025' },
+          { pic: { art: 5 }, title: 'Mountain guest house', meta: 'Jabal Akhdar · 2025' },
+          { pic: { art: 4 }, title: 'Majlis in three colours', meta: 'Nizwa · 2024' }
+        ]
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap">' + head(p) + '</div><div class="wrap gal-wrap"><ul class="gal">' + each(p.items, function (it, i) {
+        return '<li>' + pic('items.' + i + '.pic', it.pic) + '<div class="cap">' + t('b', 'items.' + i + '.title', it.title, '', { plain: 1 }) + t('span', 'items.' + i + '.meta', it.meta, '', { plain: 1 }) + '</div></li>';
+      }) + '</ul></div>';
+    }
+  });
+
+  def('prices', {
+    name: 'Prices', group: 'Sell', nav: 'Prices', anchor: 'prices', about: 'Packages or a simple price list',
+    variants: [{ id: 'cards', name: 'Packages' }, { id: 'list', name: 'Price list' }],
+    thumb: thumb([['d', 34, 8, 52, 6], ['w', 10, 22, 30, 42, 3], ['d', 45, 22, 30, 42, 3], ['w', 80, 22, 30, 42, 3], ['l', 14, 28, 14, 3], ['w', 49, 28, 14, 3], ['l', 84, 28, 14, 3], ['d', 14, 35, 18, 6], ['w', 49, 35, 18, 6], ['d', 84, 35, 18, 6], ['l', 14, 46, 20, 2], ['l', 14, 51, 16, 2], ['l', 84, 46, 20, 2], ['l', 84, 51, 16, 2], ['a', 49, 54, 22, 6, 3]]),
+    min: 1, max: 6,
+    item: function () { return { name: 'New package', price: 'OMR 000', per: 'per project', text: 'Who this is for, in one line.', points: 'First thing included<br>Second thing included<br>Third thing included', cta: 'Ask about this' }; },
+    defaults: function () {
+      return {
+        eyebrow: 'Prices', title: 'Clear fees, agreed before we start', text: 'All prices in Omani rial. Furniture and building work are quoted separately.',
+        items: [
+          { name: 'Consultation', price: 'OMR 45', per: 'two hours at your home', text: 'For a second opinion or a quick fix.', points: 'Walk-through with a designer<br>Written notes and a shopping list<br>Fee refunded if you book a project', cta: 'Book a visit' },
+          { name: 'Single room', price: 'OMR 480', per: 'per room', text: 'Our most booked package.', points: 'Layout and lighting plan<br>Two 3D views and a sample box<br>Furniture ordering and styling day', cta: 'Start a room' },
+          { name: 'Whole home', price: 'OMR 9', per: 'per square metre', text: 'New builds and full renovations.', points: 'Complete drawing set for your contractor<br>Kitchen, bathroom and joinery design<br>Weekly site visits until handover', cta: 'Plan a home' }
+        ]
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap">' + head(p) + '<ul class="plans">' + each(p.items, function (it, i) {
+        var k = 'items.' + i + '.';
+        return '<li' + (i === 1 ? ' class="is-key"' : '') + '><div class="plan-top">' + t('h3', k + 'name', it.name, 'h3', { plain: 1 }) + t('p', k + 'text', it.text, 'plan-for') + '</div>' +
+          '<p class="price">' + t('b', k + 'price', it.price, '', { plain: 1 }) + t('span', k + 'per', it.per, '', { plain: 1 }) + '</p>' +
+          t('p', k + 'points', it.points, 'points', { multi: 1 }) + t('a', k + 'cta', it.cta, 'btn btn-line', { plain: 1, attrs: 'href="#contact"' }) + '</li>';
+      }) + '</ul></div>';
+    }
+  });
+
+  def('quotes', {
+    name: 'Testimonials', group: 'Proof', about: 'What clients say about you',
+    variants: [{ id: 'cards', name: 'Cards' }, { id: 'big', name: 'One big quote' }],
+    thumb: thumb([['a', 10, 12, 8, 8, 2], ['d', 10, 26, 100, 6], ['d', 10, 36, 74, 6], ['b', 10, 52, 10, 10, 5], ['l', 24, 53, 30, 3], ['l', 24, 59, 20, 3]]),
+    min: 1, max: 6,
+    item: function () { return { quote: 'Write what the client said, in their own words.', name: 'Client name', role: 'Project · Place' }; },
+    defaults: function () {
+      return {
+        eyebrow: 'Clients', title: 'Said by the people who live there',
+        items: [
+          { quote: 'They finished two days early and the final bill matched the quote to the baisa. I did not think that was possible in construction.', name: 'Khalid Al Balushi', role: 'Villa renovation · Al Khoudh' },
+          { quote: 'Maha asked how we actually use the majlis before drawing anything. It shows. Guests never want to leave.', name: 'Aisha Al Harthy', role: 'Majlis and dining · Nizwa' },
+          { quote: 'The Thursday report meant I could follow the whole build from Doha without a single surprise.', name: 'Rashid Al Maskari', role: 'Apartment fit-out · Shatti' }
+        ]
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ul class="quotes">' + each(p.items, function (it, i) {
+        var k = 'items.' + i + '.';
+        return '<li><svg class="qm" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V13C0 5 4 1 12 0v5c-4 1-6 3-6 7h6v12zm18 0V13c0-8 4-12 12-13v5c-4 1-6 3-6 7h6v12z"/></svg>' +
+          t('blockquote', k + 'quote', it.quote, '', { multi: 1 }) + '<p class="who">' + t('b', k + 'name', it.name, '', { plain: 1 }) + t('span', k + 'role', it.role, '', { plain: 1 }) + '</p></li>';
+      }) + '</ul></div>';
+    }
+  });
+
+  def('faq', {
+    name: 'Questions', group: 'Proof', about: 'Answers to what people ask most',
+    variants: [{ id: 'list', name: 'Centred list' }, { id: 'aside', name: 'Title beside' }],
+    thumb: thumb([['d', 34, 8, 52, 6], ['w', 14, 22, 92, 11, 3], ['w', 14, 36, 92, 11, 3], ['w', 14, 50, 92, 11, 3], ['d', 19, 26, 44, 3], ['d', 19, 40, 54, 3], ['d', 19, 54, 38, 3], ['a', 96, 25, 5, 5, 2.5], ['a', 96, 39, 5, 5, 2.5], ['a', 96, 53, 5, 5, 2.5]]),
+    min: 1, max: 10,
+    item: function () { return { q: 'Write a question here', a: 'Answer it plainly, the way you would on the phone.' }; },
+    defaults: function () {
+      return {
+        eyebrow: 'Good to know', title: 'Questions we hear every week', text: null,
+        items: [
+          { q: 'Do you work outside Muscat?', a: 'Yes. We take projects across Oman. Outside Muscat we add travel time to the fee and group site visits to keep it low.' },
+          { q: 'Can I use my own contractor?', a: 'Of course. We hand over a full drawing set and can supervise their work, or step back after design if you prefer.' },
+          { q: 'How long does a whole home take?', a: 'Design takes eight to twelve weeks. The build depends on size, but most villas are finished within seven months.' },
+          { q: 'What does the first visit cost?', a: 'The first visit is free. If you want written advice on the day, book the two-hour consultation instead.' }
+        ]
+      };
+    },
+    render: function (p) {
+      return '<div class="wrap faq-in">' + head(p) + '<div class="faq">' + each(p.items, function (it, i) {
+        var k = 'items.' + i + '.';
+        return '<details' + (i === 0 ? ' open' : '') + '><summary>' + t('span', k + 'q', it.q, '', { plain: 1 }) + '<i aria-hidden="true"></i></summary>' + t('p', k + 'a', it.a, '', { multi: 1 }) + '</details>';
+      }) + '</div></div>';
+    }
+  });
+
+  def('cta', {
+    name: 'Call to action', group: 'Sell', about: 'One clear next step',
+    variants: [{ id: 'center', name: 'Centred' }, { id: 'split', name: 'Button beside' }],
+    thumb: thumb([['d', 26, 18, 68, 7], ['l', 36, 31, 48, 3], ['a', 44, 42, 32, 10, 5]]),
+    defaults: function () { return { title: 'Thinking about a room, or the whole house?', text: 'Tell us what you have in mind. The first visit is free and you are under no obligation.', cta: 'Book a home visit' }; },
+    render: function (p) {
+      return '<div class="wrap cta-in"><div>' + t('h2', 'title', p.title, 'h2') + t('p', 'text', p.text, 'lede', { multi: 1 }) + '</div>' +
+        t('a', 'cta', p.cta, 'btn', { plain: 1, attrs: 'href="#contact"' }) + '</div>';
+    }
+  });
+
+  def('contact', {
+    name: 'Contact', group: 'Sell', nav: 'Contact', anchor: 'contact', about: 'Details with a form or a map',
+    variants: [{ id: 'form', name: 'With a form' }, { id: 'map', name: 'With a map' }],
+    thumb: thumb([['d', 10, 12, 36, 6], ['l', 10, 24, 40, 3], ['l', 10, 30, 30, 3], ['d', 10, 42, 26, 3], ['d', 10, 49, 32, 3], ['d', 10, 56, 22, 3], ['w', 62, 10, 48, 52, 3], ['l', 67, 16, 38, 8, 2], ['l', 67, 28, 38, 8, 2], ['l', 67, 40, 38, 8, 2], ['a', 67, 52, 20, 6, 3]]),
+    defaults: function () {
+      return {
+        eyebrow: 'Contact', title: 'Come and see the studio', text: 'Samples, drawings and good coffee, a few minutes from Qurum beach.',
+        phone: '+968 2400 0000', email: 'hello@sahab.example', address: 'Way 2238, Qurum Heights<br>Muscat, Oman', hours: 'Sunday to Thursday, 9 to 6<br>Saturday by appointment',
+        send: 'Send message', place: 'Sahab studio'
+      };
+    },
+    render: function (p) {
+      var row = function (label, key, val, multi) { return '<div><dt>' + label + '</dt>' + t('dd', key, val, '', multi ? { multi: 1 } : { plain: 1 }) + '</div>'; };
+      return '<div class="wrap contact-in"><div class="contact-copy">' + head(p) + '<dl class="reach">' +
+        row('Call', 'phone', p.phone) + row('Write', 'email', p.email) + row('Visit', 'address', p.address, 1) + row('Hours', 'hours', p.hours, 1) + '</dl></div>' +
+        '<form class="form" novalidate><label>Your name<input type="text" name="n" autocomplete="off"></label><label>Mobile<input type="tel" name="m" autocomplete="off"></label>' +
+        '<label>What are you planning?<textarea name="t" rows="4"></textarea></label><button class="btn" type="submit">' + t('span', 'send', p.send, '', { plain: 1 }) + '</button><p class="form-note" aria-live="polite"></p></form>' +
+        '<div class="map"><svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="320" fill="var(--tint)"/>' +
+        '<path d="M0 236c70-26 120 10 190-14s120-52 210-30v128H0z" fill="var(--sage)" opacity=".55"/>' +
+        '<path d="M-10 96h420M-10 178h250M150-10v340M286-10v200M60 60l300 210M240 178l170 70" stroke="var(--paper)" stroke-width="12" fill="none"/>' +
+        '<path d="M-10 96h420M150-10v340" stroke="var(--sand)" stroke-width="2" stroke-dasharray="2 9" fill="none"/>' +
+        '<rect x="170" y="112" width="52" height="34" rx="3" fill="var(--sand)"/><rect x="92" y="194" width="42" height="52" rx="3" fill="var(--sand)"/><rect x="304" y="26" width="64" height="48" rx="3" fill="var(--sand)"/><rect x="34" y="114" width="80" height="44" rx="3" fill="var(--sand)"/><rect x="170" y="196" width="48" height="30" rx="3" fill="var(--sand)"/>' +
+        '<path d="M236 148c-17 0-30-13-30-30 0-24 30-54 30-54s30 30 30 54c0 17-13 30-30 30z" fill="var(--accent)" transform="translate(4 -6)"/><circle cx="240" cy="111" r="10" fill="var(--paper)"/></svg>' +
+        t('span', 'place', p.place, 'pin', { plain: 1 }) + '</div></div>';
+    }
+  });
+
+  def('footer', {
+    name: 'Footer', pinned: 'bottom', variants: [{ id: 'bar', name: 'Bar' }],
+    defaults: function () { return { logo: 'Sahab', line: 'Interior design and build supervision, Muscat.', small: '© 2026 Sahab Interiors LLC · CR 1234567', reach: '+968 2400 0000 · hello@sahab.example' }; },
+    render: function (p, c) {
+      return '<div class="wrap ft"><div class="ft-a">' + t('span', 'logo', p.logo, 'logo', { plain: 1 }) + t('p', 'line', p.line, '') + '</div>' +
+        '<nav class="ft-nav" aria-label="Footer">' + each(c.nav, function (n) { return '<a href="#' + n.id + '">' + n.label + '</a>'; }) + '</nav>' +
+        '<div class="ft-b">' + t('p', 'reach', p.reach, '', { plain: 1 }) + t('p', 'small', p.small, 'fine', { plain: 1 }) + '</div></div>';
+    }
+  });
+
+  /* ── tones and spacing shared by every section ─────────────── */
+  var TONES = [{ id: 'paper', name: 'Paper' }, { id: 'tint', name: 'Soft' }, { id: 'sage', name: 'Colour' }, { id: 'dark', name: 'Dark' }];
+  var PADS = [{ id: 's', name: 'Tight' }, { id: 'm', name: 'Regular' }, { id: 'l', name: 'Roomy' }];
+  var ORDER = ['hero', 'about', 'services', 'steps', 'gallery', 'quotes', 'stats', 'faq', 'prices', 'contact', 'cta'];
+
+  var uid = function () { return 's' + Math.random().toString(36).slice(2, 8); };
+  function make(type, o) {
+    var d = DEFS[type];
+    return Object.assign({ id: uid(), type: type, variant: d.variants[0].id, tone: 'paper', pad: 'm', hidden: false, props: d.defaults() }, o || {});
+  }
+
+  // The site people start from.
+  function starter() {
+    return {
+      v: 1, name: 'Sahab Interiors',
+      pages: [{
+        id: 'home', name: 'Home', sections: [
+          make('header'), make('hero', { tone: 'tint' }), make('stats', { pad: 's' }), make('about'),
+          make('services', { tone: 'tint' }), make('gallery', { variant: 'mosaic' }), make('quotes', { tone: 'dark' }),
+          make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact'), make('footer', { tone: 'dark' })
+        ]
+      }]
+    };
+  }
+
+  // One section as HTML. `ctx.nav` is the menu, worked out from the page.
+  function html(s, ctx) {
+    var d = DEFS[s.type];
+    if (!d) return '';
+    var tag = s.type === 'header' ? 'header' : s.type === 'footer' ? 'footer' : 'section';
+    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + s.tone + ' pad-' + s.pad + '" data-sid="' + s.id + '"' +
+      (ctx.ids[s.id] ? ' id="' + ctx.ids[s.id] + '"' : '') + (s.hidden ? ' hidden' : '') + '>' + d.render(s.props, ctx) + '</' + tag + '>';
+  }
+  function context(sections) {
+    var ids = {}, nav = [], used = {};
+    sections.forEach(function (s) {
+      var d = DEFS[s.type];
+      if (!d || !d.anchor || s.hidden) return;
+      var a = d.anchor;
+      if (used[a]) return;
+      used[a] = 1; ids[s.id] = a;
+      if (d.nav) nav.push({ id: a, label: d.nav });
+    });
+    return { ids: ids, nav: nav };
+  }
+
+  window.LawhaBlocks = { defs: DEFS, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid };
+})();
