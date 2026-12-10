@@ -1,5 +1,7 @@
 import { portfolioRestResponse } from './enquiries';
 
+import { validQuoteAmount } from './quotes';
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const scheduleViews = ['due', 'overdue', 'today', 'upcoming', 'scheduled'];
 export function muscatDate(now = new Date()) {
@@ -46,6 +48,14 @@ export async function saveWorkflow(input: Record<string, unknown>) {
   if (!raw || typeof raw !== 'object') invalid('Choose an action.');
   let action: Record<string, unknown>;
   switch (raw.kind) {
+    case 'quote': {
+      if (!validQuoteAmount(raw.amount, raw.currency)) invalid('Check the amount and decimal places for this currency.');
+      if (!validDate(raw.sent_on) || String(raw.sent_on) > muscatDate()) invalid('Choose a sent date up to today.');
+      if (raw.followup_on != null && (!validDate(raw.followup_on) || String(raw.followup_on) < String(raw.sent_on)))
+        invalid('Choose a follow-up on or after the quote date.');
+      action = { kind: 'quote', amount: raw.amount, currency: raw.currency, sent_on: raw.sent_on, followup_on: raw.followup_on ?? null };
+      break;
+    }
     case 'schedule': {
       const text = typeof raw.action === 'string' ? raw.action.trim() : '';
       if (!text || text.length > 200 || !validDate(raw.due_on)) invalid('Enter a next action and a valid date.');
@@ -76,7 +86,8 @@ export async function saveWorkflow(input: Record<string, unknown>) {
     default:
       return invalid('Unknown action.');
   }
-  const response = await portfolioRestResponse('rpc/portfolio_apply_enquiry_action', 'POST', {
+  const rpc = action.kind === 'quote' ? 'portfolio_record_enquiry_quote' : 'portfolio_apply_enquiry_action';
+  const response = await portfolioRestResponse('rpc/' + rpc, 'POST', {
     p_id: input.id,
     p_request: input.requestId,
     p_expected: input.expectedUpdatedAt,

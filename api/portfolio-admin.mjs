@@ -990,6 +990,14 @@ async function loadSheet(token) {
   return sheetSnapshot(await readSheetValues(token, "A1:H5000"));
 }
 
+// app/insights/quotes.ts
+var quoteCurrencies = { OMR: 3, AED: 2, SAR: 2, BHD: 3, KWD: 3, QAR: 2, USD: 2, EUR: 2, GBP: 2, INR: 2 };
+function validQuoteAmount(amount, currency) {
+  if (typeof currency !== "string" || !Object.hasOwn(quoteCurrencies, currency) || typeof amount !== "string") return false;
+  const decimalPlaces = quoteCurrencies[currency];
+  return /^\d{1,9}(?:\.\d{1,3})?$/.test(amount) && Number(amount) > 0 && (amount.split(".")[1]?.length || 0) <= decimalPlaces;
+}
+
 // app/insights/followups.ts
 var uuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var scheduleViews = ["due", "overdue", "today", "upcoming", "scheduled"];
@@ -1025,6 +1033,14 @@ async function saveWorkflow(input) {
   if (!raw || typeof raw !== "object") invalid("Choose an action.");
   let action;
   switch (raw.kind) {
+    case "quote": {
+      if (!validQuoteAmount(raw.amount, raw.currency)) invalid("Check the amount and decimal places for this currency.");
+      if (!validDate(raw.sent_on) || String(raw.sent_on) > muscatDate()) invalid("Choose a sent date up to today.");
+      if (raw.followup_on != null && (!validDate(raw.followup_on) || String(raw.followup_on) < String(raw.sent_on)))
+        invalid("Choose a follow-up on or after the quote date.");
+      action = { kind: "quote", amount: raw.amount, currency: raw.currency, sent_on: raw.sent_on, followup_on: raw.followup_on ?? null };
+      break;
+    }
     case "schedule": {
       const text2 = typeof raw.action === "string" ? raw.action.trim() : "";
       if (!text2 || text2.length > 200 || !validDate(raw.due_on)) invalid("Enter a next action and a valid date.");
@@ -1048,7 +1064,8 @@ async function saveWorkflow(input) {
     default:
       return invalid("Unknown action.");
   }
-  const response = await portfolioRestResponse("rpc/portfolio_apply_enquiry_action", "POST", {
+  const rpc = action.kind === "quote" ? "portfolio_record_enquiry_quote" : "portfolio_apply_enquiry_action";
+  const response = await portfolioRestResponse("rpc/" + rpc, "POST", {
     p_id: input.id,
     p_request: input.requestId,
     p_expected: input.expectedUpdatedAt,
@@ -1561,7 +1578,10 @@ function demoEnquiries() {
     if (replied) history.push({ recorded_at: replied, changes: { channel: "Email", sent_at: replied, status_from: "read", status_to: "contacted" } });
     if (status === "won") history.push({ recorded_at: new Date(Date.parse(timestamp2) + 18e5).toISOString(), changes: { status_from: "qualified", status_to: "won" } });
     if (legacy) history.push({ recorded_at: null, changes: { legacy_note: legacy } });
+    const quote = [2, 3].includes(i) ? { quote_amount: i === 3 ? 685.125 : 3200, quote_currency: i === 3 ? "OMR" : "AED", quote_sent_on: muscatDate(new Date(timestamp2)) } : {};
+    if (quote.quote_sent_on) history.unshift({ recorded_at: new Date(Date.parse(timestamp2) + 12e5).toISOString(), changes: quote });
     return {
+      ...quote,
       next_action: plan?.[0] || null,
       due_on: due,
       first_replied_at: replied,
@@ -1783,7 +1803,8 @@ function overviewShell(mode) {
 <div class="overview-focus">
 <section class="traffic-summary signal-panel" aria-labelledby="traffic-title"><div class="traffic-head"><h2 id="traffic-title">Website traffic</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
 <section class="priority-enquiries" aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Enquiry inbox</h2><select id="enquiry-order" aria-label="Enquiry order" aria-controls="attention-list"><option value="priority">Priority</option><option value="latest">Latest</option></select><a class="section-link" href="/admin/?view=enquiries${suffix}">Inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
-<a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a></section>
+<a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a>
+<section class="quote-queue" aria-labelledby="quotes-title"><div class="quote-heading"><h2 id="quotes-title">Quotes awaiting a decision</h2><a id="quotes-all" href="/admin/?view=enquiries&amp;filter=quotes${suffix}">View all</a></div><div id="quote-list" aria-busy="true"><p>Loading\u2026</p></div></section></section>
 <section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref("live", demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
 <p class="recent-window">Last 30 minutes \xB7 Oman time</p><ul id="recent-page-list" aria-busy="true"><li>Loading page views\u2026</li></ul></section>
 <details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Mobile notifications<span>Manage</span></summary><div><p id="alerts-status" role="status">Choose which alerts reach this device.</p>
@@ -2528,6 +2549,7 @@ function inboxShell(mode, followups = false, scope) {
   ] : [
     ["open", "Open"],
     ["needs-reply", "Needs reply"],
+    ["quotes", "Quoted"],
     ["new", "New"],
     ["closed", "Closed"],
     ["all", "All"]
@@ -2561,6 +2583,8 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <p role="status" id="quick-feedback"></p><button type="button" class="secondary" id="quick-record" hidden>Record sent reply</button>
 </dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
+<fieldset id="quote-field" class="quote-fields" hidden><legend class="sr">Quote details</legend><div class="quote-money"><label>Amount<input id="quote-amount" inputmode="decimal" type="text" required maxlength="22" dir="ltr" autocomplete="off"></label><label>Currency<select id="quote-currency">${Object.entries(quoteCurrencies).map(([code, digits]) => `<option data-decimals="${digits}">${code}</option>`).join("")}</select></label></div>
+<label>Date sent \xB7 Muscat<input id="quote-sent" type="date" required></label><label>Next follow-up (optional)<input id="quote-followup" type="date"></label><small id="quote-existing"></small></fieldset>
 <label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date \xB7 Muscat<input id="due-on" type="date"></label>
 <label id="channel-field" hidden>Reply channel<select id="reply-channel">${["Email", "WhatsApp", "Phone", "Other"].map((v) => `<option>${v}</option>`).join("")}</select></label>
 <fieldset id="sent-field" hidden><legend>Sent at \xB7 Muscat</legend><label>Reply date<input id="sent-date" type="date"></label><div class="reply-clock" id="reply-clock" hidden><label>Hour<select id="sent-hour">${Array.from({ length: 12 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></label><label>Minute<input id="sent-minute" type="number" min="0" max="59" step="1" inputmode="numeric" required></label><label>AM/PM<select id="sent-period"><option>AM</option><option>PM</option></select></label></div><small>Leave the date blank to record the current time.</small></fieldset><p id="dialog-hint"></p><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>
@@ -2621,9 +2645,23 @@ function inboxFilters(url) {
   const filter = url.searchParams.get("filter") || (scope ? "all" : "open");
   const receipt = url.searchParams.get("receipt");
   const q = (url.searchParams.get("q") || "").trim();
-  if (receipt !== null && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(receipt) || !Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && filter !== "needs-reply" && !scheduleViews.includes(filter) && !Object.hasOwn(statuses, filter) || q.length > 100)
+  if (receipt !== null && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(receipt) || !Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * inboxPageSize) || filter !== "all" && filter !== "needs-reply" && filter !== "quotes" && !scheduleViews.includes(filter) && !Object.hasOwn(statuses, filter) || q.length > 100)
     throw new Error("Invalid inbox filters");
   return { page, filter, q, ...receipt ? { receipt } : {}, ...scope ? { scope } : {} };
+}
+function filterPendingQuotes(query) {
+  query.set("status", statuses.open);
+  query.set("quote_sent_on", "not.is.null");
+  query.set("order", "quote_sent_on.asc,created_at.asc,id.asc");
+}
+async function pendingQuotes() {
+  const query = visibleEnquiries();
+  filterPendingQuotes(query);
+  query.set("select", "id,quote_amount,quote_currency,quote_sent_on,due_on,name:details->>name,subject:details->>subject");
+  query.set("limit", "3");
+  const response = await enquiryResponse("?" + query, "GET", void 0, "count=exact");
+  if (!response.ok) throw new Error("Quotes unavailable");
+  return { rows: await response.json(), total: exactCount(response) };
 }
 async function loadInboxPage({ page, filter, q, scope, receipt }) {
   const query = visibleEnquiries();
@@ -2640,6 +2678,8 @@ async function loadInboxPage({ page, filter, q, scope, receipt }) {
       scheduled: "not.is.null"
     };
     query.set("due_on", dates[filter]);
+  } else if (filter === "quotes") {
+    filterPendingQuotes(query);
   } else if (filter === "needs-reply") {
     query.set("status", "in.(new,read)");
     query.set("first_replied_at", "is.null");
@@ -2654,7 +2694,7 @@ async function loadInboxPage({ page, filter, q, scope, receipt }) {
     if (scheduled) fields.push("next_action.imatch." + quoted(literal));
     query.set("or", "(" + fields.join(",") + ")");
   }
-  query.set("order", scheduled ? "due_on.asc,created_at.desc,id.desc" : "created_at.desc,id.desc");
+  if (filter !== "quotes") query.set("order", scheduled ? "due_on.asc,created_at.desc,id.desc" : "created_at.desc,id.desc");
   query.set("limit", String(inboxPageSize));
   query.set("offset", String((page - 1) * inboxPageSize));
   let response;
@@ -2921,6 +2961,14 @@ async function GET(request, { params }) {
       response.headers.append("Set-Cookie", cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
     }
     return response;
+  }
+  if (route === "quotes") {
+    if (!demo && !session) return json({ error: "Sign in to see pending quotes." }, 401);
+    try {
+      return json(demo ? { today: muscatDate(), rows: demoEnquiries().rows } : await pendingQuotes());
+    } catch {
+      return json({ error: "Pending quotes are unavailable." }, 503);
+    }
   }
   if (route === "attention") {
     if (!demo && !session) return json({ error: "Sign in to see priority enquiries." }, 401);

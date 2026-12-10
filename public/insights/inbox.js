@@ -6,7 +6,7 @@
   const phone = matchMedia('(max-width:735px)');
   const open = ['new', 'read', 'contacted', 'qualified'];
   const closed = ['won', 'lost', 'spam'];
-  const { icon } = window.portfolioWorkspace;
+  const { icon, quoteValue, quoteDate, sortQuotes } = window.portfolioWorkspace;
   const escape = (value) =>
     String(value ?? '').replace(
       /[&<>"']/g,
@@ -121,7 +121,7 @@
         }
       : null;
   const state = {
-    filter: followups ? 'due' : (scope || receipt) ? 'all' : address.get('filter') === 'needs-reply' ? 'needs-reply' : 'open',
+    filter: followups ? 'due' : (scope || receipt) ? 'all' : ['needs-reply','quotes'].includes(address.get('filter')) ? address.get('filter') : 'open',
     q: '',
     page: 1,
     selected: null,
@@ -193,10 +193,12 @@
         const group = dueGroup(r.due_on).toLowerCase();
         return p.filter === 'scheduled' || group === p.filter || (p.filter === 'due' && group !== 'upcoming');
       }
+      if (p.filter === 'quotes') return r.quote_sent_on && open.includes(r.status);
       if (p.filter === 'needs-reply') return ['new', 'read'].includes(r.status) && !r.first_replied_at;
       const statuses = p.filter === 'open' ? open : p.filter === 'closed' ? closed : [p.filter];
       return p.filter === 'all' || statuses.includes(r.status);
     });
+    if (p.filter === 'quotes') filtered.sort(sortQuotes);
     if (followups)
       filtered.sort(
         (a, b) =>
@@ -242,6 +244,7 @@
       '</b> / ' +
       escape(s.kind === 'manual' || s.name === 'Source unknown' ? s.name : groups[s.kind][0]) +
       '</span>' +
+      (state.filter === 'quotes' ? '<span class="quote-caption">' + escape(quoteValue(r) + ' · Sent ' + quoteDate(r.quote_sent_on)) + '</span>' : '') +
       (followups ? '' : dueChip(r.due_on)) +
       '</span>' +
       end +
@@ -286,6 +289,13 @@
       ? `<div class="plan-controls"><button class="text-btn" data-action="schedule">${scheduled ? 'Reschedule' : 'Plan follow-up'}</button>${scheduled ? '<button class="text-btn" data-action="complete">Complete</button>' : ''}</div>`
       : '';
     return `<section class="next-step"><div class="plan-title"><span>${icon('clock')} Next action</span>${dueChip(r.due_on)}</div><p dir="auto">${escape(r.next_action || 'Unscheduled')}</p>${controls}</section>`;
+  }
+  function quoteCard(r) {
+    const editable = open.includes(r.status);
+    if (!editable && !r.quote_sent_on) return '';
+    const amount = r.quote_sent_on ? '<strong>' + escape(quoteValue(r)) + '</strong><small>Sent ' + escape(quoteDate(r.quote_sent_on)) + '</small>' : '';
+    const button = editable ? '<button type="button" class="text-btn" data-action="quote">' + (amount ? 'Edit quote' : 'Record quote') + '</button>' : '';
+    return '<section class="enquiry-quote" aria-label="Quote"><div><span>Quote</span>' + amount + '</div>' + button + '</section>';
   }
   function briefControls(id) {
     const result = state.result;
@@ -354,7 +364,7 @@
       escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
       '</p>' +
       '<div class="actions reply-shortcuts"><button class="primary" data-action="compose">Quick reply</button><button class="secondary" data-action="reply">Record reply</button></div>' +
-      followupCard(r) +
+      followupCard(r) + quoteCard(r) +
       '<div class="art ' +
       s.kind +
       '"><div class="art-text"><small>' +
@@ -415,6 +425,7 @@
       upcoming: 'upcoming follow-ups',
       scheduled: 'scheduled follow-ups',
       'needs-reply': 'awaiting a first reply',
+      quotes: r?.total === 1 ? 'quote awaiting a decision' : 'quotes awaiting a decision',
     };
     const countLabel = r
       ? names[state.filter] ||
@@ -462,7 +473,7 @@
     document
       .querySelectorAll('[data-filter]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)));
-    $('status-filter').value = ['all', 'open', 'closed', 'needs-reply'].includes(state.filter) ? '' : state.filter;
+    $('status-filter').value = ['all', 'open', 'closed', 'needs-reply', 'quotes'].includes(state.filter) ? '' : state.filter;
     $('status-filter').classList.toggle('has-filter', !!$('status-filter').value);
     if (!active) document.body.classList.remove('reading');
     applyImages();
@@ -677,6 +688,7 @@
   function eventItem(entry) {
     const c = entry.changes,
       lines = [];
+    if (c.quote_sent_on) lines.push('Quote · ' + quoteValue(c) + ' · sent ' + quoteDate(c.quote_sent_on));
     if (c.channel) lines.push('Reply via ' + c.channel + ' · sent ' + window.portfolioFormat.stamp(c.sent_at) + ' Muscat');
     if (c.status_to) lines.push(label(c.status_from) + ' to ' + label(c.status_to));
     if (c.next_action)
@@ -873,6 +885,11 @@
 
   let editKind, opener, requestId, lastPayload, baseline;
   function actionValues() {
+    if (editKind === 'quote') {
+      const amount = $('quote-amount').value.trim().replace(/[٠-٩]/g, n => String(n.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, n => String(n.charCodeAt(0) - 1776)).replace('٫', '.').replace(/^0+(?=\d)/, '');
+      return { kind: 'quote', amount, currency: $('quote-currency').value, sent_on: $('quote-sent').value, followup_on: $('quote-followup').value || null };
+    }
     if (editKind === 'schedule')
       return { kind: editKind, action: $('next-action').value.trim(), due_on: $('due-on').value };
     if (editKind === 'reply') {
@@ -911,12 +928,21 @@
       schedule: ['action-field', 'date-field'],
       reply: ['channel-field', 'sent-field'],
       complete: [],
+      quote: ['quote-field'],
     };
     for (const id of Object.values(fields).flat()) {
       const field = $(id),
         enabled = fields[kind].includes(id);
       field.hidden = !enabled;
       for (const control of field.querySelectorAll('input,select,textarea')) control.disabled = !enabled;
+    }
+    if (kind === 'quote') {
+      $('quote-currency').value = r.quote_currency || 'OMR';
+      $('quote-amount').value = r.quote_amount == null ? '' : String(r.quote_amount);
+      $('quote-sent').value = r.quote_sent_on || today();
+      $('quote-sent').max = today();
+      $('quote-followup').min = $('quote-sent').value;
+      $('quote-existing').textContent = r.due_on ? 'Leave blank to keep “' + r.next_action + '” on ' + quoteDate(r.due_on) + '.' : '';
     }
     if (kind === 'reply') {
       const now = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Muscat', hour:'numeric', minute:'2-digit', hourCycle:'h12'}).formatToParts(new Date());
@@ -929,24 +955,28 @@
     $('next-action').required = kind === 'schedule';
     $('due-on').required = kind === 'schedule';
     $('editor-title').textContent = {
+      quote: r.quote_sent_on ? 'Edit quote' : 'Record quote',
       update: 'Status & note',
       schedule: r.due_on ? 'Reschedule follow-up' : 'Plan follow-up',
       reply: 'Record a reply',
       complete: 'Complete follow-up',
     }[kind];
     $('save-edit').textContent = {
+      quote: 'Save quote',
       update: 'Save changes',
       schedule: 'Save follow-up',
       reply: 'Log reply',
       complete: 'Mark complete',
     }[kind];
     $('dialog-hint').textContent =
+      kind === 'quote' && ['new','read'].includes(r.status) ? 'Saving a sent quote marks this enquiry as Contacted.' :
       kind === 'reply' ? 'Record a reply you already sent.' : kind === 'complete' ? r.next_action : '';
     $('edit-person').textContent = r.details.name || title(r.details);
     $('edit-error').textContent = '';
     baseline = JSON.stringify(actionValues());
     $('editor').showModal();
   }
+  $('quote-sent').addEventListener('input', () => { $('quote-followup').min = $('quote-sent').value; });
   const dirty = () => editRecord && JSON.stringify(actionValues()) !== baseline;
   window.addEventListener('beforeunload', (e) => {
     if (dirty()) {
@@ -967,7 +997,19 @@
     const now = new Date().toISOString(),
       c = {};
     let status = r.status;
-    if (a.kind === 'schedule') {
+    if (a.kind === 'quote') {
+      if (!open.includes(r.status)) throw new Error('Reopen the enquiry before editing its quote.');
+      if (Number(a.amount) !== Number(r.quote_amount) || a.currency !== r.quote_currency || a.sent_on !== r.quote_sent_on) {
+        const quote = {quote_amount:Number(a.amount), quote_currency:a.currency, quote_sent_on:a.sent_on};
+        Object.assign(c, quote);
+        Object.assign(r, quote);
+      }
+      if (['new','read'].includes(status)) status = 'contacted';
+      if (a.followup_on && (a.followup_on !== r.due_on || r.next_action !== 'Follow up on quote')) {
+        Object.assign(c, {next_action:'Follow up on quote', due_on:a.followup_on, previous_due:r.due_on});
+        Object.assign(r, {next_action:c.next_action, due_on:c.due_on});
+      }
+    } else if (a.kind === 'schedule') {
       if (!a.action || !a.due_on) throw new Error('Enter a next action and a date.');
       if (r.next_action !== a.action || r.due_on !== a.due_on) {
         Object.assign(c, { next_action: a.action, due_on: a.due_on, previous_due: r.due_on });
@@ -1022,6 +1064,11 @@
     $('cancel-edit').disabled = true;
     $('edit-error').textContent = '';
     try {
+      if (action.kind === 'quote') {
+        const digits = Number($('quote-currency').selectedOptions[0].dataset.decimals);
+        if (!/^\d{1,9}(?:\.\d{1,3})?$/.test(action.amount) || Number(action.amount) <= 0 || (action.amount.split('.')[1]?.length || 0) > digits)
+          throw new Error('Enter a positive amount with up to ' + digits + ' decimal places for ' + action.currency + '.');
+      }
       if (demo) applyDemo(r, action);
       else {
         const result = await json('/admin/workflow/', {
@@ -1090,6 +1137,9 @@
         'next_action',
         'due_on',
         'first_replied_at',
+        'quote_amount',
+        'quote_currency',
+        'quote_sent_on',
         'name',
         'subject',
         'company',

@@ -469,3 +469,13 @@
   .capture-channels { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .capture-channels span { display: flex; justify-content: center; align-items: center; gap: 6px; }
 }
+
+.quote-queue { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.quote-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.quote-heading h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.quote-heading a { color: var(--blue); display: inline-flex; align-items: center; min-height: 44px; }
+#quote-list a { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+#quote-list a:hover b { text-decoration: underline; }
+#quote-list strong { font-size: .87rem; font-variant-numeric: tabular-nums; }
+#quote-list small { grid-column: 1 / -1; }
+#quote-list small, #quote-list p { color: var(--muted); }

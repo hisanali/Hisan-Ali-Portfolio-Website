@@ -281,6 +281,24 @@
     }
     if (!rows.length) list.append(element('p',latest ? 'No enquiries received yet.' : 'No replies or follow-ups due.'));
   }
+  function renderQuotes(data) {
+    const { quoteValue, quoteDate, sortQuotes } = window.portfolioWorkspace;
+    const rows = demo ? previewRows(data.rows, data.today).filter(r => r.quote_sent_on && ['new','read','contacted','qualified'].includes(r.status)).sort(sortQuotes) : data.rows;
+    const list = $('quote-list');
+    list.replaceChildren();
+    const count = demo ? rows.length : data.total;
+    $('quotes-all').textContent = count ? 'View all (' + count + ')' : 'View all';
+    for (const row of rows.slice(0, 3)) {
+      const link = element('a');
+      link.href = adminLink({view:'enquiries', receipt:row.id});
+      const person = element('b', row.name || row.details?.name || row.subject || row.details?.subject || 'Enquiry');
+      person.dir = 'auto';
+      const timing = 'Sent ' + quoteDate(row.quote_sent_on) + (row.due_on ? ' · Follow-up ' + quoteDate(row.due_on) : '');
+      link.append(person, element('strong', quoteValue(row)), element('small', timing));
+      list.append(link);
+    }
+    if (!count) list.append(element('p', 'No quotes awaiting a decision.'));
+  }
   async function loadList(id, endpoint, params, controller, render, errorText) {
     const list = $(id);
     list.setAttribute('aria-busy', 'true');
@@ -416,6 +434,8 @@
     });
     $('top-pages-note').textContent = '';
     loadQueue();
+    $('quotes-all').textContent = 'View all';
+    loadList('quote-list', 'quotes', demo ? 'demo=1' : '', controller, renderQuotes, 'Quotes unavailable. Refresh to retry.');
     loadList('top-pages-list', 'top-pages', query, controller, renderPages, 'Page attribution unavailable. Refresh to retry.');
     try {
       const response = await fetch('/admin/overview/?' + query, {

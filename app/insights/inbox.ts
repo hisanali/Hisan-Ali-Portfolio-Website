@@ -65,13 +65,29 @@ export function inboxFilters(url: URL) {
     page < 1 ||
     !Number.isSafeInteger(page * inboxPageSize) ||
     (filter !== 'all' &&
-      filter !== 'needs-reply' &&
+      filter !== 'needs-reply' && filter !== 'quotes' &&
       !scheduleViews.includes(filter) &&
       !Object.hasOwn(statuses, filter)) ||
     q.length > 100
   )
     throw new Error('Invalid inbox filters');
   return { page, filter, q, ...(receipt ? { receipt } : {}), ...(scope ? { scope } : {}) };
+}
+
+function filterPendingQuotes(query: URLSearchParams) {
+  query.set('status', statuses.open);
+  query.set('quote_sent_on', 'not.is.null');
+  query.set('order', 'quote_sent_on.asc,created_at.asc,id.asc');
+}
+
+export async function pendingQuotes() {
+  const query = visibleEnquiries();
+  filterPendingQuotes(query);
+  query.set('select', 'id,quote_amount,quote_currency,quote_sent_on,due_on,name:details->>name,subject:details->>subject');
+  query.set('limit', '3');
+  const response = await enquiryResponse('?' + query, 'GET', undefined, 'count=exact');
+  if (!response.ok) throw new Error('Quotes unavailable');
+  return {rows: await response.json(), total: exactCount(response)};
 }
 
 export async function loadInboxPage({ page, filter, q, scope, receipt }: ReturnType<typeof inboxFilters>) {
@@ -89,6 +105,8 @@ export async function loadInboxPage({ page, filter, q, scope, receipt }: ReturnT
       scheduled: 'not.is.null',
     };
     query.set('due_on', dates[filter]);
+  } else if (filter === 'quotes') {
+    filterPendingQuotes(query);
   } else if (filter === 'needs-reply') {
     query.set('status', 'in.(new,read)');
     query.set('first_replied_at', 'is.null');
@@ -106,7 +124,7 @@ export async function loadInboxPage({ page, filter, q, scope, receipt }: ReturnT
     if (scheduled) fields.push('next_action.imatch.' + quoted(literal));
     query.set('or', '(' + fields.join(',') + ')');
   }
-  query.set('order', scheduled ? 'due_on.asc,created_at.desc,id.desc' : 'created_at.desc,id.desc');
+  if (filter !== 'quotes') query.set('order', scheduled ? 'due_on.asc,created_at.desc,id.desc' : 'created_at.desc,id.desc');
   query.set('limit', String(inboxPageSize));
   query.set('offset', String((page - 1) * inboxPageSize));
   let response: Response;

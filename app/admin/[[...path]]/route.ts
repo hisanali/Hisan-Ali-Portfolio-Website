@@ -17,7 +17,7 @@ import { demoActivity, demoJourneys, demoEnquiries } from '../../insights/journe
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
 import { muscatDate, enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
 import { inboxShell } from '../../insights/inbox-shell';
-import { attentionRows, inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
+import { attentionRows, pendingQuotes, inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
 
 export const runtime = 'nodejs';
@@ -118,6 +118,11 @@ export async function GET(request: Request, { params }: Params) {
       response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
     }
     return response;
+  }
+  if (route === 'quotes') {
+    if (!demo && !session) return json({error:'Sign in to see pending quotes.'}, 401);
+    try { return json(demo ? {today:muscatDate(), rows:demoEnquiries().rows} : await pendingQuotes()); }
+    catch { return json({error:'Pending quotes are unavailable.'}, 503); }
   }
   if (route === 'attention') {
     if (!demo && !session) return json({ error: 'Sign in to see priority enquiries.' }, 401);

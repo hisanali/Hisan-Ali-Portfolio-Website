@@ -107,5 +107,14 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  window.portfolioWorkspace = { icon, closeMenu, matchesDemoScope, recordedOutcome, downloadCsv };
+  function quoteValue(row) {
+    return new Intl.NumberFormat('en-GB', {style:'currency', currency:row.quote_currency, currencyDisplay:'code'}).format(row.quote_amount);
+  }
+  function quoteDate(value) {
+    return new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}).format(new Date(value + 'T12:00:00Z'));
+  }
+  function sortQuotes(a, b) {
+    return a.quote_sent_on.localeCompare(b.quote_sent_on) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+  }
+  window.portfolioWorkspace = { quoteValue, quoteDate, sortQuotes, icon, closeMenu, matchesDemoScope, recordedOutcome, downloadCsv };
 })();

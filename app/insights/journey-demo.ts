@@ -37,7 +37,9 @@ export function demoEnquiries() {
   if(replied) history.push({recorded_at:replied,changes:{channel:'Email',sent_at:replied,status_from:'read',status_to:'contacted'}});
   if(status==='won') history.push({recorded_at:new Date(Date.parse(timestamp)+1800000).toISOString(),changes:{status_from:'qualified',status_to:'won'}});
   if(legacy) history.push({recorded_at:null,changes:{legacy_note:legacy}});
-  return {next_action:plan?.[0]||null,due_on:due,first_replied_at:replied,history,id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:history[0]?.recorded_at||timestamp,
+  const quote = [2,3].includes(i) ? {quote_amount:i===3?685.125:3200, quote_currency:i===3?'OMR':'AED', quote_sent_on:muscatDate(new Date(timestamp))} : {};
+  if (quote.quote_sent_on) history.unshift({recorded_at:new Date(Date.parse(timestamp)+1200000).toISOString(),changes:quote});
+  return {...quote,next_action:plan?.[0]||null,due_on:due,first_replied_at:replied,history,id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:history[0]?.recorded_at||timestamp,
    details:{...sourceFields({source_item:i===0||i===2?source_page:''},source_page),service_name:serviceInfo(service)?.[0],name,subject,message,source_page,service,market,language,email:['alya','omar','maryam','ravi','hana','sam'][i]+'@example.com',phone:'',reply:'Email',budget:i===0?'OMR 800–1,200':''},
    status,notes:legacy,sheet_delivery:i===4?'unconfirmed':'accepted', session_id:i===0?'10101010-1010-4010-8010-101010101010':null};
  });

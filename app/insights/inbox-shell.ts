@@ -1,3 +1,4 @@
+import { quoteCurrencies } from './quotes';
 import { workspaceStart } from './workspace-shell';
 import { contentItems } from './content-catalog';
 import type { inboxScope } from './inbox';
@@ -15,6 +16,7 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
     : [
         ['open', 'Open'],
         ['needs-reply', 'Needs reply'],
+        ['quotes', 'Quoted'],
         ['new', 'New'],
         ['closed', 'Closed'],
         ['all', 'All'],
@@ -58,6 +60,8 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <p role="status" id="quick-feedback"></p><button type="button" class="secondary" id="quick-record" hidden>Record sent reply</button>
 </dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${['New', 'Read', 'Contacted', 'Qualified', 'Won', 'Lost', 'Spam'].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join('')}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
+<fieldset id="quote-field" class="quote-fields" hidden><legend class="sr">Quote details</legend><div class="quote-money"><label>Amount<input id="quote-amount" inputmode="decimal" type="text" required maxlength="22" dir="ltr" autocomplete="off"></label><label>Currency<select id="quote-currency">${Object.entries(quoteCurrencies).map(([code, digits]) => `<option data-decimals="${digits}">${code}</option>`).join('')}</select></label></div>
+<label>Date sent · Muscat<input id="quote-sent" type="date" required></label><label>Next follow-up (optional)<input id="quote-followup" type="date"></label><small id="quote-existing"></small></fieldset>
 <label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date · Muscat<input id="due-on" type="date"></label>
 <label id="channel-field" hidden>Reply channel<select id="reply-channel">${['Email', 'WhatsApp', 'Phone', 'Other'].map((v) => `<option>${v}</option>`).join('')}</select></label>
 <fieldset id="sent-field" hidden><legend>Sent at · Muscat</legend><label>Reply date<input id="sent-date" type="date"></label><div class="reply-clock" id="reply-clock" hidden><label>Hour<select id="sent-hour">${Array.from({length:12}, (_, i) => `<option>${i+1}</option>`).join('')}</select></label><label>Minute<input id="sent-minute" type="number" min="0" max="59" step="1" inputmode="numeric" required></label><label>AM/PM<select id="sent-period"><option>AM</option><option>PM</option></select></label></div><small>Leave the date blank to record the current time.</small></fieldset><p id="dialog-hint"></p><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>

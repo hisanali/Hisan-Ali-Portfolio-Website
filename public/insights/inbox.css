@@ -1074,3 +1074,13 @@ body[data-view='followups'] .row {
 @media (max-width: 440px) {
   .quick-options { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+.enquiry-quote { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; border-block-end: 1px solid var(--line); padding: 8px 0; margin-bottom: 12px; overflow-wrap: anywhere; }
+.enquiry-quote > div { min-width: 0; display: grid; gap: 3px; }
+.enquiry-quote span, .enquiry-quote small, .quote-caption { color: var(--muted); font-size: .8rem; }
+.enquiry-quote button { min-height: 44px; }
+.quote-caption { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+#editor .quote-fields { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
+.quote-money { display: grid; grid-template-columns: minmax(0,1fr) minmax(5em,.55fr); gap: 10px; }
+.quote-fields label, .quote-fields input, .quote-fields select { min-width: 0; max-width: 100%; }
+#quote-existing { overflow-wrap: anywhere; }
