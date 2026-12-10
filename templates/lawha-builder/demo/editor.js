@@ -380,7 +380,7 @@
     }
     if (s.type === 'hero' && k === 'variant') { prepareHero(s, v, site); selB = selPic = null; }
     if (s.type === 'quotes' && k === 'variant') { B.prepareQuotes(s.props); selB = selPic = null; }
-    if (s.type === 'contact' && k === 'variant') selPic = null;
+    if ((s.type === 'contact' || s.type === 'footer') && k === 'variant') selPic = null;
     s[k] = v; commit(); render();
   }
   function items(id, d) {
@@ -754,7 +754,7 @@
         return !!s;
       });
     }
-    if (!s && fromLink) return;
+    if (!s && (fromLink || B.defs[type].pinned)) return;
     if (!s) s = add(type, range()[type === 'hero' ? 0 : 1]);
     select(s.id, { show: true }); dismissCoach();
     if (window.innerWidth <= 900 && !fromLink) sheet('inspect');
@@ -763,6 +763,7 @@
   }
   $('#hero-layouts').addEventListener('click', function () { openLayouts('hero'); });
   $('#testimonial-layouts').addEventListener('click', function () { openLayouts('quotes'); });
+  $('#footer-layouts').addEventListener('click', function () { openLayouts('footer'); });
   $('#contact-layouts').addEventListener('click', function () { openLayouts('contact'); });
   function library() {
     var groups = {}, order = [];
@@ -1037,13 +1038,18 @@
       value = B.contactPhoto(s, selPic);
       if (forEdit) setPath(s.props, selPic, value);
     }
+    if (s.type === 'footer' && !value && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic)) {
+      value = B.footerPhoto(s.props, selPic, site.tpl);
+      if (forEdit) setPath(s.props, selPic, value);
+    }
     return value;
   }
   function picField(s) {
     var v = selectedPicture(s) || {}, has = B.pictureSource(v), f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
     var scenery = (s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto')) || (s.type === 'quotes' && selPic === 'backdrop');
     var heroPhoto = s.type === 'hero' && /^(pic|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
-    var choices = heroPhoto ? ['salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
+    var footerPhoto = s.type === 'footer' && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic);
+    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
     var samples = choices.length ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + choices.map(function (key) {
       var sample = B.samples[key];
       return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';
@@ -1087,7 +1093,7 @@
     if (h) h = '<div class="in-focus">' + h + '</div>';
     h = '<div class="in-top">' + X + '</div>' + h + '<div class="in-head"><div><h2>' + d.name + '</h2><p>' + (d.about || (d.pinned === 'top' ? 'Stays at the top of every page' : 'Stays at the bottom of every page')) + '</p></div></div>';
     if (d.pinned) h += logoField();
-    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' || s.type === 'contact' || s.type === 'quotes' ? ' layout-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
+    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' || s.type === 'contact' || s.type === 'quotes' || s.type === 'footer' ? ' layout-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
       return '<button type="button" class="opt" role="radio" data-k="variant" data-v="' + v.id + '" aria-checked="' + (s.variant === v.id) + '">' + (v.thumb || '') + v.name + '</button>';
     }).join('') + '</div></div>';
     if (s.type === 'hero' && B.isSlideshow(s.variant)) {
@@ -1121,6 +1127,13 @@
     if (s.type === 'contact' && s.variant !== 'form' && s.variant !== 'map') {
       h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="photo">Main photo</button>' +
         (s.variant === 'spread' ? '<button type="button" class="btn2" data-picture-key="detailPhoto">Inset photo</button>' : '') + '</div></div>';
+    }
+    if (s.type === 'footer' && !['bar', 'center', 'line'].includes(s.variant)) {
+      var footerPictures = s.variant === 'gallery' ? [['photo', 'First photo'], ['secondPhoto', 'Second photo'], ['thirdPhoto', 'Third photo']] : [['photo', 'Footer photo']];
+      h += '<div class="field"><h3>Pictures</h3><div class="btns">' + footerPictures.map(function (item) {
+        return '<button type="button" class="btn2" data-picture-key="' + item[0] + '">' + item[1] + '</button>';
+      }).join('') + '</div></div>';
+      if (s.variant === 'booking') h += '<div class="field"><h3>Booking button destination</h3>' + target(B.footerDestination(p, B.context(site, cur)), 'ctaTo') + '</div>';
     }
     if (s.type === 'comparison') h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="beforePic">First picture</button><button type="button" class="btn2" data-picture-key="afterPic">Second picture</button></div></div>';
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
@@ -1437,12 +1450,13 @@
 
     hist.s = [JSON.stringify(site)]; hist.i = 0;
     library(); setTarget(null); syncName(); fit(); render(); histUI();
-    $('#hero-layouts').disabled = $('#contact-layouts').disabled = $('#testimonial-layouts').disabled = search.disabled = false;
+    $('#footer-layouts').disabled = $('#hero-layouts').disabled = $('#contact-layouts').disabled = $('#testimonial-layouts').disabled = search.disabled = false;
     try { if (!localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
     if (window.innerWidth <= 900) $('#coach p').innerHTML = '<b>Tap any text</b> to rewrite it. Use <b>Add</b> below for new sections.';
     document.documentElement.classList.add('lw-ready');
     var params = new URLSearchParams(location.search), want = params.get('d');
     if (want && /^[a-z0-9]{10}$/.test(want)) { cloudOpen(want); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    else if (params.get('section') === 'footer') openLayouts('footer', true);
     else if (params.get('section') === 'hero') openLayouts('hero', true);
     else if (params.get('section') === 'contact') openLayouts('contact', true);
     else if (params.get('section') === 'testimonials') openLayouts('quotes', true);

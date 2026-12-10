@@ -33,7 +33,7 @@
     build: function () {
       return site('tannour', 'Tannour', { palette: 'ember', fonts: 'gloock', shape: 'sharp' },
         { p: { logo: 'Tannour', cta: 'Book a seat' } },
-        { o: { tone: 'dark' }, p: { logo: 'Tannour', line: 'Ten seats around one clay oven, Muttrah.', small: '© 2026 Tannour Table LLC · CR 1234567', reach: '+968 2400 0000 · table@tannour.example', social: soc } },
+        { o: { tone: 'dark', variant: 'booking' }, p: { logo: 'Tannour', line: 'Ten seats around one clay oven, Muttrah.', small: '© 2026 Tannour Table LLC · CR 1234567', reach: '+968 2400 0000 · table@tannour.example', social: soc } },
         [['Home', [
           S('hero', { variant: 'cover', tone: 'dark' }, { eyebrow: 'Fire kitchen · Muttrah', title: 'Ten seats. <i>One fire.</i>', text: 'Everything on the menu passes through a clay oven we light at noon. You sit at the counter and watch it happen.', cta: 'Book a seat', cta2: 'See the place', pic: { sample: 'fire-kitchen' }, note: 'Two sittings a night · Tuesday to Sunday' }),
           S('stats', { pad: 's' }, { items: pairs('num', 'label', [['10', 'Seats at the counter'], ['7', 'Courses each evening'], ['480°', 'Heat of the oven floor'], ['2019', 'Fire first lit']]) }),
@@ -61,7 +61,7 @@
     build: function () {
       return site('calma', 'Calma Dental', { palette: 'sea', fonts: 'jakarta', shape: 'round' },
         { p: { logo: 'Calma', cta: 'Book a check-up' } },
-        { o: { tone: 'dark', variant: 'center' }, p: { logo: 'Calma', line: 'Family dentistry in Al Khuwair, Muscat.', small: '© 2026 Calma Dental Clinic LLC · MOH licence 0000', reach: '+968 2400 0000 · hello@calma.example', social: soc } },
+        { o: { tone: 'dark', variant: 'calling-card' }, p: { logo: 'Calma', line: 'Family dentistry in Al Khuwair, Muscat.', small: '© 2026 Calma Dental Clinic LLC · MOH licence 0000', reach: '+968 2400 0000 · hello@calma.example', social: soc } },
         [['Home', [
           S('hero', { tone: 'tint' }, { eyebrow: 'Family dental clinic · Al Khuwair', title: 'Calm, gentle dentistry <i>for the whole family.</i>', text: 'Unhurried appointments, clear prices and dentists who explain before they start. Most new patients are seen within the week.', cta: 'Book a check-up', cta2: 'See the clinic', pic: { sample: 'clinic' }, note: 'Open six days · Evening appointments' }),
           S('stats', { pad: 's' }, { items: pairs('num', 'label', [['12 yrs', 'Looking after Muscat families'], ['9,400', 'Patients on our books'], ['4.9', 'Average rating from 800 reviews'], ['Same day', 'Appointments for toothache']]) }),
@@ -93,7 +93,7 @@
     build: function () {
       return site('wadi', 'Wadi Trails', { palette: 'sunset', fonts: 'shoulders', shape: 'soft', size: 'l' },
         { o: { variant: 'split' }, p: { logo: 'Wadi Trails', cta: 'Plan a trip' } },
-        { o: { tone: 'dark' }, p: { logo: 'Wadi Trails', line: 'Small-group hikes, swims and camps across Oman.', small: '© 2026 Wadi Trails LLC · Tourism licence 0000', reach: '+968 9000 0000 · go@waditrails.example', social: soc } },
+        { o: { tone: 'dark', variant: 'gallery' }, p: { logo: 'Wadi Trails', line: 'Small-group hikes, swims and camps across Oman.', small: '© 2026 Wadi Trails LLC · Tourism licence 0000', reach: '+968 9000 0000 · go@waditrails.example', social: soc } },
         [['Home', [
           S('hero', { variant: 'cover', tone: 'dark' }, { eyebrow: 'Guided trips · Oman', title: 'Where the mountains hide the <i>water.</i>', text: 'Day hikes, canyon swims and nights under the stars, led by guides who grew up in these valleys. Eight people at most.', cta: 'Plan a trip', cta2: 'See the trips', pic: { sample: 'mountain' }, note: 'October to April · Pick-up from Muscat' }),
           S('stats', { pad: 's' }, { items: pairs('num', 'label', [['8', 'People at most per group'], ['23', 'Routes we know by heart'], ['11', 'Local guides, all first-aid trained'], ['0', 'Bags of rubbish left behind']]) }),
@@ -131,7 +131,7 @@
       var contact = S('contact', {}, { eyebrow: 'تواصل معنا', title: 'تفضّل بزيارة الاستوديو', text: 'عيّنات وخامات ومخططات وقهوة طيبة، على بُعد دقائق من شاطئ القرم.', phone: '<bdi dir="ltr">+968 2400 0000</bdi>', email: 'hello@sahab.example', address: 'سكة ٢٢٣٨، مرتفعات القرم<br>مسقط، سلطنة عُمان', hours: 'من الأحد إلى الخميس، ٩ صباحًا – ٦ مساءً<br>السبت بموعد مسبق', send: 'أرسل الرسالة', place: 'استوديو سحاب' });
       return site('sahab-ar', 'سحاب للتصميم الداخلي', { dir: 'rtl' },
         { p: { logo: 'سحاب', cta: 'احجز زيارة' } },
-        { o: { tone: 'dark' }, p: { logo: 'سحاب', line: 'تصميم داخلي وإشراف على التنفيذ، مسقط.', small: '© 2026 سحاب للتصميم الداخلي ش.م.م · س.ت 1234567', reach: '<bdi dir="ltr">+968 2400 0000</bdi> · hello@sahab.example', social: soc } },
+        { o: { tone: 'dark', variant: 'directory' }, p: { logo: 'سحاب', line: 'تصميم داخلي وإشراف على التنفيذ، مسقط.', small: '© 2026 سحاب للتصميم الداخلي ش.م.م · س.ت 1234567', reach: '<bdi dir="ltr">+968 2400 0000</bdi> · hello@sahab.example', social: soc } },
         [['الرئيسية', [
           S('hero', { tone: 'tint' }, { eyebrow: 'استوديو تصميم داخلي · مسقط', title: 'بيوت تشبه <i>أهلها</i>.', text: 'نصمّم في سحاب بيوتًا هادئة وعملية في أنحاء عُمان. نخطّط المساحة ونختار كل خامة ونشرف على التنفيذ، لتسكن بيتك دون عناء.', cta: 'احجز زيارة منزلية', cta2: 'شاهد أعمالنا', pic: { sample: 'studio' }, note: 'الزيارة الأولى مجانية · نردّ خلال يوم واحد' }),
           S('stats', { pad: 's' }, { items: pairs('num', 'label', [['+140', 'بيتًا أنجزناه منذ 2014'], ['11', 'مصمّمًا ومشرفًا في الفريق'], ['4.9', 'متوسط تقييم عملائنا'], ['6 أسابيع', 'من الزيارة إلى المخطط النهائي']]) }),

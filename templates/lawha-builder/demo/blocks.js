@@ -12,13 +12,16 @@
       (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
   }
   var AR = { 'About': 'من نحن', 'Services': 'خدماتنا', 'Work': 'أعمالنا', 'Prices': 'الأسعار', 'Contact': 'تواصل معنا', 'Call': 'اتصل', 'Write': 'راسلنا', 'Visit': 'زرنا', 'Hours': 'ساعات العمل',
-    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Testimonials': 'شهادات العملاء', 'Previous testimonial': 'الشهادة السابقة', 'Next testimonial': 'الشهادة التالية', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Before': 'قبل', 'After': 'بعد', 'Choose a slide': 'اختر شريحة', 'Reveal the first picture': 'إظهار الصورة الأولى' };
+    'Footer': 'تذييل الصفحة', 'Explore': 'تصفّح الموقع', 'Follow': 'تابعنا', 'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Testimonials': 'شهادات العملاء', 'Previous testimonial': 'الشهادة السابقة', 'Next testimonial': 'الشهادة التالية', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Before': 'قبل', 'After': 'بعد', 'Choose a slide': 'اختر شريحة', 'Reveal the first picture': 'إظهار الصورة الأولى' };
   var rtl = false;   // set while a right-to-left site is being drawn
   var W = function (w) { return rtl && AR[w] ? AR[w] : w; };
   var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
   var escA = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   var SAMPLES = {
+    swatches: { name: 'Material study', src: '/templates/lawha-builder/demo/photos/swatches.webp', alt: 'Linen, timber and clay samples on a designer’s worktable', ar: 'عينات من الكتان والخشب والطين على طاولة تصميم' },
+    'coast-trail': { name: 'Coastal trail', src: '/templates/lawha-builder/demo/photos/coast-trail.webp', alt: 'Walkers above a turquoise cove on a rocky coastal trail', ar: 'متنزهون على مسار ساحلي صخري فوق خليج فيروزي' },
+    'waiting-room': { name: 'Clinic reception', src: '/templates/lawha-builder/demo/photos/waiting-room.webp', alt: 'A sunlit clinic waiting room with a sage bench and an indoor tree', ar: 'غرفة انتظار مضيئة فيها مقعد أخضر وشجرة داخلية' },
     'salon': { name: 'Garden living room', src: '/templates/lawha-builder/demo/photos/salon.webp', alt: 'A sunlit living room with a leather chair and a garden beyond the glass', ar: 'غرفة معيشة مضيئة بكرسي جلدي وحديقة خلف الزجاج' },
     'dining': { name: 'Shophouse dining room', src: '/templates/lawha-builder/demo/photos/dining.webp', alt: 'A long timber table set beneath tall shophouse windows', ar: 'طاولة خشبية طويلة تحت نوافذ منزل تقليدي عالية' },
     'unfinished': { name: 'Empty studio', src: '/templates/lawha-builder/demo/photos/unfinished.webp', alt: 'Warm plaster walls and terracotta tiles beside a studio window', ar: 'جدران جصية دافئة وبلاط طيني بجوار نافذة الاستوديو' },
@@ -92,11 +95,11 @@
     youtube: ['YouTube', '<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.7l4 2.3-4 2.3z"/>'],
     tiktok: ['TikTok', '<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.3 2.600 2 4.300 4.500 4.500"/>']
   };
-  function social(p) {
+  function social(p, labelled) {
     var l = (p.social || []).filter(function (x) { return SOCIAL[x.k]; });
     if (!l.length) return '';
     return '<ul class="social">' + each(l, function (x) {
-      return '<li><a href="' + href(x.u, { ids: {} }) + '" aria-label="' + SOCIAL[x.k][0] + '" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">' + SOCIAL[x.k][1] + '</svg></a></li>';
+      return '<li><a href="' + href(x.u, { ids: {} }) + '" aria-label="' + SOCIAL[x.k][0] + '" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">' + SOCIAL[x.k][1] + '</svg>' + (labelled ? '<span>' + SOCIAL[x.k][0] + '</span>' : '') + '</a></li>';
     }) + '</ul>';
   }
 
@@ -680,17 +683,96 @@
     }
   });
 
+  var FOOTER_KITS = {
+    sahab: { photos: ['swatches', 'studio', 'dining'], title: 'Let’s talk about your space.', cta: 'Book a studio visit' },
+    tannour: { photos: ['fire-kitchen', 'dining', 'courtyard'], title: 'There’s a seat by the fire.', cta: 'Reserve a table' },
+    calma: { photos: ['waiting-room', 'clinic', 'atelier'], title: 'Come in for a check-up.', cta: 'Book an appointment' },
+    wadi: { photos: ['coast-trail', 'mountain', 'courtyard'], title: 'Where shall we walk next?', cta: 'Plan a trip' },
+    'sahab-ar': { photos: ['swatches', 'studio', 'dining'], title: 'لنتحدث عن مساحتك.', cta: 'احجز زيارة للاستوديو' }
+  };
+  function footerKit(tpl) { return Object.hasOwn(FOOTER_KITS, tpl) ? FOOTER_KITS[tpl] : FOOTER_KITS.sahab; }
+  function footerPhoto(p, key, tpl) {
+    var index = ['photo', 'secondPhoto', 'thirdPhoto'].indexOf(key);
+    return p[key] || samplePicture(footerKit(tpl).photos[index]);
+  }
+  function footerContacts(reach) {
+    var entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+    var text = String(reach || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '')
+      .replace(/&(?:amp|lt|gt|quot|#39);/g, function (v) { return entities[v]; });
+    var matches = /[\w.+%-]+@[\w.-]+\.[\w-]+|\+?[0-9٠-٩۰-۹](?:[\s().-]*[0-9٠-٩۰-۹]){6,14}/g;
+    var at = 0, body = '', phone = '', email = '';
+    for (var item of text.matchAll(matches)) {
+      var label = item[0], to;
+      if (label.includes('@')) {
+        to = 'mailto:' + label;
+        if (!email) email = to;
+      } else {
+        // Both Arabic digit ranges start on a multiple of 16.
+        var number = label.replace(/[٠-٩۰-۹]/g, function (digit) { return digit.charCodeAt(0) % 16; });
+        to = 'tel:' + number.replace(/[^+\d]/g, '');
+        if (!phone) phone = to;
+      }
+      body += escT(text.slice(at, item.index)) + '<a href="' + escA(to) + '"><bdi dir="ltr">' + escT(label) + '</bdi></a>';
+      at = item.index + label.length;
+    }
+    return { html: body + escT(text.slice(at)), destination: email || phone };
+  }
+  function footerDestination(p, c, contacts) {
+    if (p.ctaTo) return p.ctaTo;
+    if (Object.values(c.ids).includes('contact') || Object.values(c.far || {}).some(function (target) { return target[1] === 'contact'; })) return '#contact';
+    return (contacts || footerContacts(p.reach)).destination;
+  }
+  var footerLayouts = [
+    ['bar', 'Three columns', [['d',9,17,32,6],['l',9,28,31,3],['d',56,19,13,3],['l',56,27,11,3],['l',56,35,14,3],['a',87,17,8,8],['a',98,17,8,8],['l',83,36,25,3]]],
+    ['calling-card', 'Contact card', [['swatches',8,12,30,32],['d',46,16,37,5],['l',46,27,51,3],['a',46,35,35,3],['l',8,53,103,2],['l',8,59,36,3]]],
+    ['directory', 'Site directory', [['swatches',7,9,27,33],['d',8,47,26,4],['a',42,12,16,3],['l',42,21,17,3],['l',42,29,13,3],['a',68,12,16,3],['l',68,21,15,3],['a',93,12,16,3],['l',93,21,15,3]]],
+    ['booking', 'Booking invitation', [['d',8,14,43,6],['d',8,24,35,6],['a',8,39,22,7],['swatches',62,7,50,42],['l',8,55,104,2],['d',8,62,19,3]]],
+    ['gallery', 'Gallery strip', [['swatches',8,9,48,30],['studio',59,9,27,30],['dining',89,9,23,30],['d',8,47,31,6],['l',8,58,46,3],['a',75,49,32,3]]],
+    ['signature', 'Oversized wordmark', [['l',8,10,39,3],['l',8,16,25,3],['swatches',91,7,18,20],['d',8,34,97,13],['l',8,55,105,2],['a',80,61,23,3]]],
+    ['center', 'Centred', [['d',40,12,40,5],['l',27,23,66,3],['a',34,35,11,3],['a',53,35,11,3],['a',72,35,11,3],['l',37,52,46,3]]],
+    ['line', 'One line', [['d',8,32,24,7],['l',43,34,11,3],['l',59,34,11,3],['a',84,31,8,8],['l',97,34,16,3]]]
+  ].map(function (v) { return { id: v[0], name: v[1], thumb: thumb(v[2]) }; });
+
   def('footer', {
-    name: 'Footer', pinned: 'bottom',
-    variants: [{ id: 'bar', name: 'Three columns' }, { id: 'center', name: 'Centred' }, { id: 'line', name: 'One line' }],
+    name: 'Footer', pinned: 'bottom', variants: footerLayouts,
     defaults: function () {
       return { logo: 'Sahab', line: 'Interior design and build supervision, Muscat.', small: '© 2026 Sahab Interiors LLC · CR 1234567', reach: '+968 2400 0000 · hello@sahab.example',
         showNav: true, auto: true, menu: null, social: [{ k: 'instagram', u: 'https://instagram.com/' }, { k: 'whatsapp', u: 'https://wa.me/96800000000' }] };
     },
-    render: function (p, c) {
-      return '<div class="wrap ft"><div class="ft-a">' + logo(p, c, 'span', '') + t('p', 'line', p.line, '') + '</div>' +
-        (p.showNav === false ? '' : '<nav class="ft-nav" aria-label="Footer">' + links(menu(p, c)) + '</nav>') +
-        '<div class="ft-b">' + social(p) + t('p', 'reach', p.reach, '', { plain: 1 }) + t('p', 'small', p.small, 'fine', { plain: 1 }) + '</div></div>';
+    render: function (p, c, s) {
+      var variant = s.variant, kit = footerKit(c.tpl);
+      var brand = logo(p, c, 'span', ''), line = t('p', 'line', p.line, 'ft-line'), small = t('p', 'small', p.small, 'fine', { plain: 1 });
+      var network = social(p, variant === 'directory'), menuLinks = p.showNav === false ? '' : links(menu(p, c));
+      var nav = menuLinks ? '<nav class="ft-nav" aria-label="' + W('Footer') + '">' + menuLinks + '</nav>' : '';
+      if (!['calling-card', 'directory', 'booking', 'gallery', 'signature'].includes(variant)) {
+        return '<div class="wrap ft"><div class="ft-a">' + brand + line + '</div>' + nav +
+          '<div class="ft-b">' + network + t('p', 'reach', p.reach, '', { plain: 1 }) + small + '</div></div>';
+      }
+      var photo = function (key) { return pic(key, footerPhoto(p, key, c.tpl), 'ft-photo'); };
+      var main = photo('photo'), contacts = footerContacts(p.reach);
+      var reach = t('p', 'reach', contacts.html, 'ft-reach', { plain: 1 });
+      var identity = '<div class="ft-identity">' + brand + line + '</div>';
+      var end = '<div class="ft-end">' + small + network + '</div>', body;
+      if (variant === 'calling-card') {
+        body = '<div class="ft-contact-card">' + main + '<div>' + identity + reach + '</div>' + network + '</div><div class="ft-end">' + nav + small + '</div>';
+      } else if (variant === 'directory') {
+        var group = function (key, fallback, content) {
+          return content ? '<div class="ft-group">' + t('h2', key, p[key] == null ? W(fallback) : p[key], 'ft-label', { plain: 1 }) + content + '</div>' : '';
+        };
+        body = '<div class="ft-directory"><div class="ft-directory-brand">' + main + identity + '</div>' +
+          group('menuLabel', 'Explore', nav) + group('contactLabel', 'Contact', reach) + group('socialLabel', 'Follow', network) + '</div><div class="ft-end">' + small + '</div>';
+      } else if (variant === 'booking') {
+        var invitation = t('h2', 'headline', p.headline == null ? kit.title : p.headline, 'ft-headline');
+        var destination = footerDestination(p, c, contacts);
+        var book = destination ? t('a', 'cta', p.cta == null ? kit.cta : p.cta, 'btn', { plain: 1, attrs: 'href="' + href(destination, c) + '"' }) : '';
+        body = '<div class="ft-invitation"><div>' + invitation + line + book + '</div>' + main + '</div><div class="ft-meta">' + brand + nav + reach + '</div>' + end;
+      } else if (variant === 'gallery') {
+        body = '<div class="ft-strip">' + main + photo('secondPhoto') + photo('thirdPhoto') + '</div><div class="ft-gallery-info">' + identity + nav + reach + '</div>' + end;
+      } else {
+        body = '<div class="ft-sign-top"><div>' + line + reach + '</div>' + main + '</div><div class="ft-sign-name">' + brand + '</div>' +
+          '<div class="ft-sign-links">' + nav + network + '</div><div class="ft-end">' + small + '</div>';
+      }
+      return '<div class="wrap ft-layout">' + body + '</div>';
     }
   });
 
@@ -903,7 +985,7 @@
         id: 'home', name: 'Home', sections: [
           make('header'), showcaseHero(), make('stats', { pad: 's' }), make('about'),
           make('services', { tone: 'tint' }), make('gallery', { variant: 'mosaic' }), make('quotes', { tone: 'dark', variant: 'portraits' }),
-          make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact', { variant: 'enquiry' }), make('footer', { tone: 'dark' })
+          make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact', { variant: 'enquiry' }), make('footer', { variant: 'booking', tone: 'dark' })
         ]
       }]
     };
@@ -941,10 +1023,10 @@
       q.sections.forEach(function (s) { if (!DEFS[s.type].pinned) far[s.id] = [q.id, b.ids[s.id]]; });
     });
     var nav = site.pages.length > 1 ? site.pages.map(function (q) { return { label: escT(q.name), href: '#page=' + q.id, on: q === pg }; }) : a.nav;
-    return { ids: a.ids, nav: nav, logo: site.logo, pages: pages, far: far, page: pg.id, rtl: rtl };
+    return { ids: a.ids, tpl: site.tpl, nav: nav, logo: site.logo, pages: pages, far: far, page: pg.id, rtl: rtl };
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, prepareHeroPictures: prepareHeroPictures, slideSeconds: slideSeconds, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, prepareHeroPictures: prepareHeroPictures, slideSeconds: slideSeconds, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, footerPhoto: footerPhoto, footerDestination: footerDestination, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
     templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();
