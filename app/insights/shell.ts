@@ -44,7 +44,6 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
     <div class="top-actions">
       <button class="live-chip" id="live-chip" data-view="live" title="GA4 active users in the last 30 minutes"><span class="pulse"></span><b id="live-chip-count">—</b><span class="live-label">GA4 · 30m</span></button>
       <span class="mode-chip ${demo ? 'is-demo' : ''}">${demo ? 'Sample data' : `${svg(icons.lock)}Private`}</span>
-      <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Toggle theme">${svg(icons.moon, 'i i-moon')}${svg(icons.sun, 'i i-sun')}</button>
       ${accountMenu(demo)}
     </div>
   </header>

@@ -48,7 +48,7 @@
     pages: ['Pages & content', 'Find the content people read, land on, and take action from.', 'Content'],
     journeys: ['Visitor journeys', 'Follow anonymous opted-in visits, current pages, actions and engagement as they arrive.', 'Live · website receipts'],
     enquiries: ['Enquiry inbox', 'Read website briefs, manage follow-up and browse your existing private response sheet.', 'Private · contact submissions'],
-    sources: ['Sources & settings', 'Connection status, reporting coverage, and the meaning behind each metric.', 'Configuration'],
+    sources: ['Tracking diagnostics', 'Connection status, reporting coverage, and the meaning behind each metric.', 'Configuration'],
   };
   const eventMeta = { lead_whatsapp: ['whatsapp', 'mint'], lead_email: ['mail', 'sky'], lead_phone: ['phone', 'peach'], lead_form: ['form', 'lilac'], cta_contact: ['cursor', 'lime'], file_download: ['download', 'pink'], share: ['cursor', 'sky'] };
   const state = { view: 'overview', days: 28, report: null, live: null, liveBusy: false, liveError: '', activity: null, activityBusy: false, activityError: '', compare: true, request: 0, controller: null, tables: {}, exporting: [], busy: false, charts: {}, animate: true };
@@ -109,7 +109,7 @@
     if (event.target.id === 'action-window') {state.actionWindow=event.target.value;render();}
   });
 
-  const shortNames = { overview: 'Overview', live: 'Live', insights: 'Insights', audience: 'Audience', traffic: 'Traffic', leads: 'Leads', seo: 'Search', pages: 'Pages', sources: 'Settings',journeys:'Journeys',enquiries:'Inbox' };
+  const shortNames = { overview: 'Overview', live: 'Live', insights: 'Insights', audience: 'Audience', traffic: 'Traffic', leads: 'Leads', seo: 'Search', pages: 'Pages', sources: 'Diagnostics',journeys:'Journeys',enquiries:'Inbox' };
   function navMarkup(short = false) {
     return Object.entries(views).map(([key, value], i) => `<button data-view="${key}" class="nav-item" aria-label="${e(value[0])}" title="${e(value[0])}${i<9?` (${i+1})`:``}" ${key === state.view ? 'aria-current="page"' : ''}>${icon(key)}<span>${short ? shortNames[key] : value[0]}</span>${badge(key)}<span class="nav-key" aria-hidden="true">${i<9?i+1:''}</span></button>`).join('');
   }
@@ -896,11 +896,7 @@
   $('#reset').addEventListener('click', () => { $('#country').value = ''; $('#device').value = ''; render(); load(); });
   $('#compare').addEventListener('change',event => { state.compare = event.target.checked; render(); });
   $('#refresh').addEventListener('click',()=>{if(state.view==='journeys'){loadJourneys();return;}if(state.view==='enquiries'){loadResponseSheet();return;}loadActivity(); loadLive(); if(!['live','journeys'].includes(state.view)) load(true); else toast('Live activity refreshed');});
-  $('#theme').addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('admin-theme', document.documentElement.dataset.theme); } catch {}
-  });
+
   $('#export').addEventListener('click',() => {
     if (['journeys','enquiries'].includes(state.view)) { const rows=state.exporting,keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+(/^[=+@\-\t\r]/.test(String(v??''))?"'":'')+String(v??'').replaceAll('"','""')+'"';const csv='﻿'+[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='hisanali-'+state.view+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
     const isLive = state.view === 'live';

@@ -67,6 +67,7 @@
   }
   function emit(event, detail = {}) {
     const item = { id: crypto.randomUUID(), event, occurred_at: new Date().toISOString(), page: page(), label: scrub(detail.label), target: detail.target || '', area: detail.area || 'content', device: device(), ...(session ? {consent:true, session_id:session,page_id:pageId,metadata:{...context(),...detail.metadata}} : {}) };
+    if (event === 'page_view' && session) item.metadata.brief_funnel = 1;
     if (event === 'page_view' && detail.visitStart) item.visit_start = true;
     if (detail.ownerContact) item.contact_scope = 'owner';
     touch();
@@ -107,10 +108,23 @@
       return ownerPhone(url.pathname.replace(/^\/|\/$/g,'')) ? 'lead_whatsapp' : '';
     return '';
   }
+  const contactPage = /^\/(?:ar\/)?contact(?:\/(?:index\.html)?)?$/.test(location.pathname);
+  let startedPage;
+  function startBrief() {
+    if (!session || !contactPage) return;
+    interaction();
+    if (startedPage === pageId) return;
+    startedPage = pageId;
+    emit('brief_start', {label:'Brief started', area:'form'});
+  }
+  if (contactPage) document.addEventListener('input', event => {
+    if (event.target.closest?.('[data-ct-composer] input, [data-ct-composer] textarea, #project-brief [name]')) startBrief();
+  }, true);
   function click(event) {
     const el = event.target?.closest?.(controls);
     if (!el?.tagName || el.closest('[data-analytics-ignore]')) return;
     let url; try { if (el.matches('a[href]')) url = new URL(el.getAttribute('href'), location.href); } catch {}
+    if (contactPage && el.matches('[data-ct-composer] .ct-quick-btn')) startBrief();
     const owner = contactClick(url);
     const shareMethod = el.hasAttribute('data-gx-wa') ? 'WhatsApp' : el.hasAttribute('data-gx-mail') ? 'Email' : el.hasAttribute('data-gx-link') ? 'Copy link' : '';
     let name = owner || 'site_click';
@@ -136,6 +150,7 @@
   }, true);
   document.addEventListener('submit', event => {
     if (!event.target.matches?.('form') || event.target.closest('[data-analytics-ignore]')) return;
+    if (event.target.id === 'project-brief') startBrief();
     emit('form_submit', { label: 'Form submission attempt', area: 'form' });
   }, true);
   document.addEventListener('portfolio:lead-submitted', () => emit('lead_form', { label: 'Contact brief sent', area: 'form' }));
@@ -190,6 +205,7 @@
       preference={allowed:choice==='allow',at:Date.now()};try{localStorage.setItem(preferenceKey,JSON.stringify(preference));}catch{}
       if(preference.allowed){if(!session){startSession();lastTick=Date.now();wasVisible=!document.hidden;emit('page_view',{label:'Analytics enabled'});}}
       else{session=null;try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem('portfolio-journey-entry');}catch{}entry=null;}
+      document.dispatchEvent(new Event('portfolio:journey-preference'));
       panel.hidden=true;opener.setAttribute('aria-expanded','false');opener.focus();
     });
   }

@@ -7,3 +7,12 @@ if (navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches) {
     document.addEventListener(type, event => event.preventDefault(), { passive: false });
   }
 }
+
+// Installed apps and older test notifications may still open the original settings anchor.
+if (/^\/admin\/?$/.test(location.pathname) && location.hash === '#visit-alerts') {
+  const destination = new URL(location.href);
+  if (destination.searchParams.get('view') !== 'settings') {
+    destination.searchParams.set('view', 'settings');
+    location.replace(destination.href);
+  }
+}

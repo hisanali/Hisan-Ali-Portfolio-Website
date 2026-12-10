@@ -15,6 +15,7 @@
     link: '<path d="m10 7 2-2a4 4 0 0 1 6 6l-3 3M14 17l-2 2a4 4 0 0 1-6-6l3-3m0 6 6-6"/>',
     sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    settings: '<path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
     theme: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>',
     logout: '<path d="M9 4H4v16h5m0-8h12m-4-4 4 4-4 4"/>',
     refresh: '<path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/>',
@@ -50,14 +51,7 @@
     closeMenu();
     $('investigate').focus();
   });
-  $('theme').onclick = () => {
-    const root = document.documentElement,
-      dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try {
-      localStorage.setItem('admin-theme', root.dataset.theme);
-    } catch {}
-  };
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !document.querySelector('dialog[open]') && $('sidebar').classList.contains('open')) {
       closeMenu();
@@ -110,11 +104,11 @@
   function quoteValue(row) {
     return new Intl.NumberFormat('en-GB', {style:'currency', currency:row.quote_currency, currencyDisplay:'code'}).format(row.quote_amount);
   }
-  function quoteDate(value) {
+  function calendarDate(value) {
     return new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}).format(new Date(value + 'T12:00:00Z'));
   }
   function sortQuotes(a, b) {
     return a.quote_sent_on.localeCompare(b.quote_sent_on) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
   }
-  window.portfolioWorkspace = { quoteValue, quoteDate, sortQuotes, icon, closeMenu, matchesDemoScope, recordedOutcome, downloadCsv };
+  window.portfolioWorkspace = { quoteValue, calendarDate, quoteDate:calendarDate, sortQuotes, icon, closeMenu, matchesDemoScope, recordedOutcome, downloadCsv };
 })();

@@ -25,7 +25,7 @@ self.addEventListener('notificationclick', event => {
   const {kind,id} = event.notification.data || {};
   let path = '/admin/?view=report&report=live';
   if (kind === 'enquiry' || kind === 'followup') path = '/admin/?view=enquiries' + (enquiryId(id) ? '&receipt=' + id : '');
-  if (kind === 'test') path = '/admin/#visit-alerts';
+  if (kind === 'test') path = '/admin/?view=settings#visit-alerts';
   const destination = new URL(path, self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});

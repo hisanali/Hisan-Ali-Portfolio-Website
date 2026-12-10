@@ -1174,7 +1174,7 @@ self.addEventListener('notificationclick', event => {
   const {kind,id} = event.notification.data || {};
   let path = '/admin/?view=report&report=live';
   if (kind === 'enquiry' || kind === 'followup') path = '/admin/?view=enquiries' + (enquiryId(id) ? '&receipt=' + id : '');
-  if (kind === 'test') path = '/admin/#visit-alerts';
+  if (kind === 'test') path = '/admin/?view=settings#visit-alerts';
   const destination = new URL(path, self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
@@ -1239,7 +1239,8 @@ var destinations = [
   ["overview", "Overview", '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'],
   ["enquiries", "Enquiries", '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
   ["followups", "Follow-ups", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
-  ["live", "Live activity", '<path d="M2 12h5l3-7 4 14 3-7h5"/>']
+  ["live", "Live activity", '<path d="M2 12h5l3-7 4 14 3-7h5"/>'],
+  ["settings", "Settings", '<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>']
 ];
 function mobileNavigation(demo, current) {
   const home = "/admin/" + (demo ? "?demo=1" : "");
@@ -1318,7 +1319,7 @@ function responseHeaders(contentType = "application/json; charset=utf-8") {
 var escapeHtml = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function accountMenu(demo) {
   const suffix = demo ? "&amp;demo=1" : "";
-  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/portrait-sm.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=sources${suffix}">Connections</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
+  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/portrait-sm.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=settings${suffix}">Settings</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
 }
 
 // app/insights/workspace-shell.ts
@@ -1330,18 +1331,19 @@ function workspaceStart(mode, view) {
     followups: "Follow-ups",
     overview: "Overview",
     connections: "Connections",
-    sheet: "Response sheet"
+    sheet: "Response sheet",
+    settings: "Settings"
   }[view];
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
-  const asset = view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
+  const asset = view === "settings" ? "settings" : view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
 <aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${active("connections")} href="${link("sources")}"><i data-icon="link"></i>Connections</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${view === "connections" ? 'class="active"' : active("settings")} href="${link("settings")}"><i data-icon="settings"></i>Settings</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
-${mobileNavigation(demo, view)}
-<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : view === "connections" || view === "sheet" ? "Fictional data" : "Fictional enquiries" : "Private workspace"}</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme"><i data-icon="theme"></i></button>${accountMenu(demo)}</div></header>
+${mobileNavigation(demo, view === "connections" ? "settings" : view)}
+<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : ["settings", "connections", "sheet"].includes(view) ? "Preview" : "Fictional enquiries" : "Private workspace"}</span>${accountMenu(demo)}</div></header>
 `;
 }
 
@@ -1816,13 +1818,7 @@ function overviewShell(mode) {
 <section class="quote-queue" aria-labelledby="quotes-title"><div class="quote-heading"><h2 id="quotes-title">Quotes awaiting a decision</h2><a id="quotes-all" href="/admin/?view=enquiries&amp;filter=quotes${suffix}">View all</a></div><div id="quote-list" aria-busy="true"><p>Loading\u2026</p></div></section></section>
 <section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref("live", demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
 <p class="recent-window">Last 30 minutes \xB7 Oman time</p><ul id="recent-page-list" aria-busy="true"><li>Loading page views\u2026</li></ul></section>
-<details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Mobile notifications<span>Manage</span></summary><div><p id="alerts-status" role="status">Choose which alerts reach this device.</p>
-<fieldset id="alerts-options" hidden><legend class="sr">Notifications on this device</legend>
-<label><input type="checkbox" data-pref="enquiries"><span>New enquiries<small>Open the submitted brief.</small></span></label>
-<label><input type="checkbox" data-pref="followups"><span>Follow-ups due<small>From 9:00 AM on the due date, Oman time.</small></span></label>
-<label><input type="checkbox" data-pref="visits"><span>Website visits<small>Open Live Activity.</small></span></label>
-<label><input type="checkbox" data-pref="quiet"><span>Quiet hours<small>10:00 PM\u20138:00 AM Oman. Enquiry and follow-up alerts wait. Visit alerts are muted.</small></span></label></fieldset>
-<button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
+
 </div>
 <div class="overview-lists">
 <section class="signal-panel search-summary" aria-labelledby="search-title"><h2 id="search-title">Search Console</h2><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
@@ -1833,8 +1829,9 @@ function overviewShell(mode) {
 <section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><small>Latest status change per brief in this period.</small></section>
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
+<section class="brief-funnel" aria-labelledby="funnel-title"><div class="report-subhead"><h2 id="funnel-title">Contact form funnel</h2></div><div id="brief-funnel" aria-busy="true"><p>Loading measured visits\u2026</p></div><p class="list-footnote">Each opted-in visit counts once per step. A received brief counts when the visitor links it to that visit. Up to 30 days of activity are available.</p></section>
 <section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
-<span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js?v=2"></script></body></html>`;
+<span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
 }
 
 // desk/find.json
@@ -2248,6 +2245,19 @@ async function recentPageViews(demo) {
     title: contentItems.get(page)?.title || (page === "/" ? "Home" : "")
   })) };
 }
+async function briefFunnel(period, demo) {
+  if (demo) {
+    const scale = period.days === 7 ? 1 : 4;
+    return [
+      { device: "mobile", visits: 36, contact: 12, started: 5, received: 2 },
+      { device: "desktop", visits: 22, contact: 9, started: 5, received: 3 },
+      { device: "tablet", visits: 4, contact: 2, started: 1, received: 0 }
+    ].map((row) => ({ device: row.device, visits: row.visits * scale, contact: row.contact * scale, started: row.started * scale, received: row.received * scale }));
+  }
+  const response = await portfolioRestResponse("rpc/portfolio_brief_funnel", "POST", { p_start: period.start, p_end: period.end });
+  if (!response.ok) throw new Error("Contact funnel unavailable");
+  return await response.json();
+}
 
 // app/insights/content.ts
 var receiptArgs = (period) => ({
@@ -2603,6 +2613,27 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <div class="toast" id="toast" role="status"></div></body></html>`;
 }
 
+// app/insights/settings-shell.ts
+function settingsShell(mode) {
+  const suffix = mode === "demo" ? "&amp;demo=1" : "";
+  return workspaceStart(mode, "settings") + `
+<div class="heading"><h1>Settings</h1></div>
+<div class="settings-list">
+<section id="visit-alerts" aria-labelledby="notification-title"><h2 id="notification-title">Mobile notifications</h2>
+<p id="alerts-status" role="status">Checking this device\u2026</p>
+<fieldset id="alerts-options" hidden><legend class="sr">Notifications on this device</legend>
+<label><input type="checkbox" data-pref="enquiries"><span>New enquiries<small>Open the submitted brief.</small></span></label>
+<label><input type="checkbox" data-pref="followups"><span>Follow-ups due<small>From 9:00 AM on the due date, Oman time.</small></span></label>
+<label><input type="checkbox" data-pref="visits"><span>Website visits<small>Open Live Activity.</small></span></label>
+<label><input type="checkbox" data-pref="quiet"><span>Quiet hours<small>10:00 PM\u20138:00 AM Oman. Enquiry and follow-up alerts wait. Visit alerts are muted.</small></span></label></fieldset>
+<button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button>
+<button type="button" class="secondary" id="alerts-retry" hidden>Check again</button></section>
+<section><h2>Appearance</h2><label for="admin-theme-choice">Theme on this device</label>
+<select id="admin-theme-choice"><option value="system">Use device setting</option><option value="light">Light</option><option value="dark">Dark</option></select></section>
+<section><h2>Connections</h2><p>Check Google Analytics, Search Console, enquiry storage and the response sheet.</p><a class="settings-link" href="/admin/?view=sources${suffix}">Manage connections <i data-ui-arrow="right" aria-hidden="true"></i></a></section>
+</div></main></div><script defer src="/insights/visit-alerts.js?v=3"></script></body></html>`;
+}
+
 // app/insights/inbox.ts
 var inboxPageSize = 25;
 var statuses = {
@@ -2836,7 +2867,6 @@ function app(options) {
     <div class="top-actions">
       <button class="live-chip" id="live-chip" data-view="live" title="GA4 active users in the last 30 minutes"><span class="pulse"></span><b id="live-chip-count">\u2014</b><span class="live-label">GA4 \xB7 30m</span></button>
       <span class="mode-chip ${demo ? "is-demo" : ""}">${demo ? "Sample data" : `${svg(icons.lock)}Private`}</span>
-      <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Toggle theme">${svg(icons.moon, "i i-moon")}${svg(icons.sun, "i i-sun")}</button>
       ${accountMenu(demo)}
     </div>
   </header>
@@ -2901,6 +2931,7 @@ async function GET(request, { params }) {
   if (!route) {
     const mode = demo ? "demo" : session ? "live" : "login";
     const view = url.searchParams.get("view");
+    if (mode !== "login" && view === "settings") return new Response(settingsShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
     if (mode !== "login" && ["sources", "connections", "sheet"].includes(view || "")) {
       const html2 = view === "sheet" ? sheetShell(mode) : connectionsShell(mode);
       return new Response(html2, { headers: responseHeaders("text/html; charset=utf-8") });
@@ -2973,6 +3004,20 @@ async function GET(request, { params }) {
       response.headers.append("Set-Cookie", cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
     }
     return response;
+  }
+  if (route === "brief-funnel") {
+    if (!demo && !session) return json({ error: "Sign in to see the contact funnel." }, 401);
+    let period;
+    try {
+      period = contentPeriod(url);
+    } catch {
+      return json({ error: "Invalid reporting period." }, 400);
+    }
+    try {
+      return json({ period, rows: await briefFunnel(period, demo) });
+    } catch {
+      return json({ error: "Contact funnel unavailable." }, 503);
+    }
   }
   if (route === "quotes") {
     if (!demo && !session) return json({ error: "Sign in to see pending quotes." }, 401);

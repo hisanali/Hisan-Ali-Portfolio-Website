@@ -282,7 +282,7 @@
     if (!rows.length) list.append(element('p',latest ? 'No enquiries received yet.' : 'No replies or follow-ups due.'));
   }
   function renderQuotes(data) {
-    const { quoteValue, quoteDate, sortQuotes } = window.portfolioWorkspace;
+    const { quoteValue, calendarDate, sortQuotes } = window.portfolioWorkspace;
     const rows = demo ? previewRows(data.rows, data.today).filter(r => r.quote_sent_on && ['new','read','contacted','qualified'].includes(r.status)).sort(sortQuotes) : data.rows;
     const list = $('quote-list');
     list.replaceChildren();
@@ -293,11 +293,35 @@
       link.href = adminLink({view:'enquiries', receipt:row.id});
       const person = element('b', row.name || row.details?.name || row.subject || row.details?.subject || 'Enquiry');
       person.dir = 'auto';
-      const timing = 'Sent ' + quoteDate(row.quote_sent_on) + (row.due_on ? ' · Follow-up ' + quoteDate(row.due_on) : '');
+      const timing = 'Sent ' + calendarDate(row.quote_sent_on) + (row.due_on ? ' · Follow-up ' + calendarDate(row.due_on) : '');
       link.append(person, element('strong', quoteValue(row)), element('small', timing));
       list.append(link);
     }
     if (!count) list.append(element('p', 'No quotes awaiting a decision.'));
+  }
+  function renderFunnel({rows, period}) {
+    const panel = $('brief-funnel');
+    panel.replaceChildren();
+    if (!rows.some(row => row.visits > 0)) {
+      panel.append(element('p', 'No measured visits in this period. Counts begin with the new contact form tracking.'));
+      return;
+    }
+    const byDevice = new Map(rows.map(row => [row.device, row]));
+    const devices = ['mobile','desktop','tablet'];
+    const table = element('table');
+    const caption = table.createCaption();
+    caption.textContent = 'Consented visits · ' + window.portfolioWorkspace.calendarDate(period.start) + ' – ' + window.portfolioWorkspace.calendarDate(period.end);
+    const head = table.createTHead().insertRow();
+    for (const text of ['Step','Mobile','Desktop','Tablet']) {
+      const th = element('th', text); th.scope = 'col'; head.append(th);
+    }
+    const body = table.createTBody();
+    for (const [key, title] of [['visits','Measured visits'],['contact','Reached Contact'],['started','Started brief'],['received','Received brief']]) {
+      const row = body.insertRow();
+      const heading = element('th', title); heading.scope = 'row'; row.append(heading);
+      for (const device of devices) row.insertCell().textContent = (byDevice.get(device)?.[key] ?? 0).toLocaleString('en-GB');
+    }
+    panel.append(table);
   }
   async function loadList(id, endpoint, params, controller, render, errorText) {
     const list = $(id);
@@ -436,6 +460,7 @@
     loadQueue();
     $('quotes-all').textContent = 'View all';
     loadList('quote-list', 'quotes', demo ? 'demo=1' : '', controller, renderQuotes, 'Quotes unavailable. Refresh to retry.');
+    loadList('brief-funnel', 'brief-funnel', query, controller, renderFunnel, 'Contact funnel unavailable. Refresh to retry.');
     loadList('top-pages-list', 'top-pages', query, controller, renderPages, 'Page attribution unavailable. Refresh to retry.');
     try {
       const response = await fetch('/admin/overview/?' + query, {

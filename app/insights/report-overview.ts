@@ -41,3 +41,17 @@ export async function recentPageViews(demo: boolean) {
     page, device, os: os || null, received_at, title: contentItems.get(page)?.title || (page === '/' ? 'Home' : ''),
   })) };
 }
+
+export async function briefFunnel(period: ReturnType<typeof contentPeriod>, demo: boolean) {
+  if (demo) {
+    const scale = period.days === 7 ? 1 : 4;
+    return [
+      {device:'mobile', visits:36, contact:12, started:5, received:2},
+      {device:'desktop', visits:22, contact:9, started:5, received:3},
+      {device:'tablet', visits:4, contact:2, started:1, received:0},
+    ].map(row => ({device:row.device, visits:row.visits*scale, contact:row.contact*scale, started:row.started*scale, received:row.received*scale}));
+  }
+  const response = await portfolioRestResponse('rpc/portfolio_brief_funnel', 'POST', {p_start:period.start, p_end:period.end});
+  if (!response.ok) throw new Error('Contact funnel unavailable');
+  return await response.json();
+}

@@ -10,6 +10,21 @@
   const draft = params.get('draft') || params.get('brief') || (params.get('diagnostic') ? 'أكملت فحص التسويق. نتيجتي: ' + params.get('diagnostic') : '');
   if (draft) form.elements.message.value = draft.slice(0, form.elements.message.maxLength);
   const id = crypto.randomUUID();
+  const link = document.createElement('input');
+  link.type = 'checkbox';
+  const choice = document.createElement('label');
+  choice.setAttribute('data-analytics-private', '');
+  choice.append(link, 'اختياري: إرفاق رحلة تصفّحي المجهولة بهذا الطلب.');
+  button.before(choice);
+  function syncChoice() {
+    choice.hidden = !window.portfolioJourney?.session();
+    choice.style.display = choice.hidden ? 'none' : 'flex';
+    link.style.width = 'auto';
+    if (choice.hidden) link.checked = false;
+  }
+  syncChoice();
+  window.addEventListener('load', syncChoice);
+  document.addEventListener('portfolio:journey-preference', syncChoice);
   button.disabled = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -26,8 +41,9 @@
     button.disabled = true;
     status.textContent = 'جارٍ إرسال طلبك…';
     try {
+      const session = link.checked ? window.portfolioJourney?.session() : null;
       const response = await fetch('/api/contact-enquiry/', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...data, ...window.portfolioEnquiry.context(), id})
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...data, ...window.portfolioEnquiry.context(), id, link_journey: !!session, session_id: session || null})
       });
       const receipt = response.ok && await response.json();
       if (!receipt.received || receipt.id !== id) throw new Error('Missing receipt');

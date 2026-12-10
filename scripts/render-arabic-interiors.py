@@ -156,7 +156,7 @@ for market in ('contact', 'uae', 'ksa', 'qatar', 'kuwait', 'bahrain'):
             for item in data[group]:
                 item['label'] = data['copy'].get(item['label'], item['label'])
         main = main[:chat_data.start(2)] + json.dumps(data, ensure_ascii=False) + main[chat_data.end(2):]
-        main = main.replace('</main>', '<script src="/ar/contact/brief.js?v=4" defer></script></main>')
+        main = main.replace('</main>', '<script src="/ar/contact/brief.js?v=5" defer></script></main>')
         styles = ['/desk/pages.css?v=20261213-1', '/desk/contact.css?v=20261211-2']
         scripts = ['/contact-studio.js?v=15']
     else:

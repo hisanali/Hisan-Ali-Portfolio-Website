@@ -7,6 +7,7 @@
   if (!options) return;
   const controls = Array.from(options.querySelectorAll('[data-pref]'));
   const test = document.getElementById('alerts-test');
+  const retry = document.getElementById('alerts-retry');
   let registration, subscription, key, busy = false, ready = false;
   const defaults = {visits:false, enquiries:false, followups:false, quiet:false};
   let preferences = {...defaults};
@@ -25,11 +26,11 @@
   function render(message) {
     const denied = 'Notification' in window && Notification.permission === 'denied';
     status.textContent = denied ? 'Notifications are blocked. Allow them in this device’s notification settings.' : message;
-    options.hidden = !ready;
+    options.hidden = !ready && document.body.dataset.mode !== 'demo';
     for (const control of controls) {
       const topic = control.dataset.pref;
       control.checked = preferences[topic];
-      control.disabled = busy || (denied && !preferences[topic]) || (topic === 'quiet' && !anyTopic(preferences));
+      control.disabled = !ready || busy || (denied && !preferences[topic]) || (topic === 'quiet' && !anyTopic(preferences));
     }
     test.hidden = !ready || !anyTopic(preferences) || denied;
     test.disabled = busy;
@@ -37,14 +38,14 @@
   async function waitForAdminWorker(worker) {
     if (worker.active?.state === 'activated') return;
     const starting = worker.installing || worker.waiting || worker.active;
-    if (!starting) throw Error('The alert service could not start. Reopen Notifications to retry.');
+    if (!starting) throw Error('The alert service could not start. Tap Check again to retry.');
     await new Promise((resolve, reject) => {
       const finish = error => {
         clearTimeout(timer);
         starting.removeEventListener('statechange', changed);
         if (error) reject(error); else resolve();
       };
-      const failed = () => finish(Error('The alert service could not start. Reopen Notifications to retry.'));
+      const failed = () => finish(Error('The alert service could not start. Tap Check again to retry.'));
       const changed = () => {
         if (starting.state === 'activated') finish();
         else if (starting.state === 'redundant') failed();
@@ -55,7 +56,8 @@
     });
   }
   async function setup() {
-    if (!panel.open || busy) return;
+    if (busy) return;
+    retry.hidden = true;
     ready = false;
     if (document.body.dataset.mode === 'demo') return render('Enable mobile notifications in your signed-in admin.');
     if (appleMobile && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches)
@@ -74,11 +76,11 @@
       preferences = {...defaults,...saved.preferences};
       ready = true;
       status.textContent = 'Choose which alerts reach this device.';
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { status.textContent = error.message; retry.hidden = false; }
     finally { busy = false; render(status.textContent); }
   }
-  panel.addEventListener('toggle', setup);
-  if (location.hash === '#visit-alerts') panel.open = true;
+  retry.addEventListener('click', setup);
+  setup();
   options.addEventListener('change', async event => {
     const control = event.target;
     if (busy || !ready || !control.dataset.pref) return;

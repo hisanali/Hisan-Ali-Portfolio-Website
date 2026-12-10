@@ -3,7 +3,7 @@ import { visitWorker } from '../../insights/visit-worker';
 import { connectionsShell, sheetShell } from '../../insights/manage-shell';
 import { checkConnections, connectionSelection, demoSheet, needsGoogle } from '../../insights/connections';
 import { overviewShell } from '../../insights/overview-shell';
-import { recentPageViews, reportOverview } from '../../insights/report-overview';
+import { briefFunnel, recentPageViews, reportOverview } from '../../insights/report-overview';
 import { reportItems } from '../../insights/report-directory';
 import { contentItems, contentPeriod } from '../../insights/content-catalog';
 import { contentLibrary, itemMetrics, topEnquiryPages } from '../../insights/content';
@@ -17,6 +17,7 @@ import { demoActivity, demoJourneys, demoEnquiries } from '../../insights/journe
 import { loadEnquiries, updateEnquiry, loadSheet } from '../../insights/enquiries';
 import { muscatDate, enquiryHistory, saveWorkflow, WorkflowError } from '../../insights/followups';
 import { inboxShell } from '../../insights/inbox-shell';
+import { settingsShell } from '../../insights/settings-shell';
 import { attentionRows, pendingQuotes, inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
 
@@ -51,6 +52,7 @@ export async function GET(request: Request, { params }: Params) {
   if (!route) {
     const mode = demo ? 'demo' : session ? 'live' : 'login';
     const view = url.searchParams.get('view');
+    if (mode !== 'login' && view === 'settings') return new Response(settingsShell(mode), {headers:responseHeaders('text/html; charset=utf-8')});
     if (mode !== 'login' && ['sources', 'connections', 'sheet'].includes(view || '')) {
       const html = view === 'sheet' ? sheetShell(mode) : connectionsShell(mode);
       return new Response(html, { headers: responseHeaders('text/html; charset=utf-8') });
@@ -118,6 +120,13 @@ export async function GET(request: Request, { params }: Params) {
       response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), remaining));
     }
     return response;
+  }
+  if (route === 'brief-funnel') {
+    if (!demo && !session) return json({error:'Sign in to see the contact funnel.'}, 401);
+    let period;
+    try { period = contentPeriod(url); } catch { return json({error:'Invalid reporting period.'}, 400); }
+    try { return json({period, rows:await briefFunnel(period, demo)}); }
+    catch { return json({error:'Contact funnel unavailable.'}, 503); }
   }
   if (route === 'quotes') {
     if (!demo && !session) return json({error:'Sign in to see pending quotes.'}, 401);

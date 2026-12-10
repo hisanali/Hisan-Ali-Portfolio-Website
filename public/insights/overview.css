@@ -329,24 +329,15 @@
 .glance-card .icon, .due-link .icon { width: 17px; height: 17px; }
 .glance-card:hover small, .due-link:hover span { text-decoration: underline; }
 .overview-focus { align-items: start; margin-block: 12px 20px; }
-.traffic-head, .due-link, .visit-settings summary { display: flex; align-items: center; gap: 8px; }
+.traffic-head, .due-link { display: flex; align-items: center; gap: 8px; }
 .traffic-head { justify-content: space-between; flex-wrap: wrap; }
-.traffic-head span, .visit-settings summary > span { font-size: 12px; color: var(--muted); }
+.traffic-head span { font-size: 12px; color: var(--muted); }
 .traffic-head h2, .search-summary h2 { font: 620 20px/1.15 var(--display); letter-spacing: -.035em; margin: 0; }
 .traffic-summary .signal-period, .search-summary .signal-period { margin: 0; }
 .priority-enquiries { grid-column: 2; grid-row: 1 / 4; min-width: 0; }
 .priority-enquiries .report-subhead, .overview-lists .report-subhead { margin-top: 0; }
 .due-link { min-height: 44px; color: var(--blue); text-decoration: none; padding: 4px 2px; }
 .due-link b { margin-inline-start: auto; }
-.visit-settings { grid-column: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.visit-settings summary { list-style: none; min-height: 44px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
-.visit-settings summary::-webkit-details-marker { display: none; }
-.visit-settings summary svg { width: 18px; height: 18px; color: var(--blue); }
-.visit-settings summary > span { margin-left: auto; }
-.visit-settings > div { border-top: 1px solid var(--line); padding: 12px 14px; }
-.visit-settings p { margin: 0; font-size: 14px; }
-.visit-settings button { min-height: 44px; margin-top: 8px; }
-.visit-settings [hidden] { display: none; }
 .overview-lists { align-items: start; }
 @media(max-width: 735px) {
   .glance-grid { gap: 8px; }
@@ -427,12 +418,6 @@
   #attention-list .queue-symbol { flex-basis: 30px; height: 32px; }
 }
 
-#alerts-options { padding: 0; margin: 8px 0 0; border: 0; }
-#alerts-options label { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 6px 0; cursor: pointer; }
-#alerts-options label + label { border-top: 1px solid var(--line); }
-#alerts-options input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--blue); }
-#alerts-options span { font-size: 14px; font-weight: 600; }
-#alerts-options small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
 
 #add-enquiry { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 13px; white-space: nowrap; }
 .reports-head .overview-controls { margin-inline-start: auto; }
@@ -479,3 +464,10 @@
 #quote-list strong { font-size: .87rem; font-variant-numeric: tabular-nums; }
 #quote-list small { grid-column: 1 / -1; }
 #quote-list small, #quote-list p { color: var(--muted); }
+
+.brief-funnel table { width: 100%; max-width: 720px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.brief-funnel caption { text-align: start; padding-bottom: 8px; font-size: .8rem; color: var(--muted); }
+.brief-funnel th, .brief-funnel td { padding: 9px 6px; border-bottom: 1px solid var(--line); text-align: end; overflow-wrap: anywhere; }
+.brief-funnel th:first-child { text-align: start; padding-left: 0; }
+.brief-funnel thead { color: var(--muted); font-size: .8rem; }
+@media(max-width:480px) { .brief-funnel table { table-layout: fixed; font-size: .87rem; } .brief-funnel th:first-child { width: 36%; } }

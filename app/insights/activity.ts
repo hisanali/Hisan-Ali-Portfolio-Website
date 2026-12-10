@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-const kinds = new Set(['page_view', 'site_click', 'share', 'control_change', 'form_submit', 'lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form', 'cta_contact', 'file_download', 'heartbeat', 'scroll_depth', 'page_exit', 'rage_click']);
+const kinds = new Set(['page_view', 'site_click', 'share', 'control_change', 'brief_start', 'form_submit', 'lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form', 'cta_contact', 'file_download', 'heartbeat', 'scroll_depth', 'page_exit', 'rage_click']);
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const limits = new Map<string, { count: number; expires: number }>();
 export function cleanText(value: unknown, max = 100) {
@@ -21,7 +21,9 @@ export function sanitizeEvent(value: unknown) {
   const consented = v.consent === true && uuid(v.session_id) && uuid(v.page_id);
   const source = v.metadata && typeof v.metadata === 'object' ? v.metadata as Record<string, unknown> : {};
   const metadata: Record<string, unknown> = {};
+  if (v.event === 'brief_start' && (!consented || !/^\/(?:ar\/)?contact(?:\/(?:index\.html)?)?$/.test(pathname))) return null;
   if (consented) {
+    if (v.event === 'page_view' && source.brief_funnel === 1) metadata.brief_funnel = 1;
     for (const key of ['browser', 'os', 'language', 'source', 'campaign', 'medium', 'referrer', 'city', 'country', 'region']) metadata[key] = cleanText(source[key], 80).split(/[?#]/)[0];
     metadata.state = ['active','idle','away'].includes(String(source.state)) ? source.state : 'active';
     for (const [key, max] of [['active_seconds',30],['scroll',100]] as const) if (typeof source[key] === 'number' && Number.isFinite(source[key])) metadata[key] = Math.min(max, Math.max(0, source[key]));
@@ -30,7 +32,7 @@ export function sanitizeEvent(value: unknown) {
   const occurred = Date.parse(String(v.occurred_at || ''));
   if (Number.isFinite(occurred) && occurred <= Date.now()+5000 && occurred >= Date.now()-300000) metadata.occurred_at = new Date(occurred).toISOString();
   // Anonymous session IDs are opt-in; never accept raw IPs, arbitrary metadata or form values.
-  return { session_id: consented ? v.session_id : null, page_id: consented ? v.page_id : null, metadata, id: v.id, event_name: v.event, page: pathname, label: cleanText(v.label), target: cleanText(v.target, 240).split(/[?#]/)[0], area: ['header', 'footer', 'form', 'content'].includes(String(v.area)) ? v.area : 'content', device: ['mobile', 'tablet', 'desktop'].includes(String(v.device)) ? v.device : 'desktop' };
+  return { session_id: consented ? v.session_id : null, page_id: consented ? v.page_id : null, metadata, id: v.id, event_name: v.event, page: pathname, label: v.event === 'brief_start' ? 'Brief started' : cleanText(v.label), target: v.event === 'brief_start' ? '' : cleanText(v.target, 240).split(/[?#]/)[0], area: ['header', 'footer', 'form', 'content'].includes(String(v.area)) ? v.area : 'content', device: ['mobile', 'tablet', 'desktop'].includes(String(v.device)) ? v.device : 'desktop' };
 }
 export async function database(rpc: string, body: object) {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;

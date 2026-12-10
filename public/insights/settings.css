@@ -1,0 +1,15 @@
+.settings-list { display: grid; gap: 16px; max-width: 660px; }
+.settings-list section { padding: clamp(14px,3vw,24px); min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow-wrap: anywhere; }
+.settings-list h2 { margin: 0 0 8px; font: 650 1.2rem/1.25 var(--display); }
+.settings-list p, .settings-list small { color: var(--muted); }
+.settings-list p { margin: 0 0 10px; }
+.settings-list button, .settings-link, #admin-theme-choice { min-height: 44px; }
+.settings-list [hidden] { display: none; }
+#alerts-options { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+#alerts-options label { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 48px; cursor: pointer; }
+#alerts-options label + label { border-top: 1px solid var(--line); }
+#alerts-options input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
+#alerts-options span { font-weight: 600; }
+#alerts-options small { display: block; font-size: .8rem; font-weight: 400; margin-top: 2px; }
+.settings-list label[for] { display: block; margin: 12px 0 4px; }
+.settings-link { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-weight: 600; }

@@ -7,6 +7,7 @@ const destinations = [
   ['enquiries', 'Enquiries', '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
   ['followups', 'Follow-ups', '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
   ['live', 'Live activity', '<path d="M2 12h5l3-7 4 14 3-7h5"/>'],
+  ['settings', 'Settings', '<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>'],
 ] as const;
 
 export function mobileNavigation(demo: boolean, current?: string | null) {

@@ -137,3 +137,23 @@ test('records coarse device type across screen sizes and includes OS only for op
   }
  }
 });
+
+test('a brief start requires consent and carries no field values',async()=>{
+  for(const consent of [false,true]){
+    const b=browser('/ar/contact/',consent);
+    await new Promise(setImmediate);
+    const edit={target:{closest:()=>({})}};
+    b.listeners.input(edit); b.listeners.input(edit);
+    await new Promise(setImmediate);
+    const starts=b.events.filter(e=>e.event==='brief_start');
+    assert.equal(starts.length,consent?1:0);
+    assert.equal(sanitizeEvent(b.events[0]).metadata.brief_funnel,consent?1:undefined);
+    if(consent){
+      const raw={...starts[0],label:'Private message',target:'Private value'};
+      const saved=sanitizeEvent(raw);
+      assert.equal(saved.label,'Brief started');assert.equal(saved.target,'');
+      assert.equal(sanitizeEvent({...raw,consent:false}),null);
+      assert.equal(sanitizeEvent({...raw,page:'/services/'}),null);
+    }
+  }
+});
