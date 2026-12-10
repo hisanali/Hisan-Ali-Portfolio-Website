@@ -31,6 +31,8 @@
     "test:home": "node scripts/hometest.mjs",
     "test:recovery": "node scripts/recoverytest.mjs",
     "test:save": "node scripts/savetest.mjs",
+    "test:traffic-entry": "node scripts/trafficentrytest.mjs",
+    "test:street-access": "node scripts/streetaccesstest.mjs",
     "test:driveway": "node scripts/drivewaytest.mjs",
     "test:shop-life": "node scripts/shoplifetest.mjs",
     "test:street-details": "node scripts/streetdetailtest.mjs",

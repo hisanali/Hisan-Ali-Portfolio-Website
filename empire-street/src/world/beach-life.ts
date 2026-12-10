@@ -3,6 +3,7 @@ import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { ballCourt, beachFamilies, buildBeachfront, lookout, sandcastle } from '../gfx/beachfront';
 import type { AABB } from './nav';
+import { beachBenches, beachBenchZ } from '../config/rest';
 
 const { sin, cos, PI } = Math,
   tau = 2 * PI;
@@ -60,6 +61,13 @@ export const beachFurnitureObstacles: AABB[] = [
   { x0: lookout.x - 0.61, x1: lookout.x + 0.61, z0: lookout.z - 0.56, z1: lookout.z + 0.81 },
   { x0: 251.62, x1: 253.56, z0: -20.44, z1: -19.95 },
   ...beachFamilies.map((f) => ({ x0: f.x - 1.3, x1: f.x - 1.14, z0: f.z - 1.06, z1: f.z - 0.9 })),
+];
+
+// Cars can pass along the sand around the benches, families and sandcastle.
+export const beachCarObstacles: AABB[] = [
+  ...beachFamilies.map(f => ({x0:f.x-1.55, x1:f.x+1.55, z0:f.z-1.18, z1:f.z+1.18})),
+  ...beachBenches.map(x => ({x0:x-.88, x1:x+.88, z0:beachBenchZ-.33, z1:beachBenchZ+.33})),
+  {x0:sandcastle.x-.86, x1:sandcastle.x+.86, z0:sandcastle.z-.65, z1:sandcastle.z+.65},
 ];
 
 export class BeachLife {

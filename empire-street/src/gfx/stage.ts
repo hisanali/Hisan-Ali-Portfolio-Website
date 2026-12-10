@@ -74,6 +74,8 @@ export class Stage {
   yaw = VIEW_YAW;
   /** Camera height above the horizon, in radians. */
   pitch = VIEW_PITCH;
+  /** Half the visible street plus clearance for an approaching car. */
+  trafficViewRadius = 26;
   /** Camera distance multiplier the view is easing toward, and where it is right now. */
   zoom = ZOOM_DEFAULT;
   private zoomNow = ZOOM_DEFAULT;
@@ -199,14 +201,17 @@ export class Stage {
     const up = new THREE.Vector3().crossVectors(right, forward);
     const slope = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     let half = 17 * Math.max(1, z);
+    let streetHalf = 0;
     for (const x of [-1, 1]) for (const y of [-1, 1]) {
       const ray = forward.clone().addScaledVector(right, x * slope * aspect).addScaledVector(up, y * slope);
       for (const height of [0, 3.6]) {
         const hit = this.camOffset.clone().addScaledVector(ray, (height - this.camOffset.y) / ray.y);
+        streetHalf = Math.max(streetHalf, Math.abs(hit.x));
         hit.z += 2; // the sun follows two metres behind the camera's focus
         half = Math.max(half, Math.abs(hit.dot(SUN_X)) + 1, Math.abs(hit.dot(SUN_Y)) + 1);
       }
     }
+    this.trafficViewRadius = Math.max(22, streetHalf + Math.abs(Math.sin(this.yaw))*(2.6+4.2*(z-ZOOM_MIN)) + 9);
     const sc = this.sun.shadow.camera;
     sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half;
     sc.updateProjectionMatrix();

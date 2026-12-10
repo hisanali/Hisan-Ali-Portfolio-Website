@@ -50,13 +50,6 @@ export class GardenPaving {
     this.polygon([[x-w/2,z-d/2], [x+w/2,z-d/2], [x+w/2,z+d/2], [x-w/2,z+d/2]]);
   }
 
-  oval(x: number, z: number, w: number, d: number) {
-    this.polygon(Array.from({ length: 40 }, (_, i) => {
-      const a = i * Math.PI / 20;
-      return [x + Math.cos(a)*w/2, z + Math.sin(a)*d/2];
-    }));
-  }
-
   ribbon(points: Point[], radius: number) {
     const left: Point[] = [], right: Point[] = [];
     points.forEach(([x,z], i) => {

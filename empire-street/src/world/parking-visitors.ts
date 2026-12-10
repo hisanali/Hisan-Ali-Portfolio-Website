@@ -1,3 +1,4 @@
+import { ROAD } from '../config/road';
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer } from '../gfx/characters';
@@ -22,6 +23,7 @@ export class ParkingVisit {
   private skip = false;
   private delayMs = 0;
   private lastTime = 0;
+  private leaving = false;
 
   constructor(scene: THREE.Scene, private garden: boolean, private bayX: number) {
     const x = bayX;
@@ -42,29 +44,51 @@ export class ParkingVisit {
     this.look.shirt = garden ? 0xe4aa6a : 0x65a8a1;
     this.look.hatColor = garden ? 0x416b67 : 0x865344;
     const arrival: Point[] = garden
-      ? [[x+44,10.25],[x+10,10.25],[x+4,10.4],[x+1,12.1],[x,15.2],[x,18.9]]
-      : [[x-42,7.3],[x-10,7.3],[x-5,6.2],[x-2,4.85],[x,4.65]];
+      ? [[x+44,ROAD.westbound],[x+10,ROAD.westbound],[x+4,10.4],[x+1,12.1],[x,15.2],[x,18.9]]
+      : [[x-42,ROAD.eastbound],[x-10,ROAD.eastbound],[x-5,6.2],[x-2,4.85],[x,ROAD.parking]];
     const departure: Point[] = garden
-      ? [[x+4,10.25],[x,10.25],[x-8,10.25],[x-43,10.25]]
-      : [[x,4.65],[x+2,4.85],[x+5,6.1],[x+9,7.3],[x+44,7.3]];
+      ? [[x+4,ROAD.westbound],[x,ROAD.westbound],[x-8,ROAD.westbound],[x-43,ROAD.westbound]]
+      : [[x,ROAD.parking],[x+2,4.85],[x+5,6.1],[x+9,ROAD.eastbound],[x+44,ROAD.eastbound]];
     this.arrival = new THREE.CatmullRomCurve3(arrival.map(vec));
     this.departure = new THREE.CatmullRomCurve3(departure.map(vec));
     const route: Point[] = garden
       ? [[x-.45,18.8],[x-1.35,18.8],[x-1.35,21.95],[x,23],[x,27.15],[79,27.15],[81.7,26.35]]
-      : [[x-.12,4.16],[x-.12,3.1],[x,2.1],[68.4,2.1],[68.4,-1.5]];
+      : [[x-.12,ROAD.parking-.49],[x-.12,ROAD.near+.25],[x,2.1],[68.4,2.1],[68.4,-1.5]];
     this.walk = new THREE.CurvePath();
     for (let i=1;i<route.length;i++) this.walk.add(new THREE.LineCurve3(vec(route[i-1]),vec(route[i])));
   }
 
   draw(chars: CharacterRenderer, playerX: number, opened: boolean, bayOccupied: boolean, now: number,
-    blocked?: (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning: boolean) => boolean) {
-    const elapsed = this.lastTime ? Math.max(0,now-this.lastTime) : 0;
+    blocked?: (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning: boolean) => boolean,
+    inView?: (x: number) => boolean) {
+    const populated = this.lastTime !== 0;
+    const elapsed = populated ? Math.max(0,now-this.lastTime) : 0;
     this.lastTime = now;
     const wasVisible = this.car.visible;
-    this.drawAt(chars,playerX,opened,bayOccupied,now-this.delayMs,(x,z,rot) => {
-      if (!blocked?.(this.car,x,z,rot,!wasVisible)) return false;
-      if (wasVisible) {
-        this.delayMs += elapsed;
+    // A suspended tab resumes from the last visible position.
+    if (wasVisible) this.delayMs += Math.max(0,elapsed-150);
+    const stepMs = Math.min(elapsed,150), visitTime = now-this.delayMs;
+    const phase = (visitTime/1000 + (this.garden ? 0 : 48)) % 112;
+    if (wasVisible && phase >= 87 && inView?.(this.car.position.x)) this.leaving = true;
+    if (this.leaving) {
+      if (inView?.(this.car.position.x)) {
+        const dir = this.garden ? -1 : 1, angle = dir*Math.PI/2, z = this.car.position.z;
+        const next = this.car.position.x + dir*6*stepMs/1000;
+        if (!blocked?.(this.car,next,z,angle,false)) this.car.position.x = next;
+        this.car.rotation.y = angle;
+        this.point.set(this.garden ? -.4 : .4,.87,-.07).applyQuaternion(this.car.quaternion).add(this.car.position);
+        chars.draw(this.point.x,this.point.y,this.point.z,angle,this.look,{phase:0,stride:0,carrying:false,sitting:true,hop:0});
+        return;
+      }
+      this.leaving = false;
+      this.car.visible = false;
+    }
+    const starting = !this.car.visible;
+    this.drawAt(chars,playerX,opened,bayOccupied,visitTime,(x,z,rot) => {
+      if (populated && starting && inView?.(x)) { this.car.visible = false; return true; }
+      if (!blocked?.(this.car,x,z,rot,starting)) return false;
+      if (!starting) {
+        this.delayMs += stepMs;
         this.drawAt(chars,playerX,opened,bayOccupied,now-this.delayMs);
       } else this.car.visible = false;
       return true;
@@ -77,8 +101,8 @@ export class ParkingVisit {
     const cycle = Math.floor(clock / 112);
     const t = clock % 112;
     if (cycle !== this.cycle) { this.cycle = cycle; this.skip = false; }
-    if (bayOccupied && (t < 15 || !this.car.visible)) this.skip = true;
-    const visible = opened && !this.skip && t < 87 && Math.abs(playerX - this.bayX) < 60;
+    if (bayOccupied && !this.car.visible) this.skip = true;
+    const visible = opened && !this.skip && t < 87;
     this.car.visible = visible;
     if (!visible) return;
     const garden = this.garden;
@@ -91,7 +115,7 @@ export class ParkingVisit {
       path.getTangentAt(clamp(u,0,1),this.tangent);
       angle = Math.atan2(this.tangent.x,this.tangent.z);
     } else {
-      this.point.set(this.bayX,0,garden ? 18.9 : 4.65);
+      this.point.set(this.bayX,0,garden ? 18.9 : ROAD.parking);
       if (garden && t >= 69) {
         const turn = smooth(t,69,74) * Math.PI / 2;
         this.point.x += 4 * (1 - Math.cos(turn));
@@ -100,11 +124,13 @@ export class ParkingVisit {
       }
     }
     if (wait?.(this.point.x,this.point.z,angle)) return;
-    this.car.position.set(this.point.x, garden ? -.12 + .18 * smooth(this.point.z,12,16) : -.12, this.point.z);
+    this.car.position.set(this.point.x, garden ? -.12 + .18 * smooth(this.point.z,ROAD.far-.25,16) : -.12, this.point.z);
     this.car.rotation.y = angle;
     const open = smooth(t,14,15)-smooth(t,16.8,17.8)+smooth(t,65,66)-smooth(t,68,69);
     this.door.rotation.y = (garden ? 1 : -1) * open * 1.12;
     setCarSignals(this.car, (t>7 && t<14 || t>69 && t<78) && Math.floor(t*2)%2===0, t>11 && t<15 ? 1 : 0);
+    // The vehicle stays on its route even when its driver is too far away to draw.
+    if (Math.abs(playerX-this.car.position.x) > 85 && Math.abs(playerX-this.bayX) > 85) return;
     const inCar = t < 15 || t >= 68;
     const progress = t < 44 ? clamp((t-15)/16,0,1) : clamp((68-t)/16,0,1);
     let facing = angle;
