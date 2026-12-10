@@ -452,3 +452,8 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
   clip-path: polygon(0 0, 100% 50%, 0 100%, 20% 50%);
 }
 .friend-direction::after { inset: 2px 3px; background: currentColor; }
+
+.room-details .meet-beach {
+  margin-inline-start: auto; padding: 7px 12px; min-height: 40px;
+  border-radius: 12px; background: #246866; color: white; font: inherit; font-size: 13px;
+}

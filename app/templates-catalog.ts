@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'fanoos-home',
+    name: 'Fanoos Home',
+    type: 'app',
+    business: 'software',
+    kind: 'Smart home app',
+    look: 'Phone app beside a live 3D villa',
+    style: '3d',
+    tags: ['App', 'Live 3D villa', 'Day and night'],
+    line: 'A real-feeling smart home app on a phone, next to a 3D villa that changes the moment you tap.',
+    text: 'On a laptop the app sits in a phone beside a live 3D model of the villa; on a phone it is the whole screen, with the villa at the top of Home. The house is built like an architectural model: plaster walls with windows and linen curtains, oak and marble floors, a majlis with low seating and brass lanterns, beds, a kitchen, a sunken pool, a pergola, palms and a solar carport. Walls between you and the room you are looking at drop to a low section, so you can always see in. The app works like the one on your phone: device tiles you tap to switch and press to open, bottom sheets with a tall brightness slider, warm-to-daylight colour, an AC dial and curtain control, and scenes like Film or Goodnight that ripple through the house. Scrub the time of day and the sun moves, shadows turn, windows glow at dusk and the garden lights itself. Energy charts the day against the solar panels, Security has a drawn gate camera where a courier rings, and Install ends with an OMR quote and a home visit booking.',
+    features: ['A live 3D villa: drag to look around, tap a room to go in', 'Device tiles: tap to switch, press for a bottom sheet', 'A tall brightness slider, light colour from candle to daylight, an AC dial with fan modes and curtains you open by the percent', 'Scenes and five automations that run as the day plays', 'A time of day control: the sun moves, shadows turn, rooms glow at night', 'Energy against solar with the biggest users and a bill estimate', 'Gate camera with a courier at the bell, door locks and a three-mode alarm', 'Install planner with an OMR quote and a home visit booking'],
+    sections: ['Home', 'Automations', 'Energy', 'Security', 'Install'],
+    palette: [['#f3f2ef', 'Warm white'], ['#1c1c1e', 'Ink'], ['#d9761c', 'Lantern orange'], ['#0a84ff', 'Cool blue']],
+    fonts: [['Inter', 'Everything in the app']],
+    tone: '#f3f2ef',
+    ink: '#d9761c',
+  },
+  {
     slug: 'nagham-keys',
     name: 'Nagham Keys',
     type: 'website',
@@ -849,7 +867,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['fanoos-home', 'nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];

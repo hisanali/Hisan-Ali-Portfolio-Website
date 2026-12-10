@@ -158,14 +158,11 @@ try {
   await action(host, 'Stop directions to Maya’s car');
   await host.locator('.car-guide').waitFor({ state: 'hidden' });
 
-  // On foot, the raised kerb still stops you. Walk onto the road at the painted zebra.
+  // Walk off the pavement away from a zebra as well as at the painted crossing.
   await place(guest, 10, 2.4);
   await guest.keyboard.down('ArrowDown');
-  await wait(guest, () => window.__es.player.z > 2.7);
-  const elapsed = await guest.evaluate(() => window.__es.time);
-  await wait(guest, t => window.__es.time > t + 0.5, elapsed);
+  await wait(guest, () => window.__es.player.z > 3.5);
   await guest.keyboard.up('ArrowDown');
-  assert(await guest.evaluate(() => window.__es.player.z < 2.9));
   await place(guest, 26, 1.5);
   await action(guest, 'World map');
   await action(guest, 'Find directions to My car');

@@ -19,7 +19,7 @@ import { resolveCircle, type AABB } from '../world/nav';
 import { type Ctx, Site } from '../world/site';
 import { PoolSwim } from '../world/swimming';
 import { HomeCars } from '../world/home-cars';
-import { eastLimit, EXCHANGE, GATES, Street, WORLD_X0 } from '../world/street';
+import { eastLimit, EXCHANGE, GATES, Street, WORLD_END, WORLD_X0 } from '../world/street';
 import { Home } from '../world/home';
 import { HOME, type HomePiece } from '../config/home';
 import { Walkers } from '../world/walkers';
@@ -169,7 +169,7 @@ export class Game {
     this.player = new Player(this.items);
     try { this.player.bikeSelected = localStorage.getItem('empire-street-travel') === 'bicycle'; } catch {}
     this.openGates = this.countGates();
-    this.player.x = Math.min(eastLimit(this.openGates) - 1, Math.max(WORLD_X0 + 1, this.save.pos.x));
+    this.player.x = Math.min(WORLD_END - .38, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage);
@@ -685,7 +685,7 @@ export class Game {
   }
 
   private gateLabels(): string[] {
-    return GATES.map((g) => `OPENS AT ${formatCash(DISTRICTS.find((d) => d.id === g.district)!.requires)} EARNED`);
+    return GATES.map((g) => `SHOPS AT ${formatCash(DISTRICTS.find((d) => d.id === g.district)!.requires)} EARNED`);
   }
 
   /** True once Commercial Street, the first district past the first gate, is open. */
@@ -916,9 +916,16 @@ export class Game {
     this.homeCars.leave();
     this.room?.leaveBicycle();
     this.home.leave();
-    if (siteId === 'home' || (siteId === 'beach-lane' && this.districtOpen('beach'))) {
+    const benches = siteId === 'beach-benches';
+    if (siteId === 'home' || (siteId === 'beach-lane' || benches)) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
+      if (benches) {
+        const seat = beachSeat(this.room?.myNumber ?? 1);
+        this.player.x = seat.x;
+        this.player.z = seat.z + 1.2;
+        this.player.bikeSelected = false;
+      }
       this.player.vx = 0;
       this.player.vz = 0;
       this.player.rot = Math.PI;
@@ -1198,7 +1205,7 @@ export class Game {
     this.collision = [...this.street.obstacles];
     for (const s of this.sites) this.collision.push(...s.obstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
-    this.collisionRoad = this.collisionGround.filter(box => box !== this.street.walkKerb);
+    this.collisionRoad = [...this.collisionGround, this.street.vehicleKerb];
     this.homeVersion = this.home.version;
   }
 
@@ -1227,8 +1234,6 @@ export class Game {
   private playerObstacles(): AABB[] {
     if (this.home.level !== 'ground') return this.home.obstacles();
     if (this.homeVersion !== this.home.version) this.rebuildCollision();
-    const p = this.player;
-    if (p.bikeSelected || p.z > this.street.walkKerb.z0 - 0.38 || this.street.canWalkOntoRoad(p.x)) return this.collisionRoad;
     return this.collisionGround;
   }
 
