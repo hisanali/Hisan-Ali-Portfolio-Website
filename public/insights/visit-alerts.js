@@ -26,6 +26,26 @@
     test.hidden = !ready || !enabled || denied;
     test.disabled = busy;
   }
+  async function waitForAdminWorker(worker) {
+    if (worker.active?.state === 'activated') return;
+    const starting = worker.installing || worker.waiting || worker.active;
+    if (!starting) throw Error('The alert service could not start. Reopen Visit alerts to retry.');
+    await new Promise((resolve, reject) => {
+      const finish = error => {
+        clearTimeout(timer);
+        starting.removeEventListener('statechange', changed);
+        if (error) reject(error); else resolve();
+      };
+      const failed = () => finish(Error('The alert service could not start. Reopen Visit alerts to retry.'));
+      const changed = () => {
+        if (starting.state === 'activated') finish();
+        else if (starting.state === 'redundant') failed();
+      };
+      const timer = setTimeout(failed, 12000);
+      starting.addEventListener('statechange', changed);
+      changed();
+    });
+  }
   async function setup() {
     if (!panel.open || busy) return;
     ready = false;
@@ -39,10 +59,7 @@
     try {
       const [settings, worker] = await Promise.all([api(), navigator.serviceWorker.register('/admin/visit-worker.js', {scope:'/admin/'})]);
       registration = worker;
-      if (!worker.active) {
-        const active = await navigator.serviceWorker.ready;
-        if (active.scope !== worker.scope || !worker.active) throw Error('The alert service is starting. Close and reopen Visit alerts.');
-      }
+      await waitForAdminWorker(worker);
       key = Uint8Array.from(atob(settings.publicKey.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
       subscription = await registration.pushManager.getSubscription();
       enabled = subscription ? (await api({action:'status', endpoint:subscription.endpoint})).enabled : false;
