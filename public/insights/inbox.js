@@ -353,6 +353,7 @@
       '</h2><p class="person" dir="auto">' +
       escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
       '</p>' +
+      '<div class="actions reply-shortcuts"><button class="primary" data-action="compose">Quick reply</button><button class="secondary" data-action="reply">Record reply</button></div>' +
       followupCard(r) +
       '<div class="art ' +
       s.kind +
@@ -377,7 +378,7 @@
         ? 'First reply · ' + escape(window.portfolioFormat.stamp(r.first_replied_at)) + ' Muscat'
         : 'No reply on record') +
       '</div>' +
-      '<div class="actions"><button class="primary" data-action="reply">Record reply</button><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' +
+      '<div class="actions"><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' +
       visit +
       '</div><details class="activity-history"><summary>Activity history</summary><div class="timeline" aria-live="polite"></div></details>' +
       '<details><summary>Receipt details</summary><p>Received · ' +
@@ -667,7 +668,8 @@
     }
     if (b.dataset.action) {
       cancelStep();
-      openEditor(b.dataset.action, r, b);
+      if (b.dataset.action === 'compose') openQuickReply(r);
+      else openEditor(b.dataset.action, r, b);
     }
     if (b.hasAttribute('data-history-more')) await showHistory(b.closest('.timeline'), r, b.dataset.historyMore);
   });
@@ -744,6 +746,131 @@
     true,
   );
 
+  const quickTemplates = {
+    en: {
+      brief: 'Thanks for getting in touch. Could you share what you’d like to create, who it’s for, and when you need it?',
+      call: 'Would you be available for a short call to talk through your project? Please send a time that works for you and your time zone.',
+      quote: 'Have you had a chance to review the quote I sent? Let me know if you have any questions or would like to adjust the scope.',
+    },
+    ar: {
+      brief: 'شكراً للتواصل. ما فكرة المشروع، ومن الجمهور المستهدف، وما الموعد المناسب للتسليم؟',
+      call: 'هل يناسبك أن نتحدث في مكالمة قصيرة عن المشروع؟ يسعدني معرفة الوقت المناسب لك والمنطقة الزمنية.',
+      quote: 'هل أتيحت لك فرصة مراجعة عرض السعر الذي أرسلته؟ يسعدني توضيح أي نقطة أو مناقشة أي تعديل على نطاق العمل.',
+    },
+  };
+  // Drafts belong to one enquiry and stay in this tab while the owner switches apps or templates.
+  const quickDrafts = new Map();
+  let quickRow, quickDraft;
+  function quickEmail(details) {
+    const value = String(details.email || '').trim();
+    return /^[\w.+\-']+@[\w.-]+\.[\w-]+$/u.test(value) ? value : '';
+  }
+  function quickPhone(details) {
+    const value = String(details.phone || '').trim().replace(/[٠-٩]/g, n => n.charCodeAt(0) - 1632)
+      .replace(/[۰-۹]/g, n => n.charCodeAt(0) - 1776).replace(/[().\s-]/g, '').replace(/^00/, '+');
+    return /^\+[1-9]\d{6,14}$/.test(value) ? value.slice(1) : '';
+  }
+  function updateQuickActions() {
+    const message = $('quick-message').value.trim();
+    const channel = $('quick-channel').value;
+    const launch = $('quick-open'), copy = $('quick-copy');
+    launch.hidden = channel === 'copy';
+    copy.className = channel === 'copy' ? 'primary' : 'secondary';
+    copy.disabled = !message;
+    launch.removeAttribute('href');
+    launch.setAttribute('aria-disabled', String(!message));
+    let recipient = '';
+    if (channel === 'WhatsApp') {
+      const number = quickPhone(quickRow.details);
+      recipient = number ? 'To +' + number : 'Choose the recipient in WhatsApp.';
+      launch.textContent = 'Open WhatsApp';
+      launch.target = '_blank';
+      if (message) launch.href = 'https://wa.me/' + number + '?' + new URLSearchParams({text:message});
+    } else if (channel === 'Email') {
+      const email = quickEmail(quickRow.details);
+      recipient = email ? 'To ' + email : 'Enter the recipient in your email app.';
+      launch.textContent = 'Open email';
+      launch.removeAttribute('target');
+      const subject = quickDraft.language === 'ar' ? 'بخصوص استفسارك' : 'Your project enquiry';
+      if (message) launch.href = 'mailto:' + encodeURIComponent(email).replace('%40','@') + '?' +
+        new URLSearchParams({subject,body:message.replace(/\r?\n/g,'\r\n')}).toString().replaceAll('+','%20');
+    }
+    $('quick-recipient').textContent = recipient;
+  }
+  function showQuickMessage() {
+    const {language, template, edits} = quickDraft;
+    const message = $('quick-message');
+    const greeting = language === 'ar' ? 'مرحباً،' : 'Hi,';
+    message.lang = language;
+    message.dir = language === 'ar' ? 'rtl' : 'ltr';
+    message.value = edits.get(language + '/' + template) ?? (greeting + '\n\n' + quickTemplates[language][template]);
+    updateQuickActions();
+  }
+  function openQuickReply(row) {
+    quickRow = row;
+    quickDraft = quickDrafts.get(row.id);
+    if (!quickDraft) {
+      const d = row.details;
+      const preferred = d.reply || d.source_name;
+      const channel = ['WhatsApp','Email'].includes(preferred) ? preferred : preferred === 'Instagram' ? 'copy'
+        : quickEmail(d) ? 'Email' : quickPhone(d) ? 'WhatsApp' : 'copy';
+      quickDraft = {template:'brief', language:d.language === 'ar' ? 'ar' : 'en', channel, edits:new Map(), used:''};
+      quickDrafts.set(row.id, quickDraft);
+    }
+    $('quick-person').textContent = row.details.name || title(row.details);
+    $('quick-language').value = quickDraft.language;
+    $('quick-template').value = quickDraft.template;
+    $('quick-channel').value = quickDraft.channel;
+    $('quick-feedback').textContent = '';
+    $('quick-record').hidden = !quickDraft.used;
+    showQuickMessage();
+    $('quick-reply').showModal();
+  }
+  function resetQuickFeedback() {
+    quickDraft.used = '';
+    $('quick-record').hidden = true;
+    $('quick-feedback').textContent = '';
+  }
+  for (const id of ['template','language','channel']) {
+    $('quick-' + id).onchange = event => {
+      quickDraft[id] = event.target.value;
+      resetQuickFeedback();
+      showQuickMessage();
+    };
+  }
+  $('quick-message').oninput = event => {
+    quickDraft.edits.set(quickDraft.language + '/' + quickDraft.template, event.target.value);
+    resetQuickFeedback();
+    updateQuickActions();
+  };
+  function afterHandoff(channel, message) {
+    quickDraft.used = channel;
+    $('quick-feedback').textContent = message;
+    $('quick-record').hidden = false;
+  }
+  $('quick-copy').onclick = async () => {
+    const draft = quickDraft, text = $('quick-message').value.trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      if (draft === quickDraft && text === $('quick-message').value.trim())
+        afterHandoff('Other', 'Copied. Record the reply after you send it.');
+    } catch {
+      $('quick-message').focus();
+      $('quick-message').select();
+      $('quick-feedback').textContent = 'Use your device’s Copy command on the selected text.';
+    }
+  };
+  $('quick-open').onclick = event => {
+    if (!event.currentTarget.hasAttribute('href')) { event.preventDefault(); return; }
+    afterHandoff(quickDraft.channel, 'After sending, return here to record your reply.');
+  };
+  $('quick-close').onclick = () => $('quick-reply').close();
+  $('quick-record').onclick = () => {
+    const row = quickRow, channel = quickDraft.used;
+    $('quick-reply').close();
+    openEditor('reply', row, $('detail').querySelector('[data-action="compose"]'), channel);
+  };
+
   let editKind, opener, requestId, lastPayload, baseline;
   function actionValues() {
     if (editKind === 'schedule')
@@ -767,7 +894,7 @@
     for (const field of $('reply-clock').querySelectorAll('input,select')) field.disabled = !show;
   }
   $('sent-date').addEventListener('input', syncReplyClock);
-  function openEditor(kind, r, button) {
+  function openEditor(kind, r, button, sentChannel) {
     editRecord = r;
     editKind = kind;
     opener = button;
@@ -777,7 +904,7 @@
     $('edit-status').value = r.status;
     $('next-action').value = r.next_action || '';
     $('due-on').value = r.due_on || today();
-    const channel = r.details.reply === 'A call' ? 'Phone' : r.details.reply;
+    const channel = sentChannel || (r.details.reply === 'A call' ? 'Phone' : r.details.reply);
     $('reply-channel').value = ['Email', 'WhatsApp', 'Phone'].includes(channel) ? channel : 'Other';
     const fields = {
       update: ['status-field', 'note-field'],
@@ -905,6 +1032,7 @@
         Object.assign(r, result.row);
       }
       const savedAction = editKind;
+      if (savedAction === 'reply') quickDrafts.delete(r.id);
       $('editor').close();
       await load();
       const onBrief = state.selected === r.id && (!phone.matches || document.body.classList.contains('reading'));
@@ -930,7 +1058,7 @@
     else $('search').focus();
   };
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || $('editor').open) return;
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     if ($('sidebar').classList.contains('open')) {
       window.portfolioWorkspace.closeMenu();
       $('menu').focus();
@@ -1009,7 +1137,7 @@
       !document.hidden &&
       !state.loading &&
       !state.exporting &&
-      !$('editor').open &&
+      !document.querySelector('dialog[open]') &&
       !document.body.classList.contains('reading') &&
       !document.activeElement?.closest('input,textarea,select,button,a,summary') &&
       !$('detail').querySelector('details[open]')

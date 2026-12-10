@@ -272,9 +272,9 @@ main#main:not(.login){max-width:1520px;margin:0 auto;padding:36px 36px 40px}
 .tooltip i.prev{background:#7f958b}
 
 /* Bars */
-.bars{display:grid;gap:14px;padding:6px 22px 22px}
+.bars{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:6px 22px 22px}
 .bar-copy{display:flex;align-items:baseline;gap:10px;font-size:13px;margin-bottom:7px}
-.bar-copy .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-weight:600}
+.bar-copy .name{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink-2);font-weight:600}
 .bar-copy b{font-weight:750;font-variant-numeric:tabular-nums}
 .bar-copy small{color:var(--faint);font-weight:650;font-size:12px;width:44px;text-align:right;font-variant-numeric:tabular-nums}
 .bar-track{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden}
@@ -298,10 +298,10 @@ main#main:not(.login){max-width:1520px;margin:0 auto;padding:36px 36px 40px}
 .donut-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .donut-center b{font-size:24px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .donut-center small{font-size:11px;color:var(--muted);font-weight:650}
-.donut-legend{flex:1;display:grid;gap:12px;min-width:0;list-style:none;margin:0;padding:0}
+.donut-legend{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;list-style:none;margin:0;padding:0}
 .donut-legend li{display:flex;align-items:center;gap:10px;font-size:13px}
 .donut-legend .dot{width:10px;height:10px;border-radius:4px}
-.donut-legend span{flex:1;color:var(--ink-2);font-weight:600;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.donut-legend span{min-width:0;flex:1;color:var(--ink-2);font-weight:600;text-transform:capitalize;overflow-wrap:anywhere}
 .donut-legend b{font-variant-numeric:tabular-nums}
 .donut-legend small{width:44px;text-align:right;color:var(--faint);font-weight:650;font-variant-numeric:tabular-nums}
 .seg-0{stroke:var(--chart)}.seg-1{stroke:var(--sky)}.seg-2{stroke:var(--peach)}.seg-3{stroke:var(--pink)}.seg-4{stroke:var(--mint)}
@@ -453,12 +453,12 @@ tbody tr:last-child td{border-bottom:0}
 .legend-pin i.live{background:var(--live);box-shadow:0 0 0 3px color-mix(in srgb,var(--live) 30%,transparent)}
 .map-side{padding:4px 22px 22px 8px;min-width:0}
 .map-side h3{margin:0 0 10px;font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.rank-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rank-list{grid-template-columns:minmax(0,1fr);list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .rank-list li{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:10px;font-size:13px;transition:background .15s}
 .rank-list li:hover{background:var(--surface-2)}
 .rank-n{width:16px;color:var(--faint);font-size:11px;font-weight:750;text-align:right}
 .flag{font-size:17px;line-height:1;width:22px;text-align:center}
-.rank-list .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:var(--ink-2)}
+.rank-list .name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650;color:var(--ink-2)}
 .rank-list b{font-variant-numeric:tabular-nums}
 .rank-list small{width:34px;text-align:right;color:var(--faint);font-weight:650;font-variant-numeric:tabular-nums}
 .rank-list .delta{height:20px;font-size:11px;padding:0 6px}
@@ -469,7 +469,7 @@ tbody tr:last-child td{border-bottom:0}
 .heatmap-scroll{overflow-x:auto;padding:6px 22px 0}
 .heatmap{display:grid;grid-template-columns:40px repeat(24,minmax(20px,1fr));gap:4px;min-width:640px}
 .hm-day,.hm-hour{font-size:11px;font-weight:650;color:var(--muted);display:flex;align-items:center}
-.hm-hour{justify-content:flex-start;white-space:nowrap;padding-top:4px}
+.hm-hour{grid-column:span 3;justify-content:flex-start;white-space:nowrap;padding-top:4px}
 .hm-cell{aspect-ratio:1.4;border-radius:5px;background:var(--surface-3);transition:transform .15s}
 .hm-cell:hover{transform:scale(1.15);outline:2px solid var(--ink-2)}
 .h1{background:color-mix(in srgb,var(--chart) 18%,var(--surface-3))!important}.h2{background:color-mix(in srgb,var(--chart) 38%,var(--surface-3))!important}.h3{background:color-mix(in srgb,var(--chart) 58%,var(--surface-3))!important}.h4{background:color-mix(in srgb,var(--chart) 80%,var(--surface-3))!important}.h5{background:var(--chart)!important}
@@ -482,7 +482,7 @@ tbody tr:last-child td{border-bottom:0}
 .fact:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
 .fact .metric-icon{margin-bottom:8px}
 .fact-label{margin:0;font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.fact-value{margin:0;font:400 28px/1.15 var(--serif);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fact-value{margin:0;font:400 28px/1.15 var(--serif);letter-spacing:-.01em;overflow-wrap:anywhere}
 .fact-text{margin:2px 0 0;color:var(--ink-2);font-size:13px;line-height:1.55}
 .animate .fact{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
 .movers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;padding:4px 22px 22px}
@@ -493,7 +493,7 @@ tbody tr:last-child td{border-bottom:0}
 .movers li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"kind name move" "kind was move";column-gap:10px;align-items:center;padding:9px 10px;border-radius:10px;font-size:13px}
 .movers li:hover{background:var(--surface-2)}
 .movers .kind{grid-area:kind;align-self:center;font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-3);border-radius:6px;padding:3px 7px;min-width:62px;text-align:center}
-.movers .name{grid-area:name;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movers .name{grid-area:name;min-width:0;font-weight:650;overflow-wrap:anywhere}
 .movers .was{grid-area:was;color:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}
 .movers .move{grid-area:move;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .movers .move small{display:block;font-size:10px;font-weight:650;color:var(--faint)}

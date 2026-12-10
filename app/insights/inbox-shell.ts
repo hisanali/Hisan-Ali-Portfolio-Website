@@ -46,6 +46,17 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries…</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
 <footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
+<dialog id="quick-reply" aria-labelledby="quick-title">
+<div class="quick-head"><h2 id="quick-title">Quick reply</h2><button type="button" id="quick-close" aria-label="Close quick reply"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+<p id="quick-person" dir="auto"></p>
+<div class="quick-options"><label>Template<select id="quick-template"><option value="brief">Request a brief</option><option value="call">Arrange a call</option><option value="quote">Follow up on a quote</option></select></label>
+<label>Language<select id="quick-language"><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option></select></label></div>
+<label>Message<textarea id="quick-message" maxlength="2000" rows="5"></textarea></label>
+<label>Reply via<select id="quick-channel"><option>WhatsApp</option><option>Email</option><option value="copy">Copy for another app</option></select></label>
+<p id="quick-recipient"></p>
+<div class="quick-send"><a class="primary" id="quick-open" rel="noopener noreferrer" referrerpolicy="no-referrer"></a><button type="button" id="quick-copy" class="secondary">Copy text</button></div>
+<p role="status" id="quick-feedback"></p><button type="button" class="secondary" id="quick-record" hidden>Record sent reply</button>
+</dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${['New', 'Read', 'Contacted', 'Qualified', 'Won', 'Lost', 'Spam'].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join('')}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
 <label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date · Muscat<input id="due-on" type="date"></label>
 <label id="channel-field" hidden>Reply channel<select id="reply-channel">${['Email', 'WhatsApp', 'Phone', 'Other'].map((v) => `<option>${v}</option>`).join('')}</select></label>

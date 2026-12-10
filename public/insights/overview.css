@@ -371,7 +371,6 @@
   .traffic-summary .signal-metric small { font-size: 11px; }
   .overview-focus { gap: 8px; margin-top: 8px; }
   .priority-enquiries .row-copy b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .priority-enquiries .row-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 .priority-enquiries .report-subhead { align-items: center; gap: 8px; }
