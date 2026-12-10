@@ -413,3 +413,5 @@ body.is-preview #done-open { display: none; }
 
 .quote-photo-list { display: grid; gap: 5px; }
 .quote-photo-list .btn2 { justify-content: flex-start; text-align: start; }
+.slide-choice { display: grid; grid-template-columns: auto minmax(80px,1fr); align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+.slide-choice .inp { margin: 0; }

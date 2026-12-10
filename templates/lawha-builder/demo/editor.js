@@ -354,6 +354,7 @@
       s.props.slides = extra.length ? extra : [makeSlide(design, 0), makeSlide(design, 1)];
     }
     if (variant === 'diptych' && !s.props.secondPic) s.props.secondPic = makeSlide(design, 1).pic;
+    B.prepareHeroPictures(s.props, variant);
   }
   function editSlides(s, action) {
     var p = s.props, opening = { eyebrow: p.eyebrow, title: p.title, text: p.text, pic: p.pic };
@@ -1041,7 +1042,8 @@
   function picField(s) {
     var v = selectedPicture(s) || {}, has = B.pictureSource(v), f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
     var scenery = (s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto')) || (s.type === 'quotes' && selPic === 'backdrop');
-    var choices = scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
+    var heroPhoto = s.type === 'hero' && /^(pic|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
+    var choices = heroPhoto ? ['salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
     var samples = choices.length ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + choices.map(function (key) {
       var sample = B.samples[key];
       return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';
@@ -1096,7 +1098,20 @@
         '<button type="button" data-slides="earlier" aria-label="Move slide earlier"' + (!active ? ' disabled' : '') + '>' + I.up + '</button>' +
         '<button type="button" data-slides="later" aria-label="Move slide later"' + (active === list.length - 1 ? ' disabled' : '') + '>' + I.down + '</button>' +
         '<button type="button" data-slides="remove" aria-label="Remove selected slide"' + (list.length <= 2 ? ' disabled' : '') + '>' + I.del + '</button></div>' +
-        tog('Auto-advance', 'autoplay', p.autoplay, 'Every 6 seconds in Preview and on the website') + '</div>';
+        '<label class="slide-choice">Transition<select class="inp" data-set="transition"><option value="slide">Slide</option><option value="fade"' + (p.transition === 'fade' ? ' selected' : '') + '>Fade</option></select></label>' +
+        tog('Auto-advance', 'autoplay', p.autoplay, 'In Preview and on the website') +
+        (p.autoplay ? '<label class="slide-choice">Time per slide<select class="inp" data-set="interval">' + [4, 6, 9].map(function (n) {
+          return '<option value="' + n + '"' + (B.slideSeconds(p.interval) === n ? ' selected' : '') + '>' + n + ' seconds</option>';
+        }).join('') + '</select></label>' : '') + '</div>';
+    }
+    if (s.type === 'hero') {
+      var pictures = s.variant === 'reveal' ? [['beforePic', 'Before photo'], ['afterPic', 'After photo']] :
+        [[active ? 'slides.' + (active - 1) + '.pic' : 'pic', B.isSlideshow(s.variant) ? 'Selected slide photo' : 'Main photo']];
+      if (['diptych', 'mosaic', 'invitation'].includes(s.variant)) pictures.push(['secondPic', 'Second photo']);
+      if (s.variant === 'mosaic') pictures.push(['thirdPic', 'Third photo']);
+      h += '<div class="field"><h3>Pictures</h3><div class="btns">' + pictures.map(function (item) {
+        return '<button type="button" class="btn2" data-picture-key="' + item[0] + '">' + item[1] + '</button>';
+      }).join('') + '</div></div>';
     }
     if (s.type === 'quotes' && s.variant !== 'cards' && s.variant !== 'big') {
       h += '<div class="field"><h3>Pictures</h3><div class="quote-photo-list">' + (p.items || []).map(function (it, i) {
@@ -1186,7 +1201,8 @@
   // typed and chosen values
   function liveImg(v) {
     var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1, f = picEl(sel, selPic);
-    [f && f.querySelector('img'), $('#pan img')].forEach(function (im) { if (!im) return; im.style.objectPosition = x + '% ' + y + '%'; im.style.transformOrigin = x + '% ' + y + '%'; im.style.transform = 'scale(' + z + ')'; });
+    var reel = f && f.closest('.story-reel'), preview = reel && reel.querySelector('[data-reel-jump="' + reel.dataset.index + '"] img');
+    [f && f.querySelector('img'), preview, $('#pan img')].forEach(function (im) { if (!im) return; im.style.objectPosition = x + '% ' + y + '%'; im.style.transformOrigin = x + '% ' + y + '%'; im.style.transform = 'scale(' + z + ')'; });
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
@@ -1339,7 +1355,14 @@
       flush();
       if (field.classList.contains('h1') && field.closest('.reel-slide') && sel) {
         var label = $('#inspector [data-slide="' + (slidePositions[sel] || 0) + '"] span');
-        if (label) label.textContent = field.textContent.trim() || 'Untitled slide';
+        var title = field.textContent.trim() || 'Untitled slide';
+        if (label) label.textContent = title;
+        var jump = field.closest('.story-reel').querySelector('[data-reel-jump="' + (slidePositions[sel] || 0) + '"]');
+        if (jump) {
+          jump.setAttribute('aria-label', field.closest('.reel-slide').getAttribute('aria-label').split(' / ')[0] + ' · ' + title);
+          var chapter = jump.querySelector('.hero-chapter-name');
+          if (chapter) chapter.textContent = title;
+        }
       }
       if (field.closest('.people') && field.dataset.edit.endsWith('.name')) {
         var words = field.textContent.trim().split(/\s+/);
@@ -1420,6 +1443,7 @@
     document.documentElement.classList.add('lw-ready');
     var params = new URLSearchParams(location.search), want = params.get('d');
     if (want && /^[a-z0-9]{10}$/.test(want)) { cloudOpen(want); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    else if (params.get('section') === 'hero') openLayouts('hero', true);
     else if (params.get('section') === 'contact') openLayouts('contact', true);
     else if (params.get('section') === 'testimonials') openLayouts('quotes', true);
   }

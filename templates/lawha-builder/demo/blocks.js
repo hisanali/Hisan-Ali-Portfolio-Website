@@ -12,13 +12,19 @@
       (o.attrs ? ' ' + o.attrs : '') + '>' + (val == null ? '' : val) + '</' + tag + '>';
   }
   var AR = { 'About': 'من نحن', 'Services': 'خدماتنا', 'Work': 'أعمالنا', 'Prices': 'الأسعار', 'Contact': 'تواصل معنا', 'Call': 'اتصل', 'Write': 'راسلنا', 'Visit': 'زرنا', 'Hours': 'ساعات العمل',
-    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Testimonials': 'شهادات العملاء', 'Previous testimonial': 'الشهادة السابقة', 'Next testimonial': 'الشهادة التالية', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Reveal the first picture': 'إظهار الصورة الأولى' };
+    'Your name': 'الاسم', 'Mobile': 'رقم الجوال', 'What are you planning?': 'ما الذي تخطط له؟', 'Menu': 'القائمة', 'Testimonials': 'شهادات العملاء', 'Previous testimonial': 'الشهادة السابقة', 'Next testimonial': 'الشهادة التالية', 'Slideshow': 'عرض الشرائح', 'Slide': 'شريحة', 'Previous slide': 'الشريحة السابقة', 'Next slide': 'الشريحة التالية', 'Play slideshow': 'تشغيل عرض الشرائح', 'Pause slideshow': 'إيقاف عرض الشرائح مؤقتًا', 'Before': 'قبل', 'After': 'بعد', 'Choose a slide': 'اختر شريحة', 'Reveal the first picture': 'إظهار الصورة الأولى' };
   var rtl = false;   // set while a right-to-left site is being drawn
   var W = function (w) { return rtl && AR[w] ? AR[w] : w; };
   var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
   var escA = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   var SAMPLES = {
+    'salon': { name: 'Garden living room', src: '/templates/lawha-builder/demo/photos/salon.webp', alt: 'A sunlit living room with a leather chair and a garden beyond the glass', ar: 'غرفة معيشة مضيئة بكرسي جلدي وحديقة خلف الزجاج' },
+    'dining': { name: 'Shophouse dining room', src: '/templates/lawha-builder/demo/photos/dining.webp', alt: 'A long timber table set beneath tall shophouse windows', ar: 'طاولة خشبية طويلة تحت نوافذ منزل تقليدي عالية' },
+    'unfinished': { name: 'Empty studio', src: '/templates/lawha-builder/demo/photos/unfinished.webp', alt: 'Warm plaster walls and terracotta tiles beside a studio window', ar: 'جدران جصية دافئة وبلاط طيني بجوار نافذة الاستوديو' },
+    'fire-kitchen': { name: 'Fire kitchen', src: '/templates/lawha-builder/demo/photos/fire-kitchen.webp', alt: 'A wood-fired oven glowing beside a kitchen counter', ar: 'فرن حطب متوهج بجانب منضدة المطبخ' },
+    'mountain': { name: 'Mountain trail', src: '/templates/lawha-builder/demo/photos/mountain.webp', alt: 'Hikers following a trail through a rocky canyon', ar: 'متنزهون يتبعون مسارًا عبر وادٍ صخري' },
+    'clinic': { name: 'Dental studio', src: '/templates/lawha-builder/demo/photos/clinic.webp', alt: 'A bright dental treatment room with a reclining chair', ar: 'غرفة علاج أسنان مضيئة فيها كرسي قابل للإمالة' },
     maker: { y: 21, name: 'Accra portrait', src: '/templates/lawha-builder/demo/photos/maker.webp', alt: 'A woman in a rust linen shirt in a sunlit living room', ar: 'امرأة بقميص كتاني بلون الطين في غرفة جلوس مضيئة' },
     reader: { y: 16, name: 'Singapore portrait', src: '/templates/lawha-builder/demo/photos/reader.webp', alt: 'A man wearing glasses in a plant-filled apartment', ar: 'رجل بنظارات في شقة تملؤها النباتات' },
     designer: { y: 25, name: 'São Paulo portrait', src: '/templates/lawha-builder/demo/photos/designer.webp', alt: 'A woman with wavy hair seated beside an indoor garden', ar: 'امرأة بشعر مموج تجلس بجوار حديقة داخلية' },
@@ -38,14 +44,18 @@
     var sample = !v.img && sampleOf(v);
     return v.alt != null ? v.alt : sample ? (arabic ? sample.ar : sample.alt) : '';
   }
-  function pic(key, v, cls) {
+  function pictureContent(v, decorative) {
     v = v || {};
-    var src = pictureSource(v), inner;
+    var src = pictureSource(v);
     if (src) {
       var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1;
-      inner = '<img src="' + escA(src) + '" alt="' + escA(pictureAlt(v, rtl)) + '" draggable="false" style="object-position:' + x + '% ' + y + '%;' + (z > 1 ? 'transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%' : '') + '">';
-    } else inner = art(v.art || 0);
-    return '<figure class="pic ' + (cls || '') + (src ? ' has-img' : '') + '" data-pic="' + key + '">' + inner + '</figure>';
+      return '<img src="' + escA(src) + '" alt="' + escA(decorative ? '' : pictureAlt(v, rtl)) + '" draggable="false" style="object-position:' + x + '% ' + y + '%;' + (z > 1 ? 'transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%' : '') + '">';
+    }
+    return art(v.art || 0);
+  }
+  function pic(key, v, cls) {
+    var src = pictureSource(v || {});
+    return '<figure class="pic ' + (cls || '') + (src ? ' has-img' : '') + '" data-pic="' + key + '">' + pictureContent(v) + '</figure>';
   }
   // where a link goes: a page, a section (on this page or another), the top, or a web address
   function href(to, c) {
@@ -274,7 +284,7 @@
       t('a', 'cta2', p.cta2, 'btn btn-ghost', { plain: 1, attrs: 'href="' + href(p.secondaryTo || '#work', c) + '"' }) + '</div>' +
       t('p', 'note', p.note, 'fine', { plain: 1 });
   }
-  function isSlideshow(variant) { return variant === 'slideshow' || variant === 'cinema'; }
+  function isSlideshow(variant) { return ['slideshow', 'cinema', 'filmstrip', 'chapters'].includes(variant); }
   function reelNav(length, previous, next, autoplay) {
     return '<div class="reel-nav"><span class="reel-count" aria-live="polite" aria-atomic="true"><b>01</b> / ' + pad2(length - 1) + '</span>' +
       '<button type="button" data-reel-step="-1" aria-label="' + W(previous) + '"><span aria-hidden="true">←</span></button>' +
@@ -282,18 +292,41 @@
       (autoplay ? '<button type="button" data-reel-play data-play-label="' + W('Play slideshow') + '" data-pause-label="' + W('Pause slideshow') + '" hidden></button>' : '') +
       '</div>';
   }
-  function heroSlideshow(p, c) {
+  function prepareHeroPictures(p, variant) {
+    if (['mosaic', 'invitation'].includes(variant) && !p.secondPic) p.secondPic = samplePicture('courtyard');
+    if (variant === 'mosaic' && !p.thirdPic) p.thirdPic = samplePicture('dining');
+    if (variant === 'reveal') {
+      if (!p.beforePic) p.beforePic = samplePicture('unfinished');
+      if (!p.afterPic) p.afterPic = samplePicture('studio');
+    }
+  }
+  function slideSeconds(value) { return [4, 6, 9].includes(Number(value)) ? Number(value) : 6; }
+  function slidePicker(slides, variant) {
+    if (variant !== 'filmstrip' && variant !== 'chapters') return '';
+    return '<div class="hero-picker" role="group" aria-label="' + W('Choose a slide') + '">' + each(slides, function (slide, i) {
+      var title = strip(slide.title).replace(/\s+([.,!?،؛؟])/g, '$1') || W('Slide') + ' ' + (i + 1);
+      return '<button type="button" data-reel-jump="' + i + '" aria-current="' + (i === 0) + '" aria-label="' + W('Slide') + ' ' + (i + 1) + ' · ' + escA(title) + '">' +
+        (variant === 'filmstrip' ? '<span class="hero-thumb-image" aria-hidden="true">' + pictureContent(slide.pic, true) + '</span>' :
+          '<small>' + pad2(i) + '</small><span class="hero-chapter-name">' + escA(title) + '</span>') + '</button>';
+    }) + '</div>';
+  }
+  function heroSlideshow(p, c, variant) {
     var slides = [p].concat(p.slides || []);
-    return '<div class="wrap story-reel" role="region" aria-label="' + W('Slideshow') + '"' + (p.autoplay ? ' data-autoplay' : '') + '>' +
+    return '<div class="wrap story-reel" role="region" aria-label="' + W('Slideshow') + '" data-transition="' + (p.transition === 'fade' ? 'fade' : 'slide') + '" data-interval="' + slideSeconds(p.interval) + '"' + (p.autoplay ? ' data-autoplay' : '') + '>' +
       '<div class="reel-window"><div class="reel-track">' + each(slides, function (slide, i) {
         var key = i ? 'slides.' + (i - 1) + '.' : '';
         return '<div class="reel-slide" role="group" aria-label="' + W('Slide') + ' ' + (i + 1) + ' / ' + slides.length + '"' + (i ? ' inert' : '') + '>' +
           pic(key + 'pic', slide.pic, 'reel-photo') + '<div class="reel-copy">' + heroHeading(slide, key, i ? 'h2' : 'h1') + '</div></div>';
       }) + '</div></div><div class="reel-footer"><div class="reel-links">' + heroLinks(p, c) + '</div>' +
-      reelNav(slides.length, 'Previous slide', 'Next slide', p.autoplay) + '</div></div>';
+      slidePicker(slides, variant) + reelNav(slides.length, 'Previous slide', 'Next slide', p.autoplay) + '</div></div>';
   }
   var heroLayouts = [
     ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
+    ['filmstrip', 'Photo filmstrip', [['d',8,6,58,5],['l',76,7,34,3],['salon',8,16,104,35],['a',8,57,19,6],['salon',56,55,15,10],['courtyard',74,55,15,10],['dining',92,55,15,10]]],
+    ['chapters', 'Chapter list', [['d',8,14,29,4],['l',8,26,32,3],['l',8,35,27,3],['a',8,51,18,5],['courtyard',46,7,67,55],['w',52,41,43,4],['w',52,48,32,4]]],
+    ['mosaic', 'Photo mosaic', [['d',7,19,37,5],['d',7,27,31,5],['a',7,46,20,6],['salon',50,8,37,55],['courtyard',90,8,23,26],['dining',90,37,23,26]]],
+    ['invitation', 'Gallery invitation', [['courtyard',5,11,24,37],['d',38,21,45,5],['d',42,29,37,5],['a',49,45,22,5],['dining',92,25,23,36]]],
+    ['reveal', 'Before & after', [['d',7,19,37,5],['d',7,27,30,5],['a',7,48,20,6],['unfinished',51,8,31,54],['studio',82,8,31,54],['w',81,8,2,54],['w',77,31,10,10,5]]],
     ['slideshow', 'Slideshow', [['b',8,9,54,43],['d',68,18,40,5],['d',68,26,30,5],['l',68,37,36,3],['a',8,57,21,5],['d',91,55,8,8,4],['d',103,55,8,8,4]]],
     ['center', 'Centred', [['d',35,10,50,5],['l',26,20,68,3],['a',50,27,20,5],['b',15,38,90,26]]],
     ['cover', 'Full picture', [['b',6,6,108,60],['d',15,31,62,7],['w',15,43,53,3],['a',15,53,20,6]]],
@@ -312,13 +345,18 @@
         eyebrow: 'Interior design studio · Muscat',
         title: 'Rooms that feel like <i>you</i> live there.',
         text: 'Sahab designs calm, practical homes across Oman. We plan the space, choose every finish and manage the build, so you move in without the headaches.',
-        cta: 'Book a home visit', cta2: 'See our work', pic: { art: 0 },
+        cta: 'Book a home visit', cta2: 'See our work', pic: samplePicture('salon'),
         note: 'Free first visit · Reply within a day'
       };
     },
     render: function (p, c, s) {
-      if (isSlideshow(s.variant)) return heroSlideshow(p, c);
+      if (isSlideshow(s.variant)) return heroSlideshow(p, c, s.variant);
       var image = pic('pic', p.pic, 'hero-pic');
+      if (s.variant === 'reveal') image = '<div class="hero-compare">' + comparePictures(p, true) +
+        '<div class="compare-labels">' + t('span', 'left', p.left == null ? W('Before') : p.left, '', { plain: 1 }) +
+        t('span', 'right', p.right == null ? W('After') : p.right, '', { plain: 1 }) + '</div></div>';
+      if (s.variant === 'mosaic') image = '<div class="hero-mosaic">' + image + pic('secondPic', p.secondPic, 'hero-detail') + pic('thirdPic', p.thirdPic, 'hero-detail') + '</div>';
+      if (s.variant === 'invitation') image += pic('secondPic', p.secondPic, 'hero-second');
       if (s.variant === 'diptych') image = '<div class="hero-pair">' + image + pic('secondPic', p.secondPic, 'hero-second') + '</div>';
       if (s.variant === 'masthead') return '<div class="wrap masthead">' +
         t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h1', 'title', p.title, 'h1') +
@@ -667,6 +705,10 @@
     }
   });
 
+  function comparePictures(p, wipe) {
+    return '<div class="compare-pictures">' + pic('beforePic', p.beforePic, 'compare-before') + pic('afterPic', p.afterPic, 'compare-after') +
+      (wipe ? '<div class="compare-divider" aria-hidden="true"><i>↔</i></div><input class="compare-range" type="range" min="0" max="100" value="50" aria-label="' + W('Reveal the first picture') + '">' : '') + '</div>';
+  }
   def('comparison', {
     name: 'Before & after', group: 'Proof', about: 'Compare two pictures with a movable divider',
     variants: [{ id: 'wipe', name: 'Drag to compare' }, { id: 'pair', name: 'Side by side' }],
@@ -674,10 +716,7 @@
     defaults: function () { return { eyebrow: 'Before & after', title: 'A different use of the same space', left: 'Before', right: 'After', beforePic: { art: 17 }, afterPic: { art: 2 } }; },
     render: function (p, c, s) {
       var wipe = s.variant === 'wipe';
-      return '<div class="wrap">' + head(p) + '<div class="compare-pictures">' +
-        pic('beforePic', p.beforePic, 'compare-before') + pic('afterPic', p.afterPic, 'compare-after') +
-        (wipe ? '<div class="compare-divider" aria-hidden="true"><i>↔</i></div><input class="compare-range" type="range" min="0" max="100" value="50" aria-label="' + W('Reveal the first picture') + '">' : '') +
-        '</div><div class="compare-labels">' + t('span', 'left', p.left, '', { plain: 1 }) + t('span', 'right', p.right, '', { plain: 1 }) + '</div></div>';
+      return '<div class="wrap">' + head(p) + comparePictures(p, wipe) + '<div class="compare-labels">' + t('span', 'left', p.left, '', { plain: 1 }) + t('span', 'right', p.right, '', { plain: 1 }) + '</div></div>';
     }
   });
 
@@ -748,6 +787,7 @@
     var props = d.defaults(), mine = packNow && packNow.sections[type];
     if (mine) Object.keys(mine).forEach(function (k) { props[k] = copy(mine[k]); });
     if (mine && props.cols) props.cols.forEach(function (c) { c.forEach(function (b) { b.id = uid(); }); });
+    if (type === 'hero' && o) prepareHeroPictures(props, o.variant);
     return Object.assign({ id: uid(), type: type, variant: d.variants[0].id, tone: 'paper', pad: 'm', hidden: false, props: props }, o || {});
   }
   /* New sections arrive with words that suit the site: each starting template lends its own text
@@ -847,10 +887,10 @@
   }
 
   function showcaseHero() {
-    var s = make('hero', { variant: 'slideshow', tone: 'tint' });
+    var s = make('hero', { variant: 'filmstrip', tone: 'tint' });
     s.props.slides = [
-      { eyebrow: 'Selected work · Al Mouj', title: 'An open door to the <i>courtyard.</i>', text: 'A family villa arranged around one shaded room outdoors, with a clear view of the garden from the breakfast table.', pic: { art: 5 } },
-      { eyebrow: 'Selected work · Qurum', title: 'A place for one <i>more chair.</i>', text: 'A long oak table, three pools of light and space for everyone who stays for dinner.', pic: { art: 7 } }
+      { eyebrow: 'Selected work · Al Mouj', title: 'An open door to the <i>courtyard.</i>', text: 'A family villa arranged around one shaded room outdoors, with a clear view of the garden from the breakfast table.', pic: samplePicture('courtyard') },
+      { eyebrow: 'Design notebook · Singapore', title: 'A place for one <i>more chair.</i>', text: 'A long oak table, three pools of light and space for everyone who stays for dinner.', pic: samplePicture('dining') }
     ];
     return s;
   }
@@ -905,6 +945,6 @@
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, prepareHeroPictures: prepareHeroPictures, slideSeconds: slideSeconds, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
     templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();
