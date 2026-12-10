@@ -11,6 +11,7 @@ import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
 import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
+import { buildGardenAccess, gardenBay, gardenClearances, gardenGates } from './maple-garden';
 import { BEACH_LANE, beachLaneWidth, beachBenches, beachSeat } from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
@@ -136,7 +137,7 @@ export const FAR_LOTS: [number, number][] = BUSINESSES.filter((b) => b.side === 
 const onFarLot = (a: number, c: number, pad = 0) => FAR_LOTS.some(([x0, x1]) => c > x0 - pad && a < x1 + pad);
 
 const KERB_CLEAR: [number, number][] = (() => {
-  const out: [number, number][] = [];
+  const out: [number, number][] = gardenGates.map(x => [x - 1.8, x + 1.8]);
   for (const b of NEAR) {
     const sh = b.shell;
     out.push([b.lotX + sh.door[0] - 1.2, b.lotX + sh.door[1] + 1.2]);
@@ -152,7 +153,7 @@ const KERB_CLEAR: [number, number][] = (() => {
 })();
 const kerbClear = (x: number, r: number) => !KERB_CLEAR.some(([a, c]) => x + r > a && x - r < c);
 /** Where the zebra crossings are: in front of the first street's plaza and at every district gate. */
-const CROSSINGS = [26, ...GATES.map((g) => g.x)];
+const CROSSINGS = [...gardenGates, ...GATES.map((g) => g.x)];
 
 type StreetSpan = [number, number];
 
@@ -200,8 +201,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 
 export class Street {
   obstacles: AABB[] = [];
-  /** Walking stays on the shop pavement. A dismounted rider can walk back from the road. */
-  readonly vehicleKerb: AABB = { x0: -80, x1: GROUND_END, z0: 12.57, z1: 14 };
+
   private roadVehicles: AABB[] = [];
   private serviceVehicles = new Map<THREE.Mesh, AABB>();
   private nearRoad: AABB[] = [];
@@ -324,7 +324,12 @@ export class Street {
       stroke(-0.26, 0, 0, 0); stroke(0, 0, 0.14, -0.17); stroke(0.14, -0.17, 0.26, 0);
       stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
     }
-    kerb(b, 12.45, -1, CROSSWALKS);
+    kerb(b, 12.45, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
+    buildGardenAccess(b);
+    const parkingSign = signMesh('GARDEN PARKING', '#24594f', '#fff4cd', 2.5, .78);
+    parkingSign.position.set(gardenBay.right + 1, 1.9, 17);
+    this.stage.scene.add(parkingSign);
+    b.box(.13, 1.9, .13, 0x51675b, gardenBay.right + 1, 0, 17);
     // road details: manholes, drains at the kerb, patches of newer asphalt
     for (let x = -52; x <= GROUND_END - 20; x += 23) {
       const q = at(x);
@@ -368,12 +373,12 @@ export class Street {
     // (none where a shop stands across the road: the trees there would grow through its floor)
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
       const tx = x + (x % 3);
-      if (onFarLot(tx, tx, 2.6)) continue;
+      if (gardenClearances.some(([a,c]) => tx > a-2 && tx < c+2) || onFarLot(tx, tx, 2.6)) continue;
       const q = at(x);
       M.tree(q.push(tx, -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
     }
     for (let x = -46; x <= GROUND_END - 28; x += 11) {
-      if (onFarLot(x, x, 1)) continue;
+      if (gardenClearances.some(([a,c]) => x > a-1 && x < c+1) || onFarLot(x, x, 1)) continue;
       const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop();
     }
     b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
@@ -465,6 +470,7 @@ export class Street {
     }
     // the far pavement: trees in pits, lamps facing the road, benches, bus stops, a hedge to the park
     for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) {
+      if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2.4)) continue;
       // (a canopy in front of a shop across the road would hide its name)
       if (onFarLot(x, x, 1.5)) continue;
@@ -474,10 +480,12 @@ export class Street {
       D.treePit(b.push(x, 0, 13.24), 0.94 + Math.abs(Math.sin(x)) * 0.12, x, species); b.pop();
     }
     for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
+      if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
       M.streetLamp(b, glow, night, x, 12.85, -1);
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
+      if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
       if (onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
@@ -488,7 +496,7 @@ export class Street {
       if (CROSSINGS.some((c) => Math.abs(c - x - 6) < 2.5)) continue;
       // The hedge stops at the shops across the road, which stand on its line.
       let runs: [number, number][] = [[x + 0.7, x + 11.3]];
-      for (const [a, c] of FAR_LOTS) runs = runs.flatMap(([p, q]): [number, number][] => c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]]);
+      for (const [a, c] of [...FAR_LOTS, ...gardenClearances]) runs = runs.flatMap(([p, q]): [number, number][] => c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]]);
       for (const [p, q] of runs) {
         if (q - p < 0.8) continue;
         b.box(q - p, 0.62, 0.55, 0x4f9a55, (p + q) / 2, -0.16, 15.95, { r: 0.12 });

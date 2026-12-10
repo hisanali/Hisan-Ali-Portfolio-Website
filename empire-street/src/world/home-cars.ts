@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../core/game';
+import { gardenBay } from './maple-garden';
 import { beachLane } from './beach';
 import { HOME } from '../config/home';
 import { carMesh } from '../gfx/models';
@@ -20,7 +21,7 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const projection = new THREE.Vector3();
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
-const ground = (z: number) => vehicleGround(z) + 0.1 * (1 - THREE.MathUtils.smoothstep(z, -0.35, 0.15));
+const ground = (z: number) => vehicleGround(z) + .18 * THREE.MathUtils.smoothstep(z, gardenBay.front - .4, gardenBay.front + 1) + 0.1 * (1 - THREE.MathUtils.smoothstep(z, -0.35, 0.15));
 
 // Separating axes of the car and the scenery rectangle. A nose near a wall stops before it clips.
 function overlaps(x: number, z: number, rot: number, box: AABB) {
@@ -88,6 +89,7 @@ export class HomeCars {
   }
 
   private landmark(c: Car) {
+    if (c.x >= gardenBay.left && c.x <= gardenBay.right && c.z > gardenBay.front) return 'Maple Street Garden';
     if (atHome(c)) return 'Home driveway';
     if (c.x < HOME.x1) return 'By the house';
     if (Math.abs(c.x - GARDEN_X) < 5) return 'By the fountain garden';
@@ -305,6 +307,7 @@ export class HomeCars {
       for (const end of [-1.86, 1.86]) {
         const px = x + side * co + end * si,
           pz = z - side * si + end * co;
+        if (pz > 12.55 && (px < gardenBay.left || px > gardenBay.right || pz > gardenBay.back - .35)) return false;
         if (pz < 2.85 && !beachLane(px, pz) && (px < g.x0 + 0.16 || px > g.x1 - 0.16 || pz < g.z1 + 0.1)) return false;
       }
     const nearby = this.game.street.vehiclesNear({ x, z });

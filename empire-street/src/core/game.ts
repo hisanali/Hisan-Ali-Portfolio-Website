@@ -1219,7 +1219,7 @@ export class Game {
     this.collision = [...this.street.obstacles];
     for (const s of this.sites) this.collision.push(...s.worldObstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
-    this.collisionRoad = [...this.collisionGround, this.street.vehicleKerb];
+    this.collisionRoad = this.collisionGround;
     this.homeVersion = this.home.version;
   }
 
