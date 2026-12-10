@@ -28,6 +28,24 @@ export type Template = {
 
 export const templates: Template[] = [
   {
+    slug: 'lawha-builder',
+    name: 'Lawha',
+    type: 'app',
+    business: 'software',
+    kind: 'Website builder',
+    look: 'Drag-and-drop website builder',
+    style: 'minimal',
+    tags: ['Tool', 'Drag and drop', 'Saves online'],
+    line: 'A website builder that runs in the browser: drag sections and blocks onto the page, type straight on it, add pages, restyle everything, then download the site or share it by link.',
+    text: 'The page being built sits in the middle on a real phone, tablet or laptop frame, with sections and blocks to drag in on the left and settings on the right. Click any text to rewrite it where it stands, with bold, italic and links. Fourteen section types (hero, about, services, steps, gallery, reviews, numbers, questions, prices, contact and more) each come in a few layouts, and a blank section takes headings, text, buttons, pictures and lists in up to three columns. Pictures upload from the device and can be moved and zoomed inside their frame; a logo, the menu and the footer are shared by every page. A site can have up to eight pages that link to each other, and one Style panel changes colours, fonts, corners, spacing and text size everywhere, including a right-to-left Arabic mode. Five ready-made sites give a head start. Everything undoes, and the work is kept in the browser. When it is done, the site downloads as plain HTML files, or is saved online behind a private link that opens the same design on another device.',
+    features: ['Drag sections and blocks onto the page, and reorder them by their handles', 'Edit any text in place, with bold, italic and links', 'Fourteen section types with several layouts each, plus free-form columns', 'Upload pictures and a logo; move and zoom photos inside their frames', 'Up to eight pages with a shared header, menu and footer', 'Seven colour palettes, nine font pairs, corners, spacing and text size', 'Arabic, right to left, with Arabic fonts', 'Five ready-made sites to start from', 'Preview on phone, tablet and laptop; undo and redo for everything', 'Download as HTML files, or save online and share by link'],
+    sections: ['Add', 'Pages', 'Style', 'Templates', 'Preview', 'Finish'],
+    palette: [['#f1f1ee', 'Workbench'], ['#14171f', 'Ink'], ['#2457f5', 'Signal blue'], ['#ffffff', 'Panel']],
+    fonts: [['Instrument Sans', 'The editor'], ['Fraunces', 'Default headings'], ['Figtree', 'Default text']],
+    tone: '#f1f1ee',
+    ink: '#2457f5',
+  },
+  {
     slug: 'sidra-tailors',
     name: 'Sidra Tailors',
     type: 'app',
@@ -885,7 +903,7 @@ function detail(pathname: string) {
 }
 
 /* the hero window in the gallery: one featured template per look */
-const featured = ['sidra-tailors', 'fanoos-home', 'nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
+const featured = ['lawha-builder', 'sidra-tailors', 'fanoos-home', 'nagham-keys', 'dawwar-clay', 'lujain-reef', 'saat-atelier', 'husn-noor', 'tannour-table', 'falak-air', 'manara-heights', 'sahra-retreat', 'lulu-salon', 'mirage-fest', 'orbit-audio', 'mawj-eats', 'oud-amber', 'loudhouse-studio', 'jelly-jump', 'falaj-pay', 'atelier-noon'];
 function switcher() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 4);
   const first = picks[0];

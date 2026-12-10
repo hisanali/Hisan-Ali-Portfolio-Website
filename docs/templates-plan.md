@@ -102,6 +102,11 @@ business. …”. Clicks also send a `template_enquiry` analytics event with the
      live 3D villa (full-height walls, windows, curtains, furniture, pool) where every light, AC, curtain and TV
      answers the app, a day/night clock with moving sun and automations, scenes, energy against solar, a gate
      camera with a door bell, and an install quote with a home visit booking. All textures painted in code.
+   - Lawha, a website builder: a tool with a small backend. Drag sections and blocks, edit text in place,
+     pages with a shared header and footer, site-wide style (palettes, fonts, Arabic right to left), five
+     starting sites, HTML export as a zip, and designs saved online behind a share link
+     (`/api/lawha/designs`, one Durable Object per design, see `cloudflare/lawha-designs.mjs`). Designs that
+     arrive from the server are cleaned by `templates/lawha-builder/demo/safe.js` on both sides.
    - Sidra Tailors, a tailor shop: a tool the customer uses. Design a dishdasha (Omani, Emirati, Saudi,
      Kuwaiti) or an abaya (classic, open, butterfly): cloth, colour, embroidery, tassel, cuffs, trims,
      measurements that reshape the garment, and an order slip priced in OMR. The garment is built in 3D

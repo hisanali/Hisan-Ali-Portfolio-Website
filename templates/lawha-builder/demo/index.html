@@ -16,6 +16,7 @@
 <script src="/templates/demo-bar.js" data-slug="lawha-builder" data-name="Lawha" data-look="Drag-and-drop website builder" data-kind="website builder" defer></script>
 <script src="/templates/lawha-builder/demo/blocks.js" defer></script>
 <script src="/templates/lawha-builder/demo/templates.js" defer></script>
+<script src="/templates/lawha-builder/demo/safe.js" defer></script>
 <script src="/templates/lawha-builder/demo/export.js" defer></script>
 <script src="/templates/lawha-builder/demo/editor.js" defer></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
@@ -85,12 +86,14 @@
   <div class="scrim" id="scrim" data-close></div>
   <dialog class="tpl" id="tpl" aria-labelledby="tpl-h"><div class="tpl-top"><div><h2 id="tpl-h">Start from a template</h2><p>Pick one, then change anything: words, pictures, pages, colours and fonts.</p></div><button type="button" class="ib" id="tpl-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="tpl-grid" id="tpl-grid"></div><p class="tpl-note">A template replaces the site you have now. You can undo that straight away.</p></dialog>
   <dialog class="tpl done" id="done" aria-labelledby="done-h"><div class="tpl-top"><div><h2 id="done-h">Finish your site</h2><p id="done-sum"></p></div><button type="button" class="ib" id="done-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <section class="done-save"><div><h3>Save it online</h3><p>Get a private link that opens this design on any device. Anyone with the link can open a copy; only this browser can change it. Kept for six months after it was last opened.</p><p class="done-fine" id="done-msg" role="status"></p></div>
+      <div class="done-side"><div class="done-link" id="done-link" hidden><input class="inp" id="done-url" type="text" readonly aria-label="Link to this design"><button type="button" class="tb" id="done-copy">Copy</button></div><button type="button" class="tb tb-main" id="done-save">Save and get a link</button></div></section>
     <div class="done-grid">
       <section class="done-card"><h3>Download the website</h3><p>A zip with every page as an HTML file, the stylesheet and your pictures. Upload it to any web host.</p><ul id="done-files"></ul>
         <button type="button" class="tb tb-main" id="done-zip">Download .zip</button><p class="done-fine">The contact form opens the visitor’s email app until it is connected to a mailbox.</p></section>
       <section class="done-card done-hisan"><h3>Have Hisan build and launch it</h3><p>Send this design as a brief. Hisan Ali takes it from here: domain and hosting, a contact form that reaches you, and anything this builder cannot do.</p>
-        <div class="done-btns"><a class="tb tb-main" id="done-send" target="_blank" rel="noopener">Send this design</a><a class="tb" id="done-wa" target="_blank" rel="noopener">WhatsApp</a></div>
-        <p class="done-fine">Your design is saved only in this browser, so the message carries a summary of it. Attach the zip when Hisan replies.</p></section>
+        <div class="done-btns"><button type="button" class="tb tb-main" id="done-send">Send this design</button><button type="button" class="tb" id="done-wa">WhatsApp</button></div>
+        <p class="done-fine">Sending saves the design online and puts its link in the message, so Hisan can open exactly what you built.</p></section>
     </div></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
