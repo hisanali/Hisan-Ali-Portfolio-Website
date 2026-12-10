@@ -181,7 +181,7 @@ export class Game {
     this.player.x = Math.min(WORLD_END - .38, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
-    this.street = new Street(this.stage);
+    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
@@ -1615,6 +1615,9 @@ export class Game {
       const box = this.powerSite.worldMeter();
       this.bubbles.draw(box.x, 2.25, box.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08);
     }
+    const visitTime = Date.now();
+    this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime);
+    this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,4.65),visitTime);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
     this.homeCars.render();

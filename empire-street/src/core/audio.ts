@@ -125,6 +125,11 @@ export class AudioSystem {
     [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.16, i * 0.09));
     this.haptic(40);
   }
+  gardenNote(frequency: number) {
+    this.tone(frequency, 0.65, 'sine', 0.14);
+    this.tone(frequency * 2, 0.32, 'sine', 0.04);
+  }
+
   chime() { this.tone(988, 0.25, 'sine', 0.07); this.tone(1319, 0.3, 'sine', 0.05, 0.09); }
   angry() { this.tone(300, 0.2, 'sawtooth', 0.05, 0, 170); }
   deny() { this.tone(160, 0.12, 'square', 0.06); }

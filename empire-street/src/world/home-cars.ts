@@ -80,6 +80,11 @@ export class HomeCars {
     return n === this.me ? this.game.player : this.game.room?.actorFor(n);
   }
 
+  occupiesBay(x: number, z: number) {
+    for (const car of this.cars.values()) if (Math.hypot(car.x-x,car.z-z)<3.2) return true;
+    return false;
+  }
+
   get finding() {
     return this.destination?.owner;
   }

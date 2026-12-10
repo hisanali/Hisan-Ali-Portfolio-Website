@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { AABB } from './nav';
 import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer } from '../gfx/characters';
-import { NightBuilder } from '../gfx/night';
+import { NightBuilder, nightIntensity } from '../gfx/night';
+import { fountainShow } from './fountain-show';
 import * as M from '../gfx/models';
 
 type Seat = { x: number; z: number; rot: number; label: string; swing?: number };
@@ -103,6 +104,49 @@ export function gardenFurnitureObstacles(): AABB[] {
   box(-14.2, 20, 1.05, 2.95);
   for (const x of [-10.6, -6.4]) box(x, 22.4, 0.14, 1.1);
   return boxes;
+}
+
+// A single point cloud keeps the two flowerbeds alive after dusk.
+function fountainFireflies(scene: THREE.Scene) {
+  const positions = [];
+  for (let i = 0; i < 18; i++) {
+    const angle = -1 + Math.floor(i / 2) * 0.25;
+    positions.push((i % 2 ? 1 : -1) * 3 * Math.cos(angle), 0.8 + 0.3 * Math.sin(i * 2), 2.4 * Math.sin(angle));
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const time = { value: 0 };
+  const material = new THREE.ShaderMaterial({
+    uniforms: { time, night: nightIntensity },
+    transparent: true, depthWrite: false,
+    vertexShader: `
+      uniform float time;
+      varying float glow;
+      void main() {
+        float phase = position.x * 3.7 + position.z * 2.3;
+        vec3 p = position + vec3(0.42 * sin(time * 0.6 + phase),
+          0.21 * sin(time + phase), 0.34 * cos(time * 0.8 + phase));
+        glow = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(time * 0.8 + phase), 2.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(projectionMatrix[1][1] * 110.0 / gl_Position.w, 4.0, 11.0);
+      }`,
+    fragmentShader: `
+      uniform float night;
+      varying float glow;
+      void main() {
+        float radius = length(gl_PointCoord - 0.5) * 2.0;
+        float light = 1.0 - smoothstep(0.0, 1.0, radius);
+        gl_FragColor = vec4(1.0, 0.92, 0.48, light * light * glow * night);
+      }`,
+  });
+  const swarm = new THREE.Points(geometry, material);
+  swarm.name = 'Fountain fireflies';
+  swarm.position.set(83, 0, 22.25);
+  scene.add(swarm);
+  return (seconds: number, playerX: number) => {
+    swarm.visible = nightIntensity.value > 0.01 && Math.abs(playerX - swarm.position.x) < 35;
+    time.value = seconds;
+  };
 }
 
 // Merge stationary furniture by area so off-screen parts can be culled together.
@@ -276,5 +320,5 @@ export function gardenLife(scene: THREE.Scene) {
   }
   b.addSpatialMeshes(scene, 14);
   scene.add(night.build());
-  return { swings, spill };
+  return { swings, spill, updateShow: fountainShow(scene), updateFireflies: fountainFireflies(scene) };
 }

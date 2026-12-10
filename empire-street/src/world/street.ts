@@ -1,3 +1,4 @@
+import { ParkingVisit } from './parking-visitors';
 import { NightBuilder, nightLens, vehicleLamps } from '../gfx/night';
 import * as THREE from 'three';
 import { BUSINESSES, FUTURE_LOTS } from '../config/businesses';
@@ -206,6 +207,8 @@ export class Street {
   private roadVehicles: AABB[] = [];
   private serviceVehicles = new Map<THREE.Mesh, AABB>();
   private nearRoad: AABB[] = [];
+  readonly gardenVisit: ParkingVisit;
+  readonly bakeryVisit: ParkingVisit;
   private traffic: Traffic[] = [];
   private fountain = gardenWater();
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
@@ -233,7 +236,11 @@ export class Street {
   private ticker: THREE.Mesh | null = null;
   private tickerLine = '';
 
-  constructor(private stage: Stage) {
+  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void) {
+    this.gardenVisit = new ParkingVisit(stage.scene,true,70);
+    this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
+    this.trackRoadVehicle(this.gardenVisit.car);
+    this.trackRoadVehicle(this.bakeryVisit.car);
     this.buildGround();
     this.buildWest();
     this.buildBackdrop(-56, 60, 1);
@@ -517,7 +524,7 @@ export class Street {
     }
     // parked cars
     // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
-    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [68, 1], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
+    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
     if (x0 <= 46 && x1 > 46) {
       for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
       for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
@@ -1298,6 +1305,8 @@ export class Street {
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
+    if (rider) this.garden.updateShow(dt, rider, friends ?? [], this.playGardenNote);
+    this.garden.updateFireflies(this.fountain.time.value, playerX);
     if (playerX > -35 && playerX < 110) {
       for (const [i,arm] of this.garden.swings.entries()) {
         const occupied = (p: RoadUser) => seatedInGarden(p.x,p.z)?.swing === i;
