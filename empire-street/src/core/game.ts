@@ -1,3 +1,5 @@
+import { Glassworks } from '../world/glassworks';
+import { GLASSWORKS, glassBench } from '../config/glassworks';
 import { GardenRailway } from '../world/railway';
 import { RAIL } from '../config/railway';
 import { BeachPicnic } from '../world/picnic';
@@ -88,6 +90,7 @@ export function testCodeAmount(text: string): number {
 
 export class Game {
   readonly gardenGames: GardenGames;
+  readonly glassworks: Glassworks;
   readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
@@ -225,6 +228,7 @@ export class Game {
       garageDoorOccupied: () => this.homeCars?.inGarageDoor() ?? false,
       onBuilt: (piece) => this.onHomeBuilt(piece),
     });
+    this.glassworks = new Glassworks(this,floatLayer);
     this.railway = new GardenRailway(this,floatLayer);
     this.picnic = new BeachPicnic(this);
     this.gardenGames = new GardenGames(this,floatLayer);
@@ -913,6 +917,7 @@ export class Game {
     next.clock = old.clock;
     next.weather = { kind: 'sunny', t: 0 };
     next.missions = { active: [], done: old.missions.done, nextId: old.missions.nextId };
+    next.glassworks = old.glassworks;
     next.railway = old.railway;
     next.railwayPaid = old.railwayPaid;
     next.home = old.home; // the player's own home is not the company's to list
@@ -974,13 +979,13 @@ export class Game {
     this.room?.leaveBicycle();
     this.home.leave();
     const benches = siteId === 'beach-benches';
-    const picnicStop = siteId === 'garden-railway' && this.railway.available ? this.railway.destination() : siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
-    if (siteId === 'home' || siteId === 'beach-lane' || benches || picnicStop) {
+    const landmark = siteId === 'ember-glassworks' && this.glassworks.available ? glassBench : siteId === 'garden-railway' && this.railway.available ? this.railway.destination() : siteId === 'picnic-blanket' ? picnicMat : siteId === 'picnic-pickup' ? picnicShelf : undefined;
+    if (siteId === 'home' || siteId === 'beach-lane' || benches || landmark) {
       this.player.x = siteId === 'home' ? HOME.door : BEACH_LANE;
       this.player.z = 1.7;
-      if (picnicStop) {
-        this.player.x = picnicStop.x;
-        this.player.z = picnicStop.z + 1.26;
+      if (landmark) {
+        this.player.x = landmark.x;
+        this.player.z = landmark.z + 1.26;
         this.player.bikeSelected = false;
         this.player.cycling = false;
       }
@@ -1273,6 +1278,14 @@ export class Game {
 
   private rebuildCollision() {
     this.collision = [...this.street.obstacles];
+    if (this.glassworks.available) {
+      const {x,z}=GLASSWORKS;
+      this.collision.push(
+        {x0:x-4.72,x1:x-2.12,z0:z-1.63,z1:z+1.39}, {x0:x-1.68,x1:x+1.68,z0:z-.32,z1:z+1.30},
+        {x0:x+1.95,x1:x+5.12,z0:z-1.82,z1:z-.27}, {x0:x+1.72,x1:x+3.22,z0:z+1.21,z1:z+2.49},
+        {x0:x-4.20,x1:x-2.10,z0:z+3.55,z1:z+4.07}
+      );
+    }
     if (this.railway.available) this.collision.push(
       {x0:RAIL.x-7.22,x1:RAIL.x-4.05,z0:RAIL.z-7.57,z1:RAIL.z-5.91},
       {x0:RAIL.x-1.72,x1:RAIL.x+.06,z0:RAIL.z-7.40,z1:RAIL.z-6.73},
@@ -1751,6 +1764,7 @@ export class Game {
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.railway.draw(this.chars);
+    this.glassworks.draw(this.chars);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);

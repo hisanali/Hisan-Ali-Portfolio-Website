@@ -1,3 +1,4 @@
+import { atGlassBench, freshGlass, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
@@ -44,6 +45,7 @@ export class EmpireRoom {
     this.ctx = ctx;
     this.sql = ctx.storage.sql;
     this.railway = new RoomRailway(this);
+    this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS beach_picnics (player INTEGER PRIMARY KEY, served INTEGER NOT NULL)');
@@ -53,6 +55,19 @@ export class EmpireRoom {
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS players (number INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, state TEXT)',
     );
+  }
+  glassState() {
+    const row=this.sql.exec('SELECT state FROM garden_glass WHERE id=1').toArray()[0];
+    return {state:row ? JSON.parse(row.state) : freshGlass(),now:Date.now()};
+  }
+  glassAction(socket,player,event) {
+    if (!player.glassworks) return;
+    const {state,now}=this.glassState();
+    if (!player.pose || !atGlassBench(player.pose) || player.pose.cycling || player.trainSeat || player.driver ||
+        player.rest || player.water || player.car?.driving || this.sockets().some(ws=>ws.deserializeAttachment().car?.guest===player.number) ||
+        event.revision!==state.revision || !makeGlass(state,event.action,now)) return send(socket,{type:'glassworks',state,now});
+    this.sql.exec('INSERT OR REPLACE INTO garden_glass VALUES(1,?)',JSON.stringify(state));
+    this.broadcast({type:'glassworks',state,now});
   }
   alarm() { this.railway.sync(); }
   sockets() {
@@ -293,16 +308,17 @@ export class EmpireRoom {
       const oldSpot = restById(prior?.rest);
       const pose = prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
-      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
+      s.serializeAttachment({ number, profile, host, pose, car, houseBays, bayOrder, homeCars: m.homeCars === true, glassworks:m.glassworks===true, railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now() });
       const { world } = this.sql.exec('SELECT world FROM room WHERE id=1').one();
       const hostInfo = host ? s.deserializeAttachment() : online.map(ws => ws.deserializeAttachment()).find(player => player.host);
       const picnic = this.picnicState();
-      send(s, { type: 'welcome', number, host, picnic, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
+      send(s, { type: 'welcome', number, host, picnic, glassworks: m.glassworks ? this.glassState() : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
     if (!a.number) return;
+    if (m.type === 'glassworks') { this.glassAction(s,a,m); return; }
     if (m.type === 'railway') { this.railway.act(s,a,m); return; }
     if (a.trainSeat && ['homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
     if (m.type === 'picnic') { this.picnicAction(s,a,m.action); return; }

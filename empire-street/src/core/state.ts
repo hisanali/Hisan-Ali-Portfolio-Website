@@ -86,6 +86,7 @@ export interface SaveData {
   picnic?: 'packed' | 'served';
   railway?: import('../config/railway').RailwayState; // Solo business. Rooms keep their own ledger.
   railwayPaid?: number;
+  glassworks?: import('../config/glassworks').GlassState;
   /** Achievement id -> earned. */
   achievements: Record<string, boolean>;
   /** Real-calendar challenges: `date` is the local day they were rolled for. */
@@ -269,7 +270,7 @@ export function loadSave(): SaveData {
 
 /** True for a game in which nothing has been done yet, so nothing is lost by replacing it. */
 export function isBlank(save: SaveData): boolean {
-  if (save.railway?.revision || save.picnic || save.lifetime > 0 || save.prestige.listings > 0 || save.level > 1 || save.cash !== ECON.startCash || save.stats.upgrades > 0) return false;
+  if (save.glassworks?.revision || save.railway?.revision || save.picnic || save.lifetime > 0 || save.prestige.listings > 0 || save.level > 1 || save.cash !== ECON.startCash || save.stats.upgrades > 0) return false;
   for (const site of Object.values(save.sites)) {
     if (Object.values(site.unlocked).some(Boolean)) return false;
   }

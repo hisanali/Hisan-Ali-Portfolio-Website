@@ -41,7 +41,8 @@
     "test:flicker": "node scripts/flickertest.mjs",
     "test:version": "node scripts/versiontest.mjs",
     "test:across": "node scripts/acrosstest.mjs",
-    "test:railway": "node scripts/railwaytest.mjs"
+    "test:railway": "node scripts/railwaytest.mjs",
+    "test:glassworks": "node scripts/glassworkstest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

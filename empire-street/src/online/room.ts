@@ -1,3 +1,4 @@
+import type { GlassAction } from '../config/glassworks';
 import type { RailAction } from '../config/railway';
 import type { PicnicAction } from '../config/picnic';
 import { seatedInGarden } from '../world/garden-life';
@@ -93,6 +94,7 @@ export class OnlineRoom {
     this.code = entry.code;
   }
 
+  get glassAvailable() { return !!this.entry.welcome.glassworks; }
   get railwayAvailable() { return !!this.entry.welcome.railway; }
   get houseBays() { return this.entry.welcome.houseBays === true; }
   get carRecovery() { return this.entry.welcome.carRecovery === true; }
@@ -103,6 +105,9 @@ export class OnlineRoom {
     return Infinity;
   }
   nameFor(n: number) { return this.members.get(n)?.info.profile.name; }
+  glassAction(action:GlassAction,revision:number) {
+    this.sendPose(true);this.send({type:'glassworks',action,revision});
+  }
   railwayAction(action: RailAction, revision:number) {
     this.sendPose(true);
     this.send({type:'railway',action,revision});
@@ -123,6 +128,7 @@ export class OnlineRoom {
       if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() });
     };
     for (const m of this.entry.welcome.players) this.add(m);
+    if (this.entry.welcome.glassworks) game.glassworks.receive(this.entry.welcome.glassworks);
     if (this.entry.welcome.railway) game.railway.receive(this.entry.welcome.railway);
     if (this.entry.welcome.picnic) game.picnic.receive(this.entry.welcome.picnic);
     for (const m of this.entry.welcome.players) if (m.car) game.homeCars.apply(m.number,m.car);
@@ -147,6 +153,7 @@ export class OnlineRoom {
     socket.onmessage = (e) => {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
+      if (m.type === 'glassworks') { game.glassworks.receive(m); return; }
       if (m.type === 'railway') { game.railway.receive(m); return; }
       if (m.type === 'picnic') { game.picnic.receive(m.state,m.by,m.action); return; }
       if (m.type === 'garden') { game.gardenGames.receive(m.kind,m.match); return; }

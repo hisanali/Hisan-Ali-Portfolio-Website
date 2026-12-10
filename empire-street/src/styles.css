@@ -448,3 +448,6 @@ body .journey-privacy {
 .railway-actions button { line-height:1.18; }
 .railway-actions button:disabled { background:#eae3d7; color:#615c54; }
 .railway-actions button[hidden] { display:none; }
+
+.glass-colors .glass-swatch { display:flex; align-items:center; gap:10px; width:100%; margin-top:7px; text-align:left; }
+.glass-swatch::before { content:""; width:17px; height:17px; border-radius:50%; background:var(--glass); box-shadow:inset 2px 2px 2px #ffffffa0; }
