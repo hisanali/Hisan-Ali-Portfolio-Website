@@ -16,22 +16,7 @@
     String(value || '')
       .replaceAll('-', ' ')
       .replace(/^\p{L}/u, (c) => c.toUpperCase());
-  const dates = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Muscat',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
   const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Muscat', day: 'numeric', month: 'short' });
-  const time = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Muscat',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
   const services = {
     seo: 'SEO & local search',
     'google-ads': 'Google Ads',
@@ -230,11 +215,11 @@
       date = new Date(r.created_at);
     const short =
       day.format(date) === day.format(new Date()) && date.getUTCFullYear() === new Date().getUTCFullYear()
-        ? time.format(date)
+        ? window.portfolioFormat.time(date)
         : day.format(date);
     const end = followups
       ? calendar(r.due_on)
-      : '<span class="time" title="' + dates.format(date) + '">' + short + '</span>';
+      : '<span class="time" title="' + window.portfolioFormat.stamp(date) + '">' + short + '</span>';
     return (
       '<button class="row" data-id="' +
       escape(r.id) +
@@ -386,14 +371,14 @@
       contact(d, 'phone') +
       '<div class="reply-meta">' +
       (r.first_replied_at
-        ? 'First reply · ' + escape(dates.format(new Date(r.first_replied_at))) + ' Muscat'
+        ? 'First reply · ' + escape(window.portfolioFormat.stamp(r.first_replied_at)) + ' Muscat'
         : 'No reply on record') +
       '</div>' +
       '<div class="actions"><button class="primary" data-action="reply">Record reply</button><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' +
       visit +
       '</div><details class="activity-history"><summary>Activity history</summary><div class="timeline" aria-live="polite"></div></details>' +
       '<details><summary>Receipt details</summary><p>Received · ' +
-      dates.format(new Date(r.created_at)) +
+      window.portfolioFormat.stamp(r.created_at) +
       ' Muscat</p>' +
       origin +
       path +
@@ -461,7 +446,7 @@
       $('prev').disabled = state.loading || r.page === 1;
       $('next').disabled = state.loading || r.page * r.pageSize >= r.total;
     }
-    $('fresh').textContent = r ? 'Retrieved ' + dates.format(new Date(r.generatedAt)) + ' · Muscat' : '';
+    $('fresh').textContent = r ? 'Retrieved ' + window.portfolioFormat.stamp(r.generatedAt) + ' · Muscat' : '';
     $('export').disabled = state.loading || !!state.error || !r?.total || state.exporting;
     if (!state.exporting) {
       $('export').textContent = r
@@ -687,7 +672,7 @@
   function eventItem(entry) {
     const c = entry.changes,
       lines = [];
-    if (c.channel) lines.push('Reply via ' + c.channel + ' · sent ' + dates.format(new Date(c.sent_at)) + ' Muscat');
+    if (c.channel) lines.push('Reply via ' + c.channel + ' · sent ' + window.portfolioFormat.stamp(c.sent_at) + ' Muscat');
     if (c.status_to) lines.push(label(c.status_from) + ' to ' + label(c.status_to));
     if (c.next_action)
       lines.push(
@@ -706,7 +691,7 @@
     const tag =
       'legacy_note' in c
         ? 'Legacy note · date unknown'
-        : (c.note ? 'Private note · ' : '') + dates.format(new Date(entry.recorded_at)) + ' Muscat';
+        : (c.note ? 'Private note · ' : '') + window.portfolioFormat.stamp(entry.recorded_at) + ' Muscat';
     return `<li><time>${escape(tag)}</time>${lines.map((line) => '<p dir="auto">' + escape(line) + '</p>').join('')}</li>`;
   }
   async function showHistory(container, r, before = '') {
@@ -732,7 +717,7 @@
       else
         list.insertAdjacentHTML(
           'beforeend',
-          '<li><time>' + escape(dates.format(new Date(r.created_at))) + ' Muscat</time><p>Enquiry received</p></li>',
+          '<li><time>' + escape(window.portfolioFormat.stamp(r.created_at)) + ' Muscat</time><p>Enquiry received</p></li>',
         );
       container.dataset.loaded = '1';
     } catch {
@@ -761,16 +746,24 @@
     if (editKind === 'schedule')
       return { kind: editKind, action: $('next-action').value.trim(), due_on: $('due-on').value };
     if (editKind === 'reply') {
-      const local = $('sent-at').value;
+      const date = $('sent-date').value;
+      const hour = Number($('sent-hour').value) % 12 + ($('sent-period').value === 'PM' ? 12 : 0);
+      const clock = String(hour).padStart(2,'0') + ':' + String(Number($('sent-minute').value)).padStart(2,'0');
       return {
         kind: editKind,
         channel: $('reply-channel').value,
-        sent_at: local ? new Date(local + '+04:00').toISOString() : null,
+        sent_at: date ? new Date(date + 'T' + clock + ':00+04:00').toISOString() : null,
       };
     }
     if (editKind === 'complete') return { kind: editKind };
     return { kind: 'update', status: $('edit-status').value, note: $('notes').value.trim() };
   }
+  function syncReplyClock() {
+    const show = editKind === 'reply' && Boolean($('sent-date').value);
+    $('reply-clock').hidden = !show;
+    for (const field of $('reply-clock').querySelectorAll('input,select')) field.disabled = !show;
+  }
+  $('sent-date').addEventListener('input', syncReplyClock);
   function openEditor(kind, r, button) {
     editRecord = r;
     editKind = kind;
@@ -793,8 +786,16 @@
       const field = $(id),
         enabled = fields[kind].includes(id);
       field.hidden = !enabled;
-      field.querySelector('input,select,textarea').disabled = !enabled;
+      for (const control of field.querySelectorAll('input,select,textarea')) control.disabled = !enabled;
     }
+    if (kind === 'reply') {
+      const now = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Muscat', hour:'numeric', minute:'2-digit', hourCycle:'h12'}).formatToParts(new Date());
+      const part = type => now.find(p => p.type === type).value;
+      $('sent-hour').value = String(Number(part('hour')));
+      $('sent-minute').value = part('minute');
+      $('sent-period').value = part('dayPeriod').toUpperCase();
+    }
+    syncReplyClock();
     $('next-action').required = kind === 'schedule';
     $('due-on').required = kind === 'schedule';
     $('editor-title').textContent = {

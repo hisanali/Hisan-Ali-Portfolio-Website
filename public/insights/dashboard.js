@@ -53,7 +53,7 @@
   const state = { view: 'overview', days: 28, report: null, live: null, liveBusy: false, liveError: '', activity: null, activityBusy: false, activityError: '', compare: true, request: 0, controller: null, tables: {}, exporting: [], busy: false, charts: {}, animate: true };
 
   state.journey=null;state.sheet=null;state.visit=null;state.journeyError='';state.sheetError='';state.actionWindow='today';state.journeyVisit=null;
-  const stamp = value => value ? new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Muscat',hour12:false}) : '—';
+  const stamp = value => window.portfolioFormat.fullStamp(value);
   function journeyStatus(row){ return Date.now()-Date.parse(row.last_seen)>45000 ? 'Recent' : row.context?.state==='away' ? 'Away' : row.context?.state==='idle' ? 'Idle' : 'Active now'; }
   function journeys(){
     const visits=state.journey?.sessions||[], selected=visits.find(x=>x.session_id===state.visit), events=state.journey?.events||[];
@@ -64,7 +64,7 @@
     html+=`<div class="journey-layout"><section class="panel"><div class="panel-head"><div><h2>Visitor journeys</h2><p>Choose a visit to follow its flow. Times are Oman time.</p></div></div><div class="journey-list">${visits.length?visits.map(x=>`<button class="journey-visit ${x.session_id===state.visit?'is-selected':''}" data-visit="${e(x.session_id)}"><span class="journey-visit-title"><b>Visit ${e(x.session_id.slice(0,8))}</b><span class="health-badge ${journeyStatus(x)==='Active now'?'working':''}">${e(journeyStatus(x))}</span></span><span>${e(x.current_page)}</span><small>${e([x.context?.city,x.context?.country].filter(Boolean).join(', ')||'Location unavailable')} · ${e(x.device)} · ${x.page_views} pages · ${x.clicks} clicks · ${seconds(x.active_seconds)}</small><small>${e(x.last_action?.replaceAll('_',' '))} · ${e(stamp(x.last_seen))}</small></button>`).join(''):empty('No opted-in journeys received in the last 24 hours. Basic clicks still appear under Live activity.')}</div></section><section class="panel"><div class="panel-head"><div><h2>${selected?'Visit '+e(selected.session_id.slice(0,8)):'Visit timeline'}</h2><p>${selected?'Latest 500 events · server receipt times':'Select a visit on the left'}</p></div></div>`;
     if(selected){
       const c=selected.context||{};
-      html+=`<div class="journey-facts"><span>${icon('device')}${e(selected.device)} · ${e(c.browser)} / ${e(c.os)}</span><span>${icon('globe')}${e(c.language)} · ${e(c.city||'Unknown city')}, ${e(c.country||'unknown country')}</span><span>Source: ${e(c.source||c.referrer||'Direct / unavailable')} ${e(c.medium||'')} · Campaign: ${e(c.campaign||'None')}</span><span>${selected.page_views} page views · ${selected.clicks} clicks · ${seconds(selected.active_seconds)} active · ${selected.max_scroll}% maximum scroll</span><span>Approximate network location · may reflect a VPN.</span></div><ol class="journey-timeline">${(state.journeyVisit===state.visit?events:[]).filter(x=>x.event_name!=='heartbeat'&&!x.event_name.startsWith('location_')).map(x=>`<li><small>${e(stamp(x.received_at))}</small><b>${e(x.event_name.replaceAll('_',' '))}</b><span>${e(x.page)} ${x.label?' · '+e(x.label):''}</span>${x.target?`<small>Destination: ${e(x.target)}</small>`:''}</li>`).join('')||(state.journeyVisit!==state.visit?'<li role="status">Loading this visit’s timeline…</li>':'<li>No events available for this visit.</li>')}</ol>`;
+      html+=`<div class="journey-facts"><span>${icon('device')}${e(window.portfolioFormat.deviceLabel(selected.device, c.os))} · ${e(c.browser || 'Browser unavailable')}</span><span>${icon('globe')}${e(c.language)} · ${e(c.city||'Unknown city')}, ${e(c.country||'unknown country')}</span><span>Source: ${e(c.source||c.referrer||'Direct / unavailable')} ${e(c.medium||'')} · Campaign: ${e(c.campaign||'None')}</span><span>${selected.page_views} page views · ${selected.clicks} clicks · ${seconds(selected.active_seconds)} active · ${selected.max_scroll}% maximum scroll</span><span>Approximate network location · may reflect a VPN.</span></div><ol class="journey-timeline">${(state.journeyVisit===state.visit?events:[]).filter(x=>x.event_name!=='heartbeat'&&!x.event_name.startsWith('location_')).map(x=>`<li><small>${e(stamp(x.received_at))}</small><b>${e(x.event_name.replaceAll('_',' '))}</b><span>${e(x.page)} ${x.label?' · '+e(x.label):''}</span>${x.target?`<small>Destination: ${e(x.target)}</small>`:''}</li>`).join('')||(state.journeyVisit!==state.visit?'<li role="status">Loading this visit’s timeline…</li>':'<li>No events available for this visit.</li>')}</ol>`;
     }else html+=empty('Select a visit to see pages, clicks, scroll milestones and contact actions.');
     html+='</section></div>';
     html+=table('journeyPopular','Most-clicked controls','Opted-in journeys · latest 24 hours',[{key:'page',label:'Page'},{key:'label',label:'Control'},{key:'target',label:'Destination'},{key:'clicks',label:'Clicks',format:number}],{rows:state.journey?.popular||[]});
@@ -74,7 +74,7 @@
     let html = `<div class="panel-actions"><button class="btn btn-soft" data-view="enquiries">Back to enquiries</button><a class="btn btn-soft" href="https://docs.google.com/spreadsheets/d/1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA/edit#gid=599293004" target="_blank" rel="noopener noreferrer">Open original sheet ${icon('out')}</a></div>`;
     if (state.sheetError) html += `<div class="note warning">${e(state.sheetError)} <a class="btn btn-soft" href="/admin/login/?sheets=1">Connect Google Sheets</a></div>`;
     if (!state.sheet) return html + (state.sheetError ? '' : empty('Loading historical responses…'));
-    html+=table('sheetInbox','Original response spreadsheet',state.sheet?`Read-only · retrieved ${stamp(state.sheet.generatedAt)} · first 4,999 responses maximum`:'Connect read-only Google Sheets to display historical responses here.',(state.sheet?.headers?.length?state.sheet.headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message']).map((label,i)=>({key:'column'+i,label})),{sort:'sheetRow',rows:(state.sheet?.rows||[]).map((row,rowIndex)=>({sheetRow:rowIndex+2,...Object.fromEntries(row.map((value,i)=>['column'+i,value]))}))});return html;
+    html+=table('sheetInbox','Original response spreadsheet',state.sheet?`Read-only · retrieved ${stamp(state.sheet.generatedAt)} · first 4,999 responses maximum`:'Connect read-only Google Sheets to display historical responses here.',(state.sheet?.headers?.length?state.sheet.headers:['Timestamp','Your Name','Email Address','Phone Number','Service Interested in','Subject','Estimated Budget','Your Message']).map((label,i)=>({key:'column'+i,label,...(i===0 ? {format:value=>e(window.portfolioFormat.sheetTime(value)), tooltip:window.portfolioFormat.sheetTime} : {})})),{sort:'sheetRow',rows:(state.sheet?.rows||[]).map((row,rowIndex)=>({sheetRow:rowIndex+2,...Object.fromEntries(row.map((value,i)=>['column'+i,value]))}))});return html;
   }
   async function loadJourneys(){
     if(document.hidden)return;
@@ -241,7 +241,7 @@
     data = data.slice().sort((a,b) => (typeof a[preference.sort] === 'number' ? Number(a[preference.sort] || 0) - Number(b[preference.sort] || 0) : String(a[preference.sort] || '').localeCompare(String(b[preference.sort] || ''))) * (preference.desc ? -1 : 1));
     state.exporting.push(...data.map(row => ({ section: title, ...row })));
     const barKey = columns.find(c => c.format === number)?.key, barMax = barKey ? Math.max(0, ...data.map(row => Number(row[barKey] || 0))) : 0;
-    const body = errorFor(id) || `<div class="table-scroll"><table><thead><tr>${columns.map(c => `<th scope="col" aria-sort="${preference.sort === c.key ? preference.desc ? 'descending' : 'ascending' : 'none'}"><button data-sort="${e(c.key)}" data-table="${id}">${e(c.label)}<span class="sort" aria-hidden="true" data-ui-arrow="${preference.sort === c.key ? preference.desc ? 'chevron-down' : 'chevron-up' : 'sort'}"></span></button></th>`).join('')}</tr></thead><tbody>${data.slice(0,100).map(row => `<tr>${columns.map(c => `<td ${c.format ? 'class="numeric"' : ''} title="${e(eventLabels[row[c.key]] || row[c.key])}">${cell(row, c, barMax, barKey)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length}" class="no-results">No matching rows. Try another search, filter or period.</td></tr>`}</tbody></table></div><div class="table-foot"><span>${data.length > 100 ? 'Showing 100 of ' : ''}${number(data.length)} rows${data.length > 100 ? ' · CSV includes all matching rows' : ''}</span><span>${options.note || ''}${coverage(id)}</span></div>`;
+    const body = errorFor(id) || `<div class="table-scroll"><table><thead><tr>${columns.map(c => `<th scope="col" aria-sort="${preference.sort === c.key ? preference.desc ? 'descending' : 'ascending' : 'none'}"><button data-sort="${e(c.key)}" data-table="${id}">${e(c.label)}<span class="sort" aria-hidden="true" data-ui-arrow="${preference.sort === c.key ? preference.desc ? 'chevron-down' : 'chevron-up' : 'sort'}"></span></button></th>`).join('')}</tr></thead><tbody>${data.slice(0,100).map(row => `<tr>${columns.map(c => `<td ${c.format ? 'class="numeric"' : ''} title="${e(c.tooltip ? c.tooltip(row[c.key]) : eventLabels[row[c.key]] || row[c.key])}">${cell(row, c, barMax, barKey)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length}" class="no-results">No matching rows. Try another search, filter or period.</td></tr>`}</tbody></table></div><div class="table-foot"><span>${data.length > 100 ? 'Showing 100 of ' : ''}${number(data.length)} rows${data.length > 100 ? ' · CSV includes all matching rows' : ''}</span><span>${options.note || ''}${coverage(id)}</span></div>`;
     return panel(title, subtitle, body, options.className || '', `<label class="search">${icon('search')}<input type="search" aria-label="Search ${e(title)}" placeholder="Search" data-search="${id}" value="${e(preference.query)}"></label>`);
   }
   function eventCards() {
@@ -286,7 +286,7 @@
   const flag = code => /^[A-Z]{2}$/.test(code || '') ? String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0))) : '';
   const domain = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url || '(direct)'; } };
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const hourLabel = hour => { const h = Number(hour); return (h % 12 || 12) + (h < 12 ? ' am' : ' pm'); };
+  const hourLabel = hour => { const h = Number(hour); return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
   const titleCase = text => String(text || '').replace(/\b\w/g, c => c.toUpperCase());
 
   // ───────── World map ─────────
@@ -414,13 +414,13 @@
 
   // ───────── Tracking health ─────────
   const todayCount = name => dataset('eventsToday')?.status === 'ok' ? Number(rows('eventsToday').find(r => r.eventName === name)?.eventCount || 0) : null;
-  const actionTime = value => value ? new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Muscat', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Not observed';
+  const actionTime = value => value ? window.portfolioFormat.eventStamp(value) : 'Not observed';
   function activityFeed(leadsOnly = false) {
     const data = state.activity;
-    const activityRows = (data?.rows || []).filter(row => !leadsOnly || eventLabels[row.event_name]).map(row => ({ ...row, action: eventLabels[row.event_name] || ({ page_view: 'Page opened', site_click: 'Click', control_change: 'Control changed', form_submit: 'Form submit attempt' }[row.event_name]) || row.event_name }));
+    const activityRows = (data?.rows || []).filter(row => !leadsOnly || eventLabels[row.event_name]).map(row => ({ ...row, deviceSystem: window.portfolioFormat.deviceLabel(row.device, row.metadata?.os), action: eventLabels[row.event_name] || ({ page_view: 'Page opened', site_click: 'Click', control_change: 'Control changed', form_submit: 'Form submit attempt' }[row.event_name]) || row.event_name }));
     const status = data?.mode === 'demo' ? 'Preview · website receipts appear here after connection' : state.activityError ? 'Connection interrupted · retrying automatically' : data ? `Updated ${actionTime(data.generatedAt)} · refreshes every 5s` : 'Connecting to website activity…';
     return table('websiteActivity', leadsOnly ? 'Live contact actions' : 'Website click stream', status,
-      [col('received_at','Time · Oman',actionTime),col('action','Action'),col('page','Page'),col('label','Control'),col('target','Destination'),col('area','Area'),col('device','Device')],
+      [col('deviceSystem','Device / OS'),{key:'received_at', label:'Time · Oman', format:actionTime, tooltip:actionTime},col('action','Action'),col('page','Page'),col('label','Control'),col('target','Destination'),col('area','Area')],
       { rows: activityRows, sort: 'received_at', note: 'Direct website events · latest 300 events from 24h · no visitor identities. Historical filters do not apply.' }) + `<div class="note">${icon('shield')}<span>${leadsOnly ? 'Contact actions indicate intent; a click does not confirm a conversation or sale.' : 'Links, buttons, menus, downloads, form actions and tool controls appear here. Typed text and personal form details are excluded.'} Times are in Oman time. Google reports below are separate and can arrive later.</span></div>`;
   }
   function dataQualityNotes(){
@@ -457,7 +457,7 @@
   function liveStatus() {
     if (state.liveError) return `<span class="error-text">${e(state.liveError)}</span>`;
     if (!state.live) return 'Connecting to realtime reports…';
-    return `${state.live.mode === 'demo' ? 'Sample activity' : 'Updated'} ${new Date(state.live.generatedAt).toLocaleTimeString('en-GB')} · refreshes every 30s`;
+    return `${state.live.mode === 'demo' ? 'Sample activity' : 'Updated'} ${window.portfolioFormat.timeSeconds(state.live.generatedAt)} · refreshes every 30s`;
   }
   function minuteChart() {
     const minuteRows = rows('liveMinutes'), max = Math.max(1, ...minuteRows.map(row => Number(row.activeUsers)));
@@ -465,6 +465,13 @@
     if (!minuteRows.length) return empty('No recent activity returned by Google.');
     const w = 800, h = 190, base = 166, slot = w / 30;
     return `<div class="minute-chart"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Active users by minute, from 29 minutes ago to the current minute">${Array.from({length:30},(_,i)=>{ const ago = 29 - i, row = minuteRows.find(row => Number(row.minutesAgo) === ago), value = row?.activeUsers, bh = value ? Math.max(6, Number(value) / max * (base - 8)) : 4; return `<rect class="bar ${value ? '' : 'empty'}" x="${(i * slot + 3).toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${(slot - 6).toFixed(1)}" height="${bh.toFixed(1)}" rx="4" data-tip="${ago === 0 ? 'This minute' : ago + ' min ago'}" data-tip-sub="${value == null ? 'No row returned' : number(value) + ' active users'}"></rect>${[29,20,10,0].includes(ago) ? `<text x="${(i * slot + slot / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle">${ago === 0 ? 'Now' : '-' + ago + 'm'}</text>` : ''}`; }).join('')}</svg></div><p class="chart-note">Unique users in each minute. The same visitor may appear in several minutes. Empty minutes have no returned row.</p>`;
+  }
+  function latestDevice() {
+    if (state.activityError) return '';
+    const cutoff = Date.now() - 30 * 60000;
+    const view = state.activity?.rows?.find(row => row.event_name === 'page_view' && Date.parse(row.received_at) >= cutoff);
+    if (!view) return '';
+    return `<p class="latest-device">Latest website page view<br><b>${e(window.portfolioFormat.deviceLabel(view.device, view.metadata?.os))}</b> · ${e(window.portfolioFormat.time(view.received_at))}</p>`;
   }
   function live() {
     if (!state.live) {
@@ -474,7 +481,7 @@
     const leadData = dataset('liveEvents'), contactCount = leadData?.status === 'ok' ? rows('liveEvents').filter(row => contactNames.includes(row.eventName)).reduce((sum,row) => sum + Number(row.eventCount), 0) : null;
     const liveCountries = rows('liveCountries').map(row => ({ id: row.countryId, name: row.country, value: Number(row.activeUsers) })), liveTotal = liveCountries.reduce((s, c) => s + c.value, 0);
     const side = liveCountries.length ? `<ol class="rank-list">${liveCountries.sort((a, b) => b.value - a.value).map((c, i) => `<li><span class="rank-n">${i + 1}</span><span class="flag">${flag(c.id)}</span><span class="name">${e(c.name)}</span><b>${number(c.value)}</b><small>${share(c.value, liveTotal)}</small></li>`).join('')}</ol>` : errorFor('liveCountries') || empty('No GA4 users reported in the last 30 minutes.');
-    return `<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small></div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
+    return `<div class="live-hero"><div class="live-count"><span class="hero-live-top"><span class="pulse"></span>GA4 users · last 30 minutes</span><strong>${number(summary('realtime','activeUsers'))}</strong><small>${liveStatus()}</small>${latestDevice()}</div>${panel('Activity by minute','Active users · latest 30 minutes',minuteChart(),'',tag('Realtime'))}</div>
     ${activityFeed()}
     <section class="panel map-panel"><div class="panel-head"><div><h2>Recent activity map</h2><p>Each pulse is a city with visitors in the last 30 minutes</p></div>${tag('Realtime')}</div><div class="map-layout">${worldMap({ countries: liveCountries, live: liveCityList(), unit: 'GA4 users · 30 min' })}<div class="map-side"><h3>Visitors by country</h3>${side}</div></div></section>
     <div class="metrics">${metric({ label: 'Active visitors', value: summary('realtime','activeUsers'), help: 'Distinct active users across the last 30 minutes.', tone: 'mint', glyph: 'users' })}${metric({ label: 'Page views', value: summary('realtime','screenPageViews'), tone: 'sky', glyph: 'eye' })}${metric({ label: 'All events', value: summary('realtime','eventCount'), tone: 'lilac', glyph: 'zap' })}${metric({ label: 'Contact actions', value: contactCount, help: 'Recent WhatsApp, email and phone clicks. Each click counts.', tone: 'peach', glyph: 'leads' })}</div>
@@ -600,7 +607,7 @@
       return;
     }
     const p = state.report.periods.ga;
-    $('#freshness').textContent = `${state.report.mode === 'demo' ? 'Sample data' : 'Retrieved'} ${new Date(state.report.generatedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · Traffic ${humanDate(p.startDate)}–${humanDate(p.endDate)} · Search ends ${humanDate(state.report.periods.search.endDate)}`;
+    $('#freshness').textContent = `${state.report.mode === 'demo' ? 'Sample data' : 'Retrieved'} ${window.portfolioFormat.time(state.report.generatedAt)} · Traffic ${humanDate(p.startDate)}–${humanDate(p.endDate)} · Search ends ${humanDate(state.report.periods.search.endDate)}`;
   }
 
   // Chart tooltips

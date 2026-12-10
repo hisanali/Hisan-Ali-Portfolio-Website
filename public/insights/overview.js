@@ -298,8 +298,6 @@
     return loadList('attention-list', 'attention', params, queueRequest, renderAttention, 'Enquiries unavailable. Refresh to retry.');
   }
 
-  const muscatTime = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', timeZone:'Asia/Muscat'});
-  const deviceLabels = {mobile:'Mobile', tablet:'Tablet', desktop:'Desktop'};
   let recentRequest;
   async function loadRecent() {
     if (document.hidden || recentRequest) return;
@@ -313,14 +311,14 @@
       const items = rows.map(row => {
         const item = element('li');
         const symbol = element('span', null, 'view-device');
-        const device = Object.hasOwn(deviceLabels,row.device) ? row.device : null;
+        const device = ['mobile','tablet','desktop'].includes(row.device) ? row.device : null;
         symbol.innerHTML = window.portfolioWorkspace.icon(device || 'pages');
         const copy = element('span', null, 'row-copy');
         const title = element('b', row.title || row.page);
         title.dir = 'auto';
-        const note = row.title ? (deviceLabels[device] || 'Device unknown') + ' · ' + row.page : (deviceLabels[device] || 'Device unknown');
+        const note = window.portfolioFormat.deviceLabel(device, row.os) + (row.title ? ' · ' + row.page : '');
         copy.append(title, element('small', note));
-        const time = element('time', muscatTime.format(new Date(row.received_at)));
+        const time = element('time', window.portfolioFormat.time(row.received_at));
         time.dateTime = row.received_at;
         item.append(symbol, copy, time);
         return item;

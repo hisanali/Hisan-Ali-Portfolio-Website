@@ -21,10 +21,10 @@ test('public script is injected once and works on pages without shared shell',()
  assert.ok(withSiteActivity('<!doctype html><html><title>Tool</title></html>').includes('site-activity.js'));
  assert.equal(withSiteActivity('<footer>Fragment</footer>'), '<footer>Fragment</footer>');
 });
-function browser(path='/gcc/', consent=false, referrer='', navigation='navigate') {
+function browser(path='/gcc/', consent=false, referrer='', navigation='navigate', client={}) {
  const listeners={},events=[];const win={dataLayer:[],performance:{getEntriesByType:()=>[{type:navigation}]},addEventListener:()=>{}};
  const storage=()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}});
- const context={window:win,document:{referrer,readyState:'loading',hidden:false,addEventListener:(type,fn)=>listeners[type]=fn},sessionStorage:storage(),localStorage:{...storage(),getItem:()=>consent?JSON.stringify({allowed:true,at:Date.now()}):null},location:{pathname:path,href:'https://hisanali.com'+path,origin:'https://hisanali.com'},innerWidth:1000,crypto:{randomUUID},URL,URLSearchParams,Blob,navigator:{userAgent:"Chrome/130 Mac",language:"en"},setInterval:()=>{},fetch:async(_,init)=>{events.push(...JSON.parse(init.body).events);return {ok:true}}};
+ const context={window:win,document:{referrer,readyState:'loading',hidden:false,addEventListener:(type,fn)=>listeners[type]=fn},sessionStorage:storage(),localStorage:{...storage(),getItem:()=>consent?JSON.stringify({allowed:true,at:Date.now()}):null},location:{pathname:path,href:'https://hisanali.com'+path,origin:'https://hisanali.com'},innerWidth:client.width ?? 1000,crypto:{randomUUID},URL,URLSearchParams,Blob,navigator:{userAgent:"Chrome/130 Mac",language:"en",...client},setInterval:()=>{},fetch:async(_,init)=>{events.push(...JSON.parse(init.body).events);return {ok:true}}};
  vm.runInNewContext(readFileSync('site-activity.js','utf8'),context);
  return {listeners,win,events};
 }
@@ -115,4 +115,25 @@ test('visit alerts flag a fresh public landing without adding an anonymous visit
     await new Promise(setImmediate);
     assert.equal(b.events.at(-1).visit_start, undefined);
   }
+});
+
+test('records coarse device type across screen sizes and includes OS only for opted-in visits',async()=>{
+ const clients=[
+  [{userAgent:'Mozilla/5.0 (Linux; Android 14) Chrome Mobile Safari',width:900},'mobile','Android'],
+  [{userAgent:'Mozilla/5.0 (Linux; Android 14) Chrome Safari',width:600},'tablet','Android'],
+  [{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari',width:844},'mobile','iOS'],
+  [{userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari',platform:'MacIntel',maxTouchPoints:5},'tablet','iPadOS'],
+  [{userAgent:'Mozilla/5.0 (Windows NT 10.0) Chrome',width:340},'desktop','Windows'],
+  [{userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari',platform:'MacIntel',maxTouchPoints:0,width:400},'desktop','macOS'],
+  [{userAgent:'Mozilla/5.0 (X11; CrOS x86_64) Chrome',width:600},'desktop','ChromeOS'],
+ ];
+ for(const [client,device,os] of clients){
+  for(const consent of [false,true]){
+   const b=browser('/gcc/',consent,'','navigate',client);
+   await new Promise(setImmediate);
+   const row=sanitizeEvent(b.events[0]);
+   assert.equal(row.device,device);
+   assert.equal(row.metadata.os,consent?os:undefined);
+  }
+ }
 });

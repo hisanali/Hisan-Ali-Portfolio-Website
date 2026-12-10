@@ -22,19 +22,28 @@
     const expired=Date.now()-lastInteraction>1800000;lastInteraction=Date.now();
     if(session&&expired){try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem('portfolio-journey-entry');}catch{}entry=null;startSession();pageId=crypto.randomUUID();lastTick=Date.now();maxScroll=0;emit('page_view',{label:'New visit after inactivity', visitStart:true});}
   }
+  const ua = navigator.userAgent || '';
+  const appleTablet = /iPad/i.test(ua) || (/Mac/.test(navigator.platform || ua) && navigator.maxTouchPoints > 1);
+  const os = appleTablet ? 'iPadOS' : /iPhone|iPod/i.test(ua) ? 'iOS' : /Android/i.test(ua) ? 'Android' :
+    /CrOS/.test(ua) ? 'ChromeOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  function device() {
+    if (appleTablet || /Tablet|Kindle|Silk\//i.test(ua)) return 'tablet';
+    if (os === 'Android') return /Mobile/i.test(ua) || navigator.userAgentData?.mobile ? 'mobile' : 'tablet';
+    if (os === 'iOS' || /Mobile|Phone/i.test(ua) || navigator.userAgentData?.mobile) return 'mobile';
+    if (os !== 'Other') return 'desktop';
+    return innerWidth < 768 ? 'mobile' : innerWidth < 1100 ? 'tablet' : 'desktop';
+  }
   const context = () => {
-    const ua = navigator.userAgent;
     let referrer = ''; try { referrer = new URL(document.referrer).hostname; } catch {}
     const params = new URLSearchParams(location.search);
     if(!entry){entry=read('portfolio-journey-entry') || {referrer,source:params.get('utm_source')||'',medium:params.get('utm_medium')||'',campaign:params.get('utm_campaign')||''};if(session)try{sessionStorage.setItem('portfolio-journey-entry',JSON.stringify(entry));}catch{}}
     return { state:document.hidden ? 'away' : Date.now()-lastInteraction>60000 ? 'idle' : 'active',
       browser:/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Other',
-      os:/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Other',
+      os,
       language:navigator.language, ...entry };
   };
   const scrub = (text, max = 100) => String(text || '').replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[email]').replace(/\+?\d[\d ().-]{6,}\d/g, '[number]').replace(/\s+/g, ' ').trim().slice(0, max);
   const page = () => scrub(location.pathname, 240);
-  const device = () => innerWidth < 768 ? 'mobile' : innerWidth < 1100 ? 'tablet' : 'desktop';
   const target = (url) => !url ? '' : /^(mailto|tel|whatsapp):$/.test(url.protocol) ? url.protocol.slice(0, -1) : url.origin === location.origin ? scrub(url.pathname, 240) : /^https?:$/.test(url.protocol) ? url.hostname : '';
   // Identify the guide a visitor used, without inferring their physical location.
   function guideContext() {

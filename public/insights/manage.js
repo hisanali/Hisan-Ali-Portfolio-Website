@@ -2,14 +2,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const demo = document.body.dataset.mode === 'demo';
-  const stamp = (iso) =>
-    new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Muscat',
-    }).format(new Date(iso)) + ' Muscat';
+  const stamp = iso => window.portfolioFormat.shortStamp(iso) + ' Muscat';
   async function get(path, query = {}) {
     const url = '/admin/' + path + '/?' + new URLSearchParams({ ...query, ...(demo ? { demo: '1' } : {}) });
     const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(35000) });
@@ -116,7 +109,7 @@
       const value = r.cells[i];
       if (!value) continue;
       fields.append(node('dt', snapshot.headers[i] || 'Column ' + String.fromCharCode(65 + i)));
-      const dd = node('dd', value);
+      const dd = node('dd', i === 0 ? window.portfolioFormat.sheetTime(value) : value);
       dd.dir = 'auto';
       fields.append(dd);
     }
@@ -160,7 +153,7 @@
       const chevron = node('span');
       chevron.dataset.uiArrow = 'chevron-right';
       chevron.setAttribute('aria-hidden', 'true');
-      btn.append(num, body, node('time', r.cells[0] || ''), chevron);
+      btn.append(num, body, node('time', window.portfolioFormat.sheetTime(r.cells[0])), chevron);
       btn.onclick = () => detail(r);
       list.append(btn);
     }

@@ -14,19 +14,19 @@ export async function reportOverview(period: ReturnType<typeof contentPeriod>, d
   return { period, today, summary: await response.json() };
 }
 
-type RecordedView = { page: string; device: string; received_at: string };
+type RecordedView = { page: string; device: string; os?: string | null; received_at: string };
 export async function recentPageViews(demo: boolean) {
   const now = Date.now();
   let rows: RecordedView[];
   if (demo) {
     rows = [
-      {page: '/contact/', device: 'mobile', received_at: new Date(now - 95000).toISOString()},
-      {page: '/gcc/', device: 'mobile', received_at: new Date(now - 180000).toISOString()},
-      {page: '/seo-expert-oman/', device: 'desktop', received_at: new Date(now - 400000).toISOString()},
+      {page: '/contact/', device: 'mobile', os: 'iOS', received_at: new Date(now - 95000).toISOString()},
+      {page: '/gcc/', device: 'mobile', os: 'Android', received_at: new Date(now - 180000).toISOString()},
+      {page: '/seo-expert-oman/', device: 'desktop', os: 'Windows', received_at: new Date(now - 400000).toISOString()},
     ];
   } else {
     const query = new URLSearchParams({
-      select: 'page,device,received_at',
+      select: 'page,device,received_at,os:metadata->>os',
       event_name: 'eq.page_view',
       received_at: 'gte.' + new Date(now - 30 * 60000).toISOString(),
       or: '(metadata->>environment.is.null,metadata->>environment.neq.local-preview)',
@@ -37,7 +37,7 @@ export async function recentPageViews(demo: boolean) {
     if (!response.ok) throw new Error('Recent page views unavailable');
     rows = await response.json();
   }
-  return { rows: rows.map(({page, device, received_at}) => ({
-    page, device, received_at, title: contentItems.get(page)?.title || (page === '/' ? 'Home' : ''),
+  return { rows: rows.map(({page, device, os, received_at}) => ({
+    page, device, os: os || null, received_at, title: contentItems.get(page)?.title || (page === '/' ? 'Home' : ''),
   })) };
 }

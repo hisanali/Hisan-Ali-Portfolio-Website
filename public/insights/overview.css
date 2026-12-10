@@ -394,7 +394,7 @@
 #recent-page-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; font-size: 14px; }
 #recent-page-list li + li { border-top: 1px solid var(--line); }
 #recent-page-list .view-device { color: var(--muted); display: inline-flex; }
-#recent-page-list time { margin-inline-start: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#recent-page-list time { white-space: nowrap; margin-inline-start: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 @media (max-width: 390px) {
   .priority-enquiries .report-subhead { gap: 5px; }
   .priority-enquiries .report-subhead h2 { font-size: 18px; }

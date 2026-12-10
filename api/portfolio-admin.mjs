@@ -72,7 +72,7 @@ function reportHref(id, demo, days) {
 }
 
 // app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png">`;
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
 var destinations = [
   ["overview", "Overview", '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'],
   ["enquiries", "Enquiries", '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
@@ -2079,13 +2079,13 @@ async function recentPageViews(demo) {
   let rows;
   if (demo) {
     rows = [
-      { page: "/contact/", device: "mobile", received_at: new Date(now - 95e3).toISOString() },
-      { page: "/gcc/", device: "mobile", received_at: new Date(now - 18e4).toISOString() },
-      { page: "/seo-expert-oman/", device: "desktop", received_at: new Date(now - 4e5).toISOString() }
+      { page: "/contact/", device: "mobile", os: "iOS", received_at: new Date(now - 95e3).toISOString() },
+      { page: "/gcc/", device: "mobile", os: "Android", received_at: new Date(now - 18e4).toISOString() },
+      { page: "/seo-expert-oman/", device: "desktop", os: "Windows", received_at: new Date(now - 4e5).toISOString() }
     ];
   } else {
     const query = new URLSearchParams({
-      select: "page,device,received_at",
+      select: "page,device,received_at,os:metadata->>os",
       event_name: "eq.page_view",
       received_at: "gte." + new Date(now - 30 * 6e4).toISOString(),
       or: "(metadata->>environment.is.null,metadata->>environment.neq.local-preview)",
@@ -2096,9 +2096,10 @@ async function recentPageViews(demo) {
     if (!response.ok) throw new Error("Recent page views unavailable");
     rows = await response.json();
   }
-  return { rows: rows.map(({ page, device, received_at }) => ({
+  return { rows: rows.map(({ page, device, os, received_at }) => ({
     page,
     device,
+    os: os || null,
     received_at,
     title: contentItems.get(page)?.title || (page === "/" ? "Home" : "")
   })) };
@@ -2440,7 +2441,7 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
 <label id="action-field" hidden>Next action<input id="next-action" maxlength="200" autocomplete="off"></label><label id="date-field" hidden>Due date \xB7 Muscat<input id="due-on" type="date"></label>
 <label id="channel-field" hidden>Reply channel<select id="reply-channel">${["Email", "WhatsApp", "Phone", "Other"].map((v) => `<option>${v}</option>`).join("")}</select></label>
-<label id="sent-field" hidden>Sent at \xB7 Muscat<input id="sent-at" type="datetime-local"><small>Leave blank to record the current time.</small></label><p id="dialog-hint"></p><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>
+<fieldset id="sent-field" hidden><legend>Sent at \xB7 Muscat</legend><label>Reply date<input id="sent-date" type="date"></label><div class="reply-clock" id="reply-clock" hidden><label>Hour<select id="sent-hour">${Array.from({ length: 12 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></label><label>Minute<input id="sent-minute" type="number" min="0" max="59" step="1" inputmode="numeric" required></label><label>AM/PM<select id="sent-period"><option>AM</option><option>PM</option></select></label></div><small>Leave the date blank to record the current time.</small></fieldset><p id="dialog-hint"></p><p id="edit-error" role="alert"></p><div class="actions"><button class="secondary" type="button" id="cancel-edit">Cancel</button><button class="primary" type="submit" id="save-edit">Save changes</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div></body></html>`;
 }
 

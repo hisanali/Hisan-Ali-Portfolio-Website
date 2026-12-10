@@ -123,17 +123,22 @@ try {
   globalThis.fetch = async url => {
     const endpoint = new URL(url), params = endpoint.searchParams;
     assert.ok(endpoint.pathname.endsWith('/portfolio_activity'));
-    assert.equal(params.get('select'),'page,device,received_at');
+    assert.equal(params.get('select'),'page,device,received_at,os:metadata->>os');
     assert.equal(params.get('event_name'),'eq.page_view');
     assert.equal(params.get('or'),'(metadata->>environment.is.null,metadata->>environment.neq.local-preview)');
     assert.equal(params.get('order'),'received_at.desc,id.desc');
     assert.equal(params.get('limit'),'3');
     assert.ok(Math.abs(Date.now() - Date.parse(params.get('received_at').slice(4)) - 1800000) < 2000);
-    return Response.json([{page:'/contact/', device:'mobile', received_at:stamp, session_id:'private'}]);
+    return Response.json([
+      {page:'/contact/', device:'mobile', os:'Android', received_at:stamp, session_id:'private'},
+      {page:'/gcc/', device:'desktop', received_at:stamp},
+    ]);
   };
   const recent = await recentPageViews(false);
-  assert.deepEqual(Object.keys(recent.rows[0]).sort(), ['device','page','received_at','title']);
+  assert.deepEqual(Object.keys(recent.rows[0]).sort(), ['device','os','page','received_at','title']);
   assert.equal(recent.rows[0].page,'/contact/');
+  assert.equal(recent.rows[0].os,'Android');
+  assert.equal(recent.rows[1].os,null);
   globalThis.fetch = async () => new Response('Unavailable',{status:503});
   await assert.rejects(recentPageViews(false));
   assert.equal((await recentPageViews(true)).rows.length,3);
