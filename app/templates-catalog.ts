@@ -29,11 +29,11 @@ export type Template = {
 export const templates: Template[] = [
   {
     slug: 'lawha-builder',
-    name: 'Lawha',
+    name: 'Website Builder',
     type: 'app',
     business: 'software',
-    kind: 'Website builder',
-    look: 'Drag-and-drop website builder',
+    kind: 'Online tool',
+    look: 'Build your own site by drag and drop',
     style: 'minimal',
     tags: ['Tool', 'Drag and drop', 'Saves online'],
     line: 'A website builder that runs in the browser: drag sections and blocks onto the page, type straight on it, add pages, restyle everything, then download the site or share it by link.',
