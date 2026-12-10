@@ -81,6 +81,7 @@ export class Hud {
   /** Whether a newer release than this build has been published. */
   private release = new ReleaseCheck();
   private toldBehind = false;
+  private behindDue = false;
 
   constructor(private game: Game, parent: HTMLElement) {
     this.root = parent;
@@ -95,10 +96,9 @@ export class Hud {
     this.release.onChange = () => {
       const line = this.sheetBody.querySelector('[data-release]');
       if (line && this.open === 'settings') line.outerHTML = this.releaseRow();
-      if (this.release.state === 'behind' && !this.toldBehind) {
-        this.toldBehind = true;
-        this.toast(`Version ${this.release.latest} is out. Close the game and open it again to update.`, 'gold');
-      }
+      // The answer usually lands while the boot screen is still up: the toast waits for the
+      // first frame of play, so it is not spent behind the boot screen or the world being built.
+      if (this.release.state === 'behind' && !this.toldBehind) this.behindDue = true;
     };
     void this.release.check();
     bus.on('frame', (dt: number) => this.frame(dt));
@@ -203,6 +203,11 @@ export class Hud {
   // ---- per-frame HUD ------------------------------------------------------
 
   private frame(dt: number) {
+    if (this.behindDue) {
+      this.behindDue = false;
+      this.toldBehind = true;
+      this.toast(`Version ${this.release.latest} is out. Close the game and open it again to update.`, 'gold');
+    }
     const g = this.game;
     const save = g.save;
     const cash = save.cash;
