@@ -16,7 +16,7 @@ export default {
   if(url.hostname==='www.hisanali.com'){
    url.hostname='hisanali.com';return Response.redirect(url.toString(),308);
   }
-  if ((url.pathname === '/gcc/oman/' || url.pathname === '/services/') && env.ASSETS) {
+  if (['/gcc/oman/', '/services/', '/blog/local-seo-muscat-businesses/'].includes(url.pathname) && env.ASSETS) {
    if (url.searchParams.get('lang') === 'ar') {
     url.pathname = '/ar' + url.pathname;
     url.searchParams.delete('lang');

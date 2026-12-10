@@ -25,11 +25,13 @@ await writeFile(path.join(projectRoot, 'ar/index.html'), applyDeskShell(arabicHo
 const sourceMissing = await readFile(path.join(projectRoot, '404-desk.html'), 'utf8');
 await writeFile(path.join(projectRoot, '404.html'), applyDeskShell(sourceMissing, '/404'), 'utf8');
 
-// Render the native Arabic catalogue before the directory pass applies its Arabic shell.
-const servicesDirectory = path.join(projectRoot, 'ar', 'services');
-const arabicServices = execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-interiors.py'), '--services'], { encoding: 'utf8' });
-await mkdir(servicesDirectory, { recursive: true });
-await writeFile(path.join(servicesDirectory, 'index.html'), arabicServices, 'utf8');
+// Build these Arabic pages from their English sources before applying the shared shell.
+for (const route of ['services', 'blog/local-seo-muscat-businesses']) {
+  const directory = path.join(projectRoot, 'ar', route);
+  const html = execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-interiors.py'), '--page', route], { encoding: 'utf8' });
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, 'index.html'), html, 'utf8');
+}
 
 let renderedPages = 1;
 

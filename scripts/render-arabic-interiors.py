@@ -50,12 +50,13 @@ def localized(markup, words):
 
 
 
-def render_services():
-    """Use the English catalogue, including its brief-builder data, as the source."""
-    words = shared | json.loads((locale / 'pages/services.json').read_text())
-    source = (root / 'services/index.html').read_text()
-    en_url = 'https://hisanali.com/services/'
-    ar_url = 'https://hisanali.com/ar/services/'
+def render_native_page(route):
+    """Render the source page and localize its metadata, body and structured data."""
+    words = shared | json.loads((locale / 'pages' / (route.replace('/', '--') + '.json')).read_text())
+    source = (root / route / 'index.html').read_text()
+    domain = 'https://hisanali.com'
+    en_url = f'{domain}/{route}/'
+    ar_url = f'{domain}/ar/{route}/'
     source = source.replace('<html lang="en"', '<html lang="ar" dir="rtl"', 1)
     source = source.replace(f'<link rel="canonical" href="{en_url}">', f'<link rel="canonical" href="{ar_url}">', 1)
     source = re.sub(r'<title>(.*?)</title>', lambda m: '<title>' + escape(words[unescape(m[1])]) + '</title>', source, count=1)
@@ -64,33 +65,35 @@ def render_services():
         field, value = match[1], unescape(match[2])
         if field in ('og:url', 'twitter:url'):
             value = ar_url
-        elif field in ('description', 'og:title', 'og:description', 'og:site_name', 'twitter:title', 'twitter:description'):
+        elif field == 'keywords':
+            value = '، '.join(words[term.strip()] for term in value.split(','))
+        elif field in ('author', 'description', 'og:title', 'og:description', 'og:site_name', 'twitter:title', 'twitter:description'):
             value = words[value]
         else:
             return match[0]
         return match[0].replace('content="' + match[2] + '"', 'content="' + escape(value, quote=True) + '"')
     source = re.sub(r'<meta (?:name|property)="([^"]+)" content="([^"]*)">', meta, source)
-    source = source.replace('</head>', '<meta property="og:locale" content="ar_OM"><link rel="stylesheet" href="/desk/arabic-reader.css"></head>', 1)
+    source = source.replace('</head>', '<meta property="og:locale" content="ar_OM"><link rel="stylesheet" href="/desk/arabic-reader.css?v=20261211-rtl1"></head>', 1)
 
     def schema(value, key=''):
         if isinstance(value, dict):
             return {name: schema(item, name) for name, item in value.items()}
         if isinstance(value, list):
-            return [schema(item) for item in value]
+            return [schema(item, key) for item in value]
         if isinstance(value, str):
-            if key == 'item' and value == 'https://hisanali.com/':
-                return 'https://hisanali.com/ar/'
             if value.startswith(en_url):
                 return ar_url + value[len(en_url):]
-            if key in ('name', 'description', 'text', 'serviceType'):
+            if key == 'item' and value.startswith(domain + '/'):
+                return domain + local_link(value[len(domain):])
+            if key == 'inLanguage':
+                return 'ar'
+            if key in ('name', 'description', 'text', 'serviceType', 'headline', 'articleSection', 'keywords'):
                 return words[value]
         return value
 
     def script(opening, data):
         return opening + json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c') + '</script>'
 
-    source = re.sub(r'(<script type="application/ld\+json">)(.*?)</script>',
-                    lambda m: script(m[1], schema(json.loads(m[2]))), source, flags=re.S)
     main = re.search(r'<main\b.*?</main>', source, re.S)
     body = localized(main[0], words)
 
@@ -103,11 +106,27 @@ def render_services():
                     item[field] = words[item[field]]
         return script(match[1], data)
     body = re.sub(r'(<script type="application/json" id="sv-data">)(.*?)</script>', brief_builder, body, flags=re.S)
-    return source[:main.start()] + body + source[main.end():]
+    source = source[:main.start()] + body + source[main.end():]
+
+    def structured_data(match):
+        data = schema(json.loads(match[2]))
+        if data.get('@type') == 'Article' and 'wordCount' in data:
+            article = re.search(r'<article\b[^>]*>(.*?)</article>', body, re.S)[1]
+            data['wordCount'] = len(unescape(re.sub('<[^>]+>', ' ', article)).split())
+        return script(match[1], data)
+
+    return re.sub(r'(<script type="application/ld\+json">)(.*?)</script>', structured_data, source, flags=re.S)
 
 
-if '--services' in sys.argv[1:]:
-    sys.stdout.write(render_services())
+if sys.argv[1:]:
+    if sys.argv[1:] == ['--services']:
+        route = 'services'
+    elif len(sys.argv) == 3 and sys.argv[1] == '--page' and sys.argv[2] in ('services', 'blog/local-seo-muscat-businesses'):
+        route = sys.argv[2]
+    else:
+        sys.exit('Usage: render-arabic-interiors.py [--services | --page {services,blog/local-seo-muscat-businesses}]')
+    rendered = render_native_page(route)
+    sys.stdout.write('\n'.join(line.rstrip() for line in rendered.rstrip().splitlines()) + '\n')
     sys.exit(0)
 
 

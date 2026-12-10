@@ -23,6 +23,12 @@
   ],
   "redirects": [
     {
+      "source": "/blog/local-seo-muscat-businesses/",
+      "has": [{ "type": "query", "key": "lang", "value": "ar" }],
+      "destination": "/ar/blog/local-seo-muscat-businesses/",
+      "permanent": true
+    },
+    {
       "source": "/services/",
       "has": [{ "type": "query", "key": "lang", "value": "ar" }],
       "destination": "/ar/services/",

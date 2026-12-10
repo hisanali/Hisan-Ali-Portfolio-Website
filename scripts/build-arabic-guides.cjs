@@ -31,20 +31,31 @@ const GUIDES = [
   'digital-marketing-tools-oman',
   'facebook-marketing-oman-2026'
 ];
+const routeMap = JSON.parse(fs.readFileSync(path.join(ROOT, 'desk/locale/ar/routes.json'), 'utf8'));
+const guideRoutes = Object.fromEntries(Object.entries(routeMap).filter(([, target]) => target.startsWith('/ar/blog/')));
 const read = (name) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/ar', `${name}.json`), 'utf8')); } catch { return {}; } };
 
 /* The engine is copied out of site-i18n.js so both always follow the same rules. */
 const source = fs.readFileSync(path.join(ROOT, 'site-i18n.js'), 'utf8');
 const core = source.slice(source.indexOf('  const SKIP_TAGS'), source.indexOf('  /* ---------- Blog articles'))
   .replace('let dictionary = null;', 'let dictionary = DICT;');
-const engine = `window.__arTranslate = (DICT, guides) => { const extractMode = false;\n${core}
+const engine = `window.__arTranslate = (DICT, guideRoutes, site) => { const extractMode = false;\n${core}
 compilePatterns();
 const root = document.querySelector('main');
 const latin = () => { let n = 0; const left = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: (t) => { for (let e = t.parentElement; e && e !== root; e = e.parentElement) if (isSkipped(e)) return 2; return /[A-Za-z]{2}/.test(t.nodeValue) && !/[\u0600-\u06FF]/.test(t.nodeValue) ? 1 : 2; }}); let t; while ((t = w.nextNode())) { n += t.nodeValue.trim().length; left.push(t.nodeValue.trim()); } return {n, left}; };
 const before = latin().n;
 walk(root); translateHead();
 for (const meta of document.querySelectorAll('meta[name="twitter:title"], meta[name="twitter:description"], meta[property="og:image:alt"]')) { const v = lookup(clean(meta.content || '')); if (v != null) meta.content = v; }
-for (const a of root.querySelectorAll('a[href]')) { const m = a.getAttribute('href').match(/^(?:https:\\/\\/hisanali\\.com)?\\/blog\\/([^/#?]+)\\/?(#.*)?$/); if (m && guides.includes(m[1])) a.setAttribute('href', '/ar/blog/' + m[1] + '/' + (m[2] || '')); }
+for (const link of root.querySelectorAll('a[href]:not([hreflang="en"])')) {
+  const href = link.getAttribute('href');
+  if (!href.startsWith('/blog/') && !href.startsWith(site + '/blog/')) continue;
+  const url = new URL(href, site);
+  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== 'ar') continue;
+  const native = guideRoutes[url.pathname.endsWith('/') ? url.pathname : url.pathname + '/'];
+  if (!native) continue;
+  url.searchParams.delete('lang');
+  link.setAttribute('href', native + url.search + url.hash);
+}
 const after = latin();
 const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent);
 return {before, after: after.n, left: after.left, ld, html: document.documentElement.outerHTML};
@@ -84,7 +95,7 @@ const translateLd = (text, dict, slug) => {
     const dict = Object.assign({}, read('common'), read('blog'), read('blog-article'), read(`blog--${slug}`), read('guides-extra'));
     await page.goto(`${BASE}/blog/${slug}/`, {waitUntil: 'domcontentloaded'});
     await page.addScriptTag({content: engine});
-    const r = await page.evaluate(([d, g]) => window.__arTranslate(d, g), [dict, GUIDES]);
+    const r = await page.evaluate(([dict, routes, site]) => window.__arTranslate(dict, routes, site), [dict, guideRoutes, SITE]);
     const share = r.after / r.before;
     console.log(`${slug}: ${(100 - share * 100).toFixed(1)}% translated (${r.after} of ${r.before} English characters left)`);
     if (share > 0.02) { failed = true; r.left.forEach((t) => console.log('   left:', t.slice(0, 120))); continue; }

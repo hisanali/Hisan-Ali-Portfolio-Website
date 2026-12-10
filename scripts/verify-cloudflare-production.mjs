@@ -26,7 +26,7 @@ for (let attempt = 0; attempt < 6; attempt++) {
 }
 if (fallbackError) throw fallbackError;
 // Compare deployed content with this build; retry while edge caches converge.
-for (const path of ['empire-street/index.html', 'empire-street/sw.js', 'empire-street/manifest.webmanifest', 'site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/find.js', 'desk/find.css', 'desk/find.json', 'desk/offline.json', 'desk/offline.js', 'desk/offline.css', 'sw.js', 'manifest.webmanifest', 'desk/home.js', 'desk/home.css', 'desk/hero.js', 'desk/hero.css', '_vercel/insights/script.js', '_vercel/speed-insights/script.js', 'tools/shared/tool-kit.css', 'tools/shared/tool-kit-rtl.css', 'tools/shared/tool-kit.js', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'games/tic-online.bundle.js', 'games/multiplayer.bundle.js', 'games/supabase.bundle.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js', 'ar/ar.css', 'desk/legal.css', 'desk/legal.js', 'desk/market.css', 'desk/speed.css', 'desk/lab.css', 'desk/diagnostic.css', 'desk/error.css', 'resources/resource.css', 'games/neon.css']) {
+for (const path of ['empire-street/index.html', 'empire-street/sw.js', 'empire-street/manifest.webmanifest', 'site-shell.js', 'tactile.js', 'tactile.css', 'site-robot.js', 'site-robot.css', 'desk/desk.css', 'desk/desk.js', 'desk/find.js', 'desk/find.css', 'desk/find.json', 'desk/offline.json', 'desk/offline.js', 'desk/offline.css', 'sw.js', 'manifest.webmanifest', 'desk/home.js', 'desk/home.css', 'desk/hero.js', 'desk/hero.css', '_vercel/insights/script.js', '_vercel/speed-insights/script.js', 'tools/shared/tool-kit.css', 'tools/shared/tool-kit-rtl.css', 'tools/shared/tool-kit.js', 'tools/shared/hub.css', 'tools/shared/hub.js', 'games/play.css', 'games/player.css', 'games/launcher.js', 'games/tic-online.bundle.js', 'games/multiplayer.bundle.js', 'games/supabase.bundle.js', 'desk/pages.css', 'desk/services.js', 'desk/about.js', 'desk/contact.css', 'desk/article.css', 'desk/arabic-reader.css', 'desk/article.js', 'desk/insights.css', 'desk/insights.js', 'ar/ar.css', 'desk/legal.css', 'desk/legal.js', 'desk/market.css', 'desk/speed.css', 'desk/lab.css', 'desk/diagnostic.css', 'desk/error.css', 'resources/resource.css', 'games/neon.css']) {
   const expected = await readFile(`.vercel/site-static/${path}`, 'utf8');
   let matched = false;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -83,6 +83,19 @@ assert(servicesLocation.pathname === '/ar/services/' && servicesLocation.searchP
 const arabicServices = await fetch('https://hisanali.com/ar/services/');
 const servicesHtml = await arabicServices.text();
 assert(arabicServices.ok && servicesHtml.includes('rel="canonical" href="https://hisanali.com/ar/services/"') && servicesHtml.includes('hreflang="en" href="https://hisanali.com/services/"') && servicesHtml.includes('dir="rtl"') && servicesHtml.includes('data-sv-add'), 'Arabic Services catalogue is missing from the live HTML');
+const muscatGuidePath = '/blog/local-seo-muscat-businesses/';
+const arabicMuscatPath = '/ar' + muscatGuidePath;
+const oldMuscat = await fetch(`https://hisanali.com${muscatGuidePath}?lang=ar&utm_source=guide`, {redirect: 'manual'});
+assert([301, 308].includes(oldMuscat.status), 'Legacy Arabic Muscat guide must permanently redirect');
+const muscatLocation = new URL(oldMuscat.headers.get('location'), oldMuscat.url);
+assert.equal(muscatLocation.href, `https://hisanali.com${arabicMuscatPath}?utm_source=guide`, 'Arabic Muscat guide redirect lost its destination or campaign context');
+for (const [path, lang, otherPath, otherLang] of [[muscatGuidePath, 'en', arabicMuscatPath, 'ar'], [arabicMuscatPath, 'ar', muscatGuidePath, 'en']]) {
+  const page = await fetch(`https://hisanali.com${path}`);
+  assert.equal(page.status, 200, `Muscat guide returned ${page.status} for ${lang}`);
+  const html = await page.text();
+  assert(html.includes(`rel="canonical" href="https://hisanali.com${path}"`) && html.includes(`hreflang="${otherLang}" href="https://hisanali.com${otherPath}"`), `Muscat guide canonical or alternate missing for ${lang}`);
+  assert(html.includes('id="restaurant-maps-audit"') && html.includes(`href="${lang === 'ar' ? '/ar' : ''}/contact/?service=seo#brief"`), `Restaurant audit or enquiry missing for ${lang}`);
+}
 const missing = await fetch(`https://hisanali.com/no-such-page-${Date.now()}/`);
 assert(missing.status === 404 && (await missing.text()).includes('/desk/error.css'), `Missing pages return ${missing.status} without the error page`);
 console.log('Production assets verified; Vercel fallback enabled.');
