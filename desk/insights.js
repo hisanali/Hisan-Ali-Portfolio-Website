@@ -140,10 +140,12 @@
 })();
 
 
-/* The newspaper in the hero. Hold a page and drag it across to turn it: the page follows the
-   finger or mouse, folding over from the spine, and lands on the next page or springs back.
-   Dragging the other way pulls the last turned page back. The arrows and arrow keys turn too.
-   In Arabic the paper opens the other way. */
+/* The newspaper in the hero. Pages turn like paper: hold a page anywhere and drag, and its corner
+   follows the pointer. The page folds along the line halfway between the corner and the pointer;
+   the folded part shows the back of the paper, shaded where it bends, and casts a shadow on the
+   next page. Let go past halfway (or flick) to turn it; otherwise it falls back. Dragging the
+   other way lifts the last turned page back. The arrows, arrow keys and the back-page index turn
+   too. In Arabic the paper opens the other way. */
 (() => {
   const root = document.querySelector('[data-np]');
   if (!root) return;
@@ -152,16 +154,22 @@
   const num = root.querySelector('[data-np-n]');
   const [prev, next] = root.querySelectorAll('[data-np-go]');
   if (!book || pages.length < 2) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rtl = () => document.documentElement.dir === 'rtl';
+  const make = (tag, cls) => { const el = document.createElement(tag); el.className = cls; el.setAttribute('aria-hidden', 'true'); return el; };
+  const flap = make('div', 'np-flap');
+  const flapShine = document.createElement('i');
+  flap.append(flapShine);
+  const shade = make('i', 'np-shade');
+  const curl = make('i', 'np-curl');
   let at = 0;
-  pages.forEach((page, index) => { page.style.zIndex = String(pages.length - index); });
+  let busy = false;
 
+  const layer = () => pages.forEach((page, index) => { page.style.zIndex = String(2 * (pages.length - index)); });
   const show = (target) => {
     at = Math.max(0, Math.min(pages.length - 1, target));
     pages.forEach((page, index) => {
       const on = index === at;
-      page.style.removeProperty('--turn');
-      page.classList.remove('is-dragging');
       page.classList.toggle('is-turned', index < at);
       page.inert = !on;
       if (on) page.removeAttribute('aria-hidden'); else page.setAttribute('aria-hidden', 'true');
@@ -172,60 +180,196 @@
     next.disabled = at === pages.length - 1;
     book.classList.toggle('is-last', at === pages.length - 1);
   };
-  prev.addEventListener('click', () => show(at - 1));
-  next.addEventListener('click', () => show(at + 1));
-  // the back page's index jumps to a subject's page
+
+  /* ---- fold geometry, worked out as if the paper opens to the left; Arabic mirrors x ---- */
+  let W = 0;
+  let H = 0;
+  const clipHalf = (sign, M, n) => {
+    // the part of the page rectangle on one side of the fold line (Sutherland–Hodgman on 4 corners)
+    const box = [[0, 0], [W, 0], [W, H], [0, H]];
+    const side = (p) => sign * ((p[0] - M[0]) * n[0] + (p[1] - M[1]) * n[1]);
+    const out = [];
+    box.forEach((p, i) => {
+      const q = box[(i + 1) % 4];
+      const sp = side(p);
+      const sq = side(q);
+      if (sp >= 0) out.push(p);
+      if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    });
+    return out;
+  };
+  const mx = (x) => (rtl() ? W - x : x);
+  const poly = (points) => (points.length ? `polygon(${points.map(([x, y]) => `${mx(x).toFixed(1)}px ${y.toFixed(1)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)');
+  const strip = (el, M, angle, width, length) => {
+    el.style.left = `${mx(M[0]).toFixed(1)}px`;
+    el.style.top = `${(M[1] - length / 2).toFixed(1)}px`;
+    el.style.width = `${width.toFixed(1)}px`;
+    el.style.height = `${length.toFixed(1)}px`;
+    el.style.transform = `rotate(${(rtl() ? 180 - angle : angle).toFixed(2)}deg)`;
+  };
+  const limit = (P, corner) => {
+    // the paper is held at the spine: the corner can't travel further than the page allows
+    const spineNear = [0, corner[1]];
+    const spineFar = [0, H - corner[1]];
+    const cap = (C, r) => { const dx = P[0] - C[0]; const dy = P[1] - C[1]; const d = Math.hypot(dx, dy); if (d > r) { P = [C[0] + dx * r / d, C[1] + dy * r / d]; } };
+    cap(spineNear, W);
+    cap(spineFar, Math.hypot(W, H));
+    return P;
+  };
+  let turning = null; // { page, under, corner }
+  const begin = (index, corner) => {
+    const rect = book.getBoundingClientRect();
+    W = book.offsetWidth;
+    H = book.offsetHeight;
+    const page = pages[index];
+    const under = pages[index + 1];
+    page.classList.remove('is-turned');
+    page.inert = true;
+    book.classList.add('is-turning');
+    book.append(flap);
+    under.querySelector('.np-face').append(shade);
+    page.querySelector('.np-face').append(curl);
+    turning = { page, under, corner, rect };
+  };
+  const draw = (Pin) => {
+    const { page, corner } = turning;
+    const P = limit([Math.min(Pin[0], W - .5), Pin[1]], corner);
+    const dx = corner[0] - P[0];
+    const dy = corner[1] - P[1];
+    const len = Math.hypot(dx, dy);
+    const face = page.querySelector('.np-face');
+    if (len < 1) { face.style.clipPath = ''; flap.style.visibility = 'hidden'; shade.style.opacity = '0'; curl.style.opacity = '0'; return 0; }
+    const n = [dx / len, dy / len];
+    const M = [(corner[0] + P[0]) / 2, (corner[1] + P[1]) / 2];
+    face.style.clipPath = poly(clipHalf(-1, M, n));
+    // the flap: the folded part, mirrored across the fold line
+    const folded = clipHalf(1, M, n);
+    // reflection across the fold: X' = R·X + t, R = I − 2nnᵀ, t = 2(M·n)n
+    const k = 2 * (M[0] * n[0] + M[1] * n[1]);
+    const ra = 1 - 2 * n[0] * n[0];
+    const rb = -2 * n[0] * n[1];
+    const rd = 1 - 2 * n[1] * n[1];
+    const tx = k * n[0];
+    const ty = k * n[1];
+    flap.style.visibility = 'visible';
+    flap.style.width = `${W}px`;
+    flap.style.height = `${H}px`;
+    flap.style.transform = rtl()
+      ? `matrix(${ra},${-rb},${-rb},${rd},${(W - ra * W - tx).toFixed(2)},${(rb * W + ty).toFixed(2)})` // the same fold seen in a mirror
+      : `matrix(${ra},${rb},${rb},${rd},${tx.toFixed(2)},${ty.toFixed(2)})`;
+    flap.style.clipPath = poly(folded);
+    const angle = Math.atan2(n[1], n[0]) * 180 / Math.PI;
+    const reach = Math.max(...folded.map(([x, y]) => (x - M[0]) * n[0] + (y - M[1]) * n[1]), 1);
+    const diag = Math.hypot(W, H) * 2;
+    strip(flapShine, M, angle, reach, diag);
+    strip(shade, M, angle, Math.min(W * .5, 30 + reach * .5), diag);
+    strip(curl, M, angle + 180, Math.min(40, 8 + reach * .3), diag);
+    shade.style.opacity = curl.style.opacity = String(Math.min(1, reach / (W * .15)));
+    return 1 - (P[0] + W) / (2 * W); // 0 flat … 1 turned
+  };
+  const end = (turned) => {
+    const { page, under } = turning;
+    page.querySelector('.np-face').style.clipPath = '';
+    flap.remove(); shade.remove(); curl.remove();
+    book.classList.remove('is-turning');
+    turning = null;
+    return turned;
+  };
+  // ease the corner from where it is to a target, along a slight arc
+  const glide = (from, to, ms, done) => {
+    if (still) { done(); return; }
+    const t0 = performance.now();
+    const lift = Math.min(H * .12, Math.abs(to[0] - from[0]) * .1);
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / ms);
+      const s = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const y = from[1] + (to[1] - from[1]) * s - Math.sin(Math.PI * s) * lift * (turning.corner[1] > 0 ? 1 : -1);
+      draw([from[0] + (to[0] - from[0]) * s, y]);
+      if (t < 1) requestAnimationFrame(tick); else done();
+    };
+    requestAnimationFrame(tick);
+  };
+  const flip = (dir) => {
+    if (busy) return;
+    const index = dir > 0 ? at : at - 1;
+    if (index < 0 || index >= pages.length - 1) return;
+    busy = true;
+    begin(index, [0, 0]);
+    W = book.offsetWidth; H = book.offsetHeight;
+    turning.corner = [W, H];
+    const flat = [W - .5, H];
+    const over = [-W, H];
+    if (dir < 0) draw(over);
+    glide(dir > 0 ? flat : over, dir > 0 ? over : flat, 750, () => { end(); show(dir > 0 ? at + 1 : at - 1); busy = false; });
+  };
+
+  prev.addEventListener('click', () => flip(-1));
+  next.addEventListener('click', () => flip(1));
   root.querySelectorAll('[data-np-to]').forEach((button) => button.addEventListener('click', () => show(Number(button.dataset.npTo) - 1)));
   root.addEventListener('keydown', (event) => {
     const step = { ArrowRight: rtl() ? -1 : 1, ArrowLeft: rtl() ? 1 : -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    show(at + step);
+    flip(step);
   });
 
-  // hold and drag: the page's angle follows the pointer, from flat (0) to folded over (1)
-  let drag = null;
+  // hold and drag
+  let hold = null;
   let moved = false;
+  const local = (event) => {
+    const rect = book.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    return [rtl() ? rect.width - x : x, event.clientY - rect.top];
+  };
   book.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    drag = { x: event.clientX, y: event.clientY, w: book.getBoundingClientRect().width, page: null, dir: 0, t: performance.now(), last: 0 };
+    if (busy || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    hold = { start: local(event), dir: 0, last: null, t: 0, v: 0 };
     moved = false;
   });
   book.addEventListener('pointermove', (event) => {
-    if (!drag) return;
-    const dx = (event.clientX - drag.x) * (rtl() ? -1 : 1);
-    if (!drag.page) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - drag.y)) return;
-      drag.dir = dx < 0 ? 1 : -1;
-      const index = drag.dir > 0 ? at : at - 1;
-      if (index < 0 || index >= pages.length - 1) { drag = null; return; }
-      drag.page = pages[index];
-      drag.page.classList.add('is-dragging');
-      drag.page.inert = false;
-      try { book.setPointerCapture(event.pointerId); } catch (_) {}
+    if (!hold) return;
+    const p = local(event);
+    const dx = p[0] - hold.start[0];
+    if (!hold.dir) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(p[1] - hold.start[1])) return;
+      hold.dir = dx < 0 ? 1 : -1;
+      const index = hold.dir > 0 ? at : at - 1;
+      if (index < 0 || index >= pages.length - 1) { hold = null; return; }
+      busy = true;
       moved = true;
+      begin(index, [0, 0]);
+      turning.corner = [W, hold.start[1] < H / 2 ? 0 : H];
+      try { book.setPointerCapture(event.pointerId); } catch (_) {}
     }
-    // forward: dragging towards the spine folds the page; back: dragging away unfolds it
-    const share = Math.max(0, Math.min(1, (drag.dir > 0 ? -dx : dx) / (drag.w * 1.1)));
-    const turn = drag.dir > 0 ? share : 1 - share;
-    drag.page.style.setProperty('--turn', turn.toFixed(3));
-    drag.speed = (turn - drag.last) / Math.max(1, performance.now() - drag.t);
-    drag.last = turn;
-    drag.t = performance.now();
+    // forward: the corner follows the pointer from the right edge; back: it comes in from the spine
+    const P = hold.dir > 0
+      ? [W + (p[0] - hold.start[0]) * 1.25, turning.corner[1] + (p[1] - hold.start[1])]
+      : [-W + (p[0] - hold.start[0]) * 2, turning.corner[1] + (p[1] - hold.start[1])];
+    const now = performance.now();
+    if (hold.last) hold.v = (P[0] - hold.last[0]) / Math.max(1, now - hold.t);
+    hold.last = P;
+    hold.t = now;
+    draw(P);
   });
   const release = () => {
-    if (!drag) return;
-    const { page, dir, last, speed = 0 } = drag;
-    drag = null;
-    if (!page) return;
-    const flung = Math.abs(speed) > .0025;
-    const done = dir > 0 ? (flung ? speed > 0 : last > .45) : (flung ? speed < 0 : last < .55);
-    show(done ? at + dir : at);
+    if (!hold) return;
+    const h = hold;
+    hold = null;
+    if (!h.dir || !turning) { busy = false; return; }
+    const P = h.last || [h.dir > 0 ? W : -W, turning.corner[1]];
+    const flung = Math.abs(h.v) > .5;
+    const toLeft = flung ? h.v < 0 : P[0] < 0;
+    const target = toLeft ? [-W, turning.corner[1]] : [W - .5, turning.corner[1]];
+    glide(P, target, 420, () => {
+      end();
+      if (h.dir > 0) show(toLeft ? at + 1 : at); else show(toLeft ? at : at - 1);
+      busy = false;
+    });
   };
   book.addEventListener('pointerup', release);
   book.addEventListener('pointercancel', release);
-  book.addEventListener('lostpointercapture', release);
   book.addEventListener('click', (event) => { if (moved) { event.preventDefault(); event.stopPropagation(); moved = false; } }, true);
   book.addEventListener('dragstart', (event) => event.preventDefault());
+  layer();
   show(0);
 })();

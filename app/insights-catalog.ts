@@ -337,7 +337,7 @@ function newspaper() {
     + `<a class="np-lead" href="${articlePath(lead)}"><small class="np-kick">${esc(lead.cat)}</small><b dir="auto">${esc(lead.title)}</b>${npPhoto(lead, true)}<span class="np-dek" dir="auto">${esc(lead.text)}</span><em><span>Read the guide</span> · <span>${lead.read} min read</span> ${npArrow}</em></a>`
     + `<div class="np-also">${also.map((article) => `<a href="${articlePath(article)}"><small class="np-kick">${esc(article.cat.split(' · ').pop() || article.cat)}</small><b dir="auto">${esc(article.title)}</b></a>`).join('')}</div>`
     + '<p class="np-turn" aria-hidden="true"><span>Inside: one page per subject</span> →</p>'
-    + '</div><i class="np-back" aria-hidden="true"></i></section>';
+    + '</div></section>';
   const sections = insightTopics.map((topic, index) => {
     const list = articles.filter((article) => article.topics.includes(topic.key) && !used.has(article.slug));
     const [top, ...more] = list;
@@ -348,7 +348,7 @@ function newspaper() {
       + `<a class="np-lead is-sec" href="${articlePath(top)}" tabindex="-1"><small class="np-kick">${esc(top.cat)}</small><b dir="auto">${esc(top.title)}</b>${frontPhotos[top.slug] ? npPhoto(top, false) : ''}<span class="np-dek" dir="auto">${esc(top.text)}</span><em><span>${top.read} min read</span> ${npArrow}</em></a>`
       + `<ul class="np-more">${more.slice(0, frontPhotos[top.slug] ? 3 : 7).map((article) => `<li><a href="${articlePath(article)}" tabindex="-1"><b dir="auto">${esc(shortHead(article.title))}</b><span>${article.read} min</span></a></li>`).join('')}</ul>`
       + `<a class="np-all" href="/blog/?topic=${topic.key}#articles" tabindex="-1"><span>Every guide on this subject</span> · ${articles.filter((article) => article.topics.includes(topic.key)).length} ${npArrow}</a>`
-      + '</div><i class="np-back" aria-hidden="true"></i></section>';
+      + '</div></section>';
   }).join('');
   const back = '<section class="np-page is-back" data-np-page aria-hidden="true"><div class="np-face">'
     + folio(total, 'Index')
@@ -356,7 +356,7 @@ function newspaper() {
     + `<ul class="np-index">${insightTopics.map((topic, index) => `<li><button type="button" data-np-to="${index + 2}" tabindex="-1"><span>${esc(topic.name)}</span><i></i><b>${index + 2}</b></button></li>`).join('')}</ul>`
     + `<dl class="np-stats"><div><dt>Guides</dt><dd>${articles.length}</dd></div><div><dt>Hours of reading</dt><dd>${hours}</dd></div><div><dt>For Oman and the GCC</dt><dd>${articles.filter((article) => article.local).length}</dd></div></dl>`
     + `<a class="np-all is-big" href="#articles" tabindex="-1"><span>Browse every guide</span> ${npArrow}</a>`
-    + '</div><i class="np-back" aria-hidden="true"></i></section>';
+    + '</div></section>';
   return front + sections + back;
 }
 

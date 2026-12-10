@@ -9,22 +9,25 @@
 .in-hero .pg-hero-in { align-items: center; }
 /* the paper: a fixed page that scales with its width (container units); pages turn like a book */
 .np { --paper: #f4efe2; --print: #1b1914; --rule: #1b1914; --soft-print: #3d392f; --body: Georgia, "Times New Roman", serif; --head: "NP Head", Georgia, "Times New Roman", serif; width: 100%; max-width: 420px; justify-self: end; }
-.np-book { position: relative; aspect-ratio: 4 / 5; container-type: inline-size; perspective: 1800px; transform: rotate(1.2deg); transition: transform .5s var(--ease); }
-.np:hover .np-book, .np:focus-within .np-book { transform: rotate(0); }
+.np-book { position: relative; aspect-ratio: 4 / 5; container-type: inline-size; transform: rotate(1.2deg); transition: transform .5s var(--ease); }
+.np:hover .np-book, .np:focus-within .np-book, .np-book.is-turning { transform: rotate(0); }
 .np-book::before { content: ""; position: absolute; inset: 0; border-radius: 2px; background: #e8dfca; box-shadow: 2px 2px 0 #ddd2b8, 4px 4px 0 #ebe3d2, 6px 6px 0 #d8cdb2, 0 36px 50px -30px rgba(40, 30, 10, .6); }
-.np-page { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; transition: transform .8s cubic-bezier(.45, .05, .25, 1), visibility 0s; }
-.np-face, .np-back { position: absolute; inset: 0; border-radius: 2px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.np-page { position: absolute; inset: 0; }
+.np-page.is-turned { visibility: hidden; pointer-events: none; }
+.np-face { position: absolute; inset: 0; border-radius: 2px; }
 .np-face { display: flex; flex-direction: column; gap: 1.6cqi; overflow: hidden; padding: 4cqi 4.6cqi 4cqi; color: var(--print); font-family: var(--body); background: linear-gradient(90deg, rgba(0, 0, 0, .06), transparent 4%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(130% 90% at 25% 0%, #f9f6ee, var(--paper) 55%, #e8dfca); }
-.np-back { transform: rotateY(180deg); background: linear-gradient(270deg, rgba(0, 0, 0, .08), transparent 6%), linear-gradient(90deg, rgba(0, 0, 0, .12), transparent 40%), radial-gradient(130% 90% at 75% 0%, #f6f2e8, #ebe3d1); }
-.np-page.is-turned { transform: rotateY(-178deg); pointer-events: none; visibility: hidden; transition: transform .8s cubic-bezier(.45, .05, .25, 1), visibility 0s .8s; }
-/* while held, the page's angle follows the pointer (--turn from 0 flat to 1 folded) */
-.np-page.is-dragging { transform: rotateY(calc(var(--turn, 0) * -178deg)); transition: none; visibility: visible; z-index: 50 !important; cursor: grabbing; }
-.np-page.is-dragging .np-face, .np-page.is-dragging .np-back { box-shadow: 0 0 30px -6px rgba(0, 0, 0, .3); }
+/* a page being turned: its face is clipped along the fold, the flap is the folded-over back of the
+   paper, and the shade is the shadow it casts on the next page. desk/insights.js sets the geometry. */
+.np-flap { position: absolute; left: 0; top: 0; z-index: 90; width: 100%; height: 100%; overflow: hidden; pointer-events: none; transform-origin: 0 0; background: radial-gradient(130% 90% at 75% 0%, #f7f3ea, #e9e1ce); filter: drop-shadow(0 0 6px rgba(0, 0, 0, .22)); }
+.np-flap > i, .np-shade, .np-curl { position: absolute; pointer-events: none; transform-origin: 0 50%; }
+.np-flap > i { background: linear-gradient(90deg, rgba(60, 45, 20, .28) 0, rgba(255, 255, 255, .55) 9%, rgba(255, 255, 255, .1) 30%, rgba(60, 45, 20, .06) 70%, rgba(60, 45, 20, .16) 100%); }
+.np-shade { z-index: 5; background: linear-gradient(90deg, rgba(20, 15, 5, .38), rgba(20, 15, 5, .12) 35%, transparent); }
+.np-curl { z-index: 5; background: linear-gradient(90deg, rgba(20, 15, 5, .2), transparent); }
 .np-book { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 /* a lifted corner says the page can be turned */
 .np-book::after { content: ""; position: absolute; right: 0; bottom: 0; z-index: 60; width: 9cqi; height: 9cqi; pointer-events: none; background: linear-gradient(315deg, var(--desk) 0 46%, rgba(0, 0, 0, .18) 48%, #fbf8f0 52%, #ddd3bb 100%); filter: drop-shadow(-2px -2px 2px rgba(0, 0, 0, .12)); transition: width .3s var(--ease), height .3s var(--ease); }
 .np-book:hover::after { width: 13cqi; height: 13cqi; }
-.np-book.is-last::after { display: none; }
+.np-book.is-last::after, .np-book.is-turning::after { display: none; }
 .np a { color: inherit; }
 .np p { margin: 0; }
 .np .np-strap, .np .np-date, .np .np-folio, .np-ear span, .np-kick, .np em, .np-photo small span, .np-turn, .np-all, .np-more span, .np-stats dt { font-family: var(--f-mono); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
@@ -87,15 +90,12 @@
 html[lang="ar"] .np :is(p, small, em, span, dt) { letter-spacing: 0 !important; }
 [dir="rtl"] .np-book { transform: rotate(-1.2deg); }
 [dir="rtl"] .np:hover .np-book, [dir="rtl"] .np:focus-within .np-book { transform: none; }
-[dir="rtl"] .np-page { transform-origin: 100% 50%; }
-[dir="rtl"] .np-page.is-turned { transform: rotateY(178deg); }
-[dir="rtl"] .np-page.is-dragging { transform: rotateY(calc(var(--turn, 0) * 178deg)); }
 [dir="rtl"] .np-book::after { right: auto; left: 0; transform: scaleX(-1); }
 [dir="rtl"] .np-ctl button:first-child .d-i { transform: none; }
 [dir="rtl"] .np-ctl button:last-child .d-i, [dir="rtl"] .np .np-lead .d-i, [dir="rtl"] .np-all .d-i { transform: scaleX(-1); }
 @media (max-width: 980px) { .np { justify-self: center; } }
 @media (max-width: 560px) { .np-book, [dir="rtl"] .np-book { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .np-book, .np-page, .np-page.is-turned { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .np-book { transition: none; } }
 
 /* cards */
 .in-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; color: var(--ink); border-radius: var(--r-lg); background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
