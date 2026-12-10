@@ -543,6 +543,12 @@ export class Hud {
         if (d.id === 'beach') html += `<div class="row"><div class="row-main"><div class="row-title">Beach entrance</div>
           <div class="row-sub">Park by the sand or walk to the seaside benches.</div></div>
           <button class="buy go" data-act="travel" data-id="beach-lane" aria-label="Visit beach entrance">${ICON.go}</button></div>`;
+        if (d.id==='beach' && g.picnic.available) {
+          const shore = g.player.picnicBag || g.picnic.served;
+          html += `<div class="row"><div class="row-main"><div class="row-title">Picnic for two</div>
+            <div class="row-sub">${g.picnic.served?'The blanket is set by the west beach entrance.':g.player.picnicBag?'Take your bag to the blanket by the west beach entrance.':'Pick up a bag outside Golden Crumb bakery.'}</div></div>
+            <button class="buy go" data-act="travel" data-id="picnic-${shore?'blanket':'pickup'}" aria-label="Visit picnic ${shore?'blanket':'pickup'}">${ICON.go}</button></div>`;
+        }
         if (!open) html += `<div class="bar thin"><i style="width:${Math.min(100, (save.lifetime / d.requires) * 100)}%"></i></div>`;
         if (open && here.some((x) => x.owned)) {
           const rep = g.reputationState(d.id);

@@ -34,6 +34,7 @@ export interface Member {
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
+  picnic?: import('../config/picnic').PicnicState;
   carRecovery?: boolean;
   sharedRest?: boolean;
   houseBays?: boolean;

@@ -32,6 +32,7 @@
     "test:recovery": "node scripts/recoverytest.mjs",
     "test:save": "node scripts/savetest.mjs",
     "test:traffic-entry": "node scripts/trafficentrytest.mjs",
+    "test:picnic": "node scripts/picnictest.mjs",
     "test:sand-tracks": "node scripts/sandtracktest.mjs",
     "test:street-access": "node scripts/streetaccesstest.mjs",
     "test:driveway": "node scripts/drivewaytest.mjs",
