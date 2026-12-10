@@ -3,14 +3,15 @@ import * as THREE from 'three';
 import type { Game } from '../core/game';
 import { bus } from '../core/state';
 import { gardenBay } from './maple-garden';
-import { BEACH_LANE, BEACH_TURN, beachRoadOverrun } from './beach';
+import { BEACH_ACCESSES, BEACH_LANE, BEACH_TURN, SHORE, beachLaneWidth, beachRampHeight } from './beach';
 import { HOME } from '../config/home';
+import { ROAD } from '../config/road';
 import { carMesh } from '../gfx/models';
 import { vehicleLamps } from '../gfx/night';
 import { DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS, type HomeBay, type CarAction, type CarLocation, type HomeCarState } from '../online/home-car';
 import { type Player } from './actors';
 import { resolveCircle, type AABB } from './nav';
-import { SIDEWALK_Z, vehicleGround } from './street';
+import { FAR_FRONT, SIDEWALK_Z, vehicleGround } from './street';
 import { GARDEN_X } from './fountain-garden';
 
 interface Car extends HomeCarState {
@@ -24,7 +25,18 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const projection = new THREE.Vector3();
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
-const ground = (z: number) => vehicleGround(z) + .18 * THREE.MathUtils.smoothstep(z, gardenBay.front - .4, gardenBay.front + 1) + 0.1 * (1 - THREE.MathUtils.smoothstep(z, -0.35, 0.15));
+function ground(x: number, z: number) {
+  const {left, right, front, back} = gardenBay;
+  if (x >= left && x <= right && z >= front && z <= back) return .057;
+  if (z > FAR_FRONT) return -.15;
+  if (z < 0 && x >= HOME.driveway.x0 && x <= HOME.driveway.x1 && z >= HOME.garage.z0)
+    return .10 * (1 - THREE.MathUtils.smoothstep(z, -.35, .15));
+  if (x >= BEACH_TURN.left && x <= BEACH_TURN.right && z >= BEACH_TURN.back && z <= BEACH_TURN.front) return .052;
+  const ramp = beachRampHeight(x,z);
+  if (ramp !== undefined) return ramp;
+  if (Math.abs(x-BEACH_LANE) <= beachLaneWidth(0) && z >= BEACH_TURN.front && z <= 0) return .045;
+  return vehicleGround(z);
+}
 
 export class HomeCars {
   private cars = new Map<number, Car>();
@@ -87,7 +99,10 @@ export class HomeCars {
   }
 
   private landmark(c: Car) {
-    if (Math.abs(c.x - BEACH_LANE) < 8 && c.z >= BEACH_TURN.back - 2 && c.z < 5) return 'Beach entrance';
+    if (c.x >= SHORE.left && c.x <= SHORE.right && c.z < BEACH_TURN.front) return 'Beachfront';
+    const approach = BEACH_ACCESSES.find(lane => Math.abs(c.x - lane.x) <= lane.halfWidth);
+    if (approach && c.z >= BEACH_TURN.front && c.z < ROAD.parking)
+      return approach.x === BEACH_LANE ? 'Beach entrance' : approach.name;
     if (c.x >= gardenBay.left && c.x <= gardenBay.right && c.z > gardenBay.front) return 'Maple Street Garden';
     if (atHome(c)) return c.bay === 'garage' ? 'Home garage' : 'Home driveway';
     if (c.x < HOME.x1) return 'By the house';
@@ -290,7 +305,7 @@ export class HomeCars {
     p.x = c.x;
     p.z = c.z;
     p.rot = c.rot;
-    p.y = ground(c.z);
+    p.y = ground(c.x, c.z);
     p.carSeat = seat;
     p.cycling = false;
     p.waterPose = undefined;
@@ -300,7 +315,7 @@ export class HomeCars {
   private stepOut(p: Player, c: Car, preferred: number) {
     p.carSeat = undefined;
     p.vx = p.vz = p.stride = 0;
-    const solid = this.game.roadObstacles();
+    const solid = this.game.groundObstacles();
     for (const [side, end] of [
       [preferred * 1.46, 0],
       [-preferred * 1.46, 0],
@@ -326,34 +341,8 @@ export class HomeCars {
     p.y = vehicleGround(p.z);
   }
 
-  private roadOverrun(x: number, z: number, rot: number) {
-    const co = Math.cos(rot),
-      si = Math.sin(rot),
-      g = HOME.garage, yard = HOME.driveway;
-    let overrun = 0;
-    for (const side of [-0.92, 0.92])
-      for (const end of [-1.86, 1.86]) {
-        const px = x + side * co + end * si,
-          pz = z - side * si + end * co;
-        if (pz > 12.55 && (px < gardenBay.left || px > gardenBay.right || pz > gardenBay.back - .35)) return Infinity;
-        if (pz < 2.85) {
-          const onApron = px >= yard.x0 && px <= yard.x1 && pz >= g.z1;
-          const inGarage = px >= g.x0 + 0.16 && px <= g.x1 - 0.16 && pz >= g.z0 + 0.16;
-          if (onApron || inGarage) continue;
-          if (Math.abs(px - BEACH_LANE) > 9 || pz < BEACH_TURN.back - 3) return Infinity;
-          overrun += Math.min(2.85 - pz, beachRoadOverrun(px, pz));
-        }
-      }
-    return overrun;
-  }
-
   private canDrive(x: number, z: number, rot: number, owner: number) {
     const current = this.cars.get(owner);
-    const overrun = this.roadOverrun(x, z, rot);
-    // A car parked across the old edge may need several frames to clear it.
-    // Each of those frames must move it closer to the legal surface.
-    if (!Number.isFinite(overrun) || (overrun > 1e-7 &&
-      (!current || overrun >= this.roadOverrun(current.x, current.z, current.rot) - 1e-8))) return false;
     const next = carBody(x,z,rot);
     const from = current && carBody(current.x,current.z,current.rot);
     for (const box of this.game.roadObstacles()) {
@@ -497,13 +486,13 @@ export class HomeCars {
   trafficLimit(x: number) {
     let limit = -Infinity;
     for (const c of this.cars.values()) {
-      if (c.mesh.visible && Math.abs(c.z - 10.25) < 2.45 && c.x <= x)
+      if (c.mesh.visible && Math.abs(c.z - ROAD.westbound) < 2.45 && c.x <= x)
         limit = Math.max(limit, Math.min(x, c.x + 4.2));
     }
     return limit;
   }
 
-  render() {
+  render(time?: number) {
     const { player: p, stage } = this.game;
     if (!this.game.home.has('car')) {
       this.destination = undefined;
@@ -543,10 +532,10 @@ export class HomeCars {
           }
         }
       }
-      c.mesh.position.set(c.x, ground(c.z), c.z);
+      c.mesh.position.set(c.x, ground(c.x, c.z), c.z);
       c.mesh.rotation.y = c.rot;
       c.lamps.visible = c.driving;
-      projection.set(c.x, ground(c.z) + 1.54, c.z).project(stage.camera);
+      projection.set(c.x, ground(c.x, c.z) + 1.54, c.z).project(stage.camera);
       c.label.hidden =
         !c.mesh.visible ||
         c.driving ||
@@ -572,6 +561,7 @@ export class HomeCars {
         best = d;
       }
     }
+    if (time !== undefined) this.game.street.beachLife?.tyreTracks.update(this.cars.values(), time);
     this.updateGuide();
     if (current) {
       this.target = current;

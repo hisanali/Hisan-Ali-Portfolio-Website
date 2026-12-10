@@ -123,30 +123,17 @@ function meadow(
   }
 }
 
-function parkGrass(scene: THREE.Scene) {
-  // Blend the worn grass beside the walks into the existing street turf along all four edges.
-  const geo = new THREE.PlaneGeometry(118, 21, 59, 12).rotateX(-Math.PI / 2).translate(35, -0.136, 39.5);
-  const color = new THREE.Color(),
-    original = new THREE.Color(0x8fd17a);
-  const base = new THREE.Color(0x9abb7d),
-    shade = new THREE.Color(0x83aa75);
-  const pos = geo.getAttribute('position'),
-    rgb = [];
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      edge = Math.min(x + 24, 94 - x, z - 29, 50 - z);
-    color
-      .copy(base)
-      .lerp(shade, 0.5 + 0.25 * Math.sin(x * 0.83 + z * 0.32) + 0.22 * Math.cos(z * 1.61 - x * 0.28));
-    color.lerp(original, 1 - THREE.MathUtils.smoothstep(edge, 0, 2.7));
-    rgb.push(color.r, color.g, color.b);
+/** The turf islands finish under the front path and the winding walk. Each is a solid
+ * piece of lawn with its boundary at the brickwork. The rest of the park uses the street turf. */
+function pathLawns(b: Builder) {
+  const spurs = [-12,0,9,26,38,55,70,83];
+  for (let i=1; i<spurs.length; i++) {
+    const left=spurs[i-1], right=spurs[i];
+    const outline: [number,number][] = [[left,27.25],[right,27.25],[right,walkZ(right)]];
+    for (let x=right-1; x>left; x--) outline.push([x,walkZ(x)]);
+    outline.push([left,walkZ(left)]);
+    b.slab(outline,.023,i%2 ? 0x87bf76 : 0x8ac178,0,-.156,0);
   }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
-  const turf = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  turf.name = 'Maple walking lawns';
-  turf.receiveShadow = true;
-  scene.add(turf);
 }
 
 function pavedEdge(b: Builder, x: number, z: number, w: number, d: number) {
@@ -168,9 +155,9 @@ function pavedEdge(b: Builder, x: number, z: number, w: number, d: number) {
     }
 }
 
-function flowerStall(b: Builder, lights: NightBuilder, scene: THREE.Scene, paving: GardenPaving) {
+function flowerStall(b: Builder, lights: NightBuilder, scene: THREE.Scene) {
   const x = FLOWERS;
-  paving.oval(x - 0.15, 35.9, 8.1, 4.65);
+  oval(b, x - .15, 35.9, 7.7, 4.6, 0x93aa71);
   pavedEdge(b, x - 0.15, 35.9, 8.1, 4.65);
   b.push(x, 0, 35.55);
   // The deep canvas covers the stock behind the counter. Both people remain visible at the open end.
@@ -274,10 +261,10 @@ function picnicGround(b: Builder) {
   b.pop();
 }
 
-function musicStage(b: Builder, lights: NightBuilder, paving: GardenPaving) {
+function musicStage(b: Builder, lights: NightBuilder) {
   const x = MUSIC,
     z = 35.4;
-  paving.oval(x, 36.3, 8.5, 5.7);
+  oval(b, x, 36.3, 8.2, 5.5, 0x99ae7a);
   pavedEdge(b, x, 36.3, 8.5, 5.7);
   b.push(x, 0, z);
   b.box(4.15, 0.18, 2.3, wood, 0, -0.015, 0, { r: 0.13 });
@@ -338,9 +325,9 @@ export function guitar(b: Builder) {
   for (const y of [-0.016, 0.005, 0.026]) b.box(0.78, 0.006, 0.008, cream, 0.208, y, 0.104);
 }
 
-function kitchenGarden(b: Builder, paving: GardenPaving) {
+function kitchenGarden(b: Builder) {
   const x = HERBS;
-  paving.oval(x, 36.8, 9.8, 5.4);
+  oval(b, x, 36.8, 9.5, 5.25, 0x98a977);
   for (const [j, offset] of [-2.2, 2].entries()) {
     b.box(2.9, 0.29, 1.28, paleWood, x + offset, -0.035, 36.25);
     b.box(2.7, 0.06, 1.08, 0x765d4a, x + offset, 0.22, 36.25);
@@ -376,15 +363,15 @@ export function wateringCan(b: Builder) {
 export function buildPromenade(scene: THREE.Scene, paving: GardenPaving) {
   const b = new Builder(),
     lights = new NightBuilder();
-  parkGrass(scene);
+  pathLawns(b);
   const plant = gardenPlants();
   const trunk: [number, number][] = [];
   for (let x = -17; x <= 89; x += 2) trunk.push([x, walkZ(x)]);
-  paving.ribbon(trunk, 1.04);
+  paving.ribbon(trunk, .80);
   for (const x of [-12, 0, 9, 26, 38, 55, 70, 83]) {
     const back = walkZ(x);
-    paving.ribbon([[x,27.1], [x,29.7], [x-.17,(back+30)/2], [x,back]], .78);
-    if ([9,26,55,70].includes(x)) paving.ribbon([[x,back], [x+.45,back+.9], [x+.63,35]], .68);
+    paving.ribbon([[x,27.1], [x,29.7], [x-.17,(back+30)/2], [x,back]], .61);
+    if ([9,26,55,70].includes(x)) paving.ribbon([[x,back], [x+.45,back+.9], [x+.63,34.75]], .55);
   }
   for (const [x, z, w, d, seed] of [
     [-12.5, 35.3, 5.7, 2.5, 2],
@@ -451,10 +438,10 @@ export function buildPromenade(scene: THREE.Scene, paving: GardenPaving) {
   b.pop();
   bench(b.push(-8.15, 0, 36.7, -Math.PI / 2));
   b.pop();
-  flowerStall(b, lights, scene, paving);
+  flowerStall(b, lights, scene);
   picnicGround(b);
-  musicStage(b, lights, paving);
-  kitchenGarden(b, paving);
+  musicStage(b, lights);
+  kitchenGarden(b);
   b.addSpatialMeshes(scene, 12);
   scene.add(lights.build());
 }

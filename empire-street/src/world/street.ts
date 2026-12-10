@@ -1,3 +1,4 @@
+import { ROAD } from '../config/road';
 import { GardenPaving } from '../gfx/garden-paving';
 import { blocksMove, boxBody, meshBody, type Body } from './vehicle-contact';
 import { BeachLife, beachFurnitureObstacles } from './beach-life';
@@ -11,16 +12,20 @@ import { airportShuttle, busShelter, streetStops } from '../gfx/bus-shelters';
 import { newspaperBox } from '../gfx/newspaper-boxes';
 import { bikeRack } from '../gfx/bicycles';
 import { lightBicycleRoute } from '../gfx/bicycle';
+import { beachGround } from '../gfx/beach-ground';
 import { swimWaterMaterial } from '../gfx/swim-water';
 import { pavedStrip, roadSurface } from '../gfx/surfaces';
 import { signMesh } from '../gfx/labels';
 import * as M from '../gfx/models';
 import * as D from '../gfx/decor';
-import { buildFountainGarden, gardenWater, GARDEN_X, GATE_HALF_WIDTH } from './fountain-garden';
+import { buildFountainGarden, gardenWater, GARDEN_X } from './fountain-garden';
 import { gardenFurnitureObstacles, gardenLife, seatedInGarden, swingAngle } from './garden-life';
 import { buildGardenAccess, gardenBay, gardenClearances, gardenGates } from './maple-garden';
 import { beachBenches, beachBenchZ } from '../config/rest';
-import { BEACH_LANE, BEACH_SWIM, BEACH_TURN, beachLaneWidth } from './beach';
+import {
+  ALLEY_BACK, ALLEY_FRONT, BEACH_ACCESSES, BEACH_LANE, BEACH_SWIM, BEACH_TURN, SHORE,
+  beachCourt, beachLaneWidth, beachRampLights, dryBeach, shorelineDepth,
+} from './beach';
 import { HOME } from '../config/home';
 import type { Stage } from '../gfx/stage';
 import type { AABB } from './nav';
@@ -29,18 +34,16 @@ import type { AABB } from './nav';
 // buildings and ambient traffic. Static geometry is merged into a few meshes; the far
 // east end of the street is built lazily when the player first walks toward it.
 
-export const SIDEWALK_Z = 3.3;
+export const SIDEWALK_Z = ROAD.near;
 /** Where the front walls of the shops across the road stand: the inner edge of the far pavement. */
 export const FAR_FRONT = 15.9;
-const ALLEY_BACK = -18.9;
-const ALLEY_FRONT = -13.5;
 // West of the drive-through the home occupies part of the alley strip. Use the
 // centre of the remaining asphalt so the whole car clears the garden fence.
 export const DRIVE_EXIT_Z = (ALLEY_BACK + HOME.z0) / 2;
 
 /** Tyres follow the dropped kerb and descend onto the service road behind the shops. */
 export function vehicleGround(z: number) {
-  const street = THREE.MathUtils.smoothstep(z, SIDEWALK_Z - 0.3, SIDEWALK_Z + 0.4);
+  const street = THREE.MathUtils.smoothstep(z, ROAD.near - .18, ROAD.near + .32) * (1 - THREE.MathUtils.smoothstep(z, ROAD.far - .32, ROAD.far + .06));
   const alley = 1 - THREE.MathUtils.smoothstep(z, -15.4, -13.0);
   return -0.12 * Math.max(street, alley);
 }
@@ -86,7 +89,7 @@ const GROUND_END = 620;
 /** Where the Luxury District's avenue ends and the Industrial Zone's square begins. */
 const LUXURY_END = 347.9;
 /** Where the beach behind the shops gives way to the Luxury District's avenue. */
-const BEACH_END = 300.4;
+const BEACH_END = SHORE.right;
 
 /**
  * The Stock Exchange's pad on the pavement at the Financial District's gate: standing on it opens
@@ -127,7 +130,7 @@ function carBounds(x: number, z: number): AABB {
 }
 
 function yieldingLimit(x: number, user?: RoadUser) {
-  if (!user || user.passenger || Math.abs(user.z - 10.25) > 1.55 || user.x > x) return -Infinity;
+  if (!user || user.passenger || Math.abs(user.z - ROAD.westbound) > 1.55 || user.x > x) return -Infinity;
   return Math.min(x, user.x + 3.8);
 }
 
@@ -144,6 +147,11 @@ export const FAR_LOTS: [number, number][] = BUSINESSES.filter((b) => b.side === 
 /** Does [a, c] overlap a lot across the road, widened by `pad`? */
 const onFarLot = (a: number, c: number, pad = 0) => FAR_LOTS.some(([x0, x1]) => c > x0 - pad && a < x1 + pad);
 
+const coastOpenings: [number,number][] = BEACH_ACCESSES.map(({x,halfWidth}) => {
+  const lip = x === BEACH_LANE ? beachLaneWidth(ROAD.near) : halfWidth + .52;
+  return [x-lip,x+lip];
+});
+
 const KERB_CLEAR: [number, number][] = (() => {
   const out: [number, number][] = gardenGates.map(x => [x - 1.8, x + 1.8]);
   for (const b of NEAR) {
@@ -154,7 +162,7 @@ const KERB_CLEAR: [number, number][] = (() => {
     if (sh.forecourt) out.push([b.lotX - sh.forecourt - 1, b.lotX + 1]);
     if (b.driveway) out.push([b.lotX + b.driveway.x0 - 1, b.lotX + b.driveway.x1 + 1]);
   }
-  out.push([BEACH_LANE - beachLaneWidth(SIDEWALK_Z), BEACH_LANE + beachLaneWidth(SIDEWALK_Z)]);
+  out.push(...coastOpenings);
   out.push([HOME.gate[0] - 1, HOME.gate[1] + 1], [HOME.driveway.x0 - 0.5, HOME.driveway.x1 + 0.5], [40, 50.5]);
   for (const g of GATES) out.push([g.x - 5.5, g.x + 5.5]);
   return out;
@@ -165,7 +173,7 @@ const CROSSINGS = [...gardenGates, ...GATES.map((g) => g.x)];
 
 type StreetSpan = [number, number];
 
-const DRIVEWAYS: StreetSpan[] = [[BEACH_LANE - beachLaneWidth(SIDEWALK_Z), BEACH_LANE + beachLaneWidth(SIDEWALK_Z)], [HOME.driveway.x0, HOME.driveway.x1]];
+const DRIVEWAYS: StreetSpan[] = [...coastOpenings, [HOME.driveway.x0, HOME.driveway.x1]];
 const LOADING_BAYS: StreetSpan[] = [];
 for (const site of NEAR) {
   if (site.driveway) DRIVEWAYS.push([site.lotX + site.driveway.x0, site.lotX + site.driveway.x1]);
@@ -180,7 +188,7 @@ for (const site of NEAR) {
 const CROSSWALKS: StreetSpan[] = CROSSINGS.map(x => [x - 1.55, x + 1.55]);
 const WALK_ACCESSES = [
   { x: (HOME.driveway.x0 + HOME.driveway.x1) / 2, halfWidth: (HOME.driveway.x1 - HOME.driveway.x0) / 2, name: 'Driveway' },
-  { x: BEACH_LANE, halfWidth: beachLaneWidth(SIDEWALK_Z), name: 'Beach lane' },
+  ...BEACH_ACCESSES,
   ...CROSSINGS.map(x => ({ x, halfWidth: 1.55, name: 'Crosswalk' })),
 ];
 const PARKING_CLEAR = [...CROSSWALKS, ...DRIVEWAYS, ...LOADING_BAYS];
@@ -236,7 +244,7 @@ export class Street {
   private open = 0;
   private requires: string[] = [];
   private gateMesh: (THREE.Group | null)[] = GATES.map(() => null);
-  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -28, z1: 32 };
+  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -70, z1: 52 };
   private yard: THREE.Object3D | null = null;
 
   /** The Stock Exchange's ticker board, and the line it shows. */
@@ -262,9 +270,9 @@ export class Street {
       mesh.rotation.y = -Math.PI / 2;
       mesh.add(vehicleLamps('car', 0.01));
       const x = -30 + i * 42;
-      const t = { mesh, x, speed: 5.5 + i * 0.7, bounds: carBounds(x, 10.25) };
+      const t = { mesh, x, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
       this.roadVehicles.push(t.bounds);
-      mesh.position.set(t.x, -0.12, 10.25);
+      mesh.position.set(t.x, -0.12, ROAD.westbound);
       this.traffic.push(t);
       stage.scene.add(mesh);
     }
@@ -289,10 +297,12 @@ export class Street {
   }
 
   vehiclesNear(player: {x: number; z: number}): AABB[] {
-    if (player.z < 2.5) return this.roadVehicles;
     const nearby = this.nearRoad;
     nearby.length = 0;
-    nearby.push(...this.roadVehicles);
+    for (const box of this.roadVehicles) {
+      if (player.x >= box.x0-2 && player.x <= box.x1+2 && player.z >= box.z0-2 && player.z <= box.z1+2)
+        nearby.push(box);
+    }
     for (const [mesh, box] of this.serviceVehicles) {
       const {x, z} = mesh.position;
       if (!mesh.visible || Math.abs(x - player.x) > 8 || Math.abs(z - player.z) > 8) continue;
@@ -331,31 +341,36 @@ export class Street {
     const L = GROUND_END + 80;
     const cx = (GROUND_END - 80) / 2;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
-    const asphalt = roadSurface(L, SIDEWALK_Z, 12.6);
-    asphalt.position.set(cx, -0.12, (SIDEWALK_Z + 12.6) / 2);
+    const asphalt = roadSurface(L, ROAD.near, ROAD.far);
+    asphalt.position.set(cx, -0.12, (ROAD.near + ROAD.far) / 2);
     this.stage.scene.add(asphalt);
     b.box(L, 0.14, SIDEWALK_Z, PAVING, cx, -0.16, SIDEWALK_Z / 2);
     kerb(b, SIDEWALK_Z + 0.15, 1, [...CROSSWALKS, ...DRIVEWAYS]);
-    b.box(L, 0.14, 3.0, PAVING, cx, -0.16, 14.1);
-    b.box(L, 0.1, ALLEY_FRONT - ALLEY_BACK, 0x6a7080, cx, -0.22, (ALLEY_FRONT + ALLEY_BACK) / 2);
+    const farWidth = FAR_FRONT - ROAD.far;
+    const farMid = (FAR_FRONT + ROAD.far) / 2;
+    b.box(L, 0.14, farWidth, PAVING, cx, -0.16, farMid);
+    for (const [a, end] of [[-80, dryBeach.left], [dryBeach.right, GROUND_END]]) {
+      b.box(end-a, .1, ALLEY_FRONT-ALLEY_BACK, 0x6a7080, (a+end)/2, -.22, (ALLEY_FRONT+ALLEY_BACK)/2);
+    }
+    this.stage.scene.add(beachGround(ALLEY_BACK, ALLEY_FRONT));
     const nearPavement = pavedStrip(L, SIDEWALK_Z, 2, PAVING, PAVING_D, true);
     nearPavement.position.set(cx, 0, SIDEWALK_Z / 2);
-    const farPavement = pavedStrip(L, 3, 2.5, PAVING, PAVING_D);
-    farPavement.position.set(cx, 0, 14.1);
+    const farPavement = pavedStrip(L, farWidth, 2.5, PAVING, PAVING_D);
+    farPavement.position.set(cx, 0, farMid);
     this.stage.scene.add(nearPavement, farPavement);
     for (let x = -50; x <= GROUND_END - 20; x += 18) {
       const q = at(x);
       if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
       // A bicycle seen side-on and stencilled onto the cycle lane.
-      for (const dx of [-0.26, 0.26]) q.torus(0.125, 0.023, 0xe2e3d2, x + dx, -0.101, 11.69, { rx: -Math.PI / 2, seg: 12, rings: 4 });
+      for (const dx of [-0.26, 0.26]) q.torus(0.125, 0.023, 0xe2e3d2, x + dx, -0.101, ROAD.cycle, { rx: -Math.PI / 2, seg: 12, rings: 4 });
       const stroke = (x0: number, z0: number, x1: number, z1: number) =>
         q.box(Math.hypot(x1 - x0, z1 - z0), 0.006, 0.04, 0xe2e3d2,
-          x + (x0 + x1) / 2, -0.108, 11.69 + (z0 + z1) / 2, { ry: Math.atan2(z0 - z1, x1 - x0) });
+          x + (x0 + x1) / 2, -0.108, ROAD.cycle + (z0 + z1) / 2, { ry: Math.atan2(z0 - z1, x1 - x0) });
       stroke(-0.26, 0, -0.09, -0.15); stroke(-0.09, -0.15, 0, 0);
       stroke(-0.26, 0, 0, 0); stroke(0, 0, 0.14, -0.17); stroke(0.14, -0.17, 0.26, 0);
       stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
     }
-    kerb(b, 12.45, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
+    kerb(b, ROAD.far - .15, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
     buildGardenAccess(b, paving);
     this.garden = gardenLife(this.stage.scene, paving);
     const parkingSign = signMesh('GARDEN PARKING', '#24594f', '#fff4cd', 2.5, .78);
@@ -373,23 +388,23 @@ export class Street {
       const q = at(x);
       if (CROSSINGS.some((c) => Math.abs(c - x) < 3)) continue;
       D.drain(q.push(x, -0.12, SIDEWALK_Z + 0.35)); q.pop();
-      D.drain(q.push(x + 8, -0.12, 12.25)); q.pop();
+      D.drain(q.push(x + 8, -0.12, ROAD.far - .38)); q.pop();
     }
     for (const x of [gardenBay.left - 0.7, gardenBay.right + 0.7]) {
       const q = at(x);
-      D.drain(q.push(x, -0.12, 12.2)); q.pop();
+      D.drain(q.push(x, -0.12, ROAD.far - .38)); q.pop();
     }
     const paint = 0xe4dfcf;
     // Leave the crossing and its approaches free of parking and centre-line paint.
     for (const c of CROSSINGS) {
       const q = at(c);
-      for (let z = 3.83; z < 12.2; z += 0.88) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
-      q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, 7.26);
-      q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, 10.01);
+      for (let z = ROAD.near + .55; z < ROAD.far - .28; z += .89) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
+      q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, ROAD.eastbound);
+      q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, ROAD.westbound);
     }
     for (let x = -76; x < GROUND_END - 2; x += 5.2) {
       if (CROSSINGS.some(c => Math.abs(c - x) < 3.8)) continue;
-      at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, 8.79);
+      at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, ROAD.centre);
     }
     for (let i = -12; bayCentre(i) + BAY_LENGTH / 2 < GROUND_END; i++) {
       const x = bayCentre(i);
@@ -398,12 +413,12 @@ export class Street {
       // Short L-shaped corners leave more of the kerb visible than a full white grid.
       for (const side of [-1, 1]) {
         const edge = x + side * (BAY_LENGTH / 2 - 0.17);
-        q.box(0.09, 0.006, 0.58, paint, edge, -0.114, 5.35);
-        q.box(0.56, 0.006, 0.09, paint, edge - side * 0.325, -0.114, 5.595);
+        q.box(0.09, 0.006, 0.58, paint, edge, -0.114, ROAD.parkingEdge - .32);
+        q.box(0.56, 0.006, 0.09, paint, edge - side * 0.325, -0.114, ROAD.parkingEdge - .074);
       }
     }
     for (let x = -77; x < GROUND_END - 1; x += 2.6) {
-      if (!CROSSINGS.some(c => Math.abs(c - x) < 2.7)) at(x).box(1.65, 0.005, 0.09, paint, x, -0.115, 11.22);
+      if (!CROSSINGS.some(c => Math.abs(c - x) < 2.7)) at(x).box(1.65, 0.005, 0.09, paint, x, -0.115, ROAD.cycleEdge);
     }
     // park across the street
     // (none where a shop stands across the road: the trees there would grow through its floor)
@@ -412,13 +427,14 @@ export class Street {
       if ((tx > -18 && tx < -2) || (tx > 76 && tx < 90) || (tx > 18 && tx < 25)) continue;
       if (gardenClearances.some(([a,c]) => tx > a-2 && tx < c+2) || onFarLot(tx, tx, 2.6)) continue;
       const q = at(x);
-      M.tree(q.push(tx, -0.16, 18 + ((x * 7) % 5)), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
+      const tz = 18 + Math.abs((x * 7) % 5);
+      this.obstacles.push({ x0: tx-.22, x1: tx+.22, z0: tz-.22, z1: tz+.22 });
+      M.tree(q.push(tx, -0.16, tz), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
     }
     for (let x = -46; x <= GROUND_END - 28; x += 11) {
       if (gardenClearances.some(([a,c]) => x > a-1 && x < c+1) || onFarLot(x, x, 1)) continue;
       const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop();
     }
-    b.box(L, 0.02, 14, GRASS_D, cx, -0.17, 23);
     // The same beam reaches paint, drains and kerbs as it passes across the textured asphalt.
     const roadDetails = MAT.solid.clone();
     lightBicycleRoute(roadDetails);
@@ -435,7 +451,7 @@ export class Street {
     const burger = BUSINESSES[0];
     const dw = burger.driveway!;
     const cx = (dw.x0 + dw.x1) / 2;
-    b.box(dw.x1 - dw.x0, 0.012, 16.6, ASPHALT, cx, 0, -5.0);
+    b.box(dw.x1 - dw.x0, .012, SIDEWALK_Z + 13.5, ASPHALT, cx, 0, (SIDEWALK_Z - 13.5) / 2);
     b.box(dw.x1 - dw.x0, 0.2, 13.5, ASPHALT, cx, -0.2, -6.9);
     for (const z of [0.8, -9.6]) {
       b.slab([[-0.14, 0.68], [0.14, 0.68], [0.14, -0.02], [0.46, -0.02],
@@ -458,6 +474,7 @@ export class Street {
       if (x + w > x1) { w = x1 - x; if (w < 4) break; }
       const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
       M.backdropBuilding(b.push(x + w / 2, -0.16, -24.5), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
+      this.obstacles.push({ x0: x + .3, x1: x + w - .3, z0: -28.5, z1: -20.5 });
       // a few always-lit windows that only read at night
       // (in the building's own window grid, see backdropBuilding)
       const bw = w - 0.6;
@@ -474,6 +491,11 @@ export class Street {
     this.stage.scene.add(glow.mesh(nightLens, false));
   }
 
+  private frontFence(b: Builder, x: number, width: number, color: number) {
+    M.fence(b.push(x, 0, -.1), width, color); b.pop();
+    this.obstacles.push({ x0: x-width/2, x1: x+width/2, z0: -.21, z1: .01 });
+  }
+
   private buildProps(x0: number, x1: number) {
     const b = new Builder();
     const glow = new Builder();
@@ -483,8 +505,9 @@ export class Street {
       if (DRIVEWAYS.some(([a, b]) => x + 1 > a - 0.3 && x + 1 < b + 0.3)) continue;
       if (CROSSINGS.some(c => Math.abs(x + 1 - c) < 1.8)) continue;
       if (GATES.some((g) => Math.abs(x + 1 - g.x) < 4.7)) continue;
-      M.streetLamp(b, glow, night, x + 1, SIDEWALK_Z - 0.35, 1);
-      this.obstacles.push({ x0: x + 0.8, x1: x + 1.2, z0: SIDEWALK_Z - 0.55, z1: SIDEWALK_Z - 0.15 });
+      const z = SIDEWALK_Z - .07;
+      M.streetLamp(b, glow, night, x + 1, z, 1);
+      this.obstacles.push({ x0: x + .8, x1: x + 1.2, z0: z - .2, z1: z + .2 });
     }
     // street furniture along the kerb, between the lamps
     for (let x = Math.ceil(x0 / 8) * 8 + 5; x < x1; x += 8) {
@@ -492,7 +515,7 @@ export class Street {
       const k = x === GARDEN_X + 3 ? 1 : Math.abs(Math.round(x / 8)) % 5;
       const r = k === 1 ? 0.95 : 0.4;
       if (!kerbClear(x, r)) continue;
-      const z = SIDEWALK_Z - 0.38;
+      const z = SIDEWALK_Z - .01;
       b.push(x, 0, z);
       if (k === 0 || k === 3) D.planter(b, k === 0 ? 0xe9e1d3 : 0x8b919c, x);
       else if (k === 1) bikeRack(b, x);
@@ -514,28 +537,38 @@ export class Street {
       const species = x >= GATES[2].x && x < GATES[3].x ? 'palm'
         : Math.abs(x - GARDEN_X) < 13 ? 'flowering' : 'shade';
       // Plant the whole grate on the paved side of the kerb, behind the cycle lane.
-      D.treePit(b.push(x, 0, 13.24), 0.94 + Math.abs(Math.sin(x)) * 0.12, x, species); b.pop();
+      this.obstacles.push({ x0: x-.21, x1: x+.21, z0: ROAD.far+.47, z1: ROAD.far+.89 });
+      D.treePit(b.push(x, 0, ROAD.far + .68), 0.94 + Math.abs(Math.sin(x)) * 0.12, x, species); b.pop();
     }
     for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
       if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
-      M.streetLamp(b, glow, night, x, 12.85, -1);
+      M.streetLamp(b, glow, night, x, ROAD.far + .29, -1);
+      this.obstacles.push({ x0: x-.19, x1: x+.19, z0: ROAD.far+.10, z1: ROAD.far+.48 });
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
       if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
       if (onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
-      if (stop) this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
-      else { M.bench(b.push(x, -0.16, 15.25, Math.PI)); b.pop(); M.bench(b.push(x + 2.4, -0.16, 15.25, Math.PI)); b.pop(); }
+      if (stop) {
+        this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
+        this.obstacles.push({ x0: x-1.78, x1: x+1.78, z0: 15.47, z1: 15.56 },
+          { x0: x-1.48, x1: x+.59, z0: 15.02, z1: 15.43 });
+      }
+      else for (const bx of [x, x + 2.4]) {
+        M.bench(b.push(bx, 0, 15.25, Math.PI)); b.pop();
+        this.obstacles.push({ x0: bx-.9, x1: bx+.9, z0: 14.98, z1: 15.52 });
+      }
     }
     for (let x = Math.ceil(x0 / 12) * 12; x < x1; x += 12) {
       if (CROSSINGS.some((c) => Math.abs(c - x - 6) < 2.5)) continue;
       // The hedge stops at the shops across the road, which stand on its line.
-      let runs: [number, number][] = [[x + 0.7, x + 11.3]];
+      let runs: [number, number][] = [[x + 1.55, x + 10.45]];
       for (const [a, c] of [...FAR_LOTS, ...gardenClearances]) runs = runs.flatMap(([p, q]): [number, number][] => c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]]);
       for (const [p, q] of runs) {
         if (q - p < 0.8) continue;
+        this.obstacles.push({x0:p, x1:q, z0:15.72, z1:16.18});
         b.box(q - p, 0.62, 0.55, 0x4f9a55, (p + q) / 2, -0.16, 15.95, { r: 0.12 });
         b.box(q - p - 0.2, 0.16, 0.45, 0x5fb066, (p + q) / 2, 0.38, 15.95, { r: 0.06 });
       }
@@ -545,26 +578,26 @@ export class Street {
     if (x0 < 44 && x1 > 44) {
       M.floweringTree(b.push(44, 0, -3), 1.12, 2); b.pop();
       M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
-      M.fence(b.push(44, 0, -0.1), 3.6, 0xf2efe6); b.pop();
+      this.frontFence(b, 44, 3.6, 0xf2efe6);
       M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
     }
     // parked cars
     // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
     const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
     if (x0 <= 46 && x1 > 46) {
-      for (const z of [3.72, 5.5]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
-      for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, 4.6, { ry: 0.5 });
+      for (const z of [ROAD.parking - .9, ROAD.parking + .9]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
+      for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, ROAD.parking, { ry: 0.5 });
     }
     for (const [nearX, c] of parked) {
       const x = bayCentre(Math.round((nearX + 0.4) / BAY_LENGTH));
       if (x < x0 || x >= x1 || !canPark(x)) continue;
       const car = M.carMesh(M.CAR_COLORS[c]);
-      car.position.set(x, -0.12, 4.65);
-      this.roadVehicles.push(carBounds(x, 4.65));
+      car.position.set(x, -0.12, ROAD.parking);
+      this.roadVehicles.push(carBounds(x, ROAD.parking));
       car.rotation.y = Math.PI / 2;
       this.stage.scene.add(car);
     }
-    if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, 2.7)); b.pop(); }
+    if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, ROAD.near - .45)); b.pop(); }
     b.addSpatialMeshes(this.stage.scene, 16);
     if (!night.empty) this.stage.scene.add(night.build());
     if (!glow.empty) this.stage.scene.add(glow.mesh(nightLens, false));
@@ -576,7 +609,7 @@ export class Street {
     const b = new Builder();
     M.tree(b.push(60, 0, -4), 1.2, 3); b.pop();
     M.bush(b.push(60.2, 0, -1.4), 1.1); b.pop();
-    M.fence(b.push(60, 0, -0.1), 3.6, 0xf2efe6); b.pop();
+    this.frontFence(b, 60, 3.6, 0xf2efe6);
     // gate plaza between the bakery and the supermarket
     // (the lot pavings stop a centimetre short of the shop walls and run a centimetre onto the
     // pavement, so their edges never lie in the same plane as a wall's face)
@@ -607,7 +640,8 @@ export class Street {
   private arch(b: Builder, gate: GateDef) {
     const gx = gate.x;
     const night = new NightBuilder();
-    for (const z of [-0.45, 3.62]) {
+    for (const z of [-.45, ROAD.near - .43]) {
+      this.obstacles.push({ x0: gx - .31, x1: gx + .31, z0: z - .31, z1: z + .31 });
       b.box(0.62, 0.22, 0.62, 0x4f5d6b, gx, 0, z, { r: 0.03 });
       b.box(0.42, 1.2, 0.42, gate.post, gx, 0.22, z, { r: 0.05 });
       b.box(0.54, 0.1, 0.54, 0x39404d, gx, 1.42, z);
@@ -635,8 +669,10 @@ export class Street {
     if (gate.district !== 'financial') {
       const bulb = (x: number, y: number, z: number) => night.halo(x, y, z, 0.32, 0xffd08a, 0.7);
       const back = -11.4;
+      // At the Luxury square the western pole follows the inside edge of the beach approach.
+      const rearSpan = (side: number) => gate.district === 'luxury' && side < 0 ? 3.0 : 5.2;
       for (const s of [-1, 1]) {
-        const x = gx + s * 5.2;
+        const x = gx + s * rearSpan(s);
         b.box(0.4, 0.2, 0.4, 0x4f5d6b, x, 0, back, { r: 0.03 });
         b.cyl(0.07, 0.08, 4.5, 0x39404d, x, 0.2, back, { seg: 8 });
         b.sphere(0.1, gate.post, x, 4.72, back, { seg: 6 });
@@ -646,7 +682,7 @@ export class Street {
       for (let i = 0; i < 4; i++) {
         const t0 = (i + 0.5) / 4, t1 = (i + 1) / 4;
         const z0 = -2.3 + (back + 2.3) * t0, z1 = -2.3 + (back + 2.3) * t1;
-        D.festoon(b, gx - 3.98 - 1.22 * t0, 4.3, z0, gx + 3.98 + 1.22 * t1, 4.3, z1, 0.6, bulb);
+        D.festoon(b, gx - 3.98 - (rearSpan(-1)-3.98) * t0, 4.3, z0, gx + 3.98 + (rearSpan(1)-3.98) * t1, 4.3, z1, 0.6, bulb);
       }
     }
     this.stage.scene.add(night.build());
@@ -701,7 +737,7 @@ export class Street {
       if (lot.lotX >= GATES[1].x) continue;
       const cx = lot.lotX + lot.w / 2;
       b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
-      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      this.frontFence(b, cx, lot.w, 0xffc23d);
       b.box(0.18, 2.4, 0.18, 0x6b7280, cx - 2, 0, -1.2);
       b.box(0.18, 2.4, 0.18, 0x6b7280, cx + 2, 0, -1.2);
       b.box(4.8, 1.5, 0.14, 0x39404d, cx, 1.3, -1.2, { r: 0.05 });
@@ -721,7 +757,7 @@ export class Street {
       M.tree(b.push(x, 0, -3.4), 1.2, x > 120 ? 3 : 0); b.pop();
       M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
       M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
-      M.fence(b.push(x, 0, -0.1), 4.4, 0xf2efe6); b.pop();
+      this.frontFence(b, x, 4.4, 0xf2efe6);
     }
     M.hydrant(b.push(109.4, 0, 2.7)); b.pop();
     // the square at the far end, and the gate to Downtown
@@ -756,7 +792,7 @@ export class Street {
       if (lot.lotX < GATES[1].x) continue;
       const cx = lot.lotX + lot.w / 2;
       b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
-      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      this.frontFence(b, cx, lot.w, 0xffc23d);
       b.box(0.18, 2.4, 0.18, 0x6b7280, cx - 2, 0, -1.2);
       b.box(0.18, 2.4, 0.18, 0x6b7280, cx + 2, 0, -1.2);
       b.box(4.8, 1.5, 0.14, 0x39404d, cx, 1.3, -1.2, { r: 0.05 });
@@ -776,7 +812,7 @@ export class Street {
       M.tree(b.push(x, 0, -3.4), 1.2, x > 200 ? 3 : 0); b.pop();
       M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
       M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
-      M.fence(b.push(x, 0, -0.1), 4.4, 0xf2efe6); b.pop();
+      this.frontFence(b, x, 4.4, 0xf2efe6);
     }
     // the promenade at the far end, and the gate to the Beachfront
     const px = GATES[2].x;
@@ -808,31 +844,30 @@ export class Street {
       if (lot.lotX < GATES[2].x) continue;
       const cx = lot.lotX + lot.w / 2;
       b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
-      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      this.frontFence(b, cx, lot.w, 0xffc23d);
       const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
       sign.position.set(cx, 2.05, -1.12);
       this.stage.scene.add(sign);
     }
     // the beach itself, behind everything
-    const x0 = 244;
+    const x0 = SHORE.left;
     const x1 = BEACH_END;
     const w = x1 - x0;
     const cx = (x0 + x1) / 2;
-    b.box(w, 0.1, 12, SAND, cx, -0.2, -18.8);
     b.box(w, 0.1, 60, SEA, cx, -0.25, -54);
     // A single vertex-coloured surface blends the wet sand into clear shallows.
     const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
-    const bands = [[-12.8, SAND], [-16.25, 0xf2e1bc], [-19.6, 0xf2ddb4], [-21.8, 0xefdab0],
+    const bands = [[dryBeach.waterJoin, 0xefdab0],
       [-23.13, 0xe6cba6], [-23.8, 0xd8c09c], [-24.1, 0xe3f3df], [-24.45, 0xa0decc],
       [-26, 0x79d2c7], [-30, 0x54b6bc], [-36.5, 0x399eaf], [-42.5, 0x398ba2], [-49, SEA]];
     for (let i = 0; i <= 40; i++) {
       const x = x0 + w * i / 40;
-      const inlet = .46 * Math.sin(i * .37) + .19 * Math.cos(i * .81);
+      const inlet = 24.1 - shorelineDepth(x);
       for (const [z, tint] of bands) {
-        const coast = THREE.MathUtils.smoothstep(-z, 13, 23.5);
+        const coast = THREE.MathUtils.smoothstep(-z, -dryBeach.waterJoin, 23.5);
         vertices.push(x, -.096 + .021 * THREE.MathUtils.smoothstep(-z, 23, 24.1), z + inlet * coast);
         const color = new THREE.Color(tint);
-        if (z > -24) color.multiplyScalar(.992 + .016 * Math.sin(i * .56 + z * .63));
+        if (z < dryBeach.waterJoin && z > -24) color.multiplyScalar(.992 + .016 * Math.sin(i * .56 + z * .63));
         colors.push(color.r, color.g, color.b);
       }
       if (i) for (let j = 0; j < bands.length - 1; j++) {
@@ -872,29 +907,40 @@ export class Street {
       b.sphere(.22,0xe58252,x,.12,cove.z0,{sy:1.15});
       b.cyl(.18,.20,.06,0xffe3b2,x,.17,cove.z0,{seg:12});
     }
-    const apron = new THREE.BufferGeometry();
-    const lip = beachLaneWidth(SIDEWALK_Z), neck = beachLaneWidth(0);
-    apron.setAttribute('position', new THREE.Float32BufferAttribute([
-      BEACH_LANE-lip, -.105, SIDEWALK_Z+.5, BEACH_LANE+lip, -.105, SIDEWALK_Z+.5,
-      BEACH_LANE-neck, .045, 0, BEACH_LANE+neck, .045, 0,
-      BEACH_LANE-lip, .045, SIDEWALK_Z-.25, BEACH_LANE+lip, .045, SIDEWALK_Z-.25,
-    ], 3));
-    apron.setIndex([0,1,4,1,5,4,4,5,2,5,3,2]);
-    apron.computeVertexNormals();
-    this.stage.scene.add(new THREE.Mesh(apron, new THREE.MeshLambertMaterial({ color: 0xcfb68d })));
+    {
+      const lip = beachLaneWidth(SIDEWALK_Z), half = beachLaneWidth(0);
+      const apron = new THREE.BufferGeometry();
+      apron.setAttribute('position', new THREE.Float32BufferAttribute([
+        BEACH_LANE-lip, -.105, SIDEWALK_Z+.5, BEACH_LANE+lip, -.105, SIDEWALK_Z+.5,
+        BEACH_LANE-half, .045, 0, BEACH_LANE+half, .045, 0,
+        BEACH_LANE-lip, .045, SIDEWALK_Z-.25, BEACH_LANE+lip, .045, SIDEWALK_Z-.25,
+      ], 3));
+      apron.setIndex([0,1,4,1,5,4,4,5,2,5,3,2]);
+      apron.computeVertexNormals();
+      b.custom(apron, 0xcfb68d, 0, 0, 0);
+    }
+    const neck = beachLaneWidth(0);
     // A road marking points through the dropped kerb towards the sea.
     b.box(.17,.012,1.1,0xfff4cf,BEACH_LANE,.064,1.8);
     for (const side of [-1,1]) b.box(.15,.012,.68,0xfff4cf,BEACH_LANE+side*.19,.065,1.44,{ry:side*.65});
-    b.box(neck * 2, .04, -BEACH_TURN.front, 0xcfb68d, BEACH_LANE, .012, BEACH_TURN.front / 2);
-    for (let i = 0; -.3 - i * .79 > BEACH_TURN.front; i++)
-      b.box(3.6, .012, .035, 0xb59a75, BEACH_LANE, .056, -.3 - i * .79);
-    const turnX = (BEACH_TURN.left + BEACH_TURN.right) / 2, turnZ = (BEACH_TURN.front + BEACH_TURN.back) / 2;
-    b.box(BEACH_TURN.right - BEACH_TURN.left, .04, BEACH_TURN.front - BEACH_TURN.back, 0xbfaa8e, turnX, .012, turnZ);
+    const {front, back} = BEACH_TURN, turnZ = (front+back)/2;
+    // One clipped gravel court carries the middle lane into its parking pocket.
+    b.slab(beachCourt,.037,0xc3b091,0,.015,0);
+    for (const side of [-1,1]) {
+      const x=BEACH_LANE+side*(neck-.10);
+      for (let z=-.58; z>front+.75; z-=1.15)
+        b.box(.20,.020,1.11,0xa99c86,x,.046,z);
+    }
+    // Small variations in the exposed aggregate sit between the wheel paths.
+    for (let i=0;i<42;i++) {
+      const x=BEACH_LANE+Math.sin(i*27.21)*1.48, z=-.45-(i*.79%12.15);
+      b.box(.07+(i%3)*.025,.006,.051,i%3 ? 0xb5a285 : 0xd2c2a2,x,.054,z,{ry:i*.84});
+    }
     // The single marked bay leaves the through lane free for the next driver.
     const bayX = BEACH_TURN.left + 2.55;
     for (const dz of [-1.28, 1.28]) b.box(4.55,.009,.075,0xf3e2be,bayX,.056,turnZ+dz);
     b.box(.075,.009,2.63,0xf3e2be,bayX-2.275,.056,turnZ);
-    const sign = signMesh('BEACH', '#236e70', '#fff7db', 2.1, .64, 'PARK & WALK');
+    const sign = signMesh('BEACH', '#236e70', '#fff7db', 2.1, .64, 'SHORE ACCESS');
     sign.position.set(BEACH_LANE - 2.65, 1.65, 1.15);
     b.box(.11, 1.65, .11, 0x376661, BEACH_LANE - 2.65, 0, 1.15);
     this.stage.scene.add(sign);
@@ -903,8 +949,11 @@ export class Street {
     for (let x = x0 + 3; x < x1 - 2; x += 6.5) {
       const k = Math.round(x * 7) % 5;
       const px = x + k * .5;
-      if (Math.abs(px - BEACH_LANE) > 2.6) {
-        M.palm(b.push(px, -.1, -15.2 - k * .8), 1 + k * .07, (k - 2) * .3); b.pop();
+      if (BEACH_ACCESSES.every(lane => Math.abs(px - lane.x) > lane.halfWidth + .55)) {
+        // Keep the service alley continuous as its asphalt gives way to sand at each end.
+        const pz = (px < SHORE.left + 8 || px > SHORE.right - 8) ? -20.4 : -15.2 - k * .8;
+        this.obstacles.push({ x0: px-.23, x1: px+.23, z0: pz-.23, z1: pz+.23 });
+        M.palm(b.push(px, -.1, pz), 1 + k * .07, (k - 2) * .3); b.pop();
       }
     }
     // Both sails meet the mast. Their hulls stay on the seaward side of the swim rope.
@@ -919,16 +968,6 @@ export class Street {
       b.fin([[-.94,0],[0,.15],[0,1.56]],.022,0xf5ecd9,-.17,.66,-.024);
       b.pop();
     }
-    // sandy gaps between the shops
-    for (const x of [245.2]) {
-      const gw = x < 250 ? 3.2 : 3.6;
-      b.box(gw, 0.02, 10, SAND, x, 0, -5.2);
-      M.palm(b.push(x, 0, -3.6), 1.05, x > 260 ? 0.4 : -0.4); b.pop();
-      M.bush(b.push(x + 0.6, 0, -1.5), 1.0); b.pop();
-      M.fence(b.push(x, 0, -0.1), gw + 0.2, 0xf2efe6); b.pop();
-    }
-    b.box(1.88, 0.02, 12.01, SAND, 285.95, 0, -5.995);
-    M.bush(b.push(285.95, 0, -1.4), 1.0); b.pop();
     // the marble square at the far end, and the gate to the Luxury District
     const px = GATES[3].x;
     b.box(13.38, 0.02, 12.01, MARBLE, px, 0, -5.995);
@@ -936,8 +975,9 @@ export class Street {
     for (let i = 0; i < 5; i++) b.box(0.08, 0.006, 12, MARBLE_D, px - 5.2 + i * 2.6, 0.02, -6);
     b.box(13.4, 0.008, 0.16, GILT, px, 0.02, -0.2);
     M.fountain(b.push(px, 0, -7.0)); b.pop();
-    for (const [x, z, s] of [[-5.4, -10.4, 1.15], [5.4, -10.4, 1.15], [-5.6, -4.2, 1.0], [5.6, -4.2, 1.0]] as [number, number, number][]) {
+    for (const [x, z, s] of [[-3.25, -10.4, 1.15], [5.4, -10.4, 1.15], [-2.7, -4.2, 1.0], [5.6, -4.2, 1.0]] as [number, number, number][]) {
       M.topiary(b.push(px + x, 0, z), s); b.pop();
+      this.obstacles.push({ x0: px+x-.35*s, x1: px+x+.35*s, z0: z-.35*s, z1: z+.35*s });
     }
     M.bench(b.push(px - 3.6, 0, -3.0, Math.PI)); b.pop();
     M.bench(b.push(px + 3.6, 0, -3.0, Math.PI)); b.pop();
@@ -958,7 +998,7 @@ export class Street {
       if (lot.lotX < GATES[3].x) continue;
       const cx = lot.lotX + lot.w / 2;
       b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
-      M.fence(b.push(cx, 0, -0.1), lot.w, 0xffc23d); b.pop();
+      this.frontFence(b, cx, lot.w, 0xffc23d);
       const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
       sign.position.set(cx, 2.05, -1.12);
       this.stage.scene.add(sign);
@@ -968,13 +1008,13 @@ export class Street {
       b.box(gw, 0.02, 10, MARBLE, x, 0, -5.2);
       M.topiary(b.push(x, 0, -3.4), 1.1); b.pop();
       M.topiary(b.push(x, 0, -7.6), 0.95); b.pop();
-      M.fence(b.push(x, 0, -0.1), gw + 0.2, GILT); b.pop();
+      this.frontFence(b, x, gw + 0.2, GILT);
     }
     b.box(1.88, 0.02, 12.01, MARBLE, 346.95, 0, -5.995);
     M.topiary(b.push(346.95, 0, -1.6), 0.8); b.pop();
     // a long lawn with hedges behind the shops, in front of the towers
-    const lawn = LUXURY_END - BEACH_END;
-    b.box(lawn, 0.06, 5, 0x6fbf73, BEACH_END + lawn / 2, -0.16, -19);
+    const lawnStart = dryBeach.right;
+    b.box(LUXURY_END-lawnStart, .06, 5, 0x6fbf73, (lawnStart+LUXURY_END)/2, -.16, -19);
     for (let x = 303; x < LUXURY_END - 1; x += 5.5) { M.topiary(b.push(x, -0.12, -18.2 - (Math.round(x) % 2) * 1.4), 1.25); b.pop(); }
     // the works yard at the far end, and the gate to the Industrial Zone
     const px = GATES[4].x;
@@ -1280,49 +1320,26 @@ export class Street {
   private buildCollision() {
     const o = this.obstacles;
     o.push(...gardenFurnitureObstacles(),...lawnObstacles,...beachFurnitureObstacles);
-    o.push({ x0: WORLD_X0 - 3, x1: -19.7, z0: 30, z1: 43 },
-      { x0: 90.6, x1: WORLD_END + 3, z0: 30, z1: 43 }, { x0: -19.7, x1: 90.6, z0: 41.3, z1: 43 },
-      { x0: -16.5, x1: -3.5, z0: 17.22, z1: 17.4 },
+    o.push({ x0: -16.5, x1: -3.5, z0: 17.22, z1: 17.4 },
       { x0: 81.8, x1: 84.2, z0: 21.65, z1: 23.95 },
       { x0: 32.65, x1: 35.35, z0: 34.125, z1: 35.875 },
-      { x0: 40.65, x1: 43.35, z0: 34.125, z1: 35.875 },
-      { x0: WORLD_X0 - 3, x1: 244, z0: -21, z1: -19 },
-      { x0: 299, x1: WORLD_END + 3, z0: -21, z1: -19 });
+      { x0: 40.65, x1: 43.35, z0: 34.125, z1: 35.875 });
     for (const gate of GATES) for (const side of [-1, 1]) {
       const x = gate.x + side * 3.98;
       o.push({ x0: x - .33, x1: x + .33, z0: -2.63, z1: -1.97 });
     }
-    o.push({ x0: 243, x1: BEACH_SWIM.x0, z0: BEACH_SWIM.z0-1, z1: -24 },
-      { x0: BEACH_SWIM.x1, x1: 300.5, z0: BEACH_SWIM.z0-1, z1: -24 },
-      { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: BEACH_SWIM.z0-1, z1: BEACH_SWIM.z0 },
-      { x0: 243, x1: 244, z0: -25, z1: -12 }, { x0: 299, x1: 300.5, z0: -25, z1: -12 },
-      { x0: 243, x1: BEACH_LANE - 1.85, z0: -13, z1: -12.5 },
-      { x0: BEACH_LANE + 1.85, x1: GATES[3].x - 6, z0: -13, z1: -12.5 });
+    for (const {x,z} of beachRampLights)
+      o.push({x0:x-.16,x1:x+.16,z0:z-.16,z1:z+.16});
+    // Land stays continuous around shop corners and along the entire dry shoreline.
+    // The water outside the marked swimming cove and the actual map edges are solid.
+    o.push({ x0: SHORE.left, x1: BEACH_SWIM.x0, z0: -70, z1: BEACH_SWIM.z1 },
+      { x0: BEACH_SWIM.x1, x1: BEACH_END, z0: -70, z1: BEACH_SWIM.z1 },
+      { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: -70, z1: BEACH_SWIM.z0 },
+      { x0: WORLD_X0-3, x1: WORLD_X0, z0: -70, z1: 52 }, this.eastWall,
+      { x0: WORLD_X0-3, x1: WORLD_END+3, z0: -70, z1: -68 },
+      { x0: WORLD_X0-3, x1: WORLD_END+3, z0: 49, z1: 52 },
+      { x0: GATES[3].x - 1.6, x1: GATES[3].x + 1.6, z0: -8.6, z1: -5.4 });
 
-    o.push({ x0: WORLD_X0 - 3, x1: WORLD_X0, z0: -28, z1: 32 });
-    o.push(this.eastWall, { x0: GATES[3].x - 1.6, x1: GATES[3].x + 1.6, z0: -8.6, z1: -5.4 });
-    // frontage that is not a shop: driveway mouth, plaza, gaps and future lots (the home plot has its own fence)
-    o.push({ x0: -80, x1: HOME.x0 - 0.2, z0: -1, z1: 0.02 });
-    let x = HOME.x1 + 0.2;
-    for (const lot of [...NEAR].sort((a, b) => a.lotX - b.lotX)) {
-      const end = lot.lotX - (lot.shell.forecourt ?? 0) - 0.3;
-      if (x < GARDEN_X && end > GARDEN_X) {
-        o.push({ x0: x, x1: GARDEN_X - GATE_HALF_WIDTH, z0: -0.32, z1: 0.02 },
-          { x0: GARDEN_X + GATE_HALF_WIDTH, x1: end, z0: -0.32, z1: 0.02 });
-      } else if (x < BEACH_LANE && end > BEACH_LANE) {
-        // Open the signed lane between the cinema and the gym.
-      } else {
-        let start = x;
-        for (const gate of GATES) {
-          if (gate.x + 6 <= start || gate.x - 6 >= end) continue;
-          if (start < gate.x - 6) o.push({ x0: start, x1: gate.x - 6, z0: -1, z1: .02 });
-          start = gate.x + 6;
-        }
-        if (start < end) o.push({ x0: start, x1: end, z0: -1, z1: .02 });
-      }
-      x = lot.lotX + lot.shell.w + (lot.shell.expand?.w ?? 0) + 0.3;
-    }
-    o.push({ x0: x, x1: GROUND_END - 10, z0: -1, z1: 0.02 });
   }
 
   /** The fenced yard east of the burger shop, replaced by the wing when it is built. */
@@ -1355,14 +1372,24 @@ export class Street {
     this.obstacles.push(box);
   }
 
-  /**
-   * The westbound plough's position, or null when it is off the road. A car that would sit on top
-   * of it as it pulls out is moved back behind it, out of sight.
-   */
+  /** Find an entry point upstream of all observers, including overlapping camera ranges. */
+  trafficEntry(x: number, side: number, playerX: number, friends?: readonly {x: number}[]) {
+    const radius = this.stage.trafficViewRadius;
+    let previous: number;
+    do {
+      previous = x;
+      if (Math.abs(x-playerX) < radius) x = playerX + side*(radius+1);
+      if (friends) for (const friend of friends) {
+        // Remote clients can be landscape tablets; their zoom is local to each device.
+        const reach = Math.max(70, radius);
+        if (Math.abs(x-friend.x) < reach) x = friend.x + side*(reach+1);
+      }
+    } while (x !== previous);
+    return x;
+  }
+
+  /** Cars already on the road brake behind the plough in their regular movement step. */
   setPlough(x: number | null) {
-    if (x !== null && this.plough === null) {
-      for (const t of this.traffic) if (t.x > x - 5 && t.x < x + 7) t.x = x + 9 + Math.random() * 6;
-    }
     this.plough = x;
   }
 
@@ -1379,20 +1406,22 @@ export class Street {
       }
       this.garden.spill.scale.y = 1 + .055 * Math.sin(this.fountain.time.value * 4);
     }
-    if (!this.eastBuilt && playerX > 30) this.buildEast();
-    if (!this.commercialBuilt && playerX > 66) this.buildCommercial();
-    if (!this.downtownBuilt && playerX > 132) this.buildDowntown();
-    if (!this.beachBuilt && playerX > 212) this.buildBeach();
-    if (!this.luxuryBuilt && playerX > 268) this.buildLuxury();
-    if (!this.industrialBuilt && playerX > 330) this.buildIndustrial();
-    if (!this.financialBuilt && playerX > 392) this.buildFinancial();
-    if (!this.internationalBuilt && playerX > 450) this.buildInternational();
-    // nose to tail, each car keeps its distance from the one in front (and from a plough)
-    let entry = playerX + 72;
+    const inSight = playerX + this.stage.trafficViewRadius;
+    if (!this.eastBuilt && inSight > 46) this.buildEast();
+    if (!this.commercialBuilt && inSight > 88) this.buildCommercial();
+    if (!this.downtownBuilt && inSight > 152) this.buildDowntown();
+    if (!this.beachBuilt && inSight > 232) this.buildBeach();
+    if (!this.luxuryBuilt && inSight > 290) this.buildLuxury();
+    if (!this.industrialBuilt && inSight > LUXURY_END) this.buildIndustrial();
+    if (!this.financialBuilt && inSight > INDUSTRIAL_END) this.buildFinancial();
+    if (!this.internationalBuilt && inSight > FINANCIAL_END) this.buildInternational();
+    // A passing car finishes its visible journey before it can re-enter upstream.
+    const reach = Math.max(70, this.stage.trafficViewRadius + 6);
+    let entry = playerX + reach + 8;
     for (const t of this.traffic) {
-      if (t.x >= playerX - 70 && t.x <= playerX + 140) continue;
-      // Wrap off camera into a clear stretch, including straight after fast travel.
-      while (this.traffic.some(other => other !== t && Math.abs(other.x - entry) < 7)) entry += 9;
+      if (t.x >= playerX - reach && t.x <= playerX + 2*reach) continue;
+      while (this.traffic.some(other => other !== t && Math.abs(other.x-entry)<7) ||
+        this.blocksVehicle(meshBody(t.mesh,entry,ROAD.westbound,t.mesh.rotation.y),undefined,t.mesh,t.bounds)) entry += 9;
       t.x = entry;
       t.speed = 5 + Math.random() * 3;
       entry += 14 + Math.random() * 10;
@@ -1405,12 +1434,12 @@ export class Street {
       limit = Math.max(limit, yieldingLimit(t.x, rider));
       if (friends) for (const friend of friends) limit = Math.max(limit, yieldingLimit(t.x, friend));
       const proposedX = Math.min(t.x, Math.max(t.x - t.speed * dt, limit));
-      const next = meshBody(t.mesh,proposedX,10.25,t.mesh.rotation.y);
+      const next = meshBody(t.mesh,proposedX,ROAD.westbound,t.mesh.rotation.y);
       if (!this.blocksVehicle(next,boxBody(t.bounds),t.mesh,t.bounds)) t.x = proposedX;
       t.bounds.x0 = t.x - 1.85;
       t.bounds.x1 = t.x + 1.85;
       ahead = t.x;
-      t.mesh.position.set(t.x, -0.12, 10.25);
+      t.mesh.position.set(t.x, -0.12, ROAD.westbound);
     }
   }
 }

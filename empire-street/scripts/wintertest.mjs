@@ -187,7 +187,7 @@ await page.evaluate(() => { const g = window.__es; g.stage.snow.clearData.fill(0
 await goTo(30, 1.6);
 await gameWait(1.5);
 const out = await page.evaluate(() => window.__es.winter.ploughs.map((p) => ({ active: p.active, dir: p.dir, x: +p.x.toFixed(1), z: p.z })));
-check('two ploughs set out, one each way: east in the near lane, west in the far lane', out.every((p) => p.active) && out[0].dir === 1 && out[0].z === 7.5 && out[1].dir === -1 && out[1].z === 10.25
+check('two ploughs set out, one each way: east in the near lane, west in the far lane', out.every((p) => p.active) && out[0].dir === 1 && out[0].z === 6.8 && out[1].dir === -1 && out[1].z === 10.25
   && out[0].x < 30 && out[1].x > 30, JSON.stringify(out));
 let queue = true;
 let queueDetail = '';

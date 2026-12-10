@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HOME } from '../config/home';
+import { swashShader, tide } from './beach-swash';
 
 const poolClock = { value: 0 };
 const wakeCount = 10; // Six room members plus four beachgoers.
@@ -14,9 +15,7 @@ const poolColor = `
     diffuseColor.rgb += vec3(.015,.044,.035) * caustic;
 `;
 const surfColor = `
-    float section = (wakePoint.x - 244.0) * 40.0 / 56.4;
-    float shore = 24.10 - .46*sin(section*.37) - .19*cos(section*.81);
-    float depth = wakePoint.y - shore;
+    ${swashShader}
     float side = sin(wakePoint.x*.84 + poolClock*.33) + .45*sin(wakePoint.x*1.70 - poolClock*.43);
     float runup = .25 + .25*sin(poolClock*.89 + wakePoint.x*.22) + side*.10;
     float lace = .68 + .32*sin(wakePoint.x*2.80 + poolClock*.77);
@@ -63,6 +62,7 @@ export function swimWaterMaterial(sea: boolean) {
   mat.customProgramCacheKey = () => (sea ? 'empire-beach-water' : 'empire-pool-water');
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.poolClock = poolClock;
+    if (sea) shader.uniforms.beachTide = tide;
     shader.uniforms.swimmers = swimmers;
     const varyings = 'varying vec2 wakePoint;\n' + (sea ? '' : 'varying vec2 poolUV;\n');
     shader.vertexShader =
@@ -74,7 +74,7 @@ export function swimWaterMaterial(sea: boolean) {
       );
     shader.fragmentShader =
       `uniform vec4 swimmers[${wakeCount}]; uniform float poolClock;\n` +
-      varyings +
+      (sea ? 'uniform vec2 beachTide;\n' : '') + varyings +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         '#include <color_fragment>\n' +

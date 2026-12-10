@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { BeachTyreTracks } from '../gfx/beach-tyre-tracks';
 import { Builder } from '../gfx/builder';
 import { PLAYER_LOOK, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { ballCourt, beachFamilies, buildBeachfront, lookout, sandcastle } from '../gfx/beachfront';
 import type { AABB } from './nav';
+import { beachBenches, beachBenchZ } from '../config/rest';
 
 const { sin, cos, PI } = Math,
   tau = 2 * PI;
@@ -62,7 +64,15 @@ export const beachFurnitureObstacles: AABB[] = [
   ...beachFamilies.map((f) => ({ x0: f.x - 1.3, x1: f.x - 1.14, z0: f.z - 1.06, z1: f.z - 0.9 })),
 ];
 
+// Cars can pass along the sand around the benches, families and sandcastle.
+export const beachCarObstacles: AABB[] = [
+  ...beachFamilies.map(f => ({x0:f.x-1.55, x1:f.x+1.55, z0:f.z-1.18, z1:f.z+1.18})),
+  ...beachBenches.map(x => ({x0:x-.88, x1:x+.88, z0:beachBenchZ-.33, z1:beachBenchZ+.33})),
+  {x0:sandcastle.x-.86, x1:sandcastle.x+.86, z0:sandcastle.z-.65, z1:sandcastle.z+.65},
+];
+
 export class BeachLife {
+  readonly tyreTracks: BeachTyreTracks;
   readonly bathers = Array.from({ length: 4 }, () => ({ x: 0, z: 0, rot: 0, stride: 0, waterPose: 'swim' }));
   private picnicCups: THREE.Mesh[];
   private ball: THREE.Mesh;
@@ -76,6 +86,7 @@ export class BeachLife {
   private handB = new THREE.Vector3();
 
   constructor(scene: THREE.Scene) {
+    this.tyreTracks = new BeachTyreTracks(scene);
     buildBeachfront(scene);
     this.picnicCups = beachFamilies.map((f) => {
       const cup = new Builder();

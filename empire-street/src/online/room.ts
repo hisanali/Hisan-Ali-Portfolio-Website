@@ -643,13 +643,23 @@ export class OnlineRoom {
       this.send({ type: 'pose', pose, braking, water:this.game.player.waterPose });
     }
   }
+  /** A delayed vehicle packet may catch up faster than traffic, but never jump a visible lane. */
+  private vehicleBlend(x: number, targetX: number, distance: number, fraction: number, dt: number) {
+    const playerX = this.game.player.x, reach = this.game.stage.trafficViewRadius;
+    if (distance > .01 && (Math.abs(x-playerX) < reach || Math.abs(targetX-playerX) < reach))
+      return Math.min(fraction, 15*dt/distance);
+    return fraction;
+  }
+
   advance(dt: number) {
     for (const [n, member] of this.members) {
       if (n === this.entry.welcome.number) continue;
       if (member.info.driver || member.actor.carSeat === 'guest') continue;
       const { actor, target } = member;
-      const snap = member.poseTimeLeft <= dt || Math.hypot(target.x - actor.x, target.z - actor.z) > 3;
-      const k = snap ? 1 : dt / member.poseTimeLeft;
+      const distance = Math.hypot(target.x-actor.x, target.z-actor.z);
+      const snap = member.poseTimeLeft <= dt || distance > 3;
+      let k = snap ? 1 : dt / member.poseTimeLeft;
+      if (actor.carSeat === 'driver') k = this.vehicleBlend(actor.x,target.x,distance,k,dt);
       member.poseTimeLeft = Math.max(0, member.poseTimeLeft - dt);
       const oldX = actor.x, oldZ = actor.z, oldRot = actor.rot;
       actor.x += (target.x - actor.x) * k;
@@ -925,7 +935,8 @@ export class OnlineRoom {
     }
     for (const car of scene.cars) {
       const mesh = this.cars.get(car.id)!;
-      const blend = Math.hypot(car.x - mesh.position.x, car.z - mesh.position.z) > 4 ? 1 : k;
+      const distance = Math.hypot(car.x - mesh.position.x, car.z - mesh.position.z);
+      const blend = this.vehicleBlend(mesh.position.x,car.x,distance,distance>4 ? 1 : k,dt);
       mesh.position.x += (car.x - mesh.position.x) * blend;
       mesh.position.z += (car.z - mesh.position.z) * blend;
       mesh.position.y = vehicleGround(mesh.position.z);

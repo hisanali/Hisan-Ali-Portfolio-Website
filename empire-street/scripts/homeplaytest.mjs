@@ -168,6 +168,28 @@ try {
   await wait(guest, () => window.__es.player.z > 2.6);
   await guest.keyboard.up('ArrowDown');
   await wait(guest, () => Math.abs(window.__es.homeCars.speed) < 0.12);
+  // Keep receiving real driver packets but hold their playback until the passenger is
+  // over four metres behind. Measure every movement step as the connection catches up.
+  await host.evaluate(() => {
+    const r = window.__es.room, advance = r.advance;
+    const driver = [...r.members.values()].find(m => m.actor.carSeat === 'driver');
+    let backlog = 0, elapsed = 0, peak = 0;
+    r.advance = function(dt) {
+      const x = driver.actor.x, z = driver.actor.z;
+      if (!backlog) {
+        const gap = Math.hypot(driver.target.x-x,driver.target.z-z);
+        if (gap < 4.5) return;
+        backlog = gap;
+      }
+      advance.call(this,dt);
+      if (dt > 0) peak = Math.max(peak, Math.hypot(driver.actor.x-x,driver.actor.z-z)/dt);
+      elapsed += dt;
+      if (elapsed >= .8) {
+        this.advance = advance;
+        window.__carCatchup = {backlog, peak};
+      }
+    };
+  });
   await guest.keyboard.down('ArrowRight');
   await wait(guest, () => window.__es.player.x > -3);
   await guest.keyboard.up('ArrowRight');
@@ -175,6 +197,10 @@ try {
     host,
     () => Math.abs(window.__es.player.x - window.__es.room.friends[0].x) < 0.12 && window.__es.player.x > -4,
   );
+  await wait(host, () => !!window.__carCatchup);
+  const recovery = await host.evaluate(() => window.__carCatchup);
+  assert(recovery.backlog >= 4.5 && recovery.peak > 0 && recovery.peak <= 15.01, JSON.stringify(recovery));
+  console.log('PASS a delayed car on the passenger screen catches up smoothly', recovery);
   await shot(guest, 'two-in-car');
   await action(host, 'Get out');
   await seats(guest, 'driver', null);
@@ -292,6 +318,27 @@ try {
   await place(guest,-15.52,-1.94);
   await action(guest, 'Drive my car');
   await seats(guest, 'driver', null);
+  // Watch a friend's roadster from the shore while that friend drives using their own controls.
+  await place(host,253.5,-20);
+  await setDrivingPose(guest,248,-17.5,Math.PI/2);
+  await wait(host, n => Math.abs((window.__es.homeCars.cars.get(n)?.x ?? 0)-248)<.12, gn);
+  await guest.keyboard.down('ArrowRight');
+  try { await wait(guest, () => window.__es.player.x>255.5); }
+  finally { await guest.keyboard.up('ArrowRight'); }
+  const pairedPrints = () => {
+    const mesh = window.__es.stage.scene.getObjectByName('Tyre imprints in beach sand');
+    if (!mesh?.visible) return false;
+    const a = mesh.geometry.attributes.contact;
+    let left=0, right=0;
+    for (let i=0; i<mesh.geometry.instanceCount; i++) {
+      if (a.getX(i)<248.5 || a.getX(i)>254 || a.getZ(i)<.98) continue;
+      if (Math.abs(a.getY(i)+17.5+.82)<.08) left++;
+      if (Math.abs(a.getY(i)+17.5-.82)<.08) right++;
+    }
+    return left>=12 && right>=12;
+  };
+  await Promise.all([guest,host].map(page => wait(page,pairedPrints)));
+  console.log('PASS the driver and a friend on foot see both rear tyre tracks on the beach.');
   await setDrivingPose(guest,267,6.8,Math.PI);
   const roundTrip = await guest.evaluate(() => {
     const g = window.__es, car = g.homeCars.current();

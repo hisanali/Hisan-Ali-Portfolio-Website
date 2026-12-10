@@ -1,3 +1,4 @@
+import { ROAD } from '../config/road';
 import * as THREE from 'three';
 import type { ThemeDef } from '../config/types';
 import { lightBicycleRoute } from './bicycle';
@@ -388,11 +389,11 @@ export function roadSurface(length: number, nearZ: number, farZ: number) {
   const random = rng(391);
   for (let row = 0; row < canvas.height; row++) {
     const z = nearZ + (row + 0.5) / canvas.height * (farZ - nearZ);
-    const parking = z < 5.7;
-    const cycle = z >= 11.24 && z < 12.03;
-    const gutter = z < 3.73 || z > 12.05;
+    const parking = z < ROAD.parkingEdge;
+    const cycle = z >= ROAD.cycleEdge && z < farZ - .37;
+    const gutter = z < nearZ + .27 || z > farZ - .33;
     const base = gutter ? [73, 79, 80] : cycle ? [69, 115, 99] : parking ? [103, 102, 100] : [91, 97, 102];
-    const tyreTrack = Math.min(...[6.6, 8.05, 9.5, 10.94].map(centre => Math.abs(z - centre)));
+    const tyreTrack = Math.min(...[ROAD.eastbound-.72, ROAD.eastbound+.72, ROAD.westbound-.72, ROAD.westbound+.72].map(centre => Math.abs(z - centre)));
     const wear = 3 * Math.max(0, 1 - tyreTrack / 0.36);
     for (let x = 0; x < canvas.width; x++) {
       const grain = (random() - 0.5) * 8 - wear;
