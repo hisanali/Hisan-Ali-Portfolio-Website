@@ -82,7 +82,7 @@
       if (!p.name) p.name = 'Page';
       p.sections.forEach(function (x) {
         var f = B.defs[x.type];
-        if (f.pinned) x.props = Object.assign(f.defaults(), x.props);
+        if (f.pinned || x.type === 'contact') x.props = Object.assign(f.defaults(), x.props);
         if (x.type === 'hero') prepareHero(x, x.variant, d);
         if (!f.variants.some(function (v) { return v.id === x.variant; })) x.variant = f.variants[0].id;
       });
@@ -152,7 +152,7 @@
     return keep(file, 1800).then(function (id) {
       var s = id && byId(sid); if (!s) return;
       var old = getPath(s.props, key) || {};
-      setPath(s.props, key, { art: old.art || 0, img: id, x: 50, y: 50, z: 1, alt: old.alt || '' });
+      setPath(s.props, key, { art: old.art || 0, img: id, x: 50, y: 50, z: 1, alt: old.sample ? '' : old.alt || '' });
       commit(); render(); dismissCoach();
     });
   }
@@ -306,6 +306,7 @@
     if (at == null) at = sel && !defOf(byId(sel)).pinned ? indexOf(sel) + 1 : sel && indexOf(sel) === 0 ? r[0] : r[1];
     at = Math.max(r[0], Math.min(r[1], at));
     var prev = l[at - 1], s = B.fresh(type, site);
+    if (type === 'contact' && !variant) variant = 'enquiry';
     if (variant) { s.variant = variant; if (type === 'hero') prepareHero(s, variant, site); }
     // alternate the background with the section above, so a new one is easy to tell apart
     s.tone = prev && prev.tone === 'paper' && type !== 'stats' ? 'tint' : 'paper';
@@ -375,6 +376,7 @@
       selB = null;
     }
     if (s.type === 'hero' && k === 'variant') { prepareHero(s, v, site); selB = selPic = null; }
+    if (s.type === 'contact' && k === 'variant') selPic = null;
     s[k] = v; commit(); render();
   }
   function items(id, d) {
@@ -735,15 +737,25 @@
   }
 
   /* ── panels ────────────────────────────────────────────────── */
-  $('#hero-layouts').addEventListener('click', function () {
+  function openLayouts(type, fromLink) {
     var s = sel && byId(sel);
-    if (!s || s.type !== 'hero' || s.hidden) s = secs().find(function (x) { return x.type === 'hero' && !x.hidden; });
-    if (!s) s = add('hero', range()[0]);
+    if (!s || s.type !== type || s.hidden) s = secs().find(function (x) { return x.type === type && !x.hidden; });
+    if (!s && type === 'contact') {
+      site.pages.some(function (page, i) {
+        s = page.sections.find(function (x) { return x.type === type && !x.hidden; });
+        if (s) goPage(i);
+        return !!s;
+      });
+    }
+    if (!s && fromLink) return;
+    if (!s) s = add(type, range()[type === 'hero' ? 0 : 1]);
     select(s.id, { show: true }); dismissCoach();
-    if (window.innerWidth <= 900) sheet('inspect');
+    if (window.innerWidth <= 900 && !fromLink) sheet('inspect');
     $('#inspector').scrollTop = 0;
-    refocus('[data-k="variant"][aria-checked="true"]');
-  });
+    if (!fromLink) refocus('[data-k="variant"][aria-checked="true"]');
+  }
+  $('#hero-layouts').addEventListener('click', function () { openLayouts('hero'); });
+  $('#contact-layouts').addEventListener('click', function () { openLayouts('contact'); });
   function library() {
     var groups = {}, order = [];
     B.order.forEach(function (t) { var g = B.defs[t].group; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(t); });
@@ -1007,16 +1019,28 @@
       '<div class="btns"><button type="button" class="btn2" data-logo="up">' + I.upload + (has ? 'Replace' : 'Upload a logo') + '</button>' + (has ? '<button type="button" class="btn2" data-logo="clear">Use text</button>' : '') + '</div>' +
       (has ? '' : '<p class="hint">Without a logo file, the name is shown as text. Click it on the page to change it.</p>') + '</div>';
   }
+  function selectedPicture(s, forEdit) {
+    var value = getPath(s.props, selPic);
+    if (s.type === 'contact' && value && value.sample === 'layout') {
+      value = B.contactPhoto(s, selPic);
+      if (forEdit) setPath(s.props, selPic, value);
+    }
+    return value;
+  }
   function picField(s) {
-    var v = getPath(s.props, selPic) || {}, has = v.img && B.media[v.img], f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
+    var v = selectedPicture(s) || {}, has = B.pictureSource(v), f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
+    var samples = s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto') ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + Object.keys(B.samples).map(function (key) {
+      var sample = B.samples[key];
+      return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';
+    }).join('') + '</div>' : '';
     var ar = Math.max(0.5, Math.min(2.4, r.width / Math.max(1, r.height)));
     var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1;
     return '<div class="field pic-field"><h3>Picture</h3><div class="pan' + (has ? ' can-pan' : '') + '" id="pan" style="aspect-ratio:' + ar.toFixed(3) + '">' +
-      (has ? '<img src="' + B.media[v.img] + '" alt="" draggable="false" style="object-position:' + x + '% ' + y + '%;transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%">' : B.art(v.art || 0)) + '</div>' +
+      (has ? '<img src="' + escA(has) + '" alt="" draggable="false" style="object-position:' + x + '% ' + y + '%;transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%">' : B.art(v.art || 0)) + '</div>' +
       (has ? '<p class="hint">Drag the picture to choose what shows.</p><label class="range"><span>Zoom</span><input type="range" min="1" max="3" step="0.01" value="' + z + '" data-zoom aria-label="Zoom"></label>' +
-        '<input class="inp" type="text" data-alt value="' + escA(v.alt || '') + '" placeholder="Describe the picture (for screen readers)" aria-label="Description" maxlength="140">' : '') +
+        '<input class="inp" type="text" data-alt value="' + escA(B.pictureAlt(v, site.theme.dir === 'rtl')) + '" placeholder="Describe the picture (for screen readers)" aria-label="Description" maxlength="140">' : '') +
       '<div class="btns"><button type="button" class="btn2 btn2-main" data-pic="up">' + I.upload + (has ? 'Replace' : 'Upload a picture') + '</button>' +
-      (has ? '<button type="button" class="btn2" data-pic="clear">Remove</button>' : '<button type="button" class="btn2" data-pic="art">' + I.swap + 'Next drawing</button>') + '</div></div>';
+      (has ? '<button type="button" class="btn2" data-pic="clear">Remove</button>' : '<button type="button" class="btn2" data-pic="art">' + I.swap + 'Next drawing</button>') + '</div>' + samples + '</div>';
   }
   function blockField(blk) {
     var b = blk.b, S = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], h = '<div class="in-head in-sub"><div><h2>' + B.blocks[b.type].name + '</h2><p>A block inside this section</p></div></div>';
@@ -1048,7 +1072,7 @@
     if (h) h = '<div class="in-focus">' + h + '</div>';
     h = '<div class="in-top">' + X + '</div>' + h + '<div class="in-head"><div><h2>' + d.name + '</h2><p>' + (d.about || (d.pinned === 'top' ? 'Stays at the top of every page' : 'Stays at the bottom of every page')) + '</p></div></div>';
     if (d.pinned) h += logoField();
-    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' ? ' hero-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
+    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' || s.type === 'contact' ? ' layout-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
       return '<button type="button" class="opt" role="radio" data-k="variant" data-v="' + v.id + '" aria-checked="' + (s.variant === v.id) + '">' + (v.thumb || '') + v.name + '</button>';
     }).join('') + '</div></div>';
     if (s.type === 'hero' && B.isSlideshow(s.variant)) {
@@ -1060,6 +1084,10 @@
         '<button type="button" data-slides="later" aria-label="Move slide later"' + (active === list.length - 1 ? ' disabled' : '') + '>' + I.down + '</button>' +
         '<button type="button" data-slides="remove" aria-label="Remove selected slide"' + (list.length <= 2 ? ' disabled' : '') + '>' + I.del + '</button></div>' +
         tog('Auto-advance', 'autoplay', p.autoplay, 'Every 6 seconds in Preview and on the website') + '</div>';
+    }
+    if (s.type === 'contact' && s.variant !== 'form' && s.variant !== 'map') {
+      h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="photo">Main photo</button>' +
+        (s.variant === 'spread' ? '<button type="button" class="btn2" data-picture-key="detailPhoto">Inset photo</button>' : '') + '</div></div>';
     }
     if (s.type === 'comparison') h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="beforePic">First picture</button><button type="button" class="btn2" data-picture-key="afterPic">Second picture</button></div></div>';
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
@@ -1122,6 +1150,9 @@
     else if (D.soc) { var so = p.social || (p.social = []); if (D.soc === 'add') so.push({ k: Object.keys(B.social).filter(function (k) { return !so.some(function (x) { return x.k === k; }); })[0] || 'instagram', u: '' }); else so.splice(+D.i, 1); commit(); render(); }
     else if (D.logo === 'up') pick(setLogo);
     else if (D.logo === 'clear') { site.logo = { img: null, h: (site.logo && site.logo.h) || 40 }; commit(); render(); }
+    else if (D.sample && Object.hasOwn(B.samples, D.sample) && selPic) {
+      setPath(p, selPic, { sample: D.sample }); commit(); render(); q = '[data-sample="' + D.sample + '"]';
+    }
     else if (D.pic === 'up') { var key = selPic; pick(function (f) { setPic(id, key, f); }); }
     else if (D.pic === 'art') { var v = getPath(p, selPic) || {}; setPath(p, selPic, { art: ((v.art || 0) + 1) % B.arts }); commit(); render(); q = '[data-pic=art]'; }
     else if (D.pic === 'clear') { var w = getPath(p, selPic) || {}; setPath(p, selPic, { art: w.art || 0 }); commit(); render(); }
@@ -1139,8 +1170,8 @@
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
-    if (t.matches('[data-zoom]')) { var v = getPath(s.props, selPic); if (v) { v.z = +t.value; liveImg(v); soon(); } }
-    else if (t.matches('[data-alt]')) { var a = getPath(s.props, selPic); if (a) { a.alt = t.value; soon(); } }
+    if (t.matches('[data-zoom]')) { var v = selectedPicture(s, true); if (v) { v.z = +t.value; liveImg(v); soon(); } }
+    else if (t.matches('[data-alt]')) { var a = selectedPicture(s, true); if (a) { a.alt = t.value; var img = picEl(s.id, selPic).querySelector('img'); if (img) img.alt = t.value; soon(); } }
     else if (t.matches('[data-logo-h]')) { site.logo.h = +t.value; $$('.logo-img img', root).forEach(function (im) { im.style.height = t.value + 'px'; }); soon(); chrome(); }
     else if (t.matches('input[data-set]')) { setOn(s, t.dataset.set, t.hasAttribute('data-url') ? t.value.trim() : esc(t.value)); soon(); draw(); }
   });
@@ -1153,12 +1184,12 @@
   // drag inside the little preview to choose which part of a photo shows
   $('#inspector').addEventListener('pointerdown', function (e) {
     var pan = e.target.closest('.pan.can-pan'), s = sel && byId(sel); if (!pan || !s || e.button) return;
-    var v = getPath(s.props, selPic); if (!v) return;
+    var v = selectedPicture(s); if (!v) return;
     e.preventDefault();
     var x0 = e.clientX, y0 = e.clientY, vx = v.x == null ? 50 : v.x, vy = v.y == null ? 50 : v.y, w = pan.offsetWidth, h = pan.offsetHeight;
     press(e, pan, {
       slop: 1,
-      start: function () { pan.classList.add('is-panning'); },
+      start: function () { v = selectedPicture(s, true); pan.classList.add('is-panning'); },
       move: function (ev) {
         var k = 100 / (v.z || 1);
         v.x = Math.round(Math.max(0, Math.min(100, vx - (ev.clientX - x0) / w * k)));
@@ -1363,12 +1394,13 @@
 
     hist.s = [JSON.stringify(site)]; hist.i = 0;
     library(); setTarget(null); syncName(); fit(); render(); histUI();
-    $('#hero-layouts').disabled = search.disabled = false;
+    $('#hero-layouts').disabled = $('#contact-layouts').disabled = search.disabled = false;
     try { if (!localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
     if (window.innerWidth <= 900) $('#coach p').innerHTML = '<b>Tap any text</b> to rewrite it. Use <b>Add</b> below for new sections.';
     document.documentElement.classList.add('lw-ready');
     var want = new URLSearchParams(location.search).get('d');
     if (want && /^[a-z0-9]{10}$/.test(want)) { cloudOpen(want); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    else if (new URLSearchParams(location.search).get('section') === 'contact') openLayouts('contact', true);
   }
 
   // top bar and panels

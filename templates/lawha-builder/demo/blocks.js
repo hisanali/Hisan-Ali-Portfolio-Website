@@ -18,14 +18,27 @@
   var MEDIA = {};   // picture id -> address of the uploaded file, filled in by the editor
   var escA = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
+  var SAMPLES = {
+    courtyard: { name: 'Courtyard', src: '/templates/lawha-builder/demo/photos/courtyard.webp', alt: 'A sunlit stone arch opening onto a courtyard garden', ar: 'قوس حجري تضيئه الشمس ويفتح على حديقة الفناء' },
+    studio: { name: 'Studio interior', src: '/templates/lawha-builder/demo/photos/studio.webp', alt: 'A timber desk and olive branches beside a sunlit studio window', ar: 'مكتب خشبي وأغصان زيتون بجوار نافذة الاستوديو المضيئة' }
+  };
+  function sampleOf(v) { return Object.prototype.hasOwnProperty.call(SAMPLES, v.sample) ? SAMPLES[v.sample] : null; }
+  function pictureSource(v) {
+    var sample = sampleOf(v);
+    return v.img ? MEDIA[v.img] : sample && sample.src;
+  }
+  function pictureAlt(v, arabic) {
+    var sample = !v.img && sampleOf(v);
+    return v.alt != null ? v.alt : sample ? (arabic ? sample.ar : sample.alt) : '';
+  }
   function pic(key, v, cls) {
     v = v || {};
-    var inner = art(v.art || 0);
-    if (v.img && MEDIA[v.img]) {
+    var src = pictureSource(v), inner;
+    if (src) {
       var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1;
-      inner = '<img src="' + MEDIA[v.img] + '" alt="' + escA(v.alt || '') + '" draggable="false" style="object-position:' + x + '% ' + y + '%;' + (z > 1 ? 'transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%' : '') + '">';
-    }
-    return '<figure class="pic ' + (cls || '') + (v.img && MEDIA[v.img] ? ' has-img' : '') + '" data-pic="' + key + '">' + inner + '</figure>';
+      inner = '<img src="' + escA(src) + '" alt="' + escA(pictureAlt(v, rtl)) + '" draggable="false" style="object-position:' + x + '% ' + y + '%;' + (z > 1 ? 'transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%' : '') + '">';
+    } else inner = art(v.art || 0);
+    return '<figure class="pic ' + (cls || '') + (src ? ' has-img' : '') + '" data-pic="' + key + '">' + inner + '</figure>';
   }
   // where a link goes: a page, a section (on this page or another), the top, or a web address
   function href(to, c) {
@@ -221,6 +234,7 @@
   function thumb(parts, illustrated) {
     var fill = { l: '#d7d9df', d: '#8c919e', a: 'var(--ui-accent)', b: '#c3c7d1', w: '#fff' };
     return '<svg viewBox="0 0 120 72" aria-hidden="true">' + parts.map(function (q) {
+      if (q[0] === 'courtyard' || q[0] === 'studio') return '<image href="' + SAMPLES[q[0]].src + '" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" preserveAspectRatio="xMidYMid slice"/>';
       if (illustrated && q[0] === 'b') return '<svg style="width:' + q[3] + 'px;height:' + q[4] + 'px" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">' + ARTS[0] + '</svg>';
       return '<rect x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" rx="' + (q[5] == null ? 2 : q[5]) + '" fill="' + fill[q[0]] + '"/>';
     }).join('') + '</svg>';
@@ -508,30 +522,80 @@
     }
   });
 
-  def('contact', {
-    name: 'Contact', group: 'Sell', nav: 'Contact', anchor: 'contact', about: 'Details with a form or a map',
-    variants: [{ id: 'form', name: 'With a form' }, { id: 'map', name: 'With a map' }],
-    thumb: thumb([['d', 10, 12, 36, 6], ['l', 10, 24, 40, 3], ['l', 10, 30, 30, 3], ['d', 10, 42, 26, 3], ['d', 10, 49, 32, 3], ['d', 10, 56, 22, 3], ['w', 62, 10, 48, 52, 3], ['l', 67, 16, 38, 8, 2], ['l', 67, 28, 38, 8, 2], ['l', 67, 40, 38, 8, 2], ['a', 67, 52, 20, 6, 3]]),
-    defaults: function () {
-      return {
-        eyebrow: 'Contact', title: 'Come and see the studio', text: 'Samples, drawings and good coffee, a few minutes from Qurum beach.',
-        phone: '+968 2400 0000', email: 'hello@sahab.example', address: 'Way 2238, Qurum Heights<br>Muscat, Oman', hours: 'Sunday to Thursday, 9 to 6<br>Saturday by appointment',
-        send: 'Send message', place: 'Sahab studio'
-      };
-    },
-    render: function (p) {
-      var row = function (label, key, val, multi) { return '<div><dt>' + label + '</dt>' + t('dd', key, val, '', multi ? { multi: 1 } : { plain: 1 }) + '</div>'; };
-      return '<div class="wrap contact-in"><div class="contact-copy">' + head(p) + '<dl class="reach">' +
-        row(W('Call'), 'phone', p.phone) + row(W('Write'), 'email', p.email) + row(W('Visit'), 'address', p.address, 1) + row(W('Hours'), 'hours', p.hours, 1) + '</dl></div>' +
-        '<form class="form" novalidate><label>' + W('Your name') + '<input type="text" name="n" autocomplete="off"></label><label>' + W('Mobile') + '<input type="tel" name="m" autocomplete="off"></label>' +
-        '<label>' + W('What are you planning?') + '<textarea name="t" rows="4"></textarea></label><button class="btn" type="submit">' + t('span', 'send', p.send, '', { plain: 1 }) + '</button><p class="form-note" aria-live="polite"></p></form>' +
-        '<div class="map"><svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="320" fill="var(--tint)"/>' +
+  function contactPhoto(s, key) {
+    var value = s.props[key];
+    if (value && value.sample !== 'layout') return value;
+    var interior = key === 'detailPhoto' || s.variant === 'banner' || s.variant === 'postcard';
+    return { sample: interior ? 'studio' : 'courtyard' };
+  }
+  function contactReach(p) {
+    function row(label, key, multi, target) {
+      var value = t('span', key, p[key], '', multi ? { multi: 1 } : { plain: 1 });
+      return '<div><dt>' + W(label) + '</dt><dd>' + (target ? '<a href="' + escA(target) + '">' + value + '</a>' : value) + '</dd></div>';
+    }
+    var phone = strip(p.phone).replace(/[() .-]/g, ''), email = strip(p.email);
+    return '<dl class="reach">' + row('Call', 'phone', false, /^\+?[0-9]+$/.test(phone) && 'tel:' + phone) +
+      row('Write', 'email', false, /^[^\s@<>]+@[^\s@<>]+$/.test(email) && 'mailto:' + email) +
+      row('Visit', 'address', true) + row('Hours', 'hours', true) + '</dl>';
+  }
+  function contactForm(p) {
+    return '<form class="form" novalidate><label>' + W('Your name') + '<input type="text" name="n" autocomplete="name"></label><label>' + W('Mobile') + '<input type="tel" name="m" autocomplete="tel"></label>' +
+        '<label>' + W('What are you planning?') + '<textarea name="t" rows="4"></textarea></label><button class="btn" type="submit">' + t('span', 'send', p.send, '', { plain: 1 }) + '</button><p class="form-note" aria-live="polite"></p></form>';
+  }
+  function contactMap(p) {
+    return '<div class="map"><svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="320" fill="var(--tint)"/>' +
         '<path d="M0 236c70-26 120 10 190-14s120-52 210-30v128H0z" fill="var(--sage)" opacity=".55"/>' +
         '<path d="M-10 96h420M-10 178h250M150-10v340M286-10v200M60 60l300 210M240 178l170 70" stroke="var(--paper)" stroke-width="12" fill="none"/>' +
         '<path d="M-10 96h420M150-10v340" stroke="var(--sand)" stroke-width="2" stroke-dasharray="2 9" fill="none"/>' +
         '<rect x="170" y="112" width="52" height="34" rx="3" fill="var(--sand)"/><rect x="92" y="194" width="42" height="52" rx="3" fill="var(--sand)"/><rect x="304" y="26" width="64" height="48" rx="3" fill="var(--sand)"/><rect x="34" y="114" width="80" height="44" rx="3" fill="var(--sand)"/><rect x="170" y="196" width="48" height="30" rx="3" fill="var(--sand)"/>' +
-        '<path d="M236 148c-17 0-30-13-30-30 0-24 30-54 30-54s30 30 30 54c0 17-13 30-30 30z" fill="var(--accent)" transform="translate(4 -6)"/><circle cx="240" cy="111" r="10" fill="var(--paper)"/></svg>' +
-        t('span', 'place', p.place, 'pin', { plain: 1 }) + '</div></div>';
+        '<path d="M240 150s-30-32-30-53a30 30 0 0 1 60 0c0 21-30 53-30 53z" fill="var(--accent)"/><circle cx="240" cy="97" r="10" fill="var(--paper)"/></svg>' +
+        t('span', 'place', p.place, 'pin', { plain: 1 }) + '</div>';
+  }
+  var formThumb = thumb([['d', 10, 12, 36, 6], ['l', 10, 24, 40, 3], ['l', 10, 30, 30, 3], ['d', 10, 42, 26, 3], ['d', 10, 49, 32, 3], ['d', 10, 56, 22, 3], ['w', 62, 10, 48, 52, 3], ['l', 67, 16, 38, 8, 2], ['l', 67, 28, 38, 8, 2], ['l', 67, 40, 38, 8, 2], ['a', 67, 52, 20, 6, 3]]);
+  def('contact', {
+    name: 'Contact', group: 'Sell', nav: 'Contact', anchor: 'contact', about: 'Enquiry forms, studio visits and contact details',
+    variants: [
+      { id: 'form', name: 'Classic form', thumb: formThumb },
+      { id: 'map', name: 'Classic map', thumb: thumb([['d',9,14,41,6],['l',9,27,33,3],['l',9,36,38,3],['b',62,10,49,51],['w',83,10,4,51],['w',62,38,49,4],['a',86,25,7,7,4]]) },
+      { id: 'enquiry', name: 'Studio enquiry', thumb: thumb([['courtyard',5,5,48,62],['d',60,10,48,6],['l',60,24,44,3],['w',60,32,52,12],['w',60,47,52,10],['a',60,60,22,4]]) },
+      { id: 'banner', name: 'Photo banner', thumb: thumb([['studio',4,4,112,41],['w',11,29,49,6],['d',8,52,31,3],['l',8,60,38,3],['l',62,51,49,5],['a',62,61,21,4]]) },
+      { id: 'postcard', name: 'Postcard', thumb: thumb([['studio',3,3,114,66],['w',10,12,54,48,1],['d',16,19,38,6],['l',16,33,30,3],['l',16,42,34,3],['l',16,50,26,3]]) },
+      { id: 'visit', name: 'Visit guide', thumb: thumb([['d',7,8,49,6],['l',72,8,37,3],['l',72,15,34,3],['courtyard',7,26,67,39],['b',77,26,36,39],['w',89,26,4,39],['w',77,45,36,4],['a',93,36,6,6,3]]) },
+      { id: 'spread', name: 'Photo spread', thumb: thumb([['d',6,9,43,6],['l',6,23,35,3],['l',6,37,39,3],['l',6,46,31,3],['courtyard',55,5,61,45],['studio',49,38,39,29]]) }
+    ],
+    thumb: formThumb,
+    defaults: function () {
+      return {
+        eyebrow: 'Contact', title: 'Come and see the studio', text: 'Samples, drawings and good coffee, a few minutes from Qurum beach.',
+        phone: '+968 2400 0000', email: 'hello@sahab.example', address: 'Way 2238, Qurum Heights<br>Muscat, Oman', hours: 'Sunday to Thursday, 9 to 6<br>Saturday by appointment',
+        send: 'Send message', place: 'Sahab studio',
+        photo: { sample: 'layout' }, detailPhoto: { sample: 'studio' }
+      };
+    },
+    render: function (p, c, s) {
+      var heading = head(p), details = contactReach(p), photo = pic('photo', contactPhoto(s, 'photo'), 'contact-photo');
+      var caption = t('p', 'place', p.place, 'contact-caption', { plain: 1 });
+      var content;
+      switch (s.variant) {
+        case 'enquiry':
+          content = '<div class="contact-enquiry"><div class="contact-plate">' + photo + caption + '</div><div class="contact-desk">' + heading + contactForm(p) + '</div></div>' + details;
+          break;
+        case 'banner':
+          content = '<div class="contact-banner">' + photo + heading + '</div><div class="contact-below">' + details + contactForm(p) + '</div>';
+          break;
+        case 'postcard':
+          content = '<div class="contact-postcard">' + photo + '<div class="contact-card">' + heading + details + '</div></div>';
+          break;
+        case 'visit':
+          content = '<div class="contact-visit">' + heading + details + '</div><div class="contact-atlas">' + photo + contactMap(p) + '</div>';
+          break;
+        case 'spread':
+          content = '<div class="contact-spread"><div>' + heading + details + '</div><div class="contact-album">' + photo + pic('detailPhoto', contactPhoto(s, 'detailPhoto'), 'contact-inset') + caption + '</div></div>';
+          break;
+        default:
+          return '<div class="wrap contact-in"><div class="contact-copy">' + heading + details + '</div>' + (s.variant === 'map' ? contactMap(p) : contactForm(p)) + '</div>';
+      }
+      return '<div class="wrap contact-feature">' + content + '</div>';
     }
   });
 
@@ -756,7 +820,7 @@
         id: 'home', name: 'Home', sections: [
           make('header'), showcaseHero(), make('stats', { pad: 's' }), make('about'),
           make('services', { tone: 'tint' }), make('gallery', { variant: 'mosaic' }), make('quotes', { tone: 'dark' }),
-          make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact'), make('footer', { tone: 'dark' })
+          make('prices'), make('faq', { tone: 'tint', variant: 'aside' }), make('contact', { variant: 'enquiry' }), make('footer', { tone: 'dark' })
         ]
       }]
     };
@@ -798,6 +862,6 @@
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
     templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();

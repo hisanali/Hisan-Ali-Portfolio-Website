@@ -54,6 +54,7 @@ html:not(.lw-small) .lw-set { display: none; }
 .lw-swap svg { width: 15px; height: 15px; }
 .pic:hover .lw-swap, .lw-swap:focus-visible, .s.is-sel .lw-swap { opacity: 1; }
 .lw-swap:hover { background: var(--lw); }
+.contact-banner .contact-photo .lw-swap, .contact-postcard .contact-photo .lw-swap { top: 10px; bottom: auto; left: auto; right: 10px; transform-origin: 100% 0; }
 .v-cover .hero-pic .lw-swap { top: 14px; bottom: auto; left: 14px; z-index: 3; transform-origin: 0 0; }
 @media (prefers-reduced-motion: reduce) { .s.is-new { animation: none; } }
 

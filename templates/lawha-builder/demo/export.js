@@ -42,7 +42,7 @@
   }
   var SCRIPT = "document.addEventListener('click',function(e){var b=e.target.closest('.burger');if(b){var h=b.closest('.s-header'),o=h.classList.toggle('nav-open');b.setAttribute('aria-expanded',o);return}" +
     "if(e.target.closest('.s-header .nav a')){var n=document.querySelector('.s-header.nav-open');if(n)n.classList.remove('nav-open')}});\n";
-  function pageHTML(site, i, files, pics) {
+  function pageHTML(site, i, files, pics, samplesUsed) {
     var pg = site.pages[i], c = B.context(site, i), ar = site.theme.dir === 'rtl';
     var here = {}; Object.keys(c.ids).forEach(function (k) { here[c.ids[k]] = 1; });
     var body = pg.sections.filter(function (s) { return !s.hidden; }).map(function (s) {
@@ -60,6 +60,14 @@
     });
     B.context(site, i);   // leave the right-to-left flag as this site needs it
     body = body.replace(/src="(blob:[^"]+)"/g, function (m, u) { return pics[u] ? 'src="images/' + pics[u] + '.webp"' : m; });
+    Object.keys(B.samples).forEach(function (key) {
+      var src = 'src="' + B.samples[key].src + '"';
+      if (body.includes(src)) {
+        var path = 'images/sample-' + key + '.webp';
+        samplesUsed.set(B.samples[key].src, path);
+        body = body.split(src).join('src="' + path + '"');
+      }
+    });
     var first = pg.sections.filter(function (s) { return !s.hidden && (s.props.text || s.props.title); })[0];
     var about = first ? B.strip((first.props.title || '') + '. ' + (first.props.text || '')).replace(/\.\./g, '.').slice(0, 158) : '';
     var name = site.name || 'Website', title = i ? B.strip(pg.name) + ' · ' + name : name;
@@ -71,20 +79,26 @@
   function readme(site, files) {
     return (site.name || 'Website') + '\nMade with Lawha, the website builder demo on hisanali.com\n\n' +
       'WHAT IS IN THIS FOLDER\n' + site.pages.map(function (p) { return '  ' + files[p.id] + '  -  ' + B.strip(p.name); }).join('\n') +
-      '\n  css/site.css   -  the layout and styles\n  css/theme.css  -  your colours, fonts, corners and spacing\n  images/        -  the pictures you uploaded\n  site.js        -  runs the menu, slideshows and image comparisons\n\n' +
+      '\n  css/site.css   -  the layout and styles\n  css/theme.css  -  your colours, fonts, corners and spacing\n  images/        -  your uploaded pictures and the sample photos used on the site\n  site.js        -  runs the menu, slideshows and image comparisons\n\n' +
       'HOW TO PUT IT ONLINE\nUpload everything in this folder, keeping the same structure, to any web host.\nOpen index.html on your own computer first to check it.\n\n' +
       'GOOD TO KNOW\n- The contact form opens the visitor’s email app. To receive messages directly it needs connecting to a form service or a mailbox.\n' +
       '- Fonts load from Google Fonts, so the pages need an internet connection to look right.\n- Drawings that were not replaced with photos are part of the pages and need no files.\n';
   }
   // Everything as a zip. `media` maps picture ids to the addresses the editor shows them from.
   function build(site) {
-    var files = slugs(site), used = JSON.stringify(site), pics = {}, out = [];
+    var files = slugs(site), used = JSON.stringify(site), pics = {}, out = [], samplesUsed = new Map();
     var grabs = Object.keys(B.media).filter(function (id) { return used.indexOf('"' + id + '"') > -1; }).map(function (id) {
       pics[B.media[id]] = id;
       return fetch(B.media[id]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return { name: 'images/' + id + '.webp', data: new Uint8Array(b) }; });
     });
+    site.pages.forEach(function (p, i) { out.push({ name: files[p.id], data: enc.encode(pageHTML(site, i, files, pics, samplesUsed)) }); });
+    samplesUsed.forEach(function (name, src) {
+      grabs.push(fetch(src).then(function (r) {
+        if (!r.ok) throw new Error('sample photo');
+        return r.arrayBuffer();
+      }).then(function (b) { return { name: name, data: new Uint8Array(b) }; }));
+    });
     return Promise.all([fetch('/templates/lawha-builder/demo/site.css').then(function (r) { if (!r.ok) throw new Error('css'); return r.text(); }), Promise.all(grabs)]).then(function (got) {
-      site.pages.forEach(function (p, i) { out.push({ name: files[p.id], data: enc.encode(pageHTML(site, i, files, pics)) }); });
       out.push({ name: 'css/site.css', data: enc.encode(got[0]) }, { name: 'css/theme.css', data: enc.encode(':root {\n  ' + B.themeCSS(site.theme).split(';').join(';\n  ') + ';\n}\n') },
         { name: 'site.js', data: enc.encode(SCRIPT + '\n(' + window.LawhaInteractions.toString() + ')(document);\n') }, { name: 'README.txt', data: enc.encode(readme(site, files)) });
       return { blob: zip(out.concat(got[1])), files: out.concat(got[1]).map(function (f) { return f.name; }) };
