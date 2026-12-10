@@ -1,4 +1,4 @@
-import {build} from 'esbuild';import{mkdtemp,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{pathToFileURL}from'node:url';import assert from'node:assert/strict';
+import {readFile} from 'node:fs/promises';import {build} from 'esbuild';import{mkdtemp,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{pathToFileURL}from'node:url';import assert from'node:assert/strict';
 const dir=await mkdtemp(join(tmpdir(),'journey-tests-'));
 try{
  await build({entryPoints:{followups:'app/insights/followups.ts',queue:'app/insights/inbox.ts',activity:'app/insights/activity.ts',enquiries:'app/insights/enquiries.ts',route:'app/admin/[[...path]]/route.ts'},outdir:dir,bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'}});
@@ -9,13 +9,33 @@ try{
  const location=activity.sanitizeEvent({...base,consent:true,event:'location_shared'});assert.equal(location,null);
  assert.equal(activity.sanitizeEvent({...base,event:'heartbeat'}),null);assert.equal(activity.sanitizeEvent({...base,page:'/admin/'}),null);assert.equal(activity.sanitizeEvent({...base,consent:true,event:'location_shared',metadata:{latitude:500,longitude:58,accuracy:5,location_consent:true}}),null);
  assert.throws(()=>inbox.enquiryFields({name:'Test',message:'Test'}));assert.equal(inbox.enquiryFields({name:'Test',message:'Test',email:'sample@example.com',password:'secret'}).password,undefined);
+ // Real website choices, both contact languages and the short form must submit the same stable IDs.
+ const htmlData=(html,id)=>JSON.parse(html.match(new RegExp('id="'+id+'">([\\s\\S]*?)</script>'))[1]);
+ const en=await readFile('contact/index.html','utf8'),ar=await readFile('ar/contact/index.html','utf8');
+ const offers=htmlData(await readFile('services/index.html','utf8'),'sv-data').services;
+ const ids=html=>htmlData(html,'ct-data').services.map(option=>option.value);
+ const choices=ids(en),shortIds=[...ar.match(/<select name="service">([\s\S]*?)<\/select>/)[1].matchAll(/value="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(ids(ar),choices);assert.deepEqual(new Set(shortIds),new Set(choices));assert.equal(new Set(choices).size,choices.length);
+ for(const [key,offer] of Object.entries(offers)){assert.equal(key,offer.contact);assert.ok(choices.includes(key));}
+ const fields=(extra={})=>inbox.enquiryFields({name:'Sample',message:'تفاصيل المشروع',email:'sample@example.com',...extra});
+ for(const service of choices)assert.ok(fields({service}).service_name);
+ for(const [path,type,source] of [['/templates/kinetic-press/','template','kinetic-press'],['/work/#app-kanakku','work','kanakku'],['/ar/work/bella-oman-national-day/','work','bella-oman-national-day'],['/growth-diagnostic/','diagnostic','growth-diagnostic'],['/services/#creative','service','creative'],['/ar/qatar/','region','qatar']]){
+   const row=fields({source_item:path,source_page:'/blog/',market:'AE',language:'ar',message:'تفاصيل المشروع'});
+   assert.equal(row.source_type,type);assert.equal(row.source_id,source);assert.equal(row.source_basis,'handoff');assert.equal(row.source_page,'/blog/');assert.equal(row.market,'AE');assert.equal(row.language,'ar');assert.equal(row.message,'تفاصيل المشروع');
+ }
+ const regional=fields({source_page:'/gcc/ksa'});assert.equal(regional.source_id,'ksa');assert.equal(regional.source_basis,'referrer');assert.equal(regional.market,'');assert.equal(regional.language,'');
+ for(const source_item of ['', '/templates/nonexistent/', 'https://foreign.test/templates/kinetic-press/', '/services/#not-offered'])assert.equal(fields({source_item,source_type:'template',source_id:'kinetic-press'}).source_type,'unknown');
+ assert.equal(fields({source_item:'/services/',service_mix:'ai,video'}).service_mix,'ai,video');
+ assert.equal(fields({source_item:'/templates/kinetic-press/',service_mix:'ai,video'}).service_mix,undefined);
+ assert.equal(fields({service:'other'}).service,'other');
  process.env.SUPABASE_URL='https://example.supabase.co';process.env.SUPABASE_SERVICE_ROLE_KEY='test-only';let calls=[];
  globalThis.fetch=async(url,options)=>{calls.push({url,options});if(String(url).includes('portfolio_enquiries'))return Response.json([]);throw new Error('Google must not be called for duplicate submission');};
  const request=new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'http://localhost:4318'},body:JSON.stringify({id,name:'Test',message:'Test',email:'sample@example.com'})});assert.equal((await inbox.collectEnquiry(request)).status,202);assert.equal(calls.length,1);assert.equal(calls[0].options.headers.Prefer,'resolution=ignore-duplicates,return=representation');
  // A fresh receipt mirrors once; a Google failure still leaves an authoritative inbox receipt.
  calls=[];globalThis.fetch=async(url,options)=>{calls.push({url,options});if(String(url).includes('formResponse'))return new Response('ok');if(options.method==='POST')return Response.json([{id}]);return new Response(null,{status:204});};
- const fresh=()=>new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'http://localhost:4318'},body:JSON.stringify({id,name:'Test',message:'Test',email:'sample@example.com',session_id:id,link_journey:false})});
- assert.equal((await inbox.collectEnquiry(fresh())).status,202);assert.equal(calls.filter(x=>String(x.url).includes('formResponse')).length,1);assert.equal(JSON.parse(calls[0].options.body).session_id,null);assert.equal(JSON.parse(calls.at(-1).options.body).sheet_delivery,'accepted');
+ const fresh=()=>new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'http://localhost:4318'},body:JSON.stringify({id,name:'Test',message:'Test',email:'sample@example.com',service:'video',source_item:'/services/#video',session_id:id,link_journey:false})});
+ assert.equal((await inbox.collectEnquiry(fresh())).status,202);assert.equal(calls.filter(x=>String(x.url).includes('formResponse')).length,1);assert.equal(JSON.parse(calls[0].options.body).session_id,null);
+ const mirror=calls.find(call=>String(call.url).includes('formResponse')).options.body;assert.equal(mirror.get('entry.427941684'),'Other');assert.match(mirror.get('entry.1936083772'),/Video & reels \(video\)/);assert.match(mirror.get('entry.1936083772'),/service \/ video/);assert.equal(JSON.parse(calls.at(-1).options.body).sheet_delivery,'accepted');
  globalThis.fetch=async(url,options)=>{if(String(url).includes('formResponse'))throw new Error('offline');if(options.method==='POST')return Response.json([{id}]);return new Response(null,{status:204});};assert.equal((await inbox.collectEnquiry(fresh())).status,202);
  assert.equal((await inbox.collectEnquiry(new Request('http://localhost:4318/api/contact-enquiry/',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}))).status,403);
  const route=await import(pathToFileURL(join(dir,'route.mjs')));for(const path of ['journeys','enquiries','inbox','sheet','workflow'])assert.equal((await route.GET(new Request('https://hisanali.com/admin/'+path+'/'),{params:{path:[path]}})).status,401);

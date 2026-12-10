@@ -58,11 +58,16 @@
   }
   function emit(event, detail = {}) {
     const item = { id: crypto.randomUUID(), event, occurred_at: new Date().toISOString(), page: page(), label: scrub(detail.label), target: detail.target || '', area: detail.area || 'content', device: device(), ...(session ? {consent:true, session_id:session,page_id:pageId,metadata:{...context(),...detail.metadata}} : {}) };
+    if (detail.ownerContact) item.contact_scope = 'owner';
     touch();
     if (queue.length < 100) queue.push(item);
+    if (event === 'share') {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({event:'share', method:detail.method, content_type:detail.contentType});
+    }
     if (['lead_whatsapp','lead_email','lead_phone','lead_form','cta_contact','file_download'].includes(event)) {
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ event, ...(event === 'file_download' ? {} : guideContext()), lead_location: page(), link_text: item.label, ...(event === 'lead_form' ? { form_name: 'contact_form' } : {}), ...(event === 'file_download' ? { file_url: item.target } : {}) });
+      window.dataLayer.push({ event, ...(detail.ownerContact ? {contact_scope:'owner'} : {}), ...(event === 'file_download' ? {} : guideContext()), lead_location: page(), link_text: item.label, ...(event === 'lead_form' ? { form_name: 'contact_form' } : {}), ...(event === 'file_download' ? { file_url: item.target } : {}) });
     }
     flush();
   }
@@ -81,18 +86,32 @@
     const sensitive = !el.matches(controls) || el.closest('form,[contenteditable],.ct-chat-log,.ct-composer,[data-analytics-private]');
     return { label: sensitive ? (el.getAttribute('data-analytics-label') || `${el.tagName.toLowerCase()} control`) : (el.getAttribute('data-analytics-label') || el.getAttribute('aria-label') || (/^(INPUT|SELECT|TEXTAREA|CANVAS)$/.test(el.tagName) ? el.tagName.toLowerCase() + ' control' : el.textContent)), target: target(url), area: el.closest('header') ? 'header' : el.closest('footer') ? 'footer' : sensitive ? 'form' : 'content' };
   }
+  function contactClick(url) {
+    if (!url) return '';
+    const ownerPhone = value => typeof value === 'string' && value.replace(/[+().\s-]/g,'') === '96896110846';
+    if (url.protocol === 'mailto:') return url.pathname.toLowerCase() === 'workhisan@gmail.com' ? 'lead_email' : '';
+    if (url.protocol === 'tel:') return ownerPhone(url.pathname) ? 'lead_phone' : '';
+    if (url.protocol === 'whatsapp:' || (/^https?:$/.test(url.protocol) && ['api.whatsapp.com','web.whatsapp.com'].includes(url.hostname)))
+      return ownerPhone(url.searchParams.get('phone')) ? 'lead_whatsapp' : '';
+    if (/^https?:$/.test(url.protocol) && url.hostname === 'wa.me')
+      return ownerPhone(url.pathname.replace(/^\/|\/$/g,'')) ? 'lead_whatsapp' : '';
+    return '';
+  }
   function click(event) {
     const el = event.target?.closest?.(controls);
     if (!el?.tagName || el.closest('[data-analytics-ignore]')) return;
     let url; try { if (el.matches('a[href]')) url = new URL(el.getAttribute('href'), location.href); } catch {}
-    let name = 'site_click';
-    if (url?.protocol === 'whatsapp:' || ['wa.me','api.whatsapp.com','web.whatsapp.com'].includes(url?.hostname)) name = 'lead_whatsapp';
-    else if (url?.protocol === 'mailto:' && url.pathname) name = 'lead_email';
-    else if (url?.protocol === 'tel:') name = 'lead_phone';
+    const owner = contactClick(url);
+    const shareMethod = el.hasAttribute('data-gx-wa') ? 'WhatsApp' : el.hasAttribute('data-gx-mail') ? 'Email' : el.hasAttribute('data-gx-link') ? 'Copy link' : '';
+    let name = owner || 'site_click';
+    if (shareMethod) name = 'share';
     else if (el.hasAttribute('download') || /\.(pdf|zip|docx?|xlsx?|csv|ics)$/i.test(url?.pathname || '')) name = 'file_download';
     else if (url?.origin === location.origin && /^\/(?:ar\/)?contact\/?$/.test(url.pathname)) name = 'cta_contact';
     interaction();
-    const detail = detailFor(el,url); emit(name, detail);
+    const detail = detailFor(el,url);
+    if (name === 'share') Object.assign(detail, {label:'Share diagnostic result · ' + shareMethod, method:shareMethod, contentType:'Growth diagnostic'});
+    if (owner && name === owner) detail.ownerContact = true;
+    emit(name, detail);
     if (session) {
       const stamp = Date.now(), key = detail.label + detail.target;
       click.recent = (click.recent || []).filter(x => stamp-x.at < 1500); click.recent.push({at:stamp,key});

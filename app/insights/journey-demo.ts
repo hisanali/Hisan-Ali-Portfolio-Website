@@ -1,3 +1,4 @@
+import { sourceFields, serviceInfo } from './enquiry-sources';
 import { muscatDate } from './followups';
 // Local preview only. These fictional records never reach production storage or Google.
 export function demoJourneys(visit:string|null){
@@ -7,10 +8,10 @@ export function demoJourneys(visit:string|null){
 }
 export function demoEnquiries() {
  const examples = [
-  ['Alya N.','Kinetic Press for our studio','We’re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?','/templates/kinetic-press/','other','OM','en','new'],
+  ['Alya N.','Kinetic Press for our studio','We’re opening a small print and identity studio in Muscat. Could we use Kinetic Press for a bilingual portfolio?','/templates/kinetic-press/','websites','OM','en','new'],
   ['Omar S.','Google Ads for clinic bookings','We want more appointment bookings. Could you review our search campaigns before we increase spend?','/google-ads-oman/','google-ads','OM','en','read'],
-  ['مريم ع.','متابعة خطة التسويق','أكملت فحص التسويق وأرغب في مناقشة أولويات الشهر القادم. أفضّل أن نبدأ بتحسين تجربة الموقع.','/ar/growth-diagnostic/','strategy','AE','ar','contacted'],
-  ['Ravi K.','A reporting app for our shops','We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?','/work/showroom-staff-app/','other','OM','en','qualified'],
+  ['مريم ع.','متابعة خطة التسويق','أكملت فحص التسويق وأرغب في مناقشة أولويات الشهر القادم. أفضّل أن نبدأ بتحسين تجربة الموقع.','/growth-diagnostic/','strategy','AE','ar','contacted'],
+  ['Ravi K.','A reporting app for our shops','We have three shops and want to see visits and sales together. Could we build something like the showroom staff app?','/work/showroom-staff-app/','apps','OM','en','qualified'],
   ['Hana A.','Saudi launch campaign','We are launching a new line in Riyadh and would like help with our first four weeks of paid social.','/gcc/ksa/','meta-ads','SA','en','new'],
   ['Sam P.','Local search for a new branch','We would like our new branch to show up in map searches before opening week.','','seo','','en','won']
  ];
@@ -26,7 +27,7 @@ export function demoEnquiries() {
   if(replied) history.push({recorded_at:replied,changes:{channel:'Email',sent_at:replied,status_from:'read',status_to:'contacted'}});
   if(legacy) history.push({recorded_at:null,changes:{legacy_note:legacy}});
   return {next_action:plan?.[0]||null,due_on:due,first_replied_at:replied,history,id:'30303030-3030-4030-8030-'+String(303030303030+i),created_at:timestamp,updated_at:history[0]?.recorded_at||timestamp,
-   details:{name,subject,message,source_page,service,market,language,email:['alya','omar','maryam','ravi','hana','sam'][i]+'@example.com',phone:'',reply:'Email',budget:i===0?'OMR 800–1,200':''},
+   details:{...sourceFields({source_item:i===0||i===2?source_page:''},source_page),service_name:serviceInfo(service)?.[0],name,subject,message,source_page,service,market,language,email:['alya','omar','maryam','ravi','hana','sam'][i]+'@example.com',phone:'',reply:'Email',budget:i===0?'OMR 800–1,200':''},
    status,notes:legacy,sheet_delivery:i===4?'unconfirmed':'accepted', session_id:i===0?'10101010-1010-4010-8010-101010101010':null};
  });
  return {mode:'demo',generatedAt:new Date().toISOString(),rows};

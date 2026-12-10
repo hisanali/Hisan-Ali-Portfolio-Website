@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-const kinds = new Set(['page_view', 'site_click', 'control_change', 'form_submit', 'lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form', 'cta_contact', 'file_download', 'heartbeat', 'scroll_depth', 'page_exit', 'rage_click']);
+const kinds = new Set(['page_view', 'site_click', 'share', 'control_change', 'form_submit', 'lead_whatsapp', 'lead_email', 'lead_phone', 'lead_form', 'cta_contact', 'file_download', 'heartbeat', 'scroll_depth', 'page_exit', 'rage_click']);
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const limits = new Map<string, { count: number; expires: number }>();
 export function cleanText(value: unknown, max = 100) {
@@ -26,6 +26,7 @@ export function sanitizeEvent(value: unknown) {
     metadata.state = ['active','idle','away'].includes(String(source.state)) ? source.state : 'active';
     for (const [key, max] of [['active_seconds',30],['scroll',100]] as const) if (typeof source[key] === 'number' && Number.isFinite(source[key])) metadata[key] = Math.min(max, Math.max(0, source[key]));
   } else if (['heartbeat','scroll_depth','page_exit','location_shared','location_revoked','rage_click'].includes(String(v.event))) return null;
+  if (v.contact_scope === 'owner' && ['lead_email','lead_phone','lead_whatsapp'].includes(String(v.event))) metadata.contact_scope = 'owner';
   const occurred = Date.parse(String(v.occurred_at || ''));
   if (Number.isFinite(occurred) && occurred <= Date.now()+5000 && occurred >= Date.now()-300000) metadata.occurred_at = new Date(occurred).toISOString();
   // Anonymous session IDs are opt-in; never accept raw IPs, arbitrary metadata or form values.

@@ -1,6 +1,6 @@
 // app/insights/activity.ts
 import { createHash } from "node:crypto";
-var kinds = /* @__PURE__ */ new Set(["page_view", "site_click", "control_change", "form_submit", "lead_whatsapp", "lead_email", "lead_phone", "lead_form", "cta_contact", "file_download", "heartbeat", "scroll_depth", "page_exit", "rage_click"]);
+var kinds = /* @__PURE__ */ new Set(["page_view", "site_click", "share", "control_change", "form_submit", "lead_whatsapp", "lead_email", "lead_phone", "lead_form", "cta_contact", "file_download", "heartbeat", "scroll_depth", "page_exit", "rage_click"]);
 var headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 var limits = /* @__PURE__ */ new Map();
 function cleanText(value, max = 100) {
@@ -28,6 +28,7 @@ function sanitizeEvent(value) {
     metadata.state = ["active", "idle", "away"].includes(String(source.state)) ? source.state : "active";
     for (const [key, max] of [["active_seconds", 30], ["scroll", 100]]) if (typeof source[key] === "number" && Number.isFinite(source[key])) metadata[key] = Math.min(max, Math.max(0, source[key]));
   } else if (["heartbeat", "scroll_depth", "page_exit", "location_shared", "location_revoked", "rage_click"].includes(String(v.event))) return null;
+  if (v.contact_scope === "owner" && ["lead_email", "lead_phone", "lead_whatsapp"].includes(String(v.event))) metadata.contact_scope = "owner";
   const occurred = Date.parse(String(v.occurred_at || ""));
   if (Number.isFinite(occurred) && occurred <= Date.now() + 5e3 && occurred >= Date.now() - 3e5) metadata.occurred_at = new Date(occurred).toISOString();
   return { session_id: consented ? v.session_id : null, page_id: consented ? v.page_id : null, metadata, id: v.id, event_name: v.event, page: pathname, label: cleanText(v.label), target: cleanText(v.target, 240).split(/[?#]/)[0], area: ["header", "footer", "form", "content"].includes(String(v.area)) ? v.area : "content", device: ["mobile", "tablet", "desktop"].includes(String(v.device)) ? v.device : "desktop" };

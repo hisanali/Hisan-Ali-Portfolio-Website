@@ -38,6 +38,12 @@ Apply `supabase/migrations/20261210150000_portfolio_enquiry_followups.sql` to th
 
 The local sample is at `/admin/?demo=1&view=followups`. Sample edits persist within that browser tab for the current Muscat date. Run `node scripts/test-journeys.mjs` for filter, timezone and access checks. In a local migrated test database, run `psql -v ON_ERROR_STOP=1 -f tests/enquiry-followups.sql` to exercise save retries, stale versions and legacy edits.
 
+## Contact capture and attribution
+
+New receipts keep the selected service, form language and optional target market. The inbox records a supported source item from a contact link or a same-site referring page. Its type and ID are independent of the visitor’s editable message. For example, an Arabic brief can come from the Qatar guide and request work in Oman. The Google Form mirror uses its existing radio choices and includes the precise service and source in the message. Older `content` and `other` values retain their original codes and have legacy labels in the inbox.
+
+Apply `supabase/migrations/20261210160000_portfolio_share_activity.sql` before releasing the updated tracker. WhatsApp, email and copy-link controls on the diagnostic emit `share`. Owner-directed WhatsApp, email and phone clicks carry `contact_scope=owner`. A completed enquiry has its own `lead_form` event. Historical click totals can include shares or other recipients. The first private receipt with the owner marker establishes the start of observed coverage. To forward diagnostic shares to GA4, the GTM container must forward the `share` event with its `method` and `content_type` parameters.
+
 ## Reporting semantics
 
 - Traffic: GA4 property 515896463, measurement G-DDNBW2YBFL. Date presets are 7, 28 and 90 completed days, ending yesterday. Date boundaries are selected in Asia/Muscat; GA4 applies its configured property timezone.

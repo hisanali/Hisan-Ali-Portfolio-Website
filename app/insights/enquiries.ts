@@ -1,3 +1,4 @@
+import { serviceInfo, sourceFields } from './enquiry-sources';
 import { createHash } from 'node:crypto';
 export const SHEET_ID = '1DJQG8YA4keIZ7mB8Esd6zrrapjdUwPTZk9Xfioe7hNA';
 export const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=599293004`;
@@ -17,8 +18,12 @@ export function enquiryFields(value:Record<string,unknown>) {
  if(!details.name || !details.message || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) && !/\d{6}/.test(details.phone.replace(/\D/g,'')))) throw new Error('Please include your name, message and a valid email or phone number.');
  details.language = ['ar','en'].includes(String(value.language)) ? String(value.language) : '';
  details.market = ['OM','AE','SA','QA','KW','BH','GCC','other'].includes(String(value.market)) ? String(value.market) : '';
- const path = text(value.source_page,400);
+ const rawPath = text(value.source_page,400);
+ const path = rawPath && !rawPath.endsWith('/') ? rawPath+'/' : rawPath;
  details.source_page = /^\/(?:[a-z0-9-]+\/)*$/i.test(path) && !/^\/(?:ar\/)?(?:contact|admin|api|insights)(?:\/|$)/i.test(path) ? path : '';
+ Object.assign(details,sourceFields(value,details.source_page));
+ const choice=serviceInfo(details.service);
+ if(choice) details.service_name=choice[0];
  return details;
 }
 export async function portfolioRestResponse(resource:string,method='GET',body?:object,prefer?:string){
@@ -50,9 +55,9 @@ export async function collectEnquiry(request:Request){
   let details;try{details=enquiryFields(input);}catch(error){return json({error:(error as Error).message},400);}
   const rows=await enquiryStore('?on_conflict=id','POST',{id:input.id,details,session_id:input.link_journey===true&&uuid(input.session_id)?input.session_id:null},'resolution=ignore-duplicates,return=representation');
   if(rows.length){
-   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`].filter(Boolean).join('\n\n')});
-   const services:Record<string,string>={'seo':'SEO Optimization','google-ads':'Google ADS management','meta-ads':'Social Media Marketing','social-media':'Social Media Marketing','content':'Graphic Design','analytics':'Consultation','strategy':'Consultation','consultation':'Consultation','other':'Other'};
-   if(services[details.service])body.set('entry.427941684',services[details.service]);
+   const body=new URLSearchParams({'entry.975940308':details.name,'entry.974041241':details.email,'entry.1031713771':details.phone,'entry.406911209':isTestEnquiry(details)?'Website QA':'','entry.1629603893':details.budget,'entry.1936083772':[details.message,details.language&&`Language: ${details.language}`,details.market&&`Market: ${details.market}`,details.source_page&&`Source page: ${details.source_page}`,details.service&&`Service: ${details.service_name || details.service} (${details.service})`,details.service_mix&&`Original service mix: ${details.service_mix}`,details.source_id&&`Source item: ${details.source_type} / ${details.source_id} · ${details.source_name}`,details.source_path&&`Source link: ${details.source_path}`,details.website&&`Website: ${details.website}`,details.goal&&`Primary goal: ${details.goal}`,details.reply&&`Preferred reply: ${details.reply}`].filter(Boolean).join('\n\n')});
+   const choice=serviceInfo(details.service);
+   if(choice) body.set('entry.427941684',choice[1]);
    let delivery='unconfirmed';
    try{const response=await fetch(FORM,{method:'POST',body,signal:AbortSignal.timeout(8000)});if(response.ok)delivery='accepted';}catch{}
    // Inbox receipt is authoritative; Google Form HTTP acceptance is separately labelled.

@@ -50,6 +50,8 @@
     const url = new URL(arabic ? '/ar/contact/' : '/contact/', location.origin);
     const goal = state.goal ? data.goals[state.goal] : null;
     url.searchParams.set('service', ids.length === 1 ? data.services[ids[0]].contact : 'consultation');
+    url.searchParams.set('from', ids.length === 1 ? '/services/#' + ids[0] : '/services/');
+    if (ids.length > 1) url.searchParams.set('mix', ids.join(','));
     if (goal?.goal) url.searchParams.set('goal', goal.goal);
     if (arabic) {
       const lines = ['مرحبًا حسان،', ''];

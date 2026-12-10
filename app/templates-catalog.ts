@@ -849,7 +849,7 @@ const out = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><use href="
 export function enquiryLink(template: Template) {
   const what = template.type === 'shop' ? 'an online shop' : template.type === 'app' ? 'an app' : 'a website';
   const brief = `I like the ${template.name} template (${template.look.toLowerCase()}) and would like ${what} in this style for my business.\n\nAbout my business: `;
-  return `/contact/?service=other&brief=${encodeURIComponent(brief)}`;
+  return `/contact/?service=${template.type === 'app' ? 'apps' : 'websites'}&from=/templates/${template.slug}/&brief=${encodeURIComponent(brief)}`;
 }
 
 const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${template.slug}.webp" srcset="/desk/img/device-tpl-${template.slug}-480.webp 480w, /desk/img/device-tpl-${template.slug}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;

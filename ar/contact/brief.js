@@ -7,7 +7,7 @@
   const requested = new URLSearchParams(location.search).get('service');
   if ([...service.options].some(option => option.value === requested)) service.value = requested;
   const params = new URLSearchParams(location.search);
-  const draft = params.get('draft') || params.get('brief');
+  const draft = params.get('draft') || params.get('brief') || (params.get('diagnostic') ? 'أكملت فحص التسويق. نتيجتي: ' + params.get('diagnostic') : '');
   if (draft) form.elements.message.value = draft.slice(0, form.elements.message.maxLength);
   const id = crypto.randomUUID();
   button.disabled = false;

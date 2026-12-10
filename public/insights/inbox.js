@@ -58,8 +58,14 @@
     'google-ads': 'Google Ads',
     'meta-ads': 'Paid social',
     'social-media': 'Social media',
-    content: 'Content / design / video',
-    other: 'Other',
+    content: 'Design or video · legacy',
+    other: 'Unspecified / legacy',
+    websites: 'Website',
+    apps: 'Apps & internal tools',
+    creative: 'Design & content',
+    video: 'Video & reels',
+    ai: 'AI & automation',
+    'other-project': 'Other project',
     strategy: 'Strategy',
     analytics: 'Analytics',
     consultation: 'Consultation',
@@ -85,9 +91,11 @@
     other: ['Source', 'other'],
   };
   function source(d) {
-    const path = String(d.source_page || '');
-    if (!/^\/(?:[a-z0-9-]+\/)*$/i.test(path)) return { kind: 'other', name: 'Source unknown', image: '' };
-    const parts = path.split('/').filter(Boolean);
+    const verified = d.source_id && Object.hasOwn(groups, d.source_type);
+    const path = String(verified ? d.source_path : d.source_page || '');
+    if (!/^\/(?:[a-z0-9-]+\/)*(?:#[a-z0-9-]+)?$/i.test(path))
+      return { kind: 'other', name: 'Source unknown', image: '' };
+    const parts = path.split('#')[0].split('/').filter(Boolean);
     if (parts[0] === 'ar') parts.shift();
     const [group, item] = parts;
     let kind = 'other',
@@ -114,6 +122,12 @@
     else if (group === 'gcc' || ['oman', 'uae', 'ksa', 'qatar', 'kuwait', 'bahrain'].includes(group)) kind = 'region';
     else if (group === 'services' || /(?:-oman|^seo-oman)$/.test(group || '')) kind = 'service';
     else if (['tools', 'games', 'lab'].includes(group)) kind = 'tool';
+    if (verified) {
+      kind = d.source_type;
+      name = d.source_name;
+      if (kind === 'work' && d.source_id === 'kanakku') image = '/desk/img/kanakku-app.webp';
+      if (kind === 'work' && d.source_id === 'showroom-staff-app') image = '/desk/img/thumb-staff-app.webp';
+    }
     return { kind, name, image };
   }
   function title(d) {
@@ -169,7 +183,7 @@
   const today = () => muscatDay.format(new Date());
   const dueGroup = (date) => (date < today() ? 'Overdue' : date === today() ? 'Today' : 'Upcoming');
   const dueDate = (value) => day.format(new Date(value + 'T12:00:00+04:00'));
-  const demoKey = 'portfolio-followups-demo-v2';
+  const demoKey = 'portfolio-enquiries-demo-v3';
   async function demoRecords(signal) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(demoKey));
@@ -293,7 +307,14 @@
       s = source(d),
       sourceName = groups[s.kind][0];
     const fields = [
-      ['Service', services[d.service] || d.service],
+      ['Service', d.service_name || services[d.service] || d.service],
+      [
+        'Original service mix',
+        d.service_mix
+          ?.split(',')
+          .map((id) => services[id] || id)
+          .join(', '),
+      ],
       ['Target market', markets[d.market] || d.market],
       ['Language', { ar: 'العربية', en: 'English' }[d.language] || d.language],
       ['Preferred reply', d.reply],
@@ -307,8 +328,19 @@
         (demo ? '&amp;demo=1' : '') +
         '">Consented journey</a>'
       : '';
-    const path =
-      d.source_page && s.name !== 'Source unknown' ? '<p>Referring page · ' + escape(d.source_page) + '</p>' : '';
+    const path = d.source_page ? '<p>Referring page · ' + escape(d.source_page) + '</p>' : '';
+    const origin =
+      d.source_id && /^\/(?:[a-z0-9-]+\/)+(?:#[a-z0-9-]+)?$/.test(d.source_path)
+        ? '<p>' +
+          (d.source_basis === 'handoff' ? 'Brief started from' : 'Source from referrer') +
+          ' · <a href="' +
+          escape(d.source_path) +
+          '">' +
+          escape(s.name) +
+          '</a></p>'
+        : d.source_type === 'unknown' && d.source_page
+          ? '<p>Source item · Unassigned</p>'
+          : '';
     return (
       '<div class="record-top"><button id="back" aria-label="Back to results">' +
       icon('back') +
@@ -353,6 +385,7 @@
       '<details><summary>Receipt details</summary><p>Received · ' +
       dates.format(new Date(r.created_at)) +
       ' Muscat</p>' +
+      origin +
       path +
       '<p>Google Form mirror · ' +
       (r.sheet_delivery === 'accepted'
@@ -650,7 +683,8 @@
     $('edit-status').value = r.status;
     $('next-action').value = r.next_action || '';
     $('due-on').value = r.due_on || today();
-    $('reply-channel').value = ['Email', 'WhatsApp', 'Phone'].includes(r.details.reply) ? r.details.reply : 'Other';
+    const channel = r.details.reply === 'A call' ? 'Phone' : r.details.reply;
+    $('reply-channel').value = ['Email', 'WhatsApp', 'Phone'].includes(channel) ? channel : 'Other';
     const fields = {
       update: ['status-field', 'note-field'],
       schedule: ['action-field', 'date-field'],
@@ -865,6 +899,13 @@
         'language',
         'market',
         'source_page',
+        'source_type',
+        'source_id',
+        'source_name',
+        'source_path',
+        'source_basis',
+        'service_name',
+        'service_mix',
       ];
       const lines = [fields, ...Array.from(records.values(), (r) => fields.map((k) => r[k] ?? r.details?.[k]))];
       const csv = '\ufeff' + lines.map((line) => line.map(csvCell).join(',')).join('\r\n');

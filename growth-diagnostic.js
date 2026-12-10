@@ -2,6 +2,8 @@
 (() => {
   const page = document.querySelector('[data-gx]');
   if (!page) return;
+  const arabic = new URLSearchParams(location.search).get('lang') === 'ar';
+  const langQuery = arabic ? '&lang=ar' : '';
 
   const $ = (selector, root = page) => root.querySelector(selector);
   const $$ = (selector, root = page) => [...root.querySelectorAll(selector)];
@@ -47,7 +49,7 @@
       acts: [['Put one clear call to action above the fold on your most-visited page.', 'Add a WhatsApp button and make one person responsible for replies every working day.', 'Place real proof (reviews, client logos, a result) next to every call to action.'],
         ['Watch five recordings of visitors who left without acting and fix the first obstacle you see.', 'Set a same-day reply target for every enquiry and track it for a month.', 'Cut the enquiry form down to the fields you actually use.'],
         ['Run one A/B test on the headline or offer of your highest-traffic landing page.', 'Add an automatic follow-up for leads who go quiet for 48 hours.', 'Build a dedicated landing page for your best-performing campaign.']] },
-    { id: 'content', name: 'Content', long: 'Content & message', service: 'content',
+    { id: 'content', name: 'Content', long: 'Content & message', service: 'creative',
       about: 'Does what you publish help a buyer decide, and does every channel make the same promise?',
       diag: ['Content is irregular or mostly promotional, so it rarely helps a buyer decide, and the message shifts by channel.',
         'Useful content exists, but it isn’t mapped to the questions buyers ask right before they choose.',
@@ -231,7 +233,7 @@
     state.step = Math.max(0, Math.min(QUESTIONS.length - 1, step));
     viewingShared = false;
     show('quiz');
-    history.replaceState(null, '', `${location.pathname}?goal=${encodeURIComponent(state.goal)}`);
+    history.replaceState(null, '', `${location.pathname}?goal=${encodeURIComponent(state.goal)}${langQuery}`);
     paint();
     card.classList.remove('is-out', 'is-back');
     card.classList.add('is-in');
@@ -383,7 +385,7 @@
     };
     sync();
 
-    const shareUrl = `${location.origin}/growth-diagnostic/?r=${code}`;
+    const shareUrl = `${location.origin}/growth-diagnostic/?r=${code}${langQuery}`;
     report = {
       share: shareUrl,
       text: [`Marketing check-up: ${overall}/100 (${tier.name})`, `Goal: ${goalInfo.label}`, '', ...DOMAINS.map((domain, i) => `${domain.name}: ${scores[i]}/100 (${levelFor(scores[i])})`), '', `Fix first: ${lever.name}. ${lever.acts[leverBand][0]}`, '', '30-day plan', ...weeks.flatMap((week) => [`${week.label}: ${week.title}`, ...week.items.map((item) => `  - ${item}`)]), '', `Full result: ${shareUrl}`].join('\n')
@@ -392,12 +394,20 @@
     $('[data-gx-wa]').href = `https://wa.me/?text=${encodeURIComponent(short)}`;
     $('[data-gx-mail]').href = `mailto:?subject=${encodeURIComponent(`My marketing check-up: ${overall}/100`)}&body=${encodeURIComponent(report.text)}`;
 
-    const contact = new URLSearchParams({ service: lever.service, goal: goalInfo.value, diagnostic: `${overall}/100 (${tier.name}). Fix first: ${lever.long} (${lever.score}). Then: ${second.long} (${second.score}). Full result: ${shareUrl}` });
-    $('[data-gx-contact]').href = `/contact/?${contact}`;
-    contact.set('diagnostic', `${overall}/100 (${tier.name}). I'd like help with ${lever.long.toLowerCase()} (${lever.score}/100). Full result: ${shareUrl}`);
-    $('[data-gx-first-cta]').href = `/contact/?${contact}`;
+    const contact = new URLSearchParams({ from: '/growth-diagnostic/', service: lever.service, goal: goalInfo.value, diagnostic: `${overall}/100 (${tier.name}). Fix first: ${lever.long} (${lever.score}). Then: ${second.long} (${second.score}). Full result: ${shareUrl}` });
+    if (arabic) {
+      const topics = {seo:'الظهور في البحث', ads:'الإعلانات المدفوعة', conv:'تحويل زيارات الموقع', content:'المحتوى والرسالة', data:'القياس والتتبّع'};
+      contact.delete('diagnostic');
+      contact.set('draft', `أكملت فحص التسويق وحصلت على ${overall}/100. أودّ مناقشة ${topics[lever.id]} (${lever.score}/100).\nرابط النتيجة: ${shareUrl}`);
+      $('[data-gx-contact]').href = '/ar/contact/?' + contact;
+      $('[data-gx-first-cta]').href = '/ar/contact/?' + contact;
+    } else {
+      $('[data-gx-contact]').href = '/contact/?' + contact;
+      contact.set('diagnostic', `${overall}/100 (${tier.name}). I'd like help with ${lever.long.toLowerCase()} (${lever.score}/100). Full result: ${shareUrl}`);
+      $('[data-gx-first-cta]').href = '/contact/?' + contact;
+    }
 
-    history.replaceState(null, '', `${location.pathname}?r=${code}`);
+    history.replaceState(null, '', `${location.pathname}?r=${code}${langQuery}`);
     scrollTo({ top: 0, behavior: 'auto' });
     $('[data-gx-r-title]').focus({ preventScroll: true });
   }
@@ -416,7 +426,7 @@
     state = { goal: '', answers: Array(QUESTIONS.length).fill(null), step: 0 };
     viewingShared = false;
     persist();
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + (arabic ? '?lang=ar' : ''));
     show('intro');
     refreshResume();
     scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
