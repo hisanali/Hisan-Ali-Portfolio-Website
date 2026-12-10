@@ -1,6 +1,8 @@
 import { Glassworks } from '../world/glassworks';
 import { KiteMeadow } from '../world/kite-meadow';
 import { LilyLanding } from '../world/boating';
+import { SunprintStudio } from '../world/sunprint';
+import { STUDIO } from '../config/sunprint';
 import { DOCK } from '../config/boating';
 import { KITE_CART, KITE_MAST } from '../config/kites';
 import { GLASSWORKS, glassBench } from '../config/glassworks';
@@ -16,7 +18,7 @@ import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
-import { beachSeats, picnicSeats, bedSpots, toiletSpot, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -97,6 +99,7 @@ export class Game {
   readonly glassworks: Glassworks;
   readonly kites: KiteMeadow;
   readonly boating: LilyLanding;
+  readonly studio: SunprintStudio;
   readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
@@ -237,6 +240,7 @@ export class Game {
     this.glassworks = new Glassworks(this,floatLayer);
     this.kites = new KiteMeadow(this,floatLayer);
     this.boating = new LilyLanding(this, floatLayer);
+    this.studio = new SunprintStudio(this, floatLayer);
     this.railway = new GardenRailway(this,floatLayer);
     this.picnic = new BeachPicnic(this);
     this.gardenGames = new GardenGames(this,floatLayer);
@@ -993,7 +997,8 @@ export class Game {
     this.home.leave();
     const benches = siteId === 'beach-benches';
     let landmark: { x: number; z: number } | undefined;
-    if (siteId === 'lily-landing' && this.boating.available) landmark = DOCK;
+    if (siteId === 'sunprint-studio' && this.studio.available) landmark = STUDIO;
+    else if (siteId === 'lily-landing' && this.boating.available) landmark = DOCK;
     else if (siteId === 'windward-kites' && this.kites.available) landmark = KITE_CART;
     else if (siteId === 'ember-glassworks' && this.glassworks.available) landmark = glassBench;
     else if (siteId === 'garden-railway' && this.railway.available) landmark = this.railway.destination();
@@ -1299,6 +1304,14 @@ export class Game {
     this.collision = [...this.street.obstacles];
     if (this.boating.available)
       this.collision.push({ x0: DOCK.x - 3.72, x1: DOCK.x - 1.51, z0: 26.57, z1: 27.65 });
+    if (this.studio.available) {
+      const {x,z} = STUDIO;
+      this.collision.push(
+        {x0:x-3.28,x1:x+3.28,z0:z-1.38,z1:z-.98},
+        {x0:x+3.13,x1:x+4.74,z0:z+.96,z1:z+2.08},
+        {x0:x-.79,x1:x,z0:z+3.55,z1:z+4.24},
+      );
+    }
     if (this.kites.available) {
       const {x,z}=KITE_CART;
       this.collision.push({x0:x-1.41,x1:x+1.41,z0:z-.60,z1:z+.72},
@@ -1361,7 +1374,8 @@ export class Game {
     if (!this.input.enabled || p.unavailable || this.room?.restPending) return;
     const occupied=friend.restSpot;
     if (!occupied || occupied.kind==='toilet') return;
-    const spots=occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : beachSeats;
+    if (occupied.kind === 'portrait' && (!this.studio.available || p.cycling || p.stack.count || p.kite)) return;
+    const spots=occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
     return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
   }
 
@@ -1798,6 +1812,7 @@ export class Game {
     this.glassworks.draw(this.chars);
     this.kites.draw(this.chars, dt);
     this.boating.draw(this.chars);
+    this.studio.draw(this.chars, dt);
     this.street.lawn.draw(this.chars, this.player.x, this.player.z, filmTime);
     this.street.beachLife?.picnic.draw(this.picnic.served,dt);
     const bathers = this.street.beachLife?.draw(this.chars, this.player.x, this.player.z, filmTime);
@@ -1808,7 +1823,7 @@ export class Game {
     const activeRest = this.player.restSpot;
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
     const picnic = this.picnic.prompt();
-    this.restButton.hidden = (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
+    this.restButton.hidden = activeRest?.kind === 'portrait' || (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
     if (!this.restButton.hidden) {
       const title = activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
       if (this.restButton.textContent!==title) this.restButton.textContent=title;

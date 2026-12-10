@@ -469,3 +469,25 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
   margin-inline-start: auto; padding: 7px 12px; min-height: 40px;
   border-radius: 12px; background: #246866; color: white; font: inherit; font-size: 13px;
 }
+
+.sunprint-controls {
+  position: absolute; bottom: max(13px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.sunprint-controls[hidden], .sunprint-controls button[hidden] { display: none; }
+.sunprint-controls button, .sunprint-dialog button, .sunprint-dialog a {
+  border: 1px solid #ffffff60; border-radius: 1.25rem; padding: .52em .84em; min-height: 40px;
+  background: #355948f0; color: #fff8e8; font: inherit; font-weight: 750; pointer-events: auto; touch-action: manipulation;
+}
+.sunprint-controls button:nth-child(2) { background: #f5e9d2f5; color: #29483e; border-color: #917f63; }
+.sunprint-controls button:last-child, .sunprint-dialog button { background: #39453df2; }
+.sunprint-controls button:disabled { color: #f7ecd1; background: #516153; }
+.sunprint-dialog {
+  width: min(560px, calc(100vw - 26px)); max-height: calc(100dvh - 28px); overflow: auto;
+  box-sizing: border-box; padding: 11px; background: #fbf2e1; border: 1px solid #d2b994;
+  border-radius: 12px; color: #28483a; box-shadow: 0 10px 36px #192c2360;
+}
+.sunprint-dialog::backdrop { background: #16251ed6; }
+.sunprint-dialog img { display: block; width: 100%; max-height: 68dvh; object-fit: contain; }
+.sunprint-dialog > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+.sunprint-dialog a { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }

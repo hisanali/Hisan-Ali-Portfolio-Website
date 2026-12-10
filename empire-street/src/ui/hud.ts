@@ -538,6 +538,11 @@ export class Hud {
           <div class="row-sub">Row together on the pond opposite Volt House.</div></div>
           <button class="buy go" data-act="travel" data-id="lily-landing" aria-label="Visit Lily Landing">${ICON.go}</button></div>`;
       }
+      if (g.studio.available) {
+        html += `<div class="row"><div class="row-main"><div class="row-title">Sunprint Studio</div>
+          <div class="row-sub">Pose for a garden postcard opposite Starlight Cinema.</div></div>
+          <button class="buy go" data-act="travel" data-id="sunprint-studio" aria-label="Visit Sunprint Studio">${ICON.go}</button></div>`;
+      }
       this.carRows = '';
       title = 'World Map';
       {

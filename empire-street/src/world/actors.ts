@@ -177,7 +177,7 @@ export class Actor {
     const old = this.restSpot;
     this.restSpot = spot;
     this.lying = spot?.kind === 'bed';
-    this.sitting = !!spot && !this.lying;
+    this.sitting = !!spot && !this.lying && spot.kind !== 'portrait';
     if (spot) {
       this.x = spot.x; this.y = spot.y; this.z = spot.z; this.rot = spot.rot;
       this.stride = this.hop = 0;
@@ -190,6 +190,8 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     if (visible) {
       const atPicnic = this.restSpot?.kind === 'picnic';
+      if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
+      pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : undefined;
       if (atPicnic) this.phase += dt*1.55;
       pose.groundSit = pose.picnicSnack = atPicnic || undefined;
       pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;

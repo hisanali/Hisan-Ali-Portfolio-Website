@@ -1,10 +1,11 @@
 import { HOME } from './home';
 import { picnicMat } from './picnic';
+import { STUDIO, STUDIO_MARKS } from './sunprint';
 
 export interface RestSpot {
   id: string;
   group: string;
-  kind: 'beach' | 'picnic' | 'bed' | 'toilet';
+  kind: 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait';
   label: string;
   x: number;
   y: number;
@@ -62,14 +63,20 @@ export const toiletSpot: RestSpot = {
   exitX: HOME.hx1 - 1.78,
   exitZ: -8.35,
 };
-export const sharedSpots = [...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot];
+export const portraitSpots: RestSpot[] = STUDIO_MARKS.map((dx, i) => ({
+  id: 'sunprint-' + i, group: 'sunprint', kind: 'portrait', label: 'Pose for postcard',
+  x: STUDIO.x + dx, z: STUDIO.z, y: 0, rot: -.11 * dx,
+  exitX: STUDIO.x + dx, exitZ: STUDIO.z + 1.15,
+}));
+export const sharedSpots = [...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots];
 export const restById = (id: unknown) => sharedSpots.find((spot) => spot.id === id);
 export const onBeachSeat = (x: number, z: number) =>
   Math.abs(z - beachBenchZ) < 0.035 && beachSeats.some((seat) => Math.abs(seat.x - x) < 0.035);
 
-export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'beach' || s.kind === 'picnic' ? 0 : HOME.storey, z: s.exitZ });
+export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
 
 export function canReachSpot(p: { x: number; y: number; z: number }, s: RestSpot) {
+  if (s.kind === 'portrait') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.85;
   if (s.kind === 'picnic') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
   if (s.kind === 'beach') return Math.abs(p.y) < 0.5 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
   if (p.y < HOME.storey - 0.24 || p.y > HOME.storey + 0.9) return false;

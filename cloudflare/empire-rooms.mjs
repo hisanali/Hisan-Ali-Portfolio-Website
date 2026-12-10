@@ -2,6 +2,8 @@ import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, 
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { RoomBoat } from './empire-boating.mjs';
+import { RoomStudio } from './empire-sunprint.mjs';
+import { poseMark } from '../empire-street/src/config/sunprint.ts';
 import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picnic.ts';
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
@@ -48,6 +50,7 @@ export class EmpireRoom {
     this.sql = ctx.storage.sql;
     this.railway = new RoomRailway(this);
     this.boat = new RoomBoat(this);
+    this.studio = new RoomStudio(this);
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
@@ -245,6 +248,10 @@ export class EmpireRoom {
         if (!this.picnicState().served || player.pose.cycling ||
             this.sockets().some(p => p.deserializeAttachment().car?.guest === player.number))
           return send(socket,{type:'restBusy', request:event.request});
+      } else if (requested.kind === 'portrait') {
+        if (!player.sunprint || player.pose.cycling || player.kite ||
+            this.sockets().some(p => p.deserializeAttachment().car?.guest === player.number))
+          return send(socket,{type:'restBusy',request:event.request});
       } else if (requested.kind !== 'beach') {
         const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
         const built = world && JSON.parse(world).home?.built;
@@ -261,6 +268,7 @@ export class EmpireRoom {
     const pose = spot ? {x:spot.x,y:spot.y,z:spot.z,rot:spot.rot,stride:0}
       : old ? {...player.pose,...restExit(old),stride:0} : player.pose;
     socket.serializeAttachment({...player, rest:spot?.id, pose});
+    if (spot?.kind === 'portrait' || old?.kind === 'portrait') this.studio.changed();
     this.broadcast({type:'rest',number:player.number,id:spot?.id ?? null,pose,request:event.request});
     // Older clients still receive an ordinary position at the occupied seat.
     if (pose) this.broadcast({type:'pose',number:player.number,pose,rest:spot?.id},socket);
@@ -332,6 +340,7 @@ export class EmpireRoom {
           return s.close(PLAYER_CONNECTED, 'Your player is still connected. You can continue in this window.');
         // Fence first. Delayed saves and close events from this socket must not affect its successor.
         previous.serializeAttachment({ retired: true });
+        if (poseMark(prior.rest) >= 0) this.studio.changed();
         previous.close(SESSION_MOVED, 'You continued in another window.');
         if (prior.railway) this.railway.sync();
         if (prior.boatSeat) this.boat.sync();
@@ -358,7 +367,7 @@ export class EmpireRoom {
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
         number, profile, host, pose, car, houseBays, bayOrder, boatSeat, boating,
-        homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true,
+        homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
         glassworks: m.glassworks === true, glassSales: m.glassSales === true,
         railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now()
       });
@@ -368,12 +377,14 @@ export class EmpireRoom {
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
       send(s, { type: 'welcome', number, host, picnic, boating: boating ? this.boat.sync() : undefined,
+        sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
     if (!a.number) return;
+    if (m.type === 'sunprint' && a.sunprint) return this.studio.act(s, a, m);
     if (m.type === 'boating' && a.boating) return this.boat.act(s, m);
     if (a.boatSeat && ['pose','railway','kite','glassworks','homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
     if (m.type === 'kite' && a.kiteMeadow) return this.kiteAction(s, a, m.action);
@@ -417,6 +428,7 @@ export class EmpireRoom {
       this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(saved), a.number);
       this.releaseSeats(a.number);
       s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose, braking: undefined, rest: undefined });
+      if (poseMark(a.rest) >= 0) this.studio.changed();
       this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
@@ -430,6 +442,7 @@ export class EmpireRoom {
       const spot = restById(a.rest);
       const rest = spot && Math.hypot(x-spot.x,z-spot.z,y-spot.y)<.08 ? spot.id : undefined;
       s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car, rest });
+      if (rest !== a.rest && spot?.kind === 'portrait') this.studio.changed();
       if (a.kite && (!onKiteLawn(pose) || pose.cycling || water || car?.driving || rest)) this.setKite(s, undefined);
       this.broadcast({ type: 'pose', number: a.number, pose, braking, water, rest }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
@@ -517,6 +530,7 @@ export class EmpireRoom {
     }
     this.railway.sync();
     this.boat.sync();
+    this.studio.changed();
   }
   webSocketClose(s, code, reason) {
     if (s.readyState === WebSocket.CLOSING && code !== 1006) {
@@ -528,6 +542,7 @@ export class EmpireRoom {
     // A closing socket can disappear from the live set before its close callback runs.
     const remaining = this.sockets().filter(peer => peer !== s);
     s.serializeAttachment({ retired: true });
+    if (poseMark(data.rest) >= 0) this.studio.changed();
     if (remaining.some(peer => peer.deserializeAttachment().number === data.number)) return;
     if (data.railway) this.railway.sync();
     if (data.boatSeat) this.boat.sync();

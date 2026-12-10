@@ -409,6 +409,7 @@ export interface Pose {
   reach?: number;
   row?: number;
   rowSide?: number;
+  wave?: number;
   heldItem?: ItemKind;
   paperParcel?: boolean;
   picnicBag?: boolean;
@@ -444,12 +445,12 @@ export interface Pose {
 export class CharacterRenderer {
   private meshes = new Map<PartName, THREE.InstancedMesh>();
 
-  constructor(private scene: THREE.Scene, private capacity = 128) {}
+  constructor(private scene: THREE.Scene, private capacity = 128, private material = MAT.instancedVC) {}
 
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
-    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : MAT.instancedVC, this.capacity * part.per);
+    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : this.material, this.capacity * part.per);
     if (name === 'bikeLamp') {
       const levels = new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1);
       mesh.geometry.setAttribute('brakeGlow', levels.setUsage(THREE.DynamicDrawUsage));
@@ -672,6 +673,11 @@ export class CharacterRenderer {
         const armDown = UPPER + forearm * Math.cos(elbow);
         splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
         upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
+      } else if (pose.wave) {
+        const raised = side === pose.wave;
+        upper = raised ? -2.20 + .045 * sw : -.13;
+        elbow = raised ? -.83 - .14 * cw : -.27;
+        splay = side * (raised ? .68 + .095 * sw : .10);
       } else if (pose.row !== undefined) {
         const outer = side === pose.rowSide;
         upper = outer ? -1.28 + 1.94 * pose.row : -.56 + .25 * pose.row;

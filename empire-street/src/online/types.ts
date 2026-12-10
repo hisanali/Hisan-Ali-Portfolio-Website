@@ -6,6 +6,7 @@ import type { SaveData } from '../core/state';
 import type { CharacterRenderer } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
 import type { BoatState } from '../config/boating';
+import type { StudioState } from '../config/sunprint';
 import type { Profile } from './avatar';
 import type { Reaction } from './reactions';
 
@@ -37,6 +38,7 @@ export interface Member {
 }
 export interface Welcome {
   boating?: { state: BoatState; now: number };
+  sunprint?: { state: StudioState; now: number };
   kiteMeadow?: boolean;
   glassSales?: boolean;
   glassworks?: {state: import('../config/glassworks').GlassState; now:number};

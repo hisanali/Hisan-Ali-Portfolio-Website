@@ -75,6 +75,8 @@ try {
     follow('walk across the street and onto the Lily Landing pier',[[225.55,6.8],[225.55,16.4],[225.55,27],[225.55,31.28]],false);
     follow('drive to the Lily Landing bank',[[225.55,6.8],[225.55,16.4],[225.55,25.6]],true);
     follow('a car saved on the former lawn can drive back onto land',[[227.6,35.2],[237.6,35.2],[239.2,35.2]],true);
+    follow('walk from the cinema crossing to the portrait marks',[[250.95,6.8],[250.95,16.4],[250.95,33.6],[254.61,33.6]],false);
+    follow('drive up beside the open-air camera studio',[[250.95,6.8],[250.95,16.4],[250.95,31.4]],true);
     follow('open lawn beyond old garden edge',[[91.8,28],[91.8,38],[96.5,38]],true);
     const shop = g.sites.find(s => s.def.id === 'coffee');
     const block = (name,x,z,rot=0) => {
@@ -86,6 +88,7 @@ try {
     block('shop rear base',shop.x0+5,-shop.depth-2);
     block('pool',-33,-8.8);
     block('Lily Landing open pond',227.6,35.2);
+    block('Sunprint camera tripod',254.8,37);
     block('open water',275,-27);
     block('family picnic',258.2,-21.1);
     block('beach bench',273.8,-21.5);

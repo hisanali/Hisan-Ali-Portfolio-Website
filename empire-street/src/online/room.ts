@@ -98,6 +98,10 @@ export class OnlineRoom {
   get glassSalesAvailable() { return this.entry.welcome.glassSales === true; }
   get kitesAvailable() { return this.entry.welcome.kiteMeadow === true; }
   get boatingAvailable() { return !!this.entry.welcome.boating; }
+  get sunprintAvailable() { return !!this.entry.welcome.sunprint; }
+  sunprintAction(action: 'start' | 'develop', revision: number, night?: boolean) {
+    this.send({type:'sunprint',action,revision,night});
+  }
   boatAction(action: BoatAction, heading?: number) {
     if (action === 'board') this.sendPose(true);
     this.send({ type: 'boating', action, heading });
@@ -141,6 +145,7 @@ export class OnlineRoom {
     };
     for (const m of this.entry.welcome.players) this.add(m);
     if (this.entry.welcome.boating) game.boating.receive(this.entry.welcome.boating);
+    if (this.entry.welcome.sunprint) game.studio.receive(this.entry.welcome.sunprint);
     if (this.entry.welcome.glassworks) game.glassworks.receive(this.entry.welcome.glassworks);
     if (this.entry.welcome.railway) game.railway.receive(this.entry.welcome.railway);
     if (this.entry.welcome.picnic) game.picnic.receive(this.entry.welcome.picnic);
@@ -167,6 +172,7 @@ export class OnlineRoom {
       this.lastReceived = performance.now();
       const m = JSON.parse(e.data);
       if (m.type === 'boating') { game.boating.receive(m); return; }
+      if (m.type === 'sunprint') { game.studio.receive(m); return; }
       if (m.type === 'kite') {
         const actor = this.members.get(m.number)?.actor;
         if (actor) game.kites.receive(actor, m.kite ?? undefined, m.note);
@@ -891,7 +897,7 @@ export class OnlineRoom {
           const label = tag.firstElementChild as HTMLButtonElement;
           const name = this.members.get(n)!.info.profile.name;
           const beside = this.game.spotBeside(actor);
-          const hint = beside ? (beside.kind==='bed' ? 'Lie beside ' : 'Sit beside ') + name : actor.carSeat === 'driver' ? 'Ride with ' + name : actor.cycling && this.entry.welcome.bikeSeats && this.members.get(n)!.info.bikeSeats
+          const hint = beside ? (beside.kind==='bed' ? 'Lie beside ' : beside.kind==='portrait' ? 'Pose with ' : 'Sit beside ') + name : actor.carSeat === 'driver' ? 'Ride with ' + name : actor.cycling && this.entry.welcome.bikeSeats && this.members.get(n)!.info.bikeSeats
             ? 'Ride with ' + name : 'Pass food to ' + name;
           if (label.title !== hint) { label.title = hint; label.setAttribute('aria-label', hint); }
         }

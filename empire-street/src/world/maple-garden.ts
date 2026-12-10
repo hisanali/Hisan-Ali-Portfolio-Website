@@ -1,12 +1,13 @@
 import { ROAD } from '../config/road';
 import { KITE_ENTRANCE } from '../config/kites';
 import { DOCK } from '../config/boating';
+import { STUDIO } from '../config/sunprint';
 import type { GardenPaving } from '../gfx/garden-paving';
 import { flowerDrift, grasses } from '../gfx/garden-planting';
 import { Builder } from '../gfx/builder';
 
 export const gardenBay = { left: 65, right: 75, front: ROAD.far - .15, back: 21.6 };
-export const gardenGates = [0, 26, 61, KITE_ENTRANCE, DOCK.x];
+export const gardenGates = [0, 26, 61, KITE_ENTRANCE, DOCK.x, STUDIO.x - 4.25];
 export const gardenClearances: [number, number][] = [
   ...gardenGates.map(x => [x - 1.8, x + 1.8] as [number, number]),
   [gardenBay.left - .6, gardenBay.right + .6],
