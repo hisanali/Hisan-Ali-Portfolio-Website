@@ -182,7 +182,7 @@
           document.querySelector('[data-google="' + key + '"]').textContent = value === null ? '—' : count.format(value);
           document.querySelector('[data-change="' + key + '"]').textContent = change(value, reading(datasets[source.previous], key));
         }
-        periodLabel.textContent = shortDate(range.startDate) + ' – ' + shortDate(range.endDate, true) + (current.thresholded ? ' · Limited data' : '');
+        periodLabel.textContent = (source.id === 'ga' ? 'GA4 · ' : '') + shortDate(range.startDate) + ' – ' + shortDate(range.endDate, true) + (current.thresholded ? ' · Limited data' : '');
       }
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -201,7 +201,7 @@
       const visitors = reading(datasets.realtime, 'activeUsers');
       if (visitors === null) throw new Error();
       $('live-users').textContent = count.format(visitors);
-      $('live-note').textContent = 'GA4 · last 30 minutes';
+      $('live-note').textContent = 'Last 30 min · GA4';
     } catch {
       $('live-users').textContent = '—';
       $('live-note').textContent = 'Live data unavailable';

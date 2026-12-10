@@ -21,8 +21,8 @@ test('public script is injected once and works on pages without shared shell',()
  assert.ok(withSiteActivity('<!doctype html><html><title>Tool</title></html>').includes('site-activity.js'));
  assert.equal(withSiteActivity('<footer>Fragment</footer>'), '<footer>Fragment</footer>');
 });
-function browser(path='/gcc/', consent=false, referrer='') {
- const listeners={},events=[];const win={dataLayer:[],addEventListener:()=>{}};
+function browser(path='/gcc/', consent=false, referrer='', navigation='navigate') {
+ const listeners={},events=[];const win={dataLayer:[],performance:{getEntriesByType:()=>[{type:navigation}]},addEventListener:()=>{}};
  const storage=()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}});
  const context={window:win,document:{referrer,readyState:'loading',hidden:false,addEventListener:(type,fn)=>listeners[type]=fn},sessionStorage:storage(),localStorage:{...storage(),getItem:()=>consent?JSON.stringify({allowed:true,at:Date.now()}):null},location:{pathname:path,href:'https://hisanali.com'+path,origin:'https://hisanali.com'},innerWidth:1000,crypto:{randomUUID},URL,URLSearchParams,Blob,navigator:{userAgent:"Chrome/130 Mac",language:"en"},setInterval:()=>{},fetch:async(_,init)=>{events.push(...JSON.parse(init.body).events);return {ok:true}}};
  vm.runInNewContext(readFileSync('site-activity.js','utf8'),context);
@@ -100,4 +100,19 @@ test('diagnostic sharing and other recipients never produce owner-contact events
    assert.equal(sanitizeEvent(receipt).metadata.contact_scope,'owner');
  }
  assert.ok(!JSON.stringify(b.win.dataLayer).includes('private'));
+});
+
+test('visit alerts flag a fresh public landing without adding an anonymous visitor identifier', async () => {
+  for (const [referrer, navigation, expected] of [
+    ['', 'navigate', true], ['https://search.example/', 'navigate', true],
+    ['https://hisanali.com/about/', 'navigate', false], ['', 'reload', false], ['', 'back_forward', false],
+  ]) {
+    const b = browser('/contact/', false, referrer, navigation);
+    await new Promise(setImmediate);
+    assert.equal(b.events[0].visit_start === true, expected);
+    assert.equal(b.events[0].session_id, undefined);
+    b.listeners.click({target:{closest:()=>anchor('/')}});
+    await new Promise(setImmediate);
+    assert.equal(b.events.at(-1).visit_start, undefined);
+  }
 });

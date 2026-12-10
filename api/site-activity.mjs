@@ -41,7 +41,10 @@ async function database(rpc, body) {
   if (!response.ok) throw new Error("Activity storage is temporarily unavailable.");
   return response.json();
 }
-async function collectActivity(request) {
+function collectActivity(request) {
+  return collectActivityAndNotify(request);
+}
+async function collectActivityAndNotify(request, onVisits) {
   const origin = request.headers.get("origin"), ownOrigin = new URL(request.url).origin;
   const allowed = origin === "https://hisanali.com" || origin === "https://www.hisanali.com" || process.env.NODE_ENV !== "production" && origin === ownOrigin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || "");
   const response = (data, status) => Response.json(data, { status, headers });
@@ -69,7 +72,12 @@ async function collectActivity(request) {
     text += decoder.decode();
     const data = JSON.parse(text);
     if (!Array.isArray(data.events) || !data.events.length || data.events.length > 20) return response({ error: "Invalid events." }, 400);
-    const events = data.events.map(sanitizeEvent).filter(Boolean);
+    const visits = /* @__PURE__ */ new Set();
+    const events = data.events.map((input) => {
+      const row = sanitizeEvent(input);
+      if (row?.event_name === "page_view" && input.visit_start === true) visits.add(String(row.session_id || row.id));
+      return row;
+    }).filter(Boolean);
     if (!events.length) return response({ error: "No valid events." }, 400);
     for (const event of events) if (event) {
       event.metadata.environment = origin?.startsWith("http://") ? "local-preview" : "production";
@@ -85,6 +93,7 @@ async function collectActivity(request) {
       }
     }
     await database("portfolio_record_activity", { items: events });
+    if (visits.size) onVisits?.([...visits]);
     return response({ received: events.length }, 202);
   } catch (error) {
     return response({ error: error instanceof SyntaxError ? "Invalid JSON." : "Activity collection is temporarily unavailable." }, error instanceof SyntaxError ? 400 : 503);

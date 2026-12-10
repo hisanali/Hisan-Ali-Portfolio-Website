@@ -21,6 +21,7 @@
     "build:foundry": "esbuild work/foundry/src/main.js --bundle --minify --format=iife --target=es2020 --outfile=work/foundry/foundry.bundle.js"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0",
     "@supabase/supabase-js": "2.112.4",
     "clsx": "^2.0.0",
     "gray-matter": "^4.0.3",

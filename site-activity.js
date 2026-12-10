@@ -20,7 +20,7 @@
   if (preference?.allowed && Date.now()-preference.at < 180*86400000) startSession();
   function interaction() {
     const expired=Date.now()-lastInteraction>1800000;lastInteraction=Date.now();
-    if(session&&expired){try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem('portfolio-journey-entry');}catch{}entry=null;startSession();pageId=crypto.randomUUID();lastTick=Date.now();maxScroll=0;emit('page_view',{label:'New visit after inactivity'});}
+    if(session&&expired){try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem('portfolio-journey-entry');}catch{}entry=null;startSession();pageId=crypto.randomUUID();lastTick=Date.now();maxScroll=0;emit('page_view',{label:'New visit after inactivity', visitStart:true});}
   }
   const context = () => {
     const ua = navigator.userAgent;
@@ -58,6 +58,7 @@
   }
   function emit(event, detail = {}) {
     const item = { id: crypto.randomUUID(), event, occurred_at: new Date().toISOString(), page: page(), label: scrub(detail.label), target: detail.target || '', area: detail.area || 'content', device: device(), ...(session ? {consent:true, session_id:session,page_id:pageId,metadata:{...context(),...detail.metadata}} : {}) };
+    if (event === 'page_view' && detail.visitStart) item.visit_start = true;
     if (detail.ownerContact) item.contact_scope = 'owner';
     touch();
     if (queue.length < 100) queue.push(item);
@@ -129,7 +130,17 @@
     emit('form_submit', { label: 'Form submission attempt', area: 'form' });
   }, true);
   document.addEventListener('portfolio:lead-submitted', () => emit('lead_form', { label: 'Contact brief sent', area: 'form' }));
-  emit('page_view', { label: 'Page opened' });
+  // A public landing can be recognized without storing an identifier on the visitor's device.
+  function arrival() {
+    const navigation = window.performance?.getEntriesByType('navigation')[0];
+    if (navigation && navigation.type !== 'navigate') return false;
+    try {
+      return !document.referrer || new URL(document.referrer).origin !== location.origin;
+    } catch { return false; }
+  }
+  const opened = () => emit('page_view', { label: 'Page opened', visitStart: arrival() });
+  if (document.prerendering) document.addEventListener('prerenderingchange', opened, {once: true});
+  else opened();
   window.addEventListener('popstate', () => emit('page_view', { label: 'Page opened' }));
   setInterval(flush, 3000);
   const tick = (exit = false) => {

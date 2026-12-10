@@ -29,60 +29,14 @@
   font-size: 12px;
   color: var(--muted);
 }
-.work-grid {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 12px;
-}
-.work-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-content: center;
-  gap: 2px;
-  text-decoration: none;
-  border-radius: 12px;
-  padding: 18px 22px;
-  color: inherit;
-  border: 1px solid var(--line);
-  min-height: 135px;
-}
-.work-card > span:not(.work-icon) {
-  font: 530 16px var(--display);
-}
-.work-icon {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-  align-self: start;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-.work-card strong,
 .performance-grid strong {
   font: 620 46px/1.05 var(--display);
   letter-spacing: -0.055em;
-}
-.work-card small {
-  font-size: 12px;
 }
 .replies {
   background: #283976;
   color: #fff;
   border-color: transparent;
-}
-.due {
-  background: var(--wash);
-  color: var(--blue);
-}
-.work-card:hover .work-icon {
-  background: #ffffff20;
-}
-.work-card:hover small {
-  text-decoration: underline;
 }
 .performance-grid {
   display: grid;
@@ -250,38 +204,9 @@
   .report-subhead h2 {
     font-size: 20px;
   }
-  .work-grid,
   .performance-grid,
   .report-directory {
     gap: 8px;
-  }
-  .work-card {
-    padding: 12px;
-    min-height: 128px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .work-icon {
-    position: absolute;
-    right: 9px;
-    top: 9px;
-    border: 0;
-    width: 17px;
-    height: 17px;
-  }
-  .work-icon .icon {
-    width: 14px;
-  }
-  .work-card > span:not(.work-icon) {
-    font-size: 14px;
-    padding-right: 12px;
-  }
-  .work-card strong {
-    font-size: 39px;
-  }
-  .work-card small {
-    margin-top: auto;
   }
   .performance-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -314,7 +239,7 @@
   #results-title + span { text-align: end; }
 }
 
-.overview-controls, .signal-panel h3 {
+.overview-controls {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -331,12 +256,6 @@
 .section-link { color: var(--blue); font-weight: 550; text-decoration: none; }
 .section-link:hover { text-decoration: underline; }
 .live-card { background: var(--panel); }
-.live-card .work-icon { color: var(--blue); }
-.signal-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 .signal-panel {
   min-width: 0;
   padding: 18px 20px 12px;
@@ -344,8 +263,6 @@
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.signal-panel h3 { margin: 0; font: 600 17px/1.2 var(--display); }
-.signal-panel h3 .icon { color: var(--blue); }
 .signal-readings {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -373,18 +290,9 @@
   .overview-controls button { width: 42px; padding: 0; justify-content: center; }
   .overview-controls button span { display: none; }
   .overview-controls select { font-size: 13px; padding-inline: 6px; }
-  .work-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .work-card { min-height: 102px; }
-  .work-card.live-card { grid-column: 1/-1; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 50px; }
-  .live-card .work-icon { position: static; }
-  .live-card strong { font-size: 25px; }
-  .live-card small { margin: 0 0 0 auto; }
-  .live-card > span:not(.work-icon) { padding: 0; }
-  .signal-grid { grid-template-columns: minmax(0,1fr); gap: 8px; }
   .signal-panel { padding: 12px 14px 9px; }
   .signal-readings { margin: 8px 0; }
   .signal-metric strong { font-size: 29px; }
-  .signal-panel h3 { font-size: 15px; }
   .signal-period { padding-top: 6px; font-size: 11px; }
 }
 
@@ -412,4 +320,59 @@
 @media (max-width: 390px) {
   .reports-head { flex-wrap: wrap; }
   .overview-list { padding-inline: 10px; }
+}
+
+.glance-grid, .overview-focus { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.glance-card { min-width: 0; display: grid; gap: 3px; padding: 15px 19px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; }
+.glance-card.replies { border-color: transparent; color: white; }
+.glance-card > span { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.glance-card > strong { font: 620 clamp(32px,4vw,48px)/1.08 var(--display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.glance-card > small { font-size: 12px; }
+.glance-card .icon, .due-link .icon { width: 17px; height: 17px; }
+.glance-card:hover small, .due-link:hover span { text-decoration: underline; }
+.overview-focus { align-items: start; margin-block: 12px 20px; }
+.traffic-head, .due-link, .visit-settings summary { display: flex; align-items: center; gap: 8px; }
+.traffic-head { justify-content: space-between; flex-wrap: wrap; }
+.traffic-head span, .visit-settings summary > span { font-size: 12px; color: var(--muted); }
+.traffic-head h2, .search-summary h2 { font: 620 20px/1.15 var(--display); letter-spacing: -.035em; margin: 0; }
+.traffic-summary .signal-period, .search-summary .signal-period { margin: 0; }
+.priority-enquiries { grid-column: 2; grid-row: 1 / 3; min-width: 0; }
+.priority-enquiries .report-subhead, .overview-lists .report-subhead { margin-top: 0; }
+.due-link { min-height: 44px; color: var(--blue); text-decoration: none; padding: 4px 2px; }
+.due-link b { margin-inline-start: auto; }
+.visit-settings { grid-column: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.visit-settings summary { list-style: none; min-height: 44px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.visit-settings summary::-webkit-details-marker { display: none; }
+.visit-settings summary svg { width: 18px; height: 18px; color: var(--blue); }
+.visit-settings summary > span { margin-left: auto; }
+.visit-settings > div { border-top: 1px solid var(--line); padding: 12px 14px; }
+.visit-settings p { margin: 0; font-size: 14px; }
+.visit-settings button { min-height: 44px; margin-top: 8px; }
+.visit-settings [hidden] { display: none; }
+.overview-lists { align-items: start; }
+@media(max-width: 735px) {
+  .glance-grid { gap: 8px; }
+  .glance-card { padding: 10px 12px; }
+  .glance-card > span { font-size: 14px; }
+  .glance-card > small { font-size: 11px; }
+  .overview-focus { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .traffic-summary.signal-panel { padding: 10px 13px; }
+  .traffic-head h2, .search-summary h2 { font-size: 18px; }
+  .traffic-head span { font-size: 11px; }
+  .priority-enquiries .report-subhead { margin-bottom: 6px; }
+  .overview-list a { min-height: 54px; }
+  .overview-lists { gap: 15px; }
+}
+
+@media (max-width: 390px) {
+  .reports-head { flex-wrap: nowrap; gap: 6px; margin: 9px 0; }
+  .reports-head h1 { font-size: clamp(27px,8.5vw,33px); }
+  .glance-card { padding: 8px 10px; }
+  .traffic-summary .signal-readings { margin: 5px 0; }
+  .traffic-summary .signal-metric { gap: 2px; }
+  .traffic-summary .signal-metric small { font-size: 11px; }
+  .overview-focus { gap: 8px; margin-top: 8px; }
+  .priority-enquiries .row-timing { max-width: 62px; font-size: 11px; }
+  .priority-enquiries .row-copy b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .priority-enquiries .row-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

@@ -7,8 +7,8 @@
   ],
   "workers_dev": false,
   "preview_urls": false,
-  "durable_objects": { "bindings": [{ "name": "EMPIRE_ROOMS", "class_name": "EmpireRoom" }, { "name": "LAWHA_DESIGNS", "class_name": "LawhaDesign" }] },
-  "migrations": [{ "tag": "empire-rooms-v1", "new_sqlite_classes": ["EmpireRoom"] }, { "tag": "lawha-designs-v1", "new_sqlite_classes": ["LawhaDesign"] }],
+  "durable_objects": { "bindings": [{ "name": "EMPIRE_ROOMS", "class_name": "EmpireRoom" }, { "name": "LAWHA_DESIGNS", "class_name": "LawhaDesign" }, { "name": "VISIT_ALERTS", "class_name": "VisitAlerts" }] },
+  "migrations": [{ "tag": "empire-rooms-v1", "new_sqlite_classes": ["EmpireRoom"] }, { "tag": "lawha-designs-v1", "new_sqlite_classes": ["LawhaDesign"] }, { "tag": "visit-alerts-v1", "new_sqlite_classes": ["VisitAlerts"] }],
   "assets": {
     "directory": ".vercel/site-static",
     "binding": "ASSETS",

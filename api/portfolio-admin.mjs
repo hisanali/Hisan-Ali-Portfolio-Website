@@ -1,3 +1,34 @@
+// app/insights/visit-worker.ts
+var visitWorker = `
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data?.json() || {}; } catch {}
+  const test = data.kind === 'test';
+  event.waitUntil(self.registration.showNotification(test ? 'Visit alerts are working' : 'New website visit', {
+    body: test ? 'This device can receive live activity alerts.' : 'Someone opened hisanali.com. Tap to see live activity.',
+    icon: '/insights/admin-192.png',
+    tag: test ? 'visit-alert-test' : 'visit-' + (data.id || Date.now())
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const live = new URL('/admin/?view=report&report=live', self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    for (const page of windows) {
+      if (!page.url.startsWith(self.location.origin + '/admin/')) continue;
+      try {
+        const target = page.url === live ? page : await page.navigate(live);
+        if (target) { await target.focus(); return; }
+      } catch {}
+    }
+    await self.clients.openWindow(live);
+  })());
+});
+`;
+
 // app/insights/report-directory.ts
 var reportGroups = [
   {
@@ -1638,20 +1669,20 @@ function overviewShell(mode) {
   ).join("");
   const metric = (key, label, report) => `<a class="signal-metric" data-investigate href="${reportHref(report, demo)}"><span>${label} <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span><strong data-google="${key}">\u2014</strong><small data-change="${key}"></small></a>`;
   return workspaceStart(mode, "overview") + `
-<div class="reports-head"><h1>Overview</h1><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
-<section aria-labelledby="work-title"><div class="report-subhead"><h2 id="work-title">Right now</h2><a class="section-link" href="/admin/?view=enquiries${suffix}">Open inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
-<div class="work-grid">
-<a class="work-card replies" href="/admin/?view=enquiries&amp;filter=needs-reply${suffix}"><span class="work-icon"><i data-icon="inbox"></i></span><span>Awaiting first reply</span><strong data-metric="unanswered">\u2014</strong><small>Open enquiries <i data-ui-arrow="right" aria-hidden="true"></i></small></a>
-<a class="work-card due" href="/admin/?view=followups${suffix}"><span class="work-icon"><i data-icon="clock"></i></span><span>Follow-ups due</span><strong data-metric="due">\u2014</strong><small>Today and overdue <i data-ui-arrow="right" aria-hidden="true"></i></small></a>
-<a class="work-card live-card" href="${reportHref("live", demo)}"><span class="work-icon"><i data-icon="diagnostic"></i></span><span>Live visitors</span><strong id="live-users">\u2014</strong><small id="live-note">GA4 \xB7 last 30 minutes</small></a>
-</div></section>
+<div class="reports-head"><h1>Overview</h1><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
+<div class="glance-grid" aria-label="Current enquiries and traffic">
+<a class="glance-card replies" href="/admin/?view=enquiries&amp;filter=needs-reply${suffix}"><span><i data-icon="inbox"></i> Enquiries</span><strong data-metric="unanswered">\u2014</strong><small>Awaiting first reply</small></a>
+<a class="glance-card live-card" href="${reportHref("live", demo)}"><span><i data-icon="diagnostic"></i> Live visitors</span><strong id="live-users">\u2014</strong><small id="live-note">Last 30 min \xB7 GA4</small></a>
+</div>
 <p id="report-error" role="status" hidden></p>
-<section aria-labelledby="website-title"><div class="report-subhead"><h2 id="website-title">Website performance</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-grid">
-<section class="signal-panel"><h3><i data-icon="chart"></i>Google Analytics</h3><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
-<section class="signal-panel"><h3><i data-icon="search"></i>Search Console</h3><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
-</div></section>
+<div class="overview-focus">
+<section class="traffic-summary signal-panel" aria-labelledby="traffic-title"><div class="traffic-head"><h2 id="traffic-title">Website traffic</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
+<section class="priority-enquiries" aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Next enquiries</h2><a class="section-link" href="/admin/?view=enquiries${suffix}">Inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
+<a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a></section>
+<details class="visit-settings" id="visit-alerts"><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>Visit alerts<span>Manage</span></summary><div><p id="alerts-status" role="status">Get a notification on this device when a visit starts.</p><button class="secondary" id="alerts-toggle" type="button" hidden>Turn on alerts</button> <button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button></div></details>
+</div>
 <div class="overview-lists">
-<section aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Next enquiries</h2></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div></section>
+<section class="signal-panel search-summary" aria-labelledby="search-title"><h2 id="search-title">Search Console</h2><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
 <section aria-labelledby="top-pages-title"><div class="report-subhead"><h2 id="top-pages-title">Pages bringing enquiries</h2></div><div id="top-pages-list" class="overview-list" aria-busy="true"><p>Loading pages\u2026</p></div><p class="list-footnote" id="top-pages-note"></p></section>
 </div>
 <section aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
@@ -1660,7 +1691,7 @@ function overviewShell(mode) {
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
 <section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
-<span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
+<span role="status" class="sr" id="report-status"></span></main></div><script defer src="/insights/visit-alerts.js"></script></body></html>`;
 }
 
 // app/insights/report-overview.ts
@@ -2660,6 +2691,8 @@ function returnQuery(url) {
 async function GET(request, { params }) {
   const route = (params.path || []).join("/"), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get("demo") === "1";
+  if (route === "visit-worker.js") return new Response(visitWorker, { headers: responseHeaders("application/javascript; charset=utf-8") });
+  if (route === "visit-alerts") return json({ error: session ? "Visit alerts are available on the production website." : "Sign in to manage visit alerts." }, session ? 503 : 401);
   if (!route) {
     const mode = demo ? "demo" : session ? "live" : "login";
     const view = url.searchParams.get("view");
