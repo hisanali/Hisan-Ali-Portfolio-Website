@@ -111,7 +111,7 @@ const through = await walkEast(413, 5);
 check('the player can now walk through the gate', through > 424, `x=${through.toFixed(1)}`);
 await shot('f-gate');
 const far = await walkEast(462, 8);
-check('the street ends past the mall, at the gate to the International Hub', far > 466 && far < 471, `x=${far.toFixed(1)}`);
+check('the pavement runs on past the mall and the International Hub gate; only the shops there stay shut', far > 474, `x=${far.toFixed(1)}`);
 await buildOut('warehouse');
 await gameWait(1);
 check('the mall is for sale once the warehouse is fitted out', await page.evaluate(() => window.__es.sites.find((x) => x.def.id === 'mall').buyAvailable()));
