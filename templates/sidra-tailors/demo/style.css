@@ -244,9 +244,10 @@ html:not(.no-gl) .stage-foot > * { pointer-events: auto; }
 html:not(.no-gl) .caption { padding: 6px 12px; border-radius: 9px; background: rgba(251, 250, 247, 0.72); backdrop-filter: blur(6px); }
 .no-gl .gl, .no-gl .turn, .no-gl .dim { display: none; }
 .dim { position: absolute; left: 0; top: 0; z-index: 2; padding: 3px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
-.turn { position: absolute; left: 50%; top: 30px; padding: 5px 12px; border-radius: 999px; background: rgba(251, 250, 247, 0.72); transform: translateX(-50%); z-index: 2; margin: 0; font-size: 12px; letter-spacing: 0.04em; color: #6b665d; pointer-events: none; transition: opacity 0.4s; }
+.turn { position: absolute; left: 50%; top: auto; bottom: 26px; padding: 5px 12px; border-radius: 999px; background: rgba(251, 250, 247, 0.72); transform: translateX(-50%); z-index: 2; margin: 0; font-size: 12px; letter-spacing: 0.04em; color: #6b665d; pointer-events: none; transition: opacity 0.4s; }
 .stage.turned .turn { opacity: 0; }
 .pic img, .cloth img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (max-width: 899px) { .turn { display: none; } }
 html:not(.no-gl) .brand { padding: 8px 12px 9px; margin: -8px -12px; border-radius: 10px; background: rgba(233, 228, 218, 0.78); backdrop-filter: blur(6px); }
 @media (max-width: 1180px) { .turn { display: none; } }
+html:not(.no-gl) .stage::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 95% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(30, 20, 10, 0.28) 100%); }

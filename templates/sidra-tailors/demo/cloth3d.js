@@ -6,6 +6,7 @@
    wrapped on. Drag to turn it. All sizes are centimetres. app.js owns the design; this file only
    draws what it is given, and reports if WebGL is missing so app.js can fall back to the drawing. */
 import * as THREE from '/templates/lib/three.module.min.js';
+import { buildShop } from '/templates/sidra-tailors/demo/shop.js';
 
 const canvas = document.getElementById('gl');
 const stage = document.getElementById('stage');
@@ -27,7 +28,7 @@ function build() {
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -39,42 +40,8 @@ function build() {
     const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   };
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const plaster = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#e9e4da'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '120,105,80'},${rnd() * 0.012})`; const r = 2 + rnd() * 26; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, r, r * (0.4 + rnd()), rnd() * 3, 0, TAU); g.fill(); }
-  });
-  plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping; plaster.repeat.set(4, 3);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), new THREE.MeshStandardMaterial({ map: plaster, roughness: 1 }));
-  wall.position.set(0, 300, -70); wall.receiveShadow = true; scene.add(wall);
-  const boards = canvasTex(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#b89a72'; g.fillRect(0, 0, w, h);
-    for (let row = 0; row < 8; row++) {
-      const y = row * h / 8, off = (row % 2) * 260 + rnd() * 120;
-      for (let x = -off; x < w; x += 520) { const tone = 150 + rnd() * 34; g.fillStyle = `rgb(${tone + 30},${tone},${tone - 38})`; g.fillRect(x, y, 518, h / 8 - 2); }
-      for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(90,62,30,${0.04 + rnd() * 0.07})`; g.lineWidth = 0.6 + rnd() * 1.4; const yy = y + rnd() * h / 8; g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(w * 0.3, yy + rnd() * 6 - 3, w * 0.6, yy + rnd() * 6 - 3, w, yy + rnd() * 4 - 2); g.stroke(); }
-      g.fillStyle = 'rgba(60,40,20,0.35)'; g.fillRect(0, y + h / 8 - 2, w, 2);
-    }
-  });
-  boards.wrapS = boards.wrapT = THREE.RepeatWrapping; boards.repeat.set(5, 5);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 900), new THREE.MeshStandardMaterial({ map: boards, roughness: 0.62, metalness: 0 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.z = 380; floor.receiveShadow = true; scene.add(floor);
-  const skirting = new THREE.Mesh(new THREE.BoxGeometry(1400, 11, 2), new THREE.MeshStandardMaterial({ color: '#f1ede5', roughness: 0.7 }));
-  skirting.position.set(0, 5.5, -69); skirting.receiveShadow = true; scene.add(skirting);
-
-  /* soft studio light: a window to the left, a bounce from the right, and a warm room to reflect */
-  const envScene = new THREE.Scene();
-  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), new THREE.MeshBasicMaterial({ color: '#cdc6b8', side: THREE.BackSide })));
-  const pane = (x, y, z, w, h, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m); };
-  pane(-34, 18, 22, 34, 40, '#ffffff'); pane(30, 10, 26, 22, 30, '#fff4e2'); pane(0, 45, 0, 50, 50, '#f6f2ea'); pane(0, -45, 0, 80, 80, '#8a7355');
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(envScene, 0.03).texture;
-  scene.environmentIntensity = 0.42;
-  const key = new THREE.DirectionalLight('#fff3e0', 2.3);
-  key.position.set(-150, 300, 250); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 900 });
-  key.shadow.bias = -0.0015; key.shadow.normalBias = 1.4; key.shadow.radius = 6;
-  key.target.position.set(0, 90, 0); scene.add(key, key.target);
-  const fill = new THREE.DirectionalLight('#dfe6f2', 0.55); fill.position.set(220, 140, 200); scene.add(fill);
-  scene.add(new THREE.HemisphereLight('#fbf7ee', '#a08c70', 0.42));
+  const plaster = null, boards = null;
+  buildShop(THREE, scene, renderer, canvasTex, rnd);
 
   /* ---------- cloth ---------- */
   const CLOTH = { // roughness, sheen, weave bump, weave kind, threads per 10 cm tile
