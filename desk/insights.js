@@ -138,3 +138,78 @@
     addEventListener('load', () => browse.scrollIntoView({block: 'start'}), {once: true});
   }
 })();
+
+/* The magazine cover in the hero: the newest guides as a pile of issues. The arrows, arrow
+   keys or a swipe turn the top cover away; until someone does, it turns on its own. */
+(() => {
+  const root = document.querySelector('[data-mg]');
+  if (!root) return;
+  const covers = [...root.querySelectorAll('.mg-cover')];
+  const num = root.querySelector('[data-mg-n]');
+  if (covers.length < 2) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let at = 0;
+  let timer = 0;
+  let paused = false;
+
+  const place = () => {
+    covers.forEach((cover, index) => {
+      const pos = (index - at + covers.length) % covers.length;
+      const on = pos === 0;
+      cover.classList.toggle('is-on', on);
+      cover.dataset.pos = on ? '0' : pos < 3 ? String(pos) : 'far';
+      if (on) cover.removeAttribute('aria-hidden'); else cover.setAttribute('aria-hidden', 'true');
+      cover.querySelectorAll('a').forEach((link) => { if (on) link.removeAttribute('tabindex'); else link.tabIndex = -1; });
+    });
+    if (num) num.textContent = `${at + 1} / ${covers.length}`;
+  };
+  const turn = (step) => {
+    const out = covers[at];
+    at = (at + step + covers.length) % covers.length;
+    if (step > 0 && !still) {
+      out.classList.add('is-out');
+      setTimeout(() => out.classList.remove('is-out'), 700);
+    }
+    place();
+  };
+  const stop = () => { clearInterval(timer); timer = -1; };
+
+  root.classList.add('is-live');
+  place();
+  root.querySelectorAll('[data-mg-go]').forEach((button) => button.addEventListener('click', () => { stop(); turn(Number(button.dataset.mgGo)); }));
+  root.addEventListener('keydown', (event) => {
+    const rtl = document.documentElement.dir === 'rtl';
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key];
+    if (!step || event.target.closest('input, textarea')) return;
+    event.preventDefault();
+    stop();
+    turn(step);
+  });
+
+  // swipe on the pile; a swipe must not also follow the link under the finger
+  const pile = root.querySelector('[data-mg-pile]');
+  let start = null;
+  let swiped = false;
+  pile.addEventListener('pointerdown', (event) => { start = event.clientX; swiped = false; });
+  pile.addEventListener('pointermove', (event) => {
+    if (start === null || swiped || Math.abs(event.clientX - start) < 50) return;
+    swiped = true;
+    stop();
+    const rtl = document.documentElement.dir === 'rtl';
+    turn((event.clientX < start) !== rtl ? 1 : -1);
+  });
+  pile.addEventListener('pointerup', () => { start = null; });
+  pile.addEventListener('pointercancel', () => { start = null; });
+  pile.addEventListener('click', (event) => { if (swiped) { event.preventDefault(); swiped = false; } }, true);
+  pile.addEventListener('dragstart', (event) => event.preventDefault());
+
+  if (!still) {
+    root.addEventListener('pointerenter', () => { paused = true; });
+    root.addEventListener('pointerleave', () => { paused = false; });
+    root.addEventListener('focusin', () => { paused = true; });
+    root.addEventListener('focusout', () => { paused = false; });
+    const run = () => { if (timer !== -1) { clearInterval(timer); timer = setInterval(() => { if (!paused && !document.hidden) turn(1); }, 5000); } };
+    if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => { if (entry.isIntersecting) run(); else if (timer !== -1) clearInterval(timer); }).observe(root);
+    else run();
+  }
+})();
