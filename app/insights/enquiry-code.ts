@@ -19,21 +19,21 @@ export type SourceKind = keyof typeof sourceKinds;
 export const sourceKind = (type: unknown): SourceKind =>
   typeof type === 'string' && Object.hasOwn(sourceKinds, type) ? (type as SourceKind) : 'other';
 
-// Monoline paths on a 24px grid, drawn with stroke="currentColor".
+// Solid pictograms on a 24px grid, drawn with fill="currentColor" and fill-rule="evenodd".
 export const serviceGlyphs = {
-  websites: ['Website', 'M3.5 5h17v14h-17zM3.5 9h17M6.5 7h.01M8.5 7h.01'],
-  seo: ['SEO', 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20'],
-  'google-ads': ['Google Ads', 'M4 18l5.5-5.5 3.5 3.5L20 9M14.5 9H20v5.5'],
-  'meta-ads': ['Social ads', 'M4 6h11v8H9l-3 3v-3H4zM15 10h5v7h-2v2.5L15.5 17H11v-3'],
-  'social-media': ['Social', 'M4 6h11v8H9l-3 3v-3H4zM15 10h5v7h-2v2.5L15.5 17H11v-3'],
-  video: ['Video', 'M4 6h16v12H4zM10 9.5v5l4.5-2.5z'],
-  creative: ['Design', 'M12 3l7 7-7 11-7-11zM12 3v8M10 13h4'],
-  analytics: ['Analytics', 'M5 20V11M10 20V5M15 20v-7M20 20V9'],
-  ai: ['AI', 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z'],
-  strategy: ['Strategy', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z'],
-  consultation: ['Consultation', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z'],
-  apps: ['Apps', 'M8 3h8v18H8zM11 18h2'],
-  other: ['Project', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3'],
+  websites: ['Website', 'M2 4h20v16H2zM4 9h16v9H4z'],
+  seo: ['SEO', 'M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 2.1-2.1-5.4-5.4A8 8 0 0 0 10 2zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z'],
+  'google-ads': ['Google Ads', 'M2 9h5l11-6v18L7 15H2zM7 15l2 6h4l-2-6zM20 10h3v4h-3z'],
+  'meta-ads': ['Social ads', 'M2 3h20v14H10l-6 5v-5H2z'],
+  'social-media': ['Social', 'M2 3h20v14H10l-6 5v-5H2z'],
+  video: ['Video', 'M2 4h20v16H2zM9.5 8v8l7-4z'],
+  creative: ['Design', 'M12 1l9 9-9 13-9-13zM12 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'],
+  analytics: ['Analytics', 'M10 3a9 9 0 1 0 9 10h-9zM12 1v10h10A10 10 0 0 0 12 1z'],
+  ai: ['AI', 'M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z'],
+  strategy: ['Strategy', 'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm0 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
+  consultation: ['Consultation', 'M2 3h13v10H7l-5 4zM17 8h5v13l-4-3h-8v-3h7z'],
+  apps: ['Apps', 'M5 1h14v22H5zM8 4h8v13H8zM11 19h2v2h-2z'],
+  other: ['Project', 'M4 1h11l5 5v17H4zM7 10h10v2H7zm0 4h10v2H7zm0 4h6v2H7z'],
 } as const;
 export const serviceGlyph = (service: unknown) =>
   serviceGlyphs[typeof service === 'string' && Object.hasOwn(serviceGlyphs, service) ? (service as keyof typeof serviceGlyphs) : 'other'];
