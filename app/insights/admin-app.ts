@@ -1,20 +1,46 @@
 import { reportHref } from './report-directory';
 
-export const adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
+export const adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#eceef2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1115" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script><script defer src="/insights/admin-nav.js"></script>`;
 
-const destinations = [
-  ['overview', 'Today', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 4h3v5.4l3.6 2.1-1.5 2.6-5.1-3z'],
-  ['enquiries', 'Desk', 'M2 3h20v5H2zM2 10h20v5H2zM2 17h20v4H2z'],
-  ['followups', 'Follow-ups', 'M3 4h18v17H3zM5 9h14v10H5zM7 1h3v3H7zM14 1h3v3h-3zM8 13.5l1.5-1.5 2 2 4-4 1.5 1.5-5.5 5.5z'],
-  ['live', 'Live activity', 'M1 11h5.2l2.6-6.2 4.3 12.6 2.6-6.4H23v2.6h-6.6l-3.7 9-4.2-12.4-1.6 3.4H1z'],
-  ['settings', 'Settings', 'M3 5h4v2H3zM7 3h4v6H7zM11 5h10v2H11zM3 11h11v2H3zM14 9h4v6h-4zM18 11h3v2h-3zM3 17h2v2H3zM5 15h4v6H5zM9 17h12v2H9z'],
-] as const;
-
-export function mobileNavigation(demo: boolean, current?: string | null) {
-  const home = '/admin/' + (demo ? '?demo=1' : '');
-  const links = destinations.map(([id, label, shape]) => {
-    const href = id === 'overview' ? home : id === 'live' ? reportHref('live', demo) : '/admin/?view=' + id + (demo ? '&amp;demo=1' : '');
-    return `<a href="${href}"${current === id ? ' aria-current="page"' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="${shape}"/></svg><span>${label}</span></a>`;
-  });
-  return `<nav class="mobile-destinations" aria-label="Quick navigation">${links.join('')}</nav>`;
+// One set of pages for every admin screen: pills on desktop, a five-pill bar on the phone.
+export type AdminPage = 'overview' | 'enquiries' | 'traffic' | 'seo' | 'content' | 'live' | 'settings';
+const pages: [AdminPage, string][] = [
+  ['overview', 'Overview'],
+  ['enquiries', 'Enquiries'],
+  ['traffic', 'Traffic'],
+  ['seo', 'SEO'],
+  ['content', 'Content'],
+  ['live', 'Live'],
+  ['settings', 'Settings'],
+];
+export function pageHref(id: AdminPage, demo: boolean) {
+  if (id === 'overview') return '/admin/' + (demo ? '?demo=1' : '');
+  if (id === 'traffic') return reportHref('overview', demo);
+  if (id === 'seo' || id === 'live') return reportHref(id, demo);
+  return '/admin/?view=' + id + (demo ? '&amp;demo=1' : '');
+}
+export function pageOf(view?: string | null): AdminPage | null {
+  if (!view) return null;
+  if (view === 'followups') return 'enquiries';
+  if (view === 'connections' || view === 'sheet') return 'settings';
+  if (['overview', 'audience', 'traffic'].includes(view)) return view === 'overview' ? 'overview' : 'traffic';
+  if (view === 'pages') return 'content';
+  return pages.some(([id]) => id === view) ? (view as AdminPage) : null;
+}
+export function pillNavigation(demo: boolean, current?: AdminPage | null) {
+  return `<nav class="pill-nav" aria-label="Admin pages">${pages
+    .map(([id, label]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ''}>${label}</a>`)
+    .join('')}</nav>`;
+}
+export function mobileNavigation(demo: boolean, current?: AdminPage | null) {
+  const main: AdminPage[] = ['overview', 'enquiries', 'traffic', 'seo'];
+  const label = (id: AdminPage) => (id === 'overview' ? 'Home' : pages.find(([key]) => key === id)![1]);
+  const more = current && !main.includes(current);
+  return `<nav class="mobile-destinations" aria-label="Quick navigation">${main
+    .map((id) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ''}><span>${label(id)}</span></a>`)
+    .join('')}<button type="button" id="more-pages" aria-haspopup="dialog" aria-controls="more-sheet"${more ? ' class="current"' : ''}><span>More</span></button></nav>
+<dialog id="more-sheet" class="more-sheet" aria-label="More pages"><nav aria-label="More pages">${pages
+    .filter(([id]) => !main.includes(id))
+    .map(([id, name]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ''}>${name}</a>`)
+    .join('')}<a href="/admin/?view=followups${demo ? '&amp;demo=1' : ''}">Follow-ups</a><a href="/admin/?view=sheet${demo ? '&amp;demo=1' : ''}">Response sheet</a></nav><form method="dialog"><button class="secondary">Close</button></form></dialog>`;
 }

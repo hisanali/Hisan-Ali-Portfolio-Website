@@ -146,7 +146,7 @@ test('the home overview fetches only the displayed historical and realtime aggre
     const filters = {days: 28, country: '', device: ''};
     const report = await loadReports('test', filters, true);
     const realtime = await loadRealtime('test', true);
-    assert.deepEqual(Object.keys(report.datasets).sort(), ['previous', 'searchPrevious', 'searchSummary', 'summary']);
+    assert.deepEqual(Object.keys(report.datasets).sort(), ['channels', 'daily', 'previous', 'queries', 'searchDaily', 'searchPrevious', 'searchSummary', 'summary']);
     assert.deepEqual(Object.keys(realtime.datasets), ['realtime']);
     assert.equal(report.datasets.summary.status, 'ok');
     assert.equal(report.datasets.searchSummary.status, 'error');
