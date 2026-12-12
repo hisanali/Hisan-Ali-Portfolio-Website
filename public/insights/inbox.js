@@ -299,21 +299,16 @@
       clock = slipClock(r),
       value = slipValue(r, d);
     const group = groups[s.kind][0];
-    const from = s.kind === 'manual' || s.name === 'Source unknown' || s.name === group ? s.name : group + ' · ' + s.name;
-    const lang = { ar: 'AR', en: 'EN' }[d.language] || '';
-    const who = [d.name || 'Sender unknown', followups ? title(d) : d.company, d.market && d.market !== 'other' ? d.market : '', lang].filter(Boolean).join(' · ');
-    const thumb = s.image ? '<span class="slip-thumb"><img alt="" src="' + escape(s.image) + '"></span>' : '';
+    const from = s.kind === 'manual' || s.name === 'Source unknown' || s.name === group ? s.name : group;
+    const money = value.big !== '—' && value.big !== '·' ? value.note.replace(/ (budget|quoted)$/, '') + ' ' + value.big : '';
+    const who = [d.name || 'Sender unknown', followups ? title(d) : from, money].filter(Boolean).join(' · ');
     return (
-      '<button class="row slip src-' + s.kind + '" data-id="' + escape(r.id) + '" aria-pressed="' + (r.id === state.selected) + '">' +
-      '<span class="slip-code" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="' + escape(glyph(d.service)) + '"/></svg><span>' + sourceCodes[s.kind] + '</span></span>' +
-      '<span class="slip-body"><span class="slip-source" dir="auto">' + escape(from) + '</span>' +
-      '<b class="row-title" dir="auto">' + escape(followups ? r.next_action : title(d)) + '</b>' +
+      '<button class="row card src-' + s.kind + '" data-id="' + escape(r.id) + '" aria-pressed="' + (r.id === state.selected) + '">' +
+      '<span class="card-icon" aria-hidden="true">' + escape(group.slice(0, 1)) + '</span>' +
+      '<span class="card-body"><b class="row-title" dir="auto">' + escape(followups ? r.next_action : title(d)) + '</b>' +
       '<span class="byline" dir="auto">' + escape(who) + '</span>' +
-      '<span class="slip-stage"><span class="rail" data-step="' + stage.step + '" data-stage="' + stage.stage + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>' + escape(stage.stage) + '</b>' +
-      (r.status === 'spam' ? '' : '<span class="sr"> · ' + escape(label(r.status)) + '</span>') + '</span></span>' +
-      thumb +
-      '<span class="slip-stub"><span class="clock" data-band="' + clock.band + '" title="' + escape(clock.title) + '">' + escape(clock.text) + '</span>' +
-      '<span class="slip-value"' + (value.title ? ' title="' + escape(value.title) + '"' : '') + '><b>' + escape(value.big) + '</b><small>' + escape(value.note) + '</small></span></span>' +
+      '<span class="card-stage" data-step="' + stage.step + '">' + escape(stage.stage) + (r.status === 'spam' ? '' : '<span class="sr"> · ' + escape(label(r.status)) + '</span>') + '</span></span>' +
+      '<span class="card-tag" data-band="' + clock.band + '" title="' + escape(clock.title) + '">' + escape(clock.text) + '</span>' +
       '</button>'
     );
   }
@@ -409,56 +404,40 @@
         : d.source_type === 'unknown' && d.source_page
           ? '<p>Only the referring page was recorded.</p>'
           : '';
+    const waitingMinutes = ((r.first_replied_at ? new Date(r.first_replied_at) : new Date()) - new Date(r.created_at)) / 60000;
+    const waitingTile = r.first_replied_at
+      ? '<div class="d-tile d-green"><span>Replied after</span><b>' + escape(waited(waitingMinutes)) + '</b></div>'
+      : ['new', 'read'].includes(r.status)
+        ? '<div class="d-tile d-orange"><span>Waiting</span><b>' + escape(waited(waitingMinutes)) + '</b></div>'
+        : '<div class="d-tile d-white"><span>Stage</span><b>' + escape(stageOf(r).stage) + '</b></div>';
+    const value = slipValue(r, d);
+    const moneyTile = '<div class="d-tile d-white"><span>' + (r.quote_sent_on ? 'Quoted' : 'Budget') + '</span><b>' + escape(value.big) + '</b><small dir="auto">' + escape(r.quote_sent_on ? value.note : d.budget || 'No budget given') + '</small></div>';
     return (
-      '<div class="record-top"><button type="button" id="back" aria-label="' + (receipt ? 'Open inbox' : 'Back to results') + '">' +
-      icon('back') +
-      (receipt ? 'Inbox' : 'List') + '</button><span class="eyebrow">Enquiry / ' +
-      escape(r.id.slice(-8)) +
-      '</span><span class="pill"><i class="dot ' +
-      escape(r.status) +
-      '"></i>' +
-      escape(label(r.status)) +
-      '</span>' + briefControls(r.id) + '</div><div class="detail-body"><h2 dir="auto">' +
-      escape(title(d)) +
-      '</h2><p class="person" dir="auto">' +
-      escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
-      '</p>' +
+      '<header class="d-hero src-' + s.kind + '"><div class="record-top"><button type="button" id="back" aria-label="' + (receipt ? 'Open inbox' : 'Back to results') + '">' +
+      icon('back') + '<span>' + (receipt ? 'Inbox' : 'List') + '</span></button>' + briefControls(r.id) +
+      '<span class="pill"><i class="dot ' + escape(r.status) + '"></i>' + escape(label(r.status)) + '</span></div>' +
+      '<p class="d-source" dir="auto">' + escape(sourceName + (s.name && s.name !== sourceName ? ' · ' + s.name : '')) + '</p>' +
+      '<h2 dir="auto">' + escape(title(d)) + '</h2><p class="person" dir="auto">' +
+      escape([d.name, d.company, markets[d.market] || '', { ar: 'العربية', en: 'English' }[d.language] || ''].filter(Boolean).join(' · ') || 'Sender unknown') +
+      '</p></header><div class="detail-body">' +
+      '<div class="d-tiles">' + waitingTile + moneyTile + '</div>' +
       replyTrack(r) +
-      '<div class="actions reply-shortcuts"><button class="primary" data-action="compose">' + (r.first_replied_at ? 'Reply again' : 'Reply') + '</button><button class="secondary" data-action="reply">Record reply</button></div>' +
-      followupCard(r) + quoteCard(r) +
-      '<div class="art ' +
-      s.kind +
-      '"><div class="art-text"><small>' +
-      sourceName +
-      '</small><strong>' +
-      escape(s.name) +
-      '</strong></div><div class="art-image">' +
-      art(s) +
-      '</div></div><h3>Project brief</h3><p class="message" dir="auto">' +
-      escape(d.message || 'No message supplied.') +
-      '</p>' +
-      (fields.length
-        ? '<dl class="meta">' +
-          fields.map(([k, v]) => '<div><dt>' + k + '</dt><dd dir="auto">' + escape(v) + '</dd></div>').join('') +
-          '</dl>'
+      '<section class="d-card d-brief"><h3>Their brief</h3><p class="message" dir="auto">' + escape(d.message || 'No message supplied.') + '</p></section>' +
+      (fields.length || d.email || d.phone
+        ? '<section class="d-card"><h3>Details</h3>' + (fields.length ? '<dl class="meta">' +
+          fields.map(([k, v]) => '<div><dt>' + k + '</dt><dd dir="auto">' + escape(v) + '</dd></div>').join('') + '</dl>' : '') +
+          contact(d, 'email') + contact(d, 'phone') + '</section>'
         : '') +
-      contact(d, 'email') +
-      contact(d, 'phone') +
-      '<div class="actions"><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' +
-      visit +
-      '</div><details class="activity-history"><summary>Activity history</summary><div class="timeline" aria-live="polite"></div></details>' +
-      '<details><summary>Receipt details</summary><p>Received · ' +
-      window.portfolioFormat.stamp(r.created_at) +
-      ' Muscat</p>' +
-      origin +
-      path +
+      followupCard(r) + quoteCard(r) +
+      '<div class="actions d-more"><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' + visit + '</div>' +
+      '<details class="activity-history d-card"><summary>Activity history</summary><div class="timeline" aria-live="polite"></div></details>' +
+      '<details class="d-card"><summary>Receipt details</summary><p>Received · ' +
+      window.portfolioFormat.stamp(r.created_at) + ' Muscat</p>' + origin + path +
       (s.kind === 'manual' ? '<p>Saved in Admin' : '<p>Google Form mirror · ' +
-      (r.sheet_delivery === 'accepted'
-        ? 'HTTP accepted, sheet row unverified'
-        : escape(label(r.sheet_delivery || 'unknown')))) +
-      '</p><p>Receipt ID · ' +
-      escape(r.id) +
-      ' <button type="button" class="text-btn" data-copy="id">Copy receipt ID</button></p></details></div>'
+      (r.sheet_delivery === 'accepted' ? 'HTTP accepted, sheet row unverified' : escape(label(r.sheet_delivery || 'unknown')))) +
+      '</p><p>Receipt ID · ' + escape(r.id) +
+      ' <button type="button" class="text-btn" data-copy="id">Copy receipt ID</button></p></details>' +
+      '<div class="actions reply-shortcuts d-dock"><button class="primary d-reply" data-action="compose">' + (r.first_replied_at ? 'Reply again' : 'Reply') + '</button><button class="secondary" data-action="reply">Record reply</button></div></div>'
     );
   }
   function applyImages() {
@@ -574,7 +553,23 @@
         state.loading = false;
         render();
       }
+      if (readRequest === request) loadCounters();
     }
+  }
+  // Counter tiles on top of the list: how many enquiries need a reply, a follow-up, or a decision on a quote.
+  let counterRequest;
+  async function loadCounters() {
+    const tiles = document.querySelectorAll('[data-count]');
+    if (!tiles.length) return;
+    counterRequest?.abort();
+    const request = new AbortController();
+    counterRequest = request;
+    await Promise.all([...tiles].map(async (tile) => {
+      try {
+        const data = await getPage({ filter: tile.dataset.count, q: '', page: 1 }, request.signal);
+        if (counterRequest === request) tile.textContent = String(data.total);
+      } catch {}
+    }));
   }
   function clearReceipt() {
     if (!receipt) return;
@@ -1221,7 +1216,8 @@
       $('cancel-edit').disabled = false;
     }
   });
-  document.querySelector('.active').onclick = (e) => {
+  const currentPage = document.querySelector('.pill-nav a[aria-current="page"], .mobile-destinations a[aria-current="page"]');
+  if (currentPage) currentPage.onclick = (e) => {
     e.preventDefault();
     window.portfolioWorkspace.closeMenu();
     if (document.body.classList.contains('reading')) back();
