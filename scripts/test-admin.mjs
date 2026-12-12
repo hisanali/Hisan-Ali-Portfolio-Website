@@ -156,3 +156,29 @@ test('the home overview fetches only the displayed historical and realtime aggre
     global.fetch = original;
   }
 });
+test('the enquiry code maps sources, services, stages and reply clocks consistently', async () => {
+  const code = await import('../app/insights/enquiry-code.ts');
+  assert.equal(code.sourceKind('template'), 'template');
+  assert.equal(code.sourceKind('unknown'), 'other');
+  assert.equal(code.sourceKind('__proto__'), 'other');
+  assert.equal(code.serviceGlyph('seo')[0], 'SEO');
+  assert.equal(code.serviceGlyph('toString')[0], 'Project');
+  for (const id of ['seo', 'google-ads', 'meta-ads', 'social-media', 'creative', 'video', 'websites', 'analytics', 'ai', 'strategy', 'consultation', 'apps'])
+    assert.ok(Object.hasOwn(code.serviceGlyphs, id), id);
+  for (const type of ['template', 'work', 'service', 'diagnostic', 'region', 'insight', 'tool', 'manual'])
+    assert.equal(code.sourceKind(type), type);
+  assert.deepEqual(code.stageOf('read'), { stage: 'New', step: 1 });
+  assert.deepEqual(code.stageOf('qualified'), { stage: 'Replied', step: 2 });
+  assert.deepEqual(code.stageOf('contacted', true), { stage: 'Quoted', step: 3 });
+  assert.deepEqual(code.stageOf('won', true), { stage: 'Won', step: 4 });
+  assert.deepEqual(code.stageOf('mystery'), { stage: 'New', step: 1 });
+  assert.equal(code.clockBand(14), 'fresh');
+  assert.equal(code.clockBand(320), 'cooling');
+  assert.equal(code.clockBand(1620), 'late');
+  assert.equal(code.waited(14), '14 min');
+  assert.equal(code.waited(320), '5h 20m');
+  assert.equal(code.waited(1620), '1d 3h');
+  const window = {};
+  new Function('window', code.enquiryCodeScript)(window);
+  assert.deepEqual(window.enquiryCode.stages, code.stages);
+});

@@ -15,9 +15,9 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
       ]
     : [
         ['open', 'Open'],
-        ['needs-reply', 'Needs reply'],
+        ['needs-reply', 'Reply first'],
         ['quotes', 'Quoted'],
-        ['new', 'New'],
+        ['due', 'Follow-ups due'],
         ['closed', 'Closed'],
         ['all', 'All'],
       ];
@@ -40,14 +40,14 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
   return (
     workspaceStart(mode, followups ? 'followups' : 'enquiries') +
     `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Overview' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
-<div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Today' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
+<div class="heading"><div><h1>${followups ? 'Follow-ups' : 'Desk'}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
 <div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join('')}<label class="specific" ${followups ? 'hidden' : ''}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status…</option>${['New', 'Read', 'Contacted', 'Qualified', 'Won', 'Lost', 'Spam'].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join('')}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries…</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
-<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
+<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small><small class="shortcuts">Keys: J / K next · previous, R reply, F follow-up, / search</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
 <dialog id="quick-reply" aria-labelledby="quick-title">
 <div class="quick-head"><h2 id="quick-title">Quick reply</h2><button type="button" id="quick-close" aria-label="Close quick reply"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
 <p id="quick-person" dir="auto"></p>

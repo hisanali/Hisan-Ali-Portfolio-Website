@@ -1234,11 +1234,11 @@ function reportHref(id, demo, days) {
 }
 
 // app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#161719" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
 var destinations = [
-  ["overview", "Overview", '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'],
-  ["enquiries", "Enquiries", '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>'],
-  ["followups", "Follow-ups", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
+  ["overview", "Today", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
+  ["enquiries", "Desk", '<path d="M3.5 6h17v12h-17zM3.5 10h17"/>'],
+  ["followups", "Follow-ups", '<path d="M5 4h14v16H5zM9 9h6M9 13h4"/><path d="m14 16 1.5 1.5L19 14"/>'],
   ["live", "Live activity", '<path d="M2 12h5l3-7 4 14 3-7h5"/>'],
   ["settings", "Settings", '<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>']
 ];
@@ -1327,9 +1327,9 @@ function workspaceStart(mode, view) {
   const demo = mode === "demo";
   const name = {
     content: "Content",
-    enquiries: "Enquiries",
+    enquiries: "Desk",
     followups: "Follow-ups",
-    overview: "Overview",
+    overview: "Today",
     connections: "Connections",
     sheet: "Response sheet",
     settings: "Settings"
@@ -1337,10 +1337,10 @@ function workspaceStart(mode, view) {
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
   const asset = view === "settings" ? "settings" : view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/admin/enquiry-code.js"></script><script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/desk.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
-<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan Ali</b><small>Portfolio admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="overview"></i>Overview</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="inbox"></i>Enquiries</a><a ${active("followups")} href="${link("followups")}"><i data-icon="clock"></i>Follow-ups</a><p>Performance</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>All reports</a><p>Manage</p><a ${view === "connections" ? 'class="active"' : active("settings")} href="${link("settings")}"><i data-icon="settings"></i>Settings</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
+<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><span><b>Hisan / Desk</b><small>Private admin</small></span></a>
+<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="clock"></i>Today</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="desk"></i>Desk</a><a ${active("followups")} href="${link("followups")}"><i data-icon="followup"></i>Follow-ups</a><p>Insights</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>Reports</a><p>Manage</p><a ${view === "connections" ? 'class="active"' : active("settings")} href="${link("settings")}"><i data-icon="settings"></i>Settings</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
 ${mobileNavigation(demo, view === "connections" ? "settings" : view)}
 <main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : ["settings", "connections", "sheet"].includes(view) ? "Preview" : "Fictional enquiries" : "Private workspace"}</span>${accountMenu(demo)}</div></header>
@@ -1795,7 +1795,7 @@ function overviewShell(mode) {
   ).join("");
   const metric = (key, label, report) => `<a class="signal-metric" data-investigate href="${reportHref(report, demo)}"><span>${label} <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span><strong data-google="${key}">\u2014</strong><small data-change="${key}"></small></a>`;
   return workspaceStart(mode, "overview") + `
-<div class="reports-head"><h1>Overview</h1><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4v12M4 10h12"/></svg>Enquiry</button><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
+<div class="reports-head"><h1>Today</h1><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4v12M4 10h12"/></svg>Enquiry</button><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
 <p id="enquiry-saved" role="status" hidden>Enquiry saved. <a id="open-saved">Open enquiry</a></p>
 <dialog id="capture-dialog" aria-labelledby="capture-title"><form id="capture-form">
 <header><h2 id="capture-title">New enquiry</h2><button type="button" id="capture-close" aria-label="Close new enquiry"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
@@ -2579,9 +2579,9 @@ function inboxShell(mode, followups = false, scope) {
     ["scheduled", "All"]
   ] : [
     ["open", "Open"],
-    ["needs-reply", "Needs reply"],
+    ["needs-reply", "Reply first"],
     ["quotes", "Quoted"],
-    ["new", "New"],
+    ["due", "Follow-ups due"],
     ["closed", "Closed"],
     ["all", "All"]
   ];
@@ -2594,14 +2594,14 @@ function inboxShell(mode, followups = false, scope) {
     ...demo ? { demo: "1" } : {}
   }) : "";
   return workspaceStart(mode, followups ? "followups" : "enquiries") + `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Overview" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
-<div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Today" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
+<div class="heading"><div><h1>${followups ? "Follow-ups" : "Desk"}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
 <div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
-<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
+<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small><small class="shortcuts">Keys: J / K next \xB7 previous, R reply, F follow-up, / search</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
 <dialog id="quick-reply" aria-labelledby="quick-title">
 <div class="quick-head"><h2 id="quick-title">Quick reply</h2><button type="button" id="quick-close" aria-label="Close quick reply"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
 <p id="quick-person" dir="auto"></p>
@@ -2849,7 +2849,7 @@ var icons = {
 var google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function login(options) {
   const next = options.returnQuery ? "?" + escapeHtml(options.returnQuery) : "";
-  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
+  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">H</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
  <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
  ${options.error ? `<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>` : ""}
  ${options.ready ? `<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>` : '<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
@@ -2864,7 +2864,7 @@ function app(options) {
 <aside class="sidebar" aria-label="Admin navigation">
   <a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
   <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? "Preview workspace" : "Connected workspace"}</small></span>${svg(icons.out)}</a>
-  ${options.report ? `<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Overview"}</a>` : '<p class="nav-label">Reports</p>'}
+  ${options.report ? `<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Today"}</a>` : '<p class="nav-label">Reports</p>'}
   <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
   <div class="side-foot">
     <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">\u2014</b> GA4 \xB7 last 30 min</span></div>
@@ -2883,7 +2883,7 @@ function app(options) {
   </header>
   ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data \u2014 these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ""}
   <main id="main">
-    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Overview"}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report === "sources" ? '<option value="sources" selected>Tracking diagnostics</option>' : ""}${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
+    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Today"}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report === "sources" ? '<option value="sources" selected>Tracking diagnostics</option>' : ""}${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
       <div class="page-actions"><button id="refresh" class="btn btn-soft" title="Refresh report" aria-label="Refresh report">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary" title="Export report CSV" aria-label="Export report CSV" aria-describedby="export-scope">${svg(icons.download)}<span>Export report CSV</span></button></div>
@@ -2909,9 +2909,49 @@ ${options.report ? mobileNavigation(demo, options.report === "live" ? "live" : n
 </div>`;
 }
 function shell(options) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? '<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css">' : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? '<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css"><link rel="stylesheet" href="/insights/desk.css">' : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ""}><a class="skip" href="#main">Skip to content</a>${options.mode === "login" ? login(options) : `${app({ mode: options.mode, report: options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
+
+// app/insights/enquiry-code.ts
+var sourceKinds = {
+  template: "Template",
+  service: "Service",
+  work: "Work",
+  diagnostic: "Check-up",
+  region: "GCC guide",
+  insight: "Article",
+  tool: "Tool",
+  manual: "Manual",
+  other: "Unknown"
+};
+var serviceGlyphs = {
+  websites: ["Website", "M3.5 5h17v14h-17zM3.5 9h17M6.5 7h.01M8.5 7h.01"],
+  seo: ["SEO", "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"],
+  "google-ads": ["Google Ads", "M4 18l5.5-5.5 3.5 3.5L20 9M14.5 9H20v5.5"],
+  "meta-ads": ["Social ads", "M4 6h11v8H9l-3 3v-3H4zM15 10h5v7h-2v2.5L15.5 17H11v-3"],
+  "social-media": ["Social", "M4 6h11v8H9l-3 3v-3H4zM15 10h5v7h-2v2.5L15.5 17H11v-3"],
+  video: ["Video", "M4 6h16v12H4zM10 9.5v5l4.5-2.5z"],
+  creative: ["Design", "M12 3l7 7-7 11-7-11zM12 3v8M10 13h4"],
+  analytics: ["Analytics", "M5 20V11M10 20V5M15 20v-7M20 20V9"],
+  ai: ["AI", "M12 3v4M12 17v4M3 12h4M17 12h4M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z"],
+  strategy: ["Strategy", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z"],
+  consultation: ["Consultation", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z"],
+  apps: ["Apps", "M8 3h8v18H8zM11 18h2"],
+  other: ["Project", "M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"]
+};
+var stages = {
+  new: { stage: "New", step: 1 },
+  read: { stage: "New", step: 1 },
+  contacted: { stage: "Replied", step: 2 },
+  qualified: { stage: "Replied", step: 2 },
+  won: { stage: "Won", step: 4 },
+  lost: { stage: "Lost", step: 4 },
+  spam: { stage: "Spam", step: 0 }
+};
+var clockBands = { fresh: 60, cooling: 24 * 60 };
+var enquiryCodeScript = `window.enquiryCode=${JSON.stringify({ sourceKinds, serviceGlyphs, stages, clockBands })};
+`;
 
 // app/admin/[[...path]]/route.ts
 var cache = /* @__PURE__ */ new Map();
@@ -2937,6 +2977,7 @@ function returnQuery(url) {
 async function GET(request, { params }) {
   const route = (params.path || []).join("/"), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get("demo") === "1";
+  if (route === "enquiry-code.js") return new Response(enquiryCodeScript, { headers: responseHeaders("application/javascript; charset=utf-8") });
   if (route === "visit-worker.js") return new Response(visitWorker, { headers: responseHeaders("application/javascript; charset=utf-8") });
   if (route === "visit-alerts") return json({ error: session ? "Mobile notifications are available on the production website." : "Sign in to manage notifications." }, session ? 503 : 401);
   if (!route) {
