@@ -27,16 +27,16 @@ export class HomeGarage {
     const width = g.x1 - g.x0,
       depth = g.z1 - g.z0,
       cz = (g.z0 + g.z1) / 2;
-    b.box(width, 0.09, depth, 0x868d87, cx, 0, cz);
-    b.box(width, g.h, 0.2, plaster, cx, 0, g.z0 + 0.1);
+    b.box(width - 0.38, 0.09, depth - 0.19, 0x868d87, cx, 0, cz + 0.095);
+    b.box(width - 0.4, g.h, 0.2, plaster, cx, 0, g.z0 + 0.1);
     walls.push({ x0: g.x0, x1: g.x1, z0: g.z0, z1: g.z0 + 0.2 });
     for (const side of [-1, 1]) {
       const edge = cx + side * (width / 2 - 0.1);
-      b.box(0.2, g.h, depth, plaster, edge, 0, cz);
+      b.box(0.2, g.h, depth - 0.125, plaster, edge, 0, cz - 0.0625);
       walls.push({ x0: edge - 0.1, x1: edge + 0.1, z0: g.z0, z1: g.z1 });
       const jamb = (width - opening) / 2;
       const x = cx + (side * (opening + jamb)) / 2;
-      b.box(jamb, g.h, 0.25, limestone, x, 0, g.z1);
+      b.box(jamb + 0.024, g.h, 0.25, limestone, x + side * 0.012, 0, g.z1);
       walls.push({ x0: x - jamb / 2, x1: x + jamb / 2, z0: g.z1 - 0.13, z1: g.z1 + 0.13 });
       b.box(0.07, 2.4, 0.12, bronze, cx + side * (opening / 2 + 0.02), 0, front + 0.06);
       b.box(0.065, 0.1, 2.4, bronze, cx + side * (opening / 2 + 0.02), 2.4, front - 1.18);

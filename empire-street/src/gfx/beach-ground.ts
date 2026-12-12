@@ -118,8 +118,14 @@ export function beachGround(alleyBack: number, alleyFront: number) {
   function bed(shape: Section[], x: number, color: number) {
     for (let i = 1; i < shape.length; i++) {
       // A subdivided bed follows the curved nose between the individual boards or pavers.
-      for (let j = 0; j < 10; j++)
-        course(shape, x, j / 10, (j + 1) / 10, shape[i - 1][0], shape[i][0], color, -0.018);
+      const start = shape[i - 1][0], end = shape[i][0];
+      const rows = Math.ceil((end - start) / 0.35);
+      for (let row = 0; row < rows; row++) {
+        const front = THREE.MathUtils.lerp(start, end, row / rows);
+        const back = THREE.MathUtils.lerp(start, end, (row + 1) / rows);
+        for (let j = 0; j < 10; j++)
+          course(shape, x, j / 10, (j + 1) / 10, front, back, color, -0.018);
+      }
     }
   }
   bed(westShape, west.x, 0x938775);

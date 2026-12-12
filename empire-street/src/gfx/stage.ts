@@ -230,8 +230,13 @@ export class Stage {
     }
     this.trafficViewRadius = Math.max(22, streetHalf + Math.abs(Math.sin(this.yaw))*(2.6+4.2*(z-ZOOM_MIN)) + 9);
     const sc = this.sun.shadow.camera;
-    sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half;
-    sc.updateProjectionMatrix();
+    // Hold the shadow texel size through small camera changes so existing edges
+    // stay aligned to the same world-space grid as the camera eases.
+    if (half > sc.right || half < sc.right - 8) {
+      const extent = Math.ceil((half + 1) / 4) * 4;
+      sc.left = -extent; sc.right = extent; sc.top = extent; sc.bottom = -extent;
+      sc.updateProjectionMatrix();
+    }
   }
 
   /** Eases to a new camera distance; `now` jumps there. */

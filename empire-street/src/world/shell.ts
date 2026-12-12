@@ -136,10 +136,10 @@ function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean,
 function entryReveal(b: Builder, door: [number, number], height: number, trim: number) {
   const [left, right] = door;
   for (const x of [left - 0.10, right + 0.10]) {
-    b.box(0.16, height, 0.45, shade(trim, -0.25), x, 0, -0.37);
-    b.box(0.105, height, 0.06, shade(trim, 0.28), x, 0, -0.61);
+    b.box(0.16, height - 0.10, 0.27, shade(trim, -0.25), x, 0, -0.47);
+    b.box(0.105, height - 0.10, 0.06, shade(trim, 0.28), x, 0, -0.62);
   }
-  b.box(right - left + 0.36, 0.10, 0.45, trim, (left + right) / 2, height - 0.1, -0.37);
+  b.box(right - left + 0.36, 0.10, 0.27, trim, (left + right) / 2, height - 0.1, -0.47);
   b.box(right - left, 0.035, 0.24, 0xcab99d, (left + right) / 2, 0.012, 0.035);
 }
 
@@ -346,7 +346,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
         b.custom(itemGeometry(kind), null, (i - 1) * 0.64, 0.14, 0, { sx: 1.25, sy: 1.25, sz: 1.25 });
       b.pop();
     }
-    entryReveal(b, sh.door, 2.65, t.wallTrim);
+    entryReveal(b, sh.door, 2.63, t.wallTrim);
     // doorway arch and welcome mat
     const [d0, d1] = sh.door;
     // (each pillar laps 2 cm past the wall's end and stands proud of both faces, so no face is shared)
@@ -587,8 +587,8 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   b.box(W + 0.26, 0.06, WALL_T + 0.08, shade(t.wallTrim, -0.18), W / 2, TOP, -WALL_T / 2 - 0.02);
   mapleStorefront(b, bulbs, def.id, W, D, owned);
   if (owned) {
-    entryReveal(b, sh.door, FASCIA, t.wallTrim);
-    for (const x of [d0 - 0.11, d1 + 0.11]) b.box(0.26, FASCIA, 0.36, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.04 });
+    entryReveal(b, sh.door, FASCIA - 0.02, t.wallTrim);
+    for (const x of [d0 - 0.11, d1 + 0.11]) b.box(0.26, FASCIA - 0.02, 0.36, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.04 });
     obstacles.push({ x0: d0 - 0.24, x1: d0, z0: -WALL_T, z1: 0 }, { x0: d1, x1: d1 + 0.24, z0: -WALL_T, z1: 0 });
     b.box(d1 - d0 - 0.3, 0.02, 0.9, t.accent, (d0 + d1) / 2, 0.005, -0.75, { r: 0.008 });
     // planters either side of the door, tight to the glass
@@ -598,7 +598,7 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
       obstacles.push({ x0: x - 0.24, x1: x + 0.24, z0: 0, z1: 0.54 });
     }
     const entrance = (d0 + d1) / 2;
-    glow.box(0.8, 0.04, 0.12, 0xffdda6, entrance, FASCIA - 0.06, -WALL_T - 0.08);
+    glow.box(0.8, 0.04, 0.12, 0xffdda6, entrance, FASCIA - 0.082, -WALL_T - 0.08);
     bulbs.fixture(entrance, FASCIA - 0.06, -WALL_T - 0.1, 0.46, 0xffd99a, 4.6, 0.56);
     // corner plants on the camera side, where no station stands
     const spots = def.stations.flatMap((st) => [[st.x, st.z], ...(st.unlock ? [st.unlock.pad] : [])] as [number, number][]);
