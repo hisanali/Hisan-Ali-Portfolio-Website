@@ -14,12 +14,12 @@ const google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path
 
 function login(options: {ready:boolean;preview:boolean;error?:string;returnQuery?:string}) {
  const next=options.returnQuery?'?'+escapeHtml(options.returnQuery):'';
- return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">H</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
- <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
+ return `<main id="main" class="signin w-signin"><section class="signin-card"><a class="brand" href="/"><span class="mark">H</span><b>Hisan's site</b></a><h1>Admin</h1><p>Sign in with the owner account to see enquiries, traffic and Google search in one place.</p>
  ${options.error?`<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>`:''}
  ${options.ready?`<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>`:'<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
- ${options.preview?'<a class="preview-signin" href="/admin/?demo=1">Preview the overview <i data-ui-arrow="right" aria-hidden="true"></i></a>':''}</section>
- <figure class="signin-portrait"><img src="/desk/img/portrait-hero.webp" alt=""><figcaption>Hisan Ali <span>hisanali.com</span></figcaption></figure></div></main>`;
+ ${options.preview?'<a class="preview-signin" href="/admin/?demo=1">Preview the overview <i data-ui-arrow="right" aria-hidden="true"></i></a>':''}
+ <a class="signin-back" href="/">Back to hisanali.com</a></section>
+ <div class="signin-tiles" aria-hidden="true"><span class="t-blue">Visitors</span><span class="t-orange">Enquiries</span><span class="t-green">Google</span><span class="t-black">Live</span></div></main>`;
 }
 
 function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
@@ -61,6 +61,6 @@ ${mobileNavigation(demo, page)}<nav class="tabbar" id="tabbar" hidden></nav>
 }
 
 export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string; report?: string|null; returnQuery?:string }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css"><link rel="stylesheet" href="/insights/desk.css">':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css">${options.mode==='login'?'':'<link rel="stylesheet" href="/insights/widgets.css">'}</head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"></head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ''}><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode, report:options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
