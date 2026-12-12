@@ -9,6 +9,11 @@
   if (!bar || !roots.length) return;
   const original = new Map();
   const englishTitle = document.title;
+  const previews = Array.from(document.querySelectorAll('meta[name="description"], meta[property="og:title"], meta[property="og:description"], meta[name="twitter:title"], meta[name="twitter:description"]')).map(element => ({
+    element,
+    english: element.content,
+    key: (element.name || element.getAttribute('property')).endsWith('title') ? '__title' : '__description',
+  }));
   const cache = {};
   let current = 'en';
 
@@ -61,6 +66,7 @@
     });
     document.body.dataset.sbLang = lang;
     document.title = d ? d.__title : englishTitle;
+    for (const { element, english, key } of previews) element.content = d?.[key] || english;
     current = lang;
     mark(lang);
     if (save) {
