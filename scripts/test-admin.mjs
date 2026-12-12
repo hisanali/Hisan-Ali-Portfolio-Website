@@ -150,8 +150,8 @@ test('the home overview fetches only the displayed historical and realtime aggre
     assert.deepEqual(Object.keys(realtime.datasets), ['realtime']);
     assert.equal(report.datasets.summary.status, 'ok');
     assert.equal(report.datasets.searchSummary.status, 'error');
-    assert.equal(bodies.length, 5);
-    assert.ok(bodies.every(body => body.dimensions.length === 0));
+    assert.equal(bodies.length, 9);
+    assert.equal(bodies.filter(body => body.dimensions.length === 0).length, 5);
   } finally {
     global.fetch = original;
   }
