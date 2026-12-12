@@ -20,6 +20,7 @@ import { inboxShell } from '../../insights/inbox-shell';
 import { settingsShell } from '../../insights/settings-shell';
 import { attentionRows, pendingQuotes, inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
+import { enquiryCodeScript } from '../../insights/enquiry-code';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,6 +48,7 @@ function returnQuery(url: URL) {
 export async function GET(request: Request, { params }: Params) {
   const route = (params.path || []).join('/'), url = new URL(request.url), config = configuration();
   const session = getSession(request), preview = localPreview(request), demo = preview && url.searchParams.get('demo') === '1';
+  if (route === 'enquiry-code.js') return new Response(enquiryCodeScript, { headers: responseHeaders('application/javascript; charset=utf-8') });
   if (route === 'visit-worker.js') return new Response(visitWorker, { headers: responseHeaders('application/javascript; charset=utf-8') });
   if (route === 'visit-alerts') return json({ error: session ? 'Mobile notifications are available on the production website.' : 'Sign in to manage notifications.' }, session ? 503 : 401);
   if (!route) {

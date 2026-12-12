@@ -10,6 +10,8 @@
     Call: '<path d="M5 4h4l2 5-2.4 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
     Referral: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m0-10h6m-3-3 3 3-3 3"/>',
     inbox: '<path d="m3 13 3-7h12l3 7v6H3zM3 13h5l2 3h4l2-3h5"/>',
+    desk: '<path d="M3.5 6h17v12h-17zM3.5 10h17"/>',
+    followup: '<path d="M5 4h14v16H5zM9 9h6M9 13h4"/><path d="m14 16 1.5 1.5L19 14"/>',
     pages: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 0v11"/>',
     chart: '<path d="M4 4v15h16M8 15v-4m5 4V7m5 8v-6"/>',
     link: '<path d="m10 7 2-2a4 4 0 0 1 6 6l-3 3M14 17l-2 2a4 4 0 0 1-6-6l3-3m0 6 6-6"/>',

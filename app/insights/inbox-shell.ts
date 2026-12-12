@@ -40,8 +40,8 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
   return (
     workspaceStart(mode, followups ? 'followups' : 'enquiries') +
     `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Overview' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
-<div class="heading"><div><h1>${name}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Today' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
+<div class="heading"><div><h1>${followups ? 'Follow-ups' : 'The desk'}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
 <div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join('')}<label class="specific" ${followups ? 'hidden' : ''}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status…</option>${['New', 'Read', 'Contacted', 'Qualified', 'Won', 'Lost', 'Spam'].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join('')}</select></label></div></div>
