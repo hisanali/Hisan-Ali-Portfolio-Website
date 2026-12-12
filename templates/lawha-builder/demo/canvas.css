@@ -54,6 +54,7 @@ html:not(.lw-small) .lw-set { display: none; }
 .lw-swap svg { width: 15px; height: 15px; }
 .pic:hover .lw-swap, .lw-swap:focus-visible, .s.is-sel .lw-swap { opacity: 1; }
 .lw-swap:hover { background: var(--lw); }
+.contact-banner .contact-photo .lw-swap, .contact-postcard .contact-photo .lw-swap { top: 10px; bottom: auto; left: auto; right: 10px; transform-origin: 100% 0; }
 .v-cover .hero-pic .lw-swap { top: 14px; bottom: auto; left: 14px; z-index: 3; transform-origin: 0 0; }
 @media (prefers-reduced-motion: reduce) { .s.is-new { animation: none; } }
 
@@ -92,3 +93,6 @@ html.lw-edit .burger { pointer-events: none; }
 [dir='rtl'] .lw-ui, [dir='rtl'] .lw-ui * { letter-spacing: normal !important; }
 /* Leave both pictures selectable above and below the drag handle while editing. */
 .lw-edit .compare-range { top: calc(50% - 22px); height: 44px; }
+.guestbook-photo .lw-swap { inset-block-start: 10px; inset-block-end: auto; }
+.v-spotlight .quote-stories > :not(:first-child) .lw-swap, .v-guestbook .quote-portrait .lw-swap, .v-journal .quote-portrait .lw-swap { width: 26px; height: 26px; padding: 0; justify-content: center; left: 50%; bottom: 4px; transform: translateX(-50%); }
+.v-spotlight .quote-stories > :not(:first-child) .lw-swap span, .v-guestbook .quote-portrait .lw-swap span, .v-journal .quote-portrait .lw-swap span { display: none; }

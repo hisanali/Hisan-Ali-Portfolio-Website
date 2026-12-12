@@ -7,11 +7,13 @@ window.LawhaInteractions = function mountInteractions(root, options) {
   var reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
   var cleanups = [];
 
-  root.querySelectorAll('.story-reel').forEach(function (reel) {
+  root.querySelectorAll('.story-reel, .testimonial-reel').forEach(function (reel) {
     var slides = Array.from(reel.querySelectorAll('.reel-slide'));
-    var section = reel.closest('.s-hero');
+    var section = reel.closest('.s');
     var count = reel.querySelector('.reel-count');
     var track = reel.querySelector('.reel-track');
+    var jumps = Array.from(reel.querySelectorAll('[data-reel-jump]'));
+    var delay = ([4, 6, 9].includes(Number(reel.dataset.interval)) ? Number(reel.dataset.interval) : 6) * 1000;
     var play = reel.querySelector('[data-reel-play]');
     var rtl = doc.documentElement.dir === 'rtl';
     var index = Math.min(slides.length - 1, Math.max(0, (options.positions || {})[section.dataset.sid] || 0));
@@ -26,12 +28,13 @@ window.LawhaInteractions = function mountInteractions(root, options) {
         play.setAttribute('aria-label', playing ? play.dataset.pauseLabel : play.dataset.playLabel);
         count.setAttribute('aria-live', playing ? 'off' : 'polite');
       }
-      if (playing && !doc.hidden && !hovering) timer = win.setTimeout(function () { show(index + 1); }, 6000);
+      if (playing && !doc.hidden && !hovering) timer = win.setTimeout(function () { show(index + 1); }, delay);
     }
     function show(next) {
       index = (next + slides.length) % slides.length;
-      track.style.transform = 'translateX(' + (rtl ? 1 : -1) * index * 100 + '%)';
+      track.style.transform = reel.dataset.transition === 'fade' ? '' : 'translateX(' + (rtl ? 1 : -1) * index * 100 + '%)';
       slides.forEach(function (slide, i) { slide.inert = i !== index; });
+      jumps.forEach(function (button, i) { button.setAttribute('aria-current', String(i === index)); });
       reel.dataset.index = index;
       count.querySelector('b').textContent = String(index + 1).padStart(2, '0');
       if (options.positions) options.positions[section.dataset.sid] = index;
@@ -44,6 +47,9 @@ window.LawhaInteractions = function mountInteractions(root, options) {
     }
     reel.querySelectorAll('[data-reel-step]').forEach(function (button) {
       button.addEventListener('click', function (event) { event.stopPropagation(); advance(Number(button.dataset.reelStep)); });
+    });
+    jumps.forEach(function (button, i) {
+      button.addEventListener('click', function (event) { event.stopPropagation(); advance(i - index); });
     });
     reel.addEventListener('keydown', function (event) {
       if (event.altKey || event.metaKey || event.ctrlKey || event.target.isContentEditable) return;

@@ -82,7 +82,8 @@
       if (!p.name) p.name = 'Page';
       p.sections.forEach(function (x) {
         var f = B.defs[x.type];
-        if (f.pinned) x.props = Object.assign(f.defaults(), x.props);
+        if (f.pinned || x.type === 'contact') x.props = Object.assign(f.defaults(), x.props);
+        if (x.type === 'quotes') B.prepareQuotes(x.props);
         if (x.type === 'hero') prepareHero(x, x.variant, d);
         if (!f.variants.some(function (v) { return v.id === x.variant; })) x.variant = f.variants[0].id;
       });
@@ -152,7 +153,7 @@
     return keep(file, 1800).then(function (id) {
       var s = id && byId(sid); if (!s) return;
       var old = getPath(s.props, key) || {};
-      setPath(s.props, key, { art: old.art || 0, img: id, x: 50, y: 50, z: 1, alt: old.alt || '' });
+      setPath(s.props, key, { art: old.art || 0, img: id, x: 50, y: 50, z: 1, alt: old.sample ? '' : old.alt || '' });
       commit(); render(); dismissCoach();
     });
   }
@@ -306,6 +307,8 @@
     if (at == null) at = sel && !defOf(byId(sel)).pinned ? indexOf(sel) + 1 : sel && indexOf(sel) === 0 ? r[0] : r[1];
     at = Math.max(r[0], Math.min(r[1], at));
     var prev = l[at - 1], s = B.fresh(type, site);
+    if (type === 'quotes') { B.prepareQuotes(s.props); if (!variant) variant = 'portraits'; }
+    if (type === 'contact' && !variant) variant = 'enquiry';
     if (variant) { s.variant = variant; if (type === 'hero') prepareHero(s, variant, site); }
     // alternate the background with the section above, so a new one is easy to tell apart
     s.tone = prev && prev.tone === 'paper' && type !== 'stats' ? 'tint' : 'paper';
@@ -351,6 +354,7 @@
       s.props.slides = extra.length ? extra : [makeSlide(design, 0), makeSlide(design, 1)];
     }
     if (variant === 'diptych' && !s.props.secondPic) s.props.secondPic = makeSlide(design, 1).pic;
+    B.prepareHeroPictures(s.props, variant);
   }
   function editSlides(s, action) {
     var p = s.props, opening = { eyebrow: p.eyebrow, title: p.title, text: p.text, pic: p.pic };
@@ -375,6 +379,8 @@
       selB = null;
     }
     if (s.type === 'hero' && k === 'variant') { prepareHero(s, v, site); selB = selPic = null; }
+    if (s.type === 'quotes' && k === 'variant') { B.prepareQuotes(s.props); selB = selPic = null; }
+    if ((s.type === 'contact' || s.type === 'footer') && k === 'variant') selPic = null;
     s[k] = v; commit(); render();
   }
   function items(id, d) {
@@ -383,7 +389,8 @@
     if (d > 0 && l.length < f.max) l.push(f.item(l.length, site));
     else if (d < 0 && l.length > f.min) l.pop();
     else return;
-    selB = null; commit(); render();
+    if (s.type === 'quotes' && s.variant === 'portrait-slider') slidePositions[id] = d > 0 ? l.length - 1 : Math.min(slidePositions[id] || 0, l.length - 1);
+    selB = selPic = null; commit(); render();
   }
 
   /* ── items and blocks inside a section ─────────────────────── */
@@ -413,6 +420,7 @@
     var s = byId(sel), l = getPath(s.props, selB.path), j = selB.i + d;
     if (!l || j < 0 || j >= l.length) return;
     l.splice(j, 0, l.splice(selB.i, 1)[0]); selB = { path: selB.path, i: j }; selPic = null;
+    if (s.type === 'quotes' && selB.path === 'items') slidePositions[s.id] = j;
     commit(); render();
   }
   function bDup() {
@@ -420,6 +428,7 @@
     if (!l || l.length >= lim[1]) return;
     var c = clone(l[selB.i]); if (c.id) c.id = B.uid(); if (c.key) c.key = false;
     l.splice(selB.i + 1, 0, c); selB = { path: selB.path, i: selB.i + 1 }; selPic = null;
+    if (s.type === 'quotes' && selB.path === 'items') slidePositions[s.id] = selB.i;
     commit(); render();
   }
   function bDel() {
@@ -735,15 +744,27 @@
   }
 
   /* ── panels ────────────────────────────────────────────────── */
-  $('#hero-layouts').addEventListener('click', function () {
+  function openLayouts(type, fromLink) {
     var s = sel && byId(sel);
-    if (!s || s.type !== 'hero' || s.hidden) s = secs().find(function (x) { return x.type === 'hero' && !x.hidden; });
-    if (!s) s = add('hero', range()[0]);
+    if (!s || s.type !== type || s.hidden) s = secs().find(function (x) { return x.type === type && !x.hidden; });
+    if (!s && type !== 'hero') {
+      site.pages.some(function (page, i) {
+        s = page.sections.find(function (x) { return x.type === type && !x.hidden; });
+        if (s) goPage(i);
+        return !!s;
+      });
+    }
+    if (!s && (fromLink || B.defs[type].pinned)) return;
+    if (!s) s = add(type, range()[type === 'hero' ? 0 : 1]);
     select(s.id, { show: true }); dismissCoach();
-    if (window.innerWidth <= 900) sheet('inspect');
+    if (window.innerWidth <= 900 && !fromLink) sheet('inspect');
     $('#inspector').scrollTop = 0;
-    refocus('[data-k="variant"][aria-checked="true"]');
-  });
+    if (!fromLink) refocus('[data-k="variant"][aria-checked="true"]');
+  }
+  $('#hero-layouts').addEventListener('click', function () { openLayouts('hero'); });
+  $('#testimonial-layouts').addEventListener('click', function () { openLayouts('quotes'); });
+  $('#footer-layouts').addEventListener('click', function () { openLayouts('footer'); });
+  $('#contact-layouts').addEventListener('click', function () { openLayouts('contact'); });
   function library() {
     var groups = {}, order = [];
     B.order.forEach(function (t) { var g = B.defs[t].group; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(t); });
@@ -774,9 +795,13 @@
       var d = card.dataset.type ? B.defs[card.dataset.type] : B.blocks[card.dataset.block];
       var variants = d.variants || [];
       var words = [d.name, d.about || ''].concat(variants.map(function (v) { return v.name; }));
-      if (d.type === 'hero') words = words.concat(slideTerms);
+      if (d.type === 'hero' || d.type === 'quotes') words = words.concat(slideTerms);
       var match = query && variants.find(function (v) { return v.name.toLowerCase() === query; });
-      card.dataset.variant = match ? match.id : d.type === 'hero' && slideTerms.includes(query) ? 'slideshow' : '';
+      card.dataset.variant = match ? match.id : '';
+      if (!match && slideTerms.includes(query)) {
+        if (d.type === 'hero') card.dataset.variant = 'slideshow';
+        if (d.type === 'quotes') card.dataset.variant = 'portrait-slider';
+      }
       card.hidden = !words.join(' ').toLowerCase().includes(query);
       if (!card.hidden) { found++; if (card.dataset.type) sections++; }
     });
@@ -1007,16 +1032,36 @@
       '<div class="btns"><button type="button" class="btn2" data-logo="up">' + I.upload + (has ? 'Replace' : 'Upload a logo') + '</button>' + (has ? '<button type="button" class="btn2" data-logo="clear">Use text</button>' : '') + '</div>' +
       (has ? '' : '<p class="hint">Without a logo file, the name is shown as text. Click it on the page to change it.</p>') + '</div>';
   }
+  function selectedPicture(s, forEdit) {
+    var value = getPath(s.props, selPic);
+    if (s.type === 'contact' && value && value.sample === 'layout') {
+      value = B.contactPhoto(s, selPic);
+      if (forEdit) setPath(s.props, selPic, value);
+    }
+    if (s.type === 'footer' && !value && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic)) {
+      value = B.footerPhoto(s.props, selPic, site.tpl);
+      if (forEdit) setPath(s.props, selPic, value);
+    }
+    return value;
+  }
   function picField(s) {
-    var v = getPath(s.props, selPic) || {}, has = v.img && B.media[v.img], f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
+    var v = selectedPicture(s) || {}, has = B.pictureSource(v), f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
+    var scenery = (s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto')) || (s.type === 'quotes' && selPic === 'backdrop');
+    var heroPhoto = s.type === 'hero' && /^(pic|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
+    var footerPhoto = s.type === 'footer' && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic);
+    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
+    var samples = choices.length ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + choices.map(function (key) {
+      var sample = B.samples[key];
+      return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';
+    }).join('') + '</div>' : '';
     var ar = Math.max(0.5, Math.min(2.4, r.width / Math.max(1, r.height)));
     var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1;
     return '<div class="field pic-field"><h3>Picture</h3><div class="pan' + (has ? ' can-pan' : '') + '" id="pan" style="aspect-ratio:' + ar.toFixed(3) + '">' +
-      (has ? '<img src="' + B.media[v.img] + '" alt="" draggable="false" style="object-position:' + x + '% ' + y + '%;transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%">' : B.art(v.art || 0)) + '</div>' +
+      (has ? '<img src="' + escA(has) + '" alt="" draggable="false" style="object-position:' + x + '% ' + y + '%;transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%">' : B.art(v.art || 0)) + '</div>' +
       (has ? '<p class="hint">Drag the picture to choose what shows.</p><label class="range"><span>Zoom</span><input type="range" min="1" max="3" step="0.01" value="' + z + '" data-zoom aria-label="Zoom"></label>' +
-        '<input class="inp" type="text" data-alt value="' + escA(v.alt || '') + '" placeholder="Describe the picture (for screen readers)" aria-label="Description" maxlength="140">' : '') +
+        '<input class="inp" type="text" data-alt value="' + escA(B.pictureAlt(v, site.theme.dir === 'rtl')) + '" placeholder="Describe the picture (for screen readers)" aria-label="Description" maxlength="140">' : '') +
       '<div class="btns"><button type="button" class="btn2 btn2-main" data-pic="up">' + I.upload + (has ? 'Replace' : 'Upload a picture') + '</button>' +
-      (has ? '<button type="button" class="btn2" data-pic="clear">Remove</button>' : '<button type="button" class="btn2" data-pic="art">' + I.swap + 'Next drawing</button>') + '</div></div>';
+      (has ? '<button type="button" class="btn2" data-pic="clear">Remove</button>' : '<button type="button" class="btn2" data-pic="art">' + I.swap + 'Next drawing</button>') + '</div>' + samples + '</div>';
   }
   function blockField(blk) {
     var b = blk.b, S = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], h = '<div class="in-head in-sub"><div><h2>' + B.blocks[b.type].name + '</h2><p>A block inside this section</p></div></div>';
@@ -1048,7 +1093,7 @@
     if (h) h = '<div class="in-focus">' + h + '</div>';
     h = '<div class="in-top">' + X + '</div>' + h + '<div class="in-head"><div><h2>' + d.name + '</h2><p>' + (d.about || (d.pinned === 'top' ? 'Stays at the top of every page' : 'Stays at the bottom of every page')) + '</p></div></div>';
     if (d.pinned) h += logoField();
-    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' ? ' hero-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
+    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' || s.type === 'contact' || s.type === 'quotes' || s.type === 'footer' ? ' layout-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
       return '<button type="button" class="opt" role="radio" data-k="variant" data-v="' + v.id + '" aria-checked="' + (s.variant === v.id) + '">' + (v.thumb || '') + v.name + '</button>';
     }).join('') + '</div></div>';
     if (s.type === 'hero' && B.isSlideshow(s.variant)) {
@@ -1059,7 +1104,36 @@
         '<button type="button" data-slides="earlier" aria-label="Move slide earlier"' + (!active ? ' disabled' : '') + '>' + I.up + '</button>' +
         '<button type="button" data-slides="later" aria-label="Move slide later"' + (active === list.length - 1 ? ' disabled' : '') + '>' + I.down + '</button>' +
         '<button type="button" data-slides="remove" aria-label="Remove selected slide"' + (list.length <= 2 ? ' disabled' : '') + '>' + I.del + '</button></div>' +
-        tog('Auto-advance', 'autoplay', p.autoplay, 'Every 6 seconds in Preview and on the website') + '</div>';
+        '<label class="slide-choice">Transition<select class="inp" data-set="transition"><option value="slide">Slide</option><option value="fade"' + (p.transition === 'fade' ? ' selected' : '') + '>Fade</option></select></label>' +
+        tog('Auto-advance', 'autoplay', p.autoplay, 'In Preview and on the website') +
+        (p.autoplay ? '<label class="slide-choice">Time per slide<select class="inp" data-set="interval">' + [4, 6, 9].map(function (n) {
+          return '<option value="' + n + '"' + (B.slideSeconds(p.interval) === n ? ' selected' : '') + '>' + n + ' seconds</option>';
+        }).join('') + '</select></label>' : '') + '</div>';
+    }
+    if (s.type === 'hero') {
+      var pictures = s.variant === 'reveal' ? [['beforePic', 'Before photo'], ['afterPic', 'After photo']] :
+        [[active ? 'slides.' + (active - 1) + '.pic' : 'pic', B.isSlideshow(s.variant) ? 'Selected slide photo' : 'Main photo']];
+      if (['diptych', 'mosaic', 'invitation'].includes(s.variant)) pictures.push(['secondPic', 'Second photo']);
+      if (s.variant === 'mosaic') pictures.push(['thirdPic', 'Third photo']);
+      h += '<div class="field"><h3>Pictures</h3><div class="btns">' + pictures.map(function (item) {
+        return '<button type="button" class="btn2" data-picture-key="' + item[0] + '">' + item[1] + '</button>';
+      }).join('') + '</div></div>';
+    }
+    if (s.type === 'quotes' && s.variant !== 'cards' && s.variant !== 'big') {
+      h += '<div class="field"><h3>Pictures</h3><div class="quote-photo-list">' + (p.items || []).map(function (it, i) {
+        return '<button type="button" class="btn2" data-picture-key="items.' + i + '.portrait">' + I.photo + esc(B.strip(it.name) || 'Portrait ' + (i + 1)) + '</button>';
+      }).join('') + (s.variant === 'guestbook' ? '<button type="button" class="btn2" data-picture-key="backdrop">' + I.photo + 'Cover photo</button>' : '') + '</div></div>';
+    }
+    if (s.type === 'contact' && s.variant !== 'form' && s.variant !== 'map') {
+      h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="photo">Main photo</button>' +
+        (s.variant === 'spread' ? '<button type="button" class="btn2" data-picture-key="detailPhoto">Inset photo</button>' : '') + '</div></div>';
+    }
+    if (s.type === 'footer' && !['bar', 'center', 'line'].includes(s.variant)) {
+      var footerPictures = s.variant === 'gallery' ? [['photo', 'First photo'], ['secondPhoto', 'Second photo'], ['thirdPhoto', 'Third photo']] : [['photo', 'Footer photo']];
+      h += '<div class="field"><h3>Pictures</h3><div class="btns">' + footerPictures.map(function (item) {
+        return '<button type="button" class="btn2" data-picture-key="' + item[0] + '">' + item[1] + '</button>';
+      }).join('') + '</div></div>';
+      if (s.variant === 'booking') h += '<div class="field"><h3>Booking button destination</h3>' + target(B.footerDestination(p, B.context(site, cur)), 'ctaTo') + '</div>';
     }
     if (s.type === 'comparison') h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="beforePic">First picture</button><button type="button" class="btn2" data-picture-key="afterPic">Second picture</button></div></div>';
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
@@ -1101,7 +1175,9 @@
     if (D.slide !== undefined) {
       slidePositions[id] = Number(D.slide); selPic = selB = null; draw(); inspector(); q = '[data-slide="' + D.slide + '"]';
     } else if (D.slides) { editSlides(s, D.slides); q = '[data-slide="' + slidePositions[id] + '"]'; }
-    else if (D.pictureKey) { select(id, { pic: D.pictureKey }); $('#inspector').scrollTop = 0; q = '[data-pic="up"]'; }
+    else if (D.pictureKey) {
+      if (s.type === 'quotes' && s.variant === 'portrait-slider') { slidePositions[id] = Number(D.pictureKey.split('.')[1]); draw(); }
+      select(id, { pic: D.pictureKey }); $('#inspector').scrollTop = 0; q = '[data-pic="up"]'; }
     else if (D.k) { patch(id, D.k, D.v); q = '[data-k="' + D.k + '"][data-v="' + D.v + '"]'; }
     else if (D.bk) { var blk = selBlock(); if (blk && blk.b[D.bk] !== D.v) { blk.b[D.bk] = D.v; commit(); render(); } q = '[data-bk="' + D.bk + '"][data-v="' + D.v + '"]'; }
     else if (D.tog) {
@@ -1122,6 +1198,9 @@
     else if (D.soc) { var so = p.social || (p.social = []); if (D.soc === 'add') so.push({ k: Object.keys(B.social).filter(function (k) { return !so.some(function (x) { return x.k === k; }); })[0] || 'instagram', u: '' }); else so.splice(+D.i, 1); commit(); render(); }
     else if (D.logo === 'up') pick(setLogo);
     else if (D.logo === 'clear') { site.logo = { img: null, h: (site.logo && site.logo.h) || 40 }; commit(); render(); }
+    else if (D.sample && Object.hasOwn(B.samples, D.sample) && selPic) {
+      setPath(p, selPic, B.samplePicture(D.sample)); commit(); render(); q = '[data-sample="' + D.sample + '"]';
+    }
     else if (D.pic === 'up') { var key = selPic; pick(function (f) { setPic(id, key, f); }); }
     else if (D.pic === 'art') { var v = getPath(p, selPic) || {}; setPath(p, selPic, { art: ((v.art || 0) + 1) % B.arts }); commit(); render(); q = '[data-pic=art]'; }
     else if (D.pic === 'clear') { var w = getPath(p, selPic) || {}; setPath(p, selPic, { art: w.art || 0 }); commit(); render(); }
@@ -1135,12 +1214,13 @@
   // typed and chosen values
   function liveImg(v) {
     var x = v.x == null ? 50 : v.x, y = v.y == null ? 50 : v.y, z = v.z || 1, f = picEl(sel, selPic);
-    [f && f.querySelector('img'), $('#pan img')].forEach(function (im) { if (!im) return; im.style.objectPosition = x + '% ' + y + '%'; im.style.transformOrigin = x + '% ' + y + '%'; im.style.transform = 'scale(' + z + ')'; });
+    var reel = f && f.closest('.story-reel'), preview = reel && reel.querySelector('[data-reel-jump="' + reel.dataset.index + '"] img');
+    [f && f.querySelector('img'), preview, $('#pan img')].forEach(function (im) { if (!im) return; im.style.objectPosition = x + '% ' + y + '%'; im.style.transformOrigin = x + '% ' + y + '%'; im.style.transform = 'scale(' + z + ')'; });
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
-    if (t.matches('[data-zoom]')) { var v = getPath(s.props, selPic); if (v) { v.z = +t.value; liveImg(v); soon(); } }
-    else if (t.matches('[data-alt]')) { var a = getPath(s.props, selPic); if (a) { a.alt = t.value; soon(); } }
+    if (t.matches('[data-zoom]')) { var v = selectedPicture(s, true); if (v) { v.z = +t.value; liveImg(v); soon(); } }
+    else if (t.matches('[data-alt]')) { var a = selectedPicture(s, true); if (a) { a.alt = t.value; var img = picEl(s.id, selPic).querySelector('img'); if (img) img.alt = t.value; soon(); } }
     else if (t.matches('[data-logo-h]')) { site.logo.h = +t.value; $$('.logo-img img', root).forEach(function (im) { im.style.height = t.value + 'px'; }); soon(); chrome(); }
     else if (t.matches('input[data-set]')) { setOn(s, t.dataset.set, t.hasAttribute('data-url') ? t.value.trim() : esc(t.value)); soon(); draw(); }
   });
@@ -1153,12 +1233,12 @@
   // drag inside the little preview to choose which part of a photo shows
   $('#inspector').addEventListener('pointerdown', function (e) {
     var pan = e.target.closest('.pan.can-pan'), s = sel && byId(sel); if (!pan || !s || e.button) return;
-    var v = getPath(s.props, selPic); if (!v) return;
+    var v = selectedPicture(s); if (!v) return;
     e.preventDefault();
     var x0 = e.clientX, y0 = e.clientY, vx = v.x == null ? 50 : v.x, vy = v.y == null ? 50 : v.y, w = pan.offsetWidth, h = pan.offsetHeight;
     press(e, pan, {
       slop: 1,
-      start: function () { pan.classList.add('is-panning'); },
+      start: function () { v = selectedPicture(s, true); pan.classList.add('is-panning'); },
       move: function (ev) {
         var k = 100 / (v.z || 1);
         v.x = Math.round(Math.max(0, Math.min(100, vx - (ev.clientX - x0) / w * k)));
@@ -1288,7 +1368,14 @@
       flush();
       if (field.classList.contains('h1') && field.closest('.reel-slide') && sel) {
         var label = $('#inspector [data-slide="' + (slidePositions[sel] || 0) + '"] span');
-        if (label) label.textContent = field.textContent.trim() || 'Untitled slide';
+        var title = field.textContent.trim() || 'Untitled slide';
+        if (label) label.textContent = title;
+        var jump = field.closest('.story-reel').querySelector('[data-reel-jump="' + (slidePositions[sel] || 0) + '"]');
+        if (jump) {
+          jump.setAttribute('aria-label', field.closest('.reel-slide').getAttribute('aria-label').split(' / ')[0] + ' · ' + title);
+          var chapter = jump.querySelector('.hero-chapter-name');
+          if (chapter) chapter.textContent = title;
+        }
       }
       if (field.closest('.people') && field.dataset.edit.endsWith('.name')) {
         var words = field.textContent.trim().split(/\s+/);
@@ -1363,12 +1450,16 @@
 
     hist.s = [JSON.stringify(site)]; hist.i = 0;
     library(); setTarget(null); syncName(); fit(); render(); histUI();
-    $('#hero-layouts').disabled = search.disabled = false;
+    $('#footer-layouts').disabled = $('#hero-layouts').disabled = $('#contact-layouts').disabled = $('#testimonial-layouts').disabled = search.disabled = false;
     try { if (!localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
     if (window.innerWidth <= 900) $('#coach p').innerHTML = '<b>Tap any text</b> to rewrite it. Use <b>Add</b> below for new sections.';
     document.documentElement.classList.add('lw-ready');
-    var want = new URLSearchParams(location.search).get('d');
+    var params = new URLSearchParams(location.search), want = params.get('d');
     if (want && /^[a-z0-9]{10}$/.test(want)) { cloudOpen(want); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    else if (params.get('section') === 'footer') openLayouts('footer', true);
+    else if (params.get('section') === 'hero') openLayouts('hero', true);
+    else if (params.get('section') === 'contact') openLayouts('contact', true);
+    else if (params.get('section') === 'testimonials') openLayouts('quotes', true);
   }
 
   // top bar and panels
