@@ -1,4 +1,4 @@
-import { adminAppHead, mobileNavigation, pageOf } from './admin-app';
+import { adminAppHead, mobileNavigation, pageOf, pillNavigation } from './admin-app';
 import { accountMenu, escapeHtml } from './account';
 import { reportGroups, reportHref } from './report-directory';
 const svg = (path: string, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -26,34 +26,19 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
   const demo = options.mode === 'demo';
   const back='/admin/?view='+(options.report==='sources'?'sources':'overview')+(demo?'&amp;demo=1':'');
   const reportNav=options.report?reportGroups.map(group=>`<p>${group.title}</p>${group.items.map(([id,name])=>`<a class="nav-item" data-report-target="${id}" href="${reportHref(id,demo)}" ${id===options.report?'aria-current="page"':''}>${name}</a>`).join('')}`).join(''):'';
+  const page = pageOf(options.report);
+  const group = reportGroups.find(g => g.items.some(([id]) => id === options.report));
+  const subPills = group ? group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ''}>${id === 'overview' ? 'Overview' : name}</a>`).join('') : '';
   return `<div class="app">
-<aside class="sidebar" aria-label="Admin navigation">
-  <a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
-  <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? 'Preview workspace' : 'Connected workspace'}</small></span>${svg(icons.out)}</a>
-  ${options.report?`<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'Today'}</a>`:'<p class="nav-label">Reports</p>'}
-  <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
-  <div class="side-foot">
-    <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">—</b> GA4 · last 30 min</span></div>
-    <p class="shortcut">Press <kbd>1</kbd>–<kbd>9</kbd> to switch views</p>
-  </div>
-</aside>
+<aside id="sidebar" class="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">H</span><b>Hisan’s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? 'Sample data' : ''}</span>${accountMenu(demo)}</div></aside>
+<div class="compat" hidden><b id="side-live-count"></b><b id="live-chip-count"></b><b id="breadcrumb"></b><select id="report-switch">${reportGroups.map(g => g.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? ' selected' : '') + '>' + name + '</option>').join('')).join('')}</select></div>
 <div class="main-wrap">
-  <header class="topbar">
-    <a class="brand brand-mobile" href="/admin/${demo ? '?demo=1' : ''}" aria-label="Admin home"><span class="mark">h.</span></a>
-    <nav class="crumbs" aria-label="Breadcrumb"><span>Workspace</span>${svg('<path d="m9 6 6 6-6 6"/>')}<b id="breadcrumb">Overview</b></nav>
-    <div class="top-actions">
-      <button class="live-chip" id="live-chip" data-view="live" title="GA4 active users in the last 30 minutes"><span class="pulse"></span><b id="live-chip-count">—</b><span class="live-label">GA4 · 30m</span></button>
-      <span class="mode-chip ${demo ? 'is-demo' : ''}">${demo ? 'Sample data' : `${svg(icons.lock)}Private`}</span>
-      ${accountMenu(demo)}
-    </div>
-  </header>
-  ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data — these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ''}
   <main id="main">
-    ${options.report?`<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report==='sources'?'Connections':'Today'}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report==='sources'?'<option value="sources" selected>Tracking diagnostics</option>':''}${reportGroups.map(group=>'<optgroup label="'+group.title+'">'+group.items.map(([id,name])=>'<option value="'+id+'"'+(options.report===id?' selected':'')+'>'+name+'</option>').join('')+'</optgroup>').join('')}</select></label></nav>`:''}
     <div class="page-head">
-      <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
+      <div><p class="eyebrow" id="view-eyebrow" hidden>Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
       <div class="page-actions"><button id="refresh" class="btn btn-soft" title="Refresh report" aria-label="Refresh report">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary" title="Export report CSV" aria-label="Export report CSV" aria-describedby="export-scope">${svg(icons.download)}<span>Export report CSV</span></button></div>
     </div>
+    <nav id="nav" class="sub-pills" aria-label="${group ? group.title : 'Reports'}">${subPills}</nav>
     <section class="toolbar" id="toolbar" aria-label="Report filters">
       <div class="segmented" role="radiogroup" aria-label="Reporting period" id="period-group">
         <button role="radio" data-days="7" aria-checked="false" title="Last 7 days">7D</button><button role="radio" data-days="28" aria-checked="true" title="Last 28 days">28D</button><button role="radio" data-days="90" aria-checked="false" title="Last 90 days">90D</button><button role="radio" data-days="180" aria-checked="false" title="Last 6 months">6M</button><button role="radio" data-days="365" aria-checked="false" title="Last 12 months">12M</button>
@@ -69,13 +54,13 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>
 </div>
-${options.report ? mobileNavigation(demo, pageOf(options.report)) : '<nav class="tabbar" id="tabbar" aria-label="Analytics views"></nav>'}
+${mobileNavigation(demo, page)}<nav class="tabbar" id="tabbar" hidden></nav>
 <div class="tooltip" id="tooltip" role="presentation" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>`;
 }
 
 export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string; report?: string|null; returnQuery?:string }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css"><link rel="stylesheet" href="/insights/desk.css">':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css"><link rel="stylesheet" href="/insights/desk.css">':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css">${options.mode==='login'?'':'<link rel="stylesheet" href="/insights/widgets.css">'}</head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ''}><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode, report:options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
