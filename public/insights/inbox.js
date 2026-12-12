@@ -222,7 +222,7 @@
   // an optional template/work thumbnail, and a stub with the reply clock and the value.
   const code = window.enquiryCode || { serviceGlyphs: {}, stages: {}, clockBands: { fresh: 60, cooling: 1440 } };
   const sourceCodes = { template: 'TPL', service: 'SRV', work: 'WRK', diagnostic: 'CHK', region: 'GCC', insight: 'ART', tool: 'TOOL', manual: 'LOG', other: 'WEB' };
-  const glyph = (service) => (code.serviceGlyphs[service] || code.serviceGlyphs.other || ['', 'M5 4h14v16H5z'])[1];
+  const glyph = (service) => (code.serviceGlyphs[service] || code.serviceGlyphs.other || ['', 'M4 1h11l5 5v17H4z'])[1];
   function stageOf(r) {
     const known = code.stages[r.status] || { stage: 'New', step: 1 };
     return r.quote_sent_on && known.step > 0 && known.step < 3 ? { stage: 'Quoted', step: 3 } : known;
@@ -280,7 +280,7 @@
     const thumb = s.image ? '<span class="slip-thumb"><img alt="" src="' + escape(s.image) + '"></span>' : '';
     return (
       '<button class="row slip src-' + s.kind + '" data-id="' + escape(r.id) + '" aria-pressed="' + (r.id === state.selected) + '">' +
-      '<span class="slip-code" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + escape(glyph(d.service)) + '"/></svg><span>' + sourceCodes[s.kind] + '</span></span>' +
+      '<span class="slip-code" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="' + escape(glyph(d.service)) + '"/></svg><span>' + sourceCodes[s.kind] + '</span></span>' +
       '<span class="slip-body"><span class="slip-source" dir="auto">' + escape(from) + '</span>' +
       '<b class="row-title" dir="auto">' + escape(followups ? r.next_action : title(d)) + '</b>' +
       '<span class="byline" dir="auto">' + escape(who) + '</span>' +

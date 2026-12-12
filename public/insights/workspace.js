@@ -34,7 +34,21 @@
     insight: '<path d="M4 5h6l2 2 2-2h6v13h-6l-2 2-2-2H4zM12 7v13"/>',
     other: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   };
-  const icon = (name) => '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + (Object.hasOwn(icons, name) ? icons[name] : icons.inbox) + '</svg>';
+  // Solid navigation pictograms (the Desk's icon style); every other icon stays a line drawing.
+  const solid = {
+    clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 4h3v5.4l3.6 2.1-1.5 2.6-5.1-3z',
+    desk: 'M2 3h20v5H2zM2 10h20v5H2zM2 17h20v4H2z',
+    followup: 'M3 4h18v17H3zM5 9h14v10H5zM7 1h3v3H7zM14 1h3v3h-3zM8 13.5l1.5-1.5 2 2 4-4 1.5 1.5-5.5 5.5z',
+    pages: 'M3 3h18v18H3zM5 9h14v10H5zM7 11h10v2H7zm0 4h6v2H7z',
+    chart: 'M3 13h5v8H3zM10 3h4v18h-4zM16 8h5v13h-5z',
+    settings: 'M3 5h4v2H3zM7 3h4v6H7zM11 5h10v2H11zM3 11h11v2H3zM14 9h4v6h-4zM18 11h3v2h-3zM3 17h2v2H3zM5 15h4v6H5zM9 17h12v2H9z',
+    sheet: 'M3 3h18v18H3zM5 9h4v4H5zM11 9h8v4h-8zM5 15h4v4H5zM11 15h8v4h-8z',
+    menu: 'M3 5h18v2.5H3zM3 11h18v2.5H3zM3 17h18v2.5H3z',
+  };
+  const icon = (name) =>
+    Object.hasOwn(solid, name)
+      ? '<svg aria-hidden="true" class="icon solid" viewBox="0 0 24 24"><path fill-rule="evenodd" d="' + solid[name] + '"/></svg>'
+      : '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + (Object.hasOwn(icons, name) ? icons[name] : icons.inbox) + '</svg>';
   document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
   function closeMenu() {
     $('sidebar').classList.remove('open');

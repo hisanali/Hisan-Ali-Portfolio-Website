@@ -1084,3 +1084,4 @@ body[data-view='followups'] .row {
 .quote-money { display: grid; grid-template-columns: minmax(0,1fr) minmax(5em,.55fr); gap: 10px; }
 .quote-fields label, .quote-fields input, .quote-fields select { min-width: 0; max-width: 100%; }
 #quote-existing { overflow-wrap: anywhere; }
+.icon.solid { fill: currentColor; stroke: none; }
