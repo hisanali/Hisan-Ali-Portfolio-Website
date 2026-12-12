@@ -1,9 +1,24 @@
+// Model coordinates are shared by the aircraft, stand equipment and boarding passengers.
+export const AIRLINER = {
+  lengthScale: 1.58, heightScale: 1.32, spanScale: 1.5,
+  doorX: 6.5, doorSide: 1.51, doorSill: 1.59,
+  cargoX: -7.1, cargoSide: 1.50, cargoSill: 1.57,
+  noseWheelX: 7.17, mainWheelX: -1.05,
+};
+const gateX = 37.5;
+
 /** The public path is on the west side of Skyline's terminal. Coordinates are in street metres. */
 export const SKYLINE = {
   lotX: 485,
-  standX: 31,
-  standZ: -27,
+  gateX,
+  standX: gateX - AIRLINER.doorX * AIRLINER.lengthScale,
+  standZ: -31.5,
   runwayZ: -52,
+  runwayWidth: 14,
+  windowStart: 0.85,
+  windowEnd: 39.4,
+  windowSill: 0.63,
+  windowHead: 3.04,
   terrace: { x: 480.8, z: -15.8 },
   seats: [-1.56, -0.52, 0.52, 1.56],
   visitorSecurity: { x: 480.8, z: -8.35, yaw: 0 },
@@ -11,6 +26,14 @@ export const SKYLINE = {
   checkSeconds: 1.8,
   period: 50,
   boarding: 12,
+};
+
+export const SKYLINE_DOCK = {
+  doorZ: SKYLINE.standZ + AIRLINER.doorSide * AIRLINER.spanScale,
+  floorY: AIRLINER.doorSill * AIRLINER.heightScale,
+  cargoX: SKYLINE.standX + AIRLINER.cargoX * AIRLINER.lengthScale,
+  cargoZ: SKYLINE.standZ + AIRLINER.cargoSide * AIRLINER.spanScale,
+  cargoY: AIRLINER.cargoSill * AIRLINER.heightScale,
 };
 
 /** World-space footprints keep the arch open on both of the differently oriented paths. */

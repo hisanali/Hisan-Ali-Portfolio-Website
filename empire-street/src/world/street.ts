@@ -1,5 +1,5 @@
 import { apronLandscape, airfieldWindsock, runwayMarkings, taxiways } from '../gfx/airport-route';
-import { securityFootprints, SKYLINE } from '../config/airfield';
+import { AIRLINER, securityFootprints, SKYLINE } from '../config/airfield';
 import { picnicPickup } from '../gfx/beach-picnic';
 import { picnicShelf } from '../config/picnic';
 import { ROAD } from '../config/road';
@@ -1280,12 +1280,15 @@ export class Street {
     runwayMarkings(b, runway, x0, x1);
     for (let x = ax0 + 2; x < x1; x += 3) b.box(1.6, 0.006, 0.14, 0xfdfdf8, x, -0.105, -19.2);
     // the stand: a lead-in line and a stop bar
-    b.box(0.135, 0.006, 2.4, 0xe3ba68, ax0 + SKYLINE.standX + 7.15, -.092, SKYLINE.standZ);
+    b.box(0.135, 0.006, 2.8, 0xe3ba68, ax0 + SKYLINE.standX + AIRLINER.noseWheelX * AIRLINER.lengthScale, -.092, SKYLINE.standZ);
     // the runway, with white edges and blue lights on the connecting taxiways
-    b.box(x1 - x0, 0.04, 9, 0x5a6070, (x0 + x1) / 2, -0.15, -52);
-    for (let x = x0 + 15; x < x1 - 14; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, -52);
-    for (const z of [-47.9, -56.1]) b.box(x1 - x0, 0.006, 0.2, 0xfdfdf8, (x0 + x1) / 2, -0.105, z);
-    for (let x = x0; x < x1; x += 6) for (const z of [-47.3, -56.7]) {
+    const { runwayZ, runwayWidth } = SKYLINE;
+    const runwayHalf = runwayWidth / 2;
+    b.box(x1 - x0, 0.04, runwayWidth, 0x5a6070, (x0 + x1) / 2, -0.15, runwayZ);
+    for (let x = x0 + 15; x < x1 - 14; x += 8) b.box(4.4, 0.006, 0.3, 0xfdfdf8, x, -0.105, runwayZ);
+    for (const side of [-1, 1]) b.box(x1 - x0, 0.006, 0.2, 0xfdfdf8, (x0 + x1) / 2, -0.105, runwayZ + side * (runwayHalf - .4));
+    for (let x = x0; x < x1; x += 6) for (const side of [-1, 1]) {
+      const z = runwayZ + side * (runwayHalf + .2);
       b.cyl(0.1, 0.1, 0.12, 0xfdfdf8, x, -0.12, z, { seg: 6 });
       glow.sphere(0.085, 0xfff0cd, x, 0.055, z, { seg: 6 });
       runway.halo(x, 0.09, z, 0.56, 0xffefd6, 0.77);
@@ -1295,7 +1298,7 @@ export class Street {
     const windsock = airfieldWindsock();
     this.stage.scene.add(windsock.group); this.windsock = windsock.sock;
     b.box(37,.06,18,0x747e82,ax1+48,-.19,-72);
-    const tx = ax1 + 26, tz = -67;
+    const tx = ax1 + 26, tz = -73;
     b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, tz, { seg: 14 });
     b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, tz, { seg: 14 });
     b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, tz, { seg: 14 });

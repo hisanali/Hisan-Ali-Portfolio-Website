@@ -141,6 +141,7 @@ export function terminalFitout(group: THREE.Group, board: DepartureBoard, theme:
   gate.position.set(37.5, 2.84, -13.63);
   group.add(gate);
   for (const x of [27.4, 32.1, 36.5]) {
+    b.box(.055, .38, .055, alloy, x, 2.76, -13.64);
     b.box(1.03, 0.09, 0.22, navy, x, 2.68, -13.61);
     glow.box(0.84, 0.025, 0.08, 0xffdcad, x, 2.659, -13.52);
     lights.fixture(x, 2.65, -13.51, 0.23, 0xffdcad, 3.22, 0.61);

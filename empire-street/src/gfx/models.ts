@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
+import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
 import { Builder, MAT, shade } from './builder';
 export { tree, floweringTree, palm } from './trees';
 
@@ -1355,18 +1356,22 @@ export function bagCart(b: Builder, theme: ThemeDef) {
   b.box(0.4, 0.05, 0.05, DARK, -1.3, 0.2, 0);
 }
 
-/** The gate: a window wall onto the apron, and a boarding door with a frame for its sign. */
-export function gateFixtures(b: Builder, glass: Builder, theme: ThemeDef, x0: number, x1: number, doorX: number, D: number) {
+export const terminalGlass = new THREE.MeshBasicMaterial({
+  color: 0xabcfda, transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+});
+
+/** Continuous runway glazing, interrupted only by the boarding door and structural mullions. */
+export function gateFixtures(b: Builder, glass: Builder, theme: ThemeDef, doorX: number, D: number) {
   const z = -D + 0.06;
-  const glassW = x1 - x0;
+  const { windowStart: x0, windowEnd: x1, windowSill: sill, windowHead: head } = SKYLINE;
   for (const [a,c] of [[x0,doorX-.85],[doorX+.85,x1]]) {
     if(c<=a)continue;
-    b.box(c-a,.10,.12,theme.counter,(a+c)/2,.9,z);
-    glass.custom(new THREE.PlaneGeometry(c-a,1.73),0xa1c9cc,(a+c)/2,1.855,z+.01);
+    b.box(c-a,.075,.12,theme.counter,(a+c)/2,sill,z);
+    glass.custom(new THREE.PlaneGeometry(c-a,head-sill),0xffffff,(a+c)/2,(head+sill)/2,z+.01);
   }
-  b.box(glassW, 0.1, 0.12, theme.counter, (x0 + x1) / 2, 2.7, z);
-  for (let x = x0; x <= x1 + 0.01; x += glassW / 6)
-    if(Math.abs(x-doorX)>.85)b.box(0.08, 1.8, 0.1, theme.counter, x, .9, z);
+  b.box(x1-x0, 0.09, 0.12, theme.counter, (x0 + x1) / 2, head-.04, z);
+  for (let x = x0; x <= x1; x += 4.86)
+    if(Math.abs(x-doorX)>.85)b.box(0.065, head-sill, 0.10, theme.counter, x, sill, z);
   for(const side of [-1,1])b.box(.105,2.52,.16,theme.counter,doorX+side*.84,0,z+.025);
   b.box(1.80,.13,.17,theme.accent2,doorX,2.39,z+.03);
 }
@@ -1386,20 +1391,23 @@ export function gateLeaves(doorX:number, depth:number) {
 
 /** A sloping, glazed passenger bridge. The unit geometry stretches from the scanner to the aircraft door. */
 export function jetBridgeTunnel(b:Builder, glass:Builder, accent:number) {
-  b.fin([[0,-.025],[-1,1.11],[-1,1.23],[0,.105]],1.82,0xaebbc0,0,0,0,{ry:-Math.PI/2});
+  const rise = SKYLINE_DOCK.floorY - .105;
+  b.fin([[0,-.025],[-1,rise-.025],[-1,rise+.105],[0,.105]],1.82,0xaebbc0,0,0,0,{ry:-Math.PI/2});
   for(const side of [-1,1]){
     const x=side*.90;
-    b.fin([[0,.12],[-1,1.24],[-1,1.59],[0,.47]],.052,accent,x,0,0,{ry:-Math.PI/2});
-    glass.fin([[0,.46],[-1,1.58],[-1,3.16],[0,2.10]],.016,0xa1c5ce,x,0,0,{ry:-Math.PI/2});
-    b.fin([[0,2.1],[-1,3.16],[-1,3.24],[0,2.18]],.07,STEEL_D,x,0,0,{ry:-Math.PI/2});
-    for(let i=0;i<=6;i++) b.box(.052,2.05,.009,STEEL,x,.13+i*.177,-i/6);
+    b.fin([[0,.12],[-1,rise+.12],[-1,rise+.47],[0,.47]],.052,accent,x,0,0,{ry:-Math.PI/2});
+    glass.fin([[0,.46],[-1,rise+.46],[-1,rise+2.10],[0,2.10]],.016,0xa1c5ce,x,0,0,{ry:-Math.PI/2});
+    b.fin([[0,2.1],[-1,rise+2.1],[-1,rise+2.18],[0,2.18]],.07,STEEL_D,x,0,0,{ry:-Math.PI/2});
+    for(let i=0;i<=6;i++) b.box(.052,2.05,.009,STEEL,x,.13+rise*i/6,-i/6);
   }
-  for(let i=0;i<=6;i++) b.box(1.85,.067,.011,STEEL_D,0,2.13+i*.177,-i/6);
+  for(let i=0;i<=6;i++) b.box(1.85,.067,.011,STEEL_D,0,2.13+rise*i/6,-i/6);
 }
 /** The cab at the end of a jet bridge, on its wheeled leg; it meets the plane's door at z = 0. */
 export function jetBridgeCab(b: Builder) {
-  b.box(2.3, 2.6, 1.1, 0xb9c1cc, 0, 1.05, 0.55, { r: 0.1 });
-  b.box(1.2, 1.9, 0.04, 0x22262e, 0, 1.25, 0.0);
-  b.cyl(0.16, 0.2, 1.1, 0x5a6472, 0, 0, 1.6, { seg: 8 });
-  for (const s of [-0.5, 0.5]) b.cyl(0.24, 0.24, 0.2, 0x22262e, s, 0.12, 1.6, { rz: Math.PI / 2, seg: 10 });
+  const floor = SKYLINE_DOCK.floorY;
+  b.box(2.3, 2.35, 1.1, 0xb9c1cc, 0, floor-.16, 0.55, { r: 0.1 });
+  b.box(1.2, 1.98, 0.04, 0x22262e, 0, floor, 0.0);
+  b.cyl(0.16, 0.2, floor, 0x5a6472, 0, 0, .75, { seg: 8 });
+  b.box(1.08,.10,.13,STEEL_D,0,.21,.75);
+  for (const s of [-0.5, 0.5]) b.cyl(0.24, 0.24, 0.2, 0x22262e, s, 0.12, .75, { rz: Math.PI / 2, seg: 10 });
 }

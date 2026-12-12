@@ -1,4 +1,4 @@
-// A public terrace visit from two independent phones, using the same room and flight clock.
+// Watch from the public terrace and the airport shop on two phones with the same room clock.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -237,6 +237,49 @@ try {
   console.log(
     'PASS the second phone sees a ticketed NPC bag screened, the soldiers clear them and the passenger continues into the lounge.',
   );
+
+  await back.evaluate(() => {
+    const g = window.__es;
+    const airport = g.sites.find((s) => s.def.departures);
+    for (const id of ['row2', 'handler1', 'souvenirPallet', 'souvenirShelf']) airport.unlock(id);
+    g.timeScale = .001;
+    g.persist(true);
+  });
+  await wait(observer, () => window.__es.sites.find((s) => s.def.departures).isUnlocked('souvenirShelf'));
+  await Promise.all([back, observer].map((p) => p.evaluate(() => {
+    const g = window.__es;
+    g.player.x = 502.7;
+    g.player.z = -5.67;
+    g.stage.snapTo(g.player.x, g.player.z);
+  })));
+  for (const [phase, shot] of [[15.02, 'takeoff'], [24.09, 'touchdown']]) {
+    await back.evaluate((t) => {
+      const g = window.__es;
+      g.save.day = 1;
+      g.save.clock = (100 + t) / 240;
+    }, phase);
+    await Promise.all([back, observer].map((p) => wait(p, (t) => {
+      const g = window.__es;
+      const { flight, frame, insideTerminal, watching } = g.airport;
+      const { camera } = g.stage;
+      const s = g.sites.find((site) => site.def.departures);
+      if (!insideTerminal || watching || Math.abs(t - flight.t) > .24 || camera.fov < 54) return false;
+      if (t < 18 ? frame.y < 1 : frame.y > .24 || frame.pitch <= 0) return false;
+      const point = s.plane.position.clone();
+      const inFrame = (v) => Math.abs(v.x) < .99 && Math.abs(v.y) < .80 && Math.abs(v.z) < 1;
+      return inFrame(point.set(g.player.x, 1, g.player.z).project(camera))
+        && [-11.45, 0, 10.48].every(x => inFrame(s.plane.localToWorld(point.set(x, 2.4, 0)).project(camera)));
+    }, phase)));
+    assert(await b(observer, 'Upgrades').isVisible());
+    if (dir) await observer.screenshot({ path: join(dir, 'airport-shop-' + shot + '.jpg'), quality: 92 });
+  }
+  await observer.evaluate(() => {
+    const g = window.__es;
+    g.player.z = 1.7;
+    g.stage.snapTo(g.player.x, g.player.z);
+  });
+  await wait(observer, () => !window.__es.airport.insideTerminal && window.__es.stage.camera.fov === 46);
+  console.log('PASS takeoff and touchdown frame the full jet and the shopper on two portrait phones, and the street camera returns outside.');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

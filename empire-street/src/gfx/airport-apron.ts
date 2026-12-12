@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SKYLINE } from '../config/airfield';
+import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
 import { Builder } from './builder';
 import { PLAYER_LOOK, staffLook, type CharacterRenderer, type Pose } from './characters';
 
@@ -60,22 +60,20 @@ function trailerModel(second: boolean) {
   caseMesh(b, -0.2, 0.7, 0.02, second ? 0xae8a66 : 0x476b83);
   return b.mesh();
 }
+const cargoX = SKYLINE_DOCK.cargoX;
 const drive = new THREE.CatmullRomCurve3(
   [
-    [10, -17],
-    [17, -17],
-    [23, -18.6],
-    [27.4, -19.1],
-    [32, -19.2],
-    [34, -17.5],
-    [32, -16.1],
-    [19, -15.8],
-    [10, -15.5],
-    [7, -16],
+    [5, -17], [5.1, -21.5], [7.3, -24.8],
+    [cargoX - 2, -24.9], [cargoX + 2.5, -24.9],
+    [cargoX + 4.5, -22], [cargoX + 3, -18.5],
+    [cargoX - 1.2, -16.4], [8, -16.1],
   ].map(([x, z]) => new THREE.Vector3(x, 0, z)),
   true,
   'centripetal',
 );
+const tugDistances = drive.getLengths(drive.points.length * 24);
+const cargoStop = tugDistances[4 * 24] / tugDistances[tugDistances.length - 1];
+const beltLift = SKYLINE_DOCK.cargoY - (1.46 + Math.tan(.38) * 1.48 - .1);
 const v = new THREE.Vector3(),
   dir = new THREE.Vector3();
 function locateVehicle(object: THREE.Object3D, distance: number) {
@@ -125,9 +123,9 @@ export class ApronService {
       b.box(0.075, 1.45, 0.08, steel, 0.83, 0.45, z, { rz: 0.34 });
       b.box(0.075, 0.7, 0.08, steel, -0.85, 0.44, z, { rz: -0.27 });
     }
-    b.box(3.25, 0.14, 0.73, yellow, 0, 1.27, 0, { rz: 0.38 });
-    b.box(3.22, 0.08, 0.62, dark, 0, 1.38, 0, { rz: 0.38 });
-    for (const z of [-0.36, 0.36]) b.box(3.27, 0.09, 0.06, ivory, 0, 1.43, z, { rz: 0.38 });
+    b.box(3.25, 0.14, 0.73, yellow, 0, 1.27 + beltLift, 0, { rz: 0.38 });
+    b.box(3.22, 0.08, 0.62, dark, 0, 1.38 + beltLift, 0, { rz: 0.38 });
+    for (const z of [-0.36, 0.36]) b.box(3.27, 0.09, 0.06, ivory, 0, 1.43 + beltLift, z, { rz: 0.38 });
     for (let i = 0; i < 3; i++) {
       const part = new Builder();
       caseMesh(part, 0, 0, 0, [0xc47b58, 0x457b85, 0xc29b4d][i]);
@@ -150,19 +148,19 @@ export class ApronService {
   update(t: number) {
     this.time = t;
     // The baggage train stops beside the loader during the turnaround and then completes the loop.
-    const travel = t < 39 ? (t / 39) * 0.54 : t < 45 ? 0.54 : 0.54 + ((t - 45) / 5) * 0.46;
+    const travel = t < 39 ? (t / 39) * cargoStop : t < 45 ? cargoStop : cargoStop + ((t - 45) / 5) * (1-cargoStop);
     const distance = travel * drive.getLength();
     locateVehicle(this.tug, distance);
     this.carts.forEach((c, i) => locateVehicle(c, distance - 2.02 * (i + 1)));
     const approach = THREE.MathUtils.smoothstep(t, 32, 38) * (1 - THREE.MathUtils.smoothstep(t, 46, 49.5));
-    this.loader.position.set(SKYLINE.standX - 7.1, -0.1, -18.25 - 5.67 * approach);
+    this.loader.position.set(cargoX, -.1, THREE.MathUtils.lerp(-20.2, SKYLINE_DOCK.cargoZ + 1.48, approach));
     for (let i = 0; i < this.bags.length; i++) {
       const bag = this.bags[i],
         u = (t * 0.46 + i / 3) % 1,
         x = 2.8 * (u - 0.5);
       bag.visible = t >= 38 && t < 46 && u > 0.05 && u < 0.95;
       bag.rotation.z = 0.38;
-      bag.position.set(x, 1.46 + Math.tan(0.38) * x, 0);
+      bag.position.set(x, 1.46 + beltLift + Math.tan(0.38) * x, 0);
     }
   }
   drawCrew(chars: CharacterRenderer) {

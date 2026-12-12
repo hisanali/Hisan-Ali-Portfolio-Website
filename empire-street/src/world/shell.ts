@@ -3,6 +3,7 @@ import { factoryWall } from '../gfx/cogwell';
 import { apartmentLights, NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
+import { SKYLINE } from '../config/airfield';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { itemGeometry } from '../gfx/items';
 import { dressForm } from '../gfx/shop-windows';
@@ -184,19 +185,20 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
 
   // back wall
   if (airport) {
-    // The gate lounge really looks through to the aircraft. The sill, lintel and end pier carry the glazing.
-    const start = Math.min(...def.stations.filter(s => s.type === 'table' && s.waitFor).map(s => s.x)) - 2.2;
-    const end = W - .6, span = end - start, z = -D-WALL_T/2;
+    // Duty-free and check-in share the lounge's long window wall onto the runway.
+    const { windowStart: start, windowEnd: end, windowSill: sill, windowHead: head } = SKYLINE;
+    const span = end - start, z = -D-WALL_T/2;
     b.box(start+WALL_T, BACK_H+.04, WALL_T, t.wall, (start-WALL_T)/2, -.04, z);
     const gx=def.departures!.door[0];
-    for(const [a,c] of [[start,gx-.83],[gx+.83,end]]) b.box(c-a,.94,WALL_T,t.wall,(a+c)/2,-.04,z);
-    b.box(span, BACK_H-2.76, WALL_T, t.wall, start+span/2, 2.76, z);
+    for(const [a,c] of [[start,gx-.83],[gx+.83,end]]) b.box(c-a,sill+.04,WALL_T,t.wall,(a+c)/2,-.04,z);
+    b.box(span, BACK_H-head, WALL_T, t.wall, start+span/2, head, z);
     b.box(W+WALL_T-end, BACK_H+.04, WALL_T, t.wall, (W+WALL_T+end)/2, -.04, z);
   } else b.box(W + WALL_T * 2, BACK_H + .04, WALL_T, t.wall, W / 2, -.04, -D - WALL_T / 2);
   b.box(W + WALL_T * 2 + 0.1, 0.22, WALL_T + 0.1, t.wallTrim, W / 2, BACK_H, -D - WALL_T / 2);
   const rearWallRuns=airport ? ranges([0,W], [[def.departures!.door[0]-.83,def.departures!.door[0]+.83]]) : [[0,W]];
   for(const [a,c] of rearWallRuns) {
     b.box(c-a, .5, .06, t.wallTrim, (a+c)/2, 0, -D+.03);
+    if (airport) continue;
     b.box(c-a, .1, .05, shade(t.wall,-.1), (a+c)/2, 1.6, -D+.03);
     b.box(c-a, .06, .07, shade(t.wallTrim,-.08), (a+c)/2, 1.1, -D+.04);
     for(let x=a+.55;x<c-.3;x+=1.1)b.box(.05,.6,.06,shade(t.wall,-.09),x,.5,-D+.035);
@@ -420,7 +422,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-    if (!market && !parlour && !petrol && !fashion && !electronics && !cinema && !gym && !hotel && !factory && !warehouse && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
+    if (!airport && !market && !parlour && !petrol && !fashion && !electronics && !cinema && !gym && !hotel && !factory && !warehouse && sh.w * 0.36 - 2.4 > 0.9) { wallClock(b.push(sh.w * 0.5, 2.3, -D + 0.06), t.wallTrim); b.pop(); }
     // outside the door: a planter either side, and a chalkboard on the pavement, wherever they
     // are clear of the street windows and hatches
     const front = def.stations.filter((st) => st.type === 'service' && st.z > -0.6).map((st) => st.x);
@@ -470,12 +472,12 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     // Shielded downlights mount flush to the back wall and wash the equipment below.
     for (let x = 1.4; x < W - 0.45; x += 3.4) {
       if (sh.screen && x > sh.screen[0] - 0.6 && x < sh.screen[1] + 0.6) continue;
-      const z = -D + 0.065;
-      b.box(0.27, 0.23, 0.12, 0x525c5c, x, 2.73, z, { r: 0.025 });
-      b.box(0.34, 0.13, 0.24, 0x636e6e, x, 2.82, z + 0.085, { r: 0.025 });
-      b.box(0.25, 0.020, 0.12, 0xe2d8bd, x, 2.805, z + 0.10);
-      bulbs.tube(x, 2.800, z + 0.10, 0.23, 0.009, 0.095, 0xffe6ba);
-      bulbs.fixture(x, 2.795, z + 0.11, 0.19, 0xffdeb1, 7.0, 0.56);
+      const z = -D + 0.065, y = airport ? SKYLINE.windowHead + .04 : 2.73;
+      b.box(0.27, 0.23, 0.12, 0x525c5c, x, y, z, { r: 0.025 });
+      b.box(0.34, 0.13, 0.24, 0x636e6e, x, y+.09, z + 0.085, { r: 0.025 });
+      b.box(0.25, 0.020, 0.12, 0xe2d8bd, x, y+.075, z + 0.10);
+      bulbs.tube(x, y+.070, z + 0.10, 0.23, 0.009, 0.095, 0xffe6ba);
+      bulbs.fixture(x, y+.065, z + 0.11, 0.19, 0xffdeb1, 7.0, 0.56);
     }
   } else {
     // shuttered and fenced until purchased
@@ -490,7 +492,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     glass.name = 'shop-window-glass';
     group.add(glass);
   }
-  group.add(shopSurfaces(W, D, sh.w, BACK_H, !owned && (inside.floor === 'market' || inside.floor === 'parlour' || inside.floor === 'training' || inside.floor === 'hotel' || inside.floor === 'works') ? 'tile' : inside.floor,
+  group.add(shopSurfaces(W, D, sh.w, airport ? 0 : BACK_H, !owned && (inside.floor === 'market' || inside.floor === 'parlour' || inside.floor === 'training' || inside.floor === 'hotel' || inside.floor === 'works') ? 'tile' : inside.floor,
     !owned && (inside.wall === 'market' || inside.wall === 'parlour') ? 'plain' : inside.wall, t, hash(def.id),
     finish ? { palette: finish, runs, height: SIDE_H } : undefined));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));

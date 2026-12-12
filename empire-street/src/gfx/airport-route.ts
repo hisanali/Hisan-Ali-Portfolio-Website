@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SKYLINE } from '../config/airfield';
+import { AIRLINER, SKYLINE } from '../config/airfield';
 import { Builder } from './builder';
 import { NightBuilder } from './night';
 
@@ -7,29 +7,44 @@ function pavement(points: [number, number][]) {
   return new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
 }
 
-// Coordinates are relative to the aircraft stand. Both taxi lanes meet the real runway heading west.
+// Both flights use the strip in front of the terminal windows. The departing aircraft
+// taxis east first to build up speed, and the arriving one rolls out to the western exit.
+const strip = SKYLINE.runwayZ - SKYLINE.standZ;
+const takeoffStart = 36;
+const touchdown = -4;
+const approachSpeed = 9.3;
+const taxiSpeed = 2.1;
+const rollSeconds = 5;
+function landingRoll(seconds: number) {
+  const u = seconds / rollSeconds;
+  // The brakes take off most speed early, with a gentle roll into the taxi lane.
+  return seconds * (taxiSpeed + (approachSpeed - taxiSpeed) * (1 - u + u * u / 3));
+}
+const exit = touchdown - landingRoll(rollSeconds);
 const outLane = pavement([
   [0, 0],
-  [7, 0],
-  [13, -1],
-  [17.5, -5],
-  [18.5, -12],
-  [17, -19],
-  [11, -24],
-  [5, -25],
-  [-1, -25],
+  [14, 0],
+  [33, -0.85],
+  [46, -2.8],
+  [51.5, -7.4],
+  [52.3, strip + 7.8],
+  [49.2, strip + 2.55],
+  [43, strip],
+  [takeoffStart, strip],
 ]);
 const inLane = pavement([
-  [-18, -25],
-  [-24, -25],
-  [-29, -23],
-  [-32, -18],
-  [-32, -11],
-  [-29, -5],
-  [-22, -1],
+  [exit, strip],
+  [exit - 5.6, strip],
+  [exit - 10.1, strip + 3.2],
+  [exit - 11.7, strip + 9],
+  [exit - 9, -4.2],
+  [exit - 2.3, -0.85],
+  [-24, 0],
   [-13, 0],
   [0, 0],
 ]);
+const taxiOutEndSpeed = 5.5 * 8 / outLane.getLength();
+const taxiInStartSpeed = taxiSpeed * 6 / inLane.getLength();
 const pos = new THREE.Vector3(),
   tangent = new THREE.Vector3();
 export interface PlaneFrame {
@@ -52,7 +67,11 @@ export function locateAirliner(t: number, f: PlaneFrame) {
   else if (t < 10 || (t >= 29 && t < 35)) {
     const leaving = t < 10;
     const u = leaving ? (t - 2) / 8 : (t - 29) / 6;
-    const k = leaving ? u * u * (2 - u) : u * (1 + u - u * u);
+    // Hermite distance preserves speed at the joins with the two runway rolls.
+    const smooth = u * u * (3 - 2 * u);
+    const k = leaving
+      ? smooth - taxiOutEndSpeed * u * u * (1 - u)
+      : smooth + taxiInStartSpeed * u * (1 - u) * (1 - u);
     const lane = leaving ? outLane : inLane;
     lane.getPointAt(k, pos);
     lane.getTangentAt(k, tangent);
@@ -64,25 +83,25 @@ export function locateAirliner(t: number, f: PlaneFrame) {
     yaw = Math.PI;
     if (t < 18) {
       const u = t - 10;
-      x = -1 - 4 * u - 0.85 * u * u;
+      x = takeoffStart - 5.5 * u - 1.14 * u * u;
       const airborne = Math.max(0, u - 3.8);
       y = airborne * airborne * 0.94;
       pitch = 0.155 * THREE.MathUtils.smoothstep(u, 3.1, 4.6);
     } else if (t < 24) {
       const left = 24 - t;
-      x = 65 + 28.2 * left - 0.65 * left * left;
-      y = (4.1 * left * left) / (left + 1);
+      x = touchdown + approachSpeed * left + 2.45 * left * left;
+      y = (4.3 * left * left) / (left + 1.32);
       pitch = 0.045 + 0.056 * (1 - THREE.MathUtils.smoothstep(left, 0.16, 1.5));
     } else {
       const u = t - 24;
-      x = 65 - 28.2 * u + 2.32 * u * u;
+      x = touchdown - landingRoll(u);
       pitch = 0.101 * (1 - THREE.MathUtils.smoothstep(u, 0, 1.25));
     }
   } else if (t >= 35) bridge = THREE.MathUtils.smoothstep(t, 35, 37.5);
   f.x = SKYLINE.standX + x;
   f.z = SKYLINE.standZ + z;
   // Rotate about the main wheels at liftoff and touchdown. The nose wheel settles a moment later.
-  f.y = y + 1.05 * Math.sin(pitch);
+  f.y = y - AIRLINER.mainWheelX * AIRLINER.lengthScale * Math.sin(pitch);
   f.yaw = yaw;
   f.pitch = pitch;
   f.bridge = bridge;
@@ -103,16 +122,16 @@ function ribbon(b: Builder, lane: THREE.CatmullRomCurve3, width: number, lift: n
 }
 
 export function taxiways(b: Builder, night: NightBuilder) {
-  // Asphalt only fills the gap between the ramp and runway. The lines follow the same curves as the nose wheel.
+  // The painted curves guide the aircraft from the ramp to the runway.
   for (const lane of [outLane, inLane]) {
-    ribbon(b, lane, 7.3, -0.144, 0x757d87);
+    ribbon(b, lane, 8.5, -0.144, 0x757d87);
     for (const side of [-1, 1])
       for (let i = 7; i <= 27; i += 5) {
         lane.getPointAt(i / 34, pos);
         lane.getTangentAt(i / 34, tangent);
-        const x = SKYLINE.lotX + SKYLINE.standX + pos.x - side * tangent.z * 3.9;
-        const z = SKYLINE.standZ + pos.z + side * tangent.x * 3.9;
-        if (z < SKYLINE.runwayZ + 4.7 || z > -33) continue;
+        const x = SKYLINE.lotX + SKYLINE.standX + pos.x - side * tangent.z * 4.46;
+        const z = SKYLINE.standZ + pos.z + side * tangent.x * 4.46;
+        if (z < SKYLINE.runwayZ + SKYLINE.runwayWidth / 2 + 0.75 || z > -33) continue;
         b.cyl(0.085, 0.13, 0.11, 0x555e69, x, -0.13, z, { seg: 7 });
         b.sphere(0.071, 0x69b6d8, x, 0.007, z, { seg: 7 });
         night.halo(x, 0.04, z, 0.42, 0x70aef1, 0.64);
@@ -146,16 +165,16 @@ export function runwayMarkings(b: Builder, night: NightBuilder, west: number, ea
   for (const end of [-1, 1]) {
     const x = end < 0 ? west + 2.2 : east - 2.2;
     for (const side of [-1, 1])
-      for (let j = 0; j < 3; j++)
-        b.box(3.7, 0.007, 0.26, 0xe9e6da, x - end * 2.2, -0.098, z + side * (1.45 + j * 0.8));
-    for (const dz of [-3.65, -2.45, 2.45, 3.65]) {
+      for (let j = 0; j < 5; j++)
+        b.box(4.15, 0.007, 0.29, 0xe9e6da, x - end * 2.2, -0.098, z + side * (1.35 + j * 1.02));
+    for (const dz of [-5.75, -4.45, 4.45, 5.75]) {
       b.cyl(0.1, 0.15, 0.09, 0x687272, x, -0.105, z + dz, { seg: 7 });
       night.halo(x - end * 0.1, 0.04, z + dz, 0.45, 0xe06856, 0.85);
       night.halo(x + end * 0.1, 0.04, z + dz, 0.4, 0x89d5ae, 0.75);
     }
     designation(b, end < 0 ? '09' : '27', x - end * 8, z, end < 0 ? Math.PI / 2 : -Math.PI / 2);
     for (const side of [-1, 1])
-      for (const dx of [13, 17, 23]) b.box(2.1, 0.006, 0.34, 0xdddccf, x - end * dx, -0.093, z + side * 2.88);
+      for (const dx of [13, 17, 23]) b.box(2.1, 0.006, 0.34, 0xdddccf, x - end * dx, -0.093, z + side * 4.18);
   }
   // A service bay along the terminal wall and a stand stop bar across the nose-wheel centreline.
   for (let i = 0; i < 12; i++) b.box(0.78, 0.007, 0.085, 0xc9b475, SKYLINE.lotX + 8 + i * 2, -0.09, -16.1);

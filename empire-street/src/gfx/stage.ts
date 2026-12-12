@@ -30,6 +30,7 @@ const WINTER_SUN = new THREE.Color(0xeef4ff);
 
 /** Where the camera stands: to the right of the player, to the left, or straight in front. */
 export type CameraView = 'right' | 'left' | 'straight';
+type CameraArea = 'street' | 'terminal' | 'scope';
 export const VIEWS: { id: CameraView; name: string }[] = [
   { id: 'left', name: 'From the left' },
   { id: 'straight', name: 'Straight' },
@@ -81,6 +82,10 @@ export class Stage {
   private zoomNow = ZOOM_DEFAULT;
 
   private observingRunway = false;
+  private streetYaw = VIEW_YAW;
+  private terminalBlend = 0;
+  private windowYaw = 0;
+  private flatDistance = 0;
   private focus = new THREE.Vector3(8, 0, 0);
   private aim = new THREE.Vector3();
   private camOffset = new THREE.Vector3(0, 15, 12);
@@ -182,23 +187,27 @@ export class Stage {
   private place() {
     const aspect = this.camera.aspect;
     const z = this.zoomNow;
+    const shop = this.terminalBlend;
+    this.yaw = THREE.MathUtils.lerp(this.streetYaw, this.windowYaw + .08 * this.streetYaw, shop);
+    const streetPitch = this.streetYaw === 0 ? STRAIGHT_PITCH : VIEW_PITCH;
+    this.pitch = this.observingRunway ? .67 : THREE.MathUtils.lerp(streetPitch, aspect < 1 ? .40 : .35, shop);
     // Keep roughly the same playable width in view on narrow portrait screens.
     // The angled view sees the shops on the diagonal, so it stands a little further back.
-    const normalDistance = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * (this.yaw ? 1.07 : 1) * z;
-    this.camera.fov = aspect < 1 ? 46 : 34;
+    const angleScale = THREE.MathUtils.lerp(this.streetYaw === 0 ? 1 : 1.07, 1.07, shop);
+    const normalDistance = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * angleScale * z;
+    this.camera.fov = THREE.MathUtils.lerp(aspect < 1 ? 46 : 34, aspect < 1 ? 56 : 43, shop);
     // Fit both wing tips and the full fuselage in portrait without changing the player's saved zoom.
-    const dist = this.observingRunway ? Math.max(normalDistance, 38 / (2 * aspect * Math.tan(this.camera.fov * Math.PI / 360))) : normalDistance;
-    const pitch = this.observingRunway ? .67 : this.pitch;
-    const flat = Math.cos(pitch) * dist;
-    this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(pitch) * dist, Math.cos(this.yaw) * flat);
+    const dist = this.observingRunway ? Math.max(normalDistance, 43 / (2 * aspect * Math.tan(this.camera.fov * Math.PI / 360))) : normalDistance;
+    const flat = this.flatDistance = Math.cos(this.pitch) * dist;
+    this.camOffset.set(Math.sin(this.yaw) * flat, Math.sin(this.pitch) * dist, Math.cos(this.yaw) * flat);
     this.camera.near = Math.min(4, dist * 0.1);
     this.camera.far = 120 + dist;
     this.camera.updateProjectionMatrix();
     this.shadowAge = Infinity;
     // The haze starts behind what is in view, and shadows cover everything on screen.
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = dist + 20;
-    fog.far = dist + 84;
+    fog.near = dist + 20 + 24 * shop;
+    fog.far = dist + 84 + 24 * shop;
     // Cover the visible floor and walls in light space, including the far corners on wide screens.
     const forward = new THREE.Vector3(0, 0.6, 0).sub(this.camOffset).normalize();
     const right = new THREE.Vector3().crossVectors(forward, WORLD_UP).normalize();
@@ -209,7 +218,11 @@ export class Stage {
     for (const x of [-1, 1]) for (const y of [-1, 1]) {
       const ray = forward.clone().addScaledVector(right, x * slope * aspect).addScaledVector(up, y * slope);
       for (const height of [0, 3.6]) {
-        const hit = this.camOffset.clone().addScaledVector(ray, (height - this.camOffset.y) / ray.y);
+        // A ray through the upper part of the shop windows can point above the horizon.
+        const distance = shop
+          ? Math.min((this.camOffset.y - height) / Math.max(.001, -ray.y), dist + 52)
+          : (height - this.camOffset.y) / ray.y;
+        const hit = this.camOffset.clone().addScaledVector(ray, distance);
         streetHalf = Math.max(streetHalf, Math.abs(hit.x));
         hit.z += 2; // the sun follows two metres behind the camera's focus
         half = Math.max(half, Math.abs(hit.dot(SUN_X)) + 1, Math.abs(hit.dot(SUN_Y)) + 1);
@@ -228,14 +241,13 @@ export class Stage {
   }
 
   setView(view: CameraView) {
-    this.yaw = view === 'right' ? VIEW_YAW : view === 'left' ? -VIEW_YAW : 0;
-    this.pitch = view === 'straight' ? STRAIGHT_PITCH : VIEW_PITCH;
+    this.streetYaw = view === 'right' ? VIEW_YAW : view === 'left' ? -VIEW_YAW : 0;
     this.resize();
   }
 
   /** The point the camera looks at sits ahead of the player, into the screen, and further ahead when zoomed out. */
   private lead(out: THREE.Vector3, x: number, z: number) {
-    const ahead = 2.6 + 4.2 * (this.zoomNow - ZOOM_MIN);
+    const ahead = 2.6 + 4.2 * (this.zoomNow - ZOOM_MIN) + 5.4 * this.terminalBlend;
     return out.set(x - Math.sin(this.yaw) * ahead, 0, z - Math.cos(this.yaw) * ahead);
   }
 
@@ -249,18 +261,34 @@ export class Stage {
   /** How high the point the camera looks at is: the floor the player is standing on. */
   private focusY = 0;
 
-  follow(x: number, z: number, dt: number, y = 0, centered = false) {
+  follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
     const k = 1 - Math.exp(-dt * 5.5);
-    this.focusY += (y - this.focusY) * (1 - Math.exp(-dt * 7));
+    const centered = area === 'scope';
+    const shop = area === 'terminal' ? 1 : 0;
+    if (shop) this.windowYaw += (windowBearing - this.windowYaw) * (1 - Math.exp(-dt * 2.9));
+    let rigChanged = this.observingRunway !== centered;
+    this.observingRunway = centered;
+    if (shop !== this.terminalBlend) {
+      this.terminalBlend += (shop - this.terminalBlend) * (1 - Math.exp(-dt * 4.8));
+      if (Math.abs(shop - this.terminalBlend) < .004 || centered) this.terminalBlend = shop;
+      rigChanged = true;
+    }
+    this.focusY += (y + .65 * this.terminalBlend - this.focusY) * (1 - Math.exp(-dt * 7));
     if (this.zoomNow !== this.zoom) {
       this.zoomNow += (this.zoom - this.zoomNow) * (1 - Math.exp(-dt * 9));
       if (Math.abs(this.zoom - this.zoomNow) < 0.002) this.zoomNow = this.zoom;
-      this.place();
+      rigChanged = true;
     }
-    if (this.observingRunway !== centered) { this.observingRunway = centered; this.place(); }
+    if (rigChanged) this.place();
+    if (this.terminalBlend > 0) {
+      // Orbit around the shopper at the same distance. The thumbstick uses this same yaw.
+      this.yaw = THREE.MathUtils.lerp(this.streetYaw, this.windowYaw + .08 * this.streetYaw, this.terminalBlend);
+      this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
+      this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
+    }
     if (centered) this.aim.set(x,0,z);
     else this.lead(this.aim, x, z);
-    this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || this.zoomNow !== this.zoom;
+    this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || rigChanged;
     this.focus.x += (this.aim.x - this.focus.x) * k;
     this.focus.z += (this.aim.z - this.focus.z) * k;
     this.shake = Math.max(0, this.shake - dt * 1.6);

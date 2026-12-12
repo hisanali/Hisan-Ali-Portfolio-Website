@@ -1,5 +1,5 @@
 import { fitAirliner, planeMesh, PLANE_LIGHTS } from '../gfx/skyline-airliner';
-import { securityFootprints, SKYLINE } from '../config/airfield';
+import { securityFootprints, SKYLINE, SKYLINE_DOCK } from '../config/airfield';
 import type { PlaneFrame } from '../gfx/airport-route';
 import { airportBench, checkinDetails } from '../gfx/airport-terminal';
 import { DepotMotion, receivingHeader } from '../gfx/northgate';
@@ -999,14 +999,13 @@ export class Site {
     const dep = this.def.departures;
     if (dep) {
       // The gate lounge looks out onto the apron, where the plane is parked by the jet bridge.
-      const rows = this.def.stations.filter((s) => s.type === 'table' && s.waitFor);
-      const x0 = Math.min(...rows.map((s) => s.x)) - 2.2;
       const b = new Builder();
       const glass = new Builder();
-      M.gateFixtures(b, glass, this.theme, x0, this.def.shell.w - 0.6, dep.door[0], this.def.shell.d);
+      M.gateFixtures(b, glass, this.theme, dep.door[0], this.def.shell.d);
       const g = new THREE.Group();
       this.gateDoors = M.gateLeaves(dep.door[0], this.def.shell.d);
-      g.add(b.mesh(), glass.mesh(MAT.glass, false), ...this.gateDoors);
+      g.add(b.mesh(), glass.mesh(M.terminalGlass, false), ...this.gateDoors);
+      g.visible = this.owned;
       this.group.add(g);
       this.extras.set('gate', g);
       if (!this.plane) {
@@ -2387,9 +2386,9 @@ export class Site {
           if (c.arrived && this.departureCountdown() >= 3.8) this.board(c);
           break;
         case 'jetbridge': {
-          const dep = this.def.departures!;
-          const fraction = THREE.MathUtils.clamp((-this.depth - 0.25 - c.z) / (dep.door[1] - dep.stand[1] - 2.7), 0, 1);
-          c.y = 0.09 + 1.15 * fraction;
+          const wall = -this.depth - 0.25;
+          const fraction = THREE.MathUtils.clamp((wall - c.z) / (wall - SKYLINE_DOCK.doorZ - 1.1), 0, 1);
+          c.y = THREE.MathUtils.lerp(.105, SKYLINE_DOCK.floorY, fraction);
           if (c.arrived) c.dead = true;
           break;
         }
@@ -2559,9 +2558,9 @@ export class Site {
     c.seat = null;
     if (c.state === 'board') {
       c.state = 'jetbridge';
-      c.speed = Math.max(c.speed, 3.6);
+      c.speed = Math.max(c.speed, 4.5);
       c.faceAfter = null;
-      c.goStraight(this.wx(dep.door[0]), dep.stand[1] + 1.05);
+      c.goStraight(this.wx(dep.door[0]), SKYLINE_DOCK.doorZ - .25);
     } else {
       c.state = 'leave';
       c.dead = true;
@@ -2613,7 +2612,7 @@ export class Site {
     const reach = frame.bridge;
     // The cab meets the plane's door, at the fuselage's side.
     const wall = -this.def.shell.d - 0.25;
-    const docked = dep.stand[1] + 1.55;
+    const docked = SKYLINE_DOCK.doorZ;
     const len = 2.2 + (wall - docked - 3.3) * reach;
     this.bridge.tunnel.scale.z = len;
     this.bridge.cab.position.set(dep.door[0], 0, wall - len - 1.1);

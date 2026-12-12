@@ -1805,7 +1805,9 @@ export class Game {
     this.airport.update(this.room?.airportSeconds() ?? (this.save.day - 1 + this.save.clock) * ECON.day.length, dt);
     if (this.airport.watching) {
       const target = this.airport.focus;
-      stage.follow(target.x,target.z,dt,target.y,true);
+      stage.follow(target.x, target.z, dt, target.y, 'scope');
+    } else if (this.airport.insideTerminal) {
+      stage.follow(this.player.x, this.player.z, dt, this.player.y, 'terminal', this.airport.windowBearing);
     } else stage.follow(this.player.x, this.player.z, dt, this.player.y);
     beginBicycleLights();
     this.chars.begin(stage.camera);

@@ -23,6 +23,7 @@ export class SkylineAirport {
   private interior?: THREE.Group;
   private board?: DepartureBoard;
   private near = false;
+  insideTerminal = false;
   private panel = document.createElement('div');
   private status = document.createElement('span');
   private watch = document.createElement('button');
@@ -53,8 +54,20 @@ export class SkylineAirport {
   get available() {
     return !this.game.room || this.game.room.terraceAvailable;
   }
+  get windowBearing() {
+    const p = this.game.player;
+    const middle = this.site.def.shell.w / 2;
+    // Glance a little way along the windows as the flight passes, with the player still in the foreground.
+    const windowX = this.site.x0 + middle + 11 * Math.tanh((this.frame.x - middle) / 14);
+    return THREE.MathUtils.clamp(Math.atan2(p.x - windowX, p.z - SKYLINE.runwayZ), -.56, .56);
+  }
   update(seconds: number, dt: number) {
     const p = this.game.player;
+    const inside = this.site.owned && p.x >= this.site.x0 && p.x <= this.site.x1 && p.z < 0 && p.z >= -this.site.depth;
+    if (this.insideTerminal !== inside) {
+      this.insideTerminal = inside;
+      document.body.classList.toggle('airport-terminal', inside);
+    }
     this.near = Math.abs(p.x - (SKYLINE.lotX + 18)) < 79;
     const seated = p.restSpot?.kind === 'terrace';
     if (!seated || !this.near) this.watching = false;
@@ -118,7 +131,7 @@ export class SkylineAirport {
       // Let a distant aircraft leave the frame before picking up the inbound flight. Each side blends into the same runway view.
       const worldX = this.site.x0 + f.x;
       const track =
-        THREE.MathUtils.smoothstep(worldX, 433, 453) * (1 - THREE.MathUtils.smoothstep(worldX, 630, 703));
+        THREE.MathUtils.smoothstep(worldX, 433, 453) * (1 - THREE.MathUtils.smoothstep(worldX, 592, 635));
       this.focus.set(
         THREE.MathUtils.lerp(514, worldX, track),
         THREE.MathUtils.lerp(0.4, f.y + 1.2, track),

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIRLINER } from '../config/airfield';
 import { Builder } from './builder';
 
 const steel = 0x98a6a5,
@@ -7,6 +8,10 @@ const steel = 0x98a6a5,
 const enamel = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 43, specular: 0x57616b });
 const glass = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 88, specular: 0x738593 });
 const darkMetal = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 24, specular: 0x3a424a });
+
+// Preserve a passenger-sized window pitch on the longer cabin, including the unlit shades.
+const cabinWindows = Array.from({ length: 29 }, (_, i) => -6 + i * 0.477)
+  .filter(x => Math.abs(x - AIRLINER.doorX) > .64 && Math.abs(x + 5.2) > .62);
 
 /** The same airfoil is cut at the hinge, so its moving flap fits flush when it retracts. */
 function wingPoint(side: number, span: number, chord: number, top: boolean) {
@@ -220,7 +225,7 @@ function gearLeg(x: number, z: number, nose = false) {
   return { pivot, axle };
 }
 function flightSurfaces(plane: THREE.Mesh) {
-  const gears = [gearLeg(7.17, 0, true), gearLeg(-1.05, -1.58), gearLeg(-1.05, 1.58)];
+  const gears = [gearLeg(AIRLINER.noseWheelX, 0, true), gearLeg(AIRLINER.mainWheelX, -1.58), gearLeg(AIRLINER.mainWheelX, 1.58)];
   for (const leg of gears) plane.add(leg.pivot);
   const fans: THREE.Mesh[] = [],
     flaps: { panel: THREE.Mesh; axis: THREE.Vector3; pivot: THREE.Vector3; side: number }[] = [];
@@ -275,6 +280,7 @@ export function planeMesh(livery: number): THREE.Mesh {
   if (!g) g = planeGeometry(livery);
   planeCache.set(livery, g);
   const m = new THREE.Mesh(g, enamel);
+  m.scale.set(AIRLINER.lengthScale, AIRLINER.heightScale, AIRLINER.spanScale);
   m.castShadow = true;
   return m;
 }
@@ -353,14 +359,12 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
   // cabin windows, both sides, leaving room for the doors
   const wy = 0.28;
   const wz = Math.sqrt(R * R - wy * wy);
-  for (let i = 0; i < 20; i++) {
-    const x = -5.6 + i * 0.62;
-    if (Math.abs(x - 6.5) < 0.75 || Math.abs(x + 5.2) < 0.7) continue;
+  for (const x of cabinWindows) {
     for (const s of [-1, 1])
-      b.box(0.24, 0.32, 0.06, DARK, x, Y + wy - 0.16, s * (wz - 0.015), { r: 0.06, rx: s * -0.19 });
+      b.box(0.196, 0.29, 0.06, DARK, x, Y + wy - 0.145, s * (wz - 0.015), { r: 0.05, rx: s * -0.19 });
   }
   // doors: a curved panel with a dark outline, front and back, on both sides
-  for (const x of [6.5, -5.2]) {
+  for (const x of [AIRLINER.doorX, -5.2]) {
     for (const s of [-1, 1]) {
       const mid = s > 0 ? 0.07 : Math.PI - 0.07;
       b.custom(
@@ -549,7 +553,7 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
     0,
   );
   for (const s of [-1, 1])
-    for (const x of [6.5, -5.2]) {
+    for (const x of [AIRLINER.doorX, -5.2]) {
       b.box(0.14, 0.048, 0.028, 0x657a89, x + 0.2, 2.47, s * 1.534, { r: 0.008 });
       b.box(0.15, 0.2, 0.026, 0x486373, x, 2.73, s * 1.488, { rx: s * -0.2, r: 0.031 });
     }
@@ -592,22 +596,21 @@ export function fitAirliner(plane: THREE.Mesh) {
   }
   const hatch = new THREE.Group(),
     skin = new Builder();
-  hatch.position.set(-7.1, 2.35, 1.515);
+  hatch.position.set(AIRLINER.cargoX, AIRLINER.cargoSill + .78, AIRLINER.cargoSide + .015);
   skin.box(1.32, 0.77, 0.065, 0xd9dee0, 0, -0.77, 0, { r: 0.042 });
   skin.box(0.25, 0.035, 0.026, steel, 0.29, -0.6, 0.039);
   hatch.add(skin.mesh());
   plane.add(hatch);
   const hatchFrame = new Builder();
-  hatchFrame.box(1.34, 0.77, 0.045, 0x384952, -7.1, 1.57, 1.484, { r: 0.035 });
-  hatchFrame.box(1.33, 0.058, 0.15, yellow, -7.1, 1.57, 1.5);
+  hatchFrame.box(1.34, 0.77, 0.045, 0x384952, AIRLINER.cargoX, AIRLINER.cargoSill, AIRLINER.cargoSide - .016, { r: 0.035 });
+  hatchFrame.box(1.33, 0.058, 0.15, yellow, AIRLINER.cargoX, AIRLINER.cargoSill, AIRLINER.cargoSide);
   const opening = hatchFrame.mesh();
   plane.add(opening);
   const warm = new Builder();
-  for (let i = 0; i < 20; i++) {
-    const x = -5.6 + i * 0.62;
-    if (Math.abs(x - 6.5) < 0.75 || Math.abs(x + 5.2) < 0.7 || i % 6 === 2) continue;
+  for (const [i, x] of cabinWindows.entries()) {
+    if (i % 6 === 2) continue;
     for (const side of [-1, 1])
-      warm.box(0.168, 0.218, 0.033, i % 3 === 1 ? 0xffe1a7 : 0xb6d5da, x, 2.565, side * 1.507, {
+      warm.box(0.148, 0.206, 0.033, i % 3 === 1 ? 0xffe1a7 : 0xb6d5da, x, 2.577, side * 1.507, {
         r: 0.038,
         rx: side * -0.19,
       });

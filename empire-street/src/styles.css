@@ -365,6 +365,18 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
   .hud:has(.online-room) .toasts { grid-area: 3 / 2; align-items: flex-end; }
   .hud:has(.online-room) .toast { max-width: 100%; }
 }
+/* Keep the runway clear from the shop floor while the regular controls are in use. */
+@media (max-width: 759px) and (min-height: 461px) {
+  body.airport-terminal .hud .side { top: auto; bottom: calc(12px + var(--safe-b)); transform: none; }
+}
+@media (min-width: 760px) and (min-height: 501px) {
+  body.airport-terminal .hud > .goal {
+    position: absolute; top: calc(12px + var(--safe-t)); left: 50%; transform: translateX(-50%); margin: 0; max-width: 40vw;
+  }
+  body.airport-terminal .hud .toasts {
+    position: absolute; top: auto; bottom: calc(15px + var(--safe-b)); margin: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .goal-dot, .side-btn .dot, .buy.claim:not(:disabled), .chip.event { animation: none; }
 }
