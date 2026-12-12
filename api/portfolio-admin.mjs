@@ -1234,7 +1234,7 @@ function reportHref(id, demo, days) {
 }
 
 // app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#e8e1d3" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c1612" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
 var destinations = [
   ["overview", "Today", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'],
   ["enquiries", "Desk", '<path d="M3.5 6h17v12h-17zM3.5 10h17"/>'],
@@ -1337,9 +1337,9 @@ function workspaceStart(mode, view) {
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
   const asset = view === "settings" ? "settings" : view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/desk.css"><script defer src="/admin/enquiry-code.js"></script></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/admin/enquiry-code.js"></script><script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/desk.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
-<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span><b>Hisan&rsquo;s desk</b><small>Private admin</small></span></a>
+<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><span><b>Hisan / Desk</b><small>Private admin</small></span></a>
 <nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="clock"></i>Today</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="desk"></i>Desk</a><a ${active("followups")} href="${link("followups")}"><i data-icon="followup"></i>Follow-ups</a><p>Insights</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>Reports</a><p>Manage</p><a ${view === "connections" ? 'class="active"' : active("settings")} href="${link("settings")}"><i data-icon="settings"></i>Settings</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
 <div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
 ${mobileNavigation(demo, view === "connections" ? "settings" : view)}
@@ -2579,9 +2579,9 @@ function inboxShell(mode, followups = false, scope) {
     ["scheduled", "All"]
   ] : [
     ["open", "Open"],
-    ["needs-reply", "Needs reply"],
+    ["needs-reply", "Reply first"],
     ["quotes", "Quoted"],
-    ["new", "New"],
+    ["due", "Follow-ups due"],
     ["closed", "Closed"],
     ["all", "All"]
   ];
@@ -2595,13 +2595,13 @@ function inboxShell(mode, followups = false, scope) {
   }) : "";
   return workspaceStart(mode, followups ? "followups" : "enquiries") + `
 ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Today" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
-<div class="heading"><div><h1>${followups ? "Follow-ups" : "The desk"}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+<div class="heading"><div><h1>${followups ? "Follow-ups" : "Desk"}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
 <div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
-<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
+<footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small><small class="shortcuts">Keys: J / K next \xB7 previous, R reply, F follow-up, / search</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
 <dialog id="quick-reply" aria-labelledby="quick-title">
 <div class="quick-head"><h2 id="quick-title">Quick reply</h2><button type="button" id="quick-close" aria-label="Close quick reply"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
 <p id="quick-person" dir="auto"></p>
@@ -2849,7 +2849,7 @@ var icons = {
 var google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function login(options) {
   const next = options.returnQuery ? "?" + escapeHtml(options.returnQuery) : "";
-  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
+  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">H</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
  <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
  ${options.error ? `<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>` : ""}
  ${options.ready ? `<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>` : '<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}

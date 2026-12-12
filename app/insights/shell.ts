@@ -14,7 +14,7 @@ const google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path
 
 function login(options: {ready:boolean;preview:boolean;error?:string;returnQuery?:string}) {
  const next=options.returnQuery?'?'+escapeHtml(options.returnQuery):'';
- return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">h.</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
+ return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">H</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
  <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
  ${options.error?`<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>`:''}
  ${options.ready?`<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>`:'<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}

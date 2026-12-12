@@ -121,7 +121,7 @@
         }
       : null;
   const state = {
-    filter: followups ? 'due' : (scope || receipt) ? 'all' : ['needs-reply','quotes'].includes(address.get('filter')) ? address.get('filter') : 'open',
+    filter: followups ? 'due' : (scope || receipt) ? 'all' : ['needs-reply','quotes','due'].includes(address.get('filter')) ? address.get('filter') : 'open',
     q: '',
     page: 1,
     selected: null,
@@ -193,6 +193,11 @@
         const group = dueGroup(r.due_on).toLowerCase();
         return p.filter === 'scheduled' || group === p.filter || (p.filter === 'due' && group !== 'upcoming');
       }
+      if (['due', 'overdue', 'today', 'upcoming', 'scheduled'].includes(p.filter)) {
+        if (!r.due_on || !open.includes(r.status)) return false;
+        const group = dueGroup(r.due_on).toLowerCase();
+        return p.filter === 'scheduled' || group === p.filter || (p.filter === 'due' && group !== 'upcoming');
+      }
       if (p.filter === 'quotes') return r.quote_sent_on && open.includes(r.status);
       if (p.filter === 'needs-reply') return ['new', 'read'].includes(r.status) && !r.first_replied_at;
       const statuses = p.filter === 'open' ? open : p.filter === 'closed' ? closed : [p.filter];
@@ -213,41 +218,77 @@
     };
   }
   const selected = () => state.result?.rows.find((r) => r.id === state.selected);
+  // The enquiry slip: source block (colour + service glyph + code), title and stage,
+  // an optional template/work thumbnail, and a stub with the reply clock and the value.
+  const code = window.enquiryCode || { serviceGlyphs: {}, stages: {}, clockBands: { fresh: 60, cooling: 1440 } };
+  const sourceCodes = { template: 'TPL', service: 'SRV', work: 'WRK', diagnostic: 'CHK', region: 'GCC', insight: 'ART', tool: 'TOOL', manual: 'LOG', other: 'WEB' };
+  const glyph = (service) => (code.serviceGlyphs[service] || code.serviceGlyphs.other || ['', 'M5 4h14v16H5z'])[1];
+  function stageOf(r) {
+    const known = code.stages[r.status] || { stage: 'New', step: 1 };
+    return r.quote_sent_on && known.step > 0 && known.step < 3 ? { stage: 'Quoted', step: 3 } : known;
+  }
+  function waited(minutes) {
+    const m = Math.max(0, Math.floor(minutes));
+    if (m < 60) return m + ' min';
+    if (m < 1440) return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+    return Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'h';
+  }
+  function slipClock(r) {
+    if (['new', 'read'].includes(r.status) && !r.first_replied_at) {
+      const minutes = (Date.now() - new Date(r.created_at)) / 60000;
+      const band = minutes < code.clockBands.fresh ? 'fresh' : minutes < code.clockBands.cooling ? 'cooling' : 'late';
+      return { band, text: waited(minutes), title: 'Waiting for a first reply' };
+    }
+    if (r.due_on && open.includes(r.status)) {
+      const group = dueGroup(r.due_on);
+      const days = Math.round((new Date(today() + 'T12:00:00Z') - new Date(r.due_on + 'T12:00:00Z')) / 864e5);
+      return group === 'Overdue'
+        ? { band: 'late', text: 'Late ' + days + 'd', title: 'Follow-up was due ' + dueDate(r.due_on) }
+        : group === 'Today'
+          ? { band: 'due', text: 'Due today', title: 'Follow-up due today' }
+          : { band: 'calm', text: 'Next ' + dueDate(r.due_on), title: 'Next follow-up' };
+    }
+    const date = new Date(r.created_at);
+    const text = day.format(date) === day.format(new Date()) ? window.portfolioFormat.time(date) : day.format(date);
+    return { band: 'calm', text, title: 'Received ' + window.portfolioFormat.stamp(date) };
+  }
+  function slipValue(r, d) {
+    if (r.quote_sent_on && r.quote_amount != null) {
+      const amount = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(r.quote_amount);
+      return { big: amount, note: (r.quote_currency || '') + ' quoted' };
+    }
+    const budget = String(d.budget || '').trim();
+    if (budget) {
+      const top = budget.match(/[\d.,]+(?:\s*[kK])?(?!.*\d)/);
+      const currency = budget.match(/\b[A-Z]{3}\b/);
+      return top
+        ? { big: top[0].replace(/\s+/g, ''), note: (currency ? currency[0] + ' ' : '') + 'budget', title: budget }
+        : { big: '·', note: budget.slice(0, 24), title: budget };
+    }
+    return { big: '—', note: 'No budget' };
+  }
   function row(r) {
     const d = r.details || {},
       s = source(d),
-      date = new Date(r.created_at);
-    const short =
-      day.format(date) === day.format(new Date()) && date.getUTCFullYear() === new Date().getUTCFullYear()
-        ? window.portfolioFormat.time(date)
-        : day.format(date);
-    const end = followups
-      ? calendar(r.due_on)
-      : '<span class="time" title="' + window.portfolioFormat.stamp(date) + '">' + short + '</span>';
+      stage = stageOf(r),
+      clock = slipClock(r),
+      value = slipValue(r, d);
+    const group = groups[s.kind][0];
+    const from = s.kind === 'manual' || s.name === 'Source unknown' || s.name === group ? s.name : group + ' · ' + s.name;
+    const lang = { ar: 'AR', en: 'EN' }[d.language] || '';
+    const who = [d.name || 'Sender unknown', followups ? title(d) : d.company, d.market && d.market !== 'other' ? d.market : '', lang].filter(Boolean).join(' · ');
+    const thumb = s.image ? '<span class="slip-thumb"><img alt="" src="' + escape(s.image) + '"></span>' : '';
     return (
-      '<button class="row" data-id="' +
-      escape(r.id) +
-      '" aria-pressed="' +
-      (r.id === state.selected) +
-      '"><span class="tile ' +
-      s.kind +
-      '">' +
-      art(s) +
-      '</span><span><b class="row-title" dir="auto">' +
-      escape(followups ? r.next_action : title(d)) +
-      '</b><span class="byline" dir="auto">' +
-      escape([d.name, followups ? title(d) : d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
-      '</span><span class="row-status"><i class="dot ' +
-      escape(r.status) +
-      '"></i><b>' +
-      escape(label(r.status)) +
-      '</b> / ' +
-      escape(s.kind === 'manual' || s.name === 'Source unknown' ? s.name : groups[s.kind][0]) +
-      '</span>' +
-      (state.filter === 'quotes' ? '<span class="quote-caption">' + escape(quoteValue(r) + ' · Sent ' + quoteDate(r.quote_sent_on)) + '</span>' : '') +
-      (followups ? '' : dueChip(r.due_on)) +
-      '</span>' +
-      end +
+      '<button class="row slip src-' + s.kind + '" data-id="' + escape(r.id) + '" aria-pressed="' + (r.id === state.selected) + '">' +
+      '<span class="slip-code" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + escape(glyph(d.service)) + '"/></svg><span>' + sourceCodes[s.kind] + '</span></span>' +
+      '<span class="slip-body"><span class="slip-source" dir="auto">' + escape(from) + '</span>' +
+      '<b class="row-title" dir="auto">' + escape(followups ? r.next_action : title(d)) + '</b>' +
+      '<span class="byline" dir="auto">' + escape(who) + '</span>' +
+      '<span class="slip-stage"><span class="rail" data-step="' + stage.step + '" data-stage="' + stage.stage + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>' + escape(stage.stage) + '</b>' +
+      (r.status === 'spam' ? '' : '<span class="sr"> · ' + escape(label(r.status)) + '</span>') + '</span></span>' +
+      thumb +
+      '<span class="slip-stub"><span class="clock" data-band="' + clock.band + '" title="' + escape(clock.title) + '">' + escape(clock.text) + '</span>' +
+      '<span class="slip-value"' + (value.title ? ' title="' + escape(value.title) + '"' : '') + '><b>' + escape(value.big) + '</b><small>' + escape(value.note) + '</small></span></span>' +
       '</button>'
     );
   }
@@ -276,12 +317,6 @@
     if (!date) return '';
     const group = dueGroup(date);
     return '<span class="due-chip ' + group.toLowerCase() + '">' + group + ' · ' + escape(dueDate(date)) + '</span>';
-  }
-  function calendar(date) {
-    if (!date) return '';
-    const group = dueGroup(date);
-    const [number, month] = dueDate(date).split(' ');
-    return `<time datetime="${escape(date)}" class="calendar ${group.toLowerCase()}" title="${escape(date)} · Muscat"><b>${group}</b><span><strong>${escape(number)}</strong> ${escape(month)}</span></time>`;
   }
   function followupCard(r) {
     const scheduled = !!r.due_on;
@@ -406,9 +441,9 @@
     );
   }
   function applyImages() {
-    document.querySelectorAll('.tile img,.art-image img').forEach((img) => {
+    document.querySelectorAll('.tile img,.art-image img,.slip-thumb img').forEach((img) => {
       function failed() {
-        img.remove();
+        (img.closest('.slip-thumb') || img).remove();
       }
       img.addEventListener('error', failed, { once: true });
       if (img.complete && img.naturalWidth === 0) failed();
@@ -473,7 +508,7 @@
     document
       .querySelectorAll('[data-filter]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)));
-    $('status-filter').value = ['all', 'open', 'closed', 'needs-reply', 'quotes'].includes(state.filter) ? '' : state.filter;
+    $('status-filter').value = ['all', 'open', 'closed', 'needs-reply', 'quotes', 'due'].includes(state.filter) ? '' : state.filter;
     $('status-filter').classList.toggle('has-filter', !!$('status-filter').value);
     if (!active) document.body.classList.remove('reading');
     applyImages();
@@ -1110,6 +1145,37 @@
       window.portfolioWorkspace.closeMenu();
       $('menu').focus();
     } else if (document.body.classList.contains('reading')) back();
+  });
+  // Desk shortcuts: J / K next and previous, R quick reply, F plan a follow-up, / search.
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    const key = e.key.toLowerCase();
+    if (key === '/') {
+      e.preventDefault();
+      $('search').focus();
+      return;
+    }
+    const rows = state.result?.rows || [];
+    if ((key === 'j' || key === 'k') && rows.length && !phone.matches) {
+      e.preventDefault();
+      const current = rows.findIndex((row) => row.id === state.selected);
+      const next = rows[Math.min(rows.length - 1, Math.max(0, current < 0 ? 0 : current + (key === 'j' ? 1 : -1)))];
+      selectBrief(next.id);
+      const item = document.querySelector('#rows .row[aria-pressed=true]');
+      item?.scrollIntoView({ block: 'nearest' });
+      item?.focus({ preventScroll: true });
+      $('reader-status').textContent = title(next.details || {});
+      return;
+    }
+    const action = { r: 'compose', f: 'schedule' }[key];
+    if (action && selected()) {
+      const button = $('detail').querySelector('[data-action="' + action + '"]');
+      if (button) {
+        e.preventDefault();
+        button.click();
+      }
+    }
   });
   $('export').onclick = async () => {
     if (!state.result || state.exporting) return;
