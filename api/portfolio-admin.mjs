@@ -1234,21 +1234,39 @@ function reportHref(id, demo, days) {
 }
 
 // app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script>`;
-var destinations = [
-  ["overview", "Today", "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 4h3v5.4l3.6 2.1-1.5 2.6-5.1-3z"],
-  ["enquiries", "Desk", "M2 3h20v5H2zM2 10h20v5H2zM2 17h20v4H2z"],
-  ["followups", "Follow-ups", "M3 4h18v17H3zM5 9h14v10H5zM7 1h3v3H7zM14 1h3v3h-3zM8 13.5l1.5-1.5 2 2 4-4 1.5 1.5-5.5 5.5z"],
-  ["live", "Live activity", "M1 11h5.2l2.6-6.2 4.3 12.6 2.6-6.4H23v2.6h-6.6l-3.7 9-4.2-12.4-1.6 3.4H1z"],
-  ["settings", "Settings", "M3 5h4v2H3zM7 3h4v6H7zM11 5h10v2H11zM3 11h11v2H3zM14 9h4v6h-4zM18 11h3v2h-3zM3 17h2v2H3zM5 15h4v6H5zM9 17h12v2H9z"]
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#eceef2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1115" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script><script defer src="/insights/admin-nav.js"></script>`;
+var pages = [
+  ["overview", "Overview"],
+  ["enquiries", "Enquiries"],
+  ["traffic", "Traffic"],
+  ["seo", "SEO"],
+  ["content", "Content"],
+  ["live", "Live"],
+  ["settings", "Settings"]
 ];
+function pageHref(id, demo) {
+  if (id === "overview") return "/admin/" + (demo ? "?demo=1" : "");
+  if (id === "traffic") return reportHref("overview", demo);
+  if (id === "seo" || id === "live") return reportHref(id, demo);
+  return "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
+}
+function pageOf(view) {
+  if (!view) return null;
+  if (view === "followups") return "enquiries";
+  if (view === "connections" || view === "sheet") return "settings";
+  if (["overview", "audience", "traffic"].includes(view)) return view === "overview" ? "overview" : "traffic";
+  if (view === "pages") return "content";
+  return pages.some(([id]) => id === view) ? view : null;
+}
+function pillNavigation(demo, current) {
+  return `<nav class="pill-nav" aria-label="Admin pages">${pages.map(([id, label]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
+}
 function mobileNavigation(demo, current) {
-  const home = "/admin/" + (demo ? "?demo=1" : "");
-  const links = destinations.map(([id, label, shape]) => {
-    const href = id === "overview" ? home : id === "live" ? reportHref("live", demo) : "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
-    return `<a href="${href}"${current === id ? ' aria-current="page"' : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="${shape}"/></svg><span>${label}</span></a>`;
-  });
-  return `<nav class="mobile-destinations" aria-label="Quick navigation">${links.join("")}</nav>`;
+  const main = ["overview", "enquiries", "traffic", "seo"];
+  const label = (id) => id === "overview" ? "Home" : pages.find(([key]) => key === id)[1];
+  const more = current && !main.includes(current);
+  return `<nav class="mobile-destinations" aria-label="Quick navigation">${main.map((id) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}><span>${label(id)}</span></a>`).join("")}<button type="button" id="more-pages" aria-haspopup="dialog" aria-controls="more-sheet"${more ? ' class="current"' : ""}><span>More</span></button></nav>
+<dialog id="more-sheet" class="more-sheet" aria-label="More pages"><nav aria-label="More pages">${pages.filter(([id]) => !main.includes(id)).map(([id, name]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}>${name}</a>`).join("")}<a href="/admin/?view=followups${demo ? "&amp;demo=1" : ""}">Follow-ups</a><a href="/admin/?view=sheet${demo ? "&amp;demo=1" : ""}">Response sheet</a></nav><form method="dialog"><button class="secondary">Close</button></form></dialog>`;
 }
 
 // app/insights/security.ts
@@ -1334,16 +1352,15 @@ function workspaceStart(mode, view) {
     sheet: "Response sheet",
     settings: "Settings"
   }[view];
+  const page = pageOf(view);
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
   const asset = view === "settings" ? "settings" : view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/admin/enquiry-code.js"></script><script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/desk.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/admin/enquiry-code.js"></script><script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
-<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><span><b>Hisan / Desk</b><small>Private admin</small></span></a>
-<nav aria-label="Workspace"><p>Workspace</p><a ${active("overview")} href="/admin/${demo ? "?demo=1" : ""}"><i data-icon="clock"></i>Today</a><a ${active("enquiries")} href="${link("enquiries")}"><i data-icon="desk"></i>Desk</a><a ${active("followups")} href="${link("followups")}"><i data-icon="followup"></i>Follow-ups</a><p>Insights</p><a ${active("content")} href="${link("content")}"><i data-icon="pages"></i>Content</a><a href="${view === "overview" ? "" : link("overview")}#investigate"><i data-icon="chart"></i>Reports</a><p>Manage</p><a ${view === "connections" ? 'class="active"' : active("settings")} href="${link("settings")}"><i data-icon="settings"></i>Settings</a><a ${active("sheet")} href="${link("sheet")}"><i data-icon="sheet"></i>Response sheet</a></nav>
-<div class="owner"><img src="/desk/img/portrait-sm.webp" alt=""><div><b>Hisan Ali</b><small>Workspace owner</small></div></div></aside>
-${mobileNavigation(demo, view === "connections" ? "settings" : view)}
-<main id="main" tabindex="-1"><header class="top"><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Workspace</button><span class="crumb">Workspace &nbsp;/&nbsp; <b>${name}</b></span><div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : ["settings", "connections", "sheet"].includes(view) ? "Preview" : "Fictional enquiries" : "Private workspace"}</span>${accountMenu(demo)}</div></header>
+<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><b>Hisan\u2019s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : ["settings", "connections", "sheet"].includes(view) ? "Preview" : "Fictional enquiries" : ""}</span>${accountMenu(demo)}</div></aside>
+${mobileNavigation(demo, page)}
+<main id="main" tabindex="-1"><button id="menu" type="button" hidden aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Menu</button>
 `;
 }
 
@@ -1527,10 +1544,10 @@ async function limited(jobs, concurrency = 3) {
 async function loadReports(accessToken, filters, summaryOnly = false) {
   const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
   const deadline = AbortSignal.timeout(42e3);
-  const gaDefinitions = summaryOnly ? definitions.filter((item) => item.id === "summary" || item.id === "previous") : definitions;
+  const gaDefinitions = summaryOnly ? definitions.filter((item) => ["summary", "previous", "daily", "channels"].includes(item.id)) : definitions;
   const gaWork = limited(gaDefinitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))]), 4);
   const searchDefinitions = [["searchSummary", []], ["searchPrevious", [], true], ["searchDaily", ["date"]], ["queries", ["query"]], ["queriesPrevious", ["query"], true], ["searchPages", ["page"]], ["searchPagesPrevious", ["page"], true], ["searchCountries", ["country"]], ["searchDevices", ["device"]]];
-  const selectedSearch = summaryOnly ? searchDefinitions.filter(([id]) => id === "searchSummary" || id === "searchPrevious") : searchDefinitions;
+  const selectedSearch = summaryOnly ? searchDefinitions.filter(([id]) => ["searchSummary", "searchPrevious", "searchDaily", "queries"].includes(id)) : searchDefinitions;
   const searchWork = limited(selectedSearch.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
     const result = await googlePost(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.site)}/searchAnalytics/query`, searchRequest(dimensions, filters, searchPeriod, previous), accessToken, deadline);
     return { status: "ok", rows: (result.rows || []).map((row) => ({ ...Object.fromEntries(dimensions.map((key, index) => [key, row.keys[index]])), clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position })), limited: result.rows?.length === 250 };
@@ -1795,7 +1812,7 @@ function overviewShell(mode) {
   ).join("");
   const metric = (key, label, report) => `<a class="signal-metric" data-investigate href="${reportHref(report, demo)}"><span>${label} <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span><strong data-google="${key}">\u2014</strong><small data-change="${key}"></small></a>`;
   return workspaceStart(mode, "overview") + `
-<div class="reports-head"><h1>Today</h1><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4v12M4 10h12"/></svg>Enquiry</button><div class="overview-controls"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="secondary" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i><span>Refresh</span></button></div></div>
+<div class="page-head"><h1>Overview</h1><div class="page-actions"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="icon-pill" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i></button><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 4v12M4 10h12"/></svg><span>Enquiry</span></button></div></div>
 <p id="enquiry-saved" role="status" hidden>Enquiry saved. <a id="open-saved">Open enquiry</a></p>
 <dialog id="capture-dialog" aria-labelledby="capture-title"><form id="capture-form">
 <header><h2 id="capture-title">New enquiry</h2><button type="button" id="capture-close" aria-label="Close new enquiry"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
@@ -1806,14 +1823,16 @@ function overviewShell(mode) {
 <details id="capture-plan"><summary>Add a follow-up</summary><label>Next action<input name="next_action" dir="auto" maxlength="200"></label><label>Due date<input name="due_on" type="date"></label></details>
 <p id="capture-error" role="alert"></p><footer><button class="primary" type="submit">Save enquiry</button></footer>
 </form></dialog>
-<div class="glance-grid" aria-label="Current enquiries and traffic">
-<a class="glance-card replies" href="/admin/?view=enquiries&amp;filter=needs-reply${suffix}"><span><i data-icon="inbox"></i> Enquiries</span><strong data-metric="unanswered">\u2014</strong><small>Awaiting first reply</small></a>
-<a class="glance-card live-card" href="${reportHref("live", demo)}"><span><i data-icon="diagnostic"></i> Live visitors</span><strong id="live-users">\u2014</strong><small id="live-note">Last 30 min \xB7 GA4</small></a>
-</div>
 <p id="report-error" role="status" hidden></p>
-<div class="overview-focus">
-<section class="traffic-summary signal-panel" aria-labelledby="traffic-title"><div class="traffic-head"><h2 id="traffic-title">Website traffic</h2><span id="comparison-label">vs previous 28 days</span></div><div class="signal-readings">${metric("sessions", "Sessions", "traffic")}${metric("screenPageViews", "Page views", "pages")}</div><p id="ga-period" class="signal-period">Loading traffic\u2026</p></section>
-<section class="priority-enquiries" aria-labelledby="attention-title"><div class="report-subhead"><h2 id="attention-title">Enquiry inbox</h2><select id="enquiry-order" aria-label="Enquiry order" aria-controls="attention-list"><option value="priority">Priority</option><option value="latest">Latest</option></select><a class="section-link" href="/admin/?view=enquiries${suffix}">Inbox <i data-ui-arrow="right" aria-hidden="true"></i></a></div><div id="attention-list" class="overview-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
+<div class="home-grid">
+<section class="w w-blue w-visitors" aria-labelledby="visitors-title"><div class="w-head"><h2 id="visitors-title">Visitors</h2><span id="comparison-label">vs previous 28 days</span></div>
+<a class="w-number" data-investigate href="${reportHref("overview", demo)}"><strong data-google="sessions">\u2014</strong><small data-change="sessions"></small></a>
+<div class="spark" id="visitors-spark" aria-hidden="true"></div>
+<p class="w-mix" id="channel-mix"></p>
+<div class="w-foot"><a class="w-mini" data-investigate href="${reportHref("pages", demo)}"><span>Page views</span><b data-google="screenPageViews">\u2014</b><small data-change="screenPageViews"></small></a><p id="ga-period" class="w-period">Loading traffic\u2026</p></div></section>
+<section class="w w-orange w-enquiries" aria-labelledby="attention-title"><div class="w-head"><h2 id="attention-title">Enquiries \xB7 <b data-metric="unanswered">\u2014</b> waiting</h2><select id="enquiry-order" aria-label="Enquiry order" aria-controls="attention-list"><option value="priority">Reply first</option><option value="latest">Latest</option></select></div>
+<div id="attention-list" class="w-list" aria-busy="true"><p>Loading enquiries\u2026</p></div>
+<div class="w-foot"><a class="w-chip" href="/admin/?view=enquiries&amp;filter=due${suffix}">Follow-ups due <b data-metric="due">\u2014</b></a><a class="w-link" href="/admin/?view=enquiries${suffix}">All enquiries <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
 <p id="followup-result" class="followup-result" role="status"></p>
 <dialog id="overview-followup" aria-labelledby="followup-heading">
 <header><h2 id="followup-heading">Follow-up</h2><button id="followup-close" autofocus type="button" class="secondary" aria-label="Close follow-up">Close</button></header>
@@ -1823,24 +1842,27 @@ function overviewShell(mode) {
 <div class="followup-presets" role="group" aria-label="Suggested dates"><button type="button" data-days="1">Tomorrow</button><button type="button" data-days="3">In 3 days</button><button type="button" data-days="7">In 1 week</button></div>
 <input type="date" id="followup-date" required><button class="primary" id="followup-save" type="submit">Save date</button></form>
 <p id="followup-error" role="alert"></p><a id="followup-enquiry">Open enquiry <i data-ui-arrow="right" aria-hidden="true"></i></a></dialog>
-<a class="due-link" href="/admin/?view=followups${suffix}"><i data-icon="clock"></i><span>Follow-ups due</span><b data-metric="due">\u2014</b><i data-ui-arrow="chevron-right" aria-hidden="true"></i></a>
-<section class="quote-queue" aria-labelledby="quotes-title"><div class="quote-heading"><h2 id="quotes-title">Quotes awaiting a decision</h2><a id="quotes-all" href="/admin/?view=enquiries&amp;filter=quotes${suffix}">View all</a></div><div id="quote-list" aria-busy="true"><p>Loading\u2026</p></div></section></section>
-<section class="recent-views" aria-labelledby="recent-title"><div class="report-subhead"><h2 id="recent-title">Recent page views</h2><a class="section-link" href="${reportHref("live", demo)}">Live <i data-ui-arrow="right" aria-hidden="true"></i></a></div>
-<p class="recent-window">Last 30 minutes \xB7 Oman time</p><ul id="recent-page-list" aria-busy="true"><li>Loading page views\u2026</li></ul></section>
-
+</section>
+<section class="w w-black w-live" aria-labelledby="live-title"><div class="w-head"><h2 id="live-title">On site now</h2><span class="live-dot" aria-hidden="true"></span></div>
+<a class="w-number" href="${reportHref("live", demo)}"><strong id="live-users">\u2014</strong><small id="live-note">Last 30 min \xB7 GA4</small></a>
+<p class="w-sub" id="recent-title">Recent page views</p><ul id="recent-page-list" class="w-list" aria-busy="true"><li>Loading page views\u2026</li></ul></section>
+<section class="w w-green w-google" aria-labelledby="search-title"><div class="w-head"><h2 id="search-title">Google clicks</h2></div>
+<a class="w-number" data-investigate href="${reportHref("seo", demo)}"><strong data-google="clicks">\u2014</strong><small data-change="clicks"></small></a>
+<div class="spark" id="search-spark" aria-hidden="true"></div>
+<div class="w-foot"><a class="w-mini" data-investigate href="${reportHref("seo", demo)}"><span>Impressions</span><b data-google="impressions">\u2014</b><small data-change="impressions"></small></a><p id="search-period" class="w-period">Loading search\u2026</p></div></section>
+<section class="w w-purple w-searches" aria-labelledby="searches-title"><div class="w-head"><h2 id="searches-title">Top searches</h2><span>clicks</span></div><ol id="top-searches" class="w-list"><li>Loading searches\u2026</li></ol></section>
+<section class="w w-yellow w-quotes" aria-labelledby="quotes-title"><div class="w-head"><h2 id="quotes-title">Quotes open</h2><a id="quotes-all" class="w-link" href="/admin/?view=enquiries&amp;filter=quotes${suffix}">All</a></div><div id="quote-list" class="w-list" aria-busy="true"><p>Loading\u2026</p></div></section>
 </div>
-<div class="overview-lists">
-<section class="signal-panel search-summary" aria-labelledby="search-title"><h2 id="search-title">Search Console</h2><div class="signal-readings">${metric("clicks", "Search clicks", "seo")}${metric("impressions", "Impressions", "seo")}</div><p id="search-period" class="signal-period">Loading search\u2026</p></section>
-<section aria-labelledby="top-pages-title"><div class="report-subhead"><h2 id="top-pages-title">Pages bringing enquiries</h2></div><div id="top-pages-list" class="overview-list" aria-busy="true"><p>Loading pages\u2026</p></div><p class="list-footnote" id="top-pages-note"></p></section>
-</div>
-<section aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
+<div class="home-more">
+<section class="w w-white" aria-labelledby="top-pages-title"><div class="w-head"><h2 id="top-pages-title">Pages bringing enquiries</h2></div><div id="top-pages-list" class="overview-list" aria-busy="true"><p>Loading pages\u2026</p></div><p class="list-footnote" id="top-pages-note"></p></section>
+<section class="w w-white w-results" aria-labelledby="results-title"><div class="report-subhead"><h2 id="results-title">Enquiry performance</h2><span id="period-label"></span></div>
 <div class="performance-grid"><section class="receipt-plot"><a class="metric-link" data-receipts="receipts">Enquiries received <span data-ui-arrow="out" aria-hidden="true"></span></a><strong data-metric="submitted">\u2014</strong><div id="volume-plot" aria-live="off"></div><div class="plot-axis"><span id="plot-start"></span><span id="plot-end"></span></div></section>
 <section class="outcome-box"><h3>Recorded outcomes</h3><a data-receipts="won"><span><i class="outcome-dot won"></i>Won</span><strong data-metric="won">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><a data-receipts="lost"><span><i class="outcome-dot lost"></i>Lost</span><strong data-metric="lost">\u2014</strong><span data-ui-arrow="out" aria-hidden="true"></span></a><small>Latest status change per brief in this period.</small></section>
 <section class="reply-box"><h3>Median first reply</h3><strong data-metric="median">\u2014</strong><span id="reply-coverage">Loading reply history\u2026</span><small>From receipt to first logged reply.</small></section></div>
 <p class="report-footnote">Receipt totals exclude spam and marked tests.</p></section>
-<section class="brief-funnel" aria-labelledby="funnel-title"><div class="report-subhead"><h2 id="funnel-title">Contact form funnel</h2></div><div id="brief-funnel" aria-busy="true"><p>Loading measured visits\u2026</p></div><p class="list-footnote">Each opted-in visit counts once per step. A received brief counts when the visitor links it to that visit. Up to 30 days of activity are available.</p></section>
-<section aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
-<span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
+<section class="w w-white brief-funnel" aria-labelledby="funnel-title"><div class="report-subhead"><h2 id="funnel-title">Contact form funnel</h2></div><div id="brief-funnel" aria-busy="true"><p>Loading measured visits\u2026</p></div><p class="list-footnote">Each opted-in visit counts once per step. A received brief counts when the visitor links it to that visit. Up to 30 days of activity are available.</p></section>
+<section class="w w-white w-reports" aria-labelledby="investigate"><div class="report-subhead"><h2 id="investigate" tabindex="-1">All reports</h2></div><div class="report-directory">${groups}</div></section>
+</div><span role="status" class="sr" id="report-status"></span></main></div></body></html>`;
 }
 
 // desk/find.json
@@ -2405,14 +2427,14 @@ async function topEnquiryPages(period, token, demo) {
   const counts = await receiptCounts(period, demo);
   if (!counts) throw new Error("Page attribution unavailable");
   const ranked = Object.entries(counts).filter(([path, total]) => contentItems.has(path) && total > 0).sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
-  const pages = await Promise.all((demo ? ranked : ranked.slice(0, 3)).map(async ([path, total]) => {
+  const pages2 = await Promise.all((demo ? ranked : ranked.slice(0, 3)).map(async ([path, total]) => {
     const { metrics } = await itemMetrics(period, path, token, demo, ["views"]);
     return { path, title: contentItems.get(path).title, total, views: metrics.views };
   }));
   return {
     period,
     gaEnd: cutoff(period, 1),
-    pages,
+    pages: pages2,
     unassigned: counts.unassigned || 0,
     ...demo ? { aliases: contentPaths } : {}
   };
@@ -2581,7 +2603,7 @@ function inboxShell(mode, followups = false, scope, mail = false) {
     ["open", "Open"],
     ["needs-reply", "Reply first"],
     ["quotes", "Quoted"],
-    ["due", "Follow-ups due"],
+    ["due", "Due"],
     ["closed", "Closed"],
     ["all", "All"]
   ];
@@ -2595,10 +2617,11 @@ function inboxShell(mode, followups = false, scope, mail = false) {
   }) : "";
   return workspaceStart(mode, followups ? "followups" : "enquiries") + `
 ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Today" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
-<div class="heading"><div><h1>${followups ? "Follow-ups" : "Desk"}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="secondary"><i data-icon="refresh"></i>Refresh</button></div>
+<div class="heading"><div><h1>${followups ? "Follow-ups" : "Enquiries"}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="icon-pill" aria-label="Refresh"><i data-icon="refresh"></i></button></div>
+${followups ? "" : `<div class="counters" aria-label="Enquiry counters"><button type="button" class="counter c-orange" data-filter="needs-reply"><span>To reply</span><b data-count="needs-reply">\u2013</b></button><button type="button" class="counter c-yellow" data-filter="due"><span>Follow-ups due</span><b data-count="due">\u2013</b></button><button type="button" class="counter c-black" data-filter="quotes"><span>Quoted</span><b data-count="quotes">\u2013</b></button></div>`}
 <p id="warning" role="status" hidden></p>
 <div class="columns" id="columns"><section class="queue panel" aria-label="Enquiry list"><div class="queue-tools"><label class="search"><i data-icon="search"></i><input id="search" type="search" maxlength="100" placeholder="Search ${name.toLowerCase()}" aria-label="Search ${name.toLowerCase()}" autocomplete="off"></label>
-<div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status\u2026</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
+<div class="filters" aria-label="Filter enquiries">${filters.map(([key, label], i) => `<button type="button" data-filter="${key}" aria-pressed="${i === 0}">${label}</button>`).join("")}<label class="specific" ${followups ? "hidden" : ""}><span class="sr">Status filter</span><select id="status-filter"><option value="">Status</option>${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label></div></div>
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
 <footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small><small class="shortcuts">Keys: J / K next \xB7 previous, R reply, F follow-up, / search</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
@@ -2851,45 +2874,30 @@ var icons = {
 var google = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function login(options) {
   const next = options.returnQuery ? "?" + escapeHtml(options.returnQuery) : "";
-  return `<main id="main" class="signin"><div class="signin-bar"><a class="brand" href="/"><span class="mark">H</span><b>Hisan Ali</b></a><a href="/">Portfolio <i data-ui-arrow="out" aria-hidden="true"></i></a></div><div class="signin-stage">
- <section class="signin-form"><h1>Portfolio admin</h1><p>Sign in with the owner account to see website performance and manage enquiries.</p>
+  return `<main id="main" class="signin w-signin"><section class="signin-card"><a class="brand" href="/"><span class="mark">H</span><b>Hisan's site</b></a><h1>Admin</h1><p>Sign in with the owner account to see enquiries, traffic and Google search in one place.</p>
  ${options.error ? `<p class="signin-alert" role="alert">${escapeHtml(options.error)}</p>` : ""}
  ${options.ready ? `<a class="google-signin" href="/admin/login/${next}">${google}Continue with Google</a>` : '<p class="signin-alert">Google sign-in needs configuration on this deployment.</p>'}
- ${options.preview ? '<a class="preview-signin" href="/admin/?demo=1">Preview the overview <i data-ui-arrow="right" aria-hidden="true"></i></a>' : ""}</section>
- <figure class="signin-portrait"><img src="/desk/img/portrait-hero.webp" alt=""><figcaption>Hisan Ali <span>hisanali.com</span></figcaption></figure></div></main>`;
+ ${options.preview ? '<a class="preview-signin" href="/admin/?demo=1">Preview the overview <i data-ui-arrow="right" aria-hidden="true"></i></a>' : ""}
+ <a class="signin-back" href="/">Back to hisanali.com</a></section>
+ <div class="signin-tiles" aria-hidden="true"><span class="t-blue">Visitors</span><span class="t-orange">Enquiries</span><span class="t-green">Google</span><span class="t-black">Live</span></div></main>`;
 }
 function app(options) {
   const demo = options.mode === "demo";
   const back = "/admin/?view=" + (options.report === "sources" ? "sources" : "overview") + (demo ? "&amp;demo=1" : "");
-  const reportNav = options.report ? reportGroups.map((group) => `<p>${group.title}</p>${group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${name}</a>`).join("")}`).join("") : "";
+  const reportNav = options.report ? reportGroups.map((group2) => `<p>${group2.title}</p>${group2.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${name}</a>`).join("")}`).join("") : "";
+  const page = pageOf(options.report);
+  const group = reportGroups.find((g) => g.items.some(([id]) => id === options.report));
+  const subPills = group ? group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${id === "overview" ? "Overview" : name}</a>`).join("") : "";
   return `<div class="app">
-<aside class="sidebar" aria-label="Admin navigation">
-  <a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">h.</span><span>Hisan Ali<small>Portfolio analytics</small></span></a>
-  <a class="workspace" href="https://hisanali.com/" target="_blank" rel="noopener noreferrer"><span class="favicon"><img src="/favicon.png" alt="" width="20" height="20"></span><span>hisanali.com<small>${demo ? "Preview workspace" : "Connected workspace"}</small></span>${svg(icons.out)}</a>
-  ${options.report ? `<a class="report-back" data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Today"}</a>` : '<p class="nav-label">Reports</p>'}
-  <nav id="nav" aria-label="Analytics views">${reportNav}</nav>
-  <div class="side-foot">
-    <div class="side-live" id="side-live"><span class="pulse"></span><span><b id="side-live-count">\u2014</b> GA4 \xB7 last 30 min</span></div>
-    <p class="shortcut">Press <kbd>1</kbd>\u2013<kbd>9</kbd> to switch views</p>
-  </div>
-</aside>
+<aside id="sidebar" class="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><b>Hisan\u2019s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? "Sample data" : ""}</span>${accountMenu(demo)}</div></aside>
+<div class="compat" hidden><b id="side-live-count"></b><b id="live-chip-count"></b><b id="breadcrumb"></b><select id="report-switch">${reportGroups.map((g) => g.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("")).join("")}</select></div>
 <div class="main-wrap">
-  <header class="topbar">
-    <a class="brand brand-mobile" href="/admin/${demo ? "?demo=1" : ""}" aria-label="Admin home"><span class="mark">h.</span></a>
-    <nav class="crumbs" aria-label="Breadcrumb"><span>Workspace</span>${svg('<path d="m9 6 6 6-6 6"/>')}<b id="breadcrumb">Overview</b></nav>
-    <div class="top-actions">
-      <button class="live-chip" id="live-chip" data-view="live" title="GA4 active users in the last 30 minutes"><span class="pulse"></span><b id="live-chip-count">\u2014</b><span class="live-label">GA4 \xB7 30m</span></button>
-      <span class="mode-chip ${demo ? "is-demo" : ""}">${demo ? "Sample data" : `${svg(icons.lock)}Private`}</span>
-      ${accountMenu(demo)}
-    </div>
-  </header>
-  ${demo ? `<div class="demo-banner" role="note">${svg(icons.eye)}<span><b>Preview mode.</b> You're exploring sample data \u2014 these are not your website's results.</span><a href="/admin/">Connect Google ${svg(icons.arrow)}</a></div>` : ""}
   <main id="main">
-    ${options.report ? `<nav class="report-local" aria-label="Report navigation"><a data-return-reports href="${back}"><i data-ui-arrow="left" aria-hidden="true"></i> ${options.report === "sources" ? "Connections" : "Today"}</a><label><span class="sr">Switch report</span><select id="report-switch">${options.report === "sources" ? '<option value="sources" selected>Tracking diagnostics</option>' : ""}${reportGroups.map((group) => '<optgroup label="' + group.title + '">' + group.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("") + "</optgroup>").join("")}</select></label></nav>` : ""}
     <div class="page-head">
-      <div><p class="eyebrow" id="view-eyebrow">Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
+      <div><p class="eyebrow" id="view-eyebrow" hidden>Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
       <div class="page-actions"><button id="refresh" class="btn btn-soft" title="Refresh report" aria-label="Refresh report">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary" title="Export report CSV" aria-label="Export report CSV" aria-describedby="export-scope">${svg(icons.download)}<span>Export report CSV</span></button></div>
     </div>
+    <nav id="nav" class="sub-pills" aria-label="${group ? group.title : "Reports"}">${subPills}</nav>
     <section class="toolbar" id="toolbar" aria-label="Report filters">
       <div class="segmented" role="radiogroup" aria-label="Reporting period" id="period-group">
         <button role="radio" data-days="7" aria-checked="false" title="Last 7 days">7D</button><button role="radio" data-days="28" aria-checked="true" title="Last 28 days">28D</button><button role="radio" data-days="90" aria-checked="false" title="Last 90 days">90D</button><button role="radio" data-days="180" aria-checked="false" title="Last 6 months">6M</button><button role="radio" data-days="365" aria-checked="false" title="Last 12 months">12M</button>
@@ -2905,13 +2913,13 @@ function app(options) {
     <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
   </main>
 </div>
-${options.report ? mobileNavigation(demo, options.report === "live" ? "live" : null) : '<nav class="tabbar" id="tabbar" aria-label="Analytics views"></nav>'}
+${mobileNavigation(demo, page)}<nav class="tabbar" id="tabbar" hidden></nav>
 <div class="tooltip" id="tooltip" role="presentation" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>`;
 }
 function shell(options) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? '<link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/signin.css"><link rel="stylesheet" href="/insights/desk.css">' : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? "" : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"></head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ""}><a class="skip" href="#main">Skip to content</a>${options.mode === "login" ? login(options) : `${app({ mode: options.mode, report: options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
 

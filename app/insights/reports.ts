@@ -122,10 +122,10 @@ export async function loadReports(accessToken: string, filters: Filters, summary
   const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
   const deadline = AbortSignal.timeout(42000);
   // GA4 and Search Console have separate quotas, so both run side by side.
-  const gaDefinitions = summaryOnly ? definitions.filter(item => item.id === 'summary' || item.id === 'previous') : definitions;
+  const gaDefinitions = summaryOnly ? definitions.filter(item => ['summary', 'previous', 'daily', 'channels'].includes(item.id)) : definitions;
   const gaWork: Promise<[string, Dataset][]> = limited(gaDefinitions.map(definition => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))] as [string, Dataset]), 4);
   const searchDefinitions: [string, string[], boolean?][] = [['searchSummary', []], ['searchPrevious', [], true], ['searchDaily', ['date']], ['queries', ['query']], ['queriesPrevious', ['query'], true], ['searchPages', ['page']], ['searchPagesPrevious', ['page'], true], ['searchCountries', ['country']], ['searchDevices', ['device']]];
-  const selectedSearch = summaryOnly ? searchDefinitions.filter(([id]) => id === 'searchSummary' || id === 'searchPrevious') : searchDefinitions;
+  const selectedSearch = summaryOnly ? searchDefinitions.filter(([id]) => ['searchSummary', 'searchPrevious', 'searchDaily', 'queries'].includes(id)) : searchDefinitions;
   const searchWork = limited(selectedSearch.map(([id, dimensions, previous]) => async () => [id, await safe(async () => {
     const result = await googlePost(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.site)}/searchAnalytics/query`, searchRequest(dimensions, filters, searchPeriod, previous), accessToken, deadline);
     return { status: 'ok', rows: (result.rows || []).map((row: any) => ({ ...Object.fromEntries(dimensions.map((key, index) => [key, row.keys[index]])), clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position })), limited: result.rows?.length === 250 };

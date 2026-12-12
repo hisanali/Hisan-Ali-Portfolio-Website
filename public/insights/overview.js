@@ -184,10 +184,50 @@
         }
         periodLabel.textContent = (source.id === 'ga' ? 'GA4 · ' : '') + shortDate(range.startDate) + ' – ' + shortDate(range.endDate, true) + (current.thresholded ? ' · Limited data' : '');
       }
+      renderWidgets(datasets);
     } catch (error) {
       if (controller.signal.aborted) return;
       for (const source of sources) $(source.id + '-period').textContent = error.message.startsWith('Sign in') ? error.message : 'Data unavailable. Refresh to retry.';
     }
+  }
+  // Widget extras: sparklines, channel mix and top searches from the same overview data.
+  function spark(target, rows, key) {
+    target.replaceChildren();
+    const points = (rows || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map((row) => Number(row[key]) || 0);
+    if (points.length < 2) return;
+    const max = Math.max(...points, 1), w = 300, h = 80;
+    const xy = points.map((v, i) => [(i / (points.length - 1)) * w, h - 4 - (v / max) * (h - 8)]);
+    const line = xy.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    const area = document.createElementNS(ns, 'path');
+    area.setAttribute('d', line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z');
+    area.setAttribute('class', 'spark-area');
+    const stroke = document.createElementNS(ns, 'path');
+    stroke.setAttribute('d', line);
+    stroke.setAttribute('class', 'spark-line');
+    svg.append(area, stroke);
+    target.append(svg);
+  }
+  function renderWidgets(datasets) {
+    const ok = (id) => (datasets[id]?.status === 'ok' ? datasets[id].rows : null);
+    spark($('visitors-spark'), ok('daily'), 'sessions');
+    spark($('search-spark'), ok('searchDaily'), 'clicks');
+    const channels = ok('channels');
+    const total = channels ? channels.reduce((sum, row) => sum + (Number(row.sessions) || 0), 0) : 0;
+    $('channel-mix').replaceChildren(...(total ? channels.slice().sort((a, b) => b.sessions - a.sessions).slice(0, 3).map((row) =>
+      element('span', String(row.sessionDefaultChannelGroup || 'Other') + ' ' + Math.round((row.sessions / total) * 100) + '%')) : []));
+    const list = $('top-searches');
+    const queries = ok('queries');
+    if (!queries) { list.replaceChildren(element('li', 'Search data unavailable.')); return; }
+    if (!queries.length) { list.replaceChildren(element('li', 'No searches in this period.')); return; }
+    list.replaceChildren(...queries.slice().sort((a, b) => b.clicks - a.clicks).slice(0, 5).map((row) => {
+      const item = element('li');
+      item.append(element('span', String(row.query || '')), element('b', count.format(Number(row.clicks) || 0)));
+      return item;
+    }));
   }
   let liveRequest;
   async function loadLive() {
