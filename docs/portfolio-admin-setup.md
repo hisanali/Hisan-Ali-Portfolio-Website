@@ -4,8 +4,9 @@ Private route: `/admin/`. Local Next.js, the production Cloudflare Worker and th
 
 ## Connect Google
 
-1. In a Google Cloud project you own, enable **Google Analytics Data API**, **Google Search Console API** and **Google Sheets API**.
+1. In a Google Cloud project you own, enable **Google Analytics Data API**, **Google Search Console API**, **Google Sheets API** and **Gmail API**.
 2. Configure the Google OAuth consent application. For a personal/testing application, add `hisanali73@gmail.com` as a test user. Google may expire testing refresh tokens; signing in again restores access.
+   On the consent screen's **Data access** page, add the scope `https://www.googleapis.com/auth/gmail.send`. It lets the admin send replies from the owner's Gmail; it cannot read the mailbox. An unverified app shows Google's warning on sign-in, which the owner can accept.
 3. Create an OAuth client of type **Web application** with these authorized redirect URIs:
    - Local: `http://localhost:4318/admin/callback/`
    - Production: `https://hisanali.com/admin/callback/`
@@ -136,3 +137,9 @@ Supabase project `dpoeokcyykttgcsumahz` was resumed. The separate `portfolio_act
 `/admin/activity/` requires the existing owner session and is not publicly readable. Live activity and Leads & actions poll it every five seconds while visible. The stream displays the newest 300 events from 24 hours; counters query the full current day (Oman time) and last 30 minutes. These are separate from GA4's aggregates and must not be added together. Google realtime refreshes every 30 seconds; history and SEO retain their reporting delays.
 
 Checks: `node --test tests/site-activity.test.mjs`, `npx tsc --noEmit`, `node scripts/build-static-output.mjs`, anonymous read/write denial, Supabase security advisors, browser click to database and private admin. Supabase free projects can pause after inactivity; a pause is shown as an unavailable feed rather than zero activity.
+
+## Email replies from the admin
+
+The Reply sheet sends email through the Gmail API as the signed-in owner (`POST /admin/send-reply/`). The server takes the recipient from the stored enquiry, never from the browser, sends the message, then records a reply with `channel: Email` through `portfolio_apply_enquiry_action`. That sets the first reply time, moves New/Read to Contacted and writes a history event. A retried request with the same request ID is not sent twice by the same server instance. If the mail is sent but the record fails, the sheet says so and offers **Record sent reply**.
+
+The send button appears only when the session holds the `gmail.send` permission. After adding the scope, the owner must sign out and sign in again and allow **Send email on your behalf**. Without it, the sheet falls back to opening the email app.

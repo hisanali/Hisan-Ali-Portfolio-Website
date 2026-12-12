@@ -1349,7 +1349,7 @@ ${mobileNavigation(demo, view === "connections" ? "settings" : view)}
 
 // app/insights/google.ts
 import { createHash as createHash3, randomBytes as randomBytes2 } from "node:crypto";
-var scopes = ["openid", "email", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/spreadsheets.readonly"];
+var scopes = ["openid", "email", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/spreadsheets.readonly", "https://www.googleapis.com/auth/gmail.send"];
 function authorization() {
   const config = configuration();
   const state = randomBytes2(32).toString("base64url");
@@ -1372,7 +1372,7 @@ async function exchange(code, verifier) {
   if (!response.ok) throw new Error("Unable to verify the Google account.");
   const user = await response.json();
   if (user.email_verified !== true || user.email?.toLowerCase() !== configuration().email) throw new Error("This Google account is not authorized for the admin dashboard.");
-  return { email: configuration().email, accessToken: token.access_token, refreshToken: token.refresh_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1e3, expires: Date.now() + 8 * 60 * 60 * 1e3 };
+  return { email: configuration().email, accessToken: token.access_token, refreshToken: token.refresh_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1e3, expires: Date.now() + 8 * 60 * 60 * 1e3, scopes: typeof token.scope === "string" ? token.scope.split(" ") : [] };
 }
 async function freshSession(session) {
   if (session.tokenExpires > Date.now() + 6e4) return session;
@@ -2568,7 +2568,7 @@ async function loadJourneys(visit) {
 }
 
 // app/insights/inbox-shell.ts
-function inboxShell(mode, followups = false, scope) {
+function inboxShell(mode, followups = false, scope, mail = false) {
   const demo = mode === "demo";
   const name = followups ? "Follow-ups" : "Enquiries";
   const filters = followups ? [
@@ -2602,15 +2602,17 @@ ${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data
 <div id="rows" aria-busy="true"><p class="empty">Loading enquiries\u2026</p></div><div id="paging" class="paging" hidden><button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button></div></section>
 <span class="sr" id="reader-status" role="status"></span><section id="detail" class="detail panel" aria-label="Selected enquiry"><p class="empty">Select an enquiry to read its brief.</p></section></div>
 <footer><div><span id="fresh"></span><small class="export-coverage">CSV includes contact details and private notes across all matching pages.</small><small class="shortcuts">Keys: J / K next \xB7 previous, R reply, F follow-up, / search</small></div><button id="export" type="button" disabled>Export matching enquiries</button></footer></main></div>
-<dialog id="quick-reply" aria-labelledby="quick-title">
-<div class="quick-head"><h2 id="quick-title">Quick reply</h2><button type="button" id="quick-close" aria-label="Close quick reply"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+<dialog id="quick-reply" aria-labelledby="quick-title" data-mail="${mail ? "ready" : "off"}">
+<div class="quick-head"><h2 id="quick-title">Reply</h2><button type="button" id="quick-close" aria-label="Close reply"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
 <p id="quick-person" dir="auto"></p>
+<label>Reply via<select id="quick-channel"><option>Email</option><option>WhatsApp</option><option value="copy">Copy for another app</option></select></label>
+<p id="quick-recipient"></p>
+<label id="quick-subject-field">Subject<input id="quick-subject" type="text" maxlength="200" autocomplete="off" dir="auto"></label>
 <div class="quick-options"><label>Template<select id="quick-template"><option value="brief">Request a brief</option><option value="call">Arrange a call</option><option value="quote">Follow up on a quote</option></select></label>
 <label>Language<select id="quick-language"><option value="en" lang="en">English</option><option value="ar" lang="ar">\u0627\u0644\u0639\u0631\u0628\u064A\u0629</option></select></label></div>
-<label>Message<textarea id="quick-message" maxlength="2000" rows="5"></textarea></label>
-<label>Reply via<select id="quick-channel"><option>WhatsApp</option><option>Email</option><option value="copy">Copy for another app</option></select></label>
-<p id="quick-recipient"></p>
-<div class="quick-send"><a class="primary" id="quick-open" rel="noopener noreferrer" referrerpolicy="no-referrer"></a><button type="button" id="quick-copy" class="secondary">Copy text</button></div>
+<label>Message<textarea id="quick-message" maxlength="5000" rows="8"></textarea></label>
+<p id="quick-mail-note" class="quick-mail-note" hidden></p>
+<div class="quick-send"><button type="button" class="primary" id="quick-gmail" hidden>Send from my Gmail</button><a class="primary" id="quick-open" rel="noopener noreferrer" referrerpolicy="no-referrer"></a><button type="button" id="quick-copy" class="secondary">Copy text</button></div>
 <p role="status" id="quick-feedback"></p><button type="button" class="secondary" id="quick-record" hidden>Record sent reply</button>
 </dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><h2 id="editor-title">Update enquiry</h2><p id="edit-person"></p><label id="status-field">Status<select id="edit-status">${["New", "Read", "Contacted", "Qualified", "Won", "Lost", "Spam"].map((s) => `<option value="${s.toLowerCase()}">${s}</option>`).join("")}</select></label><label id="note-field">Add a private note<textarea id="notes" maxlength="2000" rows="5"></textarea></label>
@@ -2953,6 +2955,96 @@ var clockBands = { fresh: 60, cooling: 24 * 60 };
 var enquiryCodeScript = `window.enquiryCode=${JSON.stringify({ sourceKinds, serviceGlyphs, stages, clockBands })};
 `;
 
+// app/insights/gmail.ts
+var GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send";
+var uuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var address = /^[\w.+\-']+@[\w.-]+\.[\w-]+$/u;
+function canSendMail(session) {
+  return Boolean(session?.scopes?.includes(GMAIL_SEND));
+}
+function encodedHeader(value) {
+  return /^[\x20-\x7e]*$/.test(value) ? value : "=?UTF-8?B?" + Buffer.from(value, "utf8").toString("base64") + "?=";
+}
+function wrapped(base64) {
+  return base64.replace(/.{1,76}/g, (line) => line + "\r\n");
+}
+function mimeMessage(to, subject, body) {
+  return [
+    "To: " + to,
+    "Subject: " + encodedHeader(subject),
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    wrapped(Buffer.from(body.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64"))
+  ].join("\r\n");
+}
+var invalid2 = (message) => {
+  throw new WorkflowError(400, message);
+};
+var sent = /* @__PURE__ */ new Map();
+function replyInput(input) {
+  if (!input || typeof input !== "object" || !uuid3.test(String(input.id)) || !uuid3.test(String(input.requestId)))
+    invalid2("Invalid enquiry.");
+  const subject = typeof input.subject === "string" ? input.subject.trim() : "";
+  const body = typeof input.body === "string" ? input.body.trim() : "";
+  if (!subject || subject.length > 200 || /[\r\n]/.test(subject)) invalid2("Write a subject of up to 200 characters.");
+  if (!body || body.length > 5e3) invalid2("Write a message of up to 5,000 characters.");
+  return { id: String(input.id), requestId: String(input.requestId), subject, body };
+}
+async function gmailSend(raw, accessToken) {
+  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    cache: "no-store",
+    signal: AbortSignal.timeout(2e4),
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw: Buffer.from(raw, "utf8").toString("base64url") })
+  });
+  if (response.ok) return await response.json();
+  const error = await response.json().catch(() => ({}));
+  const reason = String(error?.error?.errors?.[0]?.reason || error?.error?.status || "");
+  const message = String(error?.error?.message || "");
+  if (response.status === 401) throw new WorkflowError(401, "Your Google sign-in expired. Sign in again, then send.");
+  if (response.status === 403 && (reason === "accessNotConfigured" || /has not been used|is disabled/i.test(message)))
+    throw new WorkflowError(503, "The Gmail API is switched off in Google Cloud. Turn it on, then send again.");
+  if (response.status === 403)
+    throw new WorkflowError(403, "Gmail did not allow sending. Sign out, sign in again and tick \u201CSend email on your behalf\u201D.");
+  if (response.status === 429) throw new WorkflowError(429, "Gmail\u2019s sending limit was reached. Try again later.");
+  if (response.status === 400) throw new WorkflowError(400, "Gmail rejected this email. Check the address and message.");
+  throw new WorkflowError(503, "Gmail could not send the email. Nothing was sent; try again.");
+}
+async function sendReply(input, session) {
+  const reply = replyInput(input);
+  const now = Date.now();
+  for (const [key, value] of sent) if (now - value.at > 10 * 60 * 1e3) sent.delete(key);
+  const earlier = sent.get(reply.requestId);
+  if (earlier) return earlier.result;
+  if (!canSendMail(session))
+    throw new WorkflowError(403, "Gmail is not connected. Sign out, sign in again and tick \u201CSend email on your behalf\u201D.");
+  const response = await enquiryResponse("?" + new URLSearchParams({ id: "eq." + reply.id, select: "id,details,updated_at" }));
+  if (!response.ok) throw new WorkflowError(503, "The enquiry could not be loaded. Nothing was sent.");
+  const [row] = await response.json();
+  if (!row) throw new WorkflowError(404, "Enquiry no longer available.");
+  const to = String(row.details?.email || "").trim();
+  if (!address.test(to) || to.length > 254) throw new WorkflowError(400, "This enquiry has no valid email address.");
+  const message = await gmailSend(mimeMessage(to, reply.subject, reply.body), session.accessToken);
+  const sentAt = (/* @__PURE__ */ new Date()).toISOString();
+  let result;
+  try {
+    const saved = await saveWorkflow({
+      id: reply.id,
+      requestId: reply.requestId,
+      expectedUpdatedAt: row.updated_at,
+      action: { kind: "reply", channel: "Email", sent_at: sentAt }
+    });
+    result = { sent: true, recorded: true, to, sentAt, gmailId: message.id || null, row: saved.row };
+  } catch {
+    result = { sent: true, recorded: false, to, sentAt, gmailId: message.id || null };
+  }
+  sent.set(reply.requestId, { at: now, result });
+  return result;
+}
+
 // app/admin/[[...path]]/route.ts
 var cache = /* @__PURE__ */ new Map();
 var pending = /* @__PURE__ */ new Map();
@@ -3006,7 +3098,7 @@ async function GET(request, { params }) {
       return json({ error: "Invalid content link." }, 400);
     }
     const reports = Boolean(report);
-    const html = mode !== "login" && !reports ? inboxShell(mode, view === "followups", scope) : shell({ mode, report, returnQuery: returnQuery(url), ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
+    const html = mode !== "login" && !reports ? inboxShell(mode, view === "followups", scope, mode === "demo" || canSendMail(session)) : shell({ mode, report, returnQuery: returnQuery(url), ready: config.ready, preview, error: url.searchParams.get("error")?.slice(0, 200) });
     return new Response(html, { headers: responseHeaders("text/html; charset=utf-8") });
   }
   if (route === "login") {
@@ -3284,6 +3376,27 @@ async function POST(request, { params }) {
       return json(await saveWorkflow(JSON.parse(body)));
     } catch (error) {
       return error instanceof SyntaxError ? json({ error: "Invalid enquiry update." }, 400) : workflowFailure(error);
+    }
+  }
+  if ((params.path || []).join("/") === "send-reply") {
+    const session = getSession(request);
+    if (!session) return json({ error: "Sign in to send replies." }, 401);
+    if (request.headers.get("origin") !== configuration().origin) return json({ error: "Invalid request origin." }, 403);
+    if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return json({ error: "Send a JSON reply." }, 415);
+    let refreshed;
+    try {
+      refreshed = await freshSession(session);
+    } catch {
+      return json({ error: "Your Google sign-in expired. Sign in again, then send." }, 401);
+    }
+    try {
+      const body = await request.text();
+      if (body.length > 16e3) return json({ error: "Reply too large." }, 413);
+      const response = json(await sendReply(JSON.parse(body), refreshed));
+      if (refreshed !== session) response.headers.append("Set-Cookie", cookie(SESSION_COOKIE, seal(refreshed, SESSION_COOKIE), Math.max(0, Math.floor((refreshed.expires - Date.now()) / 1e3))));
+      return response;
+    } catch (error) {
+      return error instanceof SyntaxError ? json({ error: "Invalid reply." }, 400) : workflowFailure(error);
     }
   }
   if ((params.path || []).join("/") === "enquiries") {

@@ -18,7 +18,7 @@ async function check() {
     }, data.rows);
     await page.goto(origin + '/admin/?view=enquiries&demo=1&receipt=' + row.id);
     const receipt = () => page.evaluate(id => JSON.parse(sessionStorage.getItem('portfolio-enquiries-demo-v3')).rows.find(r => r.id === id), row.id);
-    await page.getByRole('button',{name:'Quick reply',exact:true}).click();
+    await page.getByRole('button',{name:'Reply',exact:true}).click();
     const message = page.getByLabel('Message',{exact:true});
     assert.equal(await message.getAttribute('dir'), 'rtl');
     const edited = 'شكراً للتواصل.\nWhat suits you? A & B';
