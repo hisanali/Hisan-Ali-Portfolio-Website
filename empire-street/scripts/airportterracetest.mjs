@@ -99,8 +99,9 @@ try {
   );
   await visit(guest);
   await Promise.all([b(host, 'Sit by the runway').click(), b(guest, 'Sit by the runway').click()]);
-  await wait(host, () => window.__es.room.friends[0]?.restSpot?.kind === 'terrace');
-  await wait(guest, () => window.__es.room.friends[0]?.restSpot?.kind === 'terrace');
+  await Promise.all([host, guest].map((p) => wait(p, () =>
+    window.__es.player.restSpot?.kind === 'terrace' && window.__es.room.friends[0]?.restSpot?.kind === 'terrace'
+  )));
   const hSeat = await sample(host),
     gSeat = await sample(guest);
   assert.notEqual(hSeat.seat, gSeat.seat);
@@ -110,18 +111,20 @@ try {
   const phase = async (t) => {
     await host.evaluate((t) => {
       const g = window.__es;
+      g.timeScale = .001;
       g.save.day = 1;
       g.save.clock = (100 + t) / 240;
       g.setWeather('sunny', 1000);
     }, t);
-    await wait(host, (t) => Math.abs(window.__es.airport.flight.t - t) < 1.4, t);
-    await wait(guest, (t) => Math.abs(window.__es.airport.flight.t - t) < 1.4, t);
+    await wait(host, (t) => Math.abs(window.__es.airport.flight.t - t) < .34, t);
+    await wait(guest, (t) => Math.abs(window.__es.airport.flight.t - t) < .34, t);
     const [h, f] = await Promise.all([sample(host), sample(guest)]);
     assert.equal(h.code, f.code);
     assert.equal(h.status, f.status);
     assert(h.watching && f.watching);
     for (const obs of [h, f]) assert.deepEqual(obs.scene, [obs.x, obs.y, obs.z]);
-    assert(Math.hypot(h.x - f.x, h.z - f.z) < 5.5);
+    // The guest extrapolates the last host clock packet for up to 320 ms.
+    assert(Math.abs(h.t - f.t) < .40, `Host and guest flight times differ: ${h.t} vs ${f.t}`);
     return f;
   };
   let current = await phase(42);
@@ -132,7 +135,7 @@ try {
   assert.equal(current.z, SKYLINE.standZ);
   assert(await guest.evaluate(() => window.__es.airport.apron.bags.some((b) => b.visible)));
   if (dir) await guest.screenshot({ path: join(dir, 'airport-phone-gate.jpg'), quality: 92 });
-  current = await phase(7.2);
+  current = await phase(8);
   assert.equal(current.status, 'Taxiing out');
   assert(current.z < SKYLINE.standZ - 5 && current.bridge === 0 && current.y === 0);
   assert(current.flap < 0.99);
@@ -158,6 +161,7 @@ try {
   await visit(host, 'Sunprint Studio');
   await host.evaluate(() => {
     const g = window.__es;
+    g.timeScale = 1;
     g.save.day = 1;
     g.save.clock = 238.8 / 240;
   });
