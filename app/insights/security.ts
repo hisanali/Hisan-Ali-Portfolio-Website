@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEq
 export const SESSION_COOKIE = 'hisan_admin';
 export const STATE_COOKIE = 'hisan_oauth';
 export const SESSION_SECONDS = 8 * 60 * 60;
-export type AdminSession = { email: string; accessToken: string; refreshToken?: string; tokenExpires: number; expires: number };
+export type AdminSession = { email: string; accessToken: string; refreshToken?: string; tokenExpires: number; expires: number; scopes?: string[] };
 
 export function configuration() {
   const clientId = process.env.GOOGLE_CLIENT_ID || '';

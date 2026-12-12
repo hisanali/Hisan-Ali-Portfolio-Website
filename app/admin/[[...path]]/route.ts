@@ -21,6 +21,7 @@ import { settingsShell } from '../../insights/settings-shell';
 import { attentionRows, pendingQuotes, inboxFilters, inboxScope, loadInboxPage } from '../../insights/inbox';
 import { shell } from '../../insights/shell';
 import { enquiryCodeScript } from '../../insights/enquiry-code';
+import { canSendMail, sendReply } from '../../insights/gmail';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -78,7 +79,7 @@ export async function GET(request: Request, { params }: Params) {
     }
     const reports = Boolean(report);
     const html = mode !== 'login' && !reports
-      ? inboxShell(mode, view === 'followups', scope)
+      ? inboxShell(mode, view === 'followups', scope, mode === 'demo' || canSendMail(session))
       : shell({ mode, report, returnQuery: returnQuery(url), ready: config.ready, preview, error: url.searchParams.get('error')?.slice(0, 200) });
     return new Response(html, {headers:responseHeaders('text/html; charset=utf-8')});
   }
@@ -280,6 +281,22 @@ export async function POST(request: Request, { params }: Params) {
       if(body.length>6000)return json({error:'Update too large.'},413);
       return json(await saveWorkflow(JSON.parse(body)));
     } catch(error) {return error instanceof SyntaxError?json({error:'Invalid enquiry update.'},400):workflowFailure(error);}
+  }
+  if((params.path || []).join('/')==='send-reply') {
+    const session=getSession(request);
+    if(!session)return json({error:'Sign in to send replies.'},401);
+    if(request.headers.get('origin')!==configuration().origin)return json({error:'Invalid request origin.'},403);
+    if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({error:'Send a JSON reply.'},415);
+    let refreshed;
+    try{refreshed=await freshSession(session);}
+    catch{return json({error:'Your Google sign-in expired. Sign in again, then send.'},401);}
+    try {
+      const body=await request.text();
+      if(body.length>16000)return json({error:'Reply too large.'},413);
+      const response=json(await sendReply(JSON.parse(body),refreshed));
+      if(refreshed!==session)response.headers.append('Set-Cookie',cookie(SESSION_COOKIE,seal(refreshed,SESSION_COOKIE),Math.max(0,Math.floor((refreshed.expires-Date.now())/1000))));
+      return response;
+    } catch(error) {return error instanceof SyntaxError?json({error:'Invalid reply.'},400):workflowFailure(error);}
   }
   if ((params.path || []).join('/') === 'enquiries') {
     if(!getSession(request))return json({error:'Sign in to manage enquiries.'},401);

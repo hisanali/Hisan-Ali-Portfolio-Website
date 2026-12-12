@@ -233,6 +233,31 @@
     if (m < 1440) return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
     return Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'h';
   }
+  // Reply tracking: four steps, the current one highlighted. Replied is the step owners check most.
+  function replyTrack(r) {
+    const stamp = (value) => escape(window.portfolioFormat.stamp(value));
+    const closed = ['won', 'lost', 'spam'].includes(r.status);
+    const replied = Boolean(r.first_replied_at) || ['contacted', 'qualified', 'won', 'lost'].includes(r.status);
+    const quoted = Boolean(r.quote_sent_on);
+    const step = (state, name, text) =>
+      '<li class="' + state + '"><span class="track-dot" aria-hidden="true"></span><b>' + name + '</b><small>' + text + '</small></li>';
+    const waiting = (Date.now() - new Date(r.created_at)) / 60000;
+    const replyText = r.first_replied_at
+      ? stamp(r.first_replied_at) + ' · after ' + waited((new Date(r.first_replied_at) - new Date(r.created_at)) / 60000)
+      : replied ? 'Marked as contacted' : closed ? 'Closed without a reply' : 'Not yet · waiting ' + waited(waiting);
+    const quoteText = quoted
+      ? escape([r.quote_currency, r.quote_amount != null ? Number(r.quote_amount).toLocaleString('en') : ''].filter(Boolean).join(' ') || 'Sent') + ' · ' + escape(r.quote_sent_on)
+      : 'No quote yet';
+    const outcome = r.status === 'won' ? 'Won' : r.status === 'lost' ? 'Lost' : r.status === 'spam' ? 'Spam' : 'Open';
+    return (
+      '<ol class="reply-track" aria-label="Reply tracking">' +
+      step('done', 'Received', stamp(r.created_at)) +
+      step(replied ? 'done' : closed ? 'skip' : 'now', replied ? 'Replied' : 'Not replied', replyText) +
+      step(quoted ? 'done' : replied && !closed ? 'now' : 'todo', 'Quoted', quoteText) +
+      step(closed ? 'done ' + r.status : 'todo', 'Decision', outcome) +
+      '</ol>'
+    );
+  }
   function slipClock(r) {
     if (['new', 'read'].includes(r.status) && !r.first_replied_at) {
       const minutes = (Date.now() - new Date(r.created_at)) / 60000;
@@ -398,7 +423,8 @@
       '</h2><p class="person" dir="auto">' +
       escape([d.name, d.company].filter(Boolean).join(' · ') || 'Sender unknown') +
       '</p>' +
-      '<div class="actions reply-shortcuts"><button class="primary" data-action="compose">Quick reply</button><button class="secondary" data-action="reply">Record reply</button></div>' +
+      replyTrack(r) +
+      '<div class="actions reply-shortcuts"><button class="primary" data-action="compose">' + (r.first_replied_at ? 'Reply again' : 'Reply') + '</button><button class="secondary" data-action="reply">Record reply</button></div>' +
       followupCard(r) + quoteCard(r) +
       '<div class="art ' +
       s.kind +
@@ -418,11 +444,6 @@
         : '') +
       contact(d, 'email') +
       contact(d, 'phone') +
-      '<div class="reply-meta">' +
-      (r.first_replied_at
-        ? 'First reply · ' + escape(window.portfolioFormat.stamp(r.first_replied_at)) + ' Muscat'
-        : 'No reply on record') +
-      '</div>' +
       '<div class="actions"><button id="edit" class="secondary" data-action="update">Status &amp; note</button>' +
       visit +
       '</div><details class="activity-history"><summary>Activity history</summary><div class="timeline" aria-live="polite"></div></details>' +
@@ -805,6 +826,10 @@
       quote: 'هل أتيحت لك فرصة مراجعة عرض السعر الذي أرسلته؟ يسعدني توضيح أي نقطة أو مناقشة أي تعديل على نطاق العمل.',
     },
   };
+  const quickSignoff = { en: 'Best regards,\nHisan Ali\nhisanali.com', ar: 'مع التحية،\nحسان علي\nhisanali.com' };
+  const quickSubjects = { en: 'Your project enquiry · Hisan Ali', ar: 'بخصوص استفسارك · حسان علي' };
+  const mailReady = $('quick-reply').dataset.mail === 'ready';
+  let mailSending = false;
   // Drafts belong to one enquiry and stay in this tab while the owner switches apps or templates.
   const quickDrafts = new Map();
   let quickRow, quickDraft;
@@ -827,6 +852,16 @@
     launch.removeAttribute('href');
     launch.setAttribute('aria-disabled', String(!message));
     let recipient = '';
+    const email = quickEmail(quickRow.details);
+    const gmail = channel === 'Email' && mailReady && Boolean(email);
+    $('quick-subject-field').hidden = channel !== 'Email';
+    $('quick-gmail').hidden = !gmail;
+    $('quick-gmail').disabled = mailSending || !message || !$('quick-subject').value.trim();
+    launch.className = gmail ? 'secondary' : 'primary';
+    const note = $('quick-mail-note');
+    note.hidden = channel !== 'Email' || gmail;
+    note.textContent = !email ? 'This enquiry has no email address. Reply on WhatsApp or copy the text.'
+      : 'Gmail isn’t connected yet, so this opens your email app. Sign out and sign in again, and allow “Send email on your behalf”, to send from here.';
     if (channel === 'WhatsApp') {
       const number = quickPhone(quickRow.details);
       recipient = number ? 'To +' + number : 'Choose the recipient in WhatsApp.';
@@ -834,11 +869,10 @@
       launch.target = '_blank';
       if (message) launch.href = 'https://wa.me/' + number + '?' + new URLSearchParams({text:message});
     } else if (channel === 'Email') {
-      const email = quickEmail(quickRow.details);
-      recipient = email ? 'To ' + email : 'Enter the recipient in your email app.';
-      launch.textContent = 'Open email';
+      recipient = email ? 'To ' + email + (gmail ? (demo ? ' · preview, nothing is sent' : ' · sent from your Gmail') : '') : 'Enter the recipient in your email app.';
+      launch.textContent = gmail ? 'Use email app' : 'Open email';
       launch.removeAttribute('target');
-      const subject = quickDraft.language === 'ar' ? 'بخصوص استفسارك' : 'Your project enquiry';
+      const subject = $('quick-subject').value.trim() || quickSubjects[quickDraft.language];
       if (message) launch.href = 'mailto:' + encodeURIComponent(email).replace('%40','@') + '?' +
         new URLSearchParams({subject,body:message.replace(/\r?\n/g,'\r\n')}).toString().replaceAll('+','%20');
     }
@@ -847,10 +881,15 @@
   function showQuickMessage() {
     const {language, template, edits} = quickDraft;
     const message = $('quick-message');
-    const greeting = language === 'ar' ? 'مرحباً،' : 'Hi,';
+    const first = String(quickRow.details.name || '').trim().split(/\s+/)[0] || '';
+    const named = first && first.length <= 24 ? first : '';
+    const greeting = language === 'ar' ? 'مرحباً' + (named ? ' ' + named : '') + '،' : 'Hi' + (named ? ' ' + named : '') + ',';
     message.lang = language;
     message.dir = language === 'ar' ? 'rtl' : 'ltr';
-    message.value = edits.get(language + '/' + template) ?? (greeting + '\n\n' + quickTemplates[language][template]);
+    message.value = edits.get(language + '/' + template) ?? (greeting + '\n\n' + quickTemplates[language][template] + '\n\n' + quickSignoff[language]);
+    const subject = $('quick-subject');
+    subject.dir = language === 'ar' ? 'rtl' : 'ltr';
+    subject.value = quickDraft.subject ?? quickSubjects[language];
     updateQuickActions();
   }
   function openQuickReply(row) {
@@ -859,8 +898,10 @@
     if (!quickDraft) {
       const d = row.details;
       const preferred = d.reply || d.source_name;
-      const channel = ['WhatsApp','Email'].includes(preferred) ? preferred : preferred === 'Instagram' ? 'copy'
+      let channel = ['WhatsApp','Email'].includes(preferred) ? preferred : preferred === 'Instagram' ? 'copy'
         : quickEmail(d) ? 'Email' : quickPhone(d) ? 'WhatsApp' : 'copy';
+      // With Gmail connected, email is the reply that tracks itself, so it leads whenever an address exists.
+      if (mailReady && quickEmail(d) && channel !== 'Email' && d.reply !== 'WhatsApp') channel = 'Email';
       quickDraft = {template:'brief', language:d.language === 'ar' ? 'ar' : 'en', channel, edits:new Map(), used:''};
       quickDrafts.set(row.id, quickDraft);
     }
@@ -875,6 +916,7 @@
   }
   function resetQuickFeedback() {
     quickDraft.used = '';
+    quickDraft.requestId = '';
     $('quick-record').hidden = true;
     $('quick-feedback').textContent = '';
   }
@@ -885,6 +927,52 @@
       showQuickMessage();
     };
   }
+  $('quick-subject').oninput = event => {
+    quickDraft.subject = event.target.value;
+    resetQuickFeedback();
+    updateQuickActions();
+  };
+  $('quick-gmail').onclick = async () => {
+    if (mailSending) return;
+    const row = quickRow, draft = quickDraft;
+    const subject = $('quick-subject').value.trim(), body = $('quick-message').value.trim();
+    if (!subject || !body) return;
+    draft.requestId ||= crypto.randomUUID();
+    mailSending = true;
+    $('quick-gmail').textContent = 'Sending…';
+    updateQuickActions();
+    $('quick-feedback').textContent = '';
+    try {
+      let result;
+      if (demo) {
+        applyDemo(row, { kind: 'reply', channel: 'Email', sent_at: null });
+        result = { sent: true, recorded: true };
+      } else {
+        result = await json('/admin/send-reply/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: row.id, requestId: draft.requestId, subject, body }),
+        });
+        if (result.row) Object.assign(row, result.row);
+      }
+      quickDrafts.delete(row.id);
+      if (!result.recorded) {
+        draft.used = 'Email';
+        $('quick-feedback').textContent = 'Sent from your Gmail, but it could not be marked as replied. Tap Record sent reply.';
+        $('quick-record').hidden = false;
+        return;
+      }
+      $('quick-reply').close();
+      await load();
+      toast(demo ? 'Preview: marked as replied, no email sent.' : 'Sent from your Gmail · marked as replied.');
+    } catch (error) {
+      $('quick-feedback').textContent = error.message;
+    } finally {
+      mailSending = false;
+      $('quick-gmail').textContent = 'Send from my Gmail';
+      if ($('quick-reply').open) updateQuickActions();
+    }
+  };
   $('quick-message').oninput = event => {
     quickDraft.edits.set(quickDraft.language + '/' + quickDraft.template, event.target.value);
     resetQuickFeedback();

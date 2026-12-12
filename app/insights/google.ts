@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { configuration, type AdminSession } from './security.ts';
 
-export const scopes = ['openid', 'email', 'https://www.googleapis.com/auth/analytics.readonly', 'https://www.googleapis.com/auth/webmasters.readonly', 'https://www.googleapis.com/auth/spreadsheets.readonly'];
+export const scopes = ['openid', 'email', 'https://www.googleapis.com/auth/analytics.readonly', 'https://www.googleapis.com/auth/webmasters.readonly', 'https://www.googleapis.com/auth/spreadsheets.readonly', 'https://www.googleapis.com/auth/gmail.send'];
 export function authorization() {
   const config = configuration();
   const state = randomBytes(32).toString('base64url');
@@ -24,7 +24,7 @@ export async function exchange(code: string, verifier: string): Promise<AdminSes
   if (!response.ok) throw new Error('Unable to verify the Google account.');
   const user = await response.json();
   if (user.email_verified !== true || user.email?.toLowerCase() !== configuration().email) throw new Error('This Google account is not authorized for the admin dashboard.');
-  return { email: configuration().email, accessToken: token.access_token, refreshToken: token.refresh_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1000, expires: Date.now() + 8 * 60 * 60 * 1000 };
+  return { email: configuration().email, accessToken: token.access_token, refreshToken: token.refresh_token, tokenExpires: Date.now() + Number(token.expires_in || 3600) * 1000, expires: Date.now() + 8 * 60 * 60 * 1000, scopes: typeof token.scope === 'string' ? token.scope.split(' ') : [] };
 }
 export async function freshSession(session: AdminSession): Promise<AdminSession> {
   if (session.tokenExpires > Date.now() + 60000) return session;
