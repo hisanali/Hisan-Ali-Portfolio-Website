@@ -1,0 +1,69 @@
+/* One frame for every admin page: the same top bar in the same place, a sun/moon switch,
+   and page changes that slide the content in under a header that never moves. */
+
+/* ---------- Top bar: identical on every page ---------- */
+#sidebar, .workspace #sidebar, body[data-report] #sidebar.sidebar {
+  box-sizing: border-box; min-height: 64px; padding-block: 12px; gap: 18px; display: flex; flex-direction: row; align-items: center;
+}
+#sidebar .tools { gap: 8px; }
+#sidebar .pill-nav, body[data-report] #sidebar.sidebar .pill-nav { margin-block: 0; }
+#sidebar .brand, body[data-report] #sidebar.sidebar .brand { align-self: center; }
+#sidebar button.theme-toggle {
+  position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--panel); color: var(--ink); cursor: pointer;
+  transition: transform .18s ease, background-color .2s ease;
+}
+#sidebar button.theme-toggle:hover { background: var(--well); }
+#sidebar button.theme-toggle:active { transform: scale(.92); }
+#sidebar .theme-toggle svg { grid-area: 1 / 1; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
+.theme-toggle .t-moon { fill: currentColor; stroke: none; }
+/* light shows the moon (tap for dark); dark shows the sun */
+.theme-toggle .t-sun { opacity: 0; transform: rotate(-90deg) scale(.6); }
+:root[data-theme='dark'] .theme-toggle .t-sun { opacity: 1; transform: none; }
+:root[data-theme='dark'] .theme-toggle .t-moon { opacity: 0; transform: rotate(90deg) scale(.6); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .theme-toggle .t-sun { opacity: 1; transform: none; }
+  :root:not([data-theme='light']) .theme-toggle .t-moon { opacity: 0; transform: rotate(90deg) scale(.6); }
+}
+
+/* ---------- Page title row: same spot and size everywhere ---------- */
+main#main { padding-top: 0; }
+body[data-report] main#main { padding: 0 clamp(16px, 3vw, 40px) 40px; }
+.workspace main#main > :is(.page-head, .heading, .library-heading, .manage-head),
+body[data-report] .page-head { margin-top: 8px; align-items: flex-start; }
+.workspace main#main > :is(.page-head, .heading, .library-heading, .manage-head) h1 { margin-top: 0; }
+body[data-report] .main-wrap { padding-top: 0; margin-top: 0; }
+body[data-report] .page-head { margin-bottom: 16px; display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 12px; }
+body[data-report] .page-head > div:first-child { min-width: 0; }
+body[data-report] .page-head h1 { margin: 0; }
+body[data-report] .lead { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+body[data-report] .page-actions { display: flex; flex: none; gap: 6px; margin: 0; }
+body[data-report] .page-actions .btn {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--panel); color: var(--ink); box-shadow: none;
+}
+body[data-report] .page-actions .btn span { display: none; }
+body[data-report] .page-actions .btn svg { width: 19px; height: 19px; }
+@media (max-width: 880px) {
+  #sidebar, .workspace #sidebar, body[data-report] #sidebar.sidebar { min-height: calc(60px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+  main#main, body[data-report] main#main { padding-top: 0; }
+  .workspace main#main > :is(.page-head, .heading, .library-heading, .manage-head), body[data-report] .page-head { margin-top: 4px; }
+  body[data-report] .page-head { flex-direction: row; align-items: flex-start; }
+  body[data-report] .page-head h1, .page-head h1 { font-size: 30px; line-height: 1.08; }
+  body[data-report] #export { display: none; }
+  body[data-report] .lead { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
+}
+
+/* ---------- Page changes: header and tab bar hold still, content slides in ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  #sidebar { view-transition-name: admin-top; }
+  .mobile-destinations { view-transition-name: admin-tabs; }
+  ::view-transition-group(admin-top), ::view-transition-group(admin-tabs) { animation-duration: 0s; }
+  ::view-transition-old(admin-top), ::view-transition-new(admin-top),
+  ::view-transition-old(admin-tabs), ::view-transition-new(admin-tabs) { animation: none; }
+  ::view-transition-old(root) { animation: 140ms ease-out both frame-out; }
+  ::view-transition-new(root) { animation: 260ms cubic-bezier(.2, .8, .2, 1) both frame-in; }
+  @keyframes frame-out { to { opacity: 0; } }
+  @keyframes frame-in { from { opacity: 0; transform: translateY(10px); } }
+}
