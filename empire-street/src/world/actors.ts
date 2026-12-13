@@ -27,6 +27,8 @@ const hub = { x: 0, z: 0 };
 type StandingPose = { x: number; y: number; z: number; rot: number; stride: number };
 
 export class Actor {
+  cabin?: {x:number;y:number;z:number};
+  together?: {x:number;z:number;rot:number;side:number;kind:'hug'|'hands';k:number};
   x = 0;
   z = 0;
   y = 0;
@@ -37,6 +39,7 @@ export class Actor {
   hop = 0;
   protected reachTime = 0;
   protected reachAngle = 0;
+  shopExit?: StandingPose;
   trainExit?: StandingPose;
   boatExit?: StandingPose;
   boatGrip?: THREE.Vector3;
@@ -54,9 +57,11 @@ export class Actor {
   /** Running on the spot (a treadmill). */
   jog = false;
   waterPose?: WaterPose;
+  seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
-  get unavailable() { return !!(this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
+  get onShopFloor() { return this.x >= 0 && this.y > 5 && !this.carSeat; }
+  get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
   passenger = false;
   rearOccupied = false;
   cycling = false;
@@ -175,6 +180,7 @@ export class Actor {
 
   restAt(spot: RestSpot | undefined) {
     const old = this.restSpot;
+    this.cabin = undefined;
     this.restSpot = spot;
     this.lying = spot?.kind === 'bed';
     this.sitting = !!spot && !this.lying && spot.kind !== 'portrait';
@@ -188,11 +194,12 @@ export class Actor {
   }
 
   draw(chars: CharacterRenderer, dt: number, visible = true) {
-    if (visible) {
+    // Closed fleet cabs have opaque glazing. Keep both occupants inside.
+    if (visible && !(this.carSeat && this.seatForward > 0)) {
       const atPicnic = this.restSpot?.kind === 'picnic';
       if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
       pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : undefined;
-      if (atPicnic) this.phase += dt*1.55;
+      if (atPicnic || this.restSpot?.kind === 'dining') this.phase += dt*1.55;
       pose.groundSit = pose.picnicSnack = atPicnic || undefined;
       pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;
       pose.phase = this.phase;
@@ -221,18 +228,20 @@ export class Actor {
       pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
-      pose.lap = !!this.trainExit || this.restSpot?.kind === 'toilet';
+      pose.lap = !!this.cabin || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living' || !!this.trainExit || this.restSpot?.kind === 'toilet';
       pose.row = this.boatExit ? this.rowPull : undefined;
       pose.rowSide = this.boatSide;
       pose.hop = this.hop;
+      pose.embrace = this.together?.kind === 'hug' ? this.together.k : 0;
+      pose.link = this.together?.kind === 'hands' ? this.together.k*this.together.side : 0;
       const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
       chars.draw(
-        this.x + side * Math.cos(this.rot),
-        this.y + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)),
-        this.z - 2.25*Math.sin(angle) - side * Math.sin(this.rot),
-        this.rot, this.look, pose,
+        (this.cabin?.x ?? this.together?.x ?? this.x) + side * Math.cos(this.rot) + this.seatForward*Math.sin(this.rot),
+        (this.cabin?.y ?? this.y) + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)),
+        (this.cabin?.z ?? this.together?.z ?? this.z) - 2.25*Math.sin(angle) - side * Math.sin(this.rot) + this.seatForward*Math.cos(this.rot),
+        this.together?.rot ?? this.rot, this.look, pose,
         holdingReel ? this.kiteHand : this.boatSide === 1 ? this.boatGrip : undefined,
         this.boatSide === -1 ? this.boatGrip : undefined,
       );

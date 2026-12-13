@@ -25,6 +25,30 @@ const SWITCHED = 'empire-street-switch';
 
 async function main() {
   const params = new URLSearchParams(window.location.search);
+  if (import.meta.env.DEV && (params.has('fleet') || params.has('cars') || params.has('floors') || params.has('wheel') || params.has('ridge') || params.has('friends'))) {
+    // Isolated development walkthrough. Never load or write the player's save.
+    const save = freshSave();
+    save.pos.x = -149;
+    save.pos.z = params.has('friends') ? .94 : -.6;
+    if (params.has('wheel')) { save.pos.x=-69; save.pos.z=-6.7; save.cash=150000; }
+    if (params.has('fleet')) { save.pos.x=params.get('fleet')==='bus'?-37.6:params.get('fleet')==='van'?-25.2:12; save.pos.z=1.5; }
+    if (params.has('cars')) { save.pos.x=-62; save.pos.z=1.3; }
+    if (params.has('floors')) {
+      save.pos.x=8; save.pos.z=1.65;
+      save.sites.burger.upgrades.upperFloors=2;
+    }
+    save.clock = .765;
+    save.settings.view = params.has('fleet') ? 'chase' : 'straight';
+    const game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, null, save);
+    if (params.has('fleet')) game.player.rot = Math.PI/2;
+    game.persist = () => {};
+    new Hud(game,document.getElementById('ui')!);
+    if (params.has('friends')) (await import('./debug/friends')).previewFriends(game);
+    (window as any).__es = game;
+    boot.remove();
+    game.start();
+    return;
+  }
   if (params.has('online') || params.has('room')) {
     await enterOnline(boot, entry => {
       const room = new OnlineRoom(entry);

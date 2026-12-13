@@ -1,3 +1,5 @@
+import { ridgeHeight, ridgeSlope } from '../config/ridge';
+import { buildRidge } from './ridge';
 import { apronLandscape, airfieldWindsock, runwayMarkings, taxiways } from '../gfx/airport-route';
 import { AIRLINER, securityFootprints, SKYLINE } from '../config/airfield';
 import { picnicPickup } from '../gfx/beach-picnic';
@@ -52,7 +54,7 @@ export function vehicleGround(z: number) {
   return -0.12 * Math.max(street, alley);
 }
 
-export const WORLD_X0 = -41;
+export const WORLD_X0 = -172;
 
 export interface GateDef {
   district: string;
@@ -266,6 +268,7 @@ export class Street {
     this.buildGround(paving);
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
+    buildRidge(stage.scene, this.obstacles);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
@@ -586,21 +589,10 @@ export class Street {
       this.frontFence(b, 44, 3.6, 0xf2efe6);
       M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
     }
-    // parked cars
-    // (the kerb in front of the pizzeria is kept clear: it is the scooter delivery bay)
-    const parked: [number, number][] = [[12, 2], [18.4, 5], [36, 0], [55.5, 3], [-22, 4], [93, 4], [103.5, 0], [110.5, 3], [121, 1], [147.5, 2]];
+    // Curbside vehicles are managed by HomeCars so they can leave their bays.
     if (x0 <= 46 && x1 > 46) {
       for (const z of [ROAD.parking - .9, ROAD.parking + .9]) b.box(9.4, 0.006, 0.1, 0xf4d35e, 45.2, -0.117, z);
       for (let x = 40.6; x <= 49.9; x += 1.55) b.box(0.1, 0.006, 1.7, 0xf4d35e, x, -0.12, ROAD.parking, { ry: 0.5 });
-    }
-    for (const [nearX, c] of parked) {
-      const x = bayCentre(Math.round((nearX + 0.4) / BAY_LENGTH));
-      if (x < x0 || x >= x1 || !canPark(x)) continue;
-      const car = M.carMesh(M.CAR_COLORS[c]);
-      car.position.set(x, -0.12, ROAD.parking);
-      this.roadVehicles.push(carBounds(x, ROAD.parking));
-      car.rotation.y = Math.PI / 2;
-      this.stage.scene.add(car);
     }
     if (x0 <= 20.5 && x1 > 20.5) { M.hydrant(b.push(20.5, 0, ROAD.near - .45)); b.pop(); }
     b.addSpatialMeshes(this.stage.scene, 16);
@@ -1470,7 +1462,8 @@ export class Street {
       t.bounds.x0 = t.x - 1.85;
       t.bounds.x1 = t.x + 1.85;
       ahead = t.x;
-      t.mesh.position.set(t.x, -0.12, ROAD.westbound);
+      t.mesh.position.set(t.x, ridgeHeight(t.x)-.12, ROAD.westbound);
+      t.mesh.rotation.set(0,-Math.PI/2,ridgeSlope(t.x),'ZXY');
     }
   }
 }

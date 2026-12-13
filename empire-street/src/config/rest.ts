@@ -1,3 +1,5 @@
+import { wheel } from './wheel';
+import { summit } from './ridge';
 import { SKYLINE } from './airfield';
 import { HOME } from './home';
 import { picnicMat } from './picnic';
@@ -6,7 +8,7 @@ import { STUDIO, STUDIO_MARKS } from './sunprint';
 export interface RestSpot {
   id: string;
   group: string;
-  kind: 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait' | 'terrace';
+  kind: 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait' | 'terrace' | 'living' | 'dining' | 'ridge' | 'wheel';
   label: string;
   x: number;
   y: number;
@@ -74,14 +76,37 @@ export const terraceSeats: RestSpot[] = SKYLINE.seats.map((offset, index) => ({
   x: SKYLINE.terrace.x + offset, z: SKYLINE.terrace.z, y: .055, rot: Math.PI,
   exitX: SKYLINE.terrace.x + offset, exitZ: SKYLINE.terrace.z + 1.15,
 }));
-export const sharedSpots = [...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots, ...terraceSeats];
+export const sofaSeats: RestSpot[] = [-1, 1].map(side => ({
+  id: side < 0 ? 'sofa-left' : 'sofa-right', group: 'sofa', kind: 'living', label: 'Watch TV',
+  x: -24.5 + side*.55, y: .09, z: -9.39, rot: Math.PI + side*.14,
+  exitX: -24.5 + side*.58, exitZ: -8.16,
+}));
+export const dinnerSeats: RestSpot[] = [-1, 1].flatMap(row => [-1, 1].map((side): RestSpot => ({
+  id: 'dinner-' + row + '-' + side, group: 'dinner', kind: 'dining', label: 'Have dinner',
+  x: -18 + side*.45, y: .075, z: -7.6 + row*.78, rot: row > 0 ? Math.PI : 0,
+  exitX: -18 + side*.45, exitZ: -7.6 + row*1.62,
+})));
+export const ridgeSeats: RestSpot[] = [-1,1].map(side => ({
+  id: side < 0 ? 'ridge-left' : 'ridge-right', group: 'ridge', kind: 'ridge', label: 'Watch the lake',
+  x: summit.x + side*.4, z: summit.z, y: summit.height+.045, rot: Math.PI,
+  exitX: summit.x + side*.4, exitZ: summit.z+.96,
+}));
+export const cabins: RestSpot[][] = Array.from({length:wheel.count},(_,i)=>[-1,1].map((side): RestSpot=>({
+  id:'wheel-'+i+(side<0?'-left':'-right'),group:'wheel-'+i,kind:'wheel',label:'Ride Sunset Wheel',
+  x:wheel.x+side*.45,y:0,z:wheel.z+1.44,rot:0,exitX:wheel.x+side*.65,exitZ:wheel.z+2.35,
+})));
+export const sharedSpots = [...cabins.flat(), ...ridgeSeats, ...sofaSeats, ...dinnerSeats, ...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots, ...terraceSeats];
 export const restById = (id: unknown) => sharedSpots.find((spot) => spot.id === id);
 export const onBeachSeat = (x: number, z: number) =>
   Math.abs(z - beachBenchZ) < 0.035 && beachSeats.some((seat) => Math.abs(seat.x - x) < 0.035);
 
-export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
+export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'ridge' ? summit.height : s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
 
 export function canReachSpot(p: { x: number; y: number; z: number }, s: RestSpot) {
+  if (s.kind === 'wheel') return Math.abs(p.y)<.4 && Math.hypot(p.x-wheel.x,p.z-wheel.z-2)<2.25;
+  if (s.kind === 'ridge') return Math.abs(p.y-summit.height)<.35 && Math.hypot(p.x-s.x,p.z-s.z)<2.5;
+  if (s.kind === 'living' || s.kind === 'dining')
+    return Math.abs(p.y) < .35 && Math.hypot(p.x - s.x, p.z - s.z) < 2.05;
   if (s.kind === 'portrait') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.85;
   if (s.kind === 'picnic') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;
   if (s.kind === 'terrace' || s.kind === 'beach') return Math.abs(p.y) < 0.5 && Math.hypot(p.x - s.x, p.z - s.z) < 2.65;

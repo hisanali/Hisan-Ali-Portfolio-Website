@@ -1,5 +1,6 @@
+import { ridgeHeight, ridgeSlope } from '../config/ridge';
 import { picnicFootprint } from '../config/picnic';
-import { blocksMove, boxBody, carBody, type Body } from './vehicle-contact';
+import { blocksMove, boxBody, type Body } from './vehicle-contact';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
 import { bus } from '../core/state';
@@ -7,9 +8,9 @@ import { gardenBay } from './maple-garden';
 import { BEACH_ACCESSES, BEACH_LANE, BEACH_TURN, SHORE, beachLaneWidth, beachRampHeight } from './beach';
 import { HOME } from '../config/home';
 import { ROAD } from '../config/road';
-import { carMesh } from '../gfx/models';
+import { fleetMesh } from '../gfx/city-fleet';
 import { vehicleLamps } from '../gfx/night';
-import { DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS, type HomeBay, type CarAction, type CarLocation, type HomeCarState } from '../online/home-car';
+import { vehicleKind, vehicleBody, visitorBay, publicBay, DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS, type HomeBay, type CarAction, type CarLocation, type HomeCarState } from '../online/home-car';
 import { type Player } from './actors';
 import { resolveCircle, type AABB } from './nav';
 import { FAR_FRONT, SIDEWALK_Z, vehicleGround } from './street';
@@ -25,8 +26,10 @@ type SeatAction = Exclude<CarAction, 'return'>;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const projection = new THREE.Vector3();
+const names = {car:'City car', taxi:'Taxi', bus:'Bus', van:'Van', truck:'Truck', pickup:'Pickup'};
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
 function ground(x: number, z: number) {
+  if (x <= -80) return ridgeHeight(x) + vehicleGround(z);
   const {left, right, front, back} = gardenBay;
   if (x >= left && x <= right && z >= front && z <= back) return .057;
   if (z > FAR_FRONT) return -.15;
@@ -76,6 +79,9 @@ export class HomeCars {
     return this.game.room?.myNumber ?? 1;
   }
   private mine(n: number) { return !this.game.room || n === this.me; }
+  private canTake(c:Car) {
+    return !c.driving && !c.guest && (this.mine(c.owner) || !!this.game.room?.houseBays);
+  }
   private actor(n: number) {
     return this.mine(n) ? this.game.player : this.game.room?.actorFor(n);
   }
@@ -87,12 +93,16 @@ export class HomeCars {
   }
 
   occupiesBay(x: number, z: number) {
-    for (const car of this.cars.values()) if (car.mesh.visible && Math.hypot(car.x-x,car.z-z)<3.2) return true;
+    for (const car of this.cars.values()) if (car.mesh.visible && !(visitorBay(car.bay) && atHome(car)) && Math.hypot(car.x-x,car.z-z)<3.2) return true;
     return false;
   }
 
   get finding() {
     return this.destination?.owner;
+  }
+
+  parked(state:HomeCarState) {
+    if(state.bay) this.apply(-1-HOUSE_BAYS.indexOf(state.bay),state);
   }
 
   private atCar(car: Car) {
@@ -105,6 +115,8 @@ export class HomeCars {
     if (approach && c.z >= BEACH_TURN.front && c.z < ROAD.parking)
       return approach.x === BEACH_LANE ? 'Beach entrance' : approach.name;
     if (c.x >= gardenBay.left && c.x <= gardenBay.right && c.z > gardenBay.front) return 'Maple Street Garden';
+    if (c.x < -80) return 'Pine Ridge';
+    if (c.x < -58) return 'Sunset Wheel';
     if (atHome(c)) return c.bay === 'garage' ? 'Home garage' : 'Home driveway';
     if (c.x < HOME.x1) return 'By the house';
     if (Math.abs(c.x - GARDEN_X) < 5) return 'By the fountain garden';
@@ -120,9 +132,9 @@ export class HomeCars {
   }
 
   parkedCars() {
-    if (!this.game.home.has('car') || this.current()) return [];
+    if (this.current()) return [];
     return [...this.cars.values()]
-      .filter(c => !c.driving && c.mesh.visible && (!this.game.room || c.owner > 0))
+      .filter(c => !c.driving && c.mesh.visible && (!publicBay(c.bay) || !atHome(c)) && (!this.game.room || c.owner > 0))
       .sort((a, b) => Number(b.owner === this.me) - Number(a.owner === this.me) || a.owner - b.owner)
       .map(c => ({
         owner: c.owner, name: c.label.textContent!, landmark: this.landmark(c),
@@ -139,13 +151,13 @@ export class HomeCars {
 
   returnParked(owner: number) {
     const car = this.cars.get(owner);
-    if (!car || !this.mine(owner) || this.current() || car.driving || car.guest || atHome(car) || !this.game.home.has('car')) return;
+    if (!car || !this.mine(owner) || this.current() || car.driving || car.guest || atHome(car) || (!publicBay(car.bay) && !this.game.home.has('car'))) return;
     if (this.game.room) {
       if (this.game.room.carRecovery) this.game.room.carAction('return', owner);
       return;
     }
     const home = homeParkingFor(car);
-    if (this.blocksVehicle(carBody(home.x, home.z, home.rot), undefined, owner)) {
+    if (this.blocksVehicle(vehicleBody(home), undefined, owner)) {
       bus.emit('toast', { text: 'Another car is in your home parking space.', kind: 'blue' });
       return;
     }
@@ -185,24 +197,25 @@ export class HomeCars {
   }
 
   private add(owner: number, bay?: HomeBay) {
-    const color = bay ? paint[HOUSE_BAYS.indexOf(bay)] : paint[(owner - 1) % paint.length];
-    const mesh = carMesh(color, true);
+    const color = bay ? paint[HOUSE_BAYS.indexOf(bay)%paint.length] : paint[(owner - 1) % paint.length];
+    const kind=vehicleKind(bay);
+    const mesh=fleetMesh(kind,bay==='gardenVisitor'?0x528f89:bay==='bakeryVisitor'?0xc97645:color);
     mesh.visible = false;
-    const lamps = vehicleLamps('car');
+    const lamps = vehicleLamps(kind==='taxi'?'car':kind);
     mesh.name = 'personal-roadster';
     mesh.add(lamps);
     this.game.stage.scene.add(mesh);
     const label = document.createElement('button');
     label.type = 'button';
     label.className = 'parked-car-label';
-    label.textContent = owner < 0 || (!this.game.room && bay)
+    label.textContent = publicBay(bay) ? names[kind] : owner < 0 || (!this.game.room && bay)
       ? (bay === 'garage' ? 'Garage car' : 'Driveway car')
       : this.me === owner ? 'My car' : (this.game.room?.nameFor(owner) ?? 'Friend') + '’s car';
     label.hidden = true;
     this.layer.append(label);
     const car = { owner, mesh, lamps, label, ...(bay ? homeCar(bay) : { ...DRIVE, driving: false }) } as Car;
     this.game.input.bindTapTarget(label, () => {
-      if (this.mine(owner) && !car.driving) this.request('drive', car);
+      if (this.canTake(car) && !car.driving) this.request('drive', car);
     });
     this.cars.set(owner, car);
     this.baysDirty = true;
@@ -212,6 +225,7 @@ export class HomeCars {
   private request(action: SeatAction, car: Car) {
     if (!this.game.input.enabled) return;
     const p = this.game.player;
+    if (action === 'drive' && !this.canTake(car)) return;
     if (action === 'drive' || action === 'join') {
       if (p.unavailable || !this.atCar(car) || !car.mesh.visible) return;
       if (p.rearOccupied) this.game.room?.leaveBicycle();
@@ -233,7 +247,7 @@ export class HomeCars {
     for (const c of this.cars.values()) {
       if (!c.mesh.visible || !this.atCar(c) || !raycaster.intersectObject(c.mesh, false).length)
         continue;
-      if (this.mine(c.owner) && !c.driving) {
+      if (this.canTake(c) && !c.driving) {
         this.request('drive', c);
         return true;
       }
@@ -266,6 +280,11 @@ export class HomeCars {
   }
 
   apply(owner: number, state: HomeCarState) {
+    const old = this.cars.get(owner);
+    if (old && state.bay && old.bay !== state.bay) {
+      this.remove(owner);
+      this.baysDirty=true;
+    }
     const c = this.cars.get(owner) ?? this.add(owner,state.bay);
     if (state.bay && state.bay !== c.bay) this.baysDirty = true;
     const lastGuest = c.guest,
@@ -302,12 +321,14 @@ export class HomeCars {
     this.baysDirty = true;
   }
 
-  private place(p: Player, c: CarLocation, seat: 'driver' | 'guest') {
+  private place(p: Player, c: Car, seat: 'driver' | 'guest') {
     p.x = c.x;
     p.z = c.z;
     p.rot = c.rot;
     p.y = ground(c.x, c.z);
     p.carSeat = seat;
+    const kind = vehicleKind(c.bay);
+    p.seatForward = {car:0, taxi:0, bus:1.78, truck:2.17, van:1.28, pickup:.75}[kind];
     p.cycling = false;
     p.waterPose = undefined;
     p.vx = p.vz = p.stride = 0;
@@ -315,15 +336,24 @@ export class HomeCars {
 
   private stepOut(p: Player, c: Car, preferred: number) {
     p.carSeat = undefined;
+    p.seatForward = 0;
     p.vx = p.vz = p.stride = 0;
     const solid = this.game.groundObstacles();
+    const {width,length}=vehicleBody(c);
+    const gap=width+.56;
     for (const [side, end] of [
-      [preferred * 1.46, 0],
-      [-preferred * 1.46, 0],
-      [preferred * 1.5, -0.9],
-      [-preferred * 1.5, -0.9],
-      [0, -2.4],
-      [0, 2.4],
+      [preferred * gap, 0],
+      [-preferred * gap, 0],
+      [preferred * gap, -0.9],
+      [-preferred * gap, -0.9],
+      [preferred * gap, length-.55],
+      [-preferred * gap, length-.55],
+      [preferred * gap, .9],
+      [-preferred * gap, .9],
+      [preferred * gap, -length+.55],
+      [-preferred * gap, -length+.55],
+      [0, -length-.55],
+      [0, length+.55],
     ]) {
       const spot = {
         x: c.x + Math.cos(c.rot) * side + Math.sin(c.rot) * end,
@@ -339,27 +369,30 @@ export class HomeCars {
       p.z = spot.z;
       break;
     }
-    p.y = vehicleGround(p.z);
+    p.y = ground(p.x,p.z);
   }
 
   private canDrive(x: number, z: number, rot: number, owner: number) {
     const current = this.cars.get(owner);
-    const next = carBody(x,z,rot);
-    const from = current && carBody(current.x,current.z,current.rot);
+    const next = vehicleBody({x,z,rot,bay:current?.bay});
+    const from = current && vehicleBody(current);
     if (this.game.railway.blocksCar(next,from)) return false;
     if (this.game.boating.blocksCar(next,from)) return false;
     if (this.game.picnic.served && blocksMove(next,picnicFootprint,from)) return false;
+    const reach = Math.hypot(next.length,next.width);
     for (const box of this.game.roadObstacles()) {
-      if (x < box.x0-2.1 || x > box.x1+2.1 || z < box.z0-2.1 || z > box.z1+2.1) continue;
+      if (x < box.x0-reach || x > box.x1+reach || z < box.z0-reach || z > box.z1+reach) continue;
       if (blocksMove(next,boxBody(box),from)) return false;
     }
     return !this.game.street.blocksVehicle(next,from) && !this.blocksVehicle(next,from,owner);
   }
 
-  blocksVehicle(next: Body, from?: Body, ignoreOwner?: number) {
+  blocksVehicle(next: Body, from?: Body, ignoreOwner?: number, source?:THREE.Mesh) {
     for (const c of this.cars.values()) {
+      if (source && atHome(c) && ((c.bay==='gardenVisitor' && source===this.game.street.gardenVisit.car) ||
+          (c.bay==='bakeryVisitor' && source===this.game.street.bakeryVisit.car))) continue;
       if (c.owner === ignoreOwner || !c.mesh.visible) continue;
-      if (blocksMove(next,carBody(c.x,c.z,c.rot),from)) return true;
+      if (blocksMove(next,vehicleBody(c),from)) return true;
     }
     return false;
   }
@@ -397,7 +430,7 @@ export class HomeCars {
     if (!c) return false;
     if (!this.mine(c.owner)) return true;
     const input = this.game.input,
-      yaw = this.game.stage.yaw;
+      yaw = this.game.stage.behind ? c.rot + Math.PI : this.game.stage.yaw;
     const dx = input.x * Math.cos(yaw) - input.y * Math.sin(yaw),
       dz = -input.x * Math.sin(yaw) - input.y * Math.cos(yaw);
     const strength = Math.min(1, Math.hypot(dx, dz));
@@ -409,9 +442,10 @@ export class HomeCars {
       const reverseAngle = this.reversing ? Math.PI / 2 - 0.12 : Math.abs(this.speed) < 0.45 ? Math.PI / 2 + 0.12 : 2.38;
       this.reversing = Math.abs(delta) > reverseAngle;
       if (this.reversing) delta -= Math.sign(delta) * Math.PI;
-      const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * 2.05 * dt;
-      heading += THREE.MathUtils.clamp(delta, -turn, turn);
-      target = (this.reversing ? -3.7 : 10.7) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
+      const heavy=vehicleBody(c).length>2.5;
+      const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * (heavy?1.5:2.05) * dt;
+      heading += this.game.stage.behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
+      target = (this.reversing ? -3.7 : heavy ? 8.4 : 10.7) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     const braking = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
     this.speed += THREE.MathUtils.clamp(
@@ -455,16 +489,33 @@ export class HomeCars {
     return true;
   }
 
+  /** Intersect the view line in each vehicle's own axes, even when parked diagonally. */
+  cameraClearance(x:number,z:number,sx:number,sz:number,range:number) {
+    const own = this.current();
+    for (const c of this.cars.values()) {
+      if (c===own || !c.mesh.visible || Math.hypot(x-c.x,z-c.z)>range+4) continue;
+      const co=Math.cos(c.rot), si=Math.sin(c.rot);
+      const u=(x-c.x)*co-(z-c.z)*si, v=(x-c.x)*si+(z-c.z)*co;
+      const du=sx*co-sz*si || 1e-8, dv=sx*si+sz*co || 1e-8;
+      const {width,length}=vehicleBody(c);
+      const a=(-width-u)/du, b=(width-u)/du, d=(-length-v)/dv, e=(length-v)/dv;
+      const hit=Math.max(Math.min(a,b),Math.min(d,e));
+      if (hit>0 && hit<=Math.min(Math.max(a,b),Math.max(d,e))) range=Math.min(range,hit);
+    }
+    return range;
+  }
+
   pushWalker(p: { x: number; z: number }, ignore?: Car) {
     let pushed = false;
     for (const c of this.cars.values()) {
-      if (c === ignore || !c.mesh.visible || !nearCar(p, c, 2.65)) continue;
+      if (c === ignore || !c.mesh.visible || !nearCar(p, c, 4.2)) continue;
       const co = Math.cos(c.rot),
         si = Math.sin(c.rot),
         dx = p.x - c.x,
         dz = p.z - c.z;
       const local = { x: dx * co - dz * si, z: dx * si + dz * co };
-      if (resolveCircle(local, 0.38, [{ x0: -0.92, x1: 0.92, z0: -1.86, z1: 1.86 }])) {
+      const {width,length}=vehicleBody(c);
+      if (resolveCircle(local, 0.38, [{ x0: -width, x1: width, z0: -length, z1: length }])) {
         p.x = c.x + co * local.x + si * local.z;
         p.z = c.z - si * local.x + co * local.z;
         pushed = true;
@@ -498,14 +549,8 @@ export class HomeCars {
 
   render(time?: number) {
     const { player: p, stage } = this.game;
-    if (!this.game.home.has('car')) {
-      this.destination = undefined;
-      this.guide.hidden = true;
-      this.button.hidden = true;
-      return;
-    }
-    // The second physical car is already parked before its driver joins. In solo
-    // both cars are usable; online the room assigns each key to one connection.
+    const houseReady = this.game.home.has('car');
+    // A player taking a vehicle replaces the spare at that bay, never both at once.
     const sharedBays = !this.game.room || this.game.room.houseBays;
     if (sharedBays && this.baysDirty) {
       for (const [i,bay] of HOUSE_BAYS.entries()) {
@@ -524,12 +569,23 @@ export class HomeCars {
     this.target = undefined;
     let best = Infinity;
     for (const c of this.cars.values()) {
+      if (!houseReady && !publicBay(c.bay)) {
+        c.mesh.visible=false;
+        c.label.hidden=true;
+        continue;
+      }
+      if(visitorBay(c.bay)){
+        const visit=c.bay==='gardenVisitor'?this.game.street.gardenVisit:this.game.street.bakeryVisit;
+        visit.taken=!atHome(c);
+        if(visit.taken || visit.parked) visit.car.visible=false;
+        if(!visit.taken && !visit.parked){ c.mesh.visible=false; c.label.hidden=true; continue; }
+      }
       c.mesh.visible = !atHome(c) || (sharedBays || c.owner === this.me);
-      if (c.mesh.visible && atHome(c)) {
+      if (c.mesh.visible && atHome(c) && Math.abs(p.x-c.x)<90) {
         // A car returning home on re-entry waits for a bay a friend has actually parked in.
         for (const other of this.cars.values()) {
-          if (other === c || atHome(other) || !nearCar(other,c,4.4)) continue;
-          if (sharedBays ? blocksMove(carBody(c.x,c.z,c.rot),carBody(other.x,other.z,other.rot))
+          if (other === c || atHome(other) || !nearCar(other,c,7.6)) continue;
+          if (sharedBays ? blocksMove(vehicleBody(c),vehicleBody(other))
                          : nearCar(other,c,3.5)) {
             c.mesh.visible = false;
             break;
@@ -537,13 +593,18 @@ export class HomeCars {
         }
       }
       c.mesh.position.set(c.x, ground(c.x, c.z), c.z);
-      c.mesh.rotation.y = c.rot;
+      c.mesh.rotation.set(0,c.rot,ridgeSlope(c.x),'ZXY');
       c.lamps.visible = c.driving;
-      projection.set(c.x, ground(c.x, c.z) + 1.54, c.z).project(stage.camera);
+      if (publicBay(c.bay) && !nearCar(p,c,4.6)) {
+        c.label.hidden=true;
+        continue;
+      }
+      const top=vehicleBody(c).length>2.5 ? 3.15 : 1.78;
+      projection.set(c.x, c.mesh.position.y + top, c.z).project(stage.camera);
       c.label.hidden =
         !c.mesh.visible ||
         c.driving ||
-        (c.owner < 0 && !!this.game.room) ||
+        (c.owner < 0 && !!this.game.room && !publicBay(c.bay)) ||
         (atHome(c) && c.bay === 'garage' && !this.game.home.garageRevealed) ||
         Math.abs(projection.x) > 0.98 ||
         Math.abs(projection.y) > 0.95 ||
@@ -559,8 +620,8 @@ export class HomeCars {
       if (current || p.unavailable || !c.mesh.visible) continue;
       const d = Math.hypot(p.x - c.x, p.z - c.z);
       if (d >= best || !this.atCar(c)) continue;
-      if (this.mine(c.owner) || (c.driving && !c.guest)) {
-        this.action = this.mine(c.owner) ? 'drive' : 'join';
+      if (this.canTake(c) || (c.driving && !c.guest)) {
+        this.action = this.canTake(c) ? 'drive' : 'join';
         this.target = c;
         best = d;
       }
@@ -575,6 +636,7 @@ export class HomeCars {
     if (this.action) {
       const title = this.parking
         ? 'Parking…'
+        : this.action==='drive' && publicBay(this.target?.bay) ? 'Drive '+names[vehicleKind(this.target?.bay)].toLowerCase()
         : { drive: 'Drive my car', park: 'Park & get out', join: 'Ride along', exit: 'Get out' }[this.action];
       if (this.button.textContent !== title) this.button.textContent = title;
     }

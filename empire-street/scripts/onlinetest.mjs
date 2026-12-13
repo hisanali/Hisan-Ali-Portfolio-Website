@@ -119,7 +119,7 @@ try {
   for (const p of [alice, bob]) await p.getByRole('img', { name: 'Ali · Wave' }).waitFor();
   await clickActor(bob, true);
   if (process.env.ES_SHOTS) await bob.screenshot({ path: process.env.ES_SHOTS + '/reaction-picker.png' });
-  assert.deepEqual(await bob.locator('#reaction-picker button').allTextContents(), ['👋', '👍', '❤️', '😂', '😮', '🎉']);
+  assert.deepEqual(await bob.locator('#reaction-picker button').allTextContents(), ['👋', '👍', '❤️', '😂', '😮', '🎉', '🫂Hug', '🤝Hold hands']);
   await bob.getByRole('button', { name: 'Love', exact: true }).tap();
   for (const p of [alice, bob]) {
     const love = p.getByRole('img', { name: 'Mia · Love' });

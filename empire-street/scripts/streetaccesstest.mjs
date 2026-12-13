@@ -48,6 +48,12 @@ try {
       }
       results.push(name);
     }
+    const route = [[-36,6.8],[-64,6.8],[-89,6.8],[-110,6.8],[-137,6.8],[-149,6.8]];
+    for (const drive of [true,false]) {
+      follow((drive?'drive':'walk')+' up Pine Ridge',route,drive);
+      if (drive && Math.abs(p.y-7.88)>.03) throw Error('car below ridge');
+      follow((drive?'drive':'walk')+' back to town',[...route].reverse(),drive);
+    }
     for (const [label,x] of [['west',244.1],['central',267],['east',288.25]]) {
       for (const drive of [false,true]) {
         const mode = drive ? 'drive' : 'walk';

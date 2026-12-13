@@ -133,7 +133,7 @@ export interface SaveData {
   /** Plush toys won on the claw machine, counted per kind (see PLUSHIES). */
   plushies: number[];
   /** `quality`: 'auto' lets the renderer trade sharpness for speed by itself; 'low' and 'high' fix it. */
-  settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'right' | 'left' | 'straight'; zoom: number; quality: 'auto' | 'low' | 'high' };
+  settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'chase' | 'right' | 'left' | 'straight'; zoom: number; quality: 'auto' | 'low' | 'high' };
   day: number;
   clock: number;
   /** What the sky is doing, and how many seconds of it are left. Stays sunny until Commercial Street opens. */

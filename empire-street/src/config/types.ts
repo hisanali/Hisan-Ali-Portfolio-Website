@@ -187,7 +187,7 @@ export interface StaffDef {
 
 export type UpgradeEffect =
   | 'price' | 'prodSpeed' | 'prodCap' | 'traffic' | 'checkout' | 'staff' | 'tips' | 'fresh'
-  | 'playerSpeed' | 'playerCarry';
+  | 'playerSpeed' | 'playerCarry' | 'upperFloors';
 
 export interface UpgradeDef {
   id: string;

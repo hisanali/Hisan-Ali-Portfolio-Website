@@ -21,6 +21,12 @@ export class ReactionPicker {
       button.title = label;
       button.setAttribute('aria-label', label);
       button.textContent = emoji;
+      if (id === 'hug' || id === 'hands') {
+        button.className = 'gesture';
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        button.append(caption);
+      }
       button.onclick = () => {
         select(id);
         this.close(true);
@@ -71,7 +77,7 @@ export class ReactionPicker {
     if (this.tray.hidden) return;
     if (!this.game.input.enabled || !this.game.room?.connected) { this.close(); return; }
     this.tray.style.left = `clamp(8px, calc(${x}px - var(--tray-width) / 2), calc(100% - var(--tray-width) - 8px))`;
-    this.tray.style.top = Math.max(8, y - 80) + 'px';
+    this.tray.style.top = Math.max(8, y - 126) + 'px';
   }
 
   private close(focus = false) {

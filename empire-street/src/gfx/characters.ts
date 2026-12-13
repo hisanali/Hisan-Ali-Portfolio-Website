@@ -147,12 +147,13 @@ export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
-  | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
+  { name: 'pup', per: 1, shadow: true }, { name: 'paw', per: 5, shadow: false }, { name: 'lead', per: 1, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
   { name: 'sunhat', per: 1, shadow: true }, { name: 'swimcap', per: 1, shadow: true },
@@ -229,6 +230,22 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.panel(0.229, 0.3, 0.62, W, 0, 0.16, 0, { seg: 4, sz: 0.76 });
       b.box(0.1, 0.045, 0.04, W, -0.065, 0.44, 0.14, { rz: -0.5 });
       b.box(0.1, 0.045, 0.04, W, 0.065, 0.44, 0.14, { rz: 0.5 });
+      break;
+    case 'lead': b.box(.018, 1, .018, W, 0, 0, 0); break;
+    case 'paw':
+      b.sphere(.056, W, 0, -.089, 0, { sy: 2, seg: 7, rings: 5 });
+      b.sphere(.052, 0xffedca, 0, -.18, .012, { sz: 1.22, seg: 7, rings: 4 });
+      break;
+    case 'pup':
+      b.sphere(.156, 0xca8142, 0, 0, 0, { sz: 1.83 });
+      b.sphere(.138, 0xe94a42, 0, .065, .195, { sy: .44 });
+      b.sphere(.172, 0xe5a256, 0, .185, .25);
+      b.sphere(.097, 0xffedca, 0, .14, .39);
+      b.sphere(.045, 0x312733, 0, .17, .475);
+      for (const side of [-1, 1]) {
+        b.sphere(.073, 0x7c442d, side*.15, .18, .21, { sy: 1.75, rz: side*.22 });
+        b.sphere(.024, 0x312733, side*.083, .224, .39);
+      }
       break;
     case 'groceryBasket': marketBasket(b, true); break;
     case 'mealTray':
@@ -382,6 +399,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   return b.geometry();
 }
 
+const pup = new THREE.Matrix4();
+const leash = new THREE.Vector3();
+const upAxis = new THREE.Vector3(0, 1, 0);
 const root = new THREE.Matrix4();
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
@@ -417,6 +437,10 @@ export interface Pose {
   gymTowel?: boolean;
   mealTray?: boolean;
   groceryBasket?: boolean;
+  jogging?: boolean;
+  embrace?: number;
+  link?: number;
+  dog?: boolean;
   wiping?: boolean;
   curling?: boolean;
   gesture?: 'strum' | 'clap' | 'pour' | 'watch' | 'marshal' | 'inspect';
@@ -743,6 +767,14 @@ export class CharacterRenderer {
         upper = -0.75 - 0.35 * bite;
         elbow = -0.75 - 1.25 * bite;
         splay = side * (0.1 - 0.3 * bite);
+      } else if (pose.jogging) {
+        upper = .38 - side * sw * .78;
+        elbow = -1.42;
+        splay = side * .14;
+      } else if (pose.dog && side > 0) {
+        upper = -.21;
+        elbow = -.96;
+        splay = .16;
       } else if (pose.groceryBasket) {
         upper = -1.05;
         elbow = -1.02;
@@ -767,6 +799,16 @@ export class CharacterRenderer {
           splay += side * 0.35 * up;
         }
       }
+      if (pose.embrace) {
+        upper += (-1.33 + side*.23 - upper)*pose.embrace;
+        elbow += (-.49 - elbow)*pose.embrace;
+        splay += (side*.19 - splay)*pose.embrace;
+      } else if (pose.link && side*pose.link > 0) {
+        const hold = Math.abs(pose.link);
+        upper += (-.05 - upper)*hold;
+        elbow += (-.16 - elbow)*hold;
+        splay += (side*.51 - splay)*hold;
+      }
       if (pose.wiping && side > 0) {
         const sweep = Math.sin(pose.phase * 4);
         upper = -1.05 - 0.28 * sweep;
@@ -789,6 +831,25 @@ export class CharacterRenderer {
       else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
       if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
       this.add('hand', look.skin, palmTurn ? joint : lower);
+      if (pose.dog && side > 0) {
+        // Counter the walker's vertical bob so the dog's feet meet the pavement.
+        const trot = Math.sin(pose.phase * 1.55) * st;
+        xform(pup, root, .36, .28 - drop + .035*trot*trot, .92, 0, 0, 0);
+        this.add('pup', 0xffffff, pup);
+        for (let i = 0; i < 4; i++) {
+          const a = i < 2 ? -1 : 1, b = i % 2 ? -1 : 1;
+          xform(joint, pup, a*.089, -.054, b*.16, a*b*trot*.59, 0, 0);
+          this.add('paw', 0xca8142, joint);
+        }
+        xform(joint, pup, 0, .04, -.21, 2.22, 0, .54*Math.sin(pose.phase*2));
+        this.add('paw', 0xca8142, joint);
+        p.set(0, -.211, .014).applyMatrix4(lower);
+        leash.set(0, .15, .16).applyMatrix4(pup).sub(p);
+        p.addScaledVector(leash, .5);
+        s.set(1, leash.length(), 1);
+        joint.compose(p, q.setFromUnitVectors(upAxis, leash.normalize()), s);
+        this.add('lead', 0x613839, joint);
+      }
       if (rightHand && side > 0) rightHand.set(0, -.211, .014).applyMatrix4(lower);
       if (leftHand && side < 0) leftHand.set(0, -.211, .014).applyMatrix4(lower);
       if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);

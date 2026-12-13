@@ -8,7 +8,7 @@ import { picnicFootprint, picnicPrompt } from '../empire-street/src/config/picni
 import { canReachSpot, restById, restExit, sharedSpots } from '../empire-street/src/config/rest.ts';
 import { court, freshMatch, playGarden } from '../empire-street/src/online/garden-games.ts';
 import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
-import { DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS } from '../empire-street/src/online/home-car.ts';
+import { vehicleBody, publicBay, DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS } from '../empire-street/src/online/home-car.ts';
 import { carBody, blocksMove } from '../empire-street/src/world/vehicle-contact.ts';
 import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
@@ -53,6 +53,7 @@ export class EmpireRoom {
     this.studio = new RoomStudio(this);
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS parked_fleet (bay TEXT PRIMARY KEY, location TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS car_handoff (number INTEGER PRIMARY KEY, spot TEXT, until_ms INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS terrace_handoff (number INTEGER PRIMARY KEY, spot TEXT UNIQUE, until_ms INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS beach_picnics (player INTEGER PRIMARY KEY, served INTEGER NOT NULL)');
@@ -174,11 +175,21 @@ export class EmpireRoom {
   }
   // Allocate by live arrival order. Reserve spots during automatic host handover so
   // the order in which the browsers reconnect cannot swap their cars.
+  parkedFleet() {
+    return this.sql.exec('SELECT location FROM parked_fleet').toArray().map(row=>JSON.parse(row.location));
+  }
+  releaseParked(car) {
+    if (!car?.bay || atHome(car)) return;
+    const parked={x:car.x,z:car.z,rot:car.rot,bay:car.bay,driving:false};
+    this.sql.exec('INSERT OR REPLACE INTO parked_fleet VALUES (?,?)',car.bay,JSON.stringify(parked));
+    this.broadcast({type:'parkedFleet',car:parked});
+  }
   freeBay(members) {
     const used = new Set(members.map(p => p.car?.bay ?? (p.homeCars && !p.houseBays ? 'driveway' : undefined)));
     for (const row of this.sql.exec('SELECT spot FROM car_handoff WHERE until_ms>?', Date.now()))
       used.add(JSON.parse(row.spot).bay);
-    return HOUSE_BAYS.find(bay => !used.has(bay));
+    for (const car of this.parkedFleet()) used.add(car.bay);
+    return HOUSE_BAYS.find(bay => !used.has(bay) && !bay.endsWith("Visitor"));
   }
   fillHouseBays() {
     const sockets = this.sockets();
@@ -204,19 +215,54 @@ export class EmpireRoom {
   }
   carAction(s, a, m) {
     const sockets = this.sockets(), all = sockets.map(peer => peer.deserializeAttachment());
+    if (m.action==='drive' && Number.isInteger(m.owner) && m.owner<0) {
+      const bay=HOUSE_BAYS[-1-m.owner];
+      const reject=()=>send(s,{type:'carUnavailable'});
+      if (!bay) return reject();
+      if (!publicBay(bay)) {
+        const {world}=this.sql.exec('SELECT world FROM room WHERE id=1').one();
+        if (!world || !JSON.parse(world).home?.built?.car) return reject();
+      }
+      if (!a.houseBays || !a.pose || a.driver || a.rest || a.water || a.car?.driving ||
+          all.some(p=>p.car?.bay===bay || p.car?.guest===a.number || p.driver===a.number))
+        return reject();
+      const parked=this.parkedFleet();
+      const car=parked.find(c=>c.bay===bay) ?? homeCar(bay);
+      if (!besideCar(a.pose,car) || (atHome(car) && [...parked,...all.map(p=>p.car)].some(other=>
+          other && other.bay!==bay && blocksMove(vehicleBody(car),vehicleBody(other))))) return reject();
+      for (const row of this.sql.exec('SELECT spot FROM car_handoff WHERE until_ms>?', Date.now()))
+        if (JSON.parse(row.spot).bay===bay) return reject();
+      this.sql.exec('DELETE FROM parked_fleet WHERE bay=?',bay);
+      this.updateCar(s,{...car,driving:true});
+      this.releaseParked(a.car);
+      return;
+    }
     const peer = sockets.find(peer => peer.deserializeAttachment().number === m.owner);
     if (!peer || !a.homeCars || !a.pose) return;
     const owner = peer.deserializeAttachment();
     if (owner.houseBays && !owner.car) return send(s,{type:'carUnavailable'});
     const car = owner.car || { ...DRIVE, driving: false };
     const occupied = all.some(p => p.driver === a.number || p.car?.guest === a.number);
+    // The parked vehicles keep their physical locations. Only the driver bindings change.
+    if (m.action==='drive' && a.number!==owner.number && a.houseBays && owner.houseBays) {
+      const reject=()=>send(s,{type:'carUnavailable'});
+      if (!a.car || a.car.driving || a.car.guest || a.rest || a.water || a.driver || occupied ||
+          car.driving || car.guest || !besideCar(a.pose,car)) return reject();
+      if (!publicBay(car.bay)) {
+        const {world}=this.sql.exec('SELECT world FROM room WHERE id=1').one();
+        if (!world || !JSON.parse(world).home?.built?.car) return reject();
+      }
+      this.updateCar(peer,a.car);
+      this.updateCar(s,{...car,driving:true});
+      return;
+    }
     if (m.action === 'return') {
       if (a.number !== owner.number || !owner.car || car.driving || car.guest || occupied || a.driver)
         return send(s, {type:'carReturn', ok:false});
       const home = homeParkingFor(car);
-      const bay = carBody(home.x, home.z, home.rot);
+      const bay = vehicleBody(home);
       const blocked = all.some(p => p.number !== owner.number && p.car &&
-        blocksMove(bay, carBody(p.car.x, p.car.z, p.car.rot)));
+        blocksMove(bay, vehicleBody(p.car))) || this.parkedFleet().some(c=>blocksMove(bay,vehicleBody(c)));
       if (blocked) return send(s, {type:'carReturn', ok:false, reason:'blocked'});
       if (!atHome(car)) this.updateCar(peer, home);
       return send(s, {type:'carReturn', ok:true});
@@ -225,7 +271,7 @@ export class EmpireRoom {
     if (m.action === 'drive' && a.number === owner.number && !car.driving && !a.driver && !occupied &&
         besideCar(a.pose, car) && (!atHome(car) || !all.some(p => p.number !== a.number && p.car && !atHome(p.car) && nearCar(p.car, car, 3.5)))) {
       const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
-      if (world && JSON.parse(world).home?.built?.car) next = { ...car, driving: true };
+      if (publicBay(car.bay) || (world && JSON.parse(world).home?.built?.car)) next = { ...car, driving: true };
     } else if (m.action === 'park' && a.number === owner.number && car.driving) {
       next = { ...car, driving: false, guest: undefined };
     } else if (m.action === 'join' && a.number !== owner.number && car.driving && !car.guest &&
@@ -254,10 +300,11 @@ export class EmpireRoom {
         if (!supported || player.pose.cycling || player.kite ||
             this.sockets().some(p => p.deserializeAttachment().car?.guest === player.number))
           return send(socket,{type:'restBusy',request:event.request});
-      } else if (requested.kind !== 'beach') {
+      } else if (requested.kind !== 'beach' && requested.kind !== 'ridge' && requested.kind !== 'wheel') {
         const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
         const built = world && JSON.parse(world).home?.built;
-        if (!built?.[requested.kind === 'bed' ? 'bedroom' : 'bathroom'])
+        const room = requested.kind === 'bed' ? 'bedroom' : requested.kind === 'toilet' ? 'bathroom' : requested.kind;
+        if (!built?.[room])
           return send(socket,{type:'restBusy', request:event.request});
       }
       const others = this.sockets().filter(peer => peer !== socket).map(peer => peer.deserializeAttachment());
@@ -385,7 +432,7 @@ export class EmpireRoom {
       const picnic = this.picnicState();
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
-      send(s, { type: 'welcome', number, host, picnic, boating: boating ? this.boat.sync() : undefined,
+      send(s, { type: 'welcome', number, host, picnic, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
         airportTerrace: m.airportTerrace === true, sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
@@ -457,7 +504,9 @@ export class EmpireRoom {
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
       let match, nearest = Infinity;
-      if (pose && canReply(m.id)) {
+      const gesture = m.id === 'hug' || m.id === 'hands';
+      // Two simultaneous invitations aren't acceptance. Require a targeted reply.
+      if (pose && canReply(m.id) && (!gesture || Number.isInteger(m.replyTo))) {
         for (const peer of this.sockets()) {
           const other = peer.deserializeAttachment(), prior = other.reaction;
           if (peer === s || other.number === a.number || (m.replyTo != null && m.replyTo !== other.number) ||
@@ -466,6 +515,7 @@ export class EmpireRoom {
           if (distance <= FRIEND_REACH && distance < nearest) { match = peer; nearest = distance; }
         }
       }
+      if (gesture && m.replyTo != null && !match) return;
       s.serializeAttachment({ ...a, pose, reaction: { id: m.id, until: now + REACTION_MS, paired: !!match } });
       this.broadcast({ type: 'reaction', number: a.number, id: m.id }, s);
       if (match) {
@@ -561,6 +611,8 @@ export class EmpireRoom {
     for (const kind of ['rings','checkers']) this.gardenGame(s,data,{kind,action:'leave'});
     this.releaseCarGuest(data.number);
     this.releaseSeats(data.number);
+    if (remaining.length && publicBay(data.car?.bay) && !atHome(data.car)) this.releaseParked({...data.car,driving:false});
+    if (!remaining.length) this.sql.exec('DELETE FROM parked_fleet');
     if (data.host && !remaining.some(peer => peer.deserializeAttachment().host)) this.restart();
     else {
       this.broadcast({ type: 'left', number: data.number });
