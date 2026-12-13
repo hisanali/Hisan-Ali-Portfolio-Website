@@ -217,7 +217,8 @@ export class Hud {
           (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))) return;
       const k = e.key.toLowerCase();
       if (!this.open && !this.game.input.enabled) return;
-      if (shortcuts[k]) this.openSheet(shortcuts[k]);
+      if (k === 'e' && !this.open) this.game.homeCars.useVehicle();
+      else if (shortcuts[k]) this.openSheet(shortcuts[k]);
       else if (k === 'c' && !this.open) toggleCamera();
     });
   }

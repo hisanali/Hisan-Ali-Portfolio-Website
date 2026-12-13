@@ -63,6 +63,8 @@ export class HomeCars {
   ) {
     this.button.className = 'bike-hop-off home-car-action';
     this.button.type = 'button';
+    this.button.setAttribute('aria-keyshortcuts','E');
+    this.button.title = 'E to enter or leave · Hold Space to brake';
     this.button.hidden = true;
     this.button.onclick = () => {
       if (this.action && this.target) this.request(this.action, this.target);
@@ -236,6 +238,10 @@ export class HomeCars {
     }
     if (this.game.room) this.game.room.carAction(action, car.owner);
     else this.apply(car.owner, { x: car.x, z: car.z, rot: car.rot, driving: action === 'drive' });
+  }
+
+  useVehicle() {
+    if (!this.button.hidden && !this.parking && this.game.input.enabled) this.button.click();
   }
 
   tap(x: number, y: number) {
@@ -436,7 +442,7 @@ export class HomeCars {
     const strength = Math.min(1, Math.hypot(dx, dz));
     let target = 0,
       heading = c.rot;
-    if (!this.parking && strength > 0.025) {
+    if (!this.parking && !input.braking && strength > 0.025) {
       let delta = Math.atan2(dx, dz) - c.rot;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
       const reverseAngle = this.reversing ? Math.PI / 2 - 0.12 : Math.abs(this.speed) < 0.45 ? Math.PI / 2 + 0.12 : 2.38;
@@ -448,11 +454,8 @@ export class HomeCars {
       target = (this.reversing ? -3.7 : heavy ? 8.4 : 10.7) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     const braking = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
-    this.speed += THREE.MathUtils.clamp(
-      target - this.speed,
-      -dt * (braking ? 10 : 5.5),
-      dt * (braking ? 10 : 5.5),
-    );
+    const change = dt * (input.braking ? 18 : braking ? 10 : 5.5);
+    this.speed += THREE.MathUtils.clamp(target - this.speed, -change, change);
     if (this.parking && Math.abs(this.speed) < 0.12) {
       this.parking = false;
       this.speed = 0;

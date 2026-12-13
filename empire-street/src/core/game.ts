@@ -214,6 +214,7 @@ export class Game {
     this.audio.hapticsOn = this.save.settings.haptics;
 
     this.player = new Player(this.items);
+    this.input.driving = () => this.player.carSeat === 'driver';
     this.player.rot = Math.PI;
     try { this.player.bikeSelected = localStorage.getItem('empire-street-travel') === 'bicycle'; } catch {}
     this.openGates = this.countGates();
