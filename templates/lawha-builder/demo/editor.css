@@ -418,7 +418,9 @@ body.is-preview #done-open { display: none; }
 
 .blank-start .app { grid-template: var(--top) minmax(0,1fr) / minmax(0,1fr); }
 .blank-start :is(.side,.inspector,.dock,.coach,#preview,#done-open,#reset) { display: none; }
-#first-add { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--ui-accent); color: white; font: 300 38px/1 system-ui; box-shadow: 0 5px 16px #2457f532; }
+#first-add { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--ui-accent); color: white; padding: 0; box-shadow: 0 5px 16px #2457f532; }
+#first-add::before, #first-add::after { content: ''; grid-area: 1 / 1; width: 20px; height: 2px; background: currentColor; }
+#first-add::after { transform: rotate(90deg); }
 #first-add:hover { filter: brightness(.9); }
 #sections-dialog { width: min(720px,calc(100vw - 28px)); }
 #sections-dialog .ib { font-size: 25px; }
