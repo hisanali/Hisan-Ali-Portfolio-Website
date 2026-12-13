@@ -36,6 +36,7 @@ export class Actor {
   speed = 2.5;
   phase = Math.random() * 6;
   stride = 0;
+  runBlend = 0;
   hop = 0;
   protected reachTime = 0;
   protected reachAngle = 0;
@@ -57,10 +58,11 @@ export class Actor {
   /** Running on the spot (a treadmill). */
   jog = false;
   waterPose?: WaterPose;
+  seatIndex=0;
   seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
-  get onShopFloor() { return !!this.shopExit || (this.x >= 0 && this.y > 5 && !this.carSeat); }
+  get onShopFloor() { return !!this.shopExit || (this.x >= 0 && this.y >= 3.75 && !this.carSeat); }
   get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
   passenger = false;
   rearOccupied = false;
@@ -155,7 +157,7 @@ export class Actor {
   }
 
   animate(dt: number, target: number, speed: number) {
-    this.stride += (target - this.stride) * Math.min(1, dt * 12);
+    this.stride += (target - this.stride) * (1-Math.exp(-dt*12));
     this.phase += dt * (4.2 + speed * 1.9) * (0.25 + this.stride);
     this.hop = Math.max(0, this.hop - dt * 4);
     this.reachTime = Math.max(0, this.reachTime - dt);
@@ -199,7 +201,7 @@ export class Actor {
       const atPicnic = this.restSpot?.kind === 'picnic';
       if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
       pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : undefined;
-      if (atPicnic || this.restSpot?.kind === 'dining') this.phase += dt*1.55;
+      if (atPicnic || this.restSpot?.kind === 'dining' || (this.sitting && this.onShopFloor)) this.phase += dt*1.55;
       pose.groundSit = pose.picnicSnack = atPicnic || undefined;
       pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;
       pose.phase = this.phase;
@@ -217,6 +219,7 @@ export class Actor {
       pose.curling = this.curling || undefined;
       pose.wiping = this.wiping || undefined;
       pose.stride = this.stride;
+      pose.run = this.runBlend * this.stride;
       pose.carrying = this.groceryBasket || this.stack.count > 0;
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
       if (this.kiteLanding && Date.now() >= this.kiteLanding.until) this.kiteLanding = undefined;
@@ -234,7 +237,7 @@ export class Actor {
       pose.hop = this.hop;
       pose.embrace = this.together?.kind === 'hug' ? this.together.k : 0;
       pose.link = this.together?.kind === 'hands' ? this.together.k*this.together.side : 0;
-      const side = this.carSeat === 'driver' ? -.415 : this.carSeat === 'guest' ? .415 : 0;
+      const side = this.carSeat ? (this.seatIndex%2 ? .415 : -.415) : 0;
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
       chars.draw(
@@ -274,23 +277,28 @@ export class Player extends Actor {
   move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = []) {
     this.cycling = !this.passenger && this.bikeSelected && this.z >= 0;
     if (!this.cycling) {
+      this.bikeTurn=0;
       this.brakeHold = 0;
       this.updateBrakeLight(dt, false);
     }
     if (this.passenger) return;
-    const max = playerSpeed(speedLevel) * (this.cycling ? 1.72 : 1);
+    const walking=playerSpeed(speedLevel);
+    const sprint=!this.cycling && input.sprinting;
+    const max=this.cycling ? Math.min(16,walking*2.8) : walking*(sprint?1.65:1);
+    if(this.cycling)this.runBlend=0;
     // "Up" on the stick walks into the screen whichever way the camera is turned.
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     const tx = (input.x * cos - input.y * sin) * max;
     const tz = (-input.x * sin - input.y * cos) * max;
     if (this.cycling) {
-      this.ride(dt, tx, tz, max, obstacles, roadVehicles);
+      this.ride(dt, tx, tz, max, obstacles, roadVehicles, input);
       return;
     }
     // Snappy acceleration, slightly softer stop: feels responsive under a thumb.
     const accel = (tx !== 0 || tz !== 0) ? 16 : 13;
-    const k = Math.min(1, dt * accel);
+    const beforeX=this.x,beforeZ=this.z;
+    const k = 1-Math.exp(-dt*accel);
     this.vx += (tx - this.vx) * k;
     this.vz += (tz - this.vz) * k;
     const sp = Math.hypot(this.vx, this.vz);
@@ -301,24 +309,42 @@ export class Player extends Actor {
       resolveCircle(this, 0.38, obstacles);
       resolveCircle(this, 0.38, roadVehicles);
       if (sp > 0.6) this.rot = angleLerp(this.rot, Math.atan2(this.vx, this.vz), dt * 14);
-      this.stepDist += sp * dt;
-      if (this.stepDist > 1.25) { this.stepDist = 0; this.onStep?.(); }
+
     } else {
       this.vx = 0;
       this.vz = 0;
       if (this.reachTime > 0) this.rot = angleLerp(this.rot, this.reachAngle, dt * 14);
     }
     this.speed = max;
-    this.animate(dt, Math.min(1, sp / max), max);
+    const travelled=Math.hypot(this.x-beforeX,this.z-beforeZ);
+    const motion=Math.min(1,travelled/Math.max(.0001,dt*max));
+    // Drive the gait by displacement, including partial movement along walls.
+    // Keep idle breathing separate from the rapid leg cycle.
+    const phase=this.phase;
+    this.animate(dt,motion,Math.min(4.2,max));
+    this.runBlend=THREE.MathUtils.damp(this.runBlend,sprint?motion:0,14,dt);
+    const stepLength=1.23+.32*this.runBlend;
+    this.phase=phase+Math.min(travelled*Math.PI/stepLength,dt*(12+4*this.runBlend))+dt*(1-this.stride);
+    this.stepDist+=travelled;
+    if(this.stepDist>=stepLength){this.stepDist%=stepLength;this.onStep?.();}
   }
 
-  private ride(dt: number, tx: number, tz: number, max: number, obstacles: AABB[], roadVehicles: AABB[]) {
+  private bikeTurn=0;
+  private ride(dt: number, tx: number, tz: number, max: number, obstacles: AABB[], roadVehicles: AABB[], input:Input) {
     const inputSpeed = Math.hypot(tx, tz);
     const speed = Math.hypot(this.vx, this.vz);
     const oldHeading = this.rot;
-    const pedaling = inputSpeed > 0.05;
+    const keyboard=input.bikeSteering;
+    const brake=keyboard && input.y<0;
+    const pedaling = keyboard ? input.y>0 : inputSpeed > 0.05;
     let target = 0;
-    if (pedaling) {
+    // Steering is relative to the front wheel. Camera lag must never feed
+    // back into the handlebars when the rider releases a turn.
+    this.bikeTurn=keyboard ? THREE.MathUtils.damp(this.bikeTurn,Math.sign(input.x),input.x?10:22,dt) : 0;
+    if(keyboard){
+      this.rot-=this.bikeTurn*(2.32-1.04*Math.min(1,speed/max))*dt;
+      if(pedaling)target=max;
+    }else if (pedaling) {
       const desired = Math.atan2(tx, tz);
       const delta = Math.atan2(Math.sin(desired - this.rot), Math.cos(desired - this.rot));
       // Tight manoeuvres at walking pace, broader arcs at speed. Opposite input brakes into a U-turn.
@@ -326,7 +352,7 @@ export class Player extends Actor {
       this.rot += THREE.MathUtils.clamp(delta, -maxTurn, maxTurn);
       target = inputSpeed * (0.20 + 0.80 * Math.max(0, Math.cos(delta)));
     }
-    const rate = !pedaling ? 4.8 : target < speed ? 11 : 5.8;
+    const rate = brake ? 21 : !pedaling ? 5.5 : target < speed ? 14 : 10.5;
     const next = speed + THREE.MathUtils.clamp(target - speed, -rate * dt, rate * dt);
     const startX = this.x, startZ = this.z;
     const dx = Math.sin(this.rot), dz = Math.cos(this.rot);

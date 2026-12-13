@@ -208,6 +208,9 @@ export class Game {
     this.bubbles = new Bubbles(this.stage.scene);
     this.input = new Input(container);
     this.input.onFirstGesture = () => { this.audio.unlock(); keepStorage(); };
+    this.input.onTouchLook=()=>this.stage.useTouchLook();
+    this.input.canOrbit=()=>this.stage.behind;
+    this.input.onOrbit=(dx,dy)=>this.stage.orbit(dx,dy);
     this.input.onZoom = (factor) => this.setZoom(this.save.settings.zoom * factor, false);
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
@@ -263,6 +266,7 @@ export class Game {
     this.restButton.hidden = true;
     this.restButton.onclick = () => {
       if (!this.input.enabled) return;
+      if(this.shopFloors.exit()){this.shopFloors.dine();return;}
       if (this.player.restSpot) { this.leaveRest(); return; }
       if (this.player.unavailable || this.room?.restPending) return;
       const picnic = this.picnic.prompt();
@@ -1092,11 +1096,12 @@ export class Game {
     if (save) this.persist();
   }
 
+  private parkedBike?:{x:number;y:number;z:number;rot:number;wheel:number;pedal:number};
   stepOffBicycle() {
     const player = this.player, obstacles = this.playerObstacles();
     for (const side of [1, -1]) {
       const beside = { x: player.x + side * .64 * Math.cos(player.rot), z: player.z - side * .64 * Math.sin(player.rot) };
-      if (beside.z >= 0 && !resolveCircle(beside, .38, obstacles) && !resolveCircle(beside, .38, this.street.vehiclesNear(beside))) {
+      if (beside.z >= 0 && !this.homeCars.pushWalker(beside) && !resolveCircle(beside, .38, obstacles) && !resolveCircle(beside, .38, this.street.vehiclesNear(beside))) {
         player.x = beside.x; player.z = beside.z; return;
       }
     }
@@ -1107,8 +1112,26 @@ export class Game {
     this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
+    const rider=this.player;
+    if(!on && rider.cycling){
+      const {x,y,z,rot,wheel,pedal}=rider;
+      this.parkedBike={x,y,z,rot,wheel,pedal};
+      this.stepOffBicycle();
+    }
+    const parked=this.parkedBike;
+    const nearby=on && parked && Math.hypot(parked.x-rider.x,parked.z-rider.z)<1.6;
+    if(nearby){
+      const spot={x:parked.x,z:parked.z};
+      if(!this.homeCars.pushWalker(spot) && !resolveCircle(spot,.38,this.street.vehiclesNear(spot))
+         && !resolveCircle(spot,.38,this.playerObstacles()))Object.assign(rider,parked);
+    }
+    if(on)this.parkedBike=undefined;
+    rider.bank=rider.steer=0;
+    this.player.vx=this.player.vz=0;
     this.player.bikeSelected = on;
     this.player.cycling = on && this.player.z >= 0;
+    if(!nearby && this.player.cycling && this.stage.behind && !this.stage.manualLook)
+      this.player.rot=this.stage.yaw+Math.PI;
     try { localStorage.setItem('empire-street-travel', on ? 'bicycle' : 'walk'); } catch {}
   }
 
@@ -1463,7 +1486,15 @@ export class Game {
 
   private movePlayer(dt: number) {
     const p = this.player;
-    if (this.shopFloors.move(dt)) return;
+    const input=this.input;
+    const yaw=this.stage.yaw;
+    const riding=p.bikeSelected && p.z>=0;
+    input.bikeSteering=riding && this.stage.behind && input.keyboardTravel;
+    const wasWalking=input.walkingWithKeys;
+    input.walkingWithKeys=input.keyboardTravel && !riding && !p.carSeat && !p.passenger && !p.waterPose;
+    if(wasWalking && !input.keyboardTravel && !input.x && !input.y && !riding && !p.carSeat)
+      p.vx=p.vz=0;
+    if (this.shopFloors.move(dt,yaw)) return;
     if (this.boating.step()) return;
     if (p.trainExit) return;
     if (p.restSpot || this.room?.restPending) {
@@ -1481,11 +1512,11 @@ export class Game {
     if (this.homeCars.move(dt)) return;
     if (p.waterPose) {
       const area = this.seaSwim.contains(p.x,p.z) || p.z <= BEACH_SWIM.z1 ? this.seaSwim : this.poolSwim;
-      area.move(p,dt,this.input,this.stage.walkYaw(this.input.x,this.input.y));
+      area.move(p,dt,this.input,yaw);
       return;
     }
     const x = p.x, z = p.z;
-    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),this.stage.walkYaw(this.input.x,this.input.y),this.street.vehiclesNear(p));
+    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),yaw,this.street.vehiclesNear(p));
     if (!p.passenger && this.home.level === 'ground') {
       this.shopFloors.keepClear(p);
       this.homeCars.pushWalker(p);
@@ -1726,24 +1757,40 @@ export class Game {
     document.body.classList.add('game-active');
     if (this.running) return;
     this.running = true;
+    // Prepare materials while the world is first loading, before the player
+    // turns towards traffic or a shop with a previously unseen shader.
+    if(!this.hasStarted)this.stage.renderer.compile(this.stage.scene,this.stage.camera);
     this.hasStarted = true;
     cancelAnimationFrame(this.frameId);
+    this.intervals.fill(1/60);
     this.last = performance.now();
     this.frameId = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // Average one short window of presentation intervals. A missed refresh
+  // is shared across the window while input is still sampled every frame.
+  private intervals=new Float64Array(8).fill(1/60);
+  private intervalIndex=0;
+  private pacedDelta(ms:number){
+    let total=0;
+    for(const dt of this.intervals)total+=dt;
+    const mean=total/this.intervals.length;
+    const i=this.intervalIndex;
+    const sample=Math.min(.1,mean*2.5,ms/1000);
+    total+=sample-this.intervals[i];
+    this.intervals[i]=sample;
+    this.intervalIndex=(i+1)%this.intervals.length;
+    return Math.max(.004,total/this.intervals.length);
   }
 
   private frame(now: number) {
     if (!this.running) return;
     const frameMs = Math.max(0, now - this.last);
     this.last = now;
-    const real = Math.min(0.1, frameMs / 1000);
-    let remaining = real * this.timeScale;
-    let dt = 0;
-    while (remaining > 1e-6) {
-      dt = Math.min(remaining, 1 / 30);
-      remaining -= dt;
-      this.step(dt);
-    }
+    const real = this.pacedDelta(frameMs);
+    const elapsed=real*this.timeScale;
+    const count=Math.max(1,Math.ceil(elapsed*30-1e-6));
+    for(let i=0;i<count;i++)this.step(elapsed/count);
     this.render(real, frameMs);
     this.frameId = requestAnimationFrame((t) => this.frame(t));
   }
@@ -1772,7 +1819,7 @@ export class Game {
       for (const s of this.sites) s.animateProps(dt);
       this.particles.update(dt);
       this.flights.update(dt);
-      this.street.update(dt, this.player.x, this.player, this.room?.friends);
+      this.street.update(dt, this.player.x, this.player, this.room?.friends, this.room?.airportSeconds() ?? this.time);
       this.updateSeason(dt);
       return;
     }
@@ -1801,7 +1848,7 @@ export class Game {
     for (const s of this.sites) s.update(dt, this.time);
     this.flights.update(dt);
     this.particles.update(dt);
-    this.street.update(dt, this.player.x, this.player, this.room?.friends);
+    this.street.update(dt, this.player.x, this.player, this.room?.friends, this.room?.airportSeconds() ?? this.time);
 
     this.incomeTimer += dt;
     if (this.incomeTimer >= 5) {
@@ -1848,9 +1895,6 @@ export class Game {
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     if (import.meta.env.DEV && this.companionPreview && !this.player.unavailable) {
       stage.follow(this.player.x+.45,this.player.z,dt,this.player.y+.32,'home');
-    } else if (this.shopFloors.exit()) {
-      const center=this.shopFloors.focus()!;
-      stage.follow(center.x,center.z,dt,center.y+.35,'shopFloor',this.shopFloors.reversed ? Math.PI : 0);
     } else if (this.player.cabin) {
       const c=this.player.cabin;
       stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
@@ -1866,7 +1910,7 @@ export class Game {
     } else if (this.player.restSpot?.kind === 'dining') {
       stage.follow(-18, -7.6, dt, .28, 'home');
     } else if (stage.chase) {
-      stage.followBehind(this.player, dt, this.playerObstacles(), this.homeCars);
+      stage.followBehind(this.player, dt, this.shopFloors.cameraWalls() ?? this.playerObstacles(), this.homeCars);
     } else stage.follow(this.player.x, this.player.z, dt, this.player.y);
     stage.camera.updateMatrixWorld();
     this.shopFloors.visibility();
@@ -1876,6 +1920,9 @@ export class Game {
     this.room?.updateGestures(dt);
     if (import.meta.env.DEV) this.companionPreview?.(this.chars, dt);
     this.player.draw(this.chars, dt);
+    const bike=this.parkedBike;
+    if(bike && Math.hypot(bike.x-this.player.x,bike.z-this.player.z)<60)
+      this.chars.drawBike(bike.x,bike.y,bike.z,bike.rot,this.player.look.scale,bike,true);
     if (this.room) this.room.draw(this.chars,this.bubbles,dt, () => { for (const s of this.sites) s.draw(dt); });
     else for (const s of this.sites) s.draw(dt);
     if (this.event?.kind === 'powercut' && this.powerSite) {
@@ -1909,6 +1956,11 @@ export class Game {
     if (!this.restButton.hidden) {
       const title = activeRest?.kind==='wheel' ? 'Exit ride' : activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
       if (this.restButton.textContent!==title) this.restButton.textContent=title;
+    }
+    if(this.shopFloors.exit()){
+      this.restButton.hidden=!this.input.enabled || (!this.player.sitting&&!this.shopFloors.diningSeat());
+      const label=this.player.sitting?'Stand up':'Eat on terrace';
+      if(this.restButton.textContent!==label)this.restButton.textContent=label;
     }
     this.gardenGames.update();
     this.updateClawButton();
@@ -1945,6 +1997,10 @@ export class Game {
     }
     this.floats.update(dt, stage.camera, stage.width, stage.height);
     bus.emit('frame', dt);
+    if(stage.behind && !this.player.carSeat && !this.player.shopExit){
+      this.homeCars.clearSightline();
+      this.street.clearSightline(this.player);
+    }
     stage.render(frameMs, dt);
   }
 }

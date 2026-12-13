@@ -258,6 +258,7 @@ export class Street {
   private ticker: THREE.Mesh | null = null;
   private tickerLine = '';
 
+  private signals: {x:number, lenses:THREE.Mesh[], stop:boolean}[]=[];
   constructor(private stage: Stage, private playGardenNote: (frequency: number) => void) {
     this.gardenVisit = new ParkingVisit(stage.scene,true,70);
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
@@ -284,6 +285,11 @@ export class Street {
       this.traffic.push(t);
       stage.scene.add(mesh);
     }
+  }
+
+  clearSightline(p:THREE.Vector3Like){
+    for(const t of this.traffic)this.stage.cutVehicle(t.mesh,p);
+    for(const mesh of this.serviceVehicles.keys())this.stage.cutVehicle(mesh,p);
   }
 
   trackRoadVehicle(mesh: THREE.Mesh) {
@@ -406,6 +412,25 @@ export class Street {
     // Leave the crossing and its approaches free of parking and centre-line paint.
     for (const c of CROSSINGS) {
       const q = at(c);
+      const lenses=[0x46ff9a,0xffba22,0xff3435].map((color,i)=>{
+        const bulbs=new Builder();
+        for(const side of [-1,1]){
+          const x=c+side*2.55,z=side===1?ROAD.far+.32:ROAD.near-.32;
+          if(!i){
+            q.cyl(.065,.092,2.5,0x283744,x,0,z);
+            q.box(.32,1.05,.44,0x182636,x,2.32,z,{r:.06});
+            q.cyl(.16,.19,.28,0x354758,x,0,z);
+          }
+          const y=2.52+i*.32;
+          q.sphere(.133,0x3f4848,x+side*.105,y,z);
+          bulbs.sphere(.121,color,x+side*.153,y,z);
+          q.box(.26,.035,.34,0x182636,x+side*.21,y+.14,z);
+        }
+        const mesh=bulbs.mesh(MAT.glow,false);
+        this.stage.scene.add(mesh);
+        return mesh;
+      });
+      this.signals.push({x:c,lenses,stop:false});
       for (let z = ROAD.near + .55; z < ROAD.far - .28; z += .89) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
       q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, ROAD.eastbound);
       q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, ROAD.westbound);
@@ -514,8 +539,9 @@ export class Street {
       if (CROSSINGS.some(c => Math.abs(x + 1 - c) < 1.8)) continue;
       if (GATES.some((g) => Math.abs(x + 1 - g.x) < 4.7)) continue;
       const z = SIDEWALK_Z - .07;
-      M.streetLamp(b, glow, night, x + 1, z, 1);
-      this.obstacles.push({ x0: x + .8, x1: x + 1.2, z0: z - .2, z1: z + .2 });
+      const lampX=x===8?11.85:x+1;
+      M.streetLamp(b, glow, night, lampX, z, 1);
+      this.obstacles.push({ x0: lampX-.2, x1: lampX+.2, z0: z - .2, z1: z + .2 });
     }
     // street furniture along the kerb, between the lamps
     for (let x = Math.ceil(x0 / 8) * 8 + 5; x < x1; x += 8) {
@@ -1414,7 +1440,13 @@ export class Street {
 
   homeCarLimit?: (x: number) => number;
 
-  update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[]) {
+  update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    for(const s of this.signals){
+      const phase=(seconds+Math.abs(s.x)*.14)%22;
+      const light=phase<13?0:phase<15?1:2;
+      s.stop=light!==0;
+      s.lenses.forEach((m,i)=>m.visible=i===light);
+    }
     this.fountain.time.value = (this.fountain.time.value + dt) % (Math.PI * 10);
     if (this.windsock && Math.abs(playerX-SKYLINE.lotX)<72) {
       this.windsock.rotation.y=.33+.23*Math.sin(this.fountain.time.value*.6);
@@ -1456,7 +1488,9 @@ export class Street {
       if (this.plough !== null && t.x >= this.plough - 4) limit = Math.max(limit, this.plough + 6.6);
       limit = Math.max(limit, yieldingLimit(t.x, rider));
       if (friends) for (const friend of friends) limit = Math.max(limit, yieldingLimit(t.x, friend));
-      const proposedX = Math.min(t.x, Math.max(t.x - t.speed * dt, limit));
+      for(const s of this.signals) if(s.stop && t.x>=s.x+4.55) limit=Math.max(limit,s.x+4.55);
+      const speed=Math.min(t.speed,Math.sqrt(8*Math.max(0,t.x-limit)));
+      const proposedX = Math.min(t.x, Math.max(t.x - speed * dt, limit));
       const next = meshBody(t.mesh,proposedX,ROAD.westbound,t.mesh.rotation.y);
       if (!this.blocksVehicle(next,boxBody(t.bounds),t.mesh,t.bounds)) t.x = proposedX;
       t.bounds.x0 = t.x - 1.85;

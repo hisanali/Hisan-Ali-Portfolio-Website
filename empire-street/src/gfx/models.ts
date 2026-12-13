@@ -959,7 +959,7 @@ export function carGeometry(color: number, open = false): THREE.BufferGeometry {
   b.box(1.47, 0.1, 0.115, trim, 0, 0.335, -1.82, { r: 0.035 });
   b.box(0.36, 0.115, 0.035, 0xf2e6cb, 0, 0.51, -1.858);
   if (open) {
-    // Two leather bucket seats inside a low beltline leave both players visible from above.
+    // Two rows of leather seats inside a low beltline leave both players visible from above.
     b.box(1.48,.065,1.55,0x302c2d,0,.80,-.15,{r:.04});
     for (const side of [-1,1]) {
       b.box(.57,.14,.60,0xc58d60,side*.415,.82,-.08,{r:.06});
@@ -972,7 +972,12 @@ export function carGeometry(color: number, open = false): THREE.BufferGeometry {
     b.box(1.40,.045,.065,trim,0,1.28,.50);
     b.custom(new THREE.TorusGeometry(.15,.025,6,16),trim,-.415,1.02,.38,{rx:-.37});
     b.box(.035,.21,.04,trim,-.415,.89,.39,{rx:-.37});
-    b.box(1.45,.15,.72,color,0,.80,-1.31,{r:.06});
+    for(const side of [-1,1]){
+      b.box(.57,.14,.56,0xc58d60,side*.415,.82,-.84,{r:.06});
+      b.box(.55,.44,.14,0x986344,side*.415,.84,-1.15,{r:.05});
+      b.box(.29,.15,.11,0xbe8b65,side*.415,1.23,-1.17,{r:.04});
+    }
+    b.box(1.45,.15,.46,color,0,.80,-1.44,{r:.06});
     // Twin exhaust tips and a shaped lip above the rear deck.
     for(const side of [-1,1]){
       b.cyl(.072,.072,.18,0xb4bbc0,.56*side,.22,-1.83,{rx:Math.PI/2,seg:10});

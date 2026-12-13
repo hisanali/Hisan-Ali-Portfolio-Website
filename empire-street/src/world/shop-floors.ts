@@ -1,6 +1,6 @@
 import {lightWorkSurface} from '../gfx/night';
 import {ShopDoor,ShopVisitor} from './shop-life';
-import {ShopBuilding, foot, landing, levels, middle} from './shop-building';
+import {diningDepth,seatGap,ShopBuilding, foot, levels, middle} from './shop-building';
 import * as THREE from 'three';
 import {lounge} from './shop-lounge';
 import { Builder, MAT, disposeObject } from '../gfx/builder';
@@ -12,15 +12,16 @@ import { resolveCircle, type AABB } from './nav';
 import type { UpgradeDef } from '../config/types';
 
 export const floorUpgrade:UpgradeDef = {
-  id:'upperFloors', name:'Second floor', desc:'Upstairs lounge and balcony', icon:'chair',
+  id:'upperFloors', name:'Second floor', desc:'Upstairs lounge and dining terrace', icon:'chair',
   effect:'upperFloors', base:25000, growth:4,
 };
 
 // One cutaway per level, reused as the player visits different businesses.
-function interior(garden:boolean,site:Site) {
+function interior(garden:boolean,site:Site,building:ShopBuilding) {
   const group=new THREE.Group(), b=new Builder();
   const wood=0x976443, green=0x28665d, stone=0xfce4c1;
   const lip=new Builder();
+  const {landing}=building;
   // The incoming stairwell is always on the left in room coordinates.
   for(let i=0;i<20;i++){
     const x=-3.8+i*.4;
@@ -31,15 +32,83 @@ function interior(garden:boolean,site:Site) {
     if(i>=1&&i<=4){plank(-3.5,middle-landing);plank(middle-foot,3.5,lip);}
     else plank(-3.5,3.5);
   }
-  b.box(4.24,.016,4.2,garden?0x75a563:site.theme.wallTrim,0,0,0);
-  for(let i=0;i<6;i++)b.box(.06,.84,.06,green,-2.17,0,-1.1+i*.7);
-  b.box(.09,.09,3.64,wood,-2.17,.81,.65);
+  const unit=building.side*building.scale;
+  const mid=(site.x0+building.width/2-building.center)/unit;
+  const half=building.width/(2*building.scale);
+  const back=middle-site.depth;
+  if(garden){
+    const bulbs=new Builder();
+    // The garden walk connects the landing to the shaded seating wings.
+    if(site.depth>=10){
+      for(let x=mid-half+1.32;x<mid+half-1;x+=.82){
+        for(const dz of [-.36,.36])b.box(.78,.035,.68,stone,x,0,-4.39+dz,{r:.016});
+      }
+      for(let i=0;i<3;i++)b.box(1.22,.032,.59,stone,0,0,-3.19+i*.66);
+      const count=Math.max(1,Math.floor((half*2-2)/3.4));
+      for(let i=0;i<count;i++){
+        const x=mid+(i-(count-1)/2)*3.43,z=back+1.63;
+        b.box(2.92,.31,.84,wood,x,0,z,{r:.055});
+        b.box(2.78,.18,.76,0xffe5b7,x,.31,z,{r:.06});
+        b.box(2.91,.53,.17,green,x,.47,z-.35,{r:.05});
+        for(const d of [-1,1]){
+          b.box(.47,.44,.21,i%2?0xe9924c:0x48aa9c,x+d*.97,.5,z-.15,{rz:.13*d,r:.06});
+          b.cyl(.047,.057,2.54,wood,x+d*1.5,0,z-.4);
+        }
+        for(let j=-4;j<=4;j++){
+          const y=2.31+.015*j*j;
+          b.box(.34,.026,.026,0x463937,x+j*.335,y,z-.4,{rz:.09*j});
+          if(j%2)bulbs.sphere(.092,0xffda86,x+j*.335,y-.094,z-.4);
+        }
+      }
+    }
+    // Extend the walkable roof right to the parapet, around the stair opening.
+    b.box(half*2,.19,Math.max(.01,site.depth-7.4),0x84a564,mid,-.19,(back-3.5)/2);
+    b.box(half*2,.19,.4,wood,mid,-.19,3.7);
+    for(const side of [-1,1]){
+      const x=mid+side*half;
+      const span=Math.abs(x-side*4);
+      if(span>.02)b.box(span,.19,7,0x84a564,(x+side*4)/2,-.19,0);
+      b.box(.17,.65,site.depth,stone,x-side*.09,0,middle-site.depth/2);
+      b.box(.21,.09,site.depth,wood,x-side*.09,.65,middle-site.depth/2);
+      if(span>3.7){
+        const tx=side*(4+span*.53);
+        for(let j=0;j<9;j++)b.box(.83,.034,.69,stone,tx,0,3.16-j*.78,{r:.014});
+        for(const z of [-1.95,1.98]){
+          const tree=x-side*1.39;
+          b.cyl(.56,.46,.45,stone,tree,0,z,{seg:10});
+          b.cyl(.095,.16,1.19,wood,tree,.44,z);
+          for(let j=0;j<6;j++)b.sphere(.46,j%2?green:0x639953,tree+.33*Math.sin(j),1.77+.14*Math.cos(j*2),z+.33*Math.cos(j),{seg:7});
+          b.sphere(.59,0x6da755,tree,2.16,z,{seg:8});
+        }
+      }
+      if(span>1.5)for(let i=1;i<site.depth-1;i++){
+        b.box(.53,.43,.99,stone,x-side*.46,0,middle-i);
+        b.sphere(.4,i%2?green:0x669550,x-side*.46,.63,middle-i,{seg:7});
+      }
+    }
+    for(const z of [back+.11,3.76]){
+      b.box(half*2,.1,.13,wood,mid,.9,z);
+      for(let i=0;i<half*2;i+=.48)b.box(.05,.9,.05,green,mid-half+i+.04,0,z);
+    }
+    for(const s of [-1,1])for(const z of [-1.64,1.74])bulbs.sphere(.16,0xffdc89,s*1.74,.98,z);
+    group.add(bulbs.mesh(MAT.glow,false));
+    b.box(4.24,.016,4.2,0x75a563,0,0,0);
+  }
+  else {
+    for(const s of [-1,1]){
+      b.box(1.58,.012,3.12,0x795331,s*1.31,.004,.36);
+      b.box(1.48,.009,3.02,0xffd19a,s*1.31,.016,.36);
+      b.box(1.38,.009,2.92,0x28564e,s*1.31,.025,.36);
+    }
+  }
+  for(let i=0;i<=7;i++)b.box(.06,.84,.06,green,-2.17,0,middle-landing+i*(landing-foot)/7);
+  b.box(.09,.09,landing-foot+.06,wood,-2.17,.81,middle-(landing+foot)/2);
   if(garden) {
-    for(let i=0;i<9;i++){
-      const x=(i-4)*.86;
-      b.box(.83,.45,.68,stone,x,0,-3.03);
-      b.sphere(.45,green,x,.62,-3.03,{seg:8});
-      for(let j=0;j<4;j++) b.sphere(.12,j%2?0xff8767:0xffcf59,x+.28*Math.cos(j*2),.98,-3+.26*Math.sin(j*2),{seg:6});
+    for(let i=0;i<Math.floor(half*2/.86);i++){
+      const x=mid-half+.48+i*.86;
+      b.box(.83,.45,.68,stone,x,0,back+.47);
+      b.sphere(.45,green,x,.62,back+.47,{seg:8});
+      for(let j=0;j<4;j++) b.sphere(.12,j%2?0xff8767:0xffcf59,x+.28*Math.cos(j*2),.98,back+.5+.26*Math.sin(j*2),{seg:6});
     }
     b.cyl(.88,.94,.36,stone,0,.02,-.7,{seg:18});
     b.cyl(.77,.77,.025,0x43b9c1,0,.38,-.7,{seg:18});
@@ -47,19 +116,28 @@ function interior(garden:boolean,site:Site) {
     b.cyl(.55,.17,.22,stone,0,1.04,-.7);
     b.sphere(.19,0xe9ab45,0,1.42,-.7);
   } else {
-    lounge(group,b,site);
+    const dz=7.4-site.depth;
+    const bar=new Builder(),barGroup=new THREE.Group();
+    lounge(barGroup,bar,site);
+    const barMesh=bar.mesh(MAT.solid,true);
+    lightWorkSurface(barMesh,0,3,-1.9,6);
+    barGroup.add(barMesh);
+    barGroup.name='back-wall';
+    barGroup.position.z=dz;
+    group.add(barGroup);
   }
-  for(const side of [-1,1]){
-    for(let i=-3;i<=3;i++) b.box(.1,1,.1,wood,side*3.92,0,i);
-    b.box(.15,.1,7,stone,side*3.92,.96,0);
+  if(garden)for(const side of [-1,1]){
+    bench(b.push(side*1.68,.02,.33,-side*Math.PI/2)); b.pop();
+    for(const z of [-1.64,1.74]){
+      b.cyl(.18,.23,.23,stone,side*1.74,0,z);
+      b.cyl(.078,.095,.67,green,side*1.74,.23,z);
 
-    if(garden){bench(b.push(side*1.68,.02,.33,-side*Math.PI/2)); b.pop();}
-    (side<0?lip:b).box(3,.25,.14,green,side*2.5,0,3.42);
+    }
   }
   const edge=lip.mesh(MAT.solid,true);
   edge.name='stair-edge';
   const room=b.mesh(MAT.solid,true);
-  lightWorkSurface(room,0,3,0,garden?6:9);
+  lightWorkSurface(room,garden?mid:0,3,garden?middle-site.depth*.5:0,garden?half+5:9);
   lightWorkSurface(edge,0,3,0,garden?6:9);
   group.add(room,edge);
   return group;
@@ -73,11 +151,11 @@ export class ShopFloors {
   private visitors=new Map<Site,ShopVisitor>();
   private level=0;
   private flight=-1;
-  private stairYaw=0;
-  private targetPoint=new THREE.Vector3();
-  private target=new THREE.Vector3();
+  private shown=0;
+  private rear:AABB[]=[];
+  cameraWalls(){return this.site ? this.rear : undefined;}
   private walls:AABB[]=[];
-  private waitForTurn=0;
+  private elapsed=0;
   private groundBlocks:AABB[]=[];
   keepClear(p:{x:number;z:number}){
     if(!this.site && this.groundBlocks.length)resolveCircle(p,.38,this.groundBlocks);
@@ -97,48 +175,45 @@ export class ShopFloors {
       if(!b.shell.visible || Math.abs(b.center-p.x)>b.width+length)continue;
       const end=b.front+b.dir*b.site.depth;
       this.box.min.set(b.site.x0,0,Math.min(end,b.front));
-      this.box.max.set(b.site.x0+b.width,b.count===2?12.4:9.72,Math.max(end,b.front));
-      if(this.ray.intersectBox(this.box,this.hit)&&this.ray.origin.distanceTo(this.hit)<length)b.shell.visible=false;
+      this.box.max.set(b.site.x0+b.width,b.count===2?levels[2]+2.8:levels[2]+.12,Math.max(end,b.front));
+      if(this.ray.intersectBox(this.box,this.hit)&&this.ray.origin.distanceTo(this.hit)<length)b.cutUntil=this.elapsed+.22;
+      if(this.elapsed<b.cutUntil){
+        b.flights[0].visible=false;
+        b.shell.visible=b.balcony.visible=false;
+        if(b.flights[1])b.flights[1].visible=false;
+      }
     }
-  }
-  get reversed(){return !!this.site?.south;}
-  focus() {
-    const p=this.game.player;
-    if(this.flight>=0) return this.target.set(p.x,p.y,p.z);
-    const room=this.rooms[this.level].position;
-    const b=this.buildings.get(this.site!)!;
-    if(this.level===1 && b.depth(p.z)<2){
-      const mix=THREE.MathUtils.smoothstep(2-b.depth(p.z),0,2.5);
-      return this.target.copy(room).lerp(this.targetPoint.set(p.x,p.y,p.z-b.dir*2.8),mix);
-    }
-    return room;
   }
   exit() { return this.site?.doorFront(); }
   leaveForTravel(){
     if(!this.site)return;
     const p=this.game.player;
     this.flight=-1;
-    this.level=this.waitForTurn=0;
+    this.level=0;
     this.showRoom(this.site,0);
-    Object.assign(p,this.site.doorFront(),{vx:0,vz:0,y:0,shopExit:undefined});
+    Object.assign(p,this.site.doorFront(),{sitting:false,vx:0,vz:0,y:0,shopExit:undefined});
     this.site=undefined;
   }
   private showRoom(site:Site,level:number){
+    this.shown=level;
+    this.rear=[];
     for(const r of this.rooms) if(r) r.visible=false;
     if(!level)return;
     const b=this.buildings.get(site)!;
     let room=this.rooms[level];
-    const key=level===2?'garden':site.def.id+'-'+site.save.style;
+    const key=[level,site.def.id,site.save.style,b.width,b.center,b.side].join('-');
     if(!room||room.name!==key){
       if(room){room.removeFromParent();disposeObject(room);}
-      room=this.rooms[level]=interior(level===2,site);
+      room=this.rooms[level]=interior(level===2,site,b);
       room.name=key;
       this.game.stage.scene.add(room);
     }
     const x=b.center,z=b.front+b.dir*middle;
+    const back=b.front+b.dir*(site.depth-.3);
+    this.rear=[{x0:site.x0,x1:site.x0+b.width,z0:back-.12,z1:back+.12}];
     room.position.set(x,levels[level],z);
     room.scale.set((level===1?-1:1)*b.side*b.scale,1,-b.dir);
-    for(const child of room.children)if(child.name==='cinema-film'||child.name==='lounge-sign')
+    for(const child of room.getObjectByName('back-wall')?.children??[])if(child.name==='cinema-film'||child.name==='lounge-sign')
       child.scale.x=Math.sign(room.scale.x*room.scale.z);
     room.getObjectByName('stair-edge')!.visible=this.flight<0;
     room.visible=true;
@@ -148,63 +223,122 @@ export class ShopFloors {
       this.walls.push({x0:x+Math.min(a*xs,c*xs),x1:x+Math.max(a*xs,c*xs),
         z0:z+Math.min(d*zs,e*zs),z1:z+Math.max(d*zs,e*zs)});
     };
-    block(-6,-3.88,-6,6); block(3.88,6,-6,6);
-    block(-6,6,-6,level===1?-3:-2.55);
     if(level===1){
-      block(-6,-.98,3.36,4.08);block(.98,6,3.36,4.08);
-      block(-6,-1.33,4.08,6);block(1.33,6,4.08,6);
-      block(-6,6,5.63,8);
-    }else block(-6,6,3.36,6);
-    block(-3.6,-2.15,-1.13,2.43);
-    if(level===1 && b.count===2) block(2.26,3.6,-1.13,2.43);
-    for(const s of [-1,1]){
-      block(s*1.68-.25,s*1.68+.25,-.42,1.08);
-      if(level===1&&['burger','pizza','noodles','coffee','boba','icecream','bakery','cinema','hotel'].includes(site.def.id))
-        block(s*1.03-.29,s*1.03+.29,.04,.64);
-
+      const left=site.x0+.18,right=site.x0+b.width-.18;
+      const rail=(x0:number,x1:number,from:number,to:number)=>{
+        const a=b.front+b.dir*from,c=b.front+b.dir*to;
+        this.walls.push({x0,x1,z0:Math.min(a,c),z1:Math.max(a,c)});
+      };
+      rail(left-1,left,-1,site.depth+1);rail(right,right+1,-1,site.depth+1);
+      rail(left-1,right+1,-1,.2);rail(left-1,right+1,site.depth-.42,site.depth+.6);
+      rail(b.center-2.36*b.scale,b.center+2.36*b.scale,site.depth-1.17,site.depth);
+      if(site.depth>=10 && b.width>=10){
+        for(const side of [-1,1]){
+          const sx=site.x0+b.width*.5+side*(b.width*.5-1.62);
+          rail(sx-1.03,sx+1.03,site.depth-2.67,site.depth-.7);
+        }
+      }
+      for(const tx of b.tables)rail(b.center+tx-.43,b.center+tx+.43,diningDepth-.49,diningDepth+.49);
+      if(b.count===2) block(2.26,3.6,middle-b.landing,middle-foot);
+    }else{
+      const mid=(site.x0+b.width/2-x)/room.scale.x;
+      const half=b.width/(2*b.scale), back=middle-site.depth;
+      for(const side of [-1,1]){
+        const edge=mid+side*half;
+        const inset=Math.abs(edge)>5.5 ? .82:.17;
+        block(edge-side*inset,edge+side,back-1,4.6);
+      }
+      block(mid-half,mid+half,back-1,back+(site.depth>=10?2.07:.87));
+      for(const side of [-1,1]){
+        const x=mid+side*half;
+        if(Math.abs(x)>7.7)for(const z of [-1.95,1.98])
+          block(x-side*1.39-.45,x-side*1.39+.45,z-.43,z+.43);
+      }
+      block(mid-half,mid+half,3.68,4.7);
+      for(const s of [-1,1])block(s*1.68-.25,s*1.68+.25,-.42,1.08);
+      block(-.84,.84,-1.5,.13);
     }
-    if(level===2) block(-.84,.84,-1.5,.13);
+    block(-3.6,-2.15,middle-b.landing,middle-foot);
   }
-  move(dt:number) {
-    const g=this.game,p=g.player;
-    // When the cutaway faces the opposite way, a held key must not immediately send the player back down.
-    if(this.waitForTurn){
-      if(this.waitForTurn*g.input.y>.1) return true;
-      this.waitForTurn=0;
+  isDiner(p:{x:number;y:number;z:number}){
+    if(Math.abs(p.y-levels[1])>.05)return false;
+    for(const b of this.buildings.values()){
+      if(Math.abs(Math.abs(b.depth(p.z)-diningDepth)-seatGap)<.05 && b.tables.some(x=>Math.abs(p.x-b.center-x)<.05))return true;
     }
-    const yaw=this.flight>=0?this.stairYaw:g.stage.walkYaw(g.input.x,g.input.y);
+    return false;
+  }
+  diningSeat(){
+    if(!this.site || this.level!==1 || this.flight>=0)return;
+    const b=this.buildings.get(this.site)!,g=this.game,p=g.player;
+    let best=1.42,seat;
+
+    for(const table of b.tables)for(const side of [-1,1]){
+      if(Math.abs(table)>4 && side===1)continue;
+      const x=b.center+table,z=b.front+b.dir*(diningDepth+side*seatGap);
+      const distance=Math.hypot(x-p.x,z-p.z);
+      if(distance>=best || g.room?.friends.some(f=>Math.hypot(f.x-x,f.z-z,f.y-levels[1])<.35))continue;
+      best=distance;
+      seat={x,z,rot:side*b.dir>0?Math.PI:0,sitting:true,vx:0,vz:0,stride:0};
+    }
+    return seat;
+  }
+  dine(){
+    const p=this.game.player;
+    if(p.sitting){p.sitting=false;p.z-=Math.cos(p.rot)*.79;return;}
+    const seat=this.diningSeat();
+    if(seat)Object.assign(p,seat);
+  }
+  move(dt:number,yaw=this.game.stage.yaw) {
+    const g=this.game,p=g.player;
+    if(this.site&&p.sitting){
+      const taken=g.room?.friends.some(f=>f.sitting && Math.hypot(f.x-p.x,f.z-p.z,f.y-p.y)<.2 && g.room!.numberForActor(f)<g.room!.myNumber);
+      if(!taken && Math.hypot(g.input.x,g.input.y)<.1)return true;
+      this.dine();
+    }
     const forward=-g.input.x*Math.sin(yaw)-g.input.y*Math.cos(yaw);
     if(!this.site && (p.unavailable||p.sitting||p.kite||p.rearOccupied||p.cycling))return false;
     for(const b of this.buildings.values()){
       if(this.site && this.site!==b.site) continue;
+      const {landing}=b;
       const depth=b.depth(p.z);
       if(this.flight<0){
         if(depth<.42 || depth>landing+1.1 || Math.abs(forward)<.35)continue;
         const up=forward*b.dir>0, i=up?this.level:this.level-1;
-        if(i<0||i>=b.count||Math.abs(p.x-b.x(i))>.71*b.scale)continue;
-        if(up ? depth<foot-.56 || depth>foot+.24 : depth<landing-.22 || depth>landing+.56)continue;
+        if(i<0||i>=b.count||Math.abs(p.x-b.x(i))>1.04*b.scale)continue;
+        if(up ? depth<foot-.78 || depth>foot+.24 : depth<landing-.22 || depth>landing+.78)continue;
         this.flight=i;
-        this.stairYaw=yaw;
         this.site=b.site;
         p.shopExit={...b.site.doorFront(),y:0,stride:0};
         p.bikeSelected=p.cycling=false;
-        p.vx=p.vz=0;
-        this.showRoom(b.site,i+1);
+        p.vx=0;
       }
       const i=this.flight;
-      if(Math.abs(forward)<.02 && Math.abs(g.input.x)+Math.abs(g.input.y)<.02) this.stairYaw=g.stage.yaw;
-      p.move(dt,g.input,g.save.playerUp.playerSpeed??0,[],yaw);
-      p.x=THREE.MathUtils.lerp(p.x-p.vx*dt,b.x(i),1-Math.exp(-dt*18));
-      p.vx=0;
+      const slope=(levels[i+1]-levels[i])/(landing-foot);
+      // Limit speed along the incline and face the flight instead of oscillating
+      // between the rail and the requested sideways direction.
+      const speed=4.4/Math.hypot(1,slope);
+      // Finish the last half-step onto the flat even if the player has
+      // already turned across the landing, then return lateral control.
+      const exit=depth>=landing-.06 ? b.dir : depth<=foot+.06 ? -b.dir : 0;
+      const along=exit && Math.abs(forward)<.15 ? exit*.55 : forward;
+      p.vz+=(along*speed-p.vz)*(1-Math.exp(-dt*15));
+      p.z+=p.vz*dt;
+      p.x+=(b.x(i)-p.x)*(1-Math.exp(-dt*10));
+      if(Math.abs(p.vz)>.1){
+        const delta=(p.vz<0?Math.PI:0)-p.rot;
+        p.rot+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*12));
+      }
+      p.animate(dt,Math.min(1,Math.abs(p.vz)/speed),3.1);
       const at=b.depth(p.z);
       const t=THREE.MathUtils.clamp((at-foot)/(landing-foot),0,1);
       p.y=THREE.MathUtils.lerp(levels[i],levels[i+1],t);
-      if((at>=landing+.39 && forward*b.dir>0)||(at<=foot-.42 && forward*b.dir<0)){
+      const show=i+(t>(this.shown===i ? .60 : .52)?1:0);
+      if(show!==this.shown)this.showRoom(b.site,show);
+      // Release onto flat ground even when the stick was let go or turned
+      // sideways at the final tread. Keep the landing clear of the rail.
+      if((at>=landing+.39 && along*b.dir>=0)||(at<=foot-.39 && along*b.dir<=0)){
+        p.vz=0;
         this.level=at>=landing?i+1:i;
-        if(Math.cos(yaw-g.stage.yaw)<0){
-          this.waitForTurn=Math.sign(g.input.y);
-          p.vx=p.vz=0;
-        }
         this.flight=-1;
         this.showRoom(b.site,this.level);
         if(!this.level){this.site=undefined;p.shopExit=undefined;}
@@ -218,13 +352,26 @@ export class ShopFloors {
   drawVisitors(chars:import('../gfx/characters').CharacterRenderer){
     const g=this.game;
     for(const [site,v] of this.visitors){
+      const building=this.buildings.get(site)!;
+      if(building.balcony.visible && Math.abs(g.player.x-building.center)<38)
+        v.diners(chars,this.elapsed);
       if(Math.abs(v.x-g.player.x)>42)continue;
-      if(this.site===site && this.flight<0 && Math.abs(v.y-g.player.y)>2.5)continue;
-      if(this.site!==site && v.y>2 && !this.buildings.get(site)?.shell.visible)continue;
+      // Only draw visitors on visible slabs or on a visible stair flight.
+      const y=v.y;
+      if(y>levels[1]+.001 && y<levels[2]-.001){
+        if(!building.flights[1]?.visible)continue;
+      }else if(y>=levels[2]-.001){
+        if(!building.shell.visible && !(this.site===site && this.shown===2))continue;
+      }else if(y>=levels[1]-.001){
+        if(!building.balcony.visible)continue;
+      }else if(y>0){
+        if(!building.flights[0].visible)continue;
+      }else if(this.site===site && this.shown>0)continue;
       v.draw(chars);
     }
   }
   update(seconds:number,dt=1/60,worldTime=seconds){
+    this.elapsed+=dt;
     const g=this.game,p=g.player;
     this.groundBlocks.length=0;
     for(const site of g.sites){
@@ -251,13 +398,22 @@ export class ShopFloors {
       visitor.update(worldTime);
       door?.update(g,dt,visitor);
       b.light(g.stage.night,worldTime);
-      b.balcony.visible=this.site!==site||this.level<2;
+      const under=p.y<4 && Math.abs(p.x-site.x0-b.width/2)<b.width/2+.35 && b.depth(p.z)>-.3 && b.depth(p.z)<site.depth+.4;
+      if(under)b.deckCutUntil=this.elapsed+.2;
+      b.balcony.visible=(this.site===site ? this.shown===1 : this.elapsed>=b.deckCutUntil);
       this.groundBlocks.push(b.footprint);
       const depth=b.depth(p.z);
       const inside=this.site===site || (p.x>site.x0-.25&&p.x<site.x0+b.width+.25&&depth>-.3&&depth<site.depth+.4);
+      if(inside)b.cutUntil=this.elapsed+.22;
       b.shell.visible=!inside;
-      b.flights[0].visible=this.site!==site||this.level<=1||this.flight===0;
-      if(b.flights[1]) b.flights[1].visible=this.site===site&&(this.level>0||this.flight===1);
+      if(b.takeaway)b.takeaway.visible=!!site.save.unlocked.takeaway;
+      b.flights[0].visible=this.site!==site||this.shown<=1;
+      if(b.flights[1]) b.flights[1].visible=b.shell.visible || (this.site===site&&(this.shown>0||this.flight===1));
+    }
+    if(this.shown===1 && this.site){
+      const bar=this.rooms[1].getObjectByName('back-wall')!;
+      const b=this.buildings.get(this.site)!;
+      bar.visible=b.depth(g.stage.camera.position.z)<this.site.depth-.4 || b.depth(p.z)<this.site.depth-4;
     }
     if(this.level===1&&this.flight<0) (this.rooms[1].getObjectByName('cinema-film') as CinemaFilm|undefined)?.update(seconds%48,0,true);
   }

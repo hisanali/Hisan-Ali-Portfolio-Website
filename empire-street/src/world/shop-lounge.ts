@@ -35,7 +35,9 @@ export function lounge(group:THREE.Group,b:Builder,site:Site){
   const id=site.def.id, [name,wall,items]=styles[id]??[site.def.name,site.theme.wallTrim,['coffee']];
   const oak=0xbd8050,gold=0xe8b76d,ink=0x202938,ivory=0xffebc6;
   const food=['burger','pizza','noodles','coffee','boba','icecream','bakery'].includes(id);
-  b.box(8,3.14,.18,wall,0,0,-3.4);
+  b.box(8,3.14,.18,0x614438,0,0,-3.4);
+  b.box(7.94,.15,.38,oak,0,3.06,-3.28);
+  b.box(7.9,.055,.31,gold,0,2.99,-3.26);
   for(let i=-8;i<=8;i++)b.box(.065,3.1,.09,food?oak:site.theme.accent,i*.46,0,-3.26);
   const sign=signMesh(name,site.theme.signBg,site.theme.signFg,3.9,.67);
   sign.name='lounge-sign';sign.position.set(0,2.78,-3.09);group.add(sign);
@@ -48,7 +50,17 @@ export function lounge(group:THREE.Group,b:Builder,site:Site){
     film.scale.y=.85;film.position.set(0,1.36,-3.04);group.add(film);
     for(const s of [-1,1])for(let j=0;j<4;j++)b.cyl(.1,.12,2.87,0x98253d,s*(2.48+j*.19),0,-3.12);
   }else if(food){
-    b.box(4.4,1,.54,wall,0,0,-2.91);
+    for(const side of [-1,1]){
+      const x=side*3.03;
+      b.box(1.38,2.47,.26,0x312c29,x,.25,-3.12);
+      for(let r=0;r<3;r++){
+        b.box(1.32,.066,.34,oak,x,.63+r*.67,-2.94);
+        for(let j=-1;j<=1;j++)product(r===1?'bottle':items[r%items.length],x+j*.4,.7+r*.67,-2.91,.75);
+      }
+    }
+    b.box(4.4,1,.54,0x1e5148,0,0,-2.91);
+    b.box(4.48,.075,.61,gold,0,.09,-2.91);
+    b.box(4.53,.05,.63,oak,0,.91,-2.91);
     b.box(4.56,.1,.67,ivory,0,.98,-2.91,{r:.045});
     for(let i=-6;i<=6;i++)b.box(.08,.88,.045,gold,.32*i,.05,-2.63);
     for(let i=-2;i<=2;i++){
@@ -59,8 +71,8 @@ export function lounge(group:THREE.Group,b:Builder,site:Site){
       }
     }
     if(id==='coffee'||id==='bakery')for(const side of [-1,1]){
-      b.cyl(.32,.32,.68,id==='coffee'?0xb66032:ivory,side*2.76,1.34,-3,{seg:12});
-      b.cyl(.18,.32,.24,gold,side*2.76,2.02,-3);
+      b.cyl(.32,.32,.68,id==='coffee'?0xb66032:ivory,side*1.7,1.34,-3,{seg:12});
+      b.cyl(.18,.32,.24,gold,side*1.7,2.02,-3);
     }
   }else if(id==='arcade'||id==='electronics'||id==='airport'){
     for(let i=-1;i<=1;i++){
@@ -95,16 +107,6 @@ export function lounge(group:THREE.Group,b:Builder,site:Site){
     }
   }
   for(const s of [-1,1]){
-    const x=s*1.68;
-    b.box(.64,.42,1.53,wall,x,0,.33,{r:.09});
-    b.box(.65,.15,1.53,id==='hotel'?ivory:site.theme.accent,x,.4,.33,{r:.07});
-    b.box(.15,.66,1.52,wall,x+s*.26,.46,.33,{r:.07});
-    for(const z of [-.38,1.04])b.box(.62,.27,.12,oak,x,.51,z,{r:.04});
-    if(food||id==='cinema'||id==='hotel'){
-      b.cyl(.06,.12,.62,ink,s*1.03,.02,.34);
-      b.cyl(.34,.34,.07,ivory,s*1.03,.64,.34,{seg:16});
-      product(items[s+1],s*1.03,.72,.34,.83);
-    }
     if(id==='fashion'||id==='mall'||id==='hotel'){
       b.cyl(.065,.17,1.75,gold,s*2.87,0,-3.02);
       b.cyl(.22,.35,.44,ivory,s*2.87,1.68,-3.02);

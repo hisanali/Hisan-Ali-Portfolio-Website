@@ -30,7 +30,7 @@ const WINTER_SUN = new THREE.Color(0xeef4ff);
 
 /** Where the camera stands: to the right of the player, to the left, or straight in front. */
 export type CameraView = 'chase' | 'right' | 'left' | 'straight';
-type CameraArea = 'shopFloor' | 'home' | 'street' | 'terminal' | 'scope';
+type CameraArea = 'home' | 'street' | 'terminal' | 'scope';
 export const VIEWS: { id: CameraView; name: string }[] = [
   { id: 'chase', name: 'Behind' },
   { id: 'left', name: 'Left' },
@@ -98,6 +98,7 @@ export class Stage {
   quality: 'auto' | 'low' | 'high' = 'auto';
   private ratio: number;
   private frameAvg = 16;
+  private steady30 = 0;
   private ratioTimer = 0;
   private shadowAge = Infinity;
   private cameraMoving = false;
@@ -111,16 +112,21 @@ export class Stage {
   chase = false;
   behind = false;
   private boom = 0;
+  private boomHold=0;
   private bearing = 0;
-  private stickYaw?: number;
 
-  // Keep a held direction in world space as the camera swings behind the walker.
-  walkYaw(x: number, y: number) {
-    if (!this.behind || Math.hypot(x,y) < .05) this.stickYaw = undefined;
-    else this.stickYaw ??= this.yaw;
-    return this.stickYaw ?? this.yaw;
+  private touchLook=false;
+  get manualLook(){return this.behind && (this.touchLook || this.coarse);}
+  useTouchLook(){this.touchLook=true;}
+  private orbitY=0;
+  private orbitX=0;
+  orbit(dx:number,dy:number){
+    const angle=-dx*.006;
+    this.yaw+=angle;
+    this.orbitX+=angle;
+    this.orbitY=THREE.MathUtils.clamp(this.orbitY+dy*.009,-1.1,4);
+
   }
-
   /** Weather, each eased between 0 and 1: cloud cover, rainfall and heat haze. */
   private cloud = 0;
   private wet = 0;
@@ -281,16 +287,14 @@ export class Stage {
 
   snapTo(x: number, z: number) {
     this.behind = false;
-    this.stickYaw = undefined;
     this.lead(this.focus, x, z);
     this.shadowAge = Infinity;
   }
 
-  followBehind(p: import('../world/actors').Player, dt: number, walls: import('../world/nav').AABB[], cars: import('../world/home-cars').HomeCars) {
+  followBehind(p: import('../world/actors').Player, dt: number, walls: import('../world/nav').AABB[], _cars: import('../world/home-cars').HomeCars) {
     const {x,y,z,rot} = p;
     const driving = !!p.carSeat;
     const first = !this.behind;
-    if (driving) this.stickYaw = undefined;
     this.behind = true;
     this.homeBlend = this.terminalBlend = 0;
     this.observingRunway = false;
@@ -298,7 +302,7 @@ export class Stage {
     this.zoomNow += (this.zoom-this.zoomNow)*(1-Math.exp(-dt*7));
     if (Math.abs(this.zoomNow-this.zoom)<.001) this.zoomNow=this.zoom;
     const framing=THREE.MathUtils.clamp((this.zoomNow-ZOOM_DEFAULT)/.32,-1,1.25);
-    const fov = (cam.aspect < 1 ? 65 : 56) + framing*6;
+    const fov = (cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6;
     if (first || cam.fov !== fov) {
       cam.fov = fov;
       cam.near = .14;
@@ -307,35 +311,59 @@ export class Stage {
       this.clearNear=31; this.clearFar=63;
       this.trafficViewRadius = 72;
     }
-    if (first || driving || p.passenger || Math.hypot(p.vx,p.vz) > .6) this.bearing = rot + Math.PI;
-    const delta = this.bearing - this.yaw;
+    // Walking direction must never steer the camera. A fixed screen basis
+    // keeps a held diagonal straight even as the character turns to face it.
+    const tracking=driving || p.cycling || p.passenger;
+    if(first || tracking)this.bearing=rot+Math.PI;
+    if(first || !tracking){this.orbitX=0;if(first)this.orbitY=0;}
+    const delta = !first && (this.manualLook || !tracking) ? 0 : this.bearing + this.orbitX - this.yaw;
     const turn = Math.atan2(Math.sin(delta),Math.cos(delta));
-    this.yaw += first ? turn : THREE.MathUtils.clamp(turn*(1-Math.exp(-dt*(driving?7:5))), -3.6*dt, 3.6*dt);
+    const bike=p.cycling||p.passenger;
+    const turnLimit=(bike?2.4:3.6)*dt;
+    this.yaw += first ? turn : THREE.MathUtils.clamp(turn*(1-Math.exp(-dt*(driving?7:bike?4:5))), -turnLimit, turnLimit);
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
     const large = driving && p.seatForward > 0;
-    const range = (large ? 10 : driving ? 7.6 : 4.4) * (1 + framing*(driving?.22:.32));
-    let clear = driving ? range : cars.cameraClearance(x,z,sx,sz,range);
+    const range = (large ? 10 : driving ? 7.6 : 5.55) * (1 + framing*(driving?.22:.32));
+    let clear = range;
     // Sweep the boom against expanded wall bounds, sliding up in tight spaces.
     const ix = 1/(sx || 1e-8), iz = 1/(sz || 1e-8);
     for (const w of walls) {
       if (w.x0>x+range+.2 || w.x1<x-range-.2 || w.z0>z+range+.2 || w.z1<z-range-.2) continue;
+      // The walking collision list includes bollards, chair legs and bins.
+      // These short props should never retract the camera like a building.
+      if(!driving && w.x1-w.x0<1.35 && w.z1-w.z0<1.35)continue;
       const a=(w.x0-x-.2)*ix, b=(w.x1-x+.2)*ix, c=(w.z0-z-.2)*iz, d=(w.z1-z+.2)*iz;
       const enter=Math.max(Math.min(a,b),Math.min(c,d));
       if (enter>0 && enter<clear && enter<=Math.min(Math.max(a,b),Math.max(c,d))) clear=enter;
     }
     // Rise smoothly past low obstacles instead of snapping to a top-down view.
-    this.boom += (clear-this.boom)*(first?1:1-Math.exp(-dt*(clear<this.boom?9:3)));
+    // A glancing contact with a kerb, parked car or pole must not repeatedly
+    // push the lens into the actor. Hold the closer framing briefly on release.
+    clear=Math.max(driving?1.2:1.85,clear);
+    if(first || clear<this.boom-.02)this.boomHold=.12;
+    else this.boomHold=Math.max(0,this.boomHold-dt);
+    if(first)this.boom=clear;
+    else if(clear<this.boom || !this.boomHold){
+      const change=(clear-this.boom)*(1-Math.exp(-dt*(clear<this.boom?8:3)));
+      this.boom+=THREE.MathUtils.clamp(change,-dt*6,dt*3);
+    }
     const flat=Math.max(.08,this.boom);
-    const lift=(large?5.7:driving?3.9:2.65) + framing*(framing>0 ? (driving?2:1.5) : (driving?.85:.52)) + .55*(range-flat);
-    this.cameraMoving = first || this.focus.x!==x || this.focus.z!==z || Math.abs(turn)>.001;
-    this.focus.set(x,0,z);
-    this.focusY += (y-this.focusY)*(first?1:1-Math.exp(-dt*8));
-    cam.position.set(x+sx*flat,this.focusY+lift,z+sz*flat);
+    const normalLift=this.orbitY+(large?5.7:driving?3.9:2.65) + framing*(framing>0 ? (driving?2:1.5) : (driving?.85:.52));
+    const aim=large?1.55:driving?1.05:1.48;
     const ahead=flat*.43;
-    const aim=large?1.55:driving?1.05:1;
+    // Moving past a post can shorten the boom, but cannot tilt a touch camera.
+    const lift=!driving || this.manualLook ? aim+(normalLift-aim)*flat/range : normalLift+.55*(range-flat);
+    this.cameraMoving = first || Math.hypot(this.focus.x-x,this.focus.z-z)>.001 || Math.abs(turn)>.001;
+    // Both wheels and the rider use the same world translation as the lens.
+    // Ease only rotation, never trail behind by a frame-dependent distance.
+    this.focus.x=x;
+    this.focus.z=z;
+    this.focusY += (y-this.focusY)*(first?1:1-Math.exp(-dt*8));
+    cam.position.set(this.focus.x+sx*flat,this.focusY+lift,this.focus.z+sz*flat);
+
     this.pitch=Math.atan2(lift-aim,flat+ahead);
-    cam.lookAt(x-sx*ahead,this.focusY+aim,z-sz*ahead);
+    cam.lookAt(this.focus.x-sx*ahead,this.focusY+aim,this.focus.z-sz*ahead);
     this.placeSun();
     this.fall(dt);
   }
@@ -344,14 +372,14 @@ export class Stage {
   private focusY = 0;
 
   follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
-    if (this.behind) { this.behind=false; this.stickYaw=undefined; this.place(); }
+    if (this.behind) { this.behind=false;  this.place(); }
     const k = 1 - Math.exp(-dt * 5.5);
     const centered = area === 'scope';
     const shop = area === 'terminal' ? 1 : 0;
     if (shop) this.windowYaw += (windowBearing - this.windowYaw) * (1 - Math.exp(-dt * 2.9));
     let rigChanged = this.observingRunway !== centered;
     this.observingRunway = centered;
-    const home = area === 'shopFloor' ? (this.camera.aspect < 1 ? .57 : .83) : area === 'home' ? 1 : 0;
+    const home = area === 'home' ? 1 : 0;
     if (this.homeBlend !== home) {
       this.homeBlend += (home - this.homeBlend) * k;
       if (Math.abs(home - this.homeBlend) < .004) this.homeBlend = home;
@@ -369,11 +397,7 @@ export class Stage {
       rigChanged = true;
     }
     if (rigChanged) this.place();
-    if (area==='shopFloor' && windowBearing) {
-      this.yaw=this.streetYaw+windowBearing;
-      this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
-      this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
-    } else if (this.terminalBlend > 0) {
+    if (this.terminalBlend > 0) {
       // Orbit around the shopper at the same distance. The thumbstick uses this same yaw.
       this.yaw = THREE.MathUtils.lerp(this.streetYaw, this.windowYaw + .08 * this.streetYaw, this.terminalBlend);
       this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
@@ -516,8 +540,38 @@ export class Stage {
     setCarShadowLight(SUN_DIR, this.sun.intensity);
   }
 
+  // Only cut away a vehicle that actually intersects the camera-to-rider
+  // segment. Restore visibility before the next simulation or hit test.
+  private cutaways:THREE.Mesh[]=[];
+  private sight=new THREE.Line3();
+  private inverse=new THREE.Matrix4();
+  private ray=new THREE.Ray();
+  private hit=new THREE.Vector3();
+  private bounds=new THREE.Box3();
+  cutVehicle(mesh:THREE.Mesh,p:THREE.Vector3Like){
+    if(!mesh.visible || Math.abs(mesh.position.x-p.x)>14 || Math.abs(mesh.position.z-p.z)>14)return false;
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    mesh.updateWorldMatrix(true,false);
+    this.inverse.copy(mesh.matrixWorld).invert();
+    this.sight.start.set(p.x,p.y+1.04,p.z).applyMatrix4(this.inverse);
+    this.sight.end.copy(this.camera.position).applyMatrix4(this.inverse);
+    this.bounds.copy(mesh.geometry.boundingBox!).expandByScalar(.22);
+    this.ray.origin.copy(this.sight.start);
+    this.sight.delta(this.ray.direction).normalize();
+    if(!this.bounds.containsPoint(this.sight.end) &&
+      (!this.ray.intersectBox(this.bounds,this.hit) || this.hit.distanceToSquared(this.sight.start)>this.sight.distanceSq()))return false;
+    this.cutaways.push(mesh);
+    mesh.visible=false;
+    return true;
+  }
+
   render(frameMs: number, dt: number) {
     this.frameAvg += (Math.min(100, frameMs) - this.frameAvg) * 0.05;
+    // A paced 30 Hz browser keeps delivering 33 ms frames even at the
+    // lowest resolution. Distinguish that cadence from missed deadlines.
+    this.steady30=THREE.MathUtils.clamp(this.steady30+
+      (Math.abs(frameMs-1000/30)<2.5 ? 1 : -5),0,30);
+    const paced30=this.steady30>=18 && this.frameAvg<36;
     this.ratioTimer += dt;
     this.raiseHold -= dt;
     // Under load, reuse the last shadow map between updates. Movement and input still run every frame.
@@ -525,7 +579,8 @@ export class Stage {
     this.shadowAge += frameMs;
     // Resume full-rate shadows only after the renderer has sustained enough headroom.
     // Otherwise every cheap frame around the threshold can trigger another expensive one.
-    if (this.quality !== 'auto' || this.frameAvg < 17.5) shadow.autoUpdate = true;
+    if (this.quality !== 'auto') shadow.autoUpdate = true;
+    else if(paced30 || this.frameAvg < 17.5) shadow.autoUpdate=true;
     else if (this.frameAvg > 21) shadow.autoUpdate = false;
     if (shadow.autoUpdate || this.shadowAge >= 1000 / 15 || !shadow.map) {
       shadow.needsUpdate = true;
@@ -534,7 +589,7 @@ export class Stage {
     if (this.ratioTimer > 1.5 && this.quality === 'auto') {
       this.ratioTimer = 0;
       let next = this.ratio;
-      if (this.frameAvg > 25 && this.ratio > 0.7) {
+      if (!paced30 && this.frameAvg > 25 && this.ratio > 0.7) {
         const target = Math.min(this.ratio - 0.1, this.ratio * Math.sqrt(18 / this.frameAvg));
         next = Math.max(0.7, Math.round(target * 10) / 10);
         this.drops++;
@@ -548,7 +603,11 @@ export class Stage {
         this.renderer.setPixelRatio(next);
       }
     }
-    this.renderer.render(this.scene, this.camera);
+    try {this.renderer.render(this.scene, this.camera);}
+    finally {
+      for(const mesh of this.cutaways)mesh.visible=true;
+      this.cutaways.length=0;
+    }
   }
 
   get pixelRatio() { return this.ratio; }
@@ -561,9 +620,10 @@ export class Stage {
   setQuality(q: 'auto' | 'low' | 'high') {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
-    this.maxRatio = q === 'low' ? Math.min(dpr, 1.25) : q === 'high' ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
+    const budget=Math.sqrt(2400000/(Math.max(1,this.width)*Math.max(1,this.height)));
+    this.maxRatio = q === 'low' ? Math.min(dpr, 1.25) : q === 'high' ? Math.min(dpr, 2.5) : Math.min(dpr, 2,Math.max(.85,budget));
     this.sun.castShadow = q !== 'low';
-    const size = q === 'high' || !this.coarse ? 2048 : 1024;
+    const size = q === 'high' ? 2048 : this.coarse ? 1024 : 1536;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.setScalar(size);
       this.sun.shadow.map?.dispose();
@@ -574,6 +634,7 @@ export class Stage {
     this.ratio = q === 'auto' && this.coarse ? Math.min(1.5, this.maxRatio) : this.maxRatio;
     this.shadowAge = Infinity;
     this.frameAvg = 16;
+    this.steady30=0;
     this.ratioTimer = 0;
     if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio);
   }

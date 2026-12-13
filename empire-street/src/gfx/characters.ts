@@ -421,6 +421,7 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
 }
 
 export interface Pose {
+  run?:number;
   /** Walk cycle phase in radians. It keeps running slowly while standing, which drives the idle sway. */
   phase: number;
   /** 0 = standing still, 1 = full stride. */
@@ -520,6 +521,28 @@ export class CharacterRenderer {
     mesh.count = i + 1;
   }
 
+  drawBike(x:number,y:number,z:number,ry:number,sc:number,
+    pose:Pick<Pose,'bank'|'brakeLight'|'wheel'|'pedal'|'steer'>,parked=false){
+    root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
+    this.add('bicycle', 0xffffff, root);
+    xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
+    joint.scale(s.set(.096, .034, .018));
+    this.add('bikeLamp', 0xb32d29, joint, pose.brakeLight);
+    const spin = pose.wheel ?? pose.pedal! * 2;
+    xform(joint, root, 0, WHEEL_HEIGHT, AXLES[0], spin, 0, 0);
+    this.add('bikeWheel', 0xffffff, joint);
+    xform(joint, root, 0, 0, STEER_Z, 0, pose.steer ?? 0, 0);
+    this.add('bikeFork', 0xffffff, joint);
+    xform(lower, joint, 0, FRONT_LAMP.y, FRONT_LAMP.z - STEER_Z, 0, 0, 0);
+    if(!parked)aimBicycleLight(lower);
+    lower.scale(s.set(.065, .065, .022));
+    this.add('bikeLamp', 0xffe8bf, lower);
+    xform(lower, joint, 0, WHEEL_HEIGHT, AXLES[1] - STEER_Z, spin, 0, 0);
+    this.add('bikeWheel', 0xffffff, lower);
+    xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
+    this.add('bikeCrank', 0xffffff, joint);
+  }
+
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3, leftHand?: THREE.Vector3) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
     this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
@@ -532,6 +555,7 @@ export class CharacterRenderer {
     }
     const sc = look.scale;
     const st = pose.stride;
+    const run=pose.run??0;
     const sw = Math.sin(pose.phase);
     const cw = Math.cos(pose.phase);
     const still = 1 - st;
@@ -544,7 +568,7 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
-    const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? 0.016 : 0.06;
+    const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
     const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
@@ -557,24 +581,7 @@ export class CharacterRenderer {
       xform(root, root, 0, -HIP, 0, 0, 0, 0);
     }
     if (cycling) {
-      root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
-      this.add('bicycle', 0xffffff, root);
-      xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
-      joint.scale(s.set(.096, .034, .018));
-      this.add('bikeLamp', 0xb32d29, joint, pose.brakeLight);
-      const spin = pose.wheel ?? pose.pedal! * 2;
-      xform(joint, root, 0, WHEEL_HEIGHT, AXLES[0], spin, 0, 0);
-      this.add('bikeWheel', 0xffffff, joint);
-      xform(joint, root, 0, 0, STEER_Z, 0, pose.steer ?? 0, 0);
-      this.add('bikeFork', 0xffffff, joint);
-      xform(lower, joint, 0, FRONT_LAMP.y, FRONT_LAMP.z - STEER_Z, 0, 0, 0);
-      aimBicycleLight(lower);
-      lower.scale(s.set(.065, .065, .022));
-      this.add('bikeLamp', 0xffe8bf, lower);
-      xform(lower, joint, 0, WHEEL_HEIGHT, AXLES[1] - STEER_Z, spin, 0, 0);
-      this.add('bikeWheel', 0xffffff, lower);
-      xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
-      this.add('bikeCrank', 0xffffff, joint);
+      this.drawBike(x,y,z,ry,sc,pose);
       xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
     }
     if (pose.gymTowel) this.add('gymTowel', 0xffffff, body);
@@ -589,8 +596,8 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11) + reach * 0.24;
-    const twist = sitting || pose.carrying ? 0 : -sw * 0.16 * st;
+    const lean = pose.wiping ? 0.34 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const twist = sitting || pose.carrying ? 0 : -sw * 0.075 * st;
     xform(body, root, 0, HIP, 0, lean, twist, 0);
     const cut = look.attire;
     if (!pose.lying) {
@@ -611,7 +618,7 @@ export class CharacterRenderer {
 
     // ---- head: nods with each step, looks around when idle ----
     let glance = Math.sin(pose.phase * 0.23 + own) * 0.4 * still;
-    let nod = -lean * 0.6 + Math.abs(sw) * 0.05 * st;
+    let nod = -lean * 0.6 + sw * sw * 0.015 * st;
     if (pose.water) { glance = .16 * sw; nod = pose.water === 'swim' ? -.70*st : -.1; }
     else if (riding) { glance = 0; nod = -0.3; }
     else if (sitting) { glance = Math.sin(pose.phase * 0.31 + own) * 0.22; nod = 0.1 + Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.14; }
@@ -668,15 +675,22 @@ export class CharacterRenderer {
         knee = 1.42 + Math.sin(pose.phase * 0.5 + own + side) * 0.12;
       } else {
         // The left leg leads while the cycle is in its first half, the right in the second.
-        const f = -side * sw;
-        const lift = Math.max(0, -side * cw);
-        thigh = -0.62 * f * st - 0.2 * lift * st;
-        knee = (0.08 + 1.05 * lift + 0.18 * Math.max(0, -f)) * st;
+        // Keep the support ankle on the ground while the other foot swings.
+        const swing=Math.max(0,-side*cw);
+        const forward=-side*sw*(.145+.065*run)*st;
+        const down=2*THIGH+drop-(.105+.065*run)*swing*swing*st;
+        const bend=Math.acos(Math.min(1,Math.hypot(forward,down)/(2*THIGH)));
+        thigh=-Math.atan2(forward,down)-bend;
+        knee=2*bend;
       }
       xform(joint, root, side * HIP_X, HIP, 0, thigh, pose.groundSit ? side * .62 : 0, pose.groundSit ? side * .32 : 0);
       this.add('legU', thighColor, joint);
       xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
       this.add('legL', shinColor, lower);
+      if(!sitting && !pose.water){
+        xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
+        xform(lower,joint,0,THIGH,0,0,0,0);
+      }
       this.add('shoe', shoes, lower);
     }
 

@@ -4,6 +4,7 @@ import { raisedTitle, type LetterStyle } from './shop-letters';
 
 // Sign painters work in the same coordinate system as the cut metal or timber behind the paint.
 const W = 640, H = 176;
+export const SIGN_ASPECT=W/H;
 type Style = 'diner' | 'crest' | 'awning' | 'speed' | 'deco' | 'marquee' | 'works' | 'ribbon';
 type Design = { style: Style; mark: string };
 const designs: Record<string, Design> = {
