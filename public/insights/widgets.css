@@ -607,3 +607,38 @@ body[data-mode="login"] { background: var(--bg); font-family: Geist, system-ui, 
 
 body[data-mode="login"] .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .receipt-strip > a, .receipt-strip > a b, .receipt-strip > a span { color: #fff !important; background-color: var(--w-black); } .receipt-strip > a b, .receipt-strip > a span { background: none; }
+
+/* ---- Overview top: range chips, custom dates, phone header ---- */
+.range-chips { display: flex; gap: 8px; margin: -6px 0 16px; overflow-x: auto; scrollbar-width: none; }
+.range-chips::-webkit-scrollbar { display: none; }
+.range-chips button { flex: none; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--panel); color: var(--ink); font: 600 14px Geist, sans-serif; cursor: pointer; }
+.range-chips button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+.range-dialog { width: min(420px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 24px; background: var(--panel); color: var(--ink); }
+.range-dialog::backdrop { background: #0f111580; }
+.range-dialog h2 { margin: 0 0 14px; font: 800 22px var(--display); text-transform: none; letter-spacing: -0.01em; }
+.range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.range-fields label { display: flex; flex-direction: column; gap: 6px; font: 600 13px Geist, sans-serif; color: var(--muted); }
+.range-fields input { min-height: 46px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--well); color: var(--ink); font: 600 15px Geist, sans-serif; }
+.range-error { margin: 10px 0 0; color: #c2410c; font-size: 14px; }
+.range-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.range-actions button { min-height: 44px; padding: 0 20px; border-radius: 999px; }
+@media (max-width: 880px) {
+  /* Header scrolls away with the page instead of floating over the tiles; a solid strip covers the status bar. */
+  #sidebar, .workspace #sidebar { position: relative; inset: auto; width: auto; max-width: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; }
+  body::before { content: ''; position: fixed; z-index: 30; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
+  .page-head { flex-wrap: nowrap; margin: 2px 0 12px; }
+  .page-head h1 { font-size: 30px; }
+  .page-actions { flex: none; gap: 6px; }
+  .page-actions .icon-pill, .page-actions .primary { width: 40px; height: 40px; min-height: 40px; padding: 0; }
+  .range-chips { margin: 0 -14px 14px; padding: 0 14px; }
+  /* Phone order: live strip, visitors + Google side by side, enquiries, searches, quotes. */
+  .w-live { order: -1; grid-column: 1 / -1; min-height: 0; padding: 14px 16px; }
+  .w-live .w-head { display: none; }
+  .w-live .w-number { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0; }
+  .w-live .w-number small { margin: 0; }
+  .w-live .w-number strong { font-size: 30px; }
+  .w-live .w-number::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--w-green); flex: none; }
+  .w-live .w-number small::before { content: 'on site now · '; }
+  .w-visitors, .w-google { grid-column: span 1; }
+  .w-quotes { grid-column: 1 / -1; }
+}

@@ -1415,15 +1415,23 @@ var contacts = ["lead_whatsapp", "lead_email", "lead_phone"];
 var trackedEvents = [...contacts, "lead_form", "cta_contact", "file_download", "share"];
 var countryCodes = { OM: "omn", AE: "are", SA: "sau", QA: "qat", KW: "kwt", BH: "bhr", IN: "ind" };
 var periodOptions = [7, 28, 90, 180, 365];
+var muscatToday = (now = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Muscat", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+function validThrough(value) {
+  if (value === null) return void 0;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value > muscatToday() || value < "2000-01-01") throw new Error("Invalid end date.");
+  if ((/* @__PURE__ */ new Date(value + "T12:00:00Z")).toISOString().slice(0, 10) !== value) throw new Error("Invalid end date.");
+  return value;
+}
+var validDays = (days) => Number.isInteger(days) && days >= 1 && days <= 400;
 function filtersFrom(url) {
   const days = Number(url.searchParams.get("days") || 28), country = url.searchParams.get("country") || "", device = url.searchParams.get("device") || "";
-  if (!periodOptions.includes(days) || country && !Object.prototype.hasOwnProperty.call(countryCodes, country) || !["", "desktop", "mobile", "tablet"].includes(device)) throw new Error("Invalid report filters.");
-  return { days, country, device };
+  const through = validThrough(url.searchParams.get("through"));
+  if (!(periodOptions.includes(days) || through && validDays(days)) || country && !Object.prototype.hasOwnProperty.call(countryCodes, country) || !["", "desktop", "mobile", "tablet"].includes(device)) throw new Error("Invalid report filters.");
+  return through ? { days, country, device, through } : { days, country, device };
 }
-function periods(days, delay, now = /* @__PURE__ */ new Date()) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Muscat", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-  const end = /* @__PURE__ */ new Date(today + "T00:00:00Z");
-  end.setUTCDate(end.getUTCDate() - delay);
+function periods(days, delay, now = /* @__PURE__ */ new Date(), through) {
+  const end = /* @__PURE__ */ new Date((through || muscatToday(now)) + "T00:00:00Z");
+  if (!through) end.setUTCDate(end.getUTCDate() - delay);
   const shift = (value, amount) => {
     const result = new Date(value);
     result.setUTCDate(result.getUTCDate() + amount);
@@ -1542,7 +1550,7 @@ async function limited(jobs, concurrency = 3) {
   return results;
 }
 async function loadReports(accessToken, filters, summaryOnly = false) {
-  const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
+  const config = configuration(), gaPeriod = periods(filters.days, 1, /* @__PURE__ */ new Date(), filters.through), searchPeriod = periods(filters.days, 3, /* @__PURE__ */ new Date(), filters.through);
   const deadline = AbortSignal.timeout(42e3);
   const gaDefinitions = summaryOnly ? definitions.filter((item) => ["summary", "previous", "daily", "channels"].includes(item.id)) : definitions;
   const gaWork = limited(gaDefinitions.map((definition) => async () => [definition.id, await safe(async () => gaRows(await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${config.property}:runReport`, gaRequest(definition, filters, gaPeriod), accessToken, deadline)))]), 4);
@@ -1812,7 +1820,9 @@ function overviewShell(mode) {
   ).join("");
   const metric = (key, label, report) => `<a class="signal-metric" data-investigate href="${reportHref(report, demo)}"><span>${label} <i data-ui-arrow="chevron-right" aria-hidden="true"></i></span><strong data-google="${key}">\u2014</strong><small data-change="${key}"></small></a>`;
   return workspaceStart(mode, "overview") + `
-<div class="page-head"><h1>Overview</h1><div class="page-actions"><label><span class="sr">Reporting period</span><select id="report-days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label><button class="icon-pill" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i></button><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 4v12M4 10h12"/></svg><span>Enquiry</span></button></div></div>
+<div class="page-head"><h1>Overview</h1><div class="page-actions"><button class="icon-pill" id="refresh-overview" aria-label="Refresh overview"><i data-icon="refresh"></i></button><button type="button" class="primary" id="add-enquiry" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 4v12M4 10h12"/></svg><span>Enquiry</span></button></div></div>
+<dialog id="range-dialog" class="range-dialog" aria-labelledby="range-title"><form id="range-form" method="dialog"><h2 id="range-title">Custom dates</h2><div class="range-fields"><label>From<input type="date" id="range-from" required></label><label>To<input type="date" id="range-to" required></label></div><p id="range-error" class="range-error" role="alert" hidden></p><div class="range-actions"><button type="button" class="secondary" id="range-cancel">Cancel</button><button type="submit" class="primary">Show</button></div></form></dialog>
+<div class="range-chips" role="group" aria-label="Reporting period"><button type="button" data-range="today" aria-pressed="false">Today</button><button type="button" data-range="7" aria-pressed="false">7 days</button><button type="button" data-range="28" aria-pressed="false">28 days</button><button type="button" data-range="month" aria-pressed="false">This month</button><button type="button" data-range="lastmonth" aria-pressed="false">Last month</button><button type="button" data-range="90" aria-pressed="false">90 days</button><button type="button" data-range="custom" aria-pressed="false">Custom</button></div>
 <p id="enquiry-saved" role="status" hidden>Enquiry saved. <a id="open-saved">Open enquiry</a></p>
 <dialog id="capture-dialog" aria-labelledby="capture-title"><form id="capture-form">
 <header><h2 id="capture-title">New enquiry</h2><button type="button" id="capture-close" aria-label="Close new enquiry"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
@@ -2220,7 +2230,7 @@ Object.assign(contentPaths, {
 });
 function contentPeriod(url) {
   const days = Number(url.searchParams.get("days") ?? 28), through = url.searchParams.get("through") ?? muscatDate();
-  if (![7, 28, 90].includes(days) || !/^\d{4}-\d{2}-\d{2}$/.test(through) || through > muscatDate() || through < "2000-01-01")
+  if (!([7, 28, 90].includes(days) || url.searchParams.has("through") && Number.isInteger(days) && days >= 1 && days <= 400) || !/^\d{4}-\d{2}-\d{2}$/.test(through) || through > muscatDate() || through < "2000-01-01")
     throw new Error("Invalid content period.");
   const end = /* @__PURE__ */ new Date(through + "T12:00:00Z");
   if (!Number.isFinite(end.getTime()) || end.toISOString().slice(0, 10) !== through)
@@ -2451,7 +2461,7 @@ function contentShell(mode) {
 // app/insights/demo.ts
 var countryNames = { OM: "Oman", AE: "United Arab Emirates", SA: "Saudi Arabia", QA: "Qatar", KW: "Kuwait", BH: "Bahrain", IN: "India" };
 function demoReports(filters) {
-  const ga = periods(filters.days, 1), search = periods(filters.days, 3);
+  const ga = periods(filters.days, 1, /* @__PURE__ */ new Date(), filters.through), search = periods(filters.days, 3, /* @__PURE__ */ new Date(), filters.through);
   const scale = (filters.country ? 0.57 : 1) * (filters.device ? 0.64 : 1);
   const daily = Array.from({ length: filters.days }, (_, i) => {
     const date = /* @__PURE__ */ new Date(ga.startDate + "T00:00:00Z");
@@ -2616,7 +2626,7 @@ function inboxShell(mode, followups = false, scope, mail = false) {
     ...demo ? { demo: "1" } : {}
   }) : "";
   return workspaceStart(mode, followups ? "followups" : "enquiries") + `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Today" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? "Overview" : scopeName || "Content") + "</a> \xB7 " + (scope.report ? escaped(scopeName || "") + " \xB7 " : "") + scope.start + " \u2013 " + scope.end + " \xB7 Muscat</p>" : ""}
 <div class="heading"><div><h1>${followups ? "Follow-ups" : "Enquiries"}</h1><p id="count" role="status">Loading enquiries\u2026</p></div><button type="button" id="refresh" class="icon-pill" aria-label="Refresh"><i data-icon="refresh"></i></button></div>
 ${followups ? "" : `<div class="counters" aria-label="Enquiry counters"><button type="button" class="counter c-orange" data-filter="needs-reply"><span>To reply</span><b data-count="needs-reply">\u2013</b></button><button type="button" class="counter c-yellow" data-filter="due"><span>Follow-ups due</span><b data-count="due">\u2013</b></button><button type="button" class="counter c-black" data-filter="quotes"><span>Quoted</span><b data-count="quotes">\u2013</b></button></div>`}
 <p id="warning" role="status" hidden></p>
@@ -3068,7 +3078,7 @@ function redirect(path, cookies = []) {
 }
 function returnQuery(url) {
   const selection = new URLSearchParams();
-  for (const key of ["view", "report", "item", "source", "section", "days", "through", "filter", "visit", "receipt", "queue"]) {
+  for (const key of ["view", "report", "item", "source", "section", "days", "through", "range", "from", "to", "filter", "visit", "receipt", "queue"]) {
     const value = url.searchParams.get(key);
     if (value && value.length <= 240) selection.set(key, value);
   }

@@ -97,7 +97,7 @@ export function contentPeriod(url: URL) {
   const days = Number(url.searchParams.get('days') ?? 28),
     through = url.searchParams.get('through') ?? muscatDate();
   if (
-    ![7, 28, 90].includes(days) ||
+    !([7, 28, 90].includes(days) || (url.searchParams.has('through') && Number.isInteger(days) && days >= 1 && days <= 400)) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(through) ||
     through > muscatDate() ||
     through < '2000-01-01'

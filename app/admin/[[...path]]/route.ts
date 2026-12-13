@@ -40,7 +40,7 @@ function redirect(path: string, cookies: string[] = []) {
 function returnQuery(url: URL) {
   // Always return to /admin/. Carry only workspace selections through the OAuth round trip.
   const selection = new URLSearchParams();
-  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'filter', 'visit', 'receipt', 'queue']) {
+  for (const key of ['view', 'report', 'item', 'source', 'section', 'days', 'through', 'range', 'from', 'to', 'filter', 'visit', 'receipt', 'queue']) {
     const value = url.searchParams.get(key);
     if (value && value.length <= 240) selection.set(key, value);
   }
