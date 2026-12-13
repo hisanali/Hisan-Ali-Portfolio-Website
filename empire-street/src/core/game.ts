@@ -222,7 +222,7 @@ export class Game {
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
-    this.shopFloors = new ShopFloors(this,floatLayer);
+    this.shopFloors = new ShopFloors(this);
     this.wheelRide = new SunsetWheel(this.stage.scene,this.street.obstacles);
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
@@ -1022,7 +1022,7 @@ export class Game {
     this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
-    if (this.shopFloors.exit()) this.shopFloors.go(0);
+    this.shopFloors.leaveForTravel();
     this.home.leave();
     const benches = siteId === 'beach-benches';
     let landmark: { x: number; z: number } | undefined;
@@ -1487,6 +1487,7 @@ export class Game {
     const x = p.x, z = p.z;
     p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),this.stage.walkYaw(this.input.x,this.input.y),this.street.vehiclesNear(p));
     if (!p.passenger && this.home.level === 'ground') {
+      this.shopFloors.keepClear(p);
       this.homeCars.pushWalker(p);
       this.railway.clearWalker(p);
       this.boating.clearWalker(p, x, z);
@@ -1848,7 +1849,7 @@ export class Game {
       stage.follow(this.player.x+.45,this.player.z,dt,this.player.y+.32,'home');
     } else if (this.shopFloors.exit()) {
       const center=this.shopFloors.focus()!;
-      stage.follow(center.x,center.z,dt,center.y+.35,'shopFloor');
+      stage.follow(center.x,center.z,dt,center.y+.35,'shopFloor',this.shopFloors.reversed ? Math.PI : 0);
     } else if (this.player.cabin) {
       const c=this.player.cabin;
       stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
@@ -1867,6 +1868,7 @@ export class Game {
       stage.followBehind(this.player, dt, this.playerObstacles(), this.homeCars);
     } else stage.follow(this.player.x, this.player.z, dt, this.player.y);
     stage.camera.updateMatrixWorld();
+    this.shopFloors.visibility();
     beginBicycleLights();
     this.chars.begin(stage.camera);
     this.bubbles.begin();

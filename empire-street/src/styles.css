@@ -471,9 +471,6 @@ body .journey-privacy {
 .west-trips small { font-size:12px; margin-top:4px; color:#ffe9bc }
 .west-trips button:before { content:''; position:absolute; right:-17px; top:-32px; width:74px; height:74px; border-radius:50%; border:4px solid #ffdf9140; background:repeating-conic-gradient(#ffdf9133 0 4deg,transparent 4deg 30deg) }
 .west-trips button+button:before { border:0; border-radius:6px; transform:rotate(45deg); background:#a2d4ad30; top:18px; box-shadow:-20px 28px #a2d4ad20 }
-.shop-lift:not([hidden]) { position:absolute; left:50%; bottom:max(22px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:6px; padding:5px; background:#fff9ec; border-radius:20px; box-shadow:0 4px 18px #261d2940; pointer-events:auto }
-.shop-lift button { padding:12px 16px; border-radius:16px; background:#226459; color:white; font:800 14px var(--font); white-space:nowrap }
-.shop-lift button+button { background:#39384d }
 
 /* Keep travel and management together, clear of the centre interaction button. */
 .hud .side {

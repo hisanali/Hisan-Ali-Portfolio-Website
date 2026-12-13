@@ -369,7 +369,11 @@ export class Stage {
       rigChanged = true;
     }
     if (rigChanged) this.place();
-    if (this.terminalBlend > 0) {
+    if (area==='shopFloor' && windowBearing) {
+      this.yaw=this.streetYaw+windowBearing;
+      this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
+      this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
+    } else if (this.terminalBlend > 0) {
       // Orbit around the shopper at the same distance. The thumbstick uses this same yaw.
       this.yaw = THREE.MathUtils.lerp(this.streetYaw, this.windowYaw + .08 * this.streetYaw, this.terminalBlend);
       this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
