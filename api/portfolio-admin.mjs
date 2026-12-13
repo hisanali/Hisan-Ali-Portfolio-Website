@@ -1337,7 +1337,7 @@ function responseHeaders(contentType = "application/json; charset=utf-8") {
 var escapeHtml = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function accountMenu(demo) {
   const suffix = demo ? "&amp;demo=1" : "";
-  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/portrait-sm.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=settings${suffix}">Settings</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
+  return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/avatar.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=settings${suffix}">Settings</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
 }
 
 // app/insights/workspace-shell.ts
