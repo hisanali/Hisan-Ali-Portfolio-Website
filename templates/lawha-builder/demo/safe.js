@@ -23,7 +23,7 @@
     if (typeof v === 'number') return isFinite(v) ? v : 0;
     if (typeof v === 'string') {
       if (NUMS[key]) return Number(v) || 0;
-      if (key === 'accent' || key === 'background') return /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+      if (key === 'accent' || key === 'background' || key === 'backgroundSecond') return /^#[0-9a-f]{6}$/i.test(v) ? v : null;
       if (WORDS[key]) return WORD.test(v) ? v : '';
       if (LINKS[key]) return TARGET.test(v) || LINK.test(v) ? v.slice(0, 600) : '#';
       if (key === 'alt') return v.slice(0, 200).replace(/[<>"]/g, '');

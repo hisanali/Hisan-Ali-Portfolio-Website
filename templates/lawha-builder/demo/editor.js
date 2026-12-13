@@ -1300,6 +1300,10 @@
       '<div class="bg-custom"' + (custom ? '' : ' hidden') + '><label>Custom <input id="bg-picker" type="color" value="' + current + '"></label>' +
       '<input id="bg-hex" aria-label="Background hex" type="text" spellcheck="false" value="' + current + '">' +
       '<button type="button" class="btn2" data-bg-reset>Reset</button></div></div>';
+    design += '<div class="field"><h3>Background effect</h3><div class="seg bg-effects" role="radiogroup" aria-label="Background effect">' +
+      [['solid','Solid'],['gradient','Gradient'],['image','Image']].map(function (v) { return '<button type="button" role="radio" data-bg-kind="' + v[0] + '" aria-checked="' + ((s.backgroundKind || 'solid') === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+      (s.backgroundKind === 'gradient' ? '<label class="bg-effect-field">Second colour <input type="color" id="bg-second" value="' + (/^#[a-f0-9]{6}$/i.test(s.backgroundSecond || '') ? s.backgroundSecond : '#284c68') + '"></label>' : '') +
+      (s.backgroundKind === 'image' ? '<div class="bg-image-tools"><button type="button" class="btn2" data-bg-image="upload">Upload image</button><button type="button" class="btn2" data-bg-image="sample">Use sample</button>' + (s.backgroundPic ? '<button type="button" class="btn2" data-bg-image="clear">Remove</button>' : '') + '</div><label class="bg-effect-field">Overlay <input type="range" id="bg-overlay" min="0" max="90" step="5" value="' + (s.backgroundOverlay == null ? 55 : s.backgroundOverlay) + '"><output>' + (s.backgroundOverlay == null ? 55 : s.backgroundOverlay) + '%</output></label>' : '') + '</div>';
     design += '<div class="field"><h3>Typography</h3>' +
       '<label class="type-control">Headings <input type="range" data-type-size="headingSize" min="80" max="140" step="5" value="' + (s.headingSize || 100) + '"><output>' + (s.headingSize || 100) + '%</output></label>' +
       '<label class="type-control">Body text <input type="range" data-type-size="bodySize" min="85" max="125" step="5" value="' + (s.bodySize || 100) + '"><output>' + (s.bodySize || 100) + '%</output></label>' +
@@ -1347,6 +1351,8 @@
     var b = e.target.closest('button'), s = sel && byId(sel); if (!b || !s) return;
     var id = sel, D = b.dataset, p = s.props, q = null;
     if (D.settings) return switchSettings(D.settings);
+    if (D.bgKind) { s.backgroundKind = D.bgKind; if (D.bgKind === 'image' && !s.backgroundPic) s.backgroundPic = B.samplePicture('courtyard'); commit(); render(); return; }
+    if (D.bgImage) { if (D.bgImage === 'upload') pick(function (file) { setPic(id, 'backgroundPic', file); }); else { if (D.bgImage === 'sample') s.backgroundPic = B.samplePicture('courtyard'); else delete s.backgroundPic; commit(); render(); } return; }
     if (D.typeReset !== undefined) { delete s.headingSize; delete s.bodySize; commit(); render(); return; }
     if (D.editCopy !== undefined) {
       var field = $$('[data-edit]', secEl(id))[Number(D.editCopy)];
@@ -1370,7 +1376,7 @@
       $('#bg-hex').select();
     }
     else if (D.bgReset !== undefined || D.k === 'tone') {
-      delete s.background;
+      delete s.background; s.backgroundKind = 'solid';
       if (D.k === 'tone') s.tone = D.v;
       q = '[data-k="tone"][data-v="' + s.tone + '"]';
       commit(); render();
@@ -1419,6 +1425,8 @@
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
+    if (t.id === 'bg-second') { s.backgroundSecond = t.value; soon(); draw(); return; }
+    if (t.id === 'bg-overlay') { s.backgroundOverlay = Number(t.value); t.nextElementSibling.value = t.value + '%'; soon(); draw(); return; }
     if (t.matches('[data-type-size]')) { s[t.dataset.typeSize] = Number(t.value); t.nextElementSibling.value = t.value + '%'; soon(); draw(); return; }
     if (t.matches('#bg-picker, #bg-hex')) {
       var hex = t.value.trim().toLowerCase().replace(/^#/, '');

@@ -476,3 +476,9 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
 .type-control { display:grid; grid-template-columns:1fr auto; gap:4px 10px; margin:12px 0; font-size:13px; }
 .type-control input { grid-column:1 / -1; width:100%; accent-color:var(--ui-accent); }
 .type-control output { color:var(--soft); }
+.bg-effects { margin-top:8px; }
+.bg-effect-field { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; }
+.bg-effect-field input[type=range] { flex:1; min-width:0; accent-color:var(--ui-accent); }
+.bg-effect-field output { width:33px; text-align:right; }
+.bg-image-tools { display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
+.bg-image-tools .btn2 { flex:1; min-width:75px; padding:0 6px; }

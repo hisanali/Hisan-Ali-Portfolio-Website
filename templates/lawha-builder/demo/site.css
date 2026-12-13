@@ -826,3 +826,8 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
 .s .h3 { font-size:calc(20px * var(--heading-scale)); }
 .s .lede { font-size:calc(clamp(17px, 1.5vw, 19px) * var(--body-scale)); }
 .s .lede { font-size:calc(clamp(17px, 1.5vw, 19px) * var(--body-scale)); }
+
+.s.bg-gradient:not(.bg-image) { background:linear-gradient(135deg,var(--bg),var(--bg-second)); }
+.s.bg-image { background:linear-gradient(rgba(0,0,0,var(--overlay)),rgba(0,0,0,var(--overlay))),var(--section-photo) center / cover no-repeat; --fg:#fff; --soft:#fff; --pop:#fff; --rule:#ffffff55; }
+
+.s.bg-image .btn { --on-accent:#101820; }

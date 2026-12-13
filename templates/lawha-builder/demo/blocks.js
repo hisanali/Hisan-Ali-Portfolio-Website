@@ -1020,8 +1020,12 @@
     var tone = bg ? (lum(bg) < 0.179 ? 'dark' : 'paper') + ' custom-bg' : s.tone;
     var heading = Number.isInteger(s.headingSize) && s.headingSize >= 80 && s.headingSize <= 140 ? s.headingSize : 100;
     var body = Number.isInteger(s.bodySize) && s.bodySize >= 85 && s.bodySize <= 125 ? s.bodySize : 100;
+    var kind = ['gradient','image'].includes(s.backgroundKind) ? s.backgroundKind : 'solid';
+    var second = /^#[0-9a-f]{6}$/i.test(s.backgroundSecond || '') ? s.backgroundSecond : '#284c68';
+    var photo = kind === 'image' && s.backgroundPic ? pictureSource(s.backgroundPic) : '';
+    var overlay = Number.isInteger(s.backgroundOverlay) ? Math.max(0, Math.min(90, s.backgroundOverlay)) : 55;
     var tag = s.type === 'header' ? 'header' : s.type === 'footer' ? 'footer' : 'section';
-    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (bg || heading !== 100 || body !== 100 ? ' style="' + (bg ? '--bg:' + bg + ';' : '') + '--heading-scale:' + heading / 100 + ';--body-scale:' + body / 100 + '"' : '') + (s.hidden ? ' hidden' : '') + '>' +
+    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + tone + ' pad-' + s.pad + (kind === 'gradient' ? ' bg-gradient' : photo ? ' bg-image' : '') + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (bg || heading !== 100 || body !== 100 || kind !== 'solid' ? ' style="' + (bg ? '--bg:' + bg + ';' : '') + (kind === 'gradient' ? '--bg-second:' + second + ';' : '') + (photo ? '--section-photo:url(&quot;' + escA(photo) + '&quot;);--overlay:' + overlay / 100 + ';' : '') + '--heading-scale:' + heading / 100 + ';--body-scale:' + body / 100 + '"' : '') + (s.hidden ? ' hidden' : '') + '>' +
       d.render(s.props, ctx, s) + (d.pinned || s.type === 'custom' ? '' : '<div class="wrap extra">' + stack('extra', s.props.extra || [], ctx) + '</div>') + '</' + tag + '>';
   }
   function anchors(sections) {

@@ -59,13 +59,15 @@
       return to ? 'href="' + to + '#' + a + '"' : m;
     });
     B.context(site, i);   // leave the right-to-left flag as this site needs it
+    body = body.replace(/url\(&quot;(blob:[^&]+)&quot;\)/g, function (m, u) { return pics[u] ? 'url(&quot;images/' + pics[u] + '.webp&quot;)' : m; });
     body = body.replace(/src="(blob:[^"]+)"/g, function (m, u) { return pics[u] ? 'src="images/' + pics[u] + '.webp"' : m; });
     Object.keys(B.samples).forEach(function (key) {
       var src = 'src="' + B.samples[key].src + '"';
-      if (body.includes(src)) {
+      var background = 'url(&quot;' + B.samples[key].src + '&quot;)';
+      if (body.includes(src) || body.includes(background)) {
         var path = 'images/sample-' + key + '.webp';
         samplesUsed.set(B.samples[key].src, path);
-        body = body.split(src).join('src="' + path + '"');
+        body = body.split(src).join('src="' + path + '"').split(background).join('url(&quot;' + path + '&quot;)');
       }
     });
     var first = pg.sections.filter(function (s) { return !s.hidden && (s.props.text || s.props.title); })[0];
