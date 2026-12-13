@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" dir="ltr">
-<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<head><script>if(new URLSearchParams(location.search).has('d'))document.documentElement.classList.add('shared-site')</script><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Website Builder — build a site by dragging sections (template demo)</title>
 <meta name="description" content="A website builder that runs in the browser: drag sections onto the page, click any text to rewrite it, switch layouts and preview on phone, tablet and laptop. Fictional demo.">
@@ -12,16 +12,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="site-fonts" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&amp;family=Bricolage+Grotesque:wght@600&amp;family=Gloock&amp;family=Plus+Jakarta+Sans:wght@700&amp;family=Cormorant+Garamond:wght@500&amp;family=DM+Serif+Display&amp;family=Fraunces:wght@400&amp;family=Playfair+Display:wght@500&amp;family=Sora:wght@600&amp;text=Aa&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/templates/lawha-builder/demo/editor.css?v=bg3">
+<link rel="stylesheet" href="/templates/lawha-builder/demo/editor.css?v=view1">
 <script src="/templates/demo-bar.js" data-type="app" data-slug="lawha-builder" data-name="Website Builder" data-look="Drag-and-drop website builder" data-kind="business" defer></script>
-<script src="/templates/lawha-builder/demo/blocks.js?v=bg3" defer></script>
+<script src="/templates/lawha-builder/demo/blocks.js?v=view1" defer></script>
 <script src="/templates/lawha-builder/demo/templates.js" defer></script>
-<script src="/templates/lawha-builder/demo/safe.js?v=bg3" defer></script>
+<script src="/templates/lawha-builder/demo/safe.js?v=view1" defer></script>
 <script src="/templates/lawha-builder/demo/interactions.js" defer></script>
-<script src="/templates/lawha-builder/demo/export.js?v=bg3" defer></script>
-<script src="/templates/lawha-builder/demo/editor.js?v=bars1" defer></script>
+<script src="/templates/lawha-builder/demo/export.js?v=view1" defer></script>
+<script src="/templates/lawha-builder/demo/editor.js?v=view1" defer></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
-<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div class="app" id="app">
+<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div id="viewer-state" role="status">Opening website…</div>
+<button type="button" id="exit-preview" hidden>← Back to editing</button>
+<div id="save-warning" role="alert" hidden>Not saved on this device. Use Finish to save online or download before leaving.</div>
+<div class="app" id="app">
 
   <header class="top">
     <div class="top-a">
@@ -100,8 +103,8 @@
     <div class="lib-grid" id="first-sections"></div>
   </dialog>
   <dialog class="tpl" id="tpl" aria-labelledby="tpl-h"><div class="tpl-top"><div><h2 id="tpl-h">Start from a template</h2><p>Pick one, then change anything: words, pictures, pages, colours and fonts.</p></div><button type="button" class="ib" id="tpl-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="tpl-grid" id="tpl-grid"></div><p class="tpl-note">A template replaces the site you have now. You can undo that straight away.</p></dialog>
-  <dialog class="tpl done" id="done" aria-labelledby="done-h"><div class="tpl-top"><div><h2 id="done-h">Finish your site</h2><p id="done-sum"></p></div><button type="button" class="ib" id="done-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <section class="done-save"><div><h3>Save it online</h3><p>Get a private link that opens this design on any device. Anyone with the link can open a copy; only this browser can change it. Kept for six months after it was last opened.</p><p class="done-fine" id="done-msg" role="status"></p></div>
+  <dialog class="tpl done" id="done" aria-labelledby="done-h"><div class="tpl-top"><div><h2 id="done-h">Finish your site</h2><p id="done-sum"></p><p id="link-warning" role="status"></p></div><button type="button" class="ib" id="done-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <section class="done-save"><div><h3>Save it online</h3><p>Get a private link that opens this design on any device. Anyone with the link can view the full website. Edit it here and save again to update the link. Kept for six months after it was last opened.</p><p class="done-fine" id="done-msg" role="status"></p></div>
       <div class="done-side"><div class="done-link" id="done-link" hidden><input class="inp" id="done-url" type="text" readonly aria-label="Link to this design"><button type="button" class="tb" id="done-copy">Copy</button></div><button type="button" class="tb tb-main" id="done-save">Save and get a link</button></div></section>
     <div class="done-grid">
       <section class="done-card"><h3>Download the website</h3><p>A zip with every page as an HTML file, the stylesheet and your pictures. Upload it to any web host.</p><ul id="done-files"></ul>

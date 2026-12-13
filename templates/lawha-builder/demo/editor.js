@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   var B = window.LawhaBlocks;
+  var sharedCode = new URLSearchParams(location.search).get('d');
+  var shared = sharedCode !== null;
   var KEY = 'lawha:site:v1', SEEN = 'lawha:coach:v1';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -91,7 +93,22 @@
     return d;
   }
   function load() { try { var d = JSON.parse(localStorage.getItem(KEY)); return valid(d) ? upgrade(link(d)) : null; } catch (e) { return null; } }
-  function store(j) { try { localStorage.setItem(KEY, j); } catch (e) { /* private mode: keep working without saving */ } }
+  var draftFailed = false, pictureFailures = new Set(), pendingPictures = new Set();
+  function saveStatus() {
+    var ids = Safe.pictures(site);
+    var failed = draftFailed || ids.some(function (id) { return pictureFailures.has(id); });
+    var pending = commitT || ids.some(function (id) { return pendingPictures.has(id); });
+    $('#save-warning').hidden = !failed;
+    statusEl.classList.toggle('is-busy', !!pending);
+    statusEl.classList.toggle('is-error', failed);
+    $('span', statusEl).textContent = failed ? 'Not saved' : pending ? 'Saving…' : 'Saved on this device';
+  }
+  function store(j) {
+    if (shared) return;
+    try { localStorage.setItem(KEY, j); draftFailed = false; }
+    catch (e) { draftFailed = true; }
+    saveStatus();
+  }
   function setPath(o, path, v) { var k = path.split('.'); for (var i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v; }
   function getPath(o, path) { return path.split('.').reduce(function (a, k) { return a == null ? a : a[k]; }, o); }
 
@@ -118,7 +135,21 @@
         } catch (e) { res([]); }
       });
     }
-    function put(id, blob) { B.media[id] = URL.createObjectURL(blob); if (db) try { db.transaction('media', 'readwrite').objectStore('media').put(blob, id); } catch (e) {} }
+    function put(id, blob) {
+      B.media[id] = URL.createObjectURL(blob);
+      pendingPictures.add(id);
+      function finish(ok) {
+        pendingPictures.delete(id);
+        if (!ok) pictureFailures.add(id);
+        saveStatus();
+      }
+      try {
+        var tx = db.transaction('media', 'readwrite');
+        tx.oncomplete = function () { finish(true); };
+        tx.onabort = function () { finish(false); };
+        tx.objectStore('media').put(blob, id);
+      } catch (e) { finish(false); }
+    }
     function drop(id) { if (db) try { db.transaction('media', 'readwrite').objectStore('media').delete(id); } catch (e) {} }
     return { open: open, all: all, put: put, drop: drop };
   })();
@@ -161,7 +192,7 @@
 
   /* ── history and saving ────────────────────────────────────── */
   var statusEl = $('#status');
-  function busy() { statusEl.classList.add('is-busy'); }
+  function busy() { statusEl.classList.add('is-busy'); $('span', statusEl).textContent = 'Saving…'; }
   function commit() {
     clearTimeout(commitT); commitT = 0;
     var j = JSON.stringify(site);
@@ -171,7 +202,7 @@
       hist.i = hist.s.length - 1;
       store(j);
     }
-    statusEl.classList.remove('is-busy'); histUI();
+    saveStatus(); histUI();
   }
   function soon() { busy(); clearTimeout(commitT); commitT = setTimeout(commit, 700); }
   function flush() { if (commitT) commit(); }
@@ -207,7 +238,12 @@
     if (unmountControls) unmountControls();
     var ctx = B.context(site, cur), y = goal && performance.now() - goal.t < 800 ? goal.y : win.scrollY;
     applyTheme();
-    root.innerHTML = secs().map(function (s) { return B.html(s, ctx); }).join('');
+    var targets = mode === 'preview' && B.linkTargets(site);
+    root.innerHTML = secs().map(function (s) {
+      if (targets && s.hidden) return '';
+      var html = B.html(s, ctx);
+      return targets ? B.visitorLinks(html, targets) : html;
+    }).join('');
     unmountControls = window.LawhaInteractions(root, {
       edit: mode === 'edit', positions: mode === 'edit' ? slidePositions : previewPositions,
       changed: function (id) { if (mode === 'edit') select(id); }
@@ -216,7 +252,7 @@
     win.scrollTo(0, y);
     chrome();
   }
-  function render() { draw(); pagesUI(); layers(); inspector(); styleUI(); }
+  function render() { draw(); if (!shared) { pagesUI(); layers(); inspector(); styleUI(); } }
   function applyTheme() {
     var css = ':root{' + B.themeCSS(site.theme) + '}', u = B.fontURL(site.theme);
     if (themeEl.textContent !== css) themeEl.textContent = css;
@@ -500,6 +536,7 @@
     soon(); chrome(); layersSoon(); dismissCoach();
   }
   function onKey(e) {
+    if (mode === 'preview') return keys(e);
     var el = e.target.closest && e.target.closest('[data-edit]');
     if (el) {
       var mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
@@ -557,6 +594,10 @@
 
   /* ── keys (same shortcuts whether focus is in the page or the panels) ── */
   function keys(e) {
+    if (mode === 'preview') {
+      if (!shared && e.key === 'Escape') setMode('edit');
+      return;
+    }
     var mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), t = e.target;
     var typing = t.closest && (t.closest('[data-edit]') || t.closest('input, textarea, select'));
     var field = t.closest && t.closest('input, textarea, select') && !t.closest('.lw-txt');
@@ -1377,7 +1418,7 @@
     var cs = getComputedStyle(stage), aw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = stage.clientHeight - parseFloat(cs.paddingTop);
     if (aw <= 0 || ah <= 0) return;
     var w, h;
-    if (tiny) { w = aw; h = ah; }
+    if (tiny || mode === 'preview') { w = aw; h = ah; }
     else if (SIZES[device]) { w = SIZES[device][0]; h = SIZES[device][1]; }
     else { w = Math.max(aw, 1024); h = 0; }
     scale = Math.min(1, aw / w);
@@ -1401,7 +1442,9 @@
     var p = $('#preview'); p.setAttribute('aria-pressed', m === 'preview'); $('span', p).textContent = m === 'preview' ? 'Back to editing' : 'Preview';
     txt.hidden = true; sheet(null); hideToast();
     fit(); render();
+    $('#exit-preview').hidden = shared || m !== 'preview';
     if (m === 'preview') win.scrollTo(0, 0);
+    else $('#preview').focus();
   }
   function syncName() { var n = $('#site-name'); if (document.activeElement !== n) n.value = site.name || ''; }
 
@@ -1545,14 +1588,22 @@
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(chrome);
 
     hist.s = [JSON.stringify(site)]; hist.i = 0;
+    if (shared) {
+      document.title = site.name || 'Website';
+      setMode('preview');
+      document.documentElement.classList.add('lw-ready');
+      fit();
+      $('#viewer-state').hidden = true;
+      return;
+    }
+    saveStatus();
     library(); setTarget(null); syncName(); fit(); render(); histUI();
     $('#header-layouts').disabled = $('#footer-layouts').disabled = $('#hero-layouts').disabled = $('#contact-layouts').disabled = $('#testimonial-layouts').disabled = search.disabled = false;
     try { if (site.tpl !== 'blank' && !localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
     if (window.innerWidth <= 900) $('#coach p').innerHTML = '<b>Tap any text</b> to rewrite it. Use <b>Add</b> below for new sections.';
     document.documentElement.classList.add('lw-ready');
-    var params = new URLSearchParams(location.search), want = params.get('d');
-    if (want && /^[a-z0-9]{10}$/.test(want)) { cloudOpen(want); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
-    else if (params.get('section') === 'footer') openLayouts('footer', true);
+    var params = new URLSearchParams(location.search);
+    if (params.get('section') === 'footer') openLayouts('footer', true);
     else if (params.get('section') === 'hero') openLayouts('hero', true);
     else if (params.get('section') === 'contact') openLayouts('contact', true);
     else if (params.get('section') === 'testimonials') openLayouts('quotes', true);
@@ -1561,6 +1612,7 @@
   // top bar and panels
   $('#undo').addEventListener('click', function () { step(-1); });
   $('#redo').addEventListener('click', function () { step(1); });
+  $('#exit-preview').addEventListener('click', function () { setMode('edit'); });
   $('#preview').addEventListener('click', function () { setMode(mode === 'edit' ? 'preview' : 'edit'); });
   $('#reset').addEventListener('click', function () {
     flush(); cloudKeep(null); site = site.tpl === 'blank' ? blankSite() : B.template(site.tpl).build(); cur = 0; renaming = null; sel = null; selB = selPic = null; goal = null; commit(); render(); syncName(); win.scrollTo(0, 0);
@@ -1603,52 +1655,71 @@
     if (b) tplUse(b.dataset.tpl);
   });
   /* saving online: the design goes to the server and comes back as a link */
-  var CLOUD = 'lawha:cloud:v1', API = '/api/lawha/designs', Safe = window.LawhaSafe;
-  function cloudRec() { try { var r = JSON.parse(localStorage.getItem(CLOUD)); return r && r.code && r.key ? r : null; } catch (e) { return null; } }
-  function cloudKeep(r) { try { if (r) localStorage.setItem(CLOUD, JSON.stringify(r)); else localStorage.removeItem(CLOUD); } catch (e) {} }
+  var memoryRec, keyFailed = false, cloudGeneration = 0, CLOUD = 'lawha:cloud:v1', API = '/api/lawha/designs', Safe = window.LawhaSafe;
+  function cloudRec() { if (memoryRec !== undefined) return memoryRec; try { var r = JSON.parse(localStorage.getItem(CLOUD)); return r && r.code && r.key ? r : null; } catch (e) { return null; } }
+  function cloudKeep(r) {
+    memoryRec = r;
+    if (!r) { savedAs = null; cloudGeneration++; }
+    try {
+      if (r) localStorage.setItem(CLOUD, JSON.stringify(r));
+      else localStorage.removeItem(CLOUD);
+      keyFailed = false;
+    } catch (e) { keyFailed = !!r; }
+  }
   function shareURL(code) { return location.origin + '/templates/lawha-builder/demo/?d=' + code; }
   function ask(url, o) {
     return fetch(url, o).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Saving did not work. Try again in a moment.'); e.status = r.status; throw e; } return j; });
+      return r.json().catch(function () { throw new Error('Online saving is unavailable on this server.'); }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Saving did not work. Try again in a moment.'); e.status = r.status; throw e; } return j; });
     });
   }
   var saving = null;
   function cloudSave() {
-    if (saving) return saving;
+    if (saving) return saving.then(function (result) { return savedAs === JSON.stringify(site) ? result : cloudSave(); });
     flush();
-    var body = JSON.stringify(site), rec = cloudRec(), J = { 'Content-Type': 'application/json' };
-    var make = function () { return ask(API, { method: 'POST', headers: J, body: body }).then(function (j) { rec = { code: j.code, key: j.key, m: [] }; }); };
+    var generation = cloudGeneration, body = JSON.stringify(site), rec = cloudRec(), J = { 'Content-Type': 'application/json' };
+    var pictures = Safe.pictures(site);
+    if (pictures.length > 24) return Promise.reject(new Error('Online designs support up to 24 uploaded pictures. Remove some or download the site instead.'));
+    if (site.pages.some(function (p) { return p.sections.length > 40; })) return Promise.reject(new Error('Online designs support 40 sections per page. Move some to a new page.'));
+    if (pictures.some(function (id) { return !B.media[id]; })) return Promise.reject(new Error('Replace missing pictures before saving online.'));
+    var make = function () { return ask(API, { method: 'POST', headers: J, body: body }).then(function (j) { if (!j.code || !j.key) throw new Error('Could not confirm the online save.'); rec = { code: j.code, key: j.key, m: [] }; }); };
+    savedAs = null;
     var first = rec ? ask(API + '/' + rec.code, { method: 'PUT', headers: Object.assign({ 'X-Lawha-Key': rec.key }, J), body: body }).catch(function (e) { if (e.status === 403 || e.status === 404) return make(); throw e; }) : make();
     saving = first.then(function () {
-      var todo = Safe.pictures(site).filter(function (id) { return B.media[id] && rec.m.indexOf(id) < 0; });
+      rec.m = rec.m.filter(function (id) { return pictures.indexOf(id) >= 0; });
+      var todo = pictures.filter(function (id) { return B.media[id] && rec.m.indexOf(id) < 0; });
       return todo.reduce(function (chain, id) {
         return chain.then(function () { return fetch(B.media[id]); }).then(function (r) { return r.blob(); })
           .then(function (blob) { return ask(API + '/' + rec.code + '/media/' + id, { method: 'PUT', headers: { 'X-Lawha-Key': rec.key, 'Content-Type': 'image/webp' }, body: blob }); })
           .then(function () { rec.m.push(id); });
       }, Promise.resolve());
-    }).then(function () { rec.at = hist.s[hist.i]; cloudKeep({ code: rec.code, key: rec.key, m: rec.m }); savedAs = hist.s[hist.i]; saving = null; return { code: rec.code, url: shareURL(rec.code) }; },
-      function (e) { if (rec && rec.code) cloudKeep({ code: rec.code, key: rec.key, m: rec.m }); saving = null; throw e; });
+    }).then(function () {
+      if (generation !== cloudGeneration) throw new Error('The design changed. Save the current website again.');
+      cloudKeep({ code: rec.code, key: rec.key, m: rec.m });
+      savedAs = body;
+      return { code: rec.code, url: shareURL(rec.code) };
+    }, function (e) {
+      if (generation === cloudGeneration && rec && rec.code) cloudKeep({ code: rec.code, key: rec.key, m: rec.m });
+      throw e;
+    }).finally(function () { saving = null; });
     return saving;
   }
   var savedAs = null;   // the exact design the link holds, to tell when it is behind
-  // A link with ?d=code opens that design here. It becomes one undo step, so local work is not lost.
+  // Shared sites never read or replace the visitor's editor draft or media database.
   function cloudOpen(code) {
-    var rec = cloudRec(), mine = rec && rec.code === code;
-    return ask(API + '/' + code, { headers: mine ? { 'X-Lawha-Key': rec.key } : {} }).then(function (j) {
+    var state = $('#viewer-state');
+    state.hidden = false;
+    if (!/^[a-z0-9]{10}$/.test(code)) { state.textContent = 'Invalid website link.'; return; }
+    ask(API + '/' + code, { cache: 'no-store' }).then(function (j) {
       var d = Safe.design(j.site);
-      if (!d || !valid(d)) throw new Error('That link holds something this builder cannot open.');
-      var ids = Safe.pictures(d).filter(function (id) { return !B.media[id]; });
-      return Promise.all(ids.map(function (id) {
-        return fetch(API + '/' + code + '/media/' + id).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b && /^image\//.test(b.type)) Media.put(id, b); }, function () {});
-      })).then(function () {
-        var same = JSON.stringify(upgrade(link(clone(d)))) === hist.s[hist.i];
-        flush(); if (mode !== 'edit') setMode('edit');
-        site = upgrade(link(d)); cur = 0; renaming = null; sel = null; selB = selPic = null; goal = null;
-        commit(); render(); syncName(); win.scrollTo(0, 0); dismissCoach();
-        if (j.yours && mine) { cloudKeep({ code: rec.code, key: rec.key, m: Safe.pictures(d) }); savedAs = hist.s[hist.i]; } else cloudKeep(null);
-        if (same) toast('This is the saved design'); else toast('Opened the saved design', 'Undo', function () { step(-1); });
+      if (!d || !valid(d)) throw new Error('This website could not be opened.');
+      site = upgrade(link(d));
+      Safe.pictures(d).forEach(function (id) {
+        B.media[id] = API + '/' + code + '/media/' + encodeURIComponent(id);
       });
-    }).catch(function (e) { toast(e.message || 'That link could not be opened.'); });
+      boot();
+    }).catch(function (e) {
+      state.textContent = e.message || 'This website could not be opened.';
+    });
   }
 
   /* finishing: download the files, or hand the design over */
@@ -1665,26 +1736,55 @@
     flush(); sheet(null);
     var n = site.pages.length, files = window.LawhaExport.slugs(site), pics = Object.keys(B.media).filter(function (id) { return JSON.stringify(site).indexOf('"' + id + '"') > -1; }).length;
     $('#done-sum').textContent = (site.name || 'Your site') + ': ' + n + (n === 1 ? ' page' : ' pages') + (pics ? ', ' + pics + (pics === 1 ? ' uploaded picture' : ' uploaded pictures') : '') + '.';
+    var targets = B.linkTargets(site), issues = new Set(), fixes = new Map();
+    site.pages.forEach(function (page, i) {
+      var context = B.context(site, i);
+      page.sections.forEach(function (section) {
+        if (section.hidden) return;
+        B.visitorLinks(B.html(section, context), targets, function (href, label) {
+          var target = href === '#contact' ? 'Contact' : href === '#work' ? 'Gallery' : href.slice(1) || 'destination';
+          if (href === '#contact' || href === '#work') fixes.set(target, href === '#contact' ? 'contact' : 'gallery');
+          issues.add(page.name + ' · ' + (label || section.type) + ' → ' + target);
+        });
+      });
+    });
+    $('#link-warning').textContent = issues.size ? 'Missing links are omitted from previews and downloads. Add the destination or change the link. ' + Array.from(issues).join(' • ') : '';
+    fixes.forEach(function (type, name) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.className = 'tb';
+      button.textContent = '+ Add ' + name;
+      button.onclick = function () {
+        doneClose();
+        var hidden = secs().find(function (s) { return s.type === type && s.hidden; });
+        if (hidden) { hidden.hidden = false; commit(); render(); reveal(hidden.id); }
+        else add(type, range()[1]);
+      };
+      $('#link-warning').append(' ', button);
+    });
     $('#done-files').innerHTML = site.pages.map(function (p) { return '<li><code>' + files[p.id] + '</code><span>' + esc(B.strip(p.name)) + '</span></li>'; }).join('');
     linkUI();
     if (doneEl.showModal) doneEl.showModal(); else doneEl.setAttribute('open', '');
   }
   function linkUI(msg) {
     var rec = cloudRec(), box = $('#done-link'), fresh = rec && savedAs === hist.s[hist.i];
-    box.hidden = !rec; if (rec) $('#done-url').value = shareURL(rec.code);
+    box.hidden = !fresh; if (rec) $('#done-url').value = shareURL(rec.code);
     $('#done-save').textContent = !rec ? 'Save and get a link' : fresh ? 'Saved \u2713' : 'Save latest changes';
     $('#done-save').disabled = !!fresh;
-    $('#done-msg').textContent = msg || (rec && !fresh ? 'The link shows the design as it was last saved.' : '');
+    $('#done-msg').textContent = msg || (keyFailed ? 'This browser could not remember the editing key. Copy the link and download a backup before closing.' : rec && !fresh ? 'The link shows the design as it was last saved.' : '');
   }
   function saveClick() {
     var b = $('#done-save'); b.disabled = true; b.textContent = 'Saving\u2026';
-    cloudSave().then(function () { linkUI(); $('#done-url').focus(); $('#done-url').select(); }, function (e) { linkUI(e.message); });
+    cloudSave().then(function () { linkUI(); if (!$('#done-link').hidden) { $('#done-url').focus(); $('#done-url').select(); } }, function (e) { linkUI(e.message); });
   }
   function copyLink() {
     var inp = $('#done-url'), done = function () { $('#done-copy').textContent = 'Copied \u2713'; setTimeout(function () { $('#done-copy').textContent = 'Copy'; }, 1600); };
     inp.focus(); inp.select();
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function () { try { document.execCommand('copy'); done(); } catch (e) {} });
-    else { try { document.execCommand('copy'); done(); } catch (e) {} }
+    function fallback() {
+      try { if (document.execCommand('copy')) return done(); } catch (e) {}
+      $('#done-msg').textContent = 'Copy the selected link manually.';
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, fallback);
+    else fallback();
   }
   // Sending saves first, so the message carries a link to the real design. The tab is opened at once so it is not blocked.
   function send(wa) {
@@ -1694,7 +1794,7 @@
       if (w) { try { w.opener = null; } catch (e) {} w.location.href = to; } else location.href = to;
       linkUI();
     };
-    cloudSave().then(function (r) { go(r.url); }, function () { go(null); });
+    cloudSave().then(function (r) { go(r.url); }, function (error) { if (w) w.close(); linkUI(error.message); });
   }
   function doneClose() { if (doneEl.close) doneEl.close(); else doneEl.removeAttribute('open'); }
   var lastZip = null;
@@ -1748,7 +1848,13 @@
   document.addEventListener('keydown', keys);
   window.addEventListener('resize', function () { fit(); if (doc) chrome(); });
   new ResizeObserver(function () { fit(); if (doc) chrome(); }).observe(stage);
-  window.addEventListener('beforeunload', flush);
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', function (e) {
+    flush();
+    if (!shared && (!$('#save-warning').hidden || pendingPictures.size)) {
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
 
   function blankSite() {
     return {
@@ -1758,7 +1864,7 @@
       ] }]
     };
   }
-  site = load() || blankSite();
+  site = shared ? blankSite() : load() || blankSite();
   function boot() {
     frame.addEventListener('load', init, { once: true });
     frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -1767,10 +1873,21 @@
       '</head><body id="top"><main id="page"></main></body></html>';
   }
   // bring back this browser's uploaded pictures, and forget any the site no longer uses
+  if (shared) {
+    cloudOpen(sharedCode);
+    return;
+  }
   Media.open().then(Media.all).then(function (list) {
-    var used = JSON.stringify(site);
-    list.forEach(function (m) { if (used.indexOf('"' + m[0] + '"') > -1) B.media[m[0]] = URL.createObjectURL(m[1]); else Media.drop(m[0]); });
-  }).then(boot, boot);
+    var used = new Set(Safe.pictures(site)), saved = load();
+    var canClean = saved && JSON.stringify(saved) === JSON.stringify(site);
+    list.forEach(function (m) {
+      if (used.has(m[0])) B.media[m[0]] = URL.createObjectURL(m[1]);
+      else if (canClean) Media.drop(m[0]);
+    });
+  }).then(function () {
+    Safe.pictures(site).forEach(function (id) { if (!B.media[id]) pictureFailures.add(id); });
+    boot();
+  }, boot);
 
   window.Lawha = { get site() { return site; }, get sel() { return sel; }, get selB() { return selB; }, get scale() { return scale; }, get page() { return cur; }, goPage: goPage, useTemplate: tplUse, get lastZip() { return lastZip; }, save: cloudSave, brief: brief, setPic: setPic, setLogo: setLogo };
 })();

@@ -44,9 +44,9 @@
     "if(e.target.closest('.s-header .nav a')){var n=document.querySelector('.s-header.nav-open');if(n)n.classList.remove('nav-open')}});\n";
   function pageHTML(site, i, files, pics, samplesUsed) {
     var pg = site.pages[i], c = B.context(site, i), ar = site.theme.dir === 'rtl';
-    var here = {}; Object.keys(c.ids).forEach(function (k) { here[c.ids[k]] = 1; });
+    var targets = B.linkTargets(site), here = {}; Object.keys(c.ids).forEach(function (k) { here[c.ids[k]] = 1; });
     var body = pg.sections.filter(function (s) { return !s.hidden; }).map(function (s) {
-      var h = B.html(s, c);
+      var h = B.visitorLinks(B.html(s, c), targets);
       if (s.type === 'contact') h = h.replace('<form class="form" novalidate>', '<form class="form" action="mailto:' + escA(B.strip(s.props.email)) + '" method="post" enctype="text/plain">');
       return h;
     }).join('\n');

@@ -40,3 +40,26 @@ test('filmstrip links match the slides and export shares one file per sample acr
   hero.variant = 'slideshow';
   assert.doesNotMatch(render(), /data-reel-jump=/);
 });
+
+test('visitor links follow visible destinations across pages without changing editor content', async () => {
+  const site = blocks.starter();
+  const hero = blocks.make('hero'), contact = blocks.make('contact'), gallery = blocks.make('gallery');
+  site.pages[0].sections = [hero];
+  site.pages.push({ id: 'more', name: 'More', sections: [contact, gallery] });
+  const markup = blocks.html(hero, blocks.context(site, 0));
+  const render = () => blocks.visitorLinks(markup, blocks.linkTargets(site));
+  assert.match(render(), /href="#contact"/);
+  assert.match(render(), /href="#work"/);
+  const files = window.LawhaExport.slugs(site);
+  const output = await (await window.LawhaExport.build(site)).blob.text();
+  assert.ok(output.includes('href="' + files.more + '#contact"'));
+  contact.hidden = true;
+  site.pages.pop();
+  site.pages[0].sections.push(contact);
+  assert.doesNotMatch(render(), /href="#(contact|work)"/);
+  assert.match(markup, /href="#contact"/);
+  const zip = await (await window.LawhaExport.build(site)).blob.text();
+  assert.doesNotMatch(zip, /href="#(contact|work)"/);
+  const prose = '<a href="#deleted">Keep text</a> <a href="https://example.com">Visit</a>';
+  assert.equal(blocks.visitorLinks(prose, blocks.linkTargets(site)), 'Keep text <a href="https://example.com">Visit</a>');
+});

@@ -1049,6 +1049,28 @@
   }
   var escT = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
-  window.LawhaBlocks = { defs: DEFS, isSlideshow: isSlideshow, prepareHeroPictures: prepareHeroPictures, slideSeconds: slideSeconds, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, footerPhoto: footerPhoto, footerDestination: footerDestination, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
+  // Resolve only visible destinations, including sections on other pages.
+  function linkTargets(site) {
+    var targets = new Set(['#top']);
+    site.pages.forEach(function (page) {
+      targets.add('#page=' + page.id);
+      var ids = anchors(page.sections).ids;
+      page.sections.forEach(function (section) {
+        if (section.hidden) return;
+        targets.add('#' + ids[section.id]);
+        targets.add('#page=' + page.id + ':' + ids[section.id]);
+      });
+    });
+    return targets;
+  }
+  function visitorLinks(markup, targets, missing) {
+    return markup.replace(/<a\b([^>]*?)href="(#[^"]*)"([^>]*)>([\s\S]*?)<\/a>/gi, function (all, before, href, after, label) {
+      if (targets.has(href)) return all;
+      if (missing) missing(href, strip(label));
+      // Preserve linked prose, but omit buttons that would do nothing.
+      return /class="[^"]*\bbtn\b/.test(before + after) ? '' : label;
+    });
+  }
+  window.LawhaBlocks = { linkTargets: linkTargets, visitorLinks: visitorLinks, defs: DEFS, isSlideshow: isSlideshow, prepareHeroPictures: prepareHeroPictures, slideSeconds: slideSeconds, order: ORDER, tones: TONES, pads: PADS, make: make, starter: starter, html: html, context: context, art: art, arts: ARTS.length, uid: uid, media: MEDIA, samples: SAMPLES, portraits: PORTRAITS, samplePicture: samplePicture, prepareQuotes: prepareQuotes, footerPhoto: footerPhoto, footerDestination: footerDestination, contactPhoto: contactPhoto, pictureSource: pictureSource, pictureAlt: pictureAlt, blocks: BLOCKS, blockOrder: BLOCK_ORDER, block: block, social: SOCIAL, strip: strip,
     templates: [], template: function (id) { var l = window.LawhaBlocks.templates; return l.filter(function (x) { return x.id === id; })[0] || l[0]; }, palettes: PALETTES, fonts: FONTS, theme0: theme0, themeCSS: themeCSS, fontURL: fontURL, pageKinds: PAGE_KINDS, page: page, fresh: fresh, word: word };
 })();
