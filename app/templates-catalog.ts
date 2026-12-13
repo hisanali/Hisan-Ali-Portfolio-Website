@@ -202,6 +202,18 @@ export const templates: Template[] = [
     tone: '#211222', ink: '#ffb7d7',
   },
   {
+    slug: 'gatehouse', name: 'Gatehouse', type: 'app', business: 'events',
+    kind: 'Split-flap studio', look: 'Airport departure board', style: 'retro',
+    tags: ['Animated signs', 'Full screen', 'Video export'],
+    line: 'Turn a welcome, an event or a trip into a moving sign.',
+    text: 'Write three lines per sign, choose a colour and play up to eight messages on a mechanical departure board. Save a still or record a rotation.',
+    features: ['Staggered flap animation with optional sound', 'Four starting layouts', 'Editable timing and local saving', 'Full-screen playback, PNG and video export'],
+    sections: ['Departures', 'Message desk', 'Layouts', 'Departure lounge'],
+    palette: [['#ffca28','Taxi yellow'],['#171816','Ink'],['#bed5e5','Sky']],
+    fonts: [['Geist','Headings'],['Geist Mono','Flaps']],
+    tone: '#ffca28', ink: '#171816',
+  },
+  {
     slug: 'falak-air',
     name: 'Falak Airways',
     type: 'website',
