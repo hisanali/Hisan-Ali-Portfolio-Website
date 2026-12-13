@@ -227,7 +227,7 @@ export class Game {
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
-    this.walkers = new Walkers(4, 6, this.dayPhase(), this.weather === 'rain' || this.weather === 'snow');
+    this.walkers = new Walkers(4, 6, this.dayPhase(), this.wetWeather);
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
       trafficEntry: this.trafficEntry,
@@ -313,7 +313,12 @@ export class Game {
       hourTraffic: (def) => this.hourTraffic(def.id),
       eventTraffic: () => (this.event?.kind === 'festival' ? ECON.events.festival.traffic : 1),
       eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
-      weatherTraffic: (def) => def.weather?.[this.weather] ?? 1,
+      weatherTraffic: (def) => {
+        const rain = def.weather?.rain ?? 1;
+        if (this.weather === 'drizzle') return (1 + rain) / 2;
+        if (this.weather === 'squall') return rain;
+        return def.weather?.[this.weather] ?? 1;
+      },
       districtOpen: (id) => this.districtOpen(id),
       powerOut: () => this.event?.kind === 'powercut',
       awayEfficiency: (def) => this.awayEfficiency(def),
@@ -777,6 +782,11 @@ export class Game {
   /** What the sky is doing. There is no weather to speak of until Commercial Street opens. */
   get weather(): WeatherKind {
     return this.gateOpen ? this.save.weather.kind : 'sunny';
+  }
+
+  private get wetWeather() {
+    const w=this.weather;
+    return w==='rain' || w==='snow' || w==='drizzle' || w==='squall';
   }
 
   /** Winter: the last days of every game year, once Commercial Street is open. */
@@ -1873,7 +1883,7 @@ export class Game {
     this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked,this.trafficInView);
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
     this.walkers.phase = this.dayPhase();
-    this.walkers.wet = this.weather === 'rain' || this.weather === 'snow';
+    this.walkers.wet = this.wetWeather;
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);

@@ -349,7 +349,7 @@ export class Street {
     const L = GROUND_END + 80;
     const cx = (GROUND_END - 80) / 2;
     b.box(L + 20, 0.2, 120, GRASS, cx, -0.36, -10);
-    const asphalt = roadSurface(L, ROAD.near, ROAD.far);
+    const asphalt = roadSurface(L, ROAD.near, ROAD.far, this.stage.roadWetness);
     asphalt.position.set(cx, -0.12, (ROAD.near + ROAD.far) / 2);
     this.stage.scene.add(asphalt);
     b.box(L, 0.14, SIDEWALK_Z, PAVING, cx, -0.16, SIDEWALK_Z / 2);

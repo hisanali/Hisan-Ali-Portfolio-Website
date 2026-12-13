@@ -16,6 +16,11 @@ try {
 
   assert.ok(validWorld(world()), 'a fresh save must pass the room validator');
   console.log('PASS a fresh save passes the room validator');
+  const { WEATHER } = await server.ssrLoadModule('/src/core/weather.ts');
+  for (const kind of Object.keys(WEATHER)) {
+    assert.ok(validWorld({...world(),weather:{kind,t:60}}),kind+' failed checkpoint validation');
+  }
+  console.log('PASS all weather checkpoints');
 
   assert.ok(validWorld({...world(), railwayPaid:60}), 'a receipt can be saved with an older street');
   assert.equal(validWorld({...world(), railwayPaid:-1}),false,'a fare receipt cannot be negative');

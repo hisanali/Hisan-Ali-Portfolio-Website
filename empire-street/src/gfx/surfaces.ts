@@ -381,7 +381,7 @@ export function pavedStrip(length: number, width: number, period: number, base: 
 }
 
 /** A single filtered asphalt tile shared by the whole road, including the cycle lane and gutters. */
-export function roadSurface(length: number, nearZ: number, farZ: number) {
+export function roadSurface(length: number, nearZ: number, farZ: number, wetness: {value:number}) {
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
@@ -405,7 +405,25 @@ export function roadSurface(length: number, nearZ: number, farZ: number) {
     }
   }
   ctx.putImageData(pixels, 0, 0);
-  return repeatingStrip(canvas, length, farZ - nearZ, 16);
+  const road = repeatingStrip(canvas, length, farZ - nearZ, 16);
+  // Reuse the surface shader's world coordinates. No reflection pass or extra geometry.
+  const base = road.material.onBeforeCompile;
+  road.material.customProgramCacheKey = () => 'asphalt-rain-v1';
+  road.material.onBeforeCompile = (shader,renderer) => {
+    base.call(road.material,shader,renderer);
+    shader.uniforms.uRoadWet = wetness;
+    shader.fragmentShader = 'uniform float uRoadWet;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `
+      if (uRoadWet > 0.002 && uSnow < 0.01) {
+        float pool = smoothstep(0.28,0.76,snowNoise(vSnowW.xz * vec2(0.55,1.4)));
+        float grazing = 1.0 - abs(normalize(cameraPosition - vSnowW).y);
+        float film = uRoadWet * (0.48 + 0.52 * pool);
+        outgoingLight *= 1.0 - 0.39 * film;
+        outgoingLight += fogColor * (0.18 * film * grazing * grazing);
+      }
+      #include <opaque_fragment>`);
+  };
+  return road;
 }
 
 function repeatingStrip(canvas: HTMLCanvasElement, length: number, width: number, period: number) {
