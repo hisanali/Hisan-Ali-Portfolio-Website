@@ -472,3 +472,7 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
   .inspector[data-section]:not([data-section=""]) { min-height:min(56svh,450px); padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
   .edit-copy { min-height:44px; }
 }
+
+.type-control { display:grid; grid-template-columns:1fr auto; gap:4px 10px; margin:12px 0; font-size:13px; }
+.type-control input { grid-column:1 / -1; width:100%; accent-color:var(--ui-accent); }
+.type-control output { color:var(--soft); }

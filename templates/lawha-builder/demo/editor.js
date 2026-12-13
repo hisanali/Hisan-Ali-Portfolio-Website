@@ -1300,6 +1300,10 @@
       '<div class="bg-custom"' + (custom ? '' : ' hidden') + '><label>Custom <input id="bg-picker" type="color" value="' + current + '"></label>' +
       '<input id="bg-hex" aria-label="Background hex" type="text" spellcheck="false" value="' + current + '">' +
       '<button type="button" class="btn2" data-bg-reset>Reset</button></div></div>';
+    design += '<div class="field"><h3>Typography</h3>' +
+      '<label class="type-control">Headings <input type="range" data-type-size="headingSize" min="80" max="140" step="5" value="' + (s.headingSize || 100) + '"><output>' + (s.headingSize || 100) + '%</output></label>' +
+      '<label class="type-control">Body text <input type="range" data-type-size="bodySize" min="85" max="125" step="5" value="' + (s.bodySize || 100) + '"><output>' + (s.bodySize || 100) + '%</output></label>' +
+      '<button type="button" class="btn2" data-type-reset>Reset sizes</button></div>';
     if (!d.pinned) design += '<div class="field"><h3 id="f-pad">Space above and below</h3><div class="seg" role="radiogroup" aria-labelledby="f-pad">' + B.pads.map(function (q) {
       return '<button type="button" role="radio" data-k="pad" data-v="' + q.id + '" aria-checked="' + (s.pad === q.id) + '">' + q.name + '</button>';
     }).join('') + '</div></div>';
@@ -1343,6 +1347,7 @@
     var b = e.target.closest('button'), s = sel && byId(sel); if (!b || !s) return;
     var id = sel, D = b.dataset, p = s.props, q = null;
     if (D.settings) return switchSettings(D.settings);
+    if (D.typeReset !== undefined) { delete s.headingSize; delete s.bodySize; commit(); render(); return; }
     if (D.editCopy !== undefined) {
       var field = $$('[data-edit]', secEl(id))[Number(D.editCopy)];
       if (!field) return;
@@ -1414,6 +1419,7 @@
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
+    if (t.matches('[data-type-size]')) { s[t.dataset.typeSize] = Number(t.value); t.nextElementSibling.value = t.value + '%'; soon(); draw(); return; }
     if (t.matches('#bg-picker, #bg-hex')) {
       var hex = t.value.trim().toLowerCase().replace(/^#/, '');
       if (!/^[a-f0-9]{6}$/.test(hex)) return;

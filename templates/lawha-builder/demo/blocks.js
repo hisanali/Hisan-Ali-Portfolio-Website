@@ -1018,8 +1018,10 @@
     rtl = !!ctx.rtl;
     var bg = typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background : '';
     var tone = bg ? (lum(bg) < 0.179 ? 'dark' : 'paper') + ' custom-bg' : s.tone;
+    var heading = Number.isInteger(s.headingSize) && s.headingSize >= 80 && s.headingSize <= 140 ? s.headingSize : 100;
+    var body = Number.isInteger(s.bodySize) && s.bodySize >= 85 && s.bodySize <= 125 ? s.bodySize : 100;
     var tag = s.type === 'header' ? 'header' : s.type === 'footer' ? 'footer' : 'section';
-    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (bg ? ' style="--bg:' + bg + '"' : '') + (s.hidden ? ' hidden' : '') + '>' +
+    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (bg || heading !== 100 || body !== 100 ? ' style="' + (bg ? '--bg:' + bg + ';' : '') + '--heading-scale:' + heading / 100 + ';--body-scale:' + body / 100 + '"' : '') + (s.hidden ? ' hidden' : '') + '>' +
       d.render(s.props, ctx, s) + (d.pinned || s.type === 'custom' ? '' : '<div class="wrap extra">' + stack('extra', s.props.extra || [], ctx) + '</div>') + '</' + tag + '>';
   }
   function anchors(sections) {

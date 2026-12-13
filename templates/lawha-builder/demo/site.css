@@ -818,3 +818,11 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
 }
 .s-hero.custom-bg.tone-dark.v-cover,
 .s-hero.custom-bg.tone-dark:is(.v-cinema,.v-chapters) .reel-copy { --fg: #fff; }
+
+/* Per-section type controls multiply existing responsive sizes. */
+.s { --heading-scale:1; --body-scale:1; }
+.s .h1 { font-size:calc(clamp(40px, 6.2vw, 76px) * var(--heading-scale)); }
+.s .h2 { font-size:calc(clamp(30px, 3.9vw, 46px) * var(--heading-scale)); }
+.s .h3 { font-size:calc(20px * var(--heading-scale)); }
+.s .lede { font-size:calc(clamp(17px, 1.5vw, 19px) * var(--body-scale)); }
+.s .lede { font-size:calc(clamp(17px, 1.5vw, 19px) * var(--body-scale)); }
