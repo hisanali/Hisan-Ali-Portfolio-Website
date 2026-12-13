@@ -1,5 +1,5 @@
-import { adminAppHead, mobileNavigation, pageOf, pillNavigation } from './admin-app';
-import { accountMenu, escapeHtml } from './account';
+import { adminAppHead, mobileNavigation, pageOf, topBar } from './admin-app';
+import { escapeHtml } from './account';
 import { reportGroups, reportHref } from './report-directory';
 const svg = (path: string, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const icons = {
@@ -31,7 +31,7 @@ function app(options: { mode: 'demo' | 'live'; report?:string|null }) {
   const page = group ? (['traffic', 'seo', 'live'] as const)[reportGroups.indexOf(group)] : pageOf(options.report);
   const subPills = group ? group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ''}>${id === 'overview' ? 'Overview' : name}</a>`).join('') : '';
   return `<div class="app">
-<aside id="sidebar" class="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? '?demo=1' : ''}"><span class="mark">H</span><b>Hisan’s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? 'Sample data' : ''}</span>${accountMenu(demo)}</div></aside>
+${topBar(demo, page, demo ? 'Sample data' : '', 'sidebar')}
 <div class="compat" hidden><b id="side-live-count"></b><b id="live-chip-count"></b><b id="breadcrumb"></b><select id="report-switch">${reportGroups.map(g => g.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? ' selected' : '') + '>' + name + '</option>').join('')).join('')}</select></div>
 <div class="main-wrap">
   <main id="main">
@@ -62,6 +62,6 @@ ${mobileNavigation(demo, page)}<nav class="tabbar" id="tabbar" hidden></nav>
 }
 
 export function shell(options: { mode: 'demo' | 'live' | 'login'; ready: boolean; preview: boolean; error?: string; report?: string|null; returnQuery?:string }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === 'login' ? 'Sign in' : 'Analytics'} · Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode==='login'?'':'<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report?'<link rel="stylesheet" href="/insights/report-detail.css">':''}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css">${options.mode==='login'?'':'<link rel="stylesheet" href="/insights/frame.css">'}</head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ''}><a class="skip" href="#main">Skip to content</a>${options.mode === 'login' ? login(options) : `${app({ mode: options.mode, report:options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }

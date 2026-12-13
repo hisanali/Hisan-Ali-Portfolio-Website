@@ -1233,42 +1233,6 @@ function reportHref(id, demo, days) {
   }).toString().replaceAll("&", "&amp;");
 }
 
-// app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#eceef2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1115" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png?v=2"><script defer src="/insights/admin-format.js"></script><script defer src="/insights/admin-nav.js"></script>`;
-var pages = [
-  ["overview", "Overview"],
-  ["enquiries", "Enquiries"],
-  ["traffic", "Traffic"],
-  ["seo", "SEO"],
-  ["content", "Content"],
-  ["live", "Live"],
-  ["settings", "Settings"]
-];
-function pageHref(id, demo) {
-  if (id === "overview") return "/admin/" + (demo ? "?demo=1" : "");
-  if (id === "traffic") return reportHref("overview", demo);
-  if (id === "seo" || id === "live") return reportHref(id, demo);
-  return "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
-}
-function pageOf(view) {
-  if (!view) return null;
-  if (view === "followups") return "enquiries";
-  if (view === "connections" || view === "sheet") return "settings";
-  if (["overview", "audience", "traffic"].includes(view)) return view === "overview" ? "overview" : "traffic";
-  if (view === "pages") return "content";
-  return pages.some(([id]) => id === view) ? view : null;
-}
-function pillNavigation(demo, current) {
-  return `<nav class="pill-nav" aria-label="Admin pages">${pages.map(([id, label]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
-}
-function mobileNavigation(demo, current) {
-  const main = ["overview", "enquiries", "traffic", "seo"];
-  const label = (id) => id === "overview" ? "Home" : pages.find(([key]) => key === id)[1];
-  const more = current && !main.includes(current);
-  return `<nav class="mobile-destinations" aria-label="Quick navigation">${main.map((id) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}><span>${label(id)}</span></a>`).join("")}<button type="button" id="more-pages" aria-haspopup="dialog" aria-controls="more-sheet"${more ? ' class="current"' : ""}><span>More</span></button></nav>
-<dialog id="more-sheet" class="more-sheet" aria-label="More pages"><nav aria-label="More pages">${pages.filter(([id]) => !main.includes(id)).map(([id, name]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}>${name}</a>`).join("")}<a href="/admin/?view=followups${demo ? "&amp;demo=1" : ""}">Follow-ups</a><a href="/admin/?view=sheet${demo ? "&amp;demo=1" : ""}">Response sheet</a></nav><form method="dialog"><button class="secondary">Close</button></form></dialog>`;
-}
-
 // app/insights/security.ts
 import { createCipheriv, createDecipheriv, createHash as createHash2, randomBytes, timingSafeEqual } from "node:crypto";
 var SESSION_COOKIE = "hisan_admin";
@@ -1340,6 +1304,46 @@ function accountMenu(demo) {
   return `<details class="account-control"><summary aria-label="Owner account"><img alt="" src="/desk/img/avatar.webp"><i data-ui-arrow="chevron-down" aria-hidden="true"></i></summary><div class="account-panel"><strong>Hisan Ali</strong><small>${demo ? "Fictional preview" : escapeHtml(configuration().email)}</small><a href="/admin/?view=settings${suffix}">Settings</a>${demo ? '<a href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button type="submit">Sign out</button></form>'}</div></details>`;
 }
 
+// app/insights/admin-app.ts
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#eceef2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1115" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png?v=2"><script defer src="/insights/admin-format.js"></script><script defer src="/insights/admin-nav.js"></script>`;
+var pages = [
+  ["overview", "Overview"],
+  ["enquiries", "Enquiries"],
+  ["traffic", "Traffic"],
+  ["seo", "SEO"],
+  ["content", "Content"],
+  ["live", "Live"],
+  ["settings", "Settings"]
+];
+function pageHref(id, demo) {
+  if (id === "overview") return "/admin/" + (demo ? "?demo=1" : "");
+  if (id === "traffic") return reportHref("overview", demo);
+  if (id === "seo" || id === "live") return reportHref(id, demo);
+  return "/admin/?view=" + id + (demo ? "&amp;demo=1" : "");
+}
+function pageOf(view) {
+  if (!view) return null;
+  if (view === "followups") return "enquiries";
+  if (view === "connections" || view === "sheet") return "settings";
+  if (["overview", "audience", "traffic"].includes(view)) return view === "overview" ? "overview" : "traffic";
+  if (view === "pages") return "content";
+  return pages.some(([id]) => id === view) ? view : null;
+}
+function pillNavigation(demo, current) {
+  return `<nav class="pill-nav" aria-label="Admin pages">${pages.map(([id, label]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
+}
+function mobileNavigation(demo, current) {
+  const main = ["overview", "enquiries", "traffic", "seo"];
+  const label = (id) => id === "overview" ? "Home" : pages.find(([key]) => key === id)[1];
+  const more = current && !main.includes(current);
+  return `<nav class="mobile-destinations" aria-label="Quick navigation">${main.map((id) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}><span>${label(id)}</span></a>`).join("")}<button type="button" id="more-pages" aria-haspopup="dialog" aria-controls="more-sheet"${more ? ' class="current"' : ""}><span>More</span></button></nav>
+<dialog id="more-sheet" class="more-sheet" aria-label="More pages"><nav aria-label="More pages">${pages.filter(([id]) => !main.includes(id)).map(([id, name]) => `<a href="${pageHref(id, demo)}"${current === id ? ' aria-current="page"' : ""}>${name}</a>`).join("")}<a href="/admin/?view=followups${demo ? "&amp;demo=1" : ""}">Follow-ups</a><a href="/admin/?view=sheet${demo ? "&amp;demo=1" : ""}">Response sheet</a></nav><form method="dialog"><button class="secondary">Close</button></form></dialog>`;
+}
+var themeIcons = '<svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z"/></svg>';
+function topBar(demo, current, mode = "", className = "") {
+  return `<aside id="sidebar"${className ? ` class="${className}"` : ""} aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><b>Hisan\u2019s site</b></a>${pillNavigation(demo, current)}<div class="tools"><span class="mode">${mode}</span><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch to dark mode" title="Light or dark">${themeIcons}</button>${accountMenu(demo)}</div></aside>`;
+}
+
 // app/insights/workspace-shell.ts
 function workspaceStart(mode, view) {
   const demo = mode === "demo";
@@ -1356,9 +1360,9 @@ function workspaceStart(mode, view) {
   const link = (view2) => "/admin/?" + (demo ? "demo=1&amp;" : "") + "view=" + view2;
   const active = (destination) => destination === view ? 'class="active" aria-current="page"' : "";
   const asset = view === "settings" ? "settings" : view === "connections" || view === "sheet" ? "manage" : view === "overview" ? "overview" : view === "content" ? "content" : "inbox";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/admin/enquiry-code.js"></script><script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><title>${name} \xB7 Hisan Ali admin</title><link rel="icon" href="/desk/icons/icon-192.png"><link rel="stylesheet" href="/insights/inbox.css"><link rel="stylesheet" href="/insights/account.css"><link rel="stylesheet" href="/insights/arrows.css"><script defer src="/insights/account.js"></script><script src="/insights/theme.js"></script><script defer src="/insights/workspace.js"></script>${asset !== "inbox" ? `<link rel="stylesheet" href="/insights/${asset}.css">` : ""}<script defer src="/admin/enquiry-code.js"></script><script defer src="/insights/${asset}.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"><link rel="stylesheet" href="/insights/widgets-pages.css"><link rel="stylesheet" href="/insights/frame.css"></head>
 <body data-mode="${mode}" data-view="${view}"><a class="skip" href="#main">Skip to ${name.toLowerCase()}</a><div class="workspace">
-<aside id="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><b>Hisan\u2019s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? view === "content" || view === "overview" ? "Fictional metrics" : ["settings", "connections", "sheet"].includes(view) ? "Preview" : "Fictional enquiries" : ""}</span>${accountMenu(demo)}</div></aside>
+${topBar(demo, page, demo ? view === "content" || view === "overview" ? "Fictional metrics" : ["settings", "connections", "sheet"].includes(view) ? "Preview" : "Fictional enquiries" : "")}
 ${mobileNavigation(demo, page)}
 <main id="main" tabindex="-1"><button id="menu" type="button" hidden aria-expanded="false" aria-controls="sidebar"><i data-icon="menu"></i> Menu</button>
 `;
@@ -2933,7 +2937,7 @@ function app(options) {
   const page = group ? ["traffic", "seo", "live"][reportGroups.indexOf(group)] : pageOf(options.report);
   const subPills = group ? group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${id === "overview" ? "Overview" : name}</a>`).join("") : "";
   return `<div class="app">
-<aside id="sidebar" class="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><b>Hisan\u2019s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? "Sample data" : ""}</span>${accountMenu(demo)}</div></aside>
+${topBar(demo, page, demo ? "Sample data" : "", "sidebar")}
 <div class="compat" hidden><b id="side-live-count"></b><b id="live-chip-count"></b><b id="breadcrumb"></b><select id="report-switch">${reportGroups.map((g) => g.items.map(([id, name]) => '<option value="' + id + '"' + (options.report === id ? " selected" : "") + ">" + name + "</option>").join("")).join("")}</select></div>
 <div class="main-wrap">
   <main id="main">
@@ -2963,7 +2967,7 @@ ${mobileNavigation(demo, page)}<nav class="tabbar" id="tabbar" hidden></nav>
 </div>`;
 }
 function shell(options) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? "" : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${adminAppHead}<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${options.mode === "login" ? "Sign in" : "Analytics"} \xB7 Hisan Ali admin</title><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/insights/arrows.css">${options.mode === "login" ? "" : '<link rel="stylesheet" href="/insights/dashboard.css"><link rel="stylesheet" href="/insights/account.css"><script defer src="/insights/account.js"></script>'}${options.report ? '<link rel="stylesheet" href="/insights/report-detail.css">' : ""}<script src="/insights/theme.js"></script><link rel="stylesheet" href="/insights/mobile.css"><link rel="stylesheet" href="/insights/widgets.css">${options.mode === "login" ? "" : '<link rel="stylesheet" href="/insights/frame.css">'}</head>
 <body data-mode="${options.mode}" ${options.report ? `data-report="${escapeHtml(options.report)}"` : ""}><a class="skip" href="#main">Skip to content</a>${options.mode === "login" ? login(options) : `${app({ mode: options.mode, report: options.report })}<script src="/insights/dashboard.js" defer></script>`}</body></html>`;
 }
 
