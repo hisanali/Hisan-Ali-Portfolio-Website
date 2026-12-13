@@ -218,7 +218,7 @@ export const templates: Template[] = [
     kind: 'Modular furniture planner', look: 'Sunlit furniture workshop', style: '3d',
     tags: ['3D furniture', 'Wall fitting', 'Parts list'],
     line: 'Build a shelving wall, furnish each bay and see the cost.',
-    text: 'Explore a modular shelving system in 3D. Measure your wall, separate the parts, change the finishes and download a priced plan.',
+    text: 'Enter your wall measurements to see how many shelves fit. Try different frames and cabinet doors in 3D, then download an itemised estimate.',
     features: ['Exploded construction view', 'Automatic wall fitting', 'Five frame colours and three board finishes', 'Individual compartment styling', 'Downloadable OMR estimate'],
     sections: ['Collection', 'Construction', 'Room planner', 'Styling', 'Workshop estimate'],
     palette: [['#ba431c','Vermilion'],['#f7f4ed','Plaster'],['#26241e','Carbon']],

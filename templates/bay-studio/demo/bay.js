@@ -98,7 +98,12 @@ function refresh(){
  for(const k of ['cols','rows','wall','height']){$('#'+k).value=state[k];$('#'+k+'Value').textContent=state[k]+(['wall','height'].includes(k)?' cm':'')}
  const w=state.cols*60+3,h=state.rows*40+12,dx=state.wall-w,dy=state.height-h;
  $('#measure').textContent=w+' × '+h+' × 35 cm';$('#dimensions').textContent=names[state.frame]+' frame · '+state.wood+' · '+$('#measure').textContent;
- $('#clearance').textContent=dx<0||dy<0?'Needs '+Math.max(0,-dx)+' cm more width and '+Math.max(0,-dy)+' cm more height.':dx+' cm spare across the wall, '+dy+' cm above.';
+ const issues=[];
+ if(dx<0)issues.push(-dx+' cm too wide');
+ if(dy<0)issues.push(-dy+' cm too tall');
+ $('#clearance').textContent=issues.length
+   ? 'This layout is '+issues.join(' and ')+'.'
+   : 'You have '+dx+' cm left across the wall and '+dy+' cm above the shelves.';
  $('#clearance').dataset.error=String(dx<0||dy<0);$('#wood').value=state.wood;
  $('#list').replaceChildren();let total=0;
  for(const [qty,name,price] of bill()){if(!qty)continue;const row=document.createElement('div');row.innerHTML='<span>'+qty+' × '+name+'</span><b>'+qty*price+' OMR</b>';$('#list').append(row);total+=qty*price}
@@ -114,15 +119,23 @@ $('#wood').onchange=e=>{state.wood=e.target.value;build()};
 $('#cell').onchange=e=>{selected=e.target.value;refresh()};
 for(const [i,color] of finishes.entries()){const b=document.createElement('button');b.style.background=color;b.title=names[i];b.setAttribute('aria-label',names[i]);b.onclick=()=>{state.frame=i;build()};$('#swatches').append(b)}
 for(const name of modes){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{state.contents[selected]=name;build()};$('#items').append(b)}
-$('#reset').onclick=()=>{state=structuredClone(defaults);build()};
+let previousPlan;
+$('#reset').onclick=()=>{
+ const undo=Boolean(previousPlan);
+ const next=undo?previousPlan:structuredClone(defaults);
+ previousPlan=undo?null:state;
+ state=next;
+ $('#reset').textContent=undo?'Start over':'Undo reset';
+ build();
+};
 $('#download').onclick=()=>{
- const content=['Bay workshop plan',$('#dimensions').textContent,'Wall '+state.wall+' × '+state.height+' cm',$('#clearance').textContent,...bill().map(([qty,n,price])=>qty+' × '+n+' @ '+price+' OMR = '+qty*price+' OMR'),'Estimated total '+$('#total').textContent,'Excludes styling, delivery and installation.','',...Array.from($('#cell').options,o=>{const [x,y]=o.value.split('-').map(Number);return o.text+': '+(state.contents[o.value]??stock[(y*3+x)%stock.length])})];
+ const content=['Bay workshop plan',$('#dimensions').textContent,'Wall '+state.wall+' × '+state.height+' cm',$('#clearance').textContent,...bill().map(([qty,n,price])=>qty+' × '+n+' @ '+price+' OMR = '+qty*price+' OMR'),'Estimated total '+$('#total').textContent,'Sample prices exclude accessories, delivery and fitting.','',...Array.from($('#cell').options,o=>{const [x,y]=o.value.split('-').map(Number);return o.text+': '+(state.contents[o.value]??stock[(y*3+x)%stock.length])})];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content.join('\n')],{type:'text/plain'}));a.download='Bay-shelving-plan.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 };
 $('#split').oninput=e=>manual=+e.target.value/100;$('#assemble').onclick=()=>manual=0;
 $('#turn').onclick=()=>{rotation=!rotation;$('#turn').textContent=rotation?'Stop':'Rotate';yaw=null};
 $('#front').onclick=()=>{rotation=false;yaw=0;$('#turn').textContent='Rotate'};
-$('#light').onclick=()=>{night=!night;$('#light').textContent=night?'Daylight':'Evening'};
+$('#light').onclick=()=>{night=!night;$('#light').textContent=night?'Daylight':'Evening light'};
 const ray=new T.Raycaster();let start,initial;
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);start=e.clientX;initial=rack.rotation.y};
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){yaw=initial+(e.clientX-start)*.008;rotation=false;$('#turn').textContent='Rotate'}};
