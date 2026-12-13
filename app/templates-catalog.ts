@@ -172,6 +172,18 @@ export const templates: Template[] = [
     ink: '#f2a93b',
   },
   {
+    slug: 'oman-atlas', name: 'Oman — The Living Atlas', type: 'website', business: 'travel',
+    kind: 'Travel film', look: 'From the harbour to the souq', style: 'cinematic',
+    tags: ['Scroll film', 'Sound', 'Muscat'],
+    line: 'Open a leather atlas and follow the water into Mutrah Souq.',
+    text: 'Mountains rise from an ink drawing. A dhow slips past the quay. Scroll at your own pace through the archway into the covered market, or play the 36-second film with sound.',
+    features: ['Scroll forward or back through the film', 'Play, pause and replay', 'Optional harbour and market sounds', 'Drag the timeline to any frame'],
+    sections: ['The atlas', 'Muscat harbour', 'The corniche', 'Mutrah Souq'],
+    palette: [['#120f0a','Walnut'],['#ebcb91','Brass'],['#fff4df','Parchment'],['#147979','Harbour']],
+    fonts: [['Old Standard','Chapter titles'],['Geist','Controls']],
+    tone: '#493424', ink: '#ebcb91',
+  },
+  {
     slug: 'tannour-table',
     name: 'Tannour',
     type: 'website',
