@@ -760,6 +760,18 @@ export const templates: Template[] = [
     ink: '#c6ff1a',
   },
   {
+    slug: 'nightletters', name: 'Night Letters', type: 'app', business: 'leisure',
+    kind: 'City postcard studio', look: 'Waterfront at dusk', style: '3d',
+    tags: ['City flight', 'Window lettering', 'Postcards'],
+    line: 'Spell out a message in the windows along the waterfront.',
+    text: 'Fly over the last train into town and light up a building with your own words. Pick a colour, set off fireworks and save the view as a postcard.',
+    features: ['Guided flight with drag controls', 'Up to twelve characters in lights', 'Three window colours and fireworks', 'PNG download and a shareable link'],
+    sections: ['Harbour', 'Last train', 'Rooftops', 'Letter', 'Postcard'],
+    palette: [['#080d29','Midnight'],['#de7581','Sunset'],['#ffdbac','Moonlight']],
+    fonts: [['Georgia','Titles'],['Geist','Interface']],
+    tone: '#19152c', ink: '#ffdbac',
+  },
+  {
     slug: 'ember-saffron',
     name: 'Ember & Saffron',
     type: 'website',
