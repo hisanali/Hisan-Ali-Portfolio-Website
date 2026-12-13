@@ -843,6 +843,22 @@
     }
   });
 
+  def('logos', {
+    name: 'Client logos', group: 'Proof', about: 'Show brands and partners you have worked with',
+    variants: [{ id: 'strip', name: 'Logo strip' }, { id: 'cards', name: 'Logo cards' }],
+    thumb: thumb([['d',10,14,44,5],['b',12,32,23,16,3],['b',42,32,23,16,3],['b',72,32,23,16,3]]),
+    min: 2, max: 10,
+    item: function () { return { name: 'Client name' }; },
+    defaults: function () { return { eyebrow: 'Trusted by', title: 'In good company', items: [
+      { name: 'Atelier North' }, { name: 'Mira Studio' }, { name: 'Summit Works' }, { name: 'Casa Collective' }
+    ] }; },
+    render: function (p) {
+      return '<div class="wrap">' + head(p, { noText: 1 }) + '<ul class="client-logos" data-stack="items">' + each(p.items, function (it, i) {
+        return '<li data-i="' + i + '">' + t('span', 'items.' + i + '.name', it.name, 'client-name', { plain: 1 }) + '</li>';
+      }) + '</ul></div>';
+    }
+  });
+
   def('custom', {
     name: 'Blank section', group: 'Own', about: 'Columns you fill with your own blocks',
     variants: [{ id: 'two', name: 'Two columns' }, { id: 'one', name: 'One column' }, { id: 'three', name: 'Three columns' }],
@@ -862,7 +878,7 @@
   /* ── tones and spacing shared by every section ─────────────── */
   var TONES = [{ id: 'paper', name: 'Paper' }, { id: 'tint', name: 'Soft' }, { id: 'sage', name: 'Colour' }, { id: 'dark', name: 'Dark' }];
   var PADS = [{ id: 's', name: 'Tight' }, { id: 'm', name: 'Regular' }, { id: 'l', name: 'Roomy' }];
-  var ORDER = ['custom', 'hero', 'title', 'about', 'services', 'steps', 'team', 'gallery', 'project', 'comparison', 'quotes', 'stats', 'faq', 'prices', 'schedule', 'contact', 'cta'];
+  var ORDER = ['custom', 'hero', 'title', 'about', 'services', 'steps', 'team', 'gallery', 'project', 'comparison', 'quotes', 'logos', 'stats', 'faq', 'prices', 'schedule', 'contact', 'cta'];
 
   function make(type, o) {
     var d = DEFS[type];

@@ -836,3 +836,10 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
   .s { --heading-scale:var(--mobile-heading-scale,1); --body-scale:var(--mobile-body-scale,1); }
   .s .pic img { object-position:var(--mobile-x,50%) var(--mobile-y,50%) !important; }
 }
+
+.client-logos { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:stretch; }
+.client-logos li { display:grid; place-items:center; min-height:85px; text-align:center; padding:12px; }
+.client-name { font:600 clamp(17px,2vw,26px)/1.2 var(--display); letter-spacing:-.025em; }
+.s-logos.v-strip .client-logos li { border-block:1px solid var(--rule); }
+.s-logos.v-cards .client-logos li { border:1px solid var(--rule); border-radius:var(--r); background:var(--card); }
+@media(max-width:700px) { .client-logos { grid-template-columns:repeat(2,minmax(0,1fr)); } }
