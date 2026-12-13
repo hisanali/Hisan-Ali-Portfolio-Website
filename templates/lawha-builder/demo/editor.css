@@ -430,13 +430,12 @@ body.is-preview #done-open { display: none; }
 #first-sections .card { min-height: 76px; align-content: center; text-align: center; font-weight: 500; }
 .blank-start #tpl-open { display: inline-flex; }
 
-.bg-grid { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:7px; margin:14px 3px; }
-.bg-grid button { width:100%; aspect-ratio:1; padding:0; border-radius:50%; border:1px solid #0002; cursor:pointer; }
-.bg-grid button[aria-pressed=true] { outline:2px solid #2854fa; outline-offset:2px; }
 .bg-custom, .bg-custom label { display:flex; align-items:center; gap:8px; font-size:13px; }
 .bg-custom label { cursor:pointer; }
 #bg-picker { width:34px; height:34px; padding:2px; border:1px solid #0002; border-radius:8px; background:white; cursor:pointer; }
 #bg-hex { flex:1; width:0; min-width:74px; padding:7px; font:13px monospace; border:1px solid #0003; border-radius:7px; }
-.bg-grid button:hover { box-shadow:inset 0 0 0 2px #ffffffa6; }
 .bg-custom .btn2 { flex:none; padding:0 7px; font-size:12px; }
-.bg-custom { flex-wrap:wrap; }
+.bg-custom { flex-wrap:wrap; margin-top:10px; }
+.bg-custom[hidden] { display:none; }
+#f-bg + .swatches { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; }
+#f-bg + .swatches .sw { font-size:11px; }

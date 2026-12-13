@@ -1187,16 +1187,10 @@
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
     var custom = typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background.toLowerCase() : '';
     var current = custom || tone[s.tone] || pc[0];
-    var colours = [
-      'ffffff', 'f1f5f9', 'fff2cf', 'ffe1d1', 'fce0ee', 'ede4ff', 'dbeafe', 'cef5e6',
-      '94a3b8', '84cc16', 'facc15', 'fb923c', 'e11d48', '9333ea', '2563eb', '0d9488',
-      '000000', '243145', '624526', '983e20', '831843', '4c1d95', '172554', '064e3b'
-    ];
     h += '<div class="field"><h3 id="f-bg">Background</h3><div class="swatches" role="radiogroup" aria-labelledby="f-bg">' + B.tones.map(function (t) {
       return '<button type="button" class="sw" role="radio" data-k="tone" data-v="' + t.id + '" aria-checked="' + (!custom && s.tone === t.id) + '"><i style="background:' + tone[t.id] + '"></i>' + t.name + '</button>';
-    }).join('') + '</div><div class="bg-grid" role="group" aria-label="Background colours">' + colours.map(function (hex) {
-      return '<button type="button" data-bg="#' + hex + '" title="#' + hex + '" aria-label="Background #' + hex + '" aria-pressed="' + (custom === '#' + hex) + '" style="background:#' + hex + '"></button>';
-    }).join('') + '</div><div class="bg-custom"><label>Custom <input id="bg-picker" type="color" value="' + current + '"></label>' +
+    }).join('') + '<button type="button" role="radio" class="sw" data-custom-bg aria-checked="' + !!custom + '"><i style="background:' + (custom || 'linear-gradient(120deg,#ff8178,#ffda75,#70dac2,#829aff,#d391ee)') + '"></i>Custom</button></div>' +
+      '<div class="bg-custom"' + (custom ? '' : ' hidden') + '><label>Custom <input id="bg-picker" type="color" value="' + current + '"></label>' +
       '<input id="bg-hex" aria-label="Background hex" type="text" spellcheck="false" value="' + current + '">' +
       '<button type="button" class="btn2" data-bg-reset>Reset</button></div></div>';
     if (!d.pinned) h += '<div class="field"><h3 id="f-pad">Space above and below</h3><div class="seg" role="radiogroup" aria-labelledby="f-pad">' + B.pads.map(function (q) {
@@ -1237,13 +1231,15 @@
     else if (D.pictureKey) {
       if (s.type === 'quotes' && s.variant === 'portrait-slider') { slidePositions[id] = Number(D.pictureKey.split('.')[1]); draw(); }
       select(id, { pic: D.pictureKey }); $('#inspector').scrollTop = 0; q = '[data-pic="up"]'; }
-    else if (D.bg || D.bgReset !== undefined || D.k === 'tone') {
-      if (D.bg) s.background = D.bg;
-      else {
-        delete s.background;
-        if (D.k === 'tone') s.tone = D.v;
-      }
-      q = D.bg ? '[data-bg="' + D.bg + '"]' : '[data-k="tone"][data-v="' + s.tone + '"]';
+    else if (D.customBg !== undefined) {
+      $$('#inspector .swatches .sw').forEach(function (item) { item.setAttribute('aria-checked', item === b); });
+      $('.bg-custom').hidden = false;
+      $('#bg-hex').select();
+    }
+    else if (D.bgReset !== undefined || D.k === 'tone') {
+      delete s.background;
+      if (D.k === 'tone') s.tone = D.v;
+      q = '[data-k="tone"][data-v="' + s.tone + '"]';
       commit(); render();
     }
     else if (D.k) { patch(id, D.k, D.v); q = '[data-k="' + D.k + '"][data-v="' + D.v + '"]'; }
@@ -1293,8 +1289,7 @@
       s.background = '#' + hex;
       $('#bg-picker').value = s.background;
       if (t.id === 'bg-picker') $('#bg-hex').value = s.background;
-      $$('#inspector [data-bg]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bg === s.background); });
-      $$('#inspector [data-k="tone"]').forEach(function (b) { b.setAttribute('aria-checked', 'false'); });
+      $('[data-custom-bg] i').style.background = s.background;
       soon(); draw(); return;
     }
     if (t.matches('[data-zoom]')) { var v = selectedPicture(s, true); if (v) { v.z = +t.value; liveImg(v); soon(); } }
