@@ -1801,8 +1801,8 @@ var sources = {
 function connectionsShell(mode) {
   const demo = mode === "demo", suffix = demo ? "&amp;demo=1" : "";
   const cards = connectionIds.map((id) => {
-    const [icon, title, subtitle, action, view] = sources[id];
-    return `<article class="connection" data-source="${id}"><header><span class="source-mark ${id}"><i data-icon="${icon}"></i></span><div><h2>${title}</h2><small>${subtitle}</small></div><span class="source-state">Checking</span></header><strong class="reading">Checking source\u2026</strong><p class="coverage"></p><small class="checked"></small><div class="source-actions"><a href="/admin/?${view ? "view=" + view.replaceAll("&", "&amp;") : ""}${suffix}">${action} <i data-ui-arrow="out" aria-hidden="true"></i></a><button type="button" data-retry="${id}" aria-label="Check ${title} again">Check again</button></div></article>`;
+    const [icon2, title, subtitle, action, view] = sources[id];
+    return `<article class="connection" data-source="${id}"><header><span class="source-mark ${id}"><i data-icon="${icon2}"></i></span><div><h2>${title}</h2><small>${subtitle}</small></div><span class="source-state">Checking</span></header><strong class="reading">Checking source\u2026</strong><p class="coverage"></p><small class="checked"></small><div class="source-actions"><a href="/admin/?${view ? "view=" + view.replaceAll("&", "&amp;") : ""}${suffix}">${action} <i data-ui-arrow="out" aria-hidden="true"></i></a><button type="button" data-retry="${id}" aria-label="Check ${title} again">Check again</button></div></article>`;
   }).join("");
   return workspaceStart(mode, "connections") + `<div class="manage-head"><div><h1>Connections</h1><p>Source status and reporting coverage.</p></div><button class="secondary" id="check-all"><i data-icon="refresh"></i>Check all</button></div><div class="connections-grid">${cards}</div><div class="connection-links"><a href="/admin/?view=report&amp;report=sources${suffix}">Tracking diagnostics &amp; metric definitions</a>${demo ? "" : '<a class="manage-reconnect" href="/admin/login/?view=sources">Reconnect owner Google account</a>'}</div><p id="manage-status" role="status" class="sr"></p></main></div></body></html>`;
 }
@@ -2665,24 +2665,55 @@ ${followups ? "" : `<div class="counters" aria-label="Enquiry counters"><button 
 }
 
 // app/insights/settings-shell.ts
-function settingsShell(mode) {
-  const suffix = mode === "demo" ? "&amp;demo=1" : "";
+var chevron = '<svg class="s-chev" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var icon = (path, tone) => `<span class="s-ico ${tone}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+var icons = {
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
+  plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+  sheet: "M5 3h14v18H5zM5 9h14M5 15h14M11 3v18",
+  pulse: "M3 12h4l2-6 4 12 2-6h6",
+  phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  inbox: "M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z",
+  clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"
+};
+var toggle = (pref, title, hint, tone, glyph) => `<label class="s-row s-switch-row">${icon(glyph, tone)}<span class="s-text"><b>${title}</b><small>${hint}</small></span><input type="checkbox" role="switch" class="s-switch" data-pref="${pref}"></label>`;
+function settingsShell(mode, mailReady = false) {
+  const demo = mode === "demo";
+  const suffix = demo ? "&amp;demo=1" : "";
+  const email = demo ? "Fictional preview" : escapeHtml(configuration().email);
+  const account = `<section class="s-card s-account"><img class="s-avatar" src="/desk/img/avatar.webp" alt=""><div class="s-who"><b>Hisan Ali</b><small>${email}</small></div>${demo ? '<a class="s-pill" href="/admin/">Exit preview</a>' : '<form action="/admin/logout/" method="post"><button class="s-pill" type="submit">Sign out</button></form>'}</section>`;
+  const mail = mailReady ? `<section class="s-card s-mail is-ready" aria-labelledby="mail-title"><div class="s-mail-head">${icon(icons.mail, "t-white")}<div><h2 id="mail-title">Email replies</h2><p>Ready. Replies you write in the admin are sent from your Gmail.</p></div><span class="s-badge">On</span></div></section>` : `<section class="s-card s-mail" aria-labelledby="mail-title"><div class="s-mail-head">${icon(icons.mail, "t-white")}<div><h2 id="mail-title">Email replies</h2><p>Not set up yet. Until then, Reply opens your email app.</p></div><span class="s-badge">Off</span></div>
+<ol class="s-steps"><li><span>Turn on the Gmail API in your Google Cloud project.</span></li><li><span>Add the <b>gmail.send</b> permission on the consent screen.</span></li><li><span>Sign in again and allow \u201CSend email on your behalf\u201D.</span></li></ol>${demo ? "" : '<a class="s-pill s-pill-dark" href="/admin/login/?view=settings">Sign in again</a>'}</section>`;
   return workspaceStart(mode, "settings") + `
-<div class="heading"><h1>Settings</h1></div>
-<div class="settings-list">
-<section id="visit-alerts" aria-labelledby="notification-title"><h2 id="notification-title">Mobile notifications</h2>
-<p id="alerts-status" role="status">Checking this device\u2026</p>
-<fieldset id="alerts-options" hidden><legend class="sr">Notifications on this device</legend>
-<label><input type="checkbox" data-pref="enquiries"><span>New enquiries<small>Open the submitted brief.</small></span></label>
-<label><input type="checkbox" data-pref="followups"><span>Follow-ups due<small>From 9:00 AM on the due date, Oman time.</small></span></label>
-<label><input type="checkbox" data-pref="visits"><span>Website visits<small>Open Live Activity.</small></span></label>
-<label><input type="checkbox" data-pref="quiet"><span>Quiet hours<small>10:00 PM\u20138:00 AM Oman. Enquiry and follow-up alerts wait. Visit alerts are muted.</small></span></label></fieldset>
-<button class="secondary" id="alerts-test" type="button" hidden>Send test alert</button>
-<button type="button" class="secondary" id="alerts-retry" hidden>Check again</button></section>
-<section><h2>Appearance</h2><label for="admin-theme-choice">Theme on this device</label>
-<select id="admin-theme-choice"><option value="system">Use device setting</option><option value="light">Light</option><option value="dark">Dark</option></select></section>
-<section><h2>Connections</h2><p>Check Google Analytics, Search Console, enquiry storage and the response sheet.</p><a class="settings-link" href="/admin/?view=sources${suffix}">Manage connections <i data-ui-arrow="right" aria-hidden="true"></i></a></section>
-</div></main></div><script defer src="/insights/visit-alerts.js?v=3"></script></body></html>`;
+<div class="page-head s-head"><h1>Settings</h1></div>
+<div class="s-grid">
+<div class="s-col">
+${account}
+${mail}
+<section class="s-card" aria-labelledby="theme-title"><h2 id="theme-title" class="s-title">Appearance</h2>
+<div class="s-segment" role="radiogroup" aria-label="Theme on this device">
+<label><input type="radio" name="admin-theme" value="system"><span>Auto</span></label><label><input type="radio" name="admin-theme" value="light"><span>Light</span></label><label><input type="radio" name="admin-theme" value="dark"><span>Dark</span></label></div>
+<p class="s-note">Auto follows your phone\u2019s setting.</p></section>
+</div>
+<div class="s-col">
+<section class="s-card" id="visit-alerts" aria-labelledby="notification-title"><h2 id="notification-title" class="s-title">Notifications</h2>
+<p id="alerts-status" class="s-note" role="status">Checking this device\u2026</p>
+<fieldset id="alerts-options" class="s-list" hidden><legend class="sr">Notifications on this device</legend>
+${toggle("enquiries", "New enquiries", "Opens the brief they sent.", "t-orange", icons.inbox)}
+${toggle("followups", "Follow-ups due", "From 9:00 AM on the due day.", "t-yellow", icons.clock)}
+${toggle("visits", "Website visits", "Opens Live activity.", "t-blue", icons.eye)}
+${toggle("quiet", "Quiet hours", "10 PM \u2013 8 AM. Alerts wait until morning.", "t-black", icons.moon)}</fieldset>
+<div class="s-actions"><button class="s-pill" id="alerts-test" type="button" hidden>Send test alert</button><button type="button" class="s-pill" id="alerts-retry" hidden>Check again</button></div></section>
+<section class="s-card" aria-labelledby="data-title"><h2 id="data-title" class="s-title">Data</h2><nav class="s-list">
+<a class="s-row" href="/admin/?view=sources${suffix}">${icon(icons.plug, "t-green")}<span class="s-text"><b>Connections</b><small>Google Analytics, Search Console, enquiry storage</small></span>${chevron}</a>
+<a class="s-row" href="/admin/?view=sheet${suffix}">${icon(icons.sheet, "t-purple")}<span class="s-text"><b>Response sheet</b><small>Older Google Forms replies</small></span>${chevron}</a>
+<a class="s-row" href="/admin/?view=report&amp;report=sources${suffix}">${icon(icons.pulse, "t-blue")}<span class="s-text"><b>Tracking check</b><small>What is measured and how</small></span>${chevron}</a></nav></section>
+<section class="s-card s-app" aria-labelledby="app-title">${icon(icons.phone, "t-black")}<div><h2 id="app-title">Use it like an app</h2><p>In Safari, tap Share, then Add to Home Screen. Notifications work only from the Home Screen app.</p></div></section>
+</div>
+</div></main></div><script defer src="/insights/visit-alerts.js?v=4"></script></body></html>`;
 }
 
 // app/insights/inbox.ts
@@ -2871,7 +2902,7 @@ async function attentionRows(today, order = "priority") {
 
 // app/insights/shell.ts
 var svg = (path, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
-var icons = {
+var icons2 = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
   out: '<path d="M7 17 17 7M8 7h9v9"/>',
@@ -2912,7 +2943,7 @@ ${topBar(demo, page, demo ? "Sample data" : "", "sidebar")}
   <main id="main">
     <div class="page-head">
       <div><p class="eyebrow" id="view-eyebrow" hidden>Portfolio intelligence</p><h1 id="view-title">Overview</h1><p id="view-description" class="lead">Understand what brings people in, and what turns visits into enquiries.</p></div>
-      <div class="page-actions"><button id="refresh" class="btn btn-soft" title="Refresh report" aria-label="Refresh report">${svg(icons.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary" title="Export report CSV" aria-label="Export report CSV" aria-describedby="export-scope">${svg(icons.download)}<span>Export report CSV</span></button></div>
+      <div class="page-actions"><button id="refresh" class="btn btn-soft" title="Refresh report" aria-label="Refresh report">${svg(icons2.refresh)}<span>Refresh</span></button><button id="export" class="btn btn-primary" title="Export report CSV" aria-label="Export report CSV" aria-describedby="export-scope">${svg(icons2.download)}<span>Export report CSV</span></button></div>
     </div>
     <nav id="nav" class="sub-pills" aria-label="${group ? group.title : "Reports"}">${subPills}</nav>
     <section class="toolbar" id="toolbar" aria-label="Report filters">
@@ -2920,14 +2951,14 @@ ${topBar(demo, page, demo ? "Sample data" : "", "sidebar")}
         <button role="radio" data-days="7" aria-checked="false" title="Last 7 days">7D</button><button role="radio" data-days="28" aria-checked="true" title="Last 28 days">28D</button><button role="radio" data-days="90" aria-checked="false" title="Last 90 days">90D</button><button role="radio" data-days="180" aria-checked="false" title="Last 6 months">6M</button><button role="radio" data-days="365" aria-checked="false" title="Last 12 months">12M</button>
       </div>
       <input type="hidden" id="period" value="28">
-      <label class="select">${svg(icons.globe)}<span class="sr">Country</span><select id="country"><option value="">All countries</option><option value="OM">Oman</option><option value="AE">United Arab Emirates</option><option value="SA">Saudi Arabia</option><option value="QA">Qatar</option><option value="KW">Kuwait</option><option value="BH">Bahrain</option><option value="IN">India</option></select></label>
-      <label class="select">${svg(icons.device)}<span class="sr">Device</span><select id="device"><option value="">All devices</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option><option value="tablet">Tablet</option></select></label>
+      <label class="select">${svg(icons2.globe)}<span class="sr">Country</span><select id="country"><option value="">All countries</option><option value="OM">Oman</option><option value="AE">United Arab Emirates</option><option value="SA">Saudi Arabia</option><option value="QA">Qatar</option><option value="KW">Kuwait</option><option value="BH">Bahrain</option><option value="IN">India</option></select></label>
+      <label class="select">${svg(icons2.device)}<span class="sr">Device</span><select id="device"><option value="">All devices</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option><option value="tablet">Tablet</option></select></label>
       <button class="text-btn" id="reset" hidden>Clear filters</button>
       <label class="switch"><input type="checkbox" id="compare" checked><span class="track"><span class="thumb"></span></span>Compare with previous period</label>
     </section>
     <p id="export-scope" class="report-export-scope">${options.report === "journeys" ? "CSV includes listed visits and the selected timeline." : "CSV includes this report\u2019s retrieved data and matching table rows."}</p>
     <div id="content" aria-live="polite" aria-busy="true"></div>
-    <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons.arrow)}</button></footer>
+    <footer class="footer"><span id="freshness">Google Analytics 4 + Search Console</span><button class="text-btn" data-view="sources">Sources &amp; metric definitions ${svg(icons2.arrow)}</button></footer>
   </main>
 </div>
 ${mobileNavigation(demo, page)}<nav class="tabbar" id="tabbar" hidden></nav>
@@ -3100,7 +3131,7 @@ async function GET(request, { params }) {
   if (!route) {
     const mode = demo ? "demo" : session ? "live" : "login";
     const view = url.searchParams.get("view");
-    if (mode !== "login" && view === "settings") return new Response(settingsShell(mode), { headers: responseHeaders("text/html; charset=utf-8") });
+    if (mode !== "login" && view === "settings") return new Response(settingsShell(mode, mode === "live" && canSendMail(session)), { headers: responseHeaders("text/html; charset=utf-8") });
     if (mode !== "login" && ["sources", "connections", "sheet"].includes(view || "")) {
       const html2 = view === "sheet" ? sheetShell(mode) : connectionsShell(mode);
       return new Response(html2, { headers: responseHeaders("text/html; charset=utf-8") });
