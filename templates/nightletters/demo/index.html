@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Night Letters · A postcard in lights</title><link rel="stylesheet" href="city.css"><script type="module" src="city.js"></script></head><body>
+<div id="world"><canvas id="view" aria-label="A waterfront city at dusk. Drag to look around."></canvas></div>
+<header><a href="#harbour">Night Letters</a><div><button id="motion">Pause flight</button><button id="skip">Write a letter</button></div></header>
+<main>
+<section id="harbour"><div class="title"><h1>Leave a<br>light on.</h1><p>Write someone a message in the windows of a city.</p><button id="fly" class="solid">Take the night flight</button></div><small>Scroll to fly &nbsp; / &nbsp; Drag to look around</small></section>
+<section id="avenue"><div class="subtitle"><h2>Across the water.</h2><p>Follow the last train into town.</p></div></section>
+<section id="roof"><div class="subtitle"><h2>Above the roofs.</h2><p>One building is waiting for your words.</p></div></section>
+<section id="letter"><form><label for="words">Light up the windows</label><input id="words" value="HELLO" maxlength="12" autocomplete="off" spellcheck="false" aria-describedby="tip"><span id="tip">Up to 12 letters or numbers</span><div class="row"><button type="button" data-colour="#ffcb77" aria-label="Amber"></button><button type="button" data-colour="#ff80aa" aria-label="Rose"></button><button type="button" data-colour="#83efff" aria-label="Ice"></button><button type="button" id="spark">Fireworks</button><button class="solid">See postcard</button></div></form></section>
+<section id="send"><div class="share"><button class="solid" id="save">Save postcard</button><button id="copy">Copy link</button><button id="edit">Edit</button><button id="again">Fly again</button><output></output></div></section>
+</main><progress max="1" value="0" aria-label="Flight progress"></progress></body></html>
