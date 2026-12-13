@@ -210,7 +210,17 @@ export function truckMesh(color: number): THREE.Mesh {
   let g = truckCache.get(color);
   if (!g) {
     const b = new Builder();
-    // trailer
+    // Rear door frame, hinges, tie bars and aerodynamic cab fairing.
+    b.box(2.1,.56,1.48,color,0,2.37,2.24,{r:.26});
+    b.box(2.28,.16,.22,0x39414a,0,.49,-3.34,{r:.06});
+    for(const side of [-1,1]){
+      b.box(1.04,1.90,.045,0xd6dfe2,side*.545,1.12,-3.36);
+      b.box(.045,1.91,.07,0x4c6073,side*.23,1.12,-3.408);
+      b.box(.24,.07,.08,0x425360,side*.33,1.32,-3.43);
+      for(const y of [1.25,2.02,2.85]) b.box(.17,.08,.07,0x83919c,side*1,y,-3.41);
+      b.box(.19,.38,.18,0x273745,side*1.16,1.64,2.89,{r:.06});
+      for(let i=0;i<7;i++) b.box(.05,1.78,.04,0xdadfe5,1.15*side,1.24,-2.97+i*.67);
+    }
     b.box(2.3, 2.45, 4.9, 0xf1f2f4, 0, 0.7, -0.9, { r: 0.06 });
     b.box(2.32, 0.34, 4.92, color, 0, 0.72, -0.9);
     for (const x of [-1.16, 1.16]) b.box(0.02, 0.5, 3.6, color, x, 2.2, -0.9);
@@ -963,6 +973,14 @@ export function carGeometry(color: number, open = false): THREE.BufferGeometry {
     b.custom(new THREE.TorusGeometry(.15,.025,6,16),trim,-.415,1.02,.38,{rx:-.37});
     b.box(.035,.21,.04,trim,-.415,.89,.39,{rx:-.37});
     b.box(1.45,.15,.72,color,0,.80,-1.31,{r:.06});
+    // Twin exhaust tips and a shaped lip above the rear deck.
+    for(const side of [-1,1]){
+      b.cyl(.072,.072,.18,0xb4bbc0,.56*side,.22,-1.83,{rx:Math.PI/2,seg:10});
+      b.cyl(.05,.05,.19,trim,.56*side,.215,-1.84,{rx:Math.PI/2,seg:10});
+      b.box(.36,.055,.95,color,side*.49,.812,1.22,{rx:.045,r:.025});
+    }
+    b.box(1.49,.065,.145,color,0,.81,-1.69,{r:.032,rx:.13});
+    b.box(.55,.05,.045,0xc93135,0,.722,-1.85);
     const geometry = b.geometry();
     carCache.set(key, geometry);
     return geometry;
@@ -1273,16 +1291,33 @@ export function vanMesh(color: number): THREE.Mesh {
   let g = vanCache.get(color);
   if (!g) {
     const b = new Builder();
-    // cargo box and cab
-    b.box(1.84, 1.56, 2.9, 0xfbf8f2, 0, 0.42, -0.7, { r: 0.07 });
-    b.box(1.86, 0.3, 2.92, color, 0, 0.5, -0.7);
-    for (const x of [-0.925, 0.925]) {
-      b.box(0.02, 0.44, 1.5, 0x3b2c22, x, 1.16, -0.7);
-      b.box(0.022, 0.1, 1.3, 0xf1d27a, x, 1.33, -0.7);
+    // A rounded high-roof delivery van with a tapered windscreen and split rear doors.
+    const body=0xfff7e5, trim=0x303d49;
+    b.box(1.84,1.53,2.94,body,0,.41,-.68,{r:.22});
+    b.box(1.86,.38,4.14,color,0,.35,-.02,{r:.14});
+    b.box(1.79,.39,1.67,color,0,.57,1.26,{r:.14});
+    b.box(1.69,.14,1.06,body,0,1.66,1.06,{r:.07});
+    b.box(1.56,.87,.09,0x53707f,0,.885,1.72,{rx:-.47,r:.04});
+    b.box(1.43,.05,.06,trim,0,.99,1.93,{rx:-.47});
+    b.box(.86,.18,.06,trim,0,.65,2.095,{r:.03});
+    for(const side of [-1,1]){
+      b.box(.085,.85,.085,body,.78*side,.90,1.72,{rx:-.47});
+      b.box(.08,.78,.86,trim,.79*side,.93,1.10,{r:.04});
+      b.box(.055,.51,.23,trim,.78*side,.97,1.59,{rx:-.46});
+      b.box(.18,.24,.16,trim,.94*side,1.11,1.63,{r:.06});
+      b.box(.04,.05,.20,trim,.9*side,.81,.95);
+      b.box(.04,.32,2.39,color,.917*side,.83,-.70,{r:.02});
+      b.box(.06,.05,2.12,body,.925*side,.99,-.72);
+      b.box(.065,.07,2.3,trim,.62*side,1.94,-.66);
+      b.box(.76,1.07,.04,0xe2dfd5,.39*side,.70,-2.145,{r:.02});
+      b.box(.69,.55,.055,0x354854,.39*side,1.13,-2.16,{r:.027});
+      b.box(.58,.07,.03,0x658493,.39*side,1.54,-2.19);
+      b.box(.13,.52,.08,0xb82f35,.817*side,.64,-2.133,{r:.03});
+      b.box(.105,.1,.04,0xffba47,.817*side,.96,-2.18);
+      b.box(.18,.048,.065,trim,.17*side,1,-2.17);
     }
-    b.box(1.76, 1.02, 1.36, color, 0, 0.34, 1.42, { r: 0.18 });
-    b.box(1.6, 0.42, 0.08, 0x2a3a4c, 0, 0.86, 2.08, { r: 0.03 });
-    b.box(1.8, 0.4, 0.7, 0x2a3a4c, 0, 0.86, 1.5, { r: 0.04 });
+    b.box(.48,.14,.05,0xffda89,0,.51,-2.17);
+    b.box(.55,.06,.07,0xda4540,0,1.80,-2.12);
     for (const x of [-0.84, 0.84]) for (const z of [-1.5, 1.4]) {
       b.cyl(0.36, 0.36, 0.24, 0x24262e, x, 0.24, z, { rz: Math.PI / 2, seg: 12 });
       b.cyl(0.17, 0.17, 0.26, 0xc9ced6, x, 0.23, z, { rz: Math.PI / 2, seg: 8 });

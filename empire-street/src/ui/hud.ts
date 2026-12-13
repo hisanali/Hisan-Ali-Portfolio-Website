@@ -1,3 +1,5 @@
+import {streetMap,type AtlasState} from './street-map';
+import { floorUpgrade } from '../world/shop-floors';
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { HOME_PIECES } from '../config/home';
 import { BUILD, RELEASED, VERSION } from '../config/version';
@@ -49,6 +51,7 @@ export class Hud {
   private rankEl!: HTMLElement;
   private xpEl!: HTMLElement;
   private clockEl!: HTMLElement;
+  private atlas:AtlasState={};
   private goalEl!: HTMLElement;
   private goalText!: HTMLElement;
   private goalCost!: HTMLElement;
@@ -146,11 +149,12 @@ export class Hud {
         </div>
         <div class="goal" hidden><span class="goal-dot"></span><span class="goal-text"></span><b class="goal-cost"></b></div>
         <div class="side">
-          <button class="side-btn" data-open="upgrades" aria-label="Upgrades">${ICON.upgrades}<em>Upgrade</em><i class="dot" hidden></i></button>
-          <button class="side-btn" data-open="staff" aria-label="Staff">${ICON.staff}<em>Staff</em><i class="dot" hidden></i></button>
-          <button class="side-btn" data-open="missions" aria-label="Missions">${ICON.missions}<em>Missions</em><i class="dot" hidden></i></button>
-          <button class="side-btn" data-open="map" aria-label="World map">${ICON.map}<em>Map</em><i class="dot" hidden></i></button>
-          <button class="side-btn small" data-open="settings" aria-label="Settings">${ICON.settings}</button>
+          <button class="side-btn" data-open="map" aria-label="World map">${ICON.map}<em>Map</em><kbd>M</kbd><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="missions" aria-label="Missions">${ICON.missions}<em>Missions</em><kbd>J</kbd><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="upgrades" aria-label="Upgrades">${ICON.upgrades}<em>Upgrade</em><kbd>U</kbd><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="staff" aria-label="Staff">${ICON.staff}<em>Staff</em><kbd>H</kbd><i class="dot" hidden></i></button>
+          <button class="side-btn" data-camera aria-label="Toggle rear camera" aria-pressed="${this.game.stage.chase}">${ICON.camera}<em>View</em><kbd>C</kbd></button>
+          <button class="side-btn" data-open="settings" aria-label="Settings">${ICON.settings}<em>Settings</em><kbd>P</kbd></button>
         </div>
         <div class="toasts"></div>
       </div>`);
@@ -168,7 +172,7 @@ export class Hud {
     this.awayEl = hud.querySelector('.away')!;
     this.eventEl = hud.querySelector('.event')!;
     this.toasts = hud.querySelector('.toasts')!;
-    hud.querySelectorAll<HTMLElement>('.side-btn').forEach((b) => {
+    hud.querySelectorAll<HTMLElement>('.side-btn[data-open]').forEach((b) => {
       this.badge[b.dataset.open!] = b.querySelector('.dot') as HTMLElement;
       b.addEventListener('click', () => { this.game.audio.unlock(); this.game.audio.tap(); this.openSheet(b.dataset.open as SheetKind); });
     });
@@ -197,7 +201,26 @@ export class Hud {
     });
     this.modal = el('<div class="modal" hidden></div>');
     this.root.appendChild(this.modal);
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closeSheet(); });
+    let overhead: CameraView = this.game.save.settings.view === 'chase' ? 'right' : this.game.save.settings.view;
+    const camera = hud.querySelector<HTMLButtonElement>('[data-camera]')!;
+    const toggleCamera = () => {
+      const g = this.game;
+      if (!g.stage.chase) overhead = g.save.settings.view;
+      g.setView(g.stage.chase ? overhead : 'chase');
+      camera.setAttribute('aria-pressed', String(g.stage.chase));
+    };
+    camera.addEventListener('click',toggleCamera);
+    const shortcuts: Record<string,SheetKind> = {m:'map',j:'missions',u:'upgrades',h:'staff',p:'settings'};
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') return this.closeSheet();
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented ||
+          (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))) return;
+      const k = e.key.toLowerCase();
+      if (!this.open && !this.game.input.enabled) return;
+      if (k === 'e' && !this.open) this.game.homeCars.useVehicle();
+      else if (shortcuts[k]) this.openSheet(shortcuts[k]);
+      else if (k === 'c' && !this.open) toggleCamera();
+    });
   }
 
   // ---- per-frame HUD ------------------------------------------------------
@@ -264,7 +287,7 @@ export class Hud {
     }
     this.lastEvent = ev ? ev.kind : '';
 
-    const goal = g.goal;
+    const goal = g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
     const key = goal ? `${goal.text}|${goal.cost}` : '';
     if (key !== this.lastGoal) {
       this.lastGoal = key;
@@ -312,7 +335,9 @@ export class Hud {
 
   openSheet(kind: SheetKind) {
     if (this.open === kind) { this.closeSheet(); return; }
+    this.atlas={};
     this.open = kind;
+    this.sheet.dataset.panel = kind;
     this.confirmReset = false;
     this.recovery = { code: '', note: '', paste: '', error: '', found: '', gift: '', busy: false };
     this.upgradeScope = this.game.activeSite.def.id;
@@ -339,6 +364,10 @@ export class Hud {
     const rows: { scope: string; def: UpgradeDef; level: number; cost: number }[] = [];
     for (const def of PLAYER_UPGRADES) rows.push({ scope: 'player', def, ...g.upgradeInfo('player', def) });
     const site = g.sites.find((s) => s.def.id === (this.upgradeScope || g.activeSite.def.id)) ?? g.activeSite;
+    if (site.owned && site.upgradeLevel(floorUpgrade.id)<2) {
+      const def = site.upgradeLevel(floorUpgrade.id) ? {...floorUpgrade,name:'Third floor'} : floorUpgrade;
+      rows.push({scope:site.def.id,def,...g.upgradeInfo(site.def.id,def)});
+    }
     for (const def of site.def.upgrades) {
       if (def.after && !site.isUnlocked(def.after)) continue;
       rows.push({ scope: site.def.id, def, ...g.upgradeInfo(site.def.id, def) });
@@ -350,6 +379,7 @@ export class Hud {
     const u = ECON.upgrades;
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
+      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Add a cinema lounge. Take the lift at the entrance.';
       case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
@@ -517,7 +547,10 @@ export class Hud {
         <button class="tab ${g.player.bikeSelected ? 'on' : ''}" data-act="transport" data-id="bicycle" aria-pressed="${g.player.bikeSelected}">Bicycle</button></div>
         ${g.player.bikeSelected ? '<div class="note">Steer onto the road or follow the marked cycle lane. Release to coast. You walk indoors.</div>' : ''}`;
 
-      html += '<div data-parked-cars></div>';
+      html += `<div class="section">West of town</div><div class="west-trips">
+        <button data-act="travel" data-id="sunset-wheel"><span>Sunset Wheel</span><small>Ride together ↗</small></button>
+        <button data-act="travel" data-id="pine-ridge"><span>Pine Ridge</span><small>Lake lookout ↗</small></button>
+      </div><div data-parked-cars></div>`;
       if (g.railway.available) {
         html += `<div class="row"><div class="row-main"><div class="row-title">Garden Railway</div>
           <div class="row-sub">Steam train and ticket office opposite Polar Scoop.</div></div>
@@ -685,16 +718,6 @@ export class Hud {
     } else {
       title = 'Settings';
       void this.release.check();
-      html += this.releaseRow();
-      if (document.querySelector('.journey-privacy .jp-open')) {
-        html += `<div class="row"><div class="row-ico">${ICON.lock}</div><div class="row-main"><div class="row-title">Cookie preferences</div></div>
-          <button class="buy" data-act="privacy" aria-label="Manage cookie preferences">Manage</button></div>`;
-      }
-      const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
-        <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
-          <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
-      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
-      html += `<div class="note">Every district has its own tune, and the music turns softer after dark.</div>`;
       html += `<div class="section">Camera angle</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
       const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
@@ -707,6 +730,18 @@ export class Hud {
         <div class="note">${save.settings.quality === 'low' ? 'Low: no shadows, a softer picture and fewer people on the street, so older phones run smoothly and the battery lasts longer.'
           : save.settings.quality === 'high' ? 'High: the sharpest picture and finest shadows, always. Best on a recent phone or a computer.'
           : 'Auto: as sharp as your screen allows, softened by itself whenever the game slows down.'}</div>`;
+      html += '<div class="section">Sound & vibration</div>';
+      const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
+        <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
+          <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
+      html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
+      html += `<div class="note">Every district has its own tune, and the music turns softer after dark.</div>`;
+      html += '<div class="section">Game & privacy</div>';
+      html += this.releaseRow();
+      if (document.querySelector('.journey-privacy .jp-open')) {
+        html += `<div class="row"><div class="row-ico">${ICON.lock}</div><div class="row-main"><div class="row-title">Cookie preferences</div></div>
+          <button class="buy" data-act="privacy" aria-label="Manage cookie preferences">Manage</button></div>`;
+      }
       if (g.room) {
         html += '<div class="section">Saving</div><div class="note">Your shared street is saved to room <b>'+g.room.code+'</b>. Enter this code to return.</div>';
       } else {
@@ -740,9 +775,27 @@ export class Hud {
       }
     }
     this.sheetTitle.textContent = title;
+    this.sheet.setAttribute('aria-label',title);
+    this.root.querySelector('[data-camera]')?.setAttribute('aria-pressed',String(g.stage.chase));
+    const navScroll = this.sheetBody.querySelector('.sheet-jumps')?.scrollLeft ?? 0;
     this.sheetBody.innerHTML = html;
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
-    if (this.open === 'map') this.sheetBody.prepend(this.mapClock);
+    if (this.open === 'map') { streetMap(this.sheetBody,g,this.atlas); this.sheetBody.prepend(this.mapClock); }
+    if (this.open === 'missions' || this.open === 'settings') {
+      const sections = Array.from(this.sheetBody.querySelectorAll<HTMLElement>(':scope > .section:not(.map-clock), :scope > .district'));
+      const nav = document.createElement('nav');
+      nav.className = 'sheet-jumps';
+      for (const section of sections) {
+        const button = document.createElement('button');
+        button.textContent = (section.querySelector('.district-head b')?.textContent ?? section.firstElementChild?.textContent ?? section.textContent)?.trim() ?? '';
+        if (!button.textContent) continue;
+        button.onclick = () => {
+          this.sheetBody.scrollTop += section.getBoundingClientRect().top - nav.getBoundingClientRect().bottom - 8;
+        };
+        nav.append(button);
+      }
+      if (nav.childElementCount>1) { this.sheetBody.prepend(nav); nav.scrollLeft = navScroll; }
+    }
     this.sheetBody.scrollTop = scroll;
     this.refreshAffordable();
   }

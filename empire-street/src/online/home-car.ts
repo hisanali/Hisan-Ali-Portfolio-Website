@@ -13,10 +13,38 @@ export interface HomeCarState extends CarLocation {
 }
 export type CarAction = 'drive' | 'park' | 'join' | 'exit' | 'return';
 export const DRIVE: CarLocation = { x: (HOME.garage.x0 + HOME.garage.x1) / 2, z: -2.42, rot: 0 };
-export const HOUSE_BAYS = ['garage', 'driveway'] as const;
+const START_BAYS = ['garage', 'driveway', 'wheelEast', 'wheelWest', 'ridgeEast', 'ridgeWest'] as const;
+export type VehicleKind = 'car' | 'taxi' | 'bus' | 'pickup' | 'truck' | 'van';
+export const fleet = {
+  westBus: [-37.6,'bus'], westVan: [-25.2,'van'],
+  palaceCab: [12,'taxi'], plazaCar: [18.2,'car'], coffeeCar: [36.8,'car'], marketVan: [55.4,'van'],
+  gardenBus:[74,'bus'], creamCar:[92.6,'car'], washCar:[105,'car'], fuelPickup:[111.2,'pickup'],
+  cabEast:[123.6,'taxi'], cityCar:[148.4,'car'], cinemaBus:[179.4,'bus'], downtownCab:[210.4,'taxi'],
+  shoreCab:[278.6,'taxi'], hotelBus:[322,'bus'], cargoTruck:[377.8,'truck'], airportBus:[446,'bus'],
+  gardenVisitor:[70,'car'], bakeryVisitor:[67.8,'car'],
+} as const;
+type FleetKey = keyof typeof fleet;
+// Negative owner IDs are stable bay indices on the wire. Append new bays at the end.
+export const HOUSE_BAYS = [...START_BAYS,...Object.keys(fleet) as FleetKey[]] as const;
+export const vehicleKind = (bay?: HomeBay):VehicleKind => fleet[bay as FleetKey]?.[1] ?? 'car';
+export const visitorBay = (bay?:HomeBay) => bay==='gardenVisitor'||bay==='bakeryVisitor';
+export function vehicleBody(c:CarLocation & {bay?:HomeBay}){
+  const kind=vehicleKind(c.bay);
+  const [width,length]=kind==='bus'?[1.14,2.73]:kind==='truck'?[1.23,3.45]:
+    kind==='pickup'?[1.04,2.33]:kind==='van'?[.97,2.2]:[.92,1.86];
+  return {x:c.x,z:c.z,rot:c.rot,width,length};
+}
+export const publicBay = (bay?:HomeBay) => !!bay && bay!=='garage' && bay!=='driveway';
 export type HomeBay = typeof HOUSE_BAYS[number];
 export const HOME_PARKING: Record<HomeBay, CarLocation> = {
+  ...Object.fromEntries(Object.entries(fleet).map(([key,[x,kind]])=>[key,
+    key==='gardenVisitor'?{x,z:18.9,rot:0}:{x,z:kind==='bus'||kind==='truck'?3.82:3.55,rot:Math.PI/2}
+  ])) as Record<FleetKey,CarLocation>,
   garage: { x: DRIVE.x, z: (HOME.garage.z0 + HOME.garage.z1) / 2, rot: 0 },
+  wheelEast: { x:-62, z:3.58, rot:Math.PI/2 },
+  wheelWest: { x:-75, z:3.58, rot:-Math.PI/2 },
+  ridgeEast: { x:-90, z:3.58, rot:Math.PI/2 },
+  ridgeWest: { x:-101, z:3.58, rot:-Math.PI/2 },
   driveway: { x: -14.1, z: -1.94, rot: 0 },
 };
 export const homeCar = (bay: HomeBay): HomeCarState => ({ ...HOME_PARKING[bay], bay, driving: false });

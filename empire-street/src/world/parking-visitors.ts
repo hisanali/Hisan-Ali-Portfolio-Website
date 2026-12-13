@@ -11,6 +11,8 @@ const smooth = THREE.MathUtils.smoothstep;
 const clamp = THREE.MathUtils.clamp;
 
 export class ParkingVisit {
+  parked=false;
+  taken=false;
   readonly car: THREE.Mesh;
   private door = new THREE.Group();
   private arrival: THREE.CatmullRomCurve3;
@@ -61,6 +63,9 @@ export class ParkingVisit {
   draw(chars: CharacterRenderer, playerX: number, opened: boolean, bayOccupied: boolean, now: number,
     blocked?: (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning: boolean) => boolean,
     inView?: (x: number) => boolean) {
+    if(this.taken){this.parked=false;this.car.visible=false;this.lastTime=now;return;}
+    if(this.parked) this.car.visible=true;
+    this.parked=false;
     const populated = this.lastTime !== 0;
     const elapsed = populated ? Math.max(0,now-this.lastTime) : 0;
     this.lastTime = now;
@@ -124,6 +129,7 @@ export class ParkingVisit {
       }
     }
     if (wait?.(this.point.x,this.point.z,angle)) return;
+    this.parked=t>=18 && t<65;
     this.car.position.set(this.point.x, garden ? -.12 + .18 * smooth(this.point.z,ROAD.far-.25,16) : -.12, this.point.z);
     this.car.rotation.y = angle;
     const open = smooth(t,14,15)-smooth(t,16.8,17.8)+smooth(t,65,66)-smooth(t,68,69);

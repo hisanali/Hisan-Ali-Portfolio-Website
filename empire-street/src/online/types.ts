@@ -48,6 +48,7 @@ export interface Welcome {
   carRecovery?: boolean;
   sharedRest?: boolean;
   houseBays?: boolean;
+  parkedFleet?: import('./home-car').HomeCarState[];
   number: number;
   host: boolean;
   foodPass?: boolean;

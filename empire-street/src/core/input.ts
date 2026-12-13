@@ -9,6 +9,7 @@ export class Input {
   y = 0;
   enabled = true;
 
+  driving?: () => boolean;
   private keys = new Set<string>();
   private pointerId: number | null = null;
   private originX = 0;
@@ -41,7 +42,8 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const k = e.key.toLowerCase();
-      if (e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;
+      const brake = k === ' ' && this.enabled && this.driving?.();
+      if (!brake && e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       this.keys.add(k);
       this.gesture();
@@ -150,6 +152,8 @@ export class Input {
     this.joyY = 0;
     this.base.classList.remove('on');
   }
+
+  get braking() { return this.enabled && this.keys.has(' '); }
 
   update() {
     let kx = 0;

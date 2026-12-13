@@ -1313,14 +1313,12 @@ export class Site {
         fz = -this.depth / 2;
         for (let i = 0; i < 6; i++) this.confetti(this.wx(this.def.shell.w + rand(0.5, this.def.shell.expand.w - 0.5)), 1.5, rand(-this.depth + 1, -1));
         this.pop(this.shell!.group, 0.35);
-        ctx.stage.addShake(0.35);
       }
     }
     // Nudge the player out of anything that just appeared on top of them.
     this.refreshPads();
     this.confetti(fx, 1.4, fz);
     ctx.audio.build();
-    ctx.stage.addShake(0.12);
     if (replica) return;
     ctx.addXp(5);
     if (def) ctx.onUnlock(this, id, def);

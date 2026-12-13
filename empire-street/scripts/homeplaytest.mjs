@@ -80,6 +80,29 @@ try {
   let guest = await open(guestContext);
   await outfit(guest, 'Maya', 'female', 'midnight');
   await enter(guest, code);
+  await Promise.all([place(host,-149.45,-.65),place(guest,-148.55,-.65)]);
+  for (const page of [host,guest]) await wait(page,()=>window.__es.player.y===8);
+  for (const [gesture,reply,kind] of [['Hug','Hug Alex','hug'],['Hold hands','Hold hands with Alex','hands']]) {
+    await action(host,'Choose a reaction for Alex');
+    await action(host,gesture);
+    await guest.getByRole('button',{name:reply,exact:true}).waitFor();
+    assert.equal(await host.evaluate(k=>window.__es.player.together?.kind===k,kind),false);
+    await action(guest,reply);
+    for(const page of [host,guest]) await wait(page,k=>{
+      const g=window.__es;
+      return g.player.together?.kind===k && g.room.friends[0]?.together?.kind===k;
+    },kind);
+    console.log('PASS invitation and acceptance',gesture);
+  }
+  await Promise.all([host,guest].map(page=>action(page,'Watch the lake')));
+  for (const page of [host,guest]) await wait(page,()=>{
+    const g=window.__es, other=g.room.friends[0];
+    return g.player.restSpot?.kind==='ridge' && other?.restSpot?.kind==='ridge' && g.player.restSpot!==other.restSpot;
+  });
+  await Promise.all([host,guest].map(page=>action(page,'Stand up')));
+  for (const page of [host,guest]) await wait(page,()=>!window.__es.player.restSpot && window.__es.player.y===8);
+  console.log('PASS two players sit together and return to the summit');
+  await Promise.all([place(host,0,1),place(guest,2,1)]);
   await host.evaluate(() => {
     const g = window.__es;
     for (const id of ['plot', 'ground', 'garden', 'pool', 'garage', 'car']) g.home.build(id);
@@ -90,10 +113,31 @@ try {
 
   await host.evaluate(()=>{
     const g=window.__es;
-    for(const id of ['stairs','upper','bedroom','bathroom']) g.home.build(id);
+    for(const id of ['living','kitchen','dining','stairs','upper','bedroom','bathroom']) g.home.build(id);
     g.persist(true);
   });
   await wait(guest,()=>window.__es.home.has('bedroom') && window.__es.home.has('bathroom'));
+  for (const [title,x,z] of [['Watch TV',-24.5,-8.1],['Have dinner',-18,-6]]) {
+    await Promise.all([place(host,x-.5,z),place(guest,x+.5,z)]);
+    await Promise.all([host,guest].map(p=>action(p,title)));
+    for (const p of [host,guest]) await wait(p, name=>{
+      const g=window.__es, friend=g.room.friends[0];
+      return g.player.restSpot && friend.restSpot && g.player.restSpot !== friend.restSpot &&
+        (name==='Watch TV' ? g.home.tv.visible : g.home.meals.filter(m=>m.visible).length===2);
+    }, title);
+    await action(host,'Stand up');
+    await wait(guest,name=>{
+      const g=window.__es;
+      return !g.room.friends[0].restSpot && g.player.sitting &&
+        (name==='Watch TV' ? g.home.tv.visible : g.home.meals.filter(m=>m.visible).length===1);
+    },title);
+    await action(guest,'Stand up');
+    for (const p of [host,guest]) await wait(p,()=>{
+      const g=window.__es;
+      return !g.player.restSpot && !g.home.tv.visible && !g.home.meals.some(m=>m.visible);
+    });
+    console.log('PASS shared seats and independent exits', title);
+  }
   // Walk from the foot of the stairs into the upstairs hall and through the bedroom doorway.
   for (const p of [host,guest]) await place(p,-19.6,-12.14);
   const walk = async (p,key,axis,threshold,direction=1) => {

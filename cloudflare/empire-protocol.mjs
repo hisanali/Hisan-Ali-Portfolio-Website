@@ -41,7 +41,7 @@ export function validWorld(world) {
     conforms(world, template, 'world') &&
     /^[a-z0-9]{12}$/.test(world.id) &&
     ['sunny', 'cloudy', 'rain', 'heat', 'snow'].includes(world.weather.kind) &&
-    ['left', 'right', 'straight'].includes(world.settings.view) &&
+    ['left', 'right', 'straight', 'chase'].includes(world.settings.view) &&
     ['auto', 'low', 'high'].includes(world.settings.quality)
   );
 }

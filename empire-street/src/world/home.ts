@@ -1,5 +1,7 @@
+import { ridgeHeight, ridgeSlope } from '../config/ridge';
+import { CinemaFilm } from '../gfx/cinema-film';
 import { DoubleBedQuilt, ceramicToilet } from '../gfx/home-rest';
-import { bedSpots, bedX } from '../config/rest';
+import { dinnerSeats, bedSpots, bedX } from '../config/rest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ECON } from '../config/economy';
@@ -93,6 +95,16 @@ export class Home {
   get garageRevealed() { return this.garage?.revealed ?? false; }
   private entry?: THREE.Mesh;
   private slider?: THREE.Mesh;
+  private tv?: CinemaFilm;
+  private meals: THREE.Mesh[] = [];
+
+  showProgram(seconds: number) {
+    if (this.tv?.visible) {
+      const slot = Math.floor(seconds / 48);
+      this.tv.update(seconds % 48, 0, true, slot % 2 ? 'express' : 'coast');
+    }
+  }
+
   private bedroomWall?: THREE.Mesh;
   private quilt?: DoubleBedQuilt;
   private bathroomWall?: THREE.Mesh;
@@ -160,9 +172,15 @@ export class Home {
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
   update(dt: number, time: number, replica = false) {
-    if (!this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.trainExit && !this.ctx.player.boatExit && !this.ctx.player.restSpot) this.climb();
+    if (!this.ctx.player.onShopFloor && !this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.trainExit && !this.ctx.player.boatExit && !this.ctx.player.restSpot) this.climb();
     this.updateDoors(dt);
     const player = this.ctx.player, friends = this.ctx.friends?.() ?? [];
+    if (this.tv) this.tv.visible = this.level === 'ground' && this.inside() &&
+      (player.restSpot?.kind === 'living' || friends.some(f => f.restSpot?.kind === 'living'));
+    for (let i = 0; i < this.meals.length; i++) {
+      const seat = dinnerSeats[i];
+      this.meals[i].visible = player.restSpot === seat || friends.some(f => f.restSpot === seat);
+    }
     if (this.quilt && this.level === 'upper') {
       let mask = 0;
       for (let i=0;i<bedSpots.length;i++) {
@@ -223,7 +241,7 @@ export class Home {
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
     if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
     else if (this.level === 'upper') pl.y = HOME.storey;
-    else pl.y = pl.z > 0 ? vehicleGround(pl.z) : 0;
+    else pl.y = ridgeHeight(pl.x) + (pl.z > 0 ? vehicleGround(pl.z) : 0);
   }
 
   private updateView() {
@@ -334,7 +352,6 @@ export class Home {
       this.ctx.particles.burst(x + rand(-1.5, 1.5), y + 1.6, z + rand(-1.5, 1.5), [0xffc93c, 0xff6b6b, 0x57c785, 0x4c8df6, 0xffffff, 0xa97bf0], 22, 3.4, 0.13);
     }
     this.ctx.audio.build();
-    this.ctx.stage.addShake(piece.id === 'ground' || piece.id === 'upper' ? 0.35 : 0.12);
     const c = this.comfort();
     const extra = piece.comfort > 0 ? ` · Home comfort: all income +${c}%` : '';
     this.ctx.toast(`${piece.done}${extra}`, 'gold');
@@ -351,6 +368,8 @@ export class Home {
     this.entry = undefined;
     this.slider = undefined;
     this.bedroomWall = this.bathroomWall = undefined;
+    this.tv = undefined;
+    this.meals.length = 0;
     this.quilt = undefined;
     this.ground.length = 0;
     this.stairs.length = 0;
@@ -632,6 +651,12 @@ export class Home {
     b.box(3.28, 0.012, 2.51, 0xd7c8af, -24.5, 0.074, -10.35);
     for (const x of [-25.93, -25.82, -23.18, -23.07]) b.box(0.036, 0.005, 2.49, 0xb19c83, x, 0.087, -10.35);
     mediaWall(b, -24.5, z0);
+    this.tv = new CinemaFilm(2.12);
+    this.tv.name = 'Living room TV';
+    this.tv.scale.y = 1.13 / 2.1;
+    this.tv.position.set(-24.5, 1.64, z0 + .286);
+    this.tv.visible = false;
+    this.groups.always.add(this.tv);
     // Low upholstered sofa on a recessed timber base; cushions face the TV.
     b.box(2.48, 0.14, 0.76, OAK, -24.5, 0.06, -9.25);
     b.box(2.55, 0.24, 0.91, FABRIC, -24.5, 0.20, -9.25, { r: 0.07 });
@@ -694,8 +719,17 @@ export class Home {
         for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]) b.box(0.04, 0.45, 0.04, OAK, x + dx + lx, 0, z + s * 0.78 + lz);
       }
     }
-    b.cyl(0.3, 0.3, 0.02, 0xffffff, x - 0.45, 0.8, z, { seg: 12 });
-    b.cyl(0.3, 0.3, 0.02, 0xffffff, x + 0.45, 0.8, z, { seg: 12 });
+    for (const seat of dinnerSeats) {
+      const px = seat.x, pz = z + Math.sign(seat.z - z)*.255;
+      b.cyl(.205, .17, .025, 0xfff5dc, px, .81, pz, { seg: 16 });
+      const meal = new Builder();
+      meal.sphere(.114, 0xffd78d, px-.056, .838, pz, { sy: .62, seg: 9 });
+      for (let i = -1; i <= 1; i++)
+        meal.sphere(.056, i ? 0x86af51 : 0xc94f31, px+.086, .864, pz+i*.085, { seg: 7 });
+      const dish = this.add(this.groups.always, meal, false)!;
+      dish.visible = false;
+      this.meals.push(dish);
+    }
     b.cyl(0.06, 0.06, 0.25, 0x57c785, x, 0.8, z, { seg: 8 }); // a vase
     b.sphere(0.12, 0xf2706a, x, 1.12, z, { seg: 8 });
     // a pendant over the table

@@ -29,12 +29,13 @@ const SNOW_BOUNCE = new THREE.Color(0xe4ecf5);
 const WINTER_SUN = new THREE.Color(0xeef4ff);
 
 /** Where the camera stands: to the right of the player, to the left, or straight in front. */
-export type CameraView = 'right' | 'left' | 'straight';
-type CameraArea = 'street' | 'terminal' | 'scope';
+export type CameraView = 'chase' | 'right' | 'left' | 'straight';
+type CameraArea = 'shopFloor' | 'home' | 'street' | 'terminal' | 'scope';
 export const VIEWS: { id: CameraView; name: string }[] = [
-  { id: 'left', name: 'From the left' },
+  { id: 'chase', name: 'Behind' },
+  { id: 'left', name: 'Left' },
   { id: 'straight', name: 'Straight' },
-  { id: 'right', name: 'From the right' },
+  { id: 'right', name: 'Right' },
 ];
 /** How far the angled views are turned, and how high they and the head-on view look from. */
 const VIEW_YAW = 0.42;
@@ -83,6 +84,7 @@ export class Stage {
 
   private observingRunway = false;
   private streetYaw = VIEW_YAW;
+  private homeBlend = 0;
   private terminalBlend = 0;
   private windowYaw = 0;
   private flatDistance = 0;
@@ -106,7 +108,18 @@ export class Stage {
    */
   private raiseHold = 0;
   private drops = 0;
-  private shake = 0;
+  chase = false;
+  behind = false;
+  private boom = 0;
+  private bearing = 0;
+  private stickYaw?: number;
+
+  // Keep a held direction in world space as the camera swings behind the walker.
+  walkYaw(x: number, y: number) {
+    if (!this.behind || Math.hypot(x,y) < .05) this.stickYaw = undefined;
+    else this.stickYaw ??= this.yaw;
+    return this.stickYaw ?? this.yaw;
+  }
 
   /** Weather, each eased between 0 and 1: cloud cover, rainfall and heat haze. */
   private cloud = 0;
@@ -180,7 +193,8 @@ export class Stage {
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.camera.aspect = w / h;
-    this.place();
+    if (this.behind && this.chase) this.camera.updateProjectionMatrix();
+    else this.place();
   }
 
   /** Works out where the camera stands from the view angle, the zoom and the screen shape. */
@@ -196,6 +210,8 @@ export class Stage {
     const angleScale = THREE.MathUtils.lerp(this.streetYaw === 0 ? 1 : 1.07, 1.07, shop);
     const normalDistance = (aspect < 1 ? 20 + (1 - aspect) * 13 : 25) * angleScale * z;
     this.camera.fov = THREE.MathUtils.lerp(aspect < 1 ? 46 : 34, aspect < 1 ? 56 : 43, shop);
+    // Frame the sofa and table without changing the player's street zoom or moving through walls.
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, aspect < 1 ? 18 : 15, this.homeBlend);
     // Fit both wing tips and the full fuselage in portrait without changing the player's saved zoom.
     const dist = this.observingRunway ? Math.max(normalDistance, 43 / (2 * aspect * Math.tan(this.camera.fov * Math.PI / 360))) : normalDistance;
     const flat = this.flatDistance = Math.cos(this.pitch) * dist;
@@ -246,6 +262,7 @@ export class Stage {
   }
 
   setView(view: CameraView) {
+    this.chase = view === 'chase';
     this.streetYaw = view === 'right' ? VIEW_YAW : view === 'left' ? -VIEW_YAW : 0;
     this.resize();
   }
@@ -257,22 +274,81 @@ export class Stage {
   }
 
   snapTo(x: number, z: number) {
+    this.behind = false;
+    this.stickYaw = undefined;
     this.lead(this.focus, x, z);
     this.shadowAge = Infinity;
   }
 
-  addShake(a: number) { this.shake = Math.min(0.5, this.shake + a); }
+  followBehind(p: import('../world/actors').Player, dt: number, walls: import('../world/nav').AABB[], cars: import('../world/home-cars').HomeCars) {
+    const {x,y,z,rot} = p;
+    const driving = !!p.carSeat;
+    const first = !this.behind;
+    if (driving) this.stickYaw = undefined;
+    this.behind = true;
+    this.homeBlend = this.terminalBlend = 0;
+    this.observingRunway = false;
+    const cam = this.camera;
+    const fov = cam.aspect < 1 ? 65 : 56;
+    if (first || cam.fov !== fov) {
+      cam.fov = fov;
+      cam.near = .14;
+      cam.far = 125;
+      cam.updateProjectionMatrix();
+      Object.assign(this.scene.fog!, {near: 31, far: 63});
+      this.trafficViewRadius = 72;
+    }
+    if (first || driving || p.passenger || Math.hypot(p.vx,p.vz) > .6) this.bearing = rot + Math.PI;
+    const delta = this.bearing - this.yaw;
+    const turn = Math.atan2(Math.sin(delta),Math.cos(delta));
+    this.yaw += first ? turn : THREE.MathUtils.clamp(turn*(1-Math.exp(-dt*(driving?7:5))), -3.6*dt, 3.6*dt);
+    this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
+    this.zoomNow += (this.zoom-this.zoomNow)*(1-Math.exp(-dt*7));
+    const large = driving && p.seatForward > 0;
+    const range = (large ? 10 : driving ? 7.6 : 4.4) * this.zoomNow/1.28;
+    let clear = driving ? range : cars.cameraClearance(x,z,sx,sz,range);
+    // Sweep the boom against expanded wall bounds, sliding up in tight spaces.
+    const ix = 1/(sx || 1e-8), iz = 1/(sz || 1e-8);
+    for (const w of walls) {
+      if (w.x0>x+range+.2 || w.x1<x-range-.2 || w.z0>z+range+.2 || w.z1<z-range-.2) continue;
+      const a=(w.x0-x-.2)*ix, b=(w.x1-x+.2)*ix, c=(w.z0-z-.2)*iz, d=(w.z1-z+.2)*iz;
+      const enter=Math.max(Math.min(a,b),Math.min(c,d));
+      if (enter>0 && enter<clear && enter<=Math.min(Math.max(a,b),Math.max(c,d))) clear=enter;
+    }
+    // Rise smoothly past low obstacles instead of snapping to a top-down view.
+    this.boom += (clear-this.boom)*(first?1:1-Math.exp(-dt*(clear<this.boom?9:3)));
+    const flat=Math.max(.08,this.boom);
+    const lift=(large?5.7:driving?3.9:2.65)+.55*(range-flat);
+    this.cameraMoving = first || this.focus.x!==x || this.focus.z!==z || Math.abs(turn)>.001;
+    this.focus.set(x,0,z);
+    this.focusY += (y-this.focusY)*(first?1:1-Math.exp(-dt*8));
+    cam.position.set(x+sx*flat,this.focusY+lift,z+sz*flat);
+    const ahead=flat*.43;
+    const aim=large?1.55:driving?1.05:1;
+    this.pitch=Math.atan2(lift-aim,flat+ahead);
+    cam.lookAt(x-sx*ahead,this.focusY+aim,z-sz*ahead);
+    this.placeSun();
+    this.fall(dt);
+  }
 
   /** How high the point the camera looks at is: the floor the player is standing on. */
   private focusY = 0;
 
   follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
+    if (this.behind) { this.behind=false; this.stickYaw=undefined; this.place(); }
     const k = 1 - Math.exp(-dt * 5.5);
     const centered = area === 'scope';
     const shop = area === 'terminal' ? 1 : 0;
     if (shop) this.windowYaw += (windowBearing - this.windowYaw) * (1 - Math.exp(-dt * 2.9));
     let rigChanged = this.observingRunway !== centered;
     this.observingRunway = centered;
+    const home = area === 'shopFloor' ? (this.camera.aspect < 1 ? .57 : .83) : area === 'home' ? 1 : 0;
+    if (this.homeBlend !== home) {
+      this.homeBlend += (home - this.homeBlend) * k;
+      if (Math.abs(home - this.homeBlend) < .004) this.homeBlend = home;
+      rigChanged = true;
+    }
     if (shop !== this.terminalBlend) {
       this.terminalBlend += (shop - this.terminalBlend) * (1 - Math.exp(-dt * 4.8));
       if (Math.abs(shop - this.terminalBlend) < .004 || centered) this.terminalBlend = shop;
@@ -291,15 +367,12 @@ export class Stage {
       this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
       this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
     }
-    if (centered) this.aim.set(x,0,z);
+    if (centered || home) this.aim.set(x,0,z);
     else this.lead(this.aim, x, z);
     this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || rigChanged;
     this.focus.x += (this.aim.x - this.focus.x) * k;
     this.focus.z += (this.aim.z - this.focus.z) * k;
-    this.shake = Math.max(0, this.shake - dt * 1.6);
-    const sx = (Math.random() - 0.5) * this.shake * 0.35;
-    const sy = (Math.random() - 0.5) * this.shake * 0.35;
-    this.camera.position.set(this.focus.x + this.camOffset.x + sx, this.camOffset.y + sy + this.focusY, this.focus.z + this.camOffset.z);
+    this.camera.position.set(this.focus.x + this.camOffset.x, this.camOffset.y + this.focusY, this.focus.z + this.camOffset.z);
     this.camera.lookAt(this.focus.x, 0.6 + this.focusY, this.focus.z);
     this.placeSun();
     this.fall(dt);

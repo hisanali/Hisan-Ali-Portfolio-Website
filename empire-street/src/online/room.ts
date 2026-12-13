@@ -1,3 +1,4 @@
+import { Together, available } from '../world/together';
 import type { GlassAction } from '../config/glassworks';
 import type { BoatAction } from '../config/boating';
 import type { RailAction } from '../config/railway';
@@ -30,7 +31,7 @@ import type { CashPickup, Member, PlayerState, Position, SceneCharacter, StreetS
 const pos = (p: Player): Position => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, stride: p.stride, cycling: p.cycling || undefined });
 const standingPose = (p: Player): Position => p.restSpot
   ? {...restExit(p.restSpot),rot:p.rot,stride:0}
-  : p.boatExit ?? p.trainExit ?? pos(p);
+  : p.shopExit ?? p.boatExit ?? p.trainExit ?? pos(p);
 const state = (p: Player): PlayerState => ({ pose: standingPose(p), carry: p.stack.items.map((i) => [i.product, i.kind]) });
 const point = new THREE.Vector3();
 const POSE_INTERVAL = 85;
@@ -62,6 +63,17 @@ export class OnlineRoom {
   private restRequest = 0;
   restPending = false;
   private currentPass?: FoodPass;
+  private gestures: Together[] = [];
+
+  updateGestures(dt: number) {
+    this.gestures = this.gestures.filter(pair => {
+      if (this.connected && (pair.a===this.game.player || this.friends.includes(pair.a)) &&
+          (pair.b===this.game.player || this.friends.includes(pair.b))) return pair.update(dt);
+      pair.clear();
+      return false;
+    });
+  }
+
   private pairs = new Map<HTMLElement, [number, number]>();
   private picker?: ReactionPicker;
   private hopOff = document.createElement('button');
@@ -150,6 +162,7 @@ export class OnlineRoom {
     if (this.entry.welcome.glassworks) game.glassworks.receive(this.entry.welcome.glassworks);
     if (this.entry.welcome.railway) game.railway.receive(this.entry.welcome.railway);
     if (this.entry.welcome.picnic) game.picnic.receive(this.entry.welcome.picnic);
+    for (const car of this.entry.welcome.parkedFleet ?? []) game.homeCars.parked(car);
     for (const m of this.entry.welcome.players) if (m.car) game.homeCars.apply(m.number,m.car);
     this.hopOff.type = 'button';
     this.hopOff.className = 'bike-hop-off';
@@ -200,6 +213,8 @@ export class OnlineRoom {
         member?.arrow?.remove();
         this.members.delete(m.number);
         this.updateRoster();
+      } else if (m.type === 'parkedFleet') {
+        game.homeCars.parked(m.car);
       } else if (m.type === 'homeCar') {
         game.homeCars.apply(m.owner,m.car);
       } else if (m.type === 'carReturn') {
@@ -350,7 +365,7 @@ export class OnlineRoom {
     this.panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
       <p>Share this code to play together or reopen this street.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
       <h3 id="room-players">Online players <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
-      <p>Tap a nearby friend to pass food. Tap their wave or heart to reply.</p>
+      <p>Tap a nearby friend to pass food. Tap their emoji to reply or accept a hug or hand-hold.</p>
       <p class="saved-note" role="status">Saving the street…</p><button class="leave-room">Leave room</button>`;
     document.body.append(this.panel);
     this.panel.querySelector('strong')!.textContent = this.code;
@@ -439,6 +454,10 @@ export class OnlineRoom {
       stride: 0,
     };
     Object.assign(actor, pose);
+    if (me && actor.onShopFloor) {
+      const site = this.game.sites.find(s=>actor.x>=s.x0 && actor.x<=s.x1 && s.south===(actor.z>0));
+      Object.assign(actor,site?.doorFront() ?? {x:8,z:1.7}, {y:0,stride:0});
+    }
     actor.waterPose = info.water;
     actor.kite = info.kite;
     if (info.rest) actor.restAt(restById(info.rest));
@@ -499,6 +518,13 @@ export class OnlineRoom {
 
   private react(id: Reaction, replyTo?: number) {
     if (!this.connected || !this.game.input.enabled) return;
+    if (id === 'hug' || id === 'hands') {
+      if (!available(this.game.player) || !this.friends.some(f => available(f) && friendDistance(f,this.game.player)<=FRIEND_REACH)) {
+        bus.emit('toast',{text:'Stand near a friend with both hands free.',kind:'blue'});
+        return;
+      }
+      if (!replyTo) bus.emit('toast',{text:'Your friend can tap the emoji to join.',kind:'blue'});
+    }
     this.showReaction(this.entry.welcome.number, id);
     this.send({ type: 'reaction', id, pose: pos(this.game.player), replyTo });
   }
@@ -506,10 +532,16 @@ export class OnlineRoom {
   private showReaction(number: number, id: Reaction, duration = REACTION_MS) {
     const member = this.members.get(number);
     if (!member) return;
+    // A fresh reaction lets either player end an active gesture on all screens.
+    this.gestures = this.gestures.filter(pair=>{
+      if (pair.a!==member.actor && pair.b!==member.actor) return true;
+      pair.clear();
+      return false;
+    });
     clearTimeout(member.timer);
     member.reaction = id;
     if (member.reply && canReply(id)) {
-      member.reply.setAttribute('aria-label', (id === 'wave' ? 'Wave back to ' : 'Send a heart back to ') + member.info.profile.name);
+      member.reply.setAttribute('aria-label', (id === 'hug' ? 'Hug ' : id === 'hands' ? 'Hold hands with ' : id === 'wave' ? 'Wave back to ' : 'Send a heart back to ') + member.info.profile.name);
     }
     member.bubble.textContent = REACTIONS[id].emoji;
     member.bubble.setAttribute('aria-label', member.info.profile.name + ' · ' + REACTIONS[id].label);
@@ -521,7 +553,7 @@ export class OnlineRoom {
     }, duration);
   }
 
-  private showPair(first: number, second: number, id: 'wave' | 'heart') {
+  private showPair(first: number, second: number, id: 'wave' | 'heart' | 'hands' | 'hug') {
     const a = this.members.get(first), b = this.members.get(second);
     if (!a || !b || a === b) return;
     for (const member of [a, b]) {
@@ -529,6 +561,15 @@ export class OnlineRoom {
       member.reaction = undefined;
       member.bubble.hidden = true;
       if (member.reply) member.reply.hidden = true;
+    }
+    if (id === 'hug' || id === 'hands') {
+      this.gestures = this.gestures.filter(pair=>{
+        if (![pair.a,pair.b].some(p=>p===a.actor || p===b.actor)) return true;
+        pair.clear();
+        return false;
+      });
+      this.gestures.push(new Together(a.actor,b.actor,id));
+      return;
     }
     for (const [old, pair] of this.pairs) {
       if (pair.includes(first) && pair.includes(second)) { old.remove(); this.pairs.delete(old); }
@@ -875,9 +916,9 @@ export class OnlineRoom {
         actor.draw(chars, dt);
       }
       const asleep = actor.restSpot?.kind==='bed';
-      const headHeight = asleep ? .62 : actor.restSpot?.kind === 'picnic' ? 1.30 : actor.waterPose || actor.sitting ? 1.53 : 1.9;
-      point.set(actor.x, actor.y + headHeight,
-        actor.z - (asleep ? 1.47 : 0)).project(stage.camera);
+      const headHeight = actor.carSeat && actor.seatForward > 0 ? 2.85 : asleep ? .62 : actor.restSpot?.kind === 'picnic' ? 1.30 : actor.waterPose || actor.sitting ? 1.53 : 1.9;
+      point.set(actor.cabin?.x ?? actor.together?.x ?? actor.x, (actor.cabin?.y ?? actor.y) + headHeight,
+        (actor.cabin?.z ?? actor.together?.z ?? actor.z) - (asleep ? 1.47 : 0)).project(stage.camera);
       tag.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || point.z < 0 || point.z > 1;
       if (arrow) {
         arrow.hidden = !tag.hidden || !this.game.input.enabled;

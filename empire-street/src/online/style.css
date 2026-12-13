@@ -370,6 +370,17 @@ button.online-chip {
   place-items: center;
 }
 
+#reaction-picker button.gesture {
+  grid-column: span 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 2px;
+  background: #f3e9da;
+  font-size: 20px;
+}
+#reaction-picker .gesture span { font: 800 13px var(--font); color: #302f43; }
 #reaction-picker button:is(:hover, :focus-visible) { background: #f9e2bd; }
 button.player-name:focus-visible, #reaction-picker button:focus-visible { outline: 2px solid #267263; }
 .room-details {

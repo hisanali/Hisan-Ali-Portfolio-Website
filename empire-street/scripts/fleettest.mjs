@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const {webkit,devices}=createRequire(import.meta.url)('playwright');
+const browser=await webkit.launch();
+try {
+  const page=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1});
+  await page.goto((process.env.ES_URL || 'http://localhost:5183/')+'?fleet');
+  await page.waitForFunction(()=>window.__es?.homeCars.cars.size>10);
+  for (const view of ['straight','chase']) {
+  const results=await page.evaluate(view=>{
+    const g=window.__es,h=g.homeCars,p=g.player;
+    g.running=false;
+    g.setView(view);
+    g.render(1/60,16);
+    if(g.stage.behind !== (view==='chase')) throw Error('Camera failed to switch');
+    const results=[];
+    for(const c of h.cars.values()){
+      if(!c.mesh.visible || !c.bay || c.bay.endsWith('Visitor')) continue;
+      const {x,z,rot}=c;
+      Object.assign(p,{x,z:z-2,rot,y:0});
+      h.render();
+      if(h.button.hidden || h.target!==c) throw Error('Cannot select '+c.bay);
+      h.button.click();
+      if(h.current()!==c) throw Error('Cannot enter '+c.bay);
+      const move=(dx,frames)=>{
+        g.input.x=view==='chase'?0:dx;
+        g.input.y=view==='chase'?Math.sign(Math.sin(rot))*dx:0;
+        for(let i=0;i<frames;i++)h.move(1/60);
+      };
+      move(Math.sign(Math.sin(rot))*.5,34);
+      move(0,30);
+      const forward=Math.abs(c.x-x);
+      const end=c.x;
+      move(-Math.sign(Math.sin(rot))*.5,32);
+      move(0,30);
+      const reverse=Math.abs(c.x-end);
+      h.render();h.button.click();
+      results.push({id:c.bay,forward,reverse,exit:!p.carSeat && Math.hypot(p.x-c.x,p.z-c.z)>1.2});
+      Object.assign(c,{x,z,rot});
+    }
+    for(const [visit,id,time] of [[g.street.gardenVisit,'gardenVisitor',31000],[g.street.bakeryVisit,'bakeryVisitor',95000]]){
+      const c=[...h.cars.values()].find(car=>car.bay===id);
+      visit.lastTime=0; visit.delayMs=0;visit.leaving=false;visit.skip=false;
+      visit.draw(g.chars,c.x,true,false,time);
+      Object.assign(p,{x:c.x-1.6,z:c.z-1.6,y:0});
+      h.render();
+      if(!visit.parked || visit.car.visible || !c.mesh.visible || h.target!==c) throw Error('Failed visitor handoff: '+id);
+      h.button.click();
+      h.render();
+      if(!visit.taken || h.current()!==c) throw Error('Failed to enter '+id);
+      h.button.click();
+      if(p.carSeat) throw Error('Failed to exit '+id);
+    }
+    return results;
+  },view);
+  console.log(view,'PASS both visitor cars, checked',results.length,'curbside vehicles');
+  assert(results.length>=20 && results.every(r=>r.forward>.4 && r.reverse>.4 && r.exit));
+  }
+} finally {await browser.close()}
