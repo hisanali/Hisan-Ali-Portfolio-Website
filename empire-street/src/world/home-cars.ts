@@ -46,6 +46,7 @@ export class HomeCars {
   private cars = new Map<number, Car>();
   private baysDirty = true;
   private speed = 0;
+  private steering = 0;
   private reversing = false;
   private parking = false;
   private button = document.createElement('button');
@@ -307,6 +308,7 @@ export class HomeCars {
       this.place(driver, c, 'driver');
       if (this.mine(owner)) {
         this.speed = 0;
+        this.steering = 0;
         this.reversing = false;
       }
     }
@@ -442,13 +444,24 @@ export class HomeCars {
     const strength = Math.min(1, Math.hypot(dx, dz));
     let target = 0,
       heading = c.rot;
-    if (!this.parking && !input.braking && strength > 0.025) {
+    // Keyboard driving in rear view has separate pedals and steering. A held
+    // steering key can turn the wheels at rest without rolling the vehicle.
+    const keyboard = this.game.stage.behind && input.keyboardTravel;
+    const heavy = vehicleBody(c).length > 2.5;
+    const steer = keyboard && !this.parking ? Math.sign(input.x) : 0;
+    this.steering += (steer-this.steering)*(1-Math.exp(-dt*(steer ? 9 : 21)));
+    if (Math.abs(this.steering)<.001) this.steering=0;
+    if (keyboard && !this.parking) {
+      if (!input.braking) target = input.y < 0 ? -3.7 : input.y > 0 ? (heavy ? 8.4 : 10.7) : 0;
+      const grip = Math.min(1, Math.abs(this.speed)/2);
+      const rate = (heavy ? 1.5 : 2.05) / (1 + .035*Math.abs(this.speed));
+      heading -= Math.sign(this.speed)*this.steering*grip*rate*dt;
+    } else if (!this.parking && !input.braking && strength > 0.025) {
       let delta = Math.atan2(dx, dz) - c.rot;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
       const reverseAngle = this.reversing ? Math.PI / 2 - 0.12 : Math.abs(this.speed) < 0.45 ? Math.PI / 2 + 0.12 : 2.38;
       this.reversing = Math.abs(delta) > reverseAngle;
       if (this.reversing) delta -= Math.sign(delta) * Math.PI;
-      const heavy=vehicleBody(c).length>2.5;
       const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * (heavy?1.5:2.05) * dt;
       heading += this.game.stage.behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
       target = (this.reversing ? -3.7 : heavy ? 8.4 : 10.7) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
