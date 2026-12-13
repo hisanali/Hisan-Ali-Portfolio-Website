@@ -454,7 +454,7 @@
   function itemName(s, path, i) {
     if (isBlockStack(path)) { var b = (getPath(s.props, path) || [])[i]; return b && B.blocks[b.type] ? B.blocks[b.type].name : 'Block'; }
     if (/\.rows$/.test(path)) return 'Point';
-    return { services: 'Service', steps: 'Step', stats: 'Number', gallery: 'Picture', prices: 'Package', quotes: 'Quote', faq: 'Question', team: 'Person', schedule: 'Session' }[s.type] || 'Item';
+    return { services: 'Service', steps: 'Step', stats: 'Number', gallery: 'Picture', prices: 'Package', quotes: 'Quote', faq: 'Question', team: 'Person', logos: 'Client', schedule: 'Session' }[s.type] || 'Item';
   }
   // The block a selection belongs to (a list row belongs to its list).
   function selBlock() {
@@ -1290,6 +1290,9 @@
       }).join('') + '</div></div>';
       if (s.variant === 'booking') h += '<div class="field"><h3>Booking button destination</h3>' + target(B.footerDestination(p, B.context(site, cur)), 'ctaTo') + '</div>';
     }
+    if (s.type === 'logos') h += '<div class="field"><h3>Client images</h3><div class="quote-photo-list">' + (p.items || []).map(function (it, i) {
+      return '<button type="button" class="btn2" data-logo-upload="' + i + '">' + I.photo + esc(B.strip(it.name) || 'Client ' + (i + 1)) + (it.logo && it.logo.img ? ' · Replace' : ' · Upload') + '</button>';
+    }).join('') + '</div></div>';
     if (s.type === 'comparison') h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="beforePic">First picture</button><button type="button" class="btn2" data-picture-key="afterPic">Second picture</button></div></div>';
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
     var custom = typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background.toLowerCase() : '';
@@ -1354,6 +1357,7 @@
     var id = sel, D = b.dataset, p = s.props, q = null;
     if (D.settings) return switchSettings(D.settings);
     if (D.bgKind) { s.backgroundKind = D.bgKind; if (D.bgKind === 'image' && !s.backgroundPic) s.backgroundPic = B.samplePicture('courtyard'); commit(); render(); return; }
+    if (D.logoUpload !== undefined) { var logoIndex = Number(D.logoUpload); pick(function (file) { setPic(id, 'items.' + logoIndex + '.logo', file); }); return; }
     if (D.bgImage) { if (D.bgImage === 'upload') pick(function (file) { setPic(id, 'backgroundPic', file); }); else { if (D.bgImage === 'sample') s.backgroundPic = B.samplePicture('courtyard'); else delete s.backgroundPic; commit(); render(); } return; }
     if (D.typeReset !== undefined) { delete s.headingSize; delete s.bodySize; delete s.mobileHeadingSize; delete s.mobileBodySize; commit(); render(); return; }
     if (D.editCopy !== undefined) {

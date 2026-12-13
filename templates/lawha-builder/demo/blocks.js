@@ -854,7 +854,7 @@
     ] }; },
     render: function (p) {
       return '<div class="wrap">' + head(p, { noText: 1 }) + '<ul class="client-logos" data-stack="items">' + each(p.items, function (it, i) {
-        return '<li data-i="' + i + '">' + t('span', 'items.' + i + '.name', it.name, 'client-name', { plain: 1 }) + '</li>';
+        return '<li data-i="' + i + '">' + (it.logo && pictureSource(it.logo) ? pic('items.' + i + '.logo', it.logo, 'client-logo') : '') + t('span', 'items.' + i + '.name', it.name, 'client-name', { plain: 1 }) + '</li>';
       }) + '</ul></div>';
     }
   });
