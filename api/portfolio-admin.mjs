@@ -2929,8 +2929,8 @@ function app(options) {
   const demo = options.mode === "demo";
   const back = "/admin/?view=" + (options.report === "sources" ? "sources" : "overview") + (demo ? "&amp;demo=1" : "");
   const reportNav = options.report ? reportGroups.map((group2) => `<p>${group2.title}</p>${group2.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${name}</a>`).join("")}`).join("") : "";
-  const page = pageOf(options.report);
   const group = reportGroups.find((g) => g.items.some(([id]) => id === options.report));
+  const page = group ? ["traffic", "seo", "live"][reportGroups.indexOf(group)] : pageOf(options.report);
   const subPills = group ? group.items.map(([id, name]) => `<a class="nav-item" data-report-target="${id}" href="${reportHref(id, demo)}" ${id === options.report ? 'aria-current="page"' : ""}>${id === "overview" ? "Overview" : name}</a>`).join("") : "";
   return `<div class="app">
 <aside id="sidebar" class="sidebar" aria-label="Admin navigation"><a class="brand" href="/admin/${demo ? "?demo=1" : ""}"><span class="mark">H</span><b>Hisan\u2019s site</b></a>${pillNavigation(demo, page)}<div class="tools"><span class="mode">${demo ? "Sample data" : ""}</span>${accountMenu(demo)}</div></aside>
