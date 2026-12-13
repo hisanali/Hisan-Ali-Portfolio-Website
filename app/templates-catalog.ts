@@ -214,6 +214,18 @@ export const templates: Template[] = [
     tone: '#ffca28', ink: '#171816',
   },
   {
+    slug: 'bay-studio', name: 'Bay', type: 'app', business: 'design',
+    kind: 'Modular furniture planner', look: 'Sunlit furniture workshop', style: '3d',
+    tags: ['3D furniture', 'Wall fitting', 'Parts list'],
+    line: 'Build a shelving wall, furnish each bay and see the cost.',
+    text: 'Explore a modular shelving system in 3D. Measure your wall, separate the parts, change the finishes and download a priced plan.',
+    features: ['Exploded construction view', 'Automatic wall fitting', 'Five frame colours and three board finishes', 'Individual compartment styling', 'Downloadable OMR estimate'],
+    sections: ['Collection', 'Construction', 'Room planner', 'Styling', 'Workshop estimate'],
+    palette: [['#ba431c','Vermilion'],['#f7f4ed','Plaster'],['#26241e','Carbon']],
+    fonts: [['Geist','Display'],['Geist Mono','Dimensions']],
+    tone: '#e9dfce', ink: '#26241e',
+  },
+  {
     slug: 'falak-air',
     name: 'Falak Airways',
     type: 'website',
