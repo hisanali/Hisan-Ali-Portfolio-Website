@@ -201,6 +201,9 @@
   /* ── drawing the page ──────────────────────────────────────── */
   var slidePositions = {}, previewPositions = {}, unmountControls;
   function draw() {
+    var empty = mode === 'edit' && secs().every(function (s) { return s.hidden; });
+    $('#first-add').hidden = !empty;
+    document.body.classList.toggle('blank-start', empty && site.pages.length === 1 && secs().length === 2);
     if (unmountControls) unmountControls();
     var ctx = B.context(site, cur), y = goal && performance.now() - goal.t < 800 ? goal.y : win.scrollY;
     applyTheme();
@@ -754,6 +757,10 @@
         return !!s;
       });
     }
+    if (!s && !fromLink && B.defs[type].pinned) {
+      s = secs().find(function (x) { return x.type === type; });
+      if (s && s.hidden) hide(s.id);
+    }
     if (!s && (fromLink || B.defs[type].pinned)) return;
     if (!s) s = add(type, range()[type === 'hero' ? 0 : 1]);
     select(s.id, { show: true }); dismissCoach();
@@ -763,6 +770,7 @@
   }
   $('#hero-layouts').addEventListener('click', function () { openLayouts('hero'); });
   $('#testimonial-layouts').addEventListener('click', function () { openLayouts('quotes'); });
+  $('#header-layouts').addEventListener('click', function () { openLayouts('header'); });
   $('#footer-layouts').addEventListener('click', function () { openLayouts('footer'); });
   $('#contact-layouts').addEventListener('click', function () { openLayouts('contact'); });
   function library() {
@@ -787,6 +795,31 @@
       });
     });
   }
+  var picker = $('#sections-dialog');
+  $('#first-add').addEventListener('click', function () {
+    var list = $('#first-sections');
+    list.replaceChildren();
+    ['header'].concat(B.order, ['footer']).forEach(function (type) {
+      var card = $('#library [data-type="' + type + '"]');
+      var button = card ? card.cloneNode(true) : document.createElement('button');
+      button.type = 'button';
+      button.hidden = false;
+      button.className = 'card';
+      button.dataset.type = type;
+      if (!card) button.textContent = B.defs[type].name;
+      list.appendChild(button);
+    });
+    picker.showModal();
+    picker.scrollTop = 0;
+  });
+  $('#first-sections').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-type]');
+    if (!button) return;
+    picker.close();
+    var type = button.dataset.type;
+    if (B.defs[type].pinned) openLayouts(type);
+    else add(type);
+  });
   var search = $('#library-search');
   search.addEventListener('input', function () {
     var query = search.value.toLowerCase().trim(), found = 0, sections = 0;
@@ -977,7 +1010,7 @@
       return '<li data-id="' + s.id + '" class="' + (s.id === sel ? 'is-sel ' : '') + (s.hidden ? 'is-off' : '') + '">' +
         (d.pinned ? '<span class="l-grip" disabled title="Stays at the ' + d.pinned + '">' + I.lock + '</span>' : '<button type="button" class="l-grip" aria-label="Drag to move ' + d.name + '">' + I.grip + '</button>') +
         '<button type="button" class="l-main"' + (s.id === sel ? ' aria-current="true"' : '') + '><b>' + d.name + '</b><span>' + esc(hint) + '</span></button>' +
-        (d.pinned ? '' : '<button type="button" class="l-eye" aria-pressed="' + !!s.hidden + '" title="' + (s.hidden ? 'Show on the page' : 'Hide from the page') + '">' + (s.hidden ? I.eyeOff : I.eye) + '<span class="sr">' + (s.hidden ? 'Show ' : 'Hide ') + d.name + '</span></button>') + '</li>';
+        (d.pinned && site.tpl !== 'blank' ? '' : '<button type="button" class="l-eye" aria-pressed="' + !!s.hidden + '" title="' + (s.hidden ? 'Show on the page' : 'Hide from the page') + '">' + (s.hidden ? I.eyeOff : I.eye) + '<span class="sr">' + (s.hidden ? 'Show ' : 'Hide ') + d.name + '</span></button>') + '</li>';
     }).join('');
   }
   $('#layers').addEventListener('click', function (e) {
@@ -1450,8 +1483,8 @@
 
     hist.s = [JSON.stringify(site)]; hist.i = 0;
     library(); setTarget(null); syncName(); fit(); render(); histUI();
-    $('#footer-layouts').disabled = $('#hero-layouts').disabled = $('#contact-layouts').disabled = $('#testimonial-layouts').disabled = search.disabled = false;
-    try { if (!localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
+    $('#header-layouts').disabled = $('#footer-layouts').disabled = $('#hero-layouts').disabled = $('#contact-layouts').disabled = $('#testimonial-layouts').disabled = search.disabled = false;
+    try { if (site.tpl !== 'blank' && !localStorage.getItem(SEEN) && !document.documentElement.classList.contains('is-embedded')) $('#coach').hidden = false; } catch (e) {}
     if (window.innerWidth <= 900) $('#coach p').innerHTML = '<b>Tap any text</b> to rewrite it. Use <b>Add</b> below for new sections.';
     document.documentElement.classList.add('lw-ready');
     var params = new URLSearchParams(location.search), want = params.get('d');
@@ -1467,7 +1500,7 @@
   $('#redo').addEventListener('click', function () { step(1); });
   $('#preview').addEventListener('click', function () { setMode(mode === 'edit' ? 'preview' : 'edit'); });
   $('#reset').addEventListener('click', function () {
-    flush(); cloudKeep(null); site = B.template(site.tpl).build(); cur = 0; renaming = null; sel = null; selB = selPic = null; goal = null; commit(); render(); syncName(); win.scrollTo(0, 0);
+    flush(); cloudKeep(null); site = site.tpl === 'blank' ? blankSite() : B.template(site.tpl).build(); cur = 0; renaming = null; sel = null; selB = selPic = null; goal = null; commit(); render(); syncName(); win.scrollTo(0, 0);
     toast('Back to the starting site', 'Undo', function () { step(-1); });
   });
   /* templates: a small live preview of each, drawn with the real sections */
@@ -1654,7 +1687,15 @@
   new ResizeObserver(function () { fit(); if (doc) chrome(); }).observe(stage);
   window.addEventListener('beforeunload', flush);
 
-  site = load() || B.starter();
+  function blankSite() {
+    return {
+      v: 1, tpl: 'blank', name: 'Untitled site', theme: B.theme0(), logo: { img: null, h: 40 },
+      pages: [{ id: 'home', name: 'Home', sections: [
+        B.make('header', { hidden: true }), B.make('footer', { hidden: true, tone: 'dark' })
+      ] }]
+    };
+  }
+  site = load() || blankSite();
   function boot() {
     frame.addEventListener('load', init, { once: true });
     frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +

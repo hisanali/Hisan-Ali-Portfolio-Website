@@ -415,3 +415,13 @@ body.is-preview #done-open { display: none; }
 .quote-photo-list .btn2 { justify-content: flex-start; text-align: start; }
 .slide-choice { display: grid; grid-template-columns: auto minmax(80px,1fr); align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
 .slide-choice .inp { margin: 0; }
+
+.blank-start .app { grid-template: var(--top) minmax(0,1fr) / minmax(0,1fr); }
+.blank-start :is(.side,.inspector,.dock,.coach,#preview,#done-open,#reset) { display: none; }
+#first-add { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--ui-accent); color: white; font: 300 38px/1 system-ui; box-shadow: 0 5px 16px #2457f532; }
+#first-add:hover { filter: brightness(.9); }
+#sections-dialog { width: min(720px,calc(100vw - 28px)); }
+#sections-dialog .ib { font-size: 25px; }
+#first-sections { padding: 16px; grid-template-columns: repeat(auto-fit,minmax(min(125px,100%),1fr)); }
+#first-sections .card { min-height: 76px; align-content: center; text-align: center; font-weight: 500; }
+.blank-start #tpl-open { display: inline-flex; }
