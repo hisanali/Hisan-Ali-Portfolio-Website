@@ -803,3 +803,18 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
   .ft-strip .ft-photo:first-child { grid-row: span 2; }
   .ft-layout .ft-nav { column-gap: 15px; }
 }
+
+/* Carry the section colour over full-bleed photos, keeping the image visible above the copy. */
+.s-hero.custom-bg.v-cover .hero-pic::before,
+.s-hero.custom-bg:is(.v-cinema,.v-chapters) .reel-photo::before {
+  background: linear-gradient(0deg, var(--bg), color-mix(in srgb, var(--bg) 88%, transparent) 35%, color-mix(in srgb, var(--bg) 18%, transparent));
+}
+.s-hero.custom-bg.v-cover,
+.s-hero.custom-bg:is(.v-cinema,.v-chapters) .reel-copy {
+  --fg: #000;
+  --soft: var(--fg);
+  --pop: var(--fg);
+  color: var(--fg);
+}
+.s-hero.custom-bg.tone-dark.v-cover,
+.s-hero.custom-bg.tone-dark:is(.v-cinema,.v-chapters) .reel-copy { --fg: #fff; }

@@ -1301,7 +1301,16 @@
     if (e.target.id === 'bg-hex' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   });
   $('#inspector').addEventListener('focusout', function (e) {
-    if (e.target.id === 'bg-hex' && $('#bg-picker')) e.target.value = $('#bg-picker').value;
+    if (e.target.id !== 'bg-hex' || !$('#bg-picker')) return;
+    var field = e.target, hex = field.value.trim().replace(/^#/, '');
+    if (/^[a-f0-9]{3}$/i.test(hex)) {
+      field.value = '#' + hex.replace(/./g, '$&$&');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      flush();
+    } else if (!/^[a-f0-9]{6}$/i.test(hex)) {
+      toast('Use a hex colour like #056078 or #abc');
+    }
+    field.value = $('#bg-picker').value;
   });
   $('#inspector').addEventListener('change', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
@@ -1554,7 +1563,7 @@
       tplBuilt = true;
       $('#tpl-grid').innerHTML = B.templates.map(function (t) {
         var d = t.build(), c = B.context(d, 0);
-        var page = '<!doctype html><html lang="' + (d.theme.dir === 'rtl' ? 'ar" dir="rtl' : 'en') + '"><head><meta charset="utf-8"><link rel="stylesheet" href="' + escA(B.fontURL(d.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css">' +
+        var page = '<!doctype html><html lang="' + (d.theme.dir === 'rtl' ? 'ar" dir="rtl' : 'en') + '"><head><meta charset="utf-8"><link rel="stylesheet" href="' + escA(B.fontURL(d.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css?v=bg3">' +
           '<style>:root{' + B.themeCSS(d.theme) + '}html{overflow:hidden}</style></head><body>' + d.pages[0].sections.slice(0, 4).map(function (x) { return B.html(x, c); }).join('') + '</body></html>';
         return '<article class="tpl-card' + (t.id === site.tpl ? ' is-on' : '') + '"><div class="tpl-shot"><iframe tabindex="-1" aria-hidden="true" scrolling="no" srcdoc="' + escA(page) + '"></iframe></div>' +
           '<div class="tpl-meta"><div><h3>' + t.name + '</h3><p>' + t.kind + ' \u00b7 ' + d.pages.length + (d.pages.length === 1 ? ' page' : ' pages') + '</p></div>' +
@@ -1743,7 +1752,7 @@
   function boot() {
     frame.addEventListener('load', init, { once: true });
     frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<link id="lw-fonts" rel="stylesheet" href="' + escA(B.fontURL(site.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css"><link rel="stylesheet" href="/templates/lawha-builder/demo/canvas.css">' +
+      '<link id="lw-fonts" rel="stylesheet" href="' + escA(B.fontURL(site.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css?v=bg3"><link rel="stylesheet" href="/templates/lawha-builder/demo/canvas.css">' +
       '<style id="lw-theme">:root{' + B.themeCSS(site.theme) + '}</style>' +
       '</head><body id="top"><main id="page"></main></body></html>';
   }

@@ -437,5 +437,6 @@ body.is-preview #done-open { display: none; }
 .bg-custom .btn2 { flex:none; padding:0 7px; font-size:12px; }
 .bg-custom { flex-wrap:wrap; margin-top:10px; }
 .bg-custom[hidden] { display:none; }
-#f-bg + .swatches { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; }
-#f-bg + .swatches .sw { font-size:11px; }
+#f-bg + .swatches { grid-template-columns:repeat(4,minmax(0,1fr)) minmax(49px,1.18fr); gap:2px; }
+#f-bg + .swatches .sw { grid-template-columns:minmax(0,1fr); min-width:0; font-size:11px; }
+#f-bg + .swatches i { width:calc(100% - 4px); max-width:38px; }

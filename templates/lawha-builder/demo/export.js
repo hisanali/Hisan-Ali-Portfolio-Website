@@ -98,7 +98,7 @@
         return r.arrayBuffer();
       }).then(function (b) { return { name: name, data: new Uint8Array(b) }; }));
     });
-    return Promise.all([fetch('/templates/lawha-builder/demo/site.css').then(function (r) { if (!r.ok) throw new Error('css'); return r.text(); }), Promise.all(grabs)]).then(function (got) {
+    return Promise.all([fetch('/templates/lawha-builder/demo/site.css?v=bg3').then(function (r) { if (!r.ok) throw new Error('css'); return r.text(); }), Promise.all(grabs)]).then(function (got) {
       out.push({ name: 'css/site.css', data: enc.encode(got[0]) }, { name: 'css/theme.css', data: enc.encode(':root {\n  ' + B.themeCSS(site.theme).split(';').join(';\n  ') + ';\n}\n') },
         { name: 'site.js', data: enc.encode(SCRIPT + '\n(' + window.LawhaInteractions.toString() + ')(document);\n') }, { name: 'README.txt', data: enc.encode(readme(site, files)) });
       return { blob: zip(out.concat(got[1])), files: out.concat(got[1]).map(function (f) { return f.name; }) };
