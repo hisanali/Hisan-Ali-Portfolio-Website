@@ -642,3 +642,9 @@ body[data-mode="login"] .skip:not(:focus) { position: absolute; width: 1px; heig
   .w-visitors, .w-google { grid-column: span 1; }
   .w-quotes { grid-column: 1 / -1; }
 }
+
+/* Account menu: keep the header (and its dropdown) above the page on phones; round face avatar. */
+#sidebar .account-control summary img { width: 36px; height: 36px; object-fit: cover; object-position: 50% 30%; }
+#sidebar .account-panel { z-index: 40; border: 0; border-radius: 18px; padding: 14px; box-shadow: 0 12px 32px #0f111533; }
+@media (max-width: 880px) { #sidebar, .workspace #sidebar { z-index: 25; } }
+#sidebar, .workspace #sidebar, body[data-report] #sidebar.sidebar { overflow: visible; }
