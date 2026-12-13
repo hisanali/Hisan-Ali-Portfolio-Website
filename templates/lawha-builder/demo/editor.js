@@ -282,8 +282,18 @@
     $('[data-a=next]', ibar).disabled = selB.i >= l.length - 1;
     $('[data-a=dup]', ibar).disabled = l.length >= lim[1];
     $('[data-a=del]', ibar).disabled = l.length <= lim[0];
-    ibar.style.left = Math.max(6, b.left) + 'px';
-    ibar.style.top = (b.top + win.scrollY - 8) + 'px';
+    // Measure after canvas scaling. The item toolbar is anchored at its bottom edge.
+    var section = bar.getBoundingClientRect(), item = ibar.getBoundingClientRect(), gap = 8;
+    var left = Math.max(gap, Math.min(b.left, doc.documentElement.clientWidth - item.width - gap));
+    var bottom = Math.max(b.top - gap, item.height + gap - win.scrollY);
+    if (left + item.width + gap > section.left && bottom + gap > section.top &&
+        bottom - item.height < section.bottom + gap) {
+      var beside = section.left - item.width - gap;
+      if (beside >= gap && beside + item.width > b.left + gap) left = beside;
+      else bottom = section.bottom + gap + item.height;
+    }
+    ibar.style.left = left + 'px';
+    ibar.style.top = (bottom + win.scrollY) + 'px';
   }
 
   function select(id, o) {
@@ -1752,7 +1762,7 @@
   function boot() {
     frame.addEventListener('load', init, { once: true });
     frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<link id="lw-fonts" rel="stylesheet" href="' + escA(B.fontURL(site.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css?v=bg3"><link rel="stylesheet" href="/templates/lawha-builder/demo/canvas.css">' +
+      '<link id="lw-fonts" rel="stylesheet" href="' + escA(B.fontURL(site.theme)) + '"><link rel="stylesheet" href="/templates/lawha-builder/demo/site.css?v=bg3"><link rel="stylesheet" href="/templates/lawha-builder/demo/canvas.css?v=bars1">' +
       '<style id="lw-theme">:root{' + B.themeCSS(site.theme) + '}</style>' +
       '</head><body id="top"><main id="page"></main></body></html>';
   }

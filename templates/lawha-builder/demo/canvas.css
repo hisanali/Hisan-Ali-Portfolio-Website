@@ -64,7 +64,7 @@ html.lw-edit .s.is-sel [data-i]:hover { outline: 1.5px dashed rgba(36, 87, 245, 
 html.lw-edit [data-i].is-blk, html.lw-edit .s.is-sel [data-i].is-blk:hover { outline: 2px solid var(--lw); outline-offset: 5px; }
 html.lw-edit [data-i].is-moving { opacity: 0.3; }
 html.lw-edit .blk.is-new, html.lw-edit li.is-new { animation: lw-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.lw-ibar { right: auto; padding: 3px; border-radius: 9px; background: var(--lw); transform-origin: 0 100%; transform: translateY(-100%) scale(var(--inv)); box-shadow: 0 6px 18px rgba(36, 87, 245, 0.35); }
+.lw-ibar { width: max-content; right: auto; padding: 3px; border-radius: 9px; background: var(--lw); transform-origin: 0 100%; transform: translateY(-100%) scale(var(--inv)); box-shadow: 0 6px 18px rgba(36, 87, 245, 0.35); }
 .lw-ibar button { width: 28px; height: 28px; border-radius: 6px; color: #e3eaff; }
 .lw-ibar button:hover, .lw-ibar button:focus-visible { background: rgba(255, 255, 255, 0.18); color: #fff; }
 .lw-ibar .lw-grip { padding: 0 8px 0 5px; }
