@@ -796,10 +796,12 @@
     });
   }
   var picker = $('#sections-dialog');
-  $('#first-add').addEventListener('click', function () {
+  function openSectionPicker(at) {
+    picker.dataset.at = at;
     var list = $('#first-sections');
     list.replaceChildren();
     ['header'].concat(B.order, ['footer']).forEach(function (type) {
+      if (B.defs[type].pinned && secs().some(function (s) { return s.type === type && !s.hidden; })) return;
       var card = $('#library [data-type="' + type + '"]');
       var button = card ? card.cloneNode(true) : document.createElement('button');
       button.type = 'button';
@@ -811,14 +813,15 @@
     });
     picker.showModal();
     picker.scrollTop = 0;
-  });
+  }
+  $('#first-add').addEventListener('click', function () { openSectionPicker(range()[0]); });
   $('#first-sections').addEventListener('click', function (event) {
     var button = event.target.closest('[data-type]');
     if (!button) return;
     picker.close();
     var type = button.dataset.type;
     if (B.defs[type].pinned) openLayouts(type);
-    else add(type);
+    else add(type, Number(picker.dataset.at));
   });
   var search = $('#library-search');
   search.addEventListener('input', function () {
@@ -1377,9 +1380,7 @@
     });
     $('.lw-grip', ibar).addEventListener('pointerdown', itemDown);
     addBtn.addEventListener('click', function () {
-      var at = +addBtn.dataset.at; tab('add');
-      if (window.innerWidth <= 900) sheet('add'); else { var c = $('.card[data-type]'); if (c) c.focus({ preventScroll: true }); }
-      setTarget(at);
+      openSectionPicker(Number(addBtn.dataset.at));
     });
     txt.addEventListener('mousedown', function (e) { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
     txt.addEventListener('click', function (e) {
