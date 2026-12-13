@@ -56,4 +56,34 @@ try {
   console.log(view,'PASS both visitor cars, checked',results.length,'curbside vehicles');
   assert(results.length>=20 && results.every(r=>r.forward>.4 && r.reverse>.4 && r.exit));
   }
+  await page.goto((process.env.ES_URL || 'http://localhost:5183/')+'?fleet=van');
+  await page.waitForSelector('.home-car-action:not([hidden])');
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>window.__es.player.carSeat==='driver');
+  await page.evaluate(()=>{
+    const g=window.__es, h=g.homeCars, c=h.current(), input=g.input;
+    g.running=false;
+    const frame=()=>{ input.update(); h.move(1/60); };
+    const x=c.x,z=c.z;
+    input.keys.add('d');
+    for(let i=0;i<20;i++) frame();
+    if(Math.hypot(c.x-x,c.z-z)>.001) throw Error('Steering moved a parked van');
+    // Measure turning on the open road, away from the curb collision limit.
+    c.z=8;
+    input.keys.clear();
+    input.keys.add('w');
+    for(let i=0;i<20;i++) frame();
+    input.keys.add('d');
+    const initial=c.rot;
+    frame();
+    if(Math.abs(c.rot-initial)>.012) throw Error('Turn started too abruptly');
+    for(let i=0;i<10;i++) frame();
+    if(Math.abs(c.rot-initial)<.08) throw Error('Steering did not engage');
+    input.keys.delete('d');
+    for(let i=0;i<20;i++) frame();
+    const after=c.rot;
+    for(let i=0;i<10;i++) frame();
+    if(Math.abs(c.rot-after)>.002) throw Error('Steering drift');
+  });
+  console.log('PASS keyboard steering at rest, turn response and centering');
 } finally {await browser.close()}

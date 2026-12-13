@@ -153,6 +153,8 @@ export class Input {
     this.base.classList.remove('on');
   }
 
+  keyboardTravel = false;
+
   get braking() { return this.enabled && this.keys.has(' '); }
 
   update() {
@@ -162,6 +164,7 @@ export class Input {
     if (this.keys.has('d') || this.keys.has('arrowright')) kx += 1;
     if (this.keys.has('w') || this.keys.has('arrowup')) ky += 1;
     if (this.keys.has('s') || this.keys.has('arrowdown')) ky -= 1;
+    this.keyboardTravel = this.enabled && (kx !== 0 || ky !== 0);
     if (!this.enabled) { this.x = 0; this.y = 0; return; }
     if (kx !== 0 || ky !== 0) {
       const l = Math.hypot(kx, ky);
