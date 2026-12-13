@@ -1,3 +1,4 @@
+import {lightWorkSurface} from '../gfx/night';
 import * as THREE from 'three';
 import { signMesh } from '../gfx/labels';
 import { Builder, MAT } from '../gfx/builder';
@@ -25,6 +26,10 @@ function stairs(rise:number,accent:number){
 export class ShopBuilding {
   group=new THREE.Group();
   shell:THREE.Mesh;
+  balcony:THREE.Mesh;
+  private lit:THREE.Mesh;
+  private people:THREE.Mesh;
+  private glassLight=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
   sign:THREE.Mesh;
   flights:THREE.Mesh[]=[];
   footprint:import('./nav').AABB;
@@ -77,11 +82,22 @@ export class ShopBuilding {
       b.box(.26,3.9,depth,t.wall,edge,5.4,-depth/2);
     }
     b.box(width,3.86,depth-.16,t.wall,cx,5.4,-depth/2);
+    const lights=new Builder(),figures=new Builder();
     const bays=Math.max(3,Math.floor(width/2.6)), pitch=width/bays;
     for(let i=0;i<bays;i++){
       const x=cx-width/2+(i+.5)*pitch;
       for(const face of [1,-1]){
         const z=face===1?0:-depth;
+        if(face===1 && Math.abs(x)<pitch*.52)continue;
+        if((i+site.x0)%3!==1){
+          lights.box(pitch-.67,2.15,.015,i%2?0xffd38b:0xffecb7,x,6.14,z+face*.155);
+          if(i%2===0){
+            const px=x-pitch*.17;
+            figures.sphere(.155,0x453544,px,7.18,z+face*.18,{seg:8,sz:.05});
+            figures.cyl(.19,.235,.71,0x4a3947,px,6.32,z+face*.18,{seg:8,sz:.05});
+            figures.box(.38,.10,.015,0x483645,px+.2,6.77,z+face*.18,{rz:.45});
+          }
+        }
         b.box(pitch-.42,2.46,.18,accent,x,5.98,z);
         b.box(pitch-.62,2.23,.06,0x365765,x,6.1,z+face*.11);
         b.box(pitch-.68,.63,.045,0x7499a6,x,7.61,z+face*.16);
@@ -89,11 +105,40 @@ export class ShopBuilding {
         b.box(pitch-.52,.08,.055,cream,x,7.54,z+face*.2);
         b.box(pitch-.23,.17,.5,cream,x,5.87,z);
       }
-      if(i%2===0){
+      if(i%2===0 && Math.abs(x)>pitch*.52){
         b.box(pitch-.72,.32,.36,t.accent,x,5.98,.26);
         for(let j=-1;j<=1;j++) b.sphere(.26,0x427e53,x+j*.38,6.33,.28,{seg:6});
       }
     }
+    // Sliding balcony doors behind a timber deck, open when the room is cut away.
+    b.box(2.2,2.82,.12,accent,0,5.39,.01);
+    for(const side of [-1,1]){
+      b.box(.91,2.56,.07,0x476473,side*.51,5.48,.12);
+      lights.box(.86,2.45,.022,0xffdf98,side*.51,5.52,.17);
+    }
+    const deck=new Builder();
+    deck.box(3.84,.22,2.24,cream,0,5.15,.73);
+    for(let i=0;i<16;i++)deck.box(.233,.05,2.25,i%2?0xb88158:0xbf9064,(i-7.5)*.24,5.35,.73);
+    for(let i=-6;i<=6;i++)deck.box(.042,.92,.042,accent,i*.31,5.4,1.79);
+    deck.box(3.83,.075,.095,accent,0,6.28,1.79);
+    for(const side of [-1,1]){
+      for(let i=0;i<5;i++)deck.box(.05,.9,.05,accent,side*1.86,5.4,.1+i*.34);
+      deck.box(.09,.075,1.85,accent,side*1.86,6.28,.9);
+      deck.box(.43,.45,.62,cream,side*1.5,5.4,1.37);
+      for(let i=-1;i<=1;i++)deck.sphere(.22,0x387054,side*1.5,5.91,1.37+i*.18,{seg:7});
+    }
+    const spots=new Builder();
+    for(const side of [-1,1]){
+      deck.box(.17,.21,.17,accent,side*1.79,6.3,1.79);
+      spots.box(.14,.15,.14,0xffda91,side*1.79,6.51,1.79);
+      deck.box(.2,.045,.2,accent,side*1.79,6.66,1.79);
+    }
+    this.balcony=deck.mesh(MAT.solid,true);
+    this.balcony.add(spots.mesh(MAT.glow,false));
+    this.group.add(this.balcony);
+    this.lit=lights.mesh(this.glassLight,false);
+    this.people=figures.mesh(MAT.glow,false);
+    lightWorkSurface(this.balcony,0,7.3,.8,5.4);
     b.box(width+.3,.34,depth+.26,accent,cx,9.26,-depth/2);
     b.box(width+.36,.12,depth+.32,cream,cx,9.59,-depth/2);
     if(count===2){
@@ -135,13 +180,17 @@ export class ShopBuilding {
       }
     }
     for(const s of [-1,1]) b.box(.14,4.69,.16,accent,door+s*1.19,.04,-.12);
-    const signWidth=Math.min(7,width-.9);
-    b.box(signWidth+.25,1.3,.26,cream,cx,4.55,.14,{r:.1});
-    this.sign=signMesh(t.sign,t.signBg,t.signFg,signWidth,1.14);
-    this.sign.position.set(cx,5.2,.29);
+    const free=Math.abs(cx)+width/2-2.4;
+    const rail=free<4.2;
+    const signWidth=rail?3.68:Math.min(7,free-.25);
+    const signX=rail?0:(cx<0?-1:1)*Math.max(Math.abs(cx),2.18+signWidth*.5);
+    const signZ=rail?1.96:.14,signY=rail?5.65:4.58;
+    b.box(signWidth+.25,1.04,.26,cream,signX,signY-.52,signZ,{r:.1});
+    this.sign=signMesh(t.sign,t.signBg,t.signFg,signWidth,.95);
+    this.sign.position.set(signX,signY,signZ+.15);
     if(site.south)this.sign.rotation.y=Math.PI;
     this.shell=b.mesh(MAT.solid,true);
-    this.shell.add(this.sign);
+    this.shell.add(this.sign,this.lit,this.people);
     this.group.add(this.shell);
     this.group.position.set(this.center,0,this.front);
     this.group.scale.z=-this.dir;
@@ -155,7 +204,18 @@ export class ShopBuilding {
   }
   x(i:number){return this.center+(i?-1:1)*this.side*2.95*this.scale;}
   depth(z:number){return (z-this.front)*this.dir;}
+  light(night:number,time:number){
+    this.glassLight.opacity=THREE.MathUtils.smoothstep(night,.12,.87)*.94;
+    this.lit.visible=this.glassLight.opacity>.015;
+    this.people.visible=this.glassLight.opacity>.35;
+    this.people.position.x=.135*Math.sin(time*.83+this.site.x0);
+  }
   dispose(){
+    this.glassLight.dispose();
+    this.lit.geometry.dispose();
+    this.people.geometry.dispose();
+    this.balcony.geometry.dispose();
+    (this.balcony.children[0] as THREE.Mesh).geometry.dispose();
     this.site.stairRoute();
     this.group.removeFromParent();
     this.sign.geometry.dispose();

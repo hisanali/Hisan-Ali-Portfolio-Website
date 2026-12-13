@@ -1837,12 +1837,13 @@ export class Game {
     } else this.lightClock = this.save.clock;
     stage.setTime(this.lightClock);
     const filmTime = this.room?.screenSeconds() ?? this.save.clock * ECON.day.length;
-    this.shopFloors.update(filmTime);
+
     this.home.showProgram(filmTime);
     if (this.street.beachLife) setBeachTide(filmTime);
     for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
     const worldSeconds = this.room?.airportSeconds() ?? (this.save.day - 1 + this.save.clock) * ECON.day.length;
+    this.shopFloors.update(filmTime,dt,worldSeconds);
     this.airport.update(worldSeconds, dt);
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     if (import.meta.env.DEV && this.companionPreview && !this.player.unavailable) {
@@ -1884,6 +1885,7 @@ export class Game {
     const visitTime = Date.now();
     this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked,this.trafficInView);
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
+    this.shopFloors.drawVisitors(this.chars);
     this.walkers.phase = this.dayPhase();
     this.walkers.wet = this.wetWeather;
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);

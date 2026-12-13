@@ -384,7 +384,7 @@ export class Hud {
     const u = ECON.upgrades;
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
-      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Add a cinema lounge. Walk up the stairs inside the shop.';
+      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Add a shop lounge and street balcony. Take the stairs inside.';
       case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
