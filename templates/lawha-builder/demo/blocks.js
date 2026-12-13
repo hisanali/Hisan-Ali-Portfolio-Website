@@ -904,7 +904,27 @@
     { id: 'sunset', name: 'Sunset', c: ['#fff8f0', '#fdebd8', '#2a1a12', '#735c4f', '#3a1d10', '#c23f18', '#ffb45c', '#f8d9b8', '#a53310', '#f1cf9f', '#e8855a', '#c7b27c', '#f2a93b'] },
     { id: 'cobalt', name: 'Cobalt and ice', c: ['#f7f9ff', '#e8eef9', '#111e3b', '#4c5973', '#132344', '#2349bb', '#abcaff', '#d0dff6', '#203f96', '#c8d9ef', '#7397ce', '#92b8cf', '#ffa763'] },
     { id: 'orchid', name: 'Orchid and ink', c: ['#fcf7fb', '#f3e7f3', '#2a1b30', '#67586c', '#35203e', '#804085', '#edb5fa', '#ead5e9', '#67306d', '#e5cfe0', '#b481a7', '#aaa6c8', '#dca86b'] },
-    { id: 'grove', name: 'Moss and lime', c: ['#f7f8ef', '#eaf0de', '#1a281b', '#56614d', '#203425', '#386333', '#c6e48d', '#d6e4bb', '#32552c', '#d8d4b0', '#b4946d', '#92ac82', '#dbbb59'] }
+    { id: 'grove', name: 'Moss and lime', c: ['#f7f8ef', '#eaf0de', '#1a281b', '#56614d', '#203425', '#386333', '#c6e48d', '#d6e4bb', '#32552c', '#d8d4b0', '#b4946d', '#92ac82', '#dbbb59'] },
+    { id: 'cherry', name: 'Cherry and blush', c: ['#fff8f8', '#ffeaec', '#30131b', '#71515a', '#420f22', '#a21037', '#ff9db7', '#ffcbd6', '#800c2a', '#f7cfc9', '#dc6475', '#c6a4b0', '#f9b14e'] },
+    { id: 'lagoon', name: 'Lagoon', c: ['#f5fffe', '#e0f6f4', '#082c30', '#416567', '#063b43', '#006a70', '#62ebe0', '#ace6df', '#004e53', '#c6e7de', '#f39876', '#64b9ae', '#f1cc67'] },
+    { id: 'violet', name: 'Electric violet', c: ['#faf9ff', '#eeeaff', '#231747', '#5f5678', '#261353', '#5720c4', '#cbb2ff', '#d5caff', '#42159a', '#d2ccf4', '#9283da', '#a8b8e9', '#ffa96a'] },
+    { id: 'lemon', name: 'Lemon and ink', c: ['#fffef4', '#fff7ce', '#24251a', '#606044', '#232617', '#685600', '#ffe958', '#f9e775', '#483800', '#eadca4', '#e5a945', '#9da279', '#ffde34'] },
+    { id: 'pine', name: 'Alpine pine', c: ['#f8fcf8', '#e3f2e9', '#12271d', '#4c6257', '#092f20', '#12613f', '#98edb4', '#b9e0c6', '#09472c', '#d5ddbc', '#c8875c', '#6ca787', '#e5b54d'] },
+    { id: 'denim', name: 'Denim', c: ['#f9fbff', '#e7eef8', '#162944', '#50617a', '#172c4b', '#24558b', '#9ccfff', '#bed4ec', '#193f6b', '#c3d6e5', '#748eb3', '#92bbcf', '#f2b56e'] },
+    { id: 'cocoa', name: 'Cocoa and oat', c: ['#fffaf3', '#f5e9dc', '#32201b', '#705c51', '#331f19', '#76452b', '#edc392', '#e8ceb5', '#59301c', '#d7bd9b', '#b57953', '#b3ac93', '#e7ac5f'] },
+    { id: 'berry', name: 'Raspberry', c: ['#fff8fc', '#fde6f3', '#311529', '#74465e', '#45102f', '#9e095c', '#ff98d6', '#fac4df', '#78043e', '#eec5d4', '#d85a96', '#b591b2', '#ffa367'] },
+    { id: 'sky', name: 'Sky blue', c: ['#f6fcff', '#e0f4ff', '#0f2b41', '#455e72', '#082f4b', '#02649c', '#79d8ff', '#bbe4fa', '#004575', '#bbdcf3', '#62a8cf', '#93c1c7', '#f6c152'] },
+    { id: 'lavender', name: 'Lavender mist', c: ['#fdfaff', '#f2ebfa', '#29243b', '#615871', '#312545', '#69448a', '#e5bfff', '#e2d3f2', '#50306f', '#e6d8ed', '#b49acc', '#a4aaca', '#efb882'] },
+    { id: 'paprika', name: 'Paprika', c: ['#fffaf6', '#fce9df', '#351b14', '#774f44', '#411b13', '#a32e12', '#ff996d', '#fac9ae', '#79210d', '#edcab5', '#d26a42', '#a7ab86', '#f1a341'] },
+    { id: 'jade', name: 'Jade and gold', c: ['#f7fcf8', '#e1f1e8', '#122c25', '#466459', '#07382c', '#006347', '#fbd267', '#b9e3d1', '#064a37', '#c7dac2', '#cf9457', '#6caf91', '#e5b343'] },
+    { id: 'slate', name: 'Silver slate', c: ['#fafbfc', '#edf0f4', '#182531', '#52606e', '#1a293a', '#40536b', '#c2def6', '#d2dce6', '#243951', '#d2d9df', '#8796a8', '#9bafb5', '#edab65'] },
+    { id: 'indigo', name: 'Midnight indigo', c: ['#f8f9ff', '#e9ebff', '#171936', '#535774', '#14183c', '#3738a4', '#adb4ff', '#c8ceff', '#26277a', '#c5cef5', '#8589ca', '#99b7df', '#ffbc88'] },
+    { id: 'coral', name: 'Coral and petrol', c: ['#fffaf7', '#ffebe1', '#162e32', '#526164', '#10363b', '#a3362d', '#ff9a87', '#f8cdbd', '#80241d', '#f1d1bc', '#e6806b', '#7caca9', '#eba754'] },
+    { id: 'mint', name: 'Fresh mint', c: ['#f8fffc', '#e2faef', '#102d28', '#47655c', '#103832', '#006447', '#77f1bd', '#b2f3d5', '#00472f', '#c5ead6', '#73bd9f', '#99c7b2', '#f3cf72'] },
+    { id: 'wine', name: 'Bordeaux', c: ['#fffaf9', '#f6e7e6', '#321a21', '#6f5057', '#370e1f', '#791831', '#e6b992', '#e6c6c8', '#5b1026', '#e5c4af', '#b56569', '#b49d86', '#dba564'] },
+    { id: 'peacock', name: 'Peacock', c: ['#f7fbff', '#e4f1f7', '#102734', '#465e69', '#102c42', '#00567c', '#65efd0', '#b1deda', '#003f5b', '#bfd9df', '#4189aa', '#72b7ab', '#ebb86a'] },
+    { id: 'honey', name: 'Honey and cream', c: ['#fffdf6', '#fbf0d8', '#302313', '#67593e', '#33260f', '#815000', '#ffc74b', '#f3d694', '#593700', '#edd2a4', '#d39342', '#b2ae77', '#eeb337'] },
+    { id: 'graphite', name: 'Graphite and lime', c: ['#fafbf7', '#edf0e8', '#181d16', '#535e50', '#171c16', '#40620c', '#c6ff45', '#d0ef8e', '#2a4802', '#d1dcaf', '#83994b', '#a3bb75', '#c6ef4d'] }
   ];
   var PVARS = ['paper', 'tint', 'ink', 'muted', 'dark', 'accent', 'pop-d', 'tone3', 'pop-s', 'sand', 'clay', 'sage', 'brass'];
   // display face, body face, heading weight, heading tracking, Google Fonts families

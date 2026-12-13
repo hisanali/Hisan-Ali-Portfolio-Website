@@ -967,7 +967,7 @@
       var on = Object.keys(look.settings).every(function (k) { return th[k] === look.settings[k]; }) && !th.accent;
       return '<button type="button" data-look="' + look.id + '" aria-pressed="' + on + '"><i style="background:' + palette.c[7] + ';color:' + palette.c[5] + ';font-family:' + escA(font.d) + '">Aa</i><span>' + look.name + '</span></button>';
     }).join('') + '</div></div>';
-    h += '<div class="field"><h3 id="st-pal">Colours</h3><div class="pals" role="radiogroup" aria-labelledby="st-pal">' + B.palettes.map(function (q) {
+    h += '<div class="field"><h3 id="st-pal">Colours · ' + B.palettes.length + ' palettes</h3><div class="pals" role="radiogroup" aria-labelledby="st-pal">' + B.palettes.map(function (q) {
       return '<button type="button" class="pal" role="radio" data-th="palette" data-v="' + q.id + '" aria-checked="' + (q.id === th.palette) + '"><span class="dots">' +
         [0, 1, 7, 5, 4].map(function (k) { return '<i style="background:' + q.c[k] + '"></i>'; }).join('') + '</span><b>' + q.name + '</b></button>';
     }).join('') + '</div><div class="accent"><label for="th-accent">Accent colour</label>' + (th.accent ? '<button type="button" class="linkb" data-th="accent" data-v="">Reset</button>' : '') +
@@ -981,7 +981,19 @@
       seg('Language and direction', 'dir', [['ltr', 'English'], ['rtl', '\u0627\u0644\u0639\u0631\u0628\u064a\u0629']], th.dir || 'ltr', 'data-th') +
       '<p class="hint">Arabic turns the whole site right to left and loads Arabic fonts. Your words stay as you typed them.</p>';
     var box = $('#style');
-    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+    if (box.dataset.h !== h) {
+      var previous = box.querySelector('.pals');
+      var scroll = previous ? previous.scrollTop : 0;
+      box.dataset.h = h;
+      box.innerHTML = h;
+      var grid = box.querySelector('.pals');
+      grid.scrollTop = scroll;
+      var selected = grid.querySelector('[aria-checked=true]');
+      if (selected && grid.clientHeight) {
+        var top = selected.offsetTop;
+        if (top < scroll || top + selected.offsetHeight > scroll + grid.clientHeight) grid.scrollTop = top;
+      }
+    }
   }
   $('#style').addEventListener('click', function (e) {
     var preset = e.target.closest('[data-look]');
