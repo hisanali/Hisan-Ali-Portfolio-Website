@@ -190,6 +190,18 @@ export const templates: Template[] = [
     ink: '#e8833a',
   },
   {
+    slug: 'afterglow', name: 'Afterglow', type: 'app', business: 'design',
+    kind: 'Botanical art studio', look: 'Luminous floral portraits', style: 'motion',
+    tags: ['Generative flowers', 'Hybrid studio', 'Print export'],
+    line: 'Give someone a flower grown from their name.',
+    text: 'Grow a flower from a name, cross it with a second bloom and download a personalised botanical portrait.',
+    features: ['Name-driven layered blooms', 'Four parent flowers and five colourways', 'Adjustable petal count, width and twist', 'Local garden and three PNG formats'],
+    sections: ['Name portrait', 'Greenhouse', 'Growing table', 'Print room', 'Saved garden'],
+    palette: [['#110e17','Night'],['#ffb7d7','Rose'],['#efe9df','Paper']],
+    fonts: [['Georgia','Titles'],['Old Standard','Italic accents'],['Geist','Interface']],
+    tone: '#211222', ink: '#ffb7d7',
+  },
+  {
     slug: 'falak-air',
     name: 'Falak Airways',
     type: 'website',
