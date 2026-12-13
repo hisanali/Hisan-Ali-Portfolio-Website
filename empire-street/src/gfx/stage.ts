@@ -124,6 +124,12 @@ export class Stage {
   /** Weather, each eased between 0 and 1: cloud cover, rainfall and heat haze. */
   private cloud = 0;
   private wet = 0;
+  readonly roadWetness = {value:0};
+  private mist = 0;
+  private gust = 0;
+  private clearNear = 46;
+  private clearFar = 110;
+  private drift = 0;
   private hot = 0;
   /** 0..1: how far the street has dimmed for a power cut. */
   private dim = 0;
@@ -222,8 +228,8 @@ export class Stage {
     this.shadowAge = Infinity;
     // The haze starts behind what is in view, and shadows cover everything on screen.
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = dist + 20 + 24 * shop;
-    fog.far = dist + 84 + 24 * shop;
+    fog.near = this.clearNear = dist + 20 + 24 * shop;
+    fog.far = this.clearFar = dist + 84 + 24 * shop;
     // Cover the visible floor and walls in light space, including the far corners on wide screens.
     const forward = new THREE.Vector3(0, 0.6, 0).sub(this.camOffset).normalize();
     const right = new THREE.Vector3().crossVectors(forward, WORLD_UP).normalize();
@@ -289,13 +295,16 @@ export class Stage {
     this.homeBlend = this.terminalBlend = 0;
     this.observingRunway = false;
     const cam = this.camera;
-    const fov = cam.aspect < 1 ? 65 : 56;
+    this.zoomNow += (this.zoom-this.zoomNow)*(1-Math.exp(-dt*7));
+    if (Math.abs(this.zoomNow-this.zoom)<.001) this.zoomNow=this.zoom;
+    const framing=THREE.MathUtils.clamp((this.zoomNow-ZOOM_DEFAULT)/.32,-1,1.25);
+    const fov = (cam.aspect < 1 ? 65 : 56) + framing*6;
     if (first || cam.fov !== fov) {
       cam.fov = fov;
       cam.near = .14;
       cam.far = 125;
       cam.updateProjectionMatrix();
-      Object.assign(this.scene.fog!, {near: 31, far: 63});
+      this.clearNear=31; this.clearFar=63;
       this.trafficViewRadius = 72;
     }
     if (first || driving || p.passenger || Math.hypot(p.vx,p.vz) > .6) this.bearing = rot + Math.PI;
@@ -304,9 +313,8 @@ export class Stage {
     this.yaw += first ? turn : THREE.MathUtils.clamp(turn*(1-Math.exp(-dt*(driving?7:5))), -3.6*dt, 3.6*dt);
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
-    this.zoomNow += (this.zoom-this.zoomNow)*(1-Math.exp(-dt*7));
     const large = driving && p.seatForward > 0;
-    const range = (large ? 10 : driving ? 7.6 : 4.4) * this.zoomNow/1.28;
+    const range = (large ? 10 : driving ? 7.6 : 4.4) * (1 + framing*(driving?.22:.32));
     let clear = driving ? range : cars.cameraClearance(x,z,sx,sz,range);
     // Sweep the boom against expanded wall bounds, sliding up in tight spaces.
     const ix = 1/(sx || 1e-8), iz = 1/(sz || 1e-8);
@@ -319,7 +327,7 @@ export class Stage {
     // Rise smoothly past low obstacles instead of snapping to a top-down view.
     this.boom += (clear-this.boom)*(first?1:1-Math.exp(-dt*(clear<this.boom?9:3)));
     const flat=Math.max(.08,this.boom);
-    const lift=(large?5.7:driving?3.9:2.65)+.55*(range-flat);
+    const lift=(large?5.7:driving?3.9:2.65) + framing*(framing>0 ? (driving?2:1.5) : (driving?.85:.52)) + .55*(range-flat);
     this.cameraMoving = first || this.focus.x!==x || this.focus.z!==z || Math.abs(turn)>.001;
     this.focus.set(x,0,z);
     this.focusY += (y-this.focusY)*(first?1:1-Math.exp(-dt*8));
@@ -361,7 +369,11 @@ export class Stage {
       rigChanged = true;
     }
     if (rigChanged) this.place();
-    if (this.terminalBlend > 0) {
+    if (area==='shopFloor' && windowBearing) {
+      this.yaw=this.streetYaw+windowBearing;
+      this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
+      this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
+    } else if (this.terminalBlend > 0) {
       // Orbit around the shopper at the same distance. The thumbstick uses this same yaw.
       this.yaw = THREE.MathUtils.lerp(this.streetYaw, this.windowYaw + .08 * this.streetYaw, this.terminalBlend);
       this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
@@ -401,9 +413,14 @@ export class Stage {
   /** Eases the sky toward a kind of weather; `now` jumps there. */
   setWeather(kind: WeatherKind, dt: number, now = false) {
     const k = now ? 1 : 1 - Math.exp(-dt * 0.9);
-    this.cloud += ((kind === 'rain' ? 1 : kind === 'snow' ? 0.85 : kind === 'cloudy' ? 0.7 : 0) - this.cloud) * k;
+    this.mist += ((kind==='mist'?1:kind==='squall'?.55:kind==='drizzle'?.25:0)-this.mist)*k;
+    this.gust += ((kind==='squall'?1:0)-this.gust)*k;
+    this.cloud += ((kind === 'rain' || kind==='squall' ? 1 : kind==='drizzle'?.78:kind==='mist'?.54 : kind === 'snow' ? 0.85 : kind === 'cloudy' ? 0.7 : 0) - this.cloud) * k;
     this.flakes += ((kind === 'snow' ? 1 : 0) - this.flakes) * k;
-    this.wet += ((kind === 'rain' ? 1 : 0) - this.wet) * k;
+    this.wet += ((kind === 'rain' || kind==='squall' ? 1 : kind==='drizzle'?.42:0) - this.wet) * k;
+    const damp=this.roadWetness;
+    const rate=this.wet>damp.value ? .45 : kind==='heat' ? .22 : .065;
+    damp.value += (this.wet-damp.value)*(now ? 1 : 1-Math.exp(-rate*dt));
     this.hot += ((kind === 'heat' ? 1 : 0) - this.hot) * k;
   }
 
@@ -414,22 +431,31 @@ export class Stage {
 
   /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
   private fall(dt: number) {
+    const fog=this.scene.fog as THREE.Fog;
+    fog.near=this.clearNear-(this.behind?18:12)*this.mist;
+    fog.far=this.clearFar-(this.behind?24:44)*this.mist;
     this.snowfall.update(dt, this.flakes, this.focus.x, this.focus.z, 22 * Math.max(1, this.zoomNow), 1 - this.night);
     const on = this.wet > 0.02;
     this.rain.visible = on;
     if (!on) return;
     (this.rain.material as THREE.LineBasicMaterial).opacity = 0.5 * this.wet;
-    this.rainT += dt;
+    const wind=.17 + this.gust*(.52+.18*Math.sin(this.rainT*.36));
+    const travel=dt*(9+12*this.wet);
+    this.rainT+=travel;
+    this.drift+=wind*travel;
     const pos = this.rain.geometry.getAttribute('position') as THREE.BufferAttribute;
     const a = pos.array as Float32Array;
-    const span = 24 * Math.max(1, this.zoomNow);
+    // Wrap a world-space field around the camera so drops do not move with the car.
+    const span = this.behind ? 17 : 36;
+    const wrap=(n:number)=>n-2*span*Math.floor((n+span)/(2*span));
+    const length=.12+.65*this.wet;
     for (let i = 0; i < RAIN_DROPS; i++) {
-      const x = this.focus.x + (this.rainSeed[i * 3] * 2 - 1) * span;
-      const z = this.focus.z + (this.rainSeed[i * 3 + 1] * 2 - 1) * span * 0.8 - 3;
-      const y = 16 - ((this.rainT * 21 + this.rainSeed[i * 3 + 2] * 16) % 16);
+      const x=this.focus.x+wrap(this.rainSeed[i*3]*2*span+this.drift-this.focus.x);
+      const z=this.focus.z+wrap(this.rainSeed[i*3+1]*2*span-this.focus.z);
+      const y=this.focusY+16-((this.rainT+this.rainSeed[i*3+2]*16+this.focusY)%16);
       const j = i * 6;
       a[j] = x; a[j + 1] = y; a[j + 2] = z;
-      a[j + 3] = x - 0.14; a[j + 4] = y - 0.8; a[j + 5] = z;
+      a[j + 3] = x + wind*length; a[j + 4] = y - length; a[j + 5] = z;
     }
     pos.needsUpdate = true;
   }
@@ -461,6 +487,13 @@ export class Stage {
       this.sun.intensity *= 1 - 0.5 * this.cloud;
       this.sun.color.lerp(OVERCAST, 0.5 * this.cloud);
       this.hemi.color.lerp(OVERCAST, 0.35 * this.cloud);
+    }
+    if (this.mist>.001) {
+      bg.lerp(cA.set(0x53677a).lerp(cB.set(0xd3e5e2),day),this.mist*.7);
+      bg.lerp(cA.set(0x293e56),this.gust*.32);
+      (this.scene.fog as THREE.Fog).color.copy(bg);
+      this.sun.intensity *= 1-.34*this.mist;
+      this.hemi.intensity *= 1-.17*this.gust;
     }
     const cover = this.snow.cover;
     if (cover > 0.001) {

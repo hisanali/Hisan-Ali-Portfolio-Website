@@ -37,7 +37,20 @@ async function main() {
       save.pos.x=8; save.pos.z=1.65;
       save.sites.burger.upgrades.upperFloors=2;
     }
-    save.clock = .765;
+    if(params.get('floors')==='all'){
+      save.lifetime=25_000_000_000_000;
+      for(const shop of Object.values(save.sites)){
+        shop.owned=true;
+        shop.upgrades.upperFloors=2;
+      }
+    }
+    save.clock = params.has('night') ? .93 : .765;
+    const weather=params.get('weather');
+    if (weather==='mist' || weather==='drizzle' || weather==='squall') {
+      save.lifetime=300000;
+      save.weather={kind:weather,t:120};
+      save.clock=.42;
+    }
     save.settings.view = params.has('fleet') ? 'chase' : 'straight';
     const game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, null, save);
     if (params.has('fleet')) game.player.rot = Math.PI/2;

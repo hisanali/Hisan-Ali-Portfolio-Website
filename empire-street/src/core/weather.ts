@@ -6,9 +6,12 @@ import type { WeatherKind } from '../config/types';
 // raining, the snow settles on the whole city and the ploughs come out.
 
 export const WEATHER: Record<WeatherKind, { name: string; icon: string; weight: number; winter: number; toast: string; kind: string }> = {
+  mist: { name: 'Coastal mist', icon: 'cloud', weight: 10, winter: 0, toast: 'Mist is drifting in from the coast', kind: 'blue' },
+  drizzle: { name: 'Light drizzle', icon: 'rain', weight: 12, winter: 0, toast: 'A light drizzle has started', kind: 'blue' },
+  squall: { name: 'Windy showers', icon: 'rain', weight: 7, winter: 0, toast: 'Gusts are sweeping rain across the street', kind: 'blue' },
   sunny: { name: 'Sunny', icon: 'sun', weight: 40, winter: 24, toast: 'The sun is out', kind: 'gold' },
   cloudy: { name: 'Cloudy', icon: 'cloud', weight: 24, winter: 26, toast: 'Clouds are rolling in', kind: 'blue' },
-  rain: { name: 'Rain', icon: 'rain', weight: 20, winter: 0, toast: 'It is raining. Fewer people want ice cream, more want coffee', kind: 'blue' },
+  rain: { name: 'Rain', icon: 'rain', weight: 12, winter: 0, toast: 'It is raining. Fewer people want ice cream, more want coffee', kind: 'blue' },
   heat: { name: 'Heat wave', icon: 'heat', weight: 16, winter: 0, toast: 'Heat wave! Everyone wants ice cream', kind: 'red' },
   snow: { name: 'Snow', icon: 'snow', weight: 0, winter: 50, toast: 'It is snowing! Hot drinks and warm coats sell, ice cream does not', kind: 'blue' },
 };

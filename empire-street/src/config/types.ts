@@ -11,7 +11,7 @@ export type ItemKind =
   | 'handbag' | 'perfume' | 'noodles' | 'boba' | 'token' | 'boardingpass' | 'suitcase' | 'souvenir' | 'chocolate'
   | 'cash' | 'trash' | 'paperbag' | 'dessertbox' | 'grocerybag' | 'boutiquebag' | 'wastebag';
 
-export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'snow';
+export type WeatherKind = 'mist' | 'drizzle' | 'squall' | 'sunny' | 'cloudy' | 'rain' | 'heat' | 'snow';
 
 export type Vec2 = [number, number];
 

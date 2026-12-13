@@ -60,7 +60,7 @@ export class Actor {
   seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
-  get onShopFloor() { return this.x >= 0 && this.y > 5 && !this.carSeat; }
+  get onShopFloor() { return !!this.shopExit || (this.x >= 0 && this.y > 5 && !this.carSeat); }
   get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
   passenger = false;
   rearOccupied = false;

@@ -220,6 +220,11 @@ export class Hud {
       if (k === 'e' && !this.open) this.game.homeCars.useVehicle();
       else if (shortcuts[k]) this.openSheet(shortcuts[k]);
       else if (k === 'c' && !this.open) toggleCamera();
+      else if (k === 'v' && !this.open && this.game.stage.chase) {
+        const next = ZOOMS.find(z => z.id > this.game.stage.zoom + .01) ?? ZOOMS[0];
+        this.game.setZoom(next.id);
+        bus.emit('toast',{text:'Rear view · '+next.name,kind:'blue'});
+      }
     });
   }
 
@@ -379,7 +384,7 @@ export class Hud {
     const u = ECON.upgrades;
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
-      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Add a cinema lounge. Take the lift at the entrance.';
+      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Add a shop lounge and street balcony. Take the stairs inside.';
       case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
@@ -721,9 +726,9 @@ export class Hud {
       html += `<div class="section">Camera angle</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
       const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
-      html += `<div class="section">Zoom</div>
+      html += `<div class="section">${g.stage.chase ? 'Rear camera distance' : 'Zoom'}</div>
         <div class="tabs views">${ZOOMS.map((v) => `<button class="tab ${near === v ? 'on' : ''}" data-act="zoom" data-id="${v.id}" aria-pressed="${near === v}">${v.name}</button>`).join('')}</div>
-        <div class="note">You can also pinch with two fingers, or use the mouse wheel, to zoom while you play.</div>`;
+        <div class="note">${g.stage.chase ? 'Press V to cycle distances. ' : ''}Pinch or use the mouse wheel for finer adjustments.</div>`;
       const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
       html += `<div class="section">Graphics</div>
         <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>

@@ -1155,7 +1155,19 @@ export class Site {
     this.obstacles = obs;
     const maxW = this.def.shell.w + (this.def.shell.expand?.w ?? 0);
     if (!this.nav) this.nav = new NavGrid(this.x0 - 12, -this.depth - 1, this.x0 + maxW + 12, 3.3);
-    this.nav.rebuild([...obs, ...this.ctx.streetObstacles.filter((o) => o.z1 <= 0.2)], 0.32);
+    this.refreshRoutes();
+  }
+
+  private stairBlock?: AABB;
+  stairRoute(world?: AABB) {
+    this.stairBlock=world && this.mirror ? this.mirror.box(world) : world;
+    this.refreshRoutes();
+  }
+
+  private refreshRoutes() {
+    const blocks=[...this.obstacles,...this.ctx.streetObstacles.filter(o=>o.z1<=.2)];
+    if(this.stairBlock) blocks.push(this.stairBlock);
+    this.nav.rebuild(blocks,.32);
   }
 
   // ---- unlock pads --------------------------------------------------------

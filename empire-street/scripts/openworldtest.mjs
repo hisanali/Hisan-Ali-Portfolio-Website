@@ -1,4 +1,4 @@
-// Two independent mobile clients share a ride, drive, and use the same shop lifts.
+// Two independent mobile clients share a ride, drive, and walk the same shop stairs.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { webkit, devices } = createRequire(import.meta.url)('playwright');
@@ -131,19 +131,27 @@ try {
   await host.evaluate(()=>{const g=window.__es;g.save.cash=200000;g.buyUpgrade('burger','upperFloors');g.buyUpgrade('burger','upperFloors');g.persist(true)});
   await wait(guest,()=>window.__es.save.sites.burger.upgrades.upperFloors===2);
   await Promise.all([place(host,8,1.6),place(guest,8,1.6)]);
-  for(const label of ['2 · Lounge','3 · Garden','↓ Ground']){
-    await Promise.all([host,guest].map(p=>action(p,label)));
-    const height=label.startsWith('2')?5.4:label.startsWith('3')?9.6:0;
-    for(const p of [host,guest]) await wait(p,y=>window.__es.player.y===y,height);
-    if(height) {
-      await host.keyboard.down('ArrowUp');
-      await wait(host,()=>window.__es.player.z < -2.8);
-      await host.keyboard.up('ArrowUp');
-    }
-    console.log('PASS',label);
+  for(const level of [1,2,1,0]){
+    await Promise.all([host,guest].map(page=>page.evaluate(level=>{
+      const g=window.__es,p=g.player,f=g.shopFloors,b=f.buildings.get(g.sites.find(s=>s.def.id==='burger'));
+      const frame=(x,y)=>{g.input.x=x;g.input.y=y;g.movePlayer(1/60);};
+      const walk=(x,z)=>{
+        for(let i=0;i<270;i++){
+          const dx=x-p.x,dz=p.z-z;
+          if(Math.hypot(dx,dz)<.07)break;
+          frame(Math.sign(dx)*Math.min(1,Math.abs(dx)*3),Math.sign(dz)*Math.min(1,Math.abs(dz)*3));
+        }
+        for(let i=0;i<25;i++)frame(0,0);
+      };
+      if(level===1 && f.level===0){walk(8,-1.13);walk(b.x(0),-1.13);walk(b.x(0),-5.7);}
+      else if(level===2){walk(b.center,-5.7);walk(b.center,-1.1);walk(b.x(1),-1.1);walk(b.x(1),-5.7);}
+      else if(level===1) walk(b.x(1),-.93);
+      else {walk(b.center,-.93);walk(b.center,-5.7);walk(b.x(0),-5.7);walk(b.x(0),-.92);}
+      if(f.level!==level) throw Error('Missed landing '+level+' at '+[p.x,p.y,p.z]);
+      g.room.sendPose(true);
+    },level)));
+    for(const page of [host,guest])await wait(page,y=>Math.abs(window.__es.room.friends[0].y-y)<.15,[0,5.4,9.6][level]);
+    console.log('PASS both players on level',level+1);
   }
-  await host.keyboard.down('ArrowRight');
-  await wait(host,()=>window.__es.player.x>8.55);
-  await host.keyboard.up('ArrowRight');
   assert.deepEqual(errors, []);
 } finally {await browser.close()}

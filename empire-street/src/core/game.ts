@@ -222,12 +222,12 @@ export class Game {
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
-    this.shopFloors = new ShopFloors(this,floatLayer);
+    this.shopFloors = new ShopFloors(this);
     this.wheelRide = new SunsetWheel(this.stage.scene,this.street.obstacles);
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
-    this.walkers = new Walkers(4, 6, this.dayPhase(), this.weather === 'rain' || this.weather === 'snow');
+    this.walkers = new Walkers(4, 6, this.dayPhase(), this.wetWeather);
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
       trafficEntry: this.trafficEntry,
@@ -313,7 +313,12 @@ export class Game {
       hourTraffic: (def) => this.hourTraffic(def.id),
       eventTraffic: () => (this.event?.kind === 'festival' ? ECON.events.festival.traffic : 1),
       eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
-      weatherTraffic: (def) => def.weather?.[this.weather] ?? 1,
+      weatherTraffic: (def) => {
+        const rain = def.weather?.rain ?? 1;
+        if (this.weather === 'drizzle') return (1 + rain) / 2;
+        if (this.weather === 'squall') return rain;
+        return def.weather?.[this.weather] ?? 1;
+      },
       districtOpen: (id) => this.districtOpen(id),
       powerOut: () => this.event?.kind === 'powercut',
       awayEfficiency: (def) => this.awayEfficiency(def),
@@ -779,6 +784,11 @@ export class Game {
     return this.gateOpen ? this.save.weather.kind : 'sunny';
   }
 
+  private get wetWeather() {
+    const w=this.weather;
+    return w==='rain' || w==='snow' || w==='drizzle' || w==='squall';
+  }
+
   /** Winter: the last days of every game year, once Commercial Street is open. */
   get isWinter(): boolean {
     if (!this.gateOpen) return false;
@@ -1012,7 +1022,7 @@ export class Game {
     this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
-    if (this.shopFloors.exit()) this.shopFloors.go(0);
+    this.shopFloors.leaveForTravel();
     this.home.leave();
     const benches = siteId === 'beach-benches';
     let landmark: { x: number; z: number } | undefined;
@@ -1477,6 +1487,7 @@ export class Game {
     const x = p.x, z = p.z;
     p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),this.stage.walkYaw(this.input.x,this.input.y),this.street.vehiclesNear(p));
     if (!p.passenger && this.home.level === 'ground') {
+      this.shopFloors.keepClear(p);
       this.homeCars.pushWalker(p);
       this.railway.clearWalker(p);
       this.boating.clearWalker(p, x, z);
@@ -1826,19 +1837,20 @@ export class Game {
     } else this.lightClock = this.save.clock;
     stage.setTime(this.lightClock);
     const filmTime = this.room?.screenSeconds() ?? this.save.clock * ECON.day.length;
-    this.shopFloors.update(filmTime);
+
     this.home.showProgram(filmTime);
     if (this.street.beachLife) setBeachTide(filmTime);
     for (const site of this.sites) site.drawEquipment(this.time, filmTime, !!this.room && !this.room.host);
     setNight(stage.night, stage.haloScale);
     const worldSeconds = this.room?.airportSeconds() ?? (this.save.day - 1 + this.save.clock) * ECON.day.length;
+    this.shopFloors.update(filmTime,dt,worldSeconds);
     this.airport.update(worldSeconds, dt);
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     if (import.meta.env.DEV && this.companionPreview && !this.player.unavailable) {
       stage.follow(this.player.x+.45,this.player.z,dt,this.player.y+.32,'home');
     } else if (this.shopFloors.exit()) {
       const center=this.shopFloors.focus()!;
-      stage.follow(center.x,center.z,dt,center.y+.35,'shopFloor');
+      stage.follow(center.x,center.z,dt,center.y+.35,'shopFloor',this.shopFloors.reversed ? Math.PI : 0);
     } else if (this.player.cabin) {
       const c=this.player.cabin;
       stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
@@ -1857,6 +1869,7 @@ export class Game {
       stage.followBehind(this.player, dt, this.playerObstacles(), this.homeCars);
     } else stage.follow(this.player.x, this.player.z, dt, this.player.y);
     stage.camera.updateMatrixWorld();
+    this.shopFloors.visibility();
     beginBicycleLights();
     this.chars.begin(stage.camera);
     this.bubbles.begin();
@@ -1872,8 +1885,9 @@ export class Game {
     const visitTime = Date.now();
     this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked,this.trafficInView);
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
+    this.shopFloors.drawVisitors(this.chars);
     this.walkers.phase = this.dayPhase();
-    this.walkers.wet = this.weather === 'rain' || this.weather === 'snow';
+    this.walkers.wet = this.wetWeather;
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);
