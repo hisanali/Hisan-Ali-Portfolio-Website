@@ -1234,7 +1234,7 @@ function reportHref(id, demo, days) {
 }
 
 // app/insights/admin-app.ts
-var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#eceef2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1115" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png"><script defer src="/insights/admin-format.js"></script><script defer src="/insights/admin-nav.js"></script>`;
+var adminAppHead = `<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="/insights/admin.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hisan Admin"><meta name="theme-color" content="#eceef2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1115" media="(prefers-color-scheme:dark)"><link rel="apple-touch-icon" href="/insights/admin-180.png?v=2"><script defer src="/insights/admin-format.js"></script><script defer src="/insights/admin-nav.js"></script>`;
 var pages = [
   ["overview", "Overview"],
   ["enquiries", "Enquiries"],
