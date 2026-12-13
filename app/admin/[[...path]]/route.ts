@@ -55,7 +55,7 @@ export async function GET(request: Request, { params }: Params) {
   if (!route) {
     const mode = demo ? 'demo' : session ? 'live' : 'login';
     const view = url.searchParams.get('view');
-    if (mode !== 'login' && view === 'settings') return new Response(settingsShell(mode), {headers:responseHeaders('text/html; charset=utf-8')});
+    if (mode !== 'login' && view === 'settings') return new Response(settingsShell(mode, mode === 'live' && canSendMail(session)), {headers:responseHeaders('text/html; charset=utf-8')});
     if (mode !== 'login' && ['sources', 'connections', 'sheet'].includes(view || '')) {
       const html = view === 'sheet' ? sheetShell(mode) : connectionsShell(mode);
       return new Response(html, { headers: responseHeaders('text/html; charset=utf-8') });
