@@ -3,19 +3,28 @@ import { googlePost } from './google.ts';
 
 export type Row = Record<string, string | number>;
 export type Dataset = { rows: Row[]; status: 'ok' | 'error'; error?: string; totalRows?: number; limited?: boolean; thresholded?: boolean };
-export type Filters = { days: number; country: string; device: string };
+export type Filters = { days: number; country: string; device: string; through?: string };
 export const contacts = ['lead_whatsapp', 'lead_email', 'lead_phone'];
 export const trackedEvents = [...contacts, 'lead_form', 'cta_contact', 'file_download', 'share'];
 const countryCodes: Record<string, string> = { OM: 'omn', AE: 'are', SA: 'sau', QA: 'qat', KW: 'kwt', BH: 'bhr', IN: 'ind' };
 export const periodOptions = [7, 28, 90, 180, 365];
+export const muscatToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Muscat', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+// A custom window ("Today", "This month", a picked range) is sent as days + through (its last day).
+export function validThrough(value: string | null) {
+  if (value === null) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value > muscatToday() || value < '2000-01-01') throw new Error('Invalid end date.');
+  if (new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) !== value) throw new Error('Invalid end date.');
+  return value;
+}
+export const validDays = (days: number) => Number.isInteger(days) && days >= 1 && days <= 400;
 export function filtersFrom(url: URL): Filters {
   const days = Number(url.searchParams.get('days') || 28), country = url.searchParams.get('country') || '', device = url.searchParams.get('device') || '';
-  if (!periodOptions.includes(days) || (country && !Object.prototype.hasOwnProperty.call(countryCodes, country)) || !['', 'desktop', 'mobile', 'tablet'].includes(device)) throw new Error('Invalid report filters.');
-  return { days, country, device };
+  const through = validThrough(url.searchParams.get('through'));
+  if (!(periodOptions.includes(days) || (through && validDays(days))) || (country && !Object.prototype.hasOwnProperty.call(countryCodes, country)) || !['', 'desktop', 'mobile', 'tablet'].includes(device)) throw new Error('Invalid report filters.');
+  return through ? { days, country, device, through } : { days, country, device };
 }
-export function periods(days: number, delay: number, now = new Date()) {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Muscat', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-  const end = new Date(today + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() - delay);
+export function periods(days: number, delay: number, now = new Date(), through?: string) {
+  const end = new Date((through || muscatToday(now)) + 'T00:00:00Z'); if (!through) end.setUTCDate(end.getUTCDate() - delay);
   const shift = (value: Date, amount: number) => { const result = new Date(value); result.setUTCDate(result.getUTCDate() + amount); return result.toISOString().slice(0, 10); };
   return { startDate: shift(end, 1 - days), endDate: shift(end, 0), previousStart: shift(end, 1 - 2 * days), previousEnd: shift(end, -days) };
 }
@@ -119,7 +128,7 @@ async function limited<T>(jobs: (() => Promise<T>)[], concurrency = 3): Promise<
   return results;
 }
 export async function loadReports(accessToken: string, filters: Filters, summaryOnly = false) {
-  const config = configuration(), gaPeriod = periods(filters.days, 1), searchPeriod = periods(filters.days, 3);
+  const config = configuration(), gaPeriod = periods(filters.days, 1, new Date(), filters.through), searchPeriod = periods(filters.days, 3, new Date(), filters.through);
   const deadline = AbortSignal.timeout(42000);
   // GA4 and Search Console have separate quotas, so both run side by side.
   const gaDefinitions = summaryOnly ? definitions.filter(item => ['summary', 'previous', 'daily', 'channels'].includes(item.id)) : definitions;

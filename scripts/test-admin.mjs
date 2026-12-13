@@ -38,6 +38,12 @@ test('equal-length date windows are adjacent over year boundaries', () => {
 });
 test('filters reject arbitrary inputs and apply consistently to both Google sources', () => {
   assert.throws(() => filtersFrom(new URL('http://localhost/admin/data/?days=3650')));
+  // Custom windows (Today, This month, picked dates) arrive as days + through.
+  assert.deepEqual(periods(13, 1, new Date('2026-01-02T08:00:00Z'), '2025-12-31'), { startDate:'2025-12-19',endDate:'2025-12-31',previousStart:'2025-12-06',previousEnd:'2025-12-18' });
+  assert.equal(filtersFrom(new URL('http://localhost/admin/data/?days=13&through=2025-12-31')).through, '2025-12-31');
+  assert.throws(() => filtersFrom(new URL('http://localhost/admin/data/?days=13')));
+  assert.throws(() => filtersFrom(new URL('http://localhost/admin/data/?days=13&through=2999-01-01')));
+  assert.throws(() => filtersFrom(new URL('http://localhost/admin/data/?days=500&through=2025-12-31')));
   assert.throws(() => filtersFrom(new URL('http://localhost/admin/data/?country=__proto__')));
   const filters = filtersFrom(new URL('http://localhost/admin/data/?days=7&country=OM&device=mobile'));
   const period = periods(7,1), request = gaRequest(definitions.find(item => item.id === 'eventsPrevious'), filters, period);

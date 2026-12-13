@@ -3,7 +3,7 @@ import { contacts, trackedEvents, periods, type Dataset, type Filters, type Row 
 // Deliberately synthetic; available only through the development-only preview route.
 const countryNames: Record<string, string> = { OM: 'Oman', AE: 'United Arab Emirates', SA: 'Saudi Arabia', QA: 'Qatar', KW: 'Kuwait', BH: 'Bahrain', IN: 'India' };
 export function demoReports(filters: Filters) {
-  const ga = periods(filters.days, 1), search = periods(filters.days, 3);
+  const ga = periods(filters.days, 1, new Date(), filters.through), search = periods(filters.days, 3, new Date(), filters.through);
   const scale = (filters.country ? .57 : 1) * (filters.device ? .64 : 1);
   const daily = Array.from({ length: filters.days }, (_, i) => {
     const date = new Date(ga.startDate + 'T00:00:00Z'); date.setUTCDate(date.getUTCDate() + i);

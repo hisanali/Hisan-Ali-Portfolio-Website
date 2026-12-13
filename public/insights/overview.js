@@ -127,6 +127,8 @@
     }
   }
   function setReportLinks(days, through) {
+    // Report pages only offer their fixed periods; other ranges open them on 28 days.
+    if (!['7', '28', '90'].includes(days) || through) { days = '28'; through = null; }
     for (const link of document.querySelectorAll('[data-investigate]')) {
       const u = new URL(link.href);
       u.searchParams.set('days', days);
@@ -152,9 +154,9 @@
     if (!diff) return 'No change';
     return diff.toLocaleString('en-GB', {style: 'percent', maximumFractionDigits: 1, signDisplay: 'always'});
   }
-  async function loadWebsite(days, controller) {
-    const query = new URLSearchParams({scope: 'overview', days, ...(demo ? {demo: '1'} : {})});
-    $('comparison-label').textContent = 'vs previous ' + days + ' days';
+  async function loadWebsite(days, controller, through) {
+    const query = new URLSearchParams({scope: 'overview', days, ...(through ? {through} : {}), ...(demo ? {demo: '1'} : {})});
+    $('comparison-label').textContent = days === '1' ? 'vs the day before' : 'vs previous ' + days + ' days';
     for (const source of sources) {
       $(source.id + '-period').textContent = 'Loading…';
       for (const key of source.keys) {
@@ -597,21 +599,50 @@
     $('top-pages-note').textContent = notes.join(' · ');
   }
   let active, enquiryRequest, enquiryQuery, lastOverviewRefresh = 0;
+  const presets = ['today', '7', '28', 'month', 'lastmonth', '90', 'custom'];
+  const isoDay = (d) => d.toISOString().slice(0, 10);
+  const muscatToday = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Muscat', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+  const spanDays = (from, to) => Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 864e5) + 1;
+  // Turns the picked range into the days + through pair every report endpoint understands.
+  function rangeFrom(params) {
+    const today = muscatToday();
+    let key = params.get('range') || (['7', '28', '90'].includes(params.get('days')) ? params.get('days') : '28');
+    if (!presets.includes(key)) key = '28';
+    if (key === 'today') return {key, days: '1', through: today};
+    if (key === 'month') return {key, days: String(Number(today.slice(8, 10))), through: today};
+    if (key === 'lastmonth') {
+      const end = new Date(today.slice(0, 8) + '01T12:00:00Z'); end.setUTCDate(0);
+      return {key, days: String(end.getUTCDate()), through: isoDay(end)};
+    }
+    if (key === 'custom') {
+      const from = params.get('from') || '', to = params.get('to') || '', ok = /^\d{4}-\d{2}-\d{2}$/;
+      if (ok.test(from) && ok.test(to) && from <= to && to <= today && spanDays(from, to) <= 400) return {key, days: String(spanDays(from, to)), through: to, from};
+      return {key: '28', days: '28', through: null};
+    }
+    return {key, days: key, through: params.get('through')};
+  }
+  function rangeLabel(range) {
+    if (range.key === 'custom') return shortDate(range.from) + ' – ' + shortDate(range.through, true);
+    return {today: 'Today', '7': '7 days', '28': '28 days', month: 'This month', lastmonth: 'Last month', '90': '90 days'}[range.key];
+  }
   function load() {
     lastOverviewRefresh = Date.now();
     active?.abort();
     const controller = new AbortController();
     active = controller;
     const params = new URLSearchParams(location.search);
-    const days = ['7', '28', '90'].includes(params.get('days')) ? params.get('days') : '28';
-    setReportLinks(days, params.get('through'));
-    loadWebsite(days, controller);
+    const range = rangeFrom(params), days = range.days, through = range.through;
+    setReportLinks(days, through);
+    loadWebsite(days, controller, through);
     refreshLiveActivity();
     $('enquiry-order').value = params.get('queue') === 'latest' ? 'latest' : 'priority';
-    $('report-days').value = days;
+    for (const chip of document.querySelectorAll('[data-range]')) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.range === range.key));
+      if (chip.dataset.range === 'custom') chip.textContent = range.key === 'custom' ? rangeLabel(range) : 'Custom';
+    }
     const query = new URLSearchParams({
       days,
-      ...(params.has('through') ? { through: params.get('through') } : {}),
+      ...(through ? { through } : {}),
       ...(demo ? { demo: '1' } : {}),
     });
     $('top-pages-note').textContent = '';
@@ -682,11 +713,36 @@
     history.replaceState(history.state, '', url);
     loadQueue();
   };
-  $('report-days').onchange = () => {
+  function applyRange(key, from, to) {
     const u = new URL(location.href);
-    u.searchParams.set('days', $('report-days').value);
+    for (const name of ['days', 'through', 'from', 'to']) u.searchParams.delete(name);
+    u.searchParams.set('range', key);
+    if (key === 'custom') { u.searchParams.set('from', from); u.searchParams.set('to', to); }
     history.pushState({}, '', u);
     load();
+  }
+  const rangeDialog = $('range-dialog');
+  document.querySelector('.range-chips').onclick = (event) => {
+    const key = event.target.closest('[data-range]')?.dataset.range;
+    if (!key) return;
+    if (key !== 'custom') return applyRange(key);
+    const current = rangeFrom(new URLSearchParams(location.search)), today = muscatToday();
+    $('range-from').max = $('range-to').max = today;
+    $('range-to').value = current.through || today;
+    if (!$('range-from').value) { const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 13); $('range-from').value = isoDay(d); }
+    $('range-error').hidden = true;
+    rangeDialog.showModal();
+  };
+  const closeRange = () => rangeDialog.close();
+  $('range-cancel').onclick = closeRange;
+  rangeDialog.addEventListener('cancel', (event) => { event.preventDefault(); closeRange(); });
+  $('range-form').onsubmit = (event) => {
+    event.preventDefault();
+    const from = $('range-from').value, to = $('range-to').value;
+    const problem = !from || !to ? 'Pick both dates.' : from > to ? 'The start date must be before the end date.' : to > muscatToday() ? 'The end date cannot be in the future.' : spanDays(from, to) > 400 ? 'Pick 400 days or fewer.' : '';
+    if (problem) { $('range-error').textContent = problem; $('range-error').hidden = false; return; }
+    rangeDialog.close();
+    applyRange('custom', from, to);
   };
   const capture = $('capture-dialog'), form = $('capture-form');
   let draftId, saving = false;

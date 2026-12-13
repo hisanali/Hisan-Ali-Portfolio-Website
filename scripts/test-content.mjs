@@ -30,7 +30,8 @@ try {
     url = (q) => new URL('https://example.test/admin/?' + q);
   const period = contentPeriod(url('days=7&through=2020-04-28'));
   assert.deepEqual(period, { days: 7, start: '2020-04-22', end: '2020-04-28' });
-  for (const q of ['days=8', 'through=2020-02-30', 'through=9999-01-01']) assert.throws(() => contentPeriod(url(q)));
+  assert.deepEqual(contentPeriod(url('days=1&through=2020-04-28')), { days: 1, start: '2020-04-28', end: '2020-04-28' });
+  for (const q of ['days=8', 'days=500&through=2020-04-28', 'through=2020-02-30', 'through=9999-01-01']) assert.throws(() => contentPeriod(url(q)));
   assert.throws(() => contentScope(url('source=/retired-item/')));
   assert.equal(inboxFilters(url('source=unassigned')).filter, 'all');
   for (const [page, section] of [

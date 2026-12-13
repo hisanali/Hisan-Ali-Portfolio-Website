@@ -40,7 +40,7 @@ export function inboxShell(mode: 'live' | 'demo', followups = false, scope?: Ret
   return (
     workspaceStart(mode, followups ? 'followups' : 'enquiries') +
     `
-${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Today' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
+${scope ? '<p class="source-scope"><a href="' + escaped(sourceLink) + '"><i data-ui-arrow="left" aria-hidden="true"></i> ' + escaped(scope?.report ? 'Overview' : scopeName || 'Content') + '</a> · ' + (scope.report ? escaped(scopeName || '') + ' · ' : '') + scope.start + ' – ' + scope.end + ' · Muscat</p>' : ''}
 <div class="heading"><div><h1>${followups ? 'Follow-ups' : 'Enquiries'}</h1><p id="count" role="status">Loading enquiries…</p></div><button type="button" id="refresh" class="icon-pill" aria-label="Refresh"><i data-icon="refresh"></i></button></div>
 ${followups ? '' : `<div class="counters" aria-label="Enquiry counters"><button type="button" class="counter c-orange" data-filter="needs-reply"><span>To reply</span><b data-count="needs-reply">–</b></button><button type="button" class="counter c-yellow" data-filter="due"><span>Follow-ups due</span><b data-count="due">–</b></button><button type="button" class="counter c-black" data-filter="quotes"><span>Quoted</span><b data-count="quotes">–</b></button></div>`}
 <p id="warning" role="status" hidden></p>
