@@ -1158,7 +1158,7 @@
     return '<div class="field pic-field"><h3>Picture</h3><div class="pan' + (has ? ' can-pan' : '') + '" id="pan" style="aspect-ratio:' + ar.toFixed(3) + '">' +
       (has ? '<img src="' + escA(has) + '" alt="" draggable="false" style="object-position:' + x + '% ' + y + '%;transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%">' : B.art(v.art || 0)) + '</div>' +
       (has ? '<p class="hint">Drag the picture to choose what shows.</p><label class="range"><span>Zoom</span><input type="range" min="1" max="3" step="0.01" value="' + z + '" data-zoom aria-label="Zoom"></label>' +
-        '<input class="inp" type="text" data-alt value="' + escA(B.pictureAlt(v, site.theme.dir === 'rtl')) + '" placeholder="Describe the picture (for screen readers)" aria-label="Description" maxlength="140">' : '') +
+        '<div class="mobile-crop"><h3>Phone crop</h3><label>Horizontal <input type="range" data-mobile-crop="mx" min="0" max="100" value="' + (v.mx == null ? x : v.mx) + '"></label><label>Vertical <input type="range" data-mobile-crop="my" min="0" max="100" value="' + (v.my == null ? y : v.my) + '"></label></div><input class="inp" type="text" data-alt value="' + escA(B.pictureAlt(v, site.theme.dir === 'rtl')) + '" placeholder="Describe the picture (for screen readers)" aria-label="Description" maxlength="140">' : '') +
       '<div class="btns"><button type="button" class="btn2 btn2-main" data-pic="up">' + I.upload + (has ? 'Replace' : 'Upload a picture') + '</button>' +
       (has ? '<button type="button" class="btn2" data-pic="clear">Remove</button>' : '<button type="button" class="btn2" data-pic="art">' + I.swap + 'Next drawing</button>') + '</div>' + samples + '</div>';
   }
@@ -1307,6 +1307,8 @@
     design += '<div class="field"><h3>Typography</h3>' +
       '<label class="type-control">Headings <input type="range" data-type-size="headingSize" min="80" max="140" step="5" value="' + (s.headingSize || 100) + '"><output>' + (s.headingSize || 100) + '%</output></label>' +
       '<label class="type-control">Body text <input type="range" data-type-size="bodySize" min="85" max="125" step="5" value="' + (s.bodySize || 100) + '"><output>' + (s.bodySize || 100) + '%</output></label>' +
+      '<label class="type-control">Phone headings <input type="range" data-type-size="mobileHeadingSize" min="70" max="140" step="5" value="' + (s.mobileHeadingSize || s.headingSize || 100) + '"><output>' + (s.mobileHeadingSize || s.headingSize || 100) + '%</output></label>' +
+      '<label class="type-control">Phone body text <input type="range" data-type-size="mobileBodySize" min="80" max="130" step="5" value="' + (s.mobileBodySize || s.bodySize || 100) + '"><output>' + (s.mobileBodySize || s.bodySize || 100) + '%</output></label>' +
       '<button type="button" class="btn2" data-type-reset>Reset sizes</button></div>';
     if (!d.pinned) design += '<div class="field"><h3 id="f-pad">Space above and below</h3><div class="seg" role="radiogroup" aria-labelledby="f-pad">' + B.pads.map(function (q) {
       return '<button type="button" role="radio" data-k="pad" data-v="' + q.id + '" aria-checked="' + (s.pad === q.id) + '">' + q.name + '</button>';
@@ -1353,7 +1355,7 @@
     if (D.settings) return switchSettings(D.settings);
     if (D.bgKind) { s.backgroundKind = D.bgKind; if (D.bgKind === 'image' && !s.backgroundPic) s.backgroundPic = B.samplePicture('courtyard'); commit(); render(); return; }
     if (D.bgImage) { if (D.bgImage === 'upload') pick(function (file) { setPic(id, 'backgroundPic', file); }); else { if (D.bgImage === 'sample') s.backgroundPic = B.samplePicture('courtyard'); else delete s.backgroundPic; commit(); render(); } return; }
-    if (D.typeReset !== undefined) { delete s.headingSize; delete s.bodySize; commit(); render(); return; }
+    if (D.typeReset !== undefined) { delete s.headingSize; delete s.bodySize; delete s.mobileHeadingSize; delete s.mobileBodySize; commit(); render(); return; }
     if (D.editCopy !== undefined) {
       var field = $$('[data-edit]', secEl(id))[Number(D.editCopy)];
       if (!field) return;
@@ -1425,6 +1427,7 @@
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
+    if (t.matches('[data-mobile-crop]')) { var crop = selectedPicture(s, true); if (crop) { crop[t.dataset.mobileCrop] = Number(t.value); soon(); draw(); } return; }
     if (t.id === 'bg-second') { s.backgroundSecond = t.value; soon(); draw(); return; }
     if (t.id === 'bg-overlay') { s.backgroundOverlay = Number(t.value); t.nextElementSibling.value = t.value + '%'; soon(); draw(); return; }
     if (t.matches('[data-type-size]')) { s[t.dataset.typeSize] = Number(t.value); t.nextElementSibling.value = t.value + '%'; soon(); draw(); return; }
