@@ -1185,9 +1185,20 @@
     }
     if (s.type === 'comparison') h += '<div class="field"><h3>Pictures</h3><div class="btns"><button type="button" class="btn2" data-picture-key="beforePic">First picture</button><button type="button" class="btn2" data-picture-key="afterPic">Second picture</button></div></div>';
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
+    var custom = typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background.toLowerCase() : '';
+    var current = custom || tone[s.tone] || pc[0];
+    var colours = [
+      'ffffff', 'f1f5f9', 'fff2cf', 'ffe1d1', 'fce0ee', 'ede4ff', 'dbeafe', 'cef5e6',
+      '94a3b8', '84cc16', 'facc15', 'fb923c', 'e11d48', '9333ea', '2563eb', '0d9488',
+      '000000', '243145', '624526', '983e20', '831843', '4c1d95', '172554', '064e3b'
+    ];
     h += '<div class="field"><h3 id="f-bg">Background</h3><div class="swatches" role="radiogroup" aria-labelledby="f-bg">' + B.tones.map(function (t) {
-      return '<button type="button" class="sw" role="radio" data-k="tone" data-v="' + t.id + '" aria-checked="' + (s.tone === t.id) + '"><i style="background:' + tone[t.id] + '"></i>' + t.name + '</button>';
-    }).join('') + '</div></div>';
+      return '<button type="button" class="sw" role="radio" data-k="tone" data-v="' + t.id + '" aria-checked="' + (!custom && s.tone === t.id) + '"><i style="background:' + tone[t.id] + '"></i>' + t.name + '</button>';
+    }).join('') + '</div><div class="bg-grid" role="group" aria-label="Background colours">' + colours.map(function (hex) {
+      return '<button type="button" data-bg="#' + hex + '" title="#' + hex + '" aria-label="Background #' + hex + '" aria-pressed="' + (custom === '#' + hex) + '" style="background:#' + hex + '"></button>';
+    }).join('') + '</div><div class="bg-custom"><label>Custom <input id="bg-picker" type="color" value="' + current + '"></label>' +
+      '<input id="bg-hex" aria-label="Background hex" type="text" spellcheck="false" value="' + current + '">' +
+      '<button type="button" class="btn2" data-bg-reset>Reset</button></div></div>';
     if (!d.pinned) h += '<div class="field"><h3 id="f-pad">Space above and below</h3><div class="seg" role="radiogroup" aria-labelledby="f-pad">' + B.pads.map(function (q) {
       return '<button type="button" role="radio" data-k="pad" data-v="' + q.id + '" aria-checked="' + (s.pad === q.id) + '">' + q.name + '</button>';
     }).join('') + '</div></div>';
@@ -1226,6 +1237,15 @@
     else if (D.pictureKey) {
       if (s.type === 'quotes' && s.variant === 'portrait-slider') { slidePositions[id] = Number(D.pictureKey.split('.')[1]); draw(); }
       select(id, { pic: D.pictureKey }); $('#inspector').scrollTop = 0; q = '[data-pic="up"]'; }
+    else if (D.bg || D.bgReset !== undefined || D.k === 'tone') {
+      if (D.bg) s.background = D.bg;
+      else {
+        delete s.background;
+        if (D.k === 'tone') s.tone = D.v;
+      }
+      q = D.bg ? '[data-bg="' + D.bg + '"]' : '[data-k="tone"][data-v="' + s.tone + '"]';
+      commit(); render();
+    }
     else if (D.k) { patch(id, D.k, D.v); q = '[data-k="' + D.k + '"][data-v="' + D.v + '"]'; }
     else if (D.bk) { var blk = selBlock(); if (blk && blk.b[D.bk] !== D.v) { blk.b[D.bk] = D.v; commit(); render(); } q = '[data-bk="' + D.bk + '"][data-v="' + D.v + '"]'; }
     else if (D.tog) {
@@ -1267,10 +1287,26 @@
   }
   $('#inspector').addEventListener('input', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;
+    if (t.matches('#bg-picker, #bg-hex')) {
+      var hex = t.value.trim().toLowerCase().replace(/^#/, '');
+      if (!/^[a-f0-9]{6}$/.test(hex)) return;
+      s.background = '#' + hex;
+      $('#bg-picker').value = s.background;
+      if (t.id === 'bg-picker') $('#bg-hex').value = s.background;
+      $$('#inspector [data-bg]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bg === s.background); });
+      $$('#inspector [data-k="tone"]').forEach(function (b) { b.setAttribute('aria-checked', 'false'); });
+      soon(); draw(); return;
+    }
     if (t.matches('[data-zoom]')) { var v = selectedPicture(s, true); if (v) { v.z = +t.value; liveImg(v); soon(); } }
     else if (t.matches('[data-alt]')) { var a = selectedPicture(s, true); if (a) { a.alt = t.value; var img = picEl(s.id, selPic).querySelector('img'); if (img) img.alt = t.value; soon(); } }
     else if (t.matches('[data-logo-h]')) { site.logo.h = +t.value; $$('.logo-img img', root).forEach(function (im) { im.style.height = t.value + 'px'; }); soon(); chrome(); }
     else if (t.matches('input[data-set]')) { setOn(s, t.dataset.set, t.hasAttribute('data-url') ? t.value.trim() : esc(t.value)); soon(); draw(); }
+  });
+  $('#inspector').addEventListener('keydown', function (e) {
+    if (e.target.id === 'bg-hex' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  });
+  $('#inspector').addEventListener('focusout', function (e) {
+    if (e.target.id === 'bg-hex' && $('#bg-picker')) e.target.value = $('#bg-picker').value;
   });
   $('#inspector').addEventListener('change', function (e) {
     var t = e.target, s = sel && byId(sel); if (!s) return;

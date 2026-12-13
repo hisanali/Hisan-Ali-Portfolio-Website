@@ -24,6 +24,16 @@ a { color: inherit; }
 .tone-tint { --bg: var(--tint); --card: var(--paper); }
 .tone-sage { --bg: var(--tone3); --card: color-mix(in srgb, var(--tone3) 50%, #fff); --soft: color-mix(in srgb, var(--ink) 78%, var(--tone3)); --rule: color-mix(in srgb, var(--ink) 18%, transparent); --pop: var(--pop-s); }
 .tone-dark { --bg: var(--dark); --fg: var(--on-dark); --soft: var(--soft-d); --rule: color-mix(in srgb, var(--on-dark) 16%, transparent); --card: var(--card-d); --pop: var(--pop-d); }
+.custom-bg {
+  --fg: #000;
+  --soft: color-mix(in srgb, var(--fg) 88%, var(--bg));
+  --rule: color-mix(in srgb, var(--fg) 20%, transparent);
+  --card: color-mix(in srgb, var(--bg) 80%, white);
+  --pop: var(--fg);
+  --on-accent: var(--bg);
+  --on-pop-d: var(--bg);
+}
+.custom-bg.tone-dark { --fg: #fff; --card: color-mix(in srgb, var(--bg) 80%, black); }
 .pad-s { padding-block: calc(clamp(36px, 5vw, 56px) * var(--sp)); }
 .pad-m { padding-block: calc(clamp(56px, 8vw, 104px) * var(--sp)); }
 .pad-l { padding-block: calc(clamp(80px, 12vw, 160px) * var(--sp)); }

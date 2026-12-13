@@ -1016,8 +1016,10 @@
     var d = DEFS[s.type];
     if (!d) return '';
     rtl = !!ctx.rtl;
+    var bg = typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background : '';
+    var tone = bg ? (lum(bg) < 0.179 ? 'dark' : 'paper') + ' custom-bg' : s.tone;
     var tag = s.type === 'header' ? 'header' : s.type === 'footer' ? 'footer' : 'section';
-    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + s.tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (s.hidden ? ' hidden' : '') + '>' +
+    return '<' + tag + ' class="s s-' + s.type + ' v-' + s.variant + ' tone-' + tone + ' pad-' + s.pad + (d.cls ? d.cls(s.props) : '') + '" data-sid="' + s.id + '" id="' + ctx.ids[s.id] + '"' + (bg ? ' style="--bg:' + bg + '"' : '') + (s.hidden ? ' hidden' : '') + '>' +
       d.render(s.props, ctx, s) + (d.pinned || s.type === 'custom' ? '' : '<div class="wrap extra">' + stack('extra', s.props.extra || [], ctx) + '</div>') + '</' + tag + '>';
   }
   function anchors(sections) {
