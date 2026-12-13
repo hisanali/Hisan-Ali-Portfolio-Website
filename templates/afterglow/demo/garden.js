@@ -98,7 +98,7 @@ function grow(name){
 $('#name').oninput=e=>grow(e.target.value.trim());
 $('#sow').onsubmit=e=>{e.preventDefault();grow($('#name').value.trim());$('#nursery').scrollIntoView()};
 $('#random').onclick=()=>{const names=['Azalea','Noura','Laila','Leif','Salma','Opal','Yara','Sora','Rumi','Juniper'];const next=names.filter(n=>n!==bloom.name);$('#name').value=next[Math.floor(Math.random()*next.length)];grow($('#name').value)};
-function pauseLabel(){$('#pause').textContent=paused?'▷ Motion':'Ⅱ Motion'}
+function pauseLabel(){$('#pause').textContent=paused?'Resume motion':'Pause motion'}
 $('#pause').onclick=()=>{paused=!paused;pauseLabel()};pauseLabel();
 for(const [id,label,min,max] of [['mix','Second parent',0,100],['petals','Petals',5,20],['curve','Twist',0,100],['width','Petal width',10,95]]){
  const row=document.createElement('label');row.textContent=label;

@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const layouts=[
- ['Flight',['MUSCAT','TO ISTANBUL','07:45  GO →']],
+ ['Flight',['MUSCAT','TO ISTANBUL','07:45  GO']],
  ['Wedding',['LEILA + SAM','14 MAY 2027','SAVE THE DAY']],
  ['Welcome',['WELCOME HOME','WE MISSED','YOU!']],
  ['Showtime',['ROOM 02','LIVE JAZZ','DOORS 20:30']]
@@ -54,7 +54,7 @@ function switchTo(i){
  old=messages[current]||messages[0];current=(i+messages.length)%messages.length;changed=performance.now();clack()
 }
 function playback(){
- $('#play').textContent=playing?'Ⅱ Pause':'▶ Play';$('#toggle').textContent=playing?'Pause':'Play'
+ $('#play').textContent=playing?'Pause':'Play';$('#toggle').textContent=playing?'Pause':'Play'
 }
 $('#play').onclick=$('#toggle').onclick=()=>{playing=!playing;changed=performance.now()-1400;old=messages[current];playback()};
 $('#prev').onclick=()=>switchTo(current-1);$('#next').onclick=()=>switchTo(current+1);
