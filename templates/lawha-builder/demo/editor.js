@@ -340,7 +340,7 @@
     if (changed) setTarget(null);
     marks();
     if (o.show && sel) reveal(sel);
-    chrome(); if (changed) layers(); inspector();
+    chrome(); if (changed) layers(); inspector(o.pic || o.b ? 'content' : o.tab);
     $('#dock-inspect').disabled = !sel;
   }
   function reveal(id) {
@@ -814,7 +814,7 @@
     }
     if (!s && (fromLink || B.defs[type].pinned)) return;
     if (!s) s = add(type, range()[type === 'hero' ? 0 : 1]);
-    select(s.id, { show: true }); dismissCoach();
+    select(s.id, { show: true, tab: 'design' }); dismissCoach();
     if (window.innerWidth <= 900 && !fromLink) sheet('inspect');
     $('#inspector').scrollTop = 0;
     if (!fromLink) refocus('[data-k="variant"][aria-checked="true"]');
@@ -1172,8 +1172,61 @@
     return h + '<div class="acts acts-b"><button type="button" class="act" data-a="bdup">' + I.dup + 'Duplicate block</button><button type="button" class="act act-del" data-a="bdel">' + I.del + 'Remove block</button></div>';
   }
 
-  function inspector() {
+  var settingsTabs = ['content', 'design', 'advanced'];
+  function settingsHTML(active, panels) {
+    var tabs = settingsTabs.map(function (name) {
+      return '<button type="button" role="tab" id="settings-' + name + '" data-settings="' + name +
+        '" aria-controls="panel-' + name + '" aria-selected="' + (active === name) + '" tabindex="' +
+        (active === name ? 0 : -1) + '">' + name[0].toUpperCase() + name.slice(1) + '</button>';
+    }).join('');
+    return '<div class="settings-tabs" role="tablist" aria-label="Section settings">' + tabs + '</div>' +
+      settingsTabs.map(function (name) {
+        return '<div role="tabpanel" id="panel-' + name + '" aria-labelledby="settings-' + name + '"' +
+          (name === active ? '' : ' hidden') + '>' + panels[name] + '</div>';
+      }).join('');
+  }
+  function switchSettings(name) {
+    var box = $('#inspector');
+    box.dataset.tab = name;
+    settingsTabs.forEach(function (key) {
+      var tab = $('#settings-' + key), selected = key === name;
+      tab.setAttribute('aria-selected', selected);
+      tab.tabIndex = selected ? 0 : -1;
+      $('#panel-' + key).hidden = !selected;
+    });
+    box.scrollTop = 0;
+    $('#settings-' + name).focus({ preventScroll: true });
+  }
+  $('#inspector').addEventListener('keydown', function (e) {
+    if (!e.target.dataset.settings) return;
+    var i = settingsTabs.indexOf(e.target.dataset.settings), n = settingsTabs.length;
+    var keys = { ArrowLeft: (i + n - 1) % n, ArrowRight: (i + 1) % n, Home: 0, End: n - 1 };
+    if (!Object.hasOwn(keys, e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    switchSettings(settingsTabs[keys[e.key]]);
+  });
+  // Jump to the actual inline editor so formatted text and links stay intact.
+  function textShortcuts(s) {
+    if (s.hidden || mode !== 'edit') return '';
+    var el = secEl(s.id);
+    if (!el) return '';
+    var fields = $$('[data-edit]', el), buttons = [];
+    fields.forEach(function (field, i) {
+      if (buttons.length >= 4 || field.closest('[aria-hidden="true"], [hidden]') || !field.getClientRects().length) return;
+      if (!/^(H[1-6]|P)$/.test(field.tagName)) return;
+      var label = field.textContent.trim() || 'Empty text';
+      buttons.push('<button type="button" class="edit-copy" data-edit-copy="' + i + '" title="' + escA(label) +
+        '">' + I.text + '<span>' + esc(label) + '</span></button>');
+    });
+    return buttons.length ? '<div class="field copy-list"><h3>Edit text on the page</h3>' + buttons.join('') + '</div>' : '';
+  }
+
+  function inspector(requested) {
     var box = $('#inspector'), s = sel && byId(sel), keepY = box.scrollTop;
+    var sameSection = s && box.dataset.section === s.id;
+    var activeTab = requested || (sameSection && box.dataset.tab) || 'content';
+    if (!sameSection || requested) keepY = 0;
+    box.dataset.tab = activeTab;
     var linksOpen = s && box.dataset.section === s.id && box.querySelector('.hero-targets[open]');
     box.dataset.section = s ? s.id : '';
     if (!s) {
@@ -1190,9 +1243,12 @@
     if (blk) h += blockField(blk);
     if (selB && s.type === 'prices' && selB.path === 'items' && p.items[selB.i]) h += '<div class="field">' + tog('Highlight this package', '@key', p.items[selB.i].key, 'Shown in the dark card') + '</div>';
     if (h) h = '<div class="in-focus">' + h + '</div>';
-    h = '<div class="in-top">' + X + '</div>' + h + '<div class="in-head"><div><h2>' + d.name + '</h2><p>' + (d.about || (d.pinned === 'top' ? 'Stays at the top of every page' : 'Stays at the bottom of every page')) + '</p></div></div>';
+    var head = '<div class="in-head"><div><h2>' + d.name + '</h2><p>' +
+      (d.about || 'Shared across all pages') + '</p></div>' + X + '</div>';
+    var design = '', advanced = '';
+    h += textShortcuts(s);
     if (d.pinned) h += logoField();
-    if (d.variants.length > 1) h += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' || s.type === 'contact' || s.type === 'quotes' || s.type === 'footer' ? ' layout-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
+    if (d.variants.length > 1) design += '<div class="field"><h3 id="f-lay">Layout</h3><div class="opts' + (s.type === 'hero' || s.type === 'contact' || s.type === 'quotes' || s.type === 'footer' ? ' layout-options' : '') + '" role="radiogroup" aria-labelledby="f-lay">' + d.variants.map(function (v) {
       return '<button type="button" class="opt" role="radio" data-k="variant" data-v="' + v.id + '" aria-checked="' + (s.variant === v.id) + '">' + (v.thumb || '') + v.name + '</button>';
     }).join('') + '</div></div>';
     if (s.type === 'hero' && B.isSlideshow(s.variant)) {
@@ -1238,13 +1294,13 @@
     var pc = (B.palettes.filter(function (x) { return x.id === site.theme.palette; })[0] || B.palettes[0]).c, tone = { paper: pc[0], tint: pc[1], sage: pc[7], dark: pc[4] };
     var custom = typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background.toLowerCase() : '';
     var current = custom || tone[s.tone] || pc[0];
-    h += '<div class="field"><h3 id="f-bg">Background</h3><div class="swatches" role="radiogroup" aria-labelledby="f-bg">' + B.tones.map(function (t) {
+    design += '<div class="field"><h3 id="f-bg">Background</h3><div class="swatches" role="radiogroup" aria-labelledby="f-bg">' + B.tones.map(function (t) {
       return '<button type="button" class="sw" role="radio" data-k="tone" data-v="' + t.id + '" aria-checked="' + (!custom && s.tone === t.id) + '"><i style="background:' + tone[t.id] + '"></i>' + t.name + '</button>';
     }).join('') + '<button type="button" role="radio" class="sw" data-custom-bg aria-checked="' + !!custom + '"><i style="background:' + (custom || 'linear-gradient(120deg,#ff8178,#ffda75,#70dac2,#829aff,#d391ee)') + '"></i>Custom</button></div>' +
       '<div class="bg-custom"' + (custom ? '' : ' hidden') + '><label>Custom <input id="bg-picker" type="color" value="' + current + '"></label>' +
       '<input id="bg-hex" aria-label="Background hex" type="text" spellcheck="false" value="' + current + '">' +
       '<button type="button" class="btn2" data-bg-reset>Reset</button></div></div>';
-    if (!d.pinned) h += '<div class="field"><h3 id="f-pad">Space above and below</h3><div class="seg" role="radiogroup" aria-labelledby="f-pad">' + B.pads.map(function (q) {
+    if (!d.pinned) design += '<div class="field"><h3 id="f-pad">Space above and below</h3><div class="seg" role="radiogroup" aria-labelledby="f-pad">' + B.pads.map(function (q) {
       return '<button type="button" role="radio" data-k="pad" data-v="' + q.id + '" aria-checked="' + (s.pad === q.id) + '">' + q.name + '</button>';
     }).join('') + '</div></div>';
     if (d.item && n != null) h += '<div class="field"><h3>Items in this section</h3><div class="stepper"><span>' + n + (n === 1 ? ' item' : ' items') + '</span><div>' +
@@ -1252,16 +1308,26 @@
       '<button type="button" data-items="1" aria-label="Add an item"' + (n >= d.max ? ' disabled' : '') + '>' + I.plus + '</button></div></div></div>';
     if (s.type === 'hero') h += '<details class="field hero-targets"' + (linksOpen ? ' open' : '') + '><summary>Button destinations</summary><h3>First button</h3>' + target(p.ctaTo || '#contact', 'ctaTo') + '<h3>Second button</h3>' + target(p.secondaryTo || '#work', 'secondaryTo') + '</details>';
     if (s.type === 'header') h += '<div class="field"><h3>Button</h3>' + tog('Show the button', 'showCta', p.showCta !== false) + (p.showCta !== false ? target(p.ctaTo || '#contact', 'ctaTo') : '') + '</div>' +
-      '<div class="field"><h3>Menu</h3>' + menuRows(s) + '</div><div class="field">' + tog('Stay at the top while scrolling', 'sticky', p.sticky, 'Seen in Preview') + '</div>';
+      '<div class="field"><h3>Menu</h3>' + menuRows(s) + '</div>';
+    if (s.type === 'header') advanced += '<div class="field">' + tog('Stay at the top while scrolling', 'sticky', p.sticky, 'Seen in Preview') + '</div>';
     if (s.type === 'footer') h += '<div class="field"><h3>Menu</h3>' + tog('Show the menu', 'showNav', p.showNav !== false) + (p.showNav !== false ? menuRows(s) : '') + '</div>' +
       '<div class="field"><h3>Social links</h3><ul class="rows">' + (p.social || []).map(function (x, i) {
         return '<li><div class="row-top"><select class="inp" data-set="social.' + i + '.k" aria-label="Network">' + Object.keys(B.social).map(function (k) { return '<option value="' + k + '"' + (x.k === k ? ' selected' : '') + '>' + B.social[k][0] + '</option>'; }).join('') + '</select>' +
           '<button type="button" class="mini" data-soc="del" data-i="' + i + '" aria-label="Remove">' + I.x + '</button></div><input class="inp" type="url" inputmode="url" data-set="social.' + i + '.u" data-url value="' + escA(x.u || '') + '" placeholder="https://" aria-label="Address"></li>';
       }).join('') + '</ul>' + ((p.social || []).length < 6 ? '<button type="button" class="addrow" data-soc="add">' + I.plus + 'Add a social link</button>' : '') + '</div>';
-    if (!d.pinned) h += '<div class="acts"><button type="button" class="act" data-a="dup">' + I.dup + 'Duplicate<kbd>Ctrl D</kbd></button>' +
-      '<button type="button" class="act" data-a="hide">' + (s.hidden ? I.eye : I.eyeOff) + (s.hidden ? 'Show on the page' : 'Hide from the page') + '</button>' +
-      '<button type="button" class="act act-del" data-a="del">' + I.del + 'Remove<kbd>Del</kbd></button></div>';
-    box.innerHTML = h; box.scrollTop = keepY;
+    if (!h) h = '<p class="settings-hint">Select text or a picture on the page to edit it. Use Add to insert a block.</p>';
+    var limits = range(), pos = indexOf(s.id);
+    if (!d.pinned) {
+      advanced += '<div class="field"><h3>Section order</h3><div class="btns">' +
+        '<button type="button" class="btn2" data-a="up"' + (pos <= limits[0] ? ' disabled' : '') + '>' + I.up + 'Move up</button>' +
+        '<button type="button" class="btn2" data-a="down"' + (pos >= limits[1] - 1 ? ' disabled' : '') + '>' + I.down + 'Move down</button></div></div>';
+    }
+    advanced += '<div class="field"><h3>Visibility</h3>' +
+      tog(d.pinned ? 'Show on all pages' : 'Show on this page', 'visible', !s.hidden) + '</div>';
+    if (!d.pinned) advanced += '<div class="acts"><button type="button" class="act" data-a="dup">' + I.dup + 'Duplicate section<kbd>Ctrl D</kbd></button>' +
+      '<button type="button" class="act act-del" data-a="del">' + I.del + 'Remove section<kbd>Del</kbd></button></div>';
+    box.innerHTML = head + settingsHTML(activeTab, { content: h, design: design, advanced: advanced });
+    box.scrollTop = keepY;
   }
   // The thing a setting writes to: `@key` means the selected block or item, anything else the section.
   function setOn(s, key, v) {
@@ -1276,6 +1342,17 @@
   $('#inspector').addEventListener('click', function (e) {
     var b = e.target.closest('button'), s = sel && byId(sel); if (!b || !s) return;
     var id = sel, D = b.dataset, p = s.props, q = null;
+    if (D.settings) return switchSettings(D.settings);
+    if (D.editCopy !== undefined) {
+      var field = $$('[data-edit]', secEl(id))[Number(D.editCopy)];
+      if (!field) return;
+      sheet(null);
+      field.focus({ preventScroll: true });
+      field.scrollIntoView({ block: 'center' });
+      win.getSelection().selectAllChildren(field);
+      return;
+    }
+    if (D.tog === 'visible') { hide(id); refocus('[data-tog="visible"]'); return; }
     if (D.slide !== undefined) {
       slidePositions[id] = Number(D.slide); selPic = selB = null; draw(); inspector(); q = '[data-slide="' + D.slide + '"]';
     } else if (D.slides) { editSlides(s, D.slides); q = '[data-slide="' + slidePositions[id] + '"]'; }
@@ -1320,7 +1397,10 @@
     else if (D.pic === 'art') { var v = getPath(p, selPic) || {}; setPath(p, selPic, { art: ((v.art || 0) + 1) % B.arts }); commit(); render(); q = '[data-pic=art]'; }
     else if (D.pic === 'clear') { var w = getPath(p, selPic) || {}; setPath(p, selPic, { art: w.art || 0 }); commit(); render(); }
     else if (D.a === 'dup') dup(id);
-    else if (D.a === 'hide') hide(id);
+    else if (D.a === 'up' || D.a === 'down') {
+      move(id, indexOf(id) + (D.a === 'up' ? -1 : 1));
+      q = '[data-a="' + D.a + '"]';
+    }
     else if (D.a === 'del') { del(id); if (document.body.dataset.sheet) sheet(null); }
     else if (D.a === 'bdup') { var c1 = selBlock(); if (c1) { selB = { path: c1.path, i: c1.i }; bDup(); } }
     else if (D.a === 'bdel') { var c2 = selBlock(); if (c2) { selB = { path: c2.path, i: c2.i }; bDel(); } }
@@ -1505,6 +1585,8 @@
       var field = e.target.closest && e.target.closest('[data-edit]');
       if (!field) return;
       flush();
+      var shortcut = $('#inspector [data-edit-copy="' + $$('[data-edit]', field.closest('[data-sid]')).indexOf(field) + '"]');
+      if (shortcut) shortcut.title = $('span', shortcut).textContent = field.textContent.trim() || 'Empty text';
       if (field.classList.contains('h1') && field.closest('.reel-slide') && sel) {
         var label = $('#inspector [data-slide="' + (slidePositions[sel] || 0) + '"] span');
         var title = field.textContent.trim() || 'Untitled slide';
