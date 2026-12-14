@@ -1990,14 +1990,17 @@
   function doneClose() { if (doneEl.close) doneEl.close(); else doneEl.removeAttribute('open'); }
   var lastZip = null;
   function download() {
+    flush();
+    var result = $('#zip-result');
+    result.hidden = true;
     var btn = $('#done-zip'); btn.disabled = true; btn.textContent = 'Packing\u2026';
     return window.LawhaExport.build(site).then(function (z) {
       lastZip = z;
       var name = (B.strip(site.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-site') + '.zip';
       var a = document.createElement('a'), u = URL.createObjectURL(z.blob);
       a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-      btn.textContent = 'Downloaded \u2713'; setTimeout(function () { btn.disabled = false; btn.textContent = 'Download .zip'; }, 1800);
-    }, function () { btn.disabled = false; btn.textContent = 'Download .zip'; toast('The files could not be packed. Check your connection and try again.'); });
+      btn.textContent = 'Downloaded \u2713'; setTimeout(function () { btn.disabled = false; btn.textContent = 'Download source code (.zip)'; }, 1800);
+    }, function () { btn.disabled = false; btn.textContent = 'Download source code (.zip)'; result.hidden = false; result.textContent = 'The files could not be packed. Check your connection and try again.'; });
   }
   $('#done-open').addEventListener('click', doneOpen);
   $('#done-x').addEventListener('click', doneClose);

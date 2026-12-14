@@ -103,6 +103,15 @@
       'WHAT IS IN THIS FOLDER\n' + site.pages.map(function (p) { return '  ' + files[p.id] + '  -  ' + B.strip(p.name); }).join('\n') +
       '\n  css/site.css   -  the layout and styles\n  css/theme.css  -  your colours, fonts, corners and spacing\n  images/        -  your uploaded pictures and the sample photos used on the site\n  site.js        -  runs the menu, slideshows and image comparisons\n\n' +
       'HOW TO PUT IT ONLINE\nUpload everything in this folder, keeping the same structure, to any web host.\nOpen index.html on your own computer first to check it.\n\n' +
+      'GITHUB PAGES\n1. Extract the ZIP and check index.html locally.\n' +
+      '2. Create a repository at https://github.com/new. A public repository makes the uploaded source and images visible to everyone.\n' +
+      '3. Upload the extracted files and folders together. Keep index.html at the repository root. Commit to main.\n' +
+      '4. In Settings > Pages choose Deploy from a branch, then main and /(root). Save and wait for Visit site.\n' +
+      '5. For updates, replace the exported files and remove obsolete pages and images before committing again.\n' +
+      'https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site\n\n' +
+      'CUSTOM DOMAIN\nVerify your domain with GitHub. Add it under Settings > Pages > Custom domain, then configure DNS with your provider. For www, point the CNAME to YOUR-USERNAME.github.io without a repository path. For a root domain, use the records in the guide below. Enable Enforce HTTPS when available. Keep the CNAME file when updating.\n' +
+      'https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site\n' +
+      'For sharing images, enter the final site address including any project folder in Finish, then export again.\n\n' +
       'GOOD TO KNOW\n- The contact form opens the visitor’s email app. To receive messages directly it needs connecting to a form service or a mailbox.\n' +
       '- Fonts load from Google Fonts, so the pages need an internet connection to look right.\n- Drawings that were not replaced with photos are part of the pages and need no files.\n';
   }

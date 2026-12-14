@@ -504,3 +504,10 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
 .tab-sample img { width:18px; height:18px; }
 .tab-sample span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tab-sample::after { content:'×'; margin-left:auto; color:var(--soft); }
+
+.pages-guide { width:100%; font-size:13.5px; line-height:1.5; }
+.pages-guide summary { cursor:pointer; color:var(--ui-accent-2); font-weight:600; padding:6px 0; }
+.pages-guide ol { list-style:decimal; padding-inline-start:20px; }
+.done-card .pages-guide li { display:list-item; margin:6px 0; }
+.pages-guide a { color:var(--ui-accent-2); text-decoration:underline; }
+#done-zip { white-space:normal; height:auto; min-height:40px; max-width:100%; }
