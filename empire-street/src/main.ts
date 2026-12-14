@@ -47,17 +47,24 @@ async function main() {
     }
     save.clock = params.has('night') ? .93 : .765;
     const weather=params.get('weather');
-    if (weather==='mist' || weather==='drizzle' || weather==='squall') {
+    if (weather==='rain' || weather==='mist' || weather==='drizzle' || weather==='squall') {
       save.lifetime=300000;
       save.weather={kind:weather,t:120};
       save.clock=.42;
+    }
+    if(params.get('fleet')==='weather'){
+      save.pos.x=6;
+      save.pos.z=8;
+      if(params.has('night'))save.clock=.92;
+      if(params.has('sunset'))save.clock=.78;
+      if(params.has('sunrise'))save.clock=.28;
     }
     save.settings.view = params.has('fleet') || params.has('behind') ? 'chase' : 'straight';
     const game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, null, save);
     if(params.get('floors')==='terrace' && params.has('behind')){
       game.player.rot=Math.PI;
     }
-    if (params.has('fleet')) game.player.rot = Math.PI/2;
+    if (params.has('fleet')) game.player.rot = params.has('sunset') ? -Math.PI/2 : Math.PI/2;
     game.persist = () => {};
     new Hud(game,document.getElementById('ui')!);
     if (params.has('friends')) (await import('./debug/friends')).previewFriends(game);

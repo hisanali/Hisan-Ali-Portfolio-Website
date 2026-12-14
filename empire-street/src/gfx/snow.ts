@@ -64,6 +64,15 @@ export class Snow {
     patch(MAT.solid, this.uniforms);
   }
 
+  // Rain uses the same roof heights as the snow shader.
+  roofAt(x:number,z:number) {
+    const i=Math.floor((x-X0)/STEP);
+    if(i<0 || i>=N)return 0;
+    const far=z>FAR_FROM, j=(i+(far?N:0))*4;
+    const cross=z-(far?FAR_FROM:-40);
+    return cross>=this.shelter[j+1]*.25 && cross<=this.shelter[j]*.25 ? this.shelter[j+2]*.1 : 0;
+  }
+
   /** How much snow lies, 0 to 1. */
   get cover() { return this.uniforms.uSnow.value; }
   set cover(v: number) { this.uniforms.uSnow.value = v; }

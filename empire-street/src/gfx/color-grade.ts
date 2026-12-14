@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+
+// Only the world renderer opts into Three's custom curve. Portraits, HUD,
+// shadow maps and the other renderers keep their original color spaces.
+export function gradeWorld(renderer: THREE.WebGLRenderer) {
+  const chunks = THREE.ShaderChunk;
+  const hook = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+  chunks.tonemapping_pars_fragment = chunks.tonemapping_pars_fragment.replace(hook, `
+    vec3 CustomToneMapping(vec3 color) {
+      // Work in linear light, before fog and output encoding. Split tone
+      // neutral surfaces without turning lit windows or lamps pure white.
+      vec3 c = max(color * toneMappingExposure, vec3(0.0));
+      // Reduce yellow in foliage, retaining the red and gold shop colors.
+      float green = max(0.0, c.g - max(c.r, c.b));
+      c += green * vec3(-0.13, -0.06, 0.16);
+      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float light = smoothstep(0.025, 0.55, luma);
+      c = max(c, vec3(0.0));
+      c *= mix(vec3(0.91, 1.01, 1.10), vec3(1.04, 1.01, 0.96), light);
+      c *= 0.93 + 0.16 * smoothstep(0.02, 0.36, luma);
+      c += vec3(0.0015, 0.003, 0.006) * (1.0 - light);
+      // A soft knee leaves detail in sunlit pavement and reflected light.
+      vec3 excess = max(c - 0.72, vec3(0.0));
+      return min(c, vec3(0.72)) + excess / (1.0 + 3.57 * excess);
+    }
+  `);
+  renderer.toneMapping = THREE.CustomToneMapping;
+}
+
+// One seamless cloud field, shared across weather changes. Mipmaps keep
+// fine cloud edges stable near the horizon and while turning the camera.
+function cloudField() {
+  const size = 256;
+  const field = new Float32Array(size * size);
+  let seed = 271828;
+  for (let cells = 4, gain = .46; cells <= 128; cells *= 2, gain *= .56) {
+    const grid = new Float32Array(cells * cells);
+    for (let i = 0; i < grid.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      grid[i] = seed / 4294967296;
+    }
+    const at = (x:number, y:number) => grid[(y % cells)*cells + x % cells];
+    for (let y = 0; y < size; y++) {
+      const v = y * cells / size, j = Math.floor(v);
+      const fy = THREE.MathUtils.smoothstep(v-j, 0, 1);
+      for (let x = 0; x < size; x++) {
+        const u = x * cells / size, i = Math.floor(u);
+        const fx = THREE.MathUtils.smoothstep(u-i, 0, 1);
+        const a = THREE.MathUtils.lerp(at(i,j),at(i+1,j),fx);
+        const b = THREE.MathUtils.lerp(at(i,j+1),at(i+1,j+1),fx);
+        field[y*size+x] += gain * THREE.MathUtils.lerp(a,b,fy);
+      }
+    }
+  }
+  const data = Uint8Array.from(field, v => Math.min(255, v * 255));
+  const map = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipMapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+// Draw behind opaque geometry so buildings and trees occlude the sun.
+// Sunlight passing through gaps in the clouds forms soft radial shafts.
+export function skyDome(horizon: THREE.Color) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      horizon: {value:horizon}, zenith: {value:new THREE.Color()},
+      clouds: {value:cloudField()}, sunDir: {value:new THREE.Vector3()},
+      wind: {value:0}, cover: {value:0}, daylight: {value:1}, haze: {value:0}
+    },
+    side: THREE.BackSide, depthWrite: false, toneMapped: false,
+    vertexShader: `
+      varying vec3 direction;
+      void main() {
+        direction = position;
+        vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+        gl_Position = clip.xyww;
+      }`,
+    fragmentShader: `
+      varying vec3 direction;
+      uniform vec3 horizon, zenith, sunDir;
+      uniform sampler2D clouds;
+      uniform float wind, cover, daylight, haze;
+      void main() {
+        vec3 ray = normalize(direction);
+        float y = max(ray.y, 0.0);
+        vec3 sky = mix(horizon, zenith, smoothstep(0.0, .59, y));
+        vec2 uv = ray.xz * .32 / (.13 + y) + vec2(wind, .36*wind);
+        float cloud = texture2D(clouds,uv).r;
+        float detail = texture2D(clouds,uv*2.9-vec2(wind*.55,0.)).r;
+        float density = .76*cloud + .24*detail + .21*cover;
+        float veil = smoothstep(.005,.135,y) * (1.0-.83*haze);
+        float opacity = smoothstep(.51,.66,density) * veil;
+        float silver = smoothstep(.45,.61,density)*(1.-smoothstep(.61,.8,density));
+        float warm = 1.-smoothstep(.06,.48,sunDir.y);
+        vec3 sunlight = mix(vec3(1.,.96,.79),vec3(1.,.54,.24),warm);
+        vec3 shade = mix(zenith*.72, vec3(.38,.48,.61),daylight);
+        vec3 edge = mix(horizon*.62, mix(vec3(1.,.99,.96),vec3(1.,.65,.49),warm),daylight);
+        vec3 vapor = mix(shade,edge,clamp(.24+silver*.67-cover*.27,0.,1.));
+        sky = mix(sky,vapor,opacity*.86);
+
+        float radius = length(ray-sunDir);
+        float light = smoothstep(-.06,.07,sunDir.y)*(1.-cover*.96)*(1.-haze*.84);
+        vec3 spoke = (ray-sunDir)/max(.001,radius);
+        float gaps = texture2D(clouds,spoke.xy*.42+spoke.z*.58+wind).r;
+        float shafts = smoothstep(.38,.7,gaps)*smoothstep(.03,.12,radius);
+        float glow = exp(-radius*5.0)*(.46+.58*shafts) + exp(-radius*19.)*1.25;
+        float disk = 1.-smoothstep(.026,.030,radius);
+        vec3 beam = sunlight*glow + vec3(2.6,2.3,1.8)*disk;
+        sky += beam*light*(1.-.9*opacity)*smoothstep(-.035,.045,ray.y);
+        gl_FragColor = vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), material);
+  dome.frustumCulled = false;
+  dome.renderOrder = 10000;
+  return dome;
+}

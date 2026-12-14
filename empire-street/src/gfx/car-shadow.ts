@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // shadow with the car itself, projecting the body and the roof in the sun's direction.
 const ground = new THREE.PlaneGeometry(4.3, 5.9, 8, 14).rotateX(-Math.PI / 2);
 const material = new THREE.ShaderMaterial({
-  uniforms: { sunOffset: { value: new THREE.Vector2() }, daylight: { value: 1 } },
+  uniforms: { fogRange: {value:new THREE.Vector2(30,65)}, sunOffset: { value: new THREE.Vector2() }, daylight: { value: 1 } },
   transparent: true, depthWrite: false,
   vertexShader: `
     uniform vec2 sunOffset;
@@ -24,6 +24,7 @@ const material = new THREE.ShaderMaterial({
     }`,
   fragmentShader: `
     uniform float daylight;
+    uniform vec2 fogRange;
     varying vec2 localXZ, projectionOffset;
     float footprint(vec2 point, vec2 halfSize, float corner, float blur) {
       vec2 q = abs(point) - halfSize + corner;
@@ -38,13 +39,15 @@ const material = new THREE.ShaderMaterial({
       float tyres = 1.0 - smoothstep(0.55, 1.65, length(wheel / vec2(0.15, 0.22)));
       float contact = max(0.30 * under, 0.53 * tyres);
       float alpha = contact + (1.0 - contact) * daylight * 0.34 * max(body, roof);
+      alpha *= 1.0 - smoothstep(fogRange.x, fogRange.y, 1.0 / gl_FragCoord.w);
       if (alpha < 0.005) discard;
       gl_FragColor = vec4(0.012, 0.015, 0.021, alpha);
       #include <colorspace_fragment>
     }`,
 });
 
-export function setCarShadowLight(direction: THREE.Vector3, intensity: number) {
+export function setCarShadowLight(direction: THREE.Vector3, intensity: number, fog:THREE.Fog) {
+  material.uniforms.fogRange.value.set(fog.near, fog.far);
   material.uniforms.sunOffset.value.set(direction.x / -direction.y, direction.z / -direction.y);
   material.uniforms.daylight.value = THREE.MathUtils.smoothstep(intensity, 0.40, 1.95);
 }

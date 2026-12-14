@@ -408,18 +408,29 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
   const road = repeatingStrip(canvas, length, farZ - nearZ, 16);
   // Reuse the surface shader's world coordinates. No reflection pass or extra geometry.
   const base = road.material.onBeforeCompile;
-  road.material.customProgramCacheKey = () => 'asphalt-rain-v1';
+  road.material.customProgramCacheKey = () => 'asphalt-rain-v2';
   road.material.onBeforeCompile = (shader,renderer) => {
     base.call(road.material,shader,renderer);
     shader.uniforms.uRoadWet = wetness;
     shader.fragmentShader = 'uniform float uRoadWet;\n' + shader.fragmentShader.replace(
       '#include <opaque_fragment>', `
       if (uRoadWet > 0.002 && uSnow < 0.01) {
-        float pool = smoothstep(0.28,0.76,snowNoise(vSnowW.xz * vec2(0.55,1.4)));
+        float ripple = snowNoise(vSnowW.xz * vec2(5.5, 14.0));
+        float pool = smoothstep(0.33,0.69,snowNoise(vSnowW.xz * vec2(0.55,1.4)) + .15*(ripple-.5));
         float grazing = 1.0 - abs(normalize(cameraPosition - vSnowW).y);
         float film = uRoadWet * (0.48 + 0.52 * pool);
         outgoingLight *= 1.0 - 0.39 * film;
-        outgoingLight += fogColor * (0.18 * film * grazing * grazing);
+        outgoingLight += fogColor * (.24 * film * grazing * grazing);
+        // Project the existing lamp map along the reflected sightline.
+        // Grain breaks up the glints while the road dries after a shower.
+        if (uNightSpill > .01) {
+          vec3 view = vSnowW - cameraPosition;
+          vec2 point = vSnowW.xz + view.xz * (3.8 / max(.5,-view.y)) * (.9+.2*ripple);
+          vec2 uv = (point-uBounds.xy)*uBounds.zw;
+          float lamp = texture2D(uSpill,uv).r;
+          outgoingLight += vec3(.62,.37,.16)*lamp*lamp*uNightSpill*film*(.12+.88*grazing)
+            * (1.-smoothstep(14.,32.,length(view)));
+        }
       }
       #include <opaque_fragment>`);
   };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gradeWorld, skyDome } from './color-grade';
 import type { WeatherKind } from '../config/types';
 import { setCarShadowLight } from './car-shadow';
 import { Snow, Snowfall } from './snow';
@@ -8,21 +9,23 @@ import { Snow, Snowfall } from './snow';
 // when there is headroom.
 
 const DAY_KEYS: { t: number; sky: number; sun: number; sunI: number; hemi: number; hemiI: number; ground: number }[] = [
-  { t: 0.0, sky: 0x141c38, sun: 0x8fa8ff, sunI: 0.42, hemi: 0x7486c8, hemiI: 0.72, ground: 0x3c4466 },
-  { t: 0.22, sky: 0x1f2a52, sun: 0x9db2ff, sunI: 0.5, hemi: 0x8193d2, hemiI: 0.8, ground: 0x444e72 },
-  { t: 0.3, sky: 0xffc9a3, sun: 0xffd2a1, sunI: 1.5, hemi: 0xffe6d0, hemiI: 1.25, ground: 0xb9a08a },
-  { t: 0.4, sky: 0xa9defa, sun: 0xfff3dd, sunI: 2.0, hemi: 0xe9f6ff, hemiI: 1.45, ground: 0xc8bfa6 },
-  { t: 0.68, sky: 0xa3d9f8, sun: 0xfff1d6, sunI: 2.0, hemi: 0xe9f6ff, hemiI: 1.45, ground: 0xc8bfa6 },
-  { t: 0.8, sky: 0xffb38a, sun: 0xffb37a, sunI: 1.5, hemi: 0xffd9c2, hemiI: 1.2, ground: 0xb5957f },
-  { t: 0.9, sky: 0x26305c, sun: 0x9db2ff, sunI: 0.55, hemi: 0x8193d2, hemiI: 0.82, ground: 0x444e72 },
-  { t: 1.0, sky: 0x141c38, sun: 0x8fa8ff, sunI: 0.42, hemi: 0x7486c8, hemiI: 0.72, ground: 0x3c4466 },
+  { t: 0,    sky: 0x122542, sun: 0x87bafa, sunI: .42, hemi: 0x93afe1, hemiI: .81, ground: 0x595978 },
+  { t: .22,  sky: 0x444776, sun: 0xb4bfff, sunI: .50, hemi: 0x9cafe4, hemiI: .85, ground: 0x615d80 },
+  { t: .30,  sky: 0xffc6a0, sun: 0xffc391, sunI: 1.5, hemi: 0xf7e4e3, hemiI: 1.34, ground: 0xb39aa6 },
+  { t: .40,  sky: 0x86d7fa, sun: 0xffefd3, sunI: 2.3, hemi: 0xddf4ff, hemiI: 1.46, ground: 0xbabfcb },
+  { t: .68,  sky: 0x7acff7, sun: 0xffebc7, sunI: 2.3, hemi: 0xddf4ff, hemiI: 1.46, ground: 0xbabfcb },
+  { t: .80,  sky: 0xffa485, sun: 0xffac63, sunI: 1.5, hemi: 0xffdee1, hemiI: 1.32, ground: 0x9e8da9 },
+  { t: .86,  sky: 0x885e91, sun: 0xff9d76, sunI: .88, hemi: 0xb6b1ed, hemiI: 1.05, ground: 0x74668b },
+  { t: .90,  sky: 0x303f73, sun: 0x95bdff, sunI: .55, hemi: 0x98b3e5, hemiI: .89, ground: 0x595e83 },
+  { t: 1,    sky: 0x122542, sun: 0x87bafa, sunI: .42, hemi: 0x93afe1, hemiI: .81, ground: 0x595978 },
 ];
 
 const cA = new THREE.Color();
 const cB = new THREE.Color();
-const OVERCAST = new THREE.Color(0x93a1b0);
+const OVERCAST = new THREE.Color(0x819ab1);
+const STORM_NIGHT = new THREE.Color(0x203450);
 const HAZE = new THREE.Color(0xffdfa6);
-const RAIN_DROPS = 260;
+const RAIN_DROPS = 650;
 /** Winter light: the sky goes pale, and the snow on the ground throws light back up. */
 const WINTER_SKY = new THREE.Color(0xc9d6e3);
 const SNOW_BOUNCE = new THREE.Color(0xe4ecf5);
@@ -64,6 +67,7 @@ const SUN_P = new THREE.Vector3();
 export class Stage {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
+  private sky = skyDome(new THREE.Color());
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
@@ -157,11 +161,13 @@ export class Stage {
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    gradeWorld(this.renderer);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(36, 1, 1, 140);
-    this.scene.background = new THREE.Color(0xa9defa);
+    this.scene.background = this.sky.material.uniforms.horizon.value;
+    this.scene.add(this.sky);
     this.scene.fog = new THREE.Fog(0xa9defa, 46, 110);
 
     this.hemi = new THREE.HemisphereLight(0xe9f6ff, 0xc8bfa6, 1.4);
@@ -181,7 +187,10 @@ export class Stage {
     for (let i = 0; i < this.rainSeed.length; i++) this.rainSeed[i] = Math.random();
     const drops = new THREE.BufferGeometry();
     drops.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RAIN_DROPS * 6), 3));
-    this.rain = new THREE.LineSegments(drops, new THREE.LineBasicMaterial({ color: 0xe4f0fa, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    drops.setAttribute('color',new THREE.BufferAttribute(new Float32Array(RAIN_DROPS*8),4).setUsage(THREE.DynamicDrawUsage));
+    this.rain = new THREE.LineSegments(drops, new THREE.LineBasicMaterial({
+      color: 0xdbeaff, vertexColors:true, transparent:true, opacity:0, depthWrite:false, fog:false
+    }));
     this.rain.frustumCulled = false;
     this.rain.visible = false;
     this.rain.renderOrder = 3;
@@ -442,6 +451,7 @@ export class Stage {
     this.cloud += ((kind === 'rain' || kind==='squall' ? 1 : kind==='drizzle'?.78:kind==='mist'?.54 : kind === 'snow' ? 0.85 : kind === 'cloudy' ? 0.7 : 0) - this.cloud) * k;
     this.flakes += ((kind === 'snow' ? 1 : 0) - this.flakes) * k;
     this.wet += ((kind === 'rain' || kind==='squall' ? 1 : kind==='drizzle'?.42:0) - this.wet) * k;
+    this.sky.material.uniforms.wind.value += dt * (.002 + .003*this.cloud + .008*this.gust);
     const damp=this.roadWetness;
     const rate=this.wet>damp.value ? .45 : kind==='heat' ? .22 : .065;
     damp.value += (this.wet-damp.value)*(now ? 1 : 1-Math.exp(-rate*dt));
@@ -456,13 +466,16 @@ export class Stage {
   /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
   private fall(dt: number) {
     const fog=this.scene.fog as THREE.Fog;
-    fog.near=this.clearNear-(this.behind?18:12)*this.mist;
-    fog.far=this.clearFar-(this.behind?24:44)*this.mist;
+    // Feather the horizon gradually. Leave the play area clear from above.
+    const veil=Math.min(1,this.mist+.32*this.wet+.14*this.hot);
+    fog.near=this.behind ? THREE.MathUtils.lerp(18,6,veil) : this.clearNear-12*veil;
+    fog.far=this.behind ? THREE.MathUtils.lerp(68,35,veil) : this.clearFar-44*veil;
+    setCarShadowLight(SUN_DIR,this.sun.intensity,fog);
     this.snowfall.update(dt, this.flakes, this.focus.x, this.focus.z, 22 * Math.max(1, this.zoomNow), 1 - this.night);
     const on = this.wet > 0.02;
     this.rain.visible = on;
     if (!on) return;
-    (this.rain.material as THREE.LineBasicMaterial).opacity = 0.5 * this.wet;
+    (this.rain.material as THREE.LineBasicMaterial).opacity = (.52-.19*this.night) * this.wet;
     const wind=.17 + this.gust*(.52+.18*Math.sin(this.rainT*.36));
     const travel=dt*(9+12*this.wet);
     this.rainT+=travel;
@@ -472,16 +485,26 @@ export class Stage {
     // Wrap a world-space field around the camera so drops do not move with the car.
     const span = this.behind ? 17 : 36;
     const wrap=(n:number)=>n-2*span*Math.floor((n+span)/(2*span));
-    const length=.12+.65*this.wet;
+    const colors=this.rain.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const eye=this.camera.position;
+    const long=.14+.29*this.wet+.14*this.gust;
     for (let i = 0; i < RAIN_DROPS; i++) {
       const x=this.focus.x+wrap(this.rainSeed[i*3]*2*span+this.drift-this.focus.x);
       const z=this.focus.z+wrap(this.rainSeed[i*3+1]*2*span-this.focus.z);
-      const y=this.focusY+16-((this.rainT+this.rainSeed[i*3+2]*16+this.focusY)%16);
+      const speed=.68+.52*this.rainSeed[i*3];
+      const y=this.focusY+16-((this.rainT*speed+this.rainSeed[i*3+2]*16+this.focusY)%16);
+      const floor=this.snow.roofAt(x,z);
+      const length=Math.min(long*speed,Math.max(0,y-floor));
+      const distanceSq=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2;
+      const fade=THREE.MathUtils.smoothstep(distanceSq,2.25,28)*(1-THREE.MathUtils.smoothstep(y-this.focusY,12,16));
+      const alpha=y<=floor?0:fade*(.45+.55*this.rainSeed[i*3+1]);
+      colors.setXYZW(i*2,1,1,1,alpha*.06);
+      colors.setXYZW(i*2+1,1,1,1,alpha);
       const j = i * 6;
       a[j] = x; a[j + 1] = y; a[j + 2] = z;
-      a[j + 3] = x + wind*length; a[j + 4] = y - length; a[j + 5] = z;
+      a[j + 3] = x + wind*length/speed; a[j + 4] = y - length; a[j + 5] = z;
     }
-    pos.needsUpdate = true;
+    pos.needsUpdate = colors.needsUpdate = true;
   }
 
   /** clock: 0..1 through the day. */
@@ -506,7 +529,7 @@ export class Stage {
     const day = 1 - this.night;
     const bg = this.scene.background as THREE.Color;
     if (this.cloud > 0.001) {
-      bg.lerp(OVERCAST, this.cloud * (0.35 + 0.3 * day));
+      bg.lerp(cA.copy(STORM_NIGHT).lerp(OVERCAST,day), this.cloud * (0.57 + 0.38 * day));
       (this.scene.fog as THREE.Fog).color.copy(bg);
       this.sun.intensity *= 1 - 0.5 * this.cloud;
       this.sun.color.lerp(OVERCAST, 0.5 * this.cloud);
@@ -514,7 +537,7 @@ export class Stage {
     }
     if (this.mist>.001) {
       bg.lerp(cA.set(0x53677a).lerp(cB.set(0xd3e5e2),day),this.mist*.7);
-      bg.lerp(cA.set(0x293e56),this.gust*.32);
+      bg.lerp(cA.set(0x293e56),this.gust*.48);
       (this.scene.fog as THREE.Fog).color.copy(bg);
       this.sun.intensity *= 1-.34*this.mist;
       this.hemi.intensity *= 1-.17*this.gust;
@@ -537,7 +560,27 @@ export class Stage {
       this.hemi.intensity *= 1 - 0.2 * this.dim;
       this.sun.intensity *= 1 - 0.1 * this.dim;
     }
-    setCarShadowLight(SUN_DIR, this.sun.intensity);
+
+    const twilight = THREE.MathUtils.smoothstep(bg.r-bg.b, 0, .53);
+    const dome=this.sky.material.uniforms;
+    const angle=(clock-.27)*Math.PI/.56;
+    dome.sunDir.value.set(Math.cos(angle),Math.sin(angle),.13+.34*Math.sin(angle)).normalize();
+    // Follow the sun across the street. Compress low angles so the moving
+    // shadow footprint stays inside its atlas even at the horizon.
+    const east=clock<.27 || clock>.83
+      ? -Math.cos(Math.PI*((clock+.17)%1)/.44) : Math.cos(angle);
+    SUN_DIR.set(-.65*east,-1,-.18-.27*Math.max(0,Math.sin(angle))).normalize();
+    SUN_Z.copy(SUN_DIR).negate();
+    SUN_X.crossVectors(WORLD_UP,SUN_Z).normalize();
+    SUN_Y.crossVectors(SUN_Z,SUN_X);
+    dome.daylight.value=day;
+    dome.cover.value=this.cloud;
+    dome.haze.value=this.mist;
+    const zenith: THREE.Color = dome.zenith.value;
+    zenith.set(0x08112b).lerp(cA.set(0x3187da),day)
+      .lerp(cB.set(0x725fa7),twilight*.88)
+      .lerp(bg,Math.min(1,this.mist*.8+this.cloud*.62+cover*.35));
+    this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }
 
   // Only cut away a vehicle that actually intersects the camera-to-rider
@@ -566,6 +609,7 @@ export class Stage {
   }
 
   render(frameMs: number, dt: number) {
+    this.sky.visible = this.behind;
     this.frameAvg += (Math.min(100, frameMs) - this.frameAvg) * 0.05;
     // A paced 30 Hz browser keeps delivering 33 ms frames even at the
     // lowest resolution. Distinguish that cadence from missed deadlines.
