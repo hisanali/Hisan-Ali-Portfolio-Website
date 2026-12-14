@@ -499,3 +499,8 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
 .share-photo .tb { margin-top:8px; }
 #seo-error { color:var(--danger); }
 .done-seo label { min-width:0; }
+
+.tab-sample { display:flex; align-items:center; gap:9px; min-width:0; max-width:280px; background:var(--bg); padding:10px 14px; border-radius:12px 12px 0 0; font-size:13px; }
+.tab-sample img { width:18px; height:18px; }
+.tab-sample span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tab-sample::after { content:'×'; margin-left:auto; color:var(--soft); }

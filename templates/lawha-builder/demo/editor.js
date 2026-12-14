@@ -154,7 +154,7 @@
     return { open: open, all: all, put: put, drop: drop };
   })();
   // Shrink a photo to a sensible size before keeping it.
-  function shrink(file, max) {
+  function shrink(file, max, square) {
     return new Promise(function (res, rej) {
       if (!/^image\//.test(file.type)) return rej();
       var url = URL.createObjectURL(file), im = new Image();
@@ -163,7 +163,9 @@
         if (!w || !h) { URL.revokeObjectURL(url); return rej(); }
         var k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        var width = c.width, height = c.height;
+        if (square) c.width = c.height = Math.max(width, height);
+        c.getContext('2d').drawImage(im, (c.width-width)/2, (c.height-height)/2, width, height);
         URL.revokeObjectURL(url);
         c.toBlob(function (b) { if (b) res(b); else rej(); }, 'image/webp', 0.86);
       };
@@ -176,8 +178,8 @@
   var pickFn = null;
   picker.addEventListener('change', function () { var f = picker.files[0]; picker.value = ''; if (f && pickFn) pickFn(f); });
   function pick(fn) { pickFn = fn; picker.click(); }
-  function keep(file, max) {
-    return shrink(file, max).then(function (blob) { var id = 'm' + Math.random().toString(36).slice(2, 10); Media.put(id, blob); return id; },
+  function keep(file, max, square) {
+    return shrink(file, max, square).then(function (blob) { var id = 'm' + Math.random().toString(36).slice(2, 10); Media.put(id, blob); return id; },
       function () { toast('That file could not be read as a picture'); return null; });
   }
   function setPic(sid, key, file) {
@@ -231,7 +233,11 @@
 
   /* ── drawing the page ──────────────────────────────────────── */
   var slidePositions = {}, previewPositions = {}, unmountControls;
+  var editorTitle = document.title, editorIcon = $('link[rel="icon"]').href;
   function draw() {
+    document.title = mode === 'preview' ? window.LawhaExport.tabTitle(site, cur) : editorTitle;
+    var icon = $('link[rel="icon"]'), src = mode === 'preview' && site.favicon && B.media[site.favicon.img];
+    if (icon.href !== (src || editorIcon)) icon.href = src || editorIcon;
     var empty = mode === 'edit' && secs().every(function (s) { return s.hidden; });
     $('#first-add').hidden = !empty;
     document.body.classList.toggle('blank-start', empty && site.pages.length === 1 && secs().length === 2);
@@ -1835,11 +1841,43 @@
       'Look: ' + pal.name + (th.accent ? ' with accent ' + th.accent : '') + ', ' + f.name + ' ' + f.sub + ', ' + (th.dir === 'rtl' ? 'Arabic, right to left' : 'English, left to right') + '\n\n' +
       (url ? 'Open my design: ' + url + '\n\n' : 'I can send the downloaded files.\n\n') + 'About my business: ';
   }
+  function brandPreview() {
+    var src = site.favicon && B.media[site.favicon.img], icon = $('#brand-icon');
+    $('#brand-title').textContent = window.LawhaExport.tabTitle(site, +$('#seo-page').value);
+    icon.hidden = !src;
+    if (src) icon.src = src;
+    else icon.removeAttribute('src');
+    $('#brand-upload').textContent = src ? 'Replace favicon' : 'Upload favicon';
+    $('#brand-remove').hidden = !site.favicon;
+    $('#brand-note').textContent = 'A square PNG with a simple mark works best.';
+  }
+  $('#brand-name').oninput = function (e) {
+    site.tabBrand = e.target.value;
+    soon(); brandPreview(); linkUI();
+  };
+  $('#brand-upload').onclick = function () { $('#brand-file').click(); };
+  $('#brand-file').onchange = async function (e) {
+    var owner = site, file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    $('#brand-upload').disabled = true;
+    var id = await keep(file, 128, true);
+    $('#brand-upload').disabled = false;
+    if (owner !== site) return;
+    if (!id) { $('#brand-note').textContent = 'Choose a readable image file.'; return; }
+    site.favicon = { img: id };
+    commit(); brandPreview(); linkUI();
+  };
+  $('#brand-remove').onclick = function () {
+    delete site.favicon;
+    commit(); brandPreview(); linkUI();
+  };
   function seoPageUI() {
     var picker = $('#seo-page'), index = Number(picker.value);
     if (!site.pages[index]) index = cur;
     picker.innerHTML = site.pages.map(function (page, i) { return '<option value="' + i + '">' + esc(B.strip(page.name)) + '</option>'; }).join('');
     picker.value = String(index);
+    brandPreview();
     $('#seo-title').value = site.pages[index].seoTitle || '';
     $('#seo-description').value = site.pages[index].seoDescription || '';
     var image = site.pages[index].sharePhoto, src = image && B.media[image.img];
@@ -1877,7 +1915,7 @@
     $('#seo-' + key).addEventListener('input', function (event) {
       var page = site.pages[Number($('#seo-page').value)];
       page[key === 'title' ? 'seoTitle' : 'seoDescription'] = event.target.value;
-      linkUI();
+      brandPreview(); linkUI();
       soon();
     });
   });
@@ -1886,6 +1924,7 @@
     var n = site.pages.length, files = window.LawhaExport.slugs(site), pics = Object.keys(B.media).filter(function (id) { return JSON.stringify(site).indexOf('"' + id + '"') > -1; }).length;
     $('#done-sum').textContent = (site.name || 'Your site') + ': ' + n + (n === 1 ? ' page' : ' pages') + (pics ? ', ' + pics + (pics === 1 ? ' uploaded picture' : ' uploaded pictures') : '') + '.';
     $('#seo-page').replaceChildren(new Option('', String(cur)));
+    $('#brand-name').value = site.tabBrand || '';
     $('#seo-base').value = site.publishBase || '';
     seoPageUI();
     var targets = B.linkTargets(site), issues = new Set(), fixes = new Map();

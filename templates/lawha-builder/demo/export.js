@@ -42,6 +42,11 @@
   }
   var SCRIPT = "document.addEventListener('click',function(e){var b=e.target.closest('.burger');if(b){var h=b.closest('.s-header'),o=h.classList.toggle('nav-open');b.setAttribute('aria-expanded',o);return}" +
     "if(e.target.closest('.s-header .nav a')){var n=document.querySelector('.s-header.nav-open');if(n)n.classList.remove('nav-open')}});\n";
+  function tabTitle(site, i) {
+    var page = site.pages[i], brand = String(site.tabBrand || '').trim();
+    return (!brand && B.strip(page.seoTitle || '').trim()) ||
+      (i ? B.strip(page.name) + ' · ' : '') + (brand || site.name || 'Website');
+  }
   function pageHTML(site, i, files, pics, samplesUsed) {
     var pg = site.pages[i], c = B.context(site, i), ar = site.theme.dir === 'rtl';
     var targets = B.linkTargets(site), here = {}; Object.keys(c.ids).forEach(function (k) { here[c.ids[k]] = 1; });
@@ -88,7 +93,8 @@
       social = '<meta property="og:image" content="' + escA(image) + '">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="' + escA(image) + '">\n';
     }
     return '<!doctype html>\n<html lang="' + (ar ? 'ar' : 'en') + '" dir="' + (ar ? 'rtl' : 'ltr') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      social + '<title>' + escA(title) + '</title>\n' + (about ? '<meta name="description" content="' + escA(about) + '">\n<meta property="og:description" content="' + escA(about) + '">\n' : '') + '<meta property="og:title" content="' + escA(title) + '">\n' +
+      (site.favicon && pics[B.media[site.favicon.img]] ? '<link rel="icon" type="image/webp" href="images/' + escA(site.favicon.img) + '.webp">\n' : '') +
+      social + '<title>' + escA(tabTitle(site, i)) + '</title>\n' + (about ? '<meta name="description" content="' + escA(about) + '">\n<meta property="og:description" content="' + escA(about) + '">\n' : '') + '<meta property="og:title" content="' + escA(title) + '">\n' +
       '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="' + escA(B.fontURL(site.theme)) + '">\n' +
       '<link rel="stylesheet" href="css/site.css">\n<link rel="stylesheet" href="css/theme.css">\n</head>\n<body id="top">\n<main>\n' + body + '\n</main>\n<script src="site.js" defer></script>\n</body>\n</html>\n';
   }
@@ -120,5 +126,5 @@
       return { blob: zip(out.concat(got[1])), files: out.concat(got[1]).map(function (f) { return f.name; }) };
     });
   }
-  window.LawhaExport = { build: build, slugs: slugs };
+  window.LawhaExport = { build: build, slugs: slugs, tabTitle: tabTitle };
 })();
