@@ -98,6 +98,11 @@ export class AudioSystem {
   }
 
   /** Item picked up or put down; pitch climbs with the stack. */
+  horn(volume=1) {
+    if(volume<=0)return;
+    this.tone(350,.24,'triangle',.23*volume);
+    this.tone(440,.26,'triangle',.19*volume,.012);
+  }
   pop(index = 0) { this.tone(430 + Math.min(index, 16) * 34, 0.07, 'sine', 0.22, 0, 640 + Math.min(index, 16) * 34); }
   drop(index = 0) { this.tone(360 + Math.min(index, 16) * 22, 0.06, 'triangle', 0.16); }
   coin(index = 0) {

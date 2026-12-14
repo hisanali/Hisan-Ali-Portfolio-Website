@@ -91,6 +91,23 @@ try {
   await seats(guest,null,'driver');
   await action(guest,'Ride along');
   await seats(host,'driver','guest');
+  const thirdContext=await context({});
+  const third=await open(thirdContext);
+  await outfit(third,'Rio','male','courier');
+  await enter(third,code);
+  await place(third,-62,1.54);
+  await action(third,'Ride along');
+  await wait(third,()=>window.__es.player.seatIndex===2);
+  await host.keyboard.press('z');
+  await wait(third,()=>window.__es.homeCars.current()?.lights===1);
+  await action(guest,'Get out');
+  await wait(guest,()=>!window.__es.player.carSeat);
+  assert.equal(await third.evaluate(()=>window.__es.player.seatIndex),2);
+  await action(guest,'Ride along');
+  await wait(guest,()=>window.__es.player.seatIndex===1 && window.__es.player.carSeat==='guest');
+  await thirdContext.close();
+  await wait(host,()=>!window.__es.homeCars.current().riders?.some(Boolean));
+  console.log('PASS separate passenger seats, shared blinker, reboarding and disconnect');
   await host.keyboard.down('ArrowRight');
   await wait(host,()=>window.__es.player.x > -58);
   await host.keyboard.up('ArrowRight');
@@ -131,6 +148,7 @@ try {
   await host.evaluate(()=>{const g=window.__es;g.save.cash=200000;g.buyUpgrade('burger','upperFloors');g.buyUpgrade('burger','upperFloors');g.persist(true)});
   await wait(guest,()=>window.__es.save.sites.burger.upgrades.upperFloors===2);
   await Promise.all([place(host,8,1.6),place(guest,8,1.6)]);
+  let ate=false;
   for(const level of [1,2,1,0]){
     await Promise.all([host,guest].map(page=>page.evaluate(level=>{
       const g=window.__es,p=g.player,f=g.shopFloors,b=f.buildings.get(g.sites.find(s=>s.def.id==='burger'));
@@ -143,15 +161,43 @@ try {
         }
         for(let i=0;i<25;i++)frame(0,0);
       };
-      if(level===1 && f.level===0){walk(8,-1.13);walk(b.x(0),-1.13);walk(b.x(0),-5.7);}
-      else if(level===2){walk(b.center,-5.7);walk(b.center,-1.1);walk(b.x(1),-1.1);walk(b.x(1),-5.7);}
+      if(level===1 && f.level===0){walk(8,-1.13);walk(b.x(0),-1.13);walk(b.x(0),-7.06);}
+      else if(level===2){walk(b.center,-7.06);walk(b.center,-1.1);walk(b.x(1),-1.1);walk(b.x(1),-7.06);}
       else if(level===1) walk(b.x(1),-.93);
-      else {walk(b.center,-.93);walk(b.center,-5.7);walk(b.x(0),-5.7);walk(b.x(0),-.92);}
+      else {walk(b.center,-.93);walk(b.center,-7.06);walk(b.x(0),-7.06);walk(b.x(0),-.92);}
       if(f.level!==level) throw Error('Missed landing '+level+' at '+[p.x,p.y,p.z]);
       g.room.sendPose(true);
     },level)));
-    for(const page of [host,guest])await wait(page,y=>Math.abs(window.__es.room.friends[0].y-y)<.15,[0,5.4,9.6][level]);
+    for(const page of [host,guest])await wait(page,y=>Math.abs(window.__es.room.friends[0].y-y)<.15,[0,3.8,7.4][level]);
     console.log('PASS both players on level',level+1);
+    if(level===1&&!ate){
+      ate=true;
+      const walk=async(page,route)=>page.evaluate(route=>{
+        const g=window.__es,p=g.player,b=[...g.shopFloors.buildings.values()][0];
+        for(const [offset,z] of route){
+          for(let i=0;i<300;i++){
+            const dx=b.center+offset-p.x,dz=p.z-z;
+            g.input.x=Math.max(-1,Math.min(1,dx*3));
+            g.input.y=Math.max(-1,Math.min(1,dz*3));
+            g.movePlayer(1/60);
+            if(Math.hypot(dx,dz)<.04)break;
+          }
+          g.input.x=g.input.y=0;
+          for(let i=0;i<25;i++)g.movePlayer(1/60);
+          if(Math.hypot(b.center+offset-p.x,p.z-z)>.19)throw Error('Blocked on terrace '+[p.x,p.z,offset,z]);
+        }
+        g.room.sendPose(true);
+      },route);
+      await Promise.all([host,guest].map(p=>walk(p,[[0,-7.06]])));
+      await walk(host,[[-1.31,-5.38]]);
+      await action(host,'Eat on terrace');
+      await walk(guest,[[0,-2.3],[-1.31,-2.3]]);
+      await action(guest,'Eat on terrace');
+      for(const p of [host,guest])await wait(p,()=>window.__es.player.sitting && window.__es.room.friends[0].sitting);
+      assert.ok(Math.abs(await host.evaluate(()=>Math.abs(window.__es.player.z-window.__es.room.friends[0].z))-1.68)<.1);
+      await Promise.all([host,guest].map(async p=>{await action(p,'Stand up');await walk(p,[[0,await p.evaluate(()=>window.__es.player.z)],[0,-7.06]]);}));
+      console.log('PASS walk to terrace, dine opposite each other and walk back');
+    }
   }
   assert.deepEqual(errors, []);
 } finally {await browser.close()}

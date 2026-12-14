@@ -215,9 +215,10 @@ export class Hud {
       if (e.key === 'Escape') return this.closeSheet();
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented ||
           (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))) return;
-      const k = e.key.toLowerCase();
+      const k = /^Key[FEB]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
       if (!this.open && !this.game.input.enabled) return;
-      if (k === 'e' && !this.open) this.game.homeCars.useVehicle();
+      if(!this.open) this.game.homeCars.dashboard.key(k);
+      if ((k === 'e' || k === 'f') && !this.open) this.game.homeCars.useVehicle(k==='f');
       else if (shortcuts[k]) this.openSheet(shortcuts[k]);
       else if (k === 'c' && !this.open) toggleCamera();
       else if (k === 'v' && !this.open && this.game.stage.chase) {
@@ -384,7 +385,7 @@ export class Hud {
     const u = ECON.upgrades;
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
-      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Add a shop lounge and street balcony. Take the stairs inside.';
+      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Open an upstairs dining hall. Take the stairs inside.';
       case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
@@ -776,7 +777,7 @@ export class Hud {
           </div>
           <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">${this.game.cloud?.state === 'on' ? 'Begins a new game. The one you have now is kept in your account as the previous game, in case you change your mind.' : 'Erases all progress on this device.'}</div></div>
             <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-          <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrow keys</div>`;
+          <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrows · Hold Shift to run</div>`;
       }
     }
     this.sheetTitle.textContent = title;

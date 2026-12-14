@@ -3,7 +3,7 @@ import {Builder,MAT,disposeObject} from '../gfx/builder';
 import type {CharacterRenderer,Look,Pose} from '../gfx/characters';
 import type {Game} from '../core/game';
 import type {Site} from './site';
-import {foot,landing,levels,middle,type ShopBuilding} from './shop-building';
+import {diningDepth,seatGap,foot,levels,middle,type ShopBuilding} from './shop-building';
 
 /** Independent of cutaway meshes, so both sides of the doorway stay open during a crossing. */
 export class ShopDoor {
@@ -68,20 +68,20 @@ export class ShopVisitor {
       this.stops.push({x,y,z,time:this.duration});
     };
     const step=(x:number,level:number,d:number,wait=0)=>add(x,levels[level],b.front+d*b.dir,wait);
-    const a=b.x(0),c=b.x(1),m=b.center;
+    const a=b.x(0),c=b.x(1),m=b.center,landing=b.landing;
     step(door.x,0,-1.65);
-    const path=site.findPath(door.x,door.z,a,b.front+b.dir*1.03);
+    const path=site.findPath(door.x,door.z,a,b.front+b.dir*b.approach);
     for(let i=0;i<path.length;i+=2)add(path[i],0,path[i+1]);
-    step(a,0,foot);step(a,1,landing);step(a,1,5.73);step(m,1,5.73);
+    step(a,0,foot);step(a,1,landing);step(a,1,landing+.56);step(m,1,landing+.56);
     step(m,1,middle);step(m,1,middle,3);
     const lounge=this.stops.length;
     step(m,1,1.04);
     if(b.count===2){
-      step(c,1,1.04);step(c,1,foot);step(c,2,landing);step(c,2,5.7);
-      step(c,2,5.7,4);
+      step(c,1,1.04);step(c,1,foot);step(c,2,landing);step(c,2,landing+.56);
+      step(c,2,landing+.56,4);
       step(c,2,landing);step(c,1,foot);step(c,1,1.04);step(m,1,1.04);
     }
-    step(m,1,-.85);step(m,1,-.85,5);step(m,1,1.04);
+    step(m,1,.82);step(m,1,.82,5);step(m,1,1.04);
     for(let i=lounge-2;i>=0;i--){const s=this.stops[i];add(s.x,s.y,s.z);}
   }
   update(seconds:number){
@@ -94,6 +94,15 @@ export class ShopVisitor {
     this.rot=moving?Math.atan2(b.x-a.x,b.z-a.z):this.b.depth(this.z)<0?(this.b.dir===1?Math.PI:0):Math.PI;
     this.pose.phase=t*8;
     this.pose.stride=moving ? .84 : 0;
+  }
+  diners(chars:CharacterRenderer,time:number){
+    for(const x of this.b.tables){
+      if(Math.abs(x)<4)continue;
+      const side=Math.sign(x);
+      chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+seatGap),this.b.dir>0?Math.PI:0,
+        {...this.look,shirt:side<0?0x238b87:0xf3ad55,hairStyle:side<0?1:2},
+        {phase:time*3+x,stride:0,sitting:true,carrying:false,hop:0});
+    }
   }
   draw(chars:CharacterRenderer){
     chars.draw(this.x,this.y,this.z,this.rot,this.look,this.pose);

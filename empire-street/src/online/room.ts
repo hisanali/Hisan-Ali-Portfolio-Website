@@ -145,6 +145,9 @@ export class OnlineRoom {
     this.sendPose(true);
     this.send({type:'picnic',action});
   }
+  driveStatus(lights:number,fuel:number,dirt:number,horn=false,final=false) {
+    this.send({type:'driveStatus',lights,fuel,dirt,horn,final});
+  }
   carAction(action: CarAction, owner: number) {
     this.sendPose(true);
     this.send({type:'homeCar', action, owner});
@@ -215,8 +218,18 @@ export class OnlineRoom {
         this.updateRoster();
       } else if (m.type === 'parkedFleet') {
         game.homeCars.parked(m.car);
+      } else if (m.type === 'driveStatus') {
+        game.homeCars.receiveDrive(m.owner,m.lights,m.fuel,m.dirt,m.horn);
       } else if (m.type === 'homeCar') {
+        const driver=this.members.get(m.owner);
         game.homeCars.apply(m.owner,m.car);
+        // Discard the last walking target on boarding. Otherwise the newly
+        // occupied bus slides back to the driver's old pavement position
+        // and pushes nearby players away before the first driving pose.
+        if(driver && m.car.driving && m.owner!==this.myNumber){
+          driver.target=pos(driver.actor);
+          driver.poseTimeLeft=0;
+        }
       } else if (m.type === 'carReturn') {
         bus.emit('toast', { text: m.ok ? 'Your car is back at home.' :
           m.reason === 'blocked' ? 'Another car is in your home parking space.' : 'Park and empty your car first.', kind: 'blue' });
@@ -912,7 +925,7 @@ export class OnlineRoom {
     const stage = this.game.stage;
     for (const [n, { actor, tag, arrow, reply, reaction }] of this.members) {
       if (n !== this.entry.welcome.number) {
-        if (!actor.restSpot && !actor.trainExit && !actor.boatExit) actor.sitting = !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
+        if (!actor.restSpot && !actor.trainExit && !actor.boatExit) actor.sitting = this.game.shopFloors.isDiner(actor) || !actor.unavailable && (onBeachSeat(actor.x, actor.z) || !!seatedInGarden(actor.x,actor.z));
         actor.draw(chars, dt);
       }
       const asleep = actor.restSpot?.kind==='bed';
@@ -946,7 +959,7 @@ export class OnlineRoom {
           if (label.title !== hint) { label.title = hint; label.setAttribute('aria-label', hint); }
         }
         if (reply) reply.hidden = !canReply(reaction) || friendDistance(this.game.player, actor) > FRIEND_REACH;
-        const x = (point.x + 1) * stage.width / 2 + (actor.carSeat === 'driver' ? -25 : actor.carSeat === 'guest' ? 25 : actor.passenger ? -14 : actor.rearOccupied ? 14 : 0), y = (1 - point.y) * stage.height / 2;
+        const x = (point.x + 1) * stage.width / 2 + (actor.carSeat ? (actor.seatIndex%2 ? 30 : -30) : actor.passenger ? -14 : actor.rearOccupied ? 14 : 0), y = (1 - point.y) * stage.height / 2 - (actor.carSeat ? Math.floor(actor.seatIndex/2)*21 : 0);
         tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
         if (n === this.entry.welcome.number) this.picker?.position(x, y);
       }

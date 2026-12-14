@@ -10,6 +10,9 @@ export interface HomeCarState extends CarLocation {
   bay?: HomeBay;
   driving: boolean;
   guest?: number;
+  riders?: number[];
+  fuel?: number;
+  dirt?: number;
 }
 export type CarAction = 'drive' | 'park' | 'join' | 'exit' | 'return';
 export const DRIVE: CarLocation = { x: (HOME.garage.x0 + HOME.garage.x1) / 2, z: -2.42, rot: 0 };
@@ -61,4 +64,18 @@ export function besideCar(p: { x: number; z: number }, car: CarLocation) {
   const g = HOME.garage;
   if (car.x < g.x0 || car.x > g.x1 || car.z < g.z0 || car.z > g.z1) return true;
   return p.x > g.x0 && p.x < g.x1 && p.z > g.z0 && p.z < g.z1;
+}
+
+export function seats(c:HomeCarState) {
+  const count = {bus:5,car:3,taxi:3,truck:1,van:1,pickup:1}[vehicleKind(c.bay)];
+  return Array.from({length:count},(_,i)=>i ? c.riders?.[i-1] || 0 : c.guest || 0);
+}
+export function riding(c:HomeCarState|undefined,n:number) {
+  return !!c && (c.guest===n || !!c.riders?.includes(n));
+}
+export function changeSeat(c:HomeCarState,n:number,enter:boolean) {
+  const row=seats(c), i=row.indexOf(enter ? 0 : n);
+  if(i<0) return;
+  row[i]=enter ? n : 0;
+  return {...c,guest:row[0] || undefined,riders:row.slice(1)};
 }

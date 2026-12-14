@@ -36,6 +36,7 @@ async function main() {
     if (params.has('floors')) {
       save.pos.x=8; save.pos.z=1.65;
       save.sites.burger.upgrades.upperFloors=2;
+      if(params.get('floors')==='terrace'){save.pos.z=5.5;save.pos.x=7;save.sites.burger.unlocked.takeaway=true;}
     }
     if(params.get('floors')==='all'){
       save.lifetime=25_000_000_000_000;
@@ -51,8 +52,11 @@ async function main() {
       save.weather={kind:weather,t:120};
       save.clock=.42;
     }
-    save.settings.view = params.has('fleet') ? 'chase' : 'straight';
+    save.settings.view = params.has('fleet') || params.has('behind') ? 'chase' : 'straight';
     const game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, null, save);
+    if(params.get('floors')==='terrace' && params.has('behind')){
+      game.player.rot=Math.PI;
+    }
     if (params.has('fleet')) game.player.rot = Math.PI/2;
     game.persist = () => {};
     new Hud(game,document.getElementById('ui')!);
