@@ -1842,12 +1842,42 @@
     picker.value = String(index);
     $('#seo-title').value = site.pages[index].seoTitle || '';
     $('#seo-description').value = site.pages[index].seoDescription || '';
+    var image = site.pages[index].sharePhoto, src = image && B.media[image.img];
+    $('#seo-preview').hidden = !src;
+    if (src) $('#seo-preview').src = src;
+    else $('#seo-preview').removeAttribute('src');
+    $('#seo-upload').textContent = src ? 'Replace image' : 'Upload image';
+    $('#seo-remove').hidden = !image;
+    $('#seo-error').textContent = '';
   }
+  $('#seo-upload').onclick = function () { $('#seo-file').click(); };
+  $('#seo-file').onchange = async function (e) {
+    var page = site.pages[+$('#seo-page').value], file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    $('#seo-upload').disabled = true;
+    $('#seo-error').textContent = 'Preparing image…';
+    var id = await keep(file, 1600);
+    $('#seo-upload').disabled = false;
+    if (!id) { $('#seo-error').textContent = 'Choose a readable image file.'; return; }
+    if (!site.pages.includes(page)) return;
+    page.sharePhoto = { img: id };
+    commit(); seoPageUI(); linkUI();
+  };
+  $('#seo-remove').onclick = function () {
+    delete site.pages[+$('#seo-page').value].sharePhoto;
+    commit(); seoPageUI(); linkUI();
+  };
+  $('#seo-base').oninput = function (e) {
+    site.publishBase = e.target.value.trim();
+    soon(); linkUI();
+  };
   $('#seo-page').addEventListener('change', seoPageUI);
   ['title','description'].forEach(function (key) {
     $('#seo-' + key).addEventListener('input', function (event) {
       var page = site.pages[Number($('#seo-page').value)];
       page[key === 'title' ? 'seoTitle' : 'seoDescription'] = event.target.value;
+      linkUI();
       soon();
     });
   });
@@ -1855,6 +1885,8 @@
     flush(); sheet(null);
     var n = site.pages.length, files = window.LawhaExport.slugs(site), pics = Object.keys(B.media).filter(function (id) { return JSON.stringify(site).indexOf('"' + id + '"') > -1; }).length;
     $('#done-sum').textContent = (site.name || 'Your site') + ': ' + n + (n === 1 ? ' page' : ' pages') + (pics ? ', ' + pics + (pics === 1 ? ' uploaded picture' : ' uploaded pictures') : '') + '.';
+    $('#seo-page').replaceChildren(new Option('', String(cur)));
+    $('#seo-base').value = site.publishBase || '';
     seoPageUI();
     var targets = B.linkTargets(site), issues = new Set(), fixes = new Map();
     site.pages.forEach(function (page, i) {
@@ -1886,7 +1918,7 @@
     if (doneEl.showModal) doneEl.showModal(); else doneEl.setAttribute('open', '');
   }
   function linkUI(msg) {
-    var rec = cloudRec(), box = $('#done-link'), fresh = rec && savedAs === hist.s[hist.i];
+    var rec = cloudRec(), box = $('#done-link'), fresh = rec && savedAs === JSON.stringify(site);
     box.hidden = !fresh; if (rec) $('#done-url').value = shareURL(rec.code);
     $('#done-save').textContent = !rec ? 'Save and get a link' : fresh ? 'Saved \u2713' : 'Save latest changes';
     $('#done-save').disabled = !!fresh;

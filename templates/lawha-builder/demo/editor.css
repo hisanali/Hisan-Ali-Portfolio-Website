@@ -492,3 +492,10 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
 .done-seo h3 { font-size:16px; }
 .done-seo label { display:grid; gap:5px; font-size:13px; }
 .done-seo :is(input,select,textarea) { width:100%; padding:9px; border:1px solid var(--line-2); border-radius:8px; background:white; font:inherit; }
+
+.share-photo { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+.share-photo div { flex:1 1 210px; }
+#seo-preview { width:min(100%,180px); aspect-ratio:1200/630; object-fit:cover; border-radius:8px; }
+.share-photo .tb { margin-top:8px; }
+#seo-error { color:var(--danger); }
+.done-seo label { min-width:0; }

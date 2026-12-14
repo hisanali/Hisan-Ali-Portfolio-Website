@@ -24,6 +24,27 @@ export default {
    }
    return env.ASSETS.fetch(request);
   }
+  if (url.pathname === '/templates/lawha-builder/demo/' && env.ASSETS) {
+    const code = url.searchParams.get('d');
+    const shell = await env.ASSETS.fetch(request);
+    if (!code || !/^[a-z0-9]{10}$/.test(code) || request.method !== 'GET' || !shell.ok) return shell;
+    const api = new URL('/api/lawha/designs/' + code, url);
+    const result = await lawhaDesigns(new Request(api), env);
+    if (!result.ok) return shell;
+    const { site } = await result.json() as {site: {name:string, pages: {seoTitle?:string, seoDescription?:string, sharePhoto?:{img:string}}[]}};
+    const page = site.pages[0];
+    const escape = (value:string) => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const title = escape(page.seoTitle || site.name || 'Website');
+    let tags = '<meta property="og:title" content="' + title + '">';
+    if (page.seoDescription) tags += '<meta property="og:description" content="' + escape(page.seoDescription) + '">';
+    const image = page.sharePhoto?.img;
+    if (image && /^m[a-z0-9]{4,12}$/.test(image)) {
+      const src = api.href + '/media/' + image;
+      tags += '<meta property="og:image" content="' + src + '"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="' + src + '">';
+    }
+    const html = (await shell.text()).replace('</head>', () => tags + '</head>').replace(/<title>.*?<\/title>/, () => '<title>' + title + '</title>');
+    return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}});
+  }
   if (url.pathname.startsWith('/api/empire/rooms')) return empireRooms(request, env);
   if (url.pathname.startsWith('/api/lawha/designs')) return lawhaDesigns(request, env);
   const geo = (request as Request & {cf?: {city?:string; region?:string; country?:string}}).cf ?? {};
