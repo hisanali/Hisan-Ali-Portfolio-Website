@@ -196,6 +196,18 @@ export const templates: Template[] = [
     tone: '#a2c9c4', ink: '#123d39',
   },
   {
+    slug: 'volt-city', name: 'Vesper', type: 'website', business: 'leisure',
+    kind: 'Virtual city', look: 'Neon streets', style: '3d',
+    tags: ['3D city', 'Walking tour', 'City sounds'],
+    line: 'It’s 12:14 a.m. and the night market is still open.',
+    text: 'Walk down to East Junction in the rain. Hail a cab for a street-level view or follow the skytrain above the market.',
+    features: ['Walk with touch controls or a keyboard', 'Take a guided tour of five locations', 'Turn the rain on or off', 'Listen to the city after midnight'],
+    sections: ['East Junction', 'Night market', 'Taxi', 'Skytrain', 'Rooftops'],
+    palette: [['#070617','Midnight'],['#d7ff53','Lime'],['#ff2277','Neon pink']],
+    fonts: [['Geist','Headings'],['Geist Mono','Street labels']],
+    tone: '#423367', ink: '#d7ff53',
+  },
+  {
     slug: 'tannour-table',
     name: 'Tannour',
     type: 'website',
