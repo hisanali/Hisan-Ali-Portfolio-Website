@@ -184,6 +184,18 @@ export const templates: Template[] = [
     tone: '#493424', ink: '#ebcb91',
   },
   {
+    slug: 'iloa', name: 'Iloa', type: 'website', business: 'hospitality',
+    kind: 'Island retreat', look: 'Interactive island map', style: '3d',
+    tags: ['3D island', 'Villa rates', 'Island guide'],
+    line: 'Six villas sit on the beach. The other six are a short walk out to sea.',
+    text: 'Turn the island to see where each villa sits. Follow the jetty out to the lagoon, see the view from the ridge or watch the lights come on at sunset.',
+    features: ['Rotate the island and visit four spots', 'Switch between morning and sunset', 'Compare beach and lagoon villas', 'Save a stay estimate with your dates'],
+    sections: ['Island map', 'Villas', 'Island guide', 'Room rates'],
+    palette: [['#123d39','Palm'],['#057c8b','Lagoon'],['#f6f4e9','Sand']],
+    fonts: [['Old Standard','Headings'],['Geist','Text and controls']],
+    tone: '#a2c9c4', ink: '#123d39',
+  },
+  {
     slug: 'tannour-table',
     name: 'Tannour',
     type: 'website',
