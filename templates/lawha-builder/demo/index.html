@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Website Builder — build a site by dragging sections (template demo)</title>
 <meta name="description" content="A website builder that runs in the browser: drag sections onto the page, click any text to rewrite it, switch layouts and preview on phone, tablet and laptop. Fictional demo.">
-<meta name="robots" content="noindex, follow">
+<meta name="robots" content="noindex, nofollow, noimageindex">
 <link rel="canonical" href="https://hisanali.com/templates/lawha-builder/">
 <link rel="icon" href="/favicon.png">
 <meta name="theme-color" content="#f1f1ee">
@@ -12,16 +12,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="site-fonts" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&amp;family=Bricolage+Grotesque:wght@600&amp;family=Gloock&amp;family=Plus+Jakarta+Sans:wght@700&amp;family=Cormorant+Garamond:wght@500&amp;family=DM+Serif+Display&amp;family=Fraunces:wght@400&amp;family=Playfair+Display:wght@500&amp;family=Sora:wght@600&amp;text=Aa&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/templates/lawha-builder/demo/editor.css?v=source1">
+<link rel="stylesheet" href="/templates/lawha-builder/demo/editor.css?v=previewcredit1">
 <script src="/templates/demo-bar.js" data-type="app" data-slug="lawha-builder" data-name="Website Builder" data-look="Drag-and-drop website builder" data-kind="business" defer></script>
-<script src="/templates/lawha-builder/demo/blocks.js?v=source1" defer></script>
+<script src="/templates/lawha-builder/demo/blocks.js?v=previewcredit1" defer></script>
 <script src="/templates/lawha-builder/demo/templates.js" defer></script>
-<script src="/templates/lawha-builder/demo/safe.js?v=source1" defer></script>
+<script src="/templates/lawha-builder/demo/safe.js?v=previewcredit1" defer></script>
 <script src="/templates/lawha-builder/demo/interactions.js" defer></script>
-<script src="/templates/lawha-builder/demo/export.js?v=source1" defer></script>
-<script src="/templates/lawha-builder/demo/editor.js?v=source1" defer></script>
+<script src="/templates/lawha-builder/demo/export.js?v=previewcredit1" defer></script>
+<script src="/templates/lawha-builder/demo/editor.js?v=previewcredit1" defer></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
-<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div id="viewer-state" role="status">Opening website…</div>
+<body id="top"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><aside class="preview-credit" aria-label="Website preview"><span>User-created preview</span><a href="https://hisanali.com/templates/lawha-builder/" target="_blank" rel="noopener noreferrer">Made with <strong>hisanali.com</strong> ↗</a></aside>
+<div id="viewer-state" role="status">Opening website…</div>
 <button type="button" id="exit-preview" hidden>← Back to editing</button>
 <div id="save-warning" role="alert" hidden>Not saved on this device. Use Finish to save online or download before leaving.</div>
 <div class="app" id="app">
@@ -104,7 +105,7 @@
   </dialog>
   <dialog class="tpl" id="tpl" aria-labelledby="tpl-h"><div class="tpl-top"><div><h2 id="tpl-h">Start from a template</h2><p>Pick one, then change anything: words, pictures, pages, colours and fonts.</p></div><button type="button" class="ib" id="tpl-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="tpl-grid" id="tpl-grid"></div><p class="tpl-note">A template replaces the site you have now. You can undo that straight away.</p></dialog>
   <dialog class="tpl done" id="done" aria-labelledby="done-h"><div class="tpl-top"><div><h2 id="done-h">Finish your site</h2><p id="done-sum"></p><p id="link-warning" role="status"></p></div><button type="button" class="ib" id="done-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <section class="done-save"><div><h3>Save it online</h3><p>Get a private link that opens this design on any device. Anyone with the link can view the full website. Edit it here and save again to update the link. Kept for six months after it was last opened.</p><p class="done-fine" id="done-msg" role="status"></p></div>
+    <section class="done-save"><div><h3>Save it online</h3><p>Anyone with this link can view the design. Shared previews show a hisanali.com credit and request exclusion from search results. Download the website to host it without the credit. Kept for six months after it was last opened.</p><p class="done-fine" id="done-msg" role="status"></p></div>
       <div class="done-side"><div class="done-link" id="done-link" hidden><input class="inp" id="done-url" type="text" readonly aria-label="Link to this design"><button type="button" class="tb" id="done-copy">Copy</button></div><button type="button" class="tb tb-main" id="done-save">Save and get a link</button></div></section>
     <section class="done-seo"><h3>Browser tab</h3>
       <div class="tab-sample"><img id="brand-icon" alt="" hidden><span id="brand-title"></span></div>

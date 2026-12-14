@@ -10,6 +10,13 @@ import { collectActivityAndNotify } from '../app/insights/activity';
 import { collectEnquiry } from '../app/insights/enquiries';
 
 // Production uses the existing backend, preserving data continuity and rollback.
+function previewResponse(response: Response) {
+  const result = new Response(response.body, response);
+  result.headers.set('X-Robots-Tag', 'noindex, nofollow, noimageindex');
+  result.headers.set('Referrer-Policy', 'no-referrer');
+  return result;
+}
+
 export default {
  async fetch(request:Request, env:{ASSETS?:{fetch(request:Request):Promise<Response>}}, ctx:{waitUntil(promise:Promise<unknown>):void}) {
   const url=new URL(request.url);
@@ -27,10 +34,11 @@ export default {
   if (url.pathname === '/templates/lawha-builder/demo/' && env.ASSETS) {
     const code = url.searchParams.get('d');
     const shell = await env.ASSETS.fetch(request);
-    if (!code || !/^[a-z0-9]{10}$/.test(code) || request.method !== 'GET' || !shell.ok) return shell;
+    if (code === null) return shell;
+    if (!/^[a-z0-9]{10}$/.test(code) || request.method !== 'GET' || !shell.ok) return previewResponse(shell);
     const api = new URL('/api/lawha/designs/' + code, url);
     const result = await lawhaDesigns(new Request(api), env);
-    if (!result.ok) return shell;
+    if (!result.ok) return previewResponse(shell);
     const { site } = await result.json() as {site: {name:string, tabBrand?:string, favicon?:{img:string}, pages: {seoTitle?:string, seoDescription?:string, sharePhoto?:{img:string}}[]}};
     const page = site.pages[0];
     const escape = (value:string) => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -44,14 +52,14 @@ export default {
     }
     const tab = typeof site.tabBrand === 'string' && site.tabBrand.trim() ? escape(site.tabBrand.trim()) : title;
     const icon = site.favicon?.img;
-    const source = await shell.text();
+    const source = (await shell.text()).replace(/<link rel="canonical"[^>]*>/i, '');
     const branded = icon && /^m[a-z0-9]{4,12}$/.test(icon)
       ? source.replace('<link rel="icon" href="/favicon.png">', '<link rel="icon" href="' + api.href + '/media/' + icon + '">') : source;
     const html = branded.replace('</head>', () => tags + '</head>').replace(/<title>.*?<\/title>/, () => '<title>' + tab + '</title>');
-    return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}});
+    return previewResponse(new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}}));
   }
   if (url.pathname.startsWith('/api/empire/rooms')) return empireRooms(request, env);
-  if (url.pathname.startsWith('/api/lawha/designs')) return lawhaDesigns(request, env);
+  if (url.pathname.startsWith('/api/lawha/designs')) return previewResponse(await lawhaDesigns(request, env));
   const geo = (request as Request & {cf?: {city?:string; region?:string; country?:string}}).cf ?? {};
   const headers=new Headers(request.headers);
   headers.set('x-forwarded-for',request.headers.get('cf-connecting-ip')||'unknown');

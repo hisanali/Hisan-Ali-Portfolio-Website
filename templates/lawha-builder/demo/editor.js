@@ -274,6 +274,9 @@
     win.scrollTo({ top: top, behavior: reduced() ? 'auto' : 'smooth' });
   }
   function decorate() {
+    if (shared) $$('a[href]', root).forEach(function (a) {
+      if (!a.getAttribute('href').startsWith('#')) a.rel = 'ugc nofollow noopener noreferrer';
+    });
     var edit = mode === 'edit';
     $$('[data-edit]', root).forEach(function (el) {
       if (edit) { el.setAttribute('contenteditable', 'true'); el.spellcheck = false; } else el.removeAttribute('contenteditable');
@@ -1678,7 +1681,7 @@
               if (hit) goPage(n, h.slice(1)); return hit;
             });
           }
-          else if (SAFE.test(h)) window.open(h, '_blank', 'noopener');
+          else if (SAFE.test(h)) window.open(h, '_blank', shared ? 'noopener,noreferrer' : 'noopener');
           $$('.nav-open', root).forEach(function (n) { n.classList.remove('nav-open'); });
         }
         return;
