@@ -72,9 +72,10 @@
     });
     var first = pg.sections.filter(function (s) { return !s.hidden && (s.props.text || s.props.title); })[0];
     var about = first ? B.strip((first.props.title || '') + '. ' + (first.props.text || '')).replace(/\.\./g, '.').slice(0, 158) : '';
-    var name = site.name || 'Website', title = i ? B.strip(pg.name) + ' · ' + name : name;
+    var name = site.name || 'Website', title = B.strip(pg.seoTitle || '') || (i ? B.strip(pg.name) + ' · ' + name : name);
+    about = B.strip(pg.seoDescription || '') || about;
     return '<!doctype html>\n<html lang="' + (ar ? 'ar' : 'en') + '" dir="' + (ar ? 'rtl' : 'ltr') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      '<title>' + escA(title) + '</title>\n' + (about ? '<meta name="description" content="' + escA(about) + '">\n' : '') +
+      '<title>' + escA(title) + '</title>\n' + (about ? '<meta name="description" content="' + escA(about) + '">\n<meta property="og:description" content="' + escA(about) + '">\n' : '') + '<meta property="og:title" content="' + escA(title) + '">\n' +
       '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="' + escA(B.fontURL(site.theme)) + '">\n' +
       '<link rel="stylesheet" href="css/site.css">\n<link rel="stylesheet" href="css/theme.css">\n</head>\n<body id="top">\n<main>\n' + body + '\n</main>\n<script src="site.js" defer></script>\n</body>\n</html>\n';
   }

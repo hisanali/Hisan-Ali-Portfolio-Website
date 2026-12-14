@@ -1835,10 +1835,27 @@
       'Look: ' + pal.name + (th.accent ? ' with accent ' + th.accent : '') + ', ' + f.name + ' ' + f.sub + ', ' + (th.dir === 'rtl' ? 'Arabic, right to left' : 'English, left to right') + '\n\n' +
       (url ? 'Open my design: ' + url + '\n\n' : 'I can send the downloaded files.\n\n') + 'About my business: ';
   }
+  function seoPageUI() {
+    var picker = $('#seo-page'), index = Number(picker.value);
+    if (!site.pages[index]) index = cur;
+    picker.innerHTML = site.pages.map(function (page, i) { return '<option value="' + i + '">' + esc(B.strip(page.name)) + '</option>'; }).join('');
+    picker.value = String(index);
+    $('#seo-title').value = site.pages[index].seoTitle || '';
+    $('#seo-description').value = site.pages[index].seoDescription || '';
+  }
+  $('#seo-page').addEventListener('change', seoPageUI);
+  ['title','description'].forEach(function (key) {
+    $('#seo-' + key).addEventListener('input', function (event) {
+      var page = site.pages[Number($('#seo-page').value)];
+      page[key === 'title' ? 'seoTitle' : 'seoDescription'] = event.target.value;
+      soon();
+    });
+  });
   function doneOpen() {
     flush(); sheet(null);
     var n = site.pages.length, files = window.LawhaExport.slugs(site), pics = Object.keys(B.media).filter(function (id) { return JSON.stringify(site).indexOf('"' + id + '"') > -1; }).length;
     $('#done-sum').textContent = (site.name || 'Your site') + ': ' + n + (n === 1 ? ' page' : ' pages') + (pics ? ', ' + pics + (pics === 1 ? ' uploaded picture' : ' uploaded pictures') : '') + '.';
+    seoPageUI();
     var targets = B.linkTargets(site), issues = new Set(), fixes = new Map();
     site.pages.forEach(function (page, i) {
       var context = B.context(site, i);

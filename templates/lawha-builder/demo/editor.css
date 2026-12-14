@@ -487,3 +487,8 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
 .mobile-crop h3 { margin:0; }
 .mobile-crop label { display:grid; gap:3px; font-size:12px; color:var(--soft); }
 .mobile-crop input { width:100%; accent-color:var(--ui-accent); }
+
+.done-seo { display:grid; gap:10px; padding:18px; margin:14px 0; border:1px solid var(--line); border-radius:12px; }
+.done-seo h3 { font-size:16px; }
+.done-seo label { display:grid; gap:5px; font-size:13px; }
+.done-seo :is(input,select,textarea) { width:100%; padding:9px; border:1px solid var(--line-2); border-radius:8px; background:white; font:inherit; }
