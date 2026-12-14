@@ -26,3 +26,4 @@ h1{font:normal clamp(126px,15vw,280px)/.95 I,Georgia;letter-spacing:-.08em}
 @media(max-width:365px){nav a:last-child{display:none}}
 @media(max-height:560px) and (max-width:760px){#intro p{display:none}}
 #intro p,.lede,#place p{text-wrap:balance}#intro p{max-width:min(16em,23vw)}@media(max-width:760px){#intro p{max-width:270px}}
+body:has(.tdb) .hero{height:calc(100svh - 44px)}
