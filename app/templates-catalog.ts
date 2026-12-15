@@ -971,42 +971,40 @@ function pixenvoCard() {
     + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
     + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
 }
-/* /templates/pixenvo/: the same layout as a template's detail page, with Open and Install in
-   place of Start with this style, and Pixenvo itself in the live preview */
+/* /templates/pixenvo/: a compact dark product page. One screen of hero with the real recordings
+   (switchable), one bento grid of what it does, one closing band to open or install it. */
+const pxvTiles: [string, string, string, string][] = [
+  ['layers', 'Layers, masks and blend modes', 'Groups, clipping masks, smart objects and 16 blend modes, like the desktop apps.', '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>'],
+  ['ai', 'AI that stays on your computer', 'Remove backgrounds, select subjects, upscale 2× or 4×. Nothing is uploaded.', '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/><circle cx="12" cy="12" r="3"/>'],
+  ['adj', 'Pro adjustments', 'Curves, levels, gradient maps, color balance, plus 35+ filters.', '<path d="M4 20c4 0 4-16 8-16s4 16 8 16"/><path d="M4 4v16h16"/>'],
+  ['code', 'Scripts and plugins', 'A JavaScript console with a full API, plus an MCP bridge so AI agents can edit for you.', '<path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14"/>'],
+  ['files', 'Opens real files', 'PSD with layers, camera RAW, TIFF, WebP. Exports PNG, JPEG, PSD and print-ready CMYK.', '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
+  ['app', 'Installs as an app', 'One click in Chrome or Edge gives it its own window and icon. Free, no account.', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
+];
+const pxvClips: [string, string, string][] = [
+  ['pixenvo-demo-2', 'Summit poster', 'Pixenvo in the browser: auto tone, curves and AI background removal on a portrait, then a script builds a 25-layer summit poster and exports it'],
+  ['pixenvo-demo', 'Muscat poster', 'Pixenvo in the browser: crop, auto tone, curves, AI background removal and mask painting, then a script builds an editorial poster and exports it'],
+];
 function pixenvoDetail() {
-  const others = templates.slice(0, 3);
-  return `<section class="pxv-hero"><div class="d-wrap">`
+  const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const buttons = `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`;
+  return `<section class="pxv"><div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
-    + `<div class="pxv-intro"><div><span class="pxv-kick d-mono">Photo editor · Runs in your browser</span>`
-    + `<div class="pxv-title"><img src="/pixenvo/icons/icon-256.png" alt="" width="92" height="92" decoding="async"><h1>Pixenvo, a pro photo editor <em>in your browser</em></h1></div></div>`
-    + `<div><p class="pxv-lede">${esc(pixenvo.text)}</p>`
-    + `<div class="pxv-cta"><a class="d-btn d-btn-light" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
-    + `<p class="pxv-note" data-pxv-note>${installNote}</p>`
-    + `<p class="pxv-facts"><span>Free</span><span>No account</span><span>Photos stay on your computer</span><span>AI tools built in</span></p></div></div>`
-    /* real screen recordings of Pixenvo, sped up 2.4 times */
-    + [
-      ['pixenvo-demo', 'Pixenvo in the browser: crop, auto tone, curves, AI background removal, painting the mask, then a script that builds a poster and exports it', ['Crop', 'Auto tone', 'Curves', 'AI background removal', 'Mask painting', 'A script builds the poster', 'Export']],
-      ['pixenvo-demo-2', 'Pixenvo in the browser: auto tone, curves and AI background removal on a portrait, then a script builds a 25-layer summit poster with a duotone cut-out, halftone echo and type grid, then zoom and export', ['Auto tone', 'Curves', 'AI cut-out', 'Duotone', 'Halftone echo', '25-layer poster from code', 'Export']],
-    ].map(([file, label, steps]) => `<figure class="pxv-rec"><div class="pxv-rec-bar" aria-hidden="true"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><b>Real recording · 2.4× speed</b></div>`
-      + `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" autoplay muted loop playsinline preload="metadata" data-pxv-video aria-label="${label}"></video>`
-      + `<figcaption>${(steps as string[]).map((x) => `<span>${x}</span>`).join('')}</figcaption></figure>`).join('')
-    + `</div></section>`
-    + `<section class="tp-live" aria-labelledby="tp-live-h"><div class="d-wrap"><h2 class="d-sr" id="tp-live-h">Live preview</h2>`
-    + `<div class="d-win tp-stage"><div class="d-win-bar"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><div class="tp-sizes" role="group" aria-label="Preview size"><button type="button" data-tp-size="laptop" aria-pressed="true">Laptop</button><button type="button" data-tp-size="tablet" aria-pressed="false">Tablet</button><button type="button" data-tp-size="phone" aria-pressed="false">Phone</button></div></div>`
-    + `<div class="tp-frame" data-tp-frame data-size="laptop"><div class="tp-screen"><iframe src="${pixenvoUrl}" title="Pixenvo, live preview" loading="lazy"></iframe></div><noscript><p class="tp-noscript"><a href="${pixenvoUrl}">Open Pixenvo</a></p></noscript></div></div>`
-    + `</div></section>`
-    + `<section class="tp-sec" aria-labelledby="tp-in-h"><div class="d-wrap tp-facts">`
-    + `<div><h2 class="d-h2" id="tp-in-h">What’s <em>inside.</em></h2><ul class="tp-list">${pixenvo.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>`
-    + `<div class="tp-side"><div class="tp-box"><h3 class="d-mono">Panels</h3><ol>${pixenvo.sections.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`
-    + `<div class="tp-box"><h3 class="d-mono">Colours</h3><ul class="tp-pal">${pixenvo.palette.map(([hex, name]) => `<li><i style="background:${hex}"></i><span>${esc(name)}<small>${hex}</small></span></li>`).join('')}</ul></div>`
-    + `<div class="tp-box"><h3 class="d-mono">Fonts</h3><ul class="tp-fonts">${pixenvo.fonts.map(([font, role]) => `<li><b>${esc(font)}</b><span>${esc(role)}</span></li>`).join('')}</ul></div></div>`
-    + `</div></section>`
-    + `<section class="tp-sec tp-how" aria-labelledby="tp-how-h"><div class="d-wrap"><h2 class="d-h2" id="tp-how-h">Add it to <em>your computer.</em></h2><ol class="tp-steps">`
-    + `<li><span class="d-mono">01</span><b>Open it in Chrome or Edge</b><p>Pixenvo works straight away in the browser. Nothing to download and no account.</p></li>`
-    + `<li><span class="d-mono">02</span><b>Press Install app</b><p>Or click Install in the address bar. It gets its own window, icon and place in your apps.</p></li>`
-    + `<li><span class="d-mono">03</span><b>Edit privately</b><p>Photos stay on your computer. The AI tools run there too, so nothing is uploaded.</p></li></ol>`
-    + `<a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></section>`
-    + `<section class="tp-sec" aria-labelledby="tp-more-h"><div class="d-wrap"><div class="d-head"><div><span class="d-mono tp-kick">More to explore</span><h2 class="d-h2" id="tp-more-h">Other <em>apps and styles.</em></h2></div><p><a href="/templates/">See all ${templates.length} templates</a></p></div><div class="tp-grid">${others.map((t) => card(t, 9)).join('')}</div></div></section>`;
+    + `<header class="pxv-head"><span class="pxv-badge"><img src="/pixenvo/icons/icon-64.png" alt="" width="28" height="28" decoding="async">Free photo editor · No account</span>`
+    + `<h1>Pixenvo, a pro photo editor <em>in your browser</em></h1>`
+    + `<p class="pxv-lede">Layers, masks, curves and AI cut-outs, the way the desktop apps work. Install it in one click. Your photos never leave your computer.</p>`
+    + buttons + `<p class="pxv-note" data-pxv-note>${installNote}</p></header>`
+    /* real screen recordings of Pixenvo, sped up 2.4 times; the tabs switch between them */
+    + `<figure class="pxv-screen"><div class="pxv-bar"><span class="pxv-dots" aria-hidden="true"><i></i><i></i><i></i></span>`
+    + `<div class="pxv-tabs" role="tablist" aria-label="Recordings">${pxvClips.map(([, name], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-pxv-tab="${i}">${name}</button>`).join('')}</div>`
+    + `<span class="pxv-live">Real recording · 2.4×</span></div>`
+    + `<div class="pxv-stage">${pxvClips.map(([file, , label], i) => `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" muted loop playsinline preload="${i === 0 ? 'auto' : 'none'}" data-pxv-video${i ? ' hidden' : ''} aria-label="${label}"></video>`).join('')}</div></figure>`
+    + `<dl class="pxv-stats"><div><dt>380</dt><dd>Tools and commands</dd></div><div><dt>16</dt><dd>Blend modes</dd></div><div><dt>35+</dt><dd>Filters</dd></div><div><dt>0</dt><dd>Uploads. AI runs on your device</dd></div></dl>`
+    + `<div class="pxv-feat"><div class="pxv-feat-head"><span class="d-mono">What’s inside</span><h2>Everything you reach for, <em>in one tab.</em></h2></div>`
+    + `<ul>${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-${key}">${icon(path)}<div><b>${title}</b><p>${text}</p></div></li>`).join('')}</ul></div>`
+    + `<div class="pxv-end"><div><h2>Start editing in seconds.</h2><ol><li>Open it in Chrome or Edge</li><li>Press Install app</li><li>Edit, even offline</li></ol></div>${buttons}</div>`
+    + `<p class="pxv-more"><a href="/templates/">See all ${templates.length} website templates ${arrow}</a></p>`
+    + `</div></section>`;
 }
 
 function filterRow() {
