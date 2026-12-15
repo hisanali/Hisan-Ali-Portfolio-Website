@@ -67,4 +67,4 @@
 .nd-chat p:not(.nd-label){background:white;border-radius:15px 15px 15px 0;width:88%;padding:.8em 1em;font-size:.92em}
 .nd-chat p:nth-child(even){margin-inline-start:auto;background:#d6f3cf;border-radius:15px 15px 0 15px}
 .nd .nd-note{margin-bottom:32px}
-@media(max-width:740px){.nd-trip,.nd-cut{grid-template-columns:1fr;gap:32px}.nd-trip figure{max-width:430px;margin:auto}.nd-shots label{gap:.65em}.nd-frame{max-width:240px}.nd-hero img{max-height:none}}
+@media(max-width:740px){.nd-trip,.nd-cut{grid-template-columns:1fr;gap:32px}.nd-trip figure{width:min(100%,430px);margin-inline:auto}.nd-shots label{gap:.65em}.nd-frame{max-width:240px}.nd-hero img{max-height:none}}
