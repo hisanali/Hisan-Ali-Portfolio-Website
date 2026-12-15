@@ -975,24 +975,6 @@ function pixenvoCard() {
    place of Start with this style, and Pixenvo itself in the live preview */
 function pixenvoDetail() {
   const others = templates.slice(0, 3);
-  const img = '/desk/img/pixenvo-demo-photo';
-  const photo = (cls: string) => `<img class="${cls}" src="${img}.webp" srcset="${img}-800.webp 800w, ${img}.webp 1400w" sizes="(max-width: 820px) 94vw, 62vw" alt="" width="1400" height="788" decoding="async">`;
-  const slider = (key: string, name: string) => `<label data-pxs-adj="${key}">${name}<output>0</output><span class="pxs-track"><i></i><b></b></span></label>`;
-  /* tool icons, drawn as 24px strokes */
-  const tools = [
-    'M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3',
-    'M5 5h3M11 5h2M16 5h3v3M19 11v2M19 16v3h-3M13 19h-2M8 19H5v-3M5 13v-2M5 8V5',
-    'M7 17c-3-2-3-7 1-9s10-2 11 2-4 7-9 6M7 17l-1 4',
-    'M6 2v16h16M2 6h16v16',
-    'M4 20c2 0 4-1 4-3s1-3 3-3M10 14 20 4l-6 8z',
-    'M5 19 19 5M9 9l2 2M13 13l2 2M7 13l4 4M13 7l4 4',
-    'M12 3a9 9 0 1 0 0 18M12 8a4 4 0 1 0 0 8',
-    'M8 20h12M4 16 14 6l5 5-9 9H8z',
-    'M4 4h16v16H4zM4 20 20 4',
-    'M5 5h14M12 5v14M9 19h6',
-    'M4 9h8v11H4zM14 4a5 5 0 1 1 0 10',
-    'M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15 15l6 6',
-  ];
   return `<section class="pxv-hero"><div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
     + `<div class="pxv-intro"><div><span class="pxv-kick d-mono">Photo editor · Runs in your browser</span>`
@@ -1001,35 +983,13 @@ function pixenvoDetail() {
     + `<div class="pxv-cta"><a class="d-btn d-btn-light" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
     + `<p class="pxv-note" data-pxv-note>${installNote}</p>`
     + `<p class="pxv-facts"><span>Free</span><span>No account</span><span>Photos stay on your computer</span><span>AI tools built in</span></p></div></div>`
-    /* the animated editor: a real photo becomes a poster, played by desk/pixenvo.js */
-    + `<figure class="pxs" data-pxs aria-label="Pixenvo building a poster from a photo: AI subject select, background removal, a 4:5 artboard, type behind the subject, a gradient mask, colour grading, effects and export">`
-    + `<div class="pxs-top" aria-hidden="true"><span class="pxs-dots"><i></i><i></i><i></i></span><span class="pxs-brand"><img src="/pixenvo/icons/icon-64.png" alt="" width="18" height="18">Pixenvo</span>`
-    + `<span class="pxs-menu">${['File', 'Edit', 'Image', 'Layer', 'Type', 'Select', 'Filter', 'View', 'Window', 'Help'].map((m) => `<span>${m}</span>`).join('')}</span><span class="pxs-search">Search tools and actions · Ctrl K</span></div>`
-    + `<div class="pxs-opts" aria-hidden="true"><b data-pxs-tool>Move</b><span class="pxs-chip" data-pxs-doc>studio-team.jpg</span><span data-pxs-size>1400 × 788 px</span><span class="pxs-chip">100%</span><span>RGB · 8 bit</span></div>`
-    + `<div class="pxs-body" aria-hidden="true"><div class="pxs-tools">${tools.map((d, i) => `<i${i === 0 ? ' class="on"' : ''}><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i>`).join('')}</div>`
-    + `<div class="pxs-canvas"><div class="pxs-stage">`
-    /* the artboard: photo, then the poster's background layers */
-    + `<div class="pxs-art"><span class="pxs-fill"></span>${photo('pxs-bg')}<span class="pxs-arch"></span>`
-    + `<span class="pxs-big">${'07'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span><span class="pxs-scan"></span></div>`
-    /* the cut-out subject, made with Pixenvo's own on-device AI model */
-    + `<img class="pxs-subject" src="/desk/img/pixenvo-demo-subject.webp" alt="" width="283" height="449" decoding="async">`
-    + `<div class="pxs-over"><span class="pxs-bar"><b>Nº 07</b><b>Oman Creative Week</b><b>MMXXVII</b></span>`
-    + `<span class="pxs-side-l">Talks — Workshops — Exhibitions</span><span class="pxs-side-r">12 — 14 February 2027</span>`
-    + `<span class="pxs-title">${'Muscat'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span>`
-    + `<span class="pxs-foot"><b>Design Week</b><b>Muttrah, Oman</b></span>`
-    + `<span class="pxs-badge"><svg viewBox="0 0 100 100"><defs><path id="pxs-ring" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text><textPath href="#pxs-ring" textLength="236" lengthAdjust="spacing">FREE ENTRY · REGISTER EARLY · </textPath></text><path d="M50 38l3 9h9l-7 6 3 9-8-5-8 5 3-9-7-6h9z"/></svg></span>`
-    + `<span class="pxs-grain"></span></div>`
-    + `<span class="pxs-drag"></span><span class="pxs-toast"><span data-pxs-toast></span><i></i></span></div></div>`
-    + `<div class="pxs-side"><div class="pxs-panel"><h4>Adjustments <small>Subject</small></h4><div class="pxs-adj">${slider('e', 'Exposure')}${slider('c', 'Contrast')}${slider('v', 'Vibrance')}${slider('w', 'Warmth')}</div></div>`
-    + `<div class="pxs-panel layers"><h4>Layers <small>Normal · 100%</small></h4><div class="pxs-layers">`
-    + [['fx', 'fx', 'Paper grain'], ['badge', 'badge', 'Badge'], ['info', 'T', 'Details'], ['head', 'T', 'Muscat'], ['subject', 'cut', 'Subject + mask'], ['big', 'T', '07 outline'], ['arch', 'arch', 'Arch'], ['fill', 'paper', 'Paper']]
-      .map(([key, thumb, name]) => `<div class="pxs-layer new" data-pxs-layer="${key}"><span class="pxs-thumb ${thumb}">${thumb === 'T' ? 'T' : thumb === 'fx' ? 'fx' : ''}</span>${name}</div>`).join('')
-    + `<div class="pxs-layer on" data-pxs-layer="photo"><span class="pxs-thumb" style="background-image:url(${img}-800.webp)"></span>Photo</div></div></div>`
-    + `<div class="pxs-panel history"><h4>History</h4><ol class="pxs-hist" data-pxs-hist><li>Open</li></ol></div></div></div>`
-    + `<div class="pxs-status" aria-hidden="true"><span>Zoom <b>100%</b></span><span data-pxs-status>Ready</span><span>GPU <b>On</b></span></div>`
-    + `<svg class="pxs-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9-7 1.6L8.6 20z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>`
-    + `</figure>`
-    + `<p class="pxs-steps" aria-hidden="true"><span data-pxs-step="0">AI cut-out</span><span data-pxs-step="1">Poster layout</span><span data-pxs-step="2">Type and mask</span><span data-pxs-step="3">Grade and effects</span><span data-pxs-step="4">Export</span></p>`
+    /* real screen recordings of Pixenvo, sped up 2.4 times */
+    + [
+      ['pixenvo-demo', 'Pixenvo in the browser: crop, auto tone, curves, AI background removal, painting the mask, then a script that builds a poster and exports it', ['Crop', 'Auto tone', 'Curves', 'AI background removal', 'Mask painting', 'A script builds the poster', 'Export']],
+      ['pixenvo-demo-2', 'Pixenvo in the browser: auto tone, curves and AI background removal on a portrait, then a script builds a 25-layer summit poster with a duotone cut-out, halftone echo and type grid, then zoom and export', ['Auto tone', 'Curves', 'AI cut-out', 'Duotone', 'Halftone echo', '25-layer poster from code', 'Export']],
+    ].map(([file, label, steps]) => `<figure class="pxv-rec"><div class="pxv-rec-bar" aria-hidden="true"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><b>Real recording · 2.4× speed</b></div>`
+      + `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" autoplay muted loop playsinline preload="metadata" data-pxv-video aria-label="${label}"></video>`
+      + `<figcaption>${(steps as string[]).map((x) => `<span>${x}</span>`).join('')}</figcaption></figure>`).join('')
     + `</div></section>`
     + `<section class="tp-live" aria-labelledby="tp-live-h"><div class="d-wrap"><h2 class="d-sr" id="tp-live-h">Live preview</h2>`
     + `<div class="d-win tp-stage"><div class="d-win-bar"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><div class="tp-sizes" role="group" aria-label="Preview size"><button type="button" data-tp-size="laptop" aria-pressed="true">Laptop</button><button type="button" data-tp-size="tablet" aria-pressed="false">Tablet</button><button type="button" data-tp-size="phone" aria-pressed="false">Phone</button></div></div>`
