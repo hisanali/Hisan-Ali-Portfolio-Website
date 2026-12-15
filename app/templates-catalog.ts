@@ -1001,26 +1001,31 @@ function pixenvoDetail() {
     + `<div class="pxv-cta"><a class="d-btn d-btn-light" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
     + `<p class="pxv-note" data-pxv-note>${installNote}</p>`
     + `<p class="pxv-facts"><span>Free</span><span>No account</span><span>Photos stay on your computer</span><span>AI tools built in</span></p></div></div>`
-    /* the animated editor: a real photo, edited live by desk/pixenvo.js */
-    + `<figure class="pxs" data-pxs aria-label="Pixenvo editing a photo: adjusting light and colour, comparing before and after, selecting the subject with AI, then cropping">`
+    /* the animated editor: a real photo becomes a poster, played by desk/pixenvo.js */
+    + `<figure class="pxs" data-pxs aria-label="Pixenvo building a poster from a photo: AI subject select, background removal, a 4:5 artboard, type behind the subject, a gradient mask, colour grading, effects and export">`
     + `<div class="pxs-top" aria-hidden="true"><span class="pxs-dots"><i></i><i></i><i></i></span><span class="pxs-brand"><img src="/pixenvo/icons/icon-64.png" alt="" width="18" height="18">Pixenvo</span>`
     + `<span class="pxs-menu">${['File', 'Edit', 'Image', 'Layer', 'Type', 'Select', 'Filter', 'View', 'Window', 'Help'].map((m) => `<span>${m}</span>`).join('')}</span><span class="pxs-search">Search tools and actions · Ctrl K</span></div>`
-    + `<div class="pxs-opts" aria-hidden="true"><b data-pxs-tool>Adjustments</b><span class="pxs-chip">studio-team.jpg</span><span>1400 × 788 px</span><span class="pxs-chip">100%</span><span>RGB · 8 bit</span></div>`
+    + `<div class="pxs-opts" aria-hidden="true"><b data-pxs-tool>Move</b><span class="pxs-chip" data-pxs-doc>studio-team.jpg</span><span data-pxs-size>1400 × 788 px</span><span class="pxs-chip">100%</span><span>RGB · 8 bit</span></div>`
     + `<div class="pxs-body" aria-hidden="true"><div class="pxs-tools">${tools.map((d, i) => `<i${i === 0 ? ' class="on"' : ''}><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i>`).join('')}</div>`
-    + `<div class="pxs-canvas"><div class="pxs-photo">${photo('pxs-before')}${photo('pxs-after')}`
-    + `<span class="pxs-wipe"></span><span class="pxs-tag l">BEFORE</span><span class="pxs-tag r">AFTER</span>`
-    + `<svg class="pxs-sel" viewBox="0 0 800 450" preserveAspectRatio="none"><path d="M343 122C346 100 402 98 406 122L403 150C424 172 412 250 409 300L401 332L358 334L330 320L262 318L257 292C268 232 290 192 330 172L347 160Z"/></svg>`
-    + `<span class="pxs-crop"></span><span class="pxs-toast"></span></div></div>`
-    + `<div class="pxs-side"><div class="pxs-panel"><h4>Adjustments <small>Light &amp; colour</small></h4><div class="pxs-adj">${slider('e', 'Exposure')}${slider('c', 'Contrast')}${slider('v', 'Vibrance')}${slider('w', 'Warmth')}</div></div>`
+    + `<div class="pxs-canvas"><div class="pxs-stage">`
+    /* the artboard: photo, then the poster's background layers */
+    + `<div class="pxs-art"><span class="pxs-fill"></span>${photo('pxs-bg')}<span class="pxs-disc"></span>`
+    + `<span class="pxs-big">${'MUSCAT'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span><span class="pxs-scan"></span></div>`
+    /* the cut-out subject, made with Pixenvo's own on-device AI model */
+    + `<img class="pxs-subject" src="/desk/img/pixenvo-demo-subject.webp" alt="" width="283" height="449" decoding="async">`
+    + `<div class="pxs-over"><span class="pxs-frame"></span><span class="pxs-kick">Oman Creative Week</span><span class="pxs-script">Design Week</span>`
+    + `<span class="pxs-info"><b>12 – 14 Feb 2027</b><span>Talks · Workshops · Exhibitions</span></span><span class="pxs-grain"></span></div>`
+    + `<span class="pxs-drag"></span><span class="pxs-toast"><span data-pxs-toast></span><i></i></span></div></div>`
+    + `<div class="pxs-side"><div class="pxs-panel"><h4>Adjustments <small>Subject</small></h4><div class="pxs-adj">${slider('e', 'Exposure')}${slider('c', 'Contrast')}${slider('v', 'Vibrance')}${slider('w', 'Warmth')}</div></div>`
     + `<div class="pxs-panel layers"><h4>Layers <small>Normal · 100%</small></h4><div class="pxs-layers">`
-    + `<div class="pxs-layer new" data-pxs-layer="mask"><span class="pxs-thumb mask"></span>Subject mask</div>`
-    + `<div class="pxs-layer new" data-pxs-layer="adj"><span class="pxs-thumb adj"></span>Light &amp; colour</div>`
-    + `<div class="pxs-layer on"><span class="pxs-thumb" style="background-image:url(${img}-800.webp)"></span>Background</div></div></div>`
+    + [['fx', 'fx', 'Grain &amp; light'], ['info', 'T', 'Details'], ['head', 'T', 'Design Week'], ['subject', 'cut', 'Subject + mask'], ['big', 'T', 'MUSCAT'], ['disc', 'ellipse', 'Moon'], ['fill', 'grad', 'Gradient fill']]
+      .map(([key, thumb, name]) => `<div class="pxs-layer new" data-pxs-layer="${key}"><span class="pxs-thumb ${thumb}">${thumb === 'T' ? 'T' : thumb === 'fx' ? 'fx' : ''}</span>${name}</div>`).join('')
+    + `<div class="pxs-layer on" data-pxs-layer="photo"><span class="pxs-thumb" style="background-image:url(${img}-800.webp)"></span>Photo</div></div></div>`
     + `<div class="pxs-panel history"><h4>History</h4><ol class="pxs-hist" data-pxs-hist><li>Open</li></ol></div></div></div>`
     + `<div class="pxs-status" aria-hidden="true"><span>Zoom <b>100%</b></span><span data-pxs-status>Ready</span><span>GPU <b>On</b></span></div>`
     + `<svg class="pxs-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9-7 1.6L8.6 20z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>`
     + `</figure>`
-    + `<p class="pxs-steps" aria-hidden="true"><span data-pxs-step="0">Light &amp; colour</span><span data-pxs-step="1">Before and after</span><span data-pxs-step="2">AI subject select</span><span data-pxs-step="3">Crop 4:5</span></p>`
+    + `<p class="pxs-steps" aria-hidden="true"><span data-pxs-step="0">AI cut-out</span><span data-pxs-step="1">Poster layout</span><span data-pxs-step="2">Type and mask</span><span data-pxs-step="3">Grade and effects</span><span data-pxs-step="4">Export</span></p>`
     + `</div></section>`
     + `<section class="tp-live" aria-labelledby="tp-live-h"><div class="d-wrap"><h2 class="d-sr" id="tp-live-h">Live preview</h2>`
     + `<div class="d-win tp-stage"><div class="d-win-bar"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><div class="tp-sizes" role="group" aria-label="Preview size"><button type="button" data-tp-size="laptop" aria-pressed="true">Laptop</button><button type="button" data-tp-size="tablet" aria-pressed="false">Tablet</button><button type="button" data-tp-size="phone" aria-pressed="false">Phone</button></div></div>`

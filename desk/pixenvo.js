@@ -1,32 +1,34 @@
-/* /templates/pixenvo/: plays a short, looping photo edit in the Pixenvo mock-up.
-   Every change on the photo comes from the slider values shown, applied as CSS filters. */
+/* /templates/pixenvo/: a fast, looping demo of Pixenvo turning a photo into a finished poster.
+   The cut-out was made with Pixenvo's own on-device model; everything else is live CSS on real layers. */
 (() => {
   const root = document.querySelector('[data-pxs]');
   if (!root) return;
   const $ = (s) => root.querySelector(s);
   const $$ = (s) => [...root.querySelectorAll(s)];
-  const after = $('.pxs-after'), photo = $('.pxs-photo'), wipe = $('.pxs-wipe');
-  const toast = $('.pxs-toast'), cursor = $('.pxs-cursor'), status = $('[data-pxs-status]'), hist = $('[data-pxs-hist]'), toolName = $('[data-pxs-tool]');
+  const subject = $('.pxs-subject'), art = $('.pxs-art'), stage = $('.pxs-stage'), scan = $('.pxs-scan'), drag = $('.pxs-drag');
+  const toast = $('.pxs-toast'), toastText = $('[data-pxs-toast]'), cursor = $('.pxs-cursor');
+  const status = $('[data-pxs-status]'), hist = $('[data-pxs-hist]'), toolName = $('[data-pxs-tool]'), doc = $('[data-pxs-doc]'), size = $('[data-pxs-size]');
   const tools = $$('.pxs-tools i');
   const steps = [...document.querySelectorAll('[data-pxs-step]')];
   const sign = (v, d) => (v >= 0 ? '+' : '') + v.toFixed(d);
-  /* each slider: its range either side of zero, where it ends up, and how its value reads */
   const adj = {
-    e: { name: 'Exposure', range: 2, to: .45, fmt: (v) => sign(v, 2) },
-    c: { name: 'Contrast', range: 100, to: 22, fmt: (v) => sign(v, 0) },
-    v: { name: 'Vibrance', range: 100, to: 36, fmt: (v) => sign(v, 0) },
-    w: { name: 'Warmth', range: 100, to: 18, fmt: (v) => sign(v, 0) },
+    e: { name: 'Exposure', range: 2, to: .35, fmt: (v) => sign(v, 2) },
+    c: { name: 'Contrast', range: 100, to: 28, fmt: (v) => sign(v, 0) },
+    v: { name: 'Vibrance', range: 100, to: 30, fmt: (v) => sign(v, 0) },
+    w: { name: 'Warmth', range: 100, to: 24, fmt: (v) => sign(v, 0) },
   };
   const order = ['e', 'c', 'v', 'w'];
   for (const k of order) {
     const a = adj[k];
-    a.el = $(`[data-pxs-adj="${k}"]`); a.out = a.el.querySelector('output'); a.fill = a.el.querySelector('i'); a.knob = a.el.querySelector('b'); a.v = 0;
+    a.el = $(`[data-pxs-adj="${k}"]`); a.out = a.el.querySelector('output'); a.fill = a.el.querySelector('i'); a.knob = a.el.querySelector('b'); a.v = null;
   }
   const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   const seg = (t, a, b) => ease((t - a) / (b - a));
+  const lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
   function setAdj(k, v) {
     const a = adj[k];
+    if (a.v === v) return;
     a.v = v;
     const pos = 50 + (v / a.range) * 50;
     a.out.textContent = a.fmt(v);
@@ -34,37 +36,29 @@
     a.fill.style.left = Math.min(50, pos) + '%';
     a.fill.style.width = Math.abs(pos - 50) + '%';
   }
-  /* the flat "before" look is brightness(.86) contrast(.88) saturate(.7); the sliders lift it */
-  function paint() {
-    const e = adj.e.v / adj.e.to, c = adj.c.v / adj.c.to, v = adj.v.v / adj.v.to, w = adj.w.v / adj.w.to;
-    after.style.filter = `brightness(${(.86 * (1 + .2 * e)).toFixed(3)}) contrast(${(.88 * (1 + .22 * c)).toFixed(3)}) saturate(${(.7 * (1 + .75 * v)).toFixed(3)}) sepia(${(.16 * w).toFixed(3)})`;
-  }
-  let history = '';
-  function log(list) {
-    const key = list.join('|');
-    if (key === history) return;
-    history = key;
-    hist.innerHTML = list.slice(-5).map((x) => `<li>${x}</li>`).join('');
-  }
-  let toolOn = -1;
+  const memo = {};
+  const set = (key, fn, value) => { if (memo[key] !== value) { memo[key] = value; fn(value); } };
+  const flag = (cls, on) => root.classList.toggle(cls, !!on);
+  const say = (text) => set('say', (v) => { status.textContent = v; }, text);
   function tool(i, label) {
-    if (i === toolOn && toolName.textContent === label) return;
-    toolOn = i;
-    tools.forEach((el, n) => el.classList.toggle('on', n === i));
-    toolName.textContent = label;
+    set('tool', () => tools.forEach((el, n) => el.classList.toggle('on', n === i)), i);
+    set('toolName', (v) => { toolName.textContent = v; }, label);
   }
-  const flag = (cls, on) => root.classList.toggle(cls, on);
-  const layer = (name, on) => $(`[data-pxs-layer="${name}"]`).classList.toggle('in', on);
-  let stepOn = -1;
-  function step(i) {
-    if (i === stepOn) return;
-    stepOn = i;
-    steps.forEach((el, n) => el.classList.toggle('on', n === i));
+  const step = (i) => set('step', () => steps.forEach((el, n) => el.classList.toggle('on', n === i)), i);
+  const layers = Object.fromEntries($$('[data-pxs-layer]').map((el) => [el.dataset.pxsLayer, el]));
+  function layer(shown, active) {
+    set('layers', () => { for (const [k, el] of Object.entries(layers)) if (k !== 'photo') el.classList.toggle('in', shown.includes(k)); }, shown.join());
+    set('active', () => { for (const [k, el] of Object.entries(layers)) el.classList.toggle('on', k === active); }, active);
   }
-  const say = (text) => { if (status.textContent !== text) status.textContent = text; };
-  const crop = (k) => { root.style.setProperty('--cl', (20 * k) + '%'); root.style.setProperty('--cr', (35 * k) + '%'); };
+  const log = (list) => set('hist', () => { hist.innerHTML = list.slice(-4).map((x) => `<li>${x}</li>`).join(''); }, list.join('|'));
+  function note(text, progress) {
+    if (text) set('toast', (v) => { toastText.textContent = v; }, text);
+    toast.classList.toggle('on', !!text);
+    toast.classList.toggle('prog', progress != null);
+    if (progress != null) toast.style.setProperty('--p', (progress * 100).toFixed(1) + '%');
+  }
 
-  /* the cursor eases toward a point inside the editor */
+  /* the cursor eases quickly toward a point inside the editor */
   const cur = { x: 0, y: 0, ready: false };
   function at(el, fx = .5, fy = .5) {
     const r = el.getBoundingClientRect(), o = root.getBoundingClientRect();
@@ -72,80 +66,153 @@
   }
   function aim(p, press) {
     if (!cur.ready) { cur.x = p.x; cur.y = p.y; cur.ready = true; }
-    else { cur.x += (p.x - cur.x) * .18; cur.y += (p.y - cur.y) * .18; }
+    else { cur.x += (p.x - cur.x) * .3; cur.y += (p.y - cur.y) * .3; }
     cursor.style.transform = `translate(${(cur.x - 5).toFixed(1)}px, ${(cur.y - 3).toFixed(1)}px)`;
     cursor.classList.toggle('press', !!press);
   }
 
-  const LOOP = 17;
-  function frame(t) {
-    /* 0.8s to 5.2s: light and colour, one slider after another */
-    const done = [];
-    order.forEach((k, i) => {
-      const a = .8 + i * 1.1;
-      setAdj(k, adj[k].to * seg(t, a, a + .9));
-      if (t >= a + .9) done.push(adj[k].name);
-    });
-    paint();
-    layer('adj', t >= .9);
-    layer('mask', t >= 10.6 && t < 16.6);
-    log(['Open', ...done, ...(t >= 9.6 ? ['Select subject'] : []), ...(t >= 10.6 ? ['Layer mask'] : []), ...(t >= 14.4 ? ['Crop 4:5'] : [])]);
+  /* the subject's look: colour grade, selection glow, rim light and gradient mask */
+  function look(t) {
+    const g = (k) => adj[k].v / adj[k].to;
+    let f = `brightness(${(1 + .12 * g('e')).toFixed(3)}) contrast(${(1 + .18 * g('c')).toFixed(3)}) saturate(${(1 + .25 * g('v')).toFixed(3)}) sepia(${(.18 * g('w')).toFixed(3)})`;
+    if (t >= 1.1 && t < 2.1) {
+      const pulse = .6 + .4 * Math.sin(t * 14);
+      f += ` drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 ${(6 + 6 * pulse).toFixed(1)}px rgba(26,166,166,.95))`;
+    }
+    const rim = lin(t, 5.8, 6.2);
+    if (rim > 0) f += ` drop-shadow(0 0 ${(14 * rim).toFixed(1)}px rgba(255, 196, 120, ${(.55 * rim).toFixed(2)}))`;
+    set('filter', (v) => { subject.style.filter = v; }, f);
+    const m = seg(t, 4.35, 4.9);
+    const mask = m > 0 ? `linear-gradient(180deg, #000 ${(100 - 42 * m).toFixed(1)}%, transparent ${(100 - 6 * m).toFixed(1)}%)` : 'none';
+    set('mask', (v) => { subject.style.webkitMaskImage = v; subject.style.maskImage = v; }, mask);
+  }
 
-    if (t < 5.4) {
-      step(0); tool(0, 'Adjustments');
-      flag('is-compare', false); flag('is-select', false); flag('is-crop', false); crop(0);
-      after.style.clipPath = '';
-      const i = Math.min(3, Math.max(0, Math.floor((t - .6) / 1.1)));
-      const k = order[i];
-      say(`${adj[k].name} ${adj[k].fmt(adj[k].v)}`);
-      aim(at(adj[k].knob), t > .8 + i * 1.1 && t < 1.7 + i * 1.1);
-    } else if (t < 9) {
-      /* before and after */
-      step(1); tool(0, 'Compare'); say('Before / After');
-      flag('is-compare', true);
-      const x = 50 - 32 * Math.sin(((t - 5.4) / 3.6) * Math.PI * 2) * seg(t, 5.4, 6);
-      after.style.clipPath = `inset(0 0 0 ${x.toFixed(2)}%)`;
-      wipe.style.left = x + '%';
-      aim(at(photo, x / 100, .5), t > 5.8 && t < 8.6);
-    } else if (t < 13.4) {
-      /* select the subject with AI */
-      step(2); tool(1, 'Select Subject');
-      flag('is-compare', false);
-      after.style.clipPath = '';
-      say(t < 9.6 ? 'Finding the subject… AI runs on this device' : 'Subject selected · 1 person');
-      toast.textContent = t < 9.6 ? '✦ Finding the subject…' : '✦ Subject selected with AI';
-      toast.classList.toggle('on', t > 9.1 && t < 12.6);
-      flag('is-select', t >= 9.6);
-      aim(at(photo, .45, .32), t > 9.2 && t < 9.5);
+  const LOOP = 10.9;
+  function frame(t) {
+    order.forEach((k, i) => setAdj(k, adj[k].to * seg(t, 5.05 + i * .2, 5.35 + i * .2)));
+    look(t);
+    flag('is-sel', t >= 1.1 && t < 2.1);
+    flag('is-cut', t >= 1.5);
+    flag('is-board', t >= 2.1);
+    flag('is-fill', t >= 2.6);
+    flag('is-disc', t >= 3);
+    flag('is-type', t >= 3.4);
+    flag('is-drag', t >= 4.2 && t < 5);
+    flag('is-head', t >= 6.1);
+    flag('is-info', t >= 6.45);
+    flag('is-fx', t >= 7);
+    flag('is-final', t >= 8.7);
+    flag('is-out', t >= 10.55);
+    set('doc', (v) => { doc.textContent = v; }, t >= 2.1 ? 'poster.pxv' : 'studio-team.jpg');
+    set('size', (v) => { size.textContent = v; }, t >= 2.1 ? '1080 × 1350 px' : '1400 × 788 px');
+
+    const shown = [];
+    if (t >= 1.5) shown.push('subject');
+    if (t >= 2.6) shown.push('fill');
+    if (t >= 3) shown.push('disc');
+    if (t >= 3.4) shown.push('big');
+    if (t >= 6.1) shown.push('head');
+    if (t >= 6.45) shown.push('info');
+    if (t >= 7) shown.push('fx');
+
+    const done = ['Open'];
+    if (t >= 1.1) done.push('Select subject');
+    if (t >= 1.5) done.push('Remove background');
+    if (t >= 2.1) done.push('Artboard 4:5');
+    if (t >= 2.6) done.push('Gradient fill');
+    if (t >= 3) done.push('Ellipse');
+    if (t >= 3.4) done.push('Type: MUSCAT');
+    if (t >= 4.9) done.push('Gradient mask');
+    if (t >= 6) done.push('Grade + rim light');
+    if (t >= 6.45) done.push('Type layers');
+    if (t >= 7) done.push('Grain + light leak');
+    if (t >= 8.5) done.push('Export PNG');
+    log(done);
+
+    scan.style.opacity = t >= .5 && t < 1.15 ? 1 : 0;
+    scan.style.left = (-20 + 130 * lin(t, .5, 1.1)) + '%';
+
+    if (t < 2.1) {
+      step(0);
+      if (t < .35) { tool(0, 'Move'); say('studio-team.jpg'); layer(shown, 'photo'); note(''); aim(at(art, .7, .75)); }
+      else if (t < 1.5) {
+        tool(1, 'Select Subject · AI');
+        say(t < 1.1 ? 'Finding the subject… AI runs on this device' : 'Subject selected');
+        note(t < 1.1 ? '✦ Finding the subject…' : '✦ Subject found in 0.4 s');
+        layer(shown, 'photo');
+        aim(at(subject, .55, .3), t > .4 && t < .55);
+      } else {
+        tool(7, 'Remove background');
+        say('Background removed');
+        note('✦ Background removed');
+        layer(shown, 'subject');
+        aim(at(art, .2, .3), t > 1.55 && t < 1.7);
+      }
+    } else if (t < 3.4) {
+      step(1); note('');
+      if (t < 2.6) { tool(3, 'Artboard · 4:5'); say('Artboard 1080 × 1350'); layer(shown, 'subject'); aim(at(art, 1, 1)); }
+      else if (t < 3) { tool(8, 'Gradient fill'); say('Fill · Deep teal to night'); layer(shown, 'fill'); aim(at(art, .5, .2), t < 2.75); }
+      else { tool(10, 'Ellipse'); say('Ellipse 740 × 740'); layer(shown, 'disc'); aim(at($('.pxs-disc'), .85, .85), t < 3.3); }
+    } else if (t < 5) {
+      step(2); note('');
+      if (t < 4.2) { tool(9, 'Type · Funnel Display 220 pt'); say('Type: MUSCAT behind the subject'); layer(shown, 'big'); aim(at($('.pxs-big'), .9, .9), t < 3.5); }
+      else {
+        tool(8, 'Layer mask · Gradient');
+        say('Gradient mask on Subject');
+        layer(shown, 'subject');
+        const top = 62, len = 34 * seg(t, 4.3, 4.85);
+        drag.style.top = top + '%';
+        drag.style.height = len + '%';
+        aim(at(stage, .5, (top + len) / 100), t > 4.3 && t < 4.85);
+      }
+    } else if (t < 7.6) {
+      step(3); note('');
+      if (t < 6.1) {
+        tool(0, 'Adjustments · Subject');
+        const i = Math.min(3, Math.max(0, Math.floor((t - 5.05) / .2)));
+        const k = order[i];
+        say(t < 5.8 ? `${adj[k].name} ${adj[k].fmt(adj[k].v)}` : 'Outer glow · Rim light');
+        layer(shown, 'subject');
+        aim(at(adj[k].knob), t < 5.9);
+      } else if (t < 7) {
+        tool(9, 'Type · Georgia Italic');
+        say(t < 6.45 ? 'Type: Design Week' : 'Type: 12 – 14 Feb 2027');
+        layer(shown, t < 6.45 ? 'head' : 'info');
+        aim(at($(t < 6.45 ? '.pxs-script' : '.pxs-info'), .8, .6), t < 6.2 || (t > 6.45 && t < 6.55));
+      } else {
+        tool(4, 'Effects · Grain, light leak');
+        say('Effects: grain, light leak, frame');
+        layer(shown, 'fx');
+        aim(at(art, .9, .08), t < 7.15);
+      }
     } else {
-      /* crop to 4:5 */
-      step(3); tool(3, 'Crop · 4:5');
-      flag('is-select', false); toast.classList.remove('on');
-      flag('is-crop', t < 16.4);
-      const k = seg(t, 13.6, 14.4);
-      crop(k);
-      say(t < 14.4 ? 'Crop · 4:5' : 'Cropped to 4:5');
-      aim(at(photo, 1 - .35 * k, .96), t > 13.6 && t < 14.4);
+      step(4);
+      layer(shown, '');
+      tool(0, 'Export');
+      if (t < 8.5) { say('Exporting PNG · 2160 × 2700'); note('Exporting poster.png · 2160 × 2700', lin(t, 7.65, 8.45)); }
+      else { say('Exported poster.png'); note(t < 9.7 ? '✓ Exported poster.png' : ''); }
+      aim(at(root, .985, .985));
     }
   }
 
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    /* no motion: show the finished edit, split before and after */
-    for (const k of order) setAdj(k, adj[k].to);
-    paint();
-    layer('adj', true);
-    log(['Open', ...order.map((k) => adj[k].name)]);
-    flag('is-compare', true);
-    after.style.clipPath = 'inset(0 0 0 50%)';
-    wipe.style.left = '50%';
-    say('Before / After');
+    /* no motion: show the finished poster */
+    root.classList.add('no-anim');
+    frame(10);
     return;
   }
 
   let start = 0, last = 0, running = false, visible = false, raf = 0;
   function tick(now) {
-    last = ((now - start) / 1000) % LOOP;
-    frame(last);
+    const t = ((now - start) / 1000) % LOOP;
+    if (t < last) {
+      /* back to the start of the loop: jump there without animating backwards */
+      root.classList.add('no-anim');
+      frame(t);
+      void root.offsetWidth;
+      requestAnimationFrame(() => root.classList.remove('no-anim'));
+    } else frame(t);
+    last = t;
     raf = requestAnimationFrame(tick);
   }
   /* only play while the editor is on screen and the tab is open */
