@@ -79,11 +79,9 @@
       const pulse = .6 + .4 * Math.sin(t * 14);
       f += ` drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 ${(6 + 6 * pulse).toFixed(1)}px rgba(26,166,166,.95))`;
     }
-    const rim = lin(t, 5.8, 6.2);
-    if (rim > 0) f += ` drop-shadow(0 0 ${(14 * rim).toFixed(1)}px rgba(255, 196, 120, ${(.55 * rim).toFixed(2)}))`;
     set('filter', (v) => { subject.style.filter = v; }, f);
     const m = seg(t, 4.35, 4.9);
-    const mask = m > 0 ? `linear-gradient(180deg, #000 ${(100 - 42 * m).toFixed(1)}%, transparent ${(100 - 6 * m).toFixed(1)}%)` : 'none';
+    const mask = m > 0 ? `linear-gradient(180deg, #000 ${(100 - 30 * m).toFixed(1)}%, transparent ${(100 - 1 * m).toFixed(1)}%)` : 'none';
     set('mask', (v) => { subject.style.webkitMaskImage = v; subject.style.maskImage = v; }, mask);
   }
 
@@ -95,11 +93,12 @@
     flag('is-cut', t >= 1.5);
     flag('is-board', t >= 2.1);
     flag('is-fill', t >= 2.6);
-    flag('is-disc', t >= 3);
+    flag('is-arch', t >= 3);
     flag('is-type', t >= 3.4);
     flag('is-drag', t >= 4.2 && t < 5);
     flag('is-head', t >= 6.1);
     flag('is-info', t >= 6.45);
+    flag('is-badge', t >= 6.75);
     flag('is-fx', t >= 7);
     flag('is-final', t >= 8.7);
     flag('is-out', t >= 10.55);
@@ -109,23 +108,25 @@
     const shown = [];
     if (t >= 1.5) shown.push('subject');
     if (t >= 2.6) shown.push('fill');
-    if (t >= 3) shown.push('disc');
+    if (t >= 3) shown.push('arch');
     if (t >= 3.4) shown.push('big');
     if (t >= 6.1) shown.push('head');
     if (t >= 6.45) shown.push('info');
+    if (t >= 6.75) shown.push('badge');
     if (t >= 7) shown.push('fx');
 
     const done = ['Open'];
     if (t >= 1.1) done.push('Select subject');
     if (t >= 1.5) done.push('Remove background');
     if (t >= 2.1) done.push('Artboard 4:5');
-    if (t >= 2.6) done.push('Gradient fill');
-    if (t >= 3) done.push('Ellipse');
-    if (t >= 3.4) done.push('Type: MUSCAT');
+    if (t >= 2.6) done.push('Paper fill');
+    if (t >= 3) done.push('Arch');
+    if (t >= 3.4) done.push('Type: 07 outline');
     if (t >= 4.9) done.push('Gradient mask');
-    if (t >= 6) done.push('Grade + rim light');
+    if (t >= 6) done.push('Colour grade');
     if (t >= 6.45) done.push('Type layers');
-    if (t >= 7) done.push('Grain + light leak');
+    if (t >= 6.75) done.push('Text on path');
+    if (t >= 7) done.push('Paper grain');
     if (t >= 8.5) done.push('Export PNG');
     log(done);
 
@@ -151,11 +152,11 @@
     } else if (t < 3.4) {
       step(1); note('');
       if (t < 2.6) { tool(3, 'Artboard · 4:5'); say('Artboard 1080 × 1350'); layer(shown, 'subject'); aim(at(art, 1, 1)); }
-      else if (t < 3) { tool(8, 'Gradient fill'); say('Fill · Deep teal to night'); layer(shown, 'fill'); aim(at(art, .5, .2), t < 2.75); }
-      else { tool(10, 'Ellipse'); say('Ellipse 740 × 740'); layer(shown, 'disc'); aim(at($('.pxs-disc'), .85, .85), t < 3.3); }
+      else if (t < 3) { tool(8, 'Fill'); say('Fill · Warm paper #E9E0CF'); layer(shown, 'fill'); aim(at(art, .5, .2), t < 2.75); }
+      else { tool(10, 'Shape · Arch'); say('Arch 712 × 770 · Deep teal'); layer(shown, 'arch'); aim(at($('.pxs-arch'), .5, 0), t < 3.3); }
     } else if (t < 5) {
       step(2); note('');
-      if (t < 4.2) { tool(9, 'Type · Funnel Display 220 pt'); say('Type: MUSCAT behind the subject'); layer(shown, 'big'); aim(at($('.pxs-big'), .9, .9), t < 3.5); }
+      if (t < 4.2) { tool(9, 'Type · Funnel Display 480 pt · Outline'); say('Type: 07, behind the subject'); layer(shown, 'big'); aim(at($('.pxs-big'), .85, .8), t < 3.5); }
       else {
         tool(8, 'Layer mask · Gradient');
         say('Gradient mask on Subject');
@@ -171,17 +172,18 @@
         tool(0, 'Adjustments · Subject');
         const i = Math.min(3, Math.max(0, Math.floor((t - 5.05) / .2)));
         const k = order[i];
-        say(t < 5.8 ? `${adj[k].name} ${adj[k].fmt(adj[k].v)}` : 'Outer glow · Rim light');
+        say(t < 5.8 ? `${adj[k].name} ${adj[k].fmt(adj[k].v)}` : 'Colour grade applied');
         layer(shown, 'subject');
         aim(at(adj[k].knob), t < 5.9);
       } else if (t < 7) {
-        tool(9, 'Type · Georgia Italic');
-        say(t < 6.45 ? 'Type: Design Week' : 'Type: 12 – 14 Feb 2027');
-        layer(shown, t < 6.45 ? 'head' : 'info');
-        aim(at($(t < 6.45 ? '.pxs-script' : '.pxs-info'), .8, .6), t < 6.2 || (t > 6.45 && t < 6.55));
+        const badge = t >= 6.75;
+        tool(badge ? 10 : 9, badge ? 'Type on a path' : 'Type · Funnel Display 180 pt');
+        say(badge ? 'Badge: Free entry' : t < 6.45 ? 'Type: Muscat' : 'Type: Geist Mono details');
+        layer(shown, badge ? 'badge' : t < 6.45 ? 'head' : 'info');
+        aim(at($(badge ? '.pxs-badge' : t < 6.45 ? '.pxs-title' : '.pxs-foot'), .8, .6), t < 6.2 || (t > 6.45 && t < 6.55) || (t > 6.75 && t < 6.85));
       } else {
-        tool(4, 'Effects · Grain, light leak');
-        say('Effects: grain, light leak, frame');
+        tool(4, 'Effects · Paper grain');
+        say('Effects: paper grain, vignette');
         layer(shown, 'fx');
         aim(at(art, .9, .08), t < 7.15);
       }

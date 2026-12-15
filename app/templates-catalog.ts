@@ -1009,16 +1009,20 @@ function pixenvoDetail() {
     + `<div class="pxs-body" aria-hidden="true"><div class="pxs-tools">${tools.map((d, i) => `<i${i === 0 ? ' class="on"' : ''}><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i>`).join('')}</div>`
     + `<div class="pxs-canvas"><div class="pxs-stage">`
     /* the artboard: photo, then the poster's background layers */
-    + `<div class="pxs-art"><span class="pxs-fill"></span>${photo('pxs-bg')}<span class="pxs-disc"></span>`
-    + `<span class="pxs-big">${'MUSCAT'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span><span class="pxs-scan"></span></div>`
+    + `<div class="pxs-art"><span class="pxs-fill"></span>${photo('pxs-bg')}<span class="pxs-arch"></span>`
+    + `<span class="pxs-big">${'07'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span><span class="pxs-scan"></span></div>`
     /* the cut-out subject, made with Pixenvo's own on-device AI model */
     + `<img class="pxs-subject" src="/desk/img/pixenvo-demo-subject.webp" alt="" width="283" height="449" decoding="async">`
-    + `<div class="pxs-over"><span class="pxs-frame"></span><span class="pxs-kick">Oman Creative Week</span><span class="pxs-script">Design Week</span>`
-    + `<span class="pxs-info"><b>12 – 14 Feb 2027</b><span>Talks · Workshops · Exhibitions</span></span><span class="pxs-grain"></span></div>`
+    + `<div class="pxs-over"><span class="pxs-bar"><b>Nº 07</b><b>Oman Creative Week</b><b>MMXXVII</b></span>`
+    + `<span class="pxs-side-l">Talks — Workshops — Exhibitions</span><span class="pxs-side-r">12 — 14 February 2027</span>`
+    + `<span class="pxs-title">${'Muscat'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span>`
+    + `<span class="pxs-foot"><b>Design Week</b><b>Muttrah, Oman</b></span>`
+    + `<span class="pxs-badge"><svg viewBox="0 0 100 100"><defs><path id="pxs-ring" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text><textPath href="#pxs-ring" textLength="236" lengthAdjust="spacing">FREE ENTRY · REGISTER EARLY · </textPath></text><path d="M50 38l3 9h9l-7 6 3 9-8-5-8 5 3-9-7-6h9z"/></svg></span>`
+    + `<span class="pxs-grain"></span></div>`
     + `<span class="pxs-drag"></span><span class="pxs-toast"><span data-pxs-toast></span><i></i></span></div></div>`
     + `<div class="pxs-side"><div class="pxs-panel"><h4>Adjustments <small>Subject</small></h4><div class="pxs-adj">${slider('e', 'Exposure')}${slider('c', 'Contrast')}${slider('v', 'Vibrance')}${slider('w', 'Warmth')}</div></div>`
     + `<div class="pxs-panel layers"><h4>Layers <small>Normal · 100%</small></h4><div class="pxs-layers">`
-    + [['fx', 'fx', 'Grain &amp; light'], ['info', 'T', 'Details'], ['head', 'T', 'Design Week'], ['subject', 'cut', 'Subject + mask'], ['big', 'T', 'MUSCAT'], ['disc', 'ellipse', 'Moon'], ['fill', 'grad', 'Gradient fill']]
+    + [['fx', 'fx', 'Paper grain'], ['badge', 'badge', 'Badge'], ['info', 'T', 'Details'], ['head', 'T', 'Muscat'], ['subject', 'cut', 'Subject + mask'], ['big', 'T', '07 outline'], ['arch', 'arch', 'Arch'], ['fill', 'paper', 'Paper']]
       .map(([key, thumb, name]) => `<div class="pxs-layer new" data-pxs-layer="${key}"><span class="pxs-thumb ${thumb}">${thumb === 'T' ? 'T' : thumb === 'fx' ? 'fx' : ''}</span>${name}</div>`).join('')
     + `<div class="pxs-layer on" data-pxs-layer="photo"><span class="pxs-thumb" style="background-image:url(${img}-800.webp)"></span>Photo</div></div></div>`
     + `<div class="pxs-panel history"><h4>History</h4><ol class="pxs-hist" data-pxs-hist><li>Open</li></ol></div></div></div>`
