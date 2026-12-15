@@ -4,6 +4,31 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+  // Pixenvo's Install app button: Chrome and Edge 158+ install it straight from here (Web Install
+  // API); other browsers open Pixenvo, which shows its own install button (pixenvo/install.js)
+  const pxv = $('[data-pxv-install]');
+  if (pxv) {
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+    if (!('install' in navigator) && !('onbeforeinstallprompt' in window)) {
+      // Safari and Firefox: no install prompt to offer, so the note explains how instead
+      const note = $('[data-pxv-note]');
+      if (note && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && !standalone) note.textContent = 'On Safari, open Pixenvo, then choose Share › Add to Home Screen or Add to Dock. Chrome and Edge can install it in one click.';
+    }
+    pxv.addEventListener('click', async (event) => {
+      if (!('install' in navigator)) return;
+      event.preventDefault();
+      const label = pxv.textContent;
+      try {
+        pxv.textContent = 'Installing…';
+        await navigator.install({ manifest: `${location.origin}/pixenvo/manifest.webmanifest`, manifestId: `${location.origin}/pixenvo/` });
+        pxv.textContent = 'Installed';
+      } catch (error) {
+        pxv.textContent = label;
+        if (error?.name !== 'AbortError') location.href = pxv.href;
+      }
+    });
+  }
+
   // gallery filters: one type, one business and one style at a time
   const grid = $('[data-tp-grid]');
   if (grid) {
