@@ -77,6 +77,8 @@ html[data-theme="dark"] .tp-filter button[aria-pressed="true"] i { background: r
 .tp-pxv-install .d-i { width: 18px; height: 18px; }
 .tp-how .tp-pxv-install { margin-top: 6px; }
 .tp-pxv-foot .tp-pxv-install { flex: 1 0 100%; justify-content: center; }
+.tp-pxv-name { display: flex; align-items: center; gap: 10px; }
+.tp-pxv-name img { flex: none; width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 3px 8px -3px rgba(13, 17, 34, .45); }
 .tp-pxv-install:hover { box-shadow: 0 6px 0 #0f7474; }
 .tp-card-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding: 14px 20px 20px; }
 .tp-more { display: inline-flex; align-items: center; gap: 6px; color: var(--cobalt-ink); font-weight: 600; font-size: 14px; }
