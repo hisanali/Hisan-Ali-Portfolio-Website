@@ -951,16 +951,53 @@ function card(template: Template, index: number) {
    card: it opens Pixenvo itself (served from /pixenvo/) and has no detail page. It is not in `templates`, so counts stay
    the same, but it carries type, business and style so the filters treat it like the others. */
 const pixenvoUrl = '/pixenvo/';
-const pixenvoFeatures = ['Layers with blend modes, opacity and masks', 'Brushes, selections, text and shapes', 'Adjustments, filters and full undo history', 'AI tools: remove backgrounds, upscale photos, find faces and depth', 'Opens JPEG, PNG, WebP, TIFF, PSD and camera RAW'];
+const pixenvo = {
+  line: 'A pro photo editor that opens in your browser: layers, brushes, adjustments and AI tools, with nothing to download.',
+  text: 'A layer-based photo editor that feels like the desktop apps designers know, with layers, brushes, adjustments and AI tools. It opens straight in the browser, installs as an app in Chrome and Edge, and your photos never leave your computer.',
+  tags: ['Free', 'Layers', 'AI tools', 'Installs as an app'],
+  features: ['Layers with blend modes, opacity, masks and groups', 'Brushes, eraser, clone stamp and healing tools', 'Selections: marquee, lasso, magic wand and select subject', 'Editable adjustment layers: brightness, levels, curves, exposure, vibrance, hue and saturation', 'Text, shapes and paths', 'AI on your own computer: remove backgrounds, upscale 2x or 4x, find faces and depth', 'Opens JPEG, PNG, WebP, TIFF, PSD and camera RAW', 'Full history with snapshots, and a command palette (Ctrl+K)', 'Installs as an app in Chrome and Edge; photos never leave your computer'],
+  sections: ['Tools', 'Layers', 'Adjustments', 'History', 'AI tools'],
+  palette: [['#1e1e1e', 'Canvas'], ['#2b2b2b', 'Panels'], ['#1aa6a6', 'Pixenvo teal'], ['#3b82f6', 'Action blue']] as [string, string][],
+  fonts: [['Inter', 'The interface']] as [string, string][],
+};
+const installIcon = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const installNote = 'Works in Chrome or Edge. Click Install in the address bar to add it to your computer.';
+/* the gallery card, the same shape as every other card: picture, line, swatches, tags, two links */
 function pixenvoCard() {
-  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#2a2a2a;--tink:#1aa6a6">`
-    + `<a class="tp-card-img" href="${pixenvoUrl}" tabindex="-1" aria-hidden="true"><img src="/desk/img/device-pixenvo.webp" srcset="/desk/img/device-pixenvo-480.webp 480w, /desk/img/device-pixenvo.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
-    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small>`
-    + `<div class="tp-pxv-head"><img class="tp-pxv-icon" src="/pixenvo/icons/icon-128.png" alt="" width="56" height="56" decoding="async"><h3><a href="${pixenvoUrl}" translate="no">Pixenvo, a pro photo editor in your browser</a></h3></div>`
-    + `<p>A layer-based photo editor that opens straight in the browser. Nothing to download, no account, and your photos never leave your computer.</p>`
-    + `<ul class="tp-pxv-list">${pixenvoFeatures.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
-    + `<p class="tp-pxv-note" data-pxv-note>Works in Chrome or Edge. Click Install in the address bar to add it to your computer.</p></div>`
-    + `<div class="tp-card-foot"><a class="d-btn d-btn-ink d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>Install app</a></div></article>`;
+  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#f7f4e5;--tink:#1aa6a6">`
+    + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/device-pixenvo.webp" srcset="/desk/img/device-pixenvo-480.webp 480w, /desk/img/device-pixenvo.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
+    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><h3><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><p>${esc(pixenvo.line)}</p>`
+    + `<span class="tp-swatches" aria-hidden="true">${pixenvo.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span>`
+    + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
+    + `<div class="tp-card-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div></article>`;
+}
+/* /templates/pixenvo/: the same layout as a template's detail page, with Open and Install in
+   place of Start with this style, and Pixenvo itself in the live preview */
+function pixenvoDetail() {
+  const others = templates.slice(0, 3);
+  return `<section class="tp-hero"><div class="d-wrap">`
+    + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
+    + `<div class="tp-hero-in"><div><span class="d-tag d-mono"><i></i>Photo editor · Runs in your browser</span>`
+    + `<div class="tp-pxv-title"><img class="tp-pxv-icon" src="/pixenvo/icons/icon-256.png" alt="" width="88" height="88" decoding="async"><h1 class="tp-h1">Pixenvo, a pro photo editor in your browser</h1></div>`
+    + `<p class="d-lede">${esc(pixenvo.text)}</p>`
+    + `<div class="tp-cta"><a class="d-btn d-btn-ink" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
+    + `<p class="tp-note" data-pxv-note>${installNote}</p></div></div></div></section>`
+    + `<section class="tp-live" aria-labelledby="tp-live-h"><div class="d-wrap"><h2 class="d-sr" id="tp-live-h">Live preview</h2>`
+    + `<div class="d-win tp-stage"><div class="d-win-bar"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><div class="tp-sizes" role="group" aria-label="Preview size"><button type="button" data-tp-size="laptop" aria-pressed="true">Laptop</button><button type="button" data-tp-size="tablet" aria-pressed="false">Tablet</button><button type="button" data-tp-size="phone" aria-pressed="false">Phone</button></div></div>`
+    + `<div class="tp-frame" data-tp-frame data-size="laptop"><div class="tp-screen"><iframe src="${pixenvoUrl}" title="Pixenvo, live preview" loading="lazy"></iframe></div><noscript><p class="tp-noscript"><a href="${pixenvoUrl}">Open Pixenvo</a></p></noscript></div></div>`
+    + `</div></section>`
+    + `<section class="tp-sec" aria-labelledby="tp-in-h"><div class="d-wrap tp-facts">`
+    + `<div><h2 class="d-h2" id="tp-in-h">What’s <em>inside.</em></h2><ul class="tp-list">${pixenvo.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>`
+    + `<div class="tp-side"><div class="tp-box"><h3 class="d-mono">Panels</h3><ol>${pixenvo.sections.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`
+    + `<div class="tp-box"><h3 class="d-mono">Colours</h3><ul class="tp-pal">${pixenvo.palette.map(([hex, name]) => `<li><i style="background:${hex}"></i><span>${esc(name)}<small>${hex}</small></span></li>`).join('')}</ul></div>`
+    + `<div class="tp-box"><h3 class="d-mono">Fonts</h3><ul class="tp-fonts">${pixenvo.fonts.map(([font, role]) => `<li><b>${esc(font)}</b><span>${esc(role)}</span></li>`).join('')}</ul></div></div>`
+    + `</div></section>`
+    + `<section class="tp-sec tp-how" aria-labelledby="tp-how-h"><div class="d-wrap"><h2 class="d-h2" id="tp-how-h">Add it to <em>your computer.</em></h2><ol class="tp-steps">`
+    + `<li><span class="d-mono">01</span><b>Open it in Chrome or Edge</b><p>Pixenvo works straight away in the browser. Nothing to download and no account.</p></li>`
+    + `<li><span class="d-mono">02</span><b>Press Install app</b><p>Or click Install in the address bar. It gets its own window, icon and place in your apps.</p></li>`
+    + `<li><span class="d-mono">03</span><b>Edit privately</b><p>Photos stay on your computer. The AI tools run there too, so nothing is uploaded.</p></li></ol>`
+    + `<a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></section>`
+    + `<section class="tp-sec" aria-labelledby="tp-more-h"><div class="d-wrap"><div class="d-head"><div><span class="d-mono tp-kick">More to explore</span><h2 class="d-h2" id="tp-more-h">Other <em>apps and styles.</em></h2></div><p><a href="/templates/">See all ${templates.length} templates</a></p></div><div class="tp-grid">${others.map((t) => card(t, 9)).join('')}</div></div></section>`;
 }
 
 function filterRow() {
@@ -974,6 +1011,7 @@ function filterRow() {
 
 function detail(pathname: string) {
   const slug = pathname.split('/').filter(Boolean)[1];
+  if (slug === 'pixenvo') return pixenvoDetail();
   const template = templates.find((t) => t.slug === slug);
   if (!template) return '';
   /* three other templates, starting after this one, so each detail page suggests a different mix */
