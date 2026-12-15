@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const VERSION = '1.0.0';
+const VERSION = '1.2.0';
 const argv = process.argv.slice(2);
 const argVal = (name, def) => { const i = argv.indexOf(name); return i >= 0 && argv[i + 1] ? argv[i + 1] : def; };
 const PORT = Number(argVal('--port', process.env.PIXENVO_PORT || 7457));
@@ -51,7 +51,8 @@ function wsControl(sock, op, payload = Buffer.alloc(0)) { sock.write(Buffer.conc
 function attach(sock, origin) {
   let buf = Buffer.alloc(0); let parts = [];
   const me = { sock, origin };
-  if (app) { try { app.sock.end(); } catch { /* */ } }
+  // the newest window takes over; the old one is told so and waits until it is focused again
+  if (app) { try { wsSend(app.sock, JSON.stringify({ type: 'replaced' })); app.sock.end(); } catch { /* */ } }
   app = me;
   log(`Pixenvo connected from ${origin || 'unknown origin'}`);
   sock.on('data', (chunk) => {
@@ -80,6 +81,7 @@ function attach(sock, origin) {
 
 function onAppMessage(me, text) {
   let msg; try { msg = JSON.parse(text); } catch { return; }
+  if (msg.type === 'progress') { if (progressToken != null && !SERVE_ONLY) notify('notifications/progress', { progressToken, progress: msg.pct == null ? 0 : Math.round(msg.pct * 100), total: 100, ...(msg.label ? { message: String(msg.label) } : {}) }); return; }
   if (msg.type === 'hello') { wsSend(me.sock, JSON.stringify({ type: 'welcome', client: clientName || 'AI agent', helper: VERSION })); return; }
   const p = pending.get(msg.id); if (!p) return;
   pending.delete(msg.id); clearTimeout(p.timer);
@@ -153,6 +155,8 @@ listen();
 
 // ---------- MCP (JSON-RPC 2.0 over stdio, one message per line) ----------
 let clientName = null;
+let progressToken = null; let activeCall = null;
+function notify(method, params) { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', method, params }) + '\n'); }
 const TOOLS = [
   { name: 'pixenvo_get_document', description: 'Open documents and the active document: size, resolution, bit depth, and every layer (bottom to top) with id, name, kind, visibility, opacity, blend mode, position, and text content and font for text layers. Call this first.', inputSchema: { type: 'object', properties: {} } },
   { name: 'pixenvo_api_reference', description: 'The Pixenvo scripting API reference (app, app.doc, layers, text, shapes, smart objects, styles, export). Read it before writing scripts.', inputSchema: { type: 'object', properties: {} } },
@@ -161,8 +165,12 @@ const TOOLS = [
   { name: 'pixenvo_list_commands', description: 'Menu commands that pixenvo_run_command can run (filters, adjustments, AI tools, image and layer operations). Use filter to search.', inputSchema: { type: 'object', properties: { filter: { type: 'string' } } } },
   { name: 'pixenvo_run_command', description: 'Run a menu command by id, as if chosen from the menu. Commands ending in … open a window for the person to finish.', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
   { name: 'pixenvo_open_file', description: 'Open a local file in Pixenvo (PNG, JPEG, WebP, PSD, camera raw and more) as a new document, or place it into the active document as a layer.', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Absolute path on this computer' }, as_layer: { type: 'boolean' } }, required: ['path'] } },
-  { name: 'pixenvo_export', description: 'Save the active document to a local file. Format from the extension: .png, .jpg, .webp, or .psd (layered, editable text and smart objects).', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Absolute path to write' }, quality: { type: 'number', description: '0 to 1 for JPEG/WebP, default 0.92' } }, required: ['path'] } },
+  { name: 'pixenvo_export', description: 'Save the active document to a local file. Format from the extension: .png, .jpg, .webp, .psd (layered, editable text and smart objects) or .pixenvo (the native, fully editable project).', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Absolute path to write' }, quality: { type: 'number', description: '0 to 1 for JPEG/WebP, default 0.92' } }, required: ['path'] } },
   { name: 'pixenvo_switch_document', description: 'Make another open document active, by id from pixenvo_get_document.', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'pixenvo_variables', description: 'Design variables in the active document: {{name}} tokens in text, smart objects named @name (pictures: give a URL, data URL or local file path), layers named %name (colors). Without values it lists them; with values it fills them in (one undo step).', inputSchema: { type: 'object', properties: { values: { type: 'object', additionalProperties: { type: 'string' } } } } },
+  { name: 'pixenvo_timelapse', description: 'Record a time-lapse of the editing: action start, stop, status, or export (writes an MP4/WebM video to path).', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'stop', 'status', 'export'] }, path: { type: 'string' }, fps: { type: 'number' } }, required: ['action'] } },
+  { name: 'pixenvo_history', description: 'The AI action history: the last scripts agents ran in Pixenvo (name, time, ok, error, code). Use it to replay or adjust earlier steps.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'pixenvo_cancel', description: 'Ask the script that is running in Pixenvo to stop (scripts check app.cancelled / app.checkCancel()).', inputSchema: { type: 'object', properties: {} } },
 ];
 
 const text = (v) => ({ content: [{ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, null, 2) }] });
@@ -184,12 +192,23 @@ async function runTool(name, a) {
     }
     case 'pixenvo_export': {
       const p = path.resolve(String(a.path)); const ext = path.extname(p).slice(1).toLowerCase() || 'png';
-      if (!['png', 'jpg', 'jpeg', 'webp', 'psd'].includes(ext)) throw new Error('Use a .png, .jpg, .webp or .psd path');
+      if (!['png', 'jpg', 'jpeg', 'webp', 'psd', 'pixenvo'].includes(ext)) throw new Error('Use a .png, .jpg, .webp, .psd or .pixenvo path');
       const r = await call('export', { format: ext, quality: a.quality });
       const buf = Buffer.from(r.data, 'base64'); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, buf);
       return text(`Saved ${p} (${(buf.length / 1024).toFixed(0)} KB)`);
     }
     case 'pixenvo_switch_document': return text(await call('switchDocument', { id: a.id }));
+    case 'pixenvo_variables': {
+      const values = a.values ? { ...a.values } : null;
+      if (values) for (const [k, v] of Object.entries(values)) if (typeof v === 'string' && /^(\/|~\/|[A-Za-z]:\\)/.test(v) && fs.existsSync(path.resolve(v.replace(/^~/, os.homedir())))) { const f = path.resolve(v.replace(/^~/, os.homedir())); const ext = path.extname(f).slice(1).toLowerCase(); values[k] = `data:image/${ext === 'jpg' ? 'jpeg' : ext || 'png'};base64,${fs.readFileSync(f).toString('base64')}`; }
+      return text(await call('variables', values ? { values } : {}));
+    }
+    case 'pixenvo_timelapse': {
+      if (a.action === 'export') { if (!a.path) throw new Error('Give path for the video'); const r = await call('timelapse', { action: 'export', fps: a.fps }); let p = path.resolve(String(a.path)); const want = r.mimeType.includes('mp4') ? '.mp4' : '.webm'; if (path.extname(p).toLowerCase() !== want) p = p.replace(/\.[^./\\]*$/, '') + want; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.from(r.data, 'base64')); return text(`Saved ${p}`); }
+      return text(await call('timelapse', { action: a.action }));
+    }
+    case 'pixenvo_history': return text(await call('history'));
+    case 'pixenvo_cancel': return text(await call('cancel', {}, 10000));
     default: throw new Error(`Unknown tool ${name}`);
   }
 }
@@ -197,18 +216,22 @@ async function runTool(name, a) {
 function reply(id, result, error) { process.stdout.write(JSON.stringify(error ? { jsonrpc: '2.0', id, error } : { jsonrpc: '2.0', id, result }) + '\n'); }
 async function onRpc(m) {
   const { id, method, params = {} } = m;
+  if (method === 'notifications/cancelled') { if (params.requestId === activeCall) { if (owner && app) wsSend(app.sock, JSON.stringify({ type: 'cancel' })); else call('cancel', {}, 10000).catch(() => {}); } return; }
   if (id === undefined || id === null) return; // notification
   try {
     if (method === 'initialize') {
       const ci = params.clientInfo || {}; clientName = ci.name ? String(ci.name).replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : null;
       reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'pixenvo', version: VERSION },
-        instructions: 'Controls Pixenvo, a photo editor running in the user\'s browser. Start with pixenvo_get_document; read pixenvo_api_reference before scripting; check your work with pixenvo_screenshot. Each script is one undo step.' });
+        instructions: 'Controls Pixenvo, a photo editor running in the user\'s browser. Start with pixenvo_get_document; read pixenvo_api_reference before scripting (brush painting, masks, adjustment layers, perspective, variables, batch, progress); check your work with pixenvo_screenshot. Each script is one undo step and is kept in the AI action history. For long loops call app.progress(fraction, label) and app.checkCancel().' });
       if (app) wsSend(app.sock, JSON.stringify({ type: 'welcome', client: clientName || 'AI agent', helper: VERSION }));
     } else if (method === 'ping') reply(id, {});
     else if (method === 'tools/list') reply(id, { tools: TOOLS });
     else if (method === 'tools/call') {
+      const mine = params.name !== 'pixenvo_cancel';
+      if (mine) { activeCall = id; progressToken = params._meta && params._meta.progressToken != null ? params._meta.progressToken : null; }
       try { reply(id, await runTool(params.name, params.arguments || {})); }
       catch (e) { reply(id, { content: [{ type: 'text', text: e.message }], isError: true }); }
+      finally { if (mine && activeCall === id) { activeCall = null; progressToken = null; } }
     } else if (method === 'resources/list') reply(id, { resources: [] });
     else if (method === 'prompts/list') reply(id, { prompts: [] });
     else reply(id, null, { code: -32601, message: `Method not found: ${method}` });
