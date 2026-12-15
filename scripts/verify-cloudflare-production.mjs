@@ -55,11 +55,18 @@ assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play 
 assert(playHtml.includes('href="/empire-street/"'), 'Play hub is missing Empire Street');
 const empireScript = (await readFile('.vercel/site-static/empire-street/index.html', 'utf8')).match(/src="\.\/(assets\/[^"]+\.js)"/)?.[1];
 assert(empireScript && (await fetch(`https://hisanali.com/empire-street/${empireScript}`)).ok, 'Empire Street game script is not live');
-for (const [path, marker] of [['work/', 'device-scoot.webp'], ['work/', 'id="bella-bathwares"'], ['work/', 'id="bella-results"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'staff-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
+for (const [path, marker] of [['work/', 'device-scoot.webp'], ['work/', 'id="bella-bathwares"'], ['work/', 'href="/work/oman-national-day/"'], ['work/', 'id="app-kanakku"'], ['work/', 'kanakku-app.webp'], ['work/', 'staff-app.webp'], ['work/', 'id="site-tideworn"'], ['services/', 'data-sv-add'], ['about/', 'a-beliefs'], ['contact/', 'data-ct-composer']]) {
   const page = await fetch(`https://hisanali.com/${path}`);
   assert(page.ok, `/${path} returned ${page.status}`);
   const html = await page.text();
+  if (path === 'work/') assert(!html.includes('id="bella-results"'), 'Retired campaign results returned to Work');
   assert(html.includes('/desk/pages.css') && html.includes(marker), `/${path} is not on the Open Desk page system`);
+}
+for (const prefix of ['', 'ar/']) {
+  const url = 'https://hisanali.com/' + prefix + 'work/oman-national-day/';
+  const project = await fetch(url);
+  const body = await project.text();
+  assert(project.ok && body.includes('muscat.jpg') && !/bella|بيلا/i.test(body), 'Check the independent National Day project at ' + url);
 }
 const insights = await fetch('https://hisanali.com/blog/');
 assert(insights.ok, `Insights hub returned ${insights.status}`);
