@@ -964,12 +964,12 @@ const installIcon = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><pa
 const installNote = 'Works in Chrome or Edge. Click Install in the address bar to add it to your computer.';
 /* the gallery card, the same shape as every other card: picture, line, swatches, tags, two links */
 function pixenvoCard() {
-  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#f7f4e5;--tink:#1aa6a6">`
-    + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/device-pixenvo.webp" srcset="/desk/img/device-pixenvo-480.webp 480w, /desk/img/device-pixenvo.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
+  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#0d1b21;--tink:#1aa6a6">`
+    + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/pixenvo-hero.webp" srcset="/desk/img/pixenvo-hero-480.webp 480w, /desk/img/pixenvo-hero.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
     + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><h3><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><p>${esc(pixenvo.line)}</p>`
     + `<span class="tp-swatches" aria-hidden="true">${pixenvo.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span>`
     + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
-    + `<div class="tp-card-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div></article>`;
+    + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div></article>`;
 }
 /* /templates/pixenvo/: the same layout as a template's detail page, with Open and Install in
    place of Start with this style, and Pixenvo itself in the live preview */
