@@ -435,6 +435,9 @@ export function applyDeskShell(html: string, pathname: string) {
   const arabicTwin = arabic ? '' : (html.match(/<link rel="alternate" hreflang="ar" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || (pathname === '/' ? '/ar/' : pathname + '?lang=ar'));
   let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname, arabicTwin), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
+  if (pathname === '/work/oman-national-day/' || pathname === '/ar/work/oman-national-day/') {
+    page = page.replace(/<a href="\/work\/(?:\?lang=ar)?#bella-bathwares">.*?<\/a>/g, '');
+  }
   page = fill(page, 'footer', `${arabic ? deskFooterAr : deskFooter}${deskScript}`, (source, block) => source.replace('</body>', () => `${block}</body>`));
   return ensureTracking(fillRecent(fillInsights(fillBuilds(fillPlay(fillTemplates(fillTools(page, pathname), pathname))))));
 }

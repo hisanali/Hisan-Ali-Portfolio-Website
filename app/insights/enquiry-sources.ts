@@ -56,7 +56,9 @@ register('work', 'showroom-staff-app', 'Showroom staff app', '/work/showroom-sta
 register(
   'work',
   'bella-oman-national-day',
-  'Bella Oman National Day',
+  'Oman National Day concept',
+  '/work/oman-national-day/',
+  '/ar/work/oman-national-day/',
   '/work/bella-oman-national-day/',
   '/ar/work/bella-oman-national-day/',
 );

@@ -1,0 +1,34 @@
+.nd {padding-block:clamp(30px,5vw,80px) 90px; font-size:clamp(17px,1.4vw,20px);line-height:1.65}
+.nd article {max-width:1240px}
+.nd :is(h1,h2,h3,p,figure) {margin:0}
+.nd :is(h1,h2) {font-family:var(--f-display,var(--f-body));font-weight:750;line-height:1.05;letter-spacing:-.045em;text-wrap:balance}
+.nd h1 {font-size:clamp(46px,6.1vw,90px)}
+.nd h1 em {color:#c44422;font-family:Georgia,serif;font-weight:400}
+[data-theme=dark] .nd h1 em {color:#ffa88b}
+.nd h2 {font-size:clamp(32px,3.4vw,50px)}
+.nd h3 {font-size:1.23em;line-height:1.4}
+.nd p + p,.nd h3 + p,.nd h2 + p {margin-block-start:.8em}
+.nd p + h3 {margin-block-start:1.7em}
+.nd .nd-label {font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;margin-bottom:1.6rem}
+.nd-hero,.nd-row,.nd-card {display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(28px,5vw,84px)}
+.nd-hero {align-items:center}
+.nd-hero h1 {margin-bottom:1.6rem}
+.nd-hero img {display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 12px 26px #17212422}
+.nd-hero a {display:inline-block;margin-top:1.4em;text-decoration:underline;text-underline-offset:5px;font-weight:700}
+.nd-row,.nd-close {padding-block:clamp(40px,6vw,94px)}
+.nd-card {background:#fcf2dd;color:#143e3c;padding:clamp(24px,4vw,64px);border:1px solid #dfcba5;scroll-margin-top:100px;box-shadow:0 10px 25px #162d3210}
+.nd-card>div+div {border-inline-start:1px solid #bba98a;padding-inline-start:clamp(20px,4vw,52px)}
+.nd-card h2 {font:italic 400 clamp(34px,4vw,64px)/1.12 Georgia,serif}
+.nd-card [lang] {text-align:match-parent}
+.nd-close {border-top:1px solid var(--line);text-align:center;padding-bottom:0}
+.nd-close a {margin-top:24px;background:#124842;color:white;padding:14px 24px;height:auto;border-radius:100px}
+.nd:dir(rtl) :is(h1,h2,h3,em,.nd-label),.nd [lang=ar] {font-family:'Noto Kufi Arabic',var(--f-body);font-style:normal;letter-spacing:0;line-height:1.55}
+.nd:dir(rtl) h1 {font-size:clamp(36px,4.4vw,66px)}
+.nd:dir(rtl) h2 {font-size:clamp(26px,2.7vw,40px)}
+.nd:dir(rtl) p {line-height:1.95}
+@media(max-width:850px){
+  .nd-hero,.nd-row,.nd-card {grid-template-columns:1fr}
+  .nd-hero figure {grid-row:1}
+  .nd-hero img {max-height:46svh;object-fit:cover;object-position:center 54%}
+  .nd-card>div+div {border-inline:0;border-top:1px solid #bba98a;padding:24px 0 0}
+}

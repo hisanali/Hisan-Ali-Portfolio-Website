@@ -152,7 +152,7 @@ for p in PAGES:
       '<p lang="en" dir="ltr">Choosing a basin mixer? Send us a side photo of your basin and its height. Our Muscat team can suggest a suitable mixer before you visit.</p>'
       '<p>في الأسبوع الثاني نصوّر إجابة عملية عن السؤال الأكثر تكرارًا. وفي الثالث نعرض طرازًا بعد تأكيد توفره. وفي الرابع نراجع المنشورات التي جلبت أسئلة عن المنتجات ونبني عليها خطة الشهر التالي.</p>'
       '<p>يزوّدني المعرض بمعلومات المنتجات والصور المعتمدة، وأعدّ التقويم والنصوص وقائمة اللقطات. يراجع شخص محدد الصياغة العربية وتوفر المنتج قبل النشر. نحدّد تكلفة التصوير الإضافي والقنوات الأخرى والترويج المدفوع في عرض السعر. وفي نهاية الشهر نراجع الوصول والمحادثات الواردة والاستفسارات التي أكّد فريق المبيعات جدّيتها.</p>'
-      '<p><a href="/ar/contact/?service=social-media#brief">اطلب خطة لحسابات نشاطك</a> · <a href="/ar/work/bella-oman-national-day/">شاهد نتائج حملة فعلية لبيلا في عُمان</a></p>'
+      '<p><a href="/ar/contact/?service=social-media#brief">اطلب خطة لحسابات نشاطك</a> · <a href="/ar/work/oman-national-day/">شاهد تصوّرًا لحملة اليوم الوطني العُماني</a></p>'
       '</section>'
     )
   page=f'''<!DOCTYPE html>
