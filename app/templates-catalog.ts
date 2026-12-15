@@ -987,25 +987,22 @@ const pxvClips: [string, string, string][] = [
 ];
 function pixenvoDetail() {
   const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const buttons = `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`;
   return `<section class="pxv"><div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
-    + `<div class="pxv-top"><div class="pxv-copy">`
-    + `<div class="pxv-brand"><img src="/pixenvo/icons/icon-256.png" alt="" width="64" height="64" decoding="async"><span class="d-mono">Free · Photo editor · Runs in your browser</span></div>`
+    + `<header class="pxv-head"><span class="pxv-badge"><img src="/pixenvo/icons/icon-64.png" alt="" width="28" height="28" decoding="async">Free photo editor · No account</span>`
     + `<h1>Pixenvo, a pro photo editor <em>in your browser</em></h1>`
-    + `<p class="pxv-lede">Layers, masks, curves and AI cut-outs, in a tab. Install it in one click. Your photos never leave your computer.</p>`
-    + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
-    + `<p class="pxv-note" data-pxv-note>${installNote}</p>`
-    + `<dl class="pxv-stats"><div><dt>380</dt><dd>tools and commands</dd></div><div><dt>0</dt><dd>uploads, AI runs locally</dd></div><div><dt>PSD</dt><dd>and RAW files open</dd></div></dl>`
-    + `</div>`
+    + `<p class="pxv-lede">Layers, masks, curves and AI cut-outs, the way the desktop apps work. Install it in one click. Your photos never leave your computer.</p>`
+    + buttons + `<p class="pxv-note" data-pxv-note>${installNote}</p></header>`
     /* real screen recordings of Pixenvo, sped up 2.4 times; the tabs switch between them */
     + `<figure class="pxv-screen"><div class="pxv-bar"><span class="pxv-dots" aria-hidden="true"><i></i><i></i><i></i></span>`
-    + `<div class="pxv-tabs" role="tablist" aria-label="Recordings">${pxvClips.map(([file, name], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-pxv-tab="${i}">${name}</button>`).join('')}</div>`
-    + `<b class="pxv-live">Real app · 2.4×</b></div>`
-    + `<div class="pxv-stage">${pxvClips.map(([file, , label], i) => `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" muted loop playsinline preload="${i === 0 ? 'auto' : 'none'}" data-pxv-video${i ? ' hidden' : ''} aria-label="${label}"></video>`).join('')}</div>`
-    + `</figure></div>`
-    + `<h2 class="d-sr">What Pixenvo does</h2><ul class="pxv-bento">${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-tile pxv-${key}">${icon(path)}<b>${title}</b><p>${text}</p>${key === 'code' ? '<code>doc.addText(\'Muscat\', { size: 225 })<br>await doc.export(\'poster.png\')</code>' : ''}</li>`).join('')}</ul>`
-    + `<div class="pxv-end"><div><h2>Ready when you are.</h2><p>Open it now, or install it: <b>1</b> open in Chrome or Edge, <b>2</b> press Install, <b>3</b> edit offline.</p></div>`
-    + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></div>`
+    + `<div class="pxv-tabs" role="tablist" aria-label="Recordings">${pxvClips.map(([, name], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-pxv-tab="${i}">${name}</button>`).join('')}</div>`
+    + `<span class="pxv-live">Real recording · 2.4×</span></div>`
+    + `<div class="pxv-stage">${pxvClips.map(([file, , label], i) => `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" muted loop playsinline preload="${i === 0 ? 'auto' : 'none'}" data-pxv-video${i ? ' hidden' : ''} aria-label="${label}"></video>`).join('')}</div></figure>`
+    + `<dl class="pxv-stats"><div><dt>380</dt><dd>Tools and commands</dd></div><div><dt>16</dt><dd>Blend modes</dd></div><div><dt>35+</dt><dd>Filters</dd></div><div><dt>0</dt><dd>Uploads. AI runs on your device</dd></div></dl>`
+    + `<div class="pxv-feat"><div class="pxv-feat-head"><span class="d-mono">What’s inside</span><h2>Everything you reach for, <em>in one tab.</em></h2></div>`
+    + `<ul>${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-${key}">${icon(path)}<div><b>${title}</b><p>${text}</p></div></li>`).join('')}</ul></div>`
+    + `<div class="pxv-end"><div><h2>Start editing in seconds.</h2><ol><li>Open it in Chrome or Edge</li><li>Press Install app</li><li>Edit, even offline</li></ol></div>${buttons}</div>`
     + `<p class="pxv-more"><a href="/templates/">See all ${templates.length} website templates ${arrow}</a></p>`
     + `</div></section>`;
 }
