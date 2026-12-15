@@ -58,12 +58,12 @@ def sidebar(links):
 UAE_SHOWROOM_OFFER = """<h3 id="showroom-campaigns">Hire a freelance digital marketer for your UAE showroom</h3>
 <p>If you sell through showrooms in Sharjah and Al Ain, start with a separate enquiry route for each location. A customer who asks about stock should reach someone who knows what is available in that branch. In the brief, list the offer, locations, languages, monthly media budget in AED and who can answer messages.</p>
 <p>I plan the Meta campaign remotely from Muscat. Before launch, we agree which products each branch can advertise, who approves the creative and which staff member handles WhatsApp enquiries. We agree on creative production and my fee separately from ad spend. The monthly review compares spend, relevant conversations and booked visits for each location. Your team supplies the visit and sales figures.</p>
-<p>My <a href="/work/#bella-results">Bella Bathwares case study</a> includes campaigns across the GCC, Qatar and UAE ad accounts. Its published totals cover all three accounts. <a href="/contact/?service=meta-ads#brief">Send me your showroom’s Meta Ads brief</a>.</p>"""
+<p>See how the <a href="/work/oman-national-day/">National Day workshop concept</a> tracks bookings and attendance. <a href="/contact/?service=meta-ads#brief">Send me your showroom’s Meta Ads brief</a>.</p>"""
 
 UAE_SHOWROOM_AR = """<section class="ar-sec" id="showroom-campaigns"><h2>كيف نقيس حملة إعلانية لمعرض في الإمارات؟</h2>
 <p>إذا كان لديك معرض في الشارقة وآخر في العين، فقد يسأل العميل عن منتج متوفر في فرع واحد فقط. أبدأ بتحديد المنتجات المعروضة في كل فرع، وأوجّه إعلان كل منطقة إلى الموظف القادر على تأكيد المخزون وحجز الزيارة.</p>
 <p>أدير التخطيط من مسقط. قبل إطلاق الحملة نتفق على لغة الإعلان، ومن يعتمد الصور والأسعار، وميزانية الإعلانات بالدرهم الإماراتي. وفي التقرير نقارن إنفاق كل فرع بالاستفسارات المناسبة والزيارات التي سجّلها فريقه.</p>
-<p>للاطلاع على طريقة القياس، اقرأ <a href="/ar/work/bella-oman-national-day/">دراسة حملة بيلا في عُمان ونتائج محادثات واتساب</a>. ولتخطيط حملتك، أرسل أسماء الفروع والعرض والميزانية التقديرية. <a href="/ar/contact/?service=meta-ads#brief">ناقش حملة معارضك في الإمارات بالعربية</a>.</p></section>"""
+<p>للاطلاع على طريقة القياس، اقرأ <a href="/ar/work/oman-national-day/">تصوّرًا لحملة اليوم الوطني وكيفية قياس طلبات الزيارة</a>. ولتخطيط حملتك، أرسل أسماء الفروع والعرض والميزانية التقديرية. <a href="/ar/contact/?service=meta-ads#brief">ناقش حملة معارضك في الإمارات بالعربية</a>.</p></section>"""
 
 SAUDI_SEARCH_OFFER = """<section class="ar-sec" id="search-campaign"><h2>حملات بحث للشركات في السعودية</h2>
 <p>إذا كنت تدير شركة صيانة تخدم أحياء محددة في الرياض، نبدأ بخدمة واحدة ومنطقة تستطيع تغطيتها. أراجع عبارات البحث معك، وأستبعد طلبات التوظيف والمناطق خارج نطاق الخدمة، وأربط الإعلان بصفحة توضّح للعميل كيف يحجز موعدًا.</p>

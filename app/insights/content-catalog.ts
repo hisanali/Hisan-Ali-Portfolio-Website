@@ -39,7 +39,7 @@ const art = new Map<string, string>([
   ...articles.map((a) => ['/blog/' + a.slug + '/', a.img] as const),
   ['/work/#app-kanakku', '/desk/img/thumb-kanakku-app.webp'],
   ['/work/showroom-staff-app/', '/desk/img/thumb-staff-app.webp'],
-  ['/work/bella-oman-national-day/', '/desk/img/site-bella.webp'],
+  ['/work/oman-national-day/', '/work/oman-national-day/muscat.jpg'],
   ['/growth-diagnostic/', '/hd-thumb-diagnostic.webp'],
   ['/tools/pdf-editor/', '/desk/img/device-pdf-480.webp'],
   ['/tools/packaging-studio/', '/desk/img/device-packaging-480.webp'],
