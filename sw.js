@@ -21,7 +21,8 @@ const OFFLINE = '/offline/';
 const LIBRARY = /^https:\/\/(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 const NEVER = /^\/admin(?:\/|$)|^\/insights\/[^/]+\.(?:css|js|json|png|webmanifest)$|^\/(?:api|_vercel|cdn-cgi)\/|\/datasheets\/ocr\//;
 // large media is saved only when it is on the offline list, never just because a page used it
-const LARGE = /\.(?:glb|gltf|bin|hdr|mp4|webm|mov|mp3|wav|ogg|m4a|zip|wasm|traineddata(?:\.gz)?)$/i;
+// Pixenvo's AI models are scripts of up to 23 MB; they are fetched only when a tool needs them
+const LARGE = /\.(?:glb|gltf|bin|hdr|mp4|webm|mov|mp3|wav|ogg|m4a|zip|wasm|traineddata(?:\.gz)?)$|^\/pixenvo\/ai\//i;
 const RUNTIME_PAGES = 60;
 const RUNTIME_FILES = 400;
 

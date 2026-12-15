@@ -947,6 +947,32 @@ function card(template: Template, index: number) {
     + `<div class="tp-card-foot"><a class="d-btn d-btn-line d-btn-sm" href="/templates/${template.slug}/demo/">Open demo ${out}</a><a class="tp-more" href="/templates/${template.slug}/">Details ${arrow}</a></div></article>`;
 }
 
+/* Pixenvo is a real app of mine, not a showroom demo, so it sits first in the gallery as its own
+   card: it opens Pixenvo itself (served from /pixenvo/) and has no detail page. It is not in `templates`, so counts stay
+   the same, but it carries type, business and style so the filters treat it like the others. */
+const pixenvoUrl = '/pixenvo/';
+const pixenvoArt = `<svg viewBox="0 0 640 400" role="img" aria-label="Pixenvo photo editor with a photo, a toolbar and adjustment sliders">`
+  + `<defs><linearGradient id="pxv-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset=".55" stop-color="#ff6f61"/><stop offset="1" stop-color="#6b3fa0"/></linearGradient></defs>`
+  + `<rect width="640" height="400" fill="#16161d"/><rect width="640" height="34" fill="#1f1f29"/>`
+  + `<circle cx="22" cy="17" r="5" fill="#ff5f57"/><circle cx="40" cy="17" r="5" fill="#febc2e"/><circle cx="58" cy="17" r="5" fill="#28c840"/>`
+  + `<text x="84" y="22" fill="#b9b9c8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="700">Pixenvo</text>`
+  + `<rect x="0" y="34" width="48" height="366" fill="#1b1b24"/>`
+  + [74, 112, 150, 188, 226, 264].map((y, i) => `<rect x="12" y="${y}" width="24" height="24" rx="6" fill="${i === 1 ? '#1aa6a6' : '#2c2c3a'}"/>`).join('')
+  + `<rect x="72" y="58" width="380" height="318" rx="4" fill="url(#pxv-sky)"/><circle cx="262" cy="214" r="46" fill="#ffd27a"/>`
+  + `<path d="M72 300 L170 228 L238 276 L322 206 L452 296 L452 376 L72 376 Z" fill="#2b1f4a"/><path d="M72 336 L200 286 L300 322 L452 280 L452 376 L72 376 Z" fill="#170f2c"/>`
+  + `<rect x="140" y="120" width="250" height="190" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="7 6"/>`
+  + [[140, 120], [390, 120], [140, 310], [390, 310]].map(([x, y]) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#fff" stroke="#1aa6a6" stroke-width="2"/>`).join('')
+  + `<rect x="476" y="34" width="164" height="366" fill="#1b1b24"/>`
+  + [['Exposure', 0.62], ['Contrast', 0.48], ['Highlights', 0.35], ['Saturation', 0.7], ['Warmth', 0.56]].map(([, v], i) => { const y = 78 + i * 52; const x = 494 + 128 * (v as number); return `<rect x="494" y="${y}" width="72" height="7" rx="3" fill="#3a3a4c"/><rect x="494" y="${y + 18}" width="128" height="4" rx="2" fill="#2c2c3a"/><rect x="494" y="${y + 18}" width="${x - 494}" height="4" rx="2" fill="#1aa6a6"/><circle cx="${x}" cy="${y + 20}" r="7" fill="#fff"/>`; }).join('')
+  + `<rect x="494" y="350" width="128" height="30" rx="8" fill="#1aa6a6"/></svg>`;
+function pixenvoCard() {
+  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#16161d;--tink:#1aa6a6">`
+    + `<a class="tp-card-img" href="${pixenvoUrl}" tabindex="-1" aria-hidden="true">${pixenvoArt}</a>`
+    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Runs in your browser</small><h3><a href="${pixenvoUrl}" translate="no">Pixenvo, a pro photo editor in your browser</a></h3>`
+    + `<p class="tp-pxv-note">Works in Chrome or Edge. Click Install in the address bar to add it to your computer.</p></div>`
+    + `<div class="tp-card-foot"><a class="d-btn d-btn-ink d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a></div></article>`;
+}
+
 function filterRow() {
   const chip = (group: string, key: string, label: string, count: number, on = false) => `<button type="button" data-tp-${group}="${key}" aria-pressed="${on}">${label}<i>${count}</i></button>`;
   const row = <K extends 'type' | 'business' | 'style'>(group: K, title: string, any: string, options: [Template[K], string][]) => `<div class="tp-filter" role="group" aria-label="${title}"><span class="d-mono">${title === 'Business type' ? 'Business' : title}</span>${chip(group, 'all', any, templates.length, true)}${options.filter(([key]) => templates.some((t) => t[group] === key)).map(([key, label]) => chip(group, key, label, templates.filter((t) => t[group] === key).length)).join('')}</div>`;
@@ -1024,7 +1050,7 @@ function rail() {
 export function fillTemplates(html: string, pathname: string) {
   const blocks: Record<string, () => string> = {
     count: () => String(templateCount),
-    cards: () => templates.map(card).join(''),
+    cards: () => pixenvoCard() + templates.map(card).join(''),
     filters: filterRow,
     detail: () => detail(pathname),
     switch: switcher,
