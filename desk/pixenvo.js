@@ -1,16 +1,21 @@
-/* /templates/pixenvo/: the real Pixenvo recording plays only while it is on screen,
+/* /templates/pixenvo/: each real Pixenvo recording plays only while it is on screen,
    and waits for a press when the visitor prefers less motion. */
 (() => {
-  const video = document.querySelector('[data-pxv-video]');
-  if (!video) return;
+  const videos = document.querySelectorAll('[data-pxv-video]');
+  if (!videos.length) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    video.removeAttribute('autoplay');
-    video.pause();
-    video.controls = true;
+    videos.forEach((video) => {
+      video.removeAttribute('autoplay');
+      video.pause();
+      video.controls = true;
+    });
     return;
   }
-  new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) video.play().catch(() => { video.controls = true; });
-    else video.pause();
-  }, { threshold: .2 }).observe(video);
+  const watch = new IntersectionObserver((entries) => {
+    entries.forEach(({ target: video, isIntersecting }) => {
+      if (isIntersecting) video.play().catch(() => { video.controls = true; });
+      else video.pause();
+    });
+  }, { threshold: .2 });
+  videos.forEach((video) => watch.observe(video));
 })();

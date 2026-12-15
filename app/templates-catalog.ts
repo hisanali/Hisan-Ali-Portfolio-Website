@@ -983,10 +983,13 @@ function pixenvoDetail() {
     + `<div class="pxv-cta"><a class="d-btn d-btn-light" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
     + `<p class="pxv-note" data-pxv-note>${installNote}</p>`
     + `<p class="pxv-facts"><span>Free</span><span>No account</span><span>Photos stay on your computer</span><span>AI tools built in</span></p></div></div>`
-    /* a real screen recording of Pixenvo, sped up 2.4 times */
-    + `<figure class="pxv-rec"><div class="pxv-rec-bar" aria-hidden="true"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><b>Real recording · 2.4× speed</b></div>`
-    + `<video src="/desk/img/pixenvo-demo.mp4" poster="/desk/img/pixenvo-demo-poster.webp" width="1280" height="800" autoplay muted loop playsinline preload="metadata" data-pxv-video aria-label="Pixenvo in the browser: crop, auto tone, curves, AI background removal, painting the mask, then a script that builds a poster and exports it"></video>`
-    + `<figcaption>${['Crop', 'Auto tone', 'Curves', 'AI background removal', 'Mask painting', 'A script builds the poster', 'Export'].map((x) => `<span>${x}</span>`).join('')}</figcaption></figure>`
+    /* real screen recordings of Pixenvo, sped up 2.4 times */
+    + [
+      ['pixenvo-demo', 'Pixenvo in the browser: crop, auto tone, curves, AI background removal, painting the mask, then a script that builds a poster and exports it', ['Crop', 'Auto tone', 'Curves', 'AI background removal', 'Mask painting', 'A script builds the poster', 'Export']],
+      ['pixenvo-demo-2', 'Pixenvo in the browser: auto tone, curves and AI background removal on a portrait, then a script builds a 25-layer summit poster with a duotone cut-out, halftone echo and type grid, then zoom and export', ['Auto tone', 'Curves', 'AI cut-out', 'Duotone', 'Halftone echo', '25-layer poster from code', 'Export']],
+    ].map(([file, label, steps]) => `<figure class="pxv-rec"><div class="pxv-rec-bar" aria-hidden="true"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><b>Real recording · 2.4× speed</b></div>`
+      + `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" autoplay muted loop playsinline preload="metadata" data-pxv-video aria-label="${label}"></video>`
+      + `<figcaption>${(steps as string[]).map((x) => `<span>${x}</span>`).join('')}</figcaption></figure>`).join('')
     + `</div></section>`
     + `<section class="tp-live" aria-labelledby="tp-live-h"><div class="d-wrap"><h2 class="d-sr" id="tp-live-h">Live preview</h2>`
     + `<div class="d-win tp-stage"><div class="d-win-bar"><i></i><i></i><i></i><span>hisanali.com/pixenvo</span><div class="tp-sizes" role="group" aria-label="Preview size"><button type="button" data-tp-size="laptop" aria-pressed="true">Laptop</button><button type="button" data-tp-size="tablet" aria-pressed="false">Tablet</button><button type="button" data-tp-size="phone" aria-pressed="false">Phone</button></div></div>`
