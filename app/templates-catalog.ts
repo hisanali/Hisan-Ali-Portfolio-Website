@@ -999,29 +999,55 @@ const pxvWork: { slug: string; name: string; kind: string; views: Partial<Record
   { slug: 'summit', name: 'Digital Futures', kind: 'Poster from code', views: { editor: 'summit-editor' } },
   { slug: 'muscat', name: 'Muscat', kind: 'Poster from code', views: { editor: 'muscat-editor' } },
 ];
+/* the gallery opens on SOLA in the middle, with work on both sides */
+const pxvShown = [...pxvWork.slice(7), ...pxvWork.slice(0, 7)];
+const pxvStart = 5;
 const pxvViewNames: Record<PxvView, string> = { editor: 'Editor', process: 'Process', native: 'Native' };
+const pxvAccent: Record<string, string> = { sola: '#e8a07a', volt: '#c8f02a', mare: '#e9a779', ombra: '#d0452f', dusk: '#e0884f', bellastars: '#7aa6d6', bellaayn: '#5fd3c6', phase: '#8b5cf6', iris: '#c7692c', monalisa: '#d0922d', summit: '#ef5a2e', muscat: '#1f6f6a' };
 const pxvSrc = (file: string) => `/desk/img/pixenvo-work/${file}`;
+const pxvStats: [number, string, string][] = [[380, '', 'tools and commands'], [16, '', 'blend modes'], [35, '+', 'filters'], [0, '', 'uploads, AI runs on your device']];
 function pixenvoDetail() {
   const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const first = pxvWork[0];
+  const chev = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const first = pxvShown[pxvStart];
   const firstView = (Object.keys(first.views) as PxvView[])[0];
-  const data = pxvWork.map(({ name, kind, views, slideshow }) => ({ name, kind, slideshow: !!slideshow, views: Object.fromEntries(Object.entries(views).map(([view, file]) => [view, pxvSrc(file as string)])) }));
-  return `<section class="pxv"><div class="d-wrap">`
+  const data = pxvShown.map(({ slug, name, kind, views, slideshow }) => ({ name, kind, slideshow: !!slideshow, accent: pxvAccent[slug], final: pxvSrc(`final-${slug}.webp`), views: Object.fromEntries(Object.entries(views).map(([view, file]) => [view, pxvSrc(file as string)])) }));
+  const words = (text: string, from: number) => text.split(' ').map((w, i) => `<span class="pxv-w" style="--i:${from + i}">${w}</span>`).join(' ');
+  return `<section class="pxv" data-pxv style="--pxv-accent:${pxvAccent[first.slug]}">`
+    + `<div class="pxv-aura" aria-hidden="true"><i style="background-image:url(${pxvSrc(`final-${first.slug}.webp`)})" class="is-on"></i><i></i></div>`
+    + `<div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
-    + `<header class="pxv-head"><div class="pxv-name"><img src="/pixenvo/icons/icon-256.png" alt="" width="56" height="56" decoding="async"><div><h1>Pixenvo, a pro photo editor <em>in your browser</em></h1>`
-    + `<p class="pxv-lede">Real work made in Pixenvo: ads, posters and retouches, from the editor to the finished piece. Free, no account, and your photos never leave your computer.</p></div></div>`
-    + `<div class="pxv-act"><div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div><p class="pxv-note" data-pxv-note>${installNote}</p></div></header>`
-    /* the player */
-    + `<div class="pxv-reel" data-pxv-reel><script type="application/json" data-pxv-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
-    + `<div class="pxv-player"><div class="pxv-bar"><p class="pxv-now"><b data-pxv-name>${first.name}</b><span data-pxv-kind>${first.kind}</span></p>`
-    + `<div class="pxv-views" role="group" aria-label="View">${(Object.keys(pxvViewNames) as PxvView[]).map((view) => `<button type="button" data-pxv-view="${view}" aria-pressed="${view === firstView}"${first.views[view] ? '' : ' hidden'}>${pxvViewNames[view]}</button>`).join('')}</div>`
-    + `<span class="pxv-live">Real recordings</span></div>`
-    + `<div class="pxv-stage"><video src="${pxvSrc(first.views[firstView] as string)}.mp4" poster="${pxvSrc(first.views[firstView] as string)}.webp" muted playsinline autoplay preload="metadata" data-pxv-video aria-label="Pixenvo work: ${first.name}, ${first.kind}"></video>`
-    + `<button type="button" class="pxv-step pxv-prev" data-pxv-step="-1" aria-label="Previous project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" class="pxv-step pxv-next" data-pxv-step="1" aria-label="Next project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`
-    + `<ol class="pxv-strip" aria-label="Projects">${pxvWork.map(({ slug, name, kind, views, slideshow }, i) => `<li><button type="button" data-pxv-project="${i}" aria-pressed="${i === 0}"><img src="${pxvSrc('thumb-' + slug)}.webp" alt="" width="240" height="300" loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async"><span class="pxv-strip-txt"><b>${name}</b><small>${slideshow ? 'Workflow slideshow' : `${Object.keys(views).length} view${Object.keys(views).length > 1 ? 's' : ''} · ${kind}`}</small></span><i class="pxv-strip-bar" aria-hidden="true"></i></button></li>`).join('')}</ol></div>`
-    /* facts */
-    + `<dl class="pxv-stats"><div><dt>380</dt><dd>Tools and commands</dd></div><div><dt>16</dt><dd>Blend modes</dd></div><div><dt>35+</dt><dd>Filters</dd></div><div><dt>0</dt><dd>Uploads. AI runs on your device</dd></div></dl>`
-    + `<h2 class="d-sr">What Pixenvo does</h2><ul class="pxv-feat">${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-${key}">${icon(path)}<div><b>${title}</b><p>${text}</p></div></li>`).join('')}</ul>`
+    /* hero: title, the actions, and the counted facts */
+    + `<header class="pxv-hero">`
+    + `<div class="pxv-title"><p class="pxv-brand"><img src="/pixenvo/icons/icon-256.png" alt="" width="40" height="40" decoding="async"><span><b>Pixenvo</b><small>Free photo editor · runs in your browser</small></span></p>`
+    + `<h1>${words('Pro photo editing,', 0)} <em>${words('right in your browser.', 3)}</em></h1></div>`
+    + `<div class="pxv-side"><p class="pxv-lede">Every poster below was made in Pixenvo. Layers, masks, blend modes and on-device AI, with nothing to install and nothing uploaded.</p>`
+    + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
+    + `<p class="pxv-note" data-pxv-note>${installNote}</p></div></header>`
+    + `</div>`
+    /* the finished work, as a swipeable 3D gallery: picking a poster plays how it was made */
+    + `<div class="pxv-work" data-pxv-reel><script type="application/json" data-pxv-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+    + `<h2 class="d-sr">Work made in Pixenvo</h2>`
+    + `<ol class="pxv-flow" data-pxv-flow data-start="${pxvStart}" aria-label="Finished work, pick one to watch how it was made">${pxvShown.map(({ slug, name, kind }, i) => `<li><button type="button" data-pxv-project="${i}" aria-pressed="${i === pxvStart}" aria-label="${name}, ${kind}"><img src="${pxvSrc(`final-${slug}.webp`)}" alt="" width="600" height="750" loading="${Math.abs(i - pxvStart) < 4 ? 'eager' : 'lazy'}" decoding="async"></button></li>`).join('')}</ol>`
+    + `<div class="d-wrap">`
+    + `<div class="pxv-now"><button type="button" class="pxv-step" data-pxv-step="-1" aria-label="Previous project">${chev('m15 6-6 6 6 6')}</button>`
+    + `<p class="pxv-cap" aria-live="polite"><span class="pxv-count"><b data-pxv-num>${pxvStart + 1}</b> / ${pxvShown.length}</span><b class="pxv-name" data-pxv-name>${first.name}</b><span class="pxv-kind" data-pxv-kind>${first.kind}</span></p>`
+    + `<button type="button" class="pxv-step" data-pxv-step="1" aria-label="Next project">${chev('m9 6 6 6-6 6')}</button></div>`
+    /* the making-of player */
+    + `<div class="pxv-cinema"><div class="pxv-win">`
+    + `<div class="pxv-chrome"><span class="pxv-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="pxv-file" data-pxv-file>${first.name} · ${first.kind}</span>`
+    + `<div class="pxv-views" role="group" aria-label="View" data-pxv-views><i class="pxv-pill" aria-hidden="true"></i>${(Object.keys(pxvViewNames) as PxvView[]).map((view) => `<button type="button" data-pxv-view="${view}" aria-pressed="${view === firstView}"${first.views[view] ? '' : ' hidden'}>${pxvViewNames[view]}</button>`).join('')}</div>`
+    + `<span class="pxv-rec">Real recording</span></div>`
+    + `<div class="pxv-stage" data-pxv-stage style="--pxv-img:url(${pxvSrc(`final-${first.slug}.webp`)})"><video src="${pxvSrc(first.views[firstView] as string)}.mp4" poster="${pxvSrc(first.views[firstView] as string)}.webp" muted playsinline autoplay preload="metadata" data-pxv-video aria-label="Pixenvo work: ${first.name}, ${first.kind}"></video></div>`
+    + `<div class="pxv-segs" data-pxv-segs aria-hidden="true"></div>`
+    + `</div></div>`
+    + `</div></div>`
+    /* what it does */
+    + `<div class="d-wrap">`
+    + `<dl class="pxv-stats">${pxvStats.map(([n, suffix, label]) => `<div class="pxv-rise"><dt><span data-pxv-count="${n}">${n}</span>${suffix}</dt><dd>${label}</dd></div>`).join('')}</dl>`
+    + `<h2 class="pxv-h2 pxv-rise">A full studio, <em>without the install.</em></h2>`
+    + `<ul class="pxv-feat">${pxvTiles.map(([key, title, text, path], i) => `<li class="pxv-rise pxv-${key}" style="--d:${i}">${icon(path)}<b>${title}</b><p>${text}</p></li>`).join('')}</ul>`
+    + `<div class="pxv-end pxv-rise"><p><b>Ready to make something?</b> It opens in a second, free.</p><div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></div>`
     + `<p class="pxv-more"><a href="/templates/">See all ${templates.length} website templates ${arrow}</a></p>`
     + `</div></section>`;
 }
