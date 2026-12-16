@@ -92,8 +92,10 @@
  const motion=matchMedia('(prefers-reduced-motion:no-preference)')
  const scenes=[
    ['iris','iris','Macro photograph of a green iris',62],
-   ['storm','storm','Man in a red jacket in the rain',60],
-   ['moon','lake','A mountain lake with a giant moon reflected in the water',56]
+   ['forma','headphones','Forma Studio 01 headphones campaign on a deep red backdrop',matchMedia('(max-width:950px)').matches?91:82],
+   ['forest','wolf','Wolf silhouette blending into a misty pine forest',66],
+   ['coast','neutral','Silver coupe on a coastal road at sunset',matchMedia('(max-width:950px)').matches?84:77],
+   ['moon','lake','A mountain lake with a giant moon reflected in the water',77],
  ]
  let frame,request=0
  slider.oninput=()=>photo.style.setProperty('--pos',slider.value+'%')
@@ -115,6 +117,7 @@
    const [after,before,alt,end]=scenes[i]
    const pair=[after,before].map(file=>{
      const img=new Image()
+     if(after==='moon')img.srcset='/desk/reels/'+file+'.jpg 1x, /desk/reels/'+file+'.png 2x'
      img.src='/desk/reels/'+file+'.jpg'
      return img
    })

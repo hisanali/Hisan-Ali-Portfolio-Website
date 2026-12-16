@@ -981,9 +981,11 @@ function pixenvoDetail() {
 <div class="actions"><a href="/pixenvo/">Open Pixenvo <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="watch"><span>▶</span> Watch demo</button></div>
 </div></div>
 <div class="looks" role="group" aria-label="Editing comparisons">
-<button aria-pressed="true" aria-label="Detail" title="Detail"><img src="/desk/reels/iris.jpg" alt=""></button>
-<button aria-pressed="false" aria-label="Color grading" title="Color grading"><img src="/desk/reels/storm.jpg" alt=""></button>
-<button aria-pressed="false" aria-label="Moonlit lake"><img src="/desk/reels/moon.jpg" alt=""></button>
+<button aria-pressed="true" aria-label="Detail" title="Detail"></button>
+<button aria-pressed="false" aria-label="Forma poster"></button>
+<button aria-pressed="false" aria-label="Wolf double exposure"></button>
+<button aria-pressed="false" aria-label="Color grading" title="Color grading"></button>
+<button aria-pressed="false" aria-label="Moonlit lake"></button>
 </div>
 <small>Drag to compare</small>
 </header>

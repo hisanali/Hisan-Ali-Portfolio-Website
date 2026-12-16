@@ -128,17 +128,27 @@ html:has(.pv dialog[open]){overflow:hidden}
 .captureFrame{position:relative;width:fit-content;max-width:100%;margin:auto}
 .captureFrame>svg{display:none;position:absolute;top:0;left:0;width:6.875%;height:auto;pointer-events:none}
 .captureFrame>.editorCapture+svg{display:block}
-.photo[data-scene=storm] img+img{filter:saturate(.34) contrast(.69) brightness(1.08)}
+.photo[data-scene=coast] img+img{filter:none}
 .photo[data-scene=moon] img+img{filter:none}
 .photo[data-scene] img{object-position:center}
-.pv .looks{display:flex;gap:10px;align-items:center;position:absolute;right:5%;bottom:28px;padding:7px;border-radius:16px;background:#09090985;backdrop-filter:blur(16px)}
-.pv .looks button{width:52px;height:38px;border-radius:10px;overflow:hidden;opacity:.72}
-.looks img{width:100%;height:100%;object-fit:cover}
-.pv .looks button:is(:hover,[aria-pressed=true]){opacity:1}
-.pv .looks button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+.pv .looks{display:flex;align-items:center;position:absolute;right:5%;bottom:22px}
+.pv .looks button{width:24px;height:40px;display:grid;place-items:center}
+.pv .looks button:before{content:"";width:8px;height:8px;border-radius:50%;background:#ffffff70;box-shadow:0 1px 4px #0006;transition:transform .2s,background .2s}
+.pv .looks button:hover:before{background:#ffffffbf}
+.pv .looks button[aria-pressed=true]:before{background:white;transform:scale(1.25)}
+.pv .looks button:focus-visible{outline:2px solid white;outline-offset:-3px;border-radius:12px}
 .pvHero small{top:24px;bottom:auto}
 @media(max-width:720px){
  .pv .looks{position:relative;right:auto;bottom:auto;width:fit-content;margin:0 auto 20px}
  .intro{padding-bottom:14px}
  .pvHero small{top:12px}
 }
+.photo[data-scene=forma] img+img{filter:none}
+.photo[data-scene=forma] img{object-position:center 12%}
+@media(max-width:720px){.photo[data-scene=forma]{height:70vw}}
+.photo[data-scene=forest] img+img{filter:none}
+.photo[data-scene=forest] img{object-position:center top}
+@media(max-width:720px){.photo[data-scene=forest]{height:70vw}.pv .looks button{width:28px;height:44px}.pvHero:has([data-scene=forest]) small{display:none}}
+.photo[data-scene=moon] img{object-position:center 32%}
+@media(max-width:720px){.photo[data-scene=moon]{height:70vw;mask-image:linear-gradient(#000 77%,transparent 94%)}}
+@media(max-width:720px){.photo[data-scene=coast]{height:69vw;mask-image:linear-gradient(#000 75%,transparent 96%)}}
