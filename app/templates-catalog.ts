@@ -996,36 +996,38 @@ const pxvWork: { name: string; kind: string; file: string }[] = [
   { name: 'Muscat', kind: 'Design week poster', file: 'muscat-editor' },
 ];
 const pxvSrc = (file: string) => `/desk/img/pixenvo-work/${file}`;
-const pxvStats: [number, string, string][] = [[380, '', 'tools and commands'], [16, '', 'blend modes'], [35, '+', 'filters'], [0, '', 'uploads, AI runs on your device']];
+const pxvStats: [string, string][] = [['380', 'tools and commands'], ['16', 'blend modes'], ['35+', 'filters'], ['0', 'uploads, ever']];
+/* two feature cards carry a live recording; the rest carry an icon */
+const pxvLive: Record<string, string> = { layers: 'ombra-editor', ai: 'bellastars-editor' };
 function pixenvoDetail() {
   const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  /* only the screen recordings of editing in the app */
-  const clips = pxvWork;
-  const half = Math.ceil(clips.length / 2);
-  const screen = (c: typeof clips[number], i: number, copy: boolean) => `<li${copy ? ' aria-hidden="true"' : ''}><button type="button" data-pxv-open="${i}" data-full="${pxvSrc(c.file)}.mp4" data-name="${c.name} · ${c.kind}"${copy ? ' tabindex="-1"' : ''} aria-label="Watch ${c.name}, ${c.kind}, larger">`
-    + `<span class="pxv-bar" aria-hidden="true"><i></i><i></i><i></i><b>${c.name}</b><small>${c.kind}</small></span>`
-    + `<video data-src="${pxvSrc(c.file)}-s.mp4" poster="${pxvSrc(c.file)}-s.webp" width="560" height="350" muted loop playsinline preload="none" aria-hidden="true"></video></button></li>`;
-  const row = (list: typeof clips, from: number, dir: string) => `<div class="pxv-row pxv-row-${dir}"><ul class="pxv-track">${list.map((c, i) => screen(c, from + i, false)).join('')}${[1, 2, 3].map(() => list.map((c, i) => screen(c, from + i, true)).join('')).join('')}</ul></div>`;
-  return `<section class="pxv" data-pxv><div class="d-wrap">`
+  const first = pxvWork[0];
+  const data = pxvWork.map(({ name, kind, file }) => ({ name, kind, src: pxvSrc(file) }));
+  const cta = (where: string) => `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install data-where="${where}">${installIcon} Install app</a></div>`;
+  return `<section class="pxv" data-pxv>`
+    + `<div class="pxv-mesh" aria-hidden="true"><i></i><i></i><i></i></div>`
+    + `<div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
-    + `<header class="pxv-hero">`
-    + `<div class="pxv-title"><p class="pxv-brand"><img src="/pixenvo/icons/icon-256.png" alt="" width="40" height="40" decoding="async"><span><b>Pixenvo</b><small>Free photo editor · runs in your browser</small></span></p>`
-    + `<h1><span class="d-sr">Pixenvo: </span>Pro photo editing, <em>right in your browser.</em></h1></div>`
-    + `<div class="pxv-side"><p class="pxv-lede">Watch real ads and posters being made in Pixenvo. Layers, masks, blend modes and on-device AI, with nothing to install and nothing uploaded.</p>`
-    + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
-    + `<p class="pxv-note" data-pxv-note>${installNote}</p></div></header></div>`
-    /* the screens (each row repeated four times so it never runs out on wide screens): two rows of small app windows gliding past, each playing a real editing recording */
-    + `<div class="pxv-reel" data-pxv-wall><h2 class="d-sr">Real editing recordings</h2>${row(clips.slice(0, half), 0, 'l')}${row(clips.slice(half), half, 'r')}</div>`
-    + `<div class="d-wrap"><p class="pxv-hint">Real screen recordings, sped up. Tap a screen to watch it large.</p>`
-    /* the larger view */
-    + `<dialog class="pxv-box" data-pxv-box aria-label="Recording"><div class="pxv-box-in"><div class="pxv-box-bar"><p data-pxv-box-title></p><button type="button" data-pxv-close aria-label="Close">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>`
-    + `<video controls muted playsinline data-pxv-box-video></video>`
-    + `<button type="button" class="pxv-box-step pxv-box-prev" data-pxv-move="-1" aria-label="Previous">${icon('<path d="m15 6-6 6 6 6"/>')}</button><button type="button" class="pxv-box-step pxv-box-next" data-pxv-move="1" aria-label="Next">${icon('<path d="m9 6 6 6-6 6"/>')}</button></div></dialog>`
-    /* what it does */
-    + `<dl class="pxv-stats">${pxvStats.map(([n, suffix, label]) => `<div><dt>${n}${suffix}</dt><dd>${label}</dd></div>`).join('')}</dl>`
-    + `<h2 class="pxv-h2">A full studio, <em>without the install.</em></h2>`
-    + `<ul class="pxv-feat">${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-${key}">${icon(path)}<b>${title}</b><p>${text}</p></li>`).join('')}</ul>`
-    + `<div class="pxv-end"><p><b>Ready to make something?</b> It opens in a second, free.</p><div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></div>`
+    /* hero */
+    + `<header class="pxv-hero"><img class="pxv-icon" src="/pixenvo/icons/icon-256.png" alt="" width="104" height="104" decoding="async">`
+    + `<p class="pxv-eyebrow"><b>Pixenvo</b> · Free · No account · Runs in your browser</p>`
+    + `<h1><span class="d-sr">Pixenvo: </span>The pro photo editor <em>that lives in your browser.</em></h1>`
+    + `<p class="pxv-lede">Layers, masks, blend modes and AI that runs on your own computer. Open it in a second, or install it like a desktop app.</p>`
+    + cta('hero') + `<p class="pxv-note" data-pxv-note>${installNote}</p></header></div>`
+    /* the product shot: one app window playing real editing recordings */
+    + `<div class="pxv-shot" data-pxv-reel><script type="application/json" data-pxv-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+    + `<div class="pxv-win" data-pxv-win><div class="pxv-chrome"><span class="pxv-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="pxv-file"><b data-pxv-name>${first.name}</b> <span data-pxv-kind>${first.kind}</span></span><span class="pxv-rec">Real recording</span></div>`
+    + `<div class="pxv-screen"><video src="${pxvSrc(first.file)}.mp4" poster="${pxvSrc(first.file)}-s.webp" muted playsinline autoplay preload="metadata" data-pxv-video aria-label="Pixenvo editing ${first.name}, ${first.kind}"></video><i class="pxv-prog" aria-hidden="true"></i></div></div>`
+    + `<div class="d-wrap"><div class="pxv-tabs" role="group" aria-label="Choose a recording">${pxvWork.map(({ name }, i) => `<button type="button" data-pxv-tab="${i}" aria-pressed="${i === 0}">${name}</button>`).join('')}</div></div></div>`
+    + `<div class="d-wrap">`
+    + `<dl class="pxv-stats">${pxvStats.map(([n, label]) => `<div><dt>${n}</dt><dd>${label}</dd></div>`).join('')}</dl>`
+    /* features */
+    + `<h2 class="pxv-h2">Everything a pro editor has. <em>Nothing to install.</em></h2>`
+    + `<ul class="pxv-bento">${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-${key}${pxvLive[key] ? ' pxv-big' : ''}">`
+      + (pxvLive[key] ? `<div class="pxv-mini"><video data-src="${pxvSrc(pxvLive[key])}-s.mp4" poster="${pxvSrc(pxvLive[key])}-s.webp" muted loop playsinline preload="none" aria-hidden="true"></video></div>` : icon(path))
+      + `<b>${title}</b><p>${text}</p></li>`).join('')}</ul>`
+    /* close */
+    + `<div class="pxv-end"><img src="/pixenvo/icons/icon-256.png" alt="" width="64" height="64" loading="lazy" decoding="async"><h2>Start editing in a second.</h2><p>Free, no account, and your photos never leave your computer.</p>${cta('end')}</div>`
     + `<p class="pxv-more"><a href="/templates/">See all ${templates.length} website templates ${arrow}</a></p>`
     + `</div></section>`;
 }
