@@ -46,13 +46,13 @@
   const sizesOf = (p) => SIZEOPTS[p.cat];
   const unitPrice = (p, si, vase) => p.p + sizesOf(p)[si].add + ((VASES.find((v) => v.id === (vase || '')) || VASES[0]).add);
 
+  const photo = p => `<img class="product-photo" src="photos/${p.id}.webp" loading="lazy" width="410" height="410" alt="${esc(p.n)}">`;
   const artCache = {};
   function artOf(p, o = {}) {
     const key = `${p.id}|${o.size || ''}|${o.vase || ''}|${o.label ? 1 : 0}`;
     if (artCache[key]) return artCache[key];
     let s;
-    if (p.bq) s = F.bouquetSVG({ ...p.bq, size: o.size || p.bq.size, vase: o.vase, label: o.label });
-    else s = F.art(p.art, o.label);
+    s = F.bouquetSVG({ ...p.bq, size: o.size || p.bq.size, vase: o.vase, label: o.label });
     artCache[key] = s;
     return s;
   }
@@ -187,8 +187,62 @@
   setInterval(tickCut, 30000);
 
   /* ---------------- hero: live bouquet + drifting petals ---------------- */
-  const heroBq = new F.Bouquet($('#heroBq'), { size: 'luxe', wrap: 'kraft', ribbon: 'blush', seed: 11, wind: $('.hero-art') });
-  heroBq.setRecipe([['rose-blush', 6], ['peony', 3], ['eucalyptus', 4], ['gyp', 4], ['ranunculus', 2]], reduced());
+  const bouquetArea = $('.hero-art');
+  const heroBq = new F.Bouquet($('#heroBq'), { size: 'luxe', wind: bouquetArea });
+  const picks = PRODUCTS.slice(0, 4);
+  const featured = $('[data-feature]');
+  const cycle = $('.cycle');
+  let slide = 0, timer, paused = reduced();
+  function showFlowers(index) {
+    slide = (index + picks.length) % picks.length;
+    const p = picks[slide], b = p.bq;
+    heroBq.wrap = b.wrap;
+    heroBq.ribbon = b.ribbon;
+    heroBq.seed = b.seed;
+    heroBq.paintWrap();
+    heroBq.setRecipe(b.recipe, reduced());
+    featured.dataset.qv = p.id;
+    $('strong', featured).textContent = p.n;
+    $('small', featured).textContent = 'From ' + omr(p.p);
+    $('#heroBq').setAttribute('aria-label',p.n + '. ' + p.d);
+    bouquetArea.dataset.slide = slide;
+    if (!reduced()) featured.animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],420);
+  }
+  function setPaused(value) {
+    paused = value;
+    clearInterval(timer);
+    cycle.classList.toggle('paused', value);
+    cycle.setAttribute('aria-label',value ? 'Play bouquet rotation' : 'Pause bouquet rotation');
+    if (!value) timer = setInterval(() => {
+      if (heroBq.visible && !document.hidden && !$('dialog[open]') && !featured.matches(':hover')) showFlowers(slide+1);
+    },5200);
+  }
+  showFlowers(0);
+  setPaused(paused);
+  F.reduceMQ.addEventListener('change', () => setPaused(reduced()));
+  cycle.onclick = () => setPaused(!paused);
+  bouquetArea.addEventListener('focusin', e => { if(e.target!==cycle) setPaused(true); });
+  $$('[data-step]',bouquetArea).forEach(b => b.onclick = () => {
+    setPaused(true);
+    showFlowers(slide+Number(b.dataset.step));
+  });
+  let touchX;
+  $('#heroBq').addEventListener('pointerdown', e => {
+    touchX = e.clientX;
+    if (!reduced()) {
+      const point = heroBq.local(e);
+      heroBq.stems.forEach(s => { s.va += (s.ang - (point.x-200)*.3) * 1.8; s.vl+=65; });
+      heroBq.kick();
+    }
+  });
+  $('#heroBq').addEventListener('pointerup', e => {
+    if(touchX!=null && Math.abs(touchX-e.clientX)>45) {
+      setPaused(true);
+      showFlowers(slide+Math.sign(touchX-e.clientX));
+    }
+    touchX=null;
+  });
+  $('#heroBq').addEventListener('pointercancel',()=>{touchX=null;});
   (function petals() {
     const cv = $('.hero .petals');
     const hero = $('.hero');
@@ -202,7 +256,7 @@
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       W = hero.clientWidth;
-      H = hero.clientHeight;
+      H = hero.clientHeight - $('.benefits').offsetHeight;
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -223,6 +277,19 @@
     const count = () => (W < 600 ? 9 : 18);
     resize();
     for (let i = 0; i < 18; i++) ps.push(spawn({}, false));
+    hero.addEventListener('pointermove', e => {
+      if (reduced()) return;
+      const rect = cv.getBoundingClientRect();
+      ps.forEach(p => {
+        const dx = p.x - e.clientX + rect.left, dy = p.y - e.clientY + rect.top;
+        const distance = Math.hypot(dx,dy);
+        if (distance < 115) {
+          const force = (115-distance) / Math.max(18,distance);
+          p.gustX = dx*force*2;
+          p.gustY = dy*force*2;
+        }
+      });
+    },{passive:true});
     let last = 0;
     const frame = (t) => {
       if (!on || document.hidden || reduced()) { running = false; ctx.clearRect(0, 0, W, H); return; }
@@ -233,11 +300,15 @@
       for (let i = 0; i < n; i++) {
         const p = ps[i];
         p.ph += dt;
-        p.y += p.vy * dt;
+        const drag = Math.exp(-4*dt);
+        p.gustX = (p.gustX || 0)*drag;
+        p.gustY = (p.gustY || 0)*drag;
+        p.y += (p.vy + p.gustY)*dt;
+        p.x += p.gustX*dt;
         p.x += (p.vx + Math.sin(p.ph * 1.3) * 18) * dt;
         p.r += p.vr * dt;
         p.flip += dt * 2.2;
-        if (p.y > H + 20 || p.x > W + 20) spawn(p, true);
+        if (p.y > H + 20 || p.x > W + 20 || p.x < -20) spawn(p, true);
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.r);
@@ -275,7 +346,7 @@
     const li = document.createElement('li');
     li.className = 'pc paper';
     const low = sizesOf(p).every((s, i) => stockOf(p, i) <= 3);
-    li.innerHTML = `<div class="pc-art" style="--bg:${p.bg}"><button class="qv" type="button" data-qv="${p.id}" aria-label="Quick view: ${esc(p.n)}">${artOf(p)}<span class="qv-lab" aria-hidden="true">Quick view</span></button>`
+    li.innerHTML = `<div class="pc-art" style="--bg:${p.bg}"><button class="qv" type="button" data-qv="${p.id}" aria-label="Quick view: ${esc(p.n)}">${photo(p)}<span class="qv-lab" aria-hidden="true">Quick view</span></button>`
       + `<button class="heart" type="button" data-wish="${p.id}" aria-pressed="false" aria-label="Save ${esc(p.n)} to wishlist">${heartSVG}</button>`
       + (low ? '<span class="badge low">Only a few left</span>' : p.badge ? `<span class="badge">${p.badge}</span>` : '')
       + `</div><div class="pc-body"><p class="pc-meta">${CATN[p.cat]}${p.same ? ' · same-day' : ' · next-day'}</p><h3><button type="button" data-qv="${p.id}">${esc(p.n)}</button></h3><p class="pc-desc">${esc(p.d)}</p>`
@@ -299,7 +370,11 @@
     const sorters = { featured: (a, b) => a.rank - b.rank, low: (a, b) => a.p - b.p, high: (a, b) => b.p - a.p, new: (a, b) => b.added - a.added, az: (a, b) => a.n.localeCompare(b.n) };
     list = list.sort(sorters[FS.sort]);
     const shown = new Set(list.map((p) => p.id));
-    list.forEach((p) => grid.append(cardEls[p.id]));
+    list.forEach((p,i) => {
+      const card = cardEls[p.id];
+      grid.append(card);
+      if (!reduced()) card.animate([{opacity:0, transform:'translateY(14px)'},{opacity:1,transform:'none'}], {duration:420,delay:(i%4)*55,fill:'backwards'});
+    });
     PRODUCTS.forEach((p) => { const el = cardEls[p.id]; if (!shown.has(p.id)) { el.hidden = true; if (!el.parentNode) grid.append(el); } else el.hidden = false; });
     countEl.textContent = list.length === PRODUCTS.length ? `All ${PRODUCTS.length} gifts` : `${plural(list.length, 'gift')} of ${PRODUCTS.length}`;
     $('[data-empty]').hidden = list.length > 0;
@@ -378,7 +453,7 @@
   function renderWish() {
     const items = S.wish.map((id) => byId[id]);
     wishDlg.innerHTML = `<div class="drawer-in"><button class="dlg-x" type="button" data-close aria-label="Close wishlist">${closeSVG}</button><div class="drawer-h"><h2 id="wishTitle">Wishlist</h2><p class="note">${items.length ? `${plural(items.length, 'saved gift')}. Saved in this browser only.` : ''}</p></div><div class="drawer-b">`
-      + (items.length ? items.map((p) => `<div class="line"><div class="line-art" style="--bg:${p.bg}">${artOf(p)}</div><div><b>${esc(p.n)}</b><small>${CATN[p.cat]} · from ${omr(p.p)}</small><button class="rm" type="button" data-wish="${p.id}" aria-pressed="true" aria-label="Remove ${esc(p.n)} from wishlist">Remove</button></div><div class="line-r"><button class="btn btn-line btn-sm" type="button" data-qv="${p.id}">View</button></div></div>`).join('')
+      + (items.length ? items.map((p) => `<div class="line"><div class="line-art" style="--bg:${p.bg}">${photo(p)}</div><div><b>${esc(p.n)}</b><small>${CATN[p.cat]} · from ${omr(p.p)}</small><button class="rm" type="button" data-wish="${p.id}" aria-pressed="true" aria-label="Remove ${esc(p.n)} from wishlist">Remove</button></div><div class="line-r"><button class="btn btn-line btn-sm" type="button" data-qv="${p.id}">View</button></div></div>`).join('')
         : `<div class="empty-cart"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M60,84C42,70 26,58 28,42c2,-14 20,-18 32,-4c12,-14 30,-10 32,4c2,16 -14,28 -32,42z" fill="#fbe8e1" stroke="#33291f" stroke-width="1.8" stroke-dasharray="5 5"/></svg><b class="price">Nothing saved yet</b><p class="note">Tap the heart on any gift to keep it here.</p></div>`)
       + '</div></div>';
   }
@@ -423,7 +498,8 @@
   }
   function qvArt() {
     const { p, si, vase } = QV;
-    return artOf(p, { size: sizesOf(p)[si].sz, vase, label: `${p.n}, hand-drawn illustration${vase ? ' with a vase' : ''}` });
+    if (!QV.sketch || !p.bq) return photo(p);
+    return artOf(p, { size: sizesOf(p)[si].sz, vase, label: `${p.n}, arrangement preview${vase ? ' with a vase' : ''}` });
   }
   function renderQV() {
     const { p, si } = QV;
@@ -432,7 +508,7 @@
     const stTxt = st <= 0 ? `Sold out in ${sizes[si].n}` : st <= 3 ? `Only ${st} left in ${sizes[si].n}` : 'In stock, wrapped to order';
     const e = earliest(!p.same);
     const when = (x) => (x.day.i < 2 ? x.day.label.toLowerCase() : DOWL[x.day.dow]);
-    qvDlg.innerHTML = `<button class="dlg-x" type="button" data-close aria-label="Close quick view">${closeSVG}</button><div class="qv"><div class="qv-art" style="--bg:${p.bg}" data-qv-art>${qvArt()}</div><div class="qv-info">`
+    qvDlg.innerHTML = `<button class="dlg-x" type="button" data-close aria-label="Close quick view">${closeSVG}</button><div class="qv"><div class="qv-art" style="--bg:${p.bg}" ><div data-qv-art>${qvArt()}</div>${p.bq ? '<button class="chip sketch" type="button">Preview arrangement</button>' : ''}</div><div class="qv-info">`
       + `<p class="pc-meta">${CATN[p.cat]} · ${p.occ.map((o) => OCCN[o]).join(', ')}</p><h2 id="qvTitle" tabindex="-1">${esc(p.n)}</h2><p class="price" data-qv-price style="font-size:28px;color:var(--terra)">${omr(unitPrice(p, si, QV.vase))}</p><p class="lede">${esc(p.d)}</p>`
       + `<fieldset><legend class="legend">Size</legend><div class="opt-row" style="margin-top:8px">${sizes.map((s, i) => `<label class="opt"><input type="radio" name="qv-size" value="${i}" ${i === si ? 'checked' : ''} ${stockOf(p, i) <= 0 ? 'disabled' : ''}>${s.n}${s.add ? `<small>+${s.add.toFixed(3)}</small>` : ''}${stockOf(p, i) <= 0 ? '<small>sold out</small>' : ''}</label>`).join('')}</div></fieldset>`
       + (p.cat === 'bouquet' ? `<fieldset><legend class="legend">Add a vase</legend><div class="opt-row" style="margin-top:8px">${VASES.map((v) => `<label class="opt"><input type="radio" name="qv-vase" value="${v.id}" ${v.id === QV.vase ? 'checked' : ''}>${v.n}${v.add ? `<small>+${v.add.toFixed(3)}</small>` : ''}</label>`).join('')}</div></fieldset>` : '')
@@ -443,13 +519,22 @@
       + '</div></div>';
   }
   const qvPrice = () => { const u = unitPrice(QV.p, QV.si, QV.vase); $('[data-qv-price]', qvDlg).textContent = QV.qty > 1 ? `${omr(u * QV.qty)} for ${QV.qty} (${omr(u)} each)` : omr(u); };
+  function updatePreview(sketch) {
+    QV.sketch = sketch;
+    const toggle = $('.sketch',qvDlg);
+    if (toggle) toggle.textContent = sketch ? 'View photo' : 'Preview arrangement';
+    $('[data-qv-art]',qvDlg).innerHTML = qvArt();
+  }
+  qvDlg.addEventListener('click', e => {
+    if (e.target.closest('.sketch')) updatePreview(!QV.sketch);
+  });
   qvDlg.addEventListener('change', (e) => {
     if (!QV) return;
     if (e.target.name === 'qv-size') QV.si = +e.target.value;
     if (e.target.name === 'qv-vase') QV.vase = e.target.value;
     QV.qty = Math.min(QV.qty, Math.max(1, stockOf(QV.p, QV.si)));
     const { p, si } = QV;
-    $('[data-qv-art]', qvDlg).innerHTML = qvArt();
+    updatePreview(true);
     qvPrice();
     const st = stockOf(p, si);
     const sEl = $('[data-qv-stock]', qvDlg);
@@ -481,7 +566,7 @@
     if (l.custom) return { name: l.custom.name, sub: l.custom.desc, unit: l.custom.price, art: l.custom.svg, bg: '#fbe8e1', cat: 'bouquet', same: true };
     const p = byId[l.id];
     const v = VASES.find((x) => x.id === (l.vase || ''));
-    return { name: p.n, sub: [sizesOf(p)[l.si].n, v && v.id ? v.n.toLowerCase() : ''].filter(Boolean).join(' · '), unit: unitPrice(p, l.si, l.vase), art: artOf(p, { size: sizesOf(p)[l.si].sz }), bg: p.bg, cat: p.cat, same: p.same };
+    return { name: p.n, sub: [sizesOf(p)[l.si].n, v && v.id ? v.n.toLowerCase() : ''].filter(Boolean).join(' · '), unit: unitPrice(p, l.si, l.vase), art: photo(p), bg: p.bg, cat: p.cat, same: p.same };
   };
   function totals() {
     let items = 0;
@@ -941,6 +1026,29 @@
   };
   lifePick.addEventListener('click', (e) => { const b = e.target.closest('[data-life]'); if (b) setLife(b.dataset.life); });
   setLife('peony');
+
+  const mapSwitch = $('.map-switch');
+  mapSwitch.onclick = () => {
+    const open = $('.map').classList.toggle('show-map');
+    mapSwitch.setAttribute('aria-pressed', String(open));
+    mapSwitch.textContent = open ? 'View studio ↗' : 'View map ↗';
+  };
+  const reveal = (nodes) => {
+    if (reduced()) return;
+    nodes.forEach((node,i) => node.animate([
+      {opacity:0,transform:'translateY(14px) scale(.94)'},
+      {opacity:1,transform:'none'}
+    ], {duration:480,delay:i*65,fill:'backwards',easing:'ease-out'}));
+  };
+  new MutationObserver(() => reveal($$('.wk'))).observe($('#weeks'),{childList:true});
+  lifePick.addEventListener('click',()=>reveal([$('#lifeIcon'),$('.life-out p')]));
+  $$('.tab').forEach(tab=>tab.addEventListener('click',()=>reveal($$('[role="tabpanel"]:not([hidden]) li'))));
+  const entrance = new IntersectionObserver(entries => entries.forEach(entry=>{
+    if (!entry.isIntersecting) return;
+    entrance.unobserve(entry.target);
+    reveal(Array.from(entry.target.children));
+  }),{threshold:.08});
+  $$('.occ-grid,.how,.trust,.fl-grid,.foot-grid,#weeks').forEach(el=>entrance.observe(el));
 
   /* ---------------- newsletter ---------------- */
   $('#news').addEventListener('submit', (e) => {
