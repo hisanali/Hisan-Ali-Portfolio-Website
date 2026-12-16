@@ -86,7 +86,7 @@
     const now = muscat();
     brList.innerHTML = BRANCHES.map((b) => {
       const s = statusOf(b, now);
-      return `<li class="br" data-br="${b.id}">
+      return `<li class="br" data-br="${b.id}" tabindex="-1"><img class="location" src="photos/${b.id}.jpg" loading="lazy" alt="">
         <span class="br-n" style="--bg:${b.bg}" aria-hidden="true">${b.n}</span>
         <div class="br-h"><h3>${b.name}</h3><span class="status ${s.open ? 'open' : 'closed'}">${s.text}</span></div>
         <p class="br-addr">${b.area} · ${b.tag}<small>Fictional address for this demo</small></p>
@@ -99,6 +99,16 @@
     }).join('');
   };
   renderBranches();
+  BRANCHES.forEach(branch => {
+    const pin = $(`[data-pin="${branch.id}"]`);
+    const showBranch = () => {
+      const card = $(`[data-br="${branch.id}"]`);
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:'center',behavior:reduce.matches?'instant':'smooth'});
+      if (!reduce.matches) card.animate([{background:'#ffcb50'},{background:'var(--cream)'}],1200);
+    };
+    pin.onclick = showBranch;
+  });
   brList.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-pick]');
     if (!btn) return;
@@ -117,28 +127,13 @@
   const tickClock = () => { const n = muscat(); clockEl.textContent = `It’s ${DAYS[n.day]} ${clockLabel(n.mins)} in Muscat`; };
   tickClock();
 
-  /* ---------- cups poured odometer ---------- */
-  const odo = $('[data-odo]'), odoSr = $('[data-odo-sr]');
-  let cups = (() => { const m = muscat().mins; const since = (m - 360 + 1440) % 1440; return 140 + Math.round(since * 1.7); })();
-  const renderOdo = () => {
-    const s = cups.toLocaleString('en-US');
-    if (odo.dataset.len !== String(s.length)) {
-      odo.dataset.len = String(s.length);
-      odo.innerHTML = [...s].map((ch) => (ch === ',' ? '<span class="sep">,</span>' : '<span class="dg"><span class="col">' + '0123456789'.split('').map((d) => `<span>${d}</span>`).join('') + '</span></span>')).join('');
-    }
-    const cols = $$('.col', odo);
-    [...s].filter((ch) => ch !== ',').forEach((d, i) => { cols[i].style.transform = `translateY(${-d * 10}%)`; });
-    odoSr.textContent = `About ${s} cups poured today (illustrative).`;
-  };
-  renderOdo();
-  setInterval(() => { if (document.hidden) return; cups += 1 + Math.floor(Math.random() * 3); renderOdo(); }, 2800);
-
   /* ---------- menu ---------- */
   const MENU = {
     karak: [
       ['k1', 'Classic karak', 'Black tea boiled with cardamom and evaporated milk until it turns the colour of toffee.', 0.3, 'v gf', 'cup', 'Best seller'],
       ['k2', 'Saffron karak', 'Our classic with a pinch of real saffron threads. Golden, floral, a little fancy.', 0.5, 'v gf', 'cup'],
       ['k3', 'Ginger karak', 'Fresh ginger simmered in with the tea. Warming with a small kick.', 0.4, 'v gf', 'cup'],
+      ['k7', 'Cinnamon karak', 'Black tea simmered with cinnamon bark and milk for a warm, gently spiced finish.', 0.4, 'v gf', 'cup'],
       ['k4', 'Double-brew karak', 'Twice the tea for long nights and very early mornings.', 0.45, 'v gf', 'cup'],
       ['k5', 'Oat karak', 'Made with oat milk, still slow-boiled, still strong.', 0.55, 'v vg gf', 'cup'],
       ['k6', 'Karak flask', 'One litre with six paper cups. For the office, the beach or the majlis.', 2.8, 'v gf', 'flask', 'Share it'],
@@ -170,8 +165,6 @@
       ['s9', 'Luqaimat', 'Six crisp dumplings with date syrup and sesame.', 1.0, 'v vg cf', 'sweet'],
     ],
   };
-  const ICON = { cup: 'i-cup', flask: 'i-flask', coffee: 'i-coffee', cold: 'i-cold', sand: 'i-sand', paratha: 'i-paratha', samosa: 'i-samosa', sweet: 'i-sweet', wrap: 'i-wrap' };
-  const BGS = ['var(--saffron-3)', 'var(--cardamom-2)', 'var(--pink-2)', 'var(--paper-2)'];
   const TAGN = { v: 'V', vg: 'VG', gf: 'GF', cf: 'CF' };
   const TAGL = { v: 'vegetarian', vg: 'vegan', gf: 'gluten-free', cf: 'caffeine-free' };
   const ITEMS = {};
@@ -189,8 +182,8 @@
     }
     grid.innerHTML = list.map((it, i) => `<article class="item" style="--i:${i}">
       ${it.badge ? `<span class="badge-pop">${it.badge}</span>` : ''}
+      <div class="item-art"><img src="photos/${it.id}.jpg" alt="" loading="lazy" width="410" height="410"></div>
       <div class="item-top">
-        <span class="item-art" style="--bg:${BGS[i % 4]}" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#${ICON[it.icon]}"/></svg></span>
         <div><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p>
         <p class="item-tags">${it.tags.filter((t) => t !== '').map((t) => `<span title="${TAGL[t]}"><span class="sr">${TAGL[t]}</span><span aria-hidden="true">${TAGN[t]}</span></span>`).join('')}</p></div>
       </div>
@@ -226,7 +219,7 @@
     const b = e.target.closest('[data-add]');
     if (!b) return;
     const it = ITEMS[b.dataset.add];
-    addLine({ id: it.id, name: it.name, price: it.price, karak: it.cat === 'karak' });
+    addLine({ id: it.id, name: it.name, price: it.price, karak: it.cat === 'karak' }, 1, false);
     b.classList.add('is-done');
     b.textContent = 'Added';
     setTimeout(() => { b.classList.remove('is-done'); b.textContent = '+ Add'; }, 1400);
@@ -263,7 +256,7 @@
   const renderTray = () => {
     store.set('cart', cart);
     trayEl.innerHTML = cart.map((l, i) => `<li>
-      <span class="t-name">${esc(l.name)}${l.note ? `<span class="t-note">${esc(l.note)}</span>` : ''}</span>
+      <span class="t-name">${ITEMS[l.id] ? `<img loading="lazy" src="photos/${ITEMS[l.id].id}.jpg" alt="">` : ''}${esc(l.name)}${l.note ? `<span class="t-note">${esc(l.note)}</span>` : ''}</span>
       <span class="t-price">${l.price ? omr(l.price * l.qty) : 'Free'}</span>
       <div class="qty" role="group" aria-label="Quantity of ${esc(l.name)}">
         <button type="button" data-q="-1" data-i="${i}" aria-label="One less ${esc(l.name)}">−</button>
@@ -285,13 +278,13 @@
     if (promo && PROMOS[promo].need && d === 0 && sub > 0) setPromoMsg(PROMOS[promo].need, false);
   };
   const bump = () => { const b = $('.top-cta'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };
-  const addLine = (line, qty = 1) => {
+  const addLine = (line, qty = 1, showToast = true) => {
     const ex = cart.find((l) => l.id === line.id);
     if (ex) { if (line.price !== 0) ex.qty += qty; } else cart.push({ ...line, qty });
     renderTray();
     bump();
     trayLive.textContent = `${line.name} added. ${count()} in your tray.`;
-    toast(`${line.name} added to your tray`);
+    if (showToast) toast(`${line.name} added to your tray`);
   };
   trayEl.addEventListener('click', (e) => {
     const q = e.target.closest('[data-q]'), rm = e.target.closest('[data-rm]');
@@ -336,6 +329,9 @@
     if (!quiet) toast(`${PROMOS[code].label} applied`);
     return true;
   };
+  $('[data-welcome]').onclick = () => {
+    if (applyPromo('CLUB10')) $('#order').scrollIntoView();
+  };
   $('[data-promo-apply]').addEventListener('click', () => applyPromo(promoIn.value));
   promoIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(promoIn.value); } });
 
@@ -345,7 +341,7 @@
     const now = muscat();
     const firstOpen = (BRANCHES.find((b) => statusOf(b, now).open) || BRANCHES[1]).id;
     const cur = ($('input[name="branch"]:checked') || {}).value || firstOpen;
-    pick.innerHTML = BRANCHES.map((b) => { const s = statusOf(b, now); return `<label class="bp"><input type="radio" name="branch" value="${b.id}" ${b.id === cur ? 'checked' : ''}><span><b>${b.name}</b><span class="status ${s.open ? 'open' : 'closed'}">${s.open ? 'Open now' : 'Closed now'}</span><small>${s.text.replace(/^(Open now|Closed) · /, (m) => (m.startsWith('Open') ? 'Until ' : 'Opens ')).replace(/^Until until /, 'Until ').replace(/^Opens opens /, 'Opens ')}</small></span></label>`; }).join('');
+    pick.innerHTML = BRANCHES.map((b) => { const s = statusOf(b, now); return `<label class="bp"><input type="radio" name="branch" value="${b.id}" ${b.id === cur ? 'checked' : ''}><span><img src="photos/${b.id}.jpg" alt="" loading="lazy"><b>${b.name}</b><span class="status ${s.open ? 'open' : 'closed'}">${s.open ? 'Open now' : 'Closed now'}</span><small>${s.text.replace(/^(Open now|Closed) · /, (m) => (m.startsWith('Open') ? 'Until ' : 'Opens ')).replace(/^Until until /, 'Until ').replace(/^Opens opens /, 'Opens ')}</small></span></label>`; }).join('');
   };
   const slotsFor = (b) => {
     const now = muscat();
@@ -465,8 +461,15 @@
     if (m.strength === 1) return 'The Easy Breeze';
     return 'The Club Classic';
   };
+  const stream = $('.tea-stream');
+  const pourTea = () => {
+    if (reduce.matches) return;
+    stream.getAnimations().forEach(a => a.cancel());
+    stream.animate([{opacity:0}, {opacity:1,offset:.12}, {opacity:1,offset:.7}, {opacity:0}], 850);
+  };
   const updateMix = () => {
     const m = readMix();
+    const previous = lastMix;
     lastMix = m;
     // colour
     let c = mix(TEA[m.strength - 1], MILK[m.milk].c, MILK[m.milk].a);
@@ -482,6 +485,13 @@
     // level
     const y = 346 - SIZES[m.size].lv * 236;
     level.style.transform = `translateY(${y}px)`;
+    const stage = $('.mix-stage');
+    stage.style.setProperty('--tea-y', y + 'px');
+    stage.style.setProperty('--tea', c);
+    const pourMore = previous && SIZES[m.size].lv > SIZES[previous.size].lv;
+    if (pourMore) pourTea();
+    $('#mx-strength').setAttribute('aria-valuetext', STRENGTH[m.strength - 1]);
+    $('#mx-sugar').setAttribute('aria-valuetext', SUGAR[m.sugar]);
     // spices
     $$('[data-spice]').forEach((g) => g.classList.toggle('off', !m.spices.includes(g.dataset.spice)));
     // sugar cubes on the saucer
@@ -505,6 +515,29 @@
   mixForm.addEventListener('input', updateMix);
   mixForm.addEventListener('change', updateMix);
   updateMix();
+  let fillAnimation;
+  const replayPour = () => {
+    if (reduce.matches) return;
+    fillAnimation?.cancel();
+    const frames = [{transform:'translateY(352px)'},{transform:level.style.transform}];
+    const timing = {duration:850,easing:'ease-out'};
+    pourTea();
+    fillAnimation = level.animate(frames, timing);
+    stream.animate(frames, timing);
+  };
+  $('.replay').addEventListener('click', replayPour);
+  mixForm.addEventListener('input', () => {
+    if (fillAnimation?.playState === 'running') {
+      fillAnimation.cancel();
+      stream.getAnimations().forEach(a => a.cancel());
+    }
+  }, true);
+  const previewObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    previewObserver.disconnect();
+    replayPour();
+  }, {threshold:.35});
+  previewObserver.observe($('.mix-svg'));
   $('[data-surprise]').addEventListener('click', () => {
     const r = (n) => Math.floor(Math.random() * n);
     $$('input[name=size]', mixForm)[r(3)].checked = true;
@@ -513,6 +546,7 @@
     $('#mx-sugar').value = r(5);
     $$('input[name=spice]', mixForm).forEach((c) => { c.checked = Math.random() < 0.45; });
     updateMix();
+    replayPour();
     $('[data-mix-live]').textContent = `Surprise: ${$('[data-mix-title]').textContent} ${mixPrice.textContent} OMR.`;
   });
   mixForm.addEventListener('submit', (e) => {
@@ -524,6 +558,81 @@
     $('[data-mix-live]').textContent = `${nick(m)} added to your tray for ${omr(p)} OMR.`;
   });
 
+  // Featured drinks use the same item IDs and prices as the menu.
+  const hero = $('.hero'), pour = $('.pour'), photo = $('.brew-photo');
+  const flavours = $$('.flavours button');
+  const accents = ['#ffbc14', '#dab4f6', '#b2cf61', '#ff8996'];
+  let current = 0;
+  const selectBrew = (index) => {
+    current = (index + flavours.length) % flavours.length;
+    const button = flavours[current], item = ITEMS[button.dataset.brew];
+    hero.dataset.index = current;
+    hero.style.setProperty('--accent', accents[current]);
+    photo.style.setProperty('--pos', button.style.getPropertyValue('--pos'));
+    photo.setAttribute('aria-label', item.name);
+    $('.origin span', hero).textContent = '0' + (current + 1) + ' / 04';
+    $('h1 span', hero).textContent = button.textContent;
+    $('.lede', hero).textContent = item.desc;
+    $('.hero-cta span').textContent = omr(item.price) + ' OMR';
+    flavours.forEach((el, i) => el.setAttribute('aria-pressed', String(i === current)));
+    if (!reduce.matches) {
+      photo.animate([{ transform: 'scale(1.09)', opacity: .55 }, { transform: 'none', opacity: 1 }], {duration: 380, easing:'ease-out'});
+    }
+  };
+  flavours.forEach((button, i) => {
+    button.style.setProperty('--pos', (i % 2 * 100) + '% ' + (i > 1 ? 100 : 0) + '%');
+    button.addEventListener('click', () => selectBrew(i));
+  });
+  selectBrew(0);
+  const rotation = $('.rotation', hero);
+  let rotating = !reduce.matches, rotationTimer;
+  rotation.hidden = false;
+  const setRotation = enabled => {
+    rotating = enabled;
+    clearInterval(rotationTimer);
+    rotation.setAttribute('aria-label', enabled ? 'Pause slideshow' : 'Play slideshow');
+    rotation.classList.toggle('paused', !enabled);
+    $('.hero-copy [aria-live]').setAttribute('aria-live', enabled ? 'off' : 'polite');
+    if (enabled) rotationTimer = setInterval(() => {
+      if (!document.hidden && hero.getBoundingClientRect().bottom > 120 &&
+          !$('.hero-cta button').matches(':hover')) selectBrew(current + 1);
+    }, 2500);
+  };
+  setRotation(rotating);
+  rotation.onclick = () => setRotation(!rotating);
+  const pauseForChoice = e => {
+    if (rotating && e.target !== rotation) setRotation(false);
+  };
+  hero.addEventListener('pointerdown', pauseForChoice);
+  hero.addEventListener('focusin', pauseForChoice);
+  reduce.addEventListener('change', () => setRotation(!reduce.matches));
+  $('.prev', hero).onclick = () => selectBrew(current - 1);
+  $('.next', hero).onclick = () => selectBrew(current + 1);
+  hero.addEventListener('keydown', e => {
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    setRotation(false);
+    selectBrew(current + (e.key === 'ArrowLeft' ? -1 : 1));
+    if (e.target.matches('[data-brew]')) flavours[current].focus();
+  });
+  let startX;
+  pour.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0 || e.target !== pour) return;
+    startX = e.clientX;
+    pour.setPointerCapture(e.pointerId);
+  };
+  pour.onpointerup = e => {
+    if (startX == null || !e.isPrimary) return;
+    const dx = e.clientX - startX;
+    startX = null;
+    if (Math.abs(dx) > 35) selectBrew(current + (dx < 0 ? 1 : -1));
+  };
+  pour.onpointercancel = () => { startX = null; };
+  $('.hero-cta button').onclick = () => {
+    const {id,name,price} = ITEMS[flavours[current].dataset.brew];
+    addLine({id,name,price,karak:true});
+  };
+
   /* ---------- stamps ---------- */
   const stampsEl = $('[data-stamps]'), stampMsg = $('[data-stamp-msg]'), stampBtn = $('[data-stamp]');
   let stamps = Math.min(10, Math.max(0, +store.get('stamps', 3) || 0));
@@ -532,10 +641,12 @@
     store.set('stamps', stamps);
     stampsEl.innerHTML = Array.from({ length: 10 }, (_, i) => {
       const on = i < stamps, free = i === 9;
-      const label = free ? (on ? 'Tenth cup: free cup unlocked' : 'Tenth cup: free') : `Stamp ${i + 1} of 10, ${on ? 'stamped' : 'empty'}`;
+      const label = free ? (on ? 'Reward unlocked' : 'Tenth stamp unlocks a free cup') : `Stamp ${i + 1} of 10, ${on ? 'stamped' : 'empty'}`;
       return `<li><button type="button" class="stamp${on ? ' is-on' : ''}${free ? ' free' : ''}" data-slot="${i}" aria-label="${label}" style="transform:rotate(${((i * 37) % 21) - 10}deg)">${on && !free ? STAMP_SVG : free ? (on ? '★<br>FREE' : 'FREE<br>CUP') : i + 1}</button></li>`;
     }).join('');
     $('[data-stamp-count]').textContent = `${stamps} / 10`;
+    $('.stamp-card progress').value = stamps;
+    $('[data-remaining]').textContent = stamps === 10 ? 'Your free karak is ready!' : (10-stamps) + ' more for a free karak';
     stampBtn.textContent = stamps >= 10 ? 'Redeem free cup' : 'Stamp a cup';
   };
   const confetti = (host) => {
@@ -557,7 +668,7 @@
     if (stamps >= 10) {
       stamps = 0;
       renderStamps();
-      addLine({ id: 'free-karak', name: 'Classic karak', note: 'Free 10th cup', price: 0, karak: false });
+      addLine({ id: 'free-karak', name: 'Classic karak', note: 'Stamp reward', price: 0, karak: false });
       stampMsg.textContent = 'Free karak added to your tray. Your card starts again.';
       stampBtn.focus();
       return;
@@ -610,7 +721,7 @@
       spinBtn.textContent = 'Spin again';
       pod.classList.remove('spinning');
       won = SEGS[i];
-      spinMsg.textContent = `You won ${won.msg}! Code ${won.code}. Demo: a live site would allow one spin a day.`;
+      spinMsg.textContent = `You won ${won.msg}! Code ${won.code}. `;
       applyBtn.hidden = false;
       rot -= jitter; // keep the next spin aligned
       wheel.style.transition = 'none';
@@ -687,19 +798,64 @@
   const TRACKS = [['Cardamom Dreams', 'The Kettle Collective'], ['Saffron Disco', 'Muttrah Midnight Band'], ['Second Cup Shuffle', 'DJ Istikana'], ['Wadi Wave', 'The Paratha Boys']];
   let ti = 0;
   const playBtn = $('[data-play]'), eq = $('[data-eq]');
-  playBtn.addEventListener('click', () => {
-    const on = playBtn.getAttribute('aria-pressed') !== 'true';
+  // Render a seamless four-bar loop locally. Audio starts only from a Play gesture.
+  let audio, source;
+  const grooves = [
+    [84, 50, [0,7,10,14, 5,12,15,19, 3,10,14,17, 7,14,17,22]],
+    [112, 45, [0,12,15,19, 5,17,21,24, 7,19,22,26, 3,15,19,22]],
+    [94, 48, [0,4,7,11, -3,4,7,12, 2,5,9,12, -5,2,5,11]],
+    [76, 47, [0,7,10,14, 3,10,14,17, 5,12,15,19, 2,9,12,18]]
+  ];
+  const playLoop = () => {
+    source?.stop();
+    const [tempo, root, notes] = grooves[ti];
+    const rate = audio.sampleRate, beat = 60 / tempo;
+    const loop = audio.createBuffer(1, Math.round(16 * beat * rate), rate);
+    const channel = loop.getChannelData(0);
+    const tone = (when, pitch, duration, volume) => {
+      const offset = Math.round(when * rate * beat);
+      const omega = 2 * Math.PI * 440 * 2 ** ((pitch - 69) / 12);
+      for (let i = 0; i < duration * rate; i++) {
+        const t = i / rate, envelope = Math.min(1,t*95) * (1-t/duration)**3;
+        channel[(offset+i)%channel.length] += volume * envelope * (Math.sin(omega*t)+.16*Math.sin(omega*2*t));
+      }
+    };
+    notes.forEach((n,i) => {
+      if (i%4===0) {
+        tone(i,root+n-12,beat*3,.15);
+        notes.slice(i,i+4).forEach(pitch=>tone(i+.04,root+pitch,beat*4,.045));
+      }
+      if (i%4!==3) tone(i+(i%2?.55:0),root+n+12,beat*1.6,.078);
+      if (i%4===2) tone(i+1.55,root+n+7,beat,.052);
+    });
+    source = audio.createBufferSource();
+    source.buffer = loop;
+    source.loop = true;
+    source.connect(audio.destination);
+    source.start();
+  };
+  const setPlaying = async on => {
+    if (on) {
+      try {
+        audio ||= new AudioContext();
+        await audio.resume();
+        if (!source) playLoop();
+      } catch { toast('Audio unavailable in this browser.'); return; }
+    } else await audio?.suspend();
     playBtn.setAttribute('aria-pressed', String(on));
     playBtn.textContent = on ? 'Pause' : 'Play';
     eq.classList.toggle('paused', !on);
-  });
-  $('[data-next]').addEventListener('click', () => {
-    ti = (ti + 1) % TRACKS.length;
+  };
+  playBtn.onclick = () => setPlaying(playBtn.getAttribute('aria-pressed') !== 'true');
+  $('[data-next]').onclick = () => {
+    ti = (ti+1)%TRACKS.length;
     $('[data-track]').textContent = TRACKS[ti][0];
     $('[data-artist]').textContent = TRACKS[ti][1];
-    toast(`Now playing: ${TRACKS[ti][0]} (fictional track)`);
+    if (source) playLoop();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && audio) setPlaying(false);
   });
-  if (reduce.matches) { playBtn.setAttribute('aria-pressed', 'false'); playBtn.textContent = 'Play'; eq.classList.add('paused'); }
 
   /* ---------- events ---------- */
   const EVENTS = [
@@ -718,11 +874,11 @@
   const saved = new Set(store.get('rsvp', []));
   const evGrid = $('[data-events]');
   const renderEvents = () => {
-    evGrid.innerHTML = EVENTS.map((ev) => {
+    evGrid.innerHTML = [...EVENTS].sort((a,b) => nextDate(a).add - nextDate(b).add || a.at - b.at).map((ev) => {
       const nd = nextDate(ev), on = saved.has(ev.id);
       const left = ev.seats - (on ? 1 : 0);
       return `<article class="ev" style="--bg:${ev.bg};--r:${ev.r}" data-rise>
-        <div class="ev-top">${ev.art}<p class="ev-date">${nd.txt}</p><h3>${ev.name}</h3><p>${ev.text}</p></div>
+        <div class="event-photo"><img src="photos/${ev.id==='mic'?'stage':ev.id}.jpg" alt="" loading="lazy"></div><div class="ev-top"><p class="ev-date">${nd.txt}</p><h3>${ev.name}</h3><p>${ev.text}</p></div>
         <div class="ev-bot"><span class="ev-where">${ev.where} · ${left} seats left</span><button type="button" class="ev-btn" data-rsvp="${ev.id}" aria-pressed="${on}" aria-label="Save my seat at ${ev.name}">${on ? 'Seat saved' : 'Save my seat'}</button></div>
       </article>`;
     }).join('');
@@ -738,7 +894,7 @@
     store.set('rsvp', [...saved]);
     renderEvents();
     $(`[data-rsvp="${ev.id}"]`).focus();
-    toast(on ? `Seat saved for ${ev.name}, ${nextDate(ev).short}. A live site would send a WhatsApp reminder. Demo: nothing is sent.` : `Seat released for ${ev.name}.`);
+    toast(on ? `Seat saved for ${ev.name}, ${nextDate(ev).short}. Saved on this device.` : `Seat released for ${ev.name}.`);
   });
   const micForm = $('[data-mic]'), micName = $('[data-mic-name]'), micMsg = $('[data-mic-msg]');
   let micN = 6;
@@ -748,27 +904,19 @@
     if (!nm) { micName.setAttribute('aria-invalid', 'true'); micMsg.textContent = 'Please add a stage name so we can call you up.'; micName.focus(); return; }
     micName.removeAttribute('aria-invalid');
     micN += 1;
-    micMsg.textContent = `${nm}, you are number ${micN} on the list for Open Mic Thursday (${nextDate(EVENTS[0]).short}) with ${$('[data-mic-act]').value.toLowerCase()}. On a live site you would get a WhatsApp confirmation and a reminder on the day. Demo: nothing is sent.`;
+    micMsg.textContent = `${nm}, you are number ${micN} on the list for Open Mic Thursday (${nextDate(EVENTS[0]).short}) with ${$('[data-mic-act]').value.toLowerCase()}. Demo only.`;
     micName.value = '';
   });
 
   /* ---------- feed ---------- */
-  const rays = (cx, cy, n, r, col) => `<path d="${Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, b = a + Math.PI / n; return `M${cx} ${cy}L${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}L${(cx + Math.cos(b) * r).toFixed(1)} ${(cy + Math.sin(b) * r).toFixed(1)}Z`; }).join('')}" fill="${col}"/>`;
-  const dots = (id, col, op) => `<defs><pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.8" fill="${col}" opacity="${op}"/></pattern></defs>`;
   const POSTS = [
-    ['Golden hour, golden karak', 1240, `<rect width="200" height="200" fill="#f7931e"/>${rays(100, 110, 18, 180, '#ffb54d')}<circle cx="100" cy="110" r="56" fill="#fff4de" stroke="#351707" stroke-width="4"/><use href="#i-cup" x="58" y="60" width="84" height="84"/>`],
-    ['Triangle season', 980, `${dots('gd1', '#c4dd8f', '.5')}<rect width="200" height="200" fill="#2e5b20"/><rect width="200" height="200" fill="url(#gd1)"/><ellipse cx="100" cy="150" rx="80" ry="18" fill="#fff4de" stroke="#351707" stroke-width="4"/><use href="#i-samosa" x="34" y="72" width="80" height="80"/><use href="#i-samosa" x="86" y="70" width="80" height="80"/><use href="#i-samosa" x="60" y="40" width="80" height="80"/>`],
-    ['Paratha, folded with love', 760, `<rect width="200" height="200" fill="#ff9fc0"/><g fill="none" stroke="#fff4de" stroke-width="10" opacity=".6"><path d="M-10 40q30-20 60 0t60 0 60 0 60 0"/><path d="M-10 175q30-20 60 0t60 0 60 0 60 0"/></g><use href="#i-paratha" x="40" y="68" width="120" height="120"/><use href="#i-paratha" x="46" y="52" width="108" height="108"/><use href="#i-paratha" x="52" y="36" width="96" height="96"/>`],
-    ['Thursday. Mic on.', 1530, `<rect width="200" height="200" fill="#351707"/><path d="M100 0 40 200h120Z" fill="#ffd28a" opacity=".25"/><circle cx="100" cy="70" r="26" fill="#fff4de" stroke="#f7931e" stroke-width="5"/><path d="M80 62h40M80 74h40" stroke="#351707" stroke-width="3"/><path d="M100 96v70M76 172h48" stroke="#fff4de" stroke-width="6" stroke-linecap="round"/><g fill="#f7931e"><use href="#i-star" x="26" y="26" width="22" height="22"/><use href="#i-star" x="152" y="40" width="18" height="18"/></g>`],
-    ['One more for free', 2100, `<rect width="200" height="200" fill="#fff4de"/><rect x="22" y="48" width="156" height="104" rx="14" fill="#fffdf7" stroke="#351707" stroke-width="4" transform="rotate(-6 100 100)"/><g transform="rotate(-6 100 100)">${Array.from({ length: 10 }, (_, i) => `<circle cx="${45 + (i % 5) * 27.5}" cy="${85 + Math.floor(i / 5) * 32}" r="11" fill="${i < 9 ? '#f7931e' : '#ff9fc0'}" stroke="#351707" stroke-width="3"/>`).join('')}</g>`],
-    ['The pour', 890, `<rect width="200" height="200" fill="#c4dd8f"/><g fill="none" stroke="#2e5b20" stroke-width="12" opacity=".35"><path d="M-10 160q30-16 60 0t60 0 60 0 60 0"/><path d="M-10 185q30-16 60 0t60 0 60 0 60 0"/></g><path d="M118 30C108 50 100 70 98 112" fill="none" stroke="#a65c22" stroke-width="10" stroke-linecap="round"/><rect x="104" y="10" width="70" height="34" rx="16" fill="#f7931e" stroke="#351707" stroke-width="4" transform="rotate(-25 139 27)"/><use href="#i-cup" x="54" y="96" width="92" height="92"/>`],
-    ['Open late, open loud', 1340, `<rect width="200" height="200" fill="#ffd0e0"/><rect x="20" y="40" width="160" height="120" rx="12" fill="#fff4de" stroke="#351707" stroke-width="4"/><rect x="20" y="40" width="160" height="24" rx="10" fill="#f7931e" stroke="#351707" stroke-width="4"/><circle cx="160" cy="52" r="5" fill="#ff9fc0" stroke="#351707" stroke-width="2"/><circle cx="146" cy="52" r="5" fill="#fff4de" stroke="#351707" stroke-width="2"/><text x="100" y="122" text-anchor="middle" font-family="Shrikhand, Georgia, serif" font-size="38" fill="#351707">KARAK</text><text x="100" y="146" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="800" font-size="12" fill="#6e3413">TILL 3 AM</text>`],
-    ['Pod squad', 640, `<rect width="200" height="200" fill="#ffd28a"/>${Array.from({ length: 12 }, (_, i) => `<use href="#i-pod" x="${(i % 3) * 64 + 6}" y="${Math.floor(i / 3) * 48 + 14}" width="56" height="28" transform="rotate(${(i * 47) % 60 - 30} ${(i % 3) * 64 + 34} ${Math.floor(i / 3) * 48 + 28})"/>`).join('')}`],
-    ['See you at 2 am', 1720, `<rect width="200" height="200" fill="#351707"/><g fill="#fff4de">${[[20, 20], [60, 34], [150, 18], [182, 46], [110, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><rect x="26" y="78" width="148" height="110" fill="#fff4de" stroke="#000" stroke-width="3"/><path d="M20 78h160l-8 24H28Z" fill="#f7931e"/><path d="M40 78l-4 24M60 78v24M80 78v24M100 78v24M120 78v24M140 78v24M160 78l4 24" stroke="#fff4de" stroke-width="8"/><rect x="40" y="114" width="56" height="44" rx="4" fill="#ffd28a" stroke="#351707" stroke-width="3"/><rect x="108" y="114" width="50" height="74" rx="4" fill="#6e3413" stroke="#351707" stroke-width="3"/><circle cx="148" cy="152" r="3" fill="#ffd28a"/><text x="100" y="70" text-anchor="middle" font-family="Shrikhand, Georgia, serif" font-size="22" fill="#ffb54d">Karak Club</text>`],
+    ['Golden hour', 1240, 'toast'], ['Samosa break', 980, 's4'], ['Honey paratha', 760, 's3'],
+    ['Thursday open mic', 1530, 'mic'], ['Tea break', 2100, 'biscuit'], ['The pour', 890, 'pour'],
+    ['Saffron mornings', 1340, 'c4'], ['Green cardamom', 640, 'pods'], ['Midnight luqaimat', 1720, 's9']
   ];
   const liked = new Set(store.get('likes', []));
   const gram = $('[data-gram]');
-  gram.innerHTML = POSTS.map(([cap, n, art], i) => `<li><button type="button" class="post" data-post="${i}" aria-pressed="${liked.has(i)}" aria-label="Like post: ${esc(cap)}"><svg class="scene" viewBox="0 0 200 200" aria-hidden="true" focusable="false">${art}</svg><span class="post-over" aria-hidden="true"><span>${esc(cap)}</span><span class="likes"><svg><use href="#i-heart"/></svg><b data-likes>${(n + (liked.has(i) ? 1 : 0)).toLocaleString('en-US')}</b></span></span></button></li>`).join('');
+  gram.innerHTML = POSTS.map(([cap, n, art], i) => `<li><button type="button" class="post" data-post="${i}" aria-pressed="${liked.has(i)}" aria-label="Like post: ${esc(cap)}"><img src="photos/${art}.jpg" loading="lazy" alt=""><span class="post-over" aria-hidden="true"><span>${esc(cap)}</span><span class="likes"><svg><use href="#i-heart"/></svg><b data-likes>${(n + (liked.has(i) ? 1 : 0)).toLocaleString('en-US')}</b></span></span></button></li>`).join('');
   gram.addEventListener('click', (e) => {
     const b = e.target.closest('[data-post]');
     if (!b) return;

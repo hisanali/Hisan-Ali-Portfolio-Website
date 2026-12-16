@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..600&family=Shrikhand&family=Silkscreen&display=swap" rel="stylesheet">
 <script src="/templates/demo-bar.js" data-slug="karak-club" data-name="Karak Club" data-look="Retro and fun" data-kind="café" defer></script>
-<link rel="stylesheet" href="/templates/karak-club/demo/karak.css">
+<link rel="stylesheet" href="/templates/karak-club/demo/karak.css?v=17">
 <script>document.documentElement.classList.add('js')</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
 <body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -58,109 +58,30 @@
 
 <main id="main">
 <!-- HERO -->
-<section class="hero" aria-labelledby="hero-h">
-  <div class="sunburst" aria-hidden="true"></div>
-  <div class="halftone ht-hero" aria-hidden="true"></div>
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      <p class="kicker"><span class="dot-live" aria-hidden="true"></span>Karak · snacks · open late in Muscat</p>
-      <h1 id="hero-h">Pour one <span class="h1-line">for the <em>club.</em></span></h1>
-      <p class="lede">Slow-boiled karak with cardamom and real saffron, crunchy snacks, and open-mic nights in three Muscat branches. Order ahead, skip the queue, collect it piping hot.</p>
-      <div class="hero-cta">
-        <a class="btn btn-saffron" href="#order">Order ahead for pickup</a>
-        <a class="btn btn-cream" href="#mixer">Build your karak</a>
-      </div>
-      <ul class="hero-facts" aria-label="Quick facts">
-        <li><b>0.300</b><span>OMR classic karak</span></li>
-        <li><b>10th</b><span>cup free with stamps</span></li>
-        <li><b>3 am</b><span>latest closing</span></li>
-      </ul>
+<section class="hero" aria-label="Featured karak" aria-roledescription="carousel">
+  <div class="pour" tabindex="0" aria-label="Swipe or use arrow keys to change flavour" role="group">
+    <div class="brew-photo" role="img" aria-label="Classic karak"></div>
+    <button class="rotation" aria-label="Pause slideshow" hidden></button>
+    <button class="prev" aria-label="Previous flavour">←</button>
+    <button class="next" aria-label="Next flavour">→</button>
+  </div>
+  <div class="hero-copy">
+    <div aria-live="polite" aria-atomic="true">
+      <p class="origin">Muscat favourites <span>01 / 04</span></p>
+      <h1><span>Classic</span> Karak</h1>
+      <p class="lede">Black tea boiled with cardamom and evaporated milk until it turns the colour of toffee.</p>
     </div>
-
-    <div class="hero-art">
-      <svg class="hero-svg" viewBox="0 0 520 560" role="img" aria-labelledby="hero-svg-t">
-        <title id="hero-svg-t">Drawing of karak tea pouring from a striped pot into a glass, with steam and spinning cardamom pods</title>
-        <defs>
-          <clipPath id="hgClip"><path d="M150 262h220l-20 206a22 22 0 0 1-22 20H192a22 22 0 0 1-22-20Z"/></clipPath>
-          <linearGradient id="hgTea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d9995a"/><stop offset=".55" stop-color="#b5682c"/><stop offset="1" stop-color="#7a3a12"/></linearGradient>
-          <linearGradient id="hgStream" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c47a3a"/><stop offset="1" stop-color="#a65c22"/></linearGradient>
-        </defs>
-        <!-- sparkles -->
-        <g class="twinkle" fill="#ff9fc0" stroke="#351707" stroke-width="2"><use href="#i-star" x="40" y="60" width="38" height="38"/></g>
-        <g class="twinkle t2" fill="#fff4de" stroke="#351707" stroke-width="2"><use href="#i-star" x="455" y="270" width="30" height="30"/></g>
-        <g class="twinkle t3" fill="#8db64a" stroke="#351707" stroke-width="2"><use href="#i-star" x="60" y="430" width="26" height="26"/></g>
-        <!-- saucer -->
-        <ellipse cx="260" cy="506" rx="176" ry="32" fill="#351707"/>
-        <ellipse cx="260" cy="497" rx="176" ry="32" fill="#f7931e" stroke="#351707" stroke-width="5"/>
-        <ellipse cx="260" cy="494" rx="118" ry="17" fill="#ffb54d" stroke="#351707" stroke-width="4"/>
-        <!-- glass -->
-        <g clip-path="url(#hgClip)">
-          <rect x="140" y="250" width="240" height="250" fill="#fff4de"/>
-          <g class="h-level">
-            <path class="h-wave" d="M40 300q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V520H40Z" fill="url(#hgTea)"/>
-            <path class="h-wave h-wave2" d="M40 306q25-10 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0" fill="none" stroke="#f3d2a2" stroke-width="5" opacity=".7"/>
-          </g>
-          <g class="h-bubbles" fill="#f3d2a2" opacity=".75"><circle cx="205" cy="420" r="5"/><circle cx="300" cy="450" r="4"/><circle cx="250" cy="470" r="6"/><circle cx="320" cy="380" r="3.5"/></g>
-          <!-- retro stripe sleeve -->
-          <rect x="140" y="392" width="240" height="14" fill="#f7931e" opacity=".92"/>
-          <rect x="140" y="406" width="240" height="10" fill="#2e5b20" opacity=".92"/>
-          <rect x="140" y="416" width="240" height="8" fill="#ff9fc0" opacity=".92"/>
-        </g>
-        <path d="M150 262h220l-20 206a22 22 0 0 1-22 20H192a22 22 0 0 1-22-20Z" fill="none" stroke="#351707" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M168 285l12 160" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
-        <path d="M186 285l3 40" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
-        <ellipse cx="260" cy="262" rx="110" ry="13" fill="none" stroke="#351707" stroke-width="6"/>
-        <!-- ripple where stream lands -->
-        <ellipse class="ripple" cx="262" cy="303" rx="16" ry="5" fill="none" stroke="#f3d2a2" stroke-width="3"/>
-        <ellipse class="ripple r2" cx="262" cy="303" rx="16" ry="5" fill="none" stroke="#f3d2a2" stroke-width="3"/>
-        <!-- stream -->
-        <path d="M309 178C292 205 268 236 263 302" fill="none" stroke="url(#hgStream)" stroke-width="13" stroke-linecap="round"/>
-        <path class="stream-flow" d="M309 178C292 205 268 236 263 302" fill="none" stroke="#ecc08b" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 22"/>
-        <!-- steam -->
-        <g fill="none" stroke="#6e3413" stroke-width="5" stroke-linecap="round" opacity=".55">
-          <path class="steam s1" d="M200 238c-14-18 14-32 0-50s14-32 0-50"/>
-          <path class="steam s2" d="M226 236c-12-16 12-28 0-44s12-28 0-44"/>
-          <path class="steam s3" d="M330 240c-14-18 14-32 0-50s14-32 0-50"/>
-        </g>
-        <!-- pot -->
-        <g class="h-pot">
-          <g transform="rotate(-24 400 128)">
-            <path d="M318 136c-22-4-38-14-48-26l-6 4c8 16 26 34 52 40Z" fill="#f7931e" stroke="#351707" stroke-width="5" stroke-linejoin="round"/>
-            <path d="M470 108c30-4 42 28 18 52" fill="none" stroke="#351707" stroke-width="12" stroke-linecap="round"/>
-            <path d="M470 108c30-4 42 28 18 52" fill="none" stroke="#2e5b20" stroke-width="5" stroke-linecap="round"/>
-            <path d="M330 140c0-44 32-72 70-72s70 28 70 72c0 30-20 46-70 46s-70-16-70-46Z" fill="#fff4de" stroke="#351707" stroke-width="6"/>
-            <path d="M333 122h134M331 140h138M334 158h132" stroke="#f7931e" stroke-width="10"/>
-            <path d="M333 131h134M332 149h136" stroke="#2e5b20" stroke-width="5"/>
-            <path d="M330 140c0-44 32-72 70-72s70 28 70 72c0 30-20 46-70 46s-70-16-70-46Z" fill="none" stroke="#351707" stroke-width="6"/>
-            <ellipse cx="400" cy="72" rx="42" ry="11" fill="#6e3413" stroke="#351707" stroke-width="5"/>
-            <circle cx="400" cy="56" r="11" fill="#ff9fc0" stroke="#351707" stroke-width="5"/>
-          </g>
-        </g>
-        <!-- cardamom pods -->
-        <g class="pod p1"><use href="#i-pod" x="62" y="250" width="72" height="36"/></g>
-        <g class="pod p2"><use href="#i-pod" x="418" y="370" width="64" height="32"/></g>
-        <g class="pod p3"><use href="#i-pod" x="120" y="140" width="54" height="27"/></g>
-        <g class="pod p4"><use href="#i-pod" x="392" y="472" width="58" height="29"/></g>
-      </svg>
-
-      <div class="win ticker" aria-labelledby="tick-t">
-        <div class="win-bar"><span class="win-title" id="tick-t">cups_today.exe</span><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
-        <div class="win-body">
-          <p class="tick-label">Cups poured today</p>
-          <p class="odometer" aria-hidden="true" data-odo></p>
-          <p class="sr" data-odo-sr></p>
-          <p class="tick-note">Illustrative count for this demo</p>
-        </div>
-      </div>
-      <span class="sticker st-free" aria-hidden="true"><b>10th</b>cup free!</span>
-      <span class="sticker st-late" aria-hidden="true">open<b>till 3</b></span>
+    <div class="flavours" role="group" aria-label="Choose a flavour">
+      <button data-brew="k1" aria-pressed="true">Classic</button>
+      <button data-brew="k2" aria-pressed="false">Saffron</button>
+      <button data-brew="k3" aria-pressed="false">Ginger</button>
+      <button data-brew="k7" aria-pressed="false">Cinnamon</button>
+    </div>
+    <div class="hero-cta">
+      <button class="btn">Add to tray · <span>0.300 OMR</span></button>
+      <a href="#menu">Full menu ↓</a>
     </div>
   </div>
-  <svg class="waves waves-hero" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <path d="M0 40C120 10 240 10 360 40S600 70 720 40 960 10 1080 40 1320 70 1440 40V120H0Z" fill="#f7931e"/>
-    <path d="M0 62C120 32 240 32 360 62S600 92 720 62 960 32 1080 62 1320 92 1440 62V120H0Z" fill="#8db64a"/>
-    <path d="M0 84C120 54 240 54 360 84S600 114 720 84 960 54 1080 84 1320 114 1440 84V120H0Z" fill="#351707"/>
-  </svg>
 </section>
 
 <!-- MARQUEE -->
@@ -177,8 +98,8 @@
   <div class="wrap">
     <div class="head" data-rise>
       <p class="tag tag-green">The menu</p>
-      <h2 id="menu-h">Sip, crunch, <em>repeat.</em></h2>
-      <p>Everything is made to order, from 6:30 in the morning until late. Tap <b>Add</b> and it goes on your pickup tray.</p>
+      <h2 id="menu-h">What’s cooking?</h2>
+      <p>Made fresh from 6:30 am.</p>
     </div>
     <div class="menu-ctrl" data-rise>
       <div class="tabs" role="tablist" aria-label="Menu sections">
@@ -188,7 +109,7 @@
         <button role="tab" id="tab-snacks" aria-controls="menu-panel" aria-selected="false" tabindex="-1" data-tab="snacks">Snacks</button>
       </div>
       <div class="filters" role="group" aria-label="Dietary filters">
-        <span class="filters-label" aria-hidden="true">Show only:</span>
+        <span class="filters-label" aria-hidden="true">Show only</span>
         <button type="button" class="chip" aria-pressed="false" data-filter="v">Vegetarian</button>
         <button type="button" class="chip" aria-pressed="false" data-filter="vg">Vegan</button>
         <button type="button" class="chip" aria-pressed="false" data-filter="gf">Gluten-free</button>
@@ -202,32 +123,40 @@
 
 <!-- MIXER -->
 <section class="sec mixer" id="mixer" aria-labelledby="mixer-h">
-  <svg class="waves waves-top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 0H1440V30C1320 60 1200 60 1080 30S840 0 720 30 480 60 360 30 120 0 0 30Z" fill="#fbe7c2"/></svg>
+
   <div class="wrap">
-    <div class="head head-light" data-rise>
-      <p class="tag tag-saffron">Build your karak</p>
-      <h2 id="mixer-h">Your cup, <em>your rules.</em></h2>
-      <p>Pick the strength, sugar, milk and spices. Watch the glass change as you go, then send it to your tray.</p>
-    </div>
-    <div class="win mix-win" data-rise>
-      <div class="win-bar"><span class="win-title">karak_mixer.exe</span><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="mix-win">
       <div class="mix-in">
         <div class="mix-stage">
-          <div class="mix-sun" aria-hidden="true"></div>
+          <button type="button" class="replay" aria-label="Replay the pour" title="Replay the pour"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+          <div class="recipe">
+            <span class="mix-name" data-mix-name>The Club Classic</span>
+            <p class="mix-swatch"><span data-swatch aria-hidden="true"></span><span data-colour>Colour: caramel</span></p>
+          </div>
           <svg class="mix-svg" viewBox="0 0 360 420" role="img" aria-labelledby="mix-svg-t">
             <title id="mix-svg-t" data-mix-title>Your karak in a glass</title>
             <defs>
               <clipPath id="mxClip"><path d="M80 110h200l-18 220a20 20 0 0 1-20 18H118a20 20 0 0 1-20-18Z"/></clipPath>
               <linearGradient id="mxTea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" data-stop="top" stop-color="#d49a5f"/><stop offset="1" data-stop="bot" stop-color="#8a4a1c"/></linearGradient>
+              <linearGradient id="facets">
+                <stop stop-color="#4f2214" stop-opacity=".45"/><stop offset=".06" stop-color="#fff" stop-opacity=".6"/>
+                <stop offset=".12" stop-color="#fff" stop-opacity=".05"/><stop offset=".23" stop-color="#562107" stop-opacity=".24"/>
+                <stop offset=".24" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+                <stop offset=".76" stop-color="#471304" stop-opacity=".18"/><stop offset=".77" stop-color="#fff" stop-opacity=".28"/>
+                <stop offset=".91" stop-color="#4b1603" stop-opacity=".3"/><stop offset=".96" stop-color="#fff" stop-opacity=".65"/>
+                <stop offset="1" stop-color="#481000" stop-opacity=".3"/>
+              </linearGradient>
+              <radialGradient id="shade"><stop stop-color="#601f0d" stop-opacity=".45"/><stop offset="1" stop-color="#652106" stop-opacity="0"/></radialGradient>
             </defs>
-            <ellipse cx="180" cy="372" rx="150" ry="26" fill="#351707"/>
-            <ellipse cx="180" cy="364" rx="150" ry="26" fill="#ff9fc0" stroke="#351707" stroke-width="5"/>
-            <ellipse cx="180" cy="361" rx="100" ry="14" fill="#fff4de" stroke="#351707" stroke-width="4"/>
+            <ellipse cx="186" cy="364" rx="157" ry="23" fill="url(#shade)"/>
+            <path fill="#fff" fill-opacity=".52" stroke="#783919" stroke-width="2" d="M76 110H284L265 347Q262 375 180 375T95 347Z"/>
+            <ellipse cx="180" cy="110" rx="104" ry="18" fill="#fff" fill-opacity=".4" stroke="#773e23" stroke-width="2"/>
             <g clip-path="url(#mxClip)">
-              <rect x="70" y="100" width="220" height="260" fill="#fff4de"/>
+              <rect x="70" y="100" width="220" height="260" fill="#fff" opacity=".18"/>
               <g class="mx-level" data-level>
                 <path class="mx-wave" d="M-40 0q20-9 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V300H-40Z" fill="url(#mxTea)"/>
                 <path class="mx-foam mx-wave" d="M-40 2q20-9 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#f6dcb4" stroke-width="7" opacity=".85" data-foam/>
+                <ellipse rx="92" ry="10" cx="180" cy="2" fill="#ffe2ac" opacity=".46"/>
                 <g class="mx-spices">
                   <g data-spice="cardamom"><use href="#i-pod" x="112" y="-12" width="40" height="20"/><use href="#i-pod" x="196" y="-8" width="34" height="17"/></g>
                   <g data-spice="saffron" stroke="#d6331d" stroke-width="3" stroke-linecap="round" fill="none"><path d="M150 4c6-4 10 2 16-2"/><path d="M214 10c5-5 10 0 15-4"/><path d="M180 -2c4 4 9 0 13 5"/></g>
@@ -236,16 +165,22 @@
                 </g>
               </g>
             </g>
-            <path d="M80 110h200l-18 220a20 20 0 0 1-20 18H118a20 20 0 0 1-20-18Z" fill="none" stroke="#351707" stroke-width="6" stroke-linejoin="round"/>
-            <path d="M96 130l10 150" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75"/>
-            <ellipse cx="180" cy="110" rx="100" ry="11" fill="none" stroke="#351707" stroke-width="5"/>
+            <g class="tea-stream" aria-hidden="true">
+              <path d="M180 -400V0" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+              <path d="M177 -400V0" stroke="#ffdfa2" stroke-width="3" stroke-dasharray="24 11"/>
+              <ellipse rx="29" ry="5" cx="180" stroke="#ffdda3" fill="none" stroke-width="3"/>
+            </g>
+            <path fill="url(#facets)" d="M76 110Q180 146 284 110L265 347Q262 375 180 375T95 347Z"/>
+            <path d="M83 106Q182 81 275 106M92 143L104 300M106 345Q170 372 254 346" stroke="white" opacity=".75" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g transform="rotate(-10 180 270)" fill="#fff6de" text-anchor="middle" style="font:42px var(--disp);letter-spacing:-2px;filter:drop-shadow(0 2px 1px #67290999)">
+              <text x="180" y="271">Karak</text><text x="180" y="305">Club</text>
+            </g>
             <g class="mx-steam" fill="none" stroke="#6e3413" stroke-width="4" stroke-linecap="round" opacity=".5"><path class="steam s1" d="M150 92c-10-14 10-24 0-38s10-24 0-38"/><path class="steam s2" d="M210 92c-10-14 10-24 0-38s10-24 0-38"/></g>
             <g class="mx-sugar" data-sugar></g>
           </svg>
-          <p class="mix-swatch"><span data-swatch aria-hidden="true"></span><span data-colour>Colour: caramel</span></p>
         </div>
-
         <form class="mix-form" data-mixer novalidate>
+          <h2 id="mixer-h">Build your karak</h2>
           <fieldset class="mx-row">
             <legend>Size</legend>
             <div class="seg">
@@ -254,15 +189,16 @@
               <label><input type="radio" name="size" value="l"><span>Large<small>0.600</small></span></label>
             </div>
           </fieldset>
+          <div class="sliders">
           <div class="mx-row">
             <label class="mx-lab" for="mx-strength">Tea strength <output data-out="strength" for="mx-strength">Classic</output></label>
             <input class="range" id="mx-strength" type="range" min="1" max="4" step="1" value="2" name="strength" aria-describedby="mx-strength-h">
-            <p class="mx-hint" id="mx-strength-h">Double brew adds 0.050 OMR</p>
+            <p class="mx-hint" id="mx-strength-h">Double brew +0.050 OMR</p>
           </div>
           <div class="mx-row">
             <label class="mx-lab" for="mx-sugar">Sugar <output data-out="sugar" for="mx-sugar">Normal</output></label>
             <input class="range" id="mx-sugar" type="range" min="0" max="4" step="1" value="2" name="sugar">
-          </div>
+          </div></div>
           <fieldset class="mx-row">
             <legend>Milk</legend>
             <div class="seg seg-4">
@@ -273,18 +209,18 @@
             </div>
           </fieldset>
           <fieldset class="mx-row">
-            <legend>Spices</legend>
+            <legend>Spices <small>Choose any</small></legend>
             <div class="spice-list">
-              <label class="spice"><input type="checkbox" name="spice" value="cardamom" checked><span>Cardamom<small>free</small></span></label>
-              <label class="spice"><input type="checkbox" name="spice" value="saffron"><span>Saffron<small>+0.150</small></span></label>
-              <label class="spice"><input type="checkbox" name="spice" value="ginger"><span>Ginger<small>+0.050</small></span></label>
-              <label class="spice"><input type="checkbox" name="spice" value="cinnamon"><span>Cinnamon<small>+0.050</small></span></label>
+              <label class="spice"><input type="checkbox" name="spice" value="cardamom" checked><span><img src="photos/cardamom.jpg" alt="" loading="lazy">Cardamom<small>free</small></span></label>
+              <label class="spice"><input type="checkbox" name="spice" value="saffron"><span><img src="photos/saffron.jpg" alt="" loading="lazy">Saffron<small>+0.150</small></span></label>
+              <label class="spice"><input type="checkbox" name="spice" value="ginger"><span><img src="photos/ginger.jpg" alt="" loading="lazy">Ginger<small>+0.050</small></span></label>
+              <label class="spice"><input type="checkbox" name="spice" value="cinnamon"><span><img src="photos/cinnamon.jpg" alt="" loading="lazy">Cinnamon<small>+0.050</small></span></label>
             </div>
-            <p class="mx-joke">Za’atar in tea? Never. That one stays on the manakeesh.</p>
+
           </fieldset>
           <div class="mix-foot">
             <div class="mix-price">
-              <span class="mix-name" data-mix-name>The Club Classic</span>
+              <span class="total-label">Total</span>
               <span class="mix-total"><b data-mix-price>0.450</b> OMR</span>
             </div>
             <div class="mix-btns">
@@ -306,40 +242,34 @@
   <div class="wrap">
     <div class="head" data-rise>
       <p class="tag tag-brew">The club</p>
-      <h2 id="club-h">Stamps, spins and <em>small wins.</em></h2>
-      <p>Every karak earns a stamp and the tenth cup is free. Spin the cardamom once a day for a deal. <span class="only-desk">Drag the windows around, it’s your desktop.</span></p>
+      <h2 id="club-h">Club perks.</h2>
+      <p>Collect ten stamps for a free karak. <span class="only-desk">Drag the cards to rearrange them.</span></p>
     </div>
     <div class="desk" data-desk>
-      <ul class="desk-icons" aria-label="Shortcuts">
-        <li><a href="#menu"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-cup"/></svg><span>menu.exe</span></a></li>
-        <li><a href="#order"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-sand"/></svg><span>order.exe</span></a></li>
-        <li><a href="#events"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-coffee"/></svg><span>events.ics</span></a></li>
-      </ul>
 
-      <div class="wallpaper" aria-hidden="true">Karak<br>Club<small>desktop edition</small></div>
 
       <div class="win dwin w-stamps" data-win style="--l:15%;--t:16px" aria-labelledby="stamps-h">
-        <div class="win-bar" data-handle><span class="win-title">stamps.exe</span><button type="button" class="win-move" data-move aria-label="Move the stamp card window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="win-bar" data-handle><span class="win-title">Loyalty</span><button type="button" class="win-move" data-move aria-label="Move the stamp card window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
         <div class="win-body">
-          <h3 id="stamps-h">Loyalty stamp card</h3>
-          <p class="win-p">Tap the card to stamp a cup. Ten stamps and the next karak is on us.</p>
+          <h3 id="stamps-h">Your stamp card</h3>
+          <p class="win-p">Tap a circle to stamp a cup.</p>
           <div class="stamp-card">
             <div class="stamp-top"><span class="sc-logo">Karak Club</span><span class="sc-count" data-stamp-count>0 / 10</span></div>
-            <ol class="stamps" data-stamps></ol>
+            <ol class="stamps" data-stamps></ol><progress max="10" value="0" aria-label="Stamps collected"></progress><p data-remaining></p>
           </div>
           <div class="win-actions">
             <button type="button" class="btn btn-saffron btn-sm" data-stamp>Stamp a cup</button>
             <button type="button" class="btn btn-cream btn-sm" data-stamp-reset>Start over</button>
           </div>
-          <p class="win-msg" aria-live="polite" data-stamp-msg>Demo card: stamps are kept in this browser only.</p>
+          <p class="win-msg" aria-live="polite" data-stamp-msg>Saved on this device.</p>
         </div>
       </div>
 
       <div class="win dwin w-spin" data-win style="--l:52%;--t:0px" aria-labelledby="spin-h">
-        <div class="win-bar bar-green" data-handle><span class="win-title">spin.exe</span><button type="button" class="win-move" data-move aria-label="Move the deal wheel window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="win-bar bar-green" data-handle><span class="win-title">Daily deal</span><button type="button" class="win-move" data-move aria-label="Move the deal wheel window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
         <div class="win-body">
-          <h3 id="spin-h">Spin the cardamom</h3>
-          <p class="win-p">One spin, one daily deal for your next pickup.</p>
+          <h3 id="spin-h">Spin to win</h3>
+          <p class="win-p">Win a deal for your next pickup.</p>
           <div class="wheel-wrap">
             <svg class="wheel" viewBox="0 0 300 300" role="img" aria-labelledby="wheel-t">
               <title id="wheel-t">Deal wheel with eight prizes</title>
@@ -354,55 +284,55 @@
             <button type="button" class="btn btn-saffron btn-sm" data-spin>Spin it</button>
             <button type="button" class="btn btn-cream btn-sm" data-apply hidden>Use on my order</button>
           </div>
-          <p class="win-msg" aria-live="polite" data-spin-msg>Demo: spin as often as you like. A live site would allow one spin a day.</p>
+          <p class="win-msg" aria-live="polite" data-spin-msg>Unlimited spins in this demo.</p>
         </div>
       </div>
 
       <div class="win dwin w-readme" data-win style="--l:19%;--t:408px" aria-labelledby="readme-h">
-        <div class="win-bar bar-pink" data-handle><span class="win-title">readme.txt</span><button type="button" class="win-move" data-move aria-label="Move the readme window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="win-bar bar-pink" data-handle><span class="win-title">Club guide</span><button type="button" class="win-move" data-move aria-label="Move the readme window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
         <div class="win-body">
           <h3 id="readme-h">How the club works</h3>
           <ol class="readme">
             <li>Order ahead or at the counter.</li>
             <li>Every karak earns one stamp.</li>
-            <li>Ten stamps, free cup. No small print.</li>
+            <li>Redeem ten stamps for a free cup.</li>
           </ol>
-          <p class="code-line">New here? Code <b>CLUB10</b> takes 10% off your first pickup.</p>
+          <p class="code-line">First pickup? Save 10% <button type="button" data-welcome>Apply CLUB10 →</button></p>
         </div>
       </div>
 
       <div class="win dwin w-radio" data-win style="--l:73%;--t:420px" aria-labelledby="radio-h">
-        <div class="win-bar bar-brew" data-handle><span class="win-title">club_radio.fm</span><button type="button" class="win-move" data-move aria-label="Move the club radio window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="win-bar bar-brew" data-handle><span class="win-title">On the turntable</span><button type="button" class="win-move" data-move aria-label="Move the club radio window with arrow keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg></button><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
         <div class="win-body">
-          <h3 id="radio-h">Now playing</h3>
-          <div class="radio">
-            <div class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <h3 id="radio-h">Club Radio</h3>
+          <div class="radio"><div class="record" aria-hidden="true"></div>
+            <div class="eq paused" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <p><b data-track>Cardamom Dreams</b><span data-artist>The Kettle Collective</span></p>
           </div>
           <div class="win-actions">
-            <button type="button" class="btn btn-cream btn-sm" data-play aria-pressed="true">Pause</button>
+            <button type="button" class="btn btn-cream btn-sm" data-play aria-pressed="false">Play</button>
             <button type="button" class="btn btn-cream btn-sm" data-next>Next track</button>
           </div>
-          <p class="win-note">Fictional playlist. No sound plays in this demo.</p>
+          <p class="win-note">Four original loops. Tap Play to listen.</p>
         </div>
       </div>
-      <button type="button" class="tidy btn btn-cream btn-sm" data-tidy>Tidy the desktop</button>
+      <button type="button" class="tidy btn btn-cream btn-sm" data-tidy>Reset layout</button>
     </div>
   </div>
 </section>
 
 <!-- ORDER -->
 <section class="sec order" id="order" aria-labelledby="order-h">
-  <svg class="waves waves-top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 0H1440V30C1320 60 1200 60 1080 30S840 0 720 30 480 60 360 30 120 0 0 30Z" fill="#f7931e"/></svg>
+
   <div class="wrap">
     <div class="head" data-rise>
       <p class="tag tag-saffron">Order ahead</p>
-      <h2 id="order-h">Skip the queue. <em>Grab and go.</em></h2>
-      <p>Choose a branch and a pickup time, check your tray, and we’ll have it hot on the counter with your name on the cup.</p>
+      <h2 id="order-h">Grab and go.</h2>
+      <p>Choose a branch and pickup time, then check your tray.</p>
     </div>
     <div class="order-in">
       <form class="win order-form" data-order novalidate aria-labelledby="order-form-t">
-        <div class="win-bar"><span class="win-title" id="order-form-t">pickup_order.exe</span><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="win-bar"><span class="win-title" id="order-form-t">Pickup details</span><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
         <div class="win-body">
           <fieldset class="step">
             <legend><span class="step-n">1</span>Pick a branch</legend>
@@ -430,9 +360,8 @@
         <div class="receipt" data-receipt aria-labelledby="tray-h">
           <h3 id="tray-h">Your tray</h3>
           <ul class="tray" data-tray></ul>
-          <div class="tray-empty" data-tray-empty>
-            <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-cup"/></svg>
-            <p>Your tray is empty. Add something from the menu or build your own karak.</p>
+          <div class="tray-empty" data-tray-empty><img loading="lazy" src="photos/takeaway.jpg" alt="">
+            <p>Start with a classic or <a href="#menu">browse the menu</a>.</p>
             <button type="button" class="btn btn-cream btn-sm" data-quick-add>Add a classic karak</button>
           </div>
           <dl class="totals" data-totals>
@@ -441,7 +370,7 @@
             <div class="grand"><dt>Total at pickup</dt><dd data-total>0.000 OMR</dd></div>
           </dl>
           <p class="pay-note">Pay at the counter by cash or card when you collect.</p>
-          <button type="button" class="btn btn-saffron btn-block" data-place>Place pickup order</button>
+          <button type="button" class="btn btn-saffron btn-block" data-place>Place demo order</button>
           <p class="err" aria-live="assertive" data-order-err></p>
           <p class="sr" aria-live="polite" data-tray-live></p>
         </div>
@@ -462,7 +391,6 @@
             <div><dt>Total</dt><dd data-t-total></dd></div>
           </dl>
           <p class="ticket-p" data-t-stamps></p>
-          <p class="ticket-p">On a live site, the branch would get your order on its counter screen straight away and you would get an SMS with this code when your cup is ready.</p>
           <p class="demo-note">Demo: nothing is sent.</p>
           <button type="button" class="btn btn-cream btn-sm" data-new-order>Start a new order</button>
         </div>
@@ -473,21 +401,20 @@
 
 <!-- EVENTS -->
 <section class="sec events" id="events" aria-labelledby="events-h">
-  <svg class="waves waves-top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 0H1440V30C1320 60 1200 60 1080 30S840 0 720 30 480 60 360 30 120 0 0 30Z" fill="#fff4de"/></svg>
+
   <div class="halftone ht-events" aria-hidden="true"></div>
   <div class="wrap">
     <div class="head head-light" data-rise>
       <p class="tag tag-saffron">Events</p>
-      <h2 id="events-h">Mic on. <em>Kettle on.</em></h2>
-      <p>Every week the tables move back and the club gets loud. Free entry, karak on the house for anyone who performs.</p>
+      <h2 id="events-h">What’s on</h2>
+      <p>Free entry every week. Performers get a karak on the house.</p>
     </div>
     <div class="ev-grid" data-events></div>
     <form class="win mic-form" data-mic novalidate aria-labelledby="mic-h" data-rise>
-      <div class="win-bar"><span class="win-title">open_mic_signup.txt</span><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
       <div class="win-body mic-in">
         <div>
-          <h3 id="mic-h">Grab a 5-minute slot</h3>
-          <p class="win-p">Poetry, music, comedy, a story about your grandmother’s kettle. All welcome.</p>
+          <h3 id="mic-h">Take the stage</h3>
+          <p class="win-p">Five minutes on Thursday. Poetry, music, comedy or a story.</p>
         </div>
         <div class="mic-fields">
           <label class="sr" for="mic-name">Stage name</label>
@@ -504,30 +431,20 @@
 
 <!-- BRANCHES -->
 <section class="sec branches" id="branches" aria-labelledby="branches-h">
-  <svg class="waves waves-top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 0H1440V30C1320 60 1200 60 1080 30S840 0 720 30 480 60 360 30 120 0 0 30Z" fill="#351707"/></svg>
+
   <div class="wrap">
     <div class="head" data-rise>
       <p class="tag tag-green">Branches</p>
-      <h2 id="branches-h">Three clubs, <em>one kettle.</em></h2>
-      <p>Open status updates live in Muscat time. <span class="clock" data-clock></span></p>
+      <h2 id="branches-h">Find your club</h2>
+      <p><span class="clock" data-clock></span></p>
     </div>
     <div class="br-in">
-      <div class="map" data-rise>
-        <svg viewBox="0 0 520 420" role="img" aria-labelledby="map-t">
-          <title id="map-t">Illustrated map of the Muscat coast with the three fictional Karak Club branches</title>
-          <rect width="520" height="420" rx="26" fill="#bfe0d6"/>
-          <g fill="none" stroke="#fff" stroke-width="3" opacity=".6"><path d="M20 60q30-12 60 0t60 0"/><path d="M60 110q30-12 60 0t60 0"/><path d="M30 170q30-12 60 0t60 0"/></g>
-          <path d="M0 420V230C60 220 110 180 170 186S270 236 330 214 420 140 520 150V420Z" fill="#fbe7c2" stroke="#351707" stroke-width="5"/>
-          <path d="M0 420V280C80 270 140 250 210 262S330 300 410 270 480 230 520 236V420Z" fill="#f5d39d"/>
-          <path d="M40 400C140 330 260 320 330 300S470 250 520 260" fill="none" stroke="#fff4de" stroke-width="14" stroke-linecap="round"/>
-          <path d="M40 400C140 330 260 320 330 300S470 250 520 260" fill="none" stroke="#351707" stroke-width="3" stroke-dasharray="10 10"/>
-          <g fill="#8db64a" stroke="#351707" stroke-width="3"><circle cx="70" cy="350" r="12"/><circle cx="92" cy="362" r="9"/><circle cx="450" cy="340" r="12"/><circle cx="300" cy="380" r="10"/></g>
-          <g class="pinmark" data-pin="seeb"><circle cx="110" cy="250" r="22" fill="#ff9fc0" stroke="#351707" stroke-width="5"/><text x="110" y="257" text-anchor="middle">1</text></g>
-          <g class="pinmark" data-pin="khuwair"><circle cx="270" cy="262" r="22" fill="#f7931e" stroke="#351707" stroke-width="5"/><text x="270" y="269" text-anchor="middle">2</text></g>
-          <g class="pinmark" data-pin="qurum"><circle cx="410" cy="200" r="22" fill="#8db64a" stroke="#351707" stroke-width="5"/><text x="410" y="207" text-anchor="middle">3</text></g>
-          <text class="map-sea" x="300" y="90">Sea of Oman</text>
-          <g transform="translate(456 66)"><circle r="26" fill="#fff4de" stroke="#351707" stroke-width="4"/><path d="M0-18 6 0 0 18-6 0Z" fill="#f7931e" stroke="#351707" stroke-width="2"/><text y="-30" text-anchor="middle" class="map-n">N</text></g>
-        </svg>
+      <div class="map" data-rise role="group" aria-label="Illustrated Muscat branch map">
+        <img src="photos/muscat.jpg" width="1254" height="1254" loading="lazy" alt="">
+        <div class="map-caption"><strong>Muscat</strong>Tap a pin for branch details</div>
+        <button type="button" class="pinmark" data-pin="seeb"><b>1</b>Al Seeb</button>
+        <button type="button" class="pinmark" data-pin="khuwair"><b>2</b>Al Khuwair</button>
+        <button type="button" class="pinmark" data-pin="qurum"><b>3</b>Qurum</button>
       </div>
       <ul class="br-list" data-branches></ul>
     </div>
@@ -540,7 +457,7 @@
     <div class="gram-head" data-rise>
       <div class="gram-avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#i-cup"/></svg></div>
       <div>
-        <p class="tag tag-pink">On the feed</p>
+        <p class="tag tag-pink">From the club</p>
         <h2 id="gram-h">@karakclub.demo</h2>
         <p class="gram-stats"><span><b>412</b> posts</span><span><b>18.6k</b> followers</span><span class="gram-ill">illustrative numbers</span></p>
       </div>
@@ -551,28 +468,24 @@
 </main>
 
 <footer class="foot">
-  <svg class="waves waves-foot" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <path d="M0 40C120 10 240 10 360 40S600 70 720 40 960 10 1080 40 1320 70 1440 40V120H0Z" fill="#f7931e"/>
-    <path d="M0 62C120 32 240 32 360 62S600 92 720 62 960 32 1080 62 1320 92 1440 62V120H0Z" fill="#8db64a"/>
-    <path d="M0 84C120 54 240 54 360 84S600 114 720 84 960 54 1080 84 1320 114 1440 84V120H0Z" fill="#351707"/>
-  </svg>
+
   <div class="foot-body">
     <div class="wrap foot-in">
       <div class="foot-brand">
         <p class="foot-word">Karak Club</p>
-        <p>Strong tea, good noise. Al Khuwair, Qurum and Al Seeb, Muscat.<small>Fictional addresses for this demo</small></p>
+        <p>Al Khuwair · Qurum · Al Seeb</p>
       </div>
-      <nav class="foot-nav" aria-label="Footer">
+      <nav class="foot-nav" aria-label="Footer"><a href="#club">Club perks</a>
         <a href="#menu">Menu</a><a href="#mixer">Build a karak</a><a href="#order">Order ahead</a><a href="#events">Events</a><a href="#branches">Branches</a><a href="/templates/">More templates</a>
       </nav>
     </div>
-    <div class="wrap foot-legal"><span>Karak Club is a fictional café, made to show a website style. © 2026</span></div>
+    <div class="wrap foot-legal"><span>© 2026 Karak Club · Fictional café demo</span><a href="#main">Back to top ↑</a></div>
   </div>
 </footer>
 
 <a class="tray-fab" href="#order" data-fab hidden><svg class="ic" aria-hidden="true"><use href="#i-tray"/></svg><span data-fab-text>Tray</span></a>
 <div class="toast" role="status" aria-live="polite" data-toast></div>
 
-<script src="/templates/karak-club/demo/karak.js" defer></script>
+<script src="/templates/karak-club/demo/karak.js?v=17" defer></script>
 </body>
 </html>
