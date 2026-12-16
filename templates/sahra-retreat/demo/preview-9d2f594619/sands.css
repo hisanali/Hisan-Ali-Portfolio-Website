@@ -1,0 +1,71 @@
+:root{--black:#100e13;--apricot:#ffc78e;--mute:#e2d7cc;--mute-2:#c8bab1}
+.vista,.camp-view,.dust{position:absolute;inset:0;pointer-events:none}
+.vista{opacity:var(--arrival,1);inset:-2%;translate:var(--pan,0px) 0;transition:translate 1s ease-out}
+.vista img{width:100%;height:100%;object-fit:cover;object-position:74% 50%}
+.camp-view{opacity:var(--camp,0);background:linear-gradient(90deg,#09071499,transparent),url(sands/camp.webp) center 54%/cover}
+[dir=rtl] :is(.vista img,.camp-view){transform:scaleX(-1)}
+.dust i{position:absolute;width:3px;height:3px;background:#ffe7ad;border-radius:50%;box-shadow:0 0 9px 2px #ffa95588;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .vista img{animation:breathe 18s ease-in-out infinite alternate}
+ .dust i{animation:drift 10s linear infinite}
+ .fire-art:before,.moon-art:before{animation:breathe 14s ease-in-out infinite alternate}
+ .exp:hover img{transform:scale(1.075)}
+ .pk-art img{transition:opacity .65s,transform 1.2s}
+}
+@keyframes breathe{to{scale:1.055}}
+@keyframes drift{0%{transform:translate(-50px,50px)}35%{opacity:.85}100%{transform:translate(95px,-125px);opacity:0}}
+.stage .lb{background:linear-gradient(transparent,#130e14b8)}
+.stage .lb.t{display:none}
+.hd{background:linear-gradient(#120d18a8,transparent);border-bottom:1px solid #fff2}
+.hd.is-solid{background:#15121bee}
+.hud{color:#fff2d8}
+.chapters{display:flex;gap:6px;flex:1;pointer-events:auto}
+.chapters button{flex:1;height:42px;padding:0;background:none;border:0;cursor:pointer}
+.chapters button:after{display:block;content:"";background:#fff6;height:2px;transition:.35s}
+.chapters button:is(:hover,[aria-pressed=true]):after{background:var(--apricot);box-shadow:0 0 10px #ffab6388;transform:scaleY(1.6)}
+.hero-t .big{font-size:clamp(94px,min(18vw,29vh),300px)}
+.scene{padding:0}
+.scene .frame{padding-top:clamp(66px,7vw,120px)}
+.f-stay,.f-dine{background:radial-gradient(ellipse at 20% 80%,#482b21,transparent 68%),#19151a}
+.f-exp,.f-spa{background:linear-gradient(140deg,#18161d,#28222a)}
+.f-book{background:linear-gradient(#171421ce,#110e18 580px),url(sands/camp.webp) center top/100% auto no-repeat,#110e18}
+.f-dawn{background:linear-gradient(#110e18 0%,#1e1018a6 55%,transparent),url(sands/dawn.webp) center/cover}
+.dawn-dunes{display:none}
+.pk-art img,.exp .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pk-art img:not(.on){opacity:0;transform:scale(1.06)}
+.pk-art,.exp,.pk-tab,.pk-panel{border-radius:12px}
+.exp .art{overflow:hidden}
+.exp .art img{transition:transform 1s}
+.exp .when{background:#110d16cc}
+.fire-art,.moon-art{mask:none;-webkit-mask:none;overflow:hidden;border-radius:50% 50% 10px 10px}
+.fire-art:before,.moon-art:before{content:"";position:absolute;inset:0;background:center/cover url(sands/menu.webp)}
+.moon-art:before{background-image:url(sands/spa.webp)}
+.fire-art svg,.moon-art svg{display:none}
+@media(max-width:700px){
+ .vista img{object-position:85% center}
+ .vista:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 20%,#15091288 75%)}
+ .hero-t .big{font-size:min(39vw,18svh)}
+ .chapters{gap:4px}
+}
+@media(max-width:960px){
+ .scene .frame{padding-top:92px}
+ .picker{grid-template-columns:minmax(0,1fr)}
+ .pk-art{width:100%;min-height:0;aspect-ratio:1.32}
+ .pk-art .spec{inset-inline:10px;bottom:10px;gap:4px}
+ .pk-art .spec span{font-size:11px;padding:6px 8px}
+ .hero-t .big{font-size:min(35vw,18svh)}
+}
+.journey{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+.has-video .journey{opacity:1}
+.has-video .fb,.has-video .camp-view,.is-3d .camp-view{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .vista{scale:calc(1 + min(var(--fp,0),.12) * .85)}
+}
+.stage .card:not([data-c="0"]) .film-line{font-size:clamp(42px,6.2vw,106px);max-width:12ch;text-shadow:0 2px 24px #100817}
+.stage .card[data-c="4"] .film-line{max-width:10ch;font-size:min(5.2vw,9vh)}
+@media(max-width:760px){
+ .stage .card[data-c="4"]{top:calc(var(--hh) + 4svh);bottom:auto}
+ .stage .card[data-c="4"] .film-line{max-width:none;font-size:min(10vw,5.5svh);margin-top:10px}
+ .stage .card[data-c="4"] .film-sub{margin-top:10px;font-size:15px}
+ .stage .card[data-c="4"] .hero-cta{margin-top:13px}
+}
