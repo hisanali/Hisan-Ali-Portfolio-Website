@@ -1005,7 +1005,7 @@ function pixenvoDetail() {
   const screen = (c: typeof clips[number], i: number, copy: boolean) => `<li${copy ? ' aria-hidden="true"' : ''}><button type="button" data-pxv-open="${i}" data-full="${pxvSrc(c.file)}.mp4" data-name="${c.name} · ${c.kind}"${copy ? ' tabindex="-1"' : ''} aria-label="Watch ${c.name}, ${c.kind}, larger">`
     + `<span class="pxv-bar" aria-hidden="true"><i></i><i></i><i></i><b>${c.name}</b><small>${c.kind}</small></span>`
     + `<video data-src="${pxvSrc(c.file)}-s.mp4" poster="${pxvSrc(c.file)}-s.webp" width="560" height="350" muted loop playsinline preload="none" aria-hidden="true"></video></button></li>`;
-  const row = (list: typeof clips, from: number, dir: string) => `<div class="pxv-row pxv-row-${dir}"><ul class="pxv-track">${list.map((c, i) => screen(c, from + i, false)).join('')}${list.map((c, i) => screen(c, from + i, true)).join('')}</ul></div>`;
+  const row = (list: typeof clips, from: number, dir: string) => `<div class="pxv-row pxv-row-${dir}"><ul class="pxv-track">${list.map((c, i) => screen(c, from + i, false)).join('')}${[1, 2, 3].map(() => list.map((c, i) => screen(c, from + i, true)).join('')).join('')}</ul></div>`;
   return `<section class="pxv" data-pxv><div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
     + `<header class="pxv-hero">`
@@ -1014,7 +1014,7 @@ function pixenvoDetail() {
     + `<div class="pxv-side"><p class="pxv-lede">Watch real ads and posters being made in Pixenvo. Layers, masks, blend modes and on-device AI, with nothing to install and nothing uploaded.</p>`
     + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
     + `<p class="pxv-note" data-pxv-note>${installNote}</p></div></header></div>`
-    /* the screens: two rows of small app windows gliding past, each playing a real editing recording */
+    /* the screens (each row repeated four times so it never runs out on wide screens): two rows of small app windows gliding past, each playing a real editing recording */
     + `<div class="pxv-reel" data-pxv-wall><h2 class="d-sr">Real editing recordings</h2>${row(clips.slice(0, half), 0, 'l')}${row(clips.slice(half), half, 'r')}</div>`
     + `<div class="d-wrap"><p class="pxv-hint">Real screen recordings, sped up. Tap a screen to watch it large.</p>`
     /* the larger view */
