@@ -87,18 +87,76 @@
  function limits(){arrows[0].disabled=rail.scrollLeft<2;arrows[1].disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2}
  arrows.forEach((b,i)=>b.onclick=()=>rail.scrollBy({left:(i?1:-1)*(rail.firstChild.offsetWidth+18)*Math.max(1,Math.floor(rail.clientWidth/(rail.firstChild.offsetWidth+18)))}))
  rail.onscroll=limits;new ResizeObserver(limits).observe(rail)
- const slider=get('input')
- if(matchMedia('(prefers-reduced-motion:no-preference)').matches){
+ const slider=get('.photo input'), photo=get('.photo')
+ const looks=[...root.querySelectorAll('.looks button')]
+ const motion=matchMedia('(prefers-reduced-motion:no-preference)')
+ const scenes=[
+   ['iris','iris','Macro photograph of a green iris',62],
+   ['storm','storm','Man in a red jacket in the rain',60],
+   ['moon','lake','A mountain lake with a giant moon reflected in the water',56]
+ ]
+ let frame,request=0
+ slider.oninput=()=>photo.style.setProperty('--pos',slider.value+'%')
+ function reveal(end){
+   cancelAnimationFrame(frame)
    const start=performance.now()
-   let frame
-   function reveal(now){
-     const t=Math.max(0,Math.min(1,(now-start)/1500))
-     slider.value=62-27*(1-t)**3
+   function draw(now){
+     const t=motion.matches?Math.min(1,Math.max(0,(now-start)/1250)):1
+     slider.value=end-(end-30)*(1-t)**3
      slider.oninput()
-     if(t<1)frame=requestAnimationFrame(reveal)
+     if(t<1)frame=requestAnimationFrame(draw)
    }
-   frame=requestAnimationFrame(reveal)
-   for(const event of ['pointerdown','keydown'])slider.addEventListener(event,()=>cancelAnimationFrame(frame))
+   draw(start)
  }
- slider.oninput=()=>get('.photo').style.setProperty('--pos',slider.value+'%')
+ for(const event of ['pointerdown','keydown'])slider.addEventListener(event,()=>{request++;cancelAnimationFrame(frame)})
+ async function selectScene(i){
+   const button=looks[i]
+   const id=++request
+   const [after,before,alt,end]=scenes[i]
+   const pair=[after,before].map(file=>{
+     const img=new Image()
+     img.src='/desk/reels/'+file+'.jpg'
+     return img
+   })
+   try{await Promise.all(pair.map(img=>img.decode()))}
+   catch{return}
+   if(id!==request)return
+   pair[0].alt=alt;pair[1].alt=''
+   photo.querySelectorAll('img').forEach((img,n)=>img.replaceWith(pair[n]))
+   photo.dataset.scene=after
+   const label=button.getAttribute('aria-label')
+   current=i
+   slider.setAttribute('aria-label',label+' comparison, percentage of edited image')
+   looks.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+   reveal(end)
+ }
+ const hero=get('.pvHero')
+ let current=0,timer,visible=false,held=false,autoPending=false
+ function schedule(){
+   clearTimeout(timer)
+   if(autoPending){request++;autoPending=false}
+   if(!visible||held||document.hidden||dialog.open||!motion.matches)return
+   timer=setTimeout(async()=>{
+     autoPending=true
+     await selectScene((current+1)%scenes.length)
+     if(autoPending){autoPending=false;schedule()}
+   },6000)
+ }
+ looks.forEach((button,i)=>button.onclick=()=>{
+   schedule()
+   selectScene(i)
+ })
+ hero.addEventListener('pointerdown',()=>{held=true;schedule()})
+ for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,()=>{
+   if(held){held=false;schedule()}
+ })
+ for(const type of ['pointermove','keydown','focusin','input'])hero.addEventListener(type,schedule)
+ document.addEventListener('visibilitychange',schedule)
+ motion.addEventListener('change',schedule)
+ new MutationObserver(schedule).observe(dialog,{attributes:true,attributeFilter:['open']})
+ new IntersectionObserver(([entry])=>{
+   visible=entry.intersectionRatio>=.3
+   schedule()
+ },{threshold:.3}).observe(hero)
+ reveal(62)
 })()

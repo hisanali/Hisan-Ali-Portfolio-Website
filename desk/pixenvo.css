@@ -128,3 +128,17 @@ html:has(.pv dialog[open]){overflow:hidden}
 .captureFrame{position:relative;width:fit-content;max-width:100%;margin:auto}
 .captureFrame>svg{display:none;position:absolute;top:0;left:0;width:6.875%;height:auto;pointer-events:none}
 .captureFrame>.editorCapture+svg{display:block}
+.photo[data-scene=storm] img+img{filter:saturate(.34) contrast(.69) brightness(1.08)}
+.photo[data-scene=moon] img+img{filter:none}
+.photo[data-scene] img{object-position:center}
+.pv .looks{display:flex;gap:10px;align-items:center;position:absolute;right:5%;bottom:28px;padding:7px;border-radius:16px;background:#09090985;backdrop-filter:blur(16px)}
+.pv .looks button{width:52px;height:38px;border-radius:10px;overflow:hidden;opacity:.72}
+.looks img{width:100%;height:100%;object-fit:cover}
+.pv .looks button:is(:hover,[aria-pressed=true]){opacity:1}
+.pv .looks button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+.pvHero small{top:24px;bottom:auto}
+@media(max-width:720px){
+ .pv .looks{position:relative;right:auto;bottom:auto;width:fit-content;margin:0 auto 20px}
+ .intro{padding-bottom:14px}
+ .pvHero small{top:12px}
+}
