@@ -977,7 +977,7 @@ function pixenvoDetail() {
 <div class="brand"><img src="/pixenvo/icons/icon-128.png" width="38" height="38" alt=""> FREE PHOTO EDITOR</div>
 <h1>Pixenvo</h1>
 <p>Professional photo editing in your browser.<br>Full layers, precise masks and color control.</p>
-<div class="actions"><a href="/pixenvo/">Open Pixenvo <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="watch"><span>▶</span> Watch demo</button></div>
+<div class="actions"><a href="/pixenvo/">Open Pixenvo <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="watch"><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5 14.5 8 3 14.5Z"/></svg></span> Watch demo</button></div>
 </div></div>
 <div class="looks" role="group" aria-label="Editing comparisons">
 <button aria-pressed="true" aria-label="Detail" title="Detail"></button>

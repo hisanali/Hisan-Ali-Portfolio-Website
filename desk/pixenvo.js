@@ -44,7 +44,7 @@
  thumb.onclick=()=>show(i)
  frames.append(thumb)
  const card=document.createElement('button')
- card.innerHTML=`<div><img loading="lazy" src="${cover}" alt=""><span>▶</span></div><b>${title}</b><small>${label}</small>`
+ card.innerHTML=`<div><img loading="lazy" src="${cover}" alt=""><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5 14.5 8 3 14.5Z"/></svg></span></div><b>${title}</b><small>${label}</small>`
  if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches){
    let timer
    const stop=()=>{
