@@ -1020,7 +1020,7 @@ function pixenvoDetail() {
     /* hero: title, the actions, and the counted facts */
     + `<header class="pxv-hero">`
     + `<div class="pxv-title"><p class="pxv-brand"><img src="/pixenvo/icons/icon-256.png" alt="" width="40" height="40" decoding="async"><span><b>Pixenvo</b><small>Free photo editor · runs in your browser</small></span></p>`
-    + `<h1>${words('Pro photo editing,', 0)} <em>${words('right in your browser.', 3)}</em></h1></div>`
+    + `<h1><span class="d-sr">Pixenvo: </span>${words('Pro photo editing,', 0)} <em>${words('right in your browser.', 3)}</em></h1></div>`
     + `<div class="pxv-side"><p class="pxv-lede">Every poster below was made in Pixenvo. Layers, masks, blend modes and on-device AI, with nothing to install and nothing uploaded.</p>`
     + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
     + `<p class="pxv-note" data-pxv-note>${installNote}</p></div></header>`
