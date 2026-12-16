@@ -472,7 +472,7 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 <script src="/templates/demo-bar.js" data-slug="sahra-retreat" data-name="Sahra Retreat" data-look="Cinematic and immersive" data-kind="desert resort" defer></script>
-<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<script src="/desk/arabic-reader.js?v=2" defer></script><link rel="stylesheet" href="sands.css"></head>
 <body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><a class="skip" href="#main" data-t="skip">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -547,6 +547,9 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
         </svg>
       </div>
       <canvas data-gl aria-hidden="true"></canvas>
+      <div class="vista" aria-hidden="true"><img fetchpriority="high" src="sands/arrival.webp" alt=""></div>
+      <div class="camp-view" aria-hidden="true"></div>
+      <div class="dust" aria-hidden="true"></div>
       <div class="scrim" aria-hidden="true"></div>
       <div class="grain" aria-hidden="true"></div>
       <div class="lb t" aria-hidden="true"></div>
@@ -587,9 +590,9 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
         </div>
       </div>
 
-      <div class="hud" aria-hidden="true">
+      <div class="hud">
         <span class="rec"><i></i><span data-hud-scene>Sc 01</span> <span class="lbl" data-hud-name>Arrival</span></span>
-        <span class="bar"><i></i></span>
+        <div class="chapters"></div>
         <span class="tc" data-hud-time>17:40</span>
       </div>
       <a class="skipfilm" href="#stay" data-skipfilm data-t="skipFilm">Skip intro</a>
@@ -766,8 +769,8 @@ html[dir=rtl] .pill{padding:8px 18px 8px 8px}
 <a class="pill" href="#book" data-pill aria-label="Your stay, go to booking" tabindex="-1"><span class="t"><b data-pill-a>Your stay</b><span data-pill-b></span></span><span class="go" data-t="pillGo">Review</span></a>
 <div class="toast" role="status" aria-live="polite" data-toast></div>
 
-<script src="/templates/sahra-retreat/demo/app.js" defer></script>
+<script src="/templates/sahra-retreat/demo/app.js?v=s2" defer></script>
 <script src="/templates/sahra-retreat/demo/sky.js" defer></script>
-<script src="/templates/sahra-retreat/demo/book.js" defer></script>
+<script src="/templates/sahra-retreat/demo/book.js?v=s2" defer></script>
 </body>
 </html>

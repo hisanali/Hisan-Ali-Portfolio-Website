@@ -212,6 +212,26 @@
   const CENTER = [0, .28, .49, .7, .93];
   let film3d = null, filmP = -1, ticking = false;
   const card4Links = $$('a', cards[4]);
+  const chapters = SCN.map((scene, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.onclick = () => scrollTo({
+      top: film.getBoundingClientRect().top + scrollY + CENTER[i] * (film.offsetHeight - innerHeight),
+      behavior: mq.matches ? 'instant' : 'smooth'
+    });
+    $('.chapters').append(button);
+    return button;
+  });
+  const dust = $('.dust');
+  for (let i = 0; i < 32; i++) {
+    const mote = document.createElement('i');
+    mote.style.cssText = `left:${Math.random()*100}%;top:${40+Math.random()*66}%;animation-delay:-${Math.random()*12}s;animation-duration:${7+Math.random()*7}s`;
+    dust.append(mote);
+  }
+  stage.addEventListener('pointermove', e => {
+    if (mq.matches || e.pointerType !== 'mouse') return;
+    stage.style.setProperty('--pan', (0.5 - e.clientX / innerWidth) * 24 + 'px');
+  });
   function drawFilm() {
     ticking = false;
     const r = film.getBoundingClientRect();
@@ -233,6 +253,13 @@
     });
     card4Links.forEach((a) => a.setAttribute('tabindex', p > 0.85 ? '0' : '-1'));
     let si = 0; SCN.forEach((s, i) => { if (p >= s.at) si = i; });
+    chapters.forEach((b,i) => {
+      b.title = S.L(SCN[i]);
+      b.setAttribute('aria-label', b.title);
+      b.setAttribute('aria-pressed', String(i === si));
+    });
+    stage.style.setProperty('--arrival', 1-sm(.025,.21,p));
+    stage.style.setProperty('--camp', sm(.77,.93,p));
     hudScene.textContent = (S.state.lang === 'ar' ? 'م ' : 'Sc ') + String(si + 1).padStart(2, '0');
     hudName.textContent = S.L(SCN[si]);
     const mins = 17 * 60 + 40 + Math.round(p * 155);
@@ -352,21 +379,32 @@
   let pkSel = S.state.tent;
   function renderPicker() {
     pkTabs.innerHTML = S.TENTS.map((t) => `<button class="pk-tab" type="button" role="tab" id="pk-${t.id}" aria-controls="pk-panel" aria-selected="${t.id === pkSel}" tabindex="${t.id === pkSel ? 0 : -1}" data-id="${t.id}"><b>${S.L(t.name)}</b><span>${S.T('sqm', t.size)} · ${S.T('upTo', t.sleeps)}</span><span class="rate">${S.T('from')} ${S.money(t.rate)}</span></button>`).join('');
-    $$('svg', pkArt).forEach((s) => s.remove());
-    pkArt.insertAdjacentHTML('afterbegin', S.TENTS.map((t) => S.tentArt(t.id).replace('<svg ', `<svg data-art="${t.id}" `)).join(''));
+    if (!pkArt.querySelector('img')) {
+      pkArt.insertAdjacentHTML('afterbegin', S.TENTS.map(t =>
+        `<img loading="lazy" data-art="${t.id}" alt="" src="sands/${t.id}.webp">`).join(''));
+    }
     showTent(pkSel, false);
   }
   function showTent(id, focus) {
     pkSel = id;
     const t = S.tent(id);
     $$('.pk-tab', pkTabs).forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
-    $$('svg[data-art]', pkArt).forEach((s) => s.classList.toggle('on', s.dataset.art === id));
+    $$('img[data-art]', pkArt).forEach((s) => s.classList.toggle('on', s.dataset.art === id));
     pkPanel.setAttribute('aria-labelledby', `pk-${id}`);
     pkSpec.innerHTML = `<span>${S.T('size')}: ${S.T('sqm', t.size)}</span><span>${S.T('sleeps')} ${t.sleeps}</span><span>${S.L(t.bed)}</span>`;
     const isSel = S.state.tent === id;
     pkPanel.innerHTML = `<h3>${S.L(t.name)}</h3><p class="tag">${S.L(t.tag)}</p><ul>${t.incl.map((x) => `<li>${ICK}<span>${S.L(x)}</span></li>`).join('')}</ul>
       <div class="pk-foot"><p class="pk-price">${S.money(t.rate)} <small>${S.T('perNight')}</small></p><button class="btn ${isSel ? 'btn-ghost' : 'btn-sun'}" type="button" data-choose="${id}">${isSel ? S.T('chosen', S.L(t.name)) : S.T('choose', S.L(t.name))}<svg class="ar" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>`;
   }
+  let touchStart;
+  pkArt.addEventListener('touchstart', e => { touchStart = e.touches[0]; }, {passive:true});
+  pkArt.addEventListener('touchend', e => {
+    if (!touchStart) return;
+    const dx = e.changedTouches[0].clientX - touchStart.clientX;
+    if (Math.abs(dx) < Math.max(45, Math.abs(e.changedTouches[0].clientY - touchStart.clientY))) return;
+    const step = (dx < 0) !== (root.dir === 'rtl') ? 1 : -1;
+    showTent(S.TENTS[(S.TENTS.findIndex(t => t.id === pkSel)+step+S.TENTS.length)%S.TENTS.length].id, false);
+  });
   pkTabs.addEventListener('click', (e) => { const b = e.target.closest('.pk-tab'); if (b) showTent(b.dataset.id, false); });
   pkTabs.addEventListener('keydown', (e) => {
     const ids = S.TENTS.map((t) => t.id); let i = ids.indexOf(pkSel);
@@ -390,7 +428,7 @@
     const incl = S.tent().includes || [];
     grid.innerHTML = S.EXPS.map((x) => {
       const on = S.state.addons.has(x.id), inc = incl.includes(x.id);
-      return `<article class="exp${on ? ' is-added' : ''}" data-id="${x.id}"><div class="art"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${expArt[x.id]}</svg><span class="when">${S.L(x.when)}</span></div>
+      return `<article class="exp${on ? ' is-added' : ''}" data-id="${x.id}"><div class="art"><img loading="lazy" alt="" src="sands/${x.id}.webp"><span class="when">${S.L(x.when)}</span></div>
         <div class="body"><h3>${S.L(x.name)}</h3><p>${S.L(x.desc)}</p><p class="meta"><span>${S.L(x.dur)}</span>${inc ? `<span style="color:#9fe0bb">${S.T('includedWith', S.L(S.tent().name))}</span>` : ''}</p>
         <div class="row"><span class="price">${S.money(x.price)} <small>${x.per === 'vehicle' ? S.T('perVehicle') : S.T('perPerson')}</small></span>
         <button class="add" type="button" aria-pressed="${on}" data-add="${x.id}"><svg class="pl" aria-hidden="true"><use href="#i-plus"/></svg><svg class="ck" aria-hidden="true"><use href="#i-check"/></svg><span>${on ? S.T('added') : S.T('add')}</span><span class="sr"> · ${S.L(x.name)}</span></button></div></div></article>`;

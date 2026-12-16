@@ -306,7 +306,7 @@
   }
   function summary() {
     const tent = S.tent(), q = S.quote();
-    $('[data-mini]', host).innerHTML = `${S.tentArt(tent.id, '-mini')}<div><b>${S.L(tent.name)}</b><small>${B.start != null && B.end != null ? `${fmtShort(B.start)} – ${fmtShort(B.end)}` : t('noDates')}<br>${t('guestsN', B.adults, B.kids)}</small></div>`;
+    $('[data-mini]', host).innerHTML = `<img width="76" height="60" style="object-fit:cover;border-radius:8px" alt="" src="sands/${tent.id}.webp"><div><b>${S.L(tent.name)}</b><small>${B.start != null && B.end != null ? `${fmtShort(B.start)} – ${fmtShort(B.end)}` : t('noDates')}<br>${t('guestsN', B.adults, B.kids)}</small></div>`;
     const li = (l) => `<li><span>${l[0]}</span><span>${l[2] ? t('included') : S.money(l[1], 3)}</span></li>`;
     $('[data-lines]', host).innerHTML = q.nights ? `<li class="grp">${t('stayG')}</li>${q.lines.map(li).join('')}${q.extras.length ? `<li class="grp">${t('expG')}</li>${q.extras.map(li).join('')}` : ''}<li class="sub"><span>${t('subtotal')}</span><span>${S.money(q.sub, 3)}</span></li><li><span>${t('vat')}</span><span>${S.money(q.vat, 3)}</span></li>` : `<li><span>${t('noDates')}</span><span></span></li>`;
     $('[data-total]', host).textContent = q.nights ? S.money(q.total, 3) : '—';
