@@ -961,7 +961,6 @@ const pixenvo = {
   fonts: [['Inter', 'The interface']] as [string, string][],
 };
 const installIcon = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const installNote = 'Works in Chrome or Edge. Click Install in the address bar to add it to your computer.';
 /* the gallery card, the same shape as every other card: picture, line, swatches, tags, two links */
 function pixenvoCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#0d1b21;--tink:#1aa6a6">`
@@ -971,40 +970,36 @@ function pixenvoCard() {
     + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
     + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
 }
-/* /templates/pixenvo/: a compact dark product page. One screen of hero with the real recordings
-   (switchable), one bento grid of what it does, one closing band to open or install it. */
-const pxvTiles: [string, string, string, string][] = [
-  ['layers', 'Layers, masks and blend modes', 'Groups, clipping masks, smart objects and 16 blend modes, like the desktop apps.', '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>'],
-  ['ai', 'AI that stays on your computer', 'Remove backgrounds, select subjects, upscale 2× or 4×. Nothing is uploaded.', '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/><circle cx="12" cy="12" r="3"/>'],
-  ['adj', 'Pro adjustments', 'Curves, levels, gradient maps, color balance, plus 35+ filters.', '<path d="M4 20c4 0 4-16 8-16s4 16 8 16"/><path d="M4 4v16h16"/>'],
-  ['code', 'Scripts and plugins', 'A JavaScript console with a full API, plus an MCP bridge so AI agents can edit for you.', '<path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14"/>'],
-  ['files', 'Opens real files', 'PSD with layers, camera RAW, TIFF, WebP. Exports PNG, JPEG, PSD and print-ready CMYK.', '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
-  ['app', 'Installs as an app', 'One click in Chrome or Edge gives it its own window and icon. Free, no account.', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
-];
-const pxvClips: [string, string, string][] = [
-  ['pixenvo-demo-2', 'Summit poster', 'Pixenvo in the browser: auto tone, curves and AI background removal on a portrait, then a script builds a 25-layer summit poster and exports it'],
-  ['pixenvo-demo', 'Muscat poster', 'Pixenvo in the browser: crop, auto tone, curves, AI background removal and mask painting, then a script builds an editorial poster and exports it'],
-];
 function pixenvoDetail() {
-  const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const buttons = `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`;
-  return `<section class="pxv"><div class="d-wrap">`
-    + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
-    + `<header class="pxv-head"><span class="pxv-badge"><img src="/pixenvo/icons/icon-64.png" alt="" width="28" height="28" decoding="async">Free photo editor · No account</span>`
-    + `<h1>Pixenvo, a pro photo editor <em>in your browser</em></h1>`
-    + `<p class="pxv-lede">Layers, masks, curves and AI cut-outs, the way the desktop apps work. Install it in one click. Your photos never leave your computer.</p>`
-    + buttons + `<p class="pxv-note" data-pxv-note>${installNote}</p></header>`
-    /* real screen recordings of Pixenvo, sped up 2.4 times; the tabs switch between them */
-    + `<figure class="pxv-screen"><div class="pxv-bar"><span class="pxv-dots" aria-hidden="true"><i></i><i></i><i></i></span>`
-    + `<div class="pxv-tabs" role="tablist" aria-label="Recordings">${pxvClips.map(([, name], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-pxv-tab="${i}">${name}</button>`).join('')}</div>`
-    + `<span class="pxv-live">Real recording · 2.4×</span></div>`
-    + `<div class="pxv-stage">${pxvClips.map(([file, , label], i) => `<video src="/desk/img/${file}.mp4" poster="/desk/img/${file}-poster.webp" width="1280" height="800" muted loop playsinline preload="${i === 0 ? 'auto' : 'none'}" data-pxv-video${i ? ' hidden' : ''} aria-label="${label}"></video>`).join('')}</div></figure>`
-    + `<dl class="pxv-stats"><div><dt>380</dt><dd>Tools and commands</dd></div><div><dt>16</dt><dd>Blend modes</dd></div><div><dt>35+</dt><dd>Filters</dd></div><div><dt>0</dt><dd>Uploads. AI runs on your device</dd></div></dl>`
-    + `<div class="pxv-feat"><div class="pxv-feat-head"><span class="d-mono">What’s inside</span><h2>Everything you reach for, <em>in one tab.</em></h2></div>`
-    + `<ul>${pxvTiles.map(([key, title, text, path]) => `<li class="pxv-${key}">${icon(path)}<div><b>${title}</b><p>${text}</p></div></li>`).join('')}</ul></div>`
-    + `<div class="pxv-end"><div><h2>Start editing in seconds.</h2><ol><li>Open it in Chrome or Edge</li><li>Press Install app</li><li>Edit, even offline</li></ol></div>${buttons}</div>`
-    + `<p class="pxv-more"><a href="/templates/">See all ${templates.length} website templates ${arrow}</a></p>`
-    + `</div></section>`;
+  return `<section class="pv">
+<header class="pvHero">
+<div class="photo"><img src="/desk/reels/iris.jpg" alt="Macro photograph of a green iris in sunlight" fetchpriority="high"><img src="/desk/reels/iris.jpg" alt=""><i></i><input type="range" min="0" max="100" value="62" aria-label="Compare color with monochrome"></div>
+<div class="d-wrap"><div class="intro">
+<div class="brand"><img src="/pixenvo/icons/icon-128.png" width="38" height="38" alt=""> FREE PHOTO EDITOR</div>
+<h1>Pixenvo</h1>
+<p>Professional photo editing in your browser.<br>Full layers, precise masks and color control.</p>
+<div class="actions"><a href="/pixenvo/">Open Pixenvo <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="watch"><span>▶</span> Watch demo</button></div>
+</div></div>
+<small>Drag to compare</small>
+</header>
+<div class="d-wrap">
+<div class="heading"><h2>Made in Pixenvo</h2><span>12 projects &nbsp; / &nbsp; 27 clips</span><button aria-label="Previous projects"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button aria-label="Next projects"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div>
+<div class="rail"></div>
+<div class="tools"><div><h2>Inside the editor</h2><p>Start in a browser tab or install Pixenvo for offline editing.</p><a href="/pixenvo/?install=1" data-pxv-install>Install app <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a></div>
+<div>
+<details open><summary>Layers & masks</summary><p>Combine images with clipping masks and 16 blend modes. Keep originals editable with Smart Objects.</p></details>
+<details><summary>Light & color</summary><p>Shape contrast with curves, adjust levels and map shadows and highlights to a custom gradient.</p></details>
+<details><summary>AI tools</summary><p>Isolate subjects, remove backgrounds and upscale images on your device.</p></details>
+<details><summary>Formats & automation</summary><p>Open layered PSDs, camera RAW and TIFF. Automate repeat edits with JavaScript or connect an agent over MCP.</p></details>
+</div></div></div>
+<dialog aria-label="Pixenvo project player">
+<header class="bar"><div><strong></strong><small></small></div>
+<div class="modes" role="group" aria-label="Recording view"></div>
+<button aria-label="Close player" autofocus><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>
+<div class="captureFrame"><video controls muted playsinline></video><svg aria-hidden="true" viewBox="0 0 110 48"><circle cx="26.5" cy="25.5" r="9.7" fill="#ff5f57"/><circle cx="57.3" cy="25.5" r="9.7" fill="#febc2e"/><circle cx="88" cy="25.5" r="9.7" fill="#28c840"/></svg></div>
+<div class="player"><button aria-label="Previous project"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><nav aria-label="Choose project" class="frames"></nav><button aria-label="Next project"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></dialog>
+</section>
+`;
 }
 
 function filterRow() {
