@@ -72,7 +72,17 @@
       span = wall.children[cards.length][axis] - wall.children[0][axis];
       position = mobile.matches ? wall.scrollLeft : wall.scrollTop;
     }
+    // Fetch just ahead of the scrolling strip, including after a shuffle.
+    const previews = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting || !target.dataset.preview) continue;
+        target.src = target.dataset.preview;
+        delete target.dataset.preview;
+        previews.unobserve(target);
+      }
+    }, {root: wall, rootMargin: '135px 300px'});
     function populate() {
+      previews.disconnect();
       const copies = cards.map(card => {
         const copy = card.cloneNode(true);
         copy.tabIndex = -1;
@@ -81,6 +91,7 @@
       });
       wall.replaceChildren(...cards, ...copies);
       wall.scrollTo(0, 0);
+      $$('img[data-preview]', wall).forEach(img => previews.observe(img));
       measure();
     }
     function tick(now) {
