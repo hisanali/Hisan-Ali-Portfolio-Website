@@ -1,4 +1,4 @@
-/* Templates showroom: gallery filters, the hero style switcher, the live preview sizes on
+/* Templates showroom: gallery filters, the hero gallery, the live preview sizes on
    detail pages, and a template_enquiry event when someone presses Start with this style. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -59,33 +59,84 @@
     }
   }
 
-  // hero switcher: shows each style's preview, and moves on by itself until someone picks one
-  const sw = $('[data-tp-switch]');
-  if (sw) {
-    const img = $('[data-tp-switch-img]', sw);
-    const link = $('[data-tp-switch-link]', sw);
-    const buttons = $$('[data-tp-pick]', sw);
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let timer = 0;
-    const show = (button) => {
-      const slug = button.dataset.tpPick;
-      buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
-      link.href = `/templates/${slug}/`;
-      const next = new Image();
-      next.src = `/desk/img/device-tpl-${slug}.webp`;
-      const swap = () => { img.src = next.src; img.alt = button.dataset.alt; link.classList.remove('is-swapping'); };
-      if (still) return swap();
-      link.classList.add('is-swapping');
-      (next.decode ? next.decode() : Promise.resolve()).catch(() => {}).then(() => setTimeout(swap, 180));
-    };
-    buttons.forEach((button) => button.addEventListener('click', () => { clearInterval(timer); show(button); }));
-    if (!still) {
-      timer = setInterval(() => {
-        if (document.hidden || sw.matches(':hover') || sw.contains(document.activeElement)) return;
-        const at = buttons.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-        show(buttons[(at + 1) % buttons.length]);
-      }, 4200);
+  const wall = $('#tpl-wall');
+  if (wall) {
+    const cards = [...wall.children];
+    const motion = $('#tpl-motion');
+    const mobile = matchMedia('(max-width:900px)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = reduced.matches, hovering = false, touching = false, visible = false;
+    let position = 0, span = 0, previous = 0, resume = 0, frame = 0;
+    function measure() {
+      const axis = mobile.matches ? 'offsetLeft' : 'offsetTop';
+      span = wall.children[cards.length][axis] - wall.children[0][axis];
+      position = mobile.matches ? wall.scrollLeft : wall.scrollTop;
     }
+    function populate() {
+      const copies = cards.map(card => {
+        const copy = card.cloneNode(true);
+        copy.tabIndex = -1;
+        copy.setAttribute('aria-hidden', 'true');
+        return copy;
+      });
+      wall.replaceChildren(...cards, ...copies);
+      wall.scrollTo(0, 0);
+      measure();
+    }
+    function tick(now) {
+      const dt = Math.min(50, now - previous);
+      previous = now;
+      if (now >= resume && span) {
+        const axis = mobile.matches ? 'scrollLeft' : 'scrollTop';
+        if (Math.abs(wall[axis] - position) > 1) position = wall[axis];
+        position = (position + dt * (mobile.matches ? .032 : .024)) % span;
+        wall[axis] = position;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function update() {
+      cancelAnimationFrame(frame);
+      if (visible && !paused && !hovering && !touching && !wall.matches(':focus-within')) {
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+      motion.setAttribute('aria-label', paused ? 'Play previews' : 'Pause previews');
+      $('path', motion).setAttribute('d', paused ? 'M7 5l11 7-11 7Z' : 'M8 5v14M16 5v14');
+    }
+    populate();
+    update();
+    new ResizeObserver(measure).observe(wall);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(wall);
+    motion.onclick = () => { paused = !paused; resume = 0; update(); };
+    reduced.onchange = () => { paused = reduced.matches; update(); };
+    wall.onpointerenter = e => { hovering = e.pointerType === 'mouse'; update(); };
+    wall.onpointerleave = () => { hovering = false; update(); };
+    wall.ontouchstart = () => { touching = true; update(); };
+    wall.ontouchend = wall.ontouchcancel = () => {
+      touching = false;
+      resume = performance.now() + 3500;
+      update();
+    };
+    wall.onfocusin = e => {
+      update();
+      if (e.target.matches(':focus-visible')) e.target.scrollIntoView({block:'center',inline:'center'});
+    };
+    wall.onfocusout = () => queueMicrotask(update);
+    $('.tpl-actions button').addEventListener('click', () => {
+      const first = cards[0];
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      if (cards[0] === first) cards.push(cards.shift());
+      populate();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cards.forEach((card, i) => card.animate(
+          [{opacity: 0, transform: 'translateY(16px)'}, {opacity: 1, transform: 'none'}],
+          {duration: 350, delay: i * 28, fill: 'backwards', easing: 'ease-out'}
+        ));
+      }
+    });
   }
 
   // live preview: the demo renders at a real device width, scaled to fit the window
