@@ -76,7 +76,19 @@ html[data-theme="dark"] .tp-filter button[aria-pressed="true"] i { background: r
 .tp-pxv-install { background: #1aa6a6; color: #fff; box-shadow: 0 4px 0 #0f7474; }
 .tp-pxv-install .d-i { width: 18px; height: 18px; }
 .tp-how .tp-pxv-install { margin-top: 6px; }
-.tp-pxv-foot .tp-pxv-install { flex: 1 0 100%; justify-content: center; }
+.tp-pxv-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.tp-pxv-heading .tp-more { position:relative; z-index:1; padding-block:9px; font-size:13px; }
+.tp-pxv-heading .tp-more:hover { text-decoration:underline; }
+.tp-card-pxv .tp-tags { margin-top:6px; }
+.tp-card-foot.tp-pxv-foot { justify-content:flex-start; gap:10px; container-type:inline-size; flex-wrap:nowrap; }
+.tp-pxv-foot .d-btn { white-space:nowrap; justify-content:center; min-height:40px; border-radius:12px; box-shadow:none; }
+.tp-pxv-foot .d-btn:first-child { background:#006e70; color:white; border:0; }
+.tp-pxv-foot .d-btn:first-child:hover { background:#005c5e; }
+.tp-pxv-foot .tp-pxv-install { background:var(--well); color:inherit; box-shadow:inset 0 0 0 1px var(--line); }
+.tp-pxv-foot .tp-pxv-install:hover { box-shadow:inset 0 0 0 1px currentColor; }
+@container (max-width: 285px) {
+  .tp-pxv-foot .d-btn { padding-inline:9px; font-size:12px; gap:4px; }
+}
 .tp-pxv-name { display: flex; align-items: center; gap: 10px; }
 .tp-pxv-name img { flex: none; width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 3px 8px -3px rgba(13, 17, 34, .45); }
 .tp-pxv-install:hover { box-shadow: 0 6px 0 #0f7474; }

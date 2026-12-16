@@ -965,10 +965,9 @@ const installIcon = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><pa
 function pixenvoCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#0d1b21;--tink:#1aa6a6">`
     + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/pixenvo-hero.webp" srcset="/desk/img/pixenvo-hero-480.webp 480w, /desk/img/pixenvo-hero.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
-    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><h3 class="tp-pxv-name"><img src="/pixenvo/icons/icon-64.png" alt="" width="32" height="32" decoding="async"><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><p>${esc(pixenvo.line)}</p>`
-    + `<span class="tp-swatches" aria-hidden="true">${pixenvo.palette.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</span>`
+    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/pixenvo/icons/icon-64.png" alt="" width="32" height="32" decoding="async"><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div><p>${esc(pixenvo.line)}</p>`
     + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
-    + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
+    + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
 }
 function pixenvoDetail() {
   return `<section class="pv">
