@@ -981,51 +981,42 @@ const pxvTiles: [string, string, string, string][] = [
   ['files', 'Opens real files', 'PSD with layers, camera RAW, TIFF, WebP. Exports PNG, JPEG, PSD and print-ready CMYK.', '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
   ['app', 'Installs as an app', 'One click in Chrome or Edge gives it its own window and icon. Free, no account.', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
 ];
-/* the Pixenvo work reel: one player, a filmstrip of projects, and a switch between the views each
-   project has (editor = the app at work, process = the steps or a workflow slideshow, native = the
-   finished piece). Only the selected clip is loaded (desk/pixenvo.js). */
-type PxvView = 'editor' | 'process' | 'native';
-const pxvWork: { slug: string; name: string; kind: string; views: Partial<Record<PxvView, string>>; slideshow?: boolean }[] = [
-  { slug: 'sola', name: 'SOLA', kind: 'Perfume ad', views: { editor: 'sola-editor', process: 'sola-process', native: 'sola-native' } },
-  { slug: 'volt', name: 'VOLT', kind: 'Sneaker campaign', views: { editor: 'volt-editor', process: 'volt-process', native: 'volt-native' } },
-  { slug: 'mare', name: 'MARE', kind: 'Watch ad', views: { editor: 'mare-editor', process: 'mare-process', native: 'mare-native' } },
-  { slug: 'ombra', name: 'OMBRA', kind: 'Eyewear poster', views: { editor: 'ombra-editor', process: 'ombra-process', native: 'ombra-native' } },
-  { slug: 'dusk', name: 'Dusk', kind: 'Fragrance poster', views: { editor: 'dusk-editor', process: 'dusk-process', native: 'dusk-native' } },
-  { slug: 'bellastars', name: 'Bella Stars', kind: 'Bath ad', views: { editor: 'bellastars-editor', process: 'bellastars-process', native: 'bellastars-native' } },
-  { slug: 'bellaayn', name: 'Bella Ayn', kind: 'Arabic Language Day', views: { editor: 'bellaayn-editor', process: 'bellaayn-process', native: 'bellaayn-native' } },
-  { slug: 'phase', name: 'Phase', kind: 'Event poster', views: { process: 'phase-process' }, slideshow: true },
-  { slug: 'iris', name: 'Iris', kind: 'Macro retouch', views: { editor: 'iris-editor', process: 'iris-process' } },
-  { slug: 'monalisa', name: 'Mona Lisa', kind: 'Painting edit', views: { process: 'monalisa-process' }, slideshow: true },
-  { slug: 'summit', name: 'Digital Futures', kind: 'Poster from code', views: { editor: 'summit-editor' } },
-  { slug: 'muscat', name: 'Muscat', kind: 'Poster from code', views: { editor: 'muscat-editor' } },
+/* the Pixenvo screens: real screen recordings of ads and posters being edited in the app (the small
+   copies, name-s.mp4, play on the page; the full ones open in the larger view, desk/pixenvo.js) */
+const pxvWork: { name: string; kind: string; file: string }[] = [
+  { name: 'SOLA', kind: 'Perfume ad', file: 'sola-editor' },
+  { name: 'VOLT', kind: 'Sneaker campaign', file: 'volt-editor' },
+  { name: 'MARE', kind: 'Watch ad', file: 'mare-editor' },
+  { name: 'OMBRA', kind: 'Eyewear poster', file: 'ombra-editor' },
+  { name: 'Dusk', kind: 'Fragrance poster', file: 'dusk-editor' },
+  { name: 'Bella Stars', kind: 'Bath ad', file: 'bellastars-editor' },
+  { name: 'Bella Ayn', kind: 'Arabic Language Day', file: 'bellaayn-editor' },
+  { name: 'Iris', kind: 'Macro retouch', file: 'iris-editor' },
+  { name: 'Digital Futures', kind: 'Summit poster', file: 'summit-editor' },
+  { name: 'Muscat', kind: 'Design week poster', file: 'muscat-editor' },
 ];
-const pxvViewNames: Record<PxvView, string> = { editor: 'Editor', process: 'Process', native: 'Native' };
-/* the small copies of the clips are 560px wide; their heights, so each screen keeps the clip's own shape */
-const pxvTileH: Record<string, number> = { editor: 456, 'iris-editor': 260, 'iris-process': 374, 'monalisa-process': 260, 'summit-editor': 350, 'muscat-editor': 350 };
 const pxvSrc = (file: string) => `/desk/img/pixenvo-work/${file}`;
 const pxvStats: [number, string, string][] = [[380, '', 'tools and commands'], [16, '', 'blend modes'], [35, '+', 'filters'], [0, '', 'uploads, AI runs on your device']];
 function pixenvoDetail() {
   const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const clips = pxvWork.flatMap(({ name, kind, views, slideshow }) => (Object.keys(pxvViewNames) as PxvView[]).filter((v) => views[v]).map((view) => {
-    const file = views[view] as string;
-    return { name, kind, view, file, slideshow: !!slideshow, h: pxvTileH[file] ?? (view === 'editor' ? 456 : 700) };
-  }));
-  const count = (view: PxvView) => clips.filter((c) => c.view === view).length;
-  const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  /* only the screen recordings of editing in the app */
+  const clips = pxvWork;
+  const half = Math.ceil(clips.length / 2);
+  const screen = (c: typeof clips[number], i: number, copy: boolean) => `<li${copy ? ' aria-hidden="true"' : ''}><button type="button" data-pxv-open="${i}" data-full="${pxvSrc(c.file)}.mp4" data-name="${c.name} · ${c.kind}"${copy ? ' tabindex="-1"' : ''} aria-label="Watch ${c.name}, ${c.kind}, larger">`
+    + `<span class="pxv-bar" aria-hidden="true"><i></i><i></i><i></i><b>${c.name}</b><small>${c.kind}</small></span>`
+    + `<video data-src="${pxvSrc(c.file)}-s.mp4" poster="${pxvSrc(c.file)}-s.webp" width="560" height="350" muted loop playsinline preload="none" aria-hidden="true"></video></button></li>`;
+  const row = (list: typeof clips, from: number, dir: string) => `<div class="pxv-row pxv-row-${dir}"><ul class="pxv-track">${list.map((c, i) => screen(c, from + i, false)).join('')}${list.map((c, i) => screen(c, from + i, true)).join('')}</ul></div>`;
   return `<section class="pxv" data-pxv><div class="d-wrap">`
     + `<ol class="tp-crumbs d-mono" aria-label="Breadcrumb"><li><a href="/">Home</a></li><li><a href="/templates/">Templates</a></li><li aria-current="page">Pixenvo</li></ol>`
     + `<header class="pxv-hero">`
     + `<div class="pxv-title"><p class="pxv-brand"><img src="/pixenvo/icons/icon-256.png" alt="" width="40" height="40" decoding="async"><span><b>Pixenvo</b><small>Free photo editor · runs in your browser</small></span></p>`
     + `<h1><span class="d-sr">Pixenvo: </span>Pro photo editing, <em>right in your browser.</em></h1></div>`
-    + `<div class="pxv-side"><p class="pxv-lede">Every clip below is a real screen recording of work made in Pixenvo. Layers, masks, blend modes and on-device AI, with nothing to install and nothing uploaded.</p>`
+    + `<div class="pxv-side"><p class="pxv-lede">Watch real ads and posters being made in Pixenvo. Layers, masks, blend modes and on-device AI, with nothing to install and nothing uploaded.</p>`
     + `<div class="pxv-cta"><a class="d-btn pxv-open" href="${pixenvoUrl}">Open Pixenvo ${arrow}</a><a class="d-btn tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div>`
-    + `<p class="pxv-note" data-pxv-note>${installNote}</p></div></header>`
-    /* the wall: every clip, small and whole, playing while it is on screen */
-    + `<div class="pxv-wall-head"><h2>${clips.length} real recordings, ${pxvWork.length} projects</h2>`
-    + `<div class="pxv-chips" role="group" aria-label="Show"><button type="button" data-pxv-filter="all" aria-pressed="true">All <i>${clips.length}</i></button>${(Object.keys(pxvViewNames) as PxvView[]).map((v) => `<button type="button" data-pxv-filter="${v}" aria-pressed="false">${pxvViewNames[v]} <i>${count(v)}</i></button>`).join('')}</div></div>`
-    + `<ul class="pxv-wall" data-pxv-wall>${clips.map((c, i) => `<li data-view="${c.view}" style="--i:${i}"><button type="button" data-pxv-open="${i}" data-full="${pxvSrc(c.file)}.mp4" aria-label="Watch ${c.name}, ${pxvViewNames[c.view]} view, larger">`
-      + `<video data-src="${pxvSrc(c.file)}-s.mp4" poster="${pxvSrc(c.file)}-s.webp" width="560" height="${c.h}" muted loop playsinline preload="none" aria-hidden="true"></video>`
-      + `<span class="pxv-tag"><b>${c.name}</b><span> ${c.slideshow ? 'Workflow slideshow' : pxvViewNames[c.view]}</span></span><span class="pxv-zoom">${play}</span></button></li>`).join('')}</ul>`
+    + `<p class="pxv-note" data-pxv-note>${installNote}</p></div></header></div>`
+    /* the screens: two rows of small app windows gliding past, each playing a real editing recording */
+    + `<div class="pxv-reel" data-pxv-wall><h2 class="d-sr">Real editing recordings</h2>${row(clips.slice(0, half), 0, 'l')}${row(clips.slice(half), half, 'r')}</div>`
+    + `<div class="d-wrap"><p class="pxv-hint">Real screen recordings, sped up. Tap a screen to watch it large.</p>`
     /* the larger view */
     + `<dialog class="pxv-box" data-pxv-box aria-label="Recording"><div class="pxv-box-in"><div class="pxv-box-bar"><p data-pxv-box-title></p><button type="button" data-pxv-close aria-label="Close">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>`
     + `<video controls muted playsinline data-pxv-box-video></video>`
