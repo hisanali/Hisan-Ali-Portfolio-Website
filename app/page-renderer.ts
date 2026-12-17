@@ -32,6 +32,7 @@ function renderPage(html: string, pathname: string) {
   // template demos are whole websites for fictional businesses, with only the demo bar on top
   if (/^\/templates\/[a-z0-9-]+\/demo(?:\/preview-[a-f0-9]{10})?(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   // Studio owns the editing surface and its local-only script policy.
+  if (/^\/vectenvo(?:\/index\.html)?\/?$/.test(pathname)) return html;
   if (pathname === '/studio/' || pathname === '/studio/index.html' || pathname === '/studio') return html;
   // Pixenvo is a whole photo editor app, built elsewhere and copied in as it is
   if (/^\/pixenvo(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);

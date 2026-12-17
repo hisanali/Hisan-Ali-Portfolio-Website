@@ -1,0 +1,42 @@
+.ve{max-width:1360px;margin:auto;padding:clamp(18px,4vw,60px);font-family:Arial,sans-serif}
+.ve :is(h1,h2,h3,p){margin:0;color:inherit;line-height:1.1}
+.ve a{text-decoration:none;color:inherit}
+.ve button{color:inherit;cursor:pointer;font:inherit;background:none;border:0;padding:0}
+.ve-hero,.ve-view{display:grid;grid-template-columns:1fr 1.16fr;align-items:center;gap:4%;padding:4% 0 6%}
+.ve-brand,.ve-actions,.ve-nav,.ve-head{display:flex;align-items:center;gap:12px}
+.ve-brand,.ve small{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+.ve h1{font:700 clamp(60px,8.1vw,114px)/1 Arial,sans-serif;letter-spacing:-.088em;margin:18px 0 22px}
+.ve p{font-size:clamp(16px,1.52vw,21px);line-height:1.48;max-width:420px;opacity:.8}
+.ve-actions{flex-wrap:wrap;gap:9px;margin:28px 0 20px}
+.ve-actions a,.ve-nav button,.ve button.ve-close{border-radius:40px;border:1px solid #92888b80;padding:14px 19px;font-size:15px;font-weight:600}
+.ve-actions a:first-child{background:#ff765b;color:#24111b;border-color:transparent}
+.ve-actions a:hover,.ve-nav button:hover{background:#ffb299;color:#281526}
+.ve-intro small{letter-spacing:0;text-transform:none;font-weight:400}
+.ve-stage{position:relative;aspect-ratio:1.18;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 48% 20%,#743545,#260e23)}
+.ve-stage img{position:absolute;width:50%;top:15%;left:25%;box-shadow:0 15px 35px #16041577;transition:transform .45s}
+.ve-stage img:first-child{transform:translate(-52%,5%) rotate(-14deg)}
+.ve-stage img:nth-child(2){transform:translate(52%,5%) rotate(14deg)}
+.ve-stage:hover img:last-child{transform:translateY(-5%)}
+.ve-head{justify-content:space-between;align-items:end;margin:28px 0;padding-top:34px;border-top:1px solid #8886}
+.ve h2{font-size:clamp(32px,4vw,58px);letter-spacing:-.065em}
+.ve-head p{font-size:16px}
+.ve-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:42px 24px}
+.ve-grid article>button{display:block;width:100%;position:relative;overflow:hidden;border-radius:12px}
+.ve-grid img{display:block;width:100%;height:auto;aspect-ratio:3/4}
+.ve-grid button span{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;background:white;color:#1a1523;border-radius:30px;padding:10px 16px;opacity:0;transition:opacity .2s}
+.ve-grid button:is(:hover,:focus-visible) span{opacity:1}
+.ve-grid article>div{margin-top:16px;position:relative;padding-right:46px}
+.ve-grid small{font-size:11px;opacity:.72}
+.ve h3{font-size:28px;letter-spacing:-.045em;margin-top:5px}
+.ve-grid article a{position:absolute;right:0;bottom:4px;font-size:14px}
+.ve dialog{background:#18161a;color:white;padding:28px;width:min(96vw,1120px);max-height:94dvh;border:0;border-radius:18px}
+.ve dialog::backdrop{background:#0a0710db}
+.ve-view{padding:0;grid-template-columns:1.2fr 1fr}
+.ve-view img{width:100%;max-height:82dvh;object-fit:contain}
+.ve-view h2{margin:18px 0}
+.ve button.ve-close{position:absolute;top:10px;right:10px;background:#19171c;color:white;font-size:23px;line-height:1;padding:9px 14px}
+#collection{scroll-margin-top:90px}
+@media(max-width:950px){.ve-grid{grid-template-columns:repeat(2,1fr)}.ve-head{align-items:start;flex-direction:column}}
+@media(max-width:760px){.ve-hero,.ve-view{grid-template-columns:1fr;gap:24px}.ve h1{font-size:16vw}.ve-stage{width:100%}.ve-actions a{padding:12px;font-size:14px}.ve-brand img{width:42px;height:42px}.ve-grid{gap:25px 14px}.ve-view img{max-height:54dvh}.ve dialog{padding:18px}.ve-view p{font-size:15px}.ve-actions{margin:17px 0}}
+@media(max-width:540px){.ve-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.ve-stage img{transition:none}}

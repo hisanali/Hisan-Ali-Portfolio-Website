@@ -25,7 +25,7 @@ function pageKind(path: string) {
 }
 
 /* pages whose main heading is a phrase rather than a name */
-const named: Record<string, string> = { '/': 'Home', '/contact/': 'Contact', '/lab/': 'Lab' };
+const named: Record<string, string> = { '/templates/vectenvo/': 'Vectenvo artwork gallery', '/': 'Home', '/contact/': 'Contact', '/lab/': 'Lab' };
 const extra: Record<string, string> = { '/contact/': 'start a project hire email whatsapp call brief quote', '/lab/': 'experiments research studies' };
 
 /* `read(path)` returns a built page's HTML, or '' when there is none */

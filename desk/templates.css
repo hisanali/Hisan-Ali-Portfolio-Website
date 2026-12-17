@@ -200,3 +200,5 @@ html[data-theme="dark"] .tp-filter button[aria-pressed="true"] i { background: r
 }
 .tp-card-pxv .tp-card-txt { flex:1; grid-template-rows:auto auto 1fr auto; }
 .tp-card-pxv .tp-more svg {display:none}
+.tp-pxv-foot .d-btn[href="/vectenvo/"] { background:#ff8062; color:#241825; }
+.tp-pxv-foot .d-btn[href="/vectenvo/"]:hover { background:#ff9f87; }

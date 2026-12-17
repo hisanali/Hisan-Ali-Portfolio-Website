@@ -1026,6 +1026,49 @@ function cinenvoDetail() {
  <div class="cv-end"><p>Footage from Magnific and NASA / Kennedy Space Center. All nine silent time-lapses show automated editing sessions recorded in the Mac desktop app.</p><a href="/studio/">Open editor</a></div></div>
  <dialog aria-label="Project player"><div class="cv-between"><strong></strong><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div><button class="cv-close" aria-label="Close">✕</button></div><video controls playsinline></video><div class="cv-notes"><div></div><div class="cv-arrows"><button aria-label="Previous film" data-dir="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button><button aria-label="Next film" data-dir="1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></div></dialog></div>`;
 }
+const vectorPieces = [
+  ['nocturne', 'Nocturne', 'Natural history illustration', 'A luna moth built from mirrored wings, fine veins and concentric eyespots.'],
+  ['hajar', 'Hajar', 'Travel poster', 'Six mountain ridges and a single winding road through the Hajar range.'],
+  ['phase', 'Phase', 'Music festival identity', 'A looping ribbon formed from 164 rotated ellipses.'],
+  ['solea', 'Solea', 'Packaging illustration', 'Three blood oranges, hand-shaped leaves and a field of individual pulp marks.'],
+  ['orbital', 'Orbital', 'Geometric drawing', 'Forty overlapping ellipses form the petals of a celestial chart.'],
+  ['neon', 'Midnight', 'Film poster', 'A stepped skyline frames a cinema entrance under a striped sun.'],
+];
+function vectenvoDetail() {
+  return `<div class="ve">
+    <section class="ve-hero">
+      <div class="ve-intro">
+        <div class="ve-brand"><img width="56" height="56" src="/vectenvo/icon.png" alt=""> Vector editor for the web</div>
+        <h1 translate="no">Vectenvo</h1>
+        <p>Draw a poster, change a single curve’s color or give an entire illustration a new palette.</p>
+        <div class="ve-actions"><a href="/vectenvo/">Open editor ↗</a><a href="/vectenvo/index.html?install=1">Install app ↓</a></div>
+        <small>Free to use · No account required · By Hisan Ali</small>
+      </div>
+      <a class="ve-stage" href="/vectenvo/?art=nocturne" aria-label="Edit Nocturne in Vectenvo">
+       <img src="/vectenvo/art/hajar.svg" alt=""><img src="/vectenvo/art/phase.svg" alt=""><img src="/vectenvo/art/nocturne.svg" alt="Illustrated luna moth with turquoise wings and gold detailing">
+      </a>
+    </section>
+    <section id="collection"><div class="ve-head"><h2>Inside the artwork</h2><p>Open a piece to inspect the details, edit it in your browser or download the original SVG.</p></div>
+      <div class="ve-grid">${vectorPieces.map(([key,title,kind,description],i)=>`<article>
+       <button data-piece="${key}" data-description="${description}" aria-label="Preview ${title}"><img src="/vectenvo/art/${key}.svg" width="900" height="1200" alt="${description}" loading="lazy"><span>View artwork ↗</span></button>
+       <div><small>0${i+1} / ${kind}</small><h3>${title}</h3><a href="/vectenvo/?art=${key}" aria-label="Edit ${title}">Edit ↗</a></div>
+      </article>`).join('')}</div>
+    </section>
+    <dialog aria-label="Artwork preview"><button class="ve-close" aria-label="Close preview">×</button><div class="ve-view"><img alt=""><div>
+      <small></small><h2></h2><p></p><div class="ve-actions"><a>Edit artwork ↗</a><a download>Get SVG ↓</a></div>
+      <div class="ve-nav"><button aria-label="Previous artwork">←</button><button aria-label="Next artwork">→</button></div>
+    </div></div></dialog></div>`;
+}
+function vectenvoCard() {
+  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#311331;--tink:#ff7252">
+    <a class="tp-card-img" href="/templates/vectenvo/" tabindex="-1" aria-hidden="true"><img src="/vectenvo/cover.jpg" alt="" width="1200" height="750" decoding="async"></a>
+    <div class="tp-card-txt"><small class="d-mono">App · Vector editor · Free</small>
+    <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/vectenvo/icon.png" width="32" height="32" alt=""><a href="/templates/vectenvo/" translate="no">Vectenvo</a></h3><a class="tp-more" href="/templates/vectenvo/">Details</a></div>
+    <p>Draw, set type and recolor layered vector artwork. Export an editable SVG or a PNG.</p>
+    <span class="tp-tags"><i>Drawing</i><i>Posters</i><i>SVG</i></span></div>
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/vectenvo/">Open Vectenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="/vectenvo/index.html?install=1">${installIcon} Install app</a></div>
+  </article>`;
+}
 function studioCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#141a23;--tink:#419cff">
     <a class="tp-card-img" href="/templates/cinenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/cinenvo-hero.png" alt="" width="960" height="600" decoding="async"></a>
@@ -1116,6 +1159,7 @@ function webenvoDetail() {
 function detail(pathname: string) {
   const slug = pathname.split('/').filter(Boolean)[1];
   if (slug === 'lawha-builder') return webenvoDetail();
+  if (slug === 'vectenvo') return vectenvoDetail();
   if (slug === 'cinenvo') return cinenvoDetail();
   if (slug === 'pixenvo') return pixenvoDetail();
   const template = templates.find((t) => t.slug === slug);
@@ -1184,7 +1228,7 @@ function rail() {
 export function fillTemplates(html: string, pathname: string) {
   const blocks: Record<string, () => string> = {
     count: () => String(templateCount),
-    cards: () => pixenvoCard() + studioCard() + templates.map(card).join(''),
+    cards: () => pixenvoCard() + studioCard() + vectenvoCard() + templates.map(card).join(''),
     filters: filterRow,
     detail: () => detail(pathname),
     switch: switcher,
