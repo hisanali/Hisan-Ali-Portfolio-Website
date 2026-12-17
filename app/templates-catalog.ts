@@ -1076,7 +1076,7 @@ function vectenvoDetail() {
 }
 function vectenvoCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#311331;--tink:#ff7252">
-    <a class="tp-card-img" href="/templates/vectenvo/" tabindex="-1" aria-hidden="true"><img src="/vectenvo/cover.jpg" alt="" width="1200" height="750" decoding="async"></a>
+    <a class="tp-card-img" href="/templates/vectenvo/" tabindex="-1" aria-hidden="true"><img src="/vectenvo/cover.jpg?v=hajar1" alt="" width="1200" height="750" decoding="async"></a>
     <div class="tp-card-txt"><small class="d-mono">App · Vector editor · Free</small>
     <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/vectenvo/icon.png" width="32" height="32" alt=""><a href="/templates/vectenvo/" translate="no">Vectenvo</a></h3><a class="tp-more" href="/templates/vectenvo/">Details</a></div>
     <p>Draw, set type and recolor layered vector artwork. Export an editable SVG or a PNG.</p>
