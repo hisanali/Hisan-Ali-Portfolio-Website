@@ -204,7 +204,7 @@ for k in ORDER:
 
 # ---------- Hub ----------
 cards = ''.join(f'<div class="gc-card"><span class="gc-flag">{C[k]["flag"]}</span><b>{e(C[k]["name"])}</b><small>{e(C[k]["snapshot"][0][1])}</small><div class="gc-card-links"><a href="/gcc/{k}/">Market guide</a><a href="/gcc/{k}/marketing-calendar-2027/">Calendar 2027</a><a href="/ar/{k}/" lang="ar">العربية</a></div></div>' for k in ORDER)
-cards = f'<div class="gc-card gc-card-om"><span class="gc-flag">🇴🇲</span><b>Oman</b><small>My home market: the most guides, studies and tools on this site.</small><div class="gc-card-links"><a href="/gcc/oman/">Market guide</a><a href="/resources/oman-marketing-calendar-2027/">Calendar 2027 (PDF)</a><a href="/ar/" lang="ar">العربية</a></div></div>' + cards
+cards = f'<div class="gc-card gc-card-om"><span class="gc-flag">OM</span><b>Oman</b><small>My home market: the most guides, studies and tools on this site.</small><div class="gc-card-links"><a href="/gcc/oman/">Market guide</a><a href="/resources/oman-marketing-calendar-2027/">Calendar 2027 (PDF)</a><a href="/ar/" lang="ar">العربية</a></div></div>' + cards
 hub_faq = [('Do you work with businesses across the GCC?', 'Yes. I am based in Muscat and work remotely with businesses in Oman, the UAE, Saudi Arabia, Qatar, Bahrain and Kuwait, in Arabic and English.'),
            ('Can one campaign cover all GCC countries?', 'Rarely well. Languages, platforms, holidays and competition differ by country, so most businesses do better with a shared strategy and country-specific campaigns.'),
            ('Which GCC country should I expand to first?', 'Usually the one closest to your current customers, logistics and language. Test with a small, focused campaign before committing big budgets.')]
@@ -234,7 +234,7 @@ page('/gcc/', 'Digital Marketing Across the GCC: Country Guides & 2027 Calendars
 
 # ---------- Comparison page with switcher ----------
 ALL = ['oman'] + ORDER
-OMAN = dict(name='Oman', flag='🇴🇲', weekend='Friday–Saturday', currency='Omani rial (OMR)', language_short='Arabic and English; Arabic builds trust with Omani customers.', platforms_short='Instagram, Google, WhatsApp, Snapchat and TikTok', law_short='Personal Data Protection Law (Royal Decree 6/2022)', peak='Ramadan & Eid, Khareef in Dhofar (summer), National Day 20 Nov', link='/gcc/oman/')
+OMAN = dict(name='Oman', flag='OM', weekend='Friday–Saturday', currency='Omani rial (OMR)', language_short='Arabic and English; Arabic builds trust with Omani customers.', platforms_short='Instagram, Google, WhatsApp, Snapchat and TikTok', law_short='Personal Data Protection Law (Royal Decree 6/2022)', peak='Ramadan & Eid, Khareef in Dhofar (summer), National Day 20 Nov', link='/gcc/oman/')
 short = {'uae': ('English-led business market; Arabic for Emirati audiences.', 'Google, Instagram, LinkedIn, TikTok, WhatsApp', 'Federal Decree-Law 45/2021 (PDPL)', 'DSF Dec–Jan, Eid Al Etihad 2–3 Dec, White Friday'),
          'ksa': ('Arabic-first, in a natural Saudi register.', 'Snapchat, TikTok, Google, X, Instagram', 'PDPL (SDAIA), enforced Sept 2024', 'Founding Day 22 Feb, National Day 23 Sep, Riyadh Season'),
          'qatar': ('Bilingual; polished Arabic signals quality.', 'Google, Instagram, Snapchat, TikTok, LinkedIn', 'Law No. 13 of 2016', 'National Sport Day (Feb), National Day 18 Dec'),

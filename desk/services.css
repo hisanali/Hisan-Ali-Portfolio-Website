@@ -55,7 +55,7 @@
 .ba-range:focus-visible + .ba-handle i, .ba-stage:has(.ba-range:focus-visible) .ba-handle i { outline: 3px solid var(--cobalt-ink); outline-offset: 4px; }
 .ba-stage:active .ba-handle i { transform: translate(-50%, -50%) scale(1.08); }
 .ba-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 12px 16px 14px; color: var(--soft); font-size: 13px; }
-.ba-cap span::before { content: "↔ "; color: var(--cobalt-ink); font-weight: 700; }
+.ba-cap span::before { content: "↔︎ "; color: var(--cobalt-ink); font-weight: 700; }
 .ba-cap small { font: 500 11px/1.6 var(--f-mono); letter-spacing: .04em; }
 
 /* the brief builder, now its own section under the hero */

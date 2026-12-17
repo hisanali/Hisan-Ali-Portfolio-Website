@@ -33,10 +33,10 @@
   if (!feed) return;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let thread, mood, step;
-  const comment = (c, mine) => `<div class="cx-c${mine ? ' cx-mine' : ''}"><span class="cx-av">${mine ? 'D' : esc(c.who[0])}</span><div><b>${mine ? 'dhow.kitchen' : esc(c.who)}</b><span>${esc(c.text)}</span><small>${mine ? 'Author · just now' : `♥ ${c.likes} · Reply`}</small></div></div>`;
+  const comment = (c, mine) => `<div class="cx-c${mine ? ' cx-mine' : ''}"><span class="cx-av">${mine ? 'D' : esc(c.who[0])}</span><div><b>${mine ? 'dhow.kitchen' : esc(c.who)}</b><span>${esc(c.text)}</span><small>${mine ? 'Author · just now' : `♥︎ ${c.likes} · Reply`}</small></div></div>`;
 
   function paint() {
-    feed.innerHTML = `<div class="cx-post"><div class="cx-post-top"><span class="cx-av cx-av-b">D</span><b>dhow.kitchen</b><small>Sponsored post · Muscat</small></div><div class="cx-post-img">🍛 New Friday family platter</div></div><div class="cx-thread">${thread.join('')}</div>`;
+    feed.innerHTML = `<div class="cx-post"><div class="cx-post-top"><span class="cx-av cx-av-b">D</span><b>dhow.kitchen</b><small>Sponsored post · Muscat</small></div><div class="cx-post-img">New Friday family platter</div></div><div class="cx-thread">${thread.join('')}</div>`;
     feed.querySelector('.cx-thread').lastElementChild?.classList.add('is-new');
     const pct = Math.max(0, Math.min(100, 50 + mood * 10));
     meter.innerHTML = `<span class="cx-meter-k">How readers see you</span><div class="cx-meter-bar"><i style="left:${pct}%"></i></div><div class="cx-meter-l"><span>Defensive</span><span>Caring</span></div>`;

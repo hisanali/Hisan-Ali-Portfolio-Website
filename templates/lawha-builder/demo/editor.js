@@ -376,11 +376,11 @@
     if (type === 'hero' && variant === 'product') {
       s.background = '#d1fa39';
       Object.assign(s.props, { title:'VOLT', text:'Aero Flux 01', eyebrow:'Performance running   /   001',
-        note:'Silver mesh  ·  Citrus', cta:'Reserve a pair ↗', cta2:'View details', pic:B.samplePicture('volt') });
+        note:'Silver mesh  ·  Citrus', cta:'Reserve a pair ↗︎', cta2:'View details', pic:B.samplePicture('volt') });
     }
     if (type === 'hero' && variant === 'kinetic') {
       Object.assign(s.props, { title:'Printed<br>still.', text:'Now set<br>in motion.', eyebrow:'Nine independent poster editions.',
-        note:'Available as limited prints.', cta:'Contact studio ↗', cta2:'Explore prints ↓', pic:B.samplePicture('print0') });
+        note:'Available as limited prints.', cta:'Contact studio ↗︎', cta2:'Explore prints ↓', pic:B.samplePicture('print0') });
     }
     if (type === 'hero' && variant === 'estate') {
       Object.assign(s.props, { eyebrow: 'Private residence  /  Mallorca', title: 'Casa Sol',

@@ -80,7 +80,7 @@ function renderPrint(){
  const g=c.getContext('2d'),w=c.width,h=c.height;
  g.fillStyle='#151019';g.fillRect(0,0,w,h);g.strokeStyle='#f5d8c366';g.lineWidth=2;g.strokeRect(45,45,w-90,h-90);
  flower(c,shape(bloom),0,{print:true,y:h*.442,radius:Math.min(w*.445,h*.345),detail:110});
- g.textAlign='center';g.fillStyle='#ffe8db';g.font='30px Mono, monospace';g.fillText('✳   A F T E R G L O W',w/2,125);
+ g.textAlign='center';g.fillStyle='#ffe8db';g.font='30px Mono, monospace';g.fillText('✳︎   A F T E R G L O W',w/2,125);
  g.font='italic '+Math.round(w*.09)+'px Georgia';g.fillText($('#recipient').value||bloom.name,w/2,h*.864,w*.84);
  g.font=Math.round(w*.024)+'px Geist';g.fillText($('#note').value,w/2,h*.925,w*.84)
 }

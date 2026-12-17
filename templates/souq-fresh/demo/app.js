@@ -913,7 +913,7 @@
   function play(stop){
     paused=stop;
     clearInterval(timer);
-    motion.textContent=stop?'▶':'Ⅱ';
+    motion.innerHTML=stop?'<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M5 3 21 12 5 21Z"/></svg>':'Ⅱ';
     motion.setAttribute('aria-label',(stop?'Play':'Pause')+' featured products');
     stage.classList.toggle('paused',stop);
     if(stop) still.getAnimations({subtree:true}).forEach(a=>{

@@ -24,7 +24,7 @@ window.LawhaInteractions = function mountInteractions(root, options) {
       win.clearTimeout(timer);
       if (play) {
         play.hidden = !!options.edit;
-        play.textContent = playing ? 'Ⅱ' : '▶';
+        play.innerHTML = playing ? 'Ⅱ' : '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M5 3 21 12 5 21Z"/></svg>';
         play.setAttribute('aria-label', playing ? play.dataset.pauseLabel : play.dataset.playLabel);
         count.setAttribute('aria-live', playing ? 'off' : 'polite');
       }

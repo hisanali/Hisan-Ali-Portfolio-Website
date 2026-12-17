@@ -1031,7 +1031,7 @@
   mapSwitch.onclick = () => {
     const open = $('.map').classList.toggle('show-map');
     mapSwitch.setAttribute('aria-pressed', String(open));
-    mapSwitch.textContent = open ? 'View studio ↗' : 'View map ↗';
+    mapSwitch.textContent = open ? 'View studio ↗︎' : 'View map ↗︎';
   };
   const reveal = (nodes) => {
     if (reduced()) return;

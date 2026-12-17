@@ -10,7 +10,7 @@ MAWLID = ('~14 Aug', 'Prophet’s Birthday (expected)', 'Public holiday in the r
 
 C = {
  'uae': dict(
-  name='UAE', full='the United Arab Emirates', the='the UAE', ar_name='الإمارات', flag='🇦🇪', accent='fe-teal',
+  name='UAE', full='the United Arab Emirates', the='the UAE', ar_name='الإمارات', flag='AE', accent='fe-teal',
   cities='Dubai, Abu Dhabi, Sharjah and the northern emirates', currency='UAE dirham (AED)', weekend='Saturday–Sunday (since 2022)',
   title='Digital Marketing in the UAE: SEO, Google Ads & Social Guide (2027) | Hisan Ali',
   desc='A practical guide to digital marketing in the UAE: platform mix, Arabic and English content, Dubai and Abu Dhabi search, UAE PDPL rules, 2027 key dates and how to plan campaigns.',
@@ -25,7 +25,7 @@ C = {
   mawlid=True,
   faq=[('Is SEO worth it in the UAE?','Yes, especially for local and niche searches. Broad terms like “Dubai real estate” are fiercely competitive, but specific services, areas and Arabic searches are far more winnable.'),('Should I advertise in Arabic or English in the UAE?','Usually both. English reaches most residents; Arabic reaches Emirati audiences and stands out because fewer advertisers do it well.'),('Do you work with UAE businesses from Oman?','Yes. I work remotely from Muscat with businesses across the GCC, with calls, WhatsApp and clear monthly reporting.'),('Which data protection law applies to marketing in the UAE?','The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021), with separate regimes in some free zones such as DIFC and ADGM. Get legal advice for sensitive data.')]),
  'ksa': dict(
-  name='Saudi Arabia', full='the Kingdom of Saudi Arabia', the='Saudi Arabia', ar_name='السعودية', flag='🇸🇦', accent='fe-gold',
+  name='Saudi Arabia', full='the Kingdom of Saudi Arabia', the='Saudi Arabia', ar_name='السعودية', flag='SA', accent='fe-gold',
   cities='Riyadh, Jeddah, the Eastern Province (Dammam, Khobar) and fast-growing regional cities', currency='Saudi riyal (SAR)', weekend='Friday–Saturday',
   title='Digital Marketing in Saudi Arabia: SEO, Ads & Social Guide (2027) | Hisan Ali',
   desc='Digital marketing in Saudi Arabia explained: Arabic-first content, Snapchat, TikTok and Google, Riyadh and Jeddah search, PDPL rules, Riyadh Season and 2027 key dates.',
@@ -40,7 +40,7 @@ C = {
   mawlid=False,
   faq=[('Which social media platforms matter most in Saudi Arabia?','Snapchat and TikTok are central for consumer brands, with Google for search intent, X for news and B2B, and Instagram and WhatsApp for proof and conversations.'),('Do I need Arabic content for Saudi Arabia?','For most consumer markets, yes. Arabic-first content and ads usually outperform English, and Saudi keyword research should be done separately.'),('What data protection law applies in Saudi Arabia?','The Personal Data Protection Law (PDPL), supervised by SDAIA and fully enforceable since 14 September 2024.'),('Do you work with Saudi businesses?','Yes, remotely from Muscat, with Arabic and English content and clear monthly reporting.')]),
  'qatar': dict(
-  name='Qatar', full='the State of Qatar', the='Qatar', ar_name='قطر', flag='🇶🇦', accent='fe-violet',
+  name='Qatar', full='the State of Qatar', the='Qatar', ar_name='قطر', flag='QA', accent='fe-violet',
   cities='Doha and its surrounding municipalities (Al Rayyan, Al Wakrah, Lusail)', currency='Qatari riyal (QAR)', weekend='Friday–Saturday',
   title='Digital Marketing in Qatar: SEO, Ads & Social Guide (2027) | Hisan Ali',
   desc='Digital marketing in Qatar: a compact, high-income Doha market, bilingual content, Google and Instagram, Qatar data protection law, 2027 key dates and campaign planning tips.',
@@ -55,7 +55,7 @@ C = {
   mawlid=False,
   faq=[('Is Qatar a good market for digital marketing?','Yes, for businesses that target precisely. Audiences are smaller but high-value, so careful targeting and strong reputation matter more than volume.'),('Should content be in Arabic or English in Qatar?','Both for most businesses: English for much of the market and Arabic for Qatari audiences and credibility.'),('What data law applies to marketing in Qatar?','Qatar’s Personal Data Privacy Protection Law (Law No. 13 of 2016), with extra rules in some sectors and in the Qatar Financial Centre.'),('Do you work with Qatar businesses?','Yes, remotely from Muscat, with regular calls and WhatsApp updates.')]),
  'bahrain': dict(
-  name='Bahrain', full='the Kingdom of Bahrain', the='Bahrain', ar_name='البحرين', flag='🇧🇭', accent='fe-teal',
+  name='Bahrain', full='the Kingdom of Bahrain', the='Bahrain', ar_name='البحرين', flag='BH', accent='fe-teal',
   cities='Manama, Muharraq, Riffa and Seef', currency='Bahraini dinar (BHD)', weekend='Friday–Saturday',
   title='Digital Marketing in Bahrain: SEO, Ads & Social Guide (2027) | Hisan Ali',
   desc='Digital marketing in Bahrain: a compact, connected market, Saudi weekend visitors, bilingual content, Bahrain PDPL, 2027 key dates and practical SEO and ads tips.',
@@ -70,7 +70,7 @@ C = {
   mawlid=True,
   faq=[('How is marketing in Bahrain different from the rest of the GCC?','It is compact and closely connected to Saudi Arabia, so many businesses also market to weekend visitors from the Eastern Province.'),('Do Bahrain businesses need Arabic content?','Usually yes, alongside English, especially to reach Bahraini and Saudi audiences.'),('Which data law applies in Bahrain?','The Personal Data Protection Law (Law No. 30 of 2018).'),('Do you work with businesses in Bahrain?','Yes, remotely from Muscat, with clear reporting and WhatsApp updates.')]),
  'kuwait': dict(
-  name='Kuwait', full='the State of Kuwait', the='Kuwait', ar_name='الكويت', flag='🇰🇼', accent='fe-gold',
+  name='Kuwait', full='the State of Kuwait', the='Kuwait', ar_name='الكويت', flag='KW', accent='fe-gold',
   cities='Kuwait City, Hawalli, Salmiya, Farwaniya and Ahmadi', currency='Kuwaiti dinar (KWD)', weekend='Friday–Saturday',
   title='Digital Marketing in Kuwait: SEO, Ads & Social Guide (2027) | Hisan Ali',
   desc='Digital marketing in Kuwait: high spending power, Instagram-led commerce, Arabic content, Kuwait data privacy rules, Hala February and 2027 key dates, with SEO and ads tips.',

@@ -63,7 +63,7 @@
     next.disabled = step === STEPS.length - 1;
   }
   function go(i) { step = Math.max(0, Math.min(STEPS.length - 1, i)); render(true); }
-  function stop() { clearInterval(timer); timer = null; play.textContent = '▶ Play all'; }
+  function stop() { clearInterval(timer); timer = null; play.innerHTML = '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M5 3 21 12 5 21Z"/></svg> Play all'; }
 
   chips.addEventListener('click', (e) => { const c = e.target.closest('[data-s]'); if (c) { stop(); go(Number(c.dataset.s)); } });
   prev.addEventListener('click', () => { stop(); go(step - 1); });

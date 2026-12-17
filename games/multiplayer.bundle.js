@@ -4,7 +4,7 @@
     </div>`}function te(a){return`<section class="multi-lobby" aria-label="${$[a]} online lobby">
       <div class="multi-lobby-heading"><span>Live multiplayer</span><h4>Challenge a friend.</h4><p>Both players can join from any phone or computer. No account needed.</p></div>
       <label class="multi-field"><span>Your name</span><input data-multi-name maxlength="24" autocomplete="nickname" placeholder="Player name" value="${K().replace(/[&<>\"]/g,"")}"></label>
-      <button class="multi-primary" type="button" data-multi-create>Create a ${$[a]} room <b>\u2197</b></button>
+      <button class="multi-primary" type="button" data-multi-create>Create a ${$[a]} room <b>\u2197\uFE0E</b></button>
       <div class="multi-join"><label class="multi-field"><span>Have a room code?</span><input data-multi-code maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC123"></label><button type="button" data-multi-join>Join</button></div>
       <p class="multi-note" data-multi-note>Private six-character room \xB7 two players</p>
     </section>`}function ae(a,r){return`<section class="multi-room">

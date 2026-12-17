@@ -1025,7 +1025,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
   function pausePark(stop){
     document.documentElement.classList.toggle('park-paused',stop);
     motion.setAttribute('aria-label', stop?'Resume bouncing':'Pause bouncing');
-    motion.textContent=stop?'▶':'Ⅱ';
+    motion.innerHTML=stop?'<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M5 3 21 12 5 21Z"/></svg>':'Ⅱ';
   }
   motion.onclick=()=>pausePark(!document.documentElement.classList.contains('park-paused'));
   motion.hidden=reduce.matches;

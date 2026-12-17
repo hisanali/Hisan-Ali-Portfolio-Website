@@ -823,7 +823,7 @@
 
   function comparePictures(p, wipe) {
     return '<div class="compare-pictures">' + pic('beforePic', p.beforePic, 'compare-before') + pic('afterPic', p.afterPic, 'compare-after') +
-      (wipe ? '<div class="compare-divider" aria-hidden="true"><i>↔</i></div><input class="compare-range" type="range" min="0" max="100" value="50" aria-label="' + W('Reveal the first picture') + '">' : '') + '</div>';
+      (wipe ? '<div class="compare-divider" aria-hidden="true"><i>↔︎</i></div><input class="compare-range" type="range" min="0" max="100" value="50" aria-label="' + W('Reveal the first picture') + '">' : '') + '</div>';
   }
   def('comparison', {
     name: 'Before & after', group: 'Proof', about: 'Compare two pictures with a movable divider',

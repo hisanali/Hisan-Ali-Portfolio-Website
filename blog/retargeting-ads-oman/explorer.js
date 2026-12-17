@@ -42,13 +42,13 @@
     stage.innerHTML = `<div class="rt-card${s.stop ? ' is-stop' : ''}">
       <div class="rt-info">
         <div class="rt-step"><span>${esc(s.day)}</span>${esc(s.title)}</div>
-        <div class="rt-mood"><span class="rt-mood-ic" aria-hidden="true">💭</span>${esc(s.mood)}</div>
+        <div class="rt-mood"><span class="rt-mood-ic" aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16C-2 11 4 3 9 5c3-6 12-2 11 3 6 6-3 12-10 9M6 20h.5M3 22h.2"/></svg></span>${esc(s.mood)}</div>
         <div class="rt-row"><span>Goal</span><div>${esc(s.goal)}</div></div>
         <div class="rt-row"><span>Where</span><div>${esc(s.channel)}</div></div>
         <div class="rt-tip"><b>Tip</b>${esc(s.tip)}</div>
         <div class="rt-nav"><button type="button" data-go="-1" ${index === 0 ? 'disabled' : ''}>← Previous</button><button type="button" data-go="1" ${index === steps.length - 1 ? 'disabled' : ''}>Next step →</button></div>
       </div>
-      <div class="rt-preview">${s.ad ? adMock(s.ad) : `<div class="rt-empty"><span aria-hidden="true">${s.stop ? '✋' : '🕊️'}</span><b>${s.stop ? 'No more sales ads' : 'No ad today'}</b><small>${s.stop ? 'Exclude them from this sequence.' : 'Give them space.'}</small></div>`}</div>
+      <div class="rt-preview">${s.ad ? adMock(s.ad) : `<div class="rt-empty"><span aria-hidden="true">${s.stop ? '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V5a2 2 0 0 1 3 0v6-8a2 2 0 0 1 3 0v8-6a2 2 0 0 1 3 0v7-4a2 2 0 0 1 3 0v8a7 7 0 0 1-12 4l-5-7 2-2z"/></svg>' : '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18Q12 20 19 4M6 17Q2 6 20 3 22 19 6 17Z"/></svg>'}</span><b>${s.stop ? 'No more sales ads' : 'No ad today'}</b><small>${s.stop ? 'Exclude them from this sequence.' : 'Give them space.'}</small></div>`}</div>
     </div>`;
   }
 

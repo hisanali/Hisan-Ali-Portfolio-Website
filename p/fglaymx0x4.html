@@ -323,10 +323,10 @@ function render() {
   if (live.result) alert = `<div class="alert ${live.result.win ? 'win' : 'bad'}">${live.result.text}</div>`;
   else if (st.over) {
     const iWon = st.result === (myColor === WHITE ? 'white' : 'black');
-    alert = st.result === 'draw' ? `<div class="alert bad">Draw by ${st.reason}.</div>` : iWon ? `<div class="alert win">🏆 You won by ${st.reason}!</div>` : `<div class="alert bad">You lost by ${st.reason}.</div>`;
+    alert = st.result === 'draw' ? `<div class="alert bad">Draw by ${st.reason}.</div>` : iWon ? `<div class="alert win">You won by ${st.reason}!</div>` : `<div class="alert bad">You lost by ${st.reason}.</div>`;
   } else if (myTurn && analysis && game.played.length >= 2) {
     const before = evalAt.get(prevMyFen()), gain = before === undefined ? 0 : myCp(analysis[0]) - before;
-    if (gain >= 300) alert = `<div class="alert good">⚡ They blundered! Punish it with the green arrow.</div>`;
+    if (gain >= 300) alert = `<div class="alert good">They blundered! Punish it with the green arrow.</div>`;
     else if (gain >= 120) alert = `<div class="alert good">They made a mistake. Take advantage.</div>`;
   }
   $('alert').innerHTML = alert;
@@ -538,7 +538,7 @@ function onRoomMessage(msg) {
 }
 function setLiveResult(winner, reason) {
   const mine = myColor === WHITE ? 'white' : 'black';
-  live.result = winner === 'draw' ? { text: `Draw by ${reason}.`, win: false } : winner === mine ? { text: `🏆 You won by ${reason}!`, win: true } : { text: `You lost by ${reason}.`, win: false };
+  live.result = winner === 'draw' ? { text: `Draw by ${reason}.`, win: false } : winner === mine ? { text: `You won by ${reason}!`, win: true } : { text: `You lost by ${reason}.`, win: false };
   stopAnalysis(); render();
 }
 const seatId = c => c === WHITE ? live.state?.white : live.state?.black;

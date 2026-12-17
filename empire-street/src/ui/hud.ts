@@ -554,8 +554,8 @@ export class Hud {
         ${g.player.bikeSelected ? '<div class="note">Steer onto the road or follow the marked cycle lane. Release to coast. You walk indoors.</div>' : ''}`;
 
       html += `<div class="section">West of town</div><div class="west-trips">
-        <button data-act="travel" data-id="sunset-wheel"><span>Sunset Wheel</span><small>Ride together ↗</small></button>
-        <button data-act="travel" data-id="pine-ridge"><span>Pine Ridge</span><small>Lake lookout ↗</small></button>
+        <button data-act="travel" data-id="sunset-wheel"><span>Sunset Wheel</span><small>Ride together ↗︎</small></button>
+        <button data-act="travel" data-id="pine-ridge"><span>Pine Ridge</span><small>Lake lookout ↗︎</small></button>
       </div><div data-parked-cars></div>`;
       if (g.railway.available) {
         html += `<div class="row"><div class="row-main"><div class="row-title">Garden Railway</div>

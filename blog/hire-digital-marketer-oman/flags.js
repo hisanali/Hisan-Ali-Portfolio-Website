@@ -22,8 +22,8 @@
       <div class="hd-prog">${arabic() ? `الإجابة ${i + 1} من ${CARDS.length}` : `Answer ${i + 1} of ${CARDS.length}`}<span>${arabic() ? `الإجابات الصحيحة حتى الآن: ${right}` : `${right} right so far`}</span></div>
       <div class="hd-q"><span>You ask</span>${esc(c.q)}</div>
       <div class="hd-a"><span>They answer</span>${esc(c.a)}</div>
-      ${answered ? `<div class="hd-res"><b>${arabic() ? (answered === c.flag ? 'إجابة صحيحة' : 'راجع التوضيح') : (answered === c.flag ? 'Correct' : 'Not quite')}: ${arabic() ? (c.flag === 'green' ? 'إشارة مطمئنة' : 'إشارة تستدعي الحذر') : (c.flag === 'green' ? '🟢 green flag' : '🔴 red flag')}</b><span>${esc(c.why)}</span><button type="button" class="hd-next" data-next>${i < CARDS.length - 1 ? 'Next answer →' : 'See result →'}</button></div>`
-      : `<div class="hd-btns"><button type="button" class="hd-flag hd-green" data-f="green">🟢 Green flag</button><button type="button" class="hd-flag hd-red" data-f="red">🔴 Red flag</button></div>`}
+      ${answered ? `<div class="hd-res"><b>${arabic() ? (answered === c.flag ? 'إجابة صحيحة' : 'راجع التوضيح') : (answered === c.flag ? 'Correct' : 'Not quite')}: ${arabic() ? (c.flag === 'green' ? 'إشارة مطمئنة' : 'إشارة تستدعي الحذر') : (c.flag === 'green' ? '<svg aria-hidden="true" width=".75em" height=".75em" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#179461"/></svg> green flag' : '<svg aria-hidden="true" width=".75em" height=".75em" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#ce3434"/></svg> red flag')}</b><span>${esc(c.why)}</span><button type="button" class="hd-next" data-next>${i < CARDS.length - 1 ? 'Next answer →' : 'See result →'}</button></div>`
+      : `<div class="hd-btns"><button type="button" class="hd-flag hd-green" data-f="green"><svg aria-hidden="true" width=".75em" height=".75em" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#179461"/></svg> Green flag</button><button type="button" class="hd-flag hd-red" data-f="red"><svg aria-hidden="true" width=".75em" height=".75em" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#ce3434"/></svg> Red flag</button></div>`}
     </div>`;
   }
   function result() {

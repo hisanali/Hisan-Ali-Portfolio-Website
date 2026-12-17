@@ -205,7 +205,7 @@ $('#crop').onchange=sizeEditor;$('#res').onchange=sizeEditor;
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const src=URL.createObjectURL(f),im=new Image();im.src=src;
   try{await im.decode();const i=images.push(im)-1;$('#art').add(new Option(f.name,i));chooseArt(i);$('output').textContent='Image added.'}catch{$('output').textContent='Choose an image your browser can open.'}finally{URL.revokeObjectURL(src)}
 };
-function setPause(){const b=$('#pause');b.textContent=paused?'▶︎':'Ⅱ';b.setAttribute('aria-label',paused?'Play motion':'Pause motion')}
+function setPause(){const b=$('#pause');b.innerHTML=paused?'<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M5 3 21 12 5 21Z"/></svg>':'Ⅱ';b.setAttribute('aria-label',paused?'Play motion':'Pause motion')}
 $('#pause').onclick=()=>{paused=!paused;setPause()};setPause();
 all('[data-cue]').forEach((b,i)=>b.onclick=()=>{chooseScore([4,1,6][i]);state.speed=[1.35,.55,1][i];state.paper=['#f6ece2','#eef2de','#111112'][i];$('#paper').value=state.paper;$('#speed').value=state.speed*100;$('#reply').textContent=['Field score · warm paper','Spiral score · half speed','Trail score · black stock'][i]});
 all('[data-device]').forEach((b,i)=>b.onclick=()=>{$('.device').className='device '+b.dataset.device;mark($('.device-controls'),i)});mark($('.device-controls'),0);

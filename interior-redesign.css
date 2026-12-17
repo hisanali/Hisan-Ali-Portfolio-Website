@@ -723,7 +723,7 @@ html.theme-dark .redesign-interior.page-services .faq-item .faq-answer p { borde
 .redesign-interior.page-blog .topic-path-card:nth-child(2) { grid-column: span 4; }
 .redesign-interior.page-blog .topic-path-card:nth-child(3) { grid-column: span 3; }
 .redesign-interior.page-blog .topic-path-card::after {
-  content: "\2197";
+  content: "\2197\fe0e";
   position: absolute;
   top: 25px;
   right: 25px;
@@ -1067,7 +1067,7 @@ html.theme-dark .redesign-interior.page-services .faq-item .faq-answer p { borde
 .redesign-interior.page-tools .tool-tags { margin-top: auto; }
 .redesign-interior.page-tools .tool-tag { color: var(--ix-muted) !important; border-color: var(--ix-line) !important; }
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card .tool-link { display: flex !important; align-items: center; justify-content: space-between; width: 100%; height: auto !important; min-height: 0 !important; margin-top: 18px !important; padding: 15px 0 0 !important; color: var(--ix-orange) !important; border: 0 !important; border-top: 1px solid var(--ix-line) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 9px !important; font-weight: 800 !important; letter-spacing: .08em !important; text-transform: uppercase; }
-.redesign-interior.page-tools .tool-link::after { content: "\2197"; font-size: 15px; transition: transform .3s ease; }
+.redesign-interior.page-tools .tool-link::after { content: "\2197\fe0e"; font-size: 15px; transition: transform .3s ease; }
 .redesign-interior.page-tools .tool-card:hover .tool-link::after { transform: rotate(45deg); }
 .redesign-interior.page-tools .tools-note { margin: 30px 0 0 !important; padding: 21px; color: var(--ix-muted) !important; border: 1px solid var(--ix-line); font-size: 10px !important; letter-spacing: .06em; text-transform: uppercase; }
 
@@ -1243,7 +1243,7 @@ html.theme-dark .redesign-interior.page-services .faq-item .faq-answer p { borde
   background: transparent !important;
   font-size: 0 !important;
 }
-.redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card .tool-link::after { content: "\2197"; font-size: 20px; }
+.redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card .tool-link::after { content: "\2197\fe0e"; font-size: 20px; }
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card:hover .tool-icon,
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card:hover h3,
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card:hover p,
@@ -1536,7 +1536,7 @@ html.theme-dark .redesign-interior.page-services .faq-item .faq-answer p { borde
   font-size: 0 !important;
   transition: transform .25s ease !important;
 }
-.redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card .tool-link::after { content: "\2197"; font-size: 16px; }
+.redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card .tool-link::after { content: "\2197\fe0e"; font-size: 16px; }
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card:hover .tool-link { transform: rotate(45deg) !important; }
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card:hover h3 { color: var(--ix-ink) !important; }
 .redesign-interior.page-tools .tools-section > .container > .tools-grid > .tool-card:hover p,

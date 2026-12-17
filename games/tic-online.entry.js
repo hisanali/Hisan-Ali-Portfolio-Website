@@ -64,7 +64,7 @@ import { loadSupabase } from './supabase-lazy.js';
   function setBusy(busy) {
     createButton.disabled = busy;
     joinButton.disabled = busy;
-    createButton.textContent = busy ? 'Connecting…' : 'Create a room ↗';
+    createButton.textContent = busy ? 'Connecting…' : 'Create a room ↗︎';
     joinButton.textContent = busy ? 'Connecting…' : 'Join room';
   }
 

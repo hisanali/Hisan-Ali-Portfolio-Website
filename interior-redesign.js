@@ -236,7 +236,7 @@
     if (relatedLinks.length) {
       const continueSection = document.createElement('section');
       continueSection.className = 'article-continue';
-      continueSection.innerHTML = `<span>Continue reading</span><h2>Stay with the topic.</h2><div class="article-continue-grid">${relatedLinks.map((link) => `<a href="${link.getAttribute('href')}"><b>${link.querySelector('h4')?.textContent || link.textContent}</b><small>${link.querySelector('.meta')?.textContent || 'Related guide'} ↗</small></a>`).join('')}</div>`;
+      continueSection.innerHTML = `<span>Continue reading</span><h2>Stay with the topic.</h2><div class="article-continue-grid">${relatedLinks.map((link) => `<a href="${link.getAttribute('href')}"><b>${link.querySelector('h4')?.textContent || link.textContent}</b><small>${link.querySelector('.meta')?.textContent || 'Related guide'} ↗︎</small></a>`).join('')}</div>`;
       article.append(continueSection);
     }
   }

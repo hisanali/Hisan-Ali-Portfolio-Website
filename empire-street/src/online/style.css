@@ -317,7 +317,7 @@ button.online-chip {
   width: 44px; height: 38px; padding: 0; background: transparent; pointer-events: auto;
 }
 .reaction-reply::after {
-  content: '↩'; position: absolute; right: 0; bottom: 0; border-radius: 50%;
+  content: '↩︎'; position: absolute; right: 0; bottom: 0; border-radius: 50%;
   width: 16px; height: 16px; font: 800 12px/16px var(--font); background: #365b52; color: white;
 }
 .paired-reaction { position: absolute; left: 0; top: 0; pointer-events: none; }

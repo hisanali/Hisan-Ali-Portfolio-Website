@@ -33,12 +33,12 @@
   }
   function good() {
     return `<div class="lp-screen lp-good">
-      <div class="lp-nav"><b>SparkleCo</b><span class="lp-call">📞 Call</span></div>
+      <div class="lp-nav"><b>SparkleCo</b><span class="lp-call"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4l5-2 3 6-3 2q2 4 6 6l2-3 6 3-2 5C11 22 2 13 3 4Z"/></svg> Call</span></div>
       <div class="lp-h">Deep home cleaning in Muscat.</div><div class="lp-hs">Booked in 2 minutes. Same team every visit.</div>
-      <div class="lp-img lp-real"><span>🧽 Our team at a villa in Al Mouj</span></div>
+      <div class="lp-img lp-real"><span><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM7 9h1m4 5h1m3-4h1"/></svg> Our team at a villa in Al Mouj</span></div>
       <div class="lp-proofline">★ 4.8 on Google · “On time and spotless.” Huda, Qurum</div>
       <div class="lp-price">From <b>OMR 25</b> · Free re-clean if you’re not happy</div>
-      <div class="lp-wa">💬 Book on WhatsApp</div>
+      <div class="lp-wa"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg> Book on WhatsApp</div>
       <div class="lp-form lp-form-s"><i>Name</i><i>Phone</i><b>Call me back</b></div>
     </div>`;
   }

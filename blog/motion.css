@@ -16,7 +16,7 @@
 .mo-video video { display:block; width:100%; height:auto; aspect-ratio:1672/941; border-radius:inherit; background:#111; }
 .mo-video .mo-toggle { position:absolute; right:14px; bottom:14px; z-index:2; display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border:0; border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer; backdrop-filter:blur(6px); }
 .mo-video .mo-toggle::before { content:"❚❚"; font-size:.7rem; }
-.mo-video.paused .mo-toggle::before { content:"▶"; }
+.mo-video.paused .mo-toggle::before { content:""; width:.8em; height:1em; background:currentColor; clip-path:polygon(0 0,100% 50%,0 100%); }
 .mo-pulse { animation:mo-pulse 1.8s ease-in-out infinite; }
 @keyframes mo-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
 .mo-float { animation:mo-float 4s ease-in-out infinite; }
