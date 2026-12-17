@@ -341,7 +341,7 @@ function frontTools(box,c,edit,blocked){
   paint()
  }
  if(!stack.length)return
- actions.innerHTML='<div class="row"><select aria-label="Foreground mask" id="frontList"></select><button id="frontRemove">Remove</button></div><div class="row"><button id="frontBack">◀ Track</button><span id="frontProgress"></span><button id="frontForward">Track ▶</button></div>'
+ actions.innerHTML='<div class="row"><select aria-label="Foreground mask" id="frontList"></select><button id="frontRemove">Remove</button></div><div class="row"><button id="frontBack" aria-label="Track backward" data-direction="back">Track</button><span id="frontProgress"></span><button id="frontForward" aria-label="Track forward" data-direction="forward">Track</button></div>'
  actions.insertAdjacentHTML('beforeend','<label><input id="frontPose" type="checkbox" checked> Track scale and rotation</label>')
  $('#frontPose').checked=!positionOnly.has(item)
  $('#frontPose').onchange=()=>{if($('#frontPose').checked)positionOnly.delete(item);else positionOnly.add(item)}
@@ -425,7 +425,7 @@ function putFrontPath(item,n,path){
  item.pathKeys=[...(item.pathKeys||[]).filter(k=>k.n!==n),{n,path}].sort((a,b)=>a.n-b.n)
 }
 function pathTools(box,c,item,blocked){
- box.insertAdjacentHTML('beforeend','<div class="row"><label><input type="checkbox" id="frontVertices"> Edit vertices</label><span id="pathCount"></span></div><div class="row"><button id="pathPrev">◀</button><button id="pathAdd">Add path key</button><button id="pathDelete">Delete</button><button id="pathNext">▶</button></div>')
+ box.insertAdjacentHTML('beforeend','<div class="row"><label><input type="checkbox" id="frontVertices"> Edit vertices</label><span id="pathCount"></span></div><div class="row"><button id="pathPrev" aria-label="Previous keyframe" data-direction="back"></button><button id="pathAdd">Add path key</button><button id="pathDelete">Delete</button><button id="pathNext" aria-label="Next keyframe" data-direction="forward"></button></div>')
  const frame=()=>Math.round((time-c.start)*30)
  const ready=()=>!blocked()&&!followJob&&!playing&&time>=c.start&&time<c.end
  const toggle=$('#frontVertices')

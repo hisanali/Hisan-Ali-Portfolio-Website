@@ -68,7 +68,7 @@ html[data-theme="dark"] .cv-end a:hover{background:white}
 .cv-tour,.cv-end{border-top:1px solid var(--line-2)}
 .cv-tour p{margin:18px 0}
 .cv .cv-chapters button{width:100%;padding:14px 0;border-bottom:1px solid var(--line);justify-content:space-between;text-align:left}
-.cv-chapters button:after{content:'▶';color:var(--chapter-accent);font-size:.78rem}
+.cv-chapters button svg{color:var(--chapter-accent);flex:none;pointer-events:none}
 .cv-end{padding-top:32px}
 .cv-end p{font-size:.91rem;max-width:68ch}
 .cv dialog{margin:auto;width:min(96vw,132vh,1640px);padding:12px;border:1px solid #43454c;border-radius:14px;background:#121317;color:white;max-height:96dvh}

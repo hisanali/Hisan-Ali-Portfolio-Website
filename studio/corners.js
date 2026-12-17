@@ -183,7 +183,7 @@ function matchQuad(reference,prev,next,w,h,initial,points){
  return validQuad(q)?q:null
 }
 function cornerPanel(body,c,blocked){
- body.innerHTML='<div class="group pinControls surfaceTools"><b>Screen replacement</b><p>Click four corners clockwise from top left.</p><div class="row"><button id="pinApply">Set corners</button><button id="pinClear">Detach</button><button id="pinBack" title="Track backward">◀ Back</button><button id="pinTrack" title="Track forward">Forward ▶</button></div><p class="muted" id="pinStatus"></p></div>'
+ body.innerHTML='<div class="group pinControls surfaceTools"><b>Screen replacement</b><p>Click four corners clockwise from top left.</p><div class="row"><button id="pinApply">Set corners</button><button id="pinClear">Detach</button><button id="pinBack" title="Track backward" data-direction="back">Back</button><button id="pinTrack" title="Track forward" data-direction="forward">Forward</button></div><p class="muted" id="pinStatus"></p></div>'
  screenControls(body,c,blocked)
  const keys=c.corners
  $('#pinStatus').textContent=!c.overlay&&!c.screenVideo?'Choose an image or video below.':keys?keys.length+' frames · Set corners again to correct a frame.':'Choose the top left corner.'
