@@ -9,3 +9,8 @@
 .touch .preset-strength input[type=range]{height:4px;border-block:14px solid transparent;box-sizing:content-box;background-clip:padding-box}
 html[data-look-strength] .app.phone :is(.dock,.panels-scrim){opacity:0}
 html[data-look-strength]::after{content:attr(data-look-strength);position:fixed;top:12%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:9999;background:#161616ed;color:white;padding:8px 14px;border-radius:8px;font:500 14px system-ui;font-variant-numeric:tabular-nums}
+
+.layer .look-amount{border:0;border-radius:4px;background:#8882;color:inherit;font:500 11px/20px system-ui;font-variant-numeric:tabular-nums;min-width:39px;cursor:pointer;padding:0 4px;flex:none}
+.layer .look-amount:hover,.layer .look-amount:focus-visible{background:#8885}
+.touch .layer .look-amount{min-height:28px}
+.look-control{position:fixed;inset:auto;margin:0;width:230px;max-width:90vw;padding:6px;color:inherit;background:var(--panel);border:1px solid #8886;border-radius:7px;box-shadow:0 6px 20px #0005}
