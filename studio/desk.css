@@ -431,3 +431,12 @@ main section.focus:focus{outline:1px solid #409cff;outline-offset:-1px}
 header .brand { gap:6px; font-size:13px; flex-shrink:0; color:#eee }
 header .brand img { display:block; width:25px; height:25px }
 @media(min-width:480px) and (max-width:1200px){header .brand span{display:none}} @media(max-width:355px){header .brand span{display:none}}
+
+/* Tracking temporarily replaces button text. Keep the direction on the button. */
+button[data-direction="back"]::before,button[data-direction="forward"]::after{
+ content:"";display:inline-block;vertical-align:middle;width:9px;height:10px;background:currentColor;
+ clip-path:polygon(0 0,100% 50%,0 100%);pointer-events:none
+}
+button[data-direction="back"]::before{transform:rotate(180deg)}
+button[data-direction="back"]:not(:empty)::before{margin-right:4px}
+button[data-direction="forward"]:not(:empty)::after{margin-left:4px}

@@ -180,7 +180,7 @@ function followPanel(body,c,blocked){
  }
  const inner=document.createElement('div');body.append(inner);body=inner
  if(quad)return cornerPanel(body,c,blocked)
- body.innerHTML='<div class="group pinControls"><b>Two-point tracking</b><p>Click two distinct details on the same object in Program. The title keeps its starting offset.</p><div class="row"><label><input id="pinScale" type="checkbox"> Scale</label><label><input id="pinRotate" type="checkbox"> Rotation</label></div><div class="row"><button id="pinBack">◀ Backward</button><button id="pinTrack">Forward ▶</button></div><div class="row"><button id="pinFix">Correct frame</button><button id="pinClear">Detach</button></div><p class="muted" id="pinStatus"></p></div>'
+ body.innerHTML='<div class="group pinControls"><b>Two-point tracking</b><p>Click two distinct details on the same object in Program. The title keeps its starting offset.</p><div class="row"><label><input id="pinScale" type="checkbox"> Scale</label><label><input id="pinRotate" type="checkbox"> Rotation</label></div><div class="row"><button id="pinBack" data-direction="back">Backward</button><button id="pinTrack" data-direction="forward">Forward</button></div><div class="row"><button id="pinFix">Correct frame</button><button id="pinClear">Detach</button></div><p class="muted" id="pinStatus"></p></div>'
  const keys=c.follow?.keys
  $('#pinStatus').textContent=keys?keys.length+' frames · '+tc(keys[0].n/30)+' – '+tc(keys.at(-1).n/30):'Choose the first detail.'
  for(const [id,k] of [['pinScale','scale'],['pinRotate','rotate']]){

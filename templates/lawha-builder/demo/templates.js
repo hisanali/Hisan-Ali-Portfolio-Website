@@ -27,6 +27,28 @@
   });
 
   B.templates.push({
+    id: 'casa-sol', name: 'Casa Sol', kind: 'Villa rental', from: '',
+    about: 'A coastal stay with an enquiry form. Add Numbers and Gallery for matching villa details and photography.',
+    extra: {
+      stats: { items: pairs('num', 'label', [['8', 'Guests'], ['4', 'Bedrooms'], ['18 m', 'Infinity pool']]) },
+      gallery: { eyebrow: 'The residence', title: 'Inside the villa', items: [
+        { pic: B.samplePicture('salon'), title: 'Living room', meta: 'Oak and linen' },
+        { pic: B.samplePicture('courtyard'), title: 'The courtyard', meta: 'Morning sun' },
+        { pic: B.samplePicture('dining'), title: 'Dining room', meta: 'Seats eight' }
+      ] }
+    },
+    build: function () {
+      return site('casa-sol', 'Casa Sol', { palette: 'mono', shape: 'soft' },
+        { p: { logo: 'Sol Stays', cta: 'Check dates' } },
+        { o: { tone: 'dark' }, p: { logo: 'Sol Stays', line: 'Private stays on the coast of Mallorca.', small: '© Sol Stays', reach: 'stay@sol.example', social: [] } },
+        [['Home', [
+          S('hero', { variant: 'estate' }, { title: 'Casa Sol', eyebrow: 'Private residence · Mallorca', text: 'A villa by the sea', note: 'Deià, Spain', cta: 'Plan a stay', cta2: '', pic: B.samplePicture('villa') }),
+          S('contact', { variant: 'enquiry', tone: 'tint' }, { eyebrow: 'Reservations', title: 'Stay at Casa Sol', text: 'Tell us your dates and how many guests are coming. We’ll send availability and rates.', email: 'stay@sol.example', phone: '', address: 'Deià, Mallorca, Spain', hours: 'Check-in from 3 pm', place: 'Casa Sol', photo: B.samplePicture('courtyard'), send: 'Enquire about dates' })
+        ]]]);
+    }
+  });
+
+  B.templates.push({
     extra: { steps: { eyebrow: 'An evening here', title: 'From the door to the last date', items: pairs('title', 'text', [['Arrive', 'A drink in the courtyard while the oven comes up to heat.'], ['Sit at the counter', 'Ten seats, all facing the fire. The chef talks you through the night.'], ['Seven courses', 'Bread first, fish and lamb in the middle, something cold to finish.'], ['Coffee outside', 'Omani coffee and dates under the tree, for as long as you like.']]) } },
     id: 'tannour', name: 'Tannour', kind: 'Restaurant', from: 'Tannour',
     about: 'A ten-seat fire kitchen: home, menu and a page for booking.',

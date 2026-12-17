@@ -67,7 +67,7 @@ export const staticBuildExcludedDirectories = new Set(['app', 'components', 'api
 // These three attribution documents are linked from the public games.
 const publicCreditFiles = new Set(['evermile/ASSET-CREDITS.md', 'football/ASSET-CREDITS.md', 'tideworn/assets/audio/CREDITS.md']);
 // Pixenvo's AI agent helper, which visitors download and run with Node.
-const publicDownloadFiles = new Set(['pixenvo/mcp/pixenvo-mcp.mjs']);
+const publicDownloadFiles = new Set(['pixenvo/mcp/pixenvo-mcp.mjs', 'templates/lawha-builder/tour/volt.zip']);
 
 // The legacy static route must never serve source files, secrets, or dependency trees.
 export function isPublicAsset(segments: string[]) {

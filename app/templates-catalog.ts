@@ -936,7 +936,8 @@ export function enquiryLink(template: Template) {
   return `/contact/?service=${template.type === 'app' ? 'apps' : 'websites'}&from=/templates/${template.slug}/&brief=${encodeURIComponent(brief)}`;
 }
 
-const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${template.slug}.webp" srcset="/desk/img/device-tpl-${template.slug}-480.webp 480w, /desk/img/device-tpl-${template.slug}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
+const thumbnailSlug = (item: Template) => item.slug === 'lawha-builder' ? 'webenvo-casa' : item.slug;
+const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${thumbnailSlug(template)}.webp" srcset="/desk/img/device-tpl-${thumbnailSlug(template)}-480.webp 480w, /desk/img/device-tpl-${thumbnailSlug(template)}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
 
 function card(template: Template, index: number) {
   if (template.slug === 'lawha-builder') return `<article class="tp-card tp-card-pxv" data-type="app" data-business="software" data-style="minimal" style="--tone:#101533;--tink:#728aff">
@@ -1021,10 +1022,10 @@ function cinenvoDetail() {
  <div class="cv-between"><h3>Game On</h3><small>Basketball • 19 shots</small></div><template><p>The dribble follows the backbeat. When the band drops out, the camera slips under the hoop for the dunk.</p><div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/indie-pop-playing-for-keeps-512413/" target="_blank" rel="noopener">Playing for Keeps by Alana Jordan</a></div></template></article>
  </div>
  <section class="cv-tour"><div><h2>Inside the edit</h2><p>Choose a moment in the Rush time-lapse.</p>
- <div class="cv-chapters"><button data-stage="cut">Sequence</button><button data-stage="grade">Color grading</button><button data-stage="type">Motion titles</button><button data-stage="mix">Sound mix</button></div></div>
+ <div class="cv-chapters"><button data-stage="cut">Sequence<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2 14 8 3 14Z"/></svg></button><button data-stage="grade">Color grading<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2 14 8 3 14Z"/></svg></button><button data-stage="type">Motion titles<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2 14 8 3 14Z"/></svg></button><button data-stage="mix">Sound mix<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2 14 8 3 14Z"/></svg></button></div></div>
  <button class="cv-cover" data-project="rush" data-view="edit" aria-label="Play the full Rush editing session at accelerated speed"><img width="1440" height="900" loading="lazy" alt="Cinenvo showing the program monitor, color wheels, scopes and video timeline" src="/templates/cinenvo/rush-edit.jpg"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span></button></section>
  <div class="cv-end"><p>Footage from Magnific and NASA / Kennedy Space Center. All nine silent time-lapses show automated editing sessions recorded in the Mac desktop app.</p><a href="/studio/">Open editor</a></div></div>
- <dialog aria-label="Project player"><div class="cv-between"><strong></strong><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div><button class="cv-close" aria-label="Close">✕</button></div><video controls playsinline></video><div class="cv-notes"><div></div><div class="cv-arrows"><button aria-label="Previous film" data-dir="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button><button aria-label="Next film" data-dir="1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></div></dialog></div>`;
+ <dialog aria-label="Project player"><div class="cv-between"><strong></strong><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div><button class="cv-close" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4 16 16M4 16 16 4"/></svg></button></div><video controls playsinline></video><div class="cv-notes"><div></div><div class="cv-arrows"><button aria-label="Previous film" data-dir="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button><button aria-label="Next film" data-dir="1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></div></dialog></div>`;
 }
 const vectorPieces = [
   ['hajar', 'Hajar', 'Travel poster', 'Six mountain ridges and a single winding road through the Hajar range.'],
@@ -1151,23 +1152,39 @@ function filterRow() {
 }
 
 function webenvoDetail() {
+  const tour = '/templates/lawha-builder/tour/';
+  const examples = [
+    ['product', 'Volt', 'Product launch'],
+    ['estate', 'Casa Sol', 'Architecture'],
+    ['kinetic', 'Kinetic Press', 'Print studio']
+  ];
   return `<section class="wv">
-    <div class="wv-shell">
-      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="52" height="52" alt="">Free website builder</div>
-      <h1 translate="no">Webenvo</h1>
-      <p>Build your website right on the page. Drag in sections, edit the words and take the finished code with you.</p>
-      <a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a>
-      <small>Runs in your browser · No sign-up</small></header>
-      <div class="wv-tour">
-        <input type="radio" name="wv-view" id="wv-edit" checked><label for="wv-edit">Editor</label>
-        <input type="radio" name="wv-view" id="wv-phone"><label for="wv-phone">Phone preview</label>
-        <div class="wv-screen"><img class="wv-editor" src="/desk/img/webenvo-app.webp" width="1440" height="885" alt="Webenvo editing the Volt running shoe page with the section library and layout controls"><img class="wv-mobile" src="/desk/img/webenvo-phone.webp" width="390" height="844" alt="The same homepage on a phone"></div>
+    <div class="wv-hero"><div class="wv-shell">
+      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="44" height="44" alt=""><span translate="no">Webenvo</span></div>
+        <h1>Build your site.<br><em>Keep the code.</em></h1>
+        <p>Arrange sections, edit on the page and download your website. Free in your browser, no sign-up required.</p>
+        <div class="wv-actions"><a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div>
+      </header>
+      <div class="wv-tour" id="wv-demo">
+        <video class="wv-screen" aria-label="Building the Casa Sol villa website in Webenvo" aria-describedby="wv-summary" muted loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" poster="${tour}casa.webp" src="${tour}casa.mp4"></video>
+        <span class="wv-sr" id="wv-summary">Choose Casa Sol in Templates. Edit the introduction, add Numbers with a dark background, add a mosaic gallery, edit the enquiry heading, check the phone layout and preview the full page.</span>
       </div>
+    </div></div>
+    <div class="wv-work">
+      <div class="wv-line"><h2>Made in Webenvo</h2><div class="wv-devices" role="group" aria-label="Example screen size"><button aria-pressed="true">Desktop</button><button aria-pressed="false" data-phone>Phone</button></div></div>
+      <div class="wv-grid">${examples.map(([id, name, category]) => `<button class="wv-card" data-name="${name}" aria-label="Enlarge ${name} preview">
+        <span class="wv-frame"><img src="${tour}${id}1240.webp" loading="lazy" width="1240" height="880" alt=""><img src="${tour}${id}390.webp" loading="lazy" width="390" height="844" alt=""></span>
+        <span class="wv-line"><strong translate="no">${name}</strong> ${out}</span><span class="wv-kind">${category}</span>
+      </button>`).join('')}</div>
+      <dialog aria-labelledby="wv-name"><div class="wv-line"><strong id="wv-name" translate="no"></strong><form method="dialog"><button aria-label="Close preview">×</button></form></div><img alt=""></dialog>
     </div>
-    <div class="wv-steps"><div><b>01 / Compose</b><h2>Start with a section</h2><p>Choose a template or press + on a blank page. Add a slideshow, gallery, client logos or an enquiry form.</p></div>
-    <div><b>02 / Design</b><h2>Make it yours</h2><p>Set colours and type, upload a favicon and preview each page at three screen sizes. Switch to right-to-left layouts for Arabic.</p></div>
-    <div><b>03 / Share</b><h2>Take it online</h2><p>Send a preview link for feedback. Download the HTML, CSS, JavaScript and images with a guide to hosting on GitHub Pages.</p></div></div>
-    <div class="wv-end"><h2>Ready to build?</h2><a class="wv-open" href="/templates/lawha-builder/demo/">Start a website ${out}</a></div>
+    <div class="wv-export">
+      <div><b>Source code</b><h2>Take your site with you</h2>
+      <p>Choose Finish, then Download source code. Unzip the folder and open index.html to see your site. The included guide walks you through publishing with GitHub Pages.</p>
+      <a class="wv-open" href="${tour}volt.zip" download>Download Volt sample ↓</a><small>ZIP · One-page example with images</small></div>
+      <div class="wv-files"><strong>volt.zip</strong>${[['index.html','Page'],['css/','Layout and theme'],['site.js','Interactions'],['images/','Product photo'],['README.txt','Hosting guide']].map(([file,label])=>`<div class="wv-line"><code>${file}</code><span>${label}</span></div>`).join('')}</div>
+    </div>
+    <div class="wv-end"><div><h2>Start with a blank page</h2><p>Press + to add your first section, or choose a template.</p></div><a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div>
   </section>`;
 }
 
@@ -1212,7 +1229,7 @@ function switcher() {
   const first = picks[0];
   const alt = (t: Template) => `The ${esc(t.name)} ${esc(t.kind.toLowerCase())} template on a laptop and a phone`;
   const label = (t: Template) => styles.find(([key]) => key === t.style)?.[1] || t.look;
-  return `<a class="tp-switch-img" href="/templates/${first.slug}/" data-tp-switch-link><img src="/desk/img/device-tpl-${first.slug}.webp" alt="${alt(first)}" width="880" height="550" fetchpriority="high" decoding="async" data-tp-switch-img></a>`
+  return `<a class="tp-switch-img" href="/templates/${first.slug}/" data-tp-switch-link><img src="/desk/img/device-tpl-${thumbnailSlug(first)}.webp" alt="${alt(first)}" width="880" height="550" fetchpriority="high" decoding="async" data-tp-switch-img></a>`
     + `<div class="tp-switch-row" role="group" aria-label="Preview a style">${picks.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-tp-pick="${t.slug}" data-alt="${alt(t)}"><i style="background:${t.tone}"></i>${label(t)}</button>`).join('')}</div>`;
 }
 
@@ -1227,7 +1244,7 @@ const isSite = (t: Template) => t.type !== 'app';
 /* every template as a file in the Builds folder; hidden until its Websites or Apps folder is opened */
 function files() {
   return templates.map((t) => `<a class="d-file" data-extra hidden data-k="${isSite(t) ? 'site' : 'app'}" href="/templates/${t.slug}/">`
-    + `<div class="d-file-img"><img src="/desk/img/device-tpl-${t.slug}.webp" srcset="/desk/img/device-tpl-${t.slug}-480.webp 480w, /desk/img/device-tpl-${t.slug}.webp 880w" sizes="(max-width: 639px) 46vw, (max-width: 980px) 31vw, 260px" alt="" width="880" height="550" loading="lazy" decoding="async"></div>`
+    + `<div class="d-file-img"><img src="/desk/img/device-tpl-${thumbnailSlug(t)}.webp" srcset="/desk/img/device-tpl-${thumbnailSlug(t)}-480.webp 480w, /desk/img/device-tpl-${thumbnailSlug(t)}.webp 880w" sizes="(max-width: 639px) 46vw, (max-width: 980px) 31vw, 260px" alt="" width="880" height="550" loading="lazy" decoding="async"></div>`
     + `<div class="d-file-txt"><small class="d-mono">${typeName[t.type]}<span> · ${esc(t.kind)}</span></small><b translate="no">${esc(t.name)}</b><p>${esc(t.line)}</p></div></a>`).join('');
 }
 const ofType = (...kinds: Template['type'][]) => templates.filter((t) => kinds.includes(t.type)).length;
@@ -1235,7 +1252,7 @@ const typeName: Record<Template['type'], string> = { website: 'Website', shop: '
 function rail() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 12);
   return picks.map((t) => `<a class="h-rail-card" href="/templates/${t.slug}/" style="--tone:${t.tone}">`
-    + `<span class="h-rail-img"><img src="/desk/img/device-tpl-${t.slug}-480.webp" alt="" width="480" height="300" loading="lazy" decoding="async"></span>`
+    + `<span class="h-rail-img"><img src="/desk/img/device-tpl-${thumbnailSlug(t)}-480.webp" alt="" width="480" height="300" loading="lazy" decoding="async"></span>`
     + `<span class="h-rail-txt"><b translate="no">${esc(t.name)}</b><small>${typeName[t.type]}</small></span></a>`).join('')
     + `<a class="h-rail-card h-rail-all" href="/templates/"><b>${templates.length}</b><span>See every template</span></a>`;
 }
