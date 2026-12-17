@@ -4,6 +4,8 @@ const desk = $('desk'),
   popup = $('popup'),
   page = document.body;
 const paths = {
+  undo: 'M9 4L3 10L9 16M4 10H14Q21 10 21 17V20',
+  redo: 'M15 4L21 10L15 16M20 10H10Q3 10 3 17V20',
   direct: 'M5 2L19 15L12 14L9 20Z M14 15L18 22',
   nib: 'M2 22L6 8L15 6L18 9L16 18Z M2 22L10 14M10 14A2 2 0 1 0 13 11A2 2 0 1 0 10 14M14 3L21 10L23 8L16 1Z',
   rotate: 'M4 11A8 8 0 1 1 6 18M1 6L4 12L9 8',
@@ -96,6 +98,7 @@ function dialog(title, ...nodes) {
 }
 $('close').onclick = () => modal.close();
 const toolInfo = {
+  artboards: ['Artboard', '⇧O'],
   direct: ['Direct Selection', 'A'],
   nib: ['Pen', 'P'],
   rotate: ['Rotate', 'R'],
@@ -136,6 +139,7 @@ const groups = [
   ['width'],
   ['reflect'],
   ['dropper'],
+  ['artboards'],
   ['hand'],
   ['zoom'],
 ];
@@ -240,7 +244,7 @@ function rotate(deg) {
 function alignToBoard(axis, fraction) {
   edit((n) => {
     const r = n.getBoundingClientRect(),
-      board = svg.getBoundingClientRect();
+      board = paper.getBoundingClientRect();
     const dx = axis === 'x' ? board.left - r.left + (board.width - r.width) * fraction : 0;
     const dy = axis === 'y' ? board.top - r.top + (board.height - r.height) * fraction : 0;
     const d = new DOMPoint(dx, dy, 0, 0).matrixTransform(n.parentNode.getScreenCTM().inverse());
@@ -263,8 +267,8 @@ function properties() {
   $('what').textContent = selected ? cap(selected.localName) : 'Document';
   if (!selected) {
     const h = document.createElement('h2');
-    h.textContent = 'Artboard 1   ·   900 × 1200 px';
-    box.append(h, btn('Fit All', click('fit')), btn('Show Grid', toggleGrid), btn('Rulers', toggleRulers));
+    h.textContent = boardTitle();
+    box.append(h, btn('Fit All', click('fitAll')), btn('Show Grid', toggleGrid), btn('Rulers', toggleRulers));
     return;
   }
   const r = bounds(selected),
@@ -321,7 +325,9 @@ function storeDoc() {
     next: [...historyNext],
     saved,
     active,
-    zoom,
+    camera: { ...camera },
+    boardIndex,
+    trim,
   });
 }
 function switchDoc(index) {
@@ -335,7 +341,10 @@ function switchDoc(index) {
   saved = d.saved;
   active = project.value = d.active;
   mount(d.source);
-  scale(d.zoom);
+  trim = d.trim;
+  boardIndex = d.boardIndex;
+  Object.assign(camera, d.camera);
+  rebuildBoards();
   setTool('select');
   const url = new URL(location.href);
   if (active === 'blank') url.searchParams.delete('art');
@@ -397,7 +406,7 @@ function home() {
     );
   dialog(
     'Vectenvo  /  Home',
-    btn('New file   ·   900 × 1200 px', () => openDoc()),
+    btn('New file…', () => boardDialog(true)),
     recent,
     'Practice documents',
     gallery,
@@ -574,11 +583,7 @@ function renderList() {
       ),
     );
   }
-  if (!$('artboards').hidden)
-    $('artboards').replaceChildren(
-      row('01   Artboard 1   ·   900 × 1200', click('fit'), true),
-      row('New Document…', home),
-    );
+  if (!$('artboards').hidden) renderBoardPanel();
   if (!$('history').hidden) {
     const at = historyBack.length;
     $('history').replaceChildren(
@@ -678,14 +683,17 @@ function rulers() {
     const c = canvas.getContext('2d');
     c.scale(ratio, ratio);
     const offset = vertical ? r.top - base.top : r.left - base.left,
-      unit = r.width / 900;
+      unit = camera.k;
     if (!unit) continue;
-    const step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((v) => v * unit >= 44) || 5000;
+    const magnitude = 10 ** Math.floor(Math.log10(44 / unit));
+    const step = [1, 2, 5, 10].map((v) => v * magnitude).find((v) => v * unit >= 44) || 10 * magnitude;
     c.fillStyle = '#ccc';
     c.font = '9px system-ui';
-    for (let i = Math.floor(-offset / unit / step) * step; i * unit + offset < length; i += step / 5) {
+    const first = Math.floor(-offset / unit / step) * 5;
+    for (let tick = 0; tick < length / 8 + 12; tick++) {
+      const i = Number((((first + tick) * step) / 5).toPrecision(12));
       const x = Math.round(offset + i * unit),
-        major = i % step === 0;
+        major = (first + tick) % 5 === 0;
       c.fillRect(vertical ? 12 : x, vertical ? x : 12, vertical ? 5 : 1, vertical ? 1 : 5);
       if (major) {
         c.save();
@@ -699,44 +707,18 @@ function rulers() {
     }
   }
 }
-desk.onscroll = rulers;
 let space = false;
-desk.addEventListener(
-  'pointerdown',
-  (e) => {
-    if (!space && tool !== 'hand' && e.button !== 1) return;
-    e.stopPropagation();
-    e.preventDefault();
-    desk.setPointerCapture(e.pointerId);
-    const x = desk.scrollLeft + e.clientX,
-      y = desk.scrollTop + e.clientY;
-    desk.onpointermove = (v) => desk.scrollTo(x - v.clientX, y - v.clientY);
-    desk.onlostpointercapture = () => (desk.onpointermove = null);
-  },
-  true,
-);
-desk.addEventListener(
-  'wheel',
-  (e) => {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    const r = paper.getBoundingClientRect(),
-      x = (e.clientX - r.x) / r.width,
-      y = (e.clientY - r.y) / r.height;
-    scale(zoom * Math.exp(-e.deltaY * 0.01));
-    const s = paper.getBoundingClientRect();
-    desk.scrollBy(s.x + s.width * x - e.clientX, s.y + s.height * y - e.clientY);
-  },
-  { passive: false },
-);
 const exportsList = [
-  ['SVG  ·  Editable vector', click('save')],
-  ['PNG  ·  1800 × 2400', click('png')],
+  ['SVG  ·  Active artboard', click('save')],
+  ['PNG  ·  Active artboard', click('png')],
+  ['SVG  ·  All artboards', () => exportArt(false, true)],
+  ['PNG  ·  All artboards', () => exportArt(true, true)],
 ];
 $('export').onclick = () => menu($('export'), exportsList);
 const commands = {
   File: () => [
-    ['New Document', () => openDoc(), null, '⌘N'],
+    ['New Document…', () => boardDialog(true), null, '⌘N'],
+    ['Document Setup…', () => boardDialog(false)],
     ['Open Sample…', home],
     ['Close Document', () => closeDoc(current)],
     ...exportsList,
@@ -782,9 +764,19 @@ const commands = {
   View: () => [
     ['Zoom In', click('plus')],
     ['Zoom Out', click('minus')],
-    ['Fit All', click('fit'), null, '⌘0'],
+    ['Fit Artboard', click('fit'), null, '⌘0'],
+    ['Fit All', click('fitAll'), null, '⌥⌘0'],
+    ['Actual Size', () => zoomAt(1 / camera.k), null, '⌘1'],
     ['Toggle Rulers', toggleRulers, null, '⌘R'],
     ['Toggle Grid', toggleGrid],
+    [
+      trim ? 'Show Pasteboard Artwork' : 'Trim View',
+      () => {
+        trim = !trim;
+        paintView();
+      },
+    ],
+    ['Toggle Outline', () => page.classList.toggle('outline')],
     ['Canvas Only', () => layout(page.classList.contains('canvas') ? preset : 2), null, 'Tab'],
   ],
   Window: () => [
@@ -846,11 +838,13 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (e.metaKey || e.ctrlKey) {
     const run = {
-      n: () => openDoc(),
+      n: () => boardDialog(true),
       k: search,
       d: duplicate,
       r: toggleRulers,
-      0: click('fit'),
+      y: () => page.classList.toggle('outline'),
+      0: click(e.altKey ? 'fitAll' : 'fit'),
+      1: () => zoomAt(1 / camera.k),
       s: click('save'),
       '=': click('plus'),
       '-': click('minus'),
@@ -861,7 +855,17 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (k === ' ' && e.target === page) {
+  if (tool === 'artboards' && ['delete', 'backspace'].includes(k)) {
+    e.preventDefault();
+    deleteBoard();
+    return;
+  }
+  if (k === 'o' && e.shiftKey) {
+    e.preventDefault();
+    artMode();
+    return;
+  }
+  if (k === ' ') {
     e.preventDefault();
     space = true;
   }
@@ -920,19 +924,47 @@ function syncWorkspace() {
   $('alpha').value = $('opacity').value = 100 * Number(selected?.getAttribute('opacity') ?? 1);
   $('alpha').disabled = $('opacity').disabled = !selected;
   $('selection').textContent = selected ? cap(selected.localName) : 'No Selection';
-  const actions = selected
+  const actions =
+    tool === 'artboards'
+      ? [
+          ['New', () => appendBoard(false)],
+          ['Duplicate', () => appendBoard(true)],
+          ['Options…', () => boardDialog(false)],
+          ['Done', () => setTool('select')],
+        ]
+      : selected
+        ? [
+            ['Duplicate', duplicate],
+            ['Rotate 90°', () => rotate(90)],
+            ['Deselect', () => select(null)],
+          ]
+        : [
+            ['Document Setup…', () => boardDialog(false)],
+            ['Edit Artboards', artMode],
+            ['Fit All', click('fitAll')],
+          ];
+  const text = selected?.localName === 'text';
+  const contextActions = selected
     ? [
+        ...(text
+          ? [['Edit Text', () => editText(selected)]]
+          : [['Properties', () => showPanel('properties')]]),
         ['Duplicate', duplicate],
-        ['Rotate 90°', () => rotate(90)],
         ['Deselect', () => select(null)],
       ]
-    : [
-        ['New Document…', home],
-        ['Artboards', () => showPanel('artboards')],
-        ['Fit All', click('fit')],
-      ];
-  for (const id of ['actions', 'quick', 'context'])
-    $(id).replaceChildren(...actions.map(([title, run]) => btn(title, run)));
+    : [];
+  const controlActions = selected
+    ? [
+        ...(text ? [['Edit Text', () => editText(selected)]] : []),
+        ['Arrange', () => menu($('actions').lastElementChild, commands.Object())],
+      ]
+    : actions;
+  for (const [id, list] of [
+    ['quick', actions],
+    ['actions', controlActions],
+    ['context', contextActions],
+  ])
+    $(id).replaceChildren(...list.map(([title, run]) => btn(title, run)));
   $('context').hidden = !selected;
   if (selected) {
     const grip = document.createElement('span');
@@ -966,14 +998,14 @@ function syncWorkspace() {
         : ['move', 'direct', 'select'].includes(tool)
           ? 'default'
           : 'crosshair';
-  paper.dataset.name = '01 - Artboard 1';
+  page.classList.toggle('art-mode', tool === 'artboards');
   properties();
   renderList();
   renderTabs();
   rulers();
 }
 function renderTabs() {
-  const pct = (paper.getBoundingClientRect().width / 9).toFixed(1);
+  const pct = (camera.k * 100).toFixed(1);
   $('tabs').replaceChildren(
     ...docs.map((d, i) => {
       const changed = i === current ? snapshot() !== saved : d.source !== d.saved;
@@ -998,10 +1030,7 @@ function renderTabs() {
     $('tabs').scrollLeft = tab.offsetLeft + tab.offsetWidth;
   else if (tab && tab.offsetLeft < $('tabs').scrollLeft) $('tabs').scrollLeft = tab.offsetLeft;
 }
-new ResizeObserver(() => {
-  rulers();
-  renderTabs();
-}).observe(paper);
+initCanvas();
 let preset = 0;
 try {
   if (localStorage.getItem('ve.workspace') === '1') preset = 1;

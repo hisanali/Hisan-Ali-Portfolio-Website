@@ -729,3 +729,206 @@ dialog h2 {
 #stage {
   overflow: hidden;
 }
+#desk {
+  display: block;
+  overflow: clip;
+  padding: 0;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+#paper,
+.grid #paper {
+  position: absolute;
+  margin: 0;
+  aspect-ratio: auto;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+#paper:before {
+  display: none;
+}
+#paper > svg {
+  position: absolute;
+  left: var(--vx);
+  top: var(--vy);
+  width: 100cqw;
+  height: 100cqh;
+  overflow: hidden;
+}
+#sheets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sheet {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 1px 5px #0007;
+}
+.sheet:before {
+  content: attr(data-name);
+  position: absolute;
+  top: -18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 100%;
+  color: #ddd;
+  font-size: 11px;
+}
+.sheet.current {
+  outline: 1px solid #242424;
+}
+.sheet.current:before {
+  color: white;
+}
+.grid .sheet {
+  background-image:
+    linear-gradient(#8883 1px, transparent 1px), linear-gradient(90deg, #8883 1px, transparent 1px);
+}
+.art-mode .sheet {
+  outline: 1px dashed #383838;
+}
+.art-mode .sheet.current {
+  outline: 2px solid #338aff;
+}
+.art-mode .current i {
+  z-index: 3;
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  background: white;
+  border: 1px solid #1683ff;
+  cursor: nwse-resize;
+}
+#inlineText {
+  position: fixed;
+  z-index: 30;
+  border: 1px solid #448fff;
+  background: #fff;
+  color: #142039;
+  padding: 2px 6px;
+  line-height: 1.2;
+  box-shadow: 0 4px 20px #0003;
+}
+#boardList {
+  max-height: 32vh;
+  overflow: auto;
+}
+#boardActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+#artboards input {
+  width: auto;
+}
+#artboards label {
+  justify-content: flex-start;
+  margin-block: 13px;
+}
+#boardForm label {
+  justify-content: space-between;
+  margin: 9px 0;
+}
+#boardForm input {
+  width: 60%;
+}
+#boardForm button[type='submit'] {
+  background: #1572dd;
+  width: 100%;
+}
+#context {
+  top: auto;
+  bottom: 14px;
+}
+#extraMenus {
+  display: none;
+}
+#boardChooser {
+  max-width: 145px;
+  padding: 1px;
+}
+#undo,
+#redo {
+  height: 28px;
+  width: 30px;
+  padding: 4px;
+}
+#undo svg,
+#redo svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 960px) {
+  #menus #extraMenus {
+    display: flex;
+  }
+}
+@media (min-width: 520px) and (max-width: 740px) {
+  #menus button:nth-child(-n + 4),
+  #control label:last-of-type {
+    display: flex;
+  }
+  #workspace {
+    display: block;
+    max-width: 95px;
+  }
+}
+@media (max-width: 520px) {
+  #boardChooser {
+    max-width: 87px;
+  }
+  footer {
+    gap: 0;
+    padding: 1px;
+  }
+  footer button {
+    padding-inline: 5px;
+  }
+}
+.art-mode .current:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  outline: 1px dashed #338aff;
+}
+.art-mode #handles {
+  display: none;
+}
+.outline #paper svg :is(path, rect, circle, ellipse, polygon, polyline, line, text) {
+  fill: none !important;
+  stroke: #111 !important;
+  stroke-width: 1px !important;
+  vector-effect: non-scaling-stroke;
+}
+#boardList button {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#context[style*='top'] {
+  bottom: auto;
+}
+#context {
+  max-width: calc(100% - 18px);
+}
+.typing #handles,
+.typing #context,
+.typing #paper text[data-selected] {
+  visibility: hidden;
+}
+#inlineText {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  outline: 1px solid #3487ff;
+  border-color: transparent;
+}
+#inlineText::selection {
+  background: rgba(60, 140, 255, 0.38);
+  color: inherit;
+}

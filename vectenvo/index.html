@@ -10,8 +10,8 @@
     />
     <link rel="canonical" href="https://hisanali.com/vectenvo/" />
     <link rel="icon" href="/vectenvo/icon.png" />
-    <link rel="stylesheet" href="/vectenvo/editor.css?v=3" />
-    <script defer src="/vectenvo/editor.js?v=3"></script>
+    <link rel="stylesheet" href="/vectenvo/editor.css?v=4" />
+    <script defer src="/vectenvo/editor.js?v=4"></script>
     <link rel="manifest" href="/vectenvo/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/vectenvo/icon-192.png" />
     <script defer src="/vectenvo/install.js?v=2"></script>
@@ -22,7 +22,8 @@
       property="og:description"
       content="Open an illustrated poster, change its palette and export an editable SVG, right in your browser."
     />
-    <script defer src="/vectenvo/workspace.js"></script>
+    <script defer src="/vectenvo/canvas.js"></script>
+    <script defer src="/vectenvo/workspace.js?v=4"></script>
   </head>
   <body>
     <header>
@@ -67,6 +68,7 @@
         <div id="stage">
           <canvas id="horizontal"></canvas><canvas id="vertical"></canvas>
           <section id="desk" aria-label="Canvas">
+            <div id="sheets"></div>
             <div id="paper"></div>
             <div id="handles" hidden></div>
           </section>
@@ -115,6 +117,9 @@
       </div>
     </main>
     <footer>
+      <button id="prevBoard" aria-label="Previous artboard">‹</button
+      ><select id="boardChooser" aria-label="Active artboard"></select
+      ><button id="nextBoard" aria-label="Next artboard">›</button><button id="fitAll">Fit All</button>
       <span id="hint" role="status">Select an object or drag it to move.</span
       ><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit artwork">Fit</button
       ><button id="plus" aria-label="Zoom in">+</button>

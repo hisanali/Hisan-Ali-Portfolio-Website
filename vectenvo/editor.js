@@ -9,17 +9,14 @@ let svg,
   selected,
   tool,
   drag,
-  zoom = 1,
   active = '',
   saved = '';
 function snapshot() {
-  const copy = svg.cloneNode(true);
-  copy.querySelector('[data-selected]')?.removeAttribute('data-selected');
-  return new XMLSerializer().serializeToString(copy);
+  return JSON.stringify({ sheetData, source: serializeScene(extent()) });
 }
-function remember(before) {
+function remember(before, index = boardIndex) {
   if (before === snapshot()) return;
-  historyBack.push(before);
+  historyBack.push({ source: before, index });
   if (historyBack.length > 35) historyBack.shift();
   historyNext.length = 0;
   refresh();
@@ -80,24 +77,41 @@ function refresh() {
 }
 function mount(source) {
   pathState = null;
+  if (source.startsWith('{')) {
+    const data = JSON.parse(source);
+    sheetData = data.sheetData;
+    source = data.source;
+    boardIndex = Math.min(sheetData.boards.length - 1, boardIndex);
+  } else {
+    sheetData = defaultLayout();
+    boardIndex = 0;
+  }
   const parsed = new DOMParser().parseFromString(source, 'image/svg+xml');
   if (parsed.documentElement.localName !== 'svg') throw Error('Invalid artwork');
   select(null);
   svg = document.importNode(parsed.documentElement, true);
   paper.replaceChildren(svg);
+  rebuildBoards();
   refresh();
 }
 function undo(from, to) {
   if (!from.length || drag) return;
-  to.push(snapshot());
-  mount(from.pop());
+  to.push({ source: snapshot(), index: boardIndex });
+  const state = from.pop(),
+    prior = JSON.stringify(sheetData.boards);
+  boardIndex = state.index;
+  mount(state.source);
+  if (prior !== JSON.stringify(sheetData.boards)) fitBoards(true);
 }
 $('undo').onclick = () => undo(historyBack, historyNext);
 $('redo').onclick = () => undo(historyNext, historyBack);
 function setTool(name) {
   queueMicrotask(() => window.syncWorkspace?.());
   if (name !== 'nib') finishPath();
+  const wasBoard = tool === 'artboards';
   tool = name;
+  if (name === 'artboards' && !small.matches) showPanel('artboards');
+  if (wasBoard || name === 'artboards') schedulePaint();
   if (name !== 'select') select(null);
   document
     .querySelectorAll('[data-tool]')
@@ -110,15 +124,9 @@ function setTool(name) {
         ? 'Tap the canvas, then edit the text.'
         : 'Drag on the canvas to draw.';
 }
-function scale(value) {
-  zoom = Math.min(5, Math.max(0.2, value));
-  queueMicrotask(() => window.syncWorkspace?.());
-  paper.style.width = 'min(' + zoom * 100 + 'cqw,' + zoom * 75 + 'cqh)';
-  $('fit').textContent = zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%';
-}
-$('fit').onclick = () => scale(1);
-$('plus').onclick = () => scale(zoom + 0.5);
-$('minus').onclick = () => scale(zoom - 0.5);
+$('fit').onclick = () => fitBoards(false);
+$('plus').onclick = () => zoomAt(1.25);
+$('minus').onclick = () => zoomAt(0.8);
 async function load(key) {
   project.disabled = true;
   try {
@@ -131,11 +139,12 @@ async function load(key) {
       source = await res.text();
     }
     historyBack.length = historyNext.length = 0;
+    trim = key !== 'blank';
     mount(source);
     project.value = active = key;
     saved = snapshot();
     setTool('select');
-    scale(1);
+    fitBoards(false);
     const url = new URL(location.href);
     if (key === 'blank') url.searchParams.delete('art');
     else url.searchParams.set('art', key);
@@ -220,12 +229,18 @@ paper.onpointerdown = (e) => {
   const p = point(e),
     before = snapshot();
   let node = e.target;
+  const hit = boardAt(p);
+  if (hit >= 0 && hit !== boardIndex) activateBoard(hit, false);
+  if (tool === 'text' && node.closest('text')) {
+    editText(node.closest('text'));
+    return;
+  }
   if (tool === 'nib') {
     startPath(e, p, before);
     return;
   }
   if (tool === 'zoom') {
-    scale(zoom * (e.altKey ? 0.8 : 1.25));
+    zoomAt(e.altKey ? 0.8 : 1.25, e.clientX, e.clientY);
     return;
   }
   if (tool === 'hand') return;
@@ -294,7 +309,7 @@ paper.onpointerdown = (e) => {
       setTool('select');
       select(node);
       remember(before);
-      $('copy').select();
+      editText(node);
       return;
     }
   }
@@ -446,22 +461,29 @@ function download(url, ext) {
   a.download = 'vectenvo-' + active + '.' + ext;
   a.click();
 }
-function exportArt(bitmap) {
+function exportArt(bitmap, all = false) {
   if (!svg) return;
-  const content = snapshot(),
+  const region = all ? extent() : board();
+  const content = serializeScene(region),
     url = URL.createObjectURL(new Blob([content], { type: 'image/svg+xml' }));
   if (!bitmap) {
     download(url, 'svg');
-    saved = content;
+    if (all || sheetData.boards.length === 1) saved = snapshot();
+    renderTabs();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     return;
   }
   const image = new Image();
   image.onload = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1800;
-    canvas.height = 2400;
-    canvas.getContext('2d').drawImage(image, 0, 0, 1800, 2400);
+    const factor = Math.min(
+      2,
+      8192 / Math.max(region.w, region.h),
+      Math.sqrt(32000000 / (region.w * region.h)),
+    );
+    canvas.width = Math.max(1, Math.round(region.w * factor));
+    canvas.height = Math.max(1, Math.round(region.h * factor));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(url);
     canvas.toBlob((blob) => {
       const png = URL.createObjectURL(blob);
