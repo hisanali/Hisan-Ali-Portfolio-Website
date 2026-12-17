@@ -9,15 +9,16 @@ $('#workspaces').innerHTML='<button data-do="import">Import</button><button data
 $$('[data-icon]').forEach(b=>{b.innerHTML=icon(b.dataset.icon)+b.innerHTML;if(b.title)b.setAttribute('aria-label',b.title)})
 let timer
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').style.display='block';timer=setTimeout(()=>$('#toast').style.display='',3000)}
-const assets=new Map(),samples=['Summit','Inlet','Dusk','Peak']
+const assets=new Map(),samples=[],demoNames=['Summit','Inlet','Dusk','Peak']
 
 const isVideo=t=>pictureIDs.includes(t)
 const outputTrack=programTrack
 const videoTarget=()=>isVideo(lane)?lane:outputTrack()
 const base=(text,start,end,caption=false)=>({text,start,end,size:caption?52:126,y:caption?85:54,tracking:caption?0:14,color:'#ffffff',font:'Helvetica Neue',align:'center',style:caption?'Subtitle':'Cinema',motion:caption?'None':'Rise'})
 const shot=(file,start,end,offset=0)=>({file,start,end,offset,brightness:100,saturation:100,contrast:100,scale:100})
-let doc={upper:[],title:[base('STRATA',0,4),base('Still waters',5,8),base('Afterglow',9,12),base('STRATA',16,20)],sub:[base('A collection of soundscapes',4,6.8,true),base('മലനിരകളുടെ സംഗീതം',8,11,true),base('أصوات الطبيعة',12,15,true)],video:['Summit','Inlet','Dusk','Inlet','Summit'].map((n,i)=>shot(n,i*4,i*4+4,i>2?2:0)),a:[{file:'Canopy',start:0,end:20,level:70}],b:[{file:'Celesta',start:0,end:20,level:64}],off:{},locked:{},portrait:false}
-let time=1.5,mode='edit',lane='video',idx=0,playing=false,muted=false,guides=false,zoom=innerWidth<520?2:1,startClock=0,recording=null,undo=[],redo=[],dirty=false,selectedAsset='Summit',list=false
+const demoProject=()=>({upper:[],title:[base('STRATA',0,4),base('Still waters',5,8),base('Afterglow',9,12),base('STRATA',16,20)],sub:[base('A collection of soundscapes',4,6.8,true),base('മലനിരകളുടെ സംഗീതം',8,11,true),base('أصوات الطبيعة',12,15,true)],video:['Summit','Inlet','Dusk','Inlet','Summit'].map((n,i)=>shot(n,i*4,i*4+4,i>2?2:0)),a:[{file:'Canopy',start:0,end:20,level:70}],b:[{file:'Celesta',start:0,end:20,level:64}],off:{},locked:{},portrait:false})
+let doc={upper:[],video:[],a:[],b:[],title:[],sub:[],off:{},locked:{},portrait:false}
+let time=0,mode='edit',lane='video',idx=0,playing=false,muted=false,guides=false,zoom=innerWidth<520?2:1,startClock=0,recording=null,undo=[],redo=[],dirty=false,selectedAsset='',list=false
 const contentLength=()=>Math.max(0,...tracksOf().flatMap(t=>doc[t].map(c=>c.end)))
 const duration=()=>Math.max(1,contentLength()), selected=()=>doc[lane][idx], at=t=>doc[t].find(c=>c.start<=time&&time<c.end), snap=()=>JSON.stringify({doc,lane,idx,time})
 function mark(){undo.push(snap());if(undo.length>80)undo.shift();redo=[];dirty=true;buttons()}
@@ -153,7 +154,7 @@ function textOverlay(c,w,h,ctx=canvas.getContext("2d"),atTime=time){
  ctx.restore()
 }
 const maskDefaults=()=>({shape:'Ellipse',area:'Blur outside',blur:15,feather:36,width:55,height:58,keys:[]})
-doc.video[0].fx={...maskDefaults(),keys:[{n:0,x:36,y:48},{n:119,x:66,y:44}]}
+
 const fxBuffer=document.createElement('canvas'),matte=document.createElement('canvas')
 const fxFrame=c=>Math.max(0,Math.round((time-c.start)*30))
 function positionAt(keys,n){
@@ -324,6 +325,7 @@ function bin(){
  const items=[...assets].filter(([n])=>n.toLowerCase().includes($('#find').value.toLowerCase()))
  $('#assets').classList.toggle('list',list)
  $('#assets').innerHTML=items.map(([n,a])=>`<button draggable="true" class="asset ${a.v?'':'sound'} ${n===selectedAsset?'chosen':''}" data-file="${esc(n)}" title="${esc(n)} • Double click to add"><div class="thumbnail" style="${a.img?'background-image:url('+a.img+')':''}">${previewCache.has(a)?'<i class="pxBadge">Proxy</i>':''}${a.v?'':waveform(n,90)}<small>${tc(a.length||20).slice(3,8)}</small></div><div class="row">${icon(a.v?'film':'audio-lines')}<span>${esc(n)}${a.local?'':a.v?'.mp4':'.m4a'}</span></div></button>`).join('')
+ if(!assets.size)$('#assets').innerHTML='<button class="importFirst" data-do="import">'+icon('folder-open')+'Import media</button>'
  $('#count').textContent=items.length+' items'
 }
 function timeline(){
@@ -484,8 +486,8 @@ function showExport(){
  if(!presets.some(([k])=>k===setupFormat))setupFormat='frame'
  popup('Export',`<div id="delivery">
  <div class="export-grid"><div><div class="proof"><img id="proof" alt="Program frame"></div>
- <div class="row meta"><span>Strata</span><i class="grow"></i><span>${tc(time)}</span></div></div>
- <div class="settings"><label>Filename<input id="fileLabel" value="Strata" maxlength="70"></label>
+ <div class="row meta"><span>${esc(projectLabel())}</span><i class="grow"></i><span>${tc(time)}</span></div></div>
+ <div class="settings"><label>Filename<input id="fileLabel" value="${esc(projectLabel())}" maxlength="70"></label>
  <label>Format<select id="fileFormat">${presets.map(([k,v])=>'<option value="'+k+'" '+(k===setupFormat?'selected':'')+'>'+v+'</option>').join('')}</select></label>
  <label id="exchangeRate" hidden>Timeline fps<select id="timebase">${Object.keys(exchangeRates).sort((a,b)=>a-b).map(f=>'<option '+(f==='30'?'selected':'')+'>'+f+'</option>').join('')}</select></label>
  <label id="dimensions">Size<select id="resolution"><option value="720">HD · 720p</option><option selected value="1080">Full HD · 1080p</option><option value="2160">Ultra HD · 4K</option></select></label>
@@ -509,7 +511,7 @@ function showExport(){
  $('#exchangeRate').hidden=!['otio','fcpxml'].includes(setupFormat)
  if(['edl','fcpxml','otio'].includes(setupFormat)){
   try{
-   const {summary}=handoff(doc,setupFormat,'Strata',$('#timebase').value)
+   const {summary}=handoff(doc,setupFormat,projectLabel(),$('#timebase').value)
    $('#summary').textContent=summary+' · '+(setupFormat==='edl'?'V1 only':'Picture and sound')+'. Relink by filename. Effects and titles omitted.'
    $('#addJob').disabled=false
   }catch(e){$('#summary').textContent=e.message;$('#addJob').disabled=true}
@@ -520,7 +522,7 @@ function showExport(){
  }
  $('#resolution').onchange=()=>{$('#bitrate').value=+$('#resolution').value===2160?'50':'12';info()};$('#timebase').onchange=info;$('#fileFormat').onchange=info;info()
  $('#addJob').onclick=()=>{
- const name=$('#fileLabel').value.trim().replace(/[^\p{L}\d _.()-]/gu,'-')||'Strata'
+ const name=$('#fileLabel').value.trim().replace(/[^\p{L}\d _.()-]/gu,'-')||projectLabel()
  const ext=setupFormat==='frame'?'png':setupFormat==='json'?'web.json':setupFormat
  const rate=+$('#bitrate').value
  let filename=name+'.'+ext,i=2
@@ -683,10 +685,10 @@ function action(d,data={}){
  case 'replace':return popup('Replace shot',[...assets].filter(([n,a])=>a.v).map(([n])=>`<button class="mini" data-do="pickvideo" data-name="${esc(n)}">${esc(n)}</button>`).join(''))
  case 'pickvideo':dialog.close();return place(data.name,true)
  case 'load':case 'import':case 'readsrt':$('#'+({load:'json',import:'files',readsrt:'srt'})[d]).click();return
- case 'writesrt':return download(new Blob([srtData()],{type:'text/plain'}),'Strata.srt')
+ case 'writesrt':return download(new Blob([srtData()],{type:'text/plain'}),projectLabel()+'.srt')
  case 'empty':
  stop();mark();doc={upper:[],video:[],a:[],b:[],title:[],sub:[],off:{},locked:{},portrait:false}
- lane='video';idx=0;seek(0);$('#project').textContent='Untitled';return switchMode('edit')
+ lane='video';idx=0;seek(0);setProjectName('Untitled');return switchMode('edit')
  case 'save':return savePortable()
  case 'help':return popup('Cinenvo','<p>Shift-drag one panel header onto another to group tabs. The left V1/A1 buttons assign source destinations. Track names target cuts and navigation. Shift-click to target one track. Use Ctrl/Command+K to cut targeted tracks or add Shift for all unlocked tracks. Up/Down jumps between targeted edits. Sync ripples unlocked tracks together. Layers applies timed picture adjustments. Nest sequence combines adjacent unlinked video shots. Right-click a track header for more controls.</p><p>V selects clips. C activates Razor. Drag either edge to trim. S toggles snapping. Hold Shift to bypass it. Use I and O in Source to mark a range.</p><p>Select a Project video, then press comma to insert or period to overwrite at the playhead. The dropdown controls Project drops. Shift Delete closes the selected video gap. Link moves an entire soundtrack with a shot.</p><p>Use + on the tool rail to add tracks. Drag video to free space on another track. Higher video tracks cover lower ones. B ripples, N rolls, Y slips and U slides. Press V to return to selection. Toggle the eye to reveal V1. Project drops insert on the targeted video row.</p><p>In Multicam press 1–4 or tap a camera to change V1 up to the next cut. The four sample views loop on the sequence clock. Audio continues independently. Space plays or pauses. Use left and right for frame steps, Ctrl/Command+K to split, and ⌘Z to undo. Double-click media to append, or drag it to the timeline.</p><p>Editing stays in this tab. Web projects store edits and filenames. Import local videos again before reopening. The Mac version uses a different project format.</p>')
  case 'export':return showExport()
@@ -932,6 +934,10 @@ surface.onpointerup=e=>{
 surface.onpointercancel=surface.onlostpointercapture=e=>{if(drag?.id===e.pointerId)clearDrag();else cancelScrub()}
 window.addEventListener('blur',clearDrag)
 document.onkeydown=e=>{
+ if(opening||!$('#welcome').hidden)return
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dialog.open&&['s','o'].includes(e.key.toLowerCase())){
+  e.preventDefault();if(!e.repeat)action(e.key.toLowerCase()==='s'?'save':'load');return
+ }
  if(drag){if(e.key==='Escape'){clearDrag();e.preventDefault()}return}
  if(e.isComposing||e.target.isContentEditable||document.querySelector("dialog[open]")||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
  if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='y'){
@@ -954,13 +960,13 @@ document.onkeydown=e=>{
 $('#files').onchange=async e=>{
  for(const f of e.target.files){
  if(/^Voice-[0-9]+[.]webm$/i.test(f.name)||f.type.startsWith('audio/')||/\.(wav|mp3|m4a|aac|flac|ogg|aiff)$/i.test(f.name)){
-  try{await importSound(f)}catch(err){toast(err.message)}
+  try{await importSound(f);dirty=true}catch(err){toast(err.message)}
   continue
  }
  try{
  if(assets.has(f.name))throw Error('This filename is already in Project.')
  await readVideo(f)
- place(f.name)
+ selectedAsset=f.name;loadSource(f.name);refreshAngles();place(f.name)
  }catch(e){toast(e.message)}
  }
  e.target.value=''
@@ -988,18 +994,32 @@ function validateProject(d){
  (isVideo(t)?assets.get(c.file)?.v&&['scale','brightness','contrast','saturation','offset'].every(k=>Number.isFinite(c[k])):t.length===1?assets.get(c.file)?.audio&&Number.isFinite(c.level):typeof c.text==='string'&&/^#[0-9a-f]{6}$/i.test(c.color)&&['y','size','tracking'].every(k=>Number.isFinite(c[k]))))))throw Error('Check project timing and reimport any missing media.')
  validateGraphics(d);validateSequence(d);checkMix(d);pairs(d);for(const t of pictureRows(d)){d[t].forEach(validateStack);validateMasks(d[t])}
 }
-for(const n of samples)addVideo(n,'media/'+n+'.mp4','media/'+n+'.jpg')
-samples.forEach((n,i)=>{
+const demoSounds=Object.keys(waves)
+function loadExamples(names){
+for(const n of demoNames)if(names.has(n)&&!assets.has(n))addVideo(n,'media/'+n+'.mp4','media/'+n+'.jpg')
+for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio(),url='media/'+n+'.m4a'
+ audio.preload='auto';assets.set(n,{audio,length:20})
+ audio.onloadedmetadata=()=>sync(true)
+ fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{audio.src=URL.createObjectURL(blob)}).catch(()=>{audio.src=url})}
+}
+function refreshAngles(){
+ samples.splice(0,samples.length,...[...assets].filter(([,a])=>a.v).map(([n])=>n).slice(0,4))
+ $('#angles').replaceChildren()
+ samples.forEach((n,i)=>{
  const b=document.createElement('button')
  b.dataset.do='take';b.dataset.angle=i;b.title='Cut to camera '+(i+1)
  const v=assets.get(n).v;v.poster=assets.get(n).img
  const label=document.createElement('span');label.textContent=(i+1)+'   '+n
  b.append(v,label);$('#angles').append(b)
-})
-for(const n of Object.keys(waves)){const audio=new Audio(),url='media/'+n+'.m4a'
- audio.preload='auto';assets.set(n,{audio,length:20})
- audio.onloadedmetadata=()=>sync(true)
- fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{audio.src=URL.createObjectURL(blob)}).catch(()=>{audio.src=url})}
+ })
+}
+function startDemo(){
+ loadExamples(new Set([...demoNames,...demoSounds]))
+ doc=demoProject()
+ doc.video[0].fx={...maskDefaults(),keys:[{n:0,x:36,y:48},{n:119,x:66,y:44}]}
+ refreshAngles();selectedAsset=samples[0];loadSource(selectedAsset)
+ setProjectName('Strata');seek(1.5);draw()
+}
 $('#previewSize').onchange=()=>paint()
 window.onresize=()=>{timeline();paint()}
 draw();seek(time)
