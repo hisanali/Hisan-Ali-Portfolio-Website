@@ -936,7 +936,8 @@ export function enquiryLink(template: Template) {
   return `/contact/?service=${template.type === 'app' ? 'apps' : 'websites'}&from=/templates/${template.slug}/&brief=${encodeURIComponent(brief)}`;
 }
 
-const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${template.slug}.webp" srcset="/desk/img/device-tpl-${template.slug}-480.webp 480w, /desk/img/device-tpl-${template.slug}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
+const thumbnailSlug = (item: Template) => item.slug === 'lawha-builder' ? 'webenvo-casa' : item.slug;
+const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${thumbnailSlug(template)}.webp" srcset="/desk/img/device-tpl-${thumbnailSlug(template)}-480.webp 480w, /desk/img/device-tpl-${thumbnailSlug(template)}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
 
 function card(template: Template, index: number) {
   if (template.slug === 'lawha-builder') return `<article class="tp-card tp-card-pxv" data-type="app" data-business="software" data-style="minimal" style="--tone:#101533;--tink:#728aff">
@@ -1104,21 +1105,10 @@ function webenvoDetail() {
       <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="44" height="44" alt=""><span translate="no">Webenvo</span></div>
         <h1>Build your site.<br><em>Keep the code.</em></h1>
         <p>Arrange sections, edit on the page and download your website. Free in your browser, no sign-up required.</p>
-        <div class="wv-actions"><a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a><a href="#wv-demo">Replay 15s demo ↻</a></div>
+        <div class="wv-actions"><a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div>
       </header>
       <div class="wv-tour" id="wv-demo">
-        <input type="radio" name="wv-view" id="wv-build" checked><label for="wv-build">Watch the build</label>
-        <input type="radio" name="wv-view" id="wv-edit"><label for="wv-edit">Desktop</label>
-        <input type="radio" name="wv-view" id="wv-phone"><label for="wv-phone">Phone</label>
-        <div class="wv-screen">
-          <video aria-label="Building the Casa Sol villa website in Webenvo" aria-describedby="wv-summary" controls muted loop playsinline preload="metadata" poster="${tour}casa.webp" src="${tour}casa.mp4"></video>
-          <div tabindex="0" role="region" aria-label="Scroll through the desktop site" class="wv-editor"><img src="${tour}desktop.webp" alt="Casa Sol villa website with a photo gallery, property details and enquiry form"></div>
-          <div tabindex="0" role="region" aria-label="Scroll through the phone site" class="wv-mobile"><img src="${tour}phone.webp" alt="The complete Casa Sol website on a phone"></div>
-        </div>
-        <div class="wv-chapters" aria-label="Jump to a step">
-          <button data-time="0">01 Start</button><button data-time="3.1">02 Details</button><button data-time="5">03 Gallery</button><button data-time="7.2">04 Enquiry</button><button data-time="10.2">05 Preview</button>
-        </div>
-        <small class="wv-scroll">Scroll to explore the finished page</small>
+        <video class="wv-screen" aria-label="Building the Casa Sol villa website in Webenvo" aria-describedby="wv-summary" muted loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" poster="${tour}casa.webp" src="${tour}casa.mp4"></video>
         <span class="wv-sr" id="wv-summary">Choose Casa Sol in Templates. Edit the introduction, add Numbers with a dark background, add a mosaic gallery, edit the enquiry heading, check the phone layout and preview the full page.</span>
       </div>
     </div></div>
@@ -1180,7 +1170,7 @@ function switcher() {
   const first = picks[0];
   const alt = (t: Template) => `The ${esc(t.name)} ${esc(t.kind.toLowerCase())} template on a laptop and a phone`;
   const label = (t: Template) => styles.find(([key]) => key === t.style)?.[1] || t.look;
-  return `<a class="tp-switch-img" href="/templates/${first.slug}/" data-tp-switch-link><img src="/desk/img/device-tpl-${first.slug}.webp" alt="${alt(first)}" width="880" height="550" fetchpriority="high" decoding="async" data-tp-switch-img></a>`
+  return `<a class="tp-switch-img" href="/templates/${first.slug}/" data-tp-switch-link><img src="/desk/img/device-tpl-${thumbnailSlug(first)}.webp" alt="${alt(first)}" width="880" height="550" fetchpriority="high" decoding="async" data-tp-switch-img></a>`
     + `<div class="tp-switch-row" role="group" aria-label="Preview a style">${picks.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-tp-pick="${t.slug}" data-alt="${alt(t)}"><i style="background:${t.tone}"></i>${label(t)}</button>`).join('')}</div>`;
 }
 
@@ -1195,7 +1185,7 @@ const isSite = (t: Template) => t.type !== 'app';
 /* every template as a file in the Builds folder; hidden until its Websites or Apps folder is opened */
 function files() {
   return templates.map((t) => `<a class="d-file" data-extra hidden data-k="${isSite(t) ? 'site' : 'app'}" href="/templates/${t.slug}/">`
-    + `<div class="d-file-img"><img src="/desk/img/device-tpl-${t.slug}.webp" srcset="/desk/img/device-tpl-${t.slug}-480.webp 480w, /desk/img/device-tpl-${t.slug}.webp 880w" sizes="(max-width: 639px) 46vw, (max-width: 980px) 31vw, 260px" alt="" width="880" height="550" loading="lazy" decoding="async"></div>`
+    + `<div class="d-file-img"><img src="/desk/img/device-tpl-${thumbnailSlug(t)}.webp" srcset="/desk/img/device-tpl-${thumbnailSlug(t)}-480.webp 480w, /desk/img/device-tpl-${thumbnailSlug(t)}.webp 880w" sizes="(max-width: 639px) 46vw, (max-width: 980px) 31vw, 260px" alt="" width="880" height="550" loading="lazy" decoding="async"></div>`
     + `<div class="d-file-txt"><small class="d-mono">${typeName[t.type]}<span> · ${esc(t.kind)}</span></small><b translate="no">${esc(t.name)}</b><p>${esc(t.line)}</p></div></a>`).join('');
 }
 const ofType = (...kinds: Template['type'][]) => templates.filter((t) => kinds.includes(t.type)).length;
@@ -1203,7 +1193,7 @@ const typeName: Record<Template['type'], string> = { website: 'Website', shop: '
 function rail() {
   const picks = featured.map((slug) => templates.find((t) => t.slug === slug)).filter((t): t is Template => Boolean(t)).slice(0, 12);
   return picks.map((t) => `<a class="h-rail-card" href="/templates/${t.slug}/" style="--tone:${t.tone}">`
-    + `<span class="h-rail-img"><img src="/desk/img/device-tpl-${t.slug}-480.webp" alt="" width="480" height="300" loading="lazy" decoding="async"></span>`
+    + `<span class="h-rail-img"><img src="/desk/img/device-tpl-${thumbnailSlug(t)}-480.webp" alt="" width="480" height="300" loading="lazy" decoding="async"></span>`
     + `<span class="h-rail-txt"><b translate="no">${esc(t.name)}</b><small>${typeName[t.type]}</small></span></a>`).join('')
     + `<a class="h-rail-card h-rail-all" href="/templates/"><b>${templates.length}</b><span>See every template</span></a>`;
 }
