@@ -845,13 +845,70 @@
     $('.pins').append(b);
     return b;
   });
+  const still = $('.still', stage);
+  const fruitIds = ['strawberry','limes','orange','avocado'];
+  const fruits = fruitIds.map((id,i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'air-fruit';
+    button.dataset.qv = id;
+    button.setAttribute('aria-label','View '+BY[id].n);
+    button.style.setProperty('--i',i);
+    button.innerHTML = `<span><img draggable="false" alt="" src="market/float-${id}.webp"></span>`;
+    button.onfocus = button.onpointerenter = () => feature(5+i);
+    still.append(button);
+    return button;
+  });
+  const bag = document.createElement('button');
+  bag.type = 'button';
+  bag.className = 'bag-tap';
+  bag.setAttribute('aria-label','Show next featured product');
+  still.append(bag);
+  const lineup = [0,5,1,6,2,7,3,8,4];
+  function advance(step=1){
+    feature(lineup[(lineup.indexOf(featured)+step+lineup.length)%lineup.length]);
+  }
+  function bounce(){
+    if(paused || reduced.matches) return;
+    const photo = still.firstElementChild;
+    photo.animate([{transform:'translateY(0)'},{transform:'translateY(1.5%)',offset:.22},
+      {transform:'translateY(-2%)',offset:.52},{transform:'translateY(0)'}],{duration:580,easing:'ease-in-out'});
+    fruits.forEach((el,i)=>{
+      const x=i%2?1:-1;
+      el.firstChild.animate([{transform:'none'},{transform:`translate(${x*24}%,-55%) rotate(${x*28}deg)`,offset:.4},
+        {transform:'translateY(6%)',offset:.8},{transform:'none'}],{duration:780,delay:40*i,easing:'ease-out'});
+    });
+  }
+  bag.onclick=$('.market-label').onclick=()=>{advance();bounce()};
+  still.addEventListener('pointermove',e=>{
+    if(paused || reduced.matches || e.pointerType!=='mouse') return;
+    const rect=still.getBoundingClientRect();
+    still.style.setProperty('--x',((e.clientX-rect.left)/rect.width-.5).toFixed(3));
+    still.style.setProperty('--y',((e.clientY-rect.top)/rect.height-.5).toFixed(3));
+  });
+  still.onpointerleave=()=>{still.style.removeProperty('--x');still.style.removeProperty('--y')};
+  let swipe;
+  still.addEventListener('touchstart',e=>{
+    swipe=e.touches.length===1 ? e.touches[0] : null;
+  },{passive:true});
+  still.addEventListener('touchend',e=>{
+    if(!swipe)return;
+    const dx=e.changedTouches[0].clientX-swipe.clientX;
+    const dy=e.changedTouches[0].clientY-swipe.clientY;
+    swipe=null;
+    if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.4)){
+      if(e.cancelable)e.preventDefault();
+      advance(dx<0?1:-1);bounce();
+    }
+  },{passive:false});
   function feature(i){
     featured=i;
-    const p=BY[picks[i][0]];
+    const p=BY[i<5 ? picks[i][0] : fruitIds[i-5]];
+    fruits.forEach((b,j)=>b.classList.toggle('highlight',i===j+5));
     pins.forEach((b,j)=>b.classList.toggle('current',i===j));
     spot.dataset.qv=p.id;
     $('.spot-copy').innerHTML=`<strong>${esc(p.n)}</strong><small>${omr(p.p)} · ${esc(opts(p)[0][0])}</small>`;
-    if(!paused) $('.spot-copy').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:330});
+    if(!paused && !reduced.matches) $('.spot-copy').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:330});
   }
   function play(stop){
     paused=stop;
@@ -859,9 +916,12 @@
     motion.textContent=stop?'▶':'Ⅱ';
     motion.setAttribute('aria-label',(stop?'Play':'Pause')+' featured products');
     stage.classList.toggle('paused',stop);
+    if(stop) still.getAnimations({subtree:true}).forEach(a=>{
+      if(!a.animationName)a.cancel();
+    });
     if(!stop) timer=setInterval(()=>{
-      if(!document.hidden && !document.querySelector('dialog[open]') && !stage.querySelector(".spot:hover,.pin:hover,.spot:focus,.pin:focus")) feature((featured+1)%picks.length);
-    },3500);
+      if(!document.hidden && !document.querySelector('dialog[open]') && !stage.querySelector(".spot:focus-visible,.pin:focus-visible,.air-fruit:focus-visible") && !(matchMedia("(hover:hover)").matches && stage.querySelector(".spot:hover,.pin:hover,.air-fruit:hover"))) advance();
+    },2700);
   }
   motion.onclick=()=>{play(!paused);motion.blur()};
   reduced.addEventListener('change',()=>play(reduced.matches));
