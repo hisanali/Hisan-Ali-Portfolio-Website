@@ -1,0 +1,160 @@
+'use strict'
+// Estimate one steady pulse from up to 60 seconds of positive energy changes.
+// Fold onset times onto candidate tempos and reward repeated, occupied beats.
+function detectPulse(data,rate){
+ const hop=Math.round(rate/200),hz=rate/hop,n=Math.min(Math.floor(data.length/hop),Math.floor(hz*60))
+ const flux=new Float32Array(n)
+ let previous=0,base=0,peak=0
+ for(let i=0;i<n;i++){
+  let power=0
+  for(let j=i*hop;j<(i+1)*hop;j++)power+=data[j]*data[j]
+  const rms=Math.sqrt(power/hop)
+  flux[i]=Math.max(0,rms-Math.max(previous,base))
+  base=.88*base+.12*rms;previous=rms
+  peak=Math.max(peak,flux[i])
+ }
+ const hits=[]
+ for(let i=0;i<n;i++){
+  if(flux[i]<Math.max(.0005,.08*peak))continue
+  const prev=hits.at(-1)
+  if(prev&&i-prev.i<hz*.095){
+   if(prev.weight>=flux[i])continue
+   hits.pop()
+  }
+  hits.push({i,weight:flux[i]})
+ }
+ if(hits.length<4)return null
+ const total=hits.reduce((sum,h)=>sum+h.weight,0)
+ let best=0,result
+ const bins=new Float64Array(48)
+ for(let tenth=600;tenth<=1800;tenth++){
+  const period=600*hz/tenth
+  bins.fill(0)
+  for(const h of hits)bins[Math.round(h.i/period*48)%48]+=h.weight
+  let max=0,center=0
+  for(let i=0;i<48;i++){
+   const v=bins[i]+.85*(bins[(i+47)%48]+bins[(i+1)%48])+.5*(bins[(i+46)%48]+bins[(i+2)%48])
+   if(v>max){max=v;center=i}
+  }
+  const phase=center/48
+  let strength=0,count=0,last=-Infinity,delta=0
+  for(const h of hits){
+   const beat=Math.round(h.i/period-phase),diff=h.i-(beat+phase)*period
+   const w=h.weight*Math.max(0,1-(diff/(.04*hz))**2)
+   if(w&&last!==beat){count++;last=beat}
+   strength+=w;delta+=w*diff
+  }
+  const score=strength/total*Math.sqrt(Math.min(1,count/(1+(hits.at(-1).i-hits[0].i)/period)))
+  if(count>=4&&score>best){
+   best=score
+   result={bpm:tenth/10,anchor:Math.max(0,((phase>.95?phase-1:phase)*period+delta/strength)/hz)}
+  }
+ }
+ return best>=.26?result:null
+}
+function beatPoints(c,includeEnd=false){
+ if(!c.beats)return []
+ const {bpm,anchor}=c.beats,step=60/bpm,origin=c.start+anchor-(c.offset||0),points=[]
+ if(!Number.isFinite(origin)||Math.abs(origin)>1e7||!(bpm>=40&&bpm<=240))return []
+ for(let i=Math.ceil((c.start-origin)/step-1e-6);;i++){
+  const p=Math.round((origin+i*step)*30)/30
+  if(includeEnd?p>c.end+1e-6:p>=c.end-1e-6)break
+  if(p>=c.start-1e-6)points.push(p)
+ }
+ return points
+}
+function beatEdges(exclude){
+ const points=[]
+ for(const t of soundRows())for(const c of doc[t]){
+  if(c.beats&&c!==exclude&&(!exclude?.link||exclude.link!==c.link))points.push(...beatPoints(c))
+ }
+ return points
+}
+function showBeats(len){
+ const ruler=$('#ruler'),markers=document.createDocumentFragment()
+ for(const p of new Set(beatEdges())){
+  const tick=document.createElement('i')
+  tick.className='beatTick';tick.style.left=p/len*100+'%';tick.title='Beat '+tc(p)
+  markers.append(tick)
+ }
+ ruler.append(markers)
+}
+function rhythmPlan(source,points,stride){
+ const result=[]
+ let i=0
+ for(const c of source){
+  if(i+stride>=points.length)break
+  const start=points[i],end=points[i+stride]
+  if(c.nest||c.end-c.start<end-start-1e-6)continue
+  const copy=structuredClone(c)
+  for(const key of ['link','transition','alignment','frames','cutTrack','cutFade','cutSound','cutDb','cutPower','cutAngle','cutCurve','cutBlur','trackMatte'])delete copy[key]
+  result.push({...copy,start,end})
+  i+=stride
+ }
+ return result
+}
+function beatPanel(root,c){
+ const t=lane,box=document.createElement('div')
+ box.className='group rhythm'
+ box.innerHTML='<div class="row"><b>Music beats</b><i class="grow"></i><button class="mini" id="detectPulse">Detect beats</button></div><label>Tempo<input id="beatTempo" type="number" min="40" max="240" step="0.1" aria-label="Tempo in BPM"><span>BPM</span></label><div class="row"><button class="mini" id="alignBeat">Align to playhead</button><button class="mini" id="clearBeats">Clear</button></div><small id="beatStatus"></small><div class="row"><b>Rhythm edit</b><i class="grow"></i><select id="beatSource" aria-label="Source video track"></select><select id="stride" aria-label="Beats per shot"><option value="1">1 beat</option><option value="2" selected>2 beats</option><option value="4">4 beats</option><option value="8">8 beats</option></select></div><button class="mini" id="makeCut"></button><small id="beatNote"></small>'
+ root.prepend(box)
+ const get=id=>box.querySelector('#'+id),status=get('beatStatus'),tempo=get('beatTempo'),source=get('beatSource'),stride=get('stride'),make=get('makeCut')
+ for(const row of pictureRows())if(doc[row].length)source.add(new Option(trackName(row),row))
+ const available=()=>box.isConnected&&selected()===c&&lane===t&&!recording&&!delivering
+ function plan(){
+  const top=pictureIDs.findLastIndex(k=>doc[k]?.length)
+  const dest=pictureIDs.find((k,i)=>i>top&&!doc[k]?.length&&!pictureRows().some(v=>doc[v].some(x=>x.trackMatte?.track===k))&&!doc.locked[k]&&!doc.off[k])
+  return {dest,clips:rhythmPlan(doc[source.value]||[],beatPoints(c,true),+stride.value)}
+ }
+ function refresh(){
+  tempo.value=c.beats?.bpm??120
+  const locked=!!doc.locked[t]
+  get('clearBeats').disabled=locked||!c.beats
+  get('detectPulse').disabled=tempo.disabled=get('alignBeat').disabled=locked
+  status.textContent=c.beats?beatPoints(c).length+' beats · Hold Shift to bypass snapping.':'Detect a pulse or set the tempo manually.'
+  const {dest,clips}=plan()
+  make.disabled=!dest||clips.length<2
+  make.textContent=dest?'Create '+clips.length+' shots on '+trackName(dest):'No free track above the edit'
+  get('beatNote').textContent='Copies shots in order as straight cuts. Skips short and nested clips.'
+ }
+ function save(beats){
+  if(!available()||doc.locked[t])return
+  mark()
+  if(beats)c.beats=beats
+  else delete c.beats
+  timeline();refresh()
+ }
+ get('detectPulse').onclick=async()=>{
+  if(!available()||doc.locked[t])return
+  const asset=assets.get(c.file),key=JSON.stringify(c)
+  get('detectPulse').disabled=true;status.textContent='Listening for a steady pulse…'
+  try{
+   const bytes=asset.original?await asset.original.arrayBuffer():await (await fetch(asset.audio.src)).arrayBuffer()
+   const buffer=await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes)
+   if(!available()||JSON.stringify(c)!==key)return
+   const offset=c.offset||0,rate=buffer.sampleRate,start=Math.round(offset%buffer.duration*rate)
+   const found=detectPulse(buffer.getChannelData(0).subarray(start,start+Math.round((c.end-c.start)*rate)),rate)
+   if(!found){status.textContent='No steady pulse found. Set BPM and align to a beat.';return}
+   save({...found,anchor:offset+found.anchor})
+  }catch{status.textContent='Could not read audio. Set BPM manually.'}
+  finally{get('detectPulse').disabled=!!doc.locked[t]}
+ }
+ tempo.onchange=()=>{
+  if(!tempo.checkValidity()||!tempo.value)return refresh()
+  save({bpm:+tempo.value,anchor:c.beats?.anchor??(c.offset||0)})
+ }
+ get('alignBeat').onclick=()=>{
+  if(time<c.start||time>=c.end)return toast('Place the playhead on a beat inside this clip.')
+  save({bpm:c.beats?.bpm??120,anchor:(c.offset||0)+time-c.start})
+ }
+ get('clearBeats').onclick=()=>save(null)
+ source.onchange=stride.onchange=refresh
+ make.onclick=()=>{
+  if(!available())return
+  const {dest,clips}=plan()
+  if(!dest||clips.length<2)return
+  stop();mark();doc[dest]=clips;seek(clips[0].start);draw()
+  toast(clips.length+' shots on '+trackName(dest)+' · Original tracks preserved')
+ }
+ refresh()
+}

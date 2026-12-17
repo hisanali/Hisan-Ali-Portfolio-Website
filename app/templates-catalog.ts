@@ -962,6 +962,17 @@ const pixenvo = {
 };
 const installIcon = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* the gallery card, the same shape as every other card: picture, line, swatches, tags, two links */
+function studioCard() {
+  return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#141a23;--tink:#419cff">
+    <a class="tp-card-img" href="/studio/" tabindex="-1" aria-hidden="true"><img src="/studio/preview.png" alt="" width="1440" height="900" decoding="async"></a>
+    <div class="tp-card-txt"><small class="d-mono">App · Video editor · Free</small>
+      <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/studio/icons/icon-64.png" alt="" width="32" height="32"><a href="/studio/" translate="no">Studio</a></h3></div>
+      <p>Find the highlights, cut to the beat and fine-tune each shot on a multitrack timeline.</p>
+      <span class="tp-tags"><i>Smart Reel</i><i>Color</i><i>Captions</i></span>
+    </div>
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/studio/">Open Studio ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="/studio/?install=1">${installIcon} Install app</a></div>
+  </article>`;
+}
 function pixenvoCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#0d1b21;--tink:#1aa6a6">`
     + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/pixenvo-hero.webp" srcset="/desk/img/pixenvo-hero-480.webp 480w, /desk/img/pixenvo-hero.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
@@ -1086,7 +1097,7 @@ function rail() {
 export function fillTemplates(html: string, pathname: string) {
   const blocks: Record<string, () => string> = {
     count: () => String(templateCount),
-    cards: () => pixenvoCard() + templates.map(card).join(''),
+    cards: () => pixenvoCard() + studioCard() + templates.map(card).join(''),
     filters: filterRow,
     detail: () => detail(pathname),
     switch: switcher,

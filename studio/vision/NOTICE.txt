@@ -1,0 +1,8 @@
+MediaPipe Tasks Vision 0.10.22-rc.20250304
+Copyright The MediaPipe Authors. Distributed under Apache License 2.0.
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304
+Google MediaPipe Selfie Segmenter (landscape, float16, v1)
+https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/1/selfie_segmenter_landscape.tflite
+https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+The packaged offline test fixture subject-check.mp4 uses the public domain NASA astronaut photograph of Eileen Collins from scikit-image, resized and padded.
+https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut

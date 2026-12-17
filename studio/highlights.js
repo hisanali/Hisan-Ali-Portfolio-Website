@@ -1,0 +1,303 @@
+'use strict'
+// Work on 64 × 36 samples. Retain one coarse colour signature per frame.
+function reelFrame(pixels){
+ const gray=new Float32Array(64*36),signature=new Float32Array(8*6*3)
+ let edge=0,clipped=0
+ for(let i=0;i<gray.length;i++){
+  const x=i%64,y=i>>6,k=4*i,b=3*((y/6|0)*8+(x>>3))
+  const l=gray[i]=.299*pixels[k]+.587*pixels[k+1]+.114*pixels[k+2]
+  if(l<12||l>244)clipped++
+  if(x)edge+=Math.abs(l-gray[i-1])
+  if(y)edge+=Math.abs(l-gray[i-64])
+  for(let j=0;j<3;j++)signature[b+j]+=pixels[k+j]/48
+ }
+ return {gray,signature,detail:edge/(gray.length*2),exposure:1-clipped/gray.length}
+}
+function reelDistance(a,b){
+ let sum=0
+ for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i])
+ return sum/a.length
+}
+function rateTake(frames){
+ const [a,b,c]=frames
+ const first=reelDistance(a.gray,b.gray),last=reelDistance(b.gray,c.gray)
+ const motion=(first+last)/2
+ const quality=frames.reduce((s,f)=>s+f.exposure*(.35+.65*Math.min(1,f.detail/13)),0)/3
+ const movement=Math.min(1,motion/14)*Math.min(1,40/(motion||1))
+ const score=quality*(.65+.35*movement)/(1+Math.abs(first-last)/80)
+ return {score,motion,prints:frames.map(f=>f.signature)}
+}
+function rankShots(shots){
+ const unique=[]
+ for(const s of shots.slice().sort((a,b)=>b.score-a.score)){
+  const match=unique.find(x=>s.prints.every((f,i)=>reelDistance(f,x.prints[i])<7))
+  s.duplicate=match?.name
+  s.keep=!match
+  if(!match)unique.push(s)
+ }
+ return shots
+}
+function reelDestination(d){
+ const top=pictureIDs.findLastIndex(t=>d[t]?.length)
+ return pictureIDs.find((t,i)=>i>top&&!d.locked[t]&&!d.off[t]&&!pictureIDs.some(k=>d[k]?.some(c=>c.trackMatte?.track===t)))
+}
+function reelSequence(shots,points,stride,seconds,order){
+ const picks=shots.filter(s=>s.keep)
+ if(order==='score')picks.sort((a,b)=>b.score-a.score)
+ const clips=[]
+ for(const s of picks){
+  const i=clips.length,start=points?points[i*stride]:i*seconds,end=points?points[(i+1)*stride]:(i+1)*seconds
+  if(end===undefined||end>3600)break
+  if(s.length<end-start-1e-6)continue
+  const offset=Math.min(s.offset,Math.floor((s.length-end+start+1e-6)*30)/30)
+  clips.push(shot(s.name,start,end,Math.max(0,offset)))
+ }
+ return clips
+}
+function reelWait(v,event,signal){
+ return new Promise((resolve,reject)=>{
+  const finish=err=>{
+   clearTimeout(timer)
+   v.removeEventListener(event,ready);v.removeEventListener('error',fail)
+   signal.removeEventListener('abort',fail)
+   if(err)reject(Error('Media unavailable'));else resolve()
+  }
+  const ready=()=>finish(),fail=()=>finish(true),timer=setTimeout(fail,8000)
+  v.addEventListener(event,ready);v.addEventListener('error',fail)
+  signal.addEventListener('abort',fail)
+  if(signal.aborted)fail()
+ })
+}
+async function scanShot(name,asset,seconds,signal){
+ const v=document.createElement('video'),canvas=document.createElement('canvas')
+ v.muted=true;v.preload='auto';v.playsInline=true
+ canvas.width=64;canvas.height=36
+ const g=canvas.getContext('2d',{willReadFrequently:true})
+ try{
+  if(!asset.src)throw Error('Offline')
+  const ready=reelWait(v,'loadeddata',signal)
+  v.src=asset.src;await ready
+  const length=v.duration
+  if(!Number.isFinite(length)||length<seconds-1e-6)throw Error('Too short')
+  const count=Math.min(9,1+Math.ceil(Math.max(0,length-seconds)/seconds))
+  let best
+  for(let i=0;i<count;i++){
+   const offset=Math.floor((length-seconds)*30*i/Math.max(1,count-1))/30
+   const samples=[]
+   let thumb
+   for(const part of [.12,.5,.88]){
+    const done=reelWait(v,'seeked',signal)
+    v.currentTime=offset+part*seconds;await done
+    g.drawImage(v,0,0,64,36)
+    samples.push(reelFrame(g.getImageData(0,0,64,36).data))
+    if(part===.5){
+     const pic=document.createElement('canvas')
+     pic.width=224;pic.height=126;pic.getContext('2d').drawImage(v,0,0,224,126)
+     thumb=pic.toDataURL('image/jpeg',.82)
+    }
+   }
+   const result=rateTake(samples)
+   if(!best||result.score>best.score)best={...result,name,offset,length,thumb}
+  }
+  return best
+ }finally{v.removeAttribute('src');v.load()}
+}
+function smartReel(){
+ if(recording||delivering||drag)return
+ stop()
+ const filter=$('#find').value.toLowerCase()
+ const videos=[...assets].filter(([name,a])=>a.v&&name.toLowerCase().includes(filter))
+ const local=videos.filter(([,a])=>a.local)
+ const music=soundRows().flatMap(t=>doc[t].filter(c=>c.beats&&!doc.off[t]))
+ popup('Smart reel','<div id="smartReel"><div class="reelTools"><label>Source<select id="reelPool"></select></label><label>Timing<select id="reelTiming"></select></label><label>Order<select id="reelOrder"><option value="score">Strongest first</option><option value="bin">Project order</option></select></label><button id="scanReel">Find highlights</button></div><div class="reelTools"><label>Style<select id="reelStyle"><option>Straight cuts</option><option>Cinematic</option><option>Kinetic</option><option>Drift</option></select></label><label>Intensity<select id="reelAmount"><option value="60">Subtle</option><option selected value="100">Balanced</option><option value="135">Strong</option></select></label><label>People<select id="reelPeople"><option>Off</option><option>Reframe</option><option>Cutout</option></select></label><label>Transition audio<select id="reelCues"><option>Off</option><option>Subtle</option><option>Punchy</option></select></label></div><div id="reelStatus" role="status"></div><progress hidden></progress><div id="reelList"></div><div class="row"><span id="reelCount"></span><i class="grow"></i><button id="buildReel">Create reel</button></div></div>')
+ const root=$('#smartReel'),pool=$('#reelPool'),timing=$('#reelTiming'),order=$('#reelOrder'),scan=$('#scanReel'),list=$('#reelList'),build=$('#buildReel'),status=$('#reelStatus'),progress=root.querySelector('progress')
+ if(local.length)pool.add(new Option('Imported · '+local.length,'local'))
+ pool.add(new Option('All visible · '+videos.length,'all'))
+ for(const [i,c] of music.entries())for(const n of [2,1,4])timing.add(new Option(c.file+' · '+n+(n===1?' beat':' beats'),i+'-'+n))
+ for(const [i,c] of music.entries())timing.add(new Option(c.file+' · 3 + 1 beats',i+'-0'))
+ for(const n of [1.5,1,2,3])timing.add(new Option(n+(n===1?' second per shot':' seconds per shot'),String(n)))
+ let results=[],controller=null,skipped=0
+ const choices=()=>pool.value==='local'?local:videos
+ function settings(){
+  if(!timing.value.includes('-'))return {seconds:Number(timing.value)}
+  const [i,stride]=timing.value.split('-').map(Number)
+  if(!stride)return {points:reelAccentPoints(beatPoints(music[i],true)),stride:1,seconds:180/music[i].beats.bpm}
+  return {points:beatPoints(music[i],true),stride,seconds:stride*60/music[i].beats.bpm}
+ }
+ const style=$('#reelStyle'),amount=$('#reelAmount')
+ const people=$('#reelPeople'),cues=$('#reelCues')
+ style.onchange=amount.onchange=cues.onchange=count
+ function plan(){
+  const {points,stride,seconds}=settings()
+  const result=styleReel(reelSequence(results,points,stride,seconds,order.value),results,style.value,+amount.value)
+  if(cues.selectedIndex)for(const c of result)if(c.transition){
+   c.cutSound=c.transition==='Crash zoom'?'Low hit':c.transition==='Whip pan'?'Air sweep':'Shimmer'
+   c.cutDb=cues.selectedIndex===1?-18:-10
+  }
+  return result
+ }
+ function count(){
+  const clips=plan(),dest=reelDestination(doc)
+  cues.disabled=amount.disabled=style.selectedIndex===0
+  const selected=new Map(clips.map(c=>[c.file,c]))
+  for(const row of list.children){
+   const c=selected.get(row.querySelector('strong').textContent)
+   row.querySelector('em').textContent=c?.anim?' · '+[c.transition,c.cutSound,c.anim[0].speed!==100?'Speed ramp':'',c.anim[0].x?'Pan':c.anim[0].y?'Tilt':c.anim[0].zoom===100?'Push in':'Pull out'].filter(Boolean).join(' · '):''
+  }
+  build.disabled=!!controller||!dest||clips.length<2
+  build.textContent=dest?'Create reel on '+trackName(dest):'No free video track'
+  $('#reelCount').textContent=clips.length+' shots · '+(clips.length?(clips.at(-1).end-clips[0].start).toFixed(2):0)+' s'
+ }
+ function render(){
+  list.replaceChildren()
+  const sorted=results.slice()
+  if(order.value==='score')sorted.sort((a,b)=>b.score-a.score)
+  for(const s of sorted){
+   const row=document.createElement('label')
+   row.innerHTML='<input type="checkbox"><img alt=""><span><strong></strong><small></small></span><span class="reelMotion"></span>'
+   const check=row.firstChild
+   check.checked=s.keep;check.onchange=()=>{s.keep=check.checked;count()}
+   row.querySelector('img').src=s.thumb
+   row.querySelector('strong').textContent=s.name
+   row.querySelector('small').textContent='In '+tc(s.offset)+(s.duplicate?' · Similar to '+s.duplicate:'')
+   row.querySelector('small').append(document.createElement('em'))
+   row.lastChild.textContent=s.motion<3?'Still':s.motion<12?'Gentle':s.motion<35?'Active':'Fast'
+   list.append(row)
+  }
+  status.textContent=results.length?results.filter(s=>s.duplicate).length+' similar · '+skipped+' short or unreadable · Check shots to include.':'No usable shots. Try a shorter duration.'
+  count()
+ }
+ function reset(){
+  results=[];list.replaceChildren();scan.disabled=!choices().length
+  status.textContent='One take per video. Original tracks stay in place.'
+  count()
+ }
+ pool.onchange=timing.onchange=reset;order.onchange=render
+ dialog.addEventListener('close',()=>controller?.abort(),{once:true})
+ scan.onclick=async()=>{
+  if(controller){controller.abort();return}
+  reset();controller=new AbortController()
+  const queue=choices(),{seconds}=settings(),signal=controller.signal,found=[]
+  pool.disabled=timing.disabled=order.disabled=true;scan.textContent='Cancel'
+  progress.hidden=false;progress.max=queue.length;progress.value=0
+  let cursor=0;skipped=0
+  async function worker(){
+   while(cursor<queue.length&&!signal.aborted){
+    const index=cursor++,[name,a]=queue[index]
+    status.textContent='Analyzing '+(index+1)+' of '+queue.length+' · '+name
+    try{found[index]=await scanShot(name,a,seconds,signal)}catch{skipped++}
+    progress.value++
+   }
+  }
+  await Promise.all([worker(),worker()])
+  controller=null
+  if(!dialog.open||!root.isConnected)return
+  progress.hidden=true;scan.textContent='Scan again';pool.disabled=timing.disabled=order.disabled=false
+  if(signal.aborted)return reset()
+  results=rankShots(found.filter(Boolean));render()
+ }
+ build.onclick=async()=>{
+  const clips=plan(),dest=reelDestination(doc)
+  if(controller||recording||delivering||!dest||clips.length<2)return
+  let tracked=0,isolated=0
+  if(people.selectedIndex){
+   controller=new AbortController()
+   const {signal}=controller,controls=[...root.querySelectorAll('select')]
+   const cancelled=()=>signal.aborted||!dialog.open||!root.isConnected
+   for(const el of controls)el.disabled=true
+   list.inert=build.disabled=true
+   progress.hidden=false;progress.max=clips.length;progress.value=0
+   scan.textContent='Cancel';status.textContent='Preparing local person model…'
+   try{
+    await preparePerson()
+    for(const [i,c] of clips.entries()){
+     if(cancelled())return
+     status.textContent='Tracking '+(i+1)+' / '+clips.length+' · '+c.file
+     await trackReelPerson(c,people.value==='Cutout',signal)
+     if(c.focusPath)tracked++
+     if(c.cutout)isolated++
+     progress.value=i+1
+    }
+    if(cancelled()||recording||delivering||dest!==reelDestination(doc))return
+   }catch(e){status.textContent='Tracking failed · '+e.message;return}
+   finally{
+    controller=null
+    if(root.isConnected&&dialog.open){
+     for(const el of controls)el.disabled=false
+     list.inert=false;progress.hidden=true;scan.textContent='Scan again'
+     if(signal.aborted)status.textContent='Tracking cancelled · timeline unchanged'
+     count()
+    }
+   }
+  }
+  stop();mark();doc[dest]=clips;dialog.close()
+  mode='edit';choose(dest,0,false);seek(clips[0].start)
+  toast(clips.length+' highlights on '+trackName(dest)+(people.selectedIndex?' · '+tracked+' tracked'+(people.selectedIndex===2?' · '+isolated+' cutouts':''):'')+' · Undo to remove')
+ }
+ reset()
+}
+
+function styleReel(clips,shots,style,intensity){
+ const profile={
+  Cinematic:['Amber',6,20,12],
+  Kinetic:['Vivid',12,45,7],
+  Drift:['Faded film',4,0,15]
+ }[style]
+ if(!profile)return clips
+ const [look,travel,ramp,frames]=profile
+ const byName=new Map(shots.map(s=>[s.name,s]))
+ const scale=intensity/100
+ return clips.map((clip,i)=>{
+  const c={...clip,look,mix:Math.round(24*scale)}
+  const current=byName.get(c.file),duration=c.end-c.start
+  const amount=travel*scale*Math.min(1,duration)*(current.motion>=35?.25:current.motion>=12?.6:1)
+  const delta=duration>=.5&&current.motion<35?Math.round(ramp*scale):0
+  // The two symmetric smooth segments each average 100% source speed.
+  c.anim=[0,.5,1].map(t=>({
+   n:t*duration*30,alpha:100,angle:0,ease:'Smooth',
+   speed:100+(t===.5?-delta:delta),
+   x:i%4===1?(t-.5)*amount*.7:0,y:i%4===3?(.5-t)*amount*.65:0,
+   zoom:100+amount*[t,1,1-t,1][i%4]
+  }))
+  const prev=clips[i-1]
+  if(!prev||i%2===0)return c
+  const length=Math.min(frames,Math.floor(Math.min(duration,prev.end-prev.start)*14))
+  const prior=byName.get(prev.file)
+  if(length<4||Math.max(prior.motion,current.motion)>=35)return c
+  const gap=reelDistance(prior.prints[2],current.prints[0])
+  c.transition=style==='Drift'||gap<10?'Cross dissolve':
+   style==='Cinematic'?'Light sweep':current.motion>prior.motion?'Whip pan':'Crash zoom'
+  c.frames=length;c.alignment='Center'
+  if(c.transition!=='Cross dissolve'){
+   c.cutPower=Math.round(55*scale);c.cutBlur=Math.round(32*scale);c.cutAngle=i%4===1?0:180
+  }
+  return c
+ })
+}
+
+async function trackReelPerson(c,cut,signal){
+ const v=document.createElement('video')
+ v.muted=true
+ try{
+  const ready=reelWait(v,'loadeddata',signal)
+  v.src=assets.get(c.file).src
+  await ready
+  const path=[],last=Math.max(0,Math.ceil((c.end-c.start)*30-1e-6)-1)
+  let samples=0
+  for(let n=0;;n=Math.min(last,n+6)){
+   signal.throwIfAborted()
+   const done=reelWait(v,'seeked',signal)
+   v.currentTime=clamp(sourceAt(c,n/30)+.0001,0,Math.max(0,v.duration-.0001))
+   await done
+   const point=personFrame(v)
+   if(point)path.push({n,...point})
+   samples++
+   if(n===last)break
+  }
+  if(path.length>=2&&path.length>=samples*.75)c.focusPath=smoothFocus(path)
+  if(cut&&c.focusPath&&path.length===samples)c.cutout={...cutDefaults(),mode:'Person',under:false,soft:18}
+ }finally{v.removeAttribute('src');v.load()}
+}
+function reelAccentPoints(points){
+ return points.filter((_,j)=>j%4===0||j%4===3)
+}
