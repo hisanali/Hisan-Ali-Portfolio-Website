@@ -8,7 +8,7 @@
   const select = get('select');
   const dialog = get('dialog'), film = get('dialog video'), still = get('dialog img');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0, current = 0, resume = false, visible = true, playing = !reduced.matches;
+  let index = 0, current = 0, visible = true, playing = !reduced.matches;
   const asset = i => '/templates/vectenvo/' + cards[i].dataset.piece;
   const title = i => cards[i].querySelector('strong').textContent;
   const start = video => video.play().catch(() => {});
@@ -49,7 +49,6 @@
   function open(i, image = false, fromHero = false) {
     current = (i + cards.length) % cards.length;
     if (!dialog.open) {
-      resume = playing;
       hero.pause();
       dialog.showModal();
     }
@@ -77,7 +76,6 @@
     film.pause();
     film.removeAttribute('src');
     film.load();
-    playing = resume;
     update();
   };
   dialog.onclick = e => {if (e.target === dialog) dialog.close()};
