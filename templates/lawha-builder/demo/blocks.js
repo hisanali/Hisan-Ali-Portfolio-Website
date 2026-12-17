@@ -357,7 +357,7 @@
     },
     render: function (p, c, s) {
       if (isSlideshow(s.variant)) return heroSlideshow(p, c, s.variant);
-      var image = pic('pic', p.pic, 'hero-pic');
+      var image = pic('pic', p.pic, p.pic && p.pic.sample === 'orris' ? 'hero-pic is-orris' : 'hero-pic');
       if (s.variant === 'reveal') image = '<div class="hero-compare">' + comparePictures(p, true) +
         '<div class="compare-labels">' + t('span', 'left', p.left == null ? W('Before') : p.left, '', { plain: 1 }) +
         t('span', 'right', p.right == null ? W('After') : p.right, '', { plain: 1 }) + '</div></div>';

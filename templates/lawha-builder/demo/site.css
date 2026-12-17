@@ -863,23 +863,31 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
 @media(max-width:540px){ .v-panorama .h1 { font-size:18vw; } }
 
 /* Campaign keeps product photography separate from the copy on small screens. */
-.s-hero.v-campaign { background:#240306; color:#fff7e9; --fg:#fff7e9; --soft:#ffe4d6; --pop:#ffdaae; isolation:isolate; display:flex; flex-direction:column; justify-content:center; min-height:max(96svh,81vw); }
+.s-hero.v-campaign { background:#240306; color:#fff7e9; --fg:#fff7e9; --soft:#ffe4d6; --pop:#ffdaae; isolation:isolate; display:flex; flex-direction:column; justify-content:center; min-height:clamp(380px,48vw,640px); }
 .v-campaign .hero-in { display:block; position:static; }
 .v-campaign .hero-pic { position:absolute; inset:0; border-radius:0; aspect-ratio:auto; z-index:0; }
-.v-campaign .hero-pic::before { z-index:1; content:''; position:absolute; inset:0; background:linear-gradient(90deg,#18000480,transparent 60%); pointer-events:none; }
+.v-campaign .hero-pic img { width:55%; left:45%; mask-image:linear-gradient(90deg,transparent,#000 36%); }
+.v-campaign .hero-pic.is-orris img { width:min(48vw,640px); left:74%; margin-left:max(-24vw,-320px); object-fit:contain; mask-image:linear-gradient(90deg,transparent,#000 33%,#000 90%,transparent); }
+.v-campaign .hero-pic { background:#240306; }
+.v-campaign.pad-m { padding-block:clamp(36px,4vw,60px); }
+.v-campaign .hero-copy .row { margin-block:22px 10px; }
+.v-campaign .hero-pic::before { z-index:1; content:''; position:absolute; inset:0; background:linear-gradient(90deg,#240306 43%,transparent 66%); pointer-events:none; }
 .v-campaign :is(.hero-copy,.extra) { position:relative; z-index:1; }
 .v-campaign .hero-copy { max-width:49%; }
-.v-campaign .h1 { font-size:clamp(44px,12.6vw,190px); line-height:.94; letter-spacing:-.055em; overflow-wrap:anywhere; }
+.v-campaign .h1 { font-size:clamp(44px,8vw,110px); line-height:.94; letter-spacing:-.055em; overflow-wrap:anywhere; }
 .v-campaign .eyebrow { letter-spacing:.28em; color:var(--fg); }
 .v-campaign .lede { font-size:clamp(15px,1.7vw,24px); }
 .v-campaign .btn:not(.btn-ghost) { background:#fff7e9; border-color:transparent; color:#30070a; }
 .v-campaign .btn-ghost { color:#fff7e9; border-color:currentColor; }
 @media(max-width:680px) {
-  .s-hero.v-campaign { padding-top:123vw; padding-bottom:44px; min-height:100svh; justify-content:flex-start; text-align:center; }
-  .v-campaign .hero-pic { height:150vw; max-width:none; width:150vw; left:auto; right:0; }
-  .v-campaign .hero-pic::before { background:linear-gradient(transparent 60%,#240306 87%); }
+  .s-hero.v-campaign { padding-top:min(76vw,345px); padding-bottom:32px; min-height:0; justify-content:flex-start; text-align:center; }
+  .v-campaign .hero-pic { height:min(94vw,420px); }
+  .v-campaign .hero-pic img { width:100%; left:0; mask-image:none; }
+  .v-campaign .hero-pic.is-orris img { width:min(94vw,420px); left:50%; margin-left:max(-66vw,-295px); }
+  .v-campaign .hero-pic::before { background:linear-gradient(transparent 59%,#240306 86%),linear-gradient(90deg,transparent 60%,#240306 77%); }
+  .v-campaign .eyebrow { margin-bottom:10px; }
   .v-campaign .hero-copy { max-width:none; }
-  .v-campaign .h1 { font-size:15vw; }
+  .v-campaign .h1 { font-size:clamp(40px,12vw,68px); margin-bottom:12px; }
   .v-campaign .row { align-items:center; flex-direction:row; justify-content:center; gap:8px; }
   .v-campaign .row .btn { width:auto; padding-inline:14px; }
 }
