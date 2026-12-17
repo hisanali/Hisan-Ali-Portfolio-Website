@@ -97,3 +97,36 @@ body:has(.ve dialog[open]){overflow:hidden}
  .ve-palettes button{padding:10px 6px}
  .ve-gallery{padding-bottom:42px}
 }
+
+/* Keep the project reel and both ways to try Vectenvo within easy reach. */
+.ve-gallery,.ve-tour,.ve-pair{padding-block:clamp(24px,3vw,46px)}
+.ve-copy h2,.ve-head h2{font-size:clamp(27px,2.6vw,42px);margin:9px 0 14px}
+.ve-head{margin-bottom:16px}
+.ve-chapters button{padding:12px 0}
+.ve-pair{display:grid;grid-template-columns:1fr 1fr;gap:4vw}
+.ve-pair section{display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:0;min-width:0}
+.ve-pair .ve-copy{order:2;display:flex;flex-direction:column;align-items:flex-start;flex:1}
+.ve-pair h2,.ve-pair p{max-width:none}
+.ve-pair p{margin:0 0 16px;font-size:16px}
+.ve-pair .ve-palettes,.ve-pair a{margin-top:auto}
+.ve-pair img{width:100%;aspect-ratio:1350/880;object-fit:contain}
+.ve-landscape img{object-fit:cover}
+.ve-palettes{width:100%;gap:8px}
+.ve-palettes button{padding:7px 4px;gap:4px}
+.ve-palettes i{width:19px}
+@media(max-width:1120px){
+ .ve-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(138px,29%,192px);overflow-x:auto;scroll-snap-type:x proximity;padding:6px 0 12px;scrollbar-width:thin}
+ .ve-grid button{scroll-snap-align:start}
+ .ve-grid strong{font-size:17px}
+}
+@media(max-width:720px){
+ .ve-pair{grid-template-columns:1fr;gap:26px}
+ .ve-pair section{gap:14px}
+ .ve-grid{grid-auto-columns:42%}
+ .ve-pair .ve-copy small{display:none}
+ .ve-pair h2{margin:0 0 10px}
+ .ve-pair .ve-start{flex-direction:row;align-items:center;border-top:1px solid var(--line);padding-top:22px}
+ .ve-start img{width:36%}
+ .ve-start p{display:none}
+ .ve-start a{padding:10px 14px;font-size:14px}
+}

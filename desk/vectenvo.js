@@ -116,7 +116,7 @@
   const run = () => demo.play().catch(() => {});
   new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) demo.pause();
-    else if (!started && !motion.matches && !navigator.connection?.saveData) {
+    else if (started || (!motion.matches && !navigator.connection?.saveData)) {
       started = true;
       run();
     }
