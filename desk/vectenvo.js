@@ -101,3 +101,41 @@
   }
   update();
 })();
+
+(() => {
+  const demo = document.querySelector('.ve-demo video');
+  if (!demo) return;
+  const chapters = [...document.querySelectorAll('.ve-chapters button')];
+  const captions = {
+    bloom: 'Bloom · Tapered brush strokes',
+    layers: 'Nocturne · Grouping and positioning paths',
+    lettering: 'Hajar · Headline and caption typography'
+  };
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let started = false;
+  const run = () => demo.play().catch(() => {});
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) demo.pause();
+    else if (!started && !motion.matches && !navigator.connection?.saveData) {
+      started = true;
+      run();
+    }
+  }, {threshold: 0.35}).observe(demo);
+  for (const button of chapters) button.onclick = () => {
+    const key = button.dataset.demo;
+    for (const item of chapters) item.setAttribute('aria-pressed',String(button === item));
+    demo.poster = '/templates/vectenvo/' + key + '.jpg';
+    demo.src = '/templates/vectenvo/' + key + '.mp4';
+    demo.setAttribute('aria-label',button.querySelector('strong').textContent + ' in Vectenvo for Mac');
+    document.querySelector('.ve-demo figcaption').textContent = captions[key];
+    started = true;
+    run();
+  };
+  const image = document.querySelector('.ve-landscape img');
+  const palettes = [...document.querySelectorAll('.ve-palettes button')];
+  for (const button of palettes) button.onclick = () => {
+    for (const item of palettes) item.setAttribute('aria-pressed',String(button === item));
+    image.src = '/templates/vectenvo/' + button.dataset.palette + '.svg';
+    image.alt = 'Hajar mountain illustration in the ' + button.textContent + ' palette';
+  };
+})();

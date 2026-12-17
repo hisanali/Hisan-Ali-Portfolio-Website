@@ -1,5 +1,5 @@
 #main:has(.ve)::before{display:none}
-.ve{--accent:#ff9475;--line:#ffffff23;--quiet:#bdbac1;background:#0d0d10;color:#faf9fa;font:400 1rem/1.5 Geist,Arial,sans-serif;overflow:hidden;letter-spacing:-.015em}
+.ve{--accent:#ff9475;--quiet:var(--soft);background:var(--sheet);color:var(--ink);font:400 1rem/1.5 Geist,Arial,sans-serif;overflow:hidden;letter-spacing:-.015em}
 .ve *{box-sizing:border-box}
 .ve [hidden]{display:none!important}
 .ve-wrap{width:min(89%,1540px);margin:auto}
@@ -7,11 +7,13 @@
 .ve :is(h1,h2){font-family:"Funnel Display",Geist,Arial,sans-serif;line-height:1;font-weight:560;letter-spacing:-.06em}
 .ve :is(button,a,select){color:inherit;cursor:pointer;font:inherit;text-decoration:none;background:transparent;border:0;padding:0}
 .ve :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.ve-hero,.ve dialog{--line:#ffffff23;--quiet:#bdbac1;color:#faf9fa}
 .ve-hero{background:radial-gradient(ellipse at 80% 29%,#592b2c88,transparent 57%),radial-gradient(ellipse at 70% 85%,#232534,transparent 58%),#100f12;border-bottom:1px solid var(--line)}
 .ve-hero .ve-wrap{display:grid;grid-template-columns:37fr 59fr;gap:4%;align-items:center;padding:clamp(42px,4.15vw,76px) 0}
 .ve-brand,.ve-actions,.ve-actions a,.ve-switch,.ve-switch label,.ve-tabs,.ve-tabs button,.ve-head,.ve-top,.ve-bottom,.ve-bottom div{display:flex;align-items:center;gap:10px}
 .ve-brand,.ve small,.ve time,.ve output{font:500 12px/1.35 "Geist Mono",monospace;color:#cecbd0;letter-spacing:.05em}
 .ve-brand,.ve small{text-transform:uppercase}
+.ve small{color:var(--quiet)}
 .ve h1{font-size:clamp(4rem,7.4vw,8.4rem);margin:18px 0 24px;letter-spacing:-.078em}
 .ve-intro p{font-size:clamp(18px,1.45vw,25px);max-width:32ch;color:#cfccd1;line-height:1.48}
 .ve-actions{margin-top:32px;flex-wrap:wrap}
@@ -47,7 +49,7 @@
 .ve-cover time{right:10px;left:auto;background:#09090dd9;color:white;padding:4px 7px;border-radius:6px}
 .ve-grid strong,.ve-top strong{font-size:20px;letter-spacing:-.04em;display:block;margin-top:13px;font-weight:560}
 .ve-kind,.ve-bottom p{font-size:14px;color:var(--quiet)}
-.ve p.ve-note{color:#98949e;margin-top:36px;line-height:1.5}
+.ve p.ve-note{color:var(--quiet);margin-top:36px;line-height:1.5}
 .ve-grid button:hover i,.ve-top button:hover,.ve-bottom button:hover,.ve button.ve-expand:hover{background:var(--accent);color:#121215}
 .ve dialog{width:min(94vw,1280px,128dvh);max-height:96dvh;background:#141417;border:1px solid var(--line);border-radius:16px;color:white;padding:0;box-shadow:0 25px 110px #000b}
 .ve dialog::backdrop{background:#060609e6;backdrop-filter:blur(14px)}
@@ -60,3 +62,38 @@ body:has(.ve dialog[open]){overflow:hidden}
 @media(max-width:880px){.ve-hero .ve-wrap{grid-template-columns:1fr;gap:32px;padding-block:36px 18px}.ve-intro p{max-width:39ch}.ve h1{font-size:clamp(62px,13vw,86px);margin:12px 0 15px}.ve-head small{display:none}.ve-actions{margin-top:22px}}
 @media(max-width:580px){.ve-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 13px}.ve-brand img{width:31px;height:31px}.ve-intro p{font-size:17px}.ve-wrap{width:91%}.ve-tabs button{padding:7px 9px;font-size:12px;gap:4px}.ve-tabs svg{width:15px}.ve-switch select{font-size:15px;padding-right:19px}.ve-switch{gap:4px}.ve-switch label svg{right:0}.ve-cover i,.ve button.ve-expand{width:30px;height:30px}.ve-grid strong{font-size:18px}.ve-kind{font-size:12px}.ve-bottom{align-items:start;flex-direction:column}.ve h2{font-size:32px}.ve-credit{margin-top:12px}.ve-head{margin-bottom:20px}.ve-screen{border-radius:7px}}
 @media(max-width:366px){.ve-tabs svg{display:none}.ve-actions a{padding:11px 12px}}
+.ve-band{background:var(--sheet-2);border-block:1px solid var(--line)}
+.ve-tour,.ve-colors,.ve-start{display:grid;align-items:center;grid-template-columns:minmax(0,36fr) minmax(0,58fr);gap:6%;padding-block:clamp(52px,6vw,110px)}
+.ve-copy h2{margin:17px 0 26px;max-width:15ch}
+.ve-copy p,.ve-chapters button span span{font:400 clamp(16px,1.17vw,20px)/1.55 Geist,sans-serif;color:var(--quiet);letter-spacing:-.01em}
+.ve-copy p{max-width:40ch}
+.ve-chapters button{display:flex;width:100%;align-items:flex-start;gap:16px;text-align:left;border-top:1px solid var(--line);padding:19px 0;color:var(--quiet)}
+.ve-chapters strong{font-weight:550;font-size:clamp(18px,1.55vw,25px);line-height:1.2;letter-spacing:-.035em}
+.ve-chapters svg{width:23px;height:23px;flex:none;margin-top:2px}
+.ve-chapters button span span{display:none;margin-top:9px}
+.ve-chapters button[aria-pressed=true] span span{display:block}
+.ve-chapters button[aria-pressed=true],.ve-chapters button:hover{color:var(--ink)}
+.ve-chapters button[aria-pressed=true] svg{color:var(--tomato)}
+.ve-demo{margin:0}
+.ve-demo video,.ve-start img,.ve-landscape img{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 16px 46px #13172c21}
+.ve-demo video{aspect-ratio:1600/1002;background:#1d1d1e}
+.ve-demo figcaption{font:500 12px/1.5 'Geist Mono',monospace;margin-top:14px;color:var(--quiet)}
+.ve-colors{grid-template-columns:minmax(0,50fr) minmax(0,40fr);gap:10%}
+.ve-landscape img{box-shadow:none}
+.ve-palettes{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.ve-palettes button{display:grid;gap:8px;justify-items:center;font-size:14px;font-weight:550;border-radius:12px;border:1px solid var(--line);padding:12px;flex:1;max-width:126px}
+.ve-palettes button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ve-palettes span{display:flex}
+.ve-palettes i{width:clamp(19px,2vw,29px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px var(--sheet)}
+.ve-palettes i+i{margin-left:-7px}
+.ve-start a{display:inline-flex;gap:12px;align-items:center;background:var(--ink);color:var(--sheet);padding:13px 23px;border-radius:32px;font-weight:550;margin-top:26px}
+@media(max-width:900px){
+ .ve-tour,.ve-colors,.ve-start{grid-template-columns:1fr;gap:25px;padding-block:42px}
+ .ve-copy h2{max-width:none;margin:12px 0 20px}
+ .ve-copy p{max-width:58ch}
+ .ve-landscape{grid-row:2}
+ .ve-chapters button{padding:14px 0}
+ .ve-palettes{gap:8px;margin-top:20px}
+ .ve-palettes button{padding:10px 6px}
+ .ve-gallery{padding-bottom:42px}
+}

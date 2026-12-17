@@ -1068,6 +1068,51 @@ function vectenvoDetail() {
       </button>`).join('')}</div>
      <p class="ve-note">Recorded in Vectenvo for Mac. Automated edits assemble vector components, refine the layout and set the type.</p>
     </section>
+    <section class="ve-band">
+     <div class="ve-wrap ve-tour">
+      <div class="ve-copy">
+       <small>Inside Vectenvo for Mac</small>
+       <h2>From stroke to poster</h2>
+       <div class="ve-chapters" role="group" aria-label="Feature demonstrations">
+        <button data-demo="bloom" aria-pressed="true">
+         ${icon('M3 21l4-1L21 6l-3-3L4 17zM6 15l3 3')}
+         <span><strong>Draw with a brush</strong><span>Follow a stem into a curve. Taper the leaves and build up petals with overlapping strokes.</span></span>
+        </button>
+        <button data-demo="layers" aria-pressed="false">
+         ${icon('m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5')}
+         <span><strong>Arrange layers</strong><span>Group related paths, move them together and keep the fine details separate from the background.</span></span>
+        </button>
+        <button data-demo="lettering" aria-pressed="false">
+         ${icon('M4 8V4h16v4M12 4v16M8 20h8')}
+         <span><strong>Set the type</strong><span>Balance a bold headline with small captions. Adjust the font, size and spacing while the text stays editable.</span></span>
+        </button>
+       </div>
+      </div>
+      <figure class="ve-demo">
+       <video muted playsinline loop controls preload="none" poster="/templates/vectenvo/bloom.jpg" src="/templates/vectenvo/bloom.mp4" aria-label="Draw with a brush in Vectenvo for Mac"></video>
+       <figcaption>Bloom · Tapered brush strokes</figcaption>
+      </figure>
+     </div>
+    </section>
+    <section class="ve-wrap ve-colors">
+     <div class="ve-landscape"><img src="/templates/vectenvo/sunset.svg" width="816" height="660" alt="Detail of the Hajar mountain illustration at sunset" loading="lazy"></div>
+     <div class="ve-copy">
+      <small>Color study &nbsp; / &nbsp; Hajar</small>
+      <h2>One drawing.<br>Three skies.</h2>
+      <p>Switch palettes to see how color changes the depth of the mountains. In the web editor, choose an artwork swatch to replace that color across the whole illustration.</p>
+      <div class="ve-palettes" role="group" aria-label="Hajar color palette">
+       ${[['Sunset','#fe572a','#f29454','#713144','#171f37'],['Lagoon','#ffcf65','#46b4ac','#126578','#102a44'],['Dusk','#ffe4ba','#cf83b4','#613783','#1d194d']].map(([label,...colors],i)=>`<button data-palette="${label.toLowerCase()}" aria-pressed="${i===0}"><span>${colors.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${label}</button>`).join('')}
+      </div>
+     </div>
+    </section>
+    <section class="ve-band">
+     <div class="ve-wrap ve-start">
+      <div class="ve-copy"><small>Vectenvo on the web</small><h2>Start with a blank artboard</h2>
+      <p>Sketch freehand, combine shapes and add text. Save an SVG to keep the paths editable or export a PNG to share.</p>
+      <a href="/vectenvo/?art=blank">Start drawing ${icon('M5 19 19 5M6 5h13v13')}</a></div>
+      <img loading="lazy" src="/templates/vectenvo/web-editor.jpg" width="1350" height="880" alt="Vectenvo web editor with drawing tools and artwork colors">
+     </div>
+    </section>
     <dialog aria-label="Project screening">
      <div class="ve-top"><strong></strong><button aria-label="Close player">${icon('M5 5l14 14M19 5 5 19')}</button></div>
      <video playsinline controls></video><img hidden alt="">
