@@ -88,7 +88,7 @@ async function load(key){
  project.disabled=true;
  try{
   // Only load the six bundled artworks. No external SVG markup is accepted.
-  if(![...project.options].some(o=>o.value===key))key='nocturne';
+  if(![...project.options].some(o=>o.value===key))key='blank';
   let source='<svg xmlns="'+ns+'" width="900" height="1200" viewBox="0 0 900 1200"></svg>';
   if(key!=='blank'){
    const res=await fetch('/vectenvo/art/'+key+'.svg');
@@ -97,7 +97,10 @@ async function load(key){
   }
   historyBack.length=historyNext.length=0;
   mount(source);project.value=active=key;saved=snapshot();setTool('select');scale(1);
-  history.replaceState(null,'','?art='+key);
+  const url=new URL(location.href);
+  if(key==='blank')url.searchParams.delete('art');
+  else url.searchParams.set('art',key);
+  history.replaceState(null,'',url);
  }catch{
   project.value=active;$('hint').textContent='Could not load artwork. Choose another project.';
  }finally{project.disabled=false}
@@ -196,4 +199,4 @@ function exportArt(bitmap){
  image.src=url;
 }
 $('save').onclick=()=>exportArt(false);$('png').onclick=()=>exportArt(true);
-load(new URLSearchParams(location.search).get('art')||'nocturne');
+load(new URLSearchParams(location.search).get('art')||'blank');

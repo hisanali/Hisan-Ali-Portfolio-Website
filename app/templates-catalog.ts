@@ -945,7 +945,7 @@ function card(template: Template, index: number) {
     <div class="tp-card-txt"><small class="d-mono">App · Website builder · Free</small>
       <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/templates/lawha-builder/icons/icon-64.png" alt="" width="32" height="32"><a href="/templates/lawha-builder/" translate="no">Webenvo</a></h3><a class="tp-more" href="/templates/lawha-builder/">Details</a></div>
       <p>${esc(template.line)}</p><span class="tp-tags"><i>Drag &amp; drop</i><i>Arabic</i><i>HTML export</i></span></div>
-    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-sm" style="background:#404dec;color:white" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div></article>`;
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div></article>`;
   return `<article class="tp-card" data-type="${template.type}" data-business="${template.business}" data-style="${template.style}" style="--tone:${template.tone};--tink:${template.ink}">`
     + `<a class="tp-card-img" href="/templates/${template.slug}/" tabindex="-1" aria-hidden="true">${preview(template, '(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px', index > 1)}</a>`
     + `<div class="tp-card-txt"><small class="d-mono">${template.type === 'website' ? '' : `${types.find(([key]) => key === template.type)?.[1].replace(/s$/, '')} · `}${esc(template.kind)} · ${esc(template.look)}</small><h3><a href="/templates/${template.slug}/">${esc(template.name)}</a></h3><p>${esc(template.line)}</p>`
@@ -1045,7 +1045,7 @@ function vectenvoDetail() {
       <div class="ve-brand"><img width="40" height="40" src="/vectenvo/icon.png" alt="">Vector design · macOS &amp; web</div>
       <h1 translate="no">Vectenvo</h1>
       <p>Watch posters and illustrations take shape in Vectenvo for Mac, one layer at a time.</p>
-      <div class="ve-actions"><a href="/vectenvo/">Open web editor ${icon('M5 19 19 5M6 5h13v13')}</a><a href="/vectenvo/index.html?install=1">${installIcon} Install web app</a></div>
+      <div class="ve-actions"><a href="/vectenvo/">Open web editor ${icon('M5 19 19 5M6 5h13v13')}</a><a href="/vectenvo/?install=1">${installIcon} Install web app</a></div>
       <div class="ve-credit">Free to use · By <a href="/">Hisan Ali</a></div>
      </div>
      <div class="ve-feature">
@@ -1127,7 +1127,7 @@ function vectenvoCard() {
     <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/vectenvo/icon.png" width="32" height="32" alt=""><a href="/templates/vectenvo/" translate="no">Vectenvo</a></h3><a class="tp-more" href="/templates/vectenvo/">Details</a></div>
     <p>Draw, set type and recolor layered vector artwork. Export an editable SVG or a PNG.</p>
     <span class="tp-tags"><i>Drawing</i><i>Posters</i><i>SVG</i></span></div>
-    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/vectenvo/">Open Vectenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="/vectenvo/index.html?install=1">${installIcon} Install app</a></div>
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/vectenvo/">Open Vectenvo ${out}</a><a class="tp-more" href="/vectenvo/?install=1">${installIcon} Install app</a></div>
   </article>`;
 }
 function studioCard() {
@@ -1138,7 +1138,7 @@ function studioCard() {
       <p>Find the highlights, cut to the beat and fine-tune each shot on a multitrack timeline.</p>
       <span class="tp-tags"><i>Smart Reel</i><i>Color</i><i>Captions</i></span>
     </div>
-    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/studio/">Open Cinenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="/studio/?install=1">${installIcon} Install app</a></div>
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/studio/">Open Cinenvo ${out}</a><a class="tp-more" href="/studio/?install=1">${installIcon} Install app</a></div>
   </article>`;
 }
 function pixenvoCard() {
@@ -1146,7 +1146,7 @@ function pixenvoCard() {
     + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/pixenvo-hero.webp?v=teal1" srcset="/desk/img/pixenvo-hero-480.webp?v=teal1 480w, /desk/img/pixenvo-hero.webp?v=teal1 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
     + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/pixenvo/icons/icon-64.png?v=teal1" alt="" width="32" height="32" decoding="async"><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div><p>${esc(pixenvo.line)}</p>`
     + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
-    + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
+    + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="tp-more" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
 }
 function pixenvoDetail() {
   return `<section class="pv">
