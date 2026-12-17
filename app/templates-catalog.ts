@@ -1088,23 +1088,49 @@ function filterRow() {
 }
 
 function webenvoDetail() {
+  const tour = '/templates/lawha-builder/tour/';
+  const examples = [
+    ['product', 'Volt', 'Product launch'],
+    ['estate', 'Casa Sol', 'Architecture'],
+    ['kinetic', 'Kinetic Press', 'Print studio']
+  ];
   return `<section class="wv">
     <div class="wv-shell">
       <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="52" height="52" alt="">Free website builder</div>
       <h1 translate="no">Webenvo</h1>
-      <p>Build your website right on the page. Drag in sections, edit the words and take the finished code with you.</p>
+      <p>Build a website in your browser. Arrange sections, edit directly on the page and download the finished code.</p>
       <a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a>
-      <small>Runs in your browser · No sign-up</small></header>
+      <small>No sign-up required · By Hisan Ali</small></header>
       <div class="wv-tour">
-        <input type="radio" name="wv-view" id="wv-edit" checked><label for="wv-edit">Editor</label>
-        <input type="radio" name="wv-view" id="wv-phone"><label for="wv-phone">Phone preview</label>
-        <div class="wv-screen"><img class="wv-editor" src="/desk/img/webenvo-app.webp" width="1440" height="885" alt="Webenvo editing the Volt running shoe page with the section library and layout controls"><img class="wv-mobile" src="/desk/img/webenvo-phone.webp" width="390" height="844" alt="The same homepage on a phone"></div>
+        <input type="radio" name="wv-view" id="wv-build" checked><label for="wv-build">Watch the build</label>
+        <input type="radio" name="wv-view" id="wv-edit"><label for="wv-edit">Editor</label>
+        <input type="radio" name="wv-view" id="wv-phone"><label for="wv-phone">Phone</label>
+        <div class="wv-screen">
+          <video aria-label="Building the Volt homepage in Webenvo" aria-describedby="wv-summary" controls muted playsinline preload="metadata" poster="/desk/img/webenvo-app.webp" src="${tour}build.mp4"></video>
+          <img class="wv-editor" src="/desk/img/webenvo-app.webp" width="1440" height="885" alt="Volt in the Webenvo editor">
+          <img class="wv-mobile" src="/desk/img/webenvo-phone.webp" width="390" height="844" alt="Volt on a phone">
+        </div>
+        <div class="wv-chapters" aria-label="Jump to a step">
+          <button data-time="0">01 Add a hero</button><button data-time="4.2">02 Edit text</button><button data-time="8.3">03 Change colour</button><button data-time="11.8">04 Preview</button>
+        </div>
+        <span class="wv-sr" id="wv-summary">Start with the plus button, choose Product, type Volt Runner on the canvas, select a dark background in Design, then switch to phone view and open Preview.</span>
       </div>
     </div>
-    <div class="wv-steps"><div><b>01 / Compose</b><h2>Start with a section</h2><p>Choose a template or press + on a blank page. Add a slideshow, gallery, client logos or an enquiry form.</p></div>
-    <div><b>02 / Design</b><h2>Make it yours</h2><p>Set colours and type, upload a favicon and preview each page at three screen sizes. Switch to right-to-left layouts for Arabic.</p></div>
-    <div><b>03 / Share</b><h2>Take it online</h2><p>Send a preview link for feedback. Download the HTML, CSS, JavaScript and images with a guide to hosting on GitHub Pages.</p></div></div>
-    <div class="wv-end"><h2>Ready to build?</h2><a class="wv-open" href="/templates/lawha-builder/demo/">Start a website ${out}</a></div>
+    <div class="wv-work">
+      <div class="wv-line"><h2>Made in Webenvo</h2><div class="wv-devices" role="group" aria-label="Example screen size"><button aria-pressed="true">Desktop</button><button aria-pressed="false" data-phone>Phone</button></div></div>
+      <div class="wv-grid">${examples.map(([id, name, category]) => `<button class="wv-card" data-name="${name}" aria-label="Enlarge ${name} preview">
+        <span class="wv-frame"><img src="${tour}${id}1240.webp" loading="lazy" width="1240" height="880" alt=""><img src="${tour}${id}390.webp" loading="lazy" width="390" height="844" alt=""></span>
+        <span class="wv-line"><strong translate="no">${name}</strong> ${out}</span><span class="wv-kind">${category}</span>
+      </button>`).join('')}</div>
+      <dialog aria-labelledby="wv-name"><div class="wv-line"><strong id="wv-name" translate="no"></strong><form method="dialog"><button aria-label="Close preview">×</button></form></div><img alt=""></dialog>
+    </div>
+    <div class="wv-export">
+      <div><b>Source code</b><h2>Take your site with you</h2>
+      <p>Choose Finish, then Download source code. Unzip the folder and open index.html to see your site. The included guide walks you through publishing with GitHub Pages.</p>
+      <a class="wv-open" href="${tour}volt.zip" download>Download Volt sample ↓</a><small>ZIP · One-page example with images</small></div>
+      <div class="wv-files"><strong>volt.zip</strong>${[['index.html','Page'],['css/','Layout and theme'],['site.js','Interactions'],['images/','Product photo'],['README.txt','Hosting guide']].map(([file,label])=>`<div class="wv-line"><code>${file}</code><span>${label}</span></div>`).join('')}</div>
+    </div>
+    <div class="wv-end"><div><h2>Start with a blank page</h2><p>Press + to add your first section, or choose a template.</p></div><a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div>
   </section>`;
 }
 
