@@ -203,7 +203,7 @@ function initCanvas() {
     'wheel',
     (e) => {
       e.preventDefault();
-      if (drag || $('inlineText')) return;
+      if (drag || strokeGesture || $('inlineText')) return;
       const wheel =
         e.deltaMode !== 0 || (!e.deltaX && Math.abs(e.deltaY) >= 100 && Number.isInteger(e.deltaY / 100));
       if (e.ctrlKey || e.metaKey || e.altKey || wheel)
@@ -246,7 +246,7 @@ function initCanvas() {
       if (e.pointerType === 'touch') {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (touches.size >= 2) {
-          if (drag) paper.onpointercancel();
+          if (drag || strokeGesture) paper.onpointercancel();
           hand = null;
           if (gesture) gesture.cancel();
           gesture = null;

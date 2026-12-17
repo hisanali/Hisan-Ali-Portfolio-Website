@@ -76,7 +76,7 @@ function refresh() {
   }
 }
 function mount(source) {
-  pathState = null;
+  pathState = editing = previewPoint = strokeGesture = null;
   if (source.startsWith('{')) {
     const data = JSON.parse(source);
     sheetData = data.sheetData;
@@ -95,7 +95,7 @@ function mount(source) {
   refresh();
 }
 function undo(from, to) {
-  if (!from.length || drag) return;
+  if (!from.length || drag || strokeGesture) return;
   to.push({ source: snapshot(), index: boardIndex });
   const state = from.pop(),
     prior = JSON.stringify(sheetData.boards);
@@ -107,12 +107,18 @@ $('undo').onclick = () => undo(historyBack, historyNext);
 $('redo').onclick = () => undo(historyNext, historyBack);
 function setTool(name) {
   queueMicrotask(() => window.syncWorkspace?.());
-  if (name !== 'nib') finishPath();
+  if (name !== tool) finishPath();
+  const keep = pathTools.includes(name) && selected && readShape(selected);
+  if (keep && editing?.node !== selected) {
+    const parts = parseShape(selected);
+    editing = parts ? { parts, node: selected, chosen: new Set() } : null;
+  }
+  if (!keep) editing = null;
   const wasBoard = tool === 'artboards';
   tool = name;
   if (name === 'artboards' && !small.matches) showPanel('artboards');
   if (wasBoard || name === 'artboards') schedulePaint();
-  if (name !== 'select') select(null);
+  if (name !== 'select' && !keep) select(null);
   document
     .querySelectorAll('[data-tool]')
     .forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === name));
@@ -169,55 +175,6 @@ window.onbeforeunload = (e) => {
     e.returnValue = true;
   }
 };
-// Each pen gesture commits one anchor and optional symmetric handles.
-let pathState = null;
-function finishPath() {
-  if (pathState?.count === 1) pathState.node.remove();
-  pathState = null;
-}
-function startPath(e, p, before) {
-  if (!pathState) {
-    const node = document.createElementNS(ns, 'path');
-    attrs(node, {
-      fill: 'none',
-      stroke: $('stroke').value,
-      'stroke-width': +$('weight').value || 3,
-      d: 'M' + [p.x, p.y],
-    });
-    svg.append(node);
-    pathState = { node, first: p, last: p, out: p, count: 0, before };
-  }
-  const state = pathState;
-  if (state.count > 1 && Math.hypot(state.first.x - p.x, state.first.y - p.y) < 12) {
-    state.node.setAttribute('d', state.node.getAttribute('d') + 'Z');
-    const node = state.node;
-    finishPath();
-    setTool('select');
-    select(node);
-    remember(before);
-    return;
-  }
-  drag = { id: e.pointerId, node: state.node, before, p, mode: 'nib', base: state.node.getAttribute('d') };
-  paper.setPointerCapture(e.pointerId);
-  updatePath(p);
-}
-function updatePath(q) {
-  const { node, p, base } = drag;
-  pathState.next = p;
-  pathState.handle = q;
-  if (!pathState.count) return;
-  node.setAttribute(
-    'd',
-    base + ' C' + [pathState.out.x, pathState.out.y, 2 * p.x - q.x, 2 * p.y - q.y, p.x, p.y],
-  );
-}
-function commitPoint(before) {
-  const state = pathState;
-  state.count++;
-  state.last = state.next;
-  state.out = state.handle;
-  if (state.count > 1) remember(state.count === 2 ? state.before : before);
-}
 function point(e) {
   return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
@@ -225,7 +182,7 @@ function attrs(n, values) {
   for (const [k, v] of Object.entries(values)) n.setAttribute(k, v);
 }
 paper.onpointerdown = (e) => {
-  if (!svg || drag || e.button !== 0) return;
+  if (!svg || drag || strokeGesture || e.button !== 0) return;
   const p = point(e),
     before = snapshot();
   let node = e.target;
@@ -235,7 +192,8 @@ paper.onpointerdown = (e) => {
     editText(node.closest('text'));
     return;
   }
-  if (tool === 'nib') {
+  if ((pathTools.includes(tool) || (tool === 'pen' && e.altKey)) && directDown(e, before)) return;
+  if (tool === 'nib' || tool === 'curvature') {
     startPath(e, p, before);
     return;
   }
@@ -316,6 +274,7 @@ paper.onpointerdown = (e) => {
   const parent = node.parentNode.getScreenCTM().inverse();
   drag = {
     id: e.pointerId,
+    raw: [{ x: p.x, y: p.y, pressure: e.pointerType === 'pen' ? e.pressure : null }],
     node,
     p,
     before,
@@ -327,17 +286,23 @@ paper.onpointerdown = (e) => {
   paper.setPointerCapture(e.pointerId);
 };
 paper.onpointermove = (e) => {
+  if (strokeGesture?.id === e.pointerId) {
+    strokeGesture.move(e);
+    return;
+  }
+  if (pathState && !drag && !space) {
+    previewPoint = mapPoint(pathState.node.getScreenCTM().inverse(), xy(e.clientX, e.clientY));
+    drawNodes();
+    return;
+  }
   if (!drag || drag.id !== e.pointerId) return;
   const { node, p, origin, parent, base, mode } = drag,
     q = point(e);
   const w = Math.abs(q.x - p.x),
     h = Math.abs(q.y - p.y);
-  if (!drag.moved && w + h < 3) return;
+  if (!drag.moved && (w + h) * camera.k < 2) return;
   drag.moved = true;
-  if (mode === 'nib') {
-    updatePath(q);
-    return;
-  }
+
   if (['rotate', 'scale', 'shear', 'reflect', 'width'].includes(mode)) {
     const box = node.getBBox(),
       x = box.x + box.width / 2,
@@ -365,9 +330,10 @@ paper.onpointermove = (e) => {
       'transform',
       'translate(' + (end.x - origin.x) + ' ' + (end.y - origin.y) + ') ' + base,
     );
-  } else if (mode === 'pen' || mode === 'brush')
-    node.setAttribute('d', node.getAttribute('d') + 'L' + q.x.toFixed(1) + ' ' + q.y.toFixed(1));
-  else if (mode === 'line') attrs(node, { x2: q.x, y2: q.y });
+  } else if (mode === 'pen' || mode === 'brush') {
+    drag.raw.push({ x: q.x, y: q.y, pressure: e.pointerType === 'pen' ? e.pressure : null });
+    node.setAttribute('d', node.getAttribute('d') + 'L' + coord(q));
+  } else if (mode === 'line') attrs(node, { x2: q.x, y2: q.y });
   else if (['polygon', 'triangle', 'star'].includes(mode)) {
     const count = mode === 'star' ? 10 : mode === 'triangle' ? 3 : 6;
     const radius = Math.hypot(q.x - p.x, q.y - p.y);
@@ -382,13 +348,16 @@ paper.onpointermove = (e) => {
   else attrs(node, { cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2, rx: w / 2, ry: h / 2 });
 };
 paper.onpointerup = (e) => {
-  if (!drag || drag.id !== e.pointerId) return;
-  const { node, before, mode, moved } = drag;
-  drag = null;
-  if (mode === 'nib') {
-    commitPoint(before);
+  if (strokeGesture?.id === e.pointerId) {
+    const g = strokeGesture;
+    strokeGesture = null;
+    g.done();
     return;
   }
+  if (!drag || drag.id !== e.pointerId) return;
+  const { node, before, mode, moved, raw } = drag;
+  drag = null;
+  if (mode === 'pen' || mode === 'brush') finishFreehand(node, raw, mode === 'brush');
   if (!moved && mode !== 'select') {
     if (['rect', 'ellipse', 'round', 'polygon', 'triangle', 'star', 'line', 'pen', 'brush'].includes(mode))
       node.remove();
@@ -401,6 +370,10 @@ paper.onpointerup = (e) => {
   remember(before);
 };
 paper.onpointercancel = () => {
+  if (strokeGesture) {
+    mount(strokeGesture.before);
+    return;
+  }
   if (drag) {
     mount(drag.before);
     drag = null;
@@ -435,7 +408,14 @@ $('remove').onclick = () =>
     select(null);
   });
 document.onkeydown = (e) => {
-  if ($('modal').open || e.defaultPrevented || ['INPUT', 'SELECT'].includes(e.target.tagName) || drag) return;
+  if (
+    strokeGesture ||
+    $('modal').open ||
+    e.defaultPrevented ||
+    ['INPUT', 'SELECT'].includes(e.target.tagName) ||
+    drag
+  )
+    return;
   const k = e.key.toLowerCase();
   if (k === 'enter' && pathState) {
     const n = pathState.node;

@@ -4,6 +4,12 @@ const desk = $('desk'),
   popup = $('popup'),
   page = document.body;
 const paths = {
+  addPoint: 'M3 21L6 11L15 7L18 10L14 19Z M3 21L11 14 M2 5H10M6 1V9',
+  removePoint: 'M3 21L6 11L15 7L18 10L14 19Z M3 21L11 14 M2 5H10',
+  convert: 'M2 20L12 3L22 20',
+  curvature: 'M2 20C14 20 8 4 22 4M2 18V22M20 2V6M10 10H14V14H10Z',
+  reshape: 'M2 19Q10 -6 22 14M2 17V21M20 14H23M10 5H14V9H10Z',
+  smooth: 'M1 14C7 -7 17 31 23 10M3 19L19 3',
   undo: 'M9 4L3 10L9 16M4 10H14Q21 10 21 17V20',
   redo: 'M15 4L21 10L15 16M20 10H10Q3 10 3 17V20',
   direct: 'M5 2L19 15L12 14L9 20Z M14 15L18 22',
@@ -98,6 +104,12 @@ function dialog(title, ...nodes) {
 }
 $('close').onclick = () => modal.close();
 const toolInfo = {
+  addPoint: ['Add Anchor', '+'],
+  removePoint: ['Remove Anchor', '-'],
+  convert: ['Convert Anchor', '⇧C'],
+  curvature: ['Curvature', '~'],
+  reshape: ['Reshape Curve', '⇧B'],
+  smooth: ['Smooth', '⇧N'],
   artboards: ['Artboard', '⇧O'],
   direct: ['Direct Selection', 'A'],
   nib: ['Pen', 'P'],
@@ -127,8 +139,8 @@ const groups = [
   ['select'],
   ['direct'],
   ['move'],
-  ['pen'],
-  ['nib'],
+  ['pen', 'smooth'],
+  ['nib', 'addPoint', 'removePoint', 'convert'],
   ['line'],
   ['text'],
   ['rect', 'round', 'ellipse', 'polygon', 'star', 'triangle'],
@@ -142,6 +154,8 @@ const groups = [
   ['artboards'],
   ['hand'],
   ['zoom'],
+  ['curvature'],
+  ['reshape'],
 ];
 const slots = [];
 function toolMenu(keys) {
@@ -352,7 +366,7 @@ function switchDoc(index) {
   history.replaceState(null, '', url);
 }
 async function openDoc(key = 'blank') {
-  if (project.disabled || drag) return;
+  if (project.disabled || drag || strokeGesture) return;
   finishPath();
   modal.close();
   storeDoc();
@@ -601,7 +615,7 @@ function renderList() {
 }
 function drawHandles() {
   const box = $('handles');
-  box.hidden = !selected || !selected.isConnected;
+  box.hidden = !selected || !selected.isConnected || !!activeEdit();
   if (box.hidden) return;
   const r = selected.getBoundingClientRect(),
     base = desk.getBoundingClientRect();
@@ -666,6 +680,7 @@ for (const [x, y] of [
   };
 }
 function rulers() {
+  drawNodes();
   drawHandles();
   if (!svg || page.classList.contains('no-rulers')) return;
   const r = paper.getBoundingClientRect(),
@@ -834,7 +849,14 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') popup.hidden = true;
-  if (modal.open || drag || ['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  if (
+    e.defaultPrevented ||
+    strokeGesture ||
+    modal.open ||
+    drag ||
+    ['INPUT', 'SELECT'].includes(e.target.tagName)
+  )
+    return;
   const k = e.key.toLowerCase();
   if (e.metaKey || e.ctrlKey) {
     const run = {
@@ -990,6 +1012,7 @@ function syncWorkspace() {
   drawHandles();
   $('hint').textContent =
     tool === 'nib' ? 'Pen · Click for corners, drag for curves, Enter to finish' : toolInfo[tool][0];
+  drawingControls();
   paper.style.cursor =
     tool === 'hand'
       ? 'grab'
