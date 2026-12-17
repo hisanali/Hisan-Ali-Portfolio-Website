@@ -1052,3 +1052,86 @@ body > .journey-privacy:has(.jp-panel:not([hidden])) {
     display: none;
   }
 }
+#marquee {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid #4e9aff;
+  background: #408aff1a;
+}
+#pivot {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border: 2px solid #278cff;
+  box-shadow: 0 0 0 1px white;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+}
+#paper:has([data-selected='']) [data-selected] {
+  outline: 1px solid #4389ff;
+  outline-offset: 0;
+}
+#paper:has([data-selected='']) [data-selected='key'] {
+  outline-width: 2px;
+}
+#distribute,
+#spacing {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+#distribute button,
+#spacing button {
+  flex: 1;
+  padding: 3px;
+}
+#distribute svg {
+  width: 16px;
+  height: 16px;
+}
+#distribute button:nth-child(n + 4) svg {
+  transform: rotate(90deg);
+}
+#transform .fields {
+  margin-bottom: 7px;
+}
+#transform button + button {
+  margin-left: 6px;
+}
+#alignTarget {
+  background: #3a3a3a;
+}
+.pathButtons,
+#precise {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pathButtons output,
+#precise output,
+#precise select {
+  grid-column: 1/-1;
+  color: #ffcdab;
+}
+#precise select {
+  background: #303030;
+  color: white;
+}
+#precise label {
+  justify-content: space-between;
+}
+#precise label input {
+  width: 52%;
+}
+#precise input[type='checkbox'] {
+  width: auto;
+}
+#precise [type='submit'] {
+  background: #2467cb;
+}
+@media (max-width: 480px) {
+  #precise {
+    grid-template-columns: 1fr;
+  }
+}

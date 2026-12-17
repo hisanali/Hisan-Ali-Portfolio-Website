@@ -91,9 +91,11 @@ html[data-theme="dark"] .tp-filter button[aria-pressed="true"] i { background: r
   background:var(--launch); color:var(--launch-ink,white); border:1px solid transparent;
 }
 .tp-card .tp-pxv-foot a.d-btn:first-child:hover { background:var(--launch-hover); }
-.tp-pxv-foot .tp-more { white-space:nowrap; padding-block:8px; }
-.tp-pxv-foot .tp-more:hover { text-decoration:underline; }
-@container (max-width: 265px) {
+.tp-card-foot.tp-pxv-foot .tp-more { white-space:nowrap; padding:8px 12px; color:var(--ink); font-size:13px; font-weight:600; background:var(--sheet); border:1px solid var(--line); border-radius:10px; box-shadow:0 3px 0 var(--line); transition:background .16s, transform .16s; }
+.tp-card-foot.tp-pxv-foot .tp-more:hover { background:var(--well);transform:translateY(-1px) }
+.tp-card-foot.tp-pxv-foot .tp-more:active { transform:translateY(2px);box-shadow:none }
+@container (max-width: 285px) {
+  .tp-card-foot.tp-pxv-foot .tp-more { padding-inline:7px; font-size:12px; }
   .tp-pxv-foot .d-btn, .tp-pxv-foot .tp-more { font-size:12px; gap:4px; }
   .tp-pxv-foot .d-btn { padding-inline:8px; }
 }

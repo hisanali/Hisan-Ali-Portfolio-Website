@@ -21,11 +21,13 @@ function remember(before, index = boardIndex) {
   historyNext.length = 0;
   refresh();
 }
-function select(node) {
+function select(node, list = node ? [node] : []) {
   queueMicrotask(() => window.syncWorkspace?.());
-  selected?.removeAttribute('data-selected');
+  if (picked.length !== list.length || picked.some((n) => !list.includes(n))) customPivot = null;
+  for (const n of picked) n.removeAttribute('data-selected');
+  picked = list;
   selected = node;
-  node?.setAttribute('data-selected', '');
+  for (const n of picked) n.setAttribute('data-selected', n === node ? 'key' : '');
   $('what').textContent = node ? node.localName.toUpperCase() : 'Artboard · 900 × 1200';
   for (const id of ['remove', 'front', 'back']) $(id).disabled = !node;
   const type = node?.localName === 'text';
@@ -69,7 +71,7 @@ function refresh() {
           .querySelectorAll('[' + attr + '="' + color + '"]')
           .forEach((n) => n.setAttribute(attr, input.value));
       }
-      select(selected);
+      setPicked(picked, selected);
       remember(before);
     };
     $('swatches').append(input);
@@ -118,7 +120,8 @@ function setTool(name) {
   tool = name;
   if (name === 'artboards' && !small.matches) showPanel('artboards');
   if (wasBoard || name === 'artboards') schedulePaint();
-  if (name !== 'select' && !keep) select(null);
+  if (!transformTools.includes(name) && !keep) select(null);
+  else if (keep && picked.length > 1) select(selected);
   document
     .querySelectorAll('[data-tool]')
     .forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === name));
@@ -182,12 +185,13 @@ function attrs(n, values) {
   for (const [k, v] of Object.entries(values)) n.setAttribute(k, v);
 }
 paper.onpointerdown = (e) => {
-  if (!svg || drag || strokeGesture || e.button !== 0) return;
+  if (!svg || selectionDrag || drag || strokeGesture || e.button !== 0) return;
   const p = point(e),
     before = snapshot();
   let node = e.target;
   const hit = boardAt(p);
-  if (hit >= 0 && hit !== boardIndex) activateBoard(hit, false);
+  if (hit >= 0 && hit !== boardIndex && !e.shiftKey) activateBoard(hit, false);
+  if (selectionDown(e, node, before)) return;
   if (tool === 'text' && node.closest('text')) {
     editText(node.closest('text'));
     return;
@@ -286,6 +290,10 @@ paper.onpointerdown = (e) => {
   paper.setPointerCapture(e.pointerId);
 };
 paper.onpointermove = (e) => {
+  if (selectionDrag?.id === e.pointerId) {
+    selectionDrag.move(e);
+    return;
+  }
   if (strokeGesture?.id === e.pointerId) {
     strokeGesture.move(e);
     return;
@@ -348,6 +356,12 @@ paper.onpointermove = (e) => {
   else attrs(node, { cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2, rx: w / 2, ry: h / 2 });
 };
 paper.onpointerup = (e) => {
+  if (selectionDrag?.id === e.pointerId) {
+    const g = selectionDrag;
+    selectionDrag = null;
+    g.done();
+    return;
+  }
   if (strokeGesture?.id === e.pointerId) {
     const g = strokeGesture;
     strokeGesture = null;
@@ -370,6 +384,13 @@ paper.onpointerup = (e) => {
   remember(before);
 };
 paper.onpointercancel = () => {
+  if (selectionDrag) {
+    $('marquee').hidden = true;
+    const g = selectionDrag;
+    selectionDrag = null;
+    mount(g.before);
+    return;
+  }
   if (strokeGesture) {
     mount(strokeGesture.before);
     return;
@@ -382,8 +403,9 @@ paper.onpointercancel = () => {
 function edit(change) {
   if (!selected) return;
   const before = snapshot();
-  change(selected);
-  select(selected);
+  const list = picked.slice();
+  for (const n of list) change(n);
+  if (selected) setPicked(list, selected);
   remember(before);
 }
 for (const id of ['fill', 'stroke', 'weight', 'copy', 'size']) {
@@ -400,8 +422,8 @@ for (const id of ['fill', 'stroke', 'weight', 'copy', 'size']) {
         n.setAttribute('stroke', $('stroke').value);
     });
 }
-$('front').onclick = () => edit((n) => n.parentNode.append(n));
-$('back').onclick = () => edit((n) => n.parentNode.prepend(n));
+$('front').onclick = () => stackSelection(true);
+$('back').onclick = () => stackSelection(false);
 $('remove').onclick = () =>
   edit((n) => {
     n.remove();
@@ -409,6 +431,7 @@ $('remove').onclick = () =>
   });
 document.onkeydown = (e) => {
   if (
+    selectionDrag ||
     strokeGesture ||
     $('modal').open ||
     e.defaultPrevented ||

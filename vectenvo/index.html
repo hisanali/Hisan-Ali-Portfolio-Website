@@ -10,8 +10,8 @@
     />
     <link rel="canonical" href="https://hisanali.com/vectenvo/" />
     <link rel="icon" href="/vectenvo/icon.png" />
-    <link rel="stylesheet" href="/vectenvo/editor.css?v=6" />
-    <script defer src="/vectenvo/editor.js?v=5"></script>
+    <link rel="stylesheet" href="/vectenvo/editor.css?v=7" />
+    <script defer src="/vectenvo/editor.js?v=7"></script>
     <link rel="manifest" href="/vectenvo/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/vectenvo/icon-192.png" />
     <script defer src="/vectenvo/install.js?v=2"></script>
@@ -23,9 +23,12 @@
       content="Open an illustrated poster, change its palette and export an editable SVG, right in your browser."
     />
     <script defer src="/vectenvo/svgpath.js"></script>
-    <script defer src="/vectenvo/drawing.js?v=5"></script>
-    <script defer src="/vectenvo/canvas.js?v=5"></script>
-    <script defer src="/vectenvo/workspace.js?v=5"></script>
+    <script defer src="/vectenvo/drawing.js?v=7"></script>
+    <script defer src="/vectenvo/canvas.js?v=7"></script>
+    <script defer src="/vectenvo/paper-core.js"></script>
+    <script defer src="/vectenvo/pathfinder.js?v=7"></script>
+    <script defer src="/vectenvo/selection.js?v=7"></script>
+    <script defer src="/vectenvo/workspace.js?v=7"></script>
   </head>
   <body>
     <header>
@@ -73,6 +76,8 @@
             <div id="sheets"></div>
             <div id="paper"></div>
             <svg id="nodes" aria-hidden="true"></svg>
+            <div id="marquee" hidden></div>
+            <div id="pivot" hidden></div>
             <div id="handles" hidden></div>
           </section>
 
@@ -97,9 +102,24 @@
 
             <label>Opacity<input type="range" id="alpha" min="0" max="100" value="100" /></label>
             <div id="alignSection">
-              <h2>Align to Artboard</h2>
+              <h2>
+                <label
+                  >Align to
+                  <select id="alignTarget">
+                    <option>Selection</option>
+                    <option>Artboard</option>
+                    <option>Key Object</option>
+                  </select></label
+                >
+              </h2>
               <div id="align"></div>
+              <div id="distribution" hidden>
+                <div id="distribute"></div>
+                <label id="gapLabel">Spacing (px)<input type="number" id="gap" value="12" /></label>
+                <div id="spacing"></div>
+              </div>
             </div>
+            <div id="pathPanel" hidden><h2>Pathfinder</h2></div>
             <h2>Quick Actions</h2>
             <div id="quick"></div>
             <div class="arrange">

@@ -4,6 +4,7 @@ const desk = $('desk'),
   popup = $('popup'),
   page = document.body;
 const paths = {
+  free: 'M4 4H20V20H4Z M2 2H6V6H2Z M18 2H22V6H18Z M2 18H6V22H2Z M18 18H22V22H18Z',
   addPoint: 'M3 21L6 11L15 7L18 10L14 19Z M3 21L11 14 M2 5H10M6 1V9',
   removePoint: 'M3 21L6 11L15 7L18 10L14 19Z M3 21L11 14 M2 5H10',
   convert: 'M2 20L12 3L22 20',
@@ -104,6 +105,7 @@ function dialog(title, ...nodes) {
 }
 $('close').onclick = () => modal.close();
 const toolInfo = {
+  free: ['Free Transform', 'E'],
   addPoint: ['Add Anchor', '+'],
   removePoint: ['Remove Anchor', '-'],
   convert: ['Convert Anchor', '⇧C'],
@@ -131,7 +133,7 @@ const toolInfo = {
   polygon: ['Polygon'],
   star: ['Star'],
   triangle: ['Triangle'],
-  erase: ['Eraser', 'E'],
+  erase: ['Eraser', '⇧E'],
   dropper: ['Eyedropper', 'I'],
   zoom: ['Zoom', 'Z'],
 };
@@ -147,7 +149,7 @@ const groups = [
   ['brush'],
   ['erase'],
   ['rotate'],
-  ['scale', 'shear'],
+  ['scale', 'shear', 'free'],
   ['width'],
   ['reflect'],
   ['dropper'],
@@ -234,14 +236,7 @@ for (const id of ['opacity', 'alpha'])
   $(id).onchange = () =>
     edit((n) => n.setAttribute('opacity', Math.min(100, Math.max(0, +$(id).value)) / 100));
 function duplicate() {
-  if (!selected) return;
-  const before = snapshot(),
-    copy = selected.cloneNode(true);
-  copy.removeAttribute('id');
-  copy.setAttribute('transform', 'translate(18 18) ' + (copy.getAttribute('transform') || ''));
-  selected.after(copy);
-  select(copy);
-  remember(before);
+  applyMatrix(new DOMMatrix().translate(18, 18), true);
 }
 function bounds(n) {
   return n.getBBox();
@@ -250,19 +245,10 @@ function transform(n, cmd) {
   n.setAttribute('transform', (n.getAttribute('transform') || '') + ' ' + cmd);
 }
 function rotate(deg) {
+  if (picked.length > 1) return applyMatrix(aroundPoint(pivot(), new DOMMatrix().rotate(deg)));
   edit((n) => {
     const r = bounds(n);
     transform(n, 'rotate(' + [deg, r.x + r.width / 2, r.y + r.height / 2] + ')');
-  });
-}
-function alignToBoard(axis, fraction) {
-  edit((n) => {
-    const r = n.getBoundingClientRect(),
-      board = paper.getBoundingClientRect();
-    const dx = axis === 'x' ? board.left - r.left + (board.width - r.width) * fraction : 0;
-    const dy = axis === 'y' ? board.top - r.top + (board.height - r.height) * fraction : 0;
-    const d = new DOMPoint(dx, dy, 0, 0).matrixTransform(n.parentNode.getScreenCTM().inverse());
-    n.setAttribute('transform', 'translate(' + [d.x, d.y] + ') ' + (n.getAttribute('transform') || ''));
   });
 }
 const aligns = ['Left', 'Horizontal center', 'Right', 'Top', 'Vertical center', 'Bottom'];
@@ -272,8 +258,24 @@ aligns.forEach((name, i) => {
   const edge = [3, 12, 21][side];
   paths[name] =
     'M' + edge + ' 2V22 M' + [4, 5, 6][side] + ' 6h14v4h-14Z M' + [4, 8, 12][side] + ' 14h8v4h-8Z';
-  $('align').append(btn('Align ' + name, () => alignToBoard(axis, side / 2), name));
+  $('align').append(btn('Align ' + name, () => alignSelection(axis, side / 2), name));
+  paths['dist' + name] =
+    [3, 9, 15]
+      .map((left, j) => 'M' + left + ' ' + [7, 3, 6][j] + 'h3v' + [10, 18, 12][j] + 'h-3Z')
+      .join(' ') +
+    ' M' +
+    edge +
+    ' 1V23';
+  $('distribute').append(
+    btn('Distribute ' + name, () => alignSelection(axis, side / 2, true), 'dist' + name),
+  );
 });
+$('pathPanel').append(pathButtons());
+$('alignTarget').onchange = selectionUI;
+$('spacing').append(
+  btn('Space X', () => alignSelection('x', 0, 'spacing')),
+  btn('Space Y', () => alignSelection('y', 0, 'spacing')),
+);
 function properties() {
   const box = $('transform');
   box.replaceChildren();
@@ -285,48 +287,7 @@ function properties() {
     box.append(h, btn('Fit All', click('fitAll')), btn('Show Grid', toggleGrid), btn('Rulers', toggleRulers));
     return;
   }
-  const r = bounds(selected),
-    m = svg.getScreenCTM().inverse().multiply(selected.getScreenCTM());
-  const pt = new DOMPoint(r.x, r.y).matrixTransform(m);
-  const field = document.createElement('div');
-  field.className = 'fields';
-  for (const [key, val] of Object.entries({
-    X: pt.x,
-    Y: pt.y,
-    W: r.width * Math.hypot(m.a, m.b),
-    H: r.height * Math.hypot(m.c, m.d),
-  })) {
-    const l = document.createElement('label'),
-      i = document.createElement('input');
-    i.type = 'number';
-    i.value = val.toFixed(1);
-    i.disabled = !val && 'WH'.includes(key);
-    i.onchange = () =>
-      edit((n) => {
-        const v = i.valueAsNumber;
-        if (!Number.isFinite(v)) return;
-        if ('XY'.includes(key)) {
-          const inv = m.inverse(),
-            d = new DOMPoint(key === 'X' ? v - val : 0, key === 'Y' ? v - val : 0, 0, 0).matrixTransform(inv);
-          if (Number.isFinite(d.x + d.y)) transform(n, 'translate(' + [d.x, d.y] + ')');
-        } else if (v > 0)
-          transform(
-            n,
-            'translate(' +
-              [r.x, r.y] +
-              ') scale(' +
-              [key === 'W' ? v / val : 1, key === 'H' ? v / val : 1] +
-              ') translate(' +
-              [-r.x, -r.y] +
-              ')',
-          );
-      });
-    l.append(key, i);
-    field.append(l);
-  }
-  const h = document.createElement('h2');
-  h.textContent = 'Transform';
-  box.append(h, field);
+  selectionFields(box);
 }
 const docs = [];
 let current = -1,
@@ -588,11 +549,12 @@ function renderList() {
       ...nodes.reverse().map((n) =>
         row(
           (n.parentNode === svg ? '' : '↳ ') + (n.id || n.textContent.slice(0, 32) || cap(n.localName)),
-          () => {
+          (e) => {
             setTool('select');
-            select(n);
+            if (e.shiftKey && picked.every((x) => x.parentNode === n.parentNode)) togglePick(n);
+            else select(n);
           },
-          selected === n,
+          picked.includes(n),
         ),
       ),
     );
@@ -616,8 +578,15 @@ function renderList() {
 function drawHandles() {
   const box = $('handles');
   box.hidden = !selected || !selected.isConnected || !!activeEdit();
+  $('pivot').hidden = box.hidden || !['scale', 'rotate', 'shear', 'reflect', 'free'].includes(tool);
   if (box.hidden) return;
-  const r = selected.getBoundingClientRect(),
+  if (!$('pivot').hidden) {
+    const p = mapPoint(svg.getScreenCTM(), pivot()),
+      d = desk.getBoundingClientRect();
+    $('pivot').style.left = p.x - d.left + 'px';
+    $('pivot').style.top = p.y - d.top + 'px';
+  }
+  const r = unionBox(),
     base = desk.getBoundingClientRect();
   base.x -= desk.scrollLeft;
   base.y -= desk.scrollTop;
@@ -649,34 +618,7 @@ for (const [x, y] of [
     e.stopPropagation();
     e.preventDefault();
     if (!selected || drag) return;
-    const node = selected,
-      before = snapshot(),
-      start = node.getBoundingClientRect(),
-      base = node.getAttribute('transform') || '';
-    const originX = start.x + (1 - x) * start.width,
-      originY = start.y + (1 - y) * start.height;
-    const parent = node.parentNode.getScreenCTM();
-    handle.setPointerCapture(e.pointerId);
-    handle.onpointermove = (v) => {
-      let sx =
-        x === 0.5 || !start.width ? 1 : Math.max(0.02, (v.clientX - originX) / ((2 * x - 1) * start.width));
-      let sy =
-        y === 0.5 || !start.height ? 1 : Math.max(0.02, (v.clientY - originY) / ((2 * y - 1) * start.height));
-      if (v.shiftKey) sx = sy = Math.max(sx, sy);
-      const m = parent
-        .inverse()
-        .translate(originX, originY)
-        .scale(sx, sy)
-        .translate(-originX, -originY)
-        .multiply(parent);
-      node.setAttribute('transform', 'matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f] + ') ' + base);
-      drawHandles();
-    };
-    handle.onpointerup = handle.onpointercancel = (v) => {
-      handle.onpointermove = null;
-      if (v.type === 'pointercancel') mount(before);
-      else remember(before);
-    };
+    startResize(e, handle, x, y);
   };
 }
 function rulers() {
@@ -741,10 +683,15 @@ const commands = {
   Edit: () => [
     ['Undo', historyBack.length && click('undo'), null, '⌘Z'],
     ['Redo', historyNext.length && click('redo'), null, '⇧⌘Z'],
-    ['Duplicate', selected && duplicate, null, '⌘D'],
+    ['Duplicate', selected && duplicate],
     ['Delete', selected && click('remove')],
   ],
   Object: () => [
+    ['Transform…', selected && transformDialog],
+    ['Transform Again', selected && docs[current]?.repeat && again, null, '⌘D'],
+    ['Group', picked.length > 1 && groupItems, null, '⌘G'],
+    ['Ungroup', picked.some((n) => n.localName === 'g') && ungroupItems, null, '⇧⌘G'],
+    ['Pathfinder…', pathDialog],
     ['Bring to Front', selected && click('front')],
     ['Send to Back', selected && click('back')],
     ['Rotate 90°', selected && (() => rotate(90))],
@@ -762,6 +709,22 @@ const commands = {
     ],
   ],
   Select: () => [
+    ['Select All', selectAllItems, null, '⌘A'],
+    ['Inverse', () => setPicked(objects().filter((n) => !picked.includes(n)))],
+    [
+      'Same Fill',
+      selected &&
+        (() =>
+          setPicked(objects().filter((n) => getComputedStyle(n).fill === getComputedStyle(selected).fill))),
+    ],
+    [
+      'Same Stroke',
+      selected &&
+        (() =>
+          setPicked(
+            objects().filter((n) => getComputedStyle(n).stroke === getComputedStyle(selected).stroke),
+          )),
+    ],
     ['Selection Tool', () => setTool('select'), null, 'V'],
     ['Deselect', () => select(null)],
     [
@@ -862,7 +825,7 @@ document.addEventListener('keydown', (e) => {
     const run = {
       n: () => boardDialog(true),
       k: search,
-      d: duplicate,
+      d: again,
       r: toggleRulers,
       y: () => page.classList.toggle('outline'),
       0: click(e.altKey ? 'fitAll' : 'fit'),
@@ -909,6 +872,10 @@ document.addEventListener('keydown', (e) => {
           ')',
       ),
     );
+  }
+  if (k === 'e' && e.shiftKey) {
+    setTool('erase');
+    return;
   }
   if (k === 'x') $('swap').click();
   if (k === 'escape') {
@@ -1012,6 +979,7 @@ function syncWorkspace() {
   drawHandles();
   $('hint').textContent =
     tool === 'nib' ? 'Pen · Click for corners, drag for curves, Enter to finish' : toolInfo[tool][0];
+  selectionUI();
   drawingControls();
   paper.style.cursor =
     tool === 'hand'
