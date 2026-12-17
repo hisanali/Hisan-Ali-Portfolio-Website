@@ -20,6 +20,7 @@
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   var SAMPLES = {
     swatches: { name: 'Material study', src: '/templates/lawha-builder/demo/photos/swatches.webp', alt: 'Linen, timber and clay samples on a designer’s worktable', ar: 'عينات من الكتان والخشب والطين على طاولة تصميم' },
+    orris: { name: 'Amber fragrance', src: '/templates/lawha-builder/demo/photos/orris.webp', alt: 'Amber perfume bottle on volcanic rock', ar: 'زجاجة عطر على صخرة بركانية' },
     'coast-trail': { name: 'Coastal trail', src: '/templates/lawha-builder/demo/photos/coast-trail.webp', alt: 'Walkers above a turquoise cove on a rocky coastal trail', ar: 'متنزهون على مسار ساحلي صخري فوق خليج فيروزي' },
     'waiting-room': { name: 'Clinic reception', src: '/templates/lawha-builder/demo/photos/waiting-room.webp', alt: 'A sunlit clinic waiting room with a sage bench and an indoor tree', ar: 'غرفة انتظار مضيئة فيها مقعد أخضر وشجرة داخلية' },
     'salon': { name: 'Garden living room', src: '/templates/lawha-builder/demo/photos/salon.webp', alt: 'A sunlit living room with a leather chair and a garden beyond the glass', ar: 'غرفة معيشة مضيئة بكرسي جلدي وحديقة خلف الزجاج' },
@@ -325,6 +326,7 @@
   }
   var heroLayouts = [
     ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
+    ['campaign', 'Campaign', [['orris',0,0,120,72],['w',8,23,38,6],['w',8,32,30,6],['w',8,46,22,6,3]]],
     ['panorama', 'Panorama', [['coast-trail',0,0,120,72],['w',41,18,38,2],['w',21,26,78,10],['w',47,47,26,7,3]]],
     ['filmstrip', 'Photo filmstrip', [['d',8,6,58,5],['l',76,7,34,3],['salon',8,16,104,35],['a',8,57,19,6],['salon',56,55,15,10],['courtyard',74,55,15,10],['dining',92,55,15,10]]],
     ['chapters', 'Chapter list', [['d',8,14,29,4],['l',8,26,32,3],['l',8,35,27,3],['a',8,51,18,5],['courtyard',46,7,67,55],['w',52,41,43,4],['w',52,48,32,4]]],
