@@ -1095,9 +1095,16 @@ function webenvoDetail() {
     ['kinetic', 'Kinetic Press', 'Print studio']
   ];
   return `<section class="wv">
-    <div class="wv-shell">
-      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="50" height="50" alt=""><h1 translate="no">Webenvo</h1></div>
-      <a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></header>
+    <div class="wv-hero"><div class="wv-shell">
+      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="44" height="44" alt=""><span translate="no">Webenvo</span></div>
+        <h1>Build your site.<br><em>Keep the code.</em></h1>
+        <p>Arrange sections, edit on the page and download your website. Free in your browser, no sign-up required.</p>
+        <div class="wv-actions"><a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a><a href="#wv-demo">Watch 15s demo ↓</a></div>
+      </header>
+      <div class="wv-devices-shot"><img src="/desk/img/webenvo-app.webp" width="1440" height="885" alt="Designing Volt in the Webenvo editor" fetchpriority="high"><img src="/desk/img/webenvo-phone.webp" width="390" height="844" alt="Volt on a phone"></div>
+    </div></div>
+    <div class="wv-demo" id="wv-demo">
+      <div class="wv-caption"><b>15-second walkthrough</b><h2>Building Casa Sol</h2><p>Start with a villa template. Add property details, arrange the gallery and customise the enquiry form. Switch to Desktop or Phone to explore the finished page.</p></div>
       <div class="wv-tour">
         <input type="radio" name="wv-view" id="wv-build" checked><label for="wv-build">Watch the build</label>
         <input type="radio" name="wv-view" id="wv-edit"><label for="wv-edit">Desktop</label>
@@ -1114,7 +1121,6 @@ function webenvoDetail() {
         <span class="wv-sr" id="wv-summary">Choose Casa Sol in Templates. Edit the introduction, add Numbers with a dark background, add a mosaic gallery, edit the enquiry heading, check the phone layout and preview the full page.</span>
       </div>
     </div>
-    <div class="wv-line wv-caption"><h2>Casa Sol</h2><p>Build along with the Casa Sol template. Add property details, arrange the photography and invite guests to enquire about a stay.</p></div>
     <div class="wv-work">
       <div class="wv-line"><h2>Made in Webenvo</h2><div class="wv-devices" role="group" aria-label="Example screen size"><button aria-pressed="true">Desktop</button><button aria-pressed="false" data-phone>Phone</button></div></div>
       <div class="wv-grid">${examples.map(([id, name, category]) => `<button class="wv-card" data-name="${name}" aria-label="Enlarge ${name} preview">

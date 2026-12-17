@@ -11,7 +11,7 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       document.body.classList.toggle('wv-viewing', entry.isIntersecting);
-    }, { rootMargin: '0px 0px -10% 0px' }).observe(root.querySelector('.wv-screen'));
+    }, { threshold: 0 }).observe(root.querySelector('.wv-screen'));
   }
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(([entry]) => {
@@ -24,6 +24,11 @@
   root.querySelector('.wv-tour').addEventListener('change', () => {
     if (build.checked) play();
     else video.pause();
+  });
+  root.querySelector('a[href="#wv-demo"]').addEventListener('click', () => {
+    build.checked = true;
+    video.currentTime = 0;
+    play();
   });
   // Some static hosts serve the complete MP4 without supporting byte ranges.
   let localMovie;
