@@ -1838,7 +1838,7 @@
   var doneEl = $('#done');
   function brief(url) {
     var t = B.template(site.tpl), th = site.theme, pal = B.palettes.filter(function (x) { return x.id === th.palette; })[0] || B.palettes[0], f = B.fonts.filter(function (x) { return x.id === th.fonts; })[0] || B.fonts[0];
-    return 'I designed a site in the Lawha builder and would like it built and launched.\n\n' +
+    return 'I designed a site in Webenvo and would like it built and launched.\n\n' +
       'Site name: ' + (site.name || 'not named yet') + '\nStarted from: ' + t.name + ' (' + t.kind + ')\n' +
       'Pages: ' + site.pages.map(function (p) { return B.strip(p.name); }).join(', ') + '\n' +
       'Look: ' + pal.name + (th.accent ? ' with accent ' + th.accent : '') + ', ' + f.name + ' ' + f.sub + ', ' + (th.dir === 'rtl' ? 'Arabic, right to left' : 'English, left to right') + '\n\n' +

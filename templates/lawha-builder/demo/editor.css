@@ -3,7 +3,7 @@
   --bg: #ecece8; --panel: #fbfbfa; --ink: #14171f; --soft: #626877; --faint: #9197a5; --line: #e2e2dd; --line-2: #d2d3cf; --hover: #f0f0ec;
   --ui-accent: #2457f5; --ui-accent-2: #1846dc; --wash: #e9eeff; --danger: #c23a2b;
   --ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --bar: 44px; --top: 56px; --side: 264px; --insp: 264px;
+  --bar: 0px; --top: 56px; --side: 264px; --insp: 264px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -519,3 +519,7 @@ body.is-preview .holder { transition:none; border-radius:0; box-shadow:none; }
 .preview-credit a { color:#fff; text-decoration:none; padding:9px 0; }
 .preview-credit a:hover { text-decoration:underline; }
 @media(max-width:350px) { .shared-site.lw-ready .preview-credit { padding-inline:8px; font-size:11px; } }
+
+.top .mark b { font-size:17px; font-weight:700; letter-spacing:-.045em; }
+.top .mark img { display:block; }
+:root { --ui-accent:#4051ed; --ui-accent-2:#323cd1; --wash:#eeefff; }

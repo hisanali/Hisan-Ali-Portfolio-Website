@@ -54,7 +54,7 @@ export default {
     const icon = site.favicon?.img;
     const source = (await shell.text()).replace(/<link rel="canonical"[^>]*>/i, '');
     const branded = icon && /^m[a-z0-9]{4,12}$/.test(icon)
-      ? source.replace('<link rel="icon" href="/favicon.png">', '<link rel="icon" href="' + api.href + '/media/' + icon + '">') : source;
+      ? source.replace('<link rel="icon" href="/templates/lawha-builder/icons/icon-64.png">', '<link rel="icon" href="' + api.href + '/media/' + icon + '">') : source;
     const html = branded.replace('</head>', () => tags + '</head>').replace(/<title>.*?<\/title>/, () => '<title>' + tab + '</title>');
     return previewResponse(new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}}));
   }

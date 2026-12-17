@@ -99,7 +99,7 @@
       '<link rel="stylesheet" href="css/site.css">\n<link rel="stylesheet" href="css/theme.css">\n</head>\n<body id="top">\n<main>\n' + body + '\n</main>\n<script src="site.js" defer></script>\n</body>\n</html>\n';
   }
   function readme(site, files) {
-    return (site.name || 'Website') + '\nMade with Lawha, the website builder demo on hisanali.com\n\n' +
+    return (site.name || 'Website') + '\nMade with Webenvo, the website builder on hisanali.com\n\n' +
       'WHAT IS IN THIS FOLDER\n' + site.pages.map(function (p) { return '  ' + files[p.id] + '  -  ' + B.strip(p.name); }).join('\n') +
       '\n  css/site.css   -  the layout and styles\n  css/theme.css  -  your colours, fonts, corners and spacing\n  images/        -  your uploaded pictures and the sample photos used on the site\n  site.js        -  runs the menu, slideshows and image comparisons\n\n' +
       'HOW TO PUT IT ONLINE\nUpload everything in this folder, keeping the same structure, to any web host.\nOpen index.html on your own computer first to check it.\n\n' +

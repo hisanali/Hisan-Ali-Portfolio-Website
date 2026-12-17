@@ -29,16 +29,16 @@ export type Template = {
 export const templates: Template[] = [
   {
     slug: 'lawha-builder',
-    name: 'Website Builder',
+    name: 'Webenvo',
     type: 'app',
     business: 'software',
-    kind: 'Online tool',
+    kind: 'Website builder',
     look: 'Build your own site by drag and drop',
     style: 'minimal',
     tags: ['Tool', 'Drag and drop', 'Saves online'],
-    line: 'A website builder that runs in the browser: drag sections and blocks onto the page, type straight on it, add pages, restyle everything, then download the site or share it by link.',
-    text: 'The page being built sits in the middle on a real phone, tablet or laptop frame, with sections and blocks to drag in on the left and settings on the right. Click any text to rewrite it where it stands, with bold, italic and links. The library offers 17 sections to add. Thirteen hero layouts include a photo filmstrip, a chapter list, a three-photo mosaic and a draggable before-and-after view. Featured projects, before-and-after comparisons, team profiles and schedules sit alongside galleries, services and prices. A blank section takes headings, text, buttons, pictures and lists in up to three columns. Pictures upload from the device and can be moved and zoomed inside their frame; a logo, the menu and the footer are shared by every page. A site can have up to eight pages that link to each other, and one Style panel changes colours, fonts, corners, spacing and text size everywhere, including a right-to-left Arabic mode. Five ready-made sites give a head start. Everything undoes, and the work is kept in the browser. When it is done, the site downloads as plain HTML files, or is saved online behind a private link that opens the same design on another device.',
-    features: ['Drag sections and blocks onto the page, and reorder them by their handles', 'Edit any text in place, with bold, italic and links', '17 sections to add, including featured projects, image comparisons, teams and schedules', 'Thirteen hero layouts with editable photos, swipe navigation, slide or fade transitions and adjustable autoplay', 'Upload pictures and a logo; move and zoom photos inside their frames', 'Up to eight pages with a shared header and eight footer layouts, including booking, gallery and directory styles', 'Four style presets, 30 colour palettes and nine font pairs', 'Arabic, right to left, with Arabic fonts', 'Five ready-made sites to start from', 'Preview on phone, tablet and laptop; undo and redo for everything', 'Download as HTML files, or save online and share by link'],
+    line: 'Build a responsive website in your browser. Arrange sections, share a preview and download the source code.',
+    text: 'Start with a blank page or a ready-made site. Write directly on the canvas, switch layouts and check the result on a phone.',
+    features: ['Drag and drop sections', 'Build up to eight pages', 'Design in English or Arabic', 'Share a preview', 'Download HTML, CSS, JavaScript and images'],
     sections: ['Add', 'Pages', 'Style', 'Templates', 'Preview', 'Finish'],
     palette: [['#f1f1ee', 'Workbench'], ['#14171f', 'Ink'], ['#2457f5', 'Signal blue'], ['#ffffff', 'Panel']],
     fonts: [['Instrument Sans', 'The editor'], ['Fraunces', 'Default headings'], ['Figtree', 'Default text']],
@@ -939,6 +939,12 @@ export function enquiryLink(template: Template) {
 const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${template.slug}.webp" srcset="/desk/img/device-tpl-${template.slug}-480.webp 480w, /desk/img/device-tpl-${template.slug}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
 
 function card(template: Template, index: number) {
+  if (template.slug === 'lawha-builder') return `<article class="tp-card tp-card-pxv" data-type="app" data-business="software" data-style="minimal" style="--tone:#101533;--tink:#728aff">
+    <a class="tp-card-img" href="/templates/lawha-builder/" tabindex="-1" aria-hidden="true">${preview(template, '400px', false)}</a>
+    <div class="tp-card-txt"><small class="d-mono">App · Website builder · Free</small>
+      <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/templates/lawha-builder/icons/icon-64.png" alt="" width="32" height="32"><a href="/templates/lawha-builder/" translate="no">Webenvo</a></h3><a class="tp-more" href="/templates/lawha-builder/">Details</a></div>
+      <p>${esc(template.line)}</p><span class="tp-tags"><i>Drag &amp; drop</i><i>Arabic</i><i>HTML export</i></span></div>
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-sm" style="background:#404dec;color:white" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></div></article>`;
   return `<article class="tp-card" data-type="${template.type}" data-business="${template.business}" data-style="${template.style}" style="--tone:${template.tone};--tink:${template.ink}">`
     + `<a class="tp-card-img" href="/templates/${template.slug}/" tabindex="-1" aria-hidden="true">${preview(template, '(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px', index > 1)}</a>`
     + `<div class="tp-card-txt"><small class="d-mono">${template.type === 'website' ? '' : `${types.find(([key]) => key === template.type)?.[1].replace(/s$/, '')} · `}${esc(template.kind)} · ${esc(template.look)}</small><h3><a href="/templates/${template.slug}/">${esc(template.name)}</a></h3><p>${esc(template.line)}</p>`
@@ -1081,8 +1087,30 @@ function filterRow() {
     + row('style', 'Style', 'Any', styles);
 }
 
+function webenvoDetail() {
+  return `<section class="wv">
+    <div class="wv-shell">
+      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="52" height="52" alt="">Free website builder</div>
+      <h1 translate="no">Webenvo</h1>
+      <p>Build your website right on the page. Drag in sections, edit the words and take the finished code with you.</p>
+      <a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a>
+      <small>Runs in your browser · No sign-up</small></header>
+      <div class="wv-tour">
+        <input type="radio" name="wv-view" id="wv-edit" checked><label for="wv-edit">Editor</label>
+        <input type="radio" name="wv-view" id="wv-phone"><label for="wv-phone">Phone preview</label>
+        <div class="wv-screen"><img class="wv-editor" src="/desk/img/webenvo-app.webp" width="1440" height="885" alt="Webenvo editing an interior design site with the section library and layout controls"><img class="wv-mobile" src="/desk/img/webenvo-phone.webp" width="390" height="844" alt="The same homepage on a phone"></div>
+      </div>
+    </div>
+    <div class="wv-steps"><div><b>01 / Compose</b><h2>Start with a section</h2><p>Choose a template or press + on a blank page. Add a slideshow, gallery, client logos or an enquiry form.</p></div>
+    <div><b>02 / Design</b><h2>Make it yours</h2><p>Set colours and type, upload a favicon and preview each page at three screen sizes. Switch to right-to-left layouts for Arabic.</p></div>
+    <div><b>03 / Share</b><h2>Take it online</h2><p>Send a preview link for feedback. Download the HTML, CSS, JavaScript and images with a guide to hosting on GitHub Pages.</p></div></div>
+    <div class="wv-end"><h2>Ready to build?</h2><a class="wv-open" href="/templates/lawha-builder/demo/">Start a website ${out}</a></div>
+  </section>`;
+}
+
 function detail(pathname: string) {
   const slug = pathname.split('/').filter(Boolean)[1];
+  if (slug === 'lawha-builder') return webenvoDetail();
   if (slug === 'cinenvo') return cinenvoDetail();
   if (slug === 'pixenvo') return pixenvoDetail();
   const template = templates.find((t) => t.slug === slug);

@@ -1,0 +1,28 @@
+.tp-page:has(.wv)::before{display:none}
+.wv{background:radial-gradient(ellipse at 95% 4%,#273c94,transparent 52%),radial-gradient(ellipse at 10% 58%,#262161,transparent 48%),#0a1026;color:white;padding:clamp(48px,7vw,108px) 5vw 60px;font-family:system-ui,sans-serif}
+.wv-shell,.wv-steps,.wv-end{max-width:1370px;margin:auto;display:grid;gap:4vw;align-items:center}
+.wv-shell{grid-template-columns:36fr 64fr}
+.wv-id,.wv-open,.wv-end{display:flex;align-items:center;gap:14px}
+.wv-id,.wv-steps b{font:600 12px/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase;color:#aecbff}
+.wv h1{font:700 clamp(46px,6.9vw,110px)/1.1 system-ui;letter-spacing:-.055em;margin:20px 0}
+.wv p{font:400 clamp(16px,1.35vw,20px)/1.65 system-ui;color:#d5ddf5;margin:0;max-width:40ch}
+.wv .wv-open{width:fit-content;background:#fff;color:#192056;font-weight:650;text-decoration:none;padding:15px 22px;border-radius:13px;margin-top:28px;transition:background .2s}
+.wv-open svg{width:17px;height:17px}
+.wv .wv-open:hover{background:#c7e7ff}
+.wv small{display:block;color:#b6c1de;margin-top:14px}
+.wv-tour{text-align:center;min-width:0}
+.wv-tour input{position:absolute;opacity:0;width:1px;height:1px}
+.wv-tour label{display:inline-block;cursor:pointer;font:550 14px system-ui;color:#d3dcff;padding:9px 18px;border-radius:30px}
+.wv-tour input:checked+label{background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff36;color:white}
+.wv-tour input:focus-visible+label{outline:2px solid white}
+.wv-screen{display:grid;place-items:center;aspect-ratio:1.62;margin-top:18px;position:relative}
+.wv-screen img{position:absolute;width:100%;height:auto;border-radius:13px;box-shadow:0 0 0 5px #111832,0 0 0 6px #ffffff45,0 25px 55px #03041b85}
+.wv-screen .wv-mobile{height:100%;width:auto;display:none;border-radius:22px}
+#wv-phone:checked~.wv-screen .wv-mobile{display:block}
+#wv-phone:checked~.wv-screen .wv-editor{display:none}
+.wv-steps{margin-top:7vw;padding:48px 0;border-block:1px solid #ffffff30;grid-template-columns:repeat(3,1fr);align-items:start}
+.wv h2{font:600 clamp(23px,2.1vw,34px)/1.2 system-ui;letter-spacing:-.04em;margin:14px 0}
+.wv-steps p{font-size:16px}
+.wv-end{justify-content:space-between;margin-top:40px;flex-wrap:wrap}
+.wv-end .wv-open{margin:0}
+@media(max-width:850px){.wv-shell,.wv-steps{grid-template-columns:1fr;gap:36px}.wv h1{font-size:clamp(50px,13vw,92px)}.wv-steps{margin-top:48px}#wv-phone:checked~.wv-screen{height:440px;aspect-ratio:auto}.wv p{max-width:58ch}}
