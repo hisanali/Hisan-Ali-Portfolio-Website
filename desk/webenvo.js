@@ -7,6 +7,12 @@
   function play() {
     video.play().catch(() => {}); // Native controls remain available if autoplay is blocked.
   }
+  // Keep the floating navigation clear of the player and its transport controls.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      document.body.classList.toggle('wv-viewing', entry.isIntersecting);
+    }, { rootMargin: '0px 0px -10% 0px' }).observe(root.querySelector('.wv-screen'));
+  }
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;

@@ -971,3 +971,9 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
 }
 .product-stage.long-title .h1 { font-size:clamp(36px,9vw,154px); padding-block:2vw; }
 .product-stage.long-title .hero-pic { position:relative; inset:auto; width:100%; height:clamp(180px,26vw,480px); }
+
+/* Keep three photographs in balance when the mosaic expands to three columns. */
+@media (min-width:901px) {
+  .v-mosaic .gal li:first-child:nth-last-child(3) { grid-row:span 2; display:flex; flex-direction:column; }
+  .v-mosaic .gal li:first-child:nth-last-child(3) .pic { aspect-ratio:auto; flex:1; }
+}

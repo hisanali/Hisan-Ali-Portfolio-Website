@@ -1096,26 +1096,25 @@ function webenvoDetail() {
   ];
   return `<section class="wv">
     <div class="wv-shell">
-      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="52" height="52" alt="">Free website builder</div>
-      <h1 translate="no">Webenvo</h1>
-      <p>Build a website in your browser. Arrange sections, edit directly on the page and download the finished code.</p>
-      <a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a>
-      <small>No sign-up required · By Hisan Ali</small></header>
+      <header><div class="wv-id"><img src="/templates/lawha-builder/icons/icon-128.png" width="50" height="50" alt=""><h1 translate="no">Webenvo</h1></div>
+      <a class="wv-open" href="/templates/lawha-builder/demo/">Open Webenvo ${out}</a></header>
       <div class="wv-tour">
         <input type="radio" name="wv-view" id="wv-build" checked><label for="wv-build">Watch the build</label>
-        <input type="radio" name="wv-view" id="wv-edit"><label for="wv-edit">Editor</label>
+        <input type="radio" name="wv-view" id="wv-edit"><label for="wv-edit">Desktop</label>
         <input type="radio" name="wv-view" id="wv-phone"><label for="wv-phone">Phone</label>
         <div class="wv-screen">
-          <video aria-label="Building the Volt homepage in Webenvo" aria-describedby="wv-summary" controls muted playsinline preload="metadata" poster="/desk/img/webenvo-app.webp" src="${tour}build.mp4"></video>
-          <img class="wv-editor" src="/desk/img/webenvo-app.webp" width="1440" height="885" alt="Volt in the Webenvo editor">
-          <img class="wv-mobile" src="/desk/img/webenvo-phone.webp" width="390" height="844" alt="Volt on a phone">
+          <video aria-label="Building the Casa Sol villa website in Webenvo" aria-describedby="wv-summary" controls muted loop playsinline preload="metadata" poster="${tour}casa.webp" src="${tour}casa.mp4"></video>
+          <div tabindex="0" role="region" aria-label="Scroll through the desktop site" class="wv-editor"><img src="${tour}desktop.webp" alt="Casa Sol villa website with a photo gallery, property details and enquiry form"></div>
+          <div tabindex="0" role="region" aria-label="Scroll through the phone site" class="wv-mobile"><img src="${tour}phone.webp" alt="The complete Casa Sol website on a phone"></div>
         </div>
         <div class="wv-chapters" aria-label="Jump to a step">
-          <button data-time="0">01 Add a hero</button><button data-time="4.2">02 Edit text</button><button data-time="8.3">03 Change colour</button><button data-time="11.8">04 Preview</button>
+          <button data-time="0">01 Start</button><button data-time="3.1">02 Details</button><button data-time="5">03 Gallery</button><button data-time="7.2">04 Enquiry</button><button data-time="10.2">05 Preview</button>
         </div>
-        <span class="wv-sr" id="wv-summary">Start with the plus button, choose Product, type Volt Runner on the canvas, select a dark background in Design, then switch to phone view and open Preview.</span>
+        <small class="wv-scroll">Scroll to explore the finished page</small>
+        <span class="wv-sr" id="wv-summary">Choose Casa Sol in Templates. Edit the introduction, add Numbers with a dark background, add a mosaic gallery, edit the enquiry heading, check the phone layout and preview the full page.</span>
       </div>
     </div>
+    <div class="wv-line wv-caption"><h2>Casa Sol</h2><p>Build along with the Casa Sol template. Add property details, arrange the photography and invite guests to enquire about a stay.</p></div>
     <div class="wv-work">
       <div class="wv-line"><h2>Made in Webenvo</h2><div class="wv-devices" role="group" aria-label="Example screen size"><button aria-pressed="true">Desktop</button><button aria-pressed="false" data-phone>Phone</button></div></div>
       <div class="wv-grid">${examples.map(([id, name, category]) => `<button class="wv-card" data-name="${name}" aria-label="Enlarge ${name} preview">

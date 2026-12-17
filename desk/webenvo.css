@@ -1,23 +1,34 @@
 .tp-page:has(.wv)::before{display:none}
-.wv{background:radial-gradient(ellipse at 95% 4%,#273c94,transparent 52%),radial-gradient(ellipse at 10% 58%,#262161,transparent 48%),#0a1026;color:white;padding:clamp(48px,7vw,108px) 5vw 60px;font-family:system-ui,sans-serif}
-.wv-shell,.wv-steps,.wv-end{max-width:1370px;margin:auto;display:grid;gap:4vw;align-items:center}
-.wv-shell{grid-template-columns:36fr 64fr}
+.wv{background:radial-gradient(ellipse at 95% 4%,#273c94,transparent 52%),radial-gradient(ellipse at 10% 58%,#262161,transparent 48%),#0a1026;color:white;padding:24px 4vw 60px;font-family:system-ui,sans-serif}
+.wv-shell,.wv-end,.wv-caption{max-width:1370px;margin:auto}
+.wv-shell{position:relative}
+.wv-shell header{display:flex;align-items:center;justify-content:space-between}
+.wv .wv-shell .wv-open{margin:0}
+.wv-caption{margin-top:44px;padding-top:24px;border-top:1px solid #ffffff30}
+.wv .wv-caption p{max-width:54ch;font-size:16px}
+.wv .wv-scroll{display:none;margin-top:22px}
+#wv-build:not(:checked)~.wv-scroll{display:block}
+#wv-build:not(:checked)~.wv-chapters{display:none}
 .wv-id,.wv-open,.wv-end{display:flex;align-items:center;gap:14px}
-.wv-id,.wv-steps b{font:600 12px/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase;color:#aecbff}
-.wv h1{font:700 clamp(46px,6.9vw,110px)/1.1 system-ui;letter-spacing:-.055em;margin:20px 0}
+
+.wv h1{font:700 clamp(32px,3.4vw,54px)/1.1 system-ui;letter-spacing:-.055em;margin:0}
 .wv p{font:400 clamp(16px,1.35vw,20px)/1.65 system-ui;color:#d5ddf5;margin:0;max-width:40ch}
 .wv .wv-open{width:fit-content;background:#fff;color:#192056;font-weight:650;text-decoration:none;padding:15px 22px;border-radius:13px;margin-top:28px;transition:background .2s}
 .wv-open svg{width:17px;height:17px}
 .wv .wv-open:hover{background:#c7e7ff}
 .wv small{display:block;color:#b6c1de;margin-top:14px}
-.wv-tour{text-align:center;min-width:0}
+.wv-tour{text-align:center;min-width:0;margin-top:-44px;pointer-events:none}
+.wv-tour>*{pointer-events:auto}
 .wv-tour input{position:absolute;opacity:0;width:1px;height:1px}
 .wv-tour label{display:inline-block;cursor:pointer;font:550 14px system-ui;color:#d3dcff;padding:9px 18px;border-radius:30px}
 .wv-tour input:checked+label{background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff36;color:white}
 .wv-tour input:focus-visible+label{outline:2px solid white}
-.wv-screen{display:grid;place-items:center;aspect-ratio:1.62;margin-top:18px;position:relative}
+.wv-screen{display:grid;place-items:center;aspect-ratio:1360/840;margin:28px auto 0;width:min(100%,max(1020px,130svh));position:relative}
 .wv-screen>*{position:absolute;width:100%;height:auto;display:none;border-radius:13px;box-shadow:0 0 0 5px #111832,0 0 0 6px #ffffff45,0 25px 55px #03041b85}
-.wv-screen .wv-mobile{height:100%;width:auto;border-radius:22px}
+.wv-screen>div{height:100%;overflow:auto;background:#f6f5f2;scrollbar-width:thin}
+.wv-screen>div img{display:block;width:100%;height:auto}
+.wv-screen .wv-mobile{width:auto;aspect-ratio:390/844;border-radius:22px}
+.wv-screen>video{background:#111832}
 #wv-phone:checked~.wv-screen .wv-mobile,#wv-edit:checked~.wv-screen .wv-editor,#wv-build:checked~.wv-screen video{display:block}
 .wv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wv button{cursor:pointer;border:0;background:transparent;color:inherit;font:inherit;padding:0}
@@ -55,12 +66,20 @@
 .wv-end{justify-content:space-between;margin-top:6vw;flex-wrap:wrap;border-top:1px solid #ffffff30;padding:38px 0 60px}
 .wv-end .wv-open{margin:0}
 @media(max-width:850px){
- .wv-shell,.wv-export,.wv-grid{grid-template-columns:1fr;gap:32px}
- .wv h1{font-size:clamp(50px,13vw,92px)}
- #wv-phone:checked~.wv-screen{height:440px;aspect-ratio:auto}
+ .wv-export,.wv-grid{grid-template-columns:1fr;gap:32px}
+ .wv-tour{margin-top:20px}
+ .wv-screen{margin-top:16px}
+ .wv-id{gap:7px}
+ .wv-id img{width:32px;height:32px}
+ .wv h1{font-size:clamp(23px,6vw,32px)}
+ .wv-shell .wv-open{font-size:13px;padding:11px;gap:4px}
+ .wv-caption{margin-top:22px;padding-top:12px}
+ .wv .wv-caption{gap:0}
+ #wv-phone:checked~.wv-screen{height:min(76svh,188vw);aspect-ratio:auto}
  .wv p{max-width:58ch}
  .wv-tour label{font-size:13px;padding:9px 10px}
- .wv-chapters{display:grid;grid-template-columns:1fr 1fr}
- .wv-chapters button{font-size:13px;padding:9px 2px}
+ .wv-chapters{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+ .wv-chapters button{font-size:12px;padding:8px 5px}
  .wv-end{gap:24px}
 }
+body.wv-viewing .d-dock{visibility:hidden}
