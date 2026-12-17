@@ -1,0 +1,82 @@
+// Run with Playwright and Chrome against a local static server.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const p = await browser.newPage({ viewport: { width: 1300, height: 830 } });
+    p.setDefaultTimeout(5000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto((process.env.BASE_URL || 'http://127.0.0.1:8277') + '/vectenvo/');
+    const drag = async (selector, x, y) => {
+      const r = await p.locator(selector).first().boundingBox();
+      await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(x, y, { steps: 8 });
+      await p.mouse.up();
+    };
+    await p.click('[data-tool=rect]');
+    await p.waitForTimeout(350);
+    assert.equal(await p.isVisible('#popup'), false);
+    await p.hover('[data-tool=rect]');
+    await p.mouse.down();
+    await p.waitForTimeout(420);
+    await p.mouse.up();
+    await p.click('#popup button:text("Star")');
+    await p.mouse.move(500, 400);
+    await p.mouse.down();
+    await p.mouse.move(590, 490, { steps: 6 });
+    await p.mouse.up();
+    const star = p.locator('#paper polygon');
+    assert.equal(await star.count(), 1);
+    const before = await star.boundingBox();
+    await drag('#handles i:nth-child(3)', before.x + before.width + 35, before.y + before.height + 30);
+    assert((await star.boundingBox()).width > before.width);
+    await p.click('#align button:first-child');
+    assert(Math.abs((await star.boundingBox()).x - (await p.locator('#paper').boundingBox()).x) < 1);
+    await p.click('#new');
+    assert.equal(await star.count(), 0);
+    await p.click('#tabs button:first-child');
+    assert.equal(await star.count(), 1);
+    await drag('[data-panel=layers]', 650, 230);
+    assert(await p.isVisible('.float #layers'));
+    await drag('.float>div', 1200, 118);
+    assert(await p.isVisible('#dock #layers'));
+    await drag('[data-panel=history]', 1040, 120);
+    assert.equal(await p.locator('#panels button:first-child').innerText(), 'History');
+    await p.click('#collapse');
+    assert(!(await p.isVisible('#dock')));
+    await p.click('#rail button[title=Properties]');
+    await p.keyboard.press('p');
+    await p.mouse.click(420, 260);
+    await p.mouse.click(555, 285);
+    await p.mouse.click(560, 390);
+    await p.keyboard.press('Enter');
+    assert.match(await p.locator('#paper path').getAttribute('d'), /C/);
+    await p.keyboard.press('Control+k');
+    await p.fill('#modal input', 'rotate 90');
+    await p.keyboard.press('Enter');
+    assert.match(await p.locator('#paper path').getAttribute('transform'), /rotate/);
+    await p.selectOption('#workspace', 'Canvas Only');
+    assert(!(await p.isVisible('nav')));
+    await p.selectOption('#workspace', 'Essentials Classic');
+    await p.click('#export');
+    const download = p.waitForEvent('download');
+    await p.click('#popup button:first-child');
+    assert.match((await download).suggestedFilename(), /svg$/);
+    await p.click('#home');
+    await p.click('#body button:text("Hajar")');
+    await p.waitForURL(/art=hajar/);
+    await p.setViewportSize({ width: 390, height: 780 });
+    assert(await p.isVisible('#paper svg'));
+    assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    assert.deepEqual(errors, []);
+    console.log('Vectenvo workspace checks passed');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

@@ -1,46 +1,142 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vectenvo Vector Editor | Hisan Ali</title>
-<meta name="description" content="Edit vector posters, illustrate with freehand paths, change palettes and download SVG or PNG artwork in your browser.">
-<link rel="canonical" href="https://hisanali.com/vectenvo/">
-<link rel="icon" href="/vectenvo/icon.png"><link rel="stylesheet" href="/vectenvo/editor.css"><script defer src="/vectenvo/editor.js?v=2"></script>
-<link rel="manifest" href="/vectenvo/manifest.webmanifest"><link rel="apple-touch-icon" href="/vectenvo/icon-192.png">
-<script defer src="/vectenvo/install.js?v=2"></script>
-<meta property="og:title" content="Vectenvo Vector Editor">
-<meta property="og:url" content="https://hisanali.com/vectenvo/">
-<meta property="og:image" content="https://hisanali.com/vectenvo/cover.jpg">
-<meta property="og:description" content="Open an illustrated poster, change its palette and export an editable SVG, right in your browser.">
-</head>
-<body>
-<header><a href="/templates/vectenvo/" title="Back to gallery"><img src="/vectenvo/icon.png" width="36" height="36" alt=""><b>Vectenvo</b></a>
-<select aria-label="Artwork" id="project"><option value="blank">New artboard</option><option value="nocturne">Nocturne</option><option value="hajar">Hajar</option><option value="phase">Phase</option><option value="solea">Solea</option><option value="orbital">Orbital</option><option value="neon">Midnight</option></select>
-<button id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
-<button id="save">SVG ↓</button><button id="png">PNG ↓</button></header>
-<main>
-<h1>Vectenvo Vector Editor</h1>
-<nav aria-label="Tools">
-<button data-tool="select" title="Select and move (V)" aria-label="Select"><svg viewBox="0 0 24 24"><path d="M5 2L20 15H12L7 21Z"/></svg></button>
-<button data-tool="pen" title="Freehand (P)" aria-label="Freehand"><svg viewBox="0 0 24 24"><path d="M3 21L5 15L17 3L21 7L9 19Z M5 15L9 19"/></svg></button>
-<button data-tool="rect" title="Rectangle (M)" aria-label="Rectangle"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/></svg></button>
-<button data-tool="ellipse" title="Ellipse (L)" aria-label="Ellipse"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="8"/></svg></button>
-<button data-tool="text" title="Text (T)" aria-label="Text">T</button>
-<button id="remove" title="Delete selection" aria-label="Delete selection"><svg viewBox="0 0 24 24"><path d="M3 6H21 M9 6V3H15V6 M6 6L7 21H17L18 6 M10 10V17 M14 10V17"/></svg></button>
-</nav>
-<section id="desk" aria-label="Canvas"><div id="paper"></div></section>
-<aside>
-<h2>Properties</h2>
-<div id="what">Artboard · 900 × 1200</div>
-<label>Fill<input type="color" id="fill" value="#ff6649"></label>
-<label>Stroke<input type="color" id="stroke" value="#22162c"></label>
-<label>Weight<input type="number" id="weight" min="0" max="150" value="0"></label>
-<label hidden id="copylabel">Text<input id="copy" maxlength="100"></label>
-<label hidden id="sizelabel">Size<input id="size" type="number" min="5" max="600"></label>
-<h2>Artwork colors</h2><div id="swatches"></div>
-<p>Choose a swatch to replace that color across the artwork.</p>
-<div class="arrange"><button id="back">To back</button><button id="front">To front</button></div>
-</aside>
-</main>
-<footer><span id="hint" role="status">Select an object or drag it to move.</span><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit artwork">Fit</button><button id="plus" aria-label="Zoom in">+</button></footer>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Vectenvo Vector Editor | Hisan Ali</title>
+    <meta
+      name="description"
+      content="Edit vector posters, illustrate with freehand paths, change palettes and download SVG or PNG artwork in your browser."
+    />
+    <link rel="canonical" href="https://hisanali.com/vectenvo/" />
+    <link rel="icon" href="/vectenvo/icon.png" />
+    <link rel="stylesheet" href="/vectenvo/editor.css?v=3" />
+    <script defer src="/vectenvo/editor.js?v=3"></script>
+    <link rel="manifest" href="/vectenvo/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/vectenvo/icon-192.png" />
+    <script defer src="/vectenvo/install.js?v=2"></script>
+    <meta property="og:title" content="Vectenvo Vector Editor" />
+    <meta property="og:url" content="https://hisanali.com/vectenvo/" />
+    <meta property="og:image" content="https://hisanali.com/vectenvo/cover.jpg" />
+    <meta
+      property="og:description"
+      content="Open an illustrated poster, change its palette and export an editable SVG, right in your browser."
+    />
+    <script defer src="/vectenvo/workspace.js"></script>
+  </head>
+  <body>
+    <header>
+      <button id="home" title="Home"><img src="icon.png" alt="Vectenvo" width="22" height="22" /></button>
+      <div id="menus"></div>
+      <button id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button
+      ><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+
+      <button id="export">Export…</button
+      ><button id="search" title="Find commands (⌘K)" aria-label="Search commands"></button>
+      <select id="workspace" aria-label="Workspace">
+        <option>Essentials Classic</option>
+        <option>Essentials</option>
+        <option>Canvas Only</option>
+      </select>
+    </header>
+    <div id="control">
+      <b id="selection"></b><input type="color" id="topfill" title="Fill" /><input
+        type="color"
+        id="topstroke"
+        title="Stroke"
+      /><label>Stroke <input id="topweight" type="number" min="0" max="150" /> pt</label
+      ><label>Opacity <input type="number" id="opacity" min="0" max="100" value="100" />%</label>
+      <div id="actions"></div>
+    </div>
+    <main>
+      <h1>Vectenvo Vector Editor</h1>
+      <nav aria-label="Tools">
+        <button id="columns" title="Toggle toolbar columns">»</button>
+        <div id="tools"></div>
+        <div id="paint">
+          <button id="swap" title="Swap fill and stroke (X)">⇄</button
+          ><button id="fillchip" title="Fill"></button><button id="strokechip" title="Stroke"></button>
+        </div>
+        <button id="more" title="All tools">•••</button>
+      </nav>
+      <div id="center">
+        <div id="docs">
+          <div id="tabs"></div>
+          <button id="new" title="New document">＋</button>
+        </div>
+        <div id="stage">
+          <canvas id="horizontal"></canvas><canvas id="vertical"></canvas>
+          <section id="desk" aria-label="Canvas">
+            <div id="paper"></div>
+            <div id="handles" hidden></div>
+          </section>
+
+          <div id="context" hidden></div>
+        </div>
+      </div>
+      <div id="rail"></div>
+      <div id="dock">
+        <div id="resize"></div>
+        <div id="grip"><button id="collapse" title="Collapse panels">»</button></div>
+        <div id="panels"></div>
+        <div id="contents">
+          <aside id="properties">
+            <strong id="what"></strong>
+            <div id="transform"></div>
+            <h2>Appearance</h2>
+            <label>Fill<input type="color" id="fill" value="#ff6649" /></label>
+            <label>Stroke<input type="color" id="stroke" value="#22162c" /></label>
+            <label>Weight<input type="number" id="weight" min="0" max="150" value="0" /></label>
+            <label hidden id="copylabel">Text<input id="copy" maxlength="100" /></label>
+            <label hidden id="sizelabel">Size<input id="size" type="number" min="5" max="600" /></label>
+
+            <label>Opacity<input type="range" id="alpha" min="0" max="100" value="100" /></label>
+            <div id="alignSection">
+              <h2>Align to Artboard</h2>
+              <div id="align"></div>
+            </div>
+            <h2>Quick Actions</h2>
+            <div id="quick"></div>
+            <div class="arrange">
+              <button id="back">To back</button><button id="front">To front</button
+              ><button id="remove" title="Delete selection" aria-label="Delete selection">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 6H21 M9 6V3H15V6 M6 6L7 21H17L18 6 M10 10V17 M14 10V17" />
+                </svg>
+              </button>
+            </div>
+            <h2>Artwork colors</h2>
+            <div id="swatches"></div>
+          </aside>
+          <aside id="layers" hidden></aside>
+          <aside id="artboards" hidden></aside>
+          <aside id="history" hidden></aside>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <span id="hint" role="status">Select an object or drag it to move.</span
+      ><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit artwork">Fit</button
+      ><button id="plus" aria-label="Zoom in">+</button>
+    </footer>
+
+    <dialog id="modal">
+      <button id="close" aria-label="Close">×</button>
+      <h2 id="title"></h2>
+      <div id="body"></div>
+    </dialog>
+    <div id="popup" hidden></div>
+    <div hidden id="source">
+      <select aria-label="Artwork" id="project">
+        <option value="blank">New artboard</option>
+        <option value="nocturne">Nocturne</option>
+        <option value="hajar">Hajar</option>
+        <option value="phase">Phase</option>
+        <option value="solea">Solea</option>
+        <option value="orbital">Orbital</option>
+        <option value="neon">Midnight</option>
+      </select>
+      <button id="save">SVG ↓</button><button id="png">PNG ↓</button>
+    </div>
+  </body>
+</html>
