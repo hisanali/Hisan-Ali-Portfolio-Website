@@ -975,8 +975,8 @@ function studioCard() {
 }
 function pixenvoCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#0d1b21;--tink:#1aa6a6">`
-    + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/pixenvo-hero.webp" srcset="/desk/img/pixenvo-hero-480.webp 480w, /desk/img/pixenvo-hero.webp 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
-    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/pixenvo/icons/icon-64.png" alt="" width="32" height="32" decoding="async"><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div><p>${esc(pixenvo.line)}</p>`
+    + `<a class="tp-card-img" href="/templates/pixenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/pixenvo-hero.webp?v=teal1" srcset="/desk/img/pixenvo-hero-480.webp?v=teal1 480w, /desk/img/pixenvo-hero.webp?v=teal1 880w" sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 400px" alt="" width="880" height="550" decoding="async"></a>`
+    + `<div class="tp-card-txt"><small class="d-mono">App · Photo editor · Free</small><div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/pixenvo/icons/icon-64.png?v=teal1" alt="" width="32" height="32" decoding="async"><a href="/templates/pixenvo/" translate="no">Pixenvo</a></h3><a class="tp-more" href="/templates/pixenvo/">Details ${arrow}</a></div><p>${esc(pixenvo.line)}</p>`
     + `<span class="tp-tags">${pixenvo.tags.slice(0, 3).map((tag) => `<i>${esc(tag)}</i>`).join('')}</span></div>`
     + `<div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="${pixenvoUrl}">Open Pixenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="${pixenvoUrl}?install=1" data-pxv-install>${installIcon} Install app</a></div></article>`;
 }
@@ -985,7 +985,7 @@ function pixenvoDetail() {
 <header class="pvHero">
 <div class="photo"><img src="/desk/reels/iris.jpg" alt="Macro photograph of a green iris in sunlight" fetchpriority="high"><img src="/desk/reels/iris.jpg" alt=""><i></i><input type="range" min="0" max="100" value="62" aria-label="Compare color with monochrome"></div>
 <div class="d-wrap"><div class="intro">
-<div class="brand"><img src="/pixenvo/icons/icon-128.png" width="38" height="38" alt=""> FREE PHOTO EDITOR</div>
+<div class="brand"><img src="/pixenvo/icons/icon-128.png?v=teal1" width="38" height="38" alt=""> FREE PHOTO EDITOR</div>
 <h1>Pixenvo</h1>
 <p>Professional photo editing in your browser.<br>Full layers, precise masks and color control.</p>
 <div class="actions"><a href="/pixenvo/">Open Pixenvo <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="watch"><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5 14.5 8 3 14.5Z"/></svg></span> Watch demo</button></div>
