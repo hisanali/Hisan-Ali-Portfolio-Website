@@ -368,6 +368,11 @@
     if (type === 'quotes') { B.prepareQuotes(s.props); if (!variant) variant = 'portraits'; }
     if (type === 'contact' && !variant) variant = 'enquiry';
     if (variant) { s.variant = variant; if (type === 'hero') prepareHero(s, variant, site); }
+    if (type === 'hero' && variant === 'panorama') {
+      Object.assign(s.props, { eyebrow: 'Island escapes · Mallorca', title: 'Wild <i>Coast</i>',
+        text: 'Private walks along the cliffs and hidden coves of the Tramuntana.', cta: 'Plan a walk',
+        cta2: 'View gallery', note: '', pic: B.samplePicture('coast-trail') });
+    }
     // alternate the background with the section above, so a new one is easy to tell apart
     s.tone = prev && prev.tone === 'paper' && type !== 'stats' ? 'tint' : 'paper';
     l.splice(at, 0, s);
@@ -869,7 +874,14 @@
       button.className = 'card';
       button.dataset.type = type;
       if (!card) button.textContent = B.defs[type].name;
+      delete button.dataset.variant;
       list.appendChild(button);
+      if (type === 'hero') {
+        var panorama = button.cloneNode(false);
+        panorama.dataset.variant = 'panorama';
+        panorama.innerHTML = B.defs.hero.variants.find(function (v) { return v.id === 'panorama'; }).thumb + 'Panorama';
+        list.appendChild(panorama);
+      }
     });
     picker.showModal();
     picker.scrollTop = 0;
@@ -881,7 +893,7 @@
     picker.close();
     var type = button.dataset.type;
     if (B.defs[type].pinned) openLayouts(type);
-    else add(type, Number(picker.dataset.at));
+    else add(type, Number(picker.dataset.at), button.dataset.variant);
   });
   var search = $('#library-search');
   search.addEventListener('input', function () {
@@ -1157,7 +1169,7 @@
     var scenery = (s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto')) || (s.type === 'quotes' && selPic === 'backdrop');
     var heroPhoto = s.type === 'hero' && /^(pic|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
     var footerPhoto = s.type === 'footer' && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic);
-    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
+    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['coast-trail', 'salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
     var samples = choices.length ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + choices.map(function (key) {
       var sample = B.samples[key];
       return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';
