@@ -550,6 +550,58 @@ function startPresetHover(event,preset){
   if(tile.isConnected&&tile.matches(":hover"))z7(preset,true);
  },100);
 }
+function PresetStrength(){
+ const doc=J(s=>s.doc),selected=doc?.layers.find(l=>l.id===doc.activeId);
+ const group=selected?.group?.preset?selected:doc?.layers.find(l=>l.group?.preset&&l.id===selected?.parentId);
+ const amount=group?.group.strength??100;
+ const [value,setValue]=y.useState(amount),drag=y.useRef(null);
+ function cancel(){
+  delete document.documentElement.dataset.lookStrength;
+  if(drag.current){drag.current=null;endPresetHover()}
+  setValue(amount);
+ }
+ y.useLayoutEffect(()=>{
+  setValue(amount);
+  const escape=e=>{if(e.key==="Escape")cancel()};
+  window.addEventListener("keydown",escape,true);
+  window.addEventListener("blur",cancel);
+  return()=>{delete document.documentElement.dataset.lookStrength;window.removeEventListener("keydown",escape,true);window.removeEventListener("blur",cancel);if(drag.current){drag.current=null;endPresetHover()}};
+ },[doc,amount]);
+ function commit(){
+  delete document.documentElement.dataset.lookStrength;
+  const next=drag.current;
+  if(!next)return;
+  drag.current=null;
+  endPresetHover();
+  if(J.getState().doc!==doc||next.value===amount)return;
+  const apply=layers=>J.setState(s=>({doc:{...s.doc,layers}}));
+  Br("Preset intensity: "+next.value+"%",()=>apply(next.layers),()=>apply(doc.layers));
+ }
+ function update(value,immediate){
+  if(!group)return;
+  const bases={...group.group.strengthBases};
+  const layers=doc.layers.map(layer=>{
+   if(layer.parentId!==group.id||!layer.adjustment)return layer;
+   let base=bases[layer.id]??layer.opacity;
+   if(Math.abs(layer.opacity-base*amount/100)>1e-6)base=amount?Math.min(1,layer.opacity*100/amount):layer.opacity;
+   bases[layer.id]=base;
+   return {...layer,opacity:base*value/100};
+  });
+  layers[layers.indexOf(group)]={...group,group:{...group.group,strength:value,strengthBases:bases}};
+  if(Ow.getState().phone&&!immediate)document.documentElement.dataset.lookStrength="Intensity   "+value+"%";
+  drag.current={value,layers};
+  setValue(value);
+  if(immediate)commit();
+  else J.setState({presetHover:{base:doc,rev:J.getState().rev,doc:{...doc,layers}}});
+ }
+ return X.jsxs("div",{className:"preset-strength",title:group?group.name:"Apply a preset to adjust its intensity",children:[
+ X.jsx("span",{children:"Intensity"}),
+ X.jsx("input",{type:"range",min:0,max:100,step:1,value,disabled:!group,"aria-label":"Preset intensity","aria-valuetext":value+"%",
+ onPointerDown:e=>e.currentTarget.setPointerCapture(e.pointerId),
+ onChange:e=>update(+e.target.value,false),onPointerUp:commit,onPointerCancel:cancel,onBlur:commit,
+ onKeyDown:e=>e.stopPropagation(),onKeyUp:commit}),
+ X.jsx("button",{type:"button",disabled:!group,title:"Reset to 100%","aria-label":"Reset preset intensity",onClick:()=>update(100,true),children:value+"%"})]});
+}
 function z7(e,previewOnly=false){let t=J.getState().doc;if(!t)return;let n=t.layers.find(e=>e.id===t.activeId),r=n?.group?.preset?n:n?.parentId?t.layers.find(e=>e.id===n.parentId&&e.group?.preset):void 0,i=null;r&&(i=new Set([r.id,...t.layers.filter(e=>e.parentId===r.id).map(e=>e.id)]),n=r);let a=n?.parentId,o=Gr(previewOnly?1:t.width,previewOnly?1:t.height,e.name);o.group={collapsed:!0,passThrough:!0,preset:!0},o.parentId=a;let s=e.steps.map(e=>{let n=hf(e.id),r=Gr(previewOnly?1:t.width,previewOnly?1:t.height,e.name??n.label.replace(/\s*\(.*\)\s*/,``)),i=Object.fromEntries(n.params.map(e=>[e.key,e.def]));r.adjustment={id:e.id,params:{...i,...structuredClone(e.params)}};if(previewOnly){r.parentId=o.id;r.opacity=e.opacity??1;return r}let a=K(t.width,t.height),s=q(a);return s.fillStyle=`#fff`,s.fillRect(0,0,t.width,t.height),r.mask=a,r.maskEnabled=!0,r.parentId=o.id,e.opacity!==void 0&&(r.opacity=e.opacity),r}),c=t.layers,l=t.activeId,u=n?c.indexOf(n):c.length-1,d=[...c];if(d.splice(u+1,0,...s,o),i)for(let e=d.length-1;e>=0;e--)i.has(d[e].id)&&d.splice(e,1);if(previewOnly)return J.setState({presetHover:{base:t,rev:J.getState().rev,doc:{...t,layers:d}}});let f=(e,t)=>{let n=J.getState().doc;n&&J.setState({doc:{...n,layers:e,activeId:t}})};Br(i?`Replace preset: ${e.name}`:`Preset: ${e.name}`,()=>f(d,o.id),()=>f(c,l))}var B7=null,V7=new Map;function H7(){let e=J.getState(),t=e.doc,n=t?`${t.id}|${e.rev}`:`none`;if(B7&&B7.key===n)return B7.data;let r=q(K(120,84));if(t){let e=qi(t),n=Math.max(120/t.width,84/t.height);r.fillStyle=`#fff`,r.fillRect(0,0,120,84),r.imageSmoothingQuality=`high`,r.drawImage(e,(120-t.width*n)/2,(84-t.height*n)/2,t.width*n,t.height*n)}else{let e=r.createLinearGradient(0,0,0,84);e.addColorStop(0,`#4f86c6`),e.addColorStop(1,`#f2d2a2`),r.fillStyle=e,r.fillRect(0,0,120,84),r.fillStyle=`#ffd36b`,r.beginPath(),r.arc(88,28,12,0,Math.PI*2),r.fill(),r.fillStyle=`#3f6b45`,r.beginPath(),r.moveTo(0,70),r.quadraticCurveTo(40,40,80,66),r.lineTo(120,58),r.lineTo(120,84),r.lineTo(0,84),r.fill(),r.fillStyle=`#c98a6a`,r.beginPath(),r.ellipse(36,52,10,13,0,0,Math.PI*2),r.fill()}return B7={key:n,data:r.getImageData(0,0,120,84)},V7.clear(),B7.data}function U7(e){let t=H7(),n=(B7?.key??``)+JSON.stringify(e.steps),r=V7.get(n);if(r)return r;let i=new ImageData(new Uint8ClampedArray(t.data),t.width,t.height);for(let n of e.steps){let e=ff.find(e=>e.id===n.id);if(!e)continue;let r=Object.fromEntries(e.params.map(e=>[e.key,e.def])),a=new ImageData(t.width,t.height);if(e.apply(i,a,{...r,...n.params}),n.opacity!==void 0&&n.opacity<1){let e=i.data,t=a.data,r=n.opacity;for(let n=0;n<t.length;n++)t[n]=e[n]+(t[n]-e[n])*r}i=a}let a=K(t.width,t.height);q(a).putImageData(i,0,0);let o=a.toDataURL(`image/jpeg`,.85);return V7.set(n,o),o}var W7=[{id:`brightnessContrast`,label:`Brightness`,swatch:`linear-gradient(90deg,#222,#fff)`},{id:`levels`,label:`Levels`,swatch:`linear-gradient(0deg,#555 0 20%,transparent 20%),linear-gradient(90deg,#111,#eee)`},{id:`curves`,label:`Curves`,swatch:`radial-gradient(circle at 30% 70%,#3d8be0 0 25%,transparent 26%),linear-gradient(135deg,#222,#ccc)`},{id:`exposure`,label:`Exposure`,swatch:`radial-gradient(circle,#fff 0 30%,#888 70%)`},{id:`vibrance`,label:`Vibrance`,swatch:`linear-gradient(90deg,#8a8a8a,#ff3d7f,#ffb000)`},{id:`hueSat`,label:`Hue/Saturation`,swatch:`linear-gradient(90deg,#f33,#ff3,#3f3,#3ff,#33f,#f3f,#f33)`},{id:`colorBalance`,label:`Color balance`,swatch:`linear-gradient(90deg,#2dd4bf,#f43f5e)`},{id:`photoFilter`,label:`Photo filter`,swatch:`linear-gradient(90deg,#3b82f6,#f59e0b)`},{id:`blackWhite`,label:`Black & white`,swatch:`linear-gradient(90deg,#000 50%,#fff 50%)`},{id:`invert`,label:`Invert`,swatch:`linear-gradient(135deg,#fff 50%,#000 50%)`},{id:`posterize`,label:`Posterize`,swatch:`linear-gradient(90deg,#222 33%,#777 33% 66%,#ddd 66%)`},{id:`threshold`,label:`Threshold`,swatch:`linear-gradient(90deg,#000 55%,#fff 55%)`},{id:`gradientMap`,label:`Gradient map`,swatch:`linear-gradient(90deg,#1c1040,#c83c6e,#ffdc78)`},{id:`channelMixer`,label:`Channel mixer`,swatch:`linear-gradient(90deg,#e33 33%,#3b4 33% 66%,#36e 66%)`},{id:`selectiveColor`,label:`Selective color`,swatch:`conic-gradient(#e33,#ec3,#3b4,#3cd,#36e,#d3c,#e33)`},{id:`replaceColor`,label:`Replace color`,swatch:`linear-gradient(135deg,#e33 50%,#36e 50%)`},{id:`lut`,label:`Color lookup`,swatch:`linear-gradient(135deg,#0f6e78,#f0a060)`}];function G7(){let e=J(e=>!!e.doc),[t,n]=(0,y.useState)(()=>localStorage.getItem(`pixenvo.adjTab`)===`presets`?`presets`:`adjust`),r=e=>{n(e);try{localStorage.setItem(`pixenvo.adjTab`,e)}catch{}};(0,y.useEffect)(()=>{let show=()=>n("presets");window.addEventListener("pixenvo:show-presets",show);return()=>window.removeEventListener("pixenvo:show-presets",show)},[]);return(0,X.jsxs)(`div`,{className:`adj-panel`,children:[(0,X.jsxs)(`div`,{className:`seg-tabs`,role:`tablist`,children:[(0,X.jsx)(`button`,{role:`tab`,"aria-selected":t===`adjust`,className:t===`adjust`?`on`:``,onClick:()=>r(`adjust`),children:`Adjustments`}),(0,X.jsx)(`button`,{role:`tab`,"aria-selected":t===`presets`,className:t===`presets`?`on`:``,onClick:()=>r(`presets`),children:`Presets`})]}),t===`adjust`?(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(`p`,{className:`adj-hint`,children:`Tiles add editable adjustment layers.`}),(0,X.jsx)(`div`,{className:`adj-grid`,children:W7.map(t=>(0,X.jsxs)(`button`,{disabled:!e,onClick:()=>sy(t.id),title:t.label,children:[(0,X.jsx)(`span`,{className:`adj-sw`,style:{background:t.swatch}}),(0,X.jsx)(`span`,{children:t.label})]},t.id))})]}):(0,X.jsx)(K7,{hasDoc:e})]})}function K7({hasDoc:e}){
  (0,y.useEffect)(()=>{
  const cancelKey=event=>{if(event.key==="Escape")endPresetHover()};
@@ -558,7 +610,7 @@ function z7(e,previewOnly=false){let t=J.getState().doc;if(!t)return;let n=t.lay
  const stop=J.subscribe((next,prev)=>{if(next.doc!==prev.doc||next.rev!==prev.rev)endPresetHover()});
  return()=>{stop();window.removeEventListener("blur",endPresetHover);window.removeEventListener("keydown",cancelKey,true);endPresetHover()};
  },[]);
-let t=J(e=>e.rev),n=J(e=>e.doc?.id),[r,i]=(0,y.useState)(0);(0,y.useEffect)(()=>{let e=setTimeout(()=>i(e=>e+1),450);return()=>clearTimeout(e)},[t,n]);let[a,o]=(0,y.useState)(F7),[s,c]=(0,y.useState)(()=>{try{return new Set(JSON.parse(localStorage.getItem(`pixenvo.adjClosed`)||`[]`))}catch{return new Set}}),[l,u]=(0,y.useState)(null),d=e=>c(t=>{let n=new Set(t);n.has(e)?n.delete(e):n.add(e);try{localStorage.setItem(`pixenvo.adjClosed`,JSON.stringify([...n]))}catch{}return n}),f=[...a.length?[`Your presets`]:[],...M7],p=[...a,...N7];return(0,X.jsxs)(`div`,{className:`preset-view`,children:[(0,X.jsxs)(`div`,{className:`preset-top`,children:[(0,X.jsx)(`span`,{className:`adj-hint`,children:navigator.maxTouchPoints?"Hold to preview. Tap to apply.":"Hover to preview. Click to apply."}),l===null?(0,X.jsx)(`button`,{className:`btn small`,disabled:!e,onClick:()=>u(`Preset ${a.length+1}`),"data-tip":`Save this document's adjustment layers as a preset`,children:`Save preset`}):(0,X.jsxs)(`div`,{className:`preset-name`,children:[(0,X.jsx)(`input`,{autoFocus:!0,value:l,onChange:e=>u(e.target.value),"aria-label":`Preset name`,onKeyDown:e=>{e.stopPropagation(),e.key===`Enter`&&l.trim()&&(R7(l.trim())&&o(F7()),u(null)),e.key===`Escape`&&u(null)}}),(0,X.jsx)(`button`,{className:`btn small primary`,onClick:()=>{l.trim()&&R7(l.trim())&&o(F7()),u(null)},children:`Save`})]})]}),f.map(t=>(0,X.jsxs)(`section`,{className:`preset-cat`,children:[(0,X.jsxs)(`button`,{className:`preset-head`,onClick:()=>d(t),"aria-expanded":!s.has(t),children:[(0,X.jsx)(`span`,{className:`caret${s.has(t)?``:` open`}`,children:(0,X.jsx)(Q.caret,{width:11,height:11})}),t,(0,X.jsx)(`em`,{children:p.filter(e=>e.category===t).length})]}),!s.has(t)&&(0,X.jsx)(`div`,{className:`preset-grid`,children:p.filter(e=>e.category===t).map(t=>(0,X.jsxs)(`div`,{className:`preset-cell`,children:[(0,X.jsxs)(`button`,{className:`preset-tile`,disabled:!e,style:{WebkitTouchCallout:"none",WebkitUserSelect:"none",userSelect:"none",touchAction:"manipulation"},
+let t=J(e=>e.rev),n=J(e=>e.doc?.id),[r,i]=(0,y.useState)(0);(0,y.useEffect)(()=>{let e=setTimeout(()=>i(e=>e+1),450);return()=>clearTimeout(e)},[t,n]);let[a,o]=(0,y.useState)(F7),[s,c]=(0,y.useState)(()=>{try{return new Set(JSON.parse(localStorage.getItem(`pixenvo.adjClosed`)||`[]`))}catch{return new Set}}),[l,u]=(0,y.useState)(null),d=e=>c(t=>{let n=new Set(t);n.has(e)?n.delete(e):n.add(e);try{localStorage.setItem(`pixenvo.adjClosed`,JSON.stringify([...n]))}catch{}return n}),f=[...a.length?[`Your presets`]:[],...M7],p=[...a,...N7];return(0,X.jsxs)(`div`,{className:`preset-view`,children:[(0,X.jsxs)(`div`,{className:`preset-top`,children:[(0,X.jsx)(`span`,{className:`adj-hint`,children:navigator.maxTouchPoints?"Hold to preview. Tap to apply.":"Hover to preview. Click to apply."}),l===null?(0,X.jsx)(`button`,{className:`btn small`,disabled:!e,onClick:()=>u(`Preset ${a.length+1}`),"data-tip":`Save this document's adjustment layers as a preset`,children:`Save preset`}):(0,X.jsxs)(`div`,{className:`preset-name`,children:[(0,X.jsx)(`input`,{autoFocus:!0,value:l,onChange:e=>u(e.target.value),"aria-label":`Preset name`,onKeyDown:e=>{e.stopPropagation(),e.key===`Enter`&&l.trim()&&(R7(l.trim())&&o(F7()),u(null)),e.key===`Escape`&&u(null)}}),(0,X.jsx)(`button`,{className:`btn small primary`,onClick:()=>{l.trim()&&R7(l.trim())&&o(F7()),u(null)},children:`Save`})]})]}),X.jsx(PresetStrength,{}),f.map(t=>(0,X.jsxs)(`section`,{className:`preset-cat`,children:[(0,X.jsxs)(`button`,{className:`preset-head`,onClick:()=>d(t),"aria-expanded":!s.has(t),children:[(0,X.jsx)(`span`,{className:`caret${s.has(t)?``:` open`}`,children:(0,X.jsx)(Q.caret,{width:11,height:11})}),t,(0,X.jsx)(`em`,{children:p.filter(e=>e.category===t).length})]}),!s.has(t)&&(0,X.jsx)(`div`,{className:`preset-grid`,children:p.filter(e=>e.category===t).map(t=>(0,X.jsxs)(`div`,{className:`preset-cell`,children:[(0,X.jsxs)(`button`,{className:`preset-tile`,disabled:!e,style:{WebkitTouchCallout:"none",WebkitUserSelect:"none",userSelect:"none",touchAction:"manipulation"},
  onContextMenu:event=>event.preventDefault(),
  onPointerDown:event=>pressLook(event,t),onPointerMove:moveLook,
  onPointerUp:event=>{if(presetPress?.id===event.pointerId){presetPress=null;endPresetHover()}},
