@@ -511,7 +511,7 @@ export const templates: Template[] = [
     style: 'fresh',
     tags: ['Online shop', 'Delivery slots', 'Recipes'],
     line: 'A grocery shop that delivers in 30 minutes.',
-    text: 'A cheerful grocery store with drawn produce, steppers on every card and items that fly into the basket. Shoppers pick their Muscat area, choose a delivery slot, add whole recipes in one tap and follow the order to the door.',
+    text: 'Tap floating fruit to shop the bag or browse 38 products with photos. Shoppers choose their Muscat delivery area and time, add recipe ingredients in one tap and track the order to their door.',
     features: ['Delivery area picker that updates time and fee', 'Quantity steppers and fly-to-basket on every product', 'Recipes that add all their ingredients in one tap', 'Weekly basket builder with a saving', 'Four-step checkout and an animated order tracker'],
     sections: ['Hero with delivery area', 'Aisles', 'Deals of the day', 'Shop', 'Weekly basket', 'Recipes', 'How it works'],
     palette: [['#ffffff', 'Crisp white'], ['#1e7f45', 'Leaf green'], ['#ffc23d', 'Mango'], ['#e6452e', 'Tomato']],

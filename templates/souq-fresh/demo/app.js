@@ -6,7 +6,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const phone = matchMedia('(max-width: 760px)');
-  const art = (k, label) => (window.SF_ART ? window.SF_ART.svg(k, label) : '');
+  const art = (k, label) => `<img class="food" loading="lazy" src="market/${k}.webp" alt="${esc(label || '')}">`;
   const r3 = (n) => Math.round(n * 1000) / 1000;
   const omr = (n) => `OMR ${r3(n).toFixed(3)}`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -309,7 +309,6 @@
     eta.textContent = `about ${a.eta} min`;
     fee.textContent = omr(a.fee);
     $$('[data-eta-short]').forEach((e) => { e.textContent = `${a.eta} min`; });
-    $('[data-ride]').textContent = `${a.n} · ${Math.max(6, a.eta - 8)} min`;
     if (flash && !reduced.matches) [eta, fee].forEach((el) => { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
     renderLive();
   }
@@ -450,7 +449,7 @@
       return;
     }
     if (e.target.closest('[data-qv-add]')) {
-      const r = $('.qv-art svg', qv).getBoundingClientRect();
+      const r = $('.qv-art img', qv).getBoundingClientRect();
       const { id, o, r: rp, q: n } = qvS;
       const p = BY[id];
       closeDlg(qv, () => {
@@ -686,7 +685,7 @@
     <path d="M100 52h10M98 44h8" stroke="#9ec9a9" stroke-width="2.5"/></g></svg>`;
   const STORE = '<svg viewBox="0 0 64 56" aria-hidden="true" focusable="false"><g stroke="#25402d" stroke-width="2.5" stroke-linejoin="round"><path d="M6 24h52v30H6z" fill="#fff"/><path d="M4 12h56l-4 12H8z" fill="#1e7f45"/><path d="M14 12v12M26 12v12M38 12v12M50 12v12" stroke="#fff"/><path d="M24 54V36h16v18" fill="#ffc23d"/></g></svg>';
   const HOME = '<svg viewBox="0 0 64 56" aria-hidden="true" focusable="false"><g stroke="#25402d" stroke-width="2.5" stroke-linejoin="round"><path d="M8 26L32 6l24 20v28H8z" fill="#fff7e4"/><path d="M4 28L32 4l28 24" fill="none" stroke-linecap="round"/><path d="M26 54V38h12v16" fill="#e6452e"/><path d="M14 30h8v8h-8z" fill="#e3f1fb"/></g></svg>';
-  $('[data-scooter]').innerHTML = SCOOTER;
+
 
   function placeOrder() {
     const t = totals();
@@ -793,7 +792,7 @@
     if (!ids.length) { toast('Pick at least one item for your basket first'); return; }
     let n = 0;
     ids.forEach((id, i) => {
-      const from = $(`[data-wk-item="${id}"] svg`).getBoundingClientRect();
+      const from = $(`[data-wk-item="${id}"] img`).getBoundingClientRect();
       setTimeout(() => fly(from, id), reduced.matches ? 0 : i * 90);
       n += add(id, 0, 0, state.wk.items[id], null, true);
     });
@@ -805,7 +804,7 @@
   const recPrice = (r) => r3(r.items.map(parseItem).filter(({ id }) => BY[id].s > 0).reduce((x, { id, o }) => x + unitPrice(id, o), 0));
   $('[data-recipes]').innerHTML = RECIPES.map((r) => {
     const items = r.items.map(parseItem);
-    return `<article class="recipe"><div class="plate" style="background:${r.tint}"><div class="dish" aria-hidden="true">${r.show.map((k) => art(k)).join('')}</div><span class="rec-time">${icon('clock')}${r.time}</span></div>
+    return `<article class="recipe"><div class="plate" style="background:${r.tint}"><div class="dish" aria-hidden="true"><img src="market/${r.id}.webp" alt="" loading="lazy"></div><span class="rec-time">${icon('clock')}${r.time}</span></div>
       <div class="rec-body"><h3>${esc(r.n)}</h3><p class="ar" lang="ar" dir="rtl">${r.ar}</p><p class="meta">Serves ${r.serves} · ${items.length} ingredients</p>
       <ul class="ing" aria-label="Ingredients">${items.map(({ id, o }) => { const p = BY[id], ol = opts(p); return `<li>${esc(p.n)}${ol.length > 1 && o ? ` (${esc(ol[o][0])})` : ''}</li>`; }).join('')}</ul>
       <button type="button" class="btn btn-leaf" data-recipe="${r.id}"><span>Add all ${items.length} ingredients</span><b class="rp">${omr(recPrice(r))}</b></button></div></article>`;
@@ -815,7 +814,7 @@
     if (!b) return;
     const r = RECIPES.find((x) => x.id === b.dataset.recipe);
     const dish = b.closest('.recipe').querySelector('.dish');
-    const arts = $$('svg', dish);
+    const arts = $$('img', dish);
     let n = 0;
     r.items.map(parseItem).forEach(({ id, o }, i) => {
       const from = (arts[i % arts.length] || dish).getBoundingClientRect();
@@ -829,6 +828,111 @@
   });
 
   /* ---------- farms, hero art ---------- */
+  const stage = $('.market-stage');
+  const picks = [['mango',22,81],['milk',38,17],['lettuce',69,21],['tomato',66,84],['grapes',29,28]];
+  let featured = 0, paused = reduced.matches, timer;
+  const motion = $('.motion'), spot = $('.spot');
+  const pins = picks.map(([id,x,y],i)=>{
+    const b = document.createElement('button');
+    b.type='button';
+    b.className='pin';
+    b.style.left=x+'%';
+    b.style.top=y+'%';
+    b.dataset.qv=id;
+    b.setAttribute('aria-label','View '+BY[id].n);
+    b.textContent='+';
+    b.onpointerenter=b.onfocus=()=>feature(i);
+    $('.pins').append(b);
+    return b;
+  });
+  const still = $('.still', stage);
+  const fruitIds = ['strawberry','limes','orange','avocado'];
+  const fruits = fruitIds.map((id,i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'air-fruit';
+    button.dataset.qv = id;
+    button.setAttribute('aria-label','View '+BY[id].n);
+    button.style.setProperty('--i',i);
+    button.innerHTML = `<span><img draggable="false" alt="" src="market/float-${id}.webp"></span>`;
+    button.onfocus = button.onpointerenter = () => feature(5+i);
+    still.append(button);
+    return button;
+  });
+  const bag = document.createElement('button');
+  bag.type = 'button';
+  bag.className = 'bag-tap';
+  bag.setAttribute('aria-label','Show next featured product');
+  still.append(bag);
+  const lineup = [0,5,1,6,2,7,3,8,4];
+  function advance(step=1){
+    feature(lineup[(lineup.indexOf(featured)+step+lineup.length)%lineup.length]);
+  }
+  function bounce(){
+    if(paused || reduced.matches) return;
+    const photo = still.firstElementChild;
+    photo.animate([{transform:'translateY(0)'},{transform:'translateY(1.5%)',offset:.22},
+      {transform:'translateY(-2%)',offset:.52},{transform:'translateY(0)'}],{duration:580,easing:'ease-in-out'});
+    fruits.forEach((el,i)=>{
+      const x=i%2?1:-1;
+      el.firstChild.animate([{transform:'none'},{transform:`translate(${x*24}%,-55%) rotate(${x*28}deg)`,offset:.4},
+        {transform:'translateY(6%)',offset:.8},{transform:'none'}],{duration:780,delay:40*i,easing:'ease-out'});
+    });
+  }
+  bag.onclick=$('.market-label').onclick=()=>{advance();bounce()};
+  still.addEventListener('pointermove',e=>{
+    if(paused || reduced.matches || e.pointerType!=='mouse') return;
+    const rect=still.getBoundingClientRect();
+    still.style.setProperty('--x',((e.clientX-rect.left)/rect.width-.5).toFixed(3));
+    still.style.setProperty('--y',((e.clientY-rect.top)/rect.height-.5).toFixed(3));
+  });
+  still.onpointerleave=()=>{still.style.removeProperty('--x');still.style.removeProperty('--y')};
+  let swipe;
+  still.addEventListener('touchstart',e=>{
+    swipe=e.touches.length===1 ? e.touches[0] : null;
+  },{passive:true});
+  still.addEventListener('touchend',e=>{
+    if(!swipe)return;
+    const dx=e.changedTouches[0].clientX-swipe.clientX;
+    const dy=e.changedTouches[0].clientY-swipe.clientY;
+    swipe=null;
+    if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.4)){
+      if(e.cancelable)e.preventDefault();
+      advance(dx<0?1:-1);bounce();
+    }
+  },{passive:false});
+  function feature(i){
+    featured=i;
+    const p=BY[i<5 ? picks[i][0] : fruitIds[i-5]];
+    fruits.forEach((b,j)=>b.classList.toggle('highlight',i===j+5));
+    pins.forEach((b,j)=>b.classList.toggle('current',i===j));
+    spot.dataset.qv=p.id;
+    $('.spot-copy').innerHTML=`<strong>${esc(p.n)}</strong><small>${omr(p.p)} · ${esc(opts(p)[0][0])}</small>`;
+    if(!paused && !reduced.matches) $('.spot-copy').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:330});
+  }
+  function play(stop){
+    paused=stop;
+    clearInterval(timer);
+    motion.textContent=stop?'▶':'Ⅱ';
+    motion.setAttribute('aria-label',(stop?'Play':'Pause')+' featured products');
+    stage.classList.toggle('paused',stop);
+    if(stop) still.getAnimations({subtree:true}).forEach(a=>{
+      if(!a.animationName)a.cancel();
+    });
+    if(!stop) timer=setInterval(()=>{
+      if(!document.hidden && !document.querySelector('dialog[open]') && !stage.querySelector(".spot:focus-visible,.pin:focus-visible,.air-fruit:focus-visible") && !(matchMedia("(hover:hover)").matches && stage.querySelector(".spot:hover,.pin:hover,.air-fruit:hover"))) advance();
+    },2700);
+  }
+  motion.onclick=()=>{play(!paused);motion.blur()};
+  reduced.addEventListener('change',()=>play(reduced.matches));
+  feature(0);
+  play(paused);
+  const reveal = new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+    if(!isIntersecting)return;
+    if(!reduced.matches) target.animate([{opacity:.35,translate:'0 20px'},{opacity:1,translate:'0 0'}],{duration:550,easing:'ease-out'});
+    reveal.unobserve(target);
+  }));
+  $$('.sec-head,.recipe,.deal,.steps li,.farms,.wk-sum,.promo-card').forEach(el=>reveal.observe(el));
   $('[data-farms]').innerHTML = FARMS.map(([k, b, s]) => `<li>${art(k)}<span><b>${b}</b><span>${s}</span></span></li>`).join('');
   $$('[data-art]').forEach((el) => { el.innerHTML = art(el.dataset.art); });
 
@@ -844,7 +948,7 @@
     if (act && !act.dataset.wk) {
       const id = act.dataset.id, a = act.dataset.act;
       const src = act.closest('.card, .deal, .line');
-      const from = src ? $('.card-art svg, .deal-art svg, .thumb svg', src) : null;
+      const from = src ? $('.card-art img, .deal-art img, .thumb img', src) : null;
       if (a === 'add') add(id, 0, 0, 1, from);
       else if (a === 'inc') { if (act.getAttribute('aria-disabled') === 'true') toast(`Only ${BY[id].s} in stock`); else inc(id, from); }
       else if (a === 'dec') dec(id);

@@ -649,8 +649,8 @@ dialog.is-open::backdrop{opacity:1}
 }
 </style>
 <script src="/templates/demo-bar.js" data-slug="souq-fresh" data-name="Souq Fresh" data-look="Fresh and friendly" data-kind="grocery store" defer></script>
-<script src="/templates/souq-fresh/demo/art.js" defer></script>
-<script src="/templates/souq-fresh/demo/app.js" defer></script>
+<link rel="stylesheet" href="market.css?v=fruit2">
+<script src="/templates/souq-fresh/demo/app.js?v=fruit2" defer></script>
 <script src="/desk/arabic-reader.js?v=2" defer></script></head>
 <body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
@@ -709,8 +709,8 @@ dialog.is-open::backdrop{opacity:1}
     <div class="wrap hero-in">
       <div>
         <p class="open-chip"><span class="dot" data-open-dot></span><span data-open-text>Open now · 7 am to 11 pm</span></p>
-        <h1 id="hero-title">Fresh groceries at your door in <span class="mark">30 minutes<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C70 4 180 2 296 10"/></svg></span></h1>
-        <p class="lede">Ripe fruit, crisp veg, Omani dates, laban and warm bread, picked by people who actually squeeze the mangoes. Delivered across Muscat by riders on green scooters.</p>
+        <h1 id="hero-title">From the souq<br>to <span class="mark">your door.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C70 4 180 2 296 10"/></svg></span></h1>
+        <p class="lede">Fresh produce, Omani dates and warm bread. Picked by hand and delivered across Muscat.</p>
         <div class="picker" role="group" aria-labelledby="pick-label">
           <div class="picker-row">
             <label id="pick-label" for="areaHero"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Deliver to</label>
@@ -728,20 +728,14 @@ dialog.is-open::backdrop{opacity:1}
           <a class="btn btn-ghost" href="#deals">Today’s deals</a>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="blob"></div><div class="sun"></div>
-        <div class="ha ha-lettuce" data-art="lettuce"></div>
-        <div class="ha ha-milk" data-art="milk"></div>
-        <div class="ha ha-banana" data-art="banana"></div>
-        <div class="ha ha-bread" data-art="khubz"></div>
-        <div class="ha ha-bag" data-art="bag"></div>
-        <div class="ha float f1" data-art="strawberry"></div>
-        <div class="ha float f2" data-art="limes"></div>
-        <div class="ha float f3" data-art="mango"></div>
-        <div class="ha float f4" data-art="pomegranate"></div>
-        <div class="ha float f5" data-art="khalas"></div>
-        <div class="sticker"><div><b>30</b><small>minutes</small></div></div>
-        <div class="ride-card"><span data-scooter></span><div><b>Rider on the way</b><span data-ride>Al Khuwair · 12 min</span></div></div>
+      <div class="market-stage" role="group" aria-label="Shop the bag">
+        <div class="still">
+          <img src="market/hero.webp" fetchpriority="high" alt="Souq Fresh market bag with fruit, vegetables and milk">
+          <div class="pins"></div>
+        </div>
+        <button type="button" class="market-label">Tap the bag ↗</button>
+        <button class="spot" type="button"><span class="spot-copy"></span><span aria-hidden="true">↗</span></button>
+        <button type="button" class="motion" aria-label="Pause featured products">Ⅱ</button>
       </div>
     </div>
   </section>
@@ -864,7 +858,7 @@ dialog.is-open::backdrop{opacity:1}
           <div class="promise-card"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Ripe or we replace it</h3><p>Not happy with an avocado? Tell us within a day and we refund it or bring another with your next order.</p></div></div>
           <div class="promise-card" style="background:var(--ink)"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><div><h3>You choose substitutions</h3><p>Best match, message me first, or no swaps at all. Your picker follows your choice.</p></div></div>
         </div>
-        <div class="farms">
+        <div class="farms"><img class="oasis" src="market/farm.webp" loading="lazy" alt="Date palms by a falaj">
           <h3>From Omani farms first</h3>
           <ul data-farms></ul>
           <p class="fine">Farm regions are illustrative for this demo.</p>
@@ -881,7 +875,7 @@ dialog.is-open::backdrop{opacity:1}
           <p>Use the code at checkout, up to OMR 3 off a basket of OMR 5 or more. Free delivery over OMR 10, cash or card at the door.</p>
           <div class="code"><b>FRESH20</b><button type="button" class="btn btn-mango btn-sm" data-copy="FRESH20"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy code</button></div>
         </div>
-        <div class="promo-art" aria-hidden="true"><span data-art="watermelon"></span><span data-art="mango"></span><span data-art="eggs"></span></div>
+        <div class="promo-art"><img alt="" loading="lazy" src="market/basket.webp"></div>
       </div>
     </div>
   </section>
