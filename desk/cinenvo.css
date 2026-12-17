@@ -1,4 +1,11 @@
-.cv{--acid:#daff36;--quiet:#afb2b7;color:#f5f6f8;background:#0c0d10;font:400 1rem/1.55 Geist,Arial,sans-serif;text-align:left;overflow:hidden;letter-spacing:-.01em}
+.cv{--acid:#daff36;--quiet:#afb2b7;color:var(--ink);background:var(--sheet);font:400 1rem/1.55 Geist,Arial,sans-serif;text-align:left;overflow:hidden;letter-spacing:-.01em}
+.cv .cv-body{--quiet:var(--soft);--chapter-accent:var(--cobalt-ink)}
+.cv .cv-body :is(h2,h3){color:inherit}
+.cv .cv-body :focus-visible{outline-color:var(--chapter-accent)}
+.cv .cv-chapters button:hover{color:var(--chapter-accent)}
+.cv .cv-hero,.cv dialog{color-scheme:dark;color:#f5f6f8}
+html[data-theme="dark"] .cv{background:#0c0d10;color:#f5f6f8}
+html[data-theme="dark"] .cv-body{--chapter-accent:var(--acid);--quiet:#afb2b7}
 .cv *{box-sizing:border-box}
 .cv .cv-in{width:min(92%,1540px);margin:auto}
 .cv h1,.cv h2,.cv h3,.cv p{margin:0}
@@ -20,7 +27,11 @@
 .cv-actions a,.cv .cv-end a{padding:13px 21px;font-weight:600;font-size:1rem;white-space:nowrap;border-radius:8px}
 .cv-actions a:first-child,.cv .cv-end a{background:var(--acid);color:#101115}
 .cv-actions a+a{box-shadow:inset 0 0 0 1px #ffffff42}
-.cv-actions a:hover,.cv .cv-end a:hover{background:white;color:#111}
+.cv .cv-actions a:hover{background:white;color:#111}
+.cv .cv-end a{background:var(--btn-bg);color:var(--btn-fg)}
+.cv .cv-end a:hover{background:var(--cobalt);color:var(--on-accent)}
+html[data-theme="dark"] .cv-end a{background:var(--acid);color:#111}
+html[data-theme="dark"] .cv-end a:hover{background:white}
 .cv-by,.cv-credit{margin-top:16px;color:var(--quiet);font-size:.88rem}
 .cv-by a:hover,.cv-credit a:hover{text-decoration:underline}
 .cv .cv-stage{min-width:0;position:relative}
@@ -54,10 +65,10 @@
 .cv-links{margin-top:20px;gap:26px;font-weight:550}
 .cv-links svg{color:var(--acid)}
 .cv-credit a{color:#e0e2e7}
-.cv-tour,.cv-end{border-top:1px solid #ffffff29}
+.cv-tour,.cv-end{border-top:1px solid var(--line-2)}
 .cv-tour p{margin:18px 0}
-.cv .cv-chapters button{width:100%;padding:14px 0;border-bottom:1px solid #ffffff25;justify-content:space-between;text-align:left}
-.cv-chapters button:after{content:'▶';color:var(--acid);font-size:.78rem}
+.cv .cv-chapters button{width:100%;padding:14px 0;border-bottom:1px solid var(--line);justify-content:space-between;text-align:left}
+.cv-chapters button:after{content:'▶';color:var(--chapter-accent);font-size:.78rem}
 .cv-end{padding-top:32px}
 .cv-end p{font-size:.91rem;max-width:68ch}
 .cv dialog{margin:auto;width:min(96vw,132vh,1640px);padding:12px;border:1px solid #43454c;border-radius:14px;background:#121317;color:white;max-height:96dvh}
