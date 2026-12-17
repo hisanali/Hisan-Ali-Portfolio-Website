@@ -458,7 +458,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 </style>
 <script>document.documentElement.classList.add('js')</script>
 <script src="/templates/demo-bar.js" data-slug="jelly-jump" data-name="Jelly Jump" data-look="Playful and fun" data-kind="family attraction" defer></script>
-<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<script src="/desk/arabic-reader.js?v=2" defer></script><link rel="stylesheet" href="jump.css"></head>
 <body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-sock" viewBox="0 0 24 24"><path d="M8 3h7v8l4 4a3.5 3.5 0 0 1-5 5l-6-6Z"/><path d="M8 7h7M10.5 16h.01M13.5 17.5h.01"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
@@ -501,9 +501,9 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     <svg class="candy" style="right:4%;bottom:6%;width:30px;animation-delay:-2s" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#ff5fa2" stroke="#2b1650" stroke-width="3"/></svg>
     <div class="wrap hero-in">
       <div>
-        <span class="kick"><i aria-hidden="true"></i>Indoor trampoline &amp; play park · Bausher</span>
+        <span class="kick"><i aria-hidden="true"></i>Trampoline &amp; play park · Muscat</span>
         <h1 id="hero-h"><span class="sr">Boing into the best day ever!</span><span aria-hidden="true"><span class="w boing"><span style="--i:0">B</span><span style="--i:1">o</span><span style="--i:2">i</span><span style="--i:3">n</span><span style="--i:4">g</span></span> <span class="w">into</span> <span class="w">the</span> <span class="w">best</span> <span class="w">day</span> <span class="w">ever!</span></span></h1>
-        <p class="hero-lede">Forty linked trampolines, a giant foam pit, a toddler soft-play kingdom and the wobbliest ninja course in Muscat. Cool, clean, marshal-watched and very, very bouncy.</p>
+        <p class="hero-lede">40 trampolines, six play zones and a foam pit full of colour. Find your favourite way to fly in Bausher.</p>
         <div class="hero-cta">
           <button class="btn btn-pink" type="button" id="cta-main"><svg aria-hidden="true"><use href="#i-sock"/></svg>Book a jump</button>
           <a class="btn btn-white" href="#game"><svg aria-hidden="true"><use href="#i-play"/></svg>Play Bounce Catch</a>
@@ -517,20 +517,39 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 
       <div class="stage" id="stage">
         <div class="sun" aria-hidden="true"></div>
+        <svg class="skyline" viewBox="0 0 600 540" aria-hidden="true">
+          <defs>
+            <symbol id="cloud-j" viewBox="0 0 160 80"><path d="M23 75C-4 68 2 30 30 31C40 -6 90 -9 107 25C138 11 170 53 144 73Z" fill="white" stroke="#321554" stroke-width="4"/></symbol>
+            <symbol id="star-j" viewBox="0 0 60 60"><path d="M30 3 Q34 26 57 30 Q35 34 30 57 Q26 34 3 30 Q26 26 30 3Z" fill="#ffdc42" stroke="#321554" stroke-width="3.5" stroke-linejoin="round"/></symbol>
+          <radialGradient id="jam0" cx=".34" cy=".26" r=".78"><stop stop-color="#ffb7e4"/><stop offset=".59" stop-color="#ff5ca8"/><stop offset=".92" stop-color="#db2780"/><stop offset="1" stop-color="#ff5ca8"/></radialGradient><radialGradient id="jam1" cx=".34" cy=".26" r=".78"><stop stop-color="#b5faff"/><stop offset=".59" stop-color="#3ac9ff"/><stop offset=".92" stop-color="#3671ef"/><stop offset="1" stop-color="#3ac9ff"/></radialGradient><radialGradient id="jam2" cx=".34" cy=".26" r=".78"><stop stop-color="#fff7a6"/><stop offset=".59" stop-color="#ffda3d"/><stop offset=".92" stop-color="#f2941c"/><stop offset="1" stop-color="#ffda3d"/></radialGradient><radialGradient id="jam3" cx=".34" cy=".26" r=".78"><stop stop-color="#c2ffe9"/><stop offset=".59" stop-color="#48e9ac"/><stop offset=".92" stop-color="#00b3a2"/><stop offset="1" stop-color="#48e9ac"/></radialGradient></defs>
+          <g fill="none" stroke-width="24">
+            <path d="M60 326a240 240 0 0 1 480 0" stroke="#321554" stroke-width="79"/>
+            <path d="M60 326a240 240 0 0 1 480 0" stroke="#ff69a4" stroke-width="70"/>
+            <path d="M84 326a216 216 0 0 1 432 0" stroke="#ffda4d" stroke-width="48"/>
+            <path d="M95 326a205 205 0 0 1 410 0" stroke="#58ecc5"/>
+          </g>
+          <use href="#cloud-j" x="-19" y="258" width="175" height="90"/>
+          <use href="#cloud-j" x="443" y="268" width="180" height="92"/>
+          <use href="#cloud-j" x="346" y="131" width="105" height="54"/>
+          <use href="#star-j" x="17" y="172" width="50" height="50"/>
+          <use href="#star-j" x="495" y="115" width="65" height="65"/>
+          <use href="#star-j" x="209" y="164" width="33" height="33"/>
+        </svg>
         <p class="giggles" aria-live="polite"><span>Giggles</span><b id="giggle-count">0</b></p>
-        <p class="tap-hint" aria-hidden="true">Tap the <b>jellies!</b></p>
+        <button class="tap-hint" id="launch" type="button">Jump together! ↑</button>
+        <button type="button" id="motion" aria-label="Pause bouncing">Ⅱ</button>
         <div class="tramp" aria-hidden="true">
           <svg viewBox="0 0 600 130" preserveAspectRatio="none">
             <path d="M70 60 50 128M530 60l20 68M200 70l-8 58M400 70l8 58" stroke="#2b1650" stroke-width="7" stroke-linecap="round"/>
-            <ellipse cx="300" cy="52" rx="290" ry="50" fill="#3ec5ff" stroke="#2b1650" stroke-width="5"/>
+            <ellipse cx="300" cy="71" rx="290" ry="50" fill="#6a2cd8" stroke="#2b1650" stroke-width="5"/><ellipse cx="300" cy="52" rx="290" ry="50" fill="#3ec5ff" stroke="#2b1650" stroke-width="5"/>
             <ellipse cx="300" cy="50" rx="245" ry="34" fill="#2b1650"/>
             <path d="M80 38q20 -12 40 0M480 38q20 -12 40 0M130 76q20 12 40 0M430 76q20 12 40 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
           </svg>
         </div>
-        <button class="jelly j1" type="button" aria-label="Squish Wobbly, the pink jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M50 16c-6-12-22-12-20 0 2 10 16 6 20 2Zm20 0c6-12 22-12 20 0-2 10-16 6-20 2Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="25" cy="92" rx="5" ry="7" fill="#fff" opacity=".35"/><g class="f-open"><g class="eye-open"><ellipse cx="45" cy="66" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="75" cy="66" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="46" cy="68" r="5.5" fill="#2b1650"/><circle cx="76" cy="68" r="5.5" fill="#2b1650"/><circle cx="48" cy="65.5" r="1.8" fill="#fff"/><circle cx="78" cy="65.5" r="1.8" fill="#fff"/></g><path d="M52 88q8 8 16 0" stroke="#2b1650" stroke-width="4" fill="none" stroke-linecap="round"/></g><g class="f-happy"><path d="M36 69q9-11 18 0M66 69q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M47 82h26q-1 16-13 16T47 82Z" fill="#2b1650"/><path d="M53 93q7-5 14 0q-7 5-14 0Z" fill="#ff8a3d"/></g><ellipse cx="31" cy="83" rx="7" ry="4" fill="#b8155f" opacity=".45"/><ellipse cx="89" cy="83" rx="7" ry="4" fill="#b8155f" opacity=".45"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Hee hee!</span></button>
-        <button class="jelly j2" type="button" aria-label="Squish Boing, the blue jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M34 26q26-20 52 0" fill="#ffd23f" stroke="#2b1650" stroke-width="3.5"/><path d="M60 12V4M50 4h20" stroke="#2b1650" stroke-width="3.5" stroke-linecap="round"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="45" cy="64" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="75" cy="64" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="46" cy="66" r="5.5" fill="#2b1650"/><circle cx="76" cy="66" r="5.5" fill="#2b1650"/><circle cx="48" cy="63.5" r="1.8" fill="#fff"/><circle cx="78" cy="63.5" r="1.8" fill="#fff"/></g><path d="M48 84h24q-2 12-12 12t-12-12Z" fill="#2b1650"/></g><g class="f-happy"><path d="M36 67q9-11 18 0M66 67q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M45 80h30q-1 18-15 18T45 80Z" fill="#2b1650"/><path d="M52 92q8-6 16 0q-8 6-16 0Z" fill="#ff5fa2"/></g><ellipse cx="31" cy="82" rx="7" ry="4" fill="#ff5fa2" opacity=".55"/><ellipse cx="89" cy="82" rx="7" ry="4" fill="#ff5fa2" opacity=".55"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Boing!</span></button>
-        <button class="jelly j3" type="button" aria-label="Squish Fizz, the lemon jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M60 16q-4-14 8-16" stroke="#2b1650" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="70" cy="2" r="6" fill="#33d6a6" stroke="#2b1650" stroke-width="3.5"/><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".8" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="46" cy="66" rx="10" ry="11" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="74" cy="66" rx="10" ry="11" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="47" cy="68" r="5" fill="#2b1650"/><circle cx="75" cy="68" r="5" fill="#2b1650"/><circle cx="49" cy="65.5" r="1.7" fill="#fff"/><circle cx="77" cy="65.5" r="1.7" fill="#fff"/></g><path d="M50 86q10 10 20 0" stroke="#2b1650" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M64 90q4 7 8 1" fill="#ff5fa2" stroke="#2b1650" stroke-width="2.5"/></g><g class="f-happy"><path d="M37 69q9-11 18 0M65 69q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M46 82h28q-1 16-14 16T46 82Z" fill="#2b1650"/><path d="M53 93q7-5 14 0q-7 5-14 0Z" fill="#ff5fa2"/></g><ellipse cx="32" cy="83" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/><ellipse cx="88" cy="83" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Wheee!</span></button>
-        <button class="jelly j4" type="button" aria-label="Squish Pip, the little mint jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path class="jb" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M58 15q-6-10 4-12q8 0 2 8" stroke="#2b1650" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="44" cy="68" rx="12" ry="13" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="76" cy="68" rx="12" ry="13" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="45" cy="70" r="6.5" fill="#2b1650"/><circle cx="77" cy="70" r="6.5" fill="#2b1650"/><circle cx="47.5" cy="67" r="2.2" fill="#fff"/><circle cx="79.5" cy="67" r="2.2" fill="#fff"/></g><circle cx="60" cy="92" r="4" fill="#2b1650"/></g><g class="f-happy"><path d="M34 71q10-12 20 0M66 71q10-12 20 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M50 86h20q-1 13-10 13T50 86Z" fill="#2b1650"/></g><ellipse cx="30" cy="86" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/><ellipse cx="90" cy="86" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Tee hee!</span></button>
+        <button class="jelly j1" type="button" aria-label="Squish Wobbly, the pink jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M50 16c-6-12-22-12-20 0 2 10 16 6 20 2Zm20 0c6-12 22-12 20 0-2 10-16 6-20 2Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><path class="jb" style="fill:url(#jam0)" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="25" cy="92" rx="5" ry="7" fill="#fff" opacity=".35"/><g class="f-open"><g class="eye-open"><ellipse cx="45" cy="66" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="75" cy="66" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="46" cy="68" r="5.5" fill="#2b1650"/><circle cx="76" cy="68" r="5.5" fill="#2b1650"/><circle cx="48" cy="65.5" r="1.8" fill="#fff"/><circle cx="78" cy="65.5" r="1.8" fill="#fff"/></g><path d="M52 88q8 8 16 0" stroke="#2b1650" stroke-width="4" fill="none" stroke-linecap="round"/></g><g class="f-happy"><path d="M36 69q9-11 18 0M66 69q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M47 82h26q-1 16-13 16T47 82Z" fill="#2b1650"/><path d="M53 93q7-5 14 0q-7 5-14 0Z" fill="#ff8a3d"/></g><ellipse cx="31" cy="83" rx="7" ry="4" fill="#b8155f" opacity=".45"/><ellipse cx="89" cy="83" rx="7" ry="4" fill="#b8155f" opacity=".45"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Hee hee!</span></button>
+        <button class="jelly j2" type="button" aria-label="Squish Boing, the blue jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path class="jb" style="fill:url(#jam1)" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M34 26q26-20 52 0" fill="#ffd23f" stroke="#2b1650" stroke-width="3.5"/><path d="M60 12V4M50 4h20" stroke="#2b1650" stroke-width="3.5" stroke-linecap="round"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="45" cy="64" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="75" cy="64" rx="11" ry="12" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="46" cy="66" r="5.5" fill="#2b1650"/><circle cx="76" cy="66" r="5.5" fill="#2b1650"/><circle cx="48" cy="63.5" r="1.8" fill="#fff"/><circle cx="78" cy="63.5" r="1.8" fill="#fff"/></g><path d="M48 84h24q-2 12-12 12t-12-12Z" fill="#2b1650"/></g><g class="f-happy"><path d="M36 67q9-11 18 0M66 67q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M45 80h30q-1 18-15 18T45 80Z" fill="#2b1650"/><path d="M52 92q8-6 16 0q-8 6-16 0Z" fill="#ff5fa2"/></g><ellipse cx="31" cy="82" rx="7" ry="4" fill="#ff5fa2" opacity=".55"/><ellipse cx="89" cy="82" rx="7" ry="4" fill="#ff5fa2" opacity=".55"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Boing!</span></button>
+        <button class="jelly j3" type="button" aria-label="Squish Fizz, the lemon jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M60 16q-4-14 8-16" stroke="#2b1650" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="70" cy="2" r="6" fill="#33d6a6" stroke="#2b1650" stroke-width="3.5"/><path class="jb" style="fill:url(#jam2)" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".8" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="46" cy="66" rx="10" ry="11" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="74" cy="66" rx="10" ry="11" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="47" cy="68" r="5" fill="#2b1650"/><circle cx="75" cy="68" r="5" fill="#2b1650"/><circle cx="49" cy="65.5" r="1.7" fill="#fff"/><circle cx="77" cy="65.5" r="1.7" fill="#fff"/></g><path d="M50 86q10 10 20 0" stroke="#2b1650" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M64 90q4 7 8 1" fill="#ff5fa2" stroke="#2b1650" stroke-width="2.5"/></g><g class="f-happy"><path d="M37 69q9-11 18 0M65 69q9-11 18 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M46 82h28q-1 16-14 16T46 82Z" fill="#2b1650"/><path d="M53 93q7-5 14 0q-7 5-14 0Z" fill="#ff5fa2"/></g><ellipse cx="32" cy="83" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/><ellipse cx="88" cy="83" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Wheee!</span></button>
+        <button class="jelly j4" type="button" aria-label="Squish Pip, the little mint jelly"><span class="jelly-hop"><span class="jelly-body"><svg viewBox="0 0 120 124" aria-hidden="true"><path class="jb" style="fill:url(#jam3)" d="M60 14C88 14 108 46 109 86c.5 14-6 24-20 24H31c-14 0-20.5-10-20-24C12 46 32 14 60 14Z"/><path d="M58 15q-6-10 4-12q8 0 2 8" stroke="#2b1650" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 54c3-14 11-24 21-28" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/><g class="f-open"><g class="eye-open"><ellipse cx="44" cy="68" rx="12" ry="13" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><ellipse cx="76" cy="68" rx="12" ry="13" fill="#fff" stroke="#2b1650" stroke-width="3.5"/></g><g class="pupils"><circle cx="45" cy="70" r="6.5" fill="#2b1650"/><circle cx="77" cy="70" r="6.5" fill="#2b1650"/><circle cx="47.5" cy="67" r="2.2" fill="#fff"/><circle cx="79.5" cy="67" r="2.2" fill="#fff"/></g><circle cx="60" cy="92" r="4" fill="#2b1650"/></g><g class="f-happy"><path d="M34 71q10-12 20 0M66 71q10-12 20 0" stroke="#2b1650" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M50 86h20q-1 13-10 13T50 86Z" fill="#2b1650"/></g><ellipse cx="30" cy="86" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/><ellipse cx="90" cy="86" rx="7" ry="4" fill="#ff5fa2" opacity=".6"/></svg></span></span><span class="jelly-shadow" aria-hidden="true"></span><span class="bubble" aria-hidden="true">Tee hee!</span></button>
       </div>
     </div>
   </section>
@@ -555,8 +574,8 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
         <article class="zone" data-ages="kids big" style="--z:#ffb3d1" data-rise>
           <div class="zone-in">
             <div class="face front">
-              <div class="z-art" aria-hidden="true"><span class="age">Ages 5+</span><svg viewBox="0 0 330 190"><g stroke="#2b1650" stroke-width="3.5"><path d="M10 190V130h310v60" fill="#3ec5ff"/><path d="M20 140h90v40H20zM120 140h90v40h-90zM220 140h90v40h-90z" fill="#2b1650"/><path d="M10 130l30-40h250l30 40" fill="#ffd23f"/></g><g transform="translate(140 30) scale(.45)"><use href="#mini-jelly" width="120" height="124" fill="#ff5fa2"/></g><g transform="translate(50 64) scale(.32) rotate(-12)"><use href="#mini-jelly" width="120" height="124" fill="#33d6a6"/></g><g transform="translate(236 56) scale(.3) rotate(10)"><use href="#mini-jelly" width="120" height="124" fill="#ffd23f"/></g><path d="M165 96v10M150 100l4 6M180 100l-4 6" stroke="#2b1650" stroke-width="3" stroke-linecap="round"/></svg></div>
-              <div class="z-body"><h3>Mega Bounce Arena</h3><p>Forty linked trampolines, angled wall-walls and a sky-high slam zone.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 5+</span><img loading="lazy" src="park/zone0.webp" alt=""></div>
+              <div class="z-body"><h3>Mega Bounce Arena</h3><p>Forty linked trampolines, angled walls and a sky-high slam zone.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
             </div>
             <div class="face back" inert>
               <h3>Mega Bounce Arena</h3>
@@ -569,7 +588,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
         <article class="zone" data-ages="little kids big" style="--z:#ffe27a" data-rise>
           <div class="zone-in">
             <div class="face front">
-              <div class="z-art" aria-hidden="true"><span class="age">Ages 3+</span><svg viewBox="0 0 330 190"><path d="M0 190V120h330v70Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><g stroke="#2b1650" stroke-width="3"><rect x="20" y="104" width="34" height="34" rx="6" fill="#ff5fa2" transform="rotate(-12 37 121)"/><rect x="60" y="112" width="34" height="34" rx="6" fill="#3ec5ff" transform="rotate(8 77 129)"/><rect x="230" y="108" width="34" height="34" rx="6" fill="#33d6a6" transform="rotate(14 247 125)"/><rect x="270" y="100" width="34" height="34" rx="6" fill="#fff" transform="rotate(-8 287 117)"/><rect x="100" y="122" width="30" height="30" rx="6" fill="#ffd23f"/><rect x="196" y="124" width="30" height="30" rx="6" fill="#ff8a3d" transform="rotate(20 211 139)"/></g><g transform="translate(132 62) scale(.55)"><use href="#mini-jelly" width="120" height="124" fill="#3ec5ff"/></g><path d="M120 92q-10 -14 2 -26M210 92q10 -14 -2 -26" stroke="#2b1650" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 3+</span><img loading="lazy" src="park/zone1.webp" alt=""></div>
               <div class="z-body"><h3>Foam Pit Splash</h3><p>Cannonball into 9,000 squishy foam cubes. There is a shallow corner for little ones.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
             </div>
             <div class="face back" inert>
@@ -583,7 +602,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
         <article class="zone" data-ages="little" style="--z:#b9f0dd" data-rise>
           <div class="zone-in">
             <div class="face front">
-              <div class="z-art" aria-hidden="true"><span class="age">Ages 1–4</span><svg viewBox="0 0 330 190"><path d="M0 190v-30h330v30Z" fill="#ffd23f" stroke="#2b1650" stroke-width="3.5"/><path d="M40 160V70h40v20q60 0 90 70" fill="#ff5fa2" stroke="#2b1650" stroke-width="3.5" stroke-linejoin="round"/><path d="M40 70l20-22 20 22" fill="#3ec5ff" stroke="#2b1650" stroke-width="3.5" stroke-linejoin="round"/><g stroke="#2b1650" stroke-width="3"><circle cx="230" cy="150" r="13" fill="#3ec5ff"/><circle cx="256" cy="146" r="13" fill="#ff5fa2"/><circle cx="282" cy="152" r="13" fill="#ffd23f"/><circle cx="244" cy="128" r="13" fill="#fff"/><circle cx="270" cy="126" r="13" fill="#6a2cd8"/><circle cx="304" cy="150" r="13" fill="#ff8a3d"/></g><g transform="translate(168 96) scale(.42)"><use href="#mini-jelly" width="120" height="124" fill="#33d6a6"/></g></svg></div>
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 1–4</span><img loading="lazy" src="park/zone2.webp" alt=""></div>
               <div class="z-body"><h3>Tiny Jellies Soft Play</h3><p>Padded slides, a rainbow ball pond and mini trampolines for wobbly first jumps.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
             </div>
             <div class="face back" inert>
@@ -597,7 +616,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
         <article class="zone" data-ages="kids big" style="--z:#a8e4ff" data-rise>
           <div class="zone-in">
             <div class="face front">
-              <div class="z-art" aria-hidden="true"><span class="age">Ages 7+</span><svg viewBox="0 0 330 190"><path d="M0 190v-24h330v24Z" fill="#6a2cd8" stroke="#2b1650" stroke-width="3.5"/><path d="M20 30h290" stroke="#2b1650" stroke-width="5" stroke-linecap="round"/><g stroke="#2b1650" stroke-width="3" fill="none"><path d="M70 30v40M120 30v34M220 30v40M270 30v34"/><circle cx="70" cy="80" r="10" fill="#ffd23f"/><circle cx="120" cy="74" r="10" fill="#ff5fa2"/><circle cx="270" cy="74" r="10" fill="#33d6a6"/></g><rect x="40" y="140" width="250" height="12" rx="6" fill="#ff8a3d" stroke="#2b1650" stroke-width="3"/><path d="M80 152v14M250 152v14" stroke="#2b1650" stroke-width="4"/><g transform="translate(196 64) scale(.42) rotate(14)"><use href="#mini-jelly" width="120" height="124" fill="#ffd23f"/></g></svg></div>
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 7+</span><img loading="lazy" src="park/zone3.webp" alt=""></div>
               <div class="z-body"><h3>Wobble Ninja Course</h3><p>Swinging rings, wobble beams and a warped wall. Beat the clock and ring the bell.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
             </div>
             <div class="face back" inert>
@@ -611,7 +630,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
         <article class="zone" data-ages="big" style="--z:#d7c2ff" data-rise>
           <div class="zone-in">
             <div class="face front">
-              <div class="z-art" aria-hidden="true"><span class="age">Ages 9+</span><svg viewBox="0 0 330 190"><path d="M10 190q0-150 155-150t155 150Z" fill="#fff6ea" stroke="#2b1650" stroke-width="3.5"/><path d="M165 40v150M30 150h270" stroke="#2b1650" stroke-width="3" stroke-dasharray="8 8"/><g stroke="#2b1650" stroke-width="3"><circle cx="110" cy="100" r="16" fill="#ff5fa2"/><circle cx="232" cy="120" r="16" fill="#33d6a6"/><path d="M98 92q12 6 24 0M220 112q12 6 24 0" fill="none" stroke="#fff" stroke-width="3"/></g><g transform="translate(40 122) scale(.36)"><use href="#mini-jelly" width="120" height="124" fill="#3ec5ff"/></g><g transform="translate(248 124) scale(.36)"><use href="#mini-jelly" width="120" height="124" fill="#ff8a3d"/></g></svg></div>
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 9+</span><img loading="lazy" src="park/zone4.webp" alt=""></div>
               <div class="z-body"><h3>Dodgeball Dome</h3><p>Bouncy dodgeball on trampoline courts, with soft foam balls and a referee who loves a rematch.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
             </div>
             <div class="face back" inert>
@@ -625,7 +644,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
         <article class="zone" data-ages="kids big" style="--z:#ffc9a6" data-rise>
           <div class="zone-in">
             <div class="face front">
-              <div class="z-art" aria-hidden="true"><span class="age">Ages 6+</span><svg viewBox="0 0 330 190"><path d="M0 190v-28h330v28Z" fill="#3ec5ff" stroke="#2b1650" stroke-width="3.5"/><path d="M262 162V40" stroke="#2b1650" stroke-width="6"/><rect x="224" y="24" width="76" height="54" rx="6" fill="#fff" stroke="#2b1650" stroke-width="3.5"/><path d="M226 80h40l-6 30h-28Z" fill="none" stroke="#ff5fa2" stroke-width="4"/><path d="M220 80h52" stroke="#ff8a3d" stroke-width="6" stroke-linecap="round"/><circle cx="170" cy="50" r="16" fill="#ff8a3d" stroke="#2b1650" stroke-width="3"/><path d="M154 50h32M170 34v32" stroke="#2b1650" stroke-width="2.5"/><g transform="translate(70 70) scale(.5) rotate(-10)"><use href="#mini-jelly" width="120" height="124" fill="#6a2cd8"/></g></svg></div>
+              <div class="z-art" aria-hidden="true"><span class="age">Ages 6+</span><img loading="lazy" src="park/zone5.webp" alt=""></div>
               <div class="z-body"><h3>Slam-Dunk Lane</h3><p>Bounce, fly, dunk. Feel like a pro on three springy lanes with soft hoops.</p><button class="flip" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Rules &amp; fun fact</button></div>
             </div>
             <div class="face back" inert>
@@ -691,12 +710,12 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 
   <section class="sec bg-pink" id="parties" aria-labelledby="party-h">
     <div class="wrap">
-      <div class="head center" data-rise>
+      <div class="head center party-intro" data-rise>
         <span class="kick"><i aria-hidden="true"></i>Birthday party builder</span>
-        <h2 id="party-h">Build a party they’ll <span class="hl">boing</span> about</h2>
+        <h2 id="party-h">Plan a <span class="hl">birthday</span> bounce</h2>
         <p>Pick a package, count the guests, add the extras. Your total updates as you go, in Omani rials.</p>
       </div>
-      <form class="party" id="party-form" novalidate>
+      <img class="celebrate" loading="lazy" src="park/party.webp" alt="Colourful birthday table with a balloon arch"><form class="party" id="party-form" novalidate>
         <div>
           <div class="panel" data-rise>
             <fieldset>
@@ -819,7 +838,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
       </ol>
       <div class="grown">
         <div class="box" data-rise>
-          <h3>For grown-ups</h3>
+          <img class="lounge" loading="lazy" src="park/cafe.webp" alt="Parents’ café overlooking the trampolines"><h3>For grown-ups</h3>
           <ul class="perks">
             <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-cup"/></svg></span><div><b>Parents’ café with a view</b><small>Karak, fresh juice and fast Wi-Fi on a deck that overlooks every zone.</small></div></li>
             <li><span class="i"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><div><b>Free lockers and shoe cubbies</b><small>Big enough for a school bag and a buggy bag.</small></div></li>
@@ -851,7 +870,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
       <div class="faq-art" data-rise>
         <span class="kick"><i aria-hidden="true"></i>Questions</span>
         <h2 id="faq-h">Bouncy <span class="hl">answers</span></h2>
-        <p style="margin-top:14px;color:var(--soft);font-size:17px">The things parents ask us most. Still wondering? Our team answers on chat during opening hours.</p>
+        <input type="search" id="faq-search" placeholder="Search questions…" aria-label="Search questions and answers" aria-controls="qs"><p role="status" id="faq-status"></p>
         <svg viewBox="0 0 340 260" aria-hidden="true"><ellipse cx="170" cy="240" rx="120" ry="14" fill="#2b1650" opacity=".15"/><g transform="translate(70 40) scale(1.6)"><use href="#mini-jelly" width="120" height="124" fill="#6a2cd8"/></g><path d="M266 40a30 30 0 1 1 0 60h-6l-14 14v-16a30 30 0 0 1 20-58Z" fill="#fff" stroke="#2b1650" stroke-width="4"/><text x="266" y="84" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="40" fill="#2b1650">?</text></svg>
       </div>
       <div class="qs" id="qs">
@@ -870,7 +889,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     <div class="wrap">
       <div class="head" data-rise>
         <span class="kick"><i aria-hidden="true"></i>Find us</span>
-        <h2 id="visit-h">Come and <span class="hl">wobble</span> with us</h2>
+        <h2 id="visit-h">Find us in <span class="hl">Bausher</span></h2>
       </div>
       <div class="visit">
         <div class="box" data-rise>
@@ -881,11 +900,12 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
             <li data-days="5"><span>Friday</span><b>13:00–23:00</b></li>
             <li data-days="6"><span>Saturday</span><b>9:00–23:00</b></li>
           </ul>
+          <div class="plan"><label for="plan-day">Plan a visit</label><select id="plan-day"></select><b id="plan-time"></b><button type="button" id="plan-book" class="btn btn-sm btn-pink">See sessions ↑</button></div>
           <div class="addr"><b>Jelly Jump, ground floor, Bausher, Muscat</b><small>Fictional address for this demo</small></div>
         </div>
         <div class="map" data-rise aria-label="Cartoon map of the park’s location" role="img">
           <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="400" fill="#d9f8ec"/><path d="M0 330q150-40 300-10t300-20v100H0Z" fill="#3ec5ff" stroke="#2b1650" stroke-width="4"/><path d="M0 352q150-30 300-6t300-14" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="14 18" opacity=".7"/><path d="M-10 120Q200 150 330 110T610 90" stroke="#fff6ea" stroke-width="34" fill="none"/><path d="M-10 120Q200 150 330 110T610 90" stroke="#2b1650" stroke-width="3" fill="none" stroke-dasharray="16 14"/><path d="M200 -10Q230 150 260 330" stroke="#fff6ea" stroke-width="26" fill="none"/><path d="M420 -10Q400 120 460 330" stroke="#fff6ea" stroke-width="22" fill="none"/><g stroke="#2b1650" stroke-width="3.5"><rect x="80" y="180" width="80" height="60" rx="12" fill="#ffd23f"/><rect x="300" y="160" width="110" height="80" rx="16" fill="#ff5fa2"/><rect x="480" y="170" width="70" height="70" rx="12" fill="#fff"/><rect x="60" y="20" width="90" height="60" rx="12" fill="#fff"/><rect x="460" y="10" width="100" height="56" rx="12" fill="#ffd23f"/><circle cx="300" cy="40" r="22" fill="#33d6a6"/><circle cx="560" cy="290" r="16" fill="#33d6a6"/></g><path d="M110 270l10-20 10 20Zm20 6l8-16 8 16Z" fill="#33d6a6" stroke="#2b1650" stroke-width="3" stroke-linejoin="round"/></svg>
-          <div class="pin" aria-hidden="true"><b>Jelly Jump</b><i></i><em></em></div>
+          <div class="bus" aria-hidden="true"><svg viewBox="0 0 90 54"><rect x="4" y="3" width="80" height="40" rx="12" fill="#ffda40" stroke="#301752" stroke-width="4"/><path d="M12 13h13v14H12zm22 0h13v14H34zm23 0h17v14H57z" fill="#fff" stroke="#301752" stroke-width="3"/><circle cx="20" cy="43" r="10" fill="#301752"/><circle cx="68" cy="43" r="10" fill="#301752"/></svg></div><div class="pin" aria-hidden="true"><b>Jelly Jump</b><i></i><em></em></div>
         </div>
       </div>
     </div>
@@ -981,6 +1001,10 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
       if (giggles % 10 === 0) { burstFrom(j, 50); toast(`${giggles} giggles! The jellies love you.`); }
       clearTimeout(t); t = setTimeout(() => j.classList.remove('is-giggle'), 1100);
     };
+    // Keep the original target through a tap even as the character moves.
+    j.addEventListener('pointerdown', e => {
+      if(e.isPrimary && e.button===0) j.setPointerCapture(e.pointerId);
+    });
     j.addEventListener('click', go);
   });
   // pupils follow the pointer
@@ -997,6 +1021,39 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     }
   }
 
+  const motion = $('#motion');
+  function pausePark(stop){
+    document.documentElement.classList.toggle('park-paused',stop);
+    motion.setAttribute('aria-label', stop?'Resume bouncing':'Pause bouncing');
+    motion.textContent=stop?'▶':'Ⅱ';
+  }
+  motion.onclick=()=>pausePark(!document.documentElement.classList.contains('park-paused'));
+  motion.hidden=reduce.matches;
+  reduce.addEventListener('change',()=>{motion.hidden=reduce.matches;pausePark(false)});
+  $('#launch').onclick=()=>{
+    const quiet=reduce.matches||document.documentElement.classList.contains('park-paused');
+    $$('.jelly').forEach((j,i)=>{
+      j.click();
+      if(quiet)return;
+      j.getAnimations().forEach(a=>a.cancel());
+      j.animate([{translate:'0 0'},{translate:'0 6%',offset:.14},{translate:'0 -57%',offset:.5},{translate:'0 0'}],
+        {duration:850,delay:i*45,easing:'ease-in-out'});
+    });
+    if(!quiet){
+      burstFrom($('.tramp'),55);
+      $('.tramp').animate([{scale:'1 1'},{scale:'1.04 .76'},{scale:'1 1'}],{duration:400});
+    }
+  };
+  $('#faq-search').addEventListener('input',e=>{
+    const query=e.target.value.trim().toLowerCase();
+    let count=0;
+    $$('#qs .q').forEach(q=>{
+      q.hidden=!q.textContent.toLowerCase().includes(query);
+      if(!q.hidden)count++;
+    });
+    $('#faq-status').textContent=!query?'':count?count+' matching '+(count===1?'question':'questions'):'No match. Try “socks” or “party”.';
+  });
+
   /* main CTA */
   $('#cta-main').addEventListener('click', e => {
     burstFrom(e.currentTarget, 120);
@@ -1008,6 +1065,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
   $$('.filters .chip').forEach(b => b.addEventListener('click', () => {
     $$('.filters .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     const a = b.dataset.age; let n = 0;
+    zones.forEach(z=>z.classList.remove('is-out'));
     zones.forEach(z => {
       const show = a === 'all' || z.dataset.ages.split(' ').includes(a);
       if (show) { n++; if (z.hidden) { z.hidden = false; z.classList.remove('is-out'); z.classList.remove('is-pop'); void z.offsetWidth; z.classList.add('is-pop'); } }
@@ -1026,7 +1084,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     btns[0].addEventListener('click', () => set(true));
     btns[1].addEventListener('click', () => set(false));
     const art = $('.z-art', z);
-    art.addEventListener('click', () => { art.classList.remove('is-jig'); void art.offsetWidth; art.classList.add('is-jig'); });
+    art.addEventListener('click', () => { set(true); });
     art.addEventListener('animationend', () => art.classList.remove('is-jig'));
   });
 
@@ -1169,6 +1227,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
           it.done = true;
           const val = it.k === 'candy' ? 1 : it.k === 'star' ? 3 : it.k === 'gold' ? 5 : -3;
           score = Math.max(0, score + val);
+          if (!reduce.matches) elScore.animate([{scale:1.5,color:val>0?'#36e1b6':'#ff619b'},{scale:1}],{duration:320});
           pops.push({ x: it.x, y: top, t: 0, txt: (val > 0 ? '+' : '') + val, c: val > 0 ? (val > 1 ? '#ffd23f' : '#33d6a6') : '#ff5fa2', big: Math.abs(val) > 1 });
           player.squash = val > 0 ? 1 : .6;
         }
@@ -1179,11 +1238,13 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
     player.squash = Math.max(0, player.squash - dt * 3.2);
     for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < .9);
     elScore.textContent = score; elTime.textContent = timeLeft.toFixed(1);
+    gStage.style.setProperty('--clock',timeLeft/GAME_LEN);
     draw(t);
     if (state === 'play' || state === 'count') gRaf = requestAnimationFrame(step); else gRaf = 0;
   }
   function loop() { if (!gRaf) { last = performance.now(); gRaf = requestAnimationFrame(step); } }
   function start() {
+    gStage.scrollIntoView({block:'center',behavior:reduce.matches?'instant':'smooth'});
     score = 0; timeLeft = GAME_LEN; items = []; pops = []; spawnT = .3; count = 3; state = 'count';
     player.x = player.tx = W / 2;
     ovStart.hidden = ovEnd.hidden = ovPause.hidden = true;
@@ -1382,6 +1443,19 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
   buildSlots();
   if (!$('input[name="slot"]:checked', tf)) { $$('input[name="day"]', tf)[1].checked = true; buildSlots(); }
   calcTix();
+
+  $('#plan-day').addEventListener('change', e=>{
+    const d=days[+e.target.value];
+    const [open,close]=HOURS[d.getDay()];
+    $('#plan-time').textContent=hh(open)+' – '+hh(close);
+  });
+  $('#plan-day').innerHTML=days.map((d,i)=>`<option value="${i}">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</option>`).join('');
+  $('#plan-day').dispatchEvent(new Event('change'));
+  $('#plan-book').onclick=()=>{
+    if(tf.hidden)$('#t-again').click();
+    $$('input[name="day"]',tf)[+$('#plan-day').value].click();
+    $('#tickets').scrollIntoView({behavior:reduce.matches?'instant':'smooth'});
+  };
 
   /* faq */
   $$('.q button').forEach(b => b.addEventListener('click', () => {
