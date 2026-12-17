@@ -1,0 +1,73 @@
+:root{--leaf:#12613e;--ink:#123829;--paper:#f4f8ee;--cream:#fff7e4;--mango:#ffcb49}
+.hero{background:#f6f8eb;padding:clamp(26px,3.5vw,56px) 0}
+.hero-in{grid-template-columns: .93fr 1.07fr;gap:4vw}
+.hero h1{font-size:clamp(48px,5.7vw,82px);letter-spacing:-.06em;line-height:1.01}
+.hero .lede{max-width:42ch;margin-top:20px;line-height:1.45}
+.picker{border-radius:18px;box-shadow:0 0 0 1px #21452919;background:#ffffffba;gap:10px;margin-top:20px;padding:14px}
+.hero-cta{margin-top:18px}
+.market-stage{position:relative;isolation:isolate;overflow:hidden;border-radius:36px;aspect-ratio:1;background:#d3e7b8}
+.still,.pins,.still>img{position:absolute;inset:0;width:100%;height:100%}
+.market-stage button,.market-label{position:absolute;background:white;color:var(--ink);border:none;box-shadow:0 6px 22px #11261127}
+.market-label{top:5%;left:5%;padding:10px 16px;border-radius:40px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;background:#ffcf50;rotate:-5deg}
+.market-stage .pin,.market-stage .motion{display:grid;place-items:center;border-radius:50%;width:40px;height:40px;font-weight:700;line-height:1}
+.market-stage .pin{translate:-50% -50%;font-size:23px;transition:background .3s,color .3s,scale .3s}
+.market-stage .current,.market-stage .pin:hover{background:#134e33;color:white;scale:1.08;outline:2px solid white}
+.motion{top:4%;right:4%;font-size:15px}
+.market-stage .spot{left:50%;bottom:3%;translate:-50%;border-radius:40px;display:flex;align-items:center;gap:18px;text-align:left;padding:7px 8px 7px 20px;white-space:nowrap}
+.spot-copy{display:grid;line-height:1.4;font-size:15px}
+.spot-copy small{color:#456251;font-size:12px}
+.spot>span+span{border-radius:50%;background:var(--leaf);color:white;width:36px;height:36px;display:grid;place-items:center;font-size:20px}
+.food{display:block;width:100%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
+.card-art,.deal-art,.qv-art,.aisle .art,.line .thumb{background:#f9f9f3!important;isolation:isolate;overflow:hidden}
+.card-art .food,.deal-art .food,.qv-art .food,.aisle .food{width:78%;transition:transform .45s var(--pop)}
+.deal-art .food{width:66%}
+.wk-item .food{grid-row:span 2;width:56px}
+.farms li .food{width:44px}
+.empty .food,.empty-cart .food{width:130px;margin:auto}
+.flyer .food{border-radius:50%;mix-blend-mode:normal}
+.plate .dish,.plate .dish img{width:100%;height:100%;border-radius:0;object-fit:cover;position:absolute;inset:0;transition:transform .7s}
+.plate{overflow:hidden}
+.oasis{width:calc(100% + 44px);height:134px;object-fit:cover;object-position:50% 62%;margin:-22px -22px 16px;border-radius:26px 26px 0 0}
+.promo-art img{width:min(82%,340px);border-radius:50%}
+.deals{background:#fff6dd}
+.aisles{padding-bottom:48px}
+.weekly{background:#e9f2df}
+.deal,.card,.recipe,.wk-item{border-radius:18px}
+@keyframes halo{from{box-shadow:0 0 0 0 #fff9}to{box-shadow:0 0 0 16px #fff0}}
+@keyframes driftBag{to{scale:1.045;translate:0 -1%}}
+@media(prefers-reduced-motion:no-preference){
+ .market-stage:not(.paused) .current{animation:halo 1.6s infinite}
+ .still>img{animation:driftBag 9s ease-in-out infinite alternate}
+ .paused .still>img,.market-stage:hover .still>img{animation-play-state:paused}
+ .card:hover .food,.deal:hover .food,.recipe:hover .dish img{transform:scale(1.07)}
+}
+@media(max-width:800px){
+ .hero-in{display:grid;grid-template-columns:1fr;gap:16px}
+ .hero-in>div:first-child{display:contents}
+ .open-chip{justify-self:center}
+ .hero h1,.hero .lede{margin:0;text-align:center;justify-self:center}
+ .hero h1{font-size:clamp(40px,11vw,66px)}
+ .hero .lede{font-size:16px}
+ .market-stage{grid-row:4;width:min(100%,490px);justify-self:center;border-radius:24px}
+ .hero-cta{grid-row:5;margin:0;justify-content:center;gap:8px}
+ .hero-cta a{font-size:14px;padding-inline:14px}
+ .picker{width:100%;margin:0;justify-self:center}
+ .market-label{padding:7px 10px;font-size:10px}
+ .market-stage .pin,.market-stage .motion{width:34px;height:34px}
+ .market-stage .spot{padding:5px 6px 5px 16px;bottom:2%}
+ .spot-copy{font-size:13px}
+ .spot-copy small{font-size:11px}
+}
+@media(max-width:1050px) and (min-width:801px){
+ .hero-in{gap:24px;grid-template-columns:1fr 1.05fr}
+ .hero h1{font-size:5.35vw}
+ .hero .lede{font-size:16px}
+ .picker{padding:12px}
+ .hero-cta a{padding-inline:14px;font-size:14px}
+}
+@media(max-width:1050px){
+ .market-stage{padding-bottom:62px;aspect-ratio:auto;background:#e3efda}
+ .still{position:relative;aspect-ratio:1;height:auto;overflow:hidden;animation:none}
+ .market-stage .spot{bottom:6px;min-width:92%;justify-content:space-between;border-radius:18px;background:transparent;box-shadow:none;padding:4px 10px}
+ .spot-copy{font-size:14px}
+}
