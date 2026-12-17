@@ -86,7 +86,7 @@ function initDocks(main,menu,getSizes,setSizes){
   monitor=window.open('about:blank','studioProgram','popup,width=960,height=540')
   if(!monitor)return toast('Program window unavailable')
   const page=monitor.document
-  page.title='Studio Cross — Program'
+  page.title='Cinenvo — Program'
   page.body.style.cssText='margin:0;background:black;overflow:hidden'
   const screen=page.createElement('canvas')
   screen.style.cssText='width:100vw;height:100vh;object-fit:contain'

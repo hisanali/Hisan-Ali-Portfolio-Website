@@ -13,7 +13,7 @@
  addEventListener('beforeinstallprompt',event=>{
   event.preventDefault()
   const install=document.createElement('button')
-  install.textContent='Install Studio'
+  install.textContent='Install Cinenvo'
   install.className='primary'
   message.replaceChildren(install)
   install.onclick=async()=>{try{await event.prompt()}finally{hint.remove()}}

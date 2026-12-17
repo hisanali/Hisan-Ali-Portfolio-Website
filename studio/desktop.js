@@ -22,6 +22,13 @@ async function readVideo(file){
   v.muted=true;v.playsInline=true
   await new Promise((ok,bad)=>{v.onloadeddata=ok;v.onerror=()=>bad(Error('Cannot decode '+file.name));v.src=url})
   if(!Number.isFinite(v.duration)||!v.videoWidth)throw Error('Invalid video '+file.name)
+  // Wait for a decoded interior frame before making the Project thumbnail.
+  if(v.duration>.1)await new Promise(resolve=>{
+   const done=()=>{clearTimeout(timer);v.removeEventListener('seeked',done);resolve()}
+   const timer=setTimeout(done,1000)
+   v.addEventListener('seeked',done)
+   v.currentTime=Math.min(.35,v.duration/3)
+  })
   const c=document.createElement('canvas');c.width=300;c.height=169;c.getContext('2d').drawImage(v,0,0,300,169)
   v.onloadeddata=v.onerror=null
   addVideo(file.name,url,c.toDataURL('image/jpeg'),v)

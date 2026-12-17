@@ -198,3 +198,5 @@ html[data-theme="dark"] .tp-filter button[aria-pressed="true"] i { background: r
  .tpl-actions>*{padding:0 9px;font-size:13px}
  .tpl-actions a svg{display:none}
 }
+.tp-card-pxv .tp-card-txt { flex:1; grid-template-rows:auto auto 1fr auto; }
+.tp-card-pxv .tp-more svg {display:none}

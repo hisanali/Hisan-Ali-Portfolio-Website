@@ -962,15 +962,68 @@ const pixenvo = {
 };
 const installIcon = '<svg class="d-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* the gallery card, the same shape as every other card: picture, line, swatches, tags, two links */
+function cinenvoDetail() {
+ return `<div class="cv">
+ <section class="cv-hero"><div class="cv-in">
+ <div class="cv-intro"><div class="cv-brand"><img src="/studio/icons/icon-64.png" width="34" height="34" alt=""> Video editor for the web</div>
+ <h1 translate="no">Cinenvo</h1>
+ <p>Cut footage, animate titles and mix sound on a multitrack timeline. Start editing in your browser.</p>
+ <div class="cv-actions"><a href="/studio/">Open editor</a><a href="/studio/?install=1"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 15V20H20V15M12 3V15M7 10L12 15L17 10"/></svg>Install app</a></div>
+ <div class="cv-by">Free to use · By <a href="https://hisanali.com/">Hisan Ali</a></div></div>
+ <div class="cv-stage">
+ <div class="cv-between cv-switch"><select aria-label="Featured project"><option value="rim">Game On</option><option value="apex">Apex</option><option value="spin">Spin</option><option value="night">Last Train</option><option value="rush">Rush</option><option value="tidal">Tidal</option></select><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div></div>
+ <div class="cv-screen"><video tabindex="0" role="button" aria-pressed="false" muted loop playsinline preload="none" poster="/templates/cinenvo/rim-edit.jpg" aria-label="Game On editing time-lapse"></video></div>
+ <div class="cv-control"><button class="cv-audio" aria-label="Unmute" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15"/></svg></button><button class="cv-expand" aria-label="Enlarge player"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15"/></svg></button></div>
+ </div></div></section>
+ <div class="cv-in cv-body">
+ <div class="cv-between cv-heading"><h2>Made in Cinenvo</h2><small>Full HD &nbsp; / &nbsp; 30 fps</small></div>
+ <div class="cv-pair">
+ <article>
+ <button class="cv-cover" data-project="rim" data-view="film" aria-label="Play Game On"><img src="/templates/cinenvo/rim.jpg" alt="" width="1920" height="1080" loading="lazy"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span><time>0:23</time></button>
+ <div class="cv-between"><h3>Game On</h3><small>Basketball • 19 shots</small></div><p>The dribble follows the backbeat. When the band drops out, the camera slips under the hoop for the dunk.</p>
+ <div class="cv-links"><button data-project="rim" data-view="film"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg>Watch film</button><button data-project="rim" data-view="edit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Watch edit</button></div>
+ <div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/indie-pop-playing-for-keeps-512413/" target="_blank" rel="noopener">Playing for Keeps by Alana Jordan</a></div></article>
+ <article>
+ <button class="cv-cover" data-project="apex" data-view="film" aria-label="Play Apex"><img src="/templates/cinenvo/apex.jpg" alt="" width="1920" height="1080" loading="lazy"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span><time>0:27</time></button>
+ <div class="cv-between"><h3>Apex</h3><small>Drifting • 22 shots</small></div><p>A cloud of tire smoke catches the echo of the vocal. The drums kick in and the camera drops behind the car.</p>
+ <div class="cv-links"><button data-project="apex" data-view="film"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg>Watch film</button><button data-project="apex" data-view="edit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Watch edit</button></div>
+ <div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/hard-rock-mustang-fever-482805/" target="_blank" rel="noopener">Mustang Fever by LokenWarrior</a></div></article>
+ <article>
+ <button class="cv-cover" data-project="spin" data-view="film" aria-label="Play Spin"><img src="/templates/cinenvo/spin.jpg" alt="" width="1920" height="1080" loading="lazy"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span><time>0:23</time></button>
+ <div class="cv-between"><h3>Spin</h3><small>Dance • 22 shots</small></div><p>A finger turns the dial. The room goes quiet for one line, then the view opens onto the festival. Listen for the scratch just before the drop.</p>
+ <div class="cv-links"><button data-project="spin" data-view="film"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg>Watch film</button><button data-project="spin" data-view="edit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Watch edit</button></div>
+ <div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/dance-trance-euphoria-537480/" target="_blank" rel="noopener">Trance Euphoria by Alex Morgan</a></div></article>
+ <article>
+ <button class="cv-cover" data-project="night" data-view="film" aria-label="Play Last Train"><img src="/templates/cinenvo/night.jpg" alt="" width="1920" height="1080" loading="lazy"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span><time>0:22</time></button>
+ <div class="cv-between"><h3>Last Train</h3><small>Night • 14 shots</small></div><p>Neon reflections slide across a train window. The sound of passing rails carries us from a quiet carriage into the rain.</p>
+ <div class="cv-links"><button data-project="night" data-view="film"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg>Watch film</button><button data-project="night" data-view="edit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Watch edit</button></div>
+ <div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/rock-indie-rock-dreamy-537459/" target="_blank" rel="noopener">Indie Rock Dreamy by Alex Morgan</a></div></article>
+ <article>
+ <button class="cv-cover" data-project="rush" data-view="film" aria-label="Play Rush"><img src="/templates/cinenvo/rush.jpg" alt="" width="1920" height="1080" loading="lazy"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span><time>0:17</time></button>
+ <div class="cv-between"><h3>Rush</h3><small>Boxing • 26 shots</small></div><p>A jump rope sets the tempo. Watch the cuts accelerate from a full beat to half a beat as the punches land.</p>
+ <div class="cv-links"><button data-project="rush" data-view="film"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg>Watch film</button><button data-project="rush" data-view="edit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Watch edit</button></div>
+ <div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/electronic-sport-sport-music-650949/" target="_blank" rel="noopener">Sport by IEPMusic</a></div></article>
+ <article>
+ <button class="cv-cover" data-project="tidal" data-view="film" aria-label="Play Tidal"><img src="/templates/cinenvo/tidal.jpg" alt="" width="1920" height="1080" loading="lazy"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span><time>0:20</time></button>
+ <div class="cv-between"><h3>Tidal</h3><small>Surf • 12 shots</small></div><p>Drop beneath the reef, rise with the swell and follow the last turn into golden light. Watch how the grade changes above and below the water.</p>
+ <div class="cv-links"><button data-project="tidal" data-view="film"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg>Watch film</button><button data-project="tidal" data-view="edit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Watch edit</button></div>
+ <div class="cv-credit">Music &nbsp; <a href="https://pixabay.com/music/ambient-minimal-cinematic-650239/" target="_blank" rel="noopener">Minimal Cinematic by sub_clair</a></div></article>
+ </div>
+ <section class="cv-tour"><div><h2>Inside the edit</h2><p>Jump to a step in the Rush recording.</p>
+ <div class="cv-chapters"><button data-stage="cut">Assemble the sequence</button><button data-stage="grade">Grade with scopes</button><button data-stage="type">Animate the titles</button><button data-stage="mix">Mix music and impacts</button></div></div>
+ <button class="cv-cover" data-project="rush" data-view="edit" aria-label="Play the full Rush editing session at accelerated speed"><img width="1440" height="900" loading="lazy" alt="Cinenvo showing the program monitor, color wheels, scopes and video timeline" src="/templates/cinenvo/rush-edit.jpg"><span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4L20 12L7 20Z"/></svg></span></button></section>
+ <div class="cv-end"><p>Footage from Magnific. All six silent time-lapses show automated editing sessions recorded in the Mac desktop app.</p><a href="/studio/">Open editor</a></div></div>
+ <dialog aria-label="Project player"><div class="cv-between"><strong></strong><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div><button class="cv-close" aria-label="Close">✕</button></div><video controls playsinline></video></dialog></div>`;
+}
 function studioCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#141a23;--tink:#419cff">
-    <a class="tp-card-img" href="/studio/" tabindex="-1" aria-hidden="true"><img src="/studio/preview.png" alt="" width="1440" height="900" decoding="async"></a>
+    <a class="tp-card-img" href="/templates/cinenvo/" tabindex="-1" aria-hidden="true"><img src="/desk/img/cinenvo-hero.png" alt="" width="960" height="600" decoding="async"></a>
     <div class="tp-card-txt"><small class="d-mono">App · Video editor · Free</small>
-      <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/studio/icons/icon-64.png" alt="" width="32" height="32"><a href="/studio/" translate="no">Studio</a></h3></div>
+      <div class="tp-pxv-heading"><h3 class="tp-pxv-name"><img src="/studio/icons/icon-64.png" alt="" width="32" height="32"><a href="/templates/cinenvo/" translate="no">Cinenvo</a></h3><a class="tp-more" href="/templates/cinenvo/">Details</a></div>
       <p>Find the highlights, cut to the beat and fine-tune each shot on a multitrack timeline.</p>
       <span class="tp-tags"><i>Smart Reel</i><i>Color</i><i>Captions</i></span>
     </div>
-    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/studio/">Open Studio ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="/studio/?install=1">${installIcon} Install app</a></div>
+    <div class="tp-card-foot tp-pxv-foot"><a class="d-btn d-btn-line d-btn-sm" href="/studio/">Open Cinenvo ${out}</a><a class="d-btn d-btn-sm tp-pxv-install" href="/studio/?install=1">${installIcon} Install app</a></div>
   </article>`;
 }
 function pixenvoCard() {
@@ -1030,6 +1083,7 @@ function filterRow() {
 
 function detail(pathname: string) {
   const slug = pathname.split('/').filter(Boolean)[1];
+  if (slug === 'cinenvo') return cinenvoDetail();
   if (slug === 'pixenvo') return pixenvoDetail();
   const template = templates.find((t) => t.slug === slug);
   if (!template) return '';

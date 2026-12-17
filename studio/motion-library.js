@@ -75,7 +75,7 @@ function motionGroup(panel,c,end,frame,locked,update,jump){
  }
  write.onclick=()=>{
   const p=libraryEntries().find(row=>row.name===menu.value)
-  if(p)download(new Blob([JSON.stringify({...p,format:'studio-motion-1'})],{type:'application/json'}),'Studio-motion.json')
+  if(p)download(new Blob([JSON.stringify({...p,format:'studio-motion-1'})],{type:'application/json'}),'Cinenvo-motion.json')
  }
  forget.onclick=()=>{
   if(!menu.value||locked())return

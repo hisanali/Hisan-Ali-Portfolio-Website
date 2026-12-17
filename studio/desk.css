@@ -427,3 +427,7 @@ dialog:has(#keyDesk){width:min(500px,90vw);padding:18px}
 #keyDesk button:hover,#keyDesk button:focus-visible{background:#343d47;color:white}
 #keyDesk kbd{font:12px system-ui;color:#aed6ff;padding:1px 6px;border-radius:3px;border:1px solid #555;background:#202124}
 main section.focus:focus{outline:1px solid #409cff;outline-offset:-1px}
+
+header .brand { gap:6px; font-size:13px; flex-shrink:0; color:#eee }
+header .brand img { display:block; width:25px; height:25px }
+@media(min-width:480px) and (max-width:1200px){header .brand span{display:none}} @media(max-width:355px){header .brand span{display:none}}

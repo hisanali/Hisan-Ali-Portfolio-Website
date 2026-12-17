@@ -66,7 +66,7 @@ async function recoveryMenu(){
  stop()
  try{
   const rows=await recoveryStore()
-  popup('Recover timeline','<p>Studio checks for edits every 30 seconds while idle. Choose original files to relink missing media.</p><div id="snapshots"></div>')
+  popup('Recover timeline','<p>Cinenvo checks for edits every 30 seconds while idle. Choose original files to relink missing media.</p><div id="snapshots"></div>')
   const list=$('#snapshots')
   if(!rows.length)list.textContent='No saved timelines on this device.'
   for(const row of rows){
