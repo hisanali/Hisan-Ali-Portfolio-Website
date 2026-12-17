@@ -20,6 +20,7 @@
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   var SAMPLES = {
     swatches: { name: 'Material study', src: '/templates/lawha-builder/demo/photos/swatches.webp', alt: 'Linen, timber and clay samples on a designer’s worktable', ar: 'عينات من الكتان والخشب والطين على طاولة تصميم' },
+    volt: { name: 'Volt runner', src: '/templates/lawha-builder/demo/photos/volt.webp', alt: 'Silver running shoe with sculpted foam sole', ar: 'حذاء جري فضي' },
     villa: { y: 60, name: 'Casa Sol', src: '/templates/lawha-builder/demo/photos/casa-sol.webp', alt: 'Sunlit stone villa overlooking a pool and the Mediterranean', ar: 'فيلا حجرية تطل على مسبح والبحر المتوسط' },
     orris: { name: 'Amber fragrance', src: '/templates/lawha-builder/demo/photos/orris.webp', alt: 'Amber perfume bottle on volcanic rock', ar: 'زجاجة عطر على صخرة بركانية' },
     'coast-trail': { name: 'Coastal trail', src: '/templates/lawha-builder/demo/photos/coast-trail.webp', alt: 'Walkers above a turquoise cove on a rocky coastal trail', ar: 'متنزهون على مسار ساحلي صخري فوق خليج فيروزي' },
@@ -335,6 +336,7 @@
   }
   var heroLayouts = [
     ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
+    ['product', 'Product', [['d',12,10,96,25],['volt',21,12,78,42],['d',8,57,36,6],['d',86,56,24,8,4]]],
     ['kinetic', 'Kinetic', [['d',5,9,36,8],['d',77,10,38,8],['print0',49,4,19,27],['print1',20,31,20,28],['print2',80,36,19,27]]],
     ['estate', 'Residence', [['villa',0,0,120,63],['d',36,8,48,10],['d',5,66,36,2],['d',96,65,20,4]]],
     ['campaign', 'Campaign', [['orris',0,0,120,72],['w',8,23,38,6],['w',8,32,30,6],['w',8,46,22,6,3]]],
@@ -369,6 +371,12 @@
     render: function (p, c, s) {
       if (isSlideshow(s.variant)) return heroSlideshow(p, c, s.variant);
       var image = pic('pic', p.pic, p.pic && p.pic.sample === 'orris' ? 'hero-pic is-orris' : 'hero-pic');
+      if (s.variant === 'product') {
+        return '<div class="product-stage' + (strip(p.title).length > 4 ? ' long-title' : '') + '">' + t('h1','title',p.title,'h1') + image +
+          '</div><div class="product-info"><div>' + t('p','eyebrow',p.eyebrow,'eyebrow',{plain:1}) +
+          t('p','text',p.text,'product-name',{multi:1}) + t('p','note',p.note,'fine',{plain:1}) +
+          '</div>' + heroLinks(p,c,true) + '</div>';
+      }
       if (s.variant === 'kinetic') {
         return '<div class="kp-stage">' + printKeys.map(function (key, i) {
           return pic(key, p[key] || samplePicture('print' + i), 'kp-print kp-' + i);

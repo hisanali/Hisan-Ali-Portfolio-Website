@@ -950,3 +950,24 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
   .kp-base .btn { padding:12px; font-size:13px; }
 }
 @media(prefers-reduced-motion:reduce){ .kp-print { animation:none; } }
+
+/* Product showcase for cutout photography. */
+.s-hero.v-product { padding:0 4% 3vw; }
+.product-stage { position:relative; min-height:39vw; text-align:center; }
+.product-stage .h1 { font:1000 italic 33vw/.98 Arial,sans-serif; letter-spacing:-.09em; padding-inline-end:.12em; overflow-wrap:anywhere; }
+.product-stage .hero-pic { position:absolute; inset:8% 17% 0; background:none; border-radius:0; aspect-ratio:auto; filter:drop-shadow(0 2vw 1.4vw #27330050); }
+.product-stage .hero-pic img { object-fit:contain; }
+.product-info { display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.product-info .eyebrow { margin:0 0 5px; color:inherit; font-size:11px; }
+.product-name { font:700 clamp(24px,4vw,70px)/1.06 var(--body); letter-spacing:-.055em; }
+.product-info .fine { margin-top:5px; }
+.product-info .btn { width:auto; background:var(--fg); color:var(--bg); border-color:var(--fg); }
+.product-info .btn-ghost { background:transparent; color:var(--fg); }
+@media(max-width:640px) {
+ .s-hero.v-product { padding:5vw 5% 26px; }
+ .product-stage { min-height:65vw; }
+ .product-stage .hero-pic { inset:10% 0 0; }
+ .product-info .btn { font-size:14px; padding:12px 16px; }
+}
+.product-stage.long-title .h1 { font-size:clamp(36px,9vw,154px); padding-block:2vw; }
+.product-stage.long-title .hero-pic { position:relative; inset:auto; width:100%; height:clamp(180px,26vw,480px); }
