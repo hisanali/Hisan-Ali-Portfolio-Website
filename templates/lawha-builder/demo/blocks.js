@@ -39,6 +39,11 @@
     courtyard: { name: 'Courtyard', src: '/templates/lawha-builder/demo/photos/courtyard.webp', alt: 'A sunlit stone arch opening onto a courtyard garden', ar: 'قوس حجري تضيئه الشمس ويفتح على حديقة الفناء' },
     studio: { name: 'Studio interior', src: '/templates/lawha-builder/demo/photos/studio.webp', alt: 'A timber desk and olive branches beside a sunlit studio window', ar: 'مكتب خشبي وأغصان زيتون بجوار نافذة الاستوديو المضيئة' }
   };
+  var printKeys = ['Afterimage','Relay','Soft Signal','Fault Line','Counterweight','Air Study','Interval','Night Transit','Low Tide'].map(function (name, i) {
+    var key = 'print' + i;
+    SAMPLES[key] = { name: name, src: '/templates/kinetic-press/demo/print-' + i + '.webp', alt: name + ' poster', ar: 'ملصق ' + name };
+    return i ? 'poster' + i : 'pic';
+  });
   var PORTRAITS = ['maker', 'terrace', 'reader', 'designer', 'atelier', 'library'];
   function sampleOf(v) { return Object.prototype.hasOwnProperty.call(SAMPLES, v.sample) ? SAMPLES[v.sample] : null; }
   function pictureSource(v) {
@@ -298,6 +303,9 @@
       '</div>';
   }
   function prepareHeroPictures(p, variant) {
+    if (variant === 'kinetic') printKeys.forEach(function (key, i) {
+      if (!p[key]) p[key] = samplePicture('print' + i);
+    });
     if (['mosaic', 'invitation'].includes(variant) && !p.secondPic) p.secondPic = samplePicture('courtyard');
     if (variant === 'mosaic' && !p.thirdPic) p.thirdPic = samplePicture('dining');
     if (variant === 'reveal') {
@@ -327,6 +335,7 @@
   }
   var heroLayouts = [
     ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
+    ['kinetic', 'Kinetic', [['d',5,9,36,8],['d',77,10,38,8],['print0',49,4,19,27],['print1',20,31,20,28],['print2',80,36,19,27]]],
     ['estate', 'Residence', [['villa',0,0,120,63],['d',36,8,48,10],['d',5,66,36,2],['d',96,65,20,4]]],
     ['campaign', 'Campaign', [['orris',0,0,120,72],['w',8,23,38,6],['w',8,32,30,6],['w',8,46,22,6,3]]],
     ['panorama', 'Panorama', [['coast-trail',0,0,120,72],['w',41,18,38,2],['w',21,26,78,10],['w',47,47,26,7,3]]],
@@ -360,6 +369,14 @@
     render: function (p, c, s) {
       if (isSlideshow(s.variant)) return heroSlideshow(p, c, s.variant);
       var image = pic('pic', p.pic, p.pic && p.pic.sample === 'orris' ? 'hero-pic is-orris' : 'hero-pic');
+      if (s.variant === 'kinetic') {
+        return '<div class="kp-stage">' + printKeys.map(function (key, i) {
+          return pic(key, p[key] || samplePicture('print' + i), 'kp-print kp-' + i);
+        }).join('') + '<div class="kp-head">' + t('h1','title',p.title,'h1') +
+          t('p','text',p.text,'kp-line',{multi:1}) + '</div><div class="kp-base"><div>' +
+          t('p','eyebrow',p.eyebrow,'kp-label',{plain:1}) + t('p','note',p.note,'kp-label',{plain:1}) +
+          '</div>' + heroLinks(p,c,true) + '</div></div>';
+      }
       if (s.variant === 'estate') return '<div class="estate-view">' + image + '<div class="estate-title">' +
         t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h1', 'title', p.title, 'h1') +
         '</div></div><div class="estate-caption"><div>' + t('p', 'text', p.text, 'lede', { multi: 1 }) +

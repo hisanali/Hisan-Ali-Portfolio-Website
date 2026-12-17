@@ -373,6 +373,10 @@
         text: 'Private walks along the cliffs and hidden coves of the Tramuntana.', cta: 'Plan a walk',
         cta2: 'View gallery', note: '', pic: B.samplePicture('coast-trail') });
     }
+    if (type === 'hero' && variant === 'kinetic') {
+      Object.assign(s.props, { title:'Printed<br>still.', text:'Now set<br>in motion.', eyebrow:'Nine independent poster editions.',
+        note:'Available as limited prints.', cta:'Contact studio ↗', cta2:'Explore prints ↓', pic:B.samplePicture('print0') });
+    }
     if (type === 'hero' && variant === 'estate') {
       Object.assign(s.props, { eyebrow: 'Private residence  /  Mallorca', title: 'Casa Sol',
         text: 'A retreat on the Mediterranean', note: 'Deià, Spain   ·   2026', cta: 'Enquire',
@@ -887,7 +891,7 @@
       delete button.dataset.variant;
       list.appendChild(button);
       if (type === 'hero') {
-        ['estate', 'campaign', 'panorama'].forEach(function (id) {
+        ['kinetic', 'estate', 'campaign', 'panorama'].forEach(function (id) {
           var layout = B.defs.hero.variants.find(function (v) { return v.id === id; });
           var choice = button.cloneNode(false);
           choice.dataset.variant = id;
@@ -1180,9 +1184,9 @@
   function picField(s) {
     var v = selectedPicture(s) || {}, has = B.pictureSource(v), f = picEl(s.id, selPic), r = f ? f.getBoundingClientRect() : { width: 4, height: 3 };
     var scenery = (s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto')) || (s.type === 'quotes' && selPic === 'backdrop');
-    var heroPhoto = s.type === 'hero' && /^(pic|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
+    var heroPhoto = s.type === 'hero' && /^(pic|poster[1-8]|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
     var footerPhoto = s.type === 'footer' && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic);
-    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['villa', 'orris', 'coast-trail', 'salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
+    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['print0','print1','print2','print3','print4','print5','print6','print7','print8','villa', 'orris', 'coast-trail', 'salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
     var samples = choices.length ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + choices.map(function (key) {
       var sample = B.samples[key];
       return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';
