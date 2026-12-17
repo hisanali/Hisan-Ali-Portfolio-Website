@@ -373,6 +373,11 @@
         text: 'Private walks along the cliffs and hidden coves of the Tramuntana.', cta: 'Plan a walk',
         cta2: 'View gallery', note: '', pic: B.samplePicture('coast-trail') });
     }
+    if (type === 'hero' && variant === 'estate') {
+      Object.assign(s.props, { eyebrow: 'Private residence  /  Mallorca', title: 'Casa Sol',
+        text: 'A retreat on the Mediterranean', note: 'Deià, Spain   ·   2026', cta: 'Enquire',
+        cta2: 'View gallery', pic: B.samplePicture('villa') });
+    }
     if (type === 'hero' && variant === 'campaign') {
       Object.assign(s.props, { eyebrow: 'Orris   /   Paris', title: 'Ambre <i>Noir</i>',
         text: 'Smoked cedar, black iris and amber.', cta: 'Discover the scent',
@@ -882,7 +887,7 @@
       delete button.dataset.variant;
       list.appendChild(button);
       if (type === 'hero') {
-        ['campaign', 'panorama'].forEach(function (id) {
+        ['estate', 'campaign', 'panorama'].forEach(function (id) {
           var layout = B.defs.hero.variants.find(function (v) { return v.id === id; });
           var choice = button.cloneNode(false);
           choice.dataset.variant = id;
@@ -1177,7 +1182,7 @@
     var scenery = (s.type === 'contact' && (selPic === 'photo' || selPic === 'detailPhoto')) || (s.type === 'quotes' && selPic === 'backdrop');
     var heroPhoto = s.type === 'hero' && /^(pic|secondPic|thirdPic|beforePic|afterPic|slides\.\d+\.pic)$/.test(selPic);
     var footerPhoto = s.type === 'footer' && ['photo', 'secondPhoto', 'thirdPhoto'].includes(selPic);
-    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['orris', 'coast-trail', 'salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
+    var choices = footerPhoto ? Object.keys(B.samples) : heroPhoto ? ['villa', 'orris', 'coast-trail', 'salon', 'courtyard', 'dining', 'studio', 'unfinished', 'fire-kitchen', 'mountain', 'clinic'].concat(B.portraits) : scenery ? ['courtyard', 'studio'] : s.type === 'quotes' && /^items\.\d+\.portrait$/.test(selPic) ? B.portraits : [];
     var samples = choices.length ? '<div class="sample-choices" role="group" aria-label="Sample photos">' + choices.map(function (key) {
       var sample = B.samples[key];
       return '<button type="button" data-sample="' + key + '" aria-pressed="' + (!v.img && v.sample === key) + '"><img src="' + sample.src + '" alt="">' + sample.name + '</button>';

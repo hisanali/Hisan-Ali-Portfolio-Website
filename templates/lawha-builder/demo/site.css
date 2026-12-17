@@ -891,3 +891,23 @@ blockquote { font: 400 20px/1.45 var(--display); letter-spacing: -0.01em; flex: 
   .v-campaign .row { align-items:center; flex-direction:row; justify-content:center; gap:8px; }
   .v-campaign .row .btn { width:auto; padding-inline:14px; }
 }
+
+/* Residence: keep the headline over the sky and the details below the picture. */
+.s-hero.v-estate { padding:0; }
+.estate-view { position:relative; isolation:isolate; min-height:clamp(318px,50vw,760px); text-align:center; }
+.estate-view .hero-pic { position:absolute; inset:0; border-radius:0; aspect-ratio:auto; }
+.estate-title { position:relative; color:#10293b; padding:clamp(38px,4.5vw,68px) 5% 30px; pointer-events:none; }
+.estate-title > * { pointer-events:auto; }
+.estate-title .eyebrow { color:inherit; letter-spacing:.26em; font-size:clamp(10px,1vw,15px); margin:0 0 1vw; }
+.estate-title .h1 { font-size:clamp(60px,12.5vw,172px); line-height:.96; letter-spacing:-.04em; word-spacing:.04em; overflow-wrap:anywhere; }
+.estate-caption { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:clamp(22px,3vw,40px) 5%; }
+.estate-caption .lede { font:var(--hw) clamp(21px,2.6vw,38px)/1.2 var(--display); color:var(--fg); }
+.estate-caption .fine { margin-top:6px; }
+.estate-caption .row { flex-wrap:wrap; gap:10px; }
+.estate-caption .btn { width:auto; }
+.estate-caption .btn:not(.btn-ghost) { background:var(--fg); color:var(--bg); }
+@media(max-width:720px) {
+  .estate-view { min-height:clamp(310px,84vw,430px); }
+  .estate-title .h1 { font-size:19vw; }
+  .estate-caption { align-items:flex-start; flex-direction:column; }
+}

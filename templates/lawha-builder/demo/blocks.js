@@ -20,6 +20,7 @@
   var strip = function (h) { return String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   var SAMPLES = {
     swatches: { name: 'Material study', src: '/templates/lawha-builder/demo/photos/swatches.webp', alt: 'Linen, timber and clay samples on a designer’s worktable', ar: 'عينات من الكتان والخشب والطين على طاولة تصميم' },
+    villa: { y: 60, name: 'Casa Sol', src: '/templates/lawha-builder/demo/photos/casa-sol.webp', alt: 'Sunlit stone villa overlooking a pool and the Mediterranean', ar: 'فيلا حجرية تطل على مسبح والبحر المتوسط' },
     orris: { name: 'Amber fragrance', src: '/templates/lawha-builder/demo/photos/orris.webp', alt: 'Amber perfume bottle on volcanic rock', ar: 'زجاجة عطر على صخرة بركانية' },
     'coast-trail': { name: 'Coastal trail', src: '/templates/lawha-builder/demo/photos/coast-trail.webp', alt: 'Walkers above a turquoise cove on a rocky coastal trail', ar: 'متنزهون على مسار ساحلي صخري فوق خليج فيروزي' },
     'waiting-room': { name: 'Clinic reception', src: '/templates/lawha-builder/demo/photos/waiting-room.webp', alt: 'A sunlit clinic waiting room with a sage bench and an indoor tree', ar: 'غرفة انتظار مضيئة فيها مقعد أخضر وشجرة داخلية' },
@@ -283,10 +284,10 @@
       t(tag, prefix + 'title', p.title, 'h1') +
       t('p', prefix + 'text', p.text, 'lede', { multi: 1 });
   }
-  function heroLinks(p, c) {
+  function heroLinks(p, c, omitNote) {
     return '<div class="row">' + t('a', 'cta', p.cta, 'btn', { plain: 1, attrs: 'href="' + href(p.ctaTo || '#contact', c) + '"' }) +
       t('a', 'cta2', p.cta2, 'btn btn-ghost', { plain: 1, attrs: 'href="' + href(p.secondaryTo || '#work', c) + '"' }) + '</div>' +
-      t('p', 'note', p.note, 'fine', { plain: 1 });
+      (omitNote ? '' : t('p', 'note', p.note, 'fine', { plain: 1 }));
   }
   function isSlideshow(variant) { return ['slideshow', 'cinema', 'filmstrip', 'chapters'].includes(variant); }
   function reelNav(length, previous, next, autoplay) {
@@ -326,6 +327,7 @@
   }
   var heroLayouts = [
     ['split', 'Side by side', [['d',10,17,42,6],['d',10,26,34,6],['l',10,39,41,3],['a',10,50,20,6],['b',64,9,46,54,5]]],
+    ['estate', 'Residence', [['villa',0,0,120,63],['d',36,8,48,10],['d',5,66,36,2],['d',96,65,20,4]]],
     ['campaign', 'Campaign', [['orris',0,0,120,72],['w',8,23,38,6],['w',8,32,30,6],['w',8,46,22,6,3]]],
     ['panorama', 'Panorama', [['coast-trail',0,0,120,72],['w',41,18,38,2],['w',21,26,78,10],['w',47,47,26,7,3]]],
     ['filmstrip', 'Photo filmstrip', [['d',8,6,58,5],['l',76,7,34,3],['salon',8,16,104,35],['a',8,57,19,6],['salon',56,55,15,10],['courtyard',74,55,15,10],['dining',92,55,15,10]]],
@@ -358,6 +360,10 @@
     render: function (p, c, s) {
       if (isSlideshow(s.variant)) return heroSlideshow(p, c, s.variant);
       var image = pic('pic', p.pic, p.pic && p.pic.sample === 'orris' ? 'hero-pic is-orris' : 'hero-pic');
+      if (s.variant === 'estate') return '<div class="estate-view">' + image + '<div class="estate-title">' +
+        t('p', 'eyebrow', p.eyebrow, 'eyebrow', { plain: 1 }) + t('h1', 'title', p.title, 'h1') +
+        '</div></div><div class="estate-caption"><div>' + t('p', 'text', p.text, 'lede', { multi: 1 }) +
+        t('p', 'note', p.note, 'fine', { plain: 1 }) + '</div>' + heroLinks(p, c, true) + '</div>';
       if (s.variant === 'reveal') image = '<div class="hero-compare">' + comparePictures(p, true) +
         '<div class="compare-labels">' + t('span', 'left', p.left == null ? W('Before') : p.left, '', { plain: 1 }) +
         t('span', 'right', p.right == null ? W('After') : p.right, '', { plain: 1 }) + '</div></div>';
