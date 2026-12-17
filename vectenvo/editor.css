@@ -956,3 +956,99 @@ dialog h2 {
 #actions input[type='range'] {
   width: 88px;
 }
+/* Reserve space for the site's privacy controls instead of covering tools. */
+body > .journey-privacy {
+  position: static;
+  max-width: 100%;
+  flex: none;
+  max-height: 30dvh;
+  overflow: auto;
+}
+body > .journey-privacy .jp-open {
+  position: fixed;
+  inset: auto 5px 2px auto;
+  padding: 2px 6px;
+  background: var(--bar);
+  border-color: #777;
+  color: white;
+  opacity: 1;
+  border-radius: 4px;
+}
+body:has(> .journey-privacy) footer {
+  padding-right: 134px;
+}
+body > .journey-privacy .jp-panel {
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid #606060;
+  background: #303030;
+  padding: 8px 14px;
+  justify-content: center;
+}
+body > .journey-privacy .jp-panel p {
+  max-width: none;
+  color: #ddd;
+}
+body > .journey-privacy .jp-actions button {
+  padding: 6px 12px;
+}
+@media (max-width: 740px) {
+  body:has(> .journey-privacy) main {
+    position: relative;
+  }
+  body:has(> .journey-privacy) #dock {
+    top: 0;
+    bottom: 0;
+  }
+  body > .journey-privacy .jp-actions {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 550px) {
+  body:has(> .journey-privacy) #hint,
+  body:has(> .journey-privacy) #prevBoard,
+  body:has(> .journey-privacy) #nextBoard {
+    display: none;
+  }
+  body:has(> .journey-privacy) #boardChooser {
+    width: clamp(55px, 20vw, 85px);
+    margin-right: auto;
+  }
+}
+body > .journey-privacy .jp-open[aria-expanded='true'] {
+  position: static;
+  float: right;
+  margin: 5px 9px;
+}
+body > .journey-privacy:has(.jp-panel:not([hidden])) {
+  display: flex;
+  align-items: center;
+  background: #303030;
+}
+@media (max-width: 650px) {
+  body > .journey-privacy:has(.jp-panel:not([hidden])) {
+    display: block;
+  }
+  body > .journey-privacy .jp-open[aria-expanded='true'] {
+    margin: 4px 10px;
+  }
+  body > .journey-privacy .jp-panel {
+    width: auto;
+    overflow: visible;
+    display: flow-root;
+  }
+  body > .journey-privacy .jp-panel[hidden] {
+    display: none;
+  }
+  body > .journey-privacy .jp-actions button {
+    white-space: normal;
+  }
+}
+@media (max-width: 365px) {
+  body:has(> .journey-privacy) #fitAll {
+    display: none;
+  }
+}
