@@ -14,3 +14,13 @@ html[data-look-strength]::after{content:attr(data-look-strength);position:fixed;
 .layer .look-amount:hover,.layer .look-amount:focus-visible{background:#8885}
 .touch .layer .look-amount{min-height:28px}
 .look-control{position:fixed;inset:auto;margin:0;width:230px;max-width:90vw;padding:6px;color:inherit;background:var(--panel);border:1px solid #8886;border-radius:7px;box-shadow:0 6px 20px #0005}
+
+.statusbar .compare-hold,.touchbar .compare-hold{display:flex;align-items:center;justify-content:center;gap:5px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:var(--text-2);cursor:pointer}
+.compare-hold>*{pointer-events:none}
+.statusbar .compare-hold{font:inherit;font-weight:500;background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:0 5px;min-width:90px;height:21px}
+.statusbar .compare-hold:hover{color:var(--text);background:var(--raised)}
+.compare-hold[aria-pressed=true],.touchbar .compare-hold[aria-pressed=true]{color:#fff;background:#2766a8}
+.touchbar .compare-hold{width:78px;flex-direction:column;font:11px system-ui;gap:0}
+.app.phone .touchbar .compare-hold{width:58px}
+@media(max-width:400px){.app.phone .touchbar{gap:1px}.app.phone .touchbar button:not(.tb-text,.compare-hold){width:38px}.app.phone .touchbar .tb-text{padding:0 4px}}
+.app.touch .toast,body:has(.touchbar) .toast{bottom:calc(110px + env(safe-area-inset-bottom));pointer-events:none}
