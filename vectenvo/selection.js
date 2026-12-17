@@ -226,15 +226,26 @@ function startResize(e, handle, x, y) {
     r = worldBox(),
     base = picked.map(transformBase);
   const p = e.altKey ? pivot(r) : { x: r.x + (1 - x) * r.width, y: r.y + (1 - y) * r.height };
+  const start = point(e);
   let matrix;
   handle.setPointerCapture(e.pointerId);
   handle.onpointermove = (v) => {
-    const q = worldPoint(v);
-    let sx = x === 0.5 || !r.width ? 1 : (q.x - p.x) / (r.x + x * r.width - p.x);
-    let sy = y === 0.5 || !r.height ? 1 : (q.y - p.y) / (r.y + y * r.height - p.y);
-    if (!Number.isFinite(sx + sy) || Math.abs(sx * sy) < 0.0001) return;
-    if (v.shiftKey) sx = sy = Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy;
-    matrix = aroundPoint(p, new DOMMatrix().scale(sx, sy));
+    const q = point(v);
+    if (tool === 'free' && (v.metaKey || v.ctrlKey) && (x === 0.5 || y === 0.5)) {
+      const vertical = y === 0.5;
+      const divisor = vertical ? start.x - p.x : start.y - p.y;
+      if (Math.abs(divisor) < 1e-6) return;
+      let angle = (Math.atan((vertical ? q.y - start.y : q.x - start.x) / divisor) * 180) / Math.PI;
+      if (v.shiftKey) angle = Math.round(angle / 15) * 15;
+      if (Math.abs(angle) >= 89.95) return;
+      matrix = aroundPoint(p, new DOMMatrix()[vertical ? 'skewY' : 'skewX'](angle));
+    } else {
+      let sx = x === 0.5 || !r.width ? 1 : (q.x - p.x) / (r.x + x * r.width - p.x);
+      let sy = y === 0.5 || !r.height ? 1 : (q.y - p.y) / (r.y + y * r.height - p.y);
+      if (!Number.isFinite(sx + sy) || Math.abs(sx * sy) < 0.0001) return;
+      if (v.shiftKey) sx = sy = Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy;
+      matrix = aroundPoint(p, new DOMMatrix().scale(sx, sy));
+    }
     for (const n of base) writeMatrix(n, matrix);
     drawHandles();
   };

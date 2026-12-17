@@ -37,9 +37,16 @@ const { chromium } = require('playwright'),
       Intersect: 80,
       Exclude: 240,
       Divide: 0,
+      Trim: 0,
+      Merge: 240,
+      Crop: 80,
     })) {
       await p.click('#pathPanel button:text-is("' + op + '")');
-      assert.equal(await path.count(), width ? 1 : 3, op + ' ' + (await p.innerText('#pathPanel output')));
+      assert.equal(
+        await path.count(),
+        width ? 1 : op === 'Trim' ? 2 : 3,
+        op + ' ' + (await p.innerText('#pathPanel output')),
+      );
       if (width) assert(Math.abs((await path.first().boundingBox()).width - width) < 2, op);
       if (op.startsWith('Minus'))
         assert(Math.abs((await path.first().boundingBox()).x - x - (op === 'Minus Front' ? 60 : 220)) < 2);
@@ -69,7 +76,7 @@ const { chromium } = require('playwright'),
     assert(Math.abs((await rect.first().boundingBox()).width - 191.77) < 2);
     await key('Control+z');
     assert.deepEqual(errors, []);
-    console.log('Selection, grouping, transform copies, repeat, six Pathfinder operations and undo passed');
+    console.log('Selection, grouping, transform copies, repeat, nine Pathfinder operations and undo passed');
   } finally {
     await b.close();
   }

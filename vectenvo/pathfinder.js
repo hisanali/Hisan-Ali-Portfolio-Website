@@ -1,7 +1,8 @@
 'use strict';
 // Paper.js works in a detached project. Only complete, nonempty results
 // replace the SVG operands, as one document history entry.
-const operations = ['Unite', 'Minus Front', 'Intersect', 'Exclude', 'Minus Back', 'Divide'];
+const advancedOps = ['Trim', 'Merge', 'Crop'];
+const operations = ['Unite', 'Minus Front', 'Intersect', 'Exclude', 'Minus Back', 'Divide', ...advancedOps];
 let geometryProject;
 function booleanInput(n) {
   const d = readShape(n);
@@ -72,6 +73,32 @@ function divideShapes(input) {
   }
   return faces;
 }
+function visibleShapes(input, op) {
+  const layers = input.slice().reverse(),
+    clip = op === 'Crop' ? layers.shift().shape : null;
+  const output = [],
+    colors = new Map();
+  let covered;
+  for (const { node, shape } of layers) {
+    const area = clip ? shape.intersect(clip, { insert: false }) : shape;
+    if (!nonempty(area)) continue;
+    const visible = covered ? area.subtract(covered, { insert: false }) : area;
+    if (!nonempty(visible)) continue;
+    covered = covered ? covered.unite(area, { insert: false }) : area;
+    const style = getComputedStyle(node),
+      key = [style.fill, style.fillOpacity, style.opacity].join('|');
+    const merge = op === 'Merge' && !style.fill.includes('url(');
+    if (merge && colors.has(key)) {
+      const prior = colors.get(key);
+      prior.shape = prior.shape.unite(visible, { insert: false });
+    } else {
+      const item = { node, shape: visible };
+      output.push(item);
+      if (merge) colors.set(key, item);
+    }
+  }
+  return output.reverse();
+}
 function combineShapes(op) {
   if (picked.length < 2) throw Error('Select at least two overlapping shapes.');
   if (!geometryProject) {
@@ -81,7 +108,8 @@ function combineShapes(op) {
   const input = ordered().map((node) => ({ node, shape: booleanInput(node) })),
     top = input.at(-1).node;
   let output;
-  if (op === 'Divide') output = divideShapes(input);
+  if (advancedOps.includes(op)) output = visibleShapes(input, op);
+  else if (op === 'Divide') output = divideShapes(input);
   else {
     if (op === 'Minus Back') input.reverse();
     const method = {
@@ -120,6 +148,10 @@ function combineShapes(op) {
       'style',
     ])
       if (node.hasAttribute(attr)) n.setAttribute(attr, node.getAttribute(attr));
+    if (advancedOps.includes(op)) {
+      n.setAttribute('stroke', 'none');
+      n.style.stroke = 'none';
+    }
     return n;
   });
   const before = snapshot();
