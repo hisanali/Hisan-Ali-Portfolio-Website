@@ -5,22 +5,15 @@
   const cards = [...root.querySelectorAll('[data-piece]')];
   const tabs = [...root.querySelectorAll('.ve-tabs button')];
   const hero = get('.ve-screen video'), artwork = get('.ve-screen img');
-  const select = get('select'), slider = get('input'), play = get('.ve-play');
+  const select = get('select');
   const dialog = get('dialog'), film = get('dialog video'), still = get('dialog img');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let index = 0, current = 0, resume = false, visible = true, playing = !reduced.matches;
   const asset = i => '/templates/vectenvo/' + cards[i].dataset.piece;
   const title = i => cards[i].querySelector('strong').textContent;
-  const clock = t => '0:' + String(Math.floor(t)).padStart(2,'0');
-  const start = video => video.play().catch(() => {
-    if (video === hero && video.paused) play.setAttribute('aria-label','Play');
-  });
-  function sync() {
-    play.setAttribute('aria-label',hero.paused ? 'Play' : 'Pause');
-    if (!Number.isFinite(hero.duration)) return;
-    slider.value = Math.round(hero.currentTime / hero.duration * 1000);
-    slider.style.setProperty('--progress',slider.value / 10 + '%');
-    get('output').textContent = clock(hero.currentTime) + ' / ' + clock(Math.round(hero.duration));
+  const start = video => video.play().catch(() => {});
+  function label() {
+    hero.setAttribute('aria-label',(hero.paused ? 'Play ' : 'Pause ') + title(index) + ' time-lapse');
   }
   function update() {
     if (playing && visible && !document.hidden && !dialog.open && !hero.hidden) start(hero);
@@ -36,22 +29,20 @@
     artwork.alt = cards[i].dataset.description;
     update();
   }
-  for (const event of ['loadedmetadata','timeupdate','play','pause']) hero.addEventListener(event,sync);
+  for (const event of ['play','pause']) hero.addEventListener(event,label);
   hero.onended = () => {
     if (!reduced.matches && playing) feature((index + 1) % cards.length);
     else playing = false;
   };
-  hero.onclick = play.onclick = () => {playing = hero.paused; update()};
-  slider.oninput = () => {
-    if (Number.isFinite(hero.duration)) hero.currentTime = slider.value * hero.duration / 1000;
-    sync();
+  hero.onclick = () => {playing = hero.paused; update()};
+  hero.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hero.click(); }
   };
   select.onchange = () => {playing = true; feature(select.selectedIndex)};
   tabs.forEach((tab,i) => tab.onclick = () => {
     tabs.forEach(t => t.setAttribute('aria-pressed',String(t === tab)));
     hero.hidden = i === 1;
     artwork.hidden = !hero.hidden;
-    get('.ve-feature').classList.toggle('still',hero.hidden);
     if (!i) playing = true;
     update();
   });
@@ -105,7 +96,6 @@
   }).observe(get('.ve-screen'));
   hero.muted = true;
   select.selectedIndex = 0;
-  // Start on the wing detailing. Scrubbing and project players include the full build.
   if (!reduced.matches) {
     const cue = () => { if (index === 0) hero.currentTime = 7.2; };
     if (hero.readyState >= 1) cue();

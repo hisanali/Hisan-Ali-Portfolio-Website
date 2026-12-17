@@ -9,7 +9,7 @@
 .ve :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .ve-hero{background:radial-gradient(ellipse at 80% 29%,#592b2c88,transparent 57%),radial-gradient(ellipse at 70% 85%,#232534,transparent 58%),#100f12;border-bottom:1px solid var(--line)}
 .ve-hero .ve-wrap{display:grid;grid-template-columns:37fr 59fr;gap:4%;align-items:center;padding:clamp(42px,4.15vw,76px) 0}
-.ve-brand,.ve-actions,.ve-actions a,.ve-switch,.ve-switch label,.ve-tabs,.ve-tabs button,.ve-track,.ve-head,.ve-top,.ve-bottom,.ve-bottom div{display:flex;align-items:center;gap:10px}
+.ve-brand,.ve-actions,.ve-actions a,.ve-switch,.ve-switch label,.ve-tabs,.ve-tabs button,.ve-head,.ve-top,.ve-bottom,.ve-bottom div{display:flex;align-items:center;gap:10px}
 .ve-brand,.ve small,.ve time,.ve output{font:500 12px/1.35 "Geist Mono",monospace;color:#cecbd0;letter-spacing:.05em}
 .ve-brand,.ve small{text-transform:uppercase}
 .ve h1{font-size:clamp(4rem,7.4vw,8.4rem);margin:18px 0 24px;letter-spacing:-.078em}
@@ -36,14 +36,6 @@
 .ve-screen video,.ve-screen img{width:100%;height:100%;display:block;object-fit:contain;cursor:pointer}
 .ve button.ve-expand,.ve-cover i,.ve-top button,.ve-bottom button{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#101014b8;color:white;box-shadow:inset 0 0 0 1px #fff4;backdrop-filter:blur(10px)}
 .ve button.ve-expand{position:absolute;bottom:12px;right:12px}
-.ve-track{height:38px;margin-top:5px;position:relative}
-.ve-play{display:grid;place-items:center;width:24px;height:32px}
-.ve-play[aria-label="Pause"] svg:first-child,.ve-play[aria-label="Play"] svg:last-child{display:none}
-.ve-play svg:last-child{stroke-width:4;width:16px}
-.ve-track input{flex:1;min-width:20px;appearance:none;cursor:pointer;background:linear-gradient(to right,var(--accent) var(--progress,0%),#ffffff42 var(--progress,0%)) center/100% 3px no-repeat;height:24px}
-.ve-track input::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:var(--accent);border-radius:50%}
-.ve-track output{font-variant-numeric:tabular-nums}
-.ve-feature.still .ve-track{visibility:hidden}
 .ve-gallery{padding-block:clamp(36px,4vw,78px) 82px}
 .ve-head{margin-bottom:26px}
 .ve h2{font-size:clamp(34px,3.65vw,64px)}
@@ -66,5 +58,5 @@ body:has(.ve dialog[open]){overflow:hidden}
 @media(min-width:961px) and (prefers-reduced-motion:no-preference){.ve-grid button{transition:transform .28s}.ve-grid button:hover{transform:translateY(-6px)}}
 @media(max-width:1120px){.ve-grid{grid-template-columns:repeat(3,1fr);row-gap:30px}.ve-actions a{font-size:14px;padding:12px 16px}}
 @media(max-width:880px){.ve-hero .ve-wrap{grid-template-columns:1fr;gap:32px;padding-block:36px 18px}.ve-intro p{max-width:39ch}.ve h1{font-size:clamp(62px,13vw,86px);margin:12px 0 15px}.ve-head small{display:none}.ve-actions{margin-top:22px}}
-@media(max-width:580px){.ve-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 13px}.ve-brand img{width:31px;height:31px}.ve-intro p{font-size:17px}.ve-wrap{width:91%}.ve-tabs button{padding:7px 9px;font-size:12px;gap:4px}.ve-tabs svg{width:15px}.ve-switch select{font-size:15px;padding-right:19px}.ve-switch{gap:4px}.ve-switch label svg{right:0}.ve-cover i,.ve button.ve-expand{width:30px;height:30px}.ve-grid strong{font-size:18px}.ve-kind{font-size:12px}.ve-bottom{align-items:start;flex-direction:column}.ve h2{font-size:32px}.ve-credit{margin-top:12px}.ve-head{margin-bottom:20px}.ve-screen{border-radius:7px}.ve-track output{font-size:11px}}
+@media(max-width:580px){.ve-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 13px}.ve-brand img{width:31px;height:31px}.ve-intro p{font-size:17px}.ve-wrap{width:91%}.ve-tabs button{padding:7px 9px;font-size:12px;gap:4px}.ve-tabs svg{width:15px}.ve-switch select{font-size:15px;padding-right:19px}.ve-switch{gap:4px}.ve-switch label svg{right:0}.ve-cover i,.ve button.ve-expand{width:30px;height:30px}.ve-grid strong{font-size:18px}.ve-kind{font-size:12px}.ve-bottom{align-items:start;flex-direction:column}.ve h2{font-size:32px}.ve-credit{margin-top:12px}.ve-head{margin-bottom:20px}.ve-screen{border-radius:7px}}
 @media(max-width:366px){.ve-tabs svg{display:none}.ve-actions a{padding:11px 12px}}

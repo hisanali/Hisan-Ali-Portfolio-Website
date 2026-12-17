@@ -1027,17 +1027,17 @@ function cinenvoDetail() {
  <dialog aria-label="Project player"><div class="cv-between"><strong></strong><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div><button class="cv-close" aria-label="Close">✕</button></div><video controls playsinline></video><div class="cv-notes"><div></div><div class="cv-arrows"><button aria-label="Previous film" data-dir="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button><button aria-label="Next film" data-dir="1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></div></dialog></div>`;
 }
 const vectorPieces = [
-  ['nocturne', 'Nocturne', 'Natural history illustration', 'Fine veins and concentric eyespots take shape on a pair of mirrored wings.'],
   ['hajar', 'Hajar', 'Travel poster', 'Six mountain ridges and a single winding road through the Hajar range.'],
   ['phase', 'Phase', 'Music festival identity', 'A looping ribbon formed from 164 rotated ellipses.'],
   ['solea', 'Solea', 'Packaging illustration', 'Three blood oranges, hand-shaped leaves and a field of individual pulp marks.'],
   ['orbital', 'Orbital', 'Geometric drawing', 'Forty overlapping ellipses form the petals of a celestial chart.'],
   ['neon', 'Midnight', 'Film poster', 'A stepped skyline frames a cinema entrance under a striped sun.'],
+  ['nocturne', 'Nocturne', 'Natural history illustration', 'Fine veins and concentric eyespots take shape on a pair of mirrored wings.'],
 ];
 function vectenvoDetail() {
   const icon = (d:string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const play = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3L21 12 6 21Z"/></svg>';
-  const times = ['0:15','0:16','0:14','0:15','0:14','0:16'];
+  const times = ['0:16','0:14','0:15','0:14','0:16','0:15'];
   return `<div class="ve">
     <section class="ve-hero"><div class="ve-wrap">
      <div class="ve-intro">
@@ -1053,14 +1053,9 @@ function vectenvoDetail() {
        <div class="ve-tabs"><button aria-pressed="true">${icon('M3 12a9 9 0 1 0 2-5M3 3v5h5M12 7v5l3 2')} Time-lapse</button><button aria-pressed="false">${icon('M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M16 8h.1')} Artwork</button></div>
       </div>
       <div class="ve-screen">
-       <video muted playsinline preload="metadata" poster="/templates/vectenvo/nocturne.jpg" aria-label="Nocturne creation time-lapse" src="/templates/vectenvo/nocturne.mp4"></video>
-       <img hidden src="/templates/vectenvo/nocturne-print.jpg" alt="Nocturne">
+       <video muted playsinline preload="metadata" poster="/templates/vectenvo/${vectorPieces[0][0]}.jpg" tabindex="0" role="button" aria-label="${vectorPieces[0][1]} creation time-lapse" src="/templates/vectenvo/${vectorPieces[0][0]}.mp4"></video>
+       <img hidden src="/templates/vectenvo/${vectorPieces[0][0]}-print.jpg" alt="${vectorPieces[0][1]}">
        <button class="ve-expand" aria-label="Open large player">${icon('M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6')}</button>
-      </div>
-      <div class="ve-track">
-       <button class="ve-play" aria-label="Play">${play}${icon('M8 4v16M16 4v16')}</button>
-       <input type="range" min="0" max="1000" value="0" aria-label="Video position">
-       <output>0:00 / 0:15</output>
       </div>
      </div>
     </div></section>
