@@ -1027,7 +1027,7 @@ function cinenvoDetail() {
  <dialog aria-label="Project player"><div class="cv-between"><strong></strong><div class="cv-tabs"><button data-kind="edit" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3A9 9 0 1 1 3 12M12 7V12L16 14M4 5H8V9"/></svg>Time-lapse</button><button data-kind="film" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4H21V20H3ZM3 9H21M7 4L10 9M14 4L17 9"/></svg>Film</button></div><button class="cv-close" aria-label="Close">✕</button></div><video controls playsinline></video><div class="cv-notes"><div></div><div class="cv-arrows"><button aria-label="Previous film" data-dir="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button><button aria-label="Next film" data-dir="1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></div></dialog></div>`;
 }
 const vectorPieces = [
-  ['nocturne', 'Nocturne', 'Natural history illustration', 'A luna moth built from mirrored wings, fine veins and concentric eyespots.'],
+  ['nocturne', 'Nocturne', 'Natural history illustration', 'Fine veins and concentric eyespots take shape on a pair of mirrored wings.'],
   ['hajar', 'Hajar', 'Travel poster', 'Six mountain ridges and a single winding road through the Hajar range.'],
   ['phase', 'Phase', 'Music festival identity', 'A looping ribbon formed from 164 rotated ellipses.'],
   ['solea', 'Solea', 'Packaging illustration', 'Three blood oranges, hand-shaped leaves and a field of individual pulp marks.'],
@@ -1035,29 +1035,49 @@ const vectorPieces = [
   ['neon', 'Midnight', 'Film poster', 'A stepped skyline frames a cinema entrance under a striped sun.'],
 ];
 function vectenvoDetail() {
+  const icon = (d:string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const play = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3L21 12 6 21Z"/></svg>';
+  const times = ['0:15','0:16','0:14','0:15','0:14','0:16'];
   return `<div class="ve">
-    <section class="ve-hero">
-      <div class="ve-intro">
-        <div class="ve-brand"><img width="56" height="56" src="/vectenvo/icon.png" alt=""> Vector editor for the web</div>
-        <h1 translate="no">Vectenvo</h1>
-        <p>Draw a poster, change a single curve’s color or give an entire illustration a new palette.</p>
-        <div class="ve-actions"><a href="/vectenvo/">Open editor ↗</a><a href="/vectenvo/index.html?install=1">Install app ↓</a></div>
-        <small>Free to use · No account required · By Hisan Ali</small>
+    <section class="ve-hero"><div class="ve-wrap">
+     <div class="ve-intro">
+      <div class="ve-brand"><img width="40" height="40" src="/vectenvo/icon.png" alt="">Vector design · macOS &amp; web</div>
+      <h1 translate="no">Vectenvo</h1>
+      <p>Watch posters and illustrations take shape in Vectenvo for Mac, one layer at a time.</p>
+      <div class="ve-actions"><a href="/vectenvo/">Open web editor ${icon('M5 19 19 5M6 5h13v13')}</a><a href="/vectenvo/index.html?install=1">${installIcon} Install web app</a></div>
+      <div class="ve-credit">Free to use · By <a href="/">Hisan Ali</a></div>
+     </div>
+     <div class="ve-feature">
+      <div class="ve-switch">
+       <label><select aria-label="Featured project">${vectorPieces.map(([key,title])=>`<option value="${key}">${title}</option>`).join('')}</select>${icon('m6 9 6 6 6-6')}</label>
+       <div class="ve-tabs"><button aria-pressed="true">${icon('M3 12a9 9 0 1 0 2-5M3 3v5h5M12 7v5l3 2')} Time-lapse</button><button aria-pressed="false">${icon('M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M16 8h.1')} Artwork</button></div>
       </div>
-      <a class="ve-stage" href="/vectenvo/?art=nocturne" aria-label="Edit Nocturne in Vectenvo">
-       <img src="/vectenvo/art/hajar.svg" alt=""><img src="/vectenvo/art/phase.svg" alt=""><img src="/vectenvo/art/nocturne.svg" alt="Illustrated luna moth with turquoise wings and gold detailing">
-      </a>
+      <div class="ve-screen">
+       <video muted playsinline preload="metadata" poster="/templates/vectenvo/nocturne.jpg" aria-label="Nocturne creation time-lapse" src="/templates/vectenvo/nocturne.mp4"></video>
+       <img hidden src="/templates/vectenvo/nocturne-print.jpg" alt="Nocturne">
+       <button class="ve-expand" aria-label="Open large player">${icon('M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6')}</button>
+      </div>
+      <div class="ve-track">
+       <button class="ve-play" aria-label="Play">${play}${icon('M8 4v16M16 4v16')}</button>
+       <input type="range" min="0" max="1000" value="0" aria-label="Video position">
+       <output>0:00 / 0:15</output>
+      </div>
+     </div>
+    </div></section>
+    <section class="ve-wrap ve-gallery">
+     <div class="ve-head"><h2>Made in Vectenvo</h2><small>06 projects &nbsp; / &nbsp; 06 time-lapses</small></div>
+     <div class="ve-grid">${vectorPieces.map(([key,title,kind,description],i)=>`<button data-piece="${key}" data-description="${description}" aria-label="Play ${title} time-lapse">
+       <span class="ve-cover"><img src="/templates/vectenvo/${key}-print.jpg" width="900" height="1200" alt=""><i>${play}</i><time>${times[i]}</time></span>
+       <strong>${title}</strong><span class="ve-kind">${kind}</span>
+      </button>`).join('')}</div>
+     <p class="ve-note">Recorded in Vectenvo for Mac. Automated edits assemble vector components, refine the layout and set the type.</p>
     </section>
-    <section id="collection"><div class="ve-head"><h2>Inside the artwork</h2><p>Open a piece to inspect the details, edit it in your browser or download the original SVG.</p></div>
-      <div class="ve-grid">${vectorPieces.map(([key,title,kind,description],i)=>`<article>
-       <button data-piece="${key}" data-description="${description}" aria-label="Preview ${title}"><img src="/vectenvo/art/${key}.svg" width="900" height="1200" alt="${description}" loading="lazy"><span>View artwork ↗</span></button>
-       <div><small>0${i+1} / ${kind}</small><h3>${title}</h3><a href="/vectenvo/?art=${key}" aria-label="Edit ${title}">Edit ↗</a></div>
-      </article>`).join('')}</div>
-    </section>
-    <dialog aria-label="Artwork preview"><button class="ve-close" aria-label="Close preview">×</button><div class="ve-view"><img alt=""><div>
-      <small></small><h2></h2><p></p><div class="ve-actions"><a>Edit artwork ↗</a><a download>Get SVG ↓</a></div>
-      <div class="ve-nav"><button aria-label="Previous artwork">←</button><button aria-label="Next artwork">→</button></div>
-    </div></div></dialog></div>`;
+    <dialog aria-label="Project screening">
+     <div class="ve-top"><strong></strong><button aria-label="Close player">${icon('M5 5l14 14M19 5 5 19')}</button></div>
+     <video playsinline controls></video><img hidden alt="">
+     <div class="ve-bottom"><p></p><div><button aria-label="Previous project">${icon('M20 12H4m7-7-7 7 7 7')}</button><button aria-label="Next project">${icon('M4 12h16m-7-7 7 7-7 7')}</button></div></div>
+    </dialog>
+  </div>`;
 }
 function vectenvoCard() {
   return `<article class="tp-card tp-card-pxv" data-type="app" data-business="design" data-style="minimal" style="--tone:#311331;--tink:#ff7252">

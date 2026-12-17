@@ -86,6 +86,24 @@ export async function GET(request: Request, { params }: Params) {
       }
 
       const content = await readFile(normalized);
+      if (normalized.endsWith('.mp4')) {
+        const length = content.byteLength;
+        const headers = new Headers({ 'content-type': 'video/mp4', 'accept-ranges': 'bytes' });
+        const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
+        if (range && (range[1] || range[2])) {
+          const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
+          const end = range[1] && range[2] ? Math.min(length - 1, Number(range[2])) : length - 1;
+          if (start > end) {
+            headers.set('content-range', 'bytes */' + length);
+            return new Response(null, { status: 416, headers });
+          }
+          headers.set('content-range', 'bytes ' + start + '-' + end + '/' + length);
+          headers.set('content-length', String(end - start + 1));
+          return new Response(content.subarray(start, end + 1), { status: 206, headers });
+        }
+        headers.set('content-length', String(length));
+        return new Response(content, { headers });
+      }
       return new Response(content, {
         headers: { 'content-type': contentTypeFor(normalized) }
       });
