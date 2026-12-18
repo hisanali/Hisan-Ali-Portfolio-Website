@@ -2,6 +2,7 @@ import { ShopFloors, floorUpgrade } from '../world/shop-floors';
 import { wheel } from '../config/wheel';
 import { SunsetWheel } from '../world/wheel';
 import { summit } from '../config/ridge';
+import { HolidayFlight } from '../world/flight';
 import { SkylineAirport } from '../world/skyline';
 import { SKYLINE } from '../config/airfield';
 import { Glassworks } from '../world/glassworks';
@@ -110,6 +111,7 @@ export class Game {
   readonly shopFloors: ShopFloors;
   readonly wheelRide: SunsetWheel;
   readonly airport: SkylineAirport;
+  readonly flight: HolidayFlight;
   readonly railway: GardenRailway;
   readonly picnic: BeachPicnic;
   private restButton = document.createElement('button');
@@ -337,6 +339,7 @@ export class Game {
     this.street.setYard(!!this.save.sites.burger.unlocked.expand);
     for (const def of BUSINESSES) this.sites.push(new Site(def, ctx));
     this.airport = new SkylineAirport(this, this.sites.find(s => !!s.def.departures)!, floatLayer);
+    this.flight = new HolidayFlight(this, this.sites.find(s => !!s.def.departures)!, floatLayer);
     this.rebuildCollision();
     this.pickActiveSite(true);
     this.stage.setView(this.save.settings.view);
@@ -1023,6 +1026,11 @@ export class Game {
     if (this.player.trainExit) {
       bus.emit('toast',{text:'Step off the train at the platform before travelling.',kind:'blue'}); return;
     }
+    if (this.flight.riding) {
+      bus.emit('toast', { text: 'Wait until the aircraft has landed before travelling.', kind: 'blue' });
+      return;
+    }
+    this.flight.leave();
     this.leaveRest();
     this.homeCars.leave();
     this.room?.leaveBicycle();
@@ -1078,6 +1086,14 @@ export class Game {
     this.player.vz = 0;
     this.player.rot = front.rot;
     this.stage.snapTo(this.player.x, this.player.z);
+    this.pickActiveSite(true);
+    this.goalTimer = 0;
+  }
+
+  /** The player has been set down somewhere else: bring the camera and the active shop along. */
+  relocated(x: number, z: number) {
+    this.player.vx = this.player.vz = 0;
+    this.stage.snapTo(x, z);
     this.pickActiveSite(true);
     this.goalTimer = 0;
   }
@@ -1387,6 +1403,7 @@ export class Game {
       {x0:RAIL.x-1.72,x1:RAIL.x+.06,z0:RAIL.z-7.40,z1:RAIL.z-6.73},
     );
     for (const s of this.sites) this.collision.push(...s.worldObstacles);
+    this.collision.push(...this.flight.obstacles);
     this.collisionGround = [...this.collision, ...this.home.ground];
     this.streetObstacleCount = this.street.obstacles.length;
     this.collisionRoad = [...this.collisionGround, ...beachCarObstacles];
@@ -1494,6 +1511,7 @@ export class Game {
     input.walkingWithKeys=input.keyboardTravel && !riding && !p.carSeat && !p.passenger && !p.waterPose;
     if(wasWalking && !input.keyboardTravel && !input.x && !input.y && !riding && !p.carSeat)
       p.vx=p.vz=0;
+    if (this.flight.riding) { p.vx = p.vz = 0; return; }
     if (this.shopFloors.move(dt,yaw)) return;
     if (this.boating.step()) return;
     if (p.trainExit) return;
@@ -1713,7 +1731,7 @@ export class Game {
   persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
     // Upstairs or on the stairs, the game reopens at the foot of the stairs.
-    const at = this.shopFloors.exit() ?? this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
+    const at = this.flight.exit() ?? this.shopFloors.exit() ?? this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
     this.save.pos.x = at.x;
     this.save.pos.z = at.z;
     if (this.room) {
@@ -1892,12 +1910,16 @@ export class Game {
     const worldSeconds = this.room?.airportSeconds() ?? (this.save.day - 1 + this.save.clock) * ECON.day.length;
     this.shopFloors.update(filmTime,dt,worldSeconds);
     this.airport.update(worldSeconds, dt);
+    this.flight.update(worldSeconds, dt);
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     if (import.meta.env.DEV && this.companionPreview && !this.player.unavailable) {
       stage.follow(this.player.x+.45,this.player.z,dt,this.player.y+.32,'home');
     } else if (this.player.cabin) {
       const c=this.player.cabin;
       stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
+    } else if (this.flight.riding) {
+      const target = this.flight.focus;
+      stage.follow(target.x, target.z, dt, target.y, 'scope');
     } else if (this.airport.watching) {
       const target = this.airport.focus;
       stage.follow(target.x, target.z, dt, target.y, 'scope');
@@ -1964,7 +1986,7 @@ export class Game {
     }
     this.gardenGames.update();
     this.updateClawButton();
-    this.ring.visible = !this.player.trainExit && !this.player.boatExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
+    this.ring.visible = !this.player.aboard && !this.player.trainExit && !this.player.boatExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();
@@ -1975,7 +1997,7 @@ export class Game {
     this.audio.setEquipment(this.activeSite.equipmentNoise());
 
     // objective marker + off-screen pointer
-    const g = this.player.onShopFloor || this.player.x < -58 || this.homeCars.finding || this.airport.watching ? null : this.goal;
+    const g = this.player.onShopFloor || this.player.x < -58 || this.homeCars.finding || this.airport.watching || this.flight.away ? null : this.goal;
     if (g) {
       this.marker.visible = true;
       this.marker.position.set(g.x, 2.3 + Math.sin(this.time * 5) * 0.22, g.z);

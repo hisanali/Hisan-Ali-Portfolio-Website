@@ -124,28 +124,43 @@ try {
         stood=!p.sitting&&f.level===1&&p.y===3.8;
       }
       f.leaveForTravel();
-      out[id]={kind:room.kind,facade:room.facade,seats:room.seats,name:room.room,sat,stood,sign:!!b.roomSign};
+      out[id]={kind:room.kind,facade:room.facade,open:room.open,roof:room.roof,south:!!s.south,x:s.x0,seats:room.seats,name:room.room,sat,stood,sign:!!b.roomSign};
     }
     return out;
   });
   const dining=['burger','coffee','pizza','bakery','noodles','boba','icecream'];
   const expect={supermarket:'market',fashion:'boutique',mall:'boutique',electronics:'showroom',furniture:'showroom',cinema:'screening',
     gym:'fitness',arcade:'arcade',hotel:'suite',carwash:'workshop',petrol:'workshop',factory:'workshop',warehouse:'storage',airport:'terminal'};
+  const openFronts=['loggia','terrace','glazed','industrial','marquee'];
   for(const [id,r] of Object.entries(rooms)){
-    if(dining.includes(id)){
-      assert.equal(r.kind,'dining',id+' keeps its dining hall');
-      assert.equal(r.facade,'loggia',id+' keeps its arched loggia');
-      assert.equal(r.sign,false,id+' has no room plate on the rail');
-    }else{
+    if(dining.includes(id))assert.equal(r.kind,'dining',id+' keeps its dining hall');
+    else{
       assert.equal(r.kind,expect[id],id+' upstairs room');
       assert.notEqual(r.facade,'loggia',id+' must not reuse the restaurant loggia');
-      assert.ok(r.sign,id+' names its upstairs room on the front');
     }
+    // Every front but the arched loggia names its room; a front is either open to the street or walled in.
+    assert.equal(r.sign,r.facade!=='loggia',id+' room plate');
+    assert.equal(r.open,openFronts.includes(r.facade),id+' open or closed front');
     // You can only sit where the room has seats, and you always get back up.
     assert.equal(r.sat,!!r.seats,id+' seating');
     if(r.seats)assert.ok(r.stood,id+' stand up');
   }
+  // The street must not read as one building repeated: many fronts and roofs, open and closed storeys,
+  // and no two neighbours on the same side of the road with the same front.
+  const all=Object.values(rooms);
+  assert.ok(new Set(all.map(r=>r.facade)).size>=11,'at least eleven different fronts');
+  assert.ok(new Set(all.map(r=>r.roof)).size>=9,'at least nine different roofs');
+  assert.ok(new Set(dining.map(id=>rooms[id].facade)).size>=4,'restaurants do not share one front');
+  assert.ok(all.filter(r=>!r.open).length>=9,'many second floors are closed in');
+  assert.ok(all.filter(r=>r.open).length>=6,'some second floors stay open');
+  for(const south of [false,true]){
+    const row=Object.entries(rooms).filter(([,r])=>r.south===south).sort((a,b)=>a[1].x-b[1].x);
+    for(let i=1;i<row.length;i++){
+      assert.notEqual(row[i][1].facade,row[i-1][1].facade,row[i-1][0]+' and '+row[i][0]+' are neighbours with the same front');
+      assert.ok(row[i][1].roof!==row[i-1][1].roof,row[i-1][0]+' and '+row[i][0]+' are neighbours with the same roof');
+    }
+  }
   assert.equal(Object.keys(rooms).length,dining.length+Object.keys(expect).length);
   assert.ok(new Set(Object.values(rooms).map(r=>r.name)).size>=11,'upstairs rooms are named for the business');
-  console.log('PASS upstairs rooms match the business in',Object.keys(rooms).length,'shops');
+  console.log('PASS upstairs rooms match the business in',Object.keys(rooms).length,'shops;',new Set(all.map(r=>r.facade)).size,'fronts,',new Set(all.map(r=>r.roof)).size,'roofs,',all.filter(r=>!r.open).length,'closed in');
 } finally {await browser.close()}

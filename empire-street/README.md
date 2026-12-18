@@ -78,7 +78,8 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:winter` | Check the snow season: winter on days 7 and 8 of every eight, the snow settling and staying out of the shops, the house and the sea, winter weather and trade, the ploughs clearing both lanes with the traffic queueing behind, the pavement sweeper waiting for people, a reload in winter and the thaw (dev server must be running) |
 | `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs fading in at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:flicker` | Build the shops and home, then measure overlapping surfaces and check the wall tops and door frames for flicker (dev server must be running) |
-| `npm run test:shop-stairs` | Walk both flights of stairs in every shop, check the aisles, doors and visitors, and check that each kind of business has its own upstairs room, front and seating (dev server must be running; set `ES_BROWSER=chromium` where WebKit is not installed) |
+| `npm run test:shop-stairs` | Walk both flights of stairs in every shop, check the aisles, doors and visitors, check that each kind of business has its own upstairs room and seating, and that fronts and roofs vary: open and closed storeys, and no two neighbours alike (dev server must be running; set `ES_BROWSER=chromium` where WebKit is not installed) |
+| `npm run test:flight` | Check holiday flights: the prompt at the gate, paying the fare and boarding, the take-off and landing, the passport stamp and first-visit bonus, walking on the island and its shoreline, flying home, the map from the island, and reopening a game closed on holiday (dev server must be running) |
 | `npm run test:across` | Check the shops across the road: crossing over, buying Lucky Noodle on its pad, carrying noodles and serving customers who come along the far pavement, staff in all three, travel from the map, the shop the camera follows switching with the side of the road, the claw machine and the plush collection, the map tags, the shops never hiding the player from the camera, and a reload (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
@@ -294,16 +295,37 @@ Around the shops:
   business, and a bonus chest for finishing all three.
 
 - **Upstairs rooms**: the *Second floor* upgrade opens a room you walk up to by the stairs
-  inside the shop, and what it is depends on the business. Restaurants and cafés get a dining
-  hall behind an arched loggia. The supermarket gets a market hall of shelving under striped
-  awnings; the clothes shop and the mall get a boutique gallery; the electronics and furniture
-  shops get glazed showrooms; the cinema a private screening room with recliners under a bulb
-  marquee; the gym a training floor of treadmills, benches and bikes; the arcade a neon games
-  floor; the hotel a sky lounge; the car wash, petrol station and factory a workshop gallery
-  with a steel beam and work lamps; the warehouse a dispatch floor with pallet racking and a
-  hoist; and the airport a glazed departure lounge with rows of gate seats. Each room is named
-  on a plate on its balcony rail, has its own floor and fittings, and offers a seat only where
-  it has seating. The third floor is a roof garden everywhere.
+  inside the shop, and what it is depends on the business: a dining hall for restaurants and
+  cafés, a market hall of shelving for the supermarket, a boutique gallery for the clothes shop
+  and the mall, showrooms for electronics and furniture, a private screening room with
+  recliners for the cinema, a training floor for the gym, a neon games floor for the arcade, a
+  sky lounge for the hotel, a workshop gallery for the car wash, petrol station and factory, a
+  dispatch floor with pallet racking for the warehouse, and a departure lounge for the airport.
+  Each has its own floor and fittings, and offers a seat only where it has seating.
+- **No two neighbours alike**: the second floor is built twelve different ways, so shops next
+  to each other never share a front. Five are open to the street: the arched loggia, a timber
+  terrace under a pergola, a balcony under striped awnings, an industrial bay with a steel
+  beam, and a bulb-lit marquee. Seven are closed in with real walls and windows: a white
+  conservatory with a pediment, a glass curtain wall, a masonry front with shutters and juliet
+  balconies or shop windows, the cinema's dark deco front with lit posters, a corrugated shed
+  with a gable, a brick works with sawtooth roof-lights and a chimney, and the airport's
+  glazed terminal. Every front but the loggia names its room on a plate.
+- **Roofs**: eleven kinds, again never the same next door: a garden, a greenhouse, a pool, an
+  open-air cinema, a ball court, a works deck with a water tank, a helipad, a viewing deck
+  with a radar mast, solar panels, a neon deck and a sun deck with parasols. The *Third floor*
+  upgrade names the roof it opens and lets you walk out onto it, with a centrepiece to match.
+- **Holiday flights**: once you own the airport you can fly yourself. Stand at the gate desk
+  in the departure hall; when boarding is called (the last twelve seconds before each
+  departure) the prompt reads *Board flight to …* with the fare, which is the same fare a
+  passenger pays. You ride the push-back, the taxi and the take-off from outside the cabin,
+  then land on a holiday island: **Seabrook Bay** (palms and a terracotta beach hut),
+  **Juniper Isle** (blossom trees and pale sand) or **Cedar Harbour** (pines and grey
+  shingle), whichever the departures board shows. Each has a landing strip, an arrivals hut, a
+  beach bar, loungers under parasols, a camp fire, a rowing boat and a jetty, and you walk
+  about it freely as far as the water's edge. The first visit to each island stamps your
+  passport and pays a holiday bonus of twelve fares. Walk back to the aircraft steps and
+  press **Fly home** (free) to return to the gate; the map also takes you straight home. If
+  you close the game on holiday it reopens at the gate.
 - **The street**: every shop has upper floors above it, in a style for its district (painted
   stucco with flower boxes and shutters, red brick, glass and steel Downtown, white classical
   fronts in the Luxury District, corrugated sheds in the Industrial Zone), with water tanks,
@@ -393,8 +415,9 @@ src/
                winter.ts     snowploughs, the pavement sweeper and snowmen
                home.ts       the player's home: build pads, the two floors, stairs, cutaway view
                shop-building.ts  each shop's walk-up floors: shell, deck, stairs and fittings
-               shop-upper.ts     what the second floor is for each kind of business, inside and out
+               shop-upper.ts     the second floor and roof of each business: room, front and roof
                shop-floors.ts    walking the floors: cutaway rooms, stairs, collision and seats
+               flight.ts         holiday flights: boarding at the gate, the trip, the island and the way home
   gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
                snow.ts       snow settling on every surface that faces up, cleared lanes, falling flakes
                night.ts      night lights: pools of light and glowing halos, headlights

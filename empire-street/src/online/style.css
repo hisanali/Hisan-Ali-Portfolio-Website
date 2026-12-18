@@ -519,6 +519,16 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
 }
 body.airport-watching .hud, body.airport-watching .online-room, body.airport-watching .friend-direction,
 body.airport-watching .player-tag, body.airport-watching .edge-pointer { visibility: hidden; }
+body.flight-riding .hud, body.flight-riding .online-room, body.flight-riding .friend-direction,
+body.flight-riding .player-tag, body.flight-riding .edge-pointer { visibility: hidden; }
+/* The prompt sits between the screen edge and the side menu on a phone, so a long label wraps. */
+.flight-view { max-width: calc(100vw - 148px); }
+.flight-view button { white-space: normal; line-height: 1.2; }
+.flight-view button:disabled { opacity: .78; }
+.flight-veil {
+  position: fixed; inset: 0; background: #e9f6ff; opacity: 0; pointer-events: none; transition: opacity .46s ease;
+}
+.flight-veil.on { opacity: 1; }
 
 .drive-panel:not([hidden]) {
   position:absolute; left:50%; bottom:calc(max(16px,env(safe-area-inset-bottom)) + 50px);

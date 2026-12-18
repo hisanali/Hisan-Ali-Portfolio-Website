@@ -62,8 +62,10 @@ export class Actor {
   seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
+  /** In a seat on a holiday flight: out of sight until the aircraft lands. */
+  aboard = false;
   get onShopFloor() { return !!this.shopExit || (this.x >= 0 && this.y >= 3.75 && !this.carSeat); }
-  get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot); }
+  get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot || this.aboard); }
   passenger = false;
   rearOccupied = false;
   cycling = false;
@@ -197,7 +199,7 @@ export class Actor {
 
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     // Closed fleet cabs have opaque glazing. Keep both occupants inside.
-    if (visible && !(this.carSeat && this.seatForward > 0)) {
+    if (visible && !this.aboard && !(this.carSeat && this.seatForward > 0)) {
       const atPicnic = this.restSpot?.kind === 'picnic';
       if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
       pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : undefined;
@@ -250,7 +252,7 @@ export class Actor {
       );
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.aboard && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {

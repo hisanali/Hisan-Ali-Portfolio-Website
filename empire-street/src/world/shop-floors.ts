@@ -10,24 +10,24 @@ import type { Game } from '../core/game';
 import type { Site } from './site';
 import { resolveCircle, type AABB } from './nav';
 import type { UpgradeDef } from '../config/types';
-import { upperStyle } from './shop-upper';
+import { roofCentre, upperStyle } from './shop-upper';
 
 export const floorUpgrade:UpgradeDef = {
   id:'upperFloors', name:'Second floor', desc:'Upstairs lounge and dining terrace', icon:'chair',
   effect:'upperFloors', base:25000, growth:4,
 };
 
-/** The floor upgrade as one shop offers it: its second floor suits what it sells, the third is a roof garden. */
+/** The floor upgrade as one shop offers it: its second floor suits what it sells, and so does the roof above. */
 export function floorUpgradeFor(id:string,level:number):UpgradeDef {
   const room=upperStyle(id);
-  return level ? {...floorUpgrade,name:'Third floor',desc:'Rooftop garden above the '+room.room}
+  return level ? {...floorUpgrade,name:'Third floor',desc:room.roofName+' above the '+room.room}
     : {...floorUpgrade,desc:room.blurb};
 }
 
 /** What buying the next floor does, for the upgrade row. */
 export function floorUpgradeEffect(id:string,level:number){
-  const room=upperStyle(id).room;
-  return level ? 'Add a rooftop garden above the '+room : 'Open an upstairs '+room+'. Take the stairs inside.';
+  const style=upperStyle(id),room=style.room;
+  return level ? 'Open the roof: '+style.roofName.toLowerCase()+' above the '+room : 'Open an upstairs '+room+'. Take the stairs inside.';
 }
 
 // One cutaway per level, reused as the player visits different businesses.
@@ -80,12 +80,12 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
       }
     }
     // Extend the walkable roof right to the parapet, around the stair opening.
-    b.box(half*2,.19,Math.max(.01,site.depth-7.4),0x84a564,mid,-.19,(back-3.5)/2);
+    b.box(half*2,.19,Math.max(.01,site.depth-7.4),upper.ground[0],mid,-.19,(back-3.5)/2);
     b.box(half*2,.19,.4,wood,mid,-.19,3.7);
     for(const side of [-1,1]){
       const x=mid+side*half;
       const span=Math.abs(x-side*4);
-      if(span>.02)b.box(span,.19,7,0x84a564,(x+side*4)/2,-.19,0);
+      if(span>.02)b.box(span,.19,7,upper.ground[0],(x+side*4)/2,-.19,0);
       b.box(.17,.65,site.depth,stone,x-side*.09,0,middle-site.depth/2);
       b.box(.21,.09,site.depth,wood,x-side*.09,.65,middle-site.depth/2);
       if(span>3.7){
@@ -93,6 +93,13 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
         for(let j=0;j<9;j++)b.box(.83,.034,.69,stone,tx,0,3.16-j*.78,{r:.014});
         for(const z of [-1.95,1.98]){
           const tree=x-side*1.39;
+          if(!upper.hedge){
+            // Bare roofs get a vent stack where a garden has a tree.
+            b.box(.84,.7,.84,0x8f9aa5,tree,0,z);
+            b.cyl(.3,.36,.5,0xc9d2da,tree,.7,z,{seg:10});
+            b.cyl(.4,.3,.12,0x2c343d,tree,1.2,z,{seg:10});
+            continue;
+          }
           b.cyl(.56,.46,.45,stone,tree,0,z,{seg:10});
           b.cyl(.095,.16,1.19,wood,tree,.44,z);
           for(let j=0;j<6;j++)b.sphere(.46,j%2?green:0x639953,tree+.33*Math.sin(j),1.77+.14*Math.cos(j*2),z+.33*Math.cos(j),{seg:7});
@@ -100,8 +107,8 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
         }
       }
       if(span>1.5)for(let i=1;i<site.depth-1;i++){
-        b.box(.53,.43,.99,stone,x-side*.46,0,middle-i);
-        b.sphere(.4,i%2?green:0x669550,x-side*.46,.63,middle-i,{seg:7});
+        b.box(.53,.43,.99,upper.hedge?stone:0xb9bdc0,x-side*.46,0,middle-i);
+        if(upper.hedge)b.sphere(.4,i%2?green:0x669550,x-side*.46,.63,middle-i,{seg:7});
       }
     }
     for(const z of [back+.11,3.76]){
@@ -110,7 +117,7 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
     }
     for(const s of [-1,1])for(const z of [-1.64,1.74])bulbs.sphere(.16,0xffdc89,s*1.74,.98,z);
     group.add(bulbs.mesh(MAT.glow,false));
-    b.box(4.24,.016,4.2,0x75a563,0,0,0);
+    b.box(4.24,.016,4.2,upper.ground[1],0,0,0);
   }
   else if(dining){
     for(const s of [-1,1]){
@@ -124,15 +131,17 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
   if(garden) {
     for(let i=0;i<Math.floor(half*2/.86);i++){
       const x=mid-half+.48+i*.86;
-      b.box(.83,.45,.68,stone,x,0,back+.47);
+      b.box(.83,.45,.68,upper.hedge?stone:0xb9bdc0,x,0,back+.47);
+      if(!upper.hedge)continue;
       b.sphere(.45,green,x,.62,back+.47,{seg:8});
       for(let j=0;j<4;j++) b.sphere(.12,j%2?0xff8767:0xffcf59,x+.28*Math.cos(j*2),.98,back+.5+.26*Math.sin(j*2),{seg:6});
     }
-    b.cyl(.88,.94,.36,stone,0,.02,-.7,{seg:18});
-    b.cyl(.77,.77,.025,0x43b9c1,0,.38,-.7,{seg:18});
-    b.cyl(.16,.26,.64,wood,0,.4,-.7);
-    b.cyl(.55,.17,.22,stone,0,1.04,-.7);
-    b.sphere(.19,0xe9ab45,0,1.42,-.7);
+    // The same centrepiece the roof shows from the street.
+    const shine=new Builder();
+    b.push(0,.02,-.7);shine.push(0,.02,-.7);
+    roofCentre(b,shine,upper,site.theme);
+    b.pop();shine.pop();
+    if(!shine.empty)group.add(shine.mesh(MAT.glow,false));
   } else {
     const dz=7.4-site.depth;
     const bar=new Builder(),barGroup=new THREE.Group();

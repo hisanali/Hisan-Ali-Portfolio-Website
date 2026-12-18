@@ -1,0 +1,345 @@
+import * as THREE from 'three';
+import { AIRLINER, SKYLINE_DOCK, skylineFlight } from '../config/airfield';
+import { formatCash } from '../config/economy';
+import { bus } from '../core/state';
+import type { Game } from '../core/game';
+import { Builder, MAT, disposeObject } from '../gfx/builder';
+import { signMesh } from '../gfx/labels';
+import { planeMesh } from '../gfx/skyline-airliner';
+import { floweringTree, palm, tree } from '../gfx/trees';
+import type { AABB } from './nav';
+import type { Site } from './site';
+
+// Holiday flights. During a boarding call the player can walk to the gate, buy a seat and
+// fly out on the scheduled plane. The camera rides along for the taxi and the take-off, the
+// plane lands on a small island, and the player walks about there until they fly home.
+
+/** Where the island lies: far enough south that the city is over the horizon. */
+export const ISLE = { x: 200, z: 300, a: 46, b: 21.5 };
+/** Where the plane stops on the island's strip, and where its door and the foot of its steps are. */
+const STAND = { x: -12, z: -12 };
+const DOOR = { x: STAND.x + AIRLINER.doorX * AIRLINER.lengthScale, z: STAND.z + AIRLINER.doorSide * AIRLINER.spanScale };
+const STEPS = 3.9;
+const LANDING = 7.2, LEAVING = 7.6, CLIMB_OUT = 17.2;
+
+interface Look { sand: number; grass: number; sea: number; shallows: number; roof: number; wall: number; plants: 'palm' | 'blossom' | 'pine'; tag: [string, string] }
+const LOOKS: Record<string, Look> = {
+  'Seabrook Bay': { sand: 0xf2dfb2, grass: 0x8cc267, sea: 0x3aa7c9, shallows: 0x7fd6e0, roof: 0xd9793b, wall: 0xfff3dc, plants: 'palm', tag: ['#1f5a73', '#fff3dc'] },
+  'Juniper Isle': { sand: 0xf7ecd0, grass: 0x6fb07a, sea: 0x2fb5b0, shallows: 0x8fe6d6, roof: 0xc9a35a, wall: 0xf6e7c8, plants: 'blossom', tag: ['#2c6b4f', '#fff6da'] },
+  'Cedar Harbour': { sand: 0xd6cdbb, grass: 0x5f9a5c, sea: 0x3b83b8, shallows: 0x7fb7d6, roof: 0x9a3f35, wall: 0xe9eef0, plants: 'pine', tag: ['#7a2f28', '#fdf3e2'] },
+};
+export const DESTINATIONS = Object.keys(LOOKS);
+
+/** Everything standing on the island that a person walks round, in island coordinates. */
+const SOLIDS: [number, number, number, number][] = [
+  [STAND.x - 19, STAND.x + 21, STAND.z - 1.7, STAND.z + 1.7], // the aircraft
+  [DOOR.x - 0.75, DOOR.x - 0.55, DOOR.z, DOOR.z + STEPS], [DOOR.x + 0.55, DOOR.x + 0.75, DOOR.z, DOOR.z + STEPS], // rails of the steps
+  [5.2, 9.8, 1.6, 5.0], // arrivals hut
+  [-19.2, -13.8, 5.0, 6.6], // beach bar
+  [17.3, 18.7, 7.3, 8.7], // camp fire
+];
+
+function lounger(b: Builder, x: number, z: number, towel: number, ry: number) {
+  b.push(x, 0, z, ry);
+  b.box(0.62, 0.08, 1.4, 0xfdfaf2, 0, 0.24, 0.1, { r: 0.03 });
+  b.box(0.62, 0.08, 0.66, 0xfdfaf2, 0, 0.4, -0.78, { rx: -0.6, r: 0.03 });
+  b.box(0.4, 0.03, 1.2, towel, 0, 0.32, 0.12);
+  for (const s of [-1, 1]) for (const dz of [-0.5, 0.66]) b.box(0.05, 0.24, 0.05, 0xb9a98a, s * 0.26, 0, dz);
+  b.pop();
+}
+
+function buildIsle(name: string): THREE.Group {
+  const look = LOOKS[name] ?? LOOKS['Juniper Isle'];
+  const group = new THREE.Group(), b = new Builder(), glow = new Builder();
+  const dark = 0x2c343d, wood = 0x8a5a3a;
+  // Sea, shallows, beach and the green middle.
+  b.box(460, 0.2, 460, look.sea, 0, -0.36, 0);
+  b.cyl(1, 1, 0.05, look.shallows, 0, -0.16, 0, { seg: 40, sx: 58, sz: 32 });
+  b.cyl(1, 1.03, 0.11, look.sand, 0, -0.11, 0, { seg: 44, sx: 50, sz: 25 });
+  b.cyl(1, 1, 0.03, look.grass, 3, 0, -5, { seg: 36, sx: 40, sz: 14 });
+  // The landing strip along the back of the island, with a hardstanding by the steps.
+  b.box(78, 0.02, 5.4, 0x565c63, 0, 0.03, STAND.z);
+  for (let x = -36; x <= 36; x += 4) b.box(2, 0.012, 0.16, 0xf4f7fa, x, 0.05, STAND.z);
+  for (const end of [-38, 38]) for (let k = -2; k <= 2; k++) b.box(1.6, 0.012, 0.34, 0xf4f7fa, end - Math.sign(end) * 1.2, 0.05, STAND.z + k * 0.9);
+  b.box(8, 0.02, 6.6, 0x6a7078, DOOR.x + 1.6, 0.03, DOOR.z + 3.5);
+  for (const x of [-38.5, -19, 19, 38.5]) for (const s of [-1, 1]) glow.sphere(0.09, s > 0 ? 0x7dffb0 : 0xfff0a8, x, 0.12, STAND.z + s * 2.9, { seg: 6 });
+  // Mobile steps up to the aircraft door.
+  const steps = 9, rise = SKYLINE_DOCK.floorY / steps, run = STEPS / steps;
+  for (let i = 0; i < steps; i++) b.box(1.1, rise * (steps - i), run + 0.01, i % 2 ? 0xdfe4e8 : 0xcfd6dc, DOOR.x, 0, DOOR.z + (i + 0.5) * run);
+  for (const s of [-1, 1]) {
+    b.box(0.06, 0.06, Math.hypot(STEPS, SKYLINE_DOCK.floorY), 0xf2c230, DOOR.x + s * 0.6, SKYLINE_DOCK.floorY / 2 + 0.86, DOOR.z + STEPS / 2, { rx: Math.atan2(SKYLINE_DOCK.floorY, STEPS) });
+    for (let i = 0; i <= 3; i++) b.box(0.05, 0.9, 0.05, 0xf2c230, DOOR.x + s * 0.6, SKYLINE_DOCK.floorY * (1 - i / 3), DOOR.z + i * STEPS / 3);
+    b.cyl(0.22, 0.22, 0.14, dark, DOOR.x + s * 0.66, 0.02, DOOR.z + 0.6, { rz: Math.PI / 2, seg: 10 });
+  }
+  // Arrivals hut.
+  b.box(4.4, 2.5, 3.2, look.wall, 7.5, 0.03, 3.3, { r: 0.04 });
+  b.box(4.6, 0.3, 3.4, shadeOf(look.wall), 7.5, 0.03, 3.3);
+  b.box(1.1, 1.9, 0.08, 0x3d5a6a, 6.6, 0.1, 4.92);
+  b.box(1.5, 1.0, 0.06, 0x8fc7d8, 8.6, 1.1, 4.92);
+  for (const s of [-1, 1]) b.box(5.2, 0.14, 2.3, look.roof, 7.5, 2.9, 3.3 + s * 0.92, { rx: s * 0.52 });
+  b.box(5.2, 0.14, 0.2, shadeOf(look.roof), 7.5, 3.44, 3.3);
+  b.cyl(0.03, 0.04, 2.6, 0xf4f7fa, 11.4, 0.03, -3.6);
+  b.cyl(0.07, 0.22, 0.9, 0xff7a2f, 11.85, 2.5, -3.6, { rz: Math.PI / 2, seg: 8 });
+  // Beach bar under thatch, with stools and lanterns.
+  b.box(5.0, 1.05, 1.2, wood, -16.5, 0, 5.8, { r: 0.04 });
+  b.box(5.3, 0.1, 1.5, 0xe9c68f, -16.5, 1.05, 5.8, { r: 0.03 });
+  for (const x of [-18.9, -14.1]) for (const z of [5.1, 6.5]) b.box(0.14, 2.7, 0.14, wood, x, 0, z);
+  for (const s of [-1, 1]) b.box(5.9, 0.16, 1.7, look.roof, -16.5, 2.86, 5.8 + s * 0.66, { rx: s * 0.5 });
+  for (let k = 0; k < 5; k++) {
+    b.cyl(0.07, 0.05, 0.3, [0x57c785, 0xf28a2e, 0x4c8df6, 0xe24a3b, 0xffc23d][k], -18.3 + k * 0.9, 1.15, 5.6, { seg: 8 });
+    if (k < 4) { b.cyl(0.2, 0.2, 0.06, 0xe9c68f, -17.9 + k * 0.95, 0.72, 7.5, { seg: 10 }); b.cyl(0.04, 0.06, 0.72, dark, -17.9 + k * 0.95, 0, 7.5); }
+  }
+  for (const x of [-19.3, -13.7]) { b.cyl(0.04, 0.05, 1.6, wood, x, 0, 7.6); glow.sphere(0.13, 0xffc45a, x, 1.7, 7.6, { seg: 6 }); }
+  // Loungers under parasols along the water.
+  const towels = [0x3fa7c4, 0xffc23d, 0xff7663, 0x57c785];
+  for (let k = 0; k < 4; k++) {
+    const x = -7 + k * 6.4, z = 13.4 + (k % 2) * 1.2;
+    b.cyl(0.03, 0.03, 2.1, 0xf3efe6, x, 0, z);
+    b.cyl(0.06, 1.2, 0.36, k % 2 ? 0xfdfaf2 : look.roof, x, 1.86, z, { seg: 8 });
+    lounger(b, x - 0.8, z + 0.5, towels[k], Math.PI + 0.1);
+    lounger(b, x + 0.8, z + 0.5, towels[(k + 1) % 4], Math.PI - 0.1);
+  }
+  // Camp fire, logs to sit on, a beach ball and boards stuck in the sand.
+  for (let k = 0; k < 8; k++) b.sphere(0.17, 0x8f9aa5, 18 + 0.55 * Math.cos(k * 0.785), 0.06, 8 + 0.55 * Math.sin(k * 0.785), { seg: 6, sy: 0.7 });
+  for (let k = 0; k < 3; k++) b.cyl(0.07, 0.07, 0.8, 0x6b422b, 18, 0.2, 8, { rz: 1.0, ry: k * 2.1 });
+  glow.cyl(0.02, 0.24, 0.6, 0xff9b3d, 18, 0.2, 8, { seg: 7 });
+  glow.cyl(0.02, 0.13, 0.42, 0xffe08a, 18.05, 0.22, 8.02, { seg: 6 });
+  for (const [x, z, ry] of [[16.2, 8.2, 0.2], [19.6, 7.2, -0.4], [18.2, 9.9, 1.5]]) b.cyl(0.2, 0.2, 1.5, 0x8a5a3a, x, 0.2, z, { rz: Math.PI / 2, ry, seg: 8 });
+  b.sphere(0.3, 0xfdfaf2, 3.4, 0.3, 10.2, { seg: 10 });
+  b.sphere(0.305, 0xe24a3b, 3.4, 0.3, 10.2, { seg: 10, sx: 0.4 });
+  for (let k = 0; k < 3; k++) b.box(0.5, 2.1, 0.07, [0xff7663, 0x3fa7c4, 0xffc23d][k], 24 + k * 0.8, 0, 3.6, { rx: -0.14, r: 0.03 });
+  // A rowing boat pulled up on the sand and a jetty out over the water.
+  b.box(1.3, 0.4, 3.2, 0xfdfaf2, -27, 0, 12.5, { ry: 0.5, r: 0.12 });
+  b.box(1.0, 0.1, 2.8, look.roof, -27, 0.34, 12.5, { ry: 0.5 });
+  for (let k = 0; k < 9; k++) b.box(1.8, 0.08, 0.9, k % 2 ? 0xb98f66 : 0xa87f58, 30, 0.02, 17.5 + k * 0.95);
+  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) b.cyl(0.09, 0.09, 1.2, 0x6b422b, 30 + s * 0.9, -0.7, 17.5 + k * 1.9, { seg: 6 });
+  // Planting round the edges, well clear of the strip.
+  const spots: [number, number, number][] = [[-34, 2, 1.2], [-30, 8, 1], [-22, 12, 1.1], [-12, 9, 0.9], [-2, 6, 1.15], [12, 4, 1], [22, 12, 1.2], [29, 6, 1], [36, 0, 1.1], [34, 9, 0.9],
+    [-38, -3, 1], [-24, 3, 1.1], [14, 14, 1], [-13, 15, 1.05], [38, -5, 1.2], [-41, 4, 0.9], [12.5, 9.5, 0.85], [25, -2, 1.1]];
+  spots.forEach(([x, z, s], i) => {
+    b.push(x, 0, z, i * 1.9, s * 1.25);
+    if (look.plants === 'pine') tree(b, 1.05, i, 'park');
+    else if (look.plants === 'blossom' && i % 3 === 0) floweringTree(b, 0.9, i);
+    else palm(b, 1, ((i % 5) - 2) * 0.1);
+    b.pop();
+  });
+  for (let k = 0; k < 26; k++) {
+    const a = k * 2.4, r = 0.55 + (k % 5) * 0.08, x = 43 * r * Math.cos(a), z = 19 * r * Math.sin(a) + 3;
+    if (z < -4.5) continue;
+    b.sphere(0.34, k % 2 ? 0x4c9a4f : 0x2f7a43, x, 0.2, z, { seg: 6, sy: 0.8 });
+    if (k % 3 === 0) b.sphere(0.12, [0xff7663, 0xffc23d, 0xf4f7fa][k % 3 === 0 ? (k / 3) % 3 : 0], x + 0.2, 0.42, z + 0.1, { seg: 6 });
+  }
+  const ground = b.mesh(MAT.solid, true);
+  group.add(ground, glow.mesh(MAT.glow, false));
+  const board = signMesh(name.toUpperCase(), look.tag[0], look.tag[1], 4.2, 0.62);
+  board.position.set(7.5, 2.12, 4.94);
+  const back = new Builder().box(4.4, 0.8, 0.08, dark, 0, -0.4, -0.05, { r: 0.03 });
+  board.add(back.mesh(MAT.solid, false));
+  group.add(board);
+  group.position.set(ISLE.x, 0, ISLE.z);
+  return group;
+}
+
+function shadeOf(colour: number) {
+  const c = new THREE.Color(colour).multiplyScalar(0.8);
+  return c.getHex();
+}
+
+type Phase = 'none' | 'seated' | 'out' | 'landing' | 'there' | 'leaving';
+
+export class HolidayFlight {
+  phase: Phase = 'none';
+  /** What the camera follows while the player is in the air. */
+  readonly focus = new THREE.Vector3();
+  /** Island obstacles, in world coordinates, for the player's collision list. */
+  readonly obstacles: AABB[] = SOLIDS.map(([x0, x1, z0, z1]) => ({ x0: ISLE.x + x0, x1: ISLE.x + x1, z0: ISLE.z + z0, z1: ISLE.z + z1 }));
+  destination = '';
+  private panel = document.createElement('div');
+  private status = document.createElement('span');
+  private button = document.createElement('button');
+  private veil = document.createElement('div');
+  private isle?: THREE.Group;
+  private jet?: THREE.Mesh;
+  private clock = 0;
+  private lastT = 0;
+  private fading = false;
+  private shownRiding = false;
+  constructor(private game: Game, private site: Site, layer: HTMLElement) {
+    this.panel.className = 'airport-view flight-view';
+    this.panel.hidden = true;
+    this.button.type = 'button';
+    this.button.onclick = () => this.press();
+    this.status.setAttribute('role', 'status');
+    this.panel.append(this.button, this.status);
+    this.veil.className = 'flight-veil';
+    layer.append(this.panel, this.veil);
+  }
+  /** In a seat: the camera follows the aircraft and the player cannot walk. */
+  get riding() { return this.phase === 'seated' || this.phase === 'out' || this.phase === 'landing' || this.phase === 'leaving'; }
+  get away() { return this.phase !== 'none'; }
+  /** Whether the player stands on the island. */
+  get ashore() { return this.phase === 'there'; }
+  /** The gate at home, where the game reopens if it is closed mid-holiday. */
+  exit() { return this.away ? this.gate() : undefined; }
+  private gate() {
+    const dep = this.site.def.departures!;
+    return { x: this.site.x0 + dep.door[0], z: dep.door[1] + 1.25 };
+  }
+  fare() { return Math.max(1, Math.round(this.site.fareOf())); }
+  /** Standing at the gate, free to board. */
+  private atGate() {
+    const p = this.game.player, g = this.gate();
+    return this.site.owned && !p.unavailable && !p.cycling && Math.abs(p.y) < 0.2 && Math.abs(p.x - g.x) < 3.2 && p.z < g.z + 2.6 && p.z > -this.site.depth - 0.2;
+  }
+  private atSteps() {
+    const p = this.game.player;
+    return Math.hypot(p.x - ISLE.x - DOOR.x, p.z - ISLE.z - DOOR.z - STEPS - 0.9) < 3.2;
+  }
+  private press() {
+    const g = this.game, p = g.player;
+    if (!g.input.enabled || this.fading) return;
+    if (this.phase === 'none') {
+      if (!this.atGate() || !this.site.boardingOpen() || !g.spend(this.fare())) return;
+      this.destination = skylineFlight(this.seconds).destination;
+      p.aboard = true;
+      p.vx = p.vz = 0;
+      p.sitting = false;
+      this.phase = 'seated';
+      g.audio.tap();
+      g.floats.show(p.x, 1.9, p.z, 'Boarding · ' + this.destination, 'good');
+    } else if (this.phase === 'there' && this.atSteps()) {
+      p.aboard = true;
+      p.vx = p.vz = 0;
+      this.phase = 'leaving';
+      this.clock = 0;
+      g.audio.tap();
+    }
+  }
+  private seconds = 0;
+  /** Called every drawn frame, after the airport has placed its aircraft. */
+  update(seconds: number, dt: number) {
+    const g = this.game, p = g.player;
+    this.seconds = seconds;
+    const flight = skylineFlight(seconds), t = flight.t, f = g.airport.frame;
+    if (this.phase === 'seated' || this.phase === 'out') {
+      this.focus.set(this.site.x0 + f.x, f.y + 1.2, f.z);
+      if (this.phase === 'seated' && t < this.lastT) this.phase = 'out';
+      if (this.phase === 'out' && t >= CLIMB_OUT && t < 30) this.fade(() => this.land());
+      // A flight that somehow never climbs out puts the player back at the gate.
+      if (this.phase === 'out' && t >= 30 && !this.fading) this.home();
+    } else if (this.phase === 'landing') {
+      this.clock += dt;
+      const u = Math.min(1, this.clock / LANDING), air = Math.max(0, 1 - u / 0.55);
+      this.placeJet(STAND.x - 96 * (1 - u) * (1 - u), 13 * Math.pow(air, 1.5), air > 0 ? 0.05 : 0);
+      if (u >= 1) this.disembark();
+    } else if (this.phase === 'leaving') {
+      this.clock += dt;
+      const u = Math.min(1, this.clock / LEAVING), air = Math.max(0, (u - 0.5) / 0.5);
+      this.placeJet(STAND.x + 104 * u * u, 16 * Math.pow(air, 1.4), air > 0 ? 0.15 : 0);
+      if (u >= 0.94) this.fade(() => this.home());
+    } else if (this.phase === 'there') {
+      // The water's edge: an ellipse a little inside the sand.
+      const dx = (p.x - ISLE.x) / ISLE.a, dz = (p.z - ISLE.z - 0.5) / ISLE.b, d = Math.hypot(dx, dz);
+      if (d > 1) { p.x = ISLE.x + dx / d * ISLE.a; p.z = ISLE.z + 0.5 + dz / d * ISLE.b; }
+      if (Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > 140) this.phase = 'none';
+    }
+    this.lastT = t;
+    if (this.isle) this.isle.visible = this.away && this.phase !== 'seated' && this.phase !== 'out';
+    if (this.shownRiding !== this.riding) {
+      this.shownRiding = this.riding;
+      document.body.classList.toggle('flight-riding', this.riding);
+    }
+    // The prompt: board at the gate, fly home from the steps, and a line of status in the air.
+    let label = '', note = '', enabled = true;
+    if (this.phase === 'none' && this.atGate()) {
+      if (this.site.boardingOpen()) label = `Board flight to ${flight.destination} · ${formatCash(this.fare())}`;
+      else { label = `Boarding opens in ${Math.max(1, Math.ceil(this.site.departureCountdown() - 12))}s`; enabled = false; }
+    } else if (this.phase === 'there' && this.atSteps()) label = 'Fly home';
+    else if (this.phase === 'seated') note = `${flight.code} to ${this.destination} · doors close in ${Math.ceil(this.site.departureCountdown())}s`;
+    else if (this.phase === 'out') note = `${flight.code} to ${this.destination} · ${t < 2 ? 'Doors closed' : t < 10 ? 'Taxiing out' : 'Taking off'}`;
+    else if (this.phase === 'landing') note = `Landing at ${this.destination}`;
+    else if (this.phase === 'leaving') note = 'Flying home';
+    const hidden = (!label && !note) || !g.input.enabled;
+    if (this.panel.hidden !== hidden) this.panel.hidden = hidden;
+    if (hidden) return;
+    this.button.hidden = !label;
+    this.button.disabled = !enabled;
+    if (label && this.button.textContent !== label) this.button.textContent = label;
+    this.status.hidden = !note;
+    if (note && this.status.textContent !== note) this.status.textContent = note;
+  }
+  private placeJet(x: number, y: number, pitch: number) {
+    if (!this.jet) return;
+    this.jet.position.set(x, y, STAND.z);
+    this.jet.rotation.set(0, 0, pitch);
+    this.focus.set(ISLE.x + x + 4, y + 1.2, ISLE.z + STAND.z + 2);
+  }
+  private fade(then: () => void) {
+    if (this.fading) return;
+    this.fading = true;
+    this.veil.classList.add('on');
+    window.setTimeout(() => {
+      then();
+      this.veil.classList.remove('on');
+      this.fading = false;
+    }, 520);
+  }
+  private land() {
+    const g = this.game, p = g.player, name = this.destination;
+    if (!this.isle || this.isle.name !== name) {
+      if (this.isle) { this.isle.removeFromParent(); disposeObject(this.isle); }
+      this.isle = buildIsle(name);
+      this.isle.name = name;
+      this.jet = planeMesh(this.site.def.theme.accent);
+      this.isle.add(this.jet);
+      g.stage.scene.add(this.isle);
+    }
+    p.x = ISLE.x + DOOR.x;
+    p.z = ISLE.z + DOOR.z + STEPS + 0.9;
+    p.y = 0;
+    this.phase = 'landing';
+    this.clock = 0;
+    this.placeJet(STAND.x - 96, 13, 0.05);
+    g.relocated(this.focus.x, this.focus.z);
+  }
+  private disembark() {
+    const g = this.game, p = g.player, key = '@stamp:' + this.destination;
+    this.placeJet(STAND.x, 0, 0);
+    p.aboard = false;
+    p.rot = 0;
+    this.phase = 'there';
+    g.relocated(p.x, p.z);
+    const first = !g.save.flags[key];
+    g.save.flags[key] = true;
+    const stamps = DESTINATIONS.filter((d) => g.save.flags['@stamp:' + d]).length;
+    if (first) {
+      const gift = this.fare() * 12;
+      g.addCash(gift, p.x, p.z);
+      bus.emit('toast', { text: `Passport stamped: ${this.destination} (${stamps} of ${DESTINATIONS.length}) · holiday bonus +${formatCash(gift)}`, kind: 'gold' });
+    } else bus.emit('toast', { text: `Welcome back to ${this.destination}. Walk to the aircraft steps to fly home.`, kind: 'blue' });
+    bus.emit('change');
+  }
+  /** Back at the gate at home. */
+  private home() {
+    const g = this.game, p = g.player, at = this.gate();
+    const back = this.phase === 'leaving';
+    p.aboard = false;
+    p.x = at.x;
+    p.z = at.z;
+    p.y = 0;
+    p.rot = Math.PI;
+    this.phase = 'none';
+    g.relocated(p.x, p.z);
+    if (back) bus.emit('toast', { text: 'Welcome home to Skyline International.', kind: 'blue' });
+  }
+  /** The map takes the player straight home from the island. */
+  leave() {
+    if (this.phase === 'there') this.phase = 'none';
+  }
+  dispose() {
+    this.panel.remove();
+    this.veil.remove();
+    if (this.isle) { this.isle.removeFromParent(); disposeObject(this.isle); }
+    document.body.classList.remove('flight-riding');
+  }
+}

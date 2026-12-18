@@ -12,7 +12,34 @@ export type UpperKind =
   | 'dining' | 'market' | 'boutique' | 'showroom' | 'screening' | 'fitness'
   | 'arcade' | 'suite' | 'workshop' | 'storage' | 'terminal';
 
-export type UpperFacade = 'loggia' | 'glazed' | 'industrial' | 'marquee' | 'terminal';
+export type UpperFacade =
+  | 'loggia' | 'terrace' | 'glazed' | 'industrial' | 'marquee'           // open to the street
+  | 'conservatory' | 'curtain' | 'masonry' | 'deco' | 'shed' | 'brick' | 'terminal'; // closed in
+
+export type UpperRoof =
+  | 'garden' | 'greenhouse' | 'pool' | 'cinema' | 'court' | 'plant' | 'helipad' | 'lookout' | 'solar' | 'neon' | 'sundeck';
+
+const OPEN: UpperFacade[] = ['loggia', 'terrace', 'glazed', 'industrial', 'marquee'];
+
+/** What each roof is called in the upgrade that opens it. */
+const ROOF_NAMES: Record<UpperRoof, string> = {
+  garden: 'Rooftop garden', greenhouse: 'Rooftop greenhouse', pool: 'Rooftop pool', cinema: 'Open-air cinema', court: 'Rooftop ball court',
+  plant: 'Works deck', helipad: 'Helipad', lookout: 'Viewing deck', solar: 'Solar roof', neon: 'Neon roof deck', sundeck: 'Sun deck',
+};
+/** Roof surface and the patch round its centrepiece, and whether hedges and trees grow there. */
+const ROOFS: Record<UpperRoof, [number, number, boolean]> = {
+  garden: [0x82aa66, 0x75a563, true],
+  greenhouse: [0xcbbf9f, 0xb6a57f, true],
+  pool: [0xe6dcc6, 0xd9ccb0, true],
+  cinema: [0x4a4f63, 0x3c4052, true],
+  court: [0x3e7ea6, 0xd9793b, false],
+  plant: [0x9aa0a3, 0x868c90, false],
+  helipad: [0x4b5158, 0x40464d, false],
+  lookout: [0xd5dbe1, 0xc3cad2, true],
+  solar: [0xb4bac0, 0xa3a9b0, false],
+  neon: [0x2b2550, 0x3a3170, false],
+  sundeck: [0xc9a37a, 0xb98f66, true],
+};
 
 export interface UpperStyle {
   kind: UpperKind;
@@ -30,6 +57,16 @@ export interface UpperStyle {
   hx: number;
   hz: number;
   facade: UpperFacade;
+  /** An open balcony behind a rail, or a room closed in behind a wall and windows. */
+  open: boolean;
+  /** What the roof above is laid out as. */
+  roof: UpperRoof;
+  /** The roof's name, as the third-floor upgrade offers it. */
+  roofName: string;
+  /** Roof surface, and the patch round its centrepiece. */
+  ground: [number, number];
+  /** Hedges and trees along the roof's edges; bare roofs get kerbs and vents. */
+  hedge: boolean;
   /** Striped canvas over each bay of a glazed front. */
   awning: boolean;
   /** Glass in the bays of the front. */
@@ -38,7 +75,7 @@ export interface UpperStyle {
   items: ItemKind[];
 }
 
-type Base = Omit<UpperStyle, 'kind' | 'items'>;
+type Base = Omit<UpperStyle, 'kind' | 'items' | 'open' | 'roof' | 'roofName' | 'ground' | 'hedge'>;
 
 const KINDS: Record<UpperKind, Base> = {
   dining: {
@@ -98,28 +135,30 @@ const KINDS: Record<UpperKind, Base> = {
   },
 };
 
-const SHOPS: Record<string, [UpperKind, ItemKind[]]> = {
-  burger: ['dining', ['burger', 'soda']],
-  coffee: ['dining', ['croissant', 'coffee']],
-  pizza: ['dining', ['pizza', 'bottle']],
-  bakery: ['dining', ['donut', 'bread']],
-  noodles: ['dining', ['noodles', 'bottle']],
-  boba: ['dining', ['boba', 'chocolate']],
-  icecream: ['dining', ['icecream', 'shake']],
-  supermarket: ['market', ['produce', 'fruit', 'milk', 'snack']],
-  fashion: ['boutique', ['handbag', 'sneakers', 'tee']],
-  mall: ['boutique', ['perfume', 'handbag', 'sneakers']],
-  electronics: ['showroom', ['laptop', 'phone', 'robot']],
-  furniture: ['showroom', ['chair', 'sidetable', 'sofa']],
-  cinema: ['screening', ['popcorn', 'soda']],
-  gym: ['fitness', ['water', 'towel', 'smoothie']],
-  arcade: ['arcade', ['token', 'robot']],
-  hotel: ['suite', ['tray', 'keycard']],
-  carwash: ['workshop', ['wax', 'soap', 'towel']],
-  petrol: ['workshop', ['oil', 'gearbox', 'fuel']],
-  factory: ['workshop', ['coil', 'gearbox', 'robot']],
-  warehouse: ['storage', ['parcel', 'freight']],
-  airport: ['terminal', ['suitcase', 'boardingpass', 'souvenir']],
+// Kind of room, what it displays, the front of the storey and the layout of the roof. Shops of
+// one kind still get fronts and roofs of their own, so no two buildings in a street match.
+const SHOPS: Record<string, [UpperKind, ItemKind[], UpperFacade, UpperRoof]> = {
+  burger: ['dining', ['burger', 'soda'], 'loggia', 'garden'],
+  coffee: ['dining', ['croissant', 'coffee'], 'terrace', 'sundeck'],
+  pizza: ['dining', ['pizza', 'bottle'], 'glazed', 'garden'],
+  bakery: ['dining', ['donut', 'bread'], 'conservatory', 'sundeck'],
+  noodles: ['dining', ['noodles', 'bottle'], 'loggia', 'garden'],
+  boba: ['dining', ['boba', 'chocolate'], 'terrace', 'sundeck'],
+  icecream: ['dining', ['icecream', 'shake'], 'glazed', 'pool'],
+  supermarket: ['market', ['produce', 'fruit', 'milk', 'snack'], 'curtain', 'greenhouse'],
+  fashion: ['boutique', ['handbag', 'sneakers', 'tee'], 'masonry', 'sundeck'],
+  mall: ['boutique', ['perfume', 'handbag', 'sneakers'], 'curtain', 'garden'],
+  electronics: ['showroom', ['laptop', 'phone', 'robot'], 'curtain', 'solar'],
+  furniture: ['showroom', ['chair', 'sidetable', 'sofa'], 'glazed', 'sundeck'],
+  cinema: ['screening', ['popcorn', 'soda'], 'deco', 'cinema'],
+  gym: ['fitness', ['water', 'towel', 'smoothie'], 'curtain', 'court'],
+  arcade: ['arcade', ['token', 'robot'], 'marquee', 'neon'],
+  hotel: ['suite', ['tray', 'keycard'], 'masonry', 'pool'],
+  carwash: ['workshop', ['wax', 'soap', 'towel'], 'shed', 'plant'],
+  petrol: ['workshop', ['oil', 'gearbox', 'fuel'], 'industrial', 'solar'],
+  factory: ['workshop', ['coil', 'gearbox', 'robot'], 'brick', 'plant'],
+  warehouse: ['storage', ['parcel', 'freight'], 'shed', 'helipad'],
+  airport: ['terminal', ['suitcase', 'boardingpass', 'souvenir'], 'terminal', 'lookout'],
 };
 
 const cache = new Map<string, UpperStyle>();
@@ -127,8 +166,11 @@ const cache = new Map<string, UpperStyle>();
 export function upperStyle(id: string): UpperStyle {
   let style = cache.get(id);
   if (!style) {
-    const [kind, items] = SHOPS[id] ?? ['dining', ['croissant', 'coffee'] as ItemKind[]];
-    style = { kind, items, ...KINDS[kind] };
+    const [kind, items, facade, roof] = SHOPS[id] ?? ['dining', ['croissant', 'coffee'] as ItemKind[], 'loggia', 'garden'];
+    const [ground, patch, hedge] = ROOFS[roof];
+    style = { kind, items, ...KINDS[kind], facade, open: OPEN.includes(facade), roof, roofName: ROOF_NAMES[roof], ground: [ground, patch], hedge };
+    // An awning front needs its canvas whatever the kind of room behind it.
+    if (facade === 'glazed' && kind === 'dining') style.awning = true;
     cache.set(id, style);
   }
   return style;
@@ -470,6 +512,7 @@ export function upperCorner(b: Builder, glow: Builder, id: string, style: UpperS
   b.pop(); glow.pop();
 }
 
+
 export interface FacadeFrame {
   /** Centre of the front across the building, and half its width. */
   cx: number;
@@ -477,27 +520,124 @@ export interface FacadeFrame {
   /** Height of the second floor and of the roof above it. */
   floor: number;
   roof: number;
+  /** How far back the building runs. */
+  depth: number;
+  /** Window light that only shows after dark. */
+  lights: Builder;
+  /** Parapets, fins and masts above the roof line. Left off across the road, where they would hide the pavement. */
+  crown: boolean;
 }
 
+const PITCH: Record<UpperFacade, number> = {
+  loggia: 4.6, terrace: 3.0, glazed: 3.3, industrial: 3.7, marquee: 4.4,
+  conservatory: 2.5, curtain: 3.6, masonry: 3.1, deco: 3.4, shed: 3.6, brick: 3.0, terminal: 4.4,
+};
+
 /**
- * The front of the second storey for every kind but the dining halls, which keep their
- * arched loggia. `b` and `glow` belong to the outer shell and `glass` holds its panes: all
- * three are cut away once the player is inside. `deck` is the storey itself, which stays.
+ * The front of the second storey for every shop but those with an arched loggia. `b`, `glow`
+ * and `glass` belong to the outer shell and are cut away once the player is inside; `deck` is
+ * the storey itself, which stays. Open fronts are a balcony behind the storey's rail; closed
+ * fronts are a wall with windows, with side walls to match.
  */
 export function upperFacade(b: Builder, glow: Builder, glass: Builder, deck: Builder, style: UpperStyle, t: ThemeDef, f: FacadeFrame) {
-  const { cx, half, floor, roof } = f, width = half * 2;
-  const cream = 0xffedce, dark = 0x2c343d;
-  const pitch = style.facade === 'terminal' ? 4.4 : style.facade === 'marquee' ? 4.4 : style.facade === 'industrial' ? 3.7 : 3.3;
-  const bays = Math.max(2, Math.round(width / pitch)), bay = (width - 0.4) / bays;
+  const { cx, half, floor, roof, depth, lights } = f, width = half * 2;
+  const cream = 0xffedce, dark = 0x2c343d, brass = 0xd4a153;
+  const kind = style.facade;
+  const bays = Math.max(2, Math.round(width / PITCH[kind])), bay = (width - 0.4) / bays;
   const mid = (i: number) => cx - half + 0.2 + (i + 0.5) * bay;
   const post = (i: number) => cx - half + 0.2 + i * bay;
   const top = floor + 3.27;
+  const Z = -0.08, T = 0.4, face = Z + T / 2;
   // Ceiling lights in every bay, so the room reads from the street after dark.
   for (let i = 0; i < bays; i++) {
-    b.box(bay * 0.46, 0.06, 0.24, style.facade === 'industrial' ? dark : cream, mid(i), roof - 0.47, -0.9);
-    glow.box(bay * 0.42, 0.03, 0.18, style.kind === 'arcade' ? 0xc9a6ff : style.facade === 'terminal' || style.kind === 'showroom' ? 0xeaf6ff : 0xffe8b8, mid(i), roof - 0.5, -0.9);
+    b.box(bay * 0.46, 0.06, 0.24, kind === 'industrial' || kind === 'shed' ? dark : cream, mid(i), roof - 0.47, -0.9);
+    glow.box(bay * 0.42, 0.03, 0.18, style.kind === 'arcade' ? 0xc9a6ff : kind === 'terminal' || style.kind === 'showroom' ? 0xeaf6ff : 0xffe8b8, mid(i), roof - 0.5, -0.9);
   }
-  if (style.facade === 'glazed') {
+  /** Walls down both sides of a closed-in storey. */
+  const sides = (colour: number) => {
+    for (const s of [-1, 1]) b.box(0.34, 3.27, depth - 0.55, colour, cx + s * (half - 0.13), floor, -(depth + 0.01) / 2);
+  };
+  /** A wall with one real window in every bay: sill band, head band and piers round a pane. */
+  const wall = (colour: number, sill: number, head: number, pier: number, frame: number, cols: number, rows: number) => {
+    const bw = width / bays, w = bw - pier, h = head - sill;
+    b.box(width, sill, T, colour, cx, floor, Z);
+    b.box(width, 3.27 - head, T, colour, cx, floor + head, Z);
+    for (let i = 0; i <= bays; i++) {
+      const end = i === 0 || i === bays, x = cx - half + i * bw + (i === 0 ? pier / 4 : i === bays ? -pier / 4 : 0);
+      b.box(end ? pier / 2 : pier, h, T - 0.03, colour, x, floor + sill, Z);
+    }
+    const xs: number[] = [];
+    for (let i = 0; i < bays; i++) {
+      const x = cx - half + (i + 0.5) * bw;
+      xs.push(x);
+      glass.box(w, h, 0.04, 0xffffff, x, floor + sill, Z + 0.05);
+      lights.box(w - 0.04, h - 0.04, 0.02, 0xffd592, x, floor + sill + 0.02, Z - 0.12);
+      b.box(w + 0.14, 0.07, 0.18, frame, x, floor + sill - 0.03, face + 0.03);
+      for (let k = 1; k < cols; k++) b.box(0.05, h, 0.09, frame, x - w / 2 + k * w / cols, floor + sill, Z + 0.05);
+      for (let k = 1; k < rows; k++) b.box(w, 0.05, 0.09, frame, x, floor + sill + k * h / rows - 0.025, Z + 0.05);
+    }
+    return { xs, w, h, bw };
+  };
+  /** A window painted onto a solid wall: dark by day, lit at night. */
+  const pane = (x: number, y: number, w: number, h: number, frame: number) => {
+    b.box(w + 0.12, h + 0.12, 0.05, frame, x, y - 0.06, face + 0.02);
+    b.box(w, h, 0.03, 0x2b3947, x, y, face + 0.05);
+    lights.box(w - 0.04, h - 0.04, 0.02, 0xffd592, x, y + 0.02, face + 0.075);
+    glass.box(w, h, 0.02, 0xffffff, x, y, face + 0.095);
+  };
+  const awning = (x: number, w: number, y: number, colour: number) => {
+    const stripes = Math.max(3, Math.round(w / 0.42)), sw = w / stripes;
+    for (let k = 0; k < stripes; k++) {
+      const c = k % 2 ? cream : colour, sx = x - w / 2 + (k + 0.5) * sw;
+      b.box(sw, 0.05, 0.66, c, sx, y, 0.42, { rx: 0.42 });
+      b.box(sw, 0.15, 0.035, c, sx, y - 0.24, 0.72);
+    }
+    for (const s of [-1, 1]) b.box(0.03, 0.03, 0.64, dark, x + s * (w / 2 - 0.03), y - 0.03, 0.42, { rx: 0.42 });
+  };
+
+  if (kind === 'terrace') {
+    // Timber posts, a slatted canopy reaching over the street, hanging baskets and a string of bulbs.
+    const wood = 0x8a5a3a, beam = 0x6b422b;
+    for (let i = 0; i <= bays; i++) {
+      b.box(0.2, 3.02, 0.2, wood, post(i), floor, 0.02);
+      b.box(0.32, 0.2, 0.32, beam, post(i), floor, 0.02);
+    }
+    b.box(width, 0.2, 0.26, beam, cx, floor + 2.74, 0.02);
+    b.box(width, 0.1, 0.12, beam, cx, floor + 2.96, 0.98);
+    const slats = Math.round(width / 0.52);
+    for (let k = 0; k <= slats; k++) b.box(0.1, 0.07, 1.36, wood, cx - half + 0.1 + k * (width - 0.2) / slats, floor + 2.95, 0.36);
+    const flags = Math.round(width / 0.5);
+    for (let k = 0; k < flags; k++) b.fin([[-0.22, 0], [0.22, 0], [0, -0.3]], 0.02, [t.accent, cream, t.accent2][k % 3], cx - half + (k + 0.5) * width / flags, floor + 2.74, 0.17);
+    const bulbs = Math.round(width / 0.6);
+    for (let k = 0; k <= bulbs; k++) glow.sphere(0.06, 0xffe2a6, cx - half + 0.1 + k * (width - 0.2) / bulbs, floor + 2.82 - 0.1 * Math.abs(Math.sin(k * 1.3)), 0.98, { seg: 6 });
+    for (let i = 0; i < bays; i++) {
+      const x = mid(i);
+      b.cyl(0.012, 0.012, 0.5, dark, x, floor + 2.42, 0.7);
+      b.cyl(0.2, 0.12, 0.2, 0x9a623f, x, floor + 2.22, 0.7, { seg: 8 });
+      for (let j = 0; j < 6; j++) b.sphere(0.17, j % 2 ? 0x33704c : 0x57934b, x + 0.17 * Math.sin(j * 1.1), floor + 2.36 - (j % 3) * 0.12, 0.7 + 0.17 * Math.cos(j * 1.1), { seg: 6 });
+      b.sphere(0.08, i % 2 ? 0xff7663 : 0xffc23d, x + 0.12, floor + 2.5, 0.84, { seg: 6 });
+    }
+  } else if (kind === 'conservatory') {
+    // A white glasshouse front with a scalloped valance.
+    const white = 0xfdfaf2;
+    const { xs, bw } = wall(white, 0.56, 2.5, 0.2, 0xdfe6e3, 3, 2);
+    sides(white);
+    b.box(width + 0.14, 0.09, 0.52, t.accent2, cx, floor + 3.18, Z);
+    b.box(width + 0.14, 0.07, 0.5, t.accent, cx, floor + 0.5, Z);
+    const scallops = Math.round(width / 0.36);
+    for (let k = 0; k < scallops; k++) b.cyl(0.17, 0.17, 0.03, k % 2 ? t.accent : cream, cx - half + (k + 0.5) * width / scallops, floor + 2.5, face + 0.03, { rx: Math.PI / 2, seg: 10 });
+    for (const x of xs) {
+      // A fanlight over each window.
+      b.cyl(bw * 0.3, bw * 0.3, 0.03, 0x2b3947, x, floor + 2.6, face + 0.012, { rx: Math.PI / 2, seg: 14 });
+      lights.cyl(bw * 0.27, bw * 0.27, 0.02, 0xffd592, x, floor + 2.6, face + 0.04, { rx: Math.PI / 2, seg: 14 });
+    }
+    if (f.crown) {
+      const g = Math.min(2.8, half * 0.62);
+      b.fin([[-g, 0], [g, 0], [0, g * 0.6]], 0.3, white, cx, roof - 0.02, Z + 0.06);
+      b.cyl(g * 0.22, g * 0.22, 0.04, 0x8fc7d8, cx, roof + g * 0.22, Z + 0.24, { rx: Math.PI / 2, seg: 14 });
+      b.sphere(0.13, brass, cx, roof + g * 0.6, Z + 0.06, { seg: 8 });
+    }
+  } else if (kind === 'glazed') {
     const head = style.kind === 'suite' ? t.wall : t.wallTrim;
     b.box(width, 0.56, 0.44, head, cx, floor + 2.71, -0.08);
     b.box(width + 0.12, 0.07, 0.52, t.accent2, cx, floor + 2.66, -0.06);
@@ -507,24 +647,11 @@ export function upperFacade(b: Builder, glow: Builder, glass: Builder, deck: Bui
       b.box(0.34, 3.27, 0.46, t.wall, x, floor, -0.08);
       b.box(0.42, 0.3, 0.54, t.wallTrim, x, floor, -0.08);
       b.box(0.42, 0.1, 0.54, t.wallTrim, x, floor + 2.56, -0.08);
-      if (style.kind === 'suite') {
-        // A pennant on every pier.
-        b.cyl(0.018, 0.018, 0.9, 0xd4a153, x, floor + 1.9, 0.34, { rx: 0.5 });
-        b.fin([[0, 0], [0.5, -0.14], [0, -0.3]], 0.02, i % 2 ? t.accent : t.accent2, x, floor + 2.82, 0.62);
-      }
     }
     for (let i = 0; i < bays; i++) {
       const x = mid(i), w = bay - 0.34;
-      if (style.awning) {
-        const stripes = Math.max(4, Math.round(w / 0.42)), sw = w / stripes;
-        for (let k = 0; k < stripes; k++) {
-          const colour = k % 2 ? cream : t.accent, sx = x - w / 2 + (k + 0.5) * sw;
-          b.box(sw, 0.05, 0.66, colour, sx, floor + 2.4, 0.42, { rx: 0.42 });
-          b.box(sw, 0.15, 0.035, colour, sx, floor + 2.16, 0.72);
-        }
-        for (const s of [-1, 1]) b.box(0.03, 0.03, 0.64, dark, x + s * (w / 2 - 0.03), floor + 2.37, 0.42, { rx: 0.42 });
-      } else {
-        // A thin metal canopy with a lit edge.
+      if (style.awning) awning(x, w, floor + 2.4, t.accent);
+      else {
         b.box(w + 0.1, 0.06, 0.7, dark, x, floor + 2.58, 0.42);
         glow.box(w - 0.2, 0.03, 0.04, 0xfff0c2, x, floor + 2.56, 0.74);
       }
@@ -534,25 +661,177 @@ export function upperFacade(b: Builder, glow: Builder, glass: Builder, deck: Bui
         const panes = Math.max(2, Math.round(w / 1.1));
         for (let k = 1; k < panes; k++) b.box(0.045, 1.62, 0.07, dark, x - w / 2 + k * w / panes, floor + 0.96, 0.0);
       }
+    }
+  } else if (kind === 'curtain') {
+    // Glass from sill to head between slim posts, under a deep coloured band.
+    const { xs, w } = wall(dark, 0.56, 2.6, 0.16, CHROME, 3, 2);
+    sides(shade(t.wall, -0.04));
+    const band = style.kind === 'fitness' ? 0x1f262d : t.accent;
+    b.box(width + 0.12, 0.64, 0.5, band, cx, floor + 2.62, Z);
+    b.box(width + 0.2, 0.06, 0.58, t.accent2, cx, floor + 2.58, Z);
+    b.box(width + 0.12, 0.3, 0.46, style.kind === 'market' ? t.accent2 : shade(band, -0.2), cx, floor + 0.2, Z);
+    if (style.kind === 'market') for (const x of xs) awning(x, w + 0.1, floor + 2.46, t.accent2);
+    else if (style.kind === 'fitness') {
+      const marks = Math.round(width / 0.9);
+      for (let k = 0; k < marks; k++) b.box(0.16, 0.5, 0.02, k % 2 ? t.accent : t.accent2, cx - half + (k + 0.5) * width / marks, floor + 2.7, face + 0.06, { rz: -0.5 });
+      glow.box(width - 0.4, 0.035, 0.03, 0x9ff5ec, cx, floor + 2.54, face + 0.1);
+    } else if (style.kind === 'showroom') {
+      // A ticker of light across the band.
+      const cells = Math.round(width / 0.7);
+      for (let k = 0; k < cells; k++) if (k % 4 !== 3) glow.box(width / cells - 0.12, 0.22, 0.03, [0x7fe3ff, 0xfff0a8, 0x9dffb0][k % 3], cx - half + (k + 0.5) * width / cells, floor + 2.83, face + 0.07);
+    } else {
+      // Brass fins up every post.
+      for (let i = 0; i <= bays; i++) b.box(0.07, 2.4, 0.34, brass, cx - half + i * width / bays + (i === 0 ? 0.06 : i === bays ? -0.06 : 0), floor + 0.3, face + 0.14);
+    }
+    if (f.crown) {
+      // The shop's cube sign on legs above the roof.
+      const x = cx - half * 0.55;
+      for (const s of [-1, 1]) b.box(0.08, 0.5, 0.08, dark, x + s * 0.7, roof, 0.02);
+      b.box(1.9, 0.9, 0.3, t.accent, x, roof + 0.5, 0.02, { r: 0.05 });
+      b.box(1.5, 0.5, 0.04, t.accent2, x, roof + 0.7, 0.19);
+      glow.box(1.96, 0.05, 0.05, 0xfff0c2, x, roof + 1.42, 0.02);
+    }
+  } else if (kind === 'masonry') {
+    // A proper wall with a window to each bay; what dresses the windows depends on the shop.
+    const { xs, w, h } = wall(t.wall, 0.8, 2.5, 1.12, cream, 2, 2);
+    sides(t.wall);
+    b.box(width + 0.3, 0.16, 0.62, cream, cx, floor + 3.0, Z);
+    const dentils = Math.round(width / 0.4);
+    for (let k = 0; k < dentils; k++) b.box(0.16, 0.12, 0.1, cream, cx - half + (k + 0.5) * width / dentils, floor + 2.87, face + 0.05);
+    b.box(width + 0.1, 0.12, 0.48, t.wallTrim, cx, floor + 0.24, Z);
+    for (let i = 0; i < xs.length; i++) {
+      const x = xs[i];
+      b.box(w + 0.3, 0.14, 0.14, cream, x, floor + 2.52, face + 0.03);
       if (style.kind === 'suite') {
-        // Flower boxes along the rail, as on any hotel balcony.
-        deck.box(w - 0.5, 0.26, 0.34, 0x74432c, x, floor + 0.5, 0.05);
-        for (let j = 0; j < Math.floor((w - 0.6) / 0.2); j++) {
-          const px = x - (w - 0.6) / 2 + j * 0.2 + 0.1;
-          deck.sphere(0.15, j % 2 ? 0x33704c : 0x57934b, px, floor + 0.82, 0.07, { seg: 6 });
-          if (j % 3 === 0) deck.sphere(0.08, j % 2 ? 0xffac55 : 0xff7663, px, floor + 0.95, 0.16, { seg: 6 });
+        // Shutters, a juliet balcony and a flower box at every room.
+        for (const s of [-1, 1]) b.box(0.24, h, 0.05, t.accent2, x + s * (w / 2 + 0.14), floor + 0.8, face + 0.03);
+        b.box(w + 0.5, 0.06, 0.4, dark, x, floor + 0.74, face + 0.2);
+        b.box(w + 0.5, 0.05, 0.05, dark, x, floor + 1.34, face + 0.38);
+        for (let k = 0; k <= 6; k++) b.box(0.03, 0.56, 0.03, dark, x - (w + 0.44) / 2 + k * (w + 0.44) / 6, floor + 0.8, face + 0.38);
+        b.box(w + 0.3, 0.2, 0.22, 0x74432c, x, floor + 0.8, face + 0.24);
+        for (let j = 0; j < 6; j++) {
+          b.sphere(0.14, j % 2 ? 0x33704c : 0x57934b, x - w / 2 + j * w / 5, floor + 1.06, face + 0.24, { seg: 6 });
+          if (j % 2) b.sphere(0.07, i % 2 ? 0xffac55 : 0xff7663, x - w / 2 + j * w / 5, floor + 1.18, face + 0.3, { seg: 6 });
         }
+      } else if (style.kind === 'boutique') {
+        // A dressed form in every window under a small awning.
+        awning(x, w + 0.24, floor + 2.5, i % 2 ? t.accent2 : t.accent);
+        b.cyl(0.02, 0.02, 0.5, CHROME, x, floor + 0.02, -0.52);
+        b.lathe([[0.26, 0], [0.2, 0.3], [0.13, 0.6], [0.18, 0.86], [0.15, 0.98]], [t.accent, 0xfdfdf8, t.accent2][i % 3], x, floor + 0.5, -0.52, { seg: 10 });
+        b.sphere(0.1, 0xe9c7a0, x, floor + 1.58, -0.52, { seg: 8 });
+      } else {
+        // A bay window pushed out over the street, with something for sale in it.
+        b.box(w + 0.2, 0.1, 0.5, cream, x, floor + 0.7, face + 0.2);
+        b.box(w + 0.26, 0.09, 0.56, t.accent, x, floor + 2.5, face + 0.2);
+        for (const s of [-1, 1]) b.box(0.06, h, 0.06, cream, x + s * (w / 2 + 0.04), floor + 0.8, face + 0.4);
+        glass.box(w + 0.1, h, 0.03, 0xffffff, x, floor + 0.8, face + 0.42);
+        product(b, style.items[i % style.items.length], x, floor + 0.8, face + 0.16, 0.8);
       }
     }
-  } else if (style.facade === 'industrial') {
-    const brick = t.wall, steel = 0x39424c;
+    if (f.crown && style.kind === 'suite') {
+      // A slate mansard edge and a pair of flags.
+      b.box(width + 0.2, 0.4, 0.14, 0x74819a, cx, roof + 0.02, 0.14, { rx: -0.3 });
+      for (const s of [-1, 1]) {
+        const x = cx + s * half * 0.5;
+        b.cyl(0.03, 0.03, 1.9, brass, x, roof, 0.1);
+        b.fin([[0, 0], [0.8, -0.12], [0, -0.5]], 0.02, s > 0 ? t.accent : t.accent2, x, roof + 1.86, 0.1);
+      }
+    } else if (f.crown) {
+      for (const s of [-1, 1]) {
+        const x = cx + s * (half - 0.4);
+        b.cyl(0.2, 0.14, 0.2, cream, x, roof, 0.02, { seg: 10 });
+        b.sphere(0.22, cream, x, roof + 0.36, 0.02, { seg: 8 });
+      }
+    }
+  } else if (kind === 'deco') {
+    // A picture palace: a dark wall, gold ribs, lit posters and a stepped parapet.
+    const night = 0x1d2230, gold = 0xd9a441;
+    b.box(width, 3.27, T, night, cx, floor, Z);
+    sides(night);
+    for (let i = 0; i <= bays; i++) for (let j = -1; j <= 1; j++) b.box(0.07, 3.27, 0.06, gold, cx - half + i * width / bays + j * 0.13 + (i === 0 ? 0.2 : i === bays ? -0.2 : 0), floor, face + 0.03);
+    const posters = [0xe2574c, 0x3f7fd9, 0xf2b134, 0x7c5cd6, 0x2fa58a];
+    for (let i = 0; i < bays; i++) {
+      const x = cx - half + (i + 0.5) * width / bays, pw = Math.min(1.5, width / bays - 1.1);
+      b.box(pw + 0.16, 1.5, 0.07, gold, x, floor + 1.02, face + 0.03);
+      glow.box(pw, 1.34, 0.03, posters[i % posters.length], x, floor + 1.1, face + 0.07);
+      glow.box(pw - 0.2, 0.3, 0.035, 0xfff3d6, x, floor + 1.18, face + 0.075);
+      glow.cyl(pw * 0.22, pw * 0.22, 0.03, posters[(i + 2) % posters.length], x, floor + 1.98, face + 0.085, { rx: Math.PI / 2, seg: 12 });
+    }
+    b.box(width + 0.16, 0.5, 0.56, night, cx, floor + 2.77, Z);
+    for (const y of [floor + 2.74, floor + 3.24]) b.box(width + 0.24, 0.06, 0.64, gold, cx, y, Z);
+    const bulbs = Math.round(width / 0.4);
+    for (let k = 0; k <= bulbs; k++) glow.sphere(0.065, 0xffe2a6, cx - half + 0.05 + k * (width - 0.1) / bulbs, floor + 3.0, face + 0.1, { seg: 6 });
+    if (f.crown) {
+      const steps: [number, number][] = [[0.72, 0.5], [0.44, 0.5], [0.18, 0.44]];
+      let y = roof;
+      for (const [share, rise] of steps) {
+        b.box(width * share, rise, 0.36, night, cx, y, Z + 0.04);
+        b.box(width * share + 0.1, 0.06, 0.44, gold, cx, y + rise - 0.03, Z + 0.04);
+        y += rise;
+      }
+      glow.sphere(0.2, 0xffe2a6, cx, y + 0.2, Z + 0.04, { seg: 8 });
+      // The tall blade sign up one corner, studded with bulbs.
+      const bx = cx + half - 0.22;
+      b.box(0.3, 3.9, 0.9, t.accent, bx, floor + 0.6, 0.62, { r: 0.05 });
+      b.box(0.36, 0.1, 0.98, gold, bx, floor + 4.5, 0.62);
+      for (let k = 0; k < 8; k++) for (const s of [-1, 1]) glow.sphere(0.06, k % 2 ? 0xffe2a6 : 0xffc45a, bx + s * 0.16, floor + 0.9 + k * 0.46, 0.62 + (k % 2 ? 0.24 : -0.24), { seg: 6 });
+    }
+  } else if (kind === 'shed') {
+    // Ribbed steel cladding, a strip of high windows and a loading door under the hoist.
+    const sheet = shade(t.wall, -0.1), steel = 0x39424c;
+    b.box(width, 3.27, T - 0.06, sheet, cx, floor, Z);
+    sides(sheet);
+    const ribs = Math.round(width / 0.34);
+    for (let k = 0; k < ribs; k++) b.box(0.13, 3.27, 0.06, shade(sheet, 0.14), cx - half + (k + 0.5) * width / ribs, floor, face - 0.02);
+    b.box(width + 0.1, 0.16, 0.5, steel, cx, floor + 3.11, Z);
+    b.box(width + 0.1, 0.2, 0.5, steel, cx, floor, Z);
+    const door = bays - 1;
+    for (let i = 0; i < bays; i++) {
+      const x = mid(i);
+      if (i !== door) { pane(x, floor + 2.0, bay - 1.1, 0.66, steel); continue; }
+      b.box(2.74, 2.5, 0.06, 0xf2c230, x, floor + 0.2, face + 0.03);
+      b.box(2.46, 2.3, 0.05, 0x9aa5ad, x, floor + 0.26, face + 0.06);
+      for (let k = 0; k < 8; k++) b.box(2.46, 0.035, 0.02, 0x6c7780, x, floor + 0.46 + k * 0.27, face + 0.09);
+      b.box(2.9, 0.1, 0.62, steel, x, floor + 0.2, face + 0.36);
+      for (let k = 0; k < 7; k++) if (k % 2) b.box(0.3, 0.1, 0.02, 0xf2c230, x - 1.2 + k * 0.4, floor + 0.2, face + 0.68);
+      // The hoist and its crate.
+      b.box(0.16, 0.22, 1.7, 0xf2c230, x, top - 0.36, 0.5);
+      b.box(0.3, 0.2, 0.3, steel, x, top - 0.52, 1.1);
+      b.cyl(0.02, 0.02, 0.9, steel, x, top - 1.42, 1.1);
+      b.box(0.62, 0.5, 0.62, CARD, x, top - 1.92, 1.1, { r: 0.03 });
+      b.box(0.64, 0.05, 0.1, 0xe9dcc0, x, top - 1.66, 1.1);
+    }
+    if (f.crown) {
+      b.fin([[-half - 0.1, 0], [half + 0.1, 0], [0, Math.min(1.3, half * 0.16)]], 0.3, sheet, cx, roof - 0.02, Z);
+      b.cyl(0.34, 0.34, 0.06, steel, cx, roof + 0.14, Z + 0.17, { rx: Math.PI / 2, seg: 12 });
+    }
+  } else if (kind === 'brick') {
+    // A mill front: brick piers, tall steel windows, stone bands, roof-lights and a chimney.
+    const brick = 0xa45a44, stone = 0xd9cdb8, steel = 0x39424c;
+    const { xs, w, bw } = wall(brick, 0.7, 2.74, 0.74, steel, 4, 3);
+    sides(brick);
+    b.box(width + 0.1, 0.14, 0.48, stone, cx, floor + 0.56, Z);
+    b.box(width + 0.16, 0.16, 0.52, stone, cx, floor + 3.11, Z);
+    for (const x of xs) b.box(w + 0.3, 0.18, 0.1, stone, x, floor + 2.74, face + 0.03);
+    for (let i = 0; i <= bays; i++) b.box(0.3, 3.27, 0.08, shade(brick, -0.12), cx - half + i * bw + (i === 0 ? 0.16 : i === bays ? -0.16 : 0), floor, face + 0.03);
+    if (f.crown) {
+      for (const x of xs) {
+        b.fin([[-bw / 2, 0], [bw / 2, 0], [bw / 2, 0.9]], 0.44, shade(brick, -0.08), x, roof - 0.02, -0.02);
+        b.box(0.05, 0.66, 0.36, 0x9fd0e6, x + bw / 2 - 0.04, roof + 0.1, -0.02);
+      }
+      const x = cx - half + 0.42;
+      b.cyl(0.24, 0.32, 2.7, shade(brick, -0.05), x, roof, Z, { seg: 10 });
+      b.cyl(0.3, 0.3, 0.14, steel, x, roof + 2.7, Z, { seg: 10 });
+      b.cyl(0.29, 0.29, 0.1, stone, x, roof + 1.5, Z, { seg: 10 });
+    }
+  } else if (kind === 'industrial') {
+    const wallColour = t.wall, steel = 0x39424c;
     for (let i = 0; i <= bays; i++) {
       const x = post(i);
-      b.box(0.5, 3.27, 0.5, brick, x, floor, -0.08);
+      b.box(0.5, 3.27, 0.5, wallColour, x, floor, -0.08);
       b.box(0.56, 0.24, 0.56, steel, x, floor, -0.08);
       b.box(0.56, 0.1, 0.56, steel, x, top - 0.1, -0.08);
     }
-    // Riveted beam with hazard chevrons, and a factory clerestory above it.
     b.box(width, 0.26, 0.36, steel, cx, floor + 2.2, -0.04);
     const marks = Math.round(width / 0.5);
     for (let k = 0; k < marks; k++) if (k % 2) b.box(0.2, 0.2, 0.02, 0xf2c230, cx - half + (k + 0.5) * width / marks, floor + 2.23, 0.15, { rz: 0.6 });
@@ -563,28 +842,16 @@ export function upperFacade(b: Builder, glow: Builder, glass: Builder, deck: Bui
       const panes = Math.max(3, Math.round(w / 0.62));
       for (let k = 1; k < panes; k++) b.box(0.05, 0.72, 0.09, steel, x - w / 2 + k * w / panes, floor + 2.46, -0.04);
       b.box(w, 0.05, 0.09, steel, x, floor + 2.8, -0.04);
-      // Caged work lamp on the beam.
       b.box(0.16, 0.1, 0.16, steel, x, floor + 2.1, 0.2);
       glow.sphere(0.075, 0xffe2a6, x, floor + 2.06, 0.2, { seg: 6 });
     }
-    if (style.kind === 'storage') {
-      // Hoist beam over the last bay, clear of the room's name, with a crate on the hook.
-      const x = mid(bays - 1);
-      b.box(0.16, 0.22, 1.7, 0xf2c230, x, top - 0.36, 0.5);
-      b.box(0.3, 0.2, 0.3, steel, x, top - 0.52, 1.1);
-      b.cyl(0.02, 0.02, 0.9, steel, x, top - 1.42, 1.1);
-      b.box(0.62, 0.5, 0.62, CARD, x, top - 1.92, 1.1, { r: 0.03 });
-      b.box(0.64, 0.05, 0.1, 0xe9dcc0, x, top - 1.66, 1.1);
-    } else {
-      // Extraction ducts up the piers.
-      for (const i of [0, bays]) {
-        const x = post(i) + (i ? -0.5 : 0.5);
-        b.cyl(0.13, 0.13, 2.3, CHROME, x, floor + 0.96, 0.24, { seg: 10 });
-        b.cyl(0.17, 0.13, 0.14, CHROME, x, floor + 3.1, 0.24, { seg: 10 });
-      }
+    for (const i of [0, bays]) {
+      const x = post(i) + (i ? -0.5 : 0.5);
+      b.cyl(0.13, 0.13, 2.3, CHROME, x, floor + 0.96, 0.24, { seg: 10 });
+      b.cyl(0.17, 0.13, 0.14, CHROME, x, floor + 3.1, 0.24, { seg: 10 });
     }
-  } else if (style.facade === 'marquee') {
-    const band = style.kind === 'fitness' ? dark : 0x1d2230;
+  } else if (kind === 'marquee') {
+    const band = 0x1d2230;
     for (let i = 0; i <= bays; i++) {
       const x = post(i);
       b.box(0.5, 3.27, 0.5, t.wallTrim, x, floor, -0.08);
@@ -593,49 +860,297 @@ export function upperFacade(b: Builder, glow: Builder, glass: Builder, deck: Bui
     }
     b.box(width + 0.1, 0.8, 0.54, band, cx, floor + 2.47, -0.02);
     for (const y of [floor + 2.43, floor + 3.24]) b.box(width + 0.18, 0.07, 0.62, t.accent2, cx, y, -0.02);
-    if (style.kind === 'fitness') {
-      // Racing stripes across the band.
-      const marks = Math.round(width / 0.9);
-      for (let k = 0; k < marks; k++) b.box(0.16, 0.62, 0.02, k % 2 ? t.accent : t.accent2, cx - half + (k + 0.5) * width / marks, floor + 2.56, 0.26, { rz: -0.5 });
-      glow.box(width - 0.4, 0.035, 0.03, 0x9ff5ec, cx, floor + 2.4, 0.29);
-    } else {
-      // Chasing bulbs under the band; the arcade's are neon.
-      const neon = [0x5be6ef, 0xff6ad5, 0xffe14d];
-      const bulbs = Math.round(width / 0.42);
-      for (let k = 0; k <= bulbs; k++) {
-        const x = cx - half + 0.05 + k * (width - 0.1) / bulbs;
-        glow.sphere(0.065, style.kind === 'arcade' ? neon[k % 3] : 0xffe2a6, x, floor + 2.4, 0.27, { seg: 6 });
-        if (k % 2) glow.sphere(0.05, style.kind === 'arcade' ? neon[(k + 1) % 3] : 0xffd27a, x, floor + 3.31, 0.27, { seg: 6 });
-      }
+    const neon = [0x5be6ef, 0xff6ad5, 0xffe14d];
+    const bulbs = Math.round(width / 0.42);
+    for (let k = 0; k <= bulbs; k++) {
+      const x = cx - half + 0.05 + k * (width - 0.1) / bulbs;
+      glow.sphere(0.065, style.kind === 'arcade' ? neon[k % 3] : 0xffe2a6, x, floor + 2.4, 0.27, { seg: 6 });
+      if (k % 2) glow.sphere(0.05, style.kind === 'arcade' ? neon[(k + 1) % 3] : 0xffd27a, x, floor + 3.31, 0.27, { seg: 6 });
     }
-    // Blade sign on the last pier.
     const bx = cx + half - 0.12;
     b.box(0.2, 2.3, 0.86, t.accent, bx, floor + 0.2, 0.62, { r: 0.05 });
     b.box(0.24, 0.1, 0.92, t.accent2, bx, floor + 2.5, 0.62);
     b.box(0.24, 0.1, 0.92, t.accent2, bx, floor + 0.14, 0.62);
     for (let k = 0; k < 5; k++) for (const s of [-1, 1]) glow.sphere(0.06, k % 2 ? 0xffe2a6 : style.kind === 'arcade' ? 0x5be6ef : 0xffc45a, bx + s * 0.11, floor + 0.5 + k * 0.44, 0.62 + (k % 2 ? 0.18 : -0.18), { seg: 6 });
   } else {
-    // Terminal: raking white struts, glass between them and a long canopy with a lit edge.
+    // Terminal: raking white struts, glass from the floor up and a long canopy with a lit edge.
     const white = 0xf4f7fa;
+    sides(white);
+    b.box(width, 0.5, 0.3, white, cx, floor, 0.02);
+    b.box(width + 0.06, 0.1, 0.36, t.accent, cx, floor + 0.22, 0.02);
     for (let i = 0; i <= bays; i++) {
       const x = post(i);
-      b.cyl(0.1, 0.12, 3.05, white, x, floor, 0.02, { seg: 10 });
-      b.cyl(0.2, 0.2, 0.2, t.accent, x, floor, 0.02, { seg: 10 });
-      if (i < bays) for (const s of [-1, 1]) b.box(0.07, 3.2, 0.07, white, mid(i) + s * bay * 0.27, floor, 0.02, { rz: s * 0.16 });
+      b.cyl(0.1, 0.12, 3.05, white, x, floor, 0.06, { seg: 10 });
+      if (i < bays) for (const s of [-1, 1]) b.box(0.07, 2.7, 0.07, white, mid(i) + s * bay * 0.27, floor + 0.5, 0.06, { rz: s * 0.16 });
     }
     for (let i = 0; i < bays; i++) {
       const x = mid(i), w = bay - 0.24;
-      glass.box(w, 2.02, 0.04, 0xffffff, x, floor + 0.96, 0.02);
-      b.box(w, 0.05, 0.08, CHROME, x, floor + 0.94, 0.02);
-      b.box(w, 0.05, 0.08, CHROME, x, floor + 1.96, 0.02);
+      glass.box(w, 2.5, 0.04, 0xffffff, x, floor + 0.5, 0.02);
+      lights.box(w - 0.1, 2.4, 0.02, 0xeaf6ff, x, floor + 0.55, -0.1);
+      b.box(w, 0.05, 0.08, CHROME, x, floor + 1.7, 0.02);
     }
     b.box(width + 0.7, 0.14, 1.0, white, cx, floor + 3.04, 0.26, { r: 0.04 });
     b.box(width + 0.74, 0.1, 0.1, t.accent, cx, floor + 3.06, 0.76);
     glow.box(width + 0.3, 0.03, 0.05, 0x9fe1ff, cx, floor + 3.02, 0.7);
-    // Amber wayfinding beacons at both ends of the canopy.
-    for (const s of [-1, 1]) {
-      b.cyl(0.03, 0.03, 0.5, CHROME, cx + s * (half + 0.1), floor + 3.18, 0.6);
-      glow.sphere(0.08, t.accent2, cx + s * (half + 0.1), floor + 3.72, 0.6, { seg: 6 });
+    if (f.crown) {
+      // A radar mast on the corner, with its beacon.
+      const x = cx - half + 0.5;
+      b.cyl(0.07, 0.1, 2.0, white, x, roof, 0.0, { seg: 8 });
+      b.box(1.5, 0.42, 0.1, 0xe2574c, x, roof + 2.0, 0.0, { ry: 0.5, r: 0.04 });
+      b.box(1.5, 0.14, 0.11, white, x, roof + 2.14, 0.0, { ry: 0.5 });
+      glow.sphere(0.09, 0xff5b4d, x, roof + 2.5, 0.0, { seg: 6 });
     }
+  }
+}
+
+/** A parasol: pole and canvas. */
+function parasol(b: Builder, x: number, z: number, colour: number, r = 1.05) {
+  b.cyl(0.03, 0.03, 2.1, 0xf3efe6, x, 0, z);
+  b.cyl(0.06, r, 0.34, colour, x, 1.86, z, { seg: 8 });
+  b.cyl(r, r, 0.05, 0xfffaf0, x, 1.82, z, { seg: 8 });
+}
+
+/** A sun lounger with a towel down it. */
+function lounger(b: Builder, x: number, z: number, towel: number, ry = 0) {
+  b.push(x, 0, z, ry);
+  b.box(0.62, 0.08, 1.4, 0xfdfaf2, 0, 0.24, 0.1, { r: 0.03 });
+  b.box(0.62, 0.08, 0.66, 0xfdfaf2, 0, 0.4, -0.78, { rx: -0.6, r: 0.03 });
+  b.box(0.4, 0.03, 1.2, towel, 0, 0.32, 0.12);
+  for (const s of [-1, 1]) for (const dz of [-0.5, 0.66]) b.box(0.05, 0.24, 0.05, 0xb9a98a, s * 0.26, 0, dz);
+  b.pop();
+}
+
+/**
+ * What stands in the middle of the roof, drawn round the origin on the roof's surface and
+ * kept within 2.3 m either way across and 1.9 m front to back. It belongs to the outside view.
+ */
+export function roofFeature(b: Builder, glow: Builder, glass: Builder, style: UpperStyle, t: ThemeDef) {
+  const dark = 0x2c343d, white = 0xf4f7fa;
+  switch (style.roof) {
+    case 'garden':
+      for (const side of [-1, 1]) {
+        b.box(0.7, 0.48, 2.1, 0x92643a, side * 1.42, 0.01, 0, { r: 0.07 });
+        b.box(0.15, 0.5, 2.1, 0xbf8861, side * 1.74, 0.45, 0);
+      }
+      for (const x of [-2, 2]) for (const z of [1.5, -1.5]) b.box(0.16, 2.45, 0.16, 0x91583e, x, 0, z);
+      for (let j = -4; j <= 4; j++) b.box(0.29, 0.16, 3.64, 0xbb8056, j * 0.54, 2.43, 0);
+      break;
+    case 'greenhouse': {
+      // A glasshouse over raised beds.
+      for (const x of [-2.1, 2.1]) for (const z of [-1.5, 1.5]) b.box(0.1, 1.5, 0.1, white, x, 0, z);
+      for (const z of [-1.5, 1.5]) { b.box(4.3, 0.1, 0.1, white, 0, 1.5, z); glass.box(4.2, 1.5, 0.03, 0xffffff, 0, 0, z); }
+      for (const x of [-2.1, 2.1]) { b.box(0.1, 0.1, 3.1, white, x, 1.5, 0); glass.box(0.03, 1.5, 3.0, 0xffffff, x, 0, 0); }
+      b.box(4.4, 0.1, 0.12, white, 0, 2.34, 0);
+      for (const s of [-1, 1]) {
+        glass.box(4.3, 0.04, 1.78, 0xffffff, 0, 1.94, s * 0.76, { rx: s * 0.52 });
+        for (let k = -2; k <= 2; k++) b.box(0.06, 0.06, 1.76, white, k * 1.05, 1.96, s * 0.76, { rx: s * 0.52 });
+      }
+      for (const z of [-0.8, 0.8]) {
+        b.box(3.6, 0.34, 0.8, 0x8a5a3a, 0, 0, z, { r: 0.03 });
+        for (let k = 0; k < 8; k++) {
+          b.sphere(0.2, k % 2 ? 0x4c9a4f : 0x2f7a43, -1.5 + k * 0.43, 0.42, z, { seg: 6 });
+          if (k % 3 === 0) b.sphere(0.09, z > 0 ? 0xe2574c : 0xf2a13a, -1.5 + k * 0.43, 0.66, z + 0.12, { seg: 6 });
+        }
+      }
+      break;
+    }
+    case 'pool': case 'sundeck': {
+      const cols = style.roof === 'pool' ? [0x3fa7c4, 0xfdfaf2] : [t.accent, t.accent2];
+      parasol(b, -1.2, -0.6, cols[0]);
+      parasol(b, 1.3, 0.5, cols[1]);
+      lounger(b, -1.7, 0.5, cols[0], 0.2);
+      lounger(b, -0.7, 0.6, 0xffc23d, -0.1);
+      lounger(b, 0.9, -0.9, cols[0], Math.PI - 0.15);
+      lounger(b, 1.9, -0.8, 0xff7663, Math.PI + 0.15);
+      b.cyl(0.3, 0.26, 0.4, 0xb98f66, 0.1, 0, -0.1, { seg: 10 });
+      b.cyl(0.07, 0.05, 0.18, 0xff9b54, 0.02, 0.4, -0.1, { seg: 8 });
+      b.cyl(0.07, 0.05, 0.18, 0x7fd4c1, 0.2, 0.4, 0.0, { seg: 8 });
+      break;
+    }
+    case 'cinema': {
+      // An open-air screen and rows of deckchairs.
+      for (const x of [-2.05, 2.05]) b.box(0.12, 2.9, 0.12, dark, x, 0, -1.7);
+      b.box(4.3, 2.0, 0.1, dark, 0, 0.86, -1.7);
+      glow.box(4.06, 1.76, 0.03, 0xf3ecd9, 0, 0.98, -1.64);
+      glow.box(4.06, 0.6, 0.035, 0xf2884a, 0, 0.98, -1.635);
+      glow.cyl(0.36, 0.36, 0.03, 0xffe08a, 0.9, 1.94, -1.63, { rx: Math.PI / 2, seg: 14 });
+      for (let row = 0; row < 2; row++) for (let k = 0; k < 4; k++) {
+        const x = -1.5 + k * 1.0 + (row ? 0.3 : 0), z = 0.2 + row * 1.1;
+        b.box(0.56, 0.05, 0.8, [t.accent, 0xfdfaf2, t.accent2, 0xffc23d][(k + row) % 4], x, 0.3, z, { rx: 0.5 });
+        for (const s of [-1, 1]) b.box(0.04, 0.5, 0.04, 0x8a5a3a, x + s * 0.27, 0, z + 0.3, { rx: -0.2 });
+      }
+      break;
+    }
+    case 'court': {
+      // Half a ball court with a hoop, and a pull-up frame.
+      b.box(4.4, 0.012, 3.6, 0x2f6a8f, 0, 0.004, 0);
+      for (const z of [-1.76, 1.76]) b.box(4.4, 0.014, 0.07, white, 0, 0.012, z);
+      for (const x of [-2.16, 2.16]) b.box(0.07, 0.014, 3.6, white, x, 0.012, 0);
+      b.box(1.5, 0.013, 1.9, 0xd9793b, -1.4, 0.011, 0);
+      b.torus(0.62, 0.035, white, -0.66, 0.03, 0, { rx: Math.PI / 2 });
+      b.cyl(0.07, 0.09, 2.5, dark, -2.1, 0, 0);
+      b.box(0.5, 0.07, 0.07, dark, -1.86, 2.4, 0);
+      b.box(0.06, 0.8, 1.2, white, -1.66, 2.0, 0);
+      b.box(0.02, 0.3, 0.42, 0xe2574c, -1.62, 2.1, 0);
+      b.torus(0.22, 0.025, 0xff7a2f, -1.38, 2.12, 0, { rx: Math.PI / 2 });
+      b.cyl(0.2, 0.13, 0.3, white, -1.38, 1.82, 0, { seg: 8 });
+      for (const z of [-0.7, 0.7]) b.cyl(0.05, 0.05, 2.2, 0xffb84d, 1.7, 0, z);
+      b.cyl(0.04, 0.04, 1.5, CHROME, 1.7, 2.16, 0, { rx: Math.PI / 2 });
+      b.sphere(0.16, 0xff7a2f, 0.5, 0.16, 0.9, { seg: 8 });
+      break;
+    }
+    case 'plant': {
+      // Water tank on a frame, condensers and pipework.
+      for (const x of [-1.9, -0.7]) for (const z of [-0.6, 0.6]) b.box(0.1, 1.0, 0.1, dark, x, 0, z);
+      b.cyl(0.92, 0.92, 1.3, 0xc4874f, -1.3, 1.0, 0, { seg: 14 });
+      b.cyl(0.1, 0.96, 0.4, 0x8a5a3a, -1.3, 2.3, 0, { seg: 14 });
+      for (const y of [1.2, 1.9]) b.cyl(0.94, 0.94, 0.06, dark, -1.3, y, 0, { seg: 14 });
+      for (const z of [-0.9, 0.7]) {
+        b.box(1.3, 0.8, 0.9, 0xdfe4e8, 1.3, 0.1, z, { r: 0.04 });
+        b.cyl(0.34, 0.34, 0.04, dark, 1.3, 0.9, z, { seg: 12 });
+        b.box(1.2, 0.5, 0.02, 0x9aa5ad, 1.3, 0.24, z + 0.46);
+        for (const s of [-1, 1]) b.box(0.1, 0.1, 0.8, dark, 1.3 + s * 0.5, 0, z);
+      }
+      b.cyl(0.07, 0.07, 2.4, 0xf2c230, 0.1, 0.3, -1.5, { rz: Math.PI / 2 });
+      b.cyl(0.07, 0.07, 1.6, 0xf2c230, 0.1, 0.3, -0.7, { rx: Math.PI / 2 });
+      break;
+    }
+    case 'helipad': {
+      b.cyl(1.9, 1.9, 0.012, 0x3a4047, 0, 0.004, 0, { seg: 24 });
+      b.torus(1.7, 0.05, 0xf2c230, 0, 0.03, 0, { rx: Math.PI / 2 });
+      for (const s of [-1, 1]) b.box(0.22, 0.014, 1.5, white, s * 0.5, 0.012, 0);
+      b.box(1.0, 0.014, 0.22, white, 0, 0.012, 0);
+      for (let k = 0; k < 8; k++) glow.sphere(0.07, k % 2 ? 0x7dffb0 : 0xfff0a8, 1.86 * Math.cos(k * Math.PI / 4), 0.07, 1.86 * Math.sin(k * Math.PI / 4), { seg: 6 });
+      b.cyl(0.03, 0.04, 2.3, white, 2.2, 0, -1.7);
+      b.cyl(0.07, 0.2, 0.8, 0xff7a2f, 1.8, 2.14, -1.7, { rz: -Math.PI / 2, seg: 8 });
+      break;
+    }
+    case 'lookout': {
+      // Coin telescopes, a bench and a compass of runway lights.
+      for (const x of [-1.4, 1.4]) {
+        b.cyl(0.07, 0.12, 1.2, dark, x, 0, -1.4, { seg: 8 });
+        b.cyl(0.11, 0.14, 0.6, 0x2f6fb5, x, 1.24, -1.4, { rx: Math.PI / 2 - 0.2, seg: 10 });
+        b.cyl(0.2, 0.2, 0.05, dark, x, 0, -1.4, { seg: 10 });
+      }
+      b.box(2.6, 0.1, 0.5, 0xb98f66, 0, 0.42, 0.6, { r: 0.03 });
+      b.box(2.6, 0.4, 0.08, 0xb98f66, 0, 0.56, 0.86, { rx: 0.15 });
+      for (const x of [-1.1, 1.1]) b.box(0.08, 0.42, 0.44, dark, x, 0, 0.6);
+      for (let k = -3; k <= 3; k++) glow.sphere(0.06, k % 2 ? 0x9fe1ff : 0xfff0a8, k * 0.66, 0.06, -1.86, { seg: 6 });
+      b.cyl(0.03, 0.04, 2.4, white, -2.2, 0, 1.5);
+      b.cyl(0.07, 0.2, 0.8, 0xff7a2f, -1.8, 2.24, 1.5, { rz: Math.PI / 2, seg: 8 });
+      break;
+    }
+    case 'solar': {
+      for (let row = 0; row < 2; row++) for (let k = 0; k < 3; k++) {
+        const x = -1.5 + k * 1.5, z = -0.9 + row * 1.7;
+        b.box(1.36, 0.06, 1.0, CHROME, x, 0.62, z, { rx: 0.5 });
+        b.box(1.26, 0.03, 0.9, 0x24457a, x, 0.67, z + 0.02, { rx: 0.5 });
+        for (let j = 1; j < 3; j++) b.box(0.02, 0.035, 0.9, 0x6f93c9, x - 0.63 + j * 0.42, 0.675, z + 0.02, { rx: 0.5 });
+        for (const s of [-1, 1]) b.box(0.05, 0.86, 0.05, dark, x + s * 0.5, 0, z - 0.36);
+      }
+      break;
+    }
+    case 'neon': {
+      const neon = [0x5be6ef, 0xff6ad5, 0xffe14d];
+      for (let k = 0; k < 3; k++) {
+        const z = -1.2 + k * 1.2;
+        const r = 1.5 - k * 0.2;
+        for (const s of [-1, 1]) { b.box(0.14, 0.2, 0.14, dark, s * r, 0, z); glow.box(0.08, 1.5 - k * 0.2, 0.08, neon[k], s * r, 0.2, z); }
+        glow.box(r * 2 + 0.08, 0.08, 0.08, neon[k], 0, 1.7 - k * 0.2, z);
+      }
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) b.box(0.5, 0.012, 0.5, [0x4a3f8f, 0x5a3a86][(i * j) % 2], -1.5 + i * 0.6, 0.004, -1.0 + j * 0.6);
+      break;
+    }
+  }
+}
+
+/** The centrepiece of the roof: a fountain's worth of space (0.95 m round) at the origin. */
+export function roofCentre(b: Builder, glow: Builder, style: UpperStyle, t: ThemeDef) {
+  const stone = 0xfce4c1, dark = 0x2c343d, wood = 0x976443;
+  switch (style.roof) {
+    case 'garden':
+      b.cyl(0.88, 0.94, 0.36, stone, 0, 0, 0, { seg: 18 });
+      b.cyl(0.77, 0.77, 0.025, 0x43b9c1, 0, 0.36, 0, { seg: 18 });
+      b.cyl(0.16, 0.26, 0.64, wood, 0, 0.38, 0);
+      b.cyl(0.55, 0.17, 0.22, stone, 0, 1.02, 0);
+      b.sphere(0.19, 0xe9ab45, 0, 1.4, 0);
+      break;
+    case 'greenhouse':
+      b.cyl(0.88, 0.94, 0.4, 0x8a5a3a, 0, 0, 0, { seg: 12 });
+      b.cyl(0.8, 0.8, 0.03, 0x5b3d28, 0, 0.4, 0, { seg: 12 });
+      for (let k = 0; k < 6; k++) b.sphere(0.2, k % 2 ? 0x4c9a4f : 0x7fbf5a, 0.52 * Math.cos(k * 1.05), 0.5, 0.52 * Math.sin(k * 1.05), { seg: 6 });
+      for (let k = 0; k < 3; k++) {
+        const x = 0.2 * Math.cos(k * 2.1), z = 0.2 * Math.sin(k * 2.1);
+        b.cyl(0.015, 0.015, 1.1, wood, x, 0.42, z);
+        b.sphere(0.16, 0x2f7a43, x, 1.0, z, { seg: 6, sy: 1.6 });
+        b.sphere(0.07, 0xe2574c, x + 0.1, 1.06, z + 0.06, { seg: 6 });
+      }
+      break;
+    case 'pool':
+      b.cyl(0.9, 0.95, 0.34, 0xfdfaf2, 0, 0, 0, { seg: 18 });
+      b.cyl(0.8, 0.8, 0.03, 0x3fc3d6, 0, 0.32, 0, { seg: 18 });
+      b.torus(0.44, 0.09, 0xff7663, 0.2, 0.38, -0.1, { rx: Math.PI / 2 });
+      for (const s of [-1, 1]) b.torus(0.2, 0.02, CHROME, s * 0.16, 0.34, 0.86, { ry: Math.PI / 2 });
+      for (let k = 0; k < 6; k++) glow.sphere(0.035, 0xbff4ff, 0.6 * Math.cos(k * 1.05), 0.34, 0.6 * Math.sin(k * 1.05), { seg: 5 });
+      break;
+    case 'cinema':
+      // The popcorn cart.
+      b.box(1.2, 0.7, 0.8, 0xc8372f, 0, 0.2, 0, { r: 0.04 });
+      for (const s of [-1, 1]) b.cyl(0.2, 0.2, 0.06, dark, s * 0.5, 0, 0.36, { rx: Math.PI / 2, seg: 10 });
+      b.box(1.1, 0.5, 0.7, 0xdff1f5, 0, 0.9, 0);
+      for (let k = 0; k < 7; k++) b.sphere(0.17, k % 2 ? 0xfff0a8 : 0xffe08a, -0.36 + (k % 4) * 0.24, 0.98 + (k > 3 ? 0.14 : 0), (k % 2 ? 0.1 : -0.1), { seg: 6 });
+      for (const x of [-0.56, 0.56]) for (const z of [-0.36, 0.36]) b.box(0.04, 0.6, 0.04, 0xd9a441, x, 1.4, z);
+      for (let k = 0; k < 4; k++) b.box(0.32, 0.06, 0.9, k % 2 ? 0xfdfaf2 : 0xc8372f, -0.48 + k * 0.32, 2.0, 0);
+      break;
+    case 'court':
+      b.cyl(0.84, 0.9, 0.2, dark, 0, 0, 0, { seg: 12 });
+      b.cyl(0.05, 0.05, 1.3, CHROME, 0, 0.2, 0);
+      for (let k = 0; k < 5; k++) b.sphere(0.2, [0xff7a2f, 0x2f6fb5, 0x57c785, 0xe2574c, 0xffc23d][k], 0.52 * Math.cos(k * 1.26), 0.4, 0.52 * Math.sin(k * 1.26), { seg: 8 });
+      b.box(0.5, 0.06, 0.06, CHROME, 0, 1.46, 0);
+      b.box(0.3, 0.5, 0.03, 0xfdfaf2, 0.1, 0.98, 0.04);
+      break;
+    case 'plant':
+      b.cyl(0.7, 0.86, 0.5, 0x8f9aa5, 0, 0, 0, { seg: 10 });
+      b.sphere(0.56, CHROME, 0, 0.86, 0, { seg: 10, sy: 0.8 });
+      for (let k = 0; k < 8; k++) b.box(0.03, 0.7, 0.36, 0x8f9aa5, 0.46 * Math.cos(k * Math.PI / 4), 0.52, 0.46 * Math.sin(k * Math.PI / 4), { ry: -k * Math.PI / 4 });
+      b.cyl(0.1, 0.1, 0.12, dark, 0, 1.28, 0, { seg: 8 });
+      break;
+    case 'helipad':
+      // A skylight lantern over the dispatch floor.
+      b.box(1.5, 0.3, 1.5, 0x8f9aa5, 0, 0, 0);
+      b.cyl(0.2, 1.0, 0.5, 0xbfe6f5, 0, 0.3, 0, { seg: 4, ry: Math.PI / 4 });
+      glow.sphere(0.1, 0xfff0a8, 0, 0.84, 0, { seg: 6 });
+      break;
+    case 'lookout':
+      // The world, on a plinth.
+      b.cyl(0.8, 0.9, 0.3, 0xf4f7fa, 0, 0, 0, { seg: 16 });
+      b.cyl(0.08, 0.12, 0.5, dark, 0, 0.3, 0, { seg: 8 });
+      b.sphere(0.56, 0x2f6fb5, 0, 0.84, 0, { seg: 12 });
+      for (let k = 0; k < 5; k++) b.sphere(0.2, 0x57c785, 0.42 * Math.cos(k * 1.4), 1.4 + 0.3 * Math.sin(k * 2.2), 0.42 * Math.sin(k * 1.4), { seg: 6, sy: 0.7 });
+      b.torus(0.7, 0.025, 0xd9a441, 0, 1.4, 0, { rx: Math.PI / 2 - 0.4 });
+      break;
+    case 'solar':
+      // A dish pointed at the sky.
+      b.cyl(0.5, 0.7, 0.3, 0x8f9aa5, 0, 0, 0, { seg: 10 });
+      b.cyl(0.07, 0.09, 0.9, dark, 0, 0.3, 0, { seg: 8 });
+      b.lathe([[0.02, 0], [0.4, 0.06], [0.72, 0.22], [0.84, 0.4]], 0xf4f7fa, 0, 1.1, 0.1, { rx: 0.7, seg: 14 });
+      b.cyl(0.02, 0.02, 0.7, dark, 0, 1.3, 0.3, { rx: 0.7 });
+      glow.sphere(0.07, 0xff5b4d, 0, 1.75, 0.74, { seg: 6 });
+      break;
+    case 'neon':
+      // A giant joystick.
+      b.cyl(0.8, 0.9, 0.34, 0x241f44, 0, 0, 0, { seg: 14 });
+      b.cyl(0.3, 0.36, 0.1, dark, 0, 0.34, 0, { seg: 12 });
+      b.cyl(0.07, 0.07, 1.0, CHROME, 0.1, 0.4, 0, { rz: -0.14 });
+      glow.sphere(0.26, 0xff4d6d, 0.24, 1.5, 0, { seg: 10 });
+      for (let k = 0; k < 3; k++) glow.cyl(0.11, 0.11, 0.05, [0x5be6ef, 0xffe14d, 0x7dffb0][k], -0.5 + k * 0.1, 0.34, 0.4 - k * 0.3, { seg: 10 });
+      break;
+    case 'sundeck':
+      // A clipped spiral in an urn.
+      b.cyl(0.5, 0.36, 0.5, stone, 0, 0, 0, { seg: 12 });
+      b.cyl(0.6, 0.5, 0.1, stone, 0, 0.5, 0, { seg: 12 });
+      for (let k = 0; k < 3; k++) b.sphere(0.46 - k * 0.11, k % 2 ? 0x639953 : 0x28665d, 0, 0.96 + k * 0.56, 0, { seg: 8 });
+      b.cyl(0.04, 0.04, 1.5, wood, 0, 0.6, 0);
+      break;
   }
 }

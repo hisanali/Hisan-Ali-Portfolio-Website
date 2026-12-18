@@ -7,7 +7,7 @@ import { signMesh } from '../gfx/labels';
 import { SIGN_ASPECT, shopSign } from '../gfx/shop-signs';
 import { Builder, MAT, disposeObject, shade } from '../gfx/builder';
 import type { Site } from './site';
-import { upperCorner, upperFacade, upperMeal, upperSpot, upperStyle, type UpperStyle } from './shop-upper';
+import { roofCentre, roofFeature, upperCorner, upperFacade, upperMeal, upperSpot, upperStyle, type UpperStyle } from './shop-upper';
 import { loungeName } from './shop-lounge';
 
 export const diningDepth=3.54, seatGap=.84;
@@ -214,13 +214,21 @@ export class ShopBuilding {
         deck.pop();spots.pop();
       }
     }
-    deck.box(width,.10,.12,brass,cx,floor+0.91,-.16);
-    const rails=Math.ceil(width/.48);
-    for(let i=0;i<=rails;i++)deck.box(.042,.92,.045,0x314447,cx-half+.09+i*(width-.18)/rails,floor,-.16);
+    if(room.open){
+      deck.box(width,.10,.12,brass,cx,floor+0.91,-.16);
+      const rails=Math.ceil(width/.48);
+      for(let i=0;i<=rails;i++)deck.box(.042,.92,.045,0x314447,cx-half+.09+i*(width-.18)/rails,floor,-.16);
+    }else{
+      // A closed-in room shows the stub of its front wall once the shell is cut away.
+      deck.box(width-.36,.46,.16,0xe7d7ba,cx,floor,-.1);
+      deck.box(width-.36,.065,.19,0x75452e,cx,floor+0.46,-.1);
+    }
     for(const side of [-1,1]){
       const end=cx+side*(half-.09);
-      deck.box(.11,.1,7.2,0x794430,end,floor+0.92,-3.65);
-      for(let i=0;i<15;i++)deck.box(.045,.91,.045,0x314447,end,floor,-.24-i*.47);
+      if(room.open){
+        deck.box(.11,.1,7.2,0x794430,end,floor+0.92,-3.65);
+        for(let i=0;i<15;i++)deck.box(.045,.91,.045,0x314447,end,floor,-.24-i*.47);
+      }
       for(let j=0;j<2;j++){
         const x=end-side*.4,z=-1.45-j*4.7;
         deck.cyl(.36,.26,.61,0xe6b58b,x,floor,z);
@@ -265,7 +273,7 @@ export class ShopBuilding {
     }
     // Shell-only lights and panes of the storey front.
     const frontGlow=new Builder(),frontGlass=new Builder();
-    if(room.facade!=='loggia')upperFacade(b,frontGlow,frontGlass,deck,room,t,{cx,half,floor,roof});
+    if(room.facade!=='loggia')upperFacade(b,frontGlow,frontGlass,deck,room,t,{cx,half,floor,roof,depth,lights,crown:!site.south});
     // Open loggia with a continuous stone arch over each bay.
     const spans=room.facade==='loggia'?Math.max(2,Math.round(width/4.6)):-1,bay=(width-.46)/Math.max(1,spans);
     for(let i=0;i<=spans;i++){
@@ -309,43 +317,44 @@ export class ShopBuilding {
     lightWorkSurface(this.balcony,cx,floor+2.2,-depth*.47,half+5);
     slab(width+.3,count===2 ? .12 : .26,depth+.26,accent,cx,roof-0.27,-depth/2,1);
     if(count===1){
-      // A recessed roof garden breaks up the otherwise blank roof.
-      for(const side of [-1,1]){
+      // Nobody walks on this roof yet, but it is already laid out for what the shop keeps up there.
+      if(room.hedge)for(const side of [-1,1]){
         const x=cx+side*(half-.91);
         b.box(.8,.37,depth-1.4,cream,x,roof+0.11,-depth/2);
         for(let j=1;j<depth-1;j++) b.sphere(.51,j%2?0x508a59:0x35654a,x,roof+0.53,-j-.4,{seg:7});
       }
-      for(let i=-1;i<=1;i++){
-        const z=-depth*.52+i*1.42;
-        b.box(3.6,.19,1.28,0x574b43,cx,roof+0.12,z);
-        for(let j=-2;j<=2;j++) b.box(.67,.065,1.18,0x426173,cx+j*.71,roof+0.31,z);
-      }
+      b.box(Math.min(width-2.4,5.2),.03,4.4,room.ground[0],cx,roof+0.11,-depth*.52);
+      for(const part of [b,frontGlow,frontGlass])part.push(cx,roof+.14,-depth*.52);
+      roofFeature(b,frontGlow,frontGlass,room,t);
+      for(const part of [b,frontGlow,frontGlass])part.pop();
     }
     slab(width+.36,count===2 ? .07:.12,depth+.32,cream,cx,count===2?roof-.15:roof-.01,-depth/2,1);
     if(count===2){
       // The rooftop visitor and the visible grass use the same elevation.
-      b.push(0,-.19,0);
-      slab(width-.2,.08,depth-.2,0x82aa66,cx,roof+0.11,-depth/2,1);
+      for(const part of [b,frontGlow,frontGlass])part.push(0,-.19,0);
+      slab(width-.2,.08,depth-.2,room.ground[0],cx,roof+0.11,-depth/2,1);
       for(const z of [-.26,-depth+.26]){
         b.box(width,.09,.11,accent,cx,roof+1.05,z);
         for(let i=0;i<=bays*2;i++) b.box(.06,.94,.06,accent,cx-width/2+.15+i*(width-.3)/(bays*2),roof+0.11,z);
       }
       for(const s of [-1,1]){
         const x=cx+s*(width/2-.96);
-        b.box(.82,.63,depth-1.36,cream,x,roof+0.17,-depth/2);
-        for(let j=1;j<depth-1;j++) b.sphere(.56,j%2?0x588d49:0x397046,x,roof+0.89,-j-.4,{seg:7});
+        b.box(.82,room.hedge?.63:.3,depth-1.36,room.hedge?cream:0xb9bdc0,x,roof+0.17,-depth/2);
+        if(room.hedge)for(let j=1;j<depth-1;j++) b.sphere(.56,j%2?0x588d49:0x397046,x,roof+0.89,-j-.4,{seg:7});
+        else for(let j=2;j<depth-1;j+=3){
+          b.box(.5,.5,.5,0x8f9aa5,x,roof+0.47,-j-.4);
+          b.cyl(.2,.2,.05,0x2c343d,x,roof+0.97,-j-.4,{seg:10});
+        }
       }
-      b.cyl(.91,1.08,.4,cream,cx,roof+0.2,-depth*.62);
-      b.cyl(.82,.82,.04,0x49b4c5,cx,roof+0.61,-depth*.62);
-      b.cyl(.17,.3,.72,accent,cx,roof+0.64,-depth*.62);
-      b.cyl(.52,.18,.2,cream,cx,roof+1.35,-depth*.62);
-      for(const side of [-1,1]){
-        b.box(.7,.48,2.1,0x92643a,cx+side*1.42,roof+0.2,-3.5,{r:.07});
-        b.box(.15,.5,2.1,0xbf8861,cx+side*1.74,roof+0.64,-3.5);
+      if(depth>=9.5){
+        for(const part of [b,frontGlow])part.push(cx,roof+0.19,-depth*.62);
+        roofCentre(b,frontGlow,room,t);
+        for(const part of [b,frontGlow])part.pop();
       }
-      for(const x of [-2,2]) for(const z of [-2,-5]) b.box(.16,2.45,.16,0x91583e,cx+x,roof+0.19,z);
-      for(let j=-4;j<=4;j++) b.box(.29,.16,3.64,0xbb8056,cx+j*.54,roof+2.62,-3.5);
-      b.pop();
+      for(const part of [b,frontGlow,frontGlass])part.push(cx,roof+0.19,-3.5);
+      roofFeature(b,frontGlow,frontGlass,room,t);
+      for(const part of [b,frontGlow,frontGlass])part.pop();
+      for(const part of [b,frontGlow,frontGlass])part.pop();
     }
     const door=site.doorFront().x-this.center;
     // Glazed ground-floor bays flank the real walk-through opening.
@@ -388,15 +397,20 @@ export class ShopBuilding {
     this.shell=b.mesh(MAT.solid,true);
     this.shell.add(this.lit,this.people);
     this.shell.add(this.sign);
+    for(const [part,material] of [[frontGlow,MAT.glow],[frontGlass,MAT.glass]] as const){
+      if(part.empty)continue;
+      const mesh=part.mesh(material,false);
+      this.extras.push(mesh);
+      this.shell.add(mesh);
+    }
     if(room.facade!=='loggia'){
-      const glowMesh=frontGlow.mesh(MAT.glow,false),glassMesh=frontGlass.mesh(MAT.glass,false);
-      this.extras.push(glowMesh,glassMesh);
-      this.shell.add(glowMesh,glassMesh);
       // The room's name hangs on the balcony rail, where the street camera reads it
       // under the roof's overhang.
       const w=Math.min(4.4,width*.42),h=w*.115;
       const plate=signMesh(loungeName(site.def.id).toUpperCase(),t.signBg,t.signFg,w,h);
-      plate.position.set(cx,floor+.5,.33);
+      // A front with balconies or bay windows carries it lower and further out, clear of them.
+      if(room.facade==='masonry')plate.position.set(cx,floor+.3,.82);
+      else plate.position.set(cx,floor+.5,.33);
       const board=new Builder().box(w+.18,h+.14,.07,0x263f3e,0,-(h+.14)/2,-.05,{r:.03}).box(w+.26,.05,.1,brass,0,(h+.14)/2-.02,-.05);
       plate.add(board.mesh(MAT.solid,false));
       if(site.south){plate.scale.z=-1;plate.rotation.y=Math.PI;}

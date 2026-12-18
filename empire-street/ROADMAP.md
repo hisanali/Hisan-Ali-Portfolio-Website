@@ -399,12 +399,34 @@ over it. Saves are now tied to a game id instead of compared by play time.
   lounge. Each has its own floor, mats and fittings (shelving, clothes rails, display islands,
   room sets, recliners, gym machines, arcade cabinets, tea tables, workbenches, pallet racks,
   gate seats).
-- Five fronts: the arched loggia for restaurants, a glazed shopfront with awnings, an
-  industrial bay with a steel beam, a marquee band, and a glass terminal. The room's name
-  hangs on a plate on the balcony rail.
+- Five fronts at first: the arched loggia for restaurants, a glazed shopfront with awnings,
+  an industrial bay with a steel beam, a marquee band, and a glass terminal, with the room's
+  name on a plate on the balcony rail. (The next section replaces these with twelve.)
 - You can sit only where the room has seats; guests stand and browse elsewhere. The upgrade's
   name and description say what the room is.
 - `npm run test:shop-stairs` checks the room, front and seating of every shop.
+
+## Fronts, roofs and holiday flights (done)
+
+- The second floors still read as one building repeated: every one was an open balcony under
+  a roof garden. There are now twelve fronts and eleven roofs, and no two neighbours on the
+  same side of the road share either.
+- Seven of the fronts are closed in with real walls and windows (conservatory, curtain wall,
+  masonry, deco, shed, brick works, terminal); five stay open (loggia, terrace, awning
+  balcony, industrial bay, marquee). Closed rooms lose the balcony rail.
+- Roof-line pieces that stand above the roof (the cinema's stepped parapet and blade sign, the
+  factory's sawtooth roof-lights and chimney, the warehouse gable, flags, the radar mast) are
+  left off the far-side shops, where they would hide the pavement from the camera.
+- The third-floor upgrade names the roof it opens (pool, helipad, ball court and so on), and
+  the walkable roof takes that roof's colours, edging and centrepiece.
+- The player can board the airliner: pay the fare at the gate during the boarding call, ride
+  the take-off, land on one of three holiday islands, collect a passport stamp and a
+  first-visit bonus, walk the island, and fly home from the aircraft steps. The island is
+  built when the flight lands and put away on the way home; a game closed on holiday reopens
+  at the gate.
+- `npm run test:flight` covers the whole trip; `npm run test:shop-stairs` checks the variety.
+- Next for flights: something to do on each island (a souvenir stall, a boat trip), a page in
+  the HUD for the passport, and friends seeing each other on holiday in online rooms.
 
 ## Across the street, later parts (planned)
 
