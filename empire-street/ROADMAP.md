@@ -390,6 +390,22 @@ over it. Saves are now tied to a game id instead of compared by play time.
   counts them only once they are owned.
 - `npm run test:across` covers them; `npm run test:flicker` now scans them too.
 
+## A second floor for each kind of business (done)
+
+- Every shop's second floor used to be the same dining hall behind the same arches. It now
+  follows the business, inside and out; only restaurants and cafés keep the dining hall.
+- Eleven kinds of room: dining hall, market hall, boutique gallery, showroom, screening room,
+  training floor, games floor, sky lounge, workshop gallery, dispatch floor and departure
+  lounge. Each has its own floor, mats and fittings (shelving, clothes rails, display islands,
+  room sets, recliners, gym machines, arcade cabinets, tea tables, workbenches, pallet racks,
+  gate seats).
+- Five fronts: the arched loggia for restaurants, a glazed shopfront with awnings, an
+  industrial bay with a steel beam, a marquee band, and a glass terminal. The room's name
+  hangs on a plate on the balcony rail.
+- You can sit only where the room has seats; guests stand and browse elsewhere. The upgrade's
+  name and description say what the room is.
+- `npm run test:shop-stairs` checks the room, front and seating of every shop.
+
 ## Across the street, later parts (planned)
 
 - Shops across the road in Commercial Street, Downtown and the districts beyond.

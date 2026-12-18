@@ -14,21 +14,24 @@ const styles: Record<string,[string,number,ItemKind[]]> = {
   boba:['Pearl Tea Room',0x875a98,['boba','chocolate','boba']],
   noodles:['Lantern Room',0x893d2b,['noodles','bottle','noodles']],
   icecream:['Sundae Bar',0x3996a1,['icecream','shake','icecream']],
-  supermarket:['Market Pantry',0x507342,['produce','fruit','milk']],
+  supermarket:['Market Hall',0x507342,['produce','fruit','milk']],
   carwash:['Detail Studio',0x236d83,['wax','soap','towel']],
   petrol:['Motor Club',0x274457,['oil','gearbox','fuel']],
   fashion:['Runway Suite',0x924560,['handbag','tee','sneakers']],
   electronics:['Demo Lab',0x1c4762,['laptop','phone','robot']],
   cinema:['Private Screening',0x69223a,['popcorn','ticket','soda']],
-  gym:['Recovery Studio',0x376067,['water','smoothie','towel']],
-  hotel:['Sky Suite',0x3d526c,['suitcase','keycard','tray']],
-  arcade:['Retro Club',0x423577,['token','robot','soda']],
+  gym:['Training Floor',0x376067,['water','smoothie','towel']],
+  hotel:['Sky Lounge',0x3d526c,['suitcase','keycard','tray']],
+  arcade:['Retro Games Floor',0x423577,['token','robot','soda']],
   factory:['Prototype Lab',0x3c5561,['coil','robot','gearbox']],
-  warehouse:['Dispatch Office',0x72523e,['freight','parcel','parcel']],
+  warehouse:['Dispatch Floor',0x72523e,['freight','parcel','parcel']],
   furniture:['Design Studio',0x755343,['chair','sidetable','sofa']],
   mall:['Style Gallery',0x525588,['perfume','handbag','sneakers']],
   airport:['Departure Lounge',0x28567d,['boardingpass','suitcase','souvenir']],
 };
+
+/** What the upstairs room of a shop is called, on its back wall and on the front of its storey. */
+export function loungeName(id:string){return styles[id]?.[0]??'Lounge';}
 
 /** Keep the middle aisle and both stair landings clear. All display pieces are batched. */
 export function lounge(group:THREE.Group,b:Builder,site:Site){

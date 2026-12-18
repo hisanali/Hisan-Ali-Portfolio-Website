@@ -78,6 +78,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:winter` | Check the snow season: winter on days 7 and 8 of every eight, the snow settling and staying out of the shops, the house and the sea, winter weather and trade, the ploughs clearing both lanes with the traffic queueing behind, the pavement sweeper waiting for people, a reload in winter and the thaw (dev server must be running) |
 | `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs fading in at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:flicker` | Build the shops and home, then measure overlapping surfaces and check the wall tops and door frames for flicker (dev server must be running) |
+| `npm run test:shop-stairs` | Walk both flights of stairs in every shop, check the aisles, doors and visitors, and check that each kind of business has its own upstairs room, front and seating (dev server must be running; set `ES_BROWSER=chromium` where WebKit is not installed) |
 | `npm run test:across` | Check the shops across the road: crossing over, buying Lucky Noodle on its pad, carrying noodles and serving customers who come along the far pavement, staff in all three, travel from the map, the shop the camera follows switching with the side of the road, the claw machine and the plush collection, the map tags, the shops never hiding the player from the camera, and a reload (dev server must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
@@ -292,6 +293,17 @@ Around the shops:
 - **Weekly challenges** run Monday to Sunday: three bigger jobs whose rewards grow with your
   business, and a bonus chest for finishing all three.
 
+- **Upstairs rooms**: the *Second floor* upgrade opens a room you walk up to by the stairs
+  inside the shop, and what it is depends on the business. Restaurants and cafés get a dining
+  hall behind an arched loggia. The supermarket gets a market hall of shelving under striped
+  awnings; the clothes shop and the mall get a boutique gallery; the electronics and furniture
+  shops get glazed showrooms; the cinema a private screening room with recliners under a bulb
+  marquee; the gym a training floor of treadmills, benches and bikes; the arcade a neon games
+  floor; the hotel a sky lounge; the car wash, petrol station and factory a workshop gallery
+  with a steel beam and work lamps; the warehouse a dispatch floor with pallet racking and a
+  hoist; and the airport a glazed departure lounge with rows of gate seats. Each room is named
+  on a plate on its balcony rail, has its own floor and fittings, and offers a seat only where
+  it has seating. The third floor is a roof garden everywhere.
 - **The street**: every shop has upper floors above it, in a style for its district (painted
   stucco with flower boxes and shutters, red brick, glass and steel Downtown, white classical
   fronts in the Luxury District, corrugated sheds in the Industrial Zone), with water tanks,
@@ -380,6 +392,9 @@ src/
                walkers.ts    passers-by on the pavements
                winter.ts     snowploughs, the pavement sweeper and snowmen
                home.ts       the player's home: build pads, the two floors, stairs, cutaway view
+               shop-building.ts  each shop's walk-up floors: shell, deck, stairs and fittings
+               shop-upper.ts     what the second floor is for each kind of business, inside and out
+               shop-floors.ts    walking the floors: cutaway rooms, stairs, collision and seats
   gfx/         stage.ts      renderer, camera, lighting, day/night, adaptive resolution
                snow.ts       snow settling on every surface that faces up, cleared lanes, falling flakes
                night.ts      night lights: pools of light and glowing halos, headlights

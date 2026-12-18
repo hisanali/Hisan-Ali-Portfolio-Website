@@ -5,8 +5,10 @@ import { itemGeometry } from '../gfx/items';
 import type { ItemKind } from '../config/types';
 import { signMesh } from '../gfx/labels';
 import { SIGN_ASPECT, shopSign } from '../gfx/shop-signs';
-import { Builder, MAT, disposeObject } from '../gfx/builder';
+import { Builder, MAT, disposeObject, shade } from '../gfx/builder';
 import type { Site } from './site';
+import { upperCorner, upperFacade, upperMeal, upperSpot, upperStyle, type UpperStyle } from './shop-upper';
+import { loungeName } from './shop-lounge';
 
 export const diningDepth=3.54, seatGap=.84;
 export const levels=[0,3.8,7.4];
@@ -42,6 +44,11 @@ export class ShopBuilding {
   private people:THREE.Mesh;
   private glassLight=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
   sign:THREE.Mesh;
+  /** What this shop keeps upstairs: a dining hall, a market hall, a departure lounge and so on. */
+  readonly upper:UpperStyle;
+  /** The name of the upstairs room on the front of its storey; dining halls have none. */
+  roomSign?:THREE.Mesh;
+  private extras:THREE.Mesh[]=[];
   takeaway?:THREE.Mesh;
   flights:THREE.Mesh[]=[];
   readonly landing:number;
@@ -55,6 +62,7 @@ export class ShopBuilding {
   constructor(public site:Site,public count:number,public width=site.width,public style=site.save.style,public layout=site.obstacles){
     this.front=site.toWorld({x:site.x0,z:0}).z;
     this.dir=site.south?1:-1;
+    const room=this.upper=upperStyle(site.def.id);
     const maxLanding=Math.min(6.5,site.depth-2.15);
     let landing=maxLanding, preferredApproach=1.79;
     this.center=site.x0+site.def.shell.w/2;
@@ -123,7 +131,7 @@ export class ShopBuilding {
     b.box(width+.18,.09,.67,brass,cx,2.69,.01);
     slab(width+.38,.17,depth+.44,cream,cx,floor-.36,-depth/2+.08,0);
     slab(width+.24,.15,depth+.22,cedar,cx,floor-.19,-depth/2+.045,0);
-    slab(8*this.scale,.04,7,0xc69261,0,floor-.04,-3.9,0);
+    slab(8*this.scale,.04,7,room.kind==='dining'?0xc69261:room.floor[0],0,floor-.04,-3.9,0);
     for(const side of [-1,1]){
       const edge=cx+side*(width/2-.22);
       b.box(.42,3.45,.48,cream,edge,0,.015);
@@ -152,21 +160,21 @@ export class ShopBuilding {
     }
     const deck=new Builder(),spots=new Builder();
     const half=width/2;
-    const menus:Record<string,ItemKind>={burger:'burger',coffee:'croissant',pizza:'pizza',noodles:'noodles',boba:'boba',icecream:'icecream',bakery:'donut',cinema:'popcorn'};
-    const meal=menus[site.def.id]??'croissant';
+    const meal:ItemKind=upperMeal(site.def.id);
+    const [boardA,boardB]=room.floor;
     // In cutaway view the central floor comes from the stair room, with
     // matching permanent floorboards only in the wider side wings.
     for(const side of [-1,1]){
       const edge=cx+side*half, start=side*4*this.scale;
       const span=Math.abs(edge-start);
       if(span>.02)for(let i=0;i<14;i++)
-        deck.box(span,.19,.493,i%2?0xc79771:0xd4a27a,(edge+start)/2,floor-0.19,-.65-i*.5);
+        deck.box(span,.19,.493,i%2?boardA:boardB,(edge+start)/2,floor-0.19,-.65-i*.5);
     }
-    deck.box(width,.2,.4,0x995939,cx,floor-0.2,-.2);
+    deck.box(width,.2,.4,room.kind==='dining'?0x995939:room.floor[2],cx,floor-0.2,-.2);
     // Continue the same floor to the full depth of the plot, beyond both landings.
     if(depth>7.4){
-      deck.box(width,.19,depth-7.4,0xbb875e,cx,floor-0.19,-(depth+7.4)/2);
-      for(let i=7.68;i<depth-.02;i+=.39)deck.box(width-.06,.008,.017,0x966345,cx,floor+0.001,-i);
+      deck.box(width,.19,depth-7.4,room.kind==='dining'?0xbb875e:shade(boardA,-.06),cx,floor-0.19,-(depth+7.4)/2);
+      for(let i=7.68;i<depth-.02;i+=.39)deck.box(width-.06,.008,.017,room.kind==='dining'?0x966345:room.floor[2],cx,floor+0.001,-i);
     }
     for(const side of [-1,1]){
       const end=cx+side*(half-.085);
@@ -176,23 +184,34 @@ export class ShopBuilding {
     }
     if(depth>=11){
       const runner=Math.min(4,width-5);
-      deck.box(runner,.018,1.86,0x905239,cx,floor+0.011,-8.6);
-      deck.box(runner-.14,.013,1.72,0xf4cf86,cx,floor+0.029,-8.6);
-      deck.box(runner-.24,.012,1.62,0x214e47,cx,floor+0.042,-8.6);
-      for(let i=-2;i<=2;i++)deck.box(.32,.009,.32,0xc79a5d,cx+i*.56,floor+0.054,-8.6,{ry:.785});
+      const dining=room.kind==='dining';
+      deck.box(runner,.018,1.86,dining?0x905239:shade(room.mat[1],-.2),cx,floor+0.011,-8.6);
+      deck.box(runner-.14,.013,1.72,dining?0xf4cf86:room.mat[0],cx,floor+0.029,-8.6);
+      deck.box(runner-.24,.012,1.62,dining?0x214e47:room.mat[1],cx,floor+0.042,-8.6);
+      for(let i=-2;i<=2;i++)deck.box(.32,.009,.32,dining?0xc79a5d:room.mat[0],cx+i*.56,floor+0.054,-8.6,{ry:.785});
     }
     // A separate lounge along the far wall keeps the central route to the bar open.
     if(depth>=10 && width>=10){
       for(const side of [-1,1]){
         const x=cx+side*(half-1.62),z=2.1-depth;
-        deck.box(2.54,.026,3.14,0x2a665d,x,floor,z);
-        deck.box(2.32,.013,2.92,0xd5b377,x,floor+0.026,z);
-        deck.box(2.23,.012,2.83,0x386e62,x,floor+0.039,z);
-        loungeChair(deck,x-.51,floor+0.05,z-.89,.35);
-        loungeChair(deck,x+.51,floor+0.05,z-.89,-.35);
-        loungeTable(deck.push(x,floor+0.05,z+.1),0,0);deck.pop();
-        deck.cyl(.25,.16,.52,cream,x-side*.99,floor,z-.94);
-        for(let j=0;j<7;j++)deck.sphere(.2,j%2?0x286342:0x609253,x-side*.99+.16*Math.sin(j),floor+0.85,z-.94+.17*Math.cos(j),{sy:2.3,seg:7});
+        if(room.kind==='dining'){
+          deck.box(2.54,.026,3.14,0x2a665d,x,floor,z);
+          deck.box(2.32,.013,2.92,0xd5b377,x,floor+0.026,z);
+          deck.box(2.23,.012,2.83,0x386e62,x,floor+0.039,z);
+          loungeChair(deck,x-.51,floor+0.05,z-.89,.35);
+          loungeChair(deck,x+.51,floor+0.05,z-.89,-.35);
+          loungeTable(deck.push(x,floor+0.05,z+.1),0,0);deck.pop();
+          deck.cyl(.25,.16,.52,cream,x-side*.99,floor,z-.94);
+          for(let j=0;j<7;j++)deck.sphere(.2,j%2?0x286342:0x609253,x-side*.99+.16*Math.sin(j),floor+0.85,z-.94+.17*Math.cos(j),{sy:2.3,seg:7});
+          continue;
+        }
+        // Every other kind of room puts its own fittings in the rear corners.
+        deck.box(2.54,.026,3.14,shade(room.mat[1],-.2),x,floor,z);
+        deck.box(2.32,.013,2.92,room.mat[0],x,floor+0.026,z);
+        deck.box(2.23,.012,2.83,room.mat[1],x,floor+0.039,z);
+        deck.push(x,floor,z);spots.push(x,floor,z);
+        upperCorner(deck,spots,site.def.id,room,t,side);
+        deck.pop();spots.pop();
       }
     }
     deck.box(width,.10,.12,brass,cx,floor+0.91,-.16);
@@ -212,6 +231,18 @@ export class ShopBuilding {
         const tx=side*(n===0?1.31*this.scale:5.12+(n-1)*2.42);
         if(Math.abs(tx-cx)>half-1.02)break;
         this.tables.push(tx);
+        if(room.kind!=='dining'){
+          // A mat marks each fitting's place on the floor.
+          const mw=room.hx*2+.42,md=room.seats?2.9:room.hz*2+.42;
+          deck.push(tx,floor,-diningDepth);spots.push(tx,floor,-diningDepth);
+          deck.box(mw,.012,md,shade(room.mat[1],-.2),0,.004,0);
+          deck.box(mw-.1,.009,md-.1,room.mat[0],0,.016,0);
+          deck.box(mw-.2,.009,md-.2,room.mat[1],0,.025,0);
+          deck.push(0,.034,0);spots.push(0,.034,0);
+          upperSpot(deck,spots,site.def.id,room,t,this.tables.length-1,seatGap);
+          deck.pop();spots.pop();deck.pop();spots.pop();
+          continue;
+        }
         deck.push(tx,0,-diningDepth,Math.PI/2);
         spots.push(tx,0,-diningDepth,Math.PI/2);
         deck.cyl(.26,.29,.08,0x253f44,0,floor,0);
@@ -232,8 +263,11 @@ export class ShopBuilding {
         deck.pop();spots.pop();
       }
     }
+    // Shell-only lights and panes of the storey front.
+    const frontGlow=new Builder(),frontGlass=new Builder();
+    if(room.facade!=='loggia')upperFacade(b,frontGlow,frontGlass,deck,room,t,{cx,half,floor,roof});
     // Open loggia with a continuous stone arch over each bay.
-    const spans=Math.max(2,Math.round(width/4.6)),bay=(width-.46)/spans;
+    const spans=room.facade==='loggia'?Math.max(2,Math.round(width/4.6)):-1,bay=(width-.46)/Math.max(1,spans);
     for(let i=0;i<=spans;i++){
       const pier=cx-half+.23+i*bay;
       b.box(.44,3.27,.53,cream,pier,floor,-.08);
@@ -354,6 +388,21 @@ export class ShopBuilding {
     this.shell=b.mesh(MAT.solid,true);
     this.shell.add(this.lit,this.people);
     this.shell.add(this.sign);
+    if(room.facade!=='loggia'){
+      const glowMesh=frontGlow.mesh(MAT.glow,false),glassMesh=frontGlass.mesh(MAT.glass,false);
+      this.extras.push(glowMesh,glassMesh);
+      this.shell.add(glowMesh,glassMesh);
+      // The room's name hangs on the balcony rail, where the street camera reads it
+      // under the roof's overhang.
+      const w=Math.min(4.4,width*.42),h=w*.115;
+      const plate=signMesh(loungeName(site.def.id).toUpperCase(),t.signBg,t.signFg,w,h);
+      plate.position.set(cx,floor+.5,.33);
+      const board=new Builder().box(w+.18,h+.14,.07,0x263f3e,0,-(h+.14)/2,-.05,{r:.03}).box(w+.26,.05,.1,brass,0,(h+.14)/2-.02,-.05);
+      plate.add(board.mesh(MAT.solid,false));
+      if(site.south){plate.scale.z=-1;plate.rotation.y=Math.PI;}
+      this.roomSign=plate;
+      this.shell.add(plate);
+    }
     if(this.takeaway)this.shell.add(this.takeaway);
     this.group.add(this.shell);
     this.group.position.set(this.center,0,this.front);
@@ -386,6 +435,8 @@ export class ShopBuilding {
       disposeObject(this.takeaway);
     }
     disposeObject(this.sign);
+    if(this.roomSign)disposeObject(this.roomSign);
+    for(const m of this.extras)m.geometry.dispose();
     const legacy=this.site.group.getObjectByName('shop-sign-'+this.site.def.id);
     if(legacy)legacy.visible=true;
     for(const m of [this.shell,...this.flights])m.geometry.dispose();

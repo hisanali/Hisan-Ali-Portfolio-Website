@@ -96,12 +96,18 @@ export class ShopVisitor {
     this.pose.stride=moving ? .84 : 0;
   }
   diners(chars:CharacterRenderer,time:number){
+    const room=this.b.upper;
     for(const x of this.b.tables){
       if(Math.abs(x)<4)continue;
       const side=Math.sign(x);
-      chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+seatGap),this.b.dir>0?Math.PI:0,
-        {...this.look,shirt:side<0?0x238b87:0xf3ad55,hairStyle:side<0?1:2},
+      const look={...this.look,shirt:side<0?0x238b87:0xf3ad55,hairStyle:side<0?1:2};
+      // Guests sit where there are seats: facing their table, or the screen at the back of a
+      // row. Anywhere else they stand browsing the far end of the fitting.
+      if(room.seats)chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+seatGap),
+        (room.seats==='row'?-1:1)*this.b.dir>0?Math.PI:0,look,
         {phase:time*3+x,stride:0,sitting:true,carrying:false,hop:0});
+      else chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+room.hz+.46),
+        this.b.dir>0?Math.PI:0,look,{phase:time*1.6+x,stride:0,sitting:false,carrying:false,hop:0});
     }
   }
   draw(chars:CharacterRenderer){

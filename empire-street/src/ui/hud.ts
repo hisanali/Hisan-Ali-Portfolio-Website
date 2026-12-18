@@ -1,5 +1,5 @@
 import {streetMap,type AtlasState} from './street-map';
-import { floorUpgrade } from '../world/shop-floors';
+import { floorUpgrade, floorUpgradeEffect, floorUpgradeFor } from '../world/shop-floors';
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { HOME_PIECES } from '../config/home';
 import { BUILD, RELEASED, VERSION } from '../config/version';
@@ -371,7 +371,7 @@ export class Hud {
     for (const def of PLAYER_UPGRADES) rows.push({ scope: 'player', def, ...g.upgradeInfo('player', def) });
     const site = g.sites.find((s) => s.def.id === (this.upgradeScope || g.activeSite.def.id)) ?? g.activeSite;
     if (site.owned && site.upgradeLevel(floorUpgrade.id)<2) {
-      const def = site.upgradeLevel(floorUpgrade.id) ? {...floorUpgrade,name:'Third floor'} : floorUpgrade;
+      const def = floorUpgradeFor(site.def.id, site.upgradeLevel(floorUpgrade.id));
       rows.push({scope:site.def.id,def,...g.upgradeInfo(site.def.id,def)});
     }
     for (const def of site.def.upgrades) {
@@ -381,11 +381,11 @@ export class Hud {
     return rows;
   }
 
-  private effectText(def: UpgradeDef, level: number): string {
+  private effectText(def: UpgradeDef, level: number, scope = ''): string {
     const u = ECON.upgrades;
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
-      case 'upperFloors': return level ? 'Add a rooftop garden above the lounge' : 'Open an upstairs dining hall. Take the stairs inside.';
+      case 'upperFloors': return floorUpgradeEffect(scope, level);
       case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
@@ -415,7 +415,7 @@ export class Hud {
         <div class="row">
           <div class="row-ico">${ICON[r.def.icon] ?? ICON.upgrades}</div>
           <div class="row-main"><div class="row-title">${esc(r.def.name)} <span class="lv">Lv ${r.level}</span></div>
-            <div class="row-sub">${esc(this.effectText(r.def, r.level))}</div></div>
+            <div class="row-sub">${esc(this.effectText(r.def, r.level, r.scope))}</div></div>
           <button class="buy" data-act="upgrade" data-scope="${r.scope}" data-id="${r.def.id}" data-cost="${r.cost}">${formatCash(r.cost)}</button>
         </div>`;
       html += `<div class="section">You</div>${rows.filter((r) => r.scope === 'player').map(row).join('')}`;

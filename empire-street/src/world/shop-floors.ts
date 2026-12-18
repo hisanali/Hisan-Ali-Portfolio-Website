@@ -10,16 +10,34 @@ import type { Game } from '../core/game';
 import type { Site } from './site';
 import { resolveCircle, type AABB } from './nav';
 import type { UpgradeDef } from '../config/types';
+import { upperStyle } from './shop-upper';
 
 export const floorUpgrade:UpgradeDef = {
   id:'upperFloors', name:'Second floor', desc:'Upstairs lounge and dining terrace', icon:'chair',
   effect:'upperFloors', base:25000, growth:4,
 };
 
+/** The floor upgrade as one shop offers it: its second floor suits what it sells, the third is a roof garden. */
+export function floorUpgradeFor(id:string,level:number):UpgradeDef {
+  const room=upperStyle(id);
+  return level ? {...floorUpgrade,name:'Third floor',desc:'Rooftop garden above the '+room.room}
+    : {...floorUpgrade,desc:room.blurb};
+}
+
+/** What buying the next floor does, for the upgrade row. */
+export function floorUpgradeEffect(id:string,level:number){
+  const room=upperStyle(id).room;
+  return level ? 'Add a rooftop garden above the '+room : 'Open an upstairs '+room+'. Take the stairs inside.';
+}
+
 // One cutaway per level, reused as the player visits different businesses.
 function interior(garden:boolean,site:Site,building:ShopBuilding) {
   const group=new THREE.Group(), b=new Builder();
-  const wood=0x976443, green=0x28665d, stone=0xfce4c1;
+  const green=0x28665d, stone=0xfce4c1;
+  // The roof garden is decked in timber whatever the shop keeps on the floor below.
+  const upper=building.upper, dining=garden||upper.kind==='dining';
+  const wood=dining?0x976443:upper.floor[2];
+  const boards=dining?[0xd4a27a,0xc79771]:[upper.floor[1],upper.floor[0]];
   const lip=new Builder();
   const {landing}=building;
   // The incoming stairwell is always on the left in room coordinates.
@@ -27,7 +45,7 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
     const x=-3.8+i*.4;
     const plank=(from:number,to:number,part=b)=>{
       part.box(.4,.28,to-from,wood,x,-.31,(from+to)/2);
-      part.box(.399,.03,to-from,i%2?0xc79771:0xd4a27a,x,-.03,(from+to)/2);
+      part.box(.399,.03,to-from,boards[i%2],x,-.03,(from+to)/2);
     };
     if(i>=1&&i<=4){plank(-3.5,middle-landing);plank(middle-foot,3.5,lip);}
     else plank(-3.5,3.5);
@@ -94,7 +112,7 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
     group.add(bulbs.mesh(MAT.glow,false));
     b.box(4.24,.016,4.2,0x75a563,0,0,0);
   }
-  else {
+  else if(dining){
     for(const s of [-1,1]){
       b.box(1.58,.012,3.12,0x795331,s*1.31,.004,.36);
       b.box(1.48,.009,3.02,0xffd19a,s*1.31,.016,.36);
@@ -238,7 +256,7 @@ export class ShopFloors {
           rail(sx-1.03,sx+1.03,site.depth-2.67,site.depth-.7);
         }
       }
-      for(const tx of b.tables)rail(b.center+tx-.43,b.center+tx+.43,diningDepth-.49,diningDepth+.49);
+      for(const tx of b.tables)rail(b.center+tx-b.upper.hx,b.center+tx+b.upper.hx,diningDepth-b.upper.hz,diningDepth+b.upper.hz);
       if(b.count===2) block(2.26,3.6,middle-b.landing,middle-foot);
     }else{
       const mid=(site.x0+b.width/2-x)/room.scale.x;
@@ -263,13 +281,16 @@ export class ShopFloors {
   isDiner(p:{x:number;y:number;z:number}){
     if(Math.abs(p.y-levels[1])>.05)return false;
     for(const b of this.buildings.values()){
-      if(Math.abs(Math.abs(b.depth(p.z)-diningDepth)-seatGap)<.05 && b.tables.some(x=>Math.abs(p.x-b.center-x)<.05))return true;
+      if(b.upper.seats && Math.abs(Math.abs(b.depth(p.z)-diningDepth)-seatGap)<.05 && b.tables.some(x=>Math.abs(p.x-b.center-x)<.05))return true;
     }
     return false;
   }
   diningSeat(){
     if(!this.site || this.level!==1 || this.flight>=0)return;
     const b=this.buildings.get(this.site)!,g=this.game,p=g.player;
+    // Nobody sits down among shelves, machines or racking.
+    if(!b.upper.seats)return;
+    const row=b.upper.seats==='row';
     let best=1.42,seat;
 
     for(const table of b.tables)for(const side of [-1,1]){
@@ -278,13 +299,21 @@ export class ShopFloors {
       const distance=Math.hypot(x-p.x,z-p.z);
       if(distance>=best || g.room?.friends.some(f=>Math.hypot(f.x-x,f.z-z,f.y-levels[1])<.35))continue;
       best=distance;
-      seat={x,z,rot:side*b.dir>0?Math.PI:0,sitting:true,vx:0,vz:0,stride:0};
+      // Diners face each other across the table; a row of seats faces the screen or the board.
+      seat={x,z,rot:(row?-1:side)*b.dir>0?Math.PI:0,sitting:true,vx:0,vz:0,stride:0};
     }
     return seat;
   }
   dine(){
     const p=this.game.player;
-    if(p.sitting){p.sitting=false;p.z-=Math.cos(p.rot)*.79;return;}
+    if(p.sitting){
+      p.sitting=false;
+      const b=this.site&&this.buildings.get(this.site);
+      // Step back from a table, but sideways out of a row: its console is right behind.
+      if(b?.upper.seats==='row')p.x-=Math.sign(p.x-b.center||1)*.8;
+      else p.z-=Math.cos(p.rot)*.79;
+      return;
+    }
     const seat=this.diningSeat();
     if(seat)Object.assign(p,seat);
   }

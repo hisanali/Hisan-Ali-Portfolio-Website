@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const {webkit,devices}=createRequire(import.meta.url)('playwright');
-const browser=await webkit.launch();
+const {webkit,chromium,devices}=createRequire(import.meta.url)('playwright');
+// ES_BROWSER=chromium runs the same walk where WebKit is not installed.
+const browser=process.env.ES_BROWSER==='chromium'
+  ? await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
+  : await webkit.launch();
 try {
   const page=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1});
   await page.goto((process.env.ES_URL||'http://localhost:5183/')+'?floors');
@@ -105,4 +108,44 @@ try {
   assert.equal(result[0],result[1]);
   console.log('PASS two flights up and down in',result[0],expanded?'expanded shops':'shops');
   }
+  // Each kind of business gets its own upstairs room: only restaurants keep the dining hall.
+  const rooms=await page.evaluate(()=>{
+    const g=window.__es,f=g.shopFloors,p=g.player,out={};
+    for(const b of f.buildings.values()){
+      const s=b.site,id=s.def.id,room=b.upper;
+      f.site=s;f.level=1;f.flight=-1;f.showRoom(s,1);
+      p.shopExit={...s.doorFront(),y:0,stride:0};
+      p.x=b.center+b.tables[0]+.1;p.z=b.front+b.dir*2.2;p.y=3.8;p.sitting=false;
+      let sat=false,stood=false;
+      if(f.diningSeat()){
+        f.dine();sat=p.sitting;
+        f.dine();g.input.x=g.input.y=0;
+        for(let i=0;i<30;i++)f.move(1/60);
+        stood=!p.sitting&&f.level===1&&p.y===3.8;
+      }
+      f.leaveForTravel();
+      out[id]={kind:room.kind,facade:room.facade,seats:room.seats,name:room.room,sat,stood,sign:!!b.roomSign};
+    }
+    return out;
+  });
+  const dining=['burger','coffee','pizza','bakery','noodles','boba','icecream'];
+  const expect={supermarket:'market',fashion:'boutique',mall:'boutique',electronics:'showroom',furniture:'showroom',cinema:'screening',
+    gym:'fitness',arcade:'arcade',hotel:'suite',carwash:'workshop',petrol:'workshop',factory:'workshop',warehouse:'storage',airport:'terminal'};
+  for(const [id,r] of Object.entries(rooms)){
+    if(dining.includes(id)){
+      assert.equal(r.kind,'dining',id+' keeps its dining hall');
+      assert.equal(r.facade,'loggia',id+' keeps its arched loggia');
+      assert.equal(r.sign,false,id+' has no room plate on the rail');
+    }else{
+      assert.equal(r.kind,expect[id],id+' upstairs room');
+      assert.notEqual(r.facade,'loggia',id+' must not reuse the restaurant loggia');
+      assert.ok(r.sign,id+' names its upstairs room on the front');
+    }
+    // You can only sit where the room has seats, and you always get back up.
+    assert.equal(r.sat,!!r.seats,id+' seating');
+    if(r.seats)assert.ok(r.stood,id+' stand up');
+  }
+  assert.equal(Object.keys(rooms).length,dining.length+Object.keys(expect).length);
+  assert.ok(new Set(Object.values(rooms).map(r=>r.name)).size>=11,'upstairs rooms are named for the business');
+  console.log('PASS upstairs rooms match the business in',Object.keys(rooms).length,'shops');
 } finally {await browser.close()}
