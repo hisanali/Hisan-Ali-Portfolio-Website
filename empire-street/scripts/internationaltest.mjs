@@ -242,6 +242,8 @@ check('screened passengers walk up the docked glass jet bridge to the aircraft',
 // ---- 7. without a suitcase in the hold a passenger pays half --------------------------------
 // Waits for someone at the gate while boarding is shut, then boards them in the same frame,
 // so a boarding call cannot start in between.
+// The desk was given twelve passes in step 4 and the flights since may have used them all.
+await air(`s.services.find((v) => v.def.id === 'desk1').stock.get('boarding').setCount(12);`);
 const half = await (await page.waitForFunction(() => {
   const g = window.__es;
   const s = g.sites.find((x) => x.def.id === 'airport');
