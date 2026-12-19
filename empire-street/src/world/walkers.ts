@@ -113,7 +113,7 @@ export class Walkers {
       pose.phase = w.phase;
       pose.stride = w.stride;
       pose.umbrella=this.wet;
-      chars.draw(w.x, ridgeHeight(w.x), w.z, Math.atan2(w.dir, Math.max(-0.7, Math.min(0.7, dz * 0.9))), w.look, pose);
+      chars.draw(w.x, w.x>=620?-.12:ridgeHeight(w.x), w.z, Math.atan2(w.dir, Math.max(-0.7, Math.min(0.7, dz * 0.9))), w.look, pose);
     }
   }
 }

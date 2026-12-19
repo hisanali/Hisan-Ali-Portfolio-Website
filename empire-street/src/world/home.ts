@@ -1,3 +1,4 @@
+import {inFlat} from '../config/east';
 import {collections,installed} from '../config/interiors';
 import { westEdge,ridgeHeight, ridgeSlope } from '../config/ridge';
 import { CinemaFilm } from '../gfx/cinema-film';
@@ -173,7 +174,7 @@ export class Home {
 
   /** After the player has moved: climb the stairs, pay into pads, and show what can be seen. */
   update(dt: number, time: number, replica = false) {
-    if (!this.ctx.player.onShopFloor && !this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.trainExit && !this.ctx.player.boatExit && !this.ctx.player.restSpot) this.climb();
+    if (!inFlat(this.ctx.player) && !this.ctx.player.onShopFloor && !this.ctx.player.waterPose && !this.ctx.player.carSeat && !this.ctx.player.trainExit && !this.ctx.player.boatExit && !this.ctx.player.restSpot) this.climb();
     this.updateDoors(dt);
     const player = this.ctx.player, friends = this.ctx.friends?.() ?? [];
     if (this.tv) this.tv.visible = this.level === 'ground' && this.inside() &&
@@ -242,7 +243,7 @@ export class Home {
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
     if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
     else if (this.level === 'upper') pl.y = HOME.storey;
-    else pl.y = ridgeHeight(pl.x) + (pl.x<westEdge+20?-.03:pl.z > 0 ? vehicleGround(pl.z) : 0);
+    else pl.y = pl.x>=620?-.12:ridgeHeight(pl.x) + (pl.x<westEdge+20?-.03:pl.z > 0 ? vehicleGround(pl.z) : 0);
   }
 
   private updateView() {

@@ -1,3 +1,4 @@
+import { eastDistrict } from './east';
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
 import { highlands } from './highlands';
 import { westEdge } from '../config/ridge';
@@ -89,7 +90,7 @@ export const GATES: GateDef[] = [
     opened: 'The International Hub is open! Walk east past the mall' },
 ];
 /** East end of the street once every gate has opened. */
-export const WORLD_END = 531;
+export const WORLD_END = 900;
 /** Where the Industrial Zone ends and the Financial District's square begins. */
 const INDUSTRIAL_END = 413.9;
 /** Where the Financial District ends and the International Hub's square begins. */
@@ -257,7 +258,7 @@ export class Street {
   private open = 0;
   private requires: string[] = [];
   private gateMesh: (THREE.Group | null)[] = GATES.map(() => null);
-  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -70, z1: 52 };
+  private eastWall: AABB = { x0: GATES[0].wall, x1: GATES[0].wall + 3, z0: -134, z1: 214 };
   private yard: THREE.Object3D | null = null;
 
   /** The Stock Exchange's ticker board, and the line it shows. */
@@ -281,6 +282,7 @@ export class Street {
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
     this.buildCollision();
+    eastDistrict(stage.scene,this.obstacles);
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
@@ -1287,7 +1289,7 @@ export class Street {
     const ax0 = airport ? airport.lotX : 485;
     const ax1 = airport ? airport.lotX + airport.shell.w : 525;
     // terrazzo either side of the terminal
-    for (const [x0, x1] of [[GATES[6].x + 6.7, ax0], [ax1, WORLD_END]] as [number, number][]) {
+    for (const [x0, x1] of [[GATES[6].x + 6.7, ax0], [ax1, 531]] as [number, number][]) {
       if (x1 - x0 < 1) continue;
       const cx = (x0 + x1) / 2;
       b.box(x1 - x0 - 0.02, 0.02, 12.01, TERRAZZO, cx, 0, -5.995);
@@ -1343,7 +1345,7 @@ export class Street {
     b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, hz+7.05);
     for (let i = 1; i < 6; i++) b.box(0.12, 7, 0.14, 0x9aa4b0, hx - 8 + i * (16 / 6), -0.16, hz+7.1);
     // the far end: a multi-storey car park across the end of the street
-    const ex = WORLD_END + 8.5;
+    const ex = 539.5;
     b.box(12, 0.5, 12, TERRAZZO_D, ex, 0, -6.5);
     b.box(11, 7.4, 10, 0xd5d9de, ex, 0.5, -7.2);
     for (let k = 0; k < 3; k++) {
@@ -1354,7 +1356,7 @@ export class Street {
     b.box(11.4, 0.3, 10.4, 0xe2507a, ex, 7.9, -7.2);
     this.add(b);
     this.stage.scene.add(glow.mesh(nightLens, false));
-    this.buildProps(FINANCIAL_END, WORLD_END + 4);
+    this.buildProps(FINANCIAL_END, 535);
     const sign = signMesh('AIRPORT PARKING', '#e2507a', '#ffffff', 7, 1.0);
     sign.position.set(ex, 7.2, -2.0);
     this.stage.scene.add(sign);
@@ -1388,8 +1390,11 @@ export class Street {
       { x0: BEACH_SWIM.x1, x1: BEACH_END, z0: -70, z1: BEACH_SWIM.z1 },
       { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: -70, z1: BEACH_SWIM.z0 },
       { x0: WORLD_X0-3, x1: WORLD_X0, z0: -70, z1: 52 }, this.eastWall,
-      { x0: WORLD_X0-3, x1: WORLD_END+3, z0: -70, z1: -68 },
-      { x0: WORLD_X0-3, x1: WORLD_END+3, z0: 49, z1: 52 },
+      { x0: WORLD_X0-3, x1: 620, z0: -135, z1: -68 },
+      { x0: WORLD_X0-3, x1: 620, z0: 49, z1: 215 },
+      { x0: 620, x1: WORLD_END+3, z0:-135, z1:-130 },
+      { x0: 620, x1: WORLD_END+3, z0:210, z1:215 },
+      { x0:533.5,x1:545.5,z0:-12.5,z1:-.5 },
       { x0: GATES[3].x - 1.6, x1: GATES[3].x + 1.6, z0: -8.6, z1: -5.4 });
 
   }

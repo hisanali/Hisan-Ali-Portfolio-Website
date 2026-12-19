@@ -1,4 +1,4 @@
-import { DISTRICTS } from '../config/businesses';
+import { eastPlaces,eastRoutes,eastBlocks,islands } from '../config/east';
 import type { Game } from '../core/game';
 import { HOME } from '../config/home';
 import { SKYLINE } from '../config/airfield';
@@ -10,14 +10,14 @@ import { KITE_CART } from '../config/kites';
 import { glassBench } from '../config/glassworks';
 import { picnicMat, picnicShelf } from '../config/picnic';
 import { BEACH_LANE } from '../world/beach';
-import { WORLD_X0, WORLD_END } from '../world/street';
+
 import { ICON } from './icons';
 
-export interface AtlasState { left?:number; selected?:string; manage?:boolean }
+export interface AtlasState { zone?:number; selected?:string; manage?:boolean }
 
 export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   const landmarks:Record<string,{x:number;z:number}>={
-    ...highlands,'pine-ridge':summit,'sunset-wheel':wheel,home:{x:HOME.door,z:-6},
+    ...eastPlaces,...highlands,'pine-ridge':summit,'sunset-wheel':wheel,home:{x:HOME.door,z:-6},
     'airport-security':SKYLINE.visitorSecurity,'airport-terrace':SKYLINE.terrace,
     'sunprint-studio':STUDIO,'lily-landing':DOCK,'windward-kites':KITE_CART,
     'ember-glassworks':glassBench,'garden-railway':g.railway.destination(),
@@ -27,126 +27,111 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   records.append(...Array.from(body.children));
   const atlas=document.createElement('div');
   atlas.className='atlas';
-  const px=(x:number)=>Math.round((x-WORLD_X0)*5+60);
-  const width=px(WORLD_END)+60;
-  const mapZ=(x:number,z:number)=>x< -208&&z<8?144+(z-8)*1.86:144+(z-8)*3;
-  const pass=scenicRoad().map(([x,z])=>px(x)+','+mapZ(x,z)).join(' ');
-  atlas.innerHTML=`<div class="chart"><div class="terrain" style="width:${width}px">
-    <div class="coast" style="left:${px(250)}px">BEACH</div>
-    <div class="hills" style="width:${px(-80)}px">PINE RIDGE</div><div class="parkland" style="left:${px(8)}px">GARDENS</div>
-    <svg width="${px(-208)}" height="302" style="position:absolute;left:0;top:0">
-      <polyline points="${pass}" fill="none" stroke="#566875" stroke-linejoin="round" stroke-width="15"/>
-      <polyline points="${pass}" fill="none" stroke="#ffe8aa" stroke-dasharray="7 5" stroke-width="2"/>
-      ${[-493,-606].map(x=>'<ellipse cx="'+px(x)+'" cy="240" rx="215" ry="51" fill="#4dabbc" stroke="#b7e7dc" stroke-width="5"/>').join('')}
-    </svg>
-    <div class="highway"></div>
-    <div class="you" style="left:${px(g.player.x)}px;top:${Math.max(14,Math.min(284,mapZ(g.player.x,g.player.z)))}px"></div>
-    </div></div>
-    <div class="overview"><i style="left:${100*px(g.player.x)/width}%"></i><b></b></div>
-    <div class="map-tools"><button data-center>Locate me</button><button data-business>Manage</button></div>
-    <div class="place-info">Select a pin to see travel options</div>`;
-  const chart=atlas.querySelector<HTMLElement>('.chart')!;
-  const land=atlas.querySelector<HTMLElement>('.terrain')!;
+  const regions=[
+    ['Highlands',-648,-205],['West End',-205,0],['Old Town',0,120],
+    ['Central',120,245],['Seafront',245,360],['Airport',360,620],['East Bay',620,901]
+  ] as const;
+  const district=(x:number)=>regions.findIndex(([,a,b])=>x>=a&&x<b);
+  atlas.innerHTML=`<div class="atlas-nav"><button>World</button><select aria-label="District"><option value="-1">All districts</option>${regions.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select><button data-center>Locate me</button></div>
+    <div class="atlas-board"></div><div class="place-info"></div>
+    <div class="map-tools"><button data-business>Manage</button></div>`;
+  const land=atlas.querySelector<HTMLElement>('.atlas-board')!;
   const info=atlas.querySelector<HTMLElement>('.place-info')!;
-  const overview=atlas.querySelector<HTMLElement>('.overview')!;
-  const marker=overview.querySelector('b')!;
+  const picker=atlas.querySelector('select')!;
   const management=atlas.querySelector<HTMLButtonElement>('[data-business]')!;
-  // Draw the shop footprints on the correct side of the street.
-  for(const site of g.sites){
-    const block=document.createElement('i');
-    block.className='footprint';
-    block.style.cssText='left:'+px(site.left)+'px;width:'+Math.max(24,(site.x1-site.left)*5-5)+'px;top:'+(site.south?176:53)+'px';
-    land.append(block);
-  }
-  const slots:{x:number;y:number}[]=[];
-  for(const button of records.querySelectorAll<HTMLButtonElement>('[data-act="travel"]')) {
-    const id=button.dataset.id!;
-    const site=g.sites.find(s=>s.def.id===id);
-    const at=site?.doorFront() ?? landmarks[id];
-    if (!at) continue;
-    const row=button.closest<HTMLElement>('.row');
-    const name=site?.def.name ?? row?.querySelector('.row-title')?.textContent ?? button.querySelector('span')!.textContent!;
-    const south=site?site.south:at.z>10;
-    const x=px(at.x);
-    let left=x,y=south?209:91;
-    const overlap=()=>slots.some(o=>Math.abs(o.x-left)<96 && Math.abs(o.y-y)<55);
-    if(overlap()) y+=south?59:-59;
-    while(overlap()) left+=96;
-    slots.push({x:left,y});
-    const pin=document.createElement('button');
-    pin.className='pin'+(site?' store':'')+(button.disabled&&!site?.active?' closed':'');
-    pin.style.left=left+'px';pin.style.top=y+'px';
-    pin.title=name;pin.setAttribute('aria-label',name);
-    pin.innerHTML=(site?ICON[site.def.icon]??ICON.shop:id==='home'?ICON.home:ICON.map)+'<span></span>';
-    pin.querySelector('span')!.textContent=name;
-    const select=()=>{
-      state.selected=id;
-      land.querySelector('.selected')?.classList.remove('selected');
-      pin.classList.add('selected');
-      const card=row?row.cloneNode(true) as HTMLElement:document.createElement('div');
-      if(!row){card.className='row';card.textContent=name;card.append(button.cloneNode(true));}
-      const go=card.querySelector('button')!;
-      go.className='buy';
-      go.textContent=button.disabled?(site?.active?'Here':'Locked'):'Travel';
-      info.replaceChildren(card);
-    };
-    pin.onclick=select;
-    land.append(pin);
-    if(state.selected===id) select();
-  }
-  const tools=atlas.querySelector('.map-tools')!;
-  tools.prepend(records.querySelector('.tabs.views')!);
-  const cars=records.querySelector('[data-parked-cars]')!;
+  atlas.querySelector('.map-tools')!.prepend(records.querySelector('.tabs.views')!);
+  atlas.append(records.querySelector('[data-parked-cars]')!);
   records.querySelector('.section')?.remove();
-  atlas.append(cars);
-  const toggle=()=>{
-    records.hidden=!state.manage;
-    chart.hidden=overview.hidden=info.hidden=!!state.manage;
-    management.textContent=state.manage?'Map':'Manage';
-    if(!state.manage) chart.scrollLeft=state.left??px(g.player.x)-chart.clientWidth/2;
-  };
-  const zones=document.createElement('nav');
-  zones.className='map-zones';
-  zones.setAttribute('aria-label','Jump to district');
-  atlas.prepend(zones);
-  const jump=(name:string,x:number,color:string)=>{
-    const b=document.createElement('button');
-    b.textContent=name;
-    b.style.setProperty('--zone',color);
-    b.onclick=()=>{
-      state.manage=false;
-      state.left=px(x)-atlas.clientWidth/2;
-      toggle();
-      update();
-    };
-    zones.append(b);
-  };
-  jump('Pine Ridge',summit.x,'#55855c');
-  jump('West End',wheel.x,'#c76548');
-  for(const district of DISTRICTS){
-    const first=g.sites.find(site=>(site.def.district??'neighborhood')===district.id);
-    if(first) jump(district.name,first.doorFront().x,district.color);
-  }
-  management.onclick=()=>{state.manage=!state.manage;toggle();};
-  atlas.querySelector<HTMLButtonElement>('[data-center]')!.onclick=()=>{
-    state.manage=false;state.left=undefined;toggle();
-  };
   body.append(atlas,records);
-  const update=()=>{
-    if(!chart.clientWidth)return;
-    state.left=chart.scrollLeft;
-    marker.style.width=100*chart.clientWidth/width+'%';
-    marker.style.left=100*chart.scrollLeft/width+'%';
-  };
-  chart.onscroll=update;
-  overview.onclick=e=>{chart.scrollLeft=(e.clientX-overview.getBoundingClientRect().left)/overview.clientWidth*width-chart.clientWidth/2;};
-  let start=0,origin=0,drag=false;
-  chart.onpointerdown=e=>{start=e.clientX;origin=chart.scrollLeft;drag=false;};
-  chart.onpointermove=e=>{
-    if(!e.buttons||e.pointerType!=='mouse')return;
-    if(Math.abs(e.clientX-start)>5){drag=true;chart.setPointerCapture(e.pointerId);}
-    if(drag)chart.scrollLeft=origin+start-e.clientX;
-  };
-  chart.addEventListener('click',e=>{if(drag&&e.detail)e.stopPropagation();drag=false;},true);
-  toggle();update();
+  const pass=scenicRoad().map(p=>p.join(',')).join(' ');
+  const streets=['M-648 8.5 H620',...eastRoutes,'M'+pass];
+  const geography=`
+    <defs><pattern id="woods" width="19" height="16" patternUnits="userSpaceOnUse"><path d="M1 7l3 -5 3 5M10 14l3 -5 3 5" fill="#73aa84"/></pattern></defs>
+    <rect x="-700" y="-170" width="1650" height="400" fill="#abd39e"/>
+    <path fill="#8cbc91" d="M-700 -170H950V-117Q540 -35 343 -95T-240 -80L-310 100H-700Z"/>
+    <rect x="-700" y="-170" width="610" height="400" fill="url(#woods)"/>
+    <path fill="#e5dec9" d="M-72 -38H613V46H-72Z"/>
+    <path fill="#8dc689" d="M0 17H476V44H0Z"/>
+    <path d="M179 -167H439L319 -49Q276 6 245 -39Z" fill="#69bdce" stroke="#ffe1a0" stroke-width="7"/>
+    <rect x="475" y="-57" width="136" height="12" fill="#677880"/>
+    <path d="M478 -51H608" stroke="white" stroke-dasharray="5 3"/>
+    ${[-493,-606,811].map(x=>'<ellipse cx="'+x+'" cy="'+(x>0?-46:40)+'" rx="'+(x>0?25:43)+'" ry="20" fill="#59b1c5" stroke="#d3edce" stroke-width="3"/>').join('')}
+    ${g.sites.map(s=>'<rect x="'+s.left+'" y="'+(s.south?18:-11)+'" width="'+(s.x1-s.left-1)+'" height="12" fill="#be9980" stroke="#fff3dc"/>').join('')}
+    ${eastBlocks.concat([[746,94,14,12,12]]).map(([x,z,w,d])=>'<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="#b8a48e" stroke="#e9dfc9" stroke-width="3"/>').join('')}
+    ${['#a89e89','#fffaf0','#f7c477'].map((color,i)=>'<g fill="none" stroke="'+color+'" stroke-width="'+[12,10,4][i]+'" stroke-linejoin="round">'+streets.map(d=>'<path d="'+d+'"/>').join('')+'</g>').join('')}
+    ${islands.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r="7" fill="#669879" stroke="#fff7e0" stroke-width="6"/>').join('')}`;
+  function draw(zone:number){
+    state.zone=zone;
+    picker.value=String(zone);
+    records.hidden=!state.manage;
+    land.hidden=info.hidden=!!state.manage;
+    management.textContent=state.manage?'Map':'Manage';
+    if(state.manage)return;
+    const [,a,b]=regions[zone]??['',-648,900];
+    const left=a-14,width=b-a+28,top=zone===6||zone<0?-137:-88,height=zone===6||zone<0?350:165;
+    const px=(x:number)=>100*(x-left)/width;
+    const py=(z:number)=>100*(z-top)/height;
+    land.innerHTML='<svg class="atlas-art" viewBox="'+[left,top,width,height].join(' ')+'" preserveAspectRatio="none">'+geography+'</svg><svg class="atlas-art leaders"></svg>';
+    info.textContent=zone<0?'Choose a district to explore':'Choose a destination';
+    const occupied:{x:number;y:number}[]=[];
+    const cols=land.clientWidth>=500?6:4;
+    const place=(pin:HTMLButtonElement,x:number,z:number,id?:string)=>{
+      const u=px(x),v=py(z);
+      let best=Infinity,l=0,t=0;
+      for(let i=0;i<cols;i++)for(let j=0;j<6;j++){
+        const X=(i+.5)*100/cols,Y=(j+.5)*100/6;
+        if(occupied.some(o=>o.x===X&&o.y===Y))continue;
+        const score=Math.hypot(X-u,Y-v)+(Math.abs(Y-v)<10?32:0);
+        if(score<best){best=score;l=X;t=Y;}
+      }
+      if(zone===6&&id){
+        // Reserve open ground beside the four destinations for their callouts.
+        [l,t]=id==='willow'?[70,15]:id==='promenade'?[87,56]:id==='solstice'?[53,90]:[14,83];
+      }
+      occupied.push({x:l,y:t});
+      land.querySelector('.leaders')!.insertAdjacentHTML('beforeend','<line x1="'+u+'%" y1="'+v+'%" x2="'+l+'%" y2="'+t+'%" stroke="#324e58"/><circle cx="'+u+'%" cy="'+v+'%" r="4" fill="#324e58" stroke="white"/>');
+      pin.style.left=l+'%';pin.style.top=t+'%';
+      land.append(pin);
+    };
+    if(zone<0)regions.forEach(([name,a,b],i)=>{
+      const pin=document.createElement('button');
+      pin.className='pin district';pin.textContent=name;
+      pin.onclick=()=>draw(i);place(pin,(a+b)/2,8);
+    });
+    for(const button of records.querySelectorAll<HTMLButtonElement>('[data-act="travel"]')) {
+      const id=button.dataset.id!;
+      const site=g.sites.find(s=>s.def.id===id);
+      const at=site?.doorFront() ?? landmarks[id];
+      if (!at||district(at.x)!==zone) continue;
+      const row=button.closest<HTMLElement>('.row');
+      const name=site?.def.name ?? row?.querySelector('.row-title')?.textContent ?? button.querySelector('span')!.textContent!;
+      const pin=document.createElement('button');
+      pin.className='pin'+(site?' store':'')+(button.disabled&&!site?.active?' closed':'');
+      pin.title=name;pin.setAttribute('aria-label',name);
+      pin.innerHTML=(site?ICON[site.def.icon]??ICON.shop:id==='home'?ICON.home:ICON.map)+'<span></span>';
+      pin.querySelector('span')!.textContent=name;
+      const select=()=>{
+        state.selected=id;
+        land.querySelector('.selected')?.classList.remove('selected');
+        pin.classList.add('selected');
+        const card=row?row.cloneNode(true) as HTMLElement:document.createElement('div');
+        if(!row){card.className='row';card.textContent=name;card.append(button.cloneNode(true));}
+        const go=card.querySelector('button')!;
+        go.className='buy';
+        go.textContent=button.disabled?(site?.active?'Here':'Locked'):'Travel';
+        info.replaceChildren(card);
+      };
+      pin.onclick=select;
+      place(pin,at.x,at.z,id);
+      if(state.selected===id) select();
+    }
+
+    if(g.player.x>=left&&g.player.x<=left+width)land.insertAdjacentHTML('beforeend','<div class="you" title="You" style="left:'+px(g.player.x)+'%;top:'+py(g.player.z)+'%"></div>');
+  }
+  const jump=(n:number)=>{state.manage=false;draw(n);};
+  atlas.querySelector('button')!.onclick=()=>jump(-1);
+  picker.onchange=()=>jump(Number(picker.value));
+  management.onclick=()=>{state.manage=!state.manage;draw(state.zone??-1);};
+  atlas.querySelector<HTMLButtonElement>('[data-center]')!.onclick=()=>jump(district(g.player.x));
+  draw(state.zone??-1);
 }

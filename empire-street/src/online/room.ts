@@ -836,7 +836,7 @@ export class OnlineRoom {
   action(action: string, id: string, scope: string) {
     if (
       this.host ||
-      !['upgrade', 'train', 'claim', 'daily', 'weekly', 'contract', 'branch', 'regional', 'style', 'furnish', 'ipo'].includes(
+      !['upgrade', 'train', 'claim', 'daily', 'weekly', 'contract', 'branch', 'regional', 'style', 'furnish', 'residence', 'ipo'].includes(
         action,
       )
     )
@@ -871,6 +871,7 @@ export class OnlineRoom {
       case 'regional':
         g.hireRegional(id);
         break;
+      case 'residence': g.buyResidence(id); break;
       case 'furnish': g.furnishRoom(scope,Number(id)); break;
       case 'style':
         g.setStyle(scope, Number(id));

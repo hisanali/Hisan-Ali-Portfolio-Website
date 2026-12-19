@@ -1,3 +1,4 @@
+import {inFlat} from '../config/east';
 import { restExit, type RestSpot } from '../config/rest';
 import type { BorrowedKite } from '../config/kites';
 import { seatedInGarden, swingAngle } from './garden-life';
@@ -65,7 +66,7 @@ export class Actor {
   restSpot?: RestSpot;
   /** In a seat on a holiday flight: out of sight until the aircraft lands. */
   aboard = false;
-  get onShopFloor() { return !!this.shopExit || (this.x >= 0 && this.y >= 3.75 && !this.carSeat); }
+  get onShopFloor() { return !!this.shopExit || (!inFlat(this) && this.x >= 0 && this.y >= 3.75 && !this.carSeat); }
   get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot || this.aboard); }
   passenger = false;
   rearOccupied = false;
@@ -279,7 +280,7 @@ export class Player extends Actor {
   capacity(level: number) { return playerCarry(level); }
 
   move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = []) {
-    this.cycling = !this.passenger && this.bikeSelected && this.z >= 0;
+    this.cycling = !this.passenger && this.bikeSelected && (this.z >= 0 || this.x>=620) && !inFlat(this);
     if (!this.cycling) {
       this.bikeTurn=0;
       this.brakeHold = 0;

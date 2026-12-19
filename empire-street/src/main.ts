@@ -46,12 +46,13 @@ async function main() {
         shop.upgrades.upperFloors=2;
       }
     }
+    if(params.get('floors')==='flats'){save.pos.x=746;save.pos.z=101;save.cash=12000000;}
     if(params.get('floors')==='interiors'){
       save.pos={...save.pos,x:-22.3,z:-7.2};
       save.cash=2000000;
       for(const id of ['plot','ground','kitchen','dining','living','stairs','upper','bedroom','balcony'])save.home.built[id]=true;
     }
-    save.clock = params.has('night') ? .93 : .765;
+    save.clock = params.has('night') ? .93 : params.get('floors')==='flats'?.43:.765;
     const weather=params.get('weather');
     if (weather==='rain' || weather==='mist' || weather==='drizzle' || weather==='squall') {
       save.lifetime=300000;

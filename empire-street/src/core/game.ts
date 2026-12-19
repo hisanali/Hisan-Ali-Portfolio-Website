@@ -1,6 +1,8 @@
 import { ShopFloors, floorUpgrade } from '../world/shop-floors';
 import { wheel } from '../config/wheel';
 import { SunsetWheel } from '../world/wheel';
+import { eastPlaces,flats,inFlat } from '../config/east';
+import { Apartments } from '../world/apartments';
 import {collections,furnish,rooms,installed} from '../config/interiors';
 import { CityLife } from '../world/city-life';
 import { summit, highlands, ridgeHeight } from '../config/ridge';
@@ -27,7 +29,7 @@ import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
-import { cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -130,6 +132,7 @@ export class Game {
   sites: Site[] = [];
   activeSite!: Site;
   street: Street;
+  apartments:Apartments;
   cityLife: CityLife;
   walkers: Walkers;
   /** Winter's ploughs, sweeper and snowmen. */
@@ -235,6 +238,7 @@ export class Game {
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
+    this.apartments=new Apartments(this,floatLayer);
     this.cityLife=new CityLife(this.street,this.stage.scene);
     this.walkers = new Walkers(4, 6, this.dayPhase(), this.wetWeather);
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
@@ -651,6 +655,16 @@ export class Game {
     }
   }
 
+  buyResidence(id:string){
+    const f=flats.find(f=>f.id===id);
+    if(!f||this.home.has(id)||!this.spend(f.price))return;
+    this.save.home.built[id]=true;
+    this.audio.upgrade();
+    bus.emit('toast',{text:f.name+' is yours. Take the lift.',kind:'gold'});
+    bus.emit('change');
+    this.persist(true);
+  }
+
   furnishRoom(id:string,i:number){
     if(!furnish(this.save,id,i,cost=>this.spend(cost)))return;
     this.home.syncRoom(true);
@@ -1054,6 +1068,7 @@ export class Game {
     let landmark: { x: number; z: number } | undefined;
     if (siteId === 'sunset-wheel') landmark = {x:wheel.x,z:wheel.z+.9};
     else if (siteId === 'pine-ridge') landmark = summit;
+    else if(Object.prototype.hasOwnProperty.call(eastPlaces,siteId))landmark=eastPlaces[siteId as keyof typeof eastPlaces];
     else if(Object.prototype.hasOwnProperty.call(highlands,siteId)) landmark=highlands[siteId as keyof typeof highlands];
     else if (siteId === 'airport-security' && this.airport.available) landmark = SKYLINE.visitorSecurity;
     else if (siteId === 'airport-terrace' && this.airport.available) landmark = SKYLINE.terrace;
@@ -1466,12 +1481,13 @@ export class Game {
     if (occupied.kind === 'portrait' && (!this.studio.available || p.cycling || p.stack.count || p.kite)) return;
     if (occupied.kind === 'terrace' && (!this.airport.available || p.cycling || p.kite)) return;
     if ((occupied.kind === 'living' || occupied.kind === 'dining') && !this.home.has(occupied.kind)) return;
-    const spots=occupied.kind==='wheel' ? cabins[this.wheelRide.boarding] : occupied.kind==='ridge' ? ridgeSeats : occupied.kind === 'living' ? sofaSeats : occupied.kind === 'dining' ? dinnerSeats : occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
+    const spots=inFlat(p)?flatSeats:occupied.kind==='wheel' ? cabins[this.wheelRide.boarding] : occupied.kind==='ridge' ? ridgeSeats : occupied.kind === 'living' ? sofaSeats : occupied.kind === 'dining' ? dinnerSeats : occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
     return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
   }
 
   private nearSharedSpot() {
     const p = this.player;
+    if(inFlat(p))return closestSpot(flatSeats,p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if (Math.abs(p.x-wheel.x)<2.3 && Math.abs(p.z-wheel.z-2)<2.3 && !p.kite && !p.stack.count)
       return closestSpot(cabins[this.wheelRide.boarding],p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if (p.x < -140) return closestSpot(ridgeSeats,p.x,p.z,s => !canReachSpot(p,s) || this.spotTaken(s));
@@ -1521,7 +1537,7 @@ export class Game {
     const p = this.player;
     const input=this.input;
     const yaw=this.stage.yaw;
-    const riding=p.bikeSelected && p.z>=0;
+    const riding=p.bikeSelected && (p.z>=0||p.x>=620)&&!inFlat(p);
     input.bikeSteering=riding && this.stage.behind && input.keyboardTravel;
     const wasWalking=input.walkingWithKeys;
     input.walkingWithKeys=input.keyboardTravel && !riding && !p.carSeat && !p.passenger && !p.waterPose;
@@ -1543,6 +1559,11 @@ export class Game {
       if (seatedInGarden(p.x,p.z) && !this.input.x && !this.input.y && !p.unavailable) return;
       p.sitting = false;
     }
+    if(inFlat(p)){
+      p.bikeSelected=false;
+      p.move(dt,input,this.save.playerUp.playerSpeed??0,this.apartments.walls,yaw);
+      return;
+    }
     if (this.homeCars.move(dt)) return;
     if (p.waterPose) {
       const area = this.seaSwim.contains(p.x,p.z) || p.z <= BEACH_SWIM.z1 ? this.seaSwim : this.poolSwim;
@@ -1562,6 +1583,7 @@ export class Game {
   }
 
   private playerObstacles(): AABB[] {
+    if(inFlat(this.player))return this.apartments.walls;
     return this.home.level === 'ground' ? this.groundObstacles() : this.home.obstacles();
   }
 
@@ -1747,7 +1769,7 @@ export class Game {
   persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
     // Upstairs or on the stairs, the game reopens at the foot of the stairs.
-    const at = this.flight.exit() ?? this.shopFloors.exit() ?? this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
+    const at = inFlat(this.player)?eastPlaces.solstice:this.flight.exit() ?? this.shopFloors.exit() ?? this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
     this.save.pos.x = at.x;
     this.save.pos.z = at.z;
     if (this.room) {
@@ -1989,6 +2011,7 @@ export class Game {
       setSwimTime(this.time, this.player, this.room?.friends ?? [], bathers);
     if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
     this.homeCars.render(this.time);
+    this.apartments.update();
     const activeRest = this.player.restSpot;
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
     const picnic = this.picnic.prompt();

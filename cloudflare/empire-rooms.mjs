@@ -480,7 +480,7 @@ export class EmpireRoom {
       const driver = online.find(member => member.number === m.driver);
       if (!online.some(member => member.host && member.bikeSeats) || !driver?.bikeSeats || a.car?.driving || driver.car?.driving || online.some(p => riding(p.car,a.number) || riding(p.car,m.driver)) ||
           driver.trainSeat || driver.number === a.number || driver.driver || a.driver || !driver.pose?.cycling ||
-          !a.pose || a.pose.z < 0 || driver.pose.z < 0 || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
+          !a.pose || (a.pose.z < 0 && a.pose.x < 620) || (driver.pose.z < 0 && driver.pose.x < 620) || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
           online.some(member => member.driver === driver.number || member.driver === a.number)) {
         send(s, { type: 'seatUnavailable' });
         return;
@@ -498,7 +498,7 @@ export class EmpireRoom {
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
       const pose = { x, y, z, rot, stride, ...(m.pose.cycling ? { cycling: true } : {}) };
-      if (a.pose?.cycling && !a.driver && (!pose.cycling || pose.z < 0 || friendDistance(a.pose, pose) > 6))
+      if (a.pose?.cycling && !a.driver && (!pose.cycling || (pose.z < 0 && pose.x < 620) || friendDistance(a.pose, pose) > 6))
         this.releaseSeats(a.number);
       // Transient light state belongs to this connection, separate from the saved position.
       const braking = pose.cycling && !a.driver && m.braking === true || undefined;

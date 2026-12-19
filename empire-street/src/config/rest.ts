@@ -1,3 +1,4 @@
+import { flats } from './east';
 import { wheel } from './wheel';
 import { summit } from './ridge';
 import { SKYLINE } from './airfield';
@@ -8,7 +9,7 @@ import { STUDIO, STUDIO_MARKS } from './sunprint';
 export interface RestSpot {
   id: string;
   group: string;
-  kind: 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait' | 'terrace' | 'living' | 'dining' | 'ridge' | 'wheel';
+  kind: 'loft' | 'penthouse' | 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait' | 'terrace' | 'living' | 'dining' | 'ridge' | 'wheel';
   label: string;
   x: number;
   y: number;
@@ -95,14 +96,19 @@ export const cabins: RestSpot[][] = Array.from({length:wheel.count},(_,i)=>[-1,1
   id:'wheel-'+i+(side<0?'-left':'-right'),group:'wheel-'+i,kind:'wheel',label:'Ride Sunset Wheel',
   x:wheel.x+side*.45,y:0,z:wheel.z+1.44,rot:0,exitX:wheel.x+side*.65,exitZ:wheel.z+2.35,
 })));
-export const sharedSpots = [...cabins.flat(), ...ridgeSeats, ...sofaSeats, ...dinnerSeats, ...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots, ...terraceSeats];
+export const flatSeats:RestSpot[]=flats.flatMap(f=>[-1,1].map(side=>({
+  id:f.id+'-seat-'+side,group:f.id,kind:f.id,label:'Sit on balcony',
+  x:746+side*.54,z:98.5,y:f.y+.075,rot:0,exitX:746+side*.54,exitZ:97.47,
+})));
+export const sharedSpots = [...flatSeats,...cabins.flat(), ...ridgeSeats, ...sofaSeats, ...dinnerSeats, ...beachSeats, ...picnicSeats, ...bedSpots, toiletSpot, ...portraitSpots, ...terraceSeats];
 export const restById = (id: unknown) => sharedSpots.find((spot) => spot.id === id);
 export const onBeachSeat = (x: number, z: number) =>
   Math.abs(z - beachBenchZ) < 0.035 && beachSeats.some((seat) => Math.abs(seat.x - x) < 0.035);
 
-export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind === 'ridge' ? summit.height : s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
+export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind==='loft'||s.kind==='penthouse'?s.y-.075:s.kind === 'ridge' ? summit.height : s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
 
 export function canReachSpot(p: { x: number; y: number; z: number }, s: RestSpot) {
+  if(s.kind==='loft'||s.kind==='penthouse')return Math.abs(p.y-s.y)<.35 && Math.hypot(p.x-s.x,p.z-s.z)<1.85;
   if (s.kind === 'wheel') return Math.abs(p.y)<.4 && Math.hypot(p.x-wheel.x,p.z-wheel.z-2)<2.25;
   if (s.kind === 'ridge') return Math.abs(p.y-summit.height)<.35 && Math.hypot(p.x-s.x,p.z-s.z)<2.5;
   if (s.kind === 'living' || s.kind === 'dining')

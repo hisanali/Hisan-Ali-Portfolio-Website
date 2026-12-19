@@ -33,6 +33,7 @@ const projection = new THREE.Vector3();
 const names = {car:'City car', taxi:'Taxi', bus:'Bus', van:'Van', truck:'Truck', pickup:'Pickup'};
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
 function ground(x: number, z: number) {
+  if (x >= 620) return -.12;
   if (x < westEdge+20) return ridgeHeight(x)-.03;
   if (x < -208 && z < 0) return ridgeHeight(x);
   if (x <= -80) return ridgeHeight(x) + vehicleGround(z);
@@ -126,6 +127,7 @@ export class HomeCars {
     if (approach && c.z >= BEACH_TURN.front && c.z < ROAD.parking)
       return approach.x === BEACH_LANE ? 'Beach entrance' : approach.name;
     if (c.x >= gardenBay.left && c.x <= gardenBay.right && c.z > gardenBay.front) return 'Maple Street Garden';
+    if(c.x>=620)return 'East Bay';
     if (c.x < -80) return 'Pine Ridge';
     if (c.x < -58) return 'Sunset Wheel';
     if (atHome(c)) return c.bay === 'garage' ? 'Home garage' : 'Home driveway';
