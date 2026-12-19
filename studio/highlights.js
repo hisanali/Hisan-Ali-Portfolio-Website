@@ -47,7 +47,7 @@ function reelSequence(shots,points,stride,seconds,order){
  const clips=[]
  for(const s of picks){
   const i=clips.length,start=points?points[i*stride]:i*seconds,end=points?points[(i+1)*stride]:(i+1)*seconds
-  if(end===undefined||end>3600)break
+  if(end===undefined||end>86400)break
   if(s.length<end-start-1e-6)continue
   const offset=Math.min(s.offset,Math.floor((s.length-end+start+1e-6)*30)/30)
   clips.push(shot(s.name,start,end,Math.max(0,offset)))

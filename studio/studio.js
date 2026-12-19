@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[k]||''}</svg>`
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pad=(x,n=2)=>String(x).padStart(n,'0')
-const tc=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60,Math.floor(t*30+.0001)%30].map(i=>pad(i)).join(':')
+const tc=frameCode
 const modes=['Edit','Colour','Audio','Graphics','Captions','Multicam','Effects']
 $('#workspaces').innerHTML='<button data-do="import">Import</button><button data-do="edit">Edit</button><select id="layout" aria-label="Editing workspace">'+modes.map(n=>'<option value="'+n.toLowerCase()+'">'+n+'</option>').join('')+'</select><button data-do="colour">Color</button><button data-do="export">Export</button>'
 $$('[data-icon]').forEach(b=>{b.innerHTML=icon(b.dataset.icon)+b.innerHTML;if(b.title)b.setAttribute('aria-label',b.title)})
@@ -33,7 +33,7 @@ function buttons(){
  for(let k of ['undo','redo'])$(`[data-do="${k}"]`).disabled=!(k==='undo'?undo:redo).length
  $$('[data-do]').forEach(b=>b.classList.toggle('active',b.dataset.do===mode||({guides,grid:!list,list,pointer:true,mute:muted})[b.dataset.do]===true))
  $('#syncRipple').classList.toggle('active',syncRipple)
- $('#shape').innerHTML=icon(doc.portrait?'smartphone':'monitor')+(doc.portrait?'9:16':'16:9')
+ $('#shape').innerHTML=icon(doc.portrait?'smartphone':'monitor')+aspectLabel()
  $('[data-do=play]').innerHTML=icon(playing?'pause':'play')
  $('[data-do=mute]').innerHTML=icon(muted?'volume-x':'volume-2')
 }
@@ -67,11 +67,11 @@ function take(n){
  if(old.nest)return toast('Expand the nest first.')
  if(old.link)return toast('Unlink before switching cameras.')
  if(old.file===name)return
- const f=Math.max(old.start,Math.floor(time*30+1e-6)/30)
+ const f=Math.max(old.start,Math.floor(time*seqFPS()+1e-6)/seqFPS())
  const i=doc.video.indexOf(old)
  const next=shot(name,f,old.end,f%assets.get(name).length)
  mark()
- if(f-old.start<1/30-1e-6){next.start=old.start;next.offset=old.start%assets.get(name).length;doc.video.splice(i,1,next)}
+ if(f-old.start<1/seqFPS()-1e-6){next.start=old.start;next.offset=old.start%assets.get(name).length;doc.video.splice(i,1,next)}
  else doc.video.splice(i,1,{...old,end:f},next)
  idx=doc.video.indexOf(next);lane='video'
  timeline();buttons();sync();paint()
@@ -97,12 +97,12 @@ function sync(force=false){
  if((a.v&&c?.file!==n)||doc.off[t]||(!a.v&&muted)){el.pause();continue}
  const len=el.duration||a.length||20,elapsed=time-c.start
  const raw=sourceAt(c,elapsed),ramped=retimed(c)
- const localTime=ramped?clamp(raw,0,Math.max(0,len-1/30)):raw%len
+ const localTime=ramped?clamp(raw,0,Math.max(0,len-1/seqFPS())):raw%len
  const target=a.v&&force?Math.min(localTime+.0001,Math.max(0,len-.0001)):localTime
  if(a.v){
   const rate=ramped?motionAt(c,elapsed*30).speed/100:1
   if(Math.abs(el.playbackRate-rate)>.001)el.playbackRate=rate
-  if(ramped&&raw>=len-1/30){el.pause();if(el.readyState>=1&&Math.abs(el.currentTime-target)>.01)el.currentTime=target;continue}
+  if(ramped&&raw>=len-1/seqFPS()){el.pause();if(el.readyState>=1&&Math.abs(el.currentTime-target)>.01)el.currentTime=target;continue}
  }
  if(el.readyState>=1&&(force||Math.abs(el.currentTime-target)>.13)){try{el.currentTime=target}catch{}}
 
@@ -296,21 +296,21 @@ function flushScrub(){
  if(!playing&&!recording&&!delivering&&time!==pendingSeek)seek(pendingSeek)
 }
 function scheduleScrub(t){
- pendingSeek=Math.round(t*30)/30
+ pendingSeek=Math.round(t*seqFPS())/seqFPS()
  if(!scrubRequest)scrubRequest=requestAnimationFrame(flushScrub)
 }
-function seek(t){cancelScrub();time=clamp(t,0,duration()-1/30);startClock=performance.now()-time*1000;sync(true);paint()}
+function seek(t){cancelScrub();time=clamp(t,0,duration()-1/seqFPS());startClock=performance.now()-time*1000;sync(true);paint()}
 let raf,lastPlaybackFrame=-1
 function loop(){
  if(!playing)return
  time=(performance.now()-startClock)/1000
  if(reviewRange&&time>=reviewRange.end){const center=reviewRange.center;stop();seek(center);return}
  if(time>=duration()){if(recording){stop();return}stop();seek(duration());return}
- const frameIndex=Math.floor(time*30)
+ const frameIndex=Math.floor(time*seqFPS())
  if(recording||frameIndex!==lastPlaybackFrame){lastPlaybackFrame=frameIndex;sync();paint()}
  if(recording)$('progress').value=time/duration();raf=requestAnimationFrame(loop)
 }
-function play(){flushScrub();if(playing)return stop();sound();if(time>=duration()-1/30)time=0;playing=true;lastPlaybackFrame=-1;startClock=performance.now()-time*1000;sync(true);buttons();loop()}
+function play(){flushScrub();if(playing)return stop();sound();if(time>=duration()-1/seqFPS())time=0;playing=true;lastPlaybackFrame=-1;startClock=performance.now()-time*1000;sync(true);buttons();loop()}
 function stop(){cancelScrub();reviewRange=null;playing=false;cancelAnimationFrame(raf);sync();buttons();paint();if(recording?.state==='recording')recording.stop()}
 function waveform(name,n=120,thumb=false){
  let data=waves[name],y=[]
@@ -329,11 +329,14 @@ function bin(){
  $('#count').textContent=items.length+' items'
 }
 function timeline(){
+ $('#zoom').max=String(Math.min(128,Math.max(5,Math.ceil(duration()/12))))
+ zoom=Math.min(zoom,+$('#zoom').max)
+ $('#sequenceRate').textContent=(doc.rateLabel||30)+' fps'
  const len=duration(),small=innerWidth<920,n=Math.max(2,Math.floor((small?4:10)*zoom))
  $('#duration').textContent=tc(len)
  trackHeaders()
  $('#lanes').style.width=100*zoom+'%'
- $('#lanes').innerHTML=`<div id="ruler" style="--step:${10/n}%">${Array.from({length:n},(_,i)=>`<span style="left:${i*100/n}%">${tc(len*i/n).slice(3,8)}</span>`).join('')}</div>`+tracksOf().map(t=>`<div class="lane ${doc.off[t]?'off':''}" data-lane="${t}">${doc[t].map((c,i)=>`<div role="button" tabindex="0" data-index="${i}" class="clip ${c.nest?'nested ':''}${t.length===1?'audio':isVideo(t)?'video':t} ${lane===t&&i===idx?'selected':''}" style="left:${100*c.start/len}%;width:${100*(c.end-c.start)/len}%"><span>${(isVideo(t)&&c.transition&&previousShot(c,t)?'◩ ':'')+(isVideo(t)&&(c.look||c.motionFX||c.texture)?'ƒx ':'')+(c.link?'↔\uFE0E ':'')+esc(c.nest?'▤ '+c.name:c.text||c.file||'Title')}</span>${isVideo(t)?`<div class="strip" style="background-image:url(${assets.get(c.file)?.img||''})"></div>`:t.length===1?waveform(c.file,850):''}</div>`).join('')}</div>`).join('')
+ $('#lanes').innerHTML=`<div id="ruler" style="--step:${10/n}%">${Array.from({length:n},(_,i)=>`<span style="left:${i*100/n}%">${tc(len*i/n).slice(len>=3600?0:3,8)}</span>`).join('')}</div>`+tracksOf().map(t=>`<div class="lane ${doc.off[t]?'off':''}" data-lane="${t}">${doc[t].map((c,i)=>`<div role="button" tabindex="0" data-index="${i}" class="clip ${c.nest?'nested ':''}${t.length===1?'audio':isVideo(t)?'video':t} ${lane===t&&i===idx?'selected':''}" style="left:${100*c.start/len}%;width:${100*(c.end-c.start)/len}%"><span>${(isVideo(t)&&c.transition&&previousShot(c,t)?'◩ ':'')+(isVideo(t)&&(c.look||c.motionFX||c.texture)?'ƒx ':'')+(c.link?'↔\uFE0E ':'')+esc(c.nest?'▤ '+c.name:c.text||c.file||'Title')}</span>${isVideo(t)?`<div class="strip" style="background-image:url(${assets.get(c.file)?.img||''})"></div>`:t.length===1?waveform(c.file,850):''}</div>`).join('')}</div>`).join('')
  mountCutHandles()
  showBeats(len)
  window.drawSequenceMarkers?.(len)
@@ -372,7 +375,7 @@ function inspect(){
  const row=s=>`<div class="row">${s}</div>`
  const select=(k,opts,val=c?.[k])=>`<select aria-label="${k}" data-key="${k}">${opts.map(s=>`<option ${val===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`
  const slide=(label,k,min,max)=>`<label><span>${label}</span><input type="range" min="${min}" max="${max}" data-key="${k}" value="${c[k]}"><output>${c[k]}</output></label>`
- const timing=()=>`<div class="split">${['start','end'].map(k=>`<label>${k==='start'?'In':'Out'} (s)<input type="number" data-key="${k}" min="0" max="3600" step="0.01" value="${+c[k].toFixed(3)}"></label>`).join('')}</div>`
+ const timing=()=>`<div class="split">${['start','end'].map(k=>`<label>${k==='start'?'In':'Out'} (s)<input type="number" data-key="${k}" min="0" max="86400" step="0.01" value="${+c[k].toFixed(3)}"></label>`).join('')}</div>`
  if(c?.nest){
   root.innerHTML=group('<b>'+esc(c.name)+'</b> · '+c.nest.length+' shots'+row(btn('expandNest','Expand sequence')+btn('delete','Remove')))
   return
@@ -421,7 +424,7 @@ function inspect(){
  let val=el.type==='number'||el.type==='range'?Number(el.value):el.value
  if(['start','end'].includes(k)){
  const a=k==='start'?val:c.start,b=k==='end'?val:c.end
- if(!Number.isFinite(val)||b-a<.032||a<0||b>3600||doc[lane].some(d=>c!==d&&d.end>a&&d.start<b)){toast('Use a free time range on the track.');el.value=c[k];return}
+ if(!Number.isFinite(val)||b-a<1/seqFPS()-1e-6||a<0||b>86400||doc[lane].some(d=>c!==d&&d.end>a&&d.start<b)){toast('Use a free time range on the track.');el.value=c[k];return}
  }
  if(!changed){mark();changed=true}
  c[k]=val
@@ -442,10 +445,10 @@ function inspect(){
 function add(t,n){
  if(doc.locked[t])return toast('Unlock the track first.')
  stop()
- let start=t==='video'?doc.video.reduce((a,c)=>Math.max(a,c.end),0):Math.floor(time*30)/30
+ let start=t==='video'?doc.video.reduce((a,c)=>Math.max(a,c.end),0):Math.floor(time*seqFPS())/seqFPS()
  for(const x of [...doc[t]].sort((a,b)=>a.start-b.start))if(x.start<=start&&x.end>start)start=x.end
  const end=Math.min(start+(t==='video'?assets.get(n).length:3),...doc[t].filter(c=>c.start>start).map(c=>c.start))
- if(end-start<.05||end>3600)return toast('Choose another position.')
+ if(end-start<.05||end>86400)return toast('Choose another position.')
  mark();const c=t==='video'?shot(n,start,end):base(t==='sub'?'Caption':'New title',start,end,t==='sub')
  doc[t].push(c);doc[t].sort((a,b)=>a.start-b.start);choose(t,doc[t].indexOf(c))
 }
@@ -482,7 +485,7 @@ function showExport(){
  if([...assets.values()].some(a=>a.offline))return toast('Link offline media before exporting.')
  stop()
  const types=codecs()
- const presets=[['frame','PNG still'],['srt','SubRip captions'],['json','Cinenvo web project'],['fcpxml','Final Cut Pro XML 1.7'],['edl','CMX 3600 EDL'],['otio','OpenTimelineIO']]
+ const presets=[['frame','PNG still'],['srt','SubRip captions'],['json','Cinenvo web project'],['fcpxml','Final Cut Pro XML 1.7'],['edl','CMX 86400 EDL'],['otio','OpenTimelineIO']]
  if(types.some(t=>t.includes('webm')))presets.unshift(['webm','WebM video'])
  if(window.studioDesktop)presets.unshift(['mp4','MP4 · H.264 / AAC'])
  if(!presets.some(([k])=>k===setupFormat))setupFormat='frame'
@@ -491,8 +494,8 @@ function showExport(){
  <div class="row meta"><span>${esc(projectLabel())}</span><i class="grow"></i><span>${tc(time)}</span></div></div>
  <div class="settings"><label>Filename<input id="fileLabel" value="${esc(projectLabel())}" maxlength="70"></label>
  <label>Format<select id="fileFormat">${presets.map(([k,v])=>'<option value="'+k+'" '+(k===setupFormat?'selected':'')+'>'+v+'</option>').join('')}</select></label>
- <label id="exchangeRate" hidden>Timeline fps<select id="timebase">${Object.keys(exchangeRates).sort((a,b)=>a-b).map(f=>'<option '+(f==='30'?'selected':'')+'>'+f+'</option>').join('')}</select></label>
- <label id="dimensions">Size<select id="resolution"><option value="720">HD · 720p</option><option selected value="1080">Full HD · 1080p</option><option value="2160">Ultra HD · 4K</option></select></label>
+ <label id="exchangeRate" hidden>Timeline fps<select id="timebase">${Object.keys(exchangeRates).sort((a,b)=>a-b).map(f=>'<option '+(f===(doc.rateLabel||'30')?'selected':'')+'>'+f+'</option>').join('')}</select></label>
+ <label id="dimensions">Size<select id="resolution"><option selected value="-1">Match sequence</option><option value="720">HD · 720p</option><option value="1080">Full HD · 1080p</option><option value="2160">Ultra HD · 4K</option></select></label>
  <label id="engine">Encoder<select id="acceleration"><option value="auto">Auto · hardware first</option><option value="cpu">Software · x264</option></select></label>
  <label id="rate">Quality<select id="bitrate"><option value="50">50 Mbps</option><option value="25">25 Mbps</option><option selected value="12">High · 12 Mbps</option><option value="6">Standard · 6 Mbps</option><option value="3">Draft · 3 Mbps</option></select></label>
  <p id="summary"></p><button class="mini" id="addJob">Add to queue</button></div></div>
@@ -519,7 +522,7 @@ function showExport(){
   }catch(e){$('#summary').textContent=e.message;$('#addJob').disabled=true}
   return
  }
- $('#summary').textContent=video?size+' · 30 fps · '+tc(setupFormat==='mp4'?Math.ceil(contentLength()*30-1e-7)/30:duration())+(muted?' · Muted':' · Stereo'):setupFormat==='frame'?size+' · Current frame':setupFormat==='srt'?doc.sub.length+' caption cues':'Edit settings and media filenames'
+ $('#summary').textContent=video?size+' · '+(doc.rateLabel||30)+' fps · '+tc(setupFormat==='mp4'?Math.ceil(contentLength()*seqFPS()-1e-7)/seqFPS():duration())+(muted?' · Muted':' · Stereo'):setupFormat==='frame'?size+' · Current frame':setupFormat==='srt'?doc.sub.length+' caption cues':'Edit settings and media filenames'
  $('#addJob').disabled=setupFormat==='srt'&&!doc.sub.length
  }
  $('#resolution').onchange=()=>{$('#bitrate').value=+$('#resolution').value===2160?'50':'12';info()};$('#timebase').onchange=info;$('#fileFormat').onchange=info;info()
@@ -606,7 +609,7 @@ async function captureJob(job,cancelled){
  if(cancelled())return null
  const type=codecs().find(t=>t.includes(job.kind))
  if(!type)throw Error('Video encoder unavailable')
- const stream=canvas.captureStream(30),parts=[]
+ const stream=canvas.captureStream(seqFPS()),parts=[]
  stream.addTrack(bus.stream.getAudioTracks()[0])
  try{
  recording=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:job.rate*1000000})
@@ -643,12 +646,12 @@ function action(d,data={}){
  case 'nest':return nestShots()
  case 'expandNest':return expandNest()
  case 'ripple':return syncRipple?syncDelete():removeShot(true)
- case 'insert':case 'overwrite':{const name=data.source||!assets.get(selectedAsset)?.v?sourceName:selectedAsset;if(!routing.picture)return toast('Patch a video destination first.');return placeVideo(name,routing.picture,Math.round(time*30)/30,d,sourceRange(name))}
+ case 'insert':case 'overwrite':{const name=data.source||!assets.get(selectedAsset)?.v?sourceName:selectedAsset;if(!routing.picture)return toast('Patch a video destination first.');return placeVideo(name,routing.picture,Math.round(time*seqFPS())/seqFPS(),d,sourceRange(name))}
  case 'trimback':case 'trimnext':return trimShot(d==='trimnext'?1:-1)
  case 'undo':return restore(undo,redo)
  case 'redo':return restore(redo,undo)
  case 'play':return play()
- case 'begin':case 'end':case 'prev':case 'next':stop();return seek(d==='begin'?0:d==='end'?duration():time+(d==='prev'?-1:1)/30)
+ case 'begin':case 'end':case 'prev':case 'next':stop();return seek(d==='begin'?0:d==='end'?duration():time+(d==='prev'?-1:1)/seqFPS())
  case 'full':document.body.classList.toggle('expanded');return
  case 'mute':muted=!muted;sync(true);break
  case 'guides':guides=!guides;break
@@ -662,18 +665,18 @@ function action(d,data={}){
  case 'delete':if(isVideo(lane)||c.link)return commitRows({[lane]:doc[lane].filter(x=>x!==c)},lane,null,c.start);mark();doc[lane].splice(idx,1);idx=0;seek(time);break
  case 'pointer':return toast('Drag a clip over another to reorder, or into a gap to move. Shift disables snapping.')
  case 'lock':case 'output':{const a=d==='lock'?'locked':'off';mark();doc[a][k]=!doc[a][k];sync(true);break}
- case 'in':case 'out':zoom=clamp(zoom+(d==='in'?.5:-.5),1,5);$('#zoom').value=zoom;break
+ case 'in':case 'out':return zoomSequence(zoom+(d==='in'?.5:-.5))
  case 'cut':{
  const dest=videoTarget(),v=at(dest)
  if(v?.link){
   try{
-   const p=Math.round(time*30)/30,next=planRows(splitLinked(dest,p))
+   const p=Math.round(time*seqFPS())/seqFPS(),next=planRows(splitLinked(dest,p))
    stop();mark();doc=next;choose(dest,doc[dest].findIndex(x=>x.start===p),false)
   }catch(e){toast(e.message)}
   return
  }
- if(!v||time-v.start<.04||v.end-time<.04||doc.locked[dest])return toast('Move inside an unlocked video clip.')
- mark();const i=doc[dest].indexOf(v),p=Math.round(time*30)/30
+ if(!v||time-v.start<1/seqFPS()-1e-6||v.end-time<1/seqFPS()-1e-6||doc.locked[dest])return toast('Move inside an unlocked video clip.')
+ mark();const i=doc[dest].indexOf(v),p=Math.round(time*seqFPS())/seqFPS()
  const second=fragment(v,p,v.end)
  if(v.fx){const left=fragment(v,v.start,p);v.fx=left.fx;if(v.otherMasks)v.otherMasks=left.otherMasks}
  doc[dest].splice(i+1,0,second);v.end=p;return choose(dest,i+1,false)}
@@ -733,8 +736,8 @@ function insertPosition(e){
  const rect=$('#lanes').getBoundingClientRect()
  const point=clamp((e.clientX-rect.left)/rect.width*duration(),0,duration())
  const hit=doc[binTrack(e)].find(c=>point>=c.start&&point<c.end)
- if($('#editkind').value==='overwrite')return Math.round(point*30)/30
- return hit?(point<(hit.start+hit.end)/2?hit.start:hit.end):Math.round(point*30)/30
+ if($('#editkind').value==='overwrite')return Math.round(point*seqFPS())/seqFPS()
+ return hit?(point<(hit.start+hit.end)/2?hit.start:hit.end):Math.round(point*seqFPS())/seqFPS()
 }
 $('#lanes').ondragover=e=>{
  if(!draggedAsset)return
@@ -779,7 +782,7 @@ canvas.onclick=e=>{
 dialog.oncancel=e=>{if(delivering){e.preventDefault();stopJob?.()}}
 $('#find').oninput=bin
 $('#zoom').oninput=e=>{zoom=+e.target.value;timeline()}
-function scrub(e,defer=false){const r=$('#lanes').getBoundingClientRect();if(r.width)(defer?scheduleScrub:seek)(Math.round((e.clientX-r.left)/r.width*duration()*30)/30)}
+function scrub(e,defer=false){const r=$('#lanes').getBoundingClientRect();if(r.width)(defer?scheduleScrub:seek)(Math.round((e.clientX-r.left)/r.width*duration()*seqFPS())/seqFPS())}
 const surface=$('#lanes')
 let drag=null
 function destination(g,e){
@@ -807,15 +810,15 @@ function rawPlan(g,e){
  if(!target||doc.locked[target.dataset.lane])return
  const bounds=target.getBoundingClientRect()
  if(e.clientY<bounds.top-14||e.clientY>bounds.bottom+14||e.clientX<rect.left-12||e.clientX>rect.right+12)return
- let start=Math.max(0,Math.round((point-g.grab)*30)/30)
+ let start=Math.max(0,Math.round((point-g.grab)*seqFPS())/seqFPS())
  const dest=target.dataset.lane
  if(snapping&&!e.shiftKey)start=snapFrame(start,scale,clip,len)
  if(dest!==row){
    if(Math.abs(e.clientX-g.x)<5)start=clip.start
 
    
-   if(!Number.isFinite(start))start=Math.max(0,Math.round((point-g.grab)*30)/30)
-   if(start+len>3600||doc[dest].some(c=>start<c.end-1e-6&&start+len>c.start+1e-6))return
+   if(!Number.isFinite(start))start=Math.max(0,Math.round((point-g.grab)*seqFPS())/seqFPS())
+   if(start+len>86400||doc[dest].some(c=>start<c.end-1e-6&&start+len>c.start+1e-6))return
    const moving={...clip,start,end:start+len}
    return {dest,moving,result:[...doc[dest],moving].sort((a,b)=>a.start-b.start),changed:[{c:moving,i:g.i}],verb:'Move to '+trackName(dest)}
  }
@@ -833,7 +836,7 @@ function rawPlan(g,e){
      result[j].start+=shift;result[j].end+=shift
    }
  }
- if(start+len>3600||Math.abs(start-clip.start)<1e-6)return
+ if(start+len>86400||Math.abs(start-clip.start)<1e-6)return
  moving.start=start;moving.end=start+len
  const changed=result.map((c,i)=>({c,i})).filter(({c,i})=>list[i].start!==c.start)
  result.sort((a,b)=>a.start-b.start)
@@ -980,20 +983,21 @@ $('#srt').onchange=async e=>{
  const stamp=s=>{const [h,m,t,ms]=s.split(/[:,.]/).map(Number);if(m>=60||t>=60)throw Error();return h*3600+m*60+t+ms/1000}
  const sub=text.trim().replace(/\r/g,'').split(/\n\s*\n/).map(block=>{
  const m=block.match(/^(?:\d+\n)?(\d+:\d\d:\d\d[,.]\d{3})\s+-->\s+(\d+:\d\d:\d\d[,.]\d{3})\n([\s\S]+)$/)
- if(!m||stamp(m[1])>=stamp(m[2])||stamp(m[2])>3600)throw Error()
+ if(!m||stamp(m[1])>=stamp(m[2])||stamp(m[2])>86400)throw Error()
  return base(m[3],stamp(m[1]),stamp(m[2]),true)})
  if(doc.locked.sub)return toast('Unlock captions first.')
  mark();doc.sub=sub;choose('sub',0)
- }catch{toast('Check the SRT cue text and timing (maximum one hour).')}
+ }catch{toast('Check the SRT cue text and timing (maximum 24 hours).')}
 }
 $('#json').onchange=async e=>{
  const file=e.target.files[0];e.target.value=''
  if(file)await loadProject(file)
 }
 function validateProject(d){
- if(d.markers!==undefined&&(!Array.isArray(d.markers)||!d.markers.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.start)&&Number.isFinite(m.end)&&m.start>=0&&m.end>=m.start&&m.end<=3600)))throw Error('Invalid sequence markers.')
+ checkFormat(d)
+ if(d.markers!==undefined&&(!Array.isArray(d.markers)||!d.markers.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.start)&&Number.isFinite(m.end)&&m.start>=0&&m.end>=m.start&&m.end<=86400)))throw Error('Invalid sequence markers.')
  if(d.upper===undefined)d.upper=[]
- if(!d.off||!d.locked||!['video','upper','a','b'].every(t=>Array.isArray(d[t]))||!tracksOf(d).every(t=>Array.isArray(d[t])&&d[t].every(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&c.start>=0&&c.end<=3600&&
+ if(!d.off||!d.locked||!['video','upper','a','b'].every(t=>Array.isArray(d[t]))||!tracksOf(d).every(t=>Array.isArray(d[t])&&d[t].every(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&c.start>=0&&c.end<=86400&&
  (isVideo(t)?assets.get(c.file)?.v&&['scale','brightness','contrast','saturation','offset'].every(k=>Number.isFinite(c[k])):t.length===1?assets.get(c.file)?.audio&&Number.isFinite(c.level):typeof c.text==='string'&&/^#[0-9a-f]{6}$/i.test(c.color)&&['y','size','tracking'].every(k=>Number.isFinite(c[k]))))))throw Error('Check project timing and reimport any missing media.')
  validateGraphics(d);validateSequence(d);checkMix(d);pairs(d);for(const t of pictureRows(d)){d[t].forEach(validateStack);validateMasks(d[t])}
 }

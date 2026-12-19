@@ -143,8 +143,8 @@ function showMixer(){
  root.querySelectorAll('.measure button').forEach((b,i)=>b.onclick=async()=>{
   if(analyzingMix)return toast("Analysis already running")
   if(delivering||recording||muted)return toast('Unmute and finish recording or exporting first.')
-  const frames=Math.ceil(contentLength()*30)
-  if(frames<12||frames>18000)return toast('Analyze a sequence from 0.4 seconds to 10 minutes.')
+  const frames=Math.ceil(contentLength()*seqFPS())
+  if(frames<.4*seqFPS()||frames>600*seqFPS())return toast('Analyze a sequence from 0.4 seconds to 10 minutes.')
   stop()
   const original=doc,state=JSON.stringify(doc),goal=+target.value
   const stale=()=>doc!==original||!status.isConnected||delivering||recording||muted||state!==JSON.stringify(doc)

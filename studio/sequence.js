@@ -4,7 +4,7 @@ const closeTime=(a,b)=>Math.abs(a-b)<1e-6
 function splitLinked(t,point){
  const c=at(t),group=pairs(doc).get(c.link),rows={},id=crypto.randomUUID()
  for(const {t:row,c:clip} of group){
-  if(doc.locked[row]||point-clip.start<1/30-1e-6||clip.end-point<1/30-1e-6)throw Error('Cut inside both unlocked linked clips.')
+  if(doc.locked[row]||point-clip.start<1/seqFPS()-1e-6||clip.end-point<1/seqFPS()-1e-6)throw Error('Cut inside both unlocked linked clips.')
   const right={...fragment(clip,point,clip.end),link:id}
   rows[row]=doc[row].flatMap(x=>x===clip?[fragment(clip,clip.start,point),right]:[x])
  }
@@ -68,7 +68,7 @@ function rippleRows(a,b,gap=0,primary=null){
  }
  const next=planRows(rows)
  if(doc.adjustments)next.adjustments=transform(doc.adjustments,false)
- if(tracksOf(next).some(t=>next[t].some(c=>c.end>3600+1e-6)))throw Error('Sequence exceeds one hour.')
+ if(tracksOf(next).some(t=>next[t].some(c=>c.end>86400+1e-6)))throw Error('Sequence exceeds 24 hours.')
  return next
 }
 function syncDelete(){
@@ -143,7 +143,7 @@ function validateSequence(d){
 }
 const layerFields={brightness:[0,200],contrast:[0,200],saturation:[0,200],opacity:[0,100]}
 function validLayer(l){
- return Number.isFinite(l.start)&&Number.isFinite(l.end)&&l.start>=0&&l.start<l.end&&l.end<=3600&&Object.entries(layerFields).every(([k,[a,b]])=>Number.isFinite(l[k])&&l[k]>=a&&l[k]<=b)
+ return Number.isFinite(l.start)&&Number.isFinite(l.end)&&l.start>=0&&l.start<l.end&&l.end<=86400&&Object.entries(layerFields).every(([k,[a,b]])=>Number.isFinite(l[k])&&l[k]>=a&&l[k]<=b)
 }
 let layerPreview=null
 const layerCopy=document.createElement('canvas')
@@ -164,7 +164,7 @@ function layerPanel(index=-1){
  const layers=doc.adjustments||[]
  const l=layers[index]||{start:0,end:duration(),brightness:100,contrast:100,saturation:100,opacity:100}
  const fields=Object.entries(layerFields).map(([k,[lo,hi]])=>'<label>'+k+'<input type="range" id="adj-'+k+'" min="'+lo+'" max="'+hi+'" value="'+l[k]+'"><output>'+l[k]+'%</output></label>').join('')
- popup('Adjustment layers','<div id="adjust"><select id="layerIndex"><option value="-1">New adjustment</option>'+layers.map((x,i)=>'<option value="'+i+'">Layer '+(i+1)+' · '+tc(x.start)+' – '+tc(x.end)+(x.disabled?' · Off':'')+'</option>').join('')+'</select><div class="row">'+['start','end'].map(k=>'<label>'+k+' (s)<input type="number" min="0" max="3600" step="0.033333" id="adj-'+k+'" value="'+l[k]+'"></label>').join('')+'</div>'+fields+'<label><input type="checkbox" id="adj-off" '+(l.disabled?'checked':'')+'> Bypass</label><div class="row"><button class="primary" id="applyLayer">'+(index<0?'Add layer':'Apply changes')+'</button>'+(index<0?'':'<button class="mini" id="removeLayer">Delete</button>')+'</div></div>')
+ popup('Adjustment layers','<div id="adjust"><select id="layerIndex"><option value="-1">New adjustment</option>'+layers.map((x,i)=>'<option value="'+i+'">Layer '+(i+1)+' · '+tc(x.start)+' – '+tc(x.end)+(x.disabled?' · Off':'')+'</option>').join('')+'</select><div class="row">'+['start','end'].map(k=>'<label>'+k+' (s)<input type="number" min="0" max="86400" step="0.033333" id="adj-'+k+'" value="'+l[k]+'"></label>').join('')+'</div>'+fields+'<label><input type="checkbox" id="adj-off" '+(l.disabled?'checked':'')+'> Bypass</label><div class="row"><button class="primary" id="applyLayer">'+(index<0?'Add layer':'Apply changes')+'</button>'+(index<0?'':'<button class="mini" id="removeLayer">Delete</button>')+'</div></div>')
  $('#layerIndex').value=index
  $('#layerIndex').onchange=e=>layerPanel(+e.target.value)
  const values=()=>Object.fromEntries(['start','end',...Object.keys(layerFields)].map(k=>[k,+$('#adj-'+k).value]))

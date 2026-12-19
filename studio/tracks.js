@@ -63,14 +63,14 @@ function installTrimTools(){
 }
 function precisionPlan(g,e){
  const {row,i,clip,tool}=g,list=doc[row],head=g.edge==='in'
- const delta=g.frames!==undefined?g.frames/30:Math.round((e.clientX-g.x)*duration()/surface.clientWidth*30)/30
+ const delta=g.frames!==undefined?g.frames/seqFPS():Math.round((e.clientX-g.x)*duration()/surface.clientWidth*seqFPS())/seqFPS()
  if(!delta)return {blocked:'No frame change'}
  if(list[i]!==clip||doc.locked[row]||!editRows().includes(row))return {blocked:'Choose unlocked video or audio'}
  const result=list.slice(),changed=[]
  function update(j,c){
   const old=list[j]
 
-  if(c.end-c.start<1/30-1e-6)throw Error('Keep at least one frame')
+  if(c.end-c.start<1/seqFPS()-1e-6)throw Error('Keep at least one frame')
   result[j]=c;changed.push({c,i:j})
  }
  function bounds(j,a,b){
@@ -110,6 +110,6 @@ function precisionPlan(g,e){
    }else bounds(i,clip.start,clip.end+d)
    for(let j=i+1;j<list.length;j++)shift(j,d)
   }
-  return {next:precisionRows(g,result),result,moving:result[i],changed,verb:tool+' '+(delta>0?'+':'')+Math.round(delta*30)+'f'}
+  return {next:precisionRows(g,result),result,moving:result[i],changed,verb:tool+' '+(delta>0?'+':'')+Math.round(delta*seqFPS())+'f'}
  }catch(err){return {blocked:err.message}}
 }

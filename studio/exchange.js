@@ -1,6 +1,6 @@
 'use strict'
 // The browser knows media filenames only. Resolve them locally during conform.
-const exchangeRates={'23.976':[24000,1001],'24':[24,1],'25':[25,1],'29.97':[30000,1001],'30':[30,1],'50':[50,1],'59.94':[60000,1001],'60':[60,1]}
+const exchangeRates={48:[48,1],100:[100,1],120:[120,1],'23.976':[24000,1001],'24':[24,1],'25':[25,1],'29.97':[30000,1001],'30':[30,1],'50':[50,1],'59.94':[60000,1001],'60':[60,1]}
 function handoff(project,format,title,label='30'){
  if(format==='edl')label='30'
  const [num,den]=exchangeRates[label],rate=num/den,base=Math.round(rate)

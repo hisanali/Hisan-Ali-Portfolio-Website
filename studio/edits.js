@@ -27,7 +27,7 @@ function planRows(rows){
  for(const t of editRows())if(next[t]!==doc[t]){
   if(doc.locked[t])throw Error('Unlock the track first.')
   next[t]=[...next[t]].sort((a,b)=>a.start-b.start)
-  if(next[t].some((c,i)=>c.start<0||c.end>3600||c.end<=c.start||i&&c.start<next[t][i-1].end-1e-6))
+  if(next[t].some((c,i)=>c.start<0||c.end>86400||c.end<=c.start||i&&c.start<next[t][i-1].end-1e-6))
    throw Error('No room for this edit. Check linked clips and timeline limits.')
  }
  pairs(next)

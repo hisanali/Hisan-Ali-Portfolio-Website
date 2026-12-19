@@ -1,7 +1,13 @@
-const renderSize=(p,vertical)=>vertical?[p,p*16/9]:[p*16/9,p]
+function renderSize(p,vertical){
+ const [w,h]=frameShape()
+ if(p===-1)return [w,h]
+ const short=Math.min(p,Math.floor(4096*Math.min(w,h)/Math.max(w,h)/2)*2)
+ const long=Math.round(short*Math.max(w,h)/Math.min(w,h)/2)*2
+ return vertical?[short,long]:[long,short]
+}
 let outputSize=0
 async function mixOffline(frames,cancelled,preCeiling=false){
- const samples=frames*1600,pcm=new Float32Array(samples*2)
+ const samples=Math.round(frames*48000/seqFPS()),pcm=new Float32Array(samples*2)
  if(muted)return pcm
  const context=new OfflineAudioContext(2,samples,48000),cache=new Map(),rows=[]
  const graph=makeConsole(context,[context.destination],false,preCeiling)
@@ -38,7 +44,7 @@ async function mixOffline(frames,cancelled,preCeiling=false){
  }
  if(!rows.length&&!plan.sounds.length)return pcm
  for(let f=0;f<frames;f++){
-  const t=f/30,live=rows.filter(({clip:c})=>c.start<=t&&c.end>t)
+  const t=f/seqFPS(),live=rows.filter(({clip:c})=>c.start<=t&&c.end>t)
   for(const r of live){
    const {clip:c,audio,m}=r
    r.level=fadeGain(c,t,m)*c.level/100
@@ -59,12 +65,12 @@ async function mixOffline(frames,cancelled,preCeiling=false){
  return pcm
 }
 async function exportFrames(job,cancelled){
- const frames=Math.ceil(contentLength()*30-1e-7)
+ const frames=Math.ceil(contentLength()*seqFPS()-1e-7)
  if(!frames)throw Error('Add a clip before exporting.')
- if(frames>18000)throw Error('MP4 supports up to 10 minutes per export. Choose WebM for longer edits.')
+ if(frames>600*seqFPS()+1)throw Error('MP4 supports up to 10 minutes per export. Choose WebM for longer edits.')
  const [width,height]=renderSize(job.size,doc.portrait)
  const api=window.studioDesktop
- const codec=await api.start({width,height,frames,rate:job.rate,auto:job.auto,name:job.filename.slice(0,-4)})
+ const codec=await api.start({fps:doc.rateLabel||"30",width,height,frames,rate:job.rate,auto:job.auto,name:job.filename.slice(0,-4)})
  if(!codec)throw Error('Save cancelled')
  try{
   $('#modal p').textContent=job.filename+' · '+codec+' · Mixing audio'
@@ -73,7 +79,7 @@ async function exportFrames(job,cancelled){
   let pending=Promise.resolve(),writeError
   for(let f=0;f<frames;f++){
    if(cancelled())throw Error('Cancelled')
-   time=f/30
+   time=f/seqFPS()
    const lane=outputTrack(),c=activeShot(lane)
    if(c&&!doc.off[lane]){
     const v=assets.get(c.file).v
@@ -86,7 +92,7 @@ async function exportFrames(job,cancelled){
     }
     await wait(()=>v.readyState>=1)
     const raw=sourceAt(c,time-c.start)
-    const target=retimed(c)?clamp(raw,0,Math.max(0,v.duration-1/30)):raw%v.duration
+    const target=retimed(c)?clamp(raw,0,Math.max(0,v.duration-1/seqFPS())):raw%v.duration
     // Seek inside the sample so frame-boundary rounding matches screen inserts.
     v.currentTime=Math.min(target+.0001,Math.max(0,v.duration-.0001))
     syncTail(true)

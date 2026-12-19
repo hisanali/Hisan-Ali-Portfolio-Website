@@ -474,3 +474,15 @@ button[data-direction="forward"]:not(:empty)::after{margin-left:4px}
 @media(pointer:coarse){#commands button,#cmdList button{height:38px}#cmdList{max-height:calc(100dvh - 50px)}}
 #projectRows{max-height:50vh;overflow:auto;margin:10px 0}
 #projectRows button{width:100%;justify-content:flex-start;margin:3px 0;overflow-wrap:anywhere;height:auto;min-height:32px}
+#sequenceFormat{width:min(460px,78vw);font-size:13px}
+#sequenceFormat fieldset{border:1px solid #474747;margin:12px 0;padding:10px 16px}
+#sequenceFormat legend{color:#eee;padding:0 6px;font-weight:600}
+#sequenceFormat label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:7px 0;color:#bbb}
+#sequenceFormat input{width:76px;color:#69b8ff}
+#sequenceFormat select{width:185px}
+#sequenceFormat p{color:#bbb;font-size:12px}
+#modal:has(#sequenceFormat){width:min(512px,96vw);max-height:94dvh;overflow:auto}
+#sequenceFormat{width:100%}
+#sequenceFormat fieldset{min-width:0}
+#sequenceFormat .row button{width:auto;margin:0;padding:7px 20px}
+#sequenceFormat select{width:210px;max-width:100%}

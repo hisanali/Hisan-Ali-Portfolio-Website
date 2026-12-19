@@ -5,7 +5,7 @@ function zoomSequence(next,anchor){
  const x=anchor??time/duration()*before*sc.clientWidth-sc.scrollLeft
  const pin=x>=0&&x<sc.clientWidth?x:sc.clientWidth/2
  const fraction=anchor==null?time/duration():(pin+sc.scrollLeft)/(before*sc.clientWidth)
- zoom=clamp(next,1,5)
+ zoom=clamp(next,1,+$('#zoom').max)
  $('#zoom').value=zoom
  timeline()
  sc.scrollLeft=fraction*zoom*sc.clientWidth-pin
