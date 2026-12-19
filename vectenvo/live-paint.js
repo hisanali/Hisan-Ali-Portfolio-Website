@@ -29,6 +29,29 @@ function paintIndex(items, bounds) {
 }
 // Each half-edge retains its original cubic controls. Angle ordering chooses
 // the next segment on a face, including where several curves meet.
+// With a common strictly monotone coordinate, both parameters must agree.
+// Ordered Bernstein coefficients on the other axis rule out interior hits,
+// even when two curves depart the junction with identical curvature.
+function separatedBranches(a,b) {
+  if (!a || !b || a === b) return false;
+  const p=a.values, q=b.values;
+  for (const reverse of [false,true]) for (const axis of [0,1]) {
+    const sign=Math.sign(p[6+axis]-p[axis]);
+    if (!sign) continue;
+    let above=false,below=false,matched=true;
+    for(let i=0;i<=6;i+=2){
+      const j=reverse ? 6-i : i;
+      if(p[i+axis]!==q[j+axis] || (i && (p[i+axis]-p[i-2+axis])*sign<0)){
+        matched=false;break;
+      }
+      const d=p[i+1-axis]-q[j+1-axis];
+      above ||= d>0;
+      below ||= d<0;
+    }
+    if(matched && above!==below) return true;
+  }
+  return false;
+}
 function paintNetwork(input, gap = 0) {
   const V = VectorCore,
     connections = [],
@@ -98,15 +121,39 @@ function paintNetwork(input, gap = 0) {
             cuts.get(loc.curve)?.push(loc.time);
         }
       }
+      // Tangencies are double roots and can be omitted when a path reverses.
+      if(i!==j) for(const [lines,curved] of [[a,b],[b,a]]){
+        for(const line of lines.curves){
+          if(!line.isStraight() || !line.length) continue;
+          const delta=line.point2.subtract(line.point1).normalize();
+          for(const c of curved.curves){
+            if(c.isStraight() || !line.bounds.intersects(c.bounds,1e-6)) continue;
+            const v=c.values;
+            const [h,k,l,m]=[0,2,4,6].map(n=>
+              (v[n+1]-line.point1.y)*delta.x-(v[n]-line.point1.x)*delta.y);
+            const A=m-h+3*(k-l), B=2*(h-2*k+l), C=k-h;
+            const disc=B*B-4*A*C;
+            if(disc<0) continue;
+            const times=Math.abs(A)<1e-12 ? [-C/B] :
+              [(-B+Math.sqrt(disc))/(2*A),(-B-Math.sqrt(disc))/(2*A)];
+            for(const t of times) if(t>0 && t<1){
+              const pt=c.getPointAtTime(t), u=line.getTimeOf(pt);
+              if(u!=null && pt.getDistance(line.getPointAtTime(u))<1e-7){
+                cuts.get(line).push(u);
+                cuts.get(c).push(t);
+              }
+            }
+          }
+        }
+      }
       for (const hit of a.getIntersections(b)) {
+        if (hit.time>0 && hit.time<1 && separatedBranches(hit.curve,hit.intersection?.curve)) continue;
         for (const loc of [hit, hit.intersection]) if (loc) cuts.get(loc.curve)?.push(loc.time);
       }
     }
   }
   function half(c, from, to) {
-    // Compare tangent branches at the same travel distance, independent of handle speed.
-    const direction = (c.getPointAt(Math.min(0.001,c.length/2)) || c.getPointAtTime(0.0001)).subtract(c.point1);
-    const h = { from, to, c, angle: direction.angle };
+    const h = { from, to, c };
     from.out.push(h);
     return h;
   }
@@ -132,7 +179,17 @@ function paintNetwork(input, gap = 0) {
         }
       }
     }
-  for (const v of vertices.values()) v.out.sort((a, b) => a.angle - b.angle);
+  for (const v of vertices.values()) {
+    if (v.out.length<3) continue;
+    // Probe equal arc lengths for all outgoing branches. A fixed microscopic
+    // probe rounds high-order tangent departures to the same angle.
+    const step=v.out.reduce((r,h)=>Math.min(r,h.c.length/32),Infinity);
+    for (const h of v.out) {
+      const point=h.c.getPointAt(step) || h.c.getPointAtTime(0.001);
+      h.angle=point.subtract(v.p).angle;
+    }
+    v.out.sort((a,b)=>a.angle-b.angle);
+  }
   function trace(list, closed) {
     const shape = new V.Path({ insert: false });
     shape.moveTo(list[0].from.p);
@@ -688,13 +745,22 @@ function liveClick(e, stroke) {
   }
   paintClick.time = e.timeStamp;
   if (++paintClick.count === 3) {
+    // The second click may have flooded across a differently filled face.
+    // Match the original paints and reverse only that incidental flood.
+    stroke.restoreFlood = [];
     regions.forEach(({ node }, i) => {
-      if (color(node) === paintClick.color) stroke.hit.add(i);
+      const prior = paintClick.flood?.get(node) ?? color(node);
+      if (prior === paintClick.color) stroke.hit.add(i);
+      else if (paintClick.flood?.has(node)) stroke.restoreFlood.push([node,attr,prior]);
     });
     paintClick = null;
     return;
   }
   floodParts(stroke.hit, group, edge, paintClick.color);
+  paintClick.flood = new Map([...stroke.hit].filter(i=>i!==index).map(i=>{
+    const n = regions[i].node;
+    return [n,color(n)];
+  }));
 }
 function floodParts(hit, group, edge, original) {
   const { adjacent, joined } = liveMap(group);

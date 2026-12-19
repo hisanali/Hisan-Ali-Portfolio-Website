@@ -93,6 +93,18 @@ const { chromium } = require('playwright'),
     assert.equal(await p.locator('#paper [data-isolated]').count(), 0);
     await key('Control+z');
     assert.equal(await count(), 3);
+    await fixture('flood');
+    await make();
+    await key('k');
+    await ink('#336699');
+    await p.mouse.click(...await at(400,220));
+    await ink('#cc7755');
+    await p.mouse.click(...await at(150,220),{clickCount:3});
+    assert.equal(await painted('#336699'),1);
+    assert.equal(await painted('#cc7755'),2);
+    await ink('#773399');
+    await p.mouse.dblclick(...await at(150,220));
+    assert.equal(await painted('#773399'),2);
     assert.deepEqual(errors, []);
     console.log(
       'Connected and same-color selection, marquee, Shift edge, options, isolation, boundary creation and undo passed',

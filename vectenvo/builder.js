@@ -271,7 +271,7 @@ buildView.onpointerup = (e) => {
     return;
   }
   liveClick(e, buildStroke);
-  const { hit, action } = buildStroke;
+  const { hit, action, restoreFlood } = buildStroke;
   cancelBuild();
   if (!hit.size || tool !== 'builder' || buildSources.some((n) => n.parentNode !== svg)) return;
   try {
@@ -297,6 +297,7 @@ buildView.onpointerup = (e) => {
       });
     }
     if (paintGroup()) {
+      for (const [n,attr,value] of restoreFlood || []) n.setAttribute(attr,value);
       for (const { node } of chosen) {
         node.setAttribute(edgeMode() ? 'stroke' : 'fill', action === 'Erase' ? 'none' : liveInk(node));
         if (edgeMode() && action !== 'Erase')
