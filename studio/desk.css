@@ -453,8 +453,8 @@ button[data-direction="forward"]:not(:empty)::after{margin-left:4px}
 #welcome button:focus-visible{outline:2px solid #92c8ff;outline-offset:-3px}
 #startStatus{font-size:13px;color:#bcbfc9;margin:6px 0 0;white-space:normal;overflow-wrap:anywhere}
 #startDemo{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;background:#18191c;color:white;min-width:0}
-.startFrame{flex:1;display:grid;place-items:center;background:linear-gradient(#0002,#02051666),url(media/Summit.jpg) center/cover;min-height:170px}
-.startFrame span{font-weight:700;font-size:clamp(24px,3vw,44px);letter-spacing:.3em;padding-left:.3em;text-shadow:0 2px 15px #0008}
+.startFrame{flex:1;display:grid;place-items:center;background:linear-gradient(#0002,#02051666),url(media/Horizon.jpg) center/cover;min-height:170px}
+.startFrame span{font-style:italic;font-weight:900;font-size:clamp(24px,3vw,44px);letter-spacing:.3em;padding-left:.3em;text-shadow:0 2px 15px #0008}
 .startCaption{font-size:16px;padding:20px 24px;letter-spacing:-.02em}
 #startDemo:hover .startCaption{background:#2c2d32}
 #assets .importFirst{grid-column:1/-1;min-height:70px;border:1px dashed #ffffff40;color:var(--blue);margin:6px}

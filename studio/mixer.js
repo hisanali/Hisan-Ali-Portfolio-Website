@@ -101,11 +101,11 @@ function mixSound(force,plan){
   r.hp.frequency.value=m.hp;r.comp.threshold.value=m.threshold;r.comp.ratio.value=m.ratio
   const f=fadeGain(c,time,m)*overlapGain(c,time)*c.level/100
   const db=readDb(r.input,r.samples)
-  active.push({t,r,m,f,db,trigger:db+20*Math.log10(f||.00001)})
+  active.push({t,r,m,f,db,source:c.duckSource||(t==='a'?'b':'a'),trigger:db+20*Math.log10(f||.00001)})
  }
- for(const {t,r,m,f,db} of active){
+ for(const {t,r,m,f,db,source} of active){
   const quiet=m.gate>-80&&db<m.gate
-  const duck=m.duck&&active.some(x=>x.t===(t==='a'?'b':'a')&&x.trigger>=m.trigger)
+  const duck=m.duck&&active.some(x=>x.t===source&&x.trigger>=m.trigger)
   const target=f*(quiet?.04:1)*(duck?10**(-m.duck/20):1)
   const gain=r.envelope.gain
   if(force||target!==r.target){

@@ -57,7 +57,7 @@ function beatPoints(c,includeEnd=false){
  const {bpm,anchor}=c.beats,step=60/bpm,origin=c.start+anchor-(c.offset||0),points=[]
  if(!Number.isFinite(origin)||Math.abs(origin)>1e7||!(bpm>=40&&bpm<=240))return []
  for(let i=Math.ceil((c.start-origin)/step-1e-6);;i++){
-  const p=Math.round((origin+i*step)*30)/30
+  const fps=typeof seqFPS==="function"?seqFPS():30,p=Math.round((origin+i*step)*fps)/fps
   if(includeEnd?p>c.end+1e-6:p>=c.end-1e-6)break
   if(p>=c.start-1e-6)points.push(p)
  }
@@ -79,24 +79,31 @@ function showBeats(len){
  }
  ruler.append(markers)
 }
-function rhythmPlan(source,points,stride){
+function rhythmPlan(source,points,stride,styled=false,fps=30){
  const result=[]
  let i=0
  for(const c of source){
-  if(i+stride>=points.length)break
-  const start=points[i],end=points[i+stride]
+  if(!stride)stride=-1
+  const count=stride<0?[4,2,1,1,2,2,4][result.length%7]:stride
+  if(i+count>=points.length)break
+  const start=points[i],end=points[i+count]
   if(c.nest||c.end-c.start<end-start-1e-6)continue
   const copy=structuredClone(c)
   for(const key of ['link','transition','alignment','frames','cutTrack','cutFade','cutSound','cutDb','cutPower','cutAngle','cutCurve','cutBlur','trackMatte'])delete copy[key]
+  const prev=result.at(-1)
+  if(styled&&prev){
+   const frames=Math.floor(fps*Math.min((end-start)/count*.5,(end-start)*.5,(prev.end-prev.start)*.5)+1e-6)
+   if(frames>=2)Object.assign(copy,{transition:['Light sweep','Whip pan','Crash zoom'][result.length%3],alignment:'Center',frames:Math.min(24,frames)})
+  }
   result.push({...copy,start,end})
-  i+=stride
+  i+=count
  }
  return result
 }
 function beatPanel(root,c){
  const t=lane,box=document.createElement('div')
  box.className='group rhythm'
- box.innerHTML='<div class="row"><b>Music beats</b><i class="grow"></i><button class="mini" id="detectPulse">Detect beats</button></div><label>Tempo<input id="beatTempo" type="number" min="40" max="240" step="0.1" aria-label="Tempo in BPM"><span>BPM</span></label><div class="row"><button class="mini" id="alignBeat">Align to playhead</button><button class="mini" id="clearBeats">Clear</button></div><small id="beatStatus"></small><div class="row"><b>Rhythm edit</b><i class="grow"></i><select id="beatSource" aria-label="Source video track"></select><select id="stride" aria-label="Beats per shot"><option value="1">1 beat</option><option value="2" selected>2 beats</option><option value="4">4 beats</option><option value="8">8 beats</option></select></div><button class="mini" id="makeCut"></button><small id="beatNote"></small>'
+ box.innerHTML='<div class="row"><b>Music beats</b><i class="grow"></i><button class="mini" id="detectPulse">Detect beats</button></div><label>Tempo<input id="beatTempo" type="number" min="40" max="240" step="0.1" aria-label="Tempo in BPM"><span>BPM</span></label><div class="row"><button class="mini" id="alignBeat">Align to playhead</button><button class="mini" id="clearBeats">Clear</button></div><small id="beatStatus"></small><div class="row"><b>Rhythm edit</b><i class="grow"></i><select id="beatSource" aria-label="Source video track"></select><select id="stride" aria-label="Beats per shot"><option value="1">1 beat</option><option value="2" selected>2 beats</option><option value="4">4 beats</option><option value="8">8 beats</option><option value="-1">Build and release</option></select></div><label><input type="checkbox" id="beatTransitions"> Beat-timed transitions</label><label>Duck music under<select id="duckSource"></select></label><button class="mini" id="makeCut"></button><small id="beatNote"></small>'
  root.prepend(box)
  const get=id=>box.querySelector('#'+id),status=get('beatStatus'),tempo=get('beatTempo'),source=get('beatSource'),stride=get('stride'),make=get('makeCut')
  for(const row of pictureRows())if(doc[row].length)source.add(new Option(trackName(row),row))
@@ -104,7 +111,7 @@ function beatPanel(root,c){
  function plan(){
   const top=pictureIDs.findLastIndex(k=>doc[k]?.length)
   const dest=pictureIDs.find((k,i)=>i>top&&!doc[k]?.length&&!pictureRows().some(v=>doc[v].some(x=>x.trackMatte?.track===k))&&!doc.locked[k]&&!doc.off[k])
-  return {dest,clips:rhythmPlan(doc[source.value]||[],beatPoints(c,true),+stride.value)}
+  return {dest,clips:rhythmPlan(doc[source.value]||[],beatPoints(c,true),+stride.value,get('beatTransitions').checked,seqFPS())}
  }
  function refresh(){
   tempo.value=c.beats?.bpm??120
@@ -115,7 +122,7 @@ function beatPanel(root,c){
   const {dest,clips}=plan()
   make.disabled=!dest||clips.length<2
   make.textContent=dest?'Create '+clips.length+' shots on '+trackName(dest):'No free track above the edit'
-  get('beatNote').textContent='Copies shots in order as straight cuts. Skips short and nested clips.'
+  get('beatNote').textContent=(stride.value==='-1'?'4, 2, 1, 1, 2, 2, 4 beats. ':'')+'Skips short and nested shots. Keeps the original track.'
  }
  function save(beats){
   if(!available()||doc.locked[t])return
@@ -148,7 +155,20 @@ function beatPanel(root,c){
   save({bpm:c.beats?.bpm??120,anchor:(c.offset||0)+time-c.start})
  }
  get('clearBeats').onclick=()=>save(null)
- source.onchange=stride.onchange=refresh
+ const duck=get('duckSource')
+ duck.add(new Option('Off',''))
+ for(const k of soundRows())if(k!==t)duck.add(new Option(trackName(k),k))
+ duck.value=c.mixFX?.duck?(c.duckSource||(t==='a'?'b':'a')):''
+ duck.disabled=!!doc.locked[t]
+ duck.onchange=()=>{
+  if(!available()||doc.locked[t])return
+  mark()
+  if(duck.value)c.duckSource=duck.value
+  else delete c.duckSource
+  c.mixFX={...c.mixFX,duck:duck.value?(c.mixFX?.duck||9):0}
+  sync(true);inspect()
+ }
+ source.onchange=stride.onchange=get('beatTransitions').onchange=refresh
  make.onclick=()=>{
   if(!available())return
   const {dest,clips}=plan()

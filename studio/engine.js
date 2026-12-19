@@ -59,8 +59,8 @@ async function mixOffline(frames,cancelled,preCeiling=false,first=0,length=Math.
    r.db=10*Math.log10(sum/1024+1e-12)
   }
   for(const r of live){
-   const other=live.find(x=>x.lane===(r.lane==='a'?'b':'a'))
-   const duck=other&&other.db+20*Math.log10(other.level||.00001)>=r.m.trigger
+   const triggerLane=r.clip.duckSource||(r.lane==='a'?'b':'a')
+   const duck=live.some(x=>x.lane===triggerLane&&x.db+20*Math.log10(x.level||.00001)>=r.m.trigger)
    const target=r.level*(r.db<r.m.gate&&r.m.gate>-80?.04:1)*(duck?10**(-r.m.duck/20):1)
    r.gain.linearRampToValueAtTime(target,t-origin)
   }

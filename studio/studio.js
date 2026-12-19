@@ -9,14 +9,27 @@ $('#workspaces').innerHTML='<button data-do="import">Import</button><button data
 $$('[data-icon]').forEach(b=>{b.innerHTML=icon(b.dataset.icon)+b.innerHTML;if(b.title)b.setAttribute('aria-label',b.title)})
 let timer
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').style.display='block';timer=setTimeout(()=>$('#toast').style.display='',3000)}
-const assets=new Map(),samples=[],demoNames=['Summit','Inlet','Dusk','Peak']
+const assets=new Map(),samples=[],demoNames=['Horizon','Overdrive','Helix','Slipstream','Summit','Inlet','Dusk','Peak']
 
 const isVideo=t=>pictureIDs.includes(t)
 const outputTrack=programTrack
 const videoTarget=()=>isVideo(lane)?lane:outputTrack()
 const base=(text,start,end,caption=false)=>({text,start,end,size:caption?52:126,y:caption?85:54,tracking:caption?0:14,color:'#ffffff',font:'Helvetica Neue',align:'center',style:caption?'Subtitle':'Cinema',motion:caption?'None':'Rise'})
 const shot=(file,start,end,offset=0)=>({file,start,end,offset,brightness:100,saturation:100,contrast:100,scale:100})
-const demoProject=()=>({upper:[],title:[base('STRATA',0,4),base('Still waters',5,8),base('Afterglow',9,12),base('STRATA',16,20)],sub:[base('A collection of soundscapes',4,6.8,true),base('മലനിരകളുടെ സംഗീതം',8,11,true),base('أصوات الطبيعة',12,15,true)],video:['Summit','Inlet','Dusk','Inlet','Summit'].map((n,i)=>shot(n,i*4,i*4+4,i>2?2:0)),a:[{file:'Canopy',start:0,end:20,level:70}],b:[{file:'Celesta',start:0,end:20,level:64}],off:{},locked:{},portrait:false})
+const demoProject=()=>{
+ const marks=[0,4,6,8,9,10,12,16,18,19,20,22,24,28,32]
+ const angles=[0,1,2,3,1,0,2,3,2,1,0,2,3,0]
+ const video=angles.map((n,i)=>{
+  const c=shot(demoNames[n],marks[i]/2,marks[i+1]/2,(i%4)*.4)
+  if([1,3,6,7,10,12,13].includes(i)){
+   c.transition=({1:'Crash zoom',3:'Whip pan',6:'Light sweep',7:'Barrel roll',10:'Whip pan',12:'Crash zoom',13:'Light sweep'})[i]
+   Object.assign(c,{frames:8,alignment:'Center',cutTrack:'b',cutSound:i%2?'Air sweep':'Low hit',cutDb:-16})
+  }
+  return c
+ })
+ const title=[['PULSE',0,2,176],['AFTER DARK',5,6,80],['FULL SPEED',10,11,84],['PULSE',14,16,176]].map(([text,a,b,size])=>({...base(text,a,b),size,tracking:12,y:49,font:'Arial',motion:a===0?'None':'Rise'}))
+ return {upper:[],title,sub:[],video,a:[{file:'Pulse',offset:0,start:0,end:16,level:78,beats:{bpm:120,anchor:0}}],b:[],off:{},locked:{},portrait:false}
+}
 let doc={upper:[],video:[],a:[],b:[],title:[],sub:[],off:{},locked:{},portrait:false}
 let time=0,mode='edit',lane='video',idx=0,playing=false,muted=false,guides=false,zoom=innerWidth<520?2:1,startClock=0,recording=null,undo=[],redo=[],dirty=false,selectedAsset='',list=false
 const contentLength=()=>Math.max(0,...tracksOf().flatMap(t=>doc[t].map(c=>c.end)))
@@ -1112,12 +1125,13 @@ function validateProject(d){
  (isVideo(t)?assets.get(c.file)?.v&&['scale','brightness','contrast','saturation','offset'].every(k=>Number.isFinite(c[k])):t.length===1?assets.get(c.file)?.audio&&Number.isFinite(c.level):typeof c.text==='string'&&/^#[0-9a-f]{6}$/i.test(c.color)&&['y','size','tracking'].every(k=>Number.isFinite(c[k]))))))throw Error('Check project timing and reimport any missing media.')
  validateGraphics(d);validateSequence(d);checkMix(d);pairs(d);for(const t of pictureRows(d)){d[t].forEach(validateStack);validateMasks(d[t])}
 }
+waves.Pulse=[66, 63, 38, 46, 42, 34, 31, 24, 17, 15, 10, 6, 3, 4, 4, 37, 47, 37, 30, 24, 19, 18, 15, 12, 10, 8, 7, 6, 5, 5, 4, 77, 70, 54, 58, 50, 43, 33, 27, 23, 16, 11, 6, 3, 3, 3, 22, 46, 39, 32, 29, 23, 18, 15, 13, 11, 9, 8, 7, 6, 5, 4, 68, 64, 48, 47, 47, 39, 32, 26, 21, 16, 11, 6, 3, 2, 4, 4, 47, 43, 36, 27, 22, 18, 15, 13, 10, 10, 8, 7, 6, 5, 4, 76, 77, 71, 58, 57, 48, 38, 31, 23, 18, 13, 8, 6, 3, 3, 4, 43, 44, 36, 31, 25, 20, 16, 15, 12, 10, 8, 7, 6, 5, 4, 3, 73, 69, 57, 31, 37, 32, 24, 7, 16, 16, 13, 11, 8, 3, 3, 45, 44, 37, 31, 22, 20, 17, 15, 12, 10, 9, 7, 6, 5, 4, 3, 77, 71, 64, 38, 47, 43, 27, 12, 12, 14, 13, 12, 8, 5, 3, 16, 49, 38, 31, 27, 21, 17, 16, 13, 10, 9, 7, 6, 5, 4, 3, 72, 68, 56, 47, 36, 34, 28, 11, 9, 15, 14, 10, 10, 4, 4, 3, 45, 44, 30, 27, 23, 19, 16, 13, 12, 9, 8, 7, 6, 6, 5, 76, 78, 64, 58, 40, 47, 34, 21, 14, 17, 16, 17, 13, 11, 9, 8, 46, 42, 40, 33, 27, 25, 22, 21, 20, 18, 16, 19, 17, 15, 17, 18, 69, 63, 54, 41, 20, 11, 11, 12, 22, 17, 17, 13, 11, 9, 8, 40, 42, 38, 33, 25, 20, 17, 15, 23, 24, 18, 15, 12, 10, 8, 6, 76, 71, 61, 61, 43, 20, 13, 13, 20, 22, 18, 14, 11, 9, 8, 29, 47, 39, 35, 27, 24, 20, 16, 21, 24, 21, 16, 14, 11, 8, 7, 68, 62, 51, 53, 39, 15, 11, 10, 23, 21, 17, 14, 11, 10, 8, 7, 42, 42, 32, 25, 23, 19, 15, 12, 24, 21, 17, 14, 10, 9, 7, 74, 74, 75, 60, 56, 26, 13, 14, 18, 21, 18, 14, 14, 11, 8, 7, 49, 43, 33, 31, 25, 21, 17, 15, 24, 21, 18, 14, 12, 10, 8, 6, 71, 62, 49, 49, 28, 18, 25, 33, 33, 16, 19, 16, 13, 10, 6, 50, 44, 39, 30, 28, 21, 21, 15, 28, 25, 19, 16, 13, 9, 8, 7, 78, 70, 64, 51, 51, 18, 29, 28, 34, 18, 18, 18, 14, 11, 6, 15, 48, 41, 33, 26, 23, 20, 16, 27, 30, 19, 17, 13, 10, 9, 7, 72, 65, 54, 45, 43, 26, 19, 25, 34, 26, 18, 18, 14, 10, 7, 7, 48, 43, 37, 28, 23, 20, 16, 17, 32, 24, 17, 14, 11, 10, 9, 74, 79, 64, 48, 53, 39, 24, 30, 34, 25, 18, 20, 21, 15, 11, 11, 50, 42, 38, 34, 28, 30, 26, 25, 35, 33, 25, 22, 21, 19, 19, 21, 66, 64, 38, 48, 43, 34, 30, 26, 30, 23, 17, 12, 7, 7, 7, 38, 47, 38, 29, 24, 19, 19, 15, 26, 23, 19, 16, 12, 10, 9, 7, 78, 71, 52, 57, 48, 46, 32, 27, 31, 28, 21, 13, 10, 7, 6, 18, 45, 38, 33, 27, 23, 18, 15, 23, 24, 19, 15, 12, 11, 9, 7, 68, 65, 49, 46, 48, 40, 33, 27, 30, 27, 21, 14, 9, 7, 7, 6, 48, 45, 34, 29, 23, 18, 15, 13, 26, 23, 16, 14, 11, 9, 8, 73, 78, 73, 56, 59, 47, 37, 31, 26, 31, 24, 15, 11, 9, 7, 6, 46, 43, 37, 30, 25, 21, 17, 14, 24, 23, 18, 14, 12, 10, 8, 6, 73, 70, 58, 30, 38, 33, 25, 8, 27, 25, 20, 18, 13, 8, 6, 41, 43, 36, 30, 23, 19, 17, 15, 25, 23, 20, 14, 12, 11, 9, 7, 77, 68, 61, 41, 47, 42, 26, 12, 23, 26, 20, 20, 12, 9, 6, 18, 47, 40, 31, 28, 22, 18, 16, 21, 23, 18, 14, 11, 10, 8, 6, 72, 67, 55, 46, 36, 35, 28, 12, 24, 25, 24, 18, 15, 9, 8, 5, 41, 42, 31, 26, 23, 18, 15, 14, 25, 20, 17, 13, 12, 10, 9, 75, 77, 65, 56, 40, 48, 32, 20, 21, 27, 24, 24, 19, 15, 11, 10, 47, 47, 39, 33, 28, 26, 22, 19, 28, 26, 23, 20, 23, 16, 17, 19, 71, 61, 53, 37, 34, 35, 31, 17, 12, 13, 12, 8, 4, 7, 6, 40, 42, 36, 30, 25, 21, 17, 14, 12, 10, 9, 7, 6, 5, 4, 3, 76, 68, 65, 50, 45, 41, 33, 20, 13, 15, 14, 10, 4, 7, 6, 25, 42, 38, 29, 25, 21, 18, 14, 12, 10, 9, 7, 6, 5, 4, 3, 65, 69, 61, 46, 39, 36, 31, 25, 12, 13, 14, 10, 5, 6, 6, 5, 43, 41, 33, 30, 24, 19, 16, 14, 11, 9, 7, 6, 5, 4, 4, 76, 73, 70, 55, 45, 40, 36, 29, 13, 15, 15, 13, 8, 6, 7, 5, 41, 41, 35, 28, 23, 20, 16, 14, 12, 10, 8, 7, 6, 5, 4, 3, 69, 63, 54, 42, 21, 10, 11, 12, 12, 7, 10, 8, 7, 6, 4, 41, 44, 41, 33, 26, 21, 18, 15, 12, 10, 8, 8, 6, 5, 4, 3, 75, 74, 60, 58, 43, 19, 12, 13, 10, 10, 9, 7, 6, 5, 5, 23, 45, 41, 36, 27, 23, 19, 15, 13, 10, 10, 8, 7, 5, 4, 4, 68, 61, 50, 49, 36, 12, 9, 8, 10, 9, 8, 6, 4, 5, 4, 3, 18, 14, 11, 8, 6, 5, 4, 3, 2, 2, 1, 1, 1, 0, 0, 9, 11, 6, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 5, 5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 const demoSounds=Object.keys(waves)
 function loadExamples(names){
  for(const name of [...Object.keys(recordedBank),...soundStyles.slice(1)])if(names.has(cueName(name)))registerCue(name)
 for(const n of demoNames)if(names.has(n)&&!assets.has(n))addVideo(n,'media/'+n+'.mp4','media/'+n+'.jpg')
 for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio(),url='media/'+n+'.m4a'
- audio.preload='auto';assets.set(n,{audio,length:20})
+ audio.preload='auto';assets.set(n,{audio,length:n==='Pulse'?16:20})
  audio.onloadedmetadata=()=>sync(true)
  fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{audio.src=URL.createObjectURL(blob)}).catch(()=>{audio.src=url})}
 }
@@ -1133,11 +1147,10 @@ function refreshAngles(){
  })
 }
 function startDemo(){
- loadExamples(new Set([...demoNames,...demoSounds]))
+ loadExamples(new Set([...demoNames.slice(0,4),'Pulse']))
  doc=demoProject()
- doc.video[0].fx={...maskDefaults(),keys:[{n:0,x:36,y:48},{n:119,x:66,y:44}]}
  refreshAngles();selectedAsset=samples[0];loadSource(selectedAsset)
- setProjectName('Strata');seek(1.5);draw()
+ setProjectName('Pulse');seek(0);draw()
 }
 $('#previewSize').onchange=()=>paint()
 window.onresize=()=>{timeline();paint()}
