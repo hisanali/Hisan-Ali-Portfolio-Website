@@ -686,9 +686,6 @@ function drawingKey(e) {
 document.addEventListener('keydown', drawingKey, true);
 function finishFreehand(node, raw, brush) {
   if (raw.length < 2) return;
-  const outline =
-    brush && (brushStyle !== 'Round' || (pressureEnabled && raw.some((p) => p.pressure != null)));
-  if (outline) raw = brushOutline(node, raw) || raw;
   const tolerance = (0.4 + fidelity * 0.045) / camera.k;
   const keep = new Set([0, raw.length - 1]),
     pending = [[0, raw.length - 1]];
@@ -715,11 +712,22 @@ function finishFreehand(node, raw, brush) {
   }
   const nodes = raw.filter((_, i) => keep.has(i)).map(anchor);
   const closed =
-    outline || (autoClose && nodes.length > 3 && distance(nodes[0].p, nodes.at(-1).p) * camera.k < 8);
+    !brush && (autoClose && nodes.length > 3 && distance(nodes[0].p, nodes.at(-1).p) * camera.k < 8);
   if (closed && nodes.length > 3 && distance(nodes[0].p, nodes.at(-1).p) * camera.k < 2) nodes.pop();
   const part = { nodes, closed };
   if (fidelity > 0) nodes.forEach((_, i) => smoothNode(part, i));
   node.setAttribute('d', pathString([part]));
+  if (brush) {
+    const samples = [];
+    let arc=0;
+    raw.forEach((p,i)=>{
+      if(i)arc+=distance(p,raw[i-1]);
+      if(p.pressure!=null)samples.push([arc,p.pressure]);
+    });
+    for(const pt of samples)pt[0]/=arc||1;
+    paintBrush(node,{...brushDefaults,style:brushStyle,pressure:pressureEnabled,
+      size:brushDefaults.size || +node.getAttribute('stroke-width'),line:node.getAttribute('d'),samples});
+  }
 }
 let fidelity = 45,
   smoothRadius = 26,
@@ -801,34 +809,10 @@ function drawingControls() {
 // Variable-width brushes finish as editable, closed vector outlines.
 let brushStyle = 'Round',
   pressureEnabled = true;
-function brushOutline(node, raw) {
-  const left = [],
-    right = [],
-    arc = [0];
-  for (let i = 1; i < raw.length; i++) arc.push(arc[i - 1] + distance(raw[i], raw[i - 1]));
-  const total = arc.at(-1);
-  if (total === 0) return;
-  const radius = Number(node.getAttribute('stroke-width')) / 2;
-
-  for (const [i, p] of raw.entries()) {
-    const d = minus(raw[Math.min(i + 1, raw.length - 1)], raw[Math.max(0, i - 1)]);
-    const normal = times(xy(-d.y, d.x), 1 / (lengthOf(d) || 1));
-    let width = radius;
-    if (brushStyle === 'Taper') width *= Math.sin((Math.PI * arc[i]) / total) ** 0.65;
-    if (brushStyle === 'Calligraphy') width *= 0.24 + 0.76 * Math.abs(normal.x * 0.707 - normal.y * 0.707);
-    if (pressureEnabled && p.pressure != null) width *= 0.12 + 1.45 * p.pressure;
-    const delta = times(normal, width);
-    left.push(plus(p, delta));
-    right.push(minus(p, delta));
-  }
-  const color = node.getAttribute('stroke');
-  attrs(node, { fill: color, stroke: 'none', 'stroke-width': 0 });
-  return left.concat(right.reverse());
-}
 function brushControls() {
   const style = document.createElement('select');
   style.setAttribute('aria-label', 'Brush style');
-  for (const name of ['Round', 'Taper', 'Calligraphy']) style.add(new Option(name, name));
+  for (const name of brushKinds) style.add(new Option(name, name));
   style.value = brushStyle;
   style.onchange = () => (brushStyle = style.value);
   const pressure = document.createElement('input'),
@@ -838,5 +822,133 @@ function brushControls() {
   pressure.onchange = () => (pressureEnabled = pressure.checked);
   pressure.style.width = 'auto';
   label.append(pressure, 'Pen pressure');
-  $('actions').prepend(style, label);
+  $('actions').prepend(style, btn('Brush…',()=>brushDialog()), label);
+}
+
+const brushKinds=['Round','Taper','Calligraphy','Art','Scatter','Pattern'];
+let brushDefaults={angle:-38,roundness:22,spacing:15,scatter:80,profile:'Uniform',motif:'Leaf',reverse:false};
+function brushHash(n){
+ let h=0;
+ for(const c of n.getAttribute('d')||'')h=(Math.imul(h,31)+c.charCodeAt(0))|0;
+ return String(h);
+}
+// Sample in path-length space so stamp placement is independent of pointer speed.
+function paintBrush(n,s){
+ const ink=n.getAttribute('fill')==='none'?n.getAttribute('stroke'):n.getAttribute('fill');
+ attrs(n,{d:s.line,fill:'none',stroke:ink,'stroke-width':s.size,'stroke-linecap':'round'});
+ const length=n.getTotalLength();
+ if(!length)return;
+ // Bound native path measurements even for dense repeating patterns.
+ const steps=clamp(Math.ceil(length/2),32,4096);
+ const table=Array.from({length:steps+1},(_,i)=>n.getPointAtLength(i*length/steps));
+ const at=t=>{
+  const u=clamp(t,0,1)*steps,i=Math.min(steps-1,Math.floor(u));
+  return lerp(table[i],table[i+1],u-i);
+ };
+ function frame(t){
+  const p=at(t),a=at(t-.001),b=at(t+.001),angle=Math.atan2(b.y-a.y,b.x-a.x);
+  const x=Math.cos(angle),y=Math.sin(angle);
+  function point(dx,dy){return [+(p.x+x*dx-y*dy).toFixed(3),+(p.y+y*dx+x*dy).toFixed(3)].join(',')}
+  return {angle,point};
+ }
+ function width(t){
+  const u=s.reverse?1-t:t;
+  let w=s.size*({Uniform:1,Swell:.2+2.8*Math.min(u,1-u),Rise:.2+1.4*u,Fall:1.6-1.4*u}[s.profile]);
+  if(s.pressure && s.samples.length){
+   let i=0,j=s.samples.length-1;
+   while(i<j){const mid=(i+j)>>1;if(s.samples[mid][0]<t)i=mid+1;else j=mid}
+   const a=s.samples[Math.max(0,i-1)],b=s.samples[i];
+   w*=.12+1.45*(a[1]+(b[1]-a[1])*clamp((t-a[0])/(b[0]-a[0]||1),0,1));
+  }
+  return w;
+ }
+ const shapes=[];
+ if(s.style==='Scatter'||s.style==='Pattern'){
+  const count=clamp(Math.round(length/(s.size*1.55*(1+s.spacing/100))),1,4096);
+  const vertices=s.motif==='Diamond'?4:24;
+  for(let i=0;i<count;i++){
+   const t=(i+.5)/count,f=frame(t),w=width(t);
+   const noise=Math.sin((i+1)*78.233)*43758.545;
+   const shift=s.style==='Scatter'?(2*(noise-Math.floor(noise))-1)*s.size*s.scatter/100:0;
+   const points=[];
+   for(let k=0;k<vertices;k++){
+    const a=2*Math.PI*k/vertices,x=Math.cos(a)*(s.reverse?-1:1);
+    const dx=x*s.size*(s.motif==='Dot'?.5:.775);
+    const dy=shift+w*.5*Math.sin(a)*(s.motif==='Leaf'?Math.abs(Math.sin(a))*(1-.5*Math.cos(a)):1);
+    points.push(s.style==='Scatter'?f.point(dx,dy):frame(t+dx/length).point(0,dy));
+   }
+   shapes.push(points);
+  }
+ }else if(s.style!=='Round'||s.profile!=='Uniform'||(s.pressure&&s.samples.length)){
+  const count=clamp(Math.ceil(length/2),32,4096);
+  function ribbon(lo,hi){
+   const left=[],right=[];
+   for(let i=0;i<=count;i++){
+    const t=i/count,u=s.reverse?1-t:t,f=frame(t);
+    let w=width(t);
+    if(s.style==='Taper')w*=.025+.975*Math.sin(Math.PI*t)**.7;
+    if(s.style==='Art')w*=Math.sin(Math.PI*u)**.55*(1.45-u);
+    if(s.style==='Calligraphy'){
+     const a=s.angle*Math.PI/180-f.angle;
+     w*=Math.hypot(Math.sin(a),Math.cos(a)*s.roundness/100);
+    }
+    left.push(f.point(0,lo*w));right.push(f.point(0,hi*w));
+   }
+   shapes.push(left.concat(right.reverse()));
+  }
+  if(s.style==='Art'){ribbon(-.5,.18);ribbon(.24,.4);ribbon(.46,.5)}
+  else ribbon(-.5,.5);
+ }
+ if(shapes.length)attrs(n,{d:shapes.map(a=>'M'+a.join('L')+'Z').join(''),fill:ink,stroke:'none','stroke-width':0});
+ n.dataset.brush=JSON.stringify(s);n.dataset.brushHash=brushHash(n);
+}
+$('brushEdit').onclick=()=>brushDialog(selected);
+function brushDialog(target){
+ const s=target?JSON.parse(target.dataset.brush):{...brushDefaults,style:brushStyle,pressure:pressureEnabled,size:brushDefaults.size||+$('weight').value||14};
+ const root=document.createElement('div');
+ root.className='brushStudio';
+ root.innerHTML='<svg viewBox="0 0 430 145"><path stroke="#f6f6fa" fill="none"/></svg><div class="typeFields"></div><div class="gradFooter"></div>';
+ dialog('Brush settings',root);
+ const fields=root.querySelector('.typeFields');
+ function field(label,key,options,min,max,styles){
+  const l=document.createElement('label'),el=document.createElement(options?'select':'input');
+  l.textContent=label;el.setAttribute('aria-label',label);
+  if(styles)l.dataset.styles=styles;
+  if(options){for(const v of options)el.add(new Option(v,v));el.value=s[key]}
+  else if(min!=null)Object.assign(el,{type:'number',min,max,step:'any',value:s[key],required:true});
+  else Object.assign(el,{type:'checkbox',checked:s[key]});
+  el.oninput=()=>{
+   if(!el.checkValidity())return;
+   s[key]=options?el.value:min!=null?+el.value:el.checked;update();
+  };
+  l.append(el);fields.append(l);
+ }
+ field('Brush','style',brushKinds);
+ field('Size','size',null,1,160);
+ field('Width profile','profile',['Uniform','Swell','Rise','Fall']);
+ field('Pen pressure','pressure');
+ field('Angle °','angle',null,-90,90,'Calligraphy');
+ field('Roundness %','roundness',null,3,100,'Calligraphy');
+ field('Motif','motif',['Leaf','Diamond','Dot'],null,null,'Scatter Pattern');
+ field('Spacing %','spacing',null,0,250,'Scatter Pattern');
+ field('Scatter %','scatter',null,0,250,'Scatter');
+ field('Reverse','reverse');
+ function update(){
+  for(const l of fields.querySelectorAll('[data-styles]'))l.hidden=!l.dataset.styles.includes(s.style);
+  const preview=root.querySelector('path');
+  const scale=Math.min(1,48/s.size);
+  preview.setAttribute('transform','translate(0 72) scale('+scale+')');
+  paintBrush(preview,{...s,line:'M'+30/scale+' 0 C'+140/scale+' -120 '+290/scale+' 120 '+400/scale+' 0',samples:s.samples||[]});
+ }
+ root.lastChild.append(btn('Cancel',()=>modal.close()),btn(target?'Apply stroke':'Use brush',()=>{
+  for(const el of fields.querySelectorAll('label:not([hidden]) input'))if(!el.reportValidity())return;
+  modal.close();
+  if(target){
+   const before=snapshot();paintBrush(target,s);select(target);remember(before);
+  }else{
+   const {style,pressure,...rest}=s;
+   brushDefaults=rest;brushStyle=style;pressureEnabled=pressure;drawingControls();
+  }
+ }));
+ update();
 }

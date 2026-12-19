@@ -1020,6 +1020,7 @@ function syncWorkspace() {
   liveControls();
   gradientControls();
   typeControls();
+  $('brushEdit').hidden = !(picked.length===1 && selected?.dataset.brush && selected.dataset.brushHash===brushHash(selected));
   syncBuilder();
   renderList();
   renderTabs();

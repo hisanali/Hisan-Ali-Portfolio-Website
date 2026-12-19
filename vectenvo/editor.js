@@ -278,7 +278,7 @@ paper.onpointerdown = (e) => {
       attrs(node, {
         fill: 'none',
         stroke: $('stroke').value,
-        'stroke-width': weight || (tool === 'brush' ? 14 : 3),
+        'stroke-width': tool === 'brush' ? brushDefaults.size || weight || 14 : weight || 3,
         'stroke-linecap': 'round',
         'stroke-linejoin': 'round',
         d: 'M' + p.x + ' ' + p.y,
