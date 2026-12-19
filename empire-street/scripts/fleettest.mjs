@@ -23,17 +23,17 @@ try {
       h.button.click();
       if(h.current()!==c) throw Error('Cannot enter '+c.bay);
       const move=(dx,frames)=>{
-        g.input.x=view==='chase'?0:dx;
-        g.input.y=view==='chase'?Math.sign(Math.sin(rot))*dx:0;
+        g.input.x=view==='chase'?0:Math.sin(rot)*dx;
+        g.input.y=view==='chase'?dx:-Math.cos(rot)*dx;
         for(let i=0;i<frames;i++)h.move(1/60);
       };
-      move(Math.sign(Math.sin(rot))*.5,34);
+      move(.5,34);
       move(0,30);
-      const forward=Math.abs(c.x-x);
-      const end=c.x;
-      move(-Math.sign(Math.sin(rot))*.5,32);
+      const forward=Math.hypot(c.x-x,c.z-z);
+      const end=c.x,endZ=c.z;
+      move(-.5,32);
       move(0,30);
-      const reverse=Math.abs(c.x-end);
+      const reverse=Math.hypot(c.x-end,c.z-endZ);
       h.render();h.button.click();
       results.push({id:c.bay,forward,reverse,exit:!p.carSeat && Math.hypot(p.x-c.x,p.z-c.z)>1.2});
       Object.assign(c,{x,z,rot});

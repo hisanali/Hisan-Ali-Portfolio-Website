@@ -44,9 +44,13 @@ try {
   console.log('PASS shared purchase, single debit and free repaint');
   await host.click('.home-car-action');
   await host.waitForFunction(()=>window.__es.player.carSeat==='driver');
+  const wheelVersion=()=>host.evaluate(()=>window.__es.homeCars.current().wheels.rims.instanceMatrix.version);
+  const parkedVersion=await wheelVersion();
   await host.keyboard.down('s');
   await host.waitForFunction(()=>window.__es.player.z>54);
   await host.keyboard.up('s');
+  assert.ok(await wheelVersion()>parkedVersion);
+  console.log('PASS alloy wheels turn during test drive');
   await host.click('.home-car-action');
   await host.waitForFunction(()=>!window.__es.player.carSeat);
   await host.waitForFunction(()=>[...window.__es.homeCars.cars.values()].some(c=>c.bay==='rivaDemo'&&c.z===49&&!c.driving));

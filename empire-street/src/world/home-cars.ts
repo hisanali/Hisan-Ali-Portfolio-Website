@@ -21,7 +21,35 @@ import { resolveCircle, type AABB } from './nav';
 import { FAR_FRONT, SIDEWALK_Z, vehicleGround } from './street';
 import { GARDEN_X } from './fountain-garden';
 
+// One instanced draw for both axles. Derive spin from signed travel so
+// braking, reversing and remote drivers all work without network messages.
+function alloyWheels(sport:boolean) {
+  const b=new Builder(), count=sport?6:5, metal=sport?0xe6edf0:0xe1b678;
+  for(const side of [-1,1]){
+    b.cyl(.158,.158,.014,0x212735,side*.979,-.007,0,{rz:Math.PI/2,seg:20});
+    for(let i=0;i<count;i++){
+      const a=i*2*Math.PI/count;
+      b.box(.017,.142,.032,metal,side*.99,.099*Math.cos(a)-.071,.099*Math.sin(a),{rx:a});
+    }
+    b.cyl(.05,.05,.019,sport?0xc53235:0x394350,side*.997,-.0095,0,{rz:Math.PI/2,seg:10});
+  }
+  const axle=b.mesh(), rims=new THREE.InstancedMesh(axle.geometry,axle.material,2);
+  rims.name='alloy-wheels';
+  const matrix=new THREE.Matrix4();
+  let spin=0;
+  function roll(distance:number){
+    spin=(spin+distance/.335)%(Math.PI*2);
+    matrix.makeRotationX(spin);
+    rims.setMatrixAt(0,matrix.setPosition(0,.335,-1.17));
+    rims.setMatrixAt(1,matrix.setPosition(0,.335,1.14));
+    rims.instanceMatrix.needsUpdate=true;
+  }
+  roll(0);
+  return {rims,roll};
+}
+
 interface Car extends HomeCarState {
+  wheels?: ReturnType<typeof alloyWheels>;
   finish?:number;
   owner: number;
   mesh: THREE.Mesh;
@@ -225,7 +253,6 @@ export class HomeCars {
       for(const side of [-1,1]){
         b.box(.062,.10,1.55,accent,side*.9,.30,0);
         b.box(.10,.022,.84,accent,side*.18,.85,1.31);
-        for(const z of [-1.17,1.14])b.cyl(.125,.125,.035,accent,side*.975,.32,z,{rz:Math.PI/2,seg:10});
         if(sport)b.box(.075,.36,.13,accent,side*.54,.92,-1.55);
       }
       if(sport)b.box(1.83,.08,.34,accent,0,1.25,-1.55,{r:.03});
@@ -244,6 +271,10 @@ export class HomeCars {
     label.hidden = true;
     this.layer.append(label);
     const car = { owner, mesh, lamps, label, ...(bay ? homeCar(bay) : { ...DRIVE, driving: false }) } as Car;
+    if(model){
+      car.wheels=alloyWheels(model.bay==='veloRS');
+      mesh.add(car.wheels.rims);
+    }
     car.lights=0;
     car.trim=fittings(car);
     mesh.add(car.trim);
@@ -683,6 +714,11 @@ export class HomeCars {
             break;
           }
         }
+      }
+      if(c.wheels && c.driving){
+        const dx=c.x-c.mesh.position.x, dz=c.z-c.mesh.position.z;
+        const travel=dx*Math.sin(c.rot)+dz*Math.cos(c.rot);
+        if(travel && dx*dx+dz*dz<25) c.wheels.roll(travel);
       }
       c.mesh.position.set(c.x, ground(c.x, c.z), c.z);
       c.mesh.rotation.set(0,c.rot,ridgeSlope(c.x),'ZXY');
