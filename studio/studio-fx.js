@@ -1,6 +1,6 @@
 'use strict'
 // Use normalized geometry for the library, program monitor and full-size render.
-const opticalCuts=['Split aperture','Louver sweep','Lens tunnel','Cascade','Ribbon wipe','Shutter flash']
+const opticalCuts=['Split aperture','Louver sweep','Lens tunnel','Cascade','Ribbon wipe','Shutter flash','Glass sweep','Orbit iris','Parallax fold']
 function opticalTransition(g,c,a,b,w,h,t){
  if(t<=0||t>=1){g.drawImage(t<=0?a:b,0,0);return}
  const angle=(c.cutAngle??0)*Math.PI/180,cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle))
@@ -12,6 +12,56 @@ function opticalTransition(g,c,a,b,w,h,t){
  g.save()
  try{
   g.translate(w/2,h/2);g.rotate(angle)
+  if(kind==='Glass sweep'){
+   // Refract narrow strips around a traveling boundary. Overscan the
+   // refracted image so even diagonal sweeps stay inside the source.
+   image(a)
+   const radius=W*(.025+.095*power)*pulse,edge=W*(t-.5)
+   g.save();g.beginPath();g.rect(-W/2,-H/2,edge+W/2,H);g.clip();image(b);g.restore()
+   const strips=12+Math.round(blur*24)
+   for(let i=0;i<strips;i++){
+    const u=(i+.5)*2/strips-1,weight=1-u*u
+    const offset=Math.sin(u*Math.PI)*power*pulse*Math.min(w,h)*.07
+    g.save();g.beginPath();g.rect(edge-radius+2*i*radius/strips,-H/2,2*radius/strips+.5,H);g.clip()
+    g.globalAlpha=weight
+    image(u<0?b:a,1+2*Math.abs(offset)/Math.min(w,h)+weight*pulse*.08,offset)
+    g.globalAlpha=weight*power*pulse*(.12+.35*Math.exp(-u*u*80))
+    g.fillStyle='#def6ff';g.fillRect(-W/2,-H/2,W,H)
+    g.restore()
+   }
+   return
+  }
+  if(kind==='Orbit iris'){
+   image(a,1+.06*power*pulse)
+   const cover=Math.hypot(w,h)/2,arc=Math.PI*2
+   const cx=Math.cos(arc*t)*w*.14*power*pulse,cy=Math.sin(arc*t)*h*.14*power*pulse
+   const n=1+Math.ceil(blur*pulse*8)
+   for(let i=0;i<n;i++){
+    g.save();g.beginPath()
+    g.arc(cx,cy,cover*t*(1+blur*pulse*.15*(.5-i/n)),0,arc)
+    g.clip();g.globalAlpha=1/(n-i)
+    image(b,1+.32*power*(1-t))
+    g.restore()
+   }
+   return
+  }
+  if(kind==='Parallax fold'){
+   // Two offset planes slide apart over the incoming image.
+   image(b,1+.24*power*(1-t))
+   const count=1+Math.ceil(blur*pulse*5)
+   for(let i=0;i<count;i++){
+    const phase=t+i/count*.045*blur*pulse
+    for(const side of [-1,1]){
+     const travel=phase*(1+side*.24*power*(1-phase))
+     const x=side*travel*W/2
+     g.save();g.beginPath();g.rect(side<0?-W/2:x,-H/2,W*(1-travel)/2,H);g.clip()
+     g.globalAlpha=1/(i+1)
+     image(a,1+power*pulse*.09,x)
+     g.restore()
+    }
+   }
+   return
+  }
   if(kind==='Lens tunnel'||kind==='Shutter flash'){
    const zoom=kind==='Lens tunnel',amount=pulse*(zoom?.68:.09)*power
    const n=1+Math.ceil(blur*pulse*7)

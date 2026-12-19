@@ -209,7 +209,7 @@ function showGraphics(){
  updateGraphicTime()
 }
 
-const kineticModes=['Off','Karaoke','Highlight','Pop','Word rise','Progressive']
+const kineticModes=['Off','Karaoke','Highlight','Pop','Word rise','Progressive','Accent line','Focus shift']
 function checkKinetic(v){
  if(v!==undefined&&(!v||!kineticModes.includes(v.mode)||(v.speech!==undefined&&typeof v.speech!=='boolean')||typeof v.weighted!=='boolean'||!/^#[0-9a-f]{6}$/i.test(v.accent)))throw Error('Invalid word animation')
 }
@@ -241,6 +241,23 @@ function kineticLine(g,c,l,x,y,line,clock,offset){
   if(mode==='Word rise'){g.globalAlpha*=u;g.translate(0,line*.4*(1-u)**2)}
   if(mode==='Pop'&&hot){const k=1+.12*Math.sin(Math.PI*t);g.scale(k,k);g.translate(0,-line*.08*Math.sin(Math.PI*t))}
   if(hot&&mode!=='Word rise')g.fillStyle=accent
+  if(mode==='Accent line'){
+   g.fillStyle=c.color
+   if(hot){
+    const enter=1-(1-Math.min(1,t*3))**3,exit=Math.max(0,3*t-2)**3
+    g.save();g.shadowBlur=0;g.fillStyle=accent
+    g.fillRect(size*((rtl?1-enter:exit)-.5),line*.43,size*(enter-exit),line*.055)
+    g.restore()
+   }
+  }
+  if(mode==='Focus shift'){
+   const lift=hot?Math.sin(Math.PI*t)**2:0
+   g.globalAlpha*=.55+.45*lift
+   g.translate(0,-line*.09*lift)
+   g.scale(1+.045*lift,1+.045*lift)
+   g.fillStyle=c.color
+   if(lift){g.fillText(word,0,0);g.globalAlpha*=lift;g.fillStyle=accent;g.shadowBlur=0}
+  }
   if(mode==='Karaoke'){
    if(index<active)g.fillStyle=accent
    else if(hot){
