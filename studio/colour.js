@@ -57,13 +57,18 @@ function cubeTable(lut){
  }
  cubes.set(lut,table);return table
 }
-function applyGrade(c,w,h,target=ctx){
- const g=c.grade||((matchCapture?.c===c)&&makeGrade())
- if(bypassColour)return
- const capture=matchCapture?.c===c?matchCapture:null
- if(!g){capture?.take();return}
- const im=target.getImageData(0,0,w,h),d=im.data
- const original=g.intensity<100?d.slice():null
+// Avoid a canvas readback for grades with no visible operations.
+function neutralGrade(g){
+ return !g.secondary&&!g.match&&!(g.lut&&g.mix)&&
+  !g.tones?.some(Boolean)&&g.wheels.every(([x,y])=>!x&&!y)&&
+  g.curves.every(points=>points.length===2&&points[0][1]===0&&points[1][1]===255)
+}
+// Controls can change in place. Cache only small tables, never pixel buffers.
+const gradeCache=new WeakMap()
+function gradeTables(g){
+ const key=JSON.stringify([g.curves,g.smooth,g.wheels,g.tones])
+ const entry=gradeCache.get(g)
+ if(entry?.key===key)return entry.tables
  const [master,...rgb]=g.curves.map(g.smooth?smoothCurve:curveTable)
  const tables=rgb.map((channel,k)=>{
   const t=new Uint8ClampedArray(512)
@@ -77,6 +82,17 @@ function applyGrade(c,w,h,target=ctx){
   }
   return {t,shift}
  })
+ gradeCache.set(g,{key,tables})
+ return tables
+}
+function applyGrade(c,w,h,target=ctx){
+ const g=c.grade||((matchCapture?.c===c)&&makeGrade())
+ if(bypassColour)return
+ const capture=matchCapture?.c===c?matchCapture:null
+ if(!g||neutralGrade(g)){capture?.take();return}
+ const im=target.getImageData(0,0,w,h),d=im.data
+ const original=g.intensity<100?d.slice():null
+ const tables=gradeTables(g)
  const [r,bg,b]=tables
  for(let i=0;i<d.length;i+=4){
   const y=(54*d[i]+183*d[i+1]+19*d[i+2])>>8

@@ -98,7 +98,11 @@ function unfold(c){
   return [{...part,start:a,end:b}]
  })
 }
-function frameShots(t){return doc[t].flatMap(unfold)}
+// Read-only shot view. Only allocate a flattened list for nested timelines.
+function frameShots(t){
+ const row=doc[t]
+ return row.some(c=>c.nest)?row.flatMap(unfold):row
+}
 function activeShot(t=outputTrack()){
  const parent=at(t)
  return parent?.nest?unfold(parent).find(c=>c.start<=time&&time<c.end):parent

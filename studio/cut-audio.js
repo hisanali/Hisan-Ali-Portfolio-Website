@@ -45,11 +45,21 @@ function audioPlan(){
  for(const t of soundRows())rows[t]=doc[t].map(c=>({...c,originalClip:c}))
  for(const v of pictureRows().reverse()){
   if(doc.off[v])continue
-  for(const c of doc[v]){
-   if(!c.transition||(!c.cutSound&&!c.cutFade)||!previousShot(c,v))continue
+  // For ordered, non-overlapping shots only two predecessors can
+  // affect cutSpan. Keep full lookup for nests and unordered imports.
+  const video=doc[v]
+  let ordered,shots
+  for(let i=0;i<video.length;i++){
+   const c=video[i]
+   if(!c.transition||(!c.cutSound&&!c.cutFade))continue
+   if(!shots){
+    shots=frameShots(v)
+    ordered=video.every((x,j)=>!x.nest&&x.end-x.start>1e-5&&(!j||video[j-1].end<=x.start+1e-6))
+   }
+   if(ordered?(!i||Math.abs(video[i-1].end-c.start)>=1e-6):!previousShot(c,v))continue
    const t=c.cutTrack||'a',clips=rows[t]
    if(!clips)continue
-   const {start,end}=cutSpan(c,frameShots(v))
+   const {start,end}=cutSpan(c,ordered?video.slice(Math.max(0,i-2),i+1):shots)
    if(end<=start)continue
    if(c.cutSound&&c.cutSound!=='Off')sounds.push({c,t,start,end})
    if(!c.cutFade||c.cutFade==='Off')continue
