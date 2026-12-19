@@ -149,9 +149,10 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
+  | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
+  { name:'umbrella',per:1,shadow:true },
   { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'pup', per: 1, shadow: true }, { name: 'paw', per: 5, shadow: false }, { name: 'lead', per: 1, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
@@ -193,6 +194,12 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
   switch (name) {
     // ---- body: measured from the hip joint ----
     case 'bicycle': bicycleFrame(b); break;
+    case 'umbrella':
+      b.cyl(.015,.015,1.32,0x363943,.24,.74,.24,{seg:6});
+      b.cyl(.36,.81,.19,0xffffff,0,1.76,0,{seg:10});
+      b.cyl(.04,.36,.075,0xfff8e9,0,1.95,0,{seg:10});
+      b.cyl(.016,.04,.09,0x3d454d,0,2.02,0,{seg:6});
+      break;
     case 'bikeLamp':
       b.sphere(1, W, 0, 0, 0, { seg: 12, rings: 8 });
       break;
@@ -421,6 +428,7 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
 }
 
 export interface Pose {
+  umbrella?:boolean;
   run?:number;
   /** Walk cycle phase in radians. It keeps running slowly while standing, which drives the idle sway. */
   phase: number;
@@ -580,6 +588,7 @@ export class CharacterRenderer {
       root.compose(p.set(x, y + HIP*sc, z), q.setFromEuler(e.set(pitch, ry, .07*sw*st, 'YXZ')), s.set(sc,sc,sc));
       xform(root, root, 0, -HIP, 0, 0, 0, 0);
     }
+    if(pose.umbrella)this.add('umbrella',look.shirt,root);
     if (cycling) {
       this.drawBike(x,y,z,ry,sc,pose);
       xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
@@ -713,6 +722,8 @@ export class CharacterRenderer {
         const armDown = UPPER + forearm * Math.cos(elbow);
         splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
         upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
+      } else if(pose.umbrella && side===1){
+        upper=-.19; elbow=-1.48; splay=.05;
       } else if (pose.wave) {
         const raised = side === pose.wave;
         upper = raised ? -2.20 + .045 * sw : -.13;

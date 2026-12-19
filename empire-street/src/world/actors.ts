@@ -27,6 +27,7 @@ const hub = { x: 0, z: 0 };
 type StandingPose = { x: number; y: number; z: number; rot: number; stride: number };
 
 export class Actor {
+  umbrella=false;
   cabin?: {x:number;y:number;z:number};
   together?: {x:number;z:number;rot:number;side:number;kind:'hug'|'hands';k:number};
   x = 0;
@@ -206,6 +207,7 @@ export class Actor {
       if (atPicnic || this.restSpot?.kind === 'dining' || (this.sitting && this.onShopFloor)) this.phase += dt*1.55;
       pose.groundSit = pose.picnicSnack = atPicnic || undefined;
       pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;
+      pose.umbrella=this.umbrella;
       pose.phase = this.phase;
       pose.water = this.waterPose;
       pose.carSeat = this.carSeat;

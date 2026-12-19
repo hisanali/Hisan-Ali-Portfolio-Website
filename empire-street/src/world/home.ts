@@ -1,4 +1,4 @@
-import { ridgeHeight, ridgeSlope } from '../config/ridge';
+import { westEdge,ridgeHeight, ridgeSlope } from '../config/ridge';
 import { CinemaFilm } from '../gfx/cinema-film';
 import { DoubleBedQuilt, ceramicToilet } from '../gfx/home-rest';
 import { dinnerSeats, bedSpots, bedX } from '../config/rest';
@@ -241,7 +241,7 @@ export class Home {
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
     if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
     else if (this.level === 'upper') pl.y = HOME.storey;
-    else pl.y = ridgeHeight(pl.x) + (pl.z > 0 ? vehicleGround(pl.z) : 0);
+    else pl.y = ridgeHeight(pl.x) + (pl.x<westEdge+20?-.03:pl.z > 0 ? vehicleGround(pl.z) : 0);
   }
 
   private updateView() {

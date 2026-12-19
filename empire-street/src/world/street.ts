@@ -1,4 +1,8 @@
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
+import { highlands } from './highlands';
+import { westEdge } from '../config/ridge';
+import { sweepGlass } from '../gfx/wipers';
+import { setCarSignals } from '../gfx/night';
 import { buildRidge } from './ridge';
 import { apronLandscape, airfieldWindsock, runwayMarkings, taxiways } from '../gfx/airport-route';
 import { AIRLINER, securityFootprints, SKYLINE } from '../config/airfield';
@@ -54,7 +58,7 @@ export function vehicleGround(z: number) {
   return -0.12 * Math.max(street, alley);
 }
 
-export const WORLD_X0 = -172;
+export const WORLD_X0 = westEdge;
 
 export interface GateDef {
   district: string;
@@ -230,6 +234,8 @@ export class Street {
   readonly lawn: GardenLawn;
   readonly gardenVisit: ParkingVisit;
   readonly bakeryVisit: ParkingVisit;
+  raining=false;
+  private scenery:ReturnType<typeof highlands>;
   private traffic: Traffic[] = [];
   private fountain = gardenWater();
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
@@ -270,6 +276,7 @@ export class Street {
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
     buildRidge(stage.scene, this.obstacles);
+    this.scenery=highlands(stage.scene,this.obstacles);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
@@ -1441,6 +1448,7 @@ export class Street {
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    this.scenery(seconds,playerX);
     for(const s of this.signals){
       const phase=(seconds+Math.abs(s.x)*.14)%22;
       const light=phase<13?0:phase<15?1:2;
@@ -1496,7 +1504,9 @@ export class Street {
       t.bounds.x0 = t.x - 1.85;
       t.bounds.x1 = t.x + 1.85;
       ahead = t.x;
-      t.mesh.position.set(t.x, ridgeHeight(t.x)-.12, ROAD.westbound);
+      sweepGlass(t.mesh,this.raining && Math.abs(playerX-t.x)<45,seconds);
+      setCarSignals(t.mesh,false,1-speed/t.speed);
+      t.mesh.position.set(t.x, ridgeHeight(t.x)-(t.x<westEdge+20?.03:.12), ROAD.westbound);
       t.mesh.rotation.set(0,-Math.PI/2,ridgeSlope(t.x),'ZXY');
     }
   }

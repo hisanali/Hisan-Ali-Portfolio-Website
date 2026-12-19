@@ -1032,6 +1032,9 @@ const roadsterGlass = new THREE.BoxGeometry(1.38, .40, .025);
 
 export function carMesh(color: number, open = false): THREE.Mesh {
   const m = new THREE.Mesh(carGeometry(color, open), MAT.solid);
+  const index=CAR_COLORS.indexOf(color);
+  m.userData.openCar=open;
+  m.userData.glassSlope=open?-.27:-Math.atan([0,5,6].includes(index)?.48/.59:.61/([3,4].includes(index)?.65:.49));
   if (open) {
     const windshield = new THREE.Mesh(roadsterGlass, MAT.glass);
     windshield.position.set(0,1.08,.555); windshield.rotation.x = -.27;

@@ -1,0 +1,174 @@
+import * as THREE from 'three';
+import { ridgeHeight as height, scenicRoad, westEdge } from '../config/ridge';
+import { Builder, MAT } from '../gfx/builder';
+import { NightBuilder } from '../gfx/night';
+import { signMesh } from '../gfx/labels';
+import type { AABB } from './nav';
+
+// Cross-sections share vertices along the bends. Sample the same slope as the wheels.
+export function highlands(scene:THREE.Scene, obstacles:AABB[]){
+  const b=new Builder(), water=new Builder(), wood=0x774834;
+  const lights=new NightBuilder();
+  const route=scenicRoad(), samples:THREE.Vector2[]=[];
+  for(let i=1;i<route.length;i++){
+    const a=new THREE.Vector2(...route[i-1]), end=new THREE.Vector2(...route[i]);
+    const count=Math.ceil(a.distanceTo(end)/2);
+    for(let j=0;j<count;j++)samples.push(a.clone().lerp(end,j/count));
+  }
+  samples.push(new THREE.Vector2(-612,4));
+  const vertices:number[]=[], colors:number[]=[];
+  const edges=samples.map((p,i)=>{
+    const tangent=samples[Math.min(i+1,samples.length-1)].clone().sub(samples[Math.max(i-1,0)]).normalize();
+    return (d:number)=>new THREE.Vector2(p.x-d*tangent.y,p.y+d*tangent.x);
+  });
+  function ribbon(a:number,c:number,tint:number,y:number,dash=false){
+    const color=new THREE.Color(tint);
+    for(let i=1;i<edges.length;i++){
+      if(dash && i%4>1)continue;
+      const l=edges[i-1](a),r=edges[i-1](c),u=edges[i](a),v=edges[i](c);
+      for(const p of [l,r,u,r,v,u]){
+        vertices.push(p.x,height(p.x)+y-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
+        colors.push(color.r,color.g,color.b);
+      }
+    }
+  }
+  ribbon(-5.6,5.6,0xb6a280,-.025);
+  ribbon(-4.8,4.8,0x495363,0);
+  for(const d of [-4.36,4.36])ribbon(d-.07,d+.07,0xfff3d8,.019);
+  ribbon(-.09,.09,0xffc75b,.021,true);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.computeVertexNormals();
+  const road=new THREE.Mesh(g,MAT.solid);
+  road.receiveShadow=true;
+  scene.add(road);
+  for(let i=4;i<edges.length-4;i+=5){
+    for(const side of [-1,1]){
+      const {x,y:z}=edges[i](5.18);
+      b.box(.13,.78,.13,0xffefd2,x,height(x),z);
+      b.box(.15,.17,.15,0xe69132,x,height(x)+.5,z);
+    }
+  }
+  for(let x=-208;x>westEdge-50;x-=2){
+    const y=height(x),h=height(x-2);
+    function band(left:number,right:number,level:number,color:number){
+      b.fin([[-2,-1],[0,-1],[0,y+level],[-2,h+level]],right-left,color,x,0,(left+right)/2);
+    }
+    band(-97,2.2,-.045,0x71955b);
+    band(2.2,13.7,x<=westEdge+20?-.033:-.12,0x505967);
+    band(13.7,83,-.045,0x799e61);
+    if(x<westEdge+22)continue;
+    for(const z of [2.7,13.2,...(x%4===0?[8.53]:[])]){
+      if(z===2.7 && (Math.abs(x+244)<7||Math.abs(x+612)<7))continue;
+      b.box(Math.hypot(2,y-h),.012,.12,z===8.53?0xffc258:0xfff6dc,x-1,(h+y)/2-.105,z,{rz:Math.atan((y-h)/2)});
+    }
+  }
+  function block(x:number,z:number,w:number,d:number){
+    obstacles.push({x0:x-w,x1:x+w,z0:z-d,z1:z+d});
+  }
+  function pine(x:number,z:number,s:number,y=height(x)-.1){
+    b.cyl(.12*s,.2*s,1.7*s,wood,x,y,z,{seg:6});
+    for(let j=0;j<3;j++)b.cyl(.02,(1.32-.21*j)*s,2.4*s,[0x194d43,0x286451,0x418465][j],x,y+s*(.8+.87*j),z,{seg:7});
+  }
+  let seed=128;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<680;i++){
+    const x=-216-random()*462,z=random()*119-76;
+    if(Math.hypot(x-westEdge-11,z-8)<11 || x< -427&&x> -604&&z> -13 || z>-2&&z<19 || z>16&&x< -435 || Math.hypot(x+368,z+22)<5 || samples.some(p=>(p.x-x)**2+(p.y-z)**2<53))continue;
+    pine(x,z,.65+random()*1.68);
+    if(z>=-69&&z<=49)block(x,z,.25,.25);
+    if(i%3===0)b.sphere(1.3,0x81907c,x+.8,height(x)-.42,z,{seg:6,rings:4,sy:.75});
+  }
+  for(let i=0;i<32;i++){
+    const x=-222-15*i,z=-96+random()*7,h=17+random()*38;
+    for(const bank of [z,83]){
+      const base=height(x)-6;
+      b.cyl(8,29,h,i%2?0x576774:0x68797e,x,base,bank,{seg:7,sx:1.46});
+      b.cyl(.15,8.1,h*.32,0xf4f5eb,x,base+h,bank,{seg:7,sx:1.46});
+      b.cyl(2.4,19,h*.75,0x516968,x+5,base,bank*.91,{seg:6,sx:1.5});
+    }
+  }
+  // At the western map edge give drivers a visible end and room to turn around.
+  for(const z of [1.1,14.8])b.box(17,.05,2.2,0x525c67,westEdge+11,height(westEdge)-.08,z);
+  for(const z of [1,4,7,10,13,16]){
+    b.box(.27,1.22,.27,wood,westEdge+.1,height(westEdge),z);
+    b.box(.29,.35,2.95,0xf1c36a,westEdge+.1,height(westEdge)+.68,z);
+  }
+  for(const x of [-493,-606]){
+    const y=height(x);
+    // Elliptical water edge and matching short collision strips leave walkable banks.
+    b.cyl(1,1,.09,0x268e99,x,y-.06,40,{sx:43,sz:17,seg:48});
+    b.cyl(1,1,.1,0x176781,x,y-.05,41,{sx:40,sz:16,seg:48});
+    for(let i=-42;i<=42;i+=2){
+      const z=40-17*Math.sqrt(1-(i/43)**2);
+      obstacles.push({x0:x+i-1,x1:x+i+1,z0:z,z1:58});
+      if(Math.abs(i)>8)b.sphere(.5+random(),0x888779,x+i,y-.27,z,{sy:.6,seg:6,rings:4});
+      for(let j=0;j<2;j++)b.box(.5+random()*1.5,.018,.08,0x7dcac3,x+i,y+.066,z+1+random()*8);
+    }
+    for(let j=-13;j<=13;j++){
+      const h=6+random()*9+(Math.abs(j)<4?7:0);
+      b.cyl(2.8,4.7,h, j%2?0x596764:0x637472,x+j*3.1,y-2,50+Math.sin(j)*1.7,{seg:7});
+      pine(x+j*3.1,50,.7+random(),y+h-2);
+      if(Math.abs(j)>2){
+        for(let k=0;k<4;k++)b.sphere(2.6+random()*1.6,k%2?0x52645b:0x6b786b,x+j*3.1+random(),y+k*h*.19,46+random()*2,{seg:6,rings:5,sy:.7});
+        b.sphere(2.6,0x50784d,x+j*3.1,y+.8,43,{sy:.55,seg:7,rings:4});
+      }
+    }
+    for(const dx of (x===-606?[0]:[-3,2])){
+      const h=dx===0?19:dx<0?14:10;
+      b.cyl(2.9,3.4,h+.1,0x50665d,x+dx,y,46,{seg:8});
+      for(let j=0;j<9;j++){
+        const px=x+dx+j*.47-1.9,pz=42.8+.14*Math.sin(j);
+        water.box(.53,h,.55,j%2?0x87cdd8:0xabe3e6,px,y,pz);
+        b.box(.52,.14,3,0xb5eaf1,px,y+h-.1,pz+1.25);
+        b.sphere(.83,0xe3f8f4,px,y+.18,pz-.4,{sy:.7,seg:7,rings:4});
+        for(let k=0;k<3;k++)b.sphere(.44+random()*.7,0xb9e7e3,px,y+.12,pz-.7-k*.82,{sy:.24,seg:6,rings:4});
+      }
+    }
+    for(const side of [-1,1]){
+      for(let j=0;j<9;j++){
+        const px=x+side*(5+j*4.4), pz=19+random()*2;
+        pine(px,pz,.64+random()*.98);
+        block(px,pz,.2,.2);
+        for(let k=0;k<6;k++)b.sphere(.38+random()*.49,k%2?0x548145:0x648b49,px+random()*3,y+.14,pz+random(),{seg:6,rings:4});
+      }
+      b.cyl(.08,.1,2.3,wood,x+side*2.65,y,22.6);
+      lights.halo(x+side*2.65,y+2.5,22.6,.68,0xffbc6d,.86);
+      b.box(.36,.45,.36,0xffdf98,x+side*2.65,y+2.28,22.6);
+      b.cyl(.08,.35,.19,0x374348,x+side*2.65,y+2.73,22.6,{seg:6});
+    }
+    for(let j=0;j<14;j++)b.box(.392,.085,4.5,j%2?0xbb8658:0xc79668,x+j*.4-2.6,y-.078,20.7);
+    for(const side of [-1,1])for(const z of [19,22.6])b.cyl(.11,.13,1,wood,x+side*2.64,y,z);
+  }
+  const flow={value:0};
+  const curtain=MAT.solid.clone();
+  curtain.onBeforeCompile=shader=>{
+    shader.uniforms.fallSeconds=flow;
+    shader.vertexShader='varying vec3 cascade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n cascade=position;');
+    shader.fragmentShader='uniform float fallSeconds; varying vec3 cascade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float stream=cascade.x*17.;
+      float t=cascade.y+fallSeconds*6.;
+      float filaments=.5+.5*sin(stream+sin(t*.82+stream*.28)+sin(stream*2.3));
+      float rush=.5+.5*sin(t*2.1+sin(stream*.45)*3.);
+      float froth=1.-smoothstep(26.,28.4,cascade.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,1.,1.),.12+.31*filaments+.2*rush+.35*froth);
+    `);
+  };
+  const spray=water.mesh(curtain,false);
+  scene.add(spray,lights.build());
+  for(const [x,z,label] of [[-233,-.8,'CEDAR PASS'],[-432,16,'TWIN FALLS'],[-574,16,'FIR LAKE']] as const){
+    const y=height(x);
+    const sign=signMesh(label,'#16443f','#fff3cc',5,1.3,'PINE RIDGE');
+    sign.position.set(x,y+2.2,z);sign.rotation.y=Math.PI/2;
+    scene.add(sign);
+    for(const dz of [-2,2])b.box(.17,2.65,.17,wood,x-.1,y,z+dz);
+    block(x,z,.18,2.45);
+  }
+  b.addSpatialMeshes(scene,36);
+  return (time:number,px:number)=>{
+    spray.visible=px< -365;
+    flow.value=time;
+  };
+}

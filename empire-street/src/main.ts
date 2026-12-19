@@ -5,6 +5,7 @@ import {enterOnline} from './online/lobby';
 import {OnlineRoom} from './online/room';
 import { BUILD, VERSION } from './config/version';
 import { CloudSave } from './core/cloud';
+import {highlands} from './config/ridge';
 import { Game } from './core/game';
 import { freshSave, loadStored, migrate, writeSave } from './core/state';
 import { Hud } from './ui/hud';
@@ -66,6 +67,8 @@ async function main() {
     }
     if (params.has('fleet')) game.player.rot = params.has('sunset') ? -Math.PI/2 : Math.PI/2;
     game.persist = () => {};
+    const destination=params.get('ridge');
+    if(destination && Object.prototype.hasOwnProperty.call(highlands,destination))game.travel(destination);
     new Hud(game,document.getElementById('ui')!);
     if (params.has('friends')) (await import('./debug/friends')).previewFriends(game);
     (window as any).__es = game;

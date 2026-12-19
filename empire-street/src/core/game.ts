@@ -1,7 +1,8 @@
 import { ShopFloors, floorUpgrade } from '../world/shop-floors';
 import { wheel } from '../config/wheel';
 import { SunsetWheel } from '../world/wheel';
-import { summit } from '../config/ridge';
+import { CityLife } from '../world/city-life';
+import { summit, highlands, ridgeHeight } from '../config/ridge';
 import { HolidayFlight } from '../world/flight';
 import { SkylineAirport } from '../world/skyline';
 import { SKYLINE } from '../config/airfield';
@@ -128,6 +129,7 @@ export class Game {
   sites: Site[] = [];
   activeSite!: Site;
   street: Street;
+  cityLife: CityLife;
   walkers: Walkers;
   /** Winter's ploughs, sweeper and snowmen. */
   winter: Winter;
@@ -232,6 +234,7 @@ export class Game {
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
     this.stage.setWeather(this.weather, 0, true);
+    this.cityLife=new CityLife(this.street,this.stage.scene);
     this.walkers = new Walkers(4, 6, this.dayPhase(), this.wetWeather);
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
@@ -316,6 +319,7 @@ export class Game {
       track: (type, n) => this.track(type, n),
       setFlag: (key) => { if (!this.save.flags[key]) { this.save.flags[key] = true; this.goalTimer = 0; } },
       isRush: () => this.isRush(),
+      raining:()=>this.street.raining,
       hourTraffic: (def) => this.hourTraffic(def.id),
       eventTraffic: () => (this.event?.kind === 'festival' ? ECON.events.festival.traffic : 1),
       eventPrice: () => (this.event?.kind === 'payday' ? ECON.events.payday.price : 1),
@@ -1040,6 +1044,7 @@ export class Game {
     let landmark: { x: number; z: number } | undefined;
     if (siteId === 'sunset-wheel') landmark = {x:wheel.x,z:wheel.z+.9};
     else if (siteId === 'pine-ridge') landmark = summit;
+    else if(Object.prototype.hasOwnProperty.call(highlands,siteId)) landmark=highlands[siteId as keyof typeof highlands];
     else if (siteId === 'airport-security' && this.airport.available) landmark = SKYLINE.visitorSecurity;
     else if (siteId === 'airport-terrace' && this.airport.available) landmark = SKYLINE.terrace;
     else if (siteId === 'sunprint-studio' && this.studio.available) landmark = STUDIO;
@@ -1071,7 +1076,8 @@ export class Game {
       }
       this.player.vx = 0;
       this.player.vz = 0;
-      this.player.rot = Math.PI;
+      this.player.rot = siteId==='twin-falls'||siteId==='fir-lake'?0:Math.PI;
+      this.player.y=ridgeHeight(this.player.x);
       this.stage.snapTo(this.player.x, this.player.z);
       this.pickActiveSite(true);
       this.goalTimer = 0;
@@ -1955,8 +1961,10 @@ export class Game {
     this.street.gardenVisit.draw(this.chars,this.player.x,true,this.homeCars.occupiesBay(70,18.9),visitTime,this.vehicleBlocked,this.trafficInView);
     this.street.bakeryVisit.draw(this.chars,this.player.x,!!this.save.sites.bakery?.owned,this.homeCars.occupiesBay(67.8,ROAD.parking),visitTime,this.vehicleBlocked,this.trafficInView);
     this.shopFloors.drawVisitors(this.chars);
+    this.street.raining=this.wetWeather && this.weather!=='snow';
+    this.cityLife.draw(this.chars,this.sites,this.player,this.lightClock,worldSeconds,dt,this.vehicleBlocked);
     this.walkers.phase = this.dayPhase();
-    this.walkers.wet = this.wetWeather;
+    this.walkers.wet = this.street.raining;
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);

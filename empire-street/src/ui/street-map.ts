@@ -3,7 +3,7 @@ import type { Game } from '../core/game';
 import { HOME } from '../config/home';
 import { SKYLINE } from '../config/airfield';
 import { wheel } from '../config/wheel';
-import { summit } from '../config/ridge';
+import { summit,highlands,scenicRoad } from '../config/ridge';
 import { STUDIO } from '../config/sunprint';
 import { DOCK } from '../config/boating';
 import { KITE_CART } from '../config/kites';
@@ -17,7 +17,7 @@ export interface AtlasState { left?:number; selected?:string; manage?:boolean }
 
 export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   const landmarks:Record<string,{x:number;z:number}>={
-    'pine-ridge':summit,'sunset-wheel':wheel,home:{x:HOME.door,z:-6},
+    ...highlands,'pine-ridge':summit,'sunset-wheel':wheel,home:{x:HOME.door,z:-6},
     'airport-security':SKYLINE.visitorSecurity,'airport-terrace':SKYLINE.terrace,
     'sunprint-studio':STUDIO,'lily-landing':DOCK,'windward-kites':KITE_CART,
     'ember-glassworks':glassBench,'garden-railway':g.railway.destination(),
@@ -29,11 +29,18 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   atlas.className='atlas';
   const px=(x:number)=>Math.round((x-WORLD_X0)*5+60);
   const width=px(WORLD_END)+60;
+  const mapZ=(x:number,z:number)=>x< -208&&z<8?144+(z-8)*1.86:144+(z-8)*3;
+  const pass=scenicRoad().map(([x,z])=>px(x)+','+mapZ(x,z)).join(' ');
   atlas.innerHTML=`<div class="chart"><div class="terrain" style="width:${width}px">
     <div class="coast" style="left:${px(250)}px">BEACH</div>
-    <div class="hills">PINE RIDGE</div><div class="parkland">GARDENS</div>
+    <div class="hills" style="width:${px(-80)}px">PINE RIDGE</div><div class="parkland" style="left:${px(8)}px">GARDENS</div>
+    <svg width="${px(-208)}" height="302" style="position:absolute;left:0;top:0">
+      <polyline points="${pass}" fill="none" stroke="#566875" stroke-linejoin="round" stroke-width="15"/>
+      <polyline points="${pass}" fill="none" stroke="#ffe8aa" stroke-dasharray="7 5" stroke-width="2"/>
+      ${[-493,-606].map(x=>'<ellipse cx="'+px(x)+'" cy="240" rx="215" ry="51" fill="#4dabbc" stroke="#b7e7dc" stroke-width="5"/>').join('')}
+    </svg>
     <div class="highway"></div>
-    <div class="you" style="left:${px(g.player.x)}px;top:${Math.max(14,Math.min(284,144+(g.player.z-8)*3))}px"></div>
+    <div class="you" style="left:${px(g.player.x)}px;top:${Math.max(14,Math.min(284,mapZ(g.player.x,g.player.z)))}px"></div>
     </div></div>
     <div class="overview"><i style="left:${100*px(g.player.x)/width}%"></i><b></b></div>
     <div class="map-tools"><button data-center>Locate me</button><button data-business>Manage</button></div>

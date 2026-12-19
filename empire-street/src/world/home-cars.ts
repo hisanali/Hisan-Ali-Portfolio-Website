@@ -1,4 +1,5 @@
-import { ridgeHeight, ridgeSlope } from '../config/ridge';
+import { sweepGlass } from '../gfx/wipers';
+import { westEdge,ridgeHeight, ridgeSlope } from '../config/ridge';
 import { picnicFootprint } from '../config/picnic';
 import { blocksMove, boxBody, type Body } from './vehicle-contact';
 import * as THREE from 'three';
@@ -32,6 +33,8 @@ const projection = new THREE.Vector3();
 const names = {car:'City car', taxi:'Taxi', bus:'Bus', van:'Van', truck:'Truck', pickup:'Pickup'};
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
 function ground(x: number, z: number) {
+  if (x < westEdge+20) return ridgeHeight(x)-.03;
+  if (x < -208 && z < 0) return ridgeHeight(x);
   if (x <= -80) return ridgeHeight(x) + vehicleGround(z);
   const {left, right, front, back} = gardenBay;
   if (x >= left && x <= right && z >= front && z <= back) return .057;
@@ -651,6 +654,8 @@ export class HomeCars {
       c.mesh.position.set(c.x, ground(c.x, c.z), c.z);
       c.mesh.rotation.set(0,c.rot,ridgeSlope(c.x),'ZXY');
       c.lamps.visible = c.driving;
+      const model=vehicleKind(c.bay);
+      if(model==='car'||model==='taxi')sweepGlass(c.mesh,c.driving && this.game.street.raining,time??0);
       drawFittings(c.trim,c,time??0);
       if (publicBay(c.bay) && !nearCar(p,c,4.6)) {
         c.label.hidden=true;

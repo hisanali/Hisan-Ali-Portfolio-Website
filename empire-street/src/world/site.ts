@@ -30,6 +30,7 @@ import type {
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { sweepGlass } from '../gfx/wipers';
 import { lightWorkSurface, NightBuilder, registerWorkLamp, setCarSignals, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
 import type { FloatText, Particles } from '../gfx/fx';
@@ -75,6 +76,7 @@ export interface Ctx {
   eventPrice(): number;
   /** How the current weather multiplies this business's customers. */
   weatherTraffic(def: BusinessDef): number;
+  raining(): boolean;
   /** Has the player opened this district yet? */
   districtOpen(id: string | undefined): boolean;
   /** Is the street without power right now? Machines stop and tills slow down. */
@@ -432,6 +434,8 @@ export class Site {
 
   // ---- queries ------------------------------------------------------------
 
+  doorBusy(){ const [a,b]=this.def.shell.door, x=this.wx((a+b)/2); return this.customers.some(c=>Math.abs(c.x-x)<2.4 && Math.abs(c.z)<3.5)
+    || this.ctx.friends?.().some(p=>Math.hypot(p.x-this.doorFront().x,p.z-(this.south?FAR_FRONT:0))<4); }
   get owned() { return this.save.owned; }
   get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
   /** West edge of everything the business uses, forecourt included. */
@@ -3060,6 +3064,7 @@ export class Site {
         const slowing = car.atSlot || target < car.v - 0.08 || (target === 0 && car.route.length > 0);
         car.brakes = THREE.MathUtils.damp(car.brakes, slowing ? 1 : 0, slowing ? 13 : 6, dt);
         setCarSignals(car.mesh, car.indicator, car.brakes);
+        if(car.mesh.userData.glassSlope!==undefined)sweepGlass(car.mesh,this.ctx.raining(),car.age);
       }
       car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
       car.mesh.rotation.y = car.rot;
@@ -3499,6 +3504,7 @@ export class Site {
     }
     if (!this.live) return;
     for (const c of this.customers) {
+      c.umbrella=this.ctx.raining() && c.z>.94 && !c.sitting && !c.stack.count;
       c.draw(chars, dt);
       const front = c.state === 'queue' && c.slot === 0 && c.arrived;
       if (c.lying) { bubbles.draw(c.x + 0.5, 1.75, c.z - 1.3, 'zzz', 0, false, 0.62 + Math.sin(c.phase * 0.5) * 0.04); continue; }
