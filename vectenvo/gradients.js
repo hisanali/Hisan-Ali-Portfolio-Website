@@ -77,6 +77,7 @@ function rotateGradientHue(hex,delta){
   return gradientHex([[d,x,0],[x,d,0],[0,d,x],[0,x,d],[x,0,d],[d,0,x]][Math.floor(hue)].map(c=>c+lo));
 }
 function gradientAxis(s){
+  if(s.kind==="Linear"&&s.axis)return s.axis;
   if(s.kind==='Radial')return [s.cx,s.cy,s.radius];
   const t=s.angle*Math.PI/180,x=Math.cos(t),y=-Math.sin(t),z=.5/Math.max(Math.abs(x),Math.abs(y));
   return [.5-x*z,.5-y*z,.5+x*z,.5+y*z];
@@ -150,7 +151,7 @@ function openGradient(){
       input.onchange=()=>{if(input.value!=='')set(clamp(+input.value,min,max));controls()};
       label.append(input);params.append(label);
     }
-    if(s.kind==='Linear')number('Angle °',s.angle,-360,360,v=>s.angle=v);
+    if(s.kind==='Linear')number('Angle °',s.angle,-360,360,v=>{delete s.axis;s.angle=v});
     if(s.kind==='Radial'){
       number('Radius %',s.radius*100,1,200,v=>s.radius=v/100);
       number('Center X %',s.cx*100,0,100,v=>s.cx=v/100);
@@ -278,5 +279,121 @@ function openGradient(){
     }));
   }
   el('.gradFooter').append(btn('Cancel',()=>modal.close()),btn('Apply gradient',()=>{applyGradient(target,s);modal.close()}));
+  gradientLibrary(root,s,next=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,next);index=0;controls()});
   dialog('Fill gradient',root);controls();
+}
+
+// The portable file uses the native Ramp encoding. Keep the original entry
+// intact in the library even when its browser preview needs an approximation.
+function portableRamp(s){
+  const mesh=s.kind==='Mesh',axis=gradientAxis(s);
+  const g={kind:mesh?'Freeform':s.kind,a:axis.slice(0,2),
+    b:s.kind==='Radial'?[s.cx+s.radius,s.cy]:axis.slice(2),
+    stops:s.points.map((p,i)=>({p:[p.x,p.y],ink:{rgb:parseInt(p.color.slice(1),16)},
+      offset:p.at??i/(s.points.length-1),spread:s.kind==='Freeform'?p.spread:1,influence:p.influence??1}))};
+  if(mesh){
+    Object.assign(g,{mesh:true,meshColumns:s.cols,softness:s.softness??1});
+    for(const [key,v] of Object.entries(s.bends||{})){
+      const [i,j]=key.split('-').map(Number),side=j===i+1?0:1;
+      // Degree elevation from one quadratic control to two cubic controls.
+      for(const [k,d] of [[i,side],[j,side+2]]){
+        const h=g.stops[k].bends??=[[0,0],[0,0],[0,0],[0,0]];
+        h[d]=v.map(n=>n*2/3);
+      }
+    }
+  }
+  return g;
+}
+function browserRamp(g){
+  const requireValue=ok=>{if(!ok)throw Error('Unsupported gradient or invalid mesh.')};
+  const pair=v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite);
+  const range=(v,a,b)=>Number.isFinite(v)&&a<=v&&v<=b;
+  const kind=g.mesh?'Mesh':g.kind,cols=g.meshColumns??3,rows=g.mesh?g.stops.length/cols:3;
+  requireValue(['Linear','Radial','Freeform'].includes(g.kind)&&pair(g.a)&&pair(g.b));
+  requireValue(Array.isArray(g.stops)&&range(g.stops.length,2,g.mesh?256:kind==='Linear'?27:12));
+  requireValue([cols,rows].every(n=>Number.isInteger(n)&&range(n,2,16))&&range(g.softness??1,0,1));
+  const points=g.stops.map(({ink,p,offset,spread=1,influence=1,bends})=>{
+    requireValue(pair(p)&&range(offset,0,1)&&Number.isInteger(ink.rgb)&&range(ink.rgb,0,0xffffff));
+    requireValue(range(spread,.1,3)&&range(influence,.1,4)&&(!bends||g.mesh&&bends.length===4&&bends.every(pair)));
+    return {x:p[0],y:p[1],color:'#'+ink.rgb.toString(16).padStart(6,'0'),at:offset,spread,influence};
+  });
+  const [cx,cy]=g.a,dx=g.b[0]-cx,dy=g.b[1]-cy;
+  const state={kind,cols,rows,points,cx,cy,radius:Math.hypot(dx,dy),angle:-Math.atan2(dy,dx)*180/Math.PI};
+  if(kind==='Linear')state.axis=[...g.a,...g.b];
+  if(g.mesh){
+    requireValue(g.kind==='Freeform');
+    state.softness=g.softness??1;
+    points.forEach(({x,y},i)=>{
+      requireValue(range(x,0,1)&&range(y,0,1)&&(i%cols?x-points[i-1].x>=.001:x===0)&&
+        (i>=cols?y-points[i-cols].y>=.001:y===0)&&(i%cols!==cols-1||x===1)&&(i<points.length-cols||y===1));
+      for(const [side,j] of [[0,i+1],[1,i+cols]]){
+        if(j>=points.length||(!side&&j%cols===0))continue;
+        const a=g.stops[i].bends?.[side]||[0,0],b=g.stops[j].bends?.[side+2]||[0,0];
+        const v=a.map((n,k)=>.75*(n+b[k]));
+        if(v.some(Boolean))(state.bends??={})[i+'-'+j]=v;
+      }
+    });
+    requireValue(validLattice(state));
+  }
+  return state;
+}
+function gradientLibrary(root,current,apply){
+  const key='VectenvoGradients/1',row=document.createElement('div'),list=document.createElement('select');
+  row.className='gradLibrary';list.setAttribute('aria-label','Gradient library');
+  const read=()=>{
+    try{return JSON.parse(localStorage.getItem(key)||'[]')}
+    catch{return []}
+  };
+  function refresh(){
+    list.replaceChildren(new Option('Gradient library…',''));
+    for(const e of read())list.add(new Option(e.name,e.id));
+  }
+  function merge(file){
+    if(file.format!==key||!Array.isArray(file.entries)||file.entries.length>128)throw Error('Invalid library');
+    const next=read(),ids=new Set(next.map(e=>e.id.toLowerCase()));
+    for(const e of file.entries){
+      if(typeof e.name!=='string'||!e.name.trim()||new TextEncoder().encode(e.name).length>160||
+        !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(e.id))throw Error('Invalid preset name or ID');
+      browserRamp(e.ramp);
+      if(!ids.has(e.id.toLowerCase()))next.push(e);
+      ids.add(e.id.toLowerCase());
+    }
+    const json=JSON.stringify(next);
+    if(next.length>128||new Blob([json]).size>7999900)throw Error('Library full (128 presets or 8 MB)');
+    localStorage.setItem(key,json);refresh();
+  }
+  list.onchange=()=>{
+    const entry=read().find(e=>e.id===list.value);
+    if(!entry)return;
+    if(entry.ramp.links?.length&&!confirm('Freeform connecting lines are only available on Mac. Apply points only?'))return;
+    apply(browserRamp(entry.ramp));
+  };
+  const input=document.createElement('input');input.type='file';input.accept='.json';input.hidden=true;
+  input.onchange=async()=>{
+    const file=input.files[0];input.value='';if(!file)return;
+    try{
+      if(file.size>8000000)throw Error('Library exceeds 8 MB');
+      merge(JSON.parse(await file.text()));
+    }catch(e){alert('Import failed. '+e.message)}
+  };
+  row.append(list,btn('Save preset',()=>{
+    const name=prompt('Preset name',current.kind+' '+(read().length+1))?.trim();
+    if(!name)return;
+    if(current.kind==='Freeform'&&current.points.some(p=>p.spread<.1||p.spread>3)){
+      alert('Set spread between 10% and 300% for Mac exchange.');return;
+    }
+    const id=crypto.randomUUID();
+    try{merge({format:key,entries:[{id,name,ramp:portableRamp(current)}]});list.value=id}
+    catch(e){alert('Cannot save preset. '+e.message)}
+  }),btn('Remove',()=>{
+    if(!list.value||!confirm('Remove this preset from the library?'))return;
+    localStorage.setItem(key,JSON.stringify(read().filter(e=>e.id!==list.value)));refresh();
+  }),btn('Import',()=>input.click()),btn('Export',()=>{
+    const entries=read();if(!entries.length)return alert('Save a preset first.');
+    const link=document.createElement('a');link.download='Vectenvo Gradients.json';
+    link.href=URL.createObjectURL(new Blob([JSON.stringify({format:key,entries})],{type:'application/json'}));
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }),input);
+  try{refresh()}catch{row.hidden=true}
+  root.querySelector('.gradModes').after(row);
 }
