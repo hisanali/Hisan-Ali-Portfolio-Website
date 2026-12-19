@@ -1285,3 +1285,101 @@ function cameraSetup(){
 const setupCameraButton=document.createElement('button')
 setupCameraButton.className='mini';setupCameraButton.textContent='Camera setup';setupCameraButton.onclick=cameraSetup
 $('#switcher .bar').append(setupCameraButton)
+
+// Camera edits are planned in sequence time and committed in one history step.
+function cameraEditPlan(row,edit,fps,media){
+ const frame=1/fps,eps=1e-6
+ function check(c){
+  if(!c||c.link||c.nest||retimed(c)||c.stabilizer||c.focusPath||!media(c.file))throw Error('Use online, unlinked camera shots at normal speed without source tracking.')
+ }
+ function fit(c){
+  const src=media(c.file)
+  if(c.end-c.start<frame-eps)throw Error('Leave at least one frame per shot.')
+  if(!src||!(c.offset>=-eps&&c.offset+c.end-c.start<=src.length+eps))throw Error('Not enough synchronized camera footage.')
+  c.offset=Math.max(0,c.offset)
+  return c
+ }
+ if(edit.slide!==undefined){
+  const {index,slide}=edit
+  if(!Number.isInteger(slide)||!slide)throw Error('Choose a nonzero frame shift.')
+  const [a,b,c]=[row[index-1],row[index],row[index+1]]
+  if(!a||!c||Math.abs(a.end-b.start)>eps||Math.abs(b.end-c.start)>eps)throw Error('Slide a shot between two adjacent camera shots.')
+  const delta=slide/fps,next=row.slice()
+  for(const [j,clip] of [a,b,c].entries()){
+   check(clip)
+   const start=clip.start+(j?delta:0),end=clip.end+(j<2?delta:0)
+   // Keep the original sync relationship and incoming transition on each angle.
+   const part=fragment(structuredClone(clip),start,end)
+   next[index-1+j]=fit({...structuredClone(clip),...part})
+  }
+  return next
+ }
+ const {start,end,file}=edit,target=media(file)
+ if(!target||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end-start<frame-eps)throw Error('Choose a valid camera range.')
+ let cursor=start,changed=false
+ const next=row.flatMap(c=>{
+  if(c.end<=start+eps||c.start>=end-eps)return [c]
+  check(c)
+  const lo=Math.max(c.start,start),hi=Math.min(c.end,end)
+  if(Math.abs(lo-cursor)>eps)throw Error('The range crosses a gap on V1.')
+  cursor=hi
+  if(c.file===file&&Math.abs((c.offset||0)-c.start-target.offset)<eps)return [c]
+  changed=true
+  const parts=[]
+  if(lo>c.start+eps)parts.push(fit(fragment(structuredClone(c),c.start,lo)))
+  const replacement=fragment(structuredClone(c),lo,hi)
+  parts.push(fit({...replacement,file,offset:lo+target.offset}))
+  if(hi<c.end-eps)parts.push(fit(fragment(structuredClone(c),hi,c.end)))
+  return parts
+ })
+ if(Math.abs(cursor-end)>eps)throw Error('The range must be covered by V1.')
+ if(!changed)throw Error('That angle is already in sync across this range.')
+ return next
+}
+function cameraEditDialog(){
+ if(mode!=='multicam'||recording||delivering)return
+ stop()
+ const c=at('video'),fps=seqFPS(),project=doc
+ if(!c)return toast('Place the playhead inside a V1 shot.')
+ const index=doc.video.indexOf(c),frame=t=>Math.round(t*fps)
+ popup('Edit camera cuts',`<p>Replace a V1 range with a synchronized angle. Existing cuts and grades stay in place.</p>
+ <label>Camera <select id="rangeCamera"></select></label>
+ <p><label>Range <select id="cameraMarks"></select></label></p>
+ <div class="row"><label>In frame <input id="cameraIn" type="number" min="0" style="width:80px"></label>
+ <label>Out frame <input id="cameraOut" type="number" min="1" style="width:80px"></label></div>
+ <p id="cameraTimes"></p><button class="mini" id="cameraReplace">Replace range</button><hr>
+ <p>Slide the current shot and both cuts together. Camera sync and shot duration stay fixed.</p>
+ <div class="row"><label>Frames <input type="number" id="cameraDelta" value="1" style="width:75px"></label><button class="mini" id="cameraSlide">Slide shot</button></div>
+ <p id="cameraNotice" role="status"></p>`)
+ const angle=$('#rangeCamera'),ranges=$('#cameraMarks'),a=$('#cameraIn'),b=$('#cameraOut'),notice=$('#cameraNotice')
+ samples.forEach((name,i)=>angle.add(new Option((i+1)+' · '+name,name)))
+ angle.value=samples.find(name=>name!==c.file)||c.file
+ const options=[{name:'Current shot',start:c.start,end:c.end},{name:'Playhead to shot end',start:time,end:c.end},...(doc.markers||[]).filter(m=>m.end>m.start)]
+ options.forEach((m,i)=>ranges.add(new Option(m.name,String(i))))
+ const update=()=>{$('#cameraTimes').textContent=[a,b].every(el=>el.value&&el.checkValidity())?tc(+a.value/fps)+' – '+tc(+b.value/fps)+' · Out excluded':''}
+ ranges.onchange=()=>{const m=options[ranges.selectedIndex];a.value=frame(m.start);b.value=frame(m.end);update()}
+ a.oninput=b.oninput=update;ranges.onchange()
+ const media=name=>{
+  const asset=assets.get(name)
+  return samples.includes(name)&&asset?.v&&!asset.offline?{length:asset.length,offset:cameraOffset(name)}:null
+ }
+ function commit(edit){
+  try{
+   if(doc!==project||doc.video[index]!==c||doc.locked.video||doc.off.video||outputTrack()!=='video'||playing||recording||delivering)throw Error('Check V1 visibility and lock, then reopen camera edits.')
+   const video=cameraEditPlan(doc.video,edit,fps,media)
+   const next=planRows({video})
+   validateProject(next)
+   const point=edit.start??video[index].start
+   mark();doc=next;lane='video';idx=video.findIndex(s=>s.start<=point+1e-6&&s.end>point+1e-6)
+   dialog.close();seek(point);draw()
+  }catch(e){notice.textContent=e.message}
+ }
+ $('#cameraReplace').onclick=()=>{
+  if(![a,b].every(el=>Number.isInteger(el.valueAsNumber)))return notice.textContent='Enter whole frame numbers.'
+  commit({start:+a.value/fps,end:+b.value/fps,file:angle.value})
+ }
+ $('#cameraSlide').onclick=()=>commit({index,slide:$('#cameraDelta').valueAsNumber})
+}
+const cameraEditButton=document.createElement('button')
+cameraEditButton.className='mini';cameraEditButton.textContent='Edit cuts…';cameraEditButton.onclick=cameraEditDialog
+$('#switcher .foot').lastElementChild.replaceWith(cameraEditButton)
