@@ -1481,3 +1481,11 @@ body.building #paper [data-selected] {
 .cropStudio{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .cropStudio canvas{max-width:100%;max-height:50vh;justify-self:center;touch-action:none;cursor:crosshair}
 .cropStudio .gradModes button{flex:auto}
+.storyBar{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.storyBar select{min-width:75px;flex:1}
+.storyFrames:not([hidden]){display:grid;gap:8px;padding:10px;background:#343436;border-radius:4px}
+.storyFrames output{color:#94dfbb}
+.storyFrames output.overset{color:#ffa585}
+.typeStudio{grid-template-columns:minmax(0,1fr)}
+.typeStudio .storyBar button{padding-inline:7px;font-size:12px}
+.typeStudio .gradFooter{position:sticky;bottom:0;padding:7px 0;background:#414141;z-index:1}
