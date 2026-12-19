@@ -663,6 +663,7 @@ const commands = {
   File: () => [
     ['New Document…', () => boardDialog(true), null, '⌘N'],
     ['Document Setup…', () => boardDialog(false)],
+    ['Open PDF or AI…', pdfImportDialog],
     ['Open Sample…', home],
     ['Place Linked Image…',()=>chooseLinked()],
     ['Place Image…',()=>$('traceFile').click()],

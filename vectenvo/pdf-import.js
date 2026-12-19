@@ -1,0 +1,120 @@
+'use strict';
+// PDF.js 6.5.438 packs each painted path into a single draw buffer.
+// Reject the entire vector page on unknown operators to avoid partial artwork.
+function recoverPDFPaths(list,viewport,x,ops) {
+  let s={matrix:new DOMMatrix(viewport.transform),fill:'#000000',stroke:'#000000',width:1,cap:0,join:0,miter:10};
+  const stack=[], paths=[], names=Object.fromEntries(Object.entries(ops).map(([name,id])=>[id,name]));
+  for(let i=0;i<list.fnArray.length;i++) {
+    const a=list.argsArray[i];
+    switch(names[list.fnArray[i]]) {
+      case 'save': stack.push({...s});break;
+      case 'restore': if(!stack.length)return; s=stack.pop();break;
+      case 'transform': s.matrix=s.matrix.multiply(new DOMMatrix(a));break;
+      case 'setFillRGBColor': s.fill=a[0];break;
+      case 'setStrokeRGBColor': s.stroke=a[0];break;
+      case 'setLineWidth': s.width=a[0];break;
+      case 'setLineCap': s.cap=a[0];break;
+      case 'setLineJoin': s.join=a[0];break;
+      case 'setMiterLimit': s.miter=a[0];break;
+      case 'setDash': s.dash=a[0].join(' ');s.phase=a[1];break;
+      case 'constructPath': {
+        const kind=names[a[0]],data=a[1]?.[0];
+        if(!data || !/^(eoFill|fill|stroke|closeStroke|fillStroke|eoFillStroke|closeFillStroke|closeEOFillStroke)$/.test(kind))return;
+        const fill=/fill/i.test(kind),stroke=/stroke/i.test(kind);
+        if(stroke && !s.width)return;
+        let d='';
+        for(let j=0;j<data.length;) {
+          const op=data[j++],count=[2,2,6,4,0][op];
+          if(count===undefined || j+count>data.length)return;
+          d+='MLCQZ'[op]+data.slice(j,j+count).join(' ');j+=count;
+        }
+        if(kind.startsWith('close'))d+='Z';
+        const path=document.createElementNS(ns,'path');
+        attrs(path,{d,fill:fill?s.fill:'none',stroke:stroke?s.stroke:'none',
+          transform:new DOMMatrix().translate(x,0).multiply(s.matrix).toString(),
+          'fill-rule':/eo/i.test(kind)?'evenodd':'nonzero','stroke-width':s.width,
+          'stroke-linecap':['butt','round','square'][s.cap],'stroke-linejoin':['miter','round','bevel'][s.join],
+          'stroke-miterlimit':s.miter});
+        if(s.dash)attrs(path,{'stroke-dasharray':s.dash,'stroke-dashoffset':s.phase});
+        paths.push(path);
+        if(paths.length>20000)return;
+        break;
+      }
+      default:return;
+    }
+  }
+  return paths.length?paths:null;
+}
+
+async function readPDFArtwork(file,range,flatten) {
+  if(file.size>100*1024*1024)throw Error('Choose a file under 100 MB.');
+  const data=new Uint8Array(await file.arrayBuffer());
+  if(!new TextDecoder().decode(data.subarray(0,1024)).includes('%PDF-'))
+    throw Error('Choose a PDF or save the AI file with Create PDF Compatible File enabled.');
+  const lib=await import('./pdfjs-6.5.438/pdf.js');
+  lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs-6.5.438/pdf.worker.js',location.href).href;
+  const task=lib.getDocument({data,isEvalSupported:false,enableXfa:false});
+  try {
+    const doc=await task.promise;
+    const match=range.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+    const first=range.trim()==='*'?1:Number(match?.[1]), last=range.trim()==='*'?doc.numPages:Number(match?.[2]||first);
+    if(!first || first>last || last>doc.numPages || last-first>=100)
+      throw Error('Choose up to 100 consecutive pages from 1 to '+doc.numPages+'.');
+    const root=document.createElementNS(ns,'svg'), layout=defaultLayout(),images=[];
+    layout.boards=[];
+    let x=0,budget=64000000;
+    for(let i=first;i<=last;i++) {
+      const page=await doc.getPage(i), viewport=page.getViewport({scale:96/72});
+      const {width:w,height:h}=viewport;
+      if(!(w>0&&h>0&&w<=50000&&h<=50000))throw Error('Unsupported page dimensions.');
+      const paths=!flatten && recoverPDFPaths(await page.getOperatorList(),viewport,x,lib.OPS);
+      if(paths)for(const path of paths)root.append(path);
+      else {
+        const canvas=document.createElement('canvas'), view=page.getViewport({scale:2});
+        const width=Math.ceil(view.width),height=Math.ceil(view.height);
+        budget-=width*height;
+        if(budget<0 || Math.max(width,height)>16384)throw Error('Image limit reached. Import a smaller page range.');
+        canvas.width=width;canvas.height=height;
+        await page.render({canvas,viewport:view}).promise;
+        const img=document.createElementNS(ns,'image');
+        const url=canvas.toDataURL();
+        if(url==='data:,')throw Error('Cannot render page '+i);
+        attrs(img,{x,y:0,width:w,height:h,href:url,'data-pixels':width+' × '+height});
+        root.append(img);images.push(i);
+        canvas.width=canvas.height=0;
+      }
+      layout.boards.push({name:'Page '+i+(paths?' · Paths':' · Image'),x,y:0,w,h});
+      x+=w+layout.gap;page.cleanup();
+    }
+    const height=Math.max(...layout.boards.map(b=>b.h)),width=x-layout.gap;
+    attrs(root,{width,height,viewBox:'0 0 '+width+' '+height});
+    return {images,source:JSON.stringify({sheetData:layout,source:new XMLSerializer().serializeToString(root)})};
+  } finally {await task.destroy()}
+}
+
+function pdfImportDialog() {
+  const form=document.createElement('form');
+  form.style.cssText='display:grid;gap:12px';
+  form.innerHTML='<input type="file" required accept=".pdf,.ai" aria-label="PDF or AI file">'+
+    '<label>Pages · * for all, or 2–5<input name="pages" value="*" required></label>'+
+    '<label><input type="checkbox" name="flat" style="width:auto"> Render all pages as images</label>'+
+    '<div>Opens the PDF copy in compatible AI files. Pages with text, images or unsupported effects open as single images.</div>'+
+    '<output aria-live="polite"></output><div class="gradFooter"><button>Open document</button></div>';
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const file=form.querySelector('input').files[0],button=form.querySelector('button'),note=form.querySelector('output');
+    if(button.disabled)return;
+    button.disabled=true;note.textContent='Reading pages…';
+    try {
+      const result=await readPDFArtwork(file,form.elements.pages.value,form.elements.flat.checked);
+      if(!form.isConnected || !modal.open)return;
+      if(project.disabled || drag || strokeGesture)throw Error('Finish the current edit first.');
+      await openDoc();
+      mount(result.source);docs[current].name=file.name;
+      saved='';fitBoards(true);storeDoc();syncWorkspace();
+      $('hint').textContent=result.images.length?'Image pages: '+result.images.join(', '):'Imported editable paths';
+    } catch(err){note.textContent=err.message}
+    finally{button.disabled=false}
+  };
+  dialog('Open PDF or AI',form);
+}
