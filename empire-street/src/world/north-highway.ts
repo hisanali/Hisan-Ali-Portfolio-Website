@@ -1,0 +1,125 @@
+import {roadSurface} from '../gfx/surfaces';
+import * as THREE from 'three';
+import {Builder} from '../gfx/builder';
+import {carMesh,CAR_COLORS} from '../gfx/models';
+import {setCarSignals,vehicleLamps,nightLens} from '../gfx/night';
+import {signMesh} from '../gfx/labels';
+import type {Street} from './street';
+
+// The two carriageways connect to the existing beach service road at the headlands.
+const routes=[[-56,227],[309,467.9]];
+const middle=-26.5;
+type Point={x:number;z:number};
+type Blocked=(mesh:THREE.Mesh,x:number,z:number,rot:number)=>boolean;
+
+export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet:{value:number}){
+  const b=new Builder(),lights=new Builder();
+  const paint=0xeee8d8;
+  const lanes:{residential:boolean;start:number;end:number;length:number;r:number;at:(d:number)=>Point & {rot:number};cars:{mesh:THREE.Mesh;d:number;speed:number}[]}[]=[];
+  for(const [left,right] of routes){
+    const mid=(left+right)/2,w=right-left;
+    const asphalt=roadSurface(w,0,15.15,wet,[1.95,5.675,9.475,13.2]);
+    asphalt.position.set(mid,-.12,middle);scene.add(asphalt);
+    for(let x=left+1.5;x<right;x+=1.5)b.box(.024,.008,3.9,0xb1a698,x,-.085,-36.06);
+    b.box(w,.092,4,0xd3c7b7,mid,-.18,-36.06);
+    for(const side of [-1,1]){
+      b.box(w,.009,.11,paint,mid,-.115,middle+side*7.31);
+      for(let x=left+12;x<right-12;x+=6){
+        b.box(2.9,.009,.105,paint,x,-.114,middle+side*3.76);
+        b.box(5.98,.01,.105,0xf3bc54,x,-.114,middle+side*.19);
+      }
+    }
+    for(let x=left+14;x<right-12;x+=24){
+      b.cyl(.062,.105,5.1,0x354350,x,-.1,-34.65,{seg:7});
+      b.box(.12,.11,2.65,0x354350,x,4.91,-33.4);
+      lights.box(.34,.09,1.05,0xffe8b5,x,4.82,-32.4);
+      street.obstacles.push({x0:x-.15,x1:x+.15,z0:-34.8,z1:-34.5});
+      if(x+8<right-12){
+        for(const s of [-1,1]){
+          b.box(1.9,.012,.15,paint,x+8,-.115,middle+s*5.45);
+          for(const k of [-1,1])b.box(.13,.012,1.14,paint,x+8-s*.55,-.112,middle+s*5.45+k*.36,{ry:k*s*.79});
+        }
+      }
+    }
+    // Taper the yellow lines around the two return pockets.
+    for(const end of [left+8,right-8]){
+      for(let i=0;i<16;i++){
+        const a=(i+.5)*Math.PI/16;
+        b.box(.11,.012,.77,paint,end+(end<mid?-1:1)*3.76*Math.sin(a),-.114,middle+3.76*Math.cos(a),{ry:(end<mid?-1:1)*a+Math.PI/2});
+      }
+    }
+    for(const x of [left+25,right-25]){
+      for(let i=0;i<18;i++)b.box(2.45,.012,.36,paint,x,-.099,-33.55+i*.81);
+    }
+  }
+  // Southern residential loops use the same braking and turning rules at a lower speed.
+  for(const [left,right,z,r] of [...routes.flatMap(([a,b])=>[[a,b,middle,1.9],[a,b,middle,5.62]]),
+      [-54,620,53,1.97],[270,620,29,1.97]]){
+      const residential=z>0;
+      const start=left+8,end=right-8,span=end-start,arc=Math.PI*r;
+      const length=2*(span+arc);
+      // Cars turn back at the ends instead of respawning in front of drivers.
+      const at=(d:number)=>{
+        d%=length;
+        if(d<span)return {x:start+d,z:z-r,rot:Math.PI/2};
+        if(d<span+arc){
+          const a=(d-span)/r;
+          return {x:end+r*Math.sin(a),z:z-r*Math.cos(a),rot:Math.PI/2-a};
+        }
+        if(d<2*span+arc)return {x:end-(d-span-arc),z:z+r,rot:-Math.PI/2};
+        const a=(d-2*span-arc)/r;
+        return {x:start-r*Math.sin(a),z:z+r*Math.cos(a),rot:-Math.PI/2-a};
+      };
+      const count=Math.floor(length/(residential?55:31));
+      const cars=Array.from({length:count},(_,i)=>{
+        const d=(i+.18+(r>3?.51:0))*length/count,p=at(d);
+        const mesh=carMesh(CAR_COLORS[(i+(r>3?3:0))%CAR_COLORS.length]);
+        mesh.name=residential?'Southside traffic':'North Highway traffic';
+        mesh.position.set(p.x,-.12,p.z);mesh.rotation.y=p.rot;
+        mesh.add(vehicleLamps('car',.01));
+        scene.add(mesh);street.trackRoadVehicle(mesh);
+        return {mesh,d,speed:0};
+      });
+      lanes.push({cars,at,length,start,end,r,residential});
+    }
+    b.addSpatialMeshes(scene,48,false);
+  scene.add(lights.mesh(nightLens,false));
+  return (dt:number,playerX:number,player?:Point,friends?:readonly Point[])=>{
+    for(const {cars,at,length,start,end,r,residential} of lanes){
+      if(playerX<start-120||playerX>end+120)continue;
+      for(let i=0;i<cars.length;i++){
+        const car=cars[i],mesh=car.mesh,p=mesh.position;
+        const gap=(length+cars[(i+1)%cars.length].d-car.d)%length;
+        const ahead=at(car.d+Math.min(7,3+car.speed*.5));
+        const crossing=(q:Point)=>Math.hypot(q.x-ahead.x,q.z-ahead.z)<2.75;
+        const slow=Math.min(p.x-start,end-p.x)<9;
+        const stop=gap<7||!!(player&&crossing(player))||friends?.some(crossing)||blocked(mesh,ahead.x,ahead.z,ahead.rot);
+        const target=stop?0:slow?3:residential?5.6:r>3?8:10;
+        car.speed+=THREE.MathUtils.clamp(target-car.speed,-11*dt,3*dt);
+        const distance=(car.d+car.speed*dt)%length;
+        const next=at(distance);
+        if(blocked(mesh,next.x,next.z,next.rot))car.speed=0;
+        else{
+          car.d=distance;mesh.position.set(next.x,-.12,next.z);mesh.rotation.y=next.rot;
+        }
+        setCarSignals(mesh,false,car.speed>target||car.speed===0?1:0);
+      }
+    }
+  };
+}
+
+const names=['NORTH BOOKS','FORM STUDIO','CLOVER FLORIST','NIGHT OWL','MOTO WORKS','HONEY & OAT','VINYL CLUB','ARCADE 8'];
+export function shopfront(scene:THREE.Scene,b:Builder,x:number,w:number,i:number){
+  const accent=[0xa84437,0x196962,0x315780,0x77424b][i%4];
+  b.box(w,.13,.84,accent,x,2.66,-37.56);
+  b.box(w,.64,.24,accent,x,2.01,-37.78);
+  for(const s of [-1,1]){
+    b.box(w*.34,1.78,.15,0x284553,x+s*w*.305,.1,-37.88);
+    b.box(.09,1.9,.17,0xe4d7c5,x+s*w*.31,.02,-37.86);
+    b.box(w*.33,.26,.18,0xa0c7cb,x+s*w*.305,1.49,-37.85);
+  }
+  b.box(w*.235,1.96,.16,0x192d3c,x,-.06,-37.85);
+  b.box(.065,1.94,.19,0xffde9a,x,-.06,-37.83);
+  const sign=signMesh(names[i%names.length],'#'+accent.toString(16),'#fff6db',Math.min(4.1,w*.88),.57);
+  sign.position.set(x,2.31,-37.4);scene.add(sign);
+}

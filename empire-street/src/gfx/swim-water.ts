@@ -1,3 +1,4 @@
+import {horizon,rippleLight} from './open-water';
 import * as THREE from 'three';
 import { HOME } from '../config/home';
 import { swashShader, tide } from './beach-swash';
@@ -16,6 +17,13 @@ const poolColor = `
 `;
 const surfColor = `
     ${swashShader}
+    if (depth > 0.) {
+      vec2 seaXZ=vec2(wakePoint.x,-wakePoint.y);
+      vec3 ocean=rippleLight(diffuseColor.rgb,seaXZ,poolClock,1.23,waterSky,cameraPosition-vec3(seaXZ.x,-.075,seaXZ.y));
+      float rolling=sin(depth*1.76+poolClock*1.82+sin(wakePoint.x*.45+poolClock*.3)*.63);
+      float spray=smoothstep(.78,.99,rolling)*(.5+.5*sin(wakePoint.x*1.43-depth+poolClock))*(1.-smoothstep(2.,8.,depth));
+      diffuseColor.rgb=mix(diffuseColor.rgb,ocean+vec3(.25,.30,.27)*spray,smoothstep(0.,1.1,depth));
+    }
     float side = sin(wakePoint.x*.84 + poolClock*.33) + .45*sin(wakePoint.x*1.70 - poolClock*.43);
     float runup = .25 + .25*sin(poolClock*.89 + wakePoint.x*.22) + side*.10;
     float lace = .68 + .32*sin(wakePoint.x*2.80 + poolClock*.77);
@@ -62,19 +70,22 @@ export function swimWaterMaterial(sea: boolean) {
   mat.customProgramCacheKey = () => (sea ? 'empire-beach-water' : 'empire-pool-water');
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.poolClock = poolClock;
-    if (sea) shader.uniforms.beachTide = tide;
+    if (sea) Object.assign(shader.uniforms,{beachTide:tide,waterSky:horizon});
     shader.uniforms.swimmers = swimmers;
     const varyings = 'varying vec2 wakePoint;\n' + (sea ? '' : 'varying vec2 poolUV;\n');
     shader.vertexShader =
-      varyings +
+      'uniform float poolClock;\n' + varyings +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\n wakePoint = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);' +
-          (sea ? '' : '\n poolUV = uv;'),
+          (sea ? `
+          float swellFade=smoothstep(24.7,29.,wakePoint.y);
+          transformed.y+=swellFade*(.044*sin(wakePoint.y*1.42+poolClock*1.37+.47*sin(wakePoint.x*.43))+
+                       .024*sin(wakePoint.x*.73+wakePoint.y*.93+poolClock*.95));` : '\n poolUV = uv;'),
       );
     shader.fragmentShader =
       `uniform vec4 swimmers[${wakeCount}]; uniform float poolClock;\n` +
-      (sea ? 'uniform vec2 beachTide;\n' : '') + varyings +
+      (sea ? rippleLight+'uniform vec3 waterSky; uniform vec2 beachTide;\n' : '') + varyings +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         '#include <color_fragment>\n' +

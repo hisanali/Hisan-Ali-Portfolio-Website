@@ -1,3 +1,4 @@
+import {cameraSample} from './atlas-art';
 import {eastPlaces} from '../config/east';
 import {interiors} from './interiors';
 import {streetMap,type AtlasState} from './street-map';
@@ -111,7 +112,7 @@ export class Hud {
     bus.on('frame', (dt: number) => this.frame(dt));
     bus.on('toast', (t: { text: string; kind?: string }) => this.toast(t.text, t.kind));
     // Settings holds text boxes, and nothing on it depends on play, so it is left alone.
-    bus.on('change', () => { if (this.open && this.open !== 'settings') this.render(); this.updateBadges(); });
+    bus.on('change', () => { if (this.open && this.open !== 'settings' && !this.sheetBody.querySelector('.atlas-search input:focus')) this.render(); this.updateBadges(); });
     bus.on('offline', () => this.showOffline());
     bus.on('exchange', () => this.showExchange());
     if (game.cloud) {
@@ -612,6 +613,10 @@ export class Hud {
           <div class="row-sub">Pose for a garden postcard opposite Starlight Cinema.</div></div>
           <button class="buy go" data-act="travel" data-id="sunprint-studio" aria-label="Visit Sunprint Studio">${ICON.go}</button></div>`;
       }
+      html+=`<div class="row"><div class="row-main"><div class="row-title">Terminal 2</div><div class="row-sub">International flight board and runway viewing</div></div>
+        <button class="buy go" data-act="travel" data-id="terminal-two">${ICON.go}</button></div>
+        <div class="row"><div class="row-main"><div class="row-title">Southside Football</div><div class="row-sub">Dribble into the goal on the court</div></div>
+        <button class="buy go" data-act="travel" data-id="south-court">${ICON.go}</button></div>`;
       if (g.airport.available) {
         html += `<div class="row"><div class="row-main"><div class="row-title">Airport Security</div>
           <div class="row-sub">Walk through the visitor checkpoint beside Skyline International.</div></div>
@@ -754,24 +759,33 @@ export class Hud {
     } else {
       title = 'Settings';
       void this.release.check();
-      html += `<div class="section">Camera angle</div>
-        <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
+      html += `<div class="section">Camera view</div>
+        <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${cameraSample(v.id)}${v.name}</button>`).join('')}</div>`;
       const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
       html += `<div class="section">${g.stage.chase ? 'Rear camera distance' : 'Zoom'}</div>
         <div class="tabs views">${ZOOMS.map((v) => `<button class="tab ${near === v ? 'on' : ''}" data-act="zoom" data-id="${v.id}" aria-pressed="${near === v}">${v.name}</button>`).join('')}</div>
-        <div class="note">${g.stage.chase ? 'Press V to cycle distances. ' : ''}Pinch or use the mouse wheel for finer adjustments.</div>`;
+        <div class="note">${g.stage.chase ? 'Press V to cycle distances. ' : ''}Pinch or scroll to fine-tune the distance.</div>`;
+      for (const key of ['bikeSpeed','vehicleSpeed'] as const) {
+        const label=key==='bikeSpeed'?'Bicycle speed':'Cars, buses & boats';
+        html+=`<div class="section">${label}</div>
+          <div class="tabs views" role="group" aria-label="${label}">${[60,80,100].map(speed=>{
+            const active=save.settings[key]===speed;
+            return `<button class="tab ${active?'on':''}" data-act="${key}" data-id="${speed}" aria-pressed="${active}">${speed}%</button>`;
+          }).join('')}</div>`;
+      }
+      html+='<div class="note">Choose your top speed. 100% keeps the original speed.</div>';
       const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
       html += `<div class="section">Graphics</div>
         <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>
-        <div class="note">${save.settings.quality === 'low' ? 'Low: no shadows, a softer picture and fewer people on the street, so older phones run smoothly and the battery lasts longer.'
-          : save.settings.quality === 'high' ? 'High: the sharpest picture and finest shadows, always. Best on a recent phone or a computer.'
-          : 'Auto: as sharp as your screen allows, softened by itself whenever the game slows down.'}</div>`;
-      html += '<div class="section">Sound & vibration</div>';
+        <div class="note">${save.settings.quality === 'low' ? 'Fewer people and no shadows to help older phones run smoothly.'
+          : save.settings.quality === 'high' ? 'Sharper detail and shadows. Uses more battery.'
+          : 'Adjusts detail automatically to keep movement smooth.'}</div>`;
+      html += '<div class="section">Sound & vibration</div><div class="audio-controls">';
       const toggle = (key: 'music' | 'sfx' | 'haptics', label: string, icon: string) => `
         <div class="row"><div class="row-ico">${icon}</div><div class="row-main"><div class="row-title">${label}</div></div>
-          <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-checked="${save.settings[key]}"><i></i></button></div>`;
+          <button class="switch ${save.settings[key] ? 'on' : ''}" data-act="toggle" data-id="${key}" role="switch" aria-label="${label}" aria-checked="${save.settings[key]}"><i></i></button></div>`;
       html += toggle('music', 'Music', ICON.music) + toggle('sfx', 'Sound effects', ICON.sound) + toggle('haptics', 'Vibration', ICON.vibrate);
-      html += `<div class="note">Every district has its own tune, and the music turns softer after dark.</div>`;
+      html += `</div>`;
       html += '<div class="section">Game & privacy</div>';
       html += this.releaseRow();
       if (document.querySelector('.journey-privacy .jp-open')) {
@@ -823,8 +837,9 @@ export class Hud {
     const navScroll = this.sheetBody.querySelector('.sheet-jumps')?.scrollLeft ?? 0;
     this.sheetBody.innerHTML = html;
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
-    if (this.open === 'map') { streetMap(this.sheetBody,g,this.atlas); this.sheetBody.prepend(this.mapClock); }
-    if (this.open === 'missions' || this.open === 'settings') {
+    if (this.open === 'map') { streetMap(this.sheetBody,g,this.atlas); this.sheetTitle.after(this.mapClock); }
+    if (this.open !== 'map') this.mapClock.remove();
+    if (this.open === 'missions') {
       const sections = Array.from(this.sheetBody.querySelectorAll<HTMLElement>(':scope > .section:not(.map-clock), :scope > .district'));
       const nav = document.createElement('nav');
       nav.className = 'sheet-jumps';
@@ -904,6 +919,7 @@ export class Hud {
       case 'exchange': g.audio.tap(); this.showExchange(); break;
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
+      case 'bikeSpeed': case 'vehicleSpeed': g.setTravelSpeed(btn.dataset.act,Number(id)); g.audio.tap(); this.render(); break;
       case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
       case 'quality': g.setQuality(id as 'auto' | 'low' | 'high'); g.audio.tap(); this.render(); break;
       case 'savenow': g.persist(true, true); g.audio.tap(); break;

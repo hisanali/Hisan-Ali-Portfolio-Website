@@ -1,3 +1,4 @@
+import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
 import { AIRLINER, SKYLINE_DOCK, skylineFlight } from '../config/airfield';
 import { formatCash } from '../config/economy';
@@ -5,7 +6,7 @@ import { bus } from '../core/state';
 import type { Game } from '../core/game';
 import { Builder, MAT, disposeObject } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
-import { planeMesh } from '../gfx/skyline-airliner';
+import { fitAirliner, planeMesh } from '../gfx/skyline-airliner';
 import { floweringTree, palm, tree } from '../gfx/trees';
 import type { AABB } from './nav';
 import type { Site } from './site';
@@ -34,9 +35,11 @@ export const DESTINATIONS = Object.keys(LOOKS);
 const SOLIDS: [number, number, number, number][] = [
   [STAND.x - 19, STAND.x + 21, STAND.z - 1.7, STAND.z + 1.7], // the aircraft
   [DOOR.x - 0.75, DOOR.x - 0.55, DOOR.z, DOOR.z + STEPS], [DOOR.x + 0.55, DOOR.x + 0.75, DOOR.z, DOOR.z + STEPS], // rails of the steps
-  [5.2, 9.8, 1.6, 5.0], // arrivals hut
+  [4,4.2,1,7],[20,20.2,1,7],[4,10,1,1.2],[14,20,1,1.2],
+  [4,10,6.8,7],[14,20,6.8,7],[5,9,3,4],[15,19,4,5],
+  [25,28,1,4], // terminal, baggage counter and control tower
   [-19.2, -13.8, 5.0, 6.6], // beach bar
-  [17.3, 18.7, 7.3, 8.7], // camp fire
+  [17.3, 18.7, 11.3, 12.7], // camp fire
 ];
 
 function lounger(b: Builder, x: number, z: number, towel: number, ry: number) {
@@ -53,31 +56,78 @@ function buildIsle(name: string): THREE.Group {
   const group = new THREE.Group(), b = new Builder(), glow = new Builder();
   const dark = 0x2c343d, wood = 0x8a5a3a;
   // Sea, shallows, beach and the green middle.
-  b.box(460, 0.2, 460, look.sea, 0, -0.36, 0);
+  const ocean=openWater(group,'island',0,-.094,0,230,230);
+  ocean.material.color.setHex(look.sea).multiplyScalar(.7);
   b.cyl(1, 1, 0.05, look.shallows, 0, -0.16, 0, { seg: 40, sx: 58, sz: 32 });
   b.cyl(1, 1.03, 0.11, look.sand, 0, -0.11, 0, { seg: 44, sx: 50, sz: 25 });
   b.cyl(1, 1, 0.03, look.grass, 3, 0, -5, { seg: 36, sx: 40, sz: 14 });
   // The landing strip along the back of the island, with a hardstanding by the steps.
-  b.box(78, 0.02, 5.4, 0x565c63, 0, 0.03, STAND.z);
-  for (let x = -36; x <= 36; x += 4) b.box(2, 0.012, 0.16, 0xf4f7fa, x, 0.05, STAND.z);
-  for (const end of [-38, 38]) for (let k = -2; k <= 2; k++) b.box(1.6, 0.012, 0.34, 0xf4f7fa, end - Math.sign(end) * 1.2, 0.05, STAND.z + k * 0.9);
-  b.box(8, 0.02, 6.6, 0x6a7078, DOOR.x + 1.6, 0.03, DOOR.z + 3.5);
-  for (const x of [-38.5, -19, 19, 38.5]) for (const s of [-1, 1]) glow.sphere(0.09, s > 0 ? 0x7dffb0 : 0xfff0a8, x, 0.12, STAND.z + s * 2.9, { seg: 6 });
-  // Mobile steps up to the aircraft door.
-  const steps = 9, rise = SKYLINE_DOCK.floorY / steps, run = STEPS / steps;
-  for (let i = 0; i < steps; i++) b.box(1.1, rise * (steps - i), run + 0.01, i % 2 ? 0xdfe4e8 : 0xcfd6dc, DOOR.x, 0, DOOR.z + (i + 0.5) * run);
-  for (const s of [-1, 1]) {
-    b.box(0.06, 0.06, Math.hypot(STEPS, SKYLINE_DOCK.floorY), 0xf2c230, DOOR.x + s * 0.6, SKYLINE_DOCK.floorY / 2 + 0.86, DOOR.z + STEPS / 2, { rx: Math.atan2(SKYLINE_DOCK.floorY, STEPS) });
-    for (let i = 0; i <= 3; i++) b.box(0.05, 0.9, 0.05, 0xf2c230, DOOR.x + s * 0.6, SKYLINE_DOCK.floorY * (1 - i / 3), DOOR.z + i * STEPS / 3);
-    b.cyl(0.22, 0.22, 0.14, dark, DOOR.x + s * 0.66, 0.02, DOOR.z + 0.6, { rz: Math.PI / 2, seg: 10 });
+  // Raised causeway extends beyond both headlands. Keep the approach clear.
+  b.box(154,.48,12,0x777e83,0,-.45,STAND.z);
+  b.box(153,.025,10,0x444d57,0,.03,STAND.z);
+  for(let x=-68;x<=68;x+=4)b.box(2,.012,.15,0xfffbeb,x,.055,STAND.z);
+  for(const side of [-1,1]){
+    b.box(151,.01,.12,0xf6fbfc,0,.056,STAND.z+side*4.74);
+    for(let x=-76;x<=76;x+=4)
+      glow.sphere(.105,Math.abs(x)>72?0x66ffbc:0xffeda5,x,.13,STAND.z+side*5.1,{seg:6});
+    for(let k=1;k<=5;k++)for(const end of [-1,1])
+      b.box(3,.012,.38,0xffffff,72*end,.055,STAND.z+side*k*.76);
+    for(const d of [56,59])b.box(1.65,.012,.65,0xffffff,-d,.055,STAND.z+side*2.45);
   }
-  // Arrivals hut.
-  b.box(4.4, 2.5, 3.2, look.wall, 7.5, 0.03, 3.3, { r: 0.04 });
-  b.box(4.6, 0.3, 3.4, shadeOf(look.wall), 7.5, 0.03, 3.3);
-  b.box(1.1, 1.9, 0.08, 0x3d5a6a, 6.6, 0.1, 4.92);
-  b.box(1.5, 1.0, 0.06, 0x8fc7d8, 8.6, 1.1, 4.92);
-  for (const s of [-1, 1]) b.box(5.2, 0.14, 2.3, look.roof, 7.5, 2.9, 3.3 + s * 0.92, { rx: s * 0.52 });
-  b.box(5.2, 0.14, 0.2, shadeOf(look.roof), 7.5, 3.44, 3.3);
+  b.box(34,.021,7.9,0x8d999c,8,.03,-3);
+  b.box(2.6,.013,8,0xd3cabc,DOOR.x,.053,-3);
+  for(let k=0;k<12;k++)b.box(.58,.012,1.55,0xfff6df,DOOR.x+k*1.16,.056,-1);
+  const stairs=new Builder();
+  // Mobile steps roll into place after the engines slow down.
+  const steps = 9, rise = SKYLINE_DOCK.floorY / steps, run = STEPS / steps;
+  for (let i = 0; i < steps; i++) stairs.box(1.1, rise * (steps - i), run + 0.01, i % 2 ? 0xdfe4e8 : 0xcfd6dc, DOOR.x, 0, DOOR.z + (i + 0.5) * run);
+  for (const s of [-1, 1]) {
+    stairs.box(0.06, 0.06, Math.hypot(STEPS, SKYLINE_DOCK.floorY), 0xf2c230, DOOR.x + s * 0.6, SKYLINE_DOCK.floorY / 2 + 0.86, DOOR.z + STEPS / 2, { rx: Math.atan2(SKYLINE_DOCK.floorY, STEPS) });
+    for (let i = 0; i <= 3; i++) stairs.box(0.05, 0.9, 0.05, 0xf2c230, DOOR.x + s * 0.6, SKYLINE_DOCK.floorY * (1 - i / 3), DOOR.z + i * STEPS / 3);
+    stairs.cyl(0.22, 0.22, 0.14, dark, DOOR.x + s * 0.66, 0.02, DOOR.z + 0.6, { rz: Math.PI / 2, seg: 10 });
+  }
+  const ramp=stairs.mesh();ramp.name='Mobile stairs';group.add(ramp);
+  // Open central passage from the apron to the resort.
+  const frame=0x25455b, glass=0x5794aa;
+  b.box(16.2,.055,6,0xe6ddc8,12.1,.03,4);
+  for(const x of [4.1,20.1])b.box(.2,3.8,6,look.wall,x,.04,4);
+  const roof=new Builder(),front=new Builder(),frontLights=new Builder();
+  for(const z of [1.1,6.9]){
+    const wall=z>4?front:b;
+    for(const x of [7,17]){
+      wall.box(6,.65,.2,look.wall,x,.04,z);
+      wall.box(6,2.45,.15,glass,x,.69,z);
+      for(let i=-3;i<=3;i++)wall.box(.075,3.15,.22,frame,x+i,.04,z);
+    }
+    wall.box(16.2,.74,.24,frame,12.1,3.12,z);
+    (z>4?frontLights:glow).box(16,.055,.27,0xffdc85,12.1,3.15,z);
+    const sign=signMesh(z>4?'DEPARTURES   /   01':'ARRIVALS   /   '+name.toUpperCase(),look.tag[0],look.tag[1],8,.62);
+    sign.position.set(12,3.51,z+(z>4?.15:-.15));if(z<4)sign.rotation.y=Math.PI;group.add(sign);
+    if(z>4)sign.name='Departures sign';
+  }
+  const facade=front.mesh();facade.add(frontLights.mesh(MAT.glow,false));
+  for(let i=0;i<9;i++){
+    const x=4+i*2;
+    roof.box(1.997,.18,8,look.roof,x,3.9+.025*(i-4)**2,4);
+    roof.box(.12,.21,8.3,look.wall,x,3.9+.025*(i-4)**2,4);
+  }
+  b.box(4,.95,1,frame,7,.08,3.5);
+  b.box(4.1,.09,1.1,look.roof,7,1.03,3.5);
+  for(let i=0;i<4;i++){
+    b.box(.62,.5,.4,[0xdb7355,0x42ada2,0xf1bf59,0x4184b9][i],5.7+i*.84,1.13,3.5,{r:.06});
+    b.box(.72,.48,.69,frame,15.6+i*.85,.09,4.5);
+    b.box(.72,.62,.13,glass,15.6+i*.85,.5,4.8);
+  }
+  const desk=signMesh('FLY HOME',look.tag[0],'#ffffff',3,.54);
+  desk.position.set(7,1.82,3.97);group.add(desk);
+  for(const x of [5.6,8.4])b.box(.055,.8,.055,frame,x,1.05,3.92);
+  // Octagonal tower with wraparound glazing and a rooftop beacon.
+  b.cyl(1.12,1.55,6.2,look.wall,26.5,0,2.5,{seg:8});
+  b.cyl(2.27,1.12,.84,frame,26.5,6.2,2.5,{seg:8});
+  b.cyl(2.1,1.86,1.5,glass,26.5,7,2.5,{seg:8});
+  b.cyl(2.35,2.35,.31,look.roof,26.5,8.5,2.5,{seg:8});
+  b.cyl(.05,.07,1.85,frame,26.5,8.8,2.5);
+  glow.sphere(.18,0xff4739,26.5,10.7,2.5);
   b.cyl(0.03, 0.04, 2.6, 0xf4f7fa, 11.4, 0.03, -3.6);
   b.cyl(0.07, 0.22, 0.9, 0xff7a2f, 11.85, 2.5, -3.6, { rz: Math.PI / 2, seg: 8 });
   // Beach bar under thatch, with stools and lanterns.
@@ -100,11 +150,13 @@ function buildIsle(name: string): THREE.Group {
     lounger(b, x + 0.8, z + 0.5, towels[(k + 1) % 4], Math.PI - 0.1);
   }
   // Camp fire, logs to sit on, a beach ball and boards stuck in the sand.
+  b.push(0,0,4);glow.push(0,0,4);
   for (let k = 0; k < 8; k++) b.sphere(0.17, 0x8f9aa5, 18 + 0.55 * Math.cos(k * 0.785), 0.06, 8 + 0.55 * Math.sin(k * 0.785), { seg: 6, sy: 0.7 });
   for (let k = 0; k < 3; k++) b.cyl(0.07, 0.07, 0.8, 0x6b422b, 18, 0.2, 8, { rz: 1.0, ry: k * 2.1 });
   glow.cyl(0.02, 0.24, 0.6, 0xff9b3d, 18, 0.2, 8, { seg: 7 });
   glow.cyl(0.02, 0.13, 0.42, 0xffe08a, 18.05, 0.22, 8.02, { seg: 6 });
   for (const [x, z, ry] of [[16.2, 8.2, 0.2], [19.6, 7.2, -0.4], [18.2, 9.9, 1.5]]) b.cyl(0.2, 0.2, 1.5, 0x8a5a3a, x, 0.2, z, { rz: Math.PI / 2, ry, seg: 8 });
+  b.pop();glow.pop();
   b.sphere(0.3, 0xfdfaf2, 3.4, 0.3, 10.2, { seg: 10 });
   b.sphere(0.305, 0xe24a3b, 3.4, 0.3, 10.2, { seg: 10, sx: 0.4 });
   for (let k = 0; k < 3; k++) b.box(0.5, 2.1, 0.07, [0xff7663, 0x3fa7c4, 0xffc23d][k], 24 + k * 0.8, 0, 3.6, { rx: -0.14, r: 0.03 });
@@ -114,8 +166,8 @@ function buildIsle(name: string): THREE.Group {
   for (let k = 0; k < 9; k++) b.box(1.8, 0.08, 0.9, k % 2 ? 0xb98f66 : 0xa87f58, 30, 0.02, 17.5 + k * 0.95);
   for (let k = 0; k < 5; k++) for (const s of [-1, 1]) b.cyl(0.09, 0.09, 1.2, 0x6b422b, 30 + s * 0.9, -0.7, 17.5 + k * 1.9, { seg: 6 });
   // Planting round the edges, well clear of the strip.
-  const spots: [number, number, number][] = [[-34, 2, 1.2], [-30, 8, 1], [-22, 12, 1.1], [-12, 9, 0.9], [-2, 6, 1.15], [12, 4, 1], [22, 12, 1.2], [29, 6, 1], [36, 0, 1.1], [34, 9, 0.9],
-    [-38, -3, 1], [-24, 3, 1.1], [14, 14, 1], [-13, 15, 1.05], [38, -5, 1.2], [-41, 4, 0.9], [12.5, 9.5, 0.85], [25, -2, 1.1]];
+  const spots: [number, number, number][] = [[-34, 2, 1.2], [-30, 8, 1], [-22, 12, 1.1], [-12, 9, 0.9], [-2, 6, 1.15],  [22, 12, 1.2], [29, 6, 1], [36, 0, 1.1], [34, 9, 0.9],
+    [-38, -3, 1], [-24, 3, 1.1], [14, 14, 1], [-13, 15, 1.05], [38, -5, 1.2], [-41, 4, 0.9], [8.5, 9.5, 0.85], [31, -2, 1.1]];
   spots.forEach(([x, z, s], i) => {
     b.push(x, 0, z, i * 1.9, s * 1.25);
     if (look.plants === 'pine') tree(b, 1.05, i, 'park');
@@ -125,17 +177,18 @@ function buildIsle(name: string): THREE.Group {
   });
   for (let k = 0; k < 26; k++) {
     const a = k * 2.4, r = 0.55 + (k % 5) * 0.08, x = 43 * r * Math.cos(a), z = 19 * r * Math.sin(a) + 3;
-    if (z < -4.5) continue;
+    if (z < 0 || (x>2 && x<29 && z<9)) continue;
     b.sphere(0.34, k % 2 ? 0x4c9a4f : 0x2f7a43, x, 0.2, z, { seg: 6, sy: 0.8 });
     if (k % 3 === 0) b.sphere(0.12, [0xff7663, 0xffc23d, 0xf4f7fa][k % 3 === 0 ? (k / 3) % 3 : 0], x + 0.2, 0.42, z + 0.1, { seg: 6 });
   }
   const ground = b.mesh(MAT.solid, true);
   group.add(ground, glow.mesh(MAT.glow, false));
-  const board = signMesh(name.toUpperCase(), look.tag[0], look.tag[1], 4.2, 0.62);
-  board.position.set(7.5, 2.12, 4.94);
-  const back = new Builder().box(4.4, 0.8, 0.08, dark, 0, -0.4, -0.05, { r: 0.03 });
+  const board = signMesh(name.toUpperCase(), look.tag[0], look.tag[1], 7.2, 1.14);
+  board.position.set(12,4.98,3.9);
+  const back = new Builder().box(7.4, 1.18, 0.08, dark, 0, -.58, -0.05, { r: 0.03 });
   board.add(back.mesh(MAT.solid, false));
-  group.add(board);
+  const canopy=roof.mesh();
+  canopy.name='Terminal canopy';canopy.add(board,facade,group.getObjectByName('Departures sign')!);group.add(canopy);
   group.position.set(ISLE.x, 0, ISLE.z);
   return group;
 }
@@ -160,6 +213,8 @@ export class HolidayFlight {
   private veil = document.createElement('div');
   private isle?: THREE.Group;
   private jet?: THREE.Mesh;
+  private animateJet?: ReturnType<typeof fitAirliner>;
+  private stairs?: THREE.Object3D;
   private clock = 0;
   private lastT = 0;
   private fading = false;
@@ -191,6 +246,10 @@ export class HolidayFlight {
     const p = this.game.player, g = this.gate();
     return this.site.owned && !p.unavailable && !p.cycling && Math.abs(p.y) < 0.2 && Math.abs(p.x - g.x) < 3.2 && p.z < g.z + 2.6 && p.z > -this.site.depth - 0.2;
   }
+  private atDepartureDesk() {
+    const p=this.game.player;
+    return Math.hypot(p.x-ISLE.x-7,p.z-ISLE.z-4.8)<1.9;
+  }
   private atSteps() {
     const p = this.game.player;
     return Math.hypot(p.x - ISLE.x - DOOR.x, p.z - ISLE.z - DOOR.z - STEPS - 0.9) < 3.2;
@@ -207,7 +266,7 @@ export class HolidayFlight {
       this.phase = 'seated';
       g.audio.tap();
       g.floats.show(p.x, 1.9, p.z, 'Boarding · ' + this.destination, 'good');
-    } else if (this.phase === 'there' && this.atSteps()) {
+    } else if (this.phase === 'there' && (this.atSteps() || this.atDepartureDesk())) {
       p.aboard = true;
       p.vx = p.vz = 0;
       this.phase = 'leaving';
@@ -229,13 +288,23 @@ export class HolidayFlight {
       if (this.phase === 'out' && t >= 30 && !this.fading) this.home();
     } else if (this.phase === 'landing') {
       this.clock += dt;
-      const u = Math.min(1, this.clock / LANDING), air = Math.max(0, 1 - u / 0.55);
-      this.placeJet(STAND.x - 96 * (1 - u) * (1 - u), 13 * Math.pow(air, 1.5), air > 0 ? 0.05 : 0);
-      if (u >= 1) this.disembark();
+      const u=Math.min(1,this.clock/LANDING), smooth=THREE.MathUtils.smoothstep;
+      // Constant approach speed through the flare, then brake on the runway.
+      const t=Math.min(1,u/.54), roll=Math.max(0,(u-.54)/.46);
+      const air=1-t;
+      const x=STAND.x-42*(1-roll)**2-42*2*.54/.46*air;
+      const pitch=.026+.043*smooth(t,.68,1)-.069*smooth(roll,0,.32);
+      this.placeJet(x,11*air*(1-smooth(t,.74,1)*.76)+1.66*pitch,pitch);
+      this.animateJet?.(18+6*t+11*roll,g.stage.night);
+      if(this.stairs)this.stairs.position.z=6*(1-smooth(u,.86,1));
+      if(u>=1)this.disembark();
     } else if (this.phase === 'leaving') {
-      this.clock += dt;
-      const u = Math.min(1, this.clock / LEAVING), air = Math.max(0, (u - 0.5) / 0.5);
-      this.placeJet(STAND.x + 104 * u * u, 16 * Math.pow(air, 1.4), air > 0 ? 0.15 : 0);
+      this.clock+=dt;
+      const u=Math.min(1,this.clock/LEAVING), run=Math.max(0,(u-.13)/.87);
+      const pitch=.15*THREE.MathUtils.smoothstep(run,.52,.7);
+      this.placeJet(STAND.x+151*run*run,1.66*pitch+88*Math.max(0,run-.60)**2,pitch);
+      if(this.stairs)this.stairs.position.z=6*THREE.MathUtils.smoothstep(u,0,.13);
+      this.animateJet?.(run<.6?run*22:13.2+(run-.6)*14,g.stage.night);
       if (u >= 0.94) this.fade(() => this.home());
     } else if (this.phase === 'there') {
       // The water's edge: an ellipse a little inside the sand.
@@ -244,7 +313,13 @@ export class HolidayFlight {
       if (Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > 140) this.phase = 'none';
     }
     this.lastT = t;
-    if (this.isle) this.isle.visible = this.away && this.phase !== 'seated' && this.phase !== 'out';
+    if(this.isle){
+      this.isle.visible=this.away && this.phase!=='seated' && this.phase!=='out';
+      if(this.isle.visible){
+        const inside=p.x>ISLE.x+3 && p.x<ISLE.x+21 && p.z>ISLE.z-.65 && p.z<ISLE.z+8;
+        this.isle.getObjectByName('Terminal canopy')!.visible=this.phase!=='there'||!inside;
+      }
+    }
     if (this.shownRiding !== this.riding) {
       this.shownRiding = this.riding;
       document.body.classList.toggle('flight-riding', this.riding);
@@ -254,7 +329,7 @@ export class HolidayFlight {
     if (this.phase === 'none' && this.atGate()) {
       if (this.site.boardingOpen()) label = `Board flight to ${flight.destination} · ${formatCash(this.fare())}`;
       else { label = `Boarding opens in ${Math.max(1, Math.ceil(this.site.departureCountdown() - 12))}s`; enabled = false; }
-    } else if (this.phase === 'there' && this.atSteps()) label = 'Fly home';
+    } else if (this.phase === 'there' && (this.atSteps() || this.atDepartureDesk())) label = 'Fly home';
     else if (this.phase === 'seated') note = `${flight.code} to ${this.destination} · doors close in ${Math.ceil(this.site.departureCountdown())}s`;
     else if (this.phase === 'out') note = `${flight.code} to ${this.destination} · ${t < 2 ? 'Doors closed' : t < 10 ? 'Taxiing out' : 'Taking off'}`;
     else if (this.phase === 'landing') note = `Landing at ${this.destination}`;
@@ -270,7 +345,7 @@ export class HolidayFlight {
   }
   private placeJet(x: number, y: number, pitch: number) {
     if (!this.jet) return;
-    this.jet.position.set(x, y, STAND.z);
+    this.jet.position.set(x,y+.055+.09*AIRLINER.heightScale,STAND.z);
     this.jet.rotation.set(0, 0, pitch);
     this.focus.set(ISLE.x + x + 4, y + 1.2, ISLE.z + STAND.z + 2);
   }
@@ -291,6 +366,8 @@ export class HolidayFlight {
       this.isle = buildIsle(name);
       this.isle.name = name;
       this.jet = planeMesh(this.site.def.theme.accent);
+      this.animateJet=fitAirliner(this.jet);
+      this.stairs=this.isle.getObjectByName('Mobile stairs');
       this.isle.add(this.jet);
       g.stage.scene.add(this.isle);
     }
@@ -299,12 +376,14 @@ export class HolidayFlight {
     p.y = 0;
     this.phase = 'landing';
     this.clock = 0;
-    this.placeJet(STAND.x - 96, 13, 0.05);
+    this.placeJet(STAND.x-42-84*.54/.46,11.043,.026);
+    if(this.stairs)this.stairs.position.z=6;
     g.relocated(this.focus.x, this.focus.z);
   }
   private disembark() {
     const g = this.game, p = g.player, key = '@stamp:' + this.destination;
     this.placeJet(STAND.x, 0, 0);
+    if(this.stairs)this.stairs.position.z=0;
     p.aboard = false;
     p.rot = 0;
     this.phase = 'there';

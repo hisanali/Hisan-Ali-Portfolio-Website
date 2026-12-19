@@ -1,7 +1,13 @@
+import {Southside} from '../world/southside';
+import {International} from '../world/international';
+import {northHighway} from '../world/north-highway';
+import {waterWeather} from '../gfx/open-water';
 import {Marina} from '../world/marina';
 import {sea} from '../config/marina';
 import {Motors} from '../world/motors';
 import {WillowFishing} from '../world/willow-fishing';
+import {atMarket} from '../config/night-market';
+import {NightMarket} from '../world/night-market';
 import {FallsCrossing} from '../world/falls-crossing';
 import {WillowCruise} from '../world/willow-cruise';
 import {BayVisitors} from '../world/bay-visitors';
@@ -124,6 +130,9 @@ export class Game {
   readonly marina:Marina;
   readonly motors:Motors;
   readonly fishing:WillowFishing;
+  readonly southside:Southside;
+  readonly international:International;
+  readonly market:NightMarket;
   readonly crossing:FallsCrossing;
   readonly cruise:WillowCruise;
   readonly wheelRide: SunsetWheel;
@@ -248,6 +257,9 @@ export class Game {
     this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
     this.shopFloors = new ShopFloors(this);
     this.fishing=new WillowFishing(this.stage.scene,floatLayer,room);
+    this.southside=new Southside(this);
+    this.international=new International(this,floatLayer);
+    this.market=new NightMarket(this);
     this.crossing=new FallsCrossing(this.stage.scene,this.street.obstacles);
     this.cruise=new WillowCruise(this.stage.scene);
     this.wheelRide = new SunsetWheel(this.stage.scene,this.street.obstacles);
@@ -319,6 +331,7 @@ export class Game {
     this.motors=new Motors(this,floatLayer);
     this.homeCars = new HomeCars(this,floatLayer);
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
+    this.street.updateHighway=northHighway(this.stage.scene,this.street,this.vehicleBlocked,this.stage.roadWetness);
     this.street.updateBay=bayTraffic(this.stage.scene,this.street,this.vehicleBlocked);
     this.street.homeCarLimit = x => this.homeCars.trafficLimit(x);
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
@@ -1090,6 +1103,8 @@ export class Game {
     else if(Object.prototype.hasOwnProperty.call(eastPlaces,siteId))landmark=eastPlaces[siteId as keyof typeof eastPlaces];
     else if(Object.prototype.hasOwnProperty.call(highlands,siteId)) landmark=highlands[siteId as keyof typeof highlands];
     else if (siteId === 'airport-security' && this.airport.available) landmark = SKYLINE.visitorSecurity;
+    else if(siteId==='terminal-two')landmark={x:579,z:-5};
+    else if(siteId==='south-court')landmark={x:315,z:36};
     else if (siteId === 'airport-terrace' && this.airport.available) landmark = SKYLINE.terrace;
     else if (siteId === 'sunprint-studio' && this.studio.available) landmark = STUDIO;
     else if (siteId === 'lily-landing' && this.boating.available) landmark = DOCK;
@@ -1167,7 +1182,7 @@ export class Game {
   private parkedBike?:{x:number;y:number;z:number;rot:number;wheel:number;pedal:number};
   // Test actual interiors. The switchbacks, beach and back roads also have negative Z.
   canCycleHere(x=this.player.x,z=this.player.z) {
-    if(inLodge(x,z)||inFlat(this.player)||this.player.onShopFloor||this.home.inside()||sea(x,z)||
+    if(this.southside.inside(x,z)||inLodge(x,z)||inFlat(this.player)||this.player.onShopFloor||this.home.inside()||sea(x,z)||
        this.seaSwim.contains(x,z)||(this.home.has('pool')&&this.poolSwim.contains(x,z)))return false;
     return !this.sites.some(s=>s.owned && x>s.x0 && x<s.x1 &&
       (s.south ? z>FAR_FRONT && z<FAR_FRONT+s.depth : z<0 && z> -s.depth));
@@ -1185,6 +1200,22 @@ export class Game {
       }
     }
     resolveCircle(player, .38, obstacles);
+  }
+
+  setTravelSpeed(key:'bikeSpeed'|'vehicleSpeed', percent:number) {
+    if (![60,80,100].includes(percent)) return;
+    this.save.settings[key]=percent;
+    this.persist();
+  }
+
+  mountPersonalBike() {
+    const p=this.player, bike=this.parkedBike;
+    const own=bike && Math.hypot(p.x-bike.x,p.z-bike.z)<1.6;
+    if (!own && this.street.bikeRacks.some(r=>Math.hypot(p.x-r.x,p.z-r.z)<2)) {
+      bus.emit('toast',{text:'This bicycle is locked. Step away to call your own.',kind:'blue'});
+      return;
+    }
+    this.selectBicycle(true);
   }
 
   selectBicycle(on: boolean) {
@@ -1567,7 +1598,7 @@ export class Game {
 
   private nearGardenSeat() {
     const p=this.player;
-    if (p.x> -490 && (p.z < 20 || (p.z > 41 && p.x<866))) return;
+    if (!atMarket(p.x,p.z) && p.x> -490 && (p.z < 20 || (p.z > 41 && p.x<866))) return;
     let best, distance=1.85;
     for(const seat of gardenSeats) {
       const d=Math.hypot(p.x-seat.x,p.z-seat.z);
@@ -1616,7 +1647,7 @@ export class Game {
     }
     if(sea(p.x,p.z))Object.assign(p,{x:eastPlaces.marina.x,z:eastPlaces.marina.z});
     const x = p.x, z = p.z;
-    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),yaw,this.street.vehiclesNear(p),riding);
+    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),yaw,this.street.vehiclesNear(p),riding,this.save.settings.bikeSpeed/100);
     if (!p.passenger && this.home.level === 'ground') {
       this.shopFloors.keepClear(p);
       this.homeCars.pushWalker(p);
@@ -1985,6 +2016,7 @@ export class Game {
       this.lightClock = (this.lightClock + delta * (1 - Math.exp(-4 * dt)) + 1) % 1;
     } else this.lightClock = this.save.clock;
     stage.setTime(this.lightClock);
+    waterWeather(this.time,stage.scene,this.street.raining);
     const filmTime = this.room?.screenSeconds() ?? this.save.clock * ECON.day.length;
 
     this.home.showProgram(filmTime);
@@ -1994,6 +2026,7 @@ export class Game {
     const worldSeconds = this.room?.airportSeconds() ?? (this.save.day - 1 + this.save.clock) * ECON.day.length;
     this.shopFloors.update(filmTime,dt,worldSeconds);
     this.airport.update(worldSeconds, dt);
+    this.international.update(worldSeconds);
     this.flight.update(worldSeconds, dt);
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     this.fishing.update(worldSeconds,this.player,this.room?.friends ?? [],this.input.enabled);
@@ -2009,6 +2042,9 @@ export class Game {
     } else if (this.flight.riding) {
       const target = this.flight.focus;
       stage.follow(target.x, target.z, dt, target.y, 'scope');
+    } else if (this.international.watching) {
+      const target=this.international.focus;
+      stage.follow(target.x,target.z,dt,target.y,'scope');
     } else if (this.airport.watching) {
       const target = this.airport.focus;
       stage.follow(target.x, target.z, dt, target.y, 'scope');
@@ -2048,6 +2084,9 @@ export class Game {
     this.cityLife.draw(this.chars,this.sites,this.player,this.lightClock,worldSeconds,dt,this.vehicleBlocked);
     this.walkers.phase = this.dayPhase();
     this.walkers.wet = this.street.raining;
+    this.southside.draw(this.chars,worldSeconds,dt);
+    this.international.draw(this.chars,worldSeconds);
+    this.market.draw(this.chars,worldSeconds);
     this.bayVisitors.draw(this.chars,worldSeconds,this.player.x,this.player.z,this.walkers.wet,this.walkers.density);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
     this.railway.draw(this.chars);

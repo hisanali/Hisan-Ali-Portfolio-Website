@@ -1,9 +1,10 @@
+import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
 import {Builder} from '../gfx/builder';
 import {palm} from '../gfx/trees';
 import {NightBuilder} from '../gfx/night';
 import {signMesh} from '../gfx/labels';
-import {cays,tables,yachtPrice} from '../config/marina';
+import {promenadePalms,cays,tables,yachtPrice} from '../config/marina';
 import {bus} from '../core/state';
 import type {Game} from '../core/game';
 
@@ -61,20 +62,13 @@ export class Marina {
   private shades:THREE.Mesh[]=[];
   constructor(private game:Game,layer:HTMLElement){
     const b=new Builder(),lights=new NightBuilder(),scene=game.stage.scene;
-    const sea=new Builder();
-    sea.box(44,.04,169,0x238fa4,888,-.14,105.5);
-    for(let i=0;i<640;i++)sea.box(.28+i%7*.14,.009,.04,i%3?0x4cb3bb:0x81d9ce,867+i*13.71%41,-.098,22+i*19.13%166);
-    for(let j=0;j<170;j++){
-      const z=21.5+j*.99;
-      if(z>51&&z<64)continue;
-      sea.box(1.4+.38*Math.sin(j*.53),.014,1,0x49b5b3,866.72,-.093,z);
-    }
+    this.water=openWater(scene,'bay',888,-.094,105.5,22,84.5);
     for(let j=0;j<14;j++){
       const z=24+j*12;
       b.cyl(.21,.29,.43,0xde6237,898,-.08,z);
       b.cyl(.18,.22,.14,ivory,898,.35,z);
     }
-    this.water=sea.mesh(undefined,false);scene.add(this.water);
+
     b.box(4,.06,169,0xd9c79f,864,-.16,105.5);
     b.box(.28,.12,169,0xeee1c3,865.85,-.15,105.5);
     for(let j=0;j<52;j++)b.box(10,.15,.242,j%3?teak:0xcc9060,871,-.18,51.125+j*.25);
@@ -124,7 +118,7 @@ export class Marina {
         b.cyl(.12,.15,.1,0xda753a,x+s*.33,.79,z);
       }
     }
-    for(const z of [48,67,85,118,145,177]){palm(b.push(863,-.12,z),1);b.pop();}
+    for(const z of promenadePalms){palm(b.push(863,-.12,z),1);b.pop();}
     const sign=signMesh('AZURE MARINA','#16374b','#fff0ba',5.6,.94);
     sign.position.set(869,1.89,51.25);
     for(const x of [866.5,871.5])b.box(.13,2.27,.13,navy,x,0,51.14);
@@ -150,7 +144,7 @@ export class Marina {
   update(){
     const g=this.game,p=g.player;
     this.water.visible=p.x>710;
-    if(this.water.visible)this.water.position.y=.004*Math.sin(performance.now()*.0018);
+    if(this.water.visible)this.water.position.y=-.094+.009*Math.sin(performance.now()*.00023);
     for(const shade of this.shades){
       const d=Math.hypot(shade.position.x-p.x,shade.position.z-p.z);
       shade.visible=d>(shade.visible?2:2.45);

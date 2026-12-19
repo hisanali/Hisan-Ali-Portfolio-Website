@@ -1,3 +1,4 @@
+import {shopfront} from './north-highway';
 import { eastDistrict } from './east';
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
 import { highlands } from './highlands';
@@ -158,6 +159,8 @@ export const FAR_LOTS: [number, number][] = BUSINESSES.filter((b) => b.side === 
 /** Does [a, c] overlap a lot across the road, widened by `pad`? */
 const onFarLot = (a: number, c: number, pad = 0) => FAR_LOTS.some(([x0, x1]) => c > x0 - pad && a < x1 + pad);
 
+const southLinks=Array.from({length:9},(_,i)=>275+40*i);
+const inSouthLink=(x:number,margin=0)=>southLinks.some(a=>Math.abs(a-x)<3.3+margin);
 const coastOpenings: [number,number][] = BEACH_ACCESSES.map(({x,halfWidth}) => {
   const lip = x === BEACH_LANE ? beachLaneWidth(ROAD.near) : halfWidth + .52;
   return [x-lip,x+lip];
@@ -227,6 +230,11 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 }
 
 export class Street {
+  readonly carTrees:AABB[]=[];
+  private trunk(x:number,z:number) {
+    this.carTrees.push({x0:x-.32,x1:x+.32,z0:z-.32,z1:z+.32});
+  }
+  readonly bikeRacks: {x:number;z:number}[]=[];
   obstacles: AABB[] = [];
 
   private roadVehicles: AABB[] = [];
@@ -237,6 +245,7 @@ export class Street {
   readonly bakeryVisit: ParkingVisit;
   raining=false;
   private scenery:ReturnType<typeof highlands>;
+  updateHighway?:ReturnType<typeof import('./north-highway').northHighway>;
   updateBay?:ReturnType<typeof import('./bay-traffic').bayTraffic>;
   private traffic: Traffic[] = [];
   private fountain = gardenWater();
@@ -467,6 +476,7 @@ export class Street {
     // (none where a shop stands across the road: the trees there would grow through its floor)
     for (let x = -50; x <= GROUND_END - 28; x += 7) {
       const tx = x + (x % 3);
+      if(inSouthLink(tx,1.4))continue;
       if ((tx > -18 && tx < -2) || (tx > 76 && tx < 90) || (tx > 18 && tx < 25)) continue;
       if (gardenClearances.some(([a,c]) => tx > a-2 && tx < c+2) || onFarLot(tx, tx, 2.6)) continue;
       const q = at(x);
@@ -476,6 +486,7 @@ export class Street {
     }
     for (let x = -46; x <= GROUND_END - 28; x += 11) {
       if (gardenClearances.some(([a,c]) => x > a-1 && x < c+1) || onFarLot(x, x, 1)) continue;
+      if(inSouthLink(x,1))continue;
       const q = at(x); M.bush(q.push(x, -0.16, 16.2), 1.2); q.pop();
     }
     // The same beam reaches paint, drains and kerbs as it passes across the textured asphalt.
@@ -516,8 +527,9 @@ export class Street {
       // the last one is cut to fit, so it never stands inside the next stretch's first building
       if (x + w > x1) { w = x1 - x; if (w < 4) break; }
       const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
-      M.backdropBuilding(b.push(x + w / 2, -0.16, -24.5), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
-      this.obstacles.push({ x0: x + .3, x1: x + w - .3, z0: -28.5, z1: -20.5 });
+      M.backdropBuilding(b.push(x + w / 2, -0.16, -42), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
+      this.obstacles.push({ x0: x + .3, x1: x + w - .3, z0: -46, z1: -38 });
+      if(x+w/2<227 || x+w/2>309)shopfront(this.stage.scene,b,x+w/2,w-.65,i);
       // a few always-lit windows that only read at night
       // (in the building's own window grid, see backdropBuilding)
       const bw = w - 0.6;
@@ -525,7 +537,7 @@ export class Street {
       const rows = Math.max(1, Math.floor(((h > 12 && i % 4 !== 3 ? h * 0.78 : h) - 2.4) / 1.6));
       for (let k = 0; k < 3; k++) {
         const c = (i + k * 2) % cols, r = (i * 3 + k) % rows;
-        glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + w / 2 - bw / 2 + (bw / cols) * (c + 0.5), -0.16 + 2.3 + r * 1.6 + 0.05, -20.42);
+        glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + w / 2 - bw / 2 + (bw / cols) * (c + 0.5), -0.16 + 2.3 + r * 1.6 + 0.05, -37.92);
       }
       x += w;
       i++;
@@ -562,7 +574,7 @@ export class Street {
       const z = SIDEWALK_Z - .01;
       b.push(x, 0, z);
       if (k === 0 || k === 3) D.planter(b, k === 0 ? 0xe9e1d3 : 0x8b919c, x);
-      else if (k === 1) bikeRack(b, x);
+      else if (k === 1) { this.bikeRacks.push({x,z}); bikeRack(b, x); }
       else if (k === 2) {
         const edition = x < GATES[0].x ? 'maple' : x >= GATES[2].x && x < GATES[3].x ? 'coast' : 'city';
         const box = newspaperBox(b, edition);
@@ -574,7 +586,7 @@ export class Street {
     }
     // the far pavement: trees in pits, lamps facing the road, benches, bus stops, a hedge to the park
     for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) {
-      if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
+      if (inSouthLink(x) || (x >= gardenBay.left-4 && x <= gardenBay.right+4)) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2.4)) continue;
       // (a canopy in front of a shop across the road would hide its name)
       if (onFarLot(x, x, 1.5)) continue;
@@ -585,15 +597,15 @@ export class Street {
       D.treePit(b.push(x, 0, ROAD.far + .68), 0.94 + Math.abs(Math.sin(x)) * 0.12, x, species); b.pop();
     }
     for (let x = Math.ceil((x0 - 4) / 16) * 16 + 4.5; x < x1; x += 16) {
-      if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
+      if (inSouthLink(x) || (x >= gardenBay.left-4 && x <= gardenBay.right+4)) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
       M.streetLamp(b, glow, night, x, ROAD.far + .29, -1);
       this.obstacles.push({ x0: x-.19, x1: x+.19, z0: ROAD.far+.10, z1: ROAD.far+.48 });
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
-      if (x >= gardenBay.left-4 && x <= gardenBay.right+4) continue;
+      if (inSouthLink(x) || (x >= gardenBay.left-4 && x <= gardenBay.right+4)) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 4)) continue;
-      if (onFarLot(x - 1.2, x + 3.6)) continue;
+      if (inSouthLink(x,3.6)||onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
       if (stop) {
         this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
@@ -609,7 +621,7 @@ export class Street {
       if (CROSSINGS.some((c) => Math.abs(c - x - 6) < 2.5)) continue;
       // The hedge stops at the shops across the road, which stand on its line.
       let runs: [number, number][] = [[x + 1.55, x + 10.45]];
-      for (const [a, c] of [...FAR_LOTS, ...gardenClearances]) runs = runs.flatMap(([p, q]): [number, number][] => c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]]);
+      for (const [a, c] of [...FAR_LOTS, ...gardenClearances,...southLinks.map(x=>[x-3.35,x+3.35])]) runs = runs.flatMap(([p, q]): [number, number][] => c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]]);
       for (const [p, q] of runs) {
         if (q - p < 0.8) continue;
         this.obstacles.push({x0:p, x1:q, z0:15.72, z1:16.18});
@@ -621,6 +633,7 @@ export class Street {
     if (x0 < GARDEN_X && x1 > GARDEN_X) buildFountainGarden(b, night, this.obstacles, this.stage.scene);
     if (x0 < 44 && x1 > 44) {
       M.floweringTree(b.push(44, 0, -3), 1.12, 2); b.pop();
+      this.trunk(43.6, -7.5);
       M.tree(b.push(43.6, 0, -7.5), 1.0, 2); b.pop();
       this.frontFence(b, 44, 3.6, 0xf2efe6);
       M.hydrant(b.push(43.2, 0, 2.6)); b.pop();
@@ -641,6 +654,7 @@ export class Street {
     this.eastBuilt = true;
     picnicPickup(this.stage.scene);
     const b = new Builder();
+    this.trunk(60, -4);
     M.tree(b.push(60, 0, -4), 1.2, 3); b.pop();
     M.bush(b.push(60.2, 0, -1.4), 1.1); b.pop();
     this.frontFence(b, 60, 3.6, 0xf2efe6);
@@ -649,8 +663,11 @@ export class Street {
     // pavement, so their edges never lie in the same plane as a wall's face)
     b.box(13.38, 0.02, 12.01, 0xe6dccb, 81, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, 0xd6cab6, 81, 0.02, -1 - i * 2);
+    this.trunk(76.4, -5);
     M.tree(b.push(76.4, 0, -5), 1.3, 1); b.pop();
+    this.trunk(85.6, -8.4);
     M.tree(b.push(85.6, 0, -8.4), 1.2, 2); b.pop();
+    this.trunk(77.2, -10);
     M.tree(b.push(77.2, 0, -10), 1.05, 4); b.pop();
     M.bench(b.push(78.2, 0, -6.6, Math.PI / 2)); b.pop();
     M.bench(b.push(84.2, 0, -4.2, -Math.PI / 2)); b.pop();
@@ -658,6 +675,7 @@ export class Street {
     M.bush(b.push(86.8, 0, -1.3), 1.1); b.pop();
     b.cyl(1.5, 1.6, 0.36, 0xcfd6dd, 81, 0, -7.6, { seg: 16 });
     b.cyl(1.32, 1.32, 0.05, GRASS_D, 81, 0.34, -7.6, { seg: 16 });
+    this.trunk(81, -7.6);
     M.tree(b.push(81, 0.3, -7.6), 0.95, 0); b.pop();
     this.arch(b, GATES[0]);
     this.add(b);
@@ -794,7 +812,9 @@ export class Street {
     // green gaps between the shops
     for (const x of [110.5, 126.4]) {
       b.box(4.2, 0.02, 10, GRASS_D, x, 0, -5.2);
+      this.trunk(x, -3.4);
       M.tree(b.push(x, 0, -3.4), 1.2, x > 120 ? 3 : 0); b.pop();
+      this.trunk(x - 0.4, -8);
       M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
       M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
       this.frontFence(b, x, 4.4, 0xf2efe6);
@@ -804,7 +824,9 @@ export class Street {
     const px = GATES[1].x;
     b.box(13.38, 0.02, 12.01, 0xdfe3ea, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, 0xcdd3dc, px, 0.02, -1 - i * 2);
+    this.trunk(px - 4.8, -8.6);
     M.tree(b.push(px - 4.8, 0, -8.6), 1.25, 3); b.pop();
+    this.trunk(px + 4.9, -5.2);
     M.tree(b.push(px + 4.9, 0, -5.2), 1.15, 1); b.pop();
     M.bench(b.push(px - 3.2, 0, -5.0, Math.PI / 2)); b.pop();
     M.bench(b.push(px + 3.2, 0, -8.4, -Math.PI / 2)); b.pop();
@@ -849,7 +871,9 @@ export class Street {
     // green gaps between the shops
     for (const x of [187.5, 209.5]) {
       b.box(4.2, 0.02, 10, GRASS_D, x, 0, -5.2);
+      this.trunk(x, -3.4);
       M.tree(b.push(x, 0, -3.4), 1.2, x > 200 ? 3 : 0); b.pop();
+      this.trunk(x - 0.4, -8);
       M.tree(b.push(x - 0.4, 0, -8), 1.0, 2); b.pop();
       M.bush(b.push(x + 1.1, 0, -1.5), 1.1); b.pop();
       this.frontFence(b, x, 4.4, 0xf2efe6);
@@ -858,8 +882,11 @@ export class Street {
     const px = GATES[2].x;
     b.box(13.38, 0.02, 12.01, SAND, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, SAND_D, px, 0.02, -1 - i * 2);
+    this.trunk(px - 4.9, -8.4);
     M.palm(b.push(px - 4.9, 0, -8.4), 1.15, 0.5); b.pop();
+    this.trunk(px + 4.8, -5.0);
     M.palm(b.push(px + 4.8, 0, -5.0), 1.05, -0.6); b.pop();
+    this.trunk(px + 2.4, -10.2);
     M.palm(b.push(px + 2.4, 0, -10.2), 0.95, 0.3); b.pop();
     M.parasol(b.push(px - 2.2, 0, -5.6, 0.4), 0xe8503a); b.pop();
     M.parasol(b.push(px + 0.8, 0, -8.2, -0.5), 0x29b6c9); b.pop();
@@ -894,12 +921,19 @@ export class Street {
     const x1 = BEACH_END;
     const w = x1 - x0;
     const cx = (x0 + x1) / 2;
-    b.box(w, 0.1, 60, SEA, cx, -0.25, -54);
+
     // A single vertex-coloured surface blends the wet sand into clear shallows.
     const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
     const bands = [[dryBeach.waterJoin, 0xefdab0],
       [-23.13, 0xe6cba6], [-23.8, 0xd8c09c], [-24.1, 0xe3f3df], [-24.45, 0xa0decc],
       [-26, 0x79d2c7], [-30, 0x54b6bc], [-36.5, 0x399eaf], [-42.5, 0x398ba2], [-49, SEA]];
+    // Continue the surf beyond the sailboats without a seam at the swim rope.
+    for(let z=-50;z>=-84;z--) bands.push([z,SEA]);
+    for(let i=bands.length-2;i>=0;i--){
+      const [z,tint]=bands[i], [end,next]=bands[i+1];
+      const n=Math.ceil((z-end)/.85);
+      for(let j=n-1;j>0;j--)bands.splice(i+1,0,[z+(end-z)*j/n,new THREE.Color(tint).lerp(new THREE.Color(next),j/n).getHex()]);
+    }
     for (let i = 0; i <= 40; i++) {
       const x = x0 + w * i / 40;
       const inlet = 24.1 - shorelineDepth(x);
@@ -1108,17 +1142,18 @@ export class Street {
     // a yard of containers behind the works
     const x0 = LUXURY_END;
     const x1 = Math.max(wx1, INDUSTRIAL_END);
-    b.box(x1 - x0, 0.06, 5, 0x9aa0a8, (x0 + x1) / 2, -0.16, -19);
+    b.box(x1 - x0, 0.06, 5, 0x9aa0a8, (x0 + x1) / 2, -0.16, -49);
+    this.obstacles.push({x0,x1,z0:-54,z1:-48});
     const colors = [0x1f6f78, 0xe8503a, 0xf2a51e, 0x3c5a78, 0x57a773];
     for (let x = x0 + 3, i = 0; x < x1 - 3; x += 6.6, i++) {
-      b.box(6.0, 2.4, 2.3, colors[i % colors.length], x, -0.13, -19.4, { r: 0.04 });
-      if (i % 2 === 0) b.box(6.0, 2.4, 2.3, colors[(i + 2) % colors.length], x + 0.3, 2.27, -19.4, { r: 0.04 });
+      b.box(6.0, 2.4, 2.3, colors[i % colors.length], x, -0.13, -49.4, { r: 0.04 });
+      if (i % 2 === 0) b.box(6.0, 2.4, 2.3, colors[(i + 2) % colors.length], x + 0.3, 2.27, -49.4, { r: 0.04 });
     }
     // chimneys
     for (const [x, h] of [[372, 15], [386, 18], [398, 14], [409, 16]] as [number, number][]) {
-      b.cyl(0.9, 1.2, h, 0xb07a63, x, -0.1, -27, { seg: 12 });
-      b.cyl(0.95, 0.95, 0.5, 0xf4f1e6, x, h - 2.1, -27, { seg: 12 });
-      b.cyl(0.95, 0.95, 0.5, 0xe8503a, x, h - 1.4, -27, { seg: 12 });
+      b.cyl(0.9, 1.2, h, 0xb07a63, x, -0.1, -53, { seg: 12 });
+      b.cyl(0.95, 0.95, 0.5, 0xf4f1e6, x, h - 2.1, -53, { seg: 12 });
+      b.cyl(0.95, 0.95, 0.5, 0xe8503a, x, h - 1.4, -53, { seg: 12 });
     }
     // the square at the far end, and the gate to the Financial District
     const px = GATES[5].x;
@@ -1392,7 +1427,8 @@ export class Street {
       { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: -70, z1: BEACH_SWIM.z0 },
       { x0: WORLD_X0-3, x1: WORLD_X0, z0: -70, z1: 52 }, this.eastWall,
       { x0: WORLD_X0-3, x1: 620, z0: -135, z1: -68 },
-      { x0: WORLD_X0-3, x1: 620, z0: 49, z1: 215 },
+      { x0: WORLD_X0-3, x1: -60, z0: 49, z1: 215 },
+      { x0: -60, x1: 620, z0: 83, z1: 215 },
       { x0: 620, x1: WORLD_END+3, z0:-135, z1:-130 },
       { x0: 620, x1: WORLD_END+3, z0:210, z1:215 },
       { x0:533.5,x1:545.5,z0:-12.5,z1:-.5 },
@@ -1455,6 +1491,7 @@ export class Street {
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
     this.scenery(seconds,playerX,rider?.z??0);
+    this.updateHighway?.(dt,playerX,rider,friends);
     this.updateBay?.(dt,playerX,rider,friends,seconds,this.raining);
     for(const s of this.signals){
       const phase=(seconds+Math.abs(s.x)*.14)%22;

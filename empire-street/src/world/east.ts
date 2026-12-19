@@ -1,3 +1,4 @@
+import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
 import {eastRoutes,islands,eastBlocks} from '../config/east';
 import {Builder} from '../gfx/builder';
@@ -84,7 +85,8 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     solid(x,z,.4,.4);
     if(i%2===0){bench(b.push(x+2,-.12,z));b.pop();solid(x+2,z,1.7,.55);}
   }
-  for(let i=0;i<3;i++)b.cyl(1,1,.04,[0xe7d2a4,0x4ca5a5,0x297b93][i],811,-.149+i*.015,-46,{sx:27-i*2,sz:25-i*2,seg:48});
+  b.cyl(1,1,.04,0xe7d2a4,811,-.149,-46,{sx:27,sz:25,seg:64});
+  openWater(scene,'lake',811,-.078,-46,26,23);
   for(const side of [-1,1]){
     const x=811+side*4;
     bench(b.push(x,-.12,-13.6,Math.PI));b.pop();solid(x,-13.6,1.8,.6);

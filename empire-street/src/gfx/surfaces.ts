@@ -381,7 +381,7 @@ export function pavedStrip(length: number, width: number, period: number, base: 
 }
 
 /** A single filtered asphalt tile shared by the whole road, including the cycle lane and gutters. */
-export function roadSurface(length: number, nearZ: number, farZ: number, wetness: {value:number}) {
+export function roadSurface(length: number, nearZ: number, farZ: number, wetness: {value:number}, lanes?:number[]) {
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
@@ -389,14 +389,14 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
   const random = rng(391);
   for (let row = 0; row < canvas.height; row++) {
     const z = nearZ + (row + 0.5) / canvas.height * (farZ - nearZ);
-    const parking = z < ROAD.parkingEdge;
-    const cycle = z >= ROAD.cycleEdge && z < farZ - .37;
+    const parking = !lanes && z < ROAD.parkingEdge;
+    const cycle = !lanes && z >= ROAD.cycleEdge && z < farZ - .37;
     const gutter = z < nearZ + .27 || z > farZ - .33;
     const base = gutter ? [73, 79, 80] : cycle ? [69, 115, 99] : parking ? [103, 102, 100] : [91, 97, 102];
-    const tyreTrack = Math.min(...[ROAD.eastbound-.72, ROAD.eastbound+.72, ROAD.westbound-.72, ROAD.westbound+.72].map(centre => Math.abs(z - centre)));
-    const wear = 3 * Math.max(0, 1 - tyreTrack / 0.36);
+    const tyreTrack = Math.min(...(lanes??[ROAD.eastbound,ROAD.westbound]).flatMap(v=>[v-.72,v+.72]).map(centre => Math.abs(z - centre)));
+    const wear = 6 * Math.max(0, 1 - tyreTrack / 0.36);
     for (let x = 0; x < canvas.width; x++) {
-      const grain = (random() - 0.5) * 8 - wear;
+      const grain = (random() - 0.5) * 14 - wear + 1.7*Math.sin(row*.46+Math.sin(x*Math.PI/256));
       const i = 4 * (row * canvas.width + x);
       pixels.data[i] = base[0] + grain;
       pixels.data[i + 1] = base[1] + grain;
@@ -405,6 +405,16 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
     }
   }
   ctx.putImageData(pixels, 0, 0);
+  // Drain grates and sealed patches are baked into the mipmapped road texture.
+  for(const y of [1,246]){
+    ctx.fillStyle='#343e44';ctx.fillRect(105,y,23,9);
+    ctx.fillStyle='#798286';
+    for(let i=0;i<7;i++)ctx.fillRect(107+i*3,y+1,1,7);
+  }
+  ctx.strokeStyle='rgba(30,40,48,.32)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(343,0);
+  for(let j=0;j<12;j++)ctx.lineTo(343+random()*7,j*4);
+  ctx.stroke();
   const road = repeatingStrip(canvas, length, farZ - nearZ, 16);
   // Reuse the surface shader's world coordinates. No reflection pass or extra geometry.
   const base = road.material.onBeforeCompile;

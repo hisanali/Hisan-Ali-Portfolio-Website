@@ -1,3 +1,4 @@
+import {stalls,atMarket} from '../config/night-market';
 import {lodges} from '../config/ridge';
 import {tables} from '../config/marina';
 import type { GardenPaving } from '../gfx/garden-paving';
@@ -42,8 +43,10 @@ for(const s of [-1,1]){
   for(const dz of [-.5,.5])gardenSeats.push({x:-550+s*2.24,z:-20+dz,rot:-s*Math.PI/2,label:'Sit by the fire'});
   for(const c of lodges)gardenSeats.push({x:c.x+s*2.17,z:c.z-2.65,rot:0,label:'Sit in cabin'});
 }
+for(const stall of stalls)for(const side of [-1,1])
+  gardenSeats.push({x:stall.x+side*.91,z:132.4,rot:-side*Math.PI/2,label:'Enjoy '+stall.meal});
 export function seatedInGarden(x: number, z: number) {
-  if (x> -490 && (z < 21 || (z > 40 && x<866))) return;
+  if (!atMarket(x,z) && x> -490 && (z < 21 || (z > 40 && x<866))) return;
   return gardenSeats.find((s) => Math.abs(s.x - x) < 0.035 && Math.abs(s.z - z) < 0.035);
 }
 export function swingAngle(index: number) {

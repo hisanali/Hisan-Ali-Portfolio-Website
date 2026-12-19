@@ -1,4 +1,4 @@
-import {isBoat,landing,sea,cays} from '../config/marina';
+import {promenadePalms,isBoat,landing,sea,cays} from '../config/marina';
 import {vessel} from './marina';
 import {modelFor} from '../config/motors';
 import {carGeometry} from '../gfx/models';
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/game';
 import { bus } from '../core/state';
 import { gardenBay } from './maple-garden';
-import { BEACH_ACCESSES, BEACH_LANE, BEACH_TURN, SHORE, beachLaneWidth, beachRampHeight } from './beach';
+import { BEACH_ACCESSES, BEACH_LANE, BEACH_TURN, SHORE, tyreSandHeight, shorelineDepth, beachLaneWidth, beachRampHeight } from './beach';
 import { HOME } from '../config/home';
 import { ROAD } from '../config/road';
 import { fleetMesh } from '../gfx/city-fleet';
@@ -75,6 +75,32 @@ const pointer = new THREE.Vector2();
 const projection = new THREE.Vector3();
 const names = {car:'City car', taxi:'Taxi', bus:'Bus', van:'Van', truck:'Truck', pickup:'Pickup'};
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
+// Use the same oriented bumper and reverse-out checks as for buildings.
+// Leave the pier for pedestrians and boats. The swim area stays open on foot.
+const carBanks:AABB[]=[
+  {x0:866,x1:910,z0:21,z1:190},
+  {x0:-537,x1:-449,z0:28.3,z1:31.7},
+  ...promenadePalms.map(z=>({x0:862.65,x1:863.35,z0:z-.35,z1:z+.35})),
+];
+for(let x=SHORE.left;x<SHORE.right;x++){
+  carBanks.push({x0:x,x1:Math.min(x+1,SHORE.right),z0:-26,z1:-shorelineDepth(x+.5)+.12});
+}
+// Support both axles over kerbs and crests, accounting for the existing
+// world-X tilt. Riders and the body must always use the same reference.
+function chassisHeight(c:Car) {
+  const {x,z,rot}=c;
+  const base=ground(x,z);
+  if (isBoat(c.bay) || x>=624) return base;
+  const body=vehicleBody(c), sin=Math.sin(rot), cos=Math.cos(rot);
+  const grade=Math.tan(ridgeSlope(x));
+  let y=base;
+  for(const axle of [-1,1]) for(const side of [-1,1]){
+    const along=axle*body.length*.65, across=side*body.width*.82;
+    const dx=along*sin+across*cos, dz=along*cos-across*sin;
+    y=Math.max(y,ground(x+dx,z+dz)-grade*dx);
+  }
+  return y;
+}
 function ground(x: number, z: number) {
   if (x >= 620) return -.12;
   if (x < westEdge+20) return ridgeHeight(x)-.03;
@@ -83,6 +109,10 @@ function ground(x: number, z: number) {
   const {left, right, front, back} = gardenBay;
   if (x >= left && x <= right && z >= front && z <= back) return .057;
   if (z > FAR_FRONT) return -.15;
+  if (z < 0 && x>=SHORE.left-17 && x<=SHORE.right+8) {
+    const sand=tyreSandHeight(x,z);
+    if (sand!==undefined) return sand;
+  }
   if (z < 0 && x >= HOME.driveway.x0 && x <= HOME.driveway.x1 && z >= HOME.garage.z0)
     return .10 * (1 - THREE.MathUtils.smoothstep(z, -.35, .15));
   if (x >= BEACH_TURN.left && x <= BEACH_TURN.right && z >= BEACH_TURN.back && z <= BEACH_TURN.front) return .052;
@@ -346,7 +376,7 @@ export class HomeCars {
       return;
     }
     if(allowBike && !p.unavailable && !p.sitting && !p.kite && !p.cabin &&
-       g.canCycleHere())g.selectBicycle(true);
+       g.canCycleHere())g.mountPersonalBike();
   }
 
   tap(x: number, y: number) {
@@ -458,7 +488,7 @@ export class HomeCars {
     p.x = c.x;
     p.z = c.z;
     p.rot = c.rot;
-    p.y = ground(c.x, c.z);
+    p.y = chassisHeight(c);
     p.carSeat = seat;
     p.seatIndex=index;
     p.seatSlope=ridgeSlope(c.x);
@@ -523,13 +553,13 @@ export class HomeCars {
         if(!sea(x+Math.sin(rot)*d,z+Math.cos(rot)*d,1))return false;
       return !this.blocksVehicle(next,current && vehicleBody(current),owner);
     }
-    if(sea(x,z,-1)||Math.abs(z-30)<1.7 && Math.abs(x+493)<44)return false;
     const from = current && vehicleBody(current);
     if (this.game.railway.blocksCar(next,from)) return false;
     if (this.game.boating.blocksCar(next,from)) return false;
     if (this.game.picnic.served && blocksMove(next,picnicFootprint,from)) return false;
     const reach = Math.hypot(next.length,next.width);
-    for (const box of this.game.roadObstacles()) {
+    for (const boxes of [carBanks,this.game.street.carTrees,this.game.roadObstacles()])
+    for (const box of boxes) {
       if (x < box.x0-reach || x > box.x1+reach || z < box.z0-reach || z > box.z1+reach) continue;
       if (blocksMove(next,boxBody(box),from)) return false;
     }
@@ -608,6 +638,7 @@ export class HomeCars {
       heading += this.game.stage.behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
       target = (this.reversing ? -3.7 : topSpeed) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
+    target *= this.game.save.settings.vehicleSpeed/100;
     if(c.fuel===0) target=THREE.MathUtils.clamp(target,-2,2);
     const startX=c.x,startZ=c.z,startRot=c.rot;
     const braking = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
@@ -765,7 +796,7 @@ export class HomeCars {
         const turn=keyboard ? -this.steering*.34 : THREE.MathUtils.clamp(Math.atan(2.31*curvature),-.34,.34);
         c.wheels.roll(distance,c.driving?turn:0);
       }
-      c.mesh.position.set(c.x, ground(c.x, c.z), c.z);
+      c.mesh.position.set(c.x, chassisHeight(c), c.z);
       c.mesh.rotation.set(0,c.rot,ridgeSlope(c.x),'ZXY');
       c.lamps.visible = c.driving && !isBoat(c.bay);
       if(isBoat(c.bay)){

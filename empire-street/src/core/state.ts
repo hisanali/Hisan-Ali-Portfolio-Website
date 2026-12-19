@@ -133,7 +133,7 @@ export interface SaveData {
   /** Plush toys won on the claw machine, counted per kind (see PLUSHIES). */
   plushies: number[];
   /** `quality`: 'auto' lets the renderer trade sharpness for speed by itself; 'low' and 'high' fix it. */
-  settings: { music: boolean; sfx: boolean; haptics: boolean; view: 'chase' | 'right' | 'left' | 'straight'; zoom: number; quality: 'auto' | 'low' | 'high' };
+  settings: { bikeSpeed: number; vehicleSpeed: number; music: boolean; sfx: boolean; haptics: boolean; view: 'chase' | 'right' | 'left' | 'straight'; zoom: number; quality: 'auto' | 'low' | 'high' };
   day: number;
   clock: number;
   /** What the sky is doing, and how many seconds of it are left. Stays sunny until Commercial Street opens. */
@@ -189,7 +189,7 @@ export function freshSave(): SaveData {
       washes: 0, breakers: 0, weeks: 0, fills: 0, films: 0, guests: 0, repairs: 0, express: 0, visits: 0, flights: 0, passengers: 0, binned: 0, claws: 0,
     },
     plushies: [0, 0, 0, 0, 0, 0, 0, 0],
-    settings: { music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28, quality: 'auto' },
+    settings: { bikeSpeed: 80, vehicleSpeed: 100, music: true, sfx: true, haptics: true, view: 'right', zoom: 1.28, quality: 'auto' },
     day: 1,
     clock: ECON.day.startAt,
     weather: { kind: 'sunny', t: 0 },
@@ -228,6 +228,9 @@ export function migrate(raw: any): SaveData {
   if (data.settings) delete data.settings.angled;
   // New businesses and fields added by later builds get their defaults.
   const save: SaveData = fillDefaults(data, freshSave());
+  for (const key of ['bikeSpeed','vehicleSpeed'] as const) {
+    if (![60,80,100].includes(save.settings[key])) save.settings[key]=key==='bikeSpeed'?80:100;
+  }
   // A game from before districts had a reputation starts with a point for every customer served there.
   for (const def of BUSINESSES) {
     const district = def.district ?? 'neighborhood';

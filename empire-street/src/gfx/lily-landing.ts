@@ -1,3 +1,4 @@
+import {horizon,rippleLight} from './open-water';
 import * as THREE from 'three';
 import { DOCK, POND, shoreScale, type BoatPose } from '../config/boating';
 import { Builder } from './builder';
@@ -63,16 +64,18 @@ function pondSurface() {
   const mat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x7da8a0, shininess: 33 });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.pondTime = time;
+    shader.uniforms.pondSky = horizon;
     shader.uniforms.pondNight = nightIntensity;
     shader.vertexShader =
       'varying vec2 pondXZ;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npondXZ=position.xz;');
     shader.fragmentShader =
-      'varying vec2 pondXZ; uniform float pondTime; uniform float pondNight;\n' +
+      rippleLight+'uniform vec3 pondSky; varying vec2 pondXZ; uniform float pondTime; uniform float pondNight;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
+      diffuseColor.rgb=rippleLight(diffuseColor.rgb,pondXZ,pondTime,.45,pondSky,cameraPosition-vec3(pondXZ.x,-.064,pondXZ.y));
       float ripple=sin(pondXZ.y*7.1+1.05*sin(pondXZ.x*2.25+pondTime*.31)-pondTime*1.18);
       float patches=smoothstep(.50,.91,sin(pondXZ.x*3.75-pondXZ.y*1.13+pondTime*.32));
       float glint=smoothstep(.84,.99,ripple)*patches;

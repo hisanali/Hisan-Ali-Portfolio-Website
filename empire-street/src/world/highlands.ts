@@ -1,3 +1,4 @@
+import {openWater} from '../gfx/open-water';
 import {alpineLodge} from './alpine-lodge';
 import * as THREE from 'three';
 import { ridgeHeight as height, scenicRoad, westEdge } from '../config/ridge';
@@ -101,8 +102,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
   for(const x of [-493,-606]){
     const y=height(x);
     // Elliptical water edge and matching short collision strips leave walkable banks.
-    b.cyl(1,1,.09,0x268e99,x,y-.06,40,{sx:43,sz:17,seg:48});
-    b.cyl(1,1,.1,0x176781,x,y-.05,41,{sx:40,sz:16,seg:48});
+    openWater(scene,'falls',x,y+.035,40,43,17);
     for(let i=-42;i<=42;i+=2){
       const z=40-17*Math.sqrt(1-(i/43)**2);
       const bank={x0:x+i-1,x1:x+i+1,z0:z,z1:58};
@@ -111,7 +111,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
         obstacles.push({...bank,z0:Math.max(z,31.56)});
       }else obstacles.push(bank);
       if(Math.abs(i)>8 && (x!==-493||Math.abs(z-30)>2.9))b.sphere(.5+random(),0x888779,x+i,y-.27,z,{sy:.6,seg:6,rings:4});
-      for(let j=0;j<2;j++)b.box(.5+random()*1.5,.018,.08,0x7dcac3,x+i,y+.066,z+1+random()*8);
+      random(); random(); random(); random(); // Preserve seeded cliff and tree placement.
     }
     for(let j=-13;j<=13;j++){
       const h=6+random()*9+(Math.abs(j)<4?7:0);

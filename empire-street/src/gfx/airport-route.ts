@@ -251,7 +251,7 @@ export function apronLandscape(b: Builder, lamps: NightBuilder) {
   b.box(395, 0.15, 177, 0x7d9f70, 539, -0.36, -80.5);
   for (let i = 0; i < 45; i++) {
     const x = 405 + i * 5.64,
-      z = -83 - 5 * Math.sin(i * 0.73) - 4.5 * Math.sin(i * 1.8);
+      z = -149 - 5 * Math.sin(i * 0.73) - 4.5 * Math.sin(i * 1.8);
     const h = 2.1 + 0.77 * (1 + Math.sin(i * 2.4));
     b.cyl(0.12, 0.22, h, 0x827960, x, -0.21, z, { seg: 6 });
     b.sphere(h * 0.87, i % 3 === 0 ? 0x66876e : i % 3 === 1 ? 0x779374 : 0x587d6a, x, h * 0.86, z, {
@@ -262,7 +262,7 @@ export function apronLandscape(b: Builder, lamps: NightBuilder) {
     });
   }
   for (let i = 0; i < 6; i++)
-    b.sphere(10 + 3 * Math.sin(i * 1.6), i % 2 ? 0x8ea185 : 0x9aa98a, 440 + i * 36, 0.6, -118 - (i % 3) * 5, {
+    b.sphere(10 + 3 * Math.sin(i * 1.6), i % 2 ? 0x8ea185 : 0x9aa98a, 440 + i * 36, 0.6, -161 - (i % 3) * 5, {
       sx: 2.7,
       sy: 0.63,
       sz: 1.0,

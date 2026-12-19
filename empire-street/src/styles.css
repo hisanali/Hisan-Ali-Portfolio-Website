@@ -535,18 +535,6 @@ body .journey-privacy {
 .residences:not([hidden]) { position:absolute; bottom:max(25px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; gap:5px; pointer-events:auto; }
 .residences button { white-space:nowrap; background:#173d40; border:1px solid #e0be83; border-radius:14px; color:#fff9e9; font-weight:700; font-size:13px; padding:12px 15px; }
 .residences small { display:block; color:#ffda99; font-size:12px; }
-.atlas-nav {display:flex;gap:6px;margin-bottom:8px}
-.atlas-nav>* {font:inherit;font-size:13px;background:#244957;color:white;padding:8px;border:0;border-radius:10px;min-height:40px}
-.atlas-nav select {flex:1;min-width:0;background:#e1eee5;color:#21473e}
-.atlas-board {position:relative;overflow:hidden;border-radius:16px;height:clamp(310px,45vh,440px);background:#abd39e}
-.atlas-board .atlas-art {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.atlas-board .pin {position:absolute;transform:translate(-50%,-50%);background:#fffdf6;color:#234957;width:23%;max-width:106px;font-size:11px;min-height:42px;border-radius:11px;box-shadow:0 2px 6px #183f4240;padding:3px;line-height:1.1}
-.atlas-board .district,.atlas-board .selected {background:#214755;color:white}
-.atlas-board .pin svg {width:15px;height:15px;display:block;margin:0 auto 2px}
-.atlas-board .pin span {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.atlas-board .closed {color:#656d78;background:#ece9e3}
-.atlas-board .pin.selected {outline:3px solid #ffad3b}
-@media(min-width:600px){.atlas-board .pin{width:15.5%}}
 .cash-entry { display:flex; gap:8px; }
 .cash-entry input { flex:1; min-width:0; font:inherit; font-size:16px; text-transform:uppercase; padding:10px 12px; border-radius:12px; border:1px solid #d2cabb; background:#fffefa; color:var(--ink); }
 .cash-entry input:focus-visible { outline:2px solid var(--blue); }
@@ -569,4 +557,99 @@ body .journey-privacy {
 button.motor-sales.marina-return:not([hidden]) {
   width:auto; padding:10px 14px; font-weight:700; font-size:13px;
   border-radius:24px; background:#143f49e8;
+}
+
+/* The travel guide and game controls share one navigation palette. */
+.sheet:is([data-panel=map],[data-panel=settings]) {
+  --ocean:#125d60; --foam:#e5f3ed; --deep:#163840;
+  max-height:calc(100dvh - var(--safe-t) - 18px);
+  background:#fffbf1; color:var(--deep);
+}
+.sheet:is([data-panel=map],[data-panel=settings]) .sheet-head {
+  flex:none; background:#153c44; color:#fffdf6; padding:11px 14px 11px 18px;gap:8px;
+}
+.sheet:is([data-panel=map],[data-panel=settings]) .sheet-head h2{font-size:20px;letter-spacing:-.55px}
+.sheet .sheet-head .map-clock { margin:0 0 0 auto; font-size:11px; letter-spacing:0; color:#b9e7de; text-transform:none }
+.atlas {padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.explore-bar,.atlas-nav,.atlas-search,.explore-bar button,.place-info,.quick-places button,.atlas-results button {
+  display:flex;align-items:center;gap:8px
+}
+.atlas-search {flex:1;min-width:0;border:1px solid #d1ded7;background:white;border-radius:14px;padding:0 11px;color:#577373}
+.atlas-search:focus-within{outline:2px solid #238480}
+.atlas-search input {width:100%;min-width:0;background:none;border:0;font:inherit;font-size:16px;height:44px;outline:none;color:#143e46;user-select:text;-webkit-user-select:text}
+.atlas-search input::placeholder{font-size:13px;color:#637879}
+.explore-bar svg {font-size:18px}
+.atlas-nav button,.explore-bar button,.atlas .map-tools>button {border-radius:13px;background:#e2f1ea;color:#125d60;min-height:42px;padding:0 11px;font-size:13px}
+.atlas-nav button:not([data-world]){font-size:25px;min-width:40px}
+.atlas-nav strong {flex:1;text-align:center;font-size:17px}
+.atlas-board {position:relative;isolation:isolate;overflow:hidden;border-radius:19px;height:clamp(300px,47dvh,466px);background:#a8d38a;box-shadow:0 0 0 1px #173e4017}
+.atlas-art {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.atlas-board button {position:absolute;transform:translate(-50%,-50%);font-weight:900;line-height:1.12;box-shadow:0 3px 0 #18404445,0 4px 10px #15383d26}
+.atlas-board .region-pin {border-radius:16px;background:#fffdf3;color:#153e46;font-size:clamp(12px,3.35vw,15px);padding:8px 11px;white-space:nowrap}
+.region-pin::before{content:"";position:absolute;inset:-42px -2px -6px}
+.atlas-board .current,.atlas-board .region-pin:hover,.atlas-board .pin.selected {background:#133f47;color:white}
+.region-pin small{display:block;color:#ffda81;font-size:10px;margin:3px 0 0}
+.region-pin.current{outline:2px solid #ffce60}
+.leaders line[hidden]{display:none}
+.atlas-board .pin,.atlas-board .pin.selected {min-height:46px;max-width:128px;font-size:11px;display:flex;flex-direction:column;align-items:center;color:#17434b;background:none;padding:0;box-shadow:none}
+.pin i {display:grid;place-items:center;color:white;background:#106960;font-size:17px;border:2px solid ivory;border-radius:50%;width:32px;height:32px;box-shadow:0 2px 5px #183a4433}
+.pin span {background:#fffdf6;border-radius:9px;padding:4px 6px;margin-top:-2px;box-shadow:0 2px 4px #15383d33}
+.pin.store i {background:#af4c28}
+.pin.closed i{background:#667679}
+.pin.selected i,.pin.selected span{background:#133f47;color:white;box-shadow:0 0 0 2px #ffbd43}
+.atlas-board button:active {transform:translate(-50%,-50%) scale(.96)}
+.atlas .place-info {justify-content:center;font-size:13px;color:#476663;margin:0;min-height:24px}
+.place-info>div{flex:1;text-align:left;min-width:0}
+.place-info b,.place-info small{display:block}
+.place-info b{color:#173c45;font-size:16px}
+.place-info small{font-size:12px;line-height:1.25;margin-top:3px}
+.place-info button {min-width:88px;min-height:42px}
+.atlas-results{display:grid;gap:4px;max-height:43dvh;overflow:auto}
+.atlas-results button,.quick-places button {text-align:left;font-size:14px;padding:10px;border-radius:12px;min-height:46px;background:#fff;border:1px solid #dee5dc}
+.atlas-results small{margin-left:auto;color:var(--ocean)}
+.atlas-results svg,.quick-places svg{font-size:19px;color:var(--ocean)}
+.quick-places{display:none}
+.atlas .map-tools{gap:10px}
+.atlas .map-tools .tabs,.sheet[data-panel=settings] .tabs {gap:3px;margin:0;background:#ebece2;border-radius:14px;padding:3px}
+.atlas .map-tools .tab,.sheet[data-panel=settings] .tab {color:#526460;background:transparent;font-weight:800;font-size:13px;min-height:39px}
+.atlas .map-tools .on,.sheet[data-panel=settings] .tab.on {color:white;background:var(--ocean);box-shadow:0 2px 4px #00484025}
+.atlas [data-parked-cars]:empty{display:none}
+.sheet[data-panel=settings] .sheet-body{padding:0 16px 18px}
+.sheet[data-panel=settings] .section{font-size:12px;letter-spacing:.055em;color:#375958;margin:17px 1px 8px}
+.sheet[data-panel=settings] .tabs:has([data-act=view]) {background:none;padding:0;gap:6px}
+.sheet[data-panel=settings] [data-act=view] {padding:3px 3px 6px;min-width:0;overflow:hidden;background:#e9ede6;font-size:12px}
+.sheet[data-panel=settings] [data-act=view] svg {width:100%;height:auto;border-radius:9px;margin:0 0 5px}
+.sheet[data-panel=settings] .note {font-size:12px;color:#556b68;padding:6px 2px 1px}
+.audio-controls {background:white;border-radius:16px;border:1px solid #e2e4d8;overflow:hidden}
+.audio-controls .row {margin:0;border:0;border-radius:0;padding:8px 12px}
+.audio-controls .row+.row {border-top:1px solid #edf0e8}
+.audio-controls .row-ico {background:var(--foam);color:var(--ocean);width:32px;height:32px}
+.audio-controls .switch.on{background:#148673}
+@media(min-width:960px) and (min-height:461px){
+  .sheet[data-panel=map]{width:min(82vw,834px);max-height:calc(100dvh - 36px)}
+  .sheet[data-panel=settings]{max-height:calc(100dvh - 36px)}
+  .sheet[data-panel=map] .sheet-body{padding:0 16px 16px}
+  .atlas{grid-template-columns:minmax(0,1fr) 226px;column-gap:16px}
+  .atlas-board {grid-column:1;grid-row:1/6;height:clamp(362px,66dvh,530px)}
+  .quick-places{display:grid;gap:7px;grid-column:2;align-content:start}
+  .quick-places b{font-size:12px;text-transform:uppercase;letter-spacing:.055em}
+  .explore-bar {grid-column:2;display:grid;gap:6px}
+  .explore-bar button{justify-content:center}
+  .atlas-nav {gap:4px}
+  .atlas-nav strong {font-size:14px}
+  .atlas-nav button {padding:0 5px}
+  .atlas-nav,.atlas .place-info,.atlas .map-tools {grid-column:2}
+  .atlas .map-tools {align-self:end;display:grid;grid-template-columns:1fr}
+  .atlas .place-info{flex-wrap:wrap}
+  .atlas .place-info button{width:100%}
+  .atlas [data-parked-cars],.atlas-results{grid-column:1/-1}
+  .atlas:has(.atlas-board[hidden]){grid-template-columns:1fr}
+  .atlas:has(.atlas-board[hidden]) .explore-bar,.atlas:has(.atlas-board[hidden]) .map-tools {grid-column:1;display:flex}
+  .atlas:has(.atlas-nav:not([hidden])) .quick-places{display:none}
+  .atlas-board .pin{font-size:13px}
+}
+@media(max-width:359px){
+  .atlas-board .region-pin{padding:7px 8px;font-size:11px}
+  .sheet .sheet-head .map-clock{font-size:10px}
+  .sheet[data-panel=settings] .sheet-body{padding-inline:10px}
 }

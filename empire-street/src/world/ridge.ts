@@ -1,3 +1,4 @@
+import {openWater} from '../gfx/open-water';
 import { NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
@@ -47,6 +48,8 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
   }
   // Alpine lake, layered rock faces and a snowy skyline beyond the timber rail.
   b.box(126,.3,71,0x3999a6,-147,-1,-41);
+  openWater(scene,'ridge',-147,-.68,-41,63,35.5);
+  openWater(scene,'ridge',-169,3.77,-35.5,41,29.5);
   // A high tarn tucked behind a rocky spur above the lower valley.
   b.box(82,4.5,59,0x369fab,-169,-.75,-35.5);
   for(let i=0;i<9;i++) b.sphere(5.7,0x65776b,-127,1,-9-i*4,{seg:8,sy:.9});
@@ -56,7 +59,7 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
     const x=-210+i*2.1;
     b.sphere(4.8,0x697267,x,ridgeHeight(x)-4.45,-6,{seg:7,rings:5,sz:.74});
     const water=x < -128 ? 3.75 : -.7;
-    for(let j=0;j<4;j++) b.box(.4+(i+j)%4*.28,.018,.075,0x82c9c4,x+Math.sin(i+j),water+.018,-9-(i*13+j*3)%20);
+
     if(i%4===0){
       const h=10+10*Math.sin(i*3.7)**2;
       const mz=-45+5*Math.sin(i*3);

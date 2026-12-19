@@ -282,7 +282,7 @@ export class Player extends Actor {
 
   capacity(level: number) { return playerCarry(level); }
 
-  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = [], riding = false) {
+  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = [], riding = false, bikeScale = 1) {
     this.cycling = !this.passenger && this.bikeSelected && riding;
     if (!this.cycling) {
       this.bikeTurn=0;
@@ -292,7 +292,7 @@ export class Player extends Actor {
     if (this.passenger) return;
     const walking=playerSpeed(speedLevel);
     const sprint=!this.cycling && input.sprinting;
-    const max=this.cycling ? Math.min(16,walking*2.8) : walking*(sprint?1.65:1);
+    const max=this.cycling ? Math.min(16,walking*2.8)*bikeScale : walking*(sprint?1.65:1);
     if(this.cycling)this.runBlend=0;
     // "Up" on the stick walks into the screen whichever way the camera is turned.
     const cos = Math.cos(yaw);

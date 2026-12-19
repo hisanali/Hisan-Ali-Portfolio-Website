@@ -1,3 +1,4 @@
+import {ridgeHeight,ridgeSlope,westEdge} from '../config/ridge';
 import { ROAD } from '../config/road';
 import * as THREE from 'three';
 import { Builder, MAT } from '../gfx/builder';
@@ -270,7 +271,7 @@ export class Winter {
       if (blocked(start)) { p.wait = 1; return; }
       p.active = true;
       p.x = start;
-      p.mesh.position.set(p.x,-.11,p.z);
+
       p.mesh.visible = true;
     }
     // once the snow has gone a plough out of sight simply goes home
@@ -283,18 +284,19 @@ export class Winter {
     const prev = p.x;
     if (!blocked) p.x += p.dir * P.speed * dt;
     if (p.dir < 0) this.ctx.convoy(p.x);
-    p.mesh.position.set(p.x, -0.11, p.z);
+    p.mesh.position.set(p.x,ridgeHeight(p.x)-(p.x<westEdge+20?.03:.12),p.z);
+    p.mesh.rotation.set(0,p.dir*Math.PI/2,ridgeSlope(p.x),'ZXY');
     // the blade clears the lane in front of it
     if (on) this.snow.clear(p.band, prev + p.dir * 3.4, p.x + p.dir * 3.4);
     if (spray && !blocked && Math.abs(p.x - playerX) < 30 && this.snow.cover > 0.3) {
       // the side the blade throws to: towards the shops heading east, towards the park heading west
       const side = p.dir > 0 ? -1 : 1;
       const bx = p.x + p.dir * 3.6;
-      this.particles.spawn(bx + p.dir * rand(-0.6, 0.6), 0.35, p.z + side * 1.5, p.dir * rand(0.5, 1.5), rand(1.6, 2.8), side * rand(1.5, 3), 0.55, rand(0.12, 0.2), 0xf4f8fc);
+      this.particles.spawn(bx + p.dir * rand(-0.6, 0.6), ridgeHeight(bx)+0.35, p.z + side * 1.5, p.dir * rand(0.5, 1.5), rand(1.6, 2.8), side * rand(1.5, 3), 0.55, rand(0.12, 0.2), 0xf4f8fc);
       // salt from the spinner at the back
       const sx = p.x - p.dir * 3.4;
       const a = Math.random() * Math.PI * 2;
-      this.particles.spawn(sx, 0.3, p.z, Math.cos(a) * 2.4, rand(0.4, 1.2), Math.sin(a) * 2.4, 0.4, 0.05, 0xd9dde3);
+      this.particles.spawn(sx, ridgeHeight(sx)+0.3, p.z, Math.cos(a) * 2.4, rand(0.4, 1.2), Math.sin(a) * 2.4, 0.4, 0.05, 0xd9dde3);
     }
     const gone = p.dir > 0 ? p.x > playerX + P.reach + 4 : p.x < playerX - P.reach - 4;
     if (gone && this.ctx.trafficEntry(p.x,p.dir) === p.x) {
@@ -334,10 +336,11 @@ export class Winter {
       s.x += S.speed * dt;
       s.brush.rotation.x -= dt * 14;
     }
-    s.mesh.position.set(s.x, 0, S.z);
+    s.mesh.position.set(s.x,ridgeHeight(s.x),S.z);
+    s.mesh.rotation.set(0,Math.PI/2,ridgeSlope(s.x),'ZXY');
     if (on) this.snow.clear(2, prev + 1.2, s.x + 1.2);
     if (spray && go && Math.abs(s.x - playerX) < 25 && this.snow.cover > 0.3) {
-      this.particles.spawn(s.x + 1.4, 0.25, S.z + rand(-0.5, 0.5), rand(0.3, 1.2), rand(0.8, 1.6), rand(-1.6, -0.6), 0.4, rand(0.08, 0.14), 0xf4f8fc);
+      this.particles.spawn(s.x + 1.4, ridgeHeight(s.x)+0.25, S.z + rand(-0.5, 0.5), rand(0.3, 1.2), rand(0.8, 1.6), rand(-1.6, -0.6), 0.4, rand(0.08, 0.14), 0xf4f8fc);
     }
     if (s.x > Math.min(playerX + S.reach + 2, east)) {
       s.active = false;

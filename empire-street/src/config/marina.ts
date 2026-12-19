@@ -1,3 +1,4 @@
+export const promenadePalms=[48,67,85,118,145,177];
 export const isBoat=(bay?:string)=>bay==='speedboat'||bay==='yacht';
 export const cays=[[886,106,6],[880,157,8]] as const;
 export const tables=[[868,61],[873,61],[886,106],[880,157]] as const;
