@@ -14,9 +14,9 @@ let svg,
 function snapshot() {
   return JSON.stringify({ sheetData, source: serializeScene(extent()) });
 }
-function remember(before, index = boardIndex) {
+function remember(before, index = boardIndex, build = null) {
   if (before === snapshot()) return;
-  historyBack.push({ source: before, index });
+  historyBack.push({ source: before, index, build });
   if (historyBack.length > 35) historyBack.shift();
   historyNext.length = 0;
   refresh();
@@ -98,11 +98,12 @@ function mount(source) {
 }
 function undo(from, to) {
   if (!from.length || drag || strokeGesture) return;
-  to.push({ source: snapshot(), index: boardIndex });
+  to.push({ source: snapshot(), index: boardIndex, build: tool === 'builder' ? builderIndices() : null });
   const state = from.pop(),
     prior = JSON.stringify(sheetData.boards);
   boardIndex = state.index;
   mount(state.source);
+  if (tool === 'builder' && state.build) setPicked(state.build.map((i) => svg.children[i]).filter(Boolean));
   if (prior !== JSON.stringify(sheetData.boards)) fitBoards(true);
 }
 $('undo').onclick = () => undo(historyBack, historyNext);
@@ -120,7 +121,7 @@ function setTool(name) {
   tool = name;
   if (name === 'artboards' && !small.matches) showPanel('artboards');
   if (wasBoard || name === 'artboards') schedulePaint();
-  if (!transformTools.includes(name) && !keep) select(null);
+  if (name !== 'builder' && !transformTools.includes(name) && !keep) select(null);
   else if (keep && picked.length > 1) select(selected);
   document
     .querySelectorAll('[data-tool]')
@@ -185,6 +186,7 @@ function attrs(n, values) {
   for (const [k, v] of Object.entries(values)) n.setAttribute(k, v);
 }
 paper.onpointerdown = (e) => {
+  if (tool === 'builder') return;
   if (!svg || selectionDrag || drag || strokeGesture || e.button !== 0) return;
   const p = point(e),
     before = snapshot();

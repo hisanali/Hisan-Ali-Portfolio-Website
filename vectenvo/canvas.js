@@ -83,6 +83,7 @@ function paintView() {
   paper.style.setProperty('--vx', -left + 'px');
   paper.style.setProperty('--vy', -top + 'px');
   attrs(svg, { width: w, height: h, viewBox: [-x / k, -y / k, w / k, h / k].join(' ') });
+  if (tool === 'builder') $('buildView').setAttribute('viewBox', svg.getAttribute('viewBox'));
   const list = $('sheets').children;
   let mask = '';
   for (let i = 0; i < list.length; i++) {
@@ -208,7 +209,7 @@ function initCanvas() {
     'wheel',
     (e) => {
       e.preventDefault();
-      if (selectionDrag || drag || strokeGesture || $('inlineText')) return;
+      if (buildStroke || selectionDrag || drag || strokeGesture || $('inlineText')) return;
       const wheel =
         e.deltaMode !== 0 || (!e.deltaX && Math.abs(e.deltaY) >= 100 && Number.isInteger(e.deltaY / 100));
       if (e.ctrlKey || e.metaKey || e.altKey || wheel)
@@ -251,6 +252,7 @@ function initCanvas() {
       if (e.pointerType === 'touch') {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (touches.size >= 2) {
+          cancelBuild();
           if (selectionDrag || drag || strokeGesture) paper.onpointercancel();
           hand = null;
           if (gesture) gesture.cancel();

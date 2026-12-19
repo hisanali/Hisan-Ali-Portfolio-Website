@@ -43,40 +43,86 @@ const { chromium } = require('playwright'),
     await click('Release');
     assert.equal(await path.count(), 2);
     await click('Shape Builder…');
+    assert(!(await p.isVisible('#modal')));
+    const regions = p.locator('#buildView path');
+    const count = async (n) => {
+      assert.equal(await regions.count(), n, await p.innerText('#hint'));
+    };
+    await count(3);
     await p.keyboard.down('Shift');
-    await p.mouse.move(380, 300);
+    await p.mouse.move(x + 90, y + 180);
     await p.mouse.down();
-    await p.mouse.move(950, 590, { steps: 8 });
+    await p.mouse.move(x + 255, y + 220, { steps: 6 });
+    await key('Escape');
     await p.mouse.up();
     await p.keyboard.up('Shift');
-    await click('Cancel');
+    await count(3);
     assert.equal(await path.count(), 2);
-    await click('Shape Builder…');
-    const regions = p.locator('.regionPanel svg path');
-    assert.equal(await regions.count(), 3);
-    const bounds = await p.locator('.regionPanel svg').boundingBox();
-    const cx = bounds.x + bounds.width / 2,
-      cy = bounds.y + bounds.height / 2;
-    await p.mouse.move(cx - 130, cy);
-    await p.mouse.down();
-    await p.mouse.move(cx, cy, { steps: 8 });
-    await p.mouse.up();
-    assert.equal(await regions.count(), 2);
-    await p.click('.regionPanel button:text-is("Undo")');
-    assert.equal(await regions.count(), 3);
-    await p.selectOption('[aria-label=Mode]', 'Paint');
-    await p.fill('.regionPanel input[type=color]', '#119977');
-    await p.mouse.click(cx, cy);
-    await p.keyboard.down('Alt');
-    await p.mouse.click(cx + 130, cy);
-    await p.keyboard.up('Alt');
-    assert.equal(await regions.count(), 2);
-    await click('Apply');
-    assert.equal(await p.locator('#paper path[fill="#119977"]').count(), 1);
+    await drag(90, 200, 180, 200);
+    await count(2);
     await key('Control+z');
-    assert.equal(await path.count(), 2);
+    await count(3);
+    await key('Control+Shift+z');
+    await count(2);
+    await key('Control+z');
+    await count(3);
+    await p.fill('#buildBar input[type=color]', '#119977');
+    await p.mouse.click(x + 180, y + 200);
+    assert.equal(await p.locator('#paper path[fill="#119977"]').count(), 1);
+    await p.keyboard.down('Alt');
+    await p.mouse.click(x + 255, y + 200);
+    await p.keyboard.up('Alt');
+    await count(2);
+    await key('Control+z');
+    await count(3);
+    await key('v');
+    await key('Shift+m');
+    await count(3);
+    await p.selectOption('#buildBar select', 'Merge');
+    await p.keyboard.down('Shift');
+    await drag(90, 180, 260, 220);
+    await p.keyboard.up('Shift');
+    await count(1);
+    await key('Control+z');
+    await count(3);
+    await p.selectOption('#buildBar select', 'Bucket');
+    await p.mouse.click(x + 180, y + 200);
+    assert.equal(await p.locator('#paper [data-bucket]').count(), 1);
+    await p.keyboard.down('Alt');
+    await p.mouse.click(x + 180, y + 200);
+    await p.keyboard.up('Alt');
+    assert.equal(await p.locator('#paper [data-bucket]').count(), 0);
+    await p.click('#new');
+    const board = await p.locator('#paper').boundingBox();
+    for (const [a, c, d, f] of [
+      [80, 100, 280, 100],
+      [280, 100, 280, 300],
+      [280, 300, 80, 300],
+      [80, 300, 80, 106],
+      [180, 100, 180, 300],
+    ]) {
+      await p.click('[data-tool=line]');
+      await drag(a + board.x - x, c + board.y - y, d + board.x - x, f + board.y - y);
+    }
+    await key('Control+a');
+    await p.click('[data-tool=builder]');
+    await p.selectOption('#buildBar select', 'Bucket');
+    await p.fill('[aria-label="Gap"]', '0');
+    await count(1);
+    await p.fill('[aria-label="Gap"]', '30');
+    await count(2);
+    assert.equal(await p.locator('#buildView line').count(), 1);
+    await p.mouse.click(board.x + 130, board.y + 180);
+    assert.equal(await p.locator('#paper line').count(), 5);
+    assert.equal(await p.locator('#paper [data-bucket]').count(), 1);
+    await p.click('#plus');
+    await p.waitForTimeout(260);
+    assert.equal(
+      await p.locator('#paper svg').getAttribute('viewBox'),
+      await p.locator('#buildView').getAttribute('viewBox'),
+    );
     assert.deepEqual(errors, []);
-    console.log('Live compound, offsets, edit, release, merge, paint, erase and undo passed');
+    console.log('Direct builder gestures passed');
   } finally {
     await b.close();
   }

@@ -4,6 +4,7 @@ const desk = $('desk'),
   popup = $('popup'),
   page = document.body;
 const paths = {
+  builder: 'M15 10a6 6 0 1 1-12 0a6 6 0 1 1 12 0M11 16a6 6 0 1 1 9-5M13 13l3 9 1-4 5-1Z',
   free: 'M4 4H20V20H4Z M2 2H6V6H2Z M18 2H22V6H18Z M2 18H6V22H2Z M18 18H22V22H18Z',
   addPoint: 'M3 21L6 11L15 7L18 10L14 19Z M3 21L11 14 M2 5H10M6 1V9',
   removePoint: 'M3 21L6 11L15 7L18 10L14 19Z M3 21L11 14 M2 5H10',
@@ -105,6 +106,7 @@ function dialog(title, ...nodes) {
 }
 $('close').onclick = () => modal.close();
 const toolInfo = {
+  builder: ['Shape Builder', '⇧M'],
   free: ['Free Transform', 'E'],
   addPoint: ['Add Anchor', '+'],
   removePoint: ['Remove Anchor', '-'],
@@ -152,6 +154,7 @@ const groups = [
   ['scale', 'shear', 'free'],
   ['width'],
   ['reflect'],
+  ['builder'],
   ['dropper'],
   ['artboards'],
   ['hand'],
@@ -577,7 +580,7 @@ function renderList() {
 }
 function drawHandles() {
   const box = $('handles');
-  box.hidden = !selected || !selected.isConnected || !!activeEdit();
+  box.hidden = tool === 'builder' || !selected || !selected.isConnected || !!activeEdit();
   $('pivot').hidden = box.hidden || !['scale', 'rotate', 'shear', 'reflect', 'free'].includes(tool);
   if (box.hidden) return;
   if (!$('pivot').hidden) {
@@ -998,6 +1001,7 @@ function syncWorkspace() {
           : 'crosshair';
   page.classList.toggle('art-mode', tool === 'artboards');
   properties();
+  syncBuilder();
   renderList();
   renderTabs();
   rulers();
@@ -1036,3 +1040,4 @@ try {
 layout(preset);
 const startKey = new URLSearchParams(location.search).get('art');
 openDoc([...project.options].some((o) => o.value === startKey) ? startKey : 'blank');
+initBuilder();

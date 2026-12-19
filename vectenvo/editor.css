@@ -1196,3 +1196,78 @@ dialog:has(.regionPanel) {
 #compoundTools {
   margin-bottom: 8px;
 }
+#buildBar,
+#buildView[hidden],
+.building #control > :not(#buildBar):not(#selection),
+#buildBar:not(.bucket) label {
+  display: none;
+}
+.building #buildBar,
+#inks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#buildBar select {
+  height: 25px;
+  color: #eee;
+  background: #303030;
+  border: 1px solid #676767;
+  border-radius: 4px;
+}
+#buildBar input[type='color'] {
+  width: 29px;
+  height: 26px;
+  padding: 0;
+}
+#inks button {
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #ffffff44;
+  border-radius: 50%;
+}
+#buildView {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  --feedback: #328bff;
+}
+#buildView path {
+  fill: transparent;
+  stroke: #348dff;
+  stroke-width: 1;
+}
+#buildView[data-mode='Erase'] {
+  --feedback: #f04354;
+}
+#buildView:is([data-mode='Paint'], [data-mode='Bucket']) {
+  --feedback: var(--ink);
+}
+#buildView path:is(:hover, .marked) {
+  fill: var(--feedback);
+  fill-opacity: 0.62;
+  stroke: white;
+  stroke-width: 1.5;
+}
+body.building #paper [data-selected] {
+  outline: none;
+}
+@media (max-width: 740px) {
+  .building #selection,
+  #inks {
+    display: none;
+  }
+}
+#control #buildBar input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+#buildBar label {
+  gap: 5px;
+}

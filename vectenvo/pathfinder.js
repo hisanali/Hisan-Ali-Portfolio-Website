@@ -4,23 +4,23 @@
 const advancedOps = ['Trim', 'Merge', 'Crop'];
 const operations = ['Unite', 'Minus Front', 'Intersect', 'Exclude', 'Minus Back', 'Divide', ...advancedOps];
 let geometryProject;
-function booleanInput(n) {
+function booleanInput(n, bucket = false) {
   const d = readShape(n);
   if (
     !d ||
     n.parentNode !== svg ||
     n.hasAttribute('mask') ||
     n.hasAttribute('clip-path') ||
-    getComputedStyle(n).fill === 'none'
+    (!bucket && getComputedStyle(n).fill === 'none')
   )
     throw Error('Select filled shapes or paths. Ungroup grouped artwork first.');
   const item = new VectorCore.CompoundPath({ pathData: d, insert: false });
-  if (!item.children.length || item.children.some((p) => !p.closed))
+  if (!item.children.length || (!bucket && item.children.some((p) => !p.closed)))
     throw Error('Close the selected paths first.');
   item.fillRule = getComputedStyle(n).fillRule;
   const m = svg.getScreenCTM().inverse().multiply(n.getScreenCTM());
   item.transform(new VectorCore.Matrix(m.a, m.b, m.c, m.d, m.e, m.f));
-  item.reorient(item.fillRule === 'nonzero', true);
+  if (!bucket) item.reorient(item.fillRule === 'nonzero', true);
   return item;
 }
 function nonempty(shape) {
@@ -363,137 +363,6 @@ function openRegions(action) {
   }
 }
 function builderEditor() {
-  const input = operands(),
-    nodes = input.map((i) => i.node);
-  let faces = divideShapes(input),
-    gesture;
-  if (!faces.length) throw Error('No closed regions found.');
-  const history = [];
-  const { view, bar, menu, foot, hint } = regionPanel(
-    'Shape Builder',
-    faces.map((f) => f.shape),
-  );
-  const mode = menu('Mode', ['Merge', 'Erase', 'Paint']),
-    ink = document.createElement('input');
-  ink.type = 'color';
-  ink.value = $('fill').value;
-  ink.setAttribute('aria-label', 'Paint color');
-  bar.append(ink);
-  ink.oninput = () => (mode.value = 'Paint');
-  const undo = btn('Undo', () => {
-    if (history.length) {
-      faces = history.pop();
-      draw();
-    }
-  });
-  const apply = btn('Apply', () => {
-    if (faces.length && history.length) {
-      replaceOperands(nodes, renderShapes(faces));
-      modal.close();
-    }
-  });
-  foot.append(
-    undo,
-    btn('Cancel', () => modal.close()),
-    apply,
-  );
-  function draw() {
-    view.replaceChildren(...renderShapes(faces));
-    undo.disabled = !history.length;
-    apply.disabled = !faces.length || !history.length;
-    hint.textContent =
-      faces.length + ' regions · Drag across regions or Shift-drag a box. Option / Alt erases.';
-  }
-  function at(e) {
-    return new DOMPoint(e.clientX, e.clientY).matrixTransform(view.getScreenCTM().inverse());
-  }
-  const box = document.createElementNS(ns, 'rect');
-  function track(e) {
-    if (!gesture || gesture.id !== e.pointerId) return;
-    const p = at(e),
-      g = gesture;
-    if (g.box) {
-      const r = new VectorCore.Rectangle(
-        new VectorCore.Point(g.start.x, g.start.y),
-        new VectorCore.Point(p.x, p.y),
-      );
-      attrs(box, {
-        x: r.x,
-        y: r.y,
-        width: r.width,
-        height: r.height,
-        fill: '#168aff33',
-        stroke: '#168aff',
-        'vector-effect': 'non-scaling-stroke',
-      });
-      view.append(box);
-      g.hit.clear();
-      const boundary = new VectorCore.Path.Rectangle({ rectangle: r, insert: false });
-      faces.forEach(({ shape }, i) => {
-        if (r.contains(shape.bounds) || shape.intersects(boundary) || shape.contains(r.center)) g.hit.add(i);
-      });
-    } else {
-      const line = new VectorCore.Path.Line({ from: [g.last.x, g.last.y], to: [p.x, p.y], insert: false });
-      faces.forEach(({ shape }, i) => {
-        if (shape.contains([p.x, p.y]) || shape.intersects(line)) g.hit.add(i);
-      });
-      g.last = p;
-    }
-    faces.forEach((_, i) => view.children[i].classList.toggle('marked', g.hit.has(i)));
-  }
-  view.onpointerdown = (e) => {
-    if (gesture || e.button !== 0) return;
-    const start = at(e);
-    gesture = {
-      start,
-      last: start,
-      id: e.pointerId,
-      hit: new Set(),
-      box: e.shiftKey,
-      action: e.altKey ? 'Erase' : mode.value,
-    };
-    view.setPointerCapture(e.pointerId);
-    track(e);
-  };
-  view.onpointermove = track;
-  view.onpointercancel = () => {
-    gesture = null;
-    draw();
-  };
-  view.onpointerup = (e) => {
-    if (gesture?.id !== e.pointerId) return;
-    track(e);
-    const { hit, action } = gesture;
-    gesture = null;
-    if (!hit.size || (action === 'Merge' && hit.size < 2)) {
-      draw();
-      return;
-    }
-    try {
-      const chosen = [...hit].map((i) => faces[i]);
-      const next = faces.filter((_, i) => !hit.has(i));
-      if (action === 'Merge') {
-        const shape = chosen
-          .slice(1)
-          .reduce((s, item) => s.unite(item.shape, { insert: false }), chosen[0].shape);
-        if (!nonempty(shape)) throw Error('Could not merge these regions.');
-        next.push({ shape, node: chosen[0].node });
-      } else if (action === 'Paint') {
-        for (const item of chosen) {
-          const node = item.node.cloneNode(false);
-          node.style.removeProperty('fill');
-          node.setAttribute('fill', ink.value);
-          next.push({ shape: item.shape, node });
-        }
-      }
-      if (!next.length) throw Error('Keep at least one region.');
-      history.push(faces);
-      faces = next;
-      draw();
-    } catch (e) {
-      draw();
-      hint.textContent = e.message;
-    }
-  };
-  draw();
+  if (modal.open) modal.close();
+  setTool('builder');
 }
