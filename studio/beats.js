@@ -100,10 +100,65 @@ function rhythmPlan(source,points,stride,styled=false,fps=30){
  }
  return result
 }
+// Combine channels by energy so out-of-phase stereo transients survive.
+function analysisSamples(buffer,c){
+ const rate=buffer.sampleRate,start=Math.round((c.offset||0)*rate)%buffer.length
+ const n=Math.min(Math.round((c.end-c.start)*rate),rate*60,buffer.length-start)
+ const data=new Float32Array(n)
+ for(let k=0;k<buffer.numberOfChannels;k++){
+  const samples=buffer.getChannelData(k)
+  for(let i=0;i<n;i++)data[i]+=samples[i+start]**2/buffer.numberOfChannels
+ }
+ for(let i=0;i<n;i++)data[i]=Math.sqrt(data[i])
+ return data
+}
+function voiceSettings(data,rate){
+ const block=Math.round(rate*.04),levels=[]
+ for(let i=0;i+block<=data.length;i+=block){
+  let power=0
+  for(let j=i;j<i+block;j++)power+=data[j]*data[j]
+  levels.push(10*Math.log10(1e-12+power/block))
+ }
+ levels.sort((a,b)=>a-b)
+ const quantile=q=>levels[Math.floor((levels.length-1)*q)]
+ const floor=quantile(.12),voice=quantile(.85),peak=quantile(.98)
+ if(levels.length<12||voice< -55)return null
+ // Leave the gate off if speech and background cannot be separated.
+ const gate=voice-floor>=18?Math.round(Math.max(-78,Math.min(-34,floor+6,voice-15))):-80
+ return {hp:75,gate,threshold:Math.round(Math.max(-48,Math.min(-10,voice-4))),ratio:peak-voice>8?3:2}
+}
+function rollToPulse(clips,beats,windowSeconds,fps,lengthOf){
+ const row=clips.slice(),frame=1/fps
+ let moved=0,j=0
+ for(let i=1;i<row.length&&beats.length;i++){
+  const a=row[i-1],b=row[i]
+  if(Math.abs(a.end-b.start)>1e-6||[a,b].some(c=>c.link||c.nest||c.speedKeys?.length||c.anim?.length||c.trackMatte))continue
+  while(j+1<beats.length&&Math.abs(beats[j+1]-b.start)<Math.abs(beats[j]-b.start))j++
+  const cut=beats[j],delta=cut-b.start
+  if(Math.abs(delta)<1e-6||Math.abs(delta)>windowSeconds+1e-6)continue
+  const reserved=c=>c?.transition?(c.frames??15)*frame:0
+  if(cut-a.start+1e-6<frame+reserved(a)+reserved(b)||b.end-cut+1e-6<frame+reserved(b)+reserved(row[i+1]))continue
+  if(delta<0&&(b.offset||0)+delta< -1e-7)continue
+  if(delta>0&&!(lengthOf(a)>=(a.offset||0)+cut-a.start-1e-7))continue
+  row[i-1]=fragment(a,a.start,cut)
+  row[i]=fragment(b,cut,b.end)
+  row[i].offset=Math.max(0,row[i].offset)
+  // Trimming the head is a roll, not a new cut. Preserve incoming effects.
+  for(const key of Object.keys(b))if(key==='transition'||key==='frames'||key==='alignment'||key.startsWith('cut'))row[i][key]=b[key]
+  moved++
+ }
+ return {row,moved}
+}
 function beatPanel(root,c){
  const t=lane,box=document.createElement('div')
  box.className='group rhythm'
  box.innerHTML='<div class="row"><b>Music beats</b><i class="grow"></i><button class="mini" id="detectPulse">Detect beats</button></div><label>Tempo<input id="beatTempo" type="number" min="40" max="240" step="0.1" aria-label="Tempo in BPM"><span>BPM</span></label><div class="row"><button class="mini" id="alignBeat">Align to playhead</button><button class="mini" id="clearBeats">Clear</button></div><small id="beatStatus"></small><div class="row"><b>Rhythm edit</b><i class="grow"></i><select id="beatSource" aria-label="Source video track"></select><select id="stride" aria-label="Beats per shot"><option value="1">1 beat</option><option value="2" selected>2 beats</option><option value="4">4 beats</option><option value="8">8 beats</option><option value="-1">Build and release</option></select></div><label><input type="checkbox" id="beatTransitions"> Beat-timed transitions</label><label>Duck music under<select id="duckSource"></select></label><button class="mini" id="makeCut"></button><small id="beatNote"></small>'
+ box.insertAdjacentHTML('beforeend',`<label>Align existing cuts<select id="rollWindow"><option value="50">Within 50 ms</option><option value="100" selected>Within 100 ms</option><option value="180">Within 180 ms</option></select></label>
+ <button class="mini" id="rollPulse"></button><small>Rolls nearby cuts on the source track. Skips linked, nested, keyframed motion and insufficient handles.</small>`)
+ const voice=root.querySelector('#voicePreset')
+ voice.insertAdjacentHTML('afterend','<button class="mini" id="autoVoice">Analyze voice</button>')
+ const auto=root.querySelector('#autoVoice')
+ auto.title='Set low cut, gate and compression from the first minute of this clip'
  root.prepend(box)
  const get=id=>box.querySelector('#'+id),status=get('beatStatus'),tempo=get('beatTempo'),source=get('beatSource'),stride=get('stride'),make=get('makeCut')
  for(const row of pictureRows())if(doc[row].length)source.add(new Option(trackName(row),row))
@@ -113,7 +168,25 @@ function beatPanel(root,c){
   const dest=pictureIDs.find((k,i)=>i>top&&!doc[k]?.length&&!pictureRows().some(v=>doc[v].some(x=>x.trackMatte?.track===k))&&!doc.locked[k]&&!doc.off[k])
   return {dest,clips:rhythmPlan(doc[source.value]||[],beatPoints(c,true),+stride.value,get('beatTransitions').checked,seqFPS())}
  }
+ function rolls(){
+  return rollToPulse(doc[source.value]||[],beatPoints(c,true),+get('rollWindow').value/1000,seqFPS(),clip=>assets.get(clip.file)?.length)
+ }
+ get('rollWindow').onchange=()=>refresh()
+ get('rollPulse').onclick=()=>{
+  if(!available()||doc.locked[source.value])return
+  try{
+   const {row,moved}=rolls()
+   if(!moved)return
+   const next=planRows({[source.value]:row})
+   validateProject(next)
+   stop();mark();doc=next;draw();toast('Aligned '+moved+' cuts to music')
+  }catch(e){toast(e.message)}
+ }
  function refresh(){
+  const {moved}=rolls()
+  get('rollPulse').disabled=!moved||!!doc.locked[source.value]
+  get('rollPulse').textContent='Align '+moved+(moved===1?' cut':' cuts')+' to beats'
+  auto.disabled=!!doc.locked[t]
   tempo.value=c.beats?.bpm??120
   const locked=!!doc.locked[t]
   get('clearBeats').disabled=locked||!c.beats
@@ -131,20 +204,30 @@ function beatPanel(root,c){
   else delete c.beats
   timeline();refresh()
  }
- get('detectPulse').onclick=async()=>{
+ auto.onclick=()=>analyze(true)
+ get('detectPulse').onclick=()=>analyze(false)
+ async function analyze(voiceMode){
   if(!available()||doc.locked[t])return
   const asset=assets.get(c.file),key=JSON.stringify(c)
-  get('detectPulse').disabled=true;status.textContent='Listening for a steady pulse…'
+  auto.disabled=get('detectPulse').disabled=true;status.textContent=voiceMode?'Analyzing voice…':'Listening for a steady pulse…'
   try{
    const bytes=asset.original?await asset.original.arrayBuffer():await (await fetch(asset.audio.src)).arrayBuffer()
    const buffer=await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes)
    if(!available()||JSON.stringify(c)!==key)return
-   const offset=c.offset||0,rate=buffer.sampleRate,start=Math.round(offset%buffer.duration*rate)
-   const found=detectPulse(buffer.getChannelData(0).subarray(start,start+Math.round((c.end-c.start)*rate)),rate)
+   if(doc.locked[t])return
+   const offset=c.offset||0,rate=buffer.sampleRate,data=analysisSamples(buffer,c)
+   if(voiceMode){
+    const settings=voiceSettings(data,rate)
+    if(!settings)return toast('Select at least half a second of audible dialogue.')
+    stop();mark();c.mixFX={...c.mixFX,...settings};draw()
+    toast('Voice · 75 Hz low cut · '+(settings.gate===-80?'Gate off':'Gate '+settings.gate+' dB')+' · '+settings.ratio+':1')
+    return
+   }
+   const found=detectPulse(data,rate)
    if(!found){status.textContent='No steady pulse found. Set BPM and align to a beat.';return}
    save({...found,anchor:offset+found.anchor})
-  }catch{status.textContent='Could not read audio. Set BPM manually.'}
-  finally{get('detectPulse').disabled=!!doc.locked[t]}
+  }catch{if(voiceMode)toast('Could not read dialogue audio.');else status.textContent='Could not read audio. Set BPM manually.'}
+  finally{auto.disabled=get('detectPulse').disabled=!!doc.locked[t];if(voiceMode&&available())refresh()}
  }
  tempo.onchange=()=>{
   if(!tempo.checkValidity()||!tempo.value)return refresh()
