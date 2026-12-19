@@ -92,14 +92,17 @@ function advancedPanel(panel,c,grade,apply,disabled){
  const matching=document.createElement('div')
  matching.className='group';panel.append(matching)
  const renderMatch=matchPanel(matching,c,grade,apply,disabled)
- const pages=[wheels,curves,secondary,lut,matching]
+ const looks=document.createElement('div');looks.className='group';panel.append(looks)
+ lookPanel(looks,c,grade,disabled)
+ tabs.style.flexWrap='wrap'
+ const pages=[wheels,curves,secondary,lut,matching,looks]
  panel.insertBefore(tabs,wheels);panel.insertBefore(secondary,lut)
  const show=i=>{
   gradePage=i
   pages.forEach((el,j)=>{el.hidden=j!==i;tabs.children[j].classList.toggle('lit',j===i)})
   if(i!==2){matteClip=null;picker=null;paint()}
  }
- for(const [i,name] of ['Wheels','Curves','HSL','LUT','Match'].entries()){
+ for(const [i,name] of ['Wheels','Curves','HSL','LUT','Match','Looks'].entries()){
   const b=document.createElement('button')
   b.className='mini';b.textContent=name;b.onclick=()=>{show(i);render()}
   tabs.append(b)
@@ -491,4 +494,86 @@ function reviewShots(updates,clips,frames,commit,back){
  save.onclick=()=>commit(selected())
  $('#backGrade').onclick=()=>{panel.replaceChildren();back()}
  sync();all.focus()
+}
+
+function studioLooks(){
+ const recipes=[
+  ['Harbour dusk',[8,47,124,205,246],[-.19,-.17],[.16,.09]],
+  ['Amber print',[5,57,140,208,250],[-.04,-.07],[.21,.13]],
+  ['Silver mist',[21,78,144,194,238],[-.06,-.11],[-.04,-.07]],
+  ['Midnight chrome',[0,34,111,202,255],[-.14,-.2],[.02,-.08]],
+  ['Desert negative',[16,66,137,194,243],[.1,.08],[.18,.14]],
+  ['Clean contrast',[0,50,128,206,255],[0,0],[0,0]]
+ ]
+ return recipes.map(([name,values,low,high])=>{
+  const grade=makeGrade()
+  grade.wheels=[low,[0,0],high]
+  grade.curves[0]=values.map((y,i)=>[[0,64,128,192,255][i],y])
+  grade.smooth=true
+  return {name,grade}
+ })
+}
+function lookPanel(page,c,current,disabled){
+ const key='cinenvo.looks.v1',built=studioLooks()
+ page.innerHTML=`<b>Grade looks</b><p>Replaces wheels, curves, HSL and LUT. Keeps this shot’s match.</p>
+ <select id="lookChoice" aria-label="Grade look" style="width:100%"></select>
+ <div class="gradeTabs"><button class="mini" id="useLook">Apply look</button><button class="mini" id="removeLook">Delete</button></div>
+ <div class="tonal">Save current grade on this device</div>
+ <input id="lookName" maxlength="48" placeholder="Look name" aria-label="Look name" style="width:100%">
+ <div class="gradeTabs"><button class="mini" id="storeLook">Save look</button></div><p role="status"></p>`
+ const [use,remove,store]=page.querySelectorAll('button'),choice=page.querySelector('select'),input=page.querySelector('input'),status=page.querySelector('[role=status]')
+ let saved=[],raw=null
+ try{
+  raw=localStorage.getItem(key)
+  saved=JSON.parse(raw??'[]')
+  if(!Array.isArray(saved)||saved.some(x=>!x?.grade||typeof x.name!=='string'))throw Error()
+  saved.forEach(x=>validateGrade(x.grade))
+ }catch{
+  saved=[];store.disabled=true;status.textContent='Local library unavailable. Built-in looks still work.'
+ }
+ function list(index){
+  choice.replaceChildren()
+  for(const [label,items] of [['Built in',built],['My looks',saved]]){
+   if(!items.length)continue
+   const group=document.createElement('optgroup');group.label=label
+   for(const item of items)group.append(new Option(item.name))
+   choice.append(group)
+  }
+  choice.selectedIndex=index;choice.onchange()
+ }
+ choice.onchange=()=>{remove.disabled=choice.selectedIndex<built.length;remove.textContent='Delete'}
+ function persist(next){
+  try{
+   if(localStorage.getItem(key)!==raw){status.textContent='Library changed. Reselect the clip to refresh.';return false}
+   const data=JSON.stringify(next)
+   localStorage.setItem(key,data);raw=data;saved=next;return true
+  }catch{status.textContent='Could not write library. Check storage space and permissions.';return false}
+ }
+ store.onclick=()=>{
+  const name=input.value.trim()
+  if(!name||[...built,...saved].some(x=>x.name.toLowerCase()===name.toLowerCase())){
+   status.textContent='Enter a unique look name.';return
+  }
+  const grade=structuredClone(c.grade||current)
+  delete grade.match
+  validateGrade(grade)
+  if(persist([...saved,{name,grade}])){
+   input.value='';list(built.length+saved.length-1);status.textContent='Saved '+name
+  }
+ }
+ remove.onclick=()=>{
+  const i=choice.selectedIndex-built.length
+  if(i<0)return
+  if(remove.textContent==='Delete'){remove.textContent='Confirm delete';return}
+  if(persist(saved.filter((_,j)=>j!==i))){list(0);status.textContent='Look removed.'}
+ }
+ use.onclick=()=>{
+  if(disabled()||recording)return
+  const grade=structuredClone([...built,...saved][choice.selectedIndex].grade)
+  delete grade.match
+  if(c.grade?.match)grade.match=structuredClone(c.grade.match)
+  validateGrade(grade)
+  stop();mark();c.grade=grade;compareView='After';draw()
+ }
+ list(0)
 }
