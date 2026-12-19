@@ -128,6 +128,10 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
           for(const glyph of a[0])if(typeof glyph==='object')f.glyphs.push(glyph);
           f.nodes.push(n);
         }
+        // PDF.js measures the run in page units. The text matrix already
+        // applies horizontal scaling, so store the advance in local units.
+        const advance=item.width*size/Math.hypot(t.a,t.b);
+        if(Number.isFinite(advance)&&advance>0)attrs(n,{textLength:advance,lengthAdjust:'spacingAndGlyphs','data-pdf-advance':'true'});
         n.textContent=item.str;
         emit(n,offset.multiply(new DOMMatrix(viewport.transform)).multiply(t).scale(1/size,-1/size));
         break;
@@ -156,6 +160,7 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
         if(ir?.[0]==='Mesh'){
           const mesh=pdfMeshImage(ir,world());
           if(!mesh)return;
+          const model=meshModel(ir);if(model)mesh['data-pdf-mesh']=JSON.stringify(model);
           emit(node('image',{...mesh,opacity:s.ca}),world());break;
         }
         if(ir?.[0]!=='RadialAxial'||ir[2])return;

@@ -10,7 +10,12 @@ function typeControls(){
 }
 
 // Keep the original copy separately so soft line breaks survive size changes.
+function releasePDFAdvance(n){
+ if(!n.dataset.pdfAdvance)return;
+ n.removeAttribute('textLength');n.removeAttribute('lengthAdjust');delete n.dataset.pdfAdvance;
+}
 function renderType(n,s,size){
+ releasePDFAdvance(n);
  delete n.dataset.overset;
  n.dataset.layout=JSON.stringify(s);
  n.replaceChildren();

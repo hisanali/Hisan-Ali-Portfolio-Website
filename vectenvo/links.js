@@ -62,6 +62,7 @@ async function placeRaster(file,target,linked,handle){
    appendToLayer(n);
   }
   cropRaster(n,img,JSON.parse(n.dataset.crop||'[0,0,1,1]'));
+  delete n.dataset.pdfMesh;
   n.setAttribute('preserveAspectRatio','none');
   n.dataset.fileName=file.name;n.dataset.pixels=img.width+' × '+img.height;n.dataset.modified=file.lastModified;
   if(linked){
@@ -111,7 +112,8 @@ function renderLinks(){
  const panel=$('links'),actions=$('imageActions');
  const image=picked.length===1&&selected?.localName==='image'?selected:null;
  actions.hidden=!image;actions.replaceChildren();
- if(image)actions.append(btn('Crop Image…',()=>cropDialog(image)),btn('Links',()=>showPanel('links')));
+ if(image?.dataset.pdfMesh)actions.append(btn('Edit Mesh…',()=>editPDFMesh(image)));
+ else if(image)actions.append(btn('Crop Image…',()=>cropDialog(image)),btn('Links',()=>showPanel('links')));
  if(panel.hidden)return;
  const scroll=panel.scrollTop;
  const tools=document.createElement('div');tools.className='linkActions';
@@ -137,7 +139,7 @@ function renderLinks(){
   }
   const buttons=document.createElement('div');buttons.className='linkActions';
   if(!locked){
-   buttons.append(btn('Relink…',()=>chooseLinked(n)),btn('Crop…',()=>cropDialog(n)));
+   if(n.dataset.pdfMesh)buttons.append(btn('Edit Mesh…',()=>editPDFMesh(n)));else buttons.append(btn('Relink…',()=>chooseLinked(n)),btn('Crop…',()=>cropDialog(n)));
    if(linked){
     if(imageHandles.has(linked))buttons.append(btn('Update',()=>chooseLinked(n,true)));
     buttons.append(btn('Embed',()=>{const before=snapshot();delete n.dataset.linked;remember(before)}));

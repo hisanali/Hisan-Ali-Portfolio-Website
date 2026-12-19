@@ -440,6 +440,7 @@ function edit(change) {
 for (const id of ['fill', 'stroke', 'weight', 'copy', 'size']) {
   $(id).onchange = () =>
     edit((n) => {
+      if (id === 'copy' || id === 'size') releasePDFAdvance(n);
       if (id === 'copy') {
         n.textContent = $(id).value;
         return;
