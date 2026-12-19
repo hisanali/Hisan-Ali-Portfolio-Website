@@ -62,7 +62,7 @@ function syncBuilder() {
     }
     buildSources = ordered().filter((n) => !bucket || !n.hasAttribute('data-bucket'));
     if (!buildSources.length) throw Error('Click a shape, then Ctrl / ⌘-click to add more.');
-    if (bucket && buildSources.length > 64) throw Error('Select up to 64 paths for Bucket.');
+
     if (live) {
       buildSources = [live];
       regions = liveRegions(live);
@@ -72,10 +72,10 @@ function syncBuilder() {
     }
     selectionMode();
     if (!regions.length) throw Error('No enclosed regions. Check the gap limit.');
-    for (const { shape } of regions) {
+    for (const { shape, d } of regions) {
       const path = document.createElementNS(ns, 'path');
       attrs(path, {
-        d: shape.getPathData(null, 7),
+        d: d || shape.getPathData(null, 7),
         'fill-rule': 'evenodd',
         'vector-effect': 'non-scaling-stroke',
       });
@@ -100,7 +100,9 @@ function syncBuilder() {
       (regions.length === 1 ? ' region · ' : ' regions · ') +
       (bucket ? bridges.length + (bridges.length === 1 ? ' bridge · ' : ' bridges · ') : '') +
       (live ? 'Paint ' + paintTarget.value.toLowerCase() : 'Drag to ' + buildMode.value.toLowerCase()) +
-      ' · Shift box · Option erase · Esc cancel';
+      (live
+        ? ' · Option sample · Shift+Option erase · Esc cancel'
+        : ' · Shift box · Option erase · Esc cancel');
     markParts();
   } catch (e) {
     $('hint').textContent = e.message;
@@ -192,12 +194,15 @@ function trackBuild(e) {
     g.hit.clear();
     const boundary = new VectorCore.Path.Rectangle({ rectangle: r, insert: false });
     regions.forEach(({ shape }, i) => {
+      if (!shape.bounds.intersects(r, 1e-6)) return;
       if (r.contains(shape.bounds) || shape.intersects(boundary) || (!edgeMode() && shape.contains(r.center)))
         g.hit.add(i);
     });
   } else {
     const line = new VectorCore.Path.Line({ from: [g.last.x, g.last.y], to: [p.x, p.y], insert: false });
+    const reach = edgeMode() ? 5 / camera.k : 1e-6;
     regions.forEach(({ shape }, i) => {
+      if (!shape.bounds.intersects(line.bounds, reach)) return;
       if (paintHit(shape, p) || shape.intersects(line)) g.hit.add(i);
     });
     g.last = p;
@@ -218,12 +223,16 @@ buildView.onpointerdown = (e) => {
     }
     return;
   }
+  if (e.altKey && paintGroup() && !e.shiftKey) {
+    sampleLive(e);
+    return;
+  }
   const start = buildPoint(e);
   buildStroke = {
     start,
     last: start,
     id: e.pointerId,
-    box: e.shiftKey ? document.createElementNS(ns, 'rect') : null,
+    box: e.shiftKey && !(e.altKey && paintGroup()) ? document.createElementNS(ns, 'rect') : null,
     hit: new Set(),
     action: e.altKey ? 'Erase' : buildMode.value,
   };
@@ -239,6 +248,7 @@ buildView.onpointercancel = buildView.onlostpointercapture = cancelBuild;
 buildView.onpointerup = (e) => {
   if (buildStroke?.id !== e.pointerId) return;
   trackBuild(e);
+  liveClick(e, buildStroke);
   const { hit, action } = buildStroke;
   cancelBuild();
   if (!hit.size || tool !== 'builder' || buildSources.some((n) => n.parentNode !== svg)) return;

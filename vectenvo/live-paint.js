@@ -1,4 +1,32 @@
 'use strict';
+// Balanced bounds tree for intersection, containment, and paint transfer queries.
+// Preserve source order for ties and for stacked fills.
+function paintIndex(items, bounds) {
+  function split(entries) {
+    if (!entries.length) return null;
+    const box = entries.reduce((r, e) => r.unite(e.box), entries[0].box);
+    if (entries.length <= 8) return { box, entries };
+    const axis = box.width >= box.height ? 'x' : 'y';
+    entries.sort((a, b) => a.box.center[axis] - b.box.center[axis]);
+    const mid = entries.length >> 1;
+    return { box, left: split(entries.slice(0, mid)), right: split(entries.slice(mid)) };
+  }
+  const root = split(items.map((item, i) => ({ box: bounds(item), item, i })));
+  return (r) => {
+    const found = [];
+    function visit(n) {
+      if (!n || !n.box.intersects(r, 1e-6)) return;
+      if (n.entries) {
+        for (const e of n.entries) if (e.box.intersects(r, 1e-6)) found.push(e);
+      } else {
+        visit(n.left);
+        visit(n.right);
+      }
+    }
+    visit(root);
+    return found.sort((a, b) => a.i - b.i);
+  };
+}
 // Each half-edge retains its original cubic controls. Angle ordering chooses
 // the next segment on a face, including where several curves meet.
 function paintNetwork(input, gap = 0) {
@@ -7,7 +35,7 @@ function paintNetwork(input, gap = 0) {
     vertices = new Map(),
     spans = [],
     seen = new Set();
-  if (input.length > 64) throw Error('Select up to 64 source paths.');
+
   const paths = input.flatMap(({ shape, node }) => shape.children.map((path) => ({ path, node })));
   const key = (p) => Math.round(p.x * 1e5) + ',' + Math.round(p.y * 1e5);
   function vertex(p) {
@@ -16,7 +44,8 @@ function paintNetwork(input, gap = 0) {
     return vertices.get(id);
   }
   const curves = paths.flatMap(({ path }) => path.curves);
-  if (curves.length > 3500) throw Error('Select fewer curves.');
+  const near = gap > 0 ? paintIndex(curves, (c) => c.bounds) : null;
+  const links = [];
   if (gap > 0)
     for (const { path } of [...paths]) {
       if (path.closed || !path.curves.length) continue;
@@ -24,7 +53,8 @@ function paintNetwork(input, gap = 0) {
         const a = end.point;
         let best = gap + 1e-6,
           target;
-        for (const curve of curves) {
+        const range = new V.Rectangle(a.x - gap, a.y - gap, 2 * gap, 2 * gap);
+        for (const curve of [...near(range).map((e) => e.item), ...links]) {
           if (curve.segment1 === end || curve.segment2 === end) continue;
           const b = curve.getNearestPoint(a),
             dist = a.getDistance(b);
@@ -38,13 +68,16 @@ function paintNetwork(input, gap = 0) {
           connections.push([a, target]);
           paths.push({ path: link, node: null });
           curves.push(link.firstCurve);
+          links.push(link.firstCurve);
         }
       }
     }
   const cuts = new Map(curves.map((c) => [c, [0, 1]]));
+  const intersections = paintIndex(paths, (e) => e.path.bounds);
   for (let i = 0; i < paths.length; i++) {
     const a = paths[i].path;
-    for (let j = i; j < paths.length; j++) {
+    for (const { i: j } of intersections(a.bounds)) {
+      if (j < i) continue;
       const b = paths[j].path;
       if (!a.bounds.intersects(b.bounds, 1e-6)) continue;
       for (const hit of a.getIntersections(b)) {
@@ -78,7 +111,6 @@ function paintNetwork(input, gap = 0) {
           f.owner = r.owner = node;
           spans.push({ node, edge: f });
         }
-        if (seen.size > 12000) throw Error('Too many intersections.');
       }
     }
   for (const v of vertices.values()) v.out.sort((a, b) => a.angle - b.angle);
@@ -111,17 +143,24 @@ function paintNetwork(input, gap = 0) {
       }
       if (!walk.length) continue;
       const shape = trace(walk, true);
-      if (shape.area > 1e-6) loops.push({ shape, node: input[0].node });
-      if (loops.length > 1500) throw Error('Select fewer regions.');
+      if (shape.area > 1e-6) {
+        const face = { shape, node: input[0].node };
+        loops.push(face);
+        for (const h of walk) h.face = face;
+      }
     }
   // Disjoint networks may nest. Exclude each immediate child from its parent.
   loops.sort((a, b) => b.shape.area - a.shape.area);
+  const enclosing = paintIndex(loops, (e) => e.shape.bounds);
+  loops.forEach((face, i) => (face.index = i));
   for (let i = 1; i < loops.length; i++) {
     const inner = loops[i].shape;
-    for (let j = i - 1; j >= 0; j--) {
+    for (const { i: j } of enclosing(inner.bounds).reverse()) {
+      if (j >= i) continue;
       const outer = loops[j];
       if (outer.shape.bounds.contains(inner.bounds) && outer.shape.contains(inner.interiorPoint)) {
         (outer.holes ??= []).push(inner);
+        loops[i].parent = outer;
         break;
       }
     }
@@ -145,9 +184,25 @@ function paintNetwork(input, gap = 0) {
         h = n;
       }
     }
+    for (const h of chain) h.edgeId = h.rev.edgeId = edges.length;
     edges.push({ shape: trace(chain, false), node });
   }
-  return { faces: loops, edges, connections };
+  const adjacent = loops.map(() => []),
+    joined = edges.map(() => new Set());
+  for (const { out } of vertices.values()) {
+    for (const h of out) {
+      const a = h.face?.index,
+        b = (h.rev.face || h.face?.parent)?.index;
+      if (a !== undefined && b !== undefined && a !== b) {
+        adjacent[a].push([b, h.edgeId]);
+        if (!h.rev.face) adjacent[b].push([a, h.edgeId]);
+      }
+      if (h.edgeId !== undefined)
+        for (const t of out)
+          if (t.edgeId !== undefined && t.edgeId !== h.edgeId) joined[h.edgeId].add(t.edgeId);
+    }
+  }
+  return { faces: loops, edges, connections, adjacent, joined };
 }
 function bucketRegions(input) {
   const map = paintNetwork(input, clamp(+gapLimit.value, 0, 100));
@@ -194,12 +249,18 @@ function paintPath(shape, kind, color) {
   if (kind === 'edge') p.setAttribute('stroke', color);
   return p;
 }
+const maps = new WeakMap();
 function liveMap(g) {
   initGeometry();
-  return paintNetwork(
+  const sig = networkSignature(g),
+    cached = maps.get(g);
+  if (cached?.sig === sig) return cached.map;
+  const map = paintNetwork(
     Array.from(g.querySelectorAll('[data-source]'), (node) => ({ node, shape: paintGeometry(node, g) })),
     +g.dataset.live,
   );
+  maps.set(g, { sig, map });
+  return map;
 }
 // Match new regions against both blank and colored faces, retaining dormant
 // fills in case a temporarily missing enclosure is restored.
@@ -213,12 +274,19 @@ function rebuildPaint(g, prior = null) {
       }));
   const faces = old.filter((i) => i.node.hasAttribute('data-face'));
   const edges = old.filter((i) => i.node.hasAttribute('data-edge'));
+  const nearbyFaces = paintIndex(faces, (f) => f.shape.bounds);
+  const owners = new Map();
+  for (const e of edges) {
+    const id = e.node.dataset.owner;
+    if (!owners.has(id)) owners.set(id, []);
+    owners.get(id).push(e);
+  }
   const used = new Set(),
     result = [];
   for (const { shape } of map.faces) {
     let best = 1e-6,
       winner;
-    for (const item of faces) {
+    for (const { item } of nearbyFaces(shape.bounds)) {
       if (!shape.bounds.intersects(item.shape.bounds)) continue;
       const area = Math.abs(shape.intersect(item.shape, { insert: false }).area);
       if (item.node.hasAttribute('data-dormant')) {
@@ -244,8 +312,7 @@ function rebuildPaint(g, prior = null) {
     const mid = shape.getPointAt(shape.length / 2);
     let oldEdge,
       dist = Infinity;
-    for (const item of edges) {
-      if (item.node.dataset.owner !== node.dataset.source) continue;
+    for (const item of owners.get(node.dataset.source) || []) {
       const d = item.shape.getNearestPoint(mid).getDistance(mid);
       if (d < dist) {
         dist = d;
@@ -260,7 +327,9 @@ function rebuildPaint(g, prior = null) {
     result.push(edge);
   }
   for (const n of g.querySelectorAll('[data-edge],[data-face]')) n.remove();
-  g.prepend(...result);
+  const output = document.createDocumentFragment();
+  for (const n of result) output.append(n);
+  g.prepend(output);
   paintVersions.set(g, networkSignature(g));
 }
 function updatePaintGroups() {
@@ -384,16 +453,28 @@ paintTarget.onchange = () => {
 function edgeMode() {
   return !!paintGroup() && paintTarget.value === 'Edges';
 }
+const regionGeometry = new WeakMap();
 function liveRegions(g) {
   gapLimit.value = g.dataset.live;
   const transform = svg.getScreenCTM().inverse().multiply(g.getScreenCTM());
   bridges = liveMap(g).connections.map((pair) =>
     pair.map((p) => new DOMPoint(p.x, p.y).matrixTransform(transform)),
   );
-  return Array.from(
-    g.querySelectorAll(edgeMode() ? '[data-edge]' : '[data-face]:not([data-dormant])'),
-    (node) => ({ node, shape: paintGeometry(node, svg) }),
-  );
+  const matrixKey = [transform.a, transform.b, transform.c, transform.d, transform.e, transform.f].join(',');
+  const targets = g.querySelectorAll(edgeMode() ? '[data-edge]' : '[data-face]:not([data-dormant])');
+  return Array.from(targets, (node) => {
+    const signature = matrixKey + '|' + node.getAttribute('d');
+    let cached = regionGeometry.get(node);
+    if (!cached || cached.signature !== signature) {
+      const shape = new VectorCore.CompoundPath({ pathData: node.getAttribute('d'), insert: false });
+      shape.transform(
+        new VectorCore.Matrix(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f),
+      );
+      cached = { signature, shape, d: shape.getPathData(null, 7) };
+      regionGeometry.set(node, cached);
+    }
+    return { node, shape: cached.shape, d: cached.d };
+  });
 }
 function paintHit(shape, p) {
   return edgeMode()
@@ -514,7 +595,10 @@ function selectionMode() {
   partMode.hidden = !live;
   applyParts.hidden = !live || !selectParts;
   partMode.setAttribute('aria-pressed', String(selectParts));
-  for (const n of partSelection) if (!regions.some((r) => r.node === n)) partSelection.delete(n);
+  if (partSelection.size) {
+    const nodes = new Set(regions.map((r) => r.node));
+    for (const n of partSelection) if (!nodes.has(n)) partSelection.delete(n);
+  }
 }
 function pickPart(e) {
   const p = buildPoint(e);
@@ -544,4 +628,83 @@ function colorParts(clear) {
       if (edgeMode() && !clear) node.setAttribute('stroke-width', clamp(+edgeWidth.value, 0.1, 200));
     }
   });
+}
+
+// A first click paints immediately. Retain the starting color for the
+// connected flood and the same-color gesture that may follow.
+let paintClick = null;
+function liveClick(e, stroke) {
+  const group = paintGroup();
+  if (
+    !group ||
+    stroke.action === 'Erase' ||
+    stroke.box ||
+    stroke.hit.size !== 1 ||
+    Math.hypot(stroke.start.x - stroke.last.x, stroke.start.y - stroke.last.y) * camera.k > 5
+  ) {
+    paintClick = null;
+    return;
+  }
+  const index = stroke.hit.values().next().value;
+  const edge = edgeMode(),
+    attr = edge ? 'stroke' : 'fill';
+  const node = regions[index].node;
+  const color = (n) => n.getAttribute(attr) || 'none';
+  if (
+    !paintClick ||
+    paintClick.node !== node ||
+    paintClick.ink !== buildInk.value ||
+    e.timeStamp - paintClick.time > 480 ||
+    Math.hypot(e.clientX - paintClick.x, e.clientY - paintClick.y) > 5
+  ) {
+    paintClick = {
+      node,
+      ink: buildInk.value,
+      time: e.timeStamp,
+      x: e.clientX,
+      y: e.clientY,
+      color: color(node),
+      count: 1,
+    };
+    return;
+  }
+  paintClick.time = e.timeStamp;
+  if (++paintClick.count === 3) {
+    regions.forEach(({ node }, i) => {
+      if (color(node) === paintClick.color) stroke.hit.add(i);
+    });
+    paintClick = null;
+    return;
+  }
+  const { adjacent, joined } = liveMap(group);
+  const boundaries = group.querySelectorAll('[data-edge]');
+  for (const i of stroke.hit) {
+    if (edge) {
+      for (const next of joined[i]) if (color(regions[next].node) === paintClick.color) stroke.hit.add(next);
+    } else {
+      for (const [next, id] of adjacent[i]) {
+        const boundary = boundaries[id];
+        if (
+          !boundary ||
+          boundary.getAttribute('stroke') === 'none' ||
+          parseFloat(boundary.getAttribute('stroke-width')) === 0
+        )
+          stroke.hit.add(next);
+      }
+    }
+  }
+}
+function sampleLive(e) {
+  const p = buildPoint(e),
+    hit = regions.find(({ shape }) => paintHit(shape, p));
+  if (!hit) return;
+  const color = getComputedStyle(hit.node)[edgeMode() ? 'stroke' : 'fill'];
+  if (!color.startsWith('rgb')) return;
+  const value = color
+    .match(/\d+/g)
+    .slice(0, 3)
+    .map((n) => Number(n).toString(16).padStart(2, '0'))
+    .join('');
+  if (edgeMode()) edgeWidth.value = parseFloat(getComputedStyle(hit.node).strokeWidth);
+  changeInk('#' + value);
 }
