@@ -336,6 +336,7 @@ function timeline(){
  $('#lanes').innerHTML=`<div id="ruler" style="--step:${10/n}%">${Array.from({length:n},(_,i)=>`<span style="left:${i*100/n}%">${tc(len*i/n).slice(3,8)}</span>`).join('')}</div>`+tracksOf().map(t=>`<div class="lane ${doc.off[t]?'off':''}" data-lane="${t}">${doc[t].map((c,i)=>`<div role="button" tabindex="0" data-index="${i}" class="clip ${c.nest?'nested ':''}${t.length===1?'audio':isVideo(t)?'video':t} ${lane===t&&i===idx?'selected':''}" style="left:${100*c.start/len}%;width:${100*(c.end-c.start)/len}%"><span>${(isVideo(t)&&c.transition&&previousShot(c,t)?'◩ ':'')+(isVideo(t)&&(c.look||c.motionFX||c.texture)?'ƒx ':'')+(c.link?'↔\uFE0E ':'')+esc(c.nest?'▤ '+c.name:c.text||c.file||'Title')}</span>${isVideo(t)?`<div class="strip" style="background-image:url(${assets.get(c.file)?.img||''})"></div>`:t.length===1?waveform(c.file,850):''}</div>`).join('')}</div>`).join('')
  mountCutHandles()
  showBeats(len)
+ window.drawSequenceMarkers?.(len)
  for(const [i,l] of (doc.adjustments||[]).entries()){
   const line=document.createElement('i');line.className='adj-line';line.dataset.layer=i;line.title='Adjustment '+(i+1)
   line.style.cssText='left:'+100*l.start/len+'%;width:'+100*(Math.min(len,l.end)-l.start)/len+'%;bottom:'+(2+i%3*5)+'px;opacity:'+(l.disabled?.3:1)
@@ -989,6 +990,7 @@ $('#json').onchange=async e=>{
  if(file)await loadProject(file)
 }
 function validateProject(d){
+ if(d.markers!==undefined&&(!Array.isArray(d.markers)||!d.markers.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.start)&&Number.isFinite(m.end)&&m.start>=0&&m.end>=m.start&&m.end<=3600)))throw Error('Invalid sequence markers.')
  if(d.upper===undefined)d.upper=[]
  if(!d.off||!d.locked||!['video','upper','a','b'].every(t=>Array.isArray(d[t]))||!tracksOf(d).every(t=>Array.isArray(d[t])&&d[t].every(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&c.start>=0&&c.end<=3600&&
  (isVideo(t)?assets.get(c.file)?.v&&['scale','brightness','contrast','saturation','offset'].every(k=>Number.isFinite(c[k])):t.length===1?assets.get(c.file)?.audio&&Number.isFinite(c.level):typeof c.text==='string'&&/^#[0-9a-f]{6}$/i.test(c.color)&&['y','size','tracking'].every(k=>Number.isFinite(c[k]))))))throw Error('Check project timing and reimport any missing media.')

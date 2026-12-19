@@ -4,7 +4,7 @@ window.studioDesktop?.onSave(state=>{
  saving=null
  toast(state==='completed'?'Portable project saved.':'Project was not saved.')
 })
-async function savePortable(){
+async function savePortable(label=projectLabel(),kind="save"){
  if(saving||opening)return toast('Finish the current save first.')
  try{
   stop()
@@ -12,10 +12,16 @@ async function savePortable(){
   for(const [name,a] of assets)if(a.local)files.set(name,{file:a.original,kind:a.v?'video':'audio'})
   toast('Preparing portable project…')
   saving=JSON.stringify(copy)
-  const name=projectLabel().replace(/[\\/:*?"<>|]/g,'-')
-  download(await Portable.pack(copy,files),name+'.studioport')
+  const name=label.replace(/[\\/:*?"<>|]/g,'-')
+  const blob=await Portable.pack(copy,files)
+  download(blob,name+'.studioport')
   if(!window.studioDesktop){
-   if(saving===JSON.stringify(doc))dirty=false
+   const saved=new File([blob],name+'.studioport')
+   rememberProject(saved,kind!=='copy')
+   if(kind==='as')setProjectName(name)
+  }
+  if(!window.studioDesktop){
+   if(kind!=='copy'&&saving===JSON.stringify(doc))dirty=false
    saving=null
    toast('Download requested. Check your browser downloads.')
   }else toast('Choose where to save your project and media.')
@@ -108,7 +114,7 @@ async function loadProject(file){
   refreshAngles();loadSource(selectedAsset)
   setProjectName(file.name.replace(/\.(studioport|web\.json|json)$/i,''))
   undo=[];redo=[];dirty=false;jobs.length=0
-  draw();showEditor();toast('Project opened')
+  draw();showEditor();rememberProject(file,true);toast('Project opened')
  }catch(e){
   ;({doc,time,lane,idx,mode,selectedAsset}=previous)
   for(const name of [...assets.keys()])if(!oldNames.has(name))releaseAsset(name)
