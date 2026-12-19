@@ -187,7 +187,11 @@ function renewPaintRefs(root){
 function updateMask(group){
  const mask=group.querySelector(':scope > defs > mask'),art=group.lastElementChild;
  mask.style.maskType=group.dataset.veMask;
- mask.firstElementChild.style.filter=group.dataset.invert==='yes'?'invert(1)':'';
+ const effects=[];
+ if(group.dataset.veMask==='luminance'&&group.dataset.invert==='yes')effects.push('invert(1)');
+ if(+group.dataset.feather>0)effects.push('blur('+Number(group.dataset.feather)+'px)');
+ mask.firstElementChild.style.filter=effects.join(' ');
+ mask.firstElementChild.style.opacity=group.dataset.density||'';
  if(group.dataset.disabled==='yes')art.removeAttribute('mask');
  else art.setAttribute('mask','url(#'+mask.id+')');
 }
@@ -211,6 +215,17 @@ function maskControls(){
   action(group.dataset.disabled==='yes'?'Enable mask':'Disable mask',()=>{
    group.dataset.disabled=group.dataset.disabled==='yes'?'no':'yes';updateMask(group);
   });
+  for(const [name,key,max,initial] of [['Feather (px)','feather',100,0],['Mask density (%)','density',100,100]]){
+   const field=document.createElement('input'),label=document.createElement('label');
+   label.textContent=name;field.type='number';field.min=0;field.max=max;
+   const factor=key==='density'?100:1;
+   field.value=group.dataset[key]==null?initial:Math.round(+group.dataset[key]*factor);
+   field.onchange=()=>{
+    const before=snapshot();field.value=clamp(+field.value,0,max);
+    group.dataset[key]=field.value/factor;updateMask(group);remember(before);
+   };
+   label.append(field);panel.append(label);
+  }
   action('Release mask',()=>{
    const shape=group.querySelector(':scope > defs > mask > g').firstElementChild;
    const nodes=[...group.lastElementChild.children,shape];

@@ -16,13 +16,38 @@ function meshModel(ir) {
   }
   return {points,indices,bounds:Array.from(bounds)};
 }
-function meshBuffer({points,indices,bounds}){
-  const xy=[],rgb=[];
-  for(const i of indices){
-    const [x,y,r,g,b]=points[i];
-    xy.push(x,y);rgb.push(r,g,b,0);
+function meshEdgeKey(a,b){return a<b?a+'-'+b:b+'-'+a}
+function meshBuffer({points,indices,bounds,bends}){
+  const xy=[],rgb=[],width=bounds[2]-bounds[0],height=bounds[3]-bounds[1];
+  function vertex(p){xy.push(p[0],p[1]);rgb.push(p[2],p[3],p[4],0)}
+  for(let i=0;i<indices.length;i+=3){
+    const [a,b,c]=indices.slice(i,i+3),A=points[a],B=points[b],C=points[c];
+    const ab=bends?.[meshEdgeKey(a,b)],bc=bends?.[meshEdgeKey(b,c)],ca=bends?.[meshEdgeKey(c,a)];
+    if(!ab&&!bc&&!ca){vertex(A);vertex(B);vertex(C);continue}
+    const steps=8;
+    function sample(j,k){
+      const v=j/steps,w=k/steps,u=1-v-w;
+      return A.map((value,n)=>{
+        const linear=value*u+B[n]*v+C[n]*w;
+        if(n>1)return linear;
+        return linear+2*(n?height:width)*(u*v*(ab?.[n]||0)+v*w*(bc?.[n]||0)+w*u*(ca?.[n]||0));
+      });
+    }
+    const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);
+    const sign=Math.sign(area(A,B,C));
+    for(let j=0;j<steps;j++)for(let k=0;k<steps-j;k++){
+      const p=sample(j,k),q=sample(j+1,k),r=sample(j,k+1);
+      if(area(p,q,r)*sign<=0)return null;
+      vertex(p);vertex(q);vertex(r);
+      if(j+k<steps-1){
+        const s=sample(j+1,k+1);
+        if(area(q,s,r)*sign<=0)return null;
+        vertex(q);vertex(s);vertex(r);
+      }
+      if(xy.length>240000)return null;
+    }
   }
-  return ['Mesh',5,xy,rgb,indices.length,bounds];
+  return ['Mesh',5,xy,rgb,xy.length/2,bounds];
 }
 function editPDFMesh(image){
   if(!image?.dataset.pdfMesh||layerBlocked(image))return;
@@ -80,7 +105,10 @@ function editPDFMesh(image){
   }
   function redraw(){
     let d='';
-    for(let i=0;i<indices.length;i+=3)d+='M'+indices.slice(i,i+3).map(j=>pos(points[j]).join(',')).join('L')+'Z';
+    for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
+      const a=indices[i+j],b=indices[i+(j+1)%3],u=points[a],v=points[b],bend=model.bends?.[meshEdgeKey(a,b)];
+      d+='M'+pos(u).join(',')+(bend?'Q'+pos([(u[0]+v[0])/2+bend[0]*width,(u[1]+v[1])/2+bend[1]*height]).join(',')+' ':'L')+pos(v).join(',');
+    }
     get('path').setAttribute('d',d);
     handles.forEach((dot,j)=>{
       const [x,y]=pos(points[j]);
@@ -100,6 +128,7 @@ function editPDFMesh(image){
     const p=points[active],[oldX,oldY]=p;
     p[0]=left+width*clamp(flipX?1-x:x,0,1);
     p[1]=top+height*clamp(flipY?1-y:y,0,1);
+    if(model.bends&&!meshBuffer(model)){p[0]=oldX;p[1]=oldY;return pick(active)}
     for(let i=0;i<indices.length;i+=3){
       const before=area(i,original);
       if(before && area(i,points)/before<.0001){
@@ -112,7 +141,7 @@ function editPDFMesh(image){
   px.onchange=py.onchange=()=>move(px.valueAsNumber/100,py.valueAsNumber/100);
   color.oninput=()=>{points[active].splice(2,3,...color.value.slice(1).match(/../g).map(h=>parseInt(h,16)));redraw()};
   get('.gradFooter').append(btn('Reset',()=>{
-    points.splice(0,points.length,...structuredClone(original));get('output').textContent='';redraw();
+    points.splice(0,points.length,...structuredClone(original));model.bends=JSON.parse(initial).bends;get('output').textContent='';redraw();
   }),btn('Cancel',()=>modal.close()),btn('Apply mesh',()=>{
     const serialized=JSON.stringify(model);
     if(serialized===initial)return modal.close();

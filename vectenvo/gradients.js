@@ -3,6 +3,11 @@ function gradientControls(){
   const button=$('gradientEdit');
   button.hidden=!(selected && picked.length===1 && /^(path|rect|circle|ellipse|polygon|text)$/.test(selected.localName));
   button.textContent=selected?.getAttribute('fill')?.startsWith('url(#vg-')?'Edit gradient…':'Gradient…';
+  const direct=$('canvasEdit');
+  const source=document.getElementById(selected?.getAttribute('fill')?.slice(5,-1)||'')?.dataset.gradient;
+  const state=source&&JSON.parse(source);
+  direct.hidden=button.hidden||!['Mesh','Freeform'].includes(state?.kind);
+  direct.onclick=()=>canvasGradient(selected,state);
   button.title='Edit fill gradient (G)';
 }
 $('gradientEdit').onclick=openGradient;
@@ -17,6 +22,7 @@ function gradientHex(rgb){
 // Inverse bilinear interpolation on a deformed lattice. Solve each patch
 // in local coordinates so adjacent cells agree along their common side.
 function gradientPixels(canvas,state){
+  if(state.kind==='Mesh'&&state.bends)state=curvedLattice(state);
   const {points,kind,cols,rows}=state;
   const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
   const img=ctx.createImageData(w,h),pixels=img.data;
@@ -50,7 +56,7 @@ function gradientPixels(canvas,state){
           if(Math.abs(dx)+Math.abs(dy)<1e-8)break;
         }
         if(u< -1e-7||u>1.0000001||v< -1e-7||v>1.0000001)continue;
-        u=u*u*(3-2*u);v=v*v*(3-2*v);
+        if(!state.subdivided){u=u*u*(3-2*u);v=v*v*(3-2*v)}
         const k=(y*w+x)*4;
         for(let q=0;q<3;q++)pixels[k+q]=(1-v)*((1-u)*colors[n][q]+u*colors[n+1][q])+v*((1-u)*colors[n+cols][q]+u*colors[n+cols+1][q]);
         pixels[k+3]=255;
@@ -171,6 +177,7 @@ function openGradient(){
         index=s.points.length-1;controls();
       }),remove);
     }
+    if(['Mesh','Freeform'].includes(s.kind))actions.append(btn('Edit on canvas',()=>canvasGradient(target,s)));
     const hue=document.createElement('div');
     hue.className='gradHue';
     for(const angle of [-15,15])hue.append(btn('Hue '+(angle>0?'+':'')+angle+'°',()=>{
@@ -188,7 +195,7 @@ function openGradient(){
   }
   function resizeGrid(cols,rows){
     const ctx=canvas.getContext('2d');
-    s.cols=cols;s.rows=rows;index=0;
+    delete s.bends;s.cols=cols;s.rows=rows;index=0;
     s.points=Array.from({length:cols*rows},(_,i)=>{
       const x=i%cols/(cols-1),y=Math.floor(i/cols)/(rows-1);
       return point(gradientHex([...ctx.getImageData(Math.round(x*359),Math.round(y*359),1,1).data].slice(0,3)),x,y,i/(cols*rows-1));
@@ -198,9 +205,11 @@ function openGradient(){
     const p=s.points[index];
     if(s.kind==='Mesh'){
       const col=index%s.cols,row=Math.floor(index/s.cols);
+      const old={...p};
       // Keep each control inside its own cell of influence to avoid folds.
       p.x=col===0||col===s.cols-1?p.x:clamp(x,(col-.4)/(s.cols-1),(col+.4)/(s.cols-1));
       p.y=row===0||row===s.rows-1?p.y:clamp(y,(row-.4)/(s.rows-1),(row+.4)/(s.rows-1));
+      if(s.bends&&!validLattice(s))Object.assign(p,old);
     }else if(s.kind==='Freeform'){p.x=x;p.y=y}
     else{
       const [a,b,c,d]=gradientAxis(s);
@@ -223,8 +232,12 @@ function openGradient(){
       else line(a,b,a+c,b);
     }else gradientPixels(canvas,s);
     if(s.kind==='Mesh')s.points.forEach((p,i)=>{
-      if(i%s.cols)line(p.x,p.y,s.points[i-1].x,s.points[i-1].y);
-      if(i>=s.cols)line(p.x,p.y,s.points[i-s.cols].x,s.points[i-s.cols].y);
+      function segment(j){
+        const [x,y]=gridEdge(s,j,i),q=s.points[j];
+        mark('path',{d:'M'+q.x*360+' '+q.y*360+'Q'+x*360+' '+y*360+' '+p.x*360+' '+p.y*360,fill:'none',stroke:'#fff9','stroke-width':1.3});
+      }
+      if(i%s.cols)segment(i-1);
+      if(i>=s.cols)segment(i-s.cols);
     });
     s.points.forEach((p,i)=>{
       const x=axial?a+p.at*(s.kind==='Linear'?c-a:c):p.x;

@@ -112,7 +112,7 @@ function renderLinks(){
  const panel=$('links'),actions=$('imageActions');
  const image=picked.length===1&&selected?.localName==='image'?selected:null;
  actions.hidden=!image;actions.replaceChildren();
- if(image?.dataset.pdfMesh)actions.append(btn('Edit Mesh…',()=>editPDFMesh(image)));
+ if(image?.dataset.pdfMesh)actions.append(btn('Edit Mesh…',()=>editPDFMesh(image)),btn('Edit on canvas',()=>canvasGradient(image)));
  else if(image)actions.append(btn('Crop Image…',()=>cropDialog(image)),btn('Links',()=>showPanel('links')));
  if(panel.hidden)return;
  const scroll=panel.scrollTop;

@@ -1516,3 +1516,16 @@ body.building #paper [data-selected] {
 .meshStudio output:empty{display:none}
 .meshStudio output{color:#ffd38d}
 .meshStudio .gradFooter button:first-child{margin-right:auto}
+
+#modal:has(.canvasGradient){background:transparent;box-shadow:none;border:none;padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
+#modal:has(.canvasGradient)::backdrop{background:transparent}
+#modal:has(.canvasGradient)>:is(button,h2){display:none}
+.gradientHandles{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.gradientHandles path{pointer-events:none}
+.gradientHandles :is(circle,rect){cursor:move;filter:drop-shadow(0 1px 2px #151515)}
+.gradientBar{position:fixed;top:6px;left:50%;transform:translateX(-50%);display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:96vw;padding:6px 10px;border-radius:6px;background:#373737;box-shadow:0 3px 14px #0008}
+#body .gradientBar input[type=color]{padding:1px;width:34px;height:26px}
+#body .gradientBar input[type=range]{width:90px}
+.gradientBar button:last-child{background:#226cd5;color:white}
+#maskTools label{display:flex;align-items:center;justify-content:space-between;width:100%}
+#maskTools input{width:60px}

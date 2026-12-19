@@ -69,6 +69,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.getByLabel('Point color').fill('#123456');
  await p.locator('#modal').getByRole('button',{name:'Cancel'}).click();
  assert.equal(await mesh.getAttribute('href'),changed);
+ await p.locator('#imageActions').getByRole('button',{name:'Edit on canvas'}).click();
+ await p.locator('[data-point="1"]').click();
+ const control=await p.locator('.gradientHandles [data-edge]').first().boundingBox();
+ await p.mouse.move(control.x+5,control.y+5);await p.mouse.down();
+ await p.mouse.move(control.x+18,control.y+15,{steps:4});await p.mouse.up();
+ await p.locator('#modal').getByRole('button',{name:'Done'}).click();
+ assert.ok(JSON.parse(await mesh.getAttribute('data-pdf-mesh')).bends);
+ assert.ok(changed!==await mesh.getAttribute('href'));
+ await p.click('#undo');assert.ok(changed===await mesh.getAttribute('href'));
  assert.deepEqual(errors,[]);console.log('Mesh editing, cancel, history, Multiply, alpha, text and reload passed',font?'with embedded TrueType':'');
  }finally{await browser.close()}
 })();
