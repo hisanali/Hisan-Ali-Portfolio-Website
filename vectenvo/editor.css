@@ -1489,3 +1489,12 @@ body.building #paper [data-selected] {
 .typeStudio{grid-template-columns:minmax(0,1fr)}
 .typeStudio .storyBar button{padding-inline:7px;font-size:12px}
 .typeStudio .gradFooter{position:sticky;bottom:0;padding:7px 0;background:#414141;z-index:1}
+.richTools{display:grid;gap:6px}
+.richTools small{color:#ccc}
+.richTools summary{cursor:pointer;padding:6px 0}
+#body .richTools input[type=color]{width:32px;padding:1px}
+#body .richTools input[type=checkbox]{width:15px}
+#body .richTools input[placeholder]{width:76px}
+.glyphTray{display:flex;gap:3px;flex-wrap:wrap;margin:8px 0}
+.glyphTray button{font-size:16px;min-width:27px}
+.typeFlags{display:grid;grid-template-columns:1fr 1fr;gap:5px}

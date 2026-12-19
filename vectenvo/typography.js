@@ -14,6 +14,7 @@ function renderType(n,s,size){
  delete n.dataset.overset;
  n.dataset.layout=JSON.stringify(s);
  n.replaceChildren();
+ const write=richWriter(n,s);
  attrs(n,{'font-family':s.family,'font-size':size,'font-weight':s.weight,'font-style':s.style,
  'letter-spacing':s.tracking,'font-kerning':s.kerning,'text-anchor':s.align,direction:s.direction,
  'text-decoration':s.decoration,'white-space':'pre',x:s.x,y:s.y-s.shift});
@@ -25,16 +26,17 @@ function renderType(n,s,size){
   attrs(run,{startOffset:(s.offset+(s.fit?anchor*s.span:0))+'%'});
   if(s.fit)attrs(run,{textLength:s.length*s.span/100,lengthAdjust:'spacingAndGlyphs'});
   n.setAttribute('dy',-s.shift);
-  run.textContent=s.text.replace(/\n/g,' ');
+  write(run,s.text.replace(/\n/g,' '),0);
   n.append(run);return;
  }
  n.removeAttribute('dy');
- if(s.mode==='Point'){n.textContent=s.text.replace(/\n/g,' ');return}
+ if(s.mode==='Point'){write(n,s.text.replace(/\n/g,' '),0);return}
  const anchor=s.align==='middle'?0.5:s.align==='end'?1:0;
  const frames=s.frames||[{x:0,y:0,width:s.width,height:0}];
  const lineHeight=s.leading*size;
  const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
  const tokens=s.text.match(/\n|[^\S\n]+|\S+[^\S\n]*/gu)||[];
+ const offsets=[0];for(const token of tokens)offsets.push(offsets.at(-1)+token.length);
  let cursor=0,tail='',pending=true;
  for(const [index,f] of frames.entries()){
   const width=f.width;
@@ -45,20 +47,23 @@ function renderType(n,s,size){
    const t=document.createElementNS(ns,'tspan');
    attrs(t,{x,y:s.y+f.y-s.shift+row*lineHeight,'data-frame':index});
    row++;n.append(t);pending=false;
+   const start=offsets[cursor]-tail.length;
+   let raw='';
+   const put=value=>{raw=value;write(t,value,start)};
    while(cursor<tokens.length||tail){
     const word=tail||tokens[cursor++];tail='';
     if(word==='\n'){pending=true;break}
-    const prior=t.textContent;
-    t.textContent=prior+word;
+    const prior=raw;
+    put(prior+word);
     if(t.getComputedTextLength()<=width)continue;
-    t.textContent=(prior+word).trimEnd();
+    put((prior+word).trimEnd());
     if(t.getComputedTextLength()<=width)continue;
-    if(prior){t.textContent=prior.trimEnd();tail=word;break}
-    t.textContent='';
+    if(prior){put(prior.trimEnd());tail=word;break}
+    put('');
     for(const {segment,index:start} of segmenter.segment(word)){
-     const before=t.textContent;t.textContent+=segment;
+     const before=raw;put(raw+segment);
      if(t.getComputedTextLength()>width){
-      if(before){t.textContent=before;tail=word.slice(start)}
+      if(before){put(before);tail=word.slice(start)}
       else tail=word.slice(start+segment.length);
       break;
      }
@@ -105,7 +110,7 @@ function openType(node,curve){
  let current=size;
  const content=form.querySelector('textarea');
  content.value=s.text;
- content.oninput=()=>{s.text=content.value;update()};
+ content.oninput=()=>{editRichCopy(s,content.value);update()};
  const fields=form.querySelector('.typeFields');
  const controls={};
  function field(title,key,options,min,max,mode){
@@ -205,6 +210,9 @@ function openType(node,curve){
  category.onchange=refreshStyles;
  picker.onchange=()=>{
   if(picker.value==='')return;
+  if(category.value==='Character'&&content.selectionEnd>content.selectionStart){
+   formatRange(s,content,styles[+picker.value].values);update();return;
+  }
   for(const [k,v] of Object.entries(styles[+picker.value].values)){
    const input=controls[k];if(!input)continue;
    if(input.tagName==='SELECT'&&![...input.options].some(o=>o.value===String(v)))input.add(new Option(v,v));
@@ -256,6 +264,7 @@ function openType(node,curve){
   preview.setAttribute('viewBox',[b.x-pad,b.y-pad,b.width+2*pad,b.height+2*pad].join(' '));
  }
  update();
+ setupRichType(content,s,update);
  form.querySelector('.gradFooter button').onclick=()=>modal.close();
  form.onsubmit=e=>{
   e.preventDefault();
