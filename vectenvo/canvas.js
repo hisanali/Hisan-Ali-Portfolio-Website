@@ -24,6 +24,7 @@ function extent() {
 function serializeScene(r) {
   const copy = svg.cloneNode(true);
   attrs(copy, { width: r.w, height: r.h, viewBox: [r.x, r.y, r.w, r.h].join(' ') });
+  copy.querySelectorAll('[data-isolated]').forEach((n) => n.removeAttribute('data-isolated'));
   copy.querySelectorAll('[data-selected]').forEach((n) => n.removeAttribute('data-selected'));
   return new XMLSerializer().serializeToString(copy);
 }

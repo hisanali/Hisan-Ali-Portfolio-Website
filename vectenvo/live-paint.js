@@ -357,15 +357,21 @@ function makePaint() {
       prior = [];
     g.dataset.live =
       nodes.find((n) => n.hasAttribute('data-live'))?.dataset.live || String(clamp(+gapLimit.value, 0, 100));
+    if (nodes.some((n) => n.hasAttribute('data-live')) && +g.dataset.live === 0) g.dataset.live = '3';
     for (const n of nodes) {
       if (n.parentNode !== svg) throw Error('Select whole groups or ungrouped paths.');
       const group = n.hasAttribute('data-live');
       const offset = g.children.length;
+      const owners = new Map(
+        Array.from(n.querySelectorAll('[data-source]'), (node, i) => [
+          node.dataset.source,
+          String(offset + i),
+        ]),
+      );
       if (group)
         for (const part of n.querySelectorAll('[data-face],[data-edge]')) {
           const clone = part.cloneNode(false);
-          if (part.hasAttribute('data-edge'))
-            clone.dataset.owner = String(offset + Number(part.dataset.owner));
+          if (part.hasAttribute('data-edge')) clone.dataset.owner = owners.get(part.dataset.owner) ?? '';
           prior.push({ node: clone, shape: paintGeometry(part, svg) });
         }
       for (const part of group ? n.querySelectorAll('[data-source]') : [n]) {
@@ -447,11 +453,12 @@ edgeWidth.setAttribute('aria-label', 'Edge width');
 edgeWidth.title = 'Edge width';
 buildBar.insertBefore(edgeWidth, buildInk);
 paintTarget.onchange = () => {
+  invertedTarget = false;
   paintTarget.blur();
   syncBuilder();
 };
 function edgeMode() {
-  return !!paintGroup() && paintTarget.value === 'Edges';
+  return !!paintGroup() && (paintTarget.value === 'Edges') !== invertedTarget;
 }
 const regionGeometry = new WeakMap();
 function liveRegions(g) {
@@ -482,15 +489,19 @@ function paintHit(shape, p) {
     : shape.contains([p.x, p.y]);
 }
 function liveControls() {
-  const g = paintGroup(),
+  if (isolatedPaint && !isolatedPaint.isConnected) {
+    isolatedPaint = null;
+    paper.classList.remove('paintIsolation');
+  }
+  const g = paintGroup() || isolatedPaint,
     box = $('liveTools');
   if (g) {
     $('what').textContent = 'Live Paint Group';
     $('selection').textContent = 'Live Paint';
   }
   box.replaceChildren();
-  box.hidden = !picked.length;
-  if (!picked.length) return;
+  box.hidden = !picked.length && !g;
+  if (box.hidden) return;
   const h = document.createElement('h2');
   h.textContent = 'Live Paint';
   const row = document.createElement('div');
@@ -522,8 +533,11 @@ function liveControls() {
     setTool('direct');
     drawNodes();
   };
-  row.append(source);
-  if (+g.dataset.live > 0)
+  row.append(
+    source,
+    btn(isolatedPaint ? 'Exit Isolation' : 'Isolate', () => isolatePaint(isolatedPaint ? null : g)),
+  );
+  if (+g.dataset.live > 0 && liveMap(g).connections.length)
     row.append(
       btn('Close Gaps', () =>
         paintCommand(() => {
@@ -537,7 +551,7 @@ function liveControls() {
               'pointer-events': 'stroke',
               'data-ink': 'none',
               'data-weight': 1,
-              'data-source': g.querySelectorAll('[data-source]').length,
+              'data-source': nextSourceID(g),
             });
             g.append(n);
           }
@@ -555,6 +569,7 @@ function liveControls() {
 }
 function startLive(g, target) {
   select(g);
+  invertedTarget = false;
   paintTarget.value = target;
   buildMode.value = 'Bucket';
   setTool('builder');
@@ -584,11 +599,12 @@ function markParts() {
   if (selectParts && tool === 'builder' && paintGroup())
     $('hint').textContent =
       partSelection.size +
-      ' selected · Shift-click to toggle · Double-click for same color · Delete to clear';
+      ' selected · Drag to select · Double-click connected · Triple-click same color · Delete to clear';
 }
 function selectionMode() {
   const live = paintGroup();
   if (!live || tool !== 'builder') {
+    invertedTarget = false;
     partSelection.clear();
     selectParts = false;
   }
@@ -600,26 +616,6 @@ function selectionMode() {
     for (const n of partSelection) if (!nodes.has(n)) partSelection.delete(n);
   }
 }
-function pickPart(e) {
-  const p = buildPoint(e);
-  const match = regions.find(({ shape }) => paintHit(shape, p));
-  if (!e.shiftKey) partSelection.clear();
-  if (match) {
-    const { node } = match;
-    if (e.shiftKey && partSelection.has(node)) partSelection.delete(node);
-    else partSelection.add(node);
-  }
-  markParts();
-}
-buildView.ondblclick = (e) => {
-  if (!selectParts || !paintGroup()) return;
-  const match = regions.find(({ shape }) => paintHit(shape, buildPoint(e)));
-  if (!match) return;
-  const attr = edgeMode() ? 'stroke' : 'fill';
-  for (const { node } of regions)
-    if (node.getAttribute(attr) === match.node.getAttribute(attr)) partSelection.add(node);
-  markParts();
-};
 function colorParts(clear) {
   if (!partSelection.size || !paintGroup()) return;
   paintCommand(() => {
@@ -676,11 +672,15 @@ function liveClick(e, stroke) {
     paintClick = null;
     return;
   }
+  floodParts(stroke.hit, group, edge, paintClick.color);
+}
+function floodParts(hit, group, edge, original) {
   const { adjacent, joined } = liveMap(group);
   const boundaries = group.querySelectorAll('[data-edge]');
-  for (const i of stroke.hit) {
+  for (const i of hit) {
     if (edge) {
-      for (const next of joined[i]) if (color(regions[next].node) === paintClick.color) stroke.hit.add(next);
+      for (const next of joined[i])
+        if ((regions[next].node.getAttribute('stroke') || 'none') === original) hit.add(next);
     } else {
       for (const [next, id] of adjacent[i]) {
         const boundary = boundaries[id];
@@ -689,7 +689,7 @@ function liveClick(e, stroke) {
           boundary.getAttribute('stroke') === 'none' ||
           parseFloat(boundary.getAttribute('stroke-width')) === 0
         )
-          stroke.hit.add(next);
+          hit.add(next);
       }
     }
   }
@@ -708,3 +708,172 @@ function sampleLive(e) {
   if (edgeMode()) edgeWidth.value = parseFloat(getComputedStyle(hit.node).strokeWidth);
   changeInk('#' + value);
 }
+
+let invertedTarget = false,
+  lastPartClick;
+function temporaryTarget(on) {
+  const next = !!(on && paintGroup() && !selectParts && tool === 'builder');
+  if (invertedTarget === next || buildStroke) return;
+  invertedTarget = next;
+  paintTarget.title = next ? 'Shift · temporary ' + (edgeMode() ? 'edges' : 'faces') : 'Live Paint target';
+  syncBuilder();
+}
+function finishPartSelection(e, stroke) {
+  const { start } = stroke;
+  const end = buildPoint(e);
+  const small = Math.hypot(end.x - start.x, end.y - start.y) * camera.k < 4;
+  const hit = stroke.hit;
+  if (!stroke.toggle) partSelection.clear();
+  if (small) {
+    hit.clear();
+    const i = regions.findIndex(({ shape }) => paintHit(shape, end));
+    if (i >= 0) {
+      hit.add(i);
+      const n = regions[i].node,
+        edge = edgeMode(),
+        attr = edge ? 'stroke' : 'fill',
+        ink = n.getAttribute(attr);
+      const same =
+        lastPartClick?.node === n &&
+        e.timeStamp - lastPartClick.time < 480 &&
+        Math.hypot(e.clientX - lastPartClick.x, e.clientY - lastPartClick.y) < 5;
+      const count = same ? lastPartClick.count + 1 : 1;
+      lastPartClick = count === 3 ? null : { node: n, time: e.timeStamp, count, x: e.clientX, y: e.clientY };
+      if (count === 2) floodParts(hit, paintGroup(), edge, ink);
+      if (count === 3)
+        regions.forEach(({ node }, j) => {
+          if (node.getAttribute(attr) === ink) hit.add(j);
+        });
+    }
+  } else lastPartClick = null;
+  for (const i of hit) {
+    const node = regions[i].node;
+    if (stroke.toggle && partSelection.has(node)) partSelection.delete(node);
+    else partSelection.add(node);
+  }
+  markParts();
+}
+const cursorChips = document.createElement('div'),
+  gapInk = document.createElement('input');
+let paintSettings,
+  showSwatches = true;
+gapInk.type = 'color';
+gapInk.value = '#ff3982';
+gapInk.setAttribute('aria-label', 'Gap preview color');
+function initPaintOptions() {
+  cursorChips.id = 'cursorChips';
+  cursorChips.hidden = true;
+  cursorChips.setAttribute('aria-hidden', 'true');
+  document.body.append(cursorChips);
+  for (let i = 0; i < 3; i++) cursorChips.append(document.createElement('i'));
+  buildView.addEventListener('pointerleave', () => (cursorChips.hidden = true));
+  window.addEventListener('blur', () => {
+    cursorChips.hidden = true;
+    temporaryTarget(false);
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift') temporaryTarget(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Shift' && !e.repeat && tool === 'builder' && paintGroup() && !selectParts && !modal.open)
+      temporaryTarget(true);
+  });
+  paintSettings = btn('Options…', () => {
+    const section = document.createElement('div');
+    section.className = 'paintOptions';
+    section.innerHTML =
+      '<label>Gap detection<select aria-label="Gap detection"><option value="0">Off</option><option value="3">Small · 3</option><option value="6">Medium · 6</option><option value="12">Large · 12</option><option value="-1">Custom</option></select></label><label>Maximum gap<input type="number" min="0" max="100" step="any" required></label><label>Gap preview color</label><label>Show three swatches at cursor<input type="checkbox"></label><label>Highlight width<input type="range" min="1" max="8"></label>';
+    const preset = section.querySelector('select'),
+      [gap, swatches, width] = section.querySelectorAll('input');
+    const tint = gapInk.cloneNode();
+    section.children[2].append(tint);
+    tint.value = gapInk.value;
+    gap.value = gapLimit.value;
+    preset.value = ['0', '3', '6', '12'].includes(gap.value) ? gap.value : '-1';
+    swatches.checked = showSwatches;
+    width.value = buildView.style.getPropertyValue('--live-width').replace('px', '') || 2;
+    gap.oninput = () => (preset.value = '-1');
+    preset.onchange = () => {
+      if (+preset.value >= 0) gap.value = preset.value;
+    };
+    section.append(
+      btn('Apply', () => {
+        if (!gap.reportValidity()) return;
+        gapInk.value = tint.value;
+        gapLimit.value = gap.value;
+        showSwatches = swatches.checked;
+        buildView.style.setProperty('--live-width', width.value + 'px');
+        modal.close();
+        gapLimit.onchange();
+        syncBuilder();
+      }),
+    );
+    dialog('Live Paint Options', section);
+  });
+  buildBar.append(paintSettings);
+}
+function showCursorSwatches(e) {
+  cursorChips.hidden = !showSwatches || selectParts || !paintGroup() || e.pointerType === 'touch';
+  if (cursorChips.hidden) return;
+  const i = buildColors.indexOf(buildInk.value),
+    n = buildColors.length;
+  const colors = [buildColors[i < 0 ? n - 1 : (i + n - 1) % n], buildInk.value, buildColors[(i + 1) % n]];
+  colors.forEach((c, j) => (cursorChips.children[j].style.background = c));
+  cursorChips.style.left = e.clientX + 'px';
+  cursorChips.style.top = e.clientY + 'px';
+}
+
+// Isolation is an editor view, so it is excluded from SVG and document history.
+let isolatedPaint = null;
+function isolatePaint(group) {
+  if (isolatedPaint) isolatedPaint.removeAttribute('data-isolated');
+  isolatedPaint = group || null;
+  paper.classList.toggle('paintIsolation', !!group);
+  if (group) group.setAttribute('data-isolated', '');
+  setTool(group ? 'direct' : 'select');
+  select(group || null);
+}
+function nextSourceID(g) {
+  return (
+    Array.from(g.querySelectorAll('[data-source]'), (p) => Number(p.dataset.source)).reduce(
+      (max, i) => Math.max(max, i),
+      -1,
+    ) + 1
+  );
+}
+function attachBoundary(n) {
+  const g = isolatedPaint;
+  if (!g || !g.isConnected || !n || n.parentNode !== svg || !readShape(n)) return;
+  const m = g.getScreenCTM().inverse().multiply(n.getScreenCTM());
+  const style = getComputedStyle(n);
+  const ink = style.stroke,
+    weight = style.strokeWidth;
+
+  attrs(n, {
+    'data-source': nextSourceID(g),
+    'data-ink': ink,
+    'data-weight': weight,
+    stroke: 'transparent',
+    'stroke-width': 1,
+    'pointer-events': 'stroke',
+    fill: 'none',
+    transform: matrixString(m),
+  });
+  g.append(n);
+}
+paper.addEventListener('dblclick', (e) => {
+  if (tool !== 'select' && tool !== 'direct') return;
+  const g = e.target.closest('g[data-live]');
+  if (g || isolatedPaint) isolatePaint(isolatedPaint ? null : g);
+});
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'Escape' && isolatedPaint && !modal.open && !buildStroke && !pathState) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      isolatePaint(null);
+    }
+  },
+  true,
+);

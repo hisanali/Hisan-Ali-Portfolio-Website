@@ -325,6 +325,8 @@ function endpointAt(screen) {
   for (const node of [...svg.querySelectorAll('path')].reverse()) {
     if (
       node === pathState?.node ||
+      node.closest('g[data-live]') ||
+      (isolatedPaint && !isolatedPaint.contains(node)) ||
       node.closest('defs,clipPath,mask,symbol') ||
       !node.getClientRects().length
     )
@@ -457,6 +459,7 @@ function startPath(e, p, before) {
       syncShape(model);
     },
     () => {
+      if (list.length > 1) attachBoundary(model.node);
       if (list.length > 1)
         remember(
           list.length === 2 && !close && model.parts.length === 1 && !model.resumed ? model.before : before,

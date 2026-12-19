@@ -110,7 +110,13 @@ function undo(from, to) {
   const state = from.pop(),
     prior = JSON.stringify(sheetData.boards);
   boardIndex = state.index;
+  const focus = isolatedPaint ? Array.from(svg.children).indexOf(isolatedPaint) : -1;
   mount(state.source);
+  if (focus >= 0 && svg.children[focus]?.hasAttribute('data-live')) {
+    isolatedPaint = svg.children[focus];
+    isolatedPaint.setAttribute('data-isolated', '');
+    select(isolatedPaint);
+  }
   if (tool === 'builder' && state.build) setPicked(state.build.map((i) => svg.children[i]).filter(Boolean));
   if (prior !== JSON.stringify(sheetData.boards)) fitBoards(true);
 }
@@ -202,6 +208,7 @@ paper.onpointerdown = (e) => {
   const hit = boardAt(p);
   if (hit >= 0 && hit !== boardIndex && !e.shiftKey) activateBoard(hit, false);
   if (selectionDown(e, node, before)) return;
+  if (isolatedPaint && tool === 'text') return;
   if (tool === 'text' && node.closest('text')) {
     editText(node.closest('text'));
     return;
@@ -391,6 +398,7 @@ paper.onpointerup = (e) => {
     setTool('select');
     select(node);
   }
+  if (mode !== 'select') attachBoundary(node);
   remember(before);
 };
 paper.onpointercancel = () => {

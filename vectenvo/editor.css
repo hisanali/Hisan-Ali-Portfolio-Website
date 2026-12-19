@@ -1322,3 +1322,49 @@ body.building #paper [data-selected] {
   flex-shrink: 0;
   white-space: nowrap;
 }
+#cursorChips {
+  position: fixed;
+  pointer-events: none;
+  transform: translate(-50%, -29px);
+  z-index: 100;
+  white-space: nowrap;
+}
+#cursorChips i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  vertical-align: middle;
+  border: 1px solid white;
+  box-shadow: 0 0 2px black;
+}
+#cursorChips i:nth-child(2) {
+  width: 15px;
+  height: 15px;
+}
+.paintOptions {
+  display: grid;
+  gap: 12px;
+}
+.paintOptions label {
+  justify-content: space-between;
+}
+#body .paintOptions input,
+.paintOptions select {
+  width: 120px;
+}
+#body .paintOptions input[type='checkbox'] {
+  width: auto;
+}
+#buildView:not(.edges) path:is(:hover, .marked) {
+  stroke-width: var(--live-width, 1.5px);
+}
+#buildView.edges path:is(:hover, .marked) {
+  stroke-width: calc(var(--live-width, 2px) + 4px);
+}
+#paper.paintIsolation > svg > :not([data-isolated]) {
+  opacity: 0.18;
+  pointer-events: none;
+}
+#paper.paintIsolation > svg > :not([data-isolated]) * {
+  pointer-events: none;
+}

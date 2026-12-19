@@ -34,6 +34,12 @@ function syncBuilder() {
   buildView.replaceChildren();
   regions = [];
   bridges = [];
+  if (!active || !paintGroup() || selectParts) cursorChips.hidden = true;
+  else if (!cursorChips.hidden)
+    showCursorSwatches({
+      clientX: parseFloat(cursorChips.style.left),
+      clientY: parseFloat(cursorChips.style.top),
+    });
   if (!active) {
     selectionMode();
     return;
@@ -51,6 +57,7 @@ function syncBuilder() {
   edgeWidth.hidden = !edgeMode();
   buildView.classList.toggle('edges', edgeMode());
   const bucket = buildMode.value === 'Bucket';
+  paintSettings.hidden = !bucket;
   buildBar.classList.toggle('bucket', bucket);
   buildView.setAttribute('viewBox', svg.getAttribute('viewBox'));
   buildView.style.setProperty('--ink', buildInk.value);
@@ -89,7 +96,7 @@ function syncBuilder() {
           y1: a.y,
           x2: b.x,
           y2: b.y,
-          stroke: '#ff3982',
+          stroke: gapInk.value,
           'stroke-width': 3,
           'vector-effect': 'non-scaling-stroke',
         });
@@ -99,9 +106,9 @@ function syncBuilder() {
       regions.length +
       (regions.length === 1 ? ' region · ' : ' regions · ') +
       (bucket ? bridges.length + (bridges.length === 1 ? ' bridge · ' : ' bridges · ') : '') +
-      (live ? 'Paint ' + paintTarget.value.toLowerCase() : 'Drag to ' + buildMode.value.toLowerCase()) +
+      (live ? 'Paint ' + (edgeMode() ? 'edges' : 'faces') : 'Drag to ' + buildMode.value.toLowerCase()) +
       (live
-        ? ' · Option sample · Shift+Option erase · Esc cancel'
+        ? ' · Shift switch · Option sample · Shift+Option erase'
         : ' · Shift box · Option erase · Esc cancel');
     markParts();
   } catch (e) {
@@ -110,6 +117,7 @@ function syncBuilder() {
 }
 function initBuilder() {
   initParts();
+  initPaintOptions();
   for (const color of buildColors) {
     const swatch = btn(color, () => changeInk(color));
     swatch.textContent = '';
@@ -156,10 +164,16 @@ function initBuilder() {
       } else if (tool !== 'builder') return;
       else if (e.key === 'Escape' && buildStroke) cancelBuild();
       else if (e.key === 'Escape' || e.key === 'Enter') setTool('select');
-      else if (['ArrowLeft', 'ArrowRight'].includes(e.key) && ['Bucket', 'Paint'].includes(buildMode.value)) {
+      else if (
+        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) &&
+        ['Bucket', 'Paint'].includes(buildMode.value)
+      ) {
         const i = buildColors.indexOf(buildInk.value);
         changeInk(
-          buildColors[(i + (e.key === 'ArrowRight' ? 1 : -1) + buildColors.length) % buildColors.length],
+          buildColors[
+            (i + { ArrowRight: 1, ArrowLeft: -1, ArrowUp: -3, ArrowDown: 3 }[e.key] + buildColors.length) %
+              buildColors.length
+          ],
         );
       } else return;
       e.preventDefault();
@@ -211,10 +225,7 @@ function trackBuild(e) {
 }
 buildView.onpointerdown = (e) => {
   if (e.button !== 0 || buildStroke) return;
-  if (selectParts && paintGroup()) {
-    pickPart(e);
-    return;
-  }
+  if (paintGroup()) temporaryTarget(e.shiftKey && !e.altKey && !selectParts);
   if (!regions.length || e.metaKey || e.ctrlKey) {
     const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.parentNode === svg);
     if (hit) {
@@ -232,7 +243,9 @@ buildView.onpointerdown = (e) => {
     start,
     last: start,
     id: e.pointerId,
-    box: e.shiftKey && !(e.altKey && paintGroup()) ? document.createElementNS(ns, 'rect') : null,
+    selecting: selectParts && !!paintGroup(),
+    toggle: e.shiftKey,
+    box: (paintGroup() ? selectParts : e.shiftKey) ? document.createElementNS(ns, 'rect') : null,
     hit: new Set(),
     action: e.altKey ? 'Erase' : buildMode.value,
   };
@@ -241,13 +254,21 @@ buildView.onpointerdown = (e) => {
   trackBuild(e);
 };
 buildView.onpointermove = (e) => {
-  if (!buildStroke) buildView.dataset.mode = e.altKey ? 'Erase' : buildMode.value;
-  else trackBuild(e);
+  if (!buildStroke) {
+    temporaryTarget(e.shiftKey && !e.altKey && !selectParts);
+    buildView.dataset.mode = e.altKey ? 'Erase' : buildMode.value;
+    showCursorSwatches(e);
+  } else trackBuild(e);
 };
 buildView.onpointercancel = buildView.onlostpointercapture = cancelBuild;
 buildView.onpointerup = (e) => {
   if (buildStroke?.id !== e.pointerId) return;
   trackBuild(e);
+  if (buildStroke.selecting) {
+    finishPartSelection(e, buildStroke);
+    cancelBuild();
+    return;
+  }
   liveClick(e, buildStroke);
   const { hit, action } = buildStroke;
   cancelBuild();
@@ -257,6 +278,7 @@ buildView.onpointerup = (e) => {
       before = snapshot(),
       ids = builderIndices();
     const bucket = buildMode.value === 'Bucket';
+    paintSettings.hidden = !bucket;
     let next = regions.filter((_, i) => !hit.has(i));
     if (action === 'Merge') {
       const shape = chosen

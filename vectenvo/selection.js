@@ -8,6 +8,7 @@ const transformTools = ['select', 'move', 'rotate', 'scale', 'reflect', 'shear',
 const objects = () =>
   [...svg.children].filter(
     (n) =>
+      (!isolatedPaint || n === isolatedPaint) &&
       n instanceof SVGGraphicsElement &&
       !['defs', 'mask', 'clipPath', 'symbol'].includes(n.localName) &&
       getComputedStyle(n).display !== 'none',

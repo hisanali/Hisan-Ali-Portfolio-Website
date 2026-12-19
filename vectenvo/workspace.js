@@ -544,11 +544,11 @@ function row(name, action, on = false) {
 }
 function renderList() {
   if (!$('layers').hidden) {
-    const nodes = [
-      ...svg.querySelectorAll('rect,circle,ellipse,path,line,polygon,polyline,text,image,g'),
-    ].filter(
-      (n) => !n.closest('defs,clipPath,mask,pattern,symbol') && !n.parentElement.closest('g[data-live]'),
-    );
+    const nodes = isolatedPaint
+      ? [isolatedPaint]
+      : [...svg.querySelectorAll('rect,circle,ellipse,path,line,polygon,polyline,text,image,g')].filter(
+          (n) => !n.closest('defs,clipPath,mask,pattern,symbol') && !n.parentElement.closest('g[data-live]'),
+        );
     $('layers').replaceChildren(
       'Layer 1  ·  ' + nodes.length,
       ...nodes.reverse().map((n) =>
