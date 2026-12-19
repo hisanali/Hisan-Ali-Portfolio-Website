@@ -36,8 +36,71 @@ LOOKS.Singapore = {...LOOKS['Juniper Isle'], grass:0x529266, roof:0x216b72, plan
 LOOKS['Malé'] = {...LOOKS['Seabrook Bay'], sea:0x159ca9, shallows:0x76e3db, roof:0x995843};
 LOOKS.Dubai = {...LOOKS['Seabrook Bay'], grass:0xcbb784, roof:0xbf923e, wall:0xffecd5};
 
+// One shared footprint keeps the two crossing paths open on every island.
+const columns = [-11,-5].flatMap(x=>[1.5,6].map(z=>({x,z})));
+function arrivalCourt(b:Builder, glow:Builder, name:string, look:Look){
+  const garden=name==='Singapore', pier=name==='Malé', souk=name==='Dubai';
+  if(pier){
+    for(let i=0;i<24;i++) b.box(7.4,.038,.273,i%3===0?0xc69368:0xb68057,-8,.036,.45+i*.285);
+  }else{
+    b.box(7.4,.026,6.8,souk?0xe2c59b:0xeadfc7,-8,.035,3.75);
+    for(let k=0;k<3;k++) b.cyl(1.37-k*.29,1.37-k*.29,.005,k===1?0xffe7b8:look.roof,-8,.062+k*.006,3.75,{seg:8});
+  }
+  for(const {x,z} of columns){
+    b.cyl(.57,.46,.43,pier?0x715033:0xf2dcc0,x,.07,z,{seg:8});
+    if(garden){
+      b.cyl(.18,.33,3.25,0x68465f,x,.48,z,{seg:9});
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5, dx=Math.cos(a),dz=Math.sin(a);
+        b.cyl(.048,.07,2.25,0xab5784,x+dx*.77,2.68,z+dz*.77,{rz:-.54,ry:-a,seg:6});
+        b.sphere(.5,i%2?0x428c62:0x73a956,x+dx*1.12,4.65,z+dz*1.12,{sy:.52,seg:7});
+        glow.sphere(.085,0xffb2db,x+dx*1.27,4.41,z+dz*1.27,{seg:6});
+      }
+      b.cyl(1.26,.22,.97,0x754568,x,3.65,z,{seg:10});
+    }else if(pier||souk){
+      b.cyl(.14,.21,2.85,pier?0x845935:0xfbf0cf,x,.48,z,{seg:8});
+      for(const y of [.5,2.8,3.15])b.cyl(.23,.23,.1,pier?0xd8bb84:0xb7853d,x,y,z);
+      glow.cyl(.135,.135,.38,0xffdd8d,x,2.29,z,{seg:8});
+    }else{
+      b.sphere(.5,look.grass,x,.68,z,{sy:.75,seg:8});
+      for(const d of [-.24,0,.24])b.sphere(.12,look.roof,x+d,1-Math.abs(d)*.44,z,{seg:6});
+    }
+  }
+  if(pier){
+    for(const x of [-11,-5])b.box(.25,.2,5.3,0x77482e,x,3.27,3.75);
+    // Keep a skylight over the crossing so the overhead camera sees the player.
+    for(let i=0;i<16;i++){
+      const z=1.24+i*.335;
+      if(i===0||i===15)b.box(6.8,.15,.19,0xaa7044,-8,3.47,z);
+      else for(const x of [-10.35,-5.65])b.box(2.1,.15,.12,0xaa7044,x,3.47,z);
+    }
+    for(const x of [-10.35,-5.65])for(let i=0;i<10;i++){
+      const t=i/9;
+      b.box(1.85,.05,.53,i%5===0?0xfff7dd:0x219d9f,x,3.62-.63*Math.sin(t*Math.PI),1.5+t*4.5,{rx:.41*Math.cos(t*Math.PI)});
+    }
+  }
+  if(souk){
+    for(const x of [-11,-5]){
+      b.box(.53,.36,5.24,0xd9ae72,x,3.24,3.75);
+      b.box(.68,.1,5.4,0x976235,x,3.6,3.75);
+      for(let i=0;i<10;i++)b.box(.43,.16,.23,0xf2d29a,x,3.7,1.4+i*.52);
+    }
+    for(const z of [1.5,6]){
+      b.box(6,.24,.34,0xb58247,-8,3.32,z);
+      for(const d of [-1,1])for(let i=0;i<6;i++){
+        const w=1.72-i*.265;
+        b.box(w,.135,.31,0xecc789,-8+d*(3-w/2),3.19-i*.13,z);
+      }
+      b.cyl(.03,.03,.45,0x563834,-8,2.87,z);
+      glow.sphere(.24,0xffbd55,-8,2.68,z,{sy:1.45,seg:8});
+      b.cyl(.05,.26,.16,0xb07838,-8,2.9,z,{seg:8});
+    }
+  }
+}
+
 /** Everything standing on the island that a person walks round, in island coordinates. */
 const SOLIDS: [number, number, number, number][] = [
+  ...columns.map(({x,z}):[number,number,number,number]=>[x-.54,x+.54,z-.54,z+.54]),
   [STAND.x - 19, STAND.x + 21, STAND.z - 1.7, STAND.z + 1.7], // the aircraft
   [DOOR.x - 0.75, DOOR.x - 0.55, DOOR.z, DOOR.z + STEPS], [DOOR.x + 0.55, DOOR.x + 0.75, DOOR.z, DOOR.z + STEPS], // rails of the steps
   [4,4.2,1,7],[20,20.2,1,7],[4,10,1,1.2],[14,20,1,1.2],
@@ -135,6 +198,7 @@ function buildIsle(name: string): THREE.Group {
   glow.sphere(.18,0xff4739,26.5,10.7,2.5);
   b.cyl(0.03, 0.04, 2.6, 0xf4f7fa, 11.4, 0.03, -3.6);
   b.cyl(0.07, 0.22, 0.9, 0xff7a2f, 11.85, 2.5, -3.6, { rz: Math.PI / 2, seg: 8 });
+  arrivalCourt(b,glow,name,look);
   // Beach bar under thatch, with stools and lanterns.
   b.box(5.0, 1.05, 1.2, wood, -16.5, 0, 5.8, { r: 0.04 });
   b.box(5.3, 0.1, 1.5, 0xe9c68f, -16.5, 1.05, 5.8, { r: 0.03 });
