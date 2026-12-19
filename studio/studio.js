@@ -1304,10 +1304,13 @@ function cameraEditPlan(row,edit,fps,media){
   if(!Number.isInteger(slide)||!slide)throw Error('Choose a nonzero frame shift.')
   const [a,b,c]=[row[index-1],row[index],row[index+1]]
   if(!a||!c||Math.abs(a.end-b.start)>eps||Math.abs(b.end-c.start)>eps)throw Error('Slide a shot between two adjacent camera shots.')
-  const delta=slide/fps,next=row.slice()
+  // Reconstruct aligned cuts from integer frames so 1.6 + .1 cannot
+  // retain the outgoing angle for one extra frame at t = 51 / 30.
+  const shift=t=>Math.abs(t*fps-Math.round(t*fps))<eps?(Math.round(t*fps)+slide)/fps:t+slide/fps
+  const next=row.slice()
   for(const [j,clip] of [a,b,c].entries()){
    check(clip)
-   const start=clip.start+(j?delta:0),end=clip.end+(j<2?delta:0)
+   const start=j?shift(clip.start):clip.start,end=j<2?shift(clip.end):clip.end
    // Keep the original sync relationship and incoming transition on each angle.
    const part=fragment(structuredClone(clip),start,end)
    next[index-1+j]=fit({...structuredClone(clip),...part})
