@@ -414,7 +414,7 @@ function carryMarks(marks, old, copy = false) {
     if (!from || !to) continue;
     const dx = to.x - from.x,
       dy = to.y - from.y;
-    const target = copy ? n.cloneNode(true) : n;
+    const target = copy ? n.cloneNode(true) : n; if(copy)renewPaintRefs(target);
     if (copy) {
       target.removeAttribute('data-selected');
       target.removeAttribute('id');

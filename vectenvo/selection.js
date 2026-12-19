@@ -65,6 +65,7 @@ function ordered() {
 function clonePicks() {
   const copies = ordered().map((n) => {
     const c = n.cloneNode(true);
+    renewPaintRefs(c);
     c.removeAttribute('id');
     c.removeAttribute('data-selected');
     n.parentNode.append(c);
@@ -100,6 +101,7 @@ function groupItems() {
   remember(before);
 }
 function ungroupItems() {
+  if(picked.some(n=>n.dataset.veMask)){ $('hint').textContent='Release the mask first.';return; }
   if(picked.some(n=>n.dataset.appearance)){
     $('hint').textContent='Use Appearance & effects to restore the base or expand layers.';
     return;

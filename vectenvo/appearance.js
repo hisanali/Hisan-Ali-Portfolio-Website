@@ -1,5 +1,6 @@
 'use strict';
 function appearanceControls(){
+ maskControls();
  const stacked=!!selected?.dataset.appearance;
  $('appearanceEdit').hidden=!(picked.length===1 && (stacked ||
   /^(rect|circle|ellipse|polygon|polyline|line|path)$/.test(selected?.localName)));
@@ -29,6 +30,7 @@ function paintAppearance(group,base,settings){
   wrap.setAttribute('opacity',layer.visible?layer.opacity/100:0);
   wrap.append(part);group.append(wrap);
  }
+ applyLiveEffects(group,settings);
  group.dataset.appearance=JSON.stringify(settings);
 }
 
@@ -68,8 +70,8 @@ $('appearanceEdit').onclick=()=>{
  function refresh(){
   const g=preview.firstElementChild;
   paintAppearance(g,base,settings);
-  g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
-  const b=g.getBBox(),pad=Math.max(12,Math.max(b.width,b.height)*.12,...settings.layers.map(l=>l.width))+settings.blur*2+
+  g.querySelectorAll('[id]:not(filter)').forEach(n=>n.removeAttribute('id'));
+  const b=g.getBBox(),pad=3*Math.max(settings.outer||0,settings.inner||0,settings.feather||0)+Math.max(12,Math.max(b.width,b.height)*.12,...settings.layers.map(l=>l.width))+settings.blur*2+
     (settings.shadow?Math.max(Math.abs(settings.x),Math.abs(settings.y))+settings.softness*2:0);
   preview.setAttribute('viewBox',[b.x-pad,b.y-pad,b.width+pad*2,b.height+pad*2].join(' '));
  }
@@ -88,8 +90,9 @@ $('appearanceEdit').onclick=()=>{
  for(const kind of ['Fill','Stroke'])add.append(btn('+ '+kind,()=>{
   if(settings.layers.length<32){settings.layers.push(layer(kind));render()}
  }));
- add.append(btn('Reset',()=>{settings.layers=[layer('Base')];settings.blur=0;settings.shadow=false;render()}));
+ add.append(btn('Reset',()=>{settings.layers=[layer('Base')];settings.blur=0;settings.shadow=false;Object.assign(settings,effectDefaults);render()}));
  function render(){
+  settings={...effectDefaults,...settings};
   const list=settings.layers;
   rows.replaceChildren();effects.replaceChildren();
   list.forEach((l,i)=>{
@@ -107,10 +110,14 @@ $('appearanceEdit').onclick=()=>{
    }
    rows.prepend(row);
   });
-  for(const [k,label,type,min,max] of [['blur','Blur','number',0,100],['shadow','Shadow','checkbox'],['ink','Color','color'],['x','X','number',-500,500],['y','Y','number',-500,500],['softness','Softness','number',0,100]]){
+  for(const [k,label,type,min,max] of [['blur','Blur','number',0,100],['shadow','Shadow','checkbox'],['ink','Color','color'],['x','X','number',-500,500],['y','Y','number',-500,500],['softness','Softness','number',0,100],['inner','Inner glow','number',0,100],['outer','Outer glow','number',0,100],['feather','Feather','number',0,100],['glow','Glow color','color']]){
    const tag=document.createElement('label');tag.append(label,input(settings,k,label,type,min,max));effects.append(tag);
   }
-  refresh();
+  const blend=document.createElement('select');blend.setAttribute('aria-label','Blend mode');
+  for(const mode of blendModes)blend.add(new Option(mode,mode));
+  blend.value=settings.blend;
+  blend.onchange=()=>{settings.blend=blend.value;refresh()};
+  effects.append(blend);refresh();
  }
  function commit(mode){
   const before=snapshot();
@@ -132,3 +139,91 @@ $('appearanceEdit').onclick=()=>{
  footer.append(btn('Cancel',()=>modal.close()),btn('Apply appearance',()=>commit('apply')));
  render();
 };
+
+const effectDefaults={inner:0,outer:0,feather:0,glow:'#ffce42',blend:'normal'};
+const blendModes='normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity'.split(' ');
+function effectNode(parent,tag,values={}){
+ const n=document.createElementNS(ns,tag);attrs(n,values);parent.append(n);return n;
+}
+function applyLiveEffects(group,s){
+ group.style.mixBlendMode=s.blend||'normal';
+ if(!s.inner&&!s.outer&&!s.feather)return;
+ const id='fx-'+crypto.randomUUID();
+ const filter=effectNode(effectNode(group,'defs'),'filter',{id,x:'-200%',y:'-200%',width:'500%',height:'500%','color-interpolation-filters':'sRGB'});
+ let source='SourceGraphic';
+ if(s.inner){
+  effectNode(filter,'feGaussianBlur',{in:'SourceAlpha',stdDeviation:s.inner,result:'soft'});
+  effectNode(filter,'feComposite',{in:'SourceAlpha',in2:'soft',operator:'out',result:'rim'});
+  effectNode(filter,'feFlood',{'flood-color':s.glow,result:'color'});
+  effectNode(filter,'feComposite',{in:'color',in2:'rim',operator:'in',result:'tint'});
+  effectNode(filter,'feComposite',{in:'tint',in2:source,operator:'over',result:'inside'});
+  source='inside';
+ }
+ if(s.feather){
+  effectNode(filter,'feGaussianBlur',{in:'SourceAlpha',stdDeviation:s.feather,result:'edge'});
+  const transfer=effectNode(filter,'feComponentTransfer',{in:'edge',result:'fade'});
+  effectNode(transfer,'feFuncA',{type:'linear',slope:2,intercept:-1});
+  effectNode(filter,'feComposite',{in:source,in2:'fade',operator:'in',result:'feathered'});
+  source='feathered';
+ }
+ if(s.outer)effectNode(filter,'feDropShadow',{in:source,dx:0,dy:0,stdDeviation:s.outer,'flood-color':s.glow});
+ group.style.filter=('url(#'+id+') '+group.style.filter).trim();
+}
+function renewPaintRefs(root){
+ for(const n of root.querySelectorAll('filter[id^="fx-"],mask[id^="vm-"]')){
+  const old=n.id;n.id=old.slice(0,3)+crypto.randomUUID();
+  const owner=n.parentNode.parentNode;
+  if(n.localName==='filter')owner.style.filter=owner.style.filter.replace(old,n.id);
+  else updateMask(owner);
+ }
+}
+function updateMask(group){
+ const mask=group.querySelector(':scope > defs > mask'),art=group.lastElementChild;
+ mask.style.maskType=group.dataset.veMask;
+ mask.firstElementChild.style.filter=group.dataset.invert==='yes'?'invert(1)':'';
+ if(group.dataset.disabled==='yes')art.removeAttribute('mask');
+ else art.setAttribute('mask','url(#'+mask.id+')');
+}
+function maskControls(){
+ const panel=$('maskTools'),group=selected;
+ panel.replaceChildren();panel.hidden=true;
+ function action(name,fn){
+  panel.hidden=false;
+  panel.append(btn(name,()=>{
+   const before=snapshot();fn();remember(before);maskControls();
+  }));
+ }
+ if(picked.length===1&&group?.dataset.veMask){
+  const lum=group.dataset.veMask==='luminance';
+  action(lum?'Use alpha':'Use luminance',()=>{
+   group.dataset.veMask=lum?'alpha':'luminance';updateMask(group);
+  });
+  if(lum)action(group.dataset.invert==='yes'?'Restore luminance':'Invert luminance',()=>{
+   group.dataset.invert=group.dataset.invert==='yes'?'no':'yes';updateMask(group);
+  });
+  action(group.dataset.disabled==='yes'?'Enable mask':'Disable mask',()=>{
+   group.dataset.disabled=group.dataset.disabled==='yes'?'no':'yes';updateMask(group);
+  });
+  action('Release mask',()=>{
+   const shape=group.querySelector(':scope > defs > mask > g').firstElementChild;
+   const nodes=[...group.lastElementChild.children,shape];
+   for(const n of nodes){
+    const transform=[group.getAttribute('transform'),n.getAttribute('transform')].filter(Boolean).join(' ');
+    if(transform)n.setAttribute('transform',transform);
+    if(group.hasAttribute('opacity')&&n!==shape)n.setAttribute('opacity',+group.getAttribute('opacity')*Number(n.getAttribute('opacity')??1));
+   }
+   group.replaceWith(...nodes);setPicked(nodes);
+  });
+ }else if(picked.length>1&&picked.every(n=>n.parentNode===svg&&!n.dataset.live&&!n.dataset.veMask)){
+  const nodes=ordered(),shape=nodes.pop();
+  if(!/^(rect|circle|ellipse|path|polygon|text|g)$/.test(shape.localName))return;
+  action('Make opacity mask',()=>{
+   const wrapper=document.createElementNS(ns,'g');wrapper.dataset.veMask='luminance';
+   shape.before(wrapper);
+   const mask=effectNode(effectNode(wrapper,'defs'),'mask',{id:'vm-'+crypto.randomUUID(),x:'-100%',y:'-100%',width:'300%',height:'300%'});
+   effectNode(mask,'g').append(shape);effectNode(wrapper,'g').append(...nodes);
+   updateMask(wrapper);select(wrapper);
+  });
+  panel.firstChild.title='Top object masks the selection. White reveals, black hides.';
+ }
+}
