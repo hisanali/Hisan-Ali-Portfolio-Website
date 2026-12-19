@@ -10,7 +10,7 @@
     />
     <link rel="canonical" href="https://hisanali.com/vectenvo/" />
     <link rel="icon" href="/vectenvo/icon.png" />
-    <link rel="stylesheet" href="/vectenvo/editor.css?v=53" />
+    <link rel="stylesheet" href="/vectenvo/editor.css?v=54" />
     <script defer src="/vectenvo/editor.js?v=45"></script>
     <link rel="manifest" href="/vectenvo/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/vectenvo/icon-192.png" />
@@ -24,7 +24,7 @@
     />
     <script defer src="/vectenvo/svgpath.js"></script>
     <script defer src="/vectenvo/drawing.js?v=37"></script>
-    <script defer src="/vectenvo/canvas.js?v=37"></script>
+    <script defer src="/vectenvo/canvas.js?v=54"></script>
     <script defer src="/vectenvo/paper-core.js"></script>
     <script defer src="/vectenvo/pathfinder.js?v=37"></script>
     <script defer src="/vectenvo/selection.js?v=37"></script>
@@ -46,7 +46,7 @@
     <script defer src="/vectenvo/print.js?v=39"></script>
     <script defer src="/vectenvo/mesh-edit.js?v=46"></script>
     <script defer src="/vectenvo/pdf-import.js?v=45"></script>
-    <script defer src="/vectenvo/workspace.js?v=40"></script>
+    <script defer src="/vectenvo/workspace.js?v=54"></script>
   </head>
   <body>
     <header>
@@ -57,7 +57,7 @@
 
       <button id="export">Export…</button
       ><button id="search" title="Find commands (⌘K)" aria-label="Search commands"></button>
-      <select id="workspace" aria-label="Workspace">
+      <button id="arrangeDocs" aria-label="Arrange documents" title="Arrange documents"></button><select id="workspace" aria-label="Workspace">
         <option>Essentials Classic</option>
         <option>Essentials</option>
         <option>Canvas Only</option>
@@ -78,10 +78,10 @@
         <button id="columns" title="Toggle toolbar columns">»</button>
         <div id="tools"></div>
         <div id="paint">
-          <button id="swap" title="Swap fill and stroke (X)">⇄</button
+          <button id="defaults" title="Default Fill and Stroke (D)" aria-label="Default Fill and Stroke"></button><button id="swap" title="Swap Fill and Stroke (Shift+X)" aria-label="Swap Fill and Stroke"></button
           ><button id="fillchip" title="Fill"></button><button id="strokechip" title="Stroke"></button>
         </div>
-        <button id="more" title="All tools">•••</button>
+        <div id="paintModes"></div><button id="more" title="All tools">•••</button>
       </nav>
       <div id="center">
         <div id="docs">
@@ -176,9 +176,9 @@
       </div>
     </main>
     <footer>
-      <button id="prevBoard" aria-label="Previous artboard">‹</button
+      <button id="zoomMenu" aria-label="Zoom levels" title="Zoom levels"></button><button id="firstBoard" aria-label="First artboard" title="First artboard"></button><button id="prevBoard" aria-label="Previous artboard">‹</button
       ><select id="boardChooser" aria-label="Active artboard"></select
-      ><button id="nextBoard" aria-label="Next artboard">›</button><button id="fitAll">Fit All</button>
+      ><button id="nextBoard" aria-label="Next artboard">›</button><button id="lastBoard" aria-label="Last artboard" title="Last artboard"></button><button id="fitAll">Fit All</button>
       <span id="hint" role="status">Select an object or drag it to move.</span
       ><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit artwork">Fit</button
       ><button id="plus" aria-label="Zoom in">+</button>

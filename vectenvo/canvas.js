@@ -49,8 +49,8 @@ function rebuildBoards() {
   const labels = sheetData.boards.map((b, i) => String(i + 1).padStart(2, '0') + ' – ' + b.name);
   $('boardChooser').replaceChildren(...labels.map((s, i) => new Option(s, i)));
   $('boardChooser').selectedIndex = boardIndex;
-  $('prevBoard').disabled = boardIndex === 0;
-  $('nextBoard').disabled = boardIndex === labels.length - 1;
+  $('firstBoard').disabled = $('prevBoard').disabled = boardIndex === 0;
+  $('lastBoard').disabled = $('nextBoard').disabled = boardIndex === labels.length - 1;
   $('sheets').replaceChildren(
     ...labels.map((s, i) => {
       const el = document.createElement('div');
@@ -581,7 +581,14 @@ function boardDialog(create) {
   presets.setAttribute('aria-label', 'Preset');
   for (const [name, val] of [
     ['Custom', ''],
+    ['Letter · 300 ppi','2550,3300'],
+    ['A3 · 300 ppi','3508,4961'],
     ['A4 · 300 ppi', '2480,3508'],
+    ['Web · Desktop','1440,900'],
+    ['Mobile · Portrait','390,844'],
+    ['Social · Portrait','1080,1350'],
+    ['Video · Vertical','1080,1920'],
+    ['4K landscape','3840,2160'],
     ['HD landscape', '1920,1080'],
     ['Square', '1080,1080'],
     ['Portrait', '900,1200'],
@@ -650,7 +657,33 @@ function boardDialog(create) {
       finishBoards(before, 'active');
     }
   };
-  dialog(create ? 'New Document' : 'Artboard Options', form);
+  const view=document.createElement('div');view.className='boardPreview';
+  const diagram=document.createElementNS(ns,'svg'),caption=document.createElement('small');
+  diagram.setAttribute('aria-label','Artboard layout preview');
+  view.append(diagram,caption);
+  function previewBoards(){
+    const n=clamp(Math.round(+fields.count?.value||1),1,1000);
+    const w=clamp(+fields.w.value,1,1e6),h=clamp(+fields.h.value,1,1e6);
+    const gap=clamp(+fields.gap.value,0,1e6),cols=clamp(Math.round(+fields.columns.value||1),1,n);
+    const rows=Math.ceil(n/cols);
+    diagram.setAttribute('viewBox',[0,0,cols*(w+gap)-gap,rows*(h+gap)-gap].join(' '));
+    const frag=document.createDocumentFragment();
+    for(let i=0;i<n;i++){
+      const tile=document.createElementNS(ns,'rect');
+      attrs(tile,{x:(i%cols)*(w+gap),y:Math.floor(i/cols)*(h+gap),width:w,height:h,fill:'white',stroke:'#888','vector-effect':'non-scaling-stroke'});
+      frag.append(tile);
+    }
+    diagram.replaceChildren(frag);
+    caption.textContent=n+' × '+w+' × '+h+' px';
+  }
+  form.addEventListener('input',e=>{
+    if([fields.w,fields.h].includes(e.target))presets.value='';
+    previewBoards();
+  });
+  presets.addEventListener('change',previewBoards);
+  form.querySelector('button').addEventListener('click',()=>{presets.value='';previewBoards()});
+  previewBoards();
+  dialog(create ? 'New Document' : 'Artboard Options', view,form);
 }
 function renderBoardPanel() {
   const list = document.createElement('div');
