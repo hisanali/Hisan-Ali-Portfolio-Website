@@ -10,8 +10,8 @@
     />
     <link rel="canonical" href="https://hisanali.com/vectenvo/" />
     <link rel="icon" href="/vectenvo/icon.png" />
-    <link rel="stylesheet" href="/vectenvo/editor.css?v=24" />
-    <script defer src="/vectenvo/editor.js?v=24"></script>
+    <link rel="stylesheet" href="/vectenvo/editor.css?v=25" />
+    <script defer src="/vectenvo/editor.js?v=25"></script>
     <link rel="manifest" href="/vectenvo/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/vectenvo/icon-192.png" />
     <script defer src="/vectenvo/install.js?v=2"></script>
@@ -23,16 +23,17 @@
       content="Open an illustrated poster, change its palette and export an editable SVG, right in your browser."
     />
     <script defer src="/vectenvo/svgpath.js"></script>
-    <script defer src="/vectenvo/drawing.js?v=24"></script>
-    <script defer src="/vectenvo/canvas.js?v=24"></script>
+    <script defer src="/vectenvo/drawing.js?v=25"></script>
+    <script defer src="/vectenvo/canvas.js?v=25"></script>
     <script defer src="/vectenvo/paper-core.js"></script>
-    <script defer src="/vectenvo/pathfinder.js?v=24"></script>
-    <script defer src="/vectenvo/selection.js?v=24"></script>
-    <script defer src="/vectenvo/builder.js?v=24"></script>
-    <script defer src="/vectenvo/live-paint.js?v=24"></script>
-    <script defer src="/vectenvo/gradients.js?v=24"></script>
-    <script defer src="/vectenvo/typography.js?v=24"></script>
-    <script defer src="/vectenvo/workspace.js?v=24"></script>
+    <script defer src="/vectenvo/pathfinder.js?v=25"></script>
+    <script defer src="/vectenvo/selection.js?v=25"></script>
+    <script defer src="/vectenvo/builder.js?v=25"></script>
+    <script defer src="/vectenvo/live-paint.js?v=25"></script>
+    <script defer src="/vectenvo/gradients.js?v=25"></script>
+    <script defer src="/vectenvo/typography.js?v=25"></script>
+    <script defer src="/vectenvo/brush-tools.js?v=25"></script>
+    <script defer src="/vectenvo/workspace.js?v=25"></script>
   </head>
   <body>
     <header>
@@ -107,6 +108,7 @@
 
             <label>Opacity<input type="range" id="alpha" min="0" max="100" value="100" /></label>
             <button id="captureBrush" hidden>Create pattern brush…</button>
+            <button id="widthEdit" hidden>Edit width on canvas</button>
             <button id="brushEdit" hidden>Brush settings…</button>
             <button id="typeEdit" hidden>Character & paragraph…</button>
             <button id="gradientEdit" hidden>Gradient…</button>

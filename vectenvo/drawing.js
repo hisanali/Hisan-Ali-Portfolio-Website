@@ -834,7 +834,13 @@ function brushHash(n){
 }
 // Sample in path-length space so stamp placement is independent of pointer speed.
 function paintBrush(n,s){
- const ink=n.getAttribute('fill')==='none'?n.getAttribute('stroke'):n.getAttribute('fill');
+ const old=n.getAttribute('fill')||'';
+ const striped=old.startsWith('url(#stripe-');
+ if(striped && n.ownerSVGElement){
+  const owner=n.ownerSVGElement;
+  if(![...owner.querySelectorAll('[fill]')].some(a=>a!==n&&a.getAttribute('fill')===old))document.getElementById(old.slice(5,-1))?.remove();
+ }
+ const ink=striped?n.dataset.baseInk:n.getAttribute('fill')==='none'?n.getAttribute('stroke'):n.getAttribute('fill');
  attrs(n,{d:s.line,fill:'none',stroke:ink,'stroke-width':s.size,'stroke-linecap':'round'});
  const length=n.getTotalLength();
  if(!length)return;
@@ -874,7 +880,9 @@ function paintBrush(n,s){
    const t=(i+.5)/count,f=frame(t),w=width(t);
    const noise=Math.sin((i+1)*78.233)*43758.545;
    const shift=s.style==='Scatter'?(2*(noise-Math.floor(noise))-1)*s.size*s.scatter/100:0;
-   const motif=s.style==='Pattern' && i===0 && s.start && s.start!=='Repeat'?s.start:
+   const prev=frame(i/count).angle,next=frame((i+1)/count).angle;
+   const bend=s.style==='Pattern'&&s.corner&&s.corner!=='Repeat'&&Math.cos(next-prev)<.707107;
+   const motif=bend?s.corner:s.style==='Pattern' && i===0 && s.start && s.start!=='Repeat'?s.start:
     s.style==='Pattern' && i===count-1 && s.end && s.end!=='Repeat'?s.end:s.motif;
    const tile=motif==='Custom'?s.tile:null;
    const vertices=tile?tile.length:motif==='Diamond'?4:24;
@@ -883,7 +891,7 @@ function paintBrush(n,s){
     const a=2*Math.PI*k/vertices,x=Math.cos(a)*(s.reverse?-1:1);
     const dx=tile?tile[k][0]*s.size*1.55*(s.reverse?-1:1):x*s.size*(motif==='Dot'?.5:.775);
     const dy=shift+w*(tile?tile[k][1]:.5*Math.sin(a)*(motif==='Leaf'?Math.abs(Math.sin(a))*(1-.5*Math.cos(a)):1));
-    points.push(s.style==='Scatter'?f.point(dx,dy):frame(t+dx/length).point(0,dy));
+    points.push(s.style==='Scatter'||bend?f.point(dx,dy):frame(t+dx/length).point(0,dy));
    }
    shapes.push(points);
   }
@@ -908,6 +916,7 @@ function paintBrush(n,s){
   else ribbon(-.5,.5);
  }
  if(shapes.length)attrs(n,{d:shapes.map(a=>'M'+a.join('L')+'Z').join(''),fill:ink,stroke:'none','stroke-width':0});
+ if(s.striped&&shapes.length>1)brushColors(n,s,shapes,ink);
  n.dataset.brush=JSON.stringify(s);n.dataset.brushHash=brushHash(n);
 }
 $('brushEdit').onclick=()=>brushDialog(selected);
@@ -940,13 +949,17 @@ function brushDialog(target,draft){
  const motifs=['Leaf','Diamond','Dot'];
  if(s.tile)motifs.push('Custom');
  field('Motif','motif',motifs,null,null,'Scatter Pattern');
- for(const key of ['start','end']){
+ for(const key of ['start','corner','end']){
   s[key]??='Repeat';
-  field(key==='start'?'Start tile':'End tile',key,['Repeat',...motifs],null,null,'Pattern');
+  field(key==='start'?'Start tile':key==='corner'?'Corner tile':'End tile',key,['Repeat',...motifs],null,null,'Pattern');
  }
  field('Spacing %','spacing',null,0,250,'Scatter Pattern');
  field('Scatter %','scatter',null,0,250,'Scatter');
  field('Reverse','reverse');
+ field('Two colors','striped',null,null,null,'Pattern Scatter Art');
+ s.accent??='#ff704d';
+ const accent=field('Accent','accent',null,null,null,'Pattern Scatter Art');
+ accent.type='color';accent.value=s.accent;accent.oninput=()=>{s.accent=accent.value;update()};
  const graph=document.createElement('div');
  graph.className='widthGraph';
  root.insertBefore(graph,root.lastChild);
@@ -987,7 +1000,7 @@ function brushDialog(target,draft){
  }),btn('Delete preset',()=>{
   if(picker.value!=='' && confirm('Delete this saved brush?'))persist(library.filter((_,i)=>i!==+picker.value));
  }));
- refreshShelf();root.prepend(shelf);
+ refreshShelf();root.prepend(shelf);brushExchange(root,()=>library,persist);
  function update(){
   for(const l of fields.querySelectorAll('[data-styles]'))l.hidden=!l.dataset.styles.includes(s.style);
   const levels={Uniform:[1,1,1,1,1],Rise:[.2,.55,.9,1.25,1.6],Fall:[1.6,1.25,.9,.55,.2],Swell:[.2,.9,1.6,.9,.2]};
