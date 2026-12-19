@@ -43,7 +43,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    return [img.naturalWidth,img.naturalHeight,...ctx.getImageData(2,2,1,1).data];
  });
  assert.deepEqual(sample,[1200,900,54,54,54,255]);
+ await p.emulateMedia({media:"print"});
  const gray=await p.pdf({preferCSSPageSize:true,printBackground:true});
+ assert.match(gray.toString("latin1"),/\/MediaBox\s*\[0 0 288 216\]/);
  if(process.env.GRAY)require('fs').writeFileSync(process.env.GRAY,gray);
  assert.deepEqual(errors,[]);console.log('SVG marks, invalid ranges, mixed PDF page sizes and cleanup passed');
  }finally{await browser.close()}
