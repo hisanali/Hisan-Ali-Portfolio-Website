@@ -1529,3 +1529,12 @@ body.building #paper [data-selected] {
 .gradientBar button:last-child{background:#226cd5;color:white}
 #maskTools label{display:flex;align-items:center;justify-content:space-between;width:100%}
 #maskTools input{width:60px}
+.meshAdjust{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:95vw;background:#373737;color:#eee;padding:8px 12px;border:1px solid #555;border-radius:6px;box-shadow:0 3px 14px #0008}
+.meshAdjust :is(div,label){display:flex;align-items:center;gap:4px}
+.meshAdjust label span{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+#body .meshAdjust input{width:78px;accent-color:#529aff}
+#body .meshAdjust button{min-height:26px;padding:0 8px}
+.meshAdjust output:empty{display:none}
+.meshAdjust output{width:100%;text-align:center;color:#ffd28e}
+.meshAdjust button[aria-pressed=true]{background:#226cd5;color:white}
+body:has(.canvasGradient) #context{visibility:hidden}

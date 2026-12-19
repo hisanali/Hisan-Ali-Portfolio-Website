@@ -42,6 +42,8 @@ function gradientPixels(canvas,state){
     for(let j=0;j<rows-1;j++) for(let i=0;i<cols-1;i++){
       const n=j*cols+i,ids=[n,n+1,n+cols,n+cols+1];
       const [a,b,c,d]=ids.map(k=>points[k]);
+      const soft=state.subdivided?0:state.softness??1;
+      const wa=a.influence??1,wb=b.influence??1,wc=c.influence??1,wd=d.influence??1;
       const xs=ids.map(k=>points[k].x*w),ys=ids.map(k=>points[k].y*h);
       const x1=Math.ceil(Math.max(...xs)),y1=Math.ceil(Math.max(...ys));
       const ux=b.x-a.x,uy=b.y-a.y,vx=c.x-a.x,vy=c.y-a.y;
@@ -56,9 +58,10 @@ function gradientPixels(canvas,state){
           if(Math.abs(dx)+Math.abs(dy)<1e-8)break;
         }
         if(u< -1e-7||u>1.0000001||v< -1e-7||v>1.0000001)continue;
-        if(!state.subdivided){u=u*u*(3-2*u);v=v*v*(3-2*v)}
+        u+=soft*u*(1-u)*(2*u-1);v+=soft*v*(1-v)*(2*v-1);
+        const A=(1-u)*(1-v)*wa,B=u*(1-v)*wb,C=(1-u)*v*wc,D=u*v*wd,total=A+B+C+D;
         const k=(y*w+x)*4;
-        for(let q=0;q<3;q++)pixels[k+q]=(1-v)*((1-u)*colors[n][q]+u*colors[n+1][q])+v*((1-u)*colors[n+cols][q]+u*colors[n+cols+1][q]);
+        for(let q=0;q<3;q++)pixels[k+q]=(A*colors[n][q]+B*colors[n+1][q]+C*colors[n+cols][q]+D*colors[n+cols+1][q])/total;
         pixels[k+3]=255;
       }
     }

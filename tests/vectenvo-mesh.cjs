@@ -70,6 +70,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.locator('#modal').getByRole('button',{name:'Cancel'}).click();
  assert.equal(await mesh.getAttribute('href'),changed);
  await p.locator('#imageActions').getByRole('button',{name:'Edit on canvas'}).click();
+ const add=async()=>{
+  await p.getByRole('button',{name:'Insert point',exact:true}).click();
+  await p.mouse.click(box.x+box.width*.32,box.y+box.height*.68);
+  assert.equal(await p.locator('.gradientHandles circle').count(),5);
+ };
+ await add();await p.getByRole('button',{name:'Remove point',exact:true}).click();
+ assert.equal(await p.locator('.gradientHandles circle').count(),4);
+ await add();
  await p.locator('[data-point="1"]').click();
  const control=await p.locator('.gradientHandles [data-edge]').first().boundingBox();
  await p.mouse.move(control.x+5,control.y+5);await p.mouse.down();

@@ -17,8 +17,10 @@ function curvedLattice(s){
       const bend=(m,n)=>s.bends[m+'-'+n]?.[axis]||0;
       return sample(i=>s.points[i][key],u,v)+2*u*(1-u)*mix(bend(a,b),bend(c,d),v)+2*v*(1-v)*mix(bend(a,c),bend(b,d),u);
     };
-    const smooth=t=>t*t*(3-2*t);
-    points.push({x:coord('x',0),y:coord('y',1),color:gradientHex([0,1,2].map(k=>sample(i=>colors[i][k],smooth(u),smooth(v))))});
+    const smooth=t=>t+(s.softness??1)*t*(1-t)*(2*t-1);
+    const h=smooth(u),vertical=smooth(v),weight=i=>s.points[i].influence??1;
+    const total=sample(weight,h,vertical);
+    points.push({x:coord('x',0),y:coord('y',1),color:gradientHex([0,1,2].map(k=>sample(i=>colors[i][k]*weight(i),h,vertical)/total))});
   }
   return {kind:'Mesh',rows,cols,points,subdivided:true};
 }
@@ -44,10 +46,14 @@ function canvasGradient(target,state){
   const s=imported?{kind:'PDF mesh',points:model.points.map(([x,y,...rgb])=>({x:(x-l)/(r-l),y:(y-t)/(b-t),color:gradientHex(rgb)}))}:structuredClone(state);
   if(imported&&model.bends)s.bends=model.bends;
   const edges=new Map();
-  if(imported)for(let k=0;k<model.indices.length;k+=3)for(let j=0;j<3;j++){
+  function rebuildEdges(){
+    edges.clear();
+    for(let k=0;k<model.indices.length;k+=3)for(let j=0;j<3;j++){
     const key=meshEdgeKey(model.indices[k+j],model.indices[k+(j+1)%3]);
     edges.set(key,(edges.get(key)||0)+1);
+    }
   }
+  if(imported)rebuildEdges();
   const original=JSON.stringify(s),before=snapshot(),overlay=document.createElement('div');
   overlay.className='canvasGradient';
   overlay.innerHTML='<svg class="gradientHandles"></svg><div class="gradientBar"><strong></strong><input type="color" aria-label="Canvas point color"><span></span></div>';
@@ -96,6 +102,7 @@ function canvasGradient(target,state){
     coords.forEach((p,i)=>add('circle',{cx:p.x,cy:p.y,r:i===active?7:5,fill:s.points[i].color,stroke:'white','stroke-width':i===active?2.5:1.4,'data-point':i}));
     label.textContent=(active+1)+' / '+coords.length;
     color.value=s.points[active].color;
+    updateMesh?.();
     if(spread)spread.value=s.points[active].spread;
   }
   function meshData(){
@@ -136,7 +143,79 @@ function canvasGradient(target,state){
     target.setAttribute('href',result.href);target.dataset.pdfMesh=JSON.stringify(model);
     target.dataset.pixels=result['data-pixels'];remember(before);
   }
-  let spread;
+  let spread,updateMesh;
+  if(imported){
+    let inserting=false;
+    const tools=document.createElement('div'),note=document.createElement('output');
+    tools.className='meshAdjust';bar.after(tools);
+    function setInsert(on){
+      inserting=on;insert.setAttribute('aria-pressed',on);
+      layer.style.cursor=on?'crosshair':'';
+      note.textContent=on?'Click inside a triangle':'';
+    }
+    const insert=btn('Insert point',()=>setInsert(!inserting));
+    const remove=btn('Remove point',()=>{
+      const parent=model.insertions?.[active];
+      if(!parent)return;
+      const ids=model.indices,kept=[];
+      const shift=i=>i>active?i-1:i;
+      let restored=false;
+      for(let k=0;k<ids.length;k+=3){
+        const face=ids.slice(k,k+3);
+        if(!face.includes(active))kept.push(...face);
+        else if(!restored){kept.push(...parent);restored=true}
+      }
+      const offsets={};
+      for(const [key,v] of Object.entries(s.bends||{})){
+        const pair=key.split('-').map(Number);
+        if(!pair.includes(active))offsets[pair.map(shift).join('-')]=v;
+      }
+      const saved=s.points.splice(active,1)[0],old=model.indices,oldBends=s.bends;
+      model.indices=kept.map(shift);s.bends=offsets;
+      if(!meshData()){
+        s.points.splice(active,0,saved);model.indices=old;s.bends=oldBends;meshData();
+        note.textContent='Straighten the curves before removing this point.';return;
+      }
+      const records={};
+      for(const [key,v] of Object.entries(model.insertions))if(+key!==active)records[shift(+key)]=v.map(shift);
+      model.insertions=records;active=shift(parent[0]);setInsert(false);rebuildEdges();preview();
+    });
+    tools.append(insert,remove,note);
+    updateMesh=()=>{
+      insert.disabled=s.points.length>=1024||model.indices.length+6>12000;
+      remove.disabled=!model.insertions?.[active]||model.indices.filter(i=>i===active).length!==3;
+      remove.title='Remove an inserted point after removing its subdivisions';
+    };
+    layer.onclick=e=>{
+      if(!inserting||e.target!==layer)return;
+      const [x,y]=local(e),ids=model.indices;
+      const cursor=point(x,y);
+      if(Math.hypot(cursor.x-e.clientX,cursor.y-e.clientY)>1)return;
+      for(let k=0;k<ids.length;k+=3){
+        const face=ids.slice(k,k+3),[i,j,h]=face,[a,b,c]=face.map(v=>s.points[v]);
+        const det=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y);
+        if(!det)continue;
+        const u=((b.y-c.y)*(x-c.x)+(c.x-b.x)*(y-c.y))/det;
+        const v=((c.y-a.y)*(x-c.x)+(a.x-c.x)*(y-c.y))/det,w=1-u-v;
+        if(Math.min(u,v,w)<.001)continue;
+        const colors=[a,b,c].map(p=>gradientRGB(p.color)),id=s.points.length;
+        const color=gradientHex(colors[0].map((val,q)=>val*u+colors[1][q]*v+colors[2][q]*w));
+        s.points.push({x,y,color});ids.splice(k,3,i,j,id,j,h,id,h,i,id);
+        if(!meshData()){
+          ids.splice(k,9,...face);s.points.pop();meshData();break;
+        }
+        (model.insertions??={})[id]=face;
+        active=id;setInsert(false);rebuildEdges();preview();return;
+      }
+      note.textContent='Choose a position farther from the edges.';
+    };
+  }
+
+  if(s.kind==='Mesh'){
+    updateMesh=meshTools(bar,s,()=>active,(next,i)=>{
+      Object.assign(s,next);active=i;preview();
+    },preview);
+  }
   if(s.kind==='Freeform'){
     spread=document.createElement('input');spread.type='range';spread.min=.01;spread.max=4;spread.step=.01;
     spread.setAttribute('aria-label','Point spread');spread.title='Point spread';
@@ -190,4 +269,98 @@ function canvasGradient(target,state){
   modal.addEventListener('close',()=>finish(false),{once:true});
   window.addEventListener('resize',draw);
   draw();preview();
+}
+// Index along the changing axis first, so the same operation works for rows
+// and columns. A bisected quadratic has half the midpoint displacement and
+// one quarter of its original control offset on each new segment.
+function resizeMeshLine(s,active,row,add){
+  const count=row?s.rows:s.cols,span=row?s.cols:s.rows;
+  const line=row?Math.floor(active/s.cols):active%s.cols;
+  if(add?count>=8:line===0||line===count-1)return null;
+  const cut=add?Math.min(count-1,line+1):line;
+  const n=count+(add?1:-1),cols=row?span:n,rows=row?n:span;
+  const old=(i,j)=>row?i*span+j:j*count+i;
+  const next=(i,j)=>row?i*span+j:j*n+i;
+  const original=i=>i<cut?i:i+(add?-1:1);
+  const points=[],bends={};
+  const bend=(a,b)=>s.bends?.[a+'-'+b]||[0,0];
+  function set(a,b,v){if(v[0]||v[1])bends[a+'-'+b]=v}
+  for(let i=0;i<n;i++)for(let j=0;j<span;j++){
+    const k=original(i),idx=next(i,j),a=old(k,j),p=s.points[a];
+    let value={...p};
+    if(add&&i===cut){
+      const b=old(k+1,j),q=s.points[b],delta=bend(a,b);
+      const u=p.influence??1,v=q.influence??1;
+      const rgb=gradientRGB(q.color);
+      value={...p,x:(p.x+q.x+delta[0])/2,y:(p.y+q.y+delta[1])/2,
+        influence:(u+v)/2,color:gradientHex(gradientRGB(p.color).map((c,h)=>(u*c+v*rgb[h])/(u+v)))};
+    }
+    value.at=idx/(rows*cols-1);points[idx]=value;
+    if(j<span-1){
+      const side=m=>bend(old(m,j),old(m,j+1));
+      const v=side(k),other=add&&i===cut?side(k+1):v;
+      set(idx,next(i,j+1),v.map((d,h)=>(d+other[h])/2));
+    }
+    if(i===n-1)continue;
+    const edge=m=>bend(old(m,j),old(m+1,j));
+    let offset=edge(k);
+    if(add&&(i===cut-1||i===cut))offset=edge(cut-1).map(v=>v/4);
+    if(!add&&i===cut-1){
+      const second=edge(cut);
+      offset=offset.map((d,h)=>2*(d+second[h]));
+    }
+    set(idx,next(i+1,j),offset);
+  }
+  const result={...s,rows,cols,points,bends:Object.keys(bends).length?bends:undefined};
+  if(!validLattice(result))return null;
+  return [result,next(cut,row?active%s.cols:Math.floor(active/s.cols))];
+}
+
+function meshTools(bar,s,index,apply,preview){
+  const controls=document.createElement('div');
+  controls.className='meshAdjust';
+  const command=(name,fn)=>{
+    const b=btn(name,fn);controls.append(b);return b;
+  };
+  const status=document.createElement('output');
+  function change(axes,add){
+    let result=[s,index()];
+    for(const row of axes){
+      result=resizeMeshLine(result[0],result[1],row,add);
+      if(!result){status.textContent='Cannot change this grid without folding it.';return}
+    }
+    apply(...result);
+  }
+  function dimension(name,row){
+    const group=document.createElement('div'),label=document.createElement('span');
+    const minus=btn('Remove '+name,()=>change([row],false)),plus=btn('Insert '+name,()=>change([row],true));
+    minus.textContent='−';plus.textContent='+';
+    group.append(label,minus,plus);controls.append(group);
+    return (count,at)=>{
+      label.textContent=(row?'Rows ':'Cols ')+count;
+      plus.disabled=count>=8;minus.disabled=at===0||at===count-1;
+    };
+  }
+  const rows=dimension('row',true),cols=dimension('column',false);
+  const split=command('Subdivide',()=>change([true,false],true));
+  split.title='Insert a row and column beside this point';
+  const remove=command('Remove crossing',()=>change([true,false],false));
+  remove.title='Remove the selected interior row and column';
+  function slider(name,min,max,step,set){
+    const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
+    Object.assign(input,{type:'range',min,max,step});input.setAttribute('aria-label',name);
+    input.oninput=()=>{set(+input.value/100);preview()};
+    label.append(name,input,text);controls.append(label);
+    return v=>{input.value=Math.round(v*100);text.textContent=input.value+'%'};
+  }
+  const softness=slider('Softness',0,100,1,v=>s.softness=v);
+  const influence=slider('Influence',10,400,5,v=>s.points[index()].influence=v);
+  controls.append(status);bar.after(controls);
+  return ()=>{
+    const i=index(),x=i%s.cols,y=Math.floor(i/s.cols);
+    rows(s.rows,y);cols(s.cols,x);
+    remove.disabled=!x||!y||x===s.cols-1||y===s.rows-1;
+    split.disabled=s.cols===8||s.rows===8;
+    softness(s.softness??1);influence(s.points[i].influence??1);status.textContent='';
+  };
 }
