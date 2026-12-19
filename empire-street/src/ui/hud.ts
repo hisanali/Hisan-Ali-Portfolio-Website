@@ -201,9 +201,7 @@ export class Hud {
       const status=form.querySelector('output')!;
       const amount=this.game.redeemTestCode(input.value);
       status.className='row-sub '+(amount?'good':'bad');
-      status.textContent=amount
-        ? '$'+amount.toLocaleString('en-US')+' added to '+(this.game.room?'the room balance.':'your balance.')
-        : 'Enter ES, a positive amount and K, M, B or T.';
+      status.textContent=amount ? 'Code applied.' : 'Check the code and try again.';
       if(amount){
         input.value='';
         input.blur();
@@ -756,17 +754,6 @@ export class Hud {
     } else {
       title = 'Settings';
       void this.release.check();
-      html += '<div class="section">Enter code</div>';
-      html += g.room && !g.room.host
-        ? '<div class="note">Only the room host can redeem ES codes for the shared balance.</div>'
-        : `<form class="card recovery" data-cash-code>
-          <div class="cash-entry">
-            <input aria-label="ES cash code" placeholder="ES5K" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
-            <button type="submit" class="buy" disabled>Redeem</button>
-          </div>
-          <div class="row-sub">K thousands · M millions · B billions · T trillions</div>
-          <output class="row-sub" aria-live="polite">${g.room?'Adds cash to the shared room balance.':''}</output>
-        </form>`;
       html += `<div class="section">Camera angle</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
       const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
@@ -793,6 +780,13 @@ export class Hud {
       }
       if (g.room) {
         html += '<div class="section">Saving</div><div class="note">Your shared street is saved to room <b>'+g.room.code+'</b>. Enter this code to return.</div>';
+        if (g.room.host) html += '<div class="section">Recovery code</div>' + `<form class="card recovery" data-cash-code>
+          <div class="cash-entry">
+            <input aria-label="Recovery code" placeholder="Enter code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+            <button type="submit" class="buy" disabled>Apply</button>
+          </div>
+          <output class="row-sub" aria-live="polite"></output>
+        </form>`;
       } else {
         const rec = this.recovery;
         html += `<div class="note">Add the game to your home screen from the browser menu to play full screen and offline.</div>
@@ -1091,8 +1085,7 @@ export class Hud {
     // Tester codes pay out on every tap and stay in the box, ready for the next one.
     const gift = this.game.redeemTestCode(rec.paste);
     if (gift) {
-      rec.gift = `Tester code: ${formatCash(gift)} added. Tap again for more.`;
-      this.toast(`+${formatCash(gift)} tester cash`, 'gold');
+      rec.gift = 'Code applied.';
       this.render();
       return;
     }

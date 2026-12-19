@@ -1,3 +1,4 @@
+import {modelFor} from '../empire-street/src/config/motors.ts';
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
 import { RoomRailway } from './empire-railway.mjs';
@@ -203,7 +204,7 @@ export class EmpireRoom {
     return this.sql.exec('SELECT location FROM parked_fleet').toArray().map(row=>JSON.parse(row.location));
   }
   releaseParked(car) {
-    if (!car?.bay || atHome(car)) return;
+    if (!car?.bay || atHome(car) || car.bay.endsWith('Demo')) return;
     const parked={fuel:car.fuel,dirt:car.dirt,x:car.x,z:car.z,rot:car.rot,bay:car.bay,driving:false};
     this.sql.exec('INSERT OR REPLACE INTO parked_fleet VALUES (?,?)',car.bay,JSON.stringify(parked));
     this.broadcast({type:'parkedFleet',car:parked});
@@ -213,7 +214,7 @@ export class EmpireRoom {
     for (const row of this.sql.exec('SELECT spot FROM car_handoff WHERE until_ms>?', Date.now()))
       used.add(JSON.parse(row.spot).bay);
     for (const car of this.parkedFleet()) used.add(car.bay);
-    return HOUSE_BAYS.find(bay => !used.has(bay) && !bay.endsWith("Visitor"));
+    return HOUSE_BAYS.find(bay => !used.has(bay) && !bay.endsWith("Visitor") && !modelFor(bay));
   }
   fillHouseBays() {
     const sockets = this.sockets();
@@ -243,9 +244,9 @@ export class EmpireRoom {
       const bay=HOUSE_BAYS[-1-m.owner];
       const reject=()=>send(s,{type:'carUnavailable'});
       if (!bay) return reject();
-      if (!publicBay(bay)) {
+      if (!publicBay(bay) || modelFor(bay)?.bay===bay) {
         const {world}=this.sql.exec('SELECT world FROM room WHERE id=1').one();
-        if (!world || !JSON.parse(world).home?.built?.car) return reject();
+        if (!world || !JSON.parse(world).home?.built?.[publicBay(bay)?bay:'car']) return reject();
       }
       if (!a.houseBays || !a.pose || a.driver || a.rest || a.water || a.car?.driving ||
           all.some(p=>p.car?.bay===bay || riding(p.car,a.number) || p.driver===a.number))
@@ -303,6 +304,15 @@ export class EmpireRoom {
       next = changeSeat(car,a.number,true);
     } else if (m.action === 'exit' && riding(car,a.number)) {
       next = changeSeat(car,a.number,false);
+    }
+    // Send the actual stop first so all occupants step out where the drive ended.
+    if (next && m.action==='park' && car.bay?.endsWith('Demo')) {
+      this.updateCar(peer,next);
+      const home=homeParkingFor(car),body=vehicleBody(home);
+      const blocked=[...this.parkedFleet(),...all.map(p=>p.car)].some(other=>
+        other && other.bay!==car.bay && blocksMove(body,vehicleBody(other)));
+      if(!blocked)this.updateCar(peer,home);
+      return;
     }
     if (next) this.updateCar(peer,next);
     else send(s,{type:'carUnavailable'});

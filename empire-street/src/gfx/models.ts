@@ -1,3 +1,4 @@
+import {cabin as cabinSize,seatZ} from './car-seats';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carGroundShadow } from './car-shadow';
@@ -940,7 +941,17 @@ export function carGeometry(color: number, open = false): THREE.BufferGeometry {
   const height = wagon ? 1.44 : hatch ? 1.38 : 1.28;
   const trim = 0x343c42;
   b.box(1.57, 0.24, 3.48, trim, 0, 0.24, 0, { r: 0.09 });
-  b.box(1.78, 0.53, 3.7, color, 0, 0.285, 0, { r: 0.16 });
+  if(open){
+    // Recess the passenger tub into the body, retaining full-height doors.
+    b.box(1.78,.21,3.7,color,0,.285,0,{r:.095});
+    b.box(1.78,.44,1.24,color,0,.375,1.23,{r:.13});
+    b.box(1.78,.44,.62,color,0,.375,-1.54,{r:.12});
+    for(const side of [-1,1]){
+      b.box(.17,.51,2.07,color,side*.8,.37,-.32,{r:.054});
+      b.box(.048,.068,1.65,trim,side*.89,.31,-.04,{r:.018});
+      b.box(.083,.04,1.82,0x21282e,side*.796,.876,-.32,{r:.016});
+    }
+  }else b.box(1.78, 0.53, 3.7, color, 0, 0.285, 0, { r: 0.16 });
   b.box(1.45, 0.055, 0.73, color, 0, 0.785, 1.29, { r: 0.025 });
   for (const side of [-1, 1]) {
     const x = side * 0.82;
@@ -960,22 +971,28 @@ export function carGeometry(color: number, open = false): THREE.BufferGeometry {
   b.box(0.36, 0.115, 0.035, 0xf2e6cb, 0, 0.51, -1.858);
   if (open) {
     // Two rows of leather seats inside a low beltline leave both players visible from above.
-    b.box(1.48,.065,1.55,0x302c2d,0,.80,-.15,{r:.04});
-    for (const side of [-1,1]) {
-      b.box(.57,.14,.60,0xc58d60,side*.415,.82,-.08,{r:.06});
-      b.box(.54,.40,.13,0x986344,side*.415,.84,-.38,{rx:-.13,r:.06});
-      b.box(.29,.17,.11,0xbe8b65,side*.415,1.20,-.41,{r:.04});
-      b.box(.075,.47,.07,trim,side*.73,.85,.57,{rx:-.27});
-      b.box(.11,.105,1.46,color,side*.80,.79,-.15,{r:.04});
+    b.box(1.49,.06,1.92,0x27272e,0,.48,-.32);
+    b.box(.095,.22,1.79,trim,0,.54,-.31,{r:.028});
+    for(const side of [-1,1]){
+      const x=side*cabinSize.side;
+      for(const row of [0,2]){
+        const z=seatZ(row), leather=0x99563c;
+        b.box(.60,.17,.54,leather,x,cabinSize.cushion-.17,z,{r:.055});
+        b.box(.47,.045,.47,0xd49b69,x,cabinSize.cushion-.044,z+.018,{r:.021});
+        b.box(.58,.46,.12,leather,x,.67,z-.275,{rx:-.13,r:.048});
+        b.box(.44,.31,.046,0xc68b60,x,.743,z-.22,{rx:-.13,r:.02});
+        b.box(.285,.15,.105,leather,x,1.12,z-.313,{r:.045});
+      }
+      b.box(.069,.56,.069,trim,side*.73,.84,.57,{rx:-.27});
     }
     b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
-    b.box(1.40,.045,.065,trim,0,1.28,.50);
-    b.custom(new THREE.TorusGeometry(.15,.025,6,16),trim,-.415,1.02,.38,{rx:-.37});
-    b.box(.035,.21,.04,trim,-.415,.89,.39,{rx:-.37});
+    b.box(1.50,.055,.065,trim,0,1.365,.50);
+    b.custom(new THREE.TorusGeometry(.143,.022,6,16),trim,-cabinSize.side,1.02,.34,{rx:-.37});
+    b.box(.035,.21,.04,trim,-cabinSize.side,.89,.35,{rx:-.37});
+    b.box(.54,.08,.052,0x252834,0,.583,-1.854);
     for(const side of [-1,1]){
-      b.box(.57,.14,.56,0xc58d60,side*.415,.82,-.84,{r:.06});
-      b.box(.55,.44,.14,0x986344,side*.415,.84,-1.15,{r:.05});
-      b.box(.29,.15,.11,0xbe8b65,side*.415,1.23,-1.17,{r:.04});
+      b.box(.41,.037,.022,0xffddb2,side*.575,.622,1.889);
+      b.box(.43,.037,.024,0xff7764,side*.58,.625,-1.89);
     }
     b.box(1.45,.15,.46,color,0,.80,-1.44,{r:.06});
     // Twin exhaust tips and a shaped lip above the rear deck.
@@ -1028,7 +1045,7 @@ export function scooterMesh(color: number): THREE.Mesh {
   return m;
 }
 
-const roadsterGlass = new THREE.BoxGeometry(1.38, .40, .025);
+const roadsterGlass = new THREE.BoxGeometry(1.38, .52, .025);
 
 export function carMesh(color: number, open = false): THREE.Mesh {
   const m = new THREE.Mesh(carGeometry(color, open), MAT.solid);
@@ -1037,7 +1054,7 @@ export function carMesh(color: number, open = false): THREE.Mesh {
   m.userData.glassSlope=open?-.27:-Math.atan([0,5,6].includes(index)?.48/.59:.61/([3,4].includes(index)?.65:.49));
   if (open) {
     const windshield = new THREE.Mesh(roadsterGlass, MAT.glass);
-    windshield.position.set(0,1.08,.555); windshield.rotation.x = -.27;
+    windshield.position.set(0,1.12,.555); windshield.rotation.x = -.27;
     m.add(windshield);
   }
   m.receiveShadow = true;

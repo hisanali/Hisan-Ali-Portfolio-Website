@@ -598,6 +598,7 @@ export class Stage {
   private hit=new THREE.Vector3();
   private bounds=new THREE.Box3();
   cutVehicle(mesh:THREE.Mesh,p:THREE.Vector3Like){
+    if(mesh.userData.openCar)return false; // Never hide the cabin under a separately batched occupant.
     if(!mesh.visible || Math.abs(mesh.position.x-p.x)>14 || Math.abs(mesh.position.z-p.z)>14)return false;
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
     mesh.updateWorldMatrix(true,false);

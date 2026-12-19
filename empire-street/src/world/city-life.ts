@@ -108,7 +108,7 @@ class Resident{
     setCarSignals(this.car,driving&&(u<.23||u>.72)&&time%1<.5,driving?smooth(u,.8,1):0);
     sweepGlass(this.car,driving&&rain,time);
     if(driving){
-      chars.draw(x+.4*Math.cos(heading),this.car.position.y+.84,z-.4*Math.sin(heading),heading,this.look,{...still,sitting:true,carSeat:'driver'});
+      chars.draw(x,this.car.position.y,z,heading,this.look,{...still,sitting:true,carSeat:'driver'});
     }else{
       const leaving=t<start;
       const walk=leaving?smooth(t,start-3,start):1-smooth(t,end,end+3);

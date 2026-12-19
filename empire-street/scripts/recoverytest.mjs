@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [shotDir = ''] = process.argv.slice(2);
 const url = process.env.ES_URL ?? 'http://localhost:5183/';
 const origin = new URL(url).origin;
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: process.env.ES_BROWSER, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 
 let failed = 0;
@@ -134,13 +134,8 @@ check('ES and K with no amount between them pays nothing', none === 0, `+${none}
 // Last, because money on this scale sets off achievement payouts of its own.
 const p2b = await pay('ES2B');
 check('ES2B adds $2,000,000,000', p2b >= 2e9 && p2b < 2.2e9, `+${p2b}`);
-const beforeRedeem = (await state(b)).cash;
-await b.fill('[data-cash-code] input', 'es1.5t');
-await b.press('[data-cash-code] input', 'Enter');
-const p1t = (await state(b)).cash - beforeRedeem;
-check('Settings clears a redeemed code to prevent accidental repeats',
-  (await b.inputValue('[data-cash-code] input')) === '' && await b.isDisabled('[data-cash-code] button'));
-check('Settings confirms the exact payout', (await b.innerText('[data-cash-code] output')).includes('$1,500,000,000,000'));
+const p1t = await pay('es1.5t');
+check('One recovery entry with neutral confirmation', !(await b.locator('[data-cash-code]').count()) && (await b.innerText('[data-gift]')) === 'Code applied.');
 check('ES1.5T adds $1,500,000,000,000', p1t >= 1.5e12 && p1t < 1.65e12, `+${p1t}`);
 await b.evaluate(() => { const g = window.__es; g.save.cash = 50; g.persist(); });
 

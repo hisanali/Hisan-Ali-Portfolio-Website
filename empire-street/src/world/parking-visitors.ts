@@ -81,8 +81,8 @@ export class ParkingVisit {
         const next = this.car.position.x + dir*6*stepMs/1000;
         if (!blocked?.(this.car,next,z,angle,false)) this.car.position.x = next;
         this.car.rotation.y = angle;
-        this.point.set(this.garden ? -.4 : .4,.87,-.07).applyQuaternion(this.car.quaternion).add(this.car.position);
-        chars.draw(this.point.x,this.point.y,this.point.z,angle,this.look,{phase:0,stride:0,carrying:false,sitting:true,hop:0});
+        this.point.copy(this.car.position);
+        chars.draw(this.point.x,this.point.y,this.point.z,angle,this.look,{phase:0,stride:0,carrying:false,sitting:true,carSeat:'driver',hop:0});
         return;
       }
       this.leaving = false;
@@ -142,7 +142,7 @@ export class ParkingVisit {
     let facing = angle;
     let y = 0;
     if (inCar) {
-      this.point.set(garden ? -.4 : .4,.87,-.07).applyQuaternion(this.car.quaternion).add(this.car.position);
+      this.point.copy(this.car.position);
       y = this.point.y;
     } else {
       this.walk.getPoint(progress,this.point);
@@ -153,7 +153,7 @@ export class ParkingVisit {
     chars.draw(this.point.x,y,this.point.z,facing,this.look,{
       phase:t*7, stride: !inCar && progress>0 && progress<1 ? 1 : 0,
       paperParcel: !garden && !inCar && t >= 52,
-      carrying:false, sitting:inCar, hop:0,
+      carrying:false, sitting:inCar, carSeat:inCar?'driver':undefined, hop:0,
     });
   }
 }

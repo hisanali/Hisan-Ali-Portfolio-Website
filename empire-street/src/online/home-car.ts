@@ -1,3 +1,4 @@
+import {motors,modelFor} from '../config/motors';
 import { HOME } from '../config/home';
 
 /** Live locations reset on ordinary re-entry. Older clients start at DRIVE. */
@@ -25,6 +26,8 @@ export const fleet = {
   cabEast:[123.6,'taxi'], cityCar:[148.4,'car'], cinemaBus:[179.4,'bus'], downtownCab:[210.4,'taxi'],
   shoreCab:[278.6,'taxi'], hotelBus:[322,'bus'], cargoTruck:[377.8,'truck'], airportBus:[446,'bus'],
   gardenVisitor:[70,'car'], bakeryVisitor:[67.8,'car'],
+  rivaDemo:[motors[0].x,'car'],veloDemo:[motors[1].x,'car'],
+  rivaGT:[motors[0].homeX,'car'],veloRS:[motors[1].homeX,'car'],
 } as const;
 type FleetKey = keyof typeof fleet;
 // Negative owner IDs are stable bay indices on the wire. Append new bays at the end.
@@ -41,7 +44,7 @@ export const publicBay = (bay?:HomeBay) => !!bay && bay!=='garage' && bay!=='dri
 export type HomeBay = typeof HOUSE_BAYS[number];
 export const HOME_PARKING: Record<HomeBay, CarLocation> = {
   ...Object.fromEntries(Object.entries(fleet).map(([key,[x,kind]])=>[key,
-    key==='gardenVisitor'?{x,z:18.9,rot:0}:{x,z:kind==='bus'||kind==='truck'?3.82:3.55,rot:Math.PI/2}
+    modelFor(key)?{x,z:key.endsWith('Demo')?49:98,rot:0}:key==='gardenVisitor'?{x,z:18.9,rot:0}:{x,z:kind==='bus'||kind==='truck'?3.82:3.55,rot:Math.PI/2}
   ])) as Record<FleetKey,CarLocation>,
   garage: { x: DRIVE.x, z: (HOME.garage.z0 + HOME.garage.z1) / 2, rot: 0 },
   wheelEast: { x:-62, z:3.58, rot:Math.PI/2 },

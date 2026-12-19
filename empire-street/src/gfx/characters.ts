@@ -1,3 +1,4 @@
+import {cabin,seatZ} from './car-seats';
 import { picnicBag } from './beach-picnic';
 import { itemGeometry } from './items';
 import { AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
@@ -410,6 +411,7 @@ const pup = new THREE.Matrix4();
 const leash = new THREE.Vector3();
 const upAxis = new THREE.Vector3(0, 1, 0);
 const root = new THREE.Matrix4();
+const carEuler = new THREE.Euler(0,0,0,'ZXY');
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
 const joint = new THREE.Matrix4();
@@ -460,6 +462,8 @@ export interface Pose {
   /** Seated on a scooter: leaning forward with both hands on the bars. */
   water?: 'jump' | 'swim' | 'climb';
   carSeat?: 'driver' | 'guest';
+  carSlot?:number;
+  carSlope?:number;
   riding?: boolean;
   pedal?: number;
   brakeLight?: number;
@@ -561,7 +565,7 @@ export class CharacterRenderer {
       leftHand?.set(x, y + .75 * look.scale, z);
       return;
     }
-    const sc = look.scale;
+    const sc = pose.carSeat ? Math.min(look.scale,cabin.scale) : look.scale;
     const st = pose.stride;
     const run=pose.run??0;
     const sw = Math.sin(pose.phase);
@@ -579,7 +583,13 @@ export class CharacterRenderer {
     const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
     const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
-    if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
+    if(pose.carSeat){
+      // Transform seats in the same order as the car, including the ridge incline.
+      const slot=pose.carSlot??0;
+      root.compose(p.set(x,y,z),q.setFromEuler(carEuler.set(0,ry,pose.carSlope??0)),s.set(1,1,1));
+      xform(root,root,slot%2?cabin.side:-cabin.side,cabin.hip-HIP*sc,seatZ(slot),0,0,0);
+      root.scale(s.set(sc,sc,sc));
+    } else if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     if (pose.water === 'swim') {
@@ -618,7 +628,7 @@ export class CharacterRenderer {
         const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
         this.add(apron, look.apron, body);
       }
-      if (look.bag && !pose.water) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
+      if (look.bag && !pose.water && !pose.carSeat) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
       if (look.hat === 'tie') {
         this.add('front', 0xffffff, body);
         this.add('tie', look.hatColor, body);

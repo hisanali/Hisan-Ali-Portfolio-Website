@@ -85,8 +85,8 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
         if(score<best){best=score;l=X;t=Y;}
       }
       if(zone===6&&id){
-        // Reserve open ground beside the four destinations for their callouts.
-        [l,t]=id==='willow'?[70,15]:id==='promenade'?[87,56]:id==='solstice'?[53,90]:[14,83];
+        // Reserve open ground beside the destinations for their callouts.
+        [l,t]=id==='motors'?[40,48]:id==='willow'?[70,15]:id==='promenade'?[87,56]:id==='solstice'?[53,90]:[14,83];
       }
       occupied.push({x:l,y:t});
       land.querySelector('.leaders')!.insertAdjacentHTML('beforeend','<line x1="'+u+'%" y1="'+v+'%" x2="'+l+'%" y2="'+t+'%" stroke="#324e58"/><circle cx="'+u+'%" cy="'+v+'%" r="4" fill="#324e58" stroke="white"/>');

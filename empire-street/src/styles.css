@@ -552,3 +552,17 @@ body .journey-privacy {
 .cash-entry input:focus-visible { outline:2px solid var(--blue); }
 .cash-entry button { min-height:44px; }
 [data-cash-code] output:empty { display:none; }
+.motor-sales:not([hidden]) {
+  position:absolute; bottom:calc(max(16px,env(safe-area-inset-bottom)) + 56px);
+  left:50%; transform:translateX(-50%); width:min(322px,94vw);
+  padding:12px 14px; color:#fffbef; background:#142c35f2; border:1px solid #e9c98a;
+  border-radius:17px; font-size:14px; pointer-events:auto;
+}
+.motor-sales strong {color:#ffe3a7;font-size:17px}
+.motor-sales small {color:#d5ebe9}
+.motor-options {display:flex;gap:4px;margin:7px 0;align-items:center}
+.motor-options button {height:40px;background:transparent;border-radius:12px}
+.motor-options [data-paint] {flex:1;min-width:0;padding:5px}
+.motor-options [data-paint]::before {content:'';display:block;width:25px;height:25px;border-radius:50%;background:var(--finish);border:1px solid #fff8;margin:auto}
+.motor-options [aria-pressed=true]::before {outline:2px solid #ffdc92;outline-offset:2px}
+.motor-options [data-purchase] {background:#f5d699;color:#162c30;padding:0 9px;font-size:12px;font-weight:800}

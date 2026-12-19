@@ -1,3 +1,4 @@
+import {Motors} from '../world/motors';
 import {WillowFishing} from '../world/willow-fishing';
 import {WillowCruise} from '../world/willow-cruise';
 import {BayVisitors} from '../world/bay-visitors';
@@ -117,6 +118,7 @@ export class Game {
   readonly boating: LilyLanding;
   readonly studio: SunprintStudio;
   readonly shopFloors: ShopFloors;
+  readonly motors:Motors;
   readonly fishing:WillowFishing;
   readonly cruise:WillowCruise;
   readonly wheelRide: SunsetWheel;
@@ -307,6 +309,7 @@ export class Game {
     this.clawButton.hidden = true;
     this.clawButton.onclick = () => this.playClaw();
     floatLayer.append(this.clawButton);
+    this.motors=new Motors(this,floatLayer);
     this.homeCars = new HomeCars(this,floatLayer);
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
     this.street.updateBay=bayTraffic(this.stage.scene,this.street,this.vehicleBlocked);
@@ -2034,6 +2037,7 @@ export class Game {
     if (bathers || (this.home.has('pool') && Math.abs(this.player.x - HOME.water.x1) < 30))
       setSwimTime(this.time, this.player, this.room?.friends ?? [], bathers);
     if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
+    this.motors.update();
     this.homeCars.render(this.time);
     this.apartments.update();
     const activeRest = this.player.restSpot;

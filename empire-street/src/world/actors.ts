@@ -61,6 +61,7 @@ export class Actor {
   jog = false;
   waterPose?: WaterPose;
   seatIndex=0;
+  seatSlope=0;
   seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
@@ -208,24 +209,26 @@ export class Actor {
       if (atPicnic || this.restSpot?.kind === 'dining' || (this.sitting && this.onShopFloor)) this.phase += dt*1.55;
       pose.groundSit = pose.picnicSnack = atPicnic || undefined;
       pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;
-      pose.umbrella=this.umbrella;
+      pose.umbrella=!this.carSeat && this.umbrella;
       pose.phase = this.phase;
       pose.water = this.waterPose;
       pose.carSeat = this.carSeat;
+      pose.carSlot=this.seatIndex;
+      pose.carSlope=this.seatSlope;
       pose.passenger = this.passenger || undefined;
       pose.wheel = this.cycling ? this.wheel : undefined;
       pose.steer = this.cycling ? this.steer : undefined;
       pose.bank = this.cycling || this.passenger ? this.bank : undefined;
       pose.brakeLight = this.cycling && this.brakeLight > .01 ? this.brakeLight : undefined;
       pose.pedal = this.cycling ? this.pedal : undefined;
-      pose.groceryBasket = this.groceryBasket || undefined;
+      pose.groceryBasket = !this.carSeat && this.groceryBasket || undefined;
       pose.gymTowel = this.gymTowel || undefined;
       pose.mealTray = this.mealTray || undefined;
       pose.curling = this.curling || undefined;
       pose.wiping = this.wiping || undefined;
       pose.stride = this.stride;
       pose.run = this.runBlend * this.stride;
-      pose.carrying = this.groceryBasket || this.stack.count > 0;
+      pose.carrying = !this.carSeat && (this.groceryBasket || this.stack.count > 0);
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
       if (this.kiteLanding && Date.now() >= this.kiteLanding.until) this.kiteLanding = undefined;
       const holdingReel = !!(this.kite || this.kiteLanding);
@@ -242,13 +245,13 @@ export class Actor {
       pose.hop = this.hop;
       pose.embrace = this.together?.kind === 'hug' ? this.together.k : 0;
       pose.link = this.together?.kind === 'hands' ? this.together.k*this.together.side : 0;
-      const side = this.carSeat ? (this.seatIndex%2 ? .415 : -.415) : 0;
+
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
       chars.draw(
-        (this.cabin?.x ?? this.together?.x ?? this.x) + side * Math.cos(this.rot) + this.seatForward*Math.sin(this.rot),
-        (this.cabin?.y ?? this.y) + (atPicnic ? -.16*this.look.scale-.05 : side ? .43 : 0) + 2.25*(1-Math.cos(angle)),
-        (this.cabin?.z ?? this.together?.z ?? this.z) - 2.25*Math.sin(angle) - side * Math.sin(this.rot) + this.seatForward*Math.cos(this.rot),
+        (this.cabin?.x ?? this.together?.x ?? this.x),
+        (this.cabin?.y ?? this.y) + (atPicnic ? -.16*this.look.scale-.05 : 0) + 2.25*(1-Math.cos(angle)),
+        (this.cabin?.z ?? this.together?.z ?? this.z) - 2.25*Math.sin(angle),
         this.together?.rot ?? this.rot, this.look, pose,
         holdingReel ? this.kiteHand : this.boatSide === 1 ? this.boatGrip : undefined,
         this.boatSide === -1 ? this.boatGrip : undefined,
