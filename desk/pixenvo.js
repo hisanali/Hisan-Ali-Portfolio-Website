@@ -3,7 +3,7 @@
  if(!root)return
  const get=s=>root.querySelector(s)
  const projects=[
- ['Mare','Watch campaign','07-MARE'],['Volt','Sports typography','06-VOLT'],['Sola','Fragrance still life','04-SOLA'],['Ombra','Fashion editorial','08-OMBRA'],['Phase','Light study','03-Phase',['slideshow']],['Iris','Color grading','02-Iris',['iris','layers']],['Dusk','Sunset composite','05-Dusk'],['Bella Stars','Night composite','09-Bella-Stars'],['Mona Lisa','Digital painting','01-Mona-Lisa',['slideshow']],['Bella Ayn','Arabic lettering','10-Bella-Ayn'],['Summit','Poster design','pixenvo-demo-2',['demo']],['Muscat','Poster design','pixenvo-demo',['demo']]
+ ['Mare','Watch campaign','07-MARE'],['Volt','Sports typography','06-VOLT'],['Sola','Fragrance still life','04-SOLA'],['Ombra','Fashion editorial','08-OMBRA'],['Phase','Light study','03-Phase',['slideshow']],['Iris','Color grading','02-Iris',['iris','layers']],['Dusk','Sunset composite','05-Dusk'],['Mona Lisa','Digital painting','01-Mona-Lisa',['slideshow']],['Summit','Poster design','pixenvo-demo-2',['demo']],['Muscat','Poster design','pixenvo-demo',['demo']]
  ].map(([title,label,file,views=['workspace','steps','Native']])=>{
  const demo=views[0]==='demo'
  const path=demo?'/desk/img/'+file:'/desk/reels/'+file
