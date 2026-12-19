@@ -87,6 +87,7 @@ function refresh() {
   }
 }
 function mount(source) {
+  clearIsolation();
   pathState = editing = previewPoint = strokeGesture = null;
   if (source.startsWith('{')) {
     const data = JSON.parse(source);
@@ -125,6 +126,7 @@ function undo(from, to) {
 $('undo').onclick = () => undo(historyBack, historyNext);
 $('redo').onclick = () => undo(historyNext, historyBack);
 function setTool(name) {
+  if(svg && !transformTools.includes(name) && groupScope()!==svg)clearIsolation();
   queueMicrotask(() => window.syncWorkspace?.());
   if (name !== tool) finishPath();
   const keep = pathTools.includes(name) && selected && readShape(selected);

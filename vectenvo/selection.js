@@ -6,7 +6,7 @@ let picked = [],
   customPivot = null;
 const transformTools = ['select', 'move', 'rotate', 'scale', 'reflect', 'shear', 'free'];
 const objects = () =>
-  [...svg.children].filter(
+  [...groupScope().children].filter(
     (n) =>
       (!isolatedPaint || n === isolatedPaint) &&
       n instanceof SVGGraphicsElement &&
@@ -101,6 +101,7 @@ function groupItems() {
   remember(before);
 }
 function ungroupItems() {
+  if(picked.some(n=>n.dataset.veClip))return releaseClip();
   if(picked.some(n=>n.dataset.veMask)){ $('hint').textContent='Release the mask first.';return; }
   if(picked.some(n=>n.dataset.appearance)){
     $('hint').textContent='Use Appearance & effects to restore the base or expand layers.';
@@ -144,7 +145,7 @@ function selectionDown(e, node, before) {
   if (!transformTools.includes(tool)) return false;
   const start = point(e);
   if (!svg.contains(node)) node = paper;
-  while (node !== svg && node !== paper && node.parentNode !== svg) node = node.parentNode;
+  if(node!==paper)node=scopeItem(node)||paper;
   const empty = node === svg || node === paper;
   if (e.altKey && empty && selected && tool !== 'select' && tool !== 'move') {
     customPivot = start;
@@ -514,6 +515,8 @@ document.addEventListener(
       const run = {
         a: e.shiftKey ? () => select(null) : selectAllItems,
         g: e.shiftKey ? ungroupItems : groupItems,
+        '7':e.altKey?releaseClip:makeClip,
+        '8':e.altKey?splitContours:joinContours,
         d: again,
       }[key];
       if (run) {

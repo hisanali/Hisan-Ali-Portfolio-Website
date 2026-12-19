@@ -546,19 +546,18 @@ function renderList() {
   if (!$('layers').hidden) {
     const nodes = isolatedPaint
       ? [isolatedPaint]
-      : [...svg.querySelectorAll('rect,circle,ellipse,path,line,polygon,polyline,text,image,g')].filter(
-          (n) => !n.closest('defs,clipPath,mask,pattern,symbol') && !n.parentElement.closest('g[data-live]'),
-        );
+      : hierarchyRows(groupScope());
     $('layers').replaceChildren(
       'Layer 1  ·  ' + nodes.length,
       ...nodes.reverse().map((n) =>
         row(
-          (n.parentNode === svg ? '' : '↳ ') +
+          hierarchyPrefix(n) +
             (n.hasAttribute('data-live')
               ? 'Live Paint Group'
               : n.id || n.textContent.slice(0, 32) || cap(n.localName)),
           (e) => {
             setTool('select');
+            if(n.parentNode!==groupScope())isolateGroup(n.parentNode);
             if (e.shiftKey && picked.every((x) => x.parentNode === n.parentNode)) togglePick(n);
             else select(n);
           },
@@ -697,6 +696,12 @@ const commands = {
   Object: () => [
     ['Transform…', selected && transformDialog],
     ['Transform Again', selected && docs[current]?.repeat && again, null, '⌘D'],
+    ['Make Clipping Mask', canClip() && makeClip,null,'⌘7'],
+    ['Release Clipping Mask', selected?.dataset.veClip && releaseClip,null,'⌥⌘7'],
+    ['Make Compound Path', canJoin() && joinContours,null,'⌘8'],
+    ['Release Compound Path', canSplit() && splitContours,null,'⌥⌘8'],
+    ['Isolate Group', plainGroup(selected) && (()=>isolateGroup(selected))],
+    ['Exit Isolation', groupScope()!==svg && exitGroup],
     ['Group', picked.length > 1 && groupItems, null, '⌘G'],
     [
       'Ungroup',
@@ -1020,6 +1025,7 @@ function syncWorkspace() {
   liveControls();
   gradientControls();
   appearanceControls();
+  hierarchyControls();
   typeControls();
   $('captureBrush').hidden=!(picked.length===1 && ['path','rect','ellipse','circle','polygon'].includes(selected?.localName) &&
     (selected.localName!=='path'||(/z\s*$/i.test(selected.getAttribute('d'))&&(selected.getAttribute('d').match(/m/ig)||[]).length===1)));

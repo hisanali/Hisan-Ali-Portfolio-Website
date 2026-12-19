@@ -1430,3 +1430,5 @@ body.building #paper [data-selected] {
 #maskTools button{flex:auto}
 .lookEffects select{grid-column:span 2;min-width:0;text-transform:capitalize}
 @media(max-width:520px){.lookEffects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#hierarchyTools:not(:empty){display:grid;gap:4px;margin:6px 0}
+#scopeBar{position:fixed;top:126px;left:10%;z-index:30;display:flex;align-items:center;gap:10px;padding:5px 10px;background:#353537;color:#eee;box-shadow:0 2px 8px #0005;border-radius:4px;max-width:80vw;overflow:auto}

@@ -170,6 +170,10 @@ function applyLiveEffects(group,s){
  group.style.filter=('url(#'+id+') '+group.style.filter).trim();
 }
 function renewPaintRefs(root){
+ for(const clip of root.querySelectorAll('clipPath[id^="vc-"]')){
+  clip.id='vc-'+crypto.randomUUID();
+  clip.parentNode.parentNode.lastElementChild.setAttribute('clip-path','url(#'+clip.id+')');
+ }
  for(const n of root.querySelectorAll('filter[id^="fx-"],mask[id^="vm-"]')){
   const old=n.id;n.id=old.slice(0,3)+crypto.randomUUID();
   const owner=n.parentNode.parentNode;
