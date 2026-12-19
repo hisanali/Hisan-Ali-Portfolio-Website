@@ -63,6 +63,7 @@ function applyGrade(c,w,h,target=ctx){
  const capture=matchCapture?.c===c?matchCapture:null
  if(!g){capture?.take();return}
  const im=target.getImageData(0,0,w,h),d=im.data
+ const original=g.intensity<100?d.slice():null
  const [master,...rgb]=g.curves.map(g.smooth?smoothCurve:curveTable)
  const tables=rgb.map((channel,k)=>{
   const t=new Uint8ClampedArray(512)
@@ -96,6 +97,10 @@ function applyGrade(c,w,h,target=ctx){
     d[i+q]=d[i+q]*(1-m)+m*(l*(1-f)+u*f)
    }
   }
+ }
+ if(!matte&&original){
+  const amount=g.intensity/100
+  for(let i=0;i<d.length;i++)d[i]=original[i]+amount*(d[i]-original[i])
  }
  if(!matte&&g.match&&(!capture||capture.reference))matchPixels(d,g.match)
  target.putImageData(im,0,0)

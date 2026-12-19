@@ -8,6 +8,7 @@ const keyLimits={
 const freshKey=()=>Object.fromEntries(Object.entries(keyLimits).map(([k,v])=>[k,v[3]]))
 let gradeBuffer=null,matteClip=null,picker=null
 function checkExtendedGrade(g){
+ if(g.intensity!==undefined&&(!Number.isInteger(g.intensity)||g.intensity<0||g.intensity>100))throw Error('Invalid look intensity')
  if(g.smooth!==undefined&&typeof g.smooth!=='boolean')throw Error('Invalid curve mode')
  if(g.tones!==undefined&&(!Array.isArray(g.tones)||g.tones.length!==3||!g.tones.every(x=>Number.isFinite(x)&&Math.abs(x)<=50)))throw Error('Invalid wheel levels')
  const m=g.match
@@ -93,12 +94,12 @@ function advancedPanel(panel,c,grade,apply,disabled){
  matching.className='group';panel.append(matching)
  const renderMatch=matchPanel(matching,c,grade,apply,disabled)
  const looks=document.createElement('div');looks.className='group';panel.append(looks)
- lookPanel(looks,c,grade,disabled)
+ const activateLooks=lookPanel(looks,c,grade,disabled)
  tabs.style.flexWrap='wrap'
  const pages=[wheels,curves,secondary,lut,matching,looks]
  panel.insertBefore(tabs,wheels);panel.insertBefore(secondary,lut)
  const show=i=>{
-  gradePage=i
+  gradePage=i;activateLooks(i===5)
   pages.forEach((el,j)=>{el.hidden=j!==i;tabs.children[j].classList.toggle('lit',j===i)})
   if(i!==2){matteClip=null;picker=null;paint()}
  }
@@ -358,11 +359,11 @@ function trackCorrection(stats,reference,method){
   return [contrast+slope,shift+balance+mean*(1-contrast)-128*slope]
  })
 }
-async function sampleGradeClip(clip,signal,keepMatch,frames){
+async function sampleGradeClip(clip,signal,keepMatch,frames,previewOnly=false){
  const asset=assets.get(clip.file)
  if(clip.nest||!asset?.src||asset.offline)return null
  const v=document.createElement('video'),sample=document.createElement('canvas')
- sample.width=160;sample.height=Math.max(1,Math.round(160*canvas.height/canvas.width))
+ sample.width=previewOnly?320:160;sample.height=Math.max(1,Math.round(sample.width*canvas.height/canvas.width))
  const w=sample.width,h=sample.height,g=sample.getContext('2d',{willReadFrequently:true})
  const c={...clip,grade:{...(clip.grade||makeGrade())}}
  if(!keepMatch)delete c.grade.match
@@ -372,7 +373,7 @@ async function sampleGradeClip(clip,signal,keepMatch,frames){
   const ready=reelWait(v,'loadeddata',signal)
   v.src=asset.src;await ready
   if(!Number.isFinite(v.duration)||!v.duration)return null
-  for(const fraction of [.18,.5,.82]){
+  for(const fraction of (previewOnly?[.5]:[.18,.5,.82])){
    if(signal.aborted)return null
    const elapsed=(clip.end-clip.start)*fraction
    const raw=sourceAt(clip,elapsed)
@@ -387,6 +388,7 @@ async function sampleGradeClip(clip,signal,keepMatch,frames){
     g.save();g.globalAlpha=(c.mix??100)/100;g.filter=grades[c.look];g.drawImage(sample,0,0);g.restore()
    }
    const rawFrame=frames && g.getImageData(0,0,w,h)
+   if(previewOnly){frames.set(clip,rawFrame);return}
    applyGrade(c,w,h,g)
    try{
     samples.push(shotStats(g.getImageData(0,0,w,h).data))
@@ -515,13 +517,16 @@ function studioLooks(){
 }
 function lookPanel(page,c,current,disabled){
  const key='cinenvo.looks.v1',built=studioLooks()
- page.innerHTML=`<b>Grade looks</b><p>Replaces wheels, curves, HSL and LUT. Keeps this shot’s match.</p>
+ page.innerHTML=`<canvas hidden id="lookPreview" style="width:100%;max-height:102px;object-fit:contain;background:#111"></canvas>
+ <div class="tonal" id="lookCaption"></div>
+ <div id="lookGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:110px;overflow:auto;margin:6px 0"></div>
+ <label class="gradeSlider">Strength<input id="lookPower" type="range" min="0" max="100" value="100"><output>100%</output></label>
  <select id="lookChoice" aria-label="Grade look" style="width:100%"></select>
  <div class="gradeTabs"><button class="mini" id="useLook">Apply look</button><button class="mini" id="removeLook">Delete</button></div>
  <div class="tonal">Save current grade on this device</div>
  <input id="lookName" maxlength="48" placeholder="Look name" aria-label="Look name" style="width:100%">
  <div class="gradeTabs"><button class="mini" id="storeLook">Save look</button></div><p role="status"></p>`
- const [use,remove,store]=page.querySelectorAll('button'),choice=page.querySelector('select'),input=page.querySelector('input'),status=page.querySelector('[role=status]')
+ const [use,remove,store]=page.querySelectorAll('button'),choice=page.querySelector('select'),input=page.querySelector('#lookName'),status=page.querySelector('[role=status]')
  let saved=[],raw=null
  try{
   raw=localStorage.getItem(key)
@@ -531,6 +536,63 @@ function lookPanel(page,c,current,disabled){
  }catch{
   saved=[];store.disabled=true;status.textContent='Local library unavailable. Built-in looks still work.'
  }
+ const grid=page.querySelector('#lookGrid'),power=page.querySelector('#lookPower'),hero=page.querySelector('#lookPreview')
+ let frame,controller
+ function recipe(i){
+  const g=structuredClone([...built,...saved][i].grade)
+  delete g.match
+  if(+power.value!==100)g.intensity=+power.value
+  else delete g.intensity
+  if(c.grade?.match)g.match=structuredClone(c.grade.match)
+  return g
+ }
+ function preview(i=choice.selectedIndex){
+  if(!frame)return
+  const g=hero.getContext('2d',{willReadFrequently:true})
+  g.putImageData(frame,0,0)
+  const grade=recipe(i)
+  if(i!==choice.selectedIndex)grade.intensity=[...built,...saved][i].grade.intensity??100
+  applyGrade({...c,grade},frame.width,frame.height,g)
+  page.querySelector('#lookCaption').textContent=choice.options[i].text
+ }
+ function tiles(){
+  grid.replaceChildren()
+  if(!frame)return
+  hero.width=frame.width;hero.height=frame.height;hero.hidden=false
+  for(const [i,item] of [...built,...saved].entries()){
+   const b=document.createElement('button'),tile=document.createElement('canvas')
+   b.type='button';b.className='mini';b.title=item.name
+   b.style.cssText='height:auto;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:3px;font-size:11px'
+   tile.width=frame.width;tile.height=frame.height
+   tile.style.cssText='width:100%;height:57px;object-fit:contain;display:block;background:#101010;margin-bottom:4px'
+   const g=tile.getContext('2d',{willReadFrequently:true})
+   g.putImageData(frame,0,0)
+   const grade=structuredClone(item.grade)
+   if(c.grade?.match)grade.match=c.grade.match
+   applyGrade({...c,grade},frame.width,frame.height,g)
+   b.append(tile,item.name)
+   b.onmouseenter=b.onfocus=()=>preview(i)
+   b.onmouseleave=b.onblur=()=>preview()
+   b.onclick=()=>{choice.selectedIndex=i;choice.onchange()}
+   grid.append(b)
+  }
+ }
+ power.oninput=()=>{power.nextElementSibling.value=power.value+'%';preview()}
+ async function activate(active){
+  controller?.abort()
+  if(!active||frame)return
+  controller=new AbortController()
+  const signal=controller.signal
+  hero.hidden=true
+  const caption=page.querySelector('#lookCaption')
+  caption.textContent='Loading shot…'
+  const frames=new Map()
+  try{await sampleGradeClip(c,signal,false,frames,true)}catch{}
+  if(signal.aborted||!page.isConnected)return
+  frame=frames.get(c)
+  if(!frame){caption.textContent='No preview available for this shot.';return}
+  tiles();preview();grid.children[choice.selectedIndex].classList.add("lit")
+ }
  function list(index){
   choice.replaceChildren()
   for(const [label,items] of [['Built in',built],['My looks',saved]]){
@@ -539,9 +601,13 @@ function lookPanel(page,c,current,disabled){
    for(const item of items)group.append(new Option(item.name))
    choice.append(group)
   }
-  choice.selectedIndex=index;choice.onchange()
+  choice.selectedIndex=index;tiles();choice.onchange()
  }
- choice.onchange=()=>{remove.disabled=choice.selectedIndex<built.length;remove.textContent='Delete'}
+ choice.onchange=()=>{
+  power.value=[...built,...saved][choice.selectedIndex].grade.intensity??100
+  power.oninput()
+  Array.from(grid.children).forEach((b,i)=>b.setAttribute('aria-pressed',b.classList.toggle('lit',i===choice.selectedIndex)))
+  remove.disabled=choice.selectedIndex<built.length;remove.textContent='Delete'}
  function persist(next){
   try{
    if(localStorage.getItem(key)!==raw){status.textContent='Library changed. Reselect the clip to refresh.';return false}
@@ -569,11 +635,10 @@ function lookPanel(page,c,current,disabled){
  }
  use.onclick=()=>{
   if(disabled()||recording)return
-  const grade=structuredClone([...built,...saved][choice.selectedIndex].grade)
-  delete grade.match
-  if(c.grade?.match)grade.match=structuredClone(c.grade.match)
+  const grade=recipe(choice.selectedIndex)
   validateGrade(grade)
   stop();mark();c.grade=grade;compareView='After';draw()
  }
  list(0)
+ return activate
 }
