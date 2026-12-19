@@ -94,7 +94,8 @@ function paintNetwork(input, gap = 0) {
     }
   }
   function half(c, from, to) {
-    const direction = c.getPointAtTime(0.0001).subtract(c.point1);
+    // Compare tangent branches at the same travel distance, independent of handle speed.
+    const direction = (c.getPointAt(Math.min(0.001,c.length/2)) || c.getPointAtTime(0.0001)).subtract(c.point1);
     const h = { from, to, c, angle: direction.angle };
     from.out.push(h);
     return h;
@@ -521,6 +522,7 @@ function liveControls() {
       return;
     }
     const merge = picked.some((n) => n.hasAttribute('data-live'));
+    if (!merge) row.append(btn('Save pattern…',saveLiveTile));
     row.append(btn(merge ? 'Merge Live Paint' : 'Make Live Paint', makePaint));
     return;
   }
@@ -709,6 +711,11 @@ function sampleLive(e) {
   const ref = hit.node.getAttribute(edgeMode() ? 'stroke' : 'fill')?.match(/^url\(#(lp-[\w-]+)\)$/);
   const paint = ref && svg.querySelector('#' + ref[1]);
   if (paint?.dataset.finish) {
+    if (paint.dataset.tile) {
+      registerTile(JSON.parse(paint.dataset.tile));
+      tileZoom=Number(paint.dataset.zoom);
+    }
+    if (paint.dataset.stops) stopsLive=JSON.parse(paint.dataset.stops);
     finishPicker.value = paint.dataset.finish;
     secondInk = paint.dataset.second;
     if (edgeMode()) edgeWidth.value = parseFloat(getComputedStyle(hit.node).strokeWidth);
@@ -810,7 +817,8 @@ function initPaintOptions() {
     label.textContent = 'Second paint color';
     second.value = secondInk;
     label.append(second);
-    section.append(label);
+    if (!tiles.has(finishPicker.value)) section.append(label);
+    const commitFinish = finishOptions(section,second);
     gap.value = gapLimit.value;
     preset.value = ['0', '3', '6', '12'].includes(gap.value) ? gap.value : '-1';
     swatches.checked = showSwatches;
@@ -822,6 +830,7 @@ function initPaintOptions() {
     section.append(
       btn('Apply', () => {
         if (!gap.reportValidity()) return;
+        commitFinish();
         secondInk = second.value;
         gapInk.value = tint.value;
         gapLimit.value = gap.value;
@@ -916,7 +925,9 @@ function liveInk(node) {
   const box = node?.getBBox();
   // A horizontal or vertical edge has an empty object bounding box.
   const axis = gradient && box && (!box.width || !box.height) ? [box.x, box.y, box.width, box.height] : null;
-  const id = ['lp', kind, first.slice(1), secondInk.slice(1), ...(axis || [])].join('-').replaceAll('.', '_');
+  const tile=tiles.get(kind);
+  const extra=gradient ? stopsLive.map(s=>s.at+'_'+s.color.slice(1)) : [];
+  const id = tile ? 'lp-'+kind+'-'+Math.round(tileZoom*100) : ['lp', kind,...extra, first.slice(1), secondInk.slice(1), ...(axis || [])].join('-').replaceAll('.', '_');
   const ref = 'url(#' + id + ')';
   if (svg.querySelector('#' + id)) return ref;
   function add(parent, name, values) {
@@ -928,13 +939,21 @@ function liveInk(node) {
   const defs = svg.querySelector(':scope > defs[data-paints]') || add(svg, 'defs', {'data-paints': '1'});
   const paint = add(defs, gradient ? kind.toLowerCase() + 'Gradient' : 'pattern',
     {id, 'data-finish':kind, 'data-first': first, 'data-second':secondInk});
-  if (gradient) {
+  if (tile) {
+    attrs(paint,{patternUnits:'userSpaceOnUse',width:tile.w,height:tile.h,patternTransform:'scale('+tileZoom+')','data-tile':JSON.stringify(tile),'data-zoom':tileZoom});
+    for(const p of tile.parts) {
+      const safe=c=>/^(none|rgba?\([0-9., %]+\)|#[a-f0-9]+)$/i.test(c)?c:'none';
+      add(paint,'path',{d:p.d,fill:safe(p.fill),stroke:safe(p.stroke),'stroke-width':+p.width,opacity:+p.opacity,'fill-rule':p.rule==='evenodd'?'evenodd':'nonzero'});
+    }
+  } else if (gradient) {
+    paint.dataset.stops=JSON.stringify(stopsLive);
     if (axis) {
       const [x,y,w,h] = axis;
       attrs(paint,{gradientUnits:'userSpaceOnUse', ...(kind === 'Linear'
         ? {x1:x,y1:y,x2:x+w,y2:y+h} : {cx:x+w/2,cy:y+h/2,r:Math.max(w,h)/2})});
     }
     add(paint,'stop',{offset:0,'stop-color':first});
+    for(const s of stopsLive) add(paint,'stop',{offset:s.at/100,'stop-color':s.color});
     add(paint,'stop',{offset:1,'stop-color':secondInk});
   } else {
     attrs(paint,{patternUnits:'userSpaceOnUse',width:16,height:16});
@@ -943,4 +962,110 @@ function liveInk(node) {
     else add(paint,'rect',{width:8,height:16,fill:secondInk});
   }
   return ref;
+}
+
+const libraryKey = 'vectenvo.patterns.v1';
+let stopsLive = [], tileZoom = 1;
+const tiles = new Map();
+function registerTile(tile) {
+  if (!/^t[0-9a-f]+$/.test(tile.id) || !Array.isArray(tile.parts)) return;
+  if (!tiles.has(tile.id)) finishPicker.add(new Option(tile.name,tile.id));
+  tiles.set(tile.id,tile);
+}
+try {
+  JSON.parse(localStorage.getItem(libraryKey) || '[]').forEach(registerTile);
+} catch { /* Private windows can still paint document swatches. */ }
+
+function saveLiveTile() {
+  const box = document.createElement('div');
+  box.className = 'paintOptions';
+  const input = document.createElement('input'), message = document.createElement('span');
+  input.placeholder = 'Pattern name';
+  input.maxLength = 60;
+  box.append(input,message,btn('Save pattern',()=>{
+    try {
+      if (!input.value.trim()) throw Error('Enter a pattern name.');
+      initGeometry();
+      const shapes = picked.map(n=>paintGeometry(n,svg));
+      const bounds = shapes.map((s,i)=>{
+        const style = getComputedStyle(picked[i]);
+        return s.bounds.expand(style.stroke === 'none' ? 0 : parseFloat(style.strokeWidth));
+      }).reduce((a,b)=>a.unite(b));
+      if (!bounds.width || !bounds.height) throw Error('Choose artwork with width and height.');
+      const parts = shapes.map((shape,i)=>{
+        const css = getComputedStyle(picked[i]);
+        if ([css.fill,css.stroke].some(c=>c.startsWith('url'))) throw Error('Choose solid vector artwork.');
+        shape.translate([-bounds.x,-bounds.y]);
+        return {d:shape.getPathData(null,7),fill:css.fill,stroke:css.stroke,width:parseFloat(css.strokeWidth),opacity:+css.opacity,rule:css.fillRule};
+      });
+      const tile = {id:'t'+crypto.randomUUID().replaceAll('-',''),name:input.value.trim(),w:bounds.width,h:bounds.height,parts};
+      const saved = JSON.parse(localStorage.getItem(libraryKey)||'[]');
+      localStorage.setItem(libraryKey,JSON.stringify([...saved,tile]));
+      registerTile(tile);
+      finishPicker.value = tile.id;
+      tileZoom = 1;
+      modal.close();
+    } catch(e) { message.textContent = e.message; }
+  }));
+  dialog('Save selection as pattern',box);
+  input.focus();
+}
+
+function finishOptions(section,second) {
+  const wrap = document.createElement('div');
+  wrap.className = 'paintOptions';
+  section.append(wrap);
+  const tile = tiles.get(finishPicker.value);
+  if (tile) {
+    const scale = document.createElement('input'),label = document.createElement('label');
+    label.textContent = 'Tile size (%)';
+    Object.assign(scale,{type:'number',min:1,max:1000,value:Math.round(tileZoom*100)});
+    label.append(scale);
+    wrap.append(label,btn('Remove from library',()=>{
+      if (!confirm('Remove '+tile.name+' from this browser? Painted artwork will keep its copy.')) return;
+      const saved = JSON.parse(localStorage.getItem(libraryKey)||'[]');
+      localStorage.setItem(libraryKey,JSON.stringify(saved.filter(t=>t.id!==tile.id)));
+      tiles.delete(tile.id);
+      finishPicker.selectedOptions[0].remove();
+      finishPicker.value='Solid';
+      modal.close();
+    }));
+    return ()=>{tileZoom=clamp(+scale.value,1,1000)/100};
+  }
+  if (!['Linear','Radial'].includes(finishPicker.value)) return ()=>{};
+  const draft = stopsLive.map(s=>({...s}));
+  const preview = document.createElement('div'), rows = document.createElement('div');
+  preview.style.height='18px';
+  rows.style.cssText='display:grid;gap:6px;max-height:25vh;overflow:auto';
+  function refresh(){
+    const list = [...draft].sort((a,b)=>a.at-b.at).map(s=>s.color+' '+s.at+'%');
+    preview.style.background='linear-gradient(90deg,'+[buildInk.value,...list,second.value].join(',')+')';
+  }
+  function render(){
+    rows.replaceChildren();
+    draft.forEach((s,i)=>{
+      const row = document.createElement('label'),color = document.createElement('input'),pos = document.createElement('input');
+      Object.assign(color,{type:'color',value:s.color});
+      Object.assign(pos,{type:'number',min:1,max:99,value:s.at});
+      color.setAttribute('aria-label','Stop color '+(i+1));
+      pos.setAttribute('aria-label','Stop position '+(i+1));
+      color.oninput=()=>{s.color=color.value;refresh()};
+      pos.oninput=()=>{s.at=clamp(+pos.value,1,99);refresh()};
+      row.append(color,pos,'%',btn('−',()=>{draft.splice(i,1);render()}));
+      rows.append(row);
+    });
+    refresh();
+  }
+  second.oninput=refresh;
+  wrap.append(preview,rows,btn('Add stop',()=>{
+    const offsets=[0,...draft.map(s=>s.at).sort((a,b)=>a-b),100];
+    let best=0,at=50;
+    for(let i=1;i<offsets.length;i++){
+      const gap=offsets[i]-offsets[i-1];
+      if(gap>best){best=gap;at=Math.round(offsets[i]-gap/2)}
+    }
+    draft.push({at,color:buildInk.value});render();rows.scrollTop=rows.scrollHeight;
+  }));
+  render();
+  return ()=>{stopsLive=draft.sort((a,b)=>a.at-b.at)};
 }
