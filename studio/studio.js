@@ -361,6 +361,7 @@ function play(){flushScrub();if(playing)return stop();sound();if(time>=duration(
 function stop(){cancelScrub();reviewRange=null;playing=false;cancelAnimationFrame(raf);sync();buttons();paint();if(recording?.state==='recording')recording.stop()}
 function waveform(name,n=120,thumb=false){
  let data=waves[name],y=[]
+ n=Math.min(n,data.length)
  for(let i=0;i<n;i++)y.push(Math.max(...data.slice(Math.floor(i*data.length/n),Math.ceil((i+1)*data.length/n))))
  return `<div class="wave"><svg viewBox="0 0 ${n} 200" preserveAspectRatio="none"><path d="M0 100 ${y.map((v,i)=>'L'+i+' '+(100-v)).join(' ')} ${y.reverse().map((v,i)=>'L'+(n-i-1)+' '+(100+v)).join(' ')} Z"/></svg></div>`
 }
@@ -371,7 +372,7 @@ function queueBin(){
 function bin(){
  const items=[...assets].filter(([n])=>n.toLowerCase().includes($('#find').value.toLowerCase()))
  $('#assets').classList.toggle('list',list)
- $('#assets').innerHTML=items.map(([n,a])=>`<button draggable="true" class="asset ${a.v?'':'sound'} ${n===selectedAsset?'chosen':''}" data-file="${esc(n)}" title="${esc(n)} • Double click to add"><div class="thumbnail" style="${a.img?'background-image:url('+a.img+')':''}">${previewCache.has(a)?'<i class="pxBadge">Proxy</i>':''}${a.v?'':waveform(n,90)}<small>${tc(a.length||20).slice(3,8)}</small></div><div class="row">${icon(a.v?'film':'audio-lines')}<span>${esc(n)}${a.local?'':a.v?'.mp4':'.m4a'}</span></div></button>`).join('')
+ $('#assets').innerHTML=items.map(([n,a])=>`<button draggable="true" class="asset ${a.v?'':'sound'} ${n===selectedAsset?'chosen':''}" data-file="${esc(n)}" title="${esc(n)} • Double click to add"><div class="thumbnail" style="${a.img?'background-image:url('+a.img+')':''}">${previewCache.has(a)?'<i class="pxBadge">Proxy</i>':''}${a.v?'':waveform(n,90)}<small>${tc(a.length||20).slice(3,8)}</small></div><div class="row">${icon(a.v?'film':'audio-lines')}<span>${esc(n)}${a.local||a.builtin?'':a.v?'.mp4':'.m4a'}</span></div></button>`).join('')
  if(!assets.size)$('#assets').innerHTML='<button class="importFirst" data-do="import">'+icon('folder-open')+'Import media</button>'
  $('#count').textContent=items.length+' items'
 }
@@ -796,6 +797,7 @@ document.addEventListener('click',e=>{
 })
 let draggedAsset=null
 function finishAssetDrag(){
+ fxDrag=null
  draggedAsset=null
  $('#lanes .insert-guide')?.remove()
 }
@@ -815,7 +817,22 @@ function insertPosition(e){
  if($('#editkind').value==='overwrite')return Math.round(point*seqFPS())/seqFPS()
  return hit?(point<(hit.start+hit.end)/2?hit.start:hit.end):Math.round(point*seqFPS())/seqFPS()
 }
+function fxPosition(e){
+ const rect=$('#lanes').getBoundingClientRect()
+ return Math.round(clamp((e.clientX-rect.left)/rect.width,0,1)*duration()*seqFPS())/seqFPS()
+}
 $('#lanes').ondragover=e=>{
+ if(fxDrag){
+  e.preventDefault()
+  const target=e.target.closest('[data-lane]')
+  const t=target?.dataset.lane
+  const marker=$('#lanes .insert-guide')||document.createElement('div')
+  if(!soundRows().includes(t)||doc.locked[t]){marker.remove();e.dataTransfer.dropEffect='none';return}
+  e.dataTransfer.dropEffect='copy'
+  marker.className='insert-guide';marker.style.width='3px'
+  marker.style.left=100*fxPosition(e)/duration()+'%'
+  target.append(marker);return
+ }
  if(!draggedAsset)return
  e.preventDefault()
  e.dataTransfer.dropEffect='copy'
@@ -831,6 +848,11 @@ $('#lanes').ondragover=e=>{
 $('#lanes').ondragleave=e=>{if(!e.currentTarget.contains(e.relatedTarget))$('#lanes .insert-guide')?.remove()}
 $('#lanes').ondrop=e=>{
  e.preventDefault()
+ if(fxDrag){
+  const place=fxDrag,t=e.target.closest('[data-lane]')?.dataset.lane,start=fxPosition(e)
+  finishAssetDrag()
+  return place(t,start)
+ }
  const n=draggedAsset,asset=assets.get(n),position=insertPosition(e)
  finishAssetDrag()
  if(!asset||recording)return
@@ -1092,7 +1114,7 @@ function validateProject(d){
 }
 const demoSounds=Object.keys(waves)
 function loadExamples(names){
- for(const name of soundStyles.slice(1))if(names.has(cueName(name)))registerCue(name)
+ for(const name of [...Object.keys(recordedBank),...soundStyles.slice(1)])if(names.has(cueName(name)))registerCue(name)
 for(const n of demoNames)if(names.has(n)&&!assets.has(n))addVideo(n,'media/'+n+'.mp4','media/'+n+'.jpg')
 for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio(),url='media/'+n+'.m4a'
  audio.preload='auto';assets.set(n,{audio,length:20})
