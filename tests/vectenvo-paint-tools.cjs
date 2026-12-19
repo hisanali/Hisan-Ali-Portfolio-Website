@@ -105,6 +105,16 @@ const { chromium } = require('playwright'),
     await ink('#773399');
     await p.mouse.dblclick(...await at(150,220));
     assert.equal(await painted('#773399'),2);
+    await p.selectOption('[aria-label="Live Paint target"]','Both');
+    await ink('#ffd011');
+    await p.mouse.click(...await at(500,330));
+    assert.equal(await p.locator('#paper [data-edge][stroke="#ffd011"]').count(),1);
+    await p.mouse.click(...await at(150,220));
+    assert.equal(await painted('#ffd011'),1);
+    await key('Shift+l');
+    await p.mouse.click(...await at(500,330));
+    await p.click('#buildBar button:text-is("Same weight")');
+    assert.ok(await selected()>=1);
     assert.deepEqual(errors, []);
     console.log(
       'Connected and same-color selection, marquee, Shift edge, options, isolation, boundary creation and undo passed',

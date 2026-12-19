@@ -226,7 +226,7 @@ function trackBuild(e) {
 }
 buildView.onpointerdown = (e) => {
   if (e.button !== 0 || buildStroke) return;
-  if (paintGroup()) temporaryTarget(e.shiftKey && !e.altKey && !selectParts);
+  if (paintGroup()) targetAtPointer(e);
   if (!regions.length || e.metaKey || e.ctrlKey) {
     const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.parentNode === svg);
     if (hit) {
@@ -256,7 +256,7 @@ buildView.onpointerdown = (e) => {
 };
 buildView.onpointermove = (e) => {
   if (!buildStroke) {
-    temporaryTarget(e.shiftKey && !e.altKey && !selectParts);
+    targetAtPointer(e);
     buildView.dataset.mode = e.altKey ? 'Erase' : buildMode.value;
     showCursorSwatches(e);
   } else trackBuild(e);

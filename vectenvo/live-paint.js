@@ -517,7 +517,7 @@ function finishPaint(g, release) {
 }
 const paintTarget = document.createElement('select');
 paintTarget.setAttribute('aria-label', 'Live Paint target');
-for (const name of ['Faces', 'Edges']) paintTarget.add(new Option(name, name));
+for (const name of ['Faces', 'Edges', 'Both']) paintTarget.add(new Option(name, name));
 buildBar.insertBefore(paintTarget, buildInk);
 const edgeWidth = document.createElement('input');
 edgeWidth.type = 'number';
@@ -533,6 +533,23 @@ paintTarget.onchange = () => {
   paintTarget.blur();
   syncBuilder();
 };
+function targetAtPointer(e) {
+  let edges = false;
+  if (paintTarget.value === 'Both' && paintGroup()) {
+    if (selectParts && partSelection.size && e.type === 'pointermove') return;
+    const group = paintGroup();
+    const pt = new DOMPoint(e.clientX,e.clientY).matrixTransform(group.getScreenCTM().inverse());
+    const {a,b} = group.getScreenCTM();
+    const radius = 5 / Math.hypot(a,b);
+    const map = liveMap(group);
+    if (!map.edgeLookup) map.edgeLookup = paintIndex(map.edges,item=>item.shape.bounds);
+    const box = new VectorCore.Rectangle(pt.x-radius,pt.y-radius,2*radius,2*radius);
+    edges = map.edgeLookup(box).some(({item})=>
+      item.shape.getNearestPoint([pt.x,pt.y]).getDistance([pt.x,pt.y])<=radius);
+    if (selectParts && partSelection.size && e.shiftKey) edges = edgeMode();
+  }
+  temporaryTarget(edges !== (e.shiftKey && !e.altKey && !selectParts));
+}
 function edgeMode() {
   return !!paintGroup() && (paintTarget.value === 'Edges') !== invertedTarget;
 }
@@ -656,7 +673,7 @@ function startLive(g, target) {
 
 // Live Paint Selection is transient. Keep its highlights out of SVG history.
 const partSelection = new Set();
-let partMode,
+let samePaint, sameWeight, partMode,
   applyParts,
   selectParts = false;
 function initParts() {
@@ -667,6 +684,17 @@ function initParts() {
   });
   applyParts = btn('Apply color', () => colorParts(false));
 
+  function match(attr) {
+    const first=partSelection.values().next().value;
+    if (!first) return;
+    const key=n=>attr==='stroke-width'?Number(n.getAttribute(attr)):n.getAttribute(attr);
+    for (const {node} of regions) if(key(node)===key(first)) partSelection.add(node);
+    markParts();
+  }
+  samePaint=btn('Same color',()=>match(edgeMode()?'stroke':'fill'));
+  sameWeight=btn('Same weight',()=>match('stroke-width'));
+  buildBar.insertBefore(samePaint, $('inks'));
+  buildBar.insertBefore(sameWeight, $('inks'));
   buildBar.insertBefore(partMode, paintTarget);
   buildBar.insertBefore(applyParts, $('inks'));
 }
@@ -675,6 +703,7 @@ function markParts() {
     buildView.children[i]?.classList.toggle('paintSelected', partSelection.has(node)),
   );
   applyParts.disabled = !partSelection.size;
+  samePaint.disabled = sameWeight.disabled = !partSelection.size;
   if (selectParts && tool === 'builder' && paintGroup())
     $('hint').textContent =
       partSelection.size +
@@ -688,7 +717,8 @@ function selectionMode() {
     selectParts = false;
   }
   partMode.hidden = !live;
-  applyParts.hidden = !live || !selectParts;
+  applyParts.hidden = samePaint.hidden = !live || !selectParts;
+  sameWeight.hidden = !live || !selectParts || !edgeMode();
   partMode.setAttribute('aria-pressed', String(selectParts));
   if (partSelection.size) {
     const nodes = new Set(regions.map((r) => r.node));
@@ -815,7 +845,7 @@ function sampleLive(e) {
 let invertedTarget = false,
   lastPartClick;
 function temporaryTarget(on) {
-  const next = !!(on && paintGroup() && !selectParts && tool === 'builder');
+  const next = !!(on && paintGroup() && (!selectParts || paintTarget.value === 'Both') && tool === 'builder');
   if (invertedTarget === next || buildStroke) return;
   invertedTarget = next;
   paintTarget.title = next ? 'Shift · temporary ' + (edgeMode() ? 'edges' : 'faces') : 'Live Paint target';
