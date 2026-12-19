@@ -28,10 +28,8 @@ async function mixOffline(frames,cancelled,preCeiling=false,first=0,length=Math.
   const m={...neutralMix,...clip.mixFX}
   let last=source
   function link(node){last.connect(node);last=node;return node}
-  for(const [type,freq,gain] of [['highpass',m.hp,0],['lowshelf',120,m.low],['peaking',1000,m.mid],['highshelf',6000,m.high]]){
-   const f=link(context.createBiquadFilter());f.type=type;f.frequency.value=freq;f.gain.value=gain
-   if(type==='highpass')f.Q.value=0
-  }
+  const hp=link(context.createBiquadFilter());hp.type='highpass';hp.frequency.value=m.hp;hp.Q.value=0
+  applyEq(Object.fromEntries(eqBands(m).map(([k])=>[k,link(context.createBiquadFilter())])),m)
   const comp=link(context.createDynamicsCompressor())
   comp.threshold.value=m.threshold;comp.ratio.value=m.ratio;comp.knee.value=6;comp.attack.value=.005;comp.release.value=.18
   for(const f of [clip.inFade,clip.outFade]){

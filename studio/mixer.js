@@ -1,6 +1,7 @@
 'use strict'
 const controls={
- low:['Low · 120 Hz',-15,15,0,'dB'],mid:['Mid · 1 kHz',-15,15,0,'dB'],high:['High · 6 kHz',-15,15,0,'dB'],
+ lowHz:['Low Hz',20,500,120,' Hz'],midHz:['Mid Hz',100,10000,1000,' Hz'],highHz:['High Hz',2000,20000,6000,' Hz'],midQ:['Mid Q',.1,12,1,''],eqBypass:['Bypass',0,1,0,''],
+ low:['Low gain',-15,15,0,'dB'],mid:['Mid gain',-15,15,0,'dB'],high:['High gain',-15,15,0,'dB'],
  hp:['Low cut',0,250,0,'Hz'],gate:['Noise gate',-80,-20,-80,'dB'],
  threshold:['Threshold',-60,0,-18,'dB'],ratio:['Ratio',1,12,1,':1'],
  fadeIn:['Fade in',0,10,0,'s'],fadeOut:['Fade out',0,10,0,'s'],
@@ -13,7 +14,7 @@ function checkMix(d){
   if(c.beats!==undefined&&(!c.beats||!Number.isFinite(c.beats.bpm)||c.beats.bpm<40||c.beats.bpm>240||!Number.isFinite(c.beats.anchor)||Math.abs(c.beats.anchor)>1e7))throw Error("Invalid beat grid")
   if(c.level<0||c.level>100||otherSound(d,t,c.file))throw Error('Invalid soundtrack')
   if(c.mixFX!==undefined)for(const [k,v] of Object.entries(c.mixFX)){
-   if(!Object.hasOwn(controls,k)||!Number.isFinite(v)||v<controls[k][1]||v>controls[k][2])throw Error('Invalid audio settings')
+   if((k==='eqBypass'&&v!==0&&v!==1)||!Object.hasOwn(controls,k)||!Number.isFinite(v)||v<controls[k][1]||v>controls[k][2])throw Error('Invalid audio settings')
   }
  }
 }
@@ -21,10 +22,10 @@ function mixerPanel(c){
  const values={...neutralMix,...c.mixFX}
  const row=k=>{
   const [label,min,max,,unit]=controls[k]
-  return '<label><span>'+label+'</span><input type="range" aria-label="'+label+'" data-audio="'+k+'" min="'+min+'" max="'+max+'" step="'+(k.startsWith('fade')?.1:1)+'" value="'+values[k]+'"><output>'+mixLabel(k,values[k])+'</output></label>'
+  return '<label><span>'+label+'</span><input type="range" aria-label="'+label+'" data-audio="'+k+'" min="'+min+'" max="'+max+'" step="'+(k.startsWith('fade')||k==='midQ'?.1:1)+'" value="'+values[k]+'"><output>'+mixLabel(k,values[k])+'</output></label>'
  }
  const section=(heading,keys,note='')=>'<div class="group mixgroup"><b>'+heading+'</b>'+keys.map(row).join('')+(note?'<p>'+note+'</p>':'')+'</div>'
- return '<div class="group"><b>Dialogue</b><div class="row"><select aria-label="Voice processing" id="voicePreset"><option value="">Apply preset…</option><option>Interview</option><option>Outdoor voice</option><option>Soft narration</option><option>Reset dialogue</option></select></div></div>'+section('Fades' ,['fadeIn','fadeOut'])+section('Equalizer',['low','mid','high'])+
+ return '<div class="group"><b>Dialogue</b><div class="row"><select aria-label="Voice processing" id="voicePreset"><option value="">Apply preset…</option><option>Interview</option><option>Outdoor voice</option><option>Soft narration</option><option>Reset dialogue</option></select></div></div>'+section('Fades' ,['fadeIn','fadeOut'])+'<div class="group mixgroup"><div class="row"><b>Parametric EQ</b><i class="grow"></i><button class="mini" id="eqBypass">Bypass</button><button class="mini" id="eqReset">Reset</button></div><canvas id="eqGraph" width="480" height="212" style="width:100%;height:auto;touch-action:none;cursor:crosshair" aria-label="EQ response. Drag points or use sliders below."></canvas>'+['lowHz','low','midHz','mid','midQ','highHz','high'].map(row).join('')+'</div>'+
  section('Clean up',['hp','gate'],'The gate reduces quiet gaps. Set it below the softest words.')+
  section('Compressor',['threshold','ratio'])+section('Auto ducking',['duck','trigger'],'Lower this track while '+(lane==='a'?'A2':'A1')+' exceeds the trigger. Set this on music.')
 }
@@ -33,12 +34,13 @@ function mixLabel(k,v){
  return v+controls[k][4]
 }
 function bindMixer(root,c){
+ const redrawEq=bindEq(root,c)
  const preset=root.querySelector('#voicePreset')
  preset.disabled=!!doc.locked[lane]
  preset.onchange=()=>{
   if(!preset.value||delivering||recording||doc.locked[lane]||selected()!==c)return
   const [hp,gate,low,mid,high,threshold,ratio]=[[80,-54,-2,2,1,-21,3],[125,-45,-4,3,0,-24,4],[65,-62,1,1,2,-25,2],[0,-80,0,0,0,-18,1]][preset.selectedIndex-1]
-  mark();c.mixFX={...c.mixFX,hp,gate,low,mid,high,threshold,ratio};draw()
+  mark();c.mixFX={...c.mixFX,lowHz:120,midHz:1000,highHz:6000,midQ:1,eqBypass:0,hp,gate,low,mid,high,threshold,ratio};draw()
  }
  for(const input of root.querySelectorAll('[data-audio]')){
   input.disabled=!!doc.locked[lane]
@@ -49,7 +51,7 @@ function bindMixer(root,c){
    const k=input.dataset.audio,v=+input.value
    c.mixFX={...c.mixFX,[k]:v}
    input.nextElementSibling.textContent=mixLabel(k,v)
-   sync()
+   redrawEq();sync()
   }
   input.onchange=input.onblur=()=>editing=false
  }
@@ -93,7 +95,7 @@ function mixSound(force,plan){
   }
   if(!audible(t)||!audible(strip(t).route))continue
   const m={...neutralMix,...c.mixFX}
-  for(const k of ['low','mid','high'])if(r[k].gain.value!==m[k])r[k].gain.value=m[k]
+  applyEq(r,m)
   r.hp.frequency.value=m.hp;r.comp.threshold.value=m.threshold;r.comp.ratio.value=m.ratio
   const f=fadeGain(c,time,m)*overlapGain(c,time)*c.level/100
   const db=readDb(r.input,r.samples)
@@ -177,4 +179,87 @@ async function voiceTake(){
   },200)
   keep.onclick=()=>{save=true;dialog.close()}
  }catch{cleanup();if(state.isConnected){state.textContent='Microphone unavailable. Check browser permissions.';discard.textContent='Close'}}
+}
+
+// Same filter definitions for monitoring, frequency response and offline mixdown.
+function eqBands(m){
+ return [['low','lowshelf',m.lowHz,m.low,1],['mid','peaking',m.midHz,m.mid,m.midQ],['high','highshelf',m.highHz,m.high,1]]
+}
+function applyEq(nodes,m){
+ for(const [key,type,hz,gain,q] of eqBands(m)){
+  const f=nodes[key]
+  if(f.type!==type)f.type=type
+  f.frequency.value=hz
+  f.gain.value=m.eqBypass?0:gain
+  f.Q.value=q
+ }
+}
+function bindEq(root,c){
+ const canvas=root.querySelector('#eqGraph'),g=canvas.getContext('2d')
+ const context=ac||new OfflineAudioContext(1,1,48000)
+ const nodes=Object.fromEntries(eqBands(neutralMix).map(([k])=>[k,context.createBiquadFilter()]))
+ const x=f=>16+448*Math.log10(f/20)/3,y=v=>91-v*4.5
+ const freq=Float32Array.from({length:449},(_,i)=>20*1000**(i/448))
+ const mag=new Float32Array(449),phase=new Float32Array(449)
+ const bypass=root.querySelector('#eqBypass'),reset=root.querySelector('#eqReset')
+ const locked=()=>doc.locked[lane]||delivering||recording||selected()!==c
+ let moving=null
+ function render(){
+  const m={...neutralMix,...c.mixFX}
+  bypass.disabled=reset.disabled=!!locked()
+  bypass.setAttribute('aria-pressed',!!m.eqBypass)
+  bypass.style.color=m.eqBypass?'#ffba64':''
+  g.fillStyle='#101114';g.fillRect(0,0,480,212)
+  g.font='15px sans-serif';g.textAlign='center'
+  g.fillStyle='#aeb4bd'
+  for(const hz of [20,100,500,2000,10000,20000]){
+   g.fillText(hz>=1000?hz/1000+'k':hz,x(hz),205)
+   g.fillStyle='#303237';g.fillRect(x(hz),0,1,181);g.fillStyle='#aeb4bd'
+  }
+  for(const db of [-15,-10,-5,0,5,10,15]){
+   g.fillStyle=db?'#292d31':'#676b70';g.fillRect(0,y(db),480,1)
+  }
+  applyEq(nodes,m)
+  const db=new Float32Array(449)
+  for(const f of Object.values(nodes)){
+   f.getFrequencyResponse(freq,mag,phase)
+   for(let i=0;i<db.length;i++)db[i]+=20*Math.log10(mag[i]||1)
+  }
+  g.beginPath();db.forEach((v,i)=>g.lineTo(i+16,y(v)))
+  g.strokeStyle=m.eqBypass?'#aaa':'#50baff';g.lineWidth=3;g.stroke()
+  for(const [key,,hz,gain] of eqBands(m)){
+   g.beginPath();g.arc(x(hz),y(gain),10,0,Math.PI*2)
+   g.fillStyle=m.eqBypass?'#555':'#176dc9';g.fill();g.strokeStyle='#ddd';g.lineWidth=2;g.stroke()
+  }
+ }
+ function update(diff){
+  Object.assign(c.mixFX??={},diff)
+  for(const [key,v] of Object.entries(diff)){
+   const input=root.querySelector('[data-audio="'+key+'"]')
+   if(input){input.value=v;input.nextElementSibling.textContent=mixLabel(key,v)}
+  }
+  render();sync()
+ }
+ bypass.onclick=()=>{if(!locked()){mark();update({eqBypass:c.mixFX?.eqBypass?0:1})}}
+ reset.onclick=()=>{if(!locked()){mark();update(Object.fromEntries(['eqBypass','midQ','low','mid','high','lowHz','midHz','highHz'].map(k=>[k,neutralMix[k]])))}}
+ function point(e){
+  const r=canvas.getBoundingClientRect()
+  return [(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*212/r.height]
+ }
+ canvas.onpointerdown=e=>{
+  if(locked()||moving||e.button!==0)return
+  const [a,b]=point(e),m={...neutralMix,...c.mixFX}
+  const dist=t=>Math.hypot(a-x(t[2]),b-y(t[3]))
+  const band=eqBands(m).sort((u,v)=>dist(u)-dist(v))[0]
+  if(dist(band)>27)return
+  canvas.setPointerCapture(e.pointerId);moving={id:e.pointerId,key:band[0]}
+ }
+ canvas.onpointermove=e=>{
+  if(!moving||moving.id!==e.pointerId||locked())return
+  if(!moving.changed){mark();moving.changed=true}
+  const [a,b]=point(e),key=moving.key,hz=key+'Hz'
+  update({[hz]:clamp(Math.round(20*1000**((a-16)/448)),controls[hz][1],controls[hz][2]),[key]:clamp(Math.round((91-b)/4.5),-15,15)})
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(moving?.id===e.pointerId)moving=null}
+ render();return render
 }
