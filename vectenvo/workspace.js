@@ -41,6 +41,7 @@ const paths = {
   layers: 'M2 8L12 3L22 8L12 13Z M2 12L12 17L22 12M2 16L12 21L22 16',
   properties: 'M3 6H8M12 6H21M3 12H15M19 12H21M3 18H6M10 18H21M9 4V8M17 10V14M8 16V20',
   artboards: 'M6 2V18H22M2 6H18V22M9 9H15V15H9Z',
+  links: 'M9 15L15 9M8 10L5 13A5 5 0 0 0 12 20L15 17M16 14L19 11A5 5 0 0 0 12 4L9 7',
   history: 'M3 12A9 9 0 1 1 6 19M3 5V12H9M12 6V12L16 15',
   colors: 'M12 3A9 9 0 1 0 12 21Q15 21 14 18Q12 14 18 14Q23 14 20 8Q18 3 12 3ZM8 9H9M12 7H13M16 9H17M6 13H7',
   grid: 'M3 3H21V21H3ZM9 3V21M15 3V21M3 9H21M3 15H21',
@@ -392,7 +393,7 @@ function home() {
 }
 $('home').onclick = home;
 $('new').onclick = () => openDoc();
-const panelNames = ['properties', 'layers', 'artboards', 'history'];
+const panelNames = ['properties', 'layers', 'artboards', 'history', 'links'];
 const floats = new Map();
 let panel = 'properties',
   order = [...panelNames];
@@ -662,6 +663,7 @@ const commands = {
     ['New Document…', () => boardDialog(true), null, '⌘N'],
     ['Document Setup…', () => boardDialog(false)],
     ['Open Sample…', home],
+    ['Place Linked Image…',()=>chooseLinked()],
     ['Place Image…',()=>$('traceFile').click()],
     ['Close Document', () => closeDoc(current)],
     ...exportsList,
@@ -1012,6 +1014,7 @@ function syncWorkspace() {
   repeatControls();
   deformControls();
   traceControls();
+  renderLinks();
   hierarchyControls();
   typeControls();
   $('captureBrush').hidden=!(picked.length===1 && ['path','rect','ellipse','circle','polygon'].includes(selected?.localName) &&

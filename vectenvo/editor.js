@@ -497,7 +497,7 @@ function download(url, ext) {
 function exportArt(bitmap, all = false) {
   if (!svg) return;
   const region = all ? extent() : board();
-  const content = serializeScene(region),
+  const content = serializeScene(region,true),
     url = URL.createObjectURL(new Blob([content], { type: 'image/svg+xml' }));
   if (!bitmap) {
     download(url, 'svg');

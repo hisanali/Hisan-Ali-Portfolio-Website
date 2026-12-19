@@ -21,9 +21,12 @@ function extent() {
     h: Math.max(...list.map((b) => b.y + b.h)) - y,
   };
 }
-function serializeScene(r) {
+function serializeScene(r, exporting=false) {
   const copy = svg.cloneNode(true);
   attrs(copy, { width: r.w, height: r.h, viewBox: [r.x, r.y, r.w, r.h].join(' ') });
+  if(exporting)for(const n of copy.querySelectorAll('image[data-file-name]')){
+    for(const key of ['original','crop','linked','fileName','modified','pixels'])delete n.dataset[key];
+  }
   copy.querySelectorAll('[data-isolated]').forEach((n) => n.removeAttribute('data-isolated'));
   copy.querySelectorAll('[data-selected]').forEach((n) => n.removeAttribute('data-selected'));
   return new XMLSerializer().serializeToString(copy);

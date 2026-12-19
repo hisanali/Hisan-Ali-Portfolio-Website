@@ -1470,3 +1470,14 @@ body.building #paper [data-selected] {
 .traceStudio svg{width:100%;height:min(300px,36vh);background:white;border-radius:4px}
 .traceStudio .gradModes button{flex:auto}
 .traceStudio output{color:#c9cbd1}
+#panels button{font-size:11px;padding-inline:4px}
+.linkActions,#imageActions:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}
+.linkItem{border-top:1px solid #383838;padding:7px}
+.linkItem.current{background:#365375}
+#links .linkItem>button{display:flex;align-items:center;text-align:left;gap:8px;background:none;width:100%;height:auto;overflow-wrap:anywhere}
+.linkItem img{width:44px;height:40px;object-fit:contain;background:#aaa}
+.linkItem small{display:block;margin-top:5px;color:#ddd}
+#modal:has(.cropStudio){width:min(560px,95vw);max-height:94vh;overflow:auto}
+.cropStudio{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.cropStudio canvas{max-width:100%;max-height:50vh;justify-self:center;touch-action:none;cursor:crosshair}
+.cropStudio .gradModes button{flex:auto}

@@ -2,24 +2,6 @@
 function traceControls(){
  $('traceEdit').hidden=!(picked.length===1&&selected?.localName==='image'&&!layerBlocked(selected));
 }
-$('traceFile').onchange=async e=>{
- const file=e.target.files[0],doc=svg;e.target.value='';
- if(!file)return;
- try{
-  if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Choose a PNG, JPEG or WebP image.');
-  const url=await new Promise((resolve,reject)=>{
-   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
-  });
-  const img=new Image();img.src=url;await img.decode();
-  if(svg!==doc)return;
-  setTool('select');
-  const before=snapshot(),b=board(),k=Math.min(b.w*.85/img.width,b.h*.85/img.height,1);
-  const n=document.createElementNS(ns,'image');
-  attrs(n,{x:b.x+(b.w-img.width*k)/2,y:b.y+(b.h-img.height*k)/2,width:img.width*k,height:img.height*k});
-  n.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',url);
-  appendToLayer(n);select(n);remember(before);showPanel('properties');
- }catch(error){$('hint').textContent=error.message||'Unable to read image.'}
-};
 $('traceEdit').onclick=openTrace;
 async function openTrace(){
  const source=selected,img=new Image();
