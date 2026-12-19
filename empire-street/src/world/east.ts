@@ -92,6 +92,7 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     for(let i=0;i<9;i++){
       const a=.19+i*.135;
       const xx=811+side*Math.sin(a)*26,zz=-46+Math.cos(a)*24;
+      if(xx>801.4&&xx<806.6)continue; // Keep the fishing deck clear.
       b.sphere(.55,0x968b78,xx,-.06,zz,{sy:.6,seg:7,rings:4});
       for(let k=-1;k<=1;k++)b.cyl(.025,.07,.64+.2*Math.sin(i+k),0x719148,xx+k*.21,-.1,zz+.46,{seg:5});
     }

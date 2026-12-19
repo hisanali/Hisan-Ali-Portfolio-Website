@@ -236,7 +236,7 @@ export class Actor {
       pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
-      pose.lap = this.restSpot?.kind === 'lake' || !!this.cabin || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living' || !!this.trainExit || this.restSpot?.kind === 'toilet';
+      pose.lap = this.restSpot?.kind === 'fishing' || this.restSpot?.kind === 'lake' || !!this.cabin || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living' || !!this.trainExit || this.restSpot?.kind === 'toilet';
       pose.row = this.boatExit ? this.rowPull : undefined;
       pose.rowSide = this.boatSide;
       pose.hop = this.hop;

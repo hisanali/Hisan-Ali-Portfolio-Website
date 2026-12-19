@@ -68,6 +68,36 @@ try {
     await page.waitForFunction(()=>!window.__es.player.restSpot && Math.abs(window.__es.player.z+19.16)<.1);
   }
   console.log('PASS shared cruise and return to pier');
+  for(const [i,page] of players.entries()){
+    await page.evaluate(i=>{
+      const g=window.__es;
+      g.room.airportSeconds=()=>1;
+      Object.assign(g.player,{x:803.05+i*1.9,z:-21});
+      g.stage.snapTo(g.player.x,g.player.z);
+    },i);
+  }
+  for(const page of players){
+    await page.waitForFunction(()=>window.__es.room.friends.some(f=>Math.abs(f.x-804)<1.1));
+    await page.getByRole('button',{name:'Fish together'}).click();
+    await page.waitForFunction(()=>window.__es.player.restSpot?.kind==='fishing');
+    assert.ok(await page.getByRole('button',{name:/Watch the float/}).isDisabled());
+  }
+  for(const page of players){
+    await page.evaluate(()=>{
+      const g=window.__es;
+      const biteTime=g.player.restSpot.id==='angler-west'?6:3;
+      g.room.airportSeconds=()=>biteTime;
+    });
+    await page.getByRole('button',{name:'Reel in!'}).click();
+    await page.getByRole('button',{name:/Caught 1/}).waitFor();
+    assert.ok(await page.getByRole('button',{name:/Caught 1/}).isDisabled());
+  }
+  if(process.env.ES_SHOTS)await host.screenshot({path:process.env.ES_SHOTS+'/anglers.jpg'});
+  for(const page of players){
+    await page.getByRole('button',{name:'Stop fishing'}).click();
+    await page.waitForFunction(()=>!window.__es.player.restSpot);
+  }
+  console.log('PASS shared fishing, separate catches and one catch per bite');
   assert.deepEqual(errors, []);
   console.log('PASS two players can sit side by side at Willow Lake and leave independently');
 } finally {
