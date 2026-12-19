@@ -194,7 +194,12 @@ function initCanvas() {
     lastH = desk.clientHeight;
   new ResizeObserver(() => {
     if (!svg) return;
-    if (camera.fit) fitBoards(camera.fit === 'all');
+    // Late page chrome must not move a point out from under the pointer.
+    if (pathState || activeEdit() || strokeGesture || selectionDrag || drag || $('inlineText')) {
+      paintView();
+      drawNodes();
+      drawHandles();
+    } else if (camera.fit) fitBoards(camera.fit === 'all');
     else pan((desk.clientWidth - lastW) / 2, (desk.clientHeight - lastH) / 2);
     lastW = desk.clientWidth;
     lastH = desk.clientHeight;

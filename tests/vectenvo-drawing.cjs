@@ -39,7 +39,14 @@ const { chromium } = require('playwright'),
     await press('Enter');
     await press('a');
     assert.equal(await points.count(), 3);
+    // Simulate privacy controls taking space after the curve is drawn.
+    const resize = (height) => p.locator('#desk').evaluate(async (desk, h) => {
+      desk.style.height = h;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, height);
+    await resize('480px');
     await m.click(480, 280);
+    await resize('');
     assert.equal(await handles.count(), 2);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS });
     const orig = await data();
