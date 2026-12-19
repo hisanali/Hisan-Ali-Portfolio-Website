@@ -1,6 +1,6 @@
 // What this build calls itself. BUILD goes up by one with every release, so two builds can be
 // compared without reading the version name.
 
-export const VERSION = '0.32';
-export const BUILD = 125;
+export const VERSION = '0.33';
+export const BUILD = 126;
 export const RELEASED = '20 December 2026';

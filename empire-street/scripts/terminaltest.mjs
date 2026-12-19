@@ -1,0 +1,55 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const {webkit}=createRequire(import.meta.url)('playwright');
+const browser=await webkit.launch();
+try{
+  const p=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  p.setDefaultTimeout(10000);
+  await p.goto(new URL('?floors=flats',process.env.ES_URL||'http://localhost:5183/').href);
+  await p.waitForFunction(()=>window.__es);
+  async function travel(name){
+    await p.click('[data-open=map]');
+    await p.fill('.atlas-search input',name);
+    await p.keyboard.press('Enter');
+    await p.click('.place-info .buy');
+  }
+  await travel('Terminal 2');
+  await p.evaluate(()=>{
+    const g=window.__es;
+    for(const obj of [g.international,g.flight]){
+      const update=obj.update.bind(obj);
+      obj.update=(_,dt)=>update(window.testTime,dt);
+    }
+    window.testTime=12;
+  });
+  const board=p.getByText('Board free',{exact:true});
+  await board.waitFor({state:'hidden'});
+  const phase=state=>p.waitForFunction(s=>window.__es.flight.phase===s,state);
+  for(const [i,name] of ['Singapore','Malé','Dubai'].entries()){
+    const depart=i*72+(i===1?40:32);
+    await p.evaluate(t=>window.testTime=t,depart-4);
+    await board.click();
+    await phase('international');
+    await p.evaluate(t=>window.testTime=t,depart+23.5);
+    await phase('landing');
+    await p.evaluate(()=>window.__es.flight.clock=7.19);
+    await phase('there');
+    assert.deepEqual(await p.evaluate(()=>{
+      const g=window.__es;
+      return [g.flight.destination,g.player.aboard,!!g.save.flags['@stamp:'+g.flight.destination]];
+    }),[name,false,false]);
+    await p.getByText('Fly home',{exact:true}).click();
+    await phase('leaving');
+    await p.evaluate(()=>window.__es.flight.clock=7.5);
+    await phase('none');
+    assert.deepEqual(await p.evaluate(()=>{
+      const {x,z,aboard}=window.__es.player;
+      return [x,z,aboard];
+    }),[579,-4,false]);
+    console.log(name,'round trip passed');
+  }
+  assert.deepEqual(errors,[]);
+}finally{await browser.close()}

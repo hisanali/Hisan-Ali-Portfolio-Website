@@ -1,3 +1,4 @@
+import { aircraft } from './international';
 import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
 import { AIRLINER, SKYLINE_DOCK, skylineFlight } from '../config/airfield';
@@ -30,6 +31,10 @@ const LOOKS: Record<string, Look> = {
   'Cedar Harbour': { sand: 0xd6cdbb, grass: 0x5f9a5c, sea: 0x3b83b8, shallows: 0x7fb7d6, roof: 0x9a3f35, wall: 0xe9eef0, plants: 'pine', tag: ['#7a2f28', '#fdf3e2'] },
 };
 export const DESTINATIONS = Object.keys(LOOKS);
+// T2 stopovers share the island terminal layout and stay outside the holiday rewards.
+LOOKS.Singapore = {...LOOKS['Juniper Isle'], grass:0x529266, roof:0x216b72, plants:'palm'};
+LOOKS['Malé'] = {...LOOKS['Seabrook Bay'], sea:0x159ca9, shallows:0x76e3db, roof:0x995843};
+LOOKS.Dubai = {...LOOKS['Seabrook Bay'], grass:0xcbb784, roof:0xbf923e, wall:0xffecd5};
 
 /** Everything standing on the island that a person walks round, in island coordinates. */
 const SOLIDS: [number, number, number, number][] = [
@@ -198,7 +203,7 @@ function shadeOf(colour: number) {
   return c.getHex();
 }
 
-type Phase = 'none' | 'seated' | 'out' | 'landing' | 'there' | 'leaving';
+type Phase = 'international' | 'none' | 'seated' | 'out' | 'landing' | 'there' | 'leaving';
 
 export class HolidayFlight {
   phase: Phase = 'none';
@@ -230,13 +235,34 @@ export class HolidayFlight {
     layer.append(this.panel, this.veil);
   }
   /** In a seat: the camera follows the aircraft and the player cannot walk. */
-  get riding() { return this.phase === 'seated' || this.phase === 'out' || this.phase === 'landing' || this.phase === 'leaving'; }
+  private stairOffset=0;
+  private route?: {index:number; takeoff:number};
+  private get standX(){
+    return this.route?.index===1 ? DOOR.x-4.5 : this.route?.index===2 ? DOOR.x-3.5 : STAND.x;
+  }
+  boardInternational(){
+    const g=this.game, route=g.international.boarding(this.seconds);
+    if(!route||this.away||this.fading)return false;
+    this.route=route;
+    this.destination=route.destination;
+    this.phase='international';
+    const p=g.player;
+    p.aboard=true;
+    p.sitting=false;
+    p.vx=p.vz=0;
+    this.focus.copy(g.international.focus);
+    g.relocated(this.focus.x,this.focus.z);
+    g.audio.tap();
+    return true;
+  }
+  get riding() { return this.phase==='international' || this.phase === 'seated' || this.phase === 'out' || this.phase === 'landing' || this.phase === 'leaving'; }
   get away() { return this.phase !== 'none'; }
   /** Whether the player stands on the island. */
   get ashore() { return this.phase === 'there'; }
   /** The gate at home, where the game reopens if it is closed mid-holiday. */
   exit() { return this.away ? this.gate() : undefined; }
   private gate() {
+    if(this.route)return {x:579,z:-4};
     const dep = this.site.def.departures!;
     return { x: this.site.x0 + dep.door[0], z: dep.door[1] + 1.25 };
   }
@@ -280,7 +306,10 @@ export class HolidayFlight {
     const g = this.game, p = g.player;
     this.seconds = seconds;
     const flight = skylineFlight(seconds), t = flight.t, f = g.airport.frame;
-    if (this.phase === 'seated' || this.phase === 'out') {
+    if(this.phase==='international' && this.route){
+      if(seconds>=this.route.takeoff+23)this.fade(()=>this.land());
+      else this.focus.copy(g.international.focus);
+    } else if (this.phase === 'seated' || this.phase === 'out') {
       this.focus.set(this.site.x0 + f.x, f.y + 1.2, f.z);
       if (this.phase === 'seated' && t < this.lastT) this.phase = 'out';
       if (this.phase === 'out' && t >= CLIMB_OUT && t < 30) this.fade(() => this.land());
@@ -292,29 +321,29 @@ export class HolidayFlight {
       // Constant approach speed through the flare, then brake on the runway.
       const t=Math.min(1,u/.54), roll=Math.max(0,(u-.54)/.46);
       const air=1-t;
-      const x=STAND.x-42*(1-roll)**2-42*2*.54/.46*air;
+      const x=this.standX-42*(1-roll)**2-42*2*.54/.46*air;
       const pitch=.026+.043*smooth(t,.68,1)-.069*smooth(roll,0,.32);
       this.placeJet(x,11*air*(1-smooth(t,.74,1)*.76)+1.66*pitch,pitch);
       this.animateJet?.(18+6*t+11*roll,g.stage.night);
-      if(this.stairs)this.stairs.position.z=6*(1-smooth(u,.86,1));
+      if(this.stairs)this.stairs.position.z=this.stairOffset+6*(1-smooth(u,.86,1));
       if(u>=1)this.disembark();
     } else if (this.phase === 'leaving') {
       this.clock+=dt;
       const u=Math.min(1,this.clock/LEAVING), run=Math.max(0,(u-.13)/.87);
       const pitch=.15*THREE.MathUtils.smoothstep(run,.52,.7);
-      this.placeJet(STAND.x+151*run*run,1.66*pitch+88*Math.max(0,run-.60)**2,pitch);
-      if(this.stairs)this.stairs.position.z=6*THREE.MathUtils.smoothstep(u,0,.13);
+      this.placeJet(this.standX+151*run*run,1.66*pitch+88*Math.max(0,run-.60)**2,pitch);
+      if(this.stairs)this.stairs.position.z=this.stairOffset+6*THREE.MathUtils.smoothstep(u,0,.13);
       this.animateJet?.(run<.6?run*22:13.2+(run-.6)*14,g.stage.night);
       if (u >= 0.94) this.fade(() => this.home());
     } else if (this.phase === 'there') {
       // The water's edge: an ellipse a little inside the sand.
       const dx = (p.x - ISLE.x) / ISLE.a, dz = (p.z - ISLE.z - 0.5) / ISLE.b, d = Math.hypot(dx, dz);
       if (d > 1) { p.x = ISLE.x + dx / d * ISLE.a; p.z = ISLE.z + 0.5 + dz / d * ISLE.b; }
-      if (Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > 140) this.phase = 'none';
+      if (Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > 140) this.leave();
     }
     this.lastT = t;
     if(this.isle){
-      this.isle.visible=this.away && this.phase!=='seated' && this.phase!=='out';
+      this.isle.visible=this.away && this.phase!=='international' && this.phase!=='seated' && this.phase!=='out';
       if(this.isle.visible){
         const inside=p.x>ISLE.x+3 && p.x<ISLE.x+21 && p.z>ISLE.z-.65 && p.z<ISLE.z+8;
         this.isle.getObjectByName('Terminal canopy')!.visible=this.phase!=='there'||!inside;
@@ -332,6 +361,10 @@ export class HolidayFlight {
     } else if (this.phase === 'there' && (this.atSteps() || this.atDepartureDesk())) label = 'Fly home';
     else if (this.phase === 'seated') note = `${flight.code} to ${this.destination} · doors close in ${Math.ceil(this.site.departureCountdown())}s`;
     else if (this.phase === 'out') note = `${flight.code} to ${this.destination} · ${t < 2 ? 'Doors closed' : t < 10 ? 'Taxiing out' : 'Taking off'}`;
+    else if(this.phase==='international' && this.route){
+      const left=Math.ceil(this.route.takeoff-seconds);
+      note=this.destination+' · '+(left>0?'Doors close in '+left+'s':left>-15?'Taxiing out':'Taking off');
+    }
     else if (this.phase === 'landing') note = `Landing at ${this.destination}`;
     else if (this.phase === 'leaving') note = 'Flying home';
     const hidden = (!label && !note) || !g.input.enabled;
@@ -345,7 +378,7 @@ export class HolidayFlight {
   }
   private placeJet(x: number, y: number, pitch: number) {
     if (!this.jet) return;
-    this.jet.position.set(x,y+.055+.09*AIRLINER.heightScale,STAND.z);
+    this.jet.position.set(x,y+.055+(this.route?.index ? 0 : .09*AIRLINER.heightScale),STAND.z);
     this.jet.rotation.set(0, 0, pitch);
     this.focus.set(ISLE.x + x + 4, y + 1.2, ISLE.z + STAND.z + 2);
   }
@@ -365,9 +398,22 @@ export class HolidayFlight {
       if (this.isle) { this.isle.removeFromParent(); disposeObject(this.isle); }
       this.isle = buildIsle(name);
       this.isle.name = name;
-      this.jet = planeMesh(this.site.def.theme.accent);
-      this.animateJet=fitAirliner(this.jet);
+      if(this.route){
+        const model=aircraft(this.route.index);
+        this.jet=model.jet;
+        this.animateJet=model.animate;
+      }else{
+        this.jet=planeMesh(this.site.def.theme.accent);
+        this.animateJet=fitAirliner(this.jet);
+      }
       this.stairs=this.isle.getObjectByName('Mobile stairs');
+      this.stairOffset=0;
+      if(this.route?.index && this.stairs){
+        this.stairs.scale.y=.64;
+        // Extend toward the narrower cabin, keeping the bottom step fixed.
+        this.stairs.scale.z=1+(DOOR.z-STAND.z-.84)/STEPS;
+        this.stairOffset=(DOOR.z+STEPS)*(1-this.stairs.scale.z);
+      }
       this.isle.add(this.jet);
       g.stage.scene.add(this.isle);
     }
@@ -376,18 +422,22 @@ export class HolidayFlight {
     p.y = 0;
     this.phase = 'landing';
     this.clock = 0;
-    this.placeJet(STAND.x-42-84*.54/.46,11.043,.026);
-    if(this.stairs)this.stairs.position.z=6;
+    this.placeJet(this.standX-42-84*.54/.46,11.043,.026);
+    if(this.stairs)this.stairs.position.z=this.stairOffset+6;
     g.relocated(this.focus.x, this.focus.z);
   }
   private disembark() {
     const g = this.game, p = g.player, key = '@stamp:' + this.destination;
-    this.placeJet(STAND.x, 0, 0);
-    if(this.stairs)this.stairs.position.z=0;
+    this.placeJet(this.standX, 0, 0);
+    if(this.stairs)this.stairs.position.z=this.stairOffset;
     p.aboard = false;
     p.rot = 0;
     this.phase = 'there';
     g.relocated(p.x, p.z);
+    if(this.route){
+      bus.emit('toast',{text:'Welcome to '+this.destination+' Airport',kind:'blue'});
+      return;
+    }
     const first = !g.save.flags[key];
     g.save.flags[key] = true;
     const stamps = DESTINATIONS.filter((d) => g.save.flags['@stamp:' + d]).length;
@@ -407,13 +457,14 @@ export class HolidayFlight {
     p.z = at.z;
     p.y = 0;
     p.rot = Math.PI;
+    this.route=undefined;
     this.phase = 'none';
     g.relocated(p.x, p.z);
     if (back) bus.emit('toast', { text: 'Welcome home to Skyline International.', kind: 'blue' });
   }
   /** The map takes the player straight home from the island. */
   leave() {
-    if (this.phase === 'there') this.phase = 'none';
+    if (this.phase === 'there') { this.phase = 'none'; this.route=undefined; }
   }
   dispose() {
     this.panel.remove();

@@ -22,7 +22,7 @@ export function internationalTime(seconds:number){
   const status=t<7?'Landing':t<21?'Taxiing in':t<32?'At stand':t<departure?'Delayed':t<departure+15?'Taxiing out':t<departure+24?'Departing':'Airborne';
   return {index,t,departure,status};
 }
-function aircraft(index:number){
+export function aircraft(index:number){
   const color=schedule[index][3],rotors:THREE.Mesh[]=[];
   if(index===0){
     const jet=planeMesh(color);
@@ -76,6 +76,7 @@ export class International {
   }));
   private panel=document.createElement('div');
   private status=document.createElement('span');
+  private boardButton=document.createElement('button');
   private watch=document.createElement('button');
   private board=document.createElement('canvas');
   private texture:THREE.CanvasTexture;
@@ -159,16 +160,28 @@ export class International {
     g.stage.scene.add(this.group);
     this.panel.className='airport-view';this.panel.hidden=true;
     this.watch.onclick=()=>{this.watching=!this.watching};
-    this.panel.append(this.status,this.watch);layer.append(this.panel);
+    this.boardButton.textContent='Board free';
+    this.boardButton.onclick=()=>{if(this.g.flight.boardInternational())this.watching=false};
+    this.panel.append(this.status,this.boardButton,this.watch);layer.append(this.panel);
+  }
+  private nearGate(){
+    const p=this.g.player;
+    return Math.abs(p.x-579)<6&&p.z<1&&p.z>-10&&!p.unavailable&&!p.cycling&&this.g.input.enabled;
+  }
+  boarding(seconds:number){
+    const {index,t,departure}=internationalTime(seconds);
+    if(!this.nearGate()||t<21||t>=departure)return;
+    return {index,destination:schedule[index][1],takeoff:seconds-t+departure};
   }
   update(seconds:number){
     const {player:p,stage}=this.g;
     this.group.visible=p.x>315&&p.z<120;
-    const near=Math.abs(p.x-579)<6&&p.z<1&&p.z>-10&&!p.unavailable&&!p.cycling&&this.g.input.enabled;
+    const near=this.nearGate();
     this.panel.hidden=!near;
     if(!near)this.watching=false;
     if(!this.group.visible)return;
     const {index,t,departure,status}=internationalTime(seconds);
+    if(near)this.boardButton.hidden=t<21||t>=departure;
     const label=schedule[index];
     const countdown=Math.ceil(departure-t);
     const line=label[0]+' · '+label[1]+' · '+status+(t>=21&&countdown>0?' '+countdown+'s':'');
