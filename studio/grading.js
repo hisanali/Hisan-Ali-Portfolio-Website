@@ -295,6 +295,8 @@ function grabShot(c,reference){
 }
 function matchPanel(page,c,grade,apply,disabled){
  page.innerHTML='<div class="row"><b>Shot match</b><i class="grow"></i><button class="mini" id="resetMatch">Reset</button></div><div id="matchStill" style="display:grid;place-items:center;background:#111;min-height:80px;margin:8px 0"></div><div class="gradeTabs"><button id="grabMatch" class="mini">Set reference</button><button id="useMatch" class="mini">Match shot</button></div><label class="gradeSlider"><span>Amount</span><input id="matchAmount" type="range" min="0" max="100"><output></output></label><label class="smooth" style="display:flex;justify-content:flex-start;gap:6px"><input type="checkbox" id="protectWarm"> Protect skin tones</label><p>Set a reference frame, then select another shot and match it. The reference lasts for this session. The correction saves with the clip.</p>'
+ page.insertAdjacentHTML('beforeend','<button class="mini" id="matchTrack">Match track…</button>')
+ page.querySelector('#matchTrack').onclick=()=>{if(!disabled())trackGradeDialog(c)}
  const q=s=>page.querySelector(s),range=q('#matchAmount'),protect=q('#protectWarm')
  function render(){
   const ref=q('#matchStill')
@@ -330,4 +332,107 @@ function matchPanel(page,c,grade,apply,disabled){
  range.oninput=()=>{if(!disabled()&&grade.match){grade.match.amount=+range.value;apply(!moving);moving=true}}
  range.onchange=range.onblur=()=>moving=false
  return render
+}
+
+function gradeMedian(values){
+ const a=values.slice().sort((x,y)=>x-y),i=Math.floor(a.length/2)
+ return (a[i]+a[a.length-1-i])/2
+}
+function medianChannels(samples){
+ return samples[0].map((channel,k)=>channel.map((_,i)=>gradeMedian(samples.map(x=>x[k][i]))))
+}
+function trackCorrection(stats,reference,method){
+ if(method==='reference')return shotTransform(stats,reference)
+ const luma=s=>.2126*s[0][0]+.7152*s[1][0]+.0722*s[2][0]
+ const target=clamp(luma(reference),94,154)
+ const shift=clamp(target-luma(stats),-42,42)
+ if(method==='exposure')return stats.map(()=>[1,shift])
+ // Restrained colour balance with cool shadows and warmer highlights.
+ return stats.map(([mean,spread],i)=>{
+  const contrast=clamp((reference[i][1]+24)/(spread+24),.9,1.15)
+  const balance=clamp(reference[i][0]-luma(reference)-mean+luma(stats),-16,16)
+  const slope=[.08,.02,-.06][i]
+  return [contrast+slope,shift+balance+mean*(1-contrast)-128*slope]
+ })
+}
+async function sampleGradeClip(clip,signal,keepMatch){
+ const asset=assets.get(clip.file)
+ if(clip.nest||!asset?.src||asset.offline)return null
+ const v=document.createElement('video'),sample=document.createElement('canvas')
+ sample.width=160;sample.height=Math.max(1,Math.round(160*canvas.height/canvas.width))
+ const w=sample.width,h=sample.height,g=sample.getContext('2d',{willReadFrequently:true})
+ const c={...clip,grade:{...(clip.grade||makeGrade())}}
+ if(!keepMatch)delete c.grade.match
+ const samples=[]
+ v.muted=true;v.playsInline=true;v.preload='auto'
+ try{
+  const ready=reelWait(v,'loadeddata',signal)
+  v.src=asset.src;await ready
+  if(!Number.isFinite(v.duration)||!v.duration)return null
+  for(const fraction of [.18,.5,.82]){
+   if(signal.aborted)return null
+   const elapsed=(clip.end-clip.start)*fraction
+   const raw=sourceAt(clip,elapsed)
+   const pos=retimed(clip)?clamp(raw,0,Math.max(0,v.duration-1/seqFPS())):raw%v.duration
+   if(Math.abs(v.currentTime-pos)>.00001){
+    const seeked=reelWait(v,'seeked',signal)
+    v.currentTime=pos;await seeked
+   }
+   g.clearRect(0,0,w,h)
+   sourcePicture(c,v,w,h,g,clip.start+elapsed)
+   if(Object.hasOwn(grades,c.look)){
+    g.save();g.globalAlpha=(c.mix??100)/100;g.filter=grades[c.look];g.drawImage(sample,0,0);g.restore()
+   }
+   applyGrade(c,w,h,g)
+   try{samples.push(shotStats(g.getImageData(0,0,w,h).data))}catch{continue}
+  }
+  return samples.length?medianChannels(samples):null
+ }finally{v.removeAttribute('src');v.load()}
+}
+function trackGradeDialog(anchor){
+ const project=doc,t=lane,clips=doc[t].slice()
+ if(recording||delivering||doc.locked[t]||!isVideo(t))return
+ stop()
+ popup('Match '+trackName(t),`<p>Analyze three frames per shot. Replaces Shot match settings on corrected clips. Other grade controls stay editable.</p>
+ <label>Method <select id="trackMethod"><option value="reference">Match selected shot</option><option value="exposure">Balance exposure</option><option value="cinema">Cinematic balance</option></select></label>
+ <p><label>Strength <input id="trackStrength" type="range" min="1" max="100" value="70"><output>70%</output></label></p>
+ <label><input type="checkbox" id="trackSkin"> Protect skin tones</label>
+ <p id="trackGradeNote" role="status"></p><div class="row"><button class="mini" id="trackCancel">Cancel</button><i class="grow"></i><button class="mini" id="trackApply">Analyze and apply</button></div>`)
+ const method=$('#trackMethod'),strength=$('#trackStrength'),skin=$('#trackSkin'),note=$('#trackGradeNote'),button=$('#trackApply')
+ const controller=new AbortController()
+ dialog.addEventListener('close',()=>controller.abort(),{once:true})
+ $('#trackCancel').onclick=()=>{controller.abort();dialog.close()}
+ strength.oninput=()=>strength.nextElementSibling.textContent=strength.value+'%'
+ method.onchange=()=>note.textContent=method.value==='reference'?'Reference stays unchanged: '+anchor.file:'Uses the track median. Skips nests, offline media and blank frames.'
+ method.onchange()
+ button.onclick=async()=>{
+  const kind=method.value,samples=new Map()
+  const valid=()=>!controller.signal.aborted&&note.isConnected&&dialog.open&&doc===project&&!doc.locked[t]&&!recording&&!delivering&&clips.length===doc[t]?.length&&clips.every((c,i)=>doc[t][i]===c)
+  if(!valid())return
+  button.disabled=method.disabled=strength.disabled=skin.disabled=true
+  try{
+   for(const [i,c] of clips.entries()){
+    note.textContent='Analyzing shot '+(i+1)+' of '+clips.length
+    const stats=await sampleGradeClip(c,controller.signal,kind==='reference'&&anchor===c).catch(()=>null)
+    if(!valid())return
+    if(stats)samples.set(c,stats)
+   }
+   if(!samples.size)throw Error('No readable shots with visible detail.')
+   const reference=kind==='reference'?samples.get(anchor):medianChannels([...samples.values()])
+   if(!reference)throw Error('Select a readable reference shot.')
+   if(kind==='reference')samples.delete(anchor)
+   if(!samples.size)throw Error('Choose another method or add a second readable shot.')
+   const updates=[]
+   for(const [clip,stats] of samples){
+    const match={rgb:trackCorrection(stats,reference,kind),amount:+strength.value,protect:skin.checked}
+    const grade={...(clip.grade||makeGrade()),match}
+    validateGrade(grade);updates.push({clip,grade})
+   }
+   mark()
+   for(const {clip,grade} of updates)clip.grade=grade
+   compareView='After';dialog.close();draw()
+   toast('Corrected '+updates.length+' of '+clips.length+' shots. Undo once to restore.')
+  }catch(e){note.textContent=e.message}
+  finally{button.disabled=method.disabled=strength.disabled=skin.disabled=false}
+ }
 }

@@ -57,12 +57,12 @@ function cubeTable(lut){
  }
  cubes.set(lut,table);return table
 }
-function applyGrade(c,w,h){
+function applyGrade(c,w,h,target=ctx){
  const g=c.grade||((matchCapture?.c===c)&&makeGrade())
  if(bypassColour)return
  const capture=matchCapture?.c===c?matchCapture:null
  if(!g){capture?.take();return}
- const im=ctx.getImageData(0,0,w,h),d=im.data
+ const im=target.getImageData(0,0,w,h),d=im.data
  const [master,...rgb]=g.curves.map(g.smooth?smoothCurve:curveTable)
  const tables=rgb.map((channel,k)=>{
   const t=new Uint8ClampedArray(512)
@@ -81,7 +81,7 @@ function applyGrade(c,w,h){
   const y=(54*d[i]+183*d[i+1]+19*d[i+2])>>8
   d[i]=r.t[d[i]+r.shift[y]];d[i+1]=bg.t[d[i+1]+bg.shift[y]];d[i+2]=b.t[d[i+2]+b.shift[y]]
  }
- if(picker?.c===c&&mode==="colour"&&!delivering&&!recording){ctx.putImageData(im,0,0);return}
+ if(picker?.c===c&&mode==="colour"&&!delivering&&!recording){target.putImageData(im,0,0);return}
  const matte=matteClip===c&&mode==='colour'&&!delivering&&!recording
  if(g.secondary)secondaryPixels(d,g.secondary,matte)
  if(!matte&&g.lut&&g.mix){
@@ -98,7 +98,7 @@ function applyGrade(c,w,h){
   }
  }
  if(!matte&&g.match&&(!capture||capture.reference))matchPixels(d,g.match)
- ctx.putImageData(im,0,0)
+ target.putImageData(im,0,0)
  capture?.take()
 }
 const beforeCanvas=document.createElement('canvas')
