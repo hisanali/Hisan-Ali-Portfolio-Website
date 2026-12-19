@@ -523,7 +523,7 @@ export class HomeCars {
         if(!sea(x+Math.sin(rot)*d,z+Math.cos(rot)*d,1))return false;
       return !this.blocksVehicle(next,current && vehicleBody(current),owner);
     }
-    if(sea(x,z,-1))return false;
+    if(sea(x,z,-1)||Math.abs(z-30)<1.7 && Math.abs(x+493)<44)return false;
     const from = current && vehicleBody(current);
     if (this.game.railway.blocksCar(next,from)) return false;
     if (this.game.boating.blocksCar(next,from)) return false;

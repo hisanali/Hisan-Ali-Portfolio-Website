@@ -9,6 +9,7 @@ export const ridgeSlope = (x: number) => Math.atan((ridgeHeight(x+1)-ridgeHeight
 export const lodges=[{x:-559,z:-23},{x:-541,z:-23}];
 export const inLodge=(x:number,z:number)=>lodges.some(c=>Math.abs(c.x-x)<3.9&&Math.abs(c.z-z)<3.5);
 export const highlands = {
+  'falls-express': {x:-542,z:21.6},
   'ember-ridge': {x:-550,z:-14},
   'cedar-pass': {x:-368,z:-22},
   'twin-falls': {x:-493,z:19},
@@ -33,3 +34,10 @@ export function scenicRoad(){
   points.push([-612,4]);
   return points;
 }
+
+// Twin Falls footbridge. The planks and the rider use the same elevation.
+export function bridgeRise(x:number,z:number){
+  if(Math.abs(z-30)>1.62 || Math.abs(x+493)>=44)return 0;
+  return .54*Math.sin(Math.PI*(x+537)/88)**2;
+}
+export const tram={x:-542,z:24,end:-444,base:26};

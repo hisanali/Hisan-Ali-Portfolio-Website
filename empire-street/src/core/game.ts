@@ -2,6 +2,7 @@ import {Marina} from '../world/marina';
 import {sea} from '../config/marina';
 import {Motors} from '../world/motors';
 import {WillowFishing} from '../world/willow-fishing';
+import {FallsCrossing} from '../world/falls-crossing';
 import {WillowCruise} from '../world/willow-cruise';
 import {BayVisitors} from '../world/bay-visitors';
 import {bayTraffic} from '../world/bay-traffic';
@@ -36,7 +37,7 @@ import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
-import { fishingSeats, cruiseSeats, lakeSeats, flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { gondolaSeats, fishingSeats, cruiseSeats, lakeSeats, flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -123,6 +124,7 @@ export class Game {
   readonly marina:Marina;
   readonly motors:Motors;
   readonly fishing:WillowFishing;
+  readonly crossing:FallsCrossing;
   readonly cruise:WillowCruise;
   readonly wheelRide: SunsetWheel;
   readonly airport: SkylineAirport;
@@ -246,6 +248,7 @@ export class Game {
     this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
     this.shopFloors = new ShopFloors(this);
     this.fishing=new WillowFishing(this.stage.scene,floatLayer,room);
+    this.crossing=new FallsCrossing(this.stage.scene,this.street.obstacles);
     this.cruise=new WillowCruise(this.stage.scene);
     this.wheelRide = new SunsetWheel(this.stage.scene,this.street.obstacles);
     this.street.setGates(this.openGates, this.gateLabels());
@@ -1172,7 +1175,10 @@ export class Game {
 
   stepOffBicycle() {
     const player = this.player, obstacles = this.playerObstacles();
-    for (const side of [1, -1]) {
+    // At a bridge landing step toward the path so the return ride lines up with the opening.
+    const onApproach=Math.abs(player.x+493)<53 && Math.abs(player.z-30)<1.65;
+    const first=onApproach && (player.z-30)*Math.sin(player.rot)<0 ? -1 : 1;
+    for (const side of [first,-first]) {
       const beside = { x: player.x + side * .64 * Math.cos(player.rot), z: player.z - side * .64 * Math.sin(player.rot) };
       if (this.canCycleHere(beside.x,beside.z) && !this.homeCars.pushWalker(beside) && !resolveCircle(beside, .38, obstacles) && !resolveCircle(beside, .38, this.street.vehiclesNear(beside))) {
         player.x = beside.x; player.z = beside.z; return;
@@ -1508,15 +1514,18 @@ export class Game {
     if (occupied.kind === 'portrait' && (!this.studio.available || p.cycling || p.stack.count || p.kite)) return;
     if (occupied.kind === 'terrace' && (!this.airport.available || p.cycling || p.kite)) return;
     if ((occupied.kind === 'living' || occupied.kind === 'dining') && !this.home.has(occupied.kind)) return;
+    if(occupied.kind==='gondola'&&(!this.crossing.docked||p.cycling||p.kite||p.stack.count))return;
     if(occupied.kind==='cruise'&&(!this.cruise.docked||p.cycling||p.kite||p.stack.count))return;
     if(occupied.kind==='fishing'&&(p.cycling||p.kite||p.stack.count))return;
-    const spots=occupied.kind==='fishing'?fishingSeats:occupied.kind==='cruise'?cruiseSeats:occupied.kind==='lake'?lakeSeats:inFlat(p)?flatSeats:occupied.kind==='wheel' ? cabins[this.wheelRide.boarding] : occupied.kind==='ridge' ? ridgeSeats : occupied.kind === 'living' ? sofaSeats : occupied.kind === 'dining' ? dinnerSeats : occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
+    const spots=occupied.kind==='gondola'?gondolaSeats:occupied.kind==='fishing'?fishingSeats:occupied.kind==='cruise'?cruiseSeats:occupied.kind==='lake'?lakeSeats:inFlat(p)?flatSeats:occupied.kind==='wheel' ? cabins[this.wheelRide.boarding] : occupied.kind==='ridge' ? ridgeSeats : occupied.kind === 'living' ? sofaSeats : occupied.kind === 'dining' ? dinnerSeats : occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
     return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
   }
 
   private bayVisitors=new BayVisitors();
   private nearSharedSpot() {
     const p = this.player;
+    if(Math.abs(p.x+542)<3&&!p.cycling&&!p.kite&&!p.stack.count)
+      return closestSpot(gondolaSeats,p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if(p.x>801&&p.x<807&&p.z< -18&&!p.cycling&&!p.kite&&!p.stack.count)
       return closestSpot(fishingSeats,p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if(p.x>808&&p.x<814&&p.z< -18&&!p.cycling&&!p.kite&&!p.stack.count)
@@ -1988,12 +1997,14 @@ export class Game {
     this.flight.update(worldSeconds, dt);
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     this.fishing.update(worldSeconds,this.player,this.room?.friends ?? [],this.input.enabled);
+    this.crossing.update(worldSeconds,this.player,this.room?.friends ?? []);
     this.cruise.update(worldSeconds,this.player,this.room?.friends ?? []);
     if (import.meta.env.DEV && this.companionPreview && !this.player.unavailable) {
       stage.follow(this.player.x+.45,this.player.z,dt,this.player.y+.32,'home');
     } else if (this.player.cabin) {
       const c=this.player.cabin;
-      if(this.player.restSpot?.kind==='cruise')stage.follow(c.x,c.z,dt,c.y,'terminal',0);
+      if(this.player.restSpot?.kind==='gondola')stage.follow(c.x,c.z,dt,c.y,'terminal',Math.PI);
+      else if(this.player.restSpot?.kind==='cruise')stage.follow(c.x,c.z,dt,c.y,'terminal',0);
       else stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
     } else if (this.flight.riding) {
       const target = this.flight.focus;
@@ -2059,10 +2070,13 @@ export class Game {
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
     const picnic = this.picnic.prompt();
     const cruiseSeat=seat && 'kind' in seat && seat.kind==='cruise';
-    this.restButton.disabled=!activeRest&&!!cruiseSeat&&!this.cruise.docked;
+    const gondola=seat && 'kind' in seat && seat.kind==='gondola';
+    this.restButton.disabled=!activeRest&&((!!cruiseSeat&&!this.cruise.docked)||(!!gondola&&!this.crossing.docked));
     this.restButton.hidden = activeRest?.kind === 'terrace' || activeRest?.kind === 'portrait' || (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
     if (!this.restButton.hidden) {
-      const title = activeRest?.kind==='fishing'?'Stop fishing':activeRest?.kind==='cruise'? 'Return to pier' :
+      const title = activeRest?.kind==='gondola'?'Return to station':
+        gondola?(this.crossing.docked?'Board cable car · ':'Cable car returns · ')+this.crossing.remaining+'s':
+        activeRest?.kind==='fishing'?'Stop fishing':activeRest?.kind==='cruise'? 'Return to pier' :
         cruiseSeat?(this.cruise.docked?'Board cruise · ':'Boat returns · ')+this.cruise.remaining+'s':
         activeRest?.kind==='wheel' ? 'Exit ride' : activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
       if (this.restButton.textContent!==title) this.restButton.textContent=title;

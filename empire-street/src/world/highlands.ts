@@ -105,8 +105,12 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     b.cyl(1,1,.1,0x176781,x,y-.05,41,{sx:40,sz:16,seg:48});
     for(let i=-42;i<=42;i+=2){
       const z=40-17*Math.sqrt(1-(i/43)**2);
-      obstacles.push({x0:x+i-1,x1:x+i+1,z0:z,z1:58});
-      if(Math.abs(i)>8)b.sphere(.5+random(),0x888779,x+i,y-.27,z,{sy:.6,seg:6,rings:4});
+      const bank={x0:x+i-1,x1:x+i+1,z0:z,z1:58};
+      if(x===-493){
+        if(z<28.44)obstacles.push({...bank,z1:28.44});
+        obstacles.push({...bank,z0:Math.max(z,31.56)});
+      }else obstacles.push(bank);
+      if(Math.abs(i)>8 && (x!==-493||Math.abs(z-30)>2.9))b.sphere(.5+random(),0x888779,x+i,y-.27,z,{sy:.6,seg:6,rings:4});
       for(let j=0;j<2;j++)b.box(.5+random()*1.5,.018,.08,0x7dcac3,x+i,y+.066,z+1+random()*8);
     }
     for(let j=-13;j<=13;j++){
