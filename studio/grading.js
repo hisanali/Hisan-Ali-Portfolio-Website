@@ -355,7 +355,7 @@ function trackCorrection(stats,reference,method){
   return [contrast+slope,shift+balance+mean*(1-contrast)-128*slope]
  })
 }
-async function sampleGradeClip(clip,signal,keepMatch){
+async function sampleGradeClip(clip,signal,keepMatch,frames){
  const asset=assets.get(clip.file)
  if(clip.nest||!asset?.src||asset.offline)return null
  const v=document.createElement('video'),sample=document.createElement('canvas')
@@ -383,8 +383,12 @@ async function sampleGradeClip(clip,signal,keepMatch){
    if(Object.hasOwn(grades,c.look)){
     g.save();g.globalAlpha=(c.mix??100)/100;g.filter=grades[c.look];g.drawImage(sample,0,0);g.restore()
    }
+   const rawFrame=frames && g.getImageData(0,0,w,h)
    applyGrade(c,w,h,g)
-   try{samples.push(shotStats(g.getImageData(0,0,w,h).data))}catch{continue}
+   try{
+    samples.push(shotStats(g.getImageData(0,0,w,h).data))
+    if(frames && (fraction===.5||!frames.has(clip)))frames.set(clip,rawFrame)
+   }catch{continue}
   }
   return samples.length?medianChannels(samples):null
  }finally{v.removeAttribute('src');v.load()}
@@ -397,7 +401,7 @@ function trackGradeDialog(anchor){
  <label>Method <select id="trackMethod"><option value="reference">Match selected shot</option><option value="exposure">Balance exposure</option><option value="cinema">Cinematic balance</option></select></label>
  <p><label>Strength <input id="trackStrength" type="range" min="1" max="100" value="70"><output>70%</output></label></p>
  <label><input type="checkbox" id="trackSkin"> Protect skin tones</label>
- <p id="trackGradeNote" role="status"></p><div class="row"><button class="mini" id="trackCancel">Cancel</button><i class="grow"></i><button class="mini" id="trackApply">Analyze and apply</button></div>`)
+ <p id="trackGradeNote" role="status"></p><div class="row"><button class="mini" id="trackCancel">Cancel</button><i class="grow"></i><button class="mini" id="previewGrade">Review shots</button><button class="mini" id="trackApply">Quick apply</button></div><div id="shotReview"></div>`)
  const method=$('#trackMethod'),strength=$('#trackStrength'),skin=$('#trackSkin'),note=$('#trackGradeNote'),button=$('#trackApply')
  const controller=new AbortController()
  dialog.addEventListener('close',()=>controller.abort(),{once:true})
@@ -405,15 +409,18 @@ function trackGradeDialog(anchor){
  strength.oninput=()=>strength.nextElementSibling.textContent=strength.value+'%'
  method.onchange=()=>note.textContent=method.value==='reference'?'Reference stays unchanged: '+anchor.file:'Uses the track median. Skips nests, offline media and blank frames.'
  method.onchange()
- button.onclick=async()=>{
+ const preview=$('#previewGrade')
+ function lock(on){preview.disabled=button.disabled=method.disabled=strength.disabled=skin.disabled=on}
+ preview.onclick=button.onclick=async event=>{
+  const frames=event.currentTarget===preview?new Map():null
   const kind=method.value,samples=new Map()
   const valid=()=>!controller.signal.aborted&&note.isConnected&&dialog.open&&doc===project&&!doc.locked[t]&&!recording&&!delivering&&clips.length===doc[t]?.length&&clips.every((c,i)=>doc[t][i]===c)
   if(!valid())return
-  button.disabled=method.disabled=strength.disabled=skin.disabled=true
+  lock(true)
   try{
    for(const [i,c] of clips.entries()){
     note.textContent='Analyzing shot '+(i+1)+' of '+clips.length
-    const stats=await sampleGradeClip(c,controller.signal,kind==='reference'&&anchor===c).catch(()=>null)
+    const stats=await sampleGradeClip(c,controller.signal,kind==='reference'&&anchor===c,frames).catch(()=>null)
     if(!valid())return
     if(stats)samples.set(c,stats)
    }
@@ -428,11 +435,60 @@ function trackGradeDialog(anchor){
     const grade={...(clip.grade||makeGrade()),match}
     validateGrade(grade);updates.push({clip,grade})
    }
-   mark()
-   for(const {clip,grade} of updates)clip.grade=grade
-   compareView='After';dialog.close();draw()
-   toast('Corrected '+updates.length+' of '+clips.length+' shots. Undo once to restore.')
-  }catch(e){note.textContent=e.message}
-  finally{button.disabled=method.disabled=strength.disabled=skin.disabled=false}
+   function commit(chosen){
+    if(!valid()||!chosen.length){note.textContent='Track changed. Cancel and try again.';return}
+    mark()
+    for(const {clip,grade} of chosen)clip.grade=grade
+    compareView='After';dialog.close();draw()
+    toast('Corrected '+chosen.length+' of '+clips.length+' shots. Undo once to restore.')
+   }
+   if(!frames)return commit(updates)
+   note.textContent=updates.length+' eligible of '+clips.length+' shots · Review one sampled frame per shot.'
+   reviewShots(updates,clips,frames,commit,()=>{lock(false);method.onchange();preview.focus()})
+  }catch(e){$('#shotReview').replaceChildren();note.textContent=e.message}
+  finally{if(!$('#shotReview').childElementCount)lock(false)}
  }
+}
+function reviewShots(updates,clips,frames,commit,back){
+ const panel=$('#shotReview')
+ panel.innerHTML=`<style>
+ dialog:has(#shotReview:not(:empty)){width:min(760px,94vw);max-height:94vh;overflow:auto}
+ dialog:has(#shotReview:not(:empty)) :is(#previewGrade,#trackApply){display:none}
+ #shotReview .pair{display:grid;grid-template-columns:minmax(90px,1fr) 1.5fr 1.5fr;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #404145}
+ #shotReview label.pair{cursor:pointer;background:#202124}
+ #shotReview label.pair:focus-within{outline:2px solid #489aff;outline-offset:-2px}
+ #shotReview label:has(:checked){background:#223446}
+ #shotReview canvas{width:100%;height:clamp(76px,15vh,145px);object-fit:contain;background:#111}
+ #shotReview span{overflow-wrap:anywhere}
+ </style><div class="pair"><label><input type="checkbox" checked id="allShots"> All shots</label><b>Before</b><b>After</b></div>
+ <div id="gradePairs" style="max-height:43vh;overflow:auto"></div>
+ <div class="row"><button class="mini" id="backGrade">Back</button><i class="grow"></i><button class="mini" id="commitGrade"></button></div>`
+ const all=$('#allShots'),save=$('#commitGrade')
+ const rows=updates.map(({clip,grade})=>{
+  const row=document.createElement('label'),frame=frames.get(clip)
+  row.className='pair'
+  row.innerHTML='<span><input type="checkbox" checked> </span>'
+  row.firstChild.append((clips.indexOf(clip)+1)+' · '+clip.file)
+  for(const settings of [clip.grade,grade]){
+   const tile=document.createElement('canvas')
+   tile.width=frame.width;tile.height=frame.height
+   const g=tile.getContext('2d')
+   g.putImageData(frame,0,0)
+   applyGrade({...clip,grade:settings},tile.width,tile.height,g)
+   row.append(tile)
+  }
+  $('#gradePairs').append(row)
+  return row.querySelector('input')
+ })
+ const selected=()=>updates.filter((_,i)=>rows[i].checked)
+ function sync(){
+  const n=selected().length
+  all.checked=n===rows.length;all.indeterminate=n>0&&!all.checked
+  save.disabled=!n;save.textContent='Apply to '+n+(n===1?' shot':' shots')
+ }
+ all.onchange=()=>{rows.forEach(r=>r.checked=all.checked);sync()}
+ $('#gradePairs').onchange=sync
+ save.onclick=()=>commit(selected())
+ $('#backGrade').onclick=()=>{panel.replaceChildren();back()}
+ sync();all.focus()
 }
