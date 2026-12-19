@@ -41,3 +41,6 @@
 .place-color{display:flex;align-items:center;justify-content:space-between;margin:12px}
 .place-wrap .dv-note{margin:12px;line-height:1.5}
 @media(max-width:650px){.place-wrap .dv-main{flex-direction:column}.place-wrap .dv-panel{height:46%;width:100%;flex:none}}
+
+.lamp-stage canvas{touch-action:none;cursor:crosshair;width:auto;height:auto}
+.lamp-pin{pointer-events:none;position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid white;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 18%,#ffd99745 24%);box-shadow:0 0 0 1px #0006,0 2px 10px #0007}
