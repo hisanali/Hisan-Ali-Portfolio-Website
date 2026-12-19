@@ -4,15 +4,17 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applyDeskShell } from '../app/desk-shell.ts';
 import { prepareInteriorPage } from '../app/page-renderer.ts';
+import { templateImages } from './template-images.mjs';
 import { generateSitemap } from './generate-sitemap.mjs';
 import { articles, insightMaps } from '../app/insights-catalog.ts';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
+const versionImages = templateImages(projectRoot);
 const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street']);
 
 const sourceHome = await readFile(path.join(projectRoot, 'home-desk.html'), 'utf8');
-await writeFile(path.join(projectRoot, 'index.html'), applyDeskShell(sourceHome, '/'), 'utf8');
+await writeFile(path.join(projectRoot, 'index.html'), versionImages(applyDeskShell(sourceHome, '/'), '/'), 'utf8');
 // Both languages use the same rendered home sections and interactive controls.
 const arabicMain = execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-home.py')], { encoding: 'utf8' });
 const regionalHead = await readFile(path.join(projectRoot, 'app/arabic-home-head.html'), 'utf8');
@@ -21,7 +23,7 @@ const arabicHome = sourceHome
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>(?=[^<]*<\/head>)/, '<link rel="stylesheet" href="/desk/home-ar.css">')
   .replace(/<title>[\s\S]*?<!--desk:head-->/, regionalHead + '<link rel="icon" href="/favicon.png"><!--desk:head-->')
   .replace(/<main\b[\s\S]*?<\/main>/, () => arabicMain);
-await writeFile(path.join(projectRoot, 'ar/index.html'), applyDeskShell(arabicHome, '/ar/'), 'utf8');
+await writeFile(path.join(projectRoot, 'ar/index.html'), versionImages(applyDeskShell(arabicHome, '/ar/'), '/ar/'), 'utf8');
 // the error page: served for any address with no page, by the Cloudflare Worker and by Vercel
 const sourceMissing = await readFile(path.join(projectRoot, '404-desk.html'), 'utf8');
 await writeFile(path.join(projectRoot, '404.html'), applyDeskShell(sourceMissing, '/404'), 'utf8');
@@ -47,7 +49,7 @@ async function renderDirectory(directory) {
       const source = await readFile(indexPath, 'utf8');
       const relativeDirectory = path.relative(projectRoot, childDirectory).split(path.sep).join('/');
       const pathname = `/${relativeDirectory}/`;
-      await writeFile(indexPath, prepareInteriorPage(source, pathname), 'utf8');
+      await writeFile(indexPath, versionImages(prepareInteriorPage(source, pathname), pathname), 'utf8');
       renderedPages += 1;
     } catch (error) {
       if (error?.code !== 'ENOENT') throw error;
