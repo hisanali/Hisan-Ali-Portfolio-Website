@@ -443,7 +443,7 @@ function inspect(){
  if(c)html+=group('<b>Typography</b>'+row(select('font',['Helvetica Neue','Georgia','Arial','Courier New','Times New Roman'])+`<input type="color" aria-label="Text colour" data-key="color" value="${c.color}">`)+row(select('style',['Cinema','Clean','Subtitle'])+['left','center','right'].map(a=>`<button data-do="align" class="${c.align===a?'active':''}" data-align="${a}" title="Align ${a}">${icon('align-'+a)}</button>`).join(''))+slide('Size','size',18,220)+slide('Tracking','tracking',0,35))+group('<b>Transform</b>'+slide('Position Y','y',5,95)+row('Motion'+select('motion',['None','Rise','Fade']))+timing())
  }else if(mode==='media')html=''
  else if(mode==='audio'){
- html+=group(row('<b>Soundtrack</b><i class="grow"></i>'+btn('voice','Record voice'))+soundRows().map((k,i)=>row(`<button class="mini ${lane===k?'active':''}" data-do="audiochoose" data-track="${k}">${trackName(k)}</button>`+`<div class="cuttext">${esc(at(k)?.file||doc[k][0]?.file||'Empty')}</div><i class="grow"></i><button data-do="output" data-track="${k}" title="Mute">${icon(doc.off[k]?'volume-x':'volume-2')}</button>`)).join(''))
+ html+=group(row('<b>Soundtrack</b><i class="grow"></i>'+btn('sfx75','Sound effects')+btn('voice','Record voice'))+soundRows().map((k,i)=>row(`<button class="mini ${lane===k?'active':''}" data-do="audiochoose" data-track="${k}">${trackName(k)}</button>`+`<div class="cuttext">${esc(at(k)?.file||doc[k][0]?.file||'Empty')}</div><i class="grow"></i><button data-do="output" data-track="${k}" title="Mute">${icon(doc.off[k]?'volume-x':'volume-2')}</button>`)).join(''))
  if(c)html+=group(slide('Level','level',0,100)+select('file',Object.keys(waves).filter(n=>!otherSound(doc,lane,n)))+timing())+mixerPanel(c)
  }else if(c){
  html+=group(row(icon('film')+'<span class="cuttext">'+esc(c.file)+'</span>'))
@@ -733,6 +733,7 @@ function action(d,data={}){
  case 'shape':mark();doc.portrait=!doc.portrait;break
  case 'grid':case 'list':list=d==='list';break
  case 'add':case 'addsub':return add(d==='add'?'title':'sub')
+ case 'sfx75':return soundLibrary()
  case 'voice':return voiceTake()
  case 'audiochoose':return choose(k,Math.max(0,doc[k].indexOf(at(k))),false)
  case 'align':mark();c.align=data.align;break
@@ -1079,6 +1080,9 @@ $('#json').onchange=async e=>{
 }
 function validateProject(d){
  if(d.cameras!==undefined&&(!Array.isArray(d.cameras)||!d.cameras.length||d.cameras.length>4||d.cameras.some(v=>!v||typeof v.file!=='string'||!Number.isFinite(v.offset)||Math.abs(v.offset)>86400)||new Set(d.cameras.map(v=>v.file)).size!==d.cameras.length))throw Error('Invalid camera setup')
+ if(d.cameras?.some(v=>v.gainDb!==undefined&&(!Number.isInteger(v.gainDb)||v.gainDb< -48||v.gainDb>12)))throw Error('Invalid microphone gain')
+ const m=d.cameraMix
+ if(m&&(!d.cameras||!Array.isArray(m.files)||!m.files.every(n=>d.cameras.some(v=>v.file===n))||!Number.isFinite(m.level)||m.level<0||m.level>100||![0,40,80,160,320].includes(m.fadeMs??0)||!['follow','1','2','3','4'].includes(m.mode)))throw Error('Invalid camera mix')
  checkFormat(d)
  if(d.markers!==undefined&&(!Array.isArray(d.markers)||!d.markers.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.start)&&Number.isFinite(m.end)&&m.start>=0&&m.end>=m.start&&m.end<=86400)))throw Error('Invalid sequence markers.')
  if(d.upper===undefined)d.upper=[]
@@ -1088,6 +1092,7 @@ function validateProject(d){
 }
 const demoSounds=Object.keys(waves)
 function loadExamples(names){
+ for(const name of soundStyles.slice(1))if(names.has(cueName(name)))registerCue(name)
 for(const n of demoNames)if(names.has(n)&&!assets.has(n))addVideo(n,'media/'+n+'.mp4','media/'+n+'.jpg')
 for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio(),url='media/'+n+'.m4a'
  audio.preload='auto';assets.set(n,{audio,length:20})
@@ -1156,28 +1161,34 @@ function cameraSetup(){
  if(recording||delivering)return
  stop()
  const project=doc,fps=seqFPS(),names=[...assets].filter(([,a])=>a.v).map(([name])=>name)
- popup('Multicam setup','<p>1–4 cut · Shift+1–4 replace the entire current shot · [ and ] roll the nearest cut while paused (Shift for five frames).</p><p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><label>Camera audio <select id="camAudio"><option value="off">Timeline only</option><option value="follow">Follow V1 cuts</option><option value="1">Camera 1</option><option value="2">Camera 2</option><option value="3">Camera 3</option><option value="4">Camera 4</option></select></label> <label>Level <input id="camLevel" type="number" min="0" max="100" style="width:60px"> %</label><p>Mixed into A1 alongside existing audio. Follow uses normal-speed shots from the cameras above. A fixed camera uses its sync offset across the sequence.</p><p id="camStatus" role="status">Compare the first minute of shared camera audio. </p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
+ popup('Multicam setup','<p>1–4 cut · Shift+1–4 replace the entire current shot · [ and ] roll the nearest cut while paused (Shift for five frames).</p><p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><label>Camera audio <select id="camAudio"><option value="off">Timeline only</option><option value="follow">Follow V1 cuts</option><option value="1">Camera 1</option><option value="2">Camera 2</option><option value="3">Camera 3</option><option value="4">Camera 4</option></select></label> <label>Level <input id="camLevel" type="number" min="0" max="100" style="width:60px"> %</label><label>Crossfade <select id="micFade"><option value="0">Off</option><option value="40">40 ms</option><option value="80">80 ms</option><option value="160">160 ms</option><option value="320">320 ms</option></select></label><p>Mixed into A1 alongside existing audio. Follow uses normal-speed shots from the cameras above. A fixed camera uses its sync offset across the sequence.</p><p id="camStatus" role="status">Compare the first minute of shared camera audio. </p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
  const rows=Array.from({length:4},(_,i)=>{
   const row=document.createElement('label')
-  row.style.cssText='display:grid;grid-template-columns:35px minmax(0,1fr) 90px 45px;gap:8px;align-items:center;margin:10px 0'
-  row.innerHTML='C'+(i+1)+'<select aria-label="Camera '+(i+1)+'"></select><input aria-label="Camera '+(i+1)+' offset" type="number" step="1" style="width:100%">frames'
+  row.style.cssText='display:grid;grid-template-columns:30px minmax(0,1fr) 64px 42px 62px 22px;gap:8px;align-items:center;margin:10px 0'
+  row.innerHTML='C'+(i+1)+'<select aria-label="Camera '+(i+1)+'"></select><input aria-label="Camera '+(i+1)+' offset" type="number" step="1" style="width:100%">frames<input aria-label="Camera '+(i+1)+' gain" type="number" min="-48" max="12" step="1" style="width:100%">dB'
   const select=row.querySelector('select'),input=row.querySelector('input')
   select.add(new Option('Unused',''))
   for(const name of names)select.add(new Option(name,name))
   select.value=samples[i]||'';input.value=Math.round(cameraOffset(select.value)*fps)
-  select.onchange=()=>input.value=Math.round(cameraOffset(select.value)*fps)
+  const gain=row.querySelectorAll('input')[1]
+  const setGain=()=>gain.value=doc.cameras?.find(v=>v.file===select.value)?.gainDb??0
+  setGain()
+  select.onchange=()=>{input.value=Math.round(cameraOffset(select.value)*fps);setGain()}
   $('#camRows').append(row)
-  return {select,input}
+  return {select,input,gain}
  })
  const audioChoice=$('#camAudio'),level=$('#camLevel')
  audioChoice.value=doc.cameraMix?.mode||'off'
  level.value=doc.cameraMix?.level??100
- audioChoice.onchange=()=>level.disabled=audioChoice.value==='off'
+ const fade=$('#micFade')
+ fade.value=doc.cameraMix?.fadeMs??0
+ audioChoice.onchange=()=>{level.disabled=audioChoice.value==='off';fade.disabled=audioChoice.value!=='follow'}
  audioChoice.onchange()
  const status=$('#camStatus'),save=$('#saveCams'),align=$('#alignCams')
  function read(){
   const list=rows.filter(r=>r.select.value)
   if(!list.length||list.some((r,i)=>r!==rows[i])||new Set(list.map(r=>r.select.value)).size!==list.length)throw Error('Choose distinct cameras starting at C1, without gaps.')
+  if(list.some(r=>!r.gain.checkValidity()||!Number.isInteger(r.gain.valueAsNumber)))throw Error('Set camera gain between −48 and +12 dB.')
   if(list.some(r=>!Number.isInteger(r.input.valueAsNumber)||Math.abs(r.input.valueAsNumber)>fps*86400))throw Error('Enter whole frame offsets within 24 hours.')
   return list
  }
@@ -1186,7 +1197,7 @@ function cameraSetup(){
    const list=read()
    if(list.length<2)throw Error('Select at least two cameras.')
    save.disabled=align.disabled=true
-   rows.forEach(r=>r.input.disabled=r.select.disabled=true)
+   rows.forEach(r=>r.gain.disabled=r.input.disabled=r.select.disabled=true)
    status.textContent='Reading reference audio…'
    const ref=await cameraEnergy(list[0].select.value),notes=[]
    for(const [i,r] of list.entries()){
@@ -1201,21 +1212,21 @@ function cameraSetup(){
    }
    status.textContent=notes.join(' · ')
   }catch(e){status.textContent='Sync unavailable. '+e.message}
-  finally{save.disabled=align.disabled=false;rows.forEach(r=>r.input.disabled=r.select.disabled=false)}
+  finally{save.disabled=align.disabled=false;rows.forEach(r=>r.gain.disabled=r.input.disabled=r.select.disabled=false)}
  }
  save.onclick=async()=>{
   if(project!==doc||recording||delivering)return
   try{
-   const list=read().map(r=>({file:r.select.value,offset:r.input.valueAsNumber/fps}))
+   const list=read().map(r=>({file:r.select.value,offset:r.input.valueAsNumber/fps,gainDb:r.gain.valueAsNumber}))
    const mode=audioChoice.value
    let mix
    if(mode!=='off'){
     if(!level.checkValidity()||!Number.isFinite(level.valueAsNumber))throw Error('Enter a level from 0 to 100%.')
     const sources=mode==='follow'?list:[list[Number(mode)-1]]
     if(!sources[0])throw Error('Choose an assigned camera.')
-    mix={mode,level:level.valueAsNumber,files:[]}
-    save.disabled=align.disabled=audioChoice.disabled=level.disabled=true
-    rows.forEach(r=>r.input.disabled=r.select.disabled=true)
+    mix={mode,fadeMs:Number(fade.value),level:level.valueAsNumber,files:[]}
+    save.disabled=align.disabled=audioChoice.disabled=fade.disabled=level.disabled=true
+    rows.forEach(r=>r.gain.disabled=r.input.disabled=r.select.disabled=true)
     for(const source of sources){
      status.textContent='Checking audio in '+source.file+'…'
      try{await cameraEnergy(source.file);mix.files.push(source.file)}catch{}
@@ -1232,7 +1243,7 @@ function cameraSetup(){
   finally{
    save.disabled=align.disabled=audioChoice.disabled=false
    audioChoice.onchange()
-   rows.forEach(r=>r.input.disabled=r.select.disabled=false)
+   rows.forEach(r=>r.gain.disabled=r.input.disabled=r.select.disabled=false)
   }
  }
 }
