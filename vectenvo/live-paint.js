@@ -57,18 +57,21 @@ function paintNetwork(input, gap = 0) {
     connections = [],
     vertices = new Map(),
     spans = [],
-    seen = new Set();
+    seen = new Map();
 
   const paths = input.flatMap(({ shape, node }) => shape.children.map((path) => ({ path, node })));
-  const key = (p) => Math.round(p.x * 1e5) + ',' + Math.round(p.y * 1e5);
+  // Keep independently drawn endpoints distinct below one hundred-thousandth
+  // of a unit. Only merge coordinates within the geometry solver's precision.
+  const epsilon = 1e-7;
+  const key = (p) => Math.round(p.x / epsilon) + ',' + Math.round(p.y / epsilon);
   function vertex(p) {
     // Independent curve solves can fall on opposite sides of a rounding boundary.
     const id = key(p);
     if (!vertices.has(id)) {
-      const x = Math.round(p.x * 1e5), y = Math.round(p.y * 1e5);
+      const x = Math.round(p.x / epsilon), y = Math.round(p.y / epsilon);
       for (let i = x-1; i <= x+1; i++) for (let j = y-1; j <= y+1; j++) {
         const near = vertices.get(i + ',' + j);
-        if (near && near.p.getDistance(p) < 1e-5) return near;
+        if (near && near.p.getDistance(p) < epsilon) return near;
       }
     }
     if (!vertices.has(id)) vertices.set(id, { p, out: [] });
@@ -82,7 +85,7 @@ function paintNetwork(input, gap = 0) {
       if (path.closed || !path.curves.length) continue;
       for (const end of [path.firstSegment, path.lastSegment]) {
         const a = end.point;
-        let best = gap + 1e-6,
+        let best = gap + 1e-10,
           target;
         const range = new V.Rectangle(a.x - gap, a.y - gap, 2 * gap, 2 * gap);
         for (const curve of [...near(range).map((e) => e.item), ...links]) {
@@ -94,7 +97,7 @@ function paintNetwork(input, gap = 0) {
             target = b;
           }
         }
-        if (target && best > 1e-5) {
+        if (target && best > epsilon) {
           const link = new V.Path.Line({ from: a, to: target, insert: false });
           connections.push([a, target]);
           paths.push({ path: link, node: null });
@@ -117,7 +120,7 @@ function paintNetwork(input, gap = 0) {
         if (source.closed || !source.curves.length || !target.curves.length) continue;
         for (const end of [source.firstSegment,source.lastSegment]) {
           const loc = target.getNearestLocation(end.point);
-          if (loc && loc.distance < 1e-6 && loc.time > 1e-9 && loc.time < 1-1e-9)
+          if (loc && loc.distance < epsilon && loc.time > 1e-9 && loc.time < 1-1e-9)
             cuts.get(loc.curve)?.push(loc.time);
         }
       }
@@ -163,19 +166,29 @@ function paintNetwork(input, gap = 0) {
       for (let i = 1; i < times.length; i++) {
         if (times[i] - times[i - 1] < 1e-9) continue;
         const c = curve.getPart(times[i - 1], times[i]);
-        if (c.length < 1e-6) continue;
+        if (c.length < epsilon) continue;
         const a = vertex(c.point1), b = vertex(c.point2);
         const tag = [key(a.p), key(b.p)].sort().join(':') + ':' +
           (c.isStraight() ? 'line' : [0.25,0.5,0.75].map(t => key(c.getPointAtTime(t))).sort().join(':'));
-        if (seen.has(tag)) continue;
-        seen.add(tag);
+        // Coincident artwork contributes one topological edge. Keep both
+        // original sources for Release, but let the top visible stroke win.
+        const duplicate = seen.get(tag);
+        if (duplicate) {
+          if (node?.dataset?.ink && node.dataset.ink !== 'none' && parseFloat(node.dataset.weight)>0) {
+            duplicate.node = node;
+            duplicate.edge.owner = duplicate.edge.rev.owner = node;
+          }
+          continue;
+        }
         const f = half(c, a, b),
           r = half(c.reversed(), b, a);
         f.rev = r;
         r.rev = f;
         if (node) {
           f.owner = r.owner = node;
-          spans.push({ node, edge: f });
+          const span = { node, edge: f };
+          seen.set(tag, span);
+          spans.push(span);
         }
       }
     }
