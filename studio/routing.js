@@ -38,7 +38,7 @@ function jumpEdit(direction){
 }
 function addEdit(all){
  if(recording||delivering)return
- const point=Math.round(time*30)/30,changes={}
+ const point=Math.round(time*seqFPS())/seqFPS(),changes={}
  for(const t of tracksOf()){
   if(doc.locked[t]||(!all&&!routing.targets.has(t)))continue
   const c=at(t)

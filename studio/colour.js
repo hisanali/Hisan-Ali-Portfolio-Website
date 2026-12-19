@@ -57,10 +57,18 @@ function cubeTable(lut){
  }
  cubes.set(lut,table);return table
 }
-function applyGrade(c,w,h){
- const g=c.grade
- if(!g||bypassColour)return
- const im=ctx.getImageData(0,0,w,h),d=im.data
+// Avoid a canvas readback for grades with no visible operations.
+function neutralGrade(g){
+ return !g.secondary&&!g.match&&!(g.lut&&g.mix)&&
+  !g.tones?.some(Boolean)&&g.wheels.every(([x,y])=>!x&&!y)&&
+  g.curves.every(points=>points.length===2&&points[0][1]===0&&points[1][1]===255)
+}
+// Controls can change in place. Cache only small tables, never pixel buffers.
+const gradeCache=new WeakMap()
+function gradeTables(g){
+ const key=JSON.stringify([g.curves,g.smooth,g.wheels,g.tones])
+ const entry=gradeCache.get(g)
+ if(entry?.key===key)return entry.tables
  const [master,...rgb]=g.curves.map(g.smooth?smoothCurve:curveTable)
  const tables=rgb.map((channel,k)=>{
   const t=new Uint8ClampedArray(512)
@@ -74,12 +82,23 @@ function applyGrade(c,w,h){
   }
   return {t,shift}
  })
+ gradeCache.set(g,{key,tables})
+ return tables
+}
+function applyGrade(c,w,h,target=ctx){
+ const g=c.grade||((matchCapture?.c===c)&&makeGrade())
+ if(bypassColour)return
+ const capture=matchCapture?.c===c?matchCapture:null
+ if(!g||neutralGrade(g)){capture?.take();return}
+ const im=target.getImageData(0,0,w,h),d=im.data
+ const original=g.intensity<100?d.slice():null
+ const tables=gradeTables(g)
  const [r,bg,b]=tables
  for(let i=0;i<d.length;i+=4){
   const y=(54*d[i]+183*d[i+1]+19*d[i+2])>>8
   d[i]=r.t[d[i]+r.shift[y]];d[i+1]=bg.t[d[i+1]+bg.shift[y]];d[i+2]=b.t[d[i+2]+b.shift[y]]
  }
- if(picker?.c===c&&mode==="colour"&&!delivering&&!recording){ctx.putImageData(im,0,0);return}
+ if(picker?.c===c&&mode==="colour"&&!delivering&&!recording){target.putImageData(im,0,0);return}
  const matte=matteClip===c&&mode==='colour'&&!delivering&&!recording
  if(g.secondary)secondaryPixels(d,g.secondary,matte)
  if(!matte&&g.lut&&g.mix){
@@ -95,7 +114,13 @@ function applyGrade(c,w,h){
    }
   }
  }
- ctx.putImageData(im,0,0)
+ if(!matte&&original){
+  const amount=g.intensity/100
+  for(let i=0;i<d.length;i++)d[i]=original[i]+amount*(d[i]-original[i])
+ }
+ if(!matte&&g.match&&(!capture||capture.reference))matchPixels(d,g.match)
+ target.putImageData(im,0,0)
+ capture?.take()
 }
 const beforeCanvas=document.createElement('canvas')
 function gradedPicture(c,pic,w,h){

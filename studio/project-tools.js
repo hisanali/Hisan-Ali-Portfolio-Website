@@ -53,7 +53,7 @@ const projects=(()=>{
   $('#collect').onclick=()=>{dialog.close();savePortable(projectLabel()+' collected','copy',used)}
  }
  function settings(){
-  popup('Project Settings','<form id="config"><p>Sequence · 30 fps</p><label>Project name <input required maxlength="80"></label><p><select><option>Landscape 16:9</option><option>Portrait 9:16</option></select></p><button class="primary">Apply</button></form>')
+  popup('Project Settings','<form id="config"><p>Sequence · '+(doc.rateLabel||30)+' fps</p><label>Project name <input required maxlength="80"></label><p><select><option>Landscape</option><option>Portrait</option></select></p><button class="primary">Apply</button></form>')
   $('#config input').value=projectLabel();$('#config select').selectedIndex=+!!doc.portrait
   $('#config').onsubmit=e=>{
    e.preventDefault();setProjectName($('#config input').value)
@@ -119,7 +119,7 @@ const projects=(()=>{
   if(window.studioDesktop)g.File.push(['Recover Timeline…','recover'])
   g.Markers.splice(2,0,['Mark Clip',()=>sourceMark('clip'),'',!source],['Clear In',()=>sourceMark('in'),'',!source],['Clear Out',()=>sourceMark('out'),'',!source],
    ['Mark Split',()=>render(splitRows(false)),'',!source,true],['Go to Split',()=>render(splitRows(true)),'',!source,true])
-  const current=doc.markers?.find(m=>Math.abs(m.start-time)<.0167)
+  const current=doc.markers?.find(m=>Math.abs(m.start-time)<.5/seqFPS())
   g.Markers.push(null,['Edit Marker…',()=>{
    popup('Edit Marker','<form id="markerEdit"><input maxlength="100" required><button class="primary">Apply</button></form>')
    $('#markerEdit input').value=current.name

@@ -102,7 +102,7 @@ function cutLibrary(root,c,prev){
      const begin=performance.now()
      function tick(now){
       if(!panel.open||!card.isConnected||document.hidden||playing||delivering||recording){end();return}
-      const ms=item.frames*1000/30
+      const ms=item.frames*1000/seqFPS()
       paint(Math.min(1,(now-begin)%(ms+460)/ms))
       id=requestAnimationFrame(tick)
      }
@@ -119,7 +119,7 @@ function cutLibrary(root,c,prev){
 }
 
 // The incoming clip owns the transition. Never move a media boundary here.
-function cutLimit(c){return Math.min(60,Math.floor((c.end-c.start)*30+1e-6))}
+function cutLimit(c){return Math.min(60,Math.floor((c.end-c.start)*seqFPS()+1e-6))}
 function writableCut(t,c){
  return !recording&&!delivering&&!drag&&isVideo(t)&&!doc.locked[t]&&c&&!c.nest&&doc[t].includes(c)&&cutLimit(c)>=2&&previousShot(c,t)
 }
@@ -209,7 +209,7 @@ function dragCutCard(e,item){
   if(!target)return 'Drop at a video cut'
   const {c,row,t}=target,span=cutSpan({...c,...item},frameShots(t)),frames=span.before+span.after
   guide.style.left=100*span.start/duration()+'%'
-  guide.style.width=100*frames/30/duration()+'%'
+  guide.style.width=100*frames/seqFPS()/duration()+'%'
   row.append(guide)
   return item.transition+' · '+frames+' f'
  },ok=>{
@@ -241,7 +241,7 @@ function mountCutHandles(){
    e.stopPropagation()
    if(!writableCut(t,c))return
    let frames=count
-   const rate=(reverse?-1:c.alignment==='Center'?2:1)*30*duration()/$('#lanes').getBoundingClientRect().width
+   const rate=(reverse?-1:c.alignment==='Center'?2:1)*seqFPS()*duration()/$('#lanes').getBoundingClientRect().width
    cutGesture(e,ev=>{
     frames=clamp(count+Math.round((ev.clientX-e.clientX)*rate),2,60)
     size(frames)

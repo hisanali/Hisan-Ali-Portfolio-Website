@@ -27,7 +27,7 @@ function planRows(rows){
  for(const t of editRows())if(next[t]!==doc[t]){
   if(doc.locked[t])throw Error('Unlock the track first.')
   next[t]=[...next[t]].sort((a,b)=>a.start-b.start)
-  if(next[t].some((c,i)=>c.start<0||c.end>3600||c.end<=c.start||i&&c.start<next[t][i-1].end-1e-6))
+  if(next[t].some((c,i)=>c.start<0||c.end>86400||c.end<=c.start||i&&c.start<next[t][i-1].end-1e-6))
    throw Error('No room for this edit. Check linked clips and timeline limits.')
  }
  pairs(next)
@@ -67,6 +67,7 @@ function fragment(c,start,end){
  if(c.cutout)out.cutout={...c.cutout}
  if(c.otherMasks)out.otherMasks=c.otherMasks.map(fx=>fragment({...c,fx,otherMasks:undefined},start,end).fx)
  if(c.fx)out.fx=structuredClone(c.fx)
+ if(c.speedKeys)out.speedKeys=c.speedKeys.map(k=>({...k,n:k.n-(start-c.start)*30}))
  if(c.anim)out.anim=c.anim.map(k=>({...k,n:k.n-(start-c.start)*30}))
  if(start>c.start){for(const k of ["transition","frames","alignment","cutTrack","cutSound","cutFade","cutDb","cutCurve","cutPower","cutAngle","cutBlur"])delete out[k]}
  if(c.fx?.keys?.length){

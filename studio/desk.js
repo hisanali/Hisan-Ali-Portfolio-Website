@@ -25,13 +25,13 @@ function initDesk(){
  v.onplay=()=>{$('#srcPlay').innerHTML=icon('pause')}
  v.onpause=()=>{$('#srcPlay').innerHTML=icon('play')}
  $('#srcPlay').onclick=()=>{if(!v.src)return;stop();v.paused?v.play().catch(()=>toast('Source unavailable')):v.pause()}
- $('#srcBack').onclick=()=>{if(v.src){v.pause();v.currentTime=Math.max(0,v.currentTime-1/30)}}
- $('#srcForward').onclick=()=>{if(v.src){v.pause();v.currentTime+=1/30}}
+ $('#srcBack').onclick=()=>{if(v.src){v.pause();v.currentTime=Math.max(0,v.currentTime-1/seqFPS())}}
+ $('#srcForward').onclick=()=>{if(v.src){v.pause();v.currentTime+=1/seqFPS()}}
  for(const k of ['markIn','markOut','clearMarks'])$('#'+k).onclick=()=>{
   if(!v.duration)return toast('Select a Project video first.')
-  const f=Math.floor(v.currentTime*30)/30
+  const f=Math.floor(v.currentTime*seqFPS())/seqFPS()
   if(k==='markIn') {if(f>=sourceOut)return toast('Mark In before Out.');sourceIn=f}
-  if(k==='markOut'){if(f<sourceIn)return toast('Mark Out after In.');sourceOut=Math.min(v.duration,f+1/30)}
+  if(k==='markOut'){if(f<sourceIn)return toast('Mark Out after In.');sourceOut=Math.min(v.duration,f+1/seqFPS())}
   if(k==='clearMarks'){sourceIn=0;sourceOut=v.duration}
   $('#marks').textContent=k==='clearMarks'?'Full clip':tc(sourceIn)+' – '+tc(sourceOut)
  }
@@ -52,7 +52,7 @@ function edgeAt(el,e){
 }
 function snapFrame(value,scale,exclude,length=0){
  let dist=7/scale,result=value
- const edges=[...beatEdges(exclude),0,Math.round(time*30)/30,...tracksOf().flatMap(t=>doc[t].filter(c=>c!==exclude&&(!exclude.link||c.link!==exclude.link)).flatMap(c=>[c.start,c.end]))]
+ const edges=[...beatEdges(exclude),0,Math.round(time*seqFPS())/seqFPS(),...tracksOf().flatMap(t=>doc[t].filter(c=>c!==exclude&&(!exclude.link||c.link!==exclude.link)).flatMap(c=>[c.start,c.end]))]
  for(const edge of edges)for(const f of [edge,edge-length]){
   const d=Math.abs(value-f)
   if(f>=0&&d<dist){result=f;dist=d}
@@ -64,13 +64,13 @@ function trimPlan(g,e){
  if(c!==doc[row][g.i]||doc.locked[row])return
  const r=surface.getBoundingClientRect(),scale=r.width/duration()
  const edge=head?c.start:c.end
- let value=Math.round((edge+(e.clientX-g.x)/scale)*30)/30
+ let value=Math.round((edge+(e.clientX-g.x)/scale)*seqFPS())/seqFPS()
  if(snapping&&!e.shiftKey)value=snapFrame(value,scale,c)
  const list=doc[row],prev=list[g.i-1],next=list[g.i+1]
  const asset=assets.get(c.file),offset=c.offset||0
- const limit=c.nest?c.start+c.nest.at(-1).end-offset:asset&&!c.anim?.length?c.start+asset.length-offset:3600
- value=head?clamp(value,Math.max(prev?.end||0,asset?c.start-offset:0),c.end-1/30):
-  clamp(value,c.start+1/30,Math.min(next?.start??3600,Math.max(c.end,limit)))
+ const limit=c.nest?c.start+c.nest.at(-1).end-offset:asset&&!c.anim?.length?c.start+asset.length-offset:86400
+ value=head?clamp(value,Math.max(prev?.end||0,asset?c.start-offset:0),c.end-1/seqFPS()):
+  clamp(value,c.start+1/seqFPS(),Math.min(next?.start??86400,Math.max(c.end,limit)))
  if(Math.abs(value-edge)<1e-7)return
  const a=head?value:c.start,b=head?c.end:value
  const moving=asset?fragment(c,a,b):{...c,start:a,end:b}

@@ -47,7 +47,7 @@ window.drawSequenceMarkers=len=>{
  const src=$('#original')
  function groups(){
   const c=selected(),free=c&&!doc.locked[lane],source=!!src.duration,marks=doc.markers||[]
-  const here=marks.find(m=>Math.abs(m.start-time)<.0167)
+  const here=marks.find(m=>Math.abs(m.start-time)<.5/seqFPS())
   const prev=marks.filter(m=>m.start<time-.0167).pop(),next=marks.find(m=>m.start>time+.0167)
   const key=/Mac/.test(navigator.platform)?'⌘':'Ctrl+'
   return projects.extra({
@@ -55,9 +55,9 @@ window.drawSequenceMarkers=len=>{
    ['Save','save',key+'S'],['Save As…',()=>saveNamed(false),key+'Shift+S'],['Save a Copy…',()=>saveNamed(true)],['Revert',()=>loadProject(lastDocument),'',!lastDocument],null,
    ['Import Media…','import',key+'I'],['Import Captions…','readsrt'],['Export…','export',key+'M']],
    Edit:[['Undo','undo',key+'Z',!undo.length],['Redo','redo',key+'Shift+Z',!redo.length],null,['Delete','delete','',!free],['Ripple Delete','ripple','',!free||!isVideo(lane)]],
-   Clip:[['Insert','insert',',',!source],['Overwrite','overwrite','.',!source],['Link Audio…','links','',!free||!isVideo(lane)],['Reset Clip','reset','',!free||!isVideo(lane)]],
-   Sequence:[['Play / Stop','play','Space'],['Add Edit',()=>addEdit(false),key+'K'],['Add Edit to All Tracks',()=>addEdit(true)],['Adjustment Layers…','layers'],['Toggle Orientation','shape']],
-   Markers:[['Mark In',()=>$('#markIn').click(),'I',!source],['Mark Out',()=>$('#markOut').click(),'O',!source],['Go to In',()=>src.currentTime=sourceIn,'Shift+I',!source],['Go to Out',()=>src.currentTime=Math.max(0,sourceOut-1/30),'Shift+O',!source],['Clear In and Out',()=>$('#clearMarks').click(),'',!source],null,
+   Clip:[['Insert','insert',',',!source],['Overwrite','overwrite','.',!source],['Link Audio…','links','',!free||!isVideo(lane)],['Scene Edit Detection…',sceneEditDialog,'',!free||!isVideo(lane)],['Reset Clip','reset','',!free||!isVideo(lane)]],
+   Sequence:[['Sequence Settings…',sequenceDialog],null,['Play / Stop','play','Space'],['Add Edit',()=>addEdit(false),key+'K'],['Add Edit to All Tracks',()=>addEdit(true)],['Edit Camera Cuts…',cameraEditDialog,'',mode!=='multicam'||doc.locked.video],['Adjustment Layers…','layers'],['Toggle Orientation','shape']],
+   Markers:[['Mark In',()=>$('#markIn').click(),'I',!source],['Mark Out',()=>$('#markOut').click(),'O',!source],['Go to In',()=>src.currentTime=sourceIn,'Shift+I',!source],['Go to Out',()=>src.currentTime=Math.max(0,sourceOut-1/seqFPS()),'Shift+O',!source],['Clear In and Out',()=>$('#clearMarks').click(),'',!source],null,
    ['Add Marker…',()=>cue(false),'M'],['Mark Selection…',()=>cue(true),'',!c],['Previous Marker',()=>seek(prev.start),'',!prev],['Next Marker',()=>seek(next.start),'',!next],['Delete Marker',()=>remove(here),'',!here],['Clear All Markers',()=>remove(),' ',!marks.length],...marks.map(m=>[m.name,()=>seek(m.start),tc(m.start)])],
    'Graphics and Titles':[['New Title','add'],['New Caption','addsub'],['Graphics','graphics'],['Captions','captions']],
    View:[['Zoom In',()=>zoomSequence(zoom+.5)],['Zoom Out',()=>zoomSequence(zoom-.5)],['Safe Guides','guides'],['Maximize Preview','full']],
@@ -113,7 +113,7 @@ window.drawSequenceMarkers=len=>{
    }
    e.stopImmediatePropagation();return
   }
-  const run=mod?({i:()=>action('import'),m:()=>action('export'),s:e.shiftKey?()=>saveNamed(false):null})[k]:!e.altKey&&({m:()=>cue(false),i:e.shiftKey&&src.duration?()=>src.currentTime=sourceIn:null,o:e.shiftKey&&src.duration?()=>src.currentTime=Math.max(0,sourceOut-1/30):null})[k]
+  const run=mod?({i:()=>action('import'),m:()=>action('export'),s:e.shiftKey?()=>saveNamed(false):null})[k]:!e.altKey&&({m:()=>cue(false),i:e.shiftKey&&src.duration?()=>src.currentTime=sourceIn:null,o:e.shiftKey&&src.duration?()=>src.currentTime=Math.max(0,sourceOut-1/seqFPS()):null})[k]
   if(run){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)run()}
  },true)
 })()

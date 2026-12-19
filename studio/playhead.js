@@ -18,8 +18,8 @@ function bindPlayhead(root){
 function updateEdgePanel(){
  const label=document.getElementById('edgeTrack')
  if(!label)return
- const point=Math.round(time*30)/30,c=doc[lane]?.find(x=>x.start<point-1e-6&&x.end>point+1e-6)
- const caption=trackName(lane)+(doc.locked[lane]?' · Locked':c?' · '+Math.round((point-c.start)*30)+'f / '+Math.round((c.end-point)*30)+'f':' · At edge or gap')
+ const point=Math.round(time*seqFPS())/seqFPS(),c=doc[lane]?.find(x=>x.start<point-1e-6&&x.end>point+1e-6)
+ const caption=trackName(lane)+(doc.locked[lane]?' · Locked':c?' · '+Math.round((point-c.start)*seqFPS())+'f / '+Math.round((c.end-point)*seqFPS())+'f':' · At edge or gap')
  if(label.textContent===caption)return
  label.textContent=caption
  for(const b of label.closest('.edgeTools').querySelectorAll('button')){
@@ -28,10 +28,10 @@ function updateEdgePanel(){
  }
 }
 function editAtPlayhead(cmd,step){
- const row=doc[lane],point=Math.round(time*30)/30
+ const row=doc[lane],point=Math.round(time*seqFPS())/seqFPS()
  if(doc.locked[lane])throw Error('Unlock '+trackName(lane)+' first.')
  if(cmd==='left'||cmd==='right'){
-  const clip=selected(),delta=step*(cmd==='left'?-1:1)/30
+  const clip=selected(),delta=step*(cmd==='left'?-1:1)/seqFPS()
   if(!clip)throw Error('Select a clip to nudge.')
   const shift=c=>({...c,start:Math.abs(c.start+delta)<1e-7?0:c.start+delta,end:c.end+delta})
   const rows={[lane]:row.map(x=>x===clip?shift(x):x)}
@@ -49,13 +49,13 @@ function editAtPlayhead(cmd,step){
   for(const {t,c} of clip.link?pairs(doc).get(clip.link):[{t:lane,c:clip}]){
    if(c.nest||!matched(c,clip))throw Error('Expand nested clips and match linked ranges first.')
    const start=head?point:c.start,end=head?c.end:point
-   if(end-start<1/30-1e-6)throw Error('Keep at least one frame.')
+   if(end-start<1/seqFPS()-1e-6)throw Error('Keep at least one frame.')
    rows[t]=doc[t].map(x=>x===c?fragment(c,start,end):x)
   }
   return {next:planRows(rows),focus:i,position:point}
  }
  const tool=cmd==='roll'?'Roll':'Ripple'
- const frames=(point-(head?clip.start:clip.end))*30
+ const frames=(point-(head?clip.start:clip.end))*seqFPS()
  const plan=precisionPlan({row:lane,i,clip,edge:head?'in':'out',tool,frames})
  if(plan.blocked)throw Error(plan.blocked)
  return {next:plan.next,focus:i,position:head&&tool==='Ripple'?clip.start:point}
@@ -79,7 +79,7 @@ function edgeShortcut(e){
  if(!['edit','audio'].includes(mode)||!editRows().includes(lane))return false
  const k=e.key.toLowerCase(),arrow=k==='arrowleft'||k==='arrowright'
  if(arrow&&e.shiftKey&&!e.altKey){
-  e.preventDefault();stop();seek(time+(k==='arrowleft'?-5:5)/30);return true
+  e.preventDefault();stop();seek(time+(k==='arrowleft'?-5:5)/seqFPS());return true
  }
  const cmd=e.altKey?(arrow?(k==='arrowleft'?'left':'right'):null):
   (e.shiftKey?{q:'liftHead',w:'liftTail',k:'review'}:{q:'head',w:'tail',e:'roll'})[k]

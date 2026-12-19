@@ -76,7 +76,7 @@ function syncPlate(force){
   const local=retimed(c)?clamp(raw,0,Math.max(0,v.duration-1/30)):raw%v.duration
   const target=force?Math.min(local+.0001,Math.max(0,v.duration-.0001)):local
   if(Math.abs(v.currentTime-target)>(force?.00001:.09))v.currentTime=target
-  v.playbackRate=motionAt(c,(time-c.start)*30).speed/100
+  v.playbackRate=velocityAt(c,(time-c.start)*30)/100
   if(playing&&!delivering)v.play().catch(()=>{});else v.pause()
  }
  lowerLayers=layers;matteInputs=inputs

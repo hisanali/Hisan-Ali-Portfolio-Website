@@ -1,12 +1,13 @@
 'use strict'
-const cinemaCuts=['Whip pan','Crash zoom','Barrel roll','Light sweep']
+const soundStyles=['Off','Air sweep','Low hit','Shimmer','Whip','Sub drop','Reverse swell','Glass bell','Camera shutter','Digital glitch','Wood tap','Radar ping','Jet pass']
+const cinemaCuts=['Whip pan','Crash zoom','Barrel roll','Light sweep',...opticalCuts]
 const cinemaTiming={
  Smooth:[1/3,0,2/3,1],Linear:[0,0,1,1],'Ease in':[.55,0,1,1],'Ease out':[0,0,.45,1],Snap:[.8,0,.2,1]
 }
 function checkCinema(c){
  if(c.cutTrack!==undefined&&!(/^[a-h]$/.test(c.cutTrack)&&typeof c.cutTrack==="string"))throw Error("Invalid audio track")
  if(c.cutFade!==undefined&&!["Off","Equal power","Linear"].includes(c.cutFade))throw Error("Invalid crossfade")
- if(c.cutSound!==undefined&&!["Off","Air sweep","Low hit","Shimmer"].includes(c.cutSound))throw Error("Invalid transition sound")
+ if(c.cutSound!==undefined&&!soundStyles.includes(c.cutSound))throw Error("Invalid transition sound")
  if(c.cutDb!==undefined&&(!Number.isInteger(c.cutDb)||c.cutDb< -48||c.cutDb>0))throw Error("Invalid sound level")
  if(c.alignment!==undefined&&!["Start","Center","End"].includes(c.alignment))throw Error("Invalid transition alignment")
  if(c.cutCurve!==undefined&&(!Array.isArray(c.cutCurve)||c.cutCurve.length!==4||c.cutCurve.some(v=>!Number.isFinite(v)||v<0||v>1)))throw Error('Invalid transition curve')
@@ -30,6 +31,7 @@ function cutProgress(x,curve){
 // viewport corners to compute the minimum overscan for each camera pose.
 let cinemaBuffer
 function drawCinema(g,c,a,b,w,h,t){
+ if(opticalCuts.includes(c.transition))return opticalTransition(g,c,a,b,w,h,t)
  if(t<=0||t>=1){g.drawImage(t<=0?a:b,0,0);return}
  cinemaBuffer??=document.createElement('canvas')
  if(cinemaBuffer.width!==w)cinemaBuffer.width=w

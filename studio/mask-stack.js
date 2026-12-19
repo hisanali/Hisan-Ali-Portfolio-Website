@@ -14,6 +14,7 @@ function checkMaskList(c){
   if(!f||!['Add','Subtract','Intersect'].includes(f.combine??'Add')||f.area!==c.fx.area||f.blur!==c.fx.blur)throw Error('Invalid mask operation')
   const valid=(a,size,max)=>Array.isArray(a)&&a.length===f.points?.length&&a.every(row=>Array.isArray(row)&&row.length===size&&row.every(x=>Number.isFinite(x)&&Math.abs(x)<=max))
   if(f.handles!==undefined&&!valid(f.handles,4,4))throw Error('Invalid tangents')
+  if(f.pathEase!==undefined&&!['Linear','Smooth','Hold'].includes(f.pathEase))throw Error('Invalid path easing')
   const keys=f.pathKeys
   if(keys!==undefined&&(!Array.isArray(keys)||keys.length>5000||keys.some((k,i)=>!k||!Number.isInteger(k.n)||Math.abs(k.n)>108001||(i&&keys[i-1].n>=k.n)||!valid(k.points,2,3)||!valid(k.handles,4,4))))throw Error('Invalid path keys')
  }
@@ -22,7 +23,8 @@ function pathFrame(f,n){
  const keys=f.pathKeys
  if(!keys?.length)return {}
  const i=keys.findIndex(k=>k.n>=n),b=keys[i]||keys.at(-1),a=i>0?keys[i-1]:b
- const t=a===b?0:(n-a.n)/(b.n-a.n)
+ const u=a===b?0:(n-a.n)/(b.n-a.n)
+ const t=f.pathEase==='Smooth'?u*u*(3-2*u):f.pathEase==='Hold'&&u<1?0:u
  const mix=k=>a[k].map((row,j)=>row.map((x,l)=>x+(b[k][j][l]-x)*t))
  return {points:mix('points'),handles:mix('handles')}
 }
@@ -70,6 +72,7 @@ function stackPanel(root,c){
  box.innerHTML='<div class="row"><b>Masks</b><i class="grow"></i><button id="newMask">+ Mask</button>'+(f?'<button id="copyMask">Duplicate</button><button id="dropMask">Remove</button>':'')+'</div>'+
  (f?'<div class="row"><select aria-label="Active mask" id="activeMask">'+a.map((m,j)=>'<option value="'+j+'">'+(j+1)+' · '+m.shape+'</option>').join('')+'</select>'+(i?'<select aria-label="Combine mask" id="combineMask"><option>Add</option><option>Subtract</option><option>Intersect</option></select>':'<span class="muted">Base</span>')+'</div>':'')+
  (poly?'<div class="row"><button id="editNodes">'+(editingPath===f?'Done':'Edit points')+'</button><button id="pathKey" title="Toggle path key"></button><button id="prevPath" title="Previous path key" aria-label="Previous keyframe" data-direction="back"></button><button id="nextPath" title="Next path key" aria-label="Next keyframe" data-direction="forward"></button></div>'+(editingPath===f?'<div class="row"><select aria-label="Vertex" id="nodeNumber">'+f.points.map((_,j)=>'<option value="'+j+'">Point '+(j+1)+'</option>').join('')+'</select><button id="smoothNode">Smooth</button><button id="cornerNode">Corner</button></div>':''):'')
+ if(poly)box.insertAdjacentHTML('beforeend','<label class="row">Path interpolation<i class="grow"></i><select id="pathEase"><option>Linear</option><option>Smooth</option><option>Hold</option></select></label>')
  root.prepend(box)
  function bind(id,fn,value){
   const el=box.querySelector('#'+id)
@@ -79,6 +82,7 @@ function stackPanel(root,c){
   el[el.tagName==='SELECT'?'onchange':'onclick']=()=>{if(canEditMask(c)){fn(el.value);draw();paint()}}
  }
  bind('activeMask',v=>setMaskList(c,a,+v),i)
+ bind('pathEase',v=>{mark();f.pathEase=v},f?.pathEase||'Linear')
  bind('combineMask',v=>{mark();f.combine=v},f?.combine||'Add')
  for(const id of ['newMask','copyMask'])bind(id,()=>{
   mark();a.push(id==='copyMask'?structuredClone(f):{...maskDefaults(),...(f?{area:f.area,blur:f.blur,width:28,height:32}:{} )});setMaskList(c,a,a.length-1)
