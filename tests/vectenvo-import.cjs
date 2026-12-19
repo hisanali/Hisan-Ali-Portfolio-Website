@@ -26,8 +26,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.evaluate(()=>modal.open?document.querySelector('#modal output').textContent:''),'');
  const result=await p.evaluate(()=>[sheetData.boards.map(b=>b.name),svg.querySelector('path')?.outerHTML,svg.querySelectorAll('image').length]);
 
- assert.deepEqual(result[0],['Page 1 · Paths','Page 2 · Image']);
- assert.match(result[1],/fill="#ff0000"/);assert.equal(result[2],1);
+ assert.deepEqual(result[0],['Page 1 · Editable','Page 2 · Editable']);
+ assert.match(result[1],/fill="#ff0000"/);assert.equal(result[2],0);
  assert.equal(await p.locator('#paper path[stroke-dasharray="6 3"]').count(),1);
  await p.evaluate(()=>{select(svg.querySelector('path'));edit(n=>n.setAttribute('fill','#008080'))});
  const fill=()=>p.locator('#paper path').first().getAttribute('fill');
@@ -36,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.click('#redo');assert.equal(await fill(),'#008080');
  await p.evaluate(()=>{switchDoc(0);switchDoc(1)});
  assert.equal(await fill(),'#008080');
- console.log('PDF-compatible AI, paths, dashes, fallback, recolor, undo, redo and tab persistence passed');
- assert.equal(await p.locator('#paper path').count(),2);assert.deepEqual(errors,[]);
+ console.log('PDF-compatible AI, paths, dashes, clipping, recolor, undo, redo and tab persistence passed');
+ assert.equal(await p.locator('#paper path').count(),4);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })();

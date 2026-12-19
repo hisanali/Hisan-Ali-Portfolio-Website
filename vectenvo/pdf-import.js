@@ -1,9 +1,43 @@
 'use strict';
 // PDF.js 6.5.438 packs each painted path into a single draw buffer.
 // Reject the entire vector page on unknown operators to avoid partial artwork.
-function recoverPDFPaths(list,viewport,x,ops) {
+async function recoverPDFPaths(list,viewport,x,ops,page) {
   let s={matrix:new DOMMatrix(viewport.transform),fill:'#000000',stroke:'#000000',width:1,ca:1,CA:1,cap:0,join:0,miter:10};
   const stack=[], paths=[], names=Object.fromEntries(Object.entries(ops).map(([name,id])=>[id,name]));
+  const node=(tag,values={})=>{const n=document.createElementNS(ns,tag);attrs(n,values);return n};
+  const offset=new DOMMatrix().translate(x,0);
+  const defs=node('defs');
+  const id=()=> 'pdf-'+crypto.randomUUID();
+  const world=()=>offset.multiply(s.matrix);
+  const resource=key=>new Promise(resolve=>{
+    const timer=setTimeout(()=>resolve(null),5000);
+    (key.startsWith('g_')?page.commonObjs:page.objs).get(key,v=>{clearTimeout(timer);resolve(v)});
+  });
+  function draw(data) {
+    let d='';
+    for(let j=0;j<data.length;) {
+      const op=data[j++],count=[2,2,6,4,0][op];
+      if(count===undefined || j+count>data.length)return;
+      d+='MLCQZ'[op]+data.slice(j,j+count).join(' ');j+=count;
+    }
+    return d;
+  }
+  function emit(n,matrix) {
+    n.setAttribute('transform',matrix.toString());
+    if(s.clip) {
+      const clip=node('clipPath',{id:id()});
+      clip.append(node('path',{d:s.clip.d,'clip-rule':s.clip.rule,transform:matrix.inverse().multiply(s.clip.matrix).toString()}));
+      defs.append(clip);n.setAttribute('clip-path','url(#'+clip.id+')');
+    }
+    paths.push(n);
+  }
+  let textItems,ti=0;
+  if(list.fnArray.includes(ops.showText)) {
+    const text=await page.getTextContent();
+    textItems=text.items.filter(item=>item.str);
+    if(textItems.length!==list.fnArray.filter(op=>op===ops.showText).length)return;
+    for(const item of textItems)item.family=text.styles[item.fontName]?.fontFamily;
+  }
   for(let i=0;i<list.fnArray.length;i++) {
     const a=list.argsArray[i];
     switch(names[list.fnArray[i]]) {
@@ -22,17 +56,60 @@ function recoverPDFPaths(list,viewport,x,ops) {
           s[key]=value;
         }
         break;
+      case 'dependency': case 'beginText': case 'endText': case 'setFont':
+      case 'setTextMatrix': case 'moveText': case 'setLeading': case 'nextLine':break;
+      case 'showText': {
+        const item=textItems[ti++];
+        if(item.dir!=='ltr'||a[0].filter(g=>typeof g==='object').map(g=>g.unicode).join('')!==item.str)return;
+        const t=new DOMMatrix(item.transform),size=Math.hypot(t.c,t.d);
+        if(!size)return;
+        const n=node('text',{x:0,y:0,fill:s.fill,'fill-opacity':s.ca,'font-size':size,'font-family':item.family||'sans-serif'});
+        n.textContent=item.str;
+        emit(n,offset.multiply(new DOMMatrix(viewport.transform)).multiply(t).scale(1/size,-1/size));
+        break;
+      }
+      case 'paintImageXObject': case 'paintInlineImageXObject': {
+        const img=typeof a[0]==='string'?await resource(a[0]):a[0];
+        if(!img || img.width*img.height>32000000)return;
+        const canvas=document.createElement('canvas');
+        canvas.width=img.width;canvas.height=img.height;
+        const ctx=canvas.getContext('2d');
+        if(img.bitmap)ctx.drawImage(img.bitmap,0,0);
+        else if(img.kind===2||img.kind===3) {
+          const pixels=ctx.createImageData(img.width,img.height);
+          if(img.kind===3)pixels.data.set(img.data);
+          else for(let j=0,k=0;j<img.data.length;){pixels.data[k++]=img.data[j++];pixels.data[k++]=img.data[j++];pixels.data[k++]=img.data[j++];pixels.data[k++]=255}
+          ctx.putImageData(pixels,0,0);
+        } else return;
+        const href=canvas.toDataURL();
+        if(href==='data:,')return;
+        emit(node('image',{href,width:img.width,height:img.height,opacity:s.ca,'data-pixels':img.width+' × '+img.height}),
+          world().translate(0,1).scale(1/img.width,-1/img.height));
+        canvas.width=canvas.height=0;break;
+      }
+      case 'shadingFill': {
+        const ir=await resource(a[0]);
+        if(ir?.[0]!=='RadialAxial'||ir[2]||ir[6]>0)return;
+        const [,type,,stops,[x1,y1],[x2,y2],,r]=ir;
+        const g=type==='axial'?node('linearGradient',{x1,y1,x2,y2}):node('radialGradient',{fx:x1,fy:y1,cx:x2,cy:y2,r});
+        attrs(g,{id:id(),gradientUnits:'userSpaceOnUse',gradientTransform:world().toString()});
+        for(const [position,color] of stops)g.append(node('stop',{offset:position,'stop-color':color}));
+        defs.append(g);
+        emit(node('rect',{x,y:0,width:viewport.width,height:viewport.height,fill:'url(#'+g.id+')',opacity:s.ca}),new DOMMatrix());
+        break;
+      }
       case 'clip': case 'eoClip': {
-        // Quartz wraps a page in its own rectangular clip. Only elide a
-        // rectangle covering the whole viewport, never a partial mask.
+        const rule=list.fnArray[i]===ops.eoClip?'evenodd':'nonzero';
         const next=list.argsArray[++i],r=next?.[1]?.[0];
-        if(list.fnArray[i]!==ops.constructPath || next[0]!==ops.endPath ||
-           r?.length!==13 || r[0]!==0 || r[3]!==1 || r[6]!==1 || r[9]!==1 || r[12]!==4 ||
-           r[2]!==r[5] || r[4]!==r[7] || r[8]!==r[11] || r[10]!==r[1] ||
-           s.matrix.b!==0 || s.matrix.c!==0)return;
-        const p=s.matrix.transformPoint({x:r[1],y:r[2]}),q=s.matrix.transformPoint({x:r[7],y:r[8]});
-        if(Math.min(p.x,q.x)>0 || Math.min(p.y,q.y)>0 ||
-           Math.max(p.x,q.x)<viewport.width || Math.max(p.y,q.y)<viewport.height)return;
+        if(list.fnArray[i]!==ops.constructPath || next[0]!==ops.endPath || !r)return;
+        if(r.length===13 && r[0]===0 && r[3]===1 && r[6]===1 && r[9]===1 && r[12]===4 &&
+           r[2]===r[5] && r[4]===r[7] && r[8]===r[11] && r[10]===r[1] && !s.matrix.b && !s.matrix.c) {
+          const p=s.matrix.transformPoint({x:r[1],y:r[2]}),q=s.matrix.transformPoint({x:r[7],y:r[8]});
+          if(Math.min(p.x,q.x)<=0 && Math.min(p.y,q.y)<=0 && Math.max(p.x,q.x)>=viewport.width && Math.max(p.y,q.y)>=viewport.height)break;
+        }
+        const d=draw(r);
+        if(s.clip||!d)return;
+        s.clip={d,rule,matrix:world()};
         break;
       }
       case 'setDash': s.dash=a[0].join(' ');s.phase=a[1];break;
@@ -41,12 +118,7 @@ function recoverPDFPaths(list,viewport,x,ops) {
         if(!data || !/^(eoFill|fill|stroke|closeStroke|fillStroke|eoFillStroke|closeFillStroke|closeEOFillStroke)$/.test(kind))return;
         const fill=/fill/i.test(kind),stroke=/stroke/i.test(kind);
         if(stroke && !s.width)return;
-        let d='';
-        for(let j=0;j<data.length;) {
-          const op=data[j++],count=[2,2,6,4,0][op];
-          if(count===undefined || j+count>data.length)return;
-          d+='MLCQZ'[op]+data.slice(j,j+count).join(' ');j+=count;
-        }
+        let d=draw(data);if(!d)return;
         if(kind.startsWith('close'))d+='Z';
         const path=document.createElementNS(ns,'path');
         attrs(path,{d,fill:fill&&s.ca?s.fill:'none',stroke:stroke&&s.CA?s.stroke:'none',
@@ -57,14 +129,14 @@ function recoverPDFPaths(list,viewport,x,ops) {
         if(fill && s.ca>0 && s.ca<1)path.setAttribute('fill-opacity',s.ca);
         if(stroke && s.CA>0 && s.CA<1)path.setAttribute('stroke-opacity',s.CA);
         if(s.dash)attrs(path,{'stroke-dasharray':s.dash,'stroke-dashoffset':s.phase});
-        paths.push(path);
+        emit(path,world());
         if(paths.length>20000)return;
         break;
       }
       default:return;
     }
   }
-  return paths.length?paths:null;
+  return paths.length?(defs.childElementCount?[...paths,defs]:paths):null;
 }
 
 async function readPDFArtwork(file,range,flatten) {
@@ -88,7 +160,7 @@ async function readPDFArtwork(file,range,flatten) {
       const page=await doc.getPage(i), viewport=page.getViewport({scale:96/72});
       const {width:w,height:h}=viewport;
       if(!(w>0&&h>0&&w<=50000&&h<=50000))throw Error('Unsupported page dimensions.');
-      const paths=!flatten && recoverPDFPaths(await page.getOperatorList(),viewport,x,lib.OPS);
+      const paths=!flatten && await recoverPDFPaths(await page.getOperatorList(),viewport,x,lib.OPS,page).catch(()=>null);
       if(paths)for(const path of paths)root.append(path);
       else {
         const canvas=document.createElement('canvas'), view=page.getViewport({scale:2});
@@ -104,7 +176,7 @@ async function readPDFArtwork(file,range,flatten) {
         root.append(img);images.push(i);
         canvas.width=canvas.height=0;
       }
-      layout.boards.push({name:'Page '+i+(paths?' · Paths':' · Image'),x,y:0,w,h});
+      layout.boards.push({name:'Page '+i+(paths?' · Editable':' · Image'),x,y:0,w,h});
       x+=w+layout.gap;page.cleanup();
     }
     const height=Math.max(...layout.boards.map(b=>b.h)),width=x-layout.gap;
@@ -119,7 +191,7 @@ function pdfImportDialog() {
   form.innerHTML='<input type="file" required accept=".pdf,.ai" aria-label="PDF or AI file">'+
     '<label>Pages · * for all, or 2–5<input name="pages" value="*" required></label>'+
     '<label><input type="checkbox" name="flat" style="width:auto"> Render all pages as images</label>'+
-    '<div>Opens the PDF copy in compatible AI files. Pages with text, images or unsupported effects open as single images.</div>'+
+    '<div>Opens the PDF copy in compatible AI files. Simple text uses substitute fonts. Unsupported pages open as single images.</div>'+
     '<output aria-live="polite"></output><div class="gradFooter"><button>Open document</button></div>';
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -133,7 +205,7 @@ function pdfImportDialog() {
       await openDoc();
       mount(result.source);docs[current].name=file.name;
       saved='';fitBoards(true);storeDoc();syncWorkspace();
-      $('hint').textContent=result.images.length?'Image pages: '+result.images.join(', '):'Imported editable paths';
+      $('hint').textContent=result.images.length?'Image pages: '+result.images.join(', '):'Imported editable artwork';
     } catch(err){note.textContent=err.message}
     finally{button.disabled=false}
   };
