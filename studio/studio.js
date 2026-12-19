@@ -1156,7 +1156,7 @@ function cameraSetup(){
  if(recording||delivering)return
  stop()
  const project=doc,fps=seqFPS(),names=[...assets].filter(([,a])=>a.v).map(([name])=>name)
- popup('Multicam setup','<p>1–4 cut · Shift+1–4 replace the entire current shot · [ and ] roll the nearest cut while paused (Shift for five frames).</p><p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><p id="camStatus" role="status">Compare the first minute of shared camera audio. Timeline audio stays independent.</p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
+ popup('Multicam setup','<p>1–4 cut · Shift+1–4 replace the entire current shot · [ and ] roll the nearest cut while paused (Shift for five frames).</p><p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><label>Camera audio <select id="camAudio"><option value="off">Timeline only</option><option value="follow">Follow V1 cuts</option><option value="1">Camera 1</option><option value="2">Camera 2</option><option value="3">Camera 3</option><option value="4">Camera 4</option></select></label> <label>Level <input id="camLevel" type="number" min="0" max="100" style="width:60px"> %</label><p>Mixed into A1 alongside existing audio. Follow uses normal-speed shots from the cameras above. A fixed camera uses its sync offset across the sequence.</p><p id="camStatus" role="status">Compare the first minute of shared camera audio. </p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
  const rows=Array.from({length:4},(_,i)=>{
   const row=document.createElement('label')
   row.style.cssText='display:grid;grid-template-columns:35px minmax(0,1fr) 90px 45px;gap:8px;align-items:center;margin:10px 0'
@@ -1169,6 +1169,11 @@ function cameraSetup(){
   $('#camRows').append(row)
   return {select,input}
  })
+ const audioChoice=$('#camAudio'),level=$('#camLevel')
+ audioChoice.value=doc.cameraMix?.mode||'off'
+ level.value=doc.cameraMix?.level??100
+ audioChoice.onchange=()=>level.disabled=audioChoice.value==='off'
+ audioChoice.onchange()
  const status=$('#camStatus'),save=$('#saveCams'),align=$('#alignCams')
  function read(){
   const list=rows.filter(r=>r.select.value)
@@ -1198,12 +1203,37 @@ function cameraSetup(){
   }catch(e){status.textContent='Sync unavailable. '+e.message}
   finally{save.disabled=align.disabled=false;rows.forEach(r=>r.input.disabled=r.select.disabled=false)}
  }
- save.onclick=()=>{
+ save.onclick=async()=>{
   if(project!==doc||recording||delivering)return
   try{
    const list=read().map(r=>({file:r.select.value,offset:r.input.valueAsNumber/fps}))
-   mark();doc.cameras=list;dialog.close();refreshAngles();sync(true);paint()
+   const mode=audioChoice.value
+   let mix
+   if(mode!=='off'){
+    if(!level.checkValidity()||!Number.isFinite(level.valueAsNumber))throw Error('Enter a level from 0 to 100%.')
+    const sources=mode==='follow'?list:[list[Number(mode)-1]]
+    if(!sources[0])throw Error('Choose an assigned camera.')
+    mix={mode,level:level.valueAsNumber,files:[]}
+    save.disabled=align.disabled=audioChoice.disabled=level.disabled=true
+    rows.forEach(r=>r.input.disabled=r.select.disabled=true)
+    for(const source of sources){
+     status.textContent='Checking audio in '+source.file+'…'
+     try{await cameraEnergy(source.file);mix.files.push(source.file)}catch{}
+     if(doc!==project||!dialog.open||!status.isConnected)return
+    }
+    if(!mix.files.length)throw Error('No decodable camera audio. Use local clips under 10 minutes and 512 MB.')
+    if(mix.files.length<sources.length)toast('Some angles have no usable camera audio and will be silent.')
+   }
+   mark();doc.cameras=list
+   if(mix)doc.cameraMix=mix
+   else delete doc.cameraMix
+   dialog.close();refreshAngles();sync(true);paint()
   }catch(e){status.textContent=e.message}
+  finally{
+   save.disabled=align.disabled=audioChoice.disabled=false
+   audioChoice.onchange()
+   rows.forEach(r=>r.input.disabled=r.select.disabled=false)
+  }
  }
 }
 const setupCameraButton=document.createElement('button')

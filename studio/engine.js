@@ -24,7 +24,7 @@ async function mixOffline(frames,cancelled,preCeiling=false,first=0,length=Math.
    cache.set(a,await context.decodeAudioData(data))
   }
   const audio=cache.get(a),source=context.createBufferSource()
-  source.buffer=audio;source.loop=true
+  source.buffer=audio;source.loop=!clip.cameraMic
   const m={...neutralMix,...clip.mixFX}
   let last=source
   function link(node){last.connect(node);last=node;return node}
@@ -43,7 +43,9 @@ async function mixOffline(frames,cancelled,preCeiling=false,first=0,length=Math.
   const envelope=link(context.createGain());envelope.connect(graph.nodes[lane].input)
   rows.push({clip,lane,m,gain:envelope.gain,audio})
   const begin=Math.max(origin,clip.start)
-  source.start(begin-origin,((clip.offset||0)+begin-clip.start)%audio.duration,Math.min(until,clip.end)-begin)
+  const from=(clip.offset||0)+begin-clip.start
+  if(clip.cameraMic&&from>=audio.duration)continue
+  source.start(begin-origin,clip.cameraMic?from:from%audio.duration,Math.min(until,clip.end)-begin)
  }
  if(!rows.length&&!plan.sounds.length)return pcm.subarray(warm*2)
  for(let f=0;f<Math.ceil(samples*seqFPS()/48000);f++){

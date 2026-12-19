@@ -66,6 +66,8 @@ function audioPlan(){
    fades.set(c,left+right)
   }
  }
+ // Derive microphone regions after timeline fades so edits never rewrite A1.
+ if(rows.a)rows.a.push(...cameraRegions())
  return {rows,sounds,fades}
 }
 function overlapGain(c,t){
@@ -111,8 +113,31 @@ function syncCues(events,force){
  }
  for(const [c,node] of liveCues)if(!live.has(c)){node.stop();liveCues.delete(c)}
 }
+function cameraRegions(){
+ const mix=doc.cameraMix
+ if(!mix?.level||!doc.cameras)return []
+ const follow=mix.mode==='follow'
+ if(follow&&doc.off.video)return []
+ const fixed=doc.cameras[Number(mix.mode)-1]
+ const shots=follow?doc.video:fixed?[{...fixed,start:0,end:contentLength()}]:[]
+ const regions=[]
+ for(const c of shots){
+  const a=assets.get(c.file)
+  if(!a?.original||!mix.files.includes(c.file)||c.nest||retimed(c))continue
+  const offset=c.offset||0
+  const start=c.start+Math.max(0,-offset),end=Math.min(c.end,c.start+a.length-offset)
+  if(end>start)regions.push({file:c.file,start,end,offset:Math.max(0,offset),level:mix.level,cameraMic:true})
+ }
+ return regions
+}
 function audioPlayer(c){
  const a=assets.get(c.file)
+ if(c.cameraMic){
+  if(!a?.src)return
+  const mic=a.cameraMic??={audio:new Audio(a.src)}
+  patchSound(mic)
+  return mic
+ }
  if(!c.alternate)return a
  if(!a.alternate){
   a.alternate={audio:new Audio(a.audio.src)}
