@@ -100,6 +100,10 @@ function groupItems() {
   remember(before);
 }
 function ungroupItems() {
+  if(picked.some(n=>n.dataset.appearance)){
+    $('hint').textContent='Use Appearance & effects to restore the base or expand layers.';
+    return;
+  }
   if (picked.some((n) => n.hasAttribute('data-live'))) {
     $('hint').textContent = 'Use Expand Paint or Release Paint.';
     return;

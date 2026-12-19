@@ -1019,6 +1019,7 @@ function syncWorkspace() {
   properties();
   liveControls();
   gradientControls();
+  appearanceControls();
   typeControls();
   $('captureBrush').hidden=!(picked.length===1 && ['path','rect','ellipse','circle','polygon'].includes(selected?.localName) &&
     (selected.localName!=='path'||(/z\s*$/i.test(selected.getAttribute('d'))&&(selected.getAttribute('d').match(/m/ig)||[]).length===1)));
