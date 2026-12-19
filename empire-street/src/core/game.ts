@@ -12,7 +12,7 @@ import { eastPlaces,flats,inFlat } from '../config/east';
 import { Apartments } from '../world/apartments';
 import {collections,furnish,rooms,installed} from '../config/interiors';
 import { CityLife } from '../world/city-life';
-import { summit, highlands, ridgeHeight } from '../config/ridge';
+import { summit, inLodge, highlands, ridgeHeight } from '../config/ridge';
 import { HolidayFlight } from '../world/flight';
 import { SkylineAirport } from '../world/skyline';
 import { SKYLINE } from '../config/airfield';
@@ -1164,7 +1164,7 @@ export class Game {
   private parkedBike?:{x:number;y:number;z:number;rot:number;wheel:number;pedal:number};
   // Test actual interiors. The switchbacks, beach and back roads also have negative Z.
   canCycleHere(x=this.player.x,z=this.player.z) {
-    if(inFlat(this.player)||this.player.onShopFloor||this.home.inside()||sea(x,z)||
+    if(inLodge(x,z)||inFlat(this.player)||this.player.onShopFloor||this.home.inside()||sea(x,z)||
        this.seaSwim.contains(x,z)||(this.home.has('pool')&&this.poolSwim.contains(x,z)))return false;
     return !this.sites.some(s=>s.owned && x>s.x0 && x<s.x1 &&
       (s.south ? z>FAR_FRONT && z<FAR_FRONT+s.depth : z<0 && z> -s.depth));
@@ -1558,7 +1558,7 @@ export class Game {
 
   private nearGardenSeat() {
     const p=this.player;
-    if (p.z < 20 || (p.z > 41 && p.x<866)) return;
+    if (p.x> -490 && (p.z < 20 || (p.z > 41 && p.x<866))) return;
     let best, distance=1.85;
     for(const seat of gardenSeats) {
       const d=Math.hypot(p.x-seat.x,p.z-seat.z);

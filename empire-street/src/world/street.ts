@@ -1454,7 +1454,7 @@ export class Street {
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
-    this.scenery(seconds,playerX);
+    this.scenery(seconds,playerX,rider?.z??0);
     this.updateBay?.(dt,playerX,rider,friends,seconds,this.raining);
     for(const s of this.signals){
       const phase=(seconds+Math.abs(s.x)*.14)%22;

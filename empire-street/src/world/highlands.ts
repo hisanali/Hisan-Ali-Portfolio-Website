@@ -1,3 +1,4 @@
+import {alpineLodge} from './alpine-lodge';
 import * as THREE from 'three';
 import { ridgeHeight as height, scenicRoad, westEdge } from '../config/ridge';
 import { Builder, MAT } from '../gfx/builder';
@@ -76,7 +77,9 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
   for(let i=0;i<680;i++){
     const x=-216-random()*462,z=random()*119-76;
     if(Math.hypot(x-westEdge-11,z-8)<11 || x< -427&&x> -604&&z> -13 || z>-2&&z<19 || z>16&&x< -435 || Math.hypot(x+368,z+22)<5 || samples.some(p=>(p.x-x)**2+(p.y-z)**2<53))continue;
-    pine(x,z,.65+random()*1.68);
+    const scale=.65+random()*1.68;
+    if(x> -567&&x< -533&&z> -31&&z<0)continue;
+    pine(x,z,scale);
     if(z>=-69&&z<=49)block(x,z,.25,.25);
     if(i%3===0)b.sphere(1.3,0x81907c,x+.8,height(x)-.42,z,{seg:6,rings:4,sy:.75});
   }
@@ -167,7 +170,9 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     block(x,z,.18,2.45);
   }
   b.addSpatialMeshes(scene,36);
-  return (time:number,px:number)=>{
+  const lodge=alpineLodge(scene,obstacles);
+  return (time:number,px:number,pz:number)=>{
+    lodge(time,px,pz);
     spray.visible=px< -365;
     flow.value=time;
   };

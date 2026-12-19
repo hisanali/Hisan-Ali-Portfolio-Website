@@ -585,7 +585,7 @@ export class Hud {
 
       html += `<div class="section">West of town</div><div class="west-trips">
         <button data-act="travel" data-id="sunset-wheel"><span>Sunset Wheel</span><small>Ride together ↗︎</small></button>
-        <button data-act="travel" data-id="cedar-pass"><span>Cedar Pass</span><small>Forest switchbacks ↗︎</small></button><button data-act="travel" data-id="twin-falls"><span>Twin Falls</span><small>Waterfall deck ↗︎</small></button><button data-act="travel" data-id="fir-lake"><span>Fir Lake</span><small>Alpine shore ↗︎</small></button><button data-act="travel" data-id="pine-ridge"><span>Pine Ridge</span><small>Lake lookout ↗︎</small></button>
+        <button data-act="travel" data-id="ember-ridge"><span>Ember Ridge</span><small>Cabins &amp; campfire ↗︎</small></button><button data-act="travel" data-id="cedar-pass"><span>Cedar Pass</span><small>Forest switchbacks ↗︎</small></button><button data-act="travel" data-id="twin-falls"><span>Twin Falls</span><small>Waterfall deck ↗︎</small></button><button data-act="travel" data-id="fir-lake"><span>Fir Lake</span><small>Alpine shore ↗︎</small></button><button data-act="travel" data-id="pine-ridge"><span>Pine Ridge</span><small>Lake lookout ↗︎</small></button>
       </div><div class="section">East Bay</div><div class="west-trips">${Object.entries(eastPlaces).map(([id,p])=>`<button data-act="travel" data-id="${id}"><span>${p.name}</span></button>`).join('')}</div><div data-parked-cars></div>`;
       if (g.railway.available) {
         html += `<div class="row"><div class="row-main"><div class="row-title">Garden Railway</div>

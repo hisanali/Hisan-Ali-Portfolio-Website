@@ -6,7 +6,10 @@ export function ridgeHeight(x: number) {
 }
 export const ridgeSlope = (x: number) => Math.atan((ridgeHeight(x+1)-ridgeHeight(x-1))/2);
 
+export const lodges=[{x:-559,z:-23},{x:-541,z:-23}];
+export const inLodge=(x:number,z:number)=>lodges.some(c=>Math.abs(c.x-x)<3.9&&Math.abs(c.z-z)<3.5);
 export const highlands = {
+  'ember-ridge': {x:-550,z:-14},
   'cedar-pass': {x:-368,z:-22},
   'twin-falls': {x:-493,z:19},
   'fir-lake': {x:-606,z:19}
