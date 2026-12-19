@@ -42,6 +42,32 @@ try {
     await page.getByRole('button', {name:'Stand up'}).click();
     await page.waitForFunction(() => !window.__es.player.restSpot);
   }
+  for (const page of players) {
+    await page.evaluate(() => {
+      const g=window.__es;
+      g.room.airportSeconds=()=>5;
+      Object.assign(g.player,{x:811,z:-21});
+    });
+  }
+  for (const page of players) {
+    await page.waitForFunction(()=>window.__es.room.friends.some(f=>Math.abs(f.z+21)<1));
+    await page.getByRole('button',{name:/Board cruise/}).click();
+    await page.waitForFunction(()=>window.__es.player.restSpot?.kind==='cruise');
+  }
+  for (const page of players) {
+    await page.evaluate(()=>{ window.__es.room.airportSeconds=()=>27; });
+    await page.waitForFunction(()=>window.__es.player.cabin?.z < -60 && window.__es.room.friends[0].cabin?.z < -60);
+    const spacing=await page.evaluate(()=>{
+      const a=window.__es.player.cabin,b=window.__es.room.friends[0].cabin;
+      return Math.hypot(a.x-b.x,a.z-b.z);
+    });
+    assert.ok(Math.abs(spacing-.78)<.01);
+  }
+  for (const page of players) {
+    await page.getByRole('button',{name:'Return to pier'}).click();
+    await page.waitForFunction(()=>!window.__es.player.restSpot && Math.abs(window.__es.player.z+19.16)<.1);
+  }
+  console.log('PASS shared cruise and return to pier');
   assert.deepEqual(errors, []);
   console.log('PASS two players can sit side by side at Willow Lake and leave independently');
 } finally {

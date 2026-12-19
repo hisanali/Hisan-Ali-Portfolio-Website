@@ -118,7 +118,7 @@ function waterLily(b: Builder, x: number, z: number, s: number, blossom: boolean
   }
   b.pop();
 }
-function hull() {
+export function hull() {
   const b = new Builder();
   const outline: [number, number][] = [
     [-0.47, -1.49],

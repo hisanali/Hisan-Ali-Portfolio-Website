@@ -291,7 +291,10 @@ export class EmpireRoom {
     if (event.id !== null) {
       if (!requested || !player.pose || player.driver || player.car?.driving || player.water ||
           !canReachSpot(player.pose, requested)) return send(socket,{type:'restBusy', request:event.request});
-      if (requested.kind === 'picnic') {
+      if (requested.kind === 'cruise') {
+        if (player.pose.cycling || player.kite || this.sockets().some(p => riding(p.deserializeAttachment().car,player.number)))
+          return send(socket,{type:'restBusy',request:event.request});
+      } else if (requested.kind === 'picnic') {
         if (!this.picnicState().served || player.pose.cycling ||
             this.sockets().some(p => riding(p.deserializeAttachment().car,player.number)))
           return send(socket,{type:'restBusy', request:event.request});

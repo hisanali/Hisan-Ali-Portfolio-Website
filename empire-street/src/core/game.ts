@@ -1,3 +1,4 @@
+import {WillowCruise} from '../world/willow-cruise';
 import {BayVisitors} from '../world/bay-visitors';
 import {bayTraffic} from '../world/bay-traffic';
 import { ShopFloors, floorUpgrade } from '../world/shop-floors';
@@ -31,7 +32,7 @@ import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
-import { lakeSeats, flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { cruiseSeats, lakeSeats, flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -115,6 +116,7 @@ export class Game {
   readonly boating: LilyLanding;
   readonly studio: SunprintStudio;
   readonly shopFloors: ShopFloors;
+  readonly cruise:WillowCruise;
   readonly wheelRide: SunsetWheel;
   readonly airport: SkylineAirport;
   readonly flight: HolidayFlight;
@@ -236,6 +238,7 @@ export class Game {
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
     this.shopFloors = new ShopFloors(this);
+    this.cruise=new WillowCruise(this.stage.scene);
     this.wheelRide = new SunsetWheel(this.stage.scene,this.street.obstacles);
     this.street.setGates(this.openGates, this.gateLabels());
     this.street.setTicker(this.tickerText());
@@ -1484,13 +1487,16 @@ export class Game {
     if (occupied.kind === 'portrait' && (!this.studio.available || p.cycling || p.stack.count || p.kite)) return;
     if (occupied.kind === 'terrace' && (!this.airport.available || p.cycling || p.kite)) return;
     if ((occupied.kind === 'living' || occupied.kind === 'dining') && !this.home.has(occupied.kind)) return;
-    const spots=occupied.kind==='lake'?lakeSeats:inFlat(p)?flatSeats:occupied.kind==='wheel' ? cabins[this.wheelRide.boarding] : occupied.kind==='ridge' ? ridgeSeats : occupied.kind === 'living' ? sofaSeats : occupied.kind === 'dining' ? dinnerSeats : occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
+    if(occupied.kind==='cruise'&&(!this.cruise.docked||p.cycling||p.kite||p.stack.count))return;
+    const spots=occupied.kind==='cruise'?cruiseSeats:occupied.kind==='lake'?lakeSeats:inFlat(p)?flatSeats:occupied.kind==='wheel' ? cabins[this.wheelRide.boarding] : occupied.kind==='ridge' ? ridgeSeats : occupied.kind === 'living' ? sofaSeats : occupied.kind === 'dining' ? dinnerSeats : occupied.kind==='terrace' ? terraceSeats : occupied.kind==='bed' ? bedSpots : occupied.kind==='picnic' ? picnicSeats : occupied.kind==='portrait' ? portraitSpots : beachSeats;
     return spots.find(s => s.group===occupied.group && s!==occupied && canReachSpot(p,s) && !this.spotTaken(s));
   }
 
   private bayVisitors=new BayVisitors();
   private nearSharedSpot() {
     const p = this.player;
+    if(p.x>808&&p.x<814&&p.z< -18&&!p.cycling&&!p.kite&&!p.stack.count)
+      return closestSpot(cruiseSeats,p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if(p.x>=620&&!inFlat(p)&&!p.cycling&&!p.kite)return closestSpot(lakeSeats,p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if(inFlat(p))return closestSpot(flatSeats,p.x,p.z,s=>!canReachSpot(p,s)||this.spotTaken(s));
     if (Math.abs(p.x-wheel.x)<2.3 && Math.abs(p.z-wheel.z-2)<2.3 && !p.kite && !p.stack.count)
@@ -1955,11 +1961,13 @@ export class Game {
     this.airport.update(worldSeconds, dt);
     this.flight.update(worldSeconds, dt);
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
+    this.cruise.update(worldSeconds,this.player,this.room?.friends ?? []);
     if (import.meta.env.DEV && this.companionPreview && !this.player.unavailable) {
       stage.follow(this.player.x+.45,this.player.z,dt,this.player.y+.32,'home');
     } else if (this.player.cabin) {
       const c=this.player.cabin;
-      stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
+      if(this.player.restSpot?.kind==='cruise')stage.follow(c.x,c.z,dt,c.y,'terminal',0);
+      else stage.follow(c.x*.68+wheel.x*.32,c.z+6,dt,c.y+.5,'terminal',0);
     } else if (this.flight.riding) {
       const target = this.flight.focus;
       stage.follow(target.x, target.z, dt, target.y, 'scope');
@@ -2021,9 +2029,13 @@ export class Game {
     const activeRest = this.player.restSpot;
     const seat = activeRest ?? this.nearSharedSpot() ?? this.nearGardenSeat();
     const picnic = this.picnic.prompt();
+    const cruiseSeat=seat && 'kind' in seat && seat.kind==='cruise';
+    this.restButton.disabled=!activeRest&&!!cruiseSeat&&!this.cruise.docked;
     this.restButton.hidden = activeRest?.kind === 'terrace' || activeRest?.kind === 'portrait' || (!seat && !picnic) || !this.input.enabled || (!activeRest && this.player.unavailable);
     if (!this.restButton.hidden) {
-      const title = activeRest?.kind==='wheel' ? 'Exit ride' : activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
+      const title = activeRest?.kind==='cruise'? 'Return to pier' :
+        cruiseSeat?(this.cruise.docked?'Board cruise · ':'Boat returns · ')+this.cruise.remaining+'s':
+        activeRest?.kind==='wheel' ? 'Exit ride' : activeRest?.kind==='bed' ? 'Wake up' : this.player.sitting ? 'Stand up' : picnic ? picnicLabels[picnic] : seat!.label;
       if (this.restButton.textContent!==title) this.restButton.textContent=title;
     }
     if(this.shopFloors.exit()){
