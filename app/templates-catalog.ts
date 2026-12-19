@@ -936,7 +936,11 @@ export function enquiryLink(template: Template) {
   return `/contact/?service=${template.type === 'app' ? 'apps' : 'websites'}&from=/templates/${template.slug}/&brief=${encodeURIComponent(brief)}`;
 }
 
-const thumbnailSlug = (item: Template) => item.slug === 'lawha-builder' ? 'webenvo-casa' : item.slug;
+const thumbnailSlug = (item: Template) => {
+  if (item.slug === 'lawha-builder') return 'webenvo-casa';
+  if (item.slug === 'bloom-bay') return 'bloom-bay-feeling';
+  return item.slug;
+};
 const preview = (template: Template, sizes: string, lazy = true) => `<img src="/desk/img/device-tpl-${thumbnailSlug(template)}.webp" srcset="/desk/img/device-tpl-${thumbnailSlug(template)}-480.webp 480w, /desk/img/device-tpl-${thumbnailSlug(template)}.webp 880w" sizes="${sizes}" alt="" width="880" height="550"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async">`;
 
 function card(template: Template, index: number) {
