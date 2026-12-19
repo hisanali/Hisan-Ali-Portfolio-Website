@@ -854,6 +854,10 @@ function paintBrush(n,s){
  function width(t){
   const u=s.reverse?1-t:t;
   let w=s.size*({Uniform:1,Swell:.2+2.8*Math.min(u,1-u),Rise:.2+1.4*u,Fall:1.6-1.4*u}[s.profile]);
+  if(s.profile==='Custom' && s.widths){
+   const j=Math.min(3,Math.floor(u*4));
+   w=s.size*(s.widths[j]+(s.widths[j+1]-s.widths[j])*(u*4-j));
+  }
   if(s.pressure && s.samples.length){
    let i=0,j=s.samples.length-1;
    while(i<j){const mid=(i+j)>>1;if(s.samples[mid][0]<t)i=mid+1;else j=mid}
@@ -865,16 +869,20 @@ function paintBrush(n,s){
  const shapes=[];
  if(s.style==='Scatter'||s.style==='Pattern'){
   const count=clamp(Math.round(length/(s.size*1.55*(1+s.spacing/100))),1,4096);
-  const vertices=s.motif==='Diamond'?4:24;
+
   for(let i=0;i<count;i++){
    const t=(i+.5)/count,f=frame(t),w=width(t);
    const noise=Math.sin((i+1)*78.233)*43758.545;
    const shift=s.style==='Scatter'?(2*(noise-Math.floor(noise))-1)*s.size*s.scatter/100:0;
+   const motif=s.style==='Pattern' && i===0 && s.start && s.start!=='Repeat'?s.start:
+    s.style==='Pattern' && i===count-1 && s.end && s.end!=='Repeat'?s.end:s.motif;
+   const tile=motif==='Custom'?s.tile:null;
+   const vertices=tile?tile.length:motif==='Diamond'?4:24;
    const points=[];
    for(let k=0;k<vertices;k++){
     const a=2*Math.PI*k/vertices,x=Math.cos(a)*(s.reverse?-1:1);
-    const dx=x*s.size*(s.motif==='Dot'?.5:.775);
-    const dy=shift+w*.5*Math.sin(a)*(s.motif==='Leaf'?Math.abs(Math.sin(a))*(1-.5*Math.cos(a)):1);
+    const dx=tile?tile[k][0]*s.size*1.55*(s.reverse?-1:1):x*s.size*(motif==='Dot'?.5:.775);
+    const dy=shift+w*(tile?tile[k][1]:.5*Math.sin(a)*(motif==='Leaf'?Math.abs(Math.sin(a))*(1-.5*Math.cos(a)):1));
     points.push(s.style==='Scatter'?f.point(dx,dy):frame(t+dx/length).point(0,dy));
    }
    shapes.push(points);
@@ -903,8 +911,8 @@ function paintBrush(n,s){
  n.dataset.brush=JSON.stringify(s);n.dataset.brushHash=brushHash(n);
 }
 $('brushEdit').onclick=()=>brushDialog(selected);
-function brushDialog(target){
- const s=target?JSON.parse(target.dataset.brush):{...brushDefaults,style:brushStyle,pressure:pressureEnabled,size:brushDefaults.size||+$('weight').value||14};
+function brushDialog(target,draft){
+ const s=draft??(target?JSON.parse(target.dataset.brush):{...brushDefaults,style:brushStyle,pressure:pressureEnabled,size:brushDefaults.size||+$('weight').value||14});
  const root=document.createElement('div');
  root.className='brushStudio';
  root.innerHTML='<svg viewBox="0 0 430 145"><path stroke="#f6f6fa" fill="none"/></svg><div class="typeFields"></div><div class="gradFooter"></div>';
@@ -921,20 +929,72 @@ function brushDialog(target){
    if(!el.checkValidity())return;
    s[key]=options?el.value:min!=null?+el.value:el.checked;update();
   };
-  l.append(el);fields.append(l);
+  l.append(el);fields.append(l);return el;
  }
  field('Brush','style',brushKinds);
  field('Size','size',null,1,160);
- field('Width profile','profile',['Uniform','Swell','Rise','Fall']);
+ const profile=field('Width profile','profile',['Uniform','Swell','Rise','Fall','Custom']);
  field('Pen pressure','pressure');
  field('Angle °','angle',null,-90,90,'Calligraphy');
  field('Roundness %','roundness',null,3,100,'Calligraphy');
- field('Motif','motif',['Leaf','Diamond','Dot'],null,null,'Scatter Pattern');
+ const motifs=['Leaf','Diamond','Dot'];
+ if(s.tile)motifs.push('Custom');
+ field('Motif','motif',motifs,null,null,'Scatter Pattern');
+ for(const key of ['start','end']){
+  s[key]??='Repeat';
+  field(key==='start'?'Start tile':'End tile',key,['Repeat',...motifs],null,null,'Pattern');
+ }
  field('Spacing %','spacing',null,0,250,'Scatter Pattern');
  field('Scatter %','scatter',null,0,250,'Scatter');
  field('Reverse','reverse');
+ const graph=document.createElement('div');
+ graph.className='widthGraph';
+ root.insertBefore(graph,root.lastChild);
+ const handles=[];
+ for(let i=0;i<5;i++){
+  const h=document.createElement('input');h.type='range';h.min=2;h.max=300;
+  h.setAttribute('aria-label','Width at '+i*25+'%');
+  h.oninput=()=>{
+   s.widths=handles.map(a=>a.value/100);
+   s.profile=profile.value='Custom';update();
+  };
+  const label=document.createElement('label');label.textContent=i*25+'%';
+  label.prepend(h);handles.push(h);graph.append(label);
+ }
+ const shelf=document.createElement('div');shelf.className='brushShelf';
+ const picker=document.createElement('select');picker.setAttribute('aria-label','Saved brushes');
+ const key='vectenvo.brushes.v1';
+ let library=[];
+ try{library=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+ function refreshShelf(){
+  picker.replaceChildren(new Option('Saved brushes',''));
+  library.forEach(({name},i)=>picker.add(new Option(name,i)));
+ }
+ function persist(next){
+  try{localStorage.setItem(key,JSON.stringify(next));library=next;refreshShelf();return true}
+  catch{alert('Could not save brushes in this browser.');return false}
+ }
+ picker.onchange=()=>{
+  if(picker.value==='')return;
+  const preset=library[+picker.value];
+  modal.close();brushDialog(target,{...structuredClone(preset.settings),line:s.line,samples:s.samples});modal.querySelector(".brushShelf select").value=picker.value;
+ };
+ shelf.append(picker,btn('Save preset',()=>{
+  const name=prompt('Brush name')?.trim();
+  if(!name)return;
+  const {line,samples,...settings}=s;
+  if(persist([...library,{name,settings:structuredClone(settings)}]))picker.value=library.length-1;
+ }),btn('Delete preset',()=>{
+  if(picker.value!=='' && confirm('Delete this saved brush?'))persist(library.filter((_,i)=>i!==+picker.value));
+ }));
+ refreshShelf();root.prepend(shelf);
  function update(){
   for(const l of fields.querySelectorAll('[data-styles]'))l.hidden=!l.dataset.styles.includes(s.style);
+  const levels={Uniform:[1,1,1,1,1],Rise:[.2,.55,.9,1.25,1.6],Fall:[1.6,1.25,.9,.55,.2],Swell:[.2,.9,1.6,.9,.2]};
+  s.widths??=[1,1,1,1,1];
+  handles.forEach((h,i)=>{
+   h.value=Math.round(100*(levels[s.profile]||s.widths)[i]);h.title=h.value+'%';
+  });
   const preview=root.querySelector('path');
   const scale=Math.min(1,48/s.size);
   preview.setAttribute('transform','translate(0 72) scale('+scale+')');
@@ -947,8 +1007,20 @@ function brushDialog(target){
    const before=snapshot();paintBrush(target,s);select(target);remember(before);
   }else{
    const {style,pressure,...rest}=s;
-   brushDefaults=rest;brushStyle=style;pressureEnabled=pressure;drawingControls();
+   brushDefaults=rest;brushStyle=style;pressureEnabled=pressure;setTool("brush");drawingControls();
   }
  }));
  update();
 }
+
+$('captureBrush').onclick=()=>{
+ const path=selected,length=path.getTotalLength();
+ if(!length)return;
+ const matrix=svg.getScreenCTM().inverse().multiply(path.getScreenCTM());
+ const points=Array.from({length:96},(_,i)=>path.getPointAtLength(length*i/96).matrixTransform(matrix));
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+ const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+ if(!w||!h)return;
+ const tile=points.map(p=>[(p.x-x)/w-.5,(p.y-y)/h-.5]);
+ brushDialog(null,{...brushDefaults,style:'Pattern',size:brushDefaults.size||24,pressure:pressureEnabled,motif:'Custom',tile});
+};

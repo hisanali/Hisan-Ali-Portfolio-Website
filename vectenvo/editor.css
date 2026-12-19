@@ -1402,3 +1402,9 @@ body.building #paper [data-selected] {
 #modal:has(.brushStudio){width:min(470px,96vw);max-height:94vh;overflow:auto}
 .brushStudio{display:grid;gap:14px}
 .brushStudio svg{width:100%;background:#28282b;border-radius:5px}
+#captureBrush{width:100%;margin:5px 0}
+.brushShelf,.widthGraph{display:flex;gap:6px;align-items:center}
+.brushShelf select{min-width:0;flex:1}
+.widthGraph{justify-content:space-around;background:#29292c;padding:8px;border-radius:4px}
+#body .widthGraph input{writing-mode:vertical-lr;direction:rtl;height:54px;width:20px;accent-color:#599dff}
+.widthGraph label{display:grid;justify-items:center;gap:4px;font-size:11px;color:#bbb}
