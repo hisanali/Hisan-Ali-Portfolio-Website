@@ -22,7 +22,7 @@ let time=0,mode='edit',lane='video',idx=0,playing=false,muted=false,guides=false
 const contentLength=()=>Math.max(0,...tracksOf().flatMap(t=>doc[t].map(c=>c.end)))
 const duration=()=>Math.max(1,contentLength()), selected=()=>doc[lane][idx], at=t=>doc[t].find(c=>c.start<=time&&time<c.end), snap=()=>JSON.stringify({doc,lane,idx,time})
 function mark(){undo.push(snap());if(undo.length>80)undo.shift();redo=[];dirty=true;buttons()}
-function restore(from,to){if(!from.length)return;stop();to.push(snap());({doc,lane,idx,time}=JSON.parse(from.pop()));if(mode==='multicam'&&lane==='video')draw();else choose(lane,idx,false);seek(time);dirty=true}
+function restore(from,to){if(!from.length)return;stop();to.push(snap());({doc,lane,idx,time}=JSON.parse(from.pop()));if(mode==='multicam'&&lane==='video'){refreshAngles();draw()}else choose(lane,idx,false);seek(time);dirty=true}
 function buttons(){
  $('#layout').value=mode
  $('#snapMode').classList.toggle('active',snapping)
@@ -59,7 +59,7 @@ function sound(){
  ac.resume()
 }
 function take(n){
- if(recording||mode!=='multicam')return
+ if(recording||delivering||mode!=='multicam')return
  if(doc.locked.video||doc.off.video)return toast('Unlock and enable V1 first.')
  if(outputTrack()!=='video')return toast('Hide higher tracks to cut cameras on V1.')
  const old=at('video'),name=samples[n]
@@ -69,9 +69,12 @@ function take(n){
  if(old.file===name)return
  const f=Math.max(old.start,Math.floor(time*seqFPS()+1e-6)/seqFPS())
  const i=doc.video.indexOf(old)
- const next=shot(name,f,old.end,f%assets.get(name).length)
+ const begin=f-old.start<1/seqFPS()-1e-6?old.start:f
+ const offset=begin+cameraOffset(name),length=assets.get(name).length
+ if(doc.cameras&&(offset< -1e-6||old.end+cameraOffset(name)>length+1e-5))return toast('Camera does not cover the remaining shot. Trim the shot or adjust sync.')
+ const next=shot(name,f,old.end,doc.cameras?Math.max(0,offset):f%length)
  mark()
- if(f-old.start<1/seqFPS()-1e-6){next.start=old.start;next.offset=old.start%assets.get(name).length;doc.video.splice(i,1,next)}
+ if(f-old.start<1/seqFPS()-1e-6){next.start=old.start;if(!doc.cameras)next.offset=old.start%assets.get(name).length;doc.video.splice(i,1,next)}
  else doc.video.splice(i,1,{...old,end:f},next)
  idx=doc.video.indexOf(next);lane='video'
  timeline();buttons();sync();paint()
@@ -93,10 +96,11 @@ function sync(force=false){
  const el=a.v?programVideo(a):a.audio
  nextPlayers.add(el)
  const onGrid=a.v&&mode==='multicam'&&!recording&&samples.includes(n)
- const c=isVideo(t)?(onGrid&&clip?.file!==n?{file:n,start:0}:clip):n
+ const c=isVideo(t)?(onGrid&&clip?.file!==n?{file:n,start:0,offset:cameraOffset(n)}:clip):n
  if((a.v&&c?.file!==n)||doc.off[t]||(!a.v&&muted)){el.pause();continue}
  const len=el.duration||a.length||20,elapsed=time-c.start
  const raw=sourceAt(c,elapsed),ramped=retimed(c)
+ if(onGrid){const unavailable=doc.cameras&&clip?.file!==n&&(raw<0||raw>=len);el.style.visibility=unavailable?'hidden':'';if(unavailable){el.pause();continue}}
  const localTime=ramped?clamp(raw,0,Math.max(0,len-1/seqFPS())):raw%len
  const target=a.v&&force?Math.min(localTime+.0001,Math.max(0,len-.0001)):localTime
  if(a.v){
@@ -361,6 +365,7 @@ function timeline(){
 }
 function choose(t,i,jump=true){lane=t;idx=i;const c=selected();if(c&&jump){stop();seek(c.start+Math.min(.55,(c.end-c.start)/2))}mode=t==='title'?'graphics':t==='sub'?'captions':isVideo(t)?(['colour','effects'].includes(mode)?mode:'edit'):'audio';draw()}
 function switchMode(m){
+ if(m==='multicam')refreshAngles()
  mode=m
  if(mode!=='media'){
  lane=({graphics:'title',captions:'sub',audio:'a'})[m]||(m==='multicam'?'video':videoTarget())
@@ -993,7 +998,7 @@ document.onkeydown=e=>{
  }
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();return addEdit(e.shiftKey)}
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();return jumpEdit(e.key==='ArrowUp'?-1:1)}
- if(mode==='multicam'&&/^[1-4]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();return take(+e.key-1)}
+ if(mode==='multicam'&&!e.repeat&&/^[1-4]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();return take(+e.key-1)}
  if(e.target.closest('.clip')&&e.key==='Enter'){choose(e.target.closest('.lane').dataset.lane,+e.target.dataset.index);return}
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&[',','.','Backspace','Delete'].includes(e.key)){e.preventDefault();return action(e.key===','?'insert':e.key==='.'?'overwrite':e.shiftKey?'ripple':'delete')}
  const code=(e.metaKey||e.ctrlKey)?(e.key.toLowerCase()==='z'?(e.shiftKey?'redo':'undo'):null):({' ':'play',ArrowLeft:'prev',ArrowRight:'next',Delete:'delete',Escape:document.body.classList.contains('expanded')?'full':null})[e.key]
@@ -1031,6 +1036,7 @@ $('#json').onchange=async e=>{
  if(file)await loadProject(file)
 }
 function validateProject(d){
+ if(d.cameras!==undefined&&(!Array.isArray(d.cameras)||!d.cameras.length||d.cameras.length>4||d.cameras.some(v=>!v||typeof v.file!=='string'||!Number.isFinite(v.offset)||Math.abs(v.offset)>86400)||new Set(d.cameras.map(v=>v.file)).size!==d.cameras.length))throw Error('Invalid camera setup')
  checkFormat(d)
  if(d.markers!==undefined&&(!Array.isArray(d.markers)||!d.markers.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.start)&&Number.isFinite(m.end)&&m.start>=0&&m.end>=m.start&&m.end<=86400)))throw Error('Invalid sequence markers.')
  if(d.upper===undefined)d.upper=[]
@@ -1047,7 +1053,7 @@ for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio
  fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{audio.src=URL.createObjectURL(blob)}).catch(()=>{audio.src=url})}
 }
 function refreshAngles(){
- samples.splice(0,samples.length,...[...assets].filter(([,a])=>a.v).map(([n])=>n).slice(0,4))
+ samples.splice(0,samples.length,...(doc.cameras?.map(v=>v.file).filter(n=>assets.get(n)?.v)??[...assets].filter(([,a])=>a.v).map(([n])=>n).slice(0,4)))
  $('#angles').replaceChildren()
  samples.forEach((n,i)=>{
  const b=document.createElement('button')
@@ -1071,3 +1077,93 @@ draw();seek(time)
 
 initProxies();initDesk();installTrimTools()
 canvas.addEventListener('pointerdown',dragNode)
+
+// Compare 10 ms energy envelopes. A positive lag skips lead-in on camera B.
+function cameraLag(a,b){
+ const scores=[],min=Math.max(100,Math.ceil(Math.min(a.length,b.length)*.55))
+ let best=null
+ for(let lag=Math.max(-3000,min-a.length);lag<=Math.min(3000,b.length-min);lag++){
+  const start=Math.max(0,-lag),end=Math.min(a.length,b.length-lag),n=end-start
+  let x=0,y=0,xx=0,yy=0,xy=0
+  for(let i=start;i<end;i++){
+   const u=a[i],v=b[i+lag]
+   x+=u;y+=v;xx+=u*u;yy+=v*v;xy+=u*v
+  }
+  const scale=Math.sqrt((xx-x*x/n)*(yy-y*y/n))
+  if(!(scale>1e-6))continue
+  const score=(xy-x*y/n)/scale
+  scores.push({lag,score})
+  if(!best||score>best.score)best={lag,score}
+ }
+ if(!best||best.score<.6||scores.some(s=>Math.abs(s.lag-best.lag)>8&&s.score>best.score-.06))return null
+ return best.lag/100
+}
+async function cameraEnergy(name){
+ const a=assets.get(name)
+ if(!a?.original||a.length>600||a.original.size>512*1024*1024)throw Error('Use a local clip under 10 minutes and 512 MB.')
+ const audio=await new OfflineAudioContext(1,1,16000).decodeAudioData(await a.original.arrayBuffer())
+ const data=audio.getChannelData(0)
+ return Float64Array.from({length:Math.min(6000,Math.floor(data.length/160))},(_,i)=>{
+  let sum=0
+  for(let j=i*160;j<(i+1)*160;j++)sum+=data[j]**2
+  return Math.sqrt(sum/160)
+ })
+}
+function cameraOffset(name){return doc.cameras?.find(v=>v.file===name)?.offset||0}
+function cameraSetup(){
+ if(recording||delivering)return
+ stop()
+ const project=doc,fps=seqFPS(),names=[...assets].filter(([,a])=>a.v).map(([name])=>name)
+ popup('Multicam setup','<p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><p id="camStatus" role="status">Compare the first minute of shared camera audio. Timeline audio stays independent.</p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
+ const rows=Array.from({length:4},(_,i)=>{
+  const row=document.createElement('label')
+  row.style.cssText='display:grid;grid-template-columns:35px minmax(0,1fr) 90px 45px;gap:8px;align-items:center;margin:10px 0'
+  row.innerHTML='C'+(i+1)+'<select aria-label="Camera '+(i+1)+'"></select><input aria-label="Camera '+(i+1)+' offset" type="number" step="1" style="width:100%">frames'
+  const select=row.querySelector('select'),input=row.querySelector('input')
+  select.add(new Option('Unused',''))
+  for(const name of names)select.add(new Option(name,name))
+  select.value=samples[i]||'';input.value=Math.round(cameraOffset(select.value)*fps)
+  select.onchange=()=>input.value=Math.round(cameraOffset(select.value)*fps)
+  $('#camRows').append(row)
+  return {select,input}
+ })
+ const status=$('#camStatus'),save=$('#saveCams'),align=$('#alignCams')
+ function read(){
+  const list=rows.filter(r=>r.select.value)
+  if(!list.length||list.some((r,i)=>r!==rows[i])||new Set(list.map(r=>r.select.value)).size!==list.length)throw Error('Choose distinct cameras starting at C1, without gaps.')
+  if(list.some(r=>!Number.isInteger(r.input.valueAsNumber)||Math.abs(r.input.valueAsNumber)>fps*86400))throw Error('Enter whole frame offsets within 24 hours.')
+  return list
+ }
+ align.onclick=async()=>{
+  try{
+   const list=read()
+   if(list.length<2)throw Error('Select at least two cameras.')
+   save.disabled=align.disabled=true
+   rows.forEach(r=>r.input.disabled=r.select.disabled=true)
+   status.textContent='Reading reference audio…'
+   const ref=await cameraEnergy(list[0].select.value),notes=[]
+   for(const [i,r] of list.entries()){
+    if(!i)continue
+    if(!status.isConnected||!dialog.open)return
+    try{
+     const lag=cameraLag(ref,await cameraEnergy(r.select.value))
+     if(lag===null)throw Error()
+     r.input.value=list[0].input.valueAsNumber+Math.round(lag*fps)
+     notes.push('C'+(i+1)+' aligned')
+    }catch{notes.push('C'+(i+1)+' unchanged — check manually')}
+   }
+   status.textContent=notes.join(' · ')
+  }catch(e){status.textContent='Sync unavailable. '+e.message}
+  finally{save.disabled=align.disabled=false;rows.forEach(r=>r.input.disabled=r.select.disabled=false)}
+ }
+ save.onclick=()=>{
+  if(project!==doc||recording||delivering)return
+  try{
+   const list=read().map(r=>({file:r.select.value,offset:r.input.valueAsNumber/fps}))
+   mark();doc.cameras=list;dialog.close();refreshAngles();sync(true);paint()
+  }catch(e){status.textContent=e.message}
+ }
+}
+const setupCameraButton=document.createElement('button')
+setupCameraButton.className='mini';setupCameraButton.textContent='Camera setup';setupCameraButton.onclick=cameraSetup
+$('#switcher .bar').append(setupCameraButton)
