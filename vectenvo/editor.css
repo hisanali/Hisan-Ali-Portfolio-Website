@@ -1368,3 +1368,23 @@ body.building #paper [data-selected] {
 #paper.paintIsolation > svg > :not([data-isolated]) * {
   pointer-events: none;
 }
+#gradientEdit{margin:6px 0;width:100%}
+#modal:has(.gradientStudio){width:min(640px,96vw);max-height:95vh;overflow:auto}
+.gradientStudio{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(170px,1fr);gap:18px}
+.gradModes,.gradFooter{grid-column:1/-1;display:flex;gap:5px}
+.gradModes button{flex:1}
+.gradFooter{justify-content:flex-end}
+.gradFooter button{padding:0 16px}
+.gradModes [aria-pressed=true],.gradFooter button:last-child{background:#246bd6;color:white}
+.gradMap{position:relative;aspect-ratio:1;align-self:center;margin:9px}
+.gradMap canvas,.gradMap svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;overflow:visible}
+.gradMap circle{cursor:grab;filter:drop-shadow(0 1px 2px #0009)}
+.gradFields,.gradParams,.gradActions{display:grid;gap:9px;align-content:start}
+.gradFields label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#body .gradFields input{width:84px}
+#body .gradFields input[type=color]{width:36px;padding:1px}
+.gradChips{display:flex;gap:6px;flex-wrap:wrap;padding:4px;max-height:100px;overflow:auto}
+#body .gradChips button{width:22px;min-height:22px;border-radius:50%}
+.gradChips [aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+@media(max-width:510px){.gradientStudio{grid-template-columns:1fr}.gradMap{width:70%;justify-self:center}.gradModes button{padding:2px}}
+.gradHue{display:grid;grid-template-columns:1fr 1fr;gap:6px}

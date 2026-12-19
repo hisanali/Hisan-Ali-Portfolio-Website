@@ -870,6 +870,7 @@ document.addEventListener('keydown', (e) => {
     deleteBoard();
     return;
   }
+  if (k === 'g' && !e.shiftKey && !$('gradientEdit').hidden) {e.preventDefault(); openGradient();return;}
   if (k === 'o' && e.shiftKey) {
     e.preventDefault();
     artMode();
@@ -1017,6 +1018,7 @@ function syncWorkspace() {
   page.classList.toggle('art-mode', tool === 'artboards');
   properties();
   liveControls();
+  gradientControls();
   syncBuilder();
   renderList();
   renderTabs();

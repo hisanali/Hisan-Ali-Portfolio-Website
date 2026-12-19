@@ -10,8 +10,8 @@
     />
     <link rel="canonical" href="https://hisanali.com/vectenvo/" />
     <link rel="icon" href="/vectenvo/icon.png" />
-    <link rel="stylesheet" href="/vectenvo/editor.css?v=20" />
-    <script defer src="/vectenvo/editor.js?v=20"></script>
+    <link rel="stylesheet" href="/vectenvo/editor.css?v=21" />
+    <script defer src="/vectenvo/editor.js?v=21"></script>
     <link rel="manifest" href="/vectenvo/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/vectenvo/icon-192.png" />
     <script defer src="/vectenvo/install.js?v=2"></script>
@@ -23,14 +23,15 @@
       content="Open an illustrated poster, change its palette and export an editable SVG, right in your browser."
     />
     <script defer src="/vectenvo/svgpath.js"></script>
-    <script defer src="/vectenvo/drawing.js?v=20"></script>
-    <script defer src="/vectenvo/canvas.js?v=20"></script>
+    <script defer src="/vectenvo/drawing.js?v=21"></script>
+    <script defer src="/vectenvo/canvas.js?v=21"></script>
     <script defer src="/vectenvo/paper-core.js"></script>
-    <script defer src="/vectenvo/pathfinder.js?v=20"></script>
-    <script defer src="/vectenvo/selection.js?v=20"></script>
-    <script defer src="/vectenvo/builder.js?v=20"></script>
-    <script defer src="/vectenvo/live-paint.js?v=20"></script>
-    <script defer src="/vectenvo/workspace.js?v=20"></script>
+    <script defer src="/vectenvo/pathfinder.js?v=21"></script>
+    <script defer src="/vectenvo/selection.js?v=21"></script>
+    <script defer src="/vectenvo/builder.js?v=21"></script>
+    <script defer src="/vectenvo/live-paint.js?v=21"></script>
+    <script defer src="/vectenvo/gradients.js?v=21"></script>
+    <script defer src="/vectenvo/workspace.js?v=21"></script>
   </head>
   <body>
     <header>
@@ -104,6 +105,7 @@
             <label hidden id="sizelabel">Size<input id="size" type="number" min="5" max="600" /></label>
 
             <label>Opacity<input type="range" id="alpha" min="0" max="100" value="100" /></label>
+            <button id="gradientEdit" hidden>Gradient…</button>
             <div id="liveTools" hidden></div>
             <div id="alignSection">
               <h2>

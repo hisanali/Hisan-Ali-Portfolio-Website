@@ -1,0 +1,266 @@
+'use strict';
+function gradientControls(){
+  const button=$('gradientEdit');
+  button.hidden=!(selected && picked.length===1 && /^(path|rect|circle|ellipse|polygon|text)$/.test(selected.localName));
+  button.textContent=selected?.getAttribute('fill')?.startsWith('url(#vg-')?'Edit gradient…':'Gradient…';
+  button.title='Edit fill gradient (G)';
+}
+$('gradientEdit').onclick=openGradient;
+
+function gradientRGB(hex){
+  const v=parseInt(hex.slice(1),16);
+  return [v>>16,(v>>8)&255,v&255];
+}
+function gradientHex(rgb){
+  return '#'+rgb.map(c=>Math.round(clamp(c,0,255)).toString(16).padStart(2,'0')).join('');
+}
+// Inverse bilinear interpolation on a deformed lattice. Solve each patch
+// in local coordinates so adjacent cells agree along their common side.
+function gradientPixels(canvas,state){
+  const {points,kind,cols,rows}=state;
+  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
+  const img=ctx.createImageData(w,h),pixels=img.data;
+  const colors=points.map(p=>gradientRGB(p.color));
+  if(kind==='Freeform'){
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      let r=0,g=0,b=0,total=0;
+      for(let n=0;n<points.length;n++){
+        const p=points[n],dx=(x+.5)/w-p.x,dy=(y+.5)/h-p.y;
+        const weight=p.spread**2/(dx*dx+dy*dy+1e-8);
+        total+=weight;r+=colors[n][0]*weight;g+=colors[n][1]*weight;b+=colors[n][2]*weight;
+      }
+      const k=(y*w+x)*4;
+      pixels[k]=r/total;pixels[k+1]=g/total;pixels[k+2]=b/total;pixels[k+3]=255;
+    }
+  }else{
+    for(let j=0;j<rows-1;j++) for(let i=0;i<cols-1;i++){
+      const n=j*cols+i,ids=[n,n+1,n+cols,n+cols+1];
+      const [a,b,c,d]=ids.map(k=>points[k]);
+      const xs=ids.map(k=>points[k].x*w),ys=ids.map(k=>points[k].y*h);
+      const x1=Math.ceil(Math.max(...xs)),y1=Math.ceil(Math.max(...ys));
+      const ux=b.x-a.x,uy=b.y-a.y,vx=c.x-a.x,vy=c.y-a.y;
+      const sx=d.x-b.x-c.x+a.x,sy=d.y-b.y-c.y+a.y;
+      for(let y=Math.floor(Math.min(...ys));y<y1;y++) for(let x=Math.floor(Math.min(...xs));x<x1;x++){
+        let u=.5,v=.5;
+        for(let z=0;z<7;z++){
+          const dx=a.x+ux*u+vx*v+sx*u*v-(x+.5)/w,dy=a.y+uy*u+vy*v+sy*u*v-(y+.5)/h;
+          const U=ux+sx*v,V=vx+sx*u,Y=uy+sy*v,Z=vy+sy*u,det=U*Z-V*Y;
+          if(Math.abs(det)<1e-12){u=-1;break}
+          u-=(dx*Z-dy*V)/det;v-=(dy*U-dx*Y)/det;
+          if(Math.abs(dx)+Math.abs(dy)<1e-8)break;
+        }
+        if(u< -1e-7||u>1.0000001||v< -1e-7||v>1.0000001)continue;
+        u=u*u*(3-2*u);v=v*v*(3-2*v);
+        const k=(y*w+x)*4;
+        for(let q=0;q<3;q++)pixels[k+q]=(1-v)*((1-u)*colors[n][q]+u*colors[n+1][q])+v*((1-u)*colors[n+cols][q]+u*colors[n+cols+1][q]);
+        pixels[k+3]=255;
+      }
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+function rotateGradientHue(hex,delta){
+  const [r,g,b]=gradientRGB(hex),hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo;
+  if(!d)return hex;
+  const sector=hi===r?(g-b)/d:hi===g?2+(b-r)/d:4+(r-g)/d;
+  const hue=(sector+delta/60+6)%6;
+  const x=d*(1-Math.abs(hue%2-1));
+  return gradientHex([[d,x,0],[x,d,0],[0,d,x],[0,x,d],[x,0,d],[d,0,x]][Math.floor(hue)].map(c=>c+lo));
+}
+function gradientAxis(s){
+  if(s.kind==='Radial')return [s.cx,s.cy,s.radius];
+  const t=s.angle*Math.PI/180,x=Math.cos(t),y=-Math.sin(t),z=.5/Math.max(Math.abs(x),Math.abs(y));
+  return [.5-x*z,.5-y*z,.5+x*z,.5+y*z];
+}
+function applyGradient(target,s){
+  const before=snapshot(),id='vg-'+crypto.randomUUID();
+  function add(parent,tag,values){
+    const node=document.createElementNS(ns,tag);attrs(node,values);parent.append(node);return node;
+  }
+  const defs=svg.querySelector('defs[data-gradients]')||add(svg,'defs',{'data-gradients':'1'});
+  const common={id,'data-gradient':JSON.stringify(s)};
+  if(s.kind==='Linear'||s.kind==='Radial'){
+    const [x,y,z,t]=gradientAxis(s);
+    const paint=s.kind==='Linear'?add(defs,'linearGradient',{...common,x1:x,y1:y,x2:z,y2:t}):add(defs,'radialGradient',{...common,cx:x,cy:y,r:z});
+    for(const p of [...s.points].sort((a,b)=>a.at-b.at))add(paint,'stop',{offset:p.at,'stop-color':p.color});
+  }else{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=1024;
+    gradientPixels(canvas,s);
+    const pattern=add(defs,'pattern',{...common,width:1,height:1,patternUnits:'objectBoundingBox',viewBox:'0 0 1 1',preserveAspectRatio:'none'});
+    add(pattern,'image',{width:1,height:1,preserveAspectRatio:'none',href:canvas.toDataURL()});
+  }
+  const old=target.getAttribute('fill');
+  target.style.removeProperty('fill');
+  target.setAttribute('fill','url(#'+id+')');
+  if(old?.startsWith('url(#vg-') && ![...svg.querySelectorAll('[fill],[stroke]')].some(n=>n.getAttribute('fill')===old||n.getAttribute('stroke')===old)){
+    const prior=document.getElementById(old.slice(5,-1));
+    if(prior?.parentNode===defs)prior.remove();
+  }
+  remember(before);
+}
+
+function openGradient(){
+  const target=selected;
+  if(!target || modal.open)return;
+  const id=target.getAttribute('fill')?.match(/^url\(#(vg-[\w-]+)\)$/)?.[1];
+  const prior=id&&document.getElementById(id)?.dataset.gradient;
+  const palette=[$('fill').value,'#fecc65','#ed4776','#442677','#4023aa','#19afab','#241247','#1677ac','#6ce3bc'];
+  const point=(color,x,y,at)=>({color,x,y,at,spread:1});
+  const s=prior?JSON.parse(prior):{kind:'Linear',cols:3,rows:3,cx:.5,cy:.5,radius:.5,angle:0,points:[point(palette[0],0,0,0),point(palette[4],1,1,1)]};
+  const root=document.createElement('div');
+  root.className='gradientStudio';
+  root.innerHTML=`
+    <div class="gradModes"></div>
+    <div class="gradMap"><canvas width="360" height="360"></canvas><svg viewBox="0 0 360 360"></svg></div>
+    <div class="gradFields">
+      <div class="gradChips"></div>
+      <label>Color<input aria-label="Point color" type="color"><input aria-label="Point hex" maxlength="7" spellcheck="false"></label>
+      <div class="gradParams"></div>
+      <div class="gradActions"></div>
+    </div>
+    <div class="gradFooter"></div>`;
+  const el=q=>root.querySelector(q),canvas=el('canvas'),overlay=el('svg');
+  const color=el('[type=color]'),hex=el('[maxlength]'),params=el('.gradParams'),actions=el('.gradActions');
+  let index=0;
+  function controls(){
+    const p=s.points[index];
+    color.value=hex.value=p.color;
+    params.replaceChildren();actions.replaceChildren();
+    const chips=el('.gradChips');chips.replaceChildren();
+    s.points.forEach((node,i)=>{
+      const chip=btn('Point '+(i+1),()=>{index=i;controls()});
+      chip.textContent='';chip.style.background=node.color;
+      chip.setAttribute('aria-pressed',i===index);chips.append(chip);
+    });
+    function number(name,value,min,max,set){
+      const label=document.createElement('label'),input=document.createElement('input');
+      label.textContent=name;
+      Object.assign(input,{type:'number',min,max,value:Math.round(value*100)/100,step:'any'});
+      input.setAttribute('aria-label',name);
+      input.onchange=()=>{if(input.value!=='')set(clamp(+input.value,min,max));controls()};
+      label.append(input);params.append(label);
+    }
+    if(s.kind==='Linear')number('Angle °',s.angle,-360,360,v=>s.angle=v);
+    if(s.kind==='Radial'){
+      number('Radius %',s.radius*100,1,200,v=>s.radius=v/100);
+      number('Center X %',s.cx*100,0,100,v=>s.cx=v/100);
+      number('Center Y %',s.cy*100,0,100,v=>s.cy=v/100);
+    }
+    if(s.kind==='Mesh'){
+      number('Columns',s.cols,2,8,v=>resizeGrid(Math.round(v),s.rows));
+      number('Rows',s.rows,2,8,v=>resizeGrid(s.cols,Math.round(v)));
+    }
+    if(s.kind==='Freeform')number('Spread %',p.spread*100,1,400,v=>p.spread=v/100);
+    if(['Linear','Radial'].includes(s.kind)){
+      number('Position %',p.at*100,0,100,v=>p.at=v/100);
+      actions.append(btn('Space evenly',()=>{[...s.points].sort((a,b)=>a.at-b.at).forEach((n,i)=>n.at=i/(s.points.length-1));controls()}));
+    }else{
+      number('X %',p.x*100,0,100,v=>move(v/100,p.y));
+      number('Y %',p.y*100,0,100,v=>move(p.x,v/100));
+    }
+    if(s.kind!=='Mesh'){
+      const remove=btn('Remove',()=>{s.points.splice(index,1);index=0;controls()});
+      remove.disabled=s.points.length<=2;
+      actions.append(btn(s.kind==='Freeform'?'Add point':'Add stop',()=>{
+        const list=[...s.points].sort((a,b)=>a.at-b.at);
+        let a=list[0],b=list[1];
+        for(let i=1;i<list.length;i++)if(list[i].at-list[i-1].at>b.at-a.at){a=list[i-1];b=list[i]}
+        const rgb=gradientRGB(a.color),end=gradientRGB(b.color);
+        s.points.push(point(gradientHex(rgb.map((v,i)=>(v+end[i])/2)),.5,.5,(a.at+b.at)/2));
+        index=s.points.length-1;controls();
+      }),remove);
+    }
+    const hue=document.createElement('div');
+    hue.className='gradHue';
+    for(const angle of [-15,15])hue.append(btn('Hue '+(angle>0?'+':'')+angle+'°',()=>{
+      for(const p of s.points)p.color=rotateGradientHue(p.color,angle);
+      controls();
+    }));
+    actions.append(hue);
+    actions.append(btn('Reverse',()=>{
+      if(['Linear','Radial'].includes(s.kind))s.points.forEach(p=>p.at=1-p.at);
+      else {const colors=s.points.map(p=>p.color).reverse();s.points.forEach((p,i)=>p.color=colors[i])}
+      controls();
+    }));
+    for(const button of el('.gradModes').children)button.setAttribute('aria-pressed',button.textContent===s.kind);
+    draw();
+  }
+  function resizeGrid(cols,rows){
+    const ctx=canvas.getContext('2d');
+    s.cols=cols;s.rows=rows;index=0;
+    s.points=Array.from({length:cols*rows},(_,i)=>{
+      const x=i%cols/(cols-1),y=Math.floor(i/cols)/(rows-1);
+      return point(gradientHex([...ctx.getImageData(Math.round(x*359),Math.round(y*359),1,1).data].slice(0,3)),x,y,i/(cols*rows-1));
+    });
+  }
+  function move(x,y){
+    const p=s.points[index];
+    if(s.kind==='Mesh'){
+      const col=index%s.cols,row=Math.floor(index/s.cols);
+      // Keep each control inside its own cell of influence to avoid folds.
+      p.x=col===0||col===s.cols-1?p.x:clamp(x,(col-.4)/(s.cols-1),(col+.4)/(s.cols-1));
+      p.y=row===0||row===s.rows-1?p.y:clamp(y,(row-.4)/(s.rows-1),(row+.4)/(s.rows-1));
+    }else if(s.kind==='Freeform'){p.x=x;p.y=y}
+    else{
+      const [a,b,c,d]=gradientAxis(s);
+      p.at=clamp(s.kind==='Radial'?Math.hypot(x-a,y-b)/c:((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
+    }
+  }
+  function draw(){
+    const ctx=canvas.getContext('2d'),[a,b,c,d]=gradientAxis(s);
+    overlay.replaceChildren();
+    function mark(tag,values){
+      const n=document.createElementNS(ns,tag);attrs(n,values);overlay.append(n);
+    }
+    function line(x,y,u,v){mark('line',{x1:x*360,y1:y*360,x2:u*360,y2:v*360,stroke:'#fff9','stroke-width':1.3})}
+    const axial=['Linear','Radial'].includes(s.kind);
+    if(axial){
+      const g=s.kind==='Linear'?ctx.createLinearGradient(a*360,b*360,c*360,d*360):ctx.createRadialGradient(a*360,b*360,0,a*360,b*360,c*360);
+      for(const p of s.points)g.addColorStop(p.at,p.color);
+      ctx.fillStyle=g;ctx.fillRect(0,0,360,360);
+      if(s.kind==='Linear')line(a,b,c,d);
+      else line(a,b,a+c,b);
+    }else gradientPixels(canvas,s);
+    if(s.kind==='Mesh')s.points.forEach((p,i)=>{
+      if(i%s.cols)line(p.x,p.y,s.points[i-1].x,s.points[i-1].y);
+      if(i>=s.cols)line(p.x,p.y,s.points[i-s.cols].x,s.points[i-s.cols].y);
+    });
+    s.points.forEach((p,i)=>{
+      const x=axial?a+p.at*(s.kind==='Linear'?c-a:c):p.x;
+      const y=axial?b+p.at*(s.kind==='Linear'?d-b:0):p.y;
+      mark('circle',{cx:x*360,cy:y*360,r:i===index?9:6,fill:p.color,stroke:'white','stroke-width':i===index?3:1.5,'data-idx':i});
+    });
+  }
+  let dragPoint=false;
+  function pointer(e){
+    const b=overlay.getBoundingClientRect();
+    return [clamp((e.clientX-b.left)/b.width,0,1),clamp((e.clientY-b.top)/b.height,0,1)];
+  }
+  overlay.onpointerdown=e=>{
+    const [x,y]=pointer(e);
+    if(e.target.dataset.idx!=null)index=+e.target.dataset.idx;
+    else if(s.kind==='Freeform'){s.points.push(point(color.value,x,y,.5));index=s.points.length-1}
+    else if(s.kind==='Radial'){s.cx=x;s.cy=y;controls();return}
+    else return;
+    dragPoint=true;overlay.setPointerCapture(e.pointerId);controls();
+  };
+  overlay.onpointermove=e=>{if(dragPoint){move(...pointer(e));draw()}};
+  overlay.onpointerup=overlay.onpointercancel=()=>{dragPoint=false;controls()};
+  color.oninput=()=>{s.points[index].color=color.value;controls()};
+  hex.onchange=()=>{if(/^#?[0-9a-f]{6}$/i.test(hex.value))s.points[index].color='#'+hex.value.slice(-6);controls()};
+  for(const mode of ['Linear','Radial','Freeform','Mesh']){
+    el('.gradModes').append(btn(mode,()=>{
+      if(mode===s.kind)return;
+      const last=s.kind;s.kind=mode;index=0;
+      if(mode==='Mesh')resizeGrid(s.cols,s.rows);
+      else if(mode==='Freeform' && last!=='Mesh'){
+        while(s.points.length<4)s.points.push(point(palette[s.points.length],0,0,.5));
+        s.points.forEach((p,i)=>{const t=2*Math.PI*i/s.points.length;p.x=.5+.37*Math.cos(t);p.y=.5+.37*Math.sin(t)});
+      }else if(last==='Mesh'||last==='Freeform')s.points.forEach((p,i)=>p.at=i/(s.points.length-1));
+      controls();
+    }));
+  }
+  el('.gradFooter').append(btn('Cancel',()=>modal.close()),btn('Apply gradient',()=>{applyGradient(target,s);modal.close()}));
+  dialog('Fill gradient',root);controls();
+}

@@ -1,19 +1,20 @@
 // Keep the editor and the bundled examples available without a connection.
-const cacheName = 'vectenvo-editor-v20';
+const cacheName = 'vectenvo-editor-v21';
 const root = self.registration.scope;
 const files = [
   '',
-  'editor.css?v=20',
-  'editor.js?v=20',
-  'canvas.js?v=20',
+  'editor.css?v=21',
+  'editor.js?v=21',
+  'canvas.js?v=21',
   'svgpath.js',
-  'drawing.js?v=20',
-  'live-paint.js?v=20',
-  'builder.js?v=20',
-  'workspace.js?v=20',
+  'drawing.js?v=21',
+  'live-paint.js?v=21',
+  'builder.js?v=21',
+  'gradients.js?v=21',
+  'workspace.js?v=21',
   'paper-core.js',
-  'selection.js?v=20',
-  'pathfinder.js?v=20',
+  'selection.js?v=21',
+  'pathfinder.js?v=21',
   'install.js?v=2',
   'manifest.webmanifest',
   'icon.png',
