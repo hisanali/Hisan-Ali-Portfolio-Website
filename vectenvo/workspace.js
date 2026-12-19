@@ -662,6 +662,7 @@ const commands = {
     ['New Document…', () => boardDialog(true), null, '⌘N'],
     ['Document Setup…', () => boardDialog(false)],
     ['Open Sample…', home],
+    ['Place Image…',()=>$('traceFile').click()],
     ['Close Document', () => closeDoc(current)],
     ...exportsList,
   ],
@@ -680,6 +681,7 @@ const commands = {
     ['Release Compound Path', canSplit() && splitContours,null,'⌥⌘8'],
     ['Isolate Group', plainGroup(selected) && (()=>isolateGroup(selected))],
     ['Exit Isolation', groupScope()!==svg && exitGroup],
+    ['Image Trace…',!$('traceEdit').hidden && openTrace],
     ['Envelope & warp…',!$('deformEdit').hidden && openDeform],
     ['Repeat / Blend…',!$('repeatEdit').hidden && openRepeat],
     ['Symbols…',()=>{showPanel('properties');$('symbolShelf').scrollIntoView({block:'nearest'})}],
@@ -1009,6 +1011,7 @@ function syncWorkspace() {
   renderSymbols();
   repeatControls();
   deformControls();
+  traceControls();
   hierarchyControls();
   typeControls();
   $('captureBrush').hidden=!(picked.length===1 && ['path','rect','ellipse','circle','polygon'].includes(selected?.localName) &&

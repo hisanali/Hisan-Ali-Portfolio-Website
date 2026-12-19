@@ -1464,3 +1464,9 @@ body.building #paper [data-selected] {
 .deformStudio .gradModes button{flex:auto}
 #body .warpOptions input{width:65px}
 #body .warpOptions input[type=checkbox]{width:15px}
+#traceEdit{width:100%;margin:5px 0}
+#modal:has(.traceStudio){width:min(540px,96vw);max-height:94vh;overflow:auto}
+.traceStudio{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.traceStudio svg{width:100%;height:min(300px,36vh);background:white;border-radius:4px}
+.traceStudio .gradModes button{flex:auto}
+.traceStudio output{color:#c9cbd1}
