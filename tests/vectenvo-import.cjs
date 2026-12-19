@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  if(process.env.OFFLINE){await p.evaluate(()=>navigator.serviceWorker.ready);await p.context().setOffline(true);await p.reload()}
  const stream=s=>'<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream';
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 /MediaBox [0 0 300 150] >>',
- '<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>',stream('1 0 0 rg 20 10 80 40 re f [6 3] 0 d 10 10 m 40 60 80 20 130 30 c S'),
+ '<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>',stream('0 0 300 150 re W n 1 0 0 rg 20 10 80 40 re f [6 3] 0 d 10 10 m 40 60 80 20 130 30 c S'),
  '<< /Type /Page /Parent 2 0 R /Contents 6 0 R >>',stream('0 0 100 100 re W n 0 0 1 rg 10 10 120 40 re f')];
  let pdf='%PDF-1.4\n',refs='';
  objects.forEach((obj,i)=>{refs+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});

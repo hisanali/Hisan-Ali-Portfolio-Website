@@ -2,7 +2,7 @@
 // PDF.js 6.5.438 packs each painted path into a single draw buffer.
 // Reject the entire vector page on unknown operators to avoid partial artwork.
 function recoverPDFPaths(list,viewport,x,ops) {
-  let s={matrix:new DOMMatrix(viewport.transform),fill:'#000000',stroke:'#000000',width:1,cap:0,join:0,miter:10};
+  let s={matrix:new DOMMatrix(viewport.transform),fill:'#000000',stroke:'#000000',width:1,ca:1,CA:1,cap:0,join:0,miter:10};
   const stack=[], paths=[], names=Object.fromEntries(Object.entries(ops).map(([name,id])=>[id,name]));
   for(let i=0;i<list.fnArray.length;i++) {
     const a=list.argsArray[i];
@@ -16,6 +16,25 @@ function recoverPDFPaths(list,viewport,x,ops) {
       case 'setLineCap': s.cap=a[0];break;
       case 'setLineJoin': s.join=a[0];break;
       case 'setMiterLimit': s.miter=a[0];break;
+      case 'setGState':
+        for(const [key,value] of a[0]) {
+          if(!['ca','CA'].includes(key) || !Number.isFinite(value))return;
+          s[key]=value;
+        }
+        break;
+      case 'clip': case 'eoClip': {
+        // Quartz wraps a page in its own rectangular clip. Only elide a
+        // rectangle covering the whole viewport, never a partial mask.
+        const next=list.argsArray[++i],r=next?.[1]?.[0];
+        if(list.fnArray[i]!==ops.constructPath || next[0]!==ops.endPath ||
+           r?.length!==13 || r[0]!==0 || r[3]!==1 || r[6]!==1 || r[9]!==1 || r[12]!==4 ||
+           r[2]!==r[5] || r[4]!==r[7] || r[8]!==r[11] || r[10]!==r[1] ||
+           s.matrix.b!==0 || s.matrix.c!==0)return;
+        const p=s.matrix.transformPoint({x:r[1],y:r[2]}),q=s.matrix.transformPoint({x:r[7],y:r[8]});
+        if(Math.min(p.x,q.x)>0 || Math.min(p.y,q.y)>0 ||
+           Math.max(p.x,q.x)<viewport.width || Math.max(p.y,q.y)<viewport.height)return;
+        break;
+      }
       case 'setDash': s.dash=a[0].join(' ');s.phase=a[1];break;
       case 'constructPath': {
         const kind=names[a[0]],data=a[1]?.[0];
@@ -30,11 +49,13 @@ function recoverPDFPaths(list,viewport,x,ops) {
         }
         if(kind.startsWith('close'))d+='Z';
         const path=document.createElementNS(ns,'path');
-        attrs(path,{d,fill:fill?s.fill:'none',stroke:stroke?s.stroke:'none',
+        attrs(path,{d,fill:fill&&s.ca?s.fill:'none',stroke:stroke&&s.CA?s.stroke:'none',
           transform:new DOMMatrix().translate(x,0).multiply(s.matrix).toString(),
           'fill-rule':/eo/i.test(kind)?'evenodd':'nonzero','stroke-width':s.width,
           'stroke-linecap':['butt','round','square'][s.cap],'stroke-linejoin':['miter','round','bevel'][s.join],
           'stroke-miterlimit':s.miter});
+        if(fill && s.ca>0 && s.ca<1)path.setAttribute('fill-opacity',s.ca);
+        if(stroke && s.CA>0 && s.CA<1)path.setAttribute('stroke-opacity',s.CA);
         if(s.dash)attrs(path,{'stroke-dasharray':s.dash,'stroke-dashoffset':s.phase});
         paths.push(path);
         if(paths.length>20000)return;
