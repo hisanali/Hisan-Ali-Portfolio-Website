@@ -93,53 +93,6 @@ h2 em,h1 em{font-style:italic}
 .x{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:44px;min-height:44px;font:600 11.5px/1 var(--f-b);letter-spacing:.2em;text-transform:uppercase}
 .x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4}
 
-/* hero */
-.hero{position:relative;padding:clamp(20px,3vw,40px) 0 clamp(56px,7vw,110px);overflow:hidden}
-.hero-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding-top:12px;border-top:1px solid var(--ink);font:600 10.5px/1.5 var(--f-b);letter-spacing:.24em;text-transform:uppercase}
-.hero-meta span:nth-child(2){color:var(--stone)}
-.hero-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2vw,32px);margin-top:clamp(28px,4vw,56px)}
-.hero h1{grid-column:1/10;grid-row:1;position:relative;z-index:2;font-size:clamp(58px,10.6vw,184px);line-height:.84;letter-spacing:-.045em;font-weight:400;font-variation-settings:"opsz" 96}
-.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em}
-.hero h1 .ln > span{display:inline-block}
-.hero h1 .ln:nth-child(2){padding-left:12%}
-.hero h1 .ln:nth-child(3){padding-left:4%}
-.hero h1 em{color:var(--clay)}
-.hero-art{grid-column:7/13;grid-row:1/3;position:relative;aspect-ratio:6/7;margin-top:clamp(40px,6vw,120px)}
-.sun{position:absolute;left:20%;top:6%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 34%,#ecd3c4,#d9a993 58%,#c98f79);opacity:.9}
-.coord{position:absolute;left:-6px;bottom:22%;transform:rotate(-90deg);transform-origin:left bottom;color:var(--stone);font:600 10px/1 var(--f-b);letter-spacing:.3em;white-space:nowrap}
-.hg{position:absolute;transform-origin:50% 2%}
-.hg::before{content:"";position:absolute;left:50%;bottom:97.6%;width:1px;height:var(--str,190px);background:linear-gradient(transparent,var(--line-2))}
-.hg svg{width:100%;height:auto}
-.hg .num{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font:italic 400 15px/1 var(--f-d);color:var(--stone)}
-.hg-1{left:0;top:16%;width:33%;z-index:1}
-.hg-2{left:26%;top:5%;width:48%;z-index:2}
-.hg-3{left:67%;top:20%;width:32%;z-index:1}
-.hero-copy{grid-column:1/6;grid-row:2;align-self:end;padding-top:40px}
-.hero-copy p{max-width:420px;color:var(--stone);font-size:clamp(16px,1.25vw,18px)}
-.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:30px}
-.hero-caps{grid-column:7/13;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:56px;padding-top:14px;border-top:1px solid var(--line-2);list-style:none;font-size:13px;line-height:1.45}
-.hero-caps b{display:block;font:italic 400 17px/1.2 var(--f-d)}
-.hero-caps span{color:var(--stone)}
-@media (max-width:900px){
-  .hero h1{grid-column:1/-1}
-  .hero-art{grid-column:1/-1;grid-row:2;margin-top:28px;aspect-ratio:1/1.02}
-  .hero-copy{grid-column:1/-1;grid-row:4;padding-top:28px}
-  .hero-caps{grid-column:1/-1;grid-row:3;margin-top:44px}
-}
-@media (max-width:520px){.hero-caps{grid-template-columns:1fr;gap:10px}.hero-caps li{display:flex;gap:12px;align-items:baseline}.hero-caps b{flex:none;width:44%}.coord{display:none}}
-.js .hero h1 .ln > span{animation:lineUp 1.5s var(--ease) both}
-.js .hero h1 .ln:nth-child(2) > span{animation-delay:.12s}
-.js .hero h1 .ln:nth-child(3) > span{animation-delay:.24s}
-.js .sun{animation:sunIn 2.2s var(--ease) .2s both}
-.js .hg{animation:hangIn 1.8s var(--ease) both}
-.js .hg-1{animation-delay:.45s}.js .hg-2{animation-delay:.3s}.js .hg-3{animation-delay:.6s}
-.hg svg{animation:sway 9s ease-in-out 2s infinite alternate;transform-origin:50% 2%}
-.hg-1 svg{animation-duration:11s}.hg-3 svg{animation-duration:10s;animation-delay:2.6s}
-@keyframes lineUp{from{transform:translateY(105%)}}
-@keyframes sunIn{from{transform:scale(.86);opacity:0}}
-@keyframes hangIn{from{transform:translateY(-36px);opacity:0}}
-@keyframes sway{from{transform:rotate(-.7deg)}to{transform:rotate(.7deg)}}
-
 /* ticker */
 .ticker{overflow:hidden;padding:20px 0;border-block:1px solid var(--line-2);white-space:nowrap}
 .ticker-in{display:inline-flex;animation:tick 70s linear infinite}
@@ -171,10 +124,6 @@ h2 em,h1 em{font-style:italic}
 .lb-track{position:relative;display:flex;gap:clamp(20px,3vw,56px);margin-top:clamp(24px,3vw,40px);padding-inline:var(--gut)}
 .lb-panel{position:relative;flex:none;display:flex;flex-direction:column;width:var(--w)}
 .lb-frame{position:relative;height:var(--fh);overflow:hidden;background:var(--bg)}
-.lb-frame .deco{position:absolute;inset:0}
-.lb-frame .gw{position:absolute;bottom:3%;height:90%;aspect-ratio:300/540;left:50%;transform:translateX(-50%)}
-.lb-frame .gw svg{width:100%;height:100%;transition:transform 1.6s var(--ease)}
-.lb-panel:hover .gw svg{transform:translateY(-1.2%) scale(1.02)}
 .lb-frame .tag{position:absolute;left:16px;top:14px;font:italic 400 clamp(36px,3.4vw,56px)/1 var(--f-d);color:var(--ink);opacity:.82}
 .lb-frame.is-dark .tag{color:var(--on-ink)}
 .lb-cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding-top:16px;border-top:1px solid var(--line-2);margin-top:16px}
@@ -440,7 +389,8 @@ dialog.is-in::backdrop{opacity:1}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 <script src="/templates/demo-bar.js" data-slug="atelier-noon" data-name="Atelier Noon" data-look="Editorial and minimal" data-kind="fashion boutique" defer></script>
-<script src="/desk/arabic-reader.js?v=2" defer></script></head>
+<script src="/desk/arabic-reader.js?v=2" defer></script><link rel="stylesheet" href="campaign.css">
+</head>
 <body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="gShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
@@ -469,28 +419,25 @@ dialog.is-in::backdrop{opacity:1}
 </dialog>
 
 <main id="top">
-  <section class="hero" aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-meta"><span>Resort &amp; modest wear</span><span>Collection 27 · Between two tides</span><span>Made in Muscat</span></div>
-      <div class="hero-grid">
-        <h1 id="hero-h"><span class="ln"><span>Dressed</span></span><span class="ln"><span><em>for the</em></span></span><span class="ln"><span>long light.</span></span></h1>
-        <div class="hero-art" aria-hidden="true">
-          <div class="sun"></div>
-          <span class="coord">23°35′ N · 58°24′ E</span>
-          <div class="hg hg-1" data-g="abaya" data-c="ink" data-t="#c8b291"><span class="num">i.</span></div>
-          <div class="hg hg-2" data-g="kaftan" data-c="sand" data-t="#8b4a3a"><span class="num">ii.</span></div>
-          <div class="hg hg-3" data-g="dress" data-c="clay" data-t="#e3d2b6"><span class="num">iii.</span></div>
-        </div>
-        <ol class="hero-caps" aria-label="Pictured">
-          <li><b>i. Layla abaya</b><span>Ink nida crêpe, bell sleeves</span></li>
-          <li><b>ii. Mina kaftan</b><span>Sand silk, hand-embroidered</span></li>
-          <li><b>iii. Dhow dress</b><span>Clay voile, three tiers</span></li>
-        </ol>
-        <div class="hero-copy">
-          <p>Fluid abayas, kaftans and dresses for the hours when the light is longest. Cut, sewn and finished by hand in our small atelier by the sea.</p>
-          <div class="hero-cta"><a class="btn btn-ink" href="#shop">Shop the collection</a><a class="link" href="#styling">Book private styling</a></div>
-        </div>
+  <section class="campaign" aria-label="Resort 27 collection" aria-roledescription="carousel" tabindex="0">
+    <div class="campaign-images">
+      <img class="current" src="photos/mina-campaign.webp" fetchpriority="high" alt="Mina in sand silk on the Muscat coast">
+      <img src="photos/layla-campaign.webp" alt="Layla in ink crêpe over sage" aria-hidden="true">
+      <img src="photos/dhow-campaign.webp" alt="Dhow in terracotta cotton voile" aria-hidden="true">
+    </div>
+    <div class="campaign-copy">
+      <span class="eyebrow">Resort 27 · Muscat</span>
+      <h1>Between<br><em>two tides</em></h1>
+      <a class="btn" href="#shop">Shop the collection <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="campaign-base">
+      <div class="campaign-nav">
+        <button aria-label="Previous campaign look" data-step="-1">←</button>
+        <span data-position>01</span><span class="campaign-track"></span><span>03</span>
+        <button aria-label="Next campaign look" data-step="1">→</button>
+        <button data-motion aria-label="Pause slideshow">Ⅱ</button>
       </div>
+      <button class="look-link" data-qv="mina" data-col="sand"><span>Mina kaftan</span><b aria-hidden="true">+</b></button>
     </div>
   </section>
 
@@ -787,9 +734,6 @@ dialog.is-in::backdrop{opacity:1}
     return `<svg viewBox="0 0 300 540" aria-hidden="true" focusable="false" style="${toneStyle(hex)};--tr:${trimC}${opts.hanger ? `;--hgc:${opts.hanger}` : ''}" class="gm">${defs}${SHADOW}${HANGER}${DRAW[type](F, S)}</svg>`;
   }
 
-  /* hero */
-  $$('.hg').forEach((el) => el.insertAdjacentHTML('afterbegin', garment(el.dataset.g, COL[el.dataset.c][1], el.dataset.t)));
-
   /* ---------- products ---------- */
   const P = [
     { id: 'mina', name: 'Mina kaftan', type: 'kaftan', price: 185, cols: ['sand', 'ink', 'sage'], trim: '#8b4a3a', bg: '#e6d9c4', fab: 'Silk crêpe de chine', d: 'Silk crêpe de chine with a hand-embroidered neckline and a drawstring waist you can wear loose or gathered.', isNew: 1, rank: 1, out: [] },
@@ -811,10 +755,62 @@ dialog.is-in::backdrop{opacity:1}
   const SIZE_NOTE = { abaya: '(length in inches)', kaftan: '(relaxed fit)', dress: '', set: '', scarf: '' };
   const chosen = Object.fromEntries(P.map((p) => [p.id, p.cols[0]]));
 
+  const campaign = $('.campaign');
+  const slides = $$('.campaign-images img', campaign);
+  const lookLink = $('.look-link', campaign);
+  const motion = $('[data-motion]', campaign);
+  const looks = ['mina','layla','dhow'];
+  let active = 0, playing = !RM.matches, timer, touch;
+  function schedule() {
+    clearTimeout(timer);
+    motion.textContent = playing ? 'Ⅱ' : '▶';
+    motion.setAttribute('aria-label', playing ? 'Pause slideshow' : 'Play slideshow');
+    campaign.classList.toggle('still', !playing);
+    if (playing && !document.hidden && !document.querySelector('dialog[open]')) timer = setTimeout(() => advance(1), 7500);
+  }
+  function advance(step) {
+    active = (active + step + slides.length) % slides.length;
+    const piece = byId[looks[active]];
+    slides.forEach((img,i) => {
+      img.classList.toggle('current', i === active);
+      img.setAttribute('aria-hidden', String(i !== active));
+    });
+    lookLink.dataset.qv = piece.id;
+    lookLink.dataset.col = piece.cols[0];
+    const label = document.createElement('span'); label.textContent = piece.name;
+    $('span', lookLink).replaceWith(label);
+    $('[data-position]',campaign).textContent = '0' + (active + 1);
+    campaign.style.setProperty('--progress', (active + 1) / slides.length * 100 + '%');
+    schedule();
+  }
+  $$('[data-step]',campaign).forEach(btn => btn.addEventListener('click', () => advance(Number(btn.dataset.step))));
+  motion.addEventListener('click', () => { playing = !playing; schedule(); });
+  campaign.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault(); advance(e.key === 'ArrowRight' ? 1 : -1);
+    }
+  });
+  campaign.addEventListener('touchstart', e => { touch = e.touches[0]; }, {passive:true});
+  campaign.addEventListener('touchend', e => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.clientX;
+    const dy = e.changedTouches[0].clientY - touch.clientY;
+    if (Math.abs(dx) > Math.max(44, Math.abs(dy))) advance(dx < 0 ? 1 : -1);
+    touch = null;
+  });
+  document.addEventListener('visibilitychange', schedule);
+  RM.addEventListener('change', () => { playing = !RM.matches; schedule(); });
+  new MutationObserver(schedule).observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
+  schedule();
+
+  function photo(p, col) {
+    return `<img class="noon-photo" loading="lazy" src="photos/${p.id}.webp" alt="${p.name} in ${COL[p.cols[0]][0]}" ${col === p.cols[0] ? '' : 'hidden'}>`;
+  }
+
   /* shop grid */
   const grid = $('[data-grid]');
   grid.innerHTML = P.map((p) => `<article class="card" data-id="${p.id}" data-cat="${p.type}">
-    <div class="card-art" style="--bg:${p.bg}">${garment(p.type, COL[p.cols[0]][1], p.trim)}${p.isNew ? '<span class="tag">New</span>' : ''}
+    <div class="card-art" style="--bg:${p.bg}">${garment(p.type, COL[p.cols[0]][1], p.trim)}${photo(p,p.cols[0])}${p.isNew ? '<span class="tag">New</span>' : ''}
       <button class="qv-btn" type="button" data-qv="${p.id}">Quick view<span class="sr-only">: ${p.name}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <div class="card-body"><h3>${p.name}</h3><p class="card-price">${omr(p.price)}</p><p class="card-cat">${CAT[p.type][1]} · ${p.fab.split(',')[0]}</p>
       <fieldset class="sw"><legend class="sr-only">Colour for ${p.name}</legend>${p.cols.map((c, i) => `<input type="radio" name="c-${p.id}" value="${c}" aria-label="${COL[c][0]}" style="--sw:${COL[c][1]}"${i ? '' : ' checked'}>`).join('')}<span class="cn" data-cn>${COL[p.cols[0]][0]}</span></fieldset></div>
@@ -822,6 +818,7 @@ dialog.is-in::backdrop{opacity:1}
   grid.addEventListener('change', (e) => {
     const r = e.target.closest('.sw input'); if (!r) return;
     const card = r.closest('.card'); const id = card.dataset.id;
+    $('.noon-photo',card).hidden = r.value !== byId[id].cols[0];
     chosen[id] = r.value; paint($('.card-art > svg', card), COL[r.value][1]); $('[data-cn]', card).textContent = COL[r.value][0];
   });
   $$('.card-art > svg').forEach((s) => { s.style.transition = 'transform 1.4s cubic-bezier(.2,.7,.1,1),--gx 1.1s,--gd 1.1s,--gb 1.1s,--gl 1.1s,--gh 1.1s'; });
@@ -905,7 +902,7 @@ dialog.is-in::backdrop{opacity:1}
     const p = byId[id]; const col = colour || chosen[id];
     const sizes = SIZES[p.type];
     qin.innerHTML = `<button class="x" type="button" data-close aria-label="Close quick view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-      <div class="qv-art" style="--bg:${p.bg}">${garment(p.type, COL[col][1], p.trim)}</div>
+      <div class="qv-art" style="--bg:${p.bg}">${garment(p.type, COL[col][1], p.trim)}${photo(p,col)}</div>
       <div class="qv-info">
         <span class="eyebrow">${CAT[p.type][0]}${p.isNew ? ' · New' : ''}</span>
         <h2 id="qv-title">${p.name}</h2>
@@ -919,7 +916,7 @@ dialog.is-in::backdrop{opacity:1}
       </div>`;
     const svg = $('.qv-art svg', qin);
     svg.style.transition = '--gx 1.1s,--gd 1.1s,--gb 1.1s,--gl 1.1s,--gh 1.1s';
-    $$('input[name=qc]', qin).forEach((r) => r.addEventListener('change', () => { paint(svg, COL[r.value][1]); $('[data-qcn]', qin).textContent = COL[r.value][0]; }));
+    $$('input[name=qc]', qin).forEach((r) => r.addEventListener('change', () => { $('.noon-photo',qin).hidden = r.value !== p.cols[0]; paint(svg, COL[r.value][1]); $('[data-qcn]', qin).textContent = COL[r.value][0]; }));
     $$('input[name=qs]', qin).forEach((r) => r.addEventListener('change', () => { $('#qv-err').hidden = true; }));
     $('[data-add]', qin).addEventListener('click', () => {
       const s = $('input[name=qs]:checked', qin);
@@ -1049,33 +1046,22 @@ dialog.is-in::backdrop{opacity:1}
   const LOOKS = [
     { id: 'layla', col: 'ink', bg: '#e4d8c4', deco: 'arch', t: 'The Layla abaya', d: 'Ink nida crêpe, worn open over the Wadi maxi in sage.' },
     { id: 'mina', col: 'sand', bg: '#d9b6a2', deco: 'sun', t: 'The Mina kaftan', d: 'Sand silk with a neckline embroidered by hand.' },
-    { id: 'salalah', col: 'sage', bg: '#dfe0d2', deco: 'line', wide: true, also: ['noon', 'ivory'], t: 'Salalah linen, Noon shayla', d: 'Washed sage linen with an ivory chiffon shayla, for the drive south.' },
+    { id: 'salalah', col: 'sage', bg: '#dfe0d2', deco: 'line', wide: true, also: ['noon', 'sand'], t: 'Salalah linen, Noon shayla', d: 'Washed sage linen with a sand chiffon shayla, for the drive south.' },
     { quote: true },
     { id: 'dhow', col: 'clay', bg: '#ede3d3', deco: 'arch', t: 'The Dhow dress', d: 'Three tiers of clay voile that catch the evening wind.' },
     { id: 'qurum', col: 'dune', bg: '#e9d7d0', deco: 'sun', t: 'The Qurum open abaya', d: 'Dune rose silk blend, light enough to wear over anything.' },
     { id: 'ras', col: 'midnight', bg: '#1e1b19', deco: 'moon', dark: true, t: 'The Ras evening kaftan', d: 'Midnight silk satin with a beaded neckline, for after sunset.' },
   ];
-  const DECO = {
-    arch: (dark) => `<svg class="deco" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path d="M70 500V190a130 130 0 0 1 260 0v310" fill="#fff" fill-opacity=".34"/><path d="M0 470H400" stroke="#161412" stroke-opacity=".12"/></svg>`,
-    sun: () => `<svg class="deco" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="200" cy="200" r="150" fill="#fff" fill-opacity=".26"/><circle cx="200" cy="200" r="182" fill="none" stroke="#fff" stroke-opacity=".3"/><path d="M0 470H400" stroke="#161412" stroke-opacity=".12"/></svg>`,
-    line: () => `<svg class="deco" viewBox="0 0 600 500" preserveAspectRatio="none" aria-hidden="true"><rect y="330" width="600" height="170" fill="#fff" fill-opacity=".28"/><path d="M0 330H600" stroke="#161412" stroke-opacity=".14"/></svg>`,
-    moon: () => `<svg class="deco" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="300" cy="96" r="40" fill="#efe8dc" fill-opacity=".85"/><circle cx="318" cy="84" r="38" fill="#1e1b19"/><g fill="#efe8dc" fill-opacity=".6"><circle cx="60" cy="70" r="1.4"/><circle cx="130" cy="40" r="1"/><circle cx="210" cy="120" r="1.2"/><circle cx="360" cy="200" r="1"/><circle cx="40" cy="190" r="1"/></g><path d="M0 470H400" stroke="#efe8dc" stroke-opacity=".16"/></svg>`,
-  };
   const track = $('[data-lb-track]');
   let lookN = 0;
   track.innerHTML = LOOKS.map((L) => {
     if (L.quote) return `<div class="lb-quote" data-panel><blockquote>“Cloth should move the way the sea does here: slowly, and only when it wants to.”</blockquote><p>From the atelier notebook</p></div>`;
     lookN++;
     const p = byId[L.id], n = String(lookN).padStart(2, '0');
-    const hg = L.dark ? { hanger: '#cfc6b8' } : {};
-    const art = L.wide
-      ? `<div class="gw" style="left:34%">${garment(p.type, COL[L.col][1], p.trim)}</div><div class="gw" style="left:68%;height:80%">${garment(byId[L.also[0]].type, COL[L.also[1]][1], byId[L.also[0]].trim)}</div>`
-      : `<div class="gw">${garment(p.type, COL[L.col][1], p.trim, hg)}</div>`;
     return `<article class="lb-panel${L.wide ? ' wide' : ''}" data-panel data-look="${n}" aria-label="Look ${n}">
-      <div class="lb-frame${L.dark ? ' is-dark' : ''}" style="--bg:${L.bg}">${DECO[L.deco]()}${art}<span class="tag" aria-hidden="true">${n}</span></div>
+      <div class="lb-frame${L.dark ? ' is-dark' : ''}" style="--bg:${L.bg}">${photo(p,L.col)}${L.wide ? photo(byId[L.also[0]],L.also[1]) : ''}<span class="tag" aria-hidden="true">${n}</span></div>
       <div class="lb-cap"><h3>${L.t}</h3><p class="pr">${omr(p.price)}</p><p>${L.d}</p><button type="button" data-qv="${p.id}" data-col="${L.col}">Shop<span class="sr-only"> ${p.name}</span></button></div></article>`;
   }).join('');
-  if (track.querySelector('.lb-frame.is-dark')) $$('.lb-frame.is-dark .gm').forEach((s) => s.style.setProperty('--hgc', '#cfc6b8'));
   $('[data-lb-all]').textContent = String(lookN).padStart(2, '0');
 
   const lb = $('#lookbook'), pin = $('.lb-pin'), prog = $('[data-lb-prog]'), nowEl = $('[data-lb-now]');

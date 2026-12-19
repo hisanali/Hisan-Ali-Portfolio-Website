@@ -751,7 +751,7 @@ export const templates: Template[] = [
     style: 'editorial',
     tags: ['Lookbook', 'Shop and bag', 'Appointments'],
     line: 'A boutique that reads like a fashion magazine.',
-    text: 'Fine serif type, drawn garments and lots of quiet space. The lookbook moves sideways as you scroll, the shop has quick view and a bag, and clients can book a private styling appointment.',
+    text: 'Shop the featured look from a moving fashion campaign, browse the collection by colour and book a private styling appointment.',
     features: ['Lookbook that scrolls sideways', 'Shop with filters, sorting and colour swatches', 'Quick view with sizes and sold-out sizes', 'Bag with OMR totals and a free-delivery bar', 'Private styling booking'],
     sections: ['Editorial hero', 'Lookbook', 'Shop', 'The atelier', 'Private styling', 'Newsletter'],
     palette: [['#f4efe6', 'Ivory'], ['#161412', 'Ink'], ['#8b4a3a', 'Clay'], ['#e8dfd0', 'Sand']],
