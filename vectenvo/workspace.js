@@ -546,12 +546,17 @@ function renderList() {
   if (!$('layers').hidden) {
     const nodes = [
       ...svg.querySelectorAll('rect,circle,ellipse,path,line,polygon,polyline,text,image,g'),
-    ].filter((n) => !n.closest('defs,clipPath,mask,pattern,symbol'));
+    ].filter(
+      (n) => !n.closest('defs,clipPath,mask,pattern,symbol') && !n.parentElement.closest('g[data-live]'),
+    );
     $('layers').replaceChildren(
       'Layer 1  ·  ' + nodes.length,
       ...nodes.reverse().map((n) =>
         row(
-          (n.parentNode === svg ? '' : '↳ ') + (n.id || n.textContent.slice(0, 32) || cap(n.localName)),
+          (n.parentNode === svg ? '' : '↳ ') +
+            (n.hasAttribute('data-live')
+              ? 'Live Paint Group'
+              : n.id || n.textContent.slice(0, 32) || cap(n.localName)),
           (e) => {
             setTool('select');
             if (e.shiftKey && picked.every((x) => x.parentNode === n.parentNode)) togglePick(n);
@@ -693,8 +698,18 @@ const commands = {
     ['Transform…', selected && transformDialog],
     ['Transform Again', selected && docs[current]?.repeat && again, null, '⌘D'],
     ['Group', picked.length > 1 && groupItems, null, '⌘G'],
-    ['Ungroup', picked.some((n) => n.localName === 'g') && ungroupItems, null, '⇧⌘G'],
+    [
+      'Ungroup',
+      picked.some((n) => n.localName === 'g') &&
+        !picked.some((n) => n.hasAttribute('data-live')) &&
+        ungroupItems,
+      null,
+      '⇧⌘G',
+    ],
     ['Pathfinder…', pathDialog],
+    ['Make / Merge Live Paint', picked.length && !paintGroup() && makePaint],
+    ['Expand Live Paint', paintGroup() && (() => finishPaint(paintGroup(), false))],
+    ['Release Live Paint', paintGroup() && (() => finishPaint(paintGroup(), true))],
     ['Shape Builder…', picked.length > 1 && (() => openRegions(builderEditor))],
     [
       'Live Compound…',
@@ -1001,6 +1016,7 @@ function syncWorkspace() {
           : 'crosshair';
   page.classList.toggle('art-mode', tool === 'artboards');
   properties();
+  liveControls();
   syncBuilder();
   renderList();
   renderTabs();

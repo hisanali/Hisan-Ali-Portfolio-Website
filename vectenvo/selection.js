@@ -99,6 +99,10 @@ function groupItems() {
   remember(before);
 }
 function ungroupItems() {
+  if (picked.some((n) => n.hasAttribute('data-live'))) {
+    $('hint').textContent = 'Use Expand Paint or Release Paint.';
+    return;
+  }
   const before = snapshot(),
     out = [];
   for (const g of ordered()) {
@@ -480,7 +484,7 @@ function selectionUI() {
       btn('Pathfinder', pathDialog),
     );
   }
-  if (selected?.localName === 'g') $('quick').prepend(btn('Ungroup', ungroupItems));
+  if (selected?.localName === 'g' && !paintGroup()) $('quick').prepend(btn('Ungroup', ungroupItems));
 }
 function selectAllItems() {
   if (tool !== 'select') setTool('select');

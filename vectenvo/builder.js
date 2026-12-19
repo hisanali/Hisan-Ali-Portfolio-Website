@@ -34,9 +34,22 @@ function syncBuilder() {
   buildView.replaceChildren();
   regions = [];
   bridges = [];
-  if (!active) return;
+  if (!active) {
+    selectionMode();
+    return;
+  }
   $('context').hidden = true;
   $('selection').textContent = 'Shape Builder';
+  const live = paintGroup();
+  if (!live) selectionMode();
+  if (live) {
+    buildMode.value = 'Bucket';
+    $('selection').textContent = 'Live Paint';
+  }
+  buildMode.hidden = !!live;
+  paintTarget.hidden = !live;
+  edgeWidth.hidden = !edgeMode();
+  buildView.classList.toggle('edges', edgeMode());
   const bucket = buildMode.value === 'Bucket';
   buildBar.classList.toggle('bucket', bucket);
   buildView.setAttribute('viewBox', svg.getAttribute('viewBox'));
@@ -50,8 +63,14 @@ function syncBuilder() {
     buildSources = ordered().filter((n) => !bucket || !n.hasAttribute('data-bucket'));
     if (!buildSources.length) throw Error('Click a shape, then Ctrl / ⌘-click to add more.');
     if (bucket && buildSources.length > 64) throw Error('Select up to 64 paths for Bucket.');
-    const input = buildSources.map((node) => ({ node, shape: booleanInput(node, bucket) }));
-    regions = bucket ? bucketRegions(input) : divideShapes(input);
+    if (live) {
+      buildSources = [live];
+      regions = liveRegions(live);
+    } else {
+      const input = buildSources.map((node) => ({ node, shape: booleanInput(node, bucket) }));
+      regions = bucket ? bucketRegions(input) : divideShapes(input);
+    }
+    selectionMode();
     if (!regions.length) throw Error('No enclosed regions. Check the gap limit.');
     for (const { shape } of regions) {
       const path = document.createElementNS(ns, 'path');
@@ -80,14 +99,15 @@ function syncBuilder() {
       regions.length +
       (regions.length === 1 ? ' region · ' : ' regions · ') +
       (bucket ? bridges.length + (bridges.length === 1 ? ' bridge · ' : ' bridges · ') : '') +
-      'Drag to ' +
-      buildMode.value.toLowerCase() +
+      (live ? 'Paint ' + paintTarget.value.toLowerCase() : 'Drag to ' + buildMode.value.toLowerCase()) +
       ' · Shift box · Option erase · Esc cancel';
+    markParts();
   } catch (e) {
     $('hint').textContent = e.message;
   }
 }
 function initBuilder() {
+  initParts();
   for (const color of buildColors) {
     const swatch = btn(color, () => changeInk(color));
     swatch.textContent = '';
@@ -99,7 +119,16 @@ function initBuilder() {
     syncBuilder();
     document.activeElement.blur();
   };
-  gapLimit.oninput = syncBuilder;
+  gapLimit.oninput = () => {
+    if (!paintGroup()) syncBuilder();
+  };
+  gapLimit.onchange = () => {
+    const g = paintGroup();
+    if (g)
+      paintCommand(() => {
+        g.dataset.live = String(clamp(+gapLimit.value, 0, 100));
+      });
+  };
   buildInk.oninput = () => changeInk(buildInk.value);
   document.addEventListener(
     'keydown',
@@ -111,8 +140,15 @@ function initBuilder() {
         e.target.matches('input,textarea,select,[contenteditable=true]')
       )
         return;
-      if (e.shiftKey && e.key.toLowerCase() === 'm') builderEditor();
+      if (e.shiftKey && e.key.toLowerCase() === 'l' && paintGroup()) {
+        selectParts = true;
+        startLive(paintGroup(), paintTarget.value);
+      } else if (tool === 'builder' && selectParts && ['Delete', 'Backspace'].includes(e.key))
+        colorParts(true);
+      else if (e.shiftKey && e.key.toLowerCase() === 'm') builderEditor();
       else if (e.key.toLowerCase() === 'k') {
+        selectParts = false;
+        partSelection.clear();
         buildMode.value = 'Bucket';
         builderEditor();
       } else if (tool !== 'builder') return;
@@ -156,12 +192,13 @@ function trackBuild(e) {
     g.hit.clear();
     const boundary = new VectorCore.Path.Rectangle({ rectangle: r, insert: false });
     regions.forEach(({ shape }, i) => {
-      if (r.contains(shape.bounds) || shape.intersects(boundary) || shape.contains(r.center)) g.hit.add(i);
+      if (r.contains(shape.bounds) || shape.intersects(boundary) || (!edgeMode() && shape.contains(r.center)))
+        g.hit.add(i);
     });
   } else {
     const line = new VectorCore.Path.Line({ from: [g.last.x, g.last.y], to: [p.x, p.y], insert: false });
     regions.forEach(({ shape }, i) => {
-      if (shape.contains([p.x, p.y]) || shape.intersects(line)) g.hit.add(i);
+      if (paintHit(shape, p) || shape.intersects(line)) g.hit.add(i);
     });
     g.last = p;
   }
@@ -169,6 +206,10 @@ function trackBuild(e) {
 }
 buildView.onpointerdown = (e) => {
   if (e.button !== 0 || buildStroke) return;
+  if (selectParts && paintGroup()) {
+    pickPart(e);
+    return;
+  }
   if (!regions.length || e.metaKey || e.ctrlKey) {
     const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.parentNode === svg);
     if (hit) {
@@ -222,7 +263,13 @@ buildView.onpointerup = (e) => {
         return { shape: item.shape, node };
       });
     }
-    if (bucket) {
+    if (paintGroup()) {
+      for (const { node } of chosen) {
+        node.setAttribute(edgeMode() ? 'stroke' : 'fill', action === 'Erase' ? 'none' : buildInk.value);
+        if (edgeMode() && action !== 'Erase')
+          node.setAttribute('stroke-width', clamp(+edgeWidth.value, 0.1, 200));
+      }
+    } else if (bucket) {
       const fills = renderShapes(chosen);
       for (const n of fills) {
         n.removeAttribute('class');
@@ -258,102 +305,3 @@ buildView.onpointerup = (e) => {
     $('hint').textContent = err.message;
   }
 };
-// Split linework at crossings, then walk the clockwise side of each directed edge.
-// Flatten only detached geometry for open line networks, never the art itself.
-function bucketRegions(input) {
-  const paths = input.flatMap((i) => i.shape.children);
-  if (paths.every((p) => p.closed)) {
-    for (const i of input) i.shape.reorient(false, true);
-    return divideShapes(input);
-  }
-  const edges = [],
-    ends = [],
-    limit = clamp(+gapLimit.value, 0, 100);
-  function edge(a, b) {
-    if (a.getDistance(b) > 1e-6) edges.push({ a, b, cuts: [0, 1] });
-  }
-  for (const path of paths) {
-    path.flatten(0.18);
-    const points = path.segments.map((s) => s.point);
-    for (let i = 1; i < points.length; i++) edge(points[i - 1], points[i]);
-    if (path.closed) edge(points.at(-1), points[0]);
-    else ends.push(points[0], points.at(-1));
-  }
-  if (edges.length > 2500) throw Error('Choose simpler paths for Bucket.');
-  for (const a of ends) {
-    if (edges.filter((l) => a.equals(l.a) || a.equals(l.b)).length > 1) continue;
-    let best = limit + 1e-6,
-      target;
-    for (const line of edges) {
-      if (a.equals(line.a) || a.equals(line.b)) continue;
-      const d = line.b.subtract(line.a);
-      const p = line.a.add(d.multiply(clamp(a.subtract(line.a).dot(d) / d.dot(d), 0, 1)));
-      const distance = a.getDistance(p);
-      if (distance < best) {
-        best = distance;
-        target = p;
-      }
-    }
-    if (target && best > 1e-5) {
-      edge(a, target);
-      bridges.push([a, target]);
-    }
-  }
-  for (let i = 0; i < edges.length; i++) {
-    const first = edges[i],
-      u = first.b.subtract(first.a);
-    for (let j = i + 1; j < edges.length; j++) {
-      const second = edges[j],
-        v = second.b.subtract(second.a),
-        det = u.cross(v);
-      if (Math.abs(det) < 1e-10) continue;
-      const w = second.a.subtract(first.a),
-        t = w.cross(v) / det,
-        s = w.cross(u) / det;
-      if (t >= 0 && t <= 1 && s >= 0 && s <= 1) {
-        first.cuts.push(t);
-        second.cuts.push(s);
-      }
-    }
-  }
-  const vertices = new Map();
-  function vertex(p) {
-    const key = p.x.toFixed(5) + ',' + p.y.toFixed(5);
-    if (!vertices.has(key)) vertices.set(key, { p, out: [] });
-    return vertices.get(key);
-  }
-  for (const { a, b, cuts } of edges) {
-    const d = b.subtract(a);
-    let from = vertex(a);
-    for (const t of cuts.sort((a, b) => a - b)) {
-      const to = vertex(a.add(d.multiply(t)));
-      if (to !== from && !from.out.some((e) => e.to === to)) {
-        const f = { to },
-          r = { to: from, reverse: f };
-        f.reverse = r;
-        from.out.push(f);
-        to.out.push(r);
-      }
-      from = to;
-    }
-  }
-  for (const v of vertices.values())
-    v.out.sort((a, b) => a.to.p.subtract(v.p).angle - b.to.p.subtract(v.p).angle);
-  const loops = [];
-  for (const v of vertices.values())
-    for (const start of v.out) {
-      if (start.used) continue;
-      const points = [];
-      let current = start;
-      while (!current.used) {
-        current.used = true;
-        points.push(current.to.p);
-        const list = current.to.out;
-        current = list[(list.indexOf(current.reverse) + list.length - 1) % list.length];
-      }
-      const shape = new VectorCore.Path({ segments: points, closed: true, insert: false });
-      if (shape.area > 1e-6) loops.push({ shape, node: input[0].node });
-      if (loops.length > 256) throw Error('Select fewer regions for Bucket.');
-    }
-  return divideShapes(loops.sort((a, b) => b.shape.area - a.shape.area));
-}

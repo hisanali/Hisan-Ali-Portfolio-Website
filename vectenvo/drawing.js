@@ -474,7 +474,15 @@ function directDown(e, before) {
   let hit = model && hitNode(model, screen);
   let seg = !hit && model ? nearestSegment(model, screen) : null;
   if (!hit && !seg) {
-    const n = e.target;
+    let n = e.target;
+    if (n.hasAttribute('data-edge'))
+      n = n.parentNode.querySelector('[data-source="' + n.dataset.owner + '"]') || n;
+    if (n.hasAttribute('data-face')) {
+      select(n.parentNode);
+      editing = null;
+      drawNodes();
+      return true;
+    }
     if (!['path', 'rect', 'ellipse', 'circle', 'line', 'polygon', 'polyline'].includes(n.localName)) {
       editing = null;
       drawNodes();

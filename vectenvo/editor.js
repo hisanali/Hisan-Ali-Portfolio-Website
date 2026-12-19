@@ -15,6 +15,13 @@ function snapshot() {
   return JSON.stringify({ sheetData, source: serializeScene(extent()) });
 }
 function remember(before, index = boardIndex, build = null) {
+  try {
+    updatePaintGroups();
+  } catch (error) {
+    mount(before);
+    $('hint').textContent = error.message;
+    return;
+  }
   if (before === snapshot()) return;
   historyBack.push({ source: before, index, build });
   if (historyBack.length > 35) historyBack.shift();
@@ -93,6 +100,7 @@ function mount(source) {
   select(null);
   svg = document.importNode(parsed.documentElement, true);
   paper.replaceChildren(svg);
+  svg.querySelectorAll('g[data-live]').forEach((g) => paintVersions.set(g, networkSignature(g)));
   rebuildBoards();
   refresh();
 }

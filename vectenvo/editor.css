@@ -1271,3 +1271,54 @@ body.building #paper [data-selected] {
 #buildBar label {
   gap: 5px;
 }
+#liveTools .pathButtons {
+  margin-bottom: 10px;
+}
+#liveTools select {
+  min-width: 0;
+  background: #333;
+  color: white;
+  border: 1px solid #666;
+}
+#buildView.edges path {
+  fill: none;
+  stroke-width: 5;
+  stroke-opacity: 0.35;
+  pointer-events: stroke;
+}
+#buildView.edges path:is(:hover, .marked) {
+  stroke: var(--feedback);
+  stroke-opacity: 1;
+  stroke-width: 6;
+}
+#paper [data-edge],
+#paper [data-face] {
+  pointer-events: visiblePainted;
+}
+#paper [data-source] {
+  pointer-events: stroke;
+}
+#buildBar [hidden] {
+  display: none;
+}
+#buildView path.paintSelected {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+  fill: #2488fa;
+  fill-opacity: 0.42;
+}
+#buildView.edges path.paintSelected {
+  fill: none;
+  stroke: #187dfa;
+  stroke-width: 6;
+  stroke-opacity: 1;
+}
+#buildBar button[aria-pressed='true'] {
+  background: #235aba;
+}
+#buildBar select,
+#buildBar button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
