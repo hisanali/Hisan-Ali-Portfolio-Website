@@ -10,7 +10,10 @@ let gradeBuffer=null,matteClip=null,picker=null
 function checkExtendedGrade(g){
  if(g.smooth!==undefined&&typeof g.smooth!=='boolean')throw Error('Invalid curve mode')
  if(g.tones!==undefined&&(!Array.isArray(g.tones)||g.tones.length!==3||!g.tones.every(x=>Number.isFinite(x)&&Math.abs(x)<=50)))throw Error('Invalid wheel levels')
+ const m=g.match
+ if(m!==undefined&&(!m||!Number.isInteger(m.amount)||m.amount<0||m.amount>100||typeof m.protect!=='boolean'||!Array.isArray(m.rgb)||m.rgb.length!==3||m.rgb.some(a=>!Array.isArray(a)||a.length!==2||!a.every(Number.isFinite)||a[0]<.65||a[0]>1.55||Math.abs(a[1])>220)))throw Error('Invalid shot match')
  const k=g.secondary
+ if(k?.invert!==undefined&&typeof k.invert!=='boolean')throw Error('Invalid colour selection')
  if(k===undefined)return
  if(!k||Object.entries(keyLimits).some(([id,[,min,max]])=>!Number.isFinite(k[id])||k[id]<min||k[id]>max)||k.sMin>k.sMax||k.lMin>k.lMax)throw Error('Invalid HSL key')
 }
@@ -51,6 +54,7 @@ function secondaryPixels(d,key,matte){
   const outside=Math.max(Math.min(dif,360-dif)-width,(sMin-s*100)*1.8,(s*100-sMax)*1.8,(lMin-l*100)*1.8,(l*100-lMax)*1.8)
   let weight=outside<=0?1:outside>=soft?0:1-outside/soft
   weight=weight*weight*(3-2*weight)
+  if(key.invert)weight=1-weight
   if(matte){d[i]=d[i+1]=d[i+2]=255*weight;continue}
   if(!weight)continue
   const a=((h+rotate*weight+360)%360)/60
@@ -85,14 +89,17 @@ function advancedPanel(panel,c,grade,apply,disabled){
  secondary.className='group'
  const tabs=document.createElement('div')
  tabs.className='gradeTabs gradePages'
- const pages=[wheels,curves,secondary,lut]
+ const matching=document.createElement('div')
+ matching.className='group';panel.append(matching)
+ const renderMatch=matchPanel(matching,c,grade,apply,disabled)
+ const pages=[wheels,curves,secondary,lut,matching]
  panel.insertBefore(tabs,wheels);panel.insertBefore(secondary,lut)
  const show=i=>{
   gradePage=i
   pages.forEach((el,j)=>{el.hidden=j!==i;tabs.children[j].classList.toggle('lit',j===i)})
   if(i!==2){matteClip=null;picker=null;paint()}
  }
- for(const [i,name] of ['Wheels','Curves','HSL','LUT'].entries()){
+ for(const [i,name] of ['Wheels','Curves','HSL','LUT','Match'].entries()){
   const b=document.createElement('button')
   b.className='mini';b.textContent=name;b.onclick=()=>{show(i);render()}
   tabs.append(b)
@@ -112,6 +119,15 @@ function advancedPanel(panel,c,grade,apply,disabled){
  curves.insertAdjacentHTML('beforeend','<label class="smooth"><input type="checkbox" id="smoothCurve"> Smooth interpolation</label>')
  local('#smoothCurve').onchange=e=>{grade.smooth=e.target.checked;apply()}
  secondary.innerHTML='<div class="row"><b>HSL secondary</b><i class="grow"></i><button class="mini" id="clearKey">Reset</button></div><div class="gradeTabs"><button class="mini" id="sampleHue">Pick color</button><button class="mini" id="maskKey">Show mask</button></div>'+Object.entries(keyLimits).map(([k,[n,lo,hi]])=>(k==='rotate'?'<div class="tonal">Correction</div>':'')+slider(k,n,lo,hi)).join('')
+ const ranges={'Skin tones':[24,16,12,12,94],'Foliage':[105,36,16,12,100],'Blue sky':[208,24,14,16,100],'Reds':[0,14,12,20,100]}
+ secondary.querySelector('.gradeTabs').insertAdjacentHTML('afterend','<div class="row"><select id="colorRange" aria-label="Color range"><option value="">Select range…</option>'+Object.keys(ranges).map(v=>'<option>'+v+'</option>').join('')+'</select><button class="mini" id="invertKey">Invert</button></div>')
+ local('#colorRange').onchange=e=>{
+  if(disabled()||!e.target.value)return
+  const [hue,width,soft,sMin,sMax]=ranges[e.target.value]
+  grade.secondary={...freshKey(),...grade.secondary,hue,width,soft,sMin,sMax,lMin:5,lMax:95,invert:false}
+  e.target.value='';picker=null;apply()
+ }
+ local('#invertKey').onclick=()=>{if(!disabled()){const key=grade.secondary??=freshKey();key.invert=!key.invert;apply()}}
  local('#clearKey').onclick=()=>{delete grade.secondary;matteClip=null;picker=null;apply()}
  local('#maskKey').onclick=()=>{
   if(disabled())return
@@ -177,6 +193,7 @@ function advancedPanel(panel,c,grade,apply,disabled){
  }
  refresh()
  function render(){
+  renderMatch();local('#invertKey').classList.toggle('lit',!!grade.secondary?.invert)
   local('#smoothCurve').checked=!!grade.smooth
   local('#maskKey').classList.toggle('lit',matteClip===c)
   local('#sampleHue').classList.toggle('lit',picker?.c===c)
@@ -227,4 +244,90 @@ document.getElementById('scopeView').onchange=function(){
  const box=document.querySelector('.scopeBox')
  box.classList.toggle('single',!!this.selectedIndex)
  Array.from(box.children).forEach((el,i)=>el.hidden=!!this.selectedIndex&&i+1!==this.selectedIndex)
+}
+
+// Sample the selected picture before titles, masks and transition overlays.
+let matchCapture=null,matchReference=null
+function shotStats(d){
+ const sums=[0,0,0],sq=[0,0,0]
+ let count=0
+ for(let i=0;i<d.length;i+=4){
+  if(d[i+3]<128||Math.max(d[i],d[i+1],d[i+2])<12||Math.min(d[i],d[i+1],d[i+2])>248)continue
+  count++
+  for(let j=0;j<3;j++){const v=d[i+j];sums[j]+=v;sq[j]+=v*v}
+ }
+ if(!count)throw Error('Choose a frame with visible detail.')
+ return sums.map((v,j)=>[v/count,Math.sqrt(Math.max(0,sq[j]/count-(v/count)**2))])
+}
+function shotTransform(source,reference){
+ return source.map(([mean,sd],i)=>{
+  const [target,spread]=reference[i]
+  const scale=clamp((spread+12)/(sd+12),.65,1.55)
+  return [scale,clamp(target-mean,-72,72)+mean*(1-scale)]
+ })
+}
+function matchPixels(d,match){
+ if(!match.amount)return
+ const tables=match.rgb.map(([scale,offset])=>Uint8ClampedArray.from({length:256},(_,i)=>i+((scale-1)*i+offset)*match.amount/100))
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2]
+  let strength=1
+  if(match.protect&&r>g&&g>b&&r-b>6){
+   const hue=60*(g-b)/(r-b)
+   strength=clamp((Math.abs(hue-24)-13)/12,0,1)
+  }
+  for(let j=0;j<3;j++)d[i+j]+=(tables[j][d[i+j]]-d[i+j])*strength
+ }
+}
+function grabShot(c,reference){
+ const a=assets.get(c.file)
+ if(activeShot()!==c||!a||programVideo(a).seeking||programVideo(a).readyState<2)throw Error('Pause on a loaded frame of the selected clip.')
+ const thumb=document.createElement('canvas')
+ thumb.width=192;thumb.height=Math.max(1,Math.round(192*canvas.height/canvas.width))
+ const g=thumb.getContext('2d')
+ const old=compareView
+ let captured=false
+ stop();picker=null;matteClip=null;compareView='After'
+ matchCapture={c,reference,take(){g.drawImage(canvas,0,0,thumb.width,thumb.height);captured=true}}
+ try{paint()}finally{matchCapture=null;compareView=old}
+ if(!captured)throw Error('Choose a frame inside the shot.')
+ return {stats:shotStats(g.getImageData(0,0,thumb.width,thumb.height).data),thumb}
+}
+function matchPanel(page,c,grade,apply,disabled){
+ page.innerHTML='<div class="row"><b>Shot match</b><i class="grow"></i><button class="mini" id="resetMatch">Reset</button></div><div id="matchStill" style="display:grid;place-items:center;background:#111;min-height:80px;margin:8px 0"></div><div class="gradeTabs"><button id="grabMatch" class="mini">Set reference</button><button id="useMatch" class="mini">Match shot</button></div><label class="gradeSlider"><span>Amount</span><input id="matchAmount" type="range" min="0" max="100"><output></output></label><label class="smooth" style="display:flex;justify-content:flex-start;gap:6px"><input type="checkbox" id="protectWarm"> Protect skin tones</label><p>Set a reference frame, then select another shot and match it. The reference lasts for this session. The correction saves with the clip.</p>'
+ const q=s=>page.querySelector(s),range=q('#matchAmount'),protect=q('#protectWarm')
+ function render(){
+  const ref=q('#matchStill')
+  if(matchReference?.project.deref()===doc){
+   const image=matchReference.thumb
+   image.style.cssText='max-height:130px;max-width:100%;width:auto'
+   if(ref.firstChild!==image)ref.replaceChildren(image)
+  }else ref.textContent='No reference frame'
+  q('#grabMatch').disabled=!!disabled()
+  q('#useMatch').disabled=disabled()||matchReference?.project.deref()!==doc
+  q('#resetMatch').disabled=range.disabled=protect.disabled=disabled()||!grade.match
+  range.value=grade.match?.amount??75
+  range.nextElementSibling.textContent=range.value+'%'
+  protect.checked=grade.match?.protect??false
+ }
+ function run(reference){
+  if(disabled()||recording)return
+  try{
+   const shot=grabShot(c,reference)
+   if(reference)matchReference={...shot,project:new WeakRef(doc)}
+   else{
+    grade.match={rgb:shotTransform(shot.stats,matchReference.stats),amount:+range.value,protect:protect.checked}
+    apply()
+   }
+  }catch(e){toast(e.message)}
+  finally{render();paint()}
+ }
+ q('#grabMatch').onclick=()=>run(true)
+ q('#useMatch').onclick=()=>run(false)
+ q('#resetMatch').onclick=()=>{if(!disabled()){delete grade.match;apply()}}
+ protect.onchange=()=>{if(!disabled()&&grade.match){grade.match.protect=protect.checked;apply()}}
+ let moving=false
+ range.oninput=()=>{if(!disabled()&&grade.match){grade.match.amount=+range.value;apply(!moving);moving=true}}
+ range.onchange=range.onblur=()=>moving=false
+ return render
 }

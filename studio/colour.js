@@ -58,8 +58,10 @@ function cubeTable(lut){
  cubes.set(lut,table);return table
 }
 function applyGrade(c,w,h){
- const g=c.grade
- if(!g||bypassColour)return
+ const g=c.grade||((matchCapture?.c===c)&&makeGrade())
+ if(bypassColour)return
+ const capture=matchCapture?.c===c?matchCapture:null
+ if(!g){capture?.take();return}
  const im=ctx.getImageData(0,0,w,h),d=im.data
  const [master,...rgb]=g.curves.map(g.smooth?smoothCurve:curveTable)
  const tables=rgb.map((channel,k)=>{
@@ -95,7 +97,9 @@ function applyGrade(c,w,h){
    }
   }
  }
+ if(!matte&&g.match&&(!capture||capture.reference))matchPixels(d,g.match)
  ctx.putImageData(im,0,0)
+ capture?.take()
 }
 const beforeCanvas=document.createElement('canvas')
 function gradedPicture(c,pic,w,h){
