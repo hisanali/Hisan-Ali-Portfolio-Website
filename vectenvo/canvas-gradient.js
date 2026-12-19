@@ -291,6 +291,48 @@ function canvasGradient(target,state){
   }
 
   if(s.kind==='Mesh'){
+    const arrange=document.createElement('select');
+    arrange.setAttribute('aria-label','Arrange mesh points');
+    arrange.add(new Option('Arrange…',''));
+    ['Align columns','Align rows','Space across','Space down','Mirror horizontally','Mirror vertically','Blend across','Blend down','Average color'].forEach((name,i)=>arrange.add(new Option(name,i)));
+    arrange.onchange=()=>{
+      if(!arrange.value)return;
+      const next=arrangeMesh(s,chosen,+arrange.value);
+      arrange.value='';
+      warning.textContent=next?'':'Edit would cross an edge';
+      if(next){Object.assign(s,next);preview()}
+    };
+    let armed=false,trail=null;
+    function arm(value){
+      armed=value;lasso.setAttribute('aria-pressed',value);
+      layer.style.cursor=value?'crosshair':'';
+      trail?.remove();trail=null;
+    }
+    const lasso=btn('Lasso',()=>{
+      if(sampling)sampleButton.click();
+      arm(!armed);
+    });
+    sampleButton.addEventListener('click',()=>{if(armed)arm(false)},true);
+    bar.append(lasso,arrange);
+    layer.addEventListener('pointerdown',e=>{
+      if(!armed||e.button!==0)return;
+      e.stopImmediatePropagation();layer.setPointerCapture(e.pointerId);
+      trail=document.createElementNS(ns,'polygon');
+      attrs(trail,{fill:'#408aff33',stroke:'#2685ff','stroke-width':2,points:e.clientX+','+e.clientY});
+      layer.append(trail);
+    },true);
+    layer.addEventListener('pointermove',e=>{
+      if(!trail)return;
+      e.stopImmediatePropagation();
+      const q=layer.createSVGPoint();q.x=e.clientX;q.y=e.clientY;trail.points.appendItem(q);
+    },true);
+    layer.addEventListener('pointerup',e=>{
+      if(!trail)return;
+      const ids=s.points.flatMap(({x,y},i)=>trail.isPointInFill(point(x,y))?[i]:[]);
+      if(ids.length){chosen=new Set(e.shiftKey?[...chosen,...ids]:ids);active=ids[0]}
+      arm(false);draw();
+    });
+    layer.addEventListener('lostpointercapture',()=>{if(trail)arm(false)});
     updateMesh=meshTools(bar,s,()=>active,(next,i)=>{
       Object.assign(s,next);active=i;chosen=new Set([active]);preview();
     },preview,()=>chosen);
@@ -455,4 +497,57 @@ function meshTools(bar,s,index,apply,preview,selection){
     split.disabled=s.cols>=16||s.rows>=16;
     softness(s.softness??1);influence(s.points[i].influence??1);status.textContent='';
   };
+}
+
+function arrangeMesh(s,chosen,op){
+  const out=structuredClone(s),w=s.cols,p=s.points,ids=[...chosen].sort((a,b)=>a-b);
+  const horizontal=op%2===0,axis=horizontal?'x':'y';
+  function mix(samples){
+    return gradientHex([0,1,2].map(channel=>{
+      const sum=samples.reduce((total,[i,weight])=>{
+        const v=gradientRGB(p[i].color)[channel]/255;
+        return total+weight*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+      },0);
+      return 255*(sum<=.0031308?12.92*sum:1.055*sum**(1/2.4)-.055);
+    }));
+  }
+  if(op===8){
+    const color=mix(ids.map(i=>[i,1/ids.length]));
+    for(const i of ids)out.points[i].color=color;
+  }else if(op===4||op===5){
+    const flip=i=>horizontal?i+w-1-2*(i%w):p.length-w-Math.floor(i/w)*w+i%w;
+    for(const i of ids){
+      out.points[flip(i)]={...p[i],[axis]:1-p[i][axis]};
+      for(const j of [i-1,i+1,i-w,i+w]){
+        if(!chosen.has(j)||Math.abs(i-j)===1&&Math.floor(i/w)!==Math.floor(j/w)||!s.bends)continue;
+        const key=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
+        const v=s.bends[key(i,j)],dest=key(flip(i),flip(j));
+        if(v)out.bends[dest]=horizontal?[-v[0],v[1]]:[v[0],-v[1]];
+        else delete out.bends[dest];
+      }
+    }
+  }else{
+    const lines=new Map();
+    for(const i of ids){
+      const key=horizontal===(op<2)?i%w:Math.floor(i/w);
+      if(!lines.has(key))lines.set(key,[]);
+      lines.get(key).push(i);
+    }
+    for(const line of lines.values()){
+      const a=line[0],b=line.at(-1),lo=p[a][axis],hi=p[b][axis];
+      const mean=line.reduce((v,i)=>v+p[i][axis],0)/line.length;
+      line.forEach((i,k)=>{
+        if(op<2)out.points[i][axis]=mean;
+        else if(i!==a&&i!==b){
+          if(op<4)out.points[i][axis]=lo+(hi-lo)*k/(line.length-1);
+          else{
+            const t=(p[i][axis]-lo)/(hi-lo);
+            out.points[i].color=mix([[a,1-t],[b,t]]);
+          }
+        }
+      });
+    }
+  }
+  if(out.points.some(({x,y},i,a)=>i%w&&x-a[i-1].x<.001||i>=w&&y-a[i-w].y<.001))return null;
+  return validLattice(out)?out:null;
 }
