@@ -1019,6 +1019,7 @@ function syncWorkspace() {
   properties();
   liveControls();
   gradientControls();
+  typeControls();
   syncBuilder();
   renderList();
   renderTabs();

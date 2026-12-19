@@ -40,6 +40,8 @@ function select(node, list = node ? [node] : []) {
   const type = node?.localName === 'text';
   $('copylabel').hidden = $('sizelabel').hidden = !type;
   if (type) {
+    $('copylabel').hidden = !!node.dataset.layout || picked.length>1;
+    $('sizelabel').hidden = picked.length>1;
     $('copy').value = node.textContent;
     $('size').value = node.getAttribute('font-size');
   }
@@ -435,6 +437,7 @@ for (const id of ['fill', 'stroke', 'weight', 'copy', 'size']) {
       }
       if (!$(id).checkValidity() || !$(id).value) return;
       n.setAttribute({ size: 'font-size', weight: 'stroke-width' }[id] || id, $(id).value);
+      if (id === 'size' && n.dataset.layout) renderType(n,JSON.parse(n.dataset.layout),+$(id).value);
       if (id === 'stroke' && +$('weight').value === 0) n.setAttribute('stroke-width', 3);
       if (id === 'weight' && (!n.hasAttribute('stroke') || n.getAttribute('stroke') === 'none'))
         n.setAttribute('stroke', $('stroke').value);

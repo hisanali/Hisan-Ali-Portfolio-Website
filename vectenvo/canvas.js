@@ -348,6 +348,7 @@ function editText(n) {
   if (!n || !n.isConnected || $('inlineText')) return;
   setTool('select');
   select(n);
+  if(n.dataset.layout)return openType(n);
   const field = document.createElement('input'),
     r = n.getBoundingClientRect(),
     style = getComputedStyle(n);

@@ -1388,3 +1388,13 @@ body.building #paper [data-selected] {
 .gradChips [aria-pressed=true]{outline:2px solid white;outline-offset:1px}
 @media(max-width:510px){.gradientStudio{grid-template-columns:1fr}.gradMap{width:70%;justify-self:center}.gradModes button{padding:2px}}
 .gradHue{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#typeEdit{width:100%;margin:5px 0}
+#modal:has(.typeStudio){width:min(500px,96vw);max-height:94vh;overflow:auto}
+.typeStudio{display:grid;gap:12px}
+.typeStudio svg{width:100%;height:110px;background:#272729;border-radius:4px}
+.typeStudio textarea{background:#353537;color:white;font:14px/1.4 system-ui;padding:7px;border:1px solid #666;border-radius:4px;resize:vertical;width:100%}
+.typeFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px}
+#body .typeFields label:not([hidden]){display:grid;gap:4px;color:#ddd}
+#body .typeFields :is(input,select){width:100%;min-width:0;height:26px}
+#body .typeFields input[type=checkbox]{width:16px}
+.typeFields small{align-self:center;color:#ccc;line-height:1.45}
