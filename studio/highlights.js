@@ -41,6 +41,7 @@ function reelDestination(d){
  const top=pictureIDs.findLastIndex(t=>d[t]?.length)
  return pictureIDs.find((t,i)=>i>top&&!d.locked[t]&&!d.off[t]&&!pictureIDs.some(k=>d[k]?.some(c=>c.trackMatte?.track===t)))
 }
+const reelOrigins=new WeakMap()
 function reelSequence(shots,points,stride,seconds,order){
  const picks=shots.filter(s=>s.keep)
  if(order==='score')picks.sort((a,b)=>b.score-a.score)
@@ -48,9 +49,12 @@ function reelSequence(shots,points,stride,seconds,order){
  for(const s of picks){
   const i=clips.length,start=points?points[i*stride]:i*seconds,end=points?points[(i+1)*stride]:(i+1)*seconds
   if(end===undefined||end>86400)break
-  if(s.length<end-start-1e-6)continue
-  const offset=Math.min(s.offset,Math.floor((s.length-end+start+1e-6)*30)/30)
-  clips.push(shot(s.name,start,end,Math.max(0,offset)))
+  if(s.length-(s.from||0)<end-start-1e-6)continue
+  const fps=typeof seqFPS==='function'?seqFPS():30
+  const offset=Math.min(s.offset,Math.floor((s.length-end+start+1e-6)*fps)/fps)
+  const clip=shot(s.name,start,end,Math.max(s.from||0,offset))
+  reelOrigins.set(clip,s)
+  clips.push(clip)
  }
  return clips
 }
@@ -102,6 +106,83 @@ async function scanShot(name,asset,seconds,signal){
   return best
  }finally{v.removeAttribute('src');v.load()}
 }
+// Look for a sustained change, discounting motion within a shot and one-frame flashes.
+function sceneEdges(frames,threshold=26){
+ const dist=(a,b)=>reelDistance(a.signature,b.signature)
+ const cuts=[]
+ for(let i=1;i<frames.length;i++){
+  const a=frames[i-1],b=frames[i],before=frames[i-2]||a,after=frames[i+1]||b
+  const jump=dist(a,b),motion=Math.min(dist(before,a),dist(b,after))
+  if(jump<Math.max(threshold,motion*2.4+6))continue
+  if(Math.min(dist(before,b),dist(a,after),dist(before,after))<jump*.55)continue
+  cuts.push(i)
+ }
+ return cuts
+}
+async function scanScenes(name,asset,seconds,signal,report){
+ if(!asset.src)throw Error('Offline')
+ const v=document.createElement('video'),canvas=document.createElement('canvas')
+ v.muted=true;v.playsInline=true;v.preload='auto'
+ canvas.width=64;canvas.height=36
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ const fps=seqFPS()
+ async function sample(t){
+  if(signal.aborted)throw Error('Cancelled')
+  if(Math.abs(v.currentTime-t)>.000001){
+   const wait=reelWait(v,'seeked',signal)
+   v.currentTime=t;await wait
+  }
+  ctx.drawImage(v,0,0,64,36)
+  return {...reelFrame(ctx.getImageData(0,0,64,36).data),t}
+ }
+ try{
+  const ready=reelWait(v,'loadeddata',signal)
+  v.src=asset.src;await ready
+  const length=v.duration
+  if(!Number.isFinite(length)||length<seconds-1e-6)return []
+  const count=Math.min(1800,Math.max(3,Math.ceil(length*5))),frames=[]
+  for(let i=0;i<count;i++){
+   if(i%10===0)report(Math.floor(100*i/count))
+   frames.push(await sample(i*length/count))
+  }
+  const boundaries=[0]
+  for(const i of sceneEdges(frames)){
+   const a=frames[i-1],b=frames[i]
+   let low=a.t,high=b.t
+   while(high-low>0.4/fps){
+    const mid=await sample((low+high)/2)
+    if(reelDistance(a.signature,mid.signature)<reelDistance(b.signature,mid.signature))low=mid.t
+    else high=mid.t
+   }
+   const cut=Math.round(high*fps)/fps
+   if(cut>boundaries.at(-1)&&cut<length)boundaries.push(cut)
+  }
+  boundaries.push(length)
+  const picks=[]
+  for(let i=1;i<boundaries.length;i++){
+   const from=boundaries[i-1],to=boundaries[i]
+   if(to-from<seconds-1e-6)continue
+   let best
+   const n=Math.min(12,1+Math.ceil(Math.max(0,to-from-seconds)*2/seconds))
+   for(let k=0;k<n;k++){
+    const offset=from+Math.floor((to-from-seconds+1e-6)*fps*k/Math.max(1,n-1))/fps
+    const samples=[]
+    for(const part of [.12,.5,.88]){
+     const t=offset+seconds*part,f=frames[Math.min(count-1,Math.round(t*count/length))]
+     samples.push(f.t>=from&&f.t<to&&Math.abs(f.t-t)<seconds*.16?f:await sample(t))
+    }
+    const take=rateTake(samples)
+    if(!best||take.score>best.score)best={...take,name,offset,length:to,from,scene:i}
+   }
+   await sample(best.offset+seconds/2)
+   const pic=document.createElement('canvas')
+   pic.width=224;pic.height=126;pic.getContext('2d').drawImage(v,0,0,224,126)
+   best.thumb=pic.toDataURL('image/jpeg',.8)
+   picks.push(best)
+  }
+  return picks
+ }finally{v.removeAttribute('src');v.load()}
+}
 function smartReel(){
  if(recording||delivering||drag)return
  stop()
@@ -109,13 +190,14 @@ function smartReel(){
  const videos=[...assets].filter(([name,a])=>a.v&&name.toLowerCase().includes(filter))
  const local=videos.filter(([,a])=>a.local)
  const music=soundRows().flatMap(t=>doc[t].filter(c=>c.beats&&!doc.off[t]))
- popup('Smart reel','<div id="smartReel"><div class="reelTools"><label>Source<select id="reelPool"></select></label><label>Timing<select id="reelTiming"></select></label><label>Order<select id="reelOrder"><option value="score">Strongest first</option><option value="bin">Project order</option></select></label><button id="scanReel">Find highlights</button></div><div class="reelTools"><label>Style<select id="reelStyle"><option>Straight cuts</option><option>Cinematic</option><option>Kinetic</option><option>Drift</option></select></label><label>Intensity<select id="reelAmount"><option value="60">Subtle</option><option selected value="100">Balanced</option><option value="135">Strong</option></select></label><label>People<select id="reelPeople"><option>Off</option><option>Reframe</option><option>Cutout</option></select></label><label>Transition audio<select id="reelCues"><option>Off</option><option>Subtle</option><option>Punchy</option></select></label></div><div id="reelStatus" role="status"></div><progress hidden></progress><div id="reelList"></div><div class="row"><span id="reelCount"></span><i class="grow"></i><button id="buildReel">Create reel</button></div></div>')
+ popup('Smart reel','<div id="smartReel"><div class="reelTools"><label>Source<select id="reelPool"></select></label><label>Timing<select id="reelTiming"></select></label><label>Order<select id="reelOrder"><option value="score">Strongest first</option><option value="bin">Project order</option></select></label><button id="scanReel">Find highlights</button></div><div class="reelTools"><label>Style<select id="reelStyle"><option>Straight cuts</option><option>Cinematic</option><option>Kinetic</option><option>Drift</option></select></label><label>Intensity<select id="reelAmount"><option value="60">Subtle</option><option selected value="100">Balanced</option><option value="135">Strong</option></select></label><label>People<select id="reelPeople"><option>Off</option><option>Reframe</option><option>Cutout</option></select></label><label>Transition audio<select id="reelCues"><option>Off</option><option>Subtle</option><option>Punchy</option></select></label></div><label><input type="checkbox" id="sceneScan"> Detect scenes · one highlight per scene</label><div id="reelStatus" role="status"></div><progress hidden></progress><div id="reelList"></div><div class="row"><span id="reelCount"></span><i class="grow"></i><button id="buildReel">Create reel</button></div></div>')
  const root=$('#smartReel'),pool=$('#reelPool'),timing=$('#reelTiming'),order=$('#reelOrder'),scan=$('#scanReel'),list=$('#reelList'),build=$('#buildReel'),status=$('#reelStatus'),progress=root.querySelector('progress')
  if(local.length)pool.add(new Option('Imported · '+local.length,'local'))
  pool.add(new Option('All visible · '+videos.length,'all'))
  for(const [i,c] of music.entries())for(const n of [2,1,4])timing.add(new Option(c.file+' · '+n+(n===1?' beat':' beats'),i+'-'+n))
  for(const [i,c] of music.entries())timing.add(new Option(c.file+' · 3 + 1 beats',i+'-0'))
  for(const n of [1.5,1,2,3])timing.add(new Option(n+(n===1?' second per shot':' seconds per shot'),String(n)))
+ const scenes=$('#sceneScan')
  let results=[],controller=null,skipped=0
  const choices=()=>pool.value==='local'?local:videos
  function settings(){
@@ -139,9 +221,9 @@ function smartReel(){
  function count(){
   const clips=plan(),dest=reelDestination(doc)
   cues.disabled=amount.disabled=style.selectedIndex===0
-  const selected=new Map(clips.map(c=>[c.file,c]))
+  const selected=new Map(clips.map(c=>[reelOrigins.get(c),c]))
   for(const row of list.children){
-   const c=selected.get(row.querySelector('strong').textContent)
+   const c=selected.get(row.take)
    row.querySelector('em').textContent=c?.anim?' · '+[c.transition,c.cutSound,c.anim[0].speed!==100?'Speed ramp':'',c.anim[0].x?'Pan':c.anim[0].y?'Tilt':c.anim[0].zoom===100?'Push in':'Pull out'].filter(Boolean).join(' · '):''
   }
   build.disabled=!!controller||!dest||clips.length<2
@@ -154,12 +236,13 @@ function smartReel(){
   if(order.value==='score')sorted.sort((a,b)=>b.score-a.score)
   for(const s of sorted){
    const row=document.createElement('label')
+   row.take=s
    row.innerHTML='<input type="checkbox"><img alt=""><span><strong></strong><small></small></span><span class="reelMotion"></span>'
    const check=row.firstChild
    check.checked=s.keep;check.onchange=()=>{s.keep=check.checked;count()}
    row.querySelector('img').src=s.thumb
    row.querySelector('strong').textContent=s.name
-   row.querySelector('small').textContent='In '+tc(s.offset)+(s.duplicate?' · Similar to '+s.duplicate:'')
+   row.querySelector('small').textContent=(s.scene?'Scene '+s.scene+' · ':'')+'In '+tc(s.offset)+(s.duplicate?' · Similar to '+s.duplicate:'')
    row.querySelector('small').append(document.createElement('em'))
    row.lastChild.textContent=s.motion<3?'Still':s.motion<12?'Gentle':s.motion<35?'Active':'Fast'
    list.append(row)
@@ -169,32 +252,36 @@ function smartReel(){
  }
  function reset(){
   results=[];list.replaceChildren();scan.disabled=!choices().length
-  status.textContent='One take per video. Original tracks stay in place.'
+  status.textContent=scenes.checked?'Detect hard cuts locally. Short scenes are skipped.':'One take per video. Original tracks stay in place.'
   count()
  }
+ scenes.onchange=()=>{if(scenes.checked){style.value='Cinematic';order.value='bin'}reset()}
  pool.onchange=timing.onchange=reset;order.onchange=render
  dialog.addEventListener('close',()=>controller?.abort(),{once:true})
  scan.onclick=async()=>{
   if(controller){controller.abort();return}
   reset();controller=new AbortController()
   const queue=choices(),{seconds}=settings(),signal=controller.signal,found=[]
-  pool.disabled=timing.disabled=order.disabled=true;scan.textContent='Cancel'
+  scenes.disabled=pool.disabled=timing.disabled=order.disabled=true;scan.textContent='Cancel'
   progress.hidden=false;progress.max=queue.length;progress.value=0
   let cursor=0;skipped=0
   async function worker(){
    while(cursor<queue.length&&!signal.aborted){
     const index=cursor++,[name,a]=queue[index]
     status.textContent='Analyzing '+(index+1)+' of '+queue.length+' · '+name
-    try{found[index]=await scanShot(name,a,seconds,signal)}catch{skipped++}
+    try{
+     found[index]=scenes.checked?await scanScenes(name,a,seconds,signal,p=>{status.textContent='Scanning '+name+' · '+p+'%'}):[await scanShot(name,a,seconds,signal)]
+     if(!found[index].length)skipped++
+    }catch{skipped++}
     progress.value++
    }
   }
   await Promise.all([worker(),worker()])
   controller=null
   if(!dialog.open||!root.isConnected)return
-  progress.hidden=true;scan.textContent='Scan again';pool.disabled=timing.disabled=order.disabled=false
+  progress.hidden=true;scan.textContent='Scan again';scenes.disabled=pool.disabled=timing.disabled=order.disabled=false
   if(signal.aborted)return reset()
-  results=rankShots(found.filter(Boolean));render()
+  results=rankShots(found.flat());render()
  }
  build.onclick=async()=>{
   const clips=plan(),dest=reelDestination(doc)
@@ -245,11 +332,13 @@ function styleReel(clips,shots,style,intensity){
  }[style]
  if(!profile)return clips
  const [look,travel,ramp,frames]=profile
- const byName=new Map(shots.map(s=>[s.name,s]))
+ const byName=new Map(shots.map(s=>[s.name,s])),available=new Set(shots)
+ const takeFor=c=>available.has(reelOrigins.get(c))?reelOrigins.get(c):byName.get(c.file)
  const scale=intensity/100
  return clips.map((clip,i)=>{
   const c={...clip,look,mix:Math.round(24*scale)}
-  const current=byName.get(c.file),duration=c.end-c.start
+  reelOrigins.set(c,takeFor(clip))
+  const current=takeFor(clip),duration=c.end-c.start
   const amount=travel*scale*Math.min(1,duration)*(current.motion>=35?.25:current.motion>=12?.6:1)
   const delta=duration>=.5&&current.motion<35?Math.round(ramp*scale):0
   // The two symmetric smooth segments each average 100% source speed.
@@ -262,7 +351,7 @@ function styleReel(clips,shots,style,intensity){
   const prev=clips[i-1]
   if(!prev||i%2===0)return c
   const length=Math.min(frames,Math.floor(Math.min(duration,prev.end-prev.start)*14))
-  const prior=byName.get(prev.file)
+  const prior=takeFor(prev)
   if(length<4||Math.max(prior.motion,current.motion)>=35)return c
   const gap=reelDistance(prior.prints[2],current.prints[0])
   c.transition=style==='Drift'||gap<10?'Cross dissolve':
