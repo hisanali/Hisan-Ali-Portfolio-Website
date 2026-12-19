@@ -339,6 +339,7 @@ function timeline(){
  $('#lanes').style.width=100*zoom+'%'
  $('#lanes').innerHTML=`<div id="ruler" style="--step:${10/n}%">${Array.from({length:n},(_,i)=>`<span style="left:${i*100/n}%">${tc(len*i/n).slice(len>=3600?0:3,8)}</span>`).join('')}</div>`+tracksOf().map(t=>`<div class="lane ${doc.off[t]?'off':''}" data-lane="${t}">${doc[t].map((c,i)=>`<div role="button" tabindex="0" data-index="${i}" class="clip ${c.nest?'nested ':''}${t.length===1?'audio':isVideo(t)?'video':t} ${lane===t&&i===idx?'selected':''}" style="left:${100*c.start/len}%;width:${100*(c.end-c.start)/len}%"><span>${(isVideo(t)&&c.transition&&previousShot(c,t)?'◩ ':'')+(isVideo(t)&&(c.look||c.motionFX||c.texture)?'ƒx ':'')+(c.link?'↔\uFE0E ':'')+esc(c.nest?'▤ '+c.name:c.text||c.file||'Title')}</span>${isVideo(t)?`<div class="strip" style="background-image:url(${assets.get(c.file)?.img||''})"></div>`:t.length===1?waveform(c.file,850):''}</div>`).join('')}</div>`).join('')
  mountCutHandles()
+ mountGainLines()
  showBeats(len)
  window.drawSequenceMarkers?.(len)
  for(const [i,l] of (doc.adjustments||[]).entries()){

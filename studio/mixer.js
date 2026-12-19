@@ -298,6 +298,7 @@ function bindVolume(root,c){
  let drag=null,changing=false
  function render(){
   if(!box.isConnected)return
+  if(box.lastKeys!==c.volumeKeys){box.lastKeys=c.volumeKeys;document.querySelector("#lanes .clip.audio.selected")?.refreshGain?.()}
   const active=time>=c.start&&time<c.end,hit=active&&current(),a=visible(),locked=!editable()
   g.fillStyle='#101114';g.fillRect(0,0,560,184);g.font='16px sans-serif'
   for(const db of [12,0,-12,-24,-36,-48,-60]){
@@ -322,6 +323,7 @@ function bindVolume(root,c){
   slider.nextElementSibling.textContent=active?Number(slider.value)+' dB':'—'
   box.querySelector('output').textContent=a.length+' keys'
  }
+ box.insertAdjacentHTML("beforeend","<p>Ctrl or Command-click the waveform to add a key. Drag a point to edit. Alt or Option-click to remove.</p>")
  box.refreshVolume=render;box.id='volumePanel'
  function update(db){
   const hit=current()
@@ -356,4 +358,67 @@ function bindVolume(root,c){
  canvas.onpointermove=e=>{if(drag===e.pointerId&&editable())update(gain(e))}
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(drag===e.pointerId)drag=null}
  render()
+}
+
+// Timeline overlay leaves the clip body and trim handles available for ordinary edits.
+function mountGainLines(){
+ for(const el of document.querySelectorAll('#lanes .clip.audio')){
+  const row=el.closest('.lane').dataset.lane,c=doc[row][+el.dataset.index]
+  if(!c.volumeKeys?.length&&mode!=="audio")continue
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2'
+  svg.setAttribute('aria-hidden','true')
+  el.append(svg)
+  const origin=()=>c.start-(c.offset||0),x=t=>100*(t-c.start)/(c.end-c.start),y=db=>10+(12-db)*80/72
+  function refresh(){
+   const pts=[[0,y(volumeDb(c,c.start))]]
+   const dots=[]
+   for(const [i,k] of (c.volumeKeys||[]).entries()){
+    const t=k.at+origin()
+    if(t<c.start-1e-7||t>=c.end-1e-7)continue
+    const a=x(t),b=y(k.db)
+    pts.push([a,b])
+    dots.push('<circle data-key="'+i+'" cx="'+a+'%" cy="'+b+'%" r="4" fill="'+(selected()===c?'#5fb6ff':'#eee')+'" stroke="#111" style="pointer-events:all;cursor:move"><title>'+k.db+' dB · Drag to edit · Alt/Option-click to remove</title></circle>')
+   }
+   pts.push([100,y(volumeDb(c,c.end))])
+   const line=pts.slice(1).map(([a,b],i)=>'<line x1="'+pts[i][0]+'%" y1="'+pts[i][1]+'%" x2="'+a+'%" y2="'+b+'%"/>').join('')
+   svg.innerHTML='<g stroke="#181818" stroke-width="3">'+line+'</g><g stroke="#ffda67" stroke-width="1.5">'+line+'</g>'+dots.join('')
+  }
+  el.refreshGain=refresh;refresh()
+  el.addEventListener('pointerdown',e=>{
+   const dot=e.target.closest('[data-key]')
+   if(!dot&&!e.metaKey&&!e.ctrlKey)return
+   if(!e.isPrimary||e.button!==0||recording||delivering||doc.locked[row]||razorActive||trimTool)return
+   e.preventDefault();e.stopPropagation();stop()
+   const bounds=svg.getBoundingClientRect(),keys=c.volumeKeys||[],step=1/seqFPS()
+   const at=p=>Math.max(0,c.offset||0)+clamp(Math.round((p.clientX-bounds.left)/bounds.width*(c.end-c.start)/step),0,Math.ceil((c.end-c.start)/step-1e-6)-1)*step
+   const old=dot?keys[+dot.dataset.key]:keys.find(k=>Math.abs(k.at-at(e))<step*.5)
+   const rest=keys.filter(k=>k!==old),start=old?.at??at(e)
+   if(!old&&keys.length>=512)return toast('Maximum 512 volume keys per clip.')
+   if(old&&e.altKey){mark();c.volumeKeys=rest;sync();choose(row,+el.dataset.index,false);return}
+   const initial=old?.db??volumeDb(c,start+origin())
+   let changed=false,pos=start
+   function move(p){
+    if(p.pointerId!==e.pointerId||doc.locked[row]||recording||delivering)return
+    if(old&&!changed&&Math.hypot(p.clientX-e.clientX,p.clientY-e.clientY)<3)return
+    if(!changed){mark();changed=true}
+    const candidate=p.shiftKey||Math.abs(p.clientX-e.clientX)<3?start:at(p)
+    if(!rest.some(k=>Math.abs(k.at-candidate)<step*.5))pos=candidate
+    const db=clamp(Math.round(2*(initial-(p.clientY-e.clientY)*90/bounds.height))/2,-60,12)
+    c.volumeKeys=[...rest,{at:pos,db}].sort((a,b)=>a.at-b.at)
+    refresh();seek(pos+origin())
+   }
+   function end(p){
+    if(p.pointerId!==e.pointerId)return
+    el.removeEventListener('pointermove',move)
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])el.removeEventListener(type,end)
+    if(!el.isConnected)return
+    if(p.type!=='pointerup'&&changed){restore(undo,redo);return}
+    choose(row,+el.dataset.index,false);seek(pos+origin())
+   }
+   el.setPointerCapture(e.pointerId);el.addEventListener('pointermove',move)
+   for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,end)
+   if(!old)move(e)
+  })
+ }
 }
