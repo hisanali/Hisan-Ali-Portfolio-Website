@@ -75,6 +75,8 @@ function canvasGradient(target,state){
     return [clamp((p.x-box.x)/box.width,0,1),clamp((p.y-box.y)/box.height,0,1)];
   }
   function draw(){
+    if(!chosen.has(active)||[...chosen].some(i=>!s.points[i]))chosen=new Set([active]);
+    transform.disabled=chosen.size<2;
     layer.replaceChildren();
     function add(tag,a){const n=document.createElementNS(ns,tag);attrs(n,a);layer.append(n);return n}
     const coords=s.points.map(p=>point(p.x,p.y)),handles=[];
@@ -99,8 +101,9 @@ function canvasGradient(target,state){
       });
     }
     for(const [q,key] of handles)add('rect',{x:q.x-5,y:q.y-5,width:10,height:10,fill:'#3d86ff',stroke:'white','data-edge':key});
-    coords.forEach((p,i)=>add('circle',{cx:p.x,cy:p.y,r:i===active?7:5,fill:s.points[i].color,stroke:'white','stroke-width':i===active?2.5:1.4,'data-point':i}));
-    label.textContent=(active+1)+' / '+coords.length;
+    coords.forEach((p,i)=>add('circle',{cx:p.x,cy:p.y,r:i===active?7:5,fill:s.points[i].color,stroke:chosen.has(i)&&chosen.size>1?'#52eaff':'white','stroke-width':chosen.has(i)?2.5:1.4,'data-chosen':chosen.has(i),'data-point':i}));
+    label.textContent=chosen.size>1?chosen.size+' selected':(active+1)+' / '+coords.length;
+    label.title='Shift-click to toggle points. Option-click to sample.';
     color.value=s.points[active].color;
     updateMesh?.();
     if(spread)spread.value=s.points[active].spread;
@@ -143,6 +146,82 @@ function canvasGradient(target,state){
     target.setAttribute('href',result.href);target.dataset.pdfMesh=JSON.stringify(model);
     target.dataset.pixels=result['data-pixels'];remember(before);
   }
+  let chosen=new Set([0]),sampling=false,start=null,dragPoints=null;
+  const sampleButton=btn('Sample',()=>{
+    sampling=!sampling;sampleButton.setAttribute('aria-pressed',sampling);
+    layer.style.cursor=sampling?'crosshair':'';
+  });
+  sampleButton.title='Pick a color from this gradient (Option-click)';
+  const choose=document.createElement('select');
+  choose.setAttribute('aria-label','Select mesh points');
+  choose.add(new Option('Select…',''));
+  for(const name of ['Point','All',...(s.kind==='Mesh'?['Row','Column','Interior']:[])])choose.add(new Option(name,name));
+  choose.onchange=()=>{
+    const mode=choose.value;if(!mode)return;
+    const w=s.cols;
+    const ids=s.points.map((_,i)=>i).filter(i=>mode==='All'||mode==='Point'&&i===active||
+      mode==='Row'&&Math.floor(i/w)===Math.floor(active/w)||mode==='Column'&&i%w===active%w||
+      mode==='Interior'&&i>=w&&i<s.points.length-w&&i%w>0&&i%w<w-1);
+    if(ids.length){chosen=new Set(ids);if(!chosen.has(active))active=ids[0]}
+    choose.value='';draw();
+  };
+  const transform=document.createElement('select');
+  transform.setAttribute('aria-label','Transform selected points');
+  for(const [name,value] of [['Transform…',''],['Rotate −10°','-10'],['Rotate +10°','10'],['Scale 90%','90'],['Scale 110%','110']])transform.add(new Option(name,value));
+  const warning=document.createElement('output');warning.className='pointWarning';warning.setAttribute('aria-live','polite');
+  bar.append(sampleButton,choose,transform,warning);
+  function updatePositions(base,dx,dy,scale=1,angle=0){
+    let cx=0,cy=0;
+    for(const i of chosen){cx+=base[i].x/chosen.size;cy+=base[i].y/chosen.size}
+    const old=s.points,next=base.map(p=>({...p}));
+    const cos=Math.cos(angle),sin=Math.sin(angle),aspect=box.width/box.height;
+    for(const i of chosen){
+      const p=next[i],x=p.x-cx,y=p.y-cy;
+      if(s.kind!=='Mesh'||(i%s.cols&&i%s.cols!==s.cols-1))p.x=cx+dx+scale*(x*cos-y*sin/aspect);
+      if(s.kind!=='Mesh'||(i>=s.cols&&i<next.length-s.cols))p.y=cy+dy+scale*(y*cos+x*sin*aspect);
+    }
+    let valid=next.every(p=>p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1);
+    s.points=next;
+    if(valid&&s.kind==='Mesh')valid=validLattice(s);
+    if(valid&&imported){
+      const ids=model.indices;
+      for(let k=0;valid&&k<ids.length;k+=3){
+        const area=pts=>{
+          const [a,b,c]=ids.slice(k,k+3).map(i=>pts[i]);
+          return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+        };
+        valid=area(base)*area(next)>0;
+      }
+      if(valid&&s.bends)valid=!!meshData();
+    }
+    warning.textContent=valid?'':'Move would cross an edge';
+    if(!valid){s.points=old;if(imported)meshData();return}
+    preview();
+  }
+  transform.onchange=()=>{
+    const value=+transform.value;transform.value='';
+    if(value)updatePositions(s.points,0,0,value>20?value/100:1,value>20?0:value*Math.PI/180);
+  };
+  function paintSelection(hex){
+    for(const i of chosen)s.points[i].color=hex;
+    preview();
+  }
+  async function sampleAt(e){
+    const [x,y]=local(e),cursor=point(x,y);
+    if(Math.hypot(cursor.x-e.clientX,cursor.y-e.clientY)>1)return;
+    const index=e.target.dataset.point;
+    if(sampling)sampleButton.click();
+    if(index!==undefined)return paintSelection(s.points[index].color);
+    const c=document.createElement('canvas');c.width=c.height=512;
+    const ctx=c.getContext('2d');
+    if(imported){
+      const img=new Image();img.src=target.getAttribute('href');await img.decode();
+      if(done)return;
+      ctx.drawImage(img,0,0,512,512);
+    }else gradientPixels(c,s);
+    const pixel=ctx.getImageData(Math.min(511,Math.floor(x*512)),Math.min(511,Math.floor(y*512)),1,1).data;
+    if(pixel[3])paintSelection(gradientHex([...pixel].slice(0,3)));
+  }
   let spread,updateMesh;
   if(imported){
     let inserting=false;
@@ -178,7 +257,7 @@ function canvasGradient(target,state){
       }
       const records={};
       for(const [key,v] of Object.entries(model.insertions))if(+key!==active)records[shift(+key)]=v.map(shift);
-      model.insertions=records;active=shift(parent[0]);setInsert(false);rebuildEdges();preview();
+      model.insertions=records;active=shift(parent[0]);chosen=new Set([active]);setInsert(false);rebuildEdges();preview();
     });
     tools.append(insert,remove,note);
     updateMesh=()=>{
@@ -213,14 +292,14 @@ function canvasGradient(target,state){
 
   if(s.kind==='Mesh'){
     updateMesh=meshTools(bar,s,()=>active,(next,i)=>{
-      Object.assign(s,next);active=i;preview();
-    },preview);
+      Object.assign(s,next);active=i;chosen=new Set([active]);preview();
+    },preview,()=>chosen);
   }
   if(s.kind==='Freeform'){
     spread=document.createElement('input');spread.type='range';spread.min=.01;spread.max=4;spread.step=.01;
     spread.setAttribute('aria-label','Point spread');spread.title='Point spread';
-    spread.oninput=()=>{s.points[active].spread=+spread.value;preview()};
-    bar.append(spread,btn('Remove point',()=>{if(s.points.length>2){s.points.splice(active,1);active=0;preview()}}));
+    spread.oninput=()=>{for(const i of chosen)s.points[i].spread=+spread.value;preview()};
+    bar.append(spread,btn('Remove point',()=>{if(s.points.length>2){s.points.splice(active,1);active=0;chosen=new Set([0]);preview()}}));
     layer.ondblclick=e=>{
       if(e.target!==layer)return;
       const [x,y]=local(e),p=point(x,y);
@@ -229,17 +308,30 @@ function canvasGradient(target,state){
     };
     label.title='Double-click the artwork to add a point';
   }else bar.append(btn('Straighten',()=>{delete s.bends;preview()}));
-  color.oninput=()=>{s.points[active].color=color.value;preview()};
+  color.oninput=()=>paintSelection(color.value);
   bar.append(btn('Cancel',()=>finish(false)),btn('Done',()=>finish(true)));
   layer.onpointerdown=e=>{
-    if(e.button!==0||e.target===layer)return;
+    if(e.button!==0)return;
+    warning.textContent='';
+    if(sampling||e.altKey){sampleAt(e);return}
+    if(e.target===layer)return;
     gesture=e.target.dataset.edge||'point';
-    if(gesture==='point')active=+e.target.dataset.point;
+    if(gesture==='point'){
+      const i=+e.target.dataset.point;
+      if(e.shiftKey){
+        if(chosen.has(i)&&chosen.size>1){chosen.delete(i);active=chosen.values().next().value}
+        else{chosen.add(i);active=i}
+        gesture=null;draw();return;
+      }
+      if(!chosen.has(i))chosen=new Set([i]);
+      active=i;start=local(e);dragPoints=s.points;
+    }
     layer.setPointerCapture(e.pointerId);draw();
   };
   layer.onpointermove=e=>{
     if(!gesture||!layer.hasPointerCapture(e.pointerId))return;
     const [x,y]=local(e),p=s.points[active];
+    if(gesture==='point'&&chosen.size>1)return updatePositions(dragPoints,x-start[0],y-start[1]);
     if(gesture!=='point'){
       const [a,b]=gesture.split('-').map(i=>s.points[i]);
       const prev=s.bends;
@@ -276,7 +368,7 @@ function canvasGradient(target,state){
 function resizeMeshLine(s,active,row,add){
   const count=row?s.rows:s.cols,span=row?s.cols:s.rows;
   const line=row?Math.floor(active/s.cols):active%s.cols;
-  if(add?count>=8:line===0||line===count-1)return null;
+  if(add?count>=16:line===0||line===count-1)return null;
   const cut=add?Math.min(count-1,line+1):line;
   const n=count+(add?1:-1),cols=row?span:n,rows=row?n:span;
   const old=(i,j)=>row?i*span+j:j*count+i;
@@ -316,7 +408,7 @@ function resizeMeshLine(s,active,row,add){
   return [result,next(cut,row?active%s.cols:Math.floor(active/s.cols))];
 }
 
-function meshTools(bar,s,index,apply,preview){
+function meshTools(bar,s,index,apply,preview,selection){
   const controls=document.createElement('div');
   controls.className='meshAdjust';
   const command=(name,fn)=>{
@@ -338,7 +430,7 @@ function meshTools(bar,s,index,apply,preview){
     group.append(label,minus,plus);controls.append(group);
     return (count,at)=>{
       label.textContent=(row?'Rows ':'Cols ')+count;
-      plus.disabled=count>=8;minus.disabled=at===0||at===count-1;
+      plus.disabled=count>=16;minus.disabled=at===0||at===count-1;
     };
   }
   const rows=dimension('row',true),cols=dimension('column',false);
@@ -354,13 +446,13 @@ function meshTools(bar,s,index,apply,preview){
     return v=>{input.value=Math.round(v*100);text.textContent=input.value+'%'};
   }
   const softness=slider('Softness',0,100,1,v=>s.softness=v);
-  const influence=slider('Influence',10,400,5,v=>s.points[index()].influence=v);
+  const influence=slider('Influence',10,400,5,v=>{for(const i of selection())s.points[i].influence=v});
   controls.append(status);bar.after(controls);
   return ()=>{
     const i=index(),x=i%s.cols,y=Math.floor(i/s.cols);
     rows(s.rows,y);cols(s.cols,x);
     remove.disabled=!x||!y||x===s.cols-1||y===s.rows-1;
-    split.disabled=s.cols===8||s.rows===8;
+    split.disabled=s.cols>=16||s.rows>=16;
     softness(s.softness??1);influence(s.points[i].influence??1);status.textContent='';
   };
 }

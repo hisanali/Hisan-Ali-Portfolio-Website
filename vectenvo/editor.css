@@ -1538,3 +1538,6 @@ body.building #paper [data-selected] {
 .meshAdjust output{width:100%;text-align:center;color:#ffd28e}
 .meshAdjust button[aria-pressed=true]{background:#226cd5;color:white}
 body:has(.canvasGradient) #context{visibility:hidden}
+.gradientBar select{max-width:128px;height:26px;border:1px solid #646464;border-radius:4px;background:#464646;color:#eee;padding:0 5px}
+.gradientBar button[aria-pressed=true]{background:#2468be;color:white}
+.pointWarning:not(:empty){position:absolute;top:105%;padding:6px 10px;background:#302b25;color:#ffd396;border-radius:4px}

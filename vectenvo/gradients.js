@@ -157,8 +157,8 @@ function openGradient(){
       number('Center Y %',s.cy*100,0,100,v=>s.cy=v/100);
     }
     if(s.kind==='Mesh'){
-      number('Columns',s.cols,2,8,v=>resizeGrid(Math.round(v),s.rows));
-      number('Rows',s.rows,2,8,v=>resizeGrid(s.cols,Math.round(v)));
+      number('Columns',s.cols,2,16,v=>resizeGrid(Math.round(v),s.rows));
+      number('Rows',s.rows,2,16,v=>resizeGrid(s.cols,Math.round(v)));
     }
     if(s.kind==='Freeform')number('Spread %',p.spread*100,1,400,v=>p.spread=v/100);
     if(['Linear','Radial'].includes(s.kind)){
