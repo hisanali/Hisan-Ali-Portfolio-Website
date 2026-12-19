@@ -1168,7 +1168,7 @@ function pixenvoDetail() {
 <small>Drag to compare</small>
 </header>
 <div class="d-wrap">
-<div class="heading"><h2>Made in Pixenvo</h2><span>12 projects &nbsp; / &nbsp; 27 clips</span><button aria-label="Previous projects"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button aria-label="Next projects"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div>
+<div class="heading"><h2>Made in Pixenvo</h2><span>10 projects &nbsp; / &nbsp; 21 clips</span><button aria-label="Previous projects"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button aria-label="Next projects"><svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div>
 <div class="rail"></div>
 <div class="tools"><div><h2>Inside the editor</h2><p>Start in a browser tab or install Pixenvo for offline editing.</p><a href="/pixenvo/?install=1" data-pxv-install>Install app <svg class="pvArrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a></div>
 <div>
