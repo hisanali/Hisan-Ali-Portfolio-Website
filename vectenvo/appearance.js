@@ -9,7 +9,12 @@ function appearanceControls(){
  }
 }
 function paintAppearance(group,base,settings){
- const {layers,blur,shadow,x,y,softness,ink}=settings;
+ const active={...settings};
+ for(const key of ['blur','shadow','inner','outer','feather']){
+  if(settings.bypass||settings.muted?.includes(key))active[key]=0;
+ }
+ const {layers,blur,shadow,x,y,softness,ink}=active;
+ group.style.isolation='isolate';
  group.replaceChildren();
  group.style.filter=[blur?'blur('+blur+'px)':'',shadow?'drop-shadow('+x+'px '+y+'px '+softness+'px '+ink+')':''].join(' ').trim();
  for(const layer of layers){
@@ -28,9 +33,10 @@ function paintAppearance(group,base,settings){
   }
   const wrap=document.createElementNS(ns,'g');
   wrap.setAttribute('opacity',layer.visible?layer.opacity/100:0);
+  wrap.style.mixBlendMode=layer.blend||"normal";
   wrap.append(part);group.append(wrap);
  }
- applyLiveEffects(group,settings);
+ applyLiveEffects(group,active);
  group.dataset.appearance=JSON.stringify(settings);
 }
 
@@ -52,21 +58,35 @@ $('appearanceEdit').onclick=()=>{
  function options(){
   picker.replaceChildren(new Option('Graphic styles',''));
   styles.forEach(({name},i)=>picker.add(new Option(name,i)));
+  syncStyles();
  }
  function storeStyles(list){
   try{localStorage.setItem(key,JSON.stringify(list));styles=list;options();return true}
   catch{alert('Unable to save styles in this browser.');return false}
  }
  options();
- picker.onchange=()=>{if(picker.value!==''){settings=structuredClone(styles[+picker.value].settings);render()}};
+ function syncStyles(){shelf.querySelectorAll('button').forEach(b=>{if(b.title!=='Save style')b.disabled=picker.value===''});}
+ picker.onchange=()=>{syncStyles();if(picker.value!==''){settings=structuredClone(styles[+picker.value].settings);render()}};
  shelf.append(picker,btn('Save style',()=>{
   const name=prompt('Graphic style name')?.trim();
   if(!name)return;
   if(styles.some(s=>s.name===name)&&!confirm('Replace this graphic style?'))return;
-  if(storeStyles([...styles.filter(s=>s.name!==name),{name,settings:structuredClone(settings)}]))picker.value=styles.length-1;
+  if(storeStyles([...styles.filter(s=>s.name!==name),{name,settings:structuredClone(settings)}]))picker.value=styles.length-1;syncStyles();
  }),btn('Delete style',()=>{
   if(picker.value!==''&&confirm('Delete saved style?'))storeStyles(styles.filter((_,i)=>i!==+picker.value));
  }));
+ function manageStyle(copy){
+  if(picker.value==='')return;
+  const i=+picker.value,item=styles[i];
+  const name=prompt(copy?'Duplicate graphic style':'Rename graphic style',item.name+(copy?' copy':''))?.trim();
+  if(!name||(!copy&&name===item.name))return;
+  if(styles.some(s=>s.name===name)){alert('That style name is already in use.');return}
+  const list=styles.slice(),entry={name,settings:structuredClone(item.settings)};
+  if(copy)list.splice(i+1,0,entry);else list[i]=entry;
+  if(storeStyles(list)){picker.value=String(i+Number(copy));syncStyles()}
+ }
+ const rename=btn('Rename style',()=>manageStyle(false)),copyStyle=btn('Duplicate style',()=>manageStyle(true));
+ shelf.append(rename,copyStyle);syncStyles();
  function refresh(){
   const g=preview.firstElementChild;
   paintAppearance(g,base,settings);
@@ -82,15 +102,24 @@ $('appearanceEdit').onclick=()=>{
   el.oninput=()=>{
    if(type==='number'&&!Number.isFinite(el.valueAsNumber))return;
    obj[k]=type==='checkbox'?el.checked:type==='color'?el.value:clamp(+el.value,min,max);
+   const toggle=effects.querySelector('[data-switch="'+k+'"]');
+   if(obj===settings&&toggle)toggle.hidden=!obj[k];
    refresh();
   };
-  el.onchange=()=>{if(type==='number')el.value=obj[k]};
+  el.onchange=()=>{
+   if(type==='number')el.value=obj[k];
+
+  };
   return el;
  }
  for(const kind of ['Fill','Stroke'])add.append(btn('+ '+kind,()=>{
   if(settings.layers.length<32){settings.layers.push(layer(kind));render()}
  }));
- add.append(btn('Reset',()=>{settings.layers=[layer('Base')];settings.blur=0;settings.shadow=false;Object.assign(settings,effectDefaults);render()}));
+ add.append(btn('Show all',()=>{settings.layers.forEach(l=>l.visible=true);render()}));
+ add.append(btn('Reset',()=>{settings.layers=[layer('Base')];resetEffects();settings.blend="normal";render()}));
+ function resetEffects(){
+  Object.assign(settings,{blur:0,shadow:false,ink:'#171b36',x:8,y:10,softness:8,inner:0,outer:0,feather:0,glow:'#ffce42',muted:[],bypass:false});
+ }
  function render(){
   settings={...effectDefaults,...settings};
   const list=settings.layers;
@@ -103,6 +132,15 @@ $('appearanceEdit').onclick=()=>{
    row.append(input(l,'visible','Show '+l.kind,'checkbox'),l.kind);
    if(l.kind!=='Base')row.append(input(l,'color',l.kind+' color','color'));
    if(l.kind==='Stroke')row.append(input(l,'width','Stroke width','number',.5,160),'pt');
+   const mode=document.createElement('select');mode.setAttribute('aria-label',l.kind+' blend');
+   for(const value of blendModes)mode.add(new Option(value.replaceAll('-',' '),value));
+   mode.value=l.blend||'normal';mode.onchange=()=>{l.blend=mode.value;refresh()};
+   const solo=btn('Solo '+l.kind,()=>{list.forEach(item=>item.visible=item===l);render()});
+   solo.textContent='Solo';row.append(mode,solo);
+   if(l.kind!=='Base'){
+    const duplicate=btn('Duplicate '+l.kind,()=>{list.splice(i+1,0,structuredClone(l));render()});
+    duplicate.disabled=list.length>=32;duplicate.textContent='⧉';row.append(duplicate);
+   }
    const gap=document.createElement('span');gap.style.flex='1';
    row.append(gap,input(l,'opacity',l.kind+' opacity','number',0,100),'%',up,down);
    if(l.kind!=='Base'){
@@ -117,7 +155,19 @@ $('appearanceEdit').onclick=()=>{
   for(const mode of blendModes)blend.add(new Option(mode,mode));
   blend.value=settings.blend;
   blend.onchange=()=>{settings.blend=blend.value;refresh()};
-  effects.append(blend);refresh();
+  effects.append(blend);
+  const switches=document.createElement('div');switches.className='effectSwitches';
+  switches.append(btn(settings.bypass?'Enable effects':'Bypass effects',()=>{settings.bypass=!settings.bypass;render()}),
+    btn('Reset effects',()=>{resetEffects();render()}));
+  for(const key of ['blur','shadow','inner','outer','feather']){
+
+   const off=settings.muted?.includes(key);
+   const toggle=btn((off?'Enable ':'Disable ')+(['inner','outer'].includes(key)?key+' glow':key),()=>{
+    settings.muted=off?settings.muted.filter(k=>k!==key):[...(settings.muted||[]),key];render();
+   });
+   toggle.dataset.switch=key;toggle.hidden=!settings[key];toggle.disabled=!!settings.bypass;switches.append(toggle);
+  }
+  effects.append(switches);refresh();
  }
  function commit(mode){
   const before=snapshot();
@@ -192,6 +242,9 @@ function updateMask(group){
  if(+group.dataset.feather>0)effects.push('blur('+Number(group.dataset.feather)+'px)');
  mask.firstElementChild.style.filter=effects.join(' ');
  mask.firstElementChild.style.opacity=group.dataset.density||'';
+ const dx=Number(group.dataset.maskX)||0,dy=Number(group.dataset.maskY)||0;
+ if(dx||dy)mask.firstElementChild.setAttribute('transform','translate('+dx+' '+dy+')');
+ else mask.firstElementChild.removeAttribute('transform');
  if(group.dataset.disabled==='yes')art.removeAttribute('mask');
  else art.setAttribute('mask','url(#'+mask.id+')');
 }
@@ -215,19 +268,26 @@ function maskControls(){
   action(group.dataset.disabled==='yes'?'Enable mask':'Disable mask',()=>{
    group.dataset.disabled=group.dataset.disabled==='yes'?'no':'yes';updateMask(group);
   });
-  for(const [name,key,max,initial] of [['Feather (px)','feather',100,0],['Mask density (%)','density',100,100]]){
+  action('Reset mask',()=>{
+   for(const key of ['invert','disabled','feather','density','maskX','maskY'])delete group.dataset[key];
+   group.dataset.veMask='luminance';updateMask(group);
+  });
+  for(const [name,key,max,initial,min=0] of [['Feather (px)','feather',100,0],['Mask density (%)','density',100,100],
+    ['Mask X (px)','maskX',100000,0,-100000],['Mask Y (px)','maskY',100000,0,-100000]]){
    const field=document.createElement('input'),label=document.createElement('label');
-   label.textContent=name;field.type='number';field.min=0;field.max=max;
+   label.textContent=name;field.type='number';field.min=min;field.max=max;
    const factor=key==='density'?100:1;
    field.value=group.dataset[key]==null?initial:Math.round(+group.dataset[key]*factor);
    field.onchange=()=>{
-    const before=snapshot();field.value=clamp(+field.value,0,max);
+    const before=snapshot();field.value=clamp(+field.value,min,max);
     group.dataset[key]=field.value/factor;updateMask(group);remember(before);
    };
    label.append(field);panel.append(label);
   }
   action('Release mask',()=>{
    const shape=group.querySelector(':scope > defs > mask > g').firstElementChild;
+   const offset=shape.parentNode.getAttribute('transform');
+   if(offset)shape.setAttribute('transform',[offset,shape.getAttribute('transform')].filter(Boolean).join(' '));
    const nodes=[...group.lastElementChild.children,shape];
    for(const n of nodes){
     const transform=[group.getAttribute('transform'),n.getAttribute('transform')].filter(Boolean).join(' ');

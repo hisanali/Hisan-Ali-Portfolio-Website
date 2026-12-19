@@ -1,9 +1,9 @@
 // Keep the editor and the bundled examples available without a connection.
-const cacheName = 'vectenvo-editor-v51';
+const cacheName = 'vectenvo-editor-v52';
 const root = self.registration.scope;
 const files = [
   '',
-  'editor.css?v=50',
+  'editor.css?v=52',
   'editor.js?v=45',
   'canvas.js?v=37',
   'svgpath.js',
@@ -15,7 +15,7 @@ const files = [
   'rich-type.js?v=37',
   'typography.js?v=45',
   'brush-tools.js?v=37',
-  'appearance.js?v=46',
+  'appearance.js?v=52',
   'hierarchy.js?v=37',
   'layers.js?v=37',
   'symbols.js?v=37',

@@ -1542,3 +1542,10 @@ body:has(.canvasGradient) #context{visibility:hidden}
 .gradientBar button[aria-pressed=true]{background:#2468be;color:white}
 .pointWarning:not(:empty){position:absolute;top:105%;padding:6px 10px;background:#302b25;color:#ffd396;border-radius:4px}
 .gradLibrary{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}.gradLibrary select{min-width:120px;flex:1;width:0;background:#303030;color:#eee;border:1px solid #616161;border-radius:4px;padding:4px}
+#modal:has(.lookStudio){width:min(630px,96vw)}
+.lookStudio .brushShelf,.effectSwitches{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.lookStudio .brushShelf select{min-width:130px}
+.lookRow select{width:104px;text-transform:capitalize}
+.effectSwitches{grid-column:1/-1;border-top:1px solid #555;padding-top:8px}
+#body .lookRow button{min-width:24px;padding:0 5px}
+@media(max-width:520px){.lookStudio .brushShelf select{flex-basis:100%}.lookRow span{display:none}.lookRow{gap:4px}}
