@@ -2,7 +2,7 @@
 let isolatedGroup=null;
 const groupScope=()=>isolatedGroup?.isConnected?isolatedGroup:svg;
 function plainGroup(n){
- return n?.localName==='g'&&!n.dataset.veClip&&!n.dataset.veMask&&!n.dataset.live&&!n.dataset.appearance&&!n.hasAttribute('clip-path')&&!n.hasAttribute('mask');
+ return n?.localName==='g'&&!n.dataset.repeatPlan&&!n.dataset.veClip&&!n.dataset.veMask&&!n.dataset.live&&!n.dataset.appearance&&!n.hasAttribute('clip-path')&&!n.hasAttribute('mask');
 }
 function scopeItem(n){
  const root=groupScope();

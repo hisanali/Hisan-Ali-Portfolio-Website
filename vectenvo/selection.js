@@ -101,6 +101,7 @@ function groupItems() {
   remember(before);
 }
 function ungroupItems() {
+  if(picked.some(n=>n.dataset.repeatPlan)){openRepeat();return}
   if(picked.some(n=>n.dataset.veClip))return releaseClip();
   if(picked.some(n=>n.dataset.veMask)){ $('hint').textContent='Release the mask first.';return; }
   if(picked.some(n=>n.dataset.appearance)){

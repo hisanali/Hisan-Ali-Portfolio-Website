@@ -1450,3 +1450,8 @@ body.building #paper [data-selected] {
 #symbolShelf:not(:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}
 #symbolShelf :is(h2,select){grid-column:1/-1;min-width:0}
 #symbolShelf button{font-size:11px;white-space:normal;height:auto;min-height:26px;padding:3px}
+#repeatEdit{width:100%;margin:5px 0}
+#modal:has(.repeatStudio){width:min(480px,95vw);max-height:94vh;overflow:auto}
+.repeatStudio{display:grid;gap:14px;min-width:0}
+.repeatStudio svg{background:#dddfe3;width:100%;height:min(260px,36vh);border-radius:5px}
+.repeatStudio .gradFooter{flex-wrap:wrap}
