@@ -34,6 +34,7 @@ function mixLabel(k,v){
  return v+controls[k][4]
 }
 function bindMixer(root,c){
+ bindVolume(root,c)
  const redrawEq=bindEq(root,c)
  const preset=root.querySelector('#voicePreset')
  preset.disabled=!!doc.locked[lane]
@@ -79,9 +80,10 @@ function readDb(node,buf,peak=false){
  return 20*Math.log10(Math.max(.00001,peak?val:Math.sqrt(val/buf.length)))
 }
 function fadeGain(c,t,m){
- return Math.max(0,Math.min(1,m.fadeIn?(t-c.start)/m.fadeIn:1,m.fadeOut?(c.end-t)/m.fadeOut:1))
+ return (10**(volumeDb(c,t)/20))*Math.max(0,Math.min(1,m.fadeIn?(t-c.start)/m.fadeIn:1,m.fadeOut?(c.end-t)/m.fadeOut:1))
 }
 function mixSound(force,plan){
+ if(mode==="audio")document.getElementById("volumePanel")?.refreshVolume?.()
  if(!ac)return
  liveConsole.refresh()
  syncCues(plan.sounds,force)
@@ -262,4 +264,96 @@ function bindEq(root,c){
  }
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(moving?.id===e.pointerId)moving=null}
  render();return render
+}
+
+// Automation positions are source seconds so trims and splits retain the envelope.
+function checkVolume(c){
+ if(c.volumeKeys===undefined)return
+ const a=c.volumeKeys
+ if(!Array.isArray(a)||a.length>512||a.some((k,i)=>!k||!Number.isFinite(k.at)||k.at<0||k.at>1e7||(i&&k.at<=a[i-1].at)||!Number.isFinite(k.db)||k.db< -60||k.db>12))throw Error('Invalid volume keyframes')
+}
+function volumeDb(c,t){
+ const a=c.volumeKeys
+ if(!a?.length)return 0
+ const x=t-c.start+(c.offset||0)
+ let lo=0,hi=a.length
+ while(lo<hi){const i=(lo+hi)>>1;if(a[i].at<x)lo=i+1;else hi=i}
+ if(!lo)return a[0].db
+ const l=a[lo-1],r=a[lo]
+ return r?l.db+(r.db-l.db)*(x-l.at)/(r.at-l.at):l.db
+}
+function bindVolume(root,c){
+ const box=document.createElement('div')
+ box.className='group mixgroup'
+ box.innerHTML='<div class="row"><b>Volume keyframes</b><i class="grow"></i><button class="mini" type="button">Reset</button></div><canvas width="560" height="184" style="width:100%;touch-action:none;cursor:crosshair" aria-label="Volume envelope" title="Click to add a point. Drag to change gain."></canvas><div class="row"><button class="mini">Previous</button><button class="mini">Add key</button><button class="mini">Next</button><i class="grow"></i><output></output></div><label><span>Gain</span><input type="range" aria-label="Keyframe gain" min="-60" max="12" step=".5"><output></output></label>'
+ root.querySelector('#voicePreset').closest('.group').before(box)
+ const canvas=box.querySelector('canvas'),g=canvas.getContext('2d'),slider=box.querySelector('input')
+ const [reset,prev,toggle,next]=box.querySelectorAll('button')
+ const keys=()=>c.volumeKeys||[],origin=()=>c.start-(c.offset||0)
+ const local=t=>Math.max(0,t-origin()),eps=()=>.49/seqFPS()
+ const editable=()=>selected()===c&&!doc.locked[lane]&&!recording&&!delivering&&!playing
+ const current=()=>keys().find(k=>Math.abs(k.at-local(time))<=eps())
+ const visible=()=>keys().filter(k=>k.at+origin()>=c.start-1e-7&&k.at+origin()<c.end-1e-7)
+ const x=t=>14+532*(t-c.start)/(c.end-c.start),y=db=>18+(12-db)*2
+ let drag=null,changing=false
+ function render(){
+  if(!box.isConnected)return
+  const active=time>=c.start&&time<c.end,hit=active&&current(),a=visible(),locked=!editable()
+  g.fillStyle='#101114';g.fillRect(0,0,560,184);g.font='16px sans-serif'
+  for(const db of [12,0,-12,-24,-36,-48,-60]){
+   g.fillStyle=db?'#292d31':'#616670';g.fillRect(0,y(db),560,1)
+   g.fillStyle='#aeb4bd';g.fillText(String(db),3,y(db)-2)
+  }
+  g.beginPath();g.moveTo(14,y(volumeDb(c,c.start)))
+  for(const k of a)g.lineTo(x(k.at+origin()),y(k.db))
+  g.lineTo(546,y(volumeDb(c,c.end)));g.strokeStyle='#f4ca63';g.lineWidth=3;g.stroke()
+  if(active){g.fillStyle='#399bff';g.fillRect(x(time)-1,0,2,184)}
+  for(const k of a){
+   g.save();g.translate(x(k.at+origin()),y(k.db));g.rotate(Math.PI/4)
+   g.fillStyle=k===hit?'#399bff':'#eee';g.fillRect(-7,-7,14,14);g.restore()
+  }
+  reset.disabled=locked||!keys().length
+  prev.disabled=locked||!a.some(k=>k.at+origin()<time-eps())
+  next.disabled=locked||!a.some(k=>k.at+origin()>time+eps())
+  toggle.textContent=hit?'Remove':'Add key'
+  toggle.disabled=locked||!active||(!hit&&keys().length>=512)
+  slider.disabled=locked||!active||(!hit&&keys().length>=512)
+  slider.value=active?volumeDb(c,time):0
+  slider.nextElementSibling.textContent=active?Number(slider.value)+' dB':'—'
+  box.querySelector('output').textContent=a.length+' keys'
+ }
+ box.refreshVolume=render;box.id='volumePanel'
+ function update(db){
+  const hit=current()
+  if(!hit&&keys().length>=512)return
+  c.volumeKeys=[...keys().filter(k=>k!==hit),{at:hit?hit.at:local(time),db}].sort((a,b)=>a.at-b.at)
+  sync();render()
+ }
+ prev.onclick=()=>{if(editable())seek(visible().filter(k=>k.at+origin()<time-eps()).at(-1).at+origin())}
+ next.onclick=()=>{if(editable())seek(visible().find(k=>k.at+origin()>time+eps()).at+origin())}
+ toggle.onclick=()=>{
+  if(!editable()||toggle.disabled)return
+  mark();const hit=current()
+  if(!hit)return update(volumeDb(c,time))
+  c.volumeKeys=keys().filter(k=>k!==hit);sync();render()
+ }
+ reset.onclick=()=>{if(editable()){mark();delete c.volumeKeys;sync();render()}}
+ slider.oninput=()=>{if(editable()&&!slider.disabled){if(!changing)mark();changing=true;update(+slider.value)}}
+ slider.onchange=slider.onblur=()=>changing=false
+ const gain=e=>{const r=canvas.getBoundingClientRect();return clamp(Math.round(42-184*(e.clientY-r.top)/r.height)/2,-60,12)}
+ canvas.onpointerdown=e=>{
+  if(!editable()||drag!==null||e.button!==0)return
+  const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*560/r.width,py=(e.clientY-r.top)*184/r.height
+  const dist=k=>Math.hypot(x(k.at+origin())-px,y(k.db)-py)
+  const k=visible().sort((a,b)=>dist(a)-dist(b))[0],hit=k&&dist(k)<18
+  if(!hit&&keys().length>=512)return
+  const frame=clamp(Math.round((px-14)/532*(c.end-c.start)*seqFPS()),0,Math.max(0,Math.ceil((c.end-c.start)*seqFPS()-1e-6)-1))
+  seek(hit?k.at+origin():c.start+frame/seqFPS())
+  if(time<c.start||time>=c.end)return
+  canvas.setPointerCapture(e.pointerId);drag=e.pointerId;mark()
+  if(!hit)update(gain(e))
+ }
+ canvas.onpointermove=e=>{if(drag===e.pointerId&&editable())update(gain(e))}
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(drag===e.pointerId)drag=null}
+ render()
 }
