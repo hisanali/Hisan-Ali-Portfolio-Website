@@ -680,6 +680,7 @@ const commands = {
     ['Release Compound Path', canSplit() && splitContours,null,'⌥⌘8'],
     ['Isolate Group', plainGroup(selected) && (()=>isolateGroup(selected))],
     ['Exit Isolation', groupScope()!==svg && exitGroup],
+    ['Symbols…',()=>{showPanel('properties');$('symbolShelf').scrollIntoView({block:'nearest'})}],
     ['Group', picked.length > 1 && groupItems, null, '⌘G'],
     [
       'Ungroup',
@@ -1003,6 +1004,7 @@ function syncWorkspace() {
   liveControls();
   gradientControls();
   appearanceControls();
+  renderSymbols();
   hierarchyControls();
   typeControls();
   $('captureBrush').hidden=!(picked.length===1 && ['path','rect','ellipse','circle','polygon'].includes(selected?.localName) &&

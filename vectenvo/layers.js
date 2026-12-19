@@ -16,7 +16,7 @@ function layerChange(fn){
  clearIsolation();select(null);fn();remember(before);renderLayerTree();
 }
 function layerTitle(n){
- return n.dataset.layerName||n.dataset.objectName||n.id||
+ return symbolDefinition(n)?.dataset.symbolName||n.dataset.layerName||n.dataset.objectName||n.id||
  (n.dataset.veClip?'Clipping group':n.dataset.veMask?'Opacity mask':n.dataset.live?'Live Paint':n.dataset.appearance?'Appearance':
  n.localName==='text'?n.textContent.slice(0,42):plainGroup(n)?'Group':cap(n.localName));
 }
@@ -117,7 +117,7 @@ function renderLayerTree(){
   if(branch&&!foldedLayers.has(n))children(n,depth+1);
  }
  function children(parent,depth){
-  for(const n of [...parent.children].reverse())if(/^(rect|circle|ellipse|path|line|polygon|polyline|text|image|g)$/.test(n.localName))visit(n,depth);
+  for(const n of [...parent.children].reverse())if(/^(rect|circle|ellipse|path|line|polygon|polyline|text|image|use|g)$/.test(n.localName))visit(n,depth);
  }
  if(isolatedPaint)visit(isolatedPaint,0);else children(groupScope(),0);
  panel.scrollTop=scroll;

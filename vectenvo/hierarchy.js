@@ -12,7 +12,7 @@ function scopeItem(n){
  return n;
 }
 function hierarchyRows(root){
- return [...root.children].filter(n=>/^(rect|circle|ellipse|path|line|polygon|polyline|text|image|g)$/.test(n.localName))
+ return [...root.children].filter(n=>/^(rect|circle|ellipse|path|line|polygon|polyline|text|image|use|g)$/.test(n.localName))
  .flatMap(n=>plainGroup(n)?[n,...hierarchyRows(n)]:[n]);
 }
 function hierarchyPrefix(n){

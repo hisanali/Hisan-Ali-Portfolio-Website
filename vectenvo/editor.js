@@ -17,6 +17,7 @@ function snapshot() {
 function remember(before, index = boardIndex, build = null) {
   try {
     updatePaintGroups();
+    syncSymbolArtwork();
   } catch (error) {
     mount(before);
     $('hint').textContent = error.message;

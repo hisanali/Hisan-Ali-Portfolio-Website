@@ -170,6 +170,9 @@ function applyLiveEffects(group,s){
  group.style.filter=('url(#'+id+') '+group.style.filter).trim();
 }
 function renewPaintRefs(root){
+ for(const n of [root,...root.querySelectorAll('[data-master]')]){
+  if(n.dataset.master){n.dataset.detached=n.dataset.master;delete n.dataset.master;delete n.dataset.localAlpha}
+ }
  for(const clip of root.querySelectorAll('clipPath[id^="vc-"]')){
   clip.id='vc-'+crypto.randomUUID();
   clip.parentNode.parentNode.lastElementChild.setAttribute('clip-path','url(#'+clip.id+')');
