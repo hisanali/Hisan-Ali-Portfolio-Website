@@ -58,6 +58,7 @@ function syncBuilder() {
   buildView.classList.toggle('edges', edgeMode());
   const bucket = buildMode.value === 'Bucket';
   paintSettings.hidden = !bucket;
+  finishPicker.hidden = !bucket;
   buildBar.classList.toggle('bucket', bucket);
   buildView.setAttribute('viewBox', svg.getAttribute('viewBox'));
   buildView.style.setProperty('--ink', buildInk.value);
@@ -297,7 +298,7 @@ buildView.onpointerup = (e) => {
     }
     if (paintGroup()) {
       for (const { node } of chosen) {
-        node.setAttribute(edgeMode() ? 'stroke' : 'fill', action === 'Erase' ? 'none' : buildInk.value);
+        node.setAttribute(edgeMode() ? 'stroke' : 'fill', action === 'Erase' ? 'none' : liveInk(node));
         if (edgeMode() && action !== 'Erase')
           node.setAttribute('stroke-width', clamp(+edgeWidth.value, 0.1, 200));
       }
@@ -307,7 +308,7 @@ buildView.onpointerup = (e) => {
         n.removeAttribute('class');
         n.removeAttribute('style');
         attrs(n, {
-          fill: buildInk.value,
+          fill: liveInk(),
           stroke: 'none',
           opacity: 1,
           'fill-opacity': 1,

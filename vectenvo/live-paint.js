@@ -39,7 +39,15 @@ function paintNetwork(input, gap = 0) {
   const paths = input.flatMap(({ shape, node }) => shape.children.map((path) => ({ path, node })));
   const key = (p) => Math.round(p.x * 1e5) + ',' + Math.round(p.y * 1e5);
   function vertex(p) {
+    // Independent curve solves can fall on opposite sides of a rounding boundary.
     const id = key(p);
+    if (!vertices.has(id)) {
+      const x = Math.round(p.x * 1e5), y = Math.round(p.y * 1e5);
+      for (let i = x-1; i <= x+1; i++) for (let j = y-1; j <= y+1; j++) {
+        const near = vertices.get(i + ',' + j);
+        if (near && near.p.getDistance(p) < 1e-5) return near;
+      }
+    }
     if (!vertices.has(id)) vertices.set(id, { p, out: [] });
     return vertices.get(id);
   }
@@ -98,12 +106,12 @@ function paintNetwork(input, gap = 0) {
         if (times[i] - times[i - 1] < 1e-9) continue;
         const c = curve.getPart(times[i - 1], times[i]);
         if (c.length < 1e-6) continue;
-        const tag = [key(c.point1), key(c.point2)].sort().join(':') + ':' + key(c.getPointAtTime(0.5));
+        const a = vertex(c.point1), b = vertex(c.point2);
+        const tag = [key(a.p), key(b.p)].sort().join(':') + ':' +
+          (c.isStraight() ? 'line' : [0.25,0.5,0.75].map(t => key(c.getPointAtTime(t))).sort().join(':'));
         if (seen.has(tag)) continue;
         seen.add(tag);
-        const a = vertex(c.point1),
-          b = vertex(c.point2),
-          f = half(c, a, b),
+        const f = half(c, a, b),
           r = half(c.reversed(), b, a);
         f.rev = r;
         r.rev = f;
@@ -620,7 +628,7 @@ function colorParts(clear) {
   if (!partSelection.size || !paintGroup()) return;
   paintCommand(() => {
     for (const node of partSelection) {
-      node.setAttribute(edgeMode() ? 'stroke' : 'fill', clear ? 'none' : buildInk.value);
+      node.setAttribute(edgeMode() ? 'stroke' : 'fill', clear ? 'none' : liveInk(node));
       if (edgeMode() && !clear) node.setAttribute('stroke-width', clamp(+edgeWidth.value, 0.1, 200));
     }
   });
@@ -698,6 +706,15 @@ function sampleLive(e) {
   const p = buildPoint(e),
     hit = regions.find(({ shape }) => paintHit(shape, p));
   if (!hit) return;
+  const ref = hit.node.getAttribute(edgeMode() ? 'stroke' : 'fill')?.match(/^url\(#(lp-[\w-]+)\)$/);
+  const paint = ref && svg.querySelector('#' + ref[1]);
+  if (paint?.dataset.finish) {
+    finishPicker.value = paint.dataset.finish;
+    secondInk = paint.dataset.second;
+    if (edgeMode()) edgeWidth.value = parseFloat(getComputedStyle(hit.node).strokeWidth);
+    changeInk(paint.dataset.first);
+    return;
+  }
   const color = getComputedStyle(hit.node)[edgeMode() ? 'stroke' : 'fill'];
   if (!color.startsWith('rgb')) return;
   const value = color
@@ -706,6 +723,7 @@ function sampleLive(e) {
     .map((n) => Number(n).toString(16).padStart(2, '0'))
     .join('');
   if (edgeMode()) edgeWidth.value = parseFloat(getComputedStyle(hit.node).strokeWidth);
+  finishPicker.value = 'Solid';
   changeInk('#' + value);
 }
 
@@ -788,6 +806,11 @@ function initPaintOptions() {
     const tint = gapInk.cloneNode();
     section.children[2].append(tint);
     tint.value = gapInk.value;
+    const second = tint.cloneNode(), label = document.createElement('label');
+    label.textContent = 'Second paint color';
+    second.value = secondInk;
+    label.append(second);
+    section.append(label);
     gap.value = gapLimit.value;
     preset.value = ['0', '3', '6', '12'].includes(gap.value) ? gap.value : '-1';
     swatches.checked = showSwatches;
@@ -799,6 +822,7 @@ function initPaintOptions() {
     section.append(
       btn('Apply', () => {
         if (!gap.reportValidity()) return;
+        secondInk = second.value;
         gapInk.value = tint.value;
         gapLimit.value = gap.value;
         showSwatches = swatches.checked;
@@ -877,3 +901,46 @@ document.addEventListener(
   },
   true,
 );
+
+// Store paint servers with the artwork so history, offline documents and SVG share them.
+const finishPicker = document.createElement('select');
+finishPicker.setAttribute('aria-label', 'Live Paint finish');
+for (const name of ['Solid', 'Linear', 'Radial', 'Dots', 'Stripes']) finishPicker.add(new Option(name, name));
+buildBar.insertBefore(finishPicker, buildInk);
+finishPicker.onchange = () => finishPicker.blur();
+let secondInk = '#234db1';
+function liveInk(node) {
+  const kind = finishPicker.value, first = buildInk.value;
+  if (kind === 'Solid') return first;
+  const gradient = kind === 'Linear' || kind === 'Radial';
+  const box = node?.getBBox();
+  // A horizontal or vertical edge has an empty object bounding box.
+  const axis = gradient && box && (!box.width || !box.height) ? [box.x, box.y, box.width, box.height] : null;
+  const id = ['lp', kind, first.slice(1), secondInk.slice(1), ...(axis || [])].join('-').replaceAll('.', '_');
+  const ref = 'url(#' + id + ')';
+  if (svg.querySelector('#' + id)) return ref;
+  function add(parent, name, values) {
+    const child = document.createElementNS(ns, name);
+    attrs(child, values);
+    parent.append(child);
+    return child;
+  }
+  const defs = svg.querySelector(':scope > defs[data-paints]') || add(svg, 'defs', {'data-paints': '1'});
+  const paint = add(defs, gradient ? kind.toLowerCase() + 'Gradient' : 'pattern',
+    {id, 'data-finish':kind, 'data-first': first, 'data-second':secondInk});
+  if (gradient) {
+    if (axis) {
+      const [x,y,w,h] = axis;
+      attrs(paint,{gradientUnits:'userSpaceOnUse', ...(kind === 'Linear'
+        ? {x1:x,y1:y,x2:x+w,y2:y+h} : {cx:x+w/2,cy:y+h/2,r:Math.max(w,h)/2})});
+    }
+    add(paint,'stop',{offset:0,'stop-color':first});
+    add(paint,'stop',{offset:1,'stop-color':secondInk});
+  } else {
+    attrs(paint,{patternUnits:'userSpaceOnUse',width:16,height:16});
+    add(paint,'rect',{width:16,height:16,fill:first});
+    if (kind === 'Dots') add(paint,'circle',{cx:8,cy:8,r:4,fill:secondInk});
+    else add(paint,'rect',{width:8,height:16,fill:secondInk});
+  }
+  return ref;
+}
