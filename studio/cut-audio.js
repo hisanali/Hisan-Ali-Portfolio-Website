@@ -305,6 +305,12 @@ function soundLibrary(){
  </style><div id="fxBrowser">
  <div class="row"><input id="fxSearch" type="search" aria-label="Search sounds" placeholder="Search sounds" style="flex:1;min-width:0"><select id="fxCategory" aria-label="Category"></select></div>
  <div class="row"><label>Track <select id="fxTrack"></select></label><i class="grow"></i><label>Level <input id="fxLevel" type="range" min="0" max="100" value="45"></label></div>
+ <details id="fxAuto"><summary>Match sounds to V1 transitions</summary>
+ <div class="row"><select id="fxLayers" aria-label="Sound layers"><option value="2">Accent + texture</option><option value="1">Accent only</option></select>
+ <label><input type="checkbox" id="fxSnap" checked> Follow beats</label>
+ <button class="mini" id="fxApply" disabled>Apply</button></div>
+ <small>Uses open audio tracks. Detect music beats first to snap within 120 ms. Video stays in place.</small>
+ <p id="fxPlan" role="status"></p></details>
  <p id="fxNote" role="status">Insert at playhead or drag a sound to an empty audio gap.</p>
  <div id="fxList" style="max-height:42vh;overflow:auto"></div>
  <details style="margin-top:10px"><summary>Recording credits · include when publishing</summary><div id="fxCredit" style="user-select:text;overflow-wrap:anywhere;line-height:1.5"></div></details></div>`)
@@ -386,5 +392,91 @@ function soundLibrary(){
   if(!list.children.length)list.textContent='No matching sounds.'
  }
  search.oninput=category.onchange=render
+ bindTransitionMatch(level,silence)
  render();search.focus()
+}
+
+
+// Each pair contains an accent and a quieter supporting texture.
+function transitionPalette(name){
+ if(/glitch|digital|pixel|rgb|signal|scan|block/i.test(name))return [['Circuits Interference 18','Fire Textures Glitch Ripples'],['Circuits Sfx 24','Sci-Fi Counter 02']]
+ if(/zoom|impact|shake|crash|punch|slam/i.test(name))return [['Mecha Impact 01','Fire Short Swoosh Burst Sizzling 01'],['Fire Impacts Complex 04','Chest Hit']]
+ if(/light|flash|prism|spark|lens/i.test(name))return [['Glass Hit','Sci-Fi AlienChime'],['Ice Sequences 02','Atmospheres Wind 001 II']]
+ if(/dissolve|fade|blur|dream|liquid/i.test(name))return [['Atmospheres Wind 001 II','Plastic Liquid 17'],['Sci-Fi SolarWind 01','Ice Sequences 01']]
+ return [['Fire Winds Swoosh 04','Leather Rustling'],['Sci-Fi Tuner Chaoswhip 02','Mecha Mechanism 01'],['Fire Swooshes Burst Evolving 19','Leather Hits']]
+}
+function transitionPlan(layers,snapBeats,level){
+ const additions=[],rows=Object.fromEntries(soundIDs.map(t=>[t,[...(doc[t]||[])]]))
+ const stats={additions,matched:0,snapped:0,skipped:0,partial:0}
+ const music=snapBeats?soundRows().filter(t=>audible(t)&&audible(strip(t).route)).flatMap(t=>doc[t].filter(c=>c.beats)):[]
+ const counts=new Map(),limit=contentLength(),fps=seqFPS()
+ if(doc.off.video||!level)return stats
+ for(const c of [...doc.video].sort((a,b)=>a.start-b.start)){
+  if(!c.transition||c.transition==='None'||!previousShot(c,'video'))continue
+  const center=cutSpan(c,doc.video).mid
+  if((c.cutSound&&c.cutSound!=='Off')||soundRows().some(t=>doc[t].some(x=>x.fxCut===c.start))){
+   stats.skipped++;continue
+  }
+  let hit=center,distance=.120001
+  for(const m of music){
+   if(center<m.start||center>=m.end)continue
+   const step=60/m.beats.bpm,origin=m.start+m.beats.anchor-(m.offset||0)
+   const beat=origin+Math.round((center-origin)/step)*step
+   if(beat>=m.start&&beat<m.end&&Math.abs(beat-center)<distance){
+    distance=Math.abs(beat-center);hit=beat
+   }
+  }
+  const snapped=distance<=.12
+  hit=Math.round(hit*fps)/fps
+  const options=transitionPalette(c.transition),index=counts.get(c.transition)||0
+  counts.set(c.transition,index+1)
+  let placed=0
+  for(let layer=0;layer<layers;layer++){
+   for(let j=0;j<options.length;j++){
+    const name=options[(index+j)%options.length][layer],meta=recordedBank[name],file=cueName(name)
+    if(!meta||assets.has(file)&&!assets.get(file).builtin)continue
+    const peak=(meta.peaks.indexOf(Math.max(...meta.peaks))+.5)*meta.length/meta.peaks.length
+    const pre=Math.min(hit,peak,layer ? .48:.32),post=Math.min(limit-hit,meta.length-peak,layer ? .85:.6)
+    const start=hit-pre,end=hit+post
+    if(end-start<1/fps)continue
+    const bound=soundIDs.find(t=>rows[t].some(x=>x.file===file))
+    const track=soundIDs.find(t=>(!bound||bound===t)&&!doc.locked[t]&&audible(t)&&audible(strip(t).route)&&
+     !rows[t].some(x=>x.start<end&&x.end>start))
+    if(!track)continue
+    const clip={file,start,end,offset:peak-pre,level:Math.max(1,Math.round(level*(layer ? .38:.75))),
+     fxCut:c.start,mixFX:{fadeIn:Math.min(.018,pre/2),fadeOut:Math.min(.14,post/2)}}
+    rows[track].push(clip);additions.push({track,clip,name});placed++;break
+   }
+   if(!placed)break
+  }
+  if(placed){stats.matched++;if(snapped)stats.snapped++;if(placed<layers)stats.partial++}
+  else stats.skipped++
+ }
+ return stats
+}
+function bindTransitionMatch(level,silence){
+ const button=$('#fxApply'),layers=$('#fxLayers'),beat=$('#fxSnap'),status=$('#fxPlan')
+ const plan=()=>transitionPlan(Number(layers.value),beat.checked,Number(level.value))
+ function preview(){
+  const p=plan(),newTracks=new Set(p.additions.filter(x=>!doc[x.track]).map(x=>x.track))
+  button.disabled=!p.additions.length
+  const count=(n,label)=>n+' '+label+(n===1?'':'s')
+  status.textContent=p.matched?[count(p.matched,'V1 transition'),count(p.additions.length,'clip'),p.snapped+' on beat',count(newTracks.size,'new track'),p.skipped+' skipped',p.partial+' partial'].join(' · '):
+   'No matches. Check V1 transitions, existing sounds, level and available audio tracks.'
+ }
+ layers.onchange=beat.onchange=preview
+ level.addEventListener('change',preview)
+ $('#fxAuto').ontoggle=preview
+ button.onclick=()=>{
+  if(recording||delivering)return
+  const p=plan()
+  if(!p.additions.length)return preview()
+  silence()
+  for(const x of p.additions)registerCue(x.name)
+  mark()
+  for(const {track,clip} of p.additions)(doc[track]??=[]).push(clip)
+  for(const t of new Set(p.additions.map(x=>x.track)))doc[t].sort((a,b)=>a.start-b.start)
+  lane=p.additions[0].track;idx=doc[lane].indexOf(p.additions[0].clip)
+  dialog.close();draw();toast('Added '+p.additions.length+' sound clips. Undo once to remove this pass.')
+ }
 }
