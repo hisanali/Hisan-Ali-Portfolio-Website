@@ -431,3 +431,124 @@ async function trackReelPerson(c,cut,signal){
 function reelAccentPoints(points){
  return points.filter((_,j)=>j%4===0||j%4===3)
 }
+
+// Scan only the selected timeline range. Refine candidates on the sequence
+// frame grid and reject transient flashes before offering edits.
+async function timelineCuts(c,src,fps,signal,progress){
+ const v=document.createElement('video'),canvas=document.createElement('canvas')
+ canvas.width=64;canvas.height=36
+ const g=canvas.getContext('2d',{willReadFrequently:true})
+ v.muted=true;v.preload='auto';v.playsInline=true
+ const count=Math.floor((c.end-c.start)*fps+1e-5)
+ async function read(n){
+  if(signal.aborted)throw Error('Cancelled')
+  const ready=reelWait(v,'seeked',signal)
+  v.currentTime=(c.offset||0)+(n+.1)/fps
+  await ready
+  g.drawImage(v,0,0,64,36)
+  return {n,signature:reelFrame(g.getImageData(0,0,64,36).data).signature}
+ }
+ const distance=(a,b)=>reelDistance(a.signature,b.signature)
+ try{
+  const ready=reelWait(v,'loadeddata',signal)
+  v.src=src;await ready
+  if(!Number.isFinite(v.duration)||(c.offset||0)+count/fps>v.duration+.001)throw Error('Trim the clip to one continuous source range.')
+  const stride=Math.max(1,Math.round(fps/6)),frames=[],cuts=[]
+  for(let n=0;n<count;n+=stride){
+   if(frames.length%6===0)progress(Math.floor(80*n/count))
+   frames.push(await read(n))
+  }
+  if(count&&frames.at(-1).n!==count-1)frames.push(await read(count-1))
+  const candidates=sceneEdges(frames,16)
+  for(const [j,i] of candidates.entries()){
+   progress(80+Math.floor(20*j/candidates.length))
+   const a=frames[i-1],b=frames[i]
+   let lo=a,hi=b
+   while(hi.n-lo.n>1){
+    const mid=await read(Math.floor((lo.n+hi.n)/2))
+    if(distance(a,mid)<distance(b,mid))lo=mid
+    else hi=mid
+   }
+   const score=distance(lo,hi)
+   if(score<Math.max(16,distance(a,b)*.55))continue
+   const left=await read(Math.max(0,lo.n-2)),right=await read(Math.min(count-1,hi.n+2))
+   if(distance(left,right)<score*.55)continue
+   const after=await read(hi.n),picture=canvas.toDataURL()
+   await read(lo.n)
+   cuts.push({start:c.start+after.n/fps,score,before:canvas.toDataURL(),picture})
+  }
+  return cuts
+ }finally{v.removeAttribute('src');v.load()}
+}
+function scenePlan(t,c,points,markers){
+ if(!points.length||doc.locked[t]||!doc[t].includes(c))throw Error('Select cuts on an unlocked clip.')
+ const boundaries=[c.start,...points,c.end]
+ if(boundaries.some((n,i)=>!Number.isFinite(n)||i&&n-boundaries[i-1]<1/seqFPS()-1e-6))throw Error('Cuts must be at least a frame apart.')
+ if(markers){
+  const list=[...(doc.markers||[])]
+  for(const [i,start] of points.entries())if(!list.some(m=>Math.abs(m.start-start)<.5/seqFPS()))list.push({name:'Scene '+(i+2),start,end:start})
+  if(list.length===(doc.markers||[]).length)throw Error('These cuts already have markers.')
+  return {...doc,markers:list.sort((a,b)=>a.start-b.start)}
+ }
+ const group=c.link?pairs(doc).get(c.link):[{t,c}]
+ const links=c.link?[c.link,...points.map(()=>crypto.randomUUID())]:null
+ const rows={}
+ for(const {t:row,c:clip} of group){
+  if(!matched(c,clip)||doc.locked[row])throw Error('Align and unlock both linked clips, or use markers.')
+  const pieces=boundaries.slice(1).map((end,i)=>{
+   const part=fragment(structuredClone(clip),boundaries[i],end)
+   if(links)part.link=links[i]
+   return part
+  })
+  rows[row]=doc[row].flatMap(x=>x===clip?pieces:[x])
+ }
+ return planRows(rows)
+}
+function sceneEditDialog(){
+ const c=selected(),t=lane,asset=assets.get(c?.file)
+ if(!c||!isVideo(t)||doc.locked[t]||recording||delivering)return
+ if(c.nest||retimed(c)||!asset?.src||asset.offline)return toast('Select an online, normal-speed video clip.')
+ stop()
+ const project=doc,original=snap(),fps=seqFPS(),controller=new AbortController()
+ popup('Scene Edit Detection',`<p>Find hard cuts in the selected clip. Review each pair before applying.</p>
+ <p id="sceneStatus" role="status">Reading source…</p>
+ <label>Sensitivity <select id="sceneLevel"><option value="36">Low</option><option value="26" selected>Normal</option><option value="16">High</option></select></label>
+ <div id="scenePairs" style="max-height:40vh;overflow:auto;margin:12px 0"></div>
+ <div class="row"><button id="sceneCancel" class="mini">Cancel</button><button id="sceneMarks" class="mini" disabled>Add markers</button><button id="sceneSplit" class="mini" disabled>Split clips</button></div>`)
+ const status=$('#sceneStatus'),list=$('#scenePairs'),level=$('#sceneLevel'),marks=$('#sceneMarks'),split=$('#sceneSplit')
+ dialog.addEventListener('close',()=>controller.abort(),{once:true})
+ $('#sceneCancel').onclick=()=>{controller.abort();dialog.close()}
+ let cuts=[]
+ const chosen=()=>cuts.filter(x=>x.score>=+level.value&&x.checked)
+ function refresh(){
+  const n=chosen().length
+  marks.disabled=split.disabled=!n
+  status.textContent=n+' selected · '+cuts.filter(x=>x.score>=+level.value).length+' suggested'
+  for(const x of cuts)x.row.hidden=x.score<+level.value
+ }
+ level.disabled=true
+ timelineCuts(c,asset.src,fps,controller.signal,p=>status.textContent='Analyzing · '+p+'%').then(found=>{
+  if(!status.isConnected||controller.signal.aborted)return
+  cuts=found
+  for(const x of cuts){
+   const row=x.row=document.createElement('div')
+   row.innerHTML='<label style="display:flex;align-items:center;gap:8px;padding:5px;cursor:pointer"><input type="checkbox" checked><img alt="Before"><img alt="After"><span></span></label>'
+   const [a,b]=row.querySelectorAll('img')
+   a.src=x.before;b.src=x.picture
+   row.querySelector('span').textContent=tc(x.start)
+   x.checked=true
+   row.querySelector('input').onchange=e=>{x.checked=e.target.checked;refresh()}
+   list.append(row)
+  }
+  level.disabled=false;level.onchange=refresh;refresh()
+ }).catch(e=>status.textContent=e.message)
+ function apply(markers){
+  try{
+   if(project!==doc||original!==snap()||recording||delivering||selected()!==c)throw Error('Selection or project changed. Scan again.')
+   const next=scenePlan(t,c,chosen().map(x=>x.start),markers)
+   validateProject(next)
+   stop();mark();doc=next;dialog.close();draw()
+  }catch(e){status.textContent=e.message}
+ }
+ marks.onclick=()=>apply(true);split.onclick=()=>apply(false)
+}
