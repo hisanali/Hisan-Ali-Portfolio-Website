@@ -32,6 +32,7 @@ const titleDesigns=[
 ].map(([name,font,size,tracking,y,align,design,color,accent,from])=>({name,font,size,tracking,y,align,color,style:font==='Arial'?'Cinema':'Clean',motion:'None',graphic:{design,accent,keys:[titlePose(0,{...from,ease:'Ease out'}),titlePose(.2),titlePose(.85),titlePose(1,{alpha:0})]}}))
 function validateGraphics(d){
  for(const v of [...d.title,...(d.sub||[])])checkKinetic(v.kinetic)
+ for(const v of [...d.title,...(d.sub||[])])if(v.wordStarts!==undefined&&(!Array.isArray(v.wordStarts)||v.wordStarts.length>5000||v.wordStarts.some((t,i)=>!Number.isFinite(t)||t<0||t>=1||(i&&t<=v.wordStarts[i-1]))))throw Error('Invalid speech timing')
  const validColor=x=>/^#[a-f0-9]{6}$/i.test(x)
  function check(g){
   if(!g||!titleStyles.includes(g.design)||!validColor(g.accent)||!Array.isArray(g.keys)||g.keys.length>512||!g.keys.every((v,i)=>v&&Number.isFinite(v.p)&&v.p>=0&&v.p<=1&&(!i||v.p>g.keys[i-1].p)&&titleEase.includes(v.ease)&&Object.entries(titleFields).every(([k,[,lo,hi]])=>Number.isFinite(v[k])&&v[k]>=lo&&v[k]<=hi)))throw Error('Invalid title keyframes')
@@ -208,11 +209,15 @@ function showGraphics(){
  updateGraphicTime()
 }
 
-const kineticModes=['Off','Highlight','Pop','Word rise','Progressive']
+const kineticModes=['Off','Karaoke','Highlight','Pop','Word rise','Progressive']
 function checkKinetic(v){
- if(v!==undefined&&(!v||!kineticModes.includes(v.mode)||typeof v.weighted!=='boolean'||!/^#[0-9a-f]{6}$/i.test(v.accent)))throw Error('Invalid word animation')
+ if(v!==undefined&&(!v||!kineticModes.includes(v.mode)||(v.speech!==undefined&&typeof v.speech!=='boolean')||typeof v.weighted!=='boolean'||!/^#[0-9a-f]{6}$/i.test(v.accent)))throw Error('Invalid word animation')
 }
-function wordClock(text,p,weighted){
+function wordClock(text,p,weighted,starts){
+ if(starts?.length&&starts.length===(text.match(/\S+/gu)||[]).length){
+  const i=starts.findLastIndex(t=>t<=p+1e-9)
+  return i<0?[-1,0]:[i,Math.min(1,Math.max(0,(p-starts[i])/((starts[i+1]??1)-starts[i])))]
+ }
  const weights=(text.match(/\S+/gu)||[]).map(s=>weighted?Math.max(2,Array.from(s).length):1)
  let n=Math.min(.999999,Math.max(0,p))*weights.reduce((a,b)=>a+b,0)
  for(let i=0;i<weights.length;i++){
@@ -236,6 +241,13 @@ function kineticLine(g,c,l,x,y,line,clock,offset){
   if(mode==='Word rise'){g.globalAlpha*=u;g.translate(0,line*.4*(1-u)**2)}
   if(mode==='Pop'&&hot){const k=1+.12*Math.sin(Math.PI*t);g.scale(k,k);g.translate(0,-line*.08*Math.sin(Math.PI*t))}
   if(hot&&mode!=='Word rise')g.fillStyle=accent
+  if(mode==='Karaoke'){
+   if(index<active)g.fillStyle=accent
+   else if(hot){
+    g.fillStyle=c.color;g.fillText(word,0,0)
+    g.beginPath();g.rect(rtl?size/2-size*t:-size/2,-line,size*t,line*2);g.clip();g.fillStyle=accent
+   }
+  }
   g.fillText(word,0,0);g.restore()
  }
  g.restore()
@@ -245,12 +257,13 @@ function kineticPanel(root,c){
  group.className='group'
  group.innerHTML='<div class="row"><b>Word animation</b><i class="grow"></i><input type="color" aria-label="Word accent" style="width:34px"></div><div class="row"><select id="kineticMode" aria-label="Word animation">'+kineticModes.map(v=>'<option>'+v+'</option>').join('')+'</select><select aria-label="Word timing"><option>Equal time</option><option>By length</option></select></div>'
  const [mode,timing]=group.querySelectorAll('select'),accent=group.querySelector('input')
- mode.value=c.kinetic?.mode||'Off';timing.selectedIndex=+!!c.kinetic?.weighted;accent.value=c.kinetic?.accent||'#ffce44'
+ if(c.wordStarts?.length)timing.add(new Option('Speech','Speech'))
+ mode.value=c.kinetic?.mode||'Off';timing.selectedIndex=c.wordStarts?.length&&c.kinetic?.speech?2:+!!c.kinetic?.weighted;accent.value=c.kinetic?.accent||'#ffce44'
  for(const el of [mode,timing,accent]){
   el.disabled=!!doc.locked[lane]
   el.onchange=()=>{
    if(doc.locked[lane]||recording||delivering||selected()!==c)return
-   stop();mark();c.kinetic={mode:mode.value,weighted:!!timing.selectedIndex,accent:accent.value};paint()
+   stop();mark();c.kinetic={mode:mode.value,speech:timing.selectedIndex===2,weighted:!!timing.selectedIndex,accent:accent.value};paint()
   }
  }
  root.prepend(group)

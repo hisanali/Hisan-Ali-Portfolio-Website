@@ -6,10 +6,13 @@ function timedSpeech(rows,start,end){
   const text=row.text.trim(),last=out.at(-1)
   const a=Math.max(start,last?.end||0,start+row.offsets.from/1000),b=Math.min(end,start+row.offsets.to/1000)
   if(!text||!(b-a>=.05)||/^\[.*\]$/.test(text))continue
+  const starts=speechStarts(row,start,a,b)
   if(last&&a-last.end<.25&&text.length<11&&last.text.length+text.length<=44&&!/[.!?]$/.test(last.text)){
+   if(last.wordStarts&&starts)last.wordStarts.push(...starts);else delete last.wordStarts
    last.text+=' '+text;last.end=b
-  }else out.push(base(text,a,b,true))
+  }else{const cue=base(text,a,b,true);if(starts)cue.wordStarts=starts;out.push(cue)}
  }
+ for(const c of out)if(c.wordStarts)c.wordStarts=c.wordStarts.map(t=>(t-c.start)/(c.end-c.start))
  return out
 }
 function speechPanel(root){
@@ -42,6 +45,11 @@ function speechPanel(root){
    item.onclick=()=>{stop();seek(cue.start)}
    q('.cues').append(item)
   }
+  const style=document.createElement('select')
+  style.id='captionLook';style.setAttribute('aria-label','Caption style')
+  for(const name of ['Karaoke','Highlight','Punch','Plain'])style.add(new Option(name,name))
+  q('.cues').append(style)
+  status.textContent=task.rows.filter(c=>c.wordStarts).length+' of '+task.rows.length+' cues with speech timing · Others use length'
   const apply=document.createElement('button');apply.className='mini';apply.id='applySpeech'
   const overlap=c=>c.start<task.end&&c.end>task.start
   const count=doc.sub.filter(overlap).length
@@ -51,6 +59,7 @@ function speechPanel(root){
    if(task!==speechTask||locked())return
    if(!task.valid())return toast('Clip changed. Discard and transcribe again.')
    stop();mark()
+   for(const cue of task.rows)captionLook(cue,style.value)
    doc.sub=doc.sub.filter(c=>!overlap(c)).concat(task.rows).sort((a,b)=>a.start-b.start)
    speechTask=null;choose('sub',doc.sub.indexOf(task.rows[0]))
   }
@@ -96,4 +105,22 @@ function speechPanel(root){
  }
  if(speechTask)speechTask.refresh=update
  update()
+}
+
+function speechStarts(row,start,a,b){
+ const words=[]
+ for(const t of row.tokens||[]){
+  if(!t.text.trim()||/^\[_.*\]$/.test(t.text))continue
+  if(!words.length||/^\s/.test(t.text))words.push({text:t.text.trim(),at:start+t.offsets.from/1000})
+  else words.at(-1).text+=t.text
+ }
+ if(!words.length||words.map(w=>w.text).join(' ')!==row.text.trim().replace(/\s+/g,' '))return
+ const times=words.map(w=>Math.max(a,w.at))
+ if(times.every((t,i)=>Number.isFinite(t)&&t<b&&(!i||t>times[i-1])))return times
+}
+function captionLook(c,style){
+ if(style==='Plain')return
+ const pop=style==='Punch',karaoke=style==='Karaoke'
+ c.kinetic={mode:pop?'Pop':karaoke?'Karaoke':'Highlight',accent:pop?'#67f3da':'#ffda48',weighted:true,speech:!!c.wordStarts}
+ c.size=pop?78:64;c.y=80;c.style=pop?'Cinema':'Subtitle'
 }

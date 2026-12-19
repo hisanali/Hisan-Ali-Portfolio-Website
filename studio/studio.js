@@ -146,7 +146,7 @@ function textOverlay(c,w,h,ctx=canvas.getContext("2d"),atTime=time){
  ctx.fillStyle='#ffffff';ctx.font=`500 ${size*scale*.2}px Arial`;ctx.letterSpacing=`${5*unit*scale}px`
  ctx.fillText('S O U N D S C A P E S',x,y-size*scale*.83,w*.78);setfont()
  }
- const clock=c.kinetic&&c.kinetic.mode!=="Off"?wordClock(c.text,(atTime-c.start)/(c.end-c.start),c.kinetic.weighted):null
+ const clock=c.kinetic&&c.kinetic.mode!=="Off"?wordClock(c.text,(atTime-c.start)/(c.end-c.start),c.kinetic.weighted,c.kinetic.speech?c.wordStarts:null):null
  let wordIndex=0
  lines.forEach((l,i)=>{
  const cy=y+(i-(lines.length-1)/2)*line, len=ctx.measureText(l).width
@@ -698,7 +698,7 @@ function action(d,data={}){
  case 'voice':return voiceTake()
  case 'audiochoose':return choose(k,Math.max(0,doc[k].indexOf(at(k))),false)
  case 'align':mark();c.align=data.align;break
- case 'all':mark();doc.sub=doc.sub.map(({start,end,text})=>({...c,start,end,text}));break
+ case 'all':mark();doc.sub=doc.sub.map(({start,end,text,wordStarts})=>({...c,start,end,text,wordStarts}));break
  case 'delete':if(isVideo(lane)||c.link)return commitRows({[lane]:doc[lane].filter(x=>x!==c)},lane,null,c.start);mark();doc[lane].splice(idx,1);idx=0;seek(time);break
  case 'pointer':return toast('Drag a clip over another to reorder, or into a gap to move. Shift disables snapping.')
  case 'lock':case 'output':{const a=d==='lock'?'locked':'off';mark();doc[a][k]=!doc[a][k];sync(true);break}
