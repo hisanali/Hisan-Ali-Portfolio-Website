@@ -198,6 +198,7 @@ export class OnlineRoom {
       if (m.type === 'glassworks') { game.glassworks.receive(m); return; }
       if (m.type === 'railway') { game.railway.receive(m); return; }
       if (m.type === 'picnic') { game.picnic.receive(m.state,m.by,m.action); return; }
+      if (m.type === 'derby') { game.fishing.receive(m.scores,m.landed); return; }
       if (m.type === 'garden') { game.gardenGames.receive(m.kind,m.match); return; }
       if (m.type === 'joined') {
         this.add(m.member);
@@ -714,6 +715,7 @@ export class OnlineRoom {
   get connected() {
     return this.live && this.entry.socket.readyState === WebSocket.OPEN;
   }
+  reel(cycle:number) { this.send({type:'derby',cycle}); }
   gardenAction(kind:string, action:string, revision:number, value?:number, from?:number) {
     if (action === 'join') this.sendPose(true);
     this.send({type:'garden',kind,action,revision,value,from});

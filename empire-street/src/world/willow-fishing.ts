@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import {Builder} from '../gfx/builder';
 import {bus} from '../core/state';
 import {fishingSeats} from '../config/rest';
+import type {OnlineRoom} from '../online/room';
 import type {Player} from './actors';
+
+type Score={number:number;count:number;best:number};
 
 function tackle(x:number,z:number){
   const group=new THREE.Group();
@@ -43,7 +46,12 @@ export class WillowFishing {
   private total=0;
   private cycle=0;
   private bite=false;
-  constructor(scene:THREE.Scene,layer:HTMLElement){
+  private board=document.createElement('output');
+  private competing=false;
+  constructor(scene:THREE.Scene,layer:HTMLElement,private room:OnlineRoom|null){
+    this.board.className='bike-hop-off fishing-score';
+    this.board.hidden=true;
+    layer.append(this.board);
     const deck=new Builder();
     for(let i=0;i<13;i++)deck.box(4.15,.08,.31,i%2?0x996744:0xb78159,804,-.185,-19.08-i*.32);
     for(const seat of fishingSeats){
@@ -60,20 +68,39 @@ export class WillowFishing {
     b.onclick=()=>{
       if(b.hidden||!this.bite||this.caught===this.cycle)return;
       this.caught=this.cycle;
-      const length=12+Math.floor(Math.random()**2*62);
+      if(this.competing&&this.room)this.room.reel(this.cycle);
+      else this.record(12+Math.floor(Math.random()**2*62));
+      b.disabled=true;
+    };
+    layer.append(b);
+  }
+  private record(length:number){
       const species=length>58?'Golden carp':length>35?'Trout':'Perch';
       const record=length>this.best;
       this.best=Math.max(this.best,length);
       this.total++;
       bus.emit('toast',{text:species+' · '+length+' cm'+(record?' · Personal best!':''),kind:'gold'});
-      b.disabled=true;
-    };
-    layer.append(b);
+  }
+  receive(scores:Score[],landed?:{number:number;length:number}){
+    const mine=scores.find(s=>s.number===this.room?.myNumber);
+    const rival=scores.find(s=>s!==mine);
+    this.competing=false;
+    this.board.textContent='';
+    if(!mine||!rival)return;
+    if(landed?.number===mine.number)this.record(landed.length);
+    this.competing=mine.count<3;
+    const name=this.room?.nameFor(rival.number) || 'Friend';
+    const done=mine.count===3&&rival.count===3;
+    const title=done?(mine.best===rival.best?'Tie':mine.best>rival.best?'You won':name+' won'):'Longest fish wins';
+    const line=(s:Score)=>s.count+'/3 · '+s.best+' cm';
+    this.board.textContent=title+'\nYou '+line(mine)+'   /   '+name+' '+line(rival);
   }
   update(seconds:number,player:Player,friends:Player[],enabled:boolean){
     const b=this.button;
     const mine=player.restSpot?.kind==='fishing'?player.restSpot:undefined;
+    if(!mine&&this.board.textContent)this.receive([]);
     b.hidden=!mine||!enabled;
+    this.board.hidden=b.hidden||!this.board.textContent;
     for(let i=0;i<this.rods.length;i++){
       const seat=fishingSeats[i],rod=this.rods[i],local=mine?.id===seat.id;
       rod.group.visible=local||friends.some(f=>f.restSpot?.id===seat.id);

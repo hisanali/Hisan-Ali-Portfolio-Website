@@ -240,7 +240,7 @@ export class Game {
     this.player.onStep = () => this.audio.step();
     this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
     this.shopFloors = new ShopFloors(this);
-    this.fishing=new WillowFishing(this.stage.scene,floatLayer);
+    this.fishing=new WillowFishing(this.stage.scene,floatLayer,room);
     this.cruise=new WillowCruise(this.stage.scene);
     this.wheelRide = new SunsetWheel(this.stage.scene,this.street.obstacles);
     this.street.setGates(this.openGates, this.gateLabels());
@@ -1120,7 +1120,9 @@ export class Game {
     const site = this.sites.find((s) => s.def.id === siteId);
     if (!site || !this.districtOpen(site.def.district)) return;
     const front = site.doorFront();
-    this.player.x = front.x;
+    const offset = this.stage.doorOffset(front.z - (site.south ? FAR_FRONT : 0));
+    const arrival = {x:front.x + offset, z:front.z};
+    this.player.x = resolveCircle(arrival, .38, this.groundObstacles()) ? front.x : arrival.x;
     this.player.z = front.z;
     this.player.vx = 0;
     this.player.vz = 0;
@@ -1265,14 +1267,15 @@ export class Game {
   }
 
   /**
-   * Tester codes, typed into the recovery box in Settings. Each use banks the amount again,
+   * Tester codes entered in Settings. Each use banks the amount again,
    * so later businesses can be tried without playing up to them. Returns 0 for any other text.
    */
   redeemTestCode(text: string): number {
+    if (this.room && !this.room.host) return 0;
     const amount = testCodeAmount(text);
     if (!amount) return 0;
     this.addCash(amount, this.player.x, this.player.z, false, true);
-    this.persist();
+    this.persist(true);
     bus.emit('change');
     return amount;
   }

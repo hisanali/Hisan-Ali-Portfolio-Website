@@ -547,3 +547,8 @@ body .journey-privacy {
 .atlas-board .closed {color:#656d78;background:#ece9e3}
 .atlas-board .pin.selected {outline:3px solid #ffad3b}
 @media(min-width:600px){.atlas-board .pin{width:15.5%}}
+.cash-entry { display:flex; gap:8px; }
+.cash-entry input { flex:1; min-width:0; font:inherit; font-size:16px; text-transform:uppercase; padding:10px 12px; border-radius:12px; border:1px solid #d2cabb; background:#fffefa; color:var(--ink); }
+.cash-entry input:focus-visible { outline:2px solid var(--blue); }
+.cash-entry button { min-height:44px; }
+[data-cash-code] output:empty { display:none; }

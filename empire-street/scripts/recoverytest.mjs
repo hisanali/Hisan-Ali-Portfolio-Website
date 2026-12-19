@@ -134,7 +134,13 @@ check('ES and K with no amount between them pays nothing', none === 0, `+${none}
 // Last, because money on this scale sets off achievement payouts of its own.
 const p2b = await pay('ES2B');
 check('ES2B adds $2,000,000,000', p2b >= 2e9 && p2b < 2.2e9, `+${p2b}`);
-const p1t = await pay('es1.5t');
+const beforeRedeem = (await state(b)).cash;
+await b.fill('[data-cash-code] input', 'es1.5t');
+await b.press('[data-cash-code] input', 'Enter');
+const p1t = (await state(b)).cash - beforeRedeem;
+check('Settings clears a redeemed code to prevent accidental repeats',
+  (await b.inputValue('[data-cash-code] input')) === '' && await b.isDisabled('[data-cash-code] button'));
+check('Settings confirms the exact payout', (await b.innerText('[data-cash-code] output')).includes('$1,500,000,000,000'));
 check('ES1.5T adds $1,500,000,000,000', p1t >= 1.5e12 && p1t < 1.65e12, `+${p1t}`);
 await b.evaluate(() => { const g = window.__es; g.save.cash = 50; g.persist(); });
 
@@ -175,10 +181,15 @@ const walk = async (page, key, ms) => {
   const s1 = await state(page);
   return { dx: s1.x - s0.x, dz: s1.z - s0.z };
 };
-await a.evaluate(() => { const g = window.__es; g.travel('burger'); g.player.x = 7; g.player.z = 2; });
+await a.evaluate(() => { window.__es.travel('burger'); });
 await a.waitForTimeout(300);
 const up = await walk(a, 'w', 600);
 check('W walks into the screen in the angled view', up.dz < -0.8 && Math.abs(Math.atan2(up.dx, -up.dz) - (-before.yaw)) < 0.2, `moved ${up.dx.toFixed(2)}, ${up.dz.toFixed(2)}`);
+const entered = await state(a);
+check('walking forward from map arrival enters Patty Palace', entered.z < 0 && Math.abs(entered.x-8)<1, JSON.stringify({x:entered.x,z:entered.z}));
+// Measure horizontal input on clear pavement, away from the doorway jamb.
+await a.evaluate(() => { const g=window.__es; g.travel('burger'); g.player.z=2.1; });
+await a.waitForTimeout(300);
 const right = await walk(a, 'd', 500);
 check('D walks to the right of the screen', right.dx > 0.5 && Math.abs(right.dx * up.dx + right.dz * up.dz) < 0.25 * Math.hypot(right.dx, right.dz) * Math.hypot(up.dx, up.dz), `moved ${right.dx.toFixed(2)}, ${right.dz.toFixed(2)}`);
 await a.click('[data-open="settings"]');

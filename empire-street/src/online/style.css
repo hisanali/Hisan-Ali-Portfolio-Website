@@ -545,3 +545,10 @@ body.flight-riding .player-tag, body.flight-riding .edge-pointer { visibility: h
 .drive-panel .low {color:#ffbf48}
 .drive-panel output {margin-right:5px}
 .drive-panel button:last-child {position:absolute;bottom:49px;left:50%;transform:translateX(-50%);background:#176451;padding:0 14px}
+.fishing-score {
+  bottom:calc(max(16px, env(safe-area-inset-bottom)) + 110px);
+  pointer-events:none; white-space:pre-line; text-align:center;
+  width:max-content; max-width:88vw; font-size:13px; line-height:1.5;
+  background:#16353cec; overflow-wrap:anywhere;
+}
+.fishing-score::first-line { color:#ffe197; }

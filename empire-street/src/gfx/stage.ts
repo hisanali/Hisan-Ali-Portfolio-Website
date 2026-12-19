@@ -282,6 +282,12 @@ export class Stage {
     if (now) { this.zoomNow = this.zoom; this.place(); }
   }
 
+  // Project a pavement arrival onto the screen axis through the door.
+  // Use the street angle even when travelling from a different interior.
+  doorOffset(distance: number) {
+    return this.chase ? 0 : Math.tan(this.streetYaw) * distance;
+  }
+
   setView(view: CameraView) {
     this.chase = view === 'chase';
     this.streetYaw = view === 'right' ? VIEW_YAW : view === 'left' ? -VIEW_YAW : 0;

@@ -92,9 +92,31 @@ try {
     await page.getByRole('button',{name:/Caught 1/}).waitFor();
     assert.ok(await page.getByRole('button',{name:/Caught 1/}).isDisabled());
   }
+  for(const page of players)await page.getByText(/Longest fish wins/).waitFor();
+  for(let round=2;round<=3;round++){
+    // Advance the simulated bite clock after the room's catch cooldown.
+    await new Promise(resolve=>setTimeout(resolve,3200));
+    for(const page of players){
+      await page.evaluate(round=>{
+        const g=window.__es;
+        const t=8*(round-1)+(g.player.restSpot.id==='angler-west'?6:3);
+        g.room.airportSeconds=()=>t;
+      },round);
+      await page.getByRole('button',{name:'Reel in!'}).click();
+      await page.getByRole('button',{name:new RegExp('Caught '+round)}).waitFor();
+    }
+  }
+  for(const page of players)await page.locator('.fishing-score').filter({hasText:/won|Tie/}).waitFor();
+  const results=await Promise.all(players.map(p=>p.locator('.fishing-score').innerText()));
+  const scores=results.map(t=>t.match(/3\/3 · \d+ cm/g)?.sort());
+  assert.equal(scores[0]?.length,2);
+  assert.deepEqual(scores[0],scores[1]);
+  assert.equal(results.filter(t=>t.startsWith('You won')).length,results[0].startsWith('Tie')?0:1);
+  console.log('PASS both anglers agree on the result after three catches each');
   if(process.env.ES_SHOTS)await host.screenshot({path:process.env.ES_SHOTS+'/anglers.jpg'});
   for(const page of players){
     await page.getByRole('button',{name:'Stop fishing'}).click();
+    await guest.locator('.fishing-score').waitFor({state:'hidden'});
     await page.waitForFunction(()=>!window.__es.player.restSpot);
   }
   console.log('PASS shared fishing, separate catches and one catch per bite');

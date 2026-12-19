@@ -146,6 +146,30 @@ export class EmpireRoom {
     else this.sql.exec('DELETE FROM beach_picnics WHERE served=1');
     this.broadcast({type:'picnic',state:this.picnicState(),by:player.number,action});
   }
+  // Contest progress belongs to seated connections, never the shared cash save.
+  fishingMatch(socket, cycle) {
+    const anglers = this.sockets().filter(peer => {
+      const a = peer.deserializeAttachment();
+      return a.derby && restById(a.rest)?.kind === 'fishing';
+    });
+    const playing = anglers.length === 2;
+    if (socket && (!playing || !anglers.includes(socket) || !Number.isSafeInteger(cycle))) return;
+    const now = Date.now();
+    const scores = [];
+    let landed;
+    for (const peer of anglers) {
+      const a = peer.deserializeAttachment();
+      const score = socket ? a.score : playing ? {count:0, best:0} : undefined;
+      if (socket === peer && score && score.count < 3 && cycle !== score.cycle && now-(score.at||0)>3000) {
+        const length = 12 + Math.floor(Math.random()**2*62);
+        Object.assign(score,{count:score.count+1,best:Math.max(score.best,length),cycle,at:now});
+        landed = {number:a.number,length};
+      }
+      if (!socket || socket === peer) peer.serializeAttachment({...a,score});
+      if (score) scores.push({number:a.number, count:score.count, best:score.best});
+    }
+    if (!socket || landed) for (const peer of anglers) send(peer,{type:'derby',scores,landed});
+  }
   gardenGame(socket, player, event) {
     const kind = event.kind;
     if (kind !== 'rings' && kind !== 'checkers') return;
@@ -324,6 +348,7 @@ export class EmpireRoom {
     socket.serializeAttachment({...player, rest:spot?.id, pose});
     if (spot?.kind === 'portrait' || old?.kind === 'portrait') this.studio.changed();
     this.broadcast({type:'rest',number:player.number,id:spot?.id ?? null,pose,request:event.request});
+    if ((spot?.kind==='fishing') !== (old?.kind==='fishing')) this.fishingMatch();
     // Older clients still receive an ordinary position at the occupied seat.
     if (pose) this.broadcast({type:'pose',number:player.number,pose,rest:spot?.id},socket);
   }
@@ -414,6 +439,7 @@ export class EmpireRoom {
       const bayOrder = prior?.bayOrder ?? (1 + Math.max(0,...members.map(p => p.bayOrder || 0)));
       const host = !others.some(ws => ws.deserializeAttachment().host);
       const oldSpot = restById(prior?.rest);
+      if(oldSpot?.kind==='fishing')this.fishingMatch();
       const claim = m.resume === true && m.airportTerrace === true && this.sql.exec(
         'SELECT spot FROM terrace_handoff WHERE number=? AND until_ms>?', number, Date.now()).toArray()[0];
       this.sql.exec('DELETE FROM terrace_handoff WHERE number=? OR until_ms<=?', number, Date.now());
@@ -425,7 +451,7 @@ export class EmpireRoom {
         (boatSeat ? this.playerState(number)?.pose : undefined);
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
-        number, profile, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
+        derby:m.derby===true, number, profile, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
         airportTerrace: m.airportTerrace === true, homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
         glassworks: m.glassworks === true, glassSales: m.glassSales === true,
         railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now()
@@ -451,6 +477,7 @@ export class EmpireRoom {
     if (m.type === 'railway') { this.railway.act(s,a,m); return; }
     if (a.trainSeat && ['homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
     if (m.type === 'picnic') { this.picnicAction(s,a,m.action); return; }
+    if (m.type === 'derby') return this.fishingMatch(s,m.cycle);
     if (m.type === 'garden') { this.gardenGame(s,a,m); return; }
     if (m.type === 'ping') {
       const now = Date.now();
@@ -496,6 +523,7 @@ export class EmpireRoom {
       this.sql.exec('UPDATE players SET state=? WHERE number=?', JSON.stringify(saved), a.number);
       this.releaseSeats(a.number);
       s.serializeAttachment({ ...s.deserializeAttachment(), finalPose: m.pose, braking: undefined, rest: undefined });
+      if (restById(a.rest)?.kind==='fishing') this.fishingMatch();
       if (poseMark(a.rest) >= 0) this.studio.changed();
       this.broadcast({ type: 'pose', number: a.number, pose: m.pose, final: true }, s);
     } else if (m.type === 'pose' && poseOK(m.pose)) {
@@ -510,6 +538,7 @@ export class EmpireRoom {
       const spot = restById(a.rest);
       const rest = spot && Math.hypot(x-spot.x,z-spot.z,y-spot.y)<.08 ? spot.id : undefined;
       s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car, rest });
+      if (rest !== a.rest && spot?.kind === 'fishing') this.fishingMatch();
       if (rest !== a.rest && spot?.kind === 'portrait') this.studio.changed();
       if (a.kite && (!onKiteLawn(pose) || pose.cycling || water || car?.driving || rest)) this.setKite(s, undefined);
       this.broadcast({ type: 'pose', number: a.number, pose, braking, water, rest }, s);
@@ -616,6 +645,7 @@ export class EmpireRoom {
     // A closing socket can disappear from the live set before its close callback runs.
     const remaining = this.sockets().filter(peer => peer !== s);
     s.serializeAttachment({ retired: true });
+    if (restById(data.rest)?.kind==='fishing') this.fishingMatch();
     if (poseMark(data.rest) >= 0) this.studio.changed();
     if (remaining.some(peer => peer.deserializeAttachment().number === data.number)) return;
     if (data.railway) this.railway.sync();

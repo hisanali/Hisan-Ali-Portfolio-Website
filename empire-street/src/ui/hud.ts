@@ -193,8 +193,31 @@ export class Hud {
     this.backdrop.addEventListener('pointerdown', () => this.closeSheet());
     this.sheet.querySelector('.sheet-close')!.addEventListener('click', () => this.closeSheet());
     this.sheetBody.addEventListener('click', (e) => this.onAction(e));
+    this.sheetBody.addEventListener('submit', event => {
+      const form=event.target;
+      if (!(form instanceof HTMLFormElement) || !form.matches('[data-cash-code]')) return;
+      event.preventDefault();
+      const input=form.querySelector('input')!;
+      const status=form.querySelector('output')!;
+      const amount=this.game.redeemTestCode(input.value);
+      status.className='row-sub '+(amount?'good':'bad');
+      status.textContent=amount
+        ? '$'+amount.toLocaleString('en-US')+' added to '+(this.game.room?'the room balance.':'your balance.')
+        : 'Enter ES, a positive amount and K, M, B or T.';
+      if(amount){
+        input.value='';
+        input.blur();
+        form.querySelector('button')!.disabled=true;
+      } else input.select();
+    });
     this.sheetBody.addEventListener('input', (e) => {
       const box = e.target as HTMLTextAreaElement;
+      if (box.matches?.('[data-cash-code] input')) {
+        const form=box.closest('form')!;
+        form.querySelector('output')!.textContent='';
+        form.querySelector('button')!.disabled=!box.value.trim();
+        return;
+      }
       if (!box.matches?.('textarea[data-paste]')) return;
       const stale = this.recovery.found || this.recovery.error || this.recovery.gift;
       this.recovery.paste = box.value;
@@ -733,6 +756,17 @@ export class Hud {
     } else {
       title = 'Settings';
       void this.release.check();
+      html += '<div class="section">Enter code</div>';
+      html += g.room && !g.room.host
+        ? '<div class="note">Only the room host can redeem ES codes for the shared balance.</div>'
+        : `<form class="card recovery" data-cash-code>
+          <div class="cash-entry">
+            <input aria-label="ES cash code" placeholder="ES5K" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+            <button type="submit" class="buy" disabled>Redeem</button>
+          </div>
+          <div class="row-sub">K thousands · M millions · B billions · T trillions</div>
+          <output class="row-sub" aria-live="polite">${g.room?'Adds cash to the shared room balance.':''}</output>
+        </form>`;
       html += `<div class="section">Camera angle</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${v.name}</button>`).join('')}</div>`;
       const near = ZOOMS.reduce((a, b) => (Math.abs(b.id - save.settings.zoom) < Math.abs(a.id - save.settings.zoom) ? b : a));
