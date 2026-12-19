@@ -5,27 +5,72 @@ function gridEdge(s,i,j){
   const a=s.points[i],b=s.points[j],v=s.bends?.[i+'-'+j]||[0,0];
   return [(a.x+b.x)/2+v[0],(a.y+b.y)/2+v[1]];
 }
-function curvedLattice(s){
-  const steps=8,cols=(s.cols-1)*steps+1,rows=(s.rows-1)*steps+1,points=[];
-  const colors=s.points.map(p=>gradientRGB(p.color));
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-    const col=Math.min(s.cols-2,Math.floor(x/steps)),row=Math.min(s.rows-2,Math.floor(y/steps));
-    const u=x/steps-col,v=y/steps-row,a=row*s.cols+col,b=a+1,c=a+s.cols,d=c+1;
-    const mix=(p,q,t)=>p+(q-p)*t;
-    const sample=(f,h,k)=>mix(mix(f(a),f(b),h),mix(f(c),f(d),h),k);
-    const coord=(key,axis)=>{
-      const bend=(m,n)=>s.bends[m+'-'+n]?.[axis]||0;
-      return sample(i=>s.points[i][key],u,v)+2*u*(1-u)*mix(bend(a,b),bend(c,d),v)+2*v*(1-v)*mix(bend(a,c),bend(b,d),u);
-    };
-    const smooth=t=>t+(s.softness??1)*t*(1-t)*(2*t-1);
-    const h=smooth(u),vertical=smooth(v),weight=i=>s.points[i].influence??1;
-    const total=sample(weight,h,vertical);
-    points.push({x:coord('x',0),y:coord('y',1),color:gradientHex([0,1,2].map(k=>sample(i=>colors[i][k]*weight(i),h,vertical)/total))});
+// Legacy quadratic offsets elevate to two equal cubic deviations.
+function cubicOffsets(v){
+  if(!v)return [0,0,0,0];
+  if(v.length===4)return v;
+  const x=v[0]*2/3,y=v[1]*2/3;
+  return [x,y,x,y];
+}
+function meshControls(s,i,j){
+  const a=s.points[i],b=s.points[j],v=cubicOffsets(s.bends?.[i+'-'+j]);
+  return [(2*a.x+b.x)/3+v[0],(2*a.y+b.y)/3+v[1],(a.x+2*b.x)/3+v[2],(a.y+2*b.y)/3+v[3]];
+}
+// Match the native Coons patch tessellation. Recover the patch coordinates
+// inside each triangle before shading so colors are never quantized twice.
+function walkGrid(s,visit){
+  const step=1/24,w=s.cols;
+  for(let row=0;row<s.rows-1;row++)for(let col=0;col<w-1;col++){
+    const i=row*w+col,j=i+w,[a,b,c,d]=[i,i+1,j,j+1].map(k=>s.points[k]);
+    const edge=(k,l)=>cubicOffsets(s.bends[k+'-'+l]);
+    const top=edge(i,i+1),bottom=edge(j,j+1),left=edge(i,j),right=edge(i+1,j+1);
+    function sample(u,v){
+      const f=1-u,g=1-v;
+      function coord(k,h){
+        return (a[k]*f+b[k]*u)*g+(c[k]*f+d[k]*u)*v+
+          3*u*f*((top[h]*f+top[h+2]*u)*g+(bottom[h]*f+bottom[h+2]*u)*v)+
+          3*v*g*((left[h]*g+left[h+2]*v)*f+(right[h]*g+right[h+2]*v)*u);
+      }
+      return {x:coord('x',0),y:coord('y',1)};
+    }
+    let prev=Array.from({length:25},(_,k)=>sample(k*step,0));
+    for(let y=0;y<24;y++){
+      const next=Array.from({length:25},(_,k)=>sample(k*step,(y+1)*step));
+      for(let x=0;x<24;x++){
+        if(!visit(i,prev[x],prev[x+1],next[x],x*step,y*step,step)||
+           !visit(i,next[x+1],next[x],prev[x+1],(x+1)*step,(y+1)*step,-step))return false;
+      }
+      prev=next;
+    }
   }
-  return {kind:'Mesh',rows,cols,points,subdivided:true};
+  return true;
+}
+function renderCurvedGrid(canvas,s){
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,img=ctx.createImageData(w,h);
+  const rgb=s.points.map(p=>gradientRGB(p.color)),weights=s.points.map(p=>p.influence??1);
+  const smooth=t=>t+(s.softness??1)*t*(1-t)*(2*t-1);
+  walkGrid(s,(i,a,b,c,u,v,step)=>{
+    const ex=b.x-a.x,ey=b.y-a.y,fx=c.x-a.x,fy=c.y-a.y,det=ex*fy-ey*fx;
+    if(det<=0)return true;
+    const x0=Math.max(0,Math.ceil(w*Math.min(a.x,b.x,c.x)-.500001)),x1=Math.min(w-1,Math.floor(w*Math.max(a.x,b.x,c.x)-.499999));
+    const y0=Math.max(0,Math.ceil(h*Math.min(a.y,b.y,c.y)-.500001)),y1=Math.min(h-1,Math.floor(h*Math.max(a.y,b.y,c.y)-.499999));
+    const j=i+s.cols;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const dx=(x+.5)/w-a.x,dy=(y+.5)/h-a.y,r=(dx*fy-dy*fx)/det,t=(ex*dy-ey*dx)/det;
+      if(r< -1e-8||t< -1e-8||r+t>1.00000001)continue;
+      const m=smooth(u+step*r),n=smooth(v+step*t);
+      const A=(1-m)*(1-n)*weights[i],B=m*(1-n)*weights[i+1],C=(1-m)*n*weights[j],D=m*n*weights[j+1];
+      const k=4*(y*w+x);
+      for(let q=0;q<3;q++)img.data[k+q]=(A*rgb[i][q]+B*rgb[i+1][q]+C*rgb[j][q]+D*rgb[j+1][q])/(A+B+C+D);
+      img.data[k+3]=255;
+    }
+    return true;
+  });
+  ctx.putImageData(img,0,0);
 }
 function validLattice(s){
-  const {points:p,cols:w}=s.bends?curvedLattice(s):s;
+  if(s.bends)return walkGrid(s,(_,a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>1e-9);
+  const {points:p,cols:w}=s;
   for(let i=0;i<p.length-w;i++){
     if(i%w===w-1)continue;
     const cell=[p[i],p[i+1],p[i+w+1],p[i+w]];
@@ -81,6 +126,16 @@ function canvasGradient(target,state){
     function add(tag,a){const n=document.createElementNS(ns,tag);attrs(n,a);layer.append(n);return n}
     const coords=s.points.map(p=>point(p.x,p.y)),handles=[];
     function edge(i,j,curve){
+      const key=i+'-'+j;
+      if(!imported&&s.bends?.[key]?.length===4){
+        const [x,y,u,v]=meshControls(s,i,j),a=coords[i],b=coords[j],c=point(x,y),d=point(u,v);
+        add('path',{d:`M${a.x} ${a.y}C${c.x} ${c.y} ${d.x} ${d.y} ${b.x} ${b.y}`,stroke:'white',fill:'none'});
+        if(active===i||active===j){
+          add('path',{d:`M${a.x} ${a.y}L${c.x} ${c.y}M${b.x} ${b.y}L${d.x} ${d.y}`,stroke:'#135bce'});
+          handles.push([c,key+':0'],[d,key+':1']);
+        }
+        return;
+      }
       const a=coords[i],b=coords[j],q=curve?point(...gridEdge(s,i,j)):null;
       const d='M'+a.x+' '+a.y+(q?'Q'+q.x+' '+q.y+' ':'L')+b.x+' '+b.y;
       add('path',{d,fill:'none',stroke:'#ffffffbd','stroke-width':1.2});
@@ -99,6 +154,14 @@ function canvasGradient(target,state){
         if(i%w)edge(i-1,i,i>=w&&i<w*(s.rows-1));
         if(i>=w)edge(i-w,i,i%w>0&&i%w<w-1);
       });
+    }
+    if(s.kind==='Freeform'){
+      for(const [i,{a,b,bend}] of (s.links||[]).entries()){
+        const p=coords[a],q=coords[b],x=(s.points[a].x+s.points[b].x)/2,y=(s.points[a].y+s.points[b].y)/2;
+        const c=point(x+2*bend[0],y+2*bend[1]);
+        add('path',{d:`M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}`,fill:'none',stroke:'white','stroke-width':1.5});
+        handles.push([point(x+bend[0],y+bend[1]),'link:'+i]);
+      }
     }
     for(const [q,key] of handles)add('rect',{x:q.x-5,y:q.y-5,width:10,height:10,fill:'#3d86ff',stroke:'white','data-edge':key});
     coords.forEach((p,i)=>add('circle',{cx:p.x,cy:p.y,r:i===active?7:5,fill:s.points[i].color,stroke:chosen.has(i)&&chosen.size>1?'#52eaff':'white','stroke-width':chosen.has(i)?2.5:1.4,'data-chosen':chosen.has(i),'data-point':i}));
@@ -341,7 +404,17 @@ function canvasGradient(target,state){
     spread=document.createElement('input');spread.type='range';spread.min=.01;spread.max=4;spread.step=.01;
     spread.setAttribute('aria-label','Point spread');spread.title='Point spread';
     spread.oninput=()=>{for(const i of chosen)s.points[i].spread=+spread.value;preview()};
-    bar.append(spread,btn('Remove point',()=>{if(s.points.length>2){s.points.splice(active,1);active=0;chosen=new Set([0]);preview()}}));
+    const connect=btn('Link / unlink',()=>{
+      if(chosen.size!==2){warning.textContent='Shift-click two points to link or unlink.';return}
+      const [a,b]=chosen,links=s.links??=[];
+      const i=links.findIndex(l=>chosen.has(l.a)&&chosen.has(l.b));
+      if(i>=0)links.splice(i,1);
+      else if(links.length<24)links.push({a,b,bend:[0,0]});
+      else{warning.textContent='Maximum 24 links';return}
+      warning.textContent='';preview();
+    });
+    connect.title='Shift-click two points, then link or unlink. Drag the blue square to bend a link.';
+    bar.append(spread,connect,btn('Remove point',()=>{if(s.points.length>2){removeGradientPoint(s,active);active=0;chosen=new Set([0]);preview()}}));
     layer.ondblclick=e=>{
       if(e.target!==layer)return;
       const [x,y]=local(e),p=point(x,y);
@@ -374,6 +447,17 @@ function canvasGradient(target,state){
     if(!gesture||!layer.hasPointerCapture(e.pointerId))return;
     const [x,y]=local(e),p=s.points[active];
     if(gesture==='point'&&chosen.size>1)return updatePositions(dragPoints,x-start[0],y-start[1]);
+    if(gesture.startsWith('link:')){
+      const l=s.links[+gesture.split(':')[1]],a=s.points[l.a],b=s.points[l.b];
+      l.bend=[x-(a.x+b.x)/2,y-(a.y+b.y)/2];preview();return;
+    }
+    if(gesture.includes(':')){
+      const [key,end]=gesture.split(':'),[a,b]=key.split('-').map(i=>s.points[i]),t=(1+Number(end))/3;
+      const old=s.bends[key],v=old.slice();
+      v.splice(2*end,2,x-a.x-(b.x-a.x)*t,y-a.y-(b.y-a.y)*t);
+      s.bends[key]=v;if(!validLattice(s)){s.bends[key]=old;return}
+      preview();return;
+    }
     if(gesture!=='point'){
       const [a,b]=gesture.split('-').map(i=>s.points[i]);
       const prev=s.bends;
@@ -418,30 +502,39 @@ function resizeMeshLine(s,active,row,add){
   const original=i=>i<cut?i:i+(add?-1:1);
   const points=[],bends={};
   const bend=(a,b)=>s.bends?.[a+'-'+b]||[0,0];
-  function set(a,b,v){if(v[0]||v[1])bends[a+'-'+b]=v}
+  function set(a,b,v){if(v.some(Boolean))bends[a+'-'+b]=v}
   for(let i=0;i<n;i++)for(let j=0;j<span;j++){
     const k=original(i),idx=next(i,j),a=old(k,j),p=s.points[a];
     let value={...p};
     if(add&&i===cut){
       const b=old(k+1,j),q=s.points[b],delta=bend(a,b);
       const u=p.influence??1,v=q.influence??1;
+      const mid=h=>delta.length===4 ? .375*(delta[h]+delta[h+2]):delta[h]/2;
       const rgb=gradientRGB(q.color);
-      value={...p,x:(p.x+q.x+delta[0])/2,y:(p.y+q.y+delta[1])/2,
+      value={...p,x:(p.x+q.x)/2+mid(0),y:(p.y+q.y)/2+mid(1),
         influence:(u+v)/2,color:gradientHex(gradientRGB(p.color).map((c,h)=>(u*c+v*rgb[h])/(u+v)))};
     }
     value.at=idx/(rows*cols-1);points[idx]=value;
     if(j<span-1){
       const side=m=>bend(old(m,j),old(m,j+1));
-      const v=side(k),other=add&&i===cut?side(k+1):v;
+      let v=side(k),other=add&&i===cut?side(k+1):v;
+      if(v.length!==other.length){v=cubicOffsets(v);other=cubicOffsets(other)}
       set(idx,next(i,j+1),v.map((d,h)=>(d+other[h])/2));
     }
     if(i===n-1)continue;
     const edge=m=>bend(old(m,j),old(m+1,j));
     let offset=edge(k);
-    if(add&&(i===cut-1||i===cut))offset=edge(cut-1).map(v=>v/4);
+    if(add&&(i===cut-1||i===cut)){
+      const v=edge(cut-1);
+      offset=v.length===2?v.map(d=>d/4):v.map((d,h)=>{
+        const a=v[h%2],b=v[h%2+2];
+        return i===cut-1?(h<2?(3*a-b)/8:a/4):(h<2?b/4:(3*b-a)/8);
+      });
+    }
     if(!add&&i===cut-1){
-      const second=edge(cut);
-      offset=offset.map((d,h)=>2*(d+second[h]));
+      let second=edge(cut);
+      if(offset.length!==second.length){offset=cubicOffsets(offset);second=cubicOffsets(second)}
+      offset=offset.length===4?[offset[2]*4,offset[3]*4,second[0]*4,second[1]*4]:offset.map((d,h)=>2*(d+second[h]));
     }
     set(idx,next(i+1,j),offset);
   }
@@ -522,7 +615,10 @@ function arrangeMesh(s,chosen,op){
         if(!chosen.has(j)||Math.abs(i-j)===1&&Math.floor(i/w)!==Math.floor(j/w)||!s.bends)continue;
         const key=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
         const v=s.bends[key(i,j)],dest=key(flip(i),flip(j));
-        if(v)out.bends[dest]=horizontal?[-v[0],v[1]]:[v[0],-v[1]];
+        if(v){
+          const reverse=v.length===4&&(i-j)*(flip(i)-flip(j))<0;
+          out.bends[dest]=v.map((_,k)=>v[reverse?(k+2)%4:k]*(k%2===op%2?-1:1));
+        }
         else delete out.bends[dest];
       }
     }

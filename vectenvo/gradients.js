@@ -21,22 +21,56 @@ function gradientHex(rgb){
 }
 // Inverse bilinear interpolation on a deformed lattice. Solve each patch
 // in local coordinates so adjacent cells agree along their common side.
+function removeGradientPoint(s,index){
+  s.points.splice(index,1);
+  if(s.links)s.links=s.links.filter(l=>l.a!==index&&l.b!==index).map(({a,b,bend})=>({a:a-(a>index),b:b-(b>index),bend}));
+}
+function linkSegments(points,{a,b,bend}){
+  const p=points[a],q=points[b],count=bend.some(Boolean)?24:1;
+  const segments=[];
+  let x=p.x,y=p.y;
+  for(let i=1;i<=count;i++){
+    const t=i/count,k=4*t*(1-t);
+    const u=p.x+(q.x-p.x)*t+k*bend[0],v=p.y+(q.y-p.y)*t+k*bend[1];
+    const dx=u-x,dy=v-y;
+    segments.push({x,y,dx,dy,inv:1/Math.max(1e-12,dx*dx+dy*dy)});
+    x=u;y=v;
+  }
+  return {a,b,segments};
+}
 function gradientPixels(canvas,state){
-  if(state.kind==='Mesh'&&state.bends)state=curvedLattice(state);
+  if(state.kind==='Mesh'&&state.bends)return renderCurvedGrid(canvas,state);
   const {points,kind,cols,rows}=state;
   const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
   const img=ctx.createImageData(w,h),pixels=img.data;
   const colors=points.map(p=>gradientRGB(p.color));
   if(kind==='Freeform'){
+    const lines=(state.links||[]).map(l=>linkSegments(points,l));
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      let r=0,g=0,b=0,total=0;
+      const px=(x+.5)/w,py=(y+.5)/h;
+      let r=0,g=0,bValue=0,total=0;
       for(let n=0;n<points.length;n++){
         const p=points[n],dx=(x+.5)/w-p.x,dy=(y+.5)/h-p.y;
-        const weight=p.spread**2/(dx*dx+dy*dy+1e-8);
-        total+=weight;r+=colors[n][0]*weight;g+=colors[n][1]*weight;b+=colors[n][2]*weight;
+        const weight=p.spread**2/Math.max(1e-6,dx*dx+dy*dy);
+        total+=weight;r+=colors[n][0]*weight;g+=colors[n][1]*weight;bValue+=colors[n][2]*weight;
+      }
+      for(const {a,b,segments} of lines){
+        let best=Infinity,position=0,weights=0;
+        for(let i=0;i<segments.length;i++){
+          const e=segments[i],u=px-e.x,v=py-e.y;
+          const t=Math.min(1,Math.max(0,(u*e.dx+v*e.dy)*e.inv));
+          const d=(u-t*e.dx)**2+(v-t*e.dy)**2,w=1/Math.max(1e-16,d*d);
+          best=Math.min(best,d);weights+=w;position+=(i+t)*w;
+        }
+        const t=position/(weights*segments.length),f=1-t;
+        const weight=4*t*f*(points[a].spread*f+points[b].spread*t)**2/Math.max(1e-8,best);
+        total+=weight;
+        r+=(colors[a][0]*f+colors[b][0]*t)*weight;
+        g+=(colors[a][1]*f+colors[b][1]*t)*weight;
+        bValue+=(colors[a][2]*f+colors[b][2]*t)*weight;
       }
       const k=(y*w+x)*4;
-      pixels[k]=r/total;pixels[k+1]=g/total;pixels[k+2]=b/total;pixels[k+3]=255;
+      pixels[k]=r/total;pixels[k+1]=g/total;pixels[k+2]=bValue/total;pixels[k+3]=255;
     }
   }else{
     for(let j=0;j<rows-1;j++) for(let i=0;i<cols-1;i++){
@@ -170,7 +204,7 @@ function openGradient(){
       number('Y %',p.y*100,0,100,v=>move(p.x,v/100));
     }
     if(s.kind!=='Mesh'){
-      const remove=btn('Remove',()=>{s.points.splice(index,1);index=0;controls()});
+      const remove=btn('Remove',()=>{removeGradientPoint(s,index);index=0;controls()});
       remove.disabled=s.points.length<=2;
       actions.append(btn(s.kind==='Freeform'?'Add point':'Add stop',()=>{
         const list=[...s.points].sort((a,b)=>a.at-b.at);
@@ -235,10 +269,14 @@ function openGradient(){
       if(s.kind==='Linear')line(a,b,c,d);
       else line(a,b,a+c,b);
     }else gradientPixels(canvas,s);
+    for(const {a,b,bend} of s.links||[]){
+      const p=s.points[a],q=s.points[b];
+      mark('path',{d:`M${360*p.x} ${360*p.y}Q${180*(p.x+q.x+4*bend[0])} ${180*(p.y+q.y+4*bend[1])} ${360*q.x} ${360*q.y}`,fill:'none',stroke:'#fff9'});
+    }
     if(s.kind==='Mesh')s.points.forEach((p,i)=>{
       function segment(j){
-        const [x,y]=gridEdge(s,j,i),q=s.points[j];
-        mark('path',{d:'M'+q.x*360+' '+q.y*360+'Q'+x*360+' '+y*360+' '+p.x*360+' '+p.y*360,fill:'none',stroke:'#fff9','stroke-width':1.3});
+        const q=s.points[j],curve=meshControls(s,j,i).map(v=>v*360).join(' ');
+        mark('path',{d:'M'+q.x*360+' '+q.y*360+'C'+curve+' '+p.x*360+' '+p.y*360,fill:'none',stroke:'#fff9','stroke-width':1.3});
       }
       if(i%s.cols)segment(i-1);
       if(i>=s.cols)segment(i-s.cols);
@@ -269,7 +307,7 @@ function openGradient(){
   for(const mode of ['Linear','Radial','Freeform','Mesh']){
     el('.gradModes').append(btn(mode,()=>{
       if(mode===s.kind)return;
-      const last=s.kind;s.kind=mode;index=0;
+      const last=s.kind;delete s.links;delete s.bends;s.kind=mode;index=0;
       if(mode==='Mesh')resizeGrid(s.cols,s.rows);
       else if(mode==='Freeform' && last!=='Mesh'){
         while(s.points.length<4)s.points.push(point(palette[s.points.length],0,0,.5));
@@ -291,6 +329,7 @@ function portableRamp(s){
     b:s.kind==='Radial'?[s.cx+s.radius,s.cy]:axis.slice(2),
     stops:s.points.map((p,i)=>({p:[p.x,p.y],ink:{rgb:parseInt(p.color.slice(1),16)},
       offset:p.at??i/(s.points.length-1),spread:s.kind==='Freeform'?p.spread:1,influence:p.influence??1}))};
+  if(s.kind==='Freeform'&&s.links?.length)g.links=structuredClone(s.links);
   if(mesh){
     Object.assign(g,{mesh:true,meshColumns:s.cols,softness:s.softness??1});
     for(const [key,v] of Object.entries(s.bends||{})){
@@ -298,7 +337,7 @@ function portableRamp(s){
       // Degree elevation from one quadratic control to two cubic controls.
       for(const [k,d] of [[i,side],[j,side+2]]){
         const h=g.stops[k].bends??=[[0,0],[0,0],[0,0],[0,0]];
-        h[d]=v.map(n=>n*2/3);
+        h[d]=v.length===4?v.slice(k===i?0:2,k===i?2:4):v.map(n=>n*2/3);
       }
     }
   }
@@ -319,9 +358,26 @@ function browserRamp(g){
   });
   const [cx,cy]=g.a,dx=g.b[0]-cx,dy=g.b[1]-cy;
   const state={kind,cols,rows,points,cx,cy,radius:Math.hypot(dx,dy),angle:-Math.atan2(dy,dx)*180/Math.PI};
+  if(g.links){
+    requireValue(kind==='Freeform'&&Array.isArray(g.links)&&g.links.length<=24);
+    const seen=new Set();
+    state.links=g.links.map(({a,b,bend})=>{
+      const key=Math.min(a,b)+'-'+Math.max(a,b);
+      requireValue(Number.isInteger(a)&&Number.isInteger(b)&&points[a]&&points[b]&&a!==b&&pair(bend)&&!seen.has(key));
+      seen.add(key);return {a,b,bend};
+    });
+  }
   if(kind==='Linear')state.axis=[...g.a,...g.b];
   if(g.mesh){
     requireValue(g.kind==='Freeform');
+    // Reject controls that would pull an outer boundary off the artboard.
+    g.stops.forEach(({bends,p},i)=>bends?.forEach(([x,y],side)=>{
+      if(!x&&!y)return;
+      const col=i%cols,row=Math.floor(i/cols),j=i+[1,cols,-1,-cols][side];
+      requireValue(side%2?col>0&&col<cols-1:row>0&&row<rows-1);
+      requireValue(points[j]&&(side%2||Math.floor(j/cols)===row));
+      requireValue(range((2*p[0]+points[j].x)/3+x,-1e-10,1+1e-10)&&range((2*p[1]+points[j].y)/3+y,-1e-10,1+1e-10));
+    }));
     state.softness=g.softness??1;
     points.forEach(({x,y},i)=>{
       requireValue(range(x,0,1)&&range(y,0,1)&&(i%cols?x-points[i-1].x>=.001:x===0)&&
@@ -329,7 +385,7 @@ function browserRamp(g){
       for(const [side,j] of [[0,i+1],[1,i+cols]]){
         if(j>=points.length||(!side&&j%cols===0))continue;
         const a=g.stops[i].bends?.[side]||[0,0],b=g.stops[j].bends?.[side+2]||[0,0];
-        const v=a.map((n,k)=>.75*(n+b[k]));
+        const v=[...a,...b];
         if(v.some(Boolean))(state.bends??={})[i+'-'+j]=v;
       }
     });
@@ -365,7 +421,6 @@ function gradientLibrary(root,current,apply){
   list.onchange=()=>{
     const entry=read().find(e=>e.id===list.value);
     if(!entry)return;
-    if(entry.ramp.links?.length&&!confirm('Freeform connecting lines are only available on Mac. Apply points only?'))return;
     apply(browserRamp(entry.ramp));
   };
   const input=document.createElement('input');input.type='file';input.accept='.json';input.hidden=true;

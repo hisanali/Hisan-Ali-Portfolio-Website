@@ -43,11 +43,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await click('Remove column');await click('Remove row');assert.equal(await pointCount(),9);
  await click('Cancel');assert.deepEqual(await read(),saved);
  const checks=await p.evaluate(state=>{
-   const base=curvedLattice(state);
+   // Compare every vertex of the current 24-step tessellation.
+   const vertices=s=>{
+     const cols=(s.cols-1)*24+1,points=[];
+     walkGrid(s,(i,a,b,c,u,v,h)=>{
+       const x=i%s.cols*24+Math.round(24*u),y=Math.floor(i/s.cols)*24+Math.round(24*v);
+       points[y*cols+x]=a;points[y*cols+x+Math.sign(h)]=b;points[(y+Math.sign(h))*cols+x]=c;
+       return true;
+     });
+     return {cols,points};
+   };
+   const base=vertices(state);
    const [next]=resizeMeshLine(state,0,true,true);
-   const split=curvedLattice(next);
+   const split=vertices(next);
    const geometry=base.points.every((p,i)=>{
-     const y=Math.floor(i/base.cols),row=y<=8?2*y:y+8;
+     const y=Math.floor(i/base.cols),row=y<=24?2*y:y+24;
      const q=split.points[row*split.cols+i%base.cols];
      return Math.hypot(q.x-p.x,q.y-p.y)<1e-8;
    });
