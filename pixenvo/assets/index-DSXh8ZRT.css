@@ -28,3 +28,9 @@
 .dv-top .dv-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media(max-width:700px){.dv-top .dv-sub,.dv-top strong{display:none}.dv-top{flex-wrap:wrap;gap:3px}}
 .dv-split canvas{pointer-events:auto;cursor:default!important}
+
+.smart-modes,.smart-picks{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 12px}
+.smart-looks .btn.small{flex:auto;padding:5px 6px;font-size:12px}
+.smart-looks .btn[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 0 0 1px #579fe7;color:var(--text)}
+.smart-caption{border-top:1px solid var(--line);padding:10px 0 4px;color:var(--text-2);font-size:12px}
+.smart-looks .link{font-size:12px}
