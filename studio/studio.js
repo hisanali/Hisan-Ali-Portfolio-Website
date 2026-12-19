@@ -260,7 +260,8 @@ function paint(){
  refreshMotion();updateEdgePanel()
  const [w,h]=renderSize(outputSize||+$('#previewSize').value,doc.portrait)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- ctx.fillStyle='#090a0c';ctx.fillRect(0,0,w,h)
+ if(renderAlpha)ctx.clearRect(0,0,w,h)
+ else {ctx.fillStyle='#090a0c';ctx.fillRect(0,0,w,h)}
  const c=activeShot(),a=assets.get(c?.file)
  if(mode==='multicam'){
   const active=samples.indexOf(c?.file)
@@ -475,7 +476,9 @@ function srtData(){
 }
 function popup(name,body){dialog.innerHTML=`<div class="row"><h3>${name}</h3><i class="grow"></i><button data-do="close" title="Close">${icon('x')}</button></div>${body}`;if(!dialog.open)dialog.showModal()}
 const jobs=[]
-let delivering=false, stopJob=null, setupFormat='frame'
+const nativeFormats={mp4:['mp4','H.264 · MP4'],hevc:['mp4','HEVC Main 10 · MP4'],prores:['mov','ProRes 422 HQ · MOV'],alpha:['mov','ProRes 4444 + Alpha · MOV'],dnxhr:['mov','DNxHR HQX · MOV'],mxf:['mxf','DNxHR HQX · MXF']}
+const nativeVideo=k=>Object.hasOwn(nativeFormats,k)
+let delivering=false, stopJob=null, setupFormat=window.studioDesktop?'mp4':'webm'
 const codecs=()=>{
  if(!window.MediaRecorder||!canvas.captureStream)return []
  return ['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
@@ -487,32 +490,44 @@ function showExport(){
  const types=codecs()
  const presets=[['frame','PNG still'],['srt','SubRip captions'],['json','Cinenvo web project'],['fcpxml','Final Cut Pro XML 1.7'],['edl','CMX 86400 EDL'],['otio','OpenTimelineIO']]
  if(types.some(t=>t.includes('webm')))presets.unshift(['webm','WebM video'])
- if(window.studioDesktop)presets.unshift(['mp4','MP4 · H.264 / AAC'])
+ if(window.studioDesktop)presets.unshift(...Object.entries(nativeFormats).map(([key,[,title]])=>[key,title]))
  if(!presets.some(([k])=>k===setupFormat))setupFormat='frame'
  popup('Export',`<div id="delivery">
- <div class="export-grid"><div><div class="proof"><img id="proof" alt="Program frame"></div>
+ <div class="export-grid"><aside id="targetPanel"><strong>Source</strong><p>${esc(projectLabel())}</p><hr><strong>Destinations</strong><div class="targetFile">Media File</div><p>${frameShape().join(' × ')}<br>${doc.rateLabel||30} fps · Progressive<br>${tc(contentLength())}</p></aside>
+ <div class="monitorOut"><strong>Preview</strong><div class="proof"><img id="proof" alt="Program frame"></div>
  <div class="row meta"><span>${esc(projectLabel())}</span><i class="grow"></i><span>${tc(time)}</span></div></div>
- <div class="settings"><label>Filename<input id="fileLabel" value="${esc(projectLabel())}" maxlength="70"></label>
+ <div class="settings"><strong>Settings</strong><label>File Name<input id="fileLabel" value="${esc(projectLabel())}" maxlength="70"></label>
+ <label id="presetRow">Preset<select id="deliveryPreset"><option value="">Custom</option><option value="match">Match Source · High bitrate</option><option value="review">Review · 720p</option><option value="web">Web · 1080p</option><option value="ultra">Ultra HD · HEVC</option><option value="master">Master · ProRes 422 HQ</option><option value="graphics">Graphics · ProRes 4444</option></select></label>
  <label>Format<select id="fileFormat">${presets.map(([k,v])=>'<option value="'+k+'" '+(k===setupFormat?'selected':'')+'>'+v+'</option>').join('')}</select></label>
  <label id="exchangeRate" hidden>Timeline fps<select id="timebase">${Object.keys(exchangeRates).sort((a,b)=>a-b).map(f=>'<option '+(f===(doc.rateLabel||'30')?'selected':'')+'>'+f+'</option>').join('')}</select></label>
  <label id="dimensions">Size<select id="resolution"><option selected value="-1">Match sequence</option><option value="720">HD · 720p</option><option value="1080">Full HD · 1080p</option><option value="2160">Ultra HD · 4K</option></select></label>
  <label id="engine">Encoder<select id="acceleration"><option value="auto">Auto · hardware first</option><option value="cpu">Software · x264</option></select></label>
- <label id="rate">Quality<select id="bitrate"><option value="50">50 Mbps</option><option value="25">25 Mbps</option><option selected value="12">High · 12 Mbps</option><option value="6">Standard · 6 Mbps</option><option value="3">Draft · 3 Mbps</option></select></label>
- <p id="summary"></p><button class="mini" id="addJob">Add to queue</button></div></div>
+ <label id="rate">Quality<select id="bitrate"><option value="200">200 Mbps</option><option value="120">120 Mbps</option><option value="80">80 Mbps</option><option value="50">50 Mbps</option><option value="25">25 Mbps</option><option selected value="12">High · 12 Mbps</option><option value="6">Standard · 6 Mbps</option><option value="3">Draft · 3 Mbps</option></select></label>
+ <p id="summary"></p><p id="estimate"></p><button class="mini" id="addJob">Add to queue</button></div></div>
  <div class="row qhead"><b>Render queue</b><i class="grow"></i><button class="primary" id="go">Start queue</button></div>
- <div id="jobs"></div><div class="meta">Jobs stay in this tab until you reload. WebM records in real time in supported browsers. Use Studio desktop for MP4 export.</div>
+ <div id="jobs"></div><div class="meta">Jobs stay in this tab until you reload. WebM records in real time in supported browsers. Cinenvo desktop also supports MP4, MOV and MXF.</div>
  </div>`)
  const modeBefore=mode,guideBefore=guides
  mode='proof';guides=false
  try{paint();$('#proof').src=canvas.toDataURL('image/jpeg',.87)}finally{mode=modeBefore;guides=guideBefore;paint()}
- function info(){
+ $('#presetRow').hidden=!window.studioDesktop
+ $('#deliveryPreset').onchange=e=>{
+  const presets={match:['mp4',-1,frameShape().reduce((a,b)=>a*b)>2073600?80:25],review:['mp4',720,6],web:['mp4',1080,12],ultra:['hevc',2160,50],master:['prores',-1,50],graphics:['alpha',-1,50]}
+  const selected=presets[e.target.value]
+  if(!selected)return
+  ;[$('#fileFormat').value,$('#resolution').value,$('#bitrate').value]=selected
+  info()
+ }
+ function info(e){
+ if(e)$('#deliveryPreset').value=''
+ $('#estimate').textContent=''
  setupFormat=$('#fileFormat').value
- const video=['webm','mp4'].includes(setupFormat)
- const adjustable=['frame','mp4'].includes(setupFormat)
+ const video=setupFormat==='webm'||nativeVideo(setupFormat)
+ const adjustable=setupFormat==='frame'||nativeVideo(setupFormat)
  $('#dimensions').hidden=!adjustable
  $('#engine').hidden=setupFormat!=='mp4'
  const size=renderSize(adjustable?+$('#resolution').value:720,doc.portrait).join(' × ')
- $('#rate').hidden=!video
+ $('#rate').hidden=!['mp4','hevc','webm'].includes(setupFormat)
  $('#exchangeRate').hidden=!['otio','fcpxml'].includes(setupFormat)
  if(['edl','fcpxml','otio'].includes(setupFormat)){
   try{
@@ -522,13 +537,24 @@ function showExport(){
   }catch(e){$('#summary').textContent=e.message;$('#addJob').disabled=true}
   return
  }
- $('#summary').textContent=video?size+' · '+(doc.rateLabel||30)+' fps · '+tc(setupFormat==='mp4'?Math.ceil(contentLength()*seqFPS()-1e-7)/seqFPS():duration())+(muted?' · Muted':' · Stereo'):setupFormat==='frame'?size+' · Current frame':setupFormat==='srt'?doc.sub.length+' caption cues':'Edit settings and media filenames'
- $('#addJob').disabled=setupFormat==='srt'&&!doc.sub.length
+ $('#summary').textContent=video?size+' · '+(doc.rateLabel||30)+' fps · '+tc(nativeVideo(setupFormat)?Math.ceil(contentLength()*seqFPS()-1e-7)/seqFPS():duration())+(muted?' · Muted':' · Stereo'):setupFormat==='frame'?size+' · Current frame':setupFormat==='srt'?doc.sub.length+' caption cues':'Edit settings and media filenames'
+ const [w,h]=renderSize(+$('#resolution').value,doc.portrait)
+ const problem=video&&!contentLength()?'Add a clip before exporting.':
+  ['dnxhr','mxf'].includes(setupFormat)&&(w<256||h<120)?'DNxHR requires at least 256 × 120.':
+  setupFormat==='mxf'&&![24,25,30,50,60].includes(Math.round(seqFPS()))?'Choose MOV for this frame rate.':''
+ if(problem)$('#summary').textContent=problem
+ else if(nativeVideo(setupFormat))$('#summary').textContent+=['mp4','hevc'].includes(setupFormat)?' · AAC 256 kbps':' · PCM 24-bit'
+ if(!problem&&video){
+  const mb=contentLength()*(+$('#bitrate').value+.256)/8
+  $('#estimate').textContent=$('#rate').hidden?(setupFormat==='alpha'?'Transparent background where the sequence has no picture.':'Intraframe master · 10-bit 4:2:2'):'Estimated size · '+(mb>=1000?(mb/1000).toFixed(2)+' GB':mb.toFixed(1)+' MB')
  }
- $('#resolution').onchange=()=>{$('#bitrate').value=+$('#resolution').value===2160?'50':'12';info()};$('#timebase').onchange=info;$('#fileFormat').onchange=info;info()
+ $('#addJob').disabled=!!problem||setupFormat==='srt'&&!doc.sub.length
+ }
+ $('#bitrate').onchange=info;$('#acceleration').onchange=info
+ $('#resolution').onchange=e=>{$('#bitrate').value=+$('#resolution').value===2160?'50':'12';info(e)};$('#timebase').onchange=info;$('#fileFormat').onchange=info;info()
  $('#addJob').onclick=()=>{
  const name=$('#fileLabel').value.trim().replace(/[^\p{L}\d _.()-]/gu,'-')||projectLabel()
- const ext=setupFormat==='frame'?'png':setupFormat==='json'?'web.json':setupFormat
+ const ext=setupFormat==='frame'?'png':setupFormat==='json'?'web.json':nativeFormats[setupFormat]?.[0]||setupFormat
  const rate=+$('#bitrate').value
  let filename=name+'.'+ext,i=2
  while(jobs.some(j=>j.filename===filename))filename=name+' ('+(i++)+').'+ext
@@ -560,14 +586,14 @@ async function runQueue(){
  try{
  for(const j of jobs.filter(x=>x.state==='Waiting')){
  let cancelled=false
- outputSize=['frame','mp4'].includes(j.kind)?j.size:720
+ outputSize=(j.kind==='frame'||nativeVideo(j.kind))?j.size:720
  doc=JSON.parse(j.project);mode='proof';lane='video';idx=0;muted=j.muted;guides=false
  popup('Rendering',`<p>${esc(j.filename)}</p><progress max="1" value="0"></progress><button class="mini" id="cancel">Cancel and hold queue</button>`)
  stopJob=()=>{cancelled=true;stop()};$('#cancel').onclick=stopJob
  try{
  await prepareOverlays(doc)
  if(usesPerson(doc))await preparePerson()
- if(j.kind==='mp4')await exportFrames(j,()=>cancelled)
+ if(nativeVideo(j.kind))await exportFrames(j,()=>cancelled)
  else if(['edl','fcpxml','otio'].includes(j.kind)){
   const x=handoff(doc,j.kind,j.filename.slice(0,-j.kind.length-1),j.timebase)
   j.blob=new Blob([x.output],{type:'application/octet-stream'})

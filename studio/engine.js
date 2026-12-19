@@ -5,18 +5,21 @@ function renderSize(p,vertical){
  const long=Math.round(short*Math.max(w,h)/Math.min(w,h)/2)*2
  return vertical?[short,long]:[long,short]
 }
-let outputSize=0
-async function mixOffline(frames,cancelled,preCeiling=false){
- const samples=Math.round(frames*48000/seqFPS()),pcm=new Float32Array(samples*2)
- if(muted)return pcm
- const context=new OfflineAudioContext(2,samples,48000),cache=new Map(),rows=[]
+let outputSize=0,renderAlpha=false
+async function mixOffline(frames,cancelled,preCeiling=false,first=0,length=Math.round(frames*48000/seqFPS()),cache=new Map()){
+ const warm=Math.min(first,48000),origin=(first-warm)/48000,until=(first+length)/48000
+ const samples=length+warm,pcm=new Float32Array(samples*2)
+ if(muted)return pcm.subarray(warm*2)
+ const context=new OfflineAudioContext(2,samples,48000),rows=[]
  const graph=makeConsole(context,[context.destination],false,preCeiling)
  const plan=audioPlan()
- for(const event of plan.sounds)soundCue(context,graph,event,event.start)
+ for(const event of plan.sounds)if(event.start<until&&event.end>origin)soundCue(context,graph,event,Math.max(0,event.start-origin),Math.max(0,origin-event.start))
  for(const lane of soundRows())if(audible(lane)&&audible(strip(lane).route))for(const clip of plan.rows[lane]){
   if(cancelled())throw Error('Cancelled')
+  if(clip.end<=origin||clip.start>=until)continue
   const a=assets.get(clip.file)
   if(!cache.has(a)){
+   if(cache.size>=4)cache.delete(cache.keys().next().value)
    const data=a.original?await a.original.arrayBuffer():await (await fetch(a.audio.src)).arrayBuffer()
    cache.set(a,await context.decodeAudioData(data))
   }
@@ -32,19 +35,21 @@ async function mixOffline(frames,cancelled,preCeiling=false){
   const comp=link(context.createDynamicsCompressor())
   comp.threshold.value=m.threshold;comp.ratio.value=m.ratio;comp.knee.value=6;comp.attack.value=.005;comp.release.value=.18
   for(const f of [clip.inFade,clip.outFade]){
-   if(!f)continue
+   if(!f||f.end<=origin||f.start>=until)continue
    const param=link(context.createGain()).gain
-   const curve=Float32Array.from({length:129},(_,i)=>overlapGain(f===clip.inFade?{inFade:f}:{outFade:f},f.start+(f.end-f.start)*i/128))
+   const begin=Math.max(origin,f.start)
+   const curve=Float32Array.from({length:129},(_,i)=>overlapGain(f===clip.inFade?{inFade:f}:{outFade:f},begin+(f.end-begin)*i/128))
    param.value=curve[0]
-   param.setValueCurveAtTime(curve,f.start,f.end-f.start)
+   param.setValueCurveAtTime(curve,begin-origin,f.end-begin)
   }
   const envelope=link(context.createGain());envelope.connect(graph.nodes[lane].input)
   rows.push({clip,lane,m,gain:envelope.gain,audio})
-  source.start(clip.start,(clip.offset||0)%audio.duration,clip.end-clip.start)
+  const begin=Math.max(origin,clip.start)
+  source.start(begin-origin,((clip.offset||0)+begin-clip.start)%audio.duration,Math.min(until,clip.end)-begin)
  }
- if(!rows.length&&!plan.sounds.length)return pcm
- for(let f=0;f<frames;f++){
-  const t=f/seqFPS(),live=rows.filter(({clip:c})=>c.start<=t&&c.end>t)
+ if(!rows.length&&!plan.sounds.length)return pcm.subarray(warm*2)
+ for(let f=0;f<Math.ceil(samples*seqFPS()/48000);f++){
+  const t=origin+f/seqFPS(),live=rows.filter(({clip:c})=>c.start<=t&&c.end>t)
   for(const r of live){
    const {clip:c,audio,m}=r
    r.level=fadeGain(c,t,m)*c.level/100
@@ -57,24 +62,34 @@ async function mixOffline(frames,cancelled,preCeiling=false){
    const other=live.find(x=>x.lane===(r.lane==='a'?'b':'a'))
    const duck=other&&other.db+20*Math.log10(other.level||.00001)>=r.m.trigger
    const target=r.level*(r.db<r.m.gate&&r.m.gate>-80?.04:1)*(duck?10**(-r.m.duck/20):1)
-   r.gain.linearRampToValueAtTime(target,t)
+   r.gain.linearRampToValueAtTime(target,t-origin)
   }
  }
  const audio=await context.startRendering(),l=audio.getChannelData(0),r=audio.getChannelData(1)
  for(let i=0;i<samples;i++){pcm[i*2]=l[i];pcm[i*2+1]=r[i]}
- return pcm
+ return pcm.subarray(warm*2)
 }
 async function exportFrames(job,cancelled){
  const frames=Math.ceil(contentLength()*seqFPS()-1e-7)
  if(!frames)throw Error('Add a clip before exporting.')
- if(frames>600*seqFPS()+1)throw Error('MP4 supports up to 10 minutes per export. Choose WebM for longer edits.')
+ if(contentLength()>86400)throw Error('Sequence exceeds 24 hours.')
  const [width,height]=renderSize(job.size,doc.portrait)
  const api=window.studioDesktop
- const codec=await api.start({fps:doc.rateLabel||"30",width,height,frames,rate:job.rate,auto:job.auto,name:job.filename.slice(0,-4)})
+ const codec=await api.start({kind:job.kind,fps:doc.rateLabel||"30",width,height,frames,rate:job.rate,auto:job.auto,name:job.filename.slice(0,-4)})
  if(!codec)throw Error('Save cancelled')
  try{
   $('#modal p').textContent=job.filename+' · '+codec+' · Mixing audio'
-  const pcm=await mixOffline(frames,cancelled),interpolate=flowDecoder()
+  const total=Math.round(frames*48000/seqFPS()),block=48000*30,cache=new Map()
+  for(let start=0;start<total;start+=block){
+   if(cancelled())throw Error('Cancelled')
+   const count=Math.min(block,total-start)
+   const pcm=await mixOffline(frames,cancelled,false,start,count,cache)
+   await api.audioBlock(pcm.slice())
+   $('progress').value=(start+count)/total
+  }
+  cache.clear()
+  renderAlpha=job.kind==='alpha'
+  const interpolate=flowDecoder()
   // Overlap one immutable frame write with the next seek and interpolation.
   let pending=Promise.resolve(),writeError
   for(let f=0;f<frames;f++){
@@ -118,8 +133,8 @@ async function exportFrames(job,cancelled){
   if(writeError)throw writeError
   if(cancelled())throw Error('Cancelled')
   $('#cancel').disabled=true
-  const saved=await api.finish(pcm)
+  const saved=await api.finish()
   job.summary=width+' × '+height+' · '+codec+' · '+saved
   job.saved=true
- }finally{await api.cancel()}
+ }finally{renderAlpha=false;await api.cancel()}
 }
