@@ -24,6 +24,9 @@ const shot = async (name) => { if (shotDir) await page.screenshot({ path: `${sho
 const start = async () => {
   await page.goto(url);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
+  // On the public site a cookie notice sits over the bottom of the screen until it is answered.
+  const essential = page.getByRole('button', { name: 'Essential only', exact: true });
+  if (await essential.isVisible()) await essential.click();
   await page.click('.boot-play');
   await page.waitForTimeout(400);
 };
