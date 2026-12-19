@@ -24,6 +24,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.match(await p.innerText('#modal output'),/numbers/);
  await p.fill('#modal [name=range]','1–2,2');await p.fill('#modal [name=bleed]','0');await p.uncheck('#modal [name=marks]');
  await p.click('#modal button[value=pdf]');await p.waitForFunction(()=>window.printReady);
+ await p.emulateMedia({media:"print"});
+ assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(255, 255, 255)");
  const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});
  if(process.env.PROOF)require("fs").writeFileSync(process.env.PROOF,pdf);
  const boxes=Array.from(pdf.toString('latin1').matchAll(/\/MediaBox\s*\[([^\]]+)\]/g),m=>m[1].split(/\s+/).map(Number));

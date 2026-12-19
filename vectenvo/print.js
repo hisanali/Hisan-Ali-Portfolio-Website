@@ -52,7 +52,7 @@ async function printStudioOutput(boards,mm,marks,save) {
     window.removeEventListener('afterprint',cleanup);
   }
   try {
-    let css = 'html,body{margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;display:block!important}body>*{display:none!important}#printSheets{display:block!important}#printSheets img{display:block;max-width:none;break-after:page;print-color-adjust:exact}#printSheets img:last-child{break-after:auto}';
+    let css = 'html,body{background:white!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;display:block!important}body>*{display:none!important}#printSheets{display:block!important}#printSheets img{display:block;max-width:none;break-after:page;print-color-adjust:exact}#printSheets img:last-child{break-after:auto}';
     for (const [i,{w,h,source}] of pages.entries()) {
       const image = new Image();
       image.src = URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
