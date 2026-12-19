@@ -3,4 +3,4 @@
 
 export const VERSION = '0.28';
 export const BUILD = 111;
-export const RELEASED = '18 December 2026';
+export const RELEASED = '19 December 2026';
