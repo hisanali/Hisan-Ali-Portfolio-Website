@@ -1549,3 +1549,9 @@ body:has(.canvasGradient) #context{visibility:hidden}
 .effectSwitches{grid-column:1/-1;border-top:1px solid #555;padding-top:8px}
 #body .lookRow button{min-width:24px;padding:0 5px}
 @media(max-width:520px){.lookStudio .brushShelf select{flex-basis:100%}.lookRow span{display:none}.lookRow{gap:4px}}
+.storyTools{display:grid;gap:6px;border-top:1px solid #555;padding-top:8px}
+.storyTools [hidden]{display:none}
+.storyFind{display:grid;gap:6px;background:#343434;padding:8px;border-radius:4px}
+#body .storyFind input[type=text]{flex:1;min-width:80px;width:0}
+.storyTools label{display:flex;align-items:center;gap:4px}
+.storyTools small{font-variant-numeric:tabular-nums}
