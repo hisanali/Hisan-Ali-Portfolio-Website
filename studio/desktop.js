@@ -1,19 +1,27 @@
-let saving=null
+let saving=null,pendingSave=null
 window.studioDesktop?.onSave(state=>{
- if(state==='completed'&&saving===JSON.stringify(doc))dirty=false
+ if(state==='completed'&&pendingSave){
+  const {file,kind,name}=pendingSave
+  rememberProject(file,kind!=='copy')
+  if(kind==='as')setProjectName(name)
+  if(kind!=='copy'&&saving===JSON.stringify(doc))dirty=false
+ }
+ pendingSave=null
  saving=null
  toast(state==='completed'?'Portable project saved.':'Project was not saved.')
 })
-async function savePortable(label=projectLabel(),kind="save"){
+async function savePortable(label=projectLabel(),kind="save",used=null){
  if(saving||opening)return toast('Finish the current save first.')
  try{
   stop()
+  if([...assets.values()].some(a=>a.offline))return toast('Link offline media before saving a portable project.')
   const copy=structuredClone(doc),files=new Map()
-  for(const [name,a] of assets)if(a.local)files.set(name,{file:a.original,kind:a.v?'video':'audio'})
+  for(const [name,a] of assets)if(a.local&&!a.offline&&(!used||used.has(name)))files.set(name,{file:a.original,kind:a.v?'video':'audio'})
   toast('Preparing portable project…')
   saving=JSON.stringify(copy)
   const name=label.replace(/[\\/:*?"<>|]/g,'-')
   const blob=await Portable.pack(copy,files)
+  if(window.studioDesktop)pendingSave={file:new File([blob],name+'.studioport'),kind,name}
   download(blob,name+'.studioport')
   if(!window.studioDesktop){
    const saved=new File([blob],name+'.studioport')
@@ -114,7 +122,7 @@ async function loadProject(file){
   refreshAngles();loadSource(selectedAsset)
   setProjectName(file.name.replace(/\.(studioport|web\.json|json)$/i,''))
   undo=[];redo=[];dirty=false;jobs.length=0
-  draw();showEditor();rememberProject(file,true);toast('Project opened')
+  draw();showEditor();projects.reset();rememberProject(file,true);toast('Project opened')
  }catch(e){
   ;({doc,time,lane,idx,mode,selectedAsset}=previous)
   for(const name of [...assets.keys()])if(!oldNames.has(name))releaseAsset(name)

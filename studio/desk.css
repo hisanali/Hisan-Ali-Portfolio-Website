@@ -472,3 +472,5 @@ button[data-direction="forward"]:not(:empty)::after{margin-left:4px}
 #cmdList hr{border:0;border-top:1px solid #444;margin:4px 6px}
 #ruler .cuePin{position:absolute;top:0;height:11px;min-width:9px;background:#63e9ac;z-index:4;clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%);cursor:pointer}
 @media(pointer:coarse){#commands button,#cmdList button{height:38px}#cmdList{max-height:calc(100dvh - 50px)}}
+#projectRows{max-height:50vh;overflow:auto;margin:10px 0}
+#projectRows button{width:100%;justify-content:flex-start;margin:3px 0;overflow-wrap:anywhere;height:auto;min-height:32px}

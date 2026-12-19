@@ -50,8 +50,8 @@ window.drawSequenceMarkers=len=>{
   const here=marks.find(m=>Math.abs(m.start-time)<.0167)
   const prev=marks.filter(m=>m.start<time-.0167).pop(),next=marks.find(m=>m.start>time+.0167)
   const key=/Mac/.test(navigator.platform)?'⌘':'Ctrl+'
-  return {
-   File:[['New Project…',()=>window.open(location.href.split('#')[0]+'#new','_blank','noopener')],['Open Project…','load',key+'O'],['Open Recent · this tab',()=>render(sessionFiles.map(f=>[f.name,()=>loadProject(f)])), '',!sessionFiles.length],['Close Project',()=>$('#homeProject').click()],null,
+  return projects.extra({
+   File:[['New Project…',()=>window.studioDesktop?window.studioDesktop.newProject():window.open(location.href.split('#')[0]+'#new','_blank','noopener')],['Open Project…','load',key+'O'],['Open Recent · this tab',()=>render(sessionFiles.map(f=>[f.name,()=>loadProject(f)])), '',!sessionFiles.length],['Close Project',()=>$('#homeProject').click()],null,
    ['Save','save',key+'S'],['Save As…',()=>saveNamed(false),key+'Shift+S'],['Save a Copy…',()=>saveNamed(true)],['Revert',()=>loadProject(lastDocument),'',!lastDocument],null,
    ['Import Media…','import',key+'I'],['Import Captions…','readsrt'],['Export…','export',key+'M']],
    Edit:[['Undo','undo',key+'Z',!undo.length],['Redo','redo',key+'Shift+Z',!redo.length],null,['Delete','delete','',!free],['Ripple Delete','ripple','',!free||!isVideo(lane)]],
@@ -63,17 +63,31 @@ window.drawSequenceMarkers=len=>{
    View:[['Zoom In',()=>zoomSequence(zoom+.5)],['Zoom Out',()=>zoomSequence(zoom-.5)],['Safe Guides','guides'],['Maximize Preview','full']],
    Window:modes.map(m=>[m,m.toLowerCase()]),
    Help:[['Keyboard Shortcuts…','help']]
-  }
+  },render)
  }
+ window.studioDesktop?.onCommand((group,label)=>{
+  if(busy()||dialog.open)return
+  if(!$('#welcome').hidden){
+   if(label==='Open Project…')$('#startOpen').click()
+   return
+  }
+  const row=groups()[group]?.find(r=>r&&r[0]===label)
+  if(!row||row[3])return toast('Command unavailable for this selection.')
+  if(row[4]||label.startsWith('Open Recent')){
+   const b=[...bar.children].find(b=>b.textContent===group)
+   b.click()
+  }
+  if(typeof row[1]==='string')action(row[1]);else row[1]()
+ })
  let anchor
  function render(rows){
   menu.replaceChildren()
   for(const row of rows){
    if(!row){menu.append(document.createElement('hr'));continue}
-   const [label,run,shortcut,disabled]=row,b=document.createElement('button')
+   const [label,run,shortcut,disabled,submenu]=row,b=document.createElement('button')
    b.textContent=label;b.title=label;b.disabled=!!disabled;b.setAttribute('role','menuitem')
    if(shortcut){const k=document.createElement('small');k.textContent=shortcut;b.append(k)}
-   b.onclick=()=>{if(label!=='Open Recent · this tab')menu.hidePopover();if(!busy())typeof run==='string'?action(run):run()}
+   b.onclick=()=>{if(!submenu&&label!=='Open Recent · this tab')menu.hidePopover();if(!busy())typeof run==='string'?action(run):run()}
    menu.append(b)
   }
  }

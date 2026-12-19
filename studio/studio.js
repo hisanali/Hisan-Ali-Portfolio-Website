@@ -479,6 +479,7 @@ const codecs=()=>{
  .filter(t=>MediaRecorder.isTypeSupported(t))
 }
 function showExport(){
+ if([...assets.values()].some(a=>a.offline))return toast('Link offline media before exporting.')
  stop()
  const types=codecs()
  const presets=[['frame','PNG still'],['srt','SubRip captions'],['json','Cinenvo web project'],['fcpxml','Final Cut Pro XML 1.7'],['edl','CMX 3600 EDL'],['otio','OpenTimelineIO']]
@@ -691,7 +692,7 @@ function action(d,data={}){
  stop();mark();doc={upper:[],video:[],a:[],b:[],title:[],sub:[],off:{},locked:{},portrait:false}
  lane='video';idx=0;seek(0);setProjectName('Untitled');return switchMode('edit')
  case 'save':return savePortable()
- case 'help':return popup('Cinenvo','<p>Shift-drag one panel header onto another to group tabs. The left V1/A1 buttons assign source destinations. Track names target cuts and navigation. Shift-click to target one track. Use Ctrl/Command+K to cut targeted tracks or add Shift for all unlocked tracks. Up/Down jumps between targeted edits. Sync ripples unlocked tracks together. Layers applies timed picture adjustments. Nest sequence combines adjacent unlinked video shots. Right-click a track header for more controls.</p><p>V selects clips. C activates Razor. Drag either edge to trim. S toggles snapping. Hold Shift to bypass it. Use I and O in Source to mark a range.</p><p>Select a Project video, then press comma to insert or period to overwrite at the playhead. The dropdown controls Project drops. Shift Delete closes the selected video gap. Link moves an entire soundtrack with a shot.</p><p>Use + on the tool rail to add tracks. Drag video to free space on another track. Higher video tracks cover lower ones. B ripples, N rolls, Y slips and U slides. Press V to return to selection. Toggle the eye to reveal V1. Project drops insert on the targeted video row.</p><p>In Multicam press 1–4 or tap a camera to change V1 up to the next cut. The four sample views loop on the sequence clock. Audio continues independently. Space plays or pauses. Use left and right for frame steps, Ctrl/Command+K to split, and ⌘Z to undo. Double-click media to append, or drag it to the timeline.</p><p>Editing stays in this tab. Web projects store edits and filenames. Import local videos again before reopening. The Mac version uses a different project format.</p>')
+ case 'help':return popup('Cinenvo','<p>Shift-drag one panel header onto another to group tabs. The left V1/A1 buttons assign source destinations. Track names target cuts and navigation. Shift-click to target one track. Use Ctrl/Command+K to cut targeted tracks or add Shift for all unlocked tracks. Up/Down jumps between targeted edits. Sync ripples unlocked tracks together. Layers applies timed picture adjustments. Nest sequence combines adjacent unlinked video shots. Right-click a track header for more controls.</p><p>V selects clips. C activates Razor. Drag either edge to trim. S toggles snapping. Hold Shift to bypass it. Use I and O in Source to mark a range.</p><p>Select a Project video, then press comma to insert or period to overwrite at the playhead. The dropdown controls Project drops. Shift Delete closes the selected video gap. Link moves an entire soundtrack with a shot.</p><p>Use + on the tool rail to add tracks. Drag video to free space on another track. Higher video tracks cover lower ones. B ripples, N rolls, Y slips and U slides. Press V to return to selection. Toggle the eye to reveal V1. Project drops insert on the targeted video row.</p><p>In Multicam press 1–4 or tap a camera to change V1 up to the next cut. The four sample views loop on the sequence clock. Audio continues independently. Space plays or pauses. Use left and right for frame steps, Ctrl/Command+K to split, and ⌘Z to undo. Double-click media to append, or drag it to the timeline.</p><p>Editing stays in this tab. Web projects store edits and filenames. When opening a web project, select the original media if prompted. Portable projects include imported files. Press M to add a sequence marker.</p>')
  case 'export':return showExport()
  case 'close':return dialog.close()
  }
@@ -961,12 +962,12 @@ document.onkeydown=e=>{
 $('#files').onchange=async e=>{
  for(const f of e.target.files){
  if(/^Voice-[0-9]+[.]webm$/i.test(f.name)||f.type.startsWith('audio/')||/\.(wav|mp3|m4a|aac|flac|ogg|aiff)$/i.test(f.name)){
-  try{await importSound(f);dirty=true}catch(err){toast(err.message)}
+  try{await importSound(f);projects.remember(f);dirty=true}catch(err){toast(err.message)}
   continue
  }
  try{
  if(assets.has(f.name))throw Error('This filename is already in Project.')
- await readVideo(f)
+ await readVideo(f);projects.remember(f)
  selectedAsset=f.name;loadSource(f.name);refreshAngles();place(f.name)
  }catch(e){toast(e.message)}
  }
