@@ -754,6 +754,7 @@ function rulers() {
 }
 let space = false;
 const exportsList = [
+  ['Save AI via Illustrator…',illustratorExport],
   ['Print / Save as PDF…', printStudio],
   ['SVG  ·  Active artboard', click('save')],
   ['PNG  ·  Active artboard', click('png')],
@@ -1277,3 +1278,40 @@ function railIcon(){
 }
 new MutationObserver(railIcon).observe(page,{attributes:true,attributeFilter:['class']});
 railIcon();
+
+function illustratorExport(){
+ const form=document.createElement('div'),info=document.createElement('p');
+ info.textContent='Requires desktop Adobe Illustrator. Download the script for the current artboard, then run it in Illustrator using File → Scripts → Other Script. Choose where to save the AI file. SVG conversion may change text or effects. Keep your original.';
+ form.append(info,btn('Download Illustrator script',()=>{
+  // Only hex digits from artwork enter the executable script.
+  const data=new TextEncoder().encode(serializeScene(board(),true)),chunks=[];
+  for(let i=0;i<data.length;i+=4096)chunks.push(Array.from(data.subarray(i,i+4096),b=>b.toString(16).padStart(2,'0')).join(''));
+  const script=`#target illustrator
+(function(){
+ var dest=File.saveDialog("Save Illustrator artwork as .ai");
+ if(!dest)return;
+ if(!/\\.ai$/i.test(dest.name)){
+  dest=new File(dest.fsName+".ai");
+  if(dest.exists&&!confirm("Replace existing AI file?"))return;
+ }
+ var f=new File(Folder.temp.fsName+"/Vectenvo-"+new Date().getTime()+".svg");
+ if(f.exists||!f.open("w"))throw Error("Cannot create temporary SVG");
+ var doc;
+ try{
+  f.encoding="BINARY";
+  var parts=${JSON.stringify(chunks)};
+  for(var i=0;i<parts.length;i++){
+   var s=parts[i],out="";
+   for(var j=0;j<s.length;j+=2)out+=String.fromCharCode(parseInt(s.substr(j,2),16));
+   if(!f.write(out))throw Error("Cannot write temporary SVG");
+  }
+  f.close();doc=app.open(f);
+  var opts=new IllustratorSaveOptions();opts.pdfCompatible=true;
+  doc.saveAs(dest,opts);
+ }finally{if(f.opened)f.close();if(doc)doc.close(SaveOptions.DONOTSAVECHANGES);f.remove()}
+})();`;
+  const url=URL.createObjectURL(new Blob([script],{type:'text/plain'}));
+  download(url,'jsx');setTimeout(()=>URL.revokeObjectURL(url),5000);modal.close();
+ }));
+ dialog('Save AI via Illustrator',form);
+}

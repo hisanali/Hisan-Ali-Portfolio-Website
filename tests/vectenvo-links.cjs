@@ -29,6 +29,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.click('#undo');assert.deepEqual(await size(),[440,360]);
  await p.click('#redo');assert.deepEqual(await size(),[360,360]);
  await p.evaluate(()=>{showPanel('links');window.showOpenFilePicker=undefined});
+ await p.evaluate(()=>{window.showSaveFilePicker=async()=>({
+  createWritable:async()=>({write:async bytes=>window.original=bytes,close:async()=>{}}),
+  getFile:async()=>new File([window.original],'original.png',{type:'image/png'})
+ })});
+ await p.locator('#links').getByText('Unembed…').click();
+ await p.locator('#links').getByText('original.png').waitFor();
+ assert.equal(await p.evaluate(()=>btoa(String.fromCharCode(...window.original))),png);
+ assert.deepEqual(await size(),[360,360]);
+ await p.click('#undo');await p.locator('#links').getByText('Unembed…').waitFor();
  const chooser=p.waitForEvent('filechooser');
  await p.locator('#links').getByText('Relink…').click();
  await (await chooser).setFiles({name:'second.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
@@ -46,13 +55,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.locator('#links').getByText('Relink…').click();
  await p.locator('#links').getByText('Update',{exact:true}).waitFor();
  await p.evaluate(async()=>{
-  const handle=[...imageHandles.values()][0],stream=await handle.createWritable();
+  const handle=imageHandles.get(svg.querySelector('image').dataset.linked),stream=await handle.createWritable();
   const c=document.createElement('canvas');c.width=200;c.height=120;
   await stream.write(await new Promise(resolve=>c.toBlob(resolve)));await stream.close();renderLinks();
  });
  await p.locator('#links').getByText('Modified · Update available').waitFor();
  await p.locator('#links').getByText('Update',{exact:true}).click();
- await p.waitForFunction(()=>imageHandles.size>=2);
+ await p.waitForFunction(()=>svg.querySelector('image').dataset.pixels==='200 × 120');
  assert.equal(await p.evaluate(()=>svg.querySelector('image').dataset.pixels),'200 × 120');
  assert.deepEqual(await size(),[440,360]);
  assert.deepEqual(errors,[]);console.log('Crop, export privacy, undo, redo, fallback relink, embed, reopen and file handle update passed');

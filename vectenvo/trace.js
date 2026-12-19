@@ -18,6 +18,8 @@ async function openTrace(){
   'High fidelity':['Color',32,720,4,75,false],
   'Limited palette':['Color',4,320,24,45,false],
   'Grayscale':['Grayscale',12,480,8,55,false],
+  'Low fidelity':['Color',8,320,32,82,false],
+  'Silhouette':['Black & White',2,640,12,76,false,200],
   'Line art':['Black & White',2,640,3,70,false],
   'Pixel art':['Color',32,320,1,0,false]
  };
@@ -36,8 +38,8 @@ async function openTrace(){
  auto=field('Auto threshold'),threshold=field('Threshold',null,1,254);
  auto.checked=true;threshold.value=128;
  preset.oninput=()=>{
-  const [m,l,r,n,s,i]=presets[preset.value];
-  mode.value=m;levels.value=l;resolution.value=r;noise.value=n;smooth.value=s;white.checked=i;auto.checked=true;queue();
+  const [m,l,r,n,s,i,cut]=presets[preset.value];
+  mode.value=m;levels.value=l;resolution.value=r;noise.value=n;smooth.value=s;white.checked=i;auto.checked=!cut;threshold.value=cut||128;queue();
  };
  function render(){
   preview.replaceChildren();

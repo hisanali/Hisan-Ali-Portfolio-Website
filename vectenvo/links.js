@@ -143,7 +143,7 @@ function renderLinks(){
    if(linked){
     if(imageHandles.has(linked))buttons.append(btn('Update',()=>chooseLinked(n,true)));
     buttons.append(btn('Embed',()=>{const before=snapshot();delete n.dataset.linked;remember(before)}));
-   }else buttons.append(btn('Replace…',()=>pickImage(n,false)));
+   }else if(!n.dataset.pdfMesh)buttons.append(btn('Replace…',()=>pickImage(n,false)),btn('Unembed…',()=>unembedImage(n)));
   }
   row.append(b,note,buttons);panel.append(row);
  }
@@ -151,3 +151,28 @@ function renderLinks(){
 }
 
 window.addEventListener('focus',()=>{if(svg&&!$('links').hidden)renderLinks()});
+
+async function unembedImage(n){
+ const doc=svg,source=n.dataset.original||n.href.baseVal;
+ if(layerBlocked(n)||n.dataset.linked||n.dataset.pdfMesh)return;
+ try{
+  const mime=/^data:(image\/(?:png|jpeg|webp));base64,/i.exec(source)?.[1].toLowerCase();
+  if(!mime)throw Error('Only embedded PNG, JPEG and WebP originals can be extracted.');
+  const ext=mime==='image/jpeg'?'jpg':mime.slice(6);
+  const name=(n.dataset.fileName||'Image').replace(/\.[^.]+$/,'').replace(/[\\/:]/g,'_')+'.'+ext;
+  if(!window.showSaveFilePicker){
+   const a=document.createElement('a');a.download=name;a.href=source;a.click();
+   $('hint').textContent='Original downloaded. Choose Relink to connect the saved file.';return;
+  }
+  const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Original image',accept:{[mime]:['.'+ext]}}]});
+  const bytes=Uint8Array.from(atob(source.slice(source.indexOf(',')+1)),c=>c.charCodeAt(0));
+  const stream=await handle.createWritable();
+  try{await stream.write(bytes);await stream.close()}catch(e){await stream.abort().catch(()=>{});throw e}
+  const file=await handle.getFile();
+  if(doc!==svg||!svg.contains(n)||layerBlocked(n)||n.dataset.linked||source!==(n.dataset.original||n.href.baseVal))return;
+  const before=snapshot();
+  n.dataset.linked=crypto.randomUUID();imageHandles.set(n.dataset.linked,handle);
+  n.dataset.fileName=file.name;n.dataset.modified=file.lastModified;
+  remember(before);renderLinks();
+ }catch(e){imageError(e)}
+}
