@@ -15,6 +15,8 @@ assets = root / 'app/arabic-regions'
 
 def local_link(value):
     url = urlsplit(value)
+    if value == '/blog/local-seo-muscat-businesses/restaurant-checklist.txt':
+        return '/ar' + value
     if url.hostname == 'wa.me' and url.query:
         return urlunsplit((*url[:3], urlencode({'text': 'مرحبًا حسان، أودّ مناقشة مشروع تسويقي.'}), ''))
     if url.scheme or url.netloc or url.path not in routes:
