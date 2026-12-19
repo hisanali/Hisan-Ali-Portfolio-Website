@@ -1,3 +1,4 @@
+import {isBoat,landing} from '../empire-street/src/config/marina.ts';
 import {modelFor} from '../empire-street/src/config/motors.ts';
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
@@ -204,7 +205,7 @@ export class EmpireRoom {
     return this.sql.exec('SELECT location FROM parked_fleet').toArray().map(row=>JSON.parse(row.location));
   }
   releaseParked(car) {
-    if (!car?.bay || atHome(car) || car.bay.endsWith('Demo')) return;
+    if (!car?.bay || (isBoat(car.bay)&&landing(car.x,car.z).distance>3.48) || atHome(car) || car.bay.endsWith('Demo')) return;
     const parked={fuel:car.fuel,dirt:car.dirt,x:car.x,z:car.z,rot:car.rot,bay:car.bay,driving:false};
     this.sql.exec('INSERT OR REPLACE INTO parked_fleet VALUES (?,?)',car.bay,JSON.stringify(parked));
     this.broadcast({type:'parkedFleet',car:parked});
@@ -214,7 +215,7 @@ export class EmpireRoom {
     for (const row of this.sql.exec('SELECT spot FROM car_handoff WHERE until_ms>?', Date.now()))
       used.add(JSON.parse(row.spot).bay);
     for (const car of this.parkedFleet()) used.add(car.bay);
-    return HOUSE_BAYS.find(bay => !used.has(bay) && !bay.endsWith("Visitor") && !modelFor(bay));
+    return HOUSE_BAYS.find(bay => !used.has(bay) && !bay.endsWith("Visitor") && !modelFor(bay) && bay!=='yacht' && bay!=='speedboat');
   }
   fillHouseBays() {
     const sockets = this.sockets();
@@ -244,7 +245,7 @@ export class EmpireRoom {
       const bay=HOUSE_BAYS[-1-m.owner];
       const reject=()=>send(s,{type:'carUnavailable'});
       if (!bay) return reject();
-      if (!publicBay(bay) || modelFor(bay)?.bay===bay) {
+      if (!publicBay(bay) || modelFor(bay)?.bay===bay || bay==='yacht') {
         const {world}=this.sql.exec('SELECT world FROM room WHERE id=1').one();
         if (!world || !JSON.parse(world).home?.built?.[publicBay(bay)?bay:'car']) return reject();
       }
@@ -306,7 +307,7 @@ export class EmpireRoom {
       next = changeSeat(car,a.number,false);
     }
     // Send the actual stop first so all occupants step out where the drive ended.
-    if (next && m.action==='park' && car.bay?.endsWith('Demo')) {
+    if (next && m.action==='park' && (car.bay?.endsWith('Demo') || isBoat(car.bay)&&landing(car.x,car.z).distance>3.48)) {
       this.updateCar(peer,next);
       const home=homeParkingFor(car),body=vehicleBody(home);
       const blocked=[...this.parkedFleet(),...all.map(p=>p.car)].some(other=>
@@ -520,7 +521,7 @@ export class EmpireRoom {
       const driver = online.find(member => member.number === m.driver);
       if (!online.some(member => member.host && member.bikeSeats) || !driver?.bikeSeats || a.car?.driving || driver.car?.driving || online.some(p => riding(p.car,a.number) || riding(p.car,m.driver)) ||
           driver.trainSeat || driver.number === a.number || driver.driver || a.driver || !driver.pose?.cycling ||
-          !a.pose || (a.pose.z < 0 && a.pose.x < 620) || (driver.pose.z < 0 && driver.pose.x < 620) || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
+          !a.pose || a.rest || a.water || driver.water || friendDistance(a.pose, driver.pose) > FRIEND_REACH ||
           online.some(member => member.driver === driver.number || member.driver === a.number)) {
         send(s, { type: 'seatUnavailable' });
         return;
@@ -539,7 +540,7 @@ export class EmpireRoom {
     } else if (m.type === 'pose' && poseOK(m.pose)) {
       const { x, y, z, rot, stride } = m.pose;
       const pose = { x, y, z, rot, stride, ...(m.pose.cycling ? { cycling: true } : {}) };
-      if (a.pose?.cycling && !a.driver && (!pose.cycling || (pose.z < 0 && pose.x < 620) || friendDistance(a.pose, pose) > 6))
+      if (a.pose?.cycling && !a.driver && (!pose.cycling || friendDistance(a.pose, pose) > 6))
         this.releaseSeats(a.number);
       // Transient light state belongs to this connection, separate from the saved position.
       const braking = pose.cycling && !a.driver && m.braking === true || undefined;

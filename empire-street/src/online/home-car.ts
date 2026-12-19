@@ -1,3 +1,4 @@
+import {isBoat,slips} from '../config/marina';
 import {motors,modelFor} from '../config/motors';
 import { HOME } from '../config/home';
 
@@ -28,6 +29,7 @@ export const fleet = {
   gardenVisitor:[70,'car'], bakeryVisitor:[67.8,'car'],
   rivaDemo:[motors[0].x,'car'],veloDemo:[motors[1].x,'car'],
   rivaGT:[motors[0].homeX,'car'],veloRS:[motors[1].homeX,'car'],
+  speedboat:[slips.speedboat.x,'car'],yacht:[slips.yacht.x,'car'],
 } as const;
 type FleetKey = keyof typeof fleet;
 // Negative owner IDs are stable bay indices on the wire. Append new bays at the end.
@@ -35,6 +37,7 @@ export const HOUSE_BAYS = [...START_BAYS,...Object.keys(fleet) as FleetKey[]] as
 export const vehicleKind = (bay?: HomeBay):VehicleKind => fleet[bay as FleetKey]?.[1] ?? 'car';
 export const visitorBay = (bay?:HomeBay) => bay==='gardenVisitor'||bay==='bakeryVisitor';
 export function vehicleBody(c:CarLocation & {bay?:HomeBay}){
+  if(isBoat(c.bay))return {x:c.x,z:c.z,rot:c.rot,width:1.12,length:c.bay==='yacht'?2.56:2.17};
   const kind=vehicleKind(c.bay);
   const [width,length]=kind==='bus'?[1.14,2.73]:kind==='truck'?[1.23,3.45]:
     kind==='pickup'?[1.04,2.33]:kind==='van'?[.97,2.2]:[.92,1.86];
@@ -46,6 +49,7 @@ export const HOME_PARKING: Record<HomeBay, CarLocation> = {
   ...Object.fromEntries(Object.entries(fleet).map(([key,[x,kind]])=>[key,
     modelFor(key)?{x,z:key.endsWith('Demo')?49:98,rot:0}:key==='gardenVisitor'?{x,z:18.9,rot:0}:{x,z:kind==='bus'||kind==='truck'?3.82:3.55,rot:Math.PI/2}
   ])) as Record<FleetKey,CarLocation>,
+  ...slips,
   garage: { x: DRIVE.x, z: (HOME.garage.z0 + HOME.garage.z1) / 2, rot: 0 },
   wheelEast: { x:-62, z:3.58, rot:Math.PI/2 },
   wheelWest: { x:-75, z:3.58, rot:-Math.PI/2 },
@@ -62,8 +66,8 @@ export const nearCar = (a: CarLocation | { x: number; z: number }, b: CarLocatio
 
 export const atHome = (c: HomeCarState) => !c.driving && nearCar(c, c.bay ? HOME_PARKING[c.bay] : DRIVE, 0.5);
 
-export function besideCar(p: { x: number; z: number }, car: CarLocation) {
-  if (!nearCar(p,car)) return false;
+export function besideCar(p: { x: number; z: number }, car: CarLocation & {bay?:HomeBay}) {
+  if (!nearCar(p,car,isBoat(car.bay)?3.65:CAR_REACH)) return false;
   const g = HOME.garage;
   if (car.x < g.x0 || car.x > g.x1 || car.z < g.z0 || car.z > g.z1) return true;
   return p.x > g.x0 && p.x < g.x1 && p.z > g.z0 && p.z < g.z1;

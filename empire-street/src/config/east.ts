@@ -11,6 +11,7 @@ export const eastRoutes=[
   'M640 8.5 V72 Q640 112 665 112',
 ];
 export const eastPlaces={
+  marina:{x:871,z:55,name:'Azure Marina'},
   'motors':{x:747,z:50.3,name:'Aurel Motors'},
   'solstice':{x:746,z:100,name:'Solstice Residences'},
   'willow':{x:811,z:-16,name:'Willow Lake'},

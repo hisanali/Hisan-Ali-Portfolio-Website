@@ -1,3 +1,4 @@
+import {tables} from '../config/marina';
 import type { GardenPaving } from '../gfx/garden-paving';
 import * as THREE from 'three';
 import type { AABB } from './nav';
@@ -34,8 +35,10 @@ for (const bench of [picnicBench, musicBench])
   for (const side of [-1, 1])
     gardenSeats.push({ x: bench.x + side * .41, z: bench.z, rot: Math.PI, label: bench.label });
 
+for(const [x,z] of tables)for(const s of [-1,1])
+  gardenSeats.push({x:x+s*.95,z,rot:-s*Math.PI/2,label:'Dine by the water'});
 export function seatedInGarden(x: number, z: number) {
-  if (z < 21 || z > 40) return;
+  if (z < 21 || (z > 40 && x<866)) return;
   return gardenSeats.find((s) => Math.abs(s.x - x) < 0.035 && Math.abs(s.z - z) < 0.035);
 }
 export function swingAngle(index: number) {

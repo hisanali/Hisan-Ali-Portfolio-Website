@@ -282,8 +282,8 @@ export class Player extends Actor {
 
   capacity(level: number) { return playerCarry(level); }
 
-  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = []) {
-    this.cycling = !this.passenger && this.bikeSelected && (this.z >= 0 || this.x>=620) && !inFlat(this);
+  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = [], riding = false) {
+    this.cycling = !this.passenger && this.bikeSelected && riding;
     if (!this.cycling) {
       this.bikeTurn=0;
       this.brakeHold = 0;

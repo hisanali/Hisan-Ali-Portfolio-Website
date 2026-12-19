@@ -57,6 +57,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     <path d="M478 -51H608" stroke="white" stroke-dasharray="5 3"/>
     ${[-493,-606,811].map(x=>'<ellipse cx="'+x+'" cy="'+(x>0?-46:40)+'" rx="'+(x>0?25:43)+'" ry="20" fill="#59b1c5" stroke="#d3edce" stroke-width="3"/>').join('')}
     ${g.sites.map(s=>'<rect x="'+s.left+'" y="'+(s.south?18:-11)+'" width="'+(s.x1-s.left-1)+'" height="12" fill="#be9980" stroke="#fff3dc"/>').join('')}
+    <rect x="866" y="21" width="44" height="169" fill="#59b8c3"/><path d="M866 57H876" stroke="#c59a71" stroke-width="13"/><circle cx="886" cy="106" r="6" fill="#eed69d"/><circle cx="880" cy="157" r="8" fill="#eed69d"/>
     ${eastBlocks.concat([[746,94,14,12,12]]).map(([x,z,w,d])=>'<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="#b8a48e" stroke="#e9dfc9" stroke-width="3"/>').join('')}
     ${['#a89e89','#fffaf0','#f7c477'].map((color,i)=>'<g fill="none" stroke="'+color+'" stroke-width="'+[12,10,4][i]+'" stroke-linejoin="round">'+streets.map(d=>'<path d="'+d+'"/>').join('')+'</g>').join('')}
     ${islands.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r="7" fill="#669879" stroke="#fff7e0" stroke-width="6"/>').join('')}`;
@@ -86,7 +87,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
       }
       if(zone===6&&id){
         // Reserve open ground beside the destinations for their callouts.
-        [l,t]=id==='motors'?[40,48]:id==='willow'?[70,15]:id==='promenade'?[87,56]:id==='solstice'?[53,90]:[14,83];
+        [l,t]=id==='marina'?[86,35]:id==='motors'?[40,48]:id==='willow'?[70,15]:id==='promenade'?[87,56]:id==='solstice'?[53,90]:[14,83];
       }
       occupied.push({x:l,y:t});
       land.querySelector('.leaders')!.insertAdjacentHTML('beforeend','<line x1="'+u+'%" y1="'+v+'%" x2="'+l+'%" y2="'+t+'%" stroke="#324e58"/><circle cx="'+u+'%" cy="'+v+'%" r="4" fill="#324e58" stroke="white"/>');

@@ -927,8 +927,8 @@ function carCabin(color: number, rear: number, roofRear: number, roofFront: numb
 }
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
-export function carGeometry(color: number, open = false): THREE.BufferGeometry {
-  const key = open ? -color : color;
+export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
+  const key = separateWheels ? 0x1000000 + color : open ? -color : color;
   const hit = carCache.get(key);
   if (hit) return hit;
   const b = new Builder();
@@ -955,7 +955,7 @@ export function carGeometry(color: number, open = false): THREE.BufferGeometry {
   b.box(1.45, 0.055, 0.73, color, 0, 0.785, 1.29, { r: 0.025 });
   for (const side of [-1, 1]) {
     const x = side * 0.82;
-    for (const z of [-1.17, 1.14]) {
+    if (!separateWheels) for (const z of [-1.17, 1.14]) {
       b.cyl(0.335, 0.335, 0.23, 0x272b31, x, 0.335 - 0.115, z, { rz: Math.PI / 2, seg: 12 });
       b.cyl(0.185, 0.185, 0.04, 0x9da8ae, side * 0.936, 0.315, z, { rz: Math.PI / 2, seg: 10 });
       b.cyl(0.094, 0.094, 0.032, 0x505e69, side * 0.96, 0.319, z, { rz: Math.PI / 2, seg: 8 });

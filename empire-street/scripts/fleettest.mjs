@@ -15,7 +15,7 @@ try {
     if(g.stage.behind !== (view==='chase')) throw Error('Camera failed to switch');
     const results=[];
     for(const c of h.cars.values()){
-      if(!c.mesh.visible || !c.bay || c.bay.endsWith('Visitor')) continue;
+      if(!c.mesh.visible || !c.bay || c.bay.endsWith('Visitor') || ['speedboat','yacht'].includes(c.bay)) continue;
       const {x,z,rot}=c;
       Object.assign(p,{x,z:z-2,rot,y:0});
       h.render();

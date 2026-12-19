@@ -45,6 +45,20 @@ try {
   await host.click('.home-car-action');
   await host.waitForFunction(()=>window.__es.player.carSeat==='driver');
   const wheelVersion=()=>host.evaluate(()=>window.__es.homeCars.current().wheels.rims.instanceMatrix.version);
+  const previous=await host.evaluate(()=>{
+    const g=window.__es, view=g.save.settings.view;
+    g.setView('chase');
+    return view;
+  });
+  await host.keyboard.down('d');
+  await host.waitForFunction(()=>{
+    const a=window.__es.homeCars.current().wheels.rims.instanceMatrix.array;
+    return a[2]===0 && a[18]===0 && a[34]>a[50] && a[50]>.15;
+  });
+  await host.keyboard.up('d');
+  await host.waitForFunction(()=>window.__es.homeCars.current().wheels.rims.instanceMatrix.array[34]===0);
+  await host.evaluate(view=>window.__es.setView(view),previous);
+  console.log('PASS independent front steering and centering');
   const parkedVersion=await wheelVersion();
   await host.keyboard.down('s');
   await host.waitForFunction(()=>window.__es.player.z>54);
@@ -76,6 +90,14 @@ try {
   });
   await host.click('.home-car-action');
   await host.waitForFunction(()=>window.__es.player.carSeat==='guest' && window.__es.player.seatIndex===1);
+  await guest.evaluate(()=>window.__es.setView('chase'));
+  await guest.keyboard.down('w');
+  await host.waitForFunction(()=>{
+    const g=window.__es,c=g.homeCars.current();
+    return c && Math.abs(c.z-98)>2 && g.player.carSeat==='guest' &&
+      Math.hypot(g.player.x-c.x,g.player.z-c.z)<.1;
+  });
+  await guest.keyboard.up('w');
   await host.evaluate(()=>window.__es.setView('chase'));
   await host.waitForTimeout(800);
   if(process.env.ES_SHOTS) await host.screenshot({path:process.env.ES_SHOTS+'/passenger.png'});

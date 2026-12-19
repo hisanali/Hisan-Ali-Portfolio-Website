@@ -1,3 +1,5 @@
+import {Marina} from '../world/marina';
+import {sea} from '../config/marina';
 import {Motors} from '../world/motors';
 import {WillowFishing} from '../world/willow-fishing';
 import {WillowCruise} from '../world/willow-cruise';
@@ -118,6 +120,7 @@ export class Game {
   readonly boating: LilyLanding;
   readonly studio: SunprintStudio;
   readonly shopFloors: ShopFloors;
+  readonly marina:Marina;
   readonly motors:Motors;
   readonly fishing:WillowFishing;
   readonly cruise:WillowCruise;
@@ -309,6 +312,7 @@ export class Game {
     this.clawButton.hidden = true;
     this.clawButton.onclick = () => this.playClaw();
     floatLayer.append(this.clawButton);
+    this.marina=new Marina(this,floatLayer);
     this.motors=new Motors(this,floatLayer);
     this.homeCars = new HomeCars(this,floatLayer);
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
@@ -1158,11 +1162,19 @@ export class Game {
   }
 
   private parkedBike?:{x:number;y:number;z:number;rot:number;wheel:number;pedal:number};
+  // Test actual interiors. The switchbacks, beach and back roads also have negative Z.
+  canCycleHere(x=this.player.x,z=this.player.z) {
+    if(inFlat(this.player)||this.player.onShopFloor||this.home.inside()||sea(x,z)||
+       this.seaSwim.contains(x,z)||(this.home.has('pool')&&this.poolSwim.contains(x,z)))return false;
+    return !this.sites.some(s=>s.owned && x>s.x0 && x<s.x1 &&
+      (s.south ? z>FAR_FRONT && z<FAR_FRONT+s.depth : z<0 && z> -s.depth));
+  }
+
   stepOffBicycle() {
     const player = this.player, obstacles = this.playerObstacles();
     for (const side of [1, -1]) {
       const beside = { x: player.x + side * .64 * Math.cos(player.rot), z: player.z - side * .64 * Math.sin(player.rot) };
-      if (beside.z >= 0 && !this.homeCars.pushWalker(beside) && !resolveCircle(beside, .38, obstacles) && !resolveCircle(beside, .38, this.street.vehiclesNear(beside))) {
+      if (this.canCycleHere(beside.x,beside.z) && !this.homeCars.pushWalker(beside) && !resolveCircle(beside, .38, obstacles) && !resolveCircle(beside, .38, this.street.vehiclesNear(beside))) {
         player.x = beside.x; player.z = beside.z; return;
       }
     }
@@ -1190,7 +1202,7 @@ export class Game {
     rider.bank=rider.steer=0;
     this.player.vx=this.player.vz=0;
     this.player.bikeSelected = on;
-    this.player.cycling = on && this.player.z >= 0;
+    this.player.cycling = on && this.canCycleHere();
     if(!nearby && this.player.cycling && this.stage.behind && !this.stage.manualLook)
       this.player.rot=this.stage.yaw+Math.PI;
     try { localStorage.setItem('empire-street-travel', on ? 'bicycle' : 'walk'); } catch {}
@@ -1546,7 +1558,7 @@ export class Game {
 
   private nearGardenSeat() {
     const p=this.player;
-    if (p.z < 20 || p.z > 41) return;
+    if (p.z < 20 || (p.z > 41 && p.x<866)) return;
     let best, distance=1.85;
     for(const seat of gardenSeats) {
       const d=Math.hypot(p.x-seat.x,p.z-seat.z);
@@ -1560,7 +1572,7 @@ export class Game {
     const p = this.player;
     const input=this.input;
     const yaw=this.stage.yaw;
-    const riding=p.bikeSelected && (p.z>=0||p.x>=620)&&!inFlat(p);
+    const riding=p.bikeSelected && this.canCycleHere();
     input.bikeSteering=riding && this.stage.behind && input.keyboardTravel;
     const wasWalking=input.walkingWithKeys;
     input.walkingWithKeys=input.keyboardTravel && !riding && !p.carSeat && !p.passenger && !p.waterPose;
@@ -1593,11 +1605,13 @@ export class Game {
       area.move(p,dt,this.input,yaw);
       return;
     }
+    if(sea(p.x,p.z))Object.assign(p,{x:eastPlaces.marina.x,z:eastPlaces.marina.z});
     const x = p.x, z = p.z;
-    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),yaw,this.street.vehiclesNear(p));
+    p.move(dt,this.input,this.save.playerUp.playerSpeed ?? 0,this.playerObstacles(),yaw,this.street.vehiclesNear(p),riding);
     if (!p.passenger && this.home.level === 'ground') {
       this.shopFloors.keepClear(p);
       this.homeCars.pushWalker(p);
+      if(sea(p.x,p.z,-.14)){p.x=x;p.z=z;}
       this.railway.clearWalker(p);
       this.boating.clearWalker(p, x, z);
       if (this.seaSwim.contains(p.x,p.z)) this.seaSwim.enter(p,x,z);
@@ -1792,7 +1806,7 @@ export class Game {
   persist(urgent = false, leaving = false) {
     for (const s of this.sites) s.persist();
     // Upstairs or on the stairs, the game reopens at the foot of the stairs.
-    const at = inFlat(this.player)?eastPlaces.solstice:this.flight.exit() ?? this.shopFloors.exit() ?? this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
+    const at = sea(this.player.x,this.player.z)?eastPlaces.marina:inFlat(this.player)?eastPlaces.solstice:this.flight.exit() ?? this.shopFloors.exit() ?? this.player.boatExit ?? this.player.trainExit ?? this.home.restPosition();
     this.save.pos.x = at.x;
     this.save.pos.z = at.z;
     if (this.room) {
@@ -2037,6 +2051,7 @@ export class Game {
     if (bathers || (this.home.has('pool') && Math.abs(this.player.x - HOME.water.x1) < 30))
       setSwimTime(this.time, this.player, this.room?.friends ?? [], bathers);
     if (Math.abs(this.player.x+10)<28 && this.save.clock>.24 && this.save.clock<.83) drawPlayground(this.chars,this.time);
+    this.marina.update();
     this.motors.update();
     this.homeCars.render(this.time);
     this.apartments.update();
