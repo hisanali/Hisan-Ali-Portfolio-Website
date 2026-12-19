@@ -300,7 +300,7 @@ export class EmpireRoom {
         if (!supported || player.pose.cycling || player.kite ||
             this.sockets().some(p => riding(p.deserializeAttachment().car,player.number)))
           return send(socket,{type:'restBusy',request:event.request});
-      } else if (requested.kind !== 'beach' && requested.kind !== 'ridge' && requested.kind !== 'wheel') {
+      } else if (requested.kind !== 'lake' && requested.kind !== 'beach' && requested.kind !== 'ridge' && requested.kind !== 'wheel') {
         const {world} = this.sql.exec('SELECT world FROM room WHERE id=1').one();
         const built = world && JSON.parse(world).home?.built;
         const room = requested.kind === 'bed' ? 'bedroom' : requested.kind === 'toilet' ? 'bathroom' : requested.kind;
