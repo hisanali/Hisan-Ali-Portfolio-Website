@@ -63,7 +63,7 @@ const assert = require('node:assert/strict');
     await p.selectOption('#workspace', 'Essentials Classic');
     await p.click('#export');
     const download = p.waitForEvent('download');
-    await p.click('#popup button:first-child');
+    await p.locator('#popup button').filter({hasText:/^SVG\s*·\s*Active artboard/}).click();
     assert.match((await download).suggestedFilename(), /svg$/);
     await p.click('#home');
     await p.click('#body button:text("Hajar")');
