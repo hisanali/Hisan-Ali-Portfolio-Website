@@ -14,3 +14,17 @@
 .grade-warnings button[aria-pressed=true]{color:white;background:#374f99}
 .grade-warnings button:last-child[aria-pressed=true]{background:#a12d3e}
 .tone-scale{height:8px;margin:6px 0;border-radius:2px;background:linear-gradient(to right,#777b var(--low),transparent var(--low) var(--high),#777b var(--high)),linear-gradient(to right,black,white)}
+
+.dv-split{position:absolute;inset:0;pointer-events:none;z-index:4}
+.dv-split canvas{background:repeating-conic-gradient(#3a3a3a 0 25%,#2c2c2c 0 50%) 0 0/16px 16px}
+.dv-split span{position:absolute;top:10px;left:10px;background:#161616c9;color:white;padding:4px 8px;font-size:11px;border-radius:4px}
+.dv-split span+span{left:auto;right:10px}
+.dv-split [role=slider]{position:absolute;top:0;bottom:0;width:32px;transform:translateX(-50%);cursor:ew-resize;touch-action:none;pointer-events:auto;display:grid;place-items:center}
+.dv-split [role=slider]:before{content:"";position:absolute;width:2px;height:100%;background:white;box-shadow:0 0 3px #0008}
+.dv-split b{position:relative;border:1px solid white;background:#151515dc;color:white;border-radius:50%;width:32px;text-align:center;line-height:30px;font-size:18px;user-select:none}
+.dv-masks li.mask-part{margin-left:18px;border-left:1px solid var(--line)}
+.mask-combine{display:flex;gap:5px;margin:6px 0}
+.mask-combine select,.dv-local .dv-row select{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:4px;border-radius:5px;font-size:12px;flex:1;min-width:0}
+.dv-top .dv-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media(max-width:700px){.dv-top .dv-sub,.dv-top strong{display:none}.dv-top{flex-wrap:wrap;gap:3px}}
+.dv-split canvas{pointer-events:auto;cursor:default!important}
