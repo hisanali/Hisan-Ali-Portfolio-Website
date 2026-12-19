@@ -19,7 +19,6 @@
 .campaign-nav [data-motion]{font-size:13px;border:0}
 .campaign-track{width:76px;height:1px;background:#fff5}
 .campaign-track:before{display:block;content:"";height:2px;background:white;width:var(--progress,33%);transition:width .5s}
-.look-link{font:italic 400 27px var(--f-d)}
 .campaign :focus-visible{outline:2px solid white;outline-offset:4px}
 .noon-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform 1s var(--ease)}
 .card:hover .noon-photo,.lb-panel:hover .noon-photo{transform:scale(1.035)}
@@ -43,9 +42,49 @@
 @media(prefers-reduced-motion:reduce){.campaign img,.campaign-images img.current{animation:none;transform:none;transition:none}.campaign-track:before{transition:none}}
 .campaign-images img{transform-origin:65% 8%}
 .campaign-images img:not(:first-child){object-position:65% 0}
-.look-link{padding:5px 6px 5px 18px;border-radius:40px;background:#170e094d;backdrop-filter:blur(14px)}
-.look-link span{animation:look-in .55s both}
-@keyframes look-in{from{opacity:0;transform:translateY(6px)}}
-@media(max-width:740px){.look-link{padding:3px 4px 3px 10px}.campaign-images img:not(:first-child){object-position:69% 0}}
-@media(prefers-reduced-motion:reduce){.look-link span{animation:none}}
 .lb-panel.wide .noon-photo{width:50%}.lb-panel.wide .noon-photo+.noon-photo{left:50%}
+.campaign{cursor:grab;user-select:none;padding:62px 7vw 126px}
+.campaign.dragging{cursor:grabbing}
+.campaign-images{inset:0 -14px;width:auto;pointer-events:none;transition:translate .45s ease-out,opacity .35s}
+.dragging .campaign-images{transition:none}
+.campaign h1{margin:26px 0 18px;font-size:clamp(76px,9.4vw,162px)}
+.campaign h1 em{display:block;font-size:.69em;letter-spacing:-.045em}
+.campaign .material{margin:0 0 26px;font-size:16px;letter-spacing:.02em}
+.look-picker{display:flex;gap:12px}
+.look-picker button{width:62px;aspect-ratio:4/5;padding:3px;border:1px solid transparent;opacity:.72;transition:opacity .3s,transform .4s}
+.look-picker button:hover,.look-picker button[aria-pressed=true]{opacity:1;transform:translateY(-5px);border-color:white}
+.look-picker img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.look-link{position:absolute;left:68%;top:54%;background:#23170e53;border-radius:50%;backdrop-filter:blur(8px)}
+.look-link:before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid white;animation:pulse-mark 2.6s infinite}
+@keyframes pulse-mark{to{transform:scale(1.8);opacity:0}}
+.at-art{overflow:hidden}
+.at-art img{height:100%;width:100%;object-fit:cover;display:block}
+.at-art figcaption{top:auto;bottom:14px;right:15px;font:12px var(--f-b);color:white}
+.at-art a{text-decoration:underline}
+.at .link{margin-top:32px}
+.cloth{position:absolute;right:14px;top:14px;border:3px solid var(--ivory);background:var(--ivory);font-size:11px;color:#201e21;min-width:68px;padding-bottom:3px;text-align:center;pointer-events:none}
+.cloth:before{content:'';display:block;aspect-ratio:1;background:var(--fabric) url(photos/swatch.webp) center/cover;background-blend-mode:multiply;margin-bottom:4px}
+.qv-art .cloth{top:auto;bottom:18px;width:27%}
+.mini .cloth{font-size:0;min-width:0;width:25px;border-width:1px;top:auto;bottom:4px;right:4px;padding:0}
+.mini .cloth:before{margin:0}
+@media(max-width:740px){
+ .campaign{padding:68px 6vw 114px}
+ .campaign h1{font-size:clamp(64px,17vw,96px);margin:18px 0 12px}
+ .campaign .material{margin-bottom:15px;font-size:14px}
+ .campaign-images img:not(:first-child){object-position:69% 0}
+ .campaign-base{bottom:20px;left:5%;right:4%}
+ .look-picker{gap:3px}
+ .look-picker button{width:clamp(36px,12vw,55px);padding:2px}
+ .look-link{left:auto;right:12%;top:42%}
+ .campaign-nav{gap:4px}
+ .campaign-nav button{background:#10080044}
+ .card-art .cloth{min-width:46px;top:6px;right:6px}
+}
+@media(max-width:360px){.campaign-nav [data-position]{display:none}}
+@media(prefers-reduced-motion:reduce){.look-link:before{animation:none}.campaign-images{transition:none}}
+.campaign.dragging img{transition:none}
+.at-art{width:100%;max-width:none}
+.at-art img{position:absolute;inset:0}
+.look-picker button{display:flex}
+.look-picker img{aspect-ratio:4/5}
+@media(max-width:740px){.at-art{aspect-ratio:1.1}.campaign-images img{object-position:70% 30%}}
