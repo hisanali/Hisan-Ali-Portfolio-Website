@@ -146,10 +146,19 @@ function textOverlay(c,w,h,ctx=canvas.getContext("2d"),atTime=time){
  ctx.fillStyle='#ffffff';ctx.font=`500 ${size*scale*.2}px Arial`;ctx.letterSpacing=`${5*unit*scale}px`
  ctx.fillText('S O U N D S C A P E S',x,y-size*scale*.83,w*.78);setfont()
  }
+ const clock=c.kinetic&&c.kinetic.mode!=="Off"?wordClock(c.text,(atTime-c.start)/(c.end-c.start),c.kinetic.weighted):null
+ let wordIndex=0
  lines.forEach((l,i)=>{
  const cy=y+(i-(lines.length-1)/2)*line, len=ctx.measureText(l).width
- if(c.style==='Subtitle'){ctx.fillStyle='rgba(8,11,18,.77)';ctx.fillRect(x-(c.align==='left'?0:c.align==='right'?len:len/2)-10,cy-line/2,len+20,line)}
- ctx.fillStyle=c.color;ctx.shadowColor='#0008';ctx.shadowBlur=6*unit;if(c.graphic?.design==="Outline"){ctx.strokeStyle=c.color;ctx.lineWidth=Math.max(1,size*scale*.024);ctx.strokeText(l,x,cy)}else ctx.fillText(l,x,cy);ctx.shadowBlur=0
+ if(c.style==='Subtitle'){
+  const left=x-(c.align==='left'?0:c.align==='right'?len:len/2)
+  const reveal=clock&&['Word rise','Progressive'].includes(c.kinetic.mode)
+  const last=reveal?[...l.matchAll(/\S+/gu)][clock[0]-wordIndex]:null
+  const visible=!reveal?len:clock[0]<wordIndex?0:last?ctx.measureText(l.slice(0,last.index+last[0].length)).width:len
+  ctx.fillStyle='rgba(8,11,18,.77)'
+  if(visible)ctx.fillRect(left+(ctx.direction==='rtl'?len-visible:0)-10,cy-line/2,visible+20,line)
+ }
+ ctx.fillStyle=c.color;ctx.shadowColor='#0008';ctx.shadowBlur=6*unit;if(clock){kineticLine(ctx,c,l,x,cy,line,clock,wordIndex);wordIndex+=(l.match(/\S+/gu)||[]).length}else if(c.graphic?.design==="Outline"){ctx.strokeStyle=c.color;ctx.lineWidth=Math.max(1,size*scale*.024);ctx.strokeText(l,x,cy)}else ctx.fillText(l,x,cy);ctx.shadowBlur=0
  })
  ctx.restore()
 }
@@ -409,6 +418,7 @@ function inspect(){
  if((mode==='edit'||mode==='audio')&&editRows().includes(lane)&&doc[lane].length)html=playheadPanel()+html
  root.innerHTML=html
  bindPlayhead(root)
+ if(c&&text&&!c.overlay&&!c.screenVideo)kineticPanel(root,c)
  if(sub&&mode==="captions")speechPanel(root)
  if(c&&mode==="audio"){bindMixer(root,c);beatPanel(root,c)}
  if(mode==='colour'&&c&&isVideo(lane))gradeEditor(root,c)
@@ -713,7 +723,7 @@ function action(d,data={}){
  if(c.link||other.link)return toast("Drag linked clips to reorder.")
  mark();let [a,b]=i<idx?[other,c]:[c,other],gap=b.start-a.end,len=b.end-b.start,first=a.end-a.start
  b.start=a.start;b.end=b.start+len;a.start=b.end+gap;a.end=a.start+first;doc[lane].sort((a,b)=>a.start-b.start);return choose(lane,i)}
- case 'reset':mark();if(mode==='colour'&&c){delete c.grade;Object.assign(c,{brightness:100,contrast:100,saturation:100});compareView='After';draw();return}if(mode==='effects'){delete c.trackMatte;delete c.blendMode;delete c.layerOpacity;delete c.fx;delete c.otherMasks;delete c.maskIndex;delete c.cutout;delete c.focusPath;delete c.stabilizer;draw();return}if(isVideo(lane))Object.assign(c,shot(c.file,c.start,c.end,c.offset));else if(lane.length===1){c.level=70;delete c.mixFX;delete c.volumeKeys}else {delete c.graphic;Object.assign(c,base(c.text,c.start,c.end,lane==='sub'))};sync(true);break
+ case 'reset':mark();if(mode==='colour'&&c){delete c.grade;Object.assign(c,{brightness:100,contrast:100,saturation:100});compareView='After';draw();return}if(mode==='effects'){delete c.trackMatte;delete c.blendMode;delete c.layerOpacity;delete c.fx;delete c.otherMasks;delete c.maskIndex;delete c.cutout;delete c.focusPath;delete c.stabilizer;draw();return}if(isVideo(lane))Object.assign(c,shot(c.file,c.start,c.end,c.offset));else if(lane.length===1){c.level=70;delete c.mixFX;delete c.volumeKeys}else {delete c.graphic;delete c.kinetic;Object.assign(c,base(c.text,c.start,c.end,lane==='sub'))};sync(true);break
  case 'replace':return popup('Replace shot',[...assets].filter(([n,a])=>a.v).map(([n])=>`<button class="mini" data-do="pickvideo" data-name="${esc(n)}">${esc(n)}</button>`).join(''))
  case 'pickvideo':dialog.close();return place(data.name,true)
  case 'load':case 'import':case 'readsrt':$('#'+({load:'json',import:'files',readsrt:'srt'})[d]).click();return

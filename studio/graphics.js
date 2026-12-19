@@ -31,6 +31,7 @@ const titleDesigns=[
  ['Signature','Georgia',103,3,71,'right','Underline','#ffffff','#f1914a',{y:4}]
 ].map(([name,font,size,tracking,y,align,design,color,accent,from])=>({name,font,size,tracking,y,align,color,style:font==='Arial'?'Cinema':'Clean',motion:'None',graphic:{design,accent,keys:[titlePose(0,{...from,ease:'Ease out'}),titlePose(.2),titlePose(.85),titlePose(1,{alpha:0})]}}))
 function validateGraphics(d){
+ for(const v of [...d.title,...(d.sub||[])])checkKinetic(v.kinetic)
  const validColor=x=>/^#[a-f0-9]{6}$/i.test(x)
  function check(g){
   if(!g||!titleStyles.includes(g.design)||!validColor(g.accent)||!Array.isArray(g.keys)||g.keys.length>512||!g.keys.every((v,i)=>v&&Number.isFinite(v.p)&&v.p>=0&&v.p<=1&&(!i||v.p>g.keys[i-1].p)&&titleEase.includes(v.ease)&&Object.entries(titleFields).every(([k,[,lo,hi]])=>Number.isFinite(v[k])&&v[k]>=lo&&v[k]<=hi)))throw Error('Invalid title keyframes')
@@ -41,7 +42,7 @@ function validateGraphics(d){
  if(!Array.isArray(d.titlePresets)||d.titlePresets.length>64)throw Error('Invalid title library')
  for(const v of d.titlePresets){
   if(!v||typeof v.name!=='string'||v.name.length>40||!validColor(v.color)||typeof v.font!=='string'||!['left','center','right'].includes(v.align)||!['Cinema','Clean','Subtitle'].includes(v.style)||!['None','Rise','Fade'].includes(v.motion)||![v.size,v.tracking,v.y].every(Number.isFinite))throw Error('Invalid title preset')
-  check(v.graphic)
+  checkKinetic(v.kinetic);check(v.graphic)
  }
 }
 function titleAt(c,p){
@@ -91,7 +92,7 @@ function showGraphics(){
   if(!c)return toast('Add a title first.')
   if(blocked())return toast('Unlock the title track first.')
   stop();mark()
-  for(const k of ['font','size','tracking','y','align','style','motion','color','graphic'])c[k]=structuredClone(v[k])
+  for(const k of ['font','size','tracking','y','align','style','motion','color','graphic','kinetic'])c[k]=structuredClone(v[k])
   seek(c.start+(c.end-c.start)/2);draw()
  }
  if(graphicPage===2)return followPanel(body,c,blocked)
@@ -104,7 +105,7 @@ function showGraphics(){
    const g=thumb.getContext('2d'),bg=g.createLinearGradient(0,0,480,270)
    bg.addColorStop(0,['#50402e','#173835','#363632','#513440','#263748','#1d2935'][i]||'#32343a');bg.addColorStop(1,'#090b10')
    g.fillStyle=bg;g.fillRect(0,0,480,270)
-   titlePreview(b,g,bg,v,['Aperture','Mira Lee','STUDIO','FORM','ACT 01','NORTH','CROSSING','Eli West','LOCKED','Interval','ASCENT','Sienna'][i]||'Sample')
+   titlePreview(b,g,bg,v,['Aperture','Mira Lee','STUDIO','FORM','ACT 01','NORTH','CROSSING','Eli West','LOCKED','Interval','ASCENT','Sienna'][i]||'Sample title here')
    b.append(thumb,document.createTextNode(v.name));b.onclick=()=>apply(v)
    tile.append(b);grid.append(tile)
    if(i>=titleDesigns.length){
@@ -119,7 +120,7 @@ function showGraphics(){
    if(!name||doc.titlePresets?.some(v=>v.name===name))return toast('Enter a unique preset name.')
    if(doc.titlePresets?.length>=64)return toast('Project library is full.')
    const {font,size,tracking,y,align,style,motion,color}=c
-   mark();(doc.titlePresets??=[]).push({name,font,size,tracking,y,align,style,motion,color,graphic:structuredClone(data())})
+   mark();(doc.titlePresets??=[]).push({name,font,size,tracking,y,align,style,motion,color,kinetic:structuredClone(c.kinetic),graphic:structuredClone(data())})
    showGraphics();q('.gtiles').scrollTop=1e6
   }
   return
@@ -205,4 +206,52 @@ function showGraphics(){
   }
  }
  updateGraphicTime()
+}
+
+const kineticModes=['Off','Highlight','Pop','Word rise','Progressive']
+function checkKinetic(v){
+ if(v!==undefined&&(!v||!kineticModes.includes(v.mode)||typeof v.weighted!=='boolean'||!/^#[0-9a-f]{6}$/i.test(v.accent)))throw Error('Invalid word animation')
+}
+function wordClock(text,p,weighted){
+ const weights=(text.match(/\S+/gu)||[]).map(s=>weighted?Math.max(2,Array.from(s).length):1)
+ let n=Math.min(.999999,Math.max(0,p))*weights.reduce((a,b)=>a+b,0)
+ for(let i=0;i<weights.length;i++){
+  if(n<weights[i])return [i,n/weights[i]]
+  n-=weights[i]
+ }
+ return [-1,0]
+}
+function kineticLine(g,c,l,x,y,line,clock,offset){
+ const [active,t]=clock,{mode,accent}=c.kinetic
+ const rtl=g.direction==='rtl',width=g.measureText(l).width
+ const left=x-width*(c.align==='left'?0:c.align==='right'?1:.5)
+ g.save();g.textAlign='center'
+ for(const token of l.matchAll(/\S+/gu)){
+  const index=offset++,hot=index===active
+  if(index>active&&(mode==='Word rise'||mode==='Progressive'))break
+  const word=token[0],size=g.measureText(word).width
+  const center=g.measureText(l.slice(0,token.index)).width+size/2
+  const u=hot?Math.min(1,t*3):1
+  g.save();g.translate(left+(rtl?width-center:center),y)
+  if(mode==='Word rise'){g.globalAlpha*=u;g.translate(0,line*.4*(1-u)**2)}
+  if(mode==='Pop'&&hot){const k=1+.12*Math.sin(Math.PI*t);g.scale(k,k);g.translate(0,-line*.08*Math.sin(Math.PI*t))}
+  if(hot&&mode!=='Word rise')g.fillStyle=accent
+  g.fillText(word,0,0);g.restore()
+ }
+ g.restore()
+}
+function kineticPanel(root,c){
+ const group=document.createElement('div')
+ group.className='group'
+ group.innerHTML='<div class="row"><b>Word animation</b><i class="grow"></i><input type="color" aria-label="Word accent" style="width:34px"></div><div class="row"><select id="kineticMode" aria-label="Word animation">'+kineticModes.map(v=>'<option>'+v+'</option>').join('')+'</select><select aria-label="Word timing"><option>Equal time</option><option>By length</option></select></div>'
+ const [mode,timing]=group.querySelectorAll('select'),accent=group.querySelector('input')
+ mode.value=c.kinetic?.mode||'Off';timing.selectedIndex=+!!c.kinetic?.weighted;accent.value=c.kinetic?.accent||'#ffce44'
+ for(const el of [mode,timing,accent]){
+  el.disabled=!!doc.locked[lane]
+  el.onchange=()=>{
+   if(doc.locked[lane]||recording||delivering||selected()!==c)return
+   stop();mark();c.kinetic={mode:mode.value,weighted:!!timing.selectedIndex,accent:accent.value};paint()
+  }
+ }
+ root.prepend(group)
 }
