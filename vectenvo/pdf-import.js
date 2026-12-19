@@ -22,14 +22,35 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
     }
     return d;
   }
+  const groups=[];
+  let count=0;
+  function append(n) {
+    if(++count>20000)throw Error('Too many PDF objects');
+    if(groups.length)groups.at(-1).append(n);
+    else paths.push(n);
+  }
+  function addClip(d,rule,matrix) {
+    s.clips=[...(s.clips||[]),{d,rule,matrix}];
+    if(s.clips.length>32)throw Error('Too many nested clips');
+  }
+  function clipBox(box,matrix) {
+    const [l,t,r,b]=box;
+    addClip('M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z','nonzero',matrix);
+  }
   function emit(n,matrix) {
     n.setAttribute('transform',matrix.toString());
-    if(s.clip) {
+    let wrapped=false;
+    for(const item of s.clips||[]) {
+      if(wrapped) {
+        const wrapper=node('g');
+        wrapper.append(n);n=wrapper;matrix=new DOMMatrix();
+      }
+      wrapped=true;
       const clip=node('clipPath',{id:id()});
-      clip.append(node('path',{d:s.clip.d,'clip-rule':s.clip.rule,transform:matrix.inverse().multiply(s.clip.matrix).toString()}));
+      clip.append(node('path',{d:item.d,'clip-rule':item.rule,transform:matrix.inverse().multiply(item.matrix).toString()}));
       defs.append(clip);n.setAttribute('clip-path','url(#'+clip.id+')');
     }
-    paths.push(n);
+    append(n);
   }
   let textItems,ti=0;
   if(list.fnArray.includes(ops.showText)) {
@@ -41,6 +62,27 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
   for(let i=0;i<list.fnArray.length;i++) {
     const a=list.argsArray[i];
     switch(names[list.fnArray[i]]) {
+      case 'beginGroup': {
+        const group=a[0];
+        if(group.smask||group.knockout||group.hasSoftMask||!group.isolated)return;
+        stack.push({...s});
+        const layer=node('g',{opacity:s.ca,style:'isolation:isolate'});
+        append(layer);groups.push(layer);
+        s.ca=s.CA=1;
+        if(group.bbox)clipBox(group.bbox,group.matrix?world().multiply(new DOMMatrix(group.matrix)):world());
+        break;
+      }
+      case 'endGroup':
+        if(!groups.length||!stack.length)return;
+        groups.pop();s=stack.pop();break;
+      case 'paintFormXObjectBegin':
+        stack.push({...s});
+        if(a[0])s.matrix=s.matrix.multiply(new DOMMatrix(a[0]));
+        if(a[1])clipBox(a[1],world());
+        break;
+      case 'paintFormXObjectEnd':
+        if(!stack.length)return;
+        s=stack.pop();break;
       case 'save': stack.push({...s});break;
       case 'restore': if(!stack.length)return; s=stack.pop();break;
       case 'transform': s.matrix=s.matrix.multiply(new DOMMatrix(a));break;
@@ -64,6 +106,15 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
         const t=new DOMMatrix(item.transform),size=Math.hypot(t.c,t.d);
         if(!size)return;
         const n=node('text',{x:0,y:0,fill:s.fill,'fill-opacity':s.ca,'font-size':size,'font-family':item.family||'sans-serif'});
+        const font=await resource(item.fontName);
+        const face=(font?.name||'').replace(/^[A-Z]{6}\+/,'');
+        const family=face.split(/[-,]/)[0];
+        if(/^[a-zA-Z0-9 ]+$/.test(family)) {
+          const fallback=family==='Times'?'Times New Roman, serif':family==='Courier'?'Courier New, monospace':item.family;
+          n.setAttribute('font-family',family+', '+(fallback||'sans-serif'));
+        }
+        if(/bold|black|heavy/i.test(face))n.setAttribute('font-weight','700');
+        if(/italic|oblique/i.test(face))n.setAttribute('font-style','italic');
         n.textContent=item.str;
         emit(n,offset.multiply(new DOMMatrix(viewport.transform)).multiply(t).scale(1/size,-1/size));
         break;
@@ -89,9 +140,9 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
       }
       case 'shadingFill': {
         const ir=await resource(a[0]);
-        if(ir?.[0]!=='RadialAxial'||ir[2]||ir[6]>0)return;
+        if(ir?.[0]!=='RadialAxial'||ir[2])return;
         const [,type,,stops,[x1,y1],[x2,y2],,r]=ir;
-        const g=type==='axial'?node('linearGradient',{x1,y1,x2,y2}):node('radialGradient',{fx:x1,fy:y1,cx:x2,cy:y2,r});
+        const g=type==='axial'?node('linearGradient',{x1,y1,x2,y2}):node('radialGradient',{fx:x1,fy:y1,fr:ir[6]||0,cx:x2,cy:y2,r});
         attrs(g,{id:id(),gradientUnits:'userSpaceOnUse',gradientTransform:world().toString()});
         for(const [position,color] of stops)g.append(node('stop',{offset:position,'stop-color':color}));
         defs.append(g);
@@ -108,8 +159,8 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
           if(Math.min(p.x,q.x)<=0 && Math.min(p.y,q.y)<=0 && Math.max(p.x,q.x)>=viewport.width && Math.max(p.y,q.y)>=viewport.height)break;
         }
         const d=draw(r);
-        if(s.clip||!d)return;
-        s.clip={d,rule,matrix:world()};
+        if(!d)return;
+        addClip(d,rule,world());
         break;
       }
       case 'setDash': s.dash=a[0].join(' ');s.phase=a[1];break;
@@ -136,6 +187,7 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
       default:return;
     }
   }
+  if(groups.length)return;
   return paths.length?(defs.childElementCount?[...paths,defs]:paths):null;
 }
 
@@ -146,7 +198,7 @@ async function readPDFArtwork(file,range,flatten) {
     throw Error('Choose a PDF or save the AI file with Create PDF Compatible File enabled.');
   const lib=await import('./pdfjs-6.5.438/pdf.js');
   lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs-6.5.438/pdf.worker.js',location.href).href;
-  const task=lib.getDocument({data,isEvalSupported:false,enableXfa:false});
+  const task=lib.getDocument({data,fontExtraProperties:true,isEvalSupported:false,enableXfa:false});
   try {
     const doc=await task.promise;
     const match=range.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
