@@ -1130,7 +1130,7 @@ const demoSounds=Object.keys(waves)
 function loadExamples(names){
  for(const name of [...Object.keys(recordedBank),...soundStyles.slice(1)])if(names.has(cueName(name)))registerCue(name)
 for(const n of demoNames)if(names.has(n)&&!assets.has(n))addVideo(n,'media/'+n+'.mp4','media/'+n+'.jpg')
-for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio(),url='media/'+n+'.m4a'
+for(const n of demoSounds)if(names.has(n)&&!assets.has(n)){const audio=new Audio(),url='media/'+n+(n==='Pulse'?'.mp3':'.m4a')
  audio.preload='auto';assets.set(n,{audio,length:n==='Pulse'?16:20})
  audio.onloadedmetadata=()=>sync(true)
  fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{audio.src=URL.createObjectURL(blob)}).catch(()=>{audio.src=url})}
