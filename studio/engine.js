@@ -53,10 +53,15 @@ async function mixOffline(frames,cancelled,preCeiling=false,first=0,length=Math.
   for(const r of live){
    const {clip:c,audio,m}=r
    r.level=fadeGain(c,t,m)*c.level/100
-   const data=audio.getChannelData(0),i=Math.floor((t-c.start+(c.offset||0))*audio.sampleRate)
-   let sum=0
-   for(let j=0;j<1024;j++)sum+=data[(i+j)%data.length]**2
-   r.db=10*Math.log10(sum/1024+1e-12)
+   const i=Math.floor((t-c.start+(c.offset||0))*audio.sampleRate)
+   let power=0
+   for(let channel=0;channel<audio.numberOfChannels;channel++){
+    const data=audio.getChannelData(channel)
+    let sum=0
+    for(let j=0;j<1024;j++)sum+=data[(i+j)%data.length]**2
+    power=Math.max(power,sum)
+   }
+   r.db=10*Math.log10(power/1024+1e-12)
   }
   for(const r of live){
    const triggerLane=r.clip.duckSource||(r.lane==='a'?'b':'a')

@@ -61,6 +61,12 @@ function patchSound(a){
  if(!ac||a.rack)return
  const r=a.rack={samples:new Float32Array(1024)}
  let last=ac.createMediaElementSource(a.audio)
+ // Meter each side before processing. A mono downmix can cancel phase-inverted audio.
+ const splitter=ac.createChannelSplitter(2)
+ last.connect(splitter)
+ r.sidechain=[0,1].map(i=>{
+  const meter=ac.createAnalyser();meter.fftSize=1024;splitter.connect(meter,i);return meter
+ })
  function add(node){last.connect(node);last=node;return node}
  function filter(type,freq){
   const n=add(ac.createBiquadFilter());n.type=type;n.frequency.value=freq;return n
@@ -68,7 +74,6 @@ function patchSound(a){
  r.hp=filter('highpass',0);r.hp.Q.value=0
  r.low=filter('lowshelf',120);r.mid=filter('peaking',1000);r.high=filter('highshelf',6000)
  r.comp=add(ac.createDynamicsCompressor());r.comp.ratio.value=1;r.comp.knee.value=6;r.comp.attack.value=.005;r.comp.release.value=.18
- r.input=add(ac.createAnalyser());r.input.fftSize=1024
  r.envelope=add(ac.createGain())
  r.output=add(ac.createAnalyser());r.output.fftSize=1024
  // Route the active clip to its current track in mixSound.
@@ -100,7 +105,7 @@ function mixSound(force,plan){
   applyEq(r,m)
   r.hp.frequency.value=m.hp;r.comp.threshold.value=m.threshold;r.comp.ratio.value=m.ratio
   const f=fadeGain(c,time,m)*overlapGain(c,time)*c.level/100
-  const db=readDb(r.input,r.samples)
+  const db=Math.max(...r.sidechain.map(meter=>readDb(meter,r.samples)))
   active.push({t,r,m,f,db,source:c.duckSource||(t==='a'?'b':'a'),trigger:db+20*Math.log10(f||.00001)})
  }
  for(const {t,r,m,f,db,source} of active){
@@ -126,10 +131,13 @@ async function importSound(f){
  const decoder=new OfflineAudioContext(1,1,24000)
  const buffer=await decoder.decodeAudioData(await f.arrayBuffer())
  if(!buffer.duration||buffer.duration>3600)throw Error('Choose audio up to one hour')
- const data=buffer.getChannelData(0),peaks=new Array(1000).fill(0)
- for(let i=0;i<data.length;i++){
+ const peaks=new Array(1000).fill(0)
+ for(let channel=0;channel<buffer.numberOfChannels;channel++){
+  const data=buffer.getChannelData(channel)
+  for(let i=0;i<data.length;i++){
   const j=Math.floor(i*1000/data.length)
   peaks[j]=Math.max(peaks[j],Math.round(100*Math.abs(data[i])))
+  }
  }
  const url=URL.createObjectURL(f),audio=new Audio()
  audio.preload='auto'
