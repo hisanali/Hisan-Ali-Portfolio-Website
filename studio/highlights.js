@@ -42,8 +42,36 @@ function reelDestination(d){
  return pictureIDs.find((t,i)=>i>top&&!d.locked[t]&&!d.off[t]&&!pictureIDs.some(k=>d[k]?.some(c=>c.trackMatte?.track===t)))
 }
 const reelOrigins=new WeakMap()
+// Reserve a clear, low-motion ending before arranging the middle by energy.
+function storyPicks(picks,limit){
+ const energy=s=>Math.min(1,s.motion/32)
+ const hook=s=>s.score+.3*energy(s)
+ const finish=s=>s.score-.55*energy(s)
+ const pool=picks.slice().sort((a,b)=>hook(b)-hook(a))
+ if(limit<2||pool.length<2)return pool.slice(0,limit)
+ const first=pool.shift()
+ pool.sort((a,b)=>finish(b)-finish(a))
+ const last=pool.shift()
+ const middle=pool.sort((a,b)=>b.score-a.score).slice(0,limit-2)
+ middle.sort((a,b)=>energy(a)-energy(b)||a.motion-b.motion)
+ return [first,...middle,last]
+}
+function shapeStory(clips){
+ if(clips.length<2)return
+ const end=clips.at(-1),prev=clips.at(-2)
+ if(!end.anim)return
+ const frames=Math.floor(Math.min(.5,(prev.end-prev.start)*.45,(end.end-end.start)*.45)*seqFPS())
+ for(const key of ['transition','frames','alignment','cutPower','cutBlur','cutAngle'])delete end[key]
+ if(frames>=4)Object.assign(end,{transition:'Cross dissolve',alignment:'Center',frames})
+ const zoom=Math.max(...end.anim.map(k=>k.zoom))-100
+ end.anim.forEach((key,i)=>Object.assign(key,{speed:100,x:0,y:0,zoom:100+zoom*(1-i/(end.anim.length-1))}))
+}
 function reelSequence(shots,points,stride,seconds,order){
- const picks=shots.filter(s=>s.keep)
+ let picks=shots.filter(s=>s.keep)
+ if(order==='story'){
+  const maximum=points?Math.max(0,Math.floor((points.length-1)/stride)):picks.length
+  picks=storyPicks(picks,maximum)
+ }
  if(order==='score')picks.sort((a,b)=>b.score-a.score)
  const clips=[]
  for(const s of picks){
@@ -190,7 +218,7 @@ function smartReel(){
  const videos=[...assets].filter(([name,a])=>a.v&&name.toLowerCase().includes(filter))
  const local=videos.filter(([,a])=>a.local)
  const music=soundRows().flatMap(t=>doc[t].filter(c=>c.beats&&!doc.off[t]))
- popup('Smart reel','<div id="smartReel"><div class="reelTools"><label>Source<select id="reelPool"></select></label><label>Timing<select id="reelTiming"></select></label><label>Order<select id="reelOrder"><option value="score">Strongest first</option><option value="bin">Project order</option></select></label><button id="scanReel">Find highlights</button></div><div class="reelTools"><label>Style<select id="reelStyle"><option>Straight cuts</option><option>Cinematic</option><option>Kinetic</option><option>Drift</option></select></label><label>Intensity<select id="reelAmount"><option value="60">Subtle</option><option selected value="100">Balanced</option><option value="135">Strong</option></select></label><label>People<select id="reelPeople"><option>Off</option><option>Reframe</option><option>Cutout</option></select></label><label>Transition audio<select id="reelCues"><option>Off</option><option>Subtle</option><option>Punchy</option></select></label></div><label><input type="checkbox" id="sceneScan"> Detect scenes · one highlight per scene</label><div id="reelStatus" role="status"></div><progress hidden></progress><div id="reelList"></div><div class="row"><span id="reelCount"></span><i class="grow"></i><button id="buildReel">Create reel</button></div></div>')
+ popup('Smart reel','<div id="smartReel"><div class="reelTools"><label>Source<select id="reelPool"></select></label><label>Timing<select id="reelTiming"></select></label><label>Order<select id="reelOrder"><option value="score">Strongest first</option><option value="bin">Project order</option><option value="story">Story arc</option></select></label><button id="scanReel">Find highlights</button></div><div class="reelTools"><label>Style<select id="reelStyle"><option>Straight cuts</option><option>Cinematic</option><option>Kinetic</option><option>Drift</option></select></label><label>Intensity<select id="reelAmount"><option value="60">Subtle</option><option selected value="100">Balanced</option><option value="135">Strong</option></select></label><label>People<select id="reelPeople"><option>Off</option><option>Reframe</option><option>Cutout</option></select></label><label>Transition audio<select id="reelCues"><option>Off</option><option>Subtle</option><option>Punchy</option></select></label></div><label><input type="checkbox" id="sceneScan"> Detect scenes · one highlight per scene</label><div id="reelStatus" role="status"></div><progress hidden></progress><div id="reelList"></div><div class="row"><span id="reelCount"></span><i class="grow"></i><button id="buildReel">Create reel</button></div></div>')
  const root=$('#smartReel'),pool=$('#reelPool'),timing=$('#reelTiming'),order=$('#reelOrder'),scan=$('#scanReel'),list=$('#reelList'),build=$('#buildReel'),status=$('#reelStatus'),progress=root.querySelector('progress')
  if(local.length)pool.add(new Option('Imported · '+local.length,'local'))
  pool.add(new Option('All visible · '+videos.length,'all'))
@@ -212,7 +240,9 @@ function smartReel(){
  function plan(){
   const {points,stride,seconds}=settings()
   const result=styleReel(reelSequence(results,points,stride,seconds,order.value),results,style.value,+amount.value)
+  if(order.value==='story')shapeStory(result)
   if(cues.selectedIndex)for(const c of result)if(c.transition){
+   if(order.value==='story'&&c===result.at(-1))continue
    c.cutSound=c.transition==='Crash zoom'?'Low hit':c.transition==='Whip pan'?'Air sweep':'Shimmer'
    c.cutDb=cues.selectedIndex===1?-18:-10
   }
@@ -222,8 +252,19 @@ function smartReel(){
   const clips=plan(),dest=reelDestination(doc)
   cues.disabled=amount.disabled=style.selectedIndex===0
   const selected=new Map(clips.map(c=>[reelOrigins.get(c),c]))
-  for(const row of list.children){
+  const story=order.value==='story'
+  const rows=Array.from(list.children)
+  const positions=new Map(clips.map((c,i)=>[c,i]))
+  if(story){
+   const index=row=>positions.get(selected.get(row.take))??Infinity
+   rows.sort((a,b)=>index(a)-index(b))
+   for(const row of rows)list.append(row)
+  }
+  for(const row of rows){
    const c=selected.get(row.take)
+   const i=positions.get(c)
+   const role=!story||!c?'':i===0?'Hook':i===clips.length-1?'Ending':i===clips.length-2?'Peak':'Build'
+   row.querySelector('strong').textContent=(role?String(i+1)+' · '+role+' · ':'')+row.take.name
    row.querySelector('em').textContent=c?.anim?' · '+[c.transition,c.cutSound,c.anim[0].speed!==100?'Speed ramp':'',c.anim[0].x?'Pan':c.anim[0].y?'Tilt':c.anim[0].zoom===100?'Push in':'Pull out'].filter(Boolean).join(' · '):''
   }
   build.disabled=!!controller||!dest||clips.length<2
@@ -247,7 +288,7 @@ function smartReel(){
    row.lastChild.textContent=s.motion<3?'Still':s.motion<12?'Gentle':s.motion<35?'Active':'Fast'
    list.append(row)
   }
-  status.textContent=results.length?results.filter(s=>s.duplicate).length+' similar · '+skipped+' short or unreadable · Check shots to include.':'No usable shots. Try a shorter duration.'
+  status.textContent=order.value==='story'?'Action first, rising motion, then a calmer ending. Review the order before creating the reel.':results.length?results.filter(s=>s.duplicate).length+' similar · '+skipped+' short or unreadable · Check shots to include.':'No usable shots. Try a shorter duration.'
   count()
  }
  function reset(){
@@ -255,8 +296,8 @@ function smartReel(){
   status.textContent=scenes.checked?'Detect hard cuts locally. Short scenes are skipped.':'One take per video. Original tracks stay in place.'
   count()
  }
- scenes.onchange=()=>{if(scenes.checked){style.value='Cinematic';order.value='bin'}reset()}
- pool.onchange=timing.onchange=reset;order.onchange=render
+ scenes.onchange=()=>{if(scenes.checked){style.value='Cinematic';if(order.value!=='story')order.value='bin'}reset()}
+ pool.onchange=timing.onchange=reset;order.onchange=()=>{if(order.value==='story'&&!style.selectedIndex)style.value='Cinematic';render()}
  dialog.addEventListener('close',()=>controller?.abort(),{once:true})
  scan.onclick=async()=>{
   if(controller){controller.abort();return}
