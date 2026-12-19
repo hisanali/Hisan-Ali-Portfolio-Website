@@ -680,6 +680,7 @@ const commands = {
     ['Release Compound Path', canSplit() && splitContours,null,'⌥⌘8'],
     ['Isolate Group', plainGroup(selected) && (()=>isolateGroup(selected))],
     ['Exit Isolation', groupScope()!==svg && exitGroup],
+    ['Envelope & warp…',!$('deformEdit').hidden && openDeform],
     ['Repeat / Blend…',!$('repeatEdit').hidden && openRepeat],
     ['Symbols…',()=>{showPanel('properties');$('symbolShelf').scrollIntoView({block:'nearest'})}],
     ['Group', picked.length > 1 && groupItems, null, '⌘G'],
@@ -1007,6 +1008,7 @@ function syncWorkspace() {
   appearanceControls();
   renderSymbols();
   repeatControls();
+  deformControls();
   hierarchyControls();
   typeControls();
   $('captureBrush').hidden=!(picked.length===1 && ['path','rect','ellipse','circle','polygon'].includes(selected?.localName) &&

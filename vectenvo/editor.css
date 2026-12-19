@@ -1455,3 +1455,12 @@ body.building #paper [data-selected] {
 .repeatStudio{display:grid;gap:14px;min-width:0}
 .repeatStudio svg{background:#dddfe3;width:100%;height:min(260px,36vh);border-radius:5px}
 .repeatStudio .gradFooter{flex-wrap:wrap}
+#deformEdit{width:100%;margin:5px 0}
+#modal:has(.deformStudio){width:min(540px,96vw);max-height:94vh;overflow:auto}
+.deformStudio{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.deformStudio svg{width:100%;height:min(350px,48vh);background:#dddfe4;border-radius:4px;touch-action:none}
+.deformStudio circle{cursor:grab}
+.deformStudio .gradModes,.warpOptions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.deformStudio .gradModes button{flex:auto}
+#body .warpOptions input{width:65px}
+#body .warpOptions input[type=checkbox]{width:15px}
