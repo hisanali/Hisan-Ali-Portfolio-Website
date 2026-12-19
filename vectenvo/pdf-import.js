@@ -38,6 +38,7 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
     addClip('M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z','nonzero',matrix);
   }
   function emit(n,matrix) {
+    if(s.blend)n.style.mixBlendMode=s.blend;
     n.setAttribute('transform',matrix.toString());
     let wrapped=false;
     for(const item of s.clips||[]) {
@@ -52,6 +53,7 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
     }
     append(n);
   }
+  const faces=new Map();
   let textItems,ti=0;
   if(list.fnArray.includes(ops.showText)) {
     const text=await page.getTextContent();
@@ -67,7 +69,8 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
         if(group.smask||group.knockout||group.hasSoftMask||!group.isolated)return;
         stack.push({...s});
         const layer=node('g',{opacity:s.ca,style:'isolation:isolate'});
-        append(layer);groups.push(layer);
+        if(s.blend)layer.style.mixBlendMode=s.blend;
+        s.blend=null;append(layer);groups.push(layer);
         s.ca=s.CA=1;
         if(group.bbox)clipBox(group.bbox,group.matrix?world().multiply(new DOMMatrix(group.matrix)):world());
         break;
@@ -94,6 +97,10 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
       case 'setMiterLimit': s.miter=a[0];break;
       case 'setGState':
         for(const [key,value] of a[0]) {
+          if(key==='SMask' && value===false)continue;
+          if(key==='BM' && ['source-over','multiply','screen','overlay','darken','lighten','difference','exclusion'].includes(value)){
+            s.blend=value==='source-over'?null:value;continue;
+          }
           if(!['ca','CA'].includes(key) || !Number.isFinite(value))return;
           s[key]=value;
         }
@@ -115,6 +122,12 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
         }
         if(/bold|black|heavy/i.test(face))n.setAttribute('font-weight','700');
         if(/italic|oblique/i.test(face))n.setAttribute('font-style','italic');
+        if(font?.data){
+          if(!faces.has(item.fontName))faces.set(item.fontName,{bytes:font.data,glyphs:[],nodes:[]});
+          const f=faces.get(item.fontName);
+          for(const glyph of a[0])if(typeof glyph==='object')f.glyphs.push(glyph);
+          f.nodes.push(n);
+        }
         n.textContent=item.str;
         emit(n,offset.multiply(new DOMMatrix(viewport.transform)).multiply(t).scale(1/size,-1/size));
         break;
@@ -140,6 +153,11 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
       }
       case 'shadingFill': {
         const ir=await resource(a[0]);
+        if(ir?.[0]==='Mesh'){
+          const mesh=pdfMeshImage(ir,world());
+          if(!mesh)return;
+          emit(node('image',{...mesh,opacity:s.ca}),world());break;
+        }
         if(ir?.[0]!=='RadialAxial'||ir[2])return;
         const [,type,,stops,[x1,y1],[x2,y2],,r]=ir;
         const g=type==='axial'?node('linearGradient',{x1,y1,x2,y2}):node('radialGradient',{fx:x1,fy:y1,fr:ir[6]||0,cx:x2,cy:y2,r});
@@ -188,6 +206,18 @@ async function recoverPDFPaths(list,viewport,x,ops,page) {
     }
   }
   if(groups.length)return;
+  for(const f of faces.values()){
+    const bytes=pdfUnicodeFace(f.bytes,f.glyphs);
+    if(!bytes)continue;
+    const family=id();
+    let encoded='';
+    for(let i=0;i<bytes.length;i+=8192)encoded+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    const style=node('style');
+    const first=f.nodes[0];
+    style.textContent='@font-face{font-family:'+family+';font-weight:'+(first.getAttribute('font-weight')||400)+';font-style:'+(first.getAttribute('font-style')||'normal')+';src:url(data:font/ttf;base64,'+btoa(encoded)+')}';
+    defs.append(style);
+    for(const n of f.nodes)n.setAttribute('font-family',family+', '+n.getAttribute('font-family'));
+  }
   return paths.length?(defs.childElementCount?[...paths,defs]:paths):null;
 }
 
@@ -262,4 +292,95 @@ function pdfImportDialog() {
     finally{button.disabled=false}
   };
   dialog('Open PDF or AI',form);
+}
+
+// PDF.js remaps glyphs to private code points. Build a Unicode cmap for the
+// observed one-to-one BMP glyphs while keeping the text itself editable.
+function pdfUnicodeFace(bytes,glyphs) {
+  if(!bytes || bytes.length>8000000)return;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const u16=p=>view.getUint16(p),u32=p=>view.getUint32(p);
+  let record,head,table;
+  for(let i=12;i<12+16*u16(4);i+=16) {
+    if(u32(i)===0x636d6170)record=i;
+    if(u32(i)===0x68656164)head=u32(i+8);
+  }
+  if(!record||!head)return;
+  const cmap=u32(record+8);
+  for(let i=0;i<u16(cmap+2);i++){
+    const at=cmap+u32(cmap+8+i*8);
+    if(u16(at)===4)table=at;
+  }
+  if(!table)return;
+  const n=u16(table+6)/2,entries=new Map();
+  for(const g of glyphs) {
+    if(!g?.unicode||g.unicode.length!==1||g.fontChar?.length!==1)return;
+    const code=g.unicode.charCodeAt(0),mapped=g.fontChar.charCodeAt(0);
+    let lo=0,hi=n;
+    while(lo<hi) {
+      const mid=(lo+hi)>>1;
+      if(u16(table+14+2*mid)<mapped)lo=mid+1;else hi=mid;
+    }
+    if(lo>=n)return;
+    const start=table+16+2*n+2*lo,delta=u16(start+2*n),range=start+4*n;
+    if(mapped<u16(start))return;
+    const raw=u16(range)?u16(range+u16(range)+2*(mapped-u16(start))):mapped;
+    const gid=(raw+delta)&65535;
+    if(!gid||code===65535||(entries.has(code)&&entries.get(code)!==gid))return;
+    entries.set(code,gid);
+  }
+  if(!entries.size||entries.size>4000)return;
+  entries.set(65535,0);
+  const count=entries.size,length=16+8*count,base=(bytes.length+3)&~3;
+  const out=new Uint8Array(base+12+length);out.set(bytes);
+  const data=new DataView(out.buffer),put=(p,v)=>data.setUint16(p,v);
+  const log=Math.floor(Math.log2(count)),search=2<<log;
+  put(base+2,1);put(base+4,3);put(base+6,1);data.setUint32(base+8,12);
+  const sub=base+12;
+  [4,length,0,count*2,search,log,count*2-search].forEach((v,i)=>put(sub+2*i,v));
+  let i=0;
+  for(const [code,gid] of [...entries].sort((a,b)=>a[0]-b[0])){
+    put(sub+14+2*i,code);put(sub+16+2*count+2*i,code);
+    put(sub+16+4*count+2*i,gid-code);i++;
+  }
+  function checksum(start){
+    let sum=0;
+    for(let pos=start;pos<out.length;pos+=4)sum=(sum+data.getUint32(pos))>>>0;
+    return sum;
+  }
+  data.setUint32(record+4,checksum(base));data.setUint32(record+8,base);data.setUint32(record+12,length+12);
+  data.setUint32(head+8,0);data.setUint32(head+8,0xb1b0afba-checksum(0));
+  return out;
+}
+
+// Keep the mesh separate from neighboring paths. Interpolate each PDF.js
+// triangle in its own coordinate system before applying the page transform.
+function pdfMeshImage(ir,matrix) {
+  const [,,p,c,count,[x,y,right,bottom],bbox,background]=ir;
+  if(bbox||background||count>120000||count%3||!(right>x&&bottom>y))return;
+  const scale=Math.min(2048/Math.max(right-x,bottom-y),2*Math.max(Math.hypot(matrix.a,matrix.b),Math.hypot(matrix.c,matrix.d)));
+  const canvas=document.createElement('canvas');
+  const w=canvas.width=Math.ceil((right-x)*scale),h=canvas.height=Math.ceil((bottom-y)*scale);
+  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(w,h);
+  const X=i=>(p[i*2]-x)*w/(right-x),Y=i=>(p[i*2+1]-y)*h/(bottom-y);
+  let budget=40000000;
+  for(let i=0;i<count;i+=3) {
+    const a=X(i),b=Y(i),u=X(i+1)-a,v=Y(i+1)-b,r=X(i+2)-a,s=Y(i+2)-b,det=u*s-v*r;
+    if(!det)continue;
+    const l=Math.max(0,Math.floor(a+Math.min(0,u,r))),t=Math.max(0,Math.floor(b+Math.min(0,v,s)));
+    const hi=Math.min(w,Math.ceil(a+Math.max(0,u,r))),end=Math.min(h,Math.ceil(b+Math.max(0,v,s)));
+    budget-=(hi-l)*(end-t);if(budget<0)return;
+    for(let j=t;j<end;j++)for(let k=l;k<hi;k++){
+      const dx=k+.5-a,dy=j+.5-b,m=(dx*s-dy*r)/det,n=(dy*u-dx*v)/det;
+      if(m<-.000001||n<-.000001||m+n>1.000001)continue;
+      const at=4*(j*w+k);
+      for(let ch=0;ch<3;ch++){
+        const offset=4*i+ch;
+        pixels.data[at+ch]=(1-m-n)*c[offset]+m*c[offset+4]+n*c[offset+8];
+      }
+      pixels.data[at+3]=255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  return {x,y,width:right-x,height:bottom-y,href:canvas.toDataURL(),preserveAspectRatio:'none','data-pixels':w+' × '+h,'data-file-name':'PDF mesh.png'};
 }
