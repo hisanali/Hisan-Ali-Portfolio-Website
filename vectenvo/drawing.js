@@ -145,6 +145,7 @@ function syncShape(model) {
     model.node = n;
     if (old === selected) select(n);
   }
+  delete model.node.dataset.compound;
   model.node.setAttribute('d', pathString(model.parts));
   drawNodes();
 }

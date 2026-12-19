@@ -445,6 +445,22 @@ function selectionUI() {
   }
   $('distribution').hidden = count < 2;
   $('pathPanel').hidden = count < 2;
+  $('compoundTools')?.remove();
+  if (count === 1 && selected.dataset.compound) {
+    const tools = document.createElement('div');
+    tools.id = 'compoundTools';
+    tools.className = 'pathButtons';
+    tools.append(
+      btn('Edit Compound…', () => compoundEditor(selected)),
+      btn('Release', () => releaseCompound(selected)),
+      btn('Expand', () => {
+        const before = snapshot();
+        delete selected.dataset.compound;
+        remember(before);
+      }),
+    );
+    $('quick').before(tools);
+  }
   $('gapLabel').hidden = target.value !== 'Key Object';
   if (count > 1) {
     $('selection').textContent = $('what').textContent = count + ' objects';

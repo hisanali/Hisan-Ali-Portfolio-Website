@@ -692,6 +692,13 @@ const commands = {
     ['Group', picked.length > 1 && groupItems, null, '⌘G'],
     ['Ungroup', picked.some((n) => n.localName === 'g') && ungroupItems, null, '⇧⌘G'],
     ['Pathfinder…', pathDialog],
+    ['Shape Builder…', picked.length > 1 && (() => openRegions(builderEditor))],
+    [
+      'Live Compound…',
+      picked.length > 1
+        ? () => openRegions(compoundEditor)
+        : selected?.dataset.compound && (() => compoundEditor(selected)),
+    ],
     ['Bring to Front', selected && click('front')],
     ['Send to Back', selected && click('back')],
     ['Rotate 90°', selected && (() => rotate(90))],

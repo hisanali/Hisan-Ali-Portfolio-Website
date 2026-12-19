@@ -1135,3 +1135,64 @@ body > .journey-privacy:has(.jp-panel:not([hidden])) {
     grid-template-columns: 1fr;
   }
 }
+dialog:has(.regionPanel) {
+  width: min(640px, 96vw);
+  max-height: 95vh;
+  overflow: auto;
+}
+.regionPanel {
+  display: grid;
+  gap: 12px;
+}
+.regionPanel > div,
+.regionPanel label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.regionPanel > div:last-child {
+  justify-content: flex-end;
+}
+.regionPanel select,
+.regionPanel input {
+  color: white;
+  background: #303030;
+  border: 1px solid #666;
+  border-radius: 4px;
+  height: 29px;
+}
+#body .regionPanel input {
+  width: 76px;
+}
+#body .regionPanel button {
+  padding-inline: 18px;
+}
+.regionPanel button:last-child {
+  background: #2166c4;
+  color: white;
+}
+.regionPanel svg {
+  background: #fafafa;
+  width: 100%;
+  height: min(45vh, 350px);
+  touch-action: none;
+}
+.regionPanel svg:has(.marked),
+.regionPanel:has(input[type='color']) svg {
+  cursor: crosshair;
+}
+.regionPanel:has(input[type='color']) path {
+  stroke: #52555a !important;
+  stroke-width: 1 !important;
+  vector-effect: non-scaling-stroke;
+}
+.regionPanel:has(input[type='color']) path:is(:hover, .marked) {
+  fill: #4095ef !important;
+}
+.regionPanel output {
+  line-height: 1.5;
+}
+#compoundTools {
+  margin-bottom: 8px;
+}
