@@ -20,7 +20,7 @@ function cutAudioPanel(root,c,prev){
   box.querySelector('small').textContent=!c.transition?'Choose a video transition first.':
    !track.value?'Select an available audio track.':
    fade.value==='Off'?'Sound follows the video transition.':
-   plan.fades.has(c)?Math.round(plan.fades.get(c)*30)+' frames of overlap on '+trackName(track.value):
+   plan.fades.has(c)?Math.round(plan.fades.get(c)*seqFPS())+' frames of overlap on '+trackName(track.value):
    'Join two audio clips at the video cut. Leave extra source audio on either side.'
  }
  function set(key,value,save=true){

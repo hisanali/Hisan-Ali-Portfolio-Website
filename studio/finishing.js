@@ -56,6 +56,7 @@ function picture(c,pic,w,h){
  applyGrade(c,w,h)
  renderMask(c,w,h);applyCut(c,w,h,pic)
  ctx.save()
+ lensStack(ctx,c.lenses,w,h)
  switch(c.texture){
  case 'Vignette':{
   const g=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2)
@@ -107,9 +108,9 @@ function syncTail(force){
   const src=assets.get(next.file).src
   if(lead.getAttribute('src')!==src)lead.src=src
   else if(lead.readyState>=1){
-   const target=clamp(sourceAt(next,time-next.start),0,Math.max(0,lead.duration-1/30))
+   const target=clamp(sourceAt(next,time-next.start),0,Math.max(0,lead.duration-1/seqFPS()))
    if(force||Math.abs(lead.currentTime-target)>.04)lead.currentTime=target
-   if(playing&&target>0&&target<lead.duration-1/30)lead.play().catch(()=>{})
+   if(playing&&target>0&&target<lead.duration-1/seqFPS())lead.play().catch(()=>{})
    else lead.pause()
   }
  }else lead.pause()
@@ -120,7 +121,7 @@ function syncTail(force){
    const src=assets.get(c.file).src
    if(tail.getAttribute('src')!==src)tail.src=src
    else if(tail.readyState>=1&&!tail.seeking){
-    const target=Math.min(tail.duration-1/30,sourceAt(c,c.end-c.start))
+    const target=Math.min(tail.duration-1/seqFPS(),sourceAt(c,c.end-c.start))
     if(Math.abs(tail.currentTime-target)>.02)tail.currentTime=Math.max(0,target)
    }
   }
@@ -130,9 +131,9 @@ function syncTail(force){
  if(tail.getAttribute('src')!==asset.src){tail.src=asset.src;return}
  if(!tail.readyState&&!Number.isFinite(tail.duration))return
  const out=sourceAt(prev,prev.end-prev.start)
- const target=Math.min(Math.max(0,tail.duration-1/30),out+Math.max(0,time-prev.end))
+ const target=Math.min(Math.max(0,tail.duration-1/seqFPS()),out+Math.max(0,time-prev.end))
  if(force||Math.abs(tail.currentTime-target)>.09)tail.currentTime=target
- if(playing&&target<tail.duration-1/30){if(tail.paused)tail.play().catch(()=>{})}
+ if(playing&&target<tail.duration-1/seqFPS()){if(tail.paused)tail.play().catch(()=>{})}
  else tail.pause()
 }
 function composite(c,pic,w,h){
@@ -186,6 +187,7 @@ function finishPanel(root,c){
  const select=(k,label)=>'<label><span>'+label+'</span><select data-look="'+k+'" aria-label="'+label+'"><option value="">None</option>'+layerTypes[k].map(v=>'<option '+(c[k]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
  const range=(k,label,min,max,v)=>'<label><span>'+label+'</span><input type="range" aria-label="'+label+'" data-look="'+k+'" min="'+min+'" max="'+max+'" value="'+v+'"><output>'+v+'</output></label>'
  root.insertAdjacentHTML('afterbegin','<div class="group finish"><div class="row"><b>Clip effects</b><i class="grow"></i><button class="mini" id="cleanlook">Clear stack</button></div>'+select('look','Look')+range('mix','Mix %',0,100,c.mix??100)+select('motionFX','Motion')+select('texture','Texture')+'</div><div class="group finish"><b>Incoming transition</b>'+select('transition','Type')+range('frames','Frames',2,60,c.frames??15)+(prev?'<button class="mini" id="reviewcut">Play cut</button>':'<p>Select a shot touching the end of another shot.</p>')+'</div>')
+ lensPanel(root,c)
  const refreshCinema=cinemaControls(root,c,prev)
  preciseCutFrames(root,c,prev)
  alignmentPanel(root,c,prev)
@@ -208,11 +210,11 @@ function finishPanel(root,c){
  })
  const clear=root.querySelector('#cleanlook')
  clear.disabled=!!doc.locked[lane]
- clear.onclick=()=>{if(delivering||doc.locked[lane])return;mark();for(const k of [...Object.keys(layerTypes),'mix','frames','alignment','cutTrack','cutSound','cutFade','cutDb','cutCurve','cutPower','cutAngle','cutBlur'])delete c[k];draw()}
+ clear.onclick=()=>{if(delivering||doc.locked[lane])return;mark();for(const k of [...Object.keys(layerTypes),'lenses','mix','frames','alignment','cutTrack','cutSound','cutFade','cutDb','cutCurve','cutPower','cutAngle','cutBlur'])delete c[k];draw()}
  if(prev)root.querySelector('#reviewcut').onclick=()=>{stop();seek(Math.max(prev.start,cutSpan(c,frameShots(lane)).start-.65));play()}
 }
 function validateStack(c){
- checkCinema(c)
+ validateLens(c);checkCinema(c)
  checkLayer(c);validateMotion(c);validateGrade(c.grade)
  for(const [k,options] of Object.entries(layerTypes))if(c[k]!==undefined&&!options.includes(c[k]))throw Error('Unknown preset')
  for(const [k,a,b] of [['mix',0,100],['frames',2,60]])if(c[k]!==undefined&&(!Number.isInteger(c[k])||c[k]<a||c[k]>b))throw Error('Invalid amount')

@@ -1,5 +1,5 @@
 'use strict'
-const cinemaCuts=['Whip pan','Crash zoom','Barrel roll','Light sweep']
+const cinemaCuts=['Whip pan','Crash zoom','Barrel roll','Light sweep',...opticalCuts]
 const cinemaTiming={
  Smooth:[1/3,0,2/3,1],Linear:[0,0,1,1],'Ease in':[.55,0,1,1],'Ease out':[0,0,.45,1],Snap:[.8,0,.2,1]
 }
@@ -30,6 +30,7 @@ function cutProgress(x,curve){
 // viewport corners to compute the minimum overscan for each camera pose.
 let cinemaBuffer
 function drawCinema(g,c,a,b,w,h,t){
+ if(opticalCuts.includes(c.transition))return opticalTransition(g,c,a,b,w,h,t)
  if(t<=0||t>=1){g.drawImage(t<=0?a:b,0,0);return}
  cinemaBuffer??=document.createElement('canvas')
  if(cinemaBuffer.width!==w)cinemaBuffer.width=w

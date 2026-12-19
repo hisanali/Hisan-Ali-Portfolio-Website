@@ -10,10 +10,10 @@ function cutSpan(c,shots){
  const left=shots.find(x=>Math.abs(x.end-c.start)<1e-5)
  const [pre,post]=splitCut(c)
  const occupied=left&&shots.some(x=>Math.abs(x.end-left.start)<1e-5)?splitCut(left)[1]:0
- const length=x=>Math.round(30*(x.end-x.start))
+ const length=x=>Math.round(seqFPS()*(x.end-x.start))
  const before=left?Math.min(pre,Math.max(0,length(left)-occupied)):0
  const after=Math.min(post,length(c))
- const start=c.start-before/30,end=Math.min(c.end,c.start+after/30)
+ const start=c.start-before/seqFPS(),end=Math.min(c.end,c.start+after/seqFPS())
  return {start,end,before,after,mid:(start+end)/2}
 }
 function cutMiddle(c,t){return cutSpan(c,frameShots(t)).mid}
@@ -23,7 +23,7 @@ function defaultTransition(){
 }
 function applyDefaultCut(){
  if(!isVideo(lane))return toast('Select a video cut.')
- const t=lane,c=doc[t].find(x=>Math.abs(x.start-time)<1/60&&previousShot(x,t))||selected()
+ const t=lane,c=doc[t].find(x=>Math.abs(x.start-time)<.5/seqFPS()&&previousShot(x,t))||selected()
  if(!writableCut(t,c))return toast('Select an unlocked incoming clip at a cut.')
  commitCut(t,c,defaultTransition())
 }

@@ -965,7 +965,7 @@ surface.onpointerup=e=>{
 surface.onpointercancel=surface.onlostpointercapture=e=>{if(drag?.id===e.pointerId)clearDrag();else cancelScrub()}
 window.addEventListener('blur',clearDrag)
 document.onkeydown=e=>{
- if(opening||!$('#welcome').hidden)return
+ if(typeof opening==="undefined"||opening||!$('#welcome').hidden)return
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dialog.open&&['s','o'].includes(e.key.toLowerCase())){
   e.preventDefault();if(!e.repeat)action(e.key.toLowerCase()==='s'?'save':'load');return
  }

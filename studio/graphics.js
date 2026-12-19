@@ -3,8 +3,8 @@
 const titleFields={x:['Offset X',-100,100,0],y:['Offset Y',-100,100,0],scale:['Scale',1,400,100],rotation:['Rotation',-360,360,0],alpha:['Opacity',0,100,100]}
 const titleEase=['Linear','Ease in','Ease out','Smooth','Hold']
 const titlePose=(p,change={})=>({p,x:0,y:0,scale:100,rotation:0,alpha:100,ease:'Smooth',...change})
-const titleSpan=c=>Math.max(1,Math.round((c.end-c.start)*30)-1)
-const titleProgress=(c,t)=>clamp(Math.round((t-c.start)*30)/titleSpan(c),0,1)
+const titleSpan=c=>Math.max(1,Math.round((c.end-c.start)*seqFPS())-1)
+const titleProgress=(c,t)=>clamp(Math.round((t-c.start)*seqFPS())/titleSpan(c),0,1)
 function poseAt(keys,p){
  if(!keys?.length)return titlePose(p)
  const i=keys.findIndex(k=>k.p>=p)
@@ -15,14 +15,20 @@ function poseAt(keys,p){
  for(const k in titleFields)result[k]=a[k]+u*(b[k]-a[k])
  return result
 }
-const titleStyles=['Plain','Bar','Plate','Rule','Outline','Frame']
+const titleStyles=['Plain','Bar','Plate','Rule','Outline','Frame','Curtain','Underline','Brackets','Banner','Split','Roll']
 const titleDesigns=[
  ['Editorial','Georgia',122,1,50,'center','Rule','#fff4d8','#ffb753',{scale:116,alpha:0}],
  ['Lower third','Arial',80,2,78,'left','Bar','#ffffff','#4bd5b4',{x:-10,alpha:0}],
  ['Signal','Arial',108,9,50,'center','Plate','#111111','#f4d741',{y:9,alpha:0}],
  ['Contour','Arial',180,4,50,'center','Outline','#ffffff','#ffffff',{scale:75,rotation:-6,alpha:0}],
  ['Title card','Courier New',92,9,50,'center','Frame','#fafafa','#ffffff',{scale:94,alpha:0}],
- ['Wide','Arial',136,30,50,'center','Plain','#ffffff','#ffffff',{y:-7,alpha:0}]
+ ['Wide','Arial',136,30,50,'center','Plain','#ffffff','#ffffff',{y:-7,alpha:0}],
+ ['Curtain reveal','Arial',134,5,50,'center','Curtain','#ffffff','#ff623a',{x:-4}],
+ ['News strap','Arial',76,2,78,'left','Banner','#141414','#e5ff46',{x:-6}],
+ ['Focus brackets','Arial',100,15,50,'center','Brackets','#ffffff','#50e3cd',{scale:80,alpha:0}],
+ ['Split reveal','Georgia',154,1,50,'center','Split','#fefefe','#ffee62',{scale:128}],
+ ['Roll up','Arial',162,3,50,'center','Roll','#ffffff','#ffffff',{scale:98}],
+ ['Signature','Georgia',103,3,71,'right','Underline','#ffffff','#f1914a',{y:4}]
 ].map(([name,font,size,tracking,y,align,design,color,accent,from])=>({name,font,size,tracking,y,align,color,style:font==='Arial'?'Cinema':'Clean',motion:'None',graphic:{design,accent,keys:[titlePose(0,{...from,ease:'Ease out'}),titlePose(.2),titlePose(.85),titlePose(1,{alpha:0})]}}))
 function validateGraphics(d){
  const validColor=x=>/^#[a-f0-9]{6}$/i.test(x)
@@ -53,6 +59,7 @@ function titleTransform(g,c,w,h,x,y,len,height,t,unit){
  g.translate(cx+w*k.x/100,y+h*k.y/100);g.rotate(k.rotation*Math.PI/180);g.scale(k.scale/100,k.scale/100);g.translate(-cx,-y)
  const left=cx-len/2,top=y-height/2
  g.fillStyle=g.strokeStyle=m.accent;g.lineWidth=4*unit
+ animateType(g,m.design,left,top,len,height,unit,titleProgress(c,t),m.accent)
  if(m.design==='Bar')g.fillRect(left-30*unit,top,10*unit,height)
  if(m.design==='Plate')g.fillRect(left-32*unit,top-6*unit,len+64*unit,height+12*unit)
  if(m.design==='Rule')g.fillRect(cx-len*.22,y+height/2,len*.44,5*unit)
@@ -97,7 +104,7 @@ function showGraphics(){
    const g=thumb.getContext('2d'),bg=g.createLinearGradient(0,0,480,270)
    bg.addColorStop(0,['#50402e','#173835','#363632','#513440','#263748','#1d2935'][i]||'#32343a');bg.addColorStop(1,'#090b10')
    g.fillStyle=bg;g.fillRect(0,0,480,270)
-   textOverlay({...v,start:0,end:3,text:['Aperture','Mira Lee','STUDIO','FORM','ACT 01','NORTH'][i]||'Sample'},480,270,g,1.5)
+   titlePreview(b,g,bg,v,['Aperture','Mira Lee','STUDIO','FORM','ACT 01','NORTH','CROSSING','Eli West','LOCKED','Interval','ASCENT','Sienna'][i]||'Sample')
    b.append(thumb,document.createTextNode(v.name));b.onclick=()=>apply(v)
    tile.append(b);grid.append(tile)
    if(i>=titleDesigns.length){
@@ -120,7 +127,7 @@ function showGraphics(){
  if(!c){body.textContent='Add a title to animate.';return}
  const options=a=>a.map(v=>'<option>'+v+'</option>').join('')
  body.innerHTML='<div class="gtools"><button id="backKey" aria-label="Previous keyframe" data-direction="back"></button><button id="putKey">◆ Add</button><button id="nextKey" aria-label="Next keyframe" data-direction="forward"></button><button id="clearKeys">Clear</button><i class="grow"></i><time></time></div><div class="gline"><div></div><input type="range" aria-label="Title frame" min="0" max="'+titleSpan(c)+'"></div><div class="gprops">'+Object.entries(titleFields).map(([k,[label,min,max]])=>'<label>'+label+'<input data-pose="'+k+'" type="range" min="'+min+'" max="'+max+'" step=".1"><output></output></label>').join('')+'</div><div class="gtools">Easing<select id="tEase">'+options(titleEase)+'</select>Shape<select id="tShape">'+options(titleStyles)+'</select><input type="color" aria-label="Accent"></div>'
- const seekKey=p=>{stop();seek(c.start+Math.round(p*titleSpan(c))/30)}
+ const seekKey=p=>{stop();seek(c.start+Math.round(p*titleSpan(c))/seqFPS())}
  const frame=q('.gline input'),keys=()=>data().keys
  const current=()=>titleProgress(c,time)
  const here=()=>keys().findLast(k=>Math.round(k.p*titleSpan(c))===Math.round(current()*titleSpan(c)))
@@ -187,7 +194,7 @@ function showGraphics(){
  updateGraphicTime=()=>{
   if(mode!=='graphics'||!frame.isConnected)return
   const p=current(),k=titleAt(c,p)
-  frame.value=Math.round(p*titleSpan(c));q('time').textContent=tc(+frame.value/30)
+  frame.value=Math.round(p*titleSpan(c));q('time').textContent=tc(+frame.value/seqFPS())
   const on=here()
   Array.from(q('.gline div').children).forEach((dot,i)=>dot.classList.toggle('hot',keys()[i]===on))
   q('#putKey').textContent=on?'◆ Delete':'◇ Add'
