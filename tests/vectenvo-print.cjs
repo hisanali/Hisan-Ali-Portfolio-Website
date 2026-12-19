@@ -10,11 +10,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.evaluate(()=>{
    window.print=()=>window.printReady=true;
    const r=document.createElementNS(ns,'rect');
-   attrs(r,{width:1200,height:500,fill:'red'});svg.replaceChildren(r);
+   attrs(r,{width:1200,height:500,fill:'red',stroke:'black','stroke-width':0.1});svg.replaceChildren(r);
    sheetData.boards=[{x:0,y:0,w:384,h:288},{x:400,y:0,w:576,h:384}];boardIndex=0;
  });
  await p.click('#export');await p.getByText('Print / Save as PDF…',{exact:true}).click();
  await p.fill('#modal [name=bleed]','3');
+ assert.match(await p.innerText('#printWarnings'),/below 0.25 pt/);
+ assert.match(await p.innerText('#printWarnings'),/stop short/);
  await p.check('#modal [name=marks]');
  const dl=p.waitForEvent('download');
  await p.click('#modal button[value=svg]');
@@ -31,6 +33,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const boxes=Array.from(pdf.toString('latin1').matchAll(/\/MediaBox\s*\[([^\]]+)\]/g),m=>m[1].split(/\s+/).map(Number));
  assert.deepEqual(boxes,[[0,0,288,216],[0,0,432,288]]);
  assert.equal(await p.locator('#printSheets').count(),0);
+ await p.emulateMedia({media:'screen'});
+ await p.evaluate(()=>{window.printReady=false;printStudio()});
+ await p.selectOption('#modal select[name=mode]','gray');
+ await p.click('#modal button[value=pdf]');await p.waitForFunction(()=>window.printReady);
+ const sample=await p.evaluate(()=>{
+   const img=document.querySelector('#printSheets img'), c=document.createElement('canvas'),ctx=c.getContext('2d');
+   ctx.drawImage(img,0,0,5,5);
+   return [img.naturalWidth,img.naturalHeight,...ctx.getImageData(2,2,1,1).data];
+ });
+ assert.deepEqual(sample,[1200,900,54,54,54,255]);
+ const gray=await p.pdf({preferCSSPageSize:true,printBackground:true});
+ if(process.env.GRAY)require('fs').writeFileSync(process.env.GRAY,gray);
  assert.deepEqual(errors,[]);console.log('SVG marks, invalid ranges, mixed PDF page sizes and cleanup passed');
  }finally{await browser.close()}
 })();
