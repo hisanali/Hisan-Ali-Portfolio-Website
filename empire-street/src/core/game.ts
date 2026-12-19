@@ -1,3 +1,4 @@
+import {bayTraffic} from '../world/bay-traffic';
 import { ShopFloors, floorUpgrade } from '../world/shop-floors';
 import { wheel } from '../config/wheel';
 import { SunsetWheel } from '../world/wheel';
@@ -301,6 +302,7 @@ export class Game {
     floatLayer.append(this.clawButton);
     this.homeCars = new HomeCars(this,floatLayer);
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
+    this.street.updateBay=bayTraffic(this.stage.scene,this.street,this.vehicleBlocked);
     this.street.homeCarLimit = x => this.homeCars.trafficLimit(x);
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
     this.ring = new THREE.Mesh(

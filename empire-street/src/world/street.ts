@@ -237,6 +237,7 @@ export class Street {
   readonly bakeryVisit: ParkingVisit;
   raining=false;
   private scenery:ReturnType<typeof highlands>;
+  updateBay?:ReturnType<typeof import('./bay-traffic').bayTraffic>;
   private traffic: Traffic[] = [];
   private fountain = gardenWater();
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
@@ -1454,6 +1455,7 @@ export class Street {
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
     this.scenery(seconds,playerX);
+    this.updateBay?.(dt,playerX,rider,friends,seconds,this.raining);
     for(const s of this.signals){
       const phase=(seconds+Math.abs(s.x)*.14)%22;
       const light=phase<13?0:phase<15?1:2;
