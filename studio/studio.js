@@ -58,7 +58,30 @@ function sound(){
  }
  ac.resume()
 }
-function take(n){
+function rollCamera(frames){
+ if(recording||delivering||playing)return toast('Pause to roll a camera cut.')
+ if(doc.locked.video||doc.off.video||outputTrack()!=='video')return toast('Enable and unlock V1 and hide higher tracks.')
+ const current=at('video')
+ if(!current)return toast('Position the playhead inside a camera shot.')
+ const shots=[...doc.video].sort((a,b)=>a.start-b.start)
+ const i=shots.indexOf(current)
+ const pairs=[[shots[i-1],current],[current,shots[i+1]]]
+ const pair=pairs.filter(([a,b])=>a&&b&&Math.abs(a.end-b.start)<1e-6)
+  .sort((a,b)=>Math.abs(a[1].start-time)-Math.abs(b[1].start-time))[0]
+ if(!pair)return toast('No adjacent cut on V1.')
+ const [left,right]=pair
+ if(pair.some(c=>c.link||c.nest||retimed(c)||!samples.includes(c.file)||!assets.has(c.file)))return toast('Roll two online, unlinked camera shots at normal speed.')
+ const fps=seqFPS(),cut=right.start+frames/fps
+ const offset=(right.offset||0)+cut-right.start
+ if(Math.min(cut-left.start,right.end-cut)<1/fps-1e-6)return toast('Keep at least one frame on each side.')
+ if(offset< -1e-6||(left.offset||0)+cut-left.start>assets.get(left.file).length+1e-6)return toast('Not enough camera footage.')
+ mark()
+ left.end=right.start=cut
+ right.offset=Math.max(0,offset)
+ lane='video';idx=doc.video.indexOf(right)
+ seek(cut);timeline();buttons();sync(true);paint()
+}
+function take(n,replace=false){
  if(recording||delivering||mode!=='multicam')return
  if(doc.locked.video||doc.off.video)return toast('Unlock and enable V1 first.')
  if(outputTrack()!=='video')return toast('Hide higher tracks to cut cameras on V1.')
@@ -67,6 +90,16 @@ function take(n){
  if(old.nest)return toast('Expand the nest first.')
  if(old.link)return toast('Unlink before switching cameras.')
  if(old.file===name)return
+ if(replace){
+  if(retimed(old))return toast('Reset shot speed before replacing the angle.')
+  const offset=old.start+cameraOffset(name)
+  if(!assets.has(name)||offset< -1e-6||offset+old.end-old.start>assets.get(name).length+1e-6)return toast('Camera does not cover this shot.')
+  mark()
+  old.file=name;old.offset=Math.max(0,offset)
+  lane='video';idx=doc.video.indexOf(old)
+  timeline();buttons();sync(true);paint()
+  return
+ }
  const f=Math.max(old.start,Math.floor(time*seqFPS()+1e-6)/seqFPS())
  const i=doc.video.indexOf(old)
  const begin=f-old.start<1/seqFPS()-1e-6?old.start:f
@@ -991,6 +1024,15 @@ document.onkeydown=e=>{
   e.preventDefault();if(!e.repeat)action('redo');return
  }
  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="d"){e.preventDefault();if(!e.repeat)applyDefaultCut();return}
+ if(mode==='multicam'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  if(e.shiftKey&&/^Digit[1-4]$/.test(e.code)){
+   e.preventDefault();if(!e.repeat)take(Number(e.code.slice(-1))-1,true)
+   return
+  }
+  if(['BracketLeft','BracketRight'].includes(e.code)){
+   e.preventDefault();return rollCamera((e.code==='BracketLeft'?-1:1)*(e.shiftKey?5:1))
+  }
+ }
  if(deskShortcut(e)||edgeShortcut(e))return
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&Object.hasOwn(trimKeys,e.key.toLowerCase())){e.preventDefault();return setTrimTool(trimKeys[e.key.toLowerCase()])}
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&'vcsio'.includes(e.key.toLowerCase())&&e.key.length===1){
@@ -1114,7 +1156,7 @@ function cameraSetup(){
  if(recording||delivering)return
  stop()
  const project=doc,fps=seqFPS(),names=[...assets].filter(([,a])=>a.v).map(([name])=>name)
- popup('Multicam setup','<p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><p id="camStatus" role="status">Compare the first minute of shared camera audio. Timeline audio stays independent.</p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
+ popup('Multicam setup','<p>1–4 cut · Shift+1–4 replace the entire current shot · [ and ] roll the nearest cut while paused (Shift for five frames).</p><p>Camera 1 is the audio reference. Positive offsets skip source frames. Changes affect future cuts only.</p><div id="camRows"></div><p id="camStatus" role="status">Compare the first minute of shared camera audio. Timeline audio stays independent.</p><div class="row"><button id="alignCams">Sync by audio</button><i class="grow"></i><button id="saveCams">Apply</button></div>')
  const rows=Array.from({length:4},(_,i)=>{
   const row=document.createElement('label')
   row.style.cssText='display:grid;grid-template-columns:35px minmax(0,1fr) 90px 45px;gap:8px;align-items:center;margin:10px 0'
