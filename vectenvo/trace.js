@@ -41,6 +41,43 @@ async function openTrace(){
   const [m,l,r,n,s,i,cut]=presets[preset.value];
   mode.value=m;levels.value=l;resolution.value=r;noise.value=n;smooth.value=s;white.checked=i;auto.checked=!cut;threshold.value=cut||128;queue();
  };
+ const key='vectenvo.trace.presets.1',custom=new Map();
+ function add(name,values){
+  custom.set(name,values);presets[name]=values;preset.add(new Option(name,name));
+ }
+ function unique(name){
+  return typeof name==='string'&&name.trim()&&name.length<=60&&!(name in presets);
+ }
+ try{
+  for(const [name,v] of JSON.parse(localStorage.getItem(key)||'[]')){
+   if(!unique(name)||!Array.isArray(v)||![...mode.options].some(o=>o.value===v[0]))continue;
+   if(![levels,resolution,noise,smooth].every((el,i)=>Number.isInteger(v[i+1])&&v[i+1]>=+el.min&&v[i+1]<=+el.max))continue;
+   if(typeof v[5]==='boolean'&&(v[6]===null||Number.isInteger(v[6])&&v[6]>0&&v[6]<255))add(name,v);
+  }
+ }catch{status.textContent='Saved presets unavailable.'}
+ function persist(next){
+  try{localStorage.setItem(key,JSON.stringify([...next]));return true}
+  catch{alert('Unable to store presets in this browser.');return false}
+ }
+ const save=btn('Save preset…',()=>{
+  if(![levels,resolution,noise,smooth,threshold].every(el=>el.reportValidity()))return;
+  const name=prompt('Name this Image Trace preset')?.trim();
+  if(!name)return;
+  if(!unique(name))return alert('Choose a unique name up to 60 characters.');
+  const v=[mode.value,+levels.value,+resolution.value,+noise.value,+smooth.value,white.checked,auto.checked?null:+threshold.value];
+  if(!persist(new Map(custom).set(name,v)))return;
+  add(name,v);preset.value=name;remove.disabled=false;
+ });
+ const remove=btn('Delete preset',()=>{
+  const name=preset.value;
+  if(!custom.has(name)||!confirm('Delete '+name+'?'))return;
+  const next=new Map(custom);next.delete(name);
+  if(!persist(next))return;
+  custom.delete(name);delete presets[name];preset.remove(preset.selectedIndex);preset.value='Logo';remove.disabled=true;preset.oninput();
+ });
+ remove.disabled=true;
+ preset.addEventListener('input',()=>{remove.disabled=!custom.has(preset.value)});
+ fields.append(save,remove);
  function render(){
   preview.replaceChildren();
   for(const b of modes.children)b.setAttribute('aria-pressed',b.textContent===view);
