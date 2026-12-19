@@ -88,6 +88,16 @@ function paintNetwork(input, gap = 0) {
       if (j < i) continue;
       const b = paths[j].path;
       if (!a.bounds.intersects(b.bounds, 1e-6)) continue;
+      // Explicitly split T-junctions at open endpoints even when the two
+      // curves are tangent and the crossing solver omits a touch.
+      if (i !== j) for (const [source,target] of [[a,b],[b,a]]) {
+        if (source.closed || !source.curves.length || !target.curves.length) continue;
+        for (const end of [source.firstSegment,source.lastSegment]) {
+          const loc = target.getNearestLocation(end.point);
+          if (loc && loc.distance < 1e-6 && loc.time > 1e-9 && loc.time < 1-1e-9)
+            cuts.get(loc.curve)?.push(loc.time);
+        }
+      }
       for (const hit of a.getIntersections(b)) {
         for (const loc of [hit, hit.intersection]) if (loc) cuts.get(loc.curve)?.push(loc.time);
       }
@@ -522,11 +532,13 @@ function liveControls() {
       return;
     }
     const merge = picked.some((n) => n.hasAttribute('data-live'));
+    row.append(btn('Pattern sync…',patternDialog));
     if (!merge) row.append(btn('Save pattern…',saveLiveTile));
     row.append(btn(merge ? 'Merge Live Paint' : 'Make Live Paint', makePaint));
     return;
   }
   row.append(
+    btn('Pattern sync…',patternDialog),
     btn('Paint Faces', () => startLive(g, 'Faces')),
     btn('Paint Edges', () => startLive(g, 'Edges')),
     btn('Expand Paint', () => finishPaint(g, false)),
@@ -1002,6 +1014,7 @@ function saveLiveTile() {
       const saved = JSON.parse(localStorage.getItem(libraryKey)||'[]');
       localStorage.setItem(libraryKey,JSON.stringify([...saved,tile]));
       registerTile(tile);
+      syncAfterEdit();
       finishPicker.value = tile.id;
       tileZoom = 1;
       modal.close();
@@ -1022,10 +1035,12 @@ function finishOptions(section,second) {
     Object.assign(scale,{type:'number',min:1,max:1000,value:Math.round(tileZoom*100)});
     label.append(scale);
     wrap.append(label,btn('Remove from library',()=>{
-      if (!confirm('Remove '+tile.name+' from this browser? Painted artwork will keep its copy.')) return;
+      if (!confirm('Remove '+tile.name+(patternFile?' from both linked libraries?':' from this browser?')+' Painted artwork will keep its copy.')) return;
       const saved = JSON.parse(localStorage.getItem(libraryKey)||'[]');
       localStorage.setItem(libraryKey,JSON.stringify(saved.filter(t=>t.id!==tile.id)));
+      if(patternFile) localStorage.setItem(pendingDeletes,JSON.stringify([...JSON.parse(localStorage.getItem(pendingDeletes)||'[]'),patternUUID(tile.id)]));
       tiles.delete(tile.id);
+      syncAfterEdit();
       finishPicker.selectedOptions[0].remove();
       finishPicker.value='Solid';
       modal.close();
@@ -1069,3 +1084,133 @@ function finishOptions(section,second) {
   render();
   return ()=>{stopsLive=draft.sort((a,b)=>a.at-b.at)};
 }
+
+// Shared file contains cubic anchors and handles, never executable SVG markup.
+const patternFormat='vectenvo-patterns-1';
+const patternUUID=id=>id.slice(1).replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5').toUpperCase();
+function sharedTile(tile){
+  initGeometry();
+  function rgb(value){
+    if(value==='none') return -1;
+    if(/^#[0-9a-f]{6}$/i.test(value)) return parseInt(value.slice(1),16);
+    const channels=value.match(/\d+/g);
+    if(!channels || channels.length<3) throw Error('Unsupported tile color.');
+    return (+channels[0]<<16)+(+channels[1]<<8)+Number(channels[2]);
+  }
+  const parts=tile.parts.map(p=>{
+    const path=new VectorCore.CompoundPath({pathData:p.d,insert:false});
+    const loops=path.children.map(c=>c.segments.flatMap(s=>[s.point,s.point.add(s.handleOut),s.point.add(s.handleIn)].map(q=>[q.x,q.y])));
+    if(!loops.length || loops.some(l=>l.length<6)) throw Error('Empty pattern path.');
+    return {loops,open:!path.firstChild.closed,fill:rgb(p.fill),stroke:rgb(p.stroke),width:p.width,opacity:p.opacity*100};
+  });
+  return {id:patternUUID(tile.id),name:tile.name,w:tile.w,h:tile.h,parts};
+}
+function browserTile(t){
+  const id='t'+t.id.replaceAll('-','').toLowerCase();
+  if(!/^t[0-9a-f]{32}$/.test(id)||typeof t.name!=='string'||!(t.w>0&&t.h>0)) throw Error('Invalid pattern.');
+  const color=v=>v===-1?'none':'#'+Number(v).toString(16).padStart(6,'0');
+  const parts=t.parts.map(p=>{
+    const d=p.loops.map(l=>{
+      if(l.length<6||l.length%3||l.some(q=>q.length!==2||!q.every(Number.isFinite))) throw Error('Invalid pattern path.');
+      let path='M'+l[0];
+      for(let i=0;i<l.length-(p.open?3:0);i+=3){
+        const j=(i+3)%l.length;
+        path+='C'+l[i+1]+' '+l[j+2]+' '+l[j];
+      }
+      return path+(p.open?'':'Z');
+    }).join('');
+    return {d,fill:color(p.fill),stroke:color(p.stroke),width:p.width,opacity:p.opacity/100,rule:'evenodd'};
+  });
+  return {id,name:t.name,w:t.w,h:t.h,parts};
+}
+let patternFile, syncingPatterns=false;
+const pendingDeletes='vectenvo.pendingPatternDeletes';
+async function syncLibrary(file){
+  if(syncingPatterns) throw Error('Sync in progress.');
+  syncingPatterns=true;
+  try {
+    const before=await (await file.getFile()).text();
+    const doc=JSON.parse(before);
+    if(doc.format!==patternFormat||!Array.isArray(doc.patterns)||!Array.isArray(doc.removed)) throw Error('Select a Vectenvo pattern file created on Mac.');
+    const snapshot=localStorage.getItem(libraryKey);
+    const saved=JSON.parse(snapshot||'[]');
+    const deleted=new Set([...doc.removed,...JSON.parse(localStorage.getItem(pendingDeletes)||'[]')].map(v=>v.toUpperCase()));
+    const local=new Map(saved.map(t=>[patternUUID(t.id),t]));
+    const keep=doc.patterns.filter(t=>!deleted.has(t.id.toUpperCase()));
+    const known=new Set(keep.map(t=>t.id.toUpperCase()));
+    const merged=keep.map(browserTile);
+    for(const [id,t] of local) if(!deleted.has(id)&&!known.has(id)){
+      keep.push(sharedTile(t));
+      merged.push(t);
+    }
+    if(keep.length!==known.size || deleted.size!==doc.removed.length || keep.length!==doc.patterns.length){
+      const writer=await file.createWritable();
+      try{
+        if(await (await file.getFile()).text()!==before) throw Error('Library changed. Retry Sync.');
+        await writer.write(JSON.stringify({format:patternFormat,patterns:keep,removed:[...deleted]}));
+        await writer.close();
+      }catch(e){await writer.abort().catch(()=>{});throw e}
+    }
+    if(localStorage.getItem(libraryKey)!==snapshot) throw Error('Library changed locally. Retry Sync.');
+    localStorage.setItem(libraryKey,JSON.stringify(merged));
+    localStorage.removeItem(pendingDeletes);
+    const last=finishPicker.value;
+    for(const option of [...finishPicker.options]) if(tiles.has(option.value)) option.remove();
+    tiles.clear();
+    merged.forEach(registerTile);
+    if(tiles.has(last)) finishPicker.value=last;
+    patternFile=file;
+    return merged.length;
+  }finally{syncingPatterns=false}
+}
+function syncAfterEdit(){
+  if(patternFile) syncLibrary(patternFile).catch(e=>{$('hint').textContent='Pattern sync: '+e.message});
+}
+function patternDialog(){
+  const panel=document.createElement('div'),info=document.createElement('span');
+  panel.className='paintOptions';
+  info.textContent=patternFile ? patternFile.name : 'On Mac, choose Window → Pattern Swatches → Create Sync File. Link that JSON file here. Sync merges both libraries, including removals.';
+  async function connect(){
+    try {
+      if(!window.showOpenFilePicker) throw Error('Open Vectenvo in desktop Chrome or Edge to link a file.');
+      const file=patternFile || (await showOpenFilePicker({types:[{description:'Vectenvo Patterns',accept:{'application/json':['.json']}}]}))[0];
+      if(await file.requestPermission({mode:'readwrite'})!=='granted') throw Error('Allow read and write access to sync.');
+      if(!patternFile && !confirm('Merge all saved patterns in this browser with '+file.name+'? Future changes and removals will sync to this file.')) return;
+      const count=await syncLibrary(file);
+      await linkedPatternHandle(file);
+      info.textContent=count+' patterns synced · '+file.name;
+      action.textContent='Sync now';
+      unlink.hidden=false;
+    }catch(e){if(e.name!=='AbortError') info.textContent=e.message}
+  }
+  const action=btn(patternFile?'Sync now':'Link file…',connect);
+  const unlink=btn('Unlink',async()=>{await linkedPatternHandle(null);patternFile=null;localStorage.removeItem(pendingDeletes);modal.close()});
+  unlink.hidden=!patternFile;
+  panel.append(info,action,unlink);
+  dialog('Pattern sync',panel);
+}
+
+// The browser owns the permission. Never request it outside a user gesture.
+function linkedPatternHandle(value){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('vectenvo-pattern-link',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('links');
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const db=open.result,tx=db.transaction('links',value===undefined?'readonly':'readwrite'),store=tx.objectStore('links');
+      const request=value===undefined?store.get('file'):value?store.put(value,'file'):store.delete('file');
+      tx.oncomplete=()=>{db.close();resolve(request.result)};
+      tx.onabort=()=>{db.close();reject(tx.error)};
+    };
+  });
+}
+async function refreshLinkedPatterns(){
+  try{
+    const handle=patternFile||await linkedPatternHandle();
+    if(!handle||syncingPatterns) return;
+    patternFile=handle;
+    if(await handle.queryPermission({mode:'readwrite'})==='granted') await syncLibrary(handle);
+  }catch(e){$('hint').textContent='Pattern sync: '+e.message}
+}
+window.addEventListener('focus',refreshLinkedPatterns);
+window.addEventListener('load',refreshLinkedPatterns);
