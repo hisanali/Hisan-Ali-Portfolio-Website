@@ -652,6 +652,7 @@ function rulers() {
 }
 let space = false;
 const exportsList = [
+  ['Print / Save as PDF…', printStudio],
   ['SVG  ·  Active artboard', click('save')],
   ['PNG  ·  Active artboard', click('png')],
   ['SVG  ·  All artboards', () => exportArt(false, true)],
