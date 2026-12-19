@@ -543,29 +543,7 @@ function row(name, action, on = false) {
   return b;
 }
 function renderList() {
-  if (!$('layers').hidden) {
-    const nodes = isolatedPaint
-      ? [isolatedPaint]
-      : hierarchyRows(groupScope());
-    $('layers').replaceChildren(
-      'Layer 1  ·  ' + nodes.length,
-      ...nodes.reverse().map((n) =>
-        row(
-          hierarchyPrefix(n) +
-            (n.hasAttribute('data-live')
-              ? 'Live Paint Group'
-              : n.id || n.textContent.slice(0, 32) || cap(n.localName)),
-          (e) => {
-            setTool('select');
-            if(n.parentNode!==groupScope())isolateGroup(n.parentNode);
-            if (e.shiftKey && picked.every((x) => x.parentNode === n.parentNode)) togglePick(n);
-            else select(n);
-          },
-          picked.includes(n),
-        ),
-      ),
-    );
-  }
+  if (!$('layers').hidden) renderLayerTree();
   if (!$('artboards').hidden) renderBoardPanel();
   if (!$('history').hidden) {
     const at = historyBack.length;

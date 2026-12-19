@@ -30,6 +30,7 @@ function remember(before, index = boardIndex, build = null) {
 }
 function select(node, list = node ? [node] : []) {
   queueMicrotask(() => window.syncWorkspace?.());
+  if(node)activeLayer=node.closest('[data-layer-name]');
   if (picked.length !== list.length || picked.some((n) => !list.includes(n))) customPivot = null;
   for (const n of picked) n.removeAttribute('data-selected');
   picked = list;
@@ -87,6 +88,7 @@ function refresh() {
   }
 }
 function mount(source) {
+  activeLayer=null;
   clearIsolation();
   pathState = editing = previewPoint = strokeGesture = null;
   if (source.startsWith('{')) {
@@ -212,6 +214,10 @@ paper.onpointerdown = (e) => {
   const hit = boardAt(p);
   if (hit >= 0 && hit !== boardIndex && !e.shiftKey) activateBoard(hit, false);
   if (selectionDown(e, node, before)) return;
+  if(activeLayer?.isConnected && layerBlocked(activeLayer) && ['pen','brush','nib','curvature','text','rect','round','ellipse','polygon','line','triangle','star'].includes(tool)){
+    $('hint').textContent='Show and unlock the active layer or select another layer.';
+    return;
+  }
   if (isolatedPaint && tool === 'text') return;
   if (tool === 'text' && node.closest('text')) {
     editText(node.closest('text'));
@@ -285,7 +291,7 @@ paper.onpointerdown = (e) => {
         'stroke-linejoin': 'round',
         d: 'M' + p.x + ' ' + p.y,
       });
-    svg.append(node);
+    appendToLayer(node);
     if (tool === 'text') {
       attrs(node, { x: p.x, y: p.y, 'font-size': 64, 'font-family': 'Arial', 'font-weight': 700 });
       node.textContent = 'Your text';

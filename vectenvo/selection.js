@@ -6,9 +6,9 @@ let picked = [],
   customPivot = null;
 const transformTools = ['select', 'move', 'rotate', 'scale', 'reflect', 'shear', 'free'];
 const objects = () =>
-  [...groupScope().children].filter(
+  layerContents(groupScope()).filter(
     (n) =>
-      (!isolatedPaint || n === isolatedPaint) &&
+      !layerBlocked(n) && (!isolatedPaint || n === isolatedPaint) &&
       n instanceof SVGGraphicsElement &&
       !['defs', 'mask', 'clipPath', 'symbol'].includes(n.localName) &&
       getComputedStyle(n).display !== 'none',

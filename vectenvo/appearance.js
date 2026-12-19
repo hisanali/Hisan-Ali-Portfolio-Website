@@ -218,7 +218,7 @@ function maskControls(){
    }
    group.replaceWith(...nodes);setPicked(nodes);
   });
- }else if(picked.length>1&&picked.every(n=>n.parentNode===svg&&!n.dataset.live&&!n.dataset.veMask)){
+ }else if(picked.length>1&&picked.every(n=>n.parentNode===picked[0].parentNode&&!n.dataset.live&&!n.dataset.veMask)){
   const nodes=ordered(),shape=nodes.pop();
   if(!/^(rect|circle|ellipse|path|polygon|text|g)$/.test(shape.localName))return;
   action('Make opacity mask',()=>{

@@ -380,7 +380,7 @@ function startPath(e, p, before) {
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
     });
-    svg.append(node);
+    appendToLayer(node);
     const part = { nodes: [], closed: false };
     pathState = { node, part, parts: [part], before, chosen: new Set() };
   }

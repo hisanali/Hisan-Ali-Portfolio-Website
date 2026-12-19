@@ -1432,3 +1432,18 @@ body.building #paper [data-selected] {
 @media(max-width:520px){.lookEffects{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #hierarchyTools:not(:empty){display:grid;gap:4px;margin:6px 0}
 #scopeBar{position:fixed;top:126px;left:10%;z-index:30;display:flex;align-items:center;gap:10px;padding:5px 10px;background:#353537;color:#eee;box-shadow:0 2px 8px #0005;border-radius:4px;max-width:80vw;overflow:auto}
+#paper [data-layer-lock],#paper [data-layer-lock] *{pointer-events:none!important}
+#paper [data-layer-hide]{display:none!important}
+.layerActions,.layerEntry{display:flex;gap:2px;align-items:center}
+.layerActions{position:sticky;top:0;background:#464646;padding:5px 0;z-index:1}
+#layers .layerActions button{flex:1;padding:0 3px;font-size:11px}
+#layers .layerRoot,#layers .layerLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#layers .layerRoot{width:100%;background:none;color:#b8c9eb;font-size:11px}
+.layerEntry{border-bottom:1px solid #393939;min-height:29px}
+.layerEntry.current{background:#385373}
+#layers .layerEntry button{background:transparent;padding:0 2px;min-width:18px;height:26px;display:block}
+#layers .layerEntry button:hover{background:#ffffff18}
+#layers .layerLabel{flex:1;font-size:12px}
+#layers [data-drop=inside]{outline:1px solid #72b4ff;outline-offset:-1px}
+#layers [data-drop=above]{box-shadow:inset 0 2px #72b4ff}
+#layers [data-drop=below]{box-shadow:inset 0 -2px #72b4ff}

@@ -7,7 +7,8 @@ function plainGroup(n){
 function scopeItem(n){
  const root=groupScope();
  if(!root.contains(n)||root===n)return null;
- while(n.parentNode!==root)n=n.parentNode;
+ while(n.parentNode!==root&&!n.parentNode.hasAttribute("data-layer-name"))n=n.parentNode;
+ if(layerBlocked(n))return null;
  return n;
 }
 function hierarchyRows(root){
@@ -58,7 +59,7 @@ paper.addEventListener('dblclick',e=>{
  else if(!n&&isolatedGroup)exitGroup();
 },true);
 function siblingsSelected(){
- return picked.length>1&&picked.every(n=>n.parentNode===groupScope()&&!n.dataset.live);
+ return picked.length>1&&picked.every(n=>n.parentNode===picked[0].parentNode&&!n.dataset.live);
 }
 function canClip(){
  return siblingsSelected()&&/^(rect|circle|ellipse|path|polygon|text)$/.test(ordered().at(-1).localName);
@@ -104,7 +105,7 @@ function joinContours(){
  for(const n of nodes){
   const curves=parseShape(n);
   if(!curves?.length||curves.some(c=>!c.closed)){$('hint').textContent='Select closed contours.';return}
-  const m=groupScope().getScreenCTM().inverse().multiply(n.getScreenCTM());
+  const m=n.parentNode.getScreenCTM().inverse().multiply(n.getScreenCTM());
   parts.push(SvgPath(pathString(curves)).matrix([m.a,m.b,m.c,m.d,m.e,m.f]).toString());
  }
  replaceOperands(nodes,[contourPath(nodes[0],parts.join(' '))]);
