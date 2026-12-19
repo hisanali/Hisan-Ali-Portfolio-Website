@@ -100,7 +100,7 @@ function sync(force=false){
  const localTime=ramped?clamp(raw,0,Math.max(0,len-1/seqFPS())):raw%len
  const target=a.v&&force?Math.min(localTime+.0001,Math.max(0,len-.0001)):localTime
  if(a.v){
-  const rate=ramped?motionAt(c,elapsed*30).speed/100:1
+  const rate=ramped?velocityAt(c,elapsed*30)/100:1
   if(Math.abs(el.playbackRate-rate)>.001)el.playbackRate=rate
   if(ramped&&raw>=len-1/seqFPS()){el.pause();if(el.readyState>=1&&Math.abs(el.currentTime-target)>.01)el.currentTime=target;continue}
  }
@@ -257,7 +257,7 @@ function validateMasks(videos){
 
 function paint(){
  followMask();refreshMaskMotion()
- refreshMotion();updateEdgePanel()
+ refreshMotion();refreshRamp();updateEdgePanel()
  const [w,h]=renderSize(outputSize||+$('#previewSize').value,doc.portrait)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  if(renderAlpha)ctx.clearRect(0,0,w,h)

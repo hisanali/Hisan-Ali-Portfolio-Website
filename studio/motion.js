@@ -51,7 +51,7 @@ function motionAt(c,n){
 }
 // Integrate the speed curve analytically so random seeks match continuous playback.
 function sourceAt(c,elapsed){
- const keys=c.anim||[],offset=c.offset||0
+ const keys=c.speedKeys||c.anim||[],offset=c.offset||0
  if(!keys.length)return offset+elapsed
  function integral(n){
   let sum=(Math.min(n,keys[0].n)-keys[0].n)*keys[0].speed
@@ -65,9 +65,13 @@ function sourceAt(c,elapsed){
  }
  return offset+(integral(elapsed*30)-integral(0))/3000
 }
-function retimed(c){return c.anim?.some(k=>k.speed!==100)}
+function retimed(c){return (c.speedKeys||c.anim)?.some(k=>k.speed!==100)}
 function validateMotion(c){
  validateStabilizer(c)
+ if(c.speedKeys!==undefined){
+  const keys=c.speedKeys
+  if(!Array.isArray(keys)||!keys.length||keys.length>5000||keys.some((k,i)=>!k||!Number.isFinite(k.n)||Math.abs(k.n)>108001||(i&&k.n<=keys[i-1].n)||!Number.isFinite(k.speed)||k.speed<25||k.speed>400||!validCurve(k)||k.overrides!==undefined))throw Error('Invalid speed ramp')
+ }
  if(c.sourceFps!==undefined&&!flowRates.includes(c.sourceFps)||c.interpolation!==undefined&&!flowModes.includes(c.interpolation))throw Error('Invalid interpolation')
  if(c.shutter!==undefined&&(!Number.isInteger(c.shutter)||c.shutter<0||c.shutter>360))throw Error('Invalid shutter')
  if(c.anim===undefined)return
@@ -119,7 +123,13 @@ function motionPanel(root,c){
   return 92-84*(v-min)/(max-min)
  }
  const locked=()=>doc.locked[lane]||delivering||recording||selected()!==c
+ if(c.speedKeys&&graphProperty==='speed')graphProperty='zoom'
  const renderCurve=motionEditor(panel,c,frame,locked,update)
+ if(c.speedKeys){
+  panel.querySelector('#graphProperty option[value="speed"]').remove()
+  panel.querySelector('[data-motion="speed"]').parentElement.hidden=true
+  panel.querySelector('summary').textContent='Motion'
+ }
  const group=motionGroup(panel,c,end,frame,locked,update,jump)
  let cache=''
  refreshMotion=()=>{
@@ -132,7 +142,7 @@ function motionPanel(root,c){
   panel.querySelectorAll('button').forEach(b=>b.disabled=!!locked())
   for(const input of inputs){
    const k=input.dataset.motion
-   input.disabled=!!locked()
+   input.disabled=!!locked()||(k==='speed'&&!!c.speedKeys)
    if(k==='ease')input.value=a.ease
    else{
     input.value=k==='shutter'?c.shutter||0:Math.round(a[k])
