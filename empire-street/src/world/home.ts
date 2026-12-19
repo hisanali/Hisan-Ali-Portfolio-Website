@@ -1,3 +1,4 @@
+import {collections,installed} from '../config/interiors';
 import { westEdge,ridgeHeight, ridgeSlope } from '../config/ridge';
 import { CinemaFilm } from '../gfx/cinema-film';
 import { DoubleBedQuilt, ceramicToilet } from '../gfx/home-rest';
@@ -646,10 +647,12 @@ export class Home {
 
   private buildLiving(b: Builder, lamp: NightBuilder) {
     const z0 = HOME.hz0 + T;
+    const choice=installed(this.ctx.save,'living');
+    const set=collections[choice];
     // a rug, the TV on the back wall over a low cabinet, the sofa facing it, a coffee table
     b.box(3.44, 0.02, 2.70, 0xad9e89, -24.5, 0.053, -10.35);
-    b.box(3.28, 0.012, 2.51, 0xd7c8af, -24.5, 0.074, -10.35);
-    for (const x of [-25.93, -25.82, -23.18, -23.07]) b.box(0.036, 0.005, 2.49, 0xb19c83, x, 0.087, -10.35);
+    b.box(3.28, 0.012, 2.51, set.rug, -24.5, 0.074, -10.35);
+    for (const x of [-25.93, -25.82, -23.18, -23.07]) b.box(0.036, 0.005, 2.49, choice?set.accent:0xb19c83, x, 0.087, -10.35);
     mediaWall(b, -24.5, z0);
     this.tv = new CinemaFilm(2.12);
     this.tv.name = 'Living room TV';
@@ -658,14 +661,22 @@ export class Home {
     this.tv.visible = false;
     this.groups.always.add(this.tv);
     // Low upholstered sofa on a recessed timber base; cushions face the TV.
-    b.box(2.48, 0.14, 0.76, OAK, -24.5, 0.06, -9.25);
-    b.box(2.55, 0.24, 0.91, FABRIC, -24.5, 0.20, -9.25, { r: 0.07 });
-    b.box(2.48, 0.48, 0.2, FABRIC, -24.5, 0.40, -8.90, { r: 0.065 });
+    b.box(2.48, 0.14, 0.76, set.wood, -24.5, 0.06, -9.25);
+    b.box(2.55, 0.24, 0.91, set.cloth, -24.5, 0.20, -9.25, { r: 0.07 });
+    b.box(2.48, 0.48, 0.2, set.cloth, -24.5, 0.40, -8.90, { r: 0.065 });
     for (const side of [-1, 1]) {
-      b.box(0.16, 0.37, 0.94, FABRIC, -24.5 + side * 1.24, 0.25, -9.25, { r: 0.065 });
-      b.box(1.13, 0.145, 0.68, 0x86978a, -24.5 + side * 0.58, 0.425, -9.32, { r: 0.065 });
-      b.box(1.10, 0.31, 0.15, 0x839586, -24.5 + side * 0.58, 0.55, -9.02, { r: 0.055, rx: 0.15 });
-      b.box(0.36, 0.26, 0.13, side < 0 ? CUSHION : 0xb97556, -24.5 + side * 0.93, 0.56, -9.12, { r: 0.055, rz: side * 0.2 });
+      b.box(0.16, 0.37, 0.94, set.cloth, -24.5 + side * 1.24, 0.25, -9.25, { r: 0.065 });
+      b.box(1.13, 0.145, 0.68, set.soft, -24.5 + side * 0.58, 0.425, -9.32, { r: 0.065 });
+      b.box(1.10, 0.31, 0.15, choice?set.soft:0x839586, -24.5 + side * 0.58, 0.55, -9.02, { r: 0.055, rx: 0.15 });
+      b.box(0.36, 0.26, 0.13, side < 0 ? CUSHION : set.accent, -24.5 + side * 0.93, 0.56, -9.12, { r: 0.055, rz: side * 0.2 });
+    }
+    if(choice){
+      // Brass foot rail and fluted back stay within the existing seating footprint.
+      b.box(2.38,.038,.04,set.accent,-24.5,.17,-9.644);
+      for(let i=-6;i<=6;i++)
+        b.box(.17,choice===2?.56:.44,.07,set.soft,-24.5+i*.18,.48,-8.79,{r:.03});
+      for(const side of [-1,1])
+        b.cyl(.105,.105,.56,set.accent,-24.5+side*1.2,.675,-9.23,{rx:Math.PI/2,seg:12});
     }
     loungeTable(b, -24.5, -10.70);
     loungeChair(b, -26.17, 0.055, -10.2, Math.PI / 2);
@@ -708,14 +719,25 @@ export class Home {
   }
 
   private buildDining(b: Builder, lamp: NightBuilder) {
+    const choice=installed(this.ctx.save,'dining'), set=collections[choice];
     const x = -18.0, z = -7.6;
-    b.cyl(1, 0.99, 0.065, cedar, x, 0.74, z, { seg: 24, sx: 1.0, sz: 0.55 });
+    if(choice){
+      b.cyl(1.02,1.02,.027,set.accent,x,.722,z,{seg:36,sz:.56});
+      for(const d of [-.45,.45]){
+        b.cyl(.24,.24,.04,set.accent,x+d,.055,z,{seg:16});
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6;
+          b.cyl(.028,.028,.63,set.accent,x+d+.158*Math.cos(a),.1,z+.28*Math.sin(a),{seg:6});
+        }
+      }
+    }
+    b.cyl(1, 0.99, 0.065, choice?set.wood:cedar, x, 0.74, z, { seg: 24, sx: 1.0, sz: 0.55 });
     for (const dx of [-0.45, 0.45]) b.cyl(0.20, 0.23, 0.68, OAK, x + dx, 0.06, z, { seg: 10, sx: 0.72, sz: 1.3 });
     for (const s of [-1, 1]) {
       for (const dx of [-0.45, 0.45]) {
-        b.box(0.44, 0.05, 0.44, 0xf2efe6, x + dx, 0.45, z + s * 0.78);
+        b.box(0.44, 0.05, 0.44, choice?set.soft:0xf2efe6, x + dx, 0.45, z + s * 0.78);
         for (const lx of [-0.18, 0.18]) b.box(0.05, 0.34, 0.055, cedar, x + dx + lx, 0.49, z + s * 0.98);
-        b.box(0.45, 0.17, 0.065, 0xb29472, x + dx, 0.72, z + s * 0.98, { r: 0.023 });
+        b.box(0.45, 0.17, 0.065, choice?set.cloth:0xb29472, x + dx, 0.72, z + s * 0.98, { r: 0.023 });
         for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]) b.box(0.04, 0.45, 0.04, OAK, x + dx + lx, 0, z + s * 0.78 + lz);
       }
     }
@@ -734,7 +756,7 @@ export class Home {
     b.sphere(0.12, 0xf2706a, x, 1.12, z, { seg: 8 });
     // a pendant over the table
     b.cyl(0.01, 0.01, 0.75, DARK, x, 2.25, z, { seg: 4 });
-    b.lathe([[0.32,0], [0.32,0.03], [0.24,0.13], [0.08,0.25], [0.032,0.26]], 0xb7825e, x, 2.0, z, { seg: 16 });
+    b.lathe([[0.32,0], [0.32,0.03], [0.24,0.13], [0.08,0.25], [0.032,0.26]], choice?set.accent:0xb7825e, x, 2.0, z, { seg: 16 });
     b.cyl(0.27, 0.27, 0.022, 0xffdfad, x, 1.995, z, { seg: 16 });
     lamp.fixture(x, 1.98, z, 0.6, 0xffd28a, 4, 0.52);
     this.ground.push({ x0: x - 1.0, x1: x + 1.0, z0: z - 1.05, z1: z + 1.05 });
@@ -828,16 +850,24 @@ export class Home {
   private buildBedroom(b: Builder, lamp: NightBuilder) {
     const y = HOME.storey;
     const z0 = HOME.hz0 + T;
+    const choice=installed(this.ctx.save,'bedroom'),set=collections[choice];
     const x = bedX;
-    b.box(3.0, 0.02, 2.4, 0xb2a28b, x, y + 0.024, -10.9, { r: 0.05 });
+    if(choice){
+      for(let j=-4;j<=4;j++){
+        const h=1.35+.28*Math.cos(j*.4);
+        b.box(.212,h,.095,set.cloth,x+.22*j,y,z0+.067,{r:.035});
+        b.box(.18,.028,.09,set.accent,x+.22*j,y+h,z0+.07);
+      }
+    }
+    b.box(3.0, 0.02, 2.4, choice?set.rug:0xb2a28b, x, y + 0.024, -10.9, { r: 0.05 });
     // a double bed against the back wall
     b.box(1.9, 0.35, 2.15, OAK, x, y, z0 + 1.1, { r: 0.04 });
     b.box(1.8, 0.22, 2.0, 0xffffff, x, y + 0.35, z0 + 1.12, { r: 0.08 });
-    this.quilt = new DoubleBedQuilt();
+    this.quilt = new DoubleBedQuilt(choice?set:undefined);
     this.groups.upper.add(this.quilt);
     for (const s of [-0.45, 0.45]) b.box(0.7, 0.16, 0.42, 0xf7f3ea, x + s, y + 0.57, z0 + 0.35, { r: 0.07 });
-    b.box(2.0, 1.15, 0.12, OAK, x, y, z0 + 0.06, { r: 0.04 });
-    for (const dx of [-0.65, 0, 0.65]) b.box(0.64, 0.63, 0.085, 0xb49c79, x + dx, y + 0.49, z0 + 0.14, { r: 0.034 });
+    if(!choice)b.box(2.0, 1.15, 0.12, OAK, x, y, z0 + 0.06, { r: 0.04 });
+    for (const dx of [-0.65, 0, 0.65]) b.box(0.64, 0.63, 0.085, choice?set.soft:0xb49c79, x + dx, y + 0.49, z0 + 0.14, { r: 0.034 });
     b.box(.27,.044,.18,0x6e8e86,x-1.27,y+.51,z0+.40,{ry:.18});
     b.box(.24,.018,.17,0xf0ddbb,x-1.27,y+.556,z0+.40,{ry:.18});
     // A generous interior doorway leads to the bedroom from the upstairs landing.

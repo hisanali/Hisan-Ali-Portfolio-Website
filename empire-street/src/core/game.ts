@@ -1,6 +1,7 @@
 import { ShopFloors, floorUpgrade } from '../world/shop-floors';
 import { wheel } from '../config/wheel';
 import { SunsetWheel } from '../world/wheel';
+import {collections,furnish,rooms,installed} from '../config/interiors';
 import { CityLife } from '../world/city-life';
 import { summit, highlands, ridgeHeight } from '../config/ridge';
 import { HolidayFlight } from '../world/flight';
@@ -648,6 +649,15 @@ export class Game {
       bus.emit('change');
       return;
     }
+  }
+
+  furnishRoom(id:string,i:number){
+    if(!furnish(this.save,id,i,cost=>this.spend(cost)))return;
+    this.home.syncRoom(true);
+    this.audio.upgrade();
+    bus.emit('toast',{text:collections[i].name+' installed at home',kind:'gold'});
+    bus.emit('change');
+    this.persist();
   }
 
   setStyle(siteId: string, index: number) {
@@ -1749,7 +1759,7 @@ export class Game {
   }
 
   applyRoomSave(next: SaveData) {
-    const homeChanged = Object.keys(next.home.built).length !== Object.keys(this.save.home.built).length;
+    const homeChanged = rooms.some(r=>installed(this.save,r.id)!==installed(next,r.id)) || Object.keys(next.home.built).length !== Object.keys(this.save.home.built).length;
     const yardChanged = !!this.save.sites.burger.unlocked.expand !== !!next.sites.burger.unlocked.expand;
     const layoutChanged = this.sites.some(s => {
       const incoming = next.sites[s.def.id];

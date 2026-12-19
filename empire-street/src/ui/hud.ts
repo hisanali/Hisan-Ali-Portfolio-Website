@@ -1,3 +1,4 @@
+import {interiors} from './interiors';
 import {streetMap,type AtlasState} from './street-map';
 import { floorUpgrade, floorUpgradeEffect, floorUpgradeFor } from '../world/shop-floors';
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
@@ -80,6 +81,8 @@ export class Hud {
   private confirmReset = false;
   /** Recovery code section of the settings sheet. */
   private recovery = { code: '', note: '', paste: '', error: '', found: '', gift: '', busy: false };
+  private catalogueOpen=false;
+  private roomDesign='living';
   private upgradeScope = '';
   /** Whether a newer release than this build has been published. */
   private release = new ReleaseCheck();
@@ -342,6 +345,7 @@ export class Hud {
   openSheet(kind: SheetKind) {
     if (this.open === kind) { this.closeSheet(); return; }
     this.atlas={};
+    this.catalogueOpen=this.game.home.inside()||this.game.activeSite.def.id==='furniture';
     this.open = kind;
     this.sheet.dataset.panel = kind;
     this.confirmReset = false;
@@ -410,6 +414,10 @@ export class Hud {
     if (this.open === 'upgrades') {
       title = 'Upgrades';
       const owned = g.sites.filter((s) => s.owned);
+      if(g.home.has('ground') || this.upgradeScope==='furniture'){
+        html+='<button class="interior-toggle" data-act="catalogue" aria-expanded="'+this.catalogueOpen+'">'+ICON.home+' Home interiors <span>'+(this.catalogueOpen?'Hide':'Browse')+'</span></button>';
+        if(this.catalogueOpen)html+=interiors(save,this.roomDesign);
+      }
       const rows = this.upgradeRows();
       const row = (r: (typeof rows)[number]) => `
         <div class="row">
@@ -856,6 +864,9 @@ export class Hud {
       case 'contract': g.signContract(id); break;
       case 'branch': g.openBranch(id); break;
       case 'regional': g.hireRegional(id); break;
+      case 'catalogue': this.catalogueOpen=!this.catalogueOpen; this.render(); break;
+      case 'room-design': this.roomDesign=id; this.render(); break;
+      case 'furnish': g.furnishRoom(btn.dataset.scope!, Number(id)); break;
       case 'style': g.setStyle(btn.dataset.scope!, Number(id)); break;
       case 'find-car': g.homeCars.toggleFinder(Number(id)); this.closeSheet(); break;
       case 'return-car': g.homeCars.returnParked(Number(id)); this.refreshParkedCars(); break;

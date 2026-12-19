@@ -26,6 +26,23 @@ try {
   assert.equal(validWorld({...world(), railwayPaid:-1}),false,'a fare receipt cannot be negative');
   assert.ok(validWorld({...world(),glassPaid:40}), 'the glass sales receipt passes the room validator');
   assert.equal(validWorld({...world(),glassPaid:-20}),false,'a glass sales receipt cannot be negative');
+  const {furnish,installed}=await server.ssrLoadModule('/src/config/interiors.ts');
+  const house=world();
+  const debit=amount=>{house.cash-=amount;return true};
+  assert.equal(furnish(house,'living',1,debit),false);
+  house.home.built.living=true;
+  house.cash=85000;
+  assert.equal(furnish(house,'living',2,()=>false),false);
+  assert.equal(furnish(house,'living',99,debit),false);
+  assert.ok(furnish(house,'living',1,debit));
+  assert.equal(furnish(house,'living',1,debit),false);
+  assert.ok(furnish(house,'living',0,debit));
+  assert.ok(furnish(house,'living',1,debit));
+  assert.equal(house.cash,0);
+  assert.equal(installed(JSON.parse(JSON.stringify(house)),'living'),1);
+  assert.ok(validWorld(house));
+  console.log('PASS purchased furniture persists, validates and only costs once');
+
   const played = world();
   played.plushies[2] = 3;
   played.missions.active.push({ id: 1, type: 'sell', site: 'burger', target: 10, progress: 4, reward: 100, xp: 5, text: 'Sell 10 burgers' });

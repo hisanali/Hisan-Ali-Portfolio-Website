@@ -7,7 +7,7 @@ import { bronze, cedar, limestone } from './home-design';
 // One quilt spans both pillows. Only the half above an occupied sleeping place is lifted.
 export class DoubleBedQuilt extends THREE.Group {
   private mask = -1;
-  constructor() {
+  constructor(set?:{cloth:number;accent:number;soft:number}) {
     super();
     this.name = 'Double bed quilt';
     this.position.set(bedX, HOME.storey, bedPillowZ);
@@ -36,7 +36,7 @@ export class DoubleBedQuilt extends THREE.Group {
       }
       for (let j = 0; j < rows.length - 1; j++)
         for (let i = 0; i < xCount; i++) {
-          tint.setHex(j < 2 ? 0xf2e4c9 : j === 2 || j === 7 ? 0xd7b381 : j > 6 && j < 10 ? 0xad715a : 0x829d91);
+          tint.setHex(j < 2 ? 0xf2e4c9 : j === 2 || j === 7 ? set?.accent??0xd7b381 : j > 6 && j < 10 ? set?.cloth??0xad715a : set?.soft??0x829d91);
           for (const [dx, dz] of [
             [0, 0],
             [0, 1],
