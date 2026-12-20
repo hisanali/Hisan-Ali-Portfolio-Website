@@ -510,10 +510,9 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     supports.box(0.13, 1.13, 0.16, 0x53545a, sh.w / 2 + side * signW * 0.29, BACK_H - 0.1, -D - 0.12);
   }
 
-  const named = owned || !!def.departures;
-  const subtitle = def.departures && !owned ? 'Terminal for sale' : def.kind;
-  const sign = shopSign(def.id, named ? t.sign : 'FOR SALE', subtitle,
-    named ? t.signBg : '#685e5a', named ? t.signFg : '#fcf2dd', signW, signW/SIGN_ASPECT, named);
+  const subtitle = owned ? def.kind : 'For sale';
+  const sign = shopSign(def.id, t.sign, subtitle,
+    t.signBg, t.signFg, signW, signW/SIGN_ASPECT, owned || !!def.departures);
   sign.position.set(sh.w / 2, BACK_H + 1.04, -D + 0.06);
   const posts=supports.mesh();
   posts.position.copy(sign.position).multiplyScalar(-1);
@@ -630,8 +629,8 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   }
   // The name on the fascia, facing into the shop so the camera reads it over the roofline.
   const signW = Math.min(4.8, W * 0.58);
-  const sign = shopSign(def.id, owned ? t.sign : 'FOR SALE', def.kind,
-    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, signW/SIGN_ASPECT, owned);
+  const sign = shopSign(def.id, t.sign, owned ? def.kind : 'For sale',
+    t.signBg, t.signFg, signW, signW/SIGN_ASPECT, owned);
   sign.position.set(W / 2, 2.43, -0.63);
   sign.rotation.y = Math.PI;
   group.add(sign);

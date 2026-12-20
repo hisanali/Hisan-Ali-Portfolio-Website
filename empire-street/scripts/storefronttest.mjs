@@ -22,6 +22,11 @@ try {
       door.update(g,.1);
       const front=door.group.getObjectByName(name),rear=site.group.getObjectByName(name);
       if(!front||!door.facade.visible||rear.visible)throw Error('Street view '+name);
+      for(const board of [front,rear]){
+        const sculpture=board.getObjectByName('trade-'+site.def.id);
+        if(!sculpture || !sculpture.geometry.attributes.position.array.every(Number.isFinite))
+          throw Error('Missing or broken trade symbol '+name);
+      }
       front.updateWorldMatrix(true,false);
       const normal=front.getWorldDirection(g.stage.camera.position.clone());
       if(normal.z*(site.south?-1:1)<.99)throw Error('Facing '+name);
