@@ -86,7 +86,7 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
       const tint=fruit?[0x32613c,0x478037,0x659d41,0x86ae46,0x98bc57]:[0x27564a,0x386c48,0x579454,0x6b9b53,0x79ae62];
       b.sphere(i===4?1.16:1.02,tint[i],x+dx*r,cy,z+dz*r,{seg:6,rings:4,sy:.88,ry:a});
       // Smaller outer sprays break up the crown, leaving a gap under the boughs.
-      if(fruit)for(const d of [-1,1]){
+      if(fruit||z===19.1)for(const d of [-1,1]){
         const k=a+d*.58;
         b.sphere(.49,tint[Math.min(i+1,4)],x+dx*r+.77*Math.cos(k),cy+.31+d*.14,z+dz*r+.77*Math.sin(k),
           {seg:5,rings:3,sy:.78,ry:k});
@@ -123,6 +123,11 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
   for(const [i,[x,z,w,d,h]] of eastBlocks.entries()){
     cityBlock(b.push(x,-.12,z),evening.push(x,-.12,z),w,d,h,i+1,[0xd6a786,0xe3cbaa,0x8ca9a6,0xc88367][i%4]);
     b.pop();evening.pop();solid(x,z,w,d);
+    if(w>=7 && d>8){
+      const post=Math.min(w-.4,h>=14?6.9:4.6)/2-.14;
+      for(const face of [-1,1])for(const side of [-1,1])
+        solid(x+side*post,z+face*(d/2+1.33),.71,.71);
+    }
     for(const side of [-1,1])lights.pool(x,z+side*(d/2+1.1),3.8,0xffce86,{y:-.095,sz:.67,strength:.68});
     for(const s of [-1,1]){
       if(z===78||z===96)continue;
@@ -167,6 +172,18 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     b.box(1.55,.025,1.5,0x675647,x,-.125,z);
     for(let k=-3;k<=3;k++)b.box(.073,.03,1.3,0x374447,x+k*.19,-.099,z);
     tree(x,z,2.75+.25*Math.sin(x));
+    // Low planting stays in the verge, leaving both walking lanes clear.
+    for(const side of [-1,1]){
+      const px=x+side*1.36;
+      b.box(1.23,.24,1.37,0xbca587,px,-.12,z);
+      b.box(1.28,.074,1.42,0xe9d4ae,px,.12,z);
+      for(let k=0;k<4;k++){
+        const u=px+(k%2-.5)*.53,v=z+(k<2?-.31:.31);
+        b.sphere(.44,k%2?0x427046:0x648741,u,.29,v,{seg:6,rings:3,sy:.76});
+        b.sphere(.14,x%3?0xff996d:0xffd155,u,.55,v,{seg:5,rings:3,sy:.73});
+      }
+    }
+    solid(x,z,3.92,1.4);
   }
   for(const x of [722,736,752,769,779,813,824,835]){
     b.cyl(.055,.108,4.63,0x354454,x,-.12,17.88,{seg:7});

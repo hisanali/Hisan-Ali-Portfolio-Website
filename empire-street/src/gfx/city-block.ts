@@ -1,3 +1,4 @@
+import {avenueFacade,roofGarden,highStreet} from './avenue';
 import {BufferGeometry,Color,Float32BufferAttribute} from 'three';
 import {Builder,shade} from './builder';
 
@@ -61,6 +62,8 @@ export function cityBlock(b:Builder,lights:Builder,w:number,d:number,h:number,se
     b.box(w*.32+.18,.12,d*.41+.18,trim,side*w*.21,h+1.36,-.14*d);
     for(let j=0;j<3;j++)b.box(w*.21,.37,.55,0x9fa8a8,-side*w*.24,h+.22,j*.82-.85);
   }
+  const boulevard=!terrace && w>=7 && d>8;
+  if(boulevard&&!brick)roofGarden(b,w,d,h+.23,seed);
   for(let face=0;face<4;face++){
     const span=face%2?d:w;
     const dx=face===1?w/2:face===3?-w/2:0,dz=face===0?d/2:face===2?-d/2:0;
@@ -115,7 +118,7 @@ export function cityBlock(b:Builder,lights:Builder,w:number,d:number,h:number,se
         }
         panes.rect(x,bottom,.053,height,.087,ink);
         if(brick)panes.rect(x,bottom+height*.63,width,.058,.096,ink);
-        if(tower||face%2)continue;
+        if(tower||face%2||boulevard||(terrace&&face===0))continue;
         if((i+j+seed)%3===0&&pitch>1.8){
           b.box(width+.24,.117,.71,trim,x,bottom-.14,.34);
           b.box(width+.24,.075,.09,ink,x,bottom+.51,.65);
@@ -126,6 +129,8 @@ export function cityBlock(b:Builder,lights:Builder,w:number,d:number,h:number,se
       }
     }
     if(tower)for(let i=0;i<cols;i+=3)b.box(.115,h-podium,.32,trim,i*pitch-span/2+.08,podium,.14);
+    if(terrace&&face===0&&w>4)highStreet(b,w,h,seed,step,rows,brick);
+    if(boulevard)avenueFacade(b,span,h,seed,tower,face,podium,rows,step,accent);
     panes.bake(b);lit.bake(lights);
     b.pop();lights.pop();
   }
