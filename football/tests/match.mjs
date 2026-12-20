@@ -55,8 +55,9 @@ for (const kind of ['pass', 'through', 'lob', 'shoot', 'curl', 'chip']) {
   g.button(kind, new V(0.3, 0, 1), 0.7)
   step(g, 0.1)
   assert.equal(g.owner, taker)
-  step(g, 0.45)
-  assert.notEqual(g.owner, taker)
+  // Measure launch speed before a nearby teammate can trap the pass.
+  for (let i = 0; i < 54 && g.owner === taker; i++) step(g, dt)
+  assert.equal(g.owner, null)
   assert(g.ball.vel.length() > 4)
   if (kind === 'curl') assert(Math.abs(g.ball.spin.y) > 10)
 }

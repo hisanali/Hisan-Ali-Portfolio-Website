@@ -1,3 +1,4 @@
+import { approach, delivery, findPass, defendChoice, support } from './assistance.js'
 import { Vector3 as V, MathUtils as M } from '../evermile/vendor/three.module.js'
 export const radius = 0.11,
   end = 52.5,
@@ -138,6 +139,9 @@ export class Match {
       p.jockey = false
     }
     const taker = this.teams[side].at(-1)
+    // Give the ball carrier two short options on their own side of halfway.
+    this.teams[side].at(-2).pos.set(-6 * taker.dir, 0, -3 * taker.dir)
+    this.teams[side].at(-3).pos.set(7 * taker.dir, 0, -4 * taker.dir)
     this.reset(taker, new V(0, 0, 0), 'Kick off', 0.85)
   }
   reset(p, pos, text, hold) {
@@ -149,6 +153,10 @@ export class Match {
     this.owner = null
     this.throwIn = false
     this.pressUntil = 0
+    this.pending = null
+    this.switchLock = 0
+    this.recoverUntil = 0
+    for (const q of this.players) q.runUntil = 0
     this.restartType = text
     p.pos.copy(pos).setY(0)
     p.yaw = Math.atan2(-pos.x * 0.7, p.dir * end - pos.z || p.dir)
@@ -179,6 +187,9 @@ export class Match {
   }
   take(p) {
     this.owner = p
+    this.acquired = this.time
+    if (this.pending?.player !== p) this.pending = null
+    if (p.side === 0) this.pressUntil = 0
     this.last = p
     this.target = null
     p.next = 0
@@ -189,41 +200,43 @@ export class Match {
     p.touch = undefined
     if (!p.side && !p.keeper) this.select(p)
   }
-  button(kind, input, power = 0.45) {
-    if (this.state !== 'live') return
+  get attacking() {
+    return this.owner === this.selected || (!this.owner && this.target === this.selected)
+  }
+  button(kind, input, power = 0.28) {
+    if (this.state !== 'live' && this.state !== 'set') return
     const p = this.selected
-    if (kind === 'switch' || (this.owner !== p && kind === 'pass'))
-      return this.select(this.closest(0, this.ball.pos, p))
-    if (kind === 'press') {
-      this.pressUntil = this.time + 3
-      this.notify('Team press')
+    if (!this.attacking) {
+      if (this.state !== 'live') return
+      if (kind === 'switch' || kind === 'pass') {
+        this.select(defendChoice(this, input, p))
+        this.switchLock = this.time + 1.35
+      } else if (kind === 'press') {
+        this.pressUntil = this.time + 2.6
+      } else if (kind === 'lob') this.challenge(p, true)
+      else if (kind === 'shoot') {
+        this.recoverUntil = this.time + 0.65
+        if (flat(p.pos, this.ball.pos) < 1.05) this.challenge(p, false)
+      }
       return
     }
-    if (p.action) return
-    if (this.owner === p) this.kick(p, kind, input, power)
-    else if (kind === 'shoot' || kind === 'lob') this.challenge(p, kind === 'lob')
-  }
-  receiver(p, input, through) {
-    let best,
-      score = -1e5
-    const preferred = input.length() > 0.1 ? input.clone().normalize() : dir(p.yaw)
-    for (const q of this.teams[p.side]) {
-      if (q === p || q.keeper) continue
-      const distance = flat(q.pos, p.pos),
-        axis = aim(p.pos, q.pos)
-      let s = axis.dot(preferred) * 9 - Math.abs(distance - (through ? 21 : 12)) * 0.16 + axis.z * p.dir
-      for (const r of this.teams[1 - p.side]) {
-        const to = r.pos.clone().sub(p.pos),
-          along = to.dot(axis)
-        if (along > 0 && along < distance + 1)
-          s -= Math.max(0, 2 - to.addScaledVector(axis, -along).length()) * 1.6
-      }
-      if (s > score) {
-        score = s
-        best = q
-      }
+    if (kind === 'switch' || kind === 'press') return
+    // Capture intent during the incoming pass, including the desired exit angle.
+    if (this.state === 'set' || !this.owner || p.action) {
+      if (!p.action?.execute)
+        this.pending = {
+          player: p,
+          kind,
+          input: input.clone(),
+          power,
+          until: this.time + (this.state === 'set' ? this.delay + 0.45 : this.owner ? 0.45 : 3.2),
+        }
+      return
     }
-    return best
+    this.kick(p, kind, input, power)
+  }
+  receiver(p, input, through, power = 0.28, high = false) {
+    return findPass(this, p, input, through, power, high)
   }
   kick(p, kind, input, power) {
     if (p.action || this.owner !== p) return
@@ -232,21 +245,20 @@ export class Match {
     const shot = kind === 'shoot' || kind === 'curl' || kind === 'chip',
       through = kind === 'through',
       high = kind === 'lob' || p.keeper
-    const receiver = shot ? null : this.receiver(p, input, through)
+    const receiver = shot ? null : this.receiver(p, input, through, power, high)
     const from = this.ball.pos
-    const target = shot ? new V(clamp(input.x * 3.12, -3.25, 3.25), 0, p.dir * end) : receiver.pos.clone()
+    const keeper = this.teams[1 - p.side][0]
+    const open = keeper.pos.x > 0 ? -1 : 1
+    const corner = Math.abs(input.x) > 0.2 ? Math.sign(input.x) : open
+    const target = shot
+      ? new V(corner * (2.18 + 0.69 * Math.abs(input.x)), 0, p.dir * end)
+      : delivery(p, receiver, through, high, power).point
     const length = flat(from, target)
-    if (receiver) {
-      target.addScaledVector(receiver.vel, Math.min(0.85, length / 20))
-      if (through) target.z += p.dir * 6
-      target.x = clamp(target.x, -33, 33)
-      target.z = clamp(target.z, -51, 51)
-    }
     const axis = aim(from, target)
     p.yaw = yaw(axis)
     p.vel.clampLength(0, 1.8)
     const quick = !shot && !hand && !high && length < 21
-    const rate = hand ? 1.32 : quick ? 0.92 : shot ? 1.11 : 1.44
+    const rate = hand ? 1.32 : quick ? 1.14 : shot ? 1.52 : 1.76
     const clip = hand ? (p.caught ? 'throw' : 'line') : quick ? 'kick' : 'passball'
     action(
       p,
@@ -270,6 +282,9 @@ export class Match {
             return
           }
         }
+        const serve = receiver && !hand ? delivery(p, receiver, through, high, power) : null
+        if (serve) target.copy(serve.point)
+        if (kind === 'oneTwo') p.runUntil = this.time + 3.6
         const b = this.ball,
           d = flat(b.pos, target),
           way = aim(b.pos, target)
@@ -286,7 +301,7 @@ export class Match {
             ? kind === 'chip'
               ? 16 + power * 4
               : 19 + power * 13
-            : clamp(8 + d * 0.39 + power * 5, 9, 33)
+            : serve.speed
         const t = (d / speed) * (1 + 0.007 * d)
         b.vel.copy(way).multiplyScalar(speed)
         if (shot || high) {
@@ -296,6 +311,25 @@ export class Match {
           if (kind === 'chip') b.vel.y = Math.max(7.7, b.vel.y)
           b.spin.set(-p.dir * (high ? 23 : 8), kind === 'curl' ? (input.x >= 0 ? -31 : 31) * p.dir : 0, 0)
         } else b.spin.set(b.vel.z / radius, 0, -b.vel.x / radius)
+        if (serve && high) {
+          b.vel.copy(way).multiplyScalar((d / serve.travel) * (1 + 0.008 * d))
+          b.vel.y = 4.86 * serve.travel
+          b.spin.multiplyScalar(0.25)
+        }
+        if (shot && !p.side && d < 32) {
+          const goal = target.clone().setY(kind === 'chip' ? 1.62 : 0.37 + power * 1.08)
+          const duration = kind === 'chip' ? Math.max(1.05, t) : t
+          b.vel.copy(goal).sub(b.pos).divideScalar(duration)
+          b.vel.y += 4.905 * duration
+          // Correct for aerodynamic drop and spin with the actual free-flight integrator.
+          for (let i = 0; i < 4; i++) {
+            const probe = { pos: b.pos.clone(), vel: b.vel.clone(), spin: b.spin.clone() }
+            const n = Math.ceil(duration * 80)
+            for (let k = 0; k < n; k++) flight(probe, duration / n)
+            b.vel.addScaledVector(goal.clone().sub(probe.pos), 1 / duration)
+          }
+          b.vel.clampLength(0, 35)
+        }
         if (receiver && !p.side) this.select(receiver)
       },
     )
@@ -388,12 +422,21 @@ export class Match {
         const gap = flat(p.pos, o.pos)
         p.jockey = gap < 3.4
         mark = o.pos.clone().addScaledVector(o.vel, 0.2)
+        // Shade one lane while the carrier settles, then close the gap.
+        if (t && !o.side) {
+          const settle = clamp((3.3 - (this.time - this.acquired)) / 1.2, 0, 1)
+          mark.x += (p.index % 2 ? 1 : -1) * 1.65 * settle
+        }
         mark.z -= d * (gap < 4 ? 1.75 : 2.5)
-        if (flat(p.pos, b.pos) < 1.03 && p.cool <= 0) {
+        if (
+          flat(p.pos, b.pos) < (t ? 0.83 : 1.03) &&
+          p.cool <= 0 &&
+          (!t || this.time - this.acquired > 0.75)
+        ) {
           this.challenge(p, false)
           return new V()
         }
-        speed = p.jockey ? 3.25 : 5.85
+        speed = t ? (p.jockey ? 2.82 : 4.98) : p.jockey ? 3.6 : 6.35
       } else {
         mark = b.pos.clone().addScaledVector(b.vel, 0.28).setY(0)
         speed = 7.25
@@ -407,6 +450,10 @@ export class Match {
       if (attack) {
         const line = this.teams[1 - t].map((q) => q.pos.z * d).sort((a, b) => b - a)[1]
         mark.z = d * Math.min(mark.z * d, Math.max(0, line, b.pos.z * d) - 0.69)
+      }
+      if (attack && !t && o && !o.keeper && (p.runUntil > this.time || p.index >= this.teams[t].length - 4)) {
+        mark.lerp(support(this, p, o), p.runUntil > this.time ? 1 : 0.81)
+        if (p.runUntil > this.time) speed = 7.65
       }
       if (!attack && !front) {
         const foe = this.closest(1 - t, mark)
@@ -461,8 +508,21 @@ export class Match {
     }
     if (this.target && this.time > this.until) this.target = null
     this.chase = [this.closest(0, b.pos), this.closest(1, b.pos)]
-    if (this.owner?.side === 1 && flat(this.selected.pos, b.pos) > flat(this.chase[0].pos, b.pos) + 4)
-      this.select(this.chase[0])
+    if (this.owner?.side === 1 && this.time > this.switchLock) {
+      const next = defendChoice(this, new V())
+      if (next !== this.selected && flat(this.selected.pos, b.pos) > flat(next.pos, b.pos) + 3.3) {
+        this.select(next)
+        this.switchLock = this.time + 0.58
+      }
+    }
+    if (this.pending) {
+      const q = this.pending
+      if (q.until < this.time || q.player !== this.selected) this.pending = null
+      else if (this.owner === q.player && !q.player.action) {
+        this.pending = null
+        this.kick(q.player, q.kind, q.input, q.power)
+      }
+    }
     for (const p of this.players) {
       p.cool = Math.max(0, p.cool - dt)
       if (p.action) {
@@ -480,13 +540,24 @@ export class Match {
         p.turn = p.accel = 0
       } else {
         const control = p === this.selected
-        const auto = control && this.target === p && input.lengthSq() < 0.04
-        const v =
-          control && !auto ? input.clone().multiplyScalar(sprint ? 6.4 + 1.9 * p.energy : 5.25) : this.plan(p)
         if (control) p.jockey = false
-        if (!p.action) steer(p, v, dt)
+        const v = control
+          ? approach(this, p, input, this.pressHeld || this.time < this.recoverUntil, sprint)
+          : this.plan(p)
+        if (!p.action) {
+          if (control) {
+            const before = p.vel.length(),
+              old = yaw(p.vel)
+            const delta = v.clone().sub(p.vel)
+            const rate = v.length() < before || v.dot(p.vel) < 0 ? 19 : 13.8
+            p.vel.add(delta.clampLength(0, rate * dt))
+            p.accel = (p.vel.length() - before) / dt
+            p.turn = before < 0.5 ? 0 : clamp(angle(yaw(p.vel) - old) / dt, -6, 6)
+          } else steer(p, v, dt)
+        }
         const look = p.jockey || p.keeper || p.vel.length() < 0.34 ? aim(p.pos, b.pos) : p.vel
-        if (!p.action && look.lengthSq() > 0.01) p.yaw += clamp(angle(yaw(look) - p.yaw), -dt * 8, dt * 8)
+        if (!p.action && look.lengthSq() > 0.01)
+          p.yaw += clamp(angle(yaw(look) - p.yaw), -dt * (control ? 13 : 8), dt * (control ? 13 : 8))
       }
       p.energy = clamp(p.energy + dt * (p.vel.length() > 6.5 ? -0.045 : 0.02), 0, 1)
       p.pos.addScaledVector(p.vel, dt)
@@ -532,11 +603,18 @@ export class Match {
       b.spin.setScalar(0)
       return
     }
-    if (gap > 1.54) {
+    if (gap > (p.side ? 1.54 : 1.72)) {
       this.owner = null
       p.cool = 0.18
       return
     }
+    if (
+      !p.side &&
+      s > 0.33 &&
+      b.vel.dot(p.vel) < 0.72 * b.vel.length() * s &&
+      this.time - (p.touch ?? -1) > 0.085
+    )
+      p.next = 0
     if (s < 0.33 && gap < 0.77) {
       b.vel.multiplyScalar(Math.exp(-dt * 30))
       b.spin.multiplyScalar(Math.exp(-dt * 30))
@@ -544,13 +622,17 @@ export class Match {
       this.time >= p.next ||
       (this.time - (p.touch ?? -1) > 0.14 && (gap < 0.18 || b.vel.length() > s + 1.45))
     ) {
-      const stride = clamp(1.18 / Math.max(1, s), 0.207, 0.41),
+      const stride = clamp(
+          (p.side ? 1.18 : 1.02) / Math.max(1, s),
+          p.side ? 0.207 : 0.169,
+          p.side ? 0.41 : 0.31,
+        ),
         axis = s > 0.4 ? p.vel.clone().normalize() : dir(p.yaw)
       p.foot *= -1
       const offset = new V(axis.z, 0, -axis.x).multiplyScalar(0.095 * p.foot)
       const point = p.pos
         .clone()
-        .addScaledVector(axis, 0.31 + s * 0.039)
+        .addScaledVector(axis, 0.31 + s * (p.side ? 0.039 : 0.026))
         .add(offset)
         .addScaledVector(p.vel, stride)
       b.vel
@@ -602,7 +684,7 @@ export class Match {
       const d = flat(b.pos, p.pos),
         speed = b.vel.length()
       const dive = ['left', 'right'].includes(p.action?.clip)
-      if (d > (p.keeper ? (dive ? 1.25 : 0.92) : 0.74)) continue
+      if (d > (p.keeper ? (dive ? 1.25 : 0.92) : this.target === p ? 1.02 : 0.74)) continue
       if (p.keeper && b.pos.y < (dive ? 1.65 : 2.03)) {
         if (speed > 19 || dive) {
           b.vel.set(Math.sign(b.pos.x - p.pos.x || 1) * 8, 2.9, p.dir * 6)

@@ -1,7 +1,7 @@
 import * as T from '../evermile/vendor/three.module.js'
 import { academy, athlete, supporters } from './athletes.js'
 import { ground, stadium, goals } from './arena.js'
-import { Match } from './play.js'
+import { Match } from './play.js?v=2'
 import { ballMesh, contact, audio } from './equipment.js'
 const $ = (s) => document.querySelector(s),
   V = T.Vector3,
@@ -147,24 +147,28 @@ function cameraStep(dt) {
       goal = game.state === 'goal'
     const range = goal
       ? 6
-      : (wide ? 25 : close ? 5.95 : 9.35) + (portrait ? 3 : 0) + clamp((speed - 7) * 0.38, 0, 10) + loft
+      : (wide ? 25 : close ? 6.6 : 18.7) + (portrait ? 3 : 0) + clamp((speed - 9) * 0.19, 0, 5) + loft
     const rise = goal
       ? 1.5
-      : (wide ? 12 : close ? 1.73 : 3.22) +
+      : (wide ? 12 : close ? 2.1 : 8.9) +
         (portrait ? 1.6 : 0) +
         loft +
-        Math.min(5, Math.max(0, speed - 7) * 0.16)
+        Math.min(3, Math.max(0, speed - 9) * 0.12)
     aimPoint.copy(goal ? game.last.pos : b.pos)
     const lead = game.owner?.vel || b.vel
     if (!goal) {
-      aimPoint.z += clamp(lead.z * 0.19, -4, 4)
+      aimPoint.z += clamp(lead.z * 0.21, -4, 4)
+      if (!close) {
+        aimPoint.z += game.selected.dir * (game.attacking ? 1.65 : -0.65)
+        if (game.target?.side === 0) aimPoint.lerp(game.destination, 0.2)
+      }
       aimPoint.x += clamp(lead.x * 0.17, -3, 3)
     }
     aimPoint.y = goal ? 1.04 : 0.83 + loft
     const cut = selectedTime === 0 || look.distanceTo(aimPoint) > 23
     const smooth = cut ? 1 : 1 - Math.exp(-dt * 7.5)
     look.lerp(aimPoint, smooth)
-    const chase = close ? 0.5 : wide ? 0.05 : 0.23
+    const chase = close ? 0.45 : wide ? 0.05 : 0.08
     const dest = new V(look.x - range, rise, look.z - range * chase)
     eye.lerp(dest, cut ? 1 : 1 - Math.exp(-dt * 5.9))
     camera.fov = portrait ? 58 : wide ? 41 : close ? 38 : 39
@@ -244,18 +248,44 @@ function hud() {
   $('time').textContent = [Math.floor(time / 60), time % 60].map((n) => String(n).padStart(2, '0')).join(':')
   $('#tag strong').textContent = p.number + '   ' + p.name.toUpperCase()
   $('meter').value = p.energy
-  const attack = game.owner === p
+  const attack = game.attacking
+  const option =
+    attack && game.owner === p
+      ? game.receiver(p, input, hold?.kind === 'through', hold ? power() : 0.28, hold?.kind === 'lob')
+      : null
+  const active = hold?.kind === 'shoot' ? null : option
+  guide($('#cursor'), p, 2.12)
+  guide($('#option'), active, 0.05)
+  const status = game.pending
+    ? 'Queued · ' + display(game.pending.kind)
+    : game.target === p
+      ? 'Receiving'
+      : game.pressUntil > game.time
+        ? 'Team press'
+        : game.pressHeld && !attack
+          ? 'Closing down'
+          : active
+            ? 'Pass · ' + active.name
+            : attack
+              ? 'Attack'
+              : 'Defend'
+  $('#context').textContent = status
+  $('#hud').dataset.attack = String(attack)
+  $('#direction').textContent = p.dir > 0 ? '→' : '←'
   for (const [key, title] of Object.entries({
     KeyJ: attack ? 'Pass' : 'Switch',
-    KeyK: attack ? 'Shoot' : 'Tackle',
+    KeyK: attack ? 'Shoot' : 'Pressure',
     KeyO: attack ? 'Lob' : 'Slide',
-    KeyI: attack ? 'Through' : 'Press',
+    KeyI: attack ? 'Through' : 'Help',
   })) {
     const el = $('[data-key="' + key + '"]')
     if (el.textContent !== title) el.textContent = title
   }
   $('#charge').hidden = !hold
-  if (hold) $('#charge i').style.width = clamp((game.time - hold.at) * 130, 6, 100) + '%'
+  if (hold) {
+    $('#charge i').style.width = power() * 100 + '%'
+    $('#charge span').textContent = display(hold.kind)
+  }
   const r = radar
   r.clearRect(0, 0, 300, 188)
   r.strokeStyle = '#ffffff66'
@@ -273,7 +303,32 @@ function hud() {
     r.fill()
   }
   for (const q of game.players) dot(q.pos, q === p ? 8 : 5, q === p ? '#ffc45f' : q.side ? '#fff' : '#ff4168')
+  if (active) dot(active.pos, 6, '#6bffdf')
   dot(game.ball.pos, 3.5, '#fff698')
+}
+function guide(el, p, h) {
+  if (!p || game.state === 'goal') {
+    el.hidden = true
+    return
+  }
+  const at = p.pos.clone().setY(h).project(camera)
+  el.hidden = Math.abs(at.x) > 0.99 || Math.abs(at.y) > 0.98 || Math.abs(at.z) > 1
+  el.style.left = (at.x + 1) * 50 + '%'
+  el.style.top = (1 - at.y) * 50 + '%'
+}
+function display(kind) {
+  return {
+    oneTwo: 'One-two',
+    curl: 'Curve',
+    chip: 'Chip',
+    pass: 'Pass',
+    through: 'Through',
+    lob: 'Lob',
+    shoot: 'Shot',
+  }[kind]
+}
+function power() {
+  return clamp(0.26 + (performance.now() - hold.at) / 900, 0.26, 1)
 }
 function cycle() {
   view = (view + 1) % 3
@@ -282,6 +337,11 @@ function cycle() {
 function clear() {
   hold = null
   keys.clear()
+  if (game) {
+    game.pressHeld = false
+    game.pending = null
+  }
+  for (const el of document.querySelectorAll('#pad button')) el.classList.remove('down')
   stick.setScalar(0)
   input.setScalar(0)
   $('#stick b').style.transform = 'none'
@@ -315,32 +375,47 @@ function press(k) {
   if (paused || setup || keys.has(k)) return
   keys.add(k)
   if (k === 'KeyC') cycle()
-  if (k === 'KeyK' && game.state === 'live') {
-    if (game.owner !== game.selected) game.button('shoot', input)
-    else hold = { at: game.time }
-  }
-  const act = {
+  readDirection()
+  const action = {
     Space: 'pass',
     KeyJ: 'pass',
-    KeyI: game.owner === game.selected ? 'through' : 'press',
+    KeyK: 'shoot',
+    KeyI: 'through',
     KeyO: 'lob',
+    KeyR: 'oneTwo',
     Tab: 'switch',
   }[k]
-  if (act) game.button(act, input)
+  if (!action) return
+  if (action === 'switch') {
+    game.button('switch', input)
+    return
+  }
+  if (!game.attacking) {
+    if (action === 'shoot') game.pressHeld = true
+    game.button(action === 'through' ? 'press' : action, input)
+    return
+  }
+  const kind =
+    action === 'pass' && (keys.has('ShiftLeft') || keys.has('ShiftRight'))
+      ? 'oneTwo'
+      : action === 'shoot'
+        ? keys.has('KeyZ')
+          ? 'curl'
+          : keys.has('KeyX')
+            ? 'chip'
+            : 'shoot'
+        : action
+  if (!hold) hold = { key: k, at: performance.now(), kind, player: game.selected }
 }
 function release(k) {
   keys.delete(k)
-  if (k === 'KeyK' && hold) {
-    if (game.owner === game.selected)
-      game.button(
-        keys.has('KeyZ') ? 'curl' : keys.has('KeyX') ? 'chip' : 'shoot',
-        input,
-        clamp(0.28 + (game.time - hold.at) * 1.1, 0.28, 1),
-      )
-    hold = null
-  }
+  if (k === 'KeyK' && game) game.pressHeld = false
+  if (hold?.key !== k) return
+  readDirection()
+  if (game.attacking && game.selected === hold.player) game.button(hold.kind, input, power())
+  hold = null
 }
-function poll() {
+function readDirection() {
   const pad = navigator.getGamepads?.()[0]
   let x = stick.x,
     z = stick.z
@@ -348,12 +423,25 @@ function poll() {
     if (Math.abs(pad.axes[0]) > 0.16) z += pad.axes[0]
     if (Math.abs(pad.axes[1]) > 0.16) x -= pad.axes[1]
   }
+  if (keys.has('KeyW') || keys.has('ArrowUp')) x++
+  if (keys.has('KeyS') || keys.has('ArrowDown')) x--
+  if (keys.has('KeyD') || keys.has('ArrowRight')) z++
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) z--
+  input.set(x, 0, z).clampLength(0, 1)
+}
+function poll() {
+  const pad = navigator.getGamepads?.()[0]
+  readDirection()
   for (const [i, k] of [
+    [7, 'ShiftLeft'],
+    [4, 'Tab'],
+    [5, 'KeyZ'],
+    [6, 'KeyX'],
     [0, 'KeyJ'],
     [1, 'KeyK'],
     [2, 'KeyO'],
     [3, 'KeyI'],
-    [7, 'ShiftLeft'],
+
     [9, 'Escape'],
   ]) {
     if (pad?.buttons[i]?.pressed) {
@@ -363,11 +451,6 @@ function poll() {
       }
     } else if (controller.delete(i)) release(k)
   }
-  if (keys.has('KeyW') || keys.has('ArrowUp')) x++
-  if (keys.has('KeyS') || keys.has('ArrowDown')) x--
-  if (keys.has('KeyD') || keys.has('ArrowRight')) z++
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) z--
-  input.set(x, 0, z).clampLength(0, 1)
 }
 addEventListener('keydown', (e) => {
   if (setup || $('#instructions').open || e.repeat || (paused && e.code !== 'Escape')) return
@@ -412,9 +495,16 @@ for (const el of document.querySelectorAll('[data-key]')) {
   el.onpointerdown = (e) => {
     e.preventDefault()
     el.setPointerCapture(e.pointerId)
+    el.classList.add('down')
     press(el.dataset.key)
   }
-  el.onlostpointercapture = () => release(el.dataset.key)
+  el.onpointercancel = () => {
+    if (hold?.key === el.dataset.key) hold = null
+  }
+  el.onlostpointercapture = () => {
+    el.classList.remove('down')
+    release(el.dataset.key)
+  }
 }
 const joy = $('#stick')
 function point(e) {
@@ -468,9 +558,9 @@ function frame(now) {
       if (w.lengthSq() > 0.001) ball.rotateOnWorldAxis(w.clone().normalize(), w.length() / 120)
       acc -= 1 / 120
     }
-    hud()
   }
   draw(dt)
+  if (!setup) hud()
   if (game.state === 'end') pause()
 }
 async function init() {

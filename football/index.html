@@ -3,19 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-    <meta property="og:title" content="Riverside Football | Hisan Ali">
-<meta property="og:description" content="Play North against Sol in a 3D football match at Riverside Stadium.">
-<meta property="og:url" content="https://hisanali.com/football/">
-<meta property="og:image" content="https://hisanali.com/games/thumbs/football.webp">
-<title>Football · North v Sol | Hisan Ali</title>
+    <meta property="og:title" content="Riverside Football | Hisan Ali" />
+    <meta
+      property="og:description"
+      content="Play North against Sol in a 3D football match at Riverside Stadium."
+    />
+    <meta property="og:url" content="https://hisanali.com/football/" />
+    <meta property="og:image" content="https://hisanali.com/games/thumbs/football.webp" />
+    <title>Football · North v Sol | Hisan Ali</title>
     <meta
       name="description"
       content="A playable 3D football match. Lead North against Sol in an open-air stadium. Play with keyboard, touch or controller."
     />
     <link rel="canonical" href="https://hisanali.com/football/" />
-    <link rel="stylesheet" href="match.css" />
+    <link rel="stylesheet" href="match.css?v=2" />
     <link rel="icon" href="data:," />
-  <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/football/","t":"Football","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
+    <script src="/desk/arabic-reader.js?v=2" defer></script>
+    <script id="desk-recent">
+      try {
+        var k = 'desk-recent',
+          e = { u: '/football/', t: 'Football', k: 'Game' },
+          r = JSON.parse(localStorage.getItem(k) || '[]').filter(function (x) {
+            return x && x.u !== e.u
+          })
+        r.unshift(e)
+        localStorage.setItem(k, JSON.stringify(r.slice(0, 8)))
+      } catch (_) {}
+    </script>
+  </head>
   <body>
     <canvas id="world" aria-label="Football pitch"></canvas>
     <main id="splash">
@@ -25,7 +40,7 @@
       <section>
         <div class="label">EXHIBITION &nbsp; / &nbsp; RIVERSIDE STADIUM</div>
         <h1>NORTH <i>v</i> SOL</h1>
-        <p>Lead North in red. Attack to the right in the first half.</p>
+        <p>Play in red. Aim and tap to pass. Hold Pressure to win it back.</p>
         <div class="selects">
           <label
             >Players<select id="size">
@@ -48,15 +63,23 @@
       <footer><span>RIVERSIDE &nbsp; · &nbsp; GRASS</span><a href="sources.html">Credits</a></footer>
     </main>
     <div id="hud" hidden>
+      <div id="keys">
+        <span>J Pass　 I Through　 K Shoot　 R One-two</span
+        ><span>J Switch　 K Close down　 I Team press</span>
+      </div>
       <div id="score"><span>NOR</span><b id="goals">0 – 0</b><span>SOL</span><time>00:00</time></div>
       <nav>
         <button id="view">Field</button><button id="sound">Sound on</button
         ><button id="full" aria-label="Fullscreen">⛶</button><button id="pause" aria-label="Pause">Ⅱ</button>
       </nav>
-      <div id="tag"><strong></strong><meter min="0" max="1"></meter></div>
+      <div id="cursor" hidden></div>
+      <div id="option" hidden></div>
+      <div id="tag">
+        <strong></strong><b id="direction"></b><meter min="0" max="1"></meter><small id="context"></small>
+      </div>
       <canvas id="map" width="300" height="188"></canvas>
       <div id="message"></div>
-      <div id="charge" hidden><i></i></div>
+      <div id="charge" hidden><span></span><i></i></div>
       <div id="touch">
         <div id="stick"><b></b></div>
         <div id="pad">
@@ -76,18 +99,21 @@
     <dialog id="instructions">
       <h2>Controls</h2>
       <p>
-        Move with WASD, arrow keys, the left stick or the touch joystick. Aim as you play. Hold shoot to add
-        power.
+        Move with WASD, arrows, the left stick or joystick. Gold marks your player. The mint ring shows the
+        suggested pass. Tap for a quick ball or hold for distance. Queue your next pass or shot before the
+        ball arrives.
       </p>
       <dl>
         <dt>Pass / switch defender</dt>
         <dd>J or Space · A</dd>
-        <dt>Shoot / tackle</dt>
+        <dt>Shoot / hold to pressure</dt>
         <dd>K · B</dd>
         <dt>Lob / slide</dt>
         <dd>O · X</dd>
-        <dt>Through pass</dt>
+        <dt>Through / teammate press</dt>
         <dd>I · Y</dd>
+        <dt>Pass and run</dt>
+        <dd>Sprint + pass or R</dd>
         <dt>Curve / chip</dt>
         <dd>Z / X + K</dd>
         <dt>Sprint</dt>
@@ -99,6 +125,6 @@
       </dl>
       <button id="back" class="primary">Back</button>
     </dialog>
-    <script type="module" src="riverside.js"></script>
+    <script type="module" src="riverside.js?v=2"></script>
   </body>
 </html>
