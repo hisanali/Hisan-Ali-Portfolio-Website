@@ -254,62 +254,84 @@ meter {
 #touch {
   display: none;
 }
-#stick,
-#stick b,
-#pad button {
+#zone {
   position: absolute;
-  border: 1px solid #fffd;
-  border-radius: 50%;
-  background: #06132268;
-  color: #fff;
+  left: 0;
+  bottom: 0;
+  width: 43%;
+  height: min(60vh, 310px);
   touch-action: none;
+  pointer-events: auto;
 }
 #stick {
-  width: 122px;
-  height: 122px;
-  left: 6vw;
-  bottom: max(6vh, 25px);
+  position: absolute;
+  width: clamp(122px, 33vw, 160px);
+  aspect-ratio: 1;
+  left: max(4vw, env(safe-area-inset-left));
+  bottom: max(6vh, 24px, env(safe-area-inset-bottom));
+  border: 2px solid #ffffffab;
+  border-radius: 50%;
+  background: radial-gradient(#0a182749 49%, #0a182785 50%);
+  pointer-events: none;
+}
+#stick small {
+  position: absolute;
+  top: 7%;
+  width: 100%;
+  text-align: center;
+  font: 800 11px system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 #stick b {
-  width: 52px;
-  height: 52px;
-  left: 34px;
-  top: 34px;
-  background: #fffb;
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background: #ffffffe0;
+  box-shadow: 0 4px 14px #0018;
+}
+#stick.fast {
+  border-color: #ffda73;
+  color: #ffda73;
+}
+#stick.fast b {
+  background: #ffda73;
 }
 #pad {
   position: absolute;
-  right: 4vw;
-  bottom: max(5vh, 20px);
-  width: 198px;
-  height: 168px;
+  right: max(3vw, env(safe-area-inset-right));
+  bottom: max(5vh, 16px, env(safe-area-inset-bottom));
+  width: min(52vw, 246px);
+  height: clamp(144px, 24vw, 194px);
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  grid-template-rows: 1fr 1.18fr;
+  gap: 7px;
+  grid-template-areas: 'lob shoot' 'through pass';
 }
 #pad button {
-  width: 64px;
-  height: 64px;
-  font-size: 11px;
+  touch-action: none;
+  border-radius: 32%;
   padding: 0;
+  color: white;
+  font: 800 clamp(13px, 3.45vw, 17px) system-ui;
+  box-shadow:
+    inset 0 2px #fff2,
+    0 3px 10px #0013;
 }
-#pad button:nth-child(1) {
-  right: 79px;
-  top: 0;
+#pad [data-key='KeyK'] {
+  grid-area: shoot;
+  background: #ab2441e8;
 }
-#pad button:nth-child(2) {
-  right: 6px;
-  top: 16px;
-  background: #972239a8;
+#pad [data-key='KeyJ'] {
+  grid-area: pass;
+  background: #006958e6;
 }
-#pad button:nth-child(3) {
-  left: 0;
-  top: 57px;
+#pad [data-key='KeyI'] {
+  grid-area: through;
 }
-#pad button:nth-child(4) {
-  right: 5px;
-  bottom: 19px;
-}
-#pad button:nth-child(5) {
-  right: 73px;
-  bottom: 0;
+#pad [data-key='KeyO'] {
+  grid-area: lob;
 }
 @media (pointer: coarse), (max-width: 760px) {
   #touch {
@@ -337,13 +359,12 @@ meter {
   nav {
     font-size: 11px;
   }
-  #pad {
-    transform: scale(0.89);
-    transform-origin: bottom right;
+  #tag {
+    bottom: calc(6vh + 170px);
   }
-  #stick {
-    transform: scale(0.84);
-    transform-origin: bottom left;
+  nav button {
+    min-height: 42px;
+    min-width: 42px;
   }
 }
 @media (orientation: portrait) {
@@ -503,5 +524,31 @@ meter {
   #hud[data-attack='true'] #keys span:last-child,
   #hud[data-attack='false'] #keys span:first-child {
     display: none;
+  }
+}
+
+@media (orientation: portrait) {
+  #map {
+    bottom: calc(5vh + 168px);
+  }
+  #tag {
+    bottom: calc(6vh + 168px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #tag {
+    bottom: calc(6vh + 167px);
+  }
+  #pad {
+    height: min(50vh, 184px);
+    width: min(38vw, 230px);
+  }
+}
+@media (max-height: 350px) {
+  #stick {
+    width: 124px;
+  }
+  #tag {
+    bottom: calc(6vh + 130px);
   }
 }

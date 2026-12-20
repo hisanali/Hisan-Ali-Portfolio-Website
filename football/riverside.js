@@ -1,7 +1,7 @@
 import * as T from '../evermile/vendor/three.module.js'
-import { academy, athlete, supporters } from './athletes.js'
-import { ground, stadium, goals } from './arena.js'
-import { Match } from './play.js?v=2'
+import { academy, athlete, supporters } from './athletes.js?v=4'
+import { ground, stadium, goals } from './arena.js?v=4'
+import { Match } from './play.js?v=3'
 import { ballMesh, contact, audio } from './equipment.js'
 const $ = (s) => document.querySelector(s),
   V = T.Vector3,
@@ -150,7 +150,7 @@ function cameraStep(dt) {
       : (wide ? 25 : close ? 6.6 : 18.7) + (portrait ? 3 : 0) + clamp((speed - 9) * 0.19, 0, 5) + loft
     const rise = goal
       ? 1.5
-      : (wide ? 12 : close ? 2.1 : 8.9) +
+      : (wide ? 12 : close ? 3.35 : 8.9) +
         (portrait ? 1.6 : 0) +
         loft +
         Math.min(3, Math.max(0, speed - 9) * 0.12)
@@ -342,7 +342,7 @@ function clear() {
     game.pending = null
   }
   for (const el of document.querySelectorAll('#pad button')) el.classList.remove('down')
-  stick.setScalar(0)
+  resetStick()
   input.setScalar(0)
   $('#stick b').style.transform = 'none'
 }
@@ -396,7 +396,7 @@ function press(k) {
     return
   }
   const kind =
-    action === 'pass' && (keys.has('ShiftLeft') || keys.has('ShiftRight'))
+    action === 'pass' && (fast || keys.has('ShiftLeft') || keys.has('ShiftRight'))
       ? 'oneTwo'
       : action === 'shoot'
         ? keys.has('KeyZ')
@@ -506,27 +506,45 @@ for (const el of document.querySelectorAll('[data-key]')) {
     release(el.dataset.key)
   }
 }
-const joy = $('#stick')
-function point(e) {
-  const rect = joy.getBoundingClientRect(),
-    x = e.clientX - rect.left - rect.width / 2,
-    y = e.clientY - rect.top - rect.height / 2
-  stick
-    .set(-y, 0, x)
-    .multiplyScalar(3 / rect.width)
-    .clampLength(0, 1)
-  $('#stick b').style.transform = 'translate(' + stick.z * 35 + 'px,' + -stick.x * 35 + 'px)'
+const joy = $('#stick'),
+  zone = $('#zone')
+let thumb = null,
+  fast = false
+function resetStick() {
+  thumb = null
+  fast = false
+  stick.setScalar(0)
+  joy.classList.remove('fast')
+  joy.style.transform = $('#stick b').style.transform = 'none'
 }
-joy.onpointerdown = (e) => {
-  joy.setPointerCapture(e.pointerId)
+function point(e) {
+  const x = e.clientX - thumb.x,
+    y = e.clientY - thumb.y,
+    d = Math.hypot(x, y),
+    r = thumb.radius
+  const pressure = T.MathUtils.smoothstep(d, 4, r * 0.64)
+  stick.set(-y, 0, x).normalize().multiplyScalar(pressure)
+  fast = d > r * (fast ? 0.81 : 0.99)
+  joy.classList.toggle('fast', fast)
+  $('#stick b').style.transform = 'translate(' + stick.z * r * 0.62 + 'px,' + -stick.x * r * 0.62 + 'px)'
+}
+zone.onpointerdown = (e) => {
+  if (thumb) return
+  zone.setPointerCapture(e.pointerId)
+  const rect = joy.getBoundingClientRect(),
+    r = rect.width / 2,
+    cx = rect.x + r,
+    cy = rect.y + r
+  const inside = Math.hypot(e.clientX - cx, e.clientY - cy) < r
+  thumb = { id: e.pointerId, x: inside ? cx : e.clientX, y: inside ? cy : e.clientY, radius: r }
+  joy.style.transform = 'translate(' + (thumb.x - cx) + 'px,' + (thumb.y - cy) + 'px)'
   point(e)
 }
-joy.onpointermove = (e) => {
-  if (joy.hasPointerCapture(e.pointerId)) point(e)
+zone.onpointermove = (e) => {
+  if (thumb?.id === e.pointerId) point(e)
 }
-joy.onlostpointercapture = () => {
-  stick.setScalar(0)
-  $('#stick b').style.transform = 'none'
+zone.onlostpointercapture = (e) => {
+  if (thumb?.id === e.pointerId) resetStick()
 }
 let samples = 0,
   wall = 0
@@ -553,7 +571,7 @@ function frame(now) {
   if (!setup) {
     acc += dt
     while (acc >= 1 / 120) {
-      game.step(1 / 120, input, keys.has('ShiftLeft') || keys.has('ShiftRight'))
+      game.step(1 / 120, input, fast || keys.has('ShiftLeft') || keys.has('ShiftRight'))
       const w = game.ball.spin
       if (w.lengthSq() > 0.001) ball.rotateOnWorldAxis(w.clone().normalize(), w.length() / 120)
       acc -= 1 / 120

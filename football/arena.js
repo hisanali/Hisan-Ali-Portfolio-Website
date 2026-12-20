@@ -1,6 +1,6 @@
 import * as T from '../evermile/vendor/three.module.js'
 import { mergeGeometries } from '../evermile/vendor/utils/BufferGeometryUtils.js'
-import { HDRLoader } from './media/HDRLoader.js'
+import { HDRLoader } from '/football/media/HDRLoader.js'
 import { edge, end } from './play.js'
 const V = T.Vector3,
   pi = Math.PI
@@ -33,9 +33,9 @@ function plane(scene, w, h, mat, y) {
 export async function ground(scene, renderer, mobile) {
   const loader = new T.TextureLoader()
   const [map, normalMap, sky] = await Promise.all([
-    loader.loadAsync('./media/Diffuse.jpg'),
-    loader.loadAsync('./media/nor_gl.jpg'),
-    new HDRLoader().loadAsync('./media/clouds.bin'),
+    loader.loadAsync('/football/media/Diffuse.jpg'),
+    loader.loadAsync('/football/media/nor_gl.jpg'),
+    new HDRLoader().loadAsync('/football/media/clouds.bin'),
   ])
   sky.mapping = T.EquirectangularReflectionMapping
   scene.background = sky

@@ -8,10 +8,10 @@ const files = ['bryce', 'brian', 'remy'],
   loader = new GLTFLoader()
 const key = (o) => o.name.replace(/^mixamorig:?/, '')
 export async function academy() {
-  const clips = await fetch('./media/steps.json').then((r) => r.json())
+  const clips = await fetch('/football/media/steps.json').then((r) => r.json())
   return Promise.all(
     files.map(async (file) => {
-      const { scene } = await loader.loadAsync('./media/' + file + '.glb')
+      const { scene } = await loader.loadAsync('/football/media/' + file + '.glb')
       scene.updateMatrixWorld(true)
       const bind = {},
         bones = []
@@ -187,69 +187,116 @@ export function athlete(models, p) {
   const mixer = new T.AnimationMixer(model),
     actions = {}
   for (const [n, clip] of Object.entries(src.library)) actions[n] = mixer.clipAction(clip)
-  let active = '',
-    phase = p.index * 0.271,
+  // One phase per left/right pair. Capture offsets measured at the toe crossover.
+  const cycles = {
+    walk: 1.5,
+    jog: 2.07,
+    carry: 2.32,
+    sprint: 3.48,
+    back: 1.83,
+    shuffleL: 2.02,
+    shuffleR: 1.69,
+  }
+  const weights = new Map()
+  const smooth = T.MathUtils.smoothstep
+  let phase = p.index * 0.271,
+    idle = p.index * 0.71,
     bank = 0,
-    lower = 0
+    lower = 0,
+    pitch = 0,
+    twist = 0,
+    facing,
+    lastMove
   const feet = ['Left', 'Right'].map((side) => ({
     side,
     toe: bones[side + 'ToeBase'],
     foot: bones[side + 'Foot'],
     prev: new V(),
+    correction: new V(),
   }))
   function animate(dt, ball, owner) {
     const s = p.vel.length(),
       move = p.action
-    let next =
-      move?.clip ||
-      (p.keeper && s < 0.55
-        ? 'guard'
-        : s < 0.32
-          ? 'wait'
-          : p.jockey && s > 0.45
-            ? Math.cos(p.yaw) * p.vel.x - Math.sin(p.yaw) * p.vel.z > 0
-              ? 'shuffleR'
-              : 'shuffleL'
-            : s < 1.8
-              ? 'walk'
-              : s > 5.8
-                ? 'sprint'
-                : owner === p
-                  ? 'carry'
-                  : 'jog')
-    if (!move && s < 0.3 && owner !== p && p.pos.distanceTo(ball) < 4.5 && !p.keeper) next = 'guard'
-    const a = actions[next],
-      length = a.getClip().duration
-    if (active !== next) {
-      const old = actions[active]
-      if (old) old.fadeOut(move ? 0.07 : 0.16)
-      a.reset().setEffectiveWeight(1).play()
-      if (old) a.fadeIn(move ? 0.07 : 0.16)
-      a.time = move ? 0 : (phase % 1) * length
-      active = next
+    const fresh =
+      facing === undefined ||
+      group.position.distanceToSquared(p.pos) > 4 ||
+      (p.now ?? 0) - (lastMove ?? 0) > 0.24
+    lastMove = p.now
+    if (fresh) {
+      facing = p.yaw
+      weights.clear()
+      mixer.stopAllAction()
+      for (const f of feet) {
+        f.lock = null
+        f.correction.setScalar(0)
+      }
     }
+    const offset = Math.atan2(Math.sin(p.yaw - facing), Math.cos(p.yaw - facing))
+    facing += clamp(offset, -dt * 14, dt * 14)
+    const forward = Math.cos(facing) * p.vel.z + Math.sin(facing) * p.vel.x
+    const lateral = Math.cos(facing) * p.vel.x - Math.sin(facing) * p.vel.z
+    const desired = {}
+    const moving = smooth(s, 0.08, 0.88)
+    const ready = p.keeper || (owner !== p && p.pos.distanceToSquared(ball) < 23)
+    desired[ready ? 'guard' : 'wait'] = 1 - moving
+    const side = smooth(Math.abs(lateral) / Math.max(s, 0.01), 0.44, 0.86)
+    const rear = smooth(-forward / Math.max(s, 0.01), 0.25, 0.8) * (1 - side)
+    const straight = moving * (1 - side - rear)
+    const run = smooth(s, 1.1, 2.42),
+      fast = smooth(s, 3.1, 6.6)
+    desired[lateral > 0 ? 'shuffleL' : 'shuffleR'] = moving * side
+    desired.back = moving * rear
+    desired.walk = straight * (1 - run)
+    desired[owner === p ? 'carry' : 'jog'] = straight * run * (1 - fast)
+    desired.sprint = straight * fast
+    let distance = 0
+    for (const [name, len] of Object.entries(cycles)) distance += (desired[name] || 0) * len
+    // Advance by ground distance rather than restarting the clip on each speed change.
+    let cadence = clamp(s / Math.max(0.5, distance * scale), 0.42, 2.55)
+    if (owner === p && p.interval && p.touch !== undefined && s > 1 && !move) {
+      const progress = clamp((p.now - p.touch) / p.interval, 0, 1)
+      const goal = (p.foot === 1 ? 0.26 : 0.76) + progress * 0.5
+      const diff = goal - phase - Math.round(goal - phase)
+      cadence = clamp(cadence + diff * 3.4, 0.48, 2.65)
+    }
+    phase = (phase + dt * cadence) % 2
+    idle += dt * (0.85 + (p.index % 4) * 0.07)
     if (move) {
-      a.time = Math.min(length - 0.001, move.time * move.rate)
-      a.timeScale = 0
-    } else {
-      const stride = { walk: 1.5, jog: 2.07, sprint: 3.48, carry: 4.64, shuffleL: 1.72, shuffleR: 1.72 }[next]
-      a.timeScale = stride ? clamp((s * length) / (stride * scale), 0.55, 1.65) : 0.85 + (p.index % 4) * 0.07
+      for (const name in desired) desired[name] = 0
+      desired[move.clip] = 1
     }
-    // The carry capture has four alternating boot contacts across 52 frames.
-    if (next === 'carry' && p.touchCount) {
-      const marker = [18, 31, 44, 57][(p.touchCount - 1) % 4]
-      const progress = clamp(1 - (p.next - p.now) / p.interval, 0, 1)
-      const phaseTime = ((marker + progress * 13) % 52) / 30
-      let error = phaseTime - a.time
-      error -= Math.round(error / length) * length
+    const blend = fresh ? 1 : 1 - Math.exp(-dt * (move ? 33 : 17))
+    for (const name in actions) {
+      const old = weights.get(name) || 0
+      const weight = old + ((desired[name] || 0) - old) * blend
+      if (weight < 0.001) {
+        if (old) {
+          actions[name].stop()
+          weights.delete(name)
+        }
+        continue
+      }
+      const a = actions[name],
+        duration = a.getClip().duration
+      if (!old) a.reset().play()
+      weights.set(name, weight)
       a.timeScale = 0
-      a.time = (a.time + clamp(error, -dt * 2.2, dt * 2.2) + length) % length
+      a.setEffectiveWeight(weight)
+      if (move?.clip === name) a.time = clamp(move.time * move.rate, 0, duration - 0.001)
+      else if (cycles[name]) {
+        const position = name === 'carry' ? phase / 2 : name === 'sprint' ? phase + 0.057 : phase
+        a.time = (position % 1) * duration
+      } else if (name === 'wait' || name === 'guard') a.time = idle % duration
     }
     mixer.update(dt)
-    phase = a.time / length
     group.position.copy(p.pos)
-    bank = damp(bank, clamp(-p.turn * s * 0.009, -0.17, 0.17), 9, dt)
-    group.rotation.set(clamp(p.accel * 0.008, -0.055, 0.08), p.yaw, bank, 'YXZ')
+    bank = damp(bank, clamp(-p.turn * s * 0.011 - lateral * 0.018, -0.22, 0.22), 9, dt)
+    pitch = damp(pitch, clamp(p.accel * 0.009, -0.09, 0.12), 10, dt)
+    twist = damp(twist, clamp(offset * 0.55 + p.turn * 0.045, -0.38, 0.38), 14, dt)
+    group.rotation.set(pitch, facing, bank, 'YXZ')
+    const spine = bones.Spine2
+    const up = new V(0, 1, 0).applyQuaternion(spine.parent.getWorldQuaternion(new Q()).invert())
+    spine.quaternion.premultiply(new Q().setFromAxisAngle(up, twist))
     group.updateMatrixWorld(true)
     // Foot and toe height are sampled after blending. Retain flight during sprint.
     let low = 10
@@ -275,19 +322,30 @@ export function athlete(models, p) {
           ankle = f.foot.getWorldPosition(new V())
         const rising = (toe.y - f.prev.y) / Math.max(0.001, dt)
         f.prev.copy(toe)
-        if (toe.y > 0.097 || rising > 0.95 || s < 0.17 || f.lock?.distanceTo(toe) > 0.23) f.lock = null
+        if (fresh || toe.y > 0.097 || rising > 0.95 || s < 0.17) f.lock = null
         if (!f.lock && toe.y < 0.062 && rising < 0.28 && s > 0.17) f.lock = toe.clone().setY(0.026)
         const striking = ['passball', 'kick'].includes(move?.clip) && f.side === 'Right'
-        const carrying = owner === p && next === 'carry' && p.foot === (f.side === 'Left' ? 1 : -1)
+        const carrying =
+          owner === p && p.touch !== undefined && s > 0.5 && !move && p.foot === (f.side === 'Left' ? 1 : -1)
         const reach = striking
           ? Math.max(0, 1 - Math.abs((move.clip === 'kick' ? 0.134 : 0.47) - move.time * move.rate) * 9)
           : carrying
             ? Math.max(0, 0.83 - (p.now - p.touch) * 7)
             : 0
-        if (!f.lock && !reach) continue
-        const goal = reach ? ball.clone().setY(0.093) : f.lock.clone()
-        const aim = ankle.clone().add(goal.sub(toe).clampLength(0, 0.25))
-        legTarget(bones[f.side + 'UpLeg'], bones[f.side + 'Leg'], f.foot, aim, reach || 0.82)
+        if (reach) f.lock = null
+        // Ease out of support instead of snapping a constrained ankle back to the raw clip.
+        const weight = 1 - smooth(toe.y, 0.05, 0.105)
+        const goal = reach ? ball.clone().setY(0.093) : f.lock?.clone()
+        if (goal) {
+          const correction = goal
+            .sub(toe)
+            .clampLength(0, reach ? 0.21 : 0.19)
+            .multiplyScalar(reach || weight)
+          f.correction.lerp(correction, 1 - Math.exp(-dt * (reach ? 39 : 94)))
+        } else f.correction.multiplyScalar(Math.exp(-dt * 23))
+        if (f.correction.lengthSq() < 0.000004) continue
+        const aim = ankle.clone().add(f.correction)
+        legTarget(bones[f.side + 'UpLeg'], bones[f.side + 'Leg'], f.foot, aim, 1)
       }
     }
     if (owner === p && (p.caught || p.holding) && !move) {
@@ -315,7 +373,9 @@ export function athlete(models, p) {
     feet,
     bind(player) {
       p = player
-      active = ''
+      facing = undefined
+      pitch = twist = 0
+      weights.clear()
       phase = p.index * 0.271
       lower = bank = 0
       mixer.stopAllAction()

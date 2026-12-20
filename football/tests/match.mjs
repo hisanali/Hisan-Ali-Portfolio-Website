@@ -103,3 +103,19 @@ for (const size of [5, 7, 11]) {
   console.log(size + ' v ' + size + ': full simulation passed')
 }
 console.log('Physics, kick timing, possession, restarts, score and halves passed.')
+
+// A backward pass must turn the carrier into position without an instant yaw jump.
+{
+  const g = game()
+  const p = g.owner
+  let previous = p.yaw
+  g.button('pass', new V(0, 0, -1))
+  assert.equal(p.yaw, previous)
+  assert.ok(Math.abs(p.action.rotation) > 1)
+  for (let i = 0; i < 50 && g.owner === p; ++i) {
+    g.step(dt, zero, false)
+    assert.ok(Math.abs(p.yaw - previous) <= 12 * dt + 1e-6)
+    previous = p.yaw
+  }
+  assert.notEqual(g.owner, p)
+}

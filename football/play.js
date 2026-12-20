@@ -255,7 +255,7 @@ export class Match {
       : delivery(p, receiver, through, high, power).point
     const length = flat(from, target)
     const axis = aim(from, target)
-    p.yaw = yaw(axis)
+    const rotation = angle(yaw(axis) - p.yaw)
     p.vel.clampLength(0, 1.8)
     const quick = !shot && !hand && !high && length < 21
     const rate = hand ? 1.32 : quick ? 1.14 : shot ? 1.52 : 1.76
@@ -333,6 +333,10 @@ export class Match {
         if (receiver && !p.side) this.select(receiver)
       },
     )
+    // Allow a plant step before playing across the body or back toward goal.
+    p.action.turnFrom = p.yaw
+    p.action.rotation = rotation
+    p.action.time = -Math.max(0, Math.abs(rotation) / 12 - p.action.contact)
   }
   challenge(p, slide) {
     if (p.cool > 0 || p.action) return
@@ -528,6 +532,11 @@ export class Match {
       if (p.action) {
         const a = p.action
         a.time += dt
+        if (a.rotation !== undefined) {
+          const remaining = Math.max(a.contact - a.time, 0)
+          p.yaw =
+            a.turnFrom + a.rotation - Math.sign(a.rotation) * Math.min(Math.abs(a.rotation), remaining * 12)
+        }
         if (a.execute && a.time >= a.contact) {
           a.execute()
           a.execute = null
@@ -555,7 +564,8 @@ export class Match {
             p.turn = before < 0.5 ? 0 : clamp(angle(yaw(p.vel) - old) / dt, -6, 6)
           } else steer(p, v, dt)
         }
-        const look = p.jockey || p.keeper || p.vel.length() < 0.34 ? aim(p.pos, b.pos) : p.vel
+        const look =
+          p.jockey || p.keeper || (this.owner !== p && p.vel.length() < 0.34) ? aim(p.pos, b.pos) : p.vel
         if (!p.action && look.lengthSq() > 0.01)
           p.yaw += clamp(angle(yaw(look) - p.yaw), -dt * (control ? 13 : 8), dt * (control ? 13 : 8))
       }

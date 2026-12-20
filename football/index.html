@@ -16,7 +16,7 @@
       content="A playable 3D football match. Lead North against Sol in an open-air stadium. Play with keyboard, touch or controller."
     />
     <link rel="canonical" href="https://hisanali.com/football/" />
-    <link rel="stylesheet" href="match.css?v=2" />
+    <link rel="stylesheet" href="match.css?v=4" />
     <link rel="icon" href="data:," />
     <script src="/desk/arabic-reader.js?v=2" defer></script>
     <script id="desk-recent">
@@ -81,11 +81,12 @@
       <div id="message"></div>
       <div id="charge" hidden><span></span><i></i></div>
       <div id="touch">
-        <div id="stick"><b></b></div>
+        <div id="zone">
+          <div id="stick"><b></b><small>Sprint ↑</small></div>
+        </div>
         <div id="pad">
-          <button data-key="ShiftLeft">Sprint</button><button data-key="KeyK">Shoot</button
-          ><button data-key="KeyO">Lob</button><button data-key="KeyJ">Pass</button
-          ><button data-key="KeyI">Through</button>
+          <button data-key="KeyK">Shoot</button><button data-key="KeyO">Lob</button
+          ><button data-key="KeyJ">Pass</button><button data-key="KeyI">Through</button>
         </div>
       </div>
     </div>
@@ -99,9 +100,9 @@
     <dialog id="instructions">
       <h2>Controls</h2>
       <p>
-        Move with WASD, arrows, the left stick or joystick. Gold marks your player. The mint ring shows the
-        suggested pass. Tap for a quick ball or hold for distance. Queue your next pass or shot before the
-        ball arrives.
+        Move with WASD, arrows or the stick. On touch, drag beyond the ring to sprint. Gold marks your player.
+        The mint ring shows the suggested pass. Tap for a quick ball or hold for distance. Queue your next
+        pass or shot before the ball arrives.
       </p>
       <dl>
         <dt>Pass / switch defender</dt>
@@ -125,6 +126,6 @@
       </dl>
       <button id="back" class="primary">Back</button>
     </dialog>
-    <script type="module" src="riverside.js?v=2"></script>
+    <script type="module" src="riverside.js?v=4"></script>
   </body>
 </html>
