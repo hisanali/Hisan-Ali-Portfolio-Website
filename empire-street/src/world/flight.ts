@@ -695,6 +695,11 @@ export class HolidayFlight {
     if(this.stairs)this.stairs.position.z=0;
     p.aboard = false;
     p.rot = 0;
+    if(g.room){
+      const seat=g.room.arrivalIndex;
+      p.x+=(seat%3-1)*.93;
+      p.z+=Math.floor(seat/3)*.95;
+    }
     this.phase = 'there';
     g.relocated(p.x, p.z);
     if(this.route){

@@ -1,3 +1,4 @@
+import {storefront} from '../gfx/shop-architecture';
 import * as THREE from 'three';
 import {Builder,MAT,disposeObject} from '../gfx/builder';
 import type {CharacterRenderer,Look,Pose} from '../gfx/characters';
@@ -8,6 +9,9 @@ import {diningDepth,seatGap,foot,levels,middle,type ShopBuilding} from './shop-b
 /** Independent of cutaway meshes, so both sides of the doorway stay open during a crossing. */
 export class ShopDoor {
   group=new THREE.Group();
+  private facade?:THREE.Group;
+  private rearSign?:THREE.Object3D;
+  private facadeLayout?:Site['obstacles'];
   private amount=0;
   private hold=0;
   private half:number;
@@ -37,7 +41,32 @@ export class ShopDoor {
   }
   update(g:Game,dt:number,visitor?:ShopVisitor){
     this.group.visible=Math.abs(g.player.x-this.x)<55;
-    if(!this.group.visible)return;
+    if(!this.group.visible){
+      if(!visitor && this.rearSign)this.rearSign.visible=true;
+      return;
+    }
+    const site=this.site;
+    const streetView=!visitor && g.stage.behind && (g.player.z-this.z)*(site.south?-1:1)>.55;
+    if(this.facade && (visitor || this.facadeLayout!==site.obstacles)){
+      disposeObject(this.facade);
+      this.facade=undefined;
+    }
+    if(streetView&&!this.facade){
+      const b=new Builder(),lights=new Builder(),panes=new Builder();
+      const facade=this.facade=new THREE.Group();
+      this.facadeLayout=site.obstacles;
+      this.rearSign=site.group.getObjectByName('shop-sign-'+site.def.id);
+      facade.position.set(site.x0+site.width/2-this.x,0,site.south?-.14:.14);
+      facade.scale.z=site.south?-1:1;
+      facade.add(storefront(b,lights,panes,site,0,false),b.mesh(MAT.solid,true));
+      if(!panes.empty)facade.add(panes.mesh(MAT.glass,false));
+      if(!lights.empty)facade.add(lights.mesh(MAT.glow,false));
+      this.group.add(facade);
+    }
+    if(this.facade){
+      this.facade.visible=streetView;
+      if(this.rearSign)this.rearSign.visible=!streetView;
+    }
     const near=(p:{x:number;z:number;y:number})=>p.y<1 && Math.abs(p.x-this.x)<this.half+.42 && Math.abs(p.z-this.z)<1.85;
     const open=near(g.player)||g.room?.friends.some(near)||(visitor&&near(visitor))||
       this.site.occupied(this.x-this.half-.3,this.x+this.half+.3,this.z-1.55,this.z+1.55,false);

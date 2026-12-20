@@ -1,3 +1,4 @@
+import {drift,spruce} from '../gfx/understory';
 import {openWater} from '../gfx/open-water';
 import { NightBuilder } from '../gfx/night';
 import * as THREE from 'three';
@@ -32,16 +33,14 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
   }
   obstacles.push({x0:-210,x1:-80,z0:-70,z1:-5.2},{x0:-210,x1:-80,z0:21.3,z1:52},
     {x0:-55,x1:-43,z0:-12,z1:-1});
-  function pine(x:number,y:number,z:number,s:number) {
-    b.cyl(.13*s,.2*s,1.62*s,wood,x,y,z,{seg:7});
-    for(let i=0;i<3;i++) b.cyl(.025,(1.14-i*.18)*s,1.95*s,[0x24584c,0x33775b,0x539565][i],x,y+(.79+i*.74)*s,z,{seg:8});
-  }
+  const pine=(x:number,y:number,z:number,s:number)=>spruce(b,x,y,z,s);
   for(let i=0;i<35;i++){
     const x=-60-i*3.4, y=ridgeHeight(x);
     for(const z of [-4,19]){
       if (z<0 && ((x< -137 && x> -161) || (x< -59 && x> -79))) continue;
       const pz=z+Math.sin(i*4);
       pine(x,y-.1,pz,.75+.41*Math.cos(i*7)**2);
+      if(x<-80)drift(b,x,y-.035,pz+(z<0?1:-1),1.35,'alpine',a=>ridgeHeight(a)-.035);
       obstacles.push({x0:x-.2,x1:x+.2,z0:pz-.2,z1:pz+.2});
       b.sphere(.61,0x88827a,x+.84,y,pz,{sy:.62,seg:6,rings:4});
     }

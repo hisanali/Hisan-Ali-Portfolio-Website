@@ -552,3 +552,32 @@ body.flight-riding .player-tag, body.flight-riding .edge-pointer { visibility: h
   background:#16353cec; overflow-wrap:anywhere;
 }
 .fishing-score::first-line { color:#ffe197; }
+
+.airport-view.t2-panel { z-index:3; font-size:clamp(11px,3.35vw,15px); gap:4px }
+.airport-view.t2-panel button { padding:.48em .72em }
+.t2-flights {
+  position:absolute; bottom:calc(100% + 8px); width:min(338px,94vw);
+  max-height:calc(100dvh - 108px - env(safe-area-inset-bottom)); overflow:auto;
+  background:#112d38f7; color:white; padding:12px; border:1px solid #91aeac;
+  border-radius:18px; pointer-events:auto; touch-action:pan-y; box-sizing:border-box;
+  font:600 15px/1.25 system-ui,sans-serif;
+}
+.t2-flights strong { display:block; margin:0 0 8px; color:#ffdc91 }
+.t2-flights>div { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid #ffffff2b }
+.t2-flights small { display:block; color:#b6d0d4; font:500 12px/1.4 system-ui,sans-serif }
+.t2-flights small:last-child { color:#a6eed3 }
+.t2-flights button { min-width:44px; font-size:13px }
+.t2-flights button:last-child { margin-left:auto }
+.t2-flights button[aria-pressed=true],.t2-flights button:disabled { color:#aff3cb; border-color:#70ceac }
+@media (min-width:760px) and (min-height:450px) {
+  .airport-view.t2-panel { bottom:calc(94px + env(safe-area-inset-bottom)) }
+}
+.t2-flights:has(.flight-join) {width:min(374px,96vw);padding:10px}
+.t2-flights:has(.flight-join)>div {gap:5px}
+.t2-flights:has(.flight-join)>div>div {flex:1;min-width:0}
+.t2-flights:has(.flight-join) button {padding:.45em;font-size:12px}
+.t2-flights .flight-friends,.t2-flights p {white-space:normal;overflow-wrap:anywhere;color:#a6eed3}
+.t2-flights p {font:500 12px/1.4 system-ui,sans-serif;margin:5px 0 0}
+@media(max-width:360px){
+ .t2-flights:has(.flight-join) small {font-size:10px}
+}

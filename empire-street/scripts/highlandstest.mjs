@@ -51,8 +51,9 @@ try{
   console.log(result);
   assert.ok(result.distance>600);
   assert.equal(result.hits,0);
+  assert.ok(result.places.some(([id,x,y])=>id==='bell-vale' && x===-486 && y===26));
   assert.ok(result.places.slice(0,3).every(p=>p[1]<-208&&p[2]>8));
-  assert.ok(Math.abs(result.places[3][2])<.2);
+  assert.ok(Math.abs(result.places.find(([id])=>id==='burger')[2])<.2);
   assert.ok(result.rain && result.closed && result.open);
   assert.deepEqual(result.locations.slice(2),[-533,-562,-591]);
   assert.deepEqual(errors,[]);

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { itemGeometry } from '../gfx/items';
 import type { ItemKind } from '../config/types';
 import { signMesh } from '../gfx/labels';
-import { SIGN_ASPECT, shopSign } from '../gfx/shop-signs';
+import {storefront} from '../gfx/shop-architecture';
 import { Builder, MAT, disposeObject, shade } from '../gfx/builder';
 import type { Site } from './site';
 import { roofCentre, roofFeature, upperCorner, upperFacade, upperMeal, upperSpot, upperStyle, type UpperStyle } from './shop-upper';
@@ -127,8 +127,6 @@ export class ShopBuilding {
       panel(left,right,-foot,front);panel(left,right,back,-landing);
       panel(left,stair-gap,-landing,-foot);panel(stair+gap,right,-landing,-foot);
     };
-    b.box(width,.73,.46,bronze,cx,2.72,-.09);
-    b.box(width+.18,.09,.67,brass,cx,2.69,.01);
     slab(width+.38,.17,depth+.44,cream,cx,floor-.36,-depth/2+.08,0);
     slab(width+.24,.15,depth+.22,cedar,cx,floor-.19,-depth/2+.045,0);
     slab(8*this.scale,.04,7,room.kind==='dining'?0xc69261:room.floor[0],0,floor-.04,-3.9,0);
@@ -306,9 +304,6 @@ export class ShopBuilding {
     }
     slab(width+.58,.12,depth+.58,cedar,cx,roof-.39,-depth/2,1);
     b.box(width+.61,.045,.09,brass,cx,roof-.32,.304);
-    const signWidth=Math.min(4.2,width*.54);
-    const signX=Math.min(cx+half-signWidth/2-.19,Math.max(cx-half+signWidth/2+.19,site.doorFront().x-this.center));
-    const signY=3.18;
     this.balcony=deck.mesh(MAT.solid,true);
     this.balcony.add(spots.mesh(MAT.glow,false));
     this.group.add(this.balcony);
@@ -356,44 +351,14 @@ export class ShopBuilding {
       for(const part of [b,frontGlow,frontGlass])part.pop();
       for(const part of [b,frontGlow,frontGlass])part.pop();
     }
-    const door=site.doorFront().x-this.center;
-    // Glazed ground-floor bays flank the real walk-through opening.
-    const openings=[[door-1.22,door+1.22],...(site.def.shell.frontWindows??[]).map(([a,b])=>{
-      const local=(x:number)=>site.toWorld({x:site.x0+x,z:0}).x-this.center;
-      return [Math.min(local(a),local(b))-.11,Math.max(local(a),local(b))+.11];
-    })].sort((a,b)=>a[0]-b[0]);
-    let edge=cx-width/2+.22;
-    for(const [right,end] of [...openings,[cx+width/2-.22,cx+width/2]]){
-      const left=edge;
-      edge=Math.max(edge,end);
-      const span=right-left;
-      if(span<.5)continue;
-      const panes=Math.ceil(span/2.35);
-      for(let i=0;i<panes;i++){
-        const x=left+(i+.5)*span/panes;
-        const w=span/panes;
-        b.box(w,.54,.18,bronze,x,.05,-.3);
-        b.box(w,2.17,.13,0x365262,x,.56,-.26);
-        b.box(w-.1,.51,.046,0x669294,x,2.15,-.166);
-        b.box(w,.073,.11,brass,x,2.1,-.134);
-        for(const s of [-1,1])b.box(.045,2.69,.14,bronze,x+s*(w/2-.025),.04,-.09);
-      }
-    }
-    for(const [left,right] of openings){
-      for(const x of [left,right])b.box(.12,2.71,.2,cedar,x,.02,-.1);
-      b.box(right-left,.21,.33,bronze,(left+right)/2,2.52,-.12);
-    }
     if(site.def.id==='burger'){
       const plate=signMesh('TAKEAWAY','#193732','#ffe5aa',2.25,.39);
-      plate.position.set(site.x0+2.5-this.center,3.09,.248);
+      plate.position.set(site.x0+2.5-this.center,3.09,.42);
       this.takeaway=plate;
       const backing=new Builder().box(2.38,.51,.13,brass,0,-.255,-.1,{r:.045});
       plate.add(backing.mesh(MAT.solid,false));
     }
-    this.sign=shopSign(site.def.id,t.sign,'',t.signBg,t.signFg,signWidth,signWidth/SIGN_ASPECT,true);
-    this.sign.position.set(signX,signY,.475);
-    if(site.south)this.sign.scale.z=-1;
-    if(site.south)this.sign.rotation.y=Math.PI;
+    this.sign=storefront(b,frontGlow,frontGlass,site,cx,true);
     this.shell=b.mesh(MAT.solid,true);
     this.shell.add(this.lit,this.people);
     this.shell.add(this.sign);

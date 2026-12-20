@@ -5,7 +5,7 @@ import {fishingSeats} from '../config/rest';
 import type {OnlineRoom} from '../online/room';
 import type {Player} from './actors';
 
-type Score={number:number;count:number;best:number};
+type Score={number:number;count:number;best:number;total?:number;ready?:boolean};
 
 function tackle(x:number,z:number){
   const group=new THREE.Group();
@@ -48,6 +48,8 @@ export class WillowFishing {
   private bite=false;
   private board=document.createElement('output');
   private competing=false;
+  private action='';
+  private replay=false;
   constructor(scene:THREE.Scene,layer:HTMLElement,private room:OnlineRoom|null){
     this.board.className='bike-hop-off fishing-score';
     this.board.hidden=true;
@@ -66,6 +68,10 @@ export class WillowFishing {
     b.style.whiteSpace='nowrap';
     b.hidden=true;
     b.onclick=()=>{
+      if(this.action){
+        if(this.replay&&!b.hidden)this.room?.replayFishing();
+        return;
+      }
       if(b.hidden||!this.bite||this.caught===this.cycle)return;
       this.caught=this.cycle;
       if(this.competing&&this.room)this.room.reel(this.cycle);
@@ -84,6 +90,8 @@ export class WillowFishing {
   receive(scores:Score[],landed?:{number:number;length:number}){
     const mine=scores.find(s=>s.number===this.room?.myNumber);
     const rival=scores.find(s=>s!==mine);
+    this.action='';
+    this.replay=false;
     this.competing=false;
     this.board.textContent='';
     if(!mine||!rival)return;
@@ -93,7 +101,16 @@ export class WillowFishing {
     const done=mine.count===3&&rival.count===3;
     const title=done?(mine.best===rival.best?'Tie':mine.best>rival.best?'You won':name+' won'):'Longest fish wins';
     const line=(s:Score)=>s.count+'/3 · '+s.best+' cm';
-    this.board.textContent=title+'\nYou '+line(mine)+'   /   '+name+' '+line(rival);
+    let team='';
+    if(mine.total!==undefined && rival.total!==undefined){
+      const total=mine.total+rival.total;
+      const goal=total>=180?'Team goal reached':done?'Team goal missed':'Team goal';
+      team=goal+' · '+total+'/180 cm\n';
+      this.replay=done&&!mine.ready;
+      if(done)this.action=mine.ready?'Waiting for friend…':rival.ready?'Accept rematch':'Play again';
+      else if(mine.count===3)this.action='Waiting for last catch…';
+    }
+    this.board.textContent=team+title+'\nYou '+line(mine)+'   /   '+name+' '+line(rival);
   }
   update(seconds:number,player:Player,friends:Player[],enabled:boolean){
     const b=this.button;
@@ -120,8 +137,8 @@ export class WillowFishing {
       if(!local)continue;
       this.cycle=cycle;
       this.bite=bite;
-      const ready=bite&&this.caught!==cycle;
-      const label=ready?'Reel in!':this.total?'Caught '+this.total+' · Best '+this.best+' cm':'Watch the float…';
+      const ready=this.action?this.replay:bite&&this.caught!==cycle;
+      const label=this.action?this.action:ready?'Reel in!':this.total?'Caught '+this.total+' · Best '+this.best+' cm':'Watch the float…';
       if(b.textContent!==label)b.textContent=label;
       b.disabled=!ready;
       b.style.background=ready?'#187356':'#263841ed';

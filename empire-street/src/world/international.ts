@@ -1,3 +1,4 @@
+import {bus} from '../core/state';
 import {fleet} from '../config/airfield';
 import * as THREE from 'three';
 import type {Game} from '../core/game';
@@ -23,6 +24,12 @@ export function internationalTime(seconds:number){
   const status=t<7?'Landing':t<21?'Taxiing in':t<32?'At stand':t<departure?'Delayed':t<departure+15?'Taxiing out':t<departure+24?'Departing':'Airborne';
   return {index,t,departure,status};
 }
+// Each route repeats every three slots, including any delay before pushback.
+export function nextSlot(seconds:number,index:number){
+  const cycle=Math.floor(seconds/slots);
+  const start=(cycle+(index-cycle%3+3)%3)*slots;
+  return seconds>=start+internationalTime(start).departure ? start+3*slots : start;
+}
 function aircraft(index:number){
   const destination=schedule[index][1];
   const jet=planeMesh(fleet[destination].color);
@@ -43,9 +50,131 @@ export class International {
   private board=document.createElement('canvas');
   private texture:THREE.CanvasTexture;
   private previous='';
+  private boardState='';
   private crowd=Array.from({length:10},()=>randomLook());
   watching=false;
   focus=new THREE.Vector3();
+  private list=document.createElement('div');
+  private toggle=document.createElement('button');
+  private rows=schedule.map(()=>({
+    time:document.createElement('small'),
+    alert:document.createElement('button'),
+    join:document.createElement('button'),
+    friends:document.createElement('small'),
+  }));
+  readySlot?:number;
+  private gate=-1;
+  private reminder?:{index:number;start:number;warned:boolean};
+  private seconds=0;
+  private lastSecond=-1;
+  invalidateRoster(){this.lastSecond=-1;}
+
+  private showList(open:boolean){
+    this.list.hidden=!open;
+    this.toggle.textContent=open?'Close':'Flights';
+    this.toggle.setAttribute('aria-expanded',String(open));
+    this.status.hidden=open;
+    this.lastSecond=-1;
+    if(open)this.updateList();
+  }
+
+  private makeList(){
+    this.panel.classList.add('t2-panel');
+    this.list.className='t2-flights';
+    const heading=document.createElement('strong');
+    heading.textContent='Terminal 2 departures';
+    this.list.append(heading);
+    this.toggle.onclick=()=>this.showList(this.list.hidden);
+    this.showList(false);
+    schedule.forEach(([code,destination],i)=>{
+      const row=document.createElement('div'),title=document.createElement('div');
+      const {time,alert,join,friends}=this.rows[i];
+      const gate=document.createElement('button');
+      gate.textContent='B'+(i+1);
+      gate.setAttribute('aria-label','Watch gate '+gate.textContent+' for '+destination);
+      gate.onclick=()=>{
+        this.gate=i;
+        this.watching=true;
+        this.showList(false);
+      };
+      title.textContent=destination;
+      const detail=document.createElement('small');
+      detail.textContent=code+' · '+fleet[destination].name;
+      title.append(detail,time);
+      alert.onclick=()=>{
+        const start=nextSlot(this.seconds,i);
+        this.reminder=this.reminder?.index===i?undefined:{index:i,start,warned:false};
+        this.lastSecond=-1;
+        if(this.reminder)this.checkReminder();
+        this.updateList();
+      };
+      if(this.g.room?.groupFlights){
+        join.className='flight-join';
+        join.onclick=()=>{
+          if(!this.nearGate()||!this.g.room?.connected)return;
+          const slot=nextSlot(this.seconds,i)/slots;
+          this.readySlot=this.readySlot===slot?undefined:slot;
+          this.lastSecond=-1;
+          this.updateList();
+        };
+        friends.className='flight-friends';
+        title.append(friends);
+        row.append(gate,title,alert,join);
+      }else row.append(gate,title,alert);
+      this.list.append(row);
+    });
+    if(this.g.room?.groupFlights){
+      const hint=document.createElement('p');
+      hint.textContent='Choose Ready to board automatically. Stay at Terminal 2 until boarding opens. Leaving cancels your spot.';
+      this.list.append(hint);
+    }
+    this.panel.append(this.list,this.toggle);
+  }
+
+  private checkReminder(){
+    const r=this.reminder;
+    if(!r)return;
+    const left=r.start+21-this.seconds;
+    const closes=r.start+internationalTime(r.start).departure;
+    const place=schedule[r.index][1]+' · Gate B'+(r.index+1);
+    if(this.seconds>=closes||left>slots*3+21){
+      this.reminder=undefined;
+    }else if(left<=0){
+      bus.emit('toast',{text:place+' · Boarding now at T2',kind:'gold'});
+      this.reminder=undefined;
+    }else if(left<=20&&!r.warned){
+      r.warned=true;
+      bus.emit('toast',{text:place+' · Boarding in '+Math.ceil(left)+'s',kind:'blue'});
+    }
+  }
+
+  private updateList(){
+    const second=Math.floor(this.seconds);
+    if(this.list.hidden||this.lastSecond===second)return;
+    this.lastSecond=second;
+    this.rows.forEach(({time,alert,join,friends},i)=>{
+      const start=nextSlot(this.seconds,i), departure=internationalTime(start).departure;
+      const left=start+21-second;
+      time.textContent=left>0?'Boards in '+Math.floor(left/60)+'m '+left%60+'s':
+        (second>=start+32?'Delayed · ':'Boarding · ')+(start+departure-second)+'s left';
+      const active=this.reminder?.index===i;
+      alert.disabled=left<=0;
+      alert.textContent=left<=0?'Open':active?'Cancel':'Remind';
+      alert.setAttribute('aria-pressed',String(active));
+      const room=this.g.room;
+      if(room?.groupFlights){
+        const slot=start/slots,ready=this.readySlot===slot;
+        const names=room.readyFriends(slot);
+        if(ready)names.unshift('You');
+        friends.textContent=names.length?'Ready · '+names.join(', '):'';
+        friends.hidden=!names.length;
+        join.disabled=left<=0||!room.connected;
+        join.textContent=left<=0?'Open':ready?'Undo':'Ready';
+        join.setAttribute('aria-pressed',String(ready));
+        alert.hidden=left<=0;
+      }
+    });
+  }
   constructor(private g:Game,layer:HTMLElement){
     const b=new Builder(),lights=new Builder(),blue=0x17384e;
     const box=(x:number,z:number,w:number,d:number)=>g.street.obstacles.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
@@ -131,10 +260,10 @@ export class International {
     b.addSpatialMeshes(this.group,42);this.group.add(lights.mesh(nightLens,false));
     g.stage.scene.add(this.group);
     this.panel.className='airport-view';this.panel.hidden=true;
-    this.watch.onclick=()=>{this.watching=!this.watching};
+    this.watch.onclick=()=>{this.gate=-1;this.watching=!this.watching;this.showList(false)};
     this.boardButton.textContent='Board free';
     this.boardButton.onclick=()=>{if(this.g.flight.boardInternational())this.watching=false};
-    this.panel.append(this.status,this.boardButton,this.watch);layer.append(this.panel);
+    this.panel.append(this.status,this.boardButton,this.watch);this.makeList();layer.append(this.panel);
   }
   private nearGate(){
     const p=this.g.player;
@@ -145,20 +274,48 @@ export class International {
     if(!this.nearGate()||t<21||t>=departure)return;
     return {index,destination:schedule[index][1],takeoff:seconds-t+departure};
   }
+  // Called after the flight clock has advanced so even the first open frame is valid.
+  boardGroup(){
+    if(this.readySlot===undefined)return;
+    const start=this.readySlot*slots;
+    if(!this.g.room?.connected || !this.nearGate() || this.seconds<start-3*slots ||
+       this.seconds>=start+internationalTime(start).departure){
+      this.readySlot=undefined;
+      return;
+    }
+    if(this.seconds>=start+21 && this.g.flight.boardInternational()){
+      this.readySlot=undefined;
+      this.watching=false;
+      this.showList(false);
+    }
+  }
   update(seconds:number){
     const {player:p,stage}=this.g;
+    this.seconds=seconds;
+    this.checkReminder();
     this.group.visible=p.x>315&&p.z<120;
     const near=this.nearGate();
     this.panel.hidden=!near;
-    if(!near)this.watching=false;
+    if(!near){
+      this.watching=false;
+      this.gate=-1;
+      if(!this.list.hidden)this.showList(false);
+    }
+    this.status.hidden=!this.list.hidden;
+    this.updateList();
     if(!this.group.visible)return;
     const {index,t,departure,status}=internationalTime(seconds);
     if(near)this.boardButton.hidden=t<21||t>=departure;
     const label=schedule[index];
     const countdown=Math.ceil(departure-t);
-    const line=label[0]+' '+fleet[label[1]].name+' · '+label[1]+' · '+status+(t>=21&&countdown>0?' '+countdown+'s':'');
+    const selected=this.gate>=0?schedule[this.gate]:undefined;
+    const line=selected?'Gate B'+(this.gate+1)+' · '+selected[1]+' · '+fleet[selected[1]].name:label[0]+' '+fleet[label[1]].name+' · '+label[1]+' · '+status+(t>=21&&countdown>0?' '+countdown+'s':'');
     if(line!==this.previous){
       this.previous=line;this.status.textContent=line;
+    }
+    const boardState=index+status+(status==='Delayed'?countdown:'');
+    if(this.boardState!==boardState){
+      this.boardState=boardState;
       const ctx=this.board.getContext('2d')!;
       ctx.fillStyle='#102535';ctx.fillRect(0,0,1024,320);
       ctx.fillStyle='#ffe497';ctx.font='bold 37px system-ui';ctx.fillText('INTERNATIONAL    /    FLIGHT INFORMATION',25,49);
@@ -204,6 +361,7 @@ export class International {
       jet.position.set(px,y-.13+f.height,z);jet.rotation.set(0,yaw,pitch,'YXZ');
       if(jet.visible)f.animate(phase,stage.night);
     }
+    if(this.watching&&this.gate>=0)this.focus.set(stand[this.gate],2,-135);
   }
   draw(chars:CharacterRenderer,t:number){
     if(Math.abs(this.g.player.x-579)>48)return;

@@ -13,7 +13,8 @@ export const highlands = {
   'ember-ridge': {x:-550,z:-14},
   'cedar-pass': {x:-368,z:-22},
   'twin-falls': {x:-493,z:19},
-  'fir-lake': {x:-606,z:19}
+  'fir-lake': {x:-606,z:19},
+  'bell-vale': {x:-486,z:-23}
 };
 export const westEdge=-648;
 // Two switchbacks, with a broad entrance and an exit onto the valley road.
@@ -41,3 +42,10 @@ export function bridgeRise(x:number,z:number){
   return .54*Math.sin(Math.PI*(x+537)/88)**2;
 }
 export const tram={x:-542,z:24,end:-444,base:26};
+
+// The same footprints and paths drive the district map and the 3D village.
+export const valeHomes=[
+  [-502,-49,6],[-494,-49,4],[-478,-49,5],[-470,-49,7],
+  [-502,-29,4],[-494,-29,6],[-478,-29,4],[-470,-29,5]
+] as const;
+export const valePaths=[[-486,-36,5,36],[-486,-39,42,11],[-486,-39,14,16]] as const;

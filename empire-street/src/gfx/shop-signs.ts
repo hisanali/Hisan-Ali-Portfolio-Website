@@ -130,9 +130,21 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
   // Bleed the enamel to the edge of the extrusion; the geometry itself cuts out the silhouette.
   ctx.fillStyle = deep; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.clip(path);
-  ctx.fillStyle = base; ctx.fill(path);
+  // Baked enamel and a rolled metal edge stay readable under both cameras.
+  const enamelWash=ctx.createLinearGradient(0,0,0,H);
+  enamelWash.addColorStop(0,enamel.clone().lerp(new THREE.Color(cream),.055).getStyle());
+  enamelWash.addColorStop(.42,base);
+  enamelWash.addColorStop(1,enamel.clone().multiplyScalar(.61).getStyle());
+  ctx.fillStyle = enamelWash; ctx.fill(path);
   ctx.lineJoin = 'round'; ctx.strokeStyle = deep; ctx.lineWidth = 14; ctx.stroke(path);
-  ctx.strokeStyle = ink; ctx.lineWidth = 5; ctx.stroke(path);
+  const edging=ctx.createLinearGradient(0,0,0,H);
+  const alloy=style==='works'||style==='speed'?'#adbcc4':'#c89958';
+  edging.addColorStop(0,cream);
+  edging.addColorStop(.32,alloy);
+  edging.addColorStop(.63,'#82583d');
+  edging.addColorStop(.88,cream);
+  edging.addColorStop(1,alloy);
+  ctx.strokeStyle = edging; ctx.lineWidth = 7; ctx.stroke(path);
   if (glow) {
     glow.strokeStyle = darkInk ? cream : ink; glow.lineWidth = 2.4; glow.lineJoin = 'round';
     glow.shadowColor = glow.strokeStyle; glow.shadowBlur = 5; glow.stroke(path);
@@ -234,8 +246,11 @@ export function shopSign(id: string, name: string, kind: string, bg: string, fg:
   const title = paintSign(face, glow, design, path, name, kind, bg, fg, width, height);
   const shape = new THREE.Shape(points.map(p => new THREE.Vector2((p.x / W - 0.5) * width, (0.5 - p.y / H) * height)));
   const depth = width * 0.021;
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
-  geometry.translate(0, 0, -depth);
+  const lip = Math.min(.016,height*.012);
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth:depth-2*lip, bevelEnabled:true, bevelThickness:lip, bevelSize:lip, bevelSegments:1
+  });
+  geometry.translate(0, 0, lip-depth);
   const pos = geometry.getAttribute('position'), normals = geometry.getAttribute('normal'), uv = geometry.getAttribute('uv');
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {

@@ -23,6 +23,7 @@ export interface PlayerState {
   carry: [string, ItemKind][];
 }
 export interface Member {
+  flightSlot?:number;
   kite?: import('../config/kites').BorrowedKite;
   rest?: string;
   number: number;
@@ -37,6 +38,7 @@ export interface Member {
   reaction?: { id: Reaction; remaining: number; paired?: boolean };
 }
 export interface Welcome {
+  groupFlights?:boolean;
   boating?: { state: BoatState; now: number };
   airportTerrace?: boolean;
   sunprint?: { state: StudioState; now: number };

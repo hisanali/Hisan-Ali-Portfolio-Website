@@ -4,7 +4,7 @@ import type { Game } from '../core/game';
 import { HOME } from '../config/home';
 import { SKYLINE } from '../config/airfield';
 import { wheel } from '../config/wheel';
-import { summit,highlands,scenicRoad } from '../config/ridge';
+import { summit,highlands,scenicRoad,valeHomes,valePaths } from '../config/ridge';
 import { STUDIO } from '../config/sunprint';
 import { DOCK } from '../config/boating';
 import { KITE_CART } from '../config/kites';
@@ -101,9 +101,16 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     <rect x="475" y="-57" width="136" height="12" fill="#677880"/>
     <path d="M478 -51H608" stroke="white" stroke-dasharray="5 3"/>
     ${[-493,-606,811].map(x=>'<ellipse cx="'+x+'" cy="'+(x>0?-46:40)+'" rx="'+(x>0?25:43)+'" ry="20" fill="#59b1c5" stroke="#d3edce" stroke-width="3"/>').join('')}
+    ${valePaths.map(([x,z,w,d])=>'<rect fill="#edd4ad" x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'"/>').join('')}
+    ${valeHomes.map(([x,z])=>'<rect fill="#af5d48" x="'+(x-3.3)+'" y="'+(z-3)+'" width="6.6" height="6"/>').join('')}
+    <circle cx="-486" cy="-39" r="2" fill="#235450"/>
     ${g.sites.map(s=>'<rect x="'+s.left+'" y="'+(s.south?18:-11)+'" width="'+(s.x1-s.left-1)+'" height="12" fill="#be9980" stroke="#fff3dc"/>').join('')}
     <rect x="733" y="120" width="34" height="14" fill="#cd774c" stroke="#fff0cb" stroke-width="2"/>
     <rect x="866" y="21" width="44" height="169" fill="#59b8c3"/><path d="M866 57H876" stroke="#c59a71" stroke-width="13"/><circle cx="886" cy="106" r="6" fill="#eed69d"/><circle cx="880" cy="157" r="8" fill="#eed69d"/>
+    ${g.street.northBlocks.map(({x,w,h})=>'<rect x="'+(x-w/2)+'" y="-46" width="'+w+'" height="8" fill="'+(h>=14?'#7996a0':'#bb876c')+'" stroke="#f0e3c9" stroke-width=".8"/>').join('')}
+    <rect x="675" y="18" width="27" height="34" fill="#ead6ae"/>
+    <circle cx="689" cy="46" r="4" fill="#c28051" stroke="#fff0cb"/>
+    <path d="M681 43v6M697 43v6" stroke="#488257" stroke-width="3"/>
     ${eastBlocks.concat([[746,94,14,12,12]]).map(([x,z,w,d])=>'<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="#b8a48e" stroke="#e9dfc9" stroke-width="3"/>').join('')}
     ${['#a89e89','#fffaf0','#f7c477'].map((color,i)=>'<g fill="none" stroke="'+color+'" stroke-width="'+[12,10,4][i]+'" stroke-linejoin="round">'+streets.map(d=>'<path d="'+d+'"/>').join('')+'</g>').join('')}
     ${islands.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r="7" fill="#669879" stroke="#fff7e0" stroke-width="6"/>').join('')}`;
@@ -143,8 +150,8 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     const scenic:Record<string,number[]>={
       willow:[66,15],motors:[17,36],promenade:[82,51],solstice:[49,49],
       orchard:[17,78],'lantern-yard':[50,88],marina:[83,84],
-      'fir-lake':[17,80],'twin-falls':[50,82],'falls-express':[29,45],
-      'ember-ridge':[23,16],'cedar-pass':[69,28],
+      'fir-lake':[17,80],'twin-falls':[50,82],'falls-express':[17,47],
+      'bell-vale':[50,14],'ember-ridge':[17,16],'cedar-pass':[83,24],
     };
     const cols=3;
     const rows=list.length>9?[12,34,69,89]:list.length>6?[14,41,78]:[25,76];

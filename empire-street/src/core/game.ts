@@ -2029,6 +2029,7 @@ export class Game {
     this.airport.update(worldSeconds, dt);
     this.international.update(worldSeconds);
     this.flight.update(worldSeconds, dt);
+    this.international.boardGroup();
     this.wheelRide.update(worldSeconds,this.player,this.room?.friends ?? []);
     this.fishing.update(worldSeconds,this.player,this.room?.friends ?? [],this.input.enabled);
     this.crossing.update(worldSeconds,this.player,this.room?.friends ?? []);

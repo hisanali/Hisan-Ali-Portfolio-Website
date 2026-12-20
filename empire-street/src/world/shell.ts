@@ -20,7 +20,7 @@ import { trainingWall } from '../gfx/iron-tide';
 import { marketEntrance } from '../gfx/fresh-basket';
 import { shopCanopy } from '../gfx/shop-canopies';
 import { pavementSign } from '../gfx/pavement-signs';
-import { shopSign } from '../gfx/shop-signs';
+import { SIGN_ASPECT, shopSign } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
 import { bistroSet, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, rng, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
@@ -507,12 +507,15 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   for (const side of [-1, 1]) {
     supports.box(0.13, 1.13, 0.16, 0x53545a, sh.w / 2 + side * signW * 0.29, BACK_H - 0.1, -D - 0.12);
   }
-  group.add(supports.mesh());
+
   const named = owned || !!def.departures;
   const subtitle = def.departures && !owned ? 'Terminal for sale' : def.kind;
   const sign = shopSign(def.id, named ? t.sign : 'FOR SALE', subtitle,
-    named ? t.signBg : '#685e5a', named ? t.signFg : '#fcf2dd', signW, signW * 0.27, named);
+    named ? t.signBg : '#685e5a', named ? t.signFg : '#fcf2dd', signW, signW/SIGN_ASPECT, named);
   sign.position.set(sh.w / 2, BACK_H + 1.04, -D + 0.06);
+  const posts=supports.mesh();
+  posts.position.copy(sign.position).multiplyScalar(-1);
+  sign.add(posts);
   group.add(sign);
 
   return { group, obstacles, width: W, fashionDisplay, cinemaProgramme };
@@ -625,9 +628,9 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
     group.add(fixtures);
   }
   // The name on the fascia, facing into the shop so the camera reads it over the roofline.
-  const signW = Math.min(6.5, W * 0.58);
+  const signW = Math.min(4.8, W * 0.58);
   const sign = shopSign(def.id, owned ? t.sign : 'FOR SALE', def.kind,
-    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, 1.08, owned);
+    owned ? t.signBg : '#685e5a', owned ? t.signFg : '#fcf2dd', signW, signW/SIGN_ASPECT, owned);
   sign.position.set(W / 2, 2.43, -0.63);
   sign.rotation.y = Math.PI;
   group.add(sign);

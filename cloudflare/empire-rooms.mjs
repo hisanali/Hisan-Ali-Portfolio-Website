@@ -149,28 +149,35 @@ export class EmpireRoom {
     this.broadcast({type:'picnic',state:this.picnicState(),by:player.number,action});
   }
   // Contest progress belongs to seated connections, never the shared cash save.
-  fishingMatch(socket, cycle) {
+  fishingMatch(socket, cycle, replay = false) {
     const anglers = this.sockets().filter(peer => {
       const a = peer.deserializeAttachment();
       return a.derby && restById(a.rest)?.kind === 'fishing';
     });
     const playing = anglers.length === 2;
-    if (socket && (!playing || !anglers.includes(socket) || !Number.isSafeInteger(cycle))) return;
+    if (socket && (!playing || !anglers.includes(socket) || (!replay && !Number.isSafeInteger(cycle)))) return;
+    if (replay) {
+      if (!anglers.every(peer => peer.deserializeAttachment().score?.count === 3)) return;
+      const a = socket.deserializeAttachment();
+      if (a.score.ready) return;
+      socket.serializeAttachment({...a, score:{...a.score, ready:true}});
+      if (anglers.every(peer => peer.deserializeAttachment().score.ready)) return this.fishingMatch();
+    }
     const now = Date.now();
     const scores = [];
     let landed;
     for (const peer of anglers) {
       const a = peer.deserializeAttachment();
-      const score = socket ? a.score : playing ? {count:0, best:0} : undefined;
-      if (socket === peer && score && score.count < 3 && cycle !== score.cycle && now-(score.at||0)>3000) {
+      const score = socket ? a.score : playing ? {count:0, best:0, total:0, ready:false} : undefined;
+      if (!replay && socket === peer && score && score.count < 3 && cycle !== score.cycle && now-(score.at||0)>3000) {
         const length = 12 + Math.floor(Math.random()**2*62);
-        Object.assign(score,{count:score.count+1,best:Math.max(score.best,length),cycle,at:now});
+        Object.assign(score,{total:(score.total||0)+length,count:score.count+1,best:Math.max(score.best,length),cycle,at:now});
         landed = {number:a.number,length};
       }
       if (!socket || socket === peer) peer.serializeAttachment({...a,score});
-      if (score) scores.push({number:a.number, count:score.count, best:score.best});
+      if (score) scores.push({number:a.number, count:score.count, best:score.best, total:score.total, ready:score.ready});
     }
-    if (!socket || landed) for (const peer of anglers) send(peer,{type:'derby',scores,landed});
+    if (!socket || landed || replay) for (const peer of anglers) send(peer,{type:'derby',scores,landed});
   }
   gardenGame(socket, player, event) {
     const kind = event.kind;
@@ -365,9 +372,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction, driver, bikeSeats, braking, car, water, rest, kite } = s.deserializeAttachment();
+      const { number, profile, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, driver, bikeSeats, braking, car, water, rest, kite, state: this.playerState(number),
+      return { number, profile, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -472,7 +479,7 @@ export class EmpireRoom {
       const picnic = this.picnicState();
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
-      send(s, { type: 'welcome', number, host, picnic, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
+      send(s, { type: 'welcome', number, host, picnic, groupFlights:true, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
         airportTerrace: m.airportTerrace === true, sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
@@ -488,7 +495,7 @@ export class EmpireRoom {
     if (m.type === 'railway') { this.railway.act(s,a,m); return; }
     if (a.trainSeat && ['homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;
     if (m.type === 'picnic') { this.picnicAction(s,a,m.action); return; }
-    if (m.type === 'derby') return this.fishingMatch(s,m.cycle);
+    if (m.type === 'derby') return this.fishingMatch(s,m.cycle,m.replay===true);
     if (m.type === 'garden') { this.gardenGame(s,a,m); return; }
     if (m.type === 'ping') {
       const now = Date.now();
@@ -548,11 +555,15 @@ export class EmpireRoom {
       const car = a.car?.driving ? {...a.car,x,z,rot} : a.car;
       const spot = restById(a.rest);
       const rest = spot && Math.hypot(x-spot.x,z-spot.z,y-spot.y)<.08 ? spot.id : undefined;
-      s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car, rest });
+      // A seat request is transient. Never restore consent from a saved pose.
+      const flightSlot = Number.isSafeInteger(m.flightSlot) && m.flightSlot>=0 &&
+        Math.abs(x-579)<6 && z<1 && z>-10 && !pose.cycling && !rest && !water &&
+        !a.driver && !car?.driving ? m.flightSlot : undefined;
+      s.serializeAttachment({ ...s.deserializeAttachment(), pose, braking, water, car, rest, flightSlot });
       if (rest !== a.rest && spot?.kind === 'fishing') this.fishingMatch();
       if (rest !== a.rest && spot?.kind === 'portrait') this.studio.changed();
       if (a.kite && (!onKiteLawn(pose) || pose.cycling || water || car?.driving || rest)) this.setKite(s, undefined);
-      this.broadcast({ type: 'pose', number: a.number, pose, braking, water, rest }, s);
+      this.broadcast({ type: 'pose', number: a.number, pose, braking, water, rest, flightSlot }, s);
     } else if (m.type === 'reaction' && isReaction(m.id)) {
       const now = Date.now(), pose = poseOK(m.pose) ? m.pose : null;
       let match, nearest = Infinity;

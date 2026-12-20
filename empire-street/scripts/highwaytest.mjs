@@ -9,6 +9,13 @@ try {
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   await page.goto(new URL('?floors=flats',process.env.ES_URL||'http://localhost:5183/').href);
   await page.waitForFunction(()=>window.__es);
+  // Keep the two plaza axes and the promenade clear of planters, benches and poles.
+  const paths=await page.evaluate(()=>{
+    const blocks=window.__es.street.obstacles;
+    return [[688.1,689.9,39,53.8],[674,703,45,47],[723,782,15,16.7]].map(([l,r,t,d])=>
+      blocks.filter(o=>o.x0<r&&o.x1>l&&o.z0<d&&o.z1>t));
+  });
+  assert.deepEqual(paths,[[],[],[]]);
   const stats=await page.evaluate(()=>{
     const g=window.__es;
     const traffic=g.stage.scene.children.filter(c=>c.name==='North Highway traffic');

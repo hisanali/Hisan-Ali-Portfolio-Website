@@ -1,3 +1,5 @@
+import {cityBlock} from '../gfx/city-block';
+import {drift} from '../gfx/understory';
 import {shopfront} from './north-highway';
 import { eastDistrict } from './east';
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
@@ -230,6 +232,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 }
 
 export class Street {
+  readonly northBlocks:{x:number;w:number;h:number}[]=[];
   readonly carTrees:AABB[]=[];
   private trunk(x:number,z:number) {
     this.carTrees.push({x0:x-.32,x1:x+.32,z0:z-.32,z1:z+.32});
@@ -482,6 +485,7 @@ export class Street {
       const q = at(x);
       const tz = 18 + Math.abs((x * 7) % 5);
       this.obstacles.push({ x0: tx-.22, x1: tx+.22, z0: tz-.22, z1: tz+.22 });
+      drift(q,tx,-.16,tz,.96,'garden');
       M.tree(q.push(tx, -0.16, tz), 1.04 + (Math.abs(x) % 5) * 0.054, x, 'park'); q.pop();
     }
     for (let x = -46; x <= GROUND_END - 28; x += 11) {
@@ -527,23 +531,17 @@ export class Street {
       // the last one is cut to fit, so it never stands inside the next stretch's first building
       if (x + w > x1) { w = x1 - x; if (w < 4) break; }
       const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
-      M.backdropBuilding(b.push(x + w / 2, -0.16, -42), w - 0.6, h, 8, colors[i % colors.length], i); b.pop();
+      const mid=x+w/2,shops=mid<227||mid>309;
+      this.northBlocks.push({x:mid,w:w-.6,h});
+      cityBlock(b.push(mid,-.16,-42),glow.push(mid,-.16,-42),w-.6,8,h,i,colors[i%colors.length],shops);
+      b.pop();glow.pop();
       this.obstacles.push({ x0: x + .3, x1: x + w - .3, z0: -46, z1: -38 });
-      if(x+w/2<227 || x+w/2>309)shopfront(this.stage.scene,b,x+w/2,w-.65,i);
-      // a few always-lit windows that only read at night
-      // (in the building's own window grid, see backdropBuilding)
-      const bw = w - 0.6;
-      const cols = Math.max(2, Math.floor(bw / 1.7));
-      const rows = Math.max(1, Math.floor(((h > 12 && i % 4 !== 3 ? h * 0.78 : h) - 2.4) / 1.6));
-      for (let k = 0; k < 3; k++) {
-        const c = (i + k * 2) % cols, r = (i * 3 + k) % rows;
-        glow.box(0.7, 0.8, 0.05, 0xffe9a8, x + w / 2 - bw / 2 + (bw / cols) * (c + 0.5), -0.16 + 2.3 + r * 1.6 + 0.05, -37.92);
-      }
+      if(shops)shopfront(this.stage.scene,b,mid,w-.65,i);
       x += w;
       i++;
     }
     b.addSpatialMeshes(this.stage.scene, 16);
-    this.stage.scene.add(glow.mesh(nightLens, false));
+    if(!glow.empty)this.stage.scene.add(glow.mesh(nightLens, false));
   }
 
   private frontFence(b: Builder, x: number, width: number, color: number) {
@@ -1089,7 +1087,9 @@ export class Street {
     // a long lawn with hedges behind the shops, in front of the towers
     const lawnStart = dryBeach.right;
     b.box(LUXURY_END-lawnStart, .06, 5, 0x6fbf73, (lawnStart+LUXURY_END)/2, -.16, -19);
-    for (let x = 303; x < LUXURY_END - 1; x += 5.5) { M.topiary(b.push(x, -0.12, -18.2 - (Math.round(x) % 2) * 1.4), 1.25); b.pop(); }
+    for (let x = 303; x < LUXURY_END - 1; x += 5.5) {
+      drift(b,x,-.1,-19,1.76,'garden');
+      M.topiary(b.push(x, -0.12, -18.2 - (Math.round(x) % 2) * 1.4), 1.25); b.pop(); }
     // the works yard at the far end, and the gate to the Industrial Zone
     const px = GATES[4].x;
     b.box(13.38, 0.02, 12.01, CONCRETE, px, 0, -5.995);

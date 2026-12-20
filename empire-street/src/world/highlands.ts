@@ -1,3 +1,5 @@
+import {drift,spruce,tussock} from '../gfx/understory';
+import {bellVale} from './bell-vale';
 import {openWater} from '../gfx/open-water';
 import {alpineLodge} from './alpine-lodge';
 import * as THREE from 'three';
@@ -70,8 +72,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     obstacles.push({x0:x-w,x1:x+w,z0:z-d,z1:z+d});
   }
   function pine(x:number,z:number,s:number,y=height(x)-.1){
-    b.cyl(.12*s,.2*s,1.7*s,wood,x,y,z,{seg:6});
-    for(let j=0;j<3;j++)b.cyl(.02,(1.32-.21*j)*s,2.4*s,[0x194d43,0x286451,0x418465][j],x,y+s*(.8+.87*j),z,{seg:7});
+    spruce(b,x,y,z,s);
   }
   let seed=128;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -80,7 +81,9 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     if(Math.hypot(x-westEdge-11,z-8)<11 || x< -427&&x> -604&&z> -13 || z>-2&&z<19 || z>16&&x< -435 || Math.hypot(x+368,z+22)<5 || samples.some(p=>(p.x-x)**2+(p.y-z)**2<53))continue;
     const scale=.65+random()*1.68;
     if(x> -567&&x< -533&&z> -31&&z<0)continue;
+    if(Math.abs(x+486)<23&&z> -56&&z< -15)continue;
     pine(x,z,scale);
+    if(i%3===0&&z>-65&&z<37)drift(b,x,height(x)-.045,z,1.7,'alpine',a=>height(a)-.045);
     if(z>=-69&&z<=49)block(x,z,.25,.25);
     if(i%3===0)b.sphere(1.3,0x81907c,x+.8,height(x)-.42,z,{seg:6,rings:4,sy:.75});
   }
@@ -91,6 +94,21 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
       b.cyl(8,29,h,i%2?0x576774:0x68797e,x,base,bank,{seg:7,sx:1.46});
       b.cyl(.15,8.1,h*.32,0xf4f5eb,x,base+h,bank,{seg:7,sx:1.46});
       b.cyl(2.4,19,h*.75,0x516968,x+5,base,bank*.91,{seg:6,sx:1.5});
+    }
+  }
+  // Graded meadow between the two hairpins. Leave the centre of the pass open.
+  const meadow=(x:number)=>height(x)-.045;
+  for(let k=0;k<46;k++){
+    const x=-402+k*2.18,z=-24+Math.sin(k*1.87)*3.26;
+    const y=meadow(x);
+    tussock(b,x,z,3.7+Math.cos(k),meadow);
+    drift(b,x,y,z,1.52,'alpine',meadow);
+    if(k%5===0&&Math.abs(x+368)>4){
+      for(let j=0;j<3;j++){
+        const px=x+j*.42;
+        b.sphere(.39+j*.082,j===1?0x7f816b:0x939482,px,meadow(px)-.19,z+.27*Math.sin(j*7),
+          {seg:5,rings:3,sx:1.3,sy:.89,ry:k,rz:.27*j});
+      }
     }
   }
   // At the western map edge give drivers a visible end and room to turn around.
@@ -111,6 +129,9 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
         obstacles.push({...bank,z0:Math.max(z,31.56)});
       }else obstacles.push(bank);
       if(Math.abs(i)>8 && (x!==-493||Math.abs(z-30)>2.9))b.sphere(.5+random(),0x888779,x+i,y-.27,z,{sy:.6,seg:6,rings:4});
+      if(Math.abs(i)>5&&Math.abs(i)<39 && (x!==-493||Math.abs(z-30)>3.5)){
+        drift(b,x+i,y-.045,z-1.1,1.1,'bank');
+      }
       random(); random(); random(); random(); // Preserve seeded cliff and tree placement.
     }
     for(let j=-13;j<=13;j++){
@@ -136,6 +157,8 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     for(const side of [-1,1]){
       for(let j=0;j<9;j++){
         const px=x+side*(5+j*4.4), pz=19+random()*2;
+        tussock(b,px,pz-1.1,3,meadow);
+        drift(b,px-1.3,y-.045,pz-1.45,1.72,'alpine');
         pine(px,pz,.64+random()*.98);
         block(px,pz,.2,.2);
         for(let k=0;k<6;k++)b.sphere(.38+random()*.49,k%2?0x548145:0x648b49,px+random()*3,y+.14,pz+random(),{seg:6,rings:4});
@@ -164,6 +187,10 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     `);
   };
   const spray=water.mesh(curtain,false);
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++)drift(b,-486+side*3.76,25.955,-21-i*2.15,1.15,'garden');
+  }
+  bellVale(b,lights,block);
   scene.add(spray,lights.build());
   for(const [x,z,label] of [[-233,-.8,'CEDAR PASS'],[-432,16,'TWIN FALLS'],[-574,16,'FIR LAKE']] as const){
     const y=height(x);

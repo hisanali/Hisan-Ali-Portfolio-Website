@@ -22,6 +22,13 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
     asphalt.position.set(mid,-.12,middle);scene.add(asphalt);
     for(let x=left+1.5;x<right;x+=1.5)b.box(.024,.008,3.9,0xb1a698,x,-.085,-36.06);
     b.box(w,.092,4,0xd3c7b7,mid,-.18,-36.06);
+    for(let x=left+1.5;x<right;x+=3){
+      b.box(2.96,.084,.27,0xe8dbbd,x,-.119,-34.12);
+      if(x+1.5<right&&Math.round((x-left)/3)%6===0){
+        b.box(.91,.024,.25,0x37434b,x,-.113,-33.82);
+        for(let j=-3;j<=3;j++)b.box(.036,.017,.22,0x829193,x+j*.12,-.088,-33.82);
+      }
+    }
     for(const side of [-1,1]){
       b.box(w,.009,.11,paint,mid,-.115,middle+side*7.31);
       for(let x=left+12;x<right-12;x+=6){
@@ -33,6 +40,13 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
       b.cyl(.062,.105,5.1,0x354350,x,-.1,-34.65,{seg:7});
       b.box(.12,.11,2.65,0x354350,x,4.91,-33.4);
       lights.box(.34,.09,1.05,0xffe8b5,x,4.82,-32.4);
+      b.cyl(.14,.19,.53,0x36404b,x,-.09,-34.65,{seg:7});
+      b.cyl(.15,.15,.075,0xc49a5d,x,.41,-34.65,{seg:7});
+      const flag=x<60?0x256c61:x<227?0xbf5640:0x3c5387;
+      b.box(.92,.057,.075,0x354350,x+.41,4.23,-34.65);
+      b.box(.64,1.41,.055,flag,x+.47,2.81,-34.65);
+      b.box(.34,.34,.071,0xffdd9f,x+.47,3.45,-34.65,{rz:.785});
+      b.box(.63,.071,.08,0xffdd9f,x+.47,2.9,-34.65);
       street.obstacles.push({x0:x-.15,x1:x+.15,z0:-34.8,z1:-34.5});
       if(x+8<right-12){
         for(const s of [-1,1]){
@@ -120,6 +134,32 @@ export function shopfront(scene:THREE.Scene,b:Builder,x:number,w:number,i:number
   }
   b.box(w*.235,1.96,.16,0x192d3c,x,-.06,-37.85);
   b.box(.065,1.94,.19,0xffde9a,x,-.06,-37.83);
+  const shop=i%names.length;
+  for(const s of [-1,1]){
+    const cx=x+s*w*.305;
+    b.box(.12,2.03,.23,0xe7d4b7,x+s*(w/2-.075),-.07,-37.82);
+    b.box(w*.34,.15,.21,0x89543c,cx,.12,-37.77);
+    b.box(w*.33,.062,.26,0xe8c790,cx,.68,-37.74);
+    // Display silhouettes differ by trade, even from a moving car.
+    if(shop===2||shop===5){
+      for(let j=-1;j<=1;j++){
+        const px=cx+j*w*.096;
+        b.cyl(.13,.09,.22,0xbf7754,px,.74,-37.72,{seg:6});
+        b.sphere(.19,shop===2?0x719d5e:0xffc769,px,1,-37.72,{sy:shop===2?1.3:.66,seg:6,rings:3});
+      }
+    }else if(shop===0||shop===1){
+      for(let j=-3;j<=3;j++)b.box(w*.032,.28+.18*Math.cos(j+i)**2,.14,[0xe3b65d,0x90b9ae,0xc7654f][(j+3)%3],cx+j*w*.04,.75,-37.71);
+    }else{
+      b.box(w*.2,.54,.14,0x182b37,cx,.78,-37.71);
+      b.box(w*.18,.43,.038,shop===7?0xa47ce5:0x6799a9,cx,.84,-37.624);
+    }
+  }
+  if(shop===2||shop===5||shop===0){
+    for(let j=-4;j<=4;j++)b.box(w/9-.01,.085,.83,j%2?accent:0xffebc4,x+j*w/9,1.85,-37.42,{rx:.29});
+  }else{
+    b.box(w*.34,.15,.91,accent,x,1.91,-37.43);
+    b.box(w*.34,.042,.055,0xf7daa5,x,1.94,-36.95);
+  }
   const sign=signMesh(names[i%names.length],'#'+accent.toString(16),'#fff6db',Math.min(4.1,w*.88),.57);
   sign.position.set(x,2.31,-37.4);scene.add(sign);
 }

@@ -127,6 +127,12 @@ export class OnlineRoom {
   get railwayAvailable() { return !!this.entry.welcome.railway; }
   get houseBays() { return this.entry.welcome.houseBays === true; }
   get carRecovery() { return this.entry.welcome.carRecovery === true; }
+  get groupFlights(){return this.entry.welcome.groupFlights===true;}
+  get arrivalIndex(){return [...this.members.keys()].filter(n=>n<this.myNumber).length;}
+  readyFriends(slot:number){
+    return [...this.members.values()].filter(({info})=>info.number!==this.myNumber && info.flightSlot===slot)
+      .map(({info})=>info.profile.name);
+  }
   get myNumber() { return this.entry.welcome.number; }
   actorFor(n: number) { return this.members.get(n)?.actor; }
   numberForActor(actor:Player) {
@@ -277,6 +283,8 @@ export class OnlineRoom {
             member.actor.restAt(restById(m.rest));
           }
           if (this.panel?.open && wasSeated !== onBeachSeat(m.pose.x, m.pose.z)) this.updateRoster();
+          if(member.info.flightSlot!==m.flightSlot)this.game.international.invalidateRoster();
+          member.info.flightSlot=m.flightSlot;
           member.actor.waterPose = m.water;
           member.info.braking = m.braking === true;
           member.poseTimeLeft = POSE_INTERVAL / 1000;
@@ -421,6 +429,7 @@ export class OnlineRoom {
     if (this.roomStatus && this.live) this.roomStatus.hidden = true;
   }
   private updateRoster() {
+    this.game.international?.invalidateRoster();
     this.friends = [...this.members].filter(([n]) => n !== this.entry.welcome.number).map(([, v]) => v.actor);
     if (!this.roster) return;
     const list = this.panel.querySelector('ul')!;
@@ -715,6 +724,7 @@ export class OnlineRoom {
   get connected() {
     return this.live && this.entry.socket.readyState === WebSocket.OPEN;
   }
+  replayFishing() { this.send({type:'derby',replay:true}); }
   reel(cycle:number) { this.send({type:'derby',cycle}); }
   gardenAction(kind:string, action:string, revision:number, value?:number, from?:number) {
     if (action === 'join') this.sendPose(true);
@@ -741,11 +751,12 @@ export class OnlineRoom {
   private sendPose(force: boolean) {
     if (this.restPending || this.game.player.boatExit || (!force && this.game.player.trainExit)) return;
     const pose = pos(this.game.player);
+    const flightSlot=this.game.international.readySlot;
     const braking = pose.cycling && this.game.player.braking || undefined;
-    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '') + (this.game.player.waterPose ?? '');
+    const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map((v) => v.toFixed(2)).join('/') + (pose.cycling ? '/bike' : '') + (braking ? '/brake' : '') + (this.game.player.waterPose ?? '') + '/' + (flightSlot??'');
     if (force || serial !== this.lastPose) {
       this.lastPose = serial;
-      this.send({ type: 'pose', pose, braking, water:this.game.player.waterPose });
+      this.send({ type: 'pose', pose, braking, flightSlot, water:this.game.player.waterPose });
     }
   }
   /** A delayed vehicle packet may catch up faster than traffic, but never jump a visible lane. */
