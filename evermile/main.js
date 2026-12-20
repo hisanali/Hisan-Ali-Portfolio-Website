@@ -37,7 +37,7 @@ import {Railway} from './railway.js?v=20260927-train1';
 import {Atmosphere, PRESETS} from './atmosphere.js?v=20260927-train1';
 import {Windscreen, Mirror} from './cockpit.js?v=20260927-train1';
 import {Radio, STATIONS} from './radio.js?v=20260927-train1';
-import {DriveAudio} from './audio.js?v=20260927-train1';
+import {DriveAudio} from './audio.js?v=20261220-exhaust';
 import {clamp, damp, angleDifference, smooth, lerp} from './math.js?v=20260927-train1';
 import {Network, ZONE, TYPES} from './network.js?v=20260927-train1';
 import {EffectComposer} from './vendor/postprocessing/EffectComposer.js';
@@ -1293,7 +1293,7 @@ function updateAudio(dt = 0) {
   if (!audioReady) return;
   const active = state.started && !state.paused && !muted && !panelOpen && !state.inspection ? settings.volume : 0;
   if (driveAudio) { state.gearLabel = driveAudio.update(dt, {speed: state.speed, throttle: state.throttle || 0, brake: Math.max(state.brakeIn || 0, keys.Space ? 1 : 0), steer: state.steer, offroad: state.offroad, volume: active, vehicle: settings.vehicle, reverse: state.speed < -.2, grounded: state.grounded !== false, engineOn: !!state.engineOn}); state.slip = driveAudio.slip; driveAudio.horn(horning && state.started, active); }
-  windGain.gain.setTargetAtTime(active * .14 * Math.min(Math.abs(state.speed) / 25, 1), audioContext.currentTime, .3);
+  windGain.gain.setTargetAtTime(active * .16 * Math.min(Math.abs(state.speed) / 32, 1) ** 1.6, audioContext.currentTime, .3);
   for (const k in mixer) mixer[k].gain.setTargetAtTime(settings[k + 'Volume'], audioContext.currentTime, .1);
   muffle?.frequency.setTargetAtTime(state.underwater ? 360 : state.depth > .3 ? 2400 : 20000, audioContext.currentTime, .12);
   if (driveAudio) { driveAudio.chatter(!!state.inside && active > 0, /CAF|TEA|BAKERY|PIZZA|ICE|SWEET/.test(state.inside?.cell.name || '') ? 'cafe' : 'shop'); const tf = world.road.townFactor(state.onFoot ? walker.z : state.z); driveAudio.townHum(active > 0 && !state.inside ? (state.onFoot ? .9 : .35) * tf : 0); }

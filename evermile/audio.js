@@ -33,14 +33,32 @@ function noiseBuffer(ctx, seconds = 2) {
   return b;
 }
 
-// Harmonic spectrum of one engine voice: falling partials with the low orders boosted, as an exhaust note has.
-function engineWave(ctx, falloff, bright) {
-  const n = 48, real = new Float32Array(n), imag = new Float32Array(n);
-  for (let k = 1; k < n; k++) {
-    const boost = k === 1 ? 1.1 : k === 2 ? 1.35 : k === 4 ? 1.2 : 1;
-    imag[k] = boost * Math.pow(k, -falloff) * Math.exp(-k / (18 * bright)) * (k % 2 ? 1 : .8);
+// Two seconds at 2400 rpm. Build both loads on the same crank timeline
+// so opening the throttle changes the pressure wave without beating.
+function exhaustLoops(ctx, e) {
+  const cylinders = e.firing * 2, count = cylinders * 40;
+  const buffers = [0, 1].map(() => ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate));
+  const spacing = buffers[0].length / count;
+  // Unequal pipe paths between the two banks of the cross-plane V8.
+  const bank = cylinders === 8 ? [1,-1,1,1,-1,1,-1,-1] : null;
+  for (let n = 0; n < count; n++) {
+    const side = bank ? bank[n % 8] : 0;
+    const start = Math.round((n + .12 + side * .082 + .035 * Math.random()) * spacing);
+    const strength = (.83 + .34 * Math.random()) *
+      (1 + e.sub * (side || Math.cos(2 * Math.PI * n / cylinders)));
+    buffers.forEach((buffer, loaded) => {
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < spacing * 2; i++) {
+        const phase = i / spacing;
+        const pressure = Math.sin(phase * 5.6) * Math.exp(-phase * e.falloff * 3);
+        const edge = Math.sin(phase * 17) * Math.exp(-phase * 6);
+        const turbulence = (Math.random() - .5) * Math.exp(-phase * 4);
+        data[(start + i) % data.length] += strength *
+          (pressure + (loaded ? .56 : .09) * e.bright * (edge + turbulence));
+      }
+    });
   }
-  return ctx.createPeriodicWave(real, imag);
+  return buffers;
 }
 
 export class DriveAudio {
@@ -50,12 +68,8 @@ export class DriveAudio {
     this.noise = noiseBuffer(ctx);
     const loopNoise = () => { const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true; src.start(0, Math.random() * 1.5); return src; };
 
-    // Engine: main voice, half-order burble voice and a 1.5-order voice, roughened by slow noise and pushed through a soft clipper.
-    this.engineIn = ctx.createGain(); this.engineIn.gain.value = 1;
-    this.voices = [1, .5, 1.5].map((ratio, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = [.5, .2, .1][i];
-      o.connect(g).connect(this.engineIn); o.start(); return {o, g, ratio};
-    });
+    this.engineIn = ctx.createGain();
+    this.voices = [];
     this.rough = ctx.createGain(); this.rough.gain.value = .22;
     const roughNoise = loopNoise(), roughLp = ctx.createBiquadFilter(); roughLp.type = 'lowpass'; roughLp.frequency.value = 28;
     roughNoise.connect(roughLp).connect(this.rough).connect(this.engineIn.gain);
@@ -74,6 +88,7 @@ export class DriveAudio {
     this.intake = band('bandpass', 1100, .8);
     this.clatter = band('bandpass', 2600, 2.5);
     this.road = band('lowpass', 220, .7);
+    this.scrub = band('bandpass', 850, 2);
     this.gravel = band('bandpass', 1400, .9);
     this.brakeHiss = band('bandpass', 3800, 1.4);
     // Tyre squeal is tonal: two detuned voices wobbled by noise through a resonant band.
@@ -102,9 +117,23 @@ export class DriveAudio {
     if (this.voiced === vehicle) return;
     this.voiced = this.vehicle = vehicle;
     const e = ENGINE[vehicle] || ENGINE.coupe;
-    const main = engineWave(this.ctx, e.falloff, e.bright), sub = engineWave(this.ctx, e.falloff + .35, e.bright * .6);
-    this.voices[0].o.setPeriodicWave(main); this.voices[1].o.setPeriodicWave(sub); this.voices[2].o.setPeriodicWave(sub);
-    this.voices[1].g.gain.value = e.sub * .5;
+    const now = this.ctx.currentTime;
+    for (const {source, gain} of this.voices) {
+      gain.gain.setTargetAtTime(0, now, .012);
+      source.stop(now + .08);
+    }
+    this.voices = exhaustLoops(this.ctx, e).map(buffer => {
+      const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = e.idle / 2400;
+      gain.gain.value = 0;
+      source.connect(gain).connect(this.engineIn);
+      source.start(now);
+      return {source, gain};
+    });
+    this.gear = 1;
+    this.shiftDip = 0;
     this.reson[0].frequency.value = e.reson[0]; this.reson[1].frequency.value = e.reson[1];
     const horn = vehicle === 'coach' ? [311, 370] : vehicle === 'bike' ? [480, 480 * 1.26] : [415, 523];
     this.hornVoices.forEach((o, i) => o.frequency.value = horn[i]);
@@ -252,24 +281,28 @@ export class DriveAudio {
     this.shiftLoadGain = luxuryShift ? 1 - .72 * shiftPulse : this.shiftDip > 0 ? .35 : 1;
     const wobble = v < .3 ? Math.sin(t * 7.3) * 18 : 0;
     this.rpm += (target + wobble - this.rpm) * Math.min(1, dt * (luxuryShift && this.shiftDip > 0 ? 24 : this.shiftDip ? 14 : 8));
-    const firing = this.rpm / 60 * e.firing, load = Math.max(throttle, .12), rev = this.rpm / e.red;
-    for (const voice of this.voices) voice.o.frequency.setTargetAtTime(firing * voice.ratio, t, .02);
+    const rev = this.rpm / e.red;
+    const load = engineOn ? throttle * this.shiftLoadGain : 0;
+    this.voices.forEach(({source, gain}, i) => {
+      source.playbackRate.setTargetAtTime(this.rpm / 2400, t, .022);
+      gain.gain.setTargetAtTime(i ? load : 1 - load, t, .045);
+    });
     this.drive.gain.setTargetAtTime(1 + load * e.drive * .5, t, .05);
     this.rough.gain.setTargetAtTime(.12 + (1 - load) * .12, t, .1);
     this.engineLp.frequency.setTargetAtTime(420 + load * 3200 * e.bright + this.rpm * .22, t, .05);
     const cut = luxuryShift ? this.shiftLoadGain : this.shiftDip > 0 ? .5 : 1;
     this.engineGain.gain.setTargetAtTime(volume * e.level * (.45 + load * .55) * (.8 + rev * .3) * cut * (engineOn ? 1 : 0), t, engineOn ? .04 : .25);
-    this.intake.g.gain.setTargetAtTime(volume * .025 * throttle * rev * e.bright, t, .06);
-    this.intake.f.frequency.setTargetAtTime(700 + rev * 1400, t, .1);
-    this.clatter.g.gain.setTargetAtTime(e.clatter ? volume * .018 * (.5 + load * .5) : 0, t, .1);
+    this.intake.g.gain.setTargetAtTime(volume * .055 * load * rev * e.bright, t, .06);
+    this.intake.f.frequency.setTargetAtTime(240 + rev * 850, t, .1);
+    this.clatter.g.gain.setTargetAtTime(engineOn && e.clatter ? volume * .018 * (.5 + load * .5) : 0, t, .1);
     this.clatter.f.frequency.setTargetAtTime(2200 + rev * 900, t, .1);
     // Overrun: lifting off at high revs crackles through the exhaust.
-    if (e.pops && throttle < .05 && rev > .45 && v > 8 && volume > 0) {
+    if (engineOn && e.pops && throttle < .05 && rev > .45 && v > 8 && volume > 0) {
       this.popClock -= dt;
       if (this.popClock <= 0) { this.pop(volume); this.popClock = .05 + Math.random() * (rev > .7 ? .25 : .6); }
     } else this.popClock = .2;
     this.whine.frequency.setTargetAtTime(v * 26 + 40, t, .1);
-    this.whineGain.gain.setTargetAtTime(volume * (reverse ? .012 : luxuryShift ? .0008 : .0035) * Math.min(1, v / 8), t, .1);
+    this.whineGain.gain.setTargetAtTime(volume * (reverse ? .009 : luxuryShift ? .0008 : .001) * Math.min(1, v / 8), t, .1);
     this.road.g.gain.setTargetAtTime(volume * .16 * Math.min(1, v / 30) * (grounded ? 1 : .2), t, .15);
     this.road.f.frequency.setTargetAtTime(160 + v * 6, t, .2);
     this.gravel.g.gain.setTargetAtTime(offroad && grounded ? volume * .12 * Math.min(1, v / 12) : 0, t, .1);
@@ -277,11 +310,13 @@ export class DriveAudio {
     const braking = brake > .15 && v > .4 && grounded;
     this.brakeHiss.g.gain.setTargetAtTime(braking ? volume * .03 * brake * Math.min(1, v / 18) : 0, t, .05);
     if (!braking || v > 6) this.stopSqueal = braking ? this.stopSqueal : Math.random() < .7;
-    this.brakeToneGain.gain.setTargetAtTime(braking && this.stopSqueal && v < 4.5 ? volume * .012 * Math.min(1, (4.5 - v) / 2) : 0, t, .04);
+    this.brakeToneGain.gain.setTargetAtTime(braking && this.stopSqueal && v < 4.5 ? volume * .003 * brake * Math.min(1, (4.5 - v) / 2) : 0, t, .04);
     const inferredSlip = Math.max((Math.abs(steer) * v - 7.5) / 6, brake > .6 && v > 9 ? (brake - .6) * 2.5 : 0);
     const measuredSlip = Math.max((tyreSlip - .55) / 4, braking && brake > .8 ? Math.min(.3, v / 70) : 0);
     this.slip = grounded && !offroad ? Math.max(0, Math.min(1, tyreSlip == null ? inferredSlip : measuredSlip)) : 0;
-    this.squealGain.gain.setTargetAtTime(volume * .035 * this.slip, t, .05);
+    this.squealGain.gain.setTargetAtTime(volume * .013 * this.slip ** 2, t, .05);
+    this.scrub.g.gain.setTargetAtTime(volume * .14 * this.slip, t, .045);
+    this.scrub.f.frequency.setTargetAtTime(490 + 480 * this.slip + v * 4, t, .09);
     return reverse ? 'R' : `D${gear}`;
   }
 }
