@@ -2,8 +2,8 @@
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=1';
-import { SKY_GLSL } from './atmosphere.js?v=1';
+import { tileOrigin, worldToTile } from './geo.js?v=2';
+import { SKY_GLSL } from './atmosphere.js?v=2';
 
 const TEX = 259;              // elevation samples per tile side, with a one-sample border
 const ROOT_Z = 7;
@@ -60,6 +60,9 @@ uniform sampler2D uShade, uColor, uSky, uDetail, uWaves, uShadow;
 uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor;
 uniform float uExag, uTime, uCamY, uHaze, uHasColor, uShadowAmt, uLights;
 uniform vec3 uMoon;
+uniform mat4 uPlaneShadow;
+uniform sampler2D uPlaneOutline;
+uniform float uPlaneShade;
 uniform vec4 uTowns[TOWNS];
 varying vec2 vF;
 varying vec2 vS;
@@ -116,6 +119,17 @@ void main() {
 
   // ---- land ----
   float lit = mix(1.0, texture2D(uShadow, (clamp(vS, 0.0, 1.0) * 256.0 + 1.5) / ${TEX.toFixed(1)}).r, uShadowAmt);
+  // The aircraft's own shadow: its outline as the sun sees it, softer the farther it falls.
+  if (uPlaneShade > 0.0) {
+    vec4 q = uPlaneShadow * vec4(vRel, 1.0);
+    vec2 pc = q.xy - 0.5;
+    float fall = q.z * PLANE_DEPTH + PLANE_NEAR;
+    if (fall > 2.0 && max(abs(pc.x), abs(pc.y)) < 0.5) {
+      float lod = log2(max(1.0, fall * 0.0093 * PLANE_PXM * 0.6));
+      float cover = textureLod(uPlaneOutline, q.xy, lod + 0.5).r;
+      lit *= 1.0 - min(1.0, cover * 1.15) * uPlaneShade * (1.0 - smoothstep(3.3, 5.5, lod)) * smoothstep(0.5, 0.36, length(pc));
+    }
+  }
   vec2 ls = slope * (1.0 + bed * 1.6) + relief * rough;
   vec3 n = normalize(vec3(-ls.x, 1.0, -ls.y));
   float ndl = max(dot(n, uSun), 0.0) * lit;
@@ -328,7 +342,7 @@ export class Terrain {
     this.jobId = 0;
     const count = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < count; i++) {
-      const w = new Worker(new URL('./tile-worker.js?v=1', import.meta.url));
+      const w = new Worker(new URL('./tile-worker.js?v=2', import.meta.url));
       w.onmessage = (e) => { const job = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data); };
       this.workers.push(w);
     }
@@ -348,10 +362,20 @@ export class Terrain {
       uSun: { value: atmosphere.sun }, uSunColor: { value: new THREE.Color() }, uSkyColor: { value: new THREE.Color() },
       uGroundColor: { value: new THREE.Color() }, uExag: { value: this.exag }, uTime: { value: 0 }, uCamY: { value: 0 },
       uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
+      uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
-    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS } });
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
     this.towns = [];
+    this.shared.uPlaneOutline.value = this.white;
+  }
+
+  // The aircraft's outline seen from the sun, and the matrix that takes a point (relative to the eye) into it.
+  // depth: [near, far, distance of the aircraft] of that view, in metres.
+  setPlaneShadow(matrix, texture, strength) {
+    this.shared.uPlaneShadow.value.copy(matrix);
+    this.shared.uPlaneOutline.value = texture;
+    this.shared.uPlaneShade.value = strength;
   }
 
   async init() {

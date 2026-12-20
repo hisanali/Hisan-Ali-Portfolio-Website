@@ -1,14 +1,14 @@
 // Over Oman: a flight over the real country.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { Atmosphere } from './atmosphere.js?v=1';
-import { Terrain } from './terrain.js?v=1';
-import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=1';
-import { createAircraft } from './aircraft.js?v=1';
-import { Hud } from './hud.js?v=1';
-import { Sound } from './audio.js?v=1';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=1';
-import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=1';
+import { Atmosphere } from './atmosphere.js?v=2';
+import { Terrain } from './terrain.js?v=2';
+import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=2';
+import { AircraftStage } from './aircraft.js?v=2';
+import { Hud } from './hud.js?v=2';
+import { Sound } from './audio.js?v=2';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=2';
+import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=2';
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -57,14 +57,23 @@ terrain.setTowns([
 const world = new THREE.Scene();
 world.add(atmosphere.dome, terrain.group);
 
-const planeScene = new THREE.Scene();
-const plane = createAircraft();
-const sunLight = new THREE.DirectionalLight(0xffffff, 6.45);
-planeScene.add(plane, sunLight, sunLight.target);
-const pmrem = new THREE.PMREMGenerator(renderer);
-const envScene = new THREE.Scene();
-{ const m = new THREE.Mesh(atmosphere.dome.geometry, atmosphere.domeMaterial); m.frustumCulled = false; envScene.add(m); }
-let envTarget = null, envSun = new THREE.Vector3(), envAt = -10;
+const stage = new AircraftStage(renderer, atmosphere, { mapSize: touch ? 1024 : 2048 });
+const plane = stage.plane;
+// Sunlight on the aircraft is cut off when a mountain stands between it and the sun.
+const SAND = new THREE.Color(0.33, 0.27, 0.2), SEA = new THREE.Color(0.035, 0.06, 0.085);
+let sunReach = 1;
+function sunReaches(sun) {
+  if (sun.y <= 0) return 0;
+  const p = flight.pos;
+  for (let i = 0, d = 60; i < 22; i++, d *= 1.32) {
+    const y = p.y + sun.y * d;
+    if (y > 3300) break;
+    if (terrain.heightAt(p.x + sun.x * d, p.z + sun.z * d) > y) return 0;
+  }
+  return 1;
+}
+// A little weather: the air is never perfectly still, least of all low over hot hills.
+function bump(t, seed) { return Math.sin(t * 1.7 + seed) * 0.5 + Math.sin(t * 2.9 + seed * 2.3) * 0.3 + Math.sin(t * 5.3 + seed * 4.1) * 0.2; }
 
 const flight = new Flight(terrain);
 const rig = new ChaseCamera(camera);
@@ -415,7 +424,7 @@ function readInput(dt) {
   let x = (has('d', 'ArrowRight') ? 1 : 0) - (has('a', 'ArrowLeft') ? 1 : 0);
   let y = (has('s', 'ArrowDown') ? 1 : 0) - (has('w', 'ArrowUp') ? 1 : 0);
   if (settings.invert) y = -y;
-  const k = Math.min(1, dt * 6);
+  const k = Math.min(1, dt * 10);
   smooth.x += (x - smooth.x) * k; smooth.y += (y - smooth.y) * k;
   stick.x += (stick.tx - stick.x) * Math.min(1, dt * 12); stick.y += (stick.ty - stick.y) * Math.min(1, dt * 12);
   let thr = (has('e', '=', '+') ? 1 : 0) - (has('q', '-', '_') ? 1 : 0);
@@ -483,9 +492,17 @@ function frame(now) {
     flight.update(dt, state.mode === 'fly' ? input : { x: 0, y: 0, throttle: 0 });
     clock.minutes = clock.live ? clock.now() : (clock.minutes + dt / 60) % 1440;
   }
-  // Aircraft attitude: the nose sits a touch above the flight path.
+  // Aircraft attitude: the nose sits a touch above the flight path, lifts a little more in a banked
+  // turn, and the whole airframe rides the bumps in the air.
+  const rough = clamp(flight.speed / 220, 0.4, 1.2) * (0.35 + 0.65 * clamp(1 - flight.agl / 1500, 0, 1));
+  const t = state.time;
   plane.position.copy(flight.pos);
-  plane.rotation.set(flight.pitch + 0.035 + flight.pitchRate * 0.06, -flight.heading, -flight.roll, 'YXZ');
+  plane.position.y += bump(t * 0.9, 1.3) * 0.22 * rough;
+  plane.rotation.set(
+    flight.pitch + 0.035 + flight.pitchRate * 0.07 + (1 - Math.cos(flight.roll)) * 0.05 + bump(t, 4.1) * 0.006 * rough,
+    -flight.heading - flight.rollRate * 0.02 + bump(t * 0.8, 7.7) * 0.004 * rough,
+    -flight.roll - flight.rollRate * 0.03 + bump(t * 1.1, 2.2) * 0.014 * rough, 'YXZ');
+  plane.userData.setControls(flight.ctl.roll, flight.ctl.pitch, flight.ctl.yaw);
   plane.updateMatrixWorld(true);
   rig.update(dt, flight, terrain, state.time, !!drag);
 
@@ -498,15 +515,12 @@ function frame(now) {
   }
   atmosphere.update(sun, camera.position.y, state.time);
   renderer.toneMappingExposure = atmosphere.exposure;
-  if ((sun.distanceToSquared(envSun) > 0.00012 && state.time - envAt > 0.4) || !envTarget) {
-    const rt = pmrem.fromScene(envScene, 0, 0.1, 10);
-    planeScene.environment = rt.texture;
-    if (envTarget) envTarget.dispose();
-    envTarget = rt; envSun.copy(sun); envAt = state.time;
-  }
-  sunLight.color.copy(atmosphere.sunColor);
-  sunLight.position.copy(flight.pos).addScaledVector(sun, 200); sunLight.target.position.copy(flight.pos); sunLight.target.updateMatrixWorld();
-  plane.userData.setLights(state.time, atmosphere.night * 0.75 + (sun.y < 0.1 ? 0.25 : 0.06));
+  if (state.frame % 4 === 2) sunReach = sunReaches(sun);
+  stage.update(dt, state.time, sun, {
+    lit: sunReach, ground: terrain.isWater(flight.pos.x, flight.pos.z) ? SEA : SAND, load: live ? flight.load : 0,
+    camera, power: flight.throttle,
+  });
+  terrain.setPlaneShadow(stage.shadowMatrix, stage.outline.texture, stage.lit * 0.9);
 
   // The land, then the aircraft on a depth range of its own.
   const agl = camera.position.y - terrain.heightAt(camera.position.x, camera.position.z);
@@ -517,7 +531,7 @@ function frame(now) {
   if (rig.mode !== 2) {
     renderer.clearDepth();
     camera.near = 1.5; camera.far = 3000; camera.updateProjectionMatrix();
-    renderer.render(planeScene, camera);
+    renderer.render(stage.scene, camera);
   }
   if (state.photo) { state.photo = false; savePhoto(); }
 
@@ -565,5 +579,5 @@ function frame(now) {
   else if (tour) { state.tour = tour; setMode('tour'); $('#tour-name').textContent = tour.name; $('#tourbar').hidden = false; setTime(clock.presets[tour.time]); }
   else { $('#title').hidden = false; setMode('title'); }
   syncClock(true);
-  window.__oo = { flight, terrain, rig, clock, state, setTime, takeControls, atmosphere };
+  window.__oo = { stage, flight, terrain, rig, clock, state, setTime, takeControls, atmosphere };
 })();
