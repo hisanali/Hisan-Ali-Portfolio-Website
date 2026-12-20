@@ -131,13 +131,13 @@ const walked = await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 2500));
   const a = { dx: p.x - x0, dz: p.z - z0 };
   // Then keep walking for the sea: the shore must stop the player.
-  p.x = 200; p.z = 315;
+  const port=g.flight.port; p.x=port.x; p.z=port.z+15;
   await new Promise((r) => setTimeout(r, 6000));
   g.bot = null; g.input.x = 0; g.input.y = 0;
-  return { ...a, edge: Math.hypot((p.x - 200) / 46, (p.z - 300.5) / 21.5), z: p.z };
+  return { ...a, edge: Math.hypot((p.x - port.x) / port.a, (p.z - port.z - .5) / port.b), z: p.z-port.z };
 });
 check('the player walks about the island on foot', Math.hypot(walked.dx, walked.dz) > 3, JSON.stringify(walked));
-check('the water\'s edge keeps the player on the sand', walked.edge <= 1.001 && walked.z > 315, JSON.stringify(walked));
+check('the water\'s edge keeps the player on the sand', walked.edge <= 1.001 && walked.z > 15, JSON.stringify(walked));
 s = await state();
 check('away from the steps the prompt is put away', !s.shown && s.phase === 'there');
 await shot('flight-5-beach');

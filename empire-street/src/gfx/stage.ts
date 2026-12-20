@@ -178,6 +178,12 @@ export class Stage {
     this.sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
     const sc = this.sun.shadow.camera;
     sc.left = -17; sc.right = 17; sc.top = 17; sc.bottom = -17; sc.near = 1; sc.far = 70;
+    // Three rebuilds the projection when allocating the shadow texture.
+    const updateProjection=sc.updateProjectionMatrix.bind(sc);
+    sc.updateProjectionMatrix=()=>{
+      updateProjection();
+      this.alignShadowProjection();
+    };
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
@@ -262,7 +268,7 @@ export class Stage {
         const hit = this.camOffset.clone().addScaledVector(ray, distance);
         streetHalf = Math.max(streetHalf, Math.abs(hit.x));
         hit.z += 2; // the sun follows two metres behind the camera's focus
-        half = Math.max(half, Math.abs(hit.dot(SUN_X)) + 1, Math.abs(hit.dot(SUN_Y)) + 1);
+        half = Math.max(half, Math.abs(hit.x) + .65*height + 1, Math.abs(hit.z) + .45*height + 1);
       }
     }
     this.trafficViewRadius = Math.max(22, streetHalf + Math.abs(Math.sin(this.yaw))*(2.6+4.2*(z-ZOOM_MIN)) + 9);
@@ -436,17 +442,30 @@ export class Stage {
   private placeSun() {
     const sc = this.sun.shadow.camera;
     const texel = (sc.right - sc.left) / this.sun.shadow.mapSize.x;
-    SUN_P.set(this.focus.x, this.focusY, this.focus.z - 2);
-    const u = Math.round(SUN_P.dot(SUN_X) / texel) * texel;
-    const v = Math.round(SUN_P.dot(SUN_Y) / texel) * texel;
-    // Keep static casters at the same depth between updates. Each step is also an
-    // integer number of depth values on a 16-bit shadow buffer.
-    const depthStep = (sc.far - sc.near) * 1024 / 65535;
-    const w = Math.round(SUN_P.dot(SUN_Z) / depthStep) * depthStep;
-    SUN_P.copy(SUN_X).multiplyScalar(u).addScaledVector(SUN_Y, v).addScaledVector(SUN_Z, w);
+    // Project onto a fixed street grid along the light ray. A rotating light-space
+    // grid resamples even stationary pavement as the sun crosses the sky.
+    const sx=SUN_Z.x/SUN_Z.y, sz=SUN_Z.z/SUN_Z.y;
+    const y=this.focusY;
+    const x=Math.round((this.focus.x-y*sx)/texel)*texel;
+    const z=Math.round((this.focus.z-2-y*sz)/texel)*texel;
+    SUN_P.set(x+y*sx,y,z+y*sz);
+    this.alignShadowProjection();
     this.sun.target.position.copy(SUN_P);
     this.sun.position.copy(SUN_P).addScaledVector(SUN_DIR, -SUN_DIST);
     this.sun.target.updateMatrixWorld();
+  }
+
+  private alignShadowProjection() {
+    const sc=this.sun.shadow.camera;
+    const sx=SUN_Z.x/SUN_Z.y, sz=SUN_Z.z/SUN_Z.y;
+    // Express world (x - sx*y, -z + sz*y) in the shadow camera's right/up
+    // basis. Keep its normal depth row for shadow bias and clipping.
+    const m=sc.projectionMatrix.elements;
+    m[0]=(SUN_X.x-sx*SUN_X.y)/sc.right;
+    m[4]=(SUN_Y.x-sx*SUN_Y.y)/sc.right;
+    m[1]=(sz*SUN_X.y-SUN_X.z)/sc.top;
+    m[5]=(sz*SUN_Y.y-SUN_Y.z)/sc.top;
+    sc.projectionMatrixInverse.copy(sc.projectionMatrix).invert();
   }
 
   /** Eases the sky toward a kind of weather; `now` jumps there. */

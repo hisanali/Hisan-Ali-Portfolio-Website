@@ -150,7 +150,7 @@ export function buildFountainGarden(b: Builder, night: NightBuilder, obstacles: 
     night.fixture(GARDEN_X + lensX, 0.52, lampZ, 0.19, 0xffdeaa, 3.5, 0.66);
     const edge = side * (1.86 + GATE_HALF_WIDTH * 0.5);
     const half = (3.72 - GATE_HALF_WIDTH) / 2;
-    b.box(half * 2, 0.32, 0.24, 0xb9a48a, edge, 0.03, -0.17);
+    b.box(half * 2 - .26, 0.32, 0.24, 0xb9a48a, edge + side*.13, 0.03, -0.17);
     b.box(half * 2 + 0.035, 0.08, 0.29, 0xe6d6b9, edge, 0.35, -0.17);
     solid(edge, -.17, half, .145);
     const post = side * (GATE_HALF_WIDTH + 0.13);

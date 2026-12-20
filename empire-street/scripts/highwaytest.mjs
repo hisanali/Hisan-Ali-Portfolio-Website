@@ -24,8 +24,8 @@ try {
     g.flight.destination='Cedar Harbour';
     g.flight.land();
     g.flight.disembark();
-    Object.assign(g.player,{x:207,z:305});
-    g.stage.snapTo(207,305);
+    Object.assign(g.player,{x:g.flight.port.x+7,z:g.flight.port.z+5});
+    g.stage.snapTo(g.player.x,g.player.z);
   });
   await page.waitForFunction(()=>!window.__es.flight.isle.getObjectByName('Terminal canopy').visible);
   await page.locator('.flight-view button').click();

@@ -139,6 +139,7 @@ try {
     s.camera.position.set(x,2.5,z+3);
     g.homeCars.clearSightline();
     if(bus.mesh.visible)throw Error('Bus blocks camera');
+    g.save.settings.bikeSpeed=100; // Exercise full-speed steering.
     s.render(16,1/60);
     if(!bus.mesh.visible)throw Error('Bus visibility lost');
     Object.assign(p,{x:6,z:8,rot:Math.PI/2,vx:0,vz:0});
@@ -153,7 +154,7 @@ try {
     if(!p.cycling)throw Error('F failed to mount');
     for(let i=0;i<45;i++){
       g.input.update();
-      p.move(1/60,Object.assign(g.input,{bikeSteering:g.input.keyboardTravel}),0,[],s.yaw);
+      p.move(1/60,Object.assign(g.input,{bikeSteering:g.input.keyboardTravel}),0,[],s.yaw,[],p.bikeSelected,g.save.settings.bikeSpeed/100);
       s.followBehind(p,1/60,[],g.homeCars);
     }
     return [p.rot,Math.hypot(p.vx,p.vz),s.yaw];

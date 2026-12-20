@@ -23,10 +23,10 @@ function landingRoll(seconds: number) {
 const exit = touchdown - landingRoll(rollSeconds);
 const outLane = pavement([
   [0, 0],
-  [14, 0],
-  [33, -0.85],
-  [46, -2.8],
-  [51.5, -7.4],
+  [14, -3],
+  [33, -5.5],
+  [46, -6.8],
+  [51.5, -12.4],
   [52.3, strip + 7.8],
   [49.2, strip + 2.55],
   [43, strip],
@@ -186,7 +186,7 @@ export function airfieldWindsock() {
   const group = new THREE.Group(),
     b = new Builder(),
     post = new Builder();
-  group.position.set(SKYLINE.lotX + 13, -0.1, -64);
+  group.position.set(SKYLINE.lotX + 13, -0.1, SKYLINE.runwayZ - 19);
   post.cyl(0.32, 0.41, 0.14, 0xa6a49b, 0, 0, 0);
   post.cyl(0.045, 0.085, 3.66, 0xb2b5aa, 0, 0.13, 0);
   post.cyl(0.055, 0.055, 0.47, 0xc97856, 0, 2.81, 0);

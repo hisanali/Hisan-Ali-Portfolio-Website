@@ -236,7 +236,7 @@ function teaFront(b: Builder, night: NightBuilder, w: number, d: number, open: b
     for (let i = 0; i < n; i++) {
       const x = lo + (i + 0.5) * unit;
       const linen = open ? (i % 2 ? 0xecc9a4 : OAT) : i % 2 ? 0xb4a99b : 0xc7bdb0;
-      b.box(unit + 0.004, 0.074, 0.65, linen, x, 2.48, -0.26, { rx: -0.24 });
+      b.box(unit, 0.074, 0.65, linen, x, 2.48, -0.26, { rx: -0.24 });
       b.fin(
         [
           [-unit / 2, 0.02],

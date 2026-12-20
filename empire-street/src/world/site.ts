@@ -2614,11 +2614,11 @@ export class Site {
   }
 
   /** Each viewer animates the same aircraft and bridge from the host's flight clock. */
-  placePlane(frame: PlaneFrame, phase: number) {
+  placePlane(frame: PlaneFrame, phase: number, destination:string) {
     const dep = this.def.departures;
     if (!dep || !this.plane || !this.bridge) return;
     this.aircraftDetails ??= fitAirliner(this.plane);
-    this.aircraftDetails(phase, this.ctx.stage.night);
+    this.aircraftDetails(phase, this.ctx.stage.night, destination);
     this.plane.position.set(frame.x, frame.y, frame.z);
     this.plane.rotation.set(0, frame.yaw, frame.pitch, 'YXZ');
     const doorOpen = phase >= 38 ? THREE.MathUtils.smoothstep(phase,38,38.5) : phase < .55 ? 1-THREE.MathUtils.smoothstep(phase,0,.55) : 0;

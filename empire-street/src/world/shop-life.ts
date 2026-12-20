@@ -22,10 +22,10 @@ export class ShopDoor {
     for(const side of [-1,1]){
       const frame=new Builder(),w=this.half-.025;
       for(const edge of [-1,1]){
-        frame.box(.05,2.47,.07,0x253f46,edge*(w-.05)/2,.055,0);
+        frame.box(.05,2.325,.07,0x253f46,edge*(w-.05)/2,.125,0);
         frame.box(w,.075,.08,site.theme.wallTrim,0,edge===1?2.45:.05,0);
       }
-      frame.box(w,.115,.075,site.theme.accent,0,.91,0);
+      frame.box(w-.10,.115,.075,site.theme.accent,0,.91,0);
       frame.box(.044,.38,.14,0xe9cf8f,-side*(w/2-.115),1.12,0);
       const leaf=frame.mesh(MAT.solid,false);
       const pane=new THREE.Mesh(new THREE.BoxGeometry(w-.07,2.36,.026),MAT.glass);

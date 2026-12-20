@@ -58,9 +58,8 @@ const ORANGE = 0xf2a51e;
 
 /** Black and yellow hazard stripes along a strip facing +z. */
 function hazard(b: Builder, w: number, h: number, x: number, y: number, z: number) {
-  b.box(w, h, 0.02, HAZARD, x, y, z);
   const n = Math.max(2, Math.round(w / 0.22));
-  for (let i = 0; i < n; i += 2) b.box(w / n, h, 0.025, 0x26282f, x - w / 2 + (i + 0.5) * (w / n), y, z);
+  for (let i = 0; i < n; i++) b.box(w / n, h, 0.025, i%2 ? HAZARD : 0x26282f, x - w / 2 + (i + 0.5) * (w / n), y, z);
 }
 
 /** A workbench base the industrial machines share: steel table with a dark plinth. */
@@ -257,7 +256,7 @@ export function forkliftMesh(): THREE.Mesh {
   if (!forkliftGeo) {
     const b = new Builder();
     b.box(0.98, 0.5, 1.3, HAZARD, 0, 0.18, -0.15, { r: 0.08 });
-    b.box(0.98, 0.42, 0.38, 0x3a3e4a, 0, 0.22, -0.72, { r: 0.08 });
+    b.box(1.01, 0.42, 0.38, 0x3a3e4a, 0, 0.22, -0.72, { r: 0.08 });
     b.box(0.5, 0.12, 0.42, 0x26282f, 0, 0.68, -0.32, { r: 0.04 });
     b.box(0.5, 0.42, 0.1, 0x26282f, 0, 0.68, -0.55, { r: 0.04 });
     for (const x of [-0.46, 0.46]) for (const z of [-0.6, 0.3]) {
@@ -439,11 +438,11 @@ export function mixer(b: Builder, tier: number) {
 export function pizzaOven(b: Builder, tier: number) {
   const cx = -0.05, spring = 1.15;
   // A log bay under the hearth leaves the split ends visible between masonry piers.
-  b.box(1.36, 0.9, 0.79, 0x95593f, cx, 0, -0.15, { r: 0.035 });
+  b.box(1.335, 0.9, 0.79, 0x95593f, cx, 0, -0.15, { r: 0.035 });
   for (const x of [-0.62, 0.52]) b.box(0.22, 0.90, 0.39, 0xb8704e, x, 0, 0.355);
   b.box(0.94, 0.61, 0.035, 0x43352d, cx, 0.13, 0.26);
   b.box(1.36, 0.16, 0.35, 0xb8704e, cx, 0.74, 0.38);
-  b.box(1.36, 0.11, 0.36, 0x916346, cx, 0, 0.38);
+  b.box(1.39, 0.11, 0.36, 0x916346, cx, 0, 0.38);
   for (let i = 0; i < 7; i++) {
     const x = cx - (i < 4 ? 0.32 : 0.21) + (i % 4) * 0.21;
     const y = i < 4 ? 0.212 : 0.383;

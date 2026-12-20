@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AIRLINER } from '../config/airfield';
+import { AIRLINER, fleet } from '../config/airfield';
 import { Builder } from './builder';
 
 const steel = 0x98a6a5,
@@ -275,11 +275,14 @@ function flightSurfaces(plane: THREE.Mesh) {
 const planeCache = new Map<number, THREE.BufferGeometry>();
 
 /** The airliner (see planeGeometry), one shared geometry per livery colour. */
-export function planeMesh(livery: number): THREE.Mesh {
+function airframe(livery:number){
   let g = planeCache.get(livery);
   if (!g) g = planeGeometry(livery);
   planeCache.set(livery, g);
-  const m = new THREE.Mesh(g, enamel);
+  return g;
+}
+export function planeMesh(livery: number): THREE.Mesh {
+  const m = new THREE.Mesh(airframe(livery), enamel);
   m.scale.set(AIRLINER.lengthScale, AIRLINER.heightScale, AIRLINER.spanScale);
   m.castShadow = true;
   return m;
@@ -561,7 +564,7 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
 }
 
 /** Livery follows the curve of the fuselage. The rear cargo hatch opens towards the belt, away from the bridge. */
-export function fitAirliner(plane: THREE.Mesh) {
+export function fitAirliner(plane: THREE.Mesh, destination?:string) {
   plane.add(cockpit());
   const moveParts = flightSurfaces(plane);
   const canvas = document.createElement('canvas');
@@ -572,16 +575,25 @@ export function fitAirliner(plane: THREE.Mesh) {
   ink.font = 'italic bold 69px system-ui';
   ink.textAlign = 'center';
   ink.textBaseline = 'middle';
-  ink.fillText('SKYLINE', 246, 50);
-  ink.fillStyle = '#d09c4c';
-  ink.beginPath();
-  ink.moveTo(430, 58);
-  ink.lineTo(468, 27);
-  ink.lineTo(452, 58);
-  ink.fill();
+  const paint=(destination:string)=>{
+    const {name,color}=fleet[destination];
+    plane.name=name;
+    plane.geometry=airframe(color);
+    ink.clearRect(0,0,512,92);
+    ink.fillStyle='#'+color.toString(16).padStart(6,'0');
+    ink.fillText(name.toUpperCase(), 213, 50, 396);
+    ink.fillStyle = '#d09c4c';
+    ink.beginPath();
+    ink.moveTo(430, 58);
+    ink.lineTo(468, 27);
+    ink.lineTo(452, 58);
+    ink.fill();
+    tex.needsUpdate=true;
+  };
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  if(destination)paint(destination);
   const livery = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
   for (const side of [-1, 1]) {
     const mark = new THREE.Mesh(new THREE.PlaneGeometry(5.45, 0.85, 1, 8), livery);
@@ -618,7 +630,8 @@ export function fitAirliner(plane: THREE.Mesh) {
   const cabinMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   const windows = warm.mesh(cabinMaterial, false);
   plane.add(windows);
-  return (phase: number, night: number) => {
+  return (phase: number, night: number, destination?:string) => {
+    if(destination && plane.name!==fleet[destination].name)paint(destination);
     moveParts(phase);
     const lift = THREE.MathUtils.smoothstep(phase, 35.4, 38) * (1 - THREE.MathUtils.smoothstep(phase, 46, 49));
     hatch.rotation.x = -lift * 1.36;

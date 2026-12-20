@@ -141,6 +141,7 @@ await page.click('[data-open="map"]');
 await page.waitForTimeout(300);
 const mapText = await page.evaluate(() => document.querySelector('.sheet-body').textContent);
 check('the map shows the stock market', /Stock market/.test(mapText) && /Not listed yet/.test(mapText) && /Go public now: \+258 shares/.test(mapText), (mapText.match(/Stock market.{0,140}/) ?? [''])[0]);
+await page.click("[data-business]");
 await page.click('[data-act="exchange"]');
 await page.waitForTimeout(300);
 await page.click('[data-ipo="go"]');
@@ -301,18 +302,24 @@ const sun = await page.evaluate(() => {
   const st = g.stage;
   const sc = st.sun.shadow.camera;
   const texel = (sc.right - sc.left) / st.sun.shadow.mapSize.x;
-  // where the shadow box sits across the sun's view, in texels: whole numbers, however the player moves
+  // Check actual texture coordinates, including the oblique projection,
+  // as the player moves and the sunlight changes throughout a full day.
   const off = [];
-  for (let i = 0; i < 12; i++) {
-    const x = -2 + i * texel * 0.37;
-    st.snapTo(x, 1.7);
-    st.follow(x, 1.7, 1e-6);
-    const t = st.sun.target.position;
-    const z = st.sun.position.clone().sub(t).normalize();
-    const ax = z.clone().set(0, 1, 0).cross(z).normalize();
-    const ay = z.clone().cross(ax);
-    for (const v of [t.dot(ax) / texel, t.dot(ay) / texel]) off.push(Math.abs(v - Math.round(v)));
+  const oldClock=g.lightClock;
+  for(let i=0;i<120;i++){
+    st.setTime(i/120);
+    const x=-2+i*texel*.37;
+    st.snapTo(x,1.7);
+    st.follow(x,1.7,1e-6);
+    st.sun.updateMatrixWorld();
+    st.sun.shadow.updateMatrices(st.sun);
+    const origin=st.sun.position.clone().set(0,0,0).project(sc);
+    for(const v of [origin.x,origin.y]){
+      const pixels=v*st.sun.shadow.mapSize.x/2;
+      off.push(Math.abs(pixels-Math.round(pixels)));
+    }
   }
+  st.setTime(oldClock);
   return { worst: Math.max(...off), texel };
 });
 check('the shadow box only moves in whole texels, so shadow edges hold still', sun.worst < 0.01, JSON.stringify(sun));
@@ -383,7 +390,9 @@ const gate = await page.evaluate(async () => {
     blocked[view] = hidden;
   }
   g.setView('right');
-  const lamps = g.street.obstacles.filter((o) => o.x1 - o.x0 < 0.5 && Math.abs((o.x0 + o.x1) / 2 - 420.6) < 4.7 && o.z0 > 2.5).length;
+  // Match the near curb, excluding far-side furniture beyond the road.
+  const {SIDEWALK_Z}=await import("/src/world/street.ts");
+  const lamps = g.street.obstacles.filter((o) => o.x1 - o.x0 < 0.5 && Math.abs((o.x0 + o.x1) / 2 - 420.6) < 4.7 && Math.abs((o.z0+o.z1)/2-SIDEWALK_Z)<.25).length;
   return { blocked, lamps };
 });
 check('nothing stands between the camera and the Financial District billboard, in any view', Object.values(gate.blocked).every((n) => n === 0) && gate.lamps === 0, JSON.stringify(gate));

@@ -1003,7 +1003,7 @@ export class Street {
     for (const side of [-1,1]) {
       const x=BEACH_LANE+side*(neck-.10);
       for (let z=-.58; z>front+.75; z-=1.15)
-        b.box(.20,.020,1.11,0xa99c86,x,.046,z);
+        b.box(.20,.020,1.11,0xa99c86,x,.052,z);
     }
     // Small variations in the exposed aggregate sit between the wheel paths.
     for (let i=0;i<42;i++) {
@@ -1272,7 +1272,7 @@ export class Street {
       [418, 9, 30, 0x7fb4d2], [429, 8, 38, 0x9cc8e0], [440, 10, 26, 0x6aa3c4], [452, 9, 44, 0x8fc3df], [463, 9, 34, 0x7aaecb],
     ];
     for (const [x, w, h, c] of towers) {
-      const z = SKYLINE.runwayZ - 41 - 4 * Math.cos(x);
+      const z = SKYLINE.runwayZ - 35 - 4 * Math.cos(x);
       b.box(w, h, 9, c, x, -0.16, z);
       // mullions and floor bands
       for (let k = 1; k < 4; k++) b.box(0.18, h, 0.06, 0xe9f2f8, x - w / 2 + (w * k) / 4, -0.16, z + 4.53);
@@ -1308,7 +1308,7 @@ export class Street {
     this.arch(b, GATES[6]);
     this.add(b);
     this.stage.scene.add(glow.mesh(nightLens, false));
-    this.buildBackdrop(INDUSTRIAL_END, FINANCIAL_END, 83, 1.6, [0xdfe3ea, 0xc9d6e3, 0xf1ece0, 0xb8c4cf, 0xe6e9ee]);
+    this.buildBackdrop(INDUSTRIAL_END, 446, 83, 1.6, [0xdfe3ea, 0xc9d6e3, 0xf1ece0, 0xb8c4cf, 0xe6e9ee]);
     this.buildProps(INDUSTRIAL_END, FINANCIAL_END);
     this.buildGate(6);
   }
@@ -1360,8 +1360,8 @@ export class Street {
     // control tower and a hangar behind the apron
     const windsock = airfieldWindsock();
     this.stage.scene.add(windsock.group); this.windsock = windsock.sock;
-    b.box(37,.06,18,0x747e82,ax1+48,-.19,-72);
-    const tx = ax1 + 26, tz = -73;
+    b.box(37,.06,18,0x747e82,ax1+48,-.19,-88);
+    const tx = ax1 + 26, tz = -88;
     b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, tz, { seg: 14 });
     b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, tz, { seg: 14 });
     b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, tz, { seg: 14 });
@@ -1375,7 +1375,7 @@ export class Street {
     runway.halo(tx, 21.7, tz, 1.4, 0xff5a4a, 1.0);
     this.stage.scene.add(runway.build());
     glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, tz+2.7);
-    const hx = ax1 + 52, hz = -74;
+    const hx = ax1 + 52, hz = -89;
     b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, hz);
     b.box(22.4, 1.6, 14.4, 0xb5bcc6, hx, 8.2, hz, { r: 0.6 });
     b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, hz+7.05);

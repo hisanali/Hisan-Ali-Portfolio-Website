@@ -80,7 +80,7 @@ export class DepartureBoard {
     c.fillText('DEPARTURES', 31, 46);
     c.fillStyle = '#cce4e3';
     c.textAlign = 'right';
-    c.fillText('GATE  01', 738, 46);
+    c.fillText(f.aircraft.toUpperCase()+'   /   GATE 01', 738, 46);
     c.textAlign = 'left';
     c.fillStyle = '#41616a';
     c.fillRect(30, 63, 708, 2);

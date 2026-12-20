@@ -116,7 +116,7 @@ export class SkylineAirport {
     this.flight = skylineFlight(seconds);
     const f = this.frame;
     locateAirliner(this.flight.t, f);
-    this.site.placePlane(f, this.flight.t);
+    this.site.placePlane(f, this.flight.t, this.flight.destination);
     this.apron!.update(this.flight.t);
     this.board.show(this.flight);
     if (!this.panel.hidden) {
@@ -124,7 +124,7 @@ export class SkylineAirport {
       if (this.watch.textContent !== button) this.watch.textContent = button;
       this.stand.hidden = this.watching;
       this.status.hidden = !this.watching;
-      const msg = this.flight.code + ' · ' + this.flight.destination + ' · ' + this.flight.status;
+      const msg = this.flight.code + ' ' + this.flight.aircraft + ' · ' + this.flight.destination + ' · ' + this.flight.status;
       if (this.watching && this.status.textContent !== msg) this.status.textContent = msg;
     }
     if (this.watching) {
@@ -135,7 +135,7 @@ export class SkylineAirport {
       this.focus.set(
         THREE.MathUtils.lerp(514, worldX, track),
         THREE.MathUtils.lerp(0.4, f.y + 1.2, track),
-        THREE.MathUtils.lerp(-51, f.z, track),
+        THREE.MathUtils.lerp(SKYLINE.runwayZ, f.z, track),
       );
     }
   }

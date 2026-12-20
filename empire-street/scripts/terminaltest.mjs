@@ -28,6 +28,7 @@ try{
   const board=p.getByText('Board free',{exact:true});
   await board.waitFor({state:'hidden'});
   const phase=state=>p.waitForFunction(s=>window.__es.flight.phase===s,state);
+  const arrivals=new Set();
   for(const [i,name] of ['Singapore','Malé','Dubai'].entries()){
     const depart=i*72+(i===1?40:32);
     await p.evaluate(t=>window.testTime=t,depart-4);
@@ -37,6 +38,8 @@ try{
     await phase('landing');
     await p.evaluate(()=>window.__es.flight.clock=7.19);
     await phase('there');
+    arrivals.add(await p.evaluate(()=>{const f=window.__es.flight;return f.isle.position.toArray().join(',')}));
+    assert.equal(arrivals.size,i+1);
     assert.deepEqual(await p.evaluate(()=>{
       const g=window.__es;
       return [g.flight.destination,g.player.aboard,!!g.save.flags['@stamp:'+g.flight.destination]];
@@ -48,7 +51,7 @@ try{
       let count=0, moving=0, clearance=Infinity;
       const chars={draw(x,y,z,yaw,look,pose){
         count++;
-        if(!pose.stride||x<186)return;
+        if(!pose.stride||x<flight.port.x-14)return;
         moving++;
         for(const box of flight.obstacles){
           const dx=Math.max(0,box.x0-x,x-box.x1),dz=Math.max(0,box.z0-z,z-box.z1);
@@ -61,6 +64,28 @@ try{
     assert.equal(stats.count,1600);
     assert.equal(stats.moving,600);
     assert.ok(stats.clearance>.2,JSON.stringify(stats));
+    const start=await p.evaluate(i=>{
+      const g=window.__es,p=g.player,start=[p.x,p.z];
+      p.x=g.flight.port.x-(i===1?16:16.95);p.z=g.flight.port.z+8.4;
+      g.relocated(p.x,p.z);
+      return start;
+    },i);
+    await p.getByText('Sit for free juice',{exact:true}).click();
+    await p.waitForFunction(()=>window.__es.player.sitting && window.__es.flight.isle.getObjectByName('Island juice').visible);
+    await p.getByText('Your juice is ready',{exact:true}).waitFor();
+    if(i===1){
+      await p.keyboard.down('s');
+      await p.waitForFunction(()=>!window.__es.player.sitting);
+      await p.keyboard.up('s');
+    }else await p.locator('.flight-view').getByText('Stand up',{exact:true}).click();
+    assert.deepEqual(await p.evaluate(()=>{
+      const g=window.__es;
+      return [g.player.sitting,g.player.y,g.flight.isle.getObjectByName('Island juice').visible];
+    }),[false,0,false]);
+    await p.evaluate(([x,z])=>{
+      const g=window.__es;
+      Object.assign(g.player,{x,z});g.relocated(x,z);
+    },start);
     await p.getByText('Fly home',{exact:true}).click();
     await phase('leaving');
     await p.evaluate(()=>window.__es.flight.clock=7.5);

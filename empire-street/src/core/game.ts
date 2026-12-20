@@ -1619,6 +1619,7 @@ export class Game {
     if(wasWalking && !input.keyboardTravel && !input.x && !input.y && !riding && !p.carSeat)
       p.vx=p.vz=0;
     if (this.flight.riding) { p.vx = p.vz = 0; return; }
+    if (this.flight.holdSeat()) return;
     if (this.shopFloors.move(dt,yaw)) return;
     if (this.boating.step()) return;
     if (p.trainExit) return;

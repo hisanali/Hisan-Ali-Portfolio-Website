@@ -13,7 +13,7 @@ export const SKYLINE = {
   gateX,
   standX: gateX - AIRLINER.doorX * AIRLINER.lengthScale,
   standZ: -31.5,
-  runwayZ: -52,
+  runwayZ: -64,
   runwayWidth: 14,
   windowStart: 0.85,
   windowEnd: 39.4,
@@ -54,6 +54,15 @@ export function securityFootprints(post: typeof SKYLINE.visitorSecurity) {
   });
 }
 
+export const fleet: Record<string,{name:string;color:number}> = {
+  'Seabrook Bay': {name:'Mariner',color:0x145797},
+  'Juniper Isle': {name:'Azalea',color:0xb33169},
+  'Cedar Harbour': {name:'Summit',color:0x116153},
+  Singapore: {name:'Meridian',color:0x442d91},
+  'Malé': {name:'Lagoon',color:0x00868e},
+  Dubai: {name:'Sirocco',color:0xa45217},
+};
+
 const routes = [
   ['SL 214', 'Seabrook Bay'],
   ['SL 307', 'Juniper Isle'],
@@ -80,5 +89,5 @@ export function skylineFlight(seconds: number) {
               : t < 38
                 ? 'At the gate'
                 : 'Boarding';
-  return { t, code, destination, status };
+  return { t, code, destination, status, aircraft:fleet[destination].name };
 }

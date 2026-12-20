@@ -954,7 +954,7 @@ export class Home {
     }
     // a bookcase between the bed and the stairs
     const bx = -21.4;
-    b.box(1.2, 2.0, 0.06, OAK, bx, y, HOME.hz0 + T + 0.04);
+    b.box(1.08, 2.0, 0.06, OAK, bx, y, HOME.hz0 + T + 0.04);
     for (const s of [-0.57, 0.57]) b.box(0.06, 2, 0.35, cedar, bx + s, y, HOME.hz0 + T + 0.20);
     for (let row = 0; row <= 4; row++) b.box(1.08, 0.06, 0.34, cedar, bx, y + 0.06 + row * 0.46, HOME.hz0 + T + 0.20);
     const books = [0xaf6e57, 0x647c79, 0xd4b675, 0x75896a, 0x9b8380, 0xa6af9d];

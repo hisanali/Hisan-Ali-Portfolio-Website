@@ -1,8 +1,7 @@
 import { randomLook, staffLook, type CharacterRenderer, type Pose } from '../gfx/characters';
-import { aircraft } from './international';
 import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
-import { AIRLINER, SKYLINE_DOCK, skylineFlight } from '../config/airfield';
+import { fleet, AIRLINER, SKYLINE_DOCK, skylineFlight } from '../config/airfield';
 import { formatCash } from '../config/economy';
 import { bus } from '../core/state';
 import type { Game } from '../core/game';
@@ -17,10 +16,98 @@ import type { Site } from './site';
 // fly out on the scheduled plane. The camera rides along for the taxi and the take-off, the
 // plane lands on a small island, and the player walks about there until they fly home.
 
-/** Where the island lies: far enough south that the city is over the horizon. */
-export const ISLE = { x: 200, z: 300, a: 46, b: 21.5 };
+// Only the current airport is built. Keep even the long runway approaches apart.
+const ports:Record<string,{x:number;z:number;a:number;b:number;roofRise:number;glass:number}>={
+  'Seabrook Bay':{x:200,z:300,a:46,b:21.5,roofRise:.06,glass:0x488bae},
+  'Juniper Isle':{x:200,z:550,a:43,b:23,roofRise:-.04,glass:0x468c78},
+  'Cedar Harbour':{x:200,z:800,a:47,b:21,roofRise:-.08,glass:0x34526c},
+  Singapore:{x:490,z:300,a:48,b:22,roofRise:.048,glass:0x318e98},
+  'Malé':{x:490,z:550,a:44,b:23,roofRise:-.065,glass:0x27b3b4},
+  Dubai:{x:490,z:800,a:49,b:21,roofRise:.012,glass:0x335274},
+};
+
+function approach(b:Builder,glow:Builder,name:string){
+  // Beyond the wing tips, visible from final approach through rollout.
+  for(let i=0;i<13;i++){
+    const x=-139+14*i, z=-29-4*Math.cos(i*1.8);
+    const h=5+3*Math.sin(i*2.4);
+    if(name==='Singapore'||name==='Dubai'){
+      const gulf=name==='Dubai', stone=gulf?0xe1c087:0xebf1da;
+      b.box(14,.72,11,stone,x,-.55,-32);
+      for(const side of [-1,1]){
+        const px=x+side*(2.8+.6*Math.sin(i));
+        const landmark=i===8 && side===1;
+        const top=landmark ? 17 : h+3+2.8*Math.sin(i*4+side*1.6);
+        if((i+side)%3===0 && !landmark){
+          for(const d of [-1,1]){
+            b.cyl(.15,.28,3,0x925f3b,px+d*1.3,.15,-31);
+            b.sphere(1.65,gulf?0x70854c:0x389161,px+d*1.3,3,-31,{sy:.68,seg:8});
+          }
+          continue;
+        }
+        b.box(4,top,4,gulf?0x476178:0x337b82,px,.17,-32);
+        for(let j=1;j<top;j+=1.22){
+          b.box(4.18,.13,4.18,stone,px,j,-32);
+          if((i+j)%3<1)glow.box(2.9,.15,.05,0xffd89a,px,j+.22,-29.97);
+        }
+        if(gulf && (landmark || (i+side)%2===0)){
+          for(let k=0;k<3;k++)b.box(3.2-k,1.5,3.2-k,stone,px,top+.17+k*1.5,-32);
+          b.cyl(.025,.15,3,stone,px,top+4.67,-32);
+        }else{
+          b.box(4.5,.32,4.5,0x4b9058,px,top+.17,-32);
+          for(const d of [-1,1])b.sphere(.86,0x337354,px+d,top+.78,-32);
+        }
+      }
+      if(!gulf && i%3===0)b.box(6,.56,2,stone,x,h,-32);
+    }else if(name==='Malé'){
+      b.box(14,.23,1.3,0xad784b,x,.35,-32);
+      if(i%4===0){
+        b.cyl(4.5,5,.7,0xf4ddb3,x,-.44,-27,{seg:12});
+        b.push(x,.25,-27,.5,1.6);palm(b,1,.18);b.pop();
+        continue;
+      }
+      b.box(1.35,.24,5,0xc39560,x,.34,-28.8);
+      b.box(5,.32,4,0xbf8857,x,.44,-26);
+      for(const dx of [-2,2])for(const dz of [-1.7,1.7])b.cyl(.11,.13,1.5,0x714833,x+dx,-1,-26+dz);
+      b.box(3.8,2,3,0xffe6bc,x,.76,-26);
+      b.box(2.65,1.64,.09,0x237b89,x,.78,-24.47);
+      b.cyl(.32,3.55,1.65,i%3?0xae6e3e:0xd9aa66,x,2.76,-26,{seg:4,ry:.785});
+      glow.sphere(.15,0xffcc72,x+1.64,2.14,-24.35);
+    }else if(name==='Seabrook Bay'){
+      if(i===8){
+        b.cyl(5,6,1,0x917e70,x,-.6,z);
+        for(let j=0;j<5;j++)b.cyl(1.7-j*.2,1.9-j*.2,1.6,j%2?0xc63732:0xfff8e9,x,.4+j*1.6,z);
+        b.cyl(1.6,1.6,.29,0x354759,x,8.4,z);
+        glow.cyl(.94,.94,1.3,0xffdd7d,x,8.69,z);
+        b.cyl(.14,1.4,1.3,0xbb4132,x,9.99,z);
+        continue;
+      }
+      if(i%3===0)continue;
+      b.cyl(.97,.61,.78,i%2?0xc04539:0x22496b,x,-.41,z,{sx:2.9,seg:8});
+      b.cyl(.046,.07,5,0x754537,x,.37,z);
+      b.fin([[0,0],[2.2,0],[0,4.1]],.07,0xfff6d9,x,.94,z);
+      b.fin([[-1.8,0],[-.15,3.1],[-.15,0]],.07,0xf29151,x,.74,z);
+    }else{
+      const pine=name==='Cedar Harbour';
+      if(i%4===2)continue;
+      if(pine){
+        b.cyl(.35,14,12+h,0x55646a,x,-1,z-14,{seg:7});
+        b.cyl(.18,4.9,4.6+h*.34,0xfffaf2,x,7+h*.66,z-14,{seg:7});
+      }
+      b.sphere(1,pine?0x536962:0x68a064,x,-.9,z,{sx:10,sy:h*.55,sz:5,seg:10});
+      for(let j=-2;j<=2;j++){
+        const y=h*.55*Math.sqrt(1-(j*.28)**2)-1.15;
+        const rise=.9*Math.sin(i+j*3.7);
+        b.cyl(.13,.21,2.5,0x664738,x+j*2.8,y,z);
+        if(pine){
+          for(let k=0;k<3;k++)b.cyl(.04,1.45-.24*k,2.5+rise,0x205349,x+j*2.8,y+1+k,z,{seg:7});
+        }else b.sphere(1.55+rise*.4,j%2?0xf6b0bf:0xffd3d6,x+j*2.8,y+2.7,z,{seg:8});
+      }
+    }
+  }
+}
 /** Where the plane stops on the island's strip, and where its door and the foot of its steps are. */
-const STAND = { x: -12, z: -12 };
+const STAND = { x: -12, z: -20 };
 const DOOR = { x: STAND.x + AIRLINER.doorX * AIRLINER.lengthScale, z: STAND.z + AIRLINER.doorSide * AIRLINER.spanScale };
 const STEPS = 3.9;
 const LANDING = 7.2, LEAVING = 7.6, CLIMB_OUT = 17.2;
@@ -125,11 +212,28 @@ function buildIsle(name: string): THREE.Group {
   const group = new THREE.Group(), b = new Builder(), glow = new Builder();
   const dark = 0x2c343d, wood = 0x8a5a3a;
   // Sea, shallows, beach and the green middle.
-  const ocean=openWater(group,'island',0,-.094,0,230,230);
+  const port=ports[name];
+  b.push(0,0,-16);glow.push(0,0,-16);
+  approach(b,glow,name);
+  b.pop();glow.pop();
+  const ocean=openWater(group,'island',-15,-.094,0,400,230);
   ocean.material.color.setHex(look.sea).multiplyScalar(.7);
   b.cyl(1, 1, 0.05, look.shallows, 0, -0.16, 0, { seg: 40, sx: 58, sz: 32 });
-  b.cyl(1, 1.03, 0.11, look.sand, 0, -0.11, 0, { seg: 44, sx: 50, sz: 25 });
-  b.cyl(1, 1, 0.03, look.grass, 3, 0, -5, { seg: 36, sx: 40, sz: 14 });
+  b.cyl(1, 1.03, 0.11, look.sand, 0, -0.11, 0, { seg: 44, sx: port.a+4, sz: port.b+3.5 });
+  const city=name==='Singapore', harbour=name==='Cedar Harbour';
+  b.cyl(1,1,.03,look.grass,city||harbour?-2:3,0,-5,
+    {seg:36,sx:city||harbour?44:40,sz:city?22:harbour?21:name==='Malé'?9:14});
+  if(city||harbour){
+    // A promenade along the edge of the apron, behind the arrival court.
+    b.box(33,.014,1.9,city?0xd9cfbb:0xae8962,-25.6,.032,-1.5);
+    for(let j=0;j<10;j++){
+      if(j%3===1)continue;
+      const x=-40+j*3;
+      b.box(2.75,.035,.52,0x74503c,x,.036,-.22);
+      b.box(2.63,.07,.43,0x428251,x,.071,-.22);
+      for(const dx of [-.85,0,.85])b.sphere(.1,city?0xff8482:0xfad068,x+dx,.16,-.22,{seg:6});
+    }
+  }
   // The landing strip along the back of the island, with a hardstanding by the steps.
   // Raised causeway extends beyond both headlands. Keep the approach clear.
   b.box(154,.48,12,0x777e83,0,-.45,STAND.z);
@@ -143,8 +247,8 @@ function buildIsle(name: string): THREE.Group {
       b.box(3,.012,.38,0xffffff,72*end,.055,STAND.z+side*k*.76);
     for(const d of [56,59])b.box(1.65,.012,.65,0xffffff,-d,.055,STAND.z+side*2.45);
   }
-  b.box(34,.021,7.9,0x8d999c,8,.03,-3);
-  b.box(2.6,.013,8,0xd3cabc,DOOR.x,.053,-3);
+  b.box(34,.021,15.9,0x8d999c,8,.03,-7);
+  b.box(2.6,.013,16,0xd3cabc,DOOR.x,.053,-7);
   for(let k=0;k<12;k++)b.box(.58,.012,1.55,0xfff6df,DOOR.x+k*1.16,.056,-1);
   const stairs=new Builder();
   // Mobile steps roll into place after the engines slow down.
@@ -157,7 +261,7 @@ function buildIsle(name: string): THREE.Group {
   }
   const ramp=stairs.mesh();ramp.name='Mobile stairs';group.add(ramp);
   // Open central passage from the apron to the resort.
-  const frame=0x25455b, glass=0x5794aa;
+  const frame=0x25455b, glass=port.glass;
   b.box(16.2,.055,6,0xe6ddc8,12.1,.03,4);
   for(const x of [4.1,20.1])b.box(.2,3.8,6,look.wall,x,.04,4);
   const roof=new Builder(),front=new Builder(),frontLights=new Builder();
@@ -176,9 +280,9 @@ function buildIsle(name: string): THREE.Group {
   }
   const facade=front.mesh();facade.add(frontLights.mesh(MAT.glow,false));
   for(let i=0;i<9;i++){
-    const x=4+i*2;
-    roof.box(1.997,.18,8,look.roof,x,3.9+.025*(i-4)**2,4);
-    roof.box(.12,.21,8.3,look.wall,x,3.9+.025*(i-4)**2,4);
+    const x=4+i*2, roofY=3.9+port.roofRise*((i-4)**2-(port.roofRise<0?16:0));
+    roof.box(1.997,.18,8,look.roof,x,roofY,4);
+    roof.box(.12,.21,8.3,look.wall,x,roofY,4);
   }
   b.box(4,.95,1,frame,7,.08,3.5);
   b.box(4.1,.09,1.1,look.roof,7,1.03,3.5);
@@ -204,12 +308,25 @@ function buildIsle(name: string): THREE.Group {
   b.box(5.0, 1.05, 1.2, wood, -16.5, 0, 5.8, { r: 0.04 });
   b.box(5.3, 0.1, 1.5, 0xe9c68f, -16.5, 1.05, 5.8, { r: 0.03 });
   for (const x of [-18.9, -14.1]) for (const z of [5.1, 6.5]) b.box(0.14, 2.7, 0.14, wood, x, 0, z);
-  for (const s of [-1, 1]) b.box(5.9, 0.16, 1.7, look.roof, -16.5, 2.86, 5.8 + s * 0.66, { rx: s * 0.5 });
+  const shade=new Builder();
+  for (const s of [-1, 1]) shade.box(5.9, 0.16, 1.7, look.roof, -16.5, 2.86, 5.8 + s * 0.66, { rx: s * 0.5 });
+  const awning=shade.mesh();
+  awning.name="Juice awning";
+  group.add(awning);
   for (let k = 0; k < 5; k++) {
     b.cyl(0.07, 0.05, 0.3, [0x57c785, 0xf28a2e, 0x4c8df6, 0xe24a3b, 0xffc23d][k], -18.3 + k * 0.9, 1.15, 5.6, { seg: 8 });
     if (k < 4) { b.cyl(0.2, 0.2, 0.06, 0xe9c68f, -17.9 + k * 0.95, 0.72, 7.5, { seg: 10 }); b.cyl(0.04, 0.06, 0.72, dark, -17.9 + k * 0.95, 0, 7.5); }
   }
   for (const x of [-19.3, -13.7]) { b.cyl(0.04, 0.05, 1.6, wood, x, 0, 7.6); glow.sphere(0.13, 0xffc45a, x, 1.7, 7.6, { seg: 6 }); }
+  const cup=new Builder();
+  cup.cyl(.105,.075,.24,0xff933d,0,0,0);
+  cup.cyl(.11,.11,.032,0xfff5d5,0,.24,0);
+  cup.cyl(.012,.012,.22,0xd73547,.04,.21,0,{rz:-.23});
+  cup.sphere(.066,0x93cd41,-.08,.26,0,{sz:.35});
+  const juice=cup.mesh();
+  juice.name='Island juice';
+  juice.visible=false;
+  group.add(juice);
   // Loungers under parasols along the water.
   const towels = [0x3fa7c4, 0xffc23d, 0xff7663, 0x57c785];
   for (let k = 0; k < 4; k++) {
@@ -254,12 +371,12 @@ function buildIsle(name: string): THREE.Group {
   const ground = b.mesh(MAT.solid, true);
   group.add(ground, glow.mesh(MAT.glow, false));
   const board = signMesh(name.toUpperCase(), look.tag[0], look.tag[1], 7.2, 1.14);
-  board.position.set(12,4.98,3.9);
+  board.position.set(12,4.98+Math.max(0,-port.roofRise*16),3.9);
   const back = new Builder().box(7.4, 1.18, 0.08, dark, 0, -.58, -0.05, { r: 0.03 });
   board.add(back.mesh(MAT.solid, false));
   const canopy=roof.mesh();
   canopy.name='Terminal canopy';canopy.add(board,facade,group.getObjectByName('Departures sign')!);group.add(canopy);
-  group.position.set(ISLE.x, 0, ISLE.z);
+  group.position.set(port.x, 0, port.z);
   return group;
 }
 
@@ -277,7 +394,7 @@ export class HolidayFlight {
 
   drawVisitors(chars:CharacterRenderer,t:number){
     if(!this.isle?.visible)return;
-    const {x,z}=ISLE;
+    const {x,z}=this.port;
     const idle:Pose={phase:t*2,stride:0,carrying:false,sitting:false,hop:0};
     const p=this.game.player;
     const nearby=this.ashore && Math.hypot(p.x-x+1.4,p.z-z-2)<4;
@@ -292,8 +409,11 @@ export class HolidayFlight {
     }
     // Serve the two occupied stools, leaving a clear aisle to the beach.
     const a=t*.65;
-    chars.draw(x-16.5+1.38*Math.sin(a),0,z+4.46,0,this.vendor,
-      {...idle,phase:t*5,stride:.5*Math.abs(Math.cos(a)),gesture:Math.abs(Math.cos(a))<.35?'pour':undefined});
+    const serving=this.stool!==undefined && this.orderTime<3;
+    const vendorX=serving ? this.stool! : -16.5+1.38*Math.sin(a);
+    this.vendorX=THREE.MathUtils.damp(this.vendorX,vendorX,5,this.frameDt);
+    chars.draw(x+this.vendorX,0,z+4.46,0,this.vendor,
+      {...idle,phase:t*5,stride:serving?0:.5*Math.abs(Math.cos(a)),gesture:serving||Math.abs(Math.cos(a))<.35?'pour':undefined});
     for(const i of [0,1]){
       const guest=this.guests[3+i];
       chars.draw(x-17.9+i*2.85,.78-.36*guest.scale,z+7.5,Math.PI+(i?1:-1)*.32,guest,
@@ -305,8 +425,9 @@ export class HolidayFlight {
   phase: Phase = 'none';
   /** What the camera follows while the player is in the air. */
   readonly focus = new THREE.Vector3();
+  port=ports['Seabrook Bay'];
   /** Island obstacles, in world coordinates, for the player's collision list. */
-  readonly obstacles: AABB[] = SOLIDS.map(([x0, x1, z0, z1]) => ({ x0: ISLE.x + x0, x1: ISLE.x + x1, z0: ISLE.z + z0, z1: ISLE.z + z1 }));
+  readonly obstacles: AABB[] = SOLIDS.map(([x0, x1, z0, z1]) => ({ x0: this.port.x + x0, x1: this.port.x + x1, z0: this.port.z + z0, z1: this.port.z + z1 }));
   destination = '';
   private panel = document.createElement('div');
   private status = document.createElement('span');
@@ -331,11 +452,7 @@ export class HolidayFlight {
     layer.append(this.panel, this.veil);
   }
   /** In a seat: the camera follows the aircraft and the player cannot walk. */
-  private stairOffset=0;
   private route?: {index:number; takeoff:number};
-  private get standX(){
-    return this.route?.index===1 ? DOOR.x-4.5 : this.route?.index===2 ? DOOR.x-3.5 : STAND.x;
-  }
   boardInternational(){
     const g=this.game, route=g.international.boarding(this.seconds);
     if(!route||this.away||this.fading)return false;
@@ -370,15 +487,55 @@ export class HolidayFlight {
   }
   private atDepartureDesk() {
     const p=this.game.player;
-    return Math.hypot(p.x-ISLE.x-7,p.z-ISLE.z-4.8)<1.9;
+    return Math.hypot(p.x-this.port.x-7,p.z-this.port.z-4.8)<1.9;
   }
   private atSteps() {
     const p = this.game.player;
-    return Math.hypot(p.x - ISLE.x - DOOR.x, p.z - ISLE.z - DOOR.z - STEPS - 0.9) < 3.2;
+    return Math.hypot(p.x - this.port.x - DOOR.x, p.z - this.port.z - DOOR.z - STEPS - 0.9) < 3.2;
+  }
+  private stool?:number;
+  private vendorX=-16.5;
+  private frameDt=0;
+  private orderTime=0;
+  private openStool(){
+    const p=this.game.player;
+    if(!this.ashore || p.unavailable || p.cycling || p.sitting || p.z<this.port.z+6.65)return;
+    const dx=p.x-this.port.x;
+    const seat=dx < -16.475 ? -16.95 : -16;
+    if(Math.hypot(dx-seat,p.z-this.port.z-7.5)<1.65)return seat;
+  }
+  private standUp(){
+    if(this.stool===undefined)return;
+    const p=this.game.player;
+    p.sitting=false;
+    p.y=0;
+    p.z=this.port.z+8.36;
+    this.stool=undefined;
+    const drink=this.isle?.getObjectByName('Island juice');
+    if(drink)drink.visible=false;
+  }
+  holdSeat(){
+    if(this.stool===undefined)return false;
+    const {player:p,input}=this.game;
+    if(input.x||input.y||!p.sitting||p.unavailable){
+      this.standUp();
+      return false;
+    }
+    return true;
   }
   private press() {
     const g = this.game, p = g.player;
     if (!g.input.enabled || this.fading) return;
+    if(this.stool!==undefined){this.standUp();return;}
+    const seat=this.openStool();
+    if(seat!==undefined){
+      this.stool=seat;
+      this.orderTime=0;
+      Object.assign(p,{x:this.port.x+seat,y:.78-.36*p.look.scale,z:this.port.z+7.5,
+        sitting:true,rot:Math.PI,vx:0,vz:0,stride:0});
+      g.audio.tap();
+      return;
+    }
     if (this.phase === 'none') {
       if (!this.atGate() || !this.site.boardingOpen() || !g.spend(this.fare())) return;
       this.destination = skylineFlight(this.seconds).destination;
@@ -401,6 +558,15 @@ export class HolidayFlight {
   update(seconds: number, dt: number) {
     const g = this.game, p = g.player;
     this.seconds = seconds;
+    this.frameDt=dt;
+    if(this.stool!==undefined){
+      this.orderTime+=dt;
+      const drink=this.isle?.getObjectByName('Island juice');
+      if(drink){
+        drink.visible=this.orderTime>=1.5;
+        drink.position.set(this.stool,1.155,5.94+.37*THREE.MathUtils.smoothstep(this.orderTime,1.5,2.3));
+      }
+    }
     const flight = skylineFlight(seconds), t = flight.t, f = g.airport.frame;
     if(this.phase==='international' && this.route){
       if(seconds>=this.route.takeoff+23)this.fade(()=>this.land());
@@ -417,31 +583,33 @@ export class HolidayFlight {
       // Constant approach speed through the flare, then brake on the runway.
       const t=Math.min(1,u/.54), roll=Math.max(0,(u-.54)/.46);
       const air=1-t;
-      const x=this.standX-42*(1-roll)**2-42*2*.54/.46*air;
+      const x=STAND.x-42*(1-roll)**2-42*2*.54/.46*air;
       const pitch=.026+.043*smooth(t,.68,1)-.069*smooth(roll,0,.32);
       this.placeJet(x,11*air*(1-smooth(t,.74,1)*.76)+1.66*pitch,pitch);
       this.animateJet?.(18+6*t+11*roll,g.stage.night);
-      if(this.stairs)this.stairs.position.z=this.stairOffset+6*(1-smooth(u,.86,1));
+      if(this.stairs)this.stairs.position.z=6*(1-smooth(u,.86,1));
       if(u>=1)this.disembark();
     } else if (this.phase === 'leaving') {
       this.clock+=dt;
       const u=Math.min(1,this.clock/LEAVING), run=Math.max(0,(u-.13)/.87);
       const pitch=.15*THREE.MathUtils.smoothstep(run,.52,.7);
-      this.placeJet(this.standX+151*run*run,1.66*pitch+88*Math.max(0,run-.60)**2,pitch);
-      if(this.stairs)this.stairs.position.z=this.stairOffset+6*THREE.MathUtils.smoothstep(u,0,.13);
+      this.placeJet(STAND.x+151*run*run,1.66*pitch+88*Math.max(0,run-.60)**2,pitch);
+      if(this.stairs)this.stairs.position.z=6*THREE.MathUtils.smoothstep(u,0,.13);
       this.animateJet?.(run<.6?run*22:13.2+(run-.6)*14,g.stage.night);
       if (u >= 0.94) this.fade(() => this.home());
     } else if (this.phase === 'there') {
       // The water's edge: an ellipse a little inside the sand.
-      const dx = (p.x - ISLE.x) / ISLE.a, dz = (p.z - ISLE.z - 0.5) / ISLE.b, d = Math.hypot(dx, dz);
-      if (d > 1) { p.x = ISLE.x + dx / d * ISLE.a; p.z = ISLE.z + 0.5 + dz / d * ISLE.b; }
-      if (Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > 140) this.leave();
+      const dx = (p.x - this.port.x) / this.port.a, dz = (p.z - this.port.z - 0.5) / this.port.b, d = Math.hypot(dx, dz);
+      if (d > 1) { p.x = this.port.x + dx / d * this.port.a; p.z = this.port.z + 0.5 + dz / d * this.port.b; }
+      if (Math.hypot(p.x - this.port.x, p.z - this.port.z) > 140) this.leave();
     }
     this.lastT = t;
     if(this.isle){
       this.isle.visible=this.away && this.phase!=='international' && this.phase!=='seated' && this.phase!=='out';
       if(this.isle.visible){
-        const inside=p.x>ISLE.x+3 && p.x<ISLE.x+21 && p.z>ISLE.z-.65 && p.z<ISLE.z+8;
+        const awning=this.isle.getObjectByName('Juice awning')!;
+        awning.visible=this.stool===undefined && !(this.ashore && Math.hypot(p.x-this.port.x+16.5,p.z-this.port.z-6)<(awning.visible?3.6:4.2));
+        const inside=p.x>this.port.x+3 && p.x<this.port.x+21 && p.z>this.port.z-.65 && p.z<this.port.z+8;
         this.isle.getObjectByName('Terminal canopy')!.visible=this.phase!=='there'||!inside;
       }
     }
@@ -455,11 +623,16 @@ export class HolidayFlight {
       if (this.site.boardingOpen()) label = `Board flight to ${flight.destination} · ${formatCash(this.fare())}`;
       else { label = `Boarding opens in ${Math.max(1, Math.ceil(this.site.departureCountdown() - 12))}s`; enabled = false; }
     } else if (this.phase === 'there' && (this.atSteps() || this.atDepartureDesk())) label = 'Fly home';
-    else if (this.phase === 'seated') note = `${flight.code} to ${this.destination} · doors close in ${Math.ceil(this.site.departureCountdown())}s`;
-    else if (this.phase === 'out') note = `${flight.code} to ${this.destination} · ${t < 2 ? 'Doors closed' : t < 10 ? 'Taxiing out' : 'Taking off'}`;
+    else if(this.stool!==undefined){
+      label='Stand up';
+      note=this.orderTime<2.3?'Preparing fresh juice':this.orderTime<5?'Your juice is ready':'';
+    }
+    else if(this.openStool()!==undefined)label='Sit for free juice';
+    else if (this.phase === 'seated') note = `${flight.aircraft} to ${this.destination} · doors close in ${Math.ceil(this.site.departureCountdown())}s`;
+    else if (this.phase === 'out') note = `${flight.aircraft} to ${this.destination} · ${t < 2 ? 'Doors closed' : t < 10 ? 'Taxiing out' : 'Taking off'}`;
     else if(this.phase==='international' && this.route){
       const left=Math.ceil(this.route.takeoff-seconds);
-      note=this.destination+' · '+(left>0?'Doors close in '+left+'s':left>-15?'Taxiing out':'Taking off');
+      note=fleet[this.destination].name+' · '+this.destination+' · '+(left>0?'Doors close in '+left+'s':left>-15?'Taxiing out':'Taking off');
     }
     else if (this.phase === 'landing') note = `Landing at ${this.destination}`;
     else if (this.phase === 'leaving') note = 'Flying home';
@@ -474,9 +647,9 @@ export class HolidayFlight {
   }
   private placeJet(x: number, y: number, pitch: number) {
     if (!this.jet) return;
-    this.jet.position.set(x,y+.055+(this.route?.index ? 0 : .09*AIRLINER.heightScale),STAND.z);
+    this.jet.position.set(x,y+.055+.09*AIRLINER.heightScale,STAND.z);
     this.jet.rotation.set(0, 0, pitch);
-    this.focus.set(ISLE.x + x + 4, y + 1.2, ISLE.z + STAND.z + 2);
+    this.focus.set(this.port.x + x + 4, y + 1.2, this.port.z + STAND.z + 2);
   }
   private fade(then: () => void) {
     if (this.fading) return;
@@ -490,42 +663,36 @@ export class HolidayFlight {
   }
   private land() {
     const g = this.game, p = g.player, name = this.destination;
+    this.port=ports[name];
+    // Game keeps these same obstacle references in the collision lists.
+    SOLIDS.forEach(([x0,x1,z0,z1],i)=>{
+      const box=this.obstacles[i];
+      box.x0=this.port.x+x0;box.x1=this.port.x+x1;
+      box.z0=this.port.z+z0;box.z1=this.port.z+z1;
+    });
     if (!this.isle || this.isle.name !== name) {
       if (this.isle) { this.isle.removeFromParent(); disposeObject(this.isle); }
       this.isle = buildIsle(name);
       this.isle.name = name;
-      if(this.route){
-        const model=aircraft(this.route.index);
-        this.jet=model.jet;
-        this.animateJet=model.animate;
-      }else{
-        this.jet=planeMesh(this.site.def.theme.accent);
-        this.animateJet=fitAirliner(this.jet);
-      }
+      this.jet=planeMesh(fleet[name].color);
+      this.animateJet=fitAirliner(this.jet,name);
       this.stairs=this.isle.getObjectByName('Mobile stairs');
-      this.stairOffset=0;
-      if(this.route?.index && this.stairs){
-        this.stairs.scale.y=.64;
-        // Extend toward the narrower cabin, keeping the bottom step fixed.
-        this.stairs.scale.z=1+(DOOR.z-STAND.z-.84)/STEPS;
-        this.stairOffset=(DOOR.z+STEPS)*(1-this.stairs.scale.z);
-      }
       this.isle.add(this.jet);
       g.stage.scene.add(this.isle);
     }
-    p.x = ISLE.x + DOOR.x;
-    p.z = ISLE.z + DOOR.z + STEPS + 0.9;
+    p.x = this.port.x + DOOR.x;
+    p.z = this.port.z + DOOR.z + STEPS + 0.9;
     p.y = 0;
     this.phase = 'landing';
     this.clock = 0;
-    this.placeJet(this.standX-42-84*.54/.46,11.043,.026);
-    if(this.stairs)this.stairs.position.z=this.stairOffset+6;
+    this.placeJet(STAND.x-42-84*.54/.46,11.043,.026);
+    if(this.stairs)this.stairs.position.z=6;
     g.relocated(this.focus.x, this.focus.z);
   }
   private disembark() {
     const g = this.game, p = g.player, key = '@stamp:' + this.destination;
-    this.placeJet(this.standX, 0, 0);
-    if(this.stairs)this.stairs.position.z=this.stairOffset;
+    this.placeJet(STAND.x, 0, 0);
+    if(this.stairs)this.stairs.position.z=0;
     p.aboard = false;
     p.rot = 0;
     this.phase = 'there';
@@ -560,6 +727,7 @@ export class HolidayFlight {
   }
   /** The map takes the player straight home from the island. */
   leave() {
+    this.standUp();
     if (this.phase === 'there') { this.phase = 'none'; this.route=undefined; }
   }
   dispose() {
