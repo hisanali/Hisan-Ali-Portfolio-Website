@@ -2,13 +2,14 @@
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=2';
-import { SKY_GLSL } from './atmosphere.js?v=2';
+import { tileOrigin, worldToTile } from './geo.js?v=3';
+import { SKY_GLSL } from './atmosphere.js?v=3';
 
 const TEX = 259;              // elevation samples per tile side, with a one-sample border
 const ROOT_Z = 7;
 const TOWNS = 32;              // lit places the ground shader can hold
 const DETAIL_PERIOD = 4096;   // metres; every tiling detail scale divides this
+const OV_LEVELS = 8;          // pictures of roads and towns laid over the ground (see world.js)
 
 const VERT = /* glsl */`
 uniform highp usampler2D uHeight;
@@ -64,6 +65,9 @@ uniform mat4 uPlaneShadow;
 uniform sampler2D uPlaneOutline;
 uniform float uPlaneShade;
 uniform vec4 uTowns[TOWNS];
+uniform highp sampler2DArray uOv;
+uniform vec4 uOvC[OV_LEVELS];
+uniform float uOvShade;
 varying vec2 vF;
 varying vec2 vS;
 varying vec2 vW;
@@ -76,6 +80,25 @@ float airPath(float h0, float h1, float dist, float H) {
   float dh = (h1 - h0) / H;
   float a = exp(-max(h0, 0.0) / H);
   return dist * (abs(dh) < 0.01 ? a : a * (1.0 - exp(-dh)) / dh);
+}
+
+// What is painted on the ground here: the finest picture that reaches this far, easing into the
+// next one out toward its edge. r = paint, g = lamplight, b = building shade, a = how much paint.
+vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach) {
+  vec4 acc = vec4(0.0);
+  float need = 1.0;
+  for (int i = 0; i < OV_LEVELS; i++) {
+    vec4 c = uOvC[i];
+    vec2 q = (p - c.xy) * c.z;
+    float m = max(abs(q.x), abs(q.y));
+    if (c.w < 0.5 || m >= 0.5) continue;
+    float w = (1.0 - smoothstep(0.4, 0.49, m)) * need;
+    acc += textureGrad(uOv, vec3(q.x + 0.5, 0.5 - q.y, float(i)), vec2(gx.x, -gx.y) * c.z, vec2(gy.x, -gy.y) * c.z) * w;
+    need -= w;
+    if (need < 0.01) break;
+  }
+  reach = 1.0 - need;
+  return acc;
 }
 
 void main() {
@@ -97,6 +120,14 @@ void main() {
   albedo = pow(albedo, vec3(1.22)) * 1.08;
   albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, 1.28), 0.0);
 
+  // Asphalt, road markings and roofs go over the satellite picture.
+  float reach;
+  vec4 ov = painted(vRel.xz, dFdx(vRel.xz), dFdy(vRel.xz), reach);
+  float paint = clamp(ov.a, 0.0, 1.0);
+  float tone = ov.r / max(ov.a, 0.004);
+  albedo = mix(albedo, vec3(tone * 0.44) * mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(0.3, 0.6, tone) * (1.0 - smoothstep(0.78, 0.9, tone))), paint);
+  water *= 1.0 - paint;
+
   // Up close the satellite picture runs out of pixels; broken rock at three scales carries on from it.
   // The layers are turned by whole-number rotations so they still tile across tile edges.
   float near0 = 1.0 - smoothstep(150.0, 2400.0, dist);
@@ -108,7 +139,7 @@ void main() {
   float steep = length(slope);
   // Sand is smooth where rock is broken; it gives itself away by its colour.
   float sand = smoothstep(1.9, 2.7, albedo.r / max(albedo.b, 0.02));
-  float rough = clamp(steep * 2.2, 0.2, 1.0) * (1.0 - 0.85 * sand);
+  float rough = clamp(steep * 2.2, 0.2, 1.0) * (1.0 - 0.85 * sand) * (1.0 - paint);
   vec2 relief = (d0.gb - 0.5) * 1.6 * near0 + (d1.gb - 0.5) * 2.2 * near + (d2.gb - 0.5) * 1.15 * mid;
   float grain = (d0.r - 0.5) * 0.4 * near0 + (d1.r - 0.5) * 0.55 * near + (d2.r - 0.5) * 0.35 * mid;
   // The Hajar is bedded limestone: steep faces break into level bands of harder and softer rock.
@@ -130,11 +161,13 @@ void main() {
       lit *= 1.0 - min(1.0, cover * 1.15) * uPlaneShade * (1.0 - smoothstep(3.3, 5.5, lod)) * smoothstep(0.5, 0.36, length(pc));
     }
   }
+  float shade = ov.b * uOvShade;
+  lit *= 1.0 - shade;
   vec2 ls = slope * (1.0 + bed * 1.6) + relief * rough;
   vec3 n = normalize(vec3(-ls.x, 1.0, -ls.y));
   float ndl = max(dot(n, uSun), 0.0) * lit;
   vec3 landAlbedo = albedo * (1.0 + (grain * 0.55 + bed * 0.5) * (0.35 + 0.65 * rough));
-  vec3 land = landAlbedo * (uSunColor * ndl + uSkyColor * (0.55 + 0.45 * n.y) + uGroundColor * (1.0 - n.y)
+  vec3 land = landAlbedo * (uSunColor * ndl + uSkyColor * (0.55 + 0.45 * n.y) * (1.0 - 0.4 * shade) + uGroundColor * (1.0 - n.y)
     + uMoon * (0.35 + 0.65 * max(dot(n, vec3(-0.42, 0.66, 0.62)), 0.0)));
   // After dark the towns light up: one lamp to a block, thick at the centre and thinning outward.
   if (uLights > 0.01) {
@@ -142,7 +175,7 @@ void main() {
     for (int i = 0; i < TOWNS; i++) { vec2 q = (vRel.xz - uTowns[i].xy) / uTowns[i].z; town += uTowns[i].w * exp(-dot(q, q)); }
     // Streets and districts: lit ground follows a net of lines with dark blocks between.
     float street = smoothstep(0.52, 0.7, d2.r) * 0.75 + smoothstep(0.5, 0.68, texture2D(uDetail, mat2(2.0, 3.0, -3.0, 2.0) * vW / 4096.0 + 0.61).r) * 0.5;
-    town *= (0.12 + street) * (1.0 - smoothstep(0.22, 0.5, steep)) * (1.0 - water);
+    town *= (0.12 + street) * (1.0 - smoothstep(0.22, 0.5, steep)) * (1.0 - water) * (1.0 - 0.94 * reach);
     if (town > 0.004) {
       float share = clamp(town, 0.0, 0.8);
       vec2 g = vW / 64.0, cell = floor(g), in0 = g - cell;
@@ -153,6 +186,9 @@ void main() {
       land += mix(vec3(1.0, 0.62, 0.26), vec3(0.9, 0.86, 0.72), step(0.82, r3)) * glow * uLights * 0.6;
     }
   }
+
+  // Street lamps and lit runways, where the real roads are close enough to be drawn.
+  land += vec3(1.0, 0.68, 0.36) * ov.g * uLights * 0.24;
 
   // ---- sea ----
   vec3 col = land;
@@ -342,7 +378,7 @@ export class Terrain {
     this.jobId = 0;
     const count = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < count; i++) {
-      const w = new Worker(new URL('./tile-worker.js?v=2', import.meta.url));
+      const w = new Worker(new URL('./tile-worker.js?v=3', import.meta.url));
       w.onmessage = (e) => { const job = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data); };
       this.workers.push(w);
     }
@@ -363,11 +399,14 @@ export class Terrain {
       uGroundColor: { value: new THREE.Color() }, uExag: { value: this.exag }, uTime: { value: 0 }, uCamY: { value: 0 },
       uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
       uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
+      uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
+      uOvC: { value: Array.from({ length: OV_LEVELS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
-    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
     this.towns = [];
     this.shared.uPlaneOutline.value = this.white;
+    this.shared.uOv.value.needsUpdate = true;
   }
 
   // The aircraft's outline seen from the sun, and the matrix that takes a point (relative to the eye) into it.
@@ -504,6 +543,22 @@ export class Terrain {
       return ((h[p] * (1 - a) + h[p + 1] * a) * (1 - b) + (h[p + TEX] * (1 - a) + h[p + TEX + 1] * a) * b) * 0.5 * this.exag;
     }
     return 0;
+  }
+
+  // The finest tile in memory that covers a tile, for things that ride on the terrain.
+  dataFor(z, x, y) {
+    let tz = Math.min(z, this.manifest.zmax), tx = x >> (z - tz), ty = y >> (z - tz);
+    for (; tz >= ROOT_Z; tz--, tx >>= 1, ty >>= 1) {
+      const t = this.tiles.get(tz + '/' + tx + '/' + ty);
+      if (t && t.state === 'ready') return t;
+    }
+    return null;
+  }
+
+  // The nearest tile up the tree from this one that has cast shadows.
+  shadowFor(t) {
+    while (t && !t.shTex) t = t.z > ROOT_Z ? this.tiles.get((t.z - 1) + '/' + (t.x >> 1) + '/' + (t.y >> 1)) : null;
+    return t || null;
   }
 
   // True where the finest tile in memory says the point is sea.

@@ -1,14 +1,15 @@
 // Over Oman: a flight over the real country.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { Atmosphere } from './atmosphere.js?v=2';
-import { Terrain } from './terrain.js?v=2';
-import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=2';
-import { AircraftStage } from './aircraft.js?v=2';
-import { Hud } from './hud.js?v=2';
-import { Sound } from './audio.js?v=2';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=2';
-import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=2';
+import { Atmosphere } from './atmosphere.js?v=3';
+import { Terrain } from './terrain.js?v=3';
+import { Built } from './world.js?v=3';
+import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=3';
+import { AircraftStage } from './aircraft.js?v=3';
+import { Hud } from './hud.js?v=3';
+import { Sound } from './audio.js?v=3';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=3';
+import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -55,7 +56,9 @@ terrain.setTowns([
   ...LIGHTS.map(([lat, lon, km, w]) => ({ x: lonToX(lon), z: latToZ(lat), r: km * 1000, w })),
 ]);
 const world = new THREE.Scene();
-world.add(atmosphere.dome, terrain.group);
+// Roads, towns and airfields ride on the terrain.
+const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w1/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, anisotropy: touch ? 4 : 8 });
+world.add(atmosphere.dome, terrain.group, built.group);
 
 const stage = new AircraftStage(renderer, atmosphere, { mapSize: touch ? 1024 : 2048 });
 const plane = stage.plane;
@@ -526,6 +529,7 @@ function frame(now) {
   const agl = camera.position.y - terrain.heightAt(camera.position.x, camera.position.z);
   camera.near = clamp(agl * 0.2, 4, 120); camera.far = 1600000; camera.updateProjectionMatrix();
   terrain.update(camera, state.time);
+  built.update(camera, dt);
   renderer.clear();
   renderer.render(world, camera);
   if (rig.mode !== 2) {
@@ -557,6 +561,7 @@ function frame(now) {
   bar.style.width = '18%';
   try {
     await Promise.all([terrain.init(), hud.loadMap(DATA)]);
+    built.init().catch(() => {});      // the land flies without its roads if they fail to load
   } catch (err) {
     $('#ld-msg').textContent = 'The map could not be loaded. Check the connection and reload.';
     throw err;
@@ -579,5 +584,5 @@ function frame(now) {
   else if (tour) { state.tour = tour; setMode('tour'); $('#tour-name').textContent = tour.name; $('#tourbar').hidden = false; setTime(clock.presets[tour.time]); }
   else { $('#title').hidden = false; setMode('title'); }
   syncClock(true);
-  window.__oo = { stage, flight, terrain, rig, clock, state, setTime, takeControls, atmosphere };
+  window.__oo = { stage, flight, terrain, built, rig, clock, state, setTime, takeControls, atmosphere };
 })();

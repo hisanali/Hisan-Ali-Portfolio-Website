@@ -1,0 +1,789 @@
+// What people built on the land: roads, towns and airfields.
+//
+// Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
+// painted top-down into a stack of square pictures centred near the eye, each twice the width
+// of the one before. The ground shader lays them over the satellite picture, so a road follows
+// every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
+
+import * as THREE from '/evermile/vendor/three.module.js';
+import { tileOrigin, worldToTile } from './geo.js?v=3';
+import { SKY_GLSL } from './atmosphere.js?v=3';
+
+export const OV_LEVELS = 8;
+const OV_BASE = 512;          // metres across the finest picture
+const STREET_LEVELS = 6;      // streets, roofs and shadows are painted into this many of the finest
+const TEX = 259;              // elevation samples per terrain tile side (see terrain.js)
+
+// Half-widths in metres by road class.
+const HALF = [7.4, 6.2, 5.4, 4.4, 3.7, 3.1, 2.9, 2.5, 0, 0, 11.5, 3.2];
+
+const PREMULTIPLIED = {
+  transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+};
+
+// Picture channels: r = paint brightness, g = lamplight, b = shade from buildings, a = how much paint.
+const BAND = /* glsl */`
+float sq(float x) { return x * x; }
+float band(float x, float c, float hw) { float w = max(hw, uTexel * 0.55); return clamp((w - abs(x - c)) / uTexel + 0.5, 0.0, 1.0) * min(1.0, hw / w); }
+`;
+
+const ROAD_VERT = /* glsl */`
+uniform float uTexel;
+attribute vec2 aN;
+attribute vec4 aS;
+varying vec4 vS;
+void main() {
+  // A road thinner than a pixel is drawn a pixel wide and faint, so it neither vanishes nor crawls.
+  float w = max(aS.y, uTexel * 0.7) + uTexel;
+  vS = vec4(w * aS.x, aS.y, aS.z, aS.w);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(aN.x, 0.0, aN.y) * (w * aS.x), 1.0);
+}`;
+
+const ROAD_FRAG = /* glsl */`
+precision highp float;
+uniform float uTexel;
+varying vec4 vS;
+${BAND}
+void main() {
+  float hw = vS.y, w = max(hw, uTexel * 0.7), x = vS.x, d = abs(x), s = vS.z;
+  float edge = clamp((w - d) / uTexel + 0.5, 0.0, 1.0), thin = min(1.0, hw / w);
+  float cover = edge * thin;
+  float code = floor(vS.w + 0.5), cls = mod(code, 16.0), fl = floor(code / 16.0);
+  float lit = mod(fl, 2.0), rough = mod(floor(fl / 2.0), 2.0), link = mod(floor(fl / 4.0), 2.0);
+  float fine = 1.0 - smoothstep(0.9, 2.6, uTexel);
+  float lum = 0.15 + cls * 0.012, glow = 0.0, mark = 0.0;
+  if (cls > 9.5) {
+    if (cls < 10.5) { lum = 0.17; mark = band(x, 0.0, 0.22) * 0.75; }
+    else lum = 0.55;
+  } else if (rough > 0.5) { lum = 0.74; cover *= 0.55; }
+  else {
+    float dash = step(fract(s / 12.0), 0.34);
+    if (cls < 2.5 && link < 0.5) mark = band(d, hw - 0.85, 0.11);
+    if (cls < 0.5 && link < 0.5) mark = max(mark, band(d, 1.85, 0.09) * dash);
+    else if (cls < 4.5 && link < 0.5) mark = max(mark, band(x, 0.0, 0.09) * dash);
+    if (lit > 0.5) {
+      // Lamp standards: along the median on the big roads, side to side on the rest.
+      float sp = cls < 2.5 ? 44.0 : 38.0, a = (fract(s / sp) - 0.5) * sp;
+      float side = cls < 1.5 ? hw - 0.4 : (mod(floor(s / sp), 2.0) < 0.5 ? hw : -hw);
+      float r2 = a * a + (x - side) * (x - side);
+      float pool = 0.32 * exp(-r2 / 150.0) + 0.68 * exp(-r2 / 6.0);
+      glow = mix(pool, 0.15, smoothstep(2.5, 10.0, uTexel)) * (cls < 2.5 ? 1.0 : cls < 4.5 ? 0.8 : 0.55) * edge * sqrt(thin);
+    }
+  }
+  gl_FragColor = vec4(mix(lum, 0.86, mark * fine) * cover, glow, 0.0, cover);
+}`;
+
+const RUNWAY_VERT = /* glsl */`
+attribute vec4 aU;
+attribute float aK;
+varying vec4 vU;
+varying float vK;
+void main() { vU = aU; vK = aK; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const RUNWAY_FRAG = /* glsl */`
+precision highp float;
+uniform float uTexel;
+varying vec4 vU;
+varying float vK;
+${BAND}
+void main() {
+  float x = vU.x, s = vU.y, L = vU.z, hw = vU.w, d = abs(x), e = min(s, L - s);
+  float w = max(hw, uTexel * 0.7);
+  float cover = clamp((w - d) / uTexel + 0.5, 0.0, 1.0) * min(1.0, hw / w) * clamp(e / uTexel + 0.5, 0.0, 1.0);
+  float fine = 1.0 - smoothstep(1.5, 6.0, uTexel);
+  float lum = 0.1, glow = 0.0;
+  if (vK < 0.5) { lum = 0.7; cover *= 0.6; }
+  else {
+    float m = band(d, hw - 1.1, 0.45);
+    m = max(m, band(x, 0.0, 0.45) * step(fract(s / 50.0), 0.6) * step(70.0, e));
+    m = max(m, step(6.0, e) * step(e, 36.0) * step(fract(d / 3.6 + 0.25), 0.5) * step(1.8, d) * step(d, hw - 2.5));
+    m = max(m, step(400.0, e) * step(e, 445.0) * step(abs(d - hw * 0.42), hw * 0.14));
+    m = max(m, step(150.0, e) * step(e, 172.0) * step(abs(d - hw * 0.42), hw * 0.2) * step(fract(d / 3.0), 0.55));
+    lum = mix(lum, 0.86, m * fine);
+    // Tyre rubber darkens the touchdown zones.
+    lum *= 1.0 - 0.3 * exp(-sq((e - 420.0) / 260.0)) * exp(-sq(d / (hw * 0.5)));
+    // Edge lights, centre-line lights, and a bar of approach lights reaching out from each end.
+    float a = (fract(s / 60.0) - 0.5) * 60.0, c = (fract(s / 30.0) - 0.5) * 30.0;
+    float inside = step(0.0, e);
+    float pts = exp(-(a * a + sq(d - hw - 2.0)) / 9.0) * inside + 0.6 * exp(-(c * c + x * x) / 5.0) * inside * step(29.0, hw);
+    float out_ = -e;
+    float ap = (fract(out_ / 30.0) - 0.5) * 30.0;
+    pts += step(0.0, out_) * step(out_, 420.0) * exp(-ap * ap / 6.0) * step(d, 7.0) * step(29.0, hw);
+    pts += exp(-e * e / 8.0) * step(d, hw);
+    float wide = step(d, hw + 6.0) * step(-420.0 * step(29.0, hw), e);
+    glow = mix(pts, 0.22 * wide, smoothstep(2.0, 9.0, uTexel)) * min(1.0, (hw + 6.0) / max(hw + 6.0, uTexel));
+  }
+  gl_FragColor = vec4(lum * cover, glow, 0.0, cover);
+}`;
+
+const AREA_VERT = /* glsl */`
+attribute float aK;
+varying float vK;
+void main() { vK = aK; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const AREA_FRAG = /* glsl */`
+precision highp float;
+varying float vK;
+void main() {
+  float lum = vK < 0.5 ? 0.36 : vK < 1.5 ? 0.52 : 0.13;
+  gl_FragColor = vec4(lum, vK < 0.5 ? 0.05 : 0.0, 0.0, 1.0) * 0.94;
+}`;
+
+// Buildings share two instanced attributes: iPos = (x, ground, z, turn), iDim = (half length, half width, height, seed + 256 * kind).
+const FOOT_VERT = /* glsl */`
+uniform float uTexel;
+attribute vec4 iPos, iDim;
+varying vec4 vL;
+varying float vSeed;
+void main() {
+  vec2 h = max(iDim.xy, vec2(uTexel * 0.6)) + uTexel;
+  vec2 l = position.xy * h;
+  float c = cos(iPos.w), s = sin(iPos.w);
+  vL = vec4(l, iDim.xy);
+  vSeed = iDim.w;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(iPos.x + c * l.x - s * l.y, 0.0, iPos.z + s * l.x + c * l.y, 1.0);
+}`;
+
+const FOOT_FRAG = /* glsl */`
+precision highp float;
+uniform float uTexel;
+varying vec4 vL;
+varying float vSeed;
+void main() {
+  vec2 w = max(vL.zw, vec2(uTexel * 0.6));
+  vec2 c = clamp((w - abs(vL.xy)) / uTexel + 0.5, 0.0, 1.0) * min(vec2(1.0), vL.zw / w);
+  float cover = c.x * c.y;
+  float kind = floor(vSeed / 256.0), r = fract(vSeed / 256.0);
+  float lum = kind > 2.5 ? 0.9 + r * 0.3 : 1.05 + r * 0.4;
+  gl_FragColor = vec4(lum * cover, (0.05 + 0.1 * fract(r * 7.3)) * cover, 0.0, cover);
+}`;
+
+const SHADE_VERT = /* glsl */`
+uniform vec2 uReach;
+attribute vec4 iPos, iDim;
+void main() {
+  vec2 l = position.xy * iDim.xy;
+  float c = cos(iPos.w), s = sin(iPos.w);
+  vec2 p = vec2(iPos.x + c * l.x - s * l.y, iPos.z + s * l.x + c * l.y) + uReach * iDim.z * position.z;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, 0.0, p.y, 1.0);
+}`;
+
+const SHADE_FRAG = /* glsl */`
+precision highp float;
+void main() { gl_FragColor = vec4(0.0, 0.0, 1.0, 0.0); }`;
+
+const BOX_VERT = /* glsl */`
+uniform sampler2D uShadow;
+uniform vec4 uSUv;
+uniform float uShadowAmt, uTile, uRange;
+attribute vec4 iPos, iDim;
+varying vec3 vRel, vN;
+varying vec4 vWall;
+varying vec4 vInfo;
+varying vec2 vHalf;
+void main() {
+  float hl = iDim.x, hs = iDim.y, h = iDim.z;
+  float c = cos(iPos.w), s = sin(iPos.w);
+  // The box goes well into the ground so a building on a slope has no gap under it.
+  vec3 l = vec3(position.x * hl, position.y > 0.5 ? h : -(2.0 + 0.3 * (hl + hs)), position.z * hs);
+  vec4 mv = modelViewMatrix * vec4(iPos.x + c * l.x - s * l.z, iPos.y + l.y, iPos.z + s * l.x + c * l.z, 1.0);
+  vec4 centre = modelViewMatrix * vec4(iPos.xyz, 1.0);
+  vN = vec3(c * normal.x - s * normal.z, normal.y, s * normal.x + c * normal.z);
+  vRel = transpose(mat3(viewMatrix)) * mv.xyz;
+  // Walls are measured along and up; the roof across its two sides.
+  vWall = normal.y > 0.5 ? vec4(l.x, l.z, h, fract(iDim.w / 256.0)) : vec4(abs(normal.x) > 0.5 ? l.z : l.x, l.y, h, fract(iDim.w / 256.0));
+  vHalf = vec2(hl, hs);
+  // Shade from the mountains, read once for the whole building.
+  float lit = texture2D(uShadow, (clamp(uSUv.xy + iPos.xz / uTile * uSUv.zw, 0.0, 1.0) * 256.0 + 1.5) / ${TEX.toFixed(1)}).r;
+  vInfo = vec4(mix(1.0, lit, uShadowAmt), floor(iDim.w / 256.0), length(centre.xyz), 0.0);
+  gl_Position = dot(centre.xyz, centre.xyz) > uRange * uRange ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+}`;
+
+const BOX_FRAG = /* glsl */`
+precision highp float;
+${SKY_GLSL}
+uniform sampler2D uSky;
+uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor, uMoon;
+uniform float uCamY, uHaze, uLights;
+varying vec3 vRel, vN;
+varying vec4 vWall;
+varying vec4 vInfo;
+varying vec2 vHalf;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float airPath(float h0, float h1, float dist, float H) {
+  float dh = (h1 - h0) / H;
+  float a = exp(-max(h0, 0.0) / H);
+  return dist * (abs(dh) < 0.01 ? a : a * (1.0 - exp(-dh)) / dh);
+}
+
+void main() {
+  float dist = length(vRel);
+  vec3 dir = vRel / dist, n = normalize(vN);
+  float seed = vWall.w, kind = vInfo.y, roof = step(0.5, n.y);
+  float u = vWall.x, v = vWall.y, h = vWall.z;
+  // Omani towns are white, cream and sand; sheds are grey metal.
+  float tone = fract(seed * 5.7), tint = fract(seed * 11.3);
+  vec3 wall = mix(vec3(0.84, 0.82, 0.77), vec3(0.78, 0.68, 0.53), smoothstep(0.35, 0.95, seed));
+  wall = mix(wall, vec3(0.70, 0.60, 0.52), step(0.84, tone) * 0.8);
+  wall = mix(wall, vec3(0.74, 0.76, 0.76), step(0.9, tint) * 0.7);
+  vec3 top = mix(vec3(0.78, 0.77, 0.74), vec3(0.78, 0.72, 0.62), tint) * (0.8 + 0.26 * tone);
+  if (kind > 2.5 && kind < 3.5) { wall = vec3(0.6, 0.61, 0.62) * (0.8 + 0.3 * tone); top = mix(vec3(0.62, 0.64, 0.66), vec3(0.5, 0.56, 0.6), step(0.6, tint)) * (0.8 + 0.3 * tone); }
+  if (kind > 0.5 && kind < 1.5) { wall = vec3(0.86, 0.84, 0.78); top = vec3(0.74, 0.72, 0.66); }
+
+  vec3 albedo;
+  float glass = 0.0, win = 0.0, blur = 1.0, shown = 0.0;
+  vec2 cell = vec2(0.0);
+  if (roof > 0.5) {
+    // A parapet round the edge, and here and there a water tank or a stair head.
+    float px = max(fwidth(u), fwidth(v)) + 1e-4;
+    float rim = 1.0 - smoothstep(0.35 - px, 0.35 + px, min(vHalf.x - abs(u), vHalf.y - abs(v)));
+    albedo = mix(top, wall * 1.04, rim * (kind > 2.5 ? 0.0 : 1.0));
+    vec2 g = vec2(u, v) / 5.2 + seed * 17.0, c = floor(g), f = fract(g) - 0.5;
+    float box = step(0.72, hash(c + seed)) * (1.0 - smoothstep(0.2 - px / 5.2, 0.2 + px / 5.2, max(abs(f.x), abs(f.y))));
+    float inside = step(1.8, min(vHalf.x - abs(u), vHalf.y - abs(v)));
+    albedo = mix(albedo, mix(vec3(0.3), vec3(0.8), step(0.5, hash(c.yx))), box * inside * (1.0 - smoothstep(0.5, 2.0, px)) * (kind > 2.5 ? 0.0 : 1.0));
+    // Metal sheds are ribbed.
+    if (kind > 2.5 && kind < 3.5) albedo *= 1.0 - 0.12 * step(0.5, fract(v / 2.4)) * (1.0 - smoothstep(0.3, 1.2, px));
+  } else {
+    // Windows, one row to a storey. Far off they blur into the wall's average tone.
+    vec2 g = vec2(u / 3.4 + seed * 3.0, (v - 0.35) / 3.3);
+    cell = floor(g);
+    vec2 f = fract(g), px = fwidth(g) + 1e-4;
+    win = smoothstep(0.24 - px.x, 0.24 + px.x, f.x) * (1.0 - smoothstep(0.76 - px.x, 0.76 + px.x, f.x))
+        * smoothstep(0.28 - px.y, 0.28 + px.y, f.y) * (1.0 - smoothstep(0.76 - px.y, 0.76 + px.y, f.y));
+    shown = step(0.35, v) * step(v, h - 0.5) * (kind > 2.5 ? 0.0 : 1.0);
+    blur = smoothstep(0.3, 1.1, max(px.x, px.y));
+    glass = mix(win, 0.25, blur) * shown;
+    albedo = mix(wall, vec3(0.07, 0.1, 0.14), glass * 0.92);
+    albedo *= 1.0 - 0.16 * smoothstep(h - 0.9, h - 0.6, v) * (1.0 - blur);
+    albedo *= mix(0.74, 1.0, clamp(v / 3.5, 0.0, 1.0));
+  }
+
+  float ndl = max(dot(n, uSun), 0.0) * vInfo.x;
+  // Walls see half the sky and are crowded by their neighbours.
+  vec3 col = albedo * 0.9 * (uSunColor * ndl + uSkyColor * mix(0.55, 1.0, roof) + uGroundColor * (1.0 - n.y) * 1.2
+    + uMoon * (0.35 + 0.65 * max(dot(n, vec3(-0.42, 0.66, 0.62)), 0.0)));
+  col *= 1.0 - 0.35 * uLights;
+  // Glass throws back a little of the sky.
+  col += texture2D(uSky, skyUv(normalize(reflect(dir, n) * vec3(1.0, 1.0, 1.0) + vec3(0.0, 0.25, 0.0)))).rgb * glass * 0.05 * (1.0 - blur);
+  if (uLights > 0.01) {
+    float on = step(hash(cell + seed * 91.0), 0.24) * (0.4 + 0.6 * hash(cell.yx + 3.1));
+    col += vec3(1.0, 0.72, 0.4) * mix(win * on, 0.03, blur) * shown * uLights * 0.34;
+  }
+
+  float h1 = uCamY + vRel.y;
+  float pathM = airPath(uCamY, h1, dist, 1300.0), pathR = airPath(uCamY, h1, dist, 8000.0);
+  vec3 trans = exp(-(BETA_R * pathR + vec3(BETA_M * 1.1 * uHaze) * pathM));
+  vec3 hdir = normalize(vec3(dir.x, max(dir.y, 0.0) + 0.012, dir.z));
+  col = col * trans + texture2D(uSky, skyUv(hdir)).rgb * (1.0 - trans);
+
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+// A mosque gets a dome and a minaret: the same light as the boxes, on a shape of its own.
+const DOME_VERT = /* glsl */`
+uniform float uRange;
+attribute vec4 iPos, iDim;
+varying vec3 vRel, vN;
+varying vec2 vInfo;
+void main() {
+  // iDim = (radius, height scale, part, seed): part 0 is the dome, 1 the minaret.
+  vec3 p = iPos.xyz + vec3(position.x * iDim.x, position.y * iDim.y, position.z * iDim.x);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vN = normalize(vec3(normal.x * iDim.y, normal.y * iDim.x, normal.z * iDim.y));
+  vRel = transpose(mat3(viewMatrix)) * mv.xyz;
+  vInfo = vec2(iDim.z, position.y);
+  vec4 centre = modelViewMatrix * vec4(iPos.xyz, 1.0);
+  gl_Position = dot(centre.xyz, centre.xyz) > uRange * uRange ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+}`;
+
+const DOME_FRAG = /* glsl */`
+precision highp float;
+${SKY_GLSL}
+uniform sampler2D uSky;
+uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor, uMoon;
+uniform float uCamY, uHaze, uLights;
+varying vec3 vRel, vN;
+varying vec2 vInfo;
+float airPath(float h0, float h1, float dist, float H) {
+  float dh = (h1 - h0) / H;
+  float a = exp(-max(h0, 0.0) / H);
+  return dist * (abs(dh) < 0.01 ? a : a * (1.0 - exp(-dh)) / dh);
+}
+void main() {
+  float dist = length(vRel);
+  vec3 dir = vRel / dist, n = normalize(vN);
+  vec3 albedo = vInfo.x < 0.5 ? vec3(0.83, 0.74, 0.5) : vec3(0.86, 0.84, 0.78);
+  float ndl = max(dot(n, uSun), 0.0);
+  vec3 col = albedo * 0.9 * (uSunColor * ndl + uSkyColor * (0.5 + 0.5 * n.y) + uGroundColor * (1.0 - n.y) * 1.2
+    + uMoon * (0.35 + 0.65 * max(dot(n, vec3(-0.42, 0.66, 0.62)), 0.0)));
+  // Mosques are floodlit after dark.
+  col += albedo * vec3(1.0, 0.82, 0.55) * uLights * 0.12;
+  float h1 = uCamY + vRel.y;
+  float pathM = airPath(uCamY, h1, dist, 1300.0), pathR = airPath(uCamY, h1, dist, 8000.0);
+  vec3 trans = exp(-(BETA_R * pathR + vec3(BETA_M * 1.1 * uHaze) * pathM));
+  vec3 hdir = normalize(vec3(dir.x, max(dir.y, 0.0) + 0.012, dir.z));
+  col = col * trans + texture2D(uSky, skyUv(hdir)).rgb * (1.0 - trans);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+function quadGeometry() {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+
+// A rectangle swept along a line: the rectangle, its copy at the far end, and the four sides between.
+function sweepGeometry() {
+  const g = new THREE.InstancedBufferGeometry(), c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], pos = [], idx = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
+  for (let k = 0; k < 2; k++) for (const [x, y] of c) pos.push(x, y, k);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, j + 4, i, j + 4, i + 4); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+function boxGeometry() {
+  const g = new THREE.InstancedBufferGeometry(), pos = [], nor = [], idx = [];
+  const face = (n, pts) => {
+    const b = pos.length / 3;
+    for (const p of pts) { pos.push(...p); nor.push(...n); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  face([0, 0, 1], [[-1, 0, 1], [1, 0, 1], [1, 1, 1], [-1, 1, 1]]);
+  face([0, 0, -1], [[1, 0, -1], [-1, 0, -1], [-1, 1, -1], [1, 1, -1]]);
+  face([1, 0, 0], [[1, 0, 1], [1, 0, -1], [1, 1, -1], [1, 1, 1]]);
+  face([-1, 0, 0], [[-1, 0, -1], [-1, 0, 1], [-1, 1, 1], [-1, 1, -1]]);
+  face([0, 1, 0], [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+// A dome on a short drum, and a slim tower with a cap, both lathed from a profile. Unit radius, unit height.
+function latheGeometry(profile, segments) {
+  const g = new THREE.InstancedBufferGeometry(), pos = [], nor = [], idx = [];
+  for (let i = 0; i < profile.length; i++) {
+    const [r, y] = profile[i];
+    const a = profile[Math.max(0, i - 1)], b = profile[Math.min(profile.length - 1, i + 1)];
+    let nr = b[1] - a[1], ny = a[0] - b[0];
+    const len = Math.hypot(nr, ny) || 1; nr /= len; ny /= len;
+    for (let k = 0; k <= segments; k++) {
+      const t = k / segments * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+      pos.push(r * c, y, r * s); nor.push(nr * c, ny, nr * s);
+    }
+  }
+  const row = segments + 1;
+  for (let i = 0; i < profile.length - 1; i++) for (let k = 0; k < segments; k++) {
+    const a = i * row + k, b = a + 1, c = a + row, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
+}
+const DOME = [[1, 0], [1, 0.22]];
+for (let i = 1; i <= 7; i++) { const t = i / 7 * Math.PI / 2; DOME.push([Math.cos(t) * 0.98, 0.22 + Math.sin(t) * 0.78]); }
+const MINARET = [[1, 0], [0.82, 0.62], [1.25, 0.63], [1.25, 0.67], [0.7, 0.68], [0.62, 0.86], [0.95, 0.87], [0.95, 0.9], [0.5, 0.91], [0, 1]];
+
+// Roads arrive as runs of points; each becomes a ribbon whose width the picture's scale decides.
+function ribbons(buf, size) {
+  const dv = new DataView(buf), n = dv.getUint32(4, true), total = dv.getUint32(8, true);
+  let o = 12;
+  const cls = new Uint8Array(buf, o, n); o += n;
+  const flg = new Uint8Array(buf, o, n); o += n; o += o & 1;
+  const cnt = new Uint16Array(buf.slice(o, o + n * 2)); o += n * 2;
+  const pts = new Uint16Array(buf.slice(o, o + total * 4));
+  const pos = new Float32Array(total * 6), nrm = new Float32Array(total * 4), sty = new Float32Array(total * 8), idx = new Uint32Array(Math.max(0, total - n) * 6);
+  const starts = new Uint32Array(n);
+  for (let i = 0, p = 0; i < n; i++) { starts[i] = p; p += cnt[i]; }
+  const k = size / 65535;
+  let v = 0, q = 0;
+  // Lesser roads first, so the main road is painted over the junction.
+  for (let i = n - 1; i >= 0; i--) {
+    const c = cls[i], f = flg[i], m = cnt[i], s0 = starts[i];
+    const hw = (f & 2) ? 2.4 : ((f & 4) && c <= 2) ? 4.0 : HALF[c] || 3;
+    const code = c + 16 * f;
+    let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0;
+    for (let j = 0; j < m; j++) {
+      const x = pts[(s0 + j) * 2] * k, z = pts[(s0 + j) * 2 + 1] * k;
+      if (j > 0 && Math.abs(x - px) + Math.abs(z - pz) < 0.05) continue;
+      // Direction out of this point, from the next point that is not on top of it.
+      let dx1 = 0, dz1 = 0;
+      for (let t = j + 1; t < m; t++) {
+        const ax = pts[(s0 + t) * 2] * k - x, az = pts[(s0 + t) * 2 + 1] * k - z, len = Math.hypot(ax, az);
+        if (len > 0.05) { dx1 = ax / len; dz1 = az / len; break; }
+      }
+      if (used === 0) { dx0 = dx1; dz0 = dz1; }
+      else along += Math.hypot(x - px, z - pz);
+      if (dx1 === 0 && dz1 === 0) { dx1 = dx0; dz1 = dz0; }
+      // The mitre: left of travel is (dz, -dx) with north up.
+      let nx = dz0 + dz1, nz = -(dx0 + dx1);
+      const len = Math.hypot(nx, nz);
+      if (len < 0.2) { nx = dz1; nz = -dx1; } else { nx /= len; nz /= len; }
+      const scale = 1 / Math.max(0.5, nx * dz1 - nz * dx1);
+      for (let side = 1; side >= -1; side -= 2) {
+        pos[v * 3] = x; pos[v * 3 + 2] = z;
+        nrm[v * 2] = nx * scale; nrm[v * 2 + 1] = nz * scale;
+        sty[v * 4] = side; sty[v * 4 + 1] = hw; sty[v * 4 + 2] = along; sty[v * 4 + 3] = code;
+        v++;
+      }
+      if (used > 0) { const a = v - 4; idx[q++] = a; idx[q++] = a + 1; idx[q++] = a + 2; idx[q++] = a + 1; idx[q++] = a + 3; idx[q++] = a + 2; }
+      px = x; pz = z; dx0 = dx1; dz0 = dz1; used++;
+    }
+    if (used < 2) v = first;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
+  g.setAttribute('aN', new THREE.BufferAttribute(nrm.subarray(0, v * 2), 2));
+  g.setAttribute('aS', new THREE.BufferAttribute(sty.subarray(0, v * 4), 4));
+  g.setIndex(new THREE.BufferAttribute(idx.subarray(0, q), 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(size / 2, 0, size / 2), size * 0.75);
+  return g;
+}
+
+export class Built {
+  constructor(renderer, terrain, atmosphere, opts = {}) {
+    this.renderer = renderer; this.terrain = terrain; this.atmosphere = atmosphere;
+    this.base = opts.base || 'data/v1/';
+    this.size = opts.size || 1024;
+    this.range = opts.range || 7000;       // how far buildings stand up as boxes
+    this.frame = 0;
+    this.ready = false;
+    this.busy = 0;
+    this.stats = { buildings: 0, tiles: 0 };
+
+    this.target = new THREE.WebGLArrayRenderTarget(this.size, this.size, OV_LEVELS, { depthBuffer: false });
+    const tex = this.target.texture;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
+    tex.anisotropy = Math.min(opts.anisotropy || 8, renderer.capabilities.getMaxAnisotropy());
+    this.levels = Array.from({ length: OV_LEVELS }, (_, i) => ({ i, extent: OV_BASE * 2 ** i, x: 0, z: 0, valid: false, dirty: true, tx: 0, tz: 0, sun: 0 }));
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 60000);
+    this.camera.up.set(0, 0, -1);
+    this.scene = new THREE.Scene();
+    this.streets = new THREE.Group(); this.mains = new THREE.Group(); this.flat = new THREE.Group();
+    for (const g of [this.streets, this.mains, this.flat]) g.matrixAutoUpdate = false;
+    this.scene.add(this.flat, this.streets, this.mains);
+    this.group = new THREE.Group();          // standing buildings, for the main scene
+    this.group.matrixAutoUpdate = false;
+
+    this.uTexel = { value: 1 };
+    this.uReach = { value: new THREE.Vector2() };
+    this.uRange = { value: this.range };
+    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
+    this.runwayMaterial = new THREE.ShaderMaterial({ vertexShader: RUNWAY_VERT, fragmentShader: RUNWAY_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
+    this.areaMaterial = new THREE.ShaderMaterial({ vertexShader: AREA_VERT, fragmentShader: AREA_FRAG, ...PREMULTIPLIED });
+    this.footMaterial = new THREE.ShaderMaterial({ vertexShader: FOOT_VERT, fragmentShader: FOOT_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
+    this.shadeMaterial = new THREE.ShaderMaterial({
+      vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, uniforms: { uReach: this.uReach }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+    });
+    const s = terrain.shared;
+    this.lightUniforms = { uSky: s.uSky, uSun: s.uSun, uSunColor: s.uSunColor, uSkyColor: s.uSkyColor, uGroundColor: s.uGroundColor, uMoon: s.uMoon, uCamY: s.uCamY, uHaze: s.uHaze, uLights: s.uLights, uRange: this.uRange };
+    this.boxMaterial = new THREE.ShaderMaterial({ vertexShader: BOX_VERT, fragmentShader: BOX_FRAG, uniforms: {}, side: THREE.DoubleSide });
+    this.domeMaterial = new THREE.ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: this.lightUniforms, side: THREE.DoubleSide });
+    this.quad = quadGeometry(); this.sweep = sweepGeometry(); this.box = boxGeometry();
+    this.dome = latheGeometry(DOME, 14); this.minaret = latheGeometry(MINARET, 8);
+
+    this.sets = {
+      a: { zoom: 10, dir: 'roads/a/', level: OV_LEVELS - 1, tiles: new Map(), have: new Set() },
+      b: { zoom: 12, dir: 'roads/b/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
+      h: { zoom: 12, dir: 'bld/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
+    };
+    this.sunSeen = new THREE.Vector3(0, 1, 0);
+    this.sunStamp = 1;
+    this.sunClock = 0;
+    this.v2 = new THREE.Vector2(); this.v3 = new THREE.Vector3(); this.colour = new THREE.Color();
+    this.org = {};
+
+    s.uOv.value = tex;
+  }
+
+  async init() {
+    const w = await (await fetch(this.base + 'world.json')).json();
+    this.sets.a.have = new Set(w.roadsA); this.sets.b.have = new Set(w.roadsB); this.sets.h.have = new Set(w.buildings);
+    this._runways(w.runways);
+    fetch(this.base + 'areas.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => this._areas(b)).catch(() => {});
+    this.ready = true;
+  }
+
+  _runways(list) {
+    // Everything sits close to the first runway's corner so single-precision numbers stay exact.
+    if (!list.length) return;
+    const ox = list[0][0], oz = list[0][1], pos = [], uv = [], kind = [], idx = [];
+    for (const [x0, z0, x1, z1, width, paved] of list) {
+      const L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, hw = width / 2;
+      const far = paved && width >= 45 ? 430 : 70, wide = hw + 70, b = pos.length / 3;
+      for (const [s, t] of [[-far, -wide], [L + far, -wide], [L + far, wide], [-far, wide]]) {
+        pos.push(x0 + dx * s + dz * t - ox, 0, z0 + dz * s - dx * t - oz);
+        uv.push(t, s, L, hw); kind.push(paved);
+      }
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aU', new THREE.Float32BufferAttribute(uv, 4));
+    g.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 1));
+    g.setIndex(idx);
+    const m = new THREE.Mesh(g, this.runwayMaterial);
+    m.frustumCulled = false; m.renderOrder = 3;
+    this._put(m, ox, oz, this.mains);
+    this.runways = list;
+  }
+
+  _areas(buf) {
+    const n = new DataView(buf).getUint32(4, true), xz = new Float32Array(buf.slice(8, 8 + n * 8)), k = new Uint8Array(buf, 8 + n * 8, n);
+    if (!n) return;
+    const ox = xz[0], oz = xz[1], pos = new Float32Array(n * 3), kind = new Float32Array(n);
+    for (let i = 0; i < n; i++) { pos[i * 3] = xz[i * 2] - ox; pos[i * 3 + 2] = xz[i * 2 + 1] - oz; kind[i] = k[i]; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aK', new THREE.BufferAttribute(kind, 1));
+    const m = new THREE.Mesh(g, this.areaMaterial);
+    m.frustumCulled = false; m.renderOrder = 0;
+    this._put(m, ox, oz, this.flat);
+    for (const l of this.levels) l.dirty = true;
+  }
+
+  _put(mesh, x, z, parent) {
+    mesh.matrixAutoUpdate = false;
+    mesh.position.set(x, 0, z); mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); mesh.matrixWorldNeedsUpdate = false;
+    parent.add(mesh);
+  }
+
+  _load(set, key, x, y) {
+    const t = { key, x, y, state: 'loading', used: this.frame, meshes: [] };
+    const o = tileOrigin(set.zoom, x, y, {});
+    t.ox = o.x; t.oz = o.z; t.size = o.size;
+    set.tiles.set(key, t);
+    this.busy++;
+    fetch(`${this.base}${set.dir}${x}_${y}.bin`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then((buf) => {
+      if (set.tiles.get(key) !== t) return;
+      if (set === this.sets.h) this._buildings(t, buf); else this._roads(t, buf, set);
+      t.state = 'ready';
+      // Whatever picture shows this ground must be painted again.
+      for (const l of this.levels) if (l.i <= set.level && this._touches(l, t)) l.dirty = true;
+    }).catch(() => { t.state = 'failed'; }).finally(() => { this.busy--; });
+  }
+
+  _touches(l, t) {
+    const h = l.extent / 2;
+    return t.ox < l.x + h && t.ox + t.size > l.x - h && t.oz < l.z + h && t.oz + t.size > l.z - h;
+  }
+
+  _roads(t, buf, set) {
+    const m = new THREE.Mesh(ribbons(buf, t.size), this.roadMaterial);
+    m.renderOrder = set === this.sets.a ? 2 : 1;
+    this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
+    t.meshes.push(m);
+  }
+
+  _buildings(t, buf) {
+    const n = new DataView(buf).getUint32(4, true), dv = new DataView(buf, 8);
+    const pos = new Float32Array(n * 4), dim = new Float32Array(n * 4), k = t.size / 65535;
+    let mosques = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 12, kind = dv.getUint8(o + 10);
+      pos[i * 4] = dv.getUint16(o, true) * k; pos[i * 4 + 2] = dv.getUint16(o + 2, true) * k; pos[i * 4 + 3] = dv.getUint8(o + 8) / 256 * Math.PI;
+      dim[i * 4] = dv.getUint16(o + 4, true) * 0.05; dim[i * 4 + 1] = dv.getUint16(o + 6, true) * 0.05; dim[i * 4 + 2] = dv.getUint8(o + 9) * 0.5;
+      dim[i * 4 + 3] = dv.getUint8(o + 11) + 256 * kind;
+      if (kind === 1) mosques++;
+    }
+    t.count = n; t.pos = pos; t.dim = dim;
+    t.iPos = new THREE.InstancedBufferAttribute(pos, 4); t.iDim = new THREE.InstancedBufferAttribute(dim, 4);
+    const sphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
+    const make = (base, material, order, parent) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.setIndex(base.index.clone()); for (const name of Object.keys(base.attributes)) g.setAttribute(name, base.attributes[name].clone());
+      g.setAttribute('iPos', t.iPos); g.setAttribute('iDim', t.iDim);
+      g.instanceCount = n; g.boundingSphere = sphere;
+      const m = new THREE.Mesh(g, material);
+      m.renderOrder = order;
+      this._put(m, t.ox, t.oz, parent);
+      t.meshes.push(m);
+      return m;
+    };
+    make(this.quad, this.footMaterial, 4, this.streets);
+    make(this.sweep, this.shadeMaterial, 5, this.streets);
+    const mat = this.boxMaterial.clone();
+    mat.uniforms = Object.assign({ uShadow: { value: this.terrain.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 }, uTile: { value: t.size } }, this.lightUniforms);
+    t.boxes = make(this.box, mat, 0, this.group);
+    t.boxes.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
+    t.boxes.visible = false;
+    if (mosques) {
+      // Two instances to a mosque: the dome on the roof and a minaret by one corner.
+      const dp = new Float32Array(mosques * 4), dd = new Float32Array(mosques * 4), mp = new Float32Array(mosques * 4), md = new Float32Array(mosques * 4);
+      t.mosques = { dp, mp, list: [] };
+      let j = 0;
+      for (let i = 0; i < n; i++) {
+        if (dim[i * 4 + 3] < 256 || dim[i * 4 + 3] >= 512) continue;
+        const hl = dim[i * 4], hs = dim[i * 4 + 1], h = dim[i * 4 + 2], a = pos[i * 4 + 3], c = Math.cos(a), s = Math.sin(a);
+        const r = Math.max(2.6, Math.min(hs * 0.46, 22));
+        dp[j * 4] = pos[i * 4]; dp[j * 4 + 2] = pos[i * 4 + 2];
+        dd[j * 4] = r; dd[j * 4 + 1] = r * 1.1; dd[j * 4 + 2] = 0;
+        const lx = hl * 0.86, lz = hs * 0.86;
+        mp[j * 4] = pos[i * 4] + c * lx - s * lz; mp[j * 4 + 2] = pos[i * 4 + 2] + s * lx + c * lz;
+        md[j * 4] = Math.max(1.1, Math.min(2.2, hs * 0.16)); md[j * 4 + 1] = Math.max(16, Math.min(42, h * 2.6)); md[j * 4 + 2] = 1;
+        t.mosques.list.push(i);
+        j++;
+      }
+      const part = (base, p, d) => {
+        const g = new THREE.InstancedBufferGeometry();
+        g.setIndex(base.index.clone()); for (const name of Object.keys(base.attributes)) g.setAttribute(name, base.attributes[name].clone());
+        const ip = new THREE.InstancedBufferAttribute(p, 4);
+        g.setAttribute('iPos', ip); g.setAttribute('iDim', new THREE.InstancedBufferAttribute(d, 4));
+        g.instanceCount = mosques; g.boundingSphere = t.boxes.geometry.boundingSphere;
+        const m = new THREE.Mesh(g, this.domeMaterial);
+        this._put(m, t.ox, t.oz, this.group);
+        m.visible = false;
+        t.meshes.push(m);
+        return [m, ip];
+      };
+      [t.domes, t.mosques.dAttr] = part(this.dome, dp, dd);
+      [t.towers, t.mosques.mAttr] = part(this.minaret, mp, md);
+    }
+    this.stats.buildings += n;
+  }
+
+  // Stand a tile's buildings on the ground as the terrain draws it.
+  _place(t) {
+    const d = this.terrain.dataFor(12, t.x, t.y);
+    if (!d || d === t.ground) return;
+    t.ground = d;
+    const k = 2 ** (12 - d.z), fx = (t.x - d.x * k) / k, fy = (t.y - d.y * k) / k, f = 256 / k / t.size;
+    const u0 = fx * 256 + 1, v0 = fy * 256 + 1, H = d.heights, S = d.sTex.image.data, ex = this.terrain.exag * 0.5;
+    const at = (lx, lz) => {
+      const u = Math.min(257.99, Math.max(0, u0 + lx * f)), v = Math.min(257.99, Math.max(0, v0 + lz * f));
+      const i = u | 0, j = v | 0, a = u - i, b = v - j, p = j * TEX + i, q = p * 4 + 2;
+      const h = (H[p] * (1 - a) + H[p + 1] * a) * (1 - b) + (H[p + TEX] * (1 - a) + H[p + TEX + 1] * a) * b;
+      let wet = ((S[q] * (1 - a) + S[q + 4] * a) * (1 - b) + (S[q + TEX * 4] * (1 - a) + S[q + TEX * 4 + 4] * a) * b) / 255;
+      wet = Math.min(1, Math.max(0, (wet - 0.16) / 0.34)); wet = wet * wet * (3 - 2 * wet);
+      return h * ex * (1 - wet);
+    };
+    const pos = t.pos, dim = t.dim;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < t.count; i++) {
+      const x = pos[i * 4], z = pos[i * 4 + 2], a = pos[i * 4 + 3], c = Math.cos(a), s = Math.sin(a), hl = dim[i * 4], hs = dim[i * 4 + 1];
+      const ax = c * hl, az = s * hl, bx = -s * hs, bz = c * hs;
+      const y = Math.max(at(x, z), at(x + ax + bx, z + az + bz), at(x + ax - bx, z + az - bz), at(x - ax + bx, z - az + bz), at(x - ax - bx, z - az - bz));
+      pos[i * 4 + 1] = y;
+      if (y < lo) lo = y; if (y > hi) hi = y;
+    }
+    t.iPos.needsUpdate = true;
+    if (t.count) { const b = t.boxes.geometry.boundingSphere; b.center.y = (lo + hi) / 2; b.radius = Math.hypot(t.size * 0.75, (hi - lo) / 2 + 150); }
+    if (t.mosques) {
+      const { dp, mp, list } = t.mosques;
+      for (let j = 0; j < list.length; j++) { const i = list[j]; dp[j * 4 + 1] = pos[i * 4 + 1] + dim[i * 4 + 2]; mp[j * 4 + 1] = pos[i * 4 + 1] - 2; }
+      t.mosques.dAttr.needsUpdate = true; t.mosques.mAttr.needsUpdate = true;
+    }
+  }
+
+  _drop(set, t) {
+    for (const m of t.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material !== this.roadMaterial && m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
+    if (t.count) this.stats.buildings -= t.count;
+    set.tiles.delete(t.key);
+  }
+
+  // Bring in the tiles the pictures and the eye need, nearest first.
+  _stream(cx, cz) {
+    const want = [];
+    for (const name of ['a', 'b', 'h']) {
+      const set = this.sets[name], l = this.levels[set.level], h = l.extent / 2;
+      const [x0, y0] = worldToTile(l.tx - h, l.tz - h, set.zoom), [x1, y1] = worldToTile(l.tx + h, l.tz + h, set.zoom);
+      for (let x = Math.floor(x0); x <= Math.floor(x1); x++) for (let y = Math.floor(y0); y <= Math.floor(y1); y++) {
+        const key = x * 8192 + y;
+        if (!set.have.has(key)) continue;
+        const t = set.tiles.get(key);
+        if (t) { t.used = this.frame; continue; }
+        const o = tileOrigin(set.zoom, x, y, this.org);
+        want.push({ set, key, x, y, d: Math.hypot(o.x + o.size / 2 - cx, o.z + o.size / 2 - cz) - (name === 'a' ? o.size : 0) });
+      }
+    }
+    want.sort((p, q) => p.d - q.d);
+    for (const w of want) { if (this.busy >= 4) break; this._load(w.set, w.key, w.x, w.y); }
+    if (this.frame % 240 === 0) for (const name of ['a', 'b', 'h']) { const set = this.sets[name]; for (const t of [...set.tiles.values()]) if (t.state !== 'loading' && this.frame - t.used > 900) this._drop(set, t); }
+  }
+
+  _paint(l) {
+    const r = this.renderer, cam = this.camera, h = l.extent / 2;
+    l.x = l.tx; l.z = l.tz;
+    cam.left = -h; cam.right = h; cam.top = h; cam.bottom = -h;
+    cam.position.set(l.x, 30000, l.z); cam.lookAt(l.x, 0, l.z);
+    cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    this.uTexel.value = l.extent / this.size;
+    this.streets.visible = l.i < STREET_LEVELS;
+    const target = r.getRenderTarget(), auto = r.autoClear, alpha = r.getClearAlpha();
+    r.getClearColor(this.colour);
+    r.setRenderTarget(this.target, l.i);
+    r.setClearColor(0x000000, 0);
+    r.clear(true, false, false);
+    r.render(this.scene, cam);
+    r.setRenderTarget(target);
+    r.setClearColor(this.colour, alpha);
+    r.autoClear = auto;
+    l.valid = true; l.dirty = false; l.sun = this.sunStamp;
+  }
+
+  update(camera, dt) {
+    if (!this.ready) return;
+    this.frame++;
+    const s = this.terrain.shared, sun = this.atmosphere.sun, cx = camera.position.x, cz = camera.position.z;
+    // Each picture sits ahead of the eye, where the ground on screen is, and moves in whole steps.
+    const fwd = camera.getWorldDirection(this.v3), fx = fwd.x, fz = fwd.z;
+    for (const l of this.levels) {
+      const step = l.extent / 8;
+      const tx = Math.round((cx + fx * l.extent * 0.3) / step) * step, tz = Math.round((cz + fz * l.extent * 0.3) / step) * step;
+      if (!l.valid) { l.tx = tx; l.tz = tz; l.dirty = true; }
+      // Do not shuffle for a small change of mind: move once the best spot is more than a step away.
+      else if (Math.abs(tx - l.x) > step * 1.01 || Math.abs(tz - l.z) > step * 1.01 || !this._holds(l, cx, cz)) { l.tx = tx; l.tz = tz; l.dirty = true; }
+    }
+    if (this.frame % 6 === 1) this._stream(cx, cz);
+
+    // Building shadows swing with the sun; repaint when it has moved, but not every frame of a time-lapse.
+    this.sunClock += dt;
+    if (sun.dot(this.sunSeen) < 0.99985 && this.sunClock > 0.4) { this.sunSeen.copy(sun); this.sunStamp++; this.sunClock = 0; }
+    const up = Math.max(sun.y, 0.16), flat = Math.hypot(sun.x, sun.z) || 1;
+    this.uReach.value.set(-sun.x / flat, -sun.z / flat).multiplyScalar(Math.min(6, Math.sqrt(1 - up * up) / up));
+    s.uOvShade.value = 0.82 * THREE.MathUtils.smoothstep(sun.y, 0.03, 0.2);
+    for (const l of this.levels) if (l.i < STREET_LEVELS && l.sun !== this.sunStamp) l.dirty = true;
+
+    let room = this.frame < 4 ? OV_LEVELS : 1;
+    for (const l of this.levels) { if (room <= 0) break; if (l.dirty) { this._paint(l); room--; } }
+    const list = s.uOvC.value;
+    for (const l of this.levels) list[l.i].set(l.x - cx, l.z - cz, 1 / l.extent, l.valid ? 1 : 0);
+
+    // Boxes for the tiles within reach, standing on the terrain as it is drawn now.
+    let n = 0;
+    for (const t of this.sets.h.tiles.values()) {
+      if (t.state !== 'ready') continue;
+      const dx = Math.max(t.ox - cx, 0, cx - t.ox - t.size), dz = Math.max(t.oz - cz, 0, cz - t.oz - t.size);
+      const near = Math.hypot(dx, dz) < this.range;
+      t.boxes.visible = near; if (t.domes) t.domes.visible = t.towers.visible = near;
+      if (!near) continue;
+      n++;
+      if ((this.frame + t.x) % 20 === 0 || !t.ground) this._place(t);
+      if ((this.frame + t.x) % 10 === 0 && t.ground) {
+        const sh = this.terrain.shadowFor(t.ground), u = t.boxes.material.uniforms;
+        if (sh) { const k = 2 ** (12 - sh.z); u.uShadow.value = sh.shTex; u.uSUv.value.set((t.x - sh.x * k) / k, (t.y - sh.y * k) / k, 1 / k, 1 / k); u.uShadowAmt.value = this.terrain.sunUp && sh.shSun.dot(sun) > 0.9986 ? 1 : 0; }
+        else { u.uShadow.value = this.terrain.white; u.uShadowAmt.value = 0; }
+      }
+    }
+    this.stats.tiles = n;
+  }
+
+  // True while the eye is still well inside a picture.
+  _holds(l, cx, cz) {
+    const h = l.extent * 0.46;
+    return Math.abs(cx - l.x) < h && Math.abs(cz - l.z) < h;
+  }
+}
