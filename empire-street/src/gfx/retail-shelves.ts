@@ -1,3 +1,4 @@
+import {boutiqueCase,boutiqueFacing,isBoutique} from './boutique';
 import * as THREE from 'three';
 import { Builder, MAT, shade } from './builder';
 import { lobbyBar } from './gilded-key';
@@ -379,10 +380,12 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
   const hotelBar = shop === 'hotel' && shelf.model === 'bar' && kind === 'bottle';
   const gymWater = shop === 'gym' && kind === 'water' && shelf.model === 'fridge';
   const kiosk = shop === 'petrol' && kind === 'snack';
-  if (!market && !kiosk && !volt && !gymWater && !hotelBar && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
+  const boutique=(shop==='mall'||shop==='airport')&&isBoutique(kind);
+  if (!boutique && !market && !kiosk && !volt && !gymWater && !hotelBar && shelf.model && !['case', 'rack', 'rail'].includes(shelf.model)) return null;
   const b = new Builder();
   let goods: THREE.BufferGeometry;
-  switch (kind) {
+  if(boutique)goods=boutiqueCase(b,kind);
+  else switch (kind) {
     case 'bottle':
       if (!hotelBar) return null;
       lobbyBar(b);
@@ -441,7 +444,8 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
     tint = new THREE.Color();
   const fabrics = kind === 'jeans' ? [0x7896ae, 0x435d80, 0x313840] : [shelf.tint ?? 0x328e83, 0xe6be79, 0xa25d72];
   for (let i = 0; i < shelf.cap; i++) {
-    if (market || kiosk) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
+    if(boutique)stock.setColorAt(i,tint.setHex(boutiqueFacing(pose,kind,i)));
+    else if (market || kiosk) stock.setColorAt(i, tint.setHex(marketFacing(pose, kind, i)));
     else if (hotelBar) {
       const upper = i >= 4;
       pose.scale.setScalar(1.25);
