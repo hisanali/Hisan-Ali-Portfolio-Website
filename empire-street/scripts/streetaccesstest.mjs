@@ -48,6 +48,9 @@ try {
       }
       results.push(name);
     }
+    for (const drive of [true,false]) for (const z of [29,53]) {
+      follow((drive?'drive':'walk')+' Southside to East Bay via '+z,[[603,z],[640,z],[640,8.5],[660,8.5]],drive);
+    }
     const route = [[-36,6.8],[-64,6.8],[-89,6.8],[-110,6.8],[-137,6.8],[-149,6.8]];
     for (const drive of [true,false]) {
       follow((drive?'drive':'walk')+' up Pine Ridge',route,drive);

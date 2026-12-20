@@ -48,10 +48,10 @@ export class ParkingVisit {
     this.look.hatColor = garden ? 0x416b67 : 0x865344;
     const arrival: Point[] = garden
       ? [[x+44,ROAD.westbound],[x+10,ROAD.westbound],[x+4,10.4],[x+1,12.1],[x,15.2],[x,18.9]]
-      : [[x-42,ROAD.eastbound],[x-10,ROAD.eastbound],[x-5,6.2],[x-2,4.85],[x,ROAD.parking]];
+      : [[x-42,ROAD.eastbound],[x-10,ROAD.eastbound],[x-5,6.2],[x-2,4.5],[x-.55,ROAD.parking],[x,ROAD.parking]];
     const departure: Point[] = garden
       ? [[x+4,ROAD.westbound],[x,ROAD.westbound],[x-8,ROAD.westbound],[x-43,ROAD.westbound]]
-      : [[x,ROAD.parking],[x+2,4.85],[x+5,6.1],[x+9,ROAD.eastbound],[x+44,ROAD.eastbound]];
+      : [[x-1.9,ROAD.parking],[x-1.45,ROAD.parking],[x+.4,5.35],[x+2,6.57],[x+4,ROAD.eastbound],[x+44,ROAD.eastbound]];
     this.arrival = new THREE.CatmullRomCurve3(arrival.map(vec));
     this.departure = new THREE.CatmullRomCurve3(departure.map(vec));
     const route: Point[] = garden
@@ -94,7 +94,18 @@ export class ParkingVisit {
     const starting = !this.car.visible;
     this.drawAt(chars,playerX,opened,bayOccupied,visitTime,(x,z,rot) => {
       if (populated && starting && inView?.(x)) { this.car.visible = false; return true; }
-      if (!blocked?.(this.car,x,z,rot,starting)) return false;
+      // Yield while still parallel to the curb. Once angled across the lane
+      // the visitor and an approaching driver could both be waiting to move.
+      let yieldLane = false;
+      if (!this.garden && !starting && phase >= 74 && phase - stepMs/1000 < 74 && blocked) {
+        for (let offset = -10; offset <= 5; offset += 3) {
+          if (blocked(this.car,this.bayX+offset,ROAD.eastbound,Math.PI/2,true)) {
+            yieldLane = true;
+            break;
+          }
+        }
+      }
+      if (!yieldLane && !blocked?.(this.car,x,z,rot,starting)) return false;
       if (!starting) {
         this.delayMs += stepMs;
         this.drawAt(chars,playerX,opened,bayOccupied,now-this.delayMs);
@@ -124,6 +135,8 @@ export class ParkingVisit {
       angle = Math.atan2(this.tangent.x,this.tangent.z);
     } else {
       this.point.set(this.bayX,0,garden ? 18.9 : ROAD.parking);
+      // Back up after the driver closes the door to clear the adjacent bus.
+      if (!garden && t >= 72) this.point.x -= 1.9 * smooth(t,72,74);
       if (garden && t >= 69) {
         const turn = smooth(t,69,74) * Math.PI / 2;
         this.point.x += 4 * (1 - Math.cos(turn));

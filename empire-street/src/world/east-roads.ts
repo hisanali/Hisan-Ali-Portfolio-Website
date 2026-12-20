@@ -67,7 +67,7 @@ export function eastRoads(wetness:{value:number}){
     uv.push(0,.42,w/16,.42,w/16,.58,0,.58);
   }
   // Only paint crossings on actual arms, including the two T junctions.
-  for(const [x,z,arms] of [[640,8.5,'ews'],[665,8.5,'ewns'],[712,8.5,'ews'],[795,8.5,'ewns'],[855,8.5,'ewns'],[712,63,'ewns'],[665,63,'ens'],[760,-34,'wns'],[855,63,'wns'],[810,143,'ews'],[760,112,'w']] as const){
+  for(const [x,z,arms] of [[640,8.5,'ews'],[640,29,'wns'],[640,53,'wns'],[665,8.5,'ewns'],[712,8.5,'ews'],[795,8.5,'ewns'],[855,8.5,'ewns'],[712,63,'ewns'],[665,63,'ens'],[760,-34,'wns'],[855,63,'wns'],[810,143,'ews'],[760,112,'w']] as const){
     patch(x,z,10.26,10.26);
     for(const arm of arms){
       const horizontal=arm==='e'||arm==='w',s=arm==='e'||arm==='s'?1:-1;

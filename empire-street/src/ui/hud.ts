@@ -18,7 +18,7 @@ import { bus, type SaveData, totalEarned } from '../core/state';
 import { type CameraView, VIEWS, ZOOMS } from '../gfx/stage';
 import { ICON } from './icons';
 
-type SheetKind = 'upgrades' | 'staff' | 'missions' | 'map' | 'settings';
+type SheetKind = 'upgrades' | 'staff' | 'missions' | 'rides' | 'map' | 'settings';
 
 const el = (html: string): HTMLElement => {
   const t = document.createElement('template');
@@ -155,6 +155,7 @@ export class Hud {
         <div class="goal" hidden><span class="goal-dot"></span><span class="goal-text"></span><b class="goal-cost"></b></div>
         <div class="side">
           <button class="side-btn" data-open="map" aria-label="World map">${ICON.map}<em>Map</em><kbd>M</kbd><i class="dot" hidden></i></button>
+          <button class="side-btn" data-open="rides" aria-label="Vehicles and bicycle"><svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 17v-6l3-6h12l3 6v6H3Zm0-6h18M5 17v3m14-3v3M6 14h3m6 0h3"/></svg><em>Ride</em><kbd>G</kbd></button>
           <button class="side-btn" data-open="missions" aria-label="Missions">${ICON.missions}<em>Missions</em><kbd>J</kbd><i class="dot" hidden></i></button>
           <button class="side-btn" data-open="upgrades" aria-label="Upgrades">${ICON.upgrades}<em>Upgrade</em><kbd>U</kbd><i class="dot" hidden></i></button>
           <button class="side-btn" data-open="staff" aria-label="Staff">${ICON.staff}<em>Staff</em><kbd>H</kbd><i class="dot" hidden></i></button>
@@ -236,7 +237,7 @@ export class Hud {
       camera.setAttribute('aria-pressed', String(g.stage.chase));
     };
     camera.addEventListener('click',toggleCamera);
-    const shortcuts: Record<string,SheetKind> = {m:'map',j:'missions',u:'upgrades',h:'staff',p:'settings'};
+    const shortcuts: Record<string,SheetKind> = {m:'map',g:'rides',j:'missions',u:'upgrades',h:'staff',p:'settings'};
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') return this.closeSheet();
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented ||
@@ -578,16 +579,20 @@ export class Hud {
           <div class="ach-reward">${got ? 'Earned' : `${progress}<em>+${formatCash(a.reward)}</em>`}</div></div>`;
       }
       html += `</div>`;
-    } else if (this.open === 'map') {
-      html += `<div class="section">Street travel</div><div class="tabs views">
+    } else if (this.open === 'rides') {
+      title = 'Vehicles';
+      this.carRows = '';
+      html += `<div class="section">Travel mode</div><div class="tabs views">
         <button class="tab ${g.player.bikeSelected ? '' : 'on'}" data-act="transport" data-id="walk" aria-pressed="${!g.player.bikeSelected}">Walk</button>
         <button class="tab ${g.player.bikeSelected ? 'on' : ''}" data-act="transport" data-id="bicycle" aria-pressed="${g.player.bikeSelected}">Bicycle</button></div>
         ${g.player.bikeSelected ? '<div class="note">Steer onto the road or follow the marked cycle lane. Release to coast. You walk indoors.</div>' : ''}`;
 
+      html += `<div class="section">Parking</div><div data-parked-cars><div class="note">Walk up to a vehicle and tap its prompt or press F to get in.</div></div>`;
+    } else if (this.open === 'map') {
       html += `<div class="section">West of town</div><div class="west-trips">
         <button data-act="travel" data-id="sunset-wheel"><span>Sunset Wheel</span><small>Ride together ↗︎</small></button>
         <button data-act="travel" data-id="falls-express"><span>Falls Express</span><small>Cable car &amp; suspension bridge ↗︎</small></button><button data-act="travel" data-id="bell-vale"><span>Bell Vale</span><small>Mountain village &amp; clock square ↗︎</small></button><button data-act="travel" data-id="ember-ridge"><span>Ember Ridge</span><small>Cabins &amp; campfire ↗︎</small></button><button data-act="travel" data-id="cedar-pass"><span>Cedar Pass</span><small>Forest switchbacks ↗︎</small></button><button data-act="travel" data-id="twin-falls"><span>Twin Falls</span><small>Waterfall deck ↗︎</small></button><button data-act="travel" data-id="fir-lake"><span>Fir Lake</span><small>Alpine shore ↗︎</small></button><button data-act="travel" data-id="pine-ridge"><span>Pine Ridge</span><small>Lake lookout ↗︎</small></button>
-      </div><div class="section">East Bay</div><div class="west-trips">${Object.entries(eastPlaces).map(([id,p])=>`<button data-act="travel" data-id="${id}"><span>${p.name}</span></button>`).join('')}</div><div data-parked-cars></div>`;
+      </div><div class="section">East Bay</div><div class="west-trips">${Object.entries(eastPlaces).map(([id,p])=>`<button data-act="travel" data-id="${id}"><span>${p.name}</span></button>`).join('')}</div>`;
       if (g.railway.available) {
         html += `<div class="row"><div class="row-main"><div class="row-title">Garden Railway</div>
           <div class="row-sub">Steam train and ticket office opposite Polar Scoop.</div></div>
@@ -625,8 +630,7 @@ export class Hud {
           <div class="row-sub">Follow the path beside Skyline International to watch planes together.</div></div>
           <button class="buy go" data-act="travel" data-id="airport-terrace" aria-label="Visit Airport Viewing Terrace">${ICON.go}</button></div>`;
       }
-      this.carRows = '';
-      title = 'World Map';
+      title = 'World map';
       {
         // the player's home, at the west end of the street
         const hp = g.home.progress();
@@ -832,6 +836,8 @@ export class Hud {
       }
     }
     this.sheetTitle.textContent = title;
+    const icon=this.root.querySelector(`[data-open="${this.open}"] svg`);
+    if(icon)this.sheetTitle.prepend(icon.cloneNode(true));
     this.sheet.setAttribute('aria-label',title);
     this.root.querySelector('[data-camera]')?.setAttribute('aria-pressed',String(g.stage.chase));
     const navScroll = this.sheetBody.querySelector('.sheet-jumps')?.scrollLeft ?? 0;
@@ -860,7 +866,7 @@ export class Hud {
 
   private refreshAffordable() {
     const cash = this.game.save.cash;
-    if (this.open === 'map') this.refreshParkedCars();
+    if (this.open === 'rides') this.refreshParkedCars();
     if (this.open === 'map') this.sheetBody.querySelectorAll<HTMLElement>('[data-waiting]').forEach(el => {
       const site = this.game.sites.find(s => s.def.id === el.dataset.waiting);
       if (!site) return;
