@@ -1,3 +1,4 @@
+import { COAST_OFFSET } from './coast';
 import { flats, gardens } from './east';
 import { wheel } from './wheel';
 import { summit,tram } from './ridge';
@@ -20,7 +21,7 @@ export interface RestSpot {
 }
 
 export const beachBenches = [272, 273.8, 275.6];
-export const beachBenchZ = -21.5;
+export const beachBenchZ = -21.5-COAST_OFFSET;
 export const beachSeats: RestSpot[] = beachBenches.flatMap((x, i) =>
   [-1, 1].map((side) => ({
     id: 'beach-' + i + '-' + (side < 0 ? 'left' : 'right'),

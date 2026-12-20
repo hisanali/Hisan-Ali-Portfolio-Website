@@ -74,7 +74,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     info.replaceChildren(main,go);
   }
   const pass=scenicRoad().map(p=>p.join(',')).join(' ');
-  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H221L229 -16H306L316 -26.5H468',...eastRoutes,'M'+pass,...Array.from({length:9},(_,i)=>275+i*40).map(x=>'M'+x+' 8.5V'+([315,435,555].includes(x)?29:53))];
+  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H468',...eastRoutes,'M'+pass,...Array.from({length:9},(_,i)=>275+i*40).map(x=>'M'+x+' 8.5V'+([315,435,555].includes(x)?29:53))];
   const geography=`
     <defs><pattern id="woods" width="19" height="16" patternUnits="userSpaceOnUse"><path d="M1 7l3 -5 3 5M10 14l3 -5 3 5" fill="#24504a"/></pattern></defs>
     <rect x="-700" y="-170" width="1650" height="400" fill="#172d32"/>
@@ -82,9 +82,10 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     <rect x="-700" y="-170" width="610" height="400" fill="url(#woods)"/>
     <path fill="#25353f" d="M-72 -38H613V46H-72Z"/>
     <path fill="#21463f" d="M0 17H476V44H0Z"/>
-    <path d="M179 -167H439L319 -49Q276 6 245 -39Z" fill="#12526a" stroke="#397786" stroke-width="7"/>
+    <path d="M-56 -167H446V-66H-56Z" fill="#12526a" stroke="#397786" stroke-width="7"/>
     <rect x="${HOME.hx0}" y="${HOME.hz0}" width="${HOME.hx1-HOME.hx0}" height="${HOME.hz1-HOME.hz0}" fill="#536a73" stroke="#76919b"/>
-    <path d="M-80 -16.2H620 ${BEACH_ACCESSES.map(({x})=>'M'+x+' -16.2V8.5').join(' ')}" fill="none" stroke="#637d88" stroke-width="4.6"/>
+    <path d="M-80 -16.2H620 ${BEACH_ACCESSES.map(({x})=>'M'+x+' -39V8.5').join(' ')}" fill="none" stroke="#637d88" stroke-width="4.6"/>
+    <path d="M244 -39H300.4" stroke="#44d0bd" stroke-width="1.8"/>
     <rect x="475" y="-57" width="136" height="12" fill="#677880"/>
     <path d="M478 -51H608" stroke="white" stroke-dasharray="5 3"/>
     ${[-493,-606,811].map(x=>'<ellipse cx="'+x+'" cy="'+(x>0?-46:40)+'" rx="'+(x>0?25:43)+'" ry="20" fill="#12526a" stroke="#397786" stroke-width="3"/>').join('')}
@@ -94,7 +95,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     ${g.sites.map(s=>'<rect x="'+s.left+'" y="'+(s.south?18:-11)+'" width="'+(s.x1-s.left-1)+'" height="12" fill="#4b626c" stroke="#6b8188"/>').join('')}
     <rect x="733" y="120" width="34" height="14" fill="#cd774c" stroke="#fff0cb" stroke-width="2"/>
     <rect x="866" y="21" width="44" height="169" fill="#12526a"/><path d="M866 57H876" stroke="#c59a71" stroke-width="13"/><circle cx="886" cy="106" r="6" fill="#eed69d"/><circle cx="880" cy="157" r="8" fill="#eed69d"/>
-    ${g.street.northBlocks.map(({x,w,h})=>'<rect x="'+(x-w/2)+'" y="-46" width="'+w+'" height="8" fill="'+(h>=14?'#7996a0':'#bb876c')+'" stroke="#f0e3c9" stroke-width=".8"/>').join('')}
+    ${g.street.northBlocks.map(({x,z,w,h})=>'<rect x="'+(x-w/2)+'" y="'+(z-4)+'" width="'+w+'" height="8" fill="'+(h>=14?'#7996a0':'#bb876c')+'" stroke="#f0e3c9" stroke-width=".8"/>').join('')}
     <rect x="674" y="72" width="29" height="31" fill="#edd4ad"/>
     <path d="M683 76v23M695 76v23" stroke="#b94f37" stroke-width="3" stroke-dasharray="5 4"/>
     <rect x="675" y="18" width="27" height="34" fill="#ead6ae"/>
@@ -118,7 +119,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     land.append(pin);
     return {pin,p};
   });
-  const roadNames=[['Empire Street',8.5,-648,940],['North Highway',-26.5,-56,222],['North Highway',-26.5,316,468],['Southside',53,-54,620]].map(([name,z,start,end])=>{
+  const roadNames=[['Empire Street',8.5,-648,940],['North Highway',-26.5,-56,222],['Corniche',-26.5,222,316],['North Highway',-26.5,316,468],['Southside',53,-54,620]].map(([name,z,start,end])=>{
     const el=document.createElement('span');
     el.className='road-name';
     el.textContent=String(name);

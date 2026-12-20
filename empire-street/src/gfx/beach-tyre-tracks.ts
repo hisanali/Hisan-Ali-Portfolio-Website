@@ -1,5 +1,6 @@
+import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import * as THREE from 'three';
-import { SHORE, dryBeach, shorelineDepth, tyreSandHeight } from '../world/beach';
+import { dryBeach, shorelineDepth, tyreSandHeight } from '../world/beach';
 import { submerged, tidalContact, type TidalContact } from './beach-swash';
 
 type Car = { x: number; z: number; rot: number; driving: boolean; mesh: { visible: boolean } };
@@ -107,9 +108,9 @@ export class BeachTyreTracks {
         !car.driving ||
         !car.mesh.visible ||
         car.z > -9 ||
-        car.z < -27 ||
-        car.x < dryBeach.left ||
-        car.x > dryBeach.right
+        car.z < -27-COAST_OFFSET ||
+        car.x < SEAFRONT.left ||
+        car.x > SEAFRONT.right
       ) {
         this.wheels.delete(car);
         continue;
@@ -172,7 +173,7 @@ export class BeachTyreTracks {
     const y = tyreSandHeight(x, z);
     if (y === undefined) return;
     const wash =
-      z < dryBeach.waterJoin && x >= SHORE.left && x <= SHORE.right
+      z < dryBeach.waterJoin-COAST_OFFSET && x >= SEAFRONT.left && x <= SEAFRONT.right
         ? tidalContact(x, z, shorelineDepth(x))
         : undefined;
     if (wash && submerged(wash)) return;

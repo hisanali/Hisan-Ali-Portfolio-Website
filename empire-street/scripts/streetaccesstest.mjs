@@ -57,10 +57,16 @@ try {
       if (drive && Math.abs(p.y-7.88)>.03) throw Error('car below ridge');
       follow((drive?'drive':'walk')+' back to town',[...route].reverse(),drive);
     }
+    // Test fixed geometry without freezing an unrelated vehicle in the lane.
+    for(const c of g.stage.scene.children)if(c.name==='North Highway traffic')c.visible=false;
+    for(const drive of [true,false]){
+      follow('corniche east '+drive,[[217,-28.4],[267,-28.4],[322,-28.4]],drive);
+      follow('corniche west '+drive,[[322,-24.6],[267,-24.6],[217,-24.6]],drive);
+    }
     for (const [label,x] of [['west',244.1],['central',267],['east',288.25]]) {
       for (const drive of [false,true]) {
         const mode = drive ? 'drive' : 'walk';
-        follow(mode+' '+label+' beach, round trip',[[x,6.7],[x,-18],[x,6.7]],drive);
+        follow(mode+' '+label+' beach, round trip',[[x,6.7],[x,-39],[x,-18],[x,6.7]],drive);
       }
     }
     for (const [label,startX,endX] of [['west',239,249],['east',305,296]])
@@ -101,9 +107,15 @@ try {
     block('pool',-33,-8.8);
     block('Lily Landing open pond',227.6,35.2);
     block('Sunprint camera tripod',254.8,37);
-    block('open water',275,-27);
-    block('family picnic',258.2,-21.1);
-    block('beach bench',273.8,-21.5);
+    for(const drive of [false,true]){
+      follow('west beach '+drive,[[110,-58],[150,-58],[190,-58]],drive);
+      follow('east beach '+drive,[[312,-58],[345,-58],[380,-58]],drive);
+    }
+    block('west sea',145,-69);
+    block('east sea',333,-69);
+    block('open water',275,-69);
+    block('family picnic',258.2,-63.1);
+    block('beach bench',273.8,-63.5);
     const spare = [...h.cars.values()].find(c => c.owner!==1 && c.mesh.visible);
     block('other car',spare.x,spare.z);
     // The west end face is visible in the reported view. It must reach the ground beneath
@@ -168,7 +180,7 @@ try {
     const surf = g.stage.scene.getObjectByName('Beach sand and surf');
     const join = mesh => {
       const {position, color} = mesh.geometry.attributes, edge = [];
-      for (let i=0; i<position.count; i++) if (Math.abs(position.getZ(i)+21.8)<.001)
+      for (let i=0; i<position.count; i++) if (Math.abs(position.getZ(i)+63.8)<.001)
         edge.push([position.getX(i),position.getY(i),color.getX(i),color.getY(i),color.getZ(i)]);
       return edge.sort((a,b)=>a[0]-b[0]);
     };

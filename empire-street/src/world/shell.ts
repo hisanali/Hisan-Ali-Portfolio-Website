@@ -1,7 +1,8 @@
+import {serviceElevation} from '../gfx/service-elevation';
 import {leaseFront} from '../gfx/lease-front';
 import { depotWall } from '../gfx/northgate';
 import { factoryWall } from '../gfx/cogwell';
-import { apartmentLights, NightBuilder } from '../gfx/night';
+import { apartmentLights, NightBuilder, nightLens } from '../gfx/night';
 import * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { SKYLINE } from '../config/airfield';
@@ -214,10 +215,13 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.box(width, BACK_H + .17, rearDepth, body, W / 2, -.17, center);
     b.box(width + .12, .32, rearDepth + .10, shade(body, -.17), W / 2, -.17, center);
     for (const x of [0, W]) b.box(.3, BACK_H - .18, .09, shade(body, .07), x, .15, rear - .035);
-    const doorX = W * .74;
-    b.box(1.12, 2.14, .055, shade(body, -.28), doorX, .015, rear - .042);
-    b.box(.84, .1, .07, shade(t.wallTrim, -.2), doorX, .87, rear - .085);
     obstacles.push({ x0: -WALL_T - .06, x1: W + WALL_T + .06, z0: rear - .05, z1: -D - WALL_T });
+  }
+  const exteriorLights=new Builder();
+  if(!airport){
+    const z=-D-WALL_T-rearDepth;
+    serviceElevation(b.push(0,0,z),exteriorLights.push(0,0,z),W,BACK_H,hash(def.id),t.accent,true);
+    b.pop();exteriorLights.pop();
   }
   if (fac && !def.departures) {
     const k = hash(def.id);
@@ -226,6 +230,9 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     facade(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2 + 0.2, tall + 1.4, rearDepth,
       fac.colors[k % fac.colors.length], fac.trim, k, fac.style[k % fac.style.length], panes);
     b.pop();
+    const z=-D-WALL_T-rearDepth;
+    serviceElevation(b.push(0,BACK_H,z),exteriorLights.push(0,BACK_H,z),W,tall+1.4,k,t.accent,false);
+    b.pop();exteriorLights.pop();
     panes.forEach((pane, i) => {
       if (pane.empty) return;
       const windows = pane.mesh(apartmentLights[i], false);
@@ -239,6 +246,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     b.pop();
   }
   obstacles.push({ x0: -WALL_T, x1: W + WALL_T, z0: -D - WALL_T, z1: -D });
+  if(!exteriorLights.empty)group.add(exteriorLights.mesh(nightLens,false));
   // striped awning under the roofline
   if (airport || market || parlour || wash || petrol || fashion || electronics || cinema || gym || hotel || factory || warehouse) {
     b.box(W, 0.12, 0.36, t.wallTrim, W / 2, 3.12, -D + 0.135);

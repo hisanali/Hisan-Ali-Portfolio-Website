@@ -112,14 +112,14 @@ try {
     check(count() === idle, 'a relocated car leaves no line across the beach');
     // At this latitude the offshore tyre runs on tidal sand and the inshore tyre stays dry.
     g.save.clock = (120 + 0.15) / 240;
-    start(289.3, -22.6, Math.PI / 2);
+    start(289.3, -64.3, Math.PI / 2);
     const waveStart = count();
-    drive(297.5, -22.6);
+    drive(297.5, -64.3);
     g.input.x = g.input.y = 0;
     h.speed = 0;
     const damp = [],
       dry = [];
-    for (let i = waveStart; i < count(); i++) (contact.getY(i) < -22 ? damp : dry).push(i);
+    for (let i = waveStart; i < count(); i++) (contact.getY(i) < -64 ? damp : dry).push(i);
     check(damp.length >= 8 && dry.length >= 20, 'both wet and dry sand are reachable by driving');
     for (let i = 0; i < 540; i++) frame();
     const gone = (i) => life.getZ(i) <= g.time;

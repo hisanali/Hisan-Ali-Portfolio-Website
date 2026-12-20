@@ -1,4 +1,4 @@
-import {tradeSculpture} from './trade-sculpture';
+import {architecturalType} from './architectural-type';
 import * as THREE from 'three';
 import { signBacklight } from './night';
 import { raisedTitle, type LetterStyle } from './shop-letters';
@@ -35,18 +35,6 @@ const designs: Record<string, Design> = {
   watches: { style: 'deco', mark: 'M17 15 L19 5 H33 L35 15 M17 38 L19 48 H33 L35 38 M26 12 A14 14 0 1 0 26.1 12 M26 18 V26 L33 29' },
   sweets: { style: 'awning', mark: 'M13 25 Q16 13 27 15 Q40 16 39 28 Q37 39 25 38 Q13 37 13 25 Z M13 22 L3 16 V35 L14 30 M39 22 L49 16 V35 L38 30 M20 32 L32 19' },
   books: { style: 'ribbon', mark: 'M26 15 Q17 8 4 11 V38 Q16 35 26 43 Q36 35 48 38 V11 Q35 8 26 15 Z M26 16 V42 M9 18 Q17 17 22 21 M30 21 Q36 17 43 18' },
-};
-
-// The second line describes what's behind the door, even where the brand
-// already includes the shop category. Keep listing status on vacant shops.
-const bylines:Record<string,string>={
-  burger:'Burger Grill', coffee:'Espresso Bar', pizza:'Hot Slices',
-  bakery:'Bread · Pastry', supermarket:'Fresh Market', icecream:'Scoops · Cones',
-  carwash:'Wash · Polish', petrol:'Fuel Station', fashion:'Clothing Studio',
-  electronics:'Tech Store', cinema:'Box Office', gym:'Fitness Club',
-  furniture:'Home Furnishings', hotel:'Rooms · Suites', factory:'Production Works',
-  warehouse:'Freight Depot', mall:'Shopping Gallery', airport:'Departures',
-  noodles:'Noodle Bar', arcade:'Games · Prizes', boba:'Bubble Tea',
 };
 
 function outline(style: Style) {
@@ -250,15 +238,17 @@ function texture(ctx: Paint) {
 /** Cut, print and mount a trade-specific sign once, when its shop shell is built. */
 export function shopSign(id: string, name: string, kind: string, bg: string, fg: string, width: number, height: number, lit: boolean) {
   const design = designs[id] ?? { style: 'crest', mark: '' };
-  const sculpture = (lit || kind) && name !== 'FOR SALE' ? tradeSculpture(id) : undefined;
+  if(lit || kind){
+    const custom=architecturalType(id,name,width,/for sale/i.test(kind));
+    if(custom)return custom;
+  }
   const points = outline(design.style);
   const path = new Path2D();
   path.moveTo(points[0].x, points[0].y);
   for (const p of points.slice(1)) path.lineTo(p.x, p.y);
   path.closePath();
   const face = surface(), glow = lit ? surface() : undefined;
-  const caption = lit && kind && !/for sale/i.test(kind) ? bylines[id] ?? kind : kind;
-  const title = paintSign(face, glow, sculpture ? {...design,mark:''} : design, path, name, caption, bg, fg, width, height);
+  const title = paintSign(face, glow, design, path, name, kind, bg, fg, width, height);
   const shape = new THREE.Shape(points.map(p => new THREE.Vector2((p.x / W - 0.5) * width, (0.5 - p.y / H) * height)));
   const depth = width * 0.021;
   const lip = Math.min(.016,height*.012);
@@ -279,14 +269,6 @@ export function shopSign(id: string, name: string, kind: string, bg: string, fg:
   const sign = new THREE.Mesh(geometry, material);
   sign.name = 'shop-sign-' + id;
   sign.add(title);
-  if(sculpture){
-    const {style}=design;
-    const wing=style==='crest'||style==='deco'||style==='marquee';
-    const anchor=wing?22:style==='diner'?102:style==='works'?73:85;
-    sculpture.position.set(width*(anchor/W-.5),0,.018);
-    sculpture.scale.setScalar(height*(wing?1.04:.91));
-    sign.add(sculpture);
-  }
   if (glow) {
     const rim = signBacklight(width, height, texture(glow));
     rim.position.z = 0.014; sign.add(rim);

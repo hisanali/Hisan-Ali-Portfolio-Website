@@ -1,3 +1,4 @@
+import {corniche} from './corniche';
 import {roadSurface} from '../gfx/surfaces';
 import * as THREE from 'three';
 import {Builder} from '../gfx/builder';
@@ -7,7 +8,7 @@ import {signMesh} from '../gfx/labels';
 import type {Street} from './street';
 
 // The two carriageways connect to the existing beach service road at the headlands.
-const routes=[[-56,227],[309,467.9]];
+const routes=[[-56,467.9]];
 const middle=-26.5;
 type Point={x:number;z:number};
 type Blocked=(mesh:THREE.Mesh,x:number,z:number,rot:number)=>boolean;
@@ -16,6 +17,7 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
   const b=new Builder(),lights=new Builder();
   const paint=0xeee8d8;
   const lanes:{residential:boolean;start:number;end:number;length:number;r:number;at:(d:number)=>Point & {rot:number};cars:{mesh:THREE.Mesh;d:number;speed:number}[]}[]=[];
+  corniche(scene,street);
   for(const [left,right] of routes){
     const mid=(left+right)/2,w=right-left;
     const asphalt=roadSurface(w,0,15.15,wet,[1.95,5.675,9.475,13.2]);
@@ -37,6 +39,7 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
       }
     }
     for(let x=left+14;x<right-12;x+=24){
+      if(x>227&&x<309)continue;
       b.cyl(.062,.105,5.1,0x354350,x,-.1,-34.65,{seg:7});
       b.box(.12,.11,2.65,0x354350,x,4.91,-33.4);
       lights.box(.34,.09,1.05,0xffe8b5,x,4.82,-32.4);
@@ -124,7 +127,7 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
 }
 
 const names=['NORTH BOOKS','FORM STUDIO','CLOVER FLORIST','NIGHT OWL','MOTO WORKS','HONEY & OAT','VINYL CLUB','ARCADE 8'];
-export function shopfront(scene:THREE.Scene,b:Builder,x:number,w:number,i:number){
+export function shopfront(scene:THREE.Scene,b:Builder,x:number,w:number,i:number,inset:number){
   const accent=[0xa84437,0x196962,0x315780,0x77424b][i%4];
   b.box(w,.13,.84,accent,x,2.66,-37.56);
   b.box(w,.64,.24,accent,x,2.01,-37.78);
@@ -162,5 +165,5 @@ export function shopfront(scene:THREE.Scene,b:Builder,x:number,w:number,i:number
     b.box(w*.34,.042,.055,0xf7daa5,x,1.94,-36.95);
   }
   const sign=signMesh(names[i%names.length],'#'+accent.toString(16),'#fff6db',Math.min(4.1,w*.88),.57);
-  sign.position.set(x,2.31,-37.4);scene.add(sign);
+  sign.position.set(x,2.31,-37.4-inset);scene.add(sign);
 }

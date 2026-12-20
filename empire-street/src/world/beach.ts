@@ -1,3 +1,4 @@
+import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import { MathUtils } from 'three';
 import { ROAD } from '../config/road';
 
@@ -17,8 +18,8 @@ export const BEACH_ACCESSES = [
 export const beachLaneWidth = (z: number) => 1.85 + Math.max(0, Math.min(1, z / ROAD.near)) * 3.2;
 // The two short lights frame the boardwalk toe and leave the service alley clear.
 export const beachRampLights = [
-  { x: BEACH_EAST - 1.85, z: -19.45 },
-  { x: BEACH_EAST + 3.48, z: -19.45 },
+  { x: BEACH_EAST - 1.85, z: -19.45-COAST_OFFSET },
+  { x: BEACH_EAST + 3.48, z: -19.45-COAST_OFFSET },
 ];
 // A turning pocket on the landward side of the beach, west of the lifeguard chair.
 export const BEACH_TURN = { left: 260.55, right: 269.15, front: -13.45, back: -18.9 };
@@ -103,7 +104,7 @@ export function beachRampHeight(x: number, z: number) {
 }
 
 // The only break in the beach waterline. The buoy ropes mark its three offshore edges.
-export const BEACH_SWIM = { x0: 250, x1: 291.8, z0: -43, z1: -24.25 };
+export const BEACH_SWIM = { x0: 250, x1: 291.8, z0: -43-COAST_OFFSET, z1: -24.25-COAST_OFFSET };
 
 export const drySandOutline: [number, number][] = [
   [SHORE.left, dryBeach.waterJoin],
@@ -156,19 +157,20 @@ function contains(points: number[][], x: number, z: number) {
 /** Depth of the waterline, measured seaward, at a particular point along the strand. */
 export function shorelineDepth(x: number) {
   const section = (x - SHORE.left) * 40 / (SHORE.right - SHORE.left);
-  return 24.1 - .46 * Math.sin(section * .37) - .19 * Math.cos(section * .81);
+  return COAST_OFFSET + 24.1 - .46 * Math.sin(section * .37) - .19 * Math.cos(section * .81);
 }
 
 /** Exposed sand only. The shelf, ramps, gravel and asphalt use the outlines drawn above. */
 export function tyreSandHeight(x: number, z: number) {
-  if (z < dryBeach.waterJoin) {
-    if (x < SHORE.left || x > SHORE.right) return;
+  if (z < (x>=240 && x<=SHORE.right ? -38 : -46) && z >= dryBeach.waterJoin-COAST_OFFSET && x>=SEAFRONT.left && x<=SEAFRONT.right) return -.096;
+  if (z < dryBeach.waterJoin-COAST_OFFSET) {
+    if (x < SEAFRONT.left || x > SEAFRONT.right) return;
     const shore = shorelineDepth(x);
     if (-z > shore + .2) return;
-    const depth = -z + (24.1 - shore) * MathUtils.smoothstep(-z, -dryBeach.waterJoin, 23.5);
+    const depth = -z-COAST_OFFSET + (24.1+COAST_OFFSET - shore) * MathUtils.smoothstep(-z-COAST_OFFSET, -dryBeach.waterJoin, 23.5);
     return -.096 + .021 * MathUtils.smoothstep(depth, 23, 24.1);
   }
-  if (!contains(drySandOutline, x, z)) return;
+  if (z < ALLEY_BACK || !contains(drySandOutline, x, z)) return;
   if (beachRampHeight(x, z) !== undefined || contains(beachCourt, x, z)) return;
   if (z >= ALLEY_BACK && z <= ALLEY_FRONT && (x <= BEACH_WEST - 5.65 || x >= throat)) return;
   if (x >= throat - 3.45 && contains(eastApron, x, z)) return;

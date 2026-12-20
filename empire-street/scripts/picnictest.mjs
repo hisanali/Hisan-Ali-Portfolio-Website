@@ -11,6 +11,7 @@ const wait = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 20000 });
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 const visit = async (p, place) => {
   await button(p, 'World map').click();
+  await p.locator('[data-business]').click();
   await button(p, 'Visit picnic ' + place).click();
   const dest = place === 'blanket' ? picnicMat : picnicShelf;
   await wait(

@@ -1,3 +1,4 @@
+import { COAST_OFFSET } from '../config/coast';
 import { Vector2 } from 'three';
 import { SHORE } from '../world/beach';
 
@@ -32,7 +33,7 @@ export function submerged(contact: TidalContact) {
 // Use the same advancing front on the rendered sand and on the tyre imprints.
 export const swashShader = `
     float section = (wakePoint.x - ${SHORE.left.toFixed(1)}) * 40.0 / ${(SHORE.right - SHORE.left).toFixed(1)};
-    float shore = 24.10 - .46*sin(section*.37) - .19*cos(section*.81);
+    float shore = ${(24.1+COAST_OFFSET).toFixed(2)} - .46*sin(section*.37) - .19*cos(section*.81);
     float depth = wakePoint.y - shore;
     if (depth > -1.45 && depth < .49) {
       float phase = wakePoint.x * ${along} + ${curl} * sin(wakePoint.x * ${ripple});
