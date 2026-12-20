@@ -36,3 +36,5 @@ export const orchardStalls=['CITRUS','BLOOMS','HONEY','ORCHARD','POTTED HERBS','
 });
 
 export const islands=[[795,63],[712,112],[665,-34]];
+
+export const gardens=[[830,119],[793,162],[690,-108],[732,-108],[805,199]] as const;

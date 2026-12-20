@@ -979,6 +979,14 @@ export function carGeometry(color: number, open = false, separateWheels = false)
     }
     b.box(0.19, 0.105, 0.23, color, side * 0.823, 0.865, 0.61, { r: 0.045 });
     b.box(0.035, 0.044, 0.18, trim, side * 0.882, 0.685, -0.15);
+    if (!open) {
+      b.box(.034,.052,1.47,trim,side*.887,.36,0);
+      b.box(.016,.022,1.53,0xb4c2c6,side*.893,.73,0);
+      b.box(.012,.34,.016,trim,side*.893,.395,-.38);
+      b.box(.34,.035,.023,0xfff2cd,side*.565,.641,1.875);
+      b.box(.27,.038,.035,0xff8174,side*.585,.62,-1.872);
+      b.box(.075,.027,.58,shade(color,.13),side*.52,.833,1.3,{ry:side*-.13});
+    }
     if (wagon) b.box(0.065, 0.06, 1.43, trim, side * 0.47, height - 0.01, -0.5, { r: 0.02 });
     b.box(0.43, 0.135, 0.085, 0xffedce, side * 0.58, 0.52, 1.837, { r: 0.028 });
     b.box(0.43, 0.14, 0.085, 0xcc4542, side * 0.58, 0.53, -1.837, { r: 0.028 });
@@ -1012,6 +1020,23 @@ export function carGeometry(color: number, open = false, separateWheels = false)
       b.box(.43,.037,.024,0xff7764,side*.58,.625,-1.89);
     }
     b.box(1.45,.15,.46,color,0,.80,-1.44,{r:.06});
+    // Recessed grille, brow and wraparound corner markers.
+    b.box(.87,.155,.056,0x202931,0,.485,1.862,{r:.025});
+    for(const y of [.513,.562,.611])b.box(.78,.012,.019,0x89959b,0,y,1.892);
+    b.box(.142,.085,.032,0xe8c78f,0,.553,1.902,{r:.013});
+    b.box(1.5,.058,.11,trim,0,.321,1.82,{r:.026});
+    b.box(1.57,.14,.042,0x562c33,0,.566,-1.852,{r:.017});
+    for(const s of [-1,1]){
+      b.box(.31,.082,.043,0x222933,s*.61,.37,1.858,{r:.018});
+      b.box(.25,.024,.018,0xffedc6,s*.61,.397,1.886);
+      b.box(.05,.102,.27,0xffae51,s*.878,.545,1.63,{r:.021});
+      b.box(.05,.104,.32,0xb83336,s*.878,.55,-1.61,{r:.021});
+      b.box(.042,.055,1.43,0x283340,s*.887,.365,0);
+      b.box(.042,.032,1.4,0xabbec0,s*.888,.423,0);
+      b.box(.025,.32,.02,0x364047,s*.889,.47,-.48);
+      b.box(.046,.04,.18,0xd9cfbb,s*.892,.71,-.32);
+      b.box(.405,.032,.018,0xff473f,s*.58,.574,-1.894);
+    }
     // Twin exhaust tips and a shaped lip above the rear deck.
     for(const side of [-1,1]){
       b.cyl(.072,.072,.18,0xb4bbc0,.56*side,.22,-1.83,{rx:Math.PI/2,seg:10});

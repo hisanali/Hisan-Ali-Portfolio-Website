@@ -37,6 +37,29 @@ function minibus(color:number) {
     b.box(.19,.05,4.65,ivory,side*.73,2.495,0,{r:.02});
     for(let i=0;i<5;i++) b.box(.047,.064,.79,0x56768b,side*1.035,2,-2+i);
   }
+  // Low-floor entrance, split glazing and a contrasting step edge.
+  for(const z of [.08,.68]){
+    b.box(.048,1.87,.59,0x182732,1.058,.36,z);
+    b.box(.028,1.45,.48,0x416273,1.086,.6,z);
+    b.box(.026,.19,.48,0x72949c,1.105,1.78,z);
+    b.box(.03,.035,.49,0xffc060,1.108,.53,z);
+  }
+  b.box(.14,.09,1.34,0x384751,1.054,.32,.38);
+  for(const s of [-1,1]){
+    b.box(.04,.75,.05,0x152736,s*.43,1.29,2.7,{rz:s*.53});
+    b.box(.44,.045,.05,0xd0d9d7,s*.69,.61,2.69);
+    b.box(.24,.046,.07,0x22343b,s*1.016,1.9,2.22);
+    b.box(.04,.13,4.83,glass,s*1.047,2.17,0);
+    for(const z of [-2,-1,0,1,2]){
+      if(s===1&&(z===0||z===1))continue;
+      b.box(.024,.17,.87,0x4c7182,s*1.052,1.78,z);
+      b.box(.025,.053,.87,0x14242e,s*1.053,1.55,z);
+    }
+    for(const z of [-1.65,1.65]){
+      b.cyl(.103,.103,.046,0x455462,s*1.134,.386,z,{rz:Math.PI/2,seg:8});
+      b.box(.04,.065,.2,0xffb74b,s*1.044,.62,z*.56);
+    }
+  }
   const bus=b.mesh(MAT.solid,true);
   const route=signMesh('01  CITY LOOP','#182c3d','#ffcf67',1.52,.28);
   route.position.set(0,2.23,2.7);

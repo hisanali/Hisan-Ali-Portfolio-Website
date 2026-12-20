@@ -1,4 +1,4 @@
-import { flats } from './east';
+import { flats, gardens } from './east';
 import { wheel } from './wheel';
 import { summit,tram } from './ridge';
 import { SKYLINE } from './airfield';
@@ -104,6 +104,13 @@ export const lakeSeats:RestSpot[]=[-1,1].map(side=>({
   id:'willow-'+side,kind:'lake',group:'willow',label:'Sit by the lake',
   x:815+side*.4,y:-.12,z:-13.65,rot:Math.PI,exitX:815+side*.4,exitZ:-14.75
 }));
+gardens.forEach(([x,z],i)=>{
+  for(const side of [-1,1]){
+    const px=x-4+side*.39;
+    lakeSeats.push({id:'garden-'+i+'-'+side,kind:'lake',group:'garden-'+i,label:'Sit in garden',
+      x:px,y:-.12,z:z-3,rot:0,exitX:px,exitZ:z-1.92});
+  }
+});
 export const cruiseSeats:RestSpot[]=[-1,1].map(side=>({
   id:side<0?'cruise-port':'cruise-starboard',kind:'cruise',group:'willow-launch',label:'Lake cruise',
   x:811+side*.39,y:-.12,z:-21.35,rot:Math.PI/2,exitX:811+side*.39,exitZ:-19.16

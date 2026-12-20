@@ -416,11 +416,16 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
   for(let j=0;j<12;j++)ctx.lineTo(343+random()*7,j*4);
   ctx.stroke();
   const road = repeatingStrip(canvas, length, farZ - nearZ, 16);
+  roadWeather(road.material,wetness);
+  return road;
+}
+
+function roadWeather(material:THREE.MeshLambertMaterial,wetness:{value:number}){
   // Reuse the surface shader's world coordinates. No reflection pass or extra geometry.
-  const base = road.material.onBeforeCompile;
-  road.material.customProgramCacheKey = () => 'asphalt-rain-v2';
-  road.material.onBeforeCompile = (shader,renderer) => {
-    base.call(road.material,shader,renderer);
+  const base = material.onBeforeCompile;
+  material.customProgramCacheKey = () => 'asphalt-rain-v2';
+  material.onBeforeCompile = (shader,renderer) => {
+    base.call(material,shader,renderer);
     shader.uniforms.uRoadWet = wetness;
     shader.fragmentShader = 'uniform float uRoadWet;\n' + shader.fragmentShader.replace(
       '#include <opaque_fragment>', `
@@ -444,7 +449,48 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
       }
       #include <opaque_fragment>`);
   };
-  return road;
+}
+
+// A single repeat spans the two lanes and both pavements. Mesh UVs follow
+// distance along each street, keeping tyre wear parallel through bends.
+export function avenueSurface(wetness:{value:number}){
+  const canvas=document.createElement('canvas');
+  canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext('2d')!,pixels=ctx.createImageData(512,512),random=rng(9081);
+  for(let y=0;y<512;y++){
+    const offset=Math.abs((y+.5)/512-.5)*17;
+    const walk=offset>6.24;
+    const wear=Math.min(Math.abs(offset-1.76),Math.abs(offset-3.41));
+    for(let x=0;x<512;x++){
+      const grain=(random()-.5)*(walk?10:31);
+      const base=walk?246:offset>5.58?187:231-19*Math.exp(-wear*wear*9);
+      const value=base+grain+3*Math.sin(y*.24+Math.cos(x*Math.PI/256));
+      const i=4*(y*512+x);
+      pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;
+      pixels.data[i+3]=255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  for(const side of [-1,1]){
+    ctx.save();ctx.translate(0,256);ctx.scale(1,side);
+    ctx.fillStyle='#b6b6b6';
+    for(let i=0;i<16;i++)ctx.fillRect(i*32,179,1.35,10);
+    for(let i=0;i<8;i++)ctx.fillRect(i*64,189,1.2,67);
+    ctx.fillRect(0,222,512,1.15);
+    ctx.fillStyle='#747474';ctx.fillRect(150,165,25,12);
+    ctx.fillStyle='#d4d4d4';
+    for(let j=0;j<7;j++)ctx.fillRect(152+j*3.3,166,1.4,10);
+    ctx.restore();
+  }
+  // Neutral texel for markings and junction details.
+  ctx.fillStyle='#fff';ctx.fillRect(0,254,5,4);
+  const material=surfaceMaterial(canvas);
+  material.map!.wrapS=THREE.RepeatWrapping;
+  material.side=THREE.DoubleSide;material.vertexColors=true;material.depthWrite=false;
+  lightBicycleRoute(material);
+  roadWeather(material,wetness);
+  return material;
+
 }
 
 function repeatingStrip(canvas: HTMLCanvasElement, length: number, width: number, period: number) {

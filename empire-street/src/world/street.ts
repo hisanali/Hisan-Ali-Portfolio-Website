@@ -302,7 +302,7 @@ export class Street {
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
     this.buildCollision();
-    eastDistrict(stage.scene,this.obstacles);
+    eastDistrict(stage.scene,this.obstacles,stage.roadWetness);
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;

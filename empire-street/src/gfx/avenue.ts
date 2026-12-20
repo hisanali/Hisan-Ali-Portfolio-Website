@@ -38,6 +38,21 @@ function gallery(b:Builder,span:number,y:number,phase:number,depth:number){
 
 export function avenueFacade(b:Builder,span:number,h:number,seed:number,tower:boolean,face:number,podium:number,rows:number,step:number,accent:number){
   const front=face===0||face===2;
+  // Deep timber brise-soleil over the otherwise blank side elevations.
+  if(!front&&span>=10){
+    const bay=span*.21;
+    for(let floor=0;floor<rows;floor++){
+      const level=podium+floor*step;
+      const cx=tower?0:(floor%2?1:-1)*span*.19;
+      b.box(bay+.34,.14,.83,bone,cx,level,.4);
+      for(let i=0;i<6;i++)
+        b.box(.095,step-.1,.49,bronze,cx+bay*(i/5-.5),level+.12,.35,{ry:.47});
+      if(floor%2===0){
+        b.box(bay,.34,.51,coal,cx,level+.15,.67);
+        for(let j=-2;j<=2;j++)b.sphere(bay*.13,j%2?0x4b7850:0x779449,cx+j*bay*.18,level+.51,.66,{seg:5,rings:3,sy:.69,sz:.59});
+      }
+    }
+  }
   if(tower){
     if(front){
       for(let j=0;j<=rows;j++)gallery(b,span-.08,podium+j*step,(seed+j*.84+face),1.15);
@@ -81,6 +96,15 @@ export function avenueFacade(b:Builder,span:number,h:number,seed:number,tower:bo
 }
 
 export function roofGarden(b:Builder,w:number,d:number,y:number,seed:number){
+  if(w>=12&&d>=14){
+    const cx=w*.19;
+    for(const s of [-1,1]){
+      const z=s*(d/2-2.2);
+      for(const a of [-1,1])b.box(.14,2.74,.14,bronze,cx+2.5*a,y,z);
+      b.box(5.47,.2,.21,coal,cx,y+2.7,z);
+      for(let k=-6;k<=6;k++)b.box(.23,.13,3.02,bronze,cx+.43*k,y+2.9,z,{rz:.18});
+    }
+  }
   for(const s of [-1,1]){
     const z=s*(d/2-.78);
     b.box(w-.9,.42,.78,0x976144,0,y,z);

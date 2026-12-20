@@ -449,6 +449,7 @@ export interface Pose {
   mealTray?: boolean;
   groceryBasket?: boolean;
   jogging?: boolean;
+  lookAround?: number;
   embrace?: number;
   link?: number;
   dog?: boolean;
@@ -636,7 +637,7 @@ export class CharacterRenderer {
     }
 
     // ---- head: nods with each step, looks around when idle ----
-    let glance = Math.sin(pose.phase * 0.23 + own) * 0.4 * still;
+    let glance = Math.sin(pose.phase * 0.23 + own) * 0.4 * still + (pose.lookAround ?? 0);
     let nod = -lean * 0.6 + sw * sw * 0.015 * st;
     if (pose.water) { glance = .16 * sw; nod = pose.water === 'swim' ? -.70*st : -.1; }
     else if (riding) { glance = 0; nod = -0.3; }

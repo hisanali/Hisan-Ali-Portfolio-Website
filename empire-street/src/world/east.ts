@@ -1,3 +1,5 @@
+import {landscape} from './east-gardens';
+import {tree as canopy,floweringTree} from '../gfx/trees';
 import {eastRoads} from './east-roads';
 import {orchardLane} from './orchard-lane';
 import {drift} from '../gfx/understory';
@@ -12,12 +14,12 @@ import {signMesh} from '../gfx/labels';
 import type {AABB} from './nav';
 
 // One mipmapped surface avoids coplanar road slabs at bends and crossroads.
-export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
+export function eastDistrict(scene:THREE.Scene,boxes:AABB[],wetness:{value:number}){
   const canvas=document.createElement('canvas');
   canvas.width=2160;canvas.height=2400;
   const c=canvas.getContext('2d')!;
   c.scale(6,6); c.translate(-620,160);
-  c.fillStyle='#83aa68';c.fillRect(620,-160,360,400);
+  c.fillStyle='#799958';c.fillRect(620,-160,360,400);
 
   const circle=(x:number,z:number,r:number,color:string)=>{
     c.fillStyle=color;c.beginPath();c.arc(x,z,r,0,2*Math.PI);c.fill();
@@ -27,6 +29,15 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     const x=800+180*Math.sin(i*49.71),z=40+200*Math.cos(i*19.19);
     circle(x,z,.5+(i%43)*.11,i%3?'#60895136':'#afcd6c47');
   }
+  // Break up broad lawns with fine, deterministic grass variation.
+  const turf=c.getImageData(0,0,canvas.width,canvas.height);
+  let noise=117;
+  for(let i=0;i<turf.data.length;i+=4){
+    noise=(Math.imul(noise,1664525)+1013904223)>>>0;
+    const grain=(noise>>>28)-7;
+    for(let channel=0;channel<3;channel++)turf.data[i+channel]+=grain;
+  }
+  c.putImageData(turf,0,0);
   c.save();
   c.lineCap='round';
   for(const [width,color] of [[3.15,'#96a15e'],[2.48,'#b2a672'],[1.88,'#dabc86']] as const){
@@ -73,9 +84,15 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
   for(const [x,z] of islands)boxes.push({x0:x-2,x1:x+2,z0:z-2,z1:z+2});
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,400),new THREE.MeshLambertMaterial({map}));
-  ground.rotation.x=-Math.PI/2;ground.position.set(800,-.12,40);ground.receiveShadow=true;ground.renderOrder=-2;scene.add(ground,eastRoads());
+  ground.rotation.x=-Math.PI/2;ground.position.set(800,-.12,40);ground.receiveShadow=true;ground.renderOrder=-2;scene.add(ground,eastRoads(wetness));
   const b=new Builder(), lights=new NightBuilder();
   const solid=(x:number,z:number,w:number,d:number)=>boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
+  landscape(c,b,lights,solid);
+  // Soft ambient contact around foundations, independent of the sun angle.
+  for(const [x,z,w,d] of eastBlocks){
+    c.save();c.shadowColor='#16242e88';c.shadowBlur=13;
+    c.fillStyle='#73695c';c.fillRect(x-w/2,z-d/2,w,d);c.restore();
+  }
   function tree(x:number,z:number,h:number,fruit=false){
     b.cyl(.12,.22,h,0x765236,x,-.14,z,{seg:7});
     const yaw=Math.sin(x*3+z)*3;
@@ -86,7 +103,7 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
       const tint=fruit?[0x32613c,0x478037,0x659d41,0x86ae46,0x98bc57]:[0x27564a,0x386c48,0x579454,0x6b9b53,0x79ae62];
       b.sphere(i===4?1.16:1.02,tint[i],x+dx*r,cy,z+dz*r,{seg:6,rings:4,sy:.88,ry:a});
       // Smaller outer sprays break up the crown, leaving a gap under the boughs.
-      if(fruit||z===19.1)for(const d of [-1,1]){
+      if(fruit)for(const d of [-1,1]){
         const k=a+d*.58;
         b.sphere(.49,tint[Math.min(i+1,4)],x+dx*r+.77*Math.cos(k),cy+.31+d*.14,z+dz*r+.77*Math.sin(k),
           {seg:5,rings:3,sy:.78,ry:k});
@@ -171,7 +188,10 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     const z=19.1;
     b.box(1.55,.025,1.5,0x675647,x,-.125,z);
     for(let k=-3;k<=3;k++)b.box(.073,.03,1.3,0x374447,x+k*.19,-.099,z);
-    tree(x,z,2.75+.25*Math.sin(x));
+    b.push(x,-.12,z);
+    if(x%3===0)floweringTree(b,1.16,x);
+    else canopy(b,1.26+.12*Math.sin(x),x,'street');
+    b.pop();
     // Low planting stays in the verge, leaving both walking lanes clear.
     for(const side of [-1,1]){
       const px=x+side*1.36;
@@ -191,10 +211,57 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     b.box(.36,.14,1.16,0x2b3740,x,4.32,16.16);
     b.box(.29,.06,1.05,0xffefd0,x,4.27,16.16);
     b.box(.14,.135,2.41,0x354454,x,4.42,16.81);
+    b.box(.085,1.34,.09,0x354454,x,3.36,17.39,{rx:-.8});
+    b.cyl(.126,.126,.12,0xe6b05c,x,.34,17.88,{seg:8});
+    b.cyl(.095,.095,.16,0xe6b05c,x,3.37,17.88,{seg:8});
     lights.tube(x,4.26,16.16,.28,.09,1.08,0xffe4ae);
     lights.streetFixture(x,4.34,16.16,-1);
     lights.pool(x,16.16,6.15,0xffdeaa,{y:-.087,sx:1.13,strength:.23});
     solid(x,17.88,.28,.28);
+  }
+  // Mark the side streets at their mouths, leaving the sidewalk centre open.
+  for(const [i,cx] of [665,712,795,855].entries()){
+    const dye=[0x33785e,0xa44f35,0x316486,0x23716d][i];
+    const name=['CITRUS GROVE','ORCHARD LANE','SOLSTICE','MARINA'][i];
+    for(const side of [-1,1])for(const z of [21,49]){
+      const x=cx+side*8.4;
+      if(boxes.some(o=>x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5))continue;
+      const metal=0x354454;
+      b.cyl(.065,.11,4.72,metal,x,-.12,z,{seg:7});
+      b.cyl(.16,.2,.48,metal,x,-.12,z,{seg:7});
+      b.box(2.66,.13,.13,metal,x-side*1.22,4.47,z);
+      b.box(.09,1.46,.09,metal,x-side*.55,3.31,z,{rz:side*.84});
+      b.cyl(.135,.135,.11,0xe1aa58,x,.44,z,{seg:8});
+      b.box(1.13,.14,.36,metal,x-side*2,4.35,z);
+      b.box(.99,.06,.28,0xffefcf,x-side*2,4.3,z);
+      lights.tube(x-side*2,4.28,z,.97,.06,.28,0xffdd9b);
+      lights.streetFixture(x-side*2,4.25,z,1);
+      lights.pool(x-side*2,z,6,0xffdc9f,{y:-.087,sz:1.15,strength:.29});
+      solid(x,z,.32,.32);
+      if(side===(z===21?1:-1)){
+        const board=signMesh(name,'#22483f','#fff7dc',2.39,.49);
+        board.position.set(x-side*1.09,3.24,z);
+        board.rotation.y=z===21?Math.PI:0;
+        scene.add(board);
+      }else{
+        b.box(.98,.06,.08,metal,x-side*.43,3.84,z);
+        b.box(.75,1.26,.055,dye,x-side*.47,2.56,z);
+        b.box(.33,.33,.08,0xffce74,x-side*.47,3.04,z,{rz:Math.PI/4});
+        b.box(.76,.075,.063,0xffeed0,x-side*.47,2.63,z);
+      }
+    }
+  }
+  // Smaller lanterns along the orchard and the promenade.
+  for(const [x,z] of [[656,78],[656,96],[656,127],[703,78],[703,96],[786,78],[846,78],[846,96]]){
+    if(boxes.some(o=>x>o.x0-.4&&x<o.x1+.4&&z>o.z0-.4&&z<o.z1+.4))continue;
+    const iron=0x303c47;
+    b.cyl(.057,.11,3.3,iron,x,-.12,z,{seg:8});
+    b.cyl(.18,.23,.39,iron,x,-.12,z,{seg:8});
+    b.cyl(.24,.14,.55,0xffdfa6,x,3.12,z,{seg:6});
+    b.cyl(.06,.36,.26,iron,x,3.67,z,{seg:6});
+    lights.halo(x,3.36,z,.84,0xffc675,.81);
+    lights.pool(x, z,4.7,0xffd297,{y:-.087,strength:.34});
+    solid(x,z,.36,.36);
   }
   scene.add(evening.mesh(nightLens,false));
   for(let j=0;j<4;j++)for(let i=0;i<4;i++)tree(678+i*6,128+j*9,1.9+.36*Math.sin(i+j),true);
@@ -231,13 +298,6 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
       tree(811+i,-46-d*.5-5,2.8);
       drift(b,811+i,-.12,-46-d*.5-5,1.34,'garden');
     }
-  }
-  for(const x of [665,712,795,855])for(const z of [21,46,77,96,127,156]){
-    if(x===795&&z>77||x===712&&z>=127||x===855&&z>=127)continue;
-    b.cyl(.06,.12,3.8,0x39494a,x-6,-.12,z,{seg:8});
-    b.box(.44,.62,.44,0xffe3ad,x-6,3.6,z);
-    b.cyl(.06,.44,.28,0x37484d,x-6,4.22,z,{seg:6});
-    lights.halo(x-6,3.85,z,.85,0xffcc85,.9);
   }
   for(const [x,z,name] of [[632,1,'EAST BAY'],[652,16,'SOLSTICE  ↓'],[676,1,'WILLOW LAKE'],[699,103,'CITRUS GROVE']] as const){
     const sign=signMesh(name,'#18554f','#fff2cc',5,.98);
