@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Over Oman | Fly the Real Country in 3D</title>
+  <meta name="description" content="Fly a jet over the real Oman in your browser: the Musandam fjords, Jebel Shams, Muscat, the Sharqiyah Sands and Salalah, built from real elevation and satellite data.">
+  <link rel="canonical" href="https://hisanali.com/over-oman/">
+  <meta name="theme-color" content="#0a1018">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hisanali.com/over-oman/">
+  <meta property="og:title" content="Over Oman | Fly the Real Country in 3D">
+  <meta property="og:description" content="Fly a jet over the real Oman in your browser: the Musandam fjords, Jebel Shams, Muscat, the Sharqiyah Sands and Salalah, built from real elevation and satellite data.">
+  <meta property="og:image" content="https://hisanali.com/games/thumbs/over-oman.webp">
+  <meta property="og:site_name" content="Hisan Ali - Digital Marketing Expert">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.png">
+  <link rel="modulepreload" href="/evermile/vendor/three.module.js">
+  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=1">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Over Oman","url":"https://hisanali.com/over-oman/","description":"Fly a jet over the real Oman in your browser: the Musandam fjords, Jebel Shams, Muscat, the Sharqiyah Sands and Salalah, built from real elevation and satellite data.","genre":["Flying","Exploration"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/over-oman.webp"}</script>
+<script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/over-oman/","t":"Over Oman","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
+<body data-mode="boot"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Over Oman: a flight over the real country"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="veil" aria-hidden="true"></div>
+
+<div id="loading" role="status">
+  <p class="ld-ar" lang="ar" dir="rtl">فوق عُمان</p>
+  <p class="ld-mark">Over Oman</p>
+  <div class="ld-bar"><i id="ld-fill"></i></div>
+  <p id="ld-msg">Unrolling the map</p>
+</div>
+
+<header class="top">
+  <a class="back" href="/games/" aria-label="Back to the Game Center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Game Center</span></a>
+  <button class="clock" id="btn-time" type="button" aria-label="Change the time of day" title="Time of day (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><b id="clock-time">--:--</b><span id="clock-phase"></span></button>
+  <div class="top-actions">
+    <button id="btn-map" type="button" aria-label="Open the map" title="Map (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/></svg></button>
+    <button id="btn-cam" type="button" aria-label="Change the camera" title="Camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+    <button id="btn-photo" type="button" aria-label="Save a photo" title="Save a photo (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15l4.5-4 4 3.5 3-2.5 5.5 4.5"/><circle cx="15.5" cy="9.5" r="1.3"/></svg></button>
+    <button id="btn-sound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="wave" d="M16 9c1.3 1.6 1.3 4.4 0 6M18.5 6.5c2.8 3 2.8 8 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+    <button id="btn-full" type="button" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="btn-menu" class="wide" type="button" title="Menu (Esc)">Menu</button>
+  </div>
+</header>
+
+<div class="hud" id="hud" aria-hidden="true">
+  <div class="compass"><canvas id="compass" width="720" height="88"></canvas><p id="whereabouts"></p></div>
+  <div class="gauges">
+    <div><small>Speed</small><b id="g-speed">0</b><i>km/h</i></div>
+    <div><small>Altitude</small><b id="g-alt">0</b><i>m</i></div>
+    <div><small>Above ground</small><b id="g-agl">0</b><i>m</i></div>
+  </div>
+  <div class="throttle" id="throttle" aria-hidden="true"><span>Power</span><div class="rail"><i id="thr-fill"></i><em id="thr-knob"></em></div></div>
+  <button class="mini" id="mini" type="button" aria-label="Open the map" tabindex="-1"><canvas id="minimap" width="360" height="360"></canvas></button>
+  <p class="warn" id="warn">Pull up</p>
+</div>
+
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<aside class="caption" id="caption" hidden>
+  <div class="cap-head"><h2 id="cap-name"></h2><span id="cap-ar" lang="ar" dir="rtl"></span></div>
+  <p id="cap-note"></p>
+</aside>
+<div class="tourbar" id="tourbar" hidden>
+  <div><small>Guided flight</small><b id="tour-name"></b></div>
+  <div class="tour-rail"><i id="tour-fill"></i></div>
+  <button id="tour-take" type="button">Take the controls</button>
+</div>
+
+<section class="title" id="title" hidden>
+  <div class="title-in">
+    <p class="eyebrow">The real country, from the air</p>
+    <h1>Over Oman <span lang="ar" dir="rtl">فوق عُمان</span></h1>
+    <p class="lede">Every ridge, wadi and inlet here is where it really is. The land is built from real elevation and satellite data, and the sun sits where it does in Muscat today.</p>
+    <div class="title-actions">
+      <button class="primary" id="go-fly" type="button"><span>Take the controls</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="ghost" id="go-flights" type="button">Guided flights</button>
+      <button class="ghost" id="go-map" type="button">Choose a place</button>
+    </div>
+    <p class="fine" id="title-keys"></p>
+  </div>
+</section>
+
+<section class="sheet" id="flights" hidden aria-label="Guided flights">
+  <div class="sheet-in">
+    <header><h2>Guided flights</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <p class="sheet-lede">Sit back while the aircraft flies itself. Take the controls whenever you like.</p>
+    <div class="flight-list" id="flight-list"></div>
+  </div>
+</section>
+
+<section class="sheet wide" id="map-panel" hidden aria-label="Map of Oman">
+  <div class="sheet-in">
+    <header><h2>Choose a place</h2><span class="logged" id="logged"></span><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="map-wrap">
+      <div class="map" id="map"><img id="map-img" alt="Satellite map of Oman" decoding="async"><svg id="map-border" aria-hidden="true"></svg><div id="map-pins"></div><i id="map-me" aria-hidden="true"></i></div>
+      <div class="map-side">
+        <div class="place-card" id="place-card">
+          <p class="eyebrow" id="pc-kind">Pick a pin</p>
+          <h3 id="pc-name">Where to?</h3>
+          <p class="pc-ar" id="pc-ar" lang="ar" dir="rtl"></p>
+          <p id="pc-note">Each pin is a real place. Fly close to one and it goes into your logbook.</p>
+          <button class="primary" id="pc-go" type="button" hidden><span>Fly here</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <ul class="place-list" id="place-list"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet narrow" id="time-panel" hidden aria-label="Time of day">
+  <div class="sheet-in">
+    <header><h2>Time of day</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <p class="sheet-lede" id="time-lede"></p>
+    <div class="time-read"><b id="time-big">--:--</b><span id="time-phase"></span></div>
+    <input id="time-range" type="range" min="0" max="1439" step="1" aria-label="Time in Muscat">
+    <div class="time-marks"><span id="tm-rise"></span><span id="tm-noon"></span><span id="tm-set"></span></div>
+    <div class="chips" id="time-chips"></div>
+  </div>
+</section>
+
+<section class="sheet narrow" id="menu" hidden aria-label="Menu">
+  <div class="sheet-in">
+    <header><h2>Over Oman</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="menu-actions">
+      <button class="primary" type="button" data-close><span>Back to the flight</span></button>
+      <button class="ghost" type="button" id="menu-flights">Guided flights</button>
+      <button class="ghost" type="button" id="menu-map">Choose a place</button>
+    </div>
+    <div class="settings">
+      <label><span>Up arrow climbs<small>Off is how a real stick works: pull back to climb.</small></span><input type="checkbox" id="set-invert"></label>
+      <label><span>Help near the ground<small>Eases the nose up before you reach a ridge.</small></span><input type="checkbox" id="set-assist" checked></label>
+      <label><span>Place names<small>Show names over the land.</small></span><input type="checkbox" id="set-labels" checked></label>
+      <label><span>Sharper picture<small>Looks better; needs a strong graphics card.</small></span><input type="checkbox" id="set-sharp"></label>
+    </div>
+    <div class="keys" id="keys"></div>
+    <details class="credits">
+      <summary>Where the data comes from</summary>
+      <p>Elevation: Terrain Tiles on AWS Open Data, built by Mapzen from SRTM, GMTED and ETOPO1 (public domain; SRTM courtesy of the U.S. Geological Survey).</p>
+      <p>Imagery: ESA WorldCover 2021 Sentinel-2 annual composite. © ESA WorldCover project. Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. Licensed CC BY 4.0. Colours have been adjusted and open water repainted.</p>
+      <p>Border on the map: Natural Earth (public domain). Shown for orientation only.</p>
+      <p>The land is at true scale. It is a picture of the country, not a chart: do not use it to navigate.</p>
+    </details>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+<script type="module" src="src/main.js?v=1"></script>
+</body>
+</html>

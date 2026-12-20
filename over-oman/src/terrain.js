@@ -1,0 +1,645 @@
+// Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
+// vertices are lifted by the tile's elevation texture. Land and sea share one surface.
+
+import * as THREE from '/evermile/vendor/three.module.js';
+import { tileOrigin, worldToTile } from './geo.js?v=1';
+import { SKY_GLSL } from './atmosphere.js?v=1';
+
+const TEX = 259;              // elevation samples per tile side, with a one-sample border
+const ROOT_Z = 7;
+const TOWNS = 32;              // lit places the ground shader can hold
+const DETAIL_PERIOD = 4096;   // metres; every tiling detail scale divides this
+
+const VERT = /* glsl */`
+uniform highp usampler2D uHeight;
+uniform sampler2D uShade;
+uniform vec4 uUv, uSUv;
+uniform float uSize, uSkirt, uExag;
+uniform vec2 uOriginMod;
+varying vec2 vF;
+varying vec2 vS;
+varying vec2 vW;
+varying vec3 vRel;
+
+// Elevation between samples follows a smooth curve through them, not straight lines, so ridges
+// and shores do not show the grid they were measured on.
+float H(ivec2 p) { return float(texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${TEX - 1})), 0).r); }
+vec4 curve(float t) {
+  float t2 = t * t, t3 = t2 * t;
+  return vec4(-0.5 * t3 + t2 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1.0, -1.5 * t3 + 2.0 * t2 + 0.5 * t, 0.5 * t3 - 0.5 * t2);
+}
+float heightAt(vec2 f) {
+  vec2 t = clamp(f, 0.0, 1.0) * 256.0 + 1.0;
+  ivec2 i = ivec2(floor(t));
+  vec2 w = t - vec2(i);
+  vec4 wx = curve(w.x), wy = curve(w.y);
+  float r = 0.0;
+  for (int b = 0; b < 4; b++) {
+    ivec2 p = i + ivec2(0, b - 1);
+    r += wy[b] * (wx.x * H(p + ivec2(-1, 0)) + wx.y * H(p) + wx.z * H(p + ivec2(1, 0)) + wx.w * H(p + ivec2(2, 0)));
+  }
+  // The land meets the sea exactly where the picture says the shore is.
+  float wet = textureLod(uShade, (t + 0.5) / ${TEX.toFixed(1)}, 0.0).b;
+  return max(r, 0.0) * 0.5 * (1.0 - smoothstep(0.16, 0.5, wet));
+}
+
+void main() {
+  vF = uUv.xy + position.xz * uUv.zw;
+  vS = uSUv.xy + position.xz * uSUv.zw;
+  vW = uOriginMod + position.xz * uSize;
+  float h = heightAt(vF) * uExag - step(position.y, -0.5) * uSkirt;
+  vec4 mv = modelViewMatrix * vec4(position.x * uSize, h, position.z * uSize, 1.0);
+  vRel = transpose(mat3(viewMatrix)) * mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const FRAG = /* glsl */`
+precision highp float;
+${SKY_GLSL}
+uniform sampler2D uShade, uColor, uSky, uDetail, uWaves, uShadow;
+uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor;
+uniform float uExag, uTime, uCamY, uHaze, uHasColor, uShadowAmt, uLights;
+uniform vec3 uMoon;
+uniform vec4 uTowns[TOWNS];
+varying vec2 vF;
+varying vec2 vS;
+varying vec2 vW;
+varying vec3 vRel;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+// Air between the eye and a point: thickness of a layer that thins with height.
+float airPath(float h0, float h1, float dist, float H) {
+  float dh = (h1 - h0) / H;
+  float a = exp(-max(h0, 0.0) / H);
+  return dist * (abs(dh) < 0.01 ? a : a * (1.0 - exp(-dh)) / dh);
+}
+
+void main() {
+  float dist = length(vRel);
+  vec3 dir = vRel / dist;
+  vec2 f = clamp(vF, 0.0, 1.0);
+  vec4 sh = texture2D(uShade, (f * 256.0 + 1.5) / ${TEX.toFixed(1)});
+  vec2 e = sh.rg * 2.0 - 1.0;
+  vec2 slope = sign(e) * e * e * 4.0 * uExag;
+  float edge = fwidth(sh.b) * 0.75 + 0.015;
+  float water = smoothstep(0.5 - edge, 0.5 + edge, sh.b);
+
+  vec2 cf = clamp(f, 0.001, 0.999);
+  vec3 albedo = texture2D(uColor, cf).rgb;
+  // Unsharp mask against a blurrier level of the same picture brings the fine ground pattern forward.
+  albedo = max(albedo + (albedo - texture2D(uColor, cf, 2.2).rgb) * 0.85, 0.0);
+  albedo = mix(vec3(0.006, 0.030, 0.070), albedo, uHasColor);
+  // Lift the picture's contrast and colour a little: it is a year's average and reads flat.
+  albedo = pow(albedo, vec3(1.22)) * 1.08;
+  albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, 1.28), 0.0);
+
+  // Up close the satellite picture runs out of pixels; broken rock at three scales carries on from it.
+  // The layers are turned by whole-number rotations so they still tile across tile edges.
+  float near0 = 1.0 - smoothstep(150.0, 2400.0, dist);
+  float near = 1.0 - smoothstep(900.0, 13000.0, dist);
+  float mid = 1.0 - smoothstep(7000.0, 38000.0, dist);
+  vec4 d0 = texture2D(uDetail, vW / 32.0);
+  vec4 d1 = texture2D(uDetail, mat2(3.0, 4.0, -4.0, 3.0) * vW / 1024.0 + 0.19);
+  vec4 d2 = texture2D(uDetail, mat2(1.0, 2.0, -2.0, 1.0) * vW / 4096.0 + 0.37);
+  float steep = length(slope);
+  // Sand is smooth where rock is broken; it gives itself away by its colour.
+  float sand = smoothstep(1.9, 2.7, albedo.r / max(albedo.b, 0.02));
+  float rough = clamp(steep * 2.2, 0.2, 1.0) * (1.0 - 0.85 * sand);
+  vec2 relief = (d0.gb - 0.5) * 1.6 * near0 + (d1.gb - 0.5) * 2.2 * near + (d2.gb - 0.5) * 1.15 * mid;
+  float grain = (d0.r - 0.5) * 0.4 * near0 + (d1.r - 0.5) * 0.55 * near + (d2.r - 0.5) * 0.35 * mid;
+  // The Hajar is bedded limestone: steep faces break into level bands of harder and softer rock.
+  float h1 = uCamY + vRel.y;
+  float cliff = smoothstep(0.5, 1.15, steep) * (1.0 - smoothstep(9000.0, 40000.0, dist)) * (1.0 - sand) * smoothstep(0.42, 0.6, d2.r + (d1.r - 0.5) * 0.3);
+  vec2 bedUv = vec2((vW.x * 3.0 + vW.y * 2.0) / 4096.0, h1 / 110.0 + (d2.r - 0.5) * 0.08);
+  float bed = (texture2D(uDetail, bedUv).r - 0.5) * 0.9 * cliff;
+
+  // ---- land ----
+  float lit = mix(1.0, texture2D(uShadow, (clamp(vS, 0.0, 1.0) * 256.0 + 1.5) / ${TEX.toFixed(1)}).r, uShadowAmt);
+  vec2 ls = slope * (1.0 + bed * 1.6) + relief * rough;
+  vec3 n = normalize(vec3(-ls.x, 1.0, -ls.y));
+  float ndl = max(dot(n, uSun), 0.0) * lit;
+  vec3 landAlbedo = albedo * (1.0 + (grain * 0.55 + bed * 0.5) * (0.35 + 0.65 * rough));
+  vec3 land = landAlbedo * (uSunColor * ndl + uSkyColor * (0.55 + 0.45 * n.y) + uGroundColor * (1.0 - n.y)
+    + uMoon * (0.35 + 0.65 * max(dot(n, vec3(-0.42, 0.66, 0.62)), 0.0)));
+  // After dark the towns light up: one lamp to a block, thick at the centre and thinning outward.
+  if (uLights > 0.01) {
+    float town = 0.0;
+    for (int i = 0; i < TOWNS; i++) { vec2 q = (vRel.xz - uTowns[i].xy) / uTowns[i].z; town += uTowns[i].w * exp(-dot(q, q)); }
+    // Streets and districts: lit ground follows a net of lines with dark blocks between.
+    float street = smoothstep(0.52, 0.7, d2.r) * 0.75 + smoothstep(0.5, 0.68, texture2D(uDetail, mat2(2.0, 3.0, -3.0, 2.0) * vW / 4096.0 + 0.61).r) * 0.5;
+    town *= (0.12 + street) * (1.0 - smoothstep(0.22, 0.5, steep)) * (1.0 - water);
+    if (town > 0.004) {
+      float share = clamp(town, 0.0, 0.8);
+      vec2 g = vW / 64.0, cell = floor(g), in0 = g - cell;
+      float r1 = hash(cell), r2 = hash(cell + 31.7), r3 = hash(cell + 77.1);
+      float px = length(fwidth(vW)) / 64.0;
+      float lamp = step(1.0 - share * 0.55, r1) * (1.0 - smoothstep(0.0, max(0.09, px * 1.5), length(in0 - vec2(r2, r3) * 0.7 - 0.15)));
+      float glow = mix(lamp, share * 0.018, smoothstep(0.12, 0.6, px)) + share * 0.003;
+      land += mix(vec3(1.0, 0.62, 0.26), vec3(0.9, 0.86, 0.72), step(0.82, r3)) * glow * uLights * 0.6;
+    }
+  }
+
+  // ---- sea ----
+  vec3 col = land;
+  if (water > 0.001) {
+    float calm = smoothstep(1500.0, 60000.0, dist);
+    vec2 wv = texture2D(uWaves, mat2(3.0, 4.0, -4.0, 3.0) * vW / 1024.0 + vec2(0.013, 0.008) * uTime).gb
+            + texture2D(uWaves, mat2(5.0, -12.0, 12.0, 5.0) * vW / 4096.0 - vec2(0.006, 0.009) * uTime).gb
+            + texture2D(uWaves, mat2(8.0, 15.0, -15.0, 8.0) * vW / 1024.0 + vec2(-0.021, 0.017) * uTime).gb * 0.7 - 1.35;
+    float chop = mix(0.15, 0.035, calm);
+    vec3 wn = normalize(vec3(wv.x * chop, 1.0, wv.y * chop));
+    vec3 v = -dir;
+    vec3 r = reflect(dir, wn);
+    r.y = abs(r.y) + 0.02;
+    r = normalize(r);
+    float fres = 0.02 + 0.98 * pow(1.0 - max(dot(v, wn), 0.0), 5.0);
+    vec3 sky = texture2D(uSky, skyUv(r)).rgb;
+    vec3 body = albedo * (uSunColor * max(uSun.y, 0.0) * 0.85 * lit + uSkyColor);
+    float gl = max(dot(r, uSun), 0.0);
+    vec3 glint = uSunColor * lit * (pow(gl, mix(900.0, 90.0, calm)) * mix(7.0, 1.4, calm) + pow(gl, 28.0) * 0.1);
+    vec3 sea = mix(body, sky, fres) + glint;
+    // A thin run of surf along the shore.
+    float surf = smoothstep(0.5, 0.56, sh.b) * (1.0 - smoothstep(0.56, 0.7, sh.b)) * (0.35 + 0.65 * texture2D(uWaves, vW / 256.0 + uTime * 0.01).r) * near;
+    sea = mix(sea, vec3(0.85) * (uSunColor * max(uSun.y, 0.0) * lit + uSkyColor), surf * 0.42);
+    col = mix(land, sea, water);
+  }
+
+  // ---- air ----
+  float pathM = airPath(uCamY, h1, dist, 1300.0);
+  float pathR = airPath(uCamY, h1, dist, 8000.0);
+  vec3 trans = exp(-(BETA_R * pathR + vec3(BETA_M * 1.1 * uHaze) * pathM));
+  vec3 hdir = normalize(vec3(dir.x, max(dir.y, 0.0) + 0.012, dir.z));
+  vec3 air = texture2D(uSky, skyUv(hdir)).rgb;
+  col = col * trans + air * (1.0 - trans);
+
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+function makeGrid(n) {
+  // (n+1)^2 surface vertices, then a skirt ring that hangs below the edge to hide seams.
+  const side = n + 1, pos = [], idx = [];
+  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) pos.push(i / n, 0, j / n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = j * side + i, b = a + 1, c = a + side, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const ring = [];
+  for (let i = 0; i < n; i++) ring.push([i, 0]);
+  for (let j = 0; j < n; j++) ring.push([n, j]);
+  for (let i = n; i > 0; i--) ring.push([i, n]);
+  for (let j = n; j > 0; j--) ring.push([0, j]);
+  const base = pos.length / 3;
+  for (const [i, j] of ring) pos.push(i / n, -1, j / n);
+  for (let k = 0; k < ring.length; k++) {
+    const k1 = (k + 1) % ring.length;
+    const a = ring[k][1] * side + ring[k][0], b = ring[k1][1] * side + ring[k1][0];
+    const c = base + k, d = base + k1;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+// Tiling noise for close-range grain: r = value, g/b = its gradient.
+function noiseTexture(size, octaves, seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const h = new Float32Array(size * size);
+  for (let o = 0; o < octaves.length; o++) {
+    const cells = octaves[o][0], amp = octaves[o][1];
+    const g = new Float32Array(cells * cells);
+    for (let i = 0; i < g.length; i++) g[i] = rnd();
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const fx = x / size * cells, fy = y / size * cells, ix = Math.floor(fx), iy = Math.floor(fy);
+      let tx = fx - ix, ty = fy - iy;
+      tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      const a = g[(iy % cells) * cells + ix % cells], b = g[(iy % cells) * cells + (ix + 1) % cells];
+      const c = g[((iy + 1) % cells) * cells + ix % cells], d = g[((iy + 1) % cells) * cells + (ix + 1) % cells];
+      h[y * size + x] += ((a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty - 0.5) * amp;
+    }
+  }
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x;
+    const dx = h[y * size + (x + 1) % size] - h[y * size + (x + size - 1) % size];
+    const dy = h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x];
+    data[i * 4] = Math.max(0, Math.min(255, 127.5 + h[i] * 255));
+    data[i * 4 + 1] = Math.max(0, Math.min(255, 127.5 + dx * 900));
+    data[i * 4 + 2] = Math.max(0, Math.min(255, 127.5 + dy * 900));
+    data[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+
+// Tiling broken-rock relief: ridged noise, each octave gated by the one before so ridges
+// carry fine detail and hollows stay smooth. r = height, g/b = its gradient.
+function rockTexture(size, seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const lattice = (cells) => {
+    const g = new Float32Array(cells * cells);
+    for (let i = 0; i < g.length; i++) g[i] = rnd();
+    return (u, v) => {
+      const fx = (u - Math.floor(u)) * cells, fy = (v - Math.floor(v)) * cells, ix = Math.floor(fx), iy = Math.floor(fy);
+      let tx = fx - ix, ty = fy - iy;
+      tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      const x1 = (ix + 1) % cells, y1 = (iy + 1) % cells;
+      return (g[iy * cells + ix] * (1 - tx) + g[iy * cells + x1] * tx) * (1 - ty) + (g[y1 * cells + ix] * (1 - tx) + g[y1 * cells + x1] * tx) * ty;
+    };
+  };
+  const wx = lattice(3), wy = lattice(3), oct = [4, 8, 16, 32, 64, 128].map(lattice);
+  const h = new Float32Array(size * size);
+  let mean = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u0 = x / size, v0 = y / size;
+    const u = u0 + (wx(u0, v0) - 0.5) * 0.16, v = v0 + (wy(u0, v0) - 0.5) * 0.16;
+    let sum = 0, amp = 0.5, gate = 1;
+    for (let o = 0; o < oct.length; o++) {
+      let r = 1 - Math.abs(2 * oct[o](u, v) - 1);
+      r *= r;
+      sum += r * amp * gate;
+      gate = Math.min(1, r * 1.7 + 0.2);
+      amp *= 0.56;
+    }
+    h[y * size + x] = sum; mean += sum;
+  }
+  mean /= size * size;
+  const gx = new Float32Array(size * size), gy = new Float32Array(size * size);
+  let mag = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x;
+    gx[i] = h[y * size + (x + 1) % size] - h[y * size + (x + size - 1) % size];
+    gy[i] = h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x];
+    mag += gx[i] * gx[i] + gy[i] * gy[i];
+  }
+  const k = 0.17 / Math.sqrt(mag / (size * size));      // typical gradient lands at a sixth of the range
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    data[i * 4] = Math.max(0, Math.min(255, 127.5 + (h[i] - mean) * 300));
+    data[i * 4 + 1] = Math.max(0, Math.min(255, 127.5 + gx[i] * k * 255));
+    data[i * 4 + 2] = Math.max(0, Math.min(255, 127.5 + gy[i] * k * 255));
+    data[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+
+export class Terrain {
+  constructor(renderer, atmosphere, opts = {}) {
+    this.renderer = renderer;
+    this.atmosphere = atmosphere;
+    this.base = opts.base || 'data/v1/';
+    this.exag = opts.exaggeration || 1;
+    this.grid = opts.grid || 32;
+    this.split = opts.split || 2.4;         // a tile splits once the eye is this many widths away
+    this.maxTiles = opts.maxTiles || 260;
+    this.group = new THREE.Group();
+    this.group.matrixAutoUpdate = false;
+    this.far = new THREE.Group();
+    this.far.matrixAutoUpdate = false;
+    this.group.add(this.far);
+    this.geometry = makeGrid(this.grid);
+    this.tiles = new Map();
+    this.nodes = new Map();
+    this.meshes = new Map();
+    this.pool = [];
+    this.queue = [];
+    this.loading = 0;
+    this.frame = 0;
+    this.frustum = new THREE.Frustum();
+    this.box = new THREE.Box3();
+    this.m4 = new THREE.Matrix4();
+    this.org = { x: 0, z: 0, size: 0 };
+    this.stats = { drawn: 0, loaded: 0, pending: 0 };
+    this.workers = [];
+    this.jobs = new Map();
+    this.jobId = 0;
+    const count = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
+    for (let i = 0; i < count; i++) {
+      const w = new Worker(new URL('./tile-worker.js?v=1', import.meta.url));
+      w.onmessage = (e) => { const job = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data); };
+      this.workers.push(w);
+    }
+    const sea = new THREE.DataTexture(new Uint8Array([20, 49, 74, 255]), 1, 1, THREE.RGBAFormat);
+    sea.colorSpace = THREE.SRGBColorSpace; sea.needsUpdate = true;
+    this.seaTexture = sea;
+    this.white = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat);
+    this.white.needsUpdate = true;
+    this.shadowSun = new THREE.Vector3(0, 1, 0);    // the sun the newest shadows were cast for
+    this.shadowStamp = 0;
+    this.shadowBusy = 0;
+    this.clock = performance.now();
+    this.shared = {
+      uSky: { value: atmosphere.texture },
+      uDetail: { value: rockTexture(512, 7) },
+      uWaves: { value: noiseTexture(256, [[4, 0.35], [8, 0.3], [16, 0.25], [32, 0.16], [64, 0.1]], 91) },
+      uSun: { value: atmosphere.sun }, uSunColor: { value: new THREE.Color() }, uSkyColor: { value: new THREE.Color() },
+      uGroundColor: { value: new THREE.Color() }, uExag: { value: this.exag }, uTime: { value: 0 }, uCamY: { value: 0 },
+      uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
+      uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
+    };
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS } });
+    this.towns = [];
+  }
+
+  async init() {
+    const m = await (await fetch(this.base + 'manifest.json')).json();
+    this.manifest = m;
+    for (const z of Object.keys(m.nodes)) {
+      const set = new Map();
+      for (const [x, y, c] of m.nodes[z]) set.set(x * 65536 + y, c);
+      this.nodes.set(+z, set);
+    }
+    this.roots = m.nodes[ROOT_Z].map(([x, y]) => [x, y]);
+    this._farSea();
+    // The whole country at its coarsest is always in memory, so there is never a hole to fly into.
+    await Promise.all(this.roots.map(([x, y]) => this._load(this._tile(ROOT_Z, x, y))));
+  }
+
+  // Open sea carried far past the mapped area, a little below the real surface so it never shows through.
+  _farSea() {
+    const heights = new Uint16Array(TEX * TEX), shade = new Uint8Array(TEX * TEX * 4);
+    for (let i = 0; i < TEX * TEX; i++) { shade[i * 4] = shade[i * 4 + 1] = 128; shade[i * 4 + 2] = shade[i * 4 + 3] = 255; }
+    const hTex = new THREE.DataTexture(heights, TEX, TEX, THREE.RedIntegerFormat, THREE.UnsignedShortType);
+    hTex.internalFormat = 'R16UI'; hTex.unpackAlignment = 1; hTex.minFilter = hTex.magFilter = THREE.NearestFilter; hTex.needsUpdate = true;
+    const sTex = new THREE.DataTexture(shade, TEX, TEX, THREE.RGBAFormat); sTex.minFilter = sTex.magFilter = THREE.LinearFilter; sTex.needsUpdate = true;
+    const xs = this.roots.map(r => r[0]), ys = this.roots.map(r => r[1]);
+    const x0 = Math.floor(Math.min(...xs) / 4) - 1, x1 = Math.floor(Math.max(...xs) / 4) + 1;
+    const y0 = Math.floor(Math.min(...ys) / 4) - 1, y1 = Math.floor(Math.max(...ys) / 4) + 1;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const o = tileOrigin(5, x, y, {});
+      const mat = this.material.clone();
+      mat.uniforms = Object.assign({
+        uHeight: { value: hTex }, uShade: { value: sTex }, uColor: { value: this.seaTexture }, uHasColor: { value: 0 },
+        uUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uSize: { value: o.size }, uSkirt: { value: 0 },
+        uShadow: { value: this.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 },
+        uOriginMod: { value: new THREE.Vector2(((o.x % DETAIL_PERIOD) + DETAIL_PERIOD) % DETAIL_PERIOD, ((o.z % DETAIL_PERIOD) + DETAIL_PERIOD) % DETAIL_PERIOD) },
+      }, this.shared);
+      const mesh = new THREE.Mesh(this.geometry, mat);
+      mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = -10;
+      mesh.position.set(o.x, -12, o.z); mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix);
+      this.far.add(mesh);
+    }
+  }
+
+  has(z, x, y) { const s = this.nodes.get(z); return s ? s.get(x * 65536 + y) : undefined; }
+
+  _tile(z, x, y) {
+    const key = z + '/' + x + '/' + y;
+    let t = this.tiles.get(key);
+    if (!t) {
+      t = { z, x, y, key, state: 'new', used: 0, colour: this.has(z, x, y) === 1, min: 0, max: 0, water: 1 };
+      this.tiles.set(key, t);
+    }
+    return t;
+  }
+
+  _load(t) {
+    if (t.promise) return t.promise;
+    t.state = 'loading';
+    this.loading++;
+    const o = tileOrigin(t.z, t.x, t.y, {});
+    const id = ++this.jobId;
+    const heights = new Promise((resolve, reject) => {
+      this.jobs.set(id, { resolve, reject });
+      this.workers[id % this.workers.length].postMessage({ id, url: new URL(`${this.base}h/${t.key}.webp`, location.href).href, spacing: o.size / 256 });
+    });
+    const colour = t.colour
+      ? fetch(`${this.base}c/${t.key}.webp`).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
+        .then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).catch(() => null)
+      : Promise.resolve(null);
+    t.promise = Promise.all([heights, colour]).then(([h, bmp]) => {
+      t.heights = h.heights; t.min = h.min; t.max = h.max; t.water = h.water;
+      t.hTex = new THREE.DataTexture(h.heights, TEX, TEX, THREE.RedIntegerFormat, THREE.UnsignedShortType);
+      t.hTex.internalFormat = 'R16UI'; t.hTex.unpackAlignment = 1;
+      t.hTex.minFilter = t.hTex.magFilter = THREE.NearestFilter; t.hTex.generateMipmaps = false; t.hTex.needsUpdate = true;
+      t.sTex = new THREE.DataTexture(h.shade, TEX, TEX, THREE.RGBAFormat);
+      t.sTex.minFilter = THREE.LinearMipmapLinearFilter; t.sTex.magFilter = THREE.LinearFilter; t.sTex.generateMipmaps = true; t.sTex.needsUpdate = true;
+      if (bmp) {
+        t.cTex = new THREE.Texture(bmp);
+        t.cTex.colorSpace = THREE.SRGBColorSpace; t.cTex.flipY = false;
+        t.cTex.minFilter = THREE.LinearMipmapLinearFilter; t.cTex.magFilter = THREE.LinearFilter; t.cTex.generateMipmaps = true;
+        t.cTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+        t.cTex.needsUpdate = true;
+      }
+      t.state = 'ready';
+    }).catch((err) => { t.state = 'failed'; t.error = err; }).finally(() => { this.loading--; });
+    return t.promise;
+  }
+
+  // Places that light up after dark: [{ x, z, r (metres), w (0..1) }].
+  setTowns(list) { this.towns = list.map(t => Object.assign({ d: 0 }, t)); }
+
+  // Cast shadows for a tile, for the sun as it stands now. The work happens in a worker, which is
+  // handed the tile's elevations and those of its ancestors so rays can leave the tile.
+  _shadow(t) {
+    const sun = this.shadowSun.clone(), flat = Math.hypot(sun.x, sun.z) || 1e-6, stamp = this.shadowStamp, levels = [];
+    for (let z = t.z, x = t.x, y = t.y; z >= ROOT_Z; z--, x >>= 1, y >>= 1) {
+      const a = z === t.z ? t : this.tiles.get(z + '/' + x + '/' + y);
+      if (a && a.heights) levels.push({ heights: a.heights, z, x, y, max: a.max, spacing: tileOrigin(z, x, y, {}).size / 256 });
+    }
+    t.shBusy = true; this.shadowBusy++;
+    const id = ++this.jobId;
+    new Promise((resolve, reject) => {
+      this.jobs.set(id, { resolve, reject });
+      this.workers[id % this.workers.length].postMessage({ type: 'shadow', id, levels, ux: sun.x / flat, uz: sun.z / flat, tanE: Math.max(sun.y, 0) / flat / this.exag });
+    }).then((r) => {
+      if (this.tiles.get(t.key) !== t) return;
+      if (!t.shTex) {
+        t.shTex = new THREE.DataTexture(r.shadow, TEX, TEX, THREE.RedFormat);
+        t.shTex.unpackAlignment = 1; t.shTex.minFilter = t.shTex.magFilter = THREE.LinearFilter; t.shTex.generateMipmaps = false;
+        t.shSun = new THREE.Vector3();
+      } else t.shTex.image = { data: r.shadow, width: TEX, height: TEX };
+      t.shTex.needsUpdate = true;
+      t.shStamp = stamp; t.shSun.copy(sun);
+    }).catch(() => {}).finally(() => { t.shBusy = false; this.shadowBusy--; });
+  }
+
+  // Ground height in world metres (already exaggerated) under a point, from the finest tile in memory.
+  heightAt(wx, wz) {
+    for (let z = this.manifest.zmax; z >= ROOT_Z; z--) {
+      const [fx, fy] = worldToTile(wx, wz, z);
+      const x = Math.floor(fx), y = Math.floor(fy);
+      const t = this.tiles.get(z + '/' + x + '/' + y);
+      if (!t || t.state !== 'ready') continue;
+      const u = (fx - x) * 256 + 1, v = (fy - y) * 256 + 1;
+      const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = t.heights;
+      const p = j * TEX + i;
+      return ((h[p] * (1 - a) + h[p + 1] * a) * (1 - b) + (h[p + TEX] * (1 - a) + h[p + TEX + 1] * a) * b) * 0.5 * this.exag;
+    }
+    return 0;
+  }
+
+  // True where the finest tile in memory says the point is sea.
+  isWater(wx, wz) {
+    for (let z = this.manifest.zmax; z >= ROOT_Z; z--) {
+      const [fx, fy] = worldToTile(wx, wz, z);
+      const x = Math.floor(fx), y = Math.floor(fy);
+      const t = this.tiles.get(z + '/' + x + '/' + y);
+      if (!t || t.state !== 'ready') continue;
+      const i = Math.round((fx - x) * 256) + 1, j = Math.round((fy - y) * 256) + 1;
+      return t.sTex.image.data[(j * TEX + i) * 4 + 2] > 127;
+    }
+    return true;
+  }
+
+  update(camera, time) {
+    this.frame++;
+    const a = this.atmosphere, s = this.shared;
+    // Sunlight and skylight in the units of the satellite albedo (which is stored 1.7x reflectance).
+    s.uSunColor.value.copy(a.sunColor).multiplyScalar(1.2);
+    s.uSkyColor.value.copy(a.skyColor).multiplyScalar(1 / (Math.PI * 1.7));
+    // Shade lit only by the sky is blue, but ground-bounce and haze keep it far from pure sky blue.
+    // With the sun low the open shade turns cool, which is what sets the warm lit faces off.
+    {
+      const c = s.uSkyColor.value, l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+      c.setRGB(l + (c.r - l) * 0.45, l + (c.g - l) * 0.45, l + (c.b - l) * 0.45);
+      const cool = 0.62 * (1 - THREE.MathUtils.smoothstep(a.sun.y, 0.02, 0.32)) * THREE.MathUtils.smoothstep(a.sun.y, -0.12, 0.0);
+      c.r += (l * 0.74 - c.r) * cool; c.g += (l * 0.93 - c.g) * cool; c.b += (l * 1.5 - c.b) * cool;
+    }
+    s.uMoon.value.setRGB(0.015, 0.021, 0.036).multiplyScalar(a.night);
+    s.uLights.value = 1 - THREE.MathUtils.smoothstep(a.sun.y, -0.1, 0.03);
+    if (s.uLights.value > 0.01) {
+      // The nearest lit places, as offsets from the eye.
+      const cx = camera.position.x, cz = camera.position.z, list = s.uTowns.value;
+      for (const t of this.towns) t.d = Math.hypot(t.x - cx, t.z - cz) - t.r * 3;
+      this.towns.sort((p, q) => p.d - q.d);
+      for (let i = 0; i < TOWNS; i++) { const t = this.towns[i]; if (t) list[i].set(t.x - cx, t.z - cz, t.r, t.w); else list[i].set(0, 0, 1, 0); }
+    }
+    s.uGroundColor.value.copy(a.groundColor);
+    s.uTime.value = time; s.uCamY.value = camera.position.y;
+    this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.m4);
+    this.cam = camera.position;
+    this.draw = [];
+    this.queue.length = 0;
+    for (const [x, y] of this.roots) this._select(ROOT_Z, x, y, null, ROOT_Z);
+    this._stream();
+    const now = performance.now(), dt = Math.min(0.1, (now - this.clock) / 1000);
+    this.clock = now;
+    const sun = a.sun;
+    this.sunUp = sun.y > -0.03;
+    if (this.sunUp) {
+      if (sun.dot(this.shadowSun) < 0.99998) { this.shadowSun.copy(sun); this.shadowStamp++; }
+      let room = this.workers.length * 2 - this.shadowBusy;
+      if (room > 0) {
+        const want = [];
+        for (const d of this.draw) { const t = d.data; if (t.shStamp !== this.shadowStamp && !t.shBusy && !t.shWant) { t.shWant = true; want.push(d); } }
+        want.sort((p, q) => p.dist - q.dist);
+        for (const d of want) { d.data.shWant = false; if (room-- > 0) this._shadow(d.data); }
+      }
+    }
+    this._assign(dt);
+    this.stats.drawn = this.draw.length; this.stats.pending = this.loading + this.queue.length + this.shadowBusy;
+    if (this.frame % 90 === 0) this._evict();
+  }
+
+  _select(z, x, y, data, dataZ) {
+    const o = tileOrigin(z, x, y, this.org), size = o.size, ox = o.x, oz = o.z;
+    const flag = this.has(z, x, y);
+    let want = null;
+    if (flag !== undefined) {
+      dataZ = z;
+      const t = this._tile(z, x, y);
+      if (t.state === 'ready') data = t;
+      else if (t.state === 'new') want = t;
+    }
+    if (!data) return;
+    data.used = this.frame;
+    const lo = data.min * this.exag - 30, hi = data.max * this.exag + 30;
+    const c = this.cam;
+    const dx = Math.max(ox - c.x, 0, c.x - ox - size), dz = Math.max(oz - c.z, 0, c.z - oz - size);
+    const dy = Math.max(lo - c.y, 0, c.y - hi);
+    const dist = Math.hypot(dx, dy, dz);
+    this.box.min.set(ox, lo, oz); this.box.max.set(ox + size, hi, oz + size);
+    const visible = this.frustum.intersectsBox(this.box);
+    if (want && want.state === 'new' && (visible || dist < size * 0.6)) this.queue.push({ t: want, p: dist + (visible ? 0 : size * 3) });
+    const flatSea = data.water > 0.9995 && data.z === dataZ && z >= 9;
+    if (dist < size * this.split && z < Math.min(dataZ + 4, 16) && !flatSea) {
+      const z1 = z + 1, x1 = x * 2, y1 = y * 2;
+      this._select(z1, x1, y1, data, dataZ); this._select(z1, x1 + 1, y1, data, dataZ);
+      this._select(z1, x1, y1 + 1, data, dataZ); this._select(z1, x1 + 1, y1 + 1, data, dataZ);
+      return;
+    }
+    if (visible) this.draw.push({ z, x, y, ox, oz, size, data, dist });
+  }
+
+  _stream() {
+    if (!this.queue.length) return;
+    this.queue.sort((a, b) => a.p - b.p);
+    let room = 8 - this.loading;
+    for (const q of this.queue) { if (room-- <= 0) break; if (q.t.state === 'new') this._load(q.t); }
+  }
+
+  _assign(dt) {
+    const seen = new Set(), sun = this.atmosphere.sun;
+    for (const d of this.draw) {
+      const key = d.z + '/' + d.x + '/' + d.y;
+      seen.add(key);
+      let mesh = this.meshes.get(key);
+      if (!mesh) {
+        mesh = this.pool.pop();
+        if (!mesh) {
+          const mat = this.material.clone();
+          mat.uniforms = Object.assign({
+            uHeight: { value: null }, uShade: { value: null }, uColor: { value: null }, uHasColor: { value: 1 },
+            uUv: { value: new THREE.Vector4() }, uSize: { value: 1 }, uSkirt: { value: 1 }, uOriginMod: { value: new THREE.Vector2() },
+            uShadow: { value: this.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 },
+          }, this.shared);
+          mesh = new THREE.Mesh(this.geometry, mat);
+          mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+        }
+        mesh.position.set(d.ox, 0, d.oz); mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); mesh.matrixWorldNeedsUpdate = false;
+        const u = mesh.material.uniforms;
+        u.uSize.value = d.size; u.uSkirt.value = d.size * 0.02 + 15;
+        u.uOriginMod.value.set(((d.ox % DETAIL_PERIOD) + DETAIL_PERIOD) % DETAIL_PERIOD, ((d.oz % DETAIL_PERIOD) + DETAIL_PERIOD) % DETAIL_PERIOD);
+        mesh.userData.data = null; mesh.userData.shade = undefined; mesh.userData.fresh = true;
+        this.meshes.set(key, mesh); this.group.add(mesh);
+      }
+      if (mesh.userData.data !== d.data) {
+        mesh.userData.data = d.data;
+        const t = d.data, u = mesh.material.uniforms, k = 2 ** (d.z - t.z);
+        u.uHeight.value = t.hTex; u.uShade.value = t.sTex; u.uColor.value = t.cTex || this.seaTexture; u.uHasColor.value = t.cTex ? 1 : 0;
+        u.uUv.value.set((d.x - t.x * k) / k, (d.y - t.y * k) / k, 1 / k, 1 / k);
+      }
+      // Shadows come from the nearest tile up the tree that has them, so new ground is never bare.
+      let st = d.data;
+      while (st && !st.shTex) st = st.z > ROOT_Z ? this.tiles.get((st.z - 1) + '/' + (st.x >> 1) + '/' + (st.y >> 1)) : null;
+      const u = mesh.material.uniforms;
+      if (mesh.userData.shade !== st) {
+        mesh.userData.shade = st;
+        if (st) { const k = 2 ** (d.z - st.z); u.uShadow.value = st.shTex; u.uSUv.value.set((d.x - st.x * k) / k, (d.y - st.y * k) / k, 1 / k, 1 / k); }
+        else u.uShadow.value = this.white;
+      }
+      // Shadows cast for a sun that has since moved a long way fade out until they are redone.
+      const amt = st && this.sunUp && st.shSun.dot(sun) > 0.9986 ? 1 : 0;
+      if (mesh.userData.fresh) { mesh.userData.fresh = false; u.uShadowAmt.value = amt; }
+      else u.uShadowAmt.value += Math.max(-dt * 5, Math.min(dt * 5, amt - u.uShadowAmt.value));
+    }
+    for (const [key, mesh] of this.meshes) if (!seen.has(key)) { this.meshes.delete(key); this.group.remove(mesh); this.pool.push(mesh); }
+  }
+
+  _evict() {
+    let count = 0;
+    for (const t of this.tiles.values()) if (t.state === 'ready') count++;
+    this.stats.loaded = count;
+    if (count <= this.maxTiles) return;
+    const old = [...this.tiles.values()].filter(t => t.state === 'ready' && t.z > ROOT_Z && this.frame - t.used > 120).sort((a, b) => a.used - b.used);
+    for (const t of old.slice(0, count - this.maxTiles)) {
+      t.hTex.dispose(); t.sTex.dispose(); if (t.shTex) t.shTex.dispose(); if (t.cTex) { t.cTex.dispose(); if (t.cTex.image && t.cTex.image.close) t.cTex.image.close(); }
+      this.tiles.delete(t.key);
+    }
+  }
+}
