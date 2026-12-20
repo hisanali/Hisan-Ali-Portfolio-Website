@@ -1,3 +1,4 @@
+import {shoppers} from './orchard-lane';
 import * as THREE from 'three';
 import {Builder} from '../gfx/builder';
 import {NightBuilder} from '../gfx/night';
@@ -113,6 +114,7 @@ export class NightMarket {
   }
   draw(chars:CharacterRenderer,t:number){
     const {player:p,save,walkers}=this.g;
+    if(Math.hypot(p.x-689,p.z-87)<40)shoppers(chars,t,this.visitors,walkers.wet);
     const nearby=Math.hypot(p.x-750,p.z-128)<53;
     const evening=save.clock>=.72||save.clock<.22;
     this.instrument.visible=nearby&&evening;

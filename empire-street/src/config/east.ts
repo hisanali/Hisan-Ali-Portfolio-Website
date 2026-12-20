@@ -16,6 +16,7 @@ export const eastPlaces={
   'motors':{x:747,z:50.3,name:'Aurel Motors'},
   'solstice':{x:746,z:100,name:'Solstice Residences'},
   'willow':{x:811,z:-16,name:'Willow Lake'},
+  'orchard-lane':{x:689,z:86,name:'Orchard Lane'},
   'orchard':{x:686,z:143,name:'Citrus Grove'},
   'promenade':{x:830,z:91,name:'Palm Promenade'},
 };
@@ -25,6 +26,13 @@ export const flats=[
 ] as const;
 export const inFlat=(p:{x:number;y:number;z:number})=>p.x>739&&p.x<753&&p.z>87&&p.z<101&&p.y>3.5;
 
-export const eastBlocks=[[689,30,17,17,10],[736,32,18,19,22],[770,32,16,20,13],[824,33,25,17,15],[692,-62,16,16,12],[726,-61,23,17,7],[702,-16,16,9,9],[770,164,20,11,18],[734,164,16,11,11],[770,87,11,13,7],[730,87,10,13,9]];
+export const eastBlocks=[[689,30,17,17,10],[736,32,18,19,22],[770,32,16,20,13],[824,33,25,17,15],[692,-62,16,16,12],[726,-61,23,17,7],[702,-16,16,9,9],[770,164,20,11,18],[734,164,16,11,11],[770,87,11,13,7],[730,87,10,13,9],
+  [682,-13,11,13,7],[721,-13,12,14,10],[740,-14,15,13,8],
+  [678,78,7,8,7],[700,78,7,8,9],[678,96,7,8,9],[700,96,7,8,7]];
+
+export const orchardStalls=['CITRUS','BLOOMS','HONEY','ORCHARD','POTTED HERBS','PRESERVES'].map((name,i)=>{
+  const side=i<3?1:-1;
+  return {name,x:689-side*5.64,z:78+i%3*9,side,color:[0xd96736,0xb35778,0xdf9e2f,0x418365,0x913c55,0x357b86][i]};
+});
 
 export const islands=[[795,63],[712,112],[665,-34]];

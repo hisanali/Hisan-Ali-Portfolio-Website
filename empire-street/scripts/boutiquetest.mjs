@@ -12,7 +12,7 @@ try{
   const tested=await p.evaluate(()=>{
     const g=window.__es, kinds=[];
     g.running=false;
-    for(const id of ['mall','airport']){
+    for(const id of ['mall','airport','bakery','supermarket']){
       const shop=g.sites.find(s=>s.def.id===id);
       shop.unlock('@buy',true);
       for(const sh of shop.shelves){
@@ -33,15 +33,16 @@ try{
     }
     return kinds;
   });
-  assert.deepEqual(tested.sort(),['chocolate','handbag','handbag','perfume','perfume','souvenir']);
+  assert.deepEqual(tested.sort(),['bread','chocolate','croissant','donut','handbag','handbag','milk','milk','perfume','perfume','produce','produce','snack','snack','souvenir']);
   if(process.argv[2])for(const kind of new Set(tested)){
     await p.evaluate(kind=>{
       const g=window.__es;
-      const site=g.sites.find(s=>s.shelves.some(sh=>sh.pile.kind===kind));
+      const site=g.sites.find(s=>s.owned&&s.shelves.some(sh=>sh.pile.kind===kind&&sh.mesh));
       const sh=site.shelves.find(sh=>sh.pile.kind===kind);
       const x=site.x0+sh.def.x,z=sh.def.z,s=g.stage;
       s.setView('chase');s.followBehind(g.player,.016,[],g.homeCars);
-      s.camera.position.set(x+.66,2.13,z+2.14);
+      const a=sh.mesh.rotation.y;
+      s.camera.position.set(x+.66*Math.cos(a)+2.14*Math.sin(a),2.13,z+2.14*Math.cos(a)-.66*Math.sin(a));
       s.camera.lookAt(x,.86,z);s.camera.updateMatrixWorld();
       s.renderer.render(s.scene,s.camera);
     },kind);

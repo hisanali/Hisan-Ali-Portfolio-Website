@@ -54,6 +54,11 @@ export function produceIsland(b: Builder) {
     b.box(0.67, 0.115, 0.033, birch, x, 0.632, 0.368);
     b.box(0.67, 0.13, 0.038, birch, x, 0.766, -0.362);
   }
+  for(const side of [-1,1]){
+    b.box(.04,.54,.045,forest,side*.89,.78,-.367);
+    b.box(.22,.092,.027,cream,side*.716,.644,.402);
+  }
+  plate(b,'FARM FRESH',0,1.221,-.354,1.98,.211);
   plate(b, 'PRODUCE', 0, 0.359, 0.375, 1.11, 0.189);
 }
 
@@ -92,7 +97,12 @@ export function packShelf(b: Builder, dairy: boolean, t: ThemeDef) {
   for (const y of [0.365, 0.805, 1.245]) {
     b.box(2.05, 0.048, 0.69, dairy ? 0xe0e8df : cream, 0, y - 0.048, 0.015);
     b.box(2.08, 0.067, 0.045, trim, 0, y - 0.062, 0.36);
-    for (const x of [-0.69, -0.23, 0.23, 0.69]) b.box(0.092, 0.034, 0.012, cream, x, y - 0.049, 0.385);
+    for(const x of [-.69,-.23,.23,.69]){
+      b.box(.154,.055,.014,cream,x,y-.057,.387);
+      b.box(.039,.045,.01,0xd3553a,x-.053,y-.052,.4);
+      b.box(.071,.012,.01,charcoal,x+.02,y-.032,.4);
+    }
+    for(const x of [-.46,0,.46])b.box(.018,.058,.56,steel,x,y,.035);
   }
   if (dairy) {
     for (let i = 0; i < 15; i++) b.box(0.074, 0.043, 0.016, 0x899e9f, (i - 7) * 0.123, 0.076, 0.403);
@@ -168,7 +178,7 @@ export function marketGoods(kind: string) {
     for (const y of [0.012, 0.307]) b.box(0.3, 0.03, 0.108, 0x9e765b, 0, y, 0);
     b.sphere(0.074, 0xffefac, -0.026, 0.165, 0.061, { seg: 9, rings: 5, sy: 0.82, sz: 0.13, rz: -0.31 });
     b.sphere(0.057, 0xe7aa55, 0.046, 0.146, 0.065, { seg: 9, rings: 5, sy: 0.79, sz: 0.13, rz: 0.48 });
-    b.box(0.179, 0.02, 0.014, 0x784d3a, 0, 0.243, 0.06);
+    b.custom(flatLetters('CRISP',.214,.049),0x623b22,0,.227,.065);
   }
   return b.geometry();
 }

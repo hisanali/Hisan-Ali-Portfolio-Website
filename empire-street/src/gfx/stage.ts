@@ -49,6 +49,12 @@ const STRAIGHT_PITCH = 0.92;
 export const ZOOM_MIN = 0.85;
 export const ZOOM_MAX = 1.8;
 export const ZOOM_DEFAULT = 1.28;
+// Keep saved zoom settings and both endpoints. Pull the middle of the
+// walking range in without switching modes as the player crosses a door.
+function streetZoom(z:number){
+  const weight=Math.max(0,Math.min((z-1)/.28,(1.6-z)/.32));
+  return z-.15*weight;
+}
 export const ZOOMS: { id: number; name: string }[] = [
   { id: 1, name: 'Close' },
   { id: ZOOM_DEFAULT, name: 'Medium' },
@@ -227,7 +233,7 @@ export class Stage {
   /** Works out where the camera stands from the view angle, the zoom and the screen shape. */
   private place() {
     const aspect = this.camera.aspect;
-    const z = this.zoomNow;
+    const z = THREE.MathUtils.lerp(streetZoom(this.zoomNow),this.zoomNow,Math.max(this.homeBlend,this.terminalBlend));
     const shop = this.terminalBlend;
     this.yaw = THREE.MathUtils.lerp(this.streetYaw, this.windowYaw + .08 * this.streetYaw, shop);
     const streetPitch = this.streetYaw === 0 ? STRAIGHT_PITCH : VIEW_PITCH;
@@ -322,7 +328,7 @@ export class Stage {
     const cam = this.camera;
     this.zoomNow += (this.zoom-this.zoomNow)*(1-Math.exp(-dt*7));
     if (Math.abs(this.zoomNow-this.zoom)<.001) this.zoomNow=this.zoom;
-    const framing=THREE.MathUtils.clamp((this.zoomNow-ZOOM_DEFAULT)/.32,-1,1.25);
+    const framing=THREE.MathUtils.clamp(((driving?this.zoomNow:streetZoom(this.zoomNow))-ZOOM_DEFAULT)/.32,-1,1.25);
     const fov = (cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6;
     if (first || cam.fov !== fov) {
       cam.fov = fov;

@@ -643,6 +643,24 @@ export function table(b: Builder, theme: ThemeDef, shop: string, patio: boolean)
     b.cyl(0.07, 0.09, 0.66, STEEL_D, 0, 0.02, 0, { seg: 8 });
     b.cyl(0.3, 0.34, 0.04, STEEL_D, 0, 0, 0, { seg: 12 });
   }
+  // Set the edges of the tabletop; the middle stays free for the live meal.
+  for(const side of [-1,1]){
+    const x=side*.334;
+    b.box(.38,.009,.422,shade(theme.accent,.44),x,.772,0);
+    b.box(.104,.019,.246,0xfff1d6,x,.781,.127);
+    b.box(.117,.022,.033,theme.accent,x,.781,.135);
+  }
+  if(!patio){
+    if(shop==='coffee'||shop==='bakery'){
+      b.cyl(.061,.075,.155,0xc59b74,0,.77,-.32,{seg:8});
+      for(const s of [-1,1])b.sphere(.062,0x518852,s*.044,.961,-.32,{seg:6,rings:4,sy:1.3,rz:-s*.55});
+    }else{
+      for(const s of [-1,1]){
+        b.cyl(.038,.046,.093,s===1?0xfcf2d8:0x734230,s*.056,.77,-.32,{seg:7});
+        b.cyl(.033,.039,.031,0xafbbc1,s*.056,.863,-.32,{seg:7});
+      }
+    }
+  }
   const timber = shop === 'coffee' || shop === 'pizza' || shop === 'bakery';
   const frame = timber ? (shop === 'coffee' ? 0x664737 : 0x9c6741) : 0x929b9c;
   for (const side of [-1, 1]) {

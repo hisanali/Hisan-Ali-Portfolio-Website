@@ -9,6 +9,10 @@ const NEAR = [0.86, 1.48];
 const FAR = [14.25, 14.8, 15.32];
 /** How far from the player a walker may get before being recycled. */
 const RANGE = 34;
+function pavement(x:number,lane:number){
+  const t=Math.min(1,Math.max(0,(x-620)/5));
+  return lane+t*(lane<3?.22:1.05);
+}
 
 interface Walker {
   x: number;
@@ -67,7 +71,7 @@ export class Walkers {
     }
     // Come in from the end they will walk away from.
     w.x = centre + (offset ?? -w.dir * (RANGE - Math.random() * 4));
-    w.z = w.lane;
+    w.z = pavement(w.x,w.lane);
     w.rest = 0;
   }
 
@@ -96,10 +100,10 @@ export class Walkers {
       }
       if (Math.abs(w.x - playerX) > RANGE) this.reset(w, playerX);
       // Step around the player rather than through them.
-      let aim = w.lane;
+      let aim = pavement(w.x,w.lane);
       const ahead = (playerX - w.x) * w.dir;
-      if (ahead > -0.9 && ahead < 2.6 && Math.abs(playerZ - w.lane) < 0.85) {
-        const mid = w.lane < 3 ? 1.1 : 14.8;
+      if (ahead > -0.9 && ahead < 2.6 && Math.abs(playerZ - aim) < 0.85) {
+        const mid = pavement(w.x,w.lane < 3 ? 1.1 : 14.8);
         aim = mid + (playerZ >= mid ? -.66 : .66);
       }
       const dz = aim - w.z;

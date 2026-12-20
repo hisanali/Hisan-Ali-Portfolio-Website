@@ -1,3 +1,4 @@
+import {ridgeHeight, ridgeSlope} from '../config/ridge';
 import { ROAD } from '../config/road';
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
@@ -80,7 +81,9 @@ export class ParkingVisit {
         const dir = this.garden ? -1 : 1, angle = dir*Math.PI/2, z = this.car.position.z;
         const next = this.car.position.x + dir*6*stepMs/1000;
         if (!blocked?.(this.car,next,z,angle,false)) this.car.position.x = next;
-        this.car.rotation.y = angle;
+        const x = this.car.position.x;
+        this.car.position.y = ridgeHeight(x)-.12;
+        this.car.rotation.set(0,angle,ridgeSlope(x),'ZXY');
         this.point.copy(this.car.position);
         chars.draw(this.point.x,this.point.y,this.point.z,angle,this.look,{phase:0,stride:0,carrying:false,sitting:true,carSeat:'driver',hop:0});
         return;
@@ -131,7 +134,7 @@ export class ParkingVisit {
     if (wait?.(this.point.x,this.point.z,angle)) return;
     this.parked=t>=18 && t<65;
     this.car.position.set(this.point.x, garden ? -.12 + .18 * smooth(this.point.z,ROAD.far-.25,16) : -.12, this.point.z);
-    this.car.rotation.y = angle;
+    this.car.rotation.set(0,angle,0,'ZXY');
     const open = smooth(t,14,15)-smooth(t,16.8,17.8)+smooth(t,65,66)-smooth(t,68,69);
     this.door.rotation.y = (garden ? 1 : -1) * open * 1.12;
     setCarSignals(this.car, (t>7 && t<14 || t>69 && t<78) && Math.floor(t*2)%2===0, t>11 && t<15 ? 1 : 0);

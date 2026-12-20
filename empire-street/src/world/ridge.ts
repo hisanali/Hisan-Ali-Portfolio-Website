@@ -1,3 +1,4 @@
+import {ridgeVillage,docks} from './ridge-village';
 import {drift,spruce} from '../gfx/understory';
 import {openWater} from '../gfx/open-water';
 import { NightBuilder } from '../gfx/night';
@@ -69,7 +70,7 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
     const bank=-31+2*Math.sin(i*.72);
     b.sphere(5.3,0x537757,x,water-1.25,bank,{sy:.55,seg:9});
     for(let j=0;j<3;j++) pine(x+j*.66,water+.84,bank+j*.93,.6+.8*Math.sin(i*13+j)**2);
-    if(i%3===0){
+    if(i%3===0 && !docks.some(px=>Math.abs(px-x)<7)){
       const z=-18-4*Math.sin(i);
       b.sphere(3.2,0x548569,x,water-.4,z,{sy:.44,seg:9});
       pine(x,water+.82,z,.95);
@@ -111,6 +112,7 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
       lights.halo(px,py-.085,-3.6,.19,0xffda8f,.9);
     }
   }
+  ridgeVillage(b,lights);
   scene.add(lights.build());
   b.addSpatialMeshes(scene,24);
 }

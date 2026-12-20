@@ -1,7 +1,9 @@
+import {eastRoads} from './east-roads';
+import {orchardLane} from './orchard-lane';
 import {drift} from '../gfx/understory';
 import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
-import {eastRoutes,islands,eastBlocks} from '../config/east';
+import {islands,eastBlocks} from '../config/east';
 import {Builder} from '../gfx/builder';
 import {cityBlock} from '../gfx/city-block';
 import {bench} from '../gfx/models';
@@ -16,7 +18,7 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
   const c=canvas.getContext('2d')!;
   c.scale(6,6); c.translate(-620,160);
   c.fillStyle='#83aa68';c.fillRect(620,-160,360,400);
-  const routes=eastRoutes.map(s=>new Path2D(s));
+
   const circle=(x:number,z:number,r:number,color:string)=>{
     c.fillStyle=color;c.beginPath();c.arc(x,z,r,0,2*Math.PI);c.fill();
   };
@@ -33,7 +35,7 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     c.strokeStyle=color;c.lineWidth=width;c.stroke();
   }
   c.restore();
-  for(const [x,z,w,h] of [[675,18,27,34],[722,18,62,34],[722,74,60,27],[805,19,40,32],[676,-80,73,35],[676,-24,71,22],[806,74,37,28],[720,154,77,20]]){
+  for(const [x,z,w,h] of [[674,72,29,31],[674,-24,78,24],[675,18,27,34],[722,18,62,34],[722,74,60,27],[805,19,40,32],[676,-80,73,35],[676,-24,71,22],[806,74,37,28],[720,154,77,20]]){
     c.fillStyle='#d1c5ae';c.fillRect(x,z,w,h);
     c.fillStyle='#e4dac4';c.fillRect(x+1,z+1,w-2,h-2);
     c.save();c.beginPath();c.rect(x+1,z+1,w-2,h-2);c.clip();
@@ -42,6 +44,15 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
       c.fillRect(x+i+(j%3?0:-1.5),z+j,2.88,1.38);
     }
     c.restore();
+  }
+  for(const x of [685.5,692.5]){
+    c.fillStyle='#af8060';c.fillRect(x-.22,72,.44,31);
+    for(let z=73;z<103;z+=2){c.fillStyle='#865742';c.fillRect(x-.28,z,.56,.53);}
+  }
+  for(let z=73;z<103;z+=3){
+    for(const x of [686.3,691.7]){
+      c.fillStyle='#c99870';c.fillRect(x-.17,z-.17,.34,.34);
+    }
   }
   // The plaza medallion and paths are part of the ground texture, with no
   // overlapping slabs at the road edge or under the benches.
@@ -59,46 +70,10 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
   c.beginPath();c.ellipse(811,-46,32,30,0,0,2*Math.PI);
   c.moveTo(811,-16);c.lineTo(811,3);c.moveTo(843,-46);c.lineTo(851,-46);
   c.strokeStyle='#d9bf93';c.lineWidth=3.4;c.stroke();
-  c.lineJoin='round';
-  for(const [color,w] of [['#e0d4bb',17],['#fff3db',12.5],['#505b66',11.9],['#f7eed6',10.6],['#505b66',10.3]] as const){
-    if(w===12.5){
-      c.strokeStyle='#bcafa0';c.lineWidth=.15;
-      for(let x=622;x<932;x+=2)for(const z of [1.25,15.75])c.strokeRect(x,z-1,2,2);
-    }
-    c.strokeStyle=color;c.lineWidth=w;
-    for(const r of routes)c.stroke(r);
-  }
-  c.setLineDash([2.6,2]);c.strokeStyle='#f4c55c';c.lineWidth=.19;
-  for(const r of routes)c.stroke(r);
-  c.setLineDash([]);
-  for(const [x,z] of [[665,8.5],[712,8.5],[795,8.5],[855,8.5],[712,63],[665,63],[795,63],[712,112],[665,-34],[810,143]]){
-    c.fillStyle='#505b66';c.fillRect(x-5,z-5,10,10);
-    c.fillStyle='#f7eed4';
-    for(let i=-4;i<=4;i++)for(const s of [-1,1])c.fillRect(x+s*7-.85,z+i-.24,1.7,.48);
-  }
-  // Crossings across the north and south arms of the two main junctions.
-  for(const x of [665,712])for(const side of [-1,1]){
-    const z=8.5+side*7.3;
-    c.fillStyle='#fff2d9';
-    for(let j=-4;j<=4;j++)c.fillRect(x+j-.26,z-1,.52,2);
-    c.fillRect(x+(side>0?-4.95:.32),z+side*1.62,4.63,.27);
-    for(const dx of [-5.2,5.2]){
-      c.fillStyle='#d29b52';c.fillRect(x+dx-.42,z-1.03,.84,2.06);
-    }
-  }
-  // Turn arrows on the two-way approaches.
-  for(const x of [640,665,712,795,855])for(const dir of [-1,1]){
-    c.save();c.translate(x+dir*2.5,8.5-dir*13);c.scale(dir,dir);
-    c.fillStyle='#fff2d9';c.fillRect(-.15,-1,.30,2);
-    c.fill(new Path2D('M-.72 .6 L0 1.7 L.72 .6 Z'));c.restore();
-  }
-  for(const [x,z] of islands){
-    circle(x,z,11,'#ecdfc8');circle(x,z,10,'#505b66');circle(x,z,3.5,'#ffebcc');circle(x,z,3.2,'#54865a');
-    boxes.push({x0:x-2,x1:x+2,z0:z-2,z1:z+2});
-  }
+  for(const [x,z] of islands)boxes.push({x0:x-2,x1:x+2,z0:z-2,z1:z+2});
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,400),new THREE.MeshLambertMaterial({map}));
-  ground.rotation.x=-Math.PI/2;ground.position.set(800,-.12,40);ground.receiveShadow=true;scene.add(ground);
+  ground.rotation.x=-Math.PI/2;ground.position.set(800,-.12,40);ground.receiveShadow=true;ground.renderOrder=-2;scene.add(ground,eastRoads());
   const b=new Builder(), lights=new NightBuilder();
   const solid=(x:number,z:number,w:number,d:number)=>boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
   function tree(x:number,z:number,h:number,fruit=false){
@@ -135,12 +110,22 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     for(let i=0;i<3;i++)b.torus(1.25,.13,0xd5a364,x,1.65,z,{ry:i*Math.PI/3,seg:22,rings:6});
     lights.halo(x,1.6,z,1.2,0xffc06b,.9);
   }
+  orchardLane(b,lights,solid);
+  for(const x of [683.36,694.64])for(const z of [74.2,82.5,91.5,99.8]){
+    b.cyl(.75,.63,.45,0xae6847,x,-.12,z,{seg:10});
+    b.cyl(.81,.8,.095,0xebaf79,x,.29,z,{seg:10});
+    b.cyl(.73,.73,.04,0x624934,x,.37,z,{seg:10});
+    drift(b,x,.41,z,.51,'garden');
+    tree(x,z,2.65+.2*Math.sin(z));
+    solid(x,z,1.45,1.45);
+  }
   const evening=new Builder();
   for(const [i,[x,z,w,d,h]] of eastBlocks.entries()){
     cityBlock(b.push(x,-.12,z),evening.push(x,-.12,z),w,d,h,i+1,[0xd6a786,0xe3cbaa,0x8ca9a6,0xc88367][i%4]);
     b.pop();evening.pop();solid(x,z,w,d);
     for(const side of [-1,1])lights.pool(x,z+side*(d/2+1.1),3.8,0xffce86,{y:-.095,sz:.67,strength:.68});
     for(const s of [-1,1]){
+      if(z===78||z===96)continue;
       const tx=x+s*(w*.5+2);
       tree(tx,z+3,2.7);
       b.cyl(.84,.9,.11,0x957661,tx,-.14,z+3,{seg:10});
@@ -183,11 +168,13 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     for(let k=-3;k<=3;k++)b.box(.073,.03,1.3,0x374447,x+k*.19,-.099,z);
     tree(x,z,2.75+.25*Math.sin(x));
   }
-  for(const x of [722.8,746,766.5,781,808,826,841]){
+  for(const x of [722,736,752,769,779,813,824,835]){
     b.cyl(.055,.108,4.63,0x354454,x,-.12,17.88,{seg:7});
     b.cyl(.16,.19,.43,0x303c47,x,-.12,17.88,{seg:7});
+    b.box(.36,.14,1.16,0x2b3740,x,4.32,16.16);
+    b.box(.29,.06,1.05,0xffefd0,x,4.27,16.16);
     b.box(.14,.135,2.41,0x354454,x,4.42,16.81);
-    lights.tube(x,4.38,16.16,.28,.09,1.08,0xffe4ae);
+    lights.tube(x,4.26,16.16,.28,.09,1.08,0xffe4ae);
     lights.streetFixture(x,4.34,16.16,-1);
     lights.pool(x,16.16,6.15,0xffdeaa,{y:-.087,sx:1.13,strength:.23});
     solid(x,17.88,.28,.28);
@@ -235,7 +222,7 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[]){
     b.cyl(.06,.44,.28,0x37484d,x-6,4.22,z,{seg:6});
     lights.halo(x-6,3.85,z,.85,0xffcc85,.9);
   }
-  for(const [x,z,name] of [[632,1,'EAST BAY'],[652,16,'SOLSTICE  ↓'],[676,1,'WILLOW LAKE'],[690,104,'CITRUS GROVE']] as const){
+  for(const [x,z,name] of [[632,1,'EAST BAY'],[652,16,'SOLSTICE  ↓'],[676,1,'WILLOW LAKE'],[699,103,'CITRUS GROVE']] as const){
     const sign=signMesh(name,'#18554f','#fff2cc',5,.98);
     sign.position.set(x,2.35,z);sign.rotation.y=-Math.PI/2;scene.add(sign);
     for(const s of [-1,1])b.box(.1,2.8,.1,0x414e51,x+.07,-.12,z+2*s);

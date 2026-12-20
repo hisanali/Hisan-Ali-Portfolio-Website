@@ -1,3 +1,4 @@
+import {flatLetters} from './shop-letters';
 import {boutiqueCase,boutiqueFacing,isBoutique} from './boutique';
 import * as THREE from 'three';
 import { Builder, MAT, shade } from './builder';
@@ -246,6 +247,21 @@ export function fashionWindow() {
   return new FashionWindow(foldedGarment(true), displaySneaker());
 }
 
+function bakeryTrim(b:Builder,kind:ItemKind){
+  const bread=kind==='bread',label=bread?'OVEN FRESH':kind==='donut'?'DONUTS':'CROISSANTS';
+  const y=bread?.32:.37,z=bread?.36:.395;
+  b.box(1.43,.239,.052,BRASS,0,y,z);
+  b.box(1.38,.204,.032,INK,0,y+.017,z+.032);
+  b.custom(flatLetters(label,1.27,.126),LINEN,0,y+.055,z+.052);
+  if(bread)return;
+  // Narrow glass guards stop short of the open trays so stock is readable from overhead.
+  for(const x of [-1.06,1.06]){
+    b.box(.038,.63,.043,BRASS,x,.78,.403);
+    b.box(.04,.044,.79,BRASS,x,1.37,.027,{rx:.08});
+  }
+  b.box(2.16,.039,.047,BRASS,0,1.35,.406);
+}
+
 function breadBaskets(b: Builder, theme: ThemeDef) {
   b.box(2.04, 0.1, 0.7, DARK_OAK, 0, 0.07, 0);
   b.box(1.98, 0.47, 0.64, theme.accent, 0, 0.17, 0);
@@ -437,6 +453,8 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
     default:
       return null;
   }
+  const bakery=kind==='bread'||kind==='donut'||kind==='croissant';
+  if(bakery)bakeryTrim(b,kind);
   const stock = new THREE.InstancedMesh(goods, MAT.instancedVC, shelf.cap);
   stock.name = 'shelf-stock-' + kind;
   stock.castShadow = true;
@@ -467,5 +485,10 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
   stock.computeBoundingSphere();
   const group = new THREE.Group();
   group.add(b.mesh(), stock);
+  if(bakery&&kind!=='bread'){
+    const guard=new THREE.Mesh(new THREE.BoxGeometry(2.08,.55,.012),MAT.glass);
+    guard.position.set(0,1.075,.405);
+    group.add(guard);
+  }
   return { group, stock };
 }

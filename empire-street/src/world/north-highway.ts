@@ -100,7 +100,8 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
   scene.add(lights.mesh(nightLens,false));
   return (dt:number,playerX:number,player?:Point,friends?:readonly Point[])=>{
     for(const {cars,at,length,start,end,r,residential} of lanes){
-      if(playerX<start-120||playerX>end+120)continue;
+      if ((playerX<start-120 || playerX>end+120) &&
+          !friends?.some(p=>p.x>=start-120 && p.x<=end+120)) continue;
       for(let i=0;i<cars.length;i++){
         const car=cars[i],mesh=car.mesh,p=mesh.position;
         const gap=(length+cars[(i+1)%cars.length].d-car.d)%length;

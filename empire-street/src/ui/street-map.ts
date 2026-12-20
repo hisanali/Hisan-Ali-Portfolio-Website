@@ -108,6 +108,8 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     <rect x="733" y="120" width="34" height="14" fill="#cd774c" stroke="#fff0cb" stroke-width="2"/>
     <rect x="866" y="21" width="44" height="169" fill="#59b8c3"/><path d="M866 57H876" stroke="#c59a71" stroke-width="13"/><circle cx="886" cy="106" r="6" fill="#eed69d"/><circle cx="880" cy="157" r="8" fill="#eed69d"/>
     ${g.street.northBlocks.map(({x,w,h})=>'<rect x="'+(x-w/2)+'" y="-46" width="'+w+'" height="8" fill="'+(h>=14?'#7996a0':'#bb876c')+'" stroke="#f0e3c9" stroke-width=".8"/>').join('')}
+    <rect x="674" y="72" width="29" height="31" fill="#edd4ad"/>
+    <path d="M683 76v23M695 76v23" stroke="#b94f37" stroke-width="3" stroke-dasharray="5 4"/>
     <rect x="675" y="18" width="27" height="34" fill="#ead6ae"/>
     <circle cx="689" cy="46" r="4" fill="#c28051" stroke="#fff0cb"/>
     <path d="M681 43v6M697 43v6" stroke="#488257" stroke-width="3"/>
@@ -149,7 +151,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     // Reserve the middle of town for the road and live location.
     const scenic:Record<string,number[]>={
       willow:[66,15],motors:[17,36],promenade:[82,51],solstice:[49,49],
-      orchard:[17,78],'lantern-yard':[50,88],marina:[83,84],
+      'orchard-lane':[17,58],orchard:[17,80],'lantern-yard':[50,88],marina:[83,84],
       'fir-lake':[17,80],'twin-falls':[50,82],'falls-express':[17,47],
       'bell-vale':[50,14],'ember-ridge':[17,16],'cedar-pass':[83,24],
     };

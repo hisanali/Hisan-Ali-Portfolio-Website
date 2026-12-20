@@ -62,6 +62,12 @@ export function vehicleGround(z: number) {
   return -0.12 * Math.max(street, alley);
 }
 
+// Apply the world-space grade after yaw, including on interpolated guest positions.
+export function placeRoadCar(mesh: THREE.Object3D, x:number, z:number, yaw:number) {
+  mesh.position.set(x, ridgeHeight(x) + (x < westEdge+20 ? -.03 : vehicleGround(z)), z);
+  mesh.rotation.set(0, yaw, x < -79 ? ridgeSlope(x) : 0, 'ZXY');
+}
+
 export const WORLD_X0 = westEdge;
 
 export interface GateDef {
@@ -210,7 +216,8 @@ const WALK_ACCESSES = [
 const PARKING_CLEAR = [...CROSSWALKS, ...DRIVEWAYS, ...LOADING_BAYS];
 const BAY_LENGTH = 6.2;
 const bayCentre = (index: number) => -0.4 + index * BAY_LENGTH;
-const canPark = (x: number) => !PARKING_CLEAR.some(([a, b]) => x + BAY_LENGTH / 2 > a - 0.3 && x - BAY_LENGTH / 2 < b + 0.3);
+const HALF_BAY = .5 * BAY_LENGTH;
+const canPark = (x: number) => !PARKING_CLEAR.some(([a, b]) => x + HALF_BAY > a - 0.3 && x - HALF_BAY < b + 0.3);
 
 /** Level kerbs at crossings and vehicle entrances. The dropped section slopes down to the asphalt. */
 function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
@@ -461,13 +468,13 @@ export class Street {
       if (CROSSINGS.some(c => Math.abs(c - x) < 3.8)) continue;
       at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, ROAD.centre);
     }
-    for (let i = -12; bayCentre(i) + BAY_LENGTH / 2 < GROUND_END; i++) {
+    for (let i = -12; bayCentre(i) + HALF_BAY < GROUND_END; i++) {
       const x = bayCentre(i);
       if (!canPark(x)) continue;
       const q = at(x);
       // Short L-shaped corners leave more of the kerb visible than a full white grid.
       for (const side of [-1, 1]) {
-        const edge = x + side * (BAY_LENGTH / 2 - 0.17);
+        const edge = x + side * (HALF_BAY - 0.17);
         q.box(0.09, 0.006, 0.58, paint, edge, -0.114, ROAD.parkingEdge - .32);
         q.box(0.56, 0.006, 0.09, paint, edge - side * 0.325, -0.114, ROAD.parkingEdge - .074);
       }
@@ -1550,8 +1557,7 @@ export class Street {
       ahead = t.x;
       sweepGlass(t.mesh,this.raining && Math.abs(playerX-t.x)<45,seconds);
       setCarSignals(t.mesh,false,1-speed/t.speed);
-      t.mesh.position.set(t.x, ridgeHeight(t.x)-(t.x<westEdge+20?.03:.12), ROAD.westbound);
-      t.mesh.rotation.set(0,-Math.PI/2,ridgeSlope(t.x),'ZXY');
+      placeRoadCar(t.mesh,t.x,ROAD.westbound,-Math.PI/2);
     }
   }
 }

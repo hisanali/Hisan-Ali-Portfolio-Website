@@ -9,7 +9,7 @@ import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { ECON } from '../config/economy';
 import { TRAY_TABLE_Y } from '../gfx/characters';
-import { vehicleGround } from '../world/street';
+import { placeRoadCar } from '../world/street';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
 import type { SaveData } from '../core/state';
@@ -1068,8 +1068,7 @@ export class OnlineRoom {
       const blend = this.vehicleBlend(mesh.position.x,car.x,distance,distance>4 ? 1 : k,dt);
       mesh.position.x += (car.x - mesh.position.x) * blend;
       mesh.position.z += (car.z - mesh.position.z) * blend;
-      mesh.position.y = vehicleGround(mesh.position.z);
-      mesh.rotation.y = angleLerp(mesh.rotation.y, car.rot, blend);
+      placeRoadCar(mesh, mesh.position.x, mesh.position.z, angleLerp(mesh.rotation.y, car.rot, blend));
       if (car.pickup) {
         const job = car.loading;
         const elapsed = Math.min(0.25, (performance.now() - this.lastSceneAt) / 1000);
@@ -1096,8 +1095,7 @@ export class OnlineRoom {
         this.game.stage.scene.add(mesh);
         this.game.street.trackRoadVehicle(mesh);
         this.cars.set(car.id, mesh);
-        mesh.position.set(car.x, vehicleGround(car.z), car.z);
-        mesh.rotation.y = car.rot;
+        placeRoadCar(mesh, car.x, car.z, car.rot);
       }
     }
   }

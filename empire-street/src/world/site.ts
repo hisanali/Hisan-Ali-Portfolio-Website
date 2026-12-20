@@ -43,7 +43,7 @@ import type { Stage } from '../gfx/stage';
 import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
 import { ROAD } from '../config/road';
-import { DRIVE_EXIT_Z, FAR_FRONT, vehicleGround } from './street';
+import { DRIVE_EXIT_Z, FAR_FRONT, placeRoadCar } from './street';
 import { Mirror } from './mirror';
 import { buildShell, type Shell } from './shell';
 
@@ -2100,8 +2100,7 @@ export class Site {
         mesh.removeFromParent();
         return;
       }
-      car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
-      car.mesh.rotation.y = car.rot;
+      placeRoadCar(car.mesh, car.x, car.z, car.rot);
       return;
     }
     if (this.queueFull(s) || (s.def.needsSeat && this.seatsReady() <= this.seatsPromised())) return;
@@ -2963,6 +2962,23 @@ export class Site {
     return [car.x, DRIVE_EXIT_Z, this.x0 - 44, DRIVE_EXIT_Z];
   }
 
+  // The service alley ends at the lake. Use the outer North Highway loop
+  // until the straight section is outside every player's view.
+  private continueHighwayExit(car: Car, side: number) {
+    const west = side < 0;
+    const turn = west ? -48 : 219;
+    const radius = 5.62;
+    const joining = west && car.z === DRIVE_EXIT_Z;
+    if (joining) {
+      car.route.push(-47, DRIVE_EXIT_Z, -50, -18.4, -52, -20.6, -53.3, -23.6);
+    } else car.route.push(turn, car.z);
+    for (let j = joining ? 6 : 1; j <= 12; j++) {
+      const a = Math.PI*j/12;
+      car.route.push(turn + side*radius*Math.sin(a), -26.5 - side*radius*Math.cos(a));
+    }
+    car.route.push(west ? 210 : -44, west ? -32.12 : -20.88);
+  }
+
   private setCarRoute(car: Car, pts: number[]) {
     // Round the corners once, as the route changes. Keep the exact final service slot.
     const path = [car.x, car.z, ...pts];
@@ -3048,6 +3064,7 @@ export class Site {
               const side = Math.sin(car.rot) >= 0 ? 1 : -1;
               const end = this.ctx.trafficEntry(car.x,side);
               if (end === car.x) car.dead = true;
+              else if (s.def.kind === 'drive') this.continueHighwayExit(car, side);
               else car.route.push(end + side*8, car.z);
             }
             else { car.atSlot = true; car.state = 'wait'; car.v = 0; }
@@ -3066,8 +3083,7 @@ export class Site {
         setCarSignals(car.mesh, car.indicator, car.brakes);
         if(car.mesh.userData.glassSlope!==undefined)sweepGlass(car.mesh,this.ctx.raining(),car.age);
       }
-      car.mesh.position.set(car.x, vehicleGround(car.z), car.z);
-      car.mesh.rotation.y = car.rot;
+      placeRoadCar(car.mesh, car.x, car.z, car.rot);
       if (car.loader) showPickup(car.mesh, car.cargo, car.loading);
       if (car.dead) {
         car.mesh.removeFromParent();
