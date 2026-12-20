@@ -2086,6 +2086,7 @@ export class Game {
     this.walkers.wet = this.street.raining;
     this.southside.draw(this.chars,worldSeconds,dt);
     this.international.draw(this.chars,worldSeconds);
+    this.flight.drawVisitors(this.chars,worldSeconds);
     this.market.draw(this.chars,worldSeconds);
     this.bayVisitors.draw(this.chars,worldSeconds,this.player.x,this.player.z,this.walkers.wet,this.walkers.density);
     this.walkers.draw(this.chars, dt, this.player.x, this.player.z);

@@ -1,3 +1,4 @@
+import { randomLook, staffLook, type CharacterRenderer, type Pose } from '../gfx/characters';
 import { aircraft } from './international';
 import {openWater} from '../gfx/open-water';
 import * as THREE from 'three';
@@ -270,6 +271,37 @@ function shadeOf(colour: number) {
 type Phase = 'international' | 'none' | 'seated' | 'out' | 'landing' | 'there' | 'leaving';
 
 export class HolidayFlight {
+  private readonly host=staffLook({shirt:0xf9eed9,pants:0x263643,hat:'tie'},3);
+  private readonly vendor=staffLook({shirt:0x146f79,pants:0x374450,hat:'cap',hatColor:0xf5bc54},5);
+  private readonly guests=Array.from({length:6},()=>randomLook());
+
+  drawVisitors(chars:CharacterRenderer,t:number){
+    if(!this.isle?.visible)return;
+    const {x,z}=ISLE;
+    const idle:Pose={phase:t*2,stride:0,carrying:false,sitting:false,hop:0};
+    const p=this.game.player;
+    const nearby=this.ashore && Math.hypot(p.x-x+1.4,p.z-z-2)<4;
+    chars.draw(x-1.4,.03,z+2,nearby?Math.atan2(p.x-x+1.4,p.z-z-2):-2.4,this.host,
+      {...idle,wave:nearby&&t%4<1.5?1:0});
+    // Walk along the outside of the four columns. Face the tangent through turns.
+    for(let i=0;i<3;i++){
+      const a=.32*t+i*2.09;
+      const dx=-5.2*Math.sin(a),dz=4.2*Math.cos(a);
+      chars.draw(x-8+5.2*Math.cos(a),.035,z+3.75+4.2*Math.sin(a),Math.atan2(dx,dz),this.guests[i],
+        {...idle,phase:t*6.4+i,stride:Math.hypot(dx,dz)/5.2});
+    }
+    // Serve the two occupied stools, leaving a clear aisle to the beach.
+    const a=t*.65;
+    chars.draw(x-16.5+1.38*Math.sin(a),0,z+4.46,0,this.vendor,
+      {...idle,phase:t*5,stride:.5*Math.abs(Math.cos(a)),gesture:Math.abs(Math.cos(a))<.35?'pour':undefined});
+    for(const i of [0,1]){
+      const guest=this.guests[3+i];
+      chars.draw(x-17.9+i*2.85,.78-.36*guest.scale,z+7.5,Math.PI+(i?1:-1)*.32,guest,
+        {...idle,sitting:true,phase:t*2+i,picnicSnack:true});
+    }
+    chars.draw(x+7,.09,z+2.36,0,this.guests[5],{...idle,gesture:'inspect'});
+  }
+
   phase: Phase = 'none';
   /** What the camera follows while the player is in the air. */
   readonly focus = new THREE.Vector3();

@@ -41,6 +41,26 @@ try{
       const g=window.__es;
       return [g.flight.destination,g.player.aboard,!!g.save.flags['@stamp:'+g.flight.destination]];
     }),[name,false,false]);
+    // Sample a complete lap, including turns around the columns.
+    await p.waitForFunction(()=>document.querySelector('.goal').hidden);
+    const stats=await p.evaluate(()=>{
+      const {flight}=window.__es;
+      let count=0, moving=0, clearance=Infinity;
+      const chars={draw(x,y,z,yaw,look,pose){
+        count++;
+        if(!pose.stride||x<186)return;
+        moving++;
+        for(const box of flight.obstacles){
+          const dx=Math.max(0,box.x0-x,x-box.x1),dz=Math.max(0,box.z0-z,z-box.z1);
+          clearance=Math.min(clearance,Math.hypot(dx,dz));
+        }
+      }};
+      for(let k=0;k<200;k++)flight.drawVisitors(chars,k/10);
+      return {count,moving,clearance};
+    });
+    assert.equal(stats.count,1600);
+    assert.equal(stats.moving,600);
+    assert.ok(stats.clearance>.2,JSON.stringify(stats));
     await p.getByText('Fly home',{exact:true}).click();
     await phase('leaving');
     await p.evaluate(()=>window.__es.flight.clock=7.5);

@@ -319,7 +319,7 @@ export class Hud {
     }
     this.lastEvent = ev ? ev.kind : '';
 
-    const goal = g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
+    const goal = g.flight.away || g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
     const key = goal ? `${goal.text}|${goal.cost}` : '';
     if (key !== this.lastGoal) {
       this.lastGoal = key;
@@ -613,7 +613,7 @@ export class Hud {
           <div class="row-sub">Pose for a garden postcard opposite Starlight Cinema.</div></div>
           <button class="buy go" data-act="travel" data-id="sunprint-studio" aria-label="Visit Sunprint Studio">${ICON.go}</button></div>`;
       }
-      html+=`<div class="row"><div class="row-main"><div class="row-title">Terminal 2</div><div class="row-sub">International flight board and runway viewing</div></div>
+      html+=`<div class="row"><div class="row-main"><div class="row-title">Terminal 2</div><div class="row-sub">Free scheduled flights to Singapore, Malé and Dubai</div></div>
         <button class="buy go" data-act="travel" data-id="terminal-two">${ICON.go}</button></div>
         <div class="row"><div class="row-main"><div class="row-title">Southside Football</div><div class="row-sub">Dribble into the goal on the court</div></div>
         <button class="buy go" data-act="travel" data-id="south-court">${ICON.go}</button></div>`;
