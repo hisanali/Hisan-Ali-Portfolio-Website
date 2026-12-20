@@ -217,3 +217,10 @@ body.is-touch[data-mode="fly"] #stick { display:block; }
   .caption { bottom:calc(var(--bottom) + 74px); padding:11px 14px; } .caption p { font-size:13px; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-in, .caption, .title { animation:none; } }
+
+/* Arabic reading mode: the instruments keep their places, the words read right to left. */
+html[dir="rtl"] body { direction:ltr; }
+html[dir="rtl"] :is(.sheet-in, .title, .caption, #toast, .tourbar, .ld) { direction:rtl; }
+html[dir="rtl"] :is(.gauges, .compass, .time-read, .time-marks, .keys kbd, #clock-time) { direction:ltr; }
+html[lang="ar"] :is(.title h1, .sheet h2, .flight b, .caption h3, .place-card h3) { letter-spacing:0; }
+html[lang="ar"] :is(.eyebrow, .gauges small, .throttle span, .tourbar small, .place-card small, .flight em) { letter-spacing:0; text-transform:none; }

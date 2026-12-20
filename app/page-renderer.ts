@@ -22,7 +22,7 @@ function renderPage(html: string, pathname: string) {
   if (/^\/tideworn(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/eight-worlds(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/afterdark(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
-  if (/^\/(?:duneglider|nightdrift|reefdive)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
+  if (/^\/(?:duneglider|nightdrift|reefdive|over-oman)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/evermile(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/chess(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/ludo(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);

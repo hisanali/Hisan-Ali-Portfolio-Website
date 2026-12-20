@@ -144,7 +144,7 @@ export class Flight {
     const idle = Math.abs(x) < 0.05;
     const rateWant = idle && !auto ? clamp(-this.roll * 1.3, -0.7, 0.7) : x * 1.5;
     this.rollRate += (rateWant - this.rollRate) * Math.min(1, dt * 5);
-    this.roll = clamp(this.roll + this.rollRate * dt, -1.35, 1.35);
+    this.roll = clamp(this.roll + this.rollRate * dt, -1.25, 1.25);
 
     // Pitch, with less authority near the ceiling and at the pitch limits.
     let pitchWant = y * 0.62;
@@ -168,12 +168,12 @@ export class Flight {
     if (Math.abs(this.pitch) > 0.8) this.pitchRate *= 0.9;
 
     // Banking turns the aircraft; pulling while banked tightens the turn.
-    const turn = 2.6 * G * Math.tan(this.roll) / Math.max(this.speed, 60) + this.pitchRate * Math.sin(this.roll) * 0.9;
+    const turn = 2.1 * G * Math.tan(this.roll) / Math.max(this.speed, 60) + this.pitchRate * Math.sin(this.roll) * 0.9;
     this.heading = wrap(this.heading + turn * dt);
 
     // Speed follows the throttle; diving gains a little, climbing costs a little.
     const vt = this.targetSpeed() * (input.boost ? 1.6 : 1);
-    this.speed += ((vt - this.speed) * 0.45 - G * Math.sin(this.pitch) * 0.55) * dt;
+    this.speed += ((vt - this.speed) * 0.45 - G * Math.sin(this.pitch) * 0.9) * dt;
     this.speed = clamp(this.speed, V_MIN * 0.8, V_MAX * 1.7);
 
     const cp = Math.cos(this.pitch);
@@ -211,7 +211,7 @@ export class ChaseCamera {
     this.look = new THREE.Vector3();
     this.first = true;
   }
-  cycle() { this.mode = (this.mode + 1) % 4; this.first = true; return ['Chase', 'Close', 'Nose', 'Circling'][this.mode]; }
+  cycle() { this.mode = (this.mode + 1) % 4; this.first = true; return ['Chase', 'Near', 'Nose', 'Circling'][this.mode]; }
   swing(dx, dy, now) { this.yaw = clamp(this.yaw - dx * 0.005, -Math.PI, Math.PI); this.tilt = clamp(this.tilt + dy * 0.004, -0.5, 1.2); this.heldAt = now; }
   update(dt, flight, terrain, now, dragging) {
     const k = this.first ? 1 : Math.min(1, dt * 3.2);

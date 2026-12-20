@@ -252,7 +252,7 @@ function activeKeyAr(pathname: string) {
 function activeKey(pathname: string) {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   if (/^\/work\/(noctiluca|foundry)\//.test(path)) return 'play';
-  if (/^\/(games|tideworn|eight-worlds|afterdark|evermile|nightdrift|duneglider|reefdive|football|chess|ludo|penalty)\//.test(path)) return 'play';
+  if (/^\/(games|tideworn|eight-worlds|afterdark|evermile|nightdrift|duneglider|reefdive|over-oman|football|chess|ludo|penalty)\//.test(path)) return 'play';
   if (/^\/(tools|lab|speed-test|growth-diagnostic)\//.test(path)) return 'tools';
   if (path.startsWith('/blog/')) return 'insights';
   for (const key of ['work', 'templates', 'services', 'about', 'contact']) if (path.startsWith(`/${key}/`)) return key;

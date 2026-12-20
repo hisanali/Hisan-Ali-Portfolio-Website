@@ -404,5 +404,10 @@
  "re:^Skipped — the word was “(.+?)”\\.$": "تم التخطي، الكلمة كانت «$1».",
  "re:^The ink was (.+?)\\.$": "لون الحبر كان $1.",
  "Free Browser Games | Driving, Football, Chess and More": "ألعاب متصفح مجانية | قيادة وكرة قدم وشطرنج",
- "Drive through the city in Afterdark, play a 3D football match or invite a friend to chess. Explore the arcade and interactive 3D worlds in your browser.": "تجوّل بالسيارة في مدينة أفتر دارك، أو العب مباراة كرة قدم ثلاثية الأبعاد، أو ادعُ صديقاً إلى لعبة شطرنج. اكتشف أيضاً ألعاب الأركيد والعوالم التفاعلية في متصفحك."
+ "Drive through the city in Afterdark, play a 3D football match or invite a friend to chess. Explore the arcade and interactive 3D worlds in your browser.": "تجوّل بالسيارة في مدينة أفتر دارك، أو العب مباراة كرة قدم ثلاثية الأبعاد، أو ادعُ صديقاً إلى لعبة شطرنج. اكتشف أيضاً ألعاب الأركيد والعوالم التفاعلية في متصفحك.",
+ "Over Oman": "Over Oman",
+ "Flying · The real country": "طيران · عُمان الحقيقية",
+ "The real country": "عُمان الحقيقية",
+ "Real map": "خريطة حقيقية",
+ "Fly a jet over the real Oman, built from satellite pictures and real elevation: the fjords of Musandam, Jebel Shams, the Sharqiyah Sands and Salalah, with the sun where it is in Muscat right now.": "حلّق بطائرة نفاثة فوق عُمان الحقيقية المبنيّة من صور الأقمار الصناعية وبيانات الارتفاعات: أخوار مسندم، وجبل شمس، ورمال الشرقية، وصلالة، والشمس في موضعها في سماء مسقط الآن."
 }

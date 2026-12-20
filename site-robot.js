@@ -1,7 +1,7 @@
 (() => {
   if(document.querySelector('.site-robot')) return;
   // Stay off games and full-screen 3D pieces, where the ghost covers the play area.
-  if(/^\/(?:games|duneglider|nightdrift|reefdive|chess|ludo|penalty|football|evermile|eight-worlds|tideworn)(?:\/|$)|^\/work\/(?:noctiluca|foundry)(?:\/|$)/.test(location.pathname)) return;
+  if(/^\/(?:games|duneglider|over-oman|nightdrift|reefdive|chess|ludo|penalty|football|evermile|eight-worlds|tideworn)(?:\/|$)|^\/work\/(?:noctiluca|foundry)(?:\/|$)/.test(location.pathname)) return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const robot=document.createElement('div');robot.className='site-robot';robot.dataset.state='idle';
   // Fade out while a no-ghost area (such as the interactive 3D cards) is on screen.

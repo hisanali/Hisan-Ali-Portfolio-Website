@@ -24,7 +24,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Over Oman","url":"https://hisanali.com/over-oman/","description":"Fly a jet over the real Oman in your browser: the Musandam fjords, Jebel Shams, Muscat, the Sharqiyah Sands and Salalah, built from real elevation and satellite data.","genre":["Flying","Exploration"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/over-oman.webp"}</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/over-oman/","t":"Over Oman","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
 <body data-mode="boot"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Over Oman: a flight over the real country"></canvas>
-<div id="labels" aria-hidden="true"></div>
+<div id="labels" translate="no" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
 
 <div id="loading" role="status">
@@ -48,7 +48,7 @@
 </header>
 
 <div class="hud" id="hud" aria-hidden="true">
-  <div class="compass"><canvas id="compass" width="720" height="88"></canvas><p id="whereabouts"></p></div>
+  <div class="compass"><canvas id="compass" translate="no" width="720" height="88"></canvas><p id="whereabouts" translate="no"></p></div>
   <div class="gauges">
     <div><small>Speed</small><b id="g-speed">0</b><i>km/h</i></div>
     <div><small>Altitude</small><b id="g-alt">0</b><i>m</i></div>

@@ -132,6 +132,10 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 .p-big.is-lead .p-go { padding: 10px 14px; color: #0d1122; background: var(--sun); box-shadow: 0 3px 0 #b98700; font-size: 14px; }
 .p-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .p-stack .p-big-txt > span:not(.p-tags) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* a featured card in the stack runs its full width, the picture beside the words */
+.p-stack .p-big.is-wide { grid-column: 1 / -1; flex-direction: row; }
+.p-stack .p-big.is-wide .p-big-img { flex: 0 0 46%; aspect-ratio: auto; min-height: 176px; }
+.p-stack .p-big.is-wide .p-big-txt { flex: 1; align-content: center; }
 .p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .p-worlds .p-big-img { aspect-ratio: 16 / 10; }
 

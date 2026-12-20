@@ -25,6 +25,12 @@ def main():
             p = os.path.join(B.OUT, 'c', str(Z), str(x), '%d.webp' % y)
             if os.path.exists(p):
                 sheet.paste(Image.open(p).resize((SIZE, SIZE), Image.LANCZOS), ((x - x0) * SIZE, (y - y0) * SIZE))
+    # Open sea is evened out to one colour so tile edges do not show; shallows keep their turquoise.
+    a = np.asarray(sheet).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    deep = np.clip((98 - g) / 28, 0, 1) * (b > r + 15)
+    a += (np.array([21, 50, 77], np.float32) - a) * (deep * 0.92)[..., None]
+    sheet = Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8))
     sheet.save(os.path.join(B.OUT, 'map.webp'), 'WEBP', quality=82, method=6)
     geom = json.load(open(B.BORDER))
     rings = []
