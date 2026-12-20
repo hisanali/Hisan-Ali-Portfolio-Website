@@ -1,3 +1,4 @@
+import {skyLife} from './sky-life';
 import {cityBlock} from '../gfx/city-block';
 import {drift} from '../gfx/understory';
 import {shopfront} from './north-highway';
@@ -254,6 +255,7 @@ export class Street {
   readonly gardenVisit: ParkingVisit;
   readonly bakeryVisit: ParkingVisit;
   raining=false;
+  private birds:ReturnType<typeof skyLife>;
   private scenery:ReturnType<typeof highlands>;
   updateHighway?:ReturnType<typeof import('./north-highway').northHighway>;
   updateBay?:ReturnType<typeof import('./bay-traffic').bayTraffic>;
@@ -297,6 +299,7 @@ export class Street {
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
     buildRidge(stage.scene, this.obstacles);
+    this.birds=skyLife(stage.scene);
     this.scenery=highlands(stage.scene,this.obstacles);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
@@ -1510,6 +1513,7 @@ export class Street {
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    this.birds(seconds,playerX,rider?.z??0,this.stage.night,this.raining);
     this.scenery(seconds,playerX,rider?.z??0);
     this.updateHighway?.(dt,playerX,rider,friends);
     this.updateBay?.(dt,playerX,rider,friends,seconds,this.raining);

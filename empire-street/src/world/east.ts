@@ -1,3 +1,4 @@
+import {willowBank} from '../gfx/willow-bank';
 import {landscape} from './east-gardens';
 import {tree as canopy,floweringTree} from '../gfx/trees';
 import {eastRoads} from './east-roads';
@@ -294,11 +295,8 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[],wetness:{value:numbe
   for(let i=-26;i<=26;i+=2){
     const d=46*Math.sqrt(1-(i/26)**2);
     if(d>0)solid(811+i,-46,2,d);
-    if(i%4===0){
-      tree(811+i,-46-d*.5-5,2.8);
-      drift(b,811+i,-.12,-46-d*.5-5,1.34,'garden');
-    }
   }
+  willowBank(b,solid);
   for(const [x,z,name] of [[632,1,'EAST BAY'],[652,16,'SOLSTICE  ↓'],[676,1,'WILLOW LAKE'],[699,103,'CITRUS GROVE']] as const){
     const sign=signMesh(name,'#18554f','#fff2cc',5,.98);
     sign.position.set(x,2.35,z);sign.rotation.y=-Math.PI/2;scene.add(sign);

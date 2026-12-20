@@ -36,6 +36,8 @@ const enc = (v: number, lo: number, step: number) => Math.max(0, Math.min(255, M
 
 export class Snow {
   readonly uniforms = {
+    uSkyField: { value: null as THREE.DataTexture | null },
+    uSkyDrift: { value: new THREE.Vector4() },
     uSnow: { value: 0 },
     uSnowColor: { value: new THREE.Color(0xeef3fa) },
     uShelter: { value: null as THREE.DataTexture | null },
@@ -151,6 +153,8 @@ function patch(mat: THREE.Material, uniforms: Snow['uniforms']) {
       .replace('#include <common>', `#include <common>
 varying vec3 vSnowW;
 varying vec3 vSnowN;
+uniform sampler2D uSkyField;
+uniform vec4 uSkyDrift;
 uniform float uSnow;
 uniform vec3 uSnowColor;
 uniform sampler2D uShelter;
@@ -162,6 +166,14 @@ float snowNoise(vec2 p) {
   return mix(mix(snowHash(i), snowHash(i + vec2(1.0, 0.0)), f.x), mix(snowHash(i + vec2(0.0, 1.0)), snowHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+  // Project the sky texture in world space so the same bank of shade
+  // crosses the road, the trees and the shop walls without camera motion.
+  if (uSkyDrift.w > .001) {
+    vec2 shadeUV = (vSnowW.xz - uSkyDrift.xy*vSnowW.y)/155.0
+                 + vec2(1.0,.36)*uSkyDrift.z;
+    float shadeMask = smoothstep(.42,.67,texture2D(uSkyField,shadeUV).r);
+    diffuseColor.rgb *= 1.0 - vec3(1.,.90,.73)*uSkyDrift.w*shadeMask;
+  }
   if (uSnow > 0.001) {
     vec3 n = normalize(vSnowN);
     float up = smoothstep(0.42, 0.8, n.y);
