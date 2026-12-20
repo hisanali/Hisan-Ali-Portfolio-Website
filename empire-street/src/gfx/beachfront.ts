@@ -169,9 +169,7 @@ function lookoutChair(b: Builder, night: NightBuilder) {
   night.fixture(x, 2.22, z + 0.12, 0.29, 0xffda99, 2.8, 0.54);
 }
 
-function surfRack(b: Builder) {
-  const x = 252.6,
-    z = -20.2-COAST_OFFSET;
+export function surfRack(b: Builder, x = 252.6, z = -20.2-COAST_OFFSET) {
   for (const dx of [-0.86, 0.86]) b.box(0.13, 0.93, 0.12, timber, x + dx, -0.08, z + 0.13);
   b.box(2.03, 0.11, 0.13, timber, x, 0.7, z + 0.13);
   for (let i = 0; i < 3; i++) {

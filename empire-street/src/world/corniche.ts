@@ -1,3 +1,4 @@
+import {surfRack} from '../gfx/beachfront';
 import type * as THREE from 'three';
 import {Builder} from '../gfx/builder';
 import {nightLens} from '../gfx/night';
@@ -74,6 +75,48 @@ export function corniche(scene:THREE.Scene,street:Street){
       for(const dz of [-1.28,.2])b.box(.77,.009,.1,tint,x+side*.82,-.074,z+dz);
     }
   }
+  // The two beach stations sit against the building side of the dry-sand route.
+  const timber=0x975838, coral=0xda493b;
+  b.push(193,-.096,-53.5);
+  for(const side of [-1,1]){
+    for(const dz of [-1,1])b.box(.15,3.56,.15,timber,side*1.4,0,dz);
+    b.box(.1,.87,2,bone,side*1.39,1.21,0);
+    b.box(.1,.83,2,0x265463,side*1.39,2.08,0);
+    b.torus(.35,.092,coral,side*1.52,1.68,0,{ry:Math.PI/2,seg:18});
+    b.box(.1,.12,1.66,timber,side*.54,.54,-1.83,{rx:-.76});
+  }
+  b.box(3.48,.17,2.7,timber,0,1.04,0);
+  for(const dz of [-1,1]){
+    b.box(2.8,.85,.1,coral,0,1.21,dz);
+    b.box(2.8,.85,.1,0x265463,0,2.06,dz);
+    for(const dx of [-.7,.7])b.box(.075,.86,.13,bone,dx,2.05,dz);
+    b.box(2.8,.48,.13,bone,0,2.91,dz);
+  }
+  b.box(.54,.15,.04,bone,0,1.57,-1.07);
+  b.box(.15,.54,.04,bone,0,1.38,-1.08);
+  for(let i=0;i<6;i++)b.box(1.14,.075,.26,bone,0,.13+i*.18,-2.34+i*.19);
+  b.box(3.72,.17,3.06,coral,0,3.38,0);
+  b.cyl(.035,.045,1.56,bone,-1,3.55,0,{seg:7});
+  b.fin([[0,0],[1.07,.27],[0,.55]],.034,0xffbf33,-1,4.5,0);
+  lights.box(2.7,.046,.095,0xffdc96,193,3.24,-54.77);
+  b.pop();
+  block(193,-53.5,3.48,2.7);
+  block(193,-55.4,1.16,1.14);
+
+  b.push(330,-.096,-53.4,Math.PI);
+  for(const dx of [-2.3,2.3])for(const dz of [-1,1])
+    b.box(.14,2.68,.14,timber,dx,0,dz);
+  for(let j=0;j<13;j++)
+    b.box(.41,.115,2.95,j%2?bone:0x1d938b,(j-6)*.41,2.66,0,{rx:.115});
+  b.box(4.7,1.79,.09,blue,0,.15,-1);
+  for(let j=-11;j<=11;j++)b.box(.14,1.75,.08,timber,j*.2,.16,-.91);
+  b.push(-1.04,.025,.45,Math.PI,1.22);surfRack(b,0,0);b.pop();
+  b.box(2,.89,.85,0x288881,1.16,0,.6);
+  b.box(2.16,.11,.99,bone,1.16,.89,.6);
+  for(let i=0;i<3;i++)b.torus(.32,.115,i===1?bone:0xff9841,1.59,1.13+i*.23,.56,{rx:Math.PI/2,seg:16});
+  b.pop();
+  lights.box(4.1,.045,.1,0xffe0a1,330,2.37,-54.49);
+  block(330,-53.4,4.76,2.24);
   b.addSpatialMeshes(scene,48,true);
   scene.add(lights.mesh(nightLens,false));
 }
