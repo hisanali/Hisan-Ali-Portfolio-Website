@@ -1,3 +1,4 @@
+import type {Site} from './site';
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
 import { type CharacterRenderer, type Look, type Pose, randomLook } from '../gfx/characters';
 
@@ -27,6 +28,7 @@ interface Walker {
   stride: number;
   look: Look;
   slot: number;
+  browsing?: boolean;
   activity?: 'dog' | 'run' | 'shop';
   /** Kept off the street by the density; comes back in from the far end. */
   away?: boolean;
@@ -72,6 +74,7 @@ export class Walkers {
     // Come in from the end they will walk away from.
     w.x = centre + (offset ?? -w.dir * (RANGE - Math.random() * 4));
     w.z = pavement(w.x,w.lane);
+    w.browsing = false;
     w.rest = 0;
   }
 
@@ -85,7 +88,7 @@ export class Walkers {
     return false;
   }
 
-  draw(chars: CharacterRenderer, dt: number, playerX: number, playerZ: number) {
+  draw(chars: CharacterRenderer, dt: number, playerX: number, playerZ: number, shops:readonly Site[] = []) {
     // Walkers past the density cut are simply not out tonight; they keep their place for later.
     const out = Math.round(this.list.length * this.density);
     for (let i = out; i < this.list.length; i++) this.list[i].away = true;
@@ -96,11 +99,27 @@ export class Walkers {
         w.rest -= dt;
       } else {
         w.x += w.dir * w.speed * dt;
-        if (w.activity !== 'run' && Math.random() < dt * 0.03) w.rest = 1.5 + Math.random() * 3;
+        // Only pause on the window side of the pavement, clear of the
+        // doorway, queue and purchase pad. Resume if the player approaches.
+        if(w.lane<3 && !this.wet && w.activity!=='dog' && w.activity!=='run' && Math.random()<dt*.18){
+          for(const shop of shops){
+            const dx=w.x-shop.x0;
+            if(shop.south||dx<1.5||dx>shop.width-1.5)continue;
+            const [left,right]=shop.def.shell.door;
+            if(dx>left-1.65&&dx<right+1.65)continue;
+            if(shop.def.buy && Math.abs(dx-shop.def.buy.pad[0])<1.8)continue;
+            w.rest=1.7+Math.random()*1.6;
+            w.browsing=true;
+            break;
+          }
+        }else if (w.activity !== 'run' && Math.random() < dt * 0.03) {
+          w.rest = 1.5 + Math.random() * 3;
+          w.browsing=false;
+        }
       }
       if (Math.abs(w.x - playerX) > RANGE) this.reset(w, playerX);
       // Step around the player rather than through them.
-      let aim = pavement(w.x,w.lane);
+      let aim = pavement(w.x,w.browsing && w.rest>0 ? NEAR[0] : w.lane);
       const ahead = (playerX - w.x) * w.dir;
       if (ahead > -0.9 && ahead < 2.6 && Math.abs(playerZ - aim) < 0.85) {
         const mid = pavement(w.x,w.lane < 3 ? 1.1 : 14.8);
@@ -108,6 +127,7 @@ export class Walkers {
       }
       const dz = aim - w.z;
       w.z += dz * Math.min(1, dt * 3.5);
+      if(w.browsing && Math.hypot(w.x-playerX,w.z-playerZ)<2)w.rest=0;
       const target = w.rest > 0 ? 0 : 1;
       w.stride += (target - w.stride) * Math.min(1, dt * 10);
       w.phase += dt * (4.2 + w.speed * 1.9) * (0.25 + w.stride);
@@ -117,7 +137,10 @@ export class Walkers {
       pose.phase = w.phase;
       pose.stride = w.stride;
       pose.umbrella=this.wet;
-      chars.draw(w.x, w.x>=620?-.12:ridgeHeight(w.x), w.z, Math.atan2(w.dir, Math.max(-0.7, Math.min(0.7, dz * 0.9))), w.look, pose);
+      const turn=w.browsing?1-w.stride:0;
+      const heading=Math.atan2(w.dir,Math.max(-.7,Math.min(.7,dz*.9)));
+      pose.lookAround=.18*Math.sin(w.phase*.41)*turn;
+      chars.draw(w.x,w.x>=620?-.12:ridgeHeight(w.x),w.z,heading+(w.dir*Math.PI-heading)*turn,w.look,pose);
     }
   }
 }

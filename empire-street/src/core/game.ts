@@ -2091,7 +2091,7 @@ export class Game {
     this.flight.drawVisitors(this.chars,worldSeconds);
     this.market.draw(this.chars,worldSeconds);
     this.bayVisitors.draw(this.chars,worldSeconds,this.player.x,this.player.z,this.walkers.wet,this.walkers.density);
-    this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    this.walkers.draw(this.chars, dt, this.player.x, this.player.z, this.sites);
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);
     this.kites.draw(this.chars, dt);

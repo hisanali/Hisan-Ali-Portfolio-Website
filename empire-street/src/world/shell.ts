@@ -1,3 +1,4 @@
+import {leaseFront} from '../gfx/lease-front';
 import { depotWall } from '../gfx/northgate';
 import { factoryWall } from '../gfx/cogwell';
 import { apartmentLights, NightBuilder } from '../gfx/night';
@@ -480,8 +481,9 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       bulbs.fixture(x, y+.065, z + 0.11, 0.19, 0xffdeb1, 7.0, 0.56);
     }
   } else {
-    // shuttered and fenced until purchased
-    fence(b.push(W / 2, 0, 0.12), W, 0xf2efe6); b.pop();
+    // Removed automatically when ownership rebuilds the shell.
+    group.name = "lease-preview";
+    leaseFront(b,glazing,bulbs,def,W);
     b.box(3.2, 2.2, 0.1, 0x9aa4b0, (sh.door[0] + sh.door[1]) / 2, 0, -D + 0.06);
     for (let i = 0; i < 6; i++) b.box(3.2, 0.05, 0.12, 0x7f8894, (sh.door[0] + sh.door[1]) / 2, 0.3 + i * 0.34, -D + 0.07);
   }
@@ -612,7 +614,6 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
   } else {
-    // empty and to let: a fence along the pavement
     fence(b.push(W / 2, 0, 0.12), W, 0xf2efe6); b.pop();
   }
 

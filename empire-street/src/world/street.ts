@@ -605,6 +605,19 @@ export class Street {
       if (inSouthLink(x) || (x >= gardenBay.left-4 && x <= gardenBay.right+4)) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
       M.streetLamp(b, glow, night, x, ROAD.far + .29, -1);
+      // Hanging baskets use the existing pole, above heads and cycle traffic.
+      const z=ROAD.far+.29,metal=0x344646;
+      b.box(1.34,.058,.07,metal,x,2.98,z);
+      for(const side of [-1,1]){
+        const px=x+side*.57;
+        for(const a of [-1,1])b.box(.022,.42,.024,metal,px+a*.105,2.59,z,{rz:a*.51});
+        b.cyl(.26,.14,.21,0xb66c46,px,2.38,z,{seg:8});
+        b.sphere(.34,0x3a6947,px,2.64,z,{sy:.64,seg:6,rings:4});
+        for(let j=0;j<5;j++){
+          const a=j*1.257;
+          b.sphere(.106,x<152?0xff9d52:x<290?0xff7771:0xf6ddae,px+.24*Math.cos(a),2.69+.05*Math.sin(3*a),z+.24*Math.sin(a),{seg:5,rings:3});
+        }
+      }
       this.obstacles.push({ x0: x-.19, x1: x+.19, z0: ROAD.far+.10, z1: ROAD.far+.48 });
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
