@@ -33,9 +33,9 @@ export function mountExperience(api){
   const shape=settings.size==='11'?shapes[settings.formation]:settings.size==='7'?[[0,1],[-12,11],[0,10],[12,11],[-11,24],[11,24],[0,29]]:[[0,1],[-8,12],[8,12],[-7,26],[7,26]];
   $('formation-pitch').innerHTML=shape.map(([x,z],i)=>`<i style="left:${50+x/46*86}%;bottom:${10+z/35*76}%"><b>${i===0?'GK':i+1}</b></i>`).join('');
   $('match-size').textContent=settings.size+' v '+settings.size;$('match-tempo').textContent=settings.pace==='authentic'?'Authentic tempo':'Responsive tempo';
-  const [home,away]=fixture(settings.kit);$('fixture-home').textContent=home.name;$('fixture-away').textContent=away.name;$('away-captain').textContent=settings.captain==='messi'?'C. Ronaldo':'L. Messi';
+  const [home,away]=fixture(settings.kit);$('fixture-home').textContent=home.name;$('fixture-away').textContent=away.name;$('away-captain').textContent=settings.captain==='vega'?'A. Nadir':'L. Vega';
   for(const [selector,club]of [['.home-crest',home],['.away-crest',away]]){const el=document.querySelector(selector);el.style.background=club.shirt;el.style.color=club.ink;el.textContent=club.crest;}
-  $('captain-name').textContent=settings.captain==='messi'?'L. Messi':'C. Ronaldo';
+  $('captain-name').textContent=settings.captain==='vega'?'L. Vega':'A. Nadir';
   $('match-mentality').textContent=settings.mentality[0].toUpperCase()+settings.mentality.slice(1);
   document.querySelectorAll('[data-mentality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mentality===settings.mentality)));
  }

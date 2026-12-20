@@ -39,16 +39,34 @@ export function shapeSquadMesh(mesh,model,profile){
  geometryCache.set(key,geometry);mesh.geometry=geometry;
 }
 const shirtMaps=new Map();
-function numberedShirt(map,number){
- const key=map.uuid+':'+number;if(shirtMaps.has(key))return shirtMaps.get(key);
- const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;const g=canvas.getContext('2d');g.drawImage(map.image,0,0,1024,1024);
- // The exported shirt UVs use an upward V axis; keep the back number upright.
- g.translate(0,1024);g.scale(1,-1);g.fillStyle='#171b20';g.textAlign='center';g.textBaseline='middle';g.font='700 190px Arial';g.fillText(String(number),270,300,240);
- const texture=map.clone();texture.source=new T.Source(canvas);texture.needsUpdate=true;shirtMaps.set(key,texture);return texture;
+function numberedShirt(map,number,shirt,label){
+ const key=[map.uuid,number,shirt,label].join('/');
+ if(shirtMaps.has(key))return shirtMaps.get(key);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
+ const g=canvas.getContext('2d');g.drawImage(map.image,0,0,1024,1024);
+ g.globalCompositeOperation='multiply';
+ g.fillStyle=shirt;g.fillRect(0,0,1024,1024);
+ g.globalCompositeOperation='source-over';
+ const ink=new T.Color(shirt).g>.5?'#122339':'#fff9e8';
+ g.translate(0,1024);g.scale(1,-1);
+ g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
+ g.globalAlpha=.085;
+ for(let x=0;x<1024;x+=30)g.fillRect(x,0,2,1024);
+ g.globalAlpha=1;
+ g.font='900 172px Arial';g.fillText(String(number),270,337,205);
+ g.font='bold 34px Arial';g.fillText(label.split(' ').pop().toUpperCase(),270,210,195);
+ g.font='900 38px Arial';g.fillText(String(number),758,236,80);
+ g.beginPath();g.moveTo(827,192);g.lineTo(863,192);g.lineTo(861,219);g.lineTo(845,232);g.lineTo(829,219);g.fill();
+ g.fillStyle=shirt;g.fillRect(842,198,6,22);
+ const texture=map.clone();texture.source=new T.Source(canvas);texture.anisotropy=4;
+ texture.needsUpdate=true;shirtMaps.set(key,texture);return texture;
 }
-export function squadMaterial(source,profile,shirt,shorts,number){
+export function squadMaterial(source,profile,shirt,shorts,number,label){
  const m=matchPlayerMaterial(source,shirt,shorts,'squad'),name=source.name.toLowerCase();m.metalness=0;
- if(name==='t_shirt'&&m.map&&number)m.map=numberedShirt(m.map,number);
+ if(name==='t_shirt'&&m.map&&number){
+   m.map=numberedShirt(m.map,number,shirt==='#a72739'?'#ee233c':shirt,label);
+   m.color.set('#ffffff');
+ }
  if(name.startsWith('std_skin')||name==='std_nails'){
   // Authored pores and colour remain in the maps. The multiplier varies
   // complexion without painting dark eye sockets or losing skin detail.
@@ -60,6 +78,6 @@ export function squadMaterial(source,profile,shirt,shorts,number){
  if(name.startsWith('std_eye')&&!name.includes('lash')){m.color.set('#e3ded3');m.roughness=.32;m.envMapIntensity=.55;}
  if(name.startsWith('std_cornea')){m.roughness=.16;m.envMapIntensity=.65;}
  if(name==='match_socks'){m.color.set('#deded2');m.roughness=.94;}
- if(name==='boots'){m.color.set('#898b83');m.roughness=.55;}
+ if(name==='boots'||name==='t0167_0mat'){m.color.set(['#222127','#ff6b32','#d9fa64','#fcfaf1','#45b8de'][profile.id%5]);m.roughness=.55;}
  return m;
 }

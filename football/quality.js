@@ -3,8 +3,33 @@ import { contactShading, broadcastLens } from '../penalty/rendering.js?v=10';
 import { ShaderPass } from '../penalty/vendor/three-addons/postprocessing/ShaderPass.js';
 // Neutral photographic response: retain skin/grass colour instead of the
 // previous saturated S-curve. Exposure and material lighting happen in HDR.
-export function naturalGrade(){return new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform float time;varying vec2 vUv;
-void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.95);vec2 p=vUv-.5;c*=1.-.14*dot(p,p);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
+export function naturalGrade(){return new ShaderPass({uniforms:{tDiffuse:{value:null},depth:{value:null},focus:{value:0},time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse,depth;
+uniform float focus,time;
+varying vec2 vUv;
+void main(){
+ vec3 c=texture2D(tDiffuse,vUv).rgb;
+ if(focus>0.){
+   float d=texture2D(depth,vUv).r;
+   float z=.07*600./(600.-d*(600.-.07));
+   float blur=smoothstep(focus+2.,focus+20.,z);
+   if(blur>.02){
+     vec2 pixel=1./vec2(textureSize(tDiffuse,0));
+     vec3 sum=c;
+     for(int i=1;i<=12;i++){
+       float t=float(i)*2.39996;
+       sum+=texture2D(tDiffuse,vUv+pixel*blur*sqrt(float(i))*vec2(cos(t),sin(t))).rgb;
+     }
+     c=sum/13.;
+   }
+ }
+ vec2 p=vUv-.5;
+ float l=dot(c,vec3(.2126,.7152,.0722));
+ c=mix(vec3(l),c,.96);
+ c=mix(c,c*c*(3.-2.*c),.18);
+ c*=mix(vec3(.94,.99,1.06),vec3(1.05,1.02,.97),smoothstep(.08,.8,l));
+ c*=1.-.26*dot(p,p);
+ gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`});}
 export function matchOptics(scene,camera,mobile){
  const ao=contactShading(scene,camera);ao.kernelRadius=.32;ao.enabled=false; // screen-space AO shimmered as the camera tracked play
  const lens=broadcastLens(scene,camera);lens.pass.enabled=false;

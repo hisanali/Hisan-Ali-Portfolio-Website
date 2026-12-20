@@ -1,8 +1,8 @@
 # Football 3D — assets and offline pipeline
 
-Free assets only. Teams and supporting players are fictional; Ronaldo and
-Messi use the credited community likenesses below. Dream League Soccer is a
-visual/gameplay reference; no DLS assets, branding, audio or code are included. Runtime is static ES modules with no build step.
+The match uses fictional clubs, players and captains. The two older
+likeness models listed below are archived and no longer loaded by the match.
+Runtime is static ES modules with no build step.
 
 ## Footballer and animations
 

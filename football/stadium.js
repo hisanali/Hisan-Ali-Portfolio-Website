@@ -5,7 +5,7 @@ import { mergeGeometries } from '../evermile/vendor/utils/BufferGeometryUtils.js
 // field; a ribbed tensile canopy follows the same footprint. No Sketchfab mesh.
 export function buildStadium(scene, atlas, materials = {}) {
   const firstObject=scene.children.length;
-  const centre = 35, rows = 28, columns = 400;
+  const centre = 35, rows = 28, columns = 548;
   const clock = {value: 0}, cheer = {value: 0};
   const concrete = new T.MeshStandardMaterial({color: '#89918d', map: materials.concrete, normalMap: materials.normal, normalScale: new T.Vector2(.16,.16), roughness: .94, side: T.DoubleSide});
   const steel = new T.MeshStandardMaterial({color: '#a5b3b8', metalness: .65, roughness: .43});
@@ -32,9 +32,22 @@ export function buildStadium(scene, atlas, materials = {}) {
     }
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();groups.get(mat).push(g);
   }
+  // Sample the perimeter by arc length so the side stands stay full.
+  const arc=[0],samples=4096;
+  let last=shape(0,41,54,0);
+  for(let i=1;i<=samples;i++){
+    const next=shape(i*2*Math.PI/samples,41,54,0);
+    arc.push(arc[i-1]+last.distanceTo(next));last=next;
+  }
+  function seatAngle(f){
+    const distance=f*arc[samples];
+    let lo=0,hi=samples;
+    while(hi-lo>1){const m=(hi+lo)>>1;if(arc[m]<distance)lo=m;else hi=m;}
+    return (lo+(distance-arc[lo])/(arc[hi]-arc[lo]))*2*Math.PI/samples;
+  }
   const capacity=rows*columns, variants=new Float32Array(capacity);
-  const fanGeo=new T.PlaneGeometry(.88,1.42);fanGeo.translate(0,.86,0);fanGeo.setAttribute('variant',new T.InstancedBufferAttribute(variants,1));
-  const fanMat=new T.MeshBasicMaterial({map:atlas,color:'#a8b0b7',alphaTest:.5,side:T.DoubleSide});
+  const fanGeo=new T.PlaneGeometry(1.14,1.63);fanGeo.translate(0,.86,0);fanGeo.setAttribute('variant',new T.InstancedBufferAttribute(variants,1));
+  const fanMat=new T.MeshBasicMaterial({map:atlas,color:'#ced1d5',alphaTest:.26,side:T.DoubleSide});
   fanMat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{crowdTime:clock,cheer});
     s.vertexShader='attribute float variant; varying float vVariant; uniform float crowdTime; uniform float cheer;\n'+s.vertexShader;
@@ -44,7 +57,7 @@ export function buildStadium(scene, atlas, materials = {}) {
       transformed.y+=.008*sin(crowdTime*1.6+seed)+cheer*.15*max(0.,sin(crowdTime*4.5+seed));`);
     s.fragmentShader='varying float vVariant;\n'+s.fragmentShader;
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec2 tile=vec2(mod(vVariant,8.),3.-floor(vVariant/8.));
-      vec4 texel=texture2D(map,(vMapUv+tile)/vec2(8.,4.));float l=dot(texel.rgb,vec3(.2126,.7152,.0722));texel.rgb=mix(vec3(l),texel.rgb,.48);diffuseColor*=texel;`);
+      vec4 texel=texture2D(map,(vMapUv+tile)/vec2(8.,4.),.85);float l=dot(texel.rgb,vec3(.2126,.7152,.0722));texel.rgb=mix(vec3(l),texel.rgb,.7)*.67;diffuseColor*=texel;`);
   };
   const fans=new T.InstancedMesh(fanGeo,fanMat,capacity);
   const seatMat=new T.MeshStandardMaterial({roughness:.7});
@@ -58,14 +71,14 @@ export function buildStadium(scene, atlas, materials = {}) {
     ribbon(rx+.36,rz+.36,y-.15,rx+.36,rz+.36,y+.39,concrete);
     for(let col=0;col<columns;col++) {
       // Radial stair aisles; a few empty seats preserve depth among the crowd.
-      if(col%50<3)continue;
-      const n=row*columns+col,a=(col+.5*(row%2))/columns*Math.PI*2,p=shape(a,rx,rz,y),rot=Math.atan2(-p.x,centre-p.z);
+      if(col%46<2)continue;
+      const n=row*columns+col,a=seatAngle((col+.5*(row%2))/columns),p=shape(a,rx,rz,y),rot=Math.atan2(-p.x,centre-p.z);
       dummy.position.copy(p);dummy.position.y+=.34;dummy.rotation.set(0,rot,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
       seats.setMatrixAt(count,dummy.matrix);seatColor.set((col%100>76&&row>15)?'#73818a':['#183b4d','#214552','#243f54'][Math.floor(col/50)%3]);seats.setColorAt(count,seatColor);
       dummy.position.add(new T.Vector3(-Math.sin(rot)*.18,.22,-Math.cos(rot)*.18));dummy.updateMatrix();backs.setMatrixAt(count,dummy.matrix);backs.setColorAt(count++,seatColor);
-      if(rnd(n+10)<.1)continue;
+      if(rnd(n+10)<.027)continue;
       dummy.position.copy(p);dummy.rotation.y=rot+(rnd(n+1)-.5)*.18;dummy.scale.setScalar(.88+rnd(n+2)*.17);dummy.updateMatrix();fans.setMatrixAt(fanCount,dummy.matrix);
-      variants[fanCount]=Math.floor(rnd(n+3)*32);fanColor.setRGB(.65+rnd(n+4)*.35,.65+rnd(n+4)*.35,.65+rnd(n+4)*.35);fans.setColorAt(fanCount++,fanColor);
+      variants[fanCount]=Math.floor(rnd(n+3)*32);fanColor.set(['#ffffff','#ff6662','#f6e9db','#6483ad','#deeef6','#e94c4d','#eff2ef','#98989c'][Math.floor(rnd(n+4)*8)]).multiplyScalar(.56+rnd(n+5)*.7);fans.setColorAt(fanCount++,fanColor);
     }
     if(row===11||row===27) {
       ribbon(rx+.4,rz+.4,y+.4,rx+.4,rz+.4,y+1.2,steel);

@@ -68,14 +68,21 @@ export class FootContacts{
  }
 }
 
-export function steerVelocity(p, want, dt) {
-  const s = Math.hypot(p.vel.x, p.vel.z), ws = Math.hypot(want.x, want.z);
-  let h = s > .25 ? Math.atan2(p.vel.x, p.vel.z) : (ws > .01 ? Math.atan2(want.x, want.z) : p.facing);
-  const wh = ws > .01 ? Math.atan2(want.x, want.z) : h; let diff = Math.atan2(Math.sin(wh - h), Math.cos(wh - h));
-  const maxTurn=Math.min(9,12/Math.max(1,s))*dt,turn=T.MathUtils.clamp(diff,-maxTurn,maxTurn);h+=turn;
-  let target = ws * Math.max(0, Math.cos(Math.min(Math.abs(diff), Math.PI / 2)));
-  if (Math.abs(diff) > 2.1 && s > 3.5) target = 0; // plant and turn
-  const rate = target > s ? (s < 4 ? 6.8 : 4.2) : 9.8;
-  const ns = s + T.MathUtils.clamp(target - s, -rate * dt, rate * dt);
-  p.vel.set(Math.sin(h) * ns, 0, Math.cos(h) * ns); p.turnAngle=diff;p.turnRate = turn / Math.max(dt, 1e-4); p.accel = (ns - s) / Math.max(dt, 1e-4);
+// Limit braking and cornering together. A hard cut requires unloading
+// forward momentum before the player can push off in the new direction.
+export function steerVelocity(p,want,dt){
+  const speed=p.vel.length(),goal=want.length();
+  const heading=speed>.18?Math.atan2(p.vel.x,p.vel.z):p.facing;
+  const angle=goal>.01?Math.atan2(want.x,want.z)-heading:0;
+  const diff=Math.atan2(Math.sin(angle),Math.cos(angle));
+  const grip=(p.jockey?10.8:12.6)*(.86+.14*(p.stamina??1));
+  const target=speed<.18?goal:goal*Math.max(0,Math.cos(diff));
+  const push=(8.2-.66*Math.min(8,speed))*(p.stats?.pace??1);
+  const a=T.MathUtils.clamp((target-speed)/dt,-Math.min(9.8,grip*.88),push);
+  const lateral=Math.sqrt(Math.max(0,grip*grip-a*a));
+  const limit=Math.min(12,lateral/Math.max(.45,speed))*dt;
+  const turn=speed<.18?diff:T.MathUtils.clamp(diff,-limit,limit);
+  const next=Math.max(0,speed+a*dt);
+  p.vel.set(Math.sin(heading+turn)*next,0,Math.cos(heading+turn)*next);
+  p.turnAngle=diff;p.turnRate=speed<.18?0:turn/dt;p.accel=a;
 }

@@ -19,3 +19,33 @@ body[data-match-state="goal"] :is(#opponent-info,#mentality-bar,#coach),body[dat
 
 #action-meter{position:fixed;z-index:15;left:24px;bottom:126px;width:160px;background:#102033ed;padding:8px 10px;border-left:2px solid var(--lime)}#action-meter span{font-size:8px;font-weight:800;letter-spacing:.1em}#action-meter>i{display:block;background:#ffffff20;height:5px;margin-top:5px}#action-meter-fill{display:block;width:0;height:100%;background:linear-gradient(90deg,#c5f345 0%,#c5f345 70%,#ffc64a 85%,#ff634a 100%)}
 @media(pointer:coarse){#action-meter{left:22px;bottom:205px;width:130px}}@media(max-height:550px) and (orientation:landscape){#action-meter{left:16px;bottom:161px}}@media(max-width:600px) and (orientation:portrait){#action-meter{left:12px;bottom:253px}}
+
+/* Keep the live pitch visible behind the match sheet. */
+.hub.start{background:linear-gradient(180deg,#041014ee,transparent 46%,#03101094),linear-gradient(95deg,#07161a35 30%,#041217ee 80%);--lime:#d2fb59}
+.hub .setup-panel{background:#07151be8;border:1px solid #d8eee51f;border-radius:14px}
+.hub .hub-footer{background:#061318e8}
+.hub .hub-footer .primary{border-radius:9px}
+.hub .hub-heading h1{font-weight:900;letter-spacing:-.06em;text-transform:uppercase;font-style:italic}
+.hub .fixture-card>p,.hub .fixture-card:after{display:none}
+.hub .fixture-card{background:#07151be0;border:0;border-radius:14px;min-height:auto;align-self:end;padding:18px 24px}
+.hub .fixture-teams{padding:14px 0}
+.hub .fixture-teams>div{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:3px;text-align:left}
+.hub .club-crest{grid-row:1/3;width:44px;height:50px;font-size:20px}
+.hub .fixture-teams strong{letter-spacing:0}
+.hub .fixture-bottom,.hub .fixture-top{font-size:9px}
+@media(min-width:901px) and (min-height:620px){
+.hub .match-panel{min-height:100%;align-items:center}
+.hub .fixture-card{margin-bottom:1vh}
+.hub .setup-panel{padding:clamp(20px,2vw,36px);gap:clamp(14px,2vh,28px)}
+}
+@media(max-width:900px){
+.hub .fixture-teams>div{display:flex;gap:5px}
+.hub .fixture-card{padding:14px}
+.hub .fixture-teams{padding:10px 0}
+}
+@media(max-width:650px){
+.hub.start{background:linear-gradient(#031018ef, #07161a66 43%, #06151cdd)}
+.hub .hub-heading{padding:12px 18px}
+.hub .fixture-card{background:#08181dd9}
+.hub .club-crest{width:32px;height:36px;font-size:16px}
+}
