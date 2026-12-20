@@ -1,6 +1,7 @@
+import { COAST_OFFSET } from './coast.ts';
 // The pickup shelf stands against the bakery's street wall. The blanket is west of the family parasols.
 export const picnicShelf = { x: 66.28, z: 0.32 };
-export const picnicMat = { x: 250.55, z: -21.42, width: 2.58, depth: 1.72 };
+export const picnicMat = { x: 250.55, z: -21.42-COAST_OFFSET, width: 2.58, depth: 1.72 };
 export const picnicFootprint = {
   x: picnicMat.x,
   z: picnicMat.z,

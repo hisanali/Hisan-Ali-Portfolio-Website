@@ -185,34 +185,34 @@ try {
   console.log('PASS flower handoff, rolling ball, musician, watering and orchard birds on both clients.');
   // Walk from the main road, through the beach lane, onto the sand and into the new cove.
   await place(host,267,1.7);
-  await place(guest,268.5,-23.4);
+  await place(guest,268.5,-65.4);
   await host.keyboard.down('ArrowUp');
-  await wait(host,()=>window.__es.player.z < -22.4);
+  await wait(host,()=>window.__es.player.z < -64.4);
   await guest.keyboard.down('ArrowUp');
   for (const p of [host,guest]) {
-    await wait(p,()=>window.__es.player.z < -27 && window.__es.room.friends[0].waterPose==='swim');
+    await wait(p,()=>window.__es.player.z < -69.0 && window.__es.room.friends[0].waterPose==='swim');
   }
   await shot(host,'swim-cove');
   await guest.keyboard.up('ArrowUp');
-  await wait(host,()=>window.__es.player.z<=-42.73);
+  await wait(host,()=>window.__es.player.z<=-84.73);
   await host.keyboard.up('ArrowUp');
   await host.keyboard.down('ArrowLeft');
   await wait(host,()=>window.__es.player.x<250.27);
-  assert(await host.evaluate(()=>window.__es.player.waterPose==='swim' && window.__es.player.z>=-43));
+  assert(await host.evaluate(()=>window.__es.player.waterPose==='swim' && window.__es.player.z>=-85.0));
   await host.keyboard.up('ArrowLeft');
   await host.keyboard.down('ArrowRight');
   await wait(host,()=>window.__es.player.x>291.53);
   await host.keyboard.up('ArrowRight');
   for (const p of [host,guest]) await p.keyboard.down('ArrowDown');
   for (const p of [host,guest]) {
-    await wait(p,()=>!window.__es.player.waterPose && window.__es.player.z > -23.9);
+    await wait(p,()=>!window.__es.player.waterPose && window.__es.player.z > -65.9);
     await p.keyboard.up('ArrowDown');
   }
-  await place(host,247.5,-23.1);
+  await place(host,247.5,-65.1);
   await host.keyboard.down('ArrowUp');
   await host.waitForTimeout(600);
   await host.keyboard.up('ArrowUp');
-  assert(await host.evaluate(()=>!window.__es.player.waterPose && window.__es.player.z>=-24));
+  assert(await host.evaluate(()=>!window.__es.player.waterPose && window.__es.player.z>=-66.0));
   console.log('PASS road to water, all three swim ropes, shared strokes and walk back onto the sand.');
 
   const beachSamples=[];
@@ -223,7 +223,7 @@ try {
         g.chars.begin();
         g.chars.recording=[];
         try {
-          const water=beach.draw(g.chars,270,-22,time).map(b=>[b.x,b.z]);
+          const water=beach.draw(g.chars,270,-64.0,time).map(b=>[b.x,b.z]);
           const actors=g.chars.recording;
           const position=name=>scene.getObjectByName(name).position.toArray();
           return {
@@ -242,7 +242,7 @@ try {
     const {base,toss,pouring,full,atWater}=activity;
     assert.equal(base.stroke,5);
     assert.equal(base.family,7);
-    for(const point of base.water) assert(point[0]>250 && point[0]<291.8 && point[1]>-43 && point[1]<-24.25);
+    for(const point of base.water) assert(point[0]>250 && point[0]<291.8 && point[1]>-85.0 && point[1]<-66.25);
     assert(Math.abs(base.water[0][0]-full.water[0][0])>2 && Math.abs(base.float[0]-full.float[0])>.4);
     assert(toss.ball[1]>base.ball[1]+.9 && Math.abs(full.ball[0]-base.ball[0])>1);
     assert(pouring.pouring && !atWater.pouring && full.tower>base.tower+.8 && atWater.pail[2]<base.pail[2]-1.6);
@@ -251,7 +251,7 @@ try {
   assert.deepEqual(beachSamples[0],beachSamples[1]);
   console.log('PASS both clients see the same swimming circuits, float, two family circles, ball and sandcastle activity.');
   // Choose the third bench on foot. Joining from the roster should land by that same bench.
-  await place(host,276.02,-20.3);
+  await place(host,276.02,-62.3);
   await action(host,'Sit by the sea');
   await wait(guest,()=>window.__es.room.friends[0].restSpot?.id==='beach-2-right');
   await guest.locator('.online-chip').click();
@@ -268,15 +268,15 @@ try {
   await shot(host,'friends-on-beach-bench');
   await action(host,'Stand up');
   await action(guest,'Stand up');
-  await place(host,273.46,-20.4);
-  await place(guest,273.46,-20.4);
+  await place(host,273.46,-62.4);
+  await place(guest,273.46,-62.4);
   await Promise.all([host,guest].map(p=>action(p,'Sit by the sea')));
   await wait(host,()=>{
     const g=window.__es,s=g.player.restSpot,f=g.room.friends[0].restSpot;
     return s?.group==='bench-1' && f?.group===s.group && s.id!==f.id;
   });
   await host.keyboard.down('ArrowDown');
-  await wait(host,()=>!window.__es.player.sitting && window.__es.player.z>-20.5);
+  await wait(host,()=>!window.__es.player.sitting && window.__es.player.z>-62.5);
   await host.keyboard.up('ArrowDown');
   await action(guest,'Stand up');
   console.log('PASS friends meet on the same beach bench, share simultaneous taps, and stand or walk away.');

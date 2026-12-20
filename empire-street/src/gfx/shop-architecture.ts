@@ -98,7 +98,7 @@ export function storefront(b:Builder,light:Builder,panes:Builder,site:Site,cx:nu
       b.box(w+.045,.046,.44,trim,sx,3.691+i*.22,.06);
     }
   }
-  const sign=shopSign(id,t.sign,'',t.signBg,t.signFg,signW,signW/SIGN_ASPECT,true);
+  const sign=shopSign(id,t.sign,site.def.kind,t.signBg,t.signFg,signW,signW/SIGN_ASPECT,true);
   sign.position.set(sx,sy,.61);
   if(site.south){sign.scale.z=-1;sign.rotation.y=Math.PI;}
   return sign;

@@ -1,3 +1,5 @@
+import { SEAFRONT, COAST_OFFSET } from '../config/coast';
+import {skyLife} from './sky-life';
 import {cityBlock} from '../gfx/city-block';
 import {drift} from '../gfx/understory';
 import {shopfront} from './north-highway';
@@ -239,7 +241,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 }
 
 export class Street {
-  readonly northBlocks:{x:number;w:number;h:number}[]=[];
+  readonly northBlocks:{x:number;z:number;w:number;h:number}[]=[];
   readonly carTrees:AABB[]=[];
   private trunk(x:number,z:number) {
     this.carTrees.push({x0:x-.32,x1:x+.32,z0:z-.32,z1:z+.32});
@@ -254,6 +256,7 @@ export class Street {
   readonly gardenVisit: ParkingVisit;
   readonly bakeryVisit: ParkingVisit;
   raining=false;
+  private birds:ReturnType<typeof skyLife>;
   private scenery:ReturnType<typeof highlands>;
   updateHighway?:ReturnType<typeof import('./north-highway').northHighway>;
   updateBay?:ReturnType<typeof import('./bay-traffic').bayTraffic>;
@@ -294,9 +297,11 @@ export class Street {
     const paving = new GardenPaving();
     this.lawn = new GardenLawn(stage.scene, paving);
     this.buildGround(paving);
+    this.buildSea();
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
     buildRidge(stage.scene, this.obstacles);
+    this.birds=skyLife(stage.scene);
     this.scenery=highlands(stage.scene,this.obstacles);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
@@ -539,11 +544,31 @@ export class Street {
       if (x + w > x1) { w = x1 - x; if (w < 4) break; }
       const h = (6.5 + ((i * 7) % 5) * 1.9) * tall;
       const mid=x+w/2,shops=mid<227||mid>309;
-      this.northBlocks.push({x:mid,w:w-.6,h});
-      cityBlock(b.push(mid,-.16,-42),glow.push(mid,-.16,-42),w-.6,8,h,i,colors[i%colors.length],shops);
+      // Recess some addresses into planted courts and vary the skyline.
+      const inset=[0,1.15,0,3.8,.5,2.1,0,4.45,1.6][i%9];
+      const z=-42-inset;
+      this.northBlocks.push({x:mid,z,w:w-.6,h});
+      if(inset>0){
+        b.box(w,.061,inset,0xcdbfa9,mid,-.16,-38-inset/2);
+        for(let t=.72;t<inset;t+=.77)b.box(w-.05,.009,.026,0x978a7b,mid,-.096,-38-t);
+      }
+      if(inset>3){
+        for(const side of [-1,1]){
+          const px=mid+side*(w*.5-1.15);
+          b.cyl(.75,.62,.46,0xb58864,px,-.1,-39.22,{seg:10});
+          M.topiary(b.push(px,.35,-39.22),1.23);b.pop();
+          this.obstacles.push({x0:px-.71,x1:px+.71,z0:-39.93,z1:-38.51});
+        }
+        b.box(w-.45,.12,1.82,0x3a5554,mid,3.09,-37.18-inset);
+        for(let k=0;k<7;k++)b.box(.105,.117,1.89,0xb88a56,mid+(k-3)*(w-.63)/6,3.2,-37.18-inset);
+      }
+      cityBlock(b.push(mid,-.16,z),glow.push(mid,-.16,z),w-.6,8,h,i,colors[i%colors.length],shops);
       b.pop();glow.pop();
-      this.obstacles.push({ x0: x + .3, x1: x + w - .3, z0: -46, z1: -38 });
-      if(shops)shopfront(this.stage.scene,b,mid,w-.65,i);
+      this.obstacles.push({ x0: x + .3, x1: x + w - .3, z0: z-4, z1: z+4 });
+      if(shops){
+        shopfront(this.stage.scene,b.push(0,0,-inset),mid,w-.65,i,inset);
+        b.pop();
+      }
       x += w;
       i++;
     }
@@ -605,6 +630,19 @@ export class Street {
       if (inSouthLink(x) || (x >= gardenBay.left-4 && x <= gardenBay.right+4)) continue;
       if (CROSSINGS.some((c) => Math.abs(c - x) < 2)) continue;
       M.streetLamp(b, glow, night, x, ROAD.far + .29, -1);
+      // Hanging baskets use the existing pole, above heads and cycle traffic.
+      const z=ROAD.far+.29,metal=0x344646;
+      b.box(1.34,.058,.07,metal,x,2.98,z);
+      for(const side of [-1,1]){
+        const px=x+side*.57;
+        for(const a of [-1,1])b.box(.022,.42,.024,metal,px+a*.105,2.59,z,{rz:a*.51});
+        b.cyl(.26,.14,.21,0xb66c46,px,2.38,z,{seg:8});
+        b.sphere(.34,0x3a6947,px,2.64,z,{sy:.64,seg:6,rings:4});
+        for(let j=0;j<5;j++){
+          const a=j*1.257;
+          b.sphere(.106,x<152?0xff9d52:x<290?0xff7771:0xf6ddae,px+.24*Math.cos(a),2.69+.05*Math.sin(3*a),z+.24*Math.sin(a),{seg:5,rings:3});
+        }
+      }
       this.obstacles.push({ x0: x-.19, x1: x+.19, z0: ROAD.far+.10, z1: ROAD.far+.48 });
     }
     for (let x = Math.ceil(x0 / 24) * 24 + 13; x < x1; x += 24) {
@@ -903,30 +941,13 @@ export class Street {
     [0xe8503a, 0xffc23d, 0x29b6c9, 0xfdfdf8].forEach((c, i) => b.box(0.42, 1.9, 0.07, c, px - 5.0 + i * 0.55, 0.05, -2.86, { r: 0.03, rx: 0.14 }));
     this.arch(b, GATES[2]);
     this.add(b);
-    this.buildBackdrop(196, 244, 31, 1.7);
+    this.buildBackdrop(196, 240, 31, 1.7);
     this.buildProps(152, 232);
     this.buildGate(2);
   }
 
   /** The Beachfront: sand and sea behind the shops instead of towers, palms in the gaps. */
-  private buildBeach() {
-    this.beachBuilt = true;
-    const b = new Builder();
-    for (const lot of FUTURE_LOTS) {
-      if (lot.lotX < GATES[2].x) continue;
-      const cx = lot.lotX + lot.w / 2;
-      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
-      this.frontFence(b, cx, lot.w, 0xffc23d);
-      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
-      sign.position.set(cx, 2.05, -1.12);
-      this.stage.scene.add(sign);
-    }
-    // the beach itself, behind everything
-    const x0 = SHORE.left;
-    const x1 = BEACH_END;
-    const w = x1 - x0;
-    const cx = (x0 + x1) / 2;
-
+  private buildSea() {
     // A single vertex-coloured surface blends the wet sand into clear shallows.
     const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
     const bands = [[dryBeach.waterJoin, 0xefdab0],
@@ -939,12 +960,16 @@ export class Street {
       const n=Math.ceil((z-end)/.85);
       for(let j=n-1;j>0;j--)bands.splice(i+1,0,[z+(end-z)*j/n,new THREE.Color(tint).lerp(new THREE.Color(next),j/n).getHex()]);
     }
-    for (let i = 0; i <= 40; i++) {
-      const x = x0 + w * i / 40;
-      const inlet = 24.1 - shorelineDepth(x);
+    const xs = [
+      ...Array.from({length:120},(_,i)=>SEAFRONT.left+(SHORE.left-SEAFRONT.left)*i/120),
+      ...Array.from({length:41},(_,i)=>SHORE.left+(SHORE.right-SHORE.left)*i/40),
+      ...Array.from({length:60},(_,i)=>SHORE.right+(SEAFRONT.right-SHORE.right)*(i+1)/60),
+    ];
+    for (const [i,x] of xs.entries()) {
+      const inlet = 24.1 + COAST_OFFSET - shorelineDepth(x);
       for (const [z, tint] of bands) {
         const coast = THREE.MathUtils.smoothstep(-z, -dryBeach.waterJoin, 23.5);
-        vertices.push(x, -.096 + .021 * THREE.MathUtils.smoothstep(-z, 23, 24.1), z + inlet * coast);
+        vertices.push(x, -.096 + .021 * THREE.MathUtils.smoothstep(-z, 23, 24.1), z - COAST_OFFSET + inlet * coast);
         const color = new THREE.Color(tint);
         if (z < dryBeach.waterJoin && z > -24) color.multiplyScalar(.992 + .016 * Math.sin(i * .56 + z * .63));
         colors.push(color.r, color.g, color.b);
@@ -963,6 +988,26 @@ export class Street {
     shoreline.name = 'Beach sand and surf';
     shoreline.receiveShadow = true;
     this.stage.scene.add(shoreline);
+  }
+
+  private buildBeach() {
+    this.beachBuilt = true;
+    const b = new Builder();
+    for (const lot of FUTURE_LOTS) {
+      if (lot.lotX < GATES[2].x) continue;
+      const cx = lot.lotX + lot.w / 2;
+      b.box(lot.w, 0.02, 10, 0xcbbf9f, cx, 0, -5);
+      this.frontFence(b, cx, lot.w, 0xffc23d);
+      const sign = signMesh(lot.name, '#39404d', '#ffc23d', 4.4, 1.1, 'COMING SOON');
+      sign.position.set(cx, 2.05, -1.12);
+      this.stage.scene.add(sign);
+    }
+    // the beach itself, behind everything
+    const x0 = SHORE.left;
+    const x1 = BEACH_END;
+    const w = x1 - x0;
+    const cx = (x0 + x1) / 2;
+
     this.beachLife = new BeachLife(this.stage.scene);
     // Coral/cream floats and a slack rope enclose three sides. Sand is the open fourth side.
     const cove = BEACH_SWIM;
@@ -1030,14 +1075,14 @@ export class Street {
       const px = x + k * .5;
       if (BEACH_ACCESSES.every(lane => Math.abs(px - lane.x) > lane.halfWidth + .55)) {
         // Keep the service alley continuous as its asphalt gives way to sand at each end.
-        const pz = (px < SHORE.left + 8 || px > SHORE.right - 8) ? -20.4 : -15.2 - k * .8;
+        const pz = (px < SHORE.left + 8 || px > SHORE.right - 8) ? -20.4-COAST_OFFSET : -18.1 - k * .14-COAST_OFFSET;
         this.obstacles.push({ x0: px-.23, x1: px+.23, z0: pz-.23, z1: pz+.23 });
         M.palm(b.push(px, -.1, pz), 1 + k * .07, (k - 2) * .3); b.pop();
       }
     }
     // Both sails meet the mast. Their hulls stay on the seaward side of the swim rope.
     for (const [x,z,dye,yaw] of [[255,-48,0xf4e8cd,-.35],[276,-53,0xe3af62,.50],[290,-49.5,0xcb7764,-.24]]) {
-      b.push(x,-.15,z,yaw);
+      b.push(x,-.15,z-COAST_OFFSET,yaw);
       const hull: [number,number][] = [[-1.24,0],[-.92,-.29],[.62,-.36],[1.26,0],[.62,.36],[-.92,.29]];
       b.slab(hull,.22,0x477a84,0,0,0);
       b.slab(hull,.073,0xf4e4c2,0,.21,0);
@@ -1429,11 +1474,12 @@ export class Street {
       o.push({x0:x-.16,x1:x+.16,z0:z-.16,z1:z+.16});
     // Land stays continuous around shop corners and along the entire dry shoreline.
     // The water outside the marked swimming cove and the actual map edges are solid.
-    o.push({ x0: SHORE.left, x1: BEACH_SWIM.x0, z0: -70, z1: BEACH_SWIM.z1 },
-      { x0: BEACH_SWIM.x1, x1: BEACH_END, z0: -70, z1: BEACH_SWIM.z1 },
-      { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: -70, z1: BEACH_SWIM.z0 },
+    o.push({ x0: SEAFRONT.left, x1: BEACH_SWIM.x0, z0: -135, z1: BEACH_SWIM.z1 },
+      { x0: BEACH_SWIM.x1, x1: SEAFRONT.right, z0: -135, z1: BEACH_SWIM.z1 },
+      { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: -135, z1: BEACH_SWIM.z0 },
       { x0: WORLD_X0-3, x1: WORLD_X0, z0: -70, z1: 52 }, this.eastWall,
-      { x0: WORLD_X0-3, x1: 620, z0: -135, z1: -68 },
+      { x0: WORLD_X0-3, x1: SEAFRONT.left, z0: -135, z1: -68 },
+      { x0: SEAFRONT.right, x1: 620, z0: -135, z1: -68 },
       { x0: WORLD_X0-3, x1: -60, z0: 49, z1: 215 },
       { x0: -60, x1: 620, z0: 83, z1: 215 },
       { x0: 620, x1: WORLD_END+3, z0:-135, z1:-130 },
@@ -1497,6 +1543,7 @@ export class Street {
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    this.birds(seconds,playerX,rider?.z??0,this.stage.night,this.raining);
     this.scenery(seconds,playerX,rider?.z??0);
     this.updateHighway?.(dt,playerX,rider,friends);
     this.updateBay?.(dt,playerX,rider,friends,seconds,this.raining);

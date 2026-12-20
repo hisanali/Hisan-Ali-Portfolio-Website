@@ -1,3 +1,4 @@
+import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {promenadePalms,isBoat,landing,sea,cays} from '../config/marina';
 import {vessel} from './marina';
 import {modelFor} from '../config/motors';
@@ -82,8 +83,10 @@ const carBanks:AABB[]=[
   {x0:-537,x1:-449,z0:28.3,z1:31.7},
   ...promenadePalms.map(z=>({x0:862.65,x1:863.35,z0:z-.35,z1:z+.35})),
 ];
+for(const [x0,x1] of [[SEAFRONT.left,SHORE.left],[SHORE.right,SEAFRONT.right]])
+  carBanks.push({x0,x1,z0:-135,z1:-23.35-COAST_OFFSET});
 for(let x=SHORE.left;x<SHORE.right;x++){
-  carBanks.push({x0:x,x1:Math.min(x+1,SHORE.right),z0:-26,z1:-shorelineDepth(x+.5)+.12});
+  carBanks.push({x0:x,x1:Math.min(x+1,SHORE.right),z0:-26-COAST_OFFSET,z1:-shorelineDepth(x+.5)+.12});
 }
 // Support both axles over kerbs and crests, accounting for the existing
 // world-X tilt. Riders and the body must always use the same reference.
@@ -109,7 +112,7 @@ function ground(x: number, z: number) {
   const {left, right, front, back} = gardenBay;
   if (x >= left && x <= right && z >= front && z <= back) return .057;
   if (z > FAR_FRONT) return -.15;
-  if (z < 0 && x>=SHORE.left-17 && x<=SHORE.right+8) {
+  if (z < 0 && x>=SEAFRONT.left && x<=SEAFRONT.right) {
     const sand=tyreSandHeight(x,z);
     if (sand!==undefined) return sand;
   }

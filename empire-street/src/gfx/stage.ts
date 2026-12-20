@@ -606,6 +606,10 @@ export class Stage {
     SUN_Y.crossVectors(SUN_Z,SUN_X);
     dome.daylight.value=day;
     dome.cover.value=this.cloud;
+    const drift=this.snow.uniforms;
+    drift.uSkyField.value=dome.clouds.value;
+    drift.uSkyDrift.value.set(SUN_DIR.x,SUN_DIR.z,dome.wind.value,
+      this.quality==='low'?0:.22*(1-this.night)*(1-this.cloud*.84)*(1-this.mist));
     dome.haze.value=this.mist;
     const zenith: THREE.Color = dome.zenith.value;
     zenith.set(0x08112b).lerp(cA.set(0x3187da),day)

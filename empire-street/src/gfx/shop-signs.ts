@@ -1,3 +1,4 @@
+import {architecturalType} from './architectural-type';
 import * as THREE from 'three';
 import { signBacklight } from './night';
 import { raisedTitle, type LetterStyle } from './shop-letters';
@@ -151,7 +152,7 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
   }
   let title!: THREE.Mesh;
   const mount = (text: string, x: number, baseline: number, room: number, size: number, style: LetterStyle, color: string) => {
-    title = raisedTitle(ctx, text, x, baseline - 3, room, size, style, color, width, height);
+    title = raisedTitle(ctx, text, x, baseline + 5, room, size, style, color, width, height);
   };
   const subtitle = kind.toUpperCase();
   if (style === 'diner') {
@@ -159,27 +160,27 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
     disc(ctx, 106, 87, 66, ink); disc(ctx, 106, 87, 60, deep);
     logo(ctx, mark, 106, 83, 86, golden);
     ctx.save(); ctx.translate(383, 92); ctx.rotate(-0.027);
-    mount(name, 0, subtitle ? 8 : 18, 414, 64, 'slanted', ink);
-    if (subtitle) lettering(ctx, subtitle, 0, 38, 343, 21, 'bold SIZE Arial', ink);
+    mount(name, 0, subtitle ? 11 : 18, 402, 56, 'slanted', ink);
+    if (subtitle) lettering(ctx, subtitle, 0, 34, 343, 21, 'bold SIZE Arial', ink);
     ctx.restore();
   } else if (style === 'crest' || style === 'deco') {
     const deco = style === 'deco';
     for (const side of [-1, 1]) {
-      for (let i = 0; i < (deco ? 3 : 2); i++) {
+      for (let i = 0; mark && i < (deco ? 3 : 2); i++) {
         const end = deco ? 213 : 94;
         line(ctx, 320 + side * (deco ? 284 - i * 12 : 157 - i * 17), 56 + i * 5,
           320 + side * (deco ? end - i * 12 : end - i * 13), 56 + i * 5, ink, 2.5);
       }
     }
     logo(ctx, mark, 320, deco ? 34 : 33, deco ? 33 : 35, ink);
-    mount(sale || deco ? name : titleCase(name), 320, 112, deco ? 511 : 552, deco ? 57 : 68, 'serif', ink);
+    mount(sale || deco ? name : titleCase(name), mark ? 320 : 344, 112, mark ? 506 : 473, deco ? 52 : 61, 'serif', ink);
     if (subtitle) lettering(ctx, subtitle, 320, 141, 347, 17, 'bold SIZE Arial', ink);
   } else if (style === 'awning') {
     for (let i = 0; i < 16; i++) {
       ctx.fillStyle = i % 2 ? deep : ink; ctx.fillRect(i * 44 - 10, 29, 44, 14);
     }
     disc(ctx, 81, 94, 39, ink); logo(ctx, mark, 81, 92, 58, darkInk ? cream : deep);
-    mount(sale ? name : titleCase(name), 366, subtitle ? 105 : 114, 451, 67, 'serif', ink);
+    mount(sale ? name : titleCase(name), 375, subtitle ? 106 : 114, 424, 56, 'serif', ink);
     if (subtitle) lettering(ctx, subtitle, 366, 131, 349, 17, 'bold SIZE Arial', ink);
     for (let x = 34; x < 628; x += 44) disc(ctx, x, 142, 3, ink);
   } else if (style === 'speed' || style === 'works') {
@@ -188,7 +189,7 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
     const badge = new Path2D(speed ? 'M10 150 L49 38 L175 19 L123 150Z' : 'M9 28 H139 L117 148 H9 Z'); ctx.fill(badge);
     line(ctx, speed ? 166 : 138, 29, speed ? 119 : 118, 143, ink, 4);
     logo(ctx, mark, speed ? 92 : 75, 88, 76, darkInk ? cream : ink);
-    mount(name, speed ? 360 : 366, subtitle ? 101 : 112, speed ? 396 : 455, 64, speed ? 'slanted' : 'block', ink);
+    mount(name, speed ? 360 : 372, subtitle ? 102 : 112, speed ? 386 : 421, 56, speed ? 'slanted' : 'block', ink);
     if (subtitle) lettering(ctx, subtitle, speed ? 375 : 366, 125, 335, 18, 'bold SIZE Arial', ink);
     if (speed) {
       for (let i = 0; i < 3; i++) line(ctx, 570 + i * 11, 128, 600 + i * 11, 58, ink, 3.5);
@@ -197,8 +198,8 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
     }
   } else if (style === 'marquee') {
     ctx.fillStyle = cream; ctx.fill(new Path2D('M50 70 H590 L578 122 H62 Z'));
-    mount(name, 320, 110, 481, 55, 'serif', deep);
-    if (sale) lettering(ctx, subtitle, 320, 55, 183, 18, 'bold SIZE Arial', ink);
+    mount(name, 334, 119, 449, 49, 'serif', deep);
+    if (sale || !mark) lettering(ctx, subtitle, 320, 55, 183, 18, 'bold SIZE Arial', ink);
     else logo(ctx, mark, 320, 44, 39, golden);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 7; i++) {
@@ -210,12 +211,12 @@ function paintSign(ctx: Paint, glow: Paint | undefined, design: Design, path: Pa
       }
     }
   } else {
-    for (const side of [-1, 1]) {
+    if(mark) for (const side of [-1, 1]) {
       line(ctx, 320 + side * 282, 55, 320 + side * 176, 49, ink, 2.5);
       line(ctx, 320 + side * 282, 117, 320 + side * 177, 123, ink, 2.5);
     }
     logo(ctx, mark, 87, 87, 68, ink);
-    mount(sale ? name : titleCase(name), 368, subtitle ? 100 : 110, 450, 70, 'italic', ink);
+    mount(sale ? name : titleCase(name), 379, subtitle ? 104 : 110, 419, 60, 'italic', ink);
     if (subtitle) lettering(ctx, subtitle, 368, 130, 320, 17, 'bold SIZE Arial', ink);
   }
   ctx.restore();
@@ -237,6 +238,10 @@ function texture(ctx: Paint) {
 /** Cut, print and mount a trade-specific sign once, when its shop shell is built. */
 export function shopSign(id: string, name: string, kind: string, bg: string, fg: string, width: number, height: number, lit: boolean) {
   const design = designs[id] ?? { style: 'crest', mark: '' };
+  if(lit || kind){
+    const custom=architecturalType(id,name,width,/for sale/i.test(kind));
+    if(custom)return custom;
+  }
   const points = outline(design.style);
   const path = new Path2D();
   path.moveTo(points[0].x, points[0].y);

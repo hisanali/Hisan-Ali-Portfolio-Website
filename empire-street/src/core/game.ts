@@ -1,3 +1,4 @@
+import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {Southside} from '../world/southside';
 import {International} from '../world/international';
 import {northHighway} from '../world/north-highway';
@@ -41,7 +42,7 @@ import { MUSIC } from '../gfx/garden-promenade';
 import { drawPlayground, gardenSeats, seatedInGarden } from '../world/garden-life';
 import { setBeachTide } from '../gfx/beach-swash';
 import { setSwimTime } from '../gfx/swim-water';
-import { BEACH_LANE, BEACH_SWIM, SHORE } from '../world/beach';
+import { BEACH_LANE, BEACH_SWIM } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
 import { gondolaSeats, fishingSeats, cruiseSeats, lakeSeats, flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
 import type { OnlineRoom } from '../online/room';
@@ -88,7 +89,7 @@ export type EventKind = 'festival' | 'payday' | 'critic' | 'powercut';
 export interface StreetEvent { kind: EventKind; t: number; total: number; label: string }
 
 /** Snow never lies on the sea behind the Beachfront. */
-const SEA_FROM = { x0: SHORE.left, x1: SHORE.right, z: -24.5 };
+const SEA_FROM = { x0: SEAFRONT.left, x1: SEAFRONT.right, z: -24.5-COAST_OFFSET };
 
 function rand(a: number, b: number) { return a + Math.random() * (b - a); }
 
@@ -2091,7 +2092,7 @@ export class Game {
     this.flight.drawVisitors(this.chars,worldSeconds);
     this.market.draw(this.chars,worldSeconds);
     this.bayVisitors.draw(this.chars,worldSeconds,this.player.x,this.player.z,this.walkers.wet,this.walkers.density);
-    this.walkers.draw(this.chars, dt, this.player.x, this.player.z);
+    this.walkers.draw(this.chars, dt, this.player.x, this.player.z, this.sites);
     this.railway.draw(this.chars);
     this.glassworks.draw(this.chars);
     this.kites.draw(this.chars, dt);

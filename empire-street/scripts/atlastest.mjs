@@ -22,16 +22,29 @@ try {
       assert.deepEqual(overlaps,[],width+' '+selector+' '+overlaps);
       assert.ok(await page.locator('.sheet-body').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
     };
-    assert.equal(await page.locator('.region-pin').count(),7);
-    await check('.region-pin');
+    assert.equal(await page.locator('[data-act=transport]').count(),0);
+    const view=()=>page.getAttribute('.terrain','viewBox');
+    await page.locator(".sheet").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+    const beforePan=await view();
+    await page.mouse.move(125,285);
+    await page.mouse.down();
+    await page.mouse.move(210,290,{steps:6});
+    await page.mouse.up();
+    assert.notEqual(await view(),beforePan);
+    await page.click('[aria-label="Show whole world"]');
+    assert.equal(await page.locator('.borough:visible').count(),7);
+    await check('.borough:visible');
     await page.click('[data-center]');
-    const visited=new Set();
-    for(let i=0;i<7;i++){
-      visited.add(await page.innerText('.atlas-nav strong'));
-      await check('.atlas-board .pin');
-      await page.click('[data-next]');
-    }
-    assert.equal(visited.size,7);
+    await page.click('[aria-label="Zoom in"]');
+    await check('.marker:visible');
+    await page.click('[data-business]');
+    await page.waitForSelector('.west-trips');
+    await page.click('[data-business]');
+    await page.click('.sheet-close');
+    await page.click('[data-open=rides]');
+    await page.click('[data-act=transport][data-id=bicycle]');
+    await page.waitForFunction(()=>window.__es.player.bikeSelected);
+    await page.click('[data-open=map]');
     await page.fill('.atlas-search input','Falls Express');
     await page.keyboard.press('Enter');
     await page.click('.place-info .buy');

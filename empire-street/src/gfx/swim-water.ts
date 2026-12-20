@@ -1,3 +1,4 @@
+import { COAST_OFFSET } from '../config/coast';
 import {horizon,rippleLight} from './open-water';
 import * as THREE from 'three';
 import { HOME } from '../config/home';
@@ -79,7 +80,7 @@ export function swimWaterMaterial(sea: boolean) {
         '#include <begin_vertex>',
         '#include <begin_vertex>\n wakePoint = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);' +
           (sea ? `
-          float swellFade=smoothstep(24.7,29.,wakePoint.y);
+          float swellFade=smoothstep(24.7,29.,wakePoint.y-${COAST_OFFSET.toFixed(1)});
           transformed.y+=swellFade*(.044*sin(wakePoint.y*1.42+poolClock*1.37+.47*sin(wakePoint.x*.43))+
                        .024*sin(wakePoint.x*.73+wakePoint.y*.93+poolClock*.95));` : '\n poolUV = uv;'),
       );

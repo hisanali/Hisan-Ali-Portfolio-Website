@@ -1,3 +1,4 @@
+import { COAST_OFFSET } from '../config/coast';
 import { PicnicBlanket } from '../gfx/beach-picnic';
 import * as THREE from 'three';
 import { BeachTyreTracks } from '../gfx/beach-tyre-tracks';
@@ -42,9 +43,9 @@ const swimmers: Look[] = [0xf0b75d, 0xda8272, 0x5a9aab].map((color, i) => ({
 }));
 const smallSwimmer: Look = { ...younger, hat: 'swimcap', hatColor: 0xe8916e };
 const circuits = [
-  { x: 264.7, z: -29.55, width: 7.05, depth: 0.96, period: 30, phase: 0.55 },
-  { x: 277.7, z: -33.8, width: 6.6, depth: 1.14, period: 40, phase: 2.49 },
-  { x: 264.4, z: -38.3, width: 6.55, depth: 0.87, period: 48, phase: 4.19 },
+  { x: 264.7, z: -29.55-COAST_OFFSET, width: 7.05, depth: 0.96, period: 30, phase: 0.55 },
+  { x: 277.7, z: -33.8-COAST_OFFSET, width: 6.6, depth: 1.14, period: 40, phase: 2.49 },
+  { x: 264.4, z: -38.3-COAST_OFFSET, width: 6.55, depth: 0.87, period: 48, phase: 4.19 },
 ];
 const familyLooks = [
   [straw, adult, younger, rose],
@@ -61,7 +62,7 @@ function object(scene: THREE.Scene, name: string, b: Builder) {
 
 export const beachFurnitureObstacles: AABB[] = [
   { x0: lookout.x - 0.61, x1: lookout.x + 0.61, z0: lookout.z - 0.56, z1: lookout.z + 0.81 },
-  { x0: 251.62, x1: 253.56, z0: -20.44, z1: -19.95 },
+  { x0: 251.62, x1: 253.56, z0: -20.44-COAST_OFFSET, z1: -19.95-COAST_OFFSET },
   ...beachFamilies.map((f) => ({ x0: f.x - 1.3, x1: f.x - 1.14, z0: f.z - 1.06, z1: f.z - 0.9 })),
 ];
 
@@ -235,7 +236,7 @@ export class BeachLife {
       });
     const turn = (t * tau) / 60,
       x = 270 + 19.8 * sin(turn),
-      z = -23.43 + 0.16 * cos(turn * 3);
+      z = -23.43-COAST_OFFSET + 0.16 * cos(turn * 3);
     if (at(x))
       chars.draw(x, -0.06, z, cos(turn) > 0 ? PI / 2 : -PI / 2, rose, {
         phase: t * 5.5,
@@ -268,7 +269,7 @@ export class BeachLife {
     const b = this.bathers[3],
       ang = (t * tau) / 24;
     b.x = 281.2 + 1.2 * sin(ang);
-    b.z = -26.1 + 0.39 * cos(ang);
+    b.z = -26.1-COAST_OFFSET + 0.39 * cos(ang);
     b.stride = 0.2;
     b.rot = Math.atan2(1.2 * cos(ang), -0.39 * sin(ang));
     chars.draw(b.x, -0.47 + 0.022 * sin(t * 2), b.z, b.rot, smallSwimmer, {
@@ -281,7 +282,7 @@ export class BeachLife {
     });
     this.float.position.set(b.x, 0.01 + 0.029 * sin(t * 2), b.z);
     this.float.rotation.set(0.04 * cos(t), b.rot, 0.045 * sin(t * 1.9));
-    chars.draw(281.2, -0.77, -27.1, Math.atan2(b.x - 281.2, b.z + 27.1), adult, {
+    chars.draw(281.2, -0.77, -27.1-COAST_OFFSET, Math.atan2(b.x - 281.2, b.z + 27.1+COAST_OFFSET), adult, {
       phase: t * 2,
       stride: 0.12,
       carrying: false,

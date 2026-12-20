@@ -1,3 +1,4 @@
+import { COAST_OFFSET } from '../config/coast';
 import * as THREE from 'three';
 import { Builder } from './builder';
 import { rng } from './decor';
@@ -6,12 +7,12 @@ import { beachBenchZ, beachBenches } from '../config/rest';
 import { BEACH_LANE } from '../world/beach';
 
 export const beachFamilies = [
-  { x: 258.2, z: -21.1, dye: 0xc97568 },
-  { x: 285.5, z: -21.33, dye: 0x579a9a },
+  { x: 258.2, z: -21.1-COAST_OFFSET, dye: 0xc97568 },
+  { x: 285.5, z: -21.33-COAST_OFFSET, dye: 0x579a9a },
 ];
-export const sandcastle = { x: 263.2, z: -22.0 };
-export const ballCourt = { x: 279.7, z: -21.8 };
-export const lookout = { x: 269.9, z: -18.48 };
+export const sandcastle = { x: 263.2, z: -22.0-COAST_OFFSET };
+export const ballCourt = { x: 279.7, z: -21.8-COAST_OFFSET };
+export const lookout = { x: 269.9, z: -18.48-COAST_OFFSET };
 const linen = 0xffefd0,
   timber = 0xb48360,
   teal = 0x518c86,
@@ -168,9 +169,7 @@ function lookoutChair(b: Builder, night: NightBuilder) {
   night.fixture(x, 2.22, z + 0.12, 0.29, 0xffda99, 2.8, 0.54);
 }
 
-function surfRack(b: Builder) {
-  const x = 252.6,
-    z = -20.2;
+export function surfRack(b: Builder, x = 252.6, z = -20.2-COAST_OFFSET) {
   for (const dx of [-0.86, 0.86]) b.box(0.13, 0.93, 0.12, timber, x + dx, -0.08, z + 0.13);
   b.box(2.03, 0.11, 0.13, timber, x, 0.7, z + 0.13);
   for (let i = 0; i < 3; i++) {
@@ -249,9 +248,9 @@ function dune(b: Builder, x: number, z: number, seed: number) {
 function shoreDetails(b: Builder) {
   // Pairs of barefoot prints lead in and out of the wet sand, with a deeper heel and a lighter toe.
   for (const [x, z, yaw, count] of [
-    [264, -23.6, 0.45, 7],
-    [267.5, -22.9, 2.52, 8],
-    [284.8, -22.56, 2.7, 7],
+    [264, -23.6-COAST_OFFSET, 0.45, 7],
+    [267.5, -22.9-COAST_OFFSET, 2.52, 8],
+    [284.8, -22.56-COAST_OFFSET, 2.7, 7],
   ]) {
     b.push(x, 0, z, yaw);
     for (let i = 0; i < count; i++) {
@@ -267,8 +266,8 @@ function shoreDetails(b: Builder) {
   }
   // Weathered rock outcrops frame the outside of the open swim area.
   for (const [x, z, angle] of [
-    [247.2, -24.38, 0.37],
-    [295.3, -24.45, -0.44],
+    [247.2, -24.38-COAST_OFFSET, 0.37],
+    [295.3, -24.45-COAST_OFFSET, -0.44],
   ]) {
     b.push(x, 0, z, angle);
     for (const [dx, dz, r, tint] of [
@@ -301,9 +300,9 @@ export function buildBeachfront(scene: THREE.Scene) {
     random = rng(26139);
   // The slatted mat gives pedestrians a continuous route from the end of the drive onto firm sand.
   for (let i = 0; i < 14; i++)
-    b.box(1.4, 0.048, 0.28, i % 3 ? 0xc79c72 : 0xdab68d, BEACH_LANE, -0.067, -19.03 - i * 0.31);
+    b.box(1.4, 0.048, 0.28, i % 3 ? 0xc79c72 : 0xdab68d, BEACH_LANE, -0.067, -19.03-COAST_OFFSET - i * 0.31);
   for (let i = 0; i < 28; i++)
-    b.box(0.28, 0.052, 0.94, i % 3 ? 0xd9b78e : 0xc89e74, BEACH_LANE + 0.88 + i * 0.31, -0.066, -20.4);
+    b.box(0.28, 0.052, 0.94, i % 3 ? 0xd9b78e : 0xc89e74, BEACH_LANE + 0.88 + i * 0.31, -0.066, -20.4-COAST_OFFSET);
   for (const x of beachBenches) {
     for (let i = 0; i < 5; i++)
       b.box(0.32, 0.045, 1.22, i % 2 ? 0xc9a47e : 0xd1af89, x + (i - 2) * 0.334, -0.058, beachBenchZ);
@@ -317,17 +316,17 @@ export function buildBeachfront(scene: THREE.Scene) {
   lookoutChair(b, night);
   surfRack(b);
   for (const [i, [x, z]] of [
-    [247.2, -22.55],
-    [254.2, -19.3],
-    [260.0, -19.03],
-    [281.3, -18.9],
-    [292.4, -19.3],
-    [296.7, -22.25],
+    [247.2, -22.55-COAST_OFFSET],
+    [254.2, -19.3-COAST_OFFSET],
+    [260.0, -19.03-COAST_OFFSET],
+    [281.3, -18.9-COAST_OFFSET],
+    [292.4, -19.3-COAST_OFFSET],
+    [296.7, -22.25-COAST_OFFSET],
   ].entries())
     dune(b, x, z, i);
   for (let i = 0; i < 76; i++) {
     const x = 245 + random() * 52,
-      z = -23.12 - random() * 0.62;
+      z = -23.12-COAST_OFFSET - random() * 0.62;
     if (i % 4 === 0) shell(b, x, z, i % 8 ? 0xf0d4b9 : 0xd99f89, random() * tau);
     else
       b.sphere(0.026 + random() * 0.04, i % 3 ? 0xccaf8c : 0xf6dfb0, x, -0.085, z, {
@@ -338,9 +337,9 @@ export function buildBeachfront(scene: THREE.Scene) {
       });
   }
   for (const [x, z] of [
-    [265.96, -19.33],
-    [272.9, -19.83],
-    [289.6, -21.06],
+    [265.96, -19.33-COAST_OFFSET],
+    [272.9, -19.83-COAST_OFFSET],
+    [289.6, -21.06-COAST_OFFSET],
   ]) {
     b.cyl(0.068, 0.085, 0.72, teal, x, -0.08, z, { seg: 8 });
     b.cyl(0.087, 0.076, 0.14, linen, x, 0.64, z, { seg: 8 });

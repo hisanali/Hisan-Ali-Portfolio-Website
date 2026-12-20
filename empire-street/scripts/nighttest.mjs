@@ -227,10 +227,10 @@ await page.click('.sheet.on [data-act="quality"][data-id="low"]');
 await page.waitForTimeout(300);
 const low = await page.evaluate(() => {
   const g = window.__es;
-  return { q: g.save.settings.quality, shadows: g.stage.sun.castShadow, ratio: g.stage.pixelRatio, walkers: g.walkers.density, note: document.querySelector('.sheet.on .tabs.views + .note:last-of-type')?.textContent ?? '' };
+  return { q: g.save.settings.quality, shadows: g.stage.sun.castShadow, ratio: g.stage.pixelRatio, walkers: g.walkers.density, note: document.querySelector('.sheet.on .tabs.views:has([data-act="quality"][data-id="low"][aria-pressed="true"]) + .note')?.textContent ?? '' };
 });
 check('Low turns the shadows off, softens the picture and thins the crowd', low.q === 'low' && !low.shadows && low.ratio <= 1.25 && low.walkers <= 0.6, JSON.stringify(low));
-const lowNote = await page.evaluate(() => [...document.querySelectorAll('.sheet.on .note')].map((n) => n.textContent).find((t) => /^Low:/.test(t)) ?? '');
+const lowNote = low.note;
 check('the setting explains what Low does', /no shadows/.test(lowNote), lowNote);
 await page.click('.sheet.on [data-act="quality"][data-id="high"]');
 await page.waitForTimeout(300);

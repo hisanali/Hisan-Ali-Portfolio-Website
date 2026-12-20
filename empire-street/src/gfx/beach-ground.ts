@@ -1,3 +1,4 @@
+import {SEAFRONT, COAST_OFFSET} from '../config/coast';
 import * as THREE from 'three';
 import {
   BEACH_ACCESSES,
@@ -76,10 +77,15 @@ export function beachGround(alleyBack: number, alleyFront: number) {
     );
   }
 
-  // A continuous sand shelf with a shaped inland edge. Its offshore edge shares
-  // the surf mesh's position, normal and sand colour.
+  // A separate sand shelf beyond the corniche shares the surf mesh edge.
+  const edge=dryBeach.waterJoin-COAST_OFFSET;
+  face([[SEAFRONT.left,-.096,edge],[SEAFRONT.right,-.096,edge],
+    [SEAFRONT.right,-.096,-46],[SEAFRONT.left,-.096,-46]],sand);
+  face([[240,-.096,-46],[SHORE.right,-.096,-46],
+    [SHORE.right,-.096,-38],[240,-.096,-38]],sand);
+  // Retain the sandy access court inland of the highway.
   face(
-    drySandOutline.map(([x, z]) => [x, -0.096, z]),
+    drySandOutline.map(([x, z]) => [x, -0.096, Math.max(z,alleyBack)]),
     sand,
   );
 
@@ -203,36 +209,6 @@ export function beachGround(alleyBack: number, alleyFront: number) {
     }
   }
 
-  // Setts turn around the planted sand shoulder beside the alley. The mouth stays flush.
-  const vergeLine = [
-    [230.4, -19.0],
-    [234.0, -19.0],
-    [235.4, -19.16],
-    [236.77, -19.6],
-    [238.38, -20.4],
-    [239.88, -20.92],
-  ];
-  for (let i = 1; i < vergeLine.length; i++) {
-    const [x0, z0] = vergeLine[i - 1],
-      [x1, z1] = vergeLine[i],
-      dx = x1 - x0,
-      dz = z1 - z0;
-    const length = Math.hypot(dx, dz),
-      n = Math.ceil(length / 0.86);
-    for (let j = 0; j < n; j++) {
-      const t = (j + 0.5) / n;
-      detail.box(
-        length / n - 0.037,
-        0.114,
-        0.19,
-        (i + j) % 3 === 0 ? 0xaf9e84 : 0xc1b297,
-        x0 + t * dx,
-        -0.154,
-        z0 + t * dz,
-        { ry: Math.atan2(-dz, dx) },
-      );
-    }
-  }
   const lenses = new NightBuilder();
   for (const { x, z } of beachRampLights) {
     detail.cyl(0.165, 0.18, 0.09, 0x536d68, x, -0.093, z, { seg: 8 });
@@ -251,6 +227,7 @@ export function beachGround(alleyBack: number, alleyFront: number) {
     [292.75, -17.15, 0.45, 1.04],
     [301.85, -19.7, 0.2, 0.76],
   ]) {
+    if(z<alleyBack)continue;
     detail.push(x, -0.088, z, rot, size);
     detail.slab(
       [

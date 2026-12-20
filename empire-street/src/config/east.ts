@@ -9,6 +9,7 @@ export const eastRoutes=[
   'M760 112 Q810 112 810 143 V181',
   'M665 -34 H760',
   'M640 8.5 V72 Q640 112 665 112',
+  'M620 29 H640', 'M620 53 H640',
 ];
 export const eastPlaces={
   'lantern-yard':{x:750,z:127.4,name:'Lantern Yard'},
