@@ -2,7 +2,7 @@ import {addCorniche} from './corniche.js';
 import {addWaterfront} from './waterfront.js?v=24';
 import {addAyjah} from './ayjah.js?v=24';
 import { refineForts } from './forts.js?v=24';
-import { grade } from './site-grades.js?v=29';
+import { grade } from './site-grades.js?v=30';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -11,7 +11,7 @@ import { grade } from './site-grades.js?v=29';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=29';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=30';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
