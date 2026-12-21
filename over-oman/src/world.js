@@ -1,4 +1,4 @@
-import { grade } from './site-grades.js';
+import { grade } from './site-grades.js?v=21';
 // What people built on the land: roads, towns and airfields.
 //
 // Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
@@ -6,7 +6,7 @@ import { grade } from './site-grades.js';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=15';
+import { Muscat, updatePlans } from './muscat.js?v=21';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -220,6 +220,11 @@ void main() {
   }
   else if (vK < 15.5) { col = vec3(0.5, 0.43, 0.29); a = 0.9; }
   else if (vK < 16.5) { col = vec3(0.03, 0.17, 0.23); a = 1.0; }
+  else if(vK>18.5){
+    // The public Al Alam square, light marble walks, and other paved plazas.
+    col=vK<19.5 ? vec3(0.47,0.185,0.134) : vK<20.5 ? vec3(0.69,0.63,0.54) : vec3(0.53,0.48,0.415);
+    col*=0.965+0.044*patch_+0.025*speck; a=1.0;
+  }
   else {
     // Separate neutral path stone from the warmer showroom aprons.
     col=vK<17.5 ? vec3(0.34,0.309,0.284) : vec3(0.328,0.318,0.308);
@@ -588,7 +593,11 @@ function ribbons(buf, size, ox=0, oz=0) {
     let code = c + 16 * f + 512 * (i % 97);
     // Use the same along-road coordinates and side flags as the painted bays.
     const ax=ox+pts[2*s0]*k, az=oz+pts[2*s0+1]*k;
-    const retail=c===9 && (f&24) && Math.abs(ax-249700)<240 && Math.abs(az+234460)<280;
+    const retail=c===9 && (f&24) && (
+      (Math.abs(ax-247437)<390 && Math.abs(az+233697)<390) ||
+      (Math.abs(ax-249700)<240 && Math.abs(az+234460)<280) ||
+      (Math.abs(ax-265344)<108 && Math.abs(az+233182)<108) ||
+      (Math.abs(ax-168398)<105 && Math.abs(az+251893)<105));
     if(retail) code+=65536;
     let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0;
     for (let j = 0; j < m; j++) {

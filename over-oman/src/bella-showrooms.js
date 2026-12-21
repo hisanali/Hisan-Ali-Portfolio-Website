@@ -5,12 +5,13 @@
 const IVORY=24, RED=21, GREY=22, BRASS=23, WHITE=11;
 const TILE=25, LIGHT=26, TURF=27, INTERIOR=28, STEEL=29;
 
-export function showroom(s,front,solid) {
+import {regionalBella} from './bella-regional.js';
+export function showroom(s,front,solid,plan) {
   s.windows=[];
   s.groundPaint=[];
   // The paving is visible in the exterior views. Stop short of the road,
   // letting the existing mapped road layer retain priority at its edge.
-  for(const i of s.id==='gobra'?[0]:[1,2]){
+  for(const i of plan?[]:s.id==='gobra'?[0]:[1,2]){
     const {at,L}=front(i),reach=s.id==='gobra'?16:9;
     s.groundPaint.push([17,[...at(-0.65,0),...at(L+0.65,0),...at(L+0.65,reach),...at(-0.65,reach)]]);
   }
@@ -71,6 +72,7 @@ export function showroom(s,front,solid) {
     return {at,band,sign,L,window,labels};
   }
   const categories=[['CERAMICS','سيراميك'],['SHOWERS','دشات'],['SANITARY','صحية'],['FAUCETS','خلاطات'],['SINKS','مغاسل']];
+  if(plan){s.groundPaint.push(regionalBella(plan,facade(0),categories));return;}
   if(s.id==='gobra'){
     const {at,band,sign,L,window,labels}=facade(0);
     const c=L/2;

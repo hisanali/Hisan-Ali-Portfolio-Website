@@ -1,4 +1,4 @@
-import { grade } from './site-grades.js';
+import { grade } from './site-grades.js?v=21';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -7,7 +7,7 @@ import { grade } from './site-grades.js';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=5';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=21';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -109,6 +109,13 @@ void main() {
     if(s<26.5) glow=vec3(1.0,0.55,0.19)*(s>25.5 ? 2.3 : 0.21);
     if(abs(s-28.0)<0.5) glow=vec3(0.23,0.11,0.043);
     if(s>30.5) albedo=s<31.5?vec3(0.06,0.34,0.34):s<32.5?vec3(0.36,0.58,0.59):vec3(0.95,0.61,0.03);
+    if(abs(s-34.0)<0.5) albedo=vec3(0.004,0.265,0.455);
+    if(abs(s-35.0)<0.5){
+      vec2 g=fract(vec2(u,v)/0.69);
+      vec2 cell=floor(g*6.0);
+      if(px<0.15 && mod(cell.x,3.0)>0.5 && mod(cell.y+floor(cell.x/3.0),3.0)>0.5)discard;
+      albedo=mix(vec3(0.84,0.78,0.69),vec3(0.41,0.39,0.37),smoothstep(0.05,0.16,px));
+    }
     if(s>28.5){ gloss=0.65;shine=90.0; }
   } else if (s > 19.5) {
     albedo = s < 20.5 ? vec3(0.69,0.64,0.55) : s < 21.5 ? vec3(0.22,0.033,0.047)

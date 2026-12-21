@@ -4,7 +4,7 @@
 // rank 1 shows from far away; rank 3 only when close.
 // elev (peaks only) is the published summit height in metres.
 
-import { branches } from './branch-directory.js';
+import { branches } from './branch-directory.js?v=21';
 const muscatSites = [
   { id: 'gobra', name: 'Bella Bathwares · Gobra', ar: 'بيلا الغبرة', lat: 23.5985234, lon: 58.3873937, bearing: 184 },
   { id: 'mabellah', name: 'Bella Bathwares · Mabellah', ar: 'بيلا المعبيلة', lat: 23.649679, lon: 58.0934382, bearing: 62 },

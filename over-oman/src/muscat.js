@@ -1,3 +1,16 @@
+import { localParking } from './mabellah.js';
+import { plans } from './muscat-plans.js?v=2';
+import {parkingRows} from './forecourts.js';
+import {retailPlans} from './retail-plans.js';
+const regionalParking=Object.values(retailPlans).map(p=>{
+  const [a,b,c,d]=p.ring,L=Math.hypot(c-a,d-b),dx=(c-a)/L,dz=(d-b)/L;
+  const cars=parkingRows(p).filter(q=>q.taken).map(q=>{
+    const t=q.d+0.12*Math.sin(q.seed),dir=q.seed%4?1:-1;
+    return [p.x+a+dx*q.u+dz*t,p.z+b+dz*q.u-dx*t,dir*dz,-dir*dx,q.seed];
+  });
+  return {x:p.x,z:p.z,cars};
+});
+regionalParking.push({...plans.mabellah,cars:localParking(plans.mabellah)});
 // Supplemental geometry from OpenStreetMap. All offsets in the files are
 // decimetres from the same z12 origin used by the base building tiles.
 import * as THREE from '/evermile/vendor/three.module.js';
@@ -309,6 +322,12 @@ export class Muscat {
     }
     if(agl>=650) {this.dirty=true;return;}
     this.dirty=false;
+    if(refresh && Math.hypot(x-216825,z+241144)<650){
+      // Crowns at the southeast kerb and beside the mosque, from the aerial view.
+      for(const [u,v,size] of [[36,27,1.14],[34,30,0.79],[-24,50,0.87],[-32,63,0.71],[-31,70,0.82]]){
+        this.put('tree',216824.95+u,terrain.surfaceAt(216824.95+u,-241144.34+v)-0.22,-241144.34+v,1,0,0,size,size,size);
+      }
+    }
     for(const {data} of this.loaded.values()) {
       if(!data) continue;
       if(refresh) {
@@ -329,6 +348,14 @@ export class Muscat {
       }
     }
     // Occupancy is illustrative. Leave moving traffic first in the instance pool.
+    for(const lot of regionalParking){
+      if((x-lot.x)**2+(z-lot.z)**2>530**2)continue;
+      for(const [u,v,dx,dz,id] of lot.cars){
+        const a=terrain.surfaceAt(u-dx*1.5,v-dz*1.5), b=terrain.surfaceAt(u+dx*1.5,v+dz*1.5);
+        this.put('shade',u,(a+b)/2+0.044,v,3*dx,3*dz,b-a,5.6,1,2.8);
+        this.put(id%3?'car':'suv',u,(a+b)/2+0.06,v,3*dx,3*dz,b-a,1,1,1,paints[id%paints.length]);
+      }
+    }
     // Short Ruwi access road lacks aisle flags. Stay inside the two surveyed
     // straight edges of its parking polygon and clear of the centre lane.
     if(Math.hypot(x-263632,z+234883)<440){

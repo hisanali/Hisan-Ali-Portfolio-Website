@@ -1,4 +1,5 @@
-import { grade, gradeShader } from './site-grades.js';
+import {retailPlans} from './retail-plans.js';
+import { grade, gradeShader } from './site-grades.js?v=21';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
@@ -10,8 +11,9 @@ import { plans } from './muscat-plans.js?v=2';
 
 // Local coordinates preserve millimetre-scale joints at large world offsets.
 // Al Ameen service lane, OSM way 961493841. Width and bay spacing estimated.
+import {bellaPlans} from './bella-plans.js';
 const pavingFrames = [plans.gobra, plans.mabellah, plans.qurm,
-  {x:250102.904,z:-233019.058,ring:[0,0,35.702,-23.698]},plans.nesto,plans.lulu,plans.avenues].map(({x,z,ring},i)=>{
+  {x:250102.904,z:-233019.058,ring:[0,0,35.702,-23.698]},plans.nesto,plans.lulu,plans.avenues,...Object.values(bellaPlans),...Object.values(retailPlans)].map(({x,z,ring},i)=>{
   const k=i===1||i===4?2:i===6?8:0, dx=ring[k+2]-ring[k], dz=ring[k+3]-ring[k+1];
   const length=Math.hypot(dx,dz);
   return {x:x+ring[k],z:z+ring[k+1],u:dx/length,v:dz/length};
@@ -82,7 +84,7 @@ uniform float uPlaneShade;
 uniform vec4 uTowns[TOWNS];
 uniform highp sampler2DArray uOv, uOvT;
 uniform vec4 uOvC[OV_LEVELS];
-uniform float uOvShade, uPavingSite;
+uniform float uOvShade, uPavingSite, uCourtyard;
 uniform vec4 uPavingFrame;
 varying vec2 vF;
 varying vec2 vS;
@@ -152,6 +154,17 @@ void main() {
   albedo = mix(albedo, vec3(tone * 0.44) * mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(0.3, 0.6, tone) * (1.0 - smoothstep(0.78, 0.9, tone))), paint);
   // Resolve individual interlocks here, after the coarser ground atlas.
   float pixel=max(0.001,length(fwidth(vRel.xz))*0.65);
+  if(uCourtyard>0.5 && green>0.94 && tint.r>0.41 && dist<520.0){
+    // Keep the road markings and roof shadows, but replace flat apron paint.
+    float terracotta=1.0-step(0.26,tint.g);
+    vec2 uv=vW/mix(vec2(1.25),vec2(0.24,0.12),terracotta);
+    uv.x+=terracotta*0.5*mod(floor(uv.y),2.0);
+    vec2 edge=abs(fract(uv)-0.5);
+    float seam=smoothstep(0.47,0.5,max(edge.x,edge.y));
+    float visible=1.0-smoothstep(0.035,0.32-0.22*terracotta,pixel);
+    vec3 paving=tint.rgb*(1.0+(0.052*(hash(floor(uv))-0.5)-0.19*seam)*visible);
+    albedo=mix(albedo,paving,max(1.0-paint,smoothstep(0.62,0.78,tone))*(1.0-smoothstep(405.0,520.0,dist)));
+  }
   if(uPavingSite>0.5 && dist<220.0){
     vec2 delta=vRel.xz+uPavingFrame.xy, axis=uPavingFrame.zw;
     vec2 p=vec2(dot(delta,axis),dot(delta,vec2(axis.y,-axis.x)));
@@ -171,7 +184,7 @@ void main() {
         float curb=step(2.93,abs(p.y))*step(p.y,3.13);
         base=mix(vec3(0.35,0.33,0.315),vec3(0.64,0.62,0.58),max(line,curb));
       }
-      if(uPavingSite>=6.0){
+      if(uPavingSite>=6.0 && uPavingSite<=7.0){
         float stripe=1.0-smoothstep(0.42,0.42+pixel,abs(mod(p.x,6.4)-3.2));
         base=mix(base,vec3(0.49,0.27,0.215),0.64*stripe);
       }
@@ -480,7 +493,7 @@ export class Terrain {
       uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
       uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
       uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvT: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
-      uPavingSite:{value:0}, uPavingFrame:{value:new THREE.Vector4()},
+      uCourtyard:{value:0}, uPavingSite:{value:0}, uPavingFrame:{value:new THREE.Vector4()},
       uOvC: { value: Array.from({ length: OV_LEVELS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
@@ -727,6 +740,10 @@ export class Terrain {
       for (let i = 0; i < TOWNS; i++) { const t = this.towns[i]; if (t) list[i].set(t.x - cx, t.z - cz, t.r, t.w); else list[i].set(0, 0, 1, 0); }
     }
     s.uGroundColor.value.copy(a.groundColor);
+    const eye=camera.position;
+    s.uCourtyard.value=Math.hypot(eye.x-247437,eye.z+233697)<1050 ||
+      Math.hypot(eye.x-255620,eye.z+237133)<850 ||
+      Math.hypot(eye.x-268784,eye.z+237235)<1100 ? 1 : 0;
     s.uPavingSite.value=0;
     for(const [i,f] of pavingFrames.entries()){
       const dx=camera.position.x-f.x, dz=camera.position.z-f.z;
