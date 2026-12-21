@@ -1,21 +1,26 @@
 """Cut roads, buildings and airfields into the tiles Over Oman loads while flying.
 
-Input is three files made by fetch_overture.py from the Overture Maps open data
+Input is five files made by fetch_overture.py from the Overture Maps open data
 (© OpenStreetMap contributors, Overture Maps Foundation):
-  roads.parquet, buildings.npz, infra.parquet
+  roads.parquet, buildings.npz, infra.parquet, parking.parquet, landuse.parquet
 and, if it is there, infill.npz from infill.py: estimated houses for towns mapped without buildings.
 
-  python3 build_world.py <input-dir> <over-oman/data/v1/w1>
+  python3 build_world.py <input-dir> <over-oman/data/v1/w2>
 
 Output, all in the game's own flat map (metres, +x east, +z south):
   roads/a/<x>_<y>.bin   main and district roads, taxiways and piers, in zoom-10 tiles
   roads/b/<x>_<y>.bin   streets, in zoom-12 tiles
+  roads/c/<x>_<y>.bin   service roads, car-park aisles and desert tracks, in zoom-12 tiles
   bld/<x>_<y>.bin       buildings as upright boxes, in zoom-12 tiles
+  area/<x>_<y>.bin      car parks, squares, lawns, gardens, groves and fields as triangles, in zoom-12 tiles
   areas.bin             aprons and quays as triangles
   world.json            which tiles exist, and the runways
+
+Files under data/v1 are cached by browsers for a year, so a changed build goes in a new folder.
 """
 import json, os, struct, sys
-import numpy as np, shapely, pyarrow.parquet as pq
+import numpy as np, shapely, shapely.ops, pyarrow.parquet as pq
+from scipy.spatial import cKDTree
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +31,9 @@ V0 = lat_to_v(LAT0)
 def project(c): return np.column_stack([((c[:, 0] + 180) / 360 - U0) * W, (lat_to_v(c[:, 1]) - V0) * W])
 def tile_index(x, z, zoom): n = 2 ** zoom; return np.floor((x / W + U0) * n).astype(np.int64), np.floor((z / W + V0) * n).astype(np.int64)
 def tile_origin(tx, ty, zoom): n = 2 ** zoom; return (tx / n - U0) * W, (ty / n - V0) * W, W / n
+
+import shutil
+for old in ('bld', 'roads', 'area'): shutil.rmtree(os.path.join(OUT, old), ignore_errors=True)      # nothing stale left behind
 
 border = shapely.geometry.shape(json.load(open(os.path.join(HERE, 'oman-border.geojson')))).buffer(0.04)
 border = shapely.transform(border, project)
@@ -104,8 +112,9 @@ for part in np.split(order, cuts):
 print('buildings', total, 'tiles', len(bld_tiles), flush=True)
 
 # ---------------------------------------------------------------- roads
-CLASSES = {'motorway': 0, 'trunk': 1, 'primary': 2, 'secondary': 3, 'tertiary': 4, 'residential': 5, 'unclassified': 6, 'living_street': 7}
-TAXIWAY, PIER = 10, 11
+CLASSES = {'motorway': 0, 'trunk': 1, 'primary': 2, 'secondary': 3, 'tertiary': 4, 'residential': 5, 'unclassified': 6, 'living_street': 7, 'service': 8, 'track': 8}
+AISLE, TAXIWAY, PIER = 9, 10, 11
+BAYS_LEFT, BAYS_RIGHT = 8, 16
 ROUGH = {'unpaved', 'gravel', 'dirt', 'ground', 'sand', 'compacted', 'earth', 'fine_gravel'}
 
 def first(v, f):
@@ -118,11 +127,12 @@ rc = np.array([CLASSES.get(c, -1) for c in T['class'].to_pylist()])
 sel = np.flatnonzero(rc >= 0)
 print('road segments', len(sel), flush=True)
 surf = T['road_surface'].take(sel).to_pylist(); flg = T['road_flags'].take(sel).to_pylist(); sub = T['subclass'].take(sel).to_pylist()
-rough = np.array([first(s, lambda e: e['value'] in ROUGH) or False for s in surf])
+rough = np.array([first(s, lambda e: e['value'] in ROUGH) or False for s in surf]) | (np.array(T['class'].take(sel).to_pylist()) == 'track')
 gone = np.array([first(f, lambda e: bool({'is_under_construction', 'is_tunnel', 'is_abandoned'} & set(e['values']))) or False for f in flg])
 link = np.array([(s == 'link') or (first(f, lambda e: 'is_link' in e['values']) or False) for s, f in zip(sub, flg)])
 geom = shapely.from_wkb(T['geometry'].take(sel).to_numpy(zero_copy_only=False))
 rc = rc[sel]
+rc[np.array([v == 'parking_aisle' for v in sub])] = AISLE
 ok = ~gone & (shapely.get_type_id(geom) == 1)
 geom, rc, rough, link = geom[ok], rc[ok], rough[ok], link[ok]
 geom = shapely.transform(geom, project)
@@ -131,7 +141,9 @@ mid = shapely.get_coordinates(shapely.line_interpolate_point(geom, 0.5, normaliz
 inside = shapely.contains_xy(border, mid[:, 0], mid[:, 1])
 ok = (rc <= 4) | inside
 geom, rc, rough, link, mid = geom[ok], rc[ok], rough[ok], link[ok], mid[ok]
-geom = shapely.simplify(geom, np.where(rc <= 2, 1.2, 1.6), preserve_topology=False)
+geom = shapely.simplify(geom, np.where(rc <= 2, 1.2, np.where(rc <= 7, 1.6, 1.0)), preserve_topology=False)
+ok = ~shapely.is_empty(geom) & (shapely.length(geom) > 1)
+geom, rc, rough, link, mid = geom[ok], rc[ok], rough[ok], link[ok], mid[ok]
 lit = np.where(rc <= 2, grid_at(urban_wide, mid[:, 0], mid[:, 1]), grid_at(urban, mid[:, 0], mid[:, 1])) & ~rough
 flags = lit.astype(np.uint8) | (rough.astype(np.uint8) << 1) | (link.astype(np.uint8) << 2)
 
@@ -181,9 +193,123 @@ def write_tiles(folder, zoom, geom, code, flags):
     print('roads', folder, 'tiles', len(names), 'lines', sum(len(v) for v in bins.values()), 'points', points, flush=True)
     return names
 
-main = rc <= 4
+main, minor = rc <= 4, rc >= 8
 road_a = write_tiles('a', 10, np.concatenate([geom[main], tg, pg]), np.concatenate([rc[main], tc, pc_]), np.concatenate([flags[main], tf, pf]))
-road_b = write_tiles('b', 12, geom[~main], rc[~main], flags[~main])
+road_b = write_tiles('b', 12, geom[~main & ~minor], rc[~main & ~minor], flags[~main & ~minor])
+
+# ---------------------------------------------------------------- car parks
+# A car park is a paved area with aisles through it and bays either side of each aisle. The map has
+# the areas and many of the aisles; where it has the area alone the aisles are ruled in, a row every
+# 16.6 m along the longer side, which is how they are laid out.
+P = pq.read_table(os.path.join(SRC, 'parking.parquet'))
+pcls = np.array(P['class'].to_pylist())
+pgeom = shapely.from_wkb(P['geometry'].to_numpy(zero_copy_only=False))
+lots = shapely.transform(pgeom[(pcls == 'parking') & np.isin(shapely.get_type_id(pgeom), [3, 6])], project)
+lots = shapely.get_parts(shapely.make_valid(lots)); lots = lots[shapely.get_type_id(lots) == 3]
+lots = lots[shapely.contains(border, shapely.centroid(lots)) & (shapely.area(lots) > 60)]
+lot_tree = shapely.STRtree(lots)
+print('car parks', len(lots), 'hectares', round(float(shapely.area(lots).sum()) / 1e4), flush=True)
+
+# A plain service road that runs inside a car park is an aisle whether or not it is tagged as one.
+sg, sf = geom[minor], flags[minor]
+sc = rc[minor].copy()
+pair = lot_tree.query(sg, predicate='intersects')
+inside_len = np.zeros(len(sg)); np.add.at(inside_len, pair[0], shapely.length(shapely.intersection(sg[pair[0]], lots[pair[1]])))
+sc[(inside_len > 0.8 * shapely.length(sg)) & ((sf & 2) == 0)] = AISLE
+lot_len = np.zeros(len(lots)); np.add.at(lot_len, pair[1], shapely.length(shapely.intersection(sg[pair[0]], lots[pair[1]])))
+
+def pieces(line, most=45.0):
+    L = line.length; n = max(1, int(np.ceil(L / most)))
+    return [line] if n == 1 else [shapely.ops.substring(line, L * k / n, L * (k + 1) / n) for k in range(n)]
+ruled = []
+for lot, have in zip(lots, lot_len):
+    if lot.area < 380 or have > 0.3 * lot.area / 16.6: continue
+    c = shapely.get_coordinates(lot.minimum_rotated_rectangle)
+    e0, e1 = c[1] - c[0], c[2] - c[1]
+    if np.hypot(*e0) < np.hypot(*e1): e0, e1 = e1, e0
+    L, Wd = np.hypot(*e0), np.hypot(*e1)
+    if Wd < 11 or L < 14: continue
+    u, v, o = e0 / L, e1 / Wd, c[:4].mean(0)
+    rows = max(1, int(round(Wd / 16.6))); pitch = Wd / rows
+    inner = lot.buffer(-1.5)
+    for k in range(rows):
+        t = (k + 0.5) * pitch - Wd / 2
+        row = shapely.intersection(shapely.LineString([o + v * t - u * L, o + v * t + u * L]), inner)
+        for part in shapely.get_parts(row):
+            if shapely.get_type_id(part) == 1 and part.length > 9: ruled.append(part)
+print('car parks ruled with aisles', len(ruled), flush=True)
+
+aisle = np.flatnonzero(sc == AISLE)
+cut = [(piece, sf[i]) for i in aisle for piece in pieces(sg[i])] + [(piece, 0) for line in ruled for piece in pieces(line)]
+mapped = sum(len(pieces(sg[i])) for i in aisle)
+ag = np.array([c[0] for c in cut]); af = np.array([c[1] for c in cut], np.uint8)
+# Bays go on a side of an aisle where there is car park to hold them and no other road in the way.
+near_lots = np.unique(shapely.STRtree(geom).query(shapely.buffer(lots, 12), predicate='intersects')[1])
+def along(lines, step):
+    length = shapely.length(lines); n = np.maximum(1, np.round(length / step).astype(int))
+    idx = np.repeat(np.arange(len(lines)), n); k = np.arange(len(idx)) - (np.cumsum(n) - n)[idx]
+    return idx, (k + 0.5) * (length[idx] / n[idx]), length
+ri, rd, _ = along(geom[near_lots], 3.0)
+road_pts = cKDTree(shapely.get_coordinates(shapely.line_interpolate_point(geom[near_lots][ri], rd)))
+ai, ad, alen = along(ag, 4.0)
+a0 = shapely.get_coordinates(shapely.line_interpolate_point(ag[ai], np.clip(ad - 0.8, 0, alen[ai])))
+a1 = shapely.get_coordinates(shapely.line_interpolate_point(ag[ai], np.clip(ad + 0.8, 0, alen[ai])))
+d = a1 - a0; d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+left = np.column_stack([d[:, 1], -d[:, 0]])                 # left of travel with north up
+for bit, side in ((BAYS_LEFT, 1.0), (BAYS_RIGHT, -1.0)):
+    pts = (a0 + a1) / 2 + left * side * 5.7
+    on_lot = np.zeros(len(pts), bool); on_lot[lot_tree.query(shapely.points(pts), predicate='within')[0]] = True
+    clear = road_pts.query(pts, workers=-1)[0] > 4.7
+    share = np.bincount(ai, on_lot & clear, len(ag)) / np.bincount(ai, minlength=len(ag))
+    af[share > 0.55] |= bit
+keep = np.ones(len(ag), bool); keep[mapped:] = (af[mapped:] & (BAYS_LEFT | BAYS_RIGHT)) != 0
+ag, af = ag[keep], af[keep]
+print('aisle pieces', len(ag), 'with bays', int(((af & (BAYS_LEFT | BAYS_RIGHT)) != 0).sum()), flush=True)
+
+rest = sc != AISLE
+road_c = write_tiles('c', 12, np.concatenate([sg[rest], ag]), np.concatenate([sc[rest], np.full(len(ag), AISLE)]), np.concatenate([sf[rest], af]))
+
+# ---------------------------------------------------------------- painted ground
+# Kinds below 10 are grey paint; 10 and up are colour. Within a tile they are drawn in this order.
+SQUARE, CARPARK, PARK, FIELD, GRASS, GARDEN, GROVE, SAND, POOL = 3, 4, 10, 11, 12, 13, 14, 15, 16
+LAND = {'pedestrian': SQUARE, 'plaza': SQUARE, 'park': PARK, 'village_green': PARK, 'recreation_ground': PARK, 'farmland': FIELD, 'allotments': FIELD,
+        'grass': GRASS, 'meadow': GRASS, 'green': GRASS, 'fairway': GRASS, 'tee': GRASS, 'garden': GARDEN, 'flowerbed': GARDEN,
+        'orchard': GROVE, 'plant_nursery': GROVE, 'bunker': SAND, 'water_hazard': POOL, 'lateral_water_hazard': POOL}
+U = pq.read_table(os.path.join(SRC, 'landuse.parquet'))
+ukind = np.array([LAND.get(c, 0) for c in U['class'].to_pylist()])
+ugeom = shapely.from_wkb(U['geometry'].take(np.flatnonzero(ukind)).to_numpy(zero_copy_only=False)); ukind = ukind[ukind > 0]
+fountains = pgeom[(pcls == 'fountain') & np.isin(shapely.get_type_id(pgeom), [3, 6])]
+ground = shapely.transform(np.concatenate([ugeom, fountains]), project); gkind = np.concatenate([ukind, np.full(len(fountains), POOL)])
+ground = shapely.make_valid(shapely.simplify(ground, 0.7))
+ok = shapely.contains(border, shapely.centroid(ground)) & (shapely.area(ground) > 25)
+ground, gkind = np.concatenate([ground[ok], shapely.simplify(lots, 0.5)]), np.concatenate([gkind[ok], np.full(len(lots), CARPARK)])
+# The biggest of a kind first, so a lawn inside a park is not painted over by it.
+order = np.lexsort((-shapely.area(ground), gkind)); ground, gkind = ground[order], gkind[order]
+
+os.makedirs(os.path.join(OUT, 'area'), exist_ok=True)
+b = shapely.bounds(ground)
+x0, y0 = tile_index(b[:, 0], b[:, 1], 12); x1, y1 = tile_index(b[:, 2], b[:, 3], 12)
+bins = {}
+for i in range(len(ground)):
+    for x in range(int(x0[i]), int(x1[i]) + 1):
+        for y in range(int(y0[i]), int(y1[i]) + 1):
+            g = ground[i]
+            if x0[i] != x1[i] or y0[i] != y1[i]:
+                ox, oz, size = tile_origin(x, y, 12); g = shapely.clip_by_rect(g, ox, oz, ox + size, oz + size)
+            for poly in shapely.get_parts(g):
+                if shapely.get_type_id(poly) == 3 and poly.area > 4: bins.setdefault((x, y), []).append((poly, gkind[i]))
+area_tiles, count = [], 0
+for (x, y), items in bins.items():
+    ox, oz, size = tile_origin(x, y, 12)
+    polys = np.array([it[0] for it in items]); kinds = np.array([it[1] for it in items], np.uint8)
+    tri, idx = shapely.get_parts(shapely.constrained_delaunay_triangles(polys), return_index=True)
+    if not len(tri): continue
+    xy = shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3].reshape(-1, 2)
+    q = np.clip(np.round((xy - [ox, oz]) / size * 65535), 0, 65535).astype('<u2')
+    with open(os.path.join(OUT, 'area', f'{x}_{y}.bin'), 'wb') as f:
+        f.write(struct.pack('<4sI', b'OOA2', len(tri))); f.write(q.tobytes()); f.write(kinds[idx].tobytes())
+    area_tiles.append(x * 8192 + y); count += len(tri)
+print('painted ground: tiles', len(area_tiles), 'triangles', count, flush=True)
 
 # ---------------------------------------------------------------- aprons, quays, runways
 tris, kinds = [], []
@@ -213,6 +339,6 @@ for g, s in zip(igeom[(icls == 'runway') & (itype == 1)], isurf[(icls == 'runway
     runways.append([round(float(v), 1) for v in (a[0], a[1], b[0], b[1])] + [width, 1 if paved else 0])
 print('runways', len(runways))
 
-json.dump({'version': 1, 'roadsA': sorted(road_a), 'roadsB': sorted(road_b), 'buildings': sorted(bld_tiles), 'runways': runways,
-           'credit': 'Roads, buildings and airfields: © OpenStreetMap contributors, Overture Maps Foundation'},
+json.dump({'version': 2, 'roadsA': sorted(road_a), 'roadsB': sorted(road_b), 'roadsC': sorted(road_c), 'buildings': sorted(bld_tiles), 'areas': sorted(area_tiles), 'runways': runways,
+           'credit': 'Roads, buildings, car parks, parks and airfields: © OpenStreetMap contributors, Overture Maps Foundation'},
           open(os.path.join(OUT, 'world.json'), 'w'), separators=(',', ':'))

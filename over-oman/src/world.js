@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=4';
-import { SKY_GLSL } from './atmosphere.js?v=4';
+import { tileOrigin, worldToTile } from './geo.js?v=5';
+import { SKY_GLSL } from './atmosphere.js?v=5';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -15,7 +15,8 @@ const STREET_LEVELS = 6;      // streets, roofs and shadows are painted into thi
 const TEX = 259;              // elevation samples per terrain tile side (see terrain.js)
 
 // Half-widths in metres by road class.
-const HALF = [7.4, 6.2, 5.4, 4.4, 3.7, 3.1, 2.9, 2.5, 0, 0, 11.5, 3.2];
+const HALF = [7.4, 6.2, 5.4, 4.4, 3.7, 3.1, 2.9, 2.5, 2.5, 2.9, 11.5, 3.2];
+const BAY = 5.3;             // how far a row of parking bays reaches out from the edge of its aisle
 
 const PREMULTIPLIED = {
   transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
@@ -46,14 +47,15 @@ precision highp float;
 uniform float uTexel;
 varying vec4 vS;
 ${BAND}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   float hw = vS.y, w = max(hw, uTexel * 0.7), x = vS.x, d = abs(x), s = vS.z;
   float edge = clamp((w - d) / uTexel + 0.5, 0.0, 1.0), thin = min(1.0, hw / w);
   float cover = edge * thin;
-  float code = floor(vS.w + 0.5), cls = mod(code, 16.0), fl = floor(code / 16.0);
+  float seed = floor(vS.w / 512.0 + 0.001), code = floor(vS.w - seed * 512.0 + 0.5), cls = mod(code, 16.0), fl = floor(code / 16.0);
   float lit = mod(fl, 2.0), rough = mod(floor(fl / 2.0), 2.0), link = mod(floor(fl / 4.0), 2.0);
   float fine = 1.0 - smoothstep(0.9, 2.6, uTexel);
-  float lum = 0.15 + cls * 0.012, glow = 0.0, mark = 0.0;
+  float lum = 0.15 + min(cls, 7.0) * 0.012, glow = 0.0, mark = 0.0;
   if (cls > 9.5) {
     if (cls < 10.5) { lum = 0.17; mark = band(x, 0.0, 0.22) * 0.75; }
     else lum = 0.55;
@@ -63,16 +65,40 @@ void main() {
     if (cls < 2.5 && link < 0.5) mark = band(d, hw - 0.85, 0.11);
     if (cls < 0.5 && link < 0.5) mark = max(mark, band(d, 1.85, 0.09) * dash);
     else if (cls < 4.5 && link < 0.5) mark = max(mark, band(x, 0.0, 0.09) * dash);
+    if (cls > 8.5 && hw > ${(2.9 + 1).toFixed(1)}) {
+      // A car-park aisle with its bays: the ribbon is as wide as aisle and bays together, and a
+      // side the map gives no bays to is left unpainted beyond the aisle.
+      float lane = ${(2.9).toFixed(1)}, bays = x > 0.0 ? mod(floor(fl / 8.0), 2.0) : mod(floor(fl / 16.0), 2.0);
+      float out_ = clamp((d - lane) / uTexel + 0.5, 0.0, 1.0);
+      cover *= mix(1.0, bays, out_);
+      lum = 0.2;
+      float g = s / 2.6, cell = floor(g), a = (fract(g) - 0.5) * 2.6, t = (d - lane - 0.35) / 4.5;
+      float close = 1.0 - smoothstep(0.6, 1.7, uTexel);
+      // White lines between the bays, and along their open end.
+      mark = bays * out_ * max(band(abs(a), 1.3, 0.06), band(d, lane + 0.1, 0.06)) * close;
+      // Two bays in three are taken. Most cars in Oman are white or silver.
+      vec2 id = vec2(cell, seed * 7.0 + step(0.0, x) * 3.0);
+      float taken = step(hash(id), 0.64) * bays;
+      float body = clamp((0.92 - abs(a)) / uTexel + 0.5, 0.0, 1.0) * clamp((0.5 - abs(t - 0.5)) * 4.5 / uTexel + 0.5, 0.0, 1.0);
+      float pick = hash(id + 17.0), paint = pick < 0.5 ? 0.95 : pick < 0.74 ? 0.6 : pick < 0.87 ? 0.34 : 0.1;
+      float glass = max(step(abs(t - 0.3), 0.07), step(abs(t - 0.76), 0.05)) * step(abs(a), 0.74);
+      float car = mix(paint, 0.07, glass * (1.0 - smoothstep(0.35, 0.9, uTexel)));
+      lum = mix(lum, car, taken * body * close);
+      // Too far to tell one car from the next: the rows keep their average tone.
+      lum = mix(lum, 0.4, bays * out_ * (1.0 - close) * 0.5);
+    }
     if (lit > 0.5) {
       // Lamp standards: along the median on the big roads, side to side on the rest.
-      float sp = cls < 2.5 ? 44.0 : 38.0, a = (fract(s / sp) - 0.5) * sp;
+      float sp = cls < 2.5 ? 44.0 : cls < 7.5 ? 38.0 : 52.0, a = (fract(s / sp) - 0.5) * sp;
       float side = cls < 1.5 ? hw - 0.4 : (mod(floor(s / sp), 2.0) < 0.5 ? hw : -hw);
       float r2 = a * a + (x - side) * (x - side);
       float pool = 0.32 * exp(-r2 / 150.0) + 0.68 * exp(-r2 / 6.0);
       glow = mix(pool, 0.15, smoothstep(2.5, 10.0, uTexel)) * (cls < 2.5 ? 1.0 : cls < 4.5 ? 0.8 : 0.55) * edge * sqrt(thin);
+      // Back roads are dark; a car park is lit evenly from its masts.
+      if (cls > 7.5) glow = cls > 8.5 && hw > 4.0 ? (0.012 + 0.09 * exp(-r2 / 40.0)) * cover : 0.0;
     }
   }
-  gl_FragColor = vec4(mix(lum, 0.86, mark * fine) * cover, glow, 0.0, cover);
+  gl_FragColor = vec4(mix(lum, 0.86, mark * fine) * cover, glow * step(0.001, cover), 0.0, cover);
 }`;
 
 const RUNWAY_VERT = /* glsl */`
@@ -127,8 +153,63 @@ const AREA_FRAG = /* glsl */`
 precision highp float;
 varying float vK;
 void main() {
-  float lum = vK < 0.5 ? 0.36 : vK < 1.5 ? 0.52 : 0.13;
+  // Apron, quay, runway shoulder, paved square, car park.
+  float lum = vK < 0.5 ? 0.36 : vK < 1.5 ? 0.52 : vK < 2.5 ? 0.13 : vK < 3.5 ? 0.78 : 0.215;
   gl_FragColor = vec4(lum, vK < 0.5 ? 0.05 : 0.0, 0.0, 1.0) * 0.94;
+}`;
+
+// Ground with colour of its own (lawns, groves, fields, pools) is painted into a second stack of
+// pictures, which the ground shader lays under the grey paint. rgb = colour, a = how much.
+const GREEN_VERT = /* glsl */`
+attribute float aK;
+varying float vK;
+varying vec2 vP;
+void main() { vK = aK; vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const GREEN_FRAG = /* glsl */`
+precision highp float;
+uniform float uTexel;
+varying float vK;
+varying vec2 vP;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() {
+  float patch_ = soft(vP / 23.0), speck = soft(vP / 3.1), near = 1.0 - smoothstep(1.0, 4.0, uTexel);
+  vec3 col; float a;
+  if (vK < 10.5) { col = mix(vec3(0.17, 0.2, 0.1), vec3(0.3, 0.27, 0.17), patch_); a = 0.5; }                    // park: part lawn, part bare
+  else if (vK < 11.5) {                                                                                           // fields in strips
+    float strip = hash(floor(vec2(vP.x + vP.y * 0.3, 0.0) / 14.0));
+    col = mix(vec3(0.13, 0.2, 0.07), vec3(0.3, 0.26, 0.15), step(0.55, strip)) * (0.85 + 0.3 * hash(floor(vP.yy / 31.0) + strip)); a = 0.55;
+  }
+  else if (vK < 12.5) {                                                                                           // watered lawn, a tree here and there
+    col = mix(vec3(0.085, 0.15, 0.045), vec3(0.06, 0.125, 0.04), patch_) * (0.94 + 0.12 * (speck - 0.5) * near); a = 0.9;
+    vec2 g = vP / 12.0, c = floor(g), f = fract(g) - 0.5 - (vec2(hash(c + 2.0), hash(c + 7.0)) - 0.5) * 0.6;
+    float tree = step(0.7, hash(c + 13.0)), r = 0.2 + 0.1 * hash(c + 4.0);
+    col *= 1.0 - 0.4 * tree * (1.0 - smoothstep(r - 0.04, r + 0.08, length(f - vec2(0.1, -0.08)))) * near;
+    col = mix(col, vec3(0.03, 0.085, 0.028), tree * (1.0 - smoothstep(r - 0.05, r + 0.03, length(f))) * near);
+  }
+  else if (vK < 13.5) {                                                                                           // a garden: clipped lawn, hedges in rows, shrubs in flower
+    col = mix(vec3(0.085, 0.16, 0.045), vec3(0.065, 0.13, 0.04), patch_); a = 0.9;
+    vec2 g = vP / 4.2, c = floor(g), f = fract(g) - 0.5;
+    float bush = step(0.45, hash(c + 3.0)) * (1.0 - smoothstep(0.22, 0.34, length(f))) * near;
+    float kind = hash(c + 21.0);
+    vec3 leaf = kind < 0.7 ? vec3(0.03, 0.09, 0.03) : kind < 0.88 ? vec3(0.42, 0.06, 0.2) : vec3(0.5, 0.38, 0.1);
+    col *= 1.0 - 0.3 * step(0.45, hash(c + 3.0)) * (1.0 - smoothstep(0.2, 0.42, length(f - vec2(0.12, -0.1)))) * near;
+    col = mix(col, leaf, bush);
+    float hedge = step(abs(fract(vP.x / 33.0) - 0.5), 0.02) + step(abs(fract(vP.y / 33.0) - 0.5), 0.02);
+    col = mix(col, vec3(0.03, 0.085, 0.03), min(hedge, 1.0) * near * 0.8);
+  }
+  else if (vK < 14.5) {                                                                                           // date palms and fruit trees
+    vec2 g = vP / 7.5, c = floor(g), f = fract(g) - 0.5 - (vec2(hash(c), hash(c + 5.0)) - 0.5) * 0.45;
+    float crown = (1.0 - smoothstep(0.26, 0.4, length(f))) * step(0.12, hash(c + 9.0));
+    float shade = (1.0 - smoothstep(0.26, 0.42, length(f - vec2(0.16, -0.12)))) * step(0.12, hash(c + 9.0));
+    vec3 soil = mix(vec3(0.2, 0.17, 0.1), vec3(0.11, 0.14, 0.06), patch_);
+    vec3 detail = mix(soil * (1.0 - 0.45 * shade), vec3(0.035, 0.1, 0.03) * (0.8 + 0.5 * hash(c)), crown);
+    col = mix(mix(soil, vec3(0.035, 0.1, 0.03), 0.42), detail, near); a = 0.9;
+  }
+  else if (vK < 15.5) { col = vec3(0.5, 0.43, 0.29); a = 0.9; }
+  else { col = vec3(0.03, 0.17, 0.23); a = 1.0; }
+  gl_FragColor = vec4(col * a, a);
 }`;
 
 // Buildings share two instanced attributes: iPos = (x, ground, z, turn), iDim = (half length, half width, height, seed + 256 * kind).
@@ -412,8 +493,8 @@ function ribbons(buf, size) {
   // Lesser roads first, so the main road is painted over the junction.
   for (let i = n - 1; i >= 0; i--) {
     const c = cls[i], f = flg[i], m = cnt[i], s0 = starts[i];
-    const hw = (f & 2) ? 2.4 : ((f & 4) && c <= 2) ? 4.0 : HALF[c] || 3;
-    const code = c + 16 * f;
+    const hw = (f & 2) ? (c === 8 ? 1.9 : 2.4) : ((f & 4) && c <= 2) ? 4.0 : (c === 9 && (f & 24)) ? HALF[9] + BAY : HALF[c] || 3;
+    const code = c + 16 * f + 512 * (i % 97);
     let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0;
     for (let j = 0; j < m; j++) {
       const x = pts[(s0 + j) * 2] * k, z = pts[(s0 + j) * 2 + 1] * k;
@@ -474,6 +555,13 @@ export class Built {
     this.streets = new THREE.Group(); this.mains = new THREE.Group(); this.flat = new THREE.Group();
     for (const g of [this.streets, this.mains, this.flat]) g.matrixAutoUpdate = false;
     this.scene.add(this.flat, this.streets, this.mains);
+    // The colour pictures: painted only for the levels that show streets.
+    this.tint = new THREE.WebGLArrayRenderTarget(this.size, this.size, OV_LEVELS, { depthBuffer: false });
+    const tt = this.tint.texture;
+    tt.minFilter = THREE.LinearMipmapLinearFilter; tt.magFilter = THREE.LinearFilter; tt.generateMipmaps = true;
+    tt.anisotropy = Math.min(opts.anisotropy || 8, renderer.capabilities.getMaxAnisotropy());
+    this.green = new THREE.Scene(); this.green.matrixAutoUpdate = false;
+    this.greens = 0;
     this.group = new THREE.Group();          // standing buildings, for the main scene
     this.group.matrixAutoUpdate = false;
 
@@ -483,6 +571,7 @@ export class Built {
     this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
     this.runwayMaterial = new THREE.ShaderMaterial({ vertexShader: RUNWAY_VERT, fragmentShader: RUNWAY_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
     this.areaMaterial = new THREE.ShaderMaterial({ vertexShader: AREA_VERT, fragmentShader: AREA_FRAG, ...PREMULTIPLIED });
+    this.greenMaterial = new THREE.ShaderMaterial({ vertexShader: GREEN_VERT, fragmentShader: GREEN_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
     this.footMaterial = new THREE.ShaderMaterial({ vertexShader: FOOT_VERT, fragmentShader: FOOT_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
     this.shadeMaterial = new THREE.ShaderMaterial({
       vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, uniforms: { uReach: this.uReach }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
@@ -498,6 +587,8 @@ export class Built {
     this.sets = {
       a: { zoom: 10, dir: 'roads/a/', level: OV_LEVELS - 1, tiles: new Map(), have: new Set() },
       b: { zoom: 12, dir: 'roads/b/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
+      c: { zoom: 12, dir: 'roads/c/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
+      p: { zoom: 12, dir: 'area/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
       h: { zoom: 12, dir: 'bld/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
     };
     this.sunSeen = new THREE.Vector3(0, 1, 0);
@@ -507,11 +598,13 @@ export class Built {
     this.org = {};
 
     s.uOv.value = tex;
+    s.uOvT.value = tt;
   }
 
   async init() {
     const w = await (await fetch(this.base + 'world.json')).json();
     this.sets.a.have = new Set(w.roadsA); this.sets.b.have = new Set(w.roadsB); this.sets.h.have = new Set(w.buildings);
+    this.sets.c.have = new Set(w.roadsC || []); this.sets.p.have = new Set(w.areas || []);
     this._runways(w.runways);
     fetch(this.base + 'areas.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => this._areas(b)).catch(() => {});
     this.ready = true;
@@ -569,7 +662,7 @@ export class Built {
     this.busy++;
     fetch(`${this.base}${set.dir}${x}_${y}.bin`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then((buf) => {
       if (set.tiles.get(key) !== t) return;
-      if (set === this.sets.h) this._buildings(t, buf); else this._roads(t, buf, set);
+      if (set === this.sets.h) this._buildings(t, buf); else if (set === this.sets.p) this._ground(t, buf); else this._roads(t, buf, set);
       t.state = 'ready';
       // Whatever picture shows this ground must be painted again.
       for (const l of this.levels) if (l.i <= set.level && this._touches(l, t)) l.dirty = true;
@@ -583,9 +676,31 @@ export class Built {
 
   _roads(t, buf, set) {
     const m = new THREE.Mesh(ribbons(buf, t.size), this.roadMaterial);
-    m.renderOrder = set === this.sets.a ? 2 : 1;
+    m.renderOrder = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
     this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
     t.meshes.push(m);
+  }
+
+  // Car parks and squares go into the grey pictures under the roads; lawns, groves, fields and pools into the colour ones.
+  _ground(t, buf) {
+    const n = new DataView(buf).getUint32(4, true), q = new Uint16Array(buf.slice(8, 8 + n * 12)), kinds = new Uint8Array(buf, 8 + n * 12, n), k = t.size / 65535;
+    let grey = 0;
+    while (grey < n && kinds[grey] < 10) grey++;
+    const part = (from, to, material, parent, order) => {
+      if (to <= from) return;
+      const m3 = (to - from) * 3, pos = new Float32Array(m3 * 3), kind = new Float32Array(m3);
+      for (let i = 0; i < m3; i++) { const j = from * 3 + i; pos[i * 3] = q[j * 2] * k; pos[i * 3 + 2] = q[j * 2 + 1] * k; kind[i] = kinds[from + (i / 3 | 0)]; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('aK', new THREE.BufferAttribute(kind, 1));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
+      const m = new THREE.Mesh(g, material);
+      m.renderOrder = order;
+      this._put(m, t.ox, t.oz, parent);
+      t.meshes.push(m);
+    };
+    part(0, grey, this.areaMaterial, this.streets, 0.2);
+    part(grey, n, this.greenMaterial, this.green, 0);
   }
 
   _buildings(t, buf) {
@@ -691,7 +806,7 @@ export class Built {
   }
 
   _drop(set, t) {
-    for (const m of t.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material !== this.roadMaterial && m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
+    for (const m of t.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
     if (t.count) this.stats.buildings -= t.count;
     set.tiles.delete(t.key);
   }
@@ -699,7 +814,7 @@ export class Built {
   // Bring in the tiles the pictures and the eye need, nearest first.
   _stream(cx, cz) {
     const want = [];
-    for (const name of ['a', 'b', 'h']) {
+    for (const name of ['a', 'b', 'h', 'c', 'p']) {
       const set = this.sets[name], l = this.levels[set.level], h = l.extent / 2;
       const [x0, y0] = worldToTile(l.tx - h, l.tz - h, set.zoom), [x1, y1] = worldToTile(l.tx + h, l.tz + h, set.zoom);
       for (let x = Math.floor(x0); x <= Math.floor(x1); x++) for (let y = Math.floor(y0); y <= Math.floor(y1); y++) {
@@ -713,7 +828,7 @@ export class Built {
     }
     want.sort((p, q) => p.d - q.d);
     for (const w of want) { if (this.busy >= 4) break; this._load(w.set, w.key, w.x, w.y); }
-    if (this.frame % 240 === 0) for (const name of ['a', 'b', 'h']) { const set = this.sets[name]; for (const t of [...set.tiles.values()]) if (t.state !== 'loading' && this.frame - t.used > 900) this._drop(set, t); }
+    if (this.frame % 240 === 0) for (const name of ['a', 'b', 'h', 'c', 'p']) { const set = this.sets[name]; for (const t of [...set.tiles.values()]) if (t.state !== 'loading' && this.frame - t.used > 900) this._drop(set, t); }
   }
 
   _paint(l) {
@@ -730,6 +845,11 @@ export class Built {
     r.setClearColor(0x000000, 0);
     r.clear(true, false, false);
     r.render(this.scene, cam);
+    if (l.i < STREET_LEVELS) {
+      r.setRenderTarget(this.tint, l.i);
+      r.clear(true, false, false);
+      r.render(this.green, cam);
+    }
     r.setRenderTarget(target);
     r.setClearColor(this.colour, alpha);
     r.autoClear = auto;

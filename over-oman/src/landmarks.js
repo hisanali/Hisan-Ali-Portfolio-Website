@@ -1,14 +1,14 @@
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
-// of solid: a plan pushed up into walls and a roof, a shape turned on a lathe, an airliner. The shader
+// of solid: a plan pushed up into walls and a roof, a shape turned on a lathe, an airliner, a curved roof. The shader
 // knows the materials - pointed arches, battlements, mud plaster, gilded domes, curtain glass - and
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { worldToTile } from './geo.js?v=4';
-import { SKY_GLSL } from './atmosphere.js?v=4';
+import { worldToTile } from './geo.js?v=5';
+import { SKY_GLSL } from './atmosphere.js?v=5';
 
 const TEX = 259;
 const BLOCK = 0, MOSQUE = 1, FORT = 2, GLASS = 3, ARCADE = 4, PALACE = 5, STONE = 6, PAVING = 7, METAL = 8, SHED = 9;
@@ -73,10 +73,11 @@ float shadowed(float slope) {
   vec3 p = vSh.xyz * 0.5 + 0.5;
   if (p.x < 0.002 || p.x > 0.998 || p.y < 0.002 || p.y > 0.998 || p.z > 1.0) return 1.0;
   float z = p.z - uShBias * (1.0 + 3.0 * slope), lit = 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec2 o = vec2(i == 0 || i == 3 ? -0.6 : 0.6, i < 2 ? -0.6 : 0.6) * uShTexel;
-    lit += step(z, texture2D(uShMap, p.xy + o).r);
-  }
+  // Nine neighbours weighted by how near each is, so the edge of a shadow is a soft line and not a staircase.
+  vec2 q = p.xy / uShTexel - 0.5, f = fract(q), c = (floor(q) + 0.5) * uShTexel;
+  vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y);
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++)
+    lit += step(z, texture2D(uShMap, c + vec2(float(i - 1), float(j - 1)) * uShTexel).r) * wx[i] * wy[j];
   return lit * 0.25;
 }
 
@@ -123,10 +124,13 @@ void main() {
     }
   } else if (s < 1.5 || abs(s - 4.0) < 0.5 || abs(s - 5.0) < 0.5 || abs(s - 6.0) < 0.5) {
     // Dressed stone and white plaster with pointed arches: mosques, their arcades, palaces, the opera house.
-    vec3 base = s > 5.5 ? vec3(0.86, 0.79, 0.65) : s > 4.5 ? vec3(0.93, 0.92, 0.89) : mix(vec3(0.91, 0.89, 0.83), vec3(0.84, 0.78, 0.66), t);
+    // A tint of 2 and over is the pink sandstone of the Grand Mosque, cut in courses under a carved frieze.
+    float pink = s < 4.5 ? step(1.5, t) : 0.0, tt = t - 2.0 * pink;
+    vec3 base = s > 5.5 ? vec3(0.86, 0.79, 0.65) : s > 4.5 ? vec3(0.93, 0.92, 0.89) : mix(vec3(0.91, 0.89, 0.83), vec3(0.84, 0.78, 0.66), tt);
+    base = mix(base, vec3(0.83, 0.67, 0.57), pink);
     float mott = 0.94 + 0.1 * vnoise(vec2(u, v) * 0.3 + t * 31.0);
     if (roof > 0.5) {
-      albedo = base * (s > 4.5 && s < 5.5 && t > 0.8 ? 1.0 : 0.88);
+      albedo = mix(base, vec3(0.84, 0.79, 0.72), pink) * (s > 4.5 && s < 5.5 && t > 0.8 ? 1.0 : 0.88);
       albedo *= 0.96 + 0.04 * step(0.5, fract((floor(u / 7.0) + floor(v / 7.0)) * 0.5)) * near;
       flood = 0.05;
     } else {
@@ -141,6 +145,8 @@ void main() {
       albedo = mix(albedo, vec3(0.1, 0.12, 0.15), pane * 0.8 * (1.0 - 0.7 * far));
       glass = pane * 0.5 * near;
       albedo *= 1.0 - 0.13 * smoothstep(H - 1.15, H - 1.0, v) * (1.0 - smoothstep(H - 0.75, H - 0.6, v)) * near;
+      float frieze = smoothstep(H - 2.75, H - 2.6, v) * (1.0 - smoothstep(H - 1.45, H - 1.3, v));
+      albedo *= 1.0 - pink * (frieze * (0.08 + 0.12 * step(0.5, fract(u / 0.8 + step(H - 2.0, v) * 0.5)) * near) + 0.05 * step(0.92, fract(v / 0.8)) * near);
       albedo *= foot;
       glow = vec3(1.0, 0.78, 0.5) * pane * 0.16;
       flood = mix(1.0, 0.4, clamp(v / max(H, 1.0), 0.0, 1.0));
@@ -167,12 +173,13 @@ void main() {
       float mull = max(1.0 - smoothstep(0.05, 0.05 + p2.x, f.x), 1.0 - smoothstep(0.08, 0.08 + p2.y, f.y)) * near + 0.14 * far;
       albedo = mix(mix(vec3(0.06, 0.12, 0.16), vec3(0.1, 0.17, 0.2), t), vec3(0.74), mull);
       glass = 1.0 - mull; gloss = 0.5 * glass; shine = 90.0;
-      glow = vec3(1.0, 0.86, 0.66) * glass * (0.2 + 0.5 * hash(floor(g) + 7.0)) * 0.5 * step(0.0, v);
+      glow = vec3(1.0, 0.86, 0.66) * glass * (0.2 + 0.5 * hash(floor(g) + 7.0)) * 0.16 * step(0.0, v);
     }
   } else if (s < 7.5) {
     // A marble platform.
     albedo = vec3(0.8, 0.78, 0.73);
     if (roof > 0.5) albedo *= 0.93 + 0.07 * step(0.5, fract((floor(u / 6.0) + floor(v / 6.0)) * 0.5)) * near;
+    else if (t > 1.5) albedo = vec3(0.83, 0.67, 0.57) * (1.0 - 0.06 * step(0.9, fract(v / 0.8)) * near);      // a sandstone retaining wall
     flood = 0.12;
   } else if (s < 8.5) {
     // Painted metal: terminal roofs, jet bridges, parking shades.
@@ -187,9 +194,11 @@ void main() {
   } else if (s < 10.5) {
     // A gilded dome under a marble lattice.
     vec2 q = vec2(u + v, u - v) / 2.4, f = abs(fract(q) - 0.5);
-    float rib = 1.0 - smoothstep(0.05, 0.11 + px * 0.2, min(f.x, f.y));
-    albedo = mix(vec3(0.93, 0.66, 0.2), vec3(0.88, 0.85, 0.76), rib * 0.7 * near + 0.2 * far);
-    gloss = 0.9 * (1.0 - rib * near); shine = 55.0; flood = 1.0;
+    // Tint over 0.8: the Grand Mosque's dome, where the stone lattice hides most of the gold.
+    float lat = step(0.8, t);
+    float rib = 1.0 - smoothstep(mix(0.05, 0.14, lat), mix(0.11, 0.2, lat) + px * 0.2, min(f.x, f.y));
+    albedo = mix(mix(vec3(0.93, 0.66, 0.2), vec3(0.86, 0.56, 0.16), lat), vec3(0.9, 0.86, 0.76), rib * mix(0.7, 0.96, lat) * near + mix(0.2, 0.62, lat) * far);
+    gloss = 0.9 * (1.0 - rib * near) * mix(1.0, 0.45, lat); shine = 55.0; flood = 1.0;
   } else if (s < 11.5) {
     albedo = vec3(0.91, 0.9, 0.86) * (0.97 + 0.03 * step(0.5, fract(u / 1.4)) * near);
     gloss = 0.15; flood = 1.0;
@@ -201,9 +210,22 @@ void main() {
     gloss = 0.6; shine = 60.0; flood = 1.0;
   } else if (s < 13.5) {
     // A minaret's shaft: pale stone in courses, with a few slits.
-    albedo = vec3(0.91, 0.89, 0.83) * (1.0 - 0.1 * step(0.9, fract(v / 3.0)) * near);
-    vec2 g = vec2(u / 2.2, v / 7.0), f = fract(g);
-    albedo = mix(albedo, vec3(0.1), step(abs(f.x - 0.5), 0.08) * step(abs(f.y - 0.5), 0.12) * step(0.5, hash(floor(g))) * near);
+    if (t < 1.0) {
+      albedo = vec3(0.91, 0.89, 0.83) * (1.0 - 0.1 * step(0.9, fract(v / 3.0)) * near);
+      vec2 g = vec2(u / 2.2, v / 7.0), f = fract(g);
+      albedo = mix(albedo, vec3(0.1), step(abs(f.x - 0.5), 0.08) * step(abs(f.y - 0.5), 0.12) * step(0.5, hash(floor(g))) * near);
+    } else {
+      // The Grand Mosque's minarets, eight-sided: the tint is the shaft's radius, with 100 added for the
+      // sandstone ones. A long recessed panel on each face, then an open arcade above each balcony.
+      float pinkM = step(50.0, t), R = t - 100.0 * pinkM, f = v / H, fx = fract(u / (R * 0.7854)) - 0.5;
+      albedo = mix(vec3(0.93, 0.92, 0.88), vec3(0.83, 0.67, 0.57), pinkM) * (1.0 - 0.07 * step(0.9, fract(v / 2.6)) * near);
+      float st = f > 0.53 && f < 0.64 ? (f - 0.53) / 0.11 : f > 0.705 && f < 0.79 ? (f - 0.705) / 0.085 : f > 0.845 && f < 0.905 ? (f - 0.845) / 0.06 : -1.0;
+      float open = st < 0.0 ? 0.0 : step(abs(fx), 0.29 * min(1.0, (0.96 - st) / 0.3)) * step(0.07, st);
+      float panel = step(0.19, f) * step(f, 0.45) * step(abs(fx), 0.26 * min(1.0, (0.45 - f) / 0.03));
+      float slit = step(0.26, f) * step(f, 0.4) * step(abs(fx), 0.035);
+      albedo *= 1.0 - 0.1 * panel * (1.0 - far);
+      albedo = mix(albedo, vec3(0.1, 0.09, 0.08), max(open, slit) * (1.0 - 0.55 * far));
+    }
     flood = 1.0;
   } else if (s < 15.5) {
     albedo = t < 0.5 ? vec3(0.07, 0.19, 0.55) : vec3(0.92, 0.67, 0.2);
@@ -302,7 +324,9 @@ const SHAPES = [
   { seg: 18, of: () => [[MINARET, [[1.05, 0], [1.05, 0.04], [1, 0.05], [1, 0.2]]], [null, dome(0.2, 0.93, 8)], [GOLD, [[0.06, 0.92], [0.035, 1], [0, 1]]]] },
   null,
   { seg: 10, of: () => [[null, [[1, 0], [0.86, 0.58], [1.3, 0.6], [1.3, 0.635], [0.74, 0.64], [0.66, 0.82], [1.0, 0.835], [1.0, 0.86], [0.52, 0.865], [0.46, 0.915]]], [WHITE, [[0.5, 0.915], [0.3, 0.96], [0.06, 0.985]]], [GOLD, [[0.06, 0.98], [0.04, 1], [0, 1]]]] },
-  { seg: 8, of: () => [[null, [[1, 0], [0.93, 0.3], [1.2, 0.31], [1.2, 0.335], [0.82, 0.34], [0.74, 0.58], [1.0, 0.59], [1.0, 0.615], [0.62, 0.62], [0.54, 0.8], [0.76, 0.81], [0.76, 0.83], [0.42, 0.835], [0.36, 0.9], [0.44, 0.915]]], [WHITE, [[0.44, 0.915], [0.28, 0.955], [0.05, 0.985]]], [GOLD, [[0.05, 0.98], [0.03, 1], [0, 1]]]] },
+  { seg: 8, of: () => [[null, [[1, 0], [1, 0.47], [1.1, 0.482], [1.42, 0.498], [1.42, 0.514], [0.82, 0.515], [0.82, 0.648], [0.94, 0.66], [1.2, 0.674], [1.2, 0.69], [0.68, 0.691],
+    [0.68, 0.795], [0.8, 0.806], [1.0, 0.818], [1.0, 0.832], [0.53, 0.833], [0.53, 0.905], [0.64, 0.912], [0.64, 0.922]]],
+    [WHITE, [[0.5, 0.922], [0.53, 0.94], [0.44, 0.962], [0.22, 0.982], [0.05, 0.99]]], [GOLD, [[0.05, 0.985], [0.03, 1], [0, 1]]]] },
   { seg: 16, of: (r, h) => { const c = 1 - 1.2 / h; return [[null, [[1.08, 0], [0.95, c * 0.97], [1, c * 0.975], [1, 1]]], [null, [[0.97, c], [0, c]]]]; } },
   null,
   { seg: 48, of: (r, h) => { const c = 1 - 1.6 / h; return [[null, [[1.035, 0], [0.985, c], [1, c + 0.004], [1, 1]]], [null, [[0.97, c], [0, c]]]]; } },
@@ -353,6 +377,24 @@ class Mesher {
       for (const p of all) this.v(p.x, y, p.y, 0, ny, 0, p.x, p.y, h, style, tint, a);
       for (const f of faces) this.idx.push(b + f[0], b + f[1], b + f[2]);
     }
+  }
+
+  // A roof given point by point: it is smoothed, and measured along and across the building it covers.
+  mesh(a, style, y0, H, tint, turn, verts, tris) {
+    const n = verts.length / 3, b = this.pos.length / 3, nor = new Float32Array(n * 3), c = Math.cos(turn), s = Math.sin(turn), order = [];
+    for (let i = 0; i < tris.length; i += 3) {
+      let p = tris[i] * 3, q = tris[i + 1] * 3, r = tris[i + 2] * 3;
+      const ax = verts[q] - verts[p], az = verts[q + 1] - verts[p + 1], ay = verts[q + 2] - verts[p + 2], bx = verts[r] - verts[p], bz = verts[r + 1] - verts[p + 1], by = verts[r + 2] - verts[p + 2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; order.push(tris[i], tris[i + 2], tris[i + 1]); } else order.push(tris[i], tris[i + 1], tris[i + 2]);
+      for (const k of [p, q, r]) { nor[k] += nx; nor[k + 1] += ny; nor[k + 2] += nz; }
+    }
+    for (let i = 0; i < n; i++) {
+      const x = verts[i * 3], z = verts[i * 3 + 1], l = Math.hypot(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]) || 1;
+      // Never quite a wall, so the shader keeps treating it as roof.
+      this.v(x, y0 + verts[i * 3 + 2], z, nor[i * 3] / l * 0.8, Math.max(nor[i * 3 + 1] / l, 0.62), nor[i * 3 + 2] / l * 0.8, x * c + z * s, z * c - x * s, H, style, tint, a);
+    }
+    for (const i of order) this.idx.push(b + i);
   }
 
   lathe(a, kind, style, x, z, y, r, h, tint) {
@@ -426,7 +468,7 @@ export class Landmarks {
     const s = terrain.shared, size = opts.shadow || 2048;
     this.shTarget = new THREE.WebGLRenderTarget(size, size, { depthBuffer: true, depthTexture: new THREE.DepthTexture(size, size) });
     this.shTarget.depthTexture.minFilter = this.shTarget.depthTexture.magFilter = THREE.NearestFilter;
-    this.shSize = size;
+    this.shSize = size; this.shAt = new THREE.Vector2(); this.shR = 1; this.v3 = new THREE.Vector3();
     this.shCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 6000);
     this.shScene = new THREE.Scene();
     this.shMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide }));
@@ -490,6 +532,7 @@ export class Landmarks {
       if (p[0] === 0) m.prism(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8] || []);
       else if (p[0] === 1) m.lathe(p[1], p[9], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
       else if (p[0] === 2) m.plane(p[1], p[2], p[3], p[4], p[5], p[6]);
+      else if (p[0] === 3) m.mesh(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
     }
     const g = m.geometry();
     site.baseY = new Float32Array(m.pos.length / 3); for (let i = 0; i < site.baseY.length; i++) site.baseY[i] = m.pos[i * 3 + 1];
@@ -572,11 +615,15 @@ export class Landmarks {
     return sh.shTex.image.data[v * TEX + u] / 255;
   }
 
-  _shadow(site, sun) {
-    const r = this.renderer, cam = this.shCam, R = Math.min(site.r, 1700) + 40, D = 3000;
+  // The shadow map covers the part of the landmark being looked at: a whole airport in one map would be too coarse.
+  _shadow(site, sun, lx, lz) {
+    const r = this.renderer, cam = this.shCam, full = Math.min(site.r, 1700) + 40, R = Math.min(full, 380), D = 3000;
+    let fx = site.x, fz = site.z;
+    if (R < full) { const dx = lx - site.x, dz = lz - site.z, d = Math.hypot(dx, dz) || 1, m = Math.min(d, full - R); fx += dx / d * m; fz += dz / d * m; }
+    this.shAt.set(fx, fz); this.shR = R;
     cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 10; cam.far = 2 * D;
-    cam.position.set(site.x + sun.x * D, site.cy + sun.y * D, site.z + sun.z * D);
-    cam.up.set(0, 1, 0); cam.lookAt(site.x, site.cy, site.z);
+    cam.position.set(fx + sun.x * D, site.cy + sun.y * D, fz + sun.z * D);
+    cam.up.set(0, 1, 0); cam.lookAt(fx, site.cy, fz);
     cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     this.shMesh.geometry = site.mesh.geometry;
     this.shMesh.matrix.copy(site.mesh.matrix); this.shMesh.matrixWorld.copy(site.mesh.matrix);
@@ -618,7 +665,11 @@ export class Landmarks {
     }
     // The landmark the eye is nearest gets the shadow map; it follows the sun.
     if (near && sun.y > 0.02) {
-      if (this.shSite !== near || this.shSun.dot(sun) < 0.99995) this._shadow(near, sun);
+      // Where the middle of the view meets the ground.
+      const dir = camera.getWorldDirection(this.v3), reach = dir.y < -0.05 ? Math.min((cy - near.cy) / -dir.y, 1400) : 700;
+      const lx = cx + dir.x * reach, lz = cz + dir.z * reach;
+      const moved = this.frame % 12 === 0 && Math.hypot(lx - this.shAt.x, lz - this.shAt.y) > this.shR * 0.3 && Math.min(near.r, 1700) + 40 > this.shR + 1;
+      if (this.shSite !== near || this.shSun.dot(sun) < 0.99995 || moved) this._shadow(near, sun, lx, lz);
     } else if (this.shSite) { if (this.shSite.material) this.shSite.material.uniforms.uShOn.value = 0; this.shSite = null; }
   }
 }

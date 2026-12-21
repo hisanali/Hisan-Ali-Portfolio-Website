@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Landmarks for Over Oman: mosques, forts, airports and the places people know, modelled on their real ground plans.
 
-    build_landmarks.py <input-dir> <over-oman/data/v1/lm1>
+    build_landmarks.py <input-dir> <over-oman/data/v1/lm2> [world.json]
 
 The input directory holds what fetch_landmarks.py and fetch_overture.py leave behind: sites.parquet (every
 building round the hand-picked sites), named.parquet (every named building in the country) and buildings.npz
@@ -63,6 +63,29 @@ class Site:
         s.r = max(s.r, math.hypot(x, z) + r)
     def plane(s, a, x, z, heading, scale, tint):
         s.prims.append([2, a, round(x, 1), round(z, 1), round(heading, 3), round(scale, 2), round(tint, 2)])
+    def vault(s, a, g, style, y0, rise, tint=0.7, half=None):
+        """A roof that swells from its eaves to its ridge, as terminal and hangar roofs do: rings cut ever further in from the edge, each one higher."""
+        for p in polys(g):
+            p = p.simplify(0.6)
+            reach = shapely.maximum_inscribed_circle(p, tolerance=0.5).length
+            if reach < 3: continue
+            hf = min(half or reach, reach * 0.98); n = 5
+            rings = [p] + [p.buffer(-hf * (1 - math.cos(k / n * math.pi / 2)), join_style=2).simplify(0.4) for k in range(1, n + 1)]
+            index, verts, tris = {}, [], []
+            def vid(x, z):
+                key = (round(x, 1), round(z, 1))
+                if key not in index:
+                    d = min(p.boundary.distance(Point(x, z)) / hf, 1.0)
+                    index[key] = len(verts) // 3; verts.extend([key[0], key[1], round(rise * math.sqrt(max(0.0, 1 - (1 - d) ** 2)), 2)])
+                return index[key]
+            for k in range(n + 1):
+                band = rings[k] if k == n else rings[k].difference(rings[k + 1])
+                for part in polys(band):
+                    for t in shapely.constrained_delaunay_triangles(part).geoms:
+                        c = list(t.exterior.coords)[:3]; ids = [vid(x, z) for x, z in c]
+                        if len(set(ids)) == 3: tris.extend(ids)
+            if tris:
+                s.prims.append([3, a, style, round(y0, 1), round(rise, 1), round(tint, 2), round(axis(p), 3), verts, tris]); s.reach(p)
     def ground(s, g, tone):
         for p in polys(g):
             p = p.simplify(0.5)
@@ -112,12 +135,16 @@ def block(s, g, r, style=None, h=None, tint=None, y0=0.0):
     seed = h01(round(g.centroid.x), round(g.centroid.y))
     cls = r.get('class') or ''
     if style is None: style = SHED if cls in ('hangar', 'warehouse', 'industrial') else BLOCK
+    if cls == 'hangar' and g.area > 700:
+        # A hangar: sheet walls under a shallow curved roof.
+        a = s.anchor(g); hh = h or block_height(r, g.area, seed)
+        s.prism(a, g, SHED, 0, hh * 0.72, seed); s.vault(a, g, METAL, hh * 0.72, hh * 0.28 + 1.5, 0.3 + 0.3 * seed); return
     if cls == 'roof' and style == BLOCK:
         s.prism(s.anchor(g), g, METAL, 4.2, 0.45, seed, 1); return
     if style == BLOCK and g.area > 2500 and (cls == 'transportation' or has(name_of(r), 'airport', 'مطار', 'terminal')) and not has(name_of(r), 'old', 'القديم', 'cargo', 'الشحن'):
         # Any other terminal: glass under a broad metal roof.
         a = s.anchor(g); hh = h or (17 if g.area > 20000 else 12)
-        s.prism(a, g, GLASS, 0, hh, 0.3); s.prism(a, g.buffer(4, join_style=2), METAL, hh, 1.4, 0.7, 1); return
+        roofed(s, a, g, hh - 2, 3.5, 4); return
     s.prism(s.anchor(g), g, style, y0, h or block_height(r, g.area, seed), seed if tint is None else tint)
 
 def mosque(s, g, r, minarets=None, dome=None, tall=None, tint=None, towers=None, wall=None):
@@ -174,6 +201,21 @@ named = pq.read_table(os.path.join(SRC, 'named.parquet')).to_pylist()
 border = shapely.geometry.shape(json.load(open(os.path.join(HERE, 'oman-border.geojson')))).buffer(0.04)
 out_sites, used = [], []
 
+def roofed(s, a, g, wall, rise, over, half=None):
+    """Glass walls under a curved metal roof that oversails them."""
+    eave = g.buffer(over, join_style=2)
+    s.ground(g.buffer(over + 6), 0.36)                       # paved right up to the walls
+    s.prism(a, g, GLASS, 0, wall, 0.3)
+    s.prism(a, eave, METAL, wall, 0.7, 0.7, 1)
+    s.vault(a, eave, METAL, wall + 0.7, rise, 0.7, half)
+
+def stand(s, x, z, heading, scale):
+    """Where an airliner parks: a concrete pad lighter than the apron, a guide line in from the taxi lane and a stop bar at the nose."""
+    L = 62 * scale; c, sn = math.cos(heading), math.sin(heading)
+    s.ground(rect(x - c * 4, z - sn * 4, L + 22, L * 0.95 + 9, heading), 0.5)
+    s.ground(rect(x - c * (L * 0.5 + 22), z - sn * (L * 0.5 + 22), L + 70, 0.9, heading), 0.9)
+    s.ground(rect(x + c * (L * 0.5 + 2.5), z + sn * (L * 0.5 + 2.5), 0.9, 9, heading), 0.9)
+
 def prepare(sd):
     """A site's buildings in metres round its centre, with a way to point at one by where it is on the plan."""
     ox, oz = float(lon_to_x(sd['lon'])), float(lat_to_z(sd['lat']))
@@ -203,36 +245,62 @@ def finish(s, items, skip=()):
 def take(it): it['done'] = True; return it['g']
 
 def grand_mosque(sd):
+    """Sultan Qaboos Grand Mosque: pink sandstone walls and arcades round a white marble court, a latticed dome over gold
+    on a stepped white base, one white minaret of 91.5 m with three balconies and four sandstone ones of 45 m."""
     s, items, pick, k = prepare(sd)
+    PINK = 2.7                                  # the page reads a tint of 2 and over as pink sandstone
     main = pick(-25, -4); g = take(main)
-    a = s.anchor(g, 60)
+    a = s.anchor(g, 60); ang = axis(g)
+    turn = lambda shape, cx, cz: affinity.rotate(shape, ang, origin=(cx, cz), use_radians=True)
     everything = shapely.unary_union([it['g'] for it in items if it['g'].distance(g) < 75]).convex_hull
     # A marble platform under the whole precinct.
-    s.prism(a, everything.buffer(5), PAVING, 0, 1.0, 0.2)
-    s.ground(everything.buffer(12), 0.8)
+    s.prism(a, everything.buffer(5), PAVING, 0, 1.0, 2.2)
+    s.ground(everything.buffer(12), 0.86)
     cut = -14 * k
     hall = g.intersection(box(-1e4, -1e4, cut, 1e4)); rest = g.difference(box(-1e4, -1e4, cut, 1e4))
-    s.prism(a, hall, MOSQUE, 0, 17.5, 0.7)
-    s.prism(a, rest, MOSQUE, 0, 10.5, 0.7)
+    s.prism(a, hall, MOSQUE, 0, 17.5, PINK)
+    s.prism(a, rest, MOSQUE, 0, 10.5, PINK)
     hb = hall.bounds; hx, hz = (hb[0] + hb[2]) / 2, (hb[1] + hb[3]) / 2
-    s.prism(a, rect(hx, hz, 40, 40), MOSQUE, 0, 23.5, 0.7)
-    s.lathe(a, BIGDOME, GOLD, hx, hz, 23.5, 13.2, 27.5, 0.5)
+    # The dome stands on three white steps.
+    for side, top in ((44, 20.5), (38, 22.7), (32, 24.6)): s.prism(a, turn(rect(hx, hz, side, side), hx, hz), PALACE, 0, top, 0.9)
+    s.lathe(a, BIGDOME, GOLD, hx, hz, 24.6, 13.2, 26.5, 0.9)
     for dx in (-1, 1):
-        for dz in (-1, 1): s.lathe(a, DOME, WHITE, hx + dx * 27, hz + dz * 27, 17.5, 3.4, 4.6, 0.3)
+        for dz in (-1, 1):
+            p = turn(Point(hx + dx * 29, hz + dz * 29), hx, hz); s.lathe(a, DOME, WHITE, p.x, p.y, 17.5, 3.4, 4.6, 0.3)
     rb = rest.bounds
     s.lathe(a, DOME, WHITE, rb[2] - 16 * k, (rb[1] + rb[3]) / 2, 10.5, 5.2, 7.0, 0.3)
+    # Round towers at the corners of the main building, as at its gates.
+    for x, z in corners(g, 4, 1.5): s.lathe(a, DRUM, MOSQUE, x, z, 0, 4.2, 13.0, PINK)
     for it in items:
         if it['done']: continue
         gg, r = it['g'], it['r']
         if gg.distance(g) > 75: continue
         ht = r.get('height') or 0
+        c = gg.centroid
         if ht > 30 and gg.area < 160:
-            c = gg.centroid; it['done'] = True
-            s.lathe(a, GRAND, MINARET, c.x, c.y, 0, 5.6 if ht > 60 else 3.3, ht, 0.3)
+            it['done'] = True
+            if ht > 60:
+                # The great minaret: white marble on a tall square base.
+                s.prism(a, turn(rect(c.x, c.y, 13, 13), c.x, c.y), PALACE, 0, 15, 0.9)
+                s.prism(a, turn(rect(c.x, c.y, 10.4, 10.4), c.x, c.y), PALACE, 0, 17.5, 0.9)
+                s.lathe(a, GRAND, MINARET, c.x, c.y, 0, 4.7, ht, 4.7)
+            else:
+                s.prism(a, turn(rect(c.x, c.y, 7.6, 7.6), c.x, c.y), MOSQUE, 0, 9.5, PINK)
+                s.lathe(a, GRAND, MINARET, c.x, c.y, 0, 2.9, ht, 102.9)
+        elif r.get('class') == 'roof' and gg.area < 130:
+            # A gateway through the arcade: two piers and a deep head over a single tall opening.
+            it['done'] = True
+            e = shapely.oriented_envelope(gg); ga = axis(e); ec = list(e.exterior.coords)
+            L = max(math.hypot(ec[i + 1][0] - ec[i][0], ec[i + 1][1] - ec[i][1]) for i in range(2)); Wd = e.area / L
+            ux, uz = math.cos(ga), math.sin(ga)
+            for sgn in (-1, 1):
+                pier = affinity.rotate(rect(c.x + sgn * ux * (L / 2 - 1.6), c.y + sgn * uz * (L / 2 - 1.6), 3.2, Wd + 3), ga, origin=(c.x + sgn * ux * (L / 2 - 1.6), c.y + sgn * uz * (L / 2 - 1.6)), use_radians=True)
+                s.prism(a, pier, MOSQUE, 0, 14.5, PINK)
+            s.prism(a, affinity.rotate(rect(c.x, c.y, L, Wd + 3), ga, origin=(c.x, c.y), use_radians=True), MOSQUE, 10.2, 4.3, PINK, 1)
         elif r.get('class') == 'roof' or 'corridor' in it['name'].lower() or (gg.area / gg.convex_hull.area > 0.6 and gg.area > 60 and max(gg.bounds[2] - gg.bounds[0], gg.bounds[3] - gg.bounds[1]) > 18 and 'Entrance' not in it['name']):
-            it['done'] = True; s.prism(a, gg, ARCADE, 0, 9.0, 0.7)
+            it['done'] = True; s.prism(a, gg, ARCADE, 0, 9.0, PINK)
         else:
-            it['done'] = True; s.prism(a, gg, MOSQUE, 0, 7.0, 0.7)
+            it['done'] = True; s.prism(a, gg, MOSQUE, 0, 7.0, PINK)
     finish(s, items)
 
 def airport(sd):
@@ -245,15 +313,13 @@ def airport(sd):
         g = take(t); old = has(t['name'], 'القديم', 'old')
         if old: s.prism(base, g, BLOCK, 0, 13, 0.1)
         else:
-            s.prism(base, g, GLASS, 0, 25 if g.area > 60000 else 17, 0.3)
-            s.prism(base, g.buffer(7, join_style=2), METAL, 25 if g.area > 60000 else 17, 1.8, 0.7, 1)
-            cx, cz, ri = heart(g)
-            s.prism(base, g.buffer(-ri * 0.55), GLASS, 0, 31 if g.area > 60000 else 21, 0.3)
-            s.prism(base, g.buffer(-ri * 0.55).buffer(5, join_style=2), METAL, 31 if g.area > 60000 else 21, 1.6, 0.7, 1)
+            big = g.area > 60000; cx, cz, ri = heart(g)
+            roofed(s, base, g, 21 if big else 14, 4.5 if big else 3.5, 7, 26)
+            # The hall in the middle stands above the rest under a roof of its own.
+            roofed(s, base, g.buffer(-ri * 0.55), 29 if big else 20, 8 if big else 5, 5)
     for p in piers:
         g = take(p)
-        s.prism(base, g, GLASS, 0, 13.5, 0.3)
-        s.prism(base, g.buffer(3, join_style=2), METAL, 13.5, 1.2, 0.7, 1)
+        roofed(s, base, g, 11.5, 5, 3)
     gates = shapely.unary_union([p['g'] for p in piers] + [t['g'] for t in terminals if not has(t['name'], 'القديم', 'old')]) if piers or terminals else None
     n = 0
     for it in items:
@@ -271,7 +337,8 @@ def airport(sd):
             seed = h01(round(far[0]), round(far[1]))
             if seed < 0.72:
                 scale = 1.0 if seed < 0.3 else 0.62
-                s.plane(base, far[0] + ox_ * 21 * scale - oz_ * 5.5, far[1] + oz_ * 21 * scale + ox_ * 5.5, math.atan2(-oz_, -ox_), scale, seed); n += 1
+                px, pz, hd = far[0] + ox_ * 21 * scale - oz_ * 5.5, far[1] + oz_ * 21 * scale + ox_ * 5.5, math.atan2(-oz_, -ox_)
+                s.plane(base, px, pz, hd, scale, seed); stand(s, px, pz, hd, scale); n += 1
     for it in items:
         if it['done']: continue
         nm = it['name']
@@ -282,7 +349,7 @@ def airport(sd):
     if n == 0 and live:
         # No jet bridges mapped: park a few on the apron, noses to the terminal, on the side the runway is.
         t = max(live, key=lambda t: t['g'].area); c = t['g'].centroid; best = None
-        for x0, z0, x1, z1, w, paved in json.load(open(os.path.join(OUT, '..', 'w1', 'world.json')))['runways']:
+        for x0, z0, x1, z1, w, paved in json.load(open(sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(OUT)), 'w2', 'world.json')))['runways']:
             q = shapely.ops.nearest_points(LineString([(x0 - s.ox, z0 - s.oz), (x1 - s.ox, z1 - s.oz)]), c)[0]
             if best is None or q.distance(c) < best.distance(c): best = q
         d = best.distance(c)
@@ -291,7 +358,8 @@ def airport(sd):
             out = max((x - c.x) * ux + (z - c.y) * uz for x, z in t['g'].convex_hull.exterior.coords)
             for i in (-1, 0, 1):
                 sc = 0.62 if i else 1.0
-                s.plane(base, c.x + ux * (out + 14 + 31 * sc) - uz * i * 62, c.y + uz * (out + 14 + 31 * sc) + ux * i * 62, math.atan2(-uz, -ux), sc, h01(sd['id'], i)); n += 1
+                px, pz, hd = c.x + ux * (out + 14 + 31 * sc) - uz * i * 62, c.y + uz * (out + 14 + 31 * sc) + ux * i * 62, math.atan2(-uz, -ux)
+                s.plane(base, px, pz, hd, sc, h01(sd['id'], i)); stand(s, px, pz, hd, sc); n += 1
     print(' ', sd['id'], 'terminals', len(terminals), 'piers', len(piers), 'aircraft', n)
     finish(s, items)
 
@@ -414,14 +482,21 @@ def mutrah(sd):
 
 def sahwa(sd):
     s, items, pick, k = prepare(sd)
-    # The clock tower in the middle of the roundabout: four legs meeting under a clock stage and a small dome.
-    a = s.anchor((0, 0), 20)
+    # The clock tower in the middle of the roundabout: four legs meeting under a clock stage and a small dome,
+    # on the low paved platform the map draws as a building. The platform's box is taken out of the town.
+    rec = np.load(os.path.join(SRC, 'buildings.npz'))['rec']
+    d = np.hypot(rec[:, 0] - s.ox, rec[:, 1] - s.oz); i = int(np.argmin(d))
+    cx, cz, ang, base = (rec[i, 0] - s.ox, rec[i, 1] - s.oz, float(rec[i, 4]), rect(rec[i, 0] - s.ox, rec[i, 1] - s.oz, rec[i, 2], rec[i, 3], float(rec[i, 4]))) if d[i] < 45 else (0.0, 0.0, 0.0, rect(0, 0, 44, 44))
+    a = s.anchor((cx, cz), 20)
+    turn = lambda g: affinity.rotate(g, ang, origin=(cx, cz), use_radians=True)
+    s.prism(a, base, PAVING, 0, 1.4, 0.1)
+    s.prism(a, base.buffer(-min(8, 0.2 * math.sqrt(base.area))), PAVING, 0, 2.6, 0.1)
     for dx in (-1, 1):
-        for dz in (-1, 1): s.prism(a, rect(dx * 6.5, dz * 6.5, 3.4, 3.4), PALACE, 0, 22, 0.1)
-    s.prism(a, rect(0, 0, 17, 17), PALACE, 22, 9, 0.1, 1)
-    s.prism(a, rect(0, 0, 9, 9), PALACE, 31, 9, 0.1, 1)
-    s.lathe(a, DOME, GOLD, 0, 0, 40, 4.2, 6, 0.5)
-    s.ground(Point(0, 0).buffer(30), 0.8)
+        for dz in (-1, 1): s.prism(a, turn(rect(cx + dx * 6.5, cz + dz * 6.5, 3.4, 3.4)), PALACE, 0, 22, 0.1)
+    s.prism(a, turn(rect(cx, cz, 17, 17)), PALACE, 22, 9, 0.1, 1)
+    s.prism(a, turn(rect(cx, cz, 9, 9)), PALACE, 31, 9, 0.1, 1)
+    s.lathe(a, DOME, GOLD, cx, cz, 40, 4.2, 6, 0.5)
+    used.append((Point(cx, cz).buffer(42), s))
     finish(s, items)
 
 RECIPES = {
@@ -487,7 +562,7 @@ claims = sorted(set(claims))
 print('boxes replaced', len(claims), 'outlines with no box', miss)
 
 os.makedirs(OUT, exist_ok=True)
-doc = {'version': 1, 'claims': [round(float(v), 1) for i in claims for v in b[i, :2]], 'sites': [s.out() for s in out_sites if s.prims]}
+doc = {'version': 2, 'claims': [round(float(v), 1) for i in claims for v in b[i, :2]], 'sites': [s.out() for s in out_sites if s.prims]}
 path = os.path.join(OUT, 'landmarks.json')
 json.dump(doc, open(path, 'w'), separators=(',', ':'))
 print('wrote', path, round(os.path.getsize(path) / 1e6, 2), 'MB', len(doc['sites']), 'sites', sum(len(s['p']) for s in doc['sites']), 'solids')

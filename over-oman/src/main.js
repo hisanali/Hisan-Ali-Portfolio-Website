@@ -1,16 +1,16 @@
 // Over Oman: a flight over the real country.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { Atmosphere } from './atmosphere.js?v=4';
-import { Terrain } from './terrain.js?v=4';
-import { Built } from './world.js?v=4';
-import { Landmarks } from './landmarks.js?v=4';
-import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=4';
-import { AircraftStage } from './aircraft.js?v=4';
-import { Hud } from './hud.js?v=4';
-import { Sound } from './audio.js?v=4';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=4';
-import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=4';
+import { Atmosphere } from './atmosphere.js?v=5';
+import { Terrain } from './terrain.js?v=5';
+import { Built } from './world.js?v=5';
+import { Landmarks } from './landmarks.js?v=5';
+import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=5';
+import { AircraftStage } from './aircraft.js?v=5';
+import { Hud } from './hud.js?v=5';
+import { Sound } from './audio.js?v=5';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=5';
+import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -58,8 +58,8 @@ terrain.setTowns([
 ]);
 const world = new THREE.Scene();
 // Roads, towns and airfields ride on the terrain.
-const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w1/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, anisotropy: touch ? 4 : 8 });
-const landmarks = new Landmarks(renderer, terrain, atmosphere, built, { url: DATA + 'lm1/landmarks.json', range: touch ? 5500 : 9000, heroRange: touch ? 12000 : 20000, shadow: touch ? 1024 : 2048 });
+const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w2/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, anisotropy: touch ? 4 : 8 });
+const landmarks = new Landmarks(renderer, terrain, atmosphere, built, { url: DATA + 'lm2/landmarks.json', range: touch ? 5500 : 9000, heroRange: touch ? 12000 : 20000, shadow: touch ? 1024 : 2048 });
 built.claimed = (x, z) => landmarks.claimed(x, z);
 world.add(atmosphere.dome, terrain.group, built.group, landmarks.group);
 

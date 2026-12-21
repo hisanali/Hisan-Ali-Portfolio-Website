@@ -2,8 +2,8 @@
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=4';
-import { SKY_GLSL } from './atmosphere.js?v=4';
+import { tileOrigin, worldToTile } from './geo.js?v=5';
+import { SKY_GLSL } from './atmosphere.js?v=5';
 
 const TEX = 259;              // elevation samples per tile side, with a one-sample border
 const ROOT_Z = 7;
@@ -65,7 +65,7 @@ uniform mat4 uPlaneShadow;
 uniform sampler2D uPlaneOutline;
 uniform float uPlaneShade;
 uniform vec4 uTowns[TOWNS];
-uniform highp sampler2DArray uOv;
+uniform highp sampler2DArray uOv, uOvT;
 uniform vec4 uOvC[OV_LEVELS];
 uniform float uOvShade;
 varying vec2 vF;
@@ -84,8 +84,9 @@ float airPath(float h0, float h1, float dist, float H) {
 
 // What is painted on the ground here: the finest picture that reaches this far, easing into the
 // next one out toward its edge. r = paint, g = lamplight, b = building shade, a = how much paint.
-vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach) {
+vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint) {
   vec4 acc = vec4(0.0);
+  tint = vec4(0.0);
   float need = 1.0;
   for (int i = 0; i < OV_LEVELS; i++) {
     vec4 c = uOvC[i];
@@ -93,7 +94,10 @@ vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach) {
     float m = max(abs(q.x), abs(q.y));
     if (c.w < 0.5 || m >= 0.5) continue;
     float w = (1.0 - smoothstep(0.4, 0.49, m)) * need;
-    acc += textureGrad(uOv, vec3(q.x + 0.5, 0.5 - q.y, float(i)), vec2(gx.x, -gx.y) * c.z, vec2(gy.x, -gy.y) * c.z) * w;
+    vec3 at = vec3(q.x + 0.5, 0.5 - q.y, float(i));
+    vec2 ax = vec2(gx.x, -gx.y) * c.z, ay = vec2(gy.x, -gy.y) * c.z;
+    acc += textureGrad(uOv, at, ax, ay) * w;
+    if (i < STREET_LEVELS) tint += textureGrad(uOvT, at, ax, ay) * w;
     need -= w;
     if (need < 0.01) break;
   }
@@ -122,11 +126,15 @@ void main() {
 
   // Asphalt, road markings and roofs go over the satellite picture.
   float reach;
-  vec4 ov = painted(vRel.xz, dFdx(vRel.xz), dFdy(vRel.xz), reach);
+  vec4 tint;
+  vec4 ov = painted(vRel.xz, dFdx(vRel.xz), dFdy(vRel.xz), reach, tint);
+  // Lawns, palm groves and fields first, then the grey paint over them.
+  float green = clamp(tint.a, 0.0, 1.0);
+  albedo = mix(albedo, tint.rgb / max(tint.a, 0.004), green);
   float paint = clamp(ov.a, 0.0, 1.0);
   float tone = ov.r / max(ov.a, 0.004);
   albedo = mix(albedo, vec3(tone * 0.44) * mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(0.3, 0.6, tone) * (1.0 - smoothstep(0.78, 0.9, tone))), paint);
-  water *= 1.0 - paint;
+  water *= (1.0 - paint) * (1.0 - green);
 
   // Up close the satellite picture runs out of pixels; broken rock at three scales carries on from it.
   // The layers are turned by whole-number rotations so they still tile across tile edges.
@@ -139,7 +147,7 @@ void main() {
   float steep = length(slope);
   // Sand is smooth where rock is broken; it gives itself away by its colour.
   float sand = smoothstep(1.9, 2.7, albedo.r / max(albedo.b, 0.02));
-  float rough = clamp(steep * 2.2, 0.2, 1.0) * (1.0 - 0.85 * sand) * (1.0 - paint);
+  float rough = clamp(steep * 2.2, 0.2, 1.0) * (1.0 - 0.85 * sand) * (1.0 - paint) * (1.0 - 0.6 * green);
   vec2 relief = (d0.gb - 0.5) * 1.6 * near0 + (d1.gb - 0.5) * 2.2 * near + (d2.gb - 0.5) * 1.15 * mid;
   float grain = (d0.r - 0.5) * 0.4 * near0 + (d1.r - 0.5) * 0.55 * near + (d2.r - 0.5) * 0.35 * mid;
   // The Hajar is bedded limestone: steep faces break into level bands of harder and softer rock.
@@ -378,7 +386,7 @@ export class Terrain {
     this.jobId = 0;
     const count = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < count; i++) {
-      const w = new Worker(new URL('./tile-worker.js?v=4', import.meta.url));
+      const w = new Worker(new URL('./tile-worker.js?v=5', import.meta.url));
       w.onmessage = (e) => { const job = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data); };
       this.workers.push(w);
     }
@@ -399,14 +407,14 @@ export class Terrain {
       uGroundColor: { value: new THREE.Color() }, uExag: { value: this.exag }, uTime: { value: 0 }, uCamY: { value: 0 },
       uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
       uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
-      uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
+      uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvT: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
       uOvC: { value: Array.from({ length: OV_LEVELS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
-    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, STREET_LEVELS: 6, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
     this.towns = [];
     this.shared.uPlaneOutline.value = this.white;
-    this.shared.uOv.value.needsUpdate = true;
+    this.shared.uOv.value.needsUpdate = true; this.shared.uOvT.value.needsUpdate = true;
   }
 
   // The aircraft's outline seen from the sun, and the matrix that takes a point (relative to the eye) into it.

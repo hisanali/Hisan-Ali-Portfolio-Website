@@ -1,4 +1,4 @@
-"""Fetch the roads, buildings and airfields of Oman and its neighbours from Overture Maps.
+"""Fetch the roads, buildings, airfields, car parks and green spaces of Oman and its neighbours from Overture Maps.
 
 Overture publishes the whole world as GeoParquet on AWS Open Data. This reads the files over
 HTTPS range requests and takes only the row groups whose bounding boxes touch the map, so a few
@@ -6,7 +6,7 @@ hundred megabytes come down rather than hundreds of gigabytes.
 
   python3 fetch_overture.py <output-dir>
 
-Writes roads.parquet, buildings.npz and infra.parquet for build_world.py and infill.py.
+Writes roads.parquet, buildings.npz, infra.parquet, parking.parquet and landuse.parquet for build_world.py and infill.py.
 Data © OpenStreetMap contributors and Overture Maps Foundation (ODbL).
 """
 import json, os
@@ -121,6 +121,20 @@ def infrastructure():
         if t.num_rows: out.append(t.drop_columns(['bbox']))
     pq.write_table(pa.concat_tables(out), os.path.join(OUT, 'infra.parquet'), compression='zstd')
 
+def ground():
+    # Car parks, aprons and fountains, then every mapped land use: parks, lawns, gardens, groves, fields, squares.
+    out = []
+    kinds = pa.array(['parking', 'parking_space', 'airport_gate', 'apron', 'helipad', 'toll_booth', 'fountain', 'pedestrian_crossing'])
+    for t in scan('theme=base/type=infrastructure/', BOX, ['geometry', 'subtype', 'class', 'bbox']):
+        t = t.filter(pc.and_(in_box(t['bbox']), pc.fill_null(pc.is_in(t['class'], kinds), False)))
+        if t.num_rows: out.append(t.drop_columns(['bbox']))
+    pq.write_table(pa.concat_tables(out), os.path.join(OUT, 'parking.parquet'), compression='zstd')
+    out = []
+    for t in scan('theme=base/type=land_use/', BOX, ['geometry', 'subtype', 'class', 'bbox']):
+        t = t.filter(in_box(t['bbox']))
+        if t.num_rows: out.append(t.drop_columns(['bbox']))
+    pq.write_table(pa.concat_tables(out), os.path.join(OUT, 'landuse.parquet'), compression='zstd')
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    roads(); buildings(); infrastructure()
+    roads(); buildings(); infrastructure(); ground()

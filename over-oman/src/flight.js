@@ -2,7 +2,7 @@
 // that follows a guided route.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { lonToX, latToZ, xToLon, zToLat } from './geo.js?v=4';
+import { lonToX, latToZ, xToLon, zToLat } from './geo.js?v=5';
 
 const G = 9.81;
 export const V_MIN = 55, V_MAX = 300, CEILING = 12000;
@@ -229,7 +229,8 @@ export class ChaseCamera {
     this.first = true;
   }
   cycle() { this.mode = (this.mode + 1) % 4; this.first = true; return ['Chase', 'Near', 'Nose', 'Circling'][this.mode]; }
-  swing(dx, dy, now) { this.yaw = clamp(this.yaw - dx * 0.005, -Math.PI, Math.PI); this.tilt = clamp(this.tilt + dy * 0.004, -0.5, 1.2); this.heldAt = now; }
+  // Drag toward what you want to see: left looks left, right looks right, down looks down.
+  swing(dx, dy, now) { this.yaw = clamp(this.yaw + dx * 0.005, -Math.PI, Math.PI); this.tilt = clamp(this.tilt + dy * 0.004, -0.5, 1.2); this.heldAt = now; }
   update(dt, flight, terrain, now, dragging) {
     const snap = this.first, ease = (rate) => snap ? 1 : 1 - Math.exp(-dt * rate);
     this.h += wrap(flight.heading - this.h) * ease(2.6);
