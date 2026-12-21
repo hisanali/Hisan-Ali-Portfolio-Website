@@ -7,8 +7,8 @@
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { worldToTile } from './geo.js?v=5';
-import { SKY_GLSL } from './atmosphere.js?v=5';
+import { worldToTile } from './geo.js?v=6';
+import { SKY_GLSL } from './atmosphere.js?v=6';
 
 const TEX = 259;
 const BLOCK = 0, MOSQUE = 1, FORT = 2, GLASS = 3, ARCADE = 4, PALACE = 5, STONE = 6, PAVING = 7, METAL = 8, SHED = 9;

@@ -2,7 +2,7 @@
 // that follows a guided route.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { lonToX, latToZ, xToLon, zToLat } from './geo.js?v=5';
+import { lonToX, latToZ, xToLon, zToLat } from './geo.js?v=6';
 
 const G = 9.81;
 export const V_MIN = 55, V_MAX = 300, CEILING = 12000;

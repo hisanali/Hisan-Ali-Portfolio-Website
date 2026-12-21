@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=5';
-import { SKY_GLSL } from './atmosphere.js?v=5';
+import { tileOrigin, worldToTile } from './geo.js?v=6';
+import { SKY_GLSL } from './atmosphere.js?v=6';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture

@@ -2,8 +2,8 @@
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=5';
-import { SKY_GLSL } from './atmosphere.js?v=5';
+import { tileOrigin, worldToTile } from './geo.js?v=6';
+import { SKY_GLSL } from './atmosphere.js?v=6';
 
 const TEX = 259;              // elevation samples per tile side, with a one-sample border
 const ROOT_Z = 7;
@@ -386,7 +386,7 @@ export class Terrain {
     this.jobId = 0;
     const count = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < count; i++) {
-      const w = new Worker(new URL('./tile-worker.js?v=5', import.meta.url));
+      const w = new Worker(new URL('./tile-worker.js?v=6', import.meta.url));
       w.onmessage = (e) => { const job = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data); };
       this.workers.push(w);
     }
@@ -428,6 +428,9 @@ export class Terrain {
   async init() {
     const m = await (await fetch(this.base + 'manifest.json')).json();
     this.manifest = m;
+    // Height tiles that had faults in the source survey are served, repaired, from their own folder.
+    this.mended = new Set();
+    try { const r = await fetch(this.base + 'h2/index.json'); if (r.ok) this.mended = new Set((await r.json()).tiles); } catch (e) { /* fly on the originals */ }
     for (const z of Object.keys(m.nodes)) {
       const set = new Map();
       for (const [x, y, c] of m.nodes[z]) set.set(x * 65536 + y, c);
@@ -485,7 +488,7 @@ export class Terrain {
     const id = ++this.jobId;
     const heights = new Promise((resolve, reject) => {
       this.jobs.set(id, { resolve, reject });
-      this.workers[id % this.workers.length].postMessage({ id, url: new URL(`${this.base}h/${t.key}.webp`, location.href).href, spacing: o.size / 256 });
+      this.workers[id % this.workers.length].postMessage({ id, url: new URL(`${this.base}${this.mended.has(t.key) ? 'h2' : 'h'}/${t.key}.webp`, location.href).href, spacing: o.size / 256 });
     });
     const colour = t.colour
       ? fetch(`${this.base}c/${t.key}.webp`).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
