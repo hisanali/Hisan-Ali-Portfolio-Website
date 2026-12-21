@@ -1,4 +1,4 @@
-import { grade } from './site-grades.js?v=28';
+import { grade } from './site-grades.js?v=29';
 // What people built on the land: roads, towns and airfields.
 //
 // Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=28';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=28';
+import { Muscat, updatePlans } from './muscat.js?v=29';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';

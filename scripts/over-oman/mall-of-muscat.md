@@ -1,0 +1,5 @@
+# Mall of Muscat
+
+The Seeb model uses OpenStreetMap contributors' [mall](https://www.openstreetmap.org/way/458347497), [parking structure](https://www.openstreetmap.org/way/1570884439) and [customer lot](https://www.openstreetmap.org/way/810514345) geometries under ODbL. The existing LuLu search point is in the east wing. The full model is centred on the mall footprint. It replaces cluster c55_-61 anchor 14 and the background parking extrusion.
+
+The [Times of Oman wide view](https://timesofoman.com/article/141109-mall-of-muscat-to-host-lulu-hypermarkets-lulu-lets-grill-event-from-january-25-to-27), [OERLive entrance](https://oerlive.com/uncategorized/mall-of-muscat-unveils-future-vision-with-new-experiences-and-dynamic-additions/) and [October 2019 panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.644455,58.1474762&heading=40) informed the copper screen, upper entrance, deck planting and lights. No photographs are bundled. Elevations, roof services, bay spacing and occupancy are estimates. A construction image and an aquarium panorama were excluded from exterior references.
