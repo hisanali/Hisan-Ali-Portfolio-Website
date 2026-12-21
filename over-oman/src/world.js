@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=11';
-import { SKY_GLSL } from './atmosphere.js?v=11';
+import { tileOrigin, worldToTile } from './geo.js?v=12';
+import { SKY_GLSL } from './atmosphere.js?v=12';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -806,7 +806,7 @@ export class Built {
       c: { zoom: 12, dir: 'roads/c/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
       p: { zoom: 12, dir: 'area/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
       h: { zoom: 12, dir: 'bld/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
-      g: { zoom: 12, dir: '../br1/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
+      g: { zoom: 12, dir: '../br2/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
     };
     this.sunSeen = new THREE.Vector3(0, 1, 0);
     this.sunStamp = 1;
@@ -829,7 +829,7 @@ export class Built {
     this.sets.c.have = new Set(w.roadsC || []); this.sets.p.have = new Set(w.areas || []);
     this._runways(w.runways);
     this.pad = 2048;
-    fetch(this.base + '../br1/index.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((b) => { this.pad = b.pad || 2048; this.sets.g.have = new Set(b.tiles); }).catch(() => {});
+    fetch(this.base + '../br2/index.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((b) => { this.pad = b.pad || 2048; this.sets.g.have = new Set(b.tiles); }).catch(() => {});
     fetch(this.base + 'areas.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => this._areas(b)).catch(() => {});
     this.ready = true;
   }

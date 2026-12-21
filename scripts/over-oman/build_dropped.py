@@ -7,7 +7,7 @@ buildings to skip; the building tiles themselves stay as they are.
 
     python3 build_dropped.py <over-oman/data/v1> [name]
 
-Reads   w2/bld, w2/roads/a, w2/roads/b, br1
+Reads   w2/bld, w2/roads/a, w2/roads/b, br2
 Writes  <name>/drop.json   {"v":1,"tiles":{"<x*8192+y>":[index in the tile, ...]}}   (name: bx1)
 
 Left out:
@@ -82,7 +82,7 @@ def roads(folder, zoom):
 
 def decks():
     out = []
-    d = os.path.join(DATA, 'br1')
+    d = os.path.join(DATA, 'br2')
     for f in os.listdir(d):
         if not f.endswith('.bin'):
             continue

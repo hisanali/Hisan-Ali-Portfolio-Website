@@ -3,8 +3,10 @@
 The map marks which stretch of a road is a bridge and which level it is on. A bridge that crosses
 over another road is raised to clear it, with a ramp either side that runs back along the road it
 belongs to; a bridge that crosses nothing we draw (a wadi bridge) becomes a low deck with barriers.
+Where a ramp has no room to come down (the road stops, or meets a junction straight after the
+crossing) the bridge is left painted on the ground, as an ordinary crossing, in place of a deck that ends in a wall.
 
-  python3 build_bridges.py <input-dir> <over-oman/data/v1/br1>
+  python3 build_bridges.py <input-dir> <over-oman/data/v1/br2>
 
 Input: roads.parquet (with level_rules), buildings.npz and, if present, infill.npz, from fetch_overture.py.
 Output, in the game's flat map (metres, +x east, +z south), one file per zoom-12 tile that has any:
@@ -39,6 +41,8 @@ GRADE = 0.05                       # how steeply a ramp climbs
 LEAD = 14.0                        # level deck either side of what is crossed
 LOW = 0.6                          # a bridge that crosses nothing we draw
 STEP = 8.0                         # metres between vertices
+STEEPEST = float(os.environ.get('OVER_OMAN_STEEPEST', 0.16))   # a ramp steeper than this at any point is no ramp
+GAP = 25.0                         # two bridge ends this close, facing each other with nothing between, are one bridge
 PAD = 2048.0
 ZOOM = 12
 
@@ -116,6 +120,34 @@ for i, ss in bridge.items():
         if ln.geom_type == 'LineString' and ln.length > 1.0: pieces.append((i, a, b, lev, ln))
 print('bridge stretches', len(pieces), 'km', round(sum(p[4].length for p in pieces) / 1000), flush=True)
 
+tree = shapely.STRtree(geom)
+def tangent(xy, at_end):
+    a, b = (xy[-2], xy[-1]) if at_end else (xy[1], xy[0])
+    d = b - a; n = np.hypot(*d)
+    return d / n if n > 0 else np.array([1.0, 0.0])
+
+# The map sometimes leaves a few metres out of the middle of a flyover: two bridge ends, each the end of its
+# road with nothing joined to it, looking at each other. Close the gap, or each half stops in mid air.
+free = []                         # (point, heading out of the bridge, piece)
+for n, (i, a, b, lev, ln) in enumerate(pieces):
+    xy = np.array(ln.coords)
+    for at_end in (False, True):
+        if (b < 1 - 1e-9) if at_end else (a > 1e-9): continue
+        pt = xy[-1] if at_end else xy[0]
+        if all(j == i for j in tree.query(shapely.Point(pt), predicate='dwithin', distance=0.6)): free.append((pt, tangent(xy, at_end), n))
+closed = 0
+if free:
+    ft = cKDTree(np.array([f[0] for f in free]))
+    used = set()
+    for x, y in sorted(ft.query_pairs(GAP)):
+        if x in used or y in used or free[x][2] == free[y][2]: continue
+        d = free[y][0] - free[x][0]; n = float(np.hypot(*d))
+        if n < 0.6 or free[x][1] @ d / n < 0.8 or free[y][1] @ -d / n < 0.8: continue
+        i, a, b, lev, _ = pieces[free[x][2]]
+        pieces.append((i, a, b, lev, shapely.LineString([free[x][0], free[y][0]])))
+        used |= {x, y}; closed += 1
+print('bridge ends with nothing joined', len(free), 'gaps closed', closed, flush=True)
+
 # Stretches that run on from one another are one bridge.
 chains = []                       # dict(line, cls, parts=[(station, piece index)], own=set of segments)
 merged = shapely.get_parts(shapely.line_merge(shapely.multilinestrings([p[4] for p in pieces])))
@@ -141,7 +173,6 @@ def smooth(u):
 def ramp_reach(q): return float(np.clip(q / GRADE, 70.0, 160.0))
 
 # ---------------------------------------------------------------- what each bridge crosses
-tree = shapely.STRtree(geom)
 coords_of = {}
 def verts(i):
     if i not in coords_of: coords_of[i] = shapely.get_coordinates(geom[i])
@@ -150,6 +181,7 @@ def verts(i):
 def height_of(ci, pt):
     """Deck height of a finished bridge at a point on it."""
     c = chains[ci]
+    if c.get('flat'): return 0.0
     if 'st' not in c: return CLEAR * max(chain_level(c, c['line'].project(pt)), 1)
     s = c['path'].project(pt)
     return float(np.interp(s, c['st'], c['h']))
@@ -158,11 +190,6 @@ order = sorted(range(len(chains)), key=lambda ci: (max(pieces[n][3] for _, n in 
 ends = np.concatenate([shapely.get_coordinates(shapely.get_point(geom, 0)), shapely.get_coordinates(shapely.get_point(geom, -1))])
 end_tree = cKDTree(ends)
 NSEG = len(geom)
-
-def tangent(xy, at_end):
-    a, b = (xy[-2], xy[-1]) if at_end else (xy[1], xy[0])
-    d = b - a; n = np.hypot(*d)
-    return d / n if n > 0 else np.array([1.0, 0.0])
 
 def run_on(end, piece_n, need):
     """Points of the road leading away from a bridge end, for `need` metres."""
@@ -205,7 +232,8 @@ def run_on(end, piece_n, need):
     return np.array(out)
 
 paths, under = [], []
-stats = {'raised': 0, 'low': 0, 'short': 0}
+stats = {'raised': 0, 'low': 0, 'short': 0, 'flat': 0}
+grades = []
 for ci in order:
     c = chains[ci]
     line, L, cls = c['line'], c['line'].length, c['cls']
@@ -247,9 +275,9 @@ for ci in order:
         for s, q in cross:
             if merged and s - merged[-1][0] < 1.0: merged[-1] = (merged[-1][0], max(merged[-1][1], q))
             else: merged.append((s, q))
-        (s0, q0), (s1, q1) = merged[0], merged[-1]
-        need0 = max(0.0, ramp_reach(q0) - (s0 - LEAD)) + 4.0
-        need1 = max(0.0, ramp_reach(q1) - (L - s1 - LEAD)) + 4.0
+        # Every crossing wants its own ramp either side; the road has to run on far enough for the longest.
+        need0 = max(0.0, max(ramp_reach(q) - (s - LEAD) for s, q in merged)) + 4.0
+        need1 = max(0.0, max(ramp_reach(q) - (L - s - LEAD) for s, q in merged)) + 4.0
         def end_piece(pt):
             for _, n in c['parts']:
                 e = np.array(pieces[n][4].coords)
@@ -264,19 +292,29 @@ for ci in order:
         P = path.length
         st = np.arange(0.0, P + STEP * 0.5, STEP); st[-1] = P
         ks = np.array([off + s for s, _ in merged]); kq = np.array([q for _, q in merged])
+        # Level over each crossing, a ramp down either side of it in what room the road gives, and the deck
+        # is the highest of these. Between two crossings it stays up at the lower of the two, so a flyover that
+        # goes over a road and then over another bridge climbs once, at a ramp's pace, and does not jump.
         h = np.zeros(len(st))
-        inside = (st >= ks[0]) & (st <= ks[-1])
-        if len(ks) > 1:
-            k = np.clip(np.searchsorted(ks, st, side='right') - 1, 0, len(ks) - 2)
-            u = (st - ks[k]) / np.maximum(ks[k + 1] - ks[k], 1e-6)
-            h = np.where(inside, kq[k] + (kq[k + 1] - kq[k]) * smooth(u), h)
-        else: h = np.where(inside, kq[0], h)
-        r0 = min(ramp_reach(kq[0]), max(ks[0] - LEAD, 1.0)); r1 = min(ramp_reach(kq[-1]), max(P - ks[-1] - LEAD, 1.0))
-        h = np.where(st < ks[0], kq[0] * (1 - smooth((ks[0] - LEAD - st) / r0)), h)
-        h = np.where(st > ks[-1], kq[-1] * (1 - smooth((st - ks[-1] - LEAD) / r1)), h)
+        for sk, qk in zip(ks, kq):
+            before = min(ramp_reach(qk), max(sk - LEAD, 1.0)); after = min(ramp_reach(qk), max(P - sk - LEAD, 1.0))
+            d = st - sk
+            h = np.maximum(h, qk * (1 - smooth(np.where(d < 0, (-d - LEAD) / before, (d - LEAD) / after))))
+        for k in range(len(ks) - 1):
+            between = (st >= ks[k]) & (st <= ks[k + 1])
+            h[between] = np.maximum(h[between], min(kq[k], kq[k + 1]))
         on = np.flatnonzero(h >= 0.1)
         if len(on) < 2: continue
-        a, b = on[0], on[-1]
+        # A ramp has to start and finish on the ground, and be a ramp. Where the road gives it no room, the
+        # bridge stays painted: a level crossing reads as a junction, a deck that ends in a wall as a fault.
+        steepest = float(np.max(np.abs(np.diff(h)) / np.diff(st)))
+        grades.append(steepest)
+        if h[0] >= 0.1 or h[-1] >= 0.1 or steepest > STEEPEST:
+            c['flat'] = True; c.pop('under', None); stats['flat'] += 1
+            m = cv[len(cv) // 2]
+            print('  left on the ground: %.4f N %.4f E  class %d  %d m  steepest %.0f%%  ends %.1f / %.1f m up' % (np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (m[1] / W + V0))))), (m[0] / W + U0) * 360 - 180, cls, L, steepest * 100, h[0], h[-1]), flush=True)
+            continue
+        a, b = on[0] - 1, on[-1] + 1                                # from the last vertex still on the ground
         path = shapely.ops.substring(path, st[a], st[b])
         along = st[a:b + 1] - off                                   # station along the bridge itself
         st, h = st[a:b + 1] - st[a], h[a:b + 1]
@@ -290,6 +328,7 @@ for ci in order:
     m = xy[len(xy) // 2]
     paths.append({'xy': xy, 'h': c['h'], 'open': c['open'], 'cls': cls, 'lit': lit_at(m[0], m[1]), 'link': c['link'], 'low': c.get('low', False), 'tile': tile_index(m[0], m[1], ZOOM), 'under': c.get('under', [])})
 print(stats, 'km', round(sum(float(np.hypot(*np.diff(p['xy'], axis=0).T).sum()) for p in paths) / 1000), flush=True)
+print('steepest point of each ramp, percentiles 50 90 95 98 99 100:', np.percentile(grades, [50, 90, 95, 98, 99, 100]).round(3), 'over 10%', int((np.array(grades) > 0.10).sum()), '12%', int((np.array(grades) > 0.12).sum()), '16%', int((np.array(grades) > 0.16).sum()), '20%', int((np.array(grades) > 0.2).sum()), flush=True)
 
 # ---------------------------------------------------------------- tiles
 shutil.rmtree(OUT, ignore_errors=True)

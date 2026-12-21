@@ -2,7 +2,7 @@
 // Nose points along -z, +x is the right wing, +y is up. One unit is one metre.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { skyRadiance } from './atmosphere.js?v=11';
+import { skyRadiance } from './atmosphere.js?v=12';
 
 // ---------- building surfaces ----------
 
