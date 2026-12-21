@@ -224,3 +224,13 @@ html[dir="rtl"] :is(.sheet-in, .title, .caption, #toast, .tourbar, .ld) { direct
 html[dir="rtl"] :is(.gauges, .compass, .time-read, .time-marks, .keys kbd, #clock-time) { direction:ltr; }
 html[lang="ar"] :is(.title h1, .sheet h2, .flight b, .caption h3, .place-card h3) { letter-spacing:0; }
 html[lang="ar"] :is(.eyebrow, .gauges small, .throttle span, .tourbar small, .place-card small, .flight em) { letter-spacing:0; text-transform:none; }
+
+#place-search { width:100%; color:var(--ink); background:rgba(247,242,232,.055); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:0 0 14px; font:inherit; font-size:16px; color-scheme:dark; }
+#place-search:focus { outline:2px solid var(--sand); outline-offset:1px; }
+#place-search::placeholder, #search-status { color:var(--dim); }
+#search-status { font-size:13px; margin:0 0 12px; }
+.searching .place-list { grid-template-columns:1fr; margin:0; max-height:48vh; overflow:auto; }
+.searching .place-list button { min-height:42px; border-bottom:1px solid var(--line); color:var(--ink); }
+.searching .place-list button:hover { color:var(--sand); }
+.searching .pin.on { z-index:2; }
+@media(max-width:760px) { .searching .map-side { grid-row:1; } }

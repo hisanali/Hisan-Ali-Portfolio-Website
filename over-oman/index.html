@@ -20,7 +20,7 @@
   <link rel="icon" href="/favicon.png">
   <link rel="modulepreload" href="/evermile/vendor/three.module.js">
   <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Over Oman","url":"https://hisanali.com/over-oman/","description":"Fly a jet over the real Oman in your browser: the Musandam fjords, Jebel Shams, Muscat, the Sharqiyah Sands and Salalah, built from real elevation and satellite data.","genre":["Flying","Exploration"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/over-oman.webp"}</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/over-oman/","t":"Over Oman","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
 <body data-mode="boot"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Over Oman: a flight over the real country"></canvas>
@@ -96,6 +96,8 @@
 <section class="sheet wide" id="map-panel" hidden aria-label="Map of Oman">
   <div class="sheet-in">
     <header><h2>Choose a place</h2><span class="logged" id="logged"></span><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <input id="place-search" type="search" aria-label="Search places and stores" placeholder="Search places and stores" dir="auto" autocomplete="off" aria-controls="place-list">
+    <p id="search-status" role="status" hidden></p>
     <div class="map-wrap">
       <div class="map" id="map"><img id="map-img" alt="Satellite map of Oman" decoding="async"><svg id="map-border" aria-hidden="true"></svg><div id="map-pins"></div><i id="map-me" aria-hidden="true"></i></div>
       <div class="map-side">
@@ -152,6 +154,6 @@
 </section>
 
 <div id="toast" role="status"></div>
-<script type="module" src="src/main.js?v=19"></script>
+<script type="module" src="src/main.js?v=20"></script>
 </body>
 </html>

@@ -7,9 +7,9 @@ import { Built } from './world.js?v=16';
 import { Landmarks } from './landmarks.js?v=19';
 import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=12';
 import { AircraftStage } from './aircraft.js?v=12';
-import { Hud } from './hud.js?v=15';
+import { Hud } from './hud.js?v=16';
 import { Sound } from './audio.js?v=12';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=15';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=16';
 import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=12';
 
 const $ = (s) => document.querySelector(s);
@@ -243,7 +243,11 @@ const sheets = ['#flights', '#map-panel', '#time-panel', '#menu'];
 function openSheet(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   state.paused = id !== '#time-panel';
-  if (id === '#map-panel') refreshMap();
+  if (id === '#map-panel') {
+    $('#place-search').value='';
+    $('#place-search').dispatchEvent(new Event('input'));
+    refreshMap();
+  }
   const first = $(id).querySelector('button, input');
   if (first && id !== '#time-panel') first.focus({ preventScroll: true });
 }
@@ -272,11 +276,22 @@ let picked = null;
 const KINDS = { city: 'City', town: 'Town', peak: 'Mountain', coast: 'Coast', desert: 'Desert', island: 'Island', sea: 'Sea', canyon: 'Canyon', landmark: 'Landmark' };
 function pick(p) {
   picked = p;
+  $('#place-card').hidden=false;
+  if($('#map-panel').classList.contains('searching')){
+    $('#place-search').blur();
+    $('#place-card').scrollIntoView({block:'nearest'});
+  }
   for (const el of document.querySelectorAll('.pin')) el.classList.toggle('on', el.dataset.id === p.id);
   $('#pc-kind').textContent = KINDS[p.kind] + (p.elev ? ` · ${p.elev.toLocaleString('en')} m` : '') + (hud.visited.has(p.id) ? ' · in your logbook' : '');
   $('#pc-name').textContent = p.name; $('#pc-ar').textContent = p.ar;
   $('#pc-note').textContent = p.note || `${Math.abs(p.lat).toFixed(2)}°N, ${p.lon.toFixed(2)}°E`;
   $('#pc-go').hidden = false;
+}
+function searchKey(value) {
+  return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0640\u064b-\u065f'’]/g,'')
+    .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[^a-z0-9\u0621-\u064a\u0660-\u0669]/g,'')
+    .replace(/gh(u|o)brah?/g,'gobra').replace(/mab[ei]ll?ah?/g,'mabela')
+    .replace(/bo[uw]?sh[ae]r|bawshar/g,'bausher').replace(/lu+lu+/g,'lulu');
 }
 function buildMap() {
   const m = hud.mapMeta;
@@ -286,6 +301,7 @@ function buildMap() {
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.innerHTML = m.border.map(r => `<path vector-effect="non-scaling-stroke" d="M${r.map(p => p.join(' ')).join('L')}Z"/>`).join('');
   const pins = $('#map-pins'), list = $('#place-list');
+  const search=$('#place-search'), status=$('#search-status'), entries=[];
   for (const p of PLACES) {
     const [x, y] = hud.mapXY(lonToX(p.lon), latToZ(p.lat));
     const b = document.createElement('button');
@@ -299,7 +315,35 @@ function buildMap() {
     lb.type = 'button'; lb.textContent = p.name; lb.dataset.id = p.id;
     lb.addEventListener('click', () => pick(p));
     li.appendChild(lb); list.appendChild(li);
+    entries.push({p,b,li,lb,key:searchKey([p.name,p.ar,p.aliases||''].join(' '))});
   }
+  function filter(){
+    const terms=search.value.split(/\s+/).map(searchKey).filter(Boolean);
+    const active=terms.length>0;
+    let count=0;
+    for(const {p,b,li,key} of entries){
+      const match=active?terms.every(t=>key.includes(t)):!p.searchOnly;
+      li.hidden=b.hidden=!match;
+      b.classList.remove('on');
+      if(match) count++;
+    }
+    picked=null;
+    $('#place-card').hidden=active;
+    $('#pc-go').hidden=true;
+    $('#pc-kind').textContent='Pick a pin';
+    $('#pc-name').textContent='Where to?';
+    $('#pc-ar').textContent='';
+    $('#pc-note').textContent='Choose a place on the map or in the list.';
+    status.hidden=!active;
+    status.textContent=count?count+(count===1?' result':' results'):'No places found. Try another name.';
+    $('#map-panel').classList.toggle('searching',active);
+    list.scrollTop=0;
+  }
+  search.addEventListener('input',filter);
+  search.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.isComposing) entries.find(r=>!r.li.hidden)?.lb.click();
+  });
+  filter();
   $('#pc-go').addEventListener('click', () => picked && goPlace(picked));
   refreshLog();
 }
