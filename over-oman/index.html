@@ -22,7 +22,34 @@
   <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=13">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Over Oman","url":"https://hisanali.com/over-oman/","description":"Fly a jet over the real Oman in your browser: the Musandam fjords, Jebel Shams, Muscat, the Sharqiyah Sands and Salalah, built from real elevation and satellite data.","genre":["Flying","Exploration"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/over-oman.webp"}</script>
-<script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/over-oman/","t":"Over Oman","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
+<script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/over-oman/","t":"Over Oman","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script><style>
+#pedals { display:none }
+body.driving #stick {display:none!important}
+body.driving.has-pad #pedals {
+  position:fixed; display:flex; justify-content:space-between; align-items:flex-end;
+  inset:auto max(var(--pad),env(safe-area-inset-right)) calc(var(--bottom) + 14px) var(--pad);
+  direction:ltr; z-index:21; pointer-events:none; --unit:clamp(52px,9vw,88px)
+}
+#pedals div {display:flex; gap:10px; align-items:flex-end}
+#pedals button {
+  width:var(--unit); height:calc(var(--unit) + 10px); border-radius:24px;
+  background:rgba(16,26,36,.84); border:1px solid #ffffff66; color:white;
+  font:600 15px system-ui; pointer-events:auto; touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none; box-shadow:0 4px 14px #0003
+}
+#pedals [data-key="w"] {height:calc(var(--unit) + 32px); background:#126254ed}
+#pedals [data-key=" "] {background:#843733ed}
+#pedals div:first-child button {font-size:32px}
+#pedals button.down {background:#ffe5ac;color:#182026; transform:translateY(3px)}
+.driving.has-pad .mini {bottom:calc(var(--bottom) + 156px);width:106px;height:106px}
+.driving.has-pad .gauges {bottom:calc(var(--bottom) + 156px);left:var(--pad);transform:none}
+.driving.has-pad #toast {bottom:auto;top:calc(var(--top) + 126px);white-space:normal;border-radius:16px;pointer-events:none}
+@media(max-width:520px){body.driving.has-pad #pedals{--unit:15vw} #pedals div{gap:4px} #pedals button{font-size:12px}}
+.driving #throttle,.driving #warn,.driving .gauges div:not(:first-child),
+.driving #menu .settings label:nth-child(-n+2),.driving #keys { display:none!important }
+body:not(.driving) #road-reset {display:none}
+</style>
+</head>
 <body data-mode="boot"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Over Oman: a flight over the real country"></canvas>
 <div id="labels" translate="no" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
@@ -59,6 +86,10 @@
   <p class="warn" id="warn">Pull up</p>
 </div>
 
+<div id="pedals" aria-label="Driving controls">
+  <div><button data-key="a" aria-label="Steer left">◀</button><button data-key="d" aria-label="Steer right">▶</button></div>
+  <div><button data-key="s" aria-label="Reverse">Rev</button><button data-key=" ">Brake</button><button data-key="w">Drive</button></div>
+</div>
 <div id="stick" aria-hidden="true"><i></i></div>
 
 <aside class="caption" id="caption" hidden>
@@ -130,6 +161,8 @@
     <header><h2>Over Oman</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="menu-actions">
       <button class="primary" type="button" data-close><span>Back to the flight</span></button>
+      <button class="ghost" type="button" id="vehicle">Car · Test drive</button>
+      <button class="ghost" type="button" id="road-reset">Return to nearest road</button>
       <button class="ghost" type="button" id="menu-flights">Guided flights</button>
       <button class="ghost" type="button" id="menu-map">Choose a place</button>
     </div>
@@ -154,6 +187,6 @@
 </section>
 
 <div id="toast" role="status"></div>
-<script type="module" src="src/main.js?v=33"></script>
+<script type="module" src="src/main.js?v=35"></script>
 </body>
 </html>

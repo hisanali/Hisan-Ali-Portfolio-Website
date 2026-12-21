@@ -1,5 +1,6 @@
 // Over Oman: a flight over the real country.
 
+import { Drive, roadStart } from './drive.js?v=1';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { Atmosphere } from './atmosphere.js?v=12';
 import { Terrain } from './terrain.js?v=32';
@@ -26,6 +27,8 @@ saved.seen = saved.seen || [];
 const settings = Object.assign({ invert: false, assist: true, labels: true, sharp: false, sound: true }, saved.settings);
 const touch = matchMedia('(pointer: coarse)').matches;
 body.classList.toggle('is-touch', touch);
+const hasPad = touch || navigator.maxTouchPoints > 0;
+body.classList.toggle('has-pad',hasPad);
 
 // ---------- renderer ----------
 const canvas = $('#scene');
@@ -182,7 +185,63 @@ function startDemo() {
   flight.fly(Object.assign({}, f, { speed: Math.min(f.speed, 120) }));
   rig.mode = 3; rig.first = true;
 }
+let drive = null, driving = false, findingRoad = false;
+function vehicleMode(on) {
+  releasePads();
+  driving = on;
+  body.classList.toggle('driving',on);
+  $('#vehicle').textContent = on ? 'Switch to aircraft' : 'Car · Test drive';
+  $('#menu .primary span').textContent = on ? 'Resume drive' : 'Back to the flight';
+  $('#pc-go span').textContent = on ? 'Drive here' : 'Fly here';
+  rig.yaw = rig.tilt = rig.mode = 0;
+  rig.first = true;
+  keys.clear();
+  if (!on && drive) drive.model.visible = false;
+}
+function flyAgain() {
+  vehicleMode(false);
+  flight.place(flight.lat, flight.lon, 500, flight.heading*180/Math.PI,130);
+  closeSheets();
+  takeControls();
+}
+async function driveHere(place) {
+  if (findingRoad) return;
+  closeSheets();
+  findingRoad = true;
+  flight.cancelRoute();
+  state.tour = null;
+  $('#caption').hidden = $('#tourbar').hidden = true;
+  setMode('fly');
+  drive ??= new Drive(world);
+  vehicleMode(true);
+  if (place) flight.place(place.lat,place.lon,0,place.bearing || 0,130);
+  drive.start(flight,{x:flight.pos.x,z:flight.pos.z,h:flight.heading});
+  body.classList.add('is-veiled');
+  let road;
+  for (let i=0; i<50; i++) {
+    await sleep(100);
+    road = roadStart(built,flight.pos,flight.heading);
+    if (i>=7 && road && Math.hypot(road.x-flight.pos.x,road.z-flight.pos.z)<250) break;
+  }
+  findingRoad = false;
+  body.classList.remove('is-veiled');
+  if (!road) {
+    flyAgain();
+    toast('No mapped road nearby. Choose a town and try again.');
+    return;
+  }
+  drive.start(flight,road);
+  toast(hasPad ? 'Hold Drive and steer with ◀ ▶. Brake to stop. Hold Rev to reverse.' :
+    '<b>W / S</b> Drive and reverse · <b>A / D</b> Steer · <b>Space</b> Brake · <b>C</b> View',6500);
+}
+function cycleView() {
+  if (!driving) return rig.cycle();
+  drive.firstPerson = !drive.firstPerson;
+  rig.yaw = rig.tilt = 0;
+  return drive.firstPerson ? 'Driver' : 'Chase';
+}
 async function startTour(f) {
+  if (driving) vehicleMode(false);
   closeSheets();
   $('#title').hidden = true;
   await jump(() => {
@@ -206,6 +265,7 @@ function takeControls(message) {
   toast(message || (touch ? 'Left pad steers. Slide <b>Power</b> for speed. Drag the sky to look around.' : '<b>A D</b> to bank, <b>S</b> to climb, <b>W</b> to dive, <b>E Q</b> for power. Drag to look around.'), 6500);
 }
 async function goPlace(p) {
+  if (driving) return driveHere(p);
   closeSheets();
   $('#title').hidden = true;
   const [bearing, agl] = STARTS[p.id] || (p.bearing ? [p.bearing,115] : [Math.round(Math.random() * 360), p.kind === 'peak' ? 900 : 700]);
@@ -241,6 +301,8 @@ flight.onCrash = () => {
 // ---------- sheets ----------
 const sheets = ['#flights', '#map-panel', '#time-panel', '#menu'];
 function openSheet(id) {
+  if (findingRoad) return;
+  releasePads();
   for (const s of sheets) $(s).hidden = s !== id;
   state.paused = id !== '#time-panel';
   if (id === '#map-panel') {
@@ -390,13 +452,15 @@ $('#title-keys').innerHTML = touch ? 'Best in landscape. Sound on for the full e
 $('#go-fly').addEventListener('click', () => takeControls());
 $('#go-flights').addEventListener('click', () => openSheet('#flights'));
 $('#go-map').addEventListener('click', () => openSheet('#map-panel'));
+$('#vehicle').onclick = () => driving ? flyAgain() : driveHere();
+$('#road-reset').onclick = () => driveHere();
 $('#menu-flights').addEventListener('click', () => openSheet('#flights'));
 $('#menu-map').addEventListener('click', () => openSheet('#map-panel'));
 $('#btn-menu').addEventListener('click', () => openSheet('#menu'));
 $('#btn-map').addEventListener('click', () => openSheet('#map-panel'));
 $('#mini').addEventListener('click', () => openSheet('#map-panel'));
 $('#btn-time').addEventListener('click', toggleTime);
-$('#btn-cam').addEventListener('click', () => toast('Camera: <b>' + rig.cycle() + '</b>', 1600));
+$('#btn-cam').addEventListener('click', () => toast('Camera: <b>' + cycleView() + '</b>', 1600));
 $('#btn-photo').addEventListener('click', () => { state.photo = true; });
 $('#btn-sound').addEventListener('click', () => { settings.sound = !settings.sound; applySettings(); sound.set(settings.sound && state.mode !== 'title'); });
 $('#btn-full').addEventListener('click', fullscreen);
@@ -408,19 +472,49 @@ function fullscreen() {
 
 // ---------- input ----------
 const keys = new Set();
+const held = new Map();
+function releasePads() {
+  for (const button of held.values()) button.classList.remove('down');
+  held.clear();
+  if (driving) smooth.x = smooth.y = 0;
+}
+function pressed(key) {
+  if (keys.has(key)) return true;
+  for (const button of held.values()) if (button.dataset.key === key) return true;
+  return false;
+}
+for (const button of document.querySelectorAll('#pedals button')) {
+  button.oncontextmenu = e => e.preventDefault();
+  button.onpointerdown = e => {
+    if (!driving || findingRoad || sheetOpen()) return;
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    held.set(e.pointerId,button);
+    button.classList.add('down');
+  };
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+    if (held.get(e.pointerId) !== button) return;
+    held.delete(e.pointerId);
+    if (!pressed(button.dataset.key)) button.classList.remove('down');
+  };
+}
+addEventListener('blur',releasePads);
+addEventListener('resize',releasePads);
+document.addEventListener('visibilitychange',releasePads);
 const stick = { x: 0, y: 0, tx: 0, ty: 0 };
 let wheel = 0;
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target instanceof HTMLInputElement && e.target.type === 'range') return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (findingRoad) return;
   if (k === 'Escape') { if (sheetOpen()) closeSheets(); else if (body.classList.contains('is-clean')) body.classList.remove('is-clean'); else if (state.mode !== 'title' && state.mode !== 'boot') openSheet('#menu'); return; }
   if (modalOpen() || state.mode === 'boot') return;
   if (state.mode === 'title') { if (k === 'Enter' || k === ' ') { e.preventDefault(); takeControls(); } return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
   if (e.repeat) return;
   keys.add(k);
-  if (k === 'c') toast('Camera: <b>' + rig.cycle() + '</b>', 1600);
+  if (k === 'c') toast('Camera: <b>' + cycleView() + '</b>', 1600);
   else if (k === 'm') openSheet('#map-panel');
   else if (k === 't') toggleTime();
   else if (k === 'h') body.classList.toggle('is-clean');
@@ -470,10 +564,10 @@ canvas.addEventListener('dblclick', () => { rig.yaw = 0; rig.tilt = 0; });
 const input = { x: 0, y: 0, throttle: 0, boost: false };
 const smooth = { x: 0, y: 0 };
 function readInput(dt) {
-  const has = (...k) => k.some(v => keys.has(v));
+  const has = (...k) => k.some(pressed);
   let x = (has('d', 'ArrowRight') ? 1 : 0) - (has('a', 'ArrowLeft') ? 1 : 0);
   let y = (has('s', 'ArrowDown') ? 1 : 0) - (has('w', 'ArrowUp') ? 1 : 0);
-  if (settings.invert) y = -y;
+  if (!driving && settings.invert) y = -y;
   const k = Math.min(1, dt * 10);
   smooth.x += (x - smooth.x) * k; smooth.y += (y - smooth.y) * k;
   stick.x += (stick.tx - stick.x) * Math.min(1, dt * 12); stick.y += (stick.ty - stick.y) * Math.min(1, dt * 12);
@@ -539,7 +633,8 @@ function frame(now) {
   if (live) {
     state.time += dt;
     readInput(dt);
-    flight.update(dt, state.mode === 'fly' ? input : { x: 0, y: 0, throttle: 0 });
+    if (driving) { if (!findingRoad) drive.update(flight,input,pressed(' '),dt); }
+    else flight.update(dt, state.mode === 'fly' ? input : { x: 0, y: 0, throttle: 0 });
     clock.minutes = clock.live ? clock.now() : (clock.minutes + dt / 60) % 1440;
   }
   // Aircraft attitude: the nose sits a touch above the flight path, lifts a little more in a banked
@@ -554,7 +649,8 @@ function frame(now) {
     -flight.roll - flight.rollRate * 0.03 + bump(t * 1.1, 2.2) * 0.014 * rough, 'YXZ');
   plane.userData.setControls(flight.ctl.roll, flight.ctl.pitch, flight.ctl.yaw);
   plane.updateMatrixWorld(true);
-  rig.update(dt, flight, terrain, state.time, !!drag);
+  if (driving) drive.view(flight,camera,rig);
+  else rig.update(dt, flight, terrain, state.time, !!drag);
 
   // Sun for this place and minute.
   if (state.frame % 6 === 1) {
@@ -574,13 +670,13 @@ function frame(now) {
 
   // The land, then the aircraft on a depth range of its own.
   const agl = camera.position.y - terrain.heightAt(camera.position.x, camera.position.z);
-  camera.near = clamp(agl * 0.2, 4, 120); camera.far = 1600000; camera.updateProjectionMatrix();
+  camera.near = driving ? .22 : clamp(agl * 0.2, 4, 120); camera.far = 1600000; camera.updateProjectionMatrix();
   terrain.update(camera, state.time);
   built.update(camera, dt, state.time);
   landmarks.update(camera);
   renderer.clear();
   renderer.render(world, camera);
-  if (rig.mode !== 2) {
+  if (!driving && rig.mode !== 2) {
     renderer.clearDepth();
     camera.near = 1.5; camera.far = 3000; camera.updateProjectionMatrix();
     renderer.render(stage.scene, camera);
@@ -590,7 +686,7 @@ function frame(now) {
   if (state.mode === 'fly' || state.mode === 'tour') {
     hud.update(flight, camera, EXAG, innerWidth, innerHeight);
     if (state.tour) $('#tour-fill').style.width = (flight.routeProgress() * 100).toFixed(1) + '%';
-    if (live && state.mode === 'fly' && state.frame % 20 === 0) {
+    if (live && !driving && state.mode === 'fly' && state.frame % 20 === 0) {
       for (const l of hud.labels) {
         if (hud.visited.has(l.p.id)) continue;
         if (Math.hypot(l.x - flight.pos.x, l.z - flight.pos.z) < (l.p.rank === 1 ? 7000 : 4500)) { logPlace(l.p); break; }
@@ -599,7 +695,7 @@ function frame(now) {
       if (state.frame % 200 === 0) { saved.at = [flight.lat, flight.lon, flight.agl, flight.heading * 180 / Math.PI]; save(); }
     }
   }
-  sound.update(clamp((flight.speed - V_MIN) / (V_MAX - V_MIN), 0, 1.6), flight.throttle, Math.abs(flight.roll) + Math.abs(flight.pitchRate), state.mode === 'title' || state.paused);
+  sound.update(clamp((flight.speed - V_MIN) / (V_MAX - V_MIN), 0, 1.6), flight.throttle, Math.abs(flight.roll) + Math.abs(flight.pitchRate), driving || state.mode === 'title' || state.paused);
   window.__idle = state.ready && terrain.stats.pending === 0;
 }
 
