@@ -81,9 +81,9 @@ def in_box(b):
 def roads():
     keep = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service', 'track']
     out = []
-    for t in scan('theme=transportation/type=segment/', BOX, ['geometry', 'subtype', 'class', 'subclass', 'bbox', 'road_surface', 'road_flags']):
+    for t in scan('theme=transportation/type=segment/', BOX, ['geometry', 'subtype', 'class', 'subclass', 'bbox', 'road_surface', 'road_flags', 'level_rules']):
         t = t.filter(pc.and_(pc.and_(pc.equal(t['subtype'], 'road'), pc.is_in(t['class'], pa.array(keep))), in_box(t['bbox'])))
-        if t.num_rows: out.append(t.select(['geometry', 'class', 'subclass', 'road_surface', 'road_flags']))
+        if t.num_rows: out.append(t.select(['geometry', 'class', 'subclass', 'road_surface', 'road_flags', 'level_rules']))
     pq.write_table(pa.concat_tables(out), os.path.join(OUT, 'roads.parquet'), compression='zstd')
 
 def buildings():

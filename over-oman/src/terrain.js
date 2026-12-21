@@ -2,8 +2,8 @@
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=6';
-import { SKY_GLSL } from './atmosphere.js?v=6';
+import { tileOrigin, worldToTile } from './geo.js?v=7';
+import { SKY_GLSL } from './atmosphere.js?v=7';
 
 const TEX = 259;              // elevation samples per tile side, with a one-sample border
 const ROOT_Z = 7;
@@ -386,7 +386,7 @@ export class Terrain {
     this.jobId = 0;
     const count = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < count; i++) {
-      const w = new Worker(new URL('./tile-worker.js?v=6', import.meta.url));
+      const w = new Worker(new URL('./tile-worker.js?v=7', import.meta.url));
       w.onmessage = (e) => { const job = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data); };
       this.workers.push(w);
     }

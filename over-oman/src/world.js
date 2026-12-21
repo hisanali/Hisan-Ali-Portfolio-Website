@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=6';
-import { SKY_GLSL } from './atmosphere.js?v=6';
+import { tileOrigin, worldToTile } from './geo.js?v=7';
+import { SKY_GLSL } from './atmosphere.js?v=7';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -533,6 +533,200 @@ function ribbons(buf, size) {
   return g;
 }
 
+// Bridges and flyovers: real decks, off the ground, with barriers and piers.
+const DECK = 1.4, RAIL = 0.85, FOOT = 2.5;
+
+const SPAN_VERT = /* glsl */`
+uniform sampler2D uShadow;
+uniform vec4 uSUv;
+uniform float uShadowAmt, uTile;
+attribute vec2 aUV;
+attribute vec4 aInfo;
+varying vec3 vRel, vN;
+varying vec2 vUV;
+varying vec4 vInfo;
+varying float vLit;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vN = normal; vUV = aUV; vInfo = aInfo;
+  vRel = transpose(mat3(viewMatrix)) * mv.xyz;
+  float lit = texture2D(uShadow, (clamp(uSUv.xy + position.xz / uTile * uSUv.zw, 0.0, 1.0) * 256.0 + 1.5) / ${TEX.toFixed(1)}).r;
+  vLit = mix(1.0, lit, uShadowAmt);
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const SPAN_FRAG = /* glsl */`
+precision highp float;
+${SKY_GLSL}
+uniform sampler2D uSky;
+uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor, uMoon;
+uniform float uCamY, uHaze, uLights;
+varying vec3 vRel, vN;
+varying vec2 vUV;
+varying vec4 vInfo;
+varying float vLit;
+float airPath(float h0, float h1, float dist, float H) {
+  float dh = (h1 - h0) / H;
+  float a = exp(-max(h0, 0.0) / H);
+  return dist * (abs(dh) < 0.01 ? a : a * (1.0 - exp(-dh)) / dh);
+}
+float stripe(float x, float hw, float px) { return 1.0 - smoothstep(hw - px, hw + px, abs(x)); }
+void main() {
+  float dist = length(vRel);
+  vec3 dir = vRel / dist, n = normalize(vN);
+  float kind = vInfo.x, hw = vInfo.y, lamps = vInfo.z, cls = vInfo.w;
+  float u = vUV.x, s = vUV.y;
+  vec3 concrete = vec3(0.50, 0.49, 0.46), albedo;
+  float glow = 0.0;
+  if (kind < 0.5) {
+    // The road itself, marked as the painted roads are, between two kerbs.
+    float px = fwidth(u) + 1e-4, d = abs(u);
+    float fine = 1.0 - smoothstep(0.3, 1.1, px), dash = step(fract(s / 12.0), 0.34), mark = 0.0;
+    if (cls < 2.5) mark = stripe(d - (hw - 1.35), 0.11, px);
+    if (cls < 0.5) mark = max(mark, stripe(d - 1.85, 0.09, px) * dash);
+    else if (cls < 4.5) mark = max(mark, stripe(u, 0.09, px) * dash);
+    albedo = vec3(mix(0.15 + min(cls, 7.0) * 0.012, 0.86, mark * fine) * 0.44);      // the same tone the ground paint comes out at
+    albedo = mix(albedo, concrete, smoothstep(hw - 0.5 - px, hw - 0.5 + px, d));
+    if (lamps > 0.5) {
+      float sp = cls < 2.5 ? 44.0 : 38.0, a = (fract(s / sp) - 0.5) * sp;
+      float side = cls < 1.5 ? hw - 0.4 : (mod(floor(s / sp), 2.0) < 0.5 ? hw : -hw);
+      float r2 = a * a + (u - side) * (u - side);
+      glow = (0.32 * exp(-r2 / 150.0) + 0.68 * exp(-r2 / 6.0)) * (cls < 2.5 ? 1.0 : 0.8);
+    }
+  } else if (kind < 1.5) {
+    // Barriers and walls: cast panels, weathered toward the ground.
+    albedo = concrete * (0.95 + 0.05 * step(0.5, fract(s / 12.0)));
+    albedo *= mix(0.8, 1.0, smoothstep(-5.0, 0.0, u));
+    albedo *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.12 + fwidth(u), abs(u)));
+  } else if (kind < 2.5) albedo = concrete * 0.9;
+  else albedo = concrete * 0.62;
+
+  float ndl = max(dot(n, uSun), 0.0) * vLit;
+  vec3 col = albedo * (uSunColor * ndl + uSkyColor * (0.55 + 0.45 * n.y) + uGroundColor * (1.0 - n.y)
+    + uMoon * (0.35 + 0.65 * max(dot(n, vec3(-0.42, 0.66, 0.62)), 0.0)));
+  col += vec3(1.0, 0.68, 0.36) * glow * uLights * 0.24;
+
+  float h1 = uCamY + vRel.y;
+  float pathM = airPath(uCamY, h1, dist, 1300.0), pathR = airPath(uCamY, h1, dist, 8000.0);
+  vec3 trans = exp(-(BETA_R * pathR + vec3(BETA_M * 1.1 * uHaze) * pathM));
+  vec3 hdir = normalize(vec3(dir.x, max(dir.y, 0.0) + 0.012, dir.z));
+  col = col * trans + texture2D(uSky, skyUv(hdir)).rgb * (1.0 - trans);
+
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+// On the ground pictures: the painted road is wiped from under an open span, and the deck throws its shadow.
+const WIPE_VERT = /* glsl */`void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, 0.0, position.z, 1.0); }`;
+const WIPE_FRAG = /* glsl */`precision highp float; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }`;
+const CAST_VERT = /* glsl */`
+uniform vec2 uReach;
+attribute float aLift;
+void main() {
+  vec2 p = position.xz + uReach * aLift;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, 0.0, p.y, 1.0);
+}`;
+
+// Turn a tile of bridge paths into the deck mesh, the strip to wipe and the shadow to cast.
+function spans(buf, size) {
+  const dv = new DataView(buf), np = dv.getUint32(4, true), nv = dv.getUint32(8, true), ub = dv.getUint32(12, true);
+  const head = 16, vo = head + np * 4;
+  const V = new Float32Array(buf.slice(vo, vo + nv * 16));
+  const under = ub ? buf.slice(vo + nv * 16, vo + nv * 16 + ub) : null;
+  const pos = [], nor = [], uv = [], info = [], idx = [], ref = [], off = [];
+  const wipe = [], wipeIdx = [], cast = [], lift = [], castIdx = [];
+  const paths = [], S = new Float32Array(nv);
+  let o = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  // ref: which path vertex carries this one; negative means it stands on the ground under that vertex.
+  const add = (x, z, k, dy, ground, nx, ny, nz, u, v, kind, hw, lit, cls) => {
+    pos.push(x, 0, z); nor.push(nx, ny, nz); uv.push(u, v); info.push(kind, hw, lit, cls); ref.push(ground ? -1 - k : k); off.push(dy);
+    return pos.length / 3 - 1;
+  };
+  const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
+  for (let p = 0; p < np; p++) {
+    const cls = dv.getUint8(head + p * 4), lit = dv.getUint8(head + p * 4 + 1) & 1, m = dv.getUint16(head + p * 4 + 2, true);
+    const hw = (HALF[cls] || 3) + 0.5;
+    paths.push({ o, m });
+    let along = 0, prev = null;
+    for (let j = 0; j < m; j++) {
+      const k = o + j, a = o + Math.max(j - 1, 0), b = o + Math.min(j + 1, m - 1);
+      const x = V[k * 4], z = V[k * 4 + 1], h = V[k * 4 + 2], open = V[k * 4 + 3];
+      let dx = V[b * 4] - V[a * 4], dz = V[b * 4 + 1] - V[a * 4 + 1];
+      const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+      const lx = dz, lz = -dx;                      // left of travel
+      if (j) along += Math.hypot(x - V[(k - 1) * 4], z - V[(k - 1) * 4 + 1]);
+      S[k] = along;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      const low = open > 0.5 ? -DECK : -(h + FOOT);
+      const cur = {
+        open,
+        tl: add(x + lx * hw, z + lz * hw, k, 0, false, 0, 1, 0, hw, along, 0, hw, lit, cls),
+        tr: add(x - lx * hw, z - lz * hw, k, 0, false, 0, 1, 0, -hw, along, 0, hw, lit, cls),
+        l0: add(x + lx * hw, z + lz * hw, k, RAIL, false, lx, 0, lz, RAIL, along, 1, hw, lit, cls),
+        l1: add(x + lx * hw, z + lz * hw, k, -DECK, open < 0.5, lx, 0, lz, low, along, 1, hw, lit, cls),
+        r0: add(x - lx * hw, z - lz * hw, k, RAIL, false, -lx, 0, -lz, RAIL, along, 1, hw, lit, cls),
+        r1: add(x - lx * hw, z - lz * hw, k, -DECK, open < 0.5, -lx, 0, -lz, low, along, 1, hw, lit, cls),
+        ul: add(x + lx * hw, z + lz * hw, k, -DECK, open < 0.5, 0, -1, 0, hw, along, 3, hw, lit, cls),
+        ur: add(x - lx * hw, z - lz * hw, k, -DECK, open < 0.5, 0, -1, 0, -hw, along, 3, hw, lit, cls),
+        wl: wipe.push(x + lx * (hw + 0.4), 0, z + lz * (hw + 0.4)) / 3 - 1, wr: wipe.push(x - lx * (hw + 0.4), 0, z - lz * (hw + 0.4)) / 3 - 1,
+      };
+      // Shadow: the deck's own outline carried along the sun, and for a solid ramp the walls down to the ground.
+      const c0 = cast.length / 3;
+      cast.push(x + lx * hw, 0, z + lz * hw, x - lx * hw, 0, z - lz * hw, x + lx * hw, 0, z + lz * hw, x - lx * hw, 0, z - lz * hw);
+      lift.push(h, h, 0, 0);
+      cur.c = c0;
+      if (prev) {
+        quad(prev.tl, prev.tr, cur.tr, cur.tl);
+        quad(prev.l0, prev.l1, cur.l1, cur.l0);
+        quad(prev.r0, prev.r1, cur.r1, cur.r0);
+        const any = prev.open > 0.5 || cur.open > 0.5, both = prev.open > 0.5 && cur.open > 0.5;
+        if (any) quad(prev.ul, prev.ur, cur.ur, cur.ul);
+        if (both) wipeIdx.push(prev.wl, prev.wr, cur.wr, prev.wl, cur.wr, cur.wl);
+        castIdx.push(prev.c, prev.c + 1, cur.c + 1, prev.c, cur.c + 1, cur.c);
+        if (!both) castIdx.push(prev.c, prev.c + 2, cur.c + 2, prev.c, cur.c + 2, cur.c, prev.c + 1, prev.c + 3, cur.c + 3, prev.c + 1, cur.c + 3, cur.c + 1);
+      }
+      if (j === 0 || j === m - 1) {
+        // The end wall, where a ramp starts with a step or a bridge stops short.
+        const sgn = j === 0 ? -1 : 1;
+        quad(add(x + lx * hw, z + lz * hw, k, RAIL, false, dx * sgn, 0, dz * sgn, RAIL, hw, 1, hw, lit, cls), add(x - lx * hw, z - lz * hw, k, RAIL, false, dx * sgn, 0, dz * sgn, RAIL, -hw, 1, hw, lit, cls),
+          add(x - lx * hw, z - lz * hw, k, 0, true, dx * sgn, 0, dz * sgn, -(h + FOOT), -hw, 1, hw, lit, cls), add(x + lx * hw, z + lz * hw, k, 0, true, dx * sgn, 0, dz * sgn, -(h + FOOT), hw, 1, hw, lit, cls));
+      }
+      if (open > 1.5) {
+        // A wall pier across most of the deck's width.
+        const A = Math.max(1.3, hw * 0.6), B = 0.7;
+        const corner = [[A, B], [A, -B], [-A, -B], [-A, B]].map(([ca, cb]) => [x + lx * ca + dx * cb, z + lz * ca + dz * cb]);
+        const face = [[dx, dz], [lx, lz], [-dx, -dz], [-lx, -lz]];
+        // corner order runs left-front, left-back, right-back, right-front; each face joins two of them
+        const pairs = [[3, 0, 0], [0, 1, 1], [1, 2, 2], [2, 3, 3]];
+        for (const [i0, i1, f] of pairs) {
+          const [nx, nz] = f === 0 ? face[0] : f === 1 ? face[1] : f === 2 ? face[2] : face[3];
+          quad(add(corner[i0][0], corner[i0][1], k, -DECK, false, nx, 0, nz, -DECK, 0, 2, hw, lit, cls), add(corner[i1][0], corner[i1][1], k, -DECK, false, nx, 0, nz, -DECK, 1, 2, hw, lit, cls),
+            add(corner[i1][0], corner[i1][1], k, 0, true, nx, 0, nz, -(h + FOOT), 1, 2, hw, lit, cls), add(corner[i0][0], corner[i0][1], k, 0, true, nx, 0, nz, -(h + FOOT), 0, 2, hw, lit, cls));
+        }
+      }
+      prev = cur;
+    }
+    o += m;
+  }
+  const g = new THREE.BufferGeometry();
+  const position = new THREE.Float32BufferAttribute(pos, 3);
+  g.setAttribute('position', position);
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
+  g.setIndex(idx);
+  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, r = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 40;
+  const flat = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), r);
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(wipe, 3)); wg.setIndex(wipeIdx); wg.boundingSphere = flat;
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.Float32BufferAttribute(cast, 3)); cg.setAttribute('aLift', new THREE.Float32BufferAttribute(lift, 1)); cg.setIndex(castIdx);
+  cg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), r + 120);
+  return { deck: g, position, ref: Int32Array.from(ref), off: Float32Array.from(off), V, S, paths, ground: new Float32Array(nv), top: new Float32Array(nv), wipe: wipeIdx.length ? wg : null, cast: cg, under, cx, cz, r };
+}
+
+
 export class Built {
   constructor(renderer, terrain, atmosphere, opts = {}) {
     this.renderer = renderer; this.terrain = terrain; this.atmosphere = atmosphere;
@@ -580,6 +774,15 @@ export class Built {
     const s = terrain.shared;
     this.lightUniforms = { uSky: s.uSky, uSun: s.uSun, uSunColor: s.uSunColor, uSkyColor: s.uSkyColor, uGroundColor: s.uGroundColor, uMoon: s.uMoon, uCamY: s.uCamY, uHaze: s.uHaze, uLights: s.uLights, uRange: this.uRange };
     this.boxMaterial = new THREE.ShaderMaterial({ vertexShader: BOX_VERT, fragmentShader: BOX_FRAG, uniforms: {}, side: THREE.DoubleSide });
+    this.spanMaterial = new THREE.ShaderMaterial({ vertexShader: SPAN_VERT, fragmentShader: SPAN_FRAG, uniforms: {}, side: THREE.DoubleSide });
+    this.wipeMaterial = new THREE.ShaderMaterial({
+      vertexShader: WIPE_VERT, fragmentShader: WIPE_FRAG, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.castMaterial = new THREE.ShaderMaterial({
+      vertexShader: CAST_VERT, fragmentShader: SHADE_FRAG, uniforms: { uReach: this.uReach }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+    });
     this.domeMaterial = new THREE.ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: this.lightUniforms, side: THREE.DoubleSide });
     this.quad = quadGeometry(); this.sweep = sweepGeometry(); this.box = boxGeometry();
     this.dome = latheGeometry(DOME, 14); this.minaret = latheGeometry(MINARET, 8);
@@ -590,6 +793,7 @@ export class Built {
       c: { zoom: 12, dir: 'roads/c/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
       p: { zoom: 12, dir: 'area/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
       h: { zoom: 12, dir: 'bld/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
+      g: { zoom: 12, dir: '../br1/', level: STREET_LEVELS - 1, tiles: new Map(), have: new Set() },
     };
     this.sunSeen = new THREE.Vector3(0, 1, 0);
     this.sunStamp = 1;
@@ -606,6 +810,8 @@ export class Built {
     this.sets.a.have = new Set(w.roadsA); this.sets.b.have = new Set(w.roadsB); this.sets.h.have = new Set(w.buildings);
     this.sets.c.have = new Set(w.roadsC || []); this.sets.p.have = new Set(w.areas || []);
     this._runways(w.runways);
+    this.pad = 2048;
+    fetch(this.base + '../br1/index.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((b) => { this.pad = b.pad || 2048; this.sets.g.have = new Set(b.tiles); }).catch(() => {});
     fetch(this.base + 'areas.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => this._areas(b)).catch(() => {});
     this.ready = true;
   }
@@ -662,7 +868,7 @@ export class Built {
     this.busy++;
     fetch(`${this.base}${set.dir}${x}_${y}.bin`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then((buf) => {
       if (set.tiles.get(key) !== t) return;
-      if (set === this.sets.h) this._buildings(t, buf); else if (set === this.sets.p) this._ground(t, buf); else this._roads(t, buf, set);
+      if (set === this.sets.h) this._buildings(t, buf); else if (set === this.sets.p) this._ground(t, buf); else if (set === this.sets.g) this._spans(t, buf); else this._roads(t, buf, set);
       t.state = 'ready';
       // Whatever picture shows this ground must be painted again.
       for (const l of this.levels) if (l.i <= set.level && this._touches(l, t)) l.dirty = true;
@@ -679,6 +885,52 @@ export class Built {
     m.renderOrder = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
     this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
     t.meshes.push(m);
+  }
+
+  // Bridges: the deck in the scene; on the ground pictures the road wiped from under it, the roads that pass below put back, and its shadow.
+  _spans(t, buf) {
+    const b = spans(buf, t.size);
+    t.span = b;
+    const mat = this.spanMaterial.clone();
+    mat.uniforms = Object.assign({ uShadow: { value: this.terrain.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 }, uTile: { value: t.size } }, this.lightUniforms);
+    t.deck = new THREE.Mesh(b.deck, mat);
+    b.deck.boundingSphere = new THREE.Sphere(new THREE.Vector3(b.cx, 0, b.cz), b.r + 3000);
+    t.deck.visible = false;
+    this._put(t.deck, t.ox, t.oz, this.group);
+    t.meshes.push(t.deck);
+    const flat = (geometry, material, order) => { const m = new THREE.Mesh(geometry, material); m.renderOrder = order; this._put(m, t.ox, t.oz, this.streets); t.meshes.push(m); };
+    if (b.wipe) flat(b.wipe, this.wipeMaterial, 3);
+    if (b.under) {
+      const m = new THREE.Mesh(ribbons(b.under, t.size + 2 * this.pad), this.roadMaterial);
+      m.renderOrder = 3.5;
+      this._put(m, t.ox - this.pad, t.oz - this.pad, this.streets);
+      t.meshes.push(m);
+    }
+    flat(b.cast, this.castMaterial, 5);
+  }
+
+  // Stand a tile's bridges on the ground: each deck runs straight between the ground at its two ends, or rides the ground where that is higher.
+  _seat(t) {
+    const d = this.terrain.dataFor(12, t.x, t.y);
+    if (!d || d === t.ground) return;
+    t.ground = d;
+    const b = t.span, V = b.V, T = this.terrain, G = b.ground, Y = b.top;
+    let lo = Infinity, hi = -Infinity;
+    for (const { o, m } of b.paths) {
+      for (let j = 0; j < m; j++) G[o + j] = T.heightAt(t.ox + V[(o + j) * 4], t.oz + V[(o + j) * 4 + 1]);
+      const g0 = G[o], g1 = G[o + m - 1], total = b.S[o + m - 1] || 1;
+      for (let j = 0; j < m; j++) {
+        const k = o + j, y = Math.max(G[k], g0 + (g1 - g0) * (b.S[k] / total)) + V[k * 4 + 2];
+        Y[k] = y;
+        if (G[k] < lo) lo = G[k]; if (y > hi) hi = y;
+      }
+    }
+    const pos = b.position.array, ref = b.ref, off = b.off;
+    for (let i = 0; i < ref.length; i++) { const r = ref[i]; pos[i * 3 + 1] = r >= 0 ? Y[r] + off[i] : G[-1 - r] - FOOT; }
+    b.position.needsUpdate = true;
+    const s = b.deck.boundingSphere;
+    s.center.y = (lo + hi) / 2; s.radius = Math.hypot(b.r, (hi - lo) / 2 + 20);
+    t.deck.visible = true;
   }
 
   // Car parks and squares go into the grey pictures under the roads; lawns, groves, fields and pools into the colour ones.
@@ -814,7 +1066,7 @@ export class Built {
   // Bring in the tiles the pictures and the eye need, nearest first.
   _stream(cx, cz) {
     const want = [];
-    for (const name of ['a', 'b', 'h', 'c', 'p']) {
+    for (const name of ['a', 'b', 'h', 'c', 'p', 'g']) {
       const set = this.sets[name], l = this.levels[set.level], h = l.extent / 2;
       const [x0, y0] = worldToTile(l.tx - h, l.tz - h, set.zoom), [x1, y1] = worldToTile(l.tx + h, l.tz + h, set.zoom);
       for (let x = Math.floor(x0); x <= Math.floor(x1); x++) for (let y = Math.floor(y0); y <= Math.floor(y1); y++) {
@@ -828,7 +1080,7 @@ export class Built {
     }
     want.sort((p, q) => p.d - q.d);
     for (const w of want) { if (this.busy >= 4) break; this._load(w.set, w.key, w.x, w.y); }
-    if (this.frame % 240 === 0) for (const name of ['a', 'b', 'h', 'c', 'p']) { const set = this.sets[name]; for (const t of [...set.tiles.values()]) if (t.state !== 'loading' && this.frame - t.used > 900) this._drop(set, t); }
+    if (this.frame % 240 === 0) for (const name of ['a', 'b', 'h', 'c', 'p', 'g']) { const set = this.sets[name]; for (const t of [...set.tiles.values()]) if (t.state !== 'loading' && this.frame - t.used > 900) this._drop(set, t); }
   }
 
   _paint(l) {
@@ -896,6 +1148,15 @@ export class Built {
       if ((this.frame + t.x) % 20 === 0 || !t.ground) this._place(t);
       if ((this.frame + t.x) % 10 === 0 && t.ground) {
         const sh = this.terrain.shadowFor(t.ground), u = t.boxes.material.uniforms;
+        if (sh) { const k = 2 ** (12 - sh.z); u.uShadow.value = sh.shTex; u.uSUv.value.set((t.x - sh.x * k) / k, (t.y - sh.y * k) / k, 1 / k, 1 / k); u.uShadowAmt.value = this.terrain.sunUp && sh.shSun.dot(sun) > 0.9986 ? 1 : 0; }
+        else { u.uShadow.value = this.terrain.white; u.uShadowAmt.value = 0; }
+      }
+    }
+    for (const t of this.sets.g.tiles.values()) {
+      if (t.state !== 'ready') continue;
+      if ((this.frame + t.x) % 20 === 0 || !t.ground) this._seat(t);
+      if ((this.frame + t.x) % 10 === 0 && t.ground) {
+        const sh = this.terrain.shadowFor(t.ground), u = t.deck.material.uniforms;
         if (sh) { const k = 2 ** (12 - sh.z); u.uShadow.value = sh.shTex; u.uSUv.value.set((t.x - sh.x * k) / k, (t.y - sh.y * k) / k, 1 / k, 1 / k); u.uShadowAmt.value = this.terrain.sunUp && sh.shSun.dot(sun) > 0.9986 ? 1 : 0; }
         else { u.uShadow.value = this.terrain.white; u.uShadowAmt.value = 0; }
       }
