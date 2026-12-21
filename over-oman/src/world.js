@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=10';
-import { SKY_GLSL } from './atmosphere.js?v=10';
+import { tileOrigin, worldToTile } from './geo.js?v=11';
+import { SKY_GLSL } from './atmosphere.js?v=11';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -819,7 +819,12 @@ export class Built {
   }
 
   async init() {
+    // Buildings the map has standing in a road or under a flyover (a guard hut, a toll canopy) are left out.
+    const out = fetch(this.base + '../bx1/drop.json').then(r => r.ok ? r.json() : null).catch(() => null);
     const w = await (await fetch(this.base + 'world.json')).json();
+    this.dropped = new Map();
+    const d = await out;
+    if (d && d.tiles) for (const k of Object.keys(d.tiles)) this.dropped.set(+k, new Set(d.tiles[k]));
     this.sets.a.have = new Set(w.roadsA); this.sets.b.have = new Set(w.roadsB); this.sets.h.have = new Set(w.buildings);
     this.sets.c.have = new Set(w.roadsC || []); this.sets.p.have = new Set(w.areas || []);
     this._runways(w.runways);
@@ -980,6 +985,7 @@ export class Built {
   _buildings(t, buf) {
     const n = new DataView(buf).getUint32(4, true), dv = new DataView(buf, 8);
     const pos = new Float32Array(n * 4), dim = new Float32Array(n * 4), k = t.size / 65535;
+    const out = this.dropped && this.dropped.get(t.x * 8192 + t.y);
     let mosques = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 12, kind = dv.getUint8(o + 10);
@@ -987,7 +993,7 @@ export class Built {
       dim[i * 4] = dv.getUint16(o + 4, true) * 0.05; dim[i * 4 + 1] = dv.getUint16(o + 6, true) * 0.05; dim[i * 4 + 2] = dv.getUint8(o + 9) * 0.5;
       dim[i * 4 + 3] = dv.getUint8(o + 11) + 256 * kind;
       // A building that has been modelled as a landmark stands down: no box, no roof patch, no shadow of its own.
-      if (this.claimed && this.claimed(t.ox + pos[i * 4], t.oz + pos[i * 4 + 2])) { dim[i * 4] = dim[i * 4 + 1] = dim[i * 4 + 2] = 0; dim[i * 4 + 3] = dv.getUint8(o + 11); continue; }
+      if ((out && out.has(i)) || (this.claimed && this.claimed(t.ox + pos[i * 4], t.oz + pos[i * 4 + 2]))) { dim[i * 4] = dim[i * 4 + 1] = dim[i * 4 + 2] = 0; dim[i * 4 + 3] = dv.getUint8(o + 11); continue; }
       if (kind === 1) mosques++;
     }
     t.count = n; t.pos = pos; t.dim = dim;
